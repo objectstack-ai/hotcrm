@@ -5,6 +5,8 @@ import { bootStack, type VerifyStack } from '@objectstack/verify';
 import { bootOptions, hotcrmStack, signUpPerson, type Person } from './helpers/verify-stack';
 import { COMPOSITION_ENV_VAR } from '../src/sales/data/index';
 import { pauseGate } from './helpers/multitenant-pause-gate';
+import { O2C_ACCOUNT_FIGURE_FIELDS } from '../src/sales/profiles/_o2c-figures';
+import { TenantAdminProfile } from '../src/sales/profiles/tenant-admin.profile';
 
 // The #2700 pause (single-database multi-tenant): test/helpers/multitenant-pause.ts.
 const pause = pauseGate(import.meta.url);
@@ -196,12 +198,25 @@ describe('who reads them', () => {
 /**
  * `tenant_admin` is registered only by the SaaS composition
  * (`HOTCRM_COMPOSITION=saas`, `test/saas-composition.test.ts`), so it is read
- * on a boot of that artifact. Its object and field grants are
- * `system_admin`'s, spread (`tenant-admin.profile.ts`), so it reads the totals
- * over `crm_user`'s rows through `system_admin`'s own `readable: true` rows:
- * an administrator holding only `tenant_admin` + `crm_user` reads them. Until
- * protocol 19 Modify All on the account opened them and no row was authored.
+ * on a boot of that artifact. Its object grants are `system_admin`'s, spread
+ * (`tenant-admin.profile.ts`); its field rows are the account's eight Order
+ * to Cash rows and nothing else, the part 1 rows ruling 1 A signs for it
+ * (hotcrm#2820, comment 7239879200). It reads the totals over `crm_user`'s
+ * rows through those `readable: true` rows: an administrator holding only
+ * `tenant_admin` + `crm_user` reads them. Until protocol 19 Modify All on the
+ * account opened them and no row was authored.
  */
+describe("the SaaS composition's administrator's field rows", () => {
+  // Read off the profile, not a boot: the boot below is held by the #2700
+  // pause, and the signed scope of the rows is a fact of this file alone.
+  // Part 2 of the ruling (the project's cost, the case's internal notes) is
+  // `system_admin`'s only, so a spread of its rows would fail here.
+  it('are exactly the account\'s eight Order to Cash rows', () => {
+    expect(TenantAdminProfile.fields).toEqual(O2C_ACCOUNT_FIGURE_FIELDS);
+    expect(Object.keys(TenantAdminProfile.fields)).toHaveLength(8);
+  });
+});
+
 pause.describe("the SaaS composition's administrator", () => {
   let saas: VerifyStack | undefined;
 
