@@ -296,7 +296,7 @@ export const appReports = byExportName({ ...salesReports });
 /** Its list-view groups. */
 export const appViews = byExportName({ ...salesViews });
 
-/** Its page layouts — `home` among them. */
+/** Its page layouts: the contract's print page, the one left (#2740). */
 export const appPages = byExportName({ ...salesPages });
 
 /** The app package's import mappings. Order to Cash registers its own two with its module. */

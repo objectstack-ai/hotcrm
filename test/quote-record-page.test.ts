@@ -1,10 +1,11 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { describe, it, expect } from 'vitest';
-import { defaultRecordPageObject } from '@objectstack/spec/ui';
 import artifact from '../objectstack.config';
+import { PrintQuoteAction } from '../src/revenue/actions/quote.actions';
+import { declaresPrint, printRoute, recordPageOpened, type PickablePage } from './helpers/record-page-pick';
 
-type PageLike = { name?: string; type?: string; object?: string; isDefault?: boolean; kind?: string; print?: unknown; slots?: Record<string, unknown> };
+type PageLike = PickablePage;
 
 // The composed artifact keeps each package's pages on its own manifest; only
 // the revenue package declares quote pages, so package order cannot reorder them.
@@ -13,41 +14,32 @@ const pages = ((artifact as { packages?: { manifest?: { pages?: PageLike[] } }[]
 const quotePages = pages.filter((p) => p.type === 'record' && p.object === 'crm_quote');
 
 /**
- * The page a quote opens on, picked the way the console's record route picks
- * it (`usePageAssignment`, `@object-ui/react`): the object's DEFAULT record
- * page, else its FIRST record page in served order. It synthesizes a page only
- * when the object has no record page at all.
- */
-const opened = (): PageLike | undefined =>
-  quotePages.find((p) => defaultRecordPageObject(p) === 'crm_quote') ?? quotePages[0];
-
-/**
  * A quote opens on its working page, not on its print page (#2312, option B).
  *
- * Measured on 18.2.0 before `quote_detail_page` existed: with
- * `quote_print_page` the quote's only record page, `/crm_quote/record/ID` drew
- * the printable blocks — no status path, no tabs — because the console's
- * fallback is the first record page, not the synthesized one.
+ * Measured on 18.2.0: with the print page the quote's only record page,
+ * `/crm_quote/record/ID` drew the printable blocks — no status path, no tabs —
+ * because the console's fallback was the first record page. An empty page
+ * declared the default held that off until objectstack PR #35461 (in
+ * 19.0.0-next.2) stopped a print page being the page an object falls back to;
+ * #2740 then deleted it, and the quote opens on the platform's default page.
  */
-describe('the quote record page (#2312)', () => {
-  it('declares the print page and a default page beside it', () => {
-    expect(quotePages.map((p) => p.name).sort()).toEqual(['quote_detail_page', 'quote_print_page']);
+describe('the quote record page (#2312, #2740)', () => {
+  it('authors one record page, the print page', () => {
+    expect(quotePages.map((p) => p.name)).toEqual(['quote_print_page']);
   });
 
-  it('opens a quote on quote_detail_page, which is no print page', () => {
-    const page = opened();
-    expect(page?.name).toBe('quote_detail_page');
-    expect(page?.print).toBeUndefined();
+  it('opens a quote on the default record page the platform derives, not on the print page', () => {
+    expect(recordPageOpened(pages, 'crm_quote')).toBeNull();
+    expect(recordPageOpened(pages, 'crm_quote', 'app.objectstack.hotcrm')).toBeNull();
   });
 
-  it('draws the synthesized layout: a slotted page that overrides no slot', () => {
-    const page = quotePages.find((p) => p.name === 'quote_detail_page');
-    expect(page?.kind).toBe('slotted');
-    expect(Object.keys(page?.slots ?? {})).toEqual([]);
-  });
-
-  it('keeps the print page off the default', () => {
-    expect(quotePages.find((p) => p.name === 'quote_print_page')?.isDefault).not.toBe(true);
+  it('keeps the print page a print page: it declares print, is no default, and the door opens it by name', () => {
+    const page = quotePages.find((p) => p.name === 'quote_print_page')!;
+    expect(declaresPrint(page)).toBe(true);
+    expect(page.isDefault).not.toBe(true);
+    expect(page.apps).toBeUndefined();
+    expect(PrintQuoteAction.bodyExtra).toMatchObject({ object: 'crm_quote', page: 'quote_print_page' });
+    expect(printRoute(page, 'crm_quote')).toBe('named-page');
   });
 });
 

@@ -496,11 +496,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
     },
   },
   pages: {
-    // The contract's two record pages (#2317): its working page and its print page.
-    contract_detail_page: {
-      label: 'Detalle del Contrato',
-      description: 'La página de registro del contrato: el diseño generado, sin ningún espacio reemplazado.',
-    },
+    // The contract's print page (#2317), its one authored page (#2740).
     contract_print_page: {
       label: 'Documento del Contrato',
       description: 'El contrato como documento imprimible: partes, plazo, valor, facturación, condiciones y firmas.',

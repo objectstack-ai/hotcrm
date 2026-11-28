@@ -540,10 +540,6 @@ export const zhCN: TranslationData = {
     },
   },
   pages: {
-    quote_detail_page: {
-      label: '报价详情',
-      description: '报价的记录页：使用系统生成的布局，不覆盖任何插槽。',
-    },
     quote_print_page: {
       label: '报价文档',
       description: '可打印的报价文档：抬头、客户、行项目、价格与条款。',

@@ -18,13 +18,15 @@ import { Page } from '@objectstack/spec/ui';
  *
  * ⚠️ NOT the quote's default record page, deliberately (maintainer ruling on
  * #2312, option B). The quote's working record page — title, highlights,
- * status path, Details / Related / Attachments tabs, discussion — stays the
- * synthesized one, which `quote_detail_page` (`./quote_detail.page.ts`) holds
- * as the default: with no default, the console's record route would draw the
- * object's FIRST record page, this one. A print page holds only the printable
- * blocks (`PRINTABLE_PAGE_COMPONENT_TYPES`, `os validate` refuses any other),
- * so drawing it as the record page would replace all of that for every rep,
- * every day. The print service prints this page by name: since 18.3.0 it
+ * status path, Details / Related / Attachments tabs, discussion — is the
+ * platform's default one. The console draws it because a print page is never
+ * the record page an object falls back to (objectstack PR #35461, since
+ * 19.0.0-next.2). Before that release the console's record route drew the
+ * object's FIRST record page, this one, so an empty record page was the
+ * declared default only to hold it off; it went with #2740. A print page
+ * holds only the printable blocks (`PRINTABLE_PAGE_COMPONENT_TYPES`,
+ * `os validate` refuses any other), so drawing it as the record page would
+ * replace all of that for every rep, every day. The print service prints this page by name: since 18.3.0 it
  * prints any record page of the object that declares `print`
  * (objectstack#26583). On 18.1.0 and 18.2.0 it printed only the DEFAULT record
  * page and answered this one with `VALIDATION_ERROR` / 400, which is why the

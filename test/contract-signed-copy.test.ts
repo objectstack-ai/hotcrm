@@ -2,7 +2,6 @@
 
 import { describe, it, expect, beforeAll } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
-import { defaultRecordPageObject } from '@objectstack/spec/ui';
 import { PrintServicePlugin } from '@objectstack/service-print';
 import artifact from '../objectstack.config';
 import { PrintContractAction } from '../src/sales/actions/contract.actions';
@@ -11,6 +10,7 @@ import { Contract } from '../src/sales/objects/contract.object';
 import { Quote } from '../src/revenue/objects/quote.object';
 import { hotcrmStack, signUpPerson, committedFile, today, type Person } from './helpers/verify-stack';
 import { dialogOffers } from './helpers/record-dialog';
+import { declaresPrint, printRoute, recordPageOpened, type PickablePage } from './helpers/record-page-pick';
 
 type Rec = Record<string, any>;
 
@@ -20,8 +20,9 @@ type Rec = Record<string, any>;
  * Three facts, each pinned at the layer that decides it:
  *
  *  1. The contract prints on its own page (`contract_print_page`) through the
- *     print service's door, and still OPENS on its working page
- *     (`contract_detail_page`), the way the console's record route picks one.
+ *     print service's door, and still OPENS on its working page: the default
+ *     record page the platform derives, since a print page is never the page
+ *     an object falls back to (objectstack PR #35461; #2740).
  *     The door is mounted once, by the app package, for both prints.
  *  2. Filing the signed copy fills `signed_date` when it is empty
  *     (`contract_signed_copy_date`), in the filing write itself.
@@ -33,26 +34,30 @@ type Rec = Record<string, any>;
 
 // ───────────────────────────────────────────────────────── metadata ──
 
-type PageLike = { name?: string; type?: string; object?: string; isDefault?: boolean; kind?: string; print?: unknown; slots?: Record<string, unknown> };
+type PageLike = PickablePage;
 
 const pages = ((artifact as { packages?: { manifest?: { pages?: PageLike[] } }[] }).packages ?? [])
   .flatMap((pkg) => pkg.manifest?.pages ?? []);
 const contractPages = pages.filter((p) => p.type === 'record' && p.object === 'crm_contract');
 
 describe('the contract record page and its print page (#2317)', () => {
-  it('declares the print page and a default page beside it', () => {
-    expect(contractPages.map((p) => p.name).sort()).toEqual(['contract_detail_page', 'contract_print_page']);
+  it('authors one record page, the print page', () => {
+    expect(contractPages.map((p) => p.name)).toEqual(['contract_print_page']);
   });
 
-  it('opens a contract on contract_detail_page, the synthesized layout, never the print page', () => {
-    // The console's pick (`usePageAssignment`): the default record page, else
-    // the FIRST record page of the object.
-    const opened = contractPages.find((p) => defaultRecordPageObject(p) === 'crm_contract') ?? contractPages[0];
-    expect(opened?.name).toBe('contract_detail_page');
-    expect(opened?.print).toBeUndefined();
-    expect(opened?.kind).toBe('slotted');
-    expect(Object.keys(opened?.slots ?? {})).toEqual([]);
-    expect(contractPages.find((p) => p.name === 'contract_print_page')?.isDefault).not.toBe(true);
+  it('opens a contract on the default record page the platform derives, never the print page', () => {
+    // The console's pick (`usePageAssignment`, 19.0.0-next.2): no authored
+    // page applies, so the record route draws the derived default page.
+    expect(recordPageOpened(pages, 'crm_contract')).toBeNull();
+    expect(recordPageOpened(pages, 'crm_contract', 'app.objectstack.hotcrm')).toBeNull();
+  });
+
+  it('keeps the print page a print page: it declares print, is no default, and the door opens it by name', () => {
+    const page = contractPages.find((p) => p.name === 'contract_print_page')!;
+    expect(declaresPrint(page)).toBe(true);
+    expect(page.isDefault).not.toBe(true);
+    expect(page.apps).toBeUndefined();
+    expect(printRoute(page, 'crm_contract')).toBe('named-page');
   });
 
   it('prints the parties, term, value, billing, renewal and a signature block', () => {
