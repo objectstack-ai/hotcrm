@@ -183,19 +183,20 @@ describe('one ownership column, and it is `owner_id`', () => {
     expect(withDefault, 'owner_id must have no schema default').toEqual([]);
   });
 
-  it('the New Lead form leaves `owner_id` to that stamp — offered, not required (#2097)', () => {
-    // `LeadViews.form` IS the create dialog (see `case-create-form-narrowing`),
-    // and a `required` entry there is a client-side submit check. Measured on
+  it('the New Lead dialog leaves `owner_id` to that stamp — never required (#2097)', () => {
+    // A `required` owner is a client-side submit check. Measured on
     // 18.0.0-next.0: a rep's Leads → New stopped at "Lead Owner is required"
-    // with nothing POSTed, so the stamp never saw the insert. The server half —
-    // a rep's ownerless insert lands owned by the rep — is pinned end to end by
-    // `stands down when the middleware already stamped an owner` below.
-    const entries: unknown[] = ((LeadViews as AnyRec).form?.sections ?? []).flatMap(
-      (s: AnyRec) => s.fields ?? [],
-    );
-    const owner = entries.find((f) => (typeof f === 'string' ? f : (f as AnyRec)?.field) === 'owner_id');
-    expect(owner, 'owner_id left the New Lead form — this pin would judge nothing').toBeDefined();
-    expect((owner as AnyRec)?.required === true, 'the New Lead form demands an owner again').toBe(false);
+    // with nothing POSTed, so the stamp never saw the insert. On 19 the
+    // dialog follows the field (#2820), and the console treats `owner_id` as
+    // a server-owned column it does not draw at all; either way the field
+    // must not demand a value. The server half — a rep's ownerless insert
+    // lands owned by the rep — is pinned end to end by `stands down when the
+    // middleware already stamped an owner` below.
+    const owner = ((objectByName.get('crm_lead')?.fields ?? {}) as AnyRec).owner_id as AnyRec | undefined;
+    expect(owner, 'crm_lead.owner_id is gone — this pin would judge nothing').toBeDefined();
+    expect(owner?.required === true, 'crm_lead demands an owner again').toBe(false);
+    expect(owner?.requiredWhen, 'crm_lead demands an owner again').toBeUndefined();
+    expect((LeadViews as AnyRec).form, 'an internal lead form steers nothing on 19').toBeUndefined();
   });
 });
 

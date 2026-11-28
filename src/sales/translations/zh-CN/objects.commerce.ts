@@ -116,10 +116,6 @@ export const commerce: Record<string, ObjectTranslationData> = {
       status: { label: '状态与审批' },
       renewal: { label: '续约' },
       change: { label: '最近一次变更' },
-      // contract.view.ts 表单区块名称 (#1100)
-      contract_terms: { label: '条款' },
-      signing_and_documents: { label: '签署与文件' },
-      notes: { label: '备注' },
     },
   },
   // The order and its lines (REQ-0010, hotcrm#2555).

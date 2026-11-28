@@ -560,15 +560,17 @@ export const Contract = ObjectSchema.create({
     // changed and the payment plan is not re-planned.
     //
     // The reason and the amendment are what Change records: the last one
-    // here, every one in the field history with who and when. Neither is on
-    // the edit form (`../views/contract.view.ts`); a write that carries them
-    // IS a change, and `contract_form_and_change` holds it to the rules.
+    // here, every one in the field history with who and when. Neither is
+    // offered on a console editing surface (`uiReadonly`, #2820; until 19 the
+    // internal edit form left them out); a write that carries them IS a
+    // change, and `contract_form_and_change` holds it to the rules.
     change_reason: Field.textarea({
       label: 'Change Reason',
       group: 'change',
       maxLength: 2000,
       trackHistory: true,
       description: 'Why the contract was last changed. Written by Change.',
+      uiReadonly: true,
     }),
 
     change_amendment: Field.file({
@@ -576,6 +578,7 @@ export const Contract = ObjectSchema.create({
       group: 'change',
       trackHistory: true,
       description: 'The amendment the customer signed for the last change. Written by Change.',
+      uiReadonly: true,
     }),
 
     // What one Change asks for: the dialog's inputs, which the hook moves
@@ -685,6 +688,10 @@ export const Contract = ObjectSchema.create({
       message:
         'This status change is not allowed. A contract moves Draft → In Approval → Activated → Expired; In Approval can go back to Draft, and Draft, In Approval or Activated can be Terminated. Expired and Terminated are final: a renewal is a new contract.',
       field: 'status',
+      // Protocol 19 asks for an entry contract (`state-machine-no-initial-states`). Every state is listed: a
+      // record (an import or an integration included) may still be created in any of them, as on 18.6.
+      // Narrowing this to the first state is a product decision of its own, not part of the upgrade.
+      initialStates: ['draft', 'in_approval', 'activated', 'expired', 'terminated'],
       transitions: {
         draft: ['in_approval', 'terminated'],
         // Approval either lands (`activated`) or sends the paperwork back.

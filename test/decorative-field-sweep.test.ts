@@ -202,8 +202,13 @@ describe('the account hierarchy was kept because it now has a consumer (#1182)',
     });
   });
 
-  it('is on the account form, where a user can see the hierarchy do something', () => {
-    expect(JSON.stringify(AccountViews)).toContain('child_account_revenue');
+  it('is on the account record page, where a user can see the hierarchy do something', () => {
+    // A roll-up is never typed, so on 19 no New or Edit dialog draws it
+    // (#2820); the record page draws it from its field group.
+    const field = (Account.fields as AnyRec).child_account_revenue;
+    const groups = ((Account as AnyRec).fieldGroups ?? []).map((g: AnyRec) => g.key);
+    expect(field?.hidden, 'child_account_revenue is hidden from the record page').not.toBe(true);
+    expect(groups, 'child_account_revenue names no field group of the account').toContain(field?.group);
   });
 
   it('carries a label in all four locales', () => {

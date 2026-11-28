@@ -6,6 +6,7 @@ import { ComponentPropsMap, RecordActivityProps, RecordRelatedListProps } from '
 import { FilterConditionSchema } from '@objectstack/spec/data';
 import stack, { type AnyRec, walk } from './helpers/composed-stack';
 import { hotcrmStack, platformObjectNames, registeredFields } from './helpers/verify-stack';
+import { dialogOffers } from './helpers/record-dialog';
 
 const objects: AnyRec[] = (stack as AnyRec).objects ?? [];
 const pages: AnyRec[] = (stack as AnyRec).pages ?? [];
@@ -804,59 +805,39 @@ describe('forms can actually author the data the views depend on', () => {
     v.list?.data?.object ?? v.form?.data?.object ?? v.object;
 
   /**
-   * The fields a form authoring no `sections` draws: the platform derives it
-   * from the object's `fieldGroups`, every field but `owner_id` (which the
-   * derived form never renders, hotcrm#2665 row 39) and the hidden ones.
-   * Measured on 18.6.0 for `crm_product` and `crm_event_attendee` (#2725):
-   * the New and Edit dialogs drew every field their authored sections drew.
+   * The fields the New and Edit dialogs offer (#2820): on 19 the dialogs load
+   * no internal form view and follow the fields (objectstack#36425), so the
+   * set is read off the object — `./helpers/record-dialog.ts`. A field gated
+   * by `visibleWhen` counts once its gate can open; this guard asks whether
+   * ANY dialog lets a person set the field, so it reads the field's locks and
+   * `showOnCreate`, not its gate.
    */
-  const derivedFormFields = (objDef: AnyRec | undefined): string[] =>
-    Object.entries((objDef?.fields ?? {}) as Record<string, AnyRec>)
-      .filter(([name, field]) => name !== 'owner_id' && !field.hidden)
-      .map(([name]) => name);
-
-  /** Field names present in the default form + all named form views. */
-  const formFieldsOf = (v: AnyRec, objDef: AnyRec | undefined): Set<string> => {
-    const names = new Set<string>();
-    for (const form of [v.form, ...Object.values(v.formViews ?? {})].filter(Boolean) as AnyRec[]) {
-      if (!(form.sections ?? []).length) for (const name of derivedFormFields(objDef)) names.add(name);
-      for (const section of form.sections ?? []) {
-        for (const f of section.fields ?? []) {
-          const name = typeof f === 'string' ? f : f?.field;
-          if (name) names.add(name);
-        }
-      }
-    }
-    return names;
-  };
+  const dialogFieldsOf = (objDef: AnyRec, mode: 'create' | 'edit'): Set<string> =>
+    new Set(Object.entries((objDef.fields ?? {}) as Record<string, AnyRec>)
+      .filter(([name, field]) => dialogOffers(name, field, mode))
+      .map(([name]) => name));
 
   const isAuthorable = (field: AnyRec | undefined): boolean =>
     !!field && !field.readonly && !['formula', 'autonumber', 'summary'].includes(field.type) && !field.expression;
 
-  it('every hard-required field is on the default form', () => {
-    // crm_quote.name is required with no default — a create form omitting it
-    // cannot pass validation, so quote creation via the form was impossible.
+  it('declares no internal record form: the dialogs follow the fields (#2820)', () => {
+    const bad = views.filter((v) => v.form || v.formViews?.default).map((v) => viewObjectOf(v));
+    expect(bad, `an internal form steers nothing on 19 — put its rules on the fields:\n  ${bad.join('\n  ')}`).toEqual([]);
+  });
+
+  it('every hard-required field is offered on New', () => {
+    // crm_quote.name is required with no default — a create dialog omitting it
+    // cannot pass validation, so quote creation through the UI was impossible.
     const bad: string[] = [];
-    for (const v of views) {
-      const objectName = viewObjectOf(v);
-      const objDef = objects.find((o) => o.name === objectName);
-      if (!objDef || !v.form) continue;
-      const formFields = new Set<string>();
-      if (!(v.form.sections ?? []).length) for (const name of derivedFormFields(objDef)) formFields.add(name);
-      for (const section of v.form.sections ?? []) {
-        for (const f of section.fields ?? []) {
-          const name = typeof f === 'string' ? f : f?.field;
-          if (name) formFields.add(name);
-        }
-      }
+    for (const objDef of objects) {
+      const offered = dialogFieldsOf(objDef, 'create');
       for (const [name, field] of Object.entries(objDef.fields ?? {}) as [string, AnyRec][]) {
-        if (!field.required || field.defaultValue !== undefined || !isAuthorable(field)) continue;
-        if (!formFields.has(name)) {
-          bad.push(`${objectName}: required field "${name}" is missing from the default form`);
-        }
+        if (!field.required || field.defaultValue !== undefined || !isAuthorable(field) || name === 'owner_id') continue;
+        if (field.hidden === true) continue;
+        if (!offered.has(name)) bad.push(`${objDef.name}: required field "${name}" is not offered on New`);
       }
     }
-    expect(bad, `required fields no form can supply:\n  ${bad.join('\n  ')}`).toEqual([]);
+    expect(bad, `required fields no dialog can supply:\n  ${bad.join('\n  ')}`).toEqual([]);
   });
 
   /**
@@ -878,7 +859,7 @@ describe('forms can actually author the data the views depend on', () => {
    * exemption.
    */
 
-  it('fields the list views filter on are editable in some form', () => {
+  it('fields the list views filter on are editable in some dialog', () => {
     // account views filter on type/health_score, but the account form never
     // offered them — the views could never match anything a user created
     // through the UI. (The `next_renewal_date` filter this guard was also born
@@ -888,12 +869,7 @@ describe('forms can actually author the data the views depend on', () => {
       const objectName = viewObjectOf(v);
       const objDef = objects.find((o) => o.name === objectName);
       if (!objDef) continue;
-      // A view that authors no form leaves the object's form DERIVED, and a
-      // derived form offers every field (grouped by `fieldGroups`) — so no
-      // filter field can be missing from it. Order to Cash's views are the
-      // first in this app to rely on that (#2315).
-      if (!v.form && !Object.keys(v.formViews ?? {}).length) continue;
-      const editable = formFieldsOf(v, objDef);
+      const editable = new Set([...dialogFieldsOf(objDef, 'create'), ...dialogFieldsOf(objDef, 'edit')]);
       const lists = [v.list, ...Object.values(v.listViews ?? {})].filter(Boolean) as AnyRec[];
       const filtered = new Set<string>();
       for (const list of lists) {
@@ -902,12 +878,14 @@ describe('forms can actually author the data the views depend on', () => {
       for (const name of filtered) {
         const field = objDef.fields?.[name];
         if (!isAuthorable(field)) continue; // readonly/derived fields are hook-stamped, not typed in
+        if (field?.uiReadonly === true) continue; // written by its flow, hook or action — no person types it
+        if (name === 'owner_id') continue; // server-owned: stamped on insert, moved by Change Owner
         if (!editable.has(name)) {
-          bad.push(`${objectName}: views filter on "${name}" but no form lets a user set it`);
+          bad.push(`${objectName}: views filter on "${name}" but no dialog lets a user set it`);
         }
       }
     }
-    expect(bad, `filter fields no form can populate:\n  ${bad.join('\n  ')}`).toEqual([]);
+    expect(bad, `filter fields no dialog can populate:\n  ${bad.join('\n  ')}`).toEqual([]);
   });
 
   it('bulk update params name real writable fields', () => {

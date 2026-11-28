@@ -10,6 +10,7 @@ import { ContractViews } from '../src/sales/views/contract.view';
 import {
   hotcrmStack, signUpPerson, committedFile, systemUpdate, type Person,
 } from './helpers/verify-stack';
+import { dialogOffers } from './helpers/record-dialog';
 
 type Rec = Record<string, any>;
 
@@ -256,6 +257,28 @@ describe('Change on a framework contract (item 5)', () => {
     expect(Number((await stored('crm_contract', c.id)).contract_value)).toBe(12_000);
   });
 
+  // The two inputs are `uiReadonly` (#2820, kept by the maintainer's ruling
+  // of 2026-11-28, comment 7241041044): no Edit dialog or inline edit offers
+  // them. `uiReadonly` locks the console's editing surfaces only, so the
+  // action, which names them as its required params, still takes them and
+  // the record keeps what it wrote.
+  it('takes the reason and the amendment as its params although no editing surface offers them, and writes both', async () => {
+    for (const f of ['change_reason', 'change_amendment']) {
+      const def = (Contract.fields as Rec)[f];
+      expect(def.uiReadonly, `${f} is offered for typing again`).toBe(true);
+      expect(def.readonly, `${f}: readonly would strip the action's write`).not.toBe(true);
+      expect(dialogOffers(f, def, 'edit')).toBe(false);
+    }
+    const c = await activeFramework();
+    const amendment = await committedFile(verify, manager.id);
+    await change('change_contract', c.id, { change_reason: 'Price indexation', change_amendment: amendment, change_new_value: 12_600 });
+    const row = await stored('crm_contract', c.id);
+    expect(Number(row.contract_value)).toBe(12_600);
+    expect(row.change_reason).toBe('Price indexation');
+    expect(JSON.stringify(row.change_amendment), 'the amendment the action took').toContain(amendment);
+    expect((await lastTracked(c.id, 'change_reason'))?.new).toBe('Price indexation');
+  });
+
   it('refuses Change on a contract that is not activated', async () => {
     const c = await activeFramework();
     await systemUpdate(verify, 'crm_contract', { id: c.id, status: 'terminated' });
@@ -346,11 +369,13 @@ describe('the metadata', () => {
     }
   });
 
-  it('keeps the history the ruling names, and asks for the form on the edit form', () => {
+  it('keeps the history the ruling names, and asks for the form on the Edit dialog', () => {
     for (const f of ['contract_value', 'start_date', 'end_date', 'payment_terms', 'change_reason']) {
       expect((Contract.fields as Rec)[f].trackHistory, f).toBe(true);
     }
-    const fields = (ContractViews.form!.sections as Rec[]).flatMap((s) => s.fields as string[]);
-    expect(fields).toContain('contract_form');
+    // On 19 the Edit dialog follows the fields (#2820): the field must be one
+    // a person may set there.
+    expect((ContractViews as Rec).form, 'an internal contract form steers nothing on 19').toBeUndefined();
+    expect(dialogOffers('contract_form', (Contract.fields as Rec).contract_form, 'edit')).toBe(true);
   });
 });

@@ -1,9 +1,9 @@
 // Copyright (c) 2025 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { describe, it, expect } from 'vitest';
-import { ExpressionEngine } from '@objectstack/formula';
 import { CaseViews } from '../src/service/views/case.view';
 import { Case } from '../src/service/objects/case.object';
+import { dialogFields, fieldShows, newRecordOf } from './helpers/record-dialog';
 
 /**
  * The case CREATE form offers only what a creator legitimately authors (#1214
@@ -19,14 +19,16 @@ import { Case } from '../src/service/objects/case.object';
  * create form, a creator could stamp a violated SLA onto a case AT INTAKE and
  * it persisted. That is authoring state the creator should never author.
  *
- * ## Why the fix had to be the form's own field set
+ * ## Where the create dialog's field set lives (19, #2820)
  *
- * The console resolves the create form as `view.form ?? view.formViews.default`
- * from BOTH entry points (`RecordFormPage` for `/new`, `useActionModal` for the
- * list's `+ New` modal), with no create/edit argument, and reads
- * `ListView.addRecord.formView` nowhere. There is no create-only form to
- * author, so `CaseViews.form` IS the create form. The long note on
- * `src/views/case.view.ts` carries the full measurement.
+ * Until 18.6 the console opened `view.form ?? view.formViews.default` for New
+ * and Edit alike, so the case's one internal form WAS the create form and the
+ * narrowing was its field list. Since objectstack#36425 the dialogs load no
+ * internal form: they lay the case out by its field groups and follow the
+ * rules on its fields. So the narrowing is now the fields' own: `showOnCreate:
+ * false` on what waits for Edit, `uiReadonly` on what no person types, and
+ * `visibleWhen` on Resolution (`case.object.ts`). `./helpers/record-dialog.ts`
+ * reads those keys.
  *
  * ## What this suite pins — BOTH directions
  *
@@ -48,46 +50,32 @@ const fieldNamesOf = (section: AnyRec): string[] =>
 
 const objectFields = (Case as AnyRec).fields as Record<string, AnyRec>;
 
-/** The form's entries, each as `{ field, visibleWhen? }`. */
-const formEntries = (): AnyRec[] =>
-  ((CaseViews as AnyRec).form?.sections ?? [])
-    .flatMap((s: AnyRec) => s.fields ?? [])
-    .map((f: unknown) => (typeof f === 'string' ? { field: f } : (f as AnyRec)));
-
-/** Does `entry` show for `record`, as the console evaluates a field's `visibleWhen`? */
-const shows = (entry: AnyRec, record: AnyRec): boolean => {
-  if (entry.visibleWhen === undefined) return true;
-  const result = ExpressionEngine.evaluate<boolean>(entry.visibleWhen as never, { record } as never);
-  expect(result.ok, `${entry.field}.visibleWhen did not evaluate on ${JSON.stringify(record)}: ${JSON.stringify(result)}`).toBe(true);
-  return (result as AnyRec).value === true;
-};
-
 /**
  * A new case as the create dialog opens it: every select at its default. Only
- * `status` matters to a gate on this form today (#2338 item 2).
+ * `status` matters to a gate today (#2338 item 2).
  */
-const NEW_CASE: AnyRec = Object.fromEntries(
-  Object.entries(objectFields)
-    .map(([name, f]) => [name, (f.options ?? []).find((o: AnyRec) => o.default === true)?.value])
-    .filter(([, value]) => value !== undefined),
-);
+const NEW_CASE: AnyRec = newRecordOf(Case as AnyRec);
 
 /**
- * The fields the CREATE dialog shows: every entry of the one form whose
- * `visibleWhen`, if any, holds for a new case, and for a record with no keys
- * at all (a gate must not depend on a default being filled in to stay shut).
+ * The fields the CREATE dialog offers: for a new case, and for a record with
+ * no keys at all (a gate must not depend on a default being filled in to stay
+ * shut).
  */
-const formFields = (): string[] =>
-  formEntries().filter((e) => shows(e, NEW_CASE) || shows(e, {})).map((e) => e.field as string);
+const formFields = (): string[] => [
+  ...new Set([...dialogFields(Case as AnyRec, 'create', NEW_CASE), ...dialogFields(Case as AnyRec, 'create', {})]),
+];
+
+/** Does the `resolution` field show for `record`? */
+const resolutionShows = (record: AnyRec): boolean => fieldShows('resolution', objectFields.resolution, record);
 
 /**
  * The fields a person raising a case actually has in hand. CLOSED on purpose:
  * adding a field to the create form is a decision, and it should be made here
  * as well as in the view.
  *
- * `case_number` is on the form and absent from this set because it is
- * `readonly: true` on the object — the renderer disables it, so it is shown
- * and never authored.
+ * `case_number` is `readonly: true` on the object, so no dialog offers it.
+ * `owner_id` is not here either: on 19 the dialogs offer no server-owned
+ * ownership column, and an insert is stamped to its creator.
  */
 const CREATOR_AUTHORABLE = new Set([
   'subject',
@@ -104,7 +92,6 @@ const CREATOR_AUTHORABLE = new Set([
   // to set it.
   'type',
   'origin',
-  'owner_id',
   'description',
 ]);
 
@@ -223,12 +210,12 @@ const surfaces = (): Record<string, Set<string>> => {
 };
 
 describe('crm_case create form — removal direction', () => {
-  it('is the create form: one form serves both create and edit', () => {
-    // If a create-only form ever becomes authorable, this assertion is where
-    // the reader is told the premise of this whole suite changed.
+  it('declares no internal form: the dialogs follow the fields (#2820)', () => {
+    // If the platform ever loads an internal form again, this is where the
+    // reader is told the premise of this whole suite changed.
     const v = CaseViews as AnyRec;
-    expect(v.form, '`form` is what the console resolves for /new and the + New modal').toBeTruthy();
-    expect(v.formViews?.default, 'no `formViews.default` — the fallback branch is unused').toBeUndefined();
+    expect(v.form, 'an internal `form` steers nothing on 19 — the rules live on the fields').toBeUndefined();
+    expect(v.formViews?.default, 'no `formViews.default` either').toBeUndefined();
     expect(v.list?.addRecord, '`addRecord.formView` is read by no console code path — do not author it').toBeUndefined();
   });
 
@@ -243,21 +230,17 @@ describe('crm_case create form — removal direction', () => {
   });
 
   it('its authorable set is exactly the creator-legitimate set', () => {
-    const authorable = formFields().filter((f) => objectFields[f]?.readonly !== true);
-    expect(new Set(authorable)).toEqual(CREATOR_AUTHORABLE);
+    expect(new Set(formFields())).toEqual(CREATOR_AUTHORABLE);
   });
 
   it('offers `crm_account` without requiring it — a web case carries none (#2060 item 4)', () => {
-    // This is the edit form too, and an agent claims a web case through it (a
-    // move to In Progress). Measured on 18.0.0-next.1: with `required` here the
-    // console refused that save ("Please check the highlighted fields: Account")
-    // with nothing sent, while the server took the same PATCH.
-    const entries: unknown[] = ((CaseViews as AnyRec).form?.sections ?? []).flatMap(
-      (s: AnyRec) => s.fields ?? [],
-    );
-    const account = entries.find((f) => (typeof f === 'string' ? f : (f as AnyRec)?.field) === 'crm_account');
-    expect(account, 'crm_account left the case form — this pin would judge nothing').toBeDefined();
-    expect((account as AnyRec)?.required === true, 'the case form demands an account again').toBe(false);
+    // The Edit dialog is the same field set, and an agent claims a web case
+    // through it (a move to In Progress). Measured on 18.0.0-next.1: with
+    // `required` on the old form the console refused that save ("Please check
+    // the highlighted fields: Account") while the server took the same PATCH.
+    expect(formFields(), 'crm_account left the create dialog — this pin would judge nothing').toContain('crm_account');
+    expect(objectFields.crm_account?.required === true, 'the case demands an account again').toBe(false);
+    expect(objectFields.crm_account?.requiredWhen, 'the case demands an account again').toBeUndefined();
   });
 
   it('the public web-to-case form stays narrower still', () => {
@@ -275,7 +258,7 @@ describe('crm_case create form — removal direction', () => {
       .flatMap((s: AnyRec) => s.fields ?? [])
       .map((f: unknown) => (typeof f === 'string' ? { field: f } : (f as AnyRec)));
     const entry = (name: string) => entries.find((f) => f.field === name);
-    // `required` on the FORM entry is what the door judges, and only on an
+    // `required` on the PUBLIC form entry is what the door judges, and only on an
     // entry with no `visibleWhen` / `hidden` — a gated one is skipped there.
     expect(entry('supplied_email')?.required, 'the public form no longer requires the reply address').toBe(true);
     expect(entry('supplied_email')?.visibleWhen, 'a gated required entry is not judged by the door').toBeUndefined();
@@ -377,8 +360,8 @@ describe('crm_case create form — retention direction', () => {
    *
    * BOTH directions, and the second is the load-bearing one: it belongs on the
    * record page (inline edit on the Details tab) and it must stay OFF the
-   * create form. That form is also the edit form, so the one thing that cannot
-   * be done to fix a missing edit surface is to put the field back at intake —
+   * create dialog (`showOnCreate: false`, #2820) — the one thing that cannot
+   * be done to fix a missing edit surface is to put the field back at intake,
    * where `case.hook.ts`'s guest branch nulls the column anyway.
    */
   it('internal_notes is authorable on the record page and nowhere at intake (#1428)', () => {
@@ -399,41 +382,47 @@ describe('crm_case create form — retention direction', () => {
 });
 
 /**
- * The edit form offers Resolution once the status says the case is being
- * resolved (#2338 item 2).
+ * The Edit dialog offers Resolution once the status says the case is being
+ * resolved (#2338 item 2), by the field's own `visibleWhen` since #2820.
  *
  * `resolution_required_for_closed` refuses a closed case with no resolution,
- * and this form offers Status "Closed". With Resolution off the form, that save
- * was a dead end: refused with "Resolution is required when closing a case",
- * and nothing on the form to fill in. The same form is the create dialog, so
- * the field is gated rather than always on; the removal direction above
- * already pins that a new case does not show it.
+ * and the dialog offers Status "Closed". With Resolution off it, that save was
+ * a dead end: refused with "Resolution is required when closing a case", and
+ * nothing to fill in. A new case is `new`, so the field is gated rather than
+ * always on; the removal direction above already pins that a new case does
+ * not show it. The gate also holds for a case that already carries one, so a
+ * reopened case keeps its resolution on screen.
  */
-describe('crm_case edit form — Resolution when closing (#2338 item 2)', () => {
-  const resolution = (): AnyRec | undefined => formEntries().find((e) => e.field === 'resolution');
+describe('crm_case edit dialog — Resolution when closing (#2338 item 2)', () => {
   const STATUSES: string[] = (objectFields.status?.options ?? []).map((o: AnyRec) => o.value);
 
-  it('the object refuses a closed case with no resolution, so the form that offers Closed must offer the field', () => {
+  it('the object refuses a closed case with no resolution, so the dialog that offers Closed must offer the field', () => {
     const rule = ((Case as AnyRec).validations ?? []).find((v: AnyRec) => v.name === 'resolution_required_for_closed');
     expect(rule, 'resolution_required_for_closed is gone: this suite judges nothing').toBeDefined();
     expect(STATUSES).toEqual(expect.arrayContaining(['resolved', 'closed']));
-    expect(resolution(), 'the case form no longer offers Resolution').toBeDefined();
+    expect(dialogFields(Case as AnyRec, 'edit', { ...NEW_CASE, status: 'closed' }), 'the Edit dialog no longer offers Resolution').toContain('resolution');
   });
 
   it.each(['resolved', 'closed'])('shows on a case moved to %s', (status) => {
-    expect(shows(resolution()!, { ...NEW_CASE, status })).toBe(true);
+    expect(resolutionShows({ ...NEW_CASE, status })).toBe(true);
   });
 
   it('stays off for every other status, for a new case and for a record with no status', () => {
     const others = STATUSES.filter((s) => s !== 'resolved' && s !== 'closed');
     expect(others.length).toBeGreaterThan(3);
-    for (const status of others) expect(shows(resolution()!, { status }), status).toBe(false);
+    for (const status of others) expect(resolutionShows({ status }), status).toBe(false);
     expect(NEW_CASE.status).toBe('new');
-    expect(shows(resolution()!, NEW_CASE)).toBe(false);
-    expect(shows(resolution()!, {})).toBe(false);
+    expect(resolutionShows(NEW_CASE)).toBe(false);
+    expect(resolutionShows({})).toBe(false);
   });
 
-  it('is not required on the form: the object asks for it on closed only', () => {
-    expect(resolution()!.required === true).toBe(false);
+  it('stays on for a reopened case that carries a resolution, and off for a blank one', () => {
+    expect(resolutionShows({ status: 'in_progress', resolution: 'Reset the token.' })).toBe(true);
+    expect(resolutionShows({ status: 'in_progress', resolution: '' })).toBe(false);
+  });
+
+  it('is not required on the field: the object asks for it on closed only', () => {
+    expect(objectFields.resolution?.required === true).toBe(false);
+    expect(objectFields.resolution?.requiredWhen).toBeUndefined();
   });
 });

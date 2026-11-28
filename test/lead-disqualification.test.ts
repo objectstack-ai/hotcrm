@@ -3,6 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import stack from './helpers/composed-stack';
 import { CrmSeedData } from '../objectstack.composition';
+import { dialogFields, fieldShows } from './helpers/record-dialog';
 
 /**
  * `crm_lead.disqualification_reason` — promise vs enforcement (#575 A2).
@@ -68,46 +69,30 @@ describe('crm_lead disqualification reason is enforced, not just documented', ()
     expect(source).toMatch(/isBlank\(record\.disqualification_reason\)/);
   });
 
-  it('every lead form that can set status also offers the reason', () => {
-    // The writer half. A form exposing an editable `status` can put the record
-    // into `unqualified`; without `disqualification_reason` on the same form,
-    // the save fails with an error the user cannot clear.
-    const forms: [string, AnyRec][] = [
-      ...(leadView?.form ? ([['form', leadView.form]] as [string, AnyRec][]) : []),
-      ...(Object.entries(leadView?.formViews ?? {}) as [string, AnyRec][]),
-    ];
-    // The default form and the public Web-to-Lead form (#2725 deleted the six
-    // layout showcases no console surface opened).
-    expect(forms.map(([name]) => name), 'the walker stopped matching the crm_lead forms').toEqual(
-      expect.arrayContaining(['form', 'web_to_lead']),
-    );
+  it('the dialog that can set status Unqualified also asks for the reason (#2820)', () => {
+    // The writer half. On 19 the New and Edit dialogs follow the fields
+    // (objectstack#36425), so the rule is the field's own: shown and marked
+    // required once the status is Unqualified, hidden before. Without it the
+    // save fails with an error the user cannot clear.
+    const field = lead?.fields?.disqualification_reason as AnyRec;
+    expect(leadView?.form, 'an internal lead form steers nothing on 19').toBeUndefined();
+    for (const mode of ['create', 'edit'] as const) {
+      expect(dialogFields(lead!, mode, { status: 'unqualified' }), mode).toEqual(expect.arrayContaining(['status', 'disqualification_reason']));
+      expect(dialogFields(lead!, mode, { status: 'new' }), mode).not.toContain('disqualification_reason');
+    }
+    expect(celSource(field.requiredWhen)).toBe('has(record.status) && record.status == "unqualified"');
+  });
 
-    /** Field names a form section renders, whether declared bare or as an object. */
-    const fieldNames = (form: AnyRec): string[] =>
-      ((form.sections ?? []) as AnyRec[]).flatMap((s) =>
-        ((s.fields ?? []) as unknown[]).map((f) =>
-          typeof f === 'string' ? f : String((f as AnyRec).field ?? ''),
-        ),
-      );
-    /** Is `status` editable here, or pinned readonly (conversion wizard)? */
-    const editableStatus = (form: AnyRec): boolean =>
-      ((form.sections ?? []) as AnyRec[]).some((s) =>
-        ((s.fields ?? []) as unknown[]).some((f) =>
-          typeof f === 'string'
-            ? f === 'status'
-            : (f as AnyRec).field === 'status' && (f as AnyRec).readonly !== true,
-        ),
-      );
+  it('disqualification_reason is required when status is Unqualified — the field, the dialog and the write agree', () => {
+    // The field's gate and the object's invariant name the same state.
+    expect(celSource(rule?.condition)).toContain(celSource(lead?.fields?.disqualification_reason?.requiredWhen));
+  });
 
-    const bad = forms
-      .filter(([, form]) => editableStatus(form))
-      .filter(([, form]) => !fieldNames(form).includes('disqualification_reason'))
-      .map(([name]) => name);
-
-    expect(
-      bad,
-      `lead forms that can set status=unqualified but hide the reason:\n  ${bad.join('\n  ')}`,
-    ).toEqual([]);
+  it('a stored reason stays on screen after the lead leaves Unqualified', () => {
+    const field = lead?.fields?.disqualification_reason as AnyRec;
+    expect(fieldShows('disqualification_reason', field, { status: 'contacted', disqualification_reason: 'no_budget' })).toBe(true);
+    expect(fieldShows('disqualification_reason', field, { status: 'contacted', disqualification_reason: '' })).toBe(false);
+    expect(fieldShows('disqualification_reason', field, {})).toBe(false);
   });
 });
 

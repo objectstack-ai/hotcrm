@@ -1,5 +1,6 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
+import { O2C_ACCOUNT_FIGURE_FIELDS } from './_o2c-figures';
 import { privateOpportunityPolicy } from './_private-opportunity';
 import { EXPENSE_OWN, EXPENSE_REPORT_OWN, EXPENSE_REQUEST_LINE_EDIT, EXPENSE_STANDARD_READ } from './_expense-grants';
 
@@ -29,7 +30,10 @@ import { EXPENSE_OWN, EXPENSE_REPORT_OWN, EXPENSE_REQUEST_LINE_EDIT, EXPENSE_STA
  *     `*_approver_edit` rules).
  *   - `crm_rate_card` — read, cost included: a manager staffs at a rate.
  *   - `crm_account`, `crm_opportunity`, `crm_contract` — read, every record:
- *     a project is opened for any customer, from any deal or contract.
+ *     a project is opened for any customer, from any deal or contract. The
+ *     account's Order to Cash totals, which `crm_user` hides, are field rows
+ *     of this set: since protocol 19 View All casts no field vote
+ *     (hotcrm#2820, ruling 1 A).
  *   - `crm_sales_order`, `crm_sales_order_line` — read (hotcrm#2561): a
  *     project may name the order it delivers, so the manager picks it and
  *     reads what was sold. Every order, as every contract; the lines open with
@@ -74,6 +78,10 @@ export const ProjectManagerProfile = {
     sys_attachment:     { allowCreate: true,  allowRead: true, allowEdit: false, allowDelete: true,  viewAllRecords: false, modifyAllRecords: false },
     sys_comment:        { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  viewAllRecords: false, modifyAllRecords: false },
     sys_activity:       { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
+  },
+  fields: {
+    // Ruling C on hotcrm#2557 names this set a reader of the account's totals.
+    ...O2C_ACCOUNT_FIGURE_FIELDS,
   },
   // ADR-0058: this set reads opportunities org-wide, so it carries the
   // private-deal row filter with it (`_private-opportunity.ts`, hotcrm#2489):

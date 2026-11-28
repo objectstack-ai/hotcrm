@@ -14,6 +14,7 @@ import { commerce as jaJP } from '../src/sales/translations/ja-JP/objects.commer
 import {
   hotcrmStack, signUpPerson, switchFlow, committedFile, today, type Person,
 } from './helpers/verify-stack';
+import { dialogOffers } from './helpers/record-dialog';
 
 type Rec = Record<string, any>;
 
@@ -59,9 +60,14 @@ describe('the contract is titled by its name', () => {
     expect(tab.slice(0, 2)).toEqual(['name', 'contract_number']);
   });
 
-  it('the new-contract form asks for the name first, and the printed contract carries it', () => {
-    const form = ContractViews.form as Rec;
-    expect(form.sections[0].fields[0]).toBe('name');
+  it('the new-contract dialog asks for the name first, and the printed contract carries it', () => {
+    // On 19 the dialog stacks the field groups (#2820): the first group's
+    // first field a person types is the name (the number is allocated).
+    const first = ((Contract.fieldGroups ?? []) as Rec[])[0].key;
+    const typed = Object.entries(fields as Rec)
+      .filter(([name, f]) => f.group === first && dialogOffers(name, f, 'create'))
+      .map(([name]) => name);
+    expect(typed[0]).toBe('name');
     const parties = (ContractPrintPage.regions as Rec[])
       .flatMap((r) => r.components as Rec[])
       .find((c) => c.id === 'contract_print_parties')!;

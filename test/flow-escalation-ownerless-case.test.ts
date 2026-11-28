@@ -4,7 +4,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { CaseEscalationFlow } from '../src/service/flows/case-escalation.flow';
 import {
-  hotcrmStack, signUpPerson, guestInsert, systemInsert, systemUpdate, flowRuns, notificationsTo,
+  hotcrmStack, signUpPerson, guestInsert, systemInsert, systemUpdate, landedFlowRuns, notificationsTo,
   runRecordFlow, type Person,
 } from './helpers/verify-stack';
 
@@ -91,7 +91,7 @@ async function raise(stack: VerifyStack, path: Path, owner?: unknown) {
     if (owner !== undefined) await systemUpdate(stack, 'crm_case', { id, owner_id: owner });
     await systemUpdate(stack, 'crm_case', { id, priority: 'critical' });
   }
-  const runs = await flowRuns(stack, FLOW, id);
+  const runs = await landedFlowRuns(stack, FLOW, id);
   expect(runs, `${FLOW} did not run once for the case ${path}`).toHaveLength(1);
   const run = runs[0]!;
   const [stored] = await stack.rows('crm_case', { id });
@@ -186,7 +186,7 @@ describe.each(PATHS)('case_escalation, %s — an ownerless critical case (#1430)
     if (path === 'raised to critical') {
       await sql.hooks.run('crm_case', 'update', { id: opened.id, priority: 'critical' }, { as: agent.token });
     }
-    const [run] = await flowRuns(sql, FLOW, opened.id);
+    const [run] = await landedFlowRuns(sql, FLOW, opened.id);
     expect(run?.status, `the owned control failed: ${run?.error ?? ''}`).toBe('completed');
     const sent = (await notificationsTo(sql, agent.id, 'case_escalated'))
       .filter((n) => n.payload?.actionUrl === `/crm_case/${opened.id}`);

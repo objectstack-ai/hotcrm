@@ -54,18 +54,22 @@ import { EXPENSE_OWN_FLOOR, EXPENSE_REPORT_OWN_FLOOR, EXPENSE_REQUEST_LINE_FLOOR
  * PERMISSIVE over the fields a set authors (`getFieldPermissions`,
  * plugin-security), and this set is held by every member alongside their own:
  * a restriction authored here narrows every persona that leaves the field
- * unauthored — `sales_manager` edits `crm_account.annual_revenue` exactly
- * because no set it holds names that field. So the set authors nothing,
- * with one ruled exception:
+ * unauthored — a field one held set names is edited only where a held set's
+ * row says `editable: true` (`sales_manager` carries such a row on
+ * `crm_account.annual_revenue`, which `sales_rep` reads only). So the set
+ * authors nothing, with one ruled exception:
  *   - `crm_account.invoiced_amount`, `received_amount`, `unpaid_amount`,
  *     `uninvoiced_amount` and the four hidden halves of the last two —
  *     `{ readable: false }`. The maintainer ruled C on hotcrm#2557
  *     (comment 6999611419, 2026-11-19): reading the account's Order to Cash
  *     totals takes a business role. Each set that should read them opens
- *     them with its own `readable: true` row (`_o2c-figures.ts`) or with View
- *     All / Modify All on the account, both of which out-vote this row in the
- *     merge; a member holding this set and nothing that reads them (a bare
- *     member, a consultant) reads the account without the totals. Since
+ *     them with its own `readable: true` row (`_o2c-figures.ts`), which
+ *     out-votes this row in the merge. Since protocol 19 View All and Modify
+ *     All on the account cast no field vote and open nothing here (until 19
+ *     they out-voted it too), so every reader carries the rows, the
+ *     administrators included (hotcrm#2820, ruling 1 A); a member holding
+ *     this set and nothing that reads them (a bare member, a consultant)
+ *     reads the account without the totals. Since
  *     hotcrm#2557 the invoices and payments they sum hang off the account and
  *     this set reads neither, so without the row `os lint --strict` reports
  *     the totals over unreadable rows (`security-rollup-source-unreadable`):

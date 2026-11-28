@@ -10,6 +10,13 @@ import { activityActions } from '../../sales/translations/ja-JP/_shared';
  * package's pack: `./index.ts`.
  */
 export const jaJP: TranslationData = {
+  // This package's name and description on Setup's package list (`packages.MANIFEST_ID`).
+  packages: {
+    'app.objectstack.hotcrm.service': {
+      name: 'HotCRM サービス',
+      description: 'HotCRM サービスモジュール——ケース、ナレッジ記事、SLA。',
+    },
+  },
   // The escalation follow-up task's title (#2494, #2522), at
   // `hooks.<hook>.texts.<key>.message`.
   hooks: {
@@ -84,9 +91,6 @@ export const jaJP: TranslationData = {
         content: { label: 'コンテンツ' },
         taxonomy: { label: '分類' },
         metrics: { label: '利用状況' },
-        engagement: { label: '利用状況' },
-        // knowledge_article.view.ts のフォームセクション名 (#1100)
-        article: { label: '記事' },
       },
       _actions: {
         mark_article_helpful: {
@@ -110,6 +114,14 @@ export const jaJP: TranslationData = {
       },
     },
     crm_case: {
+      // The timeline row the status milestones write (`activityMilestones` on the object).
+      _milestones: {
+        status: {
+          escalated: { summary: 'ケースをエスカレーション — {subject}' },
+          resolved: { summary: 'ケース解決 — {subject}' },
+          closed: { summary: 'ケースクローズ — {subject}' },
+        },
+      },
       _validations: {
         resolution_required_for_closed: {
           message: 'ケースをクローズするには解決内容が必要です',
@@ -191,8 +203,7 @@ export const jaJP: TranslationData = {
         sla_at_risk: { label: '⏰ SLA リスクあり' },
       },
       _sections: {
-        // case.view.ts のフォームセクション名 (#1100)。
-        case: { label: 'ケース' },
+        // 公開サポートフォームのセクション（`formViews.web_to_case`、#1100）。
         how_can_we_help: {
           label: 'どのようなご用件でしょうか？',
           description: '緊急の障害はサービスホットラインにお電話ください。',

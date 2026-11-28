@@ -120,7 +120,9 @@ person under **Setup → People & Organization → Permission Set Assignment**:
   HotCRM. It hides the account's Order to Cash totals (Invoiced, Received,
   Unpaid, Uninvoiced): a sales, finance, marketing, service or management set
   shows them. A permission set of your own that reads accounts shows them only
-  if it names the four fields readable or holds View All on accounts.
+  if it names the four fields readable. View All and Modify All on accounts no
+  longer show them: since ObjectStack 19 they open every record, not every
+  field.
 
 ## 5. Switch on scheduled work
 

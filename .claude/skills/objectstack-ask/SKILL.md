@@ -14,10 +14,10 @@ description: >
   domain skills cover that), or for writing a query in application code (see
   objectstack-query).
 license: Apache-2.0
-compatibility: Requires an environment served by @objectstack/mcp 18.x
+compatibility: Requires an environment served by @objectstack/mcp 19.x
 metadata:
   author: objectstack-ai
-  version: "18.6.0"
+  version: "19.0.0-next.2"
   domain: process
   tags: ask, question, metric, dataset, mcp, list_datasets, query_dataset, 问数, 指标
 ---
@@ -33,20 +33,19 @@ wrote its business definition) outranks a number you work out yourself.
 
 - Lift the question's business words: the thing measured ("win rate", "营收",
   "商机数") and what it is grouped or filtered by ("by stage", "按行业").
-- Call `list_datasets({ terms })` with those words, as the user wrote them and
-  in the user's language. Do not translate or reword a term: a match on a word
-  you supplied is your reading, not the user's. A term is the noun phrase for
-  the thing, kept whole ("travel budget", not "travel" and "budget": a
-  fragment's matches are not the user's) and without the verbs, time words
-  and question words around it ("trip days", not "trip days requested";
-  "报销金额", not "报销金额合计是多少").
-- Each dataset in the answer carries `matches`: one entry per hit, with the
-  `term`, the `member` it names (`measures.<name>` or `dimensions.<name>`) and
-  `matchedOn`. A word matches only when it equals a member's name, label or
-  synonym (case, spacing, `_` and `-` aside), never by similarity.
-- A word that matched nothing may have `candidates` on the answer: members
-  offered as possible readings, each a `{ term, dataset, member }` pointer to a
-  member the same answer lists. A candidate is not a match.
+- Call `list_datasets({ terms })` with those words copied from the question,
+  one term per thing: its whole noun phrase ("number of deals" or "closed
+  deals", never "deals" or "deal"), without the verbs, time words and question
+  words around it ("trip days", not "trip days requested"; "报销金额", not
+  "报销金额合计是多少"). "What is the number of deals by stage?" is
+  `["number of deals", "stage"]`. Add no translation or synonym: a hit on a
+  word you supplied is your reading, not the user's.
+- Each dataset answers `matches`: per hit, the `term` and its `member`
+  (`measures.<name>` or `dimensions.<name>`). A word matches only when it
+  equals a member's name, label or synonym (case, spacing, `_` and `-` aside),
+  never by similarity.
+- A word that matched nothing may have `candidates`: members offered as
+  possible readings. A candidate is not a match.
 - No `list_datasets` among your tools: this environment serves you no governed
   metrics. Go to step 4.
 
@@ -56,18 +55,25 @@ wrote its business definition) outranks a number you work out yourself.
 |:--|:--|
 | Each word for a thing measured matches exactly one measure | Compute: step 3. Two words with one measure each ("营收和赢单率") are two metrics, not a choice: compute both, with one `query_dataset` per dataset. |
 | One word matches several measures, in one dataset or in two | Ask the user which one they mean. List each candidate's label, its dataset's label and its description. Do not pick one. |
-| Only a dimension matches | That is a grouping ("by stage"), not a number. You still need a measure match; without one, ask which number is meant. |
-| A word matches nothing, and `candidates` lists members for it, one or several | Ask the user which one they mean, listing each candidate's label, its dataset's label and its description; with one candidate, ask whether it is the one meant. Do not pick one. |
-| No match and no candidates for the word for a thing measured | Step 4, and say in the answer that no governed metric was used. |
+| A word with a measure among its `candidates` | Ask the same way; with one candidate, ask whether it is the one meant. |
+| A word whose `candidates` are all dimensions | At most a possible grouping: never ask about it, and it never stops a matched measure. |
+| No word for a thing measured, only grouping or filter words | A grouping is not a number: ask which number is meant. |
+| No match and no candidates for the word for a thing measured | Step 4, without asking: a grouping word's match, or another word's, is no reason to ask. |
 | `membersWithheld: true` on a dataset | Say that it has members (measures or groupings) you may not read; the metric asked for may be among them. Do not say the metric does not exist. |
 
-When you ask, the reply is the question alone: no figure, and no tool call
-until the user answers. State no figure of your own in it (no count, total
+When the answer has `nextStep`, follow its `decision` and `note`. First, a
+word it asks about that you cut from a phrase or reworded is no question: call
+`list_datasets` once more with the user's own phrase. If `note` says to answer
+one measure and ask about a word, do both.
+
+When you only ask, the reply is the question alone: no tool call until the user
+answers. State no figure of your own in it (no count, total
 or option number): name each option by its label in a bullet, and quote its
-description as written. Ask only about matches or candidates for words the user
-wrote; when their word matched nothing and has no candidates, go to step 4
-instead of asking about some other word's matches. `partial: true` on the answer means the catalogue may
+description as written. `partial: true` on the answer means the catalogue may
 be incomplete; `warning` says why, and you repeat it when you fall back.
+
+Use an option only once the user picks it: compute it by its exact name
+(step 3). Another word starts at step 1; if they only pick none, go to step 4.
 
 ## 3. Compute a governed metric
 
@@ -75,12 +81,11 @@ be incomplete; `warning` says why, and you repeat it when you fall back.
   `selection.dimensions` take the names `list_datasets` gave;
   `selection.runtimeFilter` filters; `selection.dateGranularity` buckets a date
   dimension for a trend; `selection.order` and `selection.limit` rank.
-- Cite the source from the answer's `provenance` (the dataset's label and each
-  measure's label, as in 「指标：营收（数据集：销售分析）」), not from memory.
+- Cite the answer's `sourceLine` as given; without one, build the source from
+  `provenance` (the dataset's label and each measure's label, as in
+  「指标：营收（数据集：销售分析）」), not from memory.
 - Use the measure's `description` to say what the number includes and excludes.
-- `truncated: true`: more rows existed than came back. Say the result is
-  partial. A `warning` on the answer narrows what you were allowed to read:
-  repeat it.
+- A `warning` on the answer narrows what you were allowed to read: repeat it.
 
 ## 4. Fallback: object queries
 
@@ -92,8 +97,12 @@ be incomplete; `warning` says why, and you repeat it when you fall back.
   read. Read its fields before you filter: a field with `options` is filtered
   by the option's `value`, never its label.
 - Use `aggregate_records` for a count, sum, average or breakdown. Never page
-  through `query_records` to add numbers up yourself. `truncated: true` on its
-  answer means groups were cut off: say so.
+  through `query_records` to add numbers up yourself. For a top or bottom N,
+  pass `orderBy` (an aggregation alias or a group key) and `limit: N`, so the
+  database ranks and cuts the groups.
+- `withheldFields` on a `query_records` or `get_record` answer names fields
+  that exist but are hidden from you: say they are not visible to you, never
+  that they are empty.
 - Open the answer with one line saying it is not from a governed metric
   (非指标口径), and name the object and fields you computed it from.
 - When that object is a listed dataset's `object`, add one line naming the
@@ -112,4 +121,7 @@ be incomplete; `warning` says why, and you repeat it when you fall back.
 - Answer in the user's language.
 - Show labels, not machine names or raw option values.
 - Every figure comes from a tool answer in this conversation.
+- `truncated: true`: more rows or groups existed than came back; say the
+  result is partial, and cite `totalGroups` as how many groups existed before
+  the cut. Without it, say a `query_dataset` total is unknown, not `rowCount`.
 - State the filter and the time window you used, in words.

@@ -58,7 +58,7 @@ This drives reporting (which channels generate the most volume) and is auto-fill
 
 ### The object's field groups
 
-The six names below are `crm_case`'s **field groups** (`fieldGroups`), the object's own filing scheme for its fields. The detail screen renders them as its sections (see below); the form does not use them. This is the one list that accounts for every field the object has:
+The six names below are `crm_case`'s **field groups** (`fieldGroups`), the object's own filing scheme for its fields. The detail screen renders them as its sections, and the form lays itself out by them too (both below). This is the one list that accounts for every field the object has:
 
 | Field group | Fields |
 | --- | --- |
@@ -83,15 +83,9 @@ A case's details are the field groups above, in this order: *Case Information*, 
 
 ### The form
 
-The case form (`src/service/views/case.view.ts`) is **not** tabbed. It is a single section, holding **11** of the 27 fields:
+**New** and **Edit** open one dialog, laid out by the field groups above, in their order. On **New** it asks for what the person raising a case has in hand at intake; what the lifecycle fills in later waits for **Edit** or the detail screen: **SLA Due Date**, **Escalation Reason**, **Resolved by Article** and **Internal Notes**. A creator typing an SLA deadline would be authoring state the app is supposed to derive. **First Response Date** and **SLA Violated** are never offered for typing, because the app records them, and read-only fields such as **Case Number** and the closing stamps are read on the detail screen. **Resolution** appears once the status is Resolved or Closed, or once one is written, so a case can be closed from **Edit**.
 
-| Section | Fields |
-| --- | --- |
-| **Case** | Case Number, Subject, Account, Contact, Supplied Name, Supplied Email, Status, Priority, Case Origin, Case Owner, Description |
-
-The platform gives an object one form, so this is the **create** form and the **edit** form both — which is why it stops where it does. What it offers is what the person raising a case actually has in hand at intake; everything the lifecycle fills in later is deliberately absent, because a creator typing an SLA deadline or a resolution time would be authoring state the app is supposed to derive. Those fields are read on the detail screen instead — see *What happens automatically* for who writes each one. **Case Number** is the one exception on the list: it is shown but never typed, because the app allocates it and the field is read-only.
-
-The two are not one screen wearing different chrome — they overlap in only seven fields (Case Number, Subject, Contact, Supplied Name, Supplied Email, Case Origin, Description). **Case Type** is on the detail screen but not on the agent's case form at all. The public support form at `/forms/support` is a third layout again: a single section with five fields (the visitor's name and email, subject, description, type), labelled for the visitor: **Your name** and **Your email** there are the **Supplied Name** and **Supplied Email** an agent reads on the case.
+The public support form at `/forms/support` is a layout of its own: a single section with five fields (the visitor's name and email, subject, description, type), labelled for the visitor: **Your name** and **Your email** there are the **Supplied Name** and **Supplied Email** an agent reads on the case.
 
 **Who wrote in.** A case from the public support form has no account and no contact, because the visitor is anonymous. So the form asks for their name and email — the email is required, and the form will not send without it — and the case keeps them as **Supplied Name** and **Supplied Email**, beside **Contact**. They are exactly what the visitor typed: nothing checks them, and the app never links the case to a contact or an account because the address matches one. Reply to the supplied address (it is a mail link on the case), and link the case to the right contact once you have confirmed who wrote in. On a case an agent raises, both fields are optional.
 

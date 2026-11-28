@@ -292,10 +292,12 @@ export const Contact = ObjectSchema.create({
     // `send_email`. Deliberately NOT `readonly`: a readonly field is stripped
     // from every non-system write whose caller supplied the key (#2948), which
     // is exactly how the account and lead columns above ended up permanently
-    // null. It is kept off the form sections instead.
+    // null. `uiReadonly` (#2820) keeps it off every console editing surface
+    // instead, a lock that strips nothing from those writes.
     last_contacted_date: Field.datetime({
       label: 'Last Contacted',
       group: 'additional',
+      uiReadonly: true,
     }),
   },
   

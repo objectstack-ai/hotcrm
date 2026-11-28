@@ -117,10 +117,6 @@ export const commerce: Record<string, ObjectTranslationData> = {
       status: { label: 'ステータス・承認' },
       renewal: { label: '更新' },
       change: { label: '直近の変更' },
-      // contract.view.ts のフォームセクション名 (#1100)
-      contract_terms: { label: '契約条件' },
-      signing_and_documents: { label: '署名と書類' },
-      notes: { label: '備考' },
     },
   },
   // The order and its lines (REQ-0010, hotcrm#2555).
