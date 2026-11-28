@@ -298,27 +298,25 @@ export const Case = ObjectSchema.create({
     // `case_sla_defaults` on the write that resolves or closes it late. The
     // rule both apply is `caseSlaBreached` in `./_case-sla.ts`.
     //
-    // NOT `readonly` — but NOT for the reason this comment used to give, and
-    // the difference is measured in `test/readonly-write-semantics.test.ts`
-    // (#1429). `case_sla_monitor` declares `runAs: 'system'`, so its writes
-    // would SURVIVE a `readonly: true` here. It stays writable pending a
-    // decision that has to weigh the other surfaces (seed data,
-    // `service-agent.profile.ts`, the create form), not because the platform
-    // would drop the sweep's write.
+    // `uiReadonly`, ruled by the maintainer on 2026-11-28 (hotcrm#2820,
+    // comment 7241041044): the console offers it on no editing surface, so it
+    // is no checkbox on New or Edit and not edited inline. The two writers
+    // above derive it; a person does not type a breach.
     //
-    // ⚠️ This is now the ONLY escalation-group flag still declared writable:
-    // `is_escalated` and `escalated_date` became `readonly: true` when #1434
-    // moved their user-context writer into a system sub-flow. So the open
-    // question here is narrower than it was — it is purely about this field's
-    // authoring surfaces, with no platform obstacle left to blame.
-    //
-    // Not asked on create (#2820), the one authoring surface settled here; the
-    // edit question above stays open.
+    // ⛔ Not `readonly`: the ruling locks the console, which is what
+    // `uiReadonly` does, and leaves the API, imports, the seed and both
+    // writers as they are. `readonly` would also strip a caller's own write
+    // of the field over the API and on import; `case_sla_monitor` runs as
+    // `system` and would survive it (measured in
+    // `test/readonly-write-semantics.test.ts`, #1429). It is the one
+    // escalation-group flag not `readonly`: `is_escalated` and
+    // `escalated_date` became `readonly: true` when #1434 moved their
+    // user-context writer into a system sub-flow.
     is_sla_violated: Field.boolean({
       label: 'SLA Violated',
       group: 'sla',
       defaultValue: false,
-      showOnCreate: false,
+      uiReadonly: true,
     }),
     
     // Escalation

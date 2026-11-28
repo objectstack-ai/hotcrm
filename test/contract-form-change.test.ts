@@ -257,6 +257,28 @@ describe('Change on a framework contract (item 5)', () => {
     expect(Number((await stored('crm_contract', c.id)).contract_value)).toBe(12_000);
   });
 
+  // The two inputs are `uiReadonly` (#2820, kept by the maintainer's ruling
+  // of 2026-11-28, comment 7241041044): no Edit dialog or inline edit offers
+  // them. `uiReadonly` locks the console's editing surfaces only, so the
+  // action, which names them as its required params, still takes them and
+  // the record keeps what it wrote.
+  it('takes the reason and the amendment as its params although no editing surface offers them, and writes both', async () => {
+    for (const f of ['change_reason', 'change_amendment']) {
+      const def = (Contract.fields as Rec)[f];
+      expect(def.uiReadonly, `${f} is offered for typing again`).toBe(true);
+      expect(def.readonly, `${f}: readonly would strip the action's write`).not.toBe(true);
+      expect(dialogOffers(f, def, 'edit')).toBe(false);
+    }
+    const c = await activeFramework();
+    const amendment = await committedFile(verify, manager.id);
+    await change('change_contract', c.id, { change_reason: 'Price indexation', change_amendment: amendment, change_new_value: 12_600 });
+    const row = await stored('crm_contract', c.id);
+    expect(Number(row.contract_value)).toBe(12_600);
+    expect(row.change_reason).toBe('Price indexation');
+    expect(JSON.stringify(row.change_amendment), 'the amendment the action took').toContain(amendment);
+    expect((await lastTracked(c.id, 'change_reason'))?.new).toBe('Price indexation');
+  });
+
   it('refuses Change on a contract that is not activated', async () => {
     const c = await activeFramework();
     await systemUpdate(verify, 'crm_contract', { id: c.id, status: 'terminated' });

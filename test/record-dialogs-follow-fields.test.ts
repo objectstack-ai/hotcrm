@@ -37,6 +37,8 @@ const NO_PERSON_TYPES: Record<string, Record<string, string>> = {
   },
   crm_case: {
     first_response_date: '`event.hook.ts` is its single writer',
+    // Ruled 2026-11-28 (hotcrm#2820, comment 7241041044): no checkbox on Edit.
+    is_sla_violated: 'the SLA sweep and the late resolve or close derive it, never a person',
   },
   crm_account: {
     converted_from_lead_id: 'Convert Lead; `account_protection` refuses any other writer',
@@ -60,7 +62,6 @@ const NOT_ASKED_ON_NEW: Record<string, Record<string, string>> = {
   },
   crm_case: {
     sla_due_date: 'the hook stamps it from the priority; a service manager may renegotiate it',
-    is_sla_violated: 'the SLA sweep and the close write derive it',
     escalation_reason: 'a new case is not escalated; Escalate Case asks for it',
     resolved_by_article: 'Close Case asks for it',
     internal_notes: 'staff prose written while working the case (#1428)',
