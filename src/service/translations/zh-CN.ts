@@ -380,7 +380,6 @@ export const zhCN: TranslationData = {
     // The escalation reason the automatic escalations store (#2494), at
     // `flows.<flow>.records.<node>.fields.<field>`.
     case_escalation: { records: { assign_senior_agent: { fields: { escalation_reason: '自动升级：严重优先级' } } } },
-    case_escalation_on_create: { records: { assign_senior_agent: { fields: { escalation_reason: '自动升级：严重优先级' } } } },
     case_sla_monitor: { records: { flag_breach: { fields: { escalation_reason: '自动升级：已超过 SLA 到期时间' } } } },
     escalate_case: {
       label: '升级工单',

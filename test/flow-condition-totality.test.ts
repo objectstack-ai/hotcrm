@@ -6,6 +6,7 @@ import { SqliteWasmDriver } from '@objectstack/driver-sqlite-wasm';
 import { AutomationEngine, installBuiltinNodes } from '@objectstack/service-automation';
 import { RecordChangeTrigger } from '@objectstack/trigger-record-change';
 import stack from './helpers/composed-stack';
+import { LARGE_DEAL_AMOUNT } from '../src/sales/objects/_thresholds';
 
 /**
  * The organization every write here carries: since 18.1.0 the driver creates
@@ -97,7 +98,8 @@ const ORG = 'org_1';
  *
  * ### The three defects this measured (all reproduced end-to-end below)
  *
- *   - `case_escalation_on_create` — a case BORN critical is stored with no
+ *   - `case_escalation_on_create` (since hotcrm#2842 the insert run of
+ *     `case_escalation`) — a case BORN critical is stored with no
  *     `escalated_date` column; `record.escalated_date == null` aborted with
  *     `No such key: escalated_date`. The flow never ran on its own core
  *     population (a phone-in P1 is the common path, per its own file comment).
@@ -554,15 +556,15 @@ describe('conditions answer end-to-end on the real engine', () => {
       .filter((r) => /failed to evaluate as CEL|No such key|no such overload/.test(r.error ?? ''))
       .map((r) => `${r.flow}: ${String(r.error).split('\n')[0]}`);
 
-  it('case_escalation_on_create: a case BORN critical still evaluates', async () => {
-    const b = await boot(['case_escalation_on_create']);
+  it('case_escalation: a case BORN critical still evaluates, on the insert run', async () => {
+    const b = await boot(['case_escalation']);
     try {
       const api = b.ql.createContext({ isSystem: true, tenantId: ORG });
       await api.object('crm_case').insert({
         subject: 'Prod outage', description: 'Everything is down',
         priority: 'critical', status: 'new',
       });
-      expect(b.runs.map((r) => r.flow)).toContain('case_escalation_on_create');
+      expect(b.runs.map((r) => r.flow)).toContain('case_escalation');
       expect(conditionAborts(b)).toEqual([]);
     } finally {
       await b.close();
@@ -606,7 +608,7 @@ describe('conditions answer end-to-end on the real engine', () => {
   it('the remaining record-change flows evaluate across an insert and an update', async () => {
     const b = await boot([
       'case_escalation',
-      'opportunity_approval', 'opportunity_approval_on_create', 'opportunity_won_alert',
+      'opportunity_approval', 'opportunity_won_alert',
       'task_urgent_alert',
     ]);
     try {
@@ -644,4 +646,137 @@ describe('conditions answer end-to-end on the real engine', () => {
       await b.close();
     }
   }, 60_000);
+});
+
+/**
+ * ═══ record-after-write: the create leg of each merged start condition ═════
+ *
+ * Five rules were authored twice, once per hook event, because a record-change
+ * flow once bound exactly one event: an afterUpdate flow and an `_on_create`
+ * twin spreading it (`timesheet_approval_on_create` and its four siblings,
+ * retired by hotcrm#2842). `record-after-write` binds afterInsert AND
+ * afterUpdate in ONE flow, and on the insert leg the engine binds `previous` to
+ * `null` (`seedRunVariables`, `@objectstack/service-automation`: "bound ALWAYS
+ * — to `null` on the create/insert leg"). So each surviving flow's single start
+ * condition now answers the create run too, where the update-only terms read a
+ * null `previous`.
+ *
+ * Two things must hold for the merge to keep behaviour, and this measures both
+ * on the real `AutomationEngine.evaluateCondition` rather than trusting a
+ * string comparison:
+ *   1. With `previous: null`, the condition never ABORTS — `has(previous.x)`
+ *      on a null base answers `false` instead of throwing, so every
+ *      `(!has(previous.x) || …)` term reads true on the create run.
+ *   2. With `previous: null`, it admits exactly the record shapes the retired
+ *      insert twin admitted. The sweep `answers when previous is null` above
+ *      cannot show this: it nulls every record field, so the record terms are
+ *      false and CEL's `&&` absorbs whatever the `previous` term does. Here
+ *      the record runs over a grid that includes every admitting shape.
+ *
+ * The one deliberate difference is `opportunity_approval`: its update leg also
+ * admits `approval_status == "rejected"` (#2334: a rejected deal's next save is
+ * its resubmission), which the retired twin did not. A user's insert cannot
+ * carry it — `approval_status` is `readonly: true`, and objectql strips a
+ * static readonly column from a non-system INSERT (17.4.0, see
+ * `test/readonly-write-semantics.test.ts`), so the field default lands — and a
+ * seed row never fires a flow (`skipTriggers`). A system insert of a deal
+ * already `rejected` is therefore sent for approval the way its next save
+ * would be; the grid below admits that shape and no other extra one.
+ *
+ * `RETIRED_INSERT_TWIN` is each twin's start condition as it stood on main at
+ * d72de4179 (the `_on_create` flows), kept here as the reference the create
+ * leg is held to.
+ */
+describe('record-after-write: the create leg (previous null) admits what the retired insert twin did', () => {
+  const silent: any = { info() {}, warn() {}, error() {}, debug() {}, trace() {} };
+  silent.child = () => silent;
+  const engine = new AutomationEngine(silent);
+  const evaluate = (source: string, vars: AnyRec): boolean =>
+    (engine as unknown as {
+      evaluateCondition(e: unknown, v: Map<string, unknown>): boolean;
+    }).evaluateCondition({ dialect: 'cel', source }, new Map(Object.entries(vars)));
+
+  const L = LARGE_DEAL_AMOUNT;
+  const SUBMITTED = `has(record.status) && record.status == "submitted"`;
+  const NO_PROJECT = `(!has(record.crm_project) || record.crm_project == null || record.crm_project == "")`;
+  const HAS_PROJECT = `has(record.crm_project) && record.crm_project != null && record.crm_project != ""`;
+  const RETIRED_INSERT_TWIN: Record<string, string> = {
+    case_escalation: `has(record.priority) && record.priority == "critical"
+      && (!has(record.escalated_date) || record.escalated_date == null)
+      && (!has(record.status)
+        || (record.status != "escalated" && record.status != "resolved" && record.status != "closed"))`,
+    timesheet_approval: SUBMITTED,
+    expense_request_approval: `(${SUBMITTED}) && (${NO_PROJECT})`,
+    expense_request_project_approval: `(${SUBMITTED}) && (${HAS_PROJECT})`,
+    opportunity_approval: `has(record.amount) && record.amount != null && record.amount >= ${L}
+      && (!has(record.approval_status) || record.approval_status == "not_required" || record.approval_status == null)
+      && (!has(record.stage) || (record.stage != "closed_won" && record.stage != "closed_lost"))`,
+  };
+
+  /** A field absent from the record, as a sparse driver hands it. */
+  const ABSENT = Symbol('absent');
+  const STATUS = [ABSENT, null, 'draft', 'submitted', 'approved', 'rejected'];
+  const GRID: Record<string, Record<string, unknown[]>> = {
+    case_escalation: {
+      priority: [ABSENT, null, 'low', 'high', 'critical'],
+      escalated_date: [ABSENT, null, '2026-11-01T09:00:00.000Z'],
+      status: [ABSENT, null, 'new', 'in_progress', 'escalated', 'resolved', 'closed'],
+    },
+    timesheet_approval: { status: STATUS },
+    expense_request_approval: { status: STATUS, crm_project: [ABSENT, null, '', 'prj_1'] },
+    expense_request_project_approval: { status: STATUS, crm_project: [ABSENT, null, '', 'prj_1'] },
+    opportunity_approval: {
+      amount: [ABSENT, null, 0, L - 1, L, L + 1, 750_000],
+      approval_status: [ABSENT, null, 'not_required', 'pending', 'approved', 'rejected'],
+      stage: [ABSENT, null, 'negotiation', 'closed_won', 'closed_lost'],
+    },
+  };
+
+  const recordsOf = (grid: Record<string, unknown[]>): AnyRec[] =>
+    Object.entries(grid).reduce<AnyRec[]>(
+      (acc, [field, values]) =>
+        acc.flatMap((base) => values.map((v) => (v === ABSENT ? { ...base } : { ...base, [field]: v }))),
+      [{}],
+    );
+
+  const startConditionOf = (name: string): string => {
+    const flow = flows.find((f) => f.name === name);
+    expect(flow, `flow ${name} is not registered on the stack`).toBeDefined();
+    const start = (flow!.nodes as AnyRec[]).find((n) => n.id === 'start');
+    return celSource(start?.config?.condition);
+  };
+
+  it('has(previous.x) answers false, and its negation true, on a null previous', () => {
+    expect(evaluate('has(previous.status)', { record: {}, previous: null })).toBe(false);
+    expect(evaluate('!has(previous.status) || previous.status != "submitted"', { record: {}, previous: null })).toBe(true);
+    expect(evaluate('!has(previous.approval_status) || previous.approval_status != "pending"', { record: {}, previous: null }))
+      .toBe(true);
+  });
+
+  it.each(Object.keys(RETIRED_INSERT_TWIN))('%s: with previous null, never aborts and admits what the twin admitted', (name) => {
+    const merged = startConditionOf(name);
+    const records = recordsOf(GRID[name]!);
+    const mismatches: string[] = [];
+    let admitted = 0;
+    for (const record of records) {
+      let got: boolean;
+      try {
+        got = evaluate(merged, { record, previous: null });
+      } catch (err) {
+        mismatches.push(`${JSON.stringify(record)}: ABORTED — ${String((err as Error).message).split('\n')[0]}`);
+        continue;
+      }
+      const twin = evaluate(RETIRED_INSERT_TWIN[name]!, { record, previous: null });
+      // `opportunity_approval` only: a deal already `rejected` is admitted as
+      // its `not_required` twin would be — the resubmission rule (#2334).
+      const expected = name === 'opportunity_approval' && record.approval_status === 'rejected'
+        ? evaluate(RETIRED_INSERT_TWIN[name]!, { record: { ...record, approval_status: 'not_required' }, previous: null })
+        : twin;
+      if (got) admitted++;
+      if (got !== expected) mismatches.push(`${JSON.stringify(record)}: merged ${got}, expected ${expected} (twin ${twin})`);
+    }
+    expect(mismatches, `${name}'s create leg diverged from its retired insert twin`).toEqual([]);
+    // Not vacuous: the grid reaches the shapes the flow exists to act on.
+    expect(admitted, `${name}: no record in the grid was admitted`).toBeGreaterThan(0);
+  });
 });

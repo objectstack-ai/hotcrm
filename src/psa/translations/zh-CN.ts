@@ -598,10 +598,6 @@ export const zhCN: TranslationData = {
       label: '工时单审批',
       approvals: { approver_review: { label: '项目经理审核' } },
     },
-    timesheet_approval_on_create: {
-      label: '工时单审批（创建时）',
-      approvals: { approver_review: { label: '项目经理审核' } },
-    },
     project_budget_alert: { label: '项目预算预警' },
     expense_report_project_approval: {
       label: '项目报销单审批',
@@ -612,12 +608,6 @@ export const zhCN: TranslationData = {
     },
     expense_request_project_approval: {
       label: '项目出差申请审批',
-      approvals: {
-        approver_review: { label: '项目经理审核' },
-      },
-    },
-    expense_request_project_approval_on_create: {
-      label: '项目出差申请审批（创建时）',
       approvals: {
         approver_review: { label: '项目经理审核' },
       },

@@ -413,7 +413,7 @@ describe('quote_workflow refuses an acceptance the deal’s approval holds (#201
 
   it('refuses a sales rep’s acceptance while the deal waits on its Large Deal Approval — and nothing moves', async () => {
     // The real approval: the rep opens a deal over the threshold, the
-    // `opportunity_approval_on_create` flow opens the request, and its approval
+    // `opportunity_approval` flow opens the request, and its approval
     // node locks the deal.
     const acct = await accountOf();
     const deal = await verify.hooks.run('crm_opportunity', 'insert', {

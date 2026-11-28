@@ -38,7 +38,7 @@ beforeAll(async () => {
  * `primary_contact: null`), as it stands when its quote is drafted.
  *
  * The deal itself is written as the system, owned by the rep: a deal of
- * $100K or more is put under `opportunity_approval_on_create` when a rep
+ * $100K or more is put under `opportunity_approval` when a rep
  * creates it, and LOCKED until a manager decides. The pricing this file pins is
  * the same either side of an approval, so the deal is the one a quote is
  * drafted on: no approval pending. A deal under approval has its own block
@@ -148,7 +148,7 @@ describe('quote_generation flow — runtime', () => {
 
 /**
  * #2015 — a quote on a deal AWAITING APPROVAL. The rep creates a $200K deal
- * themselves, so `opportunity_approval_on_create` opens the manager review and
+ * themselves, so `opportunity_approval` opens the manager review and
  * the approval node locks the deal (`lockRecord: true`) until it is decided.
  *
  * Measured before the fix on 17.7.0: the resume answered `FLOW_FAILED` 400

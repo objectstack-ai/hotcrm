@@ -376,7 +376,6 @@ export const jaJP: TranslationData = {
     // The escalation reason the automatic escalations store (#2494), at
     // `flows.<flow>.records.<node>.fields.<field>`.
     case_escalation: { records: { assign_senior_agent: { fields: { escalation_reason: '自動エスカレーション：優先度が重大' } } } },
-    case_escalation_on_create: { records: { assign_senior_agent: { fields: { escalation_reason: '自動エスカレーション：優先度が重大' } } } },
     case_sla_monitor: { records: { flag_breach: { fields: { escalation_reason: '自動エスカレーション：SLA期限超過' } } } },
     escalate_case: {
       label: 'ケースをエスカレート',

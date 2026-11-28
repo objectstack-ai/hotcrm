@@ -192,7 +192,7 @@ const caseValidation: Hook = {
       // settled by leaving dead code here that says it already is.
       //
       // A guest picks at most High (#2368, maintainer ruling). Critical
-      // escalates on insert (`case_escalation_on_create`), hands the case to
+      // escalates on insert (`case_escalation`'s create run), hands the case to
       // the service manager pool and takes the 4-hour SLA row, so it is a
       // staff decision. A form row's `options` subset does not narrow the
       // door (`POST /forms/support/submit`): the posted value is validated

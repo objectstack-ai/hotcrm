@@ -1266,7 +1266,7 @@ describe('the two defects, reproduced end-to-end', () => {
   }, 60_000);
 
   it('opportunity_approval: both tiers still route correctly through the guarded gate', async () => {
-    const b = await boot(['opportunity_approval_on_create']);
+    const b = await boot(['opportunity_approval']);
     try {
       const api = b.ql.createContext({ isSystem: true, tenantId: ORG });
       const account = await api.object('crm_account').insert({ name: 'Acme Corp' });
@@ -1276,7 +1276,7 @@ describe('the two defects, reproduced end-to-end', () => {
           close_date: '2026-12-31', crm_account: account.id,
         });
         const fresh = await api.object('crm_opportunity').findOne({ where: { id: opp.id } });
-        const res = await b.engine.execute('opportunity_approval_on_create', {
+        const res = await b.engine.execute('opportunity_approval', {
           record: fresh, previous: null, userId: 'u1', user: { id: 'u1' }, params: {},
         });
         return { res, id: opp.id };

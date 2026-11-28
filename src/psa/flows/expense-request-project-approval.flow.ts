@@ -54,6 +54,12 @@ type Flow = Automation.Flow;
  * Cancelled project; one reached through the API still goes to the Project
  * Manager, who says no (AGENTS.md rule 8: a person's judgement decides).
  *
+ * ## Born submitted
+ *
+ * The flow binds `record-after-write`, so a request on a project created
+ * already Submitted opens its request on the insert run, where `previous` is
+ * null and the `previous.status` term reads true.
+ *
  * ## The status is written here, not mirrored
  *
  * Shaped as `src/expense/flows/expense-request-approval.flow.ts` is, which carries the notes:
@@ -69,7 +75,6 @@ export const EXPENSE_REQUEST_HAS_PROJECT_CONDITION = P`has(record.crm_project) &
 
 const SUBMITTED_NOW = P`has(record.status) && record.status == "submitted"
   && (!has(previous.status) || previous.status != "submitted")`;
-const BORN_SUBMITTED = P`has(record.status) && record.status == "submitted"`;
 
 const RECALLED = P`has(vars.approver_review) && has(vars.approver_review.decision) && vars.approver_review.decision == "recall"`;
 const NOT_RECALLED = P`!has(vars.approver_review) || !has(vars.approver_review.decision) || vars.approver_review.decision != "recall"`;
@@ -100,7 +105,7 @@ export const ExpenseRequestProjectApprovalFlow: Flow = {
       label: 'Start (travel request on a project submitted)',
       config: {
         objectName: 'crm_expense_request',
-        triggerType: 'record-after-update',
+        triggerType: 'record-after-write',
         condition: both(SUBMITTED_NOW, EXPENSE_REQUEST_HAS_PROJECT_CONDITION),
       },
     },
@@ -150,17 +155,4 @@ export const ExpenseRequestProjectApprovalFlow: Flow = {
     { id: 'e_rejected_end', source: 'mark_rejected', target: 'end', type: 'default' },
     { id: 'e_draft_end', source: 'back_to_draft', target: 'end', type: 'default' },
   ],
-};
-
-/** Insert twin of {@link ExpenseRequestProjectApprovalFlow}: a travel request on a project created already Submitted. */
-export const ExpenseRequestProjectApprovalOnCreateFlow: Flow = {
-  ...ExpenseRequestProjectApprovalFlow,
-  name: 'expense_request_project_approval_on_create',
-  label: 'Project Travel Request Approval (on create)',
-  description: 'Approval intake for a travel request on a project created already submitted (insert-time twin of expense_request_project_approval).',
-  nodes: ExpenseRequestProjectApprovalFlow.nodes.map((n) =>
-    n.id === 'start'
-      ? { ...n, config: { ...n.config, triggerType: 'record-after-create', condition: both(BORN_SUBMITTED, EXPENSE_REQUEST_HAS_PROJECT_CONDITION) } }
-      : n,
-  ),
 };

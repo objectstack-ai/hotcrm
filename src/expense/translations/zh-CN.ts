@@ -387,12 +387,6 @@ export const zhCN: TranslationData = {
         approver_review: { label: '上级审核' },
       },
     },
-    expense_request_approval_on_create: {
-      label: '出差申请审批（创建时）',
-      approvals: {
-        approver_review: { label: '上级审核' },
-      },
-    },
   },
   apps: {
     crm_expenses: {

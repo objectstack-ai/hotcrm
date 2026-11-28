@@ -10,7 +10,7 @@ import {
 } from './actions/index.js';
 import {
   ExpenseReportApprovalFlow,
-  ExpenseRequestApprovalFlow, ExpenseRequestApprovalOnCreateFlow,
+  ExpenseRequestApprovalFlow,
 } from './flows/index.js';
 import { Expense, ExpenseReport, ExpenseRequest, ExpenseRequestLine, ExpenseStandard } from './objects/index.js';
 import { expenseHook, expenseReportHook, expenseRequestHook, expenseRequestLineHook } from './objects/hooks.js';
@@ -31,14 +31,13 @@ export const expenseHooks = [expenseHook, expenseReportHook, expenseRequestHook,
 
 /**
  * This package's flows: the approval of an expense report with no project
- * and of a travel request with no project (hotcrm#2578), with the travel
- * request's insert twin. A report or a request on a project goes to its
+ * and of a travel request with no project (hotcrm#2578). A report or a request on a project goes to its
  * Project Manager through Project Delivery's flows (`src/psa/flows/`,
  * hotcrm#2575); each flow here starts only when the record names no project.
  */
 export const expenseFlows = [
   ExpenseReportApprovalFlow,
-  ExpenseRequestApprovalFlow, ExpenseRequestApprovalOnCreateFlow,
+  ExpenseRequestApprovalFlow,
 ];
 
 /** This package's actions — see {@link expenseHooks}. */

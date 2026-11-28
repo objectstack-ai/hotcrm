@@ -4,7 +4,7 @@ import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { REFUSAL_CODES } from '../src/sales/objects/_refusal';
 import { LARGE_DEAL_AMOUNT } from '../src/sales/objects/_thresholds';
-import { OpportunityApprovalFlow, OpportunityApprovalOnCreateFlow } from '../src/sales/flows/opportunity-approval.flow';
+import { OpportunityApprovalFlow } from '../src/sales/flows/opportunity-approval.flow';
 import { hotcrmStack, signUpPerson, systemUpdate, conditionHolds as holdsOn, type Person } from './helpers/verify-stack';
 
 /**
@@ -287,7 +287,6 @@ describe('closing won at or over the line needs an APPROVED verdict (#2350)', ()
 
 describe('opportunity_approval — start condition, as a truth table', () => {
   const update = (OpportunityApprovalFlow.nodes as Rec[]).find((n) => n.id === 'start')!.config.condition;
-  const insert = (OpportunityApprovalOnCreateFlow.nodes as Rec[]).find((n) => n.id === 'start')!.config.condition;
   const holds = (condition: unknown, record: Rec, previous?: Rec): boolean =>
     holdsOn(verify, condition, previous === undefined ? { record } : { record, previous });
   const big = { amount: LARGE_DEAL_AMOUNT, stage: 'proposal' };
@@ -316,9 +315,19 @@ describe('opportunity_approval — start condition, as a truth table', () => {
     expect(holdsOn(verify, update, { record: { ...big, approval_status: 'rejected' }, previous: null })).toBe(true);
   });
 
-  it('the insert twin keeps its own condition — it reads no `previous` and never enters from rejected', () => {
-    expect(holds(insert, { ...big, approval_status: 'not_required' })).toBe(true);
-    expect(holds(insert, { ...big })).toBe(true);
-    expect(holds(insert, { ...big, approval_status: 'rejected' })).toBe(false);
+  it('the insert run reads a null `previous` — it enters from not_required, never from pending', () => {
+    // One `record-after-write` flow since hotcrm#2842: on the insert run the
+    // engine binds `previous` to null, so the prior-status term reads true.
+    const born = (record: Rec) => holdsOn(verify, update, { record, previous: null });
+    expect(born({ ...big, approval_status: 'not_required' })).toBe(true);
+    expect(born({ ...big })).toBe(true);
+    expect(born({ ...big, approval_status: 'pending' })).toBe(false);
+    expect(born({ ...big, stage: 'closed_won', approval_status: 'not_required' })).toBe(false);
+    // The one shape the retired insert twin refused: a deal INSERTED
+    // `rejected`. A person's insert cannot carry it (`approval_status` is
+    // readonly, stripped from a non-system insert, so the default lands) and a
+    // seed fires no flow; a system insert of one is sent for approval, as the
+    // save after a rejection is (#2334).
+    expect(born({ ...big, approval_status: 'rejected' })).toBe(true);
   });
 });

@@ -365,21 +365,20 @@ describe('no action relies on the broken modal machinery', () => {
 });
 
 describe('case escalation trigger does not fight the close action', () => {
-  it.each(['case_escalation', 'case_escalation_on_create'])(
-    '%s suppresses on closed/resolved cases, not just escalated ones',
-    (name) => {
-      // With only the `status != "escalated"` guard, closing a critical case
-      // (an afterUpdate) re-triggered this flow, which rewrote the case back
-      // to "escalated" the moment close_case closed it — observed live.
-      const start = nodeOf(flow(name), 'start');
-      // Conditions are `Expression` envelopes ({ dialect, source }), not bare
-      // strings — see the flow-condition guard in metadata-references.test.ts.
-      const condition: string = start?.config?.condition?.source ?? '';
-      expect(condition).toContain('record.status != "escalated"');
-      expect(condition).toContain('record.status != "closed"');
-      expect(condition).toContain('record.status != "resolved"');
-    },
-  );
+  it('case_escalation suppresses on closed/resolved cases, not just escalated ones', () => {
+    // With only the `status != "escalated"` guard, closing a critical case
+    // (an afterUpdate) re-triggered this flow, which rewrote the case back
+    // to "escalated" the moment close_case closed it — observed live. One
+    // `record-after-write` flow since hotcrm#2842, so the insert run reads
+    // the same condition.
+    const start = nodeOf(flow('case_escalation'), 'start');
+    // Conditions are `Expression` envelopes ({ dialect, source }), not bare
+    // strings — see the flow-condition guard in metadata-references.test.ts.
+    const condition: string = start?.config?.condition?.source ?? '';
+    expect(condition).toContain('record.status != "escalated"');
+    expect(condition).toContain('record.status != "closed"');
+    expect(condition).toContain('record.status != "resolved"');
+  });
 });
 
 /**
@@ -459,18 +458,6 @@ describe('record-change flows declare their execution identity (#684)', () => {
     expect(flow(name), `${name} is in USER_IDENTITY_FLOWS but not registered`).toBeDefined();
     expect(flow(name)!.type).toBe('record_change');
     expect(flow(name)!.runAs).toBe('user');
-  });
-
-  it('the insert-time twins inherit the parent’s identity rather than restating it', () => {
-    // Both twins are built by spreading their parent, so `runAs` rides along.
-    // Pinning it keeps a future refactor from turning the spread into an
-    // explicit field list that quietly drops it.
-    for (const [twin, parent] of [
-      ['case_escalation_on_create', 'case_escalation'],
-      ['opportunity_approval_on_create', 'opportunity_approval'],
-    ] as const) {
-      expect(flow(twin)!.runAs, `${twin} drifted from ${parent}`).toBe(flow(parent)!.runAs);
-    }
   });
 
   it('every record-change flow explains its elevation in the source', () => {
