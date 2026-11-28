@@ -40,12 +40,6 @@ export const PsaFlowStepTranslations: TranslationBundle = {
           end: { label: '结束' },
         },
       },
-      timesheet_approval_on_create: {
-        nodes: {
-          start: { label: '开始（工时单已提交）' },
-          end: { label: '结束' },
-        },
-      },
       project_budget_alert: {
         nodes: {
           start: { label: '开始（预算状态越过阈值）' },
@@ -83,12 +77,6 @@ export const PsaFlowStepTranslations: TranslationBundle = {
           end: { label: '结束' },
         },
       },
-      expense_request_project_approval_on_create: {
-        nodes: {
-          start: { label: '开始（提交了关联项目的出差申请）' },
-          end: { label: '结束' },
-        },
-      },
     },
   },
   'ja-JP': {
@@ -110,12 +98,6 @@ export const PsaFlowStepTranslations: TranslationBundle = {
         },
       },
       timesheet_approval: {
-        nodes: {
-          start: { label: '開始（タイムシートの申請時）' },
-          end: { label: '終了' },
-        },
-      },
-      timesheet_approval_on_create: {
         nodes: {
           start: { label: '開始（タイムシートの申請時）' },
           end: { label: '終了' },
@@ -158,12 +140,6 @@ export const PsaFlowStepTranslations: TranslationBundle = {
           end: { label: '終了' },
         },
       },
-      expense_request_project_approval_on_create: {
-        nodes: {
-          start: { label: '開始（プロジェクトの出張申請の申請時）' },
-          end: { label: '終了' },
-        },
-      },
     },
   },
   'es-ES': {
@@ -185,12 +161,6 @@ export const PsaFlowStepTranslations: TranslationBundle = {
         },
       },
       timesheet_approval: {
-        nodes: {
-          start: { label: 'Inicio (parte de horas enviado)' },
-          end: { label: 'Fin' },
-        },
-      },
-      timesheet_approval_on_create: {
         nodes: {
           start: { label: 'Inicio (parte de horas enviado)' },
           end: { label: 'Fin' },
@@ -228,12 +198,6 @@ export const PsaFlowStepTranslations: TranslationBundle = {
         },
       },
       expense_request_project_approval: {
-        nodes: {
-          start: { label: 'Inicio (solicitud de viaje de un proyecto enviada)' },
-          end: { label: 'Fin' },
-        },
-      },
-      expense_request_project_approval_on_create: {
         nodes: {
           start: { label: 'Inicio (solicitud de viaje de un proyecto enviada)' },
           end: { label: 'Fin' },

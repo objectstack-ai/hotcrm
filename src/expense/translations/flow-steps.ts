@@ -35,14 +35,6 @@ export const ExpenseFlowStepTranslations: TranslationBundle = {
           stamp_approver: { label: '记录上级为审批人' },
         },
       },
-      expense_request_approval_on_create: {
-        nodes: {
-          start: { label: '开始（提交了无项目的出差申请）' },
-          check_manager: { label: '有上级？' },
-          end: { label: '结束' },
-          stamp_approver: { label: '记录上级为审批人' },
-        },
-      },
     },
   },
   'ja-JP': {
@@ -65,14 +57,6 @@ export const ExpenseFlowStepTranslations: TranslationBundle = {
           stamp_approver: { label: '上長を承認者として記録' },
         },
       },
-      expense_request_approval_on_create: {
-        nodes: {
-          start: { label: '開始（プロジェクトなしの出張申請の申請時）' },
-          check_manager: { label: '上長がいる？' },
-          end: { label: '終了' },
-          stamp_approver: { label: '上長を承認者として記録' },
-        },
-      },
     },
   },
   'es-ES': {
@@ -88,14 +72,6 @@ export const ExpenseFlowStepTranslations: TranslationBundle = {
         },
       },
       expense_request_approval: {
-        nodes: {
-          start: { label: 'Inicio (solicitud de viaje sin proyecto enviada)' },
-          check_manager: { label: '¿Tiene responsable?' },
-          end: { label: 'Fin' },
-          stamp_approver: { label: 'Registrar al responsable como aprobador' },
-        },
-      },
-      expense_request_approval_on_create: {
         nodes: {
           start: { label: 'Inicio (solicitud de viaje sin proyecto enviada)' },
           check_manager: { label: '¿Tiene responsable?' },

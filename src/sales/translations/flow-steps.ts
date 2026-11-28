@@ -97,20 +97,6 @@ export const CrmFlowStepTranslations: TranslationBundle = {
           mark_approved: { label: '标记为已批准' },
         },
       },
-      opportunity_approval_on_create: {
-        nodes: {
-          start: { label: '开始' },
-          check_high_value: { label: '高金额（> $500K）？' },
-          notify_approved: { label: '邮件通知负责人：已批准' },
-          notify_rejected: { label: '邮件通知负责人：已拒绝' },
-          check_owner_submitted_approved: { label: '由负责人提交？' },
-          notify_approved_inbox: { label: '通知负责人：已批准' },
-          check_owner_submitted_rejected: { label: '由负责人提交？' },
-          notify_rejected_inbox: { label: '通知负责人：已拒绝' },
-          end: { label: '结束' },
-          mark_approved: { label: '标记为已批准' },
-        },
-      },
       opportunity_status_change_approval: {
         nodes: {
           start: { label: '开始' },
@@ -332,20 +318,6 @@ export const CrmFlowStepTranslations: TranslationBundle = {
           mark_approved: { label: '承認済みにする' },
         },
       },
-      opportunity_approval_on_create: {
-        nodes: {
-          start: { label: '開始' },
-          check_high_value: { label: '高額（> $500K）？' },
-          notify_approved: { label: '所有者にメール：承認済み' },
-          notify_rejected: { label: '所有者にメール：却下' },
-          check_owner_submitted_approved: { label: '所有者が申請？' },
-          notify_approved_inbox: { label: '所有者に通知：承認済み' },
-          check_owner_submitted_rejected: { label: '所有者が申請？' },
-          notify_rejected_inbox: { label: '所有者に通知：却下' },
-          end: { label: '終了' },
-          mark_approved: { label: '承認済みにする' },
-        },
-      },
       opportunity_status_change_approval: {
         nodes: {
           start: { label: '開始' },
@@ -554,20 +526,6 @@ export const CrmFlowStepTranslations: TranslationBundle = {
         },
       },
       opportunity_approval: {
-        nodes: {
-          start: { label: 'Inicio' },
-          check_high_value: { label: '¿Alto valor (> $500K)?' },
-          notify_approved: { label: 'Enviar correo al propietario: aprobado' },
-          notify_rejected: { label: 'Enviar correo al propietario: rechazado' },
-          check_owner_submitted_approved: { label: '¿Lo envió el propietario?' },
-          notify_approved_inbox: { label: 'Notificar al propietario: aprobado' },
-          check_owner_submitted_rejected: { label: '¿Lo envió el propietario?' },
-          notify_rejected_inbox: { label: 'Notificar al propietario: rechazado' },
-          end: { label: 'Fin' },
-          mark_approved: { label: 'Marcar como aprobado' },
-        },
-      },
-      opportunity_approval_on_create: {
         nodes: {
           start: { label: 'Inicio' },
           check_high_value: { label: '¿Alto valor (> $500K)?' },

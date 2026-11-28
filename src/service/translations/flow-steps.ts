@@ -26,15 +26,6 @@ export const ServiceFlowStepTranslations: TranslationBundle = {
           end: { label: '结束' },
         },
       },
-      case_escalation_on_create: {
-        label: '工单升级流程（创建时）',
-        nodes: {
-          start: { label: '开始' },
-          check_owner: { label: '工单有负责人？' },
-          notify_team: { label: '通知工单负责人' },
-          end: { label: '结束' },
-        },
-      },
       escalate_case: {
         nodes: {
           start: { label: '开始' },
@@ -76,15 +67,6 @@ export const ServiceFlowStepTranslations: TranslationBundle = {
           end: { label: '終了' },
         },
       },
-      case_escalation_on_create: {
-        label: 'ケースのエスカレーションプロセス（作成時）',
-        nodes: {
-          start: { label: '開始' },
-          check_owner: { label: 'ケースに所有者がいる？' },
-          notify_team: { label: 'ケース所有者に通知' },
-          end: { label: '終了' },
-        },
-      },
       escalate_case: {
         nodes: {
           start: { label: '開始' },
@@ -119,15 +101,6 @@ export const ServiceFlowStepTranslations: TranslationBundle = {
     flows: {
       case_escalation: {
         label: 'Proceso de escalado de casos',
-        nodes: {
-          start: { label: 'Inicio' },
-          check_owner: { label: '¿El caso tiene propietario?' },
-          notify_team: { label: 'Notificar al propietario del caso' },
-          end: { label: 'Fin' },
-        },
-      },
-      case_escalation_on_create: {
-        label: 'Proceso de escalado de casos (al crear)',
         nodes: {
           start: { label: 'Inicio' },
           check_owner: { label: '¿El caso tiene propietario?' },
