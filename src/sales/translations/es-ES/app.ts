@@ -21,6 +21,13 @@ import { CONTRACT_DRAFT_NODE_IDS } from '../../flows/_contract-draft';
  * how many namespaces can ever arrive.
  */
 export const appSurface: Omit<TranslationData, 'objects'> = {
+  // This package's name and description on Setup's package list (`packages.MANIFEST_ID`).
+  packages: {
+    'app.objectstack.hotcrm': {
+      name: 'HotCRM',
+      description: 'Clientes potenciales, pedidos, proyectos, cobros y gastos en un único sistema de gestión de código abierto. Seis aplicaciones: Ventas, Servicio, Marketing, Del pedido al cobro, Entrega de proyectos y Gastos. Del pedido al cobro sigue pedidos, facturas y cobros, y no es un libro contable. Cámbielo con IA cuando cambie su negocio. Deje que sus propios agentes de IA trabajen en él con los permisos de cada usuario.',
+    },
+  },
   apps: {
     crm_enterprise: {
       label: 'Ventas',
@@ -33,7 +40,6 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         nav_activity_dashboard: { label: 'Actividad de Ventas' },
         nav_my_calendar: { label: 'Mi Calendario' },
         nav_home: { label: 'Inicio' },
-        nav_sales_home: { label: 'Inicio de Ventas' },
 
         group_sales: { label: 'Ventas' },
         group_collection_plan: { label: 'Plan de cobro' },
@@ -499,54 +505,6 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       label: 'Documento del Contrato',
       description: 'El contrato como documento imprimible: partes, plazo, valor, facturación, condiciones y firmas.',
     },
-    account_workbench: {
-      label: 'Mesa de Trabajo de Cuentas',
-      description: 'Lista de cuentas curada para el equipo comercial: solo filtros rápidos, sin gestión de vistas.',
-    },
-    lead_detail_page: {
-      label: 'Detalle de Prospecto',
-      description: 'La página de registro del prospecto: el diseño sintetizado, con los avisos de duplicado en el espacio de alertas.',
-      components: {
-        lead_duplicate_alert_confirmed: { label: 'Aviso de duplicado confirmado' },
-        lead_duplicate_alert_suspected: { label: 'Aviso de duplicado sospechoso' },
-      },
-    },
-    sales_home_page: {
-      label: 'Inicio de Ventas',
-      description: 'Página de inicio del equipo comercial con métricas clave, mi trabajo pendiente y próximos eventos',
-      components: {
-        kpi_revenue_won: {
-          label: 'Ingresos totales (todas las fechas)',
-        },
-        kpi_deals_won: {
-          label: 'Negocios ganados (todas las fechas)',
-        },
-        kpi_pipeline_value: {
-          label: 'Pipeline abierto (todas las fechas)',
-        },
-        kpi_open_leads: {
-          label: 'Prospectos abiertos',
-        },
-        home_upcoming_events: {
-          label: '📅 Próximos · Más cercanos primero',
-        },
-        key_metrics: { title: 'Indicadores Clave de Rendimiento', label: 'Métricas Clave' },
-        // `page:tabs` item labels, keyed by each item's `value` (#2284, spec 18.1.0,
-        // `pages.PAGE.components.TABS.items.VALUE.label`).
-        home_tabs: {
-          label: 'Pestañas de Inicio',
-          items: {
-            my_leads: { label: 'Mis Prospectos' },
-            my_open_deals: { label: 'Mis Negocios Abiertos' },
-            my_open_tasks: { label: 'Mis Tareas Abiertas' },
-          },
-        },
-        home_my_leads: { label: 'Mis Prospectos' },
-        home_my_deals: { label: 'Mis Negocios Abiertos' },
-        home_my_tasks: { label: 'Mis Tareas Abiertas' },
-        upcoming_events: { title: 'Próximos Eventos', label: 'Próximos Eventos' },
-      },
-    },
   },
   // Screen-flow copy (#1210, #1975). Keyed `flows.<flow>.label`,
   // `screens.<node>.title` and `screens.<node>.fields.<field>.{label,placeholder}`
@@ -621,13 +579,6 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
     },
     opportunity_approval: {
       label: 'Aprobación de Grandes Oportunidades',
-      approvals: {
-        manager_review: { label: 'Revisión del Gerente de Ventas' },
-        director_signoff: { label: 'Visto Bueno del Director de Ventas' },
-      },
-    },
-    opportunity_approval_on_create: {
-      label: 'Aprobación de Grandes Oportunidades (al crear)',
       approvals: {
         manager_review: { label: 'Revisión del Gerente de Ventas' },
         director_signoff: { label: 'Visto Bueno del Director de Ventas' },

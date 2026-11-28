@@ -9,6 +9,13 @@ import type { TranslationData } from '@objectstack/spec/system';
  * module's pack, which contributes the field. Why per package: `./index.ts`.
  */
 export const esES: TranslationData = {
+  // This package's name and description on Setup's package list (`packages.MANIFEST_ID`).
+  packages: {
+    'app.objectstack.hotcrm.expense': {
+      name: 'HotCRM Gastos',
+      description: 'Módulo de gastos de HotCRM: gastos con sus recibos, solicitudes de viaje, los informes que envían los gastos a aprobar, su reembolso y las normas de gastos de la empresa.',
+    },
+  },
   hooks: {
     expense_line_lock: {
       refusals: {
@@ -44,6 +51,8 @@ export const esES: TranslationData = {
             approved: { message: 'El informe de gastos {{name}} está aprobado, así que ya no se puede cambiar. Finanzas lo marca como pagado.' },
             paid: { message: 'El informe de gastos {{name}} está pagado, así que ya no se puede cambiar.' },
             delete: { message: 'Solo se puede eliminar un informe de gastos en Borrador. El informe {{name}} ya se envió.' },
+            delete_approved: { message: 'El informe de gastos {{name}} está aprobado, así que no se puede eliminar: un informe aprobado o pagado se conserva en el registro.' },
+            delete_paid: { message: 'El informe de gastos {{name}} está pagado, así que no se puede eliminar: un informe aprobado o pagado se conserva en el registro.' },
           },
         },
       },
@@ -142,7 +151,7 @@ export const esES: TranslationData = {
         my_expenses: {
           label: 'Mis gastos',
           bulkActions: {
-            delete: { label: 'Eliminar', confirmLabel: 'Eliminar', confirmText: '¿Eliminar definitivamente {{count}} gasto(s)? No se puede deshacer.' },
+            delete: { label: 'Eliminar', confirmLabel: 'Eliminar', confirmText: '¿Eliminar {{count}} gasto(s)? Irán a la papelera, donde un administrador puede restaurarlos.' },
           },
         },
       },
@@ -381,12 +390,6 @@ export const esES: TranslationData = {
     },
     expense_request_approval: {
       label: 'Aprobación de solicitud de viaje',
-      approvals: {
-        approver_review: { label: 'Revisión del responsable' },
-      },
-    },
-    expense_request_approval_on_create: {
-      label: 'Aprobación de solicitud de viaje (al crear)',
       approvals: {
         approver_review: { label: 'Revisión del responsable' },
       },

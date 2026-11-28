@@ -4,10 +4,6 @@ import type { ObjectTranslationData } from '@objectstack/spec/system';
 
 import { activityActions } from './_shared';
 
-// The `duplicate_status` entry of every lead form that shows it carries the same
-// help sentence (`DUPLICATE_LINK_FIELDS` in src/sales/views/lead.view.ts).
-const DUPLICATE_STATUS_HELP = '「重複確定」は、担当者が 2 件のレコードを確認し、同一人物だと判断したことを表します。';
-
 /**
  * 日本語 (ja-JP) — `objects` translations for the PIPELINE family:
  * demand and the deals it becomes, plus the roll-up that forecasts them.
@@ -42,7 +38,7 @@ const OPPORTUNITY_BULK_DELETE = {
   delete: {
     label: '削除',
     confirmLabel: '削除',
-    confirmText: '{{count}} 件の商談を完全に削除しますか？この操作は取り消せません。',
+    confirmText: '{{count}} 件の商談を削除しますか？削除したレコードはごみ箱に移り、管理者がそこから復元できます。',
   },
 };
 
@@ -196,19 +192,9 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       preferences: { label: 'コミュニケーション設定' },
       conversion: { label: '変換' },
       duplicates: { label: '重複管理' },
-      // lead.view.ts のフォームセクション名 (#1100) — デフォルトフォームと
-      // 名前付き formView すべてのセクション名がここに集まる。あちらにフォームを
-      // 追加したら、そのセクション名をここに追加する。
-      contact_information: { label: '連絡先情報' },
-      lead_classification: {
-        label: 'リード分類',
-        fields: {
-          duplicate_status: { helpText: DUPLICATE_STATUS_HELP },
-        },
-      },
-      company_information: { label: '会社情報' },
-      additional_information: { label: '追加情報' },
-      privacy: { label: 'プライバシー' },
+      // 公開フォーム Web-to-Lead のセクション名（lead.view.ts の
+      // `formViews.web_to_lead`、#1100）。新規・編集ダイアログは上のグループを
+      // 読む（#2820）ため、独自のセクション名はない。
       tell_us_about_yourself: { label: 'あなたについて教えてください' },
       about_your_company: { label: '貴社について' },
       how_can_we_help: {
@@ -242,6 +228,13 @@ export const pipeline: Record<string, ObjectTranslationData> = {
     },
   },
   crm_opportunity: {
+    // The timeline row the stage milestones write (`activityMilestones` on the object).
+    _milestones: {
+      stage: {
+        closed_won: { summary: '商談成立 — {name}' },
+        closed_lost: { summary: '商談不成立 — {name}' },
+      },
+    },
     _validations: {
       amount_positive: {
         message: '金額は 0 より大きい必要があります',
@@ -396,11 +389,6 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       notes: { label: 'メモ・次のステップ' },
       qualification: { label: '適格判定' },
       narrative: { label: '商談の経緯' },
-      // opportunity.view.ts のフォームセクション名 (#1100)
-      overview: { label: '概要' },
-      forecast: { label: '予測' },
-      sales_strategy: { label: '営業戦略' },
-      win_loss: { label: '受注／失注' },
     },
     _actions: {
       ...activityActions,
@@ -458,7 +446,7 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       },
       period_label: {
         label: '期間ラベル',
-        help: '「2026 年第 3 四半期」「2026 年 8 月」のような読みやすい期間ラベル。',
+        help: '「Q3 2026」「Aug 2026」のような読みやすい期間ラベル。空欄の場合は「期間」と「期間開始」から自動的に生成されます。',
       },
       display_title: { label: '表示名' },
       owner_name: { label: '担当者名', help: '担当者の名前。ユーザーレコードと同期されます。フォーキャストのタイトルの一部です。' },
@@ -514,9 +502,6 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       basic: { label: 'スナップショット' },
       amounts: { label: '金額' },
       meta: { label: 'ソース' },
-      // forecast.view.ts のフォームセクション名 (#1100)
-      snapshot: { label: 'スナップショット' },
-      notes: { label: 'メモ' },
     },
   },
 };

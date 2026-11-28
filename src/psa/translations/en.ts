@@ -169,7 +169,7 @@ export const en: TranslationData = {
         },
         percent_complete: {
           label: 'Percent Complete',
-          help: 'How far along the task is. Set to 100 when the task is Completed.',
+          help: 'How far along the task is. Set to 100 when the task is Completed, and back to 0 when it is moved out of Completed.',
         },
         actual_hours: { label: 'Actual Hours' },
       },
@@ -456,6 +456,17 @@ export const en: TranslationData = {
       fields: {
         crm_project: { label: 'Project' },
       },
+      // The refusals of a submission on a Closed, Cancelled or locked project
+      // (hotcrm#2764). Each rule is a `conditional`; the `_check` rule inside
+      // it is the one whose message is shown, and both carry the same text.
+      _validations: {
+        expense_report_project_closed: { message: "This report's project is Closed and takes no expenses, so the report cannot be submitted. Delete the report, move its expenses to an open project, and submit them again." },
+        expense_report_project_closed_check: { message: "This report's project is Closed and takes no expenses, so the report cannot be submitted. Delete the report, move its expenses to an open project, and submit them again." },
+        expense_report_project_cancelled: { message: "This report's project is Cancelled and takes no expenses, so the report cannot be submitted. Delete the report, move its expenses to an open project, and submit them again." },
+        expense_report_project_cancelled_check: { message: "This report's project is Cancelled and takes no expenses, so the report cannot be submitted. Delete the report, move its expenses to an open project, and submit them again." },
+        expense_report_project_locked: { message: "This report's project is locked for time and expenses, so the report cannot be submitted. Keep it as a draft, and submit it again once the project manager unticks Lock Time and Expenses on the project." },
+        expense_report_project_locked_check: { message: "This report's project is locked for time and expenses, so the report cannot be submitted. Keep it as a draft, and submit it again once the project manager unticks Lock Time and Expenses on the project." },
+      },
     },
     crm_expense_request: {
       fields: {
@@ -483,10 +494,6 @@ export const en: TranslationData = {
       label: 'Timesheet Approval',
       approvals: { approver_review: { label: 'Project Manager Review' } },
     },
-    timesheet_approval_on_create: {
-      label: 'Timesheet Approval (on create)',
-      approvals: { approver_review: { label: 'Project Manager Review' } },
-    },
     project_budget_alert: { label: 'Project Budget Alert' },
     expense_report_project_approval: {
       label: 'Project Expense Report Approval',
@@ -500,19 +507,6 @@ export const en: TranslationData = {
       approvals: {
         approver_review: { label: 'Project Manager Review' },
       },
-    },
-    expense_request_project_approval_on_create: {
-      label: 'Project Travel Request Approval (on create)',
-      approvals: {
-        approver_review: { label: 'Project Manager Review' },
-      },
-    },
-  },
-  pages: {
-    // The project's record page (#2545).
-    project_detail_page: {
-      label: 'Project Detail',
-      description: 'The project\'s record page: the synthesized layout, with the project\'s task plan on a Gantt in the Overview tab.',
     },
   },
   apps: {

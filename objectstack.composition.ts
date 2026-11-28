@@ -84,6 +84,7 @@ import * as mappings from './src/sales/mappings/index.js';
 import * as apps from './src/sales/apps/index.js';
 import * as profiles from './src/sales/profiles/index.js';
 import * as translations from './src/sales/translations/index.js';
+import { withFlowStepEnglish } from './src/sales/translations/_flow-step-english.js';
 
 import * as salesViews from './src/sales/views/index.js';
 
@@ -111,7 +112,7 @@ import {
   ContactWelcomeFlow, ForecastSnapshotFlow, ForecastOwnerRenameFlow, LeadAssignmentFlow,
   AccountApprovalFlow,
   LeadConversionFlow, LeadConversionAccountRevenueFlow, LeadConversionApprovalFlow,
-  OpportunityApprovalFlow, OpportunityApprovalOnCreateFlow,
+  OpportunityApprovalFlow,
   OpportunityStatusChangeApprovalFlow, OpportunityQualificationApprovalFlow,
   OpportunityStagnationFlow, OpportunityWonAlertFlow, ScheduleFollowUpFlow,
   TaskDueReminderFlow, TaskUrgentAlertFlow, BillingHandoffClosedWonFlow,
@@ -169,8 +170,8 @@ import {
  * `Object.values(<module namespace>)` — what this file did for each of these
  * collections while there was one barrel per type — enumerates in ascending
  * code-unit order of the export name, not in the barrel's declaration order.
- * (Measured on the pre-move artifact: `src/pages/index.ts` declared
- * `LeadDetailPage` first and the artifact's `pages[]` still began with
+ * (Measured on the pre-move artifact: `src/pages/index.ts` declared the
+ * lead's record page first and the artifact's `pages[]` still began with
  * `account_detail_page`.) So sorting the merged entries by export name is not
  * a new ordering rule — it is the same one, applied across four namespaces
  * instead of one.
@@ -228,7 +229,6 @@ export const appFlows = [
   LeadConversionApprovalFlow,
   ScheduleFollowUpFlow,
   OpportunityApprovalFlow,
-  OpportunityApprovalOnCreateFlow,
   OpportunityStatusChangeApprovalFlow,
   OpportunityQualificationApprovalFlow,
   OpportunityStagnationFlow,
@@ -321,7 +321,11 @@ export const appQueues = byExportName({ ...salesQueues });
 export const appAssignmentRules = byExportName({ ...salesAssignmentRules });
 
 /** The locale packs — whole in the app package (plan item 4), service labels included. */
-export const appTranslations = byExportName({ ...translations });
+export const appTranslations = byExportName({
+  ...translations,
+  // Its flow-step bundle gains its `en` pack from the flows themselves (`_flow-step-english.ts`).
+  CrmFlowStepTranslations: withFlowStepEnglish(translations.CrmFlowStepTranslations, appFlows),
+});
 
 /**
  * Every `sys_email_template` row the app package registers — the localizable

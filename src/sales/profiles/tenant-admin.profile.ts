@@ -1,5 +1,6 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
+import { O2C_ACCOUNT_FIGURE_FIELDS } from './_o2c-figures';
 import { SystemAdminProfile } from './system-admin.profile';
 
 /**
@@ -130,6 +131,13 @@ export const TenantAdminProfile = {
   // Derived, never transcribed — see the note above. Spread rather than
   // aliased so the two sets are independent values in the built artifact.
   objects: { ...SystemAdminProfile.objects },
+  // The field rows are NOT derived: since protocol 19 Modify All casts no
+  // field vote, so a row is what opens a field another held set hides, and
+  // the ruling signs `tenant_admin` for the account's Order to Cash totals
+  // only (hotcrm#2820, ruling 1 A part 1, comment 7239879200). The project's
+  // cost and the case's internal notes on `system_admin` are part 2, signed
+  // for `system_admin` alone.
+  fields: { ...O2C_ACCOUNT_FIGURE_FIELDS },
   systemPermissions: [
     'view_setup',
     // The one substitution this profile exists for: org-scoped member

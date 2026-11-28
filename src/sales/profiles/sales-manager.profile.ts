@@ -1,6 +1,6 @@
 // Copyright (c) 2025 ObjectStack. Licensed under the Apache-2.0 license.
 
-import { O2C_CONTRACT_FIGURE_FIELDS } from './_o2c-figures';
+import { O2C_FIGURE_FIELDS } from './_o2c-figures';
 import { PSA_READ_ALL_OBJECTS } from './_psa-grants';
 import { privateOpportunityPolicy } from './_private-opportunity';
 import { EXPENSE_OWN_READ_ALL, EXPENSE_REPORT_OWN_READ_ALL, EXPENSE_REQUEST_LINE_EDIT, EXPENSE_STANDARD_READ } from './_expense-grants';
@@ -149,14 +149,21 @@ export const SalesManagerProfile = {
     sys_activity: { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
   },
   fields: {
-    // The Order to Cash figures on the contract (#2416). The account's are
-    // read through Modify All on `crm_account`, so no row names them.
-    ...O2C_CONTRACT_FIGURE_FIELDS,
+    // The Order to Cash figures on the contract (#2416) and the account. Until
+    // protocol 19 the account's were read through Modify All on
+    // `crm_account`; since 19 Modify All casts no field vote, so they are rows
+    // here as on every other reader (hotcrm#2820, ruling 1 A).
+    ...O2C_FIGURE_FIELDS,
     // Sensitive fields a manager must see in full. Authored explicitly rather
     // than left absent: these are the fields other sets mask, and an unauthored
     // grant reads as an oversight instead of a decision (#488).
     'crm_opportunity.amount':   { readable: true, editable: true },
     'crm_account.health_score': { readable: true, editable: true },
+    // A manager edits the revenue a rep reads only (`sales-rep.profile.ts`).
+    // Until 19 Modify All on the account carried that edit for a manager who
+    // also holds `sales_rep`; the row carries it now (ruling 1 A part 2,
+    // hotcrm#2820 comment 7239879200).
+    'crm_account.annual_revenue': { readable: true, editable: true },
     'crm_quote.internal_notes': { readable: true, editable: true },
     // Case internal notes are the service team's working memory: a sales
     // manager reads them for account context but never edits them.

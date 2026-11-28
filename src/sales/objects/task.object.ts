@@ -281,11 +281,14 @@ export const Task = ObjectSchema.create({
     // `test/readonly-write-semantics.test.ts` (#1429) and in
     // `campaign_member.object.ts`. Neither half moves this field, which is not
     // `readonly` at all. Left writable as-is; flipping it is a separate
-    // decision, not a comment fix.
+    // decision, not a comment fix. `uiReadonly` (#2820) is not that flip: it
+    // only keeps the flag off the console's editing surfaces, as the retired
+    // internal form did, and every server write keeps it.
     reminder_sent: Field.boolean({
       group: 'system',
       label: 'Reminder Sent',
       defaultValue: false,
+      uiReadonly: true,
     }),
 
     /**

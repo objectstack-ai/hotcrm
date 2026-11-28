@@ -9,6 +9,13 @@ import type { TranslationData } from '@objectstack/spec/system';
  * module's pack, which contributes the field. Why per package: `./index.ts`.
  */
 export const jaJP: TranslationData = {
+  // This package's name and description on Setup's package list (`packages.MANIFEST_ID`).
+  packages: {
+    'app.objectstack.hotcrm.expense': {
+      name: 'HotCRM 経費精算',
+      description: 'HotCRM 経費精算モジュール——領収書付きの経費、出張申請、経費を承認に回す精算書、その払い戻し、会社の経費基準。',
+    },
+  },
   hooks: {
     expense_line_lock: {
       refusals: {
@@ -44,6 +51,8 @@ export const jaJP: TranslationData = {
             approved: { message: '経費精算書 {{name}} は承認済みのため変更できません。財務が支払済みにします。' },
             paid: { message: '経費精算書 {{name}} は支払済みのため変更できません。' },
             delete: { message: '削除できるのは下書きの経費精算書のみです。経費精算書 {{name}} は提出済みです。' },
+            delete_approved: { message: '経費精算書 {{name}} は承認済みのため削除できません。承認済みまたは支払済みの経費精算書は記録として残ります。' },
+            delete_paid: { message: '経費精算書 {{name}} は支払済みのため削除できません。承認済みまたは支払済みの経費精算書は記録として残ります。' },
           },
         },
       },
@@ -142,7 +151,7 @@ export const jaJP: TranslationData = {
         my_expenses: {
           label: '自分の経費',
           bulkActions: {
-            delete: { label: '削除', confirmLabel: '削除', confirmText: '{{count}} 件の経費を完全に削除しますか？この操作は元に戻せません。' },
+            delete: { label: '削除', confirmLabel: '削除', confirmText: '{{count}} 件の経費を削除しますか？削除したレコードはごみ箱に移り、管理者がそこから復元できます。' },
           },
         },
       },
@@ -381,12 +390,6 @@ export const jaJP: TranslationData = {
     },
     expense_request_approval: {
       label: '出張申請の承認',
-      approvals: {
-        approver_review: { label: '上長レビュー' },
-      },
-    },
-    expense_request_approval_on_create: {
-      label: '出張申請の承認（作成時）',
       approvals: {
         approver_review: { label: '上長レビュー' },
       },

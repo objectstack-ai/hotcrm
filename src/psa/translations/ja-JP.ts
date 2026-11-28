@@ -8,6 +8,13 @@ import type { TranslationData } from '@objectstack/spec/system';
  * pack: `./index.ts`.
  */
 export const jaJP: TranslationData = {
+  // This package's name and description on Setup's package list (`packages.MANIFEST_ID`).
+  packages: {
+    'app.objectstack.hotcrm.psa': {
+      name: 'HotCRM プロジェクト納品',
+      description: 'HotCRM プロジェクト納品モジュール——プロジェクト、アサイン、工数、経費、納品利益率。',
+    },
+  },
   hooks: {
     timesheet_stamps: {
       refusals: {
@@ -284,7 +291,7 @@ export const jaJP: TranslationData = {
         },
         percent_complete: {
           label: '進捗率',
-          help: 'このタスクの進み具合。完了にすると 100 になります。',
+          help: 'このタスクの進み具合。完了にすると 100 になり、完了から他のステータスに戻すと 0 に戻ります。',
         },
         actual_hours: { label: '実績工数' },
       },
@@ -571,6 +578,17 @@ export const jaJP: TranslationData = {
       fields: {
         crm_project: { label: 'プロジェクト' },
       },
+      // The refusals of a submission on a Closed, Cancelled or locked project
+      // (hotcrm#2764). Each rule is a `conditional`; the `_check` rule inside
+      // it is the one whose message is shown, and both carry the same text.
+      _validations: {
+        expense_report_project_closed: { message: 'この経費精算書のプロジェクトはクローズ済みで経費を受け付けないため、精算書は提出できません。精算書を削除し、経費を進行中のプロジェクトに移してから再提出してください。' },
+        expense_report_project_closed_check: { message: 'この経費精算書のプロジェクトはクローズ済みで経費を受け付けないため、精算書は提出できません。精算書を削除し、経費を進行中のプロジェクトに移してから再提出してください。' },
+        expense_report_project_cancelled: { message: 'この経費精算書のプロジェクトはキャンセル済みで経費を受け付けないため、精算書は提出できません。精算書を削除し、経費を進行中のプロジェクトに移してから再提出してください。' },
+        expense_report_project_cancelled_check: { message: 'この経費精算書のプロジェクトはキャンセル済みで経費を受け付けないため、精算書は提出できません。精算書を削除し、経費を進行中のプロジェクトに移してから再提出してください。' },
+        expense_report_project_locked: { message: 'この経費精算書のプロジェクトは工数と経費がロックされているため、精算書は提出できません。下書きのままにして、プロジェクトマネージャーがプロジェクトの「工数と経費をロック」を外した後に再提出してください。' },
+        expense_report_project_locked_check: { message: 'この経費精算書のプロジェクトは工数と経費がロックされているため、精算書は提出できません。下書きのままにして、プロジェクトマネージャーがプロジェクトの「工数と経費をロック」を外した後に再提出してください。' },
+      },
     },
     crm_expense_request: {
       fields: {
@@ -598,10 +616,6 @@ export const jaJP: TranslationData = {
       label: 'タイムシート承認',
       approvals: { approver_review: { label: 'プロジェクトマネージャー審査' } },
     },
-    timesheet_approval_on_create: {
-      label: 'タイムシート承認（作成時）',
-      approvals: { approver_review: { label: 'プロジェクトマネージャー審査' } },
-    },
     project_budget_alert: { label: 'プロジェクト予算アラート' },
     expense_report_project_approval: {
       label: 'プロジェクト経費精算書承認',
@@ -615,19 +629,6 @@ export const jaJP: TranslationData = {
       approvals: {
         approver_review: { label: 'プロジェクトマネージャー審査' },
       },
-    },
-    expense_request_project_approval_on_create: {
-      label: 'プロジェクト出張申請の承認（作成時）',
-      approvals: {
-        approver_review: { label: 'プロジェクトマネージャー審査' },
-      },
-    },
-  },
-  pages: {
-    // The project's record page (#2545).
-    project_detail_page: {
-      label: 'プロジェクト詳細',
-      description: 'プロジェクトのレコードページ：システムが生成するレイアウトに、概要タブでタスク計画のガントチャートを加えたもの。',
     },
   },
   apps: {

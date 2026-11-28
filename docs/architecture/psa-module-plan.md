@@ -81,7 +81,7 @@ Read from the manifest in `src/psa/index.ts`:
 | `type` | `module` — shipped inside the one HotCRM artifact, switched on or off per tenant by the platform's package disable |
 | `namespace` | `crm` (ADR-0130 D1), so objects are `crm_project`, not `psa_project`; `module-split-plan.md` item 16 keeps it |
 | `version` | the artifact's, `6.5.0` (ADR-0130 D6) |
-| `engines.protocol` | `^18.6.0` |
+| `engines.protocol` | the range every package manifest of the artifact declares: `^19.0.0-next.2` at this writing (`^18.6.0` when this plan was written) |
 | `dependencies` | `{ 'app.objectstack.hotcrm': '^6.5.0', 'app.objectstack.hotcrm.expense': '^6.5.0' }` — **no Order to Cash** today |
 | `requires` | `automation`, `triggers`, `approvals`, `sharing`, `analytics` |
 | `apps` | `crm_psa`, *Project Delivery* (`src/psa/apps/psa.app.ts`) |
@@ -218,9 +218,10 @@ the cost rate unless the card is internal. No business-unit scope.
 
 Phase 2a (PR #2549), `src/psa/objects/project_task.object.ts`: `name`, `parent_task` (a tree),
 `predecessors`, `task_owner`, `status`, `is_milestone`, `planned_start`, `planned_end`,
-`planned_hours`, `percent_complete`, `actual_hours` (summary over time entries). The project
-record page (`src/psa/pages/project_detail.page.ts`) carries a Gantt filtered to the project, and
-the `project_plan` view shows every task the reader may see. The console's auto-schedule shifts
+`planned_hours`, `percent_complete`, `actual_hours` (summary over time entries). The
+`project_plan` view (`src/psa/views/project_task.view.ts`) draws every task the reader may see on
+a Gantt, with a quick filter by project; the project record page is the platform default and draws
+no Gantt (its authored page was deleted by #2740). The console's auto-schedule shifts
 successors; nothing cascades on the server (phase-0 reading P3, accepted for 2a).
 
 ### `crm_project_budget` and `crm_project_budget_line`
@@ -266,9 +267,9 @@ hotcrm#2570; pinned on both compositions by `test/psa-approvals-composition.test
 | --- | --- | --- |
 | `crm_project` | `project_initiation_approval` (`project-initiation-approval.flow.ts`) | any Project Director or PMO; then a Finance Controller when the budget riding along (or the Approved Budget) is `PROJECT_FINANCE_REVIEW_BUDGET` (100,000) or more |
 | `crm_project_budget` (top-up) | `project_budget_approval` (`project-budget-approval.flow.ts`) | a Project Director or the PMO; then a Finance Controller when it raises the baseline by `BUDGET_TOP_UP_FINANCE_REVIEW_PERCENT` (10 %) or more |
-| `crm_timesheet` | `timesheet_approval` and `timesheet_approval_on_create` (`submission-approval.flow.ts`) | the stamped `approver`, the project manager |
+| `crm_timesheet` | `timesheet_approval` (`submission-approval.flow.ts`, `record-after-write`) | the stamped `approver`, the project manager |
 | `crm_expense_report` on a project | `expense_report_project_approval` (`expense-report-project-approval.flow.ts`) | the project's manager; then a Finance Controller from `EXPENSE_FINANCE_REVIEW_AMOUNT` (2,000, `src/sales/objects/_thresholds.ts`) |
-| `crm_expense_request` on a project | `expense_request_project_approval` and its `_on_create` twin (`expense-request-project-approval.flow.ts`) | the project's manager |
+| `crm_expense_request` on a project | `expense_request_project_approval` (`expense-request-project-approval.flow.ts`, `record-after-write`) | the project's manager |
 
 The first draft named a business-unit manager as the project's first approver; HotCRM has no
 business unit, so the first tier is the delivery leadership's two positions (header of
@@ -299,8 +300,14 @@ AGENTS.md rule 8, as built:
    notifies the project manager and every Finance Controller once per crossing, and proposes the
    lock; it never sets it.
 2. **The block is a decision.** With `time_entry_locked` ticked, a timesheet cannot be submitted
-   (`timesheet.hook.ts`), and an expense report on the project is turned back to Draft
-   (`expense_report_project_approval`). Drafts are never refused; there is no override flag.
+   (`timesheet.hook.ts`), and nor can an expense report on the project: three validation rules
+   that PSA contributes to `crm_expense_report` (`expense-project.extension.ts`) refuse the
+   submission at the click with the reason, on a locked project and on a Closed or Cancelled one
+   alike (hotcrm#2764). They are rules and not a hook because no hook may attach to another
+   package's object (ADR-0130 R4). Until that card the submission was accepted, the click
+   reported success, and `expense_report_project_approval` turned the report back to Draft; the
+   flow keeps that turn-back and its notice as the backstop for a project that closes or locks
+   between the rule's read and the flow's. Drafts are never refused; there is no override flag.
 
 ## Permissions, positions, sharing
 
@@ -359,7 +366,8 @@ language (#2506), the expense moves to its own module (#2577), a project names i
 (#2585), the project page's Overview (#2594), the platform bump to 18.6.0 (#2637), consultants
 read the account without Order to Cash totals (#2650), approvals need the deployment's approvals
 (#2673), the project manager back in the team (#2674), the project-path expense approvals moved
-back from the expense module (#2678).
+back from the expense module (#2678), an expense report on a locked, Closed or Cancelled project
+is refused at the click instead of turned back after it (#2764).
 
 ### Phase 3 — ruled, not built
 

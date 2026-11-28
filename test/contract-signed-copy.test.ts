@@ -9,9 +9,8 @@ import { PrintContractAction } from '../src/sales/actions/contract.actions';
 import { PrintQuoteAction } from '../src/revenue/actions/quote.actions';
 import { Contract } from '../src/sales/objects/contract.object';
 import { Quote } from '../src/revenue/objects/quote.object';
-import { ContractViews } from '../src/sales/views/contract.view';
-import { QuoteViews } from '../src/revenue/views/quote.view';
 import { hotcrmStack, signUpPerson, committedFile, today, type Person } from './helpers/verify-stack';
+import { dialogOffers } from './helpers/record-dialog';
 
 type Rec = Record<string, any>;
 
@@ -295,8 +294,8 @@ describe('the requirement is the field’s, as declared', () => {
 
   // Measured in the browser pass: a field no form section lists has no
   // upload control on Edit, so the rep could never file it from the console.
-  it.each([['crm_contract', ContractViews], ['crm_quote', QuoteViews]] as const)('%s: the edit form offers the upload', (_object, views) => {
-    const fields = ((views as Rec).form.sections as Rec[]).flatMap((s) => s.fields.map((f: Rec | string) => (typeof f === 'string' ? f : f.field)));
-    expect(fields).toContain('signed_copy');
+  // On 19 the Edit dialog follows the fields (#2820).
+  it.each([['crm_contract', Contract], ['crm_quote', Quote]] as const)('%s: the Edit dialog offers the upload', (_object, object) => {
+    expect(dialogOffers('signed_copy', (object.fields as Rec).signed_copy, 'edit')).toBe(true);
   });
 });

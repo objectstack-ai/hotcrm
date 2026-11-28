@@ -29,7 +29,7 @@ The simplest kind. They block a save if a condition is true.
 - *"A campaign member must have either a Lead or a Contact, not both"* (on campaign members).
 - *"Discount % must be between 0 and 100"* (on quote line items).
 
-To add one — it is a source edit, not a Setup screen. **There is no Setup → Object entry**: the object roster the Console does show is **Studio → Data Model → Objects**, and a rule is a `validations[]` entry on the object itself (`src/*/objects/*.object.ts`), next to its fields.
+To add one — it is a source edit, not a Setup screen. **There is no Setup → Object entry**: the object roster the Console does show is **App Studio → Data Model → Objects**, and a rule is a `validations[]` entry on the object itself (`src/*/objects/*.object.ts`), next to its fields.
 
 1. Add a `validations[]` entry to the object (`src/*/objects/*.object.ts`).
 2. Write the condition (the *fail* condition).
@@ -38,7 +38,7 @@ To add one — it is a source edit, not a Setup screen. **There is no Setup → 
 
 ## Flows (multi-step)
 
-> **Looking for "workflow rules"?** There is nothing to look for — not in this app, and not on the platform. ObjectStack retired the standalone workflow-rule type (ADR-0019 / ADR-0020): there is no `workflow` metadata type, no `workflows` collection on a stack, and no *Workflow Rules* entry under **Studio → Automation** — only *Flows*. A *"when this record saves, do that"* rule is a **record-change flow**, and every one this app ships is a row in the table below.
+> **Looking for "workflow rules"?** There is nothing to look for — not in this app, and not on the platform. ObjectStack retired the standalone workflow-rule type (ADR-0019 / ADR-0020): there is no `workflow` metadata type, no `workflows` collection on a stack, and no *Workflow Rules* entry under **App Studio → Automation** — only *Flows*. A *"when this record saves, do that"* rule is a **record-change flow**, and every one this app ships is a row in the table below.
 
 When a single field update isn't enough — branching, loops, waits, multi-object writes, approvals — use a **flow**. A flow is a visual graph of nodes: get data → decide → create/update records → notify → wait → call a sub-flow.
 
@@ -46,11 +46,11 @@ A flow fires one of three ways, set by its start node:
 
 - **Screen** — launched manually from a button/action; collects input on a screen.
 - **Record change** — fires on insert/update (`record-after-create` / `record-after-update`).
-- **Schedule** — runs on a cron schedule.
+- **Schedule** — runs on a cron schedule. Every flow states its time zone, and each one HotCRM ships runs in UTC: the times in the table below are UTC.
 
 > **Auto-launch needs the `triggers` capability.** Record-change and scheduled flows only fire when the stack's `requires` list includes `triggers` — it installs the record-change + schedule trigger providers (schedule triggers also use the job service). Screen flows are always launched manually.
 
-**Built-in flows in HotCRM** (53). Each row carries the flow's own label — the name listed under a package's **Automations** in Studio (**New in Studio** on the console home page → the package → **Customize** → **Automations**), and the name you pick from in **Studio → Developer → Flow Runs**, so a run you are chasing can be looked up here verbatim:
+**Built-in flows in HotCRM** (50). Each row carries the flow's own label — the name listed under a package's **Automations** in Studio (**New in Studio** on the console home page → the package → **Customize** → **Automations**), and the name you pick from in **App Studio → Developer → Flow Runs**, so a run you are chasing can be looked up here verbatim:
 
 | Flow | Trigger | What it does |
 | --- | --- | --- |
@@ -68,8 +68,7 @@ A flow fires one of three ways, set by its start node:
 | **New Lead Routing & SLA** | Record change (insert) | Stamp a rating-based follow-up SLA and alert the lead's owner (for a standard lead, only when someone else assigned it) |
 | **Contact Welcome** | Record change (insert) | Prompt the owner to welcome a newly created contact |
 | **Urgent Task Alert** | Record change (insert) | Notify the owner when a task is created at *Urgent* |
-| **Large Deal Approval** | Record change (update) | Tiered sign-off via approval nodes — Sales Manager ≥ $100K, Sales Director > $500K |
-| **Large Deal Approval (on create)** | Record change (insert) | The same intake for opportunities *created* at or above the threshold |
+| **Large Deal Approval** | Record change (insert or update) | For an opportunity created or edited at or above the threshold: tiered sign-off via approval nodes — Sales Manager ≥ $100K, Sales Director > $500K |
 | **Opportunity Status Change Approval** | Record change (update) | Sign-off a deal needs before it is declared won or lost. Ships switched OFF — it opens nothing until an install arms the gate on the opportunity's **Status Change Approval** field; armed, the rep sets **Requested Status** and the stage moves only when the request is approved |
 | **Opportunity Qualification Approval** | Record change (update) | The qualification (立项) sign-off a new deal needs before its stage or its won/lost call may change. Ships switched OFF — it opens nothing until an install arms the gate on the opportunity's **Qualification Approval** field; armed, the rep ticks **Request Qualification Approval**, and everything else on the deal stays editable while it waits |
 | **Lead Conversion Approval** | Record change (insert) | Sign-off a lead needs before it can be converted. Ships switched OFF — it opens nothing until an install arms the gate on the lead's **Conversion Approval** field |
@@ -84,20 +83,18 @@ A flow fires one of three ways, set by its start node:
 | **Billing Hand-off: Contract Activated** | Record change (update) | On the transition into *Activated*, enqueue one durable POST of the contract + account + the originating deal's line items |
 | **Quote Printed → Presented** | Record change (insert) | When **Print Quote** files a quote's PDF in its attachments, move a *Draft* or *In Review* quote to *Presented* — the rep's own save, so a quote with no **Contact** keeps its status. Any other attachment, and a reprint of a quote in any other status, changes nothing |
 | **Forecast Owner Renamed** | Record change (update) | When a user's name changes, write the new name onto every forecast they own in each organization they are a member of, so each forecast's title follows the rename |
-| **Case Escalation Process** | Record change (update) | When a case turns *Critical*, flag it escalated, hand it to the least-loaded holder of the `crm_service_manager` position (it stays with its owner while that pool is unstaffed) and notify the agent it came from; escalating also opens an urgent follow-up task for the account owner |
-| **Case Escalation Process (on create)** | Record change (insert) | The same escalation for cases *created* at *Critical* |
+| **Case Escalation Process** | Record change (insert or update) | When a case is created at or turns *Critical*, flag it escalated, hand it to the least-loaded holder of the `crm_service_manager` position (it stays with its owner while that pool is unstaffed) and notify the agent it came from; escalating also opens an urgent follow-up task for the account owner |
 | **Project Initiation Approval** | Record change (update) | When a project is set to *In Approval*: a Project Director or the PMO approves it, with its budget's version 1, then a Finance Controller too when that version totals 100,000 or more. Approved, the project is *Approved* and the version its baseline; rejected, *Rejected*; recalled, *Draft* again |
 | **Budget Top-Up Approval** | Record change (update) | When a project's budget version 2 or later is set to *In Approval*: a Project Director or the PMO approves it, then a Finance Controller too when it raises the Approved Budget by 10 % or more. Approved, the version is the project's new baseline; rejected, *Rejected*; recalled, *Draft* again |
-| **Timesheet Approval** | Record change (update) | When a timesheet is *Submitted*: its approver, the project manager, decides in the Inbox, and its hours count in the project's cost only once approved. Nobody approves their own, and a recall puts it back to *Draft* |
-| **Timesheet Approval (on create)** | Record change (insert) | The same intake for timesheets *created* already submitted |
+| **Timesheet Approval** | Record change (insert or update) | When a timesheet is *Submitted*, or created already submitted: its approver, the project manager, decides in the Inbox, and its hours count in the project's cost only once approved. Nobody approves their own, and a recall puts it back to *Draft* |
 | **Project Member Person Renamed** | Record change (update) | When a user's name changes, write the new name onto every project staffing row of theirs in each organization they are a member of, so each row's title follows the rename |
 | **Order Contract Follows to Its Rows** | Record change (update) | When an order's contract is set, changed or cleared (with **Draft Contract**, or by editing its **Contract**), move the order's plan steps, invoices and payments that carried the previous contract to the new one, or clear them with it, and give those that name none the new contract, so each contract's totals count the order's records; a record that names any other contract stays |
+| **Confirmed Order Gets a Payment Plan** | Record change (update) | When an order becomes *Confirmed* and has no payment plan, create one step with system privilege: the order's total, planned for today plus the order's payment terms (Due on Receipt, or no terms, today). An order that already has a plan gets none |
+| **Payment Plan Follows the Order Amount** | Record change (update) | When an order's total changes and the order has exactly one plan step with nothing received, set that step's planned amount to the new total, with system privilege; otherwise the plan is left alone and the order shows **Payment Plan Differs** |
 | **Expense Report Approval** | Record change (update) | When an expense report with no project is *Submitted*: the spender's manager decides (the Finance Controllers when there is none), then a Finance Controller too for a total of 2,000 or more. Approved, *Approved*; rejected, *Rejected*; recalled, *Draft* again. Its expenses follow the report |
-| **Project Expense Report Approval** | Record change (update) | When an expense report on a project is *Submitted*: the project's manager decides, then a Finance Controller too for a total of 2,000 or more, and its expenses count in the project's cost once approved. On a Closed, Cancelled or locked project it goes back to *Draft* instead, and its spender is told why in the Inbox |
-| **Travel Request Approval** | Record change (update) | When a travel request with no project is *Submitted*: the traveler's manager decides (the Finance Controllers when there is none), in one step. Approved, *Approved*; rejected, *Rejected*; recalled, *Draft* again |
-| **Travel Request Approval (on create)** | Record change (insert) | The same intake for travel requests with no project *created* already submitted |
-| **Project Travel Request Approval** | Record change (update) | When a travel request on a project is *Submitted*: the project's manager decides, in one step (an administrator when the project has none, or the trip is theirs). Approved, *Approved*; rejected, *Rejected*; recalled, *Draft* again |
-| **Project Travel Request Approval (on create)** | Record change (insert) | The same intake for travel requests on a project *created* already submitted |
+| **Project Expense Report Approval** | Record change (update) | When an expense report on a project is *Submitted*: the project's manager decides, then a Finance Controller too for a total of 2,000 or more, and its expenses count in the project's cost once approved. A report on a Closed, Cancelled or locked project never gets here: a validation rule refuses its submission with the reason, and it stays in *Draft*. Should one be submitted all the same (the project closed or was locked in the same instant), the flow puts it back to *Draft* and tells its spender why in the Inbox |
+| **Travel Request Approval** | Record change (insert or update) | When a travel request with no project is *Submitted*, or created already submitted: the traveler's manager decides (the Finance Controllers when there is none), in one step. Approved, *Approved*; rejected, *Rejected*; recalled, *Draft* again |
+| **Project Travel Request Approval** | Record change (insert or update) | When a travel request on a project is *Submitted*, or created already submitted: the project's manager decides, in one step (an administrator when the project has none, or the trip is theirs). Approved, *Approved*; rejected, *Rejected*; recalled, *Draft* again |
 | **Project Budget Alert** | Record change (update) | When a project's **Budget Status** crosses into *Warning* (80 %) or *Exceeded* (100 %), notify its project manager and every Finance Controller once, proposing **Lock Time and Expenses** |
 | **Contract Auto-Expiration** | Schedule (daily midnight) | Expire activated contracts past their `end_date` and notify the owner |
 | **Quote Auto-Expiration** | Schedule (daily 1 AM) | Expire quotes past their `expiration_date` that are still open |
@@ -108,7 +105,7 @@ A flow fires one of three ways, set by its start node:
 | **Case SLA Monitor** | Schedule (hourly) | Flag and escalate open cases past their SLA due date |
 | **Task Due Reminder** | Schedule (hourly) | Notify owners of tasks whose reminder time has arrived |
 
-Five entries carry an **(on create)** twin. Record-change flows subscribe to one trigger type each — `record-after-create` *or* `record-after-update` — so automation that has to catch both a newly created record and a later edit is authored as a pair of flows with the same condition. They are separate rows here because they are separate runs in **Flow Runs**.
+A row marked **(insert or update)** is one flow that runs both when a record is created and when it is edited later, under one name in **Flow Runs** (its trigger is `record-after-write`). Earlier releases shipped these five as pairs, the second flow labelled **(on create)**; runs recorded under those retired names stay in **Flow Runs** as history, and new runs are recorded under the surviving name.
 
 Seeded demo records get their owner from the platform, not from a flow: when the seed data finishes loading, the platform hands every seeded record that has no owner to the first administrator. HotCRM's former **Demo Bootstrap** flow, which re-checked for ownerless records every ten minutes, has been retired.
 
@@ -163,7 +160,7 @@ Understanding this order helps debug *"why didn't my flow fire?"* questions.
 
 ## Email templates
 
-Most automation actions send email. Templates live in **Studio → Integration → Email Templates** and support:
+Most automation actions send email. Templates live in **App Studio → Integration → Email Templates** and support:
 
 - **Merge fields** — `{{path.to.value}}` placeholders, rendered against the `data` payload passed on that send. Spell every segment the way HotCRM spells it — objects are `crm_opportunity` and `crm_contact`, fields are `name`, `owner_id`, `email` — never Salesforce-style `Opportunity.Name`. What the path is rooted at depends on the payload shape the sender passes. HotCRM's own notification templates (below) are the shape to copy: each reads flat holes such as `{{name}}` or `{{contract_number}}`, filled from the values the flow's `notify` node passes with it. Declare the names your template reads in its `variables` list and agree the shape with whoever sends the mail.
 - **Conditional blocks** — show only if a condition is true.
@@ -172,11 +169,11 @@ Most automation actions send email. Templates live in **Studio → Integration �
 
 HotCRM ships an email template for each of its own **automatic notifications**, the alerts its flows send to your colleagues (never to customers): an approval decision on an account, a lead conversion or a large deal; a newly routed or converted lead; a new contact to welcome; a stalled deal or a large one won; a task reminder or an urgent task; a new quote; a contract that has expired or is due for renewal; a case that was escalated or missed its SLA. Each template comes in English, Simplified Chinese, Japanese and Spanish, and every recipient gets the copy in their own language, or in English when the app has none for it. They are records of the platform's email-template object, alongside the platform's own authentication mail (invitations, password resets).
 
-Each **`notify` node** in the flows listed above names its template and passes the values the template's holes read, so the subject and body text live in the template, not in the flow: to change the wording, change the template. In the source the templates live in an `email-templates/` folder in each package whose flows send them (`src/sales/`, `src/service/` and `src/revenue/`), one file per language. The alerts that come from scheduled flows go out only where the deployment has switched scheduled work on (see [Scheduled automation](#scheduled-automation)). Contract activation sends nothing: it runs as an object hook (`src/sales/objects/contract.hook.ts`) with no notification step, and the contract mail that does go out comes from the **Contract Auto-Expiration** and **Contract Renewal Reminder** flows. Author a template in **Studio → Integration → Email Templates** when you need a templated outbound email of your own.
+Each **`notify` node** in the flows listed above names its template and passes the values the template's holes read, so the subject and body text live in the template, not in the flow: to change the wording, change the template. In the source the templates live in an `email-templates/` folder in each package whose flows send them (`src/sales/`, `src/service/` and `src/revenue/`), one file per language. The alerts that come from scheduled flows go out only where the deployment has switched scheduled work on (see [Scheduled automation](#scheduled-automation)). Contract activation sends nothing: it runs as an object hook (`src/sales/objects/contract.hook.ts`) with no notification step, and the contract mail that does go out comes from the **Contract Auto-Expiration** and **Contract Renewal Reminder** flows. Author a template in **App Studio → Integration → Email Templates** when you need a templated outbound email of your own.
 
 ## Where to monitor automation
 
-- **Studio → Developer → Flow Runs** — pick a flow from the list, then read its recent runs and each run's status (*success* / *failed* / *running* / *skipped*). Scheduled flows appear here too: they are flows, so there is no separate scheduled-job history to go looking for.
+- **App Studio → Developer → Flow Runs** — pick a flow from the list, then read its recent runs and each run's status (*success* / *failed* / *running* / *skipped*). Scheduled flows appear here too: they are flows, so there is no separate scheduled-job history to go looking for.
 - **Automations**, a package's tab in Studio (**New in Studio** on the console home page, then **Customize** on the package) — the flow roster itself, when you need to check what a flow is wired to do before reading its runs.
 - **Setup → Diagnostics → Audit Log** — what changed on a record and who changed it: one entry per save, with its time, the user who saved, and the old and new value of every field the save changed. A field an object hook filled in on the way appears inside the same entry as the save that set it off. It is an administrator's screen: Setup is not among a sales rep's apps and the audit log refuses a rep's reads, so a rep follows a record's changes on the record itself (see *Tips for users* below).
 - **The run's outcome counters** — each run also records **Records Selected**, **Records Acted On**, **Gate Skips** and **Uncountable Effects**, with a per-node breakdown in **Run Summary**. These are real columns rather than one JSON blob, so you can filter and alert on them. Terminal runs are kept for 30 days.
@@ -201,4 +198,4 @@ If a record isn't behaving as expected:
 
 1. Check the record's activity — the **Activity** card on the record page. Each save adds an entry: a change to a field the app tracks shows its old and new value (*Status: New → In Progress*), and an edit to other fields shows as a plain *Updated* entry. It does not say whether a flow or an object hook made the change; ask an admin to read the record's entries in **Setup → Diagnostics → Audit Log**.
 2. Check the **task list** — did a flow auto-create a task you missed?
-3. Ask an admin to open **Studio → Developer → Flow Runs** and read the recent runs of the flow you expected to fire.
+3. Ask an admin to open **App Studio → Developer → Flow Runs** and read the recent runs of the flow you expected to fire.

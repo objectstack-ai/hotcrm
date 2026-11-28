@@ -150,7 +150,10 @@ describe('staffing (project_team_sync)', () => {
   // own View All on the account (objectstack#33828, 18.6.0); every other
   // field of the account stays readable to them.
   it('lets a team member read the account without its Order to Cash totals (hotcrm#2481)', async () => {
-    const TOTALS = ['invoiced_amount', 'received_amount', 'receivable_balance'];
+    const TOTALS = [
+      'invoiced_amount', 'received_amount', 'unpaid_amount', 'uninvoiced_amount',
+      'unpaid_on_orders', 'unpaid_on_contracts', 'uninvoiced_on_orders', 'uninvoiced_on_contracts',
+    ];
     const full = (await row('crm_account', account.id))!;
     for (const f of TOTALS) expect(full, `fixture: an administrator reads ${f}`).toHaveProperty(f);
     const seen = (await row('crm_account', account.id, consultant.token))!;
@@ -249,7 +252,9 @@ describe('time (timesheet_stamps, time_entry_costing)', () => {
 
   it('freezes a submitted timesheet, and costs it once the approver approves it from the Inbox', async () => {
     await update('crm_timesheet', { id: sheet.id, status: 'submitted' }, consultant.token);
-    await expect(update('crm_time_entry', { id: entry.id, hours: 9 }, consultant.token)).rejects.toThrow(/has been submitted/);
+    // While its approval is pending the platform holds the sheet's entries (objectstack 1e018d6, 19.0), ahead of
+    // time_entry_freeze, which still answers for a submitted sheet with no pending approval.
+    await expect(update('crm_time_entry', { id: entry.id, hours: 9 }, consultant.token)).rejects.toThrow(/locked while an approval is in progress/);
     expect(num((await row('crm_project', project.id))!.actual_labor_cost)).toBe(0);
     await decide(sheet.id, pm.token);
     expect((await row('crm_timesheet', sheet.id))!.status).toBe('approved');

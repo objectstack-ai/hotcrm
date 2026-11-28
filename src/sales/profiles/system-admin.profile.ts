@@ -1,5 +1,8 @@
 // Copyright (c) 2025 ObjectStack. Licensed under the Apache-2.0 license.
 
+import { O2C_ACCOUNT_FIGURE_FIELDS } from './_o2c-figures';
+import { PSA_COST_FIELDS } from './_psa-grants';
+
 /**
  * System Administrator Profile
  *
@@ -9,6 +12,14 @@
  * CRUD gate rejects the call before OWD, sharing or `view_all_data` is ever
  * consulted. `test/authorization-coverage.test.ts` pins that coverage so a new
  * object cannot ship without landing here.
+ *
+ * FIELD ROWS. Until protocol 19 Modify All voted read and edit on every field
+ * another set names, so the admin read through any set's hiding row. Since 19
+ * it casts no field vote, and ⛔ no `viewAllFields` stands in for it here
+ * (hotcrm#2820, ruling 1 A): the admin carries a row for each field another
+ * set hides — the account's Order to Cash totals (`crm_user`), the project's
+ * cost (`project_member`) and the case's internal notes (`sales_rep`) — and
+ * the row edits wherever the admin edited the field on 18.6.
  */
 export const SystemAdminProfile = {
   name: 'system_admin',
@@ -79,6 +90,11 @@ export const SystemAdminProfile = {
     // parent record.
     sys_comment:  { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  viewAllRecords: false, modifyAllRecords: false },
     sys_activity: { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
+  },
+  fields: {
+    ...O2C_ACCOUNT_FIGURE_FIELDS,
+    ...PSA_COST_FIELDS,
+    'crm_case.internal_notes': { readable: true, editable: true },
   },
   systemPermissions: [
     'view_setup', 'manage_users', 'customize_application',

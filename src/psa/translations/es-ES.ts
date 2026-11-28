@@ -8,6 +8,13 @@ import type { TranslationData } from '@objectstack/spec/system';
  * package's pack: `./index.ts`.
  */
 export const esES: TranslationData = {
+  // This package's name and description on Setup's package list (`packages.MANIFEST_ID`).
+  packages: {
+    'app.objectstack.hotcrm.psa': {
+      name: 'HotCRM Entrega de proyectos',
+      description: 'Módulo de entrega de proyectos de HotCRM: proyectos, asignación de personal, tiempo, gastos y margen de entrega.',
+    },
+  },
   hooks: {
     timesheet_stamps: {
       refusals: {
@@ -284,7 +291,7 @@ export const esES: TranslationData = {
         },
         percent_complete: {
           label: 'Porcentaje completado',
-          help: 'Cuánto lleva hecho la tarea. Se pone en 100 cuando la tarea está Completada.',
+          help: 'Cuánto lleva hecho la tarea. Se pone en 100 cuando la tarea está Completada, y vuelve a 0 cuando sale de Completada.',
         },
         actual_hours: { label: 'Horas reales' },
       },
@@ -571,6 +578,17 @@ export const esES: TranslationData = {
       fields: {
         crm_project: { label: 'Proyecto' },
       },
+      // The refusals of a submission on a Closed, Cancelled or locked project
+      // (hotcrm#2764). Each rule is a `conditional`; the `_check` rule inside
+      // it is the one whose message is shown, and both carry the same text.
+      _validations: {
+        expense_report_project_closed: { message: 'El proyecto de este informe está cerrado y no admite gastos, así que el informe no se puede enviar. Elimine el informe, mueva sus gastos a un proyecto abierto y envíelos de nuevo.' },
+        expense_report_project_closed_check: { message: 'El proyecto de este informe está cerrado y no admite gastos, así que el informe no se puede enviar. Elimine el informe, mueva sus gastos a un proyecto abierto y envíelos de nuevo.' },
+        expense_report_project_cancelled: { message: 'El proyecto de este informe está cancelado y no admite gastos, así que el informe no se puede enviar. Elimine el informe, mueva sus gastos a un proyecto abierto y envíelos de nuevo.' },
+        expense_report_project_cancelled_check: { message: 'El proyecto de este informe está cancelado y no admite gastos, así que el informe no se puede enviar. Elimine el informe, mueva sus gastos a un proyecto abierto y envíelos de nuevo.' },
+        expense_report_project_locked: { message: 'El proyecto de este informe está bloqueado para horas y gastos, así que el informe no se puede enviar. Guárdelo como borrador y envíelo de nuevo cuando el jefe de proyecto desmarque Bloquear horas y gastos en el proyecto.' },
+        expense_report_project_locked_check: { message: 'El proyecto de este informe está bloqueado para horas y gastos, así que el informe no se puede enviar. Guárdelo como borrador y envíelo de nuevo cuando el jefe de proyecto desmarque Bloquear horas y gastos en el proyecto.' },
+      },
     },
     crm_expense_request: {
       fields: {
@@ -598,10 +616,6 @@ export const esES: TranslationData = {
       label: 'Aprobación de parte de horas',
       approvals: { approver_review: { label: 'Revisión del jefe de proyecto' } },
     },
-    timesheet_approval_on_create: {
-      label: 'Aprobación de parte de horas (al crear)',
-      approvals: { approver_review: { label: 'Revisión del jefe de proyecto' } },
-    },
     project_budget_alert: { label: 'Alerta de presupuesto del proyecto' },
     expense_report_project_approval: {
       label: 'Aprobación de informes de gastos de proyecto',
@@ -615,19 +629,6 @@ export const esES: TranslationData = {
       approvals: {
         approver_review: { label: 'Revisión del jefe de proyecto' },
       },
-    },
-    expense_request_project_approval_on_create: {
-      label: 'Aprobación de solicitud de viaje de proyecto (al crear)',
-      approvals: {
-        approver_review: { label: 'Revisión del jefe de proyecto' },
-      },
-    },
-  },
-  pages: {
-    // The project's record page (#2545).
-    project_detail_page: {
-      label: 'Detalle del Proyecto',
-      description: 'La página de registro del proyecto: el diseño generado, con el plan de tareas del proyecto en un Gantt en la pestaña Resumen.',
     },
   },
   apps: {

@@ -10,9 +10,9 @@ import { ProjectFinancialsDataset, TimeUtilizationDataset } from './datasets/ind
 import { PsaEmailTemplates } from './email-templates/index.js';
 import { ExpenseProjectExtensions } from './extensions/index.js';
 import {
-  ExpenseReportProjectApprovalFlow, ExpenseRequestProjectApprovalFlow, ExpenseRequestProjectApprovalOnCreateFlow,
+  ExpenseReportProjectApprovalFlow, ExpenseRequestProjectApprovalFlow,
   ProjectBudgetAlertFlow, ProjectBudgetApprovalFlow,
-  ProjectInitiationApprovalFlow, ProjectMemberPersonRenameFlow, TimesheetApprovalFlow, TimesheetApprovalOnCreateFlow,
+  ProjectInitiationApprovalFlow, ProjectMemberPersonRenameFlow, TimesheetApprovalFlow,
 } from './flows/index.js';
 import {
   Project, ProjectBudget, ProjectBudgetLine, ProjectMember, ProjectTask, RateCard, TimeEntry, Timesheet,
@@ -27,7 +27,8 @@ import {
   TimesheetApproverEditSharingRule,
 } from './sharing/index.js';
 import { PsaTranslations } from './translations/index.js';
-import { ProjectDetailPage } from './pages/project_detail.page.js';
+import { PsaFlowStepTranslations } from './translations/flow-steps.js';
+import { withFlowStepEnglish } from '../sales/translations/_flow-step-english.js';
 import {
   ProjectBudgetLineViews, ProjectBudgetViews, ProjectMemberViews, ProjectTaskViews, ProjectViews,
   RateCardViews, TimeEntryViews, TimesheetViews,
@@ -45,17 +46,16 @@ export const psaHooks = [
 
 /**
  * This package's flows (#2316 phase 1b) — see {@link psaHooks}: the
- * approvals (a budget top-up's since hotcrm#2547), the two insert twins, the
- * budget alert, the staffing rows' rename follower (hotcrm#2568), and the
- * project path of the expense module's report and travel request, with its
- * insert twin (hotcrm#2575).
+ * approvals (a budget top-up's since hotcrm#2547), the budget alert, the
+ * staffing rows' rename follower (hotcrm#2568), and the project path of the
+ * expense module's report and travel request (hotcrm#2575).
  */
 export const psaFlows = [
   ProjectInitiationApprovalFlow, ProjectBudgetApprovalFlow,
-  TimesheetApprovalFlow, TimesheetApprovalOnCreateFlow,
+  TimesheetApprovalFlow,
   ProjectBudgetAlertFlow, ProjectMemberPersonRenameFlow,
   ExpenseReportProjectApprovalFlow,
-  ExpenseRequestProjectApprovalFlow, ExpenseRequestProjectApprovalOnCreateFlow,
+  ExpenseRequestProjectApprovalFlow,
 ];
 
 /** This package's sharing rules — see {@link psaHooks}. */
@@ -97,7 +97,7 @@ export const psaSharingRules = [
  * the expense report (hotcrm#2559) through `objectExtensions`, and keeps the
  * expense cost summaries on the project. It owns the approval of an expense
  * report or a travel request on a project (`expense_report_project_approval`,
- * `expense_request_project_approval` and its insert twin, with the report's
+ * `expense_request_project_approval`, with the report's
  * two turn-back notices), which sat in the expense module until the platform
  * judged a flow's trigger object against the package's dependencies
  * (objectstack#34616, in 18.6.0; moved back by hotcrm#2575).
@@ -122,16 +122,16 @@ export const createHotCrmPsaStack = (
     namespace: 'crm',
     // The ARTIFACT's version (ADR-0130 D6) — `test/docs-declared-versions.test.ts`
     // holds it, and the range below, to the app package's.
-    version: '6.6.0',
+    version: '6.7.0',
     type: 'module',
     description: 'HotCRM project delivery module — projects, staffing, time, expenses and delivery margin.',
-    engines: { protocol: '^18.6.0' },
+    engines: { protocol: '^19.0.0-next.2' },
     // The App package this module extends, and the expense module whose
     // `crm_expense` it extends with the project (hotcrm#2556) — the one
     // add-on → add-on edge `module-split-plan.md` item 18 allows; item 10
     // stands for every other add-on. No dependency on Order to Cash: how the
     // two connect is decided in phase 3 (ruling 4).
-    dependencies: { 'app.objectstack.hotcrm': '^6.6.0', 'app.objectstack.hotcrm.expense': '^6.6.0' },
+    dependencies: { 'app.objectstack.hotcrm': '^6.7.0', 'app.objectstack.hotcrm.expense': '^6.7.0' },
   },
 
   // What THIS package's metadata needs (see `requires` in
@@ -152,8 +152,6 @@ export const createHotCrmPsaStack = (
     ProjectViews, ProjectBudgetViews, ProjectBudgetLineViews, ProjectMemberViews, ProjectTaskViews, RateCardViews,
     TimesheetViews, TimeEntryViews,
   ],
-  // The project's record page: the synthesized layout plus its task Gantt.
-  pages: [ProjectDetailPage],
   actions: [SubmitTimesheetAction],
   sharingRules: psaSharingRules,
   flows: psaFlows,
@@ -165,5 +163,5 @@ export const createHotCrmPsaStack = (
   // Its manual (phase 1c), over `src/psa/docs/`. See the book's own note.
   books: [CrmPsaManual],
   data: collections.data,
-  translations: [PsaTranslations],
+  translations: [PsaTranslations, withFlowStepEnglish(PsaFlowStepTranslations, psaFlows)],
 });

@@ -66,9 +66,6 @@ export const en: TranslationData = {
         content: { label: 'Content' },
         taxonomy: { label: 'Categorization' },
         metrics: { label: 'Engagement' },
-        engagement: { label: 'Engagement' },
-        // Form section name on knowledge_article.view.ts (#1100)
-        article: { label: 'Article' },
       },
       _actions: {
         mark_article_helpful: {
@@ -169,8 +166,7 @@ export const en: TranslationData = {
         system: { label: 'System' },
         // The detail page's sections reference the groups above (#970), so it
         // has no section names of its own.
-        // Form section names on case.view.ts (#1100).
-        case: { label: 'Case' },
+        // The public support form's section (`formViews.web_to_case`, #1100).
         how_can_we_help: { label: 'How can we help?' },
       },
       _actions: {
@@ -227,15 +223,6 @@ export const en: TranslationData = {
         closed_cases_total: { title: 'Closed Cases', description: 'The denominator behind the deflection rate' },
         top_resolving_articles: { title: 'Top Resolving Articles', description: 'Knowledge articles ranked by the closed cases they resolved' },
         my_open_cases_by_priority: { title: 'My Open Cases by Priority', description: 'Your open cases, how many are past their SLA and what share that is, by priority' },
-      },
-    },
-  },
-  pages: {
-    case_detail_page: {
-      label: 'Case Detail',
-      description: 'The case record page: the synthesized layout, with the SLA-breach banner in the alerts slot.',
-      components: {
-        case_sla_breached: { label: 'SLA Breached' },
       },
     },
   },

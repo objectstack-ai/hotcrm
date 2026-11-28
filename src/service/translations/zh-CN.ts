@@ -10,6 +10,13 @@ import { activityActions } from '../../sales/translations/zh-CN/_shared';
  * package's pack: `./index.ts`.
  */
 export const zhCN: TranslationData = {
+  // This package's name and description on Setup's package list (`packages.MANIFEST_ID`).
+  packages: {
+    'app.objectstack.hotcrm.service': {
+      name: 'HotCRM 服务',
+      description: 'HotCRM 服务模块——工单、知识文章和 SLA。',
+    },
+  },
   // The escalation follow-up task's title (#2494, #2522), at
   // `hooks.<hook>.texts.<key>.message`.
   hooks: {
@@ -80,9 +87,6 @@ export const zhCN: TranslationData = {
         content: { label: '内容' },
         taxonomy: { label: '分类' },
         metrics: { label: '互动数据' },
-        engagement: { label: '互动数据' },
-        // knowledge_article.view.ts 表单区块名称 (#1100)
-        article: { label: '文章' },
       },
       _actions: {
         mark_article_helpful: {
@@ -106,6 +110,14 @@ export const zhCN: TranslationData = {
       },
     },
     crm_case: {
+      // The timeline row the status milestones write (`activityMilestones` on the object).
+      _milestones: {
+        status: {
+          escalated: { summary: '工单已升级 — {subject}' },
+          resolved: { summary: '工单已解决 — {subject}' },
+          closed: { summary: '工单已关闭 — {subject}' },
+        },
+      },
       _validations: {
         resolution_required_for_closed: {
           message: '关闭工单时必须填写解决方案',
@@ -210,8 +222,7 @@ export const zhCN: TranslationData = {
         },
       },
       _sections: {
-        // case.view.ts 表单区块名称 (#1100)。
-        case: { label: '工单' },
+        // 公开支持表单的区块（`formViews.web_to_case`，#1100）。
         how_can_we_help: {
           label: '我们能帮您什么？',
           description: '紧急故障请拨打服务热线。',
@@ -376,20 +387,10 @@ export const zhCN: TranslationData = {
       },
     },
   },
-  pages: {
-    case_detail_page: {
-      label: '工单详情',
-      description: '工单记录页：平台合成的默认布局，告警槽位中是 SLA 违约提示。',
-      components: {
-        case_sla_breached: { label: '已违反 SLA' },
-      },
-    },
-  },
   flows: {
     // The escalation reason the automatic escalations store (#2494), at
     // `flows.<flow>.records.<node>.fields.<field>`.
     case_escalation: { records: { assign_senior_agent: { fields: { escalation_reason: '自动升级：严重优先级' } } } },
-    case_escalation_on_create: { records: { assign_senior_agent: { fields: { escalation_reason: '自动升级：严重优先级' } } } },
     case_sla_monitor: { records: { flag_breach: { fields: { escalation_reason: '自动升级：已超过 SLA 到期时间' } } } },
     escalate_case: {
       label: '升级工单',

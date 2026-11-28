@@ -1,5 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
+import { O2C_ACCOUNT_FIGURE_FIELDS } from './_o2c-figures';
+import { PSA_COST_FIELDS } from './_psa-grants';
 import { privateOpportunityPolicy } from './_private-opportunity';
 import { EXPENSE_OWN_READ_ALL, EXPENSE_REPORT_OWN_READ_ALL, EXPENSE_REQUEST_LINE_EDIT, EXPENSE_STANDARD_KEEP } from './_expense-grants';
 
@@ -22,6 +24,10 @@ import { EXPENSE_OWN_READ_ALL, EXPENSE_REPORT_OWN_READ_ALL, EXPENSE_REQUEST_LINE
  *     the project. The Approved Budget itself is never typed: it is the
  *     baseline version's total.
  *   - `crm_account`, `crm_opportunity`, `crm_contract` — read, every record.
+ *   - Field rows (protocol 19, where View All casts no field vote): the
+ *     account's Order to Cash totals, which `crm_user` hides, and the
+ *     project's cost, which `project_member` hides — so a controller who is
+ *     also staffed on a project keeps reading it (hotcrm#2820, ruling 1 A).
  */
 export const FinanceControllerProfile = {
   name: 'finance_controller',
@@ -61,6 +67,13 @@ export const FinanceControllerProfile = {
     sys_attachment:     { allowCreate: true,  allowRead: true, allowEdit: false, allowDelete: true,  viewAllRecords: false, modifyAllRecords: false },
     sys_comment:        { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  viewAllRecords: false, modifyAllRecords: false },
     sys_activity:       { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
+  },
+  fields: {
+    // Ruling 1 A on hotcrm#2820 (comment 7239879200): the account's Order to
+    // Cash totals (ruling C, hotcrm#2557, names finance a reader), and the
+    // project's cost with the rate card's cost rate still edited.
+    ...O2C_ACCOUNT_FIGURE_FIELDS,
+    ...PSA_COST_FIELDS,
   },
   // ADR-0058: this set reads opportunities org-wide, so it carries the
   // private-deal row filter with it (`_private-opportunity.ts`, hotcrm#2489):

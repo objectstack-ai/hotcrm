@@ -8,6 +8,13 @@ import type { TranslationData } from '@objectstack/spec/system';
  * pack: `./index.ts`.
  */
 export const zhCN: TranslationData = {
+  // This package's name and description on Setup's package list (`packages.MANIFEST_ID`).
+  packages: {
+    'app.objectstack.hotcrm.psa': {
+      name: 'HotCRM 项目交付',
+      description: 'HotCRM 项目交付模块——项目、人员安排、工时、费用和交付毛利。',
+    },
+  },
   hooks: {
     timesheet_stamps: {
       refusals: {
@@ -284,7 +291,7 @@ export const zhCN: TranslationData = {
         },
         percent_complete: {
           label: '完成百分比',
-          help: '这项任务完成了多少。任务标为已完成时设为 100。',
+          help: '这项任务完成了多少。任务标为已完成时设为 100，从已完成改回其他状态时归 0。',
         },
         actual_hours: { label: '实际工时' },
       },
@@ -571,6 +578,17 @@ export const zhCN: TranslationData = {
       fields: {
         crm_project: { label: '项目' },
       },
+      // The refusals of a submission on a Closed, Cancelled or locked project
+      // (hotcrm#2764). Each rule is a `conditional`; the `_check` rule inside
+      // it is the one whose message is shown, and both carry the same text.
+      _validations: {
+        expense_report_project_closed: { message: '这张报销单所属的项目已关闭，不再接受费用，因此不能提交。请删除这张报销单，把其中的费用改挂到进行中的项目，再重新提交。' },
+        expense_report_project_closed_check: { message: '这张报销单所属的项目已关闭，不再接受费用，因此不能提交。请删除这张报销单，把其中的费用改挂到进行中的项目，再重新提交。' },
+        expense_report_project_cancelled: { message: '这张报销单所属的项目已取消，不再接受费用，因此不能提交。请删除这张报销单，把其中的费用改挂到进行中的项目，再重新提交。' },
+        expense_report_project_cancelled_check: { message: '这张报销单所属的项目已取消，不再接受费用，因此不能提交。请删除这张报销单，把其中的费用改挂到进行中的项目，再重新提交。' },
+        expense_report_project_locked: { message: '这张报销单所属的项目已锁定工时与费用，因此不能提交。先保留为草稿，待项目经理在项目上取消勾选“锁定工时与费用”后再提交。' },
+        expense_report_project_locked_check: { message: '这张报销单所属的项目已锁定工时与费用，因此不能提交。先保留为草稿，待项目经理在项目上取消勾选“锁定工时与费用”后再提交。' },
+      },
     },
     crm_expense_request: {
       fields: {
@@ -598,10 +616,6 @@ export const zhCN: TranslationData = {
       label: '工时单审批',
       approvals: { approver_review: { label: '项目经理审核' } },
     },
-    timesheet_approval_on_create: {
-      label: '工时单审批（创建时）',
-      approvals: { approver_review: { label: '项目经理审核' } },
-    },
     project_budget_alert: { label: '项目预算预警' },
     expense_report_project_approval: {
       label: '项目报销单审批',
@@ -615,19 +629,6 @@ export const zhCN: TranslationData = {
       approvals: {
         approver_review: { label: '项目经理审核' },
       },
-    },
-    expense_request_project_approval_on_create: {
-      label: '项目出差申请审批（创建时）',
-      approvals: {
-        approver_review: { label: '项目经理审核' },
-      },
-    },
-  },
-  pages: {
-    // The project's record page (#2545).
-    project_detail_page: {
-      label: '项目详情',
-      description: '项目的记录页：使用系统生成的布局，并在概览页签中用甘特图显示项目的任务计划。',
     },
   },
   apps: {

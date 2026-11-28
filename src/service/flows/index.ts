@@ -5,7 +5,7 @@
  * Registered, in order, by the service module's own stack — `serviceFlows` in
  * `src/service/index.ts`.
  */
-export { CaseEscalationFlow, CaseEscalationOnCreateFlow } from './case-escalation.flow';
+export { CaseEscalationFlow } from './case-escalation.flow';
 export { EscalateCaseFlow, CloseCaseFlow } from './case-actions.flow';
 export { CaseEscalationStampFlow } from './case-escalation-stamp.flow';
 export { CaseSlaMonitorFlow } from './case-sla-monitor.flow';

@@ -262,9 +262,15 @@ export const Case = ObjectSchema.create({
     // Salesforce `FirstResponseDateTime` / Zendesk first reply time — NOT an
     // internal status change, which would report "responded" while the customer
     // is still waiting.
+    //
+    // `uiReadonly` (#2820): the hook is its single writer, so no console
+    // surface offers it to a person — the New and Edit dialogs lay the case out
+    // by its field groups on 19, and the retired internal form had left it
+    // out. A console-only lock: the hook's user-context write is untouched.
     first_response_date: Field.datetime({
       label: 'First Response Date',
       group: 'sla',
+      uiReadonly: true,
     }),
     
     resolution_time_hours: Field.number({
@@ -279,10 +285,12 @@ export const Case = ObjectSchema.create({
     // and re-derived — earlier only — by a priority change that tightens the
     // window (#2073). Not `readonly`: a service manager may legitimately
     // renegotiate a deadline, and no other write moves a value already there.
+    // Not asked on create (#2820): the hook stamps it from the priority.
     sla_due_date: Field.datetime({
       label: 'SLA Due Date',
       description: 'Set from the case priority and the account’s Customer Tier, in calendar hours: nights, weekends and holidays count.',
       group: 'sla',
+      showOnCreate: false,
     }),
     
     // Stamped by two writers, one per side of the clock stop (#2070): the
@@ -290,23 +298,25 @@ export const Case = ObjectSchema.create({
     // `case_sla_defaults` on the write that resolves or closes it late. The
     // rule both apply is `caseSlaBreached` in `./_case-sla.ts`.
     //
-    // NOT `readonly` — but NOT for the reason this comment used to give, and
-    // the difference is measured in `test/readonly-write-semantics.test.ts`
-    // (#1429). `case_sla_monitor` declares `runAs: 'system'`, so its writes
-    // would SURVIVE a `readonly: true` here. It stays writable pending a
-    // decision that has to weigh the other surfaces (seed data,
-    // `service-agent.profile.ts`, the create form), not because the platform
-    // would drop the sweep's write.
+    // `uiReadonly`, ruled by the maintainer on 2026-11-28 (hotcrm#2820,
+    // comment 7241041044): the console offers it on no editing surface, so it
+    // is no checkbox on New or Edit and not edited inline. The two writers
+    // above derive it; a person does not type a breach.
     //
-    // ⚠️ This is now the ONLY escalation-group flag still declared writable:
-    // `is_escalated` and `escalated_date` became `readonly: true` when #1434
-    // moved their user-context writer into a system sub-flow. So the open
-    // question here is narrower than it was — it is purely about this field's
-    // authoring surfaces, with no platform obstacle left to blame.
+    // ⛔ Not `readonly`: the ruling locks the console, which is what
+    // `uiReadonly` does, and leaves the API, imports, the seed and both
+    // writers as they are. `readonly` would also strip a caller's own write
+    // of the field over the API and on import; `case_sla_monitor` runs as
+    // `system` and would survive it (measured in
+    // `test/readonly-write-semantics.test.ts`, #1429). It is the one
+    // escalation-group flag not `readonly`: `is_escalated` and
+    // `escalated_date` became `readonly: true` when #1434 moved their
+    // user-context writer into a system sub-flow.
     is_sla_violated: Field.boolean({
       label: 'SLA Violated',
       group: 'sla',
       defaultValue: false,
+      uiReadonly: true,
     }),
     
     // Escalation
@@ -362,10 +372,12 @@ export const Case = ObjectSchema.create({
     // harm #1434 was filed about, inverted onto user input. It is also
     // required whenever `is_escalated` flips true (the
     // `escalation_reason_required` validation below), so dropping it would
-    // reject the escalation outright.
+    // reject the escalation outright. Not asked on create (#2820): a new case
+    // is not escalated.
     escalation_reason: Field.textarea({
       label: 'Escalation Reason',
       group: 'escalation',
+      showOnCreate: false,
     }),
 
     // The owner the escalation hand-off took this case from — stamped only by
@@ -387,9 +399,17 @@ export const Case = ObjectSchema.create({
     // them (`resolved_by_article`), which the deflection measures do read.
     
     // Resolution
+    //
+    // Shown once the status says the case is being resolved (#2338 item 2),
+    // the rule the retired internal form carried and the field's own since
+    // #2820, so the New and Edit dialogs and the Details tab read it: a new
+    // case is `new`, and Status "Closed" needs a resolution
+    // (`resolution_required_for_closed`). The second clause keeps a written
+    // resolution on screen after a reopen. TOTAL (`has()` first).
     resolution: Field.markdown({
       label: 'Resolution',
       group: 'resolution',
+      visibleWhen: P`(has(record.status) && (record.status == "resolved" || record.status == "closed")) || (has(record.resolution) && !isBlank(record.resolution))`,
     }),
 
     /**
@@ -414,14 +434,19 @@ export const Case = ObjectSchema.create({
       label: 'Resolved by Article',
       group: 'resolution',
       description: 'Knowledge article that resolved this case — the deflection signal.',
+      // Not asked on create (#2820): the close-case screen asks for it.
+      showOnCreate: false,
     }),
 
 
     // Internal notes
+    // Not asked on create (#2820, #1428): staff prose written while working
+    // the case, inline on the record.
     internal_notes: Field.markdown({
       label: 'Internal Notes',
       group: 'system',
       description: 'Internal notes; not visible to the customer.',
+      showOnCreate: false,
     }),
     
     // Flags
@@ -490,8 +515,8 @@ export const Case = ObjectSchema.create({
   // and left out the SLA due date, the agent's most time-critical fact.
   // `is_sla_violated` stays OFF the strip (#2369 row 6): the console draws a
   // boolean false as a red "× No" whatever the field means, so every case on
-  // track would wear a red pill. The breach is the alert on
-  // `case_detail.page.ts` instead.
+  // track would wear a red pill. The breach is SLA Violated in the open SLA &
+  // Priority section instead; the case's banner went with its page (#2740).
   highlightFields: ['status', 'priority', 'sla_due_date', 'owner_id', 'crm_account'],
   
   // Removed: list_views and form_views belong in UI configuration, not object definition
@@ -526,6 +551,10 @@ export const Case = ObjectSchema.create({
       // →escalated and →closed from every open state, else those actions emit a
       // spurious "Invalid status transition" warning (e.g. escalating a brand-new
       // case, which is a legitimate support move).
+      // Protocol 19 asks for an entry contract (`state-machine-no-initial-states`). Every state is listed: a
+      // record (an import or an integration included) may still be created in any of them, as on 18.6.
+      // Narrowing this to the first state is a product decision of its own, not part of the upgrade.
+      initialStates: ['new', 'in_progress', 'waiting_customer', 'waiting_support', 'escalated', 'resolved', 'closed'],
       transitions: {
         'new': ['in_progress', 'waiting_customer', 'escalated', 'closed'],
         'in_progress': ['waiting_customer', 'waiting_support', 'escalated', 'resolved', 'closed'],

@@ -10,6 +10,13 @@ import { activityActions } from '../../sales/translations/es-ES/_shared';
  * package's pack: `./index.ts`.
  */
 export const esES: TranslationData = {
+  // This package's name and description on Setup's package list (`packages.MANIFEST_ID`).
+  packages: {
+    'app.objectstack.hotcrm.service': {
+      name: 'HotCRM Servicio',
+      description: 'Módulo de servicio de HotCRM: casos, artículos de conocimiento y el SLA.',
+    },
+  },
   // The escalation follow-up task's title (#2494, #2522), at
   // `hooks.<hook>.texts.<key>.message`.
   hooks: {
@@ -84,9 +91,6 @@ export const esES: TranslationData = {
         content: { label: 'Contenido' },
         taxonomy: { label: 'Categorización' },
         metrics: { label: 'Interacción' },
-        engagement: { label: 'Interacción' },
-        // Nombre de sección del formulario en knowledge_article.view.ts (#1100)
-        article: { label: 'Artículo' },
       },
       _actions: {
         mark_article_helpful: {
@@ -110,6 +114,14 @@ export const esES: TranslationData = {
       },
     },
     crm_case: {
+      // The timeline row the status milestones write (`activityMilestones` on the object).
+      _milestones: {
+        status: {
+          escalated: { summary: 'Caso escalado — {subject}' },
+          resolved: { summary: 'Caso resuelto — {subject}' },
+          closed: { summary: 'Caso cerrado — {subject}' },
+        },
+      },
       _validations: {
         resolution_required_for_closed: {
           message: 'La resolución es obligatoria al cerrar un caso',
@@ -193,8 +205,7 @@ export const esES: TranslationData = {
         sla_at_risk: { label: '⏰ SLA en Riesgo' },
       },
       _sections: {
-        // Nombres de sección del formulario en case.view.ts (#1100).
-        case: { label: 'Caso' },
+        // La sección del formulario público de soporte (`formViews.web_to_case`, #1100).
         how_can_we_help: {
           label: '¿Cómo podemos ayudarte?',
           description: 'Para una caída urgente, llama a la línea de soporte.',
@@ -375,20 +386,10 @@ export const esES: TranslationData = {
       },
     },
   },
-  pages: {
-    case_detail_page: {
-      label: 'Detalle de Caso',
-      description: 'La página de registro del caso: el diseño sintetizado, con el aviso de SLA incumplido en el espacio de alertas.',
-      components: {
-        case_sla_breached: { label: 'SLA incumplido' },
-      },
-    },
-  },
   flows: {
     // The escalation reason the automatic escalations store (#2494), at
     // `flows.<flow>.records.<node>.fields.<field>`.
     case_escalation: { records: { assign_senior_agent: { fields: { escalation_reason: 'Escalado automáticamente: prioridad crítica' } } } },
-    case_escalation_on_create: { records: { assign_senior_agent: { fields: { escalation_reason: 'Escalado automáticamente: prioridad crítica' } } } },
     case_sla_monitor: { records: { flag_breach: { fields: { escalation_reason: 'Escalado automáticamente: fecha límite SLA incumplida' } } } },
     escalate_case: {
       label: 'Escalar Caso',
