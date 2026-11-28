@@ -10,6 +10,7 @@ import { ContractViews } from '../src/sales/views/contract.view';
 import {
   hotcrmStack, signUpPerson, committedFile, systemUpdate, type Person,
 } from './helpers/verify-stack';
+import { dialogOffers } from './helpers/record-dialog';
 
 type Rec = Record<string, any>;
 
@@ -346,11 +347,13 @@ describe('the metadata', () => {
     }
   });
 
-  it('keeps the history the ruling names, and asks for the form on the edit form', () => {
+  it('keeps the history the ruling names, and asks for the form on the Edit dialog', () => {
     for (const f of ['contract_value', 'start_date', 'end_date', 'payment_terms', 'change_reason']) {
       expect((Contract.fields as Rec)[f].trackHistory, f).toBe(true);
     }
-    const fields = (ContractViews.form!.sections as Rec[]).flatMap((s) => s.fields as string[]);
-    expect(fields).toContain('contract_form');
+    // On 19 the Edit dialog follows the fields (#2820): the field must be one
+    // a person may set there.
+    expect((ContractViews as Rec).form, 'an internal contract form steers nothing on 19').toBeUndefined();
+    expect(dialogOffers('contract_form', (Contract.fields as Rec).contract_form, 'edit')).toBe(true);
   });
 });

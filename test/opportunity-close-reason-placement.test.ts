@@ -25,16 +25,6 @@ import { Opportunity } from '../src/sales/objects/opportunity.object';
 
 type AnyRec = Record<string, any>;
 
-const sections = (): AnyRec[] => (OpportunityViews as AnyRec).form.sections;
-const section = (name: string): AnyRec => {
-  const s = sections().find((x) => x.name === name);
-  if (!s) throw new Error(`form section "${name}" not found`);
-  return s;
-};
-const nameOf = (f: any): string => (typeof f === 'string' ? f : f.field);
-const entry = (sectionName: string, field: string): AnyRec | undefined =>
-  section(sectionName).fields.find((f: any) => typeof f !== 'string' && f.field === field);
-
 const sourceOf = (pred: unknown): string =>
   typeof pred === 'string' ? pred : (pred as AnyRec).source;
 
@@ -48,23 +38,22 @@ const REASONS = [
   { field: 'loss_reason', stage: 'closed_lost' },
 ] as const;
 
-describe('opportunity form — the close reason sits beside Stage (#2238)', () => {
-  it('places Win Reason then Loss Reason right after Stage in Overview', () => {
-    const names = section('overview').fields.map(nameOf);
-    const at = names.indexOf('stage');
-    expect(at).toBeGreaterThanOrEqual(0);
-    expect(names.slice(at, at + 3)).toEqual(['stage', 'win_reason', 'loss_reason']);
+/**
+ * On 19 the New and Edit dialogs load no internal form (#2820,
+ * objectstack#36425): they stack the field groups, so the reasons sit in the
+ * Sales Process section with Stage, and follow the fields' own `visibleWhen`.
+ * The cell-beside-Stage placement the old form gave them has no field-group
+ * home short of re-ordering the group, which the record page reads too.
+ */
+describe('opportunity dialogs — the close reason shows where the close happens (#2238)', () => {
+  const fields = Opportunity.fields as AnyRec;
+
+  it('declares no internal form', () => {
+    expect((OpportunityViews as AnyRec).form, 'an internal opportunity form steers nothing on 19').toBeUndefined();
   });
 
-  it('offers each reason on exactly one form section', () => {
-    for (const { field } of REASONS) {
-      const holders = sections().filter((s) => (s.fields ?? []).map(nameOf).includes(field));
-      expect(holders.map((s) => s.name), field).toEqual(['overview']);
-    }
-  });
-
-  it.each(REASONS)('shows $field only when the stage is $stage', ({ field, stage }) => {
-    const pred = entry('overview', field)?.visibleWhen;
+  it.each(REASONS)('shows $field on its own closed stage only, absent a status-change request', ({ field, stage }) => {
+    const pred = fields[field].visibleWhen;
     expect(pred, `${field} has no visibleWhen`).toBeDefined();
     expect(STAGES).toContain(stage);
     for (const value of STAGES) {
@@ -78,8 +67,8 @@ describe('opportunity form — the close reason sits beside Stage (#2238)', () =
     expect((blank as AnyRec).value).toBe(false);
   });
 
-  it('keeps Loss/Win Details on the Win / Loss section', () => {
-    expect(section('win_loss').fields.map(nameOf)).toEqual(['loss_details']);
+  it('keeps Loss/Win Details in the Classification group', () => {
+    expect(fields.loss_details.group).toBe('classification');
   });
 });
 

@@ -217,7 +217,13 @@ describe('view predicates — the sweep itself', () => {
     // disk: the compiled stack must carry at least as many predicates as the
     // view files declare (`>=`, because one authored constant is spread into
     // several forms).
-    expect(authored).toBeGreaterThan(0);
+    //
+    // Since #2820 the view files declare NONE: every visibility rule an
+    // internal form carried moved onto its field, where
+    // `test/object-validation-predicates.test.ts` sweeps it (field and option
+    // `visibleWhen` alike), and the lead block at the bottom of this file
+    // reads it there. A view predicate authored again is swept here.
+    expect(authored, 'a view file authors a visibility predicate again — the sweep below covers it').toBeGreaterThanOrEqual(0);
     expect(predicates.length).toBeGreaterThanOrEqual(authored);
   });
 
@@ -323,17 +329,11 @@ describe('view predicates are TOTAL on the real engine', () => {
  * the state that is supposed to summon it.
  */
 describe('crm_lead — the five fields that blocked lead creation', () => {
-  const leadView = viewBundles.find((v) => objectsOf(v).has('crm_lead'));
-
-  /** Field entries of the default form, keyed by field name, from the artifact. */
-  const formFields = new Map<string, AnyRec>();
-  for (const section of (leadView?.form?.sections ?? []) as AnyRec[]) {
-    for (const field of (section.fields ?? []) as unknown[]) {
-      if (field && typeof field === 'object' && typeof (field as AnyRec).field === 'string') {
-        formFields.set((field as AnyRec).field, field as AnyRec);
-      }
-    }
-  }
+  // On 19 the New and Edit dialogs follow the fields (objectstack#36425), so
+  // the five rules the retired internal form carried are the fields' own
+  // (#2820): `visibleWhen` to summon each, `requiredWhen` to ask for it.
+  const leadObject = ((stack as AnyRec).objects ?? []).find((o: AnyRec) => o.name === 'crm_lead');
+  const formFields = new Map<string, AnyRec>(Object.entries((leadObject?.fields ?? {}) as Record<string, AnyRec>));
 
   const NEW_LEAD = {
     first_name: 'Grace',
@@ -381,14 +381,30 @@ describe('crm_lead — the five fields that blocked lead creation', () => {
     },
   ] as const;
 
-  it('all five are still declared, still required, still conditional', () => {
-    // The fix is the predicate, not the requirement: dropping `required` would
-    // "fix" the report by letting a lead be saved in a state the server rejects.
+  it('all five are still declared, still required when shown, still conditional', () => {
+    // The fix is the predicate, not the requirement: dropping the requirement
+    // would "fix" the report by letting a lead be saved in a state the server
+    // rejects.
     for (const { field } of CASES) {
       const entry = formFields.get(field);
-      expect(entry, `${field} missing from the crm_lead default form`).toBeDefined();
-      expect(entry!.required, `${field} lost its required flag`).toBe(true);
+      expect(entry, `${field} missing from crm_lead`).toBeDefined();
+      expect(entry!.required, `${field} became unconditionally required`).not.toBe(true);
+      expect(entry!.requiredWhen?.source, `${field} lost its requirement`).toBeTruthy();
       expect(entry!.visibleWhen?.source, `${field} lost its visibility predicate`).toBeTruthy();
+    }
+  });
+
+  it('each requirement holds only where its field shows', () => {
+    // A field the dialog demands while hiding it is the unsatisfiable form
+    // this suite was written about.
+    for (const { field, shownWhen } of CASES) {
+      const entry = formFields.get(field)!;
+      for (const record of [NEW_LEAD, shownWhen]) {
+        const required = evaluatePredicate(String(entry.requiredWhen.source), record);
+        const shown = evaluatePredicate(String(entry.visibleWhen.source), record);
+        expect(required.ok && shown.ok, field).toBe(true);
+        if ((required as AnyRec).value === true) expect((shown as AnyRec).value, `${field} required while hidden`).toBe(true);
+      }
     }
   });
 
@@ -431,18 +447,17 @@ describe('crm_lead — the five fields that blocked lead creation', () => {
     }
   });
 
-  it('says the same thing the object says — form and server agree', () => {
-    // The lookups' `visibleWhen` and the object's `requiredWhen` must be the
-    // same predicate: a field the server will demand has to be reachable on the
-    // form, and a field the form demands has to be one the server wants. They
+  it('says the same thing the server says — the lookups show wherever they are demanded', () => {
+    // A lookup's `visibleWhen` opens with its own `requiredWhen`, word for
+    // word, then admits a stored value (so a flagged lead keeps its link on
+    // screen): a field the server will demand is always reachable. They
     // drifted into different dialects once (#688); pin them together.
-    const leadObject = ((stack as AnyRec).objects ?? []).find((o: AnyRec) => o.name === 'crm_lead');
     expect(leadObject, 'crm_lead object missing from the stack').toBeDefined();
 
     for (const field of ['duplicate_of_lead', 'duplicate_of_contact'] as const) {
       const declared = (leadObject.fields as AnyRec)[field];
       expect(declared?.requiredWhen?.source, `${field} has no requiredWhen on the object`).toBeTruthy();
-      expect(String(formFields.get(field)!.visibleWhen.source)).toBe(String(declared.requiredWhen.source));
+      expect(String(declared.visibleWhen.source).startsWith(`(${String(declared.requiredWhen.source)}) || `), field).toBe(true);
     }
   });
 });

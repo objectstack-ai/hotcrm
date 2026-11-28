@@ -100,7 +100,7 @@ describe('zh-CN sales terms (#2521, #2523)', () => {
     for (const word of TYPED_SYNONYMS) expect(synonymLines.some((l) => l.includes(`'${word}'`))).toBe(true);
   });
 
-  it('the win/loss dataset labels and the win/loss section use the widget words', () => {
+  it('the win/loss dataset labels use the widget words', () => {
     const zh = packFor('zh-CN') as AnyRec;
     const metrics = zh?.datasets?.opportunity_metrics;
     expect({
@@ -110,6 +110,7 @@ describe('zh-CN sales terms (#2521, #2523)', () => {
       lost_count: metrics?.measures?.lost_count?.label,
       win_rate: metrics?.measures?.win_rate?.label,
     }).toEqual({ loss_reason: '丢单原因', decided_count: '已结单商机', lost_amount: '丢单金额', lost_count: '丢单数', win_rate: '赢率' });
-    expect(zh?.objects?.crm_opportunity?._sections?.win_loss?.label).toBe('赢单/丢单');
+    // (The `win_loss` section label left with the opportunity's internal
+    // form, #2820.)
   });
 });

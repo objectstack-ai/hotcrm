@@ -2,7 +2,7 @@
 
 import { describe, it, expect } from 'vitest';
 import { ContactViews } from '../src/sales/views/contact.view';
-import { LeadViews } from '../src/sales/views/lead.view';
+import { Contact } from '../src/sales/objects/contact.object';
 import { Lead } from '../src/sales/objects/lead.object';
 import { Account } from '../src/sales/objects/account.object';
 import { Quote } from '../src/revenue/objects/quote.object';
@@ -27,29 +27,35 @@ type AnyRec = Record<string, any>;
  * was written; the before / after screenshots are on the PR.
  */
 
-const fieldName = (f: unknown): string => (typeof f === 'string' ? f : (f as AnyRec)?.field);
-const section = (view: AnyRec, name: string): AnyRec =>
-  (view.form?.sections ?? []).find((s: AnyRec) => s.name === name);
+/**
+ * The New and Edit dialogs on 19 load no internal form (#2820,
+ * objectstack#36425): they stack the object's field groups in declared order,
+ * with no tabs. Rows 1 and 2 are pinned on the groups for that reason.
+ */
+const groupKeys = (object: AnyRec): string[] => ((object.fieldGroups ?? []) as AnyRec[]).map((g) => g.key);
+const membersOf = (object: AnyRec, key: string): string[] =>
+  Object.entries(object.fields as Record<string, AnyRec>).filter(([, f]) => f.group === key).map(([name]) => name);
 
-describe('row 1: a new contact’s required and reachable fields share the first tab', () => {
-  it('puts email and phone in the identity section, beside the required names', () => {
-    // On the old layout Email sat on the second tab, so its format error
-    // appeared on a tab the user was not looking at.
-    const identity = section(ContactViews as AnyRec, 'identity');
-    const fields = (identity.fields as unknown[]).map(fieldName);
-    expect(fields).toEqual(expect.arrayContaining(['first_name', 'last_name', 'crm_account', 'email', 'phone']));
-    expect(identity.columns).toBe(3);
+describe('row 1: a new contact’s required and reachable fields are on the one page', () => {
+  it('opens on the names and the account, with email and phone in a stacked section, not a tab', () => {
+    // On the old tabbed layout Email sat on the second tab, so its format
+    // error appeared on a tab the user was not looking at. The 19 dialog
+    // draws every group as a section on one page.
+    expect((ContactViews as AnyRec).form, 'an internal contact form steers nothing on 19').toBeUndefined();
+    const keys = groupKeys(Contact as AnyRec);
+    expect(keys.slice(0, 2)).toEqual(['identity', 'account_info']);
+    expect(membersOf(Contact as AnyRec, 'identity')).toEqual(expect.arrayContaining(['first_name', 'last_name']));
+    expect(membersOf(Contact as AnyRec, 'account_info')).toContain('crm_account');
+    expect(membersOf(Contact as AnyRec, 'contact_info')).toEqual(expect.arrayContaining(['email', 'phone']));
   });
 });
 
 describe('row 2: the lead form', () => {
-  it('lays salutation, first and last name out on one row', () => {
-    const info = section(LeadViews as AnyRec, 'contact_information');
-    expect(info.columns).toBe(3);
-    const fields = info.fields as AnyRec[];
-    expect(fields.slice(0, 3).map(fieldName)).toEqual(['salutation', 'first_name', 'last_name']);
-    // `defineView` fills `span: 'auto'`; a `'full'` last name took a row alone.
-    expect(fields.slice(0, 3).map((f) => f.span)).toEqual(['auto', 'auto', 'auto']);
+  it('opens on salutation, first and last name, in that order', () => {
+    // The three-to-a-row layout the old form asked for (`columns: 3`) has no
+    // field-group home on 19; the order does.
+    expect(groupKeys(Lead as AnyRec)[0]).toBe('identity');
+    expect(membersOf(Lead as AnyRec, 'identity').slice(0, 3)).toEqual(['salutation', 'first_name', 'last_name']);
   });
 
   it('says a blank rating is scored for you', () => {

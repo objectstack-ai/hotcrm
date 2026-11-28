@@ -95,7 +95,10 @@ describe('an unqualified lead imports with its reason (#2780)', () => {
   // with them skipped (`-t`), and the next case 35–60 ms on both. Since
   // 19.0.0-next.2 (objectstack#37742) a record-change run's history lands
   // after the write that fired it rather than inside it, so more of that work
-  // trails the import; on a CI shard it went past 5 s (hotcrm#2820).
+  // trails the import; on a CI shard it went past 5 s (hotcrm#2820). On CI
+  // shard 3 the case failed at 5455 ms on `eea0805c` (the 5 s default) and
+  // passed at 6285 ms under this budget on `b7a997f9`. Upstream card:
+  // objectstack-ai/objectstack#38303.
   it.each(['Unqualified', 'Disqualified', 'Closed - Not Converted'])(
     'Lead Status "%s" with a Disqualification Reason is stored unqualified, with that reason',
     async (status) => {
