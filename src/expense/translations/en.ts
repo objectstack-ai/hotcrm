@@ -308,12 +308,6 @@ export const en: TranslationData = {
         approver_review: { label: 'Manager Review' },
       },
     },
-    expense_request_approval_on_create: {
-      label: 'Travel Request Approval (on create)',
-      approvals: {
-        approver_review: { label: 'Manager Review' },
-      },
-    },
   },
   apps: {
     crm_expenses: {

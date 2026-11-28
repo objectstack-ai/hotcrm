@@ -584,13 +584,6 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         director_signoff: { label: '销售总监签批' },
       },
     },
-    opportunity_approval_on_create: {
-      label: '大额商机审批（创建时）',
-      approvals: {
-        manager_review: { label: '销售经理审核' },
-        director_signoff: { label: '销售总监签批' },
-      },
-    },
     opportunity_qualification_approval: {
       label: '商机立项审批',
       approvals: {

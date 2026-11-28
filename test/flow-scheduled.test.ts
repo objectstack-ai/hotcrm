@@ -98,7 +98,7 @@ describe('case_sla_monitor — hourly breach sweep', () => {
    * already settled — which no person's form produces directly.
    *
    * `high`, not `critical`: a critical case is escalated by
-   * `case_escalation_on_create` the moment it is opened, which would satisfy
+   * `case_escalation` the moment it is opened, which would satisfy
    * the escalation assertions below before the sweep ever ran.
    */
   const openCase = async (priority: string, stored: Rec): Promise<string> => {

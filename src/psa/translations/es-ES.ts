@@ -598,10 +598,6 @@ export const esES: TranslationData = {
       label: 'Aprobación de parte de horas',
       approvals: { approver_review: { label: 'Revisión del jefe de proyecto' } },
     },
-    timesheet_approval_on_create: {
-      label: 'Aprobación de parte de horas (al crear)',
-      approvals: { approver_review: { label: 'Revisión del jefe de proyecto' } },
-    },
     project_budget_alert: { label: 'Alerta de presupuesto del proyecto' },
     expense_report_project_approval: {
       label: 'Aprobación de informes de gastos de proyecto',
@@ -612,12 +608,6 @@ export const esES: TranslationData = {
     },
     expense_request_project_approval: {
       label: 'Aprobación de solicitud de viaje de proyecto',
-      approvals: {
-        approver_review: { label: 'Revisión del jefe de proyecto' },
-      },
-    },
-    expense_request_project_approval_on_create: {
-      label: 'Aprobación de solicitud de viaje de proyecto (al crear)',
       approvals: {
         approver_review: { label: 'Revisión del jefe de proyecto' },
       },

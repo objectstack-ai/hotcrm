@@ -579,13 +579,6 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         director_signoff: { label: '営業ディレクターの最終承認' },
       },
     },
-    opportunity_approval_on_create: {
-      label: '大口商談承認（作成時）',
-      approvals: {
-        manager_review: { label: '営業マネージャーのレビュー' },
-        director_signoff: { label: '営業ディレクターの最終承認' },
-      },
-    },
     opportunity_qualification_approval: {
       label: '商談の案件化承認',
       approvals: {

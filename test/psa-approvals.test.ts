@@ -10,7 +10,7 @@ import {
   BUDGET_EXCEEDED_PERCENT, BUDGET_WARNING_PERCENT, EXPENSE_FINANCE_REVIEW_AMOUNT, PROJECT_FINANCE_REVIEW_BUDGET,
 } from '../src/psa/objects/_thresholds';
 import { ProjectInitiationApprovalFlow } from '../src/psa/flows/project-initiation-approval.flow';
-import { TimesheetApprovalFlow, TimesheetApprovalOnCreateFlow } from '../src/psa/flows/submission-approval.flow';
+import { TimesheetApprovalFlow } from '../src/psa/flows/submission-approval.flow';
 import { allFlows } from '../objectstack.composition';
 import { ProjectBudgetAlertFlow } from '../src/psa/flows/project-budget-alert.flow';
 
@@ -217,7 +217,6 @@ describe('timesheets and expense reports (timesheet_approval, expense_report_pro
 
   it('leaves the decision to the approval: nobody sets Approved by hand, except an administrator', async () => {
     expect(TimesheetApprovalFlow.name).toBe('timesheet_approval');
-    expect(TimesheetApprovalOnCreateFlow.name, 'its insert twin, the same nodes').toBe('timesheet_approval_on_create');
     const sheet = await insert('crm_timesheet', { crm_project: project.id, period_start: '2026-10-05', period_end: '2026-10-11' }, consultant.token);
     await insert('crm_time_entry', { crm_timesheet: sheet.id, entry_date: '2026-10-05', hours: 2 }, consultant.token);
     await update('crm_timesheet', { id: sheet.id, status: 'submitted' }, consultant.token);

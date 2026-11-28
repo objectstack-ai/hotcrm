@@ -72,7 +72,7 @@ SLA（服務級別協議）系統為**每一張工單**打上一個**截止時�
 
 ### 何時觸發升級
 
-升級流程只在一個條件下執行：**工單處於 Critical 優先順序**。承載這個條件的是兩個流程——`case_escalation` 在工單被*編輯*為 Critical 時觸發，`case_escalation_on_create` 在工單被*建立*為 Critical 時觸發——兩者讀的都是 `record.priority == "critical"`，外加那些防止已升級、已解決或已關閉的工單被二次升級的守衛項。
+升級流程只在一個條件下執行：**工單處於 Critical 優先順序**。承載這個條件的是一個流程——`case_escalation` 在工單被*建立*為 Critical 時和被*編輯*為 Critical 時都會觸發——它讀的是 `record.priority == "critical"`，外加那些防止已升級、已解決或已關閉的工單被二次升級的守衛項。
 
 本頁過去列出的另外兩個條件並不存在：
 
@@ -174,5 +174,5 @@ SLA（服務級別協議）系統為**每一張工單**打上一個**截止時�
 - SLA 矩陣透過工單物件的自動化（一個 SLA 計算鉤子）設定，不在任何 Setup 頁面上。這十六個數字住在兩個必須同步修改的地方：`src/service/objects/_case-sla.ts`（示範種子資料據以推導的常數），以及 `src/service/objects/case.hook.ts` 裡 `case_sla_defaults` 處理器內部那份手抄鏡像——鉤子體在沙箱中執行，無法 import 模組常數，所以這張表被寫了兩遍。只要兩份不一致，或者任何一個格子改了而測試沒跟著改，`test/case-sla-matrix.test.ts` 就會失敗。
 - **驅動它的是 `crm_account.tier`。** 在帳戶記錄上設定客戶的**客戶層級**，才是把他們的工單挪到更緊一欄的操作；沒有分類的帳戶按 SMB 對待。這是本應用中第一個真正讀取該欄位的地方。
 - **不存在"營業時間 vs. 日曆時間"這個開關**，它背後也不存在什麼租戶級的營業時間設定——本應用根本沒有工作日日曆，也沒有假日清單。矩陣裡的每一個格子都是在 `src/service/objects/case.hook.ts` 裡往當前時鐘上加出來的，所以夜間、週末與假日一律照算；要讓截止時間跳過非工作時段，就得先把一套日曆教給這個鉤子。
-- 升級觸發條件——只有 Critical 優先順序這一項，不存在 High+Customer 這個條件——寫在 [工單升級流程定義](/zh-Hant/docs/administration/automation)裡，即 `src/service/flows/case-escalation.flow.ts`。承載它的是兩個流程：`case_escalation`（更新時）與 `case_escalation_on_create`（新建時）。要改就**兩個一起改**，否則以新條件新建的工單仍會漏掉。
+- 升級觸發條件——只有 Critical 優先順序這一項，不存在 High+Customer 這個條件——寫在 [工單升級流程定義](/zh-Hant/docs/administration/automation)裡，即 `src/service/flows/case-escalation.flow.ts`。承載它的是一個流程 `case_escalation`，新建和更新時都執行，所以在那裡改一次條件，以新條件新建的工單和被改成新條件的工單都會涵蓋到。
 - 這兩處的收件人列表都不是 Setup 介面上的設定項。*嚴重時通知* 就是工單升級流程的 `notify` 節點，其列表只有 `{caseRecord.owner_id}` 一項——要改就改 `src/service/flows/case-escalation.flow.ts`。*升級時通知* 根本沒有收件人列表，因為它不發出任何訊息：狀態轉為已升級觸發的是 `src/service/objects/case.hook.ts` 裡的 `case_status_side_effects` 鉤子，它觸達的是帳戶負責人，靠的是那條跟進任務。
