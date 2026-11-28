@@ -5,7 +5,7 @@ import { CONTRACT_DRAFT_NODE_IDS } from '../../sales/flows/_contract-draft';
 
 // The discount ceiling is interpolated, never retyped: the number lives in
 // `_thresholds.ts` alone (#1711).
-import { QUOTE_DISCOUNT_CEILING } from '../../sales/objects/_thresholds';
+import { QUOTE_DISCOUNT_APPROVAL_PERCENT, QUOTE_DISCOUNT_CEILING } from '../../sales/objects/_thresholds';
 
 /**
  * 日本語 (ja-JP) — the revenue module's own translations: every row whose
@@ -289,6 +289,9 @@ export const jaJP: TranslationData = {
         expiration_after_quote: {
           message: '有効期限は見積日より後である必要があります',
         },
+        discount_approval_before_presented: {
+          message: `割引率が ${QUOTE_DISCOUNT_APPROVAL_PERCENT}% を超える見積は、セールスマネージャーの承認を得てから提示してください。「レビューに提出」で承認を依頼します。すでにレビュー中の見積は、「改訂」で下書きに戻してから再提出してください。`,
+        },
         quote_status_progression: {
           message: 'このステータス変更は見積の通常の流れから外れています：下書き → レビュー中 → 提示済み → 承認済み。レビュー中は下書きに戻すことも却下にすることもでき、提示済みは却下にでき、却下された見積は下書きに戻ります。下書き・レビュー中・提示済みは期限切れになることがあります。承認済みと期限切れは最終状態です。',
         },
@@ -324,6 +327,13 @@ export const jaJP: TranslationData = {
         subtotal: { label: '小計' },
         discount: { label: '割引率(%)' },
         discount_amount: { label: '割引額' },
+        // Discount approval (#2751).
+        max_line_discount: { label: '明細の最大割引率 (%)', help: 'この見積の明細のうち最も深い割引率。' },
+        discount_approval_status: {
+          label: '割引承認',
+          options: { not_required: '不要', pending: '承認待ち', approved: '承認', rejected: '却下' },
+        },
+        approved_discount: { label: '承認された割引率 (%)', help: 'セールスマネージャーがこの見積で承認した最も深い割引率。これより深い割引には改めて承認が必要です。' },
         tax: { label: '税額' },
         shipping_handling: { label: '配送・手数料' },
         total_price: { label: '合計金額' },
@@ -454,6 +464,13 @@ export const jaJP: TranslationData = {
     },
   },
   flows: {
+    // The discount approval a quote over the line is sent to (#2751).
+    quote_discount_approval: {
+      label: '見積の割引承認',
+      approvals: {
+        manager_review: { label: 'セールスマネージャーのレビュー' },
+      },
+    },
     // An accepted quote's two automations (hotcrm#2558). The drafted
     // contract's provenance sentence is TEXT in the organization's language
     // (#2535), one per variant of the draft, at

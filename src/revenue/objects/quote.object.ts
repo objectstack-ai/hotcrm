@@ -558,7 +558,11 @@ export const Quote = ObjectSchema.create({
       name: 'discount_approval_before_presented',
       type: 'script',
       severity: 'error',
-      message: `A discount above ${QUOTE_DISCOUNT_APPROVAL_PERCENT}% needs a sales manager's approval before the quote is presented. Submit the quote for review to send it for approval.`,
+      // The way out is named for both places a refused quote can stand: a
+      // Draft is sent with Submit for Review; an In Review quote whose
+      // discount was raised after it was submitted is revised to Draft and
+      // submitted again, since only the move into In Review opens a request.
+      message: `A discount above ${QUOTE_DISCOUNT_APPROVAL_PERCENT}% needs a sales manager's approval before the quote is presented. Submit the quote for review to send it for approval; a quote already In Review is revised to Draft and submitted again.`,
       condition: P`has(record.status) && record.status == "presented"
         && (previous == null || !has(previous.status) || previous.status != "presented")
         && ((has(record.discount) && record.discount != null && record.discount > ${QUOTE_DISCOUNT_APPROVAL_PERCENT})

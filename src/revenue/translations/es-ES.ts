@@ -5,7 +5,7 @@ import { CONTRACT_DRAFT_NODE_IDS } from '../../sales/flows/_contract-draft';
 
 // The discount ceiling is interpolated, never retyped: the number lives in
 // `_thresholds.ts` alone (#1711).
-import { QUOTE_DISCOUNT_CEILING } from '../../sales/objects/_thresholds';
+import { QUOTE_DISCOUNT_APPROVAL_PERCENT, QUOTE_DISCOUNT_CEILING } from '../../sales/objects/_thresholds';
 
 /**
  * Español (es-ES) — the revenue module's own translations: every row whose
@@ -289,6 +289,9 @@ export const esES: TranslationData = {
         expiration_after_quote: {
           message: 'La fecha de vencimiento debe ser posterior a la de la cotización',
         },
+        discount_approval_before_presented: {
+          message: `Una cotización con un descuento superior al ${QUOTE_DISCOUNT_APPROVAL_PERCENT} % necesita la aprobación de un gerente de ventas antes de presentarse. Use «Enviar a Revisión» para pedir la aprobación; una cotización que ya está En Revisión vuelve a Borrador con «Revisar» y se envía de nuevo.`,
+        },
         quote_status_progression: {
           message: 'Este cambio de estado se sale del recorrido habitual de la cotización: Borrador → En Revisión → Presentada → Aceptada. En Revisión también puede volver a Borrador o pasar a Rechazada, una Presentada puede pasar a Rechazada y una Rechazada vuelve a Borrador. Borrador, En Revisión o Presentada pueden pasar a Expirada. Aceptada y Expirada son definitivos.',
         },
@@ -324,6 +327,13 @@ export const esES: TranslationData = {
         subtotal: { label: 'Subtotal' },
         discount: { label: 'Descuento %' },
         discount_amount: { label: 'Monto de Descuento' },
+        // Discount approval (#2751).
+        max_line_discount: { label: 'Mayor Descuento de Línea %', help: 'El descuento más profundo de cualquier línea de esta cotización.' },
+        discount_approval_status: {
+          label: 'Aprobación de Descuento',
+          options: { not_required: 'No Requerida', pending: 'Pendiente', approved: 'Aprobada', rejected: 'Rechazada' },
+        },
+        approved_discount: { label: 'Descuento Aprobado %', help: 'El descuento más profundo que un gerente de ventas aprobó en esta cotización. Uno más profundo necesita una nueva aprobación.' },
         tax: { label: 'Impuesto' },
         shipping_handling: { label: 'Envío y Manipulación' },
         total_price: { label: 'Precio Total' },
@@ -456,6 +466,13 @@ export const esES: TranslationData = {
     },
   },
   flows: {
+    // The discount approval a quote over the line is sent to (#2751).
+    quote_discount_approval: {
+      label: 'Aprobación de descuento de cotización',
+      approvals: {
+        manager_review: { label: 'Revisión del gerente de ventas' },
+      },
+    },
     // An accepted quote's two automations (hotcrm#2558). The drafted
     // contract's provenance sentence is TEXT in the organization's language
     // (#2535), one per variant of the draft, at

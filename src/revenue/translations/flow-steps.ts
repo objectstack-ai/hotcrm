@@ -28,6 +28,14 @@ export const RevenueFlowStepTranslations: TranslationBundle = {
           end: { label: '结束' },
         },
       },
+      quote_discount_approval: {
+        nodes: {
+          start: { label: '开始（折扣超线的报价单提交审核）' },
+          stamp_approved_discount: { label: '记录已批准折扣' },
+          back_to_draft: { label: '退回草稿' },
+          end: { label: '结束' },
+        },
+      },
       quote_expiration: {
         label: '报价单自动过期',
         nodes: {
@@ -84,6 +92,14 @@ export const RevenueFlowStepTranslations: TranslationBundle = {
           end: { label: '終了' },
         },
       },
+      quote_discount_approval: {
+        nodes: {
+          start: { label: '開始（割引が基準を超える見積のレビュー提出時）' },
+          stamp_approved_discount: { label: '承認された割引率を記録' },
+          back_to_draft: { label: '下書きに戻す' },
+          end: { label: '終了' },
+        },
+      },
       quote_expiration: {
         label: '見積の自動失効',
         nodes: {
@@ -137,6 +153,14 @@ export const RevenueFlowStepTranslations: TranslationBundle = {
           loop_products: { label: 'Poner precio a cada producto' },
           check_refused: { label: '¿Alguno rechazado?' },
           end_refused: { label: 'Productos rechazados' },
+          end: { label: 'Fin' },
+        },
+      },
+      quote_discount_approval: {
+        nodes: {
+          start: { label: 'Inicio (cotización con descuento sobre el límite enviada a revisión)' },
+          stamp_approved_discount: { label: 'Registrar el descuento aprobado' },
+          back_to_draft: { label: 'Volver a Borrador' },
           end: { label: 'Fin' },
         },
       },

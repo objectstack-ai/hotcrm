@@ -23,8 +23,13 @@ type Flow = Automation.Flow;
  *   through on its own.
  * - **While it waits:** the quote is locked (`lockRecord`), so neither its
  *   prices nor its status move — Mark Presented, Reject, Revise and Edit are
- *   all refused, and so is a line write, whose subtotal roll-up
- *   (`quote_total_rollup`) is a write of the locked quote and aborts with it.
+ *   all refused `RECORD_LOCKED`. So are its lines: from ObjectStack 19 the
+ *   platform's detail-row lock (`bindDetailRowLockHook`, bound by
+ *   `@objectstack/plugin-approvals` beside the record lock) refuses adding,
+ *   changing, removing or moving a master-detail line of a held record, the
+ *   last line included. ⛔ HotCRM writes no line freeze of its own for it
+ *   (AGENTS.md Scope rule 2: this card waited for that lock, ruling
+ *   7157473292 item 4).
  * - **Approved:** the platform's mirror writes `approved` to Discount Approval,
  *   and `stamp_approved_discount` records the discount the manager approved
  *   (the deeper of the quote's Discount % and Highest Line Discount % as
@@ -56,13 +61,15 @@ export const QUOTE_DISCOUNT_NEEDS_APPROVAL = P`((has(record.discount) && record.
   || (has(record.max_line_discount) && record.max_line_discount != null && record.max_line_discount > ${QUOTE_DISCOUNT_APPROVAL_PERCENT}))`;
 
 /**
- * A save that moves the quote INTO In Review. `previous.status` keeps a write
- * that leaves it there (the mirror's own `pending` stamp, a roll-up) from
- * opening a second request.
+ * A save that moves the quote INTO In Review, or creates it In Review (the New
+ * form offers the status). `previous.status` keeps a write that leaves it
+ * there (the mirror's own `pending` stamp, `stamp_approved_discount`) from
+ * opening a second request; the insert run's null `previous` reads as a
+ * submission. A new quote has no lines yet, so on that run only its own
+ * Discount % can put it over the line.
  */
 export const QUOTE_SUBMITTED_NOW = P`has(record.status) && record.status == "in_review"
   && (!has(previous.status) || previous.status != "in_review")`;
-export const QUOTE_BORN_IN_REVIEW = P`has(record.status) && record.status == "in_review"`;
 
 const both = (a: { source: string }, b: { source: string }) => ({ dialect: 'cel' as const, source: `(${a.source}) && (${b.source})` });
 
@@ -81,7 +88,9 @@ export const QuoteDiscountApprovalFlow: Flow = {
       label: 'Start (quote over the discount line submitted for review)',
       config: {
         objectName: 'crm_quote',
-        triggerType: 'record-after-update',
+        // One flow for both events (protocol 19, `flow-create-update-pair`):
+        // a quote edited into In Review, and one created In Review.
+        triggerType: 'record-after-write',
         condition: both(QUOTE_SUBMITTED_NOW, QUOTE_DISCOUNT_NEEDS_APPROVAL),
       },
     },
@@ -131,21 +140,4 @@ export const QuoteDiscountApprovalFlow: Flow = {
     { id: 'e_stamped_end', source: 'stamp_approved_discount', target: 'end', type: 'default' },
     { id: 'e_draft_end', source: 'back_to_draft', target: 'end', type: 'default' },
   ],
-};
-
-/**
- * Insert twin of {@link QuoteDiscountApprovalFlow}: a quote created already In
- * Review (the New form offers it). A new quote has no lines yet, so only its
- * own Discount % can put it over the line.
- */
-export const QuoteDiscountApprovalOnCreateFlow: Flow = {
-  ...QuoteDiscountApprovalFlow,
-  name: 'quote_discount_approval_on_create',
-  label: 'Quote Discount Approval (on create)',
-  description: 'Approval intake for a quote created already in review above the discount line (insert-time twin of quote_discount_approval).',
-  nodes: QuoteDiscountApprovalFlow.nodes.map((n) =>
-    n.id === 'start'
-      ? { ...n, config: { ...n.config, triggerType: 'record-after-create', condition: both(QUOTE_BORN_IN_REVIEW, QUOTE_DISCOUNT_NEEDS_APPROVAL) } }
-      : n,
-  ),
 };

@@ -125,6 +125,13 @@ export const en: TranslationData = {
         subtotal: { label: 'Subtotal' },
         discount: { label: 'Discount %' },
         discount_amount: { label: 'Discount Amount' },
+        // Discount approval (#2751).
+        max_line_discount: { label: 'Highest Line Discount %', help: "The deepest discount on any of this quote's line items." },
+        discount_approval_status: {
+          label: 'Discount Approval',
+          options: { not_required: 'Not Required', pending: 'Pending', approved: 'Approved', rejected: 'Rejected' },
+        },
+        approved_discount: { label: 'Approved Discount %', help: 'The deepest discount a sales manager approved on this quote. A deeper one needs a new approval.' },
         tax: { label: 'Tax' },
         shipping_handling: { label: 'Shipping & Handling' },
         total_price: { label: 'Total Price' },
