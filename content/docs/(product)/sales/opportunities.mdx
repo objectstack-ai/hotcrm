@@ -48,7 +48,7 @@ Those two fields are what the Sales dashboard's **win rate** and **Why We Lose**
 
 ## What an opportunity record stores
 
-Three things organise `crm_opportunity`'s fields — the object's own field groups, the opportunity detail screen, and the opportunity form. The detail screen follows the field groups; the form does not, so it is worth knowing which one you are being shown.
+Three things organise `crm_opportunity`'s fields — the object's own field groups, the opportunity detail screen, and the opportunity form. The detail screen and the form both follow the field groups, each in its own way.
 
 ### The object's field groups
 
@@ -76,14 +76,9 @@ The sections are shorter than that list suggests, and that is deliberate. **Amou
 
 ### The form
 
-The opportunity form (`src/sales/views/opportunity.view.ts`) is tabbed, and its **four** sections are its tabs:
+**New** and **Edit** open one dialog, and it is laid out by the field groups above, in their order, with their collapsed state. Nothing lists the fields for it, so a field added to a group reaches the dialog by itself.
 
-| Section | Fields |
-| --- | --- |
-| **Overview** | Opportunity Name, Account, Primary Contact, Stage, Win Reason *(only at Closed Won)*, Loss Reason *(only at Closed Lost)*, Amount, Probability (%), Close Date, Opportunity Owner |
-| **Forecast** | Expected Revenue, Forecast Category, Opportunity Type, Lead Source, Campaign, Stage Entry Date, Days in Current Stage, Private, Customer Initiation Date, Expected Tender Date, Expected Tender Amount, Expected Signing Date, Expected Signing Amount |
-| **Sales Strategy** | Next Steps |
-| **Win / Loss** *(collapsed by default)* | Loss/Win Details |
+What a person cannot type is not offered: the approval verdicts, **Expected Revenue**, **Stage Entry Date** and **Days in Current Stage** are written by the app and are read on the detail screen. **Win Reason** and **Loss Reason** appear once a closed stage is picked, or once a status change to one is requested, and a closed stage asks for its reason before the deal saves.
 
 ## Opportunity types
 
