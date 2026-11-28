@@ -27,4 +27,13 @@ The twelve status state machines now declare `initialStates`, which protocol 19 
 
 The public Web-to-Lead and support forms are unchanged.
 
-Metadata-impact: maintainer — a platform major-version bump; the record forms change what New and Edit offer and ask for
+**View All and Modify All no longer open fields.** On ObjectStack 18.6.0 a permission set with View All on an object read every field of it that another set hides, and Modify All read and edited every such field. On 19 both open every record and no field: a field one held set hides stays hidden unless a held set names it readable (or edits it) in its own field rows. HotCRM's own sets carry those rows now, so nobody gains or loses against 18.6.0 on what they read:
+
+- **The account's Order to Cash totals** (Invoiced, Received, Unpaid, Uninvoiced and the halves they are summed from), which CRM User hides: Finance Controller, Project Manager, Sales Manager, System Administrator and, in the SaaS composition, Tenant Administrator read them again (they read them through View All or Modify All before).
+- **The project's cost** (Approved Budget, labor, expense and total cost, cost variance, budget consumed, gross margin, the project's opportunity and order, the rate card's and the time entry's cost rate, the entry's cost amount and the timesheet's total cost), which Project Member hides: a Finance Controller or System Administrator who is also staffed on a project reads it and edits the rate card's cost rate. Both sets' rows also keep the edit of the project's opportunity and order that each set has on its own; for a controller who is also staffed on the project that edit is new (18.6.0 gave the pair read only).
+- **A case's internal notes**, which Sales Rep hides: a System Administrator who also holds Sales Rep reads and edits them.
+- **An account's Annual Revenue**, which Sales Rep reads only: a Sales Manager who also holds Sales Rep edits it.
+
+Some people who hold two roles still have less than on 18.6.0, tracked for a separate decision: a sales manager or sales leader who is also staffed on a project does not read the project's cost, and a System Administrator who also holds a sales, service, marketing, leadership or receivables set does not edit some fields that set reads only (for example an account's Annual Revenue and Health Score beside Sales Rep). A permission set of your own that read hidden fields through View All or Modify All is not rewritten by the upgrade: add field rows to it, or `viewAllFields` where its holders should read every field of the object.
+
+Metadata-impact: maintainer — a platform major-version bump; the record forms change what New and Edit offer and ask for; the permission sets gain field rows so each role reads on 19 what it read through View All and Modify All on 18.6.0

@@ -130,6 +130,10 @@ export const TenantAdminProfile = {
   // Derived, never transcribed — see the note above. Spread rather than
   // aliased so the two sets are independent values in the built artifact.
   objects: { ...SystemAdminProfile.objects },
+  // The field rows too, for the same reason: since protocol 19 Modify All
+  // casts no field vote, so the rows are what open the fields other sets
+  // hide (hotcrm#2820, ruling 1 A).
+  fields: { ...SystemAdminProfile.fields },
   systemPermissions: [
     'view_setup',
     // The one substitution this profile exists for: org-scoped member

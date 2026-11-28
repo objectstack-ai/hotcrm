@@ -15,11 +15,13 @@
  *
  * Authored, not left silent, so each persona set says the figures are its to
  * read — and since ruling C an account row here is what opens the account's
- * totals to a set that holds no View All on the account (a field the default
- * set names `readable: false` is read only by a set that votes for it).
- * A set holding Modify All on the account reads every account field whatever
- * its rows say, so `sales_manager` names the contract's alone (`os lint`
- * reports an account row there as inert). `marketing_user` and
+ * totals (a field the default set names `readable: false` is read only by a
+ * set that votes for it). Since protocol 19 View All and Modify All cast no
+ * field vote, so every set that reads the totals carries the account rows,
+ * `sales_manager`, `finance_controller`, `project_manager`, `system_admin`
+ * and `tenant_admin` included (hotcrm#2820, ruling 1 A, comment 7239879200);
+ * until 19 those five read them through View All or Modify All on the
+ * account and `sales_manager` named the contract's alone. `marketing_user` and
  * `service_agent` read no contracts, so they name the account's alone (an FLS
  * row on an object the set cannot read is an orphan,
  * `test/authorization-coverage.test.ts`). `project_member` names neither:

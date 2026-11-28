@@ -25,8 +25,10 @@ type Rec = Record<string, any>;
  * - Who reads the account's totals is ruling C on hotcrm#2557 (comment
  *   6999611419): it takes a business role. `crm_user`, the default set every
  *   member holds, authors them `readable: false`; each set that should read
- *   them opens them with its own `readable: true` row or with View All /
- *   Modify All on the account. The matrix below pins it, set by set. A member
+ *   them opens them with its own `readable: true` row. Until protocol 19
+ *   View All and Modify All on the account opened them too; since 19 they
+ *   cast no field vote, so the administrators, finance and the managers carry
+ *   the rows (hotcrm#2820, ruling 1 A). The matrix below pins it, set by set. A member
  *   holding nothing else reads their account without the totals and still no
  *   invoice: since hotcrm#2557 the rows hang off the account, so the sets that
  *   read accounts and not contracts hold no read on them at all (Irene,
@@ -59,16 +61,16 @@ const TOTALS = ['invoiced_amount', 'received_amount', 'unpaid_amount', 'uninvoic
 const TOTALS_READERS: ReadonlyArray<readonly [set: string, reads: boolean, through: string]> = [
   ['crm_user',           false, 'its own readable: false rows, and nothing votes for them'],
   ['sales_rep',          true,  'its own readable: true rows'],
-  ['sales_manager',      true,  'Modify All on the account'],
+  ['sales_manager',      true,  'its own readable: true rows (Modify All until protocol 19)'],
   ['sales_leadership',   true,  'its own readable: true rows'],
   ['ar_accountant',      true,  'its own readable: true rows'],
-  ['finance_controller', true,  'View All on the account'],
-  ['project_manager',    true,  'View All on the account'],
+  ['finance_controller', true,  'its own readable: true rows (View All until protocol 19)'],
+  ['project_manager',    true,  'its own readable: true rows (View All until protocol 19)'],
   ['project_member',     false, 'its own readable: false rows bind its View All (hotcrm#2481)'],
   ['marketing_user',     true,  'its own readable: true rows'],
   ['service_agent',      true,  'its own readable: true rows'],
   ['service_director',   true,  'its own readable: true rows'],
-  ['system_admin',       true,  'Modify All on the account'],
+  ['system_admin',       true,  'its own readable: true rows (Modify All until protocol 19)'],
 ];
 
 /**
@@ -194,17 +196,18 @@ describe('who reads them', () => {
 /**
  * `tenant_admin` is registered only by the SaaS composition
  * (`HOTCRM_COMPOSITION=saas`, `test/saas-composition.test.ts`), so it is read
- * on a boot of that artifact. Its object grants are `system_admin`'s, spread
- * (`tenant-admin.profile.ts`), so it holds Modify All on the account and reads
- * the totals over `crm_user`'s rows: an administrator holding only
- * `tenant_admin` + `crm_user` reads them, and nothing is authored for it.
+ * on a boot of that artifact. Its object and field grants are
+ * `system_admin`'s, spread (`tenant-admin.profile.ts`), so it reads the totals
+ * over `crm_user`'s rows through `system_admin`'s own `readable: true` rows:
+ * an administrator holding only `tenant_admin` + `crm_user` reads them. Until
+ * protocol 19 Modify All on the account opened them and no row was authored.
  */
 pause.describe("the SaaS composition's administrator", () => {
   let saas: VerifyStack | undefined;
 
   afterAll(() => saas?.stop());
 
-  it('a holder of tenant_admin (and crm_user) reads the account\'s totals, through Modify All', async () => {
+  it('a holder of tenant_admin (and crm_user) reads the account\'s totals, through the administrator\'s rows', async () => {
     const previous = process.env[COMPOSITION_ENV_VAR];
     process.env[COMPOSITION_ENV_VAR] = 'saas';
     vi.resetModules();

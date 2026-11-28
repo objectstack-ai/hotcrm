@@ -23,8 +23,11 @@ import { EXPENSE_OWN, EXPENSE_REPORT_OWN, EXPENSE_REQUEST_LINE_EDIT, EXPENSE_STA
  *     project's Approved Budget, now the baseline version's total, is hidden
  *     with the rest of the cost block (`os lint`
  *     `security-rollup-source-unreadable`). ⛔ No View All
- *     on the rate card (it is `public_read` anyway): View All would vote on
- *     every field and undo the hiding.
+ *     on the rate card (it is `public_read` anyway): until protocol 19 View
+ *     All voted on every field and would have undone the hiding. Since 19 it
+ *     casts no field vote, so a person holding this set beside a set that
+ *     should read the cost reads it through that set's own rows
+ *     (`PSA_COST_FIELDS`, `_psa-grants.ts`).
  *   - `crm_account` — read, View All (ruling D on #2316, 2026-11-15): a
  *     member delivers for the customer and needs its name on the
  *     project page, WITHOUT the account's Order to Cash totals (hotcrm#2481,
