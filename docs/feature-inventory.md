@@ -124,6 +124,7 @@
 | QUO-011 | 产品目录保护 | `list_price ≥ cost` 硬校验、SKU 自动大写;被任何行项目引用的产品禁删(用 `is_active=false` 退役) | `src/revenue/objects/product.hook.ts` |
 | QUO-012 | 产品视图 | 按类别分组列表、产品图封面 gallery 目录 | `src/revenue/views/product.view.ts` |
 | QUO-013 | 产品分析 | `product_metrics` 数据集(按类别的数量与目录价汇总) | `src/revenue/datasets/product.dataset.ts` |
+| QUO-014 | 报价折扣审批 | 报价单自身折扣或任一明细行折扣超过 30% 时,提交审核即交销售经理审批(提交人不能审批自己的报价,无人可批时交管理员);审批期间报价单及其明细行由平台锁定;批准记下已批准折扣后才能变为已提交(打印、编辑、API 同一道关),驳回或撤回回到草稿;不超过 30% 的报价不发起审批 (#2751, REQ-0013) | `src/revenue/flows/quote-discount-approval.flow.ts` + `src/revenue/objects/quote.object.ts`(`discount_approval_before_presented`)+ `src/sales/objects/_thresholds.ts`(`QUOTE_DISCOUNT_APPROVAL_PERCENT`) |
 
 ## CON — 合同
 

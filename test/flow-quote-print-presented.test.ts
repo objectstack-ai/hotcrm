@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { bootStack, type VerifyStack } from '@objectstack/verify';
 import { StorageServicePlugin } from '@objectstack/service-storage';
 import { bootOptions, signUpPerson, flowRuns, committedFile, type Person } from './helpers/verify-stack';
+import { QUOTE_DISCOUNT_APPROVAL_PERCENT } from '../src/sales/objects/_thresholds';
 import artifact from '../objectstack.config';
 
 type Rec = Record<string, any>;
@@ -51,6 +52,7 @@ type Rec = Record<string, any>;
 let verify: VerifyStack;
 let storageRoot: string;
 let rep: Person;
+let manager: Person;
 let accountId: string;
 let contactId: string;
 let k = 0;
@@ -64,6 +66,10 @@ beforeAll(async () => {
   });
   rep = await signUpPerson(verify, 'rep@quote-print.test', {
     name: 'Quote Print Rep', positions: ['crm_sales_rep'], permissionSets: ['sales_rep'],
+  });
+  // The bench `quote_discount_approval` routes to (#2751).
+  manager = await signUpPerson(verify, 'manager@quote-print.test', {
+    name: 'Quote Print Manager', positions: ['crm_sales_manager'], permissionSets: ['sales_manager'],
   });
   const [account] = await verify.seed('crm_account', [{ name: 'Quote Print Co', owner_id: rep.id }]);
   accountId = String(account!.id);
@@ -166,5 +172,59 @@ describe('quote_print_presented — and nothing else', () => {
     const [run] = await landedRuns(attachment);
     expect(run!.status).toBe('completed');
     expect(await statusOf(id)).toBe(status);
+  });
+});
+
+/**
+ * The discount approval's gate on the move to Presented holds on the print
+ * path too (#2751, ruling 7157473292 item 6): printing is the rep's own save,
+ * so a quote over the discount line that no sales manager approved is refused
+ * by `discount_approval_before_presented`, and one whose approval is pending
+ * is refused by the approval's lock. The PDF is filed either way.
+ */
+describe('quote_print_presented — a quote over the discount line is presented only once approved', () => {
+  const OVER = QUOTE_DISCOUNT_APPROVAL_PERCENT + 10;
+
+  /** A rep's draft quote over the line, written as the rep so its flows run. */
+  const overQuote = async (): Promise<string> => {
+    const row = await verify.hooks.run('crm_quote', 'insert', {
+      name: `Print Quote ${++k}`, crm_account: accountId, crm_contact: contactId, owner_id: rep.id, status: 'draft', discount: OVER,
+      quote_date: '2030-01-01', expiration_date: '2030-02-01',
+    }, { as: rep.token });
+    return String((row as Rec).id);
+  };
+  const pendingRequest = async (id: string): Promise<Rec> => {
+    await verify.actions.run('crm_quote', 'submit_quote_for_review', { as: rep.token, recordId: id });
+    return vi.waitFor(async () => {
+      const [request] = await verify.rows('sys_approval_request', { object_name: 'crm_quote', record_id: id, status: 'pending' });
+      expect(request, 'no pending discount approval').toBeTruthy();
+      return request!;
+    }, { timeout: 15_000, interval: 100 });
+  };
+
+  it('a Draft over the line that was never approved keeps Draft: the gate refuses the move', async () => {
+    const id = await overQuote();
+    const [run] = await landedRuns(await attach(id, printArchive(id)));
+    expect(run!.status).toBe('failed');
+    expect(await statusOf(id)).toBe('draft');
+  });
+
+  it('a quote whose approval is pending keeps In Review: the lock refuses the move', async () => {
+    const id = await overQuote();
+    await pendingRequest(id);
+    const [run] = await landedRuns(await attach(id, printArchive(id)));
+    expect(run!.status).toBe('failed');
+    expect(String(run!.error)).toMatch(/RECORD_LOCKED|locked/);
+    expect(await statusOf(id)).toBe('in_review');
+  });
+
+  it('once a sales manager approves, printing presents it', async () => {
+    const id = await overQuote();
+    const request = await pendingRequest(id);
+    const res = await verify.apiAs(manager.token, 'POST', `/approvals/requests/${request.id}/approve`, { comment: 'ok' });
+    expect(res.status, await res.clone().text()).toBe(200);
+    await vi.waitFor(async () => expect((await verify.rows('crm_quote', { id }))[0]?.approved_discount).toBe(OVER), { timeout: 15_000, interval: 100 });
+    await landedRuns(await attach(id, printArchive(id)));
+    expect(await statusOf(id)).toBe('presented');
   });
 });
