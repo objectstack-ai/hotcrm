@@ -10,9 +10,9 @@ import { ProjectFinancialsDataset, TimeUtilizationDataset } from './datasets/ind
 import { PsaEmailTemplates } from './email-templates/index.js';
 import { ExpenseProjectExtensions } from './extensions/index.js';
 import {
-  ExpenseReportProjectApprovalFlow, ExpenseRequestProjectApprovalFlow, ExpenseRequestProjectApprovalOnCreateFlow,
+  ExpenseReportProjectApprovalFlow, ExpenseRequestProjectApprovalFlow,
   ProjectBudgetAlertFlow, ProjectBudgetApprovalFlow,
-  ProjectInitiationApprovalFlow, ProjectMemberPersonRenameFlow, TimesheetApprovalFlow, TimesheetApprovalOnCreateFlow,
+  ProjectInitiationApprovalFlow, ProjectMemberPersonRenameFlow, TimesheetApprovalFlow,
 } from './flows/index.js';
 import {
   Project, ProjectBudget, ProjectBudgetLine, ProjectMember, ProjectTask, RateCard, TimeEntry, Timesheet,
@@ -46,17 +46,16 @@ export const psaHooks = [
 
 /**
  * This package's flows (#2316 phase 1b) — see {@link psaHooks}: the
- * approvals (a budget top-up's since hotcrm#2547), the two insert twins, the
- * budget alert, the staffing rows' rename follower (hotcrm#2568), and the
- * project path of the expense module's report and travel request, with its
- * insert twin (hotcrm#2575).
+ * approvals (a budget top-up's since hotcrm#2547), the budget alert, the
+ * staffing rows' rename follower (hotcrm#2568), and the project path of the
+ * expense module's report and travel request (hotcrm#2575).
  */
 export const psaFlows = [
   ProjectInitiationApprovalFlow, ProjectBudgetApprovalFlow,
-  TimesheetApprovalFlow, TimesheetApprovalOnCreateFlow,
+  TimesheetApprovalFlow,
   ProjectBudgetAlertFlow, ProjectMemberPersonRenameFlow,
   ExpenseReportProjectApprovalFlow,
-  ExpenseRequestProjectApprovalFlow, ExpenseRequestProjectApprovalOnCreateFlow,
+  ExpenseRequestProjectApprovalFlow,
 ];
 
 /** This package's sharing rules — see {@link psaHooks}. */
@@ -98,7 +97,7 @@ export const psaSharingRules = [
  * the expense report (hotcrm#2559) through `objectExtensions`, and keeps the
  * expense cost summaries on the project. It owns the approval of an expense
  * report or a travel request on a project (`expense_report_project_approval`,
- * `expense_request_project_approval` and its insert twin, with the report's
+ * `expense_request_project_approval`, with the report's
  * two turn-back notices), which sat in the expense module until the platform
  * judged a flow's trigger object against the package's dependencies
  * (objectstack#34616, in 18.6.0; moved back by hotcrm#2575).

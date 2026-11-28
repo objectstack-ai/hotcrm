@@ -394,12 +394,6 @@ export const jaJP: TranslationData = {
         approver_review: { label: '上長レビュー' },
       },
     },
-    expense_request_approval_on_create: {
-      label: '出張申請の承認（作成時）',
-      approvals: {
-        approver_review: { label: '上長レビュー' },
-      },
-    },
   },
   apps: {
     crm_expenses: {

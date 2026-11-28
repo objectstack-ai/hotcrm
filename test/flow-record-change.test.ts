@@ -2,14 +2,16 @@
 
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
-import { CaseEscalationFlow, CaseEscalationOnCreateFlow } from '../src/service/flows/case-escalation.flow';
+import { CaseEscalationFlow } from '../src/service/flows/case-escalation.flow';
 import { ContactWelcomeFlow } from '../src/sales/flows/contact-welcome.flow';
 import { LeadAssignmentFlow } from '../src/sales/flows/lead-assignment.flow';
+import { OpportunityApprovalFlow } from '../src/sales/flows/opportunity-approval.flow';
+import { TimesheetApprovalFlow } from '../src/psa/flows/submission-approval.flow';
+import { ExpenseRequestApprovalFlow } from '../src/expense/flows/expense-request-approval.flow';
+import { ExpenseRequestProjectApprovalFlow } from '../src/psa/flows/expense-request-project-approval.flow';
+import { allFlows } from '../objectstack.composition';
 import {
-  OpportunityApprovalFlow, OpportunityApprovalOnCreateFlow,
-} from '../src/sales/flows/opportunity-approval.flow';
-import {
-  hotcrmStack, signUpPerson, guestInsert, systemUpdate, flowRuns, notificationsTo, runRecordFlow,
+  hotcrmStack, signUpPerson, guestInsert, systemUpdate, flowRuns, notificationsTo, runRecordFlow, conditionHolds,
   type Person,
 } from './helpers/verify-stack';
 
@@ -577,30 +579,38 @@ describe('opportunity_approval — start condition', () => {
   });
 
   it('does not re-enter for an opportunity already pending approval', async () => {
-    // The flow writes `approval_status`, which re-triggers record-after-update;
-    // without a guard it re-enters for the same record (the engine logs
-    // "flow re-entered for the same record while still running"). A large
-    // deal the rep creates enters approval on insert, and the pending stamp
-    // that write lands must not open a second request through the update gate.
+    // The flow writes `approval_status`, which re-triggers the update half of
+    // its own `record-after-write` binding; without a guard it re-enters for
+    // the same record (the engine logs "flow re-entered for the same record
+    // while still running"). A large deal the rep creates enters approval on
+    // insert, and the pending stamp that write lands must not open a second
+    // request through the update half.
     const opp = await verify.hooks.run('crm_opportunity', 'insert', {
       name: `Pending Deal ${++k}`, amount: 750_000, stage: 'negotiation', close_date: '2030-06-30',
       crm_account: accountId,
     }, as(rep));
     const [stored] = await verify.rows('crm_opportunity', { id: opp.id });
     expect(stored!.approval_status).toBe('pending');
-    expect(await flowRuns(verify, 'opportunity_approval_on_create', opp.id)).toHaveLength(1);
-    expect(await flowRuns(verify, 'opportunity_approval', opp.id), 'the update gate re-entered').toHaveLength(0);
+    expect(await flowRuns(verify, 'opportunity_approval', opp.id), 'one run: the insert, and no re-entry').toHaveLength(1);
+    // Since hotcrm#2842 the write-back re-fires the SAME flow while its run is
+    // still open, where the engine's own re-entry guard would also swallow it.
+    // So the run count alone no longer shows the CONDITION refused it: the
+    // update half's verdict on that write is asserted directly.
+    expect(conditionHolds(verify, startCondition, {
+      record: { ...stored, approval_status: 'pending' },
+      previous: { ...stored, approval_status: 'not_required' },
+    }), 'the pending stamp satisfies the start condition').toBe(false);
   });
 
   describe('the large-deal line is inclusive (#1087)', () => {
     // The governance half of the card's truth table, measured through the
     // engine. The parity test reads the operator out of the shipped condition
-    // string; this asserts what that operator DOES, on both the update gate and
-    // its insert twin — a deal born at exactly $100,000 has to enter approval
-    // for the same reason one edited up to it does.
-    /** A rep's open deal at `amount`: edited up to it (update gate) or born at it (insert twin). */
+    // string; this asserts what that operator DOES, on both halves of the one
+    // `record-after-write` flow — a deal born at exactly $100,000 has to enter
+    // approval for the same reason one edited up to it does.
+    /** A rep's open deal at `amount`: edited up to it (update run) or born at it (insert run). */
     const GATES = [
-      ['afterUpdate gate', 'opportunity_approval', async (amount: number) => {
+      ['update run', 'opportunity_approval', async (amount: number) => {
         const [opp] = await verify.seed('crm_opportunity', [{
           name: `Edited Deal ${++k}`, amount: 50_000, stage: 'negotiation', close_date: '2030-06-30',
           crm_account: accountId, owner_id: rep.id,
@@ -608,7 +618,7 @@ describe('opportunity_approval — start condition', () => {
         await verify.hooks.run('crm_opportunity', 'update', { id: opp!.id, amount }, as(rep));
         return String(opp!.id);
       }],
-      ['afterInsert twin', 'opportunity_approval_on_create', async (amount: number) => String((
+      ['insert run', 'opportunity_approval', async (amount: number) => String((
         await verify.hooks.run('crm_opportunity', 'insert', {
           name: `Born Deal ${++k}`, amount, stage: 'negotiation', close_date: '2030-06-30', crm_account: accountId,
         }, as(rep))
@@ -633,79 +643,35 @@ describe('opportunity_approval — start condition', () => {
 });
 
 /**
- * Insert-time twins.
+ * One flow per rule, for the insert AND the update (hotcrm#2842).
  *
- * A record-change flow binds exactly ONE hook event, so each of these pairs
- * exists to cover the other half: the afterUpdate flow never sees a record that
- * is BORN in the triggering state (a phone-in P1 case, an API-inserted large
- * deal) — which for `case_escalation` is the common path.
- *
- * The twins are derived by spreading the parent and rebinding only the start
- * node's `triggerType`. The failure mode is drift: someone edits the parent's
- * nodes or its start condition and the twin quietly keeps the old behaviour, or
- * the twin's trigger gets rebound back to update and the insert path silently
- * stops working. Both are asserted structurally here, and the shared condition
- * is exercised through the same engine path as its parent.
+ * Five rules were once a pair each: an afterUpdate flow and an `_on_create`
+ * twin spreading it, because a record-change flow then bound exactly one hook
+ * event. `record-after-write` binds both in one flow, so each rule is one flow
+ * again, with one name, one run history and one set of translation keys. The
+ * create-leg verdict of each merged start condition (`previous` is null there)
+ * is held to the retired twin's in `test/flow-condition-totality.test.ts`.
  */
-describe('insert-time twin flows', () => {
-  const TWINS = [
-    { twin: CaseEscalationOnCreateFlow, parent: CaseEscalationFlow, name: 'case_escalation_on_create' },
-    { twin: OpportunityApprovalOnCreateFlow, parent: OpportunityApprovalFlow, name: 'opportunity_approval_on_create' },
-  ] as const;
+describe('record-after-write: one flow covers the insert and the update', () => {
+  const MERGED = [
+    CaseEscalationFlow, OpportunityApprovalFlow, TimesheetApprovalFlow,
+    ExpenseRequestApprovalFlow, ExpenseRequestProjectApprovalFlow,
+  ] as unknown as Rec[];
+  const startOf = (f: Rec) => (f.nodes as Rec[]).find((n) => n.id === 'start')!;
 
-  /**
-   * A twin whose start condition deliberately differs: the parent's, minus the
-   * terms only an UPDATE can carry. `opportunity_approval` admits `rejected` and
-   * reads `previous` to tell the write that ends a request from a later save
-   * (#2334); an insert has no prior row and no deal is born `rejected`, so the
-   * twin keeps the condition both shared before. Stated as a transformation of
-   * the parent, so any OTHER drift between the two still fails.
-   */
-  const UPDATE_ONLY_TERMS: Partial<Record<string, (parent: Rec) => Rec>> = {
-    opportunity_approval_on_create: (parent) => {
-      const flat = (s: string) => s.replace(/\s+/g, ' ');
-      return {
-        ...parent,
-        source: flat(String(parent.source))
-          .replace(' || record.approval_status == "rejected")', ')')
-          .replace(' && (!has(previous.approval_status) || previous.approval_status != "pending")', ''),
-      };
-    },
-  };
-
-  it.each(TWINS)('$name is registered under its own name', ({ twin, parent, name }) => {
-    expect(twin.name).toBe(name);
-    expect(twin.name, 'twin collides with its parent').not.toBe(parent.name);
+  it.each(MERGED.map((f) => [f.name as string, f] as const))('%s binds record-after-write', (_name, flow) => {
+    expect(startOf(flow).config.triggerType).toBe('record-after-write');
   });
 
-  it.each(TWINS)('$name binds record-after-create, unlike its parent', ({ twin, parent }) => {
-    const startOf = (f: Rec) => (f.nodes as Rec[]).find((n) => n.id === 'start')!;
-    expect(startOf(twin as unknown as Rec).config.triggerType).toBe('record-after-create');
-    expect(startOf(parent as unknown as Rec).config.triggerType).toBe('record-after-update');
-  });
-
-  it.each(TWINS)('$name keeps its parent’s graph and start condition', ({ twin, parent }) => {
-    const t = twin as unknown as Rec;
-    const p = parent as unknown as Rec;
-    // Same graph: only the start node's triggerType may differ.
-    expect((t.nodes as Rec[]).map((n) => n.id)).toEqual((p.nodes as Rec[]).map((n) => n.id));
-    expect(t.edges).toEqual(p.edges);
-
-    const cond = (f: Rec) => (f.nodes as Rec[]).find((n) => n.id === 'start')!.config.condition;
-    const flatCond = (c: Rec) => ({ ...c, source: String(c.source).replace(/\s+/g, ' ') });
-    const expected = UPDATE_ONLY_TERMS[t.name as string];
-    expect(expected ? flatCond(cond(t)) : cond(t), 'twin drifted from its parent’s start condition')
-      .toEqual(expected ? expected(cond(p)) : cond(p));
-
-    // Every non-start node must be byte-identical to the parent's.
-    for (const node of t.nodes as Rec[]) {
-      if (node.id === 'start') continue;
-      const twinNode = (p.nodes as Rec[]).find((n) => n.id === node.id);
-      expect(node, `node ${node.id} drifted from the parent flow`).toEqual(twinNode);
+  it('no insert-time twin of them is registered any more', () => {
+    const names = (allFlows as unknown as Rec[]).map((f) => f.name as string);
+    for (const flow of MERGED) {
+      expect(names, `${flow.name} is not registered`).toContain(flow.name);
+      expect(names, `${flow.name}_on_create is back`).not.toContain(`${flow.name}_on_create`);
     }
   });
 
-  it('case_escalation_on_create escalates a case born critical', async () => {
+  it('case_escalation escalates a case born critical', async () => {
     const born = await verify.hooks.run('crm_case', 'insert', {
       subject: `Born critical ${++k}`, description: 'Phoned in as a P1.', crm_account: accountId,
       status: 'new', priority: 'critical',
@@ -715,20 +681,19 @@ describe('insert-time twin flows', () => {
     expect(Boolean(updated!.is_escalated), 'a case born critical was never escalated').toBe(true);
     expect(updated!.status).toBe('escalated');
     expect(updated!.escalation_reason).toBeTruthy();
+    expect(await flowRuns(verify, 'case_escalation', String(born.id)), 'one run: the insert, and no re-escalation').toHaveLength(1);
   });
 
-  it('opportunity_approval_on_create declares the same gate as its parent', async () => {
+  it('opportunity_approval refuses a pending deal on the insert run', async () => {
     // A deal cannot be BORN pending — an insert's `approval_status` is
-    // stamped by the platform, not taken from the caller — so both flows are
-    // handed the pending record itself, and the engine's verdict on the start
-    // condition must be the same for the twin as for its parent.
+    // stamped by the platform, not taken from the caller — so the flow is
+    // handed the pending record itself, with no prior row, the shape of the
+    // insert run.
     const pending = {
       id: `pending_${++k}`, amount: 750_000, approval_status: 'pending', stage: 'negotiation', owner_id: rep.id,
     };
-    const parent = await runRecordFlow(verify, 'opportunity_approval', 'crm_opportunity', pending);
-    const twin = await runRecordFlow(verify, 'opportunity_approval_on_create', 'crm_opportunity', pending);
-    expect(parent.output).toEqual({ skipped: true, reason: 'condition_not_met' });
-    expect(twin.output).toEqual(parent.output);
+    const run = await runRecordFlow(verify, 'opportunity_approval', 'crm_opportunity', pending);
+    expect(run.output).toEqual({ skipped: true, reason: 'condition_not_met' });
   });
 });
 

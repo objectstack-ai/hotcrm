@@ -522,8 +522,8 @@ export const Opportunity = ObjectSchema.create({
     // ⭐ `readonly: true` — DECLARED, and the declaration is the honest one
     // rather than a hopeful one. Audited per writer (#1666): every writer of
     // this column and of `approved_date` is elevated or an insert.
-    // `opportunity_approval` declares `runAs: 'system'`, and
-    // `opportunity_approval_on_create` inherits it by spreading that flow, so
+    // `opportunity_approval` declares `runAs: 'system'` (its insert run
+    // included: one `record-after-write` flow, hotcrm#2842), so
     // `resolveRunDataContext` hands the engine `isSystem: true` and the
     // `if (!opCtx.context?.isSystem)` strip branch is skipped outright; the
     // `approval` node's own `approvalStatusField` write runs inside those same

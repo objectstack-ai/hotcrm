@@ -13,7 +13,7 @@ import { CrmServiceManual } from './books/index.js';
 import { CaseDataset } from './datasets/index.js';
 import { ServiceEmailTemplates } from './email-templates/index.js';
 import {
-  CaseEscalationFlow, CaseEscalationOnCreateFlow, EscalateCaseFlow, CloseCaseFlow,
+  CaseEscalationFlow, EscalateCaseFlow, CloseCaseFlow,
   CaseEscalationStampFlow, CaseSlaMonitorFlow,
 } from './flows/index.js';
 import { ArticleFeedback, Case, KnowledgeArticle } from './objects/index.js';
@@ -47,7 +47,7 @@ export const serviceHooks = [articleFeedbackHook, caseHook, knowledgeArticleHook
 
 /** This package's flows — see {@link serviceHooks}. */
 export const serviceFlows = [
-  CaseEscalationFlow, CaseEscalationOnCreateFlow, EscalateCaseFlow, CloseCaseFlow,
+  CaseEscalationFlow, EscalateCaseFlow, CloseCaseFlow,
   CaseEscalationStampFlow, CaseSlaMonitorFlow,
 ];
 

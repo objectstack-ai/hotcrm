@@ -2,7 +2,7 @@
 
 import { describe, it, expect, beforeAll } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
-import { CaseEscalationFlow, CaseEscalationOnCreateFlow } from '../src/service/flows/case-escalation.flow';
+import { CaseEscalationFlow } from '../src/service/flows/case-escalation.flow';
 import {
   hotcrmStack, signUpPerson, guestInsert, systemInsert, systemUpdate, landedFlowRuns, notificationsTo,
   runRecordFlow, type Person,
@@ -11,7 +11,7 @@ import {
 type Rec = Record<string, any>;
 
 /**
- * `case_escalation` / `case_escalation_on_create` and the OWNERLESS case
+ * `case_escalation` (created critical, or raised to critical) and the OWNERLESS case
  * (#1430).
  *
  * `crm_case.owner_id` is nullable and an unowned case is an ordinary state —
@@ -46,8 +46,13 @@ type Rec = Record<string, any>;
  * save did not throw" is no evidence of a healthy run.
  */
 
-type FlowName = 'case_escalation' | 'case_escalation_on_create';
-const FLOW_NAMES: FlowName[] = ['case_escalation', 'case_escalation_on_create'];
+/**
+ * The two ways a case reaches `case_escalation`, one `record-after-write` flow
+ * since hotcrm#2842 (an afterUpdate flow and an `_on_create` twin before it).
+ */
+type Path = 'created critical' | 'raised to critical';
+const PATHS: Path[] = ['raised to critical', 'created critical'];
+const FLOW = 'case_escalation';
 
 let sql: VerifyStack;
 let agent: Person;
@@ -63,31 +68,31 @@ beforeAll(async () => {
 }, 120_000);
 
 /**
- * A critical case that fires `flowName`, raised the way that flow is reached:
+ * A critical case that fires `case_escalation`, raised along `path`:
  *
- *  - `case_escalation_on_create` — a case arriving critical from a SYSTEM
+ *  - created critical (the insert run) — a case arriving critical from a SYSTEM
  *    insert (an integration or a backfill), which carries no owner. A guest
  *    submission no longer reaches this flow: the guest branch caps a guest's
  *    critical at high (#2368, `web-to-case-guest-priority.test.ts`);
- *  - `case_escalation` — an ownerless case already in the queue, given
+ *  - raised to critical (the update run) — an ownerless case already in the queue, given
  *    `owner` by a system write (a backfill or an integration — a person's
  *    write is held to a real user, see below), then raised to critical by a
  *    system write.
  *
  * Returns the case id and the flow's run history for it.
  */
-async function raise(stack: VerifyStack, flowName: FlowName, owner?: unknown) {
+async function raise(stack: VerifyStack, path: Path, owner?: unknown) {
   const doc = { subject: `Server down ${++k}`, description: 'Everything is on fire.', status: 'new' };
   let id: string;
-  if (flowName === 'case_escalation_on_create') {
+  if (path === 'created critical') {
     id = String((await systemInsert(stack, 'crm_case', { ...doc, priority: 'critical' })).id);
   } else {
     id = String((await guestInsert(stack, 'crm_case', { ...doc, priority: 'medium' })).id);
     if (owner !== undefined) await systemUpdate(stack, 'crm_case', { id, owner_id: owner });
     await systemUpdate(stack, 'crm_case', { id, priority: 'critical' });
   }
-  const runs = await landedFlowRuns(stack, flowName, id);
-  expect(runs, `${flowName} did not run for the critical case`).toHaveLength(1);
+  const runs = await landedFlowRuns(stack, FLOW, id);
+  expect(runs, `${FLOW} did not run once for the case ${path}`).toHaveLength(1);
   const run = runs[0]!;
   const [stored] = await stack.rows('crm_case', { id });
   return {
@@ -102,7 +107,7 @@ async function raise(stack: VerifyStack, flowName: FlowName, owner?: unknown) {
  * OWN failure mode against a weaker predicate — which is why the gate is four
  * terms and none of them is decoration.
  */
-const OWNERLESS: Record<string, { stack: () => VerifyStack; owner?: unknown; flows: FlowName[] }> = {
+const OWNERLESS: Record<string, { stack: () => VerifyStack; owner?: unknown; paths: Path[] }> = {
   // (An ABSENT key, the shape `driver-memory` stored for a column a row was
   // never written with, was a leg here until 18.0.0-next.0. That driver now
   // refuses every tenant-scoped call, and the #2031 ruling retired the leg:
@@ -111,27 +116,27 @@ const OWNERLESS: Record<string, { stack: () => VerifyStack; owner?: unknown; flo
   // An explicit NULL — the nullable column, as a SQL datasource stores an
   // ownerless row. `string(null)` has no overload, so the `!= null` term must
   // short-circuit before the wrap.
-  'owner NULL (SQL datasource)': { stack: () => sql, flows: FLOW_NAMES },
+  'owner NULL (SQL datasource)': { stack: () => sql, paths: PATHS },
   // BLANK. The notify node's own `toStringList` trims and drops falsy entries,
   // so '   ' reaches it as the same empty slate as an absent key. A system
   // write stores it as given (a person's write is refused — see below). A
   // gate testing only `!= ""` opens here — `'   ' != ""` is TRUE in CEL — and
-  // reproduces the defect one input narrower. Only `case_escalation` is
-  // driven with it: the insert-time twin is driven by an ownerless insert.
-  'owner blank whitespace (system-written)': { stack: () => sql, owner: '   ', flows: ['case_escalation'] },
+  // reproduces the defect one input narrower. Only the update run is driven
+  // with it: the insert run is driven by an ownerless insert.
+  'owner blank whitespace (system-written)': { stack: () => sql, owner: '   ', paths: ['raised to critical'] },
 };
 
-describe.each(FLOW_NAMES)('%s — an ownerless critical case (#1430)', (flowName) => {
-  const shapes = Object.entries(OWNERLESS).filter(([, shape]) => shape.flows.includes(flowName));
+describe.each(PATHS)('case_escalation, %s — an ownerless critical case (#1430)', (path) => {
+  const shapes = Object.entries(OWNERLESS).filter(([, shape]) => shape.paths.includes(path));
   describe.each(shapes)('%s', (_shape, shape) => {
     it('completes the run — it is not recorded as a terminal failure', async () => {
-      const { run } = await raise(shape.stack(), flowName, shape.owner);
+      const { run } = await raise(shape.stack(), path, shape.owner);
       expect(run.status, `the run failed: ${run.error ?? ''}`).toBe('completed');
       expect(run.error ?? '', 'the notify error is back').not.toContain('at least one recipient');
     });
 
     it('still escalates — the write is unconditional, only the notify is gated', async () => {
-      const { stored } = await raise(shape.stack(), flowName, shape.owner);
+      const { stored } = await raise(shape.stack(), path, shape.owner);
       // Ruling: `assign_senior_agent` stays in front of the gate. Gating the
       // escalation away alongside the notify would trade a loud dead run for a
       // silently un-escalated critical case.
@@ -144,14 +149,14 @@ describe.each(FLOW_NAMES)('%s — an ownerless critical case (#1430)', (flowName
     });
 
     it('addresses nobody rather than a phantom recipient', async () => {
-      const { nodeOf } = await raise(shape.stack(), flowName, shape.owner);
+      const { nodeOf } = await raise(shape.stack(), path, shape.owner);
       // The notify node never ran, so it addressed nobody — not an outbox row
       // to a blank or absent recipient.
       expect(nodeOf('notify_team')?.runs ?? 0, 'an ownerless case was notified').toBe(0);
     });
 
     it('records the skip as a NAMED GATE, not as silence', async () => {
-      const { run, nodeOf, gateOf } = await raise(shape.stack(), flowName, shape.owner);
+      const { run, nodeOf, gateOf } = await raise(shape.stack(), path, shape.owner);
       // The gate accounting below is only meaningful on a run that COMPLETED:
       // a summary from a failed run would satisfy every assertion in this body
       // while the thing under test was broken. So state that first.
@@ -172,16 +177,16 @@ describe.each(FLOW_NAMES)('%s — an ownerless critical case (#1430)', (flowName
 
   it('notifies the outgoing owner when there IS one — the gate did not close on everybody', async () => {
     // The agent's own case, raised by the agent: opened critical
-    // (insert-time twin), or opened medium and raised to critical.
+    // (the insert run), or opened medium and raised to critical.
     const opened = await sql.hooks.run('crm_case', 'insert', {
       subject: `Owned ${++k}`, description: 'Mine.', status: 'new',
-      priority: flowName === 'case_escalation_on_create' ? 'critical' : 'medium',
+      priority: path === 'created critical' ? 'critical' : 'medium',
     }, { as: agent.token });
     expect(opened.owner_id, 'the fixture case is not the agent’s').toBe(agent.id);
-    if (flowName === 'case_escalation') {
+    if (path === 'raised to critical') {
       await sql.hooks.run('crm_case', 'update', { id: opened.id, priority: 'critical' }, { as: agent.token });
     }
-    const [run] = await landedFlowRuns(sql, flowName, opened.id);
+    const [run] = await landedFlowRuns(sql, FLOW, opened.id);
     expect(run?.status, `the owned control failed: ${run?.error ?? ''}`).toBe('completed');
     const sent = (await notificationsTo(sql, agent.id, 'case_escalated'))
       .filter((n) => n.payload?.actionUrl === `/crm_case/${opened.id}`);
@@ -194,13 +199,13 @@ describe.each(FLOW_NAMES)('%s — an ownerless critical case (#1430)', (flowName
     expect(Boolean(stored!.is_escalated)).toBe(true);
   });
 
-  if (flowName === 'case_escalation') {
+  if (path === 'raised to critical') {
     it('opens for an owner id written as a number — the string() wrap, not a bare .trim()', async () => {
       // Pins that a non-blank id the gate cannot `.trim()` natively does not
       // abort it. On the engine the column is text, so a system write of the
       // number 42 is stored — and read back by the flow — as "42"; the gate
       // must open for it and address it, not throw `no matching overload`.
-      const { run, nodeOf } = await raise(sql, flowName, 42);
+      const { run, nodeOf } = await raise(sql, path, 42);
       expect(run.status, `a numeric owner id aborted the run: ${run.error ?? ''}`).toBe('completed');
       expect(nodeOf('notify_team')?.runs, 'a reachable numeric owner was gated away').toBe(1);
       expect(await notificationsTo(sql, '42', 'case_escalated')).toHaveLength(1);
@@ -229,7 +234,7 @@ describe.each(FLOW_NAMES)('%s — an ownerless critical case (#1430)', (flowName
       id: `ghost_${++k}`, case_number: 'CASE-GHOST', subject: 'Server down', priority: 'critical',
       status: 'new', is_closed: false, owner_id: agent.id,
     };
-    const result = await runRecordFlow(sql, flowName, 'crm_case', ghost);
+    const result = await runRecordFlow(sql, FLOW, 'crm_case', ghost);
     expect(result.success, 'the escalation of a case that is not there succeeded').toBe(false);
     expect(String(result.error)).toContain('assign_senior_agent');
     expect(String(result.error)).toContain('not found');
@@ -270,8 +275,5 @@ describe('the escalation write stays in front of the gate (#1430 ruling)', () =>
     expect(intoGate.every((e) => !e.condition), 'the escalation write was put behind a condition').toBe(true);
     expect(outOfGate.map((e) => e.target), 'the gate no longer guards exactly the notify').toEqual(['notify_team']);
     expect(outOfGate.every((e) => Boolean(e.condition)), 'the gate stopped gating').toBe(true);
-    // The insert-time twin rewrites nodes by id and inherits these edges, so
-    // both flows are covered by the one assertion — pin that inheritance.
-    expect(CaseEscalationOnCreateFlow.edges).toBe(CaseEscalationFlow.edges);
   });
 });

@@ -394,12 +394,6 @@ export const esES: TranslationData = {
         approver_review: { label: 'Revisión del responsable' },
       },
     },
-    expense_request_approval_on_create: {
-      label: 'Aprobación de solicitud de viaje (al crear)',
-      approvals: {
-        approver_review: { label: 'Revisión del responsable' },
-      },
-    },
   },
   apps: {
     crm_expenses: {

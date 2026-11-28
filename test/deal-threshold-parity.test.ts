@@ -110,14 +110,10 @@ const amountCuts = (
  */
 const LARGE_DEAL_SITES = [
   {
-    label: 'approval entry gate (afterUpdate)',
+    // One `record-after-write` flow, on insert and on update (hotcrm#2842).
+    label: 'approval entry gate (insert or update)',
     scope: 'record',
     source: () => conditionsOf('opportunity_approval')[0],
-  },
-  {
-    label: 'approval entry gate (afterInsert twin)',
-    scope: 'record',
-    source: () => conditionsOf('opportunity_approval_on_create')[0],
   },
   {
     label: 'won-deal alert',
@@ -285,8 +281,7 @@ describe('BOUNDARY: every large-deal site cuts inclusively at the line (#1087)',
     const shared = (amount: number) =>
       cutAt('sharing: sales director')(amount) && cutAt('sharing: executive')(amount);
     const governed = (amount: number) =>
-      cutAt('approval entry gate (afterUpdate)')(amount) &&
-      cutAt('approval entry gate (afterInsert twin)')(amount) &&
+      cutAt('approval entry gate (insert or update)')(amount) &&
       cutAt('won-deal alert')(amount);
     const at = LARGE_DEAL_AMOUNT;
 

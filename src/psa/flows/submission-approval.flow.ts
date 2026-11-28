@@ -49,9 +49,11 @@ type FlowEdge = Flow['edges'][number];
  *
  * ## Born submitted
  *
- * A record-change flow binds one event, so each flow has an insert twin for a
- * record created already Submitted (a timesheet entered and sent in one save,
- * an import), as `opportunity_approval_on_create` is.
+ * The flow binds `record-after-write`, so a record created already Submitted
+ * (a timesheet entered and sent in one save, an import) opens its request on
+ * the insert run, as `opportunity_approval` does. On that run `previous` is
+ * null, so the `previous.status` term reads true and the entry is the status
+ * alone (`test/flow-condition-totality.test.ts` measures it).
  */
 
 /**
@@ -68,14 +70,14 @@ const NOT_RECALLED = {
 };
 
 /**
- * Entry: a save that moves the record to Submitted. `previous.status` is the
- * term that keeps a write which does not change the status (a recall's
- * restore, a re-save) from opening a second request; an unreadable prior
- * status reads as a submission, the direction that keeps the control engaged.
+ * Entry: a save that moves the record to Submitted, or creates it Submitted.
+ * `previous.status` is the term that keeps a write which does not change the
+ * status (a recall's restore, a re-save) from opening a second request; an
+ * unreadable prior status — the insert run's null `previous` among them —
+ * reads as a submission, the direction that keeps the control engaged.
  */
 const SUBMITTED_NOW = P`has(record.status) && record.status == "submitted"
   && (!has(previous.status) || previous.status != "submitted")`;
-const BORN_SUBMITTED = P`has(record.status) && record.status == "submitted"`;
 
 const setStatus = (object: string, id: string, label: string, status: string): FlowNode => ({
   id,
@@ -98,7 +100,7 @@ const approverReview = (label: string): FlowNode => ({
   },
 });
 
-/** The three closing writes and the end, shared by both flows. */
+/** The three closing writes and the end. */
 const closing = (object: string): FlowNode[] => [
   setStatus(object, 'mark_approved', 'Mark Approved', 'approved'),
   setStatus(object, 'mark_rejected', 'Mark Rejected', 'rejected'),
@@ -139,7 +141,7 @@ export const TimesheetApprovalFlow: Flow = {
       id: 'start',
       type: 'start',
       label: 'Start (timesheet submitted)',
-      config: { objectName: 'crm_timesheet', triggerType: 'record-after-update', condition: SUBMITTED_NOW },
+      config: { objectName: 'crm_timesheet', triggerType: 'record-after-write', condition: SUBMITTED_NOW },
     },
     approverReview('Project Manager Review'),
     ...closing('crm_timesheet'),
@@ -150,17 +152,4 @@ export const TimesheetApprovalFlow: Flow = {
     ...rejectEdges('approver_review', 'e_approver'),
     ...closingEdges,
   ],
-};
-
-/** Insert twin of {@link TimesheetApprovalFlow}: a timesheet created already Submitted. */
-export const TimesheetApprovalOnCreateFlow: Flow = {
-  ...TimesheetApprovalFlow,
-  name: 'timesheet_approval_on_create',
-  label: 'Timesheet Approval (on create)',
-  description: 'Approval intake for a timesheet created already submitted (insert-time twin of timesheet_approval).',
-  nodes: TimesheetApprovalFlow.nodes.map((n) =>
-    n.id === 'start'
-      ? { ...n, config: { ...n.config, triggerType: 'record-after-create', condition: BORN_SUBMITTED } }
-      : n,
-  ),
 };

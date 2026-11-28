@@ -9,7 +9,7 @@ import { hotcrmStack, signUpPerson, guestInsert, flowRuns, notificationsTo, type
 
 /**
  * A guest on the web-to-case form picks at most High (#2368, maintainer
- * ruling). Critical escalates on insert (`case_escalation_on_create`), hands the
+ * ruling). Critical escalates on insert (`case_escalation`'s insert run), hands the
  * case to the service manager pool and takes the 4-hour SLA row, so it is a
  * staff call. Measured on 18.2.0 before this change: the anonymous door
  * `POST /forms/support/submit` with `priority: critical` answered 201 and stored
@@ -63,10 +63,10 @@ async function expectNotEscalated(kase: Rec) {
   expect(kase.escalation_reason ?? null).toBeNull();
   expect(kase.escalated_date ?? null).toBeNull();
   expect(kase.owner_id, 'the guest case was handed to the escalation pool').not.toBe(manager.id);
-  const runs = await flowRuns(verify, 'case_escalation_on_create', String(kase.id));
+  const runs = await flowRuns(verify, 'case_escalation', String(kase.id));
   // No row means the start condition declined the case; a row would have to
   // have escalated it, which the stored state above already rules out.
-  expect(runs, 'case_escalation_on_create ran for a guest case').toHaveLength(0);
+  expect(runs, 'case_escalation ran for a guest case').toHaveLength(0);
   const told = (await notificationsTo(verify, manager.id))
     .filter((n) => JSON.stringify(n.payload ?? {}).includes(String(kase.id)));
   expect(told, 'the service manager was notified about a guest case').toEqual([]);

@@ -9,9 +9,9 @@
  * order, by the module's own stack (`psaFlows` in `src/psa/index.ts`).
  */
 export { ProjectInitiationApprovalFlow } from './project-initiation-approval.flow';
-export { TimesheetApprovalFlow, TimesheetApprovalOnCreateFlow } from './submission-approval.flow';
+export { TimesheetApprovalFlow } from './submission-approval.flow';
 export { ProjectBudgetAlertFlow } from './project-budget-alert.flow';
 export { ProjectBudgetApprovalFlow } from './project-budget-approval.flow';
 export { ProjectMemberPersonRenameFlow } from './project-member-person-rename.flow';
 export { ExpenseReportProjectApprovalFlow } from './expense-report-project-approval.flow';
-export { ExpenseRequestProjectApprovalFlow, ExpenseRequestProjectApprovalOnCreateFlow } from './expense-request-project-approval.flow';
+export { ExpenseRequestProjectApprovalFlow } from './expense-request-project-approval.flow';

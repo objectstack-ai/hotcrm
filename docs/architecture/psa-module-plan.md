@@ -267,9 +267,9 @@ hotcrm#2570; pinned on both compositions by `test/psa-approvals-composition.test
 | --- | --- | --- |
 | `crm_project` | `project_initiation_approval` (`project-initiation-approval.flow.ts`) | any Project Director or PMO; then a Finance Controller when the budget riding along (or the Approved Budget) is `PROJECT_FINANCE_REVIEW_BUDGET` (100,000) or more |
 | `crm_project_budget` (top-up) | `project_budget_approval` (`project-budget-approval.flow.ts`) | a Project Director or the PMO; then a Finance Controller when it raises the baseline by `BUDGET_TOP_UP_FINANCE_REVIEW_PERCENT` (10 %) or more |
-| `crm_timesheet` | `timesheet_approval` and `timesheet_approval_on_create` (`submission-approval.flow.ts`) | the stamped `approver`, the project manager |
+| `crm_timesheet` | `timesheet_approval` (`submission-approval.flow.ts`, `record-after-write`) | the stamped `approver`, the project manager |
 | `crm_expense_report` on a project | `expense_report_project_approval` (`expense-report-project-approval.flow.ts`) | the project's manager; then a Finance Controller from `EXPENSE_FINANCE_REVIEW_AMOUNT` (2,000, `src/sales/objects/_thresholds.ts`) |
-| `crm_expense_request` on a project | `expense_request_project_approval` and its `_on_create` twin (`expense-request-project-approval.flow.ts`) | the project's manager |
+| `crm_expense_request` on a project | `expense_request_project_approval` (`expense-request-project-approval.flow.ts`, `record-after-write`) | the project's manager |
 
 The first draft named a business-unit manager as the project's first approver; HotCRM has no
 business unit, so the first tier is the delivery leadership's two positions (header of

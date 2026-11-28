@@ -605,10 +605,6 @@ export const jaJP: TranslationData = {
       label: 'タイムシート承認',
       approvals: { approver_review: { label: 'プロジェクトマネージャー審査' } },
     },
-    timesheet_approval_on_create: {
-      label: 'タイムシート承認（作成時）',
-      approvals: { approver_review: { label: 'プロジェクトマネージャー審査' } },
-    },
     project_budget_alert: { label: 'プロジェクト予算アラート' },
     expense_report_project_approval: {
       label: 'プロジェクト経費精算書承認',
@@ -619,12 +615,6 @@ export const jaJP: TranslationData = {
     },
     expense_request_project_approval: {
       label: 'プロジェクト出張申請の承認',
-      approvals: {
-        approver_review: { label: 'プロジェクトマネージャー審査' },
-      },
-    },
-    expense_request_project_approval_on_create: {
-      label: 'プロジェクト出張申請の承認（作成時）',
       approvals: {
         approver_review: { label: 'プロジェクトマネージャー審査' },
       },

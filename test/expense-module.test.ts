@@ -78,7 +78,7 @@ describe('the expense module ships inside the HotCRM artifact (hotcrm#2556, hotc
     // The project paths are Project Delivery's (hotcrm#2575), pinned in `test/psa-module-package.test.ts`.
     expect(((stack.flows ?? []) as Rec[]).map((f) => f.name).sort(), 'per-expense approval retired').toEqual([
       'expense_report_approval',
-      'expense_request_approval', 'expense_request_approval_on_create',
+      'expense_request_approval',
     ]);
     expect(((stack.actions ?? []) as Rec[]).map((a) => a.name)).toEqual([
       'submit_for_reimbursement', 'submit_trip_for_reimbursement', 'submit_expense_report', 'reopen_expense_report', 'mark_expense_report_paid',

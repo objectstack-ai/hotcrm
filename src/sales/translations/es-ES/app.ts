@@ -584,13 +584,6 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         director_signoff: { label: 'Visto Bueno del Director de Ventas' },
       },
     },
-    opportunity_approval_on_create: {
-      label: 'Aprobación de Grandes Oportunidades (al crear)',
-      approvals: {
-        manager_review: { label: 'Revisión del Gerente de Ventas' },
-        director_signoff: { label: 'Visto Bueno del Director de Ventas' },
-      },
-    },
     opportunity_qualification_approval: {
       label: 'Aprobación de Calificación de la Oportunidad',
       approvals: {
