@@ -346,11 +346,8 @@ export const jaJP: TranslationData = {
         terms: { label: '条件・有効期限' },
         address: { label: '住所' },
         system: { label: 'システム' },
-        // quote.view.ts のフォームセクション名 (#1100)
+        // 印刷ページのセクション（`quote_print.page.ts`）。
         quote: { label: '見積書' },
-        totals: { label: '合計' },
-        quote_terms: { label: '契約条件' },
-        addresses_and_notes: { label: '住所と備考' },
       },
       _actions: {
         submit_quote_for_review: { label: 'レビューに提出', successMessage: '見積 {{ record.name }} をレビューに提出しました。' },

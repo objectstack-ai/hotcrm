@@ -347,11 +347,8 @@ export const esES: TranslationData = {
         terms: { label: 'Términos y Vigencia' },
         address: { label: 'Direcciones' },
         system: { label: 'Sistema' },
-        // Nombres de sección del formulario en quote.view.ts (#1100)
+        // La sección de la página de impresión (`quote_print.page.ts`).
         quote: { label: 'Cotización' },
-        totals: { label: 'Totales' },
-        quote_terms: { label: 'Términos' },
-        addresses_and_notes: { label: 'Direcciones y Notas' },
       },
       _actions: {
         submit_quote_for_review: { label: 'Enviar a Revisión', successMessage: 'Cotización {{ record.name }} enviada a revisión.' },

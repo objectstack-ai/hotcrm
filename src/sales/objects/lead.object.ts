@@ -17,11 +17,11 @@ import { personName, personNameSource } from './_person-name';
  *   - The field's own `options` are what the COLUMN may hold: the authorable
  *     set plus {@link DUPLICATE_OF_TYPE_ERASED}, a tombstone no author writes.
  *
- * The form spreads the authorable set (`src/sales/views/lead.view.ts`) and the
- * field spreads it too, then appends the tombstone, so the tombstone is
- * unpickable BY CONSTRUCTION rather than by a hand-maintained exclusion list: a
- * third authorable object type added here reaches the form automatically, and
- * the tombstone never does.
+ * The field spreads the authorable set, then appends the tombstone with its
+ * own `visibleWhen` (#2820), so the tombstone is unpickable BY CONSTRUCTION
+ * rather than by a hand-maintained exclusion list: a third authorable object
+ * type added here reaches the picker automatically, and the tombstone is
+ * offered only on a lead that already holds it.
  *
  * Not a shared `picklist`: one field holds the full list, and the subset the
  * form offers is not a field's option set at all, so neither half has a second
@@ -76,7 +76,9 @@ export const Lead = ObjectSchema.create({
     // gone, this section is where a rep sees the verdict and the record it
     // repeats before pressing Convert Lead, on the first screen. On a clean
     // lead every field in it is empty, so the default page draws no section.
-    // The lead form is unaffected: `lead.view.ts` enumerates its own sections.
+    // On 19 the New and Edit dialogs follow these groups too (#2820); there the
+    // section's fields stay hidden until the reason is Duplicate or the intake
+    // check has flagged the lead (each field's `visibleWhen`).
     { key: 'duplicates',   label: 'Duplicate Management', icon: 'copy', collapse: 'expanded' },
     { key: 'company_info', label: 'Company Information', icon: 'building' },
     { key: 'contact_info', label: 'Contact Information', icon: 'phone' },
@@ -417,34 +419,45 @@ export const Lead = ObjectSchema.create({
     // to Converted without it is refused by the `converted_only_by_conversion`
     // validation instead, and a write that sets it without the account and
     // the contact Convert Lead creates is refused by
-    // `converted_flag_only_by_conversion` (#2219) — the Details tab's
-    // Converted switch included, which stays drawn for that reason: the
-    // refusal names Convert Lead, and this column stays writable for the flow.
+    // `converted_flag_only_by_conversion` (#2219), and this column stays
+    // writable for the flow.
+    //
+    // `uiReadonly` on the five conversion columns (#2820): only Convert Lead
+    // writes them, so no console surface offers them to a person — not the
+    // New and Edit dialogs, which on 19 lay the lead out by its field groups
+    // instead of the retired internal form that left them out, and not the
+    // Details tab's inline edit. It is a console hand lock only: the flow, the
+    // API and imports still write them, judged by the two validations above.
     is_converted: Field.boolean({
       label: 'Converted',
       defaultValue: false,
       group: 'conversion',
       trackHistory: true,
+      uiReadonly: true,
     }),
 
     converted_account: Field.lookup('crm_account', {
       label: 'Converted Account',
       group: 'conversion',
+      uiReadonly: true,
     }),
 
     converted_contact: Field.lookup('crm_contact', {
       label: 'Converted Contact',
       group: 'conversion',
+      uiReadonly: true,
     }),
 
     converted_opportunity: Field.lookup('crm_opportunity', {
       label: 'Converted Opportunity',
       group: 'conversion',
+      uiReadonly: true,
     }),
 
     converted_date: Field.datetime({
       label: 'Converted Date',
       group: 'conversion',
+      uiReadonly: true,
     }),
 
     // Address (using new address field type)
@@ -490,25 +503,40 @@ export const Lead = ObjectSchema.create({
     }),
 
     // Follow-up & disqualification tracking
+    // Not asked on create (#2820): `lead_assignment` stamps it on insert from
+    // the rating, so a value typed at creation is overwritten. A rep still
+    // moves it later, on Edit, inline or by dragging on the Lead Calendar.
     next_followup_date: Field.date({
       label: 'Next Follow-up Date',
       group: 'qualification',
+      showOnCreate: false,
     }),
 
     // NOT `readonly` (#592) — see the long note on
     // `crm_account.last_activity_date`. The activity bubble writes this from
     // another object's hook, and a readonly field is stripped from any
     // non-system write whose caller supplied the key (#2948), so every bubble
-    // into this column was silently discarded.
+    // into this column was silently discarded. `uiReadonly` (#2820) is the
+    // console-only lock that leaves the bubble writing: no person types it.
     last_contacted_date: Field.datetime({
       label: 'Last Contacted',
       group: 'qualification',
+      uiReadonly: true,
     }),
 
+    // Shown, and asked for, once the status is Unqualified (#2820: the rule
+    // the retired internal form carried, now the field's own, so the New and
+    // Edit dialogs and the Details tab all read it). `requiredWhen` marks the
+    // field in the dialog; `disqualification_reason_required` below stays the
+    // invariant that refuses the write. The second clause keeps a stored
+    // reason on screen after the lead leaves Unqualified, as the Details tab
+    // showed it before the field had a rule.
     disqualification_reason: Field.select({
       label: 'Disqualification Reason',
       group: 'qualification',
       description: 'Required when status is Unqualified',
+      visibleWhen: P`(has(record.status) && record.status == "unqualified") || (has(record.disqualification_reason) && !isBlank(record.disqualification_reason))`,
+      requiredWhen: P`has(record.status) && record.status == "unqualified"`,
       options: [
         { label: 'Not a Fit',         value: 'not_a_fit' },
         { label: 'No Budget',         value: 'no_budget' },
@@ -547,13 +575,34 @@ export const Lead = ObjectSchema.create({
     // plus `duplicate_status == "confirmed"`, both of which a tombstoned lead
     // still satisfies — so the verdict a reviewer recorded survives the erasure
     // instead of being deleted as a side effect of someone else's GDPR request.
+    //
+    // Shown once the reason is Duplicate, and on a lead the intake check
+    // already flagged (#2820): the dialog rule the retired internal form
+    // carried, widened by the flag so the Details tab and the Suspected
+    // Duplicates review keep showing the link the hook wrote.
+    // `requiredWhen` marks it in the dialog;
+    // `duplicate_disqualification_requires_survivor` stays the invariant.
     duplicate_of_type: Field.select({
       label: 'Duplicate Of',
       group: 'duplicates',
       description: 'Which object holds the surviving record this lead repeats.',
+      visibleWhen: P`(has(record.disqualification_reason) && record.disqualification_reason == "duplicate") || (has(record.duplicate_status) && !isBlank(record.duplicate_status))`,
+      requiredWhen: P`has(record.disqualification_reason) && record.disqualification_reason == "duplicate"`,
       options: [
         ...DUPLICATE_OF_TYPE_AUTHORABLE_OPTIONS,
-        { label: 'Erased Record', value: DUPLICATE_OF_TYPE_ERASED },
+        // The picker offers the AUTHORABLE half only (#1164): offering the
+        // tombstone would let a reviewer close a lead as a duplicate of
+        // nothing while satisfying every rule above. The retired internal form
+        // narrowed its options for that; since #2820 this option's own
+        // `visibleWhen` does, so a person sees it only on a lead that already
+        // holds it, where it labels the value. It narrows the picker and
+        // nothing else: the server reads it over the record being written, so
+        // the hook's write of `erased` holds it TRUE and is never refused.
+        {
+          label: 'Erased Record',
+          value: DUPLICATE_OF_TYPE_ERASED,
+          visibleWhen: P`has(record.duplicate_of_type) && record.duplicate_of_type == ${DUPLICATE_OF_TYPE_ERASED}`,
+        },
       ],
     }),
 
@@ -584,12 +633,14 @@ export const Lead = ObjectSchema.create({
     duplicate_of_lead: Field.lookup('crm_lead', {
       label: 'Duplicate Of Lead',
       group: 'duplicates',
+      visibleWhen: P`(has(record.duplicate_of_type) && record.duplicate_of_type == "crm_lead") || (has(record.duplicate_of_lead) && !isBlank(record.duplicate_of_lead))`,
       requiredWhen: P`has(record.duplicate_of_type) && record.duplicate_of_type == "crm_lead"`,
     }),
 
     duplicate_of_contact: Field.lookup('crm_contact', {
       label: 'Duplicate Of Contact',
       group: 'duplicates',
+      visibleWhen: P`(has(record.duplicate_of_type) && record.duplicate_of_type == "crm_contact") || (has(record.duplicate_of_contact) && !isBlank(record.duplicate_of_contact))`,
       requiredWhen: P`has(record.duplicate_of_type) && record.duplicate_of_type == "crm_contact"`,
     }),
 
@@ -597,10 +648,15 @@ export const Lead = ObjectSchema.create({
     // parallel sets of link fields: the intake hook writes `suspected` and only
     // ever when this is blank (lead.hook.ts), so a human's `confirmed` survives
     // every later write, and both states stay queryable off one column.
+    //
+    // Same visibility as `duplicate_of_type` (#2820); required once the reason
+    // is Duplicate, where the validation below asks for `confirmed`.
     duplicate_status: Field.select({
       label: 'Duplicate Status',
       group: 'duplicates',
       trackHistory: true,
+      visibleWhen: P`(has(record.disqualification_reason) && record.disqualification_reason == "duplicate") || (has(record.duplicate_status) && !isBlank(record.duplicate_status))`,
+      requiredWhen: P`has(record.disqualification_reason) && record.disqualification_reason == "duplicate"`,
       description:
         'Suspected = flagged automatically at intake. Confirmed = a human verified the match.',
       options: [

@@ -560,15 +560,17 @@ export const Contract = ObjectSchema.create({
     // changed and the payment plan is not re-planned.
     //
     // The reason and the amendment are what Change records: the last one
-    // here, every one in the field history with who and when. Neither is on
-    // the edit form (`../views/contract.view.ts`); a write that carries them
-    // IS a change, and `contract_form_and_change` holds it to the rules.
+    // here, every one in the field history with who and when. Neither is
+    // offered on a console editing surface (`uiReadonly`, #2820; until 19 the
+    // internal edit form left them out); a write that carries them IS a
+    // change, and `contract_form_and_change` holds it to the rules.
     change_reason: Field.textarea({
       label: 'Change Reason',
       group: 'change',
       maxLength: 2000,
       trackHistory: true,
       description: 'Why the contract was last changed. Written by Change.',
+      uiReadonly: true,
     }),
 
     change_amendment: Field.file({
@@ -576,6 +578,7 @@ export const Contract = ObjectSchema.create({
       group: 'change',
       trackHistory: true,
       description: 'The amendment the customer signed for the last change. Written by Change.',
+      uiReadonly: true,
     }),
 
     // What one Change asks for: the dialog's inputs, which the hook moves

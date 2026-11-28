@@ -262,9 +262,15 @@ export const Case = ObjectSchema.create({
     // Salesforce `FirstResponseDateTime` / Zendesk first reply time — NOT an
     // internal status change, which would report "responded" while the customer
     // is still waiting.
+    //
+    // `uiReadonly` (#2820): the hook is its single writer, so no console
+    // surface offers it to a person — the New and Edit dialogs lay the case out
+    // by its field groups on 19, and the retired internal form had left it
+    // out. A console-only lock: the hook's user-context write is untouched.
     first_response_date: Field.datetime({
       label: 'First Response Date',
       group: 'sla',
+      uiReadonly: true,
     }),
     
     resolution_time_hours: Field.number({
@@ -279,10 +285,12 @@ export const Case = ObjectSchema.create({
     // and re-derived — earlier only — by a priority change that tightens the
     // window (#2073). Not `readonly`: a service manager may legitimately
     // renegotiate a deadline, and no other write moves a value already there.
+    // Not asked on create (#2820): the hook stamps it from the priority.
     sla_due_date: Field.datetime({
       label: 'SLA Due Date',
       description: 'Set from the case priority and the account’s Customer Tier, in calendar hours: nights, weekends and holidays count.',
       group: 'sla',
+      showOnCreate: false,
     }),
     
     // Stamped by two writers, one per side of the clock stop (#2070): the
@@ -303,10 +311,14 @@ export const Case = ObjectSchema.create({
     // moved their user-context writer into a system sub-flow. So the open
     // question here is narrower than it was — it is purely about this field's
     // authoring surfaces, with no platform obstacle left to blame.
+    //
+    // Not asked on create (#2820), the one authoring surface settled here; the
+    // edit question above stays open.
     is_sla_violated: Field.boolean({
       label: 'SLA Violated',
       group: 'sla',
       defaultValue: false,
+      showOnCreate: false,
     }),
     
     // Escalation
@@ -362,10 +374,12 @@ export const Case = ObjectSchema.create({
     // harm #1434 was filed about, inverted onto user input. It is also
     // required whenever `is_escalated` flips true (the
     // `escalation_reason_required` validation below), so dropping it would
-    // reject the escalation outright.
+    // reject the escalation outright. Not asked on create (#2820): a new case
+    // is not escalated.
     escalation_reason: Field.textarea({
       label: 'Escalation Reason',
       group: 'escalation',
+      showOnCreate: false,
     }),
 
     // The owner the escalation hand-off took this case from — stamped only by
@@ -387,9 +401,17 @@ export const Case = ObjectSchema.create({
     // them (`resolved_by_article`), which the deflection measures do read.
     
     // Resolution
+    //
+    // Shown once the status says the case is being resolved (#2338 item 2),
+    // the rule the retired internal form carried and the field's own since
+    // #2820, so the New and Edit dialogs and the Details tab read it: a new
+    // case is `new`, and Status "Closed" needs a resolution
+    // (`resolution_required_for_closed`). The second clause keeps a written
+    // resolution on screen after a reopen. TOTAL (`has()` first).
     resolution: Field.markdown({
       label: 'Resolution',
       group: 'resolution',
+      visibleWhen: P`(has(record.status) && (record.status == "resolved" || record.status == "closed")) || (has(record.resolution) && !isBlank(record.resolution))`,
     }),
 
     /**
@@ -414,14 +436,19 @@ export const Case = ObjectSchema.create({
       label: 'Resolved by Article',
       group: 'resolution',
       description: 'Knowledge article that resolved this case — the deflection signal.',
+      // Not asked on create (#2820): the close-case screen asks for it.
+      showOnCreate: false,
     }),
 
 
     // Internal notes
+    // Not asked on create (#2820, #1428): staff prose written while working
+    // the case, inline on the record.
     internal_notes: Field.markdown({
       label: 'Internal Notes',
       group: 'system',
       description: 'Internal notes; not visible to the customer.',
+      showOnCreate: false,
     }),
     
     // Flags
