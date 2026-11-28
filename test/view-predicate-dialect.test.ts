@@ -222,8 +222,10 @@ describe('view predicates — the sweep itself', () => {
     // internal form carried moved onto its field, where
     // `test/object-validation-predicates.test.ts` sweeps it (field and option
     // `visibleWhen` alike), and the lead block at the bottom of this file
-    // reads it there. A view predicate authored again is swept here.
-    expect(authored, 'a view file authors a visibility predicate again — the sweep below covers it').toBeGreaterThanOrEqual(0);
+    // reads it there. The count is pinned at that zero: a view predicate
+    // authored again turns this red, and the author moves the pin and so
+    // turns the anti-vacuity bound below back on (`predicates.length >= authored`).
+    expect(authored, 'a view file authors a visibility predicate again: move this pin, the sweep below covers it').toBe(0);
     expect(predicates.length).toBeGreaterThanOrEqual(authored);
   });
 

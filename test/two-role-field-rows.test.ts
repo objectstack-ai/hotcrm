@@ -19,7 +19,7 @@ type Rec = Record<string, any>;
  * fields through View All or Modify All; each case below is one signed row:
  *
  *   - `finance_controller` + `project_member` reads the 14 cost fields and
- *     edits the rate card's cost rate;
+ *     edits the rate card's cost rate and the project's two links;
  *   - `system_admin` + `project_member` reads the 14 and edits the three
  *     writable ones; `system_admin` + `sales_rep` reads and edits the case's
  *     internal notes;
@@ -41,8 +41,8 @@ const COST = Object.keys(PSA_COST_FIELDS);
 const byObject = (object: string): string[] =>
   COST.filter((key) => key.startsWith(`${object}.`)).map((key) => key.slice(object.length + 1));
 
-const holder = (sets: string[]): Promise<Person> =>
-  signUpPerson(verify, `${sets.join('-')}-${++k}@two-role-field-rows.test`, { name: `Holder ${sets.join(' + ')}`, permissionSets: sets });
+const holder = (sets: string[], positions: string[] = []): Promise<Person> =>
+  signUpPerson(verify, `${sets.join('-')}-${++k}@two-role-field-rows.test`, { name: `Holder ${sets.join(' + ')}`, positions, permissionSets: sets });
 
 /** What the person reads of one record over REST. */
 const served = async (person: Person, object: string, id: string): Promise<Rec> => {
@@ -104,9 +104,19 @@ describe.each([
   });
 });
 
-describe('system_admin + project_member edits the project\'s opportunity and order links', () => {
+// Both leads edit the project on their own (`allowEdit` on `crm_project`), so
+// each row on the two links carries `editable: true`: a bare read row would
+// lock the edit. For finance the pair's edit is new against 18.6, which gave
+// it read only (disclosed in the changeset). Finance has no Modify All on the
+// project: its record reach is the `project_finance_edit_*` share to the
+// position that distributes the set (`src/psa/sharing/project.sharing.ts`),
+// so its holder sits in that position.
+describe.each([
+  ['system_admin', []],
+  ['finance_controller', ['crm_finance_controller']],
+] as const)('%s + project_member edits the project\'s opportunity and order links', (lead, positions) => {
   it.each(['crm_opportunity', 'crm_sales_order'])('clears %s', async (field) => {
-    const person = await holder(['system_admin', 'project_member']);
+    const person = await holder([lead, 'project_member'], [...positions]);
     const [project] = (await verify.rows('crm_project', {})).filter((p) => p.crm_opportunity);
     expect(project, 'fixture: a seeded project names its opportunity').toBeTruthy();
     if (field === 'crm_sales_order') {
@@ -114,8 +124,11 @@ describe('system_admin + project_member edits the project\'s opportunity and ord
       expect(order, 'fixture: the seed holds an order').toBeTruthy();
       await verify.hooks.run('crm_project', 'update', { id: project!.id, crm_sales_order: order!.id }, { as: admin });
     }
-    expect((await verify.rows('crm_project', { id: project!.id }))[0]![field], `fixture: the project names its ${field}`).toBeTruthy();
+    const before = (await verify.rows('crm_project', { id: project!.id }))[0]![field];
+    expect(before, `fixture: the project names its ${field}`).toBeTruthy();
     expect(await edits(person, 'crm_project', String(project!.id), field, null) ?? null).toBeNull();
+    // Put the link back, so the next lead's case finds the same seeded project.
+    await verify.hooks.run('crm_project', 'update', { id: project!.id, [field]: before }, { as: admin });
   });
 });
 
