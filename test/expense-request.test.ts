@@ -67,7 +67,7 @@ describe('the travel request is the expense module\'s, travel only (hotcrm#2578)
   });
 
   it('has one approval tier: the manager, falling back to the Finance Controllers, never a finance step', () => {
-    for (const name of ['expense_request_approval', 'expense_request_approval_on_create']) {
+    for (const name of ['expense_request_approval']) {
       const approvals = (flowNamed(name).nodes as Rec[]).filter((n) => n.type === 'approval');
       expect(approvals.map((n) => n.id), name).toEqual(['approver_review']);
       expect(approvals[0]!.config).toMatchObject({
@@ -333,8 +333,10 @@ describe('the start conditions open one request per submission (hotcrm#2578)', (
     expect(conditionHolds(verify, cond, { record: { status: 'submitted' }, previous: { status: 'draft' } })).toBe(true);
     expect(conditionHolds(verify, cond, { record: { status: 'submitted' }, previous: { status: 'submitted' } })).toBe(false);
     expect(conditionHolds(verify, cond, { record: { status: 'draft' }, previous: { status: 'draft' } })).toBe(false);
-    expect(conditionHolds(verify, startOf('expense_request_approval_on_create'), { record: { status: 'submitted' } })).toBe(true);
-    expect(conditionHolds(verify, startOf('expense_request_approval_on_create'), { record: { status: 'draft' } })).toBe(false);
+    // A request created already Submitted: the insert run of the same
+    // `record-after-write` flow, where the engine binds `previous` to null.
+    expect(conditionHolds(verify, cond, { record: { status: 'submitted' }, previous: null })).toBe(true);
+    expect(conditionHolds(verify, cond, { record: { status: 'draft' }, previous: null })).toBe(false);
   });
 });
 
@@ -368,7 +370,7 @@ describe('Project Delivery contributes the request\'s project (hotcrm#2581)', ()
   });
 
   it('the project path is one tier, its Project Manager by expression, an administrator when there is none', () => {
-    for (const name of ['expense_request_project_approval', 'expense_request_project_approval_on_create']) {
+    for (const name of ['expense_request_project_approval']) {
       const flow = flowNamed(name);
       expect((stackOf(PSA_ID).flows as Rec[]).map((f) => f.name), 'Project Delivery\'s own (hotcrm#2575)').toContain(name);
       const approvals = (flow.nodes as Rec[]).filter((n) => n.type === 'approval');
@@ -403,9 +405,10 @@ describe('two approvals for a travel request, never both (hotcrm#2581)', () => {
     const project = conditionHolds(verify, startOf('expense_request_project_approval'), vars);
     expect(manager !== project, `manager path ${manager}, project path ${project}`).toBe(true);
     expect(project).toBe(shape.crm_project === 'prj_1');
-    const born = { record: { status: 'submitted', ...shape } };
-    expect(conditionHolds(verify, startOf('expense_request_approval_on_create'), born)).toBe(manager);
-    expect(conditionHolds(verify, startOf('expense_request_project_approval_on_create'), born)).toBe(project);
+    // Created already Submitted: the insert run, `previous` bound to null.
+    const born = { record: { status: 'submitted', ...shape }, previous: null };
+    expect(conditionHolds(verify, startOf('expense_request_approval'), born)).toBe(manager);
+    expect(conditionHolds(verify, startOf('expense_request_project_approval'), born)).toBe(project);
   });
 
   it('neither starts on a draft, or on a re-save of a submitted one', () => {

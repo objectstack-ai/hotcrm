@@ -38,18 +38,20 @@ type Flow = Automation.Flow;
  *
  * ## Born submitted
  *
- * A record-change flow binds one event, so the flow has an insert twin for a
- * request created already Submitted (an agent filing and sending in one save).
+ * The flow binds `record-after-write`, so a request created already Submitted
+ * (an agent filing and sending in one save) opens its request on the insert
+ * run. On that run `previous` is null, so the `previous.status` term reads
+ * true and the entry is the status alone.
  */
 
 /**
- * Entry: a save that moves the request to Submitted. `previous.status` keeps
- * a write that does not change the status (a recall's restore, a re-save)
- * from opening a second request.
+ * Entry: a save that moves the request to Submitted, or creates it Submitted.
+ * `previous.status` keeps a write that does not change the status (a recall's
+ * restore, a re-save) from opening a second request; the insert run's null
+ * `previous` reads as a submission.
  */
 export const EXPENSE_REQUEST_SUBMITTED_NOW = P`has(record.status) && record.status == "submitted"
   && (!has(previous.status) || previous.status != "submitted")`;
-export const EXPENSE_REQUEST_BORN_SUBMITTED = P`has(record.status) && record.status == "submitted"`;
 
 /** No project on the request: the exact complement of `expense_request_project_approval`'s entry. */
 export const EXPENSE_REQUEST_NO_PROJECT_CONDITION = P`(!has(record.crm_project) || record.crm_project == null || record.crm_project == "")`;
@@ -84,7 +86,7 @@ export const ExpenseRequestApprovalFlow: Flow = {
       label: 'Start (travel request with no project submitted)',
       config: {
         objectName: 'crm_expense_request',
-        triggerType: 'record-after-update',
+        triggerType: 'record-after-write',
         condition: both(EXPENSE_REQUEST_SUBMITTED_NOW, EXPENSE_REQUEST_NO_PROJECT_CONDITION),
       },
     },
@@ -142,17 +144,4 @@ export const ExpenseRequestApprovalFlow: Flow = {
     { id: 'e_rejected_end', source: 'mark_rejected', target: 'end', type: 'default' },
     { id: 'e_draft_end', source: 'back_to_draft', target: 'end', type: 'default' },
   ],
-};
-
-/** Insert twin of {@link ExpenseRequestApprovalFlow}: a travel request created already Submitted. */
-export const ExpenseRequestApprovalOnCreateFlow: Flow = {
-  ...ExpenseRequestApprovalFlow,
-  name: 'expense_request_approval_on_create',
-  label: 'Travel Request Approval (on create)',
-  description: 'Approval intake for a travel request created already submitted (insert-time twin of expense_request_approval).',
-  nodes: ExpenseRequestApprovalFlow.nodes.map((n) =>
-    n.id === 'start'
-      ? { ...n, config: { ...n.config, triggerType: 'record-after-create', condition: both(EXPENSE_REQUEST_BORN_SUBMITTED, EXPENSE_REQUEST_NO_PROJECT_CONDITION) } }
-      : n,
-  ),
 };

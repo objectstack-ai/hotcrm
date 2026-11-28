@@ -213,7 +213,7 @@ describe('opportunity_amount_rollup would be a no-op over the seeds', () => {
 
 /**
  * The open board stays draggable (#1902). A deal born at or above
- * `LARGE_DEAL_AMOUNT` enters `opportunity_approval_on_create`, whose approval
+ * `LARGE_DEAL_AMOUNT` enters `opportunity_approval` on insert, whose approval
  * nodes lock the record — its kanban card refuses every drag. When nine of the
  * ten open seeded deals sat over the line, a fresh demo's board was frozen.
  * The ruling: exactly one deal per approval tier exhibits the flow, and every

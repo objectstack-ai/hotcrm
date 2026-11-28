@@ -204,13 +204,6 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         director_signoff: { label: 'Sales Director Sign-off' },
       },
     },
-    opportunity_approval_on_create: {
-      label: 'Large Deal Approval (on create)',
-      approvals: {
-        manager_review: { label: 'Sales Manager Review' },
-        director_signoff: { label: 'Sales Director Sign-off' },
-      },
-    },
     opportunity_qualification_approval: {
       label: 'Opportunity Qualification Approval',
       approvals: { qualification_review: { label: 'Qualification Review' } },

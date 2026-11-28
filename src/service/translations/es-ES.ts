@@ -379,7 +379,6 @@ export const esES: TranslationData = {
     // The escalation reason the automatic escalations store (#2494), at
     // `flows.<flow>.records.<node>.fields.<field>`.
     case_escalation: { records: { assign_senior_agent: { fields: { escalation_reason: 'Escalado automáticamente: prioridad crítica' } } } },
-    case_escalation_on_create: { records: { assign_senior_agent: { fields: { escalation_reason: 'Escalado automáticamente: prioridad crítica' } } } },
     case_sla_monitor: { records: { flag_breach: { fields: { escalation_reason: 'Escalado automáticamente: fecha límite SLA incumplida' } } } },
     escalate_case: {
       label: 'Escalar Caso',

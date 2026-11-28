@@ -494,10 +494,6 @@ export const en: TranslationData = {
       label: 'Timesheet Approval',
       approvals: { approver_review: { label: 'Project Manager Review' } },
     },
-    timesheet_approval_on_create: {
-      label: 'Timesheet Approval (on create)',
-      approvals: { approver_review: { label: 'Project Manager Review' } },
-    },
     project_budget_alert: { label: 'Project Budget Alert' },
     expense_report_project_approval: {
       label: 'Project Expense Report Approval',
@@ -508,12 +504,6 @@ export const en: TranslationData = {
     },
     expense_request_project_approval: {
       label: 'Project Travel Request Approval',
-      approvals: {
-        approver_review: { label: 'Project Manager Review' },
-      },
-    },
-    expense_request_project_approval_on_create: {
-      label: 'Project Travel Request Approval (on create)',
       approvals: {
         approver_review: { label: 'Project Manager Review' },
       },

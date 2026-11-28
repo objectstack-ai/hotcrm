@@ -41,9 +41,10 @@ type Flow = Automation.Flow;
  *
  * `pending` appears at exactly one moment — the field default, stamped as the
  * row is written — so the request is opened where it appears. ⛔ An afterUpdate
- * twin (the shape `opportunity_approval` needs, because a deal can GROW across
- * its threshold) would re-enter on every edit made while the lead sat pending
- * and open a second request for the same decision.
+ * binding (the shape `opportunity_approval` needs, whose `record-after-write`
+ * covers updates because a deal can GROW across its threshold) would re-enter
+ * on every edit made while the lead sat pending and open a second request for
+ * the same decision.
  *
  * ⇒ A lead that predates the arming keeps `not_required` and never enters, which
  * is REQ-0005 acceptance 4 holding by construction: arming the gate invalidates

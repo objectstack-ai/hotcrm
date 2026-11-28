@@ -10,7 +10,7 @@ import {
 } from './actions/index.js';
 import {
   ExpenseReportApprovalFlow,
-  ExpenseRequestApprovalFlow, ExpenseRequestApprovalOnCreateFlow,
+  ExpenseRequestApprovalFlow,
 } from './flows/index.js';
 import { Expense, ExpenseReport, ExpenseRequest, ExpenseRequestLine, ExpenseStandard } from './objects/index.js';
 import { expenseHook, expenseReportHook, expenseRequestHook, expenseRequestLineHook } from './objects/hooks.js';
@@ -31,14 +31,13 @@ export const expenseHooks = [expenseHook, expenseReportHook, expenseRequestHook,
 
 /**
  * This package's flows: the approval of an expense report with no project
- * and of a travel request with no project (hotcrm#2578), with the travel
- * request's insert twin. A report or a request on a project goes to its
+ * and of a travel request with no project (hotcrm#2578). A report or a request on a project goes to its
  * Project Manager through Project Delivery's flows (`src/psa/flows/`,
  * hotcrm#2575); each flow here starts only when the record names no project.
  */
 export const expenseFlows = [
   ExpenseReportApprovalFlow,
-  ExpenseRequestApprovalFlow, ExpenseRequestApprovalOnCreateFlow,
+  ExpenseRequestApprovalFlow,
 ];
 
 /** This package's actions — see {@link expenseHooks}. */
@@ -104,12 +103,12 @@ export const createHotCrmExpenseStack = (
     namespace: 'crm',
     // The ARTIFACT's version (ADR-0130 D6) — `test/docs-declared-versions.test.ts`
     // holds it, and the range below, to the app package's.
-    version: '6.6.0',
+    version: '6.7.0',
     type: 'module',
     description: "HotCRM expense module — expenses with their receipts, travel requests, the reports that send expenses to be approved, their payment back, and the company's expense standards.",
     engines: { protocol: '^18.6.0' },
     // The App package this module extends, and nothing else.
-    dependencies: { 'app.objectstack.hotcrm': '^6.6.0' },
+    dependencies: { 'app.objectstack.hotcrm': '^6.7.0' },
 
     /**
      * Project staff keep My Expenses and Reports to Approve, and their own
