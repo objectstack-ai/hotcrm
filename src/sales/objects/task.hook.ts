@@ -6,7 +6,10 @@ import type { HookApi } from './_hook-api';
 /**
  * Task lifecycle hook.
  *
- * - On `completed` transition, stamps `completed_date` and `progress_percent=100`.
+ * - On `completed` transition, stamps `completed_date`.
+ * - Keeps `progress_percent` in step with the status on every write
+ *   (hotcrm#2791): 100 on a Completed task, 0 on a Not Started one, the
+ *   owner's figure in between, and 0 when a task is reopened from Completed.
  * - Refuses (`VALIDATION_FAILED` / 400) when `reminder_date` is after `due_date`.
  * - Bubbles activity to the polymorphic parent (account `last_activity_date`,
  *   lead `last_contacted_date`).
@@ -106,7 +109,6 @@ const taskValidation: Hook = {
       if (!input.completed_date || !ctx.session?.isSystem) {
         input.completed_date = new Date().toISOString();
       }
-      if (typeof input.progress_percent !== 'number') input.progress_percent = 100;
     }
 
     // Reopening clears the stamp (#2338 item 9). A task moved from Completed
@@ -128,6 +130,27 @@ const taskValidation: Hook = {
       (typeof input.status === 'string' && input.status) ||
       (typeof previous?.status === 'string' && (previous.status as string)) ||
       undefined;
+
+    // Progress agrees with the status on every write (hotcrm#2791): a
+    // Completed task reads 100 and a Not Started one 0, whichever field the
+    // save names — a save of the percentage alone on such a task is corrected
+    // back, not refused. In between the owner's figure stands. Reopening a
+    // Completed task gives up the 100 the completion wrote (hotcrm#2768,
+    // ruling (a)): a percentage given in the same save is kept, the stored 100
+    // a form posts back unchanged is not a percentage given, and a completed
+    // task stored at another figure keeps it. The percentage never moves the
+    // status. Same rule as `project_task_rules` (`src/psa/objects/project_task.hook.ts`).
+    const figure = (v: unknown): number | null => (v == null || v === '' ? null : Number(v));
+    const storedProgress = figure(previous?.progress_percent);
+    const effProgress = 'progress_percent' in input ? figure(input.progress_percent) : storedProgress;
+    if (effStatus === 'completed') {
+      if (effProgress !== 100) input.progress_percent = 100;
+    } else if (effStatus === 'not_started') {
+      if (effProgress !== 0) input.progress_percent = 0;
+    } else if (previous?.status === 'completed') {
+      const given = 'progress_percent' in input && figure(input.progress_percent) !== storedProgress;
+      if (storedProgress === 100 && !given) input.progress_percent = 0;
+    }
     if (typeof effStatus === 'string') input.is_completed = effStatus === 'completed';
     const effDue =
       (typeof input.due_date === 'string' && input.due_date) ||

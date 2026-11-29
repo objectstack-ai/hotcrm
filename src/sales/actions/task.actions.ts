@@ -31,8 +31,8 @@ import { P } from '@objectstack/spec';
  *
  * `task_completion` (`src/sales/objects/task.hook.ts`) already stamps
  * everything that follows from the status: on the transition into
- * `completed` it sets `completed_date` to now, `progress_percent` to 100 when
- * the write did not supply one, and recomputes `is_completed`. ⛔ Do not add
+ * `completed` it sets `completed_date` to now, holds `progress_percent` at 100
+ * (hotcrm#2791), and recomputes `is_completed`. ⛔ Do not add
  * `completed_date` / `progress_percent` / `is_completed` to the patch. The hook
  * already writes them, and `completed_date` / `is_completed` are `readonly`, so
  * a caller-supplied value is stripped from a non-system write anyway. The same

@@ -79,11 +79,12 @@ The **renewal reminder is not one of them**. The daily renewal sweep files an or
 
 An open task carries a **Complete** button in two places: at the top of the task's own page, and on the task's row in the task list, beside the row's **⋯** menu. One click marks the task **Completed**; the completion date and the 100% progress follow from that, exactly as when you edit the status yourself (see below). A task that is already completed shows no button.
 
-**Complete** acts as you: it completes a task you are allowed to edit and no other. There is no confirmation and no Undo. To reopen a task, edit its status back; the completion date it was given stays on the record.
+**Complete** acts as you: it completes a task you are allowed to edit and no other. There is no confirmation and no Undo. To reopen a task, edit its status back: the completion date is cleared and the progress goes back to 0, unless you give a new percentage in the same save.
 
 ## What happens automatically
 
 - **Mark completed** → `is_completed` is set to true, `completed_date` is stamped to now, and `progress_percent` becomes 100. You don't have to set any of these manually.
+- **Progress follows the status** → a **Completed** task always shows 100% progress and a **Not Started** task 0%, also when only the progress is edited: the save goes through and the figure is put back. In between, the progress you enter stands. To record progress on a task that has not started, set it to **In Progress** first; the progress never changes the status.
 - **Past due** → if a task is past its due date and not completed, the system flags it as **overdue** (red badge in list views).
 - **Urgent alert** → creating or saving an *Urgent* task emails the owner.
 

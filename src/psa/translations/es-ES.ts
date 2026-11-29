@@ -291,7 +291,7 @@ export const esES: TranslationData = {
         },
         percent_complete: {
           label: 'Porcentaje completado',
-          help: 'Cuánto lleva hecho la tarea. Se pone en 100 cuando la tarea está Completada, y vuelve a 0 cuando sale de Completada.',
+          help: 'Cuánto lleva hecho la tarea. Siempre 100 en una tarea Completada y 0 en una No iniciada; entre medias, la cifra que usted indique. Vuelve a 0 cuando la tarea sale de Completada.',
         },
         actual_hours: { label: 'Horas reales' },
       },
