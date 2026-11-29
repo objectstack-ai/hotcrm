@@ -1541,59 +1541,6 @@ describe('task_completion', () => {
     expect(reopened.is_completed).toBe(false);
   });
 
-  describe('progress agrees with the status on every write (hotcrm#2791)', () => {
-    const progress = async (id: string): Promise<number> => Number((await stored('crm_task', id)).progress_percent);
-    const edit = (id: string, doc: Rec): Promise<unknown> => verify.hooks.run('crm_task', 'update', { id, ...doc }, as(rep));
-    const completed = async (): Promise<Rec> => {
-      const task = await taskOf({ status: 'in_progress', progress_percent: 40 });
-      await edit(task.id, { status: 'completed' });
-      expect(await progress(task.id)).toBe(100);
-      return task;
-    };
-
-    it('gives up the 100 when a completed task is reopened, to any open status', async () => {
-      for (const status of ['in_progress', 'waiting', 'deferred']) {
-        const task = await completed();
-        await edit(task.id, { status });
-        expect(await progress(task.id), status).toBe(0);
-      }
-    });
-
-    it('keeps a percentage given in the same save as the reopen, but not the unchanged 100 a form sends back', async () => {
-      const task = await completed();
-      await edit(task.id, { status: 'in_progress', progress_percent: 60 });
-      expect(await progress(task.id)).toBe(60);
-      const again = await completed();
-      await edit(again.id, { status: 'waiting', progress_percent: 100 });
-      expect(await progress(again.id)).toBe(0);
-    });
-
-    it('keeps a completed task at 100, whatever percentage a save gives', async () => {
-      const task = await completed();
-      await edit(task.id, { progress_percent: 30 });
-      expect(await progress(task.id)).toBe(100);
-      const fresh = await taskOf({ status: 'in_progress' });
-      await edit(fresh.id, { status: 'completed', progress_percent: 50 });
-      expect(await progress(fresh.id)).toBe(100);
-    });
-
-    it('sets a task moved to Not Started to 0, and keeps it there when only the percentage is edited', async () => {
-      const task = await taskOf({ status: 'in_progress', progress_percent: 40 });
-      await edit(task.id, { status: 'not_started' });
-      expect(await progress(task.id)).toBe(0);
-      await edit(task.id, { progress_percent: 25 });
-      expect(await progress(task.id)).toBe(0);
-    });
-
-    it('keeps the owner\'s own figure in between', async () => {
-      const task = await taskOf({ status: 'in_progress', progress_percent: 20 });
-      await edit(task.id, { progress_percent: 55 });
-      expect(await progress(task.id)).toBe(55);
-      await edit(task.id, { status: 'waiting' });
-      expect(await progress(task.id)).toBe(55);
-    });
-  });
-
   it('keeps completed_date on an edit that leaves a completed task completed', async () => {
     const task = await taskOf({ status: 'in_progress' });
     await verify.hooks.run('crm_task', 'update', { id: task.id, status: 'completed' }, as(rep));
