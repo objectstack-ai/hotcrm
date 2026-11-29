@@ -18,10 +18,11 @@ import { P } from '@objectstack/spec';
  * constant fields (`bodyExtra`); `app` is the console route segment a contract
  * opens in.
  *
- * `contract_print_page` is NOT the contract's default record page:
- * `contract_detail_page` holds that, so a contract still opens on its working
- * page. The door prints any record page of the object that declares `print`
- * (since 18.3.0, objectstack#26583).
+ * `contract_print_page` is NOT the contract's default record page: a contract
+ * opens on the platform's default record page, since a print page is never
+ * the page an object falls back to (objectstack PR #35461; #2740). The door
+ * prints any record page of the object that declares `print` (since 18.3.0,
+ * objectstack#26583).
  *
  * Printing moves no status. The printed copy is what goes out for signature;
  * what comes back is the Signed Copy (`signed_copy`), which the user uploads

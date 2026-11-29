@@ -540,10 +540,6 @@ export const jaJP: TranslationData = {
     },
   },
   pages: {
-    quote_detail_page: {
-      label: '見積詳細',
-      description: '見積のレコードページ：自動生成のレイアウトをそのまま使い、スロットは上書きしません。',
-    },
     quote_print_page: {
       label: '見積書ドキュメント',
       description: '印刷用の見積書：ヘッダー、顧客、見積明細、価格、条件。',
