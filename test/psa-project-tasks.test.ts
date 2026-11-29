@@ -90,7 +90,7 @@ describe('project_task_progress: Percent Complete follows the tasks, weighted by
     // The summary's own 999 h at 0 % would drag the figure down if counted.
     phase = await insert('crm_project_task', { crm_project: project.id, name: 'Build', planned_hours: 999, percent_complete: 0 }, pm.token);
     api = await insert('crm_project_task', { crm_project: project.id, name: 'API', parent_task: phase.id, planned_hours: 30, percent_complete: 0 }, pm.token);
-    ui = await insert('crm_project_task', { crm_project: project.id, name: 'UI', parent_task: phase.id, planned_hours: 20, percent_complete: 50 }, pm.token);
+    ui = await insert('crm_project_task', { crm_project: project.id, name: 'UI', parent_task: phase.id, planned_hours: 20, percent_complete: 50, status: 'in_progress' }, pm.token);
     // (40·100 + 10·100 + 30·0 + 20·50) / 100 = 60 %.
     expect(await percent(project.id)).toBe(60);
   });
@@ -103,8 +103,8 @@ describe('project_task_progress: Percent Complete follows the tasks, weighted by
 
   it('counts each task the same when none has planned hours', async () => {
     const flat = await insert('crm_project', { name: `Plan Flat ${++k}`, crm_account: account.id, kind: 'internal' }, pm.token);
-    await insert('crm_project_task', { crm_project: flat.id, name: 'Write the playbook', percent_complete: 30 }, pm.token);
-    await insert('crm_project_task', { crm_project: flat.id, name: 'Train the team', percent_complete: 60 }, pm.token);
+    await insert('crm_project_task', { crm_project: flat.id, name: 'Write the playbook', percent_complete: 30, status: 'in_progress' }, pm.token);
+    await insert('crm_project_task', { crm_project: flat.id, name: 'Train the team', percent_complete: 60, status: 'in_progress' }, pm.token);
     expect(await percent(flat.id)).toBe(45);
   });
 
@@ -276,6 +276,12 @@ describe('project_task_rules: Percent Complete agrees with the status on every w
     await update('crm_project_task', { id: t.id, status: 'not_started', percent_complete: 40 }, pm.token);
     expect(await pc(t.id)).toBe(0);
     expect(await pc((await add({ status: 'not_started', percent_complete: 25 })).id)).toBe(0);
+  });
+
+  it('reads 0 on a task created with no status, which starts Not Started', async () => {
+    const t = await add({ percent_complete: 30 });
+    expect((await task(t.id)).status).toBe('not_started');
+    expect(await pc(t.id)).toBe(0);
   });
 
   it('keeps a Not Started task at 0 when only the percentage is edited', async () => {
