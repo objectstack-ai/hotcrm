@@ -41,6 +41,13 @@ type Flow = Automation.Flow;
  * move is refused with "Contact is required"; the quote keeps its status and
  * the refusal is in the flow's run history. ⛔ The flow does not restate that
  * gate as an edge: the object owns it, once.
+ *
+ * The discount approval (#2751) stops it the same two ways, and only there:
+ * a quote over the discount line that no sales manager approved is refused by
+ * `discount_approval_before_presented`, and a quote whose approval is still
+ * pending is locked, so the printing rep's write is refused `RECORD_LOCKED`.
+ * Either way the PDF is filed and the quote keeps its status. A quote at or
+ * under the line, or approved for its discount, is presented as before.
  */
 export const QuotePrintPresentedFlow: Flow = {
   name: 'quote_print_presented',

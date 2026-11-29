@@ -5,7 +5,7 @@ import { CONTRACT_DRAFT_NODE_IDS } from '../../sales/flows/_contract-draft';
 
 // The discount ceiling is interpolated, never retyped: the number lives in
 // `_thresholds.ts` alone (#1711).
-import { QUOTE_DISCOUNT_CEILING } from '../../sales/objects/_thresholds';
+import { QUOTE_DISCOUNT_APPROVAL_PERCENT, QUOTE_DISCOUNT_CEILING } from '../../sales/objects/_thresholds';
 
 /**
  * 简体中文 (zh-CN) — the revenue module's own translations: every row whose
@@ -192,6 +192,9 @@ export const zhCN: TranslationData = {
         expiration_after_quote: {
           message: '失效日期必须晚于报价日期',
         },
+        discount_approval_before_presented: {
+          message: `折扣超过 ${QUOTE_DISCOUNT_APPROVAL_PERCENT}% 的报价单须经销售经理审批后才能标记为已提交。请点「提交审核」送审；已在审核中的报价单请先「修订」退回草稿，再重新提交审核。`,
+        },
         quote_status_progression: {
           message: '这次状态变更不在报价单的常规路径上：草稿 → 审核中 → 已提交 → 已接受。审核中也可以退回草稿或变为已拒绝，已提交可以变为已拒绝，已拒绝的报价单回到草稿。草稿、审核中或已提交可以变为已过期。已接受和已过期是最终状态。',
         },
@@ -229,6 +232,13 @@ export const zhCN: TranslationData = {
         crm_price_book: { label: '价格表', help: '本报价单各行的标价取自这本价格表。新建报价单时留空，即为标准价格表。' },
         subtotal: { label: '小计' },
         discount_amount: { label: '折扣金额' },
+        // Discount approval (#2751).
+        max_line_discount: { label: '最高行折扣 (%)', help: '本报价单各明细行中最深的折扣。' },
+        discount_approval_status: {
+          label: '折扣审批',
+          options: { not_required: '无需审批', pending: '待审批', approved: '已批准', rejected: '已驳回' },
+        },
+        approved_discount: { label: '已批准折扣 (%)', help: '销售经理在本报价单上批准的最深折扣。折扣再加深需要重新审批。' },
         tax: { label: '税额' },
         shipping_handling: { label: '运费及手续费' },
         payment_terms: { label: '付款条款' },
@@ -454,6 +464,13 @@ export const zhCN: TranslationData = {
     },
   },
   flows: {
+    // The discount approval a quote over the line is sent to (#2751).
+    quote_discount_approval: {
+      label: '报价单折扣审批',
+      approvals: {
+        manager_review: { label: '销售经理审核' },
+      },
+    },
     // An accepted quote's two automations (hotcrm#2558). The drafted
     // contract's provenance sentence is TEXT in the organization's language
     // (#2535), one per variant of the draft, at
