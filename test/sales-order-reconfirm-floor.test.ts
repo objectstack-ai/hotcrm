@@ -5,14 +5,17 @@ import type { VerifyStack } from '@objectstack/verify';
 import { hotcrmStack } from './helpers/verify-stack';
 
 /**
- * Confirming again refuses a Total Price below what the order has already
- * invoiced or received (hotcrm#2827), on the shipped app booted by
+ * Confirming refuses a Total Price below what the order has already invoiced
+ * or received (hotcrm#2827), on the shipped app booted by
  * `@objectstack/verify`.
  *
  * Since hotcrm#2826 a Confirmed order's amount is locked, so a lowered total
- * reaches Confirmed only by going back to Draft and confirming again. That
- * move, and only that move, is judged: a first confirm, and any edit of an
- * order already Confirmed, are not. The rules are the Order to Cash module's,
+ * reaches Confirmed only by going back to Draft and confirming again. The
+ * move Draft → Confirmed, and only that move, is judged, a first confirm
+ * included: a payment or an invoice can name an order still in Draft, so a
+ * never-confirmed order above its total is refused too (hotcrm#2839), while
+ * one with nothing invoiced or received passes. Edits of an order already
+ * Confirmed are not judged. The rules are the Order to Cash module's,
  * added to the order through its `objectExtensions` entry
  * (`src/o2c/extensions/sales-order.extension.ts`).
  */
@@ -82,7 +85,7 @@ beforeAll(async () => {
   account = await verify.hooks.run('crm_account', 'insert', { name: 'Reconfirm Floor Corp', type: 'customer', industry: 'technology' }, { as: admin });
 }, 180_000);
 
-describe('confirming again with a total below the order\'s figures (#2827)', () => {
+describe('confirming with a total below the order\'s figures (#2827, #2839)', () => {
   it('10,000 received, back in Draft at 8,000: confirming is refused and the order stays Draft; at 12,000 it confirms and Unpaid reads 2,000', async () => {
     const order = await confirmedOrder(10_000);
     await pay(order, 10_000);
@@ -130,10 +133,41 @@ describe('confirming again with a total below the order\'s figures (#2827)', () 
     expect([after.status, num(after.total_price)]).toEqual(['draft', 10_000]);
   }, 90_000);
 
-  it('a first confirm, with nothing invoiced or received, is not judged', async () => {
+  it('a first confirm with nothing invoiced or received passes', async () => {
     const order = await confirmedOrder(500);
     expect((await stored(order.id)).status).toBe('confirmed');
   }, 60_000);
+
+  it('a never-confirmed Draft order is judged on its first confirm, received or invoiced (#2839)', async () => {
+    const draftOrder = async (subtotal: number): Promise<Rec> => {
+      const res = await call('POST', '/data/crm_sales_order', {
+        name: `Reconfirm order ${++k}`, crm_account: account.id, order_date: today(), subtotal,
+      });
+      expect(res.status, JSON.stringify(res.body)).toBe(201);
+      const order = await stored(res.body.id ?? res.body.record?.id);
+      expect([order.status, num(order.total_price)], 'fixture: a Draft order at its subtotal').toEqual(['draft', subtotal]);
+      return order;
+    };
+
+    // A payment above the total, recorded while the order is still Draft.
+    const paid = await draftOrder(8_000);
+    await pay(paid, 10_000);
+    expect((await stored(paid.id)).status).toBe('draft');
+    refused(await patch(paid.id, { status: 'confirmed' }), RECEIVED);
+    expect((await stored(paid.id)).status).toBe('draft');
+
+    // An invoice above the total, the same way.
+    const invoiced = await draftOrder(5_000);
+    await invoice(invoiced, 9_000);
+    refused(await patch(invoiced.id, { status: 'confirmed' }), INVOICED);
+    expect((await stored(invoiced.id)).status).toBe('draft');
+
+    // Control: a payment below the total confirms the first time.
+    const covered = await draftOrder(12_000);
+    await pay(covered, 10_000);
+    const res = await patch(covered.id, { status: 'confirmed' });
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+  }, 120_000);
 
   it('an order already Confirmed below its figures is not judged on its next edit or its next move', async () => {
     const order = await confirmedOrder(10_000);

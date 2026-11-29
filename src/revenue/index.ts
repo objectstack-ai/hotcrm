@@ -21,7 +21,7 @@ import {
 import {
   opportunityLineItemHook, priceBookEntryHook, priceBookHook, productHook, quoteHook, quoteLineItemHook,
 } from './objects/hooks.js';
-import { QuoteDetailPage, QuotePrintPage } from './pages/index.js';
+import { QuotePrintPage } from './pages/index.js';
 import { RevenueTranslations } from './translations/index.js';
 import { RevenueFlowStepTranslations } from './translations/flow-steps.js';
 import { withFlowStepEnglish } from '../sales/translations/_flow-step-english.js';
@@ -189,10 +189,12 @@ export const createHotCrmRevenueStack = (
   // Its manual (#2327), over `src/revenue/docs/`. See the book's own note.
   books: [CrmRevenueManual],
   translations: [RevenueTranslations, withFlowStepEnglish(RevenueFlowStepTranslations, revenueFlows)],
-  // The quote's working page (explicit default) and its print page (#2312).
+  // The quote's print page (#2312), its only authored page: a quote opens on
+  // the platform's default record page, since a print page is never the page
+  // an object falls back to (objectstack PR #35461, in 19.0.0-next.2; #2740).
   // Print Quote's door, `POST /api/v1/print/records`, is mounted by the app
   // package (`src/sales/index.ts`), which Print Contract needs too (#2317).
-  pages: [QuoteDetailPage, QuotePrintPage],
+  pages: [QuotePrintPage],
 
   ...collections,
 });

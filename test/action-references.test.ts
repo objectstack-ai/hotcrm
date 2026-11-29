@@ -369,7 +369,7 @@ describe('record-page header action references resolve', () => {
     expect(
       pages.map((p) => p.name).sort(),
       'the shipped pages changed — re-aim this pin',
-    ).toEqual(['contract_detail_page', 'contract_print_page', 'quote_detail_page', 'quote_print_page']);
+    ).toEqual(['contract_print_page', 'quote_print_page']);
     expect(headers.map(({ page }) => page.name), 'a page authors a page:header again: the sweep above now reads it').toEqual([]);
     expect(bad, `header actions that resolve to nothing:\n  ${bad.join('\n  ')}`).toEqual([]);
   });
@@ -403,14 +403,15 @@ describe('record-page header action references resolve', () => {
   it('no record page authors its header, so the header reads every placed action', () => {
     // The lead, the deal and the case author no record page (#2686, #2740):
     // their header is the default one, which reads every placed action by
-    // construction. The quote's and the contract's shells still walk here.
+    // construction; nor do the quote and the contract since #2740. The walk
+    // still reaches the two print pages, which carry no header.
     expect(
       recordPages.filter((p) => ['crm_lead', 'crm_opportunity', 'crm_case'].includes(p.object)).map((p) => p.name),
     ).toEqual([]);
     expect(
       recordPages.map((p) => p.name),
       'the walk no longer reaches the record pages this suite holds',
-    ).toEqual(expect.arrayContaining(['quote_detail_page', 'contract_detail_page']));
+    ).toEqual(expect.arrayContaining(['quote_print_page', 'contract_print_page']));
     const bad = recordPages
       .filter((p) =>
         [...walk(p.regions), ...walk(p.slots)].some((c) => c.type === 'page:header' || c.type === 'record:quick_actions')

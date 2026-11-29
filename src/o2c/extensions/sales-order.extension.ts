@@ -46,16 +46,19 @@ import { leftOver, outstanding, planned, receivables } from './contract-account.
  * the contract's.
  */
 /**
- * Confirming again may not take the order's total below what it has already
+ * Confirming may not take the order's total below what it has already
  * invoiced or received (hotcrm#2827). Since hotcrm#2826 an order's amount
  * changes only while it is Draft, so a lowered total reaches Confirmed only
  * through this move; let through, Unpaid or Uninvoiced would sit at 0 over a
  * real overpayment and the payment plan would no longer add up.
  *
  * A transition gate (AGENTS.md rule 7): only the status move Draft →
- * Confirmed is judged, so an order already Confirmed, or one confirmed for the
- * first time (nothing invoiced or received yet), is untouched, and an order
- * that was confirmed below its figures before this rule keeps its status.
+ * Confirmed is judged, a first confirm included — a payment or an invoice can
+ * name an order still in Draft, so a never-confirmed order above its total is
+ * refused like a re-confirm (hotcrm#2839); one with nothing invoiced or
+ * received simply never trips it. An order already Confirmed is untouched, and
+ * an order that was confirmed below its figures before this rule keeps its
+ * status.
  * Judged on the status field until the Confirm button (hotcrm#2716) ships.
  *
  * The figures are this module's own summary fields, stored on the order, so

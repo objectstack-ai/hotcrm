@@ -16,10 +16,15 @@ import type { Page } from '@objectstack/spec/ui';
  *    `../actions/contract.actions.ts`), and archives the PDF as an attachment
  *    on the contract (`enable: { files: true }` on `crm_contract`).
  *
- * ⚠️ NOT the contract's default record page: `contract_detail_page`
- * (`./contract_detail.page.ts`) is, so a contract still opens on its working
- * page. A print page holds only the printable blocks
- * (`PRINTABLE_PAGE_COMPONENT_TYPES`; `os validate` refuses any other).
+ * ⚠️ NOT the contract's default record page, and it must not become one: a
+ * contract opens on the platform's default record page, which the console
+ * draws because a print page is never the record page an object falls back
+ * to (objectstack PR #35461, since 19.0.0-next.2). Until that release an
+ * empty record page was declared the default only to keep this page from
+ * opening as every contract's working page; it went with #2740. The door
+ * prints this page by name, at its named-page route. A print page holds only
+ * the printable blocks (`PRINTABLE_PAGE_COMPONENT_TYPES`; `os validate`
+ * refuses any other).
  *
  * Every block is printable. The `header` region repeats on every sheet, and
  * each sheet carries its page number.
