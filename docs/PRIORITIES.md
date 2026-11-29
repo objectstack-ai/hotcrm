@@ -1,4 +1,4 @@
-# HotCRM priorities — areas, grades and first touch
+# HotCRM priorities — areas, grades, first touch and the seat
 
 > Maintainer rulings, verbatim (2026-11-18): 「hotcrm 是典型的元数据项目，需要通盘考虑元数据项目的需求」 ·
 > 「分诊原则可以简化」 · 「hotcrm 早期是样板，实际已经是产品。」
@@ -78,3 +78,25 @@ the waiting cards are swept.
 | User docs | the manual and the in-product notes | `content/docs/` (three locales), `src/docs/` | in the same PR as the change users can see |
 | Release | release notes come from the changesets, never hand-written; marketplace listing text | `CHANGELOG.md`, `objectstack.manifest.json` | every release; no `v*` tag while unconsumed changesets remain (`release.yml` refuses the tag otherwise) |
 | Upgrade | from what to what, the platform version required, what the customer does (data backfill steps included) | the changeset's breaking-change section | every breaking change |
+
+## The seat — who runs this backlog
+
+> Moved here from the fleet's seat file for hotcrm (objectstack
+> `.claude/skills/pm-dispatch/references/lanes/hotcrm.md`) under the maintainer's ruling, verbatim
+> (2026-11-18 16:20Z): 「包括 hotcrm 每个仓库的规则都在自己仓库」. objectstack keeps only the mechanisms every
+> repository shares.
+
+- **One execution seat, `repo:hotcrm`.** It claims, dispatches, L1-reviews and lands in this repository. Its
+  current state lives on its seat post, ⛔ never in this file.
+- **A single-lane repository.** No `domain:*` label is set here; the seat does its own sweep, its own `type` and
+  its own first touch (the five answers above), per objectstack `cross-repo-coordination.md`, single-lane rule.
+- **Cross-repository mechanics stay in objectstack**, `cross-repo-coordination.md` rule 1 and the multi-lane
+  rule, ⛔ not restated here: how a platform-gap card is filed and linked back with `Blocked-by:`, the
+  `repo:hotcrm` seam label only on a real coordination card, and a platform card's `domain:*` set by objectstack
+  triage.
+- **The half-state patrol has no carrier here.** This repository has no `half-state-patrol.yml` workflow, so no
+  anchor issue, and the anchor read in objectstack's seat duties is always empty for it. The manual half
+  replaces it: before a new dispatch, read every open card in the lane, check whether the delivery PR of each
+  `pm:dispatched` card has merged or closed, and settle any half-state first. ⛔ No anchor is not an exemption.
+- **The pm state vocabulary is the same in every repository.** objectstack's `scripts/pm/ensure-pm-labels.sh`
+  creates it idempotently; running it against hotcrm is a landing step.
