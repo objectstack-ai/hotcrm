@@ -98,5 +98,7 @@ the waiting cards are swept.
   anchor issue, and the anchor read in objectstack's seat duties is always empty for it. The manual half
   replaces it: before a new dispatch, read every open card in the lane, check whether the delivery PR of each
   `pm:dispatched` card has merged or closed, and settle any half-state first. ⛔ No anchor is not an exemption.
-- **The pm state vocabulary is the same in every repository.** objectstack's `scripts/pm/ensure-pm-labels.sh`
-  creates it idempotently; running it against hotcrm is a landing step.
+- **The pm state vocabulary is the same in every repository.** A pm label the fleet adds is declared in this
+  repository's `.github/labels.yml`, the single source of its labels, by a PR to that file; the `label-sync`
+  workflow applies it when the PR lands. Running objectstack's `scripts/pm/ensure-pm-labels.sh` against hotcrm is
+  not a landing step.

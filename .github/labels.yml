@@ -21,7 +21,8 @@
 #   provenance  upstream:objectstack — blocked on / caused by the platform
 #   workflow    needs-user-decision / skip-changeset / docs-en-only
 #   pm state    pm:queue / pm:dispatched / pm:blocked / pm:on-hold /
-#               pm:awaiting-maintainer / pm:blocking / pm:epic / pm:retriage / pm:seat
+#               pm:awaiting-maintainer / pm:blocking / pm:epic / pm:retriage / pm:seat /
+#               pm:awaiting-merge / pm:mailbox
 #   routing     testing
 #   lifecycle   finding / stale
 #
@@ -167,6 +168,12 @@
 - name: "pm:seat"
   color: "ededed"
   description: ""
+- name: "pm:awaiting-merge"
+  color: "e07b63"
+  description: "PR only: landing waits on the maintainer's own review and merge (SKILL.md 复核 ②); never on an issue"
+- name: "pm:mailbox"
+  color: "c5def5"
+  description: "A project's cross-account mailbox PR — never merged, owes no CI, excluded from every ledger"
 
 
 # --- routing ---
