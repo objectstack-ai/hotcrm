@@ -130,6 +130,14 @@ const decided = async (quoteId: string, request: Rec, verb: 'approve' | 'reject'
   }, { timeout: 15_000, interval: 100 });
 };
 
+/**
+ * Each case waits on the approval's own writes (the request, its mirror on the
+ * quote, the decision's closing write) for up to 15 s, so a case gets twice
+ * that: a request that never opens fails on the wait's own message, not on the
+ * 5 s default.
+ */
+const CASE = { timeout: 30_000 };
+
 /** Long enough for an `async` rollup or a flow a stored write would have scheduled to land. */
 const settle = (): Promise<void> => new Promise((r) => setTimeout(r, 750));
 
@@ -149,7 +157,7 @@ const expectGate = (err: Rec | null): void => {
   expect(said.some((m) => typeof m === 'string' && m.includes(GATE_MESSAGE)), JSON.stringify(err)).toBe(true);
 };
 
-describe('no approver: a quote over the discount line is sent to a sales manager when submitted', () => {
+describe('no approver: a quote over the discount line is sent to a sales manager when submitted', CASE, () => {
   it('opens a request for the sales managers, and it is in their approvals Inbox', async () => {
     const id = await draftQuote(OVER);
     const request = await submitted(id);
@@ -191,7 +199,7 @@ describe('no approver: a quote over the discount line is sent to a sales manager
   });
 });
 
-describe('self-release: only a sales manager who is not the submitter lets the quote move on', () => {
+describe('self-release: only a sales manager who is not the submitter lets the quote move on', CASE, () => {
   it.each(['mark_quote_presented', 'reject_quote', 'revise_quote'])('refuses the submitter %s while the approval is pending', async (action) => {
     const id = await draftQuote(OVER);
     await submitted(id);
@@ -264,7 +272,7 @@ describe('self-release: only a sales manager who is not the submitter lets the q
   });
 });
 
-describe('price edits during review: the quote and its lines are held while the approval is pending', () => {
+describe('price edits during review: the quote and its lines are held while the approval is pending', CASE, () => {
   /** A rep's quote with one line at `lineDiscount`, submitted and waiting for its approval. */
   const heldQuote = async (headerDiscount: number, lineDiscount: number): Promise<{ id: string; line: Rec }> => {
     const id = await draftQuote(headerDiscount);
