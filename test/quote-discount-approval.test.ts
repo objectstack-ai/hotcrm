@@ -1,6 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { describe, it, expect, beforeAll, vi } from 'vitest';
+import { ExpressionEngine } from '@objectstack/formula';
 import type { VerifyStack } from '@objectstack/verify';
 import stack from './helpers/composed-stack';
 import { REFUSAL_CODES } from '../src/sales/objects/_refusal';
@@ -199,14 +200,35 @@ describe('no approver: a quote over the discount line is sent to a sales manager
 });
 
 describe('self-release: only a sales manager who is not the submitter lets the quote move on', CASE, () => {
-  // The control is the approval's record lock, pinned here through the action
-  // door the console posts to. The three buttons stay on the screen while the
-  // approval is pending; hiding them is #2850's.
   it.each(['mark_quote_presented', 'reject_quote', 'revise_quote'])('refuses the submitter %s while the approval is pending', async (action) => {
     const id = await draftQuote(OVER);
     await submitted(id);
     expectLocked(await refusalOf(run(id, action)), action);
     expect((await stored(id)).status).toBe('in_review');
+  });
+
+  // The control is the approval's record lock, pinned above through the
+  // action door the console posts to. Hiding the three buttons while the
+  // approval is pending is the courtesy half (#2850), pinned here.
+  it('does not offer Mark Presented, Reject or Revise while the approval is pending, and offers them once it is decided', () => {
+    const actions: Rec[] = (stack as Rec).actions ?? [];
+    const offered = (name: string, record: Rec): boolean => {
+      const result = ExpressionEngine.evaluate<boolean>(actions.find((a) => a.name === name)!.visible, {
+        user: { id: 'u1', positions: [] }, record, permissions: { crm_quote: { allowRead: true, allowEdit: true } } as never,
+      });
+      expect(result.ok, JSON.stringify(result)).toBe(true);
+      return (result as Rec).value === true;
+    };
+    // Every verdict the field declares, read off the object, plus an absent one
+    // (a quote saved before the field existed): only Pending hides the three.
+    const verdicts: string[] = (quoteObject.fields.discount_approval_status.options as Rec[]).map((o) => o.value);
+    expect(verdicts).toContain('pending');
+    for (const name of ['mark_quote_presented', 'reject_quote', 'revise_quote']) {
+      for (const verdict of verdicts) {
+        expect(offered(name, { status: 'in_review', discount_approval_status: verdict }), `${name} / ${verdict}`).toBe(verdict !== 'pending');
+      }
+      expect(offered(name, { status: 'in_review' }), `${name} / absent`).toBe(true);
+    }
   });
 
   it('a manager who submits their own quote is no approver of it: another manager decides', async () => {

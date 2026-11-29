@@ -51,8 +51,9 @@ one flow, one validation rule, the platform's lock.
   returns the quote to Draft.
 - `discount_approval_before_presented` on `crm_quote`: the move into Presented is refused for a quote above the line whose
   verdict is not Approved for at least its current discount — every door, the print flow included.
-- While Discount Approval is Pending, Mark Presented, Reject and Revise are refused by the approval lock (`RECORD_LOCKED`);
-  they stay on the screen. Hiding them while Pending is #2850, split out of this card.
+- While Discount Approval is Pending, Mark Presented, Reject and Revise are refused by the approval lock (`RECORD_LOCKED`),
+  which is the control. They are also hidden while Pending (each action's `visible`, #2850, split out of this card), a
+  courtesy only: called anyway, through the API for instance, the lock refuses them.
 - The four locale packs, the docs site (`content/docs/(product)/sales/quotes*.mdx`, the automation table) and the in-app
   Revenue manual (`src/revenue/docs/crm_revenue_quotes*.md`) say so.
 
