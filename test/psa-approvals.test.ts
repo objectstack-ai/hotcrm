@@ -633,8 +633,27 @@ describe('an expense report is not submitted on a locked, closed or cancelled pr
     await make(p.id, 'locked');
     await verify.hooks.run('crm_expense_report', 'delete', { id: other }, { as: consultant.token });
     expect(await verify.rows('crm_expense_report', { id: other })).toEqual([]);
-  });
+    // Its own budget for the reason given on the bulk clicks below: two
+    // submissions through the approval flow, a recall and a lift of the lock.
+    // Measured 1.8-2.0 s locally, 3.2-4.4 s on CI shard 2 (hotcrm#2849).
+  }, 15_000);
 
+  // A longer budget than the 5 s default because each case does three
+  // approvals' worth of work before its click (hotcrm#2849): two projects
+  // taken through initiation approval to Active, a travel request through its
+  // approval for the trip action, then one click that writes and submits
+  // three reports, each starting its approval flow. Measured locally
+  // (`--maxWorkers=2`, shared box): the trip cases took 2.1-2.4 s in the full
+  // file and 2.3-3.1 s alone (`-t`), the other two 1.6-1.9 s; the two project
+  // setups are about half of that, the click about a third, and the wait for
+  // the approval requests returns on its first poll, so nothing here waits on
+  // a loop. The same on `ee9fccd9f`, before the project task hook of
+  // hotcrm#2771 (2.1-2.4 s). On CI shard 2 the trip cases were 4.6 s on the
+  // commit that added them (`ee9fccd9f`), 3.7-5.0 s on main since, and
+  // failed at 5174, 5211 and 5426 ms on `019931ca` and `72326bed`: born under
+  // 0.5 s from the default, they cross it whenever the shard is loaded.
+  // Platform part: on 19.0.0-next.2 the same psa cases run 15-25 % slower
+  // than on 18.6.0 locally (objectstack-ai/objectstack#38303).
   it.each([
     ['submit_for_reimbursement', 'locked'],
     ['submit_for_reimbursement', 'closed'],
@@ -683,7 +702,7 @@ describe('an expense report is not submitted on a locked, closed or cancelled pr
       expect((await row('crm_expense', exp.id)).status).toBe('submitted');
       await vi.waitFor(async () => expect((await openRequests(sent.id)).length).toBe(1), { timeout: 15_000, interval: 100 });
     }
-  });
+  }, 15_000);
 
   it('keeps the flow\'s turn-back as the backstop for a project that locks or closes after the rule has read it', async () => {
     // The window is between the rule's read and the flow's. Opened here by
