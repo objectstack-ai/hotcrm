@@ -1,7 +1,6 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { describe, it, expect, beforeAll, vi } from 'vitest';
-import { ExpressionEngine } from '@objectstack/formula';
 import type { VerifyStack } from '@objectstack/verify';
 import stack from './helpers/composed-stack';
 import { REFUSAL_CODES } from '../src/sales/objects/_refusal';
@@ -200,27 +199,14 @@ describe('no approver: a quote over the discount line is sent to a sales manager
 });
 
 describe('self-release: only a sales manager who is not the submitter lets the quote move on', CASE, () => {
+  // The control is the approval's record lock, pinned here through the action
+  // door the console posts to. The three buttons stay on the screen while the
+  // approval is pending; hiding them is #2850's.
   it.each(['mark_quote_presented', 'reject_quote', 'revise_quote'])('refuses the submitter %s while the approval is pending', async (action) => {
     const id = await draftQuote(OVER);
     await submitted(id);
     expectLocked(await refusalOf(run(id, action)), action);
     expect((await stored(id)).status).toBe('in_review');
-  });
-
-  it('does not offer Mark Presented, Reject or Revise while the approval is pending, and offers them once it is decided', () => {
-    const actions: Rec[] = (stack as Rec).actions ?? [];
-    const offered = (name: string, record: Rec): boolean => {
-      const result = ExpressionEngine.evaluate<boolean>(actions.find((a) => a.name === name)!.visible, {
-        user: { id: 'u1', positions: [] }, record, permissions: { crm_quote: { allowRead: true, allowEdit: true } } as never,
-      });
-      expect(result.ok, JSON.stringify(result)).toBe(true);
-      return (result as Rec).value === true;
-    };
-    for (const name of ['mark_quote_presented', 'reject_quote', 'revise_quote']) {
-      expect(offered(name, { status: 'in_review', discount_approval_status: 'pending' }), name).toBe(false);
-      expect(offered(name, { status: 'in_review', discount_approval_status: 'approved' }), name).toBe(true);
-      expect(offered(name, { status: 'in_review', discount_approval_status: 'not_required' }), name).toBe(true);
-    }
   });
 
   it('a manager who submits their own quote is no approver of it: another manager decides', async () => {

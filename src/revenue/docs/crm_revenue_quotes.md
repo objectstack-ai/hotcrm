@@ -96,7 +96,7 @@ line's; at exactly 30% nothing changes.
   approves their own quote.
 - **While it waits, the quote and its lines are locked**: its discount, prices,
   lines and status cannot change, and **Mark Presented**, **Reject** and
-  **Revise** are not offered. The submitter takes it back with **Recall** on the
+  **Revise** are refused. The submitter takes it back with **Recall** on the
   approval, which returns it to **Draft**.
 - **Approved**: **Approved Discount %** records the discount the manager
   approved, and the quote can be presented. **Rejected**: it goes back to
