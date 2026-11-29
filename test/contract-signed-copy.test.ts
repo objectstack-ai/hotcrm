@@ -10,7 +10,6 @@ import { Contract } from '../src/sales/objects/contract.object';
 import { Quote } from '../src/revenue/objects/quote.object';
 import { hotcrmStack, signUpPerson, committedFile, today, type Person } from './helpers/verify-stack';
 import { dialogOffers } from './helpers/record-dialog';
-import { declaresPrint, printRoute, recordPageOpened, type PickablePage } from './helpers/record-page-pick';
 
 type Rec = Record<string, any>;
 
@@ -34,30 +33,36 @@ type Rec = Record<string, any>;
 
 // ───────────────────────────────────────────────────────── metadata ──
 
-type PageLike = PickablePage;
+type PageLike = { name?: string; type?: string; object?: string; isDefault?: boolean; apps?: unknown; print?: unknown };
 
 const pages = ((artifact as { packages?: { manifest?: { pages?: PageLike[] } }[] }).packages ?? [])
   .flatMap((pkg) => pkg.manifest?.pages ?? []);
 const contractPages = pages.filter((p) => p.type === 'record' && p.object === 'crm_contract');
 
-describe('the contract record page and its print page (#2317)', () => {
+/**
+ * Which page a contract opens on is the platform's rule, not this repo's:
+ * objectstack PR #35461 (merge `5bd72570d2`) made a print page never the page
+ * an object falls back to, and the platform's own
+ * `usePageAssignment.printPage-35250.test.tsx` pins this exact case, an object
+ * whose only page is a print page resolving to null so the record route draws
+ * the derived default. This repo does not re-model that pick (AGENTS.md Scope
+ * rules 2–3). The platform test's controls show the two ways a print page
+ * still opens as the record page — declared `isDefault`, or scoped by `apps`
+ * to the app the record opens in — so the facts pinned here are HotCRM's own
+ * metadata: the print page is the contract's only record page, it declares
+ * `print`, and it declares neither of those two.
+ */
+describe('the contract record page and its print page (#2317, #2740)', () => {
   it('authors one record page, the print page', () => {
     expect(contractPages.map((p) => p.name)).toEqual(['contract_print_page']);
   });
 
-  it('opens a contract on the default record page the platform derives, never the print page', () => {
-    // The console's pick (`usePageAssignment`, 19.0.0-next.2): no authored
-    // page applies, so the record route draws the derived default page.
-    expect(recordPageOpened(pages, 'crm_contract')).toBeNull();
-    expect(recordPageOpened(pages, 'crm_contract', 'app.objectstack.hotcrm')).toBeNull();
-  });
-
-  it('keeps the print page a print page: it declares print, is no default, and the door opens it by name', () => {
+  it('keeps the print page a print page: it declares print, is no default, and is scoped to no app', () => {
     const page = contractPages.find((p) => p.name === 'contract_print_page')!;
-    expect(declaresPrint(page)).toBe(true);
+    expect(page.print).toBeTypeOf('object');
+    expect(page.print).not.toBeNull();
     expect(page.isDefault).not.toBe(true);
     expect(page.apps).toBeUndefined();
-    expect(printRoute(page, 'crm_contract')).toBe('named-page');
   });
 
   it('prints the parties, term, value, billing, renewal and a signature block', () => {
