@@ -797,6 +797,14 @@ describe('a quote with a 90% line discount cannot reach `presented`', () => {
       .object('crm_quote_line_item')
       .insert({ ...LINE, crm_quote: q.id, discount: QUOTE_DISCOUNT_CEILING });
     await api().object('crm_quote').update({ status: 'in_review' }, { where: { id: q.id } });
+    // A line at the ceiling is above the discount-approval line (#2751), so
+    // the quote is presented once a manager has approved that discount: the
+    // verdict the approval writes, put there by a system write in this bare
+    // harness (no approval flow runs here; the approval itself is
+    // `test/quote-discount-approval.test.ts`'s). The ceiling refuses nothing.
+    await api().object('crm_quote').update(
+      { discount_approval_status: 'approved', approved_discount: QUOTE_DISCOUNT_CEILING }, { where: { id: q.id } },
+    );
     await api().object('crm_quote').update({ status: 'presented' }, { where: { id: q.id } });
 
     const after = await api().object('crm_quote').findOne({ where: { id: q.id } });
@@ -854,6 +862,10 @@ describe('a quote with a 90% line discount cannot reach `presented`', () => {
     // The QUOTE is not. Measured, and the reason the sentence in the docs is
     // "a line may never exceed" rather than "such a quote can never move".
     await gatedApi.object('crm_quote').update({ status: 'in_review' }, { where: { id: q.id } });
+    // The quote's OWN discount-approval gate (#2751) reads the line's discount
+    // through the quote's roll-up; with that approval recorded, the line's
+    // ceiling rule is still not consulted on the quote's write.
+    await gatedApi.object('crm_quote').update({ discount_approval_status: 'approved', approved_discount: 90 }, { where: { id: q.id } });
     await gatedApi.object('crm_quote').update({ status: 'presented' }, { where: { id: q.id } });
     const parent = await gatedApi.object('crm_quote').findOne({ where: { id: q.id } });
     expect(parent?.status).toBe('presented');

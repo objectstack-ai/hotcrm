@@ -198,6 +198,7 @@ describe('quote_print_presented — a quote over the discount line is presented 
     return vi.waitFor(async () => {
       const [request] = await verify.rows('sys_approval_request', { object_name: 'crm_quote', record_id: id, status: 'pending' });
       expect(request, 'no pending discount approval').toBeTruthy();
+      expect(request!.process_name).toBe('flow:quote_discount_approval');
       return request!;
     }, { timeout: 15_000, interval: 100 });
   };

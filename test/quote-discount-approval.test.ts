@@ -334,6 +334,19 @@ describe('price edits during review: the quote and its lines are held while the 
     expect(await linesOf(id)).toHaveLength(1);
   });
 
+  it('a manager can still delete a quote waiting for its approval: the quote, its lines and its request go', async () => {
+    // The platform's own carve-out from the line lock: deleting the held
+    // record removes its master-detail lines and cancels the pending request.
+    // Pinned here because the quote's line roll-up (`max_line_discount`) is
+    // recomputed as each line goes.
+    const { id, line } = await heldQuote(OVER, 0);
+    const res = await verify.apiAs(manager.token, 'DELETE', `/data/crm_quote/${id}`);
+    expect(res.status, await res.clone().text()).toBe(200);
+    expect(await verify.rows('crm_quote', { id })).toHaveLength(0);
+    expect(await verify.rows('crm_quote_line_item', { id: line.id })).toHaveLength(0);
+    expect(await requestsOf(id)).toHaveLength(0);
+  });
+
   it('control: once the approval is decided, the quote and its lines take edits again', async () => {
     const { id, line } = await heldQuote(OVER, 0);
     const [request] = await requestsOf(id);

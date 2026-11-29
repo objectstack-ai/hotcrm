@@ -49,11 +49,7 @@ type Flow = Automation.Flow;
  * (`approval.approved` / `approval.rejected`), and the approvers get the
  * request in theirs. This flow sends nothing of its own.
  *
- * `runAs: 'system'`, for the reasons `opportunity_approval` gives: the gate
- * must engage whoever (or whatever) set the quote In Review, and the closing
- * writes (`stamp_approved_discount`, `back_to_draft`) land on a record the
- * approval node held locked. The approval node still records the user whose
- * save started the run as the submitter.
+ * `runAs: 'system'`: the rationale is beside the declaration below.
  */
 
 /** Discount %, or the deepest line's, above the line. Total: an absent figure is no discount. */
@@ -79,6 +75,11 @@ export const QuoteDiscountApprovalFlow: Flow = {
   description: `When a quote whose discount, or any line's, is above ${QUOTE_DISCOUNT_APPROVAL_PERCENT}% is submitted for review: a sales manager approves or rejects it. Rejected goes back to Draft.`,
   type: 'record_change',
   status: 'active',
+  // Elevated for the reasons `opportunity_approval` gives: the gate must engage
+  // for a submission written by any writer, a user-less one included, and the
+  // closing writes land on a record the approval node held locked. The
+  // approval node still records the user whose save started the run as the
+  // submitter, so `excludeSubmitter` judges the person, not the platform.
   runAs: 'system',
   variables: [],
   nodes: [
