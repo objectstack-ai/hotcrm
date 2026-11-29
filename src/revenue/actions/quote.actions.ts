@@ -42,6 +42,21 @@ import { P } from '@objectstack/spec';
  * the grant. Every predicate is total: a page's first render holds no status,
  * which offers nothing.
  *
+ * # While a discount approval is pending (#2751, #2850)
+ *
+ * A quote over the discount line that is submitted for review waits for a
+ * sales manager (`quote_discount_approval`), and the approval locks it, so
+ * every write of its status is refused `RECORD_LOCKED` until the request is
+ * decided. Mark Presented, Reject and Revise are therefore not offered while
+ * Discount Approval reads Pending (each `visible`'s last term): the
+ * submitter takes a quote back with the approval's own Recall, which returns
+ * it to Draft. ⛔ Hiding them is the courtesy half, never the control: the
+ * lock refuses the same writes at every door, and
+ * `discount_approval_before_presented` (`quote.object.ts`) refuses to present
+ * an over-the-line quote no manager approved. An absent verdict (a quote
+ * saved before the field existed) reads as not pending, so those quotes keep
+ * their buttons.
+ *
  * # Wording
  *
  * Each success message names the quote by its title, its name (`{{ record.name }}`,
@@ -85,7 +100,8 @@ export const MarkQuotePresentedAction: Action = {
   patch: { status: 'presented' },
   locations: ['record'],
   variant: 'primary',
-  visible: P`has(record.status) && record.status == "in_review" && current_user.can("crm_quote", "edit")`,
+  visible: P`has(record.status) && record.status == "in_review" && current_user.can("crm_quote", "edit")
+    && (!has(record.discount_approval_status) || record.discount_approval_status != "pending")`,
   successMessage: 'Quote {{ record.name }} marked as presented.',
   refreshAfter: true,
 };
@@ -114,7 +130,8 @@ export const RejectQuoteAction: Action = {
   operation: 'update',
   patch: { status: 'rejected' },
   locations: ['record'],
-  visible: P`has(record.status) && (record.status == "in_review" || record.status == "presented") && current_user.can("crm_quote", "edit")`,
+  visible: P`has(record.status) && (record.status == "in_review" || record.status == "presented") && current_user.can("crm_quote", "edit")
+    && (!has(record.discount_approval_status) || record.discount_approval_status != "pending")`,
   successMessage: 'Quote {{ record.name }} rejected. Revise it to make a new offer.',
   refreshAfter: true,
 };
@@ -127,7 +144,8 @@ export const ReviseQuoteAction: Action = {
   operation: 'update',
   patch: { status: 'draft' },
   locations: ['record'],
-  visible: P`has(record.status) && (record.status == "in_review" || record.status == "rejected") && current_user.can("crm_quote", "edit")`,
+  visible: P`has(record.status) && (record.status == "in_review" || record.status == "rejected") && current_user.can("crm_quote", "edit")
+    && (!has(record.discount_approval_status) || record.discount_approval_status != "pending")`,
   successMessage: 'Quote {{ record.name }} is back at Draft.',
   refreshAfter: true,
 };
