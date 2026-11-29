@@ -68,6 +68,13 @@ priority.
 **Complete** on a task marks it done and stamps the completion date. Your open
 tasks are in **My Work → My Tasks**.
 
+A task's **Progress (%)** follows its status on every save: a **Completed** task
+reads 100 and a **Not Started** task 0, also when only the progress is edited
+(the save goes through and the figure is put back). In between, the progress you
+enter stands. Reopening a completed task clears its completion date and sets the
+progress back to 0, unless the same save gives a new progress. The progress never
+changes the status.
+
 ## Choosing the deal
 
 **Related Opportunity** on a task or an event never offers a lost deal. Once

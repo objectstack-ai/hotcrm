@@ -35,8 +35,12 @@ the project's **Percent Complete** is worked out from them.
   round in a circle.
 - **Milestone** marks a checkpoint, such as a go-live review. It is drawn as a
   diamond and usually has no planned hours.
-- **Completed** sets the task's **Percent Complete** to 100. A **Cancelled**
-  task stays on the plan but no longer counts.
+- **Completed** sets the task's **Percent Complete** to 100 and **Not Started**
+  sets it to 0, and each keeps its figure on every save, also when only the
+  percentage is edited (a drag on the Gantt): the save goes through and the
+  figure is put back. To record progress on a task that has not started, set
+  it to **In Progress** first. A percentage never changes the status. A
+  **Cancelled** task stays on the plan but no longer counts.
 - **Moving a task out of Completed** sets its **Percent Complete** back to 0,
   whichever status it moves to: the 100 was written by the system, and the
   estimate from before the task was completed is not restored automatically

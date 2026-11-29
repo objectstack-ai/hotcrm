@@ -224,6 +224,84 @@ describe('project_task_rules: a task moved out of Completed gives up its 100 % (
   });
 });
 
+describe('project_task_rules: Percent Complete agrees with the status on every write (hotcrm#2791)', () => {
+  let plan: Rec;
+
+  const task = async (id: string): Promise<Rec> => (await row('crm_project_task', id))!;
+  const pc = async (id: string): Promise<number> => Number((await task(id)).percent_complete);
+  const add = (doc: Rec): Promise<Rec> =>
+    insert('crm_project_task', { crm_project: plan.id, name: `Invariant ${++k}`, planned_hours: 10, ...doc }, pm.token);
+
+  beforeAll(async () => {
+    plan = await insert('crm_project', { name: `Plan Invariant ${++k}`, crm_account: account.id, kind: 'delivery' }, pm.token);
+  });
+
+  it('keeps a Completed task at 100 when only the percentage is edited (a Gantt drag), and answers the save with 100', async () => {
+    const t = await add({ status: 'completed' });
+    expect(await pc(t.id)).toBe(100);
+    // The Gantt's progress handle and an inline edit send the percentage alone.
+    const res = await verify.apiAs(pm.token, 'PATCH', `/data/crm_project_task/${t.id}`, { percent_complete: 40 });
+    const text = await res.clone().text();
+    expect(res.status, text).toBe(200);
+    // What the screen redraws from: the save's own answer carries the 100.
+    expect(text).toMatch(/"percent_complete":\s*100\b/);
+    expect(await pc(t.id)).toBe(100);
+    await update('crm_project_task', { id: t.id, percent_complete: 0 }, pm.token);
+    expect(await pc(t.id)).toBe(100);
+  });
+
+  it('keeps a task saved as Completed at 100 even when the same save gives another percentage', async () => {
+    const t = await add({ status: 'in_progress', percent_complete: 30 });
+    await update('crm_project_task', { id: t.id, status: 'completed', percent_complete: 60 }, pm.token);
+    expect(await pc(t.id)).toBe(100);
+    expect(await pc((await add({ status: 'completed', percent_complete: 20 })).id)).toBe(100);
+  });
+
+  it('brings a Completed task stored below 100 (a row from before hotcrm#2545) up to 100 on its next save', async () => {
+    const t = await add({ status: 'completed' });
+    const ql = verify.kernel.getService<Rec>('objectql');
+    await ql.getDriverForObject('crm_project_task').update(ql.resolveObjectName('crm_project_task'), t.id, { percent_complete: 80 });
+    expect(await pc(t.id)).toBe(80);
+    await update('crm_project_task', { id: t.id, description: 'Archive moved' }, pm.token);
+    expect(await pc(t.id)).toBe(100);
+  });
+
+  it('sets a task moved to Not Started to 0, from any status and whatever percentage the save gives', async () => {
+    for (const from of ['in_progress', 'on_hold', 'cancelled']) {
+      const t = await add({ status: from, percent_complete: 40 });
+      await update('crm_project_task', { id: t.id, status: 'not_started' }, pm.token);
+      expect(await pc(t.id), from).toBe(0);
+    }
+    const t = await add({ status: 'in_progress', percent_complete: 40 });
+    await update('crm_project_task', { id: t.id, status: 'not_started', percent_complete: 40 }, pm.token);
+    expect(await pc(t.id)).toBe(0);
+    expect(await pc((await add({ status: 'not_started', percent_complete: 25 })).id)).toBe(0);
+  });
+
+  it('keeps a Not Started task at 0 when only the percentage is edited', async () => {
+    const t = await add({ status: 'not_started' });
+    await update('crm_project_task', { id: t.id, percent_complete: 35 }, pm.token);
+    expect(await pc(t.id)).toBe(0);
+    expect((await task(t.id)).status).toBe('not_started');
+  });
+
+  it('keeps the owner\'s own figure in between', async () => {
+    const t = await add({ status: 'in_progress', percent_complete: 20 });
+    await update('crm_project_task', { id: t.id, percent_complete: 35 }, pm.token);
+    expect(await pc(t.id)).toBe(35);
+    await update('crm_project_task', { id: t.id, status: 'on_hold', percent_complete: 45 }, pm.token);
+    expect(await pc(t.id)).toBe(45);
+  });
+
+  it('lets one update move several tasks to Not Started at once, each at 0 (a predicate update)', async () => {
+    const a = await add({ status: 'in_progress', percent_complete: 30 });
+    const b = await add({ status: 'on_hold', percent_complete: 70 });
+    await predicateUpdate(verify, 'crm_project_task', { status: 'not_started' }, { id: { $in: [a.id, b.id] } }, pm.token);
+    expect(await pc(a.id)).toBe(0);
+    expect(await pc(b.id)).toBe(0);
+  });
+});
+
 describe('project_task_rules: the tree and the predecessors stay inside the project', () => {
   let a: Rec;
   let b: Rec;

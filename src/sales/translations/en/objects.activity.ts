@@ -60,7 +60,10 @@ export const activity: Record<string, ObjectTranslationData> = {
       recurrence_end_date: { label: 'Recurrence End Date' },
       is_completed: { label: 'Is Completed' },
       is_overdue: { label: 'Is Overdue' },
-      progress_percent: { label: 'Progress (%)' },
+      progress_percent: {
+        label: 'Progress (%)',
+        help: 'How far along the task is. Always 100 on a Completed task and 0 on a Not Started one; in between, the figure you give. Reopening a completed task sets it back to 0.',
+      },
       priority_rank: { label: 'Priority Rank' },
       reminder_sent: { label: 'Reminder Sent' },
       automation_key: { label: 'Automation Key', help: 'Which automation opened this task. Written by that automation; never edit.' },
