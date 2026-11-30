@@ -176,10 +176,10 @@ describe('the staging publish runs off the same tag push the release does (#1908
  * An agent session cannot push a tag (its git proxy refuses every push outside
  * its own branch), so v7.0.0 merged with neither. `release.yml` therefore also
  * runs on `workflow_dispatch`, creates the tag itself, and then does exactly
- * what the tag push does. Three facts make that route safe, and each is pinned:
- * it is the only new trigger, it passes the same guards a pushed tag passes,
- * and it reaches no secret but `GITHUB_TOKEN` — the staging and production
- * publish secrets stay in their own workflows.
+ * what the tag push does. Four facts make that route safe, and each is pinned:
+ * it is the only new trigger, it tags only a commit on `main`, it passes the
+ * same guards a pushed tag passes, and it reaches no secret but `GITHUB_TOKEN`
+ * — the staging and production publish secrets stay in their own workflows.
  */
 describe('release.yml can be dispatched to create the tag and the Release (#2865)', () => {
   const RELEASE = `${WORKFLOW_DIR}/release.yml`;
@@ -205,6 +205,23 @@ describe('release.yml can be dispatched to create the tag and the Release (#2865
     ).toEqual(['push', 'workflow_dispatch']);
   });
 
+  it('a dispatch tags only a commit on main, dispatched from main', () => {
+    const text = read(RELEASE);
+    const step = 'Refuse a dispatch that is not a release of main';
+    const start = text.indexOf(`- name: ${step}`);
+    const body = start === -1 ? '' : text.slice(start, text.indexOf('- name:', start + 1));
+    expect(
+      [
+        body.includes('refs/heads/main'),
+        body.includes('git merge-base --is-ancestor'),
+        stepIf(text, step),
+      ],
+      `${RELEASE}: step "${step}" must exist, refuse a ref other than main, refuse a commit ` +
+        'not on main, and run on dispatch. Without it a dispatch tags, builds and releases any ' +
+        'fetched commit with a contents: write token.',
+    ).toEqual([true, true, "github.event_name == 'workflow_dispatch'"]);
+  });
+
   it('a dispatched release passes the same guards a pushed tag does', () => {
     const guard = 'Refuse a tag with unconsumed changesets';
     expect(
@@ -215,7 +232,11 @@ describe('release.yml can be dispatched to create the tag and the Release (#2865
   });
 
   it('reaches no secret but GITHUB_TOKEN', () => {
-    const secrets = [...read(RELEASE).matchAll(/secrets\.([A-Za-z0-9_]+)/g)].map((m) => m[1]);
+    // Every mention of the `secrets` context, so `toJSON(secrets)` and
+    // `secrets['X']` count as reads too, not only `secrets.NAME`.
+    const secrets = [...read(RELEASE).matchAll(/\bsecrets\b(\.[A-Za-z0-9_]+)?/g)].map(
+      (m) => m[1]?.slice(1) ?? m[0],
+    );
     expect(
       [...new Set(secrets)],
       `${RELEASE} reads ${JSON.stringify(secrets)}. A dispatchable release must not reach the ` +

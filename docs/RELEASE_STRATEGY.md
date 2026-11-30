@@ -97,9 +97,8 @@ git push origin v7.0.0
 ```
 
 **A session that cannot push a tag dispatches `release.yml` on `main`** (an agent
-session's git proxy allows pushes to its own branch only, #2865). `version` is
-required; `commit` is the full SHA of the release commit, and defaults to the
-head of `main`:
+session's git proxy allows pushes to its own branch only, #2865). Both inputs are
+required: `version`, and `commit`, the full SHA of the release commit:
 
 ```bash
 gh workflow run release.yml --repo objectstack-ai/hotcrm --ref main \
@@ -109,8 +108,9 @@ gh workflow run release.yml --repo objectstack-ai/hotcrm --ref main \
 The run refuses a dispatch on any other branch, a commit not on `main`, and a
 tag that already exists at another commit; then it runs the same guards and
 build as the tag push, creates the annotated tag, and creates the Release.
-Pass `commit` whenever anything has merged since the release commit: the head
-of `main` then carries unconsumed changesets and the guard refuses it.
+`commit` has no default because the head of `main` is not always the release
+commit: a PR merged after it without a changeset passes both guards at the same
+version, and the tag would land on that PR instead.
 
 The tag it creates is pushed as `GITHUB_TOKEN`, and GitHub starts no workflow
 for that — so **the dispatch route does not publish staging**. The run's
