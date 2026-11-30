@@ -118,10 +118,10 @@ describe('time_entry_timesheet: a line finds or creates its timesheet', () => {
   });
 
   it('a timesheet already covering the date is used, whatever its period', async () => {
-    const month = await insert('crm_timesheet', { crm_project: projects.beta.id, period_start: '2026-12-01', period_end: '2026-12-31' }, consultant.token);
-    const line = await insert('crm_time_entry', { crm_project: projects.beta.id, entry_date: '2026-12-10', hours: 3 }, consultant.token);
+    const month = await insert('crm_timesheet', { crm_project: projects.beta.id, period_start: '2026-07-01', period_end: '2026-07-31' }, consultant.token);
+    const line = await insert('crm_time_entry', { crm_project: projects.beta.id, entry_date: '2026-07-10', hours: 3 }, consultant.token);
     expect(line.crm_timesheet).toBe(month.id);
-    expect((await sheetsOf(consultant, projects.beta.id)).map((s) => day(s.period_start)).sort()).toEqual(['2026-06-01', '2026-12-01']);
+    expect((await sheetsOf(consultant, projects.beta.id)).map((s) => day(s.period_start)).sort()).toEqual(['2026-06-01', '2026-07-01']);
   });
 
   it('a submitted timesheet for the date is not bypassed: the line is refused, and no second timesheet appears', async () => {
