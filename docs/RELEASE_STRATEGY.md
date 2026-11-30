@@ -79,6 +79,50 @@ The rest are matched by hand to the version it just wrote:
    `OS_CLOUD_API_KEY` from the environment and exits before doing any work if
    either is missing — see §Marketplace Publish below.
 
+## Tag and GitHub Release
+
+A `v<version>` tag on the merged release commit starts two workflows:
+[`release.yml`](../.github/workflows/release.yml) creates the GitHub Release
+from the version's `CHANGELOG.md` section, and
+[`publish-staging.yml`](../.github/workflows/publish-staging.yml) publishes to
+the staging marketplace. `release.yml`
+refuses a tag cut with unconsumed changesets or one that differs from
+`package.json`.
+
+**A maintainer pushes the tag:**
+
+```bash
+git tag -a v7.0.0 -m "Release v7.0.0" <release commit>
+git push origin v7.0.0
+```
+
+**A session that cannot push a tag dispatches `release.yml` on `main`** (an agent
+session's git proxy allows pushes to its own branch only, #2865). `version` is
+required; `commit` is the full SHA of the release commit, and defaults to the
+head of `main`:
+
+```bash
+gh workflow run release.yml --repo objectstack-ai/hotcrm --ref main \
+  -f version=7.0.0 -f commit=<full SHA of the release commit>
+```
+
+The run refuses a dispatch on any other branch, a commit not on `main`, and a
+tag that already exists at another commit; then it runs the same guards and
+build as the tag push, creates the annotated tag, and creates the Release.
+Pass `commit` whenever anything has merged since the release commit: the head
+of `main` then carries unconsumed changesets and the guard refuses it.
+
+The tag it creates is pushed as `GITHUB_TOKEN`, and GitHub starts no workflow
+for that — so **the dispatch route does not publish staging**. The run's
+summary says so and gives the command; unless staging already carries the
+version, dispatch the staging publish on the new tag:
+
+```bash
+gh workflow run publish-staging.yml --repo objectstack-ai/hotcrm --ref v7.0.0
+```
+
+Production is promoted by hand either way (`publish-production.yml`).
+
 ## Marketplace Publish
 
 The publish script is [`scripts/publish-marketplace.mjs`](../scripts/publish-marketplace.mjs). It is the preferred release path because it keeps marketplace package metadata in one place.

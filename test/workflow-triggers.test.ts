@@ -169,3 +169,57 @@ describe('the staging publish runs off the same tag push the release does (#1908
     ).toEqual(['workflow_dispatch']);
   });
 });
+
+/**
+ * The dispatch route to a tag and a GitHub Release (#2865).
+ *
+ * An agent session cannot push a tag (its git proxy refuses every push outside
+ * its own branch), so v7.0.0 merged with neither. `release.yml` therefore also
+ * runs on `workflow_dispatch`, creates the tag itself, and then does exactly
+ * what the tag push does. Three facts make that route safe, and each is pinned:
+ * it is the only new trigger, it passes the same guards a pushed tag passes,
+ * and it reaches no secret but `GITHUB_TOKEN` — the staging and production
+ * publish secrets stay in their own workflows.
+ */
+describe('release.yml can be dispatched to create the tag and the Release (#2865)', () => {
+  const RELEASE = `${WORKFLOW_DIR}/release.yml`;
+
+  /** The `if:` line of the named step, or null when the step runs unconditionally. */
+  const stepIf = (text: string, name: string): string | null | undefined => {
+    const lines = text.split('\n');
+    const i = lines.findIndex((l) => l.trim() === `- name: ${name}`);
+    if (i === -1) return undefined;
+    for (const line of lines.slice(i + 1)) {
+      if (/^\s*- (name|uses):/.test(line)) return null;
+      const m = /^\s+if:\s*(.+)$/.exec(line);
+      if (m) return m[1];
+    }
+    return null;
+  };
+
+  it('runs on the tag push and on dispatch, nothing else', () => {
+    expect(
+      eventsOf(read(RELEASE)),
+      `${RELEASE} declares ${JSON.stringify(eventsOf(read(RELEASE)))}. The tag push is the ` +
+        "maintainer's route; `workflow_dispatch` is the route for a session that cannot push a tag.",
+    ).toEqual(['push', 'workflow_dispatch']);
+  });
+
+  it('a dispatched release passes the same guards a pushed tag does', () => {
+    const guard = 'Refuse a tag with unconsumed changesets';
+    expect(
+      stepIf(read(RELEASE), guard),
+      `${RELEASE}: step "${guard}" is missing or conditional. It must run on both routes — a ` +
+        'dispatch that skips it tags a version whose notes leave changes out (#2655).',
+    ).toBeNull();
+  });
+
+  it('reaches no secret but GITHUB_TOKEN', () => {
+    const secrets = [...read(RELEASE).matchAll(/secrets\.([A-Za-z0-9_]+)/g)].map((m) => m[1]);
+    expect(
+      [...new Set(secrets)],
+      `${RELEASE} reads ${JSON.stringify(secrets)}. A dispatchable release must not reach the ` +
+        'marketplace publish secrets; staging is dispatched separately, production by hand.',
+    ).toEqual(['GITHUB_TOKEN']);
+  });
+});

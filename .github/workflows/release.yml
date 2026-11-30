@@ -4,6 +4,24 @@ on:
   push:
     tags:
       - 'v*.*.*'
+  # The route for a release whose tag nobody can push (#2865): an agent
+  # session's git proxy refuses every push outside its own branch, so v7.0.0
+  # merged with no tag and no GitHub Release. Dispatched on `main`, this run
+  # creates the tag itself and then does exactly what the tag push does.
+  # The tag it creates is pushed as `GITHUB_TOKEN`, which starts no workflow —
+  # so this run is not started twice, and `publish-staging.yml` is not started
+  # at all: the run's summary says how to dispatch it.
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to tag, without the v (must equal package.json at the commit)'
+        type: string
+        required: true
+      commit:
+        description: 'Full SHA of the commit on main to tag (default: the head of main)'
+        type: string
+        required: false
+        default: ''
 
 jobs:
   release:
@@ -12,12 +30,44 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: write
+    env:
+      # The tag this run releases: the pushed tag, or the one a dispatch creates.
+      TAG: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || github.ref_name }}
     
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          ref: ${{ github.event_name == 'workflow_dispatch' && (inputs.commit || github.sha) || '' }}
+
+      # The dispatch path picks its commit, so it proves the commit is a
+      # release of `main` before the guards below read its tree. A tag that
+      # already exists is accepted only where it already points, so a re-run
+      # after a failed release step finishes the job and moves no tag.
+      - name: Refuse a dispatch that is not a release of main
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if [ "${GITHUB_REF}" != "refs/heads/main" ]; then
+            echo "::error::Dispatch release.yml on main, not ${GITHUB_REF}."
+            exit 1
+          fi
+          if ! printf '%s' "${VERSION}" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::Version '${VERSION}' is not MAJOR.MINOR.PATCH (write it without the v)."
+            exit 1
+          fi
+          commit=$(git rev-parse HEAD)
+          if ! git merge-base --is-ancestor "${commit}" origin/main; then
+            echo "::error::Commit ${commit} is not on main."
+            exit 1
+          fi
+          existing=$(git rev-parse -q --verify "refs/tags/${TAG}^{commit}" || true)
+          if [ -n "${existing}" ] && [ "${existing}" != "${commit}" ]; then
+            echo "::error::Tag ${TAG} already exists at ${existing}, not at ${commit}."
+            exit 1
+          fi
       
       # A tag cut while changesets are still unconsumed ships a version whose
       # notes and number leave those changes out (#2655). Run
@@ -26,13 +76,13 @@ jobs:
         run: |
           left=$(find .changeset -maxdepth 1 -name '*.md' ! -name 'README.md' | sort)
           if [ -n "$left" ]; then
-            echo "::error::Tag ${GITHUB_REF_NAME} was cut with unconsumed changesets — run 'pnpm changeset version' and merge it before tagging:"
+            echo "::error::Tag ${TAG} was cut with unconsumed changesets — run 'pnpm changeset version' and merge it before tagging:"
             echo "$left"
             exit 1
           fi
           version=$(node -p "require('./package.json').version")
-          if [ "v${version}" != "${GITHUB_REF_NAME}" ]; then
-            echo "::error::Tag ${GITHUB_REF_NAME} does not match package.json version ${version}."
+          if [ "v${version}" != "${TAG}" ]; then
+            echo "::error::Tag ${TAG} does not match package.json version ${version}."
             exit 1
           fi
 
@@ -53,7 +103,7 @@ jobs:
       
       - name: Create Release Archive
         run: |
-          tar -czf hotcrm-${{ github.ref_name }}.tar.gz \
+          tar -czf hotcrm-${TAG}.tar.gz \
             dist/ \
             package.json \
             pnpm-lock.yaml \
@@ -68,19 +118,52 @@ jobs:
           node --input-type=module -e "
             import { readFileSync, writeFileSync } from 'node:fs';
             import { releaseNotesFromChangelog } from './scripts/lib/marketplace-release-notes.mjs';
-            const version = process.env.GITHUB_REF_NAME.replace(/^v/, '');
+            const version = process.env.TAG.replace(/^v/, '');
             const notes = releaseNotesFromChangelog(readFileSync('CHANGELOG.md', 'utf8'), version);
             if (!notes || !notes.text) { console.error('no CHANGELOG.md section for ' + version); process.exit(1); }
             writeFileSync('release_notes.md', notes.text + '\\n');
           "
           cat release_notes.md
       
+      # Only now, after every guard and the build have passed, does a
+      # dispatch create the tag — annotated, as a maintainer's tag is.
+      - name: Create the tag
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
+            echo "Tag ${TAG} already exists at $(git rev-parse HEAD); not re-creating it."
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git tag -a "${TAG}" -m "Release ${TAG}" HEAD
+          git push origin "refs/tags/${TAG}"
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
-          files: hotcrm-${{ github.ref_name }}.tar.gz
+          tag_name: ${{ env.TAG }}
+          files: hotcrm-${{ env.TAG }}.tar.gz
           body_path: release_notes.md
           draft: false
           prerelease: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # A tag pushed as GITHUB_TOKEN starts no workflow, so the staging
+      # publish a maintainer's tag push would have started has not run.
+      - name: Say how staging is published
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          {
+            echo "## ${TAG} tagged and released"
+            echo
+            echo "Tag \`${TAG}\` → \`$(git rev-parse HEAD)\`; GitHub Release created from the CHANGELOG.md section."
+            echo
+            echo "**Staging was not published by this run.** A tag created here starts no other workflow."
+            echo "Unless staging already carries ${TAG}, dispatch \`publish-staging.yml\` on the tag:"
+            echo
+            echo '```'
+            echo "gh workflow run publish-staging.yml --repo ${GITHUB_REPOSITORY} --ref ${TAG}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
