@@ -468,12 +468,15 @@ const opportunityValidationHook: Hook = {
     // a value a caller sends was replaced while the write answered 2xx. A USER
     // write (`ctx.user?.id`, the boundary every guard here draws) naming a
     // value other than the stage's is refused 400 VALIDATION_FAILED; the
-    // stage's own value, or no value, passes as before (the clone action, Convert
-    // Lead and the seeds all send the stage's value). `null` counts as no value.
+    // stage's own value, or no key at all, passes as before (the clone action,
+    // Convert Lead and the seeds all send the stage's value). An explicit
+    // `null` is a value other than the stage's and is refused too: the console
+    // never sends the key (`uiReadonly`), and a blank import cell arrives
+    // without it (measured, `test/opportunity-stage-moves.test.ts`).
     // The stage is read INPUT-FIRST, as the recompute reads it. Above the D3
     // stand-down so a predicate batch is judged row by row; below the
     // closed-deal freeze so a closed deal still answers 409 RECORD_LOCKED.
-    if (ctx.user?.id && input.probability !== undefined && input.probability !== null) {
+    if (ctx.user?.id && input.probability !== undefined) {
       const stageNow =
         typeof input.stage === 'string'
           ? input.stage
@@ -481,7 +484,7 @@ const opportunityValidationHook: Hook = {
             ? (previous.stage as string)
             : undefined;
       const expected = stageNow ? STAGE_PROBABILITY[stageNow] : undefined;
-      if (expected !== undefined && Number(input.probability) !== expected) {
+      if (expected !== undefined && (input.probability === null || Number(input.probability) !== expected)) {
         throw refuse(
           `probability ${String(input.probability)} does not match stage ${stageNow} (${expected}). Probability (%) follows the stage and cannot be set on its own. Leave it out, or move the deal to the stage that fits.`,
           'VALIDATION_FAILED',

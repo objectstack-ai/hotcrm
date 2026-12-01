@@ -176,7 +176,10 @@ describe('a closed deal keeps its stage (#2234)', () => {
  * is pinned above, in the off-path cases. A user write through the data API
  * that names a probability other than the stage's is refused 400
  * VALIDATION_FAILED, on update and on create; the stage's own value, or none,
- * is accepted as before. A closed deal keeps answering with its freeze.
+ * is accepted as before. An explicit `null` is a value other than the
+ * stage's and is refused like any other; the import door delivers a blank
+ * cell as no value, so a file with an empty Probability column imports. A
+ * closed deal keeps answering with its freeze.
  */
 describe('a write naming Probability (#2815)', () => {
   const REFUSED = { status: 400, code: 'VALIDATION_FAILED' };
@@ -229,6 +232,29 @@ describe('a write naming Probability (#2815)', () => {
       expect(created.status, created.text).toBe(201);
       expect((await stored(String(created.body.id))).probability).toBe(PROBABILITY.qualification);
     }
+  });
+
+  it.each(PEOPLE)('%s: an explicit null is refused on update and on create; leaving the key out is not', async (_label, key) => {
+    const deal = await dealAt('proposal');
+    const update = await send(people[key], 'PATCH', `/data/crm_opportunity/${deal.id}`, { probability: null, next_step: 'Null' });
+    expect({ status: update.status, code: update.body.code }, update.text).toEqual(REFUSED);
+    expect((await stored(deal.id)).probability).toBe(PROBABILITY.proposal);
+    const create = await send(people[key], 'POST', '/data/crm_opportunity', { ...newDeal(), probability: null });
+    expect({ status: create.status, code: create.body.code }, create.text).toEqual(REFUSED);
+    const omitted = await send(people[key], 'PATCH', `/data/crm_opportunity/${deal.id}`, { next_step: 'Omitted' });
+    expect(omitted.status, omitted.text).toBe(200);
+  });
+
+  it('the import door: a blank Probability cell imports at the stage’s value, another value is refused', async () => {
+    const csv = (name: string, probability: string) =>
+      `name,stage,amount,close_date,crm_account,probability\n${name},qualification,1000,2030-06-30,${accountId},${probability}\n`;
+    const name = `Stage Moves Import ${++k}`;
+    const blank = await send(people.admin, 'POST', '/data/crm_opportunity/import', { format: 'csv', csv: csv(name, '') });
+    expect({ status: blank.status, ok: blank.body.ok, errors: blank.body.errors }, blank.text).toEqual({ status: 200, ok: 1, errors: 0 });
+    const [row] = await verify.rows('crm_opportunity', { name });
+    expect(row?.probability).toBe(PROBABILITY.qualification);
+    const other = await send(people.admin, 'POST', '/data/crm_opportunity/import', { format: 'csv', csv: csv(`Stage Moves Import ${++k}`, '35') });
+    expect(other.body.results?.[0], other.text).toEqual(expect.objectContaining({ ok: false, code: 'VALIDATION_FAILED' }));
   });
 
   it('a closed deal still answers with its freeze, not this rule', async () => {
