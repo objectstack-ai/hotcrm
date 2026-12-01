@@ -198,6 +198,11 @@ const RUNTIME_TEST_FILES = [
   // contact refused on the direct doors, a moving edit and a system write,
   // translated for a zh-CN caller, beside the flow door's skip.
   'campaign-member-unique.test.ts',
+  // #2802 — `event_attendee_unique`: a second attendee row for the same
+  // contact, lead or user refused on the direct door, a moving edit and a
+  // system write, translated for a zh-CN caller; an edit that keeps the person
+  // and an External attendee are not refused.
+  'event-attendee-unique.test.ts',
 ];
 
 /**

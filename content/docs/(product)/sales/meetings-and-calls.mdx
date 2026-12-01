@@ -116,6 +116,8 @@ Each attendee row holds:
 
 A row must fill exactly the party its **Attendee Type** names, and nothing else: a *Contact* row needs a contact, an *External* row needs a name in **External Attendee**. An attendee pointing at nobody is rejected, and so is one whose type disagrees with the column that is filled — a row cannot claim to be a contact while naming an outside guest.
 
+**One row per person.** A meeting holds a contact, a lead or a colleague once. Adding the same person to the same meeting again, with **New** on the meeting's attendee tab, an import row or an API call, is refused with a message that names the person and the meeting, and nothing is saved; changing an attendee to a person already on the meeting is refused the same way. The message is translated: English, Simplified Chinese, Japanese and Spanish. **Log a Call** and **Log a Meeting** keep skipping a person named twice, as before. A person added once as a lead and once as a contact still holds two rows. *External* attendees are not checked for now, since two guests can share a name. A meeting that already held a duplicate before this rule keeps it, and both rows can still be edited; remove the extra row and the meeting's attendee count is right again.
+
 ### Deleting people and meetings
 
 - **Delete a person** (contact, lead or colleague) → their attendee rows go with them, and **the meeting itself survives** with its subject, times and outcome notes intact. This is what keeps a person deletable: before it worked this way, anyone who had ever attended a meeting could not be erased at all.
