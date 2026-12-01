@@ -313,11 +313,11 @@ export const zhCN: TranslationData = {
         },
         unpaid_amount: {
           label: '未回款',
-          help: '金额减去已回款，不低于 0。',
+          help: '总金额（已取消的订单为 0）减去已回款，不低于 0。',
         },
         uninvoiced_amount: {
           label: '未开票',
-          help: '金额减去已开票（已开具的发票），不低于 0。',
+          help: '总金额（已取消的订单为 0）减去已开票（已开具的发票），不低于 0。',
         },
         plan_differs: {
           label: '回款计划与订单金额不符',

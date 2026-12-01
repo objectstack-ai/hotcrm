@@ -11,6 +11,7 @@ import { ServiceDashboard } from './dashboards/index.js';
 import { ServiceApp, SALES_REP } from './apps/index.js';
 import { CrmServiceManual } from './books/index.js';
 import { CaseDataset } from './datasets/index.js';
+import { WebToCaseForm } from './forms/index.js';
 import { ServiceEmailTemplates } from './email-templates/index.js';
 import {
   CaseEscalationFlow, EscalateCaseFlow, CloseCaseFlow,
@@ -181,6 +182,8 @@ export const createHotCrmServiceStack = (
   apps: [ServiceApp],
   hooks: serviceHooks,
   views: [CaseViews, KnowledgeArticleViews],
+  // The public Web-to-Case form, a `form` item (ADR-0159, #2843).
+  forms: [WebToCaseForm],
   flows: serviceFlows,
   actions: [
     EscalateCaseAction, CloseCaseAction, ReopenCaseAction,

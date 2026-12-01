@@ -47,7 +47,7 @@
 | LEA-003 | 失格原因强制 | status=unqualified 必填 `disqualification_reason`;以 duplicate 失格必须指定幸存记录且人工确认 | `src/sales/objects/lead.object.ts`(validations) |
 | LEA-004 | 自动线索评分 | 未显式给分时按企业邮箱/电话/职位/行业/规模/营收加权计算 rating(1–5 整星) | `src/sales/objects/lead.hook.ts`(`lead_automation`) |
 | LEA-005 | 线索受理队列与派单 | 平台所有权队列(ADR-0142,#2395):`lead_intake` 队列成员为 `sales_rep`;分配规则 `lead_intake_assignment` 把无主线索按"未转化线索最少"(least_loaded)派给成员,无成员时线索无主留在队列里,成员点「认领」接手 | `src/sales/queues/lead.queue.ts`、`src/sales/assignment-rules/lead.assignment-rule.ts` |
-| LEA-006 | Web-to-Lead 公开表单 | 匿名表单 `/forms/contact-us`(`allowAnonymous`),hook 补访客默认值并剥离伪造的转化/归属/查重字段 | `src/sales/views/lead.view.ts`(`web_to_lead`)+ `src/sales/objects/lead.hook.ts` |
+| LEA-006 | Web-to-Lead 公开表单 | 匿名表单 `/forms/contact-us`(`allowAnonymous`),hook 补访客默认值并剥离伪造的转化/归属/查重字段 | `src/sales/forms/lead.form.ts`(`form` 项 `crm_lead.web_to_lead`,#2843)+ `src/sales/objects/lead.hook.ts` |
 | LEA-007 | 规范化与软性查重 | 邮箱小写化、公司名归一化(`company_normalized`);插入时按邮箱先查联系人后查线索,命中标 `suspected` | `src/sales/objects/lead.hook.ts`(`lead_duplicate_check`) |
 | LEA-008 | 已转换线索锁定 | 转化后除叙述字段外冻结,引用字段置空按"链接不可清除"报错(级联删除误报修复) | `src/sales/objects/lead.hook.ts`(`lead_automation`) |
 | LEA-009 | 鉴定合格自动建任务 | status 变为 qualified 时自动创建 +2 天到期的 high 跟进任务给线索 owner | `src/sales/objects/lead.hook.ts`(`lead_automation`) |
@@ -159,7 +159,7 @@
 | SVC-002 | 工单状态机 | 每个开放状态都可达 escalated 与 closed;resolved/closed 可重开;关闭必填 resolution | `src/service/objects/case.object.ts`(validations) |
 | SVC-003 | SLA 时限计算 | 每张工单首次落库时按「优先级 × 账户 tier」矩阵写 `sla_due_date`(日历小时;critical 各 tier 均 4 小时) | `src/service/objects/case.hook.ts`(`case_sla_defaults`)、`src/service/objects/_case-sla.ts` |
 | SVC-004 | 优先级排序落地 | `priority_rank`(critical=4…low=1,未知=0)供队列按紧急度排序,与任务侧哨兵一致 | `src/service/objects/case.hook.ts` |
-| SVC-005 | Web-to-Case 公开表单 | 匿名表单 `/forms/support`;hook 判定访客提交,补默认值并剥离 owner/升级/关闭/内部备注字段 | `src/service/views/case.view.ts`(`web_to_case`)+ `src/service/objects/case.hook.ts` |
+| SVC-005 | Web-to-Case 公开表单 | 匿名表单 `/forms/support`;hook 判定访客提交,补默认值并剥离 owner/升级/关闭/内部备注字段 | `src/service/forms/case.form.ts`(`form` 项 `crm_case.web_to_case`,#2843)+ `src/service/objects/case.hook.ts` |
 | SVC-006 | 关闭指标 | 关闭时打 `closed_date` 并计算 `resolution_time_hours`;`is_closed` 由状态派生 | `src/service/objects/case.hook.ts` |
 | SVC-007 | Critical 即时升级 | record 流(update+create 孪生):critical 工单自动标升级、置 escalated、通知升级前的 owner(critical 级);这次写入触发 `case_escalation_reassign`,把工单交给 `service_manager` 岗位中负载最轻的人(岗位无人时保留原 owner),原 owner 记入 `escalated_from` 并保留只读 | `src/service/flows/case-escalation.flow.ts` + `src/service/objects/_case-assignment.ts` |
 | SVC-008 | SLA 每小时违约扫描 | 过期未结工单标 `is_sla_violated`、升级并通知 owner(topic `case_sla_breach`) | `src/service/flows/case-sla-monitor.flow.ts` |

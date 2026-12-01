@@ -1,6 +1,6 @@
 ---
 title: Collection Plan — What Sales Sees After the Contract
-description: The payment plans planned from an order or a contract, the one a confirmed order gets, who may change them, and what Received, Open, Unpaid and Uninvoiced count.
+description: The payment plans planned from an order or a contract, the one a confirmed order gets, what cancelling an order does to them, who may change them, and what Received, Open, Unpaid and Uninvoiced count.
 order: 1
 # sources: the objects this doc documents. Build ignores unknown frontmatter keys.
 sources:
@@ -56,6 +56,18 @@ is, and the order shows **Payment Plan Differs** while it has plans that add
 up to anything other than its total: change, split or add plans until they
 match.
 
+## The plan of a cancelled order
+
+When an order becomes **Cancelled**, HotCRM takes its plan off the books:
+each milestone that has received nothing is deleted, and a milestone that
+has received part of its amount is lowered to what was received, so its
+**Open** reads zero. A milestone received in full stays as it is. The
+payments stay on the order and in the account's **Received**. When part of
+a milestone was received, the plan then adds up to less than the order's
+total, so the order shows **Payment Plan Differs**. A cancelled order is
+never reopened, so nothing brings the deleted milestones back; the
+**Cancel Order** button says so before you confirm.
+
 ## Who may change the plan
 
 Reps, sales managers and administrators add, change and remove the milestones
@@ -85,7 +97,10 @@ changes on the first of each month.
 
 **Follow-up → Overdue Payment Plans** lists the milestones whose **Planned
 Date** is before today and that still have an **Open** amount, the oldest
-first. **Open** can be filtered on in any list of payment plans.
+first. **Open** can be filtered on in any list of payment plans. A cancelled
+order leaves nothing here (its plan is trimmed, above). A milestone written
+by hand on a **Draft** order is listed like any other once its date passes:
+the draft may still be confirmed, so its plan is kept.
 
 ## Totals on the order
 
@@ -93,7 +108,8 @@ The order carries **Planned**, **Invoiced**, **Received**, **Unpaid** and
 **Uninvoiced**, in its **Pricing** section, over the milestones, invoices and
 payments that name the order. **Invoiced** counts issued invoices only.
 **Unpaid** is the order's **Total Price** minus **Received**, and
-**Uninvoiced** its total minus **Invoiced**, neither below zero. They leave
+**Uninvoiced** its total minus **Invoiced**, neither below zero; a
+**Cancelled** order owes nothing and reads zero in both. They leave
 the order when the module is disabled. Deal results count the order's own
 total, never these figures.
 

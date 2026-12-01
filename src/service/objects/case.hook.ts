@@ -120,7 +120,7 @@ const caseValidation: Hook = {
     // `escalation_reason` is pipeline, not a fact a submitter states about
     // themselves — the rule this branch declares — and every real writer is
     // staff-side (`case_escalation`, `case_sla_monitor`, the `escalate_case`
-    // screen flow). The public `web_to_case` form (`src/service/views/case.view.ts`)
+    // screen flow). The public `web_to_case` form (`src/service/forms/case.form.ts`)
     // collects exactly `supplied_name`, `supplied_email`, `subject`,
     // `description` and `type`, so nulling this drops nothing any guest
     // surface asks for. ⛔ The two `supplied_*` columns (#2190) are NOT

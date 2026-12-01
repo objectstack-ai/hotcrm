@@ -967,12 +967,11 @@ describe('page templates and record components stay inside their record context'
  * (`first_name: "Mira"`, `company: "Atlas Construction"`, `status: "contacted"`,
  * …), no console errors.
  *
- * Scope note: named forms under `formViews` are not checked here. The six
- * lead layout showcases that carried `data` blocks were deleted in #2725, so
- * the one named form left on `crm_lead` is the public `web_to_lead`, which
- * also declares `data`. The liveness rule does NOT flag a named form's block,
- * and a public form has no record in the route context, so the reasoning
- * above has not been measured for it; measure first if you plan to remove it.
+ * Scope note: no view carries a named form any more. The six lead layout
+ * showcases that carried `data` blocks were deleted in #2725, and the two
+ * public forms, `web_to_lead` and `web_to_case`, became `form` items in #2843
+ * (ADR-0159). A `form` item binds its object with `object`, and its schema
+ * refuses `data` by name, so the block this suite hunts cannot be written there.
  */
 describe('form views do not declare a dead data provider', () => {
   it('no view sets form.data', () => {

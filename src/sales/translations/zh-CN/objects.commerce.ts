@@ -136,7 +136,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       },
       cancel_sales_order: {
         label: '取消订单',
-        confirmText: '取消此订单？已取消的订单是最终状态：无法重新打开，其订单行也不能再更改。',
+        confirmText: '取消此订单？已取消的订单是最终状态：无法重新打开，其订单行也不能再更改。它的回款计划随之裁减：没有收到回款的节点会被删除，已收到部分回款的节点降为已回款金额。',
         successMessage: '订单 {{ record.name }} 已取消。',
       },
     },
@@ -146,7 +146,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       contract_same_account: { message: '关联合同必须属于本订单的所属客户。' },
       contract_same_account_check: { message: '这份合同属于另一个客户。订单只能关联其所属客户的合同：请选择该客户的合同，或清空关联合同。' },
       framework_quota_exceeded: { message: '这张订单使框架合同超出合同金额。' },
-      framework_quota_exceeded_check: { message: '加上这张订单，框架合同下的订单总额已超过合同金额。订单已保存；合同的剩余额度显示超出多少。' },
+      framework_quota_exceeded_check: { message: '算上这张订单，框架合同下的订单总额超过合同金额。订单已保存。剩余额度只计入已确认和已完成的订单：这张订单确认后，剩余额度会变为负数；如果它已确认，剩余额度已经是负数。' },
     },
     label: '订单',
     pluralLabel: '订单',

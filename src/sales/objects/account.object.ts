@@ -358,9 +358,12 @@ export const Account = ObjectSchema.create({
       },
     }),
 
+    // A head count is a count (#2882): `scale: 0` refuses a fraction, as the
+    // lead's `number_of_employees` does (#2814), and reads "250", not "250.00".
     number_of_employees: Field.number({
       label: 'Employees',
       min: 0,
+      scale: 0,
       group: 'financials',
     }),
 
