@@ -137,7 +137,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       },
       cancel_sales_order: {
         label: '注文をキャンセル',
-        confirmText: 'この注文をキャンセルしますか？キャンセルした注文は最終状態です。再開できず、明細も変更できなくなります。',
+        confirmText: 'この注文をキャンセルしますか？キャンセルした注文は最終状態です。再開できず、明細も変更できなくなります。入金計画も縮小されます。入金のないステップは削除され、一部入金済みのステップは入金済みの金額まで下げられます。',
         successMessage: '注文 {{ record.name }} をキャンセルしました。',
       },
     },
