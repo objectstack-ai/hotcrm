@@ -187,8 +187,6 @@ export const esES: TranslationData = {
         is_closed: { label: 'Está Cerrado' },
       },
       _views: {
-        // The public Web-to-Case form's heading (#2284), as `web_to_lead`.
-        web_to_case: { title: 'Contactar con Soporte' },
         all_cases: { label: 'Todos los Casos' },
         case_workflow: { label: 'Flujo de Servicio' },
         sla_calendar: { label: 'Calendario SLA' },
@@ -205,7 +203,8 @@ export const esES: TranslationData = {
         sla_at_risk: { label: '⏰ SLA en Riesgo' },
       },
       _sections: {
-        // La sección del formulario público de soporte (`formViews.web_to_case`, #1100).
+        // La sección del formulario público de soporte (el elemento `form`
+        // `crm_case.web_to_case`, src/service/forms/case.form.ts, #1100, #2843).
         how_can_we_help: {
           label: '¿Cómo podemos ayudarte?',
           description: 'Para una caída urgente, llama a la línea de soporte.',
@@ -289,6 +288,13 @@ export const esES: TranslationData = {
         nav_help_service: { label: 'Manual de Servicio' },
       },
     },
+  },
+  // `form` items (ADR-0159), keyed by the form's full name `OBJECT.KEY`. The
+  // public Web-to-Case form's heading (#2284), which `GET /forms/:slug` serves
+  // translated. Its section copy is the object's `_sections.how_can_we_help`
+  // (D8: the object-level default).
+  forms: {
+    'crm_case.web_to_case': { title: 'Contactar con Soporte' },
   },
   dashboards: {
     service_dashboard: {

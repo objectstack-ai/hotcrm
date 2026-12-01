@@ -2,6 +2,7 @@
 
 import { describe, it, expect } from 'vitest';
 import { CaseViews } from '../src/service/views/case.view';
+import { WebToCaseForm } from '../src/service/forms/case.form';
 import { Case } from '../src/service/objects/case.object';
 import { dialogFields, fieldShows, newRecordOf } from './helpers/record-dialog';
 
@@ -215,7 +216,9 @@ describe('crm_case create form — removal direction', () => {
     // reader is told the premise of this whole suite changed.
     const v = CaseViews as AnyRec;
     expect(v.form, 'an internal `form` steers nothing on 19 — the rules live on the fields').toBeUndefined();
-    expect(v.formViews?.default, 'no `formViews.default` either').toBeUndefined();
+    // No `formViews` at all since #2843: the one named form, the public
+    // Web-to-Case, is a `form` item (ADR-0159), and a record form is not one.
+    expect(v.formViews, 'no `formViews` either — a public form is a `form` item').toBeUndefined();
     expect(v.list?.addRecord, '`addRecord.formView` is read by no console code path — do not author it').toBeUndefined();
   });
 
@@ -244,8 +247,7 @@ describe('crm_case create form — removal direction', () => {
   });
 
   it('the public web-to-case form stays narrower still', () => {
-    const wtc = (CaseViews as AnyRec).formViews?.web_to_case;
-    const fields = (wtc?.sections ?? []).flatMap(fieldNamesOf);
+    const fields = ((WebToCaseForm as AnyRec).sections ?? []).flatMap(fieldNamesOf);
     // The two `supplied_*` fields are who to answer (#2190); the public door
     // admits exactly this list, so a field added here is a field a guest writes.
     // `priority` left it in #2368: a guest may not choose Critical, and 18.2.0
@@ -254,7 +256,7 @@ describe('crm_case create form — removal direction', () => {
   });
 
   it('the public form requires the reply address; the object requires neither supplied field (#2190)', () => {
-    const entries: AnyRec[] = ((CaseViews as AnyRec).formViews?.web_to_case?.sections ?? [])
+    const entries: AnyRec[] = ((WebToCaseForm as AnyRec).sections ?? [])
       .flatMap((s: AnyRec) => s.fields ?? [])
       .map((f: unknown) => (typeof f === 'string' ? { field: f } : (f as AnyRec)));
     const entry = (name: string) => entries.find((f) => f.field === name);

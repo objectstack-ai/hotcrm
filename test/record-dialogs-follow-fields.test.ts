@@ -76,13 +76,13 @@ describe('no internal record form is declared (#2820)', () => {
     expect(declared).toEqual([]);
   });
 
-  it('the public forms stay where they are', () => {
-    const shared = views.flatMap((v) =>
-      Object.entries((v.formViews ?? {}) as Record<string, AnyRec>)
-        .filter(([, f]) => f.sharing?.enabled === true)
-        .map(([key]) => key),
-    );
-    expect(shared.sort()).toEqual(['web_to_case', 'web_to_lead']);
+  it('the public forms stay, as `form` items (#2843, ADR-0159)', () => {
+    // A form with a consumer is a `form` item; no view carries a form at all.
+    expect(views.filter((v) => v.formViews !== undefined).map((v) => v.list?.data?.object ?? v.object)).toEqual([]);
+    const shared = ((stack as AnyRec).forms ?? [] as AnyRec[])
+      .filter((f: AnyRec) => f.sharing?.enabled === true)
+      .map((f: AnyRec) => f.name);
+    expect(shared.sort()).toEqual(['crm_case.web_to_case', 'crm_lead.web_to_lead']);
   });
 });
 
