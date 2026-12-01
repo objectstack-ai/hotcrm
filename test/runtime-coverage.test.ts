@@ -73,6 +73,10 @@ const RUNTIME_TEST_FILES = [
   // order contract's draft follow, the person locks, both Change actions and
   // the backfill rule, driven on the booted app.
   'contract-form-change.test.ts',
+  // hotcrm#2875 — `contract_delete_guard`: a person's delete of an Activated
+  // or Expired contract refused, administrators included, beside the statuses
+  // still deleted, the system delete and the account's cascade.
+  'contract-delete-guard.test.ts',
   // #592 — the activity model's own runtime file: both `crm_event` hooks, the
   // parity check that keeps the duplicated bubble body from drifting, and the
   // readonly-strip regression proof against a real engine.

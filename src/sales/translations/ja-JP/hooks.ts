@@ -109,6 +109,17 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
       },
     },
   },
+  // A person's delete of an Activated or Expired contract (#2875).
+  contract_delete_guard: {
+    refusals: {
+      RECORD_LOCKED: {
+        message: '契約 {{contract}} は有効なため、削除できません。先にステータスを「解約」にしてください。',
+        reasons: {
+          expired: { message: '契約 {{contract}} は期限切れのため、削除できません。期限切れの契約は記録として残ります。' },
+        },
+      },
+    },
+  },
   event_do_not_call_guard: {
     refusals: {
       FORBIDDEN: {

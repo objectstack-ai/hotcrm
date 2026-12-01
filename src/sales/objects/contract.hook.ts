@@ -14,6 +14,8 @@ import type { HookApi } from './_hook-api';
  * - On `activated`: stamps `signed_date` (if missing) on the activating write
  *   itself, then promotes the account to `customer`. Renewal reminders are
  *   owned by the `contract_renewal` flow.
+ * - A person never deletes an Activated or Expired contract, administrators
+ *   included (`contract_delete_guard`, hotcrm#2875).
  */
 
 // NB: helpers used by handlers are declared INSIDE each handler — L2 hook
@@ -452,4 +454,79 @@ const contractActivation: Hook = {
   },
 };
 
-export default [contractFormAndChange, contractValidation, contractSignedCopyDate, contractSignedDateStamp, contractActivation];
+/**
+ * An Activated or Expired contract is not deleted by hand (hotcrm#2875).
+ *
+ * Maintainer ruling on hotcrm#2862, contract half (「合同同样处理，另开
+ * PR」): no person deletes an Activated or Expired contract, administrators
+ * included. Deleting a signed contract took its record of what was agreed
+ * with it, cleared Contract on a framework contract's orders and removed
+ * those orders' payment-plan steps, with no status change and no warning.
+ * An Activated contract is terminated first (Activated → Terminated is on the
+ * status route) and a Terminated one may then be deleted; an Expired contract
+ * is final and stays on record. Draft, In Approval and Terminated contracts
+ * are deleted as before, by whoever holds delete on Contract (the System
+ * Administrator alone today).
+ *
+ * The #2761 / #2862 form: a delete with no person on it (the system's own,
+ * a seed) is not judged, and neither is the engine's cascade from the
+ * account (the #2078 rule), which carries `referentialCascadeDelete`; the
+ * account's own guard (`account_protection`) already refuses an account
+ * that still holds an Activated contract.
+ */
+const contractDeleteGuard: Hook = {
+  name: 'contract_delete_guard',
+  object: 'crm_contract',
+  events: ['beforeDelete'],
+  priority: 100,
+  description: 'Keep an Activated or Expired contract from being deleted by hand, administrators included; an activated one is terminated first.',
+  refusals: {
+    RECORD_LOCKED: {
+      message: 'Contract {{contract}} is Activated, so it cannot be deleted. Set its Status to Terminated first.',
+      status: 409,
+      params: ['contract'],
+      reasons: {
+        expired: { message: 'Contract {{contract}} is Expired, so it cannot be deleted: an expired contract stays on record.' },
+      },
+    },
+  },
+  handler: async (ctx: HookContext) => {
+    // The refusal envelope (#1075). Mirrored from `src/sales/objects/_refusal.ts` because a
+    // lowered body has no module scope and `extractHookBody` THROWS on an
+    // import; `test/refusal-envelope.test.ts` pins every copy against it.
+    function refuse(
+      message: string,
+      code: string,
+      status: number,
+      userMessage: string = message,
+    ): Error {
+      const err = new Error(message) as Error & {
+        code: string;
+        status: number;
+        userMessage: string;
+      };
+      err.code = code;
+      err.status = status;
+      err.userMessage = userMessage;
+      return err;
+    }
+    const person = Boolean(ctx.user?.id) && !ctx.session?.isSystem;
+    if (!person || ctx.referentialCascadeDelete === true) return;
+    const previous = (ctx.previous ?? {}) as Record<string, unknown>;
+    const was = typeof previous.status === 'string' ? previous.status : '';
+    if (was !== 'activated' && was !== 'expired') return;
+    // The contract's name is its title (#2746); a contract saved before the
+    // name existed is called by its number.
+    const named = typeof previous.name === 'string' && previous.name.trim() !== '';
+    const contract = String(named ? previous.name : previous.contract_number ?? '');
+    const sentence = was === 'activated'
+      ? `Contract ${contract} is Activated, so it cannot be deleted. Set its Status to Terminated first.`
+      : `Contract ${contract} is Expired, so it cannot be deleted: an expired contract stays on record.`;
+    throw Object.assign(refuse(sentence, 'RECORD_LOCKED', 409), {
+      reason: was === 'expired' ? 'expired' : undefined,
+      params: { contract },
+    });
+  },
+};
+
+export default [contractFormAndChange, contractValidation, contractSignedCopyDate, contractSignedDateStamp, contractActivation, contractDeleteGuard];
