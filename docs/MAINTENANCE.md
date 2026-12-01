@@ -119,18 +119,25 @@ install — no seed data populates a media field — but an in-place upgrade nee
 both before strict validation is safe to enable.
 
 `17.0.0-rc.5` adds a third, `os migrate summary-nulls`, which recomputes
-roll-up `count` / `sum` columns left `NULL` by rows inserted before the
-create-time fix. **It does not apply to HotCRM**, and the reason is worth
-writing down rather than re-deriving on the next upgrade: the migration walks
-*platform* roll-up columns, which only exist on `master_detail` relationships,
-and this app declares none — every line-item and member object reaches its
-parent through a `lookup`. The four aggregates HotCRM does show
-(`crm_opportunity.amount`, `crm_quote` totals, the campaign metrics, the case
-activity stamp) are ordinary number fields written by the hooks in
-`src/*/objects/*.hook.ts`, so no platform code has ever seeded or recomputed
-them. Re-check this if a future change converts a line-item lookup to
-`master_detail` — the lint rule `relationship/line-item-should-be-master-detail`
-suggests exactly that on four fields today.
+roll-up `count` / `sum` columns left `NULL` on rows saved before the column
+existed or before the create-time fix. **It applies to HotCRM**: the app
+declares platform roll-up fields (`Field.summary(`) over child objects in
+the sales, revenue, Order to Cash, Expenses and Project Delivery packages, and
+`master_detail` relationships beside them — `git grep -n "Field.summary(" -- src`
+lists the roll-ups, `git grep -n "Field.masterDetail(" -- src` the relationships.
+The platform computes a roll-up when a child row is written, so a roll-up
+field that a release adds is empty on every parent saved before the upgrade
+until this command fills it.
+
+Run it — `os migrate summary-nulls` for the dry run, then with `--apply` —
+once after an in-place upgrade to any release whose upgrade notes name it
+(6.7.0 does: step 1 of its upgrade list in [`CHANGELOG.md`](../CHANGELOG.md)
+fills Order Amount and the order count on the contracts saved before it), and
+whenever a change of yours adds a `Field.summary(` to an object that already
+has rows. A fresh install does not need it. Some aggregates are still not
+platform roll-ups: `crm_opportunity.amount`, the `crm_quote` totals and the
+campaign metrics are ordinary number fields written by the hooks in
+`src/*/objects/*.hook.ts`, and this command neither seeds nor recomputes them.
 
 If a scan reports rows it cannot convert, the escape hatches downgrade the new
 enforcement to warnings while you fix the data. They are temporary, not a
