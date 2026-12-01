@@ -680,9 +680,11 @@ describe('the inlined metric recompute is one definition, copied (#597)', () => 
     // the bundler's output, not the TypeScript source, and it re-quotes every
     // string literal (it also folds `5000` to `5e3`). Anchoring on the authored
     // spelling silently matched nothing and made this test vacuously green
-    // until the `no recompute block found` guard below caught it.
-    const START = 'const memberRows = await api.object("crm_campaign_member")';
-    const END = '}, { where: { id } });';
+    // until the `no recompute block found` guard below caught it. The anchors
+    // are the converging loop's own first and last statements (#2816), so the
+    // loop that re-reads after each write is compared too, not only its body.
+    const START = 'let metricsWritten = "";';
+    const END = 'metricsWritten = reading; }';
     const start = stripped.indexOf(START);
     const end = stripped.indexOf(END, start);
     if (start < 0 || end < 0) return null;
