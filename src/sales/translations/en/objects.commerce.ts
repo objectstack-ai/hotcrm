@@ -130,7 +130,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       },
       cancel_sales_order: {
         label: 'Cancel Order',
-        confirmText: 'Cancel this order? A cancelled order is final: it cannot be reopened, and its lines can no longer change.',
+        confirmText: 'Cancel this order? A cancelled order is final: it cannot be reopened, and its lines can no longer change. Its payment plan is trimmed: steps with nothing received are deleted, and a partly received step is lowered to what was received.',
         successMessage: 'Order {{ record.name }} cancelled.',
       },
     },
