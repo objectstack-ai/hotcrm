@@ -36,6 +36,12 @@ Leads, contacts, accounts, opportunities and cases each carry three buttons:
 The event is linked to the record you started from, so it shows in that
 record's related lists and on the calendar views under **Events**.
 
+An event holds each contact, lead or user once as an attendee. Adding the same
+person to the same event again, however it is added, is refused with a message
+that names the person and the event. A person added once as a lead and once as
+a contact holds two attendee rows. An External attendee is only a typed name,
+so it is not checked for duplicates.
+
 ## Held events keep the activity clock honest
 
 Only a **held** event counts as contact with the customer. When one is saved,
