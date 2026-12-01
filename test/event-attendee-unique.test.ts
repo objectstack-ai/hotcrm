@@ -18,7 +18,8 @@ import { hotcrmStack, signUpPerson, daysFromNow, type Person } from './helpers/v
  * person and the event in the caller's language, and the object's three
  * `unique: 'organization'` indexes back it against a race, the same two layers
  * as `campaign_member_unique` (#2498). An External attendee is a free-text
- * name and is left unjudged until the maintainer rules on it (#2802).
+ * name and is not judged for duplicates, as the maintainer ruled (#2802,
+ * option 1); the last case below pins that.
  * On the shipped app booted by `@objectstack/verify`.
  */
 
@@ -151,7 +152,7 @@ describe('a second attendee row for the same person is refused (#2802)', () => {
     expect(await attendeesOf({ crm_event: event.id, crm_lead: lead.id })).toHaveLength(1);
   });
 
-  it('an External attendee is not judged: two rows with the same name both save (pending the ruling on #2802)', async () => {
+  it('an External attendee is not judged: two rows with the same name both save (ruled on #2802, option 1)', async () => {
     const event = await eventOf();
     const doc = { crm_event: event.id, attendee_type: 'external', external_name: 'Pat Counsel' };
     expect((await create(doc)).status).toBe(201);

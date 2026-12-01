@@ -27,7 +27,7 @@ import type { HookApi } from './_hook-api';
  * A contact, a lead and a user are separate people here: the same human
  * added once as a lead and once as a contact holds two rows, as the action
  * counts them. An External attendee is a free-text name, and two guests can
- * share a name, so it is not judged here (left to the maintainer on #2802).
+ * share a name, so it is not judged here (the maintainer ruled option 1 on #2802).
  *
  * Rows already stored: the hook judges only the write in hand, so a tenant
  * that already holds duplicates keeps them, edits them as before, and only a
