@@ -103,6 +103,10 @@ The subtotal is recalculated on every line you add, change or remove, and the di
 
 Once an order leaves **Draft**, its lines cannot be added, changed or removed, and the **Order Lines** list stops offering **New**. Its **Subtotal**, **Discount %**, **Tax** and **Shipping & Handling** cannot be changed either, so its **Total Price** stays what was confirmed: the order contract, the payment plan and a framework contract's quota all read it. To change a confirmed order's lines or amount, set its **Status** back to **Draft** on the form and save, change them, and click **Confirm Order** again; the contract and the payment plan then follow the new total as they do for any change while the order is a draft. While it is back in Draft the order does not count towards a framework contract's Order Amount. A completed or cancelled order's lines and amount stay as they are: a difference goes on a new order. The order's other fields, such as the delivery fields, stay editable. Imports and the system's own updates are not held by this rule.
 
+## A confirmed or completed order cannot be deleted
+
+Nobody deletes a **Confirmed** or **Completed** order, administrators included. Deleting it would take its amount out of the account's **Unpaid** and **Uninvoiced** and out of a framework contract's Order Amount with no change of status, so the delete is refused with a message that says why, from the order's page and from the Orders list alike. To remove a confirmed order, set its **Status** back to **Draft** or click **Cancel Order**, then delete it. A completed order stays on record. A **Draft** or **Cancelled** order can still be deleted by those who may delete orders, and its lines and payment plan go with it. An order deleted together with its account, and the system's own deletes, are not held by this rule.
+
 ## Delivery
 
 **Fulfillment Status** — *Not Shipped*, *Partially Shipped* or *Shipped* — and **Shipped Date** say how far the order has been delivered. They are typed by hand or filled by an import; nothing in HotCRM changes them, and there is no stock or delivery note behind them.

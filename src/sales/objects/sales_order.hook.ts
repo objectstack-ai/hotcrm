@@ -11,7 +11,8 @@ import type { HookApi } from './_hook-api';
  *   Confirmed goes back to Draft first, Completed and Cancelled are final. On
  *   an order with lines a person's Subtotal must be the lines' sum. The
  *   header's `discount_amount` / `total_price` follow their inputs, the quote
- *   header's one formula (`quote_workflow`, #2083).
+ *   header's one formula (`quote_workflow`, #2083). A person never deletes a
+ *   Confirmed or Completed order, administrators included (#2862).
  * - `sales_order_line_fill` — a line that names a product takes its name and
  *   list price, and a blank Sales Price defaults to it on create. A line with
  *   no product must say what it sells and what it costs.
@@ -36,7 +37,7 @@ const salesOrderWorkflow: Hook = {
   // Before the line fill (100, 105, 110), so the caller's own payload is what
   // the lock judges.
   priority: 90,
-  description: "Lock an order's lines and header amount once it leaves Draft; derive the header totals.",
+  description: "Lock an order's lines and header amount once it leaves Draft, keep a Confirmed or Completed order from being deleted by hand; derive the header totals.",
   refusals: {
     RECORD_LOCKED: {
       message: 'Order {{order}} is Confirmed, so its lines can no longer be added, changed or removed. Move it back to Draft to change them.',
@@ -49,6 +50,9 @@ const salesOrderWorkflow: Hook = {
         amount_confirmed: { message: 'Order {{order}} is Confirmed, so its amount can no longer be changed. Send it back to Draft first.' },
         amount_completed: { message: 'Order {{order}} is Completed, so its amount can no longer be changed.' },
         amount_cancelled: { message: 'Order {{order}} is Cancelled, so its amount can no longer be changed.' },
+        // A person's delete of the order itself (#2862).
+        delete_confirmed: { message: 'Order {{order}} is Confirmed, so it cannot be deleted. Move it back to Draft or cancel it first.' },
+        delete_completed: { message: 'Order {{order}} is Completed, so it cannot be deleted: a completed order stays on record.' },
       },
     },
     VALIDATION_FAILED: {
@@ -114,7 +118,35 @@ const salesOrderWorkflow: Hook = {
       return;
     }
 
-    if (event === 'beforeDelete') return;
+    // ─── A Confirmed or Completed order is not deleted by hand (#2862) ──
+    //
+    // Maintainer ruling on hotcrm#2862 (option A): no person deletes a
+    // Confirmed or Completed order, administrators included. The lines and
+    // amount are locked past Draft (#2826), and a delete would take the
+    // order's amount off the account's Unpaid and Uninvoiced and a framework
+    // contract's quota with no status change. A Confirmed order goes back to
+    // Draft or is cancelled first; a Completed one stays on record. Draft and
+    // Cancelled orders are deleted as before. The #2761 form
+    // (`expense_report_rules`): a write with no person on it is not judged,
+    // and neither is the engine's cascade from the account (#2078), which
+    // carries `referentialCascadeDelete`.
+    if (event === 'beforeDelete') {
+      const person = Boolean(ctx.user?.id) && !ctx.session?.isSystem;
+      const was = typeof previous?.status === 'string' ? previous.status : '';
+      if (person && ctx.referentialCascadeDelete !== true && (was === 'confirmed' || was === 'completed')) {
+        const name = String(previous?.name ?? '');
+        const rest = was === 'confirmed'
+          ? 'so it cannot be deleted. Move it back to Draft or cancel it first.'
+          : 'so it cannot be deleted: a completed order stays on record.';
+        throw Object.assign(refuse(
+          `Order ${name} is ${was}, ${rest}`,
+          'RECORD_LOCKED',
+          409,
+          `Order ${name} is ${STATUS_LABELS[was]}, ${rest}`,
+        ), { reason: `delete_${was}`, params: { order: name } });
+      }
+      return;
+    }
 
     // ─── The header amount of an order past Draft is locked (#2826) ─────
     //

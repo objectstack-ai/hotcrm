@@ -14,6 +14,7 @@ import { salesOrdersZhCN } from '../src/sales/data/sales_order.zh-CN.seed';
 import { contracts } from '../src/sales/data/contract.seed';
 import { contractsZhCN } from '../src/sales/data/contract.zh-CN.seed';
 import { hotcrmStack, signUpPerson, type Person } from './helpers/verify-stack';
+import { packFor } from './helpers/composed-stack';
 
 /**
  * The sales order and its lines (REQ-0010, hotcrm#2555).
@@ -379,14 +380,115 @@ describe('an order on the booted stack', () => {
     });
   });
 
-  it('the manager deletes a confirmed order, and its lines go with it', async () => {
-    const order = await draftOrder();
-    await addLine(order.id, { product_title: 'Line B', quantity: 1, unit_price: 50 });
-    expect((await call('PATCH', `/data/crm_sales_order/${order.id}`, { status: 'confirmed' })).status).toBe(200);
-    // A rep holds no delete on orders (the quote's grant); the manager does.
-    expect((await call('DELETE', `/data/crm_sales_order/${order.id}`)).status).toBe(403);
-    const res = await verify.apiAs(manager.token, 'DELETE', `/data/crm_sales_order/${order.id}`);
-    expect(res.status, await res.clone().text()).toBe(200);
-    expect(await verify.rows('crm_sales_order_line', { crm_sales_order: order.id })).toEqual([]);
-  }, 60_000);
+  describe('a Confirmed or Completed order is not deleted by hand (#2862)', () => {
+    // Maintainer ruling on hotcrm#2862 (option A): nobody deletes a Confirmed
+    // or Completed order, administrators included; a Confirmed one goes back
+    // to Draft or is cancelled first. Draft and Cancelled orders are deleted
+    // as before, and so is an order the system deletes or the account's
+    // cascade takes (the #2761 and #2078 forms). Until this ruling the manager
+    // deleted a confirmed order, and its amount left the account's and the
+    // framework contract's figures with no status change.
+    let admin: string;
+    beforeAll(async () => {
+      admin = await verify.signIn();
+    }, 60_000);
+
+    const remove = async (id: string, token: string, locale = 'en') => {
+      const res = await verify.raw(`/api/v1/data/crm_sales_order/${id}`, {
+        method: 'DELETE',
+        headers: { authorization: `Bearer ${token}`, 'accept-language': locale },
+      });
+      const text = await res.text();
+      const body = (() => { try { return JSON.parse(text) as Rec; } catch { return {} as Rec; } })();
+      return { status: res.status, code: body.code as string | undefined, message: String(body.error ?? ''), text };
+    };
+    const reason = (key: string, name: string, locale?: string): string => {
+      const refusals = locale
+        ? (packFor(locale) as Rec).hooks.sales_order_workflow.refusals
+        : (salesOrderHooks as Rec[])[0]!.refusals;
+      return String(refusals.RECORD_LOCKED.reasons[key].message).replace('{{order}}', name);
+    };
+    const moved = async (id: string, ...path: string[]): Promise<void> => {
+      for (const status of path) expect((await call('PATCH', `/data/crm_sales_order/${id}`, { status })).status, status).toBe(200);
+    };
+    /** A Draft order with one line, moved along `path`. */
+    const orderAt = async (...path: string[]): Promise<Rec> => {
+      const order = await draftOrder();
+      expect((await addLine(order.id, { product_title: 'Line B', quantity: 1, unit_price: 50 })).status).toBe(201);
+      await moved(order.id, ...path);
+      return stored('crm_sales_order', order.id);
+    };
+    const lines = (id: string) => verify.rows('crm_sales_order_line', { crm_sales_order: id });
+    const gone = async (id: string): Promise<void> => {
+      expect(await verify.rows('crm_sales_order', { id }), 'the order is gone').toEqual([]);
+      expect(await lines(id), 'and its lines with it').toEqual([]);
+      expect(await verify.rows('crm_billing_milestone', { crm_sales_order: id }), 'and its payment plan').toEqual([]);
+    };
+
+    it('a Confirmed order: the manager and the administrator are refused with the way out, and it stays with its lines', async () => {
+      const order = await orderAt('confirmed');
+      // A rep holds no delete on orders (the quote's grant), as before.
+      expect((await call('DELETE', `/data/crm_sales_order/${order.id}`)).status).toBe(403);
+      for (const [who, token] of [['manager', manager.token], ['administrator', admin]] as const) {
+        const res = await remove(order.id, token);
+        expect({ status: res.status, code: res.code }, `${who}: ${res.text}`).toEqual({ status: 409, code: 'RECORD_LOCKED' });
+        expect(res.message, who).toBe(reason('delete_confirmed', order.name));
+      }
+      const zh = await remove(order.id, admin, 'zh-CN');
+      expect({ status: zh.status, code: zh.code }, zh.text).toEqual({ status: 409, code: 'RECORD_LOCKED' });
+      expect(zh.message).toBe(reason('delete_confirmed', order.name, 'zh-CN'));
+      expect((await stored('crm_sales_order', order.id)).status).toBe('confirmed');
+      expect(await lines(order.id)).toHaveLength(1);
+    }, 60_000);
+
+    it('a Completed order: refused for the manager and the administrator, with no way back', async () => {
+      const order = await orderAt('confirmed', 'completed');
+      for (const [who, token] of [['manager', manager.token], ['administrator', admin]] as const) {
+        const res = await remove(order.id, token);
+        expect({ status: res.status, code: res.code }, `${who}: ${res.text}`).toEqual({ status: 409, code: 'RECORD_LOCKED' });
+        expect(res.message, who).toBe(reason('delete_completed', order.name));
+      }
+      expect((await stored('crm_sales_order', order.id)).status).toBe('completed');
+      expect(await lines(order.id)).toHaveLength(1);
+    }, 60_000);
+
+    it('no bulk door goes round it: the list deletes record by record, and orders serve no deleteMany', async () => {
+      // `apiMethods` on the order carries no `bulk`, so the list's bulk Delete
+      // sends one DELETE per selected order, each judged above (the card's
+      // bulk toast named each refused order with its reason).
+      const confirmed = await orderAt('confirmed');
+      const draft = await orderAt();
+      const res = await verify.apiAs(manager.token, 'POST', '/data/crm_sales_order/deleteMany', {
+        ids: [confirmed.id, draft.id], options: { continueOnError: true },
+      });
+      const text = await res.text();
+      expect({ status: res.status, code: (JSON.parse(text) as Rec).code }, text).toEqual({ status: 405, code: 'OBJECT_API_METHOD_NOT_ALLOWED' });
+      expect((await stored('crm_sales_order', confirmed.id)).status).toBe('confirmed');
+      expect((await stored('crm_sales_order', draft.id)).status).toBe('draft');
+    }, 60_000);
+
+    it.each([
+      ['Draft', [] as string[]],
+      ['Cancelled', ['confirmed', 'cancelled']],
+      ['back at Draft', ['confirmed', 'draft']],
+    ])('a %s order is still deleted by the manager, its lines and payment plan with it', async (_label, path) => {
+      // A Cancelled order's lines refuse a hand delete; the order's own
+      // cascade carries `referentialCascadeDelete` and takes them.
+      const order = await orderAt(...path);
+      const res = await remove(order.id, manager.token);
+      expect(res.status, res.text).toBe(200);
+      await gone(order.id);
+    }, 60_000);
+
+    it('a system delete and the account\'s cascade still take a Confirmed order', async () => {
+      const bySystem = await orderAt('confirmed');
+      await verify.hooks.run('crm_sales_order', 'delete', { id: bySystem.id }, { system: true });
+      await gone(bySystem.id);
+
+      const underAccount = await orderAt('confirmed');
+      const res = await verify.apiAs(admin, 'DELETE', `/data/crm_account/${underAccount.crm_account}`);
+      expect(res.status, await res.clone().text()).toBe(200);
+      await gone(underAccount.id);
+    }, 60_000);
+  });
 });
