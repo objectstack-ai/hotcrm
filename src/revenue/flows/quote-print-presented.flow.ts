@@ -29,9 +29,11 @@ type Flow = Automation.Flow;
  * 19.0.0-next.3 (objectstack#36801) a print with no `filename` — and
  * `print_quote` passes none — is named from the record's display name,
  * `crm_quote.name`: `<quote name>.pdf`. The start condition therefore admits
- * a PDF parented on a quote; `get_quote` reads the quote; and the edge into
- * `mark_presented` requires `file_name == <quote name> + ".pdf"` as well as a
- * Draft or In Review status. Any other PDF on the quote records a completed
+ * a PDF parented on a quote; `get_quote` reads the quote; `match_print` sets
+ * `isPrint` when `file_name == <quote name> + ".pdf"` (an assignment sees the
+ * trigger record, an edge condition only flow variables); and the edge into
+ * `mark_presented` requires `isPrint` and a Draft or In Review status. Any
+ * other PDF on the quote records a completed
  * run that changes nothing; a non-PDF records no run.
  *
  * The pre-19 name, `quote_print_page-<quote id>.pdf`, is still accepted, and
@@ -82,7 +84,10 @@ export const QuotePrintPresentedFlow: Flow = {
   // acting for themselves, so this flow always has one, and the move is the
   // printing rep's own write (Metadata semantics rules 9 and 11).
   runAs: 'user',
-  variables: [],
+  variables: [
+    // Bound by `match_print` on every run, so the edges read it unguarded.
+    { name: 'isPrint', type: 'boolean', isInput: false, isOutput: false },
+  ],
   nodes: [
     {
       id: 'start',
@@ -92,7 +97,7 @@ export const QuotePrintPresentedFlow: Flow = {
         objectName: 'sys_attachment',
         triggerType: 'record-after-create',
         // Any PDF on a quote: whether it is THIS quote's print needs the
-        // quote's name, which only `get_quote` reads (the edge `e3` decides).
+        // quote's name, which only `get_quote` reads (`match_print` decides).
         condition: P`has(record.parent_object) && record.parent_object == "crm_quote"
           && has(record.parent_id) && has(record.file_name)
           && record.file_name.endsWith(".pdf")`,
@@ -103,6 +108,21 @@ export const QuotePrintPresentedFlow: Flow = {
       type: 'get_record',
       label: 'Get Quote',
       config: { objectName: 'crm_quote', filter: { id: cel`record.parent_id` }, outputVariable: 'quoteRecord' },
+    },
+    {
+      // Is this PDF the quote's print? Read HERE because an assignment sees the
+      // trigger record and an edge does not. Always bound, true or false.
+      id: 'match_print',
+      type: 'assignment',
+      label: 'Is It the Print?',
+      config: {
+        assignments: {
+          isPrint: cel`has(record.file_name) && has(record.parent_id)
+            && ((has(vars.quoteRecord) && vars.quoteRecord != null && has(vars.quoteRecord.name)
+                && string(record.file_name) == string(vars.quoteRecord.name) + ".pdf")
+              || string(record.file_name) == "quote_print_page-" + string(record.parent_id) + ".pdf")`,
+        },
+      },
     },
     // Gateway only — the live predicates are on the out-edges `e3` / `e4`
     // (a `decision` node's own `config.condition` is never read).
@@ -119,28 +139,26 @@ export const QuotePrintPresentedFlow: Flow = {
   ],
   edges: [
     { id: 'e1', source: 'start', target: 'get_quote', type: 'default' },
-    { id: 'e2', source: 'get_quote', target: 'unsent', type: 'default' },
+    { id: 'e2', source: 'get_quote', target: 'match_print', type: 'default' },
+    { id: 'e2b', source: 'match_print', target: 'unsent', type: 'default' },
     {
       id: 'e3',
       source: 'unsent',
       target: 'mark_presented',
       type: 'conditional',
       label: 'Printed while Draft or In Review',
-      condition: P`has(vars.quoteRecord) && has(vars.quoteRecord.status)
-        && (vars.quoteRecord.status == "draft" || vars.quoteRecord.status == "in_review")
-        && ((has(vars.quoteRecord.name) && record.file_name == vars.quoteRecord.name + ".pdf")
-          || record.file_name == "quote_print_page-" + record.parent_id + ".pdf")`,
+      condition: P`vars.isPrint == true && has(vars.quoteRecord) && has(vars.quoteRecord.status)
+        && (vars.quoteRecord.status == "draft" || vars.quoteRecord.status == "in_review")`,
     },
     {
+      // `e3`'s exact negation, so the two partition.
       id: 'e4',
       source: 'unsent',
       target: 'end',
       type: 'conditional',
       label: 'Not its print, or presented or settled',
-      condition: P`!has(vars.quoteRecord) || !has(vars.quoteRecord.status)
-        || (vars.quoteRecord.status != "draft" && vars.quoteRecord.status != "in_review")
-        || ((!has(vars.quoteRecord.name) || record.file_name != vars.quoteRecord.name + ".pdf")
-          && record.file_name != "quote_print_page-" + record.parent_id + ".pdf")`,
+      condition: P`!(vars.isPrint == true && has(vars.quoteRecord) && has(vars.quoteRecord.status)
+        && (vars.quoteRecord.status == "draft" || vars.quoteRecord.status == "in_review"))`,
     },
     { id: 'e5', source: 'mark_presented', target: 'end', type: 'default' },
   ],
