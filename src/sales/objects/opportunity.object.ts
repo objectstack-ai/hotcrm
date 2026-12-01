@@ -309,12 +309,23 @@ export const Opportunity = ObjectSchema.create({
       ],
     }),
 
+    // Derived from the stage: `opportunity_lifecycle` (`opportunity.hook.ts`)
+    // writes `STAGE_PROBABILITY[stage]` on every save, so a value a person
+    // typed never survived it — the Edit dialog's slider reported success and
+    // the stage overwrote it (#2815). `uiReadonly` (#2820) shows it and offers
+    // it on no console editing surface; the hook keeps writing it.
+    //
+    // ⛔ Not `readonly`: that strips a caller-supplied value on a user-context
+    // write (`test/readonly-write-semantics.test.ts`) and would change what the
+    // REST API answers, which is an open product decision on #2815, not this
+    // console lock.
     probability: Field.percent({
       label: 'Probability (%)',
       min: 0,
       max: 100,
       defaultValue: 10,
       group: 'sales_process',
+      uiReadonly: true,
     }),
 
     // Important Dates

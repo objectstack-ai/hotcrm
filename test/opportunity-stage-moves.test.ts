@@ -169,6 +169,36 @@ describe('a closed deal keeps its stage (#2234)', () => {
   );
 });
 
+/**
+ * Probability is the stage's, not a person's (#2815). The console no longer
+ * offers the field (`uiReadonly`, pinned in `record-dialogs-follow-fields`);
+ * this pins the other half — `opportunity_lifecycle` still writes it on every
+ * save, so the lock did not take away its writer. The REST answer to a write
+ * that names `probability` is an open decision on #2815 and is not pinned:
+ * only what is stored is.
+ */
+describe('Probability follows the stage (#2815)', () => {
+  it('the field is locked at the console only, and keeps its range', () => {
+    const def = (Opportunity.fields as Rec).probability;
+    expect({ uiReadonly: def.uiReadonly, readonly: def.readonly, min: def.min, max: def.max })
+      .toEqual({ uiReadonly: true, readonly: undefined, min: 0, max: 100 });
+  });
+
+  it.each(PEOPLE)('%s: a stage move re-derives Probability', async (_label, key) => {
+    const deal = await dealAt('qualification');
+    expect((await stored(deal.id)).probability).toBe(PROBABILITY.qualification);
+    const res = await move(people[key], deal.id, 'proposal');
+    expect(res.status, res.text).toBe(200);
+    expect((await stored(deal.id)).probability).toBe(PROBABILITY.proposal);
+  });
+
+  it.each(PEOPLE)('%s: a write naming Probability stores the stage’s value', async (_label, key) => {
+    const deal = await dealAt('proposal');
+    await verify.apiAs(people[key].token, 'PATCH', `/data/crm_opportunity/${deal.id}`, { probability: 35 });
+    expect((await stored(deal.id)).probability).toBe(PROBABILITY.proposal);
+  });
+});
+
 describe('the Opportunities page says what was measured (#2234)', () => {
   const PAGES = [
     {

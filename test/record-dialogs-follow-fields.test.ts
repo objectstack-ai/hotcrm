@@ -54,6 +54,9 @@ const NO_PERSON_TYPES: Record<string, Record<string, string>> = {
   crm_task: {
     reminder_sent: 'the `task_due_reminder` sweep',
   },
+  crm_opportunity: {
+    probability: '`opportunity_lifecycle` derives it from the stage on every save (#2815)',
+  },
 };
 
 const NOT_ASKED_ON_NEW: Record<string, Record<string, string>> = {
