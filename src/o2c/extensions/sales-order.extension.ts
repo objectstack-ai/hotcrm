@@ -28,9 +28,7 @@ import { leftOver, outstanding, planned, receivables } from './contract-account.
  * (`../flows/sales-order-amount-plan-step.flow.ts` updates a lone step that
  * has received nothing): it shows, read-only, while the order has a plan and
  * the plan's total is not the order's Total Price. A formula, computed on
- * read, so it follows both sides with no write of its own. Never on a
- * cancelled order: its plan is trimmed to what was received on purpose, and
- * there is nothing left to make add up.
+ * read, so it follows both sides with no write of its own.
  *
  * Nothing is counted twice: a row under an order under a framework contract
  * names both (`../objects/_row-stamp.ts` takes the order's contract), so the
@@ -132,12 +130,10 @@ export const SalesOrderExtensions = [
           group: 'pricing',
           returnType: 'boolean',
           // True, or empty: an empty value draws nothing on the page.
-          expression: F`!(has(record.status) && record.status == "cancelled")
-            && has(record.planned_amount) && record.planned_amount != null && double(record.planned_amount) > 0.0
+          expression: F`has(record.planned_amount) && record.planned_amount != null && double(record.planned_amount) > 0.0
             && double(record.planned_amount) != (has(record.total_price) && record.total_price != null ? double(record.total_price) : 0.0)
             ? true : null`,
-          visibleWhen: P`!(has(record.status) && record.status == "cancelled")
-            && has(record.planned_amount) && record.planned_amount != null && double(record.planned_amount) > 0.0
+          visibleWhen: P`has(record.planned_amount) && record.planned_amount != null && double(record.planned_amount) > 0.0
             && double(record.planned_amount) != (has(record.total_price) && record.total_price != null ? double(record.total_price) : 0.0)`,
           description: "The payment plan's total is not the order's Total Price. Edit, split or add plan steps so the plan adds up to the order.",
         }),

@@ -436,6 +436,8 @@ describe('a cancelled order trims its payment plan', () => {
     const accountReceived = num((await row('crm_account', account.id)).received_amount);
 
     await cancel(o);
+    const [run] = await flowRuns(verify, 'sales_order_cancelled_plan_trim', o.id);
+    expect(run!.status, 'the fully received step takes no branch, and the run records cleanly').toBe('completed');
     const steps = new Map((await stepsOf(o.id)).map((s) => [s.id, s]));
     expect([...steps.keys()].sort()).toEqual([part.id, full.id].sort());
     expect(steps.has(none.id), 'nothing received: deleted').toBe(false);
@@ -445,7 +447,9 @@ describe('a cancelled order trims its payment plan', () => {
     const after = await row('crm_sales_order', o.id);
     expect([num(after.planned_amount), num(after.received_amount), num(after.invoiced_amount)]).toEqual([300, 300, 400]);
     expect([num(after.unpaid_amount), num(after.uninvoiced_amount)], 'a cancelled order owes nothing').toEqual([0, 0]);
-    expect(after.plan_differs ?? null, 'no plan notice on a cancelled order').toBeNull();
+    // The trim leaves the plan at what was received, below the total, so the
+    // notice shows as it does for any plan that is not the order's total.
+    expect(after.plan_differs).toBe(true);
     expect(num((await row('crm_account', account.id)).received_amount), 'the payments stay on the books').toBe(accountReceived);
     const overdue = await verify.rows('crm_billing_milestone', { crm_sales_order: o.id, planned_date: { $lt: day(0) }, open_amount: { $gt: 0 } });
     expect(overdue).toEqual([]);

@@ -111,14 +111,17 @@ export const SalesOrderCancelledPlanTrimFlow: Flow = {
           ],
           edges: [
             // TOTALITY: the loop item is a raw driver row; Received is a
-            // summary, absent or empty on a step no payment has named.
+            // summary, absent or empty on a step no payment has named. Both
+            // edges lead with `has(vars.orderStep)` and guard every field they
+            // read. A step received in full satisfies neither, so its
+            // iteration ends here, untouched.
             {
               id: 'b1', source: 'check_received', target: 'delete_step', type: 'conditional', label: 'Nothing received',
-              condition: P`!has(vars.orderStep.received_amount) || vars.orderStep.received_amount == null || double(vars.orderStep.received_amount) == 0.0`,
+              condition: P`has(vars.orderStep) && (!has(vars.orderStep.received_amount) || vars.orderStep.received_amount == null || double(vars.orderStep.received_amount) == 0.0)`,
             },
             {
               id: 'b2', source: 'check_received', target: 'trim_step', type: 'conditional', label: 'Part received',
-              condition: P`has(vars.orderStep.received_amount) && vars.orderStep.received_amount != null && double(vars.orderStep.received_amount) > 0.0
+              condition: P`has(vars.orderStep) && has(vars.orderStep.received_amount) && vars.orderStep.received_amount != null && double(vars.orderStep.received_amount) > 0.0
                 && double(vars.orderStep.received_amount) < (has(vars.orderStep.planned_amount) && vars.orderStep.planned_amount != null ? double(vars.orderStep.planned_amount) : 0.0)`,
             },
             { id: 'b3', source: 'delete_step', target: 'step_done', type: 'default' },

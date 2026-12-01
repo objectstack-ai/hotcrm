@@ -35,7 +35,7 @@ When the order's total changes later, a step that is the order's only one and ha
 
 ## The plan of a cancelled order [#cancelled-order]
 
-When an order becomes **Cancelled**, HotCRM takes its plan off the books. Each step that has received nothing is deleted, and a step that has received part of its amount is lowered to what was received, so its **Open** reads zero. A step received in full stays as it is. The payments stay on the order and in the account's **Received**, and the order's **Unpaid** and **Uninvoiced** read zero. A cancelled order is never reopened, so nothing brings the deleted steps back: the **Cancel Order** button says so before you confirm.
+When an order becomes **Cancelled**, HotCRM takes its plan off the books. Each step that has received nothing is deleted, and a step that has received part of its amount is lowered to what was received, so its **Open** reads zero. A step received in full stays as it is. The payments stay on the order and in the account's **Received**, and the order's **Unpaid** and **Uninvoiced** read zero. When part of a step was received, the plan then adds up to less than the order's total, so the order shows **Payment Plan Differs**. A cancelled order is never reopened, so nothing brings the deleted steps back: the **Cancel Order** button says so before you confirm.
 
 ## What the figures count [#figures]
 
