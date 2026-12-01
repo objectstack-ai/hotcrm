@@ -21,7 +21,9 @@ import stack from './helpers/composed-stack';
  * renderer inject every selected id into the builtin `params._selectedIds`. The
  * button looked dead because the DECLARATION was missing (#588 had removed it),
  * and the no-op the old guard described is what a bare-string `bulkActions`
- * entry produces when the action behind it has no per-record dispatcher.
+ * entry produced when the action behind it had no per-record dispatcher. Since
+ * protocol 19 (#2860) a list view no longer names actions: an action placed at
+ * `selection` is the per-record form, on every grid view of its object.
  *
  * So the guard is inverted, not deleted: the risk it protected against is real
  * and unchanged — a bulk button that reports success and writes nothing — but
@@ -74,22 +76,20 @@ describe('bulk dispatch is declared the way the renderer reads it', () => {
   });
 
   // #2338 item 4. Measured on 18.2.0: a named list view does not inherit the
-  // `list` view's bulk entries (All Opportunities' bar offered Delete only),
-  // and the list-header copy that every view did show failed on any
-  // selection, so it was dropped. Each grid list therefore declares the bar
-  // entries itself. A grid list is the kind the console draws row selection
-  // on; kanban, calendar, timeline and gallery lists draw none. Any authored
-  // bulk entry hides the console's default bulk Delete, so each list also
-  // declares Delete itself; losing it is as much a regression as losing
-  // Update Stage.
+  // `list` view's bulk defs (All Opportunities' bar offered Delete only), and
+  // the list-header copy that every view did show failed on any selection, so
+  // it was dropped. Update Stage reaches every grid view's bar through its
+  // action's `selection` location (protocol 19, #2860). Delete is a bulk def,
+  // which each grid list declares itself; losing it is as much a regression
+  // as losing Update Stage. A grid list is the kind the console draws row
+  // selection on; kanban, calendar, timeline and gallery lists draw none.
   it('every opportunity grid list offers Update Stage and Delete on its selection bar (#2338 item 4)', () => {
+    const action = actions.find((a) => a.name === 'mass_update_stage');
+    expect(action, 'no mass_update_stage action').toBeTruthy();
+    expect(action!.locations ?? [], 'Update Stage is not placed on the selection bar').toContain('selection');
     const oppView = views.find((v) => (v.list?.data?.object ?? v.object) === 'crm_opportunity');
     const grids = listsOf(oppView!).filter((l) => (l.type ?? 'grid') === 'grid');
     expect(grids.length, 'the opportunity views ship fewer grid lists than when this was pinned').toBeGreaterThanOrEqual(6);
-    const missing = grids
-      .filter((l) => !((l.bulkActions ?? []) as string[]).includes('mass_update_stage'))
-      .map((l) => l.name);
-    expect(missing, 'these opportunity grid lists offer no Update Stage on the selection bar').toEqual([]);
     const noDelete = grids
       .filter((l) => !((l.bulkActionDefs ?? []) as AnyRec[]).some((d) => d?.operation === 'delete'))
       .map((l) => l.name);
@@ -103,9 +103,7 @@ describe('bulk dispatch is declared the way the renderer reads it', () => {
   });
 
   it('every custom bulk def names a real action', () => {
-    // Coverage nothing else has. The guard in `metadata-references.test.ts`
-    // ("every rowAction / bulkAction names a defined action") reads
-    // `bulkActions` STRINGS only, and the spec schema cannot resolve a name
+    // Coverage nothing else has. The spec schema cannot resolve a name
     // against THIS app's actions — `SnakeCaseIdentifierSchema` checks the
     // spelling, not the referent. An aggregate def naming an action that does
     // not exist gets no `actionDef` attached by the renderer, so the button
@@ -188,12 +186,13 @@ describe('bulk dispatch is declared the way the renderer reads it', () => {
 });
 
 /**
- * The OTHER contract, pinned on the lead list's bare-string wiring (#813; Update Stage joined this contract in #2586).
+ * The OTHER contract, pinned on the lead action's `selection` placement (#813;
+ * Update Stage joined this contract in #2586).
  *
- * `create_campaign` is wired as `bulkActions: ['create_campaign']` on the lead
- * list — the per-record fan-out. The renderer promotes the action to a def
- * carrying its own label / icon / params / `visible` and dispatches it ONCE PER
- * selected row, each call carrying that row's `recordId` and no selection
+ * `create_campaign` declares the `selection` location — the per-record
+ * fan-out; until protocol 19 (#2860) the lead list named it in `bulkActions`.
+ * The selection bar draws the action with its own label / icon / params /
+ * `visible` and dispatches it ONCE PER selected row, each call carrying that row's `recordId` and no selection
  * array. So the action's whole per-row input is the row id, and multi-lead
  * enrolment already works: it just arrives one lead at a time.
  *
@@ -207,7 +206,7 @@ describe('bulk dispatch is declared the way the renderer reads it', () => {
  * depends on.
  *
  * The two halves are one test on purpose: one lead per dispatch is correct
- * *because* the view uses the bare string. Move the lead list to an aggregate
+ * *because* the action is placed at `selection`. Move the lead list to an aggregate
  * def and the door stops receiving a recordId at all — every dispatch would
  * reach the flow with no lead. Whichever half changes, this goes red rather
  * than the button.
@@ -219,12 +218,12 @@ describe('create_campaign is the per-record fan-out, action and wiring agreeing 
     return listsOf(leadView!);
   };
 
-  it('the lead list wires it as a bare string, not an aggregate def', () => {
+  it('the action is placed at `selection`, not wired as an aggregate def', () => {
     const lists = leadLists();
-    const wiredBare = lists.some((l) => (l.bulkActions ?? []).includes('create_campaign'));
+    const createCampaign = actions.find((a) => a.name === 'create_campaign');
     expect(
-      wiredBare,
-      'the lead list no longer names create_campaign in `bulkActions`. That bare string IS the '
+      (createCampaign?.locations ?? []).includes('selection'),
+      'create_campaign is no longer placed at `selection`. That placement IS the '
         + 'per-record contract the action is written for — it hands the flow one row id and nothing else. '
         + 'Dropping it removes multi-lead enrolment from the selection bar; replacing it with an '
         + 'aggregate def sends the whole selection in `_selectedIds` and NO recordId, so every '

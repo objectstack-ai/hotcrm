@@ -212,15 +212,16 @@ export const ScheduleFollowUpAction: Action = {
  * them create. ⛔ Do not bring a script body back: a body runs elevated by
  * platform design, and the profile would stop being the answer.
  *
- * PER-RECORD dispatch, deliberately. `src/sales/views/lead.view.ts` wires this as the
- * BARE-STRING form — `bulkActions: ['create_campaign']` — and that string is a
- * dispatch contract, not a spelling of the other one:
+ * PER-RECORD dispatch, deliberately. The `selection` location below puts it
+ * on the grid's selection bar, and that placement is a dispatch contract, not
+ * a spelling of the other one:
  *
- *   - bare string    → the renderer promotes the action to a def carrying its
- *     own label / icon / params / `visible` and dispatches it ONCE PER selected
- *     row, each call carrying that row's `recordId` and NO selection array. A
- *     10-lead selection is 10 flow runs, one lead each, on one collected
- *     campaign.
+ *   - `selection`    → the bar draws the action with its own label / icon /
+ *     params / `visible` and dispatches it ONCE PER selected row, each call
+ *     carrying that row's `recordId` and NO selection array. A 10-lead
+ *     selection is 10 flow runs, one lead each, on one collected campaign.
+ *     Until protocol 19 a list view's `bulkActions` entry placed it there
+ *     (All Leads only); since 7.0.1 every lead grid view does (#2860).
  *   - `bulkActionDefs` + `execution: 'aggregate'` → ONE dispatch for the whole
  *     selection, every id in the builtin `params._selectedIds` and no
  *     `recordId` (see `mass_update_stage` in `opportunity.actions.ts`). A flow
@@ -243,20 +244,20 @@ export const CreateCampaignAction: Action = {
   recordIdParam: 'leadId',
   // Two doors, and no header button (#2073 item 5):
   //   - `record_row`: every row's menu, on every lead view — the row's lead.
-  //   - the SELECTION BAR, which a view opens by naming the action in its
-  //     `bulkActions` (All Leads does) and which fans out once per ticked row.
-  //     That placement is the view's, so it takes no location here.
+  //   - `selection`: the SELECTION BAR every lead grid view shows once rows
+  //     are ticked, which fans out once per ticked row (protocol 19,
+  //     objectstack#36496; #2860).
   // ⛔ Do not add `list` back. A header button is drawn with nothing
   // selected, and this action runs on exactly one record: launched from the
   // header it opened the whole Campaign dialog, then refused in English
   // ("This action runs on a single record — select a row first.") and sent
-  // nothing. The console leaves it out of the header only on a view whose
-  // `bulkActions` names it (objectui#12462). Measured on 18.0.0-next.5, the
-  // seven lead views that name it nowhere (My Leads, Hot Leads, High Priority,
-  // Suspected Duplicates, and the kanban, calendar and gallery views) all drew
-  // it, and a view a user creates names nothing either. On those views a
-  // marketing user gets no row checkboxes at all, so it could never succeed.
-  locations: ['record_row'],
+  // nothing. Measured on 18.0.0-next.5, before the selection location
+  // existed: the seven lead views whose list did not name it (My Leads, Hot
+  // Leads, High Priority, Suspected Duplicates, and the kanban, calendar and
+  // gallery views) all drew it in the header (objectui#12462), and on those
+  // views a marketing user gets no row checkboxes at all, so it could never
+  // succeed.
+  locations: ['record_row', 'selection'],
   // The server refusal is the gate; this only stops offering a button that
   // cannot succeed (see the header).
   visible: P`current_user.can("crm_campaign_member", "create")`,
