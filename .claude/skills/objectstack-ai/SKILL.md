@@ -13,7 +13,7 @@ license: Apache-2.0
 compatibility: Requires @objectstack/spec 19.x (Zod v4 schemas)
 metadata:
   author: objectstack-ai
-  version: "19.0.0-next.2"
+  version: "19.0.0-next.3"
   domain: ai
   tags: agent, tool, skill, knowledge, context-pack, llm, embedding, mcp
 ---
@@ -239,10 +239,10 @@ in `@objectstack/spec/ai`). Ship it in a package (`knowledgeSources`,
 `KnowledgeServicePlugin({ sources })` and `registerSource` are a second door for
 the same schema. A source is identified by its package and `name`; the ☁️
 `search_knowledge` tool lists a package's source to agents as `NAMESPACE-NAME`
-(bare for one no package holds), and a code registration and an environment
-item of one name are one slot, the second refused. A shipped item mounts the
-knowledge service and its store; an app that ships none and authors sources at
-run time needs `requires: ['knowledge']`, or its items are never indexed.
+(bare for one no package holds). A shipped item mounts the
+knowledge service and its store; where an app ships none, a run-time save is
+refused (`503 SERVICE_UNAVAILABLE`, nothing written) until you add
+`requires: ['knowledge']` to the stack and restart the server.
 
 **A source is an egress and cost decision.** Its first build sends every listed
 field of every matching record to the embedding provider and keeps the text (and
@@ -252,15 +252,16 @@ object or field, when you may not search that object or query a field it reads.
 
 | Key | Purpose |
 |:----|:--------|
-| `name` | Snake_case source name; with the package, its identity |
+| `name` | Snake_case source name |
 | `label` / `description` | Display metadata |
-| `adapter` | Optional store id (`pgvector`, `turso`, `memory`). Omitted: the deployment's store (`pgvector` on PostgreSQL, `turso` otherwise), else the only one registered; several and none the deployment's is refused, naming them |
+| `adapter` | Store id (`pgvector`, `turso`, `memory`). Omitted: the deployment's store (`pgvector` on PostgreSQL, `turso` otherwise), else the only one registered; several and none the deployment's is refused, naming them. A run-time save naming a store not mounted is refused (`400`), naming the mounted ones |
 | `source.kind` | `'object'`, the one kind |
 | `source.object` | The object whose records are indexed |
-| `source.content` | Non-empty list of the fields whose text is indexed, in order. `'*'` is refused: embedding is egress, and a wildcard also sent fields added later. Meaningful text only, never ids or system fields; credential-class and `internal` fields are never indexed |
+| `source.content` | Non-empty list of the fields whose text is indexed, in order. `'*'` is refused: it would also send fields added later. Never ids or system fields |
 | `source.metadataFields` | Fields kept for search-time filtering (`status`, `owner_id`, `tags`) |
 | `source.where` | ObjectQL `where`: keeps drafts and archived rows out |
 | `source.split` | How documents are cut into passages (below) |
+| `source.retrieval.mode` | `'vector'` (by meaning), `'keyword'` (by words: codes, clause numbers) or `'hybrid'`; omitted: the store's default (`hybrid` on `turso`, `pgvector`). A mode the store lacks fails a run-time save; shipped, every search (503). `memory` runs none |
 | `refresh.onRecordChange` | Sync from record events (default `true`); `false` leaves the index to an external indexer |
 | `aiExposed` | May `search_knowledge` expose it (default `true`) |
 
@@ -269,8 +270,24 @@ Retired in 19, each refused with its fix: `id` (use `name`), `contentFields`
 deployment configures one embedder), `vectorStore` (the store is `adapter`),
 `adapterConfig` (an adapter takes plugin options), `refresh.cron` (call
 `reindexSource` from a flow or job), and `source.kind: 'file'` / `'http'` with
-`prefix`, `mimeTypes`, `urls`, `userAgent` (no form in 19). `os migrate meta
+`prefix`, `mimeTypes`, `urls`, `userAgent` (attachment text: below). `os migrate meta
 --from 18` lists a stack's edits; edit a registration in code by hand.
+
+`os validate` and publish check each source; an error refuses the publish:
+
+- `knowledge-source-object-unknown`: `source.object` is no object of the stack
+  or its packages (on the CLI a warning while the manifest declares a
+  dependency `packages[]` lacks). Name one, or declare and install its package.
+- `knowledge-source-field-unknown`: a `content` / `metadataFields` member is no
+  field of it (`id` and the injected system columns resolve). Fix the
+  spelling, or remove it.
+- `knowledge-source-object-not-searchable`: the API does not serve the object
+  for `search`. Leave `enable.apiEnabled` on; an `enable.apiMethods` list
+  must grant `list`, with `enable.searchable` not false.
+- `knowledge-source-system-object-not-ai-readable`: a `sys_` object without
+  `enable.aiReadable: true`. Index a business object.
+- `knowledge-source-field-never-indexed` (warning): a credential-class or
+  `internal: true` member, which the index never carries. Remove it.
 
 <!-- os:check -->
 ```typescript
@@ -279,7 +296,7 @@ import { KnowledgeSourceSchema, type KnowledgeSource } from '@objectstack/spec/a
 export const supportKb: KnowledgeSource = KnowledgeSourceSchema.parse({
   name: 'support_kb',
   label: 'Support Knowledge Base',
-  source: {                    // no adapter: the deployment's store
+  source: {
     kind: 'object',
     object: 'kb_article',
     content: ['title', 'body'],
@@ -289,31 +306,49 @@ export const supportKb: KnowledgeSource = KnowledgeSourceSchema.parse({
 });
 ```
 
+**Sources over business objects**, not only a document library:
+
+- **Long free text only.** `content` lists prose: an article body, a ticket's
+  `description`, a note, with its title or subject line. Numbers, dates,
+  statuses and the names of people or accounts stay out; counts and filters
+  go to the record tools. "Which customers reported login loops?" is
+  `search_knowledge`; "how many tickets are open per priority?" is
+  `aggregate_records` (in-app `ask`: `aggregate_data`).
+- **One source per corpus**, and a skill's `instructions` say which to pass in
+  `sourceIds`: `search_knowledge({ query, sourceIds: ['ticket_bodies'] })`
+  searches the tickets and not `support_kb`. Omitted, every exposed source is
+  scanned.
+- **Attachment text goes through a field.** A `file` field in `content` adds
+  no file text. Have the flow, hook or import that extracts the text write it
+  to a `textarea` field (`contract.attachment_text`), and list that field.
+
 **Splitting (`split`).** The knowledge service cuts each document into passages
 for a store declaring `capabilities.chunks`; any other store receives whole
-documents. `split: { strategy, maxChars?, minChars? }` — `strategy` is required
-once `split` is written; an omitted `split` means `recursive`:
+documents. `split: { strategy, maxChars?, minChars? }` — `strategy` is
+required; an omitted `split` means `recursive`:
 
 - `recursive`: cuts at blank lines, then line breaks, then sentence ends. For
   prose.
 - `markdown`: one section per heading, each passage embedded with its heading
-  path. For documents with headings.
+  path. A section that fits `maxChars` with that path is one passage; one that
+  does not is cut as `recursive` cuts.
 - `whole`: one passage per document. For short records only: a document over
-  the embedder's input budget is removed from the index and reported, never
-  truncated.
+  the embedder's input budget is removed from the index and reported.
 
 `maxChars`, the longest passage in characters (`whole` ignores it), overrides
-the **Target chunk size** setting (`knowledge.chunk_target`, else 800); the
+the **Longest passage** setting (`knowledge.chunk_target`, else 800); the
 embedder's input limit can lower it. Adjacent pieces shorter than `minChars`
-(default 200) are merged. Changing `split` re-splits a document only when it
-next changes.
+(default 200) are merged in `recursive` text and in a `markdown` section that
+does not fit; a section that fits stays whole whatever `minChars` is. Changing
+`split` rebuilds the source's whole index, and its searches are refused until
+the rebuild finishes.
 
-Retired and refused: the `knowledge.chunk_overlap` setting (`400 UNKNOWN_KEY`;
+Retired: the `knowledge.chunk_overlap` setting (`400 UNKNOWN_KEY`;
 passages never overlap) and `KnowledgeChunk.metadata` (parse error; a passage
 takes its document's `metadata`).
 
-`topK` is a `search_knowledge` argument. Rerank and hybrid weighting are no
-source key, and no shipped store has a setting for either.
+`topK` is a `search_knowledge` argument; rerank and leg weights are no source
+key.
 
 ---
 
@@ -346,15 +381,16 @@ live, but listing-only: carried onto the tool, never sent to the model).
 ## Model Configuration
 
 Sampling lives under an agent's `model` (`AIModelConfigSchema`), **never a
-top-level `temperature` / `maxTokens`** (`packages/spec/src/ai/agent.zod.ts:87-95`).
-The block names a model, never a provider: the deployment's AI settings choose
-the provider and resolve the model name among the providers turned on.
-`provider` is retired (protocol 19): writing it is a parse error. Delete it.
+top-level `temperature` / `maxTokens`** (`packages/spec/src/ai/agent.zod.ts:89-97`).
+The block names a model: the deployment's AI settings choose the provider and
+resolve the model name among the ones turned on. `provider` is retired
+(protocol 19) and refused, except the `'openai'` an 18.x toolchain wrote out,
+which parses and is stripped. Delete it.
 
 | Key | Contract |
 |:--|:--|
-| `model` | Optional free-string model name; absent = the host's default model for the environment |
-| `temperature` | `min(0).max(2)`, default `0.7`. **Outside 0–2 is a parse error** |
+| `model` | Optional free-string name; absent = the host's default model |
+| `temperature` | Default `0.7`. **Outside 0–2 is a parse error** |
 | `maxTokens` / `topP` | Optional, schema-unbounded numbers |
 
 ---
@@ -443,7 +479,7 @@ https://objectstack.ai/docs/protocol-upgrade:
 | Retired key | Removed in 17, tombstone gone in 18 — why, and what replaces it |
 |:--|:--|
 | `agent.tools` | The inline slot resolved names against the *full* registry with no surface check. Not a rename: the strict schema refuses the key as unknown; re-declare each tool in a `defineSkill` under the stack's `skills` (ADR-0064) |
-| `agent.knowledge` | Declaring sources/indexes on an agent never scoped retrieval — `search_knowledge` takes `sourceIds` from the model's tool-call arguments. Restrict on the knowledge source (`aiExposed`, `source.where`); describe intended grounding in `instructions` |
+| `agent.knowledge` | Declaring sources/indexes on an agent never scoped retrieval — `search_knowledge` takes `sourceIds` from the model's tool-call arguments. Restrict on the knowledge source (`aiExposed`, `source.where`); name the `sourceIds` to pass in `instructions` (§ Knowledge Sources) |
 
 ---
 

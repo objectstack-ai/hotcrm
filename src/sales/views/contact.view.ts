@@ -45,12 +45,9 @@ export const ContactViews = defineView({
     // reader fold the accounts they are not working.
     grouping: { fields: [{ field: 'crm_account', order: 'asc', collapsed: false }] },
     selection: { type: 'multiple' },
-    // The selection-bar entry point for campaigning at existing customers
-    // (#597), mirroring `bulkActions: ['create_campaign']` on the lead grid.
-    // The bare-string form fans the action out once per selected row; do not
-    // add strings for `mark_primary` / `send_email`, which declare
-    // `locations: ['record_row']` and are auto-injected into the row menu.
-    bulkActions: ['add_contact_to_campaign'],
+    // The selection bar offers Add to Campaign (#597), which its action places
+    // at `selection` (protocol 19; #2860), and the built-in bulk Delete to a
+    // user who may delete contacts.
     pagination: { pageSize: 50, pageSizeOptions: [25, 50, 100] },
     exportOptions: { formats: ['csv', 'xlsx'] },
     appearance: {

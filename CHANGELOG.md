@@ -1,5 +1,17 @@
 # Changelog
 
+## 7.0.1
+
+### Patch Changes
+
+- **HotCRM installs on ObjectStack 19 hosts that retired a list view's `bulkActions` (#2860).** ObjectStack 19 (objectstack#38550) moves a multi-select action off the list view and onto the action itself, which now declares the `selection` location. A host on that framework refuses 7.0.0's eight list-view `bulkActions` lists with `INVALID_ARTIFACT_PACKAGE_ENTRY`, so 7.0.0 cannot be installed there. Every `@objectstack/*` package moves from `19.0.0-next.2` to `19.0.0-next.3`, the first published release that carries the change. The manifests still declare `engines.protocol: '^19.0.0-next.2'`, so hosts labelled `19.0.0-next.2` keep accepting the app.
+  
+  What changes for people using HotCRM:
+  
+  - **Update Stage** (opportunities) and **Add to Campaign** (leads and contacts) are on the selection bar of every grid list of their object, not only on the lists that named them. They still run once per ticked row, with the same permissions as before.
+  - **All Leads and All Contacts now offer the built-in bulk Delete** to users who may delete leads or contacts. In the shipped permission sets, those are Sales Manager and System Administrator. These two lists used to hide Delete because they named Add to Campaign and not Delete; the platform now shows Delete according to the object's delete permission (objectstack#38550, accepted by the maintainer). Deleted records go to the recycle bin as before. The opportunity lists are unchanged.
+  - The order of each selection bar is unchanged, because each object's bar carries one action of its own.
+
 ## 7.0.0
 
 **Requires ObjectStack 19 (protocol 19).** An ObjectStack 19 host refuses HotCRM 6.7.0 and earlier, which declare protocol 18.6.0, and loads none of their objects or apps: on such a host HotCRM disappears from the menu until this version is installed. An ObjectStack 18.x host refuses this version the same way. Upgrade the host and HotCRM together.

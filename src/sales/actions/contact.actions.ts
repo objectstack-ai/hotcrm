@@ -53,10 +53,10 @@ export const MarkPrimaryContactAction: Action = {
  *     member object's own `allowCreate` is the gate, a profile without it is
  *     refused with 400 `FLOW_FAILED`, and `visible` stops offering it there.
  *     The flow skips a contact the campaign already has.
- *   - PER-RECORD dispatch. `src/sales/views/contact.view.ts` wires this as the
- *     BARE-STRING form (`bulkActions: ['add_contact_to_campaign']`), which the
- *     renderer fans out once per selected row with that row's `recordId` and NO
- *     selection array; the door seeds it into the flow's `contactId`
+ *   - PER-RECORD dispatch. The `selection` location below puts it on the
+ *     grid's selection bar, which runs it once per selected row with that
+ *     row's `recordId` and NO selection array; the door seeds it into the
+ *     flow's `contactId`
  *     (`recordIdParam`). ⛔ Never declare a `selectedIds` param: only the
  *     aggregate contract injects the underscore-prefixed builtin, and a flow
  *     takes one contact.
@@ -81,9 +81,9 @@ export const AddContactToCampaignAction: Action = {
   target: 'campaign_contact_member_enroll',
   recordIdParam: 'contactId',
   // The same two doors as `create_campaign` on `crm_lead` (#2073 items 5 and
-  // 5b): `record_row`, every row's menu, and the SELECTION BAR a view opens by
-  // naming the action in its `bulkActions` (All Contacts does), which takes no
-  // location here.
+  // 5b): `record_row`, every row's menu, and `selection`, the SELECTION BAR
+  // every contact grid view shows once rows are selected (protocol 19,
+  // objectstack#36496; until 7.0.1 only All Contacts listed it, #2860).
   // ⛔ Do not add `list` back. A header button is drawn with nothing
   // selected, and this action runs on exactly one contact: launched from the
   // header, the lead side's twin opened the whole Campaign dialog, then refused
@@ -93,7 +93,7 @@ export const AddContactToCampaignAction: Action = {
   // binds no record (measured on the three contact views, as marketing and
   // as the admin, on 18.0.0-next.5). Relaxing that predicate would bring the
   // defect back on contacts, so the placement is not left to depend on it.
-  locations: ['record_row'],
+  locations: ['record_row', 'selection'],
   params: [
     {
       name: 'campaignId',

@@ -111,7 +111,9 @@ export const LeadViews = defineView({
     // and are auto-injected into the menu. Do not add strings here: the legacy
     // rowActions surface only dispatches defined stack actions.
     // Built-in `exportOptions` covers CSV export; no export action needed.
-    bulkActions: ['create_campaign'],
+    // The selection bar offers Add to Campaign, which its action places at
+    // `selection` (protocol 19; #2860), and the built-in bulk Delete to a user
+    // who may delete leads.
     
     // Features
     pagination: { pageSize: 25, pageSizeOptions: [10, 25, 50, 100] },

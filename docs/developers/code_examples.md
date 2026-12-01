@@ -157,14 +157,14 @@ Export actions from `src/*/actions/index.ts` so the owning package's stack regis
 
 ### Bulk actions: how a multi-row selection reaches the body
 
-An action does not decide on its own whether it runs once per selected row or
-once for the whole selection. **The list view does**, and the two declarations
-are different dispatch contracts — not two spellings of one thing. Declare the
-one whose shape your body is written for.
+Whether an action runs once per selected row or once for the whole selection
+is decided by **where it is declared**, and the two declarations are different
+dispatch contracts — not two spellings of one thing. Declare the one whose
+shape your body is written for.
 
-| View declaration | Dispatches | Each call carries | Body reads |
+| Declaration | Dispatches | Each call carries | Body reads |
 |:---|:---|:---|:---|
-| `bulkActions: ['add_leads_to_campaign']` (bare string) | once **per selected row** — N rows, N requests | that row's `recordId`, **no** selection array | `ctx.recordId` |
+| `locations: ['selection']` on the action (protocol 19; a list view's `bulkActions` list until then) | once **per selected row** — N rows, N requests, on the selection bar of every grid view of the object | that row's `recordId`, **no** selection array | `ctx.recordId` |
 | `bulkActionDefs: [{ name: 'add_leads_to_campaign', operation: 'custom', execution: 'aggregate' }]` | **once** for the whole selection | every selected id in `params._selectedIds`, **no** `recordId` | `input._selectedIds` |
 
 The body above handles both, which is why it reads `_selectedIds` first and
@@ -219,12 +219,12 @@ system-elevated, so an aggregate body that writes each row skips the caller's
 permissions and approval locks, and the selection bar can only report its one
 rejection as N failures. `mass_update_stage` was built that way and was rebuilt
 as a declared write (#2586): `operation: 'update'`, `execution: 'perRecord'`, no
-body, wired by `bulkActions: ['mass_update_stage']`. The platform writes the
+body, placed at `locations: ['selection']`. The platform writes the
 collected params to each row as the caller, and the bar counts and explains
 each row.
 
-`create_campaign` in `src/sales/actions/lead.actions.ts` is the other contract — bare
-string, per-record fan-out — and it has no body at all: it is a `type: 'flow'` action, so
+`create_campaign` in `src/sales/actions/lead.actions.ts` is the other contract — placed at
+`selection`, per-record fan-out — and it has no body at all: it is a `type: 'flow'` action, so
 each row's call starts the `campaign_lead_member_enroll` flow with that row's `recordId`
 handed over as the flow's `leadId` input (`recordIdParam`).
 

@@ -179,12 +179,12 @@ describe('the action example teaches a selection key the platform can deliver (#
     // with no aggregate def in the view is injected nothing and is just as
     // inert as the misspelling — which is precisely how #508's button looked
     // dead while the channel worked (#588 had removed the declaration).
-    for (const required of ['bulkActionDefs', "execution: 'aggregate'", 'bulkActions']) {
+    for (const required of ['bulkActionDefs', "execution: 'aggregate'", "locations: ['selection']"]) {
       expect(
         src.includes(required),
         `${EXAMPLES} does not show \`${required}\`. The action body is only half the bulk `
-          + 'contract: the LIST VIEW chooses whether the action is dispatched once per row '
-          + '(bare-string `bulkActions`) or once for the whole selection (an aggregate '
+          + 'contract: the declaration chooses whether the action is dispatched once per row '
+          + "(the action's `selection` location) or once for the whole selection (an aggregate "
           + '`bulkActionDefs` entry, which is what injects `_selectedIds`).',
       ).toBe(true);
     }
