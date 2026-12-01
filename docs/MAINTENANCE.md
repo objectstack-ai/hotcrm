@@ -18,7 +18,7 @@ management surface. Know which file owns which fact:
 | --- | --- |
 | Conventions for humans + AI agents | [`AGENTS.md`](../AGENTS.md) |
 | Customer requirements → product disposition | [`docs/requirements/`](requirements/README.md) |
-| App identity (id, namespace, version) | the package manifests — [`src/sales/index.ts`](../src/sales/index.ts) (the app, the artifact's identity) and [`src/service/index.ts`](../src/service/index.ts) (the service module) — + [`objectstack.manifest.json`](../objectstack.manifest.json) |
+| App identity (id, namespace, version) | the seven package manifests — [`src/sales/index.ts`](../src/sales/index.ts) (the app, the artifact's identity) and one `src/<module>/index.ts` per module (`service`, `revenue`, `marketing`, `o2c`, `expense`, `psa`), listed in [`objectstack.config.ts`](../objectstack.config.ts) — + [`objectstack.manifest.json`](../objectstack.manifest.json) |
 | What metadata exists (live counts) | [`docs/STATUS.md`](STATUS.md) — regenerated from `pnpm validate` |
 | How it ships | [`docs/RELEASE_STRATEGY.md`](RELEASE_STRATEGY.md) |
 | What changed, per release | [`CHANGELOG.md`](../CHANGELOG.md) + `.changeset/` |
@@ -57,9 +57,15 @@ can silently invalidate existing metadata or **seed data** (see §4). Treat ever
 2. Update `engines.protocol` in [`objectstack.manifest.json`](../objectstack.manifest.json)
    to match the installed `@objectstack/spec` (e.g. `^19.0.0-next.2`; the template manifest
    carries no `specVersion` since 18.4.0, ADR-0049), and the same
-   range declared in every package manifest
+   range declared in all seven package manifests
    ([`src/sales/index.ts`](../src/sales/index.ts),
-   [`src/service/index.ts`](../src/service/index.ts)) and the manifest to the
+   [`src/service/index.ts`](../src/service/index.ts),
+   [`src/revenue/index.ts`](../src/revenue/index.ts),
+   [`src/marketing/index.ts`](../src/marketing/index.ts),
+   [`src/o2c/index.ts`](../src/o2c/index.ts),
+   [`src/expense/index.ts`](../src/expense/index.ts),
+   [`src/psa/index.ts`](../src/psa/index.ts); the list of packages is
+   [`objectstack.config.ts`](../objectstack.config.ts)) and the manifest to the
    new protocol major (ADR-0087; the runtime refuses to load the app under a
    protocol major outside this range).
 3. `pnpm install`.
@@ -455,9 +461,11 @@ Three things worth knowing before changing any of it:
 ## 5. Releasing
 
 HotCRM ships as **one** release artifact (`hotcrm` / `app.objectstack.hotcrm`)
-carrying the app package and its service module. `changeset version` writes
-`package.json` and `CHANGELOG.md`; the package manifests' `version`
-(`src/sales/index.ts`, `src/service/index.ts`) and the marketplace publish note
+carrying seven packages: the app package and six modules. `changeset version` writes
+`package.json` and `CHANGELOG.md`; the seven package manifests' `version`
+(`src/sales/index.ts`, `src/service/index.ts`, `src/revenue/index.ts`,
+`src/marketing/index.ts`, `src/o2c/index.ts`, `src/expense/index.ts`,
+`src/psa/index.ts`) and the marketplace publish note
 are matched to it by hand, and `pnpm verify` fails if a manifest drifts from
 `package.json`.
 
