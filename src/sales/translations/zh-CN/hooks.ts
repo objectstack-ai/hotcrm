@@ -174,6 +174,9 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           },
         },
       },
+      VALIDATION_FAILED: {
+        message: '成交概率 (%) 随阶段而定，不能单独设置。请不要填写它，或把商机移到相符的阶段。',
+      },
     },
   },
   opportunity_account_capability: {

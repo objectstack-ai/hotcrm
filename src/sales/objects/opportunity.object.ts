@@ -313,17 +313,17 @@ export const Opportunity = ObjectSchema.create({
     // writes `STAGE_PROBABILITY[stage]` on every save, so a value a person
     // typed never survived it — the Edit dialog's slider reported success and
     // the stage overwrote it (#2815). `uiReadonly` (#2820) shows it and offers
-    // it on no console editing surface; the hook keeps writing it.
+    // it on no console editing surface; the hook keeps writing it, and refuses
+    // a user write naming a value other than the stage's (ruled on #2815).
     //
-    // ⛔ Not `readonly`: that is a server-side rule on a user-context write
-    // naming the field (`test/readonly-write-semantics.test.ts`), and how such
-    // a write is answered is the open product half of #2815, not this console
-    // lock.
+    // ⛔ No `defaultValue`: defaults resolve before `beforeInsert`, so the hook
+    // could not tell a defaulted value from a sent one. ⛔ Not `readonly`: that
+    // strips a sent value in silence (`test/readonly-write-semantics.test.ts`)
+    // instead of refusing it.
     probability: Field.percent({
       label: 'Probability (%)',
       min: 0,
       max: 100,
-      defaultValue: 10,
       group: 'sales_process',
       uiReadonly: true,
     }),

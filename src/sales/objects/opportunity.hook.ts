@@ -49,6 +49,10 @@ const opportunityValidationHook: Hook = {
         closed_lost: { message: '{{subject}} is closed (Closed Lost); only its {{editable}} can still be edited.' },
       },
     },
+    VALIDATION_FAILED: {
+      message: 'Probability (%) follows the stage and cannot be set on its own. Leave it out, or move the deal to the stage that fits.',
+      status: 400,
+    },
   },
   handler: async (ctx: HookContext) => {
     // The refusal envelope (#1075). Mirrored from `./_refusal.ts` because a
@@ -455,6 +459,35 @@ const opportunityValidationHook: Hook = {
             `${subject} is closed (${STAGE_LABELS[prevStage as string]}); only its ${editable} can still be edited.`,
           ), { reason: prevStage === 'closed_lost' ? 'closed_lost' : 'closed_won', params: { subject, name, editable } });
         }
+      }
+    }
+
+    // ─── Probability follows the stage (#2815, ruled option 2) ─────────
+    //
+    // The recompute below sets `probability` from the stage on every save, so
+    // a value a caller sends was replaced while the write answered 2xx. A USER
+    // write (`ctx.user?.id`, the boundary every guard here draws) naming a
+    // value other than the stage's is refused 400 VALIDATION_FAILED; the
+    // stage's own value, or no value, passes as before (the clone action, Convert
+    // Lead and the seeds all send the stage's value). `null` counts as no value.
+    // The stage is read INPUT-FIRST, as the recompute reads it. Above the D3
+    // stand-down so a predicate batch is judged row by row; below the
+    // closed-deal freeze so a closed deal still answers 409 RECORD_LOCKED.
+    if (ctx.user?.id && input.probability !== undefined && input.probability !== null) {
+      const stageNow =
+        typeof input.stage === 'string'
+          ? input.stage
+          : typeof previous?.stage === 'string'
+            ? (previous.stage as string)
+            : undefined;
+      const expected = stageNow ? STAGE_PROBABILITY[stageNow] : undefined;
+      if (expected !== undefined && Number(input.probability) !== expected) {
+        throw refuse(
+          `probability ${String(input.probability)} does not match stage ${stageNow} (${expected}). Probability (%) follows the stage and cannot be set on its own. Leave it out, or move the deal to the stage that fits.`,
+          'VALIDATION_FAILED',
+          400,
+          'Probability (%) follows the stage and cannot be set on its own. Leave it out, or move the deal to the stage that fits.',
+        );
       }
     }
 

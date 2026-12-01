@@ -174,6 +174,9 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           },
         },
       },
+      VALIDATION_FAILED: {
+        message: 'La Probabilidad (%) sigue a la etapa y no se puede fijar por separado. Omítala o mueva la oportunidad a la etapa que corresponda.',
+      },
     },
   },
   opportunity_account_capability: {
