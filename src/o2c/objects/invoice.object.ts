@@ -1,6 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { ObjectSchema, Field } from '@objectstack/spec/data';
+import { P } from '@objectstack/spec';
 
 /**
  * Invoice — the record of an invoice finance issued (REQ-0007, plan *The data
@@ -24,6 +25,12 @@ import { ObjectSchema, Field } from '@objectstack/spec/data';
  *
  * An invoice cancelled or fully credited at the source is set `cancelled` and
  * leaves every figure: Invoiced counts `issued` rows only.
+ *
+ * Its number is issued once per account (hotcrm#2830): a second `issued`
+ * invoice with the same Invoice Number on the same account is refused by
+ * `invoice_number_unique` (`invoice.hook.ts`), and a cancelled invoice's
+ * number may be issued again. A hook, not an index: the spec retired the
+ * partial index at protocol 17, so no index can say "issued rows only".
  */
 export const Invoice = ObjectSchema.create({
   name: 'crm_invoice',
@@ -52,6 +59,7 @@ export const Invoice = ObjectSchema.create({
   ],
 
   fields: {
+    // Issued once per account (`invoice_number_unique`, hotcrm#2830).
     invoice_number: Field.text({
       label: 'Invoice Number',
       group: 'basic',
@@ -261,6 +269,23 @@ export const Invoice = ObjectSchema.create({
       readonly: true,
     }),
   },
+
+  validations: [
+    {
+      // An invariant (AGENTS.md rule 7, hotcrm#2830): an invoice is never due
+      // before it is issued. A row stored with the dates the wrong way round
+      // before this rule is refused on its next save until they are
+      // corrected. A due date filled from the payment terms (`invoice_figures`)
+      // is the issue date or later, so it never trips this. `cross_field` so
+      // the refusal sits on Due Date, the date a person corrects.
+      name: 'invoice_due_not_before_issue',
+      type: 'cross_field',
+      severity: 'error',
+      fields: ['due_date', 'issue_date'],
+      message: 'The Due Date ({{ record.due_date | date:medium }}) is before the Issue Date ({{ record.issue_date | date:medium }}). Enter a due date on or after the issue date.',
+      condition: P`has(record.due_date) && record.due_date != null && !isBlank(record.due_date) && has(record.issue_date) && record.issue_date != null && !isBlank(record.issue_date) && record.due_date < record.issue_date`,
+    },
+  ],
 
   indexes: [
     { fields: ['crm_contract'] },

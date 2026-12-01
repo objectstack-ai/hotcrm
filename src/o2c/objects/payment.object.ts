@@ -1,6 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { ObjectSchema, Field } from '@objectstack/spec/data';
+import { P } from '@objectstack/spec';
 
 /**
  * Payment — money an account paid (REQ-0007, plan *The data model*; under the
@@ -135,6 +136,9 @@ export const Payment = ObjectSchema.create({
       required: true,
     }),
 
+    // More than 0 (`payment_amount_above_zero` below, hotcrm#2830): the spec
+    // has no exclusive bound, so `min: 0` refuses a negative amount and the
+    // rule refuses 0.
     amount: Field.currency({
       label: 'Amount',
       group: 'basic',
@@ -182,6 +186,19 @@ export const Payment = ObjectSchema.create({
       readonly: true,
     }),
   },
+
+  validations: [
+    {
+      // An invariant (AGENTS.md rule 7, hotcrm#2830): a payment is money
+      // received, so 0 is no payment. A row stored with 0 before this rule is
+      // refused on its next save until its amount is corrected.
+      name: 'payment_amount_above_zero',
+      type: 'script',
+      severity: 'error',
+      message: 'A payment\'s Amount must be more than 0.',
+      condition: P`has(record.amount) && record.amount != null && double(record.amount) <= 0.0`,
+    },
+  ],
 
   indexes: [
     { fields: ['crm_contract'] },

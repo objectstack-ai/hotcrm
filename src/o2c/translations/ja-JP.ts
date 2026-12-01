@@ -54,6 +54,11 @@ export const jaJP: TranslationData = {
         },
       },
     },
+    invoice_number_unique: {
+      refusals: {
+        DUPLICATE_VALUE: { message: '請求書 {{ number }} はすでに {{ account }} に発行されています。その請求書を開くか、番号を再発行する前に取り消してください。' },
+      },
+    },
     invoice_plan_step_guard: {
       refusals: {
         VALIDATION_FAILED: {
@@ -147,6 +152,9 @@ export const jaJP: TranslationData = {
       label: '請求書',
       pluralLabel: '請求書',
       description: '経理が取引先に発行した請求書（受注または契約にひも付く）',
+      _validations: {
+        invoice_due_not_before_issue: { message: '支払期日（{{ record.due_date | date:medium }}）が発行日（{{ record.issue_date | date:medium }}）より前です。発行日以降の支払期日を入力してください。' },
+      },
       fields: {
         invoice_number: {
           label: '請求書番号',
@@ -229,6 +237,9 @@ export const jaJP: TranslationData = {
       label: '入金',
       pluralLabel: '入金',
       description: '取引先からの入金：入金計画、受注、契約に対応するもの、またはまだどれにも対応しないもの',
+      _validations: {
+        payment_amount_above_zero: { message: '入金の金額は 0 より大きくしてください。' },
+      },
       fields: {
         payment_number: {
           label: '入金番号',
