@@ -96,7 +96,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
       VALIDATION_FAILED: {
         message: '变更需要填写原因，并上传新签署的变更协议。',
         reasons: {
-          not_activated: { message: '“变更”只适用于已激活的合同。草稿合同请直接编辑。' },
+          not_activated: { message: '“变更”只适用于已激活的合同，这份合同目前不是“已激活”状态。' },
           order_value: { message: '订单合同的变更不填写金额：选择“按订单更新”以取订单金额。' },
         },
       },
@@ -106,6 +106,9 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
     refusals: {
       VALIDATION_FAILED: {
         message: '合同期限（{{term}} 个月）与日期范围不符（从 {{start}} 到 {{end}} 为 {{calc}} 个月）。',
+        reasons: {
+          end_before_start: { message: '结束日期（{{end}}）早于开始日期（{{start}}）。请选择晚于开始日期的结束日期。' },
+        },
       },
     },
   },

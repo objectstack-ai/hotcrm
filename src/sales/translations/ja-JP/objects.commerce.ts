@@ -137,7 +137,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       },
       cancel_sales_order: {
         label: '注文をキャンセル',
-        confirmText: 'この注文をキャンセルしますか？キャンセルした注文は最終状態です。再開できず、明細も変更できなくなります。',
+        confirmText: 'この注文をキャンセルしますか？キャンセルした注文は最終状態です。再開できず、明細も変更できなくなります。入金計画も縮小されます。入金のないステップは削除され、一部入金済みのステップは入金済みの金額まで下げられます。',
         successMessage: '注文 {{ record.name }} をキャンセルしました。',
       },
     },
@@ -147,7 +147,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       contract_same_account: { message: '契約はこの注文の取引先のものである必要があります。' },
       contract_same_account_check: { message: 'この契約は別の取引先のものです。注文には自身の取引先の契約しか設定できません。この取引先の契約を選択するか、契約を空にしてください。' },
       framework_quota_exceeded: { message: 'この注文によりフレームワーク契約が契約金額を超えます。' },
-      framework_quota_exceeded_check: { message: 'この注文を含めると、フレームワーク契約の注文合計が契約金額を超えます。注文は保存されました。超過額は契約の残り枠で確認できます。' },
+      framework_quota_exceeded_check: { message: 'この注文を含めると、フレームワーク契約の注文合計が契約金額を超えます。注文は保存されました。残り枠は確定済みと完了の注文だけを数えるため、この注文が確定されるとマイナスになります（確定済みならすでにマイナスです）。' },
     },
     label: '注文',
     pluralLabel: '注文',

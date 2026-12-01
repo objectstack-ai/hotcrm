@@ -18,7 +18,10 @@ import { leftOver, outstanding, planned, receivables } from './contract-account.
  * order through their optional `crm_sales_order` lookup. *Invoiced* counts
  * issued invoices only. *Unpaid* and *Uninvoiced* (the 2026-11-26 ruling,
  * hotcrm#2806) are the order's Total Price less Received, and less Invoiced,
- * never below 0, stored so the account can total them.
+ * never below 0, stored so the account can total them. A cancelled order owes
+ * nothing and reads 0 in both (hotcrm#2829, ruled A on 2026-12-01): cancel is
+ * final, and `../flows/sales-order-cancelled-plan-trim.flow.ts` takes its plan
+ * off the books in the same move. The status write recomputes both.
  *
  * *Payment Plan Differs* is the notice the ruling asks for when the order's
  * amount changes and the plan is not updated by itself
@@ -72,6 +75,13 @@ import { leftOver, outstanding, planned, receivables } from './contract-account.
  * text: 18.6.0 interpolates no record values into a rule's message, so they
  * name the fields the order's page shows beside each other, not the amounts.
  */
+/**
+ * The order's base for Unpaid and Uninvoiced: its Total Price, or 0 once it is
+ * cancelled (hotcrm#2829). A CEL number expression `leftOver` takes as is.
+ */
+const ORDER_BASE =
+  '(has(record.status) && record.status == "cancelled" ? 0.0 : (has(record.total_price) && record.total_price != null ? double(record.total_price) : 0.0))';
+
 const confirmedBelow = (figure: 'invoiced_amount' | 'received_amount') => ({
   // Built from parts, so spelled as the expression object `P` compiles to
   // (`P` would quote an interpolated string as a CEL string literal).
@@ -112,9 +122,9 @@ export const SalesOrderExtensions = [
         ...planned('crm_sales_order', 'pricing'),
         ...receivables('crm_sales_order', 'pricing'),
         ...outstanding('pricing', {
-          unpaid: leftOver('total_price', 'received_amount'),
-          uninvoiced: leftOver('total_price', 'invoiced_amount'),
-        }),
+          unpaid: leftOver(ORDER_BASE, 'received_amount'),
+          uninvoiced: leftOver(ORDER_BASE, 'invoiced_amount'),
+        }, 'The Total Price (0 on a cancelled order)'),
         plan_differs: Field.formula({
           label: 'Payment Plan Differs',
           group: 'pricing',

@@ -197,7 +197,7 @@ Terminating a contract is a status change to *Terminated*, and two things about 
 Six rules reject a save outright:
 
 - **End date must be after start date** — a validation rule on the object.
-- **The term must match the dates** — the contract hook counts the months between **Start Date** and **End Date** and rejects anything more than **one month** away from **Contract Term (Months)**: *"Contract term (12 months) does not match date range (6 months from … to …)."* Term and dates move together, or the save bounces.
+- **The term must match the dates** — the contract hook counts the months between **Start Date** and **End Date** and rejects anything more than **one month** away from **Contract Term (Months)**: *"Contract term (12 months) does not match date range (6 months from … to …)."* Term and dates move together, or the save bounces. An **End Date** before the **Start Date** is refused first, saying just that: *"The End Date (…) is before the Start Date (…)."*
 - **An activated contract changes only through Change** — once the contract is *Activated*, an edit to **Contract Value**, **End Date** or **Payment Terms** is refused, naming the field (*"An activated contract's End Date changes only through Change, with a reason and the signed amendment."*). See *Changing an activated contract* above.
 - **An order contract's value is its order's** — typing **Contract Value** on an order contract is refused, whatever its status.
 - **Activated requires a signed copy** — a save that moves a contract to *Activated*, or creates one already *Activated*, without a **Signed Copy** is refused on that field; see *Printing a contract and the signed copy* above.

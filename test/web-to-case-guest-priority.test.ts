@@ -2,7 +2,7 @@
 
 import { describe, it, expect, beforeAll } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
-import { CaseViews } from '../src/service/views/case.view';
+import { WebToCaseForm } from '../src/service/forms/case.form';
 import { Case } from '../src/service/objects/case.object';
 import { dialogOffers } from './helpers/record-dialog';
 import { hotcrmStack, signUpPerson, guestInsert, flowRuns, notificationsTo, type Person } from './helpers/verify-stack';
@@ -77,9 +77,9 @@ describe('web_to_case — the form asks no priority (#2368)', () => {
     const names = (sections: Rec[] | undefined) => (sections ?? [])
       .flatMap((s) => s.fields ?? [])
       .map((f: unknown) => (typeof f === 'string' ? f : (f as Rec).field));
-    const views = CaseViews as Rec;
-    expect(views.formViews?.web_to_case?.sharing?.allowAnonymous, 'web_to_case is no longer the public form').toBe(true);
-    expect(names(views.formViews.web_to_case.sections)).not.toContain('priority');
+    const form = WebToCaseForm as Rec;
+    expect(form.sharing?.allowAnonymous, 'web_to_case is no longer the public form').toBe(true);
+    expect(names(form.sections)).not.toContain('priority');
     // The staff dialogs follow the fields on 19 (#2820).
     expect(dialogOffers('priority', (Case.fields as Rec).priority, 'create'), 'the staff dialog lost priority — this pin would judge nothing').toBe(true);
   });

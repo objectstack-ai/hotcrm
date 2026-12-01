@@ -313,11 +313,11 @@ export const esES: TranslationData = {
         },
         unpaid_amount: {
           label: 'Pendiente de cobro',
-          help: 'El importe menos lo cobrado, nunca por debajo de 0.',
+          help: 'El Precio Total (0 en un pedido cancelado) menos lo cobrado, nunca por debajo de 0.',
         },
         uninvoiced_amount: {
           label: 'Pendiente de facturar',
-          help: 'El importe menos lo facturado (facturas emitidas), nunca por debajo de 0.',
+          help: 'El Precio Total (0 en un pedido cancelado) menos lo facturado (facturas emitidas), nunca por debajo de 0.',
         },
         plan_differs: {
           label: 'El plan de cobro no cuadra',

@@ -96,7 +96,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
       VALIDATION_FAILED: {
         message: 'Un cambio necesita un motivo y la enmienda recién firmada.',
         reasons: {
-          not_activated: { message: 'Cambiar se aplica a un contrato activado. Un contrato en borrador se edita directamente.' },
+          not_activated: { message: 'Cambiar solo se aplica a un contrato activado, y este contrato no está activado.' },
           order_value: { message: 'En un cambio no se escribe el valor de un contrato de pedido: elija Actualizar desde el Pedido para tomar el importe del pedido.' },
         },
       },
@@ -106,6 +106,9 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
     refusals: {
       VALIDATION_FAILED: {
         message: 'La duración del contrato ({{term}} meses) no coincide con el rango de fechas ({{calc}} meses del {{start}} al {{end}}).',
+        reasons: {
+          end_before_start: { message: 'La Fecha de Fin ({{end}}) es anterior a la Fecha de Inicio ({{start}}). Elija una Fecha de Fin posterior a la Fecha de Inicio.' },
+        },
       },
     },
   },
