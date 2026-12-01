@@ -418,25 +418,26 @@ describe('activity actions stamp a real record_label (#514 item 2)', () => {
 const inputFor = (kind: string): AnyRec =>
   kind === 'schedule_meeting' ? { subject: 'Quarterly sync', start_date: '2026-09-01', start_time: '09:00' } : {};
 
+/**
+ * Every action on every target, one case each. The 15 runs used to share one
+ * `it`, which on CI shard 6 took 2.5–4.8 s green and 5.2 s once (#2884), past
+ * the 5 s default, and each run now also reads the organization's language for
+ * its timeline summary (#2582); one run per case keeps each far under it.
+ */
+const TARGET_KINDS = TARGETS.flatMap((objectName) => KINDS.map((kind) => [objectName, kind] as const));
+
 describe('the activity actions add their entry through the platform door (#673)', () => {
-  it('names the actor and the action on every entry, for every action on every target', async () => {
-    for (const objectName of TARGETS) {
-      for (const kind of KINDS) {
-        const { activity, who } = await run(objectName, kind, { input: inputFor(kind) });
-        const where = `${objectName}:${kind}`;
-        expect(activity.actor_id, where).toBe(who.id);
-        expect(activity.actor_name, where).toBe(displayName[who.id]);
-        // The regression itself, stated as its own assertion: whatever else
-        // changes, the timeline must never render the opaque id again.
-        expect(activity.actor_name, where).not.toBe(who.id);
-        // The door stamps where the entry came from: this action.
-        expect(activity.origin, where).toMatch(new RegExp(`/action:${kind}$`));
-      }
-    }
-    // Fifteen action runs in a row, each reading the organization's language
-    // for its timeline summary (#2582): past vitest's 5-second default on a
-    // shared machine (measured: 5168 ms at the default, timed out).
-  }, 60_000);
+  it.each(TARGET_KINDS)('%s:%s names the actor and the action on its entry', async (objectName, kind) => {
+    const { activity, who } = await run(objectName, kind, { input: inputFor(kind) });
+    const where = `${objectName}:${kind}`;
+    expect(activity.actor_id, where).toBe(who.id);
+    expect(activity.actor_name, where).toBe(displayName[who.id]);
+    // The regression itself, stated as its own assertion: whatever else
+    // changes, the timeline must never render the opaque id again.
+    expect(activity.actor_name, where).not.toBe(who.id);
+    // The door stamps where the entry came from: this action.
+    expect(activity.origin, where).toMatch(new RegExp(`/action:${kind}$`));
+  });
 
   it('resolves no actor in the body', () => {
     // The door owns the actor, so a body that still resolved one would be a
