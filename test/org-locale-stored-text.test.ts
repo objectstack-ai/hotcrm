@@ -15,7 +15,7 @@ type Rec = Record<string, any>;
 
 /**
  * Text HotCRM writes by itself is stored in the ORGANIZATION's language
- * (#2494, #2522, #2535).
+ * (#2494, #2522, #2535, #2582).
  *
  * Measured before this change on a zh-CN boot: every escalation reason, the
  * title of every task the app opens by itself, the drafted contract's
@@ -57,6 +57,12 @@ const SOURCE = {
   stallPrivate: 'Advance stalled deal (private opportunity)',
   draftedNamed: 'Auto-drafted from accepted quote {{ quote }}',
   draftedFromOrder: 'Drafted from order {{ order }}',
+  // The timeline summary the activity buttons write (#2582): a script action
+  // declares it under `texts` and asks for it with `ctx.text` (objectstack#35085).
+  meetingScheduled: 'Meeting scheduled: {{ subject }}',
+  meetingScheduledTimed: 'Meeting scheduled: {{ subject }} ({{ duration }} min)',
+  meetingLogged: 'Meeting: {{ subject }}',
+  meetingLoggedTimed: 'Meeting: {{ subject }} ({{ duration }} min)',
 } as const;
 type Sentence = keyof typeof SOURCE;
 
@@ -78,6 +84,12 @@ const PACK_PATH: Record<Sentence, [bundle: Rec, path: string]> = {
   // builds from one definition).
   draftedNamed: [RevenueTranslations, 'flows.quote_accepted_contract_draft.records.draft_contract.fields.description'],
   draftedFromOrder: [CrmTranslations, 'flows.sales_order_draft_contract_write.records.draft_contract.fields.description'],
+  // One spelling per action, spread onto every activity target from
+  // `<locale>/_shared.ts`; the account's stands for the five.
+  meetingScheduled: [CrmTranslations, 'objects.crm_account._actions.schedule_meeting.texts.summary.message'],
+  meetingScheduledTimed: [CrmTranslations, 'objects.crm_account._actions.schedule_meeting.texts.summary_timed.message'],
+  meetingLogged: [CrmTranslations, 'objects.crm_account._actions.log_meeting.texts.summary.message'],
+  meetingLoggedTimed: [CrmTranslations, 'objects.crm_account._actions.log_meeting.texts.summary_timed.message'],
 };
 
 const TRANSLATED_LOCALES = ['zh-CN', 'ja-JP', 'es-ES'] as const;
@@ -281,6 +293,40 @@ describe.each([
       const deals = await verify.rows('crm_opportunity', { crm_account: acct.id, type: 'existing_renewal' });
       expect(deals, 'one renewal deal per account').toHaveLength(1);
       expect(deals[0]).toMatchObject({ name: expected('renewalName', values), next_step: expected('renewalNextStep') });
+    });
+  });
+
+  describe('the activity buttons\' timeline summary (#2582)', { timeout: 60_000 }, () => {
+    /** Run one activity action on a fresh account through the action door; the timeline row it wrote. */
+    const timeline = async (kind: string, params: Rec): Promise<Rec> => {
+      const acct = await account();
+      const result = await verify.actions.run('crm_account', kind, { as: rep.token, recordId: acct.id, params }) as Rec;
+      const [row] = await verify.rows('sys_activity', { id: result.activityId });
+      expect(row, `${kind} wrote no timeline row`).toBeTruthy();
+      return row!;
+    };
+    const subject = 'Requirements review';
+    const booking = { start_date: day(7), start_time: '09:30' };
+
+    it('Schedule a Meeting, with and without a duration', async () => {
+      const timed = await timeline('schedule_meeting', { subject, duration: 111, ...booking });
+      expect(timed.summary).toBe(expected('meetingScheduledTimed', { subject, duration: '111' }));
+      expect(CJK.test(String(timed.summary))).toBe(chinese);
+      const untimed = await timeline('schedule_meeting', { subject, ...booking });
+      expect(untimed.summary).toBe(expected('meetingScheduled', { subject }));
+    });
+
+    it('Log a Meeting, with and without a duration', async () => {
+      expect((await timeline('log_meeting', { subject, duration: 45 })).summary)
+        .toBe(expected('meetingLoggedTimed', { subject, duration: '45' }));
+      expect((await timeline('log_meeting', { subject })).summary).toBe(expected('meetingLogged', { subject }));
+    });
+
+    it('Log a Call: the subject alone, and the minutes in the organization\'s language', async () => {
+      // A call's summary has no opening, so only its duration is translated.
+      const timed = await timeline('log_call', { subject, duration: 30 });
+      expect(timed.summary).toBe(chinese ? `${subject}（30 分钟）` : `${subject} (30 min)`);
+      expect((await timeline('log_call', { subject })).summary).toBe(subject);
     });
   });
 
