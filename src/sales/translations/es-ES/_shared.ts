@@ -28,6 +28,11 @@ export const activityActions = {
   log_call: {
     label: 'Registrar llamada',
     successMessage: '¡Llamada registrada exitosamente!',
+    // The summary written on the record's timeline, in the organization's language (#2582).
+    texts: {
+      summary: { message: '{{ subject }}' },
+      summary_timed: { message: '{{ subject }} ({{ duration }} min)' },
+    },
     refusals: { VALIDATION_FAILED: { message: 'Indica la duración en minutos enteros, de 1 a {{max}}.' } },
     params: {
       subject: { label: 'Asunto de la llamada' },
@@ -43,6 +48,11 @@ export const activityActions = {
   log_meeting: {
     label: 'Registrar reunión',
     successMessage: '¡Reunión registrada exitosamente!',
+    // The summary written on the record's timeline, in the organization's language (#2582).
+    texts: {
+      summary: { message: 'Reunión: {{ subject }}' },
+      summary_timed: { message: 'Reunión: {{ subject }} ({{ duration }} min)' },
+    },
     refusals: { VALIDATION_FAILED: { message: 'Indica la duración en minutos enteros, de 1 a {{max}}.' } },
     params: {
       subject: { label: 'Asunto de la reunión' },
@@ -58,6 +68,11 @@ export const activityActions = {
   schedule_meeting: {
     label: 'Programar reunión',
     successMessage: '¡Reunión programada!',
+    // The summary written on the record's timeline, in the organization's language (#2582).
+    texts: {
+      summary: { message: 'Reunión programada: {{ subject }}' },
+      summary_timed: { message: 'Reunión programada: {{ subject }} ({{ duration }} min)' },
+    },
     refusals: { VALIDATION_FAILED: { message: 'Indica la duración en minutos enteros, de 1 a {{max}}.' } },
     params: {
       subject: { label: 'Asunto de la reunión' },

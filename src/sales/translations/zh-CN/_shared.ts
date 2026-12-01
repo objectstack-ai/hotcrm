@@ -27,6 +27,11 @@ export const activityActions = {
   log_call: {
     label: '记录通话',
     successMessage: '通话记录成功！',
+    // The summary written on the record's timeline, in the organization's language (#2582).
+    texts: {
+      summary: { message: '{{ subject }}' },
+      summary_timed: { message: '{{ subject }}（{{ duration }} 分钟）' },
+    },
     refusals: { VALIDATION_FAILED: { message: '请输入 1 到 {{max}} 之间的整数分钟数作为时长。' } },
     params: {
       subject: { label: '通话主题' },
@@ -42,6 +47,11 @@ export const activityActions = {
   log_meeting: {
     label: '记录会议',
     successMessage: '会议记录成功！',
+    // The summary written on the record's timeline, in the organization's language (#2582).
+    texts: {
+      summary: { message: '会议：{{ subject }}' },
+      summary_timed: { message: '会议：{{ subject }}（{{ duration }} 分钟）' },
+    },
     refusals: { VALIDATION_FAILED: { message: '请输入 1 到 {{max}} 之间的整数分钟数作为时长。' } },
     params: {
       subject: { label: '会议主题' },
@@ -57,6 +67,11 @@ export const activityActions = {
   schedule_meeting: {
     label: '安排会议',
     successMessage: '会议已安排！',
+    // The summary written on the record's timeline, in the organization's language (#2582).
+    texts: {
+      summary: { message: '已安排会议：{{ subject }}' },
+      summary_timed: { message: '已安排会议：{{ subject }}（{{ duration }} 分钟）' },
+    },
     refusals: { VALIDATION_FAILED: { message: '请输入 1 到 {{max}} 之间的整数分钟数作为时长。' } },
     params: {
       subject: { label: '会议主题' },
