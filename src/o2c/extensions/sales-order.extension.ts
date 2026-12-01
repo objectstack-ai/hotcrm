@@ -18,14 +18,19 @@ import { leftOver, outstanding, planned, receivables } from './contract-account.
  * order through their optional `crm_sales_order` lookup. *Invoiced* counts
  * issued invoices only. *Unpaid* and *Uninvoiced* (the 2026-11-26 ruling,
  * hotcrm#2806) are the order's Total Price less Received, and less Invoiced,
- * never below 0, stored so the account can total them.
+ * never below 0, stored so the account can total them. A cancelled order owes
+ * nothing and reads 0 in both (hotcrm#2829, ruled A on 2026-12-01): cancel is
+ * final, and `../flows/sales-order-cancelled-plan-trim.flow.ts` takes its plan
+ * off the books in the same move. The status write recomputes both.
  *
  * *Payment Plan Differs* is the notice the ruling asks for when the order's
  * amount changes and the plan is not updated by itself
  * (`../flows/sales-order-amount-plan-step.flow.ts` updates a lone step that
  * has received nothing): it shows, read-only, while the order has a plan and
  * the plan's total is not the order's Total Price. A formula, computed on
- * read, so it follows both sides with no write of its own.
+ * read, so it follows both sides with no write of its own. Never on a
+ * cancelled order: its plan is trimmed to what was received on purpose, and
+ * there is nothing left to make add up.
  *
  * Nothing is counted twice: a row under an order under a framework contract
  * names both (`../objects/_row-stamp.ts` takes the order's contract), so the
@@ -72,6 +77,13 @@ import { leftOver, outstanding, planned, receivables } from './contract-account.
  * text: 18.6.0 interpolates no record values into a rule's message, so they
  * name the fields the order's page shows beside each other, not the amounts.
  */
+/**
+ * The order's base for Unpaid and Uninvoiced: its Total Price, or 0 once it is
+ * cancelled (hotcrm#2829). A CEL number expression `leftOver` takes as is.
+ */
+const ORDER_BASE =
+  '(has(record.status) && record.status == "cancelled" ? 0.0 : (has(record.total_price) && record.total_price != null ? double(record.total_price) : 0.0))';
+
 const confirmedBelow = (figure: 'invoiced_amount' | 'received_amount') => ({
   // Built from parts, so spelled as the expression object `P` compiles to
   // (`P` would quote an interpolated string as a CEL string literal).
@@ -112,18 +124,20 @@ export const SalesOrderExtensions = [
         ...planned('crm_sales_order', 'pricing'),
         ...receivables('crm_sales_order', 'pricing'),
         ...outstanding('pricing', {
-          unpaid: leftOver('total_price', 'received_amount'),
-          uninvoiced: leftOver('total_price', 'invoiced_amount'),
-        }),
+          unpaid: leftOver(ORDER_BASE, 'received_amount'),
+          uninvoiced: leftOver(ORDER_BASE, 'invoiced_amount'),
+        }, 'The Total Price (0 on a cancelled order)'),
         plan_differs: Field.formula({
           label: 'Payment Plan Differs',
           group: 'pricing',
           returnType: 'boolean',
           // True, or empty: an empty value draws nothing on the page.
-          expression: F`has(record.planned_amount) && record.planned_amount != null && double(record.planned_amount) > 0.0
+          expression: F`!(has(record.status) && record.status == "cancelled")
+            && has(record.planned_amount) && record.planned_amount != null && double(record.planned_amount) > 0.0
             && double(record.planned_amount) != (has(record.total_price) && record.total_price != null ? double(record.total_price) : 0.0)
             ? true : null`,
-          visibleWhen: P`has(record.planned_amount) && record.planned_amount != null && double(record.planned_amount) > 0.0
+          visibleWhen: P`!(has(record.status) && record.status == "cancelled")
+            && has(record.planned_amount) && record.planned_amount != null && double(record.planned_amount) > 0.0
             && double(record.planned_amount) != (has(record.total_price) && record.total_price != null ? double(record.total_price) : 0.0)`,
           description: "The payment plan's total is not the order's Total Price. Edit, split or add plan steps so the plan adds up to the order.",
         }),

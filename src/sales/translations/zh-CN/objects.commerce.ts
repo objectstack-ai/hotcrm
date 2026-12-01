@@ -136,7 +136,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       },
       cancel_sales_order: {
         label: '取消订单',
-        confirmText: '取消此订单？已取消的订单是最终状态：无法重新打开，其订单行也不能再更改。',
+        confirmText: '取消此订单？已取消的订单是最终状态：无法重新打开，其订单行也不能再更改。它的回款计划随之裁减：没有收到回款的节点会被删除，已收到部分回款的节点降为已回款金额。',
         successMessage: '订单 {{ record.name }} 已取消。',
       },
     },
