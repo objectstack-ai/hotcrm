@@ -3,7 +3,7 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import { validateActionParams } from '@objectstack/spec/ui';
 import type { VerifyStack } from '@objectstack/verify';
-import stack from './helpers/composed-stack';
+import stack, { packFor } from './helpers/composed-stack';
 import { ACTIVITY_TARGETS } from '../src/sales/actions/activity-actions';
 import { hotcrmStack, signUpPerson, type Person } from './helpers/verify-stack';
 
@@ -586,6 +586,22 @@ describe('a duration outside 1..1440 minutes is refused before anything is writt
       input: { start_date: '2026-09-01', start_time: '09:00', duration: -5 },
     })).rejects.toMatchObject({ code: 'VALIDATION_FAILED', status: 400 });
     expect(await counts('crm_lead')).toEqual(before);
+  });
+
+  it.each(['en', 'zh-CN', 'ja-JP', 'es-ES'])('a %s caller reads the refusal in their language, ceiling filled', async (locale) => {
+    const res = await verify.raw('/api/v1/actions/crm_account/log_call', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${rep.token}`, 'accept-language': locale },
+      body: JSON.stringify({ recordId: records.crm_account!.id, params: { subject: 'Quarterly sync', duration: -5 } }),
+    });
+    const body = (await res.json()) as AnyRec;
+    const error = (body.error ?? {}) as AnyRec;
+    expect([res.status, error.code], JSON.stringify(body)).toEqual([400, 'VALIDATION_FAILED']);
+    const declared = locale === 'en'
+      ? action('crm_account', 'log_call').refusals.VALIDATION_FAILED.message
+      : (packFor(locale) as AnyRec).objects.crm_account._actions.log_call.refusals.VALIDATION_FAILED.message;
+    expect(error.message).toBe(String(declared).replace('{{max}}', '1440'));
+    expect(error.userMessage, 'the sentence the console shows').toBe(error.message);
   });
 });
 

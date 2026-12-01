@@ -28,6 +28,7 @@ export const activityActions = {
   log_call: {
     label: 'Registrar llamada',
     successMessage: '¡Llamada registrada exitosamente!',
+    refusals: { VALIDATION_FAILED: { message: 'Indica la duración en minutos enteros, de 1 a {{max}}.' } },
     params: {
       subject: { label: 'Asunto de la llamada' },
       duration: { label: 'Duración (minutos)' },
@@ -42,6 +43,7 @@ export const activityActions = {
   log_meeting: {
     label: 'Registrar reunión',
     successMessage: '¡Reunión registrada exitosamente!',
+    refusals: { VALIDATION_FAILED: { message: 'Indica la duración en minutos enteros, de 1 a {{max}}.' } },
     params: {
       subject: { label: 'Asunto de la reunión' },
       duration: { label: 'Duración (minutos)' },
@@ -56,6 +58,7 @@ export const activityActions = {
   schedule_meeting: {
     label: 'Programar reunión',
     successMessage: '¡Reunión programada!',
+    refusals: { VALIDATION_FAILED: { message: 'Indica la duración en minutos enteros, de 1 a {{max}}.' } },
     params: {
       subject: { label: 'Asunto de la reunión' },
       start_date: { label: 'Fecha de inicio (UTC)' },
