@@ -103,7 +103,7 @@ import { TenantAdminProfile } from './src/sales/profiles/tenant-admin.profile.js
 
 // Hooks — the sales barrel, assembled below in source-file-name order.
 import {
-  accountHook, contactHook, contractHook, eventHook, forecastHook, leadHook,
+  accountHook, contactHook, contractHook, eventHook, eventAttendeeHook, forecastHook, leadHook,
   leadCampaignMetricsHook, opportunityHook, opportunityCampaignMetricsHook, salesOrderHook, taskHook,
 } from './src/sales/objects/hooks.js';
 
@@ -210,6 +210,7 @@ export const appHooks = [
   contactHook,
   contractHook,
   eventHook,
+  eventAttendeeHook,
   forecastHook,
   leadHook,
   opportunityHook,
