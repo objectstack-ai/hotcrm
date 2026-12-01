@@ -262,6 +262,19 @@ describe('on the booted stack', () => {
       }), String(globex.order_number), String(wayne.contract_number), 'different accounts');
     });
 
+    // hotcrm#2831 item 4: the user picked a plan step, so the refusal names
+    // the step, never the order the step carries.
+    it('a payment picking another account\'s plan step, naming the step and not its order', async () => {
+      const [s] = await verify.rows('crm_billing_milestone', { crm_sales_order: globex.id });
+      expect(s, 'fixture: Globex\'s order carries a plan step').toBeTruthy();
+      const err = (await insert('crm_payment', {
+        crm_account: wayne.crm_account, crm_billing_milestone: s!.id, payment_date: '2026-10-01', amount: 1,
+      }).then(() => null, (e: unknown) => e)) as Rec | null;
+      expect(err).toMatchObject({ code: 'VALIDATION_FAILED', status: 400 });
+      expect(String(err!.userMessage)).toBe(`${s!.name} belongs to another account. Choose a payment plan of this payment's account.`);
+      expect(String(err!.userMessage)).not.toContain(String(globex.order_number));
+    });
+
     it('control: the order\'s own contract and account pass', async () => {
       const s = await insert('crm_billing_milestone', {
         name: `Own ${++k}`, crm_account: acmeOrder.crm_account, crm_sales_order: acmeOrder.id, crm_contract: acmeContract.id, planned_amount: 1, planned_date: '2026-12-01',

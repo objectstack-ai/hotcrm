@@ -400,7 +400,7 @@ export const SalesOrder = ObjectSchema.create({
         fields: ['crm_contract', 'total_price'],
         severity: 'warning',
         message:
-          "With this order, the orders under the framework contract total more than its Contract Value. The order is saved; the contract's Remaining Quota shows how far over it is.",
+          "Counting this order, the orders under the framework contract total more than its Contract Value. The order is saved. Remaining Quota counts confirmed and completed orders only: it goes below zero when this order is confirmed, or already has if it is.",
         condition: QUOTA_EXCEEDED,
       },
     },

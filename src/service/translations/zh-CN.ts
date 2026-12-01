@@ -189,8 +189,6 @@ export const zhCN: TranslationData = {
         escalated_from: { label: '升级前负责人' },
       },
       _views: {
-        // The public Web-to-Case form's heading (#2284), as `web_to_lead`.
-        web_to_case: { title: '联系支持团队' },
         all_cases: { label: '全部工单' },
         case_workflow: { label: '服务流转' },
         sla_calendar: { label: 'SLA 日历' },
@@ -222,7 +220,8 @@ export const zhCN: TranslationData = {
         },
       },
       _sections: {
-        // 公开支持表单的区块（`formViews.web_to_case`，#1100）。
+        // 公开支持表单的区块（`form` 项 `crm_case.web_to_case`，
+        // src/service/forms/case.form.ts，#1100、#2843）。
         how_can_we_help: {
           label: '我们能帮您什么？',
           description: '紧急故障请拨打服务热线。',
@@ -290,6 +289,13 @@ export const zhCN: TranslationData = {
         nav_help_service: { label: '服务手册' },
       },
     },
+  },
+  // `form` items (ADR-0159), keyed by the form's full name `OBJECT.KEY`. The
+  // public Web-to-Case form's heading (#2284), which `GET /forms/:slug` serves
+  // translated. Its section copy is the object's `_sections.how_can_we_help`
+  // (D8: the object-level default).
+  forms: {
+    'crm_case.web_to_case': { title: '联系支持团队' },
   },
   dashboards: {
     service_dashboard: {

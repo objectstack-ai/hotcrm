@@ -50,7 +50,8 @@ const fieldsOf = (object: string): string[] => registeredFields(runtime, object)
 
 // ⚰️ RETIRED (#1583): "every form section field is a real field on the view
 // object". `objectstack lint --strict` reports it as `form-field-unknown`, on
-// the default `form` and on every `formViews` entry, and `pnpm lint` fails on it.
+// the default `form`, on every `formViews` entry and on every `form` item, and
+// `pnpm lint` fails on it.
 
 describe('priority queues sort by urgency, not alphabetically', () => {
   /**

@@ -185,8 +185,6 @@ export const jaJP: TranslationData = {
         is_closed: { label: 'クローズ済' },
       },
       _views: {
-        // The public Web-to-Case form's heading (#2284), as `web_to_lead`.
-        web_to_case: { title: 'サポートへのお問い合わせ' },
         all_cases: { label: '全ケース' },
         case_workflow: { label: 'サービスフロー' },
         sla_calendar: { label: 'SLA カレンダー' },
@@ -203,7 +201,8 @@ export const jaJP: TranslationData = {
         sla_at_risk: { label: '⏰ SLA リスクあり' },
       },
       _sections: {
-        // 公開サポートフォームのセクション（`formViews.web_to_case`、#1100）。
+        // 公開サポートフォームのセクション（`form` アイテム `crm_case.web_to_case`、
+        // src/service/forms/case.form.ts、#1100、#2843）。
         how_can_we_help: {
           label: 'どのようなご用件でしょうか？',
           description: '緊急の障害はサービスホットラインにお電話ください。',
@@ -286,6 +285,13 @@ export const jaJP: TranslationData = {
         nav_help_service: { label: 'サービスマニュアル' },
       },
     },
+  },
+  // `form` items (ADR-0159), keyed by the form's full name `OBJECT.KEY`. The
+  // public Web-to-Case form's heading (#2284), which `GET /forms/:slug` serves
+  // translated. Its section copy is the object's `_sections.how_can_we_help`
+  // (D8: the object-level default).
+  forms: {
+    'crm_case.web_to_case': { title: 'サポートへのお問い合わせ' },
   },
   dashboards: {
     service_dashboard: {

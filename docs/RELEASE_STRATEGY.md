@@ -5,8 +5,8 @@
 ## Release Unit
 
 HotCRM releases as one ObjectStack release artifact, identified by its app package and
-carrying its five modules beside it — service, revenue, marketing, Order to Cash and Project Delivery (ADR-0130
-D4; one artifact, one version — D6):
+carrying its six modules beside it — service, revenue, marketing, Order to Cash, Expenses and Project Delivery
+(seven packages, listed in `objectstack.config.ts`; ADR-0130 D4; one artifact, one version — D6):
 
 | Field | Value |
 | --- | --- |

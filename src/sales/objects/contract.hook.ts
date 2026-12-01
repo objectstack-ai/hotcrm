@@ -8,7 +8,8 @@ import type { HookApi } from './_hook-api';
  *
  * - The contract's form, its order contract's value and Change
  *   (`contract_form_and_change`, hotcrm#2804).
- * - Validates `end_date` ≈ `start_date + contract_term_months`.
+ * - Refuses an `end_date` before `start_date` as such, then validates
+ *   `end_date` ≈ `start_date + contract_term_months`.
  * - On a write that files the signed copy (`signed_copy`): fills
  *   `signed_date` when it is empty (#2317).
  * - On `activated`: stamps `signed_date` (if missing) on the activating write
@@ -87,7 +88,7 @@ const contractFormAndChange: Hook = {
       message: 'A change needs a reason and the newly signed amendment.',
       status: 400,
       reasons: {
-        not_activated: { message: 'Change applies to an activated contract. A draft contract is edited directly.' },
+        not_activated: { message: 'Change applies only to an activated contract, and this contract is not activated.' },
         order_value: { message: "An order contract's value is not typed in a change: choose Update from Order to take the order's amount." },
       },
     },
@@ -253,7 +254,7 @@ const contractFormAndChange: Hook = {
 
     if (status !== 'activated' || ('status' in input && input.status !== 'activated')) {
       throw Object.assign(refuse(
-        'Change applies to an activated contract. A draft contract is edited directly.',
+        'Change applies only to an activated contract, and this contract is not activated.',
         'VALIDATION_FAILED',
         400,
       ), { reason: 'not_activated' });
@@ -307,6 +308,9 @@ const contractValidation: Hook = {
       message: 'Contract term ({{term}} months) does not match date range ({{calc}} months from {{start}} to {{end}}).',
       status: 400,
       params: ['term', 'calc', 'start', 'end'],
+      reasons: {
+        end_before_start: { message: 'The End Date ({{end}}) is before the Start Date ({{start}}). Choose an End Date after the Start Date.' },
+      },
     },
   },
   handler: async (ctx: HookContext) => {
@@ -356,6 +360,20 @@ const contractValidation: Hook = {
     const startDate = [input.start_date, previous?.start_date].find((v): v is string => typeof v === 'string' && v !== '');
     const endDate = [input.end_date, previous?.end_date].find((v): v is string => typeof v === 'string' && v !== '');
     const term = [input.contract_term_months, previous?.contract_term_months].find((v): v is number => typeof v === 'number' && !!v);
+
+    // Dates in the wrong order are said as such (hotcrm#2831), ahead of the
+    // term count, which would quote a negative month count instead. It refuses
+    // nothing new: the object's `end_after_start` rule refuses the same writes
+    // after this hook, and a term of at least one month never matches them.
+    if (startDate && endDate && endDate.slice(0, 10) < startDate.slice(0, 10)) {
+      const start = startDate.slice(0, 10);
+      const end = endDate.slice(0, 10);
+      throw Object.assign(refuse(
+        `The End Date (${end}) is before the Start Date (${start}). Choose an End Date after the Start Date.`,
+        'VALIDATION_FAILED',
+        400,
+      ), { reason: 'end_before_start', params: { start, end } });
+    }
 
     if (startDate && endDate && term) {
       const calc = monthsBetween(startDate, endDate);

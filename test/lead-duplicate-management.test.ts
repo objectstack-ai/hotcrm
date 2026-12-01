@@ -411,7 +411,11 @@ describe('the dialogs can satisfy the rule they are shipped under (#2820)', () =
 
   it('declares no internal lead form', () => {
     expect(leadView?.form, 'an internal lead form steers nothing on 19').toBeUndefined();
-    expect(Object.keys(leadView?.formViews ?? {}), 'the public form stays').toContain('web_to_lead');
+    // The public Web-to-Lead form is a `form` item since #2843 (ADR-0159), not
+    // a `formViews` entry: it stays, under the name it was always served as.
+    expect(leadView?.formViews, 'a public form is a `form` item, not a `formViews` entry').toBeUndefined();
+    const forms: Array<{ name?: string }> = (stack as { forms?: Array<{ name?: string }> }).forms ?? [];
+    expect(forms.map((f) => f.name), 'the public form stays').toContain('crm_lead.web_to_lead');
   });
 
   it('a lead disqualified as Duplicate is offered, and asked for, the survivor link', () => {
