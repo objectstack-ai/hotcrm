@@ -715,7 +715,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       label: '付款条款',
       options: {
         net_15: '15 天账期', net_30: '30 天账期', net_60: '60 天账期',
-        net_90: '90 天账期', due_on_receipt: '货到付款',
+        net_90: '90 天账期', due_on_receipt: '见票即付',
       },
     },
     related_to_type: {
