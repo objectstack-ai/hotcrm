@@ -546,6 +546,49 @@ describe('the activity actions stay twins (#514 item 15)', () => {
   });
 });
 
+// ─────────────────────────────── a duration is judged once (#2812) ──
+
+describe('a duration outside 1..1440 minutes is refused before anything is written (#2812)', () => {
+  /**
+   * Measured on 18.6.0 before this change: `-5` was a success toast, an event
+   * with no duration and a timeline row ending "(-5 min)"; `99999999` was a
+   * success toast and a held meeting ending in 2217. The body now judges the
+   * value once and refuses it through the action's `refusals` catalogue, so
+   * the person gets the route's error envelope, not a success.
+   */
+  const counts = async (objectName: string) => ({
+    events: (await verify.rows('crm_event', { [ACTIVITY_TARGETS[objectName]!]: records[objectName]!.id })).length,
+    timeline: (await verify.rows('sys_activity', { object_name: objectName, record_id: records[objectName]!.id })).length,
+  });
+
+  // 2.5 does not discriminate (the engine already refused it on main, by the
+  // field's `scale: 0`); it stays so the body's own check cannot loosen it.
+  for (const kind of LOGGING_KINDS) {
+    it.each([-5, 0, 1441, 99999999, 2.5])(`${kind} refuses %s and writes nothing`, async (duration) => {
+      const before = await counts('crm_account');
+      await expect(run('crm_account', kind, { input: { duration } }))
+        .rejects.toMatchObject({ code: 'VALIDATION_FAILED', status: 400 });
+      expect(await counts('crm_account')).toEqual(before);
+    });
+
+    it.each([1, 30, 1440])(`${kind} accepts %s and every reading of it agrees`, async (duration) => {
+      const { event, activity } = await run('crm_account', kind, { input: { duration } });
+      expect(event.duration_minutes).toBe(duration);
+      expect(Date.parse(event.end_datetime) - Date.parse(event.start_datetime)).toBe(duration * 60_000);
+      expect(activity.summary.endsWith(`Quarterly sync (${duration} min)`)).toBe(true);
+      expect(JSON.parse(activity.metadata).duration_minutes).toBe(duration);
+    });
+  }
+
+  it('the booking variant shares the judgement', async () => {
+    const before = await counts('crm_lead');
+    await expect(run('crm_lead', 'schedule_meeting', {
+      input: { start_date: '2026-09-01', start_time: '09:00', duration: -5 },
+    })).rejects.toMatchObject({ code: 'VALIDATION_FAILED', status: 400 });
+    expect(await counts('crm_lead')).toEqual(before);
+  });
+});
+
 // ────────────────────── the Console can actually submit it (objectstack#5061) ──
 
 describe('schedule_meeting is submittable from the Console (objectstack#5061)', () => {
