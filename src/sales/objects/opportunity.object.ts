@@ -315,10 +315,10 @@ export const Opportunity = ObjectSchema.create({
     // the stage overwrote it (#2815). `uiReadonly` (#2820) shows it and offers
     // it on no console editing surface; the hook keeps writing it.
     //
-    // ⛔ Not `readonly`: that strips a caller-supplied value on a user-context
-    // write (`test/readonly-write-semantics.test.ts`) and would change what the
-    // REST API answers, which is an open product decision on #2815, not this
-    // console lock.
+    // ⛔ Not `readonly`: that is a server-side rule on a user-context write
+    // naming the field (`test/readonly-write-semantics.test.ts`), and how such
+    // a write is answered is the open product half of #2815, not this console
+    // lock.
     probability: Field.percent({
       label: 'Probability (%)',
       min: 0,

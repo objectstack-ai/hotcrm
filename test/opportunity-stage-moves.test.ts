@@ -170,32 +170,28 @@ describe('a closed deal keeps its stage (#2234)', () => {
 });
 
 /**
- * Probability is the stage's, not a person's (#2815). The console no longer
- * offers the field (`uiReadonly`, pinned in `record-dialogs-follow-fields`);
- * this pins the other half — `opportunity_lifecycle` still writes it on every
- * save, so the lock did not take away its writer. The REST answer to a write
- * that names `probability` is an open decision on #2815 and is not pinned:
- * only what is stored is.
+ * Probability is the stage's, not a person's (#2815). The console offers the
+ * field on no editing surface (`uiReadonly`, pinned in
+ * `record-dialogs-follow-fields`); that the stage still sets it after a move
+ * is pinned above, in the off-path cases. This pins what a data API write
+ * naming `probability` gets TODAY: 200, the rest of the write lands, and the
+ * stage's value is stored and echoed back. Whether such a write should be
+ * refused instead is the open half of #2815, with the maintainer; a ruling to
+ * refuse turns this red, and it changes with that ruling.
  */
-describe('Probability follows the stage (#2815)', () => {
-  it('the field is locked at the console only, and keeps its range', () => {
-    const def = (Opportunity.fields as Rec).probability;
-    expect({ uiReadonly: def.uiReadonly, readonly: def.readonly, min: def.min, max: def.max })
-      .toEqual({ uiReadonly: true, readonly: undefined, min: 0, max: 100 });
-  });
-
-  it.each(PEOPLE)('%s: a stage move re-derives Probability', async (_label, key) => {
-    const deal = await dealAt('qualification');
-    expect((await stored(deal.id)).probability).toBe(PROBABILITY.qualification);
-    const res = await move(people[key], deal.id, 'proposal');
-    expect(res.status, res.text).toBe(200);
-    expect((await stored(deal.id)).probability).toBe(PROBABILITY.proposal);
-  });
-
-  it.each(PEOPLE)('%s: a write naming Probability stores the stage’s value', async (_label, key) => {
+describe('a write naming Probability, today (#2815)', () => {
+  it.each(PEOPLE)('%s: answered 200, and the stage’s value is stored', async (_label, key) => {
     const deal = await dealAt('proposal');
-    await verify.apiAs(people[key].token, 'PATCH', `/data/crm_opportunity/${deal.id}`, { probability: 35 });
-    expect((await stored(deal.id)).probability).toBe(PROBABILITY.proposal);
+    const res = await verify.apiAs(people[key].token, 'PATCH', `/data/crm_opportunity/${deal.id}`, {
+      probability: 35, next_step: 'Probe #2815',
+    });
+    const text = await res.text();
+    expect(res.status, text).toBe(200);
+    expect(JSON.parse(text).record?.probability).toBe(PROBABILITY.proposal);
+    // The control: the write itself landed, so the stored value is the hook's, not a refusal's.
+    const after = await stored(deal.id);
+    expect({ next_step: after.next_step, probability: after.probability })
+      .toEqual({ next_step: 'Probe #2815', probability: PROBABILITY.proposal });
   });
 });
 
