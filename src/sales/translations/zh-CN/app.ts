@@ -509,6 +509,13 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       description: '可打印的合同文档：签约方、期限、金额、计费、条款与签署栏。',
     },
   },
+  // `form` items (ADR-0159), keyed by the form's full name `OBJECT.KEY`. The
+  // public Web-to-Lead form's heading (#2284), which `GET /forms/:slug` serves
+  // translated. Its section headings are the object's `_sections` (D8: the
+  // object-level default, shared with the field groups on purpose).
+  forms: {
+    'crm_lead.web_to_lead': { title: '联系我们' },
+  },
   // Screen-flow copy (#1210, #1975). Keyed `flows.<flow>.label`,
   // `screens.<node>.title` and `screens.<node>.fields.<field>.{label,placeholder}`
   // — the keys `os lint`'s `i18n/missing-flow` names, read by the console's
@@ -715,7 +722,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       label: '付款条款',
       options: {
         net_15: '15 天账期', net_30: '30 天账期', net_60: '60 天账期',
-        net_90: '90 天账期', due_on_receipt: '货到付款',
+        net_90: '90 天账期', due_on_receipt: '见票即付',
       },
     },
     related_to_type: {

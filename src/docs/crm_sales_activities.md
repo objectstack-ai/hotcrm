@@ -36,6 +36,14 @@ Leads, contacts, accounts, opportunities and cases each carry three buttons:
 The event is linked to the record you started from, so it shows in that
 record's related lists and on the calendar views under **Events**.
 
+Each button also adds a one-line summary to that record's activity timeline: the
+subject, with the duration when you gave one. The summary is written in the
+organization's language (its Localization setting when one is set, otherwise
+the app's default language), never in the language of the person who clicked,
+because everyone who opens the record reads it. A language the app has no
+translation for gets the English text. The wording is picked when the entry is
+written: changing the language later does not rewrite entries that already exist.
+
 An event holds each contact, lead or user once as an attendee. Adding the same
 person to the same event again, however it is added, is refused with a message
 that names the person and the event. A person added once as a lead and once as

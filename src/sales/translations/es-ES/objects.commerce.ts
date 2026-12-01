@@ -138,7 +138,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       },
       cancel_sales_order: {
         label: 'Cancelar pedido',
-        confirmText: '¿Cancelar este pedido? Un pedido cancelado es definitivo: no se puede reabrir y sus líneas ya no pueden cambiar.',
+        confirmText: '¿Cancelar este pedido? Un pedido cancelado es definitivo: no se puede reabrir y sus líneas ya no pueden cambiar. Su plan de cobro se recorta: los pasos sin nada cobrado se eliminan, y un paso cobrado en parte baja a lo cobrado.',
         successMessage: 'Pedido {{ record.name }} cancelado.',
       },
     },
@@ -148,7 +148,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       contract_same_account: { message: 'El contrato debe pertenecer a la Cuenta de este pedido.' },
       contract_same_account_check: { message: 'Este contrato pertenece a otra cuenta. Un pedido solo puede llevar un contrato de su propia Cuenta: elija uno de los contratos de esta cuenta, o deje Contrato vacío.' },
       framework_quota_exceeded: { message: 'Este pedido hace que el contrato marco supere el Valor del Contrato.' },
-      framework_quota_exceeded_check: { message: 'Con este pedido, los pedidos del contrato marco suman más que su Valor del Contrato. El pedido se ha guardado; el Cupo Restante del contrato muestra cuánto lo supera.' },
+      framework_quota_exceeded_check: { message: 'Contando este pedido, los pedidos del contrato marco suman más que su Valor del Contrato. El pedido se ha guardado. El Cupo Restante solo cuenta los pedidos confirmados y completados: queda por debajo de cero cuando se confirme este pedido, o ya lo está si está confirmado.' },
     },
     label: 'Pedido',
     pluralLabel: 'Pedidos',

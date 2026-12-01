@@ -243,11 +243,11 @@ export const en: TranslationData = {
         },
         unpaid_amount: {
           label: 'Unpaid',
-          help: 'The amount less what was received, never below 0.',
+          help: 'The Total Price (0 on a cancelled order) less what was received, never below 0.',
         },
         uninvoiced_amount: {
           label: 'Uninvoiced',
-          help: 'The amount less what was invoiced (issued invoices), never below 0.',
+          help: 'The Total Price (0 on a cancelled order) less what was invoiced (issued invoices), never below 0.',
         },
         plan_differs: {
           label: 'Payment Plan Differs',

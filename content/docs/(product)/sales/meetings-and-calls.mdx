@@ -50,7 +50,7 @@ Logging a call on an opportunity writes three things, not one:
 
 1. **The event** — subject, type, status, start time, duration, location, notes, owned by you, and linked back to the record you fired the action from.
 2. **The attendees** — one row per person (see below). You are added as the **organizer**, with your response already set to *Accepted*; a contact or lead you fired the action from is added as an attendee too.
-3. **A timeline entry** — the record's activity timeline gains an entry that points at the event, so the drill-through from the timeline opens the real record rather than a summary string.
+3. **A timeline entry** — the record's activity timeline gains an entry that points at the event, so the drill-through from the timeline opens the real record rather than a summary string. The entry's one-line summary (the subject, and the duration when you gave one) is written in the organization's language, not the language of whoever clicked, because everyone who opens the record reads it; a language the app has no translation for gets the English text.
 
 On a **case**, the first *held* call or meeting also stamps the case's **First Response Date** — the moment the customer first heard back. A meeting merely *booked* does not count as a response, and neither does a status change.
 

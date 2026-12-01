@@ -279,6 +279,19 @@ describe('Change on a framework contract (item 5)', () => {
     expect((await lastTracked(c.id, 'change_reason'))?.new).toBe('Price indexation');
   });
 
+  // hotcrm#2831 item 3: a new End Date before the Start Date is refused by
+  // that fact, not by the term count's negative months, and nothing moves.
+  it('refuses a new End Date before the Start Date, saying so', async () => {
+    const c = await activeFramework();
+    const err = await refusal(change('change_contract', c.id, {
+      change_reason: 'Shortened', change_amendment: await committedFile(verify, manager.id), change_new_end_date: '2025-12-31',
+    }));
+    expect(err, 'the change was accepted').toBeTruthy();
+    expect(String(err!.message)).toContain('The End Date (2025-12-31) is before the Start Date (2026-01-01).');
+    expect(String(err!.message)).not.toMatch(/does not match date range/);
+    expect((await stored('crm_contract', c.id)).end_date).toBe('2027-01-01');
+  });
+
   it('refuses Change on a contract that is not activated', async () => {
     const c = await activeFramework();
     await systemUpdate(verify, 'crm_contract', { id: c.id, status: 'terminated' });

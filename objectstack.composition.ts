@@ -88,6 +88,8 @@ import { withFlowStepEnglish } from './src/sales/translations/_flow-step-english
 
 import * as salesViews from './src/sales/views/index.js';
 
+import * as salesForms from './src/sales/forms/index.js';
+
 import * as salesPages from './src/sales/pages/index.js';
 
 import * as salesEmailTemplates from './src/sales/email-templates/index.js';
@@ -296,6 +298,9 @@ export const appReports = byExportName({ ...salesReports });
 
 /** Its list-view groups. */
 export const appViews = byExportName({ ...salesViews });
+
+/** Its public forms, `form` items (ADR-0159): Web-to-Lead (#2843). */
+export const appForms = byExportName({ ...salesForms });
 
 /** Its page layouts: the contract's print page, the one left (#2740). */
 export const appPages = byExportName({ ...salesPages });
@@ -784,6 +789,7 @@ export const appStack = createHotCrmAppStack(
     // The User Manual and the Admin Manual, opened from *Help* (#2327).
     books: compositionBooks,
     views: appViews,
+    forms: appForms,
     pages: appPages,
     // Approvals are modeled as `record_change` flows with `approval` nodes
     // (ADR-0019); see src/sales/flows/opportunity-approval.flow.ts. The

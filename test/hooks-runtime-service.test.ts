@@ -319,6 +319,14 @@ describe('contract_validation', () => {
       .rejects.toThrow(/does not match date range/);
   });
 
+  // hotcrm#2831 item 3: dates in the wrong order are said as such, not as a
+  // term that disagrees with a negative month count.
+  it('refuses an End Date before the Start Date as such, ahead of the term count', async () => {
+    const err = await managerContract({ start_date: '2026-12-01', end_date: '2026-11-30', contract_term_months: 12 }).catch((e) => e);
+    expect([err?.code, err?.status ?? err?.statusCode]).toEqual(['VALIDATION_FAILED', 400]);
+    expect(String(err?.userMessage)).toMatch(/^The End Date \(2026-11-30\) is before the Start Date \(2026-12-01\)\./);
+  });
+
   it('tolerates a one-month rounding difference', async () => {
     await expect(managerContract({ start_date: '2026-01-01', end_date: '2026-12-15', contract_term_months: 12 })).resolves.toBeTruthy();
   });

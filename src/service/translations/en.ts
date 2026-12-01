@@ -140,8 +140,6 @@ export const en: TranslationData = {
         escalated_from: { label: 'Escalated From' },
       },
       _views: {
-        // The public Web-to-Case form's heading (#2284), as `web_to_lead`.
-        web_to_case: { title: 'Contact Support' },
         all_cases: { label: 'All Cases' },
         case_workflow: { label: 'Service Workflow' },
         sla_calendar: { label: 'SLA Calendar' },
@@ -166,7 +164,8 @@ export const en: TranslationData = {
         system: { label: 'System' },
         // The detail page's sections reference the groups above (#970), so it
         // has no section names of its own.
-        // The public support form's section (`formViews.web_to_case`, #1100).
+        // The public support form's section (the `form` item
+        // `crm_case.web_to_case`, src/service/forms/case.form.ts, #1100, #2843).
         how_can_we_help: { label: 'How can we help?' },
       },
       _actions: {
@@ -203,6 +202,13 @@ export const en: TranslationData = {
         basic: { label: 'Feedback' },
       },
     },
+  },
+  // `form` items (ADR-0159), keyed by the form's full name `OBJECT.KEY`. The
+  // public Web-to-Case form's heading (#2284), which `GET /forms/:slug` serves
+  // translated. Its section copy is the object's `_sections.how_can_we_help`
+  // (D8: the object-level default).
+  forms: {
+    'crm_case.web_to_case': { title: 'Contact Support' },
   },
   dashboards: {
     service_dashboard: {

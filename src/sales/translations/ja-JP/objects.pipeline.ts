@@ -158,9 +158,6 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       },
     },
     _views: {
-      // The public Web-to-Lead form's heading (#2284): a form view carries a
-      // `title`, never a `label`, and `GET /forms/:slug` serves it translated.
-      web_to_lead: { title: 'お問い合わせ' },
       all_leads: {
         label: '全リード',
         emptyState: { title: 'リードがまだありません', message: '最初のリードを作成して始めましょう' },
@@ -192,9 +189,10 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       preferences: { label: 'コミュニケーション設定' },
       conversion: { label: '変換' },
       duplicates: { label: '重複管理' },
-      // 公開フォーム Web-to-Lead のセクション名（lead.view.ts の
-      // `formViews.web_to_lead`、#1100）。新規・編集ダイアログは上のグループを
-      // 読む（#2820）ため、独自のセクション名はない。
+      // 公開フォーム Web-to-Lead のセクション名（`form` アイテム
+      // `crm_lead.web_to_lead`、src/sales/forms/lead.form.ts、#1100、#2843）。
+      // 新規・編集ダイアログは上のグループを読む（#2820）ため、独自の
+      // セクション名はない。
       tell_us_about_yourself: { label: 'あなたについて教えてください' },
       about_your_company: { label: '貴社について' },
       how_can_we_help: {
