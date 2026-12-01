@@ -433,7 +433,10 @@ describe('the activity actions add their entry through the platform door (#673)'
         expect(activity.origin, where).toMatch(new RegExp(`/action:${kind}$`));
       }
     }
-  });
+    // Fifteen action runs in a row, each reading the organization's language
+    // for its timeline summary (#2582): past vitest's 5-second default on a
+    // shared machine (measured: 5168 ms at the default, timed out).
+  }, 60_000);
 
   it('resolves no actor in the body', () => {
     // The door owns the actor, so a body that still resolved one would be a
