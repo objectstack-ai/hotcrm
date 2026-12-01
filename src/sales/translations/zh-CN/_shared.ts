@@ -32,6 +32,7 @@ export const activityActions = {
       summary: { message: '{{ subject }}' },
       summary_timed: { message: '{{ subject }}（{{ duration }} 分钟）' },
     },
+    refusals: { VALIDATION_FAILED: { message: '请输入 1 到 {{max}} 之间的整数分钟数作为时长。' } },
     params: {
       subject: { label: '通话主题' },
       duration: { label: '时长（分钟）' },
@@ -51,6 +52,7 @@ export const activityActions = {
       summary: { message: '会议：{{ subject }}' },
       summary_timed: { message: '会议：{{ subject }}（{{ duration }} 分钟）' },
     },
+    refusals: { VALIDATION_FAILED: { message: '请输入 1 到 {{max}} 之间的整数分钟数作为时长。' } },
     params: {
       subject: { label: '会议主题' },
       duration: { label: '时长（分钟）' },
@@ -70,6 +72,7 @@ export const activityActions = {
       summary: { message: '已安排会议：{{ subject }}' },
       summary_timed: { message: '已安排会议：{{ subject }}（{{ duration }} 分钟）' },
     },
+    refusals: { VALIDATION_FAILED: { message: '请输入 1 到 {{max}} 之间的整数分钟数作为时长。' } },
     params: {
       subject: { label: '会议主题' },
       start_date: { label: '开始日期（UTC）' },

@@ -112,9 +112,6 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       },
     },
     _views: {
-      // The public Web-to-Lead form's heading (#2284): a form view carries a
-      // `title`, never a `label`, and `GET /forms/:slug` serves it translated.
-      web_to_lead: { title: 'Contact Us' },
       all_leads: {
         label: 'All Leads',
         emptyState: { title: 'No Leads Yet', message: 'Get started by creating your first lead' },
@@ -146,9 +143,10 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       duplicates: { label: 'Duplicate Management' },
       // The detail page's sections reference the groups above (#806), so it
       // has no section names of its own.
-      // Section names of the public Web-to-Lead form (`formViews.web_to_lead`
-      // on lead.view.ts, #1100). The New and Edit dialogs read the groups
-      // above (#2820), so they have no section names of their own.
+      // Section names of the public Web-to-Lead form (the `form` item
+      // `crm_lead.web_to_lead`, src/sales/forms/lead.form.ts, #1100, #2843).
+      // The New and Edit dialogs read the groups above (#2820), so they have
+      // no section names of their own.
       tell_us_about_yourself: { label: 'Tell us about yourself' },
       about_your_company: { label: 'About your company' },
       how_can_we_help: { label: 'How can we help?' },

@@ -197,7 +197,20 @@ function activityAction(spec: ActivitySpec, objectName: string, nameField: strin
       const nowIso = new Date().toISOString();
 
       const subject = input.subject ? String(input.subject) : ${lit(spec.defaultSubject)};
-      const duration = input.duration ? Number(input.duration) : 0;
+      // The one judged duration (hotcrm#2812): the event's duration_minutes,
+      // its end time (derived in event.hook.ts) and the timeline summary all
+      // read this value, so they cannot disagree. Omitted means 0 (no
+      // duration); a given value is a whole number of minutes from 1 to
+      // DURATION_MAX, else the action is refused before anything is written.
+      const DURATION_MAX = 1440;
+      const durationGiven = input.duration !== undefined && input.duration !== null && input.duration !== '';
+      const duration = durationGiven ? Number(input.duration) : 0;
+      if (durationGiven && !(Number.isInteger(duration) && duration >= 1 && duration <= DURATION_MAX)) {
+        throw Object.assign(new Error('activity action: duration ' + String(input.duration) + ' is outside 1..' + DURATION_MAX), {
+          code: 'VALIDATION_FAILED',
+          params: { max: DURATION_MAX },
+        });
+      }
       const notes = input.notes ? String(input.notes) : '';
       const location = input.location ? String(input.location) : '';
 
@@ -357,6 +370,13 @@ function activityAction(spec: ActivitySpec, objectName: string, nameField: strin
     texts: {
       summary: { message: spec.summary.untimed, params: ['subject'] },
       summary_timed: { message: spec.summary.timed, params: ['subject', 'duration'] },
+    },
+    refusals: {
+      VALIDATION_FAILED: {
+        message: 'Enter the duration as a whole number of minutes from 1 to {{max}}.',
+        status: 400,
+        params: ['max'],
+      },
     },
     locations: ['record', 'record_related'],
     params: [

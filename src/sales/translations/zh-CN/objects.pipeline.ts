@@ -149,9 +149,6 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       },
     },
     _views: {
-      // The public Web-to-Lead form's heading (#2284): a form view carries a
-      // `title`, never a `label`, and `GET /forms/:slug` serves it translated.
-      web_to_lead: { title: '联系我们' },
       all_leads: {
         label: '全部线索',
         emptyState: { title: '还没有线索', message: '创建第一条线索，从这里开始' },
@@ -180,8 +177,9 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       preferences: { label: '沟通偏好' },
       conversion: { label: '转化' },
       duplicates: { label: '重复线索管理' },
-      // 公开表单 Web-to-Lead 的区块名称（lead.view.ts 的 `formViews.web_to_lead`，
-      // #1100）。新建与编辑对话框读取上面的分组（#2820），没有自己的区块名。
+      // 公开表单 Web-to-Lead 的区块名称（`form` 项 `crm_lead.web_to_lead`，
+      // src/sales/forms/lead.form.ts，#1100、#2843）。新建与编辑对话框读取上面的
+      // 分组（#2820），没有自己的区块名。
       tell_us_about_yourself: { label: '请介绍一下您自己' },
       about_your_company: { label: '您的公司信息' },
       how_can_we_help: {

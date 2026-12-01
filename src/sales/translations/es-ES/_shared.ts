@@ -33,6 +33,7 @@ export const activityActions = {
       summary: { message: '{{ subject }}' },
       summary_timed: { message: '{{ subject }} ({{ duration }} min)' },
     },
+    refusals: { VALIDATION_FAILED: { message: 'Indica la duración en minutos enteros, de 1 a {{max}}.' } },
     params: {
       subject: { label: 'Asunto de la llamada' },
       duration: { label: 'Duración (minutos)' },
@@ -52,6 +53,7 @@ export const activityActions = {
       summary: { message: 'Reunión: {{ subject }}' },
       summary_timed: { message: 'Reunión: {{ subject }} ({{ duration }} min)' },
     },
+    refusals: { VALIDATION_FAILED: { message: 'Indica la duración en minutos enteros, de 1 a {{max}}.' } },
     params: {
       subject: { label: 'Asunto de la reunión' },
       duration: { label: 'Duración (minutos)' },
@@ -71,6 +73,7 @@ export const activityActions = {
       summary: { message: 'Reunión programada: {{ subject }}' },
       summary_timed: { message: 'Reunión programada: {{ subject }} ({{ duration }} min)' },
     },
+    refusals: { VALIDATION_FAILED: { message: 'Indica la duración en minutos enteros, de 1 a {{max}}.' } },
     params: {
       subject: { label: 'Asunto de la reunión' },
       start_date: { label: 'Fecha de inicio (UTC)' },

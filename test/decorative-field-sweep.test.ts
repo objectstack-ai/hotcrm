@@ -14,6 +14,7 @@ import { Campaign } from '../src/marketing/objects/campaign.object';
 import { Account } from '../src/sales/objects/account.object';
 import { ProductViews } from '../src/revenue/views/product.view';
 import { CaseViews } from '../src/service/views/case.view';
+import { WebToCaseForm } from '../src/service/forms/case.form';
 import { TaskViews } from '../src/sales/views/task.view';
 import { ContactViews } from '../src/sales/views/contact.view';
 import { CampaignViews } from '../src/marketing/views/campaign.view';
@@ -110,7 +111,7 @@ describe('every reader of a removed field went with it (#1182)', () => {
   ]);
   const SURFACES: Array<[string, unknown]> = [
     ['product object', Product], ['product views', ProductViews],
-    ['case object', Case], ['case views', CaseViews],
+    ['case object', Case], ['case views', CaseViews], ['case public form', WebToCaseForm],
     ['task object', Task], ['task views', TaskViews],
     ['contact object', Contact], ['contact views', ContactViews],
     ['campaign object', Campaign], ['campaign views', CampaignViews],
