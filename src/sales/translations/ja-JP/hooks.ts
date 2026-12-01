@@ -96,7 +96,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
       VALIDATION_FAILED: {
         message: '変更には理由と、新たに署名された変更契約書が必要です。',
         reasons: {
-          not_activated: { message: '「変更」は有効化済みの契約に使います。下書きの契約は直接編集してください。' },
+          not_activated: { message: '「変更」は有効化済みの契約にのみ使えます。この契約は有効化されていません。' },
           order_value: { message: '受注契約の変更では金額を入力しません。「受注から更新」を選んで受注金額を取り込んでください。' },
         },
       },
@@ -106,6 +106,9 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
     refusals: {
       VALIDATION_FAILED: {
         message: '契約期間（{{term}}か月）が日付範囲（{{start}}から{{end}}まで{{calc}}か月）と一致しません。',
+        reasons: {
+          end_before_start: { message: '終了日（{{end}}）が開始日（{{start}}）より前です。開始日より後の終了日を選んでください。' },
+        },
       },
     },
   },
