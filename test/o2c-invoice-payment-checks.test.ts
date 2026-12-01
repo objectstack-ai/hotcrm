@@ -63,7 +63,7 @@ const importCsv = async (object: string, mappingName: string, lines: string[]): 
   const body = (await res.json()) as Rec;
   return { status: res.status, rows: (body.results ?? []) as Rec[] };
 };
-const DATE_REFUSAL_EN = 'The Due Date (Nov 1, 2026) is before the Issue Date (Nov 27, 2026). Enter a due date on or after the issue date.';
+const DATE_REFUSAL_EN = 'The Due Date (2026-11-01) is before the Issue Date (2026-11-27). Enter a due date on or after the issue date.';
 const ZERO_REFUSAL_EN = 'A payment\'s Amount must be more than 0.';
 const INVOICE_HEADER = 'ERP Reference,Invoice Number,Account,Order,Contract,Issue Date,Due Date,Amount,Status';
 const PAYMENT_HEADER = 'ERP Reference,Account,Order,Contract,Billing Milestone,Payment Date,Amount,Method';
@@ -174,13 +174,39 @@ describe('a Due Date is never before the Issue Date (#2830)', () => {
     expect(await verify.rows('crm_invoice', { invoice_number: number })).toHaveLength(0);
   });
 
-  it('answers a zh-CN caller in Chinese, with the dates in Chinese', async () => {
+  // A date is a calendar day with no zone. A rendering that reads it as UTC
+  // midnight and formats it in the server's zone names the day before west of
+  // UTC (measured: `date:medium` read "Oct 31, 2026" and "Nov 26, 2026" for
+  // 2026-11-01 and 2026-11-27 under America/Los_Angeles). The verify stack
+  // serves in this process, so the zone set here is the server's. East of UTC
+  // is the other direction a local-midnight reading would shift.
+  it.each([
+    ['America/Los_Angeles', 31],
+    ['Asia/Shanghai', 1],
+  ])('names the days as typed when the server runs in %s', async (tz, localDay) => {
+    const zone = process.env.TZ;
+    process.env.TZ = tz;
+    try {
+      expect(new Date('2026-11-01').getDate(), `fixture: the process runs in ${tz}`).toBe(localDay);
+      const account = await accountOf();
+      const res = await post('crm_invoice', {
+        invoice_number: `INV-DATE-${++k}`, crm_account: account.id, issue_date: '2026-11-27', due_date: '2026-11-01', amount: 100,
+      });
+      expect(res.status).toBe(400);
+      expect(res.body.error).toBe(DATE_REFUSAL_EN);
+    } finally {
+      if (zone === undefined) delete process.env.TZ;
+      else process.env.TZ = zone;
+    }
+  });
+
+  it('answers a zh-CN caller in Chinese', async () => {
     const account = await accountOf();
     const res = await post('crm_invoice', {
       invoice_number: `INV-DATE-${++k}`, crm_account: account.id, issue_date: '2026-11-27', due_date: '2026-11-01', amount: 100,
     }, 'zh-CN');
     expect(res.status).toBe(400);
-    expect(res.body.error).toBe('到期日（2026年11月1日）早于开票日期（2026年11月27日）。请填写开票日期当天或之后的到期日。');
+    expect(res.body.error).toBe('到期日（2026-11-01）早于开票日期（2026-11-27）。请填写开票日期当天或之后的到期日。');
   });
 
   it('a due date on the issue date, or after it, is accepted', async () => {

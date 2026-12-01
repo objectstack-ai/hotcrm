@@ -278,11 +278,14 @@ export const Invoice = ObjectSchema.create({
       // corrected. A due date filled from the payment terms (`invoice_figures`)
       // is the issue date or later, so it never trips this. `cross_field` so
       // the refusal sits on Due Date, the date a person corrects.
+      // The dates render `date:iso`, the day as stored: the platform's other
+      // date styles read the day as UTC midnight and format it in the
+      // server's zone, which names the day before west of UTC.
       name: 'invoice_due_not_before_issue',
       type: 'cross_field',
       severity: 'error',
       fields: ['due_date', 'issue_date'],
-      message: 'The Due Date ({{ record.due_date | date:medium }}) is before the Issue Date ({{ record.issue_date | date:medium }}). Enter a due date on or after the issue date.',
+      message: 'The Due Date ({{ record.due_date | date:iso }}) is before the Issue Date ({{ record.issue_date | date:iso }}). Enter a due date on or after the issue date.',
       condition: P`has(record.due_date) && record.due_date != null && !isBlank(record.due_date) && has(record.issue_date) && record.issue_date != null && !isBlank(record.issue_date) && record.due_date < record.issue_date`,
     },
   ],

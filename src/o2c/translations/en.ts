@@ -78,7 +78,7 @@ export const en: TranslationData = {
       pluralLabel: 'Invoices',
       description: 'An invoice finance issued to an account, against its order or contract',
       _validations: {
-        invoice_due_not_before_issue: { message: 'The Due Date ({{ record.due_date | date:medium }}) is before the Issue Date ({{ record.issue_date | date:medium }}). Enter a due date on or after the issue date.' },
+        invoice_due_not_before_issue: { message: 'The Due Date ({{ record.due_date | date:iso }}) is before the Issue Date ({{ record.issue_date | date:iso }}). Enter a due date on or after the issue date.' },
       },
       fields: {
         invoice_number: {

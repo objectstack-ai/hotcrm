@@ -153,7 +153,7 @@ export const jaJP: TranslationData = {
       pluralLabel: '請求書',
       description: '経理が取引先に発行した請求書（受注または契約にひも付く）',
       _validations: {
-        invoice_due_not_before_issue: { message: '支払期日（{{ record.due_date | date:medium }}）が発行日（{{ record.issue_date | date:medium }}）より前です。発行日以降の支払期日を入力してください。' },
+        invoice_due_not_before_issue: { message: '支払期日（{{ record.due_date | date:iso }}）が発行日（{{ record.issue_date | date:iso }}）より前です。発行日以降の支払期日を入力してください。' },
       },
       fields: {
         invoice_number: {

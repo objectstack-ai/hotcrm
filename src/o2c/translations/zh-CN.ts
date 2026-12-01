@@ -153,7 +153,7 @@ export const zhCN: TranslationData = {
       pluralLabel: '发票',
       description: '财务开给客户的发票，挂在订单或合同上',
       _validations: {
-        invoice_due_not_before_issue: { message: '到期日（{{ record.due_date | date:medium }}）早于开票日期（{{ record.issue_date | date:medium }}）。请填写开票日期当天或之后的到期日。' },
+        invoice_due_not_before_issue: { message: '到期日（{{ record.due_date | date:iso }}）早于开票日期（{{ record.issue_date | date:iso }}）。请填写开票日期当天或之后的到期日。' },
       },
       fields: {
         invoice_number: {

@@ -153,7 +153,7 @@ export const esES: TranslationData = {
       pluralLabel: 'Facturas',
       description: 'Una factura que finanzas emitió a una cuenta, sobre su pedido o contrato',
       _validations: {
-        invoice_due_not_before_issue: { message: 'La fecha de vencimiento ({{ record.due_date | date:medium }}) es anterior a la fecha de emisión ({{ record.issue_date | date:medium }}). Introduzca una fecha de vencimiento igual o posterior a la de emisión.' },
+        invoice_due_not_before_issue: { message: 'La fecha de vencimiento ({{ record.due_date | date:iso }}) es anterior a la fecha de emisión ({{ record.issue_date | date:iso }}). Introduzca una fecha de vencimiento igual o posterior a la de emisión.' },
       },
       fields: {
         invoice_number: {
