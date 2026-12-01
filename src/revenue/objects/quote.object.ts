@@ -174,7 +174,16 @@ export const Quote = ObjectSchema.create({
       label: 'Opportunity',
       group: 'basic',
       // Scope opportunities to the quote's account (was dead referenceFilters).
+      // It also makes the opportunity's Related → Quotes → New open with the
+      // account beside the deal: the console seeds each `dependsOn` field from
+      // the parent (objectstack#37246, in the pin since 19.0.0-next.3).
       dependsOn: ['crm_account'],
+      // The deal's primary contact becomes the quote's contact, as Generate
+      // Quote maps it (`quote_generation`). It runs on a pick and, since
+      // objectstack#35050, on the New that opens with the deal prefilled
+      // (hotcrm#2598). Only an empty Contact is filled: a contact the rep
+      // typed first stays.
+      lookupAutofill: [{ target: 'crm_contact', source: 'primary_contact' }],
       relatedListColumns: ['quote_number', 'name', 'crm_account', 'status', 'total_price'],
     }),
 
