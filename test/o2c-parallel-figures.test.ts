@@ -367,3 +367,111 @@ describe('a confirmed order gets a payment plan', () => {
     expect((await row('crm_sales_order', o.id)).plan_differs).toBe(true);
   });
 });
+
+/**
+ * A cancelled order takes its payment plan off the books (hotcrm#2829, ruled
+ * A on 2026-12-01): `sales_order_cancelled_plan_trim` deletes the steps with
+ * nothing received and lowers a partly received step to what was received;
+ * the order reads Unpaid and Uninvoiced 0. Measured by the data the follow-up
+ * views and the contract read, not by any view filter.
+ */
+describe('a cancelled order trims its payment plan', () => {
+  let account: Rec;
+  let contract: Rec;
+  const stepsOf = (orderId: string) => verify.rows('crm_billing_milestone', { crm_sales_order: orderId });
+  const cancel = async (o: Rec): Promise<void> => {
+    await update('crm_sales_order', { id: o.id, status: 'cancelled' });
+    await settle(async () => expect(await flowRuns(verify, 'sales_order_cancelled_plan_trim', o.id)).toHaveLength(1));
+  };
+
+  beforeAll(async () => {
+    account = await insert('crm_account', { name: 'Cancelled Plan Corp', type: 'customer', industry: 'technology' });
+    const contact = await insert('crm_contact', {
+      first_name: 'Cara', last_name: `Cancel ${++k}`, email: `cara${k}@o2c-parallel.test`, crm_account: account.id,
+    });
+    contract = await insert('crm_contract', {
+      name: `Framework cancel ${k}`, crm_account: account.id, crm_contact: contact.id, contract_form: 'framework',
+      contract_value: 1_000_000, start_date: '2026-01-01', end_date: '2027-01-01', contract_term_months: 12,
+    });
+  }, 60_000);
+
+  it('the card\'s case: a confirmed order\'s generated step is deleted, and the order and the contract stop counting it', async () => {
+    const kept = await order(account, 100_000, { crm_contract: contract.id, status: 'draft' });
+    const dropped = await order(account, 80_000, { crm_contract: contract.id, status: 'draft' });
+    await update('crm_sales_order', { id: kept.id, status: 'confirmed' });
+    await update('crm_sales_order', { id: dropped.id, status: 'confirmed' });
+    await settle(async () => expect(await stepsOf(dropped.id)).toHaveLength(1));
+    await settle(async () => expect(await stepsOf(kept.id)).toHaveLength(1));
+    // Past its date: in Overdue and in this month's plan before the cancel.
+    const [step] = await stepsOf(dropped.id);
+    await update('crm_billing_milestone', { id: step!.id, planned_date: day(-1) });
+    expect(num((await row('crm_contract', contract.id)).planned_amount), 'fixture: both orders planned').toBe(180_000);
+
+    await cancel(dropped);
+    expect(await stepsOf(dropped.id), 'nothing received: the step is deleted').toEqual([]);
+    const o = await row('crm_sales_order', dropped.id);
+    expect(o.status).toBe('cancelled');
+    expect([num(o.planned_amount), num(o.unpaid_amount), num(o.uninvoiced_amount)]).toEqual([0, 0, 0]);
+    expect(num(o.total_price), 'the order keeps its own total').toBe(80_000);
+    expect(num((await row('crm_contract', contract.id)).planned_amount), 'the contract plans the confirmed order alone').toBe(100_000);
+    // The two follow-up views' filters, read as data: nothing of the order is left.
+    const overdue = await verify.rows('crm_billing_milestone', {
+      crm_sales_order: dropped.id, planned_date: { $lt: day(0) }, open_amount: { $gt: 0 },
+    });
+    expect(overdue).toEqual([]);
+    expect(await stepsOf(kept.id), 'control: the other order\'s plan is untouched').toHaveLength(1);
+  }, 60_000);
+
+  it('a partly received step is lowered to what was received; a step received in full stays; the rest are deleted', async () => {
+    const o = await order(account, 1000, { status: 'draft' });
+    const part = await insert('crm_billing_milestone', { name: `Part ${++k}`, crm_sales_order: o.id, planned_amount: 600, planned_date: day(-5) });
+    const none = await insert('crm_billing_milestone', { name: `None ${++k}`, crm_sales_order: o.id, planned_amount: 300, planned_date: day(5) });
+    const full = await insert('crm_billing_milestone', { name: `Full ${++k}`, crm_sales_order: o.id, planned_amount: 100, planned_date: day(-5) });
+    await update('crm_sales_order', { id: o.id, status: 'confirmed' });
+    await insert('crm_payment', { crm_sales_order: o.id, crm_billing_milestone: part.id, payment_date: day(0), amount: 200 });
+    await insert('crm_payment', { crm_sales_order: o.id, crm_billing_milestone: full.id, payment_date: day(0), amount: 100 });
+    await insert('crm_invoice', { invoice_number: `INV-CXL-${++k}`, crm_sales_order: o.id, issue_date: day(0), amount: 400 });
+    const before = await row('crm_sales_order', o.id);
+    expect([num(before.unpaid_amount), num(before.uninvoiced_amount)], 'fixture: owed before the cancel').toEqual([700, 600]);
+    const accountReceived = num((await row('crm_account', account.id)).received_amount);
+
+    await cancel(o);
+    const [run] = await flowRuns(verify, 'sales_order_cancelled_plan_trim', o.id);
+    expect(run!.status, 'the fully received step takes no branch, and the run records cleanly').toBe('completed');
+    const steps = new Map((await stepsOf(o.id)).map((s) => [s.id, s]));
+    expect([...steps.keys()].sort()).toEqual([part.id, full.id].sort());
+    expect(steps.has(none.id), 'nothing received: deleted').toBe(false);
+    expect([num(steps.get(part.id)!.planned_amount), num(steps.get(part.id)!.open_amount)], 'lowered to what was received').toEqual([200, 0]);
+    expect([num(steps.get(full.id)!.planned_amount), num(steps.get(full.id)!.open_amount)], 'received in full: as it was').toEqual([100, 0]);
+
+    const after = await row('crm_sales_order', o.id);
+    expect([num(after.planned_amount), num(after.received_amount), num(after.invoiced_amount)]).toEqual([300, 300, 400]);
+    expect([num(after.unpaid_amount), num(after.uninvoiced_amount)], 'a cancelled order owes nothing').toEqual([0, 0]);
+    // The trim leaves the plan at what was received, below the total, so the
+    // notice shows as it does for any plan that is not the order's total.
+    expect(after.plan_differs).toBe(true);
+    expect(num((await row('crm_account', account.id)).received_amount), 'the payments stay on the books').toBe(accountReceived);
+    const overdue = await verify.rows('crm_billing_milestone', { crm_sales_order: o.id, planned_date: { $lt: day(0) }, open_amount: { $gt: 0 } });
+    expect(overdue).toEqual([]);
+  }, 60_000);
+
+  it('a Draft order cancelled loses its hand-written steps too', async () => {
+    const o = await order(account, 500, { status: 'draft' });
+    await insert('crm_billing_milestone', { name: `Draft step ${++k}`, crm_sales_order: o.id, planned_amount: 500, planned_date: day(-3) });
+    await cancel(o);
+    expect(await stepsOf(o.id)).toEqual([]);
+  }, 60_000);
+
+  it('control: completing an order, or sending it back to Draft, leaves its plan alone', async () => {
+    const o = await order(account, 700, { status: 'draft' });
+    await update('crm_sales_order', { id: o.id, status: 'confirmed' });
+    await settle(async () => expect(await stepsOf(o.id)).toHaveLength(1));
+    await update('crm_sales_order', { id: o.id, status: 'draft' });
+    await update('crm_sales_order', { id: o.id, status: 'confirmed' });
+    await update('crm_sales_order', { id: o.id, status: 'completed' });
+    expect(await flowRuns(verify, 'sales_order_cancelled_plan_trim', o.id)).toEqual([]);
+    const [step] = await stepsOf(o.id);
+    expect(num(step!.planned_amount)).toBe(700);
+    expect(num((await row('crm_sales_order', o.id)).unpaid_amount), 'a completed order still owes').toBe(700);
+  }, 60_000);
+});

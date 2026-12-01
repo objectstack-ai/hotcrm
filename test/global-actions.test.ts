@@ -421,7 +421,8 @@ const inputFor = (kind: string): AnyRec =>
 /**
  * Every action on every target, one case each. The 15 runs used to share one
  * `it`, which on CI shard 6 took 2.5–4.8 s green and 5.2 s once (#2884), past
- * the 5 s default; one run each is ~0.14 s locally.
+ * the 5 s default, and each run now also reads the organization's language for
+ * its timeline summary (#2582); one run per case keeps each far under it.
  */
 const TARGET_KINDS = TARGETS.flatMap((objectName) => KINDS.map((kind) => [objectName, kind] as const));
 

@@ -77,7 +77,11 @@ export const DraftContractAction: Action = {
  *
  * Each asks first and says what the move does to the order, so the rule is
  * read before the attempt rather than after a refusal. Complete and Cancel
- * cannot be undone: both are final in the machine.
+ * cannot be undone: both are final in the machine. Cancel also says what it
+ * does to the payment plan (hotcrm#2829): the Order to Cash module's
+ * `sales_order_cancelled_plan_trim` deletes the steps with nothing received
+ * and lowers a partly received one to what was received, and nothing restores
+ * them.
  */
 
 export const ConfirmSalesOrderAction: Action = {
@@ -119,7 +123,7 @@ export const CancelSalesOrderAction: Action = {
   patch: { status: 'cancelled' },
   locations: ['record'],
   visible: P`has(record.status) && (record.status == "draft" || record.status == "confirmed") && current_user.can("crm_sales_order", "edit")`,
-  confirmText: 'Cancel this order? A cancelled order is final: it cannot be reopened, and its lines can no longer change.',
+  confirmText: 'Cancel this order? A cancelled order is final: it cannot be reopened, and its lines can no longer change. Its payment plan is trimmed: steps with nothing received are deleted, and a partly received step is lowered to what was received.',
   successMessage: 'Order {{ record.name }} cancelled.',
   refreshAfter: true,
 };

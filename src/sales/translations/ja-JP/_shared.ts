@@ -28,6 +28,11 @@ export const activityActions = {
   log_call: {
     label: '電話を記録',
     successMessage: '電話を記録しました！',
+    // The summary written on the record's timeline, in the organization's language (#2582).
+    texts: {
+      summary: { message: '{{ subject }}' },
+      summary_timed: { message: '{{ subject }}（{{ duration }} 分）' },
+    },
     refusals: { VALIDATION_FAILED: { message: '所要時間は 1〜{{max}} の整数（分）で入力してください。' } },
     params: {
       subject: { label: '電話の件名' },
@@ -43,6 +48,11 @@ export const activityActions = {
   log_meeting: {
     label: '会議を記録',
     successMessage: '会議を記録しました！',
+    // The summary written on the record's timeline, in the organization's language (#2582).
+    texts: {
+      summary: { message: '会議：{{ subject }}' },
+      summary_timed: { message: '会議：{{ subject }}（{{ duration }} 分）' },
+    },
     refusals: { VALIDATION_FAILED: { message: '所要時間は 1〜{{max}} の整数（分）で入力してください。' } },
     params: {
       subject: { label: '会議の件名' },
@@ -58,6 +68,11 @@ export const activityActions = {
   schedule_meeting: {
     label: '会議を設定',
     successMessage: '会議を設定しました！',
+    // The summary written on the record's timeline, in the organization's language (#2582).
+    texts: {
+      summary: { message: '会議を設定：{{ subject }}' },
+      summary_timed: { message: '会議を設定：{{ subject }}（{{ duration }} 分）' },
+    },
     refusals: { VALIDATION_FAILED: { message: '所要時間は 1〜{{max}} の整数（分）で入力してください。' } },
     params: {
       subject: { label: '会議の件名' },
