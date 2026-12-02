@@ -52,8 +52,15 @@ stateDiagram-v2
   negotiation --> closed_lost
 ```
 
-New opportunities start at **10% probability**. Keep the **amount**, **stage**,
-and **close date** current — the automation below keys off all three.
+**Probability (%)** follows the stage. Each stage carries a fixed percentage,
+kept with the stage list in the app's configuration, and every time a deal is
+saved on its own its probability is set from its stage; a new deal takes the
+value of the stage it is created at. The field is shown on the deal but cannot
+be edited: to change it, move the deal to another stage. A write through the
+API or an import that sends a different probability is refused.
+
+Keep the **amount**, **stage**, and **close date** current — the automation
+below keys off all three.
 
 **Win Reason** appears only on a deal closing as **Closed Won**, and **Loss
 Reason** only on one closing as **Closed Lost**: pick the stage first and the

@@ -124,6 +124,11 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
       },
     },
   },
+  event_attendee_unique: {
+    refusals: {
+      DUPLICATE_VALUE: { message: '{{ person }} ya es asistente de {{ event }}. Abra ese asistente en lugar de añadir otro.' },
+    },
+  },
   task_completion: {
     refusals: {
       VALIDATION_FAILED: {
@@ -176,6 +181,9 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
             message: 'La oportunidad {{name}} está cerrada (Cerrada Perdida); solo se pueden editar su Descripción y su Próximo Paso.',
           },
         },
+      },
+      VALIDATION_FAILED: {
+        message: 'La Probabilidad (%) sigue a la etapa y no se puede fijar por separado. Omítala o mueva la oportunidad a la etapa que corresponda.',
       },
     },
   },

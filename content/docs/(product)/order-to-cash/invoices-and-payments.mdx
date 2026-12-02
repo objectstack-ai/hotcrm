@@ -16,8 +16,8 @@ The **Accounts Receivable** position enters and imports them on every account. I
 | Field | What it holds |
 | --- | --- |
 | **Invoice Number** | The number on the invoice, as finance issued it |
-| **Account** | The customer it was issued to. Required; filled in when you choose an order or a contract |
-| **Order** | The order it bills, if any. Choosing one fills in its account, and its contract when the order sits under one; an order of another account is refused |
+| **Account** | The customer it was issued to. Required; filled in when you choose a contract |
+| **Order** | The order it bills, if any. Only the account's orders are offered, so choose the account first; choosing one fills in its contract when the order sits under one. On an order's **Invoices** tab, **Add** lists only the invoices of the order's account that name no order yet, and **New** opens with the order and its account filled in. An order of another account is refused |
 | **Contract** | The contract it was issued against, if any |
 | **Issue Date** | The day it was issued |
 | **Due Date** | The day payment is due (see below) |
@@ -28,6 +28,8 @@ The **Accounts Receivable** position enters and imports them on every account. I
 **The due date.** Leave **Due Date** empty and it is set when you save: the **Issue Date** plus the contract's **Payment Terms**, or the order's when there is no contract or it has none (Net 15, 30, 60 or 90 days; Due on Receipt is the issue date itself). Enter a date and it is kept as entered. An invoice with neither an order nor a contract has no payment terms to read, so type its due date.
 
 **Cancelled invoices.** An invoice cancelled or fully credited at the source is set to **Cancelled** here. It then leaves every figure: the order's, the contract's and the account's **Invoiced** stop counting it, and their **Uninvoiced** rises by its amount.
+
+**Checks on save.** A **Due Date** before the **Issue Date** is refused, and the message names both dates. An **Invoice Number** is issued once per account: a second **Issued** invoice with the same number on the same account is refused, naming the number and the account. The number of a **Cancelled** invoice may be issued again, and another account may use the same number. An imported row is checked the same way and fails with the same message.
 
 ## Unpaid and Uninvoiced [#unpaid-and-uninvoiced]
 
@@ -58,6 +60,8 @@ Neither goes below zero: a payment above what is owed is accepted, typed or impo
 | **Method** | **Bank Transfer** or **Other** |
 
 **One row per plan step.** A receipt that settles several plan steps, or several orders, is recorded as one payment per step or order, split the way finance already split it. There is no allocation step in HotCRM.
+
+**More than 0.** A payment's **Amount** must be more than 0: a payment of 0 is refused, typed or imported.
 
 **An advance.** Record the payment against the plan step, the order, or the account alone when nothing plans it yet. Nothing has to be filled in when the invoice is issued later: invoices and payments are not matched.
 

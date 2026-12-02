@@ -124,6 +124,11 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
       },
     },
   },
+  event_attendee_unique: {
+    refusals: {
+      DUPLICATE_VALUE: { message: '{{ person }} はすでに {{ event }} の参加者です。もう 1 件追加せず、既存の参加者を開いてください。' },
+    },
+  },
   task_completion: {
     refusals: {
       VALIDATION_FAILED: {
@@ -176,6 +181,9 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
             message: '商談{{name}}はクローズ済み（不成立）です。説明と次のステップのみ編集できます。',
           },
         },
+      },
+      VALIDATION_FAILED: {
+        message: '確度 (%) はステージに従って決まるため、単独では設定できません。この項目を省くか、商談を該当するステージに移してください。',
       },
     },
   },

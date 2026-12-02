@@ -127,6 +127,9 @@ const RUNTIME_TEST_FILES = [
   // (`sales_order_confirmed_plan_step`) and the lone step following the order's
   // total (`sales_order_amount_plan_step`), on the booted app.
   'o2c-parallel-figures.test.ts',
+  // hotcrm#2830 — `invoice_number_unique`, the duplicate issued invoice number
+  // refused, run as finance on the booted app.
+  'hooks-runtime-o2c.test.ts',
   // #2316 phase 1a — Project Delivery's four hooks, run as the people who use
   // them: staffing, time costing, the timesheet's stamps, the approver gates.
   'psa-objects.test.ts',
@@ -198,6 +201,11 @@ const RUNTIME_TEST_FILES = [
   // contact refused on the direct doors, a moving edit and a system write,
   // translated for a zh-CN caller, beside the flow door's skip.
   'campaign-member-unique.test.ts',
+  // #2802 — `event_attendee_unique`: a second attendee row for the same
+  // contact, lead or user refused on the direct door, a moving edit and a
+  // system write, translated for a zh-CN caller; an edit that keeps the person
+  // and an External attendee are not refused.
+  'event-attendee-unique.test.ts',
 ];
 
 /**

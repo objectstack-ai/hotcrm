@@ -54,6 +54,11 @@ export const esES: TranslationData = {
         },
       },
     },
+    invoice_number_unique: {
+      refusals: {
+        DUPLICATE_VALUE: { message: 'La factura {{ number }} ya está emitida a {{ account }}. Abra esa factura, o anúlela antes de volver a emitir su número.' },
+      },
+    },
     invoice_plan_step_guard: {
       refusals: {
         VALIDATION_FAILED: {
@@ -147,6 +152,9 @@ export const esES: TranslationData = {
       label: 'Factura',
       pluralLabel: 'Facturas',
       description: 'Una factura que finanzas emitió a una cuenta, sobre su pedido o contrato',
+      _validations: {
+        invoice_due_not_before_issue: { message: 'La fecha de vencimiento ({{ record.due_date | date:iso }}) es anterior a la fecha de emisión ({{ record.issue_date | date:iso }}). Introduzca una fecha de vencimiento igual o posterior a la de emisión.' },
+      },
       fields: {
         invoice_number: {
           label: 'Número de factura',
@@ -229,6 +237,9 @@ export const esES: TranslationData = {
       label: 'Cobro',
       pluralLabel: 'Cobros',
       description: 'Dinero que pagó una cuenta: contra un plan de cobro, un pedido, un contrato o ninguno todavía',
+      _validations: {
+        payment_amount_above_zero: { message: 'El importe de un pago debe ser mayor que 0.' },
+      },
       fields: {
         payment_number: {
           label: 'Número de cobro',

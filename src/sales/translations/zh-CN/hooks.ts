@@ -124,6 +124,11 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
       },
     },
   },
+  event_attendee_unique: {
+    refusals: {
+      DUPLICATE_VALUE: { message: '{{ person }} 已是 {{ event }} 的参与者。请打开已有的那条参与者记录，不要再添加一条。' },
+    },
+  },
   task_completion: {
     refusals: {
       VALIDATION_FAILED: {
@@ -176,6 +181,9 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
             message: '商机{{name}}已关闭（失败）；只能修改它的描述和下一步。',
           },
         },
+      },
+      VALIDATION_FAILED: {
+        message: '成交概率 (%) 随阶段而定，不能单独设置。请不要填写它，或把商机移到相符的阶段。',
       },
     },
   },

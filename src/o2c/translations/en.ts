@@ -77,6 +77,9 @@ export const en: TranslationData = {
       label: 'Invoice',
       pluralLabel: 'Invoices',
       description: 'An invoice finance issued to an account, against its order or contract',
+      _validations: {
+        invoice_due_not_before_issue: { message: 'The Due Date ({{ record.due_date | date:iso }}) is before the Issue Date ({{ record.issue_date | date:iso }}). Enter a due date on or after the issue date.' },
+      },
       fields: {
         invoice_number: {
           label: 'Invoice Number',
@@ -159,6 +162,9 @@ export const en: TranslationData = {
       label: 'Payment',
       pluralLabel: 'Payments',
       description: 'Money an account paid: against a payment plan, an order, a contract, or none of them yet',
+      _validations: {
+        payment_amount_above_zero: { message: 'A payment\'s Amount must be more than 0.' },
+      },
       fields: {
         payment_number: {
           label: 'Payment Number',
