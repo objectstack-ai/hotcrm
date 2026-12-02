@@ -27,10 +27,11 @@ type Rec = Record<string, any>;
  * Pinned here, without a boot: each twin is its English dataset in other words
  * (same count, codes, numbers, flags and dates), its words are Chinese, and
  * every registered dataset is scoped to exactly one of the two lists. Then the
- * selection is MEASURED on the one path that filters on the 18.3.0 pin, the
- * boot seed, which reads the artifact's `i18n.defaultLocale`: a zh-CN boot
- * seeds the Chinese story whole, and an `en` boot the English one. The install
- * paths wait on objectstack#30281.
+ * selection is MEASURED on the boot seed, which reads the artifact's
+ * `i18n.defaultLocale`: a zh-CN boot seeds the Chinese story whole, and an
+ * `en` boot the English one. The install paths pick by the organization's
+ * language since objectstack#30281 (18.6.0); what a reload over the other
+ * story does is `test/seed-locale-reload.test.ts` (#2824).
  */
 
 const pairs = (CrmSeedData as Rec[]).map((english, i) => [english, (CrmSeedDataZhCN as Rec[])[i]!] as const);
@@ -155,7 +156,7 @@ describe('every registered dataset belongs to exactly one language market', () =
   });
 });
 
-/** The shipped artifact, booting in `locale` — the seed path that filters on 18.3.0. */
+/** The shipped artifact, booting in `locale` — the boot seed reads `i18n.defaultLocale`. */
 const artifactIn = (locale: string): Rec => {
   const a = artifact as unknown as Rec;
   return { ...a, i18n: { ...a.i18n, defaultLocale: locale } };

@@ -31,11 +31,26 @@
  * end to end, and `test/seed-locale-twins.test.ts` holds every registered
  * dataset to one of the two lists.
  *
- * ⚠️ Blocked-by objectstack#30281. On 18.3.0 only the boot seed filters by
- * locale (it reads the artifact's `i18n.defaultLocale`, `en` here). Marketplace
- * install, sample-data reseed and package apply load every dataset, so a tenant
- * would receive both stories. The change ships when a pinned release carries
- * #30281 (AGENTS.md rule 2).
+ * ## Which load picks which story (measured on 19.0.0-next.3, #2824)
+ *
+ * objectstack#30281 shipped in 18.6.0. The marketplace install, its "Reload
+ * sample data" and the per-organization replay pick a story by the
+ * organization's language: its Localization setting, then the installing
+ * user's language, then the app's `i18n.defaultLocale`.
+ *
+ * The boot seed of a local or self-hosted start does not. It reads only
+ * `i18n.defaultLocale` (`en` here), so a first boot seeds the English story
+ * whatever language the people using it speak. Blocked-by objectstack#39021: a
+ * boot-seed locale kept apart from `defaultLocale`, so the default interface
+ * language does not change (ruling 7333272316, option B).
+ *
+ * Switching an organization that already holds one story to the other
+ * language does not swap them. Measured by `test/seed-locale-reload.test.ts`
+ * and on a `pnpm dev` server: a restart and the console's "Reload sample data"
+ * (404 for an app booted from its configuration) load nothing new, and the
+ * platform's per-organization reload writes the second story beside the first,
+ * with its catalogue refused (the products share their SKUs). The docs give the
+ * clean path: choose the language before the first load.
  */
 
 type Rec = Record<string, unknown>;
