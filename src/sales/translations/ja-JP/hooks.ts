@@ -182,6 +182,9 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           },
         },
       },
+      VALIDATION_FAILED: {
+        message: '確度 (%) はステージに従って決まるため、単独では設定できません。この項目を省くか、商談を該当するステージに移してください。',
+      },
     },
   },
   opportunity_account_capability: {
