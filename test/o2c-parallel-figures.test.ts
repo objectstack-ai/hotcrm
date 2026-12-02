@@ -2,7 +2,7 @@
 
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
-import { hotcrmStack, flowRuns } from './helpers/verify-stack';
+import { hotcrmStack, flowRuns, activateContract, systemInsert } from './helpers/verify-stack';
 
 /**
  * Invoices and payments run in parallel (the 2026-11-26 ruling, hotcrm#2806),
@@ -141,7 +141,13 @@ describe('Unpaid and Uninvoiced', () => {
     });
 
     it('once an order names it, the deal counts through the order and never twice', async () => {
-      const placed = await order(initech, 2000, { crm_contract: contract.id, status: 'draft' });
+      // The agreement is Expired, so a person may not link an order to it
+      // (hotcrm#2917): the link is a system write, as an import or an order
+      // linked before that rule.
+      const placed = await systemInsert(verify, 'crm_sales_order', {
+        name: `Parallel order ${++k}`, crm_account: initech.id, status: 'draft', order_date: day(0),
+        subtotal: 2000, payment_terms: 'net_30', crm_contract: contract.id,
+      });
       // A Draft is not yet ordered (hotcrm#2806): the contract keeps its
       // Contract Value and still counts on the account itself.
       let c = await row('crm_contract', contract.id);
@@ -183,6 +189,8 @@ describe('a contract with orders owes what was ordered', () => {
       name: `Framework ${k}`, crm_account: account.id, crm_contact: contact.id, contract_form: 'framework',
       contract_value: 1_000_000, start_date: '2026-01-01', end_date: '2027-01-01', contract_term_months: 12,
     });
+    // Activated: a person links orders only to an Activated multi-order contract (hotcrm#2917).
+    await activateContract(verify, contract.id, String(account.created_by));
     orders = [
       await order(account, 400_000, { crm_contract: contract.id }),
       await order(account, 200_000, { crm_contract: contract.id }),
@@ -271,6 +279,8 @@ describe('Draft and Cancelled orders count nowhere on a framework contract', () 
       name: `Framework drafts ${k}`, crm_account: account.id, crm_contact: contact.id, contract_form: 'framework',
       contract_value: 1_000_000, start_date: '2026-01-01', end_date: '2027-01-01', contract_term_months: 12,
     });
+    // Activated: a person links orders only to an Activated multi-order contract (hotcrm#2917).
+    await activateContract(verify, contract.id, String(account.created_by));
     await order(account, 300_000, { crm_contract: contract.id });
     draft = await order(account, 200_000, { crm_contract: contract.id, status: 'draft' });
     const cancelled = await order(account, 150_000, { crm_contract: contract.id, status: 'draft' });
@@ -393,6 +403,8 @@ describe('a cancelled order trims its payment plan', () => {
       name: `Framework cancel ${k}`, crm_account: account.id, crm_contact: contact.id, contract_form: 'framework',
       contract_value: 1_000_000, start_date: '2026-01-01', end_date: '2027-01-01', contract_term_months: 12,
     });
+    // Activated: a person links orders only to an Activated multi-order contract (hotcrm#2917).
+    await activateContract(verify, contract.id, String(account.created_by));
   }, 60_000);
 
   it('the card\'s case: a confirmed order\'s generated step is deleted, and the order and the contract stop counting it', async () => {

@@ -474,6 +474,11 @@ const salesOrderTotalRollup: Hook = {
  * - An order date outside the contract's term only warns
  *   (`contract_term_order_date` on the object), as does the quota.
  *
+ * The account half of the rule is `contract_same_account` on the object
+ * (#2728), an invariant that also holds when the order's account changes and
+ * names Contract as the field to correct; this hook judges the form and the
+ * status, so a contract of another account is refused there, in its words.
+ *
  * The picker offers the same contracts (`crm_contract.lookupFilters`); a
  * picker narrows the choice only, and this is the save's own check, for the
  * API, an import and a form left open while the contract changed.
@@ -525,11 +530,9 @@ const salesOrderContractLink: Hook = {
     const api = ctx.api as HookApi | undefined;
     if (!api) return;
     const contract = await api.object('crm_contract').findOne({
-      where: { id: next }, fields: ['id', 'contract_number', 'name', 'crm_account', 'contract_form', 'status'],
+      where: { id: next }, fields: ['id', 'contract_number', 'name', 'contract_form', 'status'],
     });
-    const account = 'crm_account' in input ? input.crm_account : previous?.crm_account;
-    if (contract && contract.contract_form === 'framework' && contract.status === 'activated'
-      && typeof account === 'string' && contract.crm_account === account) return;
+    if (contract && contract.contract_form === 'framework' && contract.status === 'activated') return;
 
     const label = contract && typeof contract.contract_number === 'string' && contract.contract_number
       ? contract.contract_number
