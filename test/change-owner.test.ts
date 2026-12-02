@@ -51,7 +51,7 @@ const OFFERS: Record<string, 'on' | 'off' | 'narrowed'> = {
   crm_knowledge_article: 'on',
   // On, narrowed by state.
   crm_lead: 'narrowed', // not once converted
-  crm_event: 'narrowed', // not once held
+  crm_event: 'narrowed', // only while planned
   // Details with a real owner: opted in against the detail default.
   crm_contact: 'on',
   crm_quote: 'on',
@@ -142,14 +142,14 @@ describe('the per-record narrowing', () => {
     expect(offered('crm_lead', {})).toBe(true);
   });
 
-  it('a held event offers no Change Owner', () => {
-    expect(offered('crm_event', { status: 'held' })).toBe(false);
+  it('a held, cancelled or no-show event offers no Change Owner (ruled B)', () => {
+    for (const status of ['held', 'cancelled', 'no_show']) {
+      expect(offered('crm_event', { status }), status).toBe(false);
+    }
   });
 
-  it('CONTROL — a planned, cancelled or no-show event offers it, and so does the first render', () => {
-    for (const status of ['planned', 'cancelled', 'no_show']) {
-      expect(offered('crm_event', { status }), status).toBe(true);
-    }
+  it('CONTROL — a planned event offers it, and so does the first render', () => {
+    expect(offered('crm_event', { status: 'planned' })).toBe(true);
     expect(offered('crm_event', {})).toBe(true);
   });
 });

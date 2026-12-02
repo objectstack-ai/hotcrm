@@ -120,7 +120,8 @@ on objects that offer it. Who holds it:
 - **Service Agent** — tasks only, so an escalation can hand work to the
   account owner. A **Sales Representative** holds it nowhere.
 
-Change Owner is not offered on a converted lead or a Held meeting, on records
+Change Owner is offered on a meeting only while it is Planned. It is not
+offered on a converted lead, on records
 whose owner is the person they are about (forecasts, timesheets, expenses,
 expense reports, travel requests), on reference data (products, rate cards,
 expense standards), or on lines and other parts of a parent record, which
