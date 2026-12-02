@@ -82,8 +82,8 @@ invoices and payments.
 - **A payment names one payment plan at most.** A receipt that settles several
   plans is one payment row per plan; there is no allocation.
 - **A payment's payment plan must belong to its account.** The payment form
-  lists every account's payment plans; one of another account is refused on
-  save, naming it.
+  lists only the account's payment plans, but an import can name any; one of
+  another account is refused on save, naming it.
 
 ## Importing
 

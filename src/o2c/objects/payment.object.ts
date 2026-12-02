@@ -66,10 +66,15 @@ export const Payment = ObjectSchema.create({
     crm_sales_order: Field.lookup('crm_sales_order', {
       label: 'Order',
       group: 'basic',
-      // No `dependsOn`, as the contract lookup has none: a `dependsOn` hides a
-      // value the order page's New prefills ("Select Account first") while the
-      // account is still empty, measured in the browser on hotcrm#2560. The
-      // pick fills the account; another account's order is refused on save.
+      // Scoped to the payment's account (hotcrm#2909, as the plan step's and
+      // the invoice's order lookups, hotcrm#2753): the picker lists that
+      // account's orders, and the order page's Add lists only that account's
+      // payments not yet on an order. The order page's New seeds the account
+      // with the order (objectstack#37283, carried since 19.0.0-next.3), so
+      // the prefilled order is kept; without that seed a `dependsOn` hid it
+      // (hotcrm#2560). Picking the order still fills the account, and another
+      // account's order is still refused on save.
+      dependsOn: ['crm_account'],
       deleteBehavior: 'restrict',
       lookupAutofill: [
         { target: 'crm_account', source: 'crm_account', overwrite: true },
@@ -121,12 +126,14 @@ export const Payment = ObjectSchema.create({
     crm_billing_milestone: Field.lookup('crm_billing_milestone', {
       label: 'Payment Plan',
       group: 'basic',
-      // No `dependsOn`, as the order and the contract lookups have none
-      // (hotcrm#2755): measured in the browser, it hid the step the payment
-      // plan page's New prefills ("Select Account first") and cleared it when
-      // the account was picked, so the payment was saved with no step and the
-      // step's Received never moved. The picker therefore lists every
-      // account's steps; the pick fills the account.
+      // Scoped to the payment's account (hotcrm#2909): the picker lists that
+      // account's steps, and the payment plan page's Add lists only that
+      // account's payments not yet on a step. Without it the plan page's New
+      // hid the step it prefilled and cleared it when the account was picked
+      // (hotcrm#2755); since objectstack#37283 (carried since 19.0.0-next.3)
+      // that New seeds the account with the step, so the step is kept and
+      // saved. The pick still fills the account.
+      dependsOn: ['crm_account'],
       lookupAutofill: [{ target: 'crm_account', source: 'crm_account', overwrite: true }],
       relatedListColumns: ['payment_number', 'payment_date', 'amount', 'method'],
     }),

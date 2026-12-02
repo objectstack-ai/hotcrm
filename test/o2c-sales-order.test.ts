@@ -61,9 +61,11 @@ describe('the shape', () => {
   // tab's New seeds the `dependsOn` value from the order (objectstack#37283),
   // so the prefilled order is kept. Measured in the browser on 19.0.0-next.3:
   // Add asks `[[crm_sales_order,is_empty],[crm_account,equals,ACCOUNT]]`.
+  // The Payments tab followed in hotcrm#2909, measured the same way.
   it.each([
     ['crm_billing_milestone', BillingMilestone],
     ['crm_invoice', Invoice],
+    ['crm_payment', Payment],
   ] as const)('%s: the order lookup is scoped to the account, so the order page\'s Add lists only that account\'s rows', (_name, object) => {
     expect((object.fields.crm_sales_order as Rec).dependsOn).toEqual(['crm_account']);
   });
