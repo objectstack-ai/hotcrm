@@ -16,6 +16,7 @@ export const OpportunityLineItem = ObjectSchema.create({
   label: 'Opportunity Line Item',
   pluralLabel: 'Opportunity Line Items',
   icon: 'package',
+  color: 'amber',
   description: 'A single product line on an Opportunity',
 
   // ADR-0090 D1/D7: OWD is an authored decision. A line item has no meaning

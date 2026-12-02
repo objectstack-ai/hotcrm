@@ -43,6 +43,7 @@ export const ExpenseReport = ObjectSchema.create({
   label: 'Expense Report',
   pluralLabel: 'Expense Reports',
   icon: 'wallet',
+  color: 'purple',
   description: 'Expenses sent together to be approved and paid back',
 
   sharingModel: 'private',

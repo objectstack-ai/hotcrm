@@ -16,6 +16,7 @@ export const QuoteLineItem = ObjectSchema.create({
   label: 'Quote Line Item',
   pluralLabel: 'Quote Line Items',
   icon: 'package',
+  color: 'amber',
   description: 'A single product line on a Quote',
 
   // OWD is an authored decision (ADR-0090 D1/D7). Record access DERIVES from

@@ -17,6 +17,7 @@ export const PriceBookEntry = ObjectSchema.create({
   label: 'Price Book Entry',
   pluralLabel: 'Price Book Entries',
   icon: 'tag',
+  color: 'amber',
   description: "One product's price in one price book",
 
   // ADR-0055: an entry is an attribute of its book, so record access derives

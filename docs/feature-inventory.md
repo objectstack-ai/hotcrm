@@ -278,6 +278,7 @@
 | ADM-013 | 应用内规则手册 | 4 篇随包文档:总览/销售规则(路由、审批阈值、停滞窗口)/服务规则(SLA、升级)/管理手册(岗位、共享、12 个自动化旋钮) | `src/docs/` |
 | ADM-014 | 字段历史跟踪 | 各对象关键字段 `trackHistory`(owner、状态/阶段/优先级、金额/营收等)驱动记录页 History 审计流 | `src/*/objects/*.object.ts` |
 | ADM-015 | 平台能力声明 | `requires: automation/triggers/analytics/auth/ui/approvals/sharing`;`ai` 刻意不列(开源版无 AI service,技能仍编入产物在云端运行);每个包各自声明 | `src/sales/index.ts`、`src/service/index.ts` |
+| ADM-016 | 对象颜色 | 每个对象在平台调色板中声明一种颜色(`color`),图标画在该色圆角方块上:模块应用的对象取其应用色系(服务蓝、营销粉、订单到收款绿、项目交付青、费用紫);销售应用侧栏相邻对象颜色不同,线索/客户/联系人/商机四色各异(#2748、#2733) | `src/*/objects/*.object.ts` + `test/object-colours.test.ts` |
 
 ## EXP — 费用报销
 

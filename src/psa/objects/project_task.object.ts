@@ -50,6 +50,7 @@ export const ProjectTask = ObjectSchema.create({
   label: 'Project Task',
   pluralLabel: 'Project Tasks',
   icon: 'list-checks',
+  color: 'teal',
   description: 'A piece of a project\'s plan, with its dates, planned hours, owner and progress',
 
   sharingModel: 'controlled_by_parent',

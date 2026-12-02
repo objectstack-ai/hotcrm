@@ -13,6 +13,7 @@ export const Quote = ObjectSchema.create({
   label: 'Quote',
   pluralLabel: 'Quotes',
   icon: 'file-text',
+  color: 'amber',
   description: 'Price quotes for customers',
 
   // ADR-0090 D1/D7: OWD is an authored decision. Master-detail child of

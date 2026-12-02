@@ -8,6 +8,7 @@ export const Contact = ObjectSchema.create({
   label: 'Contact',
   pluralLabel: 'Contacts',
   icon: 'user',
+  color: 'teal',
   description: 'People associated with accounts',
 
   // ADR-0090 D1/D7: OWD is an authored decision. Master-detail child of crm_account — inherits the account's sharing.

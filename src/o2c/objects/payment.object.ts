@@ -24,6 +24,7 @@ export const Payment = ObjectSchema.create({
   label: 'Payment',
   pluralLabel: 'Payments',
   icon: 'banknote',
+  color: 'green',
   description: 'Money an account paid: against a payment plan, an order, a contract, or none of them yet',
 
   // Whoever reads the account reads its payments; finance writes them, with

@@ -12,6 +12,7 @@ export const Campaign = ObjectSchema.create({
   label: 'Campaign',
   pluralLabel: 'Campaigns',
   icon: 'megaphone',
+  color: 'pink',
   description: 'Marketing campaigns and initiatives',
 
   // ADR-0090 D1/D7: OWD is an authored decision. Campaign catalog is org-visible; only owners edit.

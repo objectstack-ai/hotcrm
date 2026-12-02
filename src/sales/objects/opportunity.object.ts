@@ -38,6 +38,7 @@ export const Opportunity = ObjectSchema.create({
   label: 'Opportunity',
   pluralLabel: 'Opportunities',
   icon: 'dollar-sign',
+  color: 'orange',
   description: 'Sales opportunities and deals in the pipeline',
 
   // ADR-0090 D1/D7: OWD is an authored decision. Owner + high-value management sharing rule.

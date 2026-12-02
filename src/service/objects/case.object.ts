@@ -8,6 +8,7 @@ export const Case = ObjectSchema.create({
   label: 'Case',
   pluralLabel: 'Cases',
   icon: 'life-buoy',
+  color: 'blue',
   description: 'Customer support cases and service requests',
 
   // ADR-0090 D1/D7: OWD is an authored decision. Owner + escalation sharing rule.
