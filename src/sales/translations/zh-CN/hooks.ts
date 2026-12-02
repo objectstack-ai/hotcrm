@@ -82,7 +82,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
   contract_form_and_change: {
     refusals: {
       FORBIDDEN: {
-        message: '订单合同只能在订单上用“起草合同”生成。请选择框架合同或其他。',
+        message: '订单合同只能在订单上用“起草合同”生成。请选择多订单合同或其他。',
       },
       RECORD_LOCKED: {
         message: '订单合同的金额就是订单金额：请修改订单，草稿合同会随之更新。',
@@ -277,7 +277,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
   sales_order_contract_link: {
     refusals: {
       VALIDATION_FAILED: {
-        message: '合同{{contract}}不能关联到这张订单。只能选择同一客户、已激活的框架合同：请另选一份，或清空关联合同。',
+        message: '合同{{contract}}不能关联到这张订单。只能选择同一客户、已激活的多订单合同：请另选一份，或清空关联合同。',
       },
     },
   },

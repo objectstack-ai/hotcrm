@@ -26,7 +26,7 @@ the contract only when there is no order.** Nothing stops you from planning
 the same deal twice, once on each, so do not: the account's figures would not
 count it twice, but the two pages would each show a plan.
 
-When the order sits under a contract (a framework or subscription contract),
+When the order sits under a contract (a multi-order or subscription contract),
 a milestone of the order takes that contract too. The order's page then shows
 its own plan, and the contract's page totals the plans of all its orders. A
 milestone that names an order and a different contract is refused, and so is
@@ -123,7 +123,7 @@ recorded on its orders, each record once. A contract with orders owes what
 was ordered: Unpaid and Uninvoiced read from its **Order Amount**, the total
 of its **Confirmed** and **Completed** orders. A contract with no such order
 (none at all, or only Draft and Cancelled ones) reads them from its
-**Contract Value**. So a framework contract worth 1,000,000 with 600,000
+**Contract Value**. So a multi-order contract worth 1,000,000 with 600,000
 ordered and 100,000 invoiced reads Uninvoiced 500,000; a Draft order under it
 adds nothing until it is confirmed. The account carries **Invoiced** and **Received** over all its
 invoices and payments, including those with no order or contract.
@@ -135,7 +135,7 @@ has signed, each deal once:
 - every **Activated** or **Expired** contract that has no order.
 
 A contract with orders counts through its orders, not its value, so a
-framework contract's ceiling is never owed. Draft and cancelled orders, and
+multi-order contract's ceiling is never owed. Draft and cancelled orders, and
 contracts not yet signed, count nothing. An advance that names only the
 account counts in **Received** and lowers no deal's Unpaid until finance
 names the order, the contract or the plan it pays.

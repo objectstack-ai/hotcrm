@@ -494,7 +494,7 @@ const salesOrderContractLink: Hook = {
   description: 'Let a person link an order only to an Activated multi-order contract of its own account.',
   refusals: {
     VALIDATION_FAILED: {
-      message: 'Contract {{contract}} cannot be linked to this order. Only an Activated framework contract of the same account can be selected: choose another, or clear Contract.',
+      message: 'Contract {{contract}} cannot be linked to this order. Only an Activated multi-order contract of the same account can be selected: choose another, or clear Contract.',
       status: 400,
       params: ['contract'],
     },
@@ -538,7 +538,7 @@ const salesOrderContractLink: Hook = {
       ? contract.contract_number
       : String(contract?.name ?? next);
     throw Object.assign(refuse(
-      `Contract ${label} cannot be linked to this order. Only an Activated framework contract of the same account can be selected: choose another, or clear Contract.`,
+      `Contract ${label} cannot be linked to this order. Only an Activated multi-order contract of the same account can be selected: choose another, or clear Contract.`,
       'VALIDATION_FAILED',
       400,
     ), { params: { contract: label } });

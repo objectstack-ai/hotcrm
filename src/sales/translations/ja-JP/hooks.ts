@@ -82,7 +82,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
   contract_form_and_change: {
     refusals: {
       FORBIDDEN: {
-        message: '受注契約は受注の「契約を作成」からのみ作成されます。基本契約またはその他を選択してください。',
+        message: '受注契約は受注の「契約を作成」からのみ作成されます。複数受注契約またはその他を選択してください。',
       },
       RECORD_LOCKED: {
         message: '受注契約の金額は受注金額です。受注を変更してください。下書きの契約はそれに従います。',
@@ -277,7 +277,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
   sales_order_contract_link: {
     refusals: {
       VALIDATION_FAILED: {
-        message: '契約 {{contract}} はこの注文に設定できません。選択できるのは、同じ取引先の有効な基本契約だけです。別の契約を選ぶか、契約を空にしてください。',
+        message: '契約 {{contract}} はこの注文に設定できません。選択できるのは、同じ取引先の有効な複数受注契約だけです。別の契約を選ぶか、契約を空にしてください。',
       },
     },
   },
