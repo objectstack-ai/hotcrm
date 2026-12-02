@@ -208,6 +208,7 @@ export const Invoice = ObjectSchema.create({
       hidden: true,
       scale: 2,
       readonly: true,
+      currencyConfig: { currencyMode: 'dynamic' },
       summaryOperations: {
         object: 'crm_payment',
         field: 'amount',

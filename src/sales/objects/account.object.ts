@@ -10,6 +10,10 @@ export const Account = ObjectSchema.create({
   pluralLabel: 'Accounts',
   icon: 'building',
   color: 'blue',
+  // The record header draws one button (#2720 item 3): Log a Call, the touch a
+  // rep records most. Every other action of the account is in the header's ⋯
+  // menu.
+  actionLayout: { record: { pinned: ['log_call'] } },
   description: 'Companies and organizations doing business with us',
 
   // ADR-0090 D1/D7: OWD is an authored decision. Owner + sharing rules (team/territory grants below).
@@ -372,6 +376,7 @@ export const Account = ObjectSchema.create({
       label: 'Child Account Revenue',
       group: 'financials',
       scale: 2,
+      currencyConfig: { currencyMode: 'dynamic' },
       summaryOperations: {
         object: 'crm_account',
         field: 'annual_revenue',

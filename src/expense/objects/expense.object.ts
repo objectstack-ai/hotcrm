@@ -37,6 +37,9 @@ export const Expense = ObjectSchema.create({
   pluralLabel: 'Expenses',
   icon: 'receipt',
   color: 'purple',
+  // The record header draws one button (#2720 item 3): Submit for
+  // Reimbursement. Every other action of the expense is in the header's ⋯ menu.
+  actionLayout: { record: { pinned: ['submit_for_reimbursement'] } },
   description: 'A cost a person spent for the company, with its receipt',
 
   sharingModel: 'private',

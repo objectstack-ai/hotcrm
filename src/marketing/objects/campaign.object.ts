@@ -13,6 +13,9 @@ export const Campaign = ObjectSchema.create({
   pluralLabel: 'Campaigns',
   icon: 'megaphone',
   color: 'pink',
+  // The record header draws one button (#2720 item 3): Enroll Members. Every
+  // other action of the campaign is in the header's ⋯ menu.
+  actionLayout: { record: { pinned: ['enroll_leads'] } },
   description: 'Marketing campaigns and initiatives',
 
   // ADR-0090 D1/D7: OWD is an authored decision. Campaign catalog is org-visible; only owners edit.

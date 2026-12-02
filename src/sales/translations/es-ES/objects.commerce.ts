@@ -124,7 +124,11 @@ export const commerce: Record<string, ObjectTranslationData> = {
   crm_sales_order: {
     // Draft Contract (#2558).
     _actions: {
-      draft_contract: { label: 'Redactar contrato' },
+      // Asks first (hotcrm#2914).
+      draft_contract: {
+        label: 'Redactar contrato',
+        confirmText: '¿Redactar un contrato a partir del pedido {{ record.order_number }}? Su importe se toma del total del pedido.',
+      },
       // Confirm / Complete / Cancel Order (#2716).
       confirm_sales_order: {
         label: 'Confirmar pedido',
@@ -149,6 +153,8 @@ export const commerce: Record<string, ObjectTranslationData> = {
       contract_same_account_check: { message: 'Este contrato pertenece a otra cuenta. Un pedido solo puede llevar un contrato de su propia Cuenta: elija uno de los contratos de esta cuenta, o deje Contrato vacío.' },
       framework_quota_exceeded: { message: 'Este pedido hace que el contrato multipedido supere el Valor del Contrato.' },
       framework_quota_exceeded_check: { message: 'Contando este pedido, los pedidos del contrato multipedido suman más que su Valor del Contrato. El pedido se ha guardado. El Cupo Restante solo cuenta los pedidos confirmados y completados: queda por debajo de cero cuando se confirme este pedido, o ya lo está si está confirmado.' },
+      contract_term_order_date: { message: 'La Fecha del Pedido de este pedido está fuera del plazo de su contrato.' },
+      contract_term_order_date_check: { message: 'La Fecha del Pedido está fuera del periodo entre la Fecha de Inicio y la Fecha de Fin del contrato. El pedido se ha guardado: revise la fecha, o que este sea el contrato correcto.' },
     },
     label: 'Pedido',
     pluralLabel: 'Pedidos',

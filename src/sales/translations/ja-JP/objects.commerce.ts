@@ -123,7 +123,11 @@ export const commerce: Record<string, ObjectTranslationData> = {
   crm_sales_order: {
     // Draft Contract (#2558).
     _actions: {
-      draft_contract: { label: '契約を作成' },
+      // Asks first (hotcrm#2914).
+      draft_contract: {
+        label: '契約を作成',
+        confirmText: '注文 {{ record.order_number }} から契約を作成しますか？契約金額は注文の合計金額から取られます。',
+      },
       // Confirm / Complete / Cancel Order (#2716).
       confirm_sales_order: {
         label: '注文を確定',
@@ -148,6 +152,8 @@ export const commerce: Record<string, ObjectTranslationData> = {
       contract_same_account_check: { message: 'この契約は別の取引先のものです。注文には自身の取引先の契約しか設定できません。この取引先の契約を選択するか、契約を空にしてください。' },
       framework_quota_exceeded: { message: 'この注文により複数受注契約が契約金額を超えます。' },
       framework_quota_exceeded_check: { message: 'この注文を含めると、複数受注契約の注文合計が契約金額を超えます。注文は保存されました。残り枠は確定済みと完了の注文だけを数えるため、この注文が確定されるとマイナスになります（確定済みならすでにマイナスです）。' },
+      contract_term_order_date: { message: 'この注文の注文日が契約期間外です。' },
+      contract_term_order_date_check: { message: '注文日が契約の開始日から終了日までの範囲外です。注文は保存されました。日付、または契約が正しいかを確認してください。' },
     },
     label: '注文',
     pluralLabel: '注文',

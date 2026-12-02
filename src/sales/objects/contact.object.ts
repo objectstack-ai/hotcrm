@@ -9,6 +9,9 @@ export const Contact = ObjectSchema.create({
   pluralLabel: 'Contacts',
   icon: 'user',
   color: 'teal',
+  // The record header draws one button (#2720 item 3): Send Email. Every other
+  // action of the contact is in the header's ⋯ menu.
+  actionLayout: { record: { pinned: ['send_email'] } },
   description: 'People associated with accounts',
 
   // ADR-0090 D1/D7: OWD is an authored decision. Master-detail child of crm_account — inherits the account's sharing.

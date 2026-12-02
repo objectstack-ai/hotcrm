@@ -9,6 +9,9 @@ export const Case = ObjectSchema.create({
   pluralLabel: 'Cases',
   icon: 'life-buoy',
   color: 'blue',
+  // The record header draws one button (#2720 item 3): Close Case. Every other
+  // action of the case is in the header's ⋯ menu.
+  actionLayout: { record: { pinned: ['close_case'] } },
   description: 'Customer support cases and service requests',
 
   // ADR-0090 D1/D7: OWD is an authored decision. Owner + escalation sharing rule.

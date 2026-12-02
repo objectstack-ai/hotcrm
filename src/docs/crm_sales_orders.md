@@ -28,6 +28,22 @@ for instance, is refused with the message on **Contract**. An order saved that
 way before this rule existed is refused on its next edit until its contract
 or its account is corrected.
 
+Only an **Activated** framework contract can be chosen for an order. The
+**Contract** picker lists the account's framework contracts that are
+Activated, and a save that names any other contract (a Draft, In Approval,
+Expired or Terminated one, an order contract, or an *Other* contract) is
+refused with a message saying so. An order contract is linked only by
+**Draft Contract** below. This is checked only when someone changes
+**Contract**: clearing it is always allowed, and an order whose contract has
+since expired or been terminated keeps it and still saves. Such a contract
+takes no new orders; once a new contract is Activated, link the order to it,
+and its payment plan, invoices and payments follow. Imports by the system and
+the system's own updates are not checked.
+
+An order whose **Order Date** falls outside the contract's **Start Date** to
+**End Date** is saved with a warning, not refused: an order taken while a
+renewal is still being signed is often dated before the new contract starts.
+
 ## Recording an order
 
 **New** on the Orders list, or in the account's **Orders** list, opens the
@@ -58,13 +74,17 @@ across restarts and upgrades.
 ## Drafting the contract
 
 A subscription or a project usually needs a contract; a product sale usually
-does not. **Draft Contract** on the order drafts it: a **Draft** contract typed
+does not. **Draft Contract** on the order asks first, then drafts it: a **Draft** contract typed
 *Subscription*, on a 12-month term starting today, at the order's total, named
 as the order is, with the order's account, contact, opportunity, owner and
 payment terms. Complete
 its term, dates and type before you activate it. The order then names the
 contract under **Contract**, and you get a **Contract drafted** notice with a
 link to it.
+
+Cancel at the question drafts nothing. Once you confirm, the contract exists:
+the window that follows says so and links to it under **Open Contract**, and
+closing that window does not undo the contract.
 
 The drafted contract is an **order contract** naming this order as its
 **Source Order**. Its value is the order's total and is never typed: while the

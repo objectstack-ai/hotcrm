@@ -39,6 +39,9 @@ export const Opportunity = ObjectSchema.create({
   pluralLabel: 'Opportunities',
   icon: 'dollar-sign',
   color: 'orange',
+  // The record header draws one button (#2720 item 3): Generate Quote, the CPQ
+  // entry point. Every other action of the deal is in the header's ⋯ menu.
+  actionLayout: { record: { pinned: ['generate_quote'] } },
   description: 'Sales opportunities and deals in the pipeline',
 
   // ADR-0090 D1/D7: OWD is an authored decision. Owner + high-value management sharing rule.

@@ -48,6 +48,9 @@ export const ExpenseRequest = ObjectSchema.create({
   pluralLabel: 'Travel Requests',
   icon: 'plane',
   color: 'purple',
+  // The record header draws one button (#2720 item 3): Submit. Every other
+  // action of the request is in the header's ⋯ menu.
+  actionLayout: { record: { pinned: ['submit_expense_request'] } },
   description: 'Asking before a trip: where, when, why and roughly how much',
 
   sharingModel: 'private',

@@ -18,6 +18,11 @@ export const KnowledgeArticle = ObjectSchema.create({
   pluralLabel: 'Knowledge Articles',
   icon: 'book-open',
   color: 'blue',
+  // Two buttons where every other object draws one (#2720 item 3), a deliberate
+  // exception: Helpful and Not Helpful answer one question, and folding either
+  // into ⋯ would tilt the votes the review queue reads. Listed as the exception
+  // in test/record-primary-action.test.ts.
+  actionLayout: { record: { pinned: ['mark_article_helpful', 'mark_article_not_helpful'] } },
   description: 'Reusable knowledge base articles for self-service and AI grounding',
 
   // ADR-0090 D1/D7: OWD is an authored decision. Knowledge base is org-readable; authors edit.

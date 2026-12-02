@@ -32,6 +32,10 @@ export const Contract = ObjectSchema.create({
   pluralLabel: 'Contracts',
   icon: 'file-pen-line',
   color: 'purple',
+  // The record header draws one button (#2720 item 3): Print Contract, the copy
+  // that goes out for signature. Every other action of the contract is in the
+  // header's ⋯ menu.
+  actionLayout: { record: { pinned: ['print_contract'] } },
   description: 'Legal contracts and agreements',
 
   // ADR-0090 D1/D7: OWD is an authored decision. Master-detail child of
@@ -315,6 +319,7 @@ export const Contract = ObjectSchema.create({
       hidden: true,
       visibleWhen: P`has(record.contract_form) && (record.contract_form == "order" || record.contract_form == "framework")`,
       description: 'The total of the confirmed and completed orders under this contract, tax included.',
+      currencyConfig: { currencyMode: 'dynamic' },
       summaryOperations: {
         object: 'crm_sales_order',
         field: 'total_price',
@@ -339,6 +344,7 @@ export const Contract = ObjectSchema.create({
       readonly: true,
       hidden: true,
       description: 'The total of the orders under this contract that are not cancelled, tax included.',
+      currencyConfig: { currencyMode: 'dynamic' },
       summaryOperations: {
         object: 'crm_sales_order',
         field: 'total_price',

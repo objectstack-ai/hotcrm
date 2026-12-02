@@ -451,4 +451,98 @@ const salesOrderTotalRollup: Hook = {
   },
 };
 
-export default [salesOrderWorkflow, salesOrderLineFill, salesOrderLineNumber, salesOrderTotalRollup];
+/**
+ * Which contract a person may link an order to (hotcrm#2917, rules settled by
+ * the maintainer on 2026-12-02): only an Activated multi-order contract
+ * (`contract_form: 'framework'`) of the order's own account.
+ *
+ * - An order contract is drafted and linked by Draft Contract alone, and an
+ *   Other contract takes no orders. A contract not yet Activated may still
+ *   change its amount and term, so a quota against it means nothing; an
+ *   Activated one moves only to Expired or Terminated, never back to Draft
+ *   (the contract's state machine), so what an order is linked to stays real.
+ * - Judged ONLY when a person changes the order's Contract: a create naming
+ *   one, or an update setting another one. A save that leaves it as it was is
+ *   not judged, so an order whose contract has since expired, or one linked
+ *   before this rule, still edits (existing links are not frozen, AGENTS.md
+ *   rule 7). Clearing Contract is always allowed.
+ * - A write with no person on it is not judged: the seed, a system-identity
+ *   import, and every flow that runs as the system — Draft Contract's elevated
+ *   half (`sales_order_draft_contract_write`) linking the order to the Draft
+ *   order contract it has just drafted, which this rule would otherwise block.
+ *   The person signal is the delete guard's above (#2761 form).
+ * - An order date outside the contract's term only warns
+ *   (`contract_term_order_date` on the object), as does the quota.
+ *
+ * The account half of the rule is `contract_same_account` on the object
+ * (#2728), an invariant that also holds when the order's account changes and
+ * names Contract as the field to correct; this hook judges the form and the
+ * status, so a contract of another account is refused there, in its words.
+ *
+ * The picker offers the same contracts (`crm_contract.lookupFilters`); a
+ * picker narrows the choice only, and this is the save's own check, for the
+ * API, an import and a form left open while the contract changed.
+ *
+ * The contract is read with the person's own access: one they cannot read is
+ * refused like an ineligible one, as the picker would not have offered it.
+ */
+const salesOrderContractLink: Hook = {
+  name: 'sales_order_contract_link',
+  object: 'crm_sales_order',
+  events: ['beforeInsert', 'beforeUpdate'],
+  priority: 95,
+  description: 'Let a person link an order only to an Activated multi-order contract of its own account.',
+  refusals: {
+    VALIDATION_FAILED: {
+      message: 'Contract {{contract}} cannot be linked to this order. Only an Activated multi-order contract of the same account can be selected: choose another, or clear Contract.',
+      status: 400,
+      params: ['contract'],
+    },
+  },
+  handler: async (ctx: HookContext) => {
+    // The refusal envelope. ⚠️ Mirrored from `src/sales/objects/_refusal.ts` because a lowered
+    // body has no module scope and `extractHookBody` THROWS on an import;
+    // `test/refusal-envelope.test.ts` pins every copy against it.
+    function refuse(
+      message: string,
+      code: string,
+      status: number,
+      userMessage: string = message,
+    ): Error {
+      const err = new Error(message) as Error & {
+        code: string;
+        status: number;
+        userMessage: string;
+      };
+      err.code = code;
+      err.status = status;
+      err.userMessage = userMessage;
+      return err;
+    }
+    const { event, input, previous } = ctx;
+    const person = Boolean(ctx.user?.id) && !ctx.session?.isSystem;
+    if (!person || !('crm_contract' in input)) return;
+    const next = typeof input.crm_contract === 'string' ? input.crm_contract : '';
+    // Clearing is always allowed; an unchanged value is not judged.
+    if (!next) return;
+    if (event === 'beforeUpdate' && previous && previous.crm_contract === next) return;
+
+    const api = ctx.api as HookApi | undefined;
+    if (!api) return;
+    const contract = await api.object('crm_contract').findOne({
+      where: { id: next }, fields: ['id', 'contract_number', 'name', 'contract_form', 'status'],
+    });
+    if (contract && contract.contract_form === 'framework' && contract.status === 'activated') return;
+
+    const label = contract && typeof contract.contract_number === 'string' && contract.contract_number
+      ? contract.contract_number
+      : String(contract?.name ?? next);
+    throw Object.assign(refuse(
+      `Contract ${label} cannot be linked to this order. Only an Activated multi-order contract of the same account can be selected: choose another, or clear Contract.`,
+      'VALIDATION_FAILED',
+      400,
+    ), { params: { contract: label } });
+  },
+};
+
+export default [salesOrderWorkflow, salesOrderLineFill, salesOrderLineNumber, salesOrderTotalRollup, salesOrderContractLink];
