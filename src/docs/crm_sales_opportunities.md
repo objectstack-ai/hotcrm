@@ -78,7 +78,9 @@ deal for approval below; a deal at exactly that amount counts.
 Large deals **lock and wait** for approval. There is no "submit" step — once
 the deal's **amount** reaches the approval threshold an administrator sets on
 the **Large Deal Approval** flow, it routes for approval automatically, and you
-can't move it forward until each required approver signs off. A Sales Manager
+can't move it forward until each required approver signs off. The save that
+sends it says so: beside the save's own confirmation, you read that the deal
+was sent for approval and stays locked until the approval is decided. A Sales Manager
 reviews every such deal; a deal above the flow's second, higher amount also
 needs a Sales Director's sign-off. The flow below is drawn from its live
 definition, so it always shows the steps your deployment runs, and the

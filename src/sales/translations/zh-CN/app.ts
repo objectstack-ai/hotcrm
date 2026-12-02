@@ -593,6 +593,10 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         manager_review: { label: '销售经理审核' },
         director_signoff: { label: '销售总监签批' },
       },
+      // The save notice the submitter reads (#2398).
+      notices: {
+        notice_sent_for_approval: { message: '已将 {{ record.name }} 提交审批。审批有结果前，这个商机保持锁定。' },
+      },
     },
     opportunity_qualification_approval: {
       label: '商机立项审批',
