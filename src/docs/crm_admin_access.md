@@ -105,6 +105,27 @@ admin. The administrator's set is also what opens this **Admin Manual**: it is
 published to holders of **System Administrator** only (**Tenant Administrator**
 on a multi-organization deployment), and nobody else sees it under **Help**.
 
+**Changing a record's owner is a right of its own**, separate from edit:
+**Change Owner** hands the record, and the access that comes with owning it,
+to someone else. It reaches only records the person may already edit, and only
+on objects that offer it. Who holds it:
+
+- **System Administrator** — every object that offers Change Owner.
+- **Sales Manager** — the sales book: leads, accounts, contacts, opportunities,
+  quotes, contracts, orders, tasks and meetings.
+- **Service Director** — cases. The open critical cases shared to the director
+  are read only, so this reaches the director's own cases.
+- **Marketing User** — campaigns. **Project Manager** — the projects they may
+  edit.
+- **Service Agent** — tasks only, so an escalation can hand work to the
+  account owner. A **Sales Representative** holds it nowhere.
+
+Change Owner is not offered on a converted lead or a Held meeting, on records
+whose owner is the person they are about (forecasts, timesheets, expenses,
+expense reports, travel requests), on reference data (products, rate cards,
+expense standards), or on lines and other parts of a parent record, which
+follow their parent.
+
 Two record-level rules sit on top of the object grants:
 
 - `crm_opportunity.is_private` — a deal flagged Private is visible only to its

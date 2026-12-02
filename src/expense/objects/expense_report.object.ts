@@ -47,6 +47,9 @@ export const ExpenseReport = ObjectSchema.create({
   description: 'Expenses sent together to be approved and paid back',
 
   sharingModel: 'private',
+  // No Change Owner (#2697): the owner is who Submitted the report, by rule,
+  // not a holder of work to hand on.
+  userActions: { transfer: false },
   nameField: 'name',
   searchableFields: ['name', 'report_number', 'payment_reference'],
   highlightFields: ['report_number', 'total_amount', 'reimbursable_amount', 'status'],

@@ -45,6 +45,10 @@ export const Forecast = ObjectSchema.create({
   // OWD is an authored decision (ADR-0090 D1/D7). Forecasts are personal to the
   // owner.
   sharingModel: 'private',
+  // No Change Owner (#2697): the owner is part of the snapshot's identity
+  // (one forecast per owner and period), so reassigning one rewrites whose
+  // number it is.
+  userActions: { transfer: false },
   // ADR-0079 record title: the period label and the owner's name (#2242),
   // both this row's own columns. See `display_title` below.
   nameField: 'display_title',

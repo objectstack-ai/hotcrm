@@ -50,6 +50,16 @@ export const Event = ObjectSchema.create({
   // is a personal activity record, owned by the rep who ran it.
   sharingModel: 'private',
 
+  // Change Owner (#2697): offered while the event is still to happen, so a
+  // booked meeting can be handed to a colleague. A Held event is the record of
+  // who ran it, so it offers none. The predicate is total: an absent status
+  // (the page's first render) offers it.
+  userActions: {
+    transfer: {
+      visibleWhen: P`!(has(record.status) && record.status == "held")`,
+    },
+  },
+
   fieldGroups: [
     { key: 'basic',    label: 'Event Information', icon: 'info' },
     { key: 'schedule', label: 'Schedule',          icon: 'calendar' },

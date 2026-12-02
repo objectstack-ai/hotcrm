@@ -720,8 +720,15 @@ export const Lead = ObjectSchema.create({
   // continues. The predicate reads `is_converted`, the flag the lock keys on
   // (#2189), and is total: an absent flag (the page's first render) offers
   // Edit. Pinned in `test/converted-lead-guard.test.ts`.
+  //
+  // Change Owner the same way (#2697): a converted lead is history, and the
+  // work moved to what it became, so it offers no Change Owner either. On by
+  // default otherwise; the predicate is total like the one above.
   userActions: {
     edit: {
+      visibleWhen: P`!(has(record.is_converted) && record.is_converted == true)`,
+    },
+    transfer: {
       visibleWhen: P`!(has(record.is_converted) && record.is_converted == true)`,
     },
   },

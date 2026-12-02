@@ -47,10 +47,14 @@ export const Expense = ObjectSchema.create({
   // and the new expense would land on no report at all. A related list's
   // create toolbar evaluates this against the HOST record, and only a report
   // carries a report number, so the project page's Expenses list keeps it.
+  //
+  // No Change Owner (#2697): the owner is who Spent the money, by rule, not a
+  // holder of work to hand on.
   userActions: {
     create: {
       visibleWhen: P`!has(record.report_number)`,
     },
+    transfer: false,
   },
   nameField: 'name',
   highlightFields: ['amount', 'expense_date', 'paid_by', 'status'],

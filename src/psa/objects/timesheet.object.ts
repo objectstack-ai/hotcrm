@@ -25,6 +25,9 @@ export const Timesheet = ObjectSchema.create({
   description: 'One person\'s hours on one project for one period, approved as a unit',
 
   sharingModel: 'private',
+  // No Change Owner (#2697): the owner is the Person whose hours the sheet
+  // records, by rule, not a holder of work to hand on.
+  userActions: { transfer: false },
   nameField: 'name',
   highlightFields: ['crm_project', 'period_start', 'status', 'total_hours'],
 

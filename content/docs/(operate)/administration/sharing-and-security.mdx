@@ -210,15 +210,38 @@ owner"* — one column, one answer. Reassigning Owner really does hand the recor
 over: the previous owner loses their owner-based access and the new one gains it,
 immediately and everywhere.
 
-Because it moves access, **changing Owner is a permission of its own**, separate
-from ordinary edit rights:
+Owner is changed with **Change Owner**, on a record page or on the rows selected
+in a list. Because it moves access, **changing Owner is a permission of its own**,
+separate from ordinary edit rights, and it reaches only the records the person may
+already edit:
 
 | Who | May reassign |
 | --- | --- |
-| System Administrator | every object |
-| Sales Manager | the sales book — leads, accounts, contacts, opportunities, quotes, tasks, meetings, forecasts |
+| System Administrator | every object that offers Change Owner |
+| Sales Manager | the sales book — leads, accounts, contacts, opportunities, quotes, contracts, orders, tasks, meetings |
+| Service Director | cases they may edit — their own; the open critical cases shared to them are read only |
+| Marketing User | campaigns |
+| Project Manager | the projects they may edit |
 | Service Agent | tasks only (so an escalation can hand work to the account owner) |
-| Sales Rep, Marketing User | nothing — records are assigned *to* them |
+| Sales Rep | nothing — records are assigned *to* them |
+
+### Which records offer Change Owner
+
+Change Owner is offered where a record's owner is the person who holds the work:
+
+- **Offered:** leads, accounts, contacts, opportunities, quotes, contracts,
+  orders, tasks, meetings, cases, campaigns, projects, price books and
+  knowledge articles.
+- **Not on a converted lead or a Held meeting.** A converted lead is history:
+  the work moved on to the account, contact and opportunity it became. A Held
+  meeting is the record of who ran it. A Planned, Cancelled or No Show meeting
+  can still be handed on.
+- **Not where the owner is the person the record is about:** forecasts,
+  timesheets, expenses, expense reports and travel requests.
+- **Not on reference data:** products, rate cards and expense standards.
+- **Not on lines and other parts of a parent record** — opportunity and quote
+  lines, order lines, invoices, payments, budgets, team members, time entries
+  and the like. They follow their parent: reassign the parent instead.
 
 Four everyday actions are **not** transfers and need no such permission:
 

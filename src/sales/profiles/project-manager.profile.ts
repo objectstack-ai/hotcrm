@@ -13,9 +13,10 @@ import { EXPENSE_OWN, EXPENSE_REPORT_OWN, EXPENSE_REQUEST_LINE_EDIT, EXPENSE_STA
  * It lives in the APP package although its grants are on module objects:
  * permission sets stay whole here (ADR-0130 addendum, 2026-09-02).
  *
- *   - `crm_project` — create, read and edit; no View All. A manager reaches
- *     the projects they own, the ones they manage (edit, by the
- *     `project_manager_edit` rule) and the ones they are staffed on (read).
+ *   - `crm_project` — create, read, edit and transfer (Change Owner, #2697);
+ *     no View All. A manager reaches the projects they own, the ones they
+ *     manage (edit, by the `project_manager_edit` rule) and the ones they are
+ *     staffed on (read), and hands over the ones they may edit.
  *     ⛔ No delete: a project with booked hours is closed or cancelled.
  *   - `crm_project_member` — full: staffing is the manager's. A child of the
  *     project, so it needs edit on the project, which the rule above gives.
@@ -49,7 +50,7 @@ export const ProjectManagerProfile = {
   // silence, so disabling the module drops it (objectstack#33648).
   tabPermissions: { crm_service: 'hidden' as const, crm_marketing: 'hidden' as const, crm_o2c: 'hidden' as const },
   objects: {
-    crm_project:        { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: false, viewAllRecords: false, modifyAllRecords: false, readScope: 'own' as const },
+    crm_project:        { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: false, viewAllRecords: false, modifyAllRecords: false, allowTransfer: true, readScope: 'own' as const },
     crm_project_member: { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  viewAllRecords: false, modifyAllRecords: false },
     crm_project_task:   { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  viewAllRecords: false, modifyAllRecords: false },
     crm_project_budget:      { allowCreate: true, allowRead: true, allowEdit: true, allowDelete: true, viewAllRecords: false, modifyAllRecords: false },
