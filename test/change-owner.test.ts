@@ -180,6 +180,8 @@ describe('which roles may change the owner', () => {
       allowCreate: false, allowRead: true, allowEdit: true, allowDelete: false,
       viewAllRecords: false, modifyAllRecords: false, allowTransfer: true, readScope: 'own',
     });
+    // No write scope: the edit reaches the director's own cases, not every case it reads.
+    expect(permissionSets.find((p) => p.name === 'service_director')?.objects.crm_case?.writeScope).toBeUndefined();
     for (const [set, object] of [['marketing_user', 'crm_campaign'], ['project_manager', 'crm_project'], ['sales_manager', 'crm_contract']]) {
       const grant = permissionSets.find((p) => p.name === set)?.objects[object];
       expect(grant?.allowDelete, `${set}.${object}`).toBe(false);

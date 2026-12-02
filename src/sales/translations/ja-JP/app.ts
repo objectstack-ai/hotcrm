@@ -901,7 +901,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
     },
     service_director: {
       label: 'サービスディレクター',
-      description: 'サービス部門の管理職（閲覧のみ）：サービスディレクターに共有されたエスカレーション中のケースと、その背後の取引先・取引先責任者を閲覧します。',
+      description: 'サービス部門の管理職：サービスディレクターに共有されたエスカレーション中のケースと、その背後の取引先・取引先責任者を閲覧し、自分が編集できるケースの所有者を変更します。',
     },
     system_admin: {
       label: 'システム管理者',

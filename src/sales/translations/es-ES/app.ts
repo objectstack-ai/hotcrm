@@ -899,7 +899,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
     },
     service_director: {
       label: 'Director de Servicio',
-      description: 'Dirección de servicio, solo lectura: lee los casos escalados compartidos con el director de servicio, con las cuentas y los contactos que hay detrás.',
+      description: 'Dirección de servicio: lee los casos escalados compartidos con el director de servicio, con las cuentas y los contactos que hay detrás, y reasigna los casos que puede editar.',
     },
     system_admin: {
       label: 'Administrador del Sistema',

@@ -115,8 +115,8 @@ on objects that offer it. Who holds it:
   quotes, contracts, orders, tasks and meetings.
 - **Service Director** — cases. The open critical cases shared to the director
   are read only, so this reaches the director's own cases.
-- **Marketing User** — campaigns. **Project Manager** — the projects they may
-  edit.
+- **Marketing User** — the campaigns they may edit. **Project Manager** — the
+  projects they may edit.
 - **Service Agent** — tasks only, so an escalation can hand work to the
   account owner. A **Sales Representative** holds it nowhere.
 
@@ -124,7 +124,9 @@ Change Owner is not offered on a converted lead or a Held meeting, on records
 whose owner is the person they are about (forecasts, timesheets, expenses,
 expense reports, travel requests), on reference data (products, rate cards,
 expense standards), or on lines and other parts of a parent record, which
-follow their parent.
+follow their parent. Hiding the button does not take the right away: a role
+that holds it can still change **Owner** on the edit form there, as a Sales
+Manager can on a forecast.
 
 Two record-level rules sit on top of the object grants:
 
