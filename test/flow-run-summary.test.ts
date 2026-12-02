@@ -180,7 +180,8 @@ describe('flow run summary — the three flows the silent-no-op incident covered
     expect(s.acted, 'the summary does not count the members the enrolment wrote').toBe(members.length);
     // A fresh campaign: every eligible lead the query selected was enrolled.
     expect(nodeSelected(s, 'query_leads')).toBe(members.length);
-  });
+    // Own budget (hotcrm#2855): the file's first screen-flow run, cold, then one enrolment subflow per eligible lead, the seed's five included; no wait or poll. 1.6-2.5 s locally, 4.2 s on a CI shard.
+  }, 15_000);
 });
 
 /**
