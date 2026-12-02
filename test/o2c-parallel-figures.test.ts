@@ -447,9 +447,9 @@ describe('a cancelled order trims its payment plan', () => {
     const after = await row('crm_sales_order', o.id);
     expect([num(after.planned_amount), num(after.received_amount), num(after.invoiced_amount)]).toEqual([300, 300, 400]);
     expect([num(after.unpaid_amount), num(after.uninvoiced_amount)], 'a cancelled order owes nothing').toEqual([0, 0]);
-    // The trim leaves the plan at what was received, below the total, so the
-    // notice shows as it does for any plan that is not the order's total.
-    expect(after.plan_differs).toBe(true);
+    // The trim leaves the plan at what was received, below the total, on
+    // purpose, so a cancelled order does not show the notice (hotcrm#2881).
+    expect(after.plan_differs ?? null).toBeNull();
     expect(num((await row('crm_account', account.id)).received_amount), 'the payments stay on the books').toBe(accountReceived);
     const overdue = await verify.rows('crm_billing_milestone', { crm_sales_order: o.id, planned_date: { $lt: day(0) }, open_amount: { $gt: 0 } });
     expect(overdue).toEqual([]);

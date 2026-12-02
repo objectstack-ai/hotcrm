@@ -129,11 +129,15 @@ export const SalesOrderExtensions = [
           label: 'Payment Plan Differs',
           group: 'pricing',
           returnType: 'boolean',
-          // True, or empty: an empty value draws nothing on the page.
-          expression: F`has(record.planned_amount) && record.planned_amount != null && double(record.planned_amount) > 0.0
+          // True, or empty: an empty value draws nothing on the page. A
+          // cancelled order never shows it: its plan was trimmed to what was
+          // received on purpose (hotcrm#2881).
+          expression: F`!(has(record.status) && record.status == "cancelled")
+            && has(record.planned_amount) && record.planned_amount != null && double(record.planned_amount) > 0.0
             && double(record.planned_amount) != (has(record.total_price) && record.total_price != null ? double(record.total_price) : 0.0)
             ? true : null`,
-          visibleWhen: P`has(record.planned_amount) && record.planned_amount != null && double(record.planned_amount) > 0.0
+          visibleWhen: P`!(has(record.status) && record.status == "cancelled")
+            && has(record.planned_amount) && record.planned_amount != null && double(record.planned_amount) > 0.0
             && double(record.planned_amount) != (has(record.total_price) && record.total_price != null ? double(record.total_price) : 0.0)`,
           description: "The payment plan's total is not the order's Total Price. Edit, split or add plan steps so the plan adds up to the order.",
         }),

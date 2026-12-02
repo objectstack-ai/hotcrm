@@ -64,7 +64,8 @@ has received part of its amount is lowered to what was received, so its
 **Open** reads zero. A milestone received in full stays as it is. The
 payments stay on the order and in the account's **Received**. When part of
 a milestone was received, the plan then adds up to less than the order's
-total, so the order shows **Payment Plan Differs**. A cancelled order is
+total on purpose, so a cancelled order does not show **Payment Plan
+Differs**. A cancelled order is
 never reopened, so nothing brings the deleted milestones back; the
 **Cancel Order** button says so before you confirm.
 
