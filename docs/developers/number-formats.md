@@ -16,10 +16,21 @@ version each section names and left to the platform.
 | A roll-up of amounts (`Field.summary` over a `Field.currency`) | as an amount of money: `CN¥2,400.00` | the summary's `currencyConfig: { currencyMode: 'dynamic' }` (the tenant currency, no code) |
 | A count of units (a line's quantity) | a whole number: `4` | `Field.number({ scale: 0 })` |
 | A percentage on a record | the percentage, at the field's `scale` | `Field.percent()` |
-| A percentage computed by a formula | the percentage, at the formula's `scale`: `14.5%` | `returnType: 'percent'`, the expression giving the fraction (`0.145`, never `× 100`); `percentDisplay: 'plain'` for a rate rather than progress |
+| A percentage computed by a formula | the percentage, at the formula's `scale`: `14.5%` | `returnType: 'percent'` with `max: 100`, the expression in percentage points (`… * 100 / …`, so the API reads `14.5`); `percentDisplay: 'plain'` for a rate rather than progress |
 | A ratio on a dashboard | a whole percentage: `67%` | the measure's `format: '0%'` |
 | A date that bounds a commitment (quote date, expiry, a price book's validity) | always with the year, never relative: `Nov 27, '26` | the field's `format: 'short'` |
 | Any other date | the console default: the year shown when it is not this year | nothing |
+
+## Percentages: in percentage points
+
+A percentage HotCRM stores or computes is in **percentage points**: `14.5` means 14.5%, in
+the API, an export and a filter alike (maintainer ruling B on hotcrm#2910, 2026-12-02). A
+`Field.percent()` says so with `max: 100`, and so does a formula with `returnType: 'percent'`:
+the platform reads a `max` above 1 as points and anything else as a fraction (`percentScaleOf`,
+`@objectstack/spec/data`), and rounds and draws the value by it. On a formula `max` bounds
+nothing, since a formula is never written: Budget Used % reads above 100 on an overspent
+project. ⛔ Do not switch a percentage to the fraction form: every reader of the old number
+would read it a hundred times too small, with nothing to warn them.
 
 ## Currency: the tenant's, never written in metadata
 
@@ -102,11 +113,12 @@ a project's Financials, a billing milestone, Projects Overview, and
   Budget (the baseline budget's Total Cost), Labor Cost and Billable Labor (the timesheets'
   totals) on a project, and an expense request's Reported Amount, still read `78,000.00` and
   `0.00` beside `CN¥` amounts. `fixed` would name a currency the tenant did not choose.
+  Platform card: objectstack#39070.
 - **A dataset measure over a roll-up has no currency, so a derived measure has none either.**
   The analytics service puts the tenant currency on a measure over a field of type `currency`
   only: `expense_cost_sum`, over a summary that declares `currencyMode: 'dynamic'`, comes back
   with no currency, while `planned_revenue_sum` carries `CNY`. A derived `sum` or `difference`
   carries the tenant currency only when every operand does (objectstack#35471), so
   `actual_cost_sum`, `gross_margin_sum` and `approved_to_bill_sum` stay bare, and Projects
-  Overview reads Approved Budget `315,000` and Actual Cost `0`.
+  Overview reads Approved Budget `315,000` and Actual Cost `0`. Platform card: objectstack#39069.
 
