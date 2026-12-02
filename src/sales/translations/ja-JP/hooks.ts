@@ -124,6 +124,11 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
       },
     },
   },
+  event_attendee_unique: {
+    refusals: {
+      DUPLICATE_VALUE: { message: '{{ person }} はすでに {{ event }} の参加者です。もう 1 件追加せず、既存の参加者を開いてください。' },
+    },
+  },
   task_completion: {
     refusals: {
       VALIDATION_FAILED: {

@@ -124,6 +124,11 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
       },
     },
   },
+  event_attendee_unique: {
+    refusals: {
+      DUPLICATE_VALUE: { message: '{{ person }} ya es asistente de {{ event }}. Abra ese asistente en lugar de añadir otro.' },
+    },
+  },
   task_completion: {
     refusals: {
       VALIDATION_FAILED: {

@@ -124,6 +124,11 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
       },
     },
   },
+  event_attendee_unique: {
+    refusals: {
+      DUPLICATE_VALUE: { message: '{{ person }} 已是 {{ event }} 的参与者。请打开已有的那条参与者记录，不要再添加一条。' },
+    },
+  },
   task_completion: {
     refusals: {
       VALIDATION_FAILED: {
