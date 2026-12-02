@@ -215,6 +215,7 @@ export const Project = ObjectSchema.create({
       group: 'financials',
       scale: 2,
       readonly: true,
+      currencyConfig: { currencyMode: 'dynamic' },
       summaryOperations: {
         object: 'crm_expense',
         field: 'amount',
@@ -243,6 +244,7 @@ export const Project = ObjectSchema.create({
       group: 'financials',
       scale: 2,
       readonly: true,
+      currencyConfig: { currencyMode: 'dynamic' },
       summaryOperations: {
         object: 'crm_expense',
         field: 'amount',
@@ -277,12 +279,15 @@ export const Project = ObjectSchema.create({
       expression: F`coalesce(record.approved_budget, 0) - coalesce(record.actual_labor_cost, 0) - coalesce(record.actual_expense_cost, 0)`,
     }),
 
+    // A share, so a `percent` formula (hotcrm#2569): the expression yields the
+    // fraction (0.145) and the field reads `14.5%`. `project.hook.ts` works
+    // out the same share itself for Budget Status and does not read this.
     budget_consumed_percent: Field.formula({
       label: 'Budget Used %',
       group: 'financials',
-      returnType: 'number',
+      returnType: 'percent',
       scale: 1,
-      expression: F`coalesce(record.approved_budget, 0) > 0 ? (coalesce(record.actual_labor_cost, 0) + coalesce(record.actual_expense_cost, 0)) * 100 / record.approved_budget : null`,
+      expression: F`coalesce(record.approved_budget, 0) > 0 ? (coalesce(record.actual_labor_cost, 0) + coalesce(record.actual_expense_cost, 0)) / record.approved_budget : null`,
     }),
 
     // A machine signal (#2316 phase 1b), kept by `project.hook.ts` on every
@@ -317,12 +322,15 @@ export const Project = ObjectSchema.create({
       expression: F`coalesce(record.planned_revenue, 0) - coalesce(record.actual_labor_cost, 0) - coalesce(record.actual_expense_cost, 0)`,
     }),
 
+    // A rate, not progress, and it goes below zero on a loss: the plain face,
+    // with no progress bar (hotcrm#2569).
     gross_margin_percent: Field.formula({
       label: 'Gross Margin %',
       group: 'financials',
-      returnType: 'number',
+      returnType: 'percent',
       scale: 1,
-      expression: F`coalesce(record.planned_revenue, 0) > 0 ? (record.planned_revenue - coalesce(record.actual_labor_cost, 0) - coalesce(record.actual_expense_cost, 0)) * 100 / record.planned_revenue : null`,
+      percentDisplay: 'plain',
+      expression: F`coalesce(record.planned_revenue, 0) > 0 ? (record.planned_revenue - coalesce(record.actual_labor_cost, 0) - coalesce(record.actual_expense_cost, 0)) / record.planned_revenue : null`,
     }),
 
     // Kept by `project_member.hook.ts` from the staffing rows: the member

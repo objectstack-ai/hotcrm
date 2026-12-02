@@ -263,6 +263,10 @@ describe('time (timesheet_stamps, time_entry_costing)', () => {
     expect(num(p.billable_amount)).toBe(960);
     expect(num(p.cost_variance)).toBe(4600);
     expect(num(p.gross_margin)).toBe(9600);
+    // Shares as fractions, read as percentages (hotcrm#2569): 400 of a 5,000
+    // budget is 8%, and 9,600 of 10,000 revenue a 96% margin.
+    expect(num(p.budget_consumed_percent)).toBeCloseTo(0.08, 10);
+    expect(num(p.gross_margin_percent)).toBeCloseTo(0.96, 10);
   });
 
   it('keeps past cost when the rate card changes', async () => {

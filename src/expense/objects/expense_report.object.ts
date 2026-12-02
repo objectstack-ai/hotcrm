@@ -150,6 +150,7 @@ export const ExpenseReport = ObjectSchema.create({
       group: 'basic',
       scale: 2,
       readonly: true,
+      currencyConfig: { currencyMode: 'dynamic' },
       summaryOperations: {
         object: 'crm_expense',
         field: 'amount',
@@ -164,6 +165,7 @@ export const ExpenseReport = ObjectSchema.create({
       scale: 2,
       readonly: true,
       description: 'The expenses the employee paid themselves.',
+      currencyConfig: { currencyMode: 'dynamic' },
       summaryOperations: {
         object: 'crm_expense',
         field: 'amount',

@@ -307,6 +307,7 @@ export const Contract = ObjectSchema.create({
       hidden: true,
       visibleWhen: P`has(record.contract_form) && (record.contract_form == "order" || record.contract_form == "framework")`,
       description: 'The total of the confirmed and completed orders under this contract, tax included.',
+      currencyConfig: { currencyMode: 'dynamic' },
       summaryOperations: {
         object: 'crm_sales_order',
         field: 'total_price',
@@ -331,6 +332,7 @@ export const Contract = ObjectSchema.create({
       readonly: true,
       hidden: true,
       description: 'The total of the orders under this contract that are not cancelled, tax included.',
+      currencyConfig: { currencyMode: 'dynamic' },
       summaryOperations: {
         object: 'crm_sales_order',
         field: 'total_price',

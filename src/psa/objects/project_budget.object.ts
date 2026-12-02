@@ -123,6 +123,7 @@ export const ProjectBudget = ObjectSchema.create({
       group: 'totals',
       scale: 2,
       readonly: true,
+      currencyConfig: { currencyMode: 'dynamic' },
       summaryOperations: { object: 'crm_project_budget_line', field: 'amount', function: 'sum', relationshipField: 'crm_project_budget' },
     }),
 
@@ -131,6 +132,7 @@ export const ProjectBudget = ObjectSchema.create({
       group: 'totals',
       scale: 2,
       readonly: true,
+      currencyConfig: { currencyMode: 'dynamic' },
       summaryOperations: {
         object: 'crm_project_budget_line',
         field: 'amount',

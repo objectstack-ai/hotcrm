@@ -143,6 +143,7 @@ export const BillingMilestone = ObjectSchema.create({
       group: 'figures',
       scale: 2,
       readonly: true,
+      currencyConfig: { currencyMode: 'dynamic' },
       summaryOperations: {
         object: 'crm_payment',
         field: 'amount',

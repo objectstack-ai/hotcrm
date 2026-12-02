@@ -46,6 +46,7 @@ export const receivables = (relationshipField: string, group: string) => ({
     group,
     scale: 2,
     readonly: true,
+    currencyConfig: { currencyMode: 'dynamic' },
     summaryOperations: {
       object: 'crm_invoice',
       field: 'amount',
@@ -60,6 +61,7 @@ export const receivables = (relationshipField: string, group: string) => ({
     group,
     scale: 2,
     readonly: true,
+    currencyConfig: { currencyMode: 'dynamic' },
     summaryOperations: {
       object: 'crm_payment',
       field: 'amount',
@@ -106,6 +108,7 @@ export const planned = (relationshipField: string, group: string) => ({
     group,
     scale: 2,
     readonly: true,
+    currencyConfig: { currencyMode: 'dynamic' },
     summaryOperations: {
       object: 'crm_billing_milestone',
       field: 'planned_amount',
@@ -171,6 +174,7 @@ const accountLeg = (label: string, object: 'crm_sales_order' | 'crm_contract', f
     hidden: true,
     scale: 2,
     readonly: true,
+    currencyConfig: { currencyMode: 'dynamic' },
     summaryOperations: { object, field, function: 'sum', relationshipField: 'crm_account', filter },
   });
 
