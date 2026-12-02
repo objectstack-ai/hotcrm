@@ -33,6 +33,9 @@ export const CampaignMember = ObjectSchema.create({
   pluralLabel: 'Campaign Members',
   icon: 'user-plus',
   color: 'pink',
+  // The record header draws one button (#2720 item 3): Mark Responded. Every
+  // other action of the member is in the header's ⋯ menu.
+  actionLayout: { record: { pinned: ['mark_responded'] } },
   description: 'Membership and response tracking for marketing campaigns',
 
   // ADR-0090 D1/D7: OWD is an authored decision. Membership is an attribute of

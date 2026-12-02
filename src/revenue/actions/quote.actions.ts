@@ -183,8 +183,9 @@ export const ReviseQuoteAction: Action = {
  * `OS_PRINT_BROWSER_ENDPOINT`, and `OS_PRINT_CONSOLE_URL`) each reach the user
  * as the action's error.
  *
- * `record` draws it beside Edit on the quote's record page and puts it in
- * the quote list's row menu.
+ * `record` puts it in the quote record page's ⋯ menu (the quote's one header
+ * button is its status step, `actionLayout` in `../objects/quote.object.ts`)
+ * and in the quote list's row menu.
  */
 export const PrintQuoteAction: Action = {
   name: 'print_quote',

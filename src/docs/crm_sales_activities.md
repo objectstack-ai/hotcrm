@@ -21,7 +21,7 @@ that act on them.
 
 ## Logging a call or a meeting
 
-Leads, contacts, accounts, opportunities and cases each carry three buttons:
+Leads, contacts, accounts, opportunities and cases each carry three actions:
 
 - **Log a Call** and **Log a Meeting** record something that already happened.
   The event is saved as **held**, and the people you name are added as its

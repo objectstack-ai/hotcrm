@@ -65,6 +65,12 @@ export const Lead = ObjectSchema.create({
   pluralLabel: 'Leads',
   icon: 'user-plus',
   color: 'pink',
+  // The record header draws one button (#2720 item 3): Convert Lead. Every
+  // other action of the lead is in the header's ⋯ menu. Qualify Lead and
+  // Schedule Follow-up lead that menu, in that order.
+  actionLayout: {
+    record: { pinned: ['convert_lead'], more: ['qualify_lead', 'schedule_followup'] },
+  },
   description: 'Potential customers not yet qualified',
 
   // ADR-0090 D1/D7: OWD is an authored decision. Owner-worked queue.
