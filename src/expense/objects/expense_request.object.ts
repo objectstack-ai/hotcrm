@@ -47,6 +47,7 @@ export const ExpenseRequest = ObjectSchema.create({
   label: 'Travel Request',
   pluralLabel: 'Travel Requests',
   icon: 'plane',
+  color: 'purple',
   description: 'Asking before a trip: where, when, why and roughly how much',
 
   sharingModel: 'private',

@@ -32,6 +32,7 @@ export const CampaignMember = ObjectSchema.create({
   label: 'Campaign Member',
   pluralLabel: 'Campaign Members',
   icon: 'user-plus',
+  color: 'pink',
   description: 'Membership and response tracking for marketing campaigns',
 
   // ADR-0090 D1/D7: OWD is an authored decision. Membership is an attribute of

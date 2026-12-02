@@ -36,6 +36,7 @@ export const Expense = ObjectSchema.create({
   label: 'Expense',
   pluralLabel: 'Expenses',
   icon: 'receipt',
+  color: 'purple',
   description: 'A cost a person spent for the company, with its receipt',
 
   sharingModel: 'private',

@@ -37,6 +37,7 @@ export const Invoice = ObjectSchema.create({
   label: 'Invoice',
   pluralLabel: 'Invoices',
   icon: 'receipt',
+  color: 'green',
   description: 'An invoice finance issued to an account, against its order or contract',
 
   // Whoever reads the account reads its invoices (ADR-0055; through the

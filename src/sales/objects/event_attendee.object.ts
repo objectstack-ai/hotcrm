@@ -172,6 +172,7 @@ export const EventAttendee = ObjectSchema.create({
   label: 'Event Attendee',
   pluralLabel: 'Event Attendees',
   icon: 'users',
+  color: 'teal',
   description: 'A person invited to or present at an event',
 
   sharingModel: 'controlled_by_parent',

@@ -22,6 +22,7 @@ export const RateCard = ObjectSchema.create({
   label: 'Rate Card',
   pluralLabel: 'Rate Cards',
   icon: 'badge-dollar-sign',
+  color: 'teal',
   description: 'The cost rate and bill rate of one seniority level',
 
   sharingModel: 'public_read',

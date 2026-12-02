@@ -92,6 +92,7 @@ export const SalesOrder = ObjectSchema.create({
   label: 'Order',
   pluralLabel: 'Orders',
   icon: 'shopping-cart',
+  color: 'green',
   description: 'What a customer ordered, its lines and totals, and how far it has shipped',
 
   // ADR-0090 D1/D7: OWD is an authored decision. Master-detail child of

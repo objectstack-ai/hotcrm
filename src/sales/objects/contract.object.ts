@@ -31,6 +31,7 @@ export const Contract = ObjectSchema.create({
   label: 'Contract',
   pluralLabel: 'Contracts',
   icon: 'file-pen-line',
+  color: 'purple',
   description: 'Legal contracts and agreements',
 
   // ADR-0090 D1/D7: OWD is an authored decision. Master-detail child of

@@ -9,6 +9,7 @@ export const Account = ObjectSchema.create({
   label: 'Account',
   pluralLabel: 'Accounts',
   icon: 'building',
+  color: 'blue',
   description: 'Companies and organizations doing business with us',
 
   // ADR-0090 D1/D7: OWD is an authored decision. Owner + sharing rules (team/territory grants below).
