@@ -213,13 +213,17 @@ describe('every refusal names a code the platform will echo (#1075)', () => {
     // refusal by the invoice of a payment plan of another account that the
     // invoice brings (naming the invoice, which the user chose); 112 until
     // hotcrm#2831 added `contract_validation`'s refusal of an End Date before
-    // the Start Date, said as such ahead of the term count; 113 until
-    // hotcrm#2875 added `contract_delete_guard`'s refusal of a person's delete
-    // of an Activated or Expired contract, administrators included.
+    // the Start Date, said as such ahead of the term count; 113 until #2815
+    // added `opportunity_lifecycle`'s refusal of a probability other than
+    // the stage's; 114 until hotcrm#2862 added `sales_order_workflow`'s
+    // refusal of a person's delete of a Confirmed or Completed order,
+    // administrators included; 115 until hotcrm#2875 added
+    // `contract_delete_guard`'s refusal of a person's delete of an Activated
+    // or Expired contract, administrators included.
     // The number is hand-maintained on purpose: a new refusal has to be a
     // deliberate edit here, so a guard that quietly stopped being swept cannot
     // hide behind a count that follows it.
-    expect(sites).toHaveLength(114);
+    expect(sites).toHaveLength(116);
   });
 
   it('uses only members of the platform ErrorCode enum', () => {

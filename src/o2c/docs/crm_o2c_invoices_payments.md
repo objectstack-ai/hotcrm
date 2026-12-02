@@ -52,6 +52,13 @@ invoices and payments.
   read: type its due date.
 - **Invoiced** counts **Issued** invoices only. A **Cancelled** invoice leaves
   every figure.
+- **Checks on save.** A **Due Date** before the **Issue Date** is refused, and
+  the message names both dates. An **Invoice Number** is issued once per
+  account: a second **Issued** invoice with the same number on the same
+  account is refused, naming the number and the account. The number of a
+  **Cancelled** invoice may be issued again, and another account may use the
+  same number. A payment's **Amount** must be more than 0. An imported row is
+  checked the same way and fails with the same message.
 - **Unpaid and Uninvoiced.** On an order, **Unpaid** is the order's amount
   minus **Received**, and **Uninvoiced** its amount minus **Invoiced**, never
   below zero; on a contract they read the same from its **Order Amount** (its

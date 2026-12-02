@@ -135,6 +135,11 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
       },
     },
   },
+  event_attendee_unique: {
+    refusals: {
+      DUPLICATE_VALUE: { message: '{{ person }} ya es asistente de {{ event }}. Abra ese asistente en lugar de añadir otro.' },
+    },
+  },
   task_completion: {
     refusals: {
       VALIDATION_FAILED: {
@@ -188,6 +193,9 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           },
         },
       },
+      VALIDATION_FAILED: {
+        message: 'La Probabilidad (%) sigue a la etapa y no se puede fijar por separado. Omítala o mueva la oportunidad a la etapa que corresponda.',
+      },
     },
   },
   opportunity_account_capability: {
@@ -224,7 +232,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
       },
     },
   },
-  // The order's line lock, header amount lock (#2826) and line fill (REQ-0010, hotcrm#2555).
+  // The order's line lock, header amount lock (#2826), delete guard (#2862) and line fill (REQ-0010, hotcrm#2555).
   sales_order_workflow: {
     refusals: {
       RECORD_LOCKED: {
@@ -244,6 +252,12 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           },
           amount_cancelled: {
             message: 'El pedido {{order}} está Cancelado, así que su importe ya no se puede cambiar.',
+          },
+          delete_confirmed: {
+            message: 'El pedido {{order}} está Confirmado, así que no se puede eliminar. Devuélvalo antes a Borrador o cancélelo.',
+          },
+          delete_completed: {
+            message: 'El pedido {{order}} está Completado, así que no se puede eliminar: un pedido completado se conserva en el registro.',
           },
         },
       },

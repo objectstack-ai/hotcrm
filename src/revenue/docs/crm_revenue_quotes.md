@@ -122,8 +122,11 @@ It is offered to whoever may edit the quote and attach files to it.
 
 Printing is presenting: when the PDF is filed, a **Draft** or **In Review**
 quote moves to **Presented**. A quote in any other status keeps it, so you can
-print it again as often as you need, and a file you attach yourself changes
-nothing. The move is an ordinary save made by you, so a quote with no
+print it again as often as you need. A file you attach yourself changes
+nothing, unless it is a PDF named like the print: the quote's name followed by
+`.pdf`. A quote whose name contains a character file names cannot carry (such
+as `/` or `:`), or is longer than 100 characters, is printed and filed but
+keeps its status; set it to **Presented** by hand. The move is an ordinary save made by you, so a quote with no
 **Contact** is printed and filed but stays where it was, with no message that
 says so. Check the status after printing; fill in the contact and print again.
 The same holds for a quote above the discount line that no manager approved,
