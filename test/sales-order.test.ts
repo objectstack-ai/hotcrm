@@ -135,7 +135,7 @@ describe('an order on the booted stack', () => {
   };
   const addLine = (order: string, line: Rec) => call('POST', '/data/crm_sales_order_line', { crm_sales_order: order, ...line });
 
-  it('runs the four order hooks this file exercises', () => {
+  it('runs the order hooks: the four this file exercises, and the contract link', () => {
     // The cases below drive each through the booted engine:
     // sales_order_workflow (the line lock, the header's derived figures),
     // sales_order_line_fill (title and price from the product, the typed
@@ -143,6 +143,8 @@ describe('an order on the booted stack', () => {
     // 1) and sales_order_total_rollup (the subtotal follows the lines).
     expect((salesOrderHooks as Rec[]).map((h) => h.name)).toEqual([
       'sales_order_workflow', 'sales_order_line_fill', 'sales_order_line_number', 'sales_order_total_rollup',
+      // Driven by `sales-order-contract-link.test.ts` (hotcrm#2917).
+      'sales_order_contract_link',
     ]);
   });
 

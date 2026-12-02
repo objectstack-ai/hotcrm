@@ -273,6 +273,14 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
       },
     },
   },
+  // Which contract a person may link an order to (hotcrm#2917).
+  sales_order_contract_link: {
+    refusals: {
+      VALIDATION_FAILED: {
+        message: 'El contrato {{contract}} no se puede vincular a este pedido. Solo se puede elegir un contrato multipedido Activado de la misma cuenta: elija otro o deje Contrato vacío.',
+      },
+    },
+  },
   sales_order_total_rollup: {
     refusals: {
       RECORD_LOCKED: {
