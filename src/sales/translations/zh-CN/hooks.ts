@@ -82,7 +82,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
   contract_form_and_change: {
     refusals: {
       FORBIDDEN: {
-        message: '订单合同只能在订单上用“起草合同”生成。请选择框架合同或其他。',
+        message: '订单合同只能在订单上用“起草合同”生成。请选择多订单合同或其他。',
       },
       RECORD_LOCKED: {
         message: '订单合同的金额就是订单金额：请修改订单，草稿合同会随之更新。',

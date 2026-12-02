@@ -28,7 +28,7 @@ name: contract_status_progression
 ```
 
 **An activated or expired contract cannot be deleted**, by anyone,
-administrators included: it is the record of what was signed, and a framework
+administrators included: it is the record of what was signed, and a multi-order
 contract's orders would lose their contract with it. To remove an activated
 contract, set its **Status** to **Terminated** first, then delete it; an
 expired contract stays on record. A Draft, In Approval or Terminated contract
@@ -66,22 +66,23 @@ before, and an import or an integration still saves its other changes. The
 **Edit** form asks for the **Signed Copy** before it saves any change to such a
 contract, so upload the copy first.
 
-## Order contracts, framework contracts and other
+## Order contracts, multi-order contracts and other
 
 A contract's **Contract Form** says where its value comes from. **Draft
 Contract** on an order makes an **order contract**: its value is the order's
 total, tax included, and while the contract is a draft it follows the order —
 change the order and the contract's value changes with it. Nobody types an
-order contract's value. A contract you create by hand is a **framework
-contract** (its value typed, and it may carry many orders) or **Other** (no
+order contract's value. A contract you create by hand is a **multi-order
+contract** (one contract can carry several orders, and its value, typed by
+hand, is the cap) or **Other** (no
 amount, such as an NDA); you choose while it is a draft.
 
 Once an order contract is activated, its value stays as signed. If the order
 changes afterwards, the contract shows **Differs from the Order Amount**.
 
-## A framework contract's quota
+## A multi-order contract's quota
 
-A framework contract's value is a ceiling for the orders placed under it. Its
+A multi-order contract's value is a ceiling for the orders placed under it. Its
 **Order Totals** show how far the orders have gone: **Order Amount** is the
 total of the **Confirmed** and **Completed** orders linked to the contract,
 tax included, and **Remaining Quota** is the contract value less that
@@ -90,7 +91,7 @@ Unpaid and Uninvoiced; confirming a Draft adds it. Remaining Quota below zero
 means the orders have gone over. On an order contract, **Order Amount** is its
 order's total whatever the order's status but Cancelled.
 
-Linking an order to a framework contract, or raising a linked order's total,
+Linking an order to a multi-order contract, or raising a linked order's total,
 so that the orders go over the contract value saves the order and shows a
 warning. A Draft order is checked as if it were confirmed, so the warning
 comes in time to change it, and confirming an order that takes the contract

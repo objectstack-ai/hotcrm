@@ -82,7 +82,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
   contract_form_and_change: {
     refusals: {
       FORBIDDEN: {
-        message: 'Un contrato de pedido se redacta desde su pedido con Redactar contrato. Elija Contrato Marco u Otro.',
+        message: 'Un contrato de pedido se redacta desde su pedido con Redactar contrato. Elija Contrato Multipedido u Otro.',
       },
       RECORD_LOCKED: {
         message: 'El valor de un contrato de pedido es el importe de su pedido: cambie el pedido, y un contrato en borrador lo sigue.',

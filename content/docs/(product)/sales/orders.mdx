@@ -5,7 +5,7 @@ description: Record what a customer bought — the order, its lines and totals, 
 
 # Orders
 
-An **order** records what a customer bought this time: the products or services, how many, and at what price. It is the record a deal ends in. A **contract** records what the two sides agreed, and is optional: an order can sit under a framework contract, and most orders have none.
+An **order** records what a customer bought this time: the products or services, how many, and at what price. It is the record a deal ends in. A **contract** records what the two sides agreed, and is optional: an order can sit under a multi-order contract, and most orders have none.
 
 | | Order | Contract |
 | --- | --- | --- |
@@ -38,7 +38,7 @@ Nothing else is created: accepting a quote no longer drafts a contract. If the s
 
 A subscription or a project usually needs a contract; a product sale usually does not. **Draft Contract** on the order's page drafts it: a **Draft** contract typed *Subscription*, on a 12-month term starting today, at the order's total, named as the order is (an order created from a quote carries the quote's name), with the order's account, contact, opportunity, owner and payment terms. It is the same starting draft an accepted quote used to create; open it to complete the term, the dates and the type. The order then names the contract under **Contract**, and you get a **Contract drafted** notice with a link.
 
-- **Draft Contract** is offered only while the order names no contract. An order placed under an existing framework contract names that contract in **Contract**, and is not offered a second one.
+- **Draft Contract** is offered only while the order names no contract. An order placed under an existing multi-order contract names that contract in **Contract**, and is not offered a second one.
 - A **Cancelled** order is not offered **Draft Contract**, and nothing is drafted for one.
 - The order needs a **Contact**: a contract names its primary contact. Without one, nothing is drafted and you are told to add the contact first.
 - A sales rep may run it, though a rep cannot create a contract by hand: the system writes the draft.
@@ -101,11 +101,11 @@ The subtotal is recalculated on every line you add, change or remove, and the di
 
 ## A confirmed order's lines and amount are locked
 
-Once an order leaves **Draft**, its lines cannot be added, changed or removed, and the **Order Lines** list stops offering **New**. Its **Subtotal**, **Discount %**, **Tax** and **Shipping & Handling** cannot be changed either, so its **Total Price** stays what was confirmed: the order contract, the payment plan and a framework contract's quota all read it. To change a confirmed order's lines or amount, set its **Status** back to **Draft** on the form and save, change them, and click **Confirm Order** again; the contract and the payment plan then follow the new total as they do for any change while the order is a draft. While it is back in Draft the order does not count towards a framework contract's Order Amount. A completed or cancelled order's lines and amount stay as they are: a difference goes on a new order. The order's other fields, such as the delivery fields, stay editable. Imports and the system's own updates are not held by this rule.
+Once an order leaves **Draft**, its lines cannot be added, changed or removed, and the **Order Lines** list stops offering **New**. Its **Subtotal**, **Discount %**, **Tax** and **Shipping & Handling** cannot be changed either, so its **Total Price** stays what was confirmed: the order contract, the payment plan and a multi-order contract's quota all read it. To change a confirmed order's lines or amount, set its **Status** back to **Draft** on the form and save, change them, and click **Confirm Order** again; the contract and the payment plan then follow the new total as they do for any change while the order is a draft. While it is back in Draft the order does not count towards a multi-order contract's Order Amount. A completed or cancelled order's lines and amount stay as they are: a difference goes on a new order. The order's other fields, such as the delivery fields, stay editable. Imports and the system's own updates are not held by this rule.
 
 ## A confirmed or completed order cannot be deleted
 
-Nobody deletes a **Confirmed** or **Completed** order, administrators included. Deleting it would take its amount out of the account's **Unpaid** and **Uninvoiced** and out of a framework contract's Order Amount with no change of status, so the delete is refused with a message that says why, from the order's page and from the Orders list alike. To remove a confirmed order, set its **Status** back to **Draft** or click **Cancel Order**, then delete it. A completed order stays on record. A **Draft** or **Cancelled** order can still be deleted by those who may delete orders, and its lines and payment plan go with it. An order deleted together with its account, and the system's own deletes, are not held by this rule.
+Nobody deletes a **Confirmed** or **Completed** order, administrators included. Deleting it would take its amount out of the account's **Unpaid** and **Uninvoiced** and out of a multi-order contract's Order Amount with no change of status, so the delete is refused with a message that says why, from the order's page and from the Orders list alike. To remove a confirmed order, set its **Status** back to **Draft** or click **Cancel Order**, then delete it. A completed order stays on record. A **Draft** or **Cancelled** order can still be deleted by those who may delete orders, and its lines and payment plan go with it. An order deleted together with its account, and the system's own deletes, are not held by this rule.
 
 ## Delivery
 

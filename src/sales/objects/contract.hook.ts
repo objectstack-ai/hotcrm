@@ -71,7 +71,7 @@ const contractFormAndChange: Hook = {
   description: "Hold the contract's form, keep a draft order contract's value on its order, and apply a Change to an activated contract.",
   refusals: {
     FORBIDDEN: {
-      message: 'An order contract is drafted from its order with Draft Contract. Choose Framework Contract or Other.',
+      message: 'An order contract is drafted from its order with Draft Contract. Choose Multi-Order Contract or Other.',
       status: 403,
     },
     RECORD_LOCKED: {
@@ -147,7 +147,7 @@ const contractFormAndChange: Hook = {
     if (event === 'beforeInsert') {
       if (person && input.contract_form === 'order') {
         throw refuse(
-          'An order contract is drafted from its order with Draft Contract. Choose Framework Contract or Other.',
+          'An order contract is drafted from its order with Draft Contract. Choose Multi-Order Contract or Other.',
           'FORBIDDEN',
           403,
         );
@@ -195,7 +195,7 @@ const contractFormAndChange: Hook = {
     if (person && !backfilled && 'contract_form' in input && !same(input.contract_form, form)) {
       if (input.contract_form === 'order') {
         throw refuse(
-          'An order contract is drafted from its order with Draft Contract. Choose Framework Contract or Other.',
+          'An order contract is drafted from its order with Draft Contract. Choose Multi-Order Contract or Other.',
           'FORBIDDEN',
           403,
         );

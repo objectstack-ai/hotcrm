@@ -16,9 +16,9 @@ contract, when there is one, records what the two sides agreed; an order can
 sit under a contract, and most orders have none.
 
 Find orders under **Orders** in the Sales app, and on the account's page in the
-**Orders** list. An order placed under a framework contract also appears on
+**Orders** list. An order placed under a multi-order contract also appears on
 that contract's page, and counts against the contract's value: an order, or a
-higher total on one, that takes the orders under a framework contract over its
+higher total on one, that takes the orders under a multi-order contract over its
 value is saved with a warning (see [Contracts](./crm_sales_contracts.md)).
 
 An order's **Contract** is always one of the order's own account. The form
@@ -73,7 +73,7 @@ value too. Once the contract is activated it keeps the signed value; see
 [Contracts](./crm_sales_contracts.md).
 
 **Draft Contract** is offered only while the order names no contract: an order
-placed under a framework contract names that one. A **Cancelled** order is not
+placed under a multi-order contract names that one. A **Cancelled** order is not
 offered it, and nothing is drafted for one. The order needs a **Contact**,
 because a contract names its primary contact; without one nothing is drafted.
 A sales rep may run it, though a rep cannot create a contract by hand.
@@ -113,7 +113,7 @@ order leaves **Draft**, adding, changing or removing a line is refused, and the
 amount, set its **Status** back to **Draft** and save, change them, and click
 **Confirm Order** again; the contract and the payment plan then follow the new
 total as they do for any change while the order is a draft. A Draft order does
-not count towards a framework contract's Order Amount until it is confirmed
+not count towards a multi-order contract's Order Amount until it is confirmed
 again. The lines and the amount of a completed or cancelled order stay as they
 are: a difference goes on a new order. The order's other fields, such as the
 delivery fields below, can still be edited. Imports and the system's own
@@ -121,7 +121,7 @@ updates are not held by this rule.
 
 **A confirmed or completed order cannot be deleted**, by anyone,
 administrators included: its amount would leave the account's **Unpaid** and
-**Uninvoiced** and a framework contract's Order Amount with no change of
+**Uninvoiced** and a multi-order contract's Order Amount with no change of
 status. To remove a confirmed order, set its **Status** back to **Draft** or
 click **Cancel Order**, then delete it; a completed order stays on record. A
 Draft or Cancelled order is deleted with its lines and payment plan, as before.

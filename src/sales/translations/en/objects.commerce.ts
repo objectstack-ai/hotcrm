@@ -72,13 +72,13 @@ export const commerce: Record<string, ObjectTranslationData> = {
       // The contract's form, an order contract's amount and Change (#2804).
       contract_form: {
         label: 'Contract Form',
-        help: 'Order Contract: drafted from an order, its value is the order amount. Framework Contract: its value is typed, and it may carry many orders. Other: no amount, such as an NDA.',
-        options: { order: 'Order Contract', framework: 'Framework Contract', other: 'Other' },
+        help: 'Order Contract: drafted from an order, its value is the order amount. Multi-Order Contract: one contract can carry several orders, and its value, typed by hand, is the cap. Other: no amount, such as an NDA.',
+        options: { order: 'Order Contract', framework: 'Multi-Order Contract', other: 'Other' },
       },
       crm_sales_order: { label: 'Source Order', help: 'The order this contract was drafted from.' },
       order_amount: { label: 'Order Amount', help: 'The total of the confirmed and completed orders under this contract, tax included. Draft and cancelled orders do not count.' },
       linked_order_amount: { label: 'Linked Order Amount', help: 'The total of the orders under this contract that are not cancelled, tax included. An order contract follows it while it is a draft.' },
-      order_amount_shown: { label: 'Order Amount', help: 'On an order contract, its order\'s amount. On a framework contract, the total of its confirmed and completed orders; draft and cancelled orders do not count. Tax included.' },
+      order_amount_shown: { label: 'Order Amount', help: 'On an order contract, its order\'s amount. On a multi-order contract, the total of its confirmed and completed orders; draft and cancelled orders do not count. Tax included.' },
       order_amount_differs: { label: 'Differs from the Order Amount', help: 'The contract value no longer equals the order\'s amount. Change, with Update from Order, takes the order\'s amount.' },
       remaining_quota: { label: 'Remaining Quota', help: 'The contract value less the Order Amount (confirmed and completed orders). Below zero when the orders have gone over the contract value.' },
       change_reason: { label: 'Change Reason', help: 'Why the contract was last changed. Written by Change.' },
