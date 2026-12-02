@@ -247,6 +247,33 @@ export const jaJP: TranslationData = {
         project_planned_dates: { message: '終了予定日は開始予定日以降にしてください。' },
         project_status_progression: { message: 'このステータス変更はできません。プロジェクトは 下書き → 承認中 → 承認済み → 進行中 → 完了 → クローズ と進みます。進行中と保留中は行き来でき、却下されたプロジェクトは下書きに戻り、未完了のプロジェクトはキャンセルできます。' },
       },
+      // Prepare Billing (hotcrm#2621).
+      _actions: {
+        prepare_billing: {
+          label: '請求を準備',
+          description: '指定日までの承認済みで請求可能な工数と経費を、このプロジェクトの受注または契約の新しい入金計画に載せます。',
+          submitText: '準備',
+          successMessage: '{{ record.name }} の請求を準備しました：新しい入金計画に承認済みの請求可能な工数と経費が入っています。',
+          params: {
+            through_date: { label: '請求の締め日', helpText: 'この日までの日付の、承認済みで請求可能な工数と経費が請求されます。' },
+          },
+          refusals: {
+            FORBIDDEN: { message: '請求を準備できるのは、プロジェクトのプロジェクトマネージャー、プロジェクトディレクター、PMO、または管理者だけです。' },
+            RECORD_NOT_FOUND: { message: 'このプロジェクトはもう存在しません。' },
+            VALIDATION_FAILED: {
+              message: '何も請求されませんでした。',
+              reasons: {
+                no_date: { message: '請求の締め日を選んでください。' },
+                non_billable: { message: 'このプロジェクトは請求なしのため、請求されません。' },
+                no_source: { message: 'まずこのプロジェクトを受注または契約に紐づけてください：請求のステップはその受注または契約の入金計画に入ります。' },
+                o2c_off: { message: '「受注から入金」が無効になっているため、請求する入金計画がありません。管理者に有効化を依頼してください。' },
+                nothing_to_bill: { message: '{{through}} までに、まだ請求されていない承認済みで請求可能な工数や経費はありません。' },
+              },
+            },
+            CONFLICT: { message: '請求を準備できず、何も請求されませんでした：入金計画は残っておらず、工数や経費も請求済みになっていません。もう一度お試しください。' },
+          },
+        },
+      },
     },
     crm_project_task: {
       label: 'プロジェクトタスク',
@@ -557,6 +584,10 @@ export const jaJP: TranslationData = {
         cost_amount: { label: 'コスト' },
         bill_rate: { label: '請求単価（時間あたり）' },
         bill_amount: { label: '請求額' },
+        crm_billing_milestone: {
+          label: '請求先の入金計画',
+          help: 'この工数が請求された入金計画です。プロジェクトの「請求を準備」が入力します。',
+        },
       },
       _views: {
         all_time_entries: { label: 'すべての工数明細' },
@@ -568,10 +599,17 @@ export const jaJP: TranslationData = {
         rates: { label: 'コストと請求' },
       },
     },
+    // The Project field it contributes to Order to Cash's plan step (hotcrm#2621).
+    crm_billing_milestone: {
+      fields: {
+        crm_project: { label: 'プロジェクト', help: 'このステップが請求するプロジェクトです。「請求を準備」が作るステップには自動で入ります。' },
+      },
+    },
     // The Project field it contributes to the expense module's objects (hotcrm#2556, hotcrm#2581).
     crm_expense: {
       fields: {
         crm_project: { label: 'プロジェクト' },
+        crm_billing_milestone: { label: '請求先の入金計画', help: 'この経費が請求された入金計画です。プロジェクトの「請求を準備」が入力します。' },
       },
     },
     crm_expense_report: {

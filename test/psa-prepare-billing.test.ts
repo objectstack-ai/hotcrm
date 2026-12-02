@@ -1,0 +1,355 @@
+// Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
+
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import type { VerifyStack } from '@objectstack/verify';
+import { hotcrmStack, signUpPerson, systemInsert, type Person } from './helpers/verify-stack';
+
+/**
+ * Prepare Billing (hotcrm#2621, Project Delivery phase 3 step 3a): a
+ * project's approved billable time and expenses go on one new payment plan
+ * step under the project's order, or its contract, and each row taken is
+ * stamped with the step, so the next run takes only what is new. On the
+ * shipped app booted by `@objectstack/verify`, driven as the project manager,
+ * a project member, finance and an administrator.
+ *
+ * The fixture builds what a person would have by then: a project staffed at a
+ * rate card, an approved timesheet with its hours, and approved billable
+ * expenses. They are written as the system (the approvals that produce them
+ * are pinned in `psa-approvals.test.ts`); the run itself is the person's
+ * click through the real action door.
+ */
+
+type Rec = Record<string, any>;
+let verify: VerifyStack;
+let admin: string;
+let pm: Person;
+let member: Person;
+let finance: Person;
+let manager: Person;
+let controller: Person;
+let rate: Rec;
+let k = 0;
+
+const O2C = 'app.objectstack.hotcrm.o2c';
+const FAIL_PACKAGE = 'test.psa-prepare-billing';
+/** Arms the failure the "no transaction" cases force: the stamp of this expense is refused. */
+const armed: { failStampOf?: string } = {};
+
+beforeAll(async () => {
+  verify = await hotcrmStack();
+  admin = await verify.signIn();
+  pm = await signUpPerson(verify, 'pm@psa-prepare-billing.test', {
+    name: 'Billing PM', positions: ['crm_project_manager'], permissionSets: ['project_manager'],
+  });
+  member = await signUpPerson(verify, 'member@psa-prepare-billing.test', {
+    name: 'Billing Consultant', positions: ['crm_project_member'], permissionSets: ['project_member'],
+  });
+  finance = await signUpPerson(verify, 'ar@psa-prepare-billing.test', {
+    name: 'Billing Receivables', positions: ['crm_ar_accountant'], permissionSets: ['ar_accountant'],
+  });
+  manager = await signUpPerson(verify, 'manager@psa-prepare-billing.test', {
+    name: 'Billing Sales Manager', positions: ['crm_sales_manager'], permissionSets: ['sales_manager'],
+  });
+  controller = await signUpPerson(verify, 'controller@psa-prepare-billing.test', {
+    name: 'Billing Controller', positions: ['crm_finance_controller'], permissionSets: ['finance_controller'],
+  });
+  rate = await verify.hooks.run('crm_rate_card', 'insert', {
+    name: `Billing Consultant ${++k}`, seniority: 'senior', unit: 'hour', cost_rate: 60, bill_rate: 150,
+  }, { as: admin });
+  // The forced failure (a database refusing one write midway): an
+  // engine-registered hook that refuses the stamp of one armed expense.
+  const ql = verify.kernel.getService<Rec>('objectql');
+  ql.registerHook('beforeUpdate', async (ctx: Rec) => {
+    const data = ctx.input?.data ?? ctx.input;
+    const id = ctx.input?.id ?? data?.id ?? ctx.previous?.id;
+    if (!armed.failStampOf || id !== armed.failStampOf || !data?.crm_billing_milestone) return;
+    throw new Error('forced failure: this stamp is refused');
+  }, { object: 'crm_expense', priority: 10, packageId: FAIL_PACKAGE });
+}, 180_000);
+
+afterAll(async () => {
+  verify?.kernel.getService<Rec>('objectql').unregisterHooksByPackage?.(FAIL_PACKAGE);
+  await verify?.apiAs(admin, 'PATCH', `/packages/${O2C}/enable`);
+});
+
+const row = async (object: string, id: string): Promise<Rec> => (await verify.rows(object, { id }))[0]!;
+const stepsOf = (projectId: string): Promise<Rec[]> => verify.rows('crm_billing_milestone', { crm_project: projectId });
+
+/** One click of Prepare Billing, as `who`, through the action door. */
+const prepare = async (projectId: string, through: string, who: string) => {
+  const res = await verify.raw('/api/v1/actions/crm_project/prepare_billing', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${who}` },
+    body: JSON.stringify({ recordId: projectId, params: { through_date: through } }),
+  });
+  const body = (await res.json()) as Rec;
+  return { status: res.status, code: body.error?.code as string | undefined, message: body.error?.message as string | undefined, data: (body.data ?? body) as Rec, body };
+};
+
+/**
+ * A project of `pm`'s on a seed order (or contract), the consultant staffed at
+ * 150 an hour, one approved timesheet for the week of 2026-03-02 and one draft
+ * timesheet for the week after.
+ */
+const billableProject = async (opts: { source?: 'order' | 'contract' | 'none'; billing?: string } = {}) => {
+  const source = opts.source ?? 'order';
+  const [order] = await verify.rows('crm_sales_order', {});
+  const [contract] = await verify.rows('crm_contract', {});
+  const doc: Rec = { name: `Billing ${++k}`, kind: 'delivery', billing_type: opts.billing ?? 'time_and_materials' };
+  if (source === 'order') Object.assign(doc, { crm_account: order!.crm_account, crm_sales_order: order!.id });
+  else if (source === 'contract') Object.assign(doc, { crm_account: contract!.crm_account, crm_contract: contract!.id });
+  else doc.crm_account = contract!.crm_account;
+  const project = await verify.hooks.run('crm_project', 'insert', doc, { as: pm.token });
+  await verify.hooks.run('crm_project_member', 'insert', { crm_project: project.id, person: pm.id, responsibility: 'project_manager', rate_card: rate.id }, { as: pm.token });
+  await verify.hooks.run('crm_project_member', 'insert', { crm_project: project.id, person: member.id, responsibility: 'consultant', rate_card: rate.id }, { as: pm.token });
+  const approved = await systemInsert(verify, 'crm_timesheet', {
+    owner_id: member.id, crm_project: project.id, period_start: '2026-03-02', period_end: '2026-03-08', status: 'approved',
+  });
+  const draft = await systemInsert(verify, 'crm_timesheet', {
+    owner_id: member.id, crm_project: project.id, period_start: '2026-03-09', period_end: '2026-03-15', status: 'draft',
+  });
+  return { project: await row('crm_project', project.id), order, contract, approved, draft };
+};
+const entry = (sheet: Rec, date: string, hours: number, billable = true): Promise<Rec> =>
+  systemInsert(verify, 'crm_time_entry', { crm_timesheet: sheet.id, entry_date: date, hours, is_billable: billable });
+const expense = (projectId: string, date: string, amount: number, extra: Rec = {}): Promise<Rec> =>
+  systemInsert(verify, 'crm_expense', {
+    name: `Billing expense ${++k}`, owner_id: member.id, crm_project: projectId, expense_date: date,
+    category: 'travel', amount, is_billable: true, status: 'approved', ...extra,
+  });
+
+describe('a project manager runs Prepare Billing (hotcrm#2621)', () => {
+  it('one step under the project\'s order holds the approved billable time and expenses, and the rows taken are stamped with it', async () => {
+    const { project, order, approved, draft } = await billableProject();
+    const e1 = await entry(approved, '2026-03-02', 8);
+    const e2 = await entry(approved, '2026-03-03', 4);
+    const unbillable = await entry(approved, '2026-03-04', 2, false);
+    const onDraft = await entry(draft, '2026-03-09', 8);
+    const x1 = await expense(project.id, '2026-03-03', 230.5);
+    const notBillable = await expense(project.id, '2026-03-03', 99, { is_billable: false });
+    const pending = await expense(project.id, '2026-03-04', 80, { status: 'submitted' });
+    const later = await expense(project.id, '2026-03-20', 70);
+    expect([e1.bill_amount, e2.bill_amount], 'fixture: the rate card is copied').toEqual([1200, 600]);
+
+    const run = await prepare(project.id, '2026-03-15', pm.token);
+    expect(run.status, JSON.stringify(run.body)).toBe(200);
+    const steps = await stepsOf(project.id);
+    expect(steps, 'one step names the project').toHaveLength(1);
+    const step = steps[0]!;
+    expect(step.planned_amount, '8 h + 4 h at 150, plus the one approved billable expense').toBe(2030.5);
+    expect([step.crm_sales_order, step.crm_account]).toEqual([order!.id, order!.crm_account]);
+    expect(step.name).toBe(`${project.project_number} 2026-03-02 – 2026-03-15`);
+
+    for (const r of [e1, e2]) expect((await row('crm_time_entry', r.id)).crm_billing_milestone, 'billed').toBe(step.id);
+    expect((await row('crm_expense', x1.id)).crm_billing_milestone).toBe(step.id);
+    for (const r of [unbillable, onDraft]) expect((await row('crm_time_entry', r.id)).crm_billing_milestone ?? null, 'not taken').toBeNull();
+    for (const r of [notBillable, pending, later]) expect((await row('crm_expense', r.id)).crm_billing_milestone ?? null, 'not taken').toBeNull();
+    expect((await row('crm_timesheet', approved.id)).status, 'the stamp went through the approved timesheet\'s lock').toBe('approved');
+
+    // Finance records the payment against the step, as for any step.
+    await verify.hooks.run('crm_payment', 'insert', {
+      crm_billing_milestone: step.id, payment_date: '2026-03-31', amount: 2030.5,
+    }, { as: finance.token });
+    expect((await row('crm_billing_milestone', step.id)).received_amount).toBe(2030.5);
+  });
+
+  it('a second run takes only what is new; with nothing new it refuses and creates nothing', async () => {
+    const { project, approved } = await billableProject();
+    await entry(approved, '2026-03-02', 2);
+    expect((await prepare(project.id, '2026-03-05', pm.token)).status).toBe(200);
+    const fresh = await entry(approved, '2026-03-06', 1);
+    const second = await prepare(project.id, '2026-03-08', pm.token);
+    expect(second.status, JSON.stringify(second.body)).toBe(200);
+    const steps = (await stepsOf(project.id)).sort((a, b) => a.planned_amount - b.planned_amount);
+    expect(steps.map((s) => s.planned_amount)).toEqual([150, 300]);
+    expect((await row('crm_time_entry', fresh.id)).crm_billing_milestone).toBe(steps[0]!.id);
+
+    const third = await prepare(project.id, '2026-03-08', pm.token);
+    expect([third.status, third.code]).toEqual([400, 'VALIDATION_FAILED']);
+    expect(third.message).toBe('There is no approved billable time or expense up to 2026-03-08 that is not billed yet.');
+    expect(await stepsOf(project.id), 'nothing created').toHaveLength(2);
+  });
+
+  it('a project with no order goes on its contract; with neither it refuses and says to link one', async () => {
+    const onContract = await billableProject({ source: 'contract' });
+    await entry(onContract.approved, '2026-03-02', 1);
+    expect((await prepare(onContract.project.id, '2026-03-08', pm.token)).status).toBe(200);
+    const [step] = await stepsOf(onContract.project.id);
+    expect([step!.crm_contract, step!.crm_sales_order ?? null]).toEqual([onContract.contract!.id, null]);
+
+    const loose = await billableProject({ source: 'none' });
+    await entry(loose.approved, '2026-03-02', 1);
+    const refused = await prepare(loose.project.id, '2026-03-08', pm.token);
+    expect([refused.status, refused.code]).toEqual([400, 'VALIDATION_FAILED']);
+    expect(refused.message).toContain('Link this project to its order or its contract first');
+    expect(await stepsOf(loose.project.id)).toEqual([]);
+  });
+
+  it('a Non-billable project is not billed', async () => {
+    const { project, approved } = await billableProject({ billing: 'non_billable' });
+    const e = await entry(approved, '2026-03-02', 1);
+    const refused = await prepare(project.id, '2026-03-08', pm.token);
+    expect([refused.status, refused.code]).toEqual([400, 'VALIDATION_FAILED']);
+    expect(refused.message).toBe('This project is Non-billable, so it is not billed.');
+    expect(await stepsOf(project.id)).toEqual([]);
+    expect((await row('crm_time_entry', e.id)).crm_billing_milestone ?? null).toBeNull();
+  });
+});
+
+describe('who may bill, and who sees what was billed (hotcrm#2621)', () => {
+  it('a project member is not shown the action and cannot run it, and does not see the billed-on field', async () => {
+    const { project, approved } = await billableProject();
+    const e = await entry(approved, '2026-03-02', 1);
+    // The platform withholds an action from a caller who may not read what it
+    // names (ADR-0106 D1): a member reads no plan step, so the action is not
+    // listed for them and the door answers it as an unknown name.
+    const listed = async (token: string): Promise<boolean> => {
+      const body = (await (await verify.apiAs(token, 'GET', '/meta/action')).json()) as Rec;
+      const data = (body.data ?? body) as Rec;
+      const items = (Array.isArray(data) ? data : (data.items ?? data.actions ?? [])) as Rec[];
+      return items.some((a) => a.objectName === 'crm_project' && a.name === 'prepare_billing');
+    };
+    expect(await listed(pm.token), 'control: listed for the manager').toBe(true);
+    expect(await listed(member.token)).toBe(false);
+    const refused = await prepare(project.id, '2026-03-08', member.token);
+    expect(refused.status, JSON.stringify(refused.body)).toBe(404);
+    expect(await stepsOf(project.id)).toEqual([]);
+
+    expect((await prepare(project.id, '2026-03-08', pm.token)).status).toBe(200);
+    const asMember = await verify.apiAs(member.token, 'GET', `/data/crm_time_entry/${e.id}`);
+    expect(asMember.status).toBe(200);
+    const read = (await asMember.json()) as Rec;
+    const record = (read.data ?? read.record ?? read) as Rec;
+    expect(record.hours, 'the member reads their own entry').toBe(1);
+    expect('crm_billing_milestone' in record, 'but not which step it was billed on').toBe(false);
+    const asManager = (await (await verify.apiAs(pm.token, 'GET', `/data/crm_time_entry/${e.id}`)).json()) as Rec;
+    expect(((asManager.data ?? asManager.record ?? asManager) as Rec).crm_billing_milestone, 'control: the manager reads it').toBeTruthy();
+  });
+
+  it('a finance controller, who reads every project and its plan steps, is refused before anything is written', async () => {
+    const { project, approved } = await billableProject();
+    await entry(approved, '2026-03-02', 1);
+    const refused = await prepare(project.id, '2026-03-08', controller.token);
+    expect([refused.status, refused.code], JSON.stringify(refused.body)).toEqual([403, 'FORBIDDEN']);
+    expect(refused.message).toBe('Only the project\'s manager, a project director, the PMO or an administrator prepares billing.');
+    expect(await stepsOf(project.id)).toEqual([]);
+  });
+
+  it('a project manager still cannot create or edit a plan step by hand', async () => {
+    const { project, order } = await billableProject();
+    const created = await verify.apiAs(pm.token, 'POST', '/data/crm_billing_milestone', {
+      name: 'By hand', crm_sales_order: order!.id, crm_account: order!.crm_account, crm_project: project.id,
+      planned_amount: 1, planned_date: '2026-03-31',
+    });
+    expect(created.status).toBe(403);
+    const { approved } = await billableProject();
+    await entry(approved, '2026-03-02', 1);
+    const [any] = await verify.rows('crm_billing_milestone', {});
+    const edited = await verify.apiAs(pm.token, 'PATCH', `/data/crm_billing_milestone/${any!.id}`, { planned_amount: 1 });
+    expect(edited.status).toBe(403);
+  });
+
+  it('a person cannot stamp the billed-on field: on an approved timesheet the lock refuses, on a draft the value is dropped', async () => {
+    const { project, approved, draft } = await billableProject();
+    const locked = await entry(approved, '2026-03-02', 1);
+    const open = await entry(draft, '2026-03-09', 1);
+    const other = await billableProject();
+    await entry(other.approved, '2026-03-02', 1);
+    await prepare(other.project.id, '2026-03-08', pm.token);
+    const [someStep] = await stepsOf(other.project.id);
+
+    const onLocked = await verify.apiAs(pm.token, 'PATCH', `/data/crm_time_entry/${locked.id}`, { crm_billing_milestone: someStep!.id });
+    expect(onLocked.status, 'the timesheet lock still answers a person').toBe(409);
+    await verify.apiAs(member.token, 'PATCH', `/data/crm_time_entry/${open.id}`, { crm_billing_milestone: someStep!.id });
+    for (const r of [locked, open]) expect((await row('crm_time_entry', r.id)).crm_billing_milestone ?? null, 'not stamped by a person').toBeNull();
+    expect(project.id).toBeTruthy();
+  });
+});
+
+describe('no transaction: a run that fails midway leaves nothing behind (hotcrm#2621)', () => {
+  it('a forced failure after the hours are stamped leaves no step and no stamp, and the next run bills each row once', async () => {
+    const { project, approved } = await billableProject();
+    const e1 = await entry(approved, '2026-03-02', 2);
+    const e2 = await entry(approved, '2026-03-03', 2);
+    const x1 = await expense(project.id, '2026-03-03', 40);
+    const x2 = await expense(project.id, '2026-03-04', 60);
+    armed.failStampOf = x2.id;
+    let failed;
+    try {
+      failed = await prepare(project.id, '2026-03-08', pm.token);
+    } finally {
+      armed.failStampOf = undefined;
+    }
+    expect([failed.status, failed.code], JSON.stringify(failed.body)).toEqual([409, 'CONFLICT']);
+    expect(await stepsOf(project.id), 'no step').toEqual([]);
+    for (const r of [e1, e2]) expect((await row('crm_time_entry', r.id)).crm_billing_milestone ?? null, 'no stamp').toBeNull();
+    for (const r of [x1, x2]) expect((await row('crm_expense', r.id)).crm_billing_milestone ?? null, 'no stamp').toBeNull();
+
+    const retry = await prepare(project.id, '2026-03-08', pm.token);
+    expect(retry.status, JSON.stringify(retry.body)).toBe(200);
+    const steps = await stepsOf(project.id);
+    expect(steps.map((s) => s.planned_amount), 'each row billed once: 4 h at 150 plus 100').toEqual([700]);
+    for (const r of [e1, e2]) expect((await row('crm_time_entry', r.id)).crm_billing_milestone).toBe(steps[0]!.id);
+    for (const r of [x1, x2]) expect((await row('crm_expense', r.id)).crm_billing_milestone).toBe(steps[0]!.id);
+  });
+});
+
+describe('deleting a billing step (hotcrm#2621, objectstack#34899)', () => {
+  it('an administrator\'s delete clears the rows it billed, so the next run bills them again', async () => {
+    const { project, approved } = await billableProject();
+    const e = await entry(approved, '2026-03-02', 1);
+    const x = await expense(project.id, '2026-03-03', 10);
+    await prepare(project.id, '2026-03-08', pm.token);
+    const [step] = await stepsOf(project.id);
+    const deleted = await verify.apiAs(admin, 'DELETE', `/data/crm_billing_milestone/${step!.id}`);
+    expect(deleted.status).toBe(200);
+    expect((await row('crm_time_entry', e.id)).crm_billing_milestone ?? null).toBeNull();
+    expect((await row('crm_expense', x.id)).crm_billing_milestone ?? null).toBeNull();
+    expect((await prepare(project.id, '2026-03-08', pm.token)).status).toBe(200);
+    expect((await stepsOf(project.id)).map((s) => s.planned_amount)).toEqual([160]);
+  });
+
+  it('a sales manager, who deletes an ordinary plan step, cannot delete one that billed time: the step and its rows stay as they were', async () => {
+    const { project, approved } = await billableProject();
+    const e = await entry(approved, '2026-03-02', 1);
+    await prepare(project.id, '2026-03-08', pm.token);
+    const [step] = await stepsOf(project.id);
+    // The engine clears the billed rows as the person deleting (the set-null
+    // walk), and a sales manager may not write time entries.
+    const deleted = await verify.apiAs(manager.token, 'DELETE', `/data/crm_billing_milestone/${step!.id}`);
+    expect(deleted.status).toBe(403);
+    expect(await stepsOf(project.id)).toHaveLength(1);
+    expect((await row('crm_time_entry', e.id)).crm_billing_milestone).toBe(step!.id);
+  });
+});
+
+describe('with Order to Cash disabled (hotcrm#2621)', () => {
+  it('the action refuses with a sentence before it writes anything, the button\'s gate reads false, and enabling brings every stored value back', async () => {
+    const { project, approved } = await billableProject();
+    const billed = await entry(approved, '2026-03-02', 1);
+    await prepare(project.id, '2026-03-05', pm.token);
+    const [step] = await stepsOf(project.id);
+    const fresh = await entry(approved, '2026-03-06', 1);
+    const can = async (): Promise<Rec | undefined> => {
+      const body = (await (await verify.apiAs(pm.token, 'GET', '/auth/me/permissions')).json()) as Rec;
+      return ((body.data ?? body).objects ?? {}).crm_billing_milestone;
+    };
+    expect((await can())?.allowRead, 'control: Order to Cash on, the button\'s gate reads the step').toBe(true);
+
+    expect((await verify.apiAs(admin, 'PATCH', `/packages/${O2C}/disable`)).status).toBe(200);
+    try {
+      expect(await can(), 'the gate `current_user.can("crm_billing_milestone", "read")` answers false').toBeUndefined();
+      const refused = await prepare(project.id, '2026-03-08', pm.token);
+      expect([refused.status, refused.code], JSON.stringify(refused.body)).toEqual([400, 'VALIDATION_FAILED']);
+      expect(refused.message).toBe('Order to Cash is turned off, so there is no payment plan to bill on. Ask an administrator to turn it on.');
+      expect((await row('crm_time_entry', fresh.id)).crm_billing_milestone ?? null, 'nothing stamped').toBeNull();
+      const project_ = await verify.apiAs(pm.token, 'GET', `/data/crm_project/${project.id}`);
+      expect(project_.status, 'the project still opens').toBe(200);
+    } finally {
+      expect((await verify.apiAs(admin, 'PATCH', `/packages/${O2C}/enable`)).status).toBe(200);
+    }
+    expect(await stepsOf(project.id), 'no step was left in the disabled module').toHaveLength(1);
+    expect((await row('crm_billing_milestone', step!.id)).crm_project, 'the step\'s project is back').toBe(project.id);
+    expect((await row('crm_time_entry', billed.id)).crm_billing_milestone, 'the stamp is back').toBe(step!.id);
+  }, 60_000);
+});

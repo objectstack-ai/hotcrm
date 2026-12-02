@@ -2,13 +2,13 @@
 
 import { defineStack, type ObjectStackDefinition, type ObjectStackDefinitionInput } from '@objectstack/spec';
 
-import { SubmitTimesheetAction } from './actions/index.js';
+import { PrepareBillingAction, SubmitTimesheetAction } from './actions/index.js';
 import { PsaApp } from './apps/index.js';
 import { CrmPsaManual } from './books/index.js';
 import { ProjectsOverviewDashboard } from './dashboards/index.js';
 import { ProjectFinancialsDataset, TimeUtilizationDataset } from './datasets/index.js';
 import { PsaEmailTemplates } from './email-templates/index.js';
-import { ExpenseProjectExtensions, RecordTabPlacements } from './extensions/index.js';
+import { BillingExtensions, ExpenseProjectExtensions, RecordTabPlacements } from './extensions/index.js';
 import {
   ExpenseReportProjectApprovalFlow, ExpenseRequestProjectApprovalFlow,
   ProjectBudgetAlertFlow, ProjectBudgetApprovalFlow,
@@ -131,7 +131,11 @@ export const createHotCrmPsaStack = (
     // add-on → add-on edge `module-split-plan.md` item 18 allows; item 10
     // stands for every other add-on. No dependency on Order to Cash: how the
     // two connect is decided in phase 3 (ruling 4).
-    dependencies: { 'app.objectstack.hotcrm': '^7.0.1', 'app.objectstack.hotcrm.expense': '^7.0.1' },
+    dependencies: {
+      'app.objectstack.hotcrm': '^7.0.1',
+      'app.objectstack.hotcrm.expense': '^7.0.1',
+      'app.objectstack.hotcrm.o2c': '^7.0.1',
+    },
   },
 
   // What THIS package's metadata needs (see `requires` in
@@ -147,13 +151,13 @@ export const createHotCrmPsaStack = (
   ],
   // The expense's Project field (hotcrm#2556), and where the projects sit among
   // the opportunity's and order's tabs (hotcrm#2742); see each extension's note.
-  objectExtensions: [...ExpenseProjectExtensions, ...RecordTabPlacements],
+  objectExtensions: [...ExpenseProjectExtensions, ...BillingExtensions, ...RecordTabPlacements],
   hooks: psaHooks,
   views: [
     ProjectViews, ProjectBudgetViews, ProjectBudgetLineViews, ProjectMemberViews, ProjectTaskViews, RateCardViews,
     TimesheetViews, TimeEntryViews,
   ],
-  actions: [SubmitTimesheetAction],
+  actions: [SubmitTimesheetAction, PrepareBillingAction],
   sharingRules: psaSharingRules,
   flows: psaFlows,
   emailTemplates: PsaEmailTemplates,

@@ -1,0 +1,223 @@
+// Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
+
+import type { Action } from '@objectstack/spec/ui';
+import { P } from '@objectstack/spec';
+
+/**
+ * The body of Prepare Billing (hotcrm#2621). Each refusal is a code of the
+ * action's `refusals` catalogue, and a reason under it where the code has
+ * several, so the person reads it in their own language (the packs under
+ * `../translations/`). The message given to `new Error` is for the log only.
+ */
+const PREPARE_BILLING_SOURCE = `
+      const userId = ctx.session && ctx.session.userId ? String(ctx.session.userId) : '';
+      const positions = (ctx.session && Array.isArray(ctx.session.positions)) ? ctx.session.positions : [];
+      const refOf = (v) => (v && typeof v === 'object' ? String(v.id || '') : String(v || ''));
+      const round2 = (v) => Math.round(v * 100) / 100;
+      const num = (v) => (typeof v === 'number' && isFinite(v) ? v : 0);
+      const day = (v) => (v ? String(v).slice(0, 10) : '');
+      const id = ctx.recordId ? String(ctx.recordId) : '';
+      const P = ctx.api.object('crm_project');
+      const project = id ? await P.findOne({
+        where: { id: id },
+        fields: ['id', 'name', 'project_number', 'project_manager', 'billing_type', 'crm_sales_order', 'crm_contract'],
+      }) : null;
+      if (!project) throw Object.assign(new Error('prepare_billing: the project is gone'), { code: 'RECORD_NOT_FOUND' });
+
+      // Who may run it: the project's own manager, a project director or the
+      // PMO, and an administrator. The body writes as the system, so it judges
+      // the caller first; a project member is none of these.
+      const LEADS = ['crm_project_director', 'crm_pmo', 'platform_admin', 'org_owner', 'org_admin'];
+      const manages = userId !== '' && refOf(project.project_manager) === userId;
+      if (!manages && !positions.some((p) => LEADS.includes(p))) {
+        throw Object.assign(new Error('prepare_billing: the caller may not bill this project'), { code: 'FORBIDDEN' });
+      }
+      if (project.billing_type === 'non_billable') {
+        throw Object.assign(new Error('prepare_billing: a non-billable project'), { code: 'VALIDATION_FAILED', reason: 'non_billable' });
+      }
+      const through = day(input.through_date);
+      if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(through)) {
+        throw Object.assign(new Error('prepare_billing: no through date'), { code: 'VALIDATION_FAILED', reason: 'no_date' });
+      }
+
+      // The step goes under the project's order, or its contract when it has
+      // no order; with neither there is no payment plan to put it on.
+      const orderId = refOf(project.crm_sales_order);
+      const contractId = refOf(project.crm_contract);
+      if (!orderId && !contractId) {
+        throw Object.assign(new Error('prepare_billing: no order or contract'), { code: 'VALIDATION_FAILED', reason: 'no_source' });
+      }
+      const source = orderId
+        ? await ctx.api.object('crm_sales_order').findOne({ where: { id: orderId } })
+        : await ctx.api.object('crm_contract').findOne({ where: { id: contractId } });
+      if (!source) {
+        throw Object.assign(new Error('prepare_billing: the order or contract is gone'), { code: 'VALIDATION_FAILED', reason: 'no_source' });
+      }
+      // Order to Cash turned off: checked before anything is written. A script
+      // body's write into a disabled module's object is served (objectstack#34900,
+      // ruled so), so nothing else would stop a step being left there. While a
+      // module is disabled the platform withholds the fields it contributes from
+      // every read, this body's included (measured on 19.0.0-next.3), so the
+      // order's or contract's Planned, Order to Cash's own summary on both, is
+      // present exactly while Order to Cash is on.
+      if (!('planned_amount' in source)) {
+        throw Object.assign(new Error('prepare_billing: Order to Cash is disabled'), { code: 'VALIDATION_FAILED', reason: 'o2c_off' });
+      }
+
+      // What is taken: billable entries on the project's approved timesheets,
+      // and the project's approved billable expenses, dated up to the through
+      // date and on no step yet. Every read is keyed to the project.
+      const PAGE = 200;
+      const all = async (object, where, fields) => {
+        const rows = [];
+        for (let offset = 0; ; offset += PAGE) {
+          const page = await ctx.api.object(object).find({ where: where, fields: fields, orderBy: [{ field: 'id', order: 'asc' }], top: PAGE, offset: offset });
+          for (const r of page) rows.push(r);
+          if (page.length < PAGE) return rows;
+        }
+      };
+      const sheets = await all('crm_timesheet', { crm_project: id, status: 'approved' }, ['id']);
+      const entries = sheets.length ? await all('crm_time_entry', {
+        crm_timesheet: { $in: sheets.map((s) => String(s.id)) },
+        is_billable: true,
+        entry_date: { $lte: through },
+        crm_billing_milestone: null,
+      }, ['id', 'entry_date', 'bill_amount']) : [];
+      const expenses = await all('crm_expense', {
+        crm_project: id,
+        status: 'approved',
+        is_billable: true,
+        expense_date: { $lte: through },
+        crm_billing_milestone: null,
+      }, ['id', 'expense_date', 'amount']);
+      if (!entries.length && !expenses.length) {
+        throw Object.assign(new Error('prepare_billing: nothing to bill'), { code: 'VALIDATION_FAILED', reason: 'nothing_to_bill', params: { through: through } });
+      }
+
+      // One step for the run. Its name is the project number and the dates it
+      // covers, which read the same in every language (a script body is given
+      // no locale). Planned for today: it is ready to bill now.
+      const dates = entries.map((r) => day(r.entry_date)).concat(expenses.map((r) => day(r.expense_date))).filter(Boolean).sort();
+      const from = dates.length ? dates[0] : through;
+      const label = String(project.project_number || project.name || '');
+      const total = round2(entries.reduce((s, r) => s + num(r.bill_amount), 0) + expenses.reduce((s, r) => s + num(r.amount), 0));
+      const step = { name: label + ' ' + (from === through ? through : from + ' – ' + through), crm_project: id, planned_amount: total, planned_date: new Date().toISOString().slice(0, 10) };
+      if (refOf(source.crm_account)) step.crm_account = refOf(source.crm_account);
+      if (orderId) step.crm_sales_order = orderId;
+      else step.crm_contract = contractId;
+      const M = ctx.api.object('crm_billing_milestone');
+      const made = await M.insert(step);
+      const stepId = refOf(made && made.id);
+
+      // No transaction: each stamp is its own write. A run that fails midway
+      // takes back what it wrote (the stamps, then the step) and refuses, so a
+      // retry finds every row unbilled and bills each once.
+      const stamped = [];
+      try {
+        for (const r of entries) {
+          await ctx.api.object('crm_time_entry').update({ id: String(r.id), crm_billing_milestone: stepId }, { where: { id: String(r.id) } });
+          stamped.push(['crm_time_entry', String(r.id)]);
+        }
+        for (const r of expenses) {
+          await ctx.api.object('crm_expense').update({ id: String(r.id), crm_billing_milestone: stepId }, { where: { id: String(r.id) } });
+          stamped.push(['crm_expense', String(r.id)]);
+        }
+      } catch (e) {
+        for (const [object, rowId] of stamped) {
+          try { await ctx.api.object(object).update({ id: rowId, crm_billing_milestone: null }, { where: { id: rowId } }); } catch (ignored) { /* the step's delete below clears it too */ }
+        }
+        try { await M.delete({ where: { id: stepId } }); } catch (ignored) { /* reported below */ }
+        throw Object.assign(new Error('prepare_billing: a stamp failed and the run was taken back: ' + String(e && e.message)), { code: 'CONFLICT' });
+      }
+      return { id: stepId, amount: total, time_entries: entries.length, expenses: expenses.length };
+`;
+
+/**
+ * Prepare Billing (hotcrm#2621, Project Delivery phase 3 step 3a; REQ-0002,
+ * REQ-0007): a project's approved billable time and expenses, up to a date,
+ * go on one new payment plan step under the project's order, or its contract
+ * when it has no order. Finance then records the invoice and the payment as
+ * for any step; billing is Order to Cash's (ruling 4 of 2026-11-15), and one
+ * billing run is one plan step (`module-split-plan.md`, item 21).
+ *
+ * **What it takes.** Time entries that are billable, on an approved
+ * timesheet of the project, dated up to the through date and on no step yet;
+ * and the project's expenses that are billable, approved, dated up to the
+ * through date and on no step yet. The step's Planned Amount is their total
+ * (each entry's Amount to Bill, each expense's amount), the same figures the
+ * project's Approved to Bill sums; its name is the project number and the
+ * dates it covers. Each row taken is stamped with the step (Billed On), so a
+ * second run takes only what is new. Nothing to take, and it refuses and
+ * creates nothing.
+ *
+ * **Who runs it.** The project's own manager, a project director or the PMO
+ * (the `crm_project_director` and `crm_pmo` positions, which hold the
+ * `project_manager` and `finance_controller` sets), and an administrator. ⛔
+ * Never a project member. A script, so it writes as the system: the project
+ * sets keep no create or edit grant on plan steps, and the body judges the
+ * caller before it reads anything else. `visible` shows it to the same people
+ * and not on a Non-billable project; the body refuses both again, because a
+ * REST caller has no button.
+ *
+ * **Order to Cash disabled.** The step would be written into a disabled
+ * module: a script body's write is served there (objectstack#34900, ruled
+ * so), so the body refuses before it writes anything. The button is also
+ * hidden then, because the caller's permissions leave the module's objects
+ * out (`current_user.can`).
+ *
+ * **No transaction.** Every write is its own. A failure while stamping clears
+ * the stamps already written and deletes the step, then refuses; the retry
+ * bills each row once (`test/psa-prepare-billing.test.ts` forces one).
+ */
+export const PrepareBillingAction: Action = {
+  name: 'prepare_billing',
+  label: 'Prepare Billing',
+  objectName: 'crm_project',
+  icon: 'receipt',
+  type: 'script',
+  description: 'Put the approved billable time and expenses up to a date on a new payment plan step of this project\'s order or contract.',
+  submitText: 'Prepare',
+  body: {
+    language: 'js',
+    source: PREPARE_BILLING_SOURCE,
+    capabilities: ['api.read', 'api.write'],
+    timeoutMs: 30000,
+  },
+  refusals: {
+    FORBIDDEN: {
+      message: 'Only the project\'s manager, a project director, the PMO or an administrator prepares billing.',
+      status: 403,
+    },
+    RECORD_NOT_FOUND: {
+      message: 'This project no longer exists.',
+      status: 404,
+    },
+    VALIDATION_FAILED: {
+      message: 'Nothing was billed.',
+      status: 400,
+      params: ['through'],
+      reasons: {
+        no_date: { message: 'Choose the date to bill up to.' },
+        non_billable: { message: 'This project is Non-billable, so it is not billed.' },
+        no_source: { message: 'Link this project to its order or its contract first: the billing step goes on that order\'s or contract\'s payment plan.' },
+        o2c_off: { message: 'Order to Cash is turned off, so there is no payment plan to bill on. Ask an administrator to turn it on.' },
+        nothing_to_bill: { message: 'There is no approved billable time or expense up to {{through}} that is not billed yet.' },
+      },
+    },
+    CONFLICT: {
+      message: 'Billing could not be prepared, and nothing was billed: no payment plan step was kept and no time or expense was marked as billed. Try again.',
+      status: 409,
+    },
+  },
+  params: [
+    { name: 'through_date', label: 'Bill Up To', type: 'date', required: true, helpText: 'Approved billable time and expenses dated up to this day are billed.' },
+  ],
+  locations: ['record'],
+  visible: P`!(has(record.billing_type) && record.billing_type == "non_billable")
+    && current_user.can("crm_billing_milestone", "read")
+    && ((has(record.project_manager) && record.project_manager == current_user.id)
+      || "crm_project_director" in current_user.positions || "crm_pmo" in current_user.positions
+      || "platform_admin" in current_user.positions || "org_owner" in current_user.positions || "org_admin" in current_user.positions)`,
+  successMessage: 'Billing prepared for {{ record.name }}: a new payment plan step holds the approved billable time and expenses.',
+  refreshAfter: true,
+};

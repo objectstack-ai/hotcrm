@@ -95,10 +95,12 @@ describe('one artifact, seven packages', () => {
     expect(bodies.map((b) => b.namespace)).toEqual(['crm', 'crm', 'crm', 'crm', 'crm', 'crm', 'crm']);
   });
 
-  it('declares the edges: every module depends on the app package, and Project Delivery on Expenses too (item 18)', () => {
+  it('declares the edges: every module depends on the app package, and Project Delivery on Expenses (item 18) and on Order to Cash (item 21) too', () => {
     for (const id of MODULE_IDS.filter((m) => m !== PSA_ID)) expect(Object.keys(body(id).dependencies ?? {}), id).toEqual([APP_ID]);
-    // The one module-to-module edge the maintainer allowed (2026-11-16, REQ-0011).
-    expect(Object.keys(body(PSA_ID).dependencies ?? {})).toEqual([APP_ID, EXPENSE_ID]);
+    // The two module-to-module edges the maintainer allowed: expense
+    // (2026-11-16, REQ-0011) and Order to Cash (2026-11-17, hotcrm#2621: one
+    // billing run is one plan step).
+    expect(Object.keys(body(PSA_ID).dependencies ?? {})).toEqual([APP_ID, EXPENSE_ID, O2C_ID]);
   });
 });
 

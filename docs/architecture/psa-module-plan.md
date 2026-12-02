@@ -1,6 +1,6 @@
 # HotCRM PSA module — Project Delivery, as built and as ruled
 
-> **Status**: phases 0–2 shipped; phase 3 ruled, not built (see *Phasing*). This file states what
+> **Status**: phases 0–2 shipped; phase 3 ruled, step 3a built (2026-12-02, hotcrm#2621), 3b not (see *Phasing*). This file states what
 > `src/psa/` is on `main` and what is ruled for it; every statement names the source it was read
 > from. Where this file and `src/` disagree, `src/` is right and this file is the bug.
 > **Measured against**: `main` at `ac17670a` (2026-11-19), `@objectstack/*` **18.6.0** — the pin in
@@ -82,10 +82,10 @@ Read from the manifest in `src/psa/index.ts`:
 | `namespace` | `crm` (ADR-0130 D1), so objects are `crm_project`, not `psa_project`; `module-split-plan.md` item 16 keeps it |
 | `version` | the artifact's, `6.5.0` (ADR-0130 D6) |
 | `engines.protocol` | the range every package manifest of the artifact declares: `^19.0.0-next.2` at this writing (`^18.6.0` when this plan was written) |
-| `dependencies` | `{ 'app.objectstack.hotcrm': '^6.5.0', 'app.objectstack.hotcrm.expense': '^6.5.0' }` — **no Order to Cash** today |
+| `dependencies` | `{ 'app.objectstack.hotcrm': '^7.0.1', 'app.objectstack.hotcrm.expense': '^7.0.1', 'app.objectstack.hotcrm.o2c': '^7.0.1' }` — Order to Cash since phase 3a (hotcrm#2621, `module-split-plan.md` item 21) |
 | `requires` | `automation`, `triggers`, `approvals`, `sharing`, `analytics` |
 | `apps` | `crm_psa`, *Project Delivery* (`src/psa/apps/psa.app.ts`) |
-| `objectExtensions` | the Project field on `crm_expense`, `crm_expense_report` and `crm_expense_request` (`src/psa/extensions/expense-project.extension.ts`) |
+| `objectExtensions` | the Project field on `crm_expense`, `crm_expense_report` and `crm_expense_request` (`src/psa/extensions/expense-project.extension.ts`); since phase 3a the expense's Billed On and the plan step's Project (`src/psa/extensions/billing.extension.ts`) |
 
 **Expenses are their own package** since hotcrm#2556 (PR [#2577](https://github.com/objectstack-ai/hotcrm/pull/2577),
 2026-11-17): `crm_expense` lives in `src/expense/objects/expense.object.ts`, owned by
@@ -381,8 +381,24 @@ after a failure, and deleting a billed step treated as blocked on the platform. 
 
 | Step | Card | What it builds | What it waits on |
 | --- | --- | --- | --- |
-| **3a** | [hotcrm#2621](https://github.com/objectstack-ai/hotcrm/issues/2621), `pm:blocked` | the PSA → Order to Cash edge; a Project field on `crm_billing_milestone`; a billed-on lookup on `crm_time_entry` and `crm_expense`; *Prepare Billing*, which puts approved billable time and expenses on one new plan step | `Blocked-by: #2557` — plan steps, invoices and payments under the account, open (`needs-user-decision` since 2026-11-18, PR #2583 a draft); `Blocked-by: #2560` — a plan step citing a sales order, open and `pm:blocked` on #2557 (its other blocker, #2555, is closed) |
+| **3a** | [hotcrm#2621](https://github.com/objectstack-ai/hotcrm/issues/2621), built 2026-12-02 | the PSA → Order to Cash edge; a Project field on `crm_billing_milestone`; a billed-on lookup on `crm_time_entry` and `crm_expense`; *Prepare Billing*, which puts approved billable time and expenses on one new plan step | `Blocked-by: #2557` — plan steps, invoices and payments under the account, open (`needs-user-decision` since 2026-11-18, PR #2583 a draft); `Blocked-by: #2560` — a plan step citing a sales order, open and `pm:blocked` on #2557 (its other blocker, #2555, is closed) |
 | **3b** | [hotcrm#2622](https://github.com/objectstack-ai/hotcrm/issues/2622), `pm:blocked` | Billed and Not Yet Billed on the project, in `project_financials` and on the dashboard; the manual page on billing | `Blocked-by: #2621` — step 3a |
+
+**Phase 3a built (2026-12-02, hotcrm#2621).** `src/psa/index.ts` declares the Order to Cash
+dependency. A plan step names its project (`crm_billing_milestone.crm_project`, contributed, with
+the project page's list of steps); a time entry and an expense name the step they were billed on
+(**Billed On**, `readonly`, stamped only by the action); **Prepare Billing**
+(`src/psa/actions/billing.actions.ts`) takes the approved billable time and expenses up to a date
+onto one new step under the project's order, or its contract, for the project's manager, the
+director and PMO positions and administrators, and refuses before writing when Order to Cash is
+off. `time_entry_costing` lets through an update that changes only Billed On; a person's write of
+the field never reaches it. A failed run takes its writes back. Measured on 19.0.0-next.3, where
+objectstack#34899's fix is carried: deleting a billing step clears its rows' Billed On, so no Undo
+Billing was built; the engine clears them as the person deleting, so a sales rep or manager cannot
+delete a step that billed time and an administrator can. Not built here, and left to 3b: Billed and
+Not Yet Billed on the project, and the two grants the probe named for their summaries
+(`ar_accountant` reading time entries, `project_member` kept from the billed figure); 3a adds no
+summary, so neither is needed yet.
 
 Platform cards 3a cites, read 2026-11-19: objectstack#34899 (a read-only lookup kept a deleted
 step's id) and #34901 (a column on a disabled package's field failed the list) are closed;
