@@ -49,7 +49,9 @@ const OWNER_DID_NOT_SUBMIT = P`!has(vars.oppRecord) || !has(vars.oppRecord.owner
 export const OpportunityApprovalFlow: Flow = {
   name: 'opportunity_approval',
   label: 'Large Deal Approval',
-  description: 'Tiered approval for opportunities: manager review at $100K or more, director sign-off > $500K.',
+  // No amounts in the description or a step's name (#2706): the docs embed draws both, and the amounts
+  // live in the conditions below, which the embed draws too.
+  description: 'Tiered approval for large opportunities: a sales manager reviews each one, and a sales director also signs off the largest.',
   type: 'record_change',
   status: 'active',
   // Same user-less exposure as every record-change flow (ADR-0049) — and the
@@ -195,7 +197,7 @@ export const OpportunityApprovalFlow: Flow = {
       // `flow-inert-node-condition`).
       id: 'check_high_value',
       type: 'decision',
-      label: 'High Value (> $500K)?',
+      label: 'Over the Director Sign-off Threshold?',
     },
 
     // ── Tier 2: Sales Director sign-off (deals > $500K only) ────────
@@ -367,9 +369,9 @@ export const OpportunityApprovalFlow: Flow = {
     // ABORTS the step rather than skipping it, so a guard that was
     // belt-and-braces is now what keeps the run alive.
     { id: 'e5', source: 'check_high_value', target: 'director_signoff', type: 'conditional', condition: P`has(vars.oppRecord) && has(vars.oppRecord.amount)
-      && vars.oppRecord.amount != null && vars.oppRecord.amount > ${HIGH_VALUE_DEAL_AMOUNT}`, label: 'High value (> $500K)' },
+      && vars.oppRecord.amount != null && vars.oppRecord.amount > ${HIGH_VALUE_DEAL_AMOUNT}`, label: 'Over the threshold' },
     { id: 'e6', source: 'check_high_value', target: 'mark_approved', type: 'conditional', condition: P`!has(vars.oppRecord) || !has(vars.oppRecord.amount)
-      || vars.oppRecord.amount == null || vars.oppRecord.amount <= ${HIGH_VALUE_DEAL_AMOUNT}`, label: 'Standard (≤ $500K)' },
+      || vars.oppRecord.amount == null || vars.oppRecord.amount <= ${HIGH_VALUE_DEAL_AMOUNT}`, label: 'Standard' },
 
     // Director decision (approval-node branch labels). A recall here — the
     // rep withdrawing a deal the manager already approved — ends the run the

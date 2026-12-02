@@ -41,17 +41,10 @@ description: 录入订单与订单行、合计如何随订单行变化、确认�
 
 用订单页面上的按钮推进订单：草稿订单点击 **确认订单**，已确认的订单点击 **完成订单**，两者都可以点击 **取消订单**。只会提供订单能做的变更，每个按钮都会先询问。目前仍可以在订单表单上修改 **状态**，同样只能沿下图变更；已确认退回草稿没有按钮，就在表单上完成。
 
-```mermaid
-stateDiagram-v2
-  state "草稿" as draft
-  state "已确认" as confirmed
-  state "已完成" as completed
-  state "已取消" as cancelled
-  draft --> confirmed
-  draft --> cancelled
-  confirmed --> draft
-  confirmed --> completed
-  confirmed --> cancelled
+```metadata
+type: state_machine
+object: crm_sales_order
+name: sales_order_status_progression
 ```
 
 **已确认订单的订单行和金额不能再改。** 订单离开 **草稿** 后，添加、修改或删除订单行都会被拒绝，**订单行** 列表上也不再显示 **新建** 按钮；修改它的 **小计**、**折扣 (%)**、**税额** 或 **运费及手续费** 同样会被拒绝，因此 **总金额** 保持确认时的数。要修改已确认订单的订单行或金额，请先把 **状态** 改回 **草稿** 并保存，改完后再点击 **确认订单**；之后合同和收款计划会像订单在草稿时的任何修改一样跟随新的总金额。草稿状态的订单在重新确认之前，不计入框架合同的订单金额。已完成或已取消订单的订单行和金额保持不变：差额请另开一张新订单。订单的其他字段（例如下面的发货字段）仍可编辑。导入和系统自身的更新不受这条规则限制。

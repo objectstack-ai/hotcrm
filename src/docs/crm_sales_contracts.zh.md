@@ -11,20 +11,10 @@ description: 赢单之后的合同生命周期、打印与签署副本、续约�
 
 合同只能沿下图变更状态：其他任何状态变更在保存时都会被拒绝。**已过期**和**已终止**是最终状态——续约是一份新合同。
 
-```mermaid
-stateDiagram-v2
-  state "草稿" as draft
-  state "审批中" as in_approval
-  state "已激活" as activated
-  state "已过期" as expired
-  state "已终止" as terminated
-  draft --> in_approval
-  draft --> terminated
-  in_approval --> draft
-  in_approval --> activated
-  in_approval --> terminated
-  activated --> expired
-  activated --> terminated
+```metadata
+type: state_machine
+object: crm_contract
+name: contract_status_progression
 ```
 
 **已激活或已过期的合同不能删除**，任何人都不行，管理员也不例外：它是签署内容的记录，删除它还会让框架合同下的订单失去所属合同。要去掉一份已激活的合同，请先把它的 **状态** 改为 **已终止**，再删除；已过期的合同保留在记录中。草稿、审批中或已终止的合同仍可由管理员删除。随客户一起删除的合同和系统自身的删除不受这条规则限制。
@@ -77,7 +67,7 @@ stateDiagram-v2
 
 ### 续约提醒（自动）
 
-每份合同都有自己的**续约通知（天）**——提前多少天开始谈续约。它最多为 **120 天**，因为扫描最多往前看 120 天：更长的窗口无法按时提醒，所以填写更长天数的保存会被拒绝。每日扫描会找出**结束日期**已进入该通知窗口的**已激活**合同，并且：
+每份合同都有自己的**续约通知（天）**——提前多少天开始谈续约。它不能长于续约扫描往前看的天数，因为更长的窗口无法按时提醒：所以填写更长天数的保存会被拒绝。每日扫描会找出**结束日期**已进入该通知窗口的**已激活**合同，并且：
 
 - 为负责人创建一条**高优先级续约任务**（截止日期为合同的结束日期），以及
 - 通知负责人开始谈续约。

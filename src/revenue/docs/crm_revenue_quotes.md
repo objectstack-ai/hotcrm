@@ -48,25 +48,10 @@ A quote usually moves along these arrows. A move off them still saves, and the
 save comes back with a warning that spells out the usual path. **Accepted** and **Expired** are where a quote ends; a
 rejected quote can go back to **Draft** to be reworked.
 
-```mermaid
-stateDiagram-v2
-  state "Draft" as draft
-  state "In Review" as in_review
-  state "Presented" as presented
-  state "Accepted" as accepted
-  state "Rejected" as rejected
-  state "Expired" as expired
-  draft --> in_review
-  draft --> presented
-  draft --> expired
-  in_review --> draft
-  in_review --> presented
-  in_review --> rejected
-  in_review --> expired
-  presented --> accepted
-  presented --> rejected
-  presented --> expired
-  rejected --> draft
+```metadata
+type: state_machine
+object: crm_quote
+name: quote_status_progression
 ```
 
 ### Moving a quote along
@@ -161,8 +146,9 @@ be switched off where orders are not used. The way there: **New in Studio** on t
 
 ## Quote auto-expiration (automatic)
 
-Where the deployment has switched scheduled work on, a daily **01:00** job marks
-any still-open quote past its expiration date as **Expired**. A default install
+Where the deployment has switched scheduled work on, a daily job marks any
+still-open quote past its expiration date as **Expired**. The time of day it
+runs is set on the **Quote Auto-Expiration** flow. A default install
 boots that job unbound, and a lapsed quote keeps its status until someone
 changes it. Re-issue a fresh quote if the deal is still live.
 
