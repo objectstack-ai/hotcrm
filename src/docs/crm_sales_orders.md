@@ -28,8 +28,8 @@ for instance, is refused with the message on **Contract**. An order saved that
 way before this rule existed is refused on its next edit until its contract
 or its account is corrected.
 
-Only an **Activated** framework contract can be chosen for an order. The
-**Contract** picker lists the account's framework contracts that are
+Only an **Activated** multi-order contract can be chosen for an order. The
+**Contract** picker lists the account's multi-order contracts that are
 Activated, and a save that names any other contract (a Draft, In Approval,
 Expired or Terminated one, an order contract, or an *Other* contract) is
 refused with a message saying so. An order contract is linked only by
