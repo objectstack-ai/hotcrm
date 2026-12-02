@@ -546,9 +546,9 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       },
       screens: {
         result: {
-          title: '合同已起草',
-          description: '已根据订单 {{ orderRecord.order_number }} 起草一份合同草稿，并关联到这张订单。打开它，补全期限、日期和类型。',
-          fields: { contractLink: { label: '合同' } },
+          title: '合同已创建',
+          description: '已根据订单 {{ orderRecord.order_number }} 创建一份合同草稿，并关联到这张订单。合同已保存：关闭此窗口不会撤销。打开它，补全期限、日期和类型。',
+          fields: { contractLink: { label: '打开合同' } },
         },
       },
     },
