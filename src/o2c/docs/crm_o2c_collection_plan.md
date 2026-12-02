@@ -14,8 +14,8 @@ sources:
 For sales reps and managers. Order to Cash shows, on each order and contract,
 whether it has been invoiced, whether it has been paid, and what is overdue.
 Finance keeps the books elsewhere and records its invoices and payments here;
-the one thing sales keeps is the **collection plan**, a list of **billing
-milestones**.
+the one thing sales keeps is the **collection plan**: each record in it is a
+**Payment Plan**, one milestone of the plan.
 
 A milestone belongs to an **account** and names the **order** or the
 **contract** it plans; a milestone with neither is refused. Choosing the order
