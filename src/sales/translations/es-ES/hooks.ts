@@ -277,7 +277,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
   sales_order_contract_link: {
     refusals: {
       VALIDATION_FAILED: {
-        message: 'El contrato {{contract}} no se puede vincular a este pedido. Solo se puede elegir un contrato multipedido Activado de la misma cuenta: elija otro o deje Contrato vacío.',
+        message: 'El contrato {{contract}} no se puede vincular a este pedido. Solo se puede elegir un Contrato Marco Activado de la misma cuenta: elija otro o deje Contrato vacío.',
       },
     },
   },

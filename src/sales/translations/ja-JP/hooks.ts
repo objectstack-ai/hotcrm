@@ -277,7 +277,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
   sales_order_contract_link: {
     refusals: {
       VALIDATION_FAILED: {
-        message: '契約 {{contract}} はこの注文に設定できません。選択できるのは、同じ取引先の有効な複数注文契約だけです。別の契約を選ぶか、契約を空にしてください。',
+        message: '契約 {{contract}} はこの注文に設定できません。選択できるのは、同じ取引先の有効な基本契約だけです。別の契約を選ぶか、契約を空にしてください。',
       },
     },
   },
