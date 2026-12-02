@@ -112,6 +112,17 @@ export const SalesOrder = ObjectSchema.create({
     { key: 'system',   label: 'System',            icon: 'database', collapse: 'collapsed' },
   ],
 
+  // The record page's tabs, in order (hotcrm#2742); the note is in
+  // `account.object.ts`. The order's payment plans, invoices and payments
+  // (o2c) and its projects (psa) are placed by those modules.
+  relatedLists: [
+    'crm_sales_order_line',
+    'crm_contract',
+    'sys_attachment',
+    'sys_approval_request',
+    'sys_activity',
+  ],
+
   fields: {
     // Platform ownership anchor — canonical note in `account.object.ts` (#548).
     owner_id: Field.lookup('sys_user', {

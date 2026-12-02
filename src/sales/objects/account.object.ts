@@ -55,6 +55,27 @@ export const Account = ObjectSchema.create({
     { key: 'system',       label: 'System',             icon: 'settings', collapse: 'collapsed' },
   ],
 
+  // The record page's tabs, in order (hotcrm#2742). A declared list shows only
+  // the tabs it names, the three built-in ones included: leaving out
+  // `sys_attachment` would drop the attachments tab. A list a module brings
+  // is not named here (this package's build does not know it): the module
+  // places it with its own extension's `place` (revenue, o2c), or it shows
+  // after the lists named here. The order is today's automatic one, written
+  // down.
+  relatedLists: [
+    'crm_contact',
+    'crm_contract',
+    'crm_sales_order',
+    'crm_account',
+    'crm_event',
+    'crm_lead',
+    'crm_opportunity',
+    'crm_task',
+    'sys_attachment',
+    'sys_approval_request',
+    'sys_activity',
+  ],
+
   fields: {
     // ─── Ownership ─────────────────────────────────────────────────────
     //

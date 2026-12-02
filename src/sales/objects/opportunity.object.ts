@@ -89,6 +89,20 @@ export const Opportunity = ObjectSchema.create({
     { key: 'crm_forecast',    label: 'Forecast & Metrics',  icon: 'bar-chart', collapse: 'collapsed' },
   ],
 
+  // The record page's tabs, in order (hotcrm#2742); the note is in
+  // `account.object.ts`. The product lines are not a tab: they are the
+  // `line_items` group's body table above.
+  relatedLists: [
+    'crm_contract',
+    'crm_event',
+    'crm_lead',
+    'crm_sales_order',
+    'crm_task',
+    'sys_attachment',
+    'sys_approval_request',
+    'sys_activity',
+  ],
+
   fields: {
     // Platform ownership anchor — canonical note in `account.object.ts` (#548).
     owner_id: Field.lookup('sys_user', {

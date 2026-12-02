@@ -23,6 +23,23 @@ export const Contact = ObjectSchema.create({
     { key: 'preferences',     label: 'Communication Preferences', icon: 'bell-off', collapse: 'collapsed' },
   ],
 
+  // The record page's tabs, in order (hotcrm#2742); the note is in
+  // `account.object.ts`. A lead points here twice, so each list is named by
+  // its field.
+  relatedLists: [
+    'crm_contract',
+    'crm_event',
+    'crm_event_attendee',
+    'crm_lead.converted_contact',
+    'crm_lead.duplicate_of_contact',
+    'crm_opportunity',
+    'crm_sales_order',
+    'crm_task',
+    'sys_attachment',
+    'sys_approval_request',
+    'sys_activity',
+  ],
+
   fields: {
     // Platform ownership anchor — canonical note in `account.object.ts` (#548).
     owner_id: Field.lookup('sys_user', {
