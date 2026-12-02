@@ -102,6 +102,8 @@ pnpm dev
 
 Open <http://localhost:4001/_console/> and sign in as `admin@objectos.ai` / `admin123`, the administrator a development server creates on an empty database. The sample data loads on the first start; `pnpm demo:staff`, in a second terminal, adds the demo team.
 
+Until the platform can be told which language to seed (objectstack#39021), the first start loads the sample data in **English**, whatever your language. Changing the organization's language to Chinese afterwards does not translate it: a restart loads nothing new. For Chinese sample data, install HotCRM from the marketplace into an organization whose **Default language** (**Setup → Localization**) is already 简体中文. Reloading the sample data over the English story does not replace it; it adds the Chinese records beside the English ones.
+
 <!-- section:customize -->
 ## Customize with AI
 

@@ -35,6 +35,26 @@ and in English otherwise. The two are the same story in other words: the same
 records, statuses, amounts and dates, so every dashboard reads the same. A
 self-hosted single-organization install starts with the English demo.
 
+The language is chosen once, by the first load, so choose it first. For a
+Simplified Chinese demo from the marketplace, set the organization's
+**Default language** under **Setup → Localization** to 简体中文 before you
+install HotCRM with its sample data. Changing the language afterwards does not
+swap the demo:
+
+- **Reload sample data** after the change keeps every English record and adds
+  the Chinese records beside them, so lists show both. The Chinese products and
+  price book are refused, because they share their product codes with the
+  English ones, so the Chinese deals and quotes come without line items.
+- A self-hosted install started with `pnpm dev` loads the English demo on its
+  first start whatever the language. Changing the language and restarting
+  loads nothing new, and such an install offers no **Reload sample data**. A
+  switch for the first start's demo language is requested from the platform
+  (objectstack#39021); until it ships, a self-hosted demo is English.
+
+To change the language of a demo that is already loaded, start again from an
+empty database or a new environment, and set the language before the first
+load.
+
 The demo's dates are counted from the day it is seeded: its open deals close
 in the coming weeks, most of its open cases are inside their SLA, and its
 activity runs up to today. After that the records keep the dates they were
