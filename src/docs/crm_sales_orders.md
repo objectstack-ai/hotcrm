@@ -126,6 +126,15 @@ are: a difference goes on a new order. The order's other fields, such as the
 delivery fields below, can still be edited. Imports and the system's own
 updates are not held by this rule.
 
+**A confirmed or completed order cannot be deleted**, by anyone,
+administrators included: its amount would leave the account's **Unpaid** and
+**Uninvoiced** and a framework contract's Order Amount with no change of
+status. To remove a confirmed order, set its **Status** back to **Draft** or
+click **Cancel Order**, then delete it; a completed order stays on record. A
+Draft or Cancelled order is deleted with its lines and payment plan, as before.
+An order deleted together with its account, and the system's own deletes, are
+not held by this rule.
+
 ## Delivery
 
 **Fulfillment Status** (Not Shipped, Partially Shipped, Shipped) and

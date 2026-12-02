@@ -221,7 +221,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
       },
     },
   },
-  // The order's line lock, header amount lock (#2826) and line fill (REQ-0010, hotcrm#2555).
+  // The order's line lock, header amount lock (#2826), delete guard (#2862) and line fill (REQ-0010, hotcrm#2555).
   sales_order_workflow: {
     refusals: {
       RECORD_LOCKED: {
@@ -241,6 +241,12 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           },
           amount_cancelled: {
             message: '订单{{order}}已取消，因此不能再修改它的金额。',
+          },
+          delete_confirmed: {
+            message: '订单{{order}}已确认，因此不能删除。请先把它退回草稿或取消它。',
+          },
+          delete_completed: {
+            message: '订单{{order}}已完成，因此不能删除：已完成的订单会保留在记录中。',
           },
         },
       },
