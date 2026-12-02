@@ -588,6 +588,10 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         manager_review: { label: '営業マネージャーのレビュー' },
         director_signoff: { label: '営業ディレクターの最終承認' },
       },
+      // The save notice the submitter reads (#2398).
+      notices: {
+        notice_sent_for_approval: { message: '{{ record.name }} を承認に回しました。承認の結果が出るまで、この商談はロックされます。' },
+      },
     },
     opportunity_qualification_approval: {
       label: '商談の案件化承認',

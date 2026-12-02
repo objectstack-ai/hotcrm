@@ -586,6 +586,12 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         manager_review: { label: 'Revisión del Gerente de Ventas' },
         director_signoff: { label: 'Visto Bueno del Director de Ventas' },
       },
+      // The save notice the submitter reads (#2398).
+      notices: {
+        notice_sent_for_approval: {
+          message: 'Se ha enviado {{ record.name }} a aprobación. La oportunidad queda bloqueada hasta que se resuelva la aprobación.',
+        },
+      },
     },
     opportunity_qualification_approval: {
       label: 'Aprobación de Calificación de la Oportunidad',
