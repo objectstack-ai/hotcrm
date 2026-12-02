@@ -14,6 +14,12 @@ export const Quote = ObjectSchema.create({
   pluralLabel: 'Quotes',
   icon: 'file-text',
   color: 'amber',
+  // The record header draws one button (#2720 item 3): the step the quote's
+  // status moves on by. Each is offered on its own status only, so the header
+  // shows one of them at a time; every other action is in ⋯.
+  actionLayout: {
+    record: { pinned: ['submit_quote_for_review', 'mark_quote_presented', 'accept_quote'] },
+  },
   description: 'Price quotes for customers',
 
   // ADR-0090 D1/D7: OWD is an authored decision. Master-detail child of

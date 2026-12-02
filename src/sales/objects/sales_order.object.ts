@@ -93,6 +93,10 @@ export const SalesOrder = ObjectSchema.create({
   pluralLabel: 'Orders',
   icon: 'shopping-cart',
   color: 'green',
+  // The record header draws one button (#2720 item 3): the step the order's
+  // status moves on by. Each is offered on its own status only, so the header
+  // shows one of them at a time; every other action is in ⋯.
+  actionLayout: { record: { pinned: ['confirm_sales_order', 'complete_sales_order'] } },
   description: 'What a customer ordered, its lines and totals, and how far it has shipped',
 
   // ADR-0090 D1/D7: OWD is an authored decision. Master-detail child of

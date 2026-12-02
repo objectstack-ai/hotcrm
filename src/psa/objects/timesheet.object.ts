@@ -22,6 +22,9 @@ export const Timesheet = ObjectSchema.create({
   pluralLabel: 'Timesheets',
   icon: 'clock',
   color: 'teal',
+  // The record header draws one button (#2720 item 3): Submit. Every other
+  // action of the timesheet is in the header's ⋯ menu.
+  actionLayout: { record: { pinned: ['submit_timesheet'] } },
   description: 'One person\'s hours on one project for one period, approved as a unit',
 
   sharingModel: 'private',

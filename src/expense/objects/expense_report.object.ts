@@ -44,6 +44,10 @@ export const ExpenseReport = ObjectSchema.create({
   pluralLabel: 'Expense Reports',
   icon: 'wallet',
   color: 'purple',
+  // The record header draws one button (#2720 item 3): the step the report's
+  // status moves on by. Each is offered on its own status only, so the header
+  // shows one of them at a time; every other action is in ⋯.
+  actionLayout: { record: { pinned: ['submit_expense_report', 'mark_expense_report_paid'] } },
   description: 'Expenses sent together to be approved and paid back',
 
   sharingModel: 'private',
