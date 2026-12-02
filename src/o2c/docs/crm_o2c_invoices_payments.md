@@ -47,8 +47,8 @@ invoices and payments.
   else on them. Each record's history shows the change.
 - **Due Date.** Left empty, it is filled on save: the **Issue Date** plus the
   **Payment Terms** of the contract, or of the order when there is no contract
-  or it has no terms (Net 15, 30, 60 or 90 days; Due on Receipt is the issue
-  date). A date finance enters is kept. An invoice with neither has no terms to
+  or it has no terms: the number of days the chosen term names (Due on Receipt
+  is the issue date). A date finance enters is kept. An invoice with neither has no terms to
   read: type its due date.
 - **Invoiced** counts **Issued** invoices only. A **Cancelled** invoice leaves
   every figure.

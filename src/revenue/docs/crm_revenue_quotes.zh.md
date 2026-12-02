@@ -25,25 +25,10 @@ description: 从商机生成报价单、总额如何计算、报价单状态，�
 
 报价单通常沿下图流转。偏离箭头的变更照样会保存，保存结果会附带一条警告，写明通常的流转路径。**已接受**和**已过期**是报价单的终点；被拒绝的报价单可以退回**草稿**重新修改。
 
-```mermaid
-stateDiagram-v2
-  state "草稿" as draft
-  state "审核中" as in_review
-  state "已提交" as presented
-  state "已接受" as accepted
-  state "已拒绝" as rejected
-  state "已过期" as expired
-  draft --> in_review
-  draft --> presented
-  draft --> expired
-  in_review --> draft
-  in_review --> presented
-  in_review --> rejected
-  in_review --> expired
-  presented --> accepted
-  presented --> rejected
-  presented --> expired
-  rejected --> draft
+```metadata
+type: state_machine
+object: crm_quote
+name: quote_status_progression
 ```
 
 ### 推进报价单
@@ -86,7 +71,7 @@ stateDiagram-v2
 
 ## 报价单自动过期（自动）
 
-在开启了计划任务的部署上，每天 **01:00** 的任务会把已过到期日期、仍未结束的报价单标记为**已过期**。默认安装启动时这个任务未绑定，过期的报价单会保持原状态，直到有人修改它。如果交易仍在进行，请重新出一份报价单。
+在开启了计划任务的部署上，每天运行的任务会把已过到期日期、仍未结束的报价单标记为**已过期**。它在每天什么时间运行，在**报价单自动过期**流程上设定。默认安装启动时这个任务未绑定，过期的报价单会保持原状态，直到有人修改它。如果交易仍在进行，请重新出一份报价单。
 
 ---
 
