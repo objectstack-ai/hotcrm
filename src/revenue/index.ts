@@ -8,7 +8,7 @@ import {
 } from './actions/index.js';
 import { CrmRevenueManual } from './books/index.js';
 import { RevenueEmailTemplates } from './email-templates/index.js';
-import { SalesOrderQuoteExtensions } from './extensions/index.js';
+import { RecordTabPlacements, SalesOrderQuoteExtensions } from './extensions/index.js';
 import { ProductCatalogDashboard } from './dashboards/index.js';
 import { ProductDataset } from './datasets/index.js';
 import {
@@ -170,8 +170,9 @@ export const createHotCrmRevenueStack = (
   requires: ['automation', 'triggers', 'analytics'],
 
   objects: [OpportunityLineItem, PriceBook, PriceBookEntry, Product, Quote, QuoteLineItem],
-  // The order's Source Quote (hotcrm#2558); see the extension's own note.
-  objectExtensions: SalesOrderQuoteExtensions,
+  // The order's Source Quote (hotcrm#2558), and where the quotes sit among the
+  // account's and opportunity's tabs (hotcrm#2742); see each extension's note.
+  objectExtensions: [...SalesOrderQuoteExtensions, ...RecordTabPlacements],
   hooks: revenueHooks,
   views: [PriceBookViews, ProductViews, QuoteViews],
   // The quote's lifecycle steps (#2366 row 9), authored against `crm_quote`.

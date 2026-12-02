@@ -50,6 +50,17 @@ export const Quote = ObjectSchema.create({
     { key: 'system',    label: 'System',            icon: 'database', collapse: 'collapsed' },
   ],
 
+  // The record page's tabs, in order (hotcrm#2742); the note is in
+  // `src/sales/objects/account.object.ts`. The orders a quote became point
+  // here through this module's own extension of the order. The quote lines
+  // are not a tab: they are the `line_items` group's body table above.
+  relatedLists: [
+    'crm_sales_order',
+    'sys_attachment',
+    'sys_approval_request',
+    'sys_activity',
+  ],
+
   fields: {
     // Platform ownership anchor — canonical note in `account.object.ts` (#548).
     owner_id: Field.lookup('sys_user', {

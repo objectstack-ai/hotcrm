@@ -53,7 +53,10 @@ describe('Project Delivery ships inside the HotCRM artifact (#2316)', () => {
 
   it('it contributes the Project field of the expense (hotcrm#2556), its report (hotcrm#2559) and the travel request (hotcrm#2581), and owns no expense metadata of its own', () => {
     const stack = (packageStacks as AnyRec[]).find((s) => s.manifest?.id === PSA_ID)!;
-    expect(((stack.objectExtensions ?? []) as AnyRec[]).map((e) => [e.extend, Object.keys(e.fields)])).toEqual([
+    // The entries that only place the projects' tabs (hotcrm#2742) carry no
+    // fields; `test/record-tab-order.test.ts` pins them.
+    const contributing = ((stack.objectExtensions ?? []) as AnyRec[]).filter((e) => e.fields);
+    expect(contributing.map((e) => [e.extend, Object.keys(e.fields)])).toEqual([
       ['crm_expense', ['crm_project']], ['crm_expense_report', ['crm_project']], ['crm_expense_request', ['crm_project']],
     ]);
     expect(((stack.views ?? []) as AnyRec[]).flatMap((v) => Object.values(v.listViews ?? {}) as AnyRec[]).map((lv) => lv.data?.object ?? lv.object))

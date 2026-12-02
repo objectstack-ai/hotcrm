@@ -95,6 +95,14 @@ const confirmedBelow = (figure: 'invoiced_amount' | 'received_amount') => ({
 export const SalesOrderExtensions = [
   {
     extend: 'crm_sales_order',
+    // The order's payment plans, invoices and payments keep their tabs right
+    // after its contracts (hotcrm#2742; the order's tab list is `relatedLists`
+    // in `sales_order.object.ts`).
+    place: [
+      { list: 'crm_billing_milestone', after: 'crm_contract' },
+      { list: 'crm_invoice', after: 'crm_billing_milestone' },
+      { list: 'crm_payment', after: 'crm_invoice' },
+    ],
     validations: [
       {
         name: 'reconfirm_total_below_received',
