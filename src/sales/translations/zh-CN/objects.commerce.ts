@@ -151,6 +151,8 @@ export const commerce: Record<string, ObjectTranslationData> = {
       contract_same_account_check: { message: '这份合同属于另一个客户。订单只能关联其所属客户的合同：请选择该客户的合同，或清空关联合同。' },
       framework_quota_exceeded: { message: '这张订单使框架合同超出合同金额。' },
       framework_quota_exceeded_check: { message: '算上这张订单，框架合同下的订单总额超过合同金额。订单已保存。剩余额度只计入已确认和已完成的订单：这张订单确认后，剩余额度会变为负数；如果它已确认，剩余额度已经是负数。' },
+      contract_term_order_date: { message: '这张订单的下单日期不在合同期限内。' },
+      contract_term_order_date_check: { message: '下单日期不在合同的开始日期到结束日期之间。订单已保存：请核对日期，或确认关联的合同是否正确。' },
     },
     label: '订单',
     pluralLabel: '订单',

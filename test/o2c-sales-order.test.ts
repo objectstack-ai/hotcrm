@@ -9,7 +9,7 @@ import { ContractAccountExtensions, SalesOrderExtensions } from '../src/o2c/exte
 import { InvoiceImportMapping, PaymentImportMapping } from '../src/o2c/mappings';
 import { BillingMilestoneViews, InvoiceViews, PaymentViews } from '../src/o2c/views';
 import { SalesOrder } from '../src/sales/objects/sales_order.object';
-import { hotcrmStack, signUpPerson, type Person } from './helpers/verify-stack';
+import { hotcrmStack, signUpPerson, systemInsert, type Person } from './helpers/verify-stack';
 
 /**
  * Order to Cash step B3 (REQ-0010 rules 4–5, hotcrm#2560): plan steps,
@@ -247,7 +247,9 @@ describe('on the booted stack', () => {
     });
 
     it('the due date reads the contract\'s terms before the order\'s', async () => {
-      const order = await insert('crm_sales_order', {
+      // Wayne's contract is In Approval, which a person may not link an order
+      // to (hotcrm#2917): the link is a system write, as an import.
+      const order = await systemInsert(verify, 'crm_sales_order', {
         name: `Wayne call-off ${++k}`, crm_account: wayne.crm_account, crm_contract: wayne.id, status: 'draft', order_date: '2026-10-01', payment_terms: 'net_15',
       });
       const i = await insert('crm_invoice', { invoice_number: `INV-FW-${++k}`, crm_sales_order: order.id, issue_date: '2026-10-01', amount: 1 });

@@ -219,11 +219,14 @@ describe('every refusal names a code the platform will echo (#1075)', () => {
     // refusal of a person's delete of a Confirmed or Completed order,
     // administrators included; 115 until hotcrm#2875 added
     // `contract_delete_guard`'s refusal of a person's delete of an Activated
-    // or Expired contract, administrators included.
+    // or Expired contract, administrators included; 116 until hotcrm#2917
+    // added `sales_order_contract_link`'s refusal of a person linking an
+    // order to a contract other than an Activated multi-order contract of
+    // its account.
     // The number is hand-maintained on purpose: a new refusal has to be a
     // deliberate edit here, so a guard that quietly stopped being swept cannot
     // hide behind a count that follows it.
-    expect(sites).toHaveLength(116);
+    expect(sites).toHaveLength(117);
   });
 
   it('uses only members of the platform ErrorCode enum', () => {

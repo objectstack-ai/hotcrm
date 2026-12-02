@@ -299,7 +299,9 @@ describe('refused, with nothing drafted', () => {
   it('an order under a framework contract just names that contract: no button, and the door refuses', async () => {
     const { order, opportunity } = await acceptedQuote();
     const [framework] = await verify.seed('crm_contract', [{
-      crm_account: order.crm_account, crm_contact: order.crm_contact, contract_type: 'msa', status: 'draft', contract_value: 250_000,
+      // Activated: a person links an order only to an Activated multi-order contract (hotcrm#2917).
+      crm_account: order.crm_account, crm_contact: order.crm_contact, contract_type: 'msa', status: 'activated', contract_form: 'framework',
+      signed_copy: await committedFile(verify, rep.id), contract_value: 250_000,
       name: 'Fixture Contract', contract_term_months: 24, start_date: today(), end_date: monthsOn(today(), 24), owner_id: rep.id,
     }]);
     await verify.hooks.run('crm_sales_order', 'update', { id: order.id, crm_contract: framework!.id }, { as: rep.token });

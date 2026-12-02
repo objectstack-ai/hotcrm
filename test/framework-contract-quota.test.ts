@@ -5,7 +5,7 @@ import type { VerifyStack } from '@objectstack/verify';
 import { ExpressionEngine } from '@objectstack/formula';
 import { Contract } from '../src/sales/objects/contract.object';
 import { ContractPrintPage } from '../src/sales/pages/contract_print.page';
-import { hotcrmStack, signUpPerson, type Person } from './helpers/verify-stack';
+import { hotcrmStack, signUpPerson, activateContract, systemInsert, type Person } from './helpers/verify-stack';
 
 type Rec = Record<string, any>;
 
@@ -47,12 +47,14 @@ const parties = async (): Promise<{ account: string; contact: string }> => {
   return { account: String(account!.id), contact: String(contact!.id) };
 };
 
-/** A draft contract of `form` at 1 000, created by the manager. */
+/** An Activated contract of `form` at 1 000, created by the manager. */
 const contractOf = async (form: 'framework' | 'other', at: { account: string; contact: string }): Promise<string> => {
   const c = await verify.hooks.run('crm_contract', 'insert', {
     name: `Quota ${form} ${k}`, crm_account: at.account, crm_contact: at.contact, contract_form: form, contract_value: 1_000,
     start_date: '2026-01-01', end_date: '2027-01-01', contract_term_months: 12,
   }, { as: manager.token }) as Rec;
+  // Activated: the only contract a person links an order to (hotcrm#2917).
+  await activateContract(verify, String(c.id), manager.id);
   return String(c.id);
 };
 
@@ -204,10 +206,15 @@ describe('going over a framework contract warns, and the save goes through', () 
 describe('only a framework contract has a quota', () => {
   it('does not warn for an order over an Other contract\'s value, or with no contract', async () => {
     const at = await parties();
+    // A person links no order to an Other contract (hotcrm#2917); one linked
+    // before that rule, or by a system write, still carries no quota.
     const other = await contractOf('other', at);
-    const onOther = await newOrder(at, { crm_contract: other, subtotal: 5_000 });
-    expect(onOther.status).toBe(201);
-    expect(quotaWarnings(onOther)).toEqual([]);
+    const onOther = await systemInsert(verify, 'crm_sales_order', {
+      name: `Quota order ${++k}`, crm_account: at.account, crm_contact: at.contact, crm_contract: other, subtotal: 5_000, owner_id: rep.id,
+    });
+    const onOtherAgain = await save('PATCH', `/data/crm_sales_order/${onOther.id}`, { subtotal: 6_000 });
+    expect(onOtherAgain.status).toBe(200);
+    expect(quotaWarnings(onOtherAgain)).toEqual([]);
     const none = await newOrder(at, { subtotal: 5_000 });
     expect(none.status).toBe(201);
     expect(quotaWarnings(none)).toEqual([]);

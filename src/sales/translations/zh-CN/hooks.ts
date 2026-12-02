@@ -273,6 +273,14 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
       },
     },
   },
+  // Which contract a person may link an order to (hotcrm#2917).
+  sales_order_contract_link: {
+    refusals: {
+      VALIDATION_FAILED: {
+        message: '合同{{contract}}不能关联到这张订单。只能选择同一客户、已激活的框架合同：请另选一份，或清空关联合同。',
+      },
+    },
+  },
   sales_order_total_rollup: {
     refusals: {
       RECORD_LOCKED: {
