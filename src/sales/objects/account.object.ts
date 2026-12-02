@@ -372,6 +372,7 @@ export const Account = ObjectSchema.create({
       label: 'Child Account Revenue',
       group: 'financials',
       scale: 2,
+      currencyConfig: { currencyMode: 'dynamic' },
       summaryOperations: {
         object: 'crm_account',
         field: 'annual_revenue',

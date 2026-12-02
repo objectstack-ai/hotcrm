@@ -105,6 +105,7 @@ export const Timesheet = ObjectSchema.create({
       group: 'totals',
       scale: 2,
       readonly: true,
+      currencyConfig: { currencyMode: 'dynamic' },
       summaryOperations: { object: 'crm_time_entry', field: 'cost_amount', function: 'sum', relationshipField: 'crm_timesheet' },
     }),
 
@@ -113,6 +114,7 @@ export const Timesheet = ObjectSchema.create({
       group: 'totals',
       scale: 2,
       readonly: true,
+      currencyConfig: { currencyMode: 'dynamic' },
       summaryOperations: {
         object: 'crm_time_entry',
         field: 'bill_amount',

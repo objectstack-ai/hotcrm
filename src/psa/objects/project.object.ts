@@ -31,7 +31,13 @@ import { BUDGET_STATUS_OPTIONS, PROJECT_BILLING_TYPE_OPTIONS, PROJECT_KIND_OPTIO
  *     `gross_margin` and `gross_margin_percent` are formulas over those.
  *
  * Amounts are in the organization's currency, as every amount in HotCRM is.
- * A summary is drawn as a bare number on 18.4.0 (objectstack#33659).
+ * A summary over a `Field.currency` says so with `currencyMode: 'dynamic'`
+ * (hotcrm#2569). `approved_budget`, `actual_labor_cost` and
+ * `billable_labor_amount` total other summaries, which the platform does not
+ * yet let declare a currency, so they read as bare numbers until
+ * objectstack#39070 ships (docs/developers/number-formats.md).
+ * `budget_consumed_percent` and `gross_margin_percent` are `percent` formulas
+ * in percentage points, as `percent_complete` is.
  *
  * `approved_budget` is the baseline budget version's total (hotcrm#2547):
  * the budget is planned in versions (`project_budget.object.ts`), version 1 is
@@ -216,6 +222,7 @@ export const Project = ObjectSchema.create({
       group: 'financials',
       scale: 2,
       readonly: true,
+      currencyConfig: { currencyMode: 'dynamic' },
       summaryOperations: {
         object: 'crm_expense',
         field: 'amount',
@@ -244,6 +251,7 @@ export const Project = ObjectSchema.create({
       group: 'financials',
       scale: 2,
       readonly: true,
+      currencyConfig: { currencyMode: 'dynamic' },
       summaryOperations: {
         object: 'crm_expense',
         field: 'amount',
@@ -278,10 +286,18 @@ export const Project = ObjectSchema.create({
       expression: F`coalesce(record.approved_budget, 0) - coalesce(record.actual_labor_cost, 0) - coalesce(record.actual_expense_cost, 0)`,
     }),
 
+    // A share, so a `percent` formula (hotcrm#2569), in percentage points: the
+    // expression keeps `* 100` and `max: 100` is the platform's statement that
+    // the value is points, not a fraction (`percentScaleOf`, max above 1), so
+    // the API reads 14.5 and the field `14.5%` (maintainer ruling B on #2910).
+    // A formula is never written, so `max` bounds nothing: an overspent budget
+    // reads above 100. `project.hook.ts` works out the same share itself for
+    // Budget Status and does not read this.
     budget_consumed_percent: Field.formula({
       label: 'Budget Used %',
       group: 'financials',
-      returnType: 'number',
+      returnType: 'percent',
+      max: 100,
       scale: 1,
       expression: F`coalesce(record.approved_budget, 0) > 0 ? (coalesce(record.actual_labor_cost, 0) + coalesce(record.actual_expense_cost, 0)) * 100 / record.approved_budget : null`,
     }),
@@ -318,11 +334,16 @@ export const Project = ObjectSchema.create({
       expression: F`coalesce(record.planned_revenue, 0) - coalesce(record.actual_labor_cost, 0) - coalesce(record.actual_expense_cost, 0)`,
     }),
 
+    // Percentage points like Budget Used % (`max: 100` says so, and bounds
+    // nothing on a formula). A rate, not progress, and it goes below zero on a
+    // loss: the plain face, with no progress bar (hotcrm#2569).
     gross_margin_percent: Field.formula({
       label: 'Gross Margin %',
       group: 'financials',
-      returnType: 'number',
+      returnType: 'percent',
+      max: 100,
       scale: 1,
+      percentDisplay: 'plain',
       expression: F`coalesce(record.planned_revenue, 0) > 0 ? (record.planned_revenue - coalesce(record.actual_labor_cost, 0) - coalesce(record.actual_expense_cost, 0)) * 100 / record.planned_revenue : null`,
     }),
 
