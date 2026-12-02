@@ -76,7 +76,7 @@ the waiting cards are swept.
 | Build | comments say why, not what; all four UI languages; one changeset written for customers | `src/<package>/`, `.changeset/` | every PR |
 | Acceptance | business-fact tests through `@objectstack/verify`; in the PR body, which chain was walked, in which language, and whether on a phone | `test/`, `e2e/`, the PR | every PR that changes behaviour |
 | User docs | the manual and the in-product notes | `content/docs/` (three locales), `src/docs/` | in the same PR as the change users can see |
-| Release | release notes come from the changesets, never hand-written; marketplace listing text | `CHANGELOG.md`, `objectstack.manifest.json` | every release; no `v*` tag while unconsumed changesets remain (`release.yml` refuses the tag otherwise) |
+| Release | release notes come from the changesets; the release PR rewrites only the new section, for the listing's 8,000-character cap and a major release's `### Major Changes` (`docs/RELEASE_STRATEGY.md`, Release Checklist step 4), never the version, an older section or an entry with no changeset behind it; marketplace listing text | `CHANGELOG.md`, `objectstack.manifest.json` | every release; no `v*` tag while unconsumed changesets remain (`release.yml` refuses the tag otherwise) |
 | Upgrade | from what to what, the platform version required, what the customer does (data backfill steps included) | the changeset's breaking-change section | every breaking change |
 
 ## The seat — who runs this backlog
