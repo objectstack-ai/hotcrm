@@ -207,7 +207,7 @@ description: 与客户签署的协议——条款、价值、续约，以及自�
 
 - **合同金额不能为负**——那是字段自己的最小值 0，不是校验规则，所以 $0 的保密协议照样能存。**合同期限（月）**同理，最小值是 1。
 
-还有一条读者以为存在、其实只有一半的规则：**没有任何东西阻止直接删除一份已激活的合同。** 合同对象上既没有删除 hook，也没有任何按状态的检查——谁能删合同完全由他的 profile 决定，而 profile 从不看状态。**System Administrator** 能删任何一份合同，包括已激活的；**Sales Manager** 和 **Sales Rep** 一份都删不了，连草稿也删不了。*会*被拒绝的是把合同底下的 **客户** 删掉。合同属于它的客户（主从关系，删除客户本会级联删除它的合同），而客户守卫在仍有 *已激活* 合同引用某个客户类账户时拒绝删除——*“Cannot delete customer account: 1 activated contract still references it. Terminate or reassign it first.”* 只带着草稿或已结束合同的客户同样删不掉，只是拒绝的是平台而不是守卫：删除会先级联客户的联系人，并停在合同上必填的 **主要联系人** 字段（*“This Contact is still referenced by 1 Contract record(s) through Primary Contact, which is required and cannot be cleared”*）。实际效果是：带合同的客户，在合同清空之前无法删除。如果你的组织要求已签署的协议彻底不可删除，得由管理员自己配置——应用本身不替你做这件事。
+还有一条关于删除的规则：**已激活或已过期的合同任何人都不能删除，管理员也不例外。** 谁能删除合同首先由 profile 决定：**System Administrator** 有合同的删除权，**Sales Manager** 和 **Sales Rep** 一份都删不了，连草稿也删不了。在此之上，删除一份 *已激活* 或 *已过期* 的合同会被拒绝，并说明原因和出路——*“Contract … is Activated, so it cannot be deleted. Set its Status to Terminated first.”*——因为合同是签署内容的记录，删除框架合同还会清空它名下订单的 **关联合同** 字段。要去掉一份已激活的合同，请先把它的 **状态** 改为 *已终止*，再删除；已过期的合同是最终状态，保留在记录中。*草稿*、*审批中* 或 *已终止* 的合同仍可由管理员照常删除。系统自身的删除不受这条规则限制，随客户一起删除的合同也不受限制。把合同底下的 **客户** 删掉是另一道检查：合同属于它的客户（主从关系，删除客户会级联删除它的合同），而客户守卫在仍有 *已激活* 合同引用某个客户类账户时拒绝删除——*“Cannot delete customer account: 1 activated contract still references it. Terminate or reassign it first.”* 合同全是草稿、审批中、已过期或已终止的客户可以删除，它的合同随之删除。
 
 ## 共享
 

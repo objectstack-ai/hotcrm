@@ -37,6 +37,14 @@ stateDiagram-v2
   activated --> terminated
 ```
 
+**An activated or expired contract cannot be deleted**, by anyone,
+administrators included: it is the record of what was signed, and a framework
+contract's orders would lose their contract with it. To remove an activated
+contract, set its **Status** to **Terminated** first, then delete it; an
+expired contract stays on record. A Draft, In Approval or Terminated contract
+can still be deleted by an administrator. A contract deleted together with its
+account, and the system's own deletes, are not held by this rule.
+
 ## A contract's name
 
 Every contract has a **Contract Name**, and it is the contract's title in

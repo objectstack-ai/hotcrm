@@ -112,6 +112,17 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
       },
     },
   },
+  // A person's delete of an Activated or Expired contract (#2875).
+  contract_delete_guard: {
+    refusals: {
+      RECORD_LOCKED: {
+        message: 'El contrato {{contract}} está Activado, así que no se puede eliminar. Cambie antes su estado a Rescindido.',
+        reasons: {
+          expired: { message: 'El contrato {{contract}} está Expirado, así que no se puede eliminar: un contrato expirado se conserva en el registro.' },
+        },
+      },
+    },
+  },
   event_do_not_call_guard: {
     refusals: {
       FORBIDDEN: {

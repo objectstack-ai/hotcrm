@@ -112,6 +112,17 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
       },
     },
   },
+  // A person's delete of an Activated or Expired contract (#2875).
+  contract_delete_guard: {
+    refusals: {
+      RECORD_LOCKED: {
+        message: '合同{{contract}}已激活，因此不能删除。请先把它的状态改为已终止。',
+        reasons: {
+          expired: { message: '合同{{contract}}已过期，因此不能删除：已过期的合同会保留在记录中。' },
+        },
+      },
+    },
+  },
   event_do_not_call_guard: {
     refusals: {
       FORBIDDEN: {

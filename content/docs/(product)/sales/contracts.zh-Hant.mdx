@@ -209,7 +209,7 @@ description: 與客戶簽署的協議——條款、價值、續約，以及自�
 
 - **合約金額不能為負**——那是欄位自己的最小值 0，不是驗證規則，所以 $0 的保密協議照樣能存。**合約期限（月）**同理，最小值是 1。
 
-還有一條讀者以為存在、其實只有一半的規則：**沒有任何東西阻止直接刪除一份已啟用的合約。** 合約物件上既沒有刪除 hook，也沒有任何按狀態的檢查——誰能刪合約完全由他的 profile 決定，而 profile 從不看狀態。**System Administrator** 能刪任何一份合約，包括已啟用的；**Sales Manager** 和 **Sales Rep** 一份都刪不了，連草稿也刪不了。*會*被拒絕的是把合約底下的 **客戶** 刪掉。合約屬於它的客戶（主從關係，刪除客戶本會連帶刪除它的合約），而客戶守衛在仍有 *已啟用* 合約引用某個客戶類帳戶時拒絕刪除——*「Cannot delete customer account: 1 activated contract still references it. Terminate or reassign it first.」* 只帶著草稿或已結束合約的客戶同樣刪不掉，只是拒絕的是平台而不是守衛：刪除會先連帶客戶的聯絡人，並停在合約上必填的 **主要聯絡人** 欄位（*「This Contact is still referenced by 1 Contract record(s) through Primary Contact, which is required and cannot be cleared」*）。實際效果是：帶合約的客戶，在合約清空之前無法刪除。如果你的組織要求已簽署的協議徹底不可刪除，得由管理員自己設定——應用本身不替你做這件事。
+還有一條關於刪除的規則：**已啟用或已過期的合約任何人都不能刪除，管理員也不例外。** 誰能刪除合約首先由 profile 決定：**System Administrator** 有合約的刪除權，**Sales Manager** 和 **Sales Rep** 一份都刪不了，連草稿也刪不了。在此之上，刪除一份 *已啟用* 或 *已過期* 的合約會被拒絕，並說明原因和出路——*「Contract … is Activated, so it cannot be deleted. Set its Status to Terminated first.」*——因為合約是簽署內容的記錄，刪除框架合約還會清空它名下訂單的 **Contract** 欄位。要去掉一份已啟用的合約，請先把它的 **狀態** 改為 *已終止*，再刪除；已過期的合約是最終狀態，保留在記錄中。*草稿*、*審批中* 或 *已終止* 的合約仍可由管理員照常刪除。系統自身的刪除不受這條規則限制，隨客戶一起刪除的合約也不受限制。把合約底下的 **客戶** 刪掉是另一道檢查：合約屬於它的客戶（主從關係，刪除客戶會連帶刪除它的合約），而客戶守衛在仍有 *已啟用* 合約引用某個客戶類帳戶時拒絕刪除——*「Cannot delete customer account: 1 activated contract still references it. Terminate or reassign it first.」* 合約全是草稿、審批中、已過期或已終止的客戶可以刪除，它的合約隨之刪除。
 
 ## 共享
 
