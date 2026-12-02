@@ -83,7 +83,8 @@ describe('quote_generation flow — runtime', () => {
     expect(q.total_price).toBe(180000);
     // Opportunity advanced.
     expect((await verify.rows('crm_opportunity', { id: opp.id }))[0]!.stage).toBe('proposal');
-  });
+    // Own budget (hotcrm#2855): the file's first screen-flow run, cold: the quote insert, its line copy and the deal's update; no wait or poll. 1.5-2.3 s locally, 5.1 s on a loaded CI shard.
+  }, 15_000);
 
   /**
    * Regression pin for #1206 — the money fields carry whole cents, not a raw
