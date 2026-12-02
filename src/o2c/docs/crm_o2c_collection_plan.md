@@ -54,7 +54,8 @@ When the order's total changes later, a plan that is the order's only one and
 has received nothing follows the new total. Otherwise the plan stays as it
 is, and the order shows **Payment Plan Differs** while it has plans that add
 up to anything other than its total: change, split or add plans until they
-match.
+match. A plan made by a billing run for delivered work (its **Created From**
+reads *Billing Run*) never follows the total: its amount is what was billed.
 
 ## The plan of a cancelled order
 

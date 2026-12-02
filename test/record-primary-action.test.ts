@@ -52,6 +52,7 @@ const PRIMARY: Record<string, AnyRec> = {
   crm_expense_report: { pinned: ['submit_expense_report', 'mark_expense_report_paid'] },
   crm_expense_request: { pinned: ['submit_expense_request'] },
   crm_timesheet: { pinned: ['submit_timesheet'] },
+  crm_project: { pinned: ['prepare_billing'] },
 };
 
 /** The objects allowed more than one button at once, and why (see the header). */

@@ -115,6 +115,15 @@ export const zhCN: TranslationData = {
           label: '验收日期',
           help: '按验收付款的节点：客户签字验收的日期。',
         },
+        origin: {
+          label: '创建方式',
+          help: '这一步是怎么来的：手工填写、订单确认时自动生成，或为已交付的工作开票时生成。',
+          options: {
+            manual: '手工',
+            order_confirmation: '订单确认',
+            billing: '开票',
+          },
+        },
         received_amount: {
           label: '已回款',
         },

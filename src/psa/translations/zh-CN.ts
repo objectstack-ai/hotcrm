@@ -247,6 +247,33 @@ export const zhCN: TranslationData = {
         project_planned_dates: { message: '计划结束日期不能早于计划开始日期。' },
         project_status_progression: { message: '不允许这样更改状态。项目按 草稿 → 审批中 → 已批准 → 进行中 → 已完成 → 已关闭 推进；进行中和暂停可以来回切换，被驳回的项目退回草稿，未结束的项目可以取消。' },
       },
+      // Prepare Billing (hotcrm#2621).
+      _actions: {
+        prepare_billing: {
+          label: '准备开票',
+          description: '把截至某天、已批准的可计费工时和费用，放到本项目订单或合同的一个新回款计划上。',
+          submitText: '准备',
+          successMessage: '已为{{ record.name }}准备开票：新的回款计划包含已批准的可计费工时和费用。',
+          params: {
+            through_date: { label: '开票截止日期', helpText: '开票包含日期在这一天及之前、已批准的可计费工时和费用。' },
+          },
+          refusals: {
+            FORBIDDEN: { message: '只有项目的项目经理、项目总监、PMO 或管理员可以准备开票。' },
+            RECORD_NOT_FOUND: { message: '这个项目已不存在。' },
+            VALIDATION_FAILED: {
+              message: '没有开票任何内容。',
+              reasons: {
+                no_date: { message: '请选择开票截止日期。' },
+                non_billable: { message: '这个项目不计费，因此不开票。' },
+                no_source: { message: '请先把这个项目关联到它的订单或合同：开票的回款计划挂在那张订单或那份合同的回款计划上。' },
+                o2c_off: { message: '“订单与回款”已停用，没有可以开票的回款计划。请管理员启用它。' },
+                nothing_to_bill: { message: '截至 {{through}}，没有尚未开票的已批准可计费工时或费用。' },
+              },
+            },
+            CONFLICT: { message: '准备开票没有完成，什么也没有开票：没有留下回款计划，也没有工时或费用被标记为已开票。请再试一次。' },
+          },
+        },
+      },
     },
     crm_project_task: {
       label: '项目任务',
@@ -557,6 +584,10 @@ export const zhCN: TranslationData = {
         cost_amount: { label: '成本' },
         bill_rate: { label: '计费单价（每小时）' },
         bill_amount: { label: '可计费金额' },
+        crm_billing_milestone: {
+          label: '开票于',
+          help: '这些工时开票时挂在的回款计划，由项目上的“准备开票”填写。',
+        },
       },
       _views: {
         all_time_entries: { label: '全部工时明细' },
@@ -568,10 +599,17 @@ export const zhCN: TranslationData = {
         rates: { label: '成本与计费' },
       },
     },
+    // The Project field it contributes to Order to Cash's plan step (hotcrm#2621).
+    crm_billing_milestone: {
+      fields: {
+        crm_project: { label: '项目', help: '这一步为哪个项目开票。“准备开票”会在它新建的回款计划上填写。' },
+      },
+    },
     // The Project field it contributes to the expense module's objects (hotcrm#2556, hotcrm#2581).
     crm_expense: {
       fields: {
         crm_project: { label: '项目' },
+        crm_billing_milestone: { label: '开票于', help: '这笔费用开票时挂在的回款计划，由项目上的“准备开票”填写。' },
       },
     },
     crm_expense_report: {

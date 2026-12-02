@@ -170,6 +170,27 @@ export const BillingMilestone = ObjectSchema.create({
       label: 'Notes',
       group: 'basic',
     }),
+
+    // Where the step came from (the maintainer's ruling B1 on hotcrm#2926,
+    // 2026-12-02): typed by a person, generated when its order was confirmed
+    // (`../flows/sales-order-confirmed-plan-step.flow.ts`), or written by a
+    // billing run of another module for what was delivered. This module's own
+    // field, so its flows ask it and never read another module's field:
+    // `../flows/sales-order-amount-plan-step.flow.ts` leaves a billing-run step
+    // as it is when the order's total changes, because its amount is the total
+    // of the rows billed on it. Nobody types it. A row from before it existed
+    // reads empty and is treated as typed by hand, as it was.
+    origin: Field.select({
+      label: 'Created From',
+      group: 'basic',
+      readonly: true,
+      options: [
+        { label: 'By Hand', value: 'manual', default: true },
+        { label: 'Order Confirmation', value: 'order_confirmation' },
+        { label: 'Billing Run', value: 'billing' },
+      ],
+      description: 'How the step was made: by hand, when its order was confirmed, or by a billing run for delivered work.',
+    }),
   },
 
   // A transition gate would let a step through without a source; an invariant

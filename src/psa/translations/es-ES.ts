@@ -247,6 +247,33 @@ export const esES: TranslationData = {
         project_planned_dates: { message: 'El fin previsto debe ser igual o posterior al inicio previsto.' },
         project_status_progression: { message: 'Este cambio de estado no está permitido. Un proyecto avanza Borrador → En aprobación → Aprobado → Activo → Completado → Cerrado; Activo y En pausa se alternan, un proyecto rechazado vuelve a Borrador y un proyecto abierto puede cancelarse.' },
       },
+      // Prepare Billing (hotcrm#2621).
+      _actions: {
+        prepare_billing: {
+          label: 'Preparar facturación',
+          description: 'Pone las horas y los gastos facturables aprobados hasta una fecha en un nuevo paso del plan de cobro del pedido o del contrato de este proyecto.',
+          submitText: 'Preparar',
+          successMessage: 'Facturación preparada para {{ record.name }}: un nuevo paso del plan de cobro recoge las horas y los gastos facturables aprobados.',
+          params: {
+            through_date: { label: 'Facturar hasta', helpText: 'Se facturan las horas y los gastos facturables aprobados con fecha hasta este día.' },
+          },
+          refusals: {
+            FORBIDDEN: { message: 'Solo el jefe de proyecto del proyecto, un director de proyectos, la PMO o un administrador prepara la facturación.' },
+            RECORD_NOT_FOUND: { message: 'Este proyecto ya no existe.' },
+            VALIDATION_FAILED: {
+              message: 'No se ha facturado nada.',
+              reasons: {
+                no_date: { message: 'Elige la fecha hasta la que facturar.' },
+                non_billable: { message: 'Este proyecto es No facturable, así que no se factura.' },
+                no_source: { message: 'Vincula primero este proyecto a su pedido o a su contrato: el paso de facturación va en el plan de cobro de ese pedido o contrato.' },
+                o2c_off: { message: 'Del pedido al cobro está desactivado, así que no hay plan de cobro en el que facturar. Pide a un administrador que lo active.' },
+                nothing_to_bill: { message: 'No hay horas ni gastos facturables aprobados hasta el {{through}} que estén sin facturar.' },
+              },
+            },
+            CONFLICT: { message: 'No se pudo preparar la facturación y no se ha facturado nada: no queda ningún paso del plan de cobro y ninguna hora ni gasto se ha marcado como facturado. Inténtalo de nuevo.' },
+          },
+        },
+      },
     },
     crm_project_task: {
       label: 'Tarea de proyecto',
@@ -557,6 +584,10 @@ export const esES: TranslationData = {
         cost_amount: { label: 'Coste' },
         bill_rate: { label: 'Tarifa de venta (por hora)' },
         bill_amount: { label: 'Importe facturable' },
+        crm_billing_milestone: {
+          label: 'Facturado en',
+          help: 'El paso del plan de cobro en el que se facturaron estas horas; lo rellena Preparar facturación en el proyecto.',
+        },
       },
       _views: {
         all_time_entries: { label: 'Todos los registros de horas' },
@@ -568,10 +599,17 @@ export const esES: TranslationData = {
         rates: { label: 'Coste y facturación' },
       },
     },
+    // The Project field it contributes to Order to Cash's plan step (hotcrm#2621).
+    crm_billing_milestone: {
+      fields: {
+        crm_project: { label: 'Proyecto', help: 'El proyecto que factura este paso. Preparar facturación lo rellena en el paso que crea.' },
+      },
+    },
     // The Project field it contributes to the expense module's objects (hotcrm#2556, hotcrm#2581).
     crm_expense: {
       fields: {
         crm_project: { label: 'Proyecto' },
+        crm_billing_milestone: { label: 'Facturado en', help: 'El paso del plan de cobro en el que se facturó este gasto; lo rellena Preparar facturación en el proyecto.' },
       },
     },
     crm_expense_report: {

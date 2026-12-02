@@ -93,6 +93,13 @@ export const ProjectMemberProfile = {
     // hotcrm#2561: the order the project delivers, closed to a member as the
     // opportunity is.
     'crm_project.crm_sales_order':         { readable: false, editable: false },
+    // hotcrm#2621: which payment plan step the hours and expenses were billed
+    // on. The step is Order to Cash's, which this set does not read, and
+    // billing is the manager's (Prepare Billing is not offered to a member),
+    // so the field is left off the member's entries and expenses as the
+    // order is off the project.
+    'crm_time_entry.crm_billing_milestone': { readable: false, editable: false },
+    'crm_expense.crm_billing_milestone':    { readable: false, editable: false },
     // The account's Order to Cash totals, hidden from a consultant: Irene's
     // ruling of 2026-11-15 (hotcrm#2481), "consultants (`project_member`) must
     // not see the account's Order to Cash totals". It departs here from the

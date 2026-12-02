@@ -8,3 +8,6 @@
  * same file-by-file registration.
  */
 export { SubmitTimesheetAction } from './timesheet.actions';
+
+/** Prepare Billing: a project's approved billable time and expenses on one new payment plan step (hotcrm#2621). */
+export { PrepareBillingAction } from './billing.actions';
