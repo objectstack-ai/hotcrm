@@ -125,6 +125,9 @@ const QUOTES_ZH: Record<string, Record<string, unknown>> = {
   },
 };
 
+/** An English quote name → its Chinese twin's name (the quote's seed identity). */
+export const zhQuoteName = zhKey('quote', QUOTES_ZH, 'name');
+
 export const quotesZhCN = zhCNTwin(quotes, {
   words: QUOTES_ZH,
   text: ['name', 'description', 'internal_notes'],
@@ -137,7 +140,7 @@ export const quotesZhCN = zhCNTwin(quotes, {
 
 export const quoteLineItemsZhCN = zhCNTwin(quoteLineItems, {
   refs: {
-    crm_quote: zhKey('quote', QUOTES_ZH, 'name'),
+    crm_quote: zhQuoteName,
     crm_product: zhProductName,
     description: zhLineDescription,
   },
