@@ -17,8 +17,12 @@
  * - The object is the order with this module's extension merged in, so the
  *   loader reads `crm_quote` as the lookup it is and resolves the quote's name
  *   to its id (the merge is what `defineSeed` checks the record against).
- * - It replays after the quotes (`CrmSeedData` order in
- *   `objectstack.composition.ts`), so the quote it names exists.
+ * - It loads after the quotes because of the seed loader, not because of its
+ *   place in `CrmSeedData`. The loader sorts datasets by object dependency,
+ *   and this dataset's object carries the `crm_quote` lookup, so quotes come
+ *   first. Within one object it keeps registration order. If that order is
+ *   reversed, `test/seed-locale-twins.test.ts` (the #2668 case) goes red in
+ *   both stories.
  * - The revenue stack is handed the app package's object names
  *   (`artifactObjects`), without which `defineStack` refuses a dataset on an
  *   object this package does not define.
