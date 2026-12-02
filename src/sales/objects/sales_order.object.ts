@@ -218,6 +218,9 @@ export const SalesOrder = ObjectSchema.create({
         { field: 'contract_form', operator: 'eq', value: 'framework' },
         { field: 'status', operator: 'eq', value: 'activated' },
       ],
+      // No "Create new" in the picker: a contract created there is a Draft,
+      // which the order may not take.
+      allowCreate: false,
       relatedListColumns: ['order_number', 'name', 'status', 'order_date', 'total_price'],
     }),
 

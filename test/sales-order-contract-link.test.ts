@@ -123,6 +123,19 @@ describe('a person links an order only to an Activated multi-order contract of i
     expect(created.body.code).toBe('VALIDATION_FAILED');
   });
 
+  it('offers the same contracts in the picker, and no Create new there', () => {
+    // The form scopes the candidates by `dependsOn` (the account) AND these
+    // entries; measured in the console on 19.0.0-next.3 (hotcrm#2917): one
+    // query `["and",["contract_form","=","framework"],["status","=","activated"],["crm_account","=",…]]`.
+    const field = (SalesOrder.fields as Rec).crm_contract;
+    expect(field.dependsOn).toEqual(['crm_account']);
+    expect(field.lookupFilters).toEqual([
+      { field: 'contract_form', operator: 'eq', value: 'framework' },
+      { field: 'status', operator: 'eq', value: 'activated' },
+    ]);
+    expect(field.allowCreate).toBe(false);
+  });
+
   it('says why in every language the app ships', async () => {
     const at = await parties();
     const bad = await contractOf(at, 'framework', 'expired');
