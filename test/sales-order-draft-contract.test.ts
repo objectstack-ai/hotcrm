@@ -2,7 +2,7 @@
 
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
-import { ExpressionEngine } from '@objectstack/formula';
+import { ExpressionEngine, templateEngine } from '@objectstack/formula';
 import { DraftContractAction } from '../src/sales/actions/sales_order.actions';
 import { QuoteAcceptedContractDraftFlow } from '../src/revenue/flows/quote-accepted-contract-draft.flow';
 import { SalesOrderDraftContractFlow, SalesOrderDraftContractWriteFlow } from '../src/sales/flows/sales-order-draft-contract.flow';
@@ -172,6 +172,32 @@ describe('Draft Contract drafts the order\'s contract and names it on the order'
     expect(again.status).toBe('refused');
     expect(await verify.rows('crm_contract', { crm_opportunity: fixture.opportunity })).toHaveLength(1);
   });
+});
+
+describe('asks first, and says the contract exists once drafted (hotcrm#2914)', () => {
+  it('asks before drafting, naming the order and where the amount comes from', () => {
+    // The console's action runner shows `confirmText` before it starts the
+    // flow; Cancel starts no run, so nothing reaches the door unconfirmed.
+    const ask = templateEngine.evaluate<string>({ dialect: 'template', source: String(DraftContractAction.confirmText) } as never, {
+      record: { order_number: 'SO-0042' },
+    } as never);
+    expect(ask.ok, `draft_contract.confirmText did not render: ${JSON.stringify(ask)}`).toBe(true);
+    expect((ask as Rec).value).toBe('Draft a contract from order SO-0042? Its amount is taken from the order total.');
+  });
+
+  it('the result screen says the contract was created, and opens it from one link', async () => {
+    const { order } = await acceptedQuote();
+    const run = await draftContract(order.id);
+    expect(run.status, `the run: ${JSON.stringify(run.error ?? run.status)}`).toBe('paused');
+    const [contract] = await verify.rows('crm_contract', { crm_sales_order: order.id });
+    expect(contract, 'Draft Contract drafted nothing').toBeTruthy();
+    expect(run.screen?.title).toBe('Contract Created');
+    expect(String(run.screen?.description)).toContain('closing this window does not undo it');
+    const link = ((run.screen?.fields ?? []) as Rec[]).find((f) => f.name === 'contractLink');
+    expect(link, 'the result screen carries no contract link').toMatchObject({
+      label: 'Open Contract', type: 'record_link', reference: 'crm_contract', defaultValue: contract!.id,
+    });
+  }, 60_000);
 });
 
 describe('the same contract the automatic draft drafts', () => {

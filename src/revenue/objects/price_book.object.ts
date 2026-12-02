@@ -28,6 +28,9 @@ export const PriceBook = ObjectSchema.create({
   pluralLabel: 'Price Books',
   icon: 'book-open',
   color: 'amber',
+  // The record header draws one button (#2720 item 3): Add Products. Every
+  // other action of the price book is in the header's ⋯ menu.
+  actionLayout: { record: { pinned: ['add_price_book_products'] } },
   description: 'A named list of product prices: the standard list, a partner or regional tier, or a promotion',
 
   // ADR-0090 D1/D7: OWD is an authored decision. Like the product catalogue, a

@@ -124,7 +124,11 @@ export const commerce: Record<string, ObjectTranslationData> = {
   crm_sales_order: {
     // Draft Contract (#2558).
     _actions: {
-      draft_contract: { label: 'Redactar contrato' },
+      // Asks first (hotcrm#2914).
+      draft_contract: {
+        label: 'Redactar contrato',
+        confirmText: '¿Redactar un contrato a partir del pedido {{ record.order_number }}? Su importe se toma del total del pedido.',
+      },
       // Confirm / Complete / Cancel Order (#2716).
       confirm_sales_order: {
         label: 'Confirmar pedido',

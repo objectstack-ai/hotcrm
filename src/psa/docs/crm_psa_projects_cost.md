@@ -72,7 +72,7 @@ yet.
 - **Labor Cost** and **Expense Cost** add up the approved hours and expenses.
   **Actual Cost** is the two together.
 - **Budget Remaining** is the Approved Budget minus Actual Cost, and **Budget
-  Used %** is Actual Cost as a share of it; it passes 100 when the project has
+  Used %** is Actual Cost as a share of it; it passes 100% when the project has
   spent more than its budget.
 - **Gross Margin** is Planned Revenue minus Actual Cost.
 - **Approved to Bill** is the billable side of the same approved hours and

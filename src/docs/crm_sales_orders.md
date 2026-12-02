@@ -58,13 +58,17 @@ across restarts and upgrades.
 ## Drafting the contract
 
 A subscription or a project usually needs a contract; a product sale usually
-does not. **Draft Contract** on the order drafts it: a **Draft** contract typed
+does not. **Draft Contract** on the order asks first, then drafts it: a **Draft** contract typed
 *Subscription*, on a 12-month term starting today, at the order's total, named
 as the order is, with the order's account, contact, opportunity, owner and
 payment terms. Complete
 its term, dates and type before you activate it. The order then names the
 contract under **Contract**, and you get a **Contract drafted** notice with a
 link to it.
+
+Cancel at the question drafts nothing. Once you confirm, the contract exists:
+the window that follows says so and links to it under **Open Contract**, and
+closing that window does not undo the contract.
 
 The drafted contract is an **order contract** naming this order as its
 **Source Order**. Its value is the order's total and is never typed: while the

@@ -20,6 +20,11 @@ import { P } from '@objectstack/spec';
  * re-judges the contract and the status, so a REST trigger past the button is
  * refused the same way. The predicate is total: a page's first render holds
  * no status, which offers nothing.
+ *
+ * `confirmText` (hotcrm#2914): the action asks first, as Confirm Order does —
+ * the contract is written the moment the flow runs, so a stray click must not
+ * leave a draft behind. Cancel starts no run and writes nothing; the copy
+ * says where the amount comes from.
  */
 export const DraftContractAction: Action = {
   name: 'draft_contract',
@@ -31,6 +36,7 @@ export const DraftContractAction: Action = {
   locations: ['record_page'],
   visible: P`has(record.status) && record.status != "cancelled"
     && (!has(record.crm_contract) || record.crm_contract == null || record.crm_contract == "") && current_user.can("crm_sales_order", "edit")`,
+  confirmText: 'Draft a contract from order {{ record.order_number }}? Its amount is taken from the order total.',
   refreshAfter: true,
 };
 
