@@ -100,6 +100,9 @@ yet.
   payment plan is created and nothing is marked as billed, so trying again
   bills each hour and expense once. Two people running it at the same moment
   cannot bill the same hour twice: one run bills it, and the other is refused.
+  A very large backlog (roughly a thousand unbilled timesheets) can reach the
+  30-second limit a run has; nothing is left behind, and choosing an earlier
+  **Bill Up To** date bills it in parts.
 - **Undoing a run.** An administrator deletes its payment plan: its hours and
   expenses are no longer billed, and the next run takes them again. A sales
   rep or manager cannot delete a payment plan that billed time.

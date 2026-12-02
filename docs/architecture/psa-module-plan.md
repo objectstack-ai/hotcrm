@@ -396,7 +396,9 @@ the field never reaches it. The run is one platform transaction (`ctx.api.transa
 the probe's "no transaction" was a reading on 18.5.0): a failure midway or the sandbox's wall clock
 cutting a run off leaves no step and no stamp, and a retry bills each row once. A stamp lands only
 on a row still unbilled (the engine's predicate-path compare-and-set) and the rows on the step are
-counted before the commit, so two runs at once bill a row once: the second is refused. Measured on 19.0.0-next.3, where
+counted before the commit, so two runs at once bill a row once: the second is refused. On a driver
+without transactions the platform runs the callback with none, so the run is not atomic there;
+HotCRM's shipped SQL drivers both support transactions. Measured on 19.0.0-next.3, where
 objectstack#34899's fix is carried: deleting a billing step clears its rows' Billed On, so no Undo
 Billing was built; the engine clears them as the person deleting, so a sales rep or manager cannot
 delete a step that billed time and an administrator can. Not built here, and left to 3b: Billed and

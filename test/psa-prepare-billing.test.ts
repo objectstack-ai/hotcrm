@@ -301,7 +301,12 @@ describe('one transaction: a run that fails midway leaves nothing behind (hotcrm
     } finally {
       armed.failStampOf = undefined;
     }
-    expect([failed.status, failed.code], JSON.stringify(failed.body)).toEqual([409, 'CONFLICT']);
+    // Not a refusal of the action's own: the error leaves as it came, after
+    // the transaction has rolled back. A hook that throws a plain error is
+    // answered by the platform as its own 400 HOOK_ABORTED (measured), with
+    // the hook's sentence; it is no longer dressed up as a CONFLICT to retry.
+    expect([failed.status, failed.code], JSON.stringify(failed.body)).toEqual([400, 'HOOK_ABORTED']);
+    expect(failed.message).toBe('forced failure: this stamp is refused');
     expect(await stepsOf(project.id), 'no step').toEqual([]);
     for (const r of [e1, e2]) expect((await row('crm_time_entry', r.id)).crm_billing_milestone ?? null, 'no stamp').toBeNull();
     for (const r of [x1, x2]) expect((await row('crm_expense', r.id)).crm_billing_milestone ?? null, 'no stamp').toBeNull();

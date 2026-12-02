@@ -78,72 +78,70 @@ const PREPARE_BILLING_SOURCE = `
           if (page.length < PAGE) return rows;
         }
       };
-      const DECLARED = ['VALIDATION_FAILED', 'CONFLICT'];
+      // A refusal thrown inside (nothing to bill, a short count) leaves with its
+      // own code once the unit has rolled back; any other error is rethrown as
+      // it came, after the same rollback, and the platform answers it 500 with
+      // its cause in the log. Nothing is wrapped as a refusal it is not.
       let result = null;
-      try {
-        await ctx.api.transaction(async () => {
-          // What is taken: billable entries on the project's approved
-          // timesheets, and the project's approved billable expenses, dated up
-          // to the through date and on no step yet. Every read is keyed to the
-          // project.
-          const sheets = await all('crm_timesheet', { crm_project: id, status: 'approved' }, ['id']);
-          const entries = sheets.length ? await all('crm_time_entry', {
-            crm_timesheet: { $in: sheets.map((s) => String(s.id)) },
-            is_billable: true,
-            entry_date: { $lte: through },
-            crm_billing_milestone: null,
-          }, ['id', 'entry_date', 'bill_amount']) : [];
-          const expenses = await all('crm_expense', {
-            crm_project: id,
-            status: 'approved',
-            is_billable: true,
-            expense_date: { $lte: through },
-            crm_billing_milestone: null,
-          }, ['id', 'expense_date', 'amount']);
-          if (!entries.length && !expenses.length) {
-            throw Object.assign(new Error('prepare_billing: nothing to bill'), { code: 'VALIDATION_FAILED', reason: 'nothing_to_bill', params: { through: through } });
-          }
+      await ctx.api.transaction(async () => {
+        // What is taken: billable entries on the project's approved
+        // timesheets, and the project's approved billable expenses, dated up
+        // to the through date and on no step yet. Every read is keyed to the
+        // project.
+        const sheets = await all('crm_timesheet', { crm_project: id, status: 'approved' }, ['id']);
+        const entries = sheets.length ? await all('crm_time_entry', {
+          crm_timesheet: { $in: sheets.map((s) => String(s.id)) },
+          is_billable: true,
+          entry_date: { $lte: through },
+          crm_billing_milestone: null,
+        }, ['id', 'entry_date', 'bill_amount']) : [];
+        const expenses = await all('crm_expense', {
+          crm_project: id,
+          status: 'approved',
+          is_billable: true,
+          expense_date: { $lte: through },
+          crm_billing_milestone: null,
+        }, ['id', 'expense_date', 'amount']);
+        if (!entries.length && !expenses.length) {
+          throw Object.assign(new Error('prepare_billing: nothing to bill'), { code: 'VALIDATION_FAILED', reason: 'nothing_to_bill', params: { through: through } });
+        }
 
-          // One step for the run. Its name is the project number and the dates
-          // it covers, which read the same in every language (a script body is
-          // given no locale). Planned for today: it is ready to bill now.
-          const dates = entries.map((r) => day(r.entry_date)).concat(expenses.map((r) => day(r.expense_date))).filter(Boolean).sort();
-          const from = dates.length ? dates[0] : through;
-          const label = String(project.project_number || project.name || '');
-          const total = round2(entries.reduce((s, r) => s + num(r.bill_amount), 0) + expenses.reduce((s, r) => s + num(r.amount), 0));
-          const step = { name: label + ' ' + (from === through ? through : from + ' – ' + through), crm_project: id, planned_amount: total, planned_date: new Date().toISOString().slice(0, 10) };
-          if (refOf(source.crm_account)) step.crm_account = refOf(source.crm_account);
-          if (orderId) step.crm_sales_order = orderId;
-          else step.crm_contract = contractId;
-          const made = await ctx.api.object('crm_billing_milestone').insert(step);
-          const stepId = refOf(made && made.id);
+        // One step for the run. Its name is the project number and the dates
+        // it covers, which read the same in every language (a script body is
+        // given no locale). Planned for today: it is ready to bill now.
+        const dates = entries.map((r) => day(r.entry_date)).concat(expenses.map((r) => day(r.expense_date))).filter(Boolean).sort();
+        const from = dates.length ? dates[0] : through;
+        const label = String(project.project_number || project.name || '');
+        const total = round2(entries.reduce((s, r) => s + num(r.bill_amount), 0) + expenses.reduce((s, r) => s + num(r.amount), 0));
+        const step = { name: label + ' ' + (from === through ? through : from + ' – ' + through), crm_project: id, planned_amount: total, planned_date: new Date().toISOString().slice(0, 10) };
+        if (refOf(source.crm_account)) step.crm_account = refOf(source.crm_account);
+        if (orderId) step.crm_sales_order = orderId;
+        else step.crm_contract = contractId;
+        const made = await ctx.api.object('crm_billing_milestone').insert(step);
+        const stepId = refOf(made && made.id);
 
-          // Each stamp lands only on a row still unbilled: another run that
-          // took the same row first leaves it out. Then the rows on this step
-          // are counted; a count short of what was summed means another run
-          // billed some of them, and the whole run is rolled back and refused
-          // rather than bill a row twice or a total that is not on its rows.
-          // The predicate path (multi) is the engine's compare-and-set: it
-          // writes only the rows matching every key, Billed On still empty
-          // included; a by-id update would ignore that key.
-          const stamp = async (object, rows) => {
-            for (let i = 0; i < rows.length; i += PAGE) {
-              const ids = rows.slice(i, i + PAGE).map((r) => String(r.id));
-              await ctx.api.object(object).update({ crm_billing_milestone: stepId }, { where: { id: { $in: ids }, crm_billing_milestone: null }, multi: true });
-            }
-            return rows.length ? await ctx.api.object(object).count({ where: { crm_billing_milestone: stepId } }) : 0;
-          };
-          const stampedEntries = await stamp('crm_time_entry', entries);
-          const stampedExpenses = await stamp('crm_expense', expenses);
-          if (stampedEntries !== entries.length || stampedExpenses !== expenses.length) {
-            throw Object.assign(new Error('prepare_billing: another run billed some of these rows first'), { code: 'CONFLICT' });
+        // Each stamp lands only on a row still unbilled: another run that
+        // took the same row first leaves it out. Then the rows on this step
+        // are counted; a count short of what was summed means another run
+        // billed some of them, and the whole run is rolled back and refused
+        // rather than bill a row twice or a total that is not on its rows.
+        // The predicate path (multi) is the engine's compare-and-set: it
+        // writes only the rows matching every key, Billed On still empty
+        // included; a by-id update would ignore that key.
+        const stamp = async (object, rows) => {
+          for (let i = 0; i < rows.length; i += PAGE) {
+            const ids = rows.slice(i, i + PAGE).map((r) => String(r.id));
+            await ctx.api.object(object).update({ crm_billing_milestone: stepId }, { where: { id: { $in: ids }, crm_billing_milestone: null }, multi: true });
           }
-          result = { id: stepId, amount: total, time_entries: entries.length, expenses: expenses.length };
-        });
-      } catch (e) {
-        if (e && DECLARED.includes(e.code)) throw e;
-        throw Object.assign(new Error('prepare_billing: the run failed and was rolled back: ' + String(e && e.message)), { code: 'CONFLICT' });
-      }
+          return rows.length ? await ctx.api.object(object).count({ where: { crm_billing_milestone: stepId } }) : 0;
+        };
+        const stampedEntries = await stamp('crm_time_entry', entries);
+        const stampedExpenses = await stamp('crm_expense', expenses);
+        if (stampedEntries !== entries.length || stampedExpenses !== expenses.length) {
+          throw Object.assign(new Error('prepare_billing: another run billed some of these rows first'), { code: 'CONFLICT' });
+        }
+        result = { id: stepId, amount: total, time_entries: entries.length, expenses: expenses.length };
+      });
       return result;
 `;
 
