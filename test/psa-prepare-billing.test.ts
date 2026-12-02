@@ -1,8 +1,8 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
-import { hotcrmStack, signUpPerson, systemInsert, type Person } from './helpers/verify-stack';
+import { flowRuns, hotcrmStack, signUpPerson, systemInsert, type Person } from './helpers/verify-stack';
 
 /**
  * Prepare Billing (hotcrm#2621, Project Delivery phase 3 step 3a): a
@@ -364,6 +364,63 @@ describe('who runs it (hotcrm#2621)', () => {
     const run = await prepare(project.id, '2026-03-08', token());
     expect(run.status, JSON.stringify(run.body)).toBe(200);
     expect((await stepsOf(project.id)).map((st) => st.planned_amount)).toEqual([300]);
+  });
+});
+
+describe('the order\'s total moving leaves a billing step alone (ruling B1 on hotcrm#2926)', () => {
+  const settle = (check: () => Promise<void>): Promise<void> => vi.waitFor(check, { timeout: 15_000, interval: 100 });
+  const asAdmin = (object: string, op: 'insert' | 'update', doc: Rec): Promise<Rec> => verify.hooks.run(object, op, doc, { as: admin });
+  /** An order written as Confirmed (an import: no step is generated for it) at 10,000. */
+  const confirmedOrder = async (): Promise<Rec> => {
+    const [account] = await verify.rows('crm_account', {});
+    return asAdmin('crm_sales_order', 'insert', {
+      name: `Billed order ${++k}`, crm_account: account!.id, status: 'confirmed', order_date: '2026-03-01', subtotal: 10_000, payment_terms: 'net_30',
+    });
+  };
+  /** The order's total to 12,000, the way a rep corrects one: back to Draft, then the amount. */
+  const raiseTotal = async (orderId: string): Promise<void> => {
+    await asAdmin('crm_sales_order', 'update', { id: orderId, status: 'draft' });
+    await asAdmin('crm_sales_order', 'update', { id: orderId, subtotal: 12_000 });
+    await settle(async () => expect(await flowRuns(verify, 'sales_order_amount_plan_step', orderId)).toHaveLength(1));
+  };
+
+  it('the reviewer\'s case: a 300 billing step, the only step of its order, stays 300 when the total goes from 10,000 to 12,000', async () => {
+    const order = await confirmedOrder();
+    expect(await verify.rows('crm_billing_milestone', { crm_sales_order: order.id }), 'fixture: an imported Confirmed order has no step').toEqual([]);
+    const project = await verify.hooks.run('crm_project', 'insert', {
+      name: `Billed on order ${++k}`, kind: 'delivery', billing_type: 'time_and_materials', crm_account: order.crm_account, crm_sales_order: order.id,
+    }, { as: pm.token });
+    await verify.hooks.run('crm_project_member', 'insert', { crm_project: project.id, person: pm.id, responsibility: 'project_manager', rate_card: rate.id }, { as: pm.token });
+    await verify.hooks.run('crm_project_member', 'insert', { crm_project: project.id, person: member.id, responsibility: 'consultant', rate_card: rate.id }, { as: pm.token });
+    const sheet = await systemInsert(verify, 'crm_timesheet', {
+      owner_id: member.id, crm_project: project.id, period_start: '2026-03-02', period_end: '2026-03-08', status: 'approved',
+    });
+    await entry(sheet, '2026-03-02', 2);
+    expect((await prepare(project.id, '2026-03-08', pm.token)).status).toBe(200);
+    const [step] = await stepsOf(project.id);
+    expect([step!.planned_amount, step!.origin, step!.crm_sales_order]).toEqual([300, 'billing', order.id]);
+
+    await raiseTotal(order.id);
+    expect((await row('crm_billing_milestone', step!.id)).planned_amount, 'the billed total stays the rows\' total').toBe(300);
+    expect((await row('crm_sales_order', order.id)).plan_differs, 'the order says its plan differs').toBe(true);
+  });
+
+  it('control: a sole step typed by hand still follows the total, and a generated one says where it came from', async () => {
+    const order = await confirmedOrder();
+    const manual = await asAdmin('crm_billing_milestone', 'insert', {
+      name: `Advance ${++k}`, crm_sales_order: order.id, planned_amount: 300, planned_date: '2026-03-31',
+    });
+    expect((await row('crm_billing_milestone', manual.id)).origin).toBe('manual');
+    await raiseTotal(order.id);
+    await settle(async () => expect((await row('crm_billing_milestone', manual.id)).planned_amount).toBe(12_000));
+
+    const [account] = await verify.rows('crm_account', {});
+    const fresh = await asAdmin('crm_sales_order', 'insert', {
+      name: `Confirmed by hand ${++k}`, crm_account: account!.id, status: 'draft', order_date: '2026-03-01', subtotal: 5_000, payment_terms: 'net_30',
+    });
+    await asAdmin('crm_sales_order', 'update', { id: fresh.id, status: 'confirmed' });
+    await settle(async () => expect(await verify.rows('crm_billing_milestone', { crm_sales_order: fresh.id })).toHaveLength(1));
+    expect((await verify.rows('crm_billing_milestone', { crm_sales_order: fresh.id }))[0]!.origin).toBe('order_confirmation');
   });
 });
 

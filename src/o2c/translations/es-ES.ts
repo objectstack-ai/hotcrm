@@ -115,6 +115,15 @@ export const esES: TranslationData = {
           label: 'Fecha de aceptación',
           help: 'Para un paso que se cobra a la aceptación: el día en que el cliente lo dio por aceptado.',
         },
+        origin: {
+          label: 'Creado desde',
+          help: 'Cómo se creó el paso: a mano, al confirmarse su pedido o por una facturación del trabajo entregado.',
+          options: {
+            manual: 'A mano',
+            order_confirmation: 'Confirmación del pedido',
+            billing: 'Facturación',
+          },
+        },
         received_amount: {
           label: 'Cobrado',
         },

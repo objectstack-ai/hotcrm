@@ -398,7 +398,16 @@ cutting a run off leaves no step and no stamp, and a retry bills each row once. 
 on a row still unbilled (the engine's predicate-path compare-and-set) and the rows on the step are
 counted before the commit, so two runs at once bill a row once: the second is refused. On a driver
 without transactions the platform runs the callback with none, so the run is not atomic there;
-HotCRM's shipped SQL drivers both support transactions. Measured on 19.0.0-next.3, where
+HotCRM's shipped SQL drivers both support transactions.
+
+**Ruled 2026-12-02 on PR #2926** (the maintainer, verbatim: 「B 选 B1，C 接受」). B1: a plan step carries
+Order to Cash's own **Created From** (`origin`: manual, order_confirmation, billing); Prepare
+Billing writes `billing`, the confirmation flow `order_confirmation`, and
+`sales_order_amount_plan_step` leaves a lone `billing` step alone when the order's total changes.
+Order to Cash reads only its own field, so the dependency stays PSA → Order to Cash. C: on an
+order confirmed with its automatic full-amount step, billing steps are added beside it and the
+order shows *Payment Plan Differs*; accepted for 3a, documented, and revisited before 3b
+([hotcrm#2622](https://github.com/objectstack-ai/hotcrm/issues/2622)). Measured on 19.0.0-next.3, where
 objectstack#34899's fix is carried: deleting a billing step clears its rows' Billed On, so no Undo
 Billing was built; the engine clears them as the person deleting, so a sales rep or manager cannot
 delete a step that billed time and an administrator can. Not built here, and left to 3b: Billed and

@@ -498,6 +498,14 @@ grant. Its hooks run on that step as on any other: the row stamp takes the accou
 or the contract. The 2026-11-26 ruling stands: an invoice hangs on no plan step, so finance records
 the payment against the billing step and the invoice against the order or contract.
 
+Ruled 2026-12-02 on PR #2926, 「B 选 B1，C 接受」: a plan step carries this module's own **Created
+From** (`origin`: manual, order_confirmation, billing; read-only to people, empty on older rows,
+which count as manual). The confirmation flow writes `order_confirmation`, a billing run writes
+`billing`, and `sales_order_amount_plan_step` no longer moves a lone `billing` step to the order's
+new total. The step stays a forecast. C: an order confirmed with its automatic step keeps it
+beside the billing steps, and shows *Payment Plan Differs*, until the rule is revisited before
+hotcrm#2622.
+
 ## Upstream asks
 
 - **Per-tenant enablement of a module inside an App** (or the inter-App dependencies ADR-0019

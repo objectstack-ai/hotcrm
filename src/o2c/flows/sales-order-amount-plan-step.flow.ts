@@ -11,7 +11,10 @@ type Flow = Automation.Flow;
  *
  * - and the order has exactly one plan step and nothing has been received on
  *   it, that step's Planned Amount becomes the new total (the generated step,
- *   `./sales-order-confirmed-plan-step.flow.ts`, is the usual case);
+ *   `./sales-order-confirmed-plan-step.flow.ts`, is the usual case),
+ *   unless that step was written by a billing run (its Created From is
+ *   `billing`; the maintainer's ruling B1 on hotcrm#2926): its amount is the
+ *   total of the time and expenses billed on it, so it is left as it is;
  * - otherwise the plan is the rep's and is left alone: the order shows
  *   *Payment Plan Differs* while the plan's total is not the order's
  *   (`../extensions/sales-order.extension.ts`), the notice the ruling asks
@@ -94,12 +97,14 @@ export const SalesOrderAmountPlanStepFlow: Flow = {
     { id: 'e2', source: 'find_steps', target: 'get_step', type: 'conditional', condition: P`has(vars.orderSteps) && vars.orderSteps != null && size(vars.orderSteps) == 1`, label: 'One step' },
     { id: 'e3', source: 'find_steps', target: 'end', type: 'conditional', condition: P`!has(vars.orderSteps) || vars.orderSteps == null || size(vars.orderSteps) != 1`, label: 'None, or several' },
     {
-      id: 'e6', source: 'get_step', target: 'get_order', type: 'conditional', label: 'Nothing received',
-      condition: P`has(vars.loneStep) && vars.loneStep != null && (!has(vars.loneStep.received_amount) || vars.loneStep.received_amount == null || double(vars.loneStep.received_amount) == 0.0)`,
+      id: 'e6', source: 'get_step', target: 'get_order', type: 'conditional', label: 'Nothing received, not a billing run',
+      condition: P`has(vars.loneStep) && vars.loneStep != null && (!has(vars.loneStep.received_amount) || vars.loneStep.received_amount == null || double(vars.loneStep.received_amount) == 0.0)
+        && !(has(vars.loneStep.origin) && vars.loneStep.origin == "billing")`,
     },
     {
-      id: 'e7', source: 'get_step', target: 'end', type: 'conditional', label: 'Something received',
-      condition: P`!has(vars.loneStep) || vars.loneStep == null || (has(vars.loneStep.received_amount) && vars.loneStep.received_amount != null && double(vars.loneStep.received_amount) != 0.0)`,
+      id: 'e7', source: 'get_step', target: 'end', type: 'conditional', label: 'Something received, or a billing run',
+      condition: P`!has(vars.loneStep) || vars.loneStep == null || (has(vars.loneStep.received_amount) && vars.loneStep.received_amount != null && double(vars.loneStep.received_amount) != 0.0)
+        || (has(vars.loneStep.origin) && vars.loneStep.origin == "billing")`,
     },
     { id: 'e4', source: 'get_order', target: 'update_step', type: 'default' },
     { id: 'e5', source: 'update_step', target: 'end', type: 'default' },

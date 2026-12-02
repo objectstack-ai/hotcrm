@@ -40,6 +40,15 @@ export const en: TranslationData = {
           label: 'Accepted Date',
           help: 'For a step paid on acceptance: the day the customer signed it off.',
         },
+        origin: {
+          label: 'Created From',
+          help: 'How the step was made: by hand, when its order was confirmed, or by a billing run for delivered work.',
+          options: {
+            manual: 'By Hand',
+            order_confirmation: 'Order Confirmation',
+            billing: 'Billing Run',
+          },
+        },
         received_amount: {
           label: 'Received',
         },

@@ -113,7 +113,7 @@ const PREPARE_BILLING_SOURCE = `
         const from = dates.length ? dates[0] : through;
         const label = String(project.project_number || project.name || '');
         const total = round2(entries.reduce((s, r) => s + num(r.bill_amount), 0) + expenses.reduce((s, r) => s + num(r.amount), 0));
-        const step = { name: label + ' ' + (from === through ? through : from + ' – ' + through), crm_project: id, planned_amount: total, planned_date: new Date().toISOString().slice(0, 10) };
+        const step = { name: label + ' ' + (from === through ? through : from + ' – ' + through), crm_project: id, origin: 'billing', planned_amount: total, planned_date: new Date().toISOString().slice(0, 10) };
         if (refOf(source.crm_account)) step.crm_account = refOf(source.crm_account);
         if (orderId) step.crm_sales_order = orderId;
         else step.crm_contract = contractId;

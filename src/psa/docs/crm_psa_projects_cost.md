@@ -103,6 +103,12 @@ yet.
   A very large backlog (roughly a thousand unbilled timesheets) can reach the
   30-second limit a run has; nothing is left behind, and choosing an earlier
   **Bill Up To** date bills it in parts.
+- **Beside the order's own plan.** A billing payment plan reads *Billing Run*
+  in **Created From** and keeps its amount when the order's total changes. On
+  an order that was confirmed with an automatic full-amount payment plan,
+  billing payment plans are added beside it, so the order shows **Payment Plan
+  Differs**; this rule will be revisited before Billed and Not Yet Billed come
+  to the project.
 - **Undoing a run.** An administrator deletes its payment plan: its hours and
   expenses are no longer billed, and the next run takes them again. A sales
   rep or manager cannot delete a payment plan that billed time.

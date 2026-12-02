@@ -115,6 +115,15 @@ export const jaJP: TranslationData = {
           label: '検収日',
           help: '検収時払いのステップ：顧客が検収した日。',
         },
+        origin: {
+          label: '作成元',
+          help: 'このステップの作成方法：手入力、受注確定時の自動作成、または納品済み作業の請求処理。',
+          options: {
+            manual: '手入力',
+            order_confirmation: '受注確定',
+            billing: '請求処理',
+          },
+        },
         received_amount: {
           label: '入金済',
         },
