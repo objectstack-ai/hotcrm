@@ -27,13 +27,15 @@ let member: Person;
 let finance: Person;
 let manager: Person;
 let controller: Person;
+let director: Person;
+let pmo: Person;
 let rate: Rec;
 let k = 0;
 
 const O2C = 'app.objectstack.hotcrm.o2c';
 const FAIL_PACKAGE = 'test.psa-prepare-billing';
-/** Arms the failure the "no transaction" cases force: the stamp of this expense is refused. */
-const armed: { failStampOf?: string } = {};
+/** Arms the failure the transaction case forces: the stamp of this expense is refused. */
+const armed: { failStampOf?: string; steal?: { project: string; row: string; to: string } } = {};
 
 beforeAll(async () => {
   verify = await hotcrmStack();
@@ -53,6 +55,12 @@ beforeAll(async () => {
   controller = await signUpPerson(verify, 'controller@psa-prepare-billing.test', {
     name: 'Billing Controller', positions: ['crm_finance_controller'], permissionSets: ['finance_controller'],
   });
+  director = await signUpPerson(verify, 'director@psa-prepare-billing.test', {
+    name: 'Billing Director', positions: ['crm_project_director'], permissionSets: ['project_manager', 'finance_controller'],
+  });
+  pmo = await signUpPerson(verify, 'pmo@psa-prepare-billing.test', {
+    name: 'Billing PMO', positions: ['crm_pmo'], permissionSets: ['project_manager', 'finance_controller'],
+  });
   rate = await verify.hooks.run('crm_rate_card', 'insert', {
     name: `Billing Consultant ${++k}`, seniority: 'senior', unit: 'hour', cost_rate: 60, bill_rate: 150,
   }, { as: admin });
@@ -65,6 +73,16 @@ beforeAll(async () => {
     if (!armed.failStampOf || id !== armed.failStampOf || !data?.crm_billing_milestone) return;
     throw new Error('forced failure: this stamp is refused');
   }, { object: 'crm_expense', priority: 10, packageId: FAIL_PACKAGE });
+  // Another run taking a row first, inside this run's unit: once the run has
+  // read its rows and written its step, the armed row is stamped onto another
+  // step by a write that rides the run's own context.
+  ql.registerHook('afterInsert', async (ctx: Rec) => {
+    const data = ctx.input?.data ?? ctx.input;
+    const steal = armed.steal;
+    if (!steal || (data?.crm_project ?? ctx.result?.crm_project) !== steal.project) return;
+    armed.steal = undefined;
+    await ql.update('crm_time_entry', { id: steal.row, crm_billing_milestone: steal.to }, { where: { id: steal.row }, context: ctx.input?.options?.context ?? { isSystem: true } });
+  }, { object: 'crm_billing_milestone', priority: 10, packageId: FAIL_PACKAGE });
 }, 180_000);
 
 afterAll(async () => {
@@ -200,9 +218,12 @@ describe('who may bill, and who sees what was billed (hotcrm#2621)', () => {
   it('a project member is not shown the action and cannot run it, and does not see the billed-on field', async () => {
     const { project, approved } = await billableProject();
     const e = await entry(approved, '2026-03-02', 1);
-    // The platform withholds an action from a caller who may not read what it
-    // names (ADR-0106 D1): a member reads no plan step, so the action is not
-    // listed for them and the door answers it as an unknown name.
+    // Measured: `/meta/action` does not serve the action to a member. An
+    // action the `/meta` projection does not show a caller is one that caller
+    // cannot run, and every run door answers it as an unknown name, 404
+    // (objectstack `packages/runtime/src/action-run-visibility.ts`, the rule
+    // it cites as ADR-0106 D1). Which of the action's references the member's
+    // projection drops is the platform's to decide, so it is not pinned here.
     const listed = async (token: string): Promise<boolean> => {
       const body = (await (await verify.apiAs(token, 'GET', '/meta/action')).json()) as Rec;
       const data = (body.data ?? body) as Rec;
@@ -266,7 +287,7 @@ describe('who may bill, and who sees what was billed (hotcrm#2621)', () => {
   });
 });
 
-describe('no transaction: a run that fails midway leaves nothing behind (hotcrm#2621)', () => {
+describe('one transaction: a run that fails midway leaves nothing behind (hotcrm#2621)', () => {
   it('a forced failure after the hours are stamped leaves no step and no stamp, and the next run bills each row once', async () => {
     const { project, approved } = await billableProject();
     const e1 = await entry(approved, '2026-03-02', 2);
@@ -291,6 +312,53 @@ describe('no transaction: a run that fails midway leaves nothing behind (hotcrm#
     expect(steps.map((s) => s.planned_amount), 'each row billed once: 4 h at 150 plus 100').toEqual([700]);
     for (const r of [e1, e2]) expect((await row('crm_time_entry', r.id)).crm_billing_milestone).toBe(steps[0]!.id);
     for (const r of [x1, x2]) expect((await row('crm_expense', r.id)).crm_billing_milestone).toBe(steps[0]!.id);
+  });
+});
+
+describe('two runs at the same time (hotcrm#2621)', () => {
+  it('six hours at 150, two clicks at once: exactly one 900 step, and the other run is refused', async () => {
+    const { project, approved } = await billableProject();
+    const rows: Rec[] = [];
+    for (let d = 2; d <= 7; d++) rows.push(await entry(approved, `2026-03-0${d}`, 1));
+    const runs = await Promise.all([prepare(project.id, '2026-03-08', pm.token), prepare(project.id, '2026-03-08', pm.token)]);
+    const statuses = runs.map((r) => `${r.status} ${r.code ?? ''}`.trim()).sort();
+    expect(runs.filter((r) => r.status === 200), JSON.stringify(runs.map((r) => r.body))).toHaveLength(1);
+    const loser = runs.find((r) => r.status !== 200)!;
+    expect([[409, 'CONFLICT'], [400, 'VALIDATION_FAILED']], statuses.join(' | ')).toContainEqual([loser.status, loser.code]);
+    const steps = await stepsOf(project.id);
+    expect(steps.map((st) => st.planned_amount), 'one step, each hour once').toEqual([900]);
+    for (const r of rows) expect((await row('crm_time_entry', r.id)).crm_billing_milestone).toBe(steps[0]!.id);
+  });
+
+  it('a row another run billed between the read and the stamp: the stamps fall short of the rows summed, so the run is refused and rolled back', async () => {
+    const { project, approved } = await billableProject();
+    const rows: Rec[] = [];
+    for (let d = 2; d <= 4; d++) rows.push(await entry(approved, `2026-03-0${d}`, 1));
+    const [elsewhere] = await verify.rows('crm_billing_milestone', {});
+    armed.steal = { project: project.id, row: rows[1]!.id, to: elsewhere!.id };
+    let run;
+    try {
+      run = await prepare(project.id, '2026-03-08', pm.token);
+    } finally {
+      armed.steal = undefined;
+    }
+    expect([run.status, run.code], JSON.stringify(run.body)).toEqual([409, 'CONFLICT']);
+    expect(await stepsOf(project.id), 'no step').toEqual([]);
+    for (const r of rows) expect((await row('crm_time_entry', r.id)).crm_billing_milestone ?? null, 'rolled back, the other write with it').toBeNull();
+  });
+});
+
+describe('who runs it (hotcrm#2621)', () => {
+  it.each([
+    ['a project director', () => director.token],
+    ['the PMO', () => pmo.token],
+    ['an administrator', () => admin],
+  ])('%s, who does not manage the project, bills it', async (_who, token) => {
+    const { project, approved } = await billableProject();
+    await entry(approved, '2026-03-02', 2);
+    const run = await prepare(project.id, '2026-03-08', token());
+    expect(run.status, JSON.stringify(run.body)).toBe(200);
+    expect((await stepsOf(project.id)).map((st) => st.planned_amount)).toEqual([300]);
   });
 });
 

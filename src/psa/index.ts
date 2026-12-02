@@ -126,11 +126,11 @@ export const createHotCrmPsaStack = (
     type: 'module',
     description: 'HotCRM project delivery module — projects, staffing, time, expenses and delivery margin.',
     engines: { protocol: '^19.0.0-next.2' },
-    // The App package this module extends, and the expense module whose
-    // `crm_expense` it extends with the project (hotcrm#2556) — the one
-    // add-on → add-on edge `module-split-plan.md` item 18 allows; item 10
-    // stands for every other add-on. No dependency on Order to Cash: how the
-    // two connect is decided in phase 3 (ruling 4).
+    // The App package this module extends; the expense module whose
+    // `crm_expense` it extends with the project (hotcrm#2556), the add-on →
+    // add-on edge `module-split-plan.md` item 18 allows; and Order to Cash,
+    // whose plan step it bills time and expenses on (hotcrm#2621, phase 3, the
+    // second edge, item 21). Item 10 stands for every other add-on.
     dependencies: {
       'app.objectstack.hotcrm': '^7.0.1',
       'app.objectstack.hotcrm.expense': '^7.0.1',
@@ -149,8 +149,9 @@ export const createHotCrmPsaStack = (
   objects: [
     Project, ProjectBudget, ProjectBudgetLine, ProjectMember, ProjectTask, RateCard, Timesheet, TimeEntry,
   ],
-  // The expense's Project field (hotcrm#2556), and where the projects sit among
-  // the opportunity's and order's tabs (hotcrm#2742); see each extension's note.
+  // The expense's Project field (hotcrm#2556), the plan step's Project and the
+  // expense's Billed On (hotcrm#2621), and where the projects sit among the
+  // opportunity's and order's tabs (hotcrm#2742); see each extension's note.
   objectExtensions: [...ExpenseProjectExtensions, ...BillingExtensions, ...RecordTabPlacements],
   hooks: psaHooks,
   views: [

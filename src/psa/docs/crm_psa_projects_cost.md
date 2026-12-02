@@ -96,8 +96,10 @@ yet.
 - **When it refuses.** A project with neither an order nor a contract (link
   one first); nothing new to bill up to that day; a **Non-billable** project;
   Order to Cash turned off. A refused run writes nothing.
-- **A failed run takes itself back.** If a run fails halfway, its payment plan
-  and its marks are removed, so trying again bills each hour and expense once.
+- **A run is all or nothing.** If a run fails or runs out of time, no
+  payment plan is created and nothing is marked as billed, so trying again
+  bills each hour and expense once. Two people running it at the same moment
+  cannot bill the same hour twice: one run bills it, and the other is refused.
 - **Undoing a run.** An administrator deletes its payment plan: its hours and
   expenses are no longer billed, and the next run takes them again. A sales
   rep or manager cannot delete a payment plan that billed time.

@@ -56,6 +56,9 @@ export const Project = ObjectSchema.create({
   pluralLabel: 'Projects',
   icon: 'briefcase',
   color: 'teal',
+  // The record header draws one button (#2720 item 3): Prepare Billing
+  // (hotcrm#2621), shown only to the people who may bill the project.
+  actionLayout: { record: { pinned: ['prepare_billing'] } },
   description: 'A customer engagement the delivery team runs, with its staffing, time, expenses, cost and margin',
 
   sharingModel: 'private',

@@ -64,9 +64,11 @@ const PREPARE_BILLING_SOURCE = `
         throw Object.assign(new Error('prepare_billing: Order to Cash is disabled'), { code: 'VALIDATION_FAILED', reason: 'o2c_off' });
       }
 
-      // What is taken: billable entries on the project's approved timesheets,
-      // and the project's approved billable expenses, dated up to the through
-      // date and on no step yet. Every read is keyed to the project.
+      // One platform transaction for the whole run (ctx.api.transaction):
+      // the reads of what is unbilled, the step, and every stamp commit
+      // together or not at all. A failure midway, a refusal below, or the
+      // sandbox's wall clock cutting the run off rolls all of it back, so no
+      // step and no stamp is left and a retry bills each row once.
       const PAGE = 200;
       const all = async (object, where, fields) => {
         const rows = [];
@@ -76,60 +78,73 @@ const PREPARE_BILLING_SOURCE = `
           if (page.length < PAGE) return rows;
         }
       };
-      const sheets = await all('crm_timesheet', { crm_project: id, status: 'approved' }, ['id']);
-      const entries = sheets.length ? await all('crm_time_entry', {
-        crm_timesheet: { $in: sheets.map((s) => String(s.id)) },
-        is_billable: true,
-        entry_date: { $lte: through },
-        crm_billing_milestone: null,
-      }, ['id', 'entry_date', 'bill_amount']) : [];
-      const expenses = await all('crm_expense', {
-        crm_project: id,
-        status: 'approved',
-        is_billable: true,
-        expense_date: { $lte: through },
-        crm_billing_milestone: null,
-      }, ['id', 'expense_date', 'amount']);
-      if (!entries.length && !expenses.length) {
-        throw Object.assign(new Error('prepare_billing: nothing to bill'), { code: 'VALIDATION_FAILED', reason: 'nothing_to_bill', params: { through: through } });
-      }
-
-      // One step for the run. Its name is the project number and the dates it
-      // covers, which read the same in every language (a script body is given
-      // no locale). Planned for today: it is ready to bill now.
-      const dates = entries.map((r) => day(r.entry_date)).concat(expenses.map((r) => day(r.expense_date))).filter(Boolean).sort();
-      const from = dates.length ? dates[0] : through;
-      const label = String(project.project_number || project.name || '');
-      const total = round2(entries.reduce((s, r) => s + num(r.bill_amount), 0) + expenses.reduce((s, r) => s + num(r.amount), 0));
-      const step = { name: label + ' ' + (from === through ? through : from + ' – ' + through), crm_project: id, planned_amount: total, planned_date: new Date().toISOString().slice(0, 10) };
-      if (refOf(source.crm_account)) step.crm_account = refOf(source.crm_account);
-      if (orderId) step.crm_sales_order = orderId;
-      else step.crm_contract = contractId;
-      const M = ctx.api.object('crm_billing_milestone');
-      const made = await M.insert(step);
-      const stepId = refOf(made && made.id);
-
-      // No transaction: each stamp is its own write. A run that fails midway
-      // takes back what it wrote (the stamps, then the step) and refuses, so a
-      // retry finds every row unbilled and bills each once.
-      const stamped = [];
+      const DECLARED = ['VALIDATION_FAILED', 'CONFLICT'];
+      let result = null;
       try {
-        for (const r of entries) {
-          await ctx.api.object('crm_time_entry').update({ id: String(r.id), crm_billing_milestone: stepId }, { where: { id: String(r.id) } });
-          stamped.push(['crm_time_entry', String(r.id)]);
-        }
-        for (const r of expenses) {
-          await ctx.api.object('crm_expense').update({ id: String(r.id), crm_billing_milestone: stepId }, { where: { id: String(r.id) } });
-          stamped.push(['crm_expense', String(r.id)]);
-        }
+        await ctx.api.transaction(async () => {
+          // What is taken: billable entries on the project's approved
+          // timesheets, and the project's approved billable expenses, dated up
+          // to the through date and on no step yet. Every read is keyed to the
+          // project.
+          const sheets = await all('crm_timesheet', { crm_project: id, status: 'approved' }, ['id']);
+          const entries = sheets.length ? await all('crm_time_entry', {
+            crm_timesheet: { $in: sheets.map((s) => String(s.id)) },
+            is_billable: true,
+            entry_date: { $lte: through },
+            crm_billing_milestone: null,
+          }, ['id', 'entry_date', 'bill_amount']) : [];
+          const expenses = await all('crm_expense', {
+            crm_project: id,
+            status: 'approved',
+            is_billable: true,
+            expense_date: { $lte: through },
+            crm_billing_milestone: null,
+          }, ['id', 'expense_date', 'amount']);
+          if (!entries.length && !expenses.length) {
+            throw Object.assign(new Error('prepare_billing: nothing to bill'), { code: 'VALIDATION_FAILED', reason: 'nothing_to_bill', params: { through: through } });
+          }
+
+          // One step for the run. Its name is the project number and the dates
+          // it covers, which read the same in every language (a script body is
+          // given no locale). Planned for today: it is ready to bill now.
+          const dates = entries.map((r) => day(r.entry_date)).concat(expenses.map((r) => day(r.expense_date))).filter(Boolean).sort();
+          const from = dates.length ? dates[0] : through;
+          const label = String(project.project_number || project.name || '');
+          const total = round2(entries.reduce((s, r) => s + num(r.bill_amount), 0) + expenses.reduce((s, r) => s + num(r.amount), 0));
+          const step = { name: label + ' ' + (from === through ? through : from + ' – ' + through), crm_project: id, planned_amount: total, planned_date: new Date().toISOString().slice(0, 10) };
+          if (refOf(source.crm_account)) step.crm_account = refOf(source.crm_account);
+          if (orderId) step.crm_sales_order = orderId;
+          else step.crm_contract = contractId;
+          const made = await ctx.api.object('crm_billing_milestone').insert(step);
+          const stepId = refOf(made && made.id);
+
+          // Each stamp lands only on a row still unbilled: another run that
+          // took the same row first leaves it out. Then the rows on this step
+          // are counted; a count short of what was summed means another run
+          // billed some of them, and the whole run is rolled back and refused
+          // rather than bill a row twice or a total that is not on its rows.
+          // The predicate path (multi) is the engine's compare-and-set: it
+          // writes only the rows matching every key, Billed On still empty
+          // included; a by-id update would ignore that key.
+          const stamp = async (object, rows) => {
+            for (let i = 0; i < rows.length; i += PAGE) {
+              const ids = rows.slice(i, i + PAGE).map((r) => String(r.id));
+              await ctx.api.object(object).update({ crm_billing_milestone: stepId }, { where: { id: { $in: ids }, crm_billing_milestone: null }, multi: true });
+            }
+            return rows.length ? await ctx.api.object(object).count({ where: { crm_billing_milestone: stepId } }) : 0;
+          };
+          const stampedEntries = await stamp('crm_time_entry', entries);
+          const stampedExpenses = await stamp('crm_expense', expenses);
+          if (stampedEntries !== entries.length || stampedExpenses !== expenses.length) {
+            throw Object.assign(new Error('prepare_billing: another run billed some of these rows first'), { code: 'CONFLICT' });
+          }
+          result = { id: stepId, amount: total, time_entries: entries.length, expenses: expenses.length };
+        });
       } catch (e) {
-        for (const [object, rowId] of stamped) {
-          try { await ctx.api.object(object).update({ id: rowId, crm_billing_milestone: null }, { where: { id: rowId } }); } catch (ignored) { /* the step's delete below clears it too */ }
-        }
-        try { await M.delete({ where: { id: stepId } }); } catch (ignored) { /* reported below */ }
-        throw Object.assign(new Error('prepare_billing: a stamp failed and the run was taken back: ' + String(e && e.message)), { code: 'CONFLICT' });
+        if (e && DECLARED.includes(e.code)) throw e;
+        throw Object.assign(new Error('prepare_billing: the run failed and was rolled back: ' + String(e && e.message)), { code: 'CONFLICT' });
       }
-      return { id: stepId, amount: total, time_entries: entries.length, expenses: expenses.length };
+      return result;
 `;
 
 /**
@@ -165,9 +180,17 @@ const PREPARE_BILLING_SOURCE = `
  * hidden then, because the caller's permissions leave the module's objects
  * out (`current_user.can`).
  *
- * **No transaction.** Every write is its own. A failure while stamping clears
- * the stamps already written and deletes the step, then refuses; the retry
- * bills each row once (`test/psa-prepare-billing.test.ts` forces one).
+ * **One transaction.** The probe (hotcrm#2618, on 18.5.0) measured no
+ * transaction for a script body; the pinned 19.0.0-next.3 gives a body
+ * `ctx.api.transaction` (capability `api.transaction`). The reads of what is
+ * unbilled, the step and every stamp run in it: a failure midway, a refusal,
+ * or the sandbox's wall clock cutting a long run off rolls back all of it, so
+ * no step and no stamp is left and a retry bills each row once. Two runs at
+ * the same time cannot bill a row twice: a stamp lands only on a row still
+ * unbilled, the rows on the new step are then counted, and a count short of
+ * what was summed refuses and rolls the run back (CONFLICT). The cases are
+ * `test/psa-prepare-billing.test.ts` (a forced failure, two runs at once) and
+ * `test/psa-prepare-billing-timeout.test.ts` (the wall clock).
  */
 export const PrepareBillingAction: Action = {
   name: 'prepare_billing',
@@ -180,7 +203,7 @@ export const PrepareBillingAction: Action = {
   body: {
     language: 'js',
     source: PREPARE_BILLING_SOURCE,
-    capabilities: ['api.read', 'api.write'],
+    capabilities: ['api.read', 'api.write', 'api.transaction'],
     timeoutMs: 30000,
   },
   refusals: {

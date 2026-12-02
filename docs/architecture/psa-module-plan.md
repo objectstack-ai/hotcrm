@@ -369,19 +369,19 @@ read the account without Order to Cash totals (#2650), approvals need the deploy
 back from the expense module (#2678), an expense report on a locked, Closed or Cancelled project
 is refused at the click instead of turned back after it (#2764).
 
-### Phase 3 — ruled, not built
+### Phase 3 — ruled; step 3a built, 3b not
 
 Ruled 2026-11-17: phase 3 bills approved time and expenses through Order to Cash, and **PSA will
 depend on `app.objectstack.hotcrm.o2c`** — a second add-on → add-on edge after PSA → expense. The
 probe [hotcrm#2618](https://github.com/objectstack-ai/hotcrm/issues/2618) measured the shape on
 18.5.0 (closed; no repo change) and asked four design changes: no Project column in Order to
 Cash's own views, the billed-on stamp exempt from the timesheet lock, Prepare Billing cleaning up
-after a failure, and deleting a billed step treated as blocked on the platform. Today
-`src/psa/index.ts` declares no Order to Cash dependency.
+after a failure, and deleting a billed step treated as blocked on the platform. Since step 3a
+(hotcrm#2621) `src/psa/index.ts` declares the Order to Cash dependency.
 
 | Step | Card | What it builds | What it waits on |
 | --- | --- | --- | --- |
-| **3a** | [hotcrm#2621](https://github.com/objectstack-ai/hotcrm/issues/2621), built 2026-12-02 | the PSA → Order to Cash edge; a Project field on `crm_billing_milestone`; a billed-on lookup on `crm_time_entry` and `crm_expense`; *Prepare Billing*, which puts approved billable time and expenses on one new plan step | `Blocked-by: #2557` — plan steps, invoices and payments under the account, open (`needs-user-decision` since 2026-11-18, PR #2583 a draft); `Blocked-by: #2560` — a plan step citing a sales order, open and `pm:blocked` on #2557 (its other blocker, #2555, is closed) |
+| **3a** | [hotcrm#2621](https://github.com/objectstack-ai/hotcrm/issues/2621), built 2026-12-02 | the PSA → Order to Cash edge; a Project field on `crm_billing_milestone`; a billed-on lookup on `crm_time_entry` and `crm_expense`; *Prepare Billing*, which puts approved billable time and expenses on one new plan step | nothing: #2557 (PR #2583) and #2560 (PR #2723) are delivered, and objectstack#34899, #34900 and #34901 are closed |
 | **3b** | [hotcrm#2622](https://github.com/objectstack-ai/hotcrm/issues/2622), `pm:blocked` | Billed and Not Yet Billed on the project, in `project_financials` and on the dashboard; the manual page on billing | `Blocked-by: #2621` — step 3a |
 
 **Phase 3a built (2026-12-02, hotcrm#2621).** `src/psa/index.ts` declares the Order to Cash
@@ -392,7 +392,11 @@ the project page's list of steps); a time entry and an expense name the step the
 onto one new step under the project's order, or its contract, for the project's manager, the
 director and PMO positions and administrators, and refuses before writing when Order to Cash is
 off. `time_entry_costing` lets through an update that changes only Billed On; a person's write of
-the field never reaches it. A failed run takes its writes back. Measured on 19.0.0-next.3, where
+the field never reaches it. The run is one platform transaction (`ctx.api.transaction`, in the pin;
+the probe's "no transaction" was a reading on 18.5.0): a failure midway or the sandbox's wall clock
+cutting a run off leaves no step and no stamp, and a retry bills each row once. A stamp lands only
+on a row still unbilled (the engine's predicate-path compare-and-set) and the rows on the step are
+counted before the commit, so two runs at once bill a row once: the second is refused. Measured on 19.0.0-next.3, where
 objectstack#34899's fix is carried: deleting a billing step clears its rows' Billed On, so no Undo
 Billing was built; the engine clears them as the person deleting, so a sales rep or manager cannot
 delete a step that billed time and an administrator can. Not built here, and left to 3b: Billed and
