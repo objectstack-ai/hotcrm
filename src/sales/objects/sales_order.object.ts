@@ -92,6 +92,7 @@ export const SalesOrder = ObjectSchema.create({
   label: 'Order',
   pluralLabel: 'Orders',
   icon: 'shopping-cart',
+  color: 'green',
   description: 'What a customer ordered, its lines and totals, and how far it has shipped',
 
   // ADR-0090 D1/D7: OWD is an authored decision. Master-detail child of
@@ -110,6 +111,17 @@ export const SalesOrder = ObjectSchema.create({
     { key: 'delivery', label: 'Delivery',          icon: 'truck' },
     { key: 'address',  label: 'Addresses',         icon: 'map-pin', collapse: 'collapsed' },
     { key: 'system',   label: 'System',            icon: 'database', collapse: 'collapsed' },
+  ],
+
+  // The record page's tabs, in order (hotcrm#2742); the note is in
+  // `account.object.ts`. The order's payment plans, invoices and payments
+  // (o2c) and its projects (psa) are placed by those modules.
+  relatedLists: [
+    'crm_sales_order_line',
+    'crm_contract',
+    'sys_attachment',
+    'sys_approval_request',
+    'sys_activity',
   ],
 
   fields: {

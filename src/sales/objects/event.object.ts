@@ -43,6 +43,7 @@ export const Event = ObjectSchema.create({
   label: 'Event',
   pluralLabel: 'Events',
   icon: 'calendar-days',
+  color: 'teal',
   description: 'Meetings, calls and other scheduled interactions with customers',
 
   // ADR-0090 D1/D7: OWD is an authored decision. Mirrors `crm_task`: an event

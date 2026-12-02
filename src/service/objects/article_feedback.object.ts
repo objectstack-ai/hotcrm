@@ -56,6 +56,7 @@ export const ArticleFeedback = ObjectSchema.create({
   label: 'Article Feedback',
   pluralLabel: 'Article Feedback',
   icon: 'thumbs-up',
+  color: 'blue',
   description: 'One reader’s helpful / not-helpful verdict on a knowledge article',
 
   // ADR-0090 D1/D7: OWD is an authored decision. Feedback is an attribute of

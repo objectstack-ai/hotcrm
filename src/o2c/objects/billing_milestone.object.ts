@@ -31,6 +31,7 @@ export const BillingMilestone = ObjectSchema.create({
   label: 'Payment Plan',
   pluralLabel: 'Payment Plans',
   icon: 'flag',
+  color: 'green',
   description: 'One step of an account\'s collection plan, planned from an order or a contract: what is due, when, and how much of it is received',
 
   // Plan steps are account data (hotcrm#2557): whoever reads the account reads

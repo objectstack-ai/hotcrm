@@ -12,6 +12,7 @@ export const Product = ObjectSchema.create({
   label: 'Product',
   pluralLabel: 'Products',
   icon: 'box',
+  color: 'teal',
   description: 'Products and services offered by the company',
 
   // ADR-0090 D1/D7: OWD is an authored decision. Product catalog is org-visible; only owners edit.

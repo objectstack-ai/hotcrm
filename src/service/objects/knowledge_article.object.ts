@@ -17,6 +17,7 @@ export const KnowledgeArticle = ObjectSchema.create({
   label: 'Knowledge Article',
   pluralLabel: 'Knowledge Articles',
   icon: 'book-open',
+  color: 'blue',
   description: 'Reusable knowledge base articles for self-service and AI grounding',
 
   // ADR-0090 D1/D7: OWD is an authored decision. Knowledge base is org-readable; authors edit.

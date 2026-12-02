@@ -45,6 +45,7 @@ export const ProjectBudget = ObjectSchema.create({
   label: 'Project Budget',
   pluralLabel: 'Project Budgets',
   icon: 'wallet',
+  color: 'teal',
   description: 'One version of a project\'s budget: its lines, its total and its approval. The approved one is the baseline.',
 
   sharingModel: 'controlled_by_parent',

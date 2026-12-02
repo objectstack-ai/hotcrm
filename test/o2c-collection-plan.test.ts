@@ -27,8 +27,9 @@ type Rec = Record<string, any>;
  *   and `open_amount` follows the payments and the status.
  * - `payment_plan_step_stamp` — a payment takes its invoice's plan step, and a
  *   payment naming another account's invoice or plan step is refused, by the
- *   invoice's or the step's own name (hotcrm#2755: the form's pickers list
- *   every account's, so this rule is what keeps them apart).
+ *   invoice's or the step's own name (the form's step picker lists only the
+ *   payment's account's steps since hotcrm#2909, but an import or an API
+ *   write can name any, so this rule is what keeps them apart).
  *
  * Since hotcrm#2806 (invoices and payments run in parallel) the payment's
  * invoice, the invoice's plan step and its paid / open / overpaid are hidden,
@@ -247,9 +248,18 @@ describe('the plan figures follow invoices and payments', () => {
 });
 
 describe('a payment\'s invoice and plan step belong to its account (hotcrm#2755)', () => {
-  it('the plan step lookup is not filtered by the account, and the pick fills it', () => {
+  // hotcrm#2909: the payment plan page's Add on the Payments tab listed every
+  // account's payments on no step. The console scopes that Add by this
+  // lookup's `dependsOn` (objectstack#36707), and since objectstack#37283
+  // (19.0.0-next.3) the tab's New seeds the account with the step, so the
+  // step it prefills is no longer hidden and dropped (the hotcrm#2755 reason
+  // for leaving it unscoped). Measured in the browser: Add asks
+  // `[[crm_billing_milestone,is_empty],[crm_account,equals,ACCOUNT]]`, and New
+  // saves the payment on the step. The invoice's step lookup above stays
+  // unscoped: it is hidden, with no tab on the plan page (hotcrm#2806).
+  it('the plan step lookup is filtered by the account, and the pick fills it', () => {
     const field = Payment.fields.crm_billing_milestone as Rec;
-    expect(field.dependsOn, 'a dependsOn hides, then drops, the step the payment plan page\'s New prefills').toBeUndefined();
+    expect(field.dependsOn, 'the plan page\'s Add lists only the account\'s payments').toEqual(['crm_account']);
     expect(field.lookupAutofill).toContainEqual({ target: 'crm_account', source: 'crm_account', overwrite: true });
   });
 

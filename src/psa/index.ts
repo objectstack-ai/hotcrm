@@ -8,7 +8,7 @@ import { CrmPsaManual } from './books/index.js';
 import { ProjectsOverviewDashboard } from './dashboards/index.js';
 import { ProjectFinancialsDataset, TimeUtilizationDataset } from './datasets/index.js';
 import { PsaEmailTemplates } from './email-templates/index.js';
-import { ExpenseProjectExtensions } from './extensions/index.js';
+import { ExpenseProjectExtensions, RecordTabPlacements } from './extensions/index.js';
 import {
   ExpenseReportProjectApprovalFlow, ExpenseRequestProjectApprovalFlow,
   ProjectBudgetAlertFlow, ProjectBudgetApprovalFlow,
@@ -145,8 +145,9 @@ export const createHotCrmPsaStack = (
   objects: [
     Project, ProjectBudget, ProjectBudgetLine, ProjectMember, ProjectTask, RateCard, Timesheet, TimeEntry,
   ],
-  // The expense's Project field (hotcrm#2556); see the extension's own note.
-  objectExtensions: ExpenseProjectExtensions,
+  // The expense's Project field (hotcrm#2556), and where the projects sit among
+  // the opportunity's and order's tabs (hotcrm#2742); see each extension's note.
+  objectExtensions: [...ExpenseProjectExtensions, ...RecordTabPlacements],
   hooks: psaHooks,
   views: [
     ProjectViews, ProjectBudgetViews, ProjectBudgetLineViews, ProjectMemberViews, ProjectTaskViews, RateCardViews,

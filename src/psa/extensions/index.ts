@@ -2,3 +2,6 @@
 
 /** Fields this module contributes to other packages' objects: the expense's project (hotcrm#2556) and the travel request's (hotcrm#2581). */
 export { ExpenseProjectExtensions } from './expense-project.extension';
+
+/** Where this module's projects sit among the tabs of the app's opportunity and order (hotcrm#2742). */
+export { RecordTabPlacements } from './record-tabs.extension';

@@ -60,6 +60,15 @@ import stack, { packFor } from './helpers/composed-stack';
  * without updating the doc → this test goes red at PR time. It catches a human
  * editor AND an AI regeneration that drifted.
  *
+ * Since #2706 the manuals a seller reads no longer state these numbers at all:
+ * an administrator can change a flow in Studio, and a manual cannot follow. Those
+ * pages name the flow that holds the value (and embed it, where it is an
+ * approval), and each rule lists them under `pointsToFlow`, asserted to carry
+ * NONE of the value's spellings, so a regeneration that writes the number back
+ * is as red as one that drifts. The administrator's automation page
+ * (`crm_admin_automation`) is the one in-app page that still states the shipped
+ * values, as the defaults it documents, and stays pinned under `docs`.
+ *
  * It is intentionally low-tech (regex over source text, substring over the
  * markdown) so it stays readable and has no runtime/server dependency.
  *
@@ -113,6 +122,12 @@ type Rule = {
   display: (raw: string) => string[];
   /** Doc files that must each surface the value. */
   docs: string[];
+  /**
+   * Doc files that name the flow instead of stating its value (#2706): each
+   * must carry none of `absent(raw)`, which defaults to the `display` spellings.
+   */
+  pointsToFlow?: string[];
+  absent?: (raw: string) => string[];
 };
 
 const cap = (file: string, re: RegExp): string => {
@@ -174,6 +189,8 @@ const optionLabel = (objectName: string, field: string) => (raw: string): string
 };
 
 const money = (raw: string) => [`$${Number(raw).toLocaleString('en-US')}`, Number(raw).toLocaleString('en-US')];
+/** Every money spelling a page could use, the `$100K` abbreviation included: for the `absent` side. */
+const moneyAny = (raw: string) => [...money(raw), `$${Number(raw) / 1000}K`];
 const cronDisplay = (raw: string) => {
   const label = CRON_LABEL[raw];
   if (!label) throw new Error(`schedule '${raw}' changed — add it to CRON_LABEL and update the docs`);
@@ -200,32 +217,55 @@ const RULES: Rule[] = [
     // states the operator as well as the value, and both have to move together.
     extract: () => capCel('opportunity_approval', /record\.amount >= (\d+)/),
     display: money,
-    docs: withZh(SALES_OPPS, ADMIN_KNOBS),
+    docs: withZh(ADMIN_KNOBS),
+    pointsToFlow: withZh(SALES_OPPS),
+    absent: moneyAny,
   },
   {
     label: 'director approval threshold',
     extract: () => capCel('opportunity_approval', /oppRecord\.amount > (\d+)/),
     display: money,
-    docs: withZh(SALES_OPPS, ADMIN_KNOBS),
+    docs: withZh(ADMIN_KNOBS),
+    pointsToFlow: withZh(SALES_OPPS),
+    absent: moneyAny,
   },
   {
     label: 'won-deal alert threshold',
     // `>=` since #1087, for the reason spelled out on the manager rule above.
     extract: () => capCel('opportunity_won_alert', /record\.amount >= (\d+)/),
     display: money,
-    docs: withZh(SALES_OPPS, ADMIN_KNOBS),
+    docs: withZh(ADMIN_KNOBS),
+    pointsToFlow: withZh(SALES_OPPS),
+    absent: moneyAny,
   },
   {
     label: 'stalled-deal window (days)',
     extract: () => cap('opportunity-stagnation.flow.ts', /STALE_THRESHOLD_DAYS = (\d+)/),
     display: (v) => [`${v} days`, `${v}-day`, `${v} 天`],
-    docs: withZh(SALES_OPPS, ADMIN_KNOBS),
+    docs: withZh(ADMIN_KNOBS),
+    pointsToFlow: withZh(SALES_OPPS),
   },
   {
     label: 'quote default validity (days)',
     extract: () => cap('quote-generation.flow.ts', /expirationDays'[\s\S]*?defaultValue: (\d+)/),
     display: (v) => [`**${v}**`, `${v} days`, `${v} 天`],
     docs: withZh(QUOTES, ADMIN_KNOBS),
+  },
+  {
+    label: 'hot-lead follow-up SLA (days)',
+    extract: () => cap('lead-assignment.flow.ts', /id: 'sla_hot'[\s\S]*?daysFromNow\((\d+)\)/),
+    display: (v) => [`**${v} day**`, `**${v} days**`, `**${v} 天**`],
+    absent: (v) => [`${v} day`, `${v}-day`, `${v} 天`, `${Number(v) * 24}h`, `${Number(v) * 24} 小时`],
+    docs: withZh(ADMIN_KNOBS),
+    pointsToFlow: withZh(SALES_LEADS),
+  },
+  {
+    label: 'standard-lead follow-up SLA (days)',
+    extract: () => cap('lead-assignment.flow.ts', /id: 'sla_std'[\s\S]*?daysFromNow\((\d+)\)/),
+    display: (v) => [`**${v} days**`, `**${v} 天**`],
+    absent: (v) => [`${v} days`, `${v}-day`, `${v} 天`],
+    docs: withZh(ADMIN_KNOBS),
+    pointsToFlow: withZh(SALES_LEADS),
   },
   {
     label: 'hot-lead score threshold',
@@ -237,13 +277,15 @@ const RULES: Rule[] = [
     label: 'stalled-deal sweep schedule',
     extract: () => cap('opportunity-stagnation.flow.ts', /expression: '([^']+)'/),
     display: cronDisplay,
-    docs: withZh(SALES_OPPS, ADMIN_KNOBS),
+    docs: withZh(ADMIN_KNOBS),
+    pointsToFlow: withZh(SALES_OPPS),
   },
   {
     label: 'quote-expiration sweep schedule',
     extract: () => cap('quote-expiration.flow.ts', /expression: '([^']+)'/),
     display: cronDisplay,
-    docs: withZh(QUOTES, ADMIN_KNOBS),
+    docs: withZh(ADMIN_KNOBS),
+    pointsToFlow: withZh(QUOTES),
   },
   {
     label: 'case SLA sweep schedule',
@@ -291,7 +333,9 @@ const RULES: Rule[] = [
       return m[1];
     },
     display: (v) => [`**${v} days**`, `**${v} 天**`],
-    docs: withZh(SALES_CONTRACTS, ADMIN_KNOBS),
+    absent: (v) => [`${v} days`, `${v} 天`],
+    docs: withZh(ADMIN_KNOBS),
+    pointsToFlow: withZh(SALES_CONTRACTS),
   },
   {
     label: 'contract expiration sweep schedule',
@@ -314,6 +358,16 @@ describe('package docs do not drift from the flows they document', () => {
           `${docFile} should state the ${rule.label} (one of ${JSON.stringify(candidates)}) ` +
             `— the flow source now says "${raw}". Update the doc (or run the doc-sync agent).`,
         ).toBe(true);
+      }
+      for (const docFile of rule.pointsToFlow ?? []) {
+        const text = DOC(docFile);
+        const stated = (rule.absent ?? rule.display)(raw).filter((c) => text.includes(c));
+        expect(
+          stated,
+          `${docFile} names the flow that holds the ${rule.label} instead of stating it (#2706), ` +
+            `but it states ${JSON.stringify(stated)}; the flow source says "${raw}". An administrator ` +
+            `can change the flow in Studio and this page cannot follow: point to the flow, do not write the number.`,
+        ).toEqual([]);
       }
     });
   }

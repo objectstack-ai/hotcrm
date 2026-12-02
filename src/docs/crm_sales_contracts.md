@@ -21,20 +21,10 @@ A contract moves through these statuses, and only along these arrows: any
 other status change is refused when you save. **Expired** and **Terminated**
 are final — a renewal is a new contract.
 
-```mermaid
-stateDiagram-v2
-  state "Draft" as draft
-  state "In Approval" as in_approval
-  state "Activated" as activated
-  state "Expired" as expired
-  state "Terminated" as terminated
-  draft --> in_approval
-  draft --> terminated
-  in_approval --> draft
-  in_approval --> activated
-  in_approval --> terminated
-  activated --> expired
-  activated --> terminated
+```metadata
+type: state_machine
+object: crm_contract
+name: contract_status_progression
 ```
 
 **An activated or expired contract cannot be deleted**, by anyone,
@@ -129,8 +119,8 @@ its end date stays activated until someone changes it.
 ### Renewal reminders (automatic)
 
 Each contract carries its own **Renewal Notice Days** — how far ahead to start
-the renewal conversation. It can be at most **120 days**, because the sweep looks
-120 days ahead: a longer window could not fire on time, so a save asking for one
+the renewal conversation. It cannot be longer than the renewal sweep looks
+ahead, because a longer window could not fire on time, so a save asking for one
 is refused. A daily sweep finds **activated** contracts whose
 **end date** has entered that notice window and:
 

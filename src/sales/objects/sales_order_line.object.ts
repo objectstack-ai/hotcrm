@@ -26,6 +26,7 @@ export const SalesOrderLine = ObjectSchema.create({
   label: 'Order Line',
   pluralLabel: 'Order Lines',
   icon: 'package',
+  color: 'green',
   description: 'A single line on an order',
 
   // Record access derives from the order (ADR-0055), as a quote line's does

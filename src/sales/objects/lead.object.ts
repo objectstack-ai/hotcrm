@@ -64,6 +64,7 @@ export const Lead = ObjectSchema.create({
   label: 'Lead',
   pluralLabel: 'Leads',
   icon: 'user-plus',
+  color: 'pink',
   description: 'Potential customers not yet qualified',
 
   // ADR-0090 D1/D7: OWD is an authored decision. Owner-worked queue.

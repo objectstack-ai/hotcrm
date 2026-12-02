@@ -27,6 +27,7 @@ export const PriceBook = ObjectSchema.create({
   label: 'Price Book',
   pluralLabel: 'Price Books',
   icon: 'book-open',
+  color: 'amber',
   description: 'A named list of product prices: the standard list, a partner or regional tier, or a promotion',
 
   // ADR-0090 D1/D7: OWD is an authored decision. Like the product catalogue, a

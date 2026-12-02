@@ -21,6 +21,7 @@ export const Timesheet = ObjectSchema.create({
   label: 'Timesheet',
   pluralLabel: 'Timesheets',
   icon: 'clock',
+  color: 'teal',
   description: 'One person\'s hours on one project for one period, approved as a unit',
 
   sharingModel: 'private',

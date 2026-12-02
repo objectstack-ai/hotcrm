@@ -49,6 +49,7 @@ export const Project = ObjectSchema.create({
   label: 'Project',
   pluralLabel: 'Projects',
   icon: 'briefcase',
+  color: 'teal',
   description: 'A customer engagement the delivery team runs, with its staffing, time, expenses, cost and margin',
 
   sharingModel: 'private',

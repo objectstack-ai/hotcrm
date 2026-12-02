@@ -39,6 +39,7 @@ export const Forecast = ObjectSchema.create({
   label: 'Forecast',
   pluralLabel: 'Forecasts',
   icon: 'trending-up',
+  color: 'orange',
   description: 'Periodic pipeline snapshot by owner used for revenue forecasting.',
 
   // OWD is an authored decision (ADR-0090 D1/D7). Forecasts are personal to the

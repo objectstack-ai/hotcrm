@@ -14,8 +14,9 @@ import { packageStacks } from '../objectstack.composition';
  * instead of guessing at it, which makes a wrong definition worse than none.
  * A definition is prose about a machine fact — a measure's filter, a ratio's
  * two halves, a tile's window — so this file holds each one to the metadata it
- * describes, read from the compiled stack, the way
- * `test/docs-lifecycle-diagrams.test.ts` holds the state diagrams:
+ * describes, read from the compiled stack, the way the retired
+ * `test/docs-lifecycle-diagrams.test.ts` held the hand-drawn state diagrams
+ * before #2706 replaced them with live embeds:
  *
  *  - every table row the page opens with a bold name is a definition, and the
  *    name must be a real figure: a dataset measure, a dashboard tile, a report

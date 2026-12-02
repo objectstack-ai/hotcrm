@@ -99,17 +99,10 @@ Only the moves the order can make are offered, and each button asks first.
 **Status** on the order's form still changes the status for now, along the
 same arrows; Confirmed back to Draft has no button and is made there.
 
-```mermaid
-stateDiagram-v2
-  state "Draft" as draft
-  state "Confirmed" as confirmed
-  state "Completed" as completed
-  state "Cancelled" as cancelled
-  draft --> confirmed
-  draft --> cancelled
-  confirmed --> draft
-  confirmed --> completed
-  confirmed --> cancelled
+```metadata
+type: state_machine
+object: crm_sales_order
+name: sales_order_status_progression
 ```
 
 **The lines and the amount of a confirmed order cannot change.** Once an

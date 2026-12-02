@@ -126,7 +126,9 @@ describe('the expense module ships inside the HotCRM artifact (hotcrm#2556, hotc
   });
 
   it('Project Delivery contributes the Project field on both; the expense picker offers no Closed or Cancelled project', () => {
-    const extensions = (stackOf(PSA_ID).objectExtensions ?? []) as Rec[];
+    // The entries that only place the projects' tabs (hotcrm#2742) carry no
+    // fields; `test/record-tab-order.test.ts` pins them.
+    const extensions = ((stackOf(PSA_ID).objectExtensions ?? []) as Rec[]).filter((e) => e.fields);
     // The travel request's project (hotcrm#2581) is pinned in `test/expense-request.test.ts`.
     expect(extensions.map((e) => e.extend)).toEqual(['crm_expense', 'crm_expense_report', 'crm_expense_request']);
     const field = extensions[0].fields.crm_project as Rec;
