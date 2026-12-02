@@ -273,6 +273,14 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
       },
     },
   },
+  // Which contract a person may link an order to (hotcrm#2917).
+  sales_order_contract_link: {
+    refusals: {
+      VALIDATION_FAILED: {
+        message: '契約 {{contract}} はこの注文に設定できません。選択できるのは、同じ取引先の有効な基本契約だけです。別の契約を選ぶか、契約を空にしてください。',
+      },
+    },
+  },
   sales_order_total_rollup: {
     refusals: {
       RECORD_LOCKED: {

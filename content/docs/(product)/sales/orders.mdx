@@ -18,6 +18,8 @@ An order belongs to at most one contract; a contract may hold many orders, or no
 
 That contract is always one of the order's own account. The order form offers only the account's contracts under **Contract**, and clears **Contract** when you change the account. A save that names another account's contract anyway (through the API, for instance) is refused, with the message on **Contract**: choose one of the account's contracts, or clear **Contract**. An order saved with another account's contract before this rule existed is refused on its next edit until its contract or its account is corrected.
 
+Only an **Activated** framework contract can be chosen. The **Contract** picker lists the account's framework contracts that are Activated, and a save that names any other contract (a Draft, In Approval, Expired or Terminated one, an order contract, or an *Other* contract) is refused with a message saying so. An order contract is linked only by **Draft Contract** (below). The check runs only when someone changes **Contract**: clearing it is always allowed, and an order whose contract has since expired or been terminated keeps it and still saves. Such a contract takes no new orders; once a new contract is Activated, link the order to it, and its payment plan, invoices and payments follow. Imports by the system and the system's own updates are not checked. An order whose **Order Date** falls outside the contract's **Start Date** to **End Date** is saved with a warning, not refused: an order taken while a renewal is being signed is often dated before the new contract starts.
+
 ## Where to find orders
 
 - **Orders** in the **Sales** group of the Sales app.

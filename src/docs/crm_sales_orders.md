@@ -28,6 +28,22 @@ for instance, is refused with the message on **Contract**. An order saved that
 way before this rule existed is refused on its next edit until its contract
 or its account is corrected.
 
+Only an **Activated** framework contract can be chosen for an order. The
+**Contract** picker lists the account's framework contracts that are
+Activated, and a save that names any other contract (a Draft, In Approval,
+Expired or Terminated one, an order contract, or an *Other* contract) is
+refused with a message saying so. An order contract is linked only by
+**Draft Contract** below. This is checked only when someone changes
+**Contract**: clearing it is always allowed, and an order whose contract has
+since expired or been terminated keeps it and still saves. Such a contract
+takes no new orders; once a new contract is Activated, link the order to it,
+and its payment plan, invoices and payments follow. Imports by the system and
+the system's own updates are not checked.
+
+An order whose **Order Date** falls outside the contract's **Start Date** to
+**End Date** is saved with a warning, not refused: an order taken while a
+renewal is still being signed is often dated before the new contract starts.
+
 ## Recording an order
 
 **New** on the Orders list, or in the account's **Orders** list, opens the

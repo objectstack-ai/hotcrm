@@ -208,10 +208,23 @@ export const SalesOrder = ObjectSchema.create({
     // An order placed under a framework contract. Optional: most orders have
     // none (the plan's premise). `set_null` keeps the order when its contract
     // is deleted. The panel on the contract page lists these columns.
+    //
+    // The picker offers only an Activated multi-order (`framework`) contract
+    // of the order's account (hotcrm#2917): `dependsOn` scopes it to the
+    // account, `lookupFilters` to the form and the status. An order contract
+    // is linked by Draft Contract alone. The picker narrows the choice only;
+    // the save's check is `sales_order_contract_link` (`sales_order.hook.ts`).
     crm_contract: Field.lookup('crm_contract', {
       label: 'Contract',
       group: 'basic',
       dependsOn: ['crm_account'],
+      lookupFilters: [
+        { field: 'contract_form', operator: 'eq', value: 'framework' },
+        { field: 'status', operator: 'eq', value: 'activated' },
+      ],
+      // No "Create new" in the picker: a contract created there is a Draft,
+      // which the order may not take.
+      allowCreate: false,
       relatedListColumns: ['order_number', 'name', 'status', 'order_date', 'total_price'],
     }),
 
@@ -418,6 +431,33 @@ export const SalesOrder = ObjectSchema.create({
         message:
           "Counting this order, the orders under the framework contract total more than its Contract Value. The order is saved. Remaining Quota counts confirmed and completed orders only: it goes below zero when this order is confirmed, or already has if it is.",
         condition: QUOTA_EXCEEDED,
+      },
+    },
+    {
+      // An order dated outside its contract's term WARNS and saves (hotcrm#2917
+      // rule 5): an order taken in a renewal gap is linked once the new
+      // contract is Activated, and is often dated before its Start Date.
+      // Judged when the write links the contract or changes the Order Date,
+      // so an order already outside is not nagged on every edit. `conditional`
+      // for the quota rule's reason: a read through an empty reference cannot
+      // be evaluated.
+      name: 'contract_term_order_date',
+      type: 'conditional',
+      severity: 'warning',
+      message: "This order's Order Date is outside its contract's term.",
+      when: P`has(record.crm_contract) && record.crm_contract != null`,
+      then: {
+        name: 'contract_term_order_date_check',
+        type: 'cross_field',
+        fields: ['order_date', 'crm_contract'],
+        severity: 'warning',
+        message:
+          "The Order Date is outside the contract's Start Date to End Date. The order is saved: check the date, or that this is the right contract.",
+        condition: P`has(record.order_date) && record.order_date != null
+          && (previous == null || !has(previous.crm_contract) || previous.crm_contract != record.crm_contract.id
+            || !has(previous.order_date) || previous.order_date != record.order_date)
+          && ((has(record.crm_contract.start_date) && record.crm_contract.start_date != null && record.order_date < record.crm_contract.start_date)
+            || (has(record.crm_contract.end_date) && record.crm_contract.end_date != null && record.order_date > record.crm_contract.end_date))`,
       },
     },
     {

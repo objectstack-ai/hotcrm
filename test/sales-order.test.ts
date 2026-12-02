@@ -13,7 +13,7 @@ import { salesOrders } from '../src/sales/data/sales_order.seed';
 import { salesOrdersZhCN } from '../src/sales/data/sales_order.zh-CN.seed';
 import { contracts } from '../src/sales/data/contract.seed';
 import { contractsZhCN } from '../src/sales/data/contract.zh-CN.seed';
-import { hotcrmStack, signUpPerson, type Person } from './helpers/verify-stack';
+import { hotcrmStack, signUpPerson, committedFile, type Person } from './helpers/verify-stack';
 import { packFor } from './helpers/composed-stack';
 
 /**
@@ -135,7 +135,7 @@ describe('an order on the booted stack', () => {
   };
   const addLine = (order: string, line: Rec) => call('POST', '/data/crm_sales_order_line', { crm_sales_order: order, ...line });
 
-  it('runs the four order hooks this file exercises', () => {
+  it('runs the order hooks: the four this file exercises, and the contract link', () => {
     // The cases below drive each through the booted engine:
     // sales_order_workflow (the line lock, the header's derived figures),
     // sales_order_line_fill (title and price from the product, the typed
@@ -143,6 +143,8 @@ describe('an order on the booted stack', () => {
     // 1) and sales_order_total_rollup (the subtotal follows the lines).
     expect((salesOrderHooks as Rec[]).map((h) => h.name)).toEqual([
       'sales_order_workflow', 'sales_order_line_fill', 'sales_order_line_number', 'sales_order_total_rollup',
+      // Driven by `sales-order-contract-link.test.ts` (hotcrm#2917).
+      'sales_order_contract_link',
     ]);
   });
 
@@ -322,13 +324,17 @@ describe('an order on the booted stack', () => {
 
   describe('an order carries only a contract of its own account (#2728)', () => {
     const sentence = "This contract belongs to another account. An order can only carry a contract of its own Account: choose one of this account's contracts, or clear Contract.";
-    /** A draft contract under `account`, with the contact it requires. */
+    /**
+     * An Activated multi-order contract under `account`, with the contact it
+     * requires: the only contract a person links an order to (hotcrm#2917).
+     */
     const contractOf = async (account: string): Promise<Rec> => {
       const [contact] = await verify.seed('crm_contact', [
         { first_name: 'Con', last_name: `Tract ${++k}`, email: `con${k}@order-contract.test`, crm_account: account },
       ]);
       const [contract] = await verify.seed('crm_contract', [{
-        crm_account: account, crm_contact: contact!.id, status: 'draft', start_date: '2030-01-01',
+        crm_account: account, crm_contact: contact!.id, status: 'activated', contract_form: 'framework',
+        signed_copy: await committedFile(verify, rep.id), start_date: '2030-01-01',
         end_date: '2030-12-31', name: 'Fixture Contract', contract_term_months: 12, contract_value: 1_000, description: `Order contract ${k}`,
       }]);
       return contract!;
