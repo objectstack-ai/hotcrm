@@ -58,5 +58,6 @@ tiles are laid out by week instead.
 
 The dashboard counts what you can read. A project manager counts the projects
 they manage; finance, the project directors and the PMO count every project.
-Someone staffed only as a team member does not see project cost on the record,
-and is not offered the dashboard either; opened from a link, it shows them only the tiles that carry no cost.
+Someone staffed only as a team member does not see project cost or billing on
+the record, and is not offered the dashboard either; opened from a link, it
+shows them only the tiles that carry no cost and no billing figure.
