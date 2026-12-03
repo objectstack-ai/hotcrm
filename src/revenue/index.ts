@@ -93,9 +93,16 @@ export type HotCrmRevenueCollections = Pick<ObjectStackDefinitionInput, 'data'>;
  * package's own. What stays in the app package although it reads these
  * objects: the permission sets (whole by the ADR-0130 2026-09-02 addendum)
  * and the opportunity record page that lists quotes and line items.
+ *
+ * `options.artifactObjects` is the app package's object names, as the app
+ * stack is handed the modules' (see `src/sales/index.ts`): this package's one
+ * dataset on an app-package object, the accepted quote's link onto its order
+ * (`./data/sales-order-quote.seed.ts`, hotcrm#2668), resolves against it. It
+ * widens seeds and grants only, and this package declares no grant.
  */
 export const createHotCrmRevenueStack = (
   collections: HotCrmRevenueCollections,
+  options: { artifactObjects: readonly string[] },
 ): ObjectStackDefinition => defineStack({
   manifest: {
     id: 'app.objectstack.hotcrm.revenue',
@@ -198,4 +205,4 @@ export const createHotCrmRevenueStack = (
   pages: [QuotePrintPage],
 
   ...collections,
-});
+}, { artifactObjects: options.artifactObjects });

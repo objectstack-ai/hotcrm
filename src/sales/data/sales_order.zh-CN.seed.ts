@@ -41,6 +41,9 @@ const LINES_ZH: Record<string, Record<string, unknown>> = {
   'Initech Scanner Kit Order|On-site installation': { product_title: '上门安装', description: '技术人员上门一次，完成扫码枪安装。' },
 };
 
+/** An English order name → its Chinese twin's name (the order's seed identity). */
+export const zhOrderName = zhKey('order', ORDERS_ZH, 'name');
+
 export const salesOrdersZhCN = zhCNTwin(salesOrders, {
   words: ORDERS_ZH,
   text: ['name', 'description'],
@@ -56,5 +59,5 @@ export const salesOrderLinesZhCN = zhCNTwin(salesOrderLines, {
   key: (r) => `${String(r.crm_sales_order)}|${String(r.product_title)}`,
   words: LINES_ZH,
   text: ['product_title', 'description'],
-  refs: { crm_sales_order: zhKey('order', ORDERS_ZH, 'name') },
+  refs: { crm_sales_order: zhOrderName },
 });

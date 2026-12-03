@@ -162,10 +162,15 @@ const artifactIn = (locale: string): Rec => {
   return { ...a, i18n: { ...a.i18n, defaultLocale: locale } };
 };
 
-/** Records a story seeds per object, summed over its datasets. */
+/**
+ * Records a story seeds per object, summed over its datasets. A `mode:
+ * 'update'` dataset writes onto rows another dataset seeded and inserts none
+ * (the accepted quote's link onto its order, #2668), so it adds no row.
+ */
 const expectedCounts = (story: Rec[]): Map<string, number> => {
   const counts = new Map<string, number>();
   for (const family of story) {
+    if (family.mode === 'update') continue;
     const object = String(family.object);
     counts.set(object, (counts.get(object) ?? 0) + (family.records as Rec[]).length);
   }
@@ -268,6 +273,24 @@ describe.each([
       .sort((a, b) => Number(a[0]) - Number(b[0]))).toEqual([[22464, 11232, 11232, 11232, null], [220000, 220000, 0, 238700, 'contract']]);
   });
 
+  it('the accepted quote is the Source Quote of exactly its seeded order (#2668)', async () => {
+    // The story's accepted quote and the order it names, read off its own datasets.
+    const recordsOf = (object: string): Rec[] => story.filter((f) => f.object === object && f.mode !== 'update').flatMap((f) => f.records as Rec[]);
+    const links = story.filter((f) => f.object === 'crm_sales_order' && f.mode === 'update').flatMap((f) => f.records as Rec[]);
+    const accepted = recordsOf('crm_quote').filter((q) => q.status === 'accepted');
+    expect(accepted.map((q) => q.name), 'fixture: the story has one accepted quote').toHaveLength(1);
+    expect(links.map((l) => l.crm_quote), 'fixture: the link names it').toEqual([accepted[0]!.name]);
+    expect(recordsOf('crm_sales_order').map((o) => o.name), 'fixture: the link names a seeded order').toContain(links[0]!.name);
+
+    const [quote] = await stack!.rows('crm_quote', { name: accepted[0]!.name });
+    expect(quote, `${String(accepted[0]!.name)} seeded`).toBeDefined();
+    // The column holds the quote's id, not its name: the lookup resolved.
+    const naming = await stack!.rows('crm_sales_order', { crm_quote: quote!.id });
+    expect(naming.map((o) => o.name), 'orders naming the accepted quote').toEqual([links[0]!.name]);
+    const linked = (await stack!.rows('crm_sales_order')).filter((o) => o.crm_quote);
+    expect(linked.map((o) => [o.name, o.crm_quote]), 'every order with a Source Quote').toEqual([[links[0]!.name, quote!.id]]);
+  });
+
   it('the projects\' Percent Complete is told by their tasks (#2545)', async () => {
     const tasks = await stack!.rows('crm_project_task');
     const ids = new Set(tasks.map((t) => t.id));
@@ -294,7 +317,8 @@ describe.each([
     // leaves the contract empty on purpose; a row naming an order under a
     // contract takes the contract from it; every other row resolves them all.
     const SOURCES = ['crm_contract', 'crm_billing_milestone', 'crm_sales_order'];
-    const recordsOf = (object: string): Rec[] => story.filter((f) => f.object === object).flatMap((f) => f.records as Rec[]);
+    // The seeded rows themselves: an update dataset (#2668) restates no column but the one it sets.
+    const recordsOf = (object: string): Rec[] => story.filter((f) => f.object === object && f.mode !== 'update').flatMap((f) => f.records as Rec[]);
     const accountOnly = (object: string): number => recordsOf(object)
       .filter((r) => SOURCES.every((field) => r[field] === undefined)).length;
     const orderContract = new Map(recordsOf('crm_sales_order').map((o) => [o.name, o.crm_contract !== undefined]));

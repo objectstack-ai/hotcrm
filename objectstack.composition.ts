@@ -151,6 +151,7 @@ import {
 import {
   products, priceBooks, priceBookEntries, opportunityLineItems, quotes, quoteLineItems,
   productsZhCN, priceBooksZhCN, priceBookEntriesZhCN, opportunityLineItemsZhCN, quotesZhCN, quoteLineItemsZhCN,
+  salesOrderQuoteLinks, salesOrderQuoteLinksZhCN,
 } from './src/revenue/data/index.js';
 import { cases, knowledgeArticles, casesZhCN, knowledgeArticlesZhCN } from './src/service/data/index.js';
 import {
@@ -479,6 +480,9 @@ export const CrmSeedData = [
   payments,
   quotes,
   quoteLineItems,
+  // The accepted quote named as its order's Source Quote (#2668): a revenue
+  // dataset that updates the app package's order, so after both.
+  salesOrderQuoteLinks,
   forecasts,
   knowledgeArticles,
   // Project Delivery (#2316): rate cards, then projects, which point at the
@@ -532,6 +536,7 @@ export const CrmSeedDataZhCN = [
   paymentsZhCN,
   quotesZhCN,
   quoteLineItemsZhCN,
+  salesOrderQuoteLinksZhCN,
   forecastsZhCN,
   knowledgeArticlesZhCN,
   rateCardsZhCN,
@@ -605,11 +610,12 @@ export const SaasTenantSeedData = [
 export const ServiceSeedData = CrmSeedDataAllLocales.filter((family) =>
   [cases, knowledgeArticles, casesZhCN, knowledgeArticlesZhCN].includes(family));
 
-/** The REVENUE package's families — the catalogue, its standard price book, line items and quotes. */
+/** The REVENUE package's families — the catalogue, its standard price book, line items, quotes, and the accepted quote's link onto its order (#2668). */
 export const RevenueSeedData = CrmSeedDataAllLocales.filter((family) =>
   [
     products, priceBooks, priceBookEntries, opportunityLineItems, quotes, quoteLineItems,
     productsZhCN, priceBooksZhCN, priceBookEntriesZhCN, opportunityLineItemsZhCN, quotesZhCN, quoteLineItemsZhCN,
+    salesOrderQuoteLinks, salesOrderQuoteLinksZhCN,
   ].includes(family));
 
 /** The MARKETING package's families — the campaigns and their members. */
@@ -731,7 +737,11 @@ const compositionBooks = isSaas
 export const serviceStack = createHotCrmServiceStack({ data: seedData.service });
 
 /** `app.objectstack.hotcrm.revenue` — see `src/revenue/index.ts`. */
-export const revenueStack = createHotCrmRevenueStack({ data: seedData.revenue });
+export const revenueStack = createHotCrmRevenueStack(
+  { data: seedData.revenue },
+  // Its order-link dataset writes the app package's `crm_sales_order` (#2668).
+  { artifactObjects: appObjects.map((object) => object.name) },
+);
 
 /** `app.objectstack.hotcrm.marketing` — see `src/marketing/index.ts`. */
 export const marketingStack = createHotCrmMarketingStack({ data: seedData.marketing });

@@ -169,7 +169,24 @@ describe('every object has exactly one owner', () => {
       };
       check('hook', b.hooks, (h) => h.object);
       check('sharing rule', b.sharingRules, (r) => r.object);
-      check('seed family', b.data, (d) => d.object);
+      // A seed family that only sets, on rows another package seeded, fields
+      // this package adds to that object through `objectExtensions` is
+      // authored against those fields, which are this package's: revenue's
+      // accepted-quote link onto its order (`crm_sales_order.crm_quote`,
+      // #2668). Any other column on another package's object is still a stray,
+      // and so is a family with no records or a record that writes only its key:
+      // each record must write at least one extension field.
+      const extended = (object: string): Set<string> => new Set(((b.objectExtensions ?? []) as AnyRec[])
+        .filter((e) => e.extend === object).flatMap((e) => Object.keys(e.fields ?? {})));
+      const writesOnlyExtensions = (d: AnyRec): boolean => {
+        const records = (d.records ?? []) as AnyRec[];
+        const fields = extended(String(d.object));
+        return d.mode === 'update' && records.length > 0 && records.every((r) => {
+          const written = Object.keys(r).filter((key) => key !== d.externalId);
+          return written.length > 0 && written.every((key) => fields.has(key));
+        });
+      };
+      check('seed family', b.data, (d) => (writesOnlyExtensions(d) ? undefined : d.object));
       check('dataset', b.datasets, (d) => d.object);
       check('view', b.views, (v) => v.list?.data?.object);
       check('action', b.actions, (a) => a.objectName);

@@ -129,7 +129,10 @@ describe('the default composition is the community app, untouched', () => {
     expect(objectsOf(revenueStack.data)).toEqual(objectsOf(RevenueSeedData));
     expect(objectsOf(revenueStack.data)).toEqual([
       'crm_product', 'crm_price_book', 'crm_price_book_entry', 'crm_opportunity_line_item', 'crm_quote', 'crm_quote_line_item',
+      // The accepted quote's link onto its order (#2668): revenue's field on the app package's order.
+      'crm_sales_order',
       'crm_product', 'crm_price_book', 'crm_price_book_entry', 'crm_opportunity_line_item', 'crm_quote', 'crm_quote_line_item',
+      'crm_sales_order',
     ]);
     expect(objectsOf(marketingStack.data)).toEqual(objectsOf(MarketingSeedData));
     expect(objectsOf(marketingStack.data)).toEqual([
