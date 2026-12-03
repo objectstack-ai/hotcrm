@@ -103,6 +103,9 @@ const QUOTES = 'revenue/docs/crm_revenue_quotes.md';
 const CASES = 'service/docs/crm_service_cases.md';
 const BILLING = 'revenue/docs/crm_revenue_billing_handoff.md';
 const CAMPAIGN_FLOWS = 'marketing/docs/crm_marketing_automation.md';
+const PSA_APPROVALS = 'psa/docs/crm_psa_approvals_budget.md';
+const COLLECTION_PLAN = 'o2c/docs/crm_o2c_collection_plan.md';
+const INVOICES = 'o2c/docs/crm_o2c_invoices_payments.md';
 
 /** cron → the human label the docs use. Unknown cron ⇒ deliberate failure. */
 const CRON_LABEL: Record<string, string[]> = {
@@ -271,7 +274,38 @@ const RULES: Rule[] = [
     label: 'hot-lead score threshold',
     extract: () => cap('lead-assignment.flow.ts', /record\.rating >= (\d+)/),
     display: (v) => [`${v}★`, `${v} of 5`],
-    docs: withZh(SALES_LEADS, ADMIN_KNOBS),
+    docs: withZh(ADMIN_KNOBS),
+    // The leads manual names the flow instead (#2913).
+    pointsToFlow: withZh(SALES_LEADS),
+  },
+  {
+    // #2913: the quote manual embeds the flow and names the line, so it may
+    // state neither spelling of the percentage the start condition cuts at.
+    label: 'quote discount-approval line (%)',
+    extract: () => capCel('quote_discount_approval', /record\.discount > (\d+)/),
+    display: (v) => [`${v}%`, `${v} %`],
+    docs: [],
+    pointsToFlow: withZh(QUOTES),
+  },
+  {
+    // #2913: the share a top-up must raise the baseline by to go to finance,
+    // read from the branch condition the PSA manual's embed draws.
+    label: 'budget top-up finance-review share (%)',
+    extract: () => capCel('project_budget_approval', /\* 100 >= (\d+) \* vars\.projectRecord\.approved_budget/),
+    display: (v) => [`${v}%`, `${v} %`],
+    docs: [],
+    pointsToFlow: withZh(PSA_APPROVALS),
+  },
+  {
+    // #2913: the payment-term day counts the confirmed order's plan is dated
+    // by (and, since #2706, an invoice's due date). The pages name the term and
+    // the flow; a regeneration that writes the "Net 15, 30, 60 or 90" list
+    // back goes red on its first entry.
+    label: 'payment-term days (first Net term)',
+    extract: () => cap('sales-order-confirmed-plan-step.flow.ts', /payment_terms == "net_(\d+)" \? \1\b/),
+    display: (v) => [`Net ${v}`],
+    docs: [],
+    pointsToFlow: withZh(COLLECTION_PLAN, INVOICES),
   },
   {
     label: 'stalled-deal sweep schedule',
