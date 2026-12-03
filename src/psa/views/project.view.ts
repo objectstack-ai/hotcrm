@@ -75,6 +75,7 @@ export const ProjectViews = defineView({
       name: 'projects_to_bill',
       type: 'grid',
       label: 'Projects to Bill',
+      userActions: { editInline: true },
       data: { provider: 'object', object: 'crm_project' },
       columns: ['name', 'crm_account', 'project_manager', 'status', 'billing_type', 'billable_amount', 'billed_amount', 'unbilled_amount'],
       filter: [

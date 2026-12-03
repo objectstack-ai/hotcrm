@@ -89,6 +89,11 @@ const expense = (projectId: string, date: string, amount: number, extra: Rec = {
     category: 'travel', amount, is_billable: true, status: 'approved', ...extra,
   });
 
+const MONEY = ['billable_labor_amount', 'billable_expense_amount', 'billable_amount', 'billed_labor_amount', 'billed_expense_amount', 'billed_amount', 'unbilled_amount'];
+/** The filter of the Projects to Bill view (`src/psa/views/project.view.ts`), as the console sends it. */
+const TO_BILL = { unbilled_amount: { $gt: 0 } };
+const listed = (body: Rec): Rec[] => (body.records ?? body.data?.records ?? body.data ?? []) as Rec[];
+
 describe('Billed and Not Yet Billed on the project (hotcrm#2622)', () => {
   it('after a run they add up to Approved to Bill; new approved time moves Not Yet Billed only', async () => {
     const { project, approved } = await billableProject();
@@ -131,7 +136,6 @@ describe('Billed and Not Yet Billed on the project (hotcrm#2622)', () => {
     const { project, approved } = await billableProject();
     await entry(approved, '2026-03-02', 1);
     expect((await prepare(project.id, '2026-03-08', pm.token)).status).toBe(200);
-    const MONEY = ['billable_labor_amount', 'billable_expense_amount', 'billable_amount', 'billed_labor_amount', 'billed_expense_amount', 'billed_amount', 'unbilled_amount'];
     const seen = await readAs(member.token, project.id);
     expect(seen.name, 'the member reads the project').toBe(project.name);
     for (const f of MONEY) expect(f in seen ? seen[f] : undefined, `member reads no ${f}`).toBeUndefined();
@@ -147,11 +151,41 @@ describe('Billed and Not Yet Billed on the project (hotcrm#2622)', () => {
     const done = await billableProject();
     await entry(done.approved, '2026-03-02', 1);
     expect((await prepare(done.project.id, '2026-03-08', pm.token)).status).toBe(200);
-    // The view's filter, as the console sends it: a stored column, so the
-    // query is answered by the database.
-    const ids = (await verify.rows('crm_project', { unbilled_amount: { $gt: 0 } })).map((p) => p.id);
-    expect(ids).toContain(left.project.id);
-    expect(ids).not.toContain(done.project.id);
+    // The view's filter, as the console sends it, run by the people who bill:
+    // a stored column, so the query is answered by the database.
+    for (const who of [pm.token, controller.token]) {
+      const res = await verify.apiAs(who, 'GET', `/data/crm_project?filter=${encodeURIComponent(JSON.stringify(TO_BILL))}&top=200`);
+      expect(res.status).toBe(200);
+      const ids = listed(await res.json()).map((p) => p.id);
+      expect(ids).toContain(left.project.id);
+      expect(ids).not.toContain(done.project.id);
+    }
+  });
+
+  it('a project member is refused the Projects to Bill filter, and lists projects without any billing field', async () => {
+    const { project, approved } = await billableProject();
+    await entry(approved, '2026-03-02', 1);
+    // The view's filter reads a field hidden from the member: refused, not
+    // answered with a guess (measured in the console as 403 "You don't have access").
+    const refused = await verify.apiAs(member.token, 'GET', `/data/crm_project?filter=${encodeURIComponent(JSON.stringify(TO_BILL))}`);
+    expect(refused.status).toBe(403);
+    const res = await verify.apiAs(member.token, 'GET', '/data/crm_project?top=200');
+    expect(res.status).toBe(200);
+    const mine = listed(await res.json()).find((p) => p.id === project.id);
+    expect(mine, 'the member lists the project').toBeTruthy();
+    for (const f of MONEY) expect(f in mine! ? mine![f] : undefined, `member lists no ${f}`).toBeUndefined();
+  });
+
+  it('a project member aggregating the billing measures of project_financials is refused', async () => {
+    const analytics = verify.kernel.getService<Rec>('analytics');
+    const dataset = verify.metadata.items<Rec>('dataset').find((d) => d.name === 'project_financials')!;
+    const as = async (token: string) => {
+      const ctx = await verify.contextFor(token);
+      return analytics.queryDataset(dataset, { measures: ['billed_labor_sum', 'billed_expense_sum', 'billed_sum', 'unbilled_sum', 'approved_to_bill_sum'] }, ctx);
+    };
+    await expect(as(member.token)).rejects.toThrow(/not permitted to aggregate/);
+    const rows = ((await as(pm.token)).rows ?? []) as Rec[];
+    expect(rows, 'the project manager is answered').toHaveLength(1);
   });
 
   it('with Order to Cash disabled the project still reads, and the figures keep their values', async () => {
