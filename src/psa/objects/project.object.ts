@@ -273,6 +273,65 @@ export const Project = ObjectSchema.create({
       description: 'Approved billable hours at their bill rate, plus approved billable expenses. Order to Cash invoices it.',
     }),
 
+    // What Prepare Billing has put on payment plan steps (hotcrm#2622, phase 3
+    // step 3b): the rows stamped Billed On, read one hop from the project, each
+    // under the same terms its Approved to Bill half reads them, so Billed is
+    // always a part of Approved to Bill. No stored flag was needed: the
+    // filter reads the Billed On lookup itself. ⛔ Not a summary over the plan
+    // steps: that figure would be a summary of Order to Cash's step, which a
+    // person may edit and which leaves with Order to Cash; the stamped rows are
+    // this module's and stay readable while Order to Cash is off.
+    billed_labor_amount: Field.summary({
+      label: 'Billed Labor',
+      group: 'financials',
+      scale: 2,
+      readonly: true,
+      currencyConfig: { currencyMode: 'dynamic' },
+      summaryOperations: {
+        object: 'crm_time_entry',
+        field: 'bill_amount',
+        function: 'sum',
+        relationshipField: 'crm_project',
+        filter: { is_billable: true, crm_billing_milestone: { $null: false } },
+      },
+    }),
+
+    billed_expense_amount: Field.summary({
+      label: 'Billed Expenses',
+      group: 'financials',
+      scale: 2,
+      readonly: true,
+      currencyConfig: { currencyMode: 'dynamic' },
+      summaryOperations: {
+        object: 'crm_expense',
+        field: 'amount',
+        function: 'sum',
+        relationshipField: 'crm_project',
+        filter: { status: 'approved', is_billable: true, crm_billing_milestone: { $null: false } },
+      },
+    }),
+
+    billed_amount: Field.formula({
+      label: 'Billed',
+      group: 'financials',
+      returnType: 'currency',
+      scale: 2,
+      expression: F`coalesce(record.billed_labor_amount, 0) + coalesce(record.billed_expense_amount, 0)`,
+      description: 'The part of Approved to Bill that Prepare Billing has put on payment plan steps. Invoices and payments are recorded on each step.',
+    }),
+
+    // Approved to Bill minus Billed. Stored, not a formula, so a list can
+    // filter on it (the Projects to Bill view): the engine computes it from
+    // the row each write stores, and the summaries it reads are written to
+    // this row whenever a timesheet, an entry or an expense moves them.
+    unbilled_amount: Field.currency({
+      label: 'Not Yet Billed',
+      group: 'financials',
+      readonly: true,
+      expression: F`coalesce(record.billable_labor_amount, 0) + coalesce(record.billable_expense_amount, 0) - coalesce(record.billed_labor_amount, 0) - coalesce(record.billed_expense_amount, 0)`,
+      description: 'Approved to Bill minus Billed: the approved billable time and expenses the next Prepare Billing can take.',
+    }),
+
     actual_cost: Field.formula({
       label: 'Actual Cost',
       group: 'financials',

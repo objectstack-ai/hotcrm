@@ -27,7 +27,7 @@
 | CON | 合同 | APR | 审批 |
 | SVC | 服务与 SLA | PRM | 权限与共享 |
 | ORD | 销售订单 | ADM | 管理与设置 |
-| EXP | 费用报销 | | |
+| EXP | 费用报销 | PSA | 项目交付(开票) |
 
 ## 总览统计(清点时点)
 
@@ -301,6 +301,17 @@
 | EXP-013 | 报销单引用出差申请 | 「按出差申请报销」与「提交报销」同一段脚本,多一个必选的出差申请参数(只列本人已批准的申请),生成的报销单写明申请;「提交报销」仍然一键、不弹框(18.5.0 上任何参数都会弹框);申请上显示已报销金额(已提交/已批准/已付款报销单合计)、与预计的差额、是否超出预计和报销单列表;报销单给审批人看出差预计、已报销和是否超出(存值,审批人不一定能打开申请);超出不拦;最后一张未完结报销单付款后申请自动关闭;已取消/已关闭的申请不能再报销 | `src/expense/actions/expense.actions.ts`、`src/expense/objects/expense_report.object.ts`、`src/expense/objects/expense_report.hook.ts`、`src/expense/objects/expense_request.object.ts` |
 | EXP-014 | 费用标准与检查提示 | `crm_expense_standard`(界面叫「费用标准」):名称、类别(可空=任何类别)、限额(可空,只有文字的规定)、计算单位(每晚/每天/每笔/每次出差,有限额时必填)、适用范围(文字)、说明、启用;财务控制、应收会计和管理员维护,所有记录费用的人可读;只在「费用报销」应用;系统里没有任何校验、钩子、流程或公式读取标准,超标照常保存提交。费用新增「检查提示」(助手或本人写检查发现,审批人在报销单的费用列表里看到,随费用一起锁定);票据号加索引便于查重 | `src/expense/objects/expense_standard.object.ts`、`src/expense/objects/expense.object.ts`、`src/sales/profiles/_expense-grants.ts` |
 | EXP-015 | 费用助手技能 | 两项技能:「费用代填」(`expense_filing`,给花钱的人:按票据填费用、来源=助手、查重、通过上传链接附票据、对照费用标准把发现写进每条费用的检查提示、起草出差申请、得到同意才提交)和「费用检查」(`expense_check`,给审批人和财务:列出超标、重复、缺票据、超出出差预计,只读,告诉读者,不审批不驳回不标记已付);对助手开放七个动作(提交报销、按出差申请报销、报销单提交与退回草稿、出差申请提交/取消出差/关闭),发给审批人或不可撤销的需先确认;「标记已付款」不开放;审批中的报销单整张锁定,检查提示写在提交前的每条费用上 | `src/expense/skills/`、`src/expense/actions/expense.actions.ts`、`src/expense/actions/expense-request.actions.ts` |
+
+---
+
+## PSA — 项目交付(开票)
+
+增量追加(项目交付第三阶段,hotcrm#2621、hotcrm#2622),不在 2026-08-07 的全量清点里,所以不进上方总览统计。项目交付的其余能力见 `docs/architecture/psa-module-plan.md`。
+
+| 编号 | 功能 | 说明 | 实现锚点 |
+| --- | --- | --- | --- |
+| PSA-001 | 准备开票 | 项目经理、项目总监、PMO 和管理员在项目上选开票截止日期,把已批准工时单上的可计费工时和已批准的可计费费用(截止日及之前、尚未出账)放到项目订单(无订单时合同)下的一条新回款计划上,并在每条工时和费用的「开票于」写上它;一个事务,失败不留任何内容;不计费、无订单无合同、无可开票内容、订单与回款停用时拒绝(hotcrm#2621) | `src/psa/actions/billing.actions.ts`、`src/psa/extensions/billing.extension.ts` |
+| PSA-002 | 已出账与未出账 | 项目「财务」区显示已出账(已出账工时金额 + 已出账费用,从写了「开票于」的工时和费用一跳汇总)与未出账(已批准待开票减已出账,存值以便列表筛选),两者相加等于已批准待开票;项目成员看不到这三个数字及其组成;「待出账项目」列表列出还有未出账的项目;项目财务数据集与项目概览仪表盘增加这三个数字;已开发票与已回款不在项目上汇总,在每条回款计划上看(hotcrm#2622) | `src/psa/objects/project.object.ts`、`src/psa/views/project.view.ts`、`src/psa/datasets/project.dataset.ts`、`src/psa/dashboards/projects-overview.dashboard.ts`、`src/sales/profiles/project-member.profile.ts` |
 
 ---
 

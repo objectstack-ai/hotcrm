@@ -1,0 +1,86 @@
+---
+title: Billing Time and Expenses — From Approval to Payment
+description: How approved billable time and expenses become a payment plan, what Billed and Not Yet Billed count, and where the invoice and the payment are recorded.
+order: 5
+# sources: the objects this doc documents. Build ignores unknown frontmatter keys.
+sources:
+  - object:crm_project
+  - object:crm_time_entry
+  - object:crm_expense
+---
+
+# Billing Time and Expenses — From Approval to Payment
+
+For project managers, the project directors and the PMO, and finance. A
+time-and-materials project bills the work as it is done: the hours and the
+expenses the customer pays for go on the project's order, a run at a time, and
+finance invoices and collects them there.
+
+## From the approved hour to the payment
+
+1. **The work is approved.** A consultant's billable hours count once their
+   timesheet is approved; a billable expense once it is approved. From then on
+   they are in the project's **Approved to Bill**, at the bill rates.
+2. **The project manager prepares billing.** On the project's page,
+   **Prepare Billing** takes the approved billable hours and expenses dated up
+   to the **Bill Up To** day and not billed yet, and puts their total on one
+   new **Payment Plan** under the project's order, or its contract when it has
+   no order.
+3. **Finance invoices and collects.** The payment plan lists on the project's
+   page and on the order's. Finance records the invoice and the payment against
+   it as for any payment plan, in Order to Cash.
+
+## What each figure counts
+
+- **Approved to Bill**: approved billable hours at their bill rate, plus
+  approved billable expenses.
+- **Billed**: the part of it Prepare Billing has put on a payment plan
+  (**Billed Labor** and **Billed Expenses**).
+- **Not Yet Billed**: Approved to Bill minus Billed, which is what the next run
+  can take. The two always add up to Approved to Bill.
+- **Billed is not invoiced.** Billed says the work is on a payment plan; finance raises the invoice on the payment plan, and the order's and the account's **Invoiced** and **Uninvoiced** count invoices.
+- **New work moves Not Yet Billed only.** Time approved after a run raises
+  Approved to Bill and Not Yet Billed; Billed moves when the next run takes it.
+- **Invoices and payments are read on each payment plan**: its invoices on its
+  own page, and **Received** and **Open** in the project's list of payment
+  plans. The project carries no invoiced or received total.
+
+The **Projects to Bill** list shows every project with something not yet
+billed, the largest first. The **Projects Overview** dashboard shows the three
+figures across the portfolio and per project.
+
+## Prepare Billing
+
+- **What marks a row as billed.** Each hour and expense taken shows its
+  payment plan in **Billed On**, so the next run takes only what is new. Nobody
+  types it.
+- **Who runs it.** The project's Project Manager, a Project Director, the PMO
+  and administrators. Team members see neither the action, nor Billed On, nor
+  the project's billing figures; a Project Manager still cannot create or
+  change a payment plan by hand.
+- **When it refuses.** A project with neither an order nor a contract (link
+  one first); nothing new to bill up to that day; a **Non-billable** project;
+  Order to Cash turned off. A refused run writes nothing.
+- **A run is all or nothing.** If a run fails or runs out of time, no payment
+  plan is created and nothing is marked as billed, so trying again bills each
+  hour and expense once. Two people running it at the same moment cannot bill
+  the same hour twice: one run bills it, and the other is refused. A very large
+  backlog (roughly a thousand unbilled timesheets) can reach the 30-second
+  limit a run has; nothing is left behind, and choosing an earlier **Bill Up
+  To** date bills it in parts.
+- **Beside the order's own plan.** A billing payment plan reads *Billing Run*
+  in **Created From** and keeps its amount when the order's total changes. On
+  an order that was confirmed with an automatic full-amount payment plan,
+  billing payment plans are added beside it, so the order shows **Payment Plan
+  Differs**.
+- **Undoing a run.** An administrator deletes its payment plan: its hours and
+  expenses are no longer billed, so they return to Not Yet Billed and the next
+  run takes them again. A sales rep or manager cannot delete a payment plan
+  that billed time.
+
+## When Order to Cash is turned off
+
+The project, its time and its expenses keep working, and Billed and Not Yet
+Billed keep counting from the hours and expenses themselves. Prepare Billing
+refuses until Order to Cash is turned on again, and the payment plans, the
+invoices and the payments come back with it.
