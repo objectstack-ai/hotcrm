@@ -120,6 +120,34 @@ describe('a project\'s two shares read as percentages, in percentage points (hot
   });
 });
 
+describe('the campaign and forecast shares read as percentages, in percentage points (hotcrm#2919)', () => {
+  it.each([
+    ['crm_campaign.response_rate', 'plain'],
+    ['crm_campaign.roi', 'plain'],
+    ['crm_forecast.attainment_pct', undefined],
+  ] as const)('%s', (path, display) => {
+    const def = field(path);
+    expect(def.returnType).toBe('percent');
+    expect(percentScaleOf({ type: 'percent', max: def.max }), 'points, not a fraction').toBe('whole');
+    expect(String(def.expression?.source), 'the expression stays in points').toMatch(/\*\s*100(\.0)?\)?\s*\//);
+    expect(def.percentDisplay, 'a rate is plain; attainment is progress and keeps the bar').toBe(display);
+  });
+
+  it('every percent formula in the app is in percentage points', () => {
+    const percents = [...fieldsByObject].flatMap(([object, fields]) =>
+      Object.entries(fields)
+        .filter(([, def]) => def?.type === 'formula' && def.returnType === 'percent')
+        .map(([name, def]) => [`${object}.${name}`, def] as const),
+    );
+    expect(percents.map(([p]) => p)).toEqual(expect.arrayContaining([
+      'crm_project.budget_consumed_percent',
+      'crm_campaign.response_rate',
+      'crm_forecast.attainment_pct',
+    ]));
+    for (const [p, def] of percents) expect(percentScaleOf({ type: 'percent', max: def.max }), p).toBe('whole');
+  });
+});
+
 describe('a quote\'s approved discount reads in percentage points, as the discounts it is compared with (hotcrm#2920)', () => {
   // `discount_approval_before_presented` compares Approved Discount % with the
   // quote's Discount % and its lines' Discount % number for number, so all
