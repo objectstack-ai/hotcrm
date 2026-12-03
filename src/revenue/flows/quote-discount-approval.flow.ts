@@ -72,7 +72,9 @@ const both = (a: { source: string }, b: { source: string }) => ({ dialect: 'cel'
 export const QuoteDiscountApprovalFlow: Flow = {
   name: 'quote_discount_approval',
   label: 'Quote Discount Approval',
-  description: `When a quote whose discount, or any line's, is above ${QUOTE_DISCOUNT_APPROVAL_PERCENT}% is submitted for review: a sales manager approves or rejects it. Rejected goes back to Draft.`,
+  // Drawn as the subtitle of the manual's embed (hotcrm#2913), so it names the
+  // line rather than its value: the start condition carries the value.
+  description: "When a quote whose discount, or any line's, is above the approval line is submitted for review: a sales manager approves or rejects it. Rejected goes back to Draft.",
   type: 'record_change',
   status: 'active',
   // Elevated for the reasons `opportunity_approval` gives: the gate must engage

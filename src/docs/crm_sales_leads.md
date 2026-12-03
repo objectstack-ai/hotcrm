@@ -23,15 +23,16 @@ automatically, in the lead's **Next Follow-up Date**:
 
 | Lead Score | Follow-up SLA | What happens |
 |---|---|---|
-| **Hot** — 4★ or higher | The short, hot-lead deadline | The owner is alerted to follow up quickly. |
+| **Hot** — at or above the hot-lead score | The short, hot-lead deadline | The owner is alerted to follow up quickly. |
 | Everything else | The standard, longer deadline | The owner gets a standard follow-up deadline. |
 
-How many days each deadline gives is set on the **New Lead Routing & SLA**
-flow, and the date it lands on is shown on the lead.
+The hot-lead score, and how many days each deadline gives, are set on the
+**New Lead Routing & SLA** flow, and the date the deadline lands on is shown on
+the lead.
 
 **Lead Score** is the 1–5 star field on each lead (shown as *Lead Score* in the
-UI). A score of 4★ or more marks the lead "hot" and triggers the hot-lead
-deadline.
+UI). A score at or above the hot-lead score set on that flow marks the lead
+"hot" and triggers the hot-lead deadline.
 Leave it blank on a new lead and HotCRM fills it from the email domain, phone,
 job title, industry and company size; a score you type stands.
 

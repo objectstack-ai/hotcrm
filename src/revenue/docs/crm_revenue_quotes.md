@@ -72,9 +72,17 @@ one of them is refused.
 
 ### Discount approval
 
-**A quote discounted above 30% needs a sales manager's approval before it is
-presented.** Above 30% counts on the quote's own **Discount %** or on any one
-line's; at exactly 30% nothing changes.
+**A quote discounted above the approval line needs a sales manager's approval
+before it is presented.** The line is set by an administrator on the **Quote
+Discount Approval** flow. Above it counts on the quote's own **Discount %** or
+on any one line's; a discount exactly at the line needs no approval. The
+drawing below is made from the flow's live definition, so it always shows the
+steps your deployment runs.
+
+```metadata
+type: flow
+name: quote_discount_approval
+```
 
 - **Submit for Review** sends it to the **Sales Managers**, in their approvals
   Inbox, and **Discount Approval** reads **Pending**. The submitter never

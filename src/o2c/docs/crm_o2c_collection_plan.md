@@ -7,6 +7,7 @@ sources:
   - object:crm_billing_milestone
   - object:crm_sales_order
   - object:crm_contract
+  - flow:sales_order_confirmed_plan_step
 ---
 
 # Collection Plan — What Sales Sees After the Contract
@@ -44,9 +45,9 @@ is. Each milestone's history shows the change.
 ## The plan a confirmed order gets
 
 When an order becomes **Confirmed** and has no payment plan yet, HotCRM adds
-one: the order's **Total Price**, planned for today plus the order's
-**Payment Terms** (Net 15, 30, 60 or 90 days; Due on Receipt, or no terms,
-today). An order that already has a plan gets none, and confirming it again
+one: the order's **Total Price**, planned for today plus the number of days
+the order's **Payment Terms** names, as the **Confirmed Order Gets a Payment
+Plan** flow counts them (Due on Receipt, or no terms, today). An order that already has a plan gets none, and confirming it again
 adds none. Instalments stay yours to plan: change the plan's amount and add
 the other steps.
 

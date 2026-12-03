@@ -29,7 +29,7 @@ export const PsaFlowStepTranslations: TranslationBundle = {
       project_budget_approval: {
         nodes: {
           start: { label: '开始（追加预算已提交审批）' },
-          check_raise: { label: '基线提高 10% 或以上？' },
+          check_raise: { label: '基线提高是否达到财务审核门槛？' },
           end: { label: '结束' },
           mark_approved: { label: '标记为已批准' },
         },
@@ -92,7 +92,7 @@ export const PsaFlowStepTranslations: TranslationBundle = {
       project_budget_approval: {
         nodes: {
           start: { label: '開始（予算追加の承認申請時）' },
-          check_raise: { label: 'ベースラインを 10% 以上引き上げる？' },
+          check_raise: { label: 'ベースラインの引き上げが財務審査の基準に達するか？' },
           end: { label: '終了' },
           mark_approved: { label: '承認済みにする' },
         },
@@ -155,7 +155,7 @@ export const PsaFlowStepTranslations: TranslationBundle = {
       project_budget_approval: {
         nodes: {
           start: { label: 'Inicio (ampliación enviada a aprobación)' },
-          check_raise: { label: '¿Sube la línea base un 10 % o más?' },
+          check_raise: { label: '¿Sube la línea base hasta el umbral de finanzas?' },
           end: { label: 'Fin' },
           mark_approved: { label: 'Marcar como aprobado' },
         },
