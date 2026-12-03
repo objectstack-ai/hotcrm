@@ -57,9 +57,10 @@ its contract, and the order's page then lists it under **Projects**.
   whose period holds the date, or into a new draft one for that week, Monday
   to Sunday. Each project keeps its own timesheet and its own approver;
   **Submit This Week** submits them all at once, one by one.
-- **Team members do not see cost.** Cost rates, entry cost and the project's
-  cost figures are hidden from people staffed as team members; the bill side
-  is shown.
+- **Team members do not see cost or billing.** Cost rates, entry cost and the
+  project's cost figures are hidden from people staffed as team members, and so
+  are the project's billing figures (Approved to Bill, Billed, Not Yet Billed).
+  The bill rate on their own hours is shown.
 
 ## The figures that move on their own
 
@@ -76,42 +77,13 @@ yet.
   spent more than its budget.
 - **Gross Margin** is Planned Revenue minus Actual Cost.
 - **Approved to Bill** is the billable side of the same approved hours and
-  expenses, at the bill rates; Order to Cash invoices it.
+  expenses, at the bill rates. **Billed** is the part of it already put on a
+  payment plan by Prepare Billing, and **Not Yet Billed** is the rest; the two
+  always add up to Approved to Bill.
 
-## Billing — Prepare Billing
+## Billing
 
-- **One run is one payment plan.** On the project's page, **Prepare Billing**
-  takes the billable hours on approved timesheets and the approved billable
-  expenses, dated up to the **Bill Up To** day and not billed yet, and puts
-  their total at the bill rates on one new **Payment Plan** under the
-  project's order, or its contract when it has no order. The payment plan
-  names the project and lists on its page; finance records the payment
-  against it as for any payment plan.
-- **Billed On marks what was taken.** Each hour and expense taken shows the
-  payment plan in **Billed On**, so the next run takes only what is new.
-  Nobody types it.
-- **Who runs it.** The project's Project Manager, a Project Director, the PMO
-  and administrators. Team members see neither the action nor Billed On, and
-  a Project Manager still cannot create or change a payment plan by hand.
-- **When it refuses.** A project with neither an order nor a contract (link
-  one first); nothing new to bill up to that day; a **Non-billable** project;
-  Order to Cash turned off. A refused run writes nothing.
-- **A run is all or nothing.** If a run fails or runs out of time, no
-  payment plan is created and nothing is marked as billed, so trying again
-  bills each hour and expense once. Two people running it at the same moment
-  cannot bill the same hour twice: one run bills it, and the other is refused.
-  A very large backlog (roughly a thousand unbilled timesheets) can reach the
-  30-second limit a run has; nothing is left behind, and choosing an earlier
-  **Bill Up To** date bills it in parts.
-- **Beside the order's own plan.** A billing payment plan reads *Billing Run*
-  in **Created From** and keeps its amount when the order's total changes. On
-  an order that was confirmed with an automatic full-amount payment plan,
-  billing payment plans are added beside it, so the order shows **Payment Plan
-  Differs**; this rule will be revisited before Billed and Not Yet Billed come
-  to the project.
-- **Undoing a run.** An administrator deletes its payment plan: its hours and
-  expenses are no longer billed, and the next run takes them again. A sales
-  rep or manager cannot delete a payment plan that billed time.
-
-How a project is approved, and what happens as its budget runs out, is the
-next page.
+Billing a project's time and expenses, from the approved hour to the
+customer's payment, is its own page: *Billing Time and Expenses — From Approval
+to Payment*. How a project is approved, and what happens as its budget runs
+out, is the next page.

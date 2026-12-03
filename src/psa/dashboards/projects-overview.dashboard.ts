@@ -21,6 +21,11 @@ const DELIVERING = ['active', 'on_hold', 'completed'];
  * (`crm_timesheet.status`, served across the include from 18.5.0), and a week
  * is the week the hours were worked.
  *
+ * The billing row (hotcrm#2622) covers every project, whatever its status: a
+ * Completed or Closed project may still have time left to bill. Billed is
+ * what Prepare Billing put on payment plan steps; what was invoiced and
+ * received is read on each step, in Order to Cash.
+ *
  * No date picker: a project spans months, and windowing projects by a date
  * would cut a running project out of its own figures. Hours by week are
  * bounded by their own axis.
@@ -163,6 +168,56 @@ export const ProjectsOverviewDashboard: Dashboard = {
         sortBy: 'total_hours',
         sortOrder: 'desc',
         limit: 20,
+      },
+    },
+
+    // ─── Row 5: billing (hotcrm#2622) ────────────────────────────────────
+    {
+      id: 'approved_to_bill',
+      title: 'Approved to Bill',
+      description: 'Approved billable time and expenses, every project',
+      type: 'metric',
+      colorVariant: 'default',
+      dataset: 'project_financials', values: ['approved_to_bill_sum'],
+      layout: { x: 0, y: 13, w: 4, h: 1 },
+    },
+    {
+      id: 'billed',
+      title: 'Billed',
+      description: 'Put on payment plan steps by Prepare Billing',
+      type: 'metric',
+      colorVariant: 'blue',
+      dataset: 'project_financials', values: ['billed_sum'],
+      layout: { x: 4, y: 13, w: 4, h: 1 },
+    },
+    {
+      id: 'not_yet_billed',
+      title: 'Not Yet Billed',
+      description: 'Approved to Bill minus Billed: what the next billing runs can take',
+      type: 'metric',
+      colorVariant: 'orange',
+      dataset: 'project_financials', values: ['unbilled_sum'],
+      layout: { x: 8, y: 13, w: 4, h: 1 },
+    },
+    {
+      id: 'billing_by_project',
+      title: 'Billing by Project',
+      description: 'Approved to Bill, Billed and Not Yet Billed per project with something left to bill, the most first',
+      type: 'table',
+      // The list for the people who bill (hotcrm#2622, ruling Q3 E on PR
+      // #2933): every project with something left to bill. A list view cannot
+      // filter on Not Yet Billed, which a team member may not read; this table
+      // is not offered to a team member, and the analytics door refuses them.
+      filter: { unbilled_amount: { $gt: 0 } },
+      colorVariant: 'default',
+      dataset: 'project_financials', dimensions: ['project'], values: ['approved_to_bill_sum', 'billed_sum', 'unbilled_sum'],
+      layout: { x: 0, y: 14, w: 12, h: 4 },
+      options: {
+        sortBy: 'unbilled_sum',
+        sortOrder: 'desc',
+        // Wider than the other tables' 20: it is the billing worklist, and a
+        // project past the cut-off would not be billed from it.
+        limit: 100,
       },
     },
   ],

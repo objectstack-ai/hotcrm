@@ -171,7 +171,9 @@ describe('staffing (project_team_sync)', () => {
     expect(p.actual_labor_cost).toBeUndefined();
     expect(p.actual_expense_cost).toBeUndefined();
     expect(p.gross_margin).toBeUndefined();
-    expect(p.billable_amount, 'the amount to bill stays readable').not.toBeUndefined();
+    // Since hotcrm#2622 the project's billing block is hidden too; the bill
+    // rate on the rate card (and on the member's own entries) stays readable.
+    expect(p.billable_amount, 'Approved to Bill is hidden (hotcrm#2622)').toBeUndefined();
     const card = (await row('crm_rate_card', hourly.id, consultant.token))!;
     expect(card.bill_rate).toBe(120);
     expect(card.cost_rate).toBeUndefined();

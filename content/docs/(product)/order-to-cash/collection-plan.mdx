@@ -37,6 +37,10 @@ When the order's total changes later, a step that is the order's only one and ha
 
 When an order becomes **Cancelled**, HotCRM takes its plan off the books. Each step that has received nothing is deleted, and a step that has received part of its amount is lowered to what was received, so its **Open** reads zero. A step received in full stays as it is. The payments stay on the order and in the account's **Received**, and the order's **Unpaid** and **Uninvoiced** read zero. When part of a step was received, the plan then adds up to less than the order's total on purpose, so a cancelled order does not show **Payment Plan Differs**. A cancelled order is never reopened, so nothing brings the deleted steps back: the **Cancel Order** button says so before you confirm.
 
+## Steps from a project's billing [#project-billing]
+
+When Project Delivery is in use, a project manager's **Prepare Billing** adds a step to the order, or the contract, of the project: its **Planned Amount** is the approved billable time and expenses it took, its **Created From** reads *Billing Run*, and it names the project. Finance invoices and collects it as any other step, and its **Received** and **Open** show in the project's list of payment plans as well. The project itself shows what has been put on such steps (**Billed**) and what is left (**Not Yet Billed**); what was invoiced and received stays on each step, here. How the run works is in [Time and Expenses](/docs/projects/time-and-expenses#billing).
+
 ## What the figures count [#figures]
 
 Each step shows two figures. You do not type them; they follow finance's payments.
