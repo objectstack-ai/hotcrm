@@ -254,6 +254,12 @@ export const Forecast = ObjectSchema.create({
       label: 'Attainment %',
       description: 'Closed Won ÷ Quota × 100. Reads 0% until a positive quota is set.',
       expression: F`coalesce(record.quota, 0) > 0 ? (coalesce(record.closed_amount, 0) * 100.0) / record.quota : 0.0`,
+      // A percentage in percentage points (docs/developers/number-formats.md,
+      // ruling B on hotcrm#2910): `max: 100` with the `* 100` above, so the
+      // API still reads 106 and the console `106.00%`. Progress toward the
+      // quota, so it keeps the bar; `max` bounds nothing on a formula.
+      returnType: 'percent',
+      max: 100,
       scale: 2,
       group: 'amounts',
     }),
