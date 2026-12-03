@@ -76,13 +76,13 @@ export const createHotCrmO2cStack = (
     namespace: 'crm',
     // The ARTIFACT's version (ADR-0130 D6) — `test/docs-declared-versions.test.ts`
     // holds it, and the range below, to the app package's.
-    version: '7.0.1',
+    version: '7.1.0',
     type: 'module',
     description: 'HotCRM order-to-cash module — the collection plan, invoice and payment status on a contract.',
     engines: { protocol: '^19.0.0-next.2' },
     // The App package this module extends, and nothing else
     // (`module-split-plan.md` item 10: one dependency level).
-    dependencies: { 'app.objectstack.hotcrm': '^7.0.1' },
+    dependencies: { 'app.objectstack.hotcrm': '^7.1.0' },
 
     /**
      * The module's seam into the Sales app (rule R2). Finance works in this

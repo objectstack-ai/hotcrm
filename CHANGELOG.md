@@ -1,5 +1,67 @@
 # Changelog
 
+## 7.1.0
+
+Requires ObjectStack 19.0.0-next.3 or later. This release also loads again on hosts at ObjectStack after 19.0.0-next.3, which refused 7.0.1 (#2935).
+
+**Upgrade steps**, in order:
+
+1. Upgrade the app. Every row is kept. Project Delivery now depends on Order to Cash as well as Expenses, so turn Order to Cash on first if it is off (#2621).
+2. Optional: fill the new project billing figures at once instead of on each project's next change: `os migrate summary-nulls --object crm_project --apply`, then `os migrate stored-expressions --object crm_project --field unbilled_amount --apply` (#2622).
+
+### Project Delivery
+
+- Prepare Billing puts a project's approved billable time and expenses on a payment plan (#2621).
+- A project shows Billed and Not Yet Billed beside Approved to Bill, with a billing row on the Projects Overview dashboard; team members no longer see billing figures (#2622).
+
+### Order to Cash and contracts
+
+- A cancelled order takes its payment plan off the books (#2829) and no longer shows Payment Plan Differs (#2881).
+- Three input checks on invoices and payments (#2830).
+- A Confirmed or Completed order can no longer be deleted by hand, administrators included (#2862).
+- An Activated or Expired contract can no longer be deleted by hand, administrators included (#2875).
+- Draft Contract asks first, and its result says the contract was created (#2914).
+- The contract form "Framework Contract" is now called "Multi-Order Contract" (#2916).
+- An order can be linked by hand only to an Activated framework contract of its own account (#2917).
+- Add on an order's Payment Plans and Invoices tabs lists only the order's own account (#2753), and Add on the Payments tab only that account's payments (#2909).
+- Order-to-cash and contract wording says what is true (#2831).
+
+### Sales, quotes and marketing
+
+- The save that sends a large deal for approval now says so (#2398).
+- New quote from an opportunity's Related tab opens with the deal, its account and its primary contact (#2598).
+- A quote's Approved Discount % reads as the discount the manager approved (#2920).
+- Printing a quote moves it to Presented again (#2600).
+- On a phone, an order line's card shows the line total, with quantity, sales price and discount labelled under the title (#2828).
+- Opportunity Probability (%) follows the stage and cannot be set by hand (#2815).
+- Leads refuse amounts, head counts and scores that cannot exist (#2814).
+- Number of Employees on an account takes a whole number only (#2882).
+- Campaign counters stay right after a bulk enrolment (#2816).
+- Response Rate %, ROI % and Attainment % read as percentages (#2919).
+- The public Web-to-Lead and Web-to-Case forms are `form` items now (#2843).
+
+### Activities and expenses
+
+- The timeline summary from Log a Call, Log a Meeting and Schedule a Meeting is in the organization's language (#2582).
+- A person is on a meeting once (#2802), and a duration outside 1 to 1440 minutes is refused (#2812).
+- Submit for Reimbursement and Submit for a Trip explain a refusal in your language (#2759).
+
+### Across the app
+
+- Change Owner: each object says whether it offers it, and four roles gain the right to use it (#2697).
+- Every object has a colour of its own (#2748, #2733).
+- Record pages show one button per record with the rest in ⋯ (#2720), and the tab order of Accounts, Contacts, Opportunities, Quotes and Orders is declared (#2742).
+- Totals of amounts show the currency, and Budget Used % and Gross Margin % read as percentages (#2569).
+- Quote generation routes its result screens through a decision, so hosts after 19.0.0-next.3 load HotCRM (#2935).
+
+### Manuals, docs and demo data
+
+- Lifecycle and approval diagrams are drawn live, and the prose no longer states numbers an administrator can change (#2706, #2913).
+- Chinese manuals: nine bold runs now render (#2790).
+- How a Chinese user gets Chinese demo data, as measured (#2824).
+- The services-project scenario and the collection-plan manual describe Order to Cash as it ships (#2832).
+- Demo data: the accepted quote is the Source Quote of its order (#2668).
+
 ## 7.0.1
 
 ### Patch Changes

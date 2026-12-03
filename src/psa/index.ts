@@ -122,7 +122,7 @@ export const createHotCrmPsaStack = (
     namespace: 'crm',
     // The ARTIFACT's version (ADR-0130 D6) — `test/docs-declared-versions.test.ts`
     // holds it, and the range below, to the app package's.
-    version: '7.0.1',
+    version: '7.1.0',
     type: 'module',
     description: 'HotCRM project delivery module — projects, staffing, time, expenses and delivery margin.',
     engines: { protocol: '^19.0.0-next.2' },
@@ -132,9 +132,9 @@ export const createHotCrmPsaStack = (
     // whose plan step it bills time and expenses on (hotcrm#2621, phase 3, the
     // second edge, item 21). Item 10 stands for every other add-on.
     dependencies: {
-      'app.objectstack.hotcrm': '^7.0.1',
-      'app.objectstack.hotcrm.expense': '^7.0.1',
-      'app.objectstack.hotcrm.o2c': '^7.0.1',
+      'app.objectstack.hotcrm': '^7.1.0',
+      'app.objectstack.hotcrm.expense': '^7.1.0',
+      'app.objectstack.hotcrm.o2c': '^7.1.0',
     },
   },
 
