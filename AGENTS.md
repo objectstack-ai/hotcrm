@@ -309,11 +309,7 @@ re-described (ADR-0051 §1). English first, `<name>.zh.md` beside it. A page fil
 - revenue: `src/revenue/docs/` — `crm_revenue_manual` (`crm_revenue_*`), `src/revenue/books/`;
 - marketing: `src/marketing/docs/` — `crm_marketing_manual` (`crm_marketing_*`), `src/marketing/books/`.
 
-A machine fact is embedded as a ```` ```metadata ```` block, ⛔ never hand-copied (rule 5). Measured on 18.6.0 (#2706): a
-`type: flow` block and a module package's `type: state_machine` block both pass `pnpm validate` and `pnpm build`;
-`docs/metadata-embed-ref` resolves the name per package; a state-machine embed renders localized; a flow embed renders in the
-authored language until objectstack#35979 ships. So a ```` ```mermaid ```` diagram held to its machine by
-`test/docs-lifecycle-diagrams.test.ts` stays only for a flow diagram, until objectstack#35979 ships. ⛔ A page in the app's books never links to a page of a module's own book (Revenue, Marketing):
+A machine fact is embedded as a ```` ```metadata ```` block, ⛔ never hand-copied (rule 5). Measured on 19.0.0-next.3 (#2706, PR #2912): `type: flow` and `type: state_machine` blocks, in the app package and in module packages, pass `pnpm validate` and `pnpm build`; `docs/metadata-embed-ref` resolves the name per package and refuses a misspelt one; the console draws a flow's steps and branch conditions in the reader's language and a state machine's states localized. So the manuals carry no hand-drawn lifecycle or approval diagram, and prose names the flow that holds a configurable value instead of copying it (`test/docs-drift.test.ts`). A flow's description and a state machine's title and subtitle still render untranslated (objectstack#39074). ⛔ A page in the app's books never links to a page of a module's own book (Revenue, Marketing):
 that book leaves with its module; the module's pages may link to the app's. (#2328)
 
 ## ⬆️ Platform Upgrades (ObjectStack version bumps)
