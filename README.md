@@ -64,15 +64,15 @@ Everyone opens the app for their job. Sales is always there; an administrator ca
 <!-- section:screenshots -->
 ## Screenshots
 
-One screen from each app, captured on ObjectStack 18.5.0 from a fresh database with the shipped sample data and the demo team (`pnpm demo:staff`).
+One screen from each app, captured on ObjectStack 18.5.0 (Order to Cash on 19.0.0-next.3) from a fresh database with the shipped sample data and the demo team (`pnpm demo:staff`).
 
 | Sales: sales order with its lines | Service: support case |
 | --- | --- |
 | ![A confirmed sales order with its account, total, order date and fulfilment status, and the Order Lines tab listing products, quantities, prices, discounts and line totals.](https://raw.githubusercontent.com/objectstack-ai/hotcrm/main/assets/screenshots/hotcrm/sales-order/en.png) | ![A high-priority support case in progress with its SLA due time, owner, account, the customer impact and triage notes, and Escalate and Close actions.](https://raw.githubusercontent.com/objectstack-ai/hotcrm/main/assets/screenshots/hotcrm/case-detail/en.png) |
 
-| Marketing: campaign lifecycle and ROI | Order to Cash: invoice with its payment |
+| Marketing: campaign lifecycle and ROI | Order to Cash: invoice on its contract |
 | --- | --- |
-| ![A campaign record with lifecycle stage, schedule, budget, revenue, and ROI.](https://raw.githubusercontent.com/objectstack-ai/hotcrm/main/assets/screenshots/hotcrm/campaign-detail/en.png) | ![A partly paid invoice with its amount, due date, open balance, contract, billing milestone and the payment received against it.](https://raw.githubusercontent.com/objectstack-ai/hotcrm/main/assets/screenshots/hotcrm/invoice-payments/en.png) |
+| ![A campaign record with lifecycle stage, schedule, budget, revenue, and ROI.](https://raw.githubusercontent.com/objectstack-ai/hotcrm/main/assets/screenshots/hotcrm/campaign-detail/en.png) | ![An issued invoice with its account, the contract it bills, issue date, due date, status and amount, beside its activity history.](https://raw.githubusercontent.com/objectstack-ai/hotcrm/main/assets/screenshots/hotcrm/invoice-payments/en.png) |
 
 | Project Delivery: project plan on a Gantt | Expenses: expense report with its expenses |
 | --- | --- |
