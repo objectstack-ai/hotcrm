@@ -337,6 +337,17 @@ export const QuoteGenerationFlow: Flow = {
         actionUrl: '/crm_quote/{{quoteId.id}}',
       },
     },
+    // Which result screen (#2935). A `decision`, not complementary
+    // conditionals off `notify_owner`: both targets are screens, which park
+    // the run, and from objectstack#38970 a node whose conditioned out-edge
+    // reaches a parking node before its other out-edges is refused at the
+    // artifact parse. Hosted reads the stored version with that parse, so the
+    // old shape dropped the whole HotCRM install on every environment of a
+    // host at that framework (hotcrm#2935). A `decision` takes only the first
+    // edge whose condition holds, which is what the two screens always meant.
+    // The predicate lives on the edges (`e6` / `e16`): a decision's own
+    // `config.condition` is never evaluated (see `check_stage`).
+    { id: 'check_copied', type: 'decision', label: 'All Lines Copied?' },
     // THE RESULT SCREEN (#2371 row 6, the #2297 shape). Generate Quote used
     // to close on a toast and leave the rep on the opportunity, with the new
     // quote reachable only through the related list. The run now pauses,
@@ -430,11 +441,12 @@ export const QuoteGenerationFlow: Flow = {
     { id: 'e4a', source: 'check_stage', target: 'update_opportunity', type: 'conditional', condition: expression(ADVANCE, 'cel'), label: 'Advance' },
     { id: 'e4b', source: 'check_stage', target: 'notify_owner', type: 'conditional', condition: expression(`!(${ADVANCE})`, 'cel'), label: 'Keep stage' },
     { id: 'e5', source: 'update_opportunity', target: 'notify_owner', type: 'default' },
-    // Complementary conditionals off a plain data node, as `e9` / `e10`. Both
-    // counts are declared with a default of 0, so `skippedCount` is bound on
-    // every path and neither side takes a `has()` guard.
-    { id: 'e6', source: 'notify_owner', target: 'result', type: 'default', condition: P`vars.skippedCount == 0`, label: 'Every line copied' },
-    { id: 'e16', source: 'notify_owner', target: 'result_partial', type: 'default', condition: P`vars.skippedCount != 0`, label: 'Lines missing' },
+    { id: 'e18', source: 'notify_owner', target: 'check_copied', type: 'default' },
+    // Off the `check_copied` decision (#2935), not off `notify_owner`: see the
+    // node. Both counts are declared with a default of 0, so `skippedCount` is
+    // bound on every path and neither side takes a `has()` guard.
+    { id: 'e6', source: 'check_copied', target: 'result', type: 'conditional', condition: P`vars.skippedCount == 0`, label: 'Every line copied' },
+    { id: 'e16', source: 'check_copied', target: 'result_partial', type: 'conditional', condition: P`vars.skippedCount != 0`, label: 'Lines missing' },
     { id: 'e12', source: 'result', target: 'end', type: 'default' },
     { id: 'e17', source: 'result_partial', target: 'end', type: 'default' },
   ],
