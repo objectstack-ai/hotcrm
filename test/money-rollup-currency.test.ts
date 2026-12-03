@@ -119,3 +119,13 @@ describe('a project\'s two shares read as percentages, in percentage points (hot
     expect(field('crm_project.gross_margin_percent').percentDisplay).toBe('plain');
   });
 });
+
+describe('a quote\'s approved discount reads in percentage points, as the discounts it is compared with (hotcrm#2920)', () => {
+  // `discount_approval_before_presented` compares Approved Discount % with the
+  // quote's Discount % and its lines' Discount % number for number, so all
+  // three are on one scale. Before `max: 100` an approved 35 drew as
+  // `3,500.00%` on the record page beside Discount % `35.00%`.
+  it.each(['crm_quote.approved_discount', 'crm_quote.discount', 'crm_quote_line_item.discount'])('%s', (path) => {
+    expect(percentScaleOf(field(path)), 'points, not a fraction').toBe('whole');
+  });
+});

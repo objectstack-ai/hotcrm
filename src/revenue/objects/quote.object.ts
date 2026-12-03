@@ -400,10 +400,16 @@ export const Quote = ObjectSchema.create({
     // that discount and no deeper one, so a quote whose discount grows after it
     // is approved is not presented on the old approval
     // (`discount_approval_before_presented`).
+    //
+    // In percentage points, as the two discounts it is compared with: `max: 100`
+    // is the platform's statement of that scale (`percentScaleOf`). Without it
+    // the field read as a fraction, and an approved 35 drew as `3,500.00%` on
+    // the record page beside Discount % `35.00%` (hotcrm#2920).
     approved_discount: Field.percent({
       label: 'Approved Discount %',
       group: 'pricing',
       scale: 2,
+      max: 100,
       readonly: true,
       description: 'The deepest discount a sales manager approved on this quote. A deeper one needs a new approval.',
     }),
