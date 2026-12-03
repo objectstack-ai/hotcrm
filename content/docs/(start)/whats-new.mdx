@@ -37,8 +37,8 @@ changes", "What 6.3.0 changes" and "What 6.2.1 changes" below, and their checks.
 - **HotCRM loads again on hosts at ObjectStack after 19.0.0-next.3.** Those hosts refuse a flow that branches
   straight into two result screens, and refused 7.0.1 whole; quote generation now decides first.
 - **Project Delivery bills approved time and expenses.** Prepare Billing puts them on a payment plan, and a
-  project shows Billed and Not Yet Billed beside Approved to Bill. Project Delivery now needs Order to Cash
-  turned on.
+  project shows Billed and Not Yet Billed beside Approved to Bill. Project Delivery now depends on Order to
+  Cash as well as Expenses.
 - **Orders and contracts guard their records.** Confirmed or Completed orders and Activated or Expired
   contracts can no longer be deleted by hand, a cancelled order takes its payment plan off the books, and
   Draft Contract asks first.
@@ -46,8 +46,7 @@ changes", "What 6.3.0 changes" and "What 6.2.1 changes" below, and their checks.
   read as percentages, currency on totals, and input checks on leads, accounts, meetings, invoices and
   payments.
 
-**Upgrading:** turn Order to Cash on before upgrading if it is off. The new project billing figures fill on
-each project's next change, or at once with the two `os migrate` commands in the 7.1.0 section of the
+**Upgrading:** every row is kept. The new project billing figures fill on each project's next change, or at once with the two `os migrate` commands in the 7.1.0 section of the
 changelog.
 
 The full list is the 7.1.0 section of [`CHANGELOG.md`](https://github.com/objectstack-ai/hotcrm/blob/main/CHANGELOG.md).

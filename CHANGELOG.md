@@ -6,7 +6,7 @@ Requires ObjectStack 19.0.0-next.3 or later. This release also loads again on ho
 
 **Upgrade steps**, in order:
 
-1. Upgrade the app. Every row is kept. Project Delivery now depends on Order to Cash as well as Expenses, so turn Order to Cash on first if it is off (#2621).
+1. Upgrade the app. Every row is kept. Project Delivery now depends on Order to Cash as well as Expenses (#2621).
 2. Optional: fill the new project billing figures at once instead of on each project's next change: `os migrate summary-nulls --object crm_project --apply`, then `os migrate stored-expressions --object crm_project --field unbilled_amount --apply` (#2622).
 
 ### Project Delivery

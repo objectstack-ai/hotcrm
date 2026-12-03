@@ -27,11 +27,11 @@ ObjectStack 18.0.0 上。
 ### 7.1.0 改變了什麼
 
 - **HotCRM 在 ObjectStack 19.0.0-next.3 之後的宿主上重新載入。** 這類宿主拒收直接分岔到兩個結果畫面的流程，因此整包拒收了 7.0.1；報價產生現在先做判斷再分岔。
-- **項目交付可以結算已核准的工時和費用。** Prepare Billing 把它們放進付款計畫，項目在 Approved to Bill 旁顯示 Billed 和 Not Yet Billed。項目交付現在需要開啟 Order to Cash。
-- **訂單和合約保護自己的記錄。** 已確認或已完成的訂單、已生效或已過期的合約不能再手動刪除；取消的訂單會把付款計畫移出帳面；Draft Contract 會先確認。
+- **項目交付可以為已核准的工時和費用開票。** Prepare Billing 把它們放進回款計畫，項目在 Approved to Bill 旁顯示 Billed 和 Not Yet Billed。項目交付現在除了費用，也依賴 Order to Cash。
+- **訂單和合約保護自己的記錄。** 已確認或已完成的訂單、已生效或已過期的合約不能再手動刪除；取消的訂單會把回款計畫移出帳面；Draft Contract 會先確認。
 - **日常修正。** 記錄頁只保留一個按鈕，其餘放進 ⋯；每個物件有自己的顏色；百分比按百分比顯示；合計顯示幣別；線索、客戶、會議、發票和收款增加了輸入檢查。
 
-**升級：** 如果 Order to Cash 未開啟，請先開啟再升級。新的項目結算數字會在每個項目下一次變更時填上，也可以用變更日誌 7.1.0 一節裡的兩條 `os migrate` 指令立即填上。
+**升級：** 所有記錄都會保留。新的項目開票數字會在每個項目下一次變更時填上，也可以用變更日誌 7.1.0 一節裡的兩條 `os migrate` 指令立即填上。
 
 完整清單見 [`CHANGELOG.md`](https://github.com/objectstack-ai/hotcrm/blob/main/CHANGELOG.md) 的 7.1.0 一節。
 
