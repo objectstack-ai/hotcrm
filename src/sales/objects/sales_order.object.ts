@@ -103,6 +103,9 @@ export const SalesOrder = ObjectSchema.create({
   // crm_account, like the quote and the contract: whoever reaches the account
   // reaches its orders, and the lines derive one level further.
   sharingModel: 'controlled_by_parent',
+  // Change Owner is offered (#2697), against the `controlled_by_parent` default
+  // of off: an order has a real owner, the rep who runs it.
+  userActions: { transfer: true },
   // The record title is the name, as on the quote (#2369 row 10); the number
   // leads the highlight strip and is searchable.
   nameField: 'name',

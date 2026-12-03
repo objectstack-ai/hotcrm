@@ -3,9 +3,10 @@
 import { O2C_ACCOUNT_FIGURE_FIELDS } from './_o2c-figures';
 
 /**
- * Service Director — watches the escalations, works none (#2490, ruled A by
- * the maintainer 2026-11-15). The `crm_service_director` position distributes
- * it (`src/sales/sharing/positions.ts`).
+ * Service Director — watches the escalations and reassigns cases (#2490, ruled
+ * A by the maintainer 2026-11-15; edit and transfer on `crm_case` added by
+ * #2697, ruled 2026-11-19). The `crm_service_director` position distributes it
+ * (`src/sales/sharing/positions.ts`).
  *
  * The position held no set, so a holder carried `crm_user` alone, which grants
  * nothing on `crm_case`: `case_director_sharing` (`src/service/sharing/
@@ -13,11 +14,15 @@ import { O2C_ACCOUNT_FIGURE_FIELDS } from './_o2c-figures';
  * a share widens rows inside an object grant and there was none to widen, so
  * every case list answered 403.
  *
- *   - `crm_case` — read, ⛔ no View All, `readScope: 'own'` as the agent set
- *     states it: the reach is the director share (critical and not closed),
- *     plus whatever another set the member holds already gives. Not the agent set (#1779 bound it to the
- *     manager pool): that set creates and edits cases, which a director does
- *     not.
+ *   - `crm_case` — read, edit and transfer (Change Owner), ⛔ no create,
+ *     delete or View All, `readScope: 'own'` as the agent set states it: the
+ *     reach is the director share (critical and not closed), plus whatever
+ *     another set the member holds already gives. Edit and transfer are the
+ *     reassignment #2697 gives the director; with no `writeScope` and no Modify
+ *     All they reach the cases the member may write (its own, and any shared
+ *     with edit), not every case the director share lets them read. Not the
+ *     agent set (#1779 bound it to the manager pool): that set creates cases,
+ *     which a director does not.
  *   - `crm_account`, `crm_contact` — read, every record, as `service_agent`
  *     reads them, so the case page shows the customer behind it. Both are
  *     private / derived, so read without View All would open only the
@@ -30,10 +35,10 @@ import { O2C_ACCOUNT_FIGURE_FIELDS } from './_o2c-figures';
  *     `service_agent`).
  *   - The record panels read only: attachments, discussion and activity.
  *
- * ⛔ No create, edit, delete, transfer or export anywhere in this set. The
- * `crm_user` floor every member holds is unchanged (#2231: a member may still
- * create and edit their OWN leads, accounts and contacts); this set adds no
- * write to it.
+ * ⛔ No create, delete or export anywhere in this set, and no edit or transfer
+ * beyond `crm_case`. The `crm_user` floor every member holds is unchanged
+ * (#2231: a member may still create and edit their OWN leads, accounts and
+ * contacts); this set adds no other write to it.
  */
 const READ_ALL = { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: true, modifyAllRecords: false } as const;
 const READ = { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false } as const;
@@ -42,7 +47,7 @@ export const ServiceDirectorProfile = {
   name: 'service_director',
   label: 'Service Director',
   description:
-    'Service leadership, read only: reads the escalated cases shared to the service director, with the accounts and contacts behind them.',
+    'Service leadership: reads the escalated cases shared to the service director, with the accounts and contacts behind them, and reassigns the cases it may edit.',
   // The Service app, as the service team's own set shows it (#2417).
   // Visibility, not access.
   tabPermissions: { crm_enterprise: 'hidden' as const, crm_marketing: 'hidden' as const, crm_o2c: 'hidden' as const, crm_psa: 'hidden' as const },
@@ -50,7 +55,7 @@ export const ServiceDirectorProfile = {
   // its holders record their own expenses and travel requests through
   // `crm_user`, as every member does (hotcrm#2556, hotcrm#2578).
   objects: {
-    crm_case:     { ...READ, readScope: 'own' as const },
+    crm_case:     { ...READ, allowEdit: true, allowTransfer: true, readScope: 'own' as const },
     crm_account:  READ_ALL,
     crm_contact:  READ_ALL,
     crm_invoice:  READ,

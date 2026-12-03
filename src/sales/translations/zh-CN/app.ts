@@ -910,7 +910,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
     },
     service_director: {
       label: '服务总监',
-      description: '服务管理层，只读：查看共享给服务总监的升级工单，以及工单背后的客户和联系人。',
+      description: '服务管理层：查看共享给服务总监的升级工单，以及工单背后的客户和联系人，并可移交自己能编辑的工单。',
     },
     system_admin: {
       label: '系统管理员',

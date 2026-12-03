@@ -54,6 +54,9 @@ export const ExpenseRequest = ObjectSchema.create({
   description: 'Asking before a trip: where, when, why and roughly how much',
 
   sharingModel: 'private',
+  // No Change Owner (#2697): the owner is the Traveler, by rule, not a holder
+  // of work to hand on.
+  userActions: { transfer: false },
   nameField: 'name',
   highlightFields: ['destination', 'start_date', 'end_date', 'estimated_amount', 'status'],
 

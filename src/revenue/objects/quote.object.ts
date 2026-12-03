@@ -494,10 +494,14 @@ export const Quote = ObjectSchema.create({
   // absent status (the page's first render) offers Edit, as before. The same
   // predicate gates New on the quote's line items, in
   // `quote_line_item.object.ts`. Pinned in `test/quote-settled-actions.test.ts`.
+  //
+  // Change Owner is offered (#2697), against the `controlled_by_parent`
+  // default of off: a quote has a real owner, the rep who prepares it.
   userActions: {
     edit: {
       visibleWhen: P`!(has(record.status) && (record.status == "accepted" || record.status == "rejected" || record.status == "expired"))`,
     },
+    transfer: true,
   },
 
   // Enable advanced features

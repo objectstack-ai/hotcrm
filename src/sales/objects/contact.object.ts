@@ -16,6 +16,9 @@ export const Contact = ObjectSchema.create({
 
   // ADR-0090 D1/D7: OWD is an authored decision. Master-detail child of crm_account — inherits the account's sharing.
   sharingModel: 'controlled_by_parent',
+  // Change Owner is offered (#2697), against the `controlled_by_parent` default
+  // of off: a contact has a real owner, the rep who works the relationship.
+  userActions: { transfer: true },
   
   fieldGroups: [
     { key: 'identity',        label: 'Identity',             icon: 'user' },

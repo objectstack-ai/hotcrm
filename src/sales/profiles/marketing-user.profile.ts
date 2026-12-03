@@ -39,7 +39,9 @@ export const MarketingUserProfile = {
     // the three account figures in `fields` below, so lint reports it as a
     // note quoting the reason (`o2cAccountFiguresOverUnreadRows`).
     crm_contact:     { allowCreate: true,  allowRead: true,  allowEdit: true,  allowDelete: false, viewAllRecords: true,  modifyAllRecords: false, allowExport: true },
-    crm_campaign:    { allowCreate: true,  allowRead: true,  allowEdit: true,  allowDelete: false, viewAllRecords: true,  modifyAllRecords: false },
+    // `allowTransfer` (#2697): marketing reassigns its campaigns (Change
+    // Owner), on the campaigns this set may edit.
+    crm_campaign:    { allowCreate: true,  allowRead: true,  allowEdit: true,  allowDelete: false, viewAllRecords: true,  modifyAllRecords: false, allowTransfer: true },
     // Org-wide read: marketing attributes campaign → pipeline ROI, which needs
     // every opportunity, not just self-owned. viewAllRecords was false here
     // while every other object on this set is true — an oversight that hid all

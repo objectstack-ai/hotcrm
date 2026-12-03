@@ -42,6 +42,9 @@ export const Contract = ObjectSchema.create({
   // crm_account — a contract IS account data: reachable by whoever can reach
   // the account, editable by whoever can edit it (#549, ruling 2026-08-31).
   sharingModel: 'controlled_by_parent',
+  // Change Owner is offered (#2697), against the `controlled_by_parent` default
+  // of off: a contract has a real owner, the rep who manages it.
+  userActions: { transfer: true },
   // The record title is the contract's name (hotcrm#2746), as on the quote and
   // the order: approvals, notifications, lookup chips and the account's
   // Contracts tab show it, so two contracts of one customer read apart. Until

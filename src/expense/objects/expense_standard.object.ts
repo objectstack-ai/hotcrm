@@ -39,6 +39,10 @@ export const ExpenseStandard = ObjectSchema.create({
   description: 'A rule the company states about what may be spent, read by people and assistants; nothing in the product enforces it',
 
   sharingModel: 'public_read',
+  // No Change Owner (#2697): an expense standard is reference data, so its
+  // owner holds no work to hand on. Whether reference data should carry an
+  // owner at all (`ownership`) is a separate question.
+  userActions: { transfer: false },
   nameField: 'name',
   highlightFields: ['category', 'limit_amount', 'limit_per', 'is_active'],
 
