@@ -5,9 +5,11 @@ description: Recent releases, new capabilities, and what's coming next.
 
 # What's New
 
-## v7.0.1 — Latest release
+## v7.1.0 — Latest release
 
-**HotCRM 7.0.1** runs on **ObjectStack 19.0.0-next.3** across every `@objectstack/*` package, and
+**HotCRM 7.1.0** runs on **ObjectStack 19.0.0-next.3**, as 7.0.1 did, and also loads on hosts at a
+later ObjectStack, which refused 7.0.1 and left HotCRM out of the menu. **HotCRM 7.0.1** ran on
+ObjectStack 19.0.0-next.3 across every `@objectstack/*` package, and
 its manifest still declares the `^19.0.0-next.2` protocol range, as 7.0.0's did; 7.0.0 ran on
 ObjectStack 19.0.0-next.2. **Upgrade the host and HotCRM together:** an
 ObjectStack 19 host refuses HotCRM 6.7.0 and earlier, which declare `^18.6.0`, and loads none of their
@@ -19,7 +21,7 @@ ObjectStack 18.4.0; 6.1.2, 6.1.1 and 6.1.0 on
 ObjectStack 18.3.0 and 6.0.0 on ObjectStack
 18.0.0.
 
-**An environment on 7.0.0 reads "What 7.0.1 changes" alone.** An environment on 6.7.0 also reads "What 7.0.0 changes". An environment on 6.6.0 also reads "What 6.7.0 changes". An environment on 6.5.0 also reads
+**An environment on 7.0.1 reads "What 7.1.0 changes" alone.** An environment on 7.0.0 also reads "What 7.0.1 changes". An environment on 6.7.0 also reads "What 7.0.0 changes". An environment on 6.6.0 also reads "What 6.7.0 changes". An environment on 6.5.0 also reads
 "What 6.6.0 changes", and one on 6.4.0 reads "What 6.5.0 changes" as well. 6.4.0 was the first
 version published since 6.2.0; 6.2.1 and 6.3.0 were cut
 in the repository but never published, so an environment still on 6.2.0 also reads "What 6.4.0
@@ -29,6 +31,25 @@ changes", "What 6.3.0 changes" and "What 6.2.1 changes" below, and their checks.
 > release and the v1.0 launch included, is [`CHANGELOG.md`](https://github.com/objectstack-ai/hotcrm/blob/main/CHANGELOG.md) in the
 > repository, compiled from the `.changeset/` entry every pull request adds. That file is the
 > record; this page summarises the recent releases for a reader deciding whether to upgrade.
+
+### What 7.1.0 changes
+
+- **HotCRM loads again on hosts at ObjectStack after 19.0.0-next.3.** Those hosts refuse a flow that branches
+  straight into two result screens, and refused 7.0.1 whole; quote generation now decides first.
+- **Project Delivery bills approved time and expenses.** Prepare Billing puts them on a payment plan, and a
+  project shows Billed and Not Yet Billed beside Approved to Bill. Project Delivery now depends on Order to
+  Cash as well as Expenses.
+- **Orders and contracts guard their records.** Confirmed or Completed orders and Activated or Expired
+  contracts can no longer be deleted by hand, a cancelled order takes its payment plan off the books, and
+  Draft Contract asks first.
+- **Everyday fixes.** One button per record page with the rest in ⋯, a colour per object, percentages that
+  read as percentages, currency on totals, and input checks on leads, accounts, meetings, invoices and
+  payments.
+
+**Upgrading:** every row is kept. The new project billing figures fill on each project's next change, or at once with the two `os migrate` commands in the 7.1.0 section of the
+changelog.
+
+The full list is the 7.1.0 section of [`CHANGELOG.md`](https://github.com/objectstack-ai/hotcrm/blob/main/CHANGELOG.md).
 
 ### What 7.0.1 changes
 

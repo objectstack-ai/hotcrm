@@ -82,7 +82,7 @@ Read from the manifest in `src/psa/index.ts`:
 | `namespace` | `crm` (ADR-0130 D1), so objects are `crm_project`, not `psa_project`; `module-split-plan.md` item 16 keeps it |
 | `version` | the artifact's, `6.5.0` (ADR-0130 D6) |
 | `engines.protocol` | the range every package manifest of the artifact declares: `^19.0.0-next.2` at this writing (`^18.6.0` when this plan was written) |
-| `dependencies` | `{ 'app.objectstack.hotcrm': '^7.0.1', 'app.objectstack.hotcrm.expense': '^7.0.1', 'app.objectstack.hotcrm.o2c': '^7.0.1' }` — Order to Cash since phase 3a (hotcrm#2621, `module-split-plan.md` item 21) |
+| `dependencies` | `{ 'app.objectstack.hotcrm': '^7.1.0', 'app.objectstack.hotcrm.expense': '^7.1.0', 'app.objectstack.hotcrm.o2c': '^7.1.0' }` — Order to Cash since phase 3a (hotcrm#2621, `module-split-plan.md` item 21) |
 | `requires` | `automation`, `triggers`, `approvals`, `sharing`, `analytics` |
 | `apps` | `crm_psa`, *Project Delivery* (`src/psa/apps/psa.app.ts`) |
 | `objectExtensions` | the Project field on `crm_expense`, `crm_expense_report` and `crm_expense_request` (`src/psa/extensions/expense-project.extension.ts`); since phase 3a the expense's Billed On and the plan step's Project (`src/psa/extensions/billing.extension.ts`) |
