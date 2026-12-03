@@ -17,7 +17,9 @@ import { EXPENSE_OWN, EXPENSE_REPORT_OWN, EXPENSE_REQUEST_LINE_EDIT, EXPENSE_STA
  *   - `crm_rate_card` — read, WITHOUT what anything costs: the cost rate, and
  *     the cost copied onto their own entries and summed on their timesheets,
  *     are hidden at the field level, and so is the project's cost and margin
- *     block, which sums them. The bill side stays readable. The budget
+ *     block, which sums them. The project's billing block (Approved to
+ *     Bill, Billed, Not Yet Billed and their halves) is hidden too since
+ *     hotcrm#2622; the member's own entries keep their bill rate. The budget
  *     versions and their lines (hotcrm#2547) are cost too, so this set has
  *     no grant on `crm_project_budget` or `crm_project_budget_line`, and the
  *     project's Approved Budget, now the baseline version's total, is hidden
@@ -87,6 +89,18 @@ export const ProjectMemberProfile = {
     'crm_project.budget_consumed_percent': { readable: false, editable: false },
     'crm_project.gross_margin':            { readable: false, editable: false },
     'crm_project.gross_margin_percent':    { readable: false, editable: false },
+    // hotcrm#2622: the billing block, whole. The card asks that a member see
+    // none of Approved to Bill, Billed and Not Yet Billed, "hidden from
+    // project members as the other money figures are"; the halves each is
+    // summed from go with it, so no hidden figure is the sum of two readable
+    // ones. Until this card the bill side was readable to a member.
+    'crm_project.billable_labor_amount':   { readable: false, editable: false },
+    'crm_project.billable_expense_amount': { readable: false, editable: false },
+    'crm_project.billable_amount':         { readable: false, editable: false },
+    'crm_project.billed_labor_amount':     { readable: false, editable: false },
+    'crm_project.billed_expense_amount':   { readable: false, editable: false },
+    'crm_project.billed_amount':           { readable: false, editable: false },
+    'crm_project.unbilled_amount':         { readable: false, editable: false },
     // Ruling D (#2316): the opportunity stays closed to a member, so the
     // field that points at it is left off their project page.
     'crm_project.crm_opportunity':         { readable: false, editable: false },

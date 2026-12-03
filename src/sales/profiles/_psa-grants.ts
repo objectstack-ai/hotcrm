@@ -79,3 +79,28 @@ export const PSA_COST_FIELDS = {
   'crm_time_entry.cost_amount':          COST_READ,
   'crm_timesheet.total_cost':            COST_READ,
 };
+
+/**
+ * The project's billing block, as field rows (hotcrm#2622): the seven fields
+ * `project_member` hides since that card (Approved to Bill and its two halves,
+ * Billed and its two halves, Not Yet Billed). The maintainer's ruling on PR
+ * #2933 (「旁证补上」) puts them under the #2820 two-role rule the cost fields
+ * follow, for the same reason: on protocol 19 only a held set's own row votes
+ * a field readable beside `project_member`'s `readable: false`. Carried by
+ * `finance_controller` and `system_admin`, as the cost is, and by
+ * `project_manager`, the set that bills (Prepare Billing), so a project
+ * manager who is also staffed as a team member elsewhere still reads them.
+ * All seven are summaries, formulas or a stored computed column nobody
+ * types, so the rows read only.
+ */
+const BILLING_READ = { readable: true } as const;
+
+export const PSA_BILLING_FIELDS = {
+  'crm_project.billable_labor_amount':   BILLING_READ,
+  'crm_project.billable_expense_amount': BILLING_READ,
+  'crm_project.billable_amount':         BILLING_READ,
+  'crm_project.billed_labor_amount':     BILLING_READ,
+  'crm_project.billed_expense_amount':   BILLING_READ,
+  'crm_project.billed_amount':           BILLING_READ,
+  'crm_project.unbilled_amount':         BILLING_READ,
+};

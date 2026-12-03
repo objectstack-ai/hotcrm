@@ -88,12 +88,14 @@ Approved to Bill is what the project may bill; **Prepare Billing** is how it is 
 
 Each hour and expense taken shows the payment plan in **Billed On**, which nobody types, so the next run takes only what is new. Team members see neither the action nor Billed On, and a Project Manager still cannot create or change a payment plan by hand.
 
+On the project, **Billed** is what the runs have put on payment plans and **Not Yet Billed** is Approved to Bill minus Billed, so the two always add up to Approved to Bill. Time approved after a run raises Approved to Bill and Not Yet Billed; Billed moves when the next run takes it. For the people who bill, the **Billing by Project** table of the **Projects Overview** dashboard lists every project with something not yet billed, the most first, and the row above it adds the three figures up across the portfolio. No project list is filtered on Not Yet Billed: team members may not read it, and a list filtered on it would break for them. Team members see none of the three. While Order to Cash is turned off the figures keep counting from the hours and expenses themselves.
+
 - A project with neither an order nor a contract is refused: link one first.
 - With nothing new to bill up to that day, nothing is created.
 - A **Non-billable** project is not offered it, and neither is anyone while Order to Cash is turned off; a run then is refused before it writes anything.
 - A run is all or nothing: if it fails or runs out of time, no payment plan is created and nothing is marked as billed, so trying again bills each hour and expense once. Two people running it at the same moment cannot bill the same hour twice: one run bills it, and the other is refused. A very large backlog (roughly a thousand unbilled timesheets) can reach the 30-second limit a run has; nothing is left behind, and choosing an earlier **Bill Up To** date bills it in parts.
-- A billing payment plan reads *Billing Run* in **Created From**, and keeps its amount when the order's total changes. On an order that was confirmed with an automatic full-amount payment plan, billing payment plans are added beside it, so the order shows **Payment Plan Differs**; this rule will be revisited before Billed and Not Yet Billed come to the project.
-- To undo a run, an administrator deletes its payment plan: its hours and expenses are no longer billed, and the next run takes them again. A sales rep or manager cannot delete a payment plan that billed time.
+- A billing payment plan reads *Billing Run* in **Created From**, and keeps its amount when the order's total changes. On an order that was confirmed with an automatic full-amount payment plan, billing payment plans are added beside it, so the order shows **Payment Plan Differs**; changing that is tracked in [hotcrm#2934](https://github.com/objectstack-ai/hotcrm/issues/2934).
+- To undo a run, an administrator deletes its payment plan: its hours and expenses are no longer billed, so they return to Not Yet Billed and the next run takes them again. A sales rep or manager cannot delete a payment plan that billed time.
 
 ## When the project is locked
 

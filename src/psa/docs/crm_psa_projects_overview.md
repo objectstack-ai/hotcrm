@@ -37,6 +37,18 @@ and hours across every project you can read.
   Hours from a non-billable staffing count in the total, not in the billable
   part.
 
+## Billing
+
+- **Every project counts**, whatever its status: a Completed or Closed project
+  may still have time left to bill.
+- **Approved to Bill**, **Billed** and **Not Yet Billed** are the project
+  record's own figures added up: Billed is what Prepare Billing has put on
+  payment plans, and Not Yet Billed is Approved to Bill minus Billed.
+  **Billing by Project** is the list to bill from: the projects with something
+  not yet billed, the most first, up to 100.
+- **Invoiced and received are not on the dashboard.** They are recorded on
+  each payment plan, in Order to Cash.
+
 ## No date picker
 
 A project runs for months, and cutting projects by a date would leave a running
@@ -47,5 +59,6 @@ tiles are laid out by week instead.
 
 The dashboard counts what you can read. A project manager counts the projects
 they manage; finance, the project directors and the PMO count every project.
-Someone staffed only as a team member does not see project cost on the record,
-and is not offered the dashboard either; opened from a link, it shows them only the tiles that carry no cost.
+Someone staffed only as a team member does not see project cost or billing on
+the record, and is not offered the dashboard either; opened from a link, it
+shows them only the tiles that carry no cost and no billing figure.

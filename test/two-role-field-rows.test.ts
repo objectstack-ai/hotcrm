@@ -3,7 +3,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { hotcrmStack, signUpPerson, systemInsert, type Person } from './helpers/verify-stack';
-import { PSA_COST_FIELDS } from '../src/sales/profiles/_psa-grants';
+import { PSA_BILLING_FIELDS, PSA_COST_FIELDS } from '../src/sales/profiles/_psa-grants';
 
 type Rec = Record<string, any>;
 
@@ -101,6 +101,30 @@ describe.each([
     const card = await firstRow('crm_rate_card');
     const next = Number(card.cost_rate ?? 0) + 1;
     expect(Number(await edits(person, 'crm_rate_card', String(card.id), 'cost_rate', next))).toBe(next);
+  });
+});
+
+// The project's billing block (hotcrm#2622, the maintainer's 旁证 on PR #2933):
+// `project_member` hides Approved to Bill, its halves, Billed and Not Yet
+// Billed, so the sets that read them carry a row for each — finance and the
+// administrator as for the cost, and the project manager, who bills.
+describe.each([
+  ['finance_controller', 'project_member'],
+  ['system_admin', 'project_member'],
+  ['project_manager', 'project_member'],
+])('%s + %s reads the project\'s billing figures', (lead, partner) => {
+  it('on crm_project', async () => {
+    const person = await holder([lead, partner]);
+    // A project manager reads the projects they own or manage, so theirs is
+    // one they create; the other two read every project.
+    const [account] = await verify.rows('crm_account', {});
+    const project = lead === 'project_manager'
+      ? await verify.hooks.run('crm_project', 'insert', { name: `Billing Rows ${++k}`, crm_account: account!.id, kind: 'delivery' }, { as: person.token })
+      : await firstRow('crm_project');
+    const record = await served(person, 'crm_project', String(project.id));
+    const fields = Object.keys(PSA_BILLING_FIELDS).map((key) => key.slice('crm_project.'.length));
+    expect(fields, 'the seven billing fields').toHaveLength(7);
+    for (const field of fields) expect(record, `${lead} + ${partner} reads crm_project.${field}`).toHaveProperty(field);
   });
 });
 
