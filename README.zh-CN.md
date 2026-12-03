@@ -64,15 +64,15 @@
 <!-- section:screenshots -->
 ## 截图
 
-每个应用一张，在 ObjectStack 18.5.0 上从全新数据库加载内置示例数据和演示团队（`pnpm demo:staff`）后截取。
+每个应用一张，在 ObjectStack 18.5.0（订单与回款一张为 19.0.0-next.3）上从全新数据库加载内置示例数据和演示团队（`pnpm demo:staff`）后截取。
 
 | 销售：销售订单及订单行 | 服务：客服工单 |
 | --- | --- |
 | ![已确认的销售订单：所属客户、总金额、下单日期与发货状态，以及列出产品、数量、单价、折扣和行合计的订单行页签。](https://raw.githubusercontent.com/objectstack-ai/hotcrm/main/assets/screenshots/hotcrm/sales-order/zh-Hans.png) | ![处理中的高优先级工单：SLA 到期时间、负责人、客户、客户影响与初步分诊说明，以及升级和关闭操作。](https://raw.githubusercontent.com/objectstack-ai/hotcrm/main/assets/screenshots/hotcrm/case-detail/zh-Hans.png) |
 
-| 营销：营销活动生命周期与投资回报率 | 订单与回款：发票与回款 |
+| 营销：营销活动生命周期与投资回报率 | 订单与回款：按合同开具的发票 |
 | --- | --- |
-| ![包含生命周期阶段、日程、预算、收入和投资回报率的营销活动记录。](https://raw.githubusercontent.com/objectstack-ai/hotcrm/main/assets/screenshots/hotcrm/campaign-detail/zh-Hans.png) | ![部分回款的发票：金额、到期日、未收余额、所属合同、回款节点，以及已收到的回款。](https://raw.githubusercontent.com/objectstack-ai/hotcrm/main/assets/screenshots/hotcrm/invoice-payments/zh-Hans.png) |
+| ![包含生命周期阶段、日程、预算、收入和投资回报率的营销活动记录。](https://raw.githubusercontent.com/objectstack-ai/hotcrm/main/assets/screenshots/hotcrm/campaign-detail/zh-Hans.png) | ![已开具的发票：所属客户、所开票的合同、开票日期、到期日、状态与金额，旁边是它的动态记录。](https://raw.githubusercontent.com/objectstack-ai/hotcrm/main/assets/screenshots/hotcrm/invoice-payments/zh-Hans.png) |
 
 | 项目交付：甘特图上的项目计划 | 费用报销：费用报销单及其费用明细 |
 | --- | --- |
