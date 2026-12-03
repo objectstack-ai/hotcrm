@@ -202,15 +202,22 @@ export const ProjectsOverviewDashboard: Dashboard = {
     {
       id: 'billing_by_project',
       title: 'Billing by Project',
-      description: 'Approved to Bill, Billed and Not Yet Billed per project, the most left to bill first',
+      description: 'Approved to Bill, Billed and Not Yet Billed per project with something left to bill, the most first',
       type: 'table',
+      // The list for the people who bill (hotcrm#2622, ruling Q3 E on PR
+      // #2933): every project with something left to bill. A list view cannot
+      // filter on Not Yet Billed, which a team member may not read; this table
+      // is not offered to a team member, and the analytics door refuses them.
+      filter: { unbilled_amount: { $gt: 0 } },
       colorVariant: 'default',
       dataset: 'project_financials', dimensions: ['project'], values: ['approved_to_bill_sum', 'billed_sum', 'unbilled_sum'],
       layout: { x: 0, y: 14, w: 12, h: 4 },
       options: {
         sortBy: 'unbilled_sum',
         sortOrder: 'desc',
-        limit: 20,
+        // Wider than the other tables' 20: it is the billing worklist, and a
+        // project past the cut-off would not be billed from it.
+        limit: 100,
       },
     },
   ],

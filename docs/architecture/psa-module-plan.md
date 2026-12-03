@@ -422,9 +422,12 @@ one hop each and no summary of a summary: `billed_labor_amount` sums `crm_time_e
 and `billed_expense_amount` sums the approved `crm_expense.amount`, each through the row's own
 `crm_project` and filtered on its Billed On being filled (`$null: false`), so no stored flag was
 added; `billed_amount` is their sum (a formula), and `unbilled_amount` is Approved to Bill minus
-Billed, a **stored** computed column (`expression`) so that the **Projects to Bill** list
-(`projects_to_bill`, filter `unbilled_amount > 0`, in the app's navigation for the people who
-bill) can filter on it. Billed reads the stamped rows, not the plan steps: those are Order to
+Billed, a **stored** computed column (`expression`) so that a query can filter and sort on
+it. The list for the people who bill is the Projects Overview's **Billing by Project** table
+(filter `unbilled_amount > 0`, sorted by Not Yet Billed, up to 100 rows): a list view filtering
+on Not Yet Billed is not possible while `project_member` masks it, because a view that queries a
+masked field breaks for that set's holders (`test/authorization-coverage.test.ts`), and the
+maintainer ruled the view out on PR #2933 (Q3 E; the ruling in chat, 「Q1 选 B，Q2 选 A，Q3 选 E，旁证补上」). Billed reads the stamped rows, not the plan steps: those are Order to
 Cash's, a person may edit a step's amount, and they leave with Order to Cash; the rows stay, so
 with Order to Cash disabled the figures keep counting (measured, `test/psa-billed.test.ts`).
 Deleting a billing step clears its rows' Billed On and the rows return to Not Yet Billed.
@@ -435,8 +438,12 @@ the step. **Invoiced and received have no project total:** an invoice and a paym
 step, and the step's Received is itself a summary, so a project total would be two hops; they
 are read per step in the project's list of steps. `project_member` hides the whole billing block
 (Approved to Bill, its halves, Billed, Not Yet Billed), which before 3b was readable to a
-member. Ruling C (*Payment Plan Differs* beside an automatic full-amount step) was not
-revisited in 3b, which changes nothing in Order to Cash; it is raised on the PR.
+member (Q2 A); the seven fields follow the #2820 two-role rule as the cost fields do
+(`PSA_BILLING_FIELDS`, `src/sales/profiles/_psa-grants.ts`), carried by `finance_controller`,
+`system_admin` and `project_manager`. Ruling C (*Payment Plan Differs* beside an automatic
+full-amount step) is unchanged in 3b, which changes nothing in Order to Cash (Q1 B); Prepare
+Billing reducing the order's automatic step is tracked in
+[hotcrm#2934](https://github.com/objectstack-ai/hotcrm/issues/2934).
 
 Platform cards 3a cites, read 2026-11-19: objectstack#34899 (a read-only lookup kept a deleted
 step's id) and #34901 (a column on a disabled package's field failed the list) are closed;

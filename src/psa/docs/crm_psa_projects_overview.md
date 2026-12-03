@@ -44,7 +44,8 @@ and hours across every project you can read.
 - **Approved to Bill**, **Billed** and **Not Yet Billed** are the project
   record's own figures added up: Billed is what Prepare Billing has put on
   payment plans, and Not Yet Billed is Approved to Bill minus Billed.
-  **Billing by Project** lists the projects with the most left to bill first.
+  **Billing by Project** is the list to bill from: the projects with something
+  not yet billed, the most first, up to 100.
 - **Invoiced and received are not on the dashboard.** They are recorded on
   each payment plan, in Order to Cash.
 

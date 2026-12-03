@@ -148,7 +148,7 @@
 | ORD-004 | 合计随订单行 | 小计 = 各行之和,在订单行的同一次写入里重算;折扣金额与总金额由小计、折扣、税额、运费推出 | `src/sales/objects/sales_order.hook.ts`(`sales_order_total_rollup`、`sales_order_workflow`) |
 | ORD-005 | 订单行锁定 | 订单离开草稿后,用户不能增删改订单行(先退回草稿);已确认订单的订单行列表不再提供"新建" | `src/sales/objects/sales_order.hook.ts`(`sales_order_workflow`)、`src/sales/objects/sales_order_line.object.ts`(`userActions`) |
 | ORD-006 | 订单视图与导航 | 全部订单、订单看板、待发货;销售应用"销售"分组与订单与回款应用"订单、合同与客户"分组中的"订单";客户与合同页面的订单列表 | `src/sales/views/sales_order.view.ts`、`src/sales/apps/crm.app.ts`、`src/sales/index.ts` |
-| ORD-007 | 项目关联订单 | 项目可选填写它交付的销售订单(`crm_project.crm_sales_order`,与合同并列,从项目的客户下选);订单页面列出它的项目,随项目交付模块停用而消失;项目经理只读全部订单与订单行,项目成员看不到这个字段 | `src/psa/objects/project.object.ts`、`src/sales/profiles/project-manager.profile.ts`、`src/sales/profiles/project-member.profile.ts` |
+| ORD-007 | 项目关联订单 | 项目可选填写它交付的销售订单(`crm_project.crm_sales_order`,与合同并列,从项目的客户下选);订单页面列出它的项目,随项目交付模块停用而消失;项目经理只读全部订单与订单行,项目成员看不到这个字段 | `src/psa/objects/project.object.ts`、`src/sales/profiles/project-manager.profile.ts`、`src/sales/profiles/project-member.profile.ts`、`src/sales/profiles/_psa-grants.ts` |
 | ORD-008 | 订单生命周期按钮 | 订单页面与订单列表行菜单上的确认订单(草稿→已确认)、完成订单(已确认→已完成)、取消订单(草稿/已确认→已取消):每个只在该变更允许时出现,先弹确认框说明后果,以调用者身份写状态,仍由状态机与订单钩子判定;不能编辑订单的人看不到;已确认退回草稿无按钮,状态字段暂仍可编辑,待平台提供只能由动作修改的字段后改为只读 (#2716) | `src/sales/actions/sales_order.actions.ts` |
 
 ## SVC — 服务与 SLA
@@ -311,7 +311,7 @@
 | 编号 | 功能 | 说明 | 实现锚点 |
 | --- | --- | --- | --- |
 | PSA-001 | 准备开票 | 项目经理、项目总监、PMO 和管理员在项目上选开票截止日期,把已批准工时单上的可计费工时和已批准的可计费费用(截止日及之前、尚未出账)放到项目订单(无订单时合同)下的一条新回款计划上,并在每条工时和费用的「开票于」写上它;一个事务,失败不留任何内容;不计费、无订单无合同、无可开票内容、订单与回款停用时拒绝(hotcrm#2621) | `src/psa/actions/billing.actions.ts`、`src/psa/extensions/billing.extension.ts` |
-| PSA-002 | 已出账与未出账 | 项目「财务」区显示已出账(已出账工时金额 + 已出账费用,从写了「开票于」的工时和费用一跳汇总)与未出账(已批准待开票减已出账,存值以便列表筛选),两者相加等于已批准待开票;项目成员看不到这三个数字及其组成;「待出账项目」列表列出还有未出账的项目;项目财务数据集与项目概览仪表盘增加这三个数字;已开发票与已回款不在项目上汇总,在每条回款计划上看(hotcrm#2622) | `src/psa/objects/project.object.ts`、`src/psa/views/project.view.ts`、`src/psa/datasets/project.dataset.ts`、`src/psa/dashboards/projects-overview.dashboard.ts`、`src/sales/profiles/project-member.profile.ts` |
+| PSA-002 | 已出账与未出账 | 项目「财务」区显示已出账(已出账工时金额 + 已出账费用,从写了「开票于」的工时和费用一跳汇总)与未出账(已批准待开票减已出账,存值以便列表筛选),两者相加等于已批准待开票;项目成员看不到这三个数字及其组成,同时持有财务控制、系统管理员或项目经理权限集的人仍看得到(与成本字段同一两角色规则);项目概览仪表盘的「各项目出账情况」表列出还有未出账的项目,作为开票清单(按未出账筛选的列表视图因该字段对项目成员隐藏而不可行);项目财务数据集与项目概览仪表盘增加这三个数字;已开发票与已回款不在项目上汇总,在每条回款计划上看(hotcrm#2622) | `src/psa/objects/project.object.ts`、`src/psa/datasets/project.dataset.ts`、`src/psa/dashboards/projects-overview.dashboard.ts`、`src/sales/profiles/project-member.profile.ts`、`src/sales/profiles/_psa-grants.ts` |
 
 ---
 

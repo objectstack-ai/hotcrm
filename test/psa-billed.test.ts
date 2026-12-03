@@ -10,8 +10,10 @@ import { hotcrmStack, signUpPerson, systemInsert, type Person } from './helpers/
  * on payment plan steps (Billed) and what is left (Not Yet Billed), and the two
  * add up to Approved to Bill; new approved time moves Not Yet Billed; deleting
  * a billing step moves its rows back; a project member reads none of the three;
- * the Projects to Bill list filters on the stored Not Yet Billed. On the
- * shipped app booted by `@objectstack/verify`.
+ * Not Yet Billed is stored, so the people who bill filter on it, and the
+ * Projects Overview's Billing by Project table (the billing list, ruling Q3 E
+ * on PR #2933) keeps the projects with something left. On the shipped app
+ * booted by `@objectstack/verify`.
  */
 
 type Rec = Record<string, any>;
@@ -90,7 +92,7 @@ const expense = (projectId: string, date: string, amount: number, extra: Rec = {
   });
 
 const MONEY = ['billable_labor_amount', 'billable_expense_amount', 'billable_amount', 'billed_labor_amount', 'billed_expense_amount', 'billed_amount', 'unbilled_amount'];
-/** The filter of the Projects to Bill view (`src/psa/views/project.view.ts`), as the console sends it. */
+/** Something left to bill: the filter of the Billing by Project table (`projects-overview.dashboard.ts`). */
 const TO_BILL = { unbilled_amount: { $gt: 0 } };
 const listed = (body: Rec): Rec[] => (body.records ?? body.data?.records ?? body.data ?? []) as Rec[];
 
@@ -145,14 +147,14 @@ describe('Billed and Not Yet Billed on the project (hotcrm#2622)', () => {
     }
   });
 
-  it('Projects to Bill lists a project with something left to bill, and not one billed in full', async () => {
+  it('Not Yet Billed is stored: the project manager and finance filter on it over REST, and the Billing by Project table keeps the projects with something left', async () => {
     const left = await billableProject();
     await entry(left.approved, '2026-03-02', 1);
     const done = await billableProject();
     await entry(done.approved, '2026-03-02', 1);
     expect((await prepare(done.project.id, '2026-03-08', pm.token)).status).toBe(200);
-    // The view's filter, as the console sends it, run by the people who bill:
-    // a stored column, so the query is answered by the database.
+    // A stored column, so the query is answered by the database, run as the
+    // people who bill (no list view carries it: ruling Q3 E on PR #2933).
     for (const who of [pm.token, controller.token]) {
       const res = await verify.apiAs(who, 'GET', `/data/crm_project?filter=${encodeURIComponent(JSON.stringify(TO_BILL))}&top=200`);
       expect(res.status).toBe(200);
@@ -160,13 +162,24 @@ describe('Billed and Not Yet Billed on the project (hotcrm#2622)', () => {
       expect(ids).toContain(left.project.id);
       expect(ids).not.toContain(done.project.id);
     }
+    // The dashboard's billing list: the table's own binding, as the project manager.
+    const dashboard = verify.metadata.items<Rec>('dashboard').find((d) => d.name === 'projects_overview')!;
+    const table = (dashboard.widgets as Rec[]).find((w) => w.id === 'billing_by_project')!;
+    expect(table.filter, 'the table keeps the projects with something left to bill').toEqual(TO_BILL);
+    const dataset = verify.metadata.items<Rec>('dataset').find((d) => d.name === 'project_financials')!;
+    const rows = ((await verify.kernel.getService<Rec>('analytics').queryDataset(dataset, {
+      dimensions: table.dimensions, measures: table.values, runtimeFilter: table.filter,
+    }, await verify.contextFor(pm.token))).rows ?? []) as Rec[];
+    const names = rows.map((row) => Object.values(row).find((v) => typeof v === 'string'));
+    expect(names).toContain(left.project.name);
+    expect(names).not.toContain(done.project.name);
   });
 
-  it('a project member is refused the Projects to Bill filter, and lists projects without any billing field', async () => {
+  it('a project member is refused a filter on Not Yet Billed, and lists projects without any billing field', async () => {
     const { project, approved } = await billableProject();
     await entry(approved, '2026-03-02', 1);
-    // The view's filter reads a field hidden from the member: refused, not
-    // answered with a guess (measured in the console as 403 "You don't have access").
+    // The filter reads a field hidden from the member: refused, not answered
+    // with a guess. It is why no list view may carry it.
     const refused = await verify.apiAs(member.token, 'GET', `/data/crm_project?filter=${encodeURIComponent(JSON.stringify(TO_BILL))}`);
     expect(refused.status).toBe(403);
     const res = await verify.apiAs(member.token, 'GET', '/data/crm_project?top=200');

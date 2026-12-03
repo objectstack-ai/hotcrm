@@ -9,12 +9,6 @@ import { defineView } from '@objectstack/spec/ui';
  *     order and its cost and margin.
  *   • My Projects — the projects the reader manages.
  *   • Active Projects — the ones being delivered now, by planned end.
- *   • Projects to Bill — for the people who bill (hotcrm#2622): every project
- *     with approved billable time or expenses not yet put on a payment plan
- *     step, the largest first. It filters on Not Yet Billed, a stored column
- *     for that reason (`../objects/project.object.ts`). Its columns are the
- *     project's own fields: ⛔ no column on a field another module contributes
- *     (objectstack#34901).
  *
  * No form is authored: the form and the record page derive from the object's
  * `fieldGroups`.
@@ -69,19 +63,6 @@ export const ProjectViews = defineView({
         { field: 'status', operator: 'equals', value: 'active' },
       ],
       sort: [{ field: 'planned_end', order: 'asc' }],
-    },
-
-    projects_to_bill: {
-      name: 'projects_to_bill',
-      type: 'grid',
-      label: 'Projects to Bill',
-      userActions: { editInline: true },
-      data: { provider: 'object', object: 'crm_project' },
-      columns: ['name', 'crm_account', 'project_manager', 'status', 'billing_type', 'billable_amount', 'billed_amount', 'unbilled_amount'],
-      filter: [
-        { field: 'unbilled_amount', operator: 'greater_than', value: 0 },
-      ],
-      sort: [{ field: 'unbilled_amount', order: 'desc' }],
     },
   },
 });

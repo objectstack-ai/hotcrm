@@ -18,8 +18,8 @@
   `.changeset/2556-expense-module.md`): Project Delivery contributes its Project field and keeps the
   cost summaries; phase 3 step 3a, billing approved time and expenses through Order to Cash with
   *Prepare Billing*, one plan step per run (hotcrm#2621, `.changeset/2621-prepare-billing.md`); phase 3
-  step 3b, Billed and Not Yet Billed on the project, the Projects to Bill list, the billing row of the
-  Projects Overview and the billing manual page (hotcrm#2622, `.changeset/2622-project-billed.md`).
+  step 3b, Billed and Not Yet Billed on the project, the billing row and Billing by Project list of
+  the Projects Overview and the billing manual page (hotcrm#2622, `.changeset/2622-project-billed.md`).
 
 > **Maintainer ruling on how to read this record** (2026-09-14, verbatim, untranslated):
 > 「hotcrm 是标准模版，如果开发 psa 也是应该按标准产品的方向设计，不应该受限于这个 excel」

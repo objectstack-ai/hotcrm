@@ -45,9 +45,12 @@ finance invoices and collects them there.
   own page, and **Received** and **Open** in the project's list of payment
   plans. The project carries no invoiced or received total.
 
-The **Projects to Bill** list shows every project with something not yet
-billed, the largest first. The **Projects Overview** dashboard shows the three
-figures across the portfolio and per project.
+The list to bill from is the **Billing by Project** table of the **Projects
+Overview** dashboard: every project with something not yet billed, the most
+first, with its three figures; the row above it adds them up across the
+portfolio. There is no project list filtered on Not Yet Billed, because team
+members may not read that figure and a list filtered on it would break for
+them.
 
 ## Prepare Billing
 
@@ -72,7 +75,7 @@ figures across the portfolio and per project.
   in **Created From** and keeps its amount when the order's total changes. On
   an order that was confirmed with an automatic full-amount payment plan,
   billing payment plans are added beside it, so the order shows **Payment Plan
-  Differs**.
+  Differs**. Changing that is tracked in [hotcrm#2934](https://github.com/objectstack-ai/hotcrm/issues/2934).
 - **Undoing a run.** An administrator deletes its payment plan: its hours and
   expenses are no longer billed, so they return to Not Yet Billed and the next
   run takes them again. A sales rep or manager cannot delete a payment plan

@@ -320,10 +320,15 @@ export const Project = ObjectSchema.create({
       description: 'The part of Approved to Bill that Prepare Billing has put on payment plan steps. Invoices and payments are recorded on each step.',
     }),
 
-    // Approved to Bill minus Billed. Stored, not a formula, so a list can
-    // filter on it (the Projects to Bill view): the engine computes it from
-    // the row each write stores, and the summaries it reads are written to
-    // this row whenever a timesheet, an entry or an expense moves them.
+    // Approved to Bill minus Billed. Stored, not a formula, so a query can
+    // filter and sort on it (the Projects Overview's Billing by Project table
+    // keeps the projects with something left to bill): the engine computes it
+    // from the row each write stores, and the summaries it reads are written
+    // to this row whenever a timesheet, an entry or an expense moves them.
+    // ⛔ No list view filters or sorts on it: it is hidden from
+    // `project_member`, and a view that queries a masked field breaks for its
+    // holders (`test/authorization-coverage.test.ts`), so the maintainer ruled
+    // the list view out on PR #2933 (Q3 E).
     unbilled_amount: Field.currency({
       label: 'Not Yet Billed',
       group: 'financials',

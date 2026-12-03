@@ -125,7 +125,7 @@ describe('Project Delivery is its own app (#2316)', () => {
     expect(nav.map((n) => n.id)).toEqual(['group_projects', 'group_time_expenses', 'group_rates', 'group_customers', 'group_work', 'group_help']);
     const objects = walk(nav).filter((i) => i.type === 'object').map((i) => `${i.objectName}${i.viewName ? `/${i.viewName}` : ''}`);
     expect(objects).toEqual([
-      'crm_project', 'crm_project/my_projects', 'crm_project/projects_to_bill', 'crm_project_member', 'crm_project_budget',
+      'crm_project', 'crm_project/my_projects', 'crm_project_member', 'crm_project_budget',
       'crm_project_task/project_plan', 'crm_project_task/my_project_tasks',
       'crm_time_entry/my_week_time', 'crm_timesheet/my_week_timesheets',
       // The two expense lists are the expense module's contribution since

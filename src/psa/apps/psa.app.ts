@@ -52,15 +52,6 @@ export const PsaApp = App.create({
       children: [
         { id: 'nav_projects', type: 'object', objectName: 'crm_project', label: 'All Projects', icon: 'briefcase' },
         { id: 'nav_my_projects', type: 'object', objectName: 'crm_project', viewName: 'my_projects', label: 'My Projects', icon: 'user-check' },
-        // The people who bill (hotcrm#2622): projects with approved billable
-        // time or expenses not yet billed. Billing figures are hidden from a
-        // team member, so the entry is offered to the same people as the
-        // Projects Overview below. Visibility only; the field-level grant is
-        // what protects the figures.
-        {
-          id: 'nav_projects_to_bill', type: 'object', objectName: 'crm_project', viewName: 'projects_to_bill', label: 'Projects to Bill', icon: 'receipt',
-          visible: P`current_user.can("crm_project", "read") && (!("crm_project_member" in current_user.positions) || "crm_project_manager" in current_user.positions || "crm_project_director" in current_user.positions || "crm_pmo" in current_user.positions || "crm_finance_controller" in current_user.positions)`,
-        },
         { id: 'nav_project_members', type: 'object', objectName: 'crm_project_member', label: 'Staffing', icon: 'user-plus' },
         // Budget versions (#2547): cost, so offered to whoever may read them,
         // which a team member may not.
