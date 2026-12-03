@@ -73,10 +73,18 @@ them.
   To** date bills it in parts.
 - **Beside the order's own plan.** A billing payment plan reads *Billing Run*
   in **Created From** and keeps its amount when the order's total changes. On
-  an order that was confirmed with an automatic full-amount payment plan,
-  billing payment plans are added beside it, so the order shows **Payment Plan
-  Differs**. Changing that is tracked in [hotcrm#2934](https://github.com/objectstack-ai/hotcrm/issues/2934).
-- **Undoing a run.** An administrator deletes its payment plan: its hours and
+  an order that was confirmed with an automatic full-amount payment plan
+  (**Created From** *Order Confirmation*), each run takes what it bills off
+  that payment plan, so the plan still adds up to the order and the order does
+  not show **Payment Plan Differs**; when it reaches zero it is deleted.
+  Billing past the order's amount deletes it and keeps the whole bill, so the
+  order then shows **Payment Plan Differs** for the part billed beyond its
+  total. The automatic payment plan is left as it is once money is received
+  on it or an invoice names it, or when the order has more than one: that plan
+  is someone's to adjust.
+- **Undoing a run.** An administrator deletes its payment plan: its amount
+  goes back to the order's automatic payment plan while that one is still
+  there (never past the order's total), and its hours and
   expenses are no longer billed, so they return to Not Yet Billed and the next
   run takes them again. A sales rep or manager cannot delete a payment plan
   that billed time.
