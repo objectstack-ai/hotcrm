@@ -121,7 +121,8 @@ describe('Billed and Not Yet Billed on the project (hotcrm#2622)', () => {
 
     expect((await prepare(project.id, '2026-03-08', pm.token)).status).toBe(200);
     expect(await figures(project.id)).toEqual([1770.5, 1770.5, 0]);
-  });
+    // Own budget (as hotcrm#2855 / d66957a): two Prepare Billing runs and six fixture writes; 1.1 s locally; the default 5 s is too tight on a loaded CI shard.
+  }, 15_000);
 
   it('deleting a billing step moves its rows back to Not Yet Billed', async () => {
     const { project, approved } = await billableProject();
@@ -132,7 +133,8 @@ describe('Billed and Not Yet Billed on the project (hotcrm#2622)', () => {
     const del = await verify.apiAs(admin, 'DELETE', `/data/crm_billing_milestone/${step!.id}`);
     expect(del.status).toBe(200);
     expect(await figures(project.id)).toEqual([600, 0, 600]);
-  });
+    // Own budget (as hotcrm#2855 / d66957a): a run, then a delete that clears the stamps; 0.6 s locally; the default 5 s is too tight on a loaded CI shard.
+  }, 15_000);
 
   it('a project member reads none of the three figures; the project manager and finance read all three', async () => {
     const { project, approved } = await billableProject();
@@ -145,7 +147,8 @@ describe('Billed and Not Yet Billed on the project (hotcrm#2622)', () => {
       const p = await readAs(who, project.id);
       expect([p.billable_amount, p.billed_amount, p.unbilled_amount]).toEqual([150, 150, 0]);
     }
-  });
+    // Own budget (as hotcrm#2855 / d66957a): a run and three readers; 0.5 s locally; the default 5 s is too tight on a loaded CI shard.
+  }, 15_000);
 
   it('Not Yet Billed is stored: the project manager and finance filter on it over REST, and the Billing by Project table keeps the projects with something left', async () => {
     const left = await billableProject();
@@ -173,7 +176,8 @@ describe('Billed and Not Yet Billed on the project (hotcrm#2622)', () => {
     const names = rows.map((row) => Object.values(row).find((v) => typeof v === 'string'));
     expect(names).toContain(left.project.name);
     expect(names).not.toContain(done.project.name);
-  });
+    // Own budget (as hotcrm#2855 / d66957a): two projects, a run, two REST readers and a dataset query; 0.6 s locally; the default 5 s is too tight on a loaded CI shard.
+  }, 15_000);
 
   it('a project member is refused a filter on Not Yet Billed, and lists projects without any billing field', async () => {
     const { project, approved } = await billableProject();
@@ -216,5 +220,6 @@ describe('Billed and Not Yet Billed on the project (hotcrm#2622)', () => {
     } finally {
       expect((await verify.apiAs(admin, 'PATCH', `/packages/${O2C}/enable`)).status).toBe(200);
     }
-  });
+    // Own budget (as hotcrm#2855 / d66957a): a run, then a package disable and enable that reload the registry; 1.5 s locally, over 5 s on a CI shard (38475ee); the default 5 s is too tight on a loaded CI shard.
+  }, 15_000);
 });
