@@ -59,7 +59,9 @@ match. A plan made by a billing run for delivered work (its **Created From**
 reads *Billing Run*) never follows the total: its amount is what was billed.
 Each billing run takes what it bills off the plan the order's confirmation
 generated (**Created From** *Order Confirmation*), and deletes that plan at
-zero, so billing alone does not make the order show **Payment Plan Differs**.
+zero; a run that bills more than the generated plan still holds deletes it and
+keeps the whole bill, which on a split plan happens before the order's total
+is reached. So billing alone does not make the order show **Payment Plan Differs**.
 A generated plan with money received on it, or an invoice naming it, is left
 as it is, as is an order with more than one; deleting a billing plan gives its
 amount back to the generated one, never past the order's total.

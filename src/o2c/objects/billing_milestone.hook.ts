@@ -1,7 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import type { Hook, HookContext } from '@objectstack/spec/data';
-import type { HookApi } from '../../sales/objects/_hook-api';
+import type { HookApi, HookLogContext } from '../../sales/objects/_hook-api';
 import { createO2cRowStamp } from './_row-stamp';
 
 /** The account stamp, from the step's contract — see `_row-stamp.ts`. */
@@ -26,11 +26,19 @@ const billingMilestoneRowStamp: Hook = createO2cRowStamp('crm_billing_milestone'
  *
  * `runAs: 'system'` (AGENTS.md rule 9): the person deleting may not write the
  * generated step. Every read is keyed to the deleted step's order (rule 10).
- * The write is a compare-and-set on the amount read, as the billing run's is,
- * so a run reducing the step at the same time is not overwritten: a miss is
- * read again, up to three times. The predicate update (`multi: true`) is
- * deliberate and departs from `HookUpdateOptions` (rule 11): a by-id update
- * ignores the amount in its `where`, and the compare-and-set is the point.
+ *
+ * **What it does not guarantee.** It runs after the delete, not inside the
+ * delete's transaction, so it cannot hold the delete back. Its write is a
+ * compare-and-set on the amount read (`HookCompareAndSetOptions`, the one
+ * rostered predicate write in `src/sales/objects/_hook-api.ts`, AGENTS.md rule
+ * 11), so a billing run reducing the step at the same time is never
+ * overwritten: a miss is read again, up to three attempts. After the third
+ * miss it gives up and logs a warning; the generated step then stays short of
+ * the amount until a person corrects it. It does not record what each billing
+ * run actually took off the generated step: it gives back the deleted step's
+ * Planned Amount and relies on the Total Price cap for the steps that took
+ * less or nothing (a step billed before the reduction existed, or a run that
+ * found the generated step not clean).
  */
 const billingStepGiveBack: Hook = {
   name: 'billing_step_give_back',
@@ -39,7 +47,7 @@ const billingStepGiveBack: Hook = {
   priority: 100,
   runAs: 'system',
   description: 'When a billing-run step is deleted, give its amount back to the order\'s generated full-amount step.',
-  handler: async (ctx: HookContext) => {
+  handler: async (ctx: HookContext & HookLogContext) => {
     const refOf = (v: unknown): string => (v && typeof v === 'object' ? String((v as Record<string, unknown>).id ?? '') : String(v ?? ''));
     const num = (v: unknown): number => (typeof v === 'number' && isFinite(v) ? v : 0);
     const round2 = (v: number): number => Math.round(v * 100) / 100;
@@ -53,21 +61,22 @@ const billingStepGiveBack: Hook = {
     if (!order) return;
     const ceiling = num(order.total_price);
     const M = api.object('crm_billing_milestone');
-    // A predicate write; see the header for why it is not `HookUpdateOptions`.
-    const predicate = M as unknown as { update: (doc: Record<string, unknown>, options: { where: Record<string, unknown>; multi: true }) => Promise<unknown> };
+    let autoId = '';
     for (let attempt = 0; attempt < 3; attempt++) {
       const autos = await M.find({ where: { crm_sales_order: orderId, origin: 'order_confirmation' }, fields: ['id', 'planned_amount', 'received_amount'], top: 2 });
       if (autos.length !== 1) return;
       const auto = autos[0]!;
-      const autoId = refOf(auto.id);
+      autoId = refOf(auto.id);
       if (num(auto.received_amount) !== 0) return;
       if ((await api.object('crm_invoice').count({ where: { crm_billing_milestone: autoId } })) !== 0) return;
       const before = num(auto.planned_amount);
       const after = round2(Math.min(before + amount, ceiling));
       if (!(after > before)) return;
-      const written = await predicate.update({ planned_amount: after }, { where: { id: autoId, planned_amount: before }, multi: true });
+      // The compare-and-set: 1 row written while the step still held `before`.
+      const written = await M.update({ planned_amount: after }, { where: { id: autoId, planned_amount: before }, multi: true });
       if (written === 1) return;
     }
+    ctx.log?.warn('billing_step_give_back: the generated plan step kept changing; its amount was not given back', { order: orderId, step: autoId, amount });
   },
 };
 

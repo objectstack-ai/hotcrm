@@ -2,7 +2,8 @@
 
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
-import { hotcrmStack, signUpPerson, systemInsert, type Person } from './helpers/verify-stack';
+import { flowRuns, hotcrmStack, runShippedHook, signUpPerson, systemInsert, type Person } from './helpers/verify-stack';
+import billingMilestoneHooks from '../src/o2c/objects/billing_milestone.hook';
 
 /**
  * Prepare Billing reduces the order's automatic full-amount step (hotcrm#2934,
@@ -26,7 +27,9 @@ let k = 0;
 
 const PKG = 'test.psa-prepare-billing-order-step';
 /** Arms a writer that moves the order's generated step while a run is inside its unit. */
-const armed: { nudge?: { step: string; to: number } } = {};
+/** Each compare-and-set write on a plan step first moves `step` to the next amount in `to`. */
+const armed: { nudge?: { step: string; to: number[] } } = {};
+let nudging = false;
 
 beforeAll(async () => {
   verify = await hotcrmStack();
@@ -50,10 +53,16 @@ beforeAll(async () => {
   ql.registerHook('beforeUpdate', async (ctx: Rec) => {
     const nudge = armed.nudge;
     const data = ctx.input?.data ?? ctx.input;
-    if (!nudge || data?.planned_amount === undefined) return;
-    armed.nudge = undefined;
-    await ql.update('crm_billing_milestone', { id: nudge.step, planned_amount: nudge.to }, { where: { id: nudge.step }, context: ctx.input?.options?.context ?? { isSystem: true } });
-  }, { object: 'crm_billing_milestone', priority: 10, packageId: PKG });
+    if (!nudge || nudging || data?.planned_amount === undefined || nudge.to.length === 0) return;
+    const to = nudge.to.shift()!;
+    if (nudge.to.length === 0) armed.nudge = undefined;
+    nudging = true;
+    try {
+      await ql.update('crm_billing_milestone', { id: nudge.step, planned_amount: to }, { where: { id: nudge.step }, context: ctx.input?.options?.context ?? { isSystem: true } });
+    } finally {
+      nudging = false;
+    }
+}, { object: 'crm_billing_milestone', priority: 10, packageId: PKG });
 }, 180_000);
 
 afterAll(() => {
@@ -184,7 +193,7 @@ describe('Prepare Billing reduces the order\'s generated full-amount step (hotcr
   it('another writer moves the generated step during the run: the run is refused and rolled back, and the retry reduces what is there', async () => {
     const { order, project, sheet, auto } = await orderedProject(10_000);
     const e = await hours(sheet, '2026-03-02', 2);
-    armed.nudge = { step: auto.id, to: 9_000 };
+    armed.nudge = { step: auto.id, to: [9_000] };
     let run;
     try {
       run = await prepare(project.id, '2026-03-08');
@@ -218,16 +227,113 @@ describe('Prepare Billing reduces the order\'s generated full-amount step (hotcr
 });
 
 describe('deleting a billing step gives its amount back to the generated step (billing_step_give_back, hotcrm#2934)', () => {
+  const billingStep = async (orderId: string): Promise<Rec> => (await stepsOfOrder(orderId)).find((st) => st.origin === 'billing')!;
+  const remove = async (id: string): Promise<void> => {
+    expect((await verify.apiAs(admin, 'DELETE', `/data/crm_billing_milestone/${id}`)).status).toBe(200);
+  };
+  const amountOf = async (id: string): Promise<number> => Number((await row('crm_billing_milestone', id))!.planned_amount);
+
+  it('a split plan (generated step 6,000 of a 10,000 order): 5,700 after billing 300, back to exactly 6,000 on delete, the cap not reached', async () => {
+    const { order, project, sheet, auto } = await orderedProject(10_000);
+    // The rep split the plan: the generated step to 6,000, an advance of 4,000 by hand.
+    await verify.hooks.run('crm_billing_milestone', 'update', { id: auto.id, planned_amount: 6_000 }, { as: admin });
+    await verify.hooks.run('crm_billing_milestone', 'insert', { name: `Advance ${++k}`, crm_sales_order: order.id, planned_amount: 4_000, planned_date: '2026-03-15' }, { as: admin });
+    await hours(sheet, '2026-03-02', 2);
+    expect((await prepare(project.id, '2026-03-08')).status).toBe(200);
+    expect(await byOrigin(order.id)).toEqual({ order_confirmation: [5_700], manual: [4_000], billing: [300] });
+    await remove((await billingStep(order.id)).id);
+    expect(await amountOf(auto.id), '5,700 + 300, below the 10,000 cap').toBe(6_000);
+    expect((await prepare(project.id, '2026-03-08')).status).toBe(200);
+    expect(await byOrigin(order.id)).toEqual({ order_confirmation: [5_700], manual: [4_000], billing: [300] });
+    await settle(async () => expect(await orderFigures(order.id)).toEqual({ planned: 10_000, total: 10_000, differs: null }));
+  });
+
   it('9,700 back to 10,000 on delete, and the rows billed again take it to 9,700 once more', async () => {
     const { order, project, sheet, auto } = await orderedProject(10_000);
     await hours(sheet, '2026-03-02', 2);
     await prepare(project.id, '2026-03-08');
-    const billing = (await stepsOfOrder(order.id)).find((s) => s.origin === 'billing')!;
-    expect((await verify.apiAs(admin, 'DELETE', `/data/crm_billing_milestone/${billing.id}`)).status).toBe(200);
-    expect(Number((await row('crm_billing_milestone', auto.id))!.planned_amount)).toBe(10_000);
+    await remove((await billingStep(order.id)).id);
+    expect(await amountOf(auto.id)).toBe(10_000);
     expect((await prepare(project.id, '2026-03-08')).status).toBe(200);
     expect(await byOrigin(order.id)).toEqual({ order_confirmation: [9_700], billing: [300] });
     await settle(async () => expect(await orderFigures(order.id)).toEqual({ planned: 10_000, total: 10_000, differs: null }));
+  });
+
+  it('the generated step already deleted (300 order billed 300): nothing is recreated, the plan reads 0 until billed again, then 300', async () => {
+    const { order, project, sheet } = await orderedProject(300);
+    await hours(sheet, '2026-03-02', 2);
+    await prepare(project.id, '2026-03-08');
+    expect(await byOrigin(order.id)).toEqual({ billing: [300] });
+    await remove((await billingStep(order.id)).id);
+    expect(await stepsOfOrder(order.id), 'no generated step comes back').toEqual([]);
+    await settle(async () => expect((await orderFigures(order.id)).differs, 'an empty plan draws no flag').toBeNull());
+    expect((await prepare(project.id, '2026-03-08')).status).toBe(200);
+    expect(await byOrigin(order.id)).toEqual({ billing: [300] });
+    await settle(async () => expect(await orderFigures(order.id)).toEqual({ planned: 300, total: 300, differs: null }));
+  });
+
+  it('the generated step has money received after the run: nothing is given back (9,700 stays), and the order says the plan differs', async () => {
+    const { order, project, sheet, auto } = await orderedProject(10_000);
+    await hours(sheet, '2026-03-02', 2);
+    await prepare(project.id, '2026-03-08');
+    await verify.hooks.run('crm_payment', 'insert', { crm_billing_milestone: auto.id, payment_date: '2026-03-20', amount: 1_000 }, { as: finance.token });
+    await remove((await billingStep(order.id)).id);
+    expect(await amountOf(auto.id)).toBe(9_700);
+    await settle(async () => expect(await orderFigures(order.id)).toEqual({ planned: 9_700, total: 10_000, differs: true }));
+  });
+
+  it('another writer moves the generated step twice: the third attempt gives back on what is there (9,500 + 300 = 9,800)', async () => {
+    const { order, project, sheet, auto } = await orderedProject(10_000);
+    await hours(sheet, '2026-03-02', 2);
+    await prepare(project.id, '2026-03-08');
+    const billing = await billingStep(order.id);
+    armed.nudge = { step: auto.id, to: [9_600, 9_500] };
+    try {
+      await remove(billing.id);
+    } finally {
+      armed.nudge = undefined;
+    }
+    expect(await amountOf(auto.id)).toBe(9_800);
+  });
+
+  it('three misses in a row: the delete stands and nothing is given back (the step keeps the third writer\'s 9,400)', async () => {
+    const { order, project, sheet, auto } = await orderedProject(10_000);
+    await hours(sheet, '2026-03-02', 2);
+    await prepare(project.id, '2026-03-08');
+    const billing = await billingStep(order.id);
+    armed.nudge = { step: auto.id, to: [9_600, 9_500, 9_400] };
+    try {
+      await remove(billing.id);
+    } finally {
+      armed.nudge = undefined;
+    }
+    expect(await row('crm_billing_milestone', billing.id), 'the delete stands').toBeUndefined();
+    expect(await amountOf(auto.id)).toBe(9_400);
+  });
+
+  it('…and the shipped body says so: three misses log one warning naming the order, the step and the 300 not given back', async () => {
+    // The booted handle runs a hook's handler in-process, whose context has no
+    // `ctx.log`; the artifact runs the lowered body, which `os build` grants
+    // `log` for this call. So the warning is read off the shipped body, run in
+    // the platform's sandbox against the same engine, with a host logger.
+    const { order, project, sheet, auto } = await orderedProject(10_000);
+    await hours(sheet, '2026-03-02', 2);
+    await prepare(project.id, '2026-03-08');
+    const billing = await billingStep(order.id);
+    const warned: Array<[string, unknown]> = [];
+    const logger = { debug: () => {}, info: () => {}, error: () => {}, warn: (m: string, d: unknown) => { warned.push([m, d]); } };
+    const hook = (billingMilestoneHooks as Rec[]).find((h) => h.name === 'billing_step_give_back')!;
+    armed.nudge = { step: auto.id, to: [9_600, 9_500, 9_400] };
+    try {
+      await runShippedHook(verify, hook, { event: 'afterDelete', previous: billing, as: admin, object: 'crm_billing_milestone' }, logger);
+    } finally {
+      armed.nudge = undefined;
+    }
+    expect(await amountOf(auto.id)).toBe(9_400);
+    expect(warned).toEqual([[
+      "[hook 'billing_step_give_back'] billing_step_give_back: the generated plan step kept changing; its amount was not given back",
+      { order: order.id, step: auto.id, amount: 300 },
+    ]]);
   });
 
   it('the generated step never grows past the order total: a step billed before the reduction gives nothing back', async () => {
@@ -236,7 +342,43 @@ describe('deleting a billing step gives its amount back to the generated step (b
     const old = await systemInsert(verify, 'crm_billing_milestone', {
       name: `Old billing ${++k}`, crm_sales_order: order.id, origin: 'billing', planned_amount: 300, planned_date: '2026-03-10',
     });
-    expect((await verify.apiAs(admin, 'DELETE', `/data/crm_billing_milestone/${old.id}`)).status).toBe(200);
-    expect(Number((await row('crm_billing_milestone', auto.id))!.planned_amount)).toBe(10_000);
+    await remove(old.id);
+    expect(await amountOf(auto.id)).toBe(10_000);
+  });
+});
+
+describe('the order after a reduction (hotcrm#2934)', () => {
+  it('its total raised from 10,000 to 12,000: the plan (9,700 + 300) is left alone, so the order says it differs', async () => {
+    const { order, project, sheet } = await orderedProject(10_000);
+    await hours(sheet, '2026-03-02', 2);
+    await prepare(project.id, '2026-03-08');
+    await verify.hooks.run('crm_sales_order', 'update', { id: order.id, status: 'draft' }, { as: admin });
+    await verify.hooks.run('crm_sales_order', 'update', { id: order.id, subtotal: 12_000 }, { as: admin });
+    await settle(async () => expect(await flowRuns(verify, 'sales_order_amount_plan_step', order.id)).toHaveLength(1));
+    expect(await byOrigin(order.id), 'several steps: the follow flow leaves them').toEqual({ order_confirmation: [9_700], billing: [300] });
+    await settle(async () => expect(await orderFigures(order.id)).toEqual({ planned: 10_000, total: 12_000, differs: true }));
+  });
+
+  it('cancelled with 100 received on the 300 billing step: the generated 9,700 is deleted, the billing step lowered to 100, no flag', async () => {
+    const { order, project, sheet } = await orderedProject(10_000);
+    await hours(sheet, '2026-03-02', 2);
+    await prepare(project.id, '2026-03-08');
+    const billing = (await stepsOfOrder(order.id)).find((st) => st.origin === 'billing')!;
+    await verify.hooks.run('crm_payment', 'insert', { crm_billing_milestone: billing.id, payment_date: '2026-03-20', amount: 100 }, { as: finance.token });
+    await verify.hooks.run('crm_sales_order', 'update', { id: order.id, status: 'cancelled' }, { as: admin });
+    await settle(async () => expect(await flowRuns(verify, 'sales_order_cancelled_plan_trim', order.id)).toHaveLength(1));
+    await settle(async () => expect(await byOrigin(order.id)).toEqual({ billing: [100] }));
+    await settle(async () => expect((await orderFigures(order.id)).differs).toBeNull());
+  });
+
+  it('cancelled with nothing received: both steps are deleted, the billing step\'s give-back included, and nothing is left', async () => {
+    const { order, project, sheet } = await orderedProject(10_000);
+    await hours(sheet, '2026-03-02', 2);
+    await prepare(project.id, '2026-03-08');
+    await verify.hooks.run('crm_sales_order', 'update', { id: order.id, status: 'cancelled' }, { as: admin });
+    await settle(async () => expect(await flowRuns(verify, 'sales_order_cancelled_plan_trim', order.id)).toHaveLength(1));
+    await settle(async () => expect(await stepsOfOrder(order.id)).toEqual([]));
+    const [run] = await flowRuns(verify, 'sales_order_cancelled_plan_trim', order.id);
+    expect(run!.status, JSON.stringify(run!.error ?? null)).toBe('completed');
   });
 });

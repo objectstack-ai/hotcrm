@@ -148,8 +148,9 @@ const PREPARE_BILLING_SOURCE = `
         // received on it and no invoice names it: a step with money or an
         // invoice against it, or a plan with several generated steps, is a
         // plan somebody is working, and is left as it is. Billing past the
-        // step's amount deletes it and keeps the rest: the plan then exceeds
-        // the order by what was billed beyond it, and the order says so. A
+        // step's own amount (below the order's total when a rep split the
+        // plan) deletes it and keeps the whole bill: the plan then grows by
+        // what was billed beyond the step, and the order says so. A
         // contract has no generated step, so a run on a contract changes
         // nothing else. Compare-and-set, like the stamps: the write lands only
         // while the step still holds the amount read, and another writer
@@ -206,8 +207,10 @@ const PREPARE_BILLING_SOURCE = `
  * (`src/o2c/extensions/sales-order.extension.ts`) reads true only when the
  * plan really differs. Only one clean step is reduced: exactly one generated
  * step, nothing received on it, no invoice naming it; otherwise it is left as
- * it is. Billing past its amount deletes it and keeps the whole bill, so the
- * order then reads *Payment Plan Differs* for the part beyond its total. A
+ * it is. A run that bills more than the step still holds deletes it and
+ * keeps the whole bill: the threshold is the step's own amount, which is
+ * below the order's total when a rep split the plan; the order then reads
+ * *Payment Plan Differs* when the plan no longer adds up to its total. A
  * deleted billing step gives its amount back (`billing_step_give_back`,
  * `src/o2c/objects/billing_milestone.hook.ts`). The cases are
  * `test/psa-prepare-billing-order-step.test.ts`.

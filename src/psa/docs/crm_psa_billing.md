@@ -77,9 +77,11 @@ them.
   (**Created From** *Order Confirmation*), each run takes what it bills off
   that payment plan, so the plan still adds up to the order and the order does
   not show **Payment Plan Differs**; when it reaches zero it is deleted.
-  Billing past the order's amount deletes it and keeps the whole bill, so the
-  order then shows **Payment Plan Differs** for the part billed beyond its
-  total. The automatic payment plan is left as it is once money is received
+  A run that bills more than that payment plan still holds deletes it and
+  keeps the whole bill. That point is the automatic payment plan's own amount,
+  which comes before the order's total when the plan was split into several
+  payment plans. The plan then grows by what was billed beyond it, so the order
+  shows **Payment Plan Differs**. The automatic payment plan is left as it is once money is received
   on it or an invoice names it, or when the order has more than one: that plan
   is someone's to adjust.
 - **Undoing a run.** An administrator deletes its payment plan: its amount
