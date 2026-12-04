@@ -36,6 +36,8 @@ Writing an `emptyState` on every tile, or hand-tuning tile placement to dodge a 
 
 ## 🎯 Product, priorities and the development process
 
+Project kind: product
+
 HotCRM is a **product** (maintainer, 2026-11-18: 「hotcrm 早期是样板，实际已经是产品。」): a card is judged by what it does for the
 people who use the six apps. [`docs/PRIORITIES.md`](docs/PRIORITIES.md) is the one home for the four `area:*` areas, their core
 features, the grades, the five-answer first touch and which document is written at which stage — ⛔ not restated here.
