@@ -24,9 +24,12 @@ const billingMilestoneRowStamp: Hook = createO2cRowStamp('crm_billing_milestone'
  * several there is no one remainder, and they are left as they are); never
  * below what is received on it; a cancelled order's plan is the cancel flow's
  * (`../flows/sales-order-cancelled-plan-trim.flow.ts` deletes the steps one by
- * one, and this hook leaves them to it). A delete only takes from the other
- * steps, so the remainder only grows: the hook never deletes the generated
- * step, and a remainder at 0 or below is left to the next run. When the
+ * one, and this hook leaves them to it). The step is SET to the remainder,
+ * not raised by the deleted amount: a delete takes a step out of the sum, so
+ * the remainder is usually above what the step holds, but a generated step a
+ * person raised by hand above the remainder is lowered to it, as a billing run
+ * would. The hook never deletes the generated step: a remainder at 0 or below
+ * with nothing received on it is left to the next run. When the
  * generated step is gone (a run billed the order's amount), nothing is
  * recreated: the plan reads short until the next run bills the rows again.
  *

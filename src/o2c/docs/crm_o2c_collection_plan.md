@@ -66,7 +66,9 @@ whole bill). So billing alone does not make the order show **Payment Plan
 Differs**. The generated plan never goes below the money received on it, and
 one with money received or an invoice naming it is never deleted: when that
 floor holds it up, the order shows **Payment Plan Differs**. An order with more
-than one generated plan, and a cancelled order, are left as they are.
+than one generated plan is left as it is, and so is a cancelled order's
+generated plan (Prepare Billing still adds billing plans to a cancelled
+order's project until [hotcrm#2940](https://github.com/objectstack-ai/hotcrm/issues/2940) lands).
 
 ## The plan of a cancelled order
 

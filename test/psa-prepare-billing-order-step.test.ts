@@ -2,7 +2,7 @@
 
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
-import { flowRuns, hotcrmStack, runShippedHook, signUpPerson, systemInsert, type Person } from './helpers/verify-stack';
+import { flowRuns, hotcrmStack, runShippedHook, signUpPerson, systemInsert, systemUpdate, type Person } from './helpers/verify-stack';
 import billingMilestoneHooks from '../src/o2c/objects/billing_milestone.hook';
 
 /**
@@ -425,6 +425,15 @@ describe('a deleted billing step derives the generated step again (billing_step_
     // Own budget (hotcrm#2855): a run, a delete and the lowered body run in the sandbox; 1.0 s locally, under the 5 s default with no room for a loaded CI shard.
   }, 15_000);
 
+  it('a generated step a rep raised by hand above the remainder (12,000 beside 300) is SET to the remainder on delete, so lowered to 10,000', async () => {
+    const { order, project, sheet, auto } = await orderedProject(10_000);
+    await hours(sheet, '2026-03-02', 2);
+    await prepare(project.id, '2026-03-08');
+    await verify.hooks.run('crm_billing_milestone', 'update', { id: auto.id, planned_amount: 12_000 }, { as: admin });
+    await remove((await billingStep(order.id)).id);
+    expect(await amountOf(auto.id), 'not 12,000 + 300').toBe(10_000);
+  });
+
   it('an old billing step (written before hotcrm#2934, generated step still 10,000) deleted: the generated step stays 10,000', async () => {
     const { order, auto } = await orderedProject(10_000);
     const old = await oldBillingStep(order.id, 300);
@@ -502,10 +511,61 @@ describe('the order\'s total changes after billing (hotcrm#2939, the amount-foll
     await verify.hooks.run('crm_sales_order', 'update', { id: order.id, status: 'cancelled' }, { as: admin });
     await settle(async () => expect(await byOrigin(order.id)).toEqual({ billing: [100] }));
     expect((await verify.apiAs(admin, 'DELETE', `/data/crm_billing_milestone/${billing.id}`)).status).toBe(200);
+    // This pins that nothing is RECREATED; it does not tell the cancelled
+    // guard apart (the hook never recreates a deleted step, guard or not). The
+    // guard on a delete is pinned by the next case, where a generated step
+    // survives the cancel, and by the trim case after it.
     expect(await row('crm_billing_milestone', auto.id), 'no generated step is recreated').toBeUndefined();
     expect(await stepsOfOrder(order.id)).toEqual([]);
     expect(Number((await row('crm_sales_order', order.id))!.total_price), 'the total stays: total less steps would be 10,000').toBe(10_000);
     // Own budget (hotcrm#2855): a run, a payment, the cancel flow and a delete; about 1 s locally, under the 5 s default with no room for a loaded CI shard.
+  }, 15_000);
+
+  /** A 10,000 order billed 300, 1,000 received on the generated step and 100 on the billing step, then cancelled: the trim leaves 1,000 + 100. */
+  const cancelledWithSurvivors = async () => {
+    const o = await orderedProject(10_000);
+    await hours(o.sheet, '2026-03-02', 2);
+    await prepare(o.project.id, '2026-03-08');
+    const billing = (await stepsOfOrder(o.order.id)).find((st) => st.origin === 'billing')!;
+    await payOn(o.auto.id, 1_000, '2026-03-20');
+    await payOn(billing.id, 100, '2026-03-20');
+    await verify.hooks.run('crm_sales_order', 'update', { id: o.order.id, status: 'cancelled' }, { as: admin });
+    await settle(async () => expect(await flowRuns(verify, 'sales_order_cancelled_plan_trim', o.order.id)).toHaveLength(1));
+    await settle(async () => expect(await byOrigin(o.order.id)).toEqual({ order_confirmation: [1_000], billing: [100] }));
+    return { ...o, billing };
+  };
+
+  it('cancelled, a generated step at 1,000 received survives: deleting the billing step leaves it at 1,000 (the remainder would be 10,000)', async () => {
+    const { order, auto, billing } = await cancelledWithSurvivors();
+    expect((await verify.apiAs(admin, 'DELETE', `/data/crm_billing_milestone/${billing.id}`)).status).toBe(200);
+    expect(Number((await row('crm_billing_milestone', auto.id))!.planned_amount)).toBe(1_000);
+    expect(await byOrigin(order.id)).toEqual({ order_confirmation: [1_000] });
+    // Own budget (hotcrm#2855): a run, two payments, the cancel flow and a delete; about 1.3 s locally, under the 5 s default with no room for a loaded CI shard.
+  }, 15_000);
+
+  it('cancelled, a generated step at 1,000 survives: a Prepare Billing run on the cancelled order (still served until hotcrm#2940) does not derive it (the remainder would be 9,550)', async () => {
+    const { order, project, sheet, auto } = await cancelledWithSurvivors();
+    await hours(sheet, '2026-03-04', 3);
+    const run = await prepare(project.id, '2026-03-08');
+    // hotcrm#2940 may refuse a run on a cancelled order; either way the generated step stays.
+    expect([200, 400], JSON.stringify(run.body)).toContain(run.status);
+    if (run.status === 200) {
+      expect(orderStepOf(run)).toBeNull();
+      expect(await byOrigin(order.id)).toEqual({ order_confirmation: [1_000], billing: [100, 450] });
+    }
+    expect(Number((await row('crm_billing_milestone', auto.id))!.planned_amount)).toBe(1_000);
+    // Own budget (hotcrm#2855): two runs, two payments and the cancel flow; about 1.3 s locally, under the 5 s default with no room for a loaded CI shard.
+  }, 15_000);
+
+  it('cancelled, a generated step at 1,000 survives: a system write moving the cancelled order\'s total to 12,000 runs the follow flow, which does not derive it (the remainder would be 11,900)', async () => {
+    const { order, auto } = await cancelledWithSurvivors();
+    // A person cannot move a cancelled order's amount (#2826); an import or integration (no user) can.
+    await systemUpdate(verify, 'crm_sales_order', { id: order.id, subtotal: 12_000 });
+    await settle(async () => expect(await flowRuns(verify, 'sales_order_amount_plan_step', order.id)).toHaveLength(1));
+    expect(Number((await row('crm_sales_order', order.id))!.total_price)).toBe(12_000);
+    expect(Number((await row('crm_billing_milestone', auto.id))!.planned_amount)).toBe(1_000);
+    expect(await byOrigin(order.id)).toEqual({ order_confirmation: [1_000], billing: [100] });
+    // Own budget (hotcrm#2855): a run, two payments, the cancel flow and the follow flow's run polled; about 1.3 s locally, under the 5 s default with no room for a loaded CI shard.
   }, 15_000);
 
   it('cancelled with 1,000 received on the generated step: the trim lowers it to 1,000 and deletes the billing step, and the derivation does not raise it again', async () => {

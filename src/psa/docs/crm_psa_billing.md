@@ -86,8 +86,11 @@ them.
   invoice naming it is never deleted. An order with more than one automatic
   payment plan is left as it is: there is no single one to hold the rest.
   The same happens when the order's total changes on an order that has billing
-  payment plans. A cancelled order is never touched: its plan was taken off the
-  books when it was cancelled.
+  payment plans. On a cancelled order the automatic payment plan is left as
+  the cancellation left it, and nothing works it out again. Prepare Billing
+  still bills a cancelled order's project until
+  [hotcrm#2940](https://github.com/objectstack-ai/hotcrm/issues/2940) lands; the billing payment
+  plan it adds leaves the automatic one as it is.
 - **Undoing a run.** An administrator deletes its payment plan: the order's
   automatic payment plan, while it is still there, again holds the rest of the
   order, and the run's hours and expenses are no longer billed, so they return
