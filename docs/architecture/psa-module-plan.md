@@ -442,8 +442,10 @@ member (Q2 A); the seven fields follow the #2820 two-role rule as the cost field
 (`PSA_BILLING_FIELDS`, `src/sales/profiles/_psa-grants.ts`), carried by `finance_controller`,
 `system_admin` and `project_manager`. Ruling C (*Payment Plan Differs* beside an automatic
 full-amount step) is unchanged in 3b, which changes nothing in Order to Cash (Q1 B); Prepare
-Billing reducing the order's automatic step is tracked in
-[hotcrm#2934](https://github.com/objectstack-ai/hotcrm/issues/2934).
+Billing reducing the order's automatic step landed in hotcrm#2934 (B-1): each run reduces the
+order's one clean `order_confirmation` step by what it billed in the run's transaction (deleted at
+zero), and a deleted billing step gives its amount back (`billing_step_give_back`, capped at the
+order's total).
 
 Platform cards 3a cites, read 2026-11-19: objectstack#34899 (a read-only lookup kept a deleted
 step's id) and #34901 (a column on a disabled package's field failed the list) are closed;

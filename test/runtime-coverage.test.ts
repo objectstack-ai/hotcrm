@@ -66,6 +66,10 @@ const RUNTIME_TEST_FILES = [
   // `project_member_person_name` hook and the `project_member_person_rename`
   // flow on the user record, run against the booted app in one file.
   'psa-member-title.test.ts',
+  // hotcrm#2934 — a deleted billing step gives its amount back to the order's
+  // generated step (`billing_step_give_back`), beside the Prepare Billing
+  // reduction it undoes, run on the booted app in one file.
+  'psa-prepare-billing-order-step.test.ts',
   // #2317 — filing a contract's signed copy dates the signature
   // (`contract_signed_copy_date`), beside the two signed-copy gates it serves.
   'contract-signed-copy.test.ts',

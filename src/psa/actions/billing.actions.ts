@@ -140,7 +140,42 @@ const PREPARE_BILLING_SOURCE = `
         if (stampedEntries !== entries.length || stampedExpenses !== expenses.length) {
           throw Object.assign(new Error('prepare_billing: another run billed some of these rows first'), { code: 'CONFLICT' });
         }
-        result = { id: stepId, amount: total, time_entries: entries.length, expenses: expenses.length };
+
+        // The order's automatic step (hotcrm#2934, ruling B-1 on #2933): the
+        // full-amount step its confirmation generated is reduced by what this
+        // run billed, so the plan still adds up to the order; at zero it is
+        // deleted. Only when there is exactly one such step, nothing is
+        // received on it and no invoice names it: a step with money or an
+        // invoice against it, or a plan with several generated steps, is a
+        // plan somebody is working, and is left as it is. Billing past the
+        // step's own amount (below the order's total when a rep split the
+        // plan) deletes it and keeps the whole bill: the plan then grows by
+        // what was billed beyond the step, and the order says so. A
+        // contract has no generated step, so a run on a contract changes
+        // nothing else. Compare-and-set, like the stamps: the write lands only
+        // while the step still holds the amount read, and another writer
+        // between the read and the write refuses and rolls the run back.
+        let orderStep = null;
+        if (orderId) {
+          const M = ctx.api.object('crm_billing_milestone');
+          const autos = await M.find({ where: { crm_sales_order: orderId, origin: 'order_confirmation' }, fields: ['id', 'planned_amount', 'received_amount'], top: 2 });
+          const auto = autos.length === 1 ? autos[0] : null;
+          const autoId = auto ? refOf(auto.id) : '';
+          const clean = auto && num(auto.received_amount) === 0
+            && (await ctx.api.object('crm_invoice').count({ where: { crm_billing_milestone: autoId } })) === 0;
+          if (clean) {
+            const before = num(auto.planned_amount);
+            const after = round2(before - total);
+            const written = after > 0
+              ? await M.update({ planned_amount: after }, { where: { id: autoId, planned_amount: before }, multi: true })
+              : await M.delete({ where: { id: autoId, planned_amount: before }, multi: true });
+            if (written !== 1) {
+              throw Object.assign(new Error('prepare_billing: the order\\'s plan changed during the run'), { code: 'CONFLICT' });
+            }
+            orderStep = { id: autoId, amount: after > 0 ? after : 0, deleted: !(after > 0) };
+          }
+        }
+        result = { id: stepId, amount: total, time_entries: entries.length, expenses: expenses.length, order_step: orderStep };
       });
       return result;
 `;
@@ -162,6 +197,23 @@ const PREPARE_BILLING_SOURCE = `
  * dates it covers. Each row taken is stamped with the step (Billed On), so a
  * second run takes only what is new. Nothing to take, and it refuses and
  * creates nothing.
+ *
+ * **The order's generated step** (hotcrm#2934, the maintainer's ruling Q1 =
+ * B on #2933, variant B-1). An order confirmed with no plan gets one step for
+ * its full amount (`origin = order_confirmation`,
+ * `src/o2c/flows/sales-order-confirmed-plan-step.flow.ts`). Each run takes
+ * what it billed off that step, in the run's transaction, and deletes it at
+ * zero, so the plan still adds up to the order and *Payment Plan Differs*
+ * (`src/o2c/extensions/sales-order.extension.ts`) reads true only when the
+ * plan really differs. Only one clean step is reduced: exactly one generated
+ * step, nothing received on it, no invoice naming it; otherwise it is left as
+ * it is. A run that bills more than the step still holds deletes it and
+ * keeps the whole bill: the threshold is the step's own amount, which is
+ * below the order's total when a rep split the plan; the order then reads
+ * *Payment Plan Differs* when the plan no longer adds up to its total. A
+ * deleted billing step gives its amount back (`billing_step_give_back`,
+ * `src/o2c/objects/billing_milestone.hook.ts`). The cases are
+ * `test/psa-prepare-billing-order-step.test.ts`.
  *
  * **Who runs it.** The project's own manager, a project director or the PMO
  * (the `crm_project_director` and `crm_pmo` positions, which hold the
