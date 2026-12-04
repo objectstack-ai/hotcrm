@@ -74,22 +74,25 @@ them.
 - **Beside the order's own plan.** A billing payment plan reads *Billing Run*
   in **Created From** and keeps its amount when the order's total changes. On
   an order that was confirmed with an automatic full-amount payment plan
-  (**Created From** *Order Confirmation*), each run takes what it bills off
-  that payment plan, so the plan still adds up to the order and the order does
-  not show **Payment Plan Differs**; when it reaches zero it is deleted.
-  A run that bills more than that payment plan still holds deletes it and
-  keeps the whole bill. That point is the automatic payment plan's own amount,
-  which comes before the order's total when the plan was split into several
-  payment plans. The plan then grows by what was billed beyond it, so the order
-  shows **Payment Plan Differs**. The automatic payment plan is left as it is once money is received
-  on it or an invoice names it, or when the order has more than one: that plan
-  is someone's to adjust.
-- **Undoing a run.** An administrator deletes its payment plan: its amount
-  goes back to the order's automatic payment plan while that one is still
-  there (never past the order's total), and its hours and
-  expenses are no longer billed, so they return to Not Yet Billed and the next
-  run takes them again. A sales rep or manager cannot delete a payment plan
-  that billed time.
+  (**Created From** *Order Confirmation*), that payment plan holds the rest of
+  the order: the order's total less all its other payment plans. Each run
+  sets it again, so the plan still adds up to the order and the order does not
+  show **Payment Plan Differs**; when nothing is left it is deleted. A run that
+  bills more than is left deletes it and keeps the whole bill; the plan then
+  adds up to more than the order, and the order shows **Payment Plan Differs**.
+  The automatic payment plan never goes below the money already received on it:
+  when the rest of the order is less than that, it stays at what was received,
+  and the order shows **Payment Plan Differs**. One with money received or an
+  invoice naming it is never deleted. An order with more than one automatic
+  payment plan is left as it is: there is no single one to hold the rest.
+  The same happens when the order's total changes on an order that has billing
+  payment plans. A cancelled order is never touched: its plan was taken off the
+  books when it was cancelled.
+- **Undoing a run.** An administrator deletes its payment plan: the order's
+  automatic payment plan, while it is still there, again holds the rest of the
+  order, and the run's hours and expenses are no longer billed, so they return
+  to Not Yet Billed and the next run takes them again. A sales rep or manager
+  cannot delete a payment plan that billed time.
 
 ## When Order to Cash is turned off
 

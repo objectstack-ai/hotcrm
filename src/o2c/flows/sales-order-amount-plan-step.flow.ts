@@ -1,6 +1,6 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
-import { P, cel } from '@objectstack/spec';
+import { P, cel, expression } from '@objectstack/spec';
 import type * as Automation from '@objectstack/spec/automation';
 type Flow = Automation.Flow;
 
@@ -15,27 +15,74 @@ type Flow = Automation.Flow;
  *   unless that step was written by a billing run (its Created From is
  *   `billing`; the maintainer's ruling B1 on hotcrm#2926): its amount is the
  *   total of the time and expenses billed on it, so it is left as it is;
+ * - and the order has several steps, exactly one of them generated
+ *   (`order_confirmation`) and at least one written by a billing run, the
+ *   generated step is derived again as the plan's remainder (hotcrm#2939):
+ *   the new total less every other step, the same rule Prepare Billing
+ *   (`src/psa/actions/billing.actions.ts`) and a deleted billing step
+ *   (`../objects/billing_milestone.hook.ts`) apply. Never below what is
+ *   received on it; at 0 or below with nothing received and no invoice naming
+ *   it, it is deleted. The billing steps keep their amounts. The order's
+ *   Planned (`../extensions/sales-order.extension.ts`) is every step, so the
+ *   other steps are its Planned less the generated step's own amount;
+ *   A cancelled order is never derived: the cancel flow
+ *   (`./sales-order-cancelled-plan-trim.flow.ts`) took its plan off the books
+ *   and its Total Price stays, so a remainder would rebuild what it took off;
  * - otherwise the plan is the rep's and is left alone: the order shows
  *   *Payment Plan Differs* while the plan's total is not the order's
  *   (`../extensions/sales-order.extension.ts`), the notice the ruling asks
- *   for.
+ *   for. A plan with no billing-run step is that case, generated step or
+ *   not: the derivation follows billing, and a plan the rep split by hand
+ *   stays the rep's.
  *
  * Shaped like the confirmation flow (see its header): a flow on the app
  * package's order, kept in this module; the order read back as stored;
  * `runAs: 'system'` with the organization pin (AGENTS.md rules 9 and 10),
- * because the person whose edit moves the total may not write plans. The one
- * write is `planned_amount` on the order's lone step.
+ * because the person whose edit moves the total may not write plans. The
+ * writes are `planned_amount` on the order's lone step, and `planned_amount`
+ * on, or the delete of, its one generated step, by id. The flow runs once the
+ * order's write has committed, outside its transaction. The delete is a
+ * compare-and-set (`multi: true` over the step's id AND the amount read), so a
+ * step another writer moved in between is not deleted. The write is not: a
+ * `multi` update that sets an input of the stored Open is the warning
+ * `flow-multi-update-moves-stored-input`, which `os lint --strict` refuses,
+ * though the id pins one row. So a billing run that derives the same step
+ * between this flow's read and its write is overwritten with a remainder read
+ * before that run's step existed: the plan then exceeds the order by that
+ * step, *Payment Plan Differs* shows it, and the next derivation (a run, a
+ * deleted billing step, a total change) puts it right. An order's total
+ * changes only while it is Draft (hotcrm#2826), so the window is narrow.
  */
+
+/**
+ * The derivation's terms, as CEL over the stored order (`orderNow`) and the
+ * generated step read on its own (`genStep`), each read guarded (AGENTS.md,
+ * TOTAL predicates). Built from parts, so spelled as the expression object `P`
+ * compiles to (`P` would quote an interpolated string as a CEL string literal).
+ */
+const TOTAL = '(has(vars.orderNow.total_price) && vars.orderNow.total_price != null ? double(vars.orderNow.total_price) : 0.0)';
+const PLANNED = '(has(vars.orderNow.planned_amount) && vars.orderNow.planned_amount != null ? double(vars.orderNow.planned_amount) : 0.0)';
+const GEN = '(has(vars.genStep.planned_amount) && vars.genStep.planned_amount != null ? double(vars.genStep.planned_amount) : 0.0)';
+const RECEIVED = '(has(vars.genStep.received_amount) && vars.genStep.received_amount != null ? double(vars.genStep.received_amount) : 0.0)';
+/** The remainder, to whole cents: `round()` returns an int, so the divisor is a double (#1984). */
+const REMAINDER = `double(round((${TOTAL} - (${PLANNED} - ${GEN})) * 100.0)) / 100.0`;
+/** Nothing on the step: no money received, no invoice naming it. */
+const BARE = `${RECEIVED} == 0.0 && (!has(vars.genInvoice) || vars.genInvoice == null)`;
+/** What the step is set to: the remainder, never below Received (which is never below 0). */
+const DERIVED = 'vars.remainder > vars.received ? vars.remainder : vars.received';
+/** What to do: delete (the remainder is gone and nothing is on the step), write (it moved), or nothing. */
+const OUTCOME = `vars.remainder <= 0.0 && vars.bare ? "delete" : ((${DERIVED}) != vars.held ? "write" : "none")`;
+
 export const SalesOrderAmountPlanStepFlow: Flow = {
   name: 'sales_order_amount_plan_step',
   label: 'Payment Plan Follows the Order Amount',
-  description: 'When an order\'s total changes and it has one payment plan step with nothing received, set that step\'s amount to the new total.',
+  description: 'When an order\'s total changes: a lone payment plan step with nothing received takes the new total; with billing-run steps, the generated step becomes the total less the other steps.',
   type: 'record_change',
   status: 'active',
   // Elevated on purpose (see the header): the person whose edit moves the
   // order's total may not write payment plans, and the plan must still follow.
-  // The one write is the lone step's Planned Amount, found under the
-  // organization pin.
+  // The writes are the lone step's Planned Amount, or the generated step's
+  // (or its delete), each found under the organization pin.
   runAs: 'system',
   variables: [],
   nodes: [
@@ -90,12 +137,106 @@ export const SalesOrderAmountPlanStepFlow: Flow = {
         },
       },
     },
+    // The derivation (hotcrm#2939): an order with several steps.
+    {
+      id: 'find_generated',
+      type: 'get_record',
+      label: 'Find the Generated Steps',
+      config: {
+        objectName: 'crm_billing_milestone',
+        // Two are enough to tell "one" from "more than one" (ruling 3A on hotcrm#2938).
+        filter: { crm_sales_order: cel`record.id`, origin: 'order_confirmation', organization_id: cel`record.organization_id` },
+        limit: 2,
+        outputVariable: 'genSteps',
+      },
+    },
+    {
+      id: 'find_billing',
+      type: 'get_record',
+      label: 'Find a Billing-Run Step',
+      config: {
+        objectName: 'crm_billing_milestone',
+        filter: { crm_sales_order: cel`record.id`, origin: 'billing', organization_id: cel`record.organization_id` },
+        outputVariable: 'billingStep',
+      },
+    },
+    {
+      // Read on its own, so its fields can be tested with a `has()` guard.
+      id: 'get_generated',
+      type: 'get_record',
+      label: 'Get the Generated Step',
+      config: { objectName: 'crm_billing_milestone', filter: { id: cel`vars.genSteps[0].id`, organization_id: cel`record.organization_id` }, outputVariable: 'genStep' },
+    },
+    {
+      // An invoice naming the step (the hidden `crm_invoice.crm_billing_milestone`) keeps it from being deleted.
+      id: 'find_invoice',
+      type: 'get_record',
+      label: 'Find an Invoice Naming It',
+      config: { objectName: 'crm_invoice', filter: { crm_billing_milestone: cel`vars.genStep.id`, organization_id: cel`record.organization_id` }, outputVariable: 'genInvoice' },
+    },
+    {
+      // Read after the steps, so its Planned (every step) is the plan they make.
+      id: 'read_order',
+      type: 'get_record',
+      label: 'Read the Order and Its Planned',
+      config: { objectName: 'crm_sales_order', filter: { id: cel`record.id` }, outputVariable: 'orderNow' },
+    },
+    {
+      // The derivation's terms, computed once (one predicate over all of them
+      // exceeds the CEL size budget).
+      id: 'compute',
+      type: 'assignment',
+      label: 'Compute the Remainder',
+      config: {
+        assignments: {
+          remainder: expression(REMAINDER, 'cel'),
+          received: expression(RECEIVED, 'cel'),
+          held: expression(GEN, 'cel'),
+          bare: expression(BARE, 'cel'),
+        },
+      },
+    },
+    {
+      // Decided in a node, not in the edges: the edges below compare one
+      // bound string, which answers on every shape the variable can take.
+      id: 'decide',
+      type: 'assignment',
+      label: 'Decide What the Remainder Means',
+      config: {
+        assignments: {
+          derived: expression(DERIVED, 'cel'),
+          outcome: expression(OUTCOME, 'cel'),
+        },
+      },
+    },
+    {
+      id: 'derive_step',
+      type: 'update_record',
+      label: 'Set the Generated Step to the Remainder',
+      config: {
+        objectName: 'crm_billing_milestone',
+        // By id, so the row stamp reads the step as it stands; not a
+        // compare-and-set (the header says why, and what that leaves).
+        filter: { id: cel`vars.genStep.id` },
+        // ⛔ One column, written with the elevated context.
+        fields: { planned_amount: cel`vars.derived` },
+      },
+    },
+    {
+      id: 'delete_generated',
+      type: 'delete_record',
+      label: 'Delete the Generated Step',
+      // The same compare-and-set as the write above.
+      config: { objectName: 'crm_billing_milestone', filter: { id: cel`vars.genStep.id`, planned_amount: cel`vars.genStep.planned_amount` }, multi: true },
+    },
     { id: 'end', type: 'end', label: 'End' },
   ],
   edges: [
     { id: 'e1', source: 'start', target: 'find_steps', type: 'default' },
     { id: 'e2', source: 'find_steps', target: 'get_step', type: 'conditional', condition: P`has(vars.orderSteps) && vars.orderSteps != null && size(vars.orderSteps) == 1`, label: 'One step' },
-    { id: 'e3', source: 'find_steps', target: 'end', type: 'conditional', condition: P`!has(vars.orderSteps) || vars.orderSteps == null || size(vars.orderSteps) != 1`, label: 'None, or several' },
+    { id: 'e3', source: 'find_steps', target: 'end', type: 'conditional', condition: P`!has(vars.orderSteps) || vars.orderSteps == null || size(vars.orderSteps) == 0 || (size(vars.orderSteps) > 1 && has(record.status) && record.status == "cancelled")`, label: 'None, or several on a cancelled order' },
+    // A cancelled order's plan is the cancel flow's (hotcrm#2829): its total stays as it was, so a remainder would rebuild what the trim took off.
+    { id: 'e8', source: 'find_steps', target: 'find_generated', type: 'conditional', condition: P`has(vars.orderSteps) && vars.orderSteps != null && size(vars.orderSteps) > 1 && !(has(record.status) && record.status == "cancelled")`, label: 'Several, not cancelled' },
     {
       id: 'e6', source: 'get_step', target: 'get_order', type: 'conditional', label: 'Nothing received, not a billing run',
       condition: P`has(vars.loneStep) && vars.loneStep != null && (!has(vars.loneStep.received_amount) || vars.loneStep.received_amount == null || double(vars.loneStep.received_amount) == 0.0)
@@ -108,5 +249,23 @@ export const SalesOrderAmountPlanStepFlow: Flow = {
     },
     { id: 'e4', source: 'get_order', target: 'update_step', type: 'default' },
     { id: 'e5', source: 'update_step', target: 'end', type: 'default' },
+    { id: 'e9', source: 'find_generated', target: 'find_billing', type: 'default' },
+    {
+      id: 'e10', source: 'find_billing', target: 'get_generated', type: 'conditional', label: 'One generated step, and billing',
+      condition: P`has(vars.genSteps) && vars.genSteps != null && size(vars.genSteps) == 1 && has(vars.billingStep) && vars.billingStep != null`,
+    },
+    {
+      id: 'e11', source: 'find_billing', target: 'end', type: 'conditional', label: 'No generated step, several, or no billing',
+      condition: P`!has(vars.genSteps) || vars.genSteps == null || size(vars.genSteps) != 1 || !has(vars.billingStep) || vars.billingStep == null`,
+    },
+    { id: 'e12', source: 'get_generated', target: 'find_invoice', type: 'default' },
+    { id: 'e13', source: 'find_invoice', target: 'read_order', type: 'default' },
+    { id: 'e19', source: 'read_order', target: 'compute', type: 'default' },
+    { id: 'e20', source: 'compute', target: 'decide', type: 'default' },
+    { id: 'e14', source: 'decide', target: 'delete_generated', type: 'conditional', label: 'The remainder is gone', condition: P`vars.outcome == "delete"` },
+    { id: 'e15', source: 'decide', target: 'derive_step', type: 'conditional', label: 'The remainder moved', condition: P`vars.outcome == "write"` },
+    { id: 'e16', source: 'decide', target: 'end', type: 'conditional', label: 'Already the remainder', condition: P`vars.outcome != "delete" && vars.outcome != "write"` },
+    { id: 'e17', source: 'derive_step', target: 'end', type: 'default' },
+    { id: 'e18', source: 'delete_generated', target: 'end', type: 'default' },
   ],
 };

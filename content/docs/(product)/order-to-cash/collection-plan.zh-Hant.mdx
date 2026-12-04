@@ -33,7 +33,7 @@ description: 按訂單或合約制定的回款計劃——業務計劃何時收�
 
 訂單變為 **Confirmed**、而且還沒有回款計劃時，HotCRM 會新增一個節點：金額是訂單的 **Total Price**，計劃日期是今天加上訂單的 **Payment Terms**（Net 15、30、60 或 90 天；Due on Receipt 或沒填付款條款時為今天）。已經有回款計劃的訂單不會再產生，再次確認也不會再產生。分期由你自己安排：修改這個節點的金額，再新增其他節點。
 
-訂單的總金額之後有變化時，如果這個節點是訂單唯一的節點，並且還沒有收到任何回款，它會跟著改成新的總金額。否則回款計劃保持不變；只要訂單已有的節點合計不等於總金額，訂單上就顯示 **Payment Plan Differs**：請修改、拆分或新增節點，直到合計相等。
+訂單的總金額之後有變化時，如果這個節點是訂單唯一的節點，並且還沒有收到任何回款，它會跟著改成新的總金額。否則回款計劃保持不變（有開票節點的訂單例外，見下文）；只要訂單已有的節點合計不等於總金額，訂單上就顯示 **Payment Plan Differs**：請修改、拆分或新增節點，直到合計相等。
 
 ## 訂單取消後的回款計劃 [#cancelled-order]
 
@@ -41,7 +41,7 @@ description: 按訂單或合約制定的回款計劃——業務計劃何時收�
 
 ## 項目開票產生的節點 [#project-billing]
 
-使用 Project Delivery 時，項目經理在項目上執行 **Prepare Billing**，會在項目的訂單（或合同）下新增一個 Payment Plan：它的 **Planned Amount** 是這次帶走的已批准可計費工時和費用，**Created From** 顯示 *Billing Run*，並寫明項目。它會從訂單確認時產生的節點（**Created From** 為 *Order Confirmation*）中扣減開票金額，扣到零時刪除該節點（某次開票超過該節點剩餘的金額時，它被刪除、開票金額全部保留，Payment Plan 被拆分時這會在達到訂單總金額之前發生），所以單純開票不會讓訂單顯示 **Payment Plan Differs**；已有回款或已有發票指向的產生節點保持不變。財務像對待其他節點一樣為它開發票和收款，它的 **Received** 和 **Open** 也會出現在項目的 Payment Plan 列表裡。項目上顯示已掛到這類節點上的金額（**Billed**）和剩下的金額（**Not Yet Billed**）；已開發票和已回款仍記在這裡的每個節點上。執行方式見[工時與費用](/zh-Hant/docs/projects/time-and-expenses#billing)。
+使用 Project Delivery 時，項目經理在項目上執行 **Prepare Billing**，會在項目的訂單（或合同）下新增一個 Payment Plan：它的 **Planned Amount** 是這次帶走的已批准可計費工時和費用，**Created From** 顯示 *Billing Run*，並寫明項目。此後訂單確認時產生的節點（**Created From** 為 *Order Confirmation*）承擔訂單剩下的部分，即總金額減去訂單的其他所有節點：每次開票、刪除一個開票節點、訂單總金額變化時都會重新算一次，沒有剩餘時刪除它（某次開票超過剩餘的金額時，它被刪除、開票金額全部保留）。所以單純開票不會讓訂單顯示 **Payment Plan Differs**。產生節點從不低於它上面已收到的回款，已有回款或已有發票指向的產生節點從不刪除；被這個下限托住時，訂單會顯示 **Payment Plan Differs**。有不止一個產生節點的訂單和已取消的訂單保持不變。財務像對待其他節點一樣為它開發票和收款，它的 **Received** 和 **Open** 也會出現在項目的 Payment Plan 列表裡。項目上顯示已掛到這類節點上的金額（**Billed**）和剩下的金額（**Not Yet Billed**）；已開發票和已回款仍記在這裡的每個節點上。執行方式見[工時與費用](/zh-Hant/docs/projects/time-and-expenses#billing)。
 
 ## 數字統計什麼 [#figures]
 
