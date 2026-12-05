@@ -2,6 +2,7 @@
 
 import type { Action } from '@objectstack/spec/ui';
 import { P } from '@objectstack/spec';
+import { QUOTE_DISCOUNT_APPROVAL_PERCENT } from '../../sales/objects/_thresholds';
 
 /**
  * Quote lifecycle actions (#2366 row 9).
@@ -87,7 +88,8 @@ export const SubmitQuoteForReviewAction: Action = {
   locations: ['record'],
   variant: 'primary',
   visible: P`has(record.status) && record.status == "draft" && current_user.can("crm_quote", "edit")`,
-  successMessage: 'Quote {{ record.name }} submitted for review.',
+  // Says who reviews (#2946 item 7): below the approval line nobody else does.
+  successMessage: `Quote {{ record.name }} submitted for review. Only a discount above ${QUOTE_DISCOUNT_APPROVAL_PERCENT}% goes to a sales manager for approval; at or below it nobody else reviews the quote, so click Mark Presented when you send it.`,
   refreshAfter: true,
 };
 
@@ -117,7 +119,7 @@ export const AcceptQuoteAction: Action = {
   variant: 'primary',
   visible: P`has(record.status) && record.status == "presented" && current_user.can("crm_quote", "edit")`,
   confirmText:
-    'Accept this quote? It is frozen, its opportunity is closed as won and an order is created; if the sale needs a contract, draft it from the order. Where an administrator has switched on automatic contract drafting, a contract is drafted as well.',
+    'Accepting needs the customer\'s signed copy: upload it to Signed Copy on this quote first, or Accept is refused. Accept this quote? It is frozen, its opportunity is closed as won and an order is created; if the sale needs a contract, draft it from the order. Where an administrator has switched on automatic contract drafting, a contract is drafted as well.',
   successMessage: 'Quote {{ record.name }} accepted. Its order has been created: find it under Orders on this quote.',
   refreshAfter: true,
 };

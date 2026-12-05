@@ -360,6 +360,10 @@ describe('quote_generation flow — the Quote Name prefill (#2239)', () => {
     const run = await verify.flows.run('quote_generation', { recordId: opp.id }, { as: rep.token });
     const served = quoteNameOf(run);
     expect(served, 'the Quote Name is not prefilled from the deal').toBe('Acme Platform Upgrade');
+    // #2946 item 5: the walkthrough saw both boxes empty. The engine serves
+    // both prefills (this run); an empty dialog is the console's to explain.
+    const fields = (((run as Rec).screen ?? (run as Rec).output?.screen)?.fields ?? []) as Rec[];
+    expect(fields.find((f) => f.name === 'expirationDays')?.defaultValue, 'the validity is not prefilled').toBe(30);
 
     const done = await verify.flows.resume(run, { quoteName: served, expirationDays: 30, discount: 0 }, { as: rep.token });
     expect(done.success, 'submitting the prefilled form did not succeed').toBe(true);

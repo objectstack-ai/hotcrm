@@ -3,7 +3,8 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { templateEngine } from '@objectstack/formula';
 import type { VerifyStack } from '@objectstack/verify';
-import { AcceptQuoteAction } from '../src/revenue/actions/quote.actions';
+import { AcceptQuoteAction, SubmitQuoteForReviewAction } from '../src/revenue/actions/quote.actions';
+import { QUOTE_DISCOUNT_APPROVAL_PERCENT } from '../src/sales/objects/_thresholds';
 import { QuoteAcceptedOrderFlow } from '../src/revenue/flows/quote-accepted-order.flow';
 import { QuoteAcceptedContractDraftFlow } from '../src/revenue/flows/quote-accepted-contract-draft.flow';
 import { localePacks } from './helpers/composed-stack';
@@ -72,10 +73,45 @@ describe('Accept says an order is created, in all four languages', () => {
     expect(localePacks.map(([locale]) => locale).sort()).toEqual(['en', 'es-ES', 'ja-JP', 'zh-CN']);
   });
 
+  // #2946 item 6: the engine refuses Accept on a quote with no Signed Copy,
+  // and the confirmation used to say so only through that refusal, after the
+  // rep had confirmed. Each pack's confirmation names the field by that same
+  // pack's label, and ahead of the question it asks.
+  it.each(localePacks)('%s names the Signed Copy before it asks to accept', (_locale, pack) => {
+    const confirmText = textOf(packEntry(pack).confirmText);
+    const signedCopy = String((pack as Rec)?.objects?.crm_quote?.fields?.signed_copy?.label ?? '');
+    expect(signedCopy.length, 'the pack labels no Signed Copy field').toBeGreaterThan(0);
+    const at = confirmText.indexOf(signedCopy);
+    expect(at, `the confirmation does not name "${signedCopy}"`).toBeGreaterThanOrEqual(0);
+    expect(at, 'the Signed Copy is named only after the question').toBeLessThan(confirmText.search(/[?？]/));
+  });
+
   it.each(localePacks)('%s carries the confirmation and a toast that names the quote', (_locale, pack) => {
     const entry = packEntry(pack);
     expect(textOf(entry.confirmText).length).toBeGreaterThan(0);
     expect(render(textOf(entry.successMessage), { name: 'Spring Renewal' })).toContain('Spring Renewal');
+  });
+});
+
+/**
+ * #2946 item 7: In Review names a step, not a reviewer. Submit for Review's
+ * toast says so in every pack: it names the approval line (the constant the
+ * approval flow starts on) and the pack's own Mark Presented label, the next
+ * click when nobody else reviews.
+ */
+describe('Submit for Review says who reviews', () => {
+  const actionsOf = (pack: Rec): Rec => pack?.objects?.crm_quote?._actions ?? {};
+  it.each(localePacks)('%s names the approval line and Mark Presented', (_locale, pack) => {
+    const toast = textOf(actionsOf(pack).submit_quote_for_review?.successMessage);
+    const markPresented = String(actionsOf(pack).mark_quote_presented?.label ?? '');
+    expect(markPresented.length).toBeGreaterThan(0);
+    expect(toast).toContain(String(QUOTE_DISCOUNT_APPROVAL_PERCENT));
+    expect(toast).toContain(markPresented);
+  });
+
+  it('the English pack is the source, word for word', () => {
+    const en = localePacks.find(([locale]) => locale === 'en')?.[1];
+    expect(textOf(actionsOf(en!).submit_quote_for_review?.successMessage)).toBe(textOf(SubmitQuoteForReviewAction.successMessage));
   });
 });
 
