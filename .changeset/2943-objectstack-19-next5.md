@@ -14,4 +14,6 @@ HotCRM moves to ObjectStack 19.0.0-next.5 (#2943). Every `@objectstack/*` packag
 
 Who sees the buttons is unchanged: whoever may edit the record and attach files to it, although the print door itself now needs only read access.
 
+**Setup paths in the docs follow the regrouped Setup.** ObjectStack 19.0.0-next.4 regrouped Setup's navigation into ten groups under System Overview (objectstack#39050). The product docs and the in-app administrator manual now name the new places, in all three doc languages. FROM → TO, for example: Setup → People & Organization → Position Holders → **Setup → Access & Sharing → Position Holders**; Setup → Access Control → Queue Members → **Setup → Routing & Approvals → Queue Members**; Setup → Apps → Packages → **Setup → Apps & AI → Installed Apps**; Setup → Authentication → **Setup → Login & Security → Sign-in Methods**; Setup → Diagnostics → Audit Log → **Setup → Audit & Data → Audit Log**; Setup → Configuration → AI & Embedder → **Setup → Apps & AI → AI Model Service**; Setup → Localization → **Setup → Company Settings → Language & Region**; Setup → Mail Delivery → **Setup → Notifications → Email Channel**.
+
 Nothing else changes for users: `os validate` and `os lint --strict` refuse nothing in HotCRM's metadata on 19.0.0-next.5.

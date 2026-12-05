@@ -17,6 +17,8 @@ ObjectStack 18.4.0 上；6.1.2、6.1.1 與 6.1.0 執行在
 ObjectStack 18.3.0 上，6.0.0 執行在
 ObjectStack 18.0.0 上。
 
+**下一個版本的變化：** HotCRM 升到 ObjectStack 19.0.0-next.5，協定範圍仍為 `^19.0.0-next.2`；**打印報價**和**打印合同**改為下載 PDF，不再歸檔到記錄上，列印報價也不再把它變為已提交（#2943）。
+
 **停在 7.0.1 的環境只需閱讀「7.1.0 改變了什麼」。** 停在 7.0.0 的環境還要閱讀「7.0.1 改變了什麼」。 停在 6.7.0 的環境還要閱讀「7.0.0 改變了什麼」。 停在 6.6.0 的環境還要閱讀「6.7.0 改變了什麼」。 停在 6.5.0 的環境還要閱讀「6.6.0 改變了什麼」，停在 6.4.0 的環境再加上「6.5.0 改變了什麼」。6.4.0 是 6.2.0 之後第一個發行的版本；6.2.1 和 6.3.0 在儲存庫裡切出了版本，但沒有發行，
 所以仍停在 6.2.0 的環境還要閱讀下面的「6.4.0 改變了什麼」「6.3.0 改變了什麼」和「6.2.1 改變了什麼」，以及它們要檢查的事項。
 
@@ -148,7 +150,7 @@ ObjectStack 18.0.0 上。
 **升級到 6.4.0 前後要檢查的：**
 
 - **先把宿主升級到 ObjectStack 18.5.0**，並按平台的 18.5.0 升級清單逐項處理。
-- **給交付角色指派職位。** 在 **Setup → People & Organization → Position Holders** 中指派 Project Director、PMO、Project Manager、Project Team Member 和 Finance Controller，
+- **給交付角色指派職位。** 在 **Setup → Access & Sharing → Position Holders** 中指派 Project Director、PMO、Project Manager、Project Team Member 和 Finance Controller，
   再用一位項目經理登入，確認啟動器裡有 Project Delivery 應用。
 - **財務現在可以儲存發票和回款了。** 下面 6.3.0 裡「由管理員輸入」的說明不再適用。用應收會計登入，在一份合約上儲存一張發票試試。
 - **不做項目交付的租戶停用這個模組。** 停用 `app.objectstack.hotcrm.psa` 後，應用和它的物件會一起消失。
@@ -188,7 +190,7 @@ ObjectStack 18.0.0 上。
 **升級到 6.2.1 前後要檢查的：** 遷移發生在**啟動時**。在執行中安裝升級的環境，要到下一次重新啟動才遷移職位任職人，
 所以升級後請重新啟動一次（在不重新啟動的安裝中遷移任職人屬於平台改動，記錄在
 [objectstack#33238](https://github.com/objectstack-ai/objectstack/issues/33238)）。然後開啟
-**Setup → People & Organization → Position Holders**，確認任職人都列在 `crm_` 名字下；再以業務經理身分登入，
+**Setup → Access & Sharing → Position Holders**，確認任職人都列在 `crm_` 名字下；再以業務經理身分登入，
 確認能看到之前看到的客戶、商機和銷售預測。你在 Setup 裡按舊職位名新增的共享規則、佇列成員或記錄共享保留舊名字，
 請把它改指向改名後的職位。從 6.1.2 或更早版本升上來時，「6.2.0 改變了什麼」下的檢查同樣適用。
 
@@ -214,7 +216,7 @@ ObjectStack 18.0.0 上。
 **升級到 6.2.0 前後要檢查的：** 先把宿主升級到 ObjectStack 18.4.0；使用 PostgreSQL 或 MySQL 時，同時執行
 `os migrate apply`。請安裝 6.2.1 而不是 6.2.0：它第一次啟動時就把每個組織裡的職位任職人移到 `crm_` 名字下，
 不需要執行任何東西。遷移發生在啟動時，所以在執行中安裝升級的環境，要到下一次重新啟動才遷移；在那之前，舊的職位指派
-不授予任何權限。遷移之後，**Setup → People & Organization → Position Holders** 裡的任職人都列在新名字下。你在 Setup 裡按舊職位名新增的
+不授予任何權限。遷移之後，**Setup → Access & Sharing → Position Holders** 裡的任職人都列在新名字下。你在 Setup 裡按舊職位名新增的
 共享規則、佇列成員或記錄共享保留舊名字，請把它改指向改名後的職位。然後以業務代表身分登入，啟動器上能看到 Sales 應用；以管理員身分
 登入，能看到全部三個應用。從 6.1.1 或 6.0.0 升上來時，前面各節的檢查同樣適用。
 

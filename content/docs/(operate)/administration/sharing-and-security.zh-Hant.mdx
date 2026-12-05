@@ -137,7 +137,7 @@ crm_na_sales_team       crm_eu_sales_team       （區域分組）
 
 ### 在佇列裡等待的工單和線索
 
-到達時**沒有負責人**的工單或線索會在佇列裡等待：工單在 **Support Intake**，線索在 **Lead Intake**（參見[工單路由](/zh-Hant/docs/administration/setup#12-工單路由--一個佇列加一條規則)）。這裡不涉及任何共用規則。記錄在佇列裡等待期間，平台允許該佇列的每一位**成員**檢視和編輯它。Support Intake 的成員是所有持有 `crm_service_agent` 的人，Lead Intake 的成員是所有持有 `crm_sales_rep` 的人，另外還有管理員在 **Setup → Access Control → Queue Members** 裡加入的人。
+到達時**沒有負責人**的工單或線索會在佇列裡等待：工單在 **Support Intake**，線索在 **Lead Intake**（參見[工單路由](/zh-Hant/docs/administration/setup#12-工單路由--一個佇列加一條規則)）。這裡不涉及任何共用規則。記錄在佇列裡等待期間，平台允許該佇列的每一位**成員**檢視和編輯它。Support Intake 的成員是所有持有 `crm_service_agent` 的人，Lead Intake 的成員是所有持有 `crm_sales_rep` 的人，另外還有管理員在 **Setup → Routing & Approvals → Queue Members** 裡加入的人。
 
 1. 一張工單沒有負責人地到達，比如沒有人擔任客服專員時提交進來的網頁工單。它在 Support Intake 裡等待，所以每一位客服都能在 **未分派 — 待分診** 頁籤裡看到它。
 2. 某位客服打開它並點選 **Claim**（認領）。這位客服成為**負責人**，工單上的其他內容都不變。

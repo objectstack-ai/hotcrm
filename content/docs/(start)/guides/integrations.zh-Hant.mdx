@@ -7,32 +7,32 @@ description: HotCRM 今天真正對外暴露了什麼——資料 API、清單�
 
 本應用未隨附繁體中文語言包，因此本頁出現的介面名詞依固定順序取用：zh-CN 語言包已收錄者，採其用詞的繁體寫法；未收錄者，保留產品內的英文原名，不另造譯名。
 
-HotCRM 的設計目標是**融入你的技術堆疊**，而非取代它。今天它靠平台自身的幾條邊界做到這一點：資料 API、試算表匯入與匯出、對外郵件，以及你自己撰寫的自動化。它目前還做不到的，是提供**成套的廠商連接器**——`src/` 裡沒有任何連接器中繼資料，本應用裝上的東西也沒有一樣會往 **Setup → Integrations** 底下掛連接器（平台未附繁體中文語言包，主控台介面會回退為簡體中文，因此本頁的導覽路徑一律以英文標示，以免簡繁混用）。
+HotCRM 的設計目標是**融入你的技術堆疊**，而非取代它。今天它靠平台自身的幾條邊界做到這一點：資料 API、試算表匯入與匯出、對外郵件，以及你自己撰寫的自動化。它目前還做不到的，是提供**成套的廠商連接器**——`src/` 裡沒有任何連接器中繼資料，本應用裝上的東西也沒有一樣會往 **Setup → Integrations & Developer** 底下掛連接器（平台未附繁體中文語言包，主控台介面會回退為簡體中文，因此本頁的導覽路徑一律以英文標示，以免簡繁混用）。
 
 > **在照著任何設定步驟操作之前，先讀這一段。** 下文所有標註 *（尚未落地）* 的小節，描述的是相應整合的**設計意圖**——它在[路線圖](/zh-Hant/docs/whats-new)上，而不是今天可以打開的開關。未標註的小節，才是應用當前真正對外暴露的能力。路線圖上對應的那一行寫的是：*「更多連接器 —— Slack、Microsoft Teams、Google Workspace、HubSpot 匯入」*。
 
 ## 今天已落地的能力
 
 - 🔌 **平台資料 API**——每個 CRM 物件都可以透過執行階段的 HTTP API 存取，支援 ObjectQL 形態的篩選與欄位選擇。參見 [API 參考](/zh-Hant/docs/developers/api-reference)。
-- 🤖 **面向 AI Agent 的 MCP 端點**（`/api/v1/mcp`）——預設開啟。任何支援 MCP 的用戶端（Claude Code、Claude Desktop、Cursor、VS Code / Copilot、Codex CLI）都能接上這個部署，並透過與人相同的物件、相同的驗證、相同的權限檢查來操作 CRM。身分是自助的——該部署本身就是一台 OAuth 2.1 授權伺服器——而且**每一次呼叫都以呼叫者自己的權限與列級安全執行**，不是共用的服務帳號。各用戶端的複製貼上設定就在應用裡，位於 **Setup → Integrations → Connect an Agent**。
+- 🤖 **面向 AI Agent 的 MCP 端點**（`/api/v1/mcp`）——預設開啟。任何支援 MCP 的用戶端（Claude Code、Claude Desktop、Cursor、VS Code / Copilot、Codex CLI）都能接上這個部署，並透過與人相同的物件、相同的驗證、相同的權限檢查來操作 CRM。身分是自助的——該部署本身就是一台 OAuth 2.1 授權伺服器——而且**每一次呼叫都以呼叫者自己的權限與列級安全執行**，不是共用的服務帳號。各用戶端的複製貼上設定就在應用裡，位於 **Setup → Apps & AI → Connect an AI Assistant**。
 - 📤 **清單檢視的 CSV / XLSX 匯出**——客戶、聯絡人、線索、商機與工單的清單檢視各自宣告了 `exportOptions: ['csv', 'xlsx']`。
 - 📥 **試算表匯入**，帶可重複使用的欄位對應，並可先試算。參見[匯入你自己的資料](/zh-Hant/docs/guides/importing-your-data)。
 - ✉️ **對外郵件**——聯絡人上的**傳送郵件**，把郵件排入平台郵件服務。只有出站方向，而且只有在部署設定了傳輸方式時才真的寄得出去。參見[郵件與行事曆](/zh-Hant/docs/guides/email-and-calendar)。
 - 🔔 **應用內通知**——`notify` 流程節點經平台訊息服務送達 Console 鈴鐺。是在 HotCRM 內部，而不是送進 Slack 或某個收件匣。
 - 🧩 **你自己的程式碼**——掛鉤、流程與操作主體在行程內針對同一批物件、同一套權限檢查執行。參見[開發者 › 擴展物件](/zh-Hant/docs/developers/extending-objects)。
 
-### Setup → Integrations 底下今天真正有什麼
+### Setup → Integrations & Developer 底下今天真正有什麼
 
-這個分組**不是空的**，而填滿它的並不是廠商連接器。有兩個條目由平台自身貢獻 —— HotCRM 兩個都沒有宣告，而且兩個都不需要另行開啟：
+這個分組**不是空的**，而填滿它的並不是廠商連接器。它的條目都由平台自身貢獻，HotCRM 一個也沒有宣告：*API Keys*、*OAuth Applications*、*Datasources*、*Cloud Connection*、*Connector Credentials*、*Connector Connections* 與 *Public Forms*。與本頁相關的是下面兩個（其中一個現在在 *Apps & AI* 分組裡），兩個都不需要另行開啟：
 
-- 🤖 **Connect an Agent** —— 上面那個 MCP 端點的入口頁。它給出本環境的端點 URL、面向 Claude / Claude Code / Cursor / VS Code / Copilot / Codex CLI 的一鍵與複製貼上設定、供 CI 與腳本使用的無頭 **API keys** 通道，以及一份可下載的 `SKILL.md`——它教會任何支援 skill 的 agent 如何在本環境裡幹活。
+- 🤖 **Connect an AI Assistant**（**Setup → Apps & AI**）—— 上面那個 MCP 端點的入口頁。它給出本環境的端點 URL、面向 Claude / Claude Code / Cursor / VS Code / Copilot / Codex CLI 的一鍵與複製貼上設定、供 CI 與腳本使用的無頭 **API keys** 通道，以及一份可下載的 `SKILL.md`——它教會任何支援 skill 的 agent 如何在本環境裡幹活。
 - 🗄️ **Datasources** —— 註冊一個*外部*資料庫，把它的資料表同步進來當作物件使用，與本應用自己的物件並列。全新安裝時這裡已經列出部署自己的儲存，名為 **Default**，並帶 **Test** 與 **Sync objects** 兩個操作。
 
-兩者都受 `manage_platform_settings` 權限管轄 —— 那是分組自身的門，兩個條目都沒有把它收緊或放寬 —— 所以一般業務看不到它們。
+兩者都受 `manage_platform_settings` 權限管轄，所以一般業務看不到它們。
 
 ## 內建連接器（尚未落地）
 
-下面這份陣容是**設計意圖**——保留它，是因為它標出了產品要去的方向。這些東西一樣都不在盒子裡：`src/` 裡沒有連接器中繼資料，平台套件裡也沒有對應的連接器外掛。**`Setup → Integrations` 這個分組本身是存在的**——它是平台 Setup 應用宣告的九個導覽分組之一，另外八個是 *Overview*、*Apps*、*People & Organization*、*Access Control*、*Approvals*、*Configuration*、*Diagnostics* 與 *Advanced*——但**下面這張表裡的廠商，沒有一家會往它底下掛項目**。這張表原先印出的那些設定路徑，是本頁最具誤導性的部分：照著走的人，去找的是一個並不存在的畫面。
+下面這份陣容是**設計意圖**——保留它，是因為它標出了產品要去的方向。這些東西一樣都不在盒子裡：`src/` 裡沒有連接器中繼資料，平台套件裡也沒有對應的連接器外掛。**`Setup → Integrations & Developer` 這個分組本身是存在的**——它是平台 Setup 應用宣告的十個導覽分組之一（排在 *System Overview* 之下），另外九個是 *Users & Organization*、*Access & Sharing*、*Apps & AI*、*Routing & Approvals*、*Audit & Data*、*Company Settings*、*Currency & Units*、*Notifications* 與 *Login & Security*——但**下面這張表裡的廠商，沒有一家會往它底下掛項目**。這張表原先印出的那些設定路徑，是本頁最具誤導性的部分：照著走的人，去找的是一個並不存在的畫面。
 
 | 工具 | 設計意圖中的行為 | 今天最接近的落地能力 |
 | --- | --- | --- |
@@ -91,7 +91,7 @@ HotCRM 的設計目標是**融入你的技術堆疊**，而非取代它。今天
 
 這一項不是空話。平台**確實**提供了出站 webhook 服務：`@objectstack/plugin-webhooks` 為每筆訂閱保存一列 `sys_webhook`——既可以透過該物件自己的管理介面撰寫，也可以用 `defineStack({ webhooks })` / `defineWebhook()` 在程式碼裡宣告——它把記錄事件與這些列做比對，並把每次命中交給共享的訊息 HTTP 出站佇列去投遞。
 
-**HotCRM 沒有啟用它。** 它的兩個套件都沒有在 `requires` 裡列出 `webhooks`——app 套件的在 `src/sales/index.ts`，服務模組的在 `src/service/index.ts`——它也不屬於平台對每個應用都會載入的那一批能力。本應用同樣沒有宣告任何 webhook。因此 HotCRM 今天沒有任何 webhook 介面：`@objectstack/plugin-webhooks` 沒有被載入，它貢獻的兩個 Setup 項目——**Webhooks** 與 **HTTP Deliveries**——也就不會出現在 `Setup → Integrations` 底下。這是*本應用沒啟用*，不是*平台沒做*：照下面那段提示把這項能力打開，外掛自己就會把它們掛上去。
+**HotCRM 沒有啟用它。** 它的兩個套件都沒有在 `requires` 裡列出 `webhooks`——app 套件的在 `src/sales/index.ts`，服務模組的在 `src/service/index.ts`——它也不屬於平台對每個應用都會載入的那一批能力。本應用同樣沒有宣告任何 webhook。因此 HotCRM 今天沒有任何 webhook 介面：`@objectstack/plugin-webhooks` 沒有被載入，它貢獻的兩個 Setup 項目——**Webhooks** 與 **HTTP Deliveries**——也就不會出現在 `Setup → Integrations & Developer` 底下。這是*本應用沒啟用*，不是*平台沒做*：照下面那段提示把這項能力打開，外掛自己就會把它們掛上去。
 
 > **這是一個部署側的決定，不是路線圖項目。** 把 `webhooks` 加進 `requires`，宣告你的訂閱，此後投遞就是平台的事了。本頁原先承諾的重試次數、酬載結構選項與投遞紀錄畫面，從來就不由 HotCRM 定義——請按你所執行的版本去讀平台自己的 webhook 文件，而不是這裡。
 
@@ -111,7 +111,7 @@ HotCRM 的設計目標是**融入你的技術堆疊**，而非取代它。今天
 
 設計意圖是這樣的：HotCRM 把所有記錄生命週期事件、以及領域事件（`opportunity_won`、`contract_activated`、`case_escalated`、`approval_granted`）發布到一個可設定的 Kafka / EventBridge / Pub-Sub 匯流排上，並用版本化的結構做驗證。
 
-並不存在這樣一項能力。平台的能力清單裡沒有事件匯流排這個詞條，因此既沒有可設定的東西，也沒有 `Setup → Integrations → Event Bus` 這個頁面。記錄事件本身是真實的——它們在行程內驅動記錄變更流程——而上文那個 webhook 出站佇列，就是部署一旦啟用後的行程外通路。
+並不存在這樣一項能力。平台的能力清單裡沒有事件匯流排這個詞條，因此既沒有可設定的東西，也沒有 `Setup → Integrations & Developer → Event Bus` 這個頁面。記錄事件本身是真實的——它們在行程內驅動記錄變更流程——而上文那個 webhook 出站佇列，就是部署一旦啟用後的行程外通路。
 
 ## 建構自訂整合
 

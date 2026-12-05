@@ -37,7 +37,7 @@ self-hosted single-organization install starts with the English demo.
 
 The language is chosen once, by the first load, so choose it first. For a
 Simplified Chinese demo from the marketplace, set the organization's
-**Default language** under **Setup → Localization** to 简体中文 before you
+**Default language** under **Setup → Company Settings → Language & Region** to 简体中文 before you
 install HotCRM with its sample data. Changing the language afterwards does not
 swap the demo:
 
@@ -72,7 +72,7 @@ instead of creating yours. See [Importing Data](./crm_admin_data_import.md).
 
 ## 2. Bring people in
 
-Create your colleagues under **Setup → People & Organization → Users**, or
+Create your colleagues under **Setup → Users & Organization → Users**, or
 invite them under **Invitations**. A new user holds no HotCRM access until the
 next two steps give them some; until then, HotCRM sends them to the platform's
 access page instead of an empty app.
@@ -80,7 +80,7 @@ access page instead of an empty app.
 ## 3. Give each person a position
 
 Positions decide most of what a person can do, and they drive the automation
-too. Open **Setup → People & Organization → Position Holders**, pick a
+too. Open **Setup → Access & Sharing → Position Holders**, pick a
 position, and add its holders. A person may hold more than one. Holding a position gives its
 permission sets to the holder; a position with no permission set only widens
 which records a holder can see.
@@ -129,7 +129,7 @@ managed upgrade relaxes a column its package declares nullable
 
 Positions hand out the everyday sets. Two sets are worth checking by hand: read
 them under **Studio → All Metadata Types → Permission Set**, and give one to a
-person under **Setup → People & Organization → Permission Set Assignment**:
+person under **Setup → Access & Sharing → Permission Set Assignment**:
 
 - **System Administrator** — give it to the people who run HotCRM. It opens
   this manual and grants list export, which the platform's own administrator
@@ -159,7 +159,7 @@ and the refusals you may meet are in [Importing Data](./crm_admin_data_import.md
 
 ## 7. Check it as your users
 
-**Setup → People & Organization → Users** lets you impersonate a user from the
+**Setup → Users & Organization → Users** lets you impersonate a user from the
 row menu. Sign in as one person of each job and check that HotCRM opens where
 the [Getting Started](./crm_getting_started.md) page says it does for them, and
 that the sidebar shows what they need. An entry missing for someone is almost
