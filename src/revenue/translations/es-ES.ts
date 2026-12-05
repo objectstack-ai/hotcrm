@@ -366,7 +366,7 @@ export const esES: TranslationData = {
         accept_quote: {
           label: 'Aceptar',
           confirmText:
-            '¿Aceptar esta cotización? Queda congelada, su oportunidad se cierra como ganada y se crea un pedido; si la venta necesita un contrato, redáctelo desde el pedido. Si un administrador activó la redacción automática de contratos, también se redacta un contrato.',
+            'Para aceptar se necesita la copia firmada por el cliente: súbala antes en Copia firmada de esta cotización; sin ella, Aceptar se rechaza. ¿Aceptar esta cotización? Queda congelada, su oportunidad se cierra como ganada y se crea un pedido; si la venta necesita un contrato, redáctelo desde el pedido. Si un administrador activó la redacción automática de contratos, también se redacta un contrato.',
           successMessage: 'Cotización {{ record.name }} aceptada. Se ha creado su pedido: lo encontrará en Pedidos de esta cotización.',
         },
         reject_quote: { label: 'Rechazar', successMessage: 'Cotización {{ record.name }} rechazada. Revísela para hacer una nueva oferta.' },

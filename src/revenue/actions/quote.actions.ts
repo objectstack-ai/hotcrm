@@ -117,7 +117,7 @@ export const AcceptQuoteAction: Action = {
   variant: 'primary',
   visible: P`has(record.status) && record.status == "presented" && current_user.can("crm_quote", "edit")`,
   confirmText:
-    'Accept this quote? It is frozen, its opportunity is closed as won and an order is created; if the sale needs a contract, draft it from the order. Where an administrator has switched on automatic contract drafting, a contract is drafted as well.',
+    'Accepting needs the customer\'s signed copy: upload it to Signed Copy on this quote first, or Accept is refused. Accept this quote? It is frozen, its opportunity is closed as won and an order is created; if the sale needs a contract, draft it from the order. Where an administrator has switched on automatic contract drafting, a contract is drafted as well.',
   successMessage: 'Quote {{ record.name }} accepted. Its order has been created: find it under Orders on this quote.',
   refreshAfter: true,
 };

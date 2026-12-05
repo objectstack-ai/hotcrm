@@ -163,7 +163,7 @@ export const en: TranslationData = {
         accept_quote: {
           label: 'Accept',
           confirmText:
-            'Accept this quote? It is frozen, its opportunity is closed as won and an order is created; if the sale needs a contract, draft it from the order. Where an administrator has switched on automatic contract drafting, a contract is drafted as well.',
+            'Accepting needs the customer\'s signed copy: upload it to Signed Copy on this quote first, or Accept is refused. Accept this quote? It is frozen, its opportunity is closed as won and an order is created; if the sale needs a contract, draft it from the order. Where an administrator has switched on automatic contract drafting, a contract is drafted as well.',
           successMessage: 'Quote {{ record.name }} accepted. Its order has been created: find it under Orders on this quote.',
         },
         reject_quote: { label: 'Reject', successMessage: 'Quote {{ record.name }} rejected. Revise it to make a new offer.' },

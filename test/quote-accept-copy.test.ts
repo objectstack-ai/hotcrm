@@ -72,6 +72,19 @@ describe('Accept says an order is created, in all four languages', () => {
     expect(localePacks.map(([locale]) => locale).sort()).toEqual(['en', 'es-ES', 'ja-JP', 'zh-CN']);
   });
 
+  // #2946 item 6: the engine refuses Accept on a quote with no Signed Copy,
+  // and the confirmation used to say so only through that refusal, after the
+  // rep had confirmed. Each pack's confirmation names the field by that same
+  // pack's label, and ahead of the question it asks.
+  it.each(localePacks)('%s names the Signed Copy before it asks to accept', (_locale, pack) => {
+    const confirmText = textOf(packEntry(pack).confirmText);
+    const signedCopy = String((pack as Rec)?.objects?.crm_quote?.fields?.signed_copy?.label ?? '');
+    expect(signedCopy.length, 'the pack labels no Signed Copy field').toBeGreaterThan(0);
+    const at = confirmText.indexOf(signedCopy);
+    expect(at, `the confirmation does not name "${signedCopy}"`).toBeGreaterThanOrEqual(0);
+    expect(at, 'the Signed Copy is named only after the question').toBeLessThan(confirmText.search(/[?？]/));
+  });
+
   it.each(localePacks)('%s carries the confirmation and a toast that names the quote', (_locale, pack) => {
     const entry = packEntry(pack);
     expect(textOf(entry.confirmText).length).toBeGreaterThan(0);

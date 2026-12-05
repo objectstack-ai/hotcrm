@@ -34,7 +34,19 @@ the lead.
 UI). A score at or above the hot-lead score set on that flow marks the lead
 "hot" and triggers the hot-lead deadline.
 Leave it blank on a new lead and HotCRM fills it from the email domain, phone,
-job title, industry and company size; a score you type stands.
+job title, industry and company size; a score you type stands. The stars it adds:
+
+| What the lead carries | Stars added |
+|---|---|
+| A business email address (not gmail, yahoo, hotmail, outlook, qq or 163) | +1 |
+| A phone or a mobile number | +0.5 |
+| A senior job title: chief officer (CEO, CTO, …), founder, VP, director or head of, in English, Chinese, Japanese or Spanish (总监, 总经理, 部長, directora, …) | +1.5 |
+| Industry Technology, Finance or Healthcare | +1 |
+| 200 employees or more | +0.5 |
+| Annual revenue of 10 million or more | +0.5 |
+
+The total is kept between 1 and 5 and rounded to a whole star, and it is worked
+out once, when the lead is created.
 
 A lead submitted through a web-to-lead form arrives with nobody behind it, so
 it is **auto-assigned to the sales rep with the fewest unconverted leads**
