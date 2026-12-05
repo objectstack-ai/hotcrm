@@ -361,7 +361,7 @@ export const esES: TranslationData = {
         quote: { label: 'Cotización' },
       },
       _actions: {
-        submit_quote_for_review: { label: 'Enviar a Revisión', successMessage: 'Cotización {{ record.name }} enviada a revisión.' },
+        submit_quote_for_review: { label: 'Enviar a Revisión', successMessage: `Cotización {{ record.name }} enviada a revisión. Solo un descuento superior al ${QUOTE_DISCOUNT_APPROVAL_PERCENT} % pasa a la aprobación de un gerente de ventas; por debajo nadie más la revisa, así que pulse «Marcar como Presentada» cuando la envíe.` },
         mark_quote_presented: { label: 'Marcar como Presentada', successMessage: 'Cotización {{ record.name }} marcada como presentada.' },
         accept_quote: {
           label: 'Aceptar',

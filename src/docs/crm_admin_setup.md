@@ -89,7 +89,11 @@ Three positions are routing pools, and the automation does nothing useful
 until they are staffed:
 
 - **Sales Representative** — a new lead that arrives with no owner, such as
-  one from a web form, goes to the holder with the fewest open leads.
+  one from a web form, goes to the holder with the fewest open leads. Holding
+  this position is also what opens the Sales app on **My Deals** for a rep:
+  give it to every rep, not only the *Sales Rep* permission set. A rep without
+  it opens on **Home**, the Executive Overview, which shows zeros for someone
+  who owns no records yet.
 - **Service Agent** — new cases with no owner go to the holder with the fewest
   open cases. While nobody holds it, new cases stay unassigned.
 - **Service Manager** — an escalated case goes to the holder with the fewest

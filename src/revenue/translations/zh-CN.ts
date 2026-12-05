@@ -263,7 +263,7 @@ export const zhCN: TranslationData = {
         quote: { label: '报价单' },
       },
       _actions: {
-        submit_quote_for_review: { label: '提交审核', successMessage: '报价单 {{ record.name }} 已提交审核。' },
+        submit_quote_for_review: { label: '提交审核', successMessage: `报价单 {{ record.name }} 已提交审核。只有折扣高于 ${QUOTE_DISCOUNT_APPROVAL_PERCENT}% 时才会交给销售经理审批；不高于这一线时没有其他人审核，发给客户时请点击“标记为已提交”。` },
         mark_quote_presented: { label: '标记为已提交', successMessage: '报价单 {{ record.name }} 已标记为已提交。' },
         accept_quote: {
           label: '接受',

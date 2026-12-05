@@ -360,7 +360,7 @@ export const jaJP: TranslationData = {
         quote: { label: '見積書' },
       },
       _actions: {
-        submit_quote_for_review: { label: 'レビューに提出', successMessage: '見積 {{ record.name }} をレビューに提出しました。' },
+        submit_quote_for_review: { label: 'レビューに提出', successMessage: `見積 {{ record.name }} をレビューに提出しました。割引が ${QUOTE_DISCOUNT_APPROVAL_PERCENT}% を超える場合のみ営業マネージャーの承認に回ります。それ以下ならほかに誰もレビューしないため、お客様に送るときに「提示済みにする」をクリックしてください。` },
         mark_quote_presented: { label: '提示済みにする', successMessage: '見積 {{ record.name }} を提示済みにしました。' },
         accept_quote: {
           label: '承認',

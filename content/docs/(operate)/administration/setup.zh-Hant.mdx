@@ -72,6 +72,7 @@ description: 讓 HotCRM 為你的團隊做好生產準備的第一週任務。
 其他所有來路的線索背後都有一個人，這個人就是所有者：在應用裡新建的線索、用某人的登入或 API 金鑰透過 API 提交的線索，以及從 CSV 或 JSON 檔案匯入的線索。匯入從不進入佇列 —— 所有者留空的列歸執行匯入的人所有，所以匯入線索之後要安排重新指派。參見[匯入你自己的資料](/zh-Hant/docs/guides/importing-your-data)中的「關於負責人」一節。
 
 - [ ] 把 `crm_sales_rep` 職位指派給每一位應當接收線索的業務代表，或者在 **Setup → Routing & Approvals → Queue Members** 裡新增一列，Queue 填 `lead_intake`，Member 選具體的人。佇列的成員*就是*路由表
+- [ ] 給每一位業務代表指派 `crm_sales_rep` 職位（**Sales Representative**），不能只給 *Sales Rep* 權限集。銷售應用為業務代表打開 **My Deals**，看的就是這個職位。沒有這個職位的業務代表會打開 **Home**（Executive Overview），對還沒有任何記錄的人來說，那裡全是 0
 - [ ] 在 Studio 中查看接下來 `lead_assignment` 流程做了什麼：控制台首頁的 **New in Studio**（點 **Cancel** 關掉 *New Package* 表單）→ **HotCRM** → **Customize** → **Automations** → **New Lead Routing & SLA**，（按評級設定跟進日期，並提醒新的所有者）
 
 ### 9. 產品目錄

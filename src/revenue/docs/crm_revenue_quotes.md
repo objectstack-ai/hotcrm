@@ -65,7 +65,10 @@ quote: it freezes the quote, closes its opportunity as won and creates its
 order. The buttons are offered to whoever may edit the quote. The move to
 **Expired** has no button; the daily job below makes it. A quote is presented
 with **Mark Presented** only, so a **Draft** goes through **Submit for Review**
-first; printing never changes the status.
+first; printing never changes the status. **In Review** names a step, not a
+reviewer: only a quote discounted above the approval line goes to a sales
+manager (see the discount approval below). At or below it nobody else reviews
+the quote, and the rep clicks **Mark Presented** when sending it.
 
 A new quote starts as **Draft**, **In Review** or **Presented**. The New form
 does not offer Accepted, Rejected or Expired, and a save that creates a quote at

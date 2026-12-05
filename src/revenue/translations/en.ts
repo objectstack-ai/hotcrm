@@ -1,6 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import type { TranslationData } from '@objectstack/spec/system';
+import { QUOTE_DISCOUNT_APPROVAL_PERCENT } from '../../sales/objects/_thresholds';
 
 /**
  * English (en) — the revenue module's own translations: every row whose
@@ -158,7 +159,7 @@ export const en: TranslationData = {
         quote: { label: 'Quote' },
       },
       _actions: {
-        submit_quote_for_review: { label: 'Submit for Review', successMessage: 'Quote {{ record.name }} submitted for review.' },
+        submit_quote_for_review: { label: 'Submit for Review', successMessage: `Quote {{ record.name }} submitted for review. Only a discount above ${QUOTE_DISCOUNT_APPROVAL_PERCENT}% goes to a sales manager for approval; at or below it nobody else reviews the quote, so click Mark Presented when you send it.` },
         mark_quote_presented: { label: 'Mark Presented', successMessage: 'Quote {{ record.name }} marked as presented.' },
         accept_quote: {
           label: 'Accept',
