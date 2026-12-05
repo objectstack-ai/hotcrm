@@ -50,7 +50,7 @@ A flow fires one of three ways, set by its start node:
 
 > **Auto-launch needs the `triggers` capability.** Record-change and scheduled flows only fire when the stack's `requires` list includes `triggers` — it installs the record-change + schedule trigger providers (schedule triggers also use the job service). Screen flows are always launched manually.
 
-**Built-in flows in HotCRM** (52). Each row carries the flow's own label — the name listed under a package's **Automations** in Studio (**New in Studio** on the console home page → the package → **Customize** → **Automations**), and the name you pick from in **App Studio → Developer → Flow Runs**, so a run you are chasing can be looked up here verbatim:
+**Built-in flows in HotCRM** (51). Each row carries the flow's own label — the name listed under a package's **Automations** in Studio (**New in Studio** on the console home page → the package → **Customize** → **Automations**), and the name you pick from in **App Studio → Developer → Flow Runs**, so a run you are chasing can be looked up here verbatim:
 
 | Flow | Trigger | What it does |
 | --- | --- | --- |
@@ -81,7 +81,6 @@ A flow fires one of three ways, set by its start node:
 | **Contract Drafted Notice** | Record change (insert) | When a contract is drafted — from an accepted quote or by **Draft Contract** on an order — tell the person whose act drafted it in the app, with a link to the contract |
 | **Billing Hand-off: Closed Won** | Record change (update) | On the transition into *Closed Won*, enqueue one durable POST of the deal + account + line items to the billing endpoint |
 | **Billing Hand-off: Contract Activated** | Record change (update) | On the transition into *Activated*, enqueue one durable POST of the contract + account + the originating deal's line items |
-| **Quote Printed → Presented** | Record change (insert) | When a quote's printed PDF is uploaded to its attachments under the name it downloaded with, move a *Draft* or *In Review* quote to *Presented* — the rep's own save, so a quote with no **Contact** keeps its status. Since ObjectStack 19.0.0-next.4 **Print Quote** downloads the PDF and files nothing, so a print alone does not start it. Any other attachment, and an upload on a quote in any other status, changes nothing |
 | **Quote Discount Approval** | Record change (insert or update) | When a quote whose **Discount %**, or any line's, is above 30% is submitted for review, or created already *In Review*: a Sales Manager other than the submitter approves or rejects it, and the quote and its lines are locked meanwhile. Approved, it can be presented for the discount approved; rejected or recalled, it is back at *Draft*. A quote at or under 30% opens no request |
 | **Forecast Owner Renamed** | Record change (update) | When a user's name changes, write the new name onto every forecast they own in each organization they are a member of, so each forecast's title follows the rename |
 | **Case Escalation Process** | Record change (insert or update) | When a case is created at or turns *Critical*, flag it escalated, hand it to the least-loaded holder of the `crm_service_manager` position (it stays with its owner while that pool is unstaffed) and notify the agent it came from; escalating also opens an urgent follow-up task for the account owner |

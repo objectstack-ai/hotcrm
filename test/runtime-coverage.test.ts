@@ -48,9 +48,10 @@ const RUNTIME_TEST_FILES = [
   // #600 — the two outbound billing hand-off flows, driven through the real
   // engine and the real builtin `http` executor's durable branch.
   'flow-billing-handoff.test.ts',
-  // #2312 — printing a quote presents it: the print archive's attachment write
-  // fires `quote_print_presented`, and nothing else does.
-  'flow-quote-print-presented.test.ts',
+  // #2751 — the quote discount approval (`quote_discount_approval`), driven
+  // through the action door and the approvals door. Named here once the
+  // retired print flow's suite, which also named it, left (#2943).
+  'quote-discount-approval.test.ts',
   // #2558 — an accepted quote's order (`quote_accepted_order`), the switchable
   // contract draft (`quote_accepted_contract_draft`) and the order's Draft
   // Contract (`sales_order_draft_contract` and its system callee), each driven

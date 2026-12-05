@@ -121,16 +121,11 @@ export const createHotCrmAppStack = (
       // of this artifact states the same protocol; `src/service/index.ts`
       // repeats it for the same reason.
       //
-      // DELIBERATE LAG (#2860, kept by #2943): the packages install
-      // 19.0.0-next.5, while the range stays `^19.0.0-next.2`. #2860 set it when
-      // 19.0.0-next.3 was the first published cut carrying objectstack#38550 and
-      // the staging and production runtimes were labelled 19.0.0-next.2
-      // (framework 8a7e65b4, which carries #38550) and would refuse a narrower
-      // range; #2943 moved the pin to next.5 and did not move the range, so no
-      // host that loads 7.1.0 refuses the upgrade. Recorded in PROTOCOL_LAG in
-      // `test/docs-declared-versions.test.ts`; move the range when the runtimes'
-      // label moves.
-      engines: { protocol: '^19.0.0-next.2' },
+      // The range equals the installed pin again (maintainer, PR #2948,
+      // 「改成 ^19.0.0-next.5」): the lag #2860 recorded, `^19.0.0-next.2` beside
+      // a newer install, ended with #2943, and a host must run 19.0.0-next.5 or
+      // later to load this release.
+      engines: { protocol: '^19.0.0-next.5' },
 
       /**
        * The app package's entries in the four module apps (#2417, #2465,

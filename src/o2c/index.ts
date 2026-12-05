@@ -79,7 +79,7 @@ export const createHotCrmO2cStack = (
     version: '7.1.0',
     type: 'module',
     description: 'HotCRM order-to-cash module — the collection plan, invoice and payment status on a contract.',
-    engines: { protocol: '^19.0.0-next.2' },
+    engines: { protocol: '^19.0.0-next.5' },
     // The App package this module extends, and nothing else
     // (`module-split-plan.md` item 10: one dependency level).
     dependencies: { 'app.objectstack.hotcrm': '^7.1.0' },

@@ -29,14 +29,13 @@ import { P } from '@objectstack/spec';
  * what comes back is the Signed Copy (`signed_copy`), which the user uploads
  * and which Activated requires (`contract.object.ts`).
  *
- * `visible` keeps the gate Print Quote keeps, for the same reason: through
- * 19.0.0-next.3 the door judged EDIT access to the contract and the right to
- * CREATE an attachment; since 19.0.0-next.4 it needs read access alone, and
- * whether readers may print is left to the maintainer (hotcrm#2943). The door
- * re-judges every print anyway — an impersonation session, a record the caller
- * cannot read, a print engine that is not configured (`OS_PRINT_CHROMIUM_PATH`
- * or `OS_PRINT_BROWSER_ENDPOINT`, and `OS_PRINT_CONSOLE_URL`) each reach the
- * user as the action's error.
+ * No `visible` gate, as on Print Quote: whoever can read the contract may
+ * print it (maintainer, PR #2948). Since 19.0.0-next.4 the door needs read
+ * access alone, and it judges every print — an impersonation session, a record
+ * the caller cannot read, a print engine that is not configured
+ * (`OS_PRINT_CHROMIUM_PATH` or `OS_PRINT_BROWSER_ENDPOINT`, and
+ * `OS_PRINT_CONSOLE_URL`, with its `/_console` base) each reach the user as
+ * the action's error.
  *
  * `record` draws it beside Edit on the contract's record page and puts it
  * in the contract list's row menu.
@@ -53,7 +52,6 @@ export const PrintContractAction: Action = {
   execution: 'perRecord',
   recordIdParam: 'recordId',
   bodyExtra: { app: 'app.objectstack.hotcrm', object: 'crm_contract', page: 'contract_print_page' },
-  visible: P`current_user.can("crm_contract", "edit") && current_user.can("sys_attachment", "create")`,
   successMessage: 'Contract PDF downloaded.',
   locations: ['record'],
   refreshAfter: true,

@@ -13,7 +13,7 @@ import { ProductCatalogDashboard } from './dashboards/index.js';
 import { ProductDataset } from './datasets/index.js';
 import {
   PriceBookAddProductsFlow, QuoteAcceptedContractDraftFlow, QuoteAcceptedOrderFlow, QuoteDiscountApprovalFlow,
-  QuoteExpirationFlow, QuoteGenerationFlow, QuotePrintPresentedFlow,
+  QuoteExpirationFlow, QuoteGenerationFlow,
 } from './flows/index.js';
 import {
   OpportunityLineItem, PriceBook, PriceBookEntry, Product, Quote, QuoteLineItem,
@@ -47,7 +47,7 @@ export const revenueHooks = [
  * `artifactFlows` (see `src/sales/index.ts`).
  */
 export const revenueFlows = [
-  PriceBookAddProductsFlow, QuoteExpirationFlow, QuoteGenerationFlow, QuotePrintPresentedFlow,
+  PriceBookAddProductsFlow, QuoteExpirationFlow, QuoteGenerationFlow,
   // The discount approval a quote over the line is sent to when submitted (#2751).
   QuoteDiscountApprovalFlow,
   // An accepted quote's two automations (hotcrm#2558), each an administrator's
@@ -114,7 +114,7 @@ export const createHotCrmRevenueStack = (
     version: '7.1.0',
     type: 'module',
     description: 'HotCRM revenue module — products, price books, opportunity line items and quotes.',
-    engines: { protocol: '^19.0.0-next.2' },
+    engines: { protocol: '^19.0.0-next.5' },
     // The App package this module extends — and nothing else: the graph is a
     // star (plan decision 5), ⛔ no edge to another module.
     dependencies: { 'app.objectstack.hotcrm': '^7.1.0' },

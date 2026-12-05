@@ -165,27 +165,27 @@ export const ReviseQuoteAction: Action = {
  * Since 19.0.0-next.4 (objectstack#39076) the door answers the PDF itself,
  * the console saves it as a download named `<quote name>.pdf`, and NOTHING is
  * stored on the quote: through 19.0.0-next.3 the service filed the PDF under
- * the quote's attachments, and that attachment write was what moved the quote
- * to Presented. Printing therefore no longer presents a quote. The rep sends
- * the PDF and clicks Mark Presented (`mark_quote_presented` above); an upload
- * of the printed PDF to the quote's attachments still presents it through
- * `quote_print_presented` (`../flows/quote-print-presented.flow.ts`).
+ * the quote's attachments, and that attachment write moved the quote to
+ * Presented through a flow, `quote_print_presented`. That flow is retired
+ * (maintainer, PR #2948: 「删掉那条流程。」): printing moves no status, and
+ * Mark Presented (`mark_quote_presented` above) is the one way a quote is
+ * presented.
  *
  * `quote_print_page` is deliberately NOT the quote's default record page (the
  * maintainer's ruling on #2312: the working page stays as it is). The door
  * prints any record page of the object that declares `print` since 18.3.0
  * (objectstack#26583); on 18.2.0 it refused every page but the default.
  *
- * `visible` keeps the gate it had through 19.0.0-next.3, when the door judged
- * EDIT access to the quote and the right to CREATE an attachment: `crm_user`
- * reads quotes and attachments and holds neither, so the button is not drawn
- * for it. Since 19.0.0-next.4 the door needs read access alone, so the gate is
- * now HotCRM's own choice, not the door's; whether readers may print is left
- * to the maintainer (hotcrm#2943) rather than widened by a version bump. The
- * door re-judges every print anyway — an impersonation session, a record the
+ * No `visible` gate: whoever can read the quote may print it (maintainer,
+ * PR #2948: 「只有查看权限的人能不能打印 B」). Since 19.0.0-next.4 the door
+ * needs read access alone; through 19.0.0-next.3 it also needed edit access
+ * and the right to create an attachment, which the button used to mirror.
+ * The door judges every print — an impersonation session, a record the
  * caller cannot read, a print engine that is not configured
  * (`OS_PRINT_CHROMIUM_PATH` or `OS_PRINT_BROWSER_ENDPOINT`, and
- * `OS_PRINT_CONSOLE_URL`) each reach the user as the action's error.
+ * `OS_PRINT_CONSOLE_URL`, which names the console with its `/_console` base)
+ * each reach the user as the action's error. `test/print-read-access.test.ts`
+ * drives the door as a reader and as a non-reader.
  *
  * `record` puts it in the quote record page's ⋯ menu (the quote's one header
  * button is its status step, `actionLayout` in `../objects/quote.object.ts`)
@@ -203,7 +203,6 @@ export const PrintQuoteAction: Action = {
   execution: 'perRecord',
   recordIdParam: 'recordId',
   bodyExtra: { app: 'app.objectstack.hotcrm', object: 'crm_quote', page: 'quote_print_page' },
-  visible: P`current_user.can("crm_quote", "edit") && current_user.can("sys_attachment", "create")`,
   successMessage: 'Quote PDF downloaded.',
   locations: ['record'],
   refreshAfter: true,
