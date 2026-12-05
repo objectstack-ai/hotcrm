@@ -768,7 +768,8 @@ describe('record-change flows under a user-less trigger (#684)', () => {
     const body = await res.json() as Rec;
     expect(body.code).toBe('INVALID_METADATA');
     expect((body.issues as Rec[]).map((i) => i.rule)).toContain('flow-update-readonly-field');
-  });
+    // Own budget (hotcrm#2943): the first probe save of the file installs the throwaway package, and the /meta save door is heavier than the retired POST /automation; on 19.0.0-next.5 this case took 1.5 s (0.8 s on next.3 through POST /automation) locally, at risk of 5 s on a loaded CI shard.
+  }, 15_000);
 
   it('opportunity_approval reaches its approval node for a system-created deal', async () => {
     // The governance hole the acceptance sweep demonstrated: a $150K renewal
@@ -797,7 +798,8 @@ describe('record-change flows under a user-less trigger (#684)', () => {
     const body = await res.json() as Rec;
     expect(body.code).toBe('INVALID_METADATA');
     expect((body.issues as Rec[]).map((i) => i.rule)).toContain('flow-update-readonly-field');
-  });
+    // Own budget (hotcrm#2943): a probe save through the /meta door into the throwaway package, heavier than the retired POST /automation; near the 5 s default on a loaded CI shard.
+  }, 15_000);
 
   it('lead_assignment stamps the SLA on a web-to-lead submission', async () => {
     // A guest submission: no trigger user at all.
@@ -849,7 +851,8 @@ describe('record-change flows under a user-less trigger (#684)', () => {
     const [after] = await verify.rows('crm_lead', { id: lead!.id });
     expect(after!.next_followup_date, 'no SLA date was stamped').toBeNull();
     expect(await notified(rep.id, 'lead_routing', `/crm_lead/${lead!.id}`)).toHaveLength(0);
-  });
+    // Own budget (hotcrm#2943): a probe save through the /meta door plus the wait until the engine arms it, then a run; near the 5 s default on a loaded CI shard.
+  }, 15_000);
 
   /**
    * MEASURED, and deliberately recorded because the issue that prompted #684
@@ -888,5 +891,6 @@ describe('record-change flows under a user-less trigger (#684)', () => {
       runRecordFlow(verify, 'contact_welcome_without_runas', 'crm_contact', stored!));
     expect(String(variant.error ?? '')).not.toContain('[runAs]');
     expect(await notified(rep.id, 'contact_welcome', url), 'a notify-only flow was refused — the guard widened').toHaveLength(2);
-  });
+    // Own budget (hotcrm#2943): two probe saves through the /meta door, each waiting until the engine arms it, then two runs; near the 5 s default on a loaded CI shard.
+  }, 15_000);
 });

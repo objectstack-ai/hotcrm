@@ -456,5 +456,6 @@ describe('a request written with no session still reaches the approval', () => {
     // The `/meta` door's envelope: `code` and `issues` at the top level.
     expect(body.code).toBe('INVALID_METADATA');
     expect((body.issues as Rec[]).map((i) => i.rule)).toContain('flow-update-readonly-field');
-  });
+    // Own budget (hotcrm#2943): the first probe save of the file installs the throwaway package, and the /meta save door is heavier than the retired POST /automation; on 19.0.0-next.5 this case took 1.4-1.5 s (0.7-1.0 s on next.3 through POST /automation) locally, at risk of 5 s on a loaded CI shard.
+  }, 15_000);
 });

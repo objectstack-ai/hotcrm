@@ -265,7 +265,8 @@ describe('billing hand-off — closed-won (#600)', () => {
       expect(removed.status).toBe(200);
     }
     expect(await deliveriesFor(opp.id), 'the edit re-billed a deal already handed off').toHaveLength(2);
-  });
+    // Own budget (hotcrm#2943): the first probe save of the file installs the throwaway package, and the /meta save door is heavier than the retired POST /automation; on 19.0.0-next.5 this case took 2.0-2.3 s (1.3-1.6 s on next.3 through POST /automation) locally, at risk of 5 s on a loaded CI shard.
+  }, 15_000);
 });
 
 /** The rep's deal, won, with a contract drafted on it by the manager and sent for approval. */
