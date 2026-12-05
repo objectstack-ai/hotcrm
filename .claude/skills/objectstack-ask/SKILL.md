@@ -17,17 +17,16 @@ license: Apache-2.0
 compatibility: Requires an environment served by @objectstack/mcp 19.x
 metadata:
   author: objectstack-ai
-  version: "19.0.0-next.3"
+  version: "19.0.0-next.5"
   domain: process
   tags: ask, question, metric, dataset, mcp, list_datasets, query_dataset, 问数, 指标
 ---
 
 # Answering a business question over an ObjectStack environment
 
-You are connected to a live environment through its MCP tools, and the user
-asked for a figure or a list from its data. Work these steps in order for every
-question. Never skip step 1: a governed metric (a dataset measure whose owner
-wrote its business definition) outranks a number you work out yourself.
+Work these steps in order for every question. Never skip step 1: a governed
+metric (a dataset measure whose owner wrote its business definition) outranks a
+number you work out yourself.
 
 ## 1. Lift the business words and look for a governed metric
 
@@ -46,18 +45,24 @@ wrote its business definition) outranks a number you work out yourself.
   never by similarity.
 - A word that matched nothing may have `candidates`: members offered as
   possible readings. A candidate is not a match.
-- No `list_datasets` among your tools: this environment serves you no governed
-  metrics. Go to step 4.
+- A measure that carries a filter and aggregates a field the word names (the
+  word equals or is inside the field's label or name; the name only where the
+  host reads no field labels) is not offered for that word. A measure with no
+  filter or over a relationship path is offered as before, and so is every
+  measure when the word names different fields through different candidates.
+- No `list_datasets` among your tools: go to step 4.
 
 ## 2. Decide by the matches
 
 | What the answer shows | What you do |
 |:--|:--|
 | Each word for a thing measured matches exactly one measure | Compute: step 3. Two words with one measure each ("营收和赢单率") are two metrics, not a choice: compute both, with one `query_dataset` per dataset. |
-| One word matches several measures, in one dataset or in two | Ask the user which one they mean. List each candidate's label, its dataset's label and its description. Do not pick one. |
+| One word matches several measures, in one dataset or in two | Ask the user which one they mean. List each candidate's label, its dataset's label and its description as written, one bullet each. Do not pick one. |
 | A word with a measure among its `candidates` | Ask the same way; with one candidate, ask whether it is the one meant. |
+| Such a word in a breakdown or ranking, when `nextStep.note` lists its readings' groupings and no dataset there carries all it is split or ranked by (a date one keeps its calendar buckets) | Do not ask: step 4, naming each reading as a declared metric and the grouping its dataset lacks. |
+| A word that names the field a filtered measure aggregates (`nextStep.note` names the field) | Do not ask about that measure: answer from the field (step 4) and mention the measure as a narrower declared metric. Ask first about another measure candidate left for the word; the field then answers only if the question settles nothing. |
 | A word whose `candidates` are all dimensions | At most a possible grouping: never ask about it, and it never stops a matched measure. |
-| No word for a thing measured, only grouping or filter words | A grouping is not a number: ask which number is meant. |
+| No word for a thing measured, only grouping or filter words | Ask which number is meant. |
 | No match and no candidates for the word for a thing measured | Step 4, without asking: a grouping word's match, or another word's, is no reason to ask. |
 | `membersWithheld: true` on a dataset | Say that it has members (measures or groupings) you may not read; the metric asked for may be among them. Do not say the metric does not exist. |
 
@@ -67,10 +72,9 @@ word it asks about that you cut from a phrase or reworded is no question: call
 one measure and ask about a word, do both.
 
 When you only ask, the reply is the question alone: no tool call until the user
-answers. State no figure of your own in it (no count, total
-or option number): name each option by its label in a bullet, and quote its
-description as written. `partial: true` on the answer means the catalogue may
-be incomplete; `warning` says why, and you repeat it when you fall back.
+answers. State no figure of your own in it (no count, total or option number).
+`partial: true` on the answer means the catalogue may be incomplete; `warning`
+says why, and you repeat it when you fall back.
 
 Use an option only once the user picks it: compute it by its exact name
 (step 3). Another word starts at step 1; if they only pick none, go to step 4.
@@ -98,15 +102,14 @@ Use an option only once the user picks it: compute it by its exact name
   by the option's `value`, never its label.
 - Use `aggregate_records` for a count, sum, average or breakdown. Never page
   through `query_records` to add numbers up yourself. For a top or bottom N,
-  pass `orderBy` (an aggregation alias or a group key) and `limit: N`, so the
-  database ranks and cuts the groups.
+  pass `orderBy` (an aggregation alias or a group key) and `limit: N`.
 - `withheldFields` on a `query_records` or `get_record` answer names fields
   that exist but are hidden from you: say they are not visible to you, never
   that they are empty.
 - Open the answer with one line saying it is not from a governed metric
   (非指标口径), and name the object and fields you computed it from.
 - When that object is a listed dataset's `object`, add one line naming the
-  dataset and its measures, so the user can ask for the governed figure.
+  dataset and its measures.
 
 ## 5. When the data cannot answer
 

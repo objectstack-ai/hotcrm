@@ -8,7 +8,7 @@
 ## Two spellings: `Field.*` factory or object literal
 
 The tables below give the **object-literal** spelling. Real apps mostly
-use the equivalent **`Field.*` factory** — same schema, plus
+use the **`Field.*` factory** — same schema, plus
 per-helper JSDoc and inference (`Field.lookup`'s const generic is what lets
 `defineSeed()` type its reference values). A helper exists for every type below
 except a few authored as literals (`tags`, `progress`, `repeater`, `vector`).
@@ -33,7 +33,7 @@ const fields = {
 
 | Type | When to Use | Config |
 |:-----|:------------|:-------|
-| `text` | Single-line strings (names, codes, titles) | `maxLength`, `minLength`, `defaultValue` |
+| `text` | Single-line strings (names, codes, titles) | `maxLength`, `minLength`, `defaultValue`, `unitConfig` (→ Unit of measure) |
 | `textarea` | Multi-line plain text (notes, descriptions) | `maxLength`, `minLength` |
 | `email` | Email addresses — format validated | `required`, `unique` |
 | `url` | Web URLs — format validated | `required` |
@@ -48,9 +48,9 @@ const fields = {
 
 | Type | When to Use | Config |
 |:-----|:------------|:-------|
-| `number` | Numeric value | `min`, `max`, `precision`, `scale` |
+| `number` | Numeric value | `min`, `max`, `precision` (total digits, ≥ 1; decimal places are `scale`), `scale`, `unitConfig` (→ Unit of measure) |
 | `currency` | Monetary amounts | `currencyConfig` (→ Currency) |
-| `percent` | Percentage; stored as a fraction (0-1) unless the field declares `max` above 1 (`max: 100`), then whole points; seeds, defaults, API values use that scale | `min`, `max`, `precision`, `percentDisplay` — the read-only face: unset or `'bar'` draws a progress bar, `'plain'` the number alone, for a rate or a probability |
+| `percent` | Percentage; stored as a fraction (0-1) unless the field declares `max` above 1 (`max: 100`), then whole points; seeds, defaults, API values use that scale | `min`, `max`, `precision` (total digits, ≥ 1; decimal places are `scale`), `percentDisplay` — the read-only face: unset or `'bar'` draws a progress bar, `'plain'` the number alone, for a rate or a probability |
 
 ## Date & Time
 
@@ -182,7 +182,10 @@ a run with neither.
 `homeAmount` (`'record'` only, all three required): the engine stores the
 home-currency amount in `field` (a `'dynamic'` `currency`) at the `rateDate`
 (`date`/`datetime`) rate, and that rate in `rateField` (`number`), both
-`readonly: true`. Cross-currency totals sum `field`.
+`readonly: true`. Cross-currency totals sum `field`. The rates are the
+platform's `sys_exchange_rate`, which an administrator keeps in Setup: never
+an app rate object or a conversion hook. A foreign amount with no rate on or
+before `rateDate` is refused (`ERR_EXCHANGE_RATE_MISSING`).
 
 **A roll-up of the home field.** A `sum` / `min` / `max` / `avg` `summary` over a
 child's `homeAmount.field` declares `currencyMode: 'dynamic'`, no `defaultCurrency`
@@ -214,6 +217,32 @@ subtotal: Field.summary({ summaryOperations: { object: 'invoice_line', field: 'a
 Once a line follows it, the invoice's `currency_code` cannot change
 (`VALIDATION_FAILED`; a first code over a blank one passes) until none does:
 delete the lines and purge the recycle bin, or move them to another invoice.
+
+### Unit of measure
+
+<!-- os:check -->
+```typescript
+import { Field } from '@objectstack/spec/data';
+
+const fields = {
+  uom:       Field.text({ unitConfig: { unitMode: 'code' } }),  // a unit code, no quantity
+  weight:    Field.number({ unitConfig: { unitMode: 'fixed', unit: 'KGM' } }),
+  quantity:  Field.number({ unitConfig: { unitMode: 'record', unitField: 'unit_code' } }),
+  unit_code: Field.text(),  // no `unitConfig` or `valueDomain` of its own
+};
+```
+
+A unit is never free text, a picklist or an app unit object: it is
+`unitConfig`, on a `number` field (a quantity) or on a `text` field no quantity
+points at, and `unitMode` has no default. A record stores the code in exact
+uppercase: a standard UN/ECE Rec 20 code (`H87` piece, `KGM` kilogram, `XBX`
+box; `STANDARD_UNITS` in `@objectstack/spec/data`), or one the organization
+adds to the platform's `sys_unit` in Setup (not under `'fixed'`). The write
+refuses any other value (`ERR_UNIT_CODE_UNKNOWN`: `pcs`, `kg`, `C62`, `EA`) and
+a quantity beside a blank code (`ERR_UNIT_CODE_REQUIRED`). `unitDimension`
+(`'mass'`, `'count'`, …; `'record'` and `'code'`) limits the codes to one
+dimension. The quantity stays a bare number. Convert free text stored earlier
+with `os migrate unit-codes`.
 
 ### Lookup (One-to-Many)
 
@@ -274,8 +303,7 @@ The `format` is literal text interleaved with `{...}` tokens:
 
 ## Choosing a type
 
-Beyond `SKILL.md` § Field Type Selection (`secret` is encrypted at rest per
-ADR-0100):
+Beyond `SKILL.md` § Field Type Selection:
 
 - A yes/no flag, `{ type: 'boolean', defaultValue: false }`, is any `is_*`,
   `has_*`, "done?" or "active?". An unchecked box is
@@ -291,7 +319,7 @@ ADR-0100):
 
 ## Changing a field that has data
 
-Beyond `SKILL.md` trap 1 (the sync only adds; the column wins at write time):
+Beyond `SKILL.md` trap 1:
 
 | Change | Existing DB on restart |
 |--|--|
@@ -303,8 +331,8 @@ Beyond `SKILL.md` trap 1 (the sync only adds; the column wins at write time):
 | declared index removed, or its columns changed | `os migrate apply` (`--allow-destructive` when it drops, or rebuilds as `UNIQUE`) |
 
 **`required` is not the `NOT NULL` dial.** `required` is the
-**write contract** — the engine refuses an insert that omits the value — and it
-implies nothing about the column. The physical constraint is a separate explicit
+**write contract**: the engine refuses an insert that omits the value.
+The physical constraint is a separate explicit
 opt-in, `storage: { notNull: true }`, and it is what drift detection compares
 against. So tightening `required` on a deployed object is safe (existing null
 rows stay readable), while declaring `storage.notNull` over null rows is a

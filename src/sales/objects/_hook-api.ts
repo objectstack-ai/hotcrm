@@ -174,7 +174,7 @@ export interface HookUpdateOptions {
  * the rest of `where` (the reason `src/psa/actions/billing.actions.ts` stamps
  * through the predicate path too).
  *
- * Measured on the pinned 19.0.0-next.3, through the sandbox facade a lowered
+ * Measured on 19.0.0-next.3 and held on 19.0.0-next.5, through the sandbox facade a lowered
  * hook body gets (`test/psa-prepare-billing-order-step.test.ts`): the
  * predicate update answers the NUMBER of rows it wrote (the SQL driver's
  * `updateMany` count), 1 when the compare held and 0 when another writer moved

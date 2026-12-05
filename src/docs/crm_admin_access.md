@@ -23,8 +23,7 @@ visible by clicking around: **who can see whose data**, and why.
 
 ## Positions
 
-Positions are the groups that distribute record access. **Setup → People &
-Organization → Position Holders** lists them, with who holds each: a director, a manager and a front-line rung for each of sales,
+Positions are the groups that distribute record access. **Setup → Access & Sharing → Position Holders** lists them, with who holds each: a director, a manager and a front-line rung for each of sales,
 service and marketing, an **Executive** position, and two territory
 groupings (**NA Sales Team** and **EU Sales Team**).
 
@@ -66,9 +65,9 @@ waits there with no owner: every member can open it and click **Claim** to
 become its owner, and nothing else on the record changes.
 
 To add one person to a queue without giving them the position, go to
-**Setup → Access Control → Queue Members** and add a row with the queue's name
+**Setup → Routing & Approvals → Queue Members** and add a row with the queue's name
 (`case_intake` or `lead_intake`) and the person as member. The two queues ship
-with the app, so **Setup → Access Control → Queues** does not list them.
+with the app, so **Setup → Routing & Approvals → Queues** does not list them.
 
 Detail objects — opportunity line items, quote line items, campaign members and
 contacts — carry **no** sharing rules by design: their record access derives
@@ -143,7 +142,7 @@ Two record-level rules sit on top of the object grants:
 HotCRM ships as the core app plus six modules — **HotCRM Service**,
 **HotCRM Revenue**, **HotCRM Marketing**, **HotCRM Order to Cash**,
 **HotCRM Expenses** and **HotCRM Project Delivery** — and a module you do not
-use can be turned off on the **Packages** page, **Setup → Apps → Packages**.
+use can be turned off on the **Installed Apps** page, **Setup → Apps & AI → Installed Apps**.
 HotCRM is one row there, marked with its six modules: expand the row, open the
 module and choose **Disable**. **Enable** turns it back on.
 

@@ -73,7 +73,7 @@ export const createHotCrmMarketingStack = (
     version: '7.1.0',
     type: 'module',
     description: 'HotCRM marketing module — campaigns and campaign members.',
-    engines: { protocol: '^19.0.0-next.2' },
+    engines: { protocol: '^19.0.0-next.5' },
     // The App package this module extends, and nothing else (the star).
     dependencies: { 'app.objectstack.hotcrm': '^7.1.0' },
 

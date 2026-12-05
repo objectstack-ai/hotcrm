@@ -18,7 +18,7 @@ type Flow = Automation.Flow;
  * ── Why a flow on `sys_user`, not a hook ──────────────────────────────────
  * The user record is the platform's: an app may not hook another package's
  * object (ADR-0130 R4), and a `record_change` flow on a platform object is the
- * accepted shape (`quote_print_presented` on `sys_attachment`). It is also the
+ * accepted shape (measured on 18.1.0 with a flow on `sys_attachment`). It is also the
  * way forward the platform's own warning names for a stored value read from
  * another record: a snapshot field, with a flow on the related object that
  * updates the records pointing at it.

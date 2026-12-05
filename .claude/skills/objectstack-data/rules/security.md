@@ -12,7 +12,7 @@ export const salesUser = definePermissionSet({
   name: 'crm_sales_user',
   objects: {
     account: { allowRead: true, allowCreate: true, allowEdit: true },
-    contact: { allowRead: true },
+    contact: { allowRead: true, allowExport: true },
   },
 });
 
@@ -22,52 +22,73 @@ export const salesUser = definePermissionSet({
 - `permissionSets:` is **refused at load** (`Unrecognized key(s) on this stack definition`, naming the key).
 - **Three axes.** Object permission: `allowCreate` / `allowRead` /
   `allowEdit` / `allowDelete` (plus `allowTransfer`, ownership change) decide
-  whether the caller can use the object at all. Record scope:
-  `viewAllRecords` / `modifyAllRecords` (super-user, bypass sharing) widen
-  which records the caller reaches; from v19 they open no field (use
-  `viewAllFields`). Fields: § Field visibility.
-- `allowDelete` removes only rows the caller created (`owner_only_deletes`). On a `private`
-  object owning the row, `writeScope: 'org'` or `modifyAllRecords` widens it, an `edit`
-  share never; elsewhere only an authored `delete` row policy does.
+  whether the caller can use the object. Record scope:
+  `viewAllRecords` / `modifyAllRecords` (bypass sharing) widen which records the
+  caller reaches; from v19 they open no field (use `viewAllFields`). Fields: § Field
+  visibility.
+- `allowDelete` removes only rows the caller owns, on `private`, `public_read` and
+  `public_read_write`: ⚠️ not a creator who no longer owns it; no `edit` share widens it.
+  `{ allowRead: true, allowDelete: true, writeScope: 'org' }` or `modifyAllRecords: true`
+  (alone reaches an ownerless row) does. No owner field: only the creator
+  (`owner_only_deletes`). An authored `delete` policy widens either:
+  `{ name: 'hr_deletes', object: 'leave_request', operation: 'delete', using: "status != 'approved'" }`.
+  A `cascade` child needs its own `allowDelete` and row rule; a `controlled_by_parent`
+  detail, however deleted, by default edit on its master row.
 - **`isDefault: true` = the `everyone` baseline (ADR-0090 D5).** A published package
   declares **exactly one**, anchor-safe: `describeAnchorForbiddenBits(set, 'everyone')`
   (`@objectstack/spec/security`) returns `null`, else lint
   (`security-anchor-high-privilege`) and the binding refuse it. With none, invited
   members get nothing until an admin assigns each; no gate counts them. Its
   `systemPermissions` may name only app capabilities declared under `capabilities:`.
+- **Export** is hidden without `allowExport` beside `allowRead`: no built-in set
+  grants it, admins included. Grant it in a set a position names, ⛔ never the
+  `isDefault` one.
 - `tabPermissions` hides an app, never gates it: objectstack-ui → Who sees or opens an app.
 
 ## Assigning a permission set to a user
 
-Declaring a set grants nobody anything — an assignment is **data**: one row in
-the join object **`sys_user_permission_set`**,
+Declaring a set grants nobody anything: an assignment is **data**, one row in
+**`sys_user_permission_set`**,
 carrying `user_id`, `permission_set` (the set's machine **`name`**) and an
 optional `organization_id` (`null` = every org context). Optional `valid_from` /
 `valid_until` bound a half-open window; `granted_by` is stamped by the gate on
-insert — never author it.
+insert: never author it.
 
-⚠️ **Never a record id** — a `permission_set` the security catalog does not hold
+⚠️ **Never a record id**: a `permission_set` the security catalog does not hold
 is refused `400 VALIDATION_FAILED` (`reference_not_found`); none at all, `required`.
 One grant per `(user_id, permission_set, permission_set_package, organization_id)`; a guard
 index (none on `driver-memory`) holds grants naming no package to one per user, set and
 organization. Name `permission_set_package` on insert when two packages hold the name, or
 the grant is refused `409 RESOURCE_CONFLICT`, naming each holder.
 
-Only a tenant admin — or a delegated `adminScope` carrying `manageAssignments`
-for that set and user — may `POST /api/v1/data/sys_user_permission_set`; plain
-CRUD bits on the table are not enough.
+Only a tenant admin, or a delegated `adminScope` carrying `manageAssignments`
+for that set and user, may `POST /api/v1/data/sys_user_permission_set`; plain
+CRUD bits on the table do not.
 
 **Grant looks inert?** Check in order: the set is switched off; the validity
-window has passed; `organization_id` mismatch.
-`GET /api/v1/security/explain?object=&operation=&userId=` answers from the
-enforcing code path. Explaining another user takes `manage_users`,
-administering one of their organizations, or a delegated `adminScope` covering
-them.
+window has passed; `organization_id` mismatch; then explain (step 3 below).
+
+## Built from a description? Check every position's writes
+
+The commonest build miss is a position refused a write the description gives it.
+After writing the sets, in order:
+
+1. List each position's writes from the description: object and verb.
+2. Find each in a set it names, or the `isDefault` one:
+   `allowCreate` / `allowEdit` / `allowDelete` beside `allowRead`. Missing ⇒ add it,
+   unless only a `runAs: 'system'` flow makes that write.
+3. Once published, for a user holding each position, ask per verb
+   `GET /api/v1/security/explain?object=&operation=&userId=` (`create`, `update`,
+   `delete`): it answers from the enforcing code path, and `allowed: false` names the
+   layer that `denies`. That is the object; for `update` / `delete` add `&recordId=` of a
+   row another user owns and read `record.visible` (sharing, `writeScope`). Explaining
+   another user takes `manage_users`, administering one of their organizations, or a
+   delegated `adminScope` covering them.
 
 ## Row-Level Security (RLS)
 
 The **enforced** RLS surface is a list of `rowLevelSecurity` policies on a
-**permission set / profile**, *not* a
+**permission set**, *not* a
 CEL predicate on the object. Each policy's `using` and/or `check` is a **string**
 predicate. `using` admits rows: what a `select` policy lets the
 caller read, and the existing rows an `update`/`delete` policy lets it change
@@ -86,13 +107,13 @@ none applies the policies restrict nothing — an
 rowLevelSecurity: [
   {
     name: 'own_records',
-    object: 'account',                       // REQUIRED per policy
-    operation: 'all',                        // singular: select|insert|update|delete|all
+    object: 'account', // REQUIRED per policy
+    operation: 'all', // singular: select|insert|update|delete|all
     using: 'owner_id == current_user.id',
     check: 'owner_id == current_user.id',
   },
   {
-    name: 'own_tasks',   // task.assignee: { type: 'user', defaultValue: 'current_user' }
+    name: 'own_tasks', // task.assignee: { type: 'user', defaultValue: 'current_user' }
     object: 'task',
     operation: 'insert',
     check: 'assignee == current_user.id',
@@ -108,7 +129,7 @@ judged, so `own_tasks` admits a create that names no assignee.
 Predicates are **canonical CEL** (ADR-0058): `field == current_user.<prop>`,
 `field == 'literal'`, `field in current_user.<array>`, comparisons (`>`/`<`/`>=`/`<=`),
 `&&`/`||`/`!`, and `== null` checks all lower to a pushdown filter. **No** cross-object
-traversal or subqueries — those are a compile error (ADR-0055), never silently dropped.
+traversal or subqueries: a compile error (ADR-0055), never silently dropped.
 
 | Placeholder | Resolves to |
 |:--|:--|
@@ -210,7 +231,9 @@ Fields are visible by default: a field no set names follows the object grant,
 and across sets the most permissive answer wins. Write only exceptions:
 
 - **Ordinary:** nothing.
-- **Position-dependent:** `fields` rows in the sets that differ.
+- **Position-dependent:** `fields` rows in the sets that differ. Hiding one field keeps the
+  object's `allowRead` and adds `'department.budget': { readable: false }`; ⛔ leaving the
+  object out of the set hides every department.
 - **High-sensitivity** (salary, ID numbers): `requiredPermissions` on the
   field (§ Sensitive fields).
 
@@ -235,7 +258,7 @@ A set's `fields` entry (`'OBJECT.FIELD': { readable, editable }`) may carry
   each set that loses the edit; the other sets keep their grant.
 
 ```typescript
-// finance may not change the contract's legal terms after approval
+// finance: the legal terms lock after approval
 fields: {
   'clm_contract.governing_law': { readable: true, editable: false, when: "status in ['approved', 'signing', 'active']" },
 }
@@ -281,7 +304,7 @@ Organization count is a **deployment posture** fact, never object metadata.
 `single` (default) = one logical tenant: the bootstrapped Default Organization
 only, a second refused (`403`); sub-units are business units. Tenants as
 `sys_organization` rows need a walled posture (`group`/`isolated`; open core,
-ADR-0132) — ⛔ never `single` + your own RLS. See ADR-0093,
+ADR-0132): ⛔ never `single` + your own RLS. See ADR-0093,
 https://objectstack.ai/docs/deployment/tenancy-modes.
 
 Within a posture, `tenancy` on the object is the row-level knob (stamped on
@@ -296,7 +319,7 @@ tenancy: {
 
 ## Platform-global / admin-only objects (visibility posture)
 
-Some system objects are **env-global** — **platform admin** sees all, members
+Some system objects are **env-global**: **platform admin** sees all, members
 none:
 
 - Reads of a tenant object pass the **Layer 0 tenant wall** (ADR-0095 D1):
@@ -327,14 +350,14 @@ requiredPermissions: ['manage_platform_settings'], // capability AND-gate → me
 
 ## Renaming or removing a shipped access item
 
-Administrators act on a package's access items by **name** — switching a
+Administrators act on a package's access items by **name** (switching a
 permission set, position or sharing rule off, cloning a set, naming its objects,
-fields and capabilities in their own sets — and an upgrade can quietly undo them:
+fields and capabilities in their own sets), and an upgrade can undo them:
 a **rename** stops the old switch-off matching and the item arrives switched
 **on**; a **removed** object, field or capability leaves a clone or own set
 naming nothing; a **field deny added** to a shipped set is missing from every
-clone. Keep shipped names stable; when a change is needed, the release notes say
-what changed and what an administrator re-checks after upgrading.
+clone. Keep shipped names stable; else the release notes say
+what changed and what an administrator re-checks.
 
 **Renaming a position:** declare `renamedFrom: ['old_name']` on the renamed
 position, never delete and re-add (holders lose its sets). At boot its
@@ -364,7 +387,7 @@ missing or unwired plugin: `os validate` warns, `os verify --json` lists it in
 Every `ownership: 'user'` object carries a platform-injected `queue` column
 beside `owner_id` (an object declaring its own `queue` field is refused). A
 record **sits in** a queue when `owner_id` is empty and `queue` names it: the
-queue's members read and edit it (rows widen, verbs never — no delete). Declare
+queue's members read and edit it (rows widen, verbs never: no delete). Declare
 the queue on the stack; a declared queue's members are positions only, an
 organization adds users and teams through `sys_queue_member` rows:
 
@@ -373,7 +396,7 @@ organization adds users and teams through `sys_queue_member` rows:
 import { defineQueue } from '@objectstack/spec/security';
 
 export const supportIntake = defineQueue({
-  name: 'crm_support_intake',   // the one name the `queue` column, a rule, an approver and a sharing recipient use
+  name: 'crm_support_intake', // the one name the `queue` column, a rule, an approver and a sharing recipient use
   label: 'Support Intake',
   members: [{ type: 'position', value: 'crm_service_agent' }],
 });

@@ -63,8 +63,9 @@ Review or Presented, and **Revise** (back to Draft) on a quote In Review or
 Rejected. **Accept** needs the quote's signed copy (below) and asks first, because it cannot be walked back from the
 quote: it freezes the quote, closes its opportunity as won and creates its
 order. The buttons are offered to whoever may edit the quote. The move to
-**Expired** has no button; the daily job below makes it. The move from **Draft**
-straight to **Presented** is made by printing the quote (below).
+**Expired** has no button; the daily job below makes it. A quote is presented
+with **Mark Presented** only, so a **Draft** goes through **Submit for Review**
+first; printing never changes the status.
 
 A new quote starts as **Draft**, **In Review** or **Presented**. The New form
 does not offer Accepted, Rejected or Expired, and a save that creates a quote at
@@ -97,7 +98,7 @@ name: quote_discount_approval
   **Draft**.
 
 The check is on the move to **Presented**, however it is made: **Mark
-Presented**, **Edit**, printing or the API. A discount deepened after the
+Presented**, **Edit** or the API. A discount deepened after the
 approval needs a new one: **Revise** the quote and submit it again.
 
 ### Settled quotes
@@ -110,20 +111,15 @@ back to **Draft**, where its fields and lines can be edited again.
 ## Printing a quote
 
 **Print Quote**, on the quote and in the quote list's row menu, prints the quote
-as a document and files the PDF under the quote's **Attachments**, in your name.
-It is offered to whoever may edit the quote and attach files to it.
+as a document, and your browser downloads the PDF, named after the quote.
+Nothing is filed on the quote. Anyone who can open the quote can print it.
 
-Printing is presenting: when the PDF is filed, a **Draft** or **In Review**
-quote moves to **Presented**. A quote in any other status keeps it, so you can
-print it again as often as you need. A file you attach yourself changes
-nothing, unless it is a PDF named like the print: the quote's name followed by
-`.pdf`. A quote whose name contains a character file names cannot carry (such
-as `/` or `:`), or is longer than 100 characters, is printed and filed but
-keeps its status; set it to **Presented** by hand. The move is an ordinary save made by you, so a quote with no
-**Contact** is printed and filed but stays where it was, with no message that
-says so. Check the status after printing; fill in the contact and print again.
-The same holds for a quote above the discount line that no manager approved,
-and for one whose approval is still pending (see Discount approval above).
+Printing does not present the quote and changes nothing on it, so print it as
+often as you need. Once you have sent it, click **Mark Presented** (a
+**Draft** goes through **Submit for Review** first). That is the one way a
+quote is presented: it is refused for a quote with no **Contact**, for a quote
+above the discount line that no manager approved, and for one whose approval
+is still pending (see Discount approval above).
 
 ## Filing the signed copy
 

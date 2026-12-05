@@ -6,7 +6,7 @@ import { P } from '@objectstack/spec';
 import { OpportunityStagnationFlow } from '../src/sales/flows/opportunity-stagnation.flow';
 import { allFlows } from '../objectstack.composition';
 import { flowGraphDeep } from './helpers/flow-regions';
-import { hotcrmStack, signUpPerson, daysFromNow, notificationsTo, runScheduledFlow } from './helpers/verify-stack';
+import { hotcrmStack, signUpPerson, daysFromNow, notificationsTo, runScheduledFlow, saveProbeFlow, deleteProbeFlow } from './helpers/verify-stack';
 
 /**
  * ═══ HOUSE RULE: a `decision` node's OUT-EDGES are the only branch site ═════
@@ -199,7 +199,7 @@ describe('decision nodes state no predicate of their own', () => {
 describe('the mechanism, on the real engine', () => {
   // The shipped app booted through `@objectstack/verify`. A flow variant is
   // registered beside the shipped ones through the platform's own
-  // flow-authoring door (`POST /automation`, as the admin), run the way its
+  // flow-authoring door (`PUT /meta/flow` into the test probe package, as the admin; `POST /automation` until 19.0.0-next.5), run the way its
   // schedule trigger runs it (`runScheduledFlow`), and removed again
   // (`DELETE /automation/:name`).
   let verify: VerifyStack;
@@ -212,12 +212,12 @@ describe('the mechanism, on the real engine', () => {
 
   /** Register `flow` under `name` for the duration of `body`. */
   const withFlow = async <T>(name: string, flow: AnyRec, body: () => Promise<T>): Promise<T> => {
-    const registered = await verify.apiAs(admin, 'POST', '/automation', { ...flow, name });
+    const registered = await saveProbeFlow(verify, admin, { ...flow, name });
     expect(registered.status, await registered.clone().text()).toBe(200);
     try {
       return await body();
     } finally {
-      const removed = await verify.apiAs(admin, 'DELETE', `/automation/${name}`);
+      const removed = await deleteProbeFlow(verify, admin, name);
       expect(removed.status).toBe(200);
     }
   };

@@ -418,17 +418,10 @@ describe('record-change flows declare their execution identity (#684)', () => {
    * carries no session; a flow belongs here only when every write that can
    * fire it does carry one.
    */
-  const USER_IDENTITY_FLOWS: Record<string, string> = {
-    // Fired by the `sys_attachment` row the print service writes when it
-    // archives a quote PDF, and the service prints for a signed-in user acting
-    // for themselves only (it refuses a system, agent, service or guest
-    // principal before it renders). So the trigger user is always the rep who
-    // printed, and the status move is their own write, under their own rights
-    // and every rule on the quote (rule 9: elevate as little as possible). A
-    // session-less upload under the print's exact file name is refused in the
-    // run history, which is the right answer for it.
-    quote_print_presented: 'the print service writes its archive as the signed-in user only',
-  };
+  // Empty since PR #2948 retired `quote_print_presented`, the one flow that
+  // acted as the printing rep (maintainer: 「删掉那条流程。」). The roster stays
+  // so a future exemption is written down here rather than slipped in.
+  const USER_IDENTITY_FLOWS: Record<string, string> = {};
 
   it('there are record-change flows to check (the filter still matches)', () => {
     // Cheap canary: if `type` were ever renamed or the flows re-typed, every
@@ -452,12 +445,14 @@ describe('record-change flows declare their execution identity (#684)', () => {
     },
   );
 
-  it.each(Object.keys(USER_IDENTITY_FLOWS))('%s acts as the triggering user, by the roster above', (name) => {
+  it('every roster entry acts as the triggering user', () => {
     // The roster names shipped flows only, and each one really is on `user`:
     // an entry for a flow that moved to `system`, or left, is a stale excuse.
-    expect(flow(name), `${name} is in USER_IDENTITY_FLOWS but not registered`).toBeDefined();
-    expect(flow(name)!.type).toBe('record_change');
-    expect(flow(name)!.runAs).toBe('user');
+    for (const name of Object.keys(USER_IDENTITY_FLOWS)) {
+      expect(flow(name), `${name} is in USER_IDENTITY_FLOWS but not registered`).toBeDefined();
+      expect(flow(name)!.type).toBe('record_change');
+      expect(flow(name)!.runAs).toBe('user');
+    }
   });
 
   it('every record-change flow explains its elevation in the source', () => {

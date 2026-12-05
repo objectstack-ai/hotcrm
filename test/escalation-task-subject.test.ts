@@ -119,7 +119,8 @@ describe('escalation task subject — on a real escalation', () => {
       expect(task.subject).toBe(`Escalated: ${kase.case_number} · Customer ${n} cannot sign in`);
       expect(task.subject).not.toContain(kase.id);
     }
-  });
+    // Own budget (hotcrm#2943, objectstack#39797): nine case_escalation runs, no wait or poll; 1.5-1.9 s on 19.0.0-next.3 and 1.9-2.1 s on 19.0.0-next.5 locally, past 5 s on a loaded CI shard.
+  }, 15_000);
 
   it('prefers a subject the same write is changing', async () => {
     const { task, kase } = await escalate('Login SSO failure after password reset', { subject: 'Renamed in this very write' });

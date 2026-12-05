@@ -132,7 +132,8 @@ describe('quote_generation flow — runtime', () => {
     expect(q34.subtotal).toBe(180000);
     expect(q34.discount_amount).toBe(61200);
     expect(q34.total_price).toBe(118800);
-  });
+    // Own budget (hotcrm#2855, #2943): a cold quote_generation run, no wait or poll; 1.0-1.4 s on 19.0.0-next.3 and 1.8-2.7 s on 19.0.0-next.5 locally, past 5 s on a loaded CI shard.
+  }, 15_000);
 
   it('drafts a quote even for a contact-less opportunity (crm_contact optional)', async () => {
     const opp = await opportunity({ name: 'No-Contact Deal', amount: 50000, primary_contact: null });
