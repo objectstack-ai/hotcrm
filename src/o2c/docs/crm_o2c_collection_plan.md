@@ -63,8 +63,9 @@ less all its other plans. It is worked out again on each billing run, when a
 billing plan is deleted, and when the order's total changes, and deleted when
 nothing is left (a run that bills more than is left deletes it and keeps the
 whole bill). So billing alone does not make the order show **Payment Plan
-Differs**. The generated plan never goes below the money received on it, and
-one with money received or an invoice naming it is never deleted: when that
+Differs**. The generated plan never goes below the larger of the money
+received on it and the amount invoiced against it (the invoices naming it; a
+cancelled invoice counts for nothing), and one with money received or an invoice naming it is never deleted: when that
 floor holds it up, the order shows **Payment Plan Differs**. An order with more
 than one generated plan is left as it is, and so is a cancelled order's
 generated plan (Prepare Billing still adds billing plans to a cancelled

@@ -21,7 +21,9 @@ type Flow = Automation.Flow;
  *   the new total less every other step, the same rule Prepare Billing
  *   (`src/psa/actions/billing.actions.ts`) and a deleted billing step
  *   (`../objects/billing_milestone.hook.ts`) apply. Never below what is
- *   received on it; at 0 or below with nothing received and no invoice naming
+ *   received on it, nor below what is invoiced against it (the invoices
+ *   naming it, a cancelled one counting for nothing; ruling 3A' on
+ *   hotcrm#2942); at 0 or below with nothing received and no invoice naming
  *   it, it is deleted. The billing steps keep their amounts. The order's
  *   Planned (`../extensions/sales-order.extension.ts`) is every step, so the
  *   other steps are its Planned less the generated step's own amount;
@@ -64,12 +66,18 @@ const TOTAL = '(has(vars.orderNow.total_price) && vars.orderNow.total_price != n
 const PLANNED = '(has(vars.orderNow.planned_amount) && vars.orderNow.planned_amount != null ? double(vars.orderNow.planned_amount) : 0.0)';
 const GEN = '(has(vars.genStep.planned_amount) && vars.genStep.planned_amount != null ? double(vars.genStep.planned_amount) : 0.0)';
 const RECEIVED = '(has(vars.genStep.received_amount) && vars.genStep.received_amount != null ? double(vars.genStep.received_amount) : 0.0)';
+/** What is invoiced against the step, to whole cents: the loop's sum of the invoices naming it, a cancelled one counting for nothing. */
+const INVOICED = 'double(round((has(vars.invoiced) && vars.invoiced != null ? double(vars.invoiced) : 0.0) * 100.0)) / 100.0';
+/** One invoice's part of that sum (`expression()`, not `P`, for the same reason as the terms above). */
+const INVOICE_PART = '(has(genInvoice.status) && genInvoice.status == "cancelled") || !has(genInvoice.amount) || isBlank(genInvoice.amount) ? 0.0 : double(genInvoice.amount)';
 /** The remainder, to whole cents: `round()` returns an int, so the divisor is a double (#1984). */
 const REMAINDER = `double(round((${TOTAL} - (${PLANNED} - ${GEN})) * 100.0)) / 100.0`;
-/** Nothing on the step: no money received, no invoice naming it. */
-const BARE = `${RECEIVED} == 0.0 && (!has(vars.genInvoice) || vars.genInvoice == null)`;
-/** What the step is set to: the remainder, never below Received (which is never below 0). */
-const DERIVED = 'vars.remainder > vars.received ? vars.remainder : vars.received';
+/** Nothing on the step: no money received, no invoice naming it (a cancelled one included, ruling 4A). */
+const BARE = `${RECEIVED} == 0.0 && (!has(vars.genInvoices) || vars.genInvoices == null || size(vars.genInvoices) == 0)`;
+/** The floor (ruling 3A' on hotcrm#2942): the larger of Received and Invoiced, each never below 0. */
+const FLOOR = `${RECEIVED} > (${INVOICED}) ? ${RECEIVED} : (${INVOICED})`;
+/** What the step is set to: the remainder, never below the floor (which is never below 0). */
+const DERIVED = 'vars.remainder > vars.floor ? vars.remainder : vars.floor';
 /** What to do: delete (the remainder is gone and nothing is on the step), write (it moved), or nothing. */
 const OUTCOME = `vars.remainder <= 0.0 && vars.bare ? "delete" : ((${DERIVED}) != vars.held ? "write" : "none")`;
 
@@ -168,11 +176,40 @@ export const SalesOrderAmountPlanStepFlow: Flow = {
       config: { objectName: 'crm_billing_milestone', filter: { id: cel`vars.genSteps[0].id`, organization_id: cel`record.organization_id` }, outputVariable: 'genStep' },
     },
     {
-      // An invoice naming the step (the hidden `crm_invoice.crm_billing_milestone`) keeps it from being deleted.
-      id: 'find_invoice',
+      // The invoices naming the step (the hidden `crm_invoice.crm_billing_milestone`):
+      // any one keeps it from being deleted, and what they invoice is a floor.
+      // Every status is read, and a cancelled one summed as 0 below (a filter
+      // on status would also drop a row with no status).
+      id: 'find_invoices',
       type: 'get_record',
-      label: 'Find an Invoice Naming It',
-      config: { objectName: 'crm_invoice', filter: { crm_billing_milestone: cel`vars.genStep.id`, organization_id: cel`record.organization_id` }, outputVariable: 'genInvoice' },
+      label: 'Find the Invoices Naming It',
+      config: { objectName: 'crm_invoice', filter: { crm_billing_milestone: cel`vars.genStep.id`, organization_id: cel`record.organization_id` }, limit: 500, outputVariable: 'genInvoices' },
+    },
+    {
+      id: 'zero_invoiced',
+      type: 'assignment',
+      label: 'Start the Invoiced Sum',
+      config: { assignments: { invoiced: expression('0.0', 'cel') } },
+    },
+    {
+      id: 'sum_invoiced',
+      type: 'loop',
+      label: 'Sum What Is Invoiced Against It',
+      config: {
+        collection: expression('has(vars.genInvoices) && vars.genInvoices != null ? vars.genInvoices : []', 'cel'),
+        iteratorVariable: 'genInvoice',
+        body: {
+          nodes: [
+            {
+              id: 'add_invoice',
+              type: 'assignment',
+              label: 'Add the Invoice',
+              config: { assignments: { invoiced: expression(`invoiced + (${INVOICE_PART})`, 'cel') } },
+            },
+          ],
+          edges: [],
+        },
+      },
     },
     {
       // Read after the steps, so its Planned (every step) is the plan they make.
@@ -190,7 +227,7 @@ export const SalesOrderAmountPlanStepFlow: Flow = {
       config: {
         assignments: {
           remainder: expression(REMAINDER, 'cel'),
-          received: expression(RECEIVED, 'cel'),
+          floor: expression(FLOOR, 'cel'),
           held: expression(GEN, 'cel'),
           bare: expression(BARE, 'cel'),
         },
@@ -258,8 +295,10 @@ export const SalesOrderAmountPlanStepFlow: Flow = {
       id: 'e11', source: 'find_billing', target: 'end', type: 'conditional', label: 'No generated step, several, or no billing',
       condition: P`!has(vars.genSteps) || vars.genSteps == null || size(vars.genSteps) != 1 || !has(vars.billingStep) || vars.billingStep == null`,
     },
-    { id: 'e12', source: 'get_generated', target: 'find_invoice', type: 'default' },
-    { id: 'e13', source: 'find_invoice', target: 'read_order', type: 'default' },
+    { id: 'e12', source: 'get_generated', target: 'find_invoices', type: 'default' },
+    { id: 'e13', source: 'find_invoices', target: 'zero_invoiced', type: 'default' },
+    { id: 'e21', source: 'zero_invoiced', target: 'sum_invoiced', type: 'default' },
+    { id: 'e22', source: 'sum_invoiced', target: 'read_order', type: 'default' },
     { id: 'e19', source: 'read_order', target: 'compute', type: 'default' },
     { id: 'e20', source: 'compute', target: 'decide', type: 'default' },
     { id: 'e14', source: 'decide', target: 'delete_generated', type: 'conditional', label: 'The remainder is gone', condition: P`vars.outcome == "delete"` },

@@ -148,12 +148,15 @@ const PREPARE_BILLING_SOURCE = `
         // this run's own step included (the read is inside the run's unit, so
         // it sees it). Derived from what is there, not from what this run
         // billed, so a plan an earlier run or a deleted step left off is put
-        // right too, an order billed before this rule included. Floors: never
-        // below what is received on the step, and never below 0; a step with
-        // money received or an invoice naming it is never deleted. When a
+        // right too, an order billed before this rule included. The floor
+        // (ruling 3A' on hotcrm#2942): never below what is received on the
+        // step, nor below what is invoiced against it (the invoices naming it,
+        // a cancelled one counting for nothing), nor below 0; a step with
+        // money received or any invoice naming it is never deleted. When the
         // floor binds, the plan stays above the order and Payment Plan Differs
-        // says so. At 0 with nothing on it the step is deleted (ruling B-1 on
-        // hotcrm#2933). Only when the order has exactly one generated step
+        // says so: an invoice already issued for the whole order is not
+        // hidden by billing that takes the step down. At 0 with nothing on it
+        // the step is deleted (ruling B-1 on hotcrm#2933). Only when the order has exactly one generated step
         // (ruling 3A on hotcrm#2938): with several there is no one remainder,
         // and they are left as they are. A cancelled order's plan is the
         // cancel flow's. A contract has no generated step, so a run on a
@@ -175,8 +178,9 @@ const PREPARE_BILLING_SOURCE = `
             const received = num(auto.received_amount);
             const others = plan.filter((s) => refOf(s.id) !== autoId).reduce((s, r) => s + num(r.planned_amount), 0);
             const target = round2(num(order.total_price) - others);
-            const named = received > 0
-              || (await ctx.api.object('crm_invoice').count({ where: { crm_billing_milestone: autoId } })) > 0;
+            const invoices = await all('crm_invoice', { crm_billing_milestone: autoId }, ['id', 'amount', 'status']);
+            const invoiced = round2(invoices.filter((v) => v.status !== 'cancelled').reduce((s, v) => s + num(v.amount), 0));
+            const named = received > 0 || invoices.length > 0;
             const M = ctx.api.object('crm_billing_milestone');
             if (!(target > 0) && !named) {
               const gone = await M.delete({ where: { id: autoId, planned_amount: before }, multi: true });
@@ -185,7 +189,7 @@ const PREPARE_BILLING_SOURCE = `
               }
               orderStep = { id: autoId, amount: 0, deleted: true };
             } else {
-              const after = round2(Math.max(target, received, 0));
+              const after = round2(Math.max(target, received, invoiced, 0));
               if (after !== before) {
                 const written = await M.update({ planned_amount: after }, { where: { id: autoId, planned_amount: before }, multi: true });
                 if (written !== 1) {
@@ -228,7 +232,9 @@ const PREPARE_BILLING_SOURCE = `
  * still adds up to the order and *Payment Plan Differs*
  * (`src/o2c/extensions/sales-order.extension.ts`) reads true only when the
  * plan really differs. The step never goes below what is received on it, nor
- * below 0; at 0 with no money and no invoice on it, it is deleted. When a floor
+ * below what is invoiced against it (cancelled invoices aside), nor below 0
+ * (ruling 3A' on hotcrm#2942); at 0 with no money and no invoice on it, it is
+ * deleted. When a floor
  * binds the plan stays above the order, and the order says so. The order
  * must have exactly one generated step; with several they are left as they
  * are. A deleted billing step and a changed Total Price derive it the same

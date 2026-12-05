@@ -80,9 +80,11 @@ them.
   show **Payment Plan Differs**; when nothing is left it is deleted. A run that
   bills more than is left deletes it and keeps the whole bill; the plan then
   adds up to more than the order, and the order shows **Payment Plan Differs**.
-  The automatic payment plan never goes below the money already received on it:
-  when the rest of the order is less than that, it stays at what was received,
-  and the order shows **Payment Plan Differs**. One with money received or an
+  The automatic payment plan never goes below the larger of the money already
+  received on it and the amount invoiced against it (the invoices naming it; a
+  cancelled invoice counts for nothing): when the rest of the order is less
+  than that, it stays there, and the order shows **Payment Plan Differs**, so
+  an invoice already issued for the whole order is not hidden by billing. One with money received or an
   invoice naming it is never deleted. An order with more than one automatic
   payment plan is left as it is: there is no single one to hold the rest.
   The same happens when the order's total changes on an order that has billing

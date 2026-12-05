@@ -12,8 +12,9 @@ import billingMilestoneHooks from '../src/o2c/objects/billing_milestone.hook';
  * Price less every other step, set again by a billing run (in its own
  * transaction), by a deleted billing step (`billing_step_derive_remainder`)
  * and by a change of the order's total (`sales_order_amount_plan_step`). Never
- * below what is received on it, never below 0; at 0 with nothing on it, it is
- * deleted. So the plan adds up to the order, *Payment Plan Differs* stays
+ * below what is received on it, nor below what is invoiced against it (a
+ * cancelled invoice counting for nothing; ruling 3A' on hotcrm#2942), nor
+ * below 0; at 0 with nothing on it, it is deleted. So the plan adds up to the order, *Payment Plan Differs* stays
  * empty unless a floor binds, and the expected receipts are not counted twice.
  * On the shipped app booted by `@objectstack/verify`, the run clicked by the
  * project manager through the action door.
@@ -125,10 +126,10 @@ const orderFigures = async (orderId: string) => {
 const orderStepOf = (run: { body: Rec }): unknown => (run.body.data ?? run.body).order_step ?? null;
 const payOn = (stepId: string, amount: number, date = '2026-03-05'): Promise<Rec> =>
   verify.hooks.run('crm_payment', 'insert', { crm_billing_milestone: stepId, payment_date: date, amount }, { as: finance.token });
-const invoiceOn = async (order: Rec, stepId: string, amount: number): Promise<void> => {
+const invoiceOn = async (order: Rec, stepId: string, amount: number, status: 'issued' | 'cancelled' = 'issued'): Promise<void> => {
   await systemInsert(verify, 'crm_invoice', {
     crm_account: order.crm_account, crm_sales_order: order.id, crm_billing_milestone: stepId,
-    invoice_number: `INV-2939-${++k}`, issue_date: '2026-03-05', due_date: '2026-04-05', amount, status: 'issued',
+    invoice_number: `INV-2939-${++k}`, issue_date: '2026-03-05', due_date: '2026-04-05', amount, status,
   });
 };
 /** A billing step as one written before hotcrm#2934: the generated step was not touched. */
@@ -210,15 +211,17 @@ describe('Prepare Billing derives the order\'s generated step: the total less th
     await settle(async () => expect(await orderFigures(order.id)).toEqual({ planned: 1_100, total: 1_000, differs: true }));
   });
 
-  it('a generated step an invoice names is derived too (9,700), and at a remainder of 0 it is kept at 0, not deleted', async () => {
+  it('a generated step an invoice names is derived too (9,700, above the 1,000 invoiced), and with only a cancelled invoice on it, at a remainder of 0 it is kept at 0, not deleted', async () => {
     const big = await orderedProject(10_000);
     await invoiceOn(big.order, big.auto.id, 1_000);
     await hours(big.sheet, '2026-03-02', 2);
     expect((await prepare(big.project.id, '2026-03-08')).status).toBe(200);
     expect(await byOrigin(big.order.id)).toEqual({ order_confirmation: [9_700], billing: [300] });
 
+    // A cancelled invoice invoices nothing (floor 0), but it still names the
+    // step, so the step is kept (ruling 4A: deleted only with no invoice).
     const small = await orderedProject(300);
-    await invoiceOn(small.order, small.auto.id, 300);
+    await invoiceOn(small.order, small.auto.id, 300, 'cancelled');
     await hours(small.sheet, '2026-03-02', 2);
     const run = await prepare(small.project.id, '2026-03-08');
     expect(orderStepOf(run)).toEqual({ id: small.auto.id, amount: 0, deleted: false });
@@ -226,6 +229,29 @@ describe('Prepare Billing derives the order\'s generated step: the total less th
     await settle(async () => expect(await orderFigures(small.order.id)).toEqual({ planned: 300, total: 300, differs: null }));
     // Own budget (hotcrm#2855): two orders, each confirmed and billed; 1.1 s locally, under the 5 s default with no room for a loaded CI shard.
   }, 15_000);
+
+  it('the invoiced floor binds (ruling 3A\u2032): a 10,000 order invoiced in full against the generated step, billed 300, keeps the step at 10,000, and the order says the plan differs', async () => {
+    const { order, project, sheet, auto } = await orderedProject(10_000);
+    await invoiceOn(order, auto.id, 10_000);
+    await hours(sheet, '2026-03-02', 2);
+    const run = await prepare(project.id, '2026-03-08');
+    expect(run.status, JSON.stringify(run.body)).toBe(200);
+    expect(orderStepOf(run)).toEqual({ id: auto.id, amount: 10_000, deleted: false });
+    expect(await byOrigin(order.id)).toEqual({ order_confirmation: [10_000], billing: [300] });
+    await settle(async () => expect(await orderFigures(order.id)).toEqual({ planned: 10_300, total: 10_000, differs: true }));
+  });
+
+  it('the invoiced floor is the issued invoices to the cent, a cancelled one aside: 700.25 issued + 900 cancelled on a 1,000 order billed 300 keeps 700.25 (not 700, not 1,600.25)', async () => {
+    const { order, project, sheet, auto } = await orderedProject(1_000);
+    await invoiceOn(order, auto.id, 700.25);
+    await invoiceOn(order, auto.id, 900, 'cancelled');
+    await hours(sheet, '2026-03-02', 2);
+    const run = await prepare(project.id, '2026-03-08');
+    expect(run.status, JSON.stringify(run.body)).toBe(200);
+    expect(orderStepOf(run)).toEqual({ id: auto.id, amount: 700.25, deleted: false });
+    expect(await byOrigin(order.id)).toEqual({ order_confirmation: [700.25], billing: [300] });
+    await settle(async () => expect(await orderFigures(order.id)).toEqual({ planned: 1_000.25, total: 1_000, differs: true }));
+  });
 
   it('two generated steps (an import that wrote both) are both left as they are: there is no one remainder', async () => {
     const { order, project, sheet } = await orderedProject(10_000);
@@ -434,6 +460,23 @@ describe('a deleted billing step derives the generated step again (billing_step_
     expect(await amountOf(auto.id), 'not 12,000 + 300').toBe(10_000);
   });
 
+  it('the invoiced floor binds on delete (ruling 3A\u2032): 9,999.99 invoiced against the generated step, billed 300 then 150, the 150 step deleted: the step stays 9,999.99 (the remainder is 9,700)', async () => {
+    const { order, project, sheet, auto } = await orderedProject(10_000);
+    await hours(sheet, '2026-03-02', 2);
+    await prepare(project.id, '2026-03-03');
+    expect(await amountOf(auto.id)).toBe(9_700);
+    await invoiceOn(order, auto.id, 9_999.99);
+    await hours(sheet, '2026-03-04', 1);
+    const second = await prepare(project.id, '2026-03-08');
+    expect(orderStepOf(second), 'the run keeps the floor too').toEqual({ id: auto.id, amount: 9_999.99, deleted: false });
+    const step150 = (await stepsOfOrder(order.id)).find((st) => st.origin === 'billing' && Number(st.planned_amount) === 150)!;
+    await remove(step150.id);
+    expect(await amountOf(auto.id), 'not the 9,700 remainder').toBe(9_999.99);
+    expect(await byOrigin(order.id)).toEqual({ order_confirmation: [9_999.99], billing: [300] });
+    await settle(async () => expect(await orderFigures(order.id)).toEqual({ planned: 10_299.99, total: 10_000, differs: true }));
+    // Own budget (hotcrm#2855): two runs, an invoice, a delete and a settle.
+  }, 15_000);
+
   it('an old billing step (written before hotcrm#2934, generated step still 10,000) deleted: the generated step stays 10,000', async () => {
     const { order, auto } = await orderedProject(10_000);
     const old = await oldBillingStep(order.id, 300);
@@ -480,6 +523,20 @@ describe('the order\'s total changes after billing (hotcrm#2939, the amount-foll
     await settle(async () => expect(await byOrigin(order.id)).toEqual({ order_confirmation: [1_000], billing: [300] }));
     await settle(async () => expect(await orderFigures(order.id)).toEqual({ planned: 1_300, total: 1_200, differs: true }));
   });
+
+  it('the invoiced floor binds on a total change (ruling 3A\u2032): 9,700.40 issued and 20,000 cancelled against the generated step, the total lowered to 5,000: the step becomes 9,700.40 (not 4,700)', async () => {
+    const { order, project, sheet, auto } = await orderedProject(10_000);
+    await hours(sheet, '2026-03-02', 2);
+    await prepare(project.id, '2026-03-08');
+    await invoiceOn(order, auto.id, 9_700.40);
+    await invoiceOn(order, auto.id, 20_000, 'cancelled');
+    await retotal(order.id, 5_000);
+    const [run] = await flowRuns(verify, 'sales_order_amount_plan_step', order.id);
+    expect(run!.status, JSON.stringify(run!.error ?? null)).toBe('completed');
+    await settle(async () => expect(await byOrigin(order.id)).toEqual({ order_confirmation: [9_700.40], billing: [300] }));
+    await settle(async () => expect(await orderFigures(order.id)).toEqual({ planned: 10_000.40, total: 5_000, differs: true }));
+    // Own budget (hotcrm#2855): a run, two invoices and the follow flow's run polled.
+  }, 15_000);
 
   it('a plan the rep split by hand, with no billing step (6,000 + 4,000), is left alone when the total is raised to 12,000', async () => {
     const { order, auto } = await orderedProject(10_000);

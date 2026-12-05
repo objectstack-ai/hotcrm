@@ -445,8 +445,8 @@ full-amount step) is unchanged in 3b, which changes nothing in Order to Cash (Q1
 Billing reducing the order's automatic step landed in hotcrm#2934 (B-1): each run reduces the
 order's one clean `order_confirmation` step by what it billed in the run's transaction (deleted at
 zero), and a deleted billing step gave its amount back. hotcrm#2939 replaced both with a derivation:
-the one `order_confirmation` step is the order's total less every other step (floors: Received and
-0), set by the run in its transaction, by `billing_step_derive_remainder` after a billing step is
+the one `order_confirmation` step is the order's total less every other step (floors: the larger of
+Received and the non-cancelled invoices naming it, ruling 3A' on hotcrm#2942; and 0), set by the run in its transaction, by `billing_step_derive_remainder` after a billing step is
 deleted, and by `sales_order_amount_plan_step` when the total changes; a cancelled order is skipped.
 
 Platform cards 3a cites, read 2026-11-19: objectstack#34899 (a read-only lookup kept a deleted

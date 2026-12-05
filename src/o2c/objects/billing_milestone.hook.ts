@@ -22,14 +22,16 @@ const billingMilestoneRowStamp: Hook = createO2cRowStamp('crm_billing_milestone'
  *
  * The same rules as the run's: exactly one generated step on the order (with
  * several there is no one remainder, and they are left as they are); never
- * below what is received on it; a cancelled order's plan is the cancel flow's
+ * below what is received on it, nor below what is invoiced against it (the
+ * invoices naming it, a cancelled one counting for nothing; ruling 3A' on
+ * hotcrm#2942), nor below 0; a cancelled order's plan is the cancel flow's
  * (`../flows/sales-order-cancelled-plan-trim.flow.ts` deletes the steps one by
  * one, and this hook leaves them to it). The step is SET to the remainder,
  * not raised by the deleted amount: a delete takes a step out of the sum, so
  * the remainder is usually above what the step holds, but a generated step a
  * person raised by hand above the remainder is lowered to it, as a billing run
  * would. The hook never deletes the generated step: a remainder at 0 or below
- * with nothing received on it is left to the next run. When the
+ * with nothing received or invoiced on it is left to the next run. When the
  * generated step is gone (a run billed the order's amount), nothing is
  * recreated: the plan reads short until the next run bills the rows again.
  *
@@ -82,8 +84,11 @@ const billingStepDeriveRemainder: Hook = {
       const received = num(auto.received_amount);
       const others = plan.filter((st) => refOf(st.id) !== autoId).reduce((sum, st) => sum + num(st.planned_amount), 0);
       target = round2(num(order.total_price) - others);
-      if (!(target > 0) && received === 0) return;
-      const after = round2(Math.max(target, received, 0));
+      const invoices = await api.object('crm_invoice').find({ where: { crm_billing_milestone: autoId }, fields: ['id', 'amount', 'status'], top: TOP });
+      if (invoices.length >= TOP) return;
+      const invoiced = round2(invoices.filter((v) => v.status !== 'cancelled').reduce((sum, v) => sum + num(v.amount), 0));
+      if (!(target > 0) && received === 0 && invoiced === 0) return;
+      const after = round2(Math.max(target, received, invoiced, 0));
       if (after === before) return;
       // The compare-and-set: 1 row written while the step still held `before`.
       const written = await M.update({ planned_amount: after }, { where: { id: autoId, planned_amount: before }, multi: true });
