@@ -48,8 +48,8 @@ features, the grades, the five-answer first touch and which document is written 
 - **User docs ride with the change.** A PR that changes what users see updates `content/docs/` and `src/docs/` in the same PR.
 - **Runs on the community edition.** HotCRM metadata depends only on community capability; on the enterprise edition it gains
   enterprise features as enhancements, ⛔ never as hard dependencies. A card that would break a community-edition run is the wrong scope.
-- **This repository's rules live here.** The fleet's seat file for hotcrm (objectstack `.claude/skills/pm-dispatch`) holds only
-  seat mechanics and points back to this file and `docs/PRIORITIES.md` (maintainer, 2026-11-18: 「包括 hotcrm 每个仓库的规则都在自己仓库」).
+- **This repository's rules live here.** The fleet's seat file for hotcrm (objectstack `.claude/skills/pm-dispatch`) is only a
+  pointer to the seat section of `docs/PRIORITIES.md` and copies nothing (maintainer, 2026-11-18: 「包括 hotcrm 每个仓库的规则都在自己仓库」).
 
 ## 🗣️ 沟通语言 / Communication Language
 
