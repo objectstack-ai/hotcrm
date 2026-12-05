@@ -236,7 +236,7 @@ export const Quote = ObjectSchema.create({
     }),
 
     // The quote as the customer countersigned it (REQ-0008 phase 3, #2317).
-    // Print Quote (`print_quote`) files the document that goes out; this is
+    // Print Quote (`print_quote`) downloads the document that goes out; this is
     // what comes back, uploaded by the rep while the quote is Presented.
     //
     // A TRANSITION GATE, not an invariant (AGENTS.md Metadata semantics rule
@@ -579,10 +579,9 @@ export const Quote = ObjectSchema.create({
       // 7): it judges the write that takes a quote INTO `presented` (an insert
       // at Presented included, `previous == null`), so a quote presented
       // before this rule shipped keeps every later edit. It is the one gate on
-      // every path there — Mark Presented, Edit, the REST door and the print
-      // flow (`quote_print_presented`, which runs as the printing rep and so
-      // meets this rule the way it meets the contact gate: the PDF is filed and
-      // the move is refused). ⛔ No path restates it.
+      // every path there — Mark Presented, Edit and the REST door. (The print
+      // flow that also presented a quote is retired, PR #2948.) ⛔ No path
+      // restates it.
       //
       // "Approved" means approved for THIS deep a discount: `approved_discount`
       // is what the manager signed, so a discount raised after the approval
@@ -617,12 +616,12 @@ export const Quote = ObjectSchema.create({
       // opportunity / case machines: it flags the jump on the record without
       // blocking a support-driven correction.
       //
-      // `draft → presented` is a legal edge since REQ-0008 phase 1 (#2312):
-      // printing a quote IS presenting it. Print Quote archives the PDF the
-      // rep sends, and `quote_print_presented` moves the quote to `presented`
-      // on that archive, from `draft` as from `in_review` — review is a step a
-      // team may take, not one the document waits for. What `presented` needs
-      // of the quote is still enforced on that write: the contact gate above.
+      // `draft → presented` is NOT an edge (again). REQ-0008 phase 1 (#2312)
+      // added it for `quote_print_presented`, which presented a quote when its
+      // printed PDF was filed. Since 19.0.0-next.4 a print files nothing
+      // (objectstack#39076), and the maintainer retired that flow (PR #2948,
+      // 「删掉那条流程。」): Mark Presented, offered on In Review, is the one
+      // way a quote is presented, so a Draft goes through review first.
       name: 'quote_status_progression',
       type: 'state_machine',
       severity: 'warning',
@@ -645,7 +644,7 @@ export const Quote = ObjectSchema.create({
         // `→ expired` is legal from every UNSETTLED state: the quote_expiration
         // flow sweeps on `expiration_date` alone and expires drafts that were
         // never sent as readily as presented ones.
-        draft: ['in_review', 'presented', 'expired'],
+        draft: ['in_review', 'expired'],
         in_review: ['draft', 'presented', 'rejected', 'expired'],
         presented: ['accepted', 'rejected', 'expired'],
         // `accepted` and `expired` are terminal, and not only by convention —

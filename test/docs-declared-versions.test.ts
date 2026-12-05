@@ -377,18 +377,12 @@ describe('the docs print the version the manifest declares (#612)', () => {
  * ^17.0.0-rc.1, objectstack.manifest.json declares ^17.0.0-rc.3`; the other two
  * rules were already green, so the failure named the one file that was wrong.
  */
-/**
- * The one recorded case where the declared protocol range deliberately trails
- * the installed `@objectstack/spec` (AGENTS.md Metadata semantics rule 11: the
- * deviation is also commented beside `engines` in `src/sales/index.ts`).
- *
- * #2860: HotCRM 7.0.1 installs 19.0.0-next.3, the first published cut carrying
- * objectstack#38550 (the `selection` action location), while the runtimes it
- * ships to are labelled 19.0.0-next.2 (framework 8a7e65b4, which carries that
- * change) and would refuse a `^19.0.0-next.3` range. Exact pair only: any other
- * spec version or range is held to the equality below again.
+/*
+ * No recorded lag: the declared range is the installed spec again. #2860
+ * recorded `^19.0.0-next.2` beside 19.0.0-next.3 (runtimes labelled next.2);
+ * #2943 moved the range to `^19.0.0-next.5` with the pin (maintainer, PR
+ * #2948), so every pair is held to the equality below.
  */
-const PROTOCOL_LAG = { spec: '19.0.0-next.3', protocol: '^19.0.0-next.2', card: '#2860' } as const;
 
 describe('one protocol version, declared in three files (#728)', () => {
   const TEMPLATE = 'objectstack.manifest.json';
@@ -463,10 +457,6 @@ describe('one protocol version, declared in three files (#728)', () => {
           `snapshot @objectstack/spec ${installedSpec}, whose protocol major is ${PROTOCOL_MAJOR}. ` +
           `Declare a ${PROTOCOL_MAJOR}.x release there until the real bump.`,
       ).toBe(true);
-      return;
-    }
-    if (bare(installedSpec) === PROTOCOL_LAG.spec && template.engines?.protocol === PROTOCOL_LAG.protocol) {
-      // The recorded lag (PROTOCOL_LAG above): accepted for this exact pair only.
       return;
     }
     expect(

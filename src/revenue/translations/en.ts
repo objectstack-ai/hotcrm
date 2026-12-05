@@ -169,7 +169,7 @@ export const en: TranslationData = {
         reject_quote: { label: 'Reject', successMessage: 'Quote {{ record.name }} rejected. Revise it to make a new offer.' },
         revise_quote: { label: 'Revise', successMessage: 'Quote {{ record.name }} is back at Draft.' },
         // Print Quote (#2312).
-        print_quote: { label: 'Print Quote', successMessage: 'Quote PDF attached to the quote.' },
+        print_quote: { label: 'Print Quote', successMessage: 'Quote PDF downloaded.' },
       },
     },
     crm_opportunity_line_item: {

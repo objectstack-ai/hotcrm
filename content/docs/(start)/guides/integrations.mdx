@@ -5,32 +5,32 @@ description: What HotCRM actually exposes to the outside world today — the dat
 
 # Integrations
 
-HotCRM is designed to **fit into your stack**, not replace it. Today it does that through the platform's own edges: a data API, spreadsheet import and export, outbound email, and automation you write yourself. What it does not do yet is ship **packaged vendor connectors** — `src/` carries no connector metadata of any kind, and nothing this app installs puts a connector under **Setup → Integrations**.
+HotCRM is designed to **fit into your stack**, not replace it. Today it does that through the platform's own edges: a data API, spreadsheet import and export, outbound email, and automation you write yourself. What it does not do yet is ship **packaged vendor connectors** — `src/` carries no connector metadata of any kind, and nothing this app installs puts a connector under **Setup → Integrations & Developer**.
 
 > **Read this before following a setup step.** Every heading below marked *(not shipped yet)* describes an integration **as designed** — it is on the [roadmap](/docs/whats-new#roadmap), not a switch you can turn on today. The unmarked sections describe what the app actually exposes. The roadmap's own line for this reads *"More connectors — Slack, Microsoft Teams, Google Workspace, HubSpot import"*.
 
 ## What ships today
 
 - 🔌 **The platform data API** — every CRM object is reachable over the runtime's HTTP API, with ObjectQL-shaped filters and field selection. See [API reference](/docs/developers/api-reference).
-- 🤖 **MCP endpoint for AI agents** (`/api/v1/mcp`) — on by default. Any MCP-capable client (Claude Code, Claude Desktop, Cursor, VS Code / Copilot, Codex CLI) connects to this deployment and works the CRM through the same objects, the same validation and the same permission checks a person gets. Identity is self-serve — the deployment is its own OAuth 2.1 authorization server — and **every call runs under the caller's own permissions and row-level security**, not a shared service account. The copy-paste setup for each client lives in the app, under **Setup → Integrations → Connect an Agent**.
+- 🤖 **MCP endpoint for AI agents** (`/api/v1/mcp`) — on by default. Any MCP-capable client (Claude Code, Claude Desktop, Cursor, VS Code / Copilot, Codex CLI) connects to this deployment and works the CRM through the same objects, the same validation and the same permission checks a person gets. Identity is self-serve — the deployment is its own OAuth 2.1 authorization server — and **every call runs under the caller's own permissions and row-level security**, not a shared service account. The copy-paste setup for each client lives in the app, under **Setup → Apps & AI → Connect an AI Assistant**.
 - 📤 **CSV / XLSX export** from a list view — the account, contact, lead, opportunity and case list views each declare `exportOptions: ['csv', 'xlsx']`.
 - 📥 **Spreadsheet import** with reusable column mappings and a dry-run first. See [Import your own data](/docs/guides/importing-your-data).
 - ✉️ **Outbound email** — **Send Email** on a contact, queued through the platform email service. Outbound only, and it leaves the building only if the deployment configures a transport. See [Email & Calendar](/docs/guides/email-and-calendar).
 - 🔔 **In-app notification** — the `notify` flow node delivers through the platform messaging service to the Console bell. Inside HotCRM, not into Slack or an inbox.
 - 🧩 **Your own code** — hooks, flows and action bodies run in-process against the same objects and the same permission checks. See [Developers › Extending Objects](/docs/developers/extending-objects).
 
-### What is actually under Setup → Integrations
+### What is actually under Setup → Integrations & Developer
 
-The group is **not empty**, and what fills it is not a vendor connector. Two entries are contributed by the platform itself — HotCRM declares neither, and neither has to be switched on:
+The group is **not empty**, and what fills it is not a vendor connector. Its entries are contributed by the platform itself, and HotCRM declares none of them: *API Keys*, *OAuth Applications*, *Datasources*, *Cloud Connection*, *Connector Credentials*, *Connector Connections* and *Public Forms*. Two of them, one now in the *Apps & AI* group, matter to this page, and neither has to be switched on:
 
-- 🤖 **Connect an Agent** — the front door for the MCP endpoint above. It shows this environment's endpoint URL, one-click and copy-paste setup for Claude, Claude Code, Cursor, VS Code / Copilot and Codex CLI, a headless **API keys** route for CI and scripts, and a downloadable `SKILL.md` that teaches any skills-capable agent how to work with this environment.
+- 🤖 **Connect an AI Assistant** (**Setup → Apps & AI**) — the front door for the MCP endpoint above. It shows this environment's endpoint URL, one-click and copy-paste setup for Claude, Claude Code, Cursor, VS Code / Copilot and Codex CLI, a headless **API keys** route for CI and scripts, and a downloadable `SKILL.md` that teaches any skills-capable agent how to work with this environment.
 - 🗄️ **Datasources** — register an *external* database and sync its tables in as objects, alongside the app's own. A fresh install already lists the deployment's own store here as **Default**, with **Test** and **Sync objects** actions.
 
-Both sit behind the `manage_platform_settings` permission — the group's gate, which neither entry narrows or widens — so a sales rep does not see either one.
+Both sit behind the `manage_platform_settings` permission, so a sales rep does not see either one.
 
 ## Built-in connectors (not shipped yet)
 
-The line-up below is **design intent** — kept here because it is the shape the product is aimed at. None of it is in the box: no connector metadata in `src/`, and no connector plugin among the platform packages. The **Setup → Integrations** group itself does exist — it is one of the nine navigation groups the platform's Setup app declares, alongside *Overview*, *Apps*, *People & Organization*, *Access Control*, *Approvals*, *Configuration*, *Diagnostics* and *Advanced* — but **not one of the vendors below mounts anything under it**. The setup paths this table used to print were the most misleading thing on the page, because someone following one went looking for a screen that does not exist.
+The line-up below is **design intent** — kept here because it is the shape the product is aimed at. None of it is in the box: no connector metadata in `src/`, and no connector plugin among the platform packages. The **Setup → Integrations & Developer** group itself does exist — it is one of the ten navigation groups the platform's Setup app declares under *System Overview*, alongside *Users & Organization*, *Access & Sharing*, *Apps & AI*, *Routing & Approvals*, *Audit & Data*, *Company Settings*, *Currency & Units*, *Notifications* and *Login & Security* — but **not one of the vendors below mounts anything under it**. The setup paths this table used to print were the most misleading thing on the page, because someone following one went looking for a screen that does not exist.
 
 | Tool | Intended behaviour | Closest thing that ships today |
 | --- | --- | --- |
@@ -89,7 +89,7 @@ Today the export that exists is manual: open a list view, export CSV or XLSX. An
 
 This one is not vapour. The platform **does** ship an outbound webhook service: `@objectstack/plugin-webhooks` keeps one subscription per `sys_webhook` row — authored either through that object's own admin UI or declared in code with `defineStack({ webhooks })` / `defineWebhook()` — matches record events against those rows, and hands each match to the shared messaging HTTP outbox for delivery.
 
-**HotCRM does not turn it on.** Neither of its two packages lists `webhooks` in its `requires` — the app package's in `src/sales/index.ts`, the service module's in `src/service/index.ts` — and it is not one of the capabilities the platform loads for every app regardless. The app authors no webhook either. So there is no webhook surface in HotCRM today: with `@objectstack/plugin-webhooks` unloaded, the two Setup entries it contributes — **Webhooks** and **HTTP Deliveries** — do not appear under `Setup → Integrations`. That is *not enabled here*, not *not built*: turn the capability on as the note below describes and the plugin mounts them itself.
+**HotCRM does not turn it on.** Neither of its two packages lists `webhooks` in its `requires` — the app package's in `src/sales/index.ts`, the service module's in `src/service/index.ts` — and it is not one of the capabilities the platform loads for every app regardless. The app authors no webhook either. So there is no webhook surface in HotCRM today: with `@objectstack/plugin-webhooks` unloaded, the two Setup entries it contributes — **Webhooks** and **HTTP Deliveries** — do not appear under `Setup → Integrations & Developer`. That is *not enabled here*, not *not built*: turn the capability on as the note below describes and the plugin mounts them itself.
 
 > **This is a deployment decision, not a roadmap item.** Add `webhooks` to `requires`, declare your subscriptions, and delivery is the platform's job from there. The retry counts, payload-shape choices and delivery-log screen this page used to promise were never HotCRM's to define — read them from the platform's own webhook documentation for the version you run, not from here.
 
@@ -109,7 +109,7 @@ Common patterns:
 
 The intended behaviour: HotCRM publishing every record lifecycle event, plus domain events (`opportunity_won`, `contract_activated`, `case_escalated`, `approval_granted`), onto a configurable Kafka / EventBridge / Pub-Sub bus, schema-validated with versioned schemas.
 
-There is no such capability. The platform's capability list carries no event-bus token, so there is nothing to configure and no `Setup → Integrations → Event Bus` screen. Record events themselves are real — they drive record-change flows in-process — and the webhook outbox above is the out-of-process path, once a deployment enables it.
+There is no such capability. The platform's capability list carries no event-bus token, so there is nothing to configure and no `Setup → Integrations & Developer → Event Bus` screen. Record events themselves are real — they drive record-change flows in-process — and the webhook outbox above is the out-of-process path, once a deployment enables it.
 
 ## Building a custom integration
 

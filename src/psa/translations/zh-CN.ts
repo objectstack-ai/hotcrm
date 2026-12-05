@@ -277,6 +277,7 @@ export const zhCN: TranslationData = {
                 non_billable: { message: '这个项目不计费，因此不开票。' },
                 no_source: { message: '请先把这个项目关联到它的订单或合同：开票的回款计划挂在那张订单或那份合同的回款计划上。' },
                 o2c_off: { message: '“订单与回款”已停用，没有可以开票的回款计划。请管理员启用它。' },
+                order_cancelled: { message: '这个项目的订单已取消，不能再在它上面开票。请把项目关联到当前有效的订单，再准备开票。' },
                 nothing_to_bill: { message: '截至 {{through}}，没有尚未开票的已批准可计费工时或费用。' },
               },
             },

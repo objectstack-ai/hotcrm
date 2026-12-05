@@ -81,7 +81,7 @@ Read from the manifest in `src/psa/index.ts`:
 | `type` | `module` — shipped inside the one HotCRM artifact, switched on or off per tenant by the platform's package disable |
 | `namespace` | `crm` (ADR-0130 D1), so objects are `crm_project`, not `psa_project`; `module-split-plan.md` item 16 keeps it |
 | `version` | the artifact's, `6.5.0` (ADR-0130 D6) |
-| `engines.protocol` | the range every package manifest of the artifact declares: `^19.0.0-next.2` at this writing (`^18.6.0` when this plan was written) |
+| `engines.protocol` | the range every package manifest of the artifact declares: `^19.0.0-next.5` at this writing (`^18.6.0` when this plan was written) |
 | `dependencies` | `{ 'app.objectstack.hotcrm': '^7.1.0', 'app.objectstack.hotcrm.expense': '^7.1.0', 'app.objectstack.hotcrm.o2c': '^7.1.0' }` — Order to Cash since phase 3a (hotcrm#2621, `module-split-plan.md` item 21) |
 | `requires` | `automation`, `triggers`, `approvals`, `sharing`, `analytics` |
 | `apps` | `crm_psa`, *Project Delivery* (`src/psa/apps/psa.app.ts`) |
@@ -444,8 +444,10 @@ member (Q2 A); the seven fields follow the #2820 two-role rule as the cost field
 full-amount step) is unchanged in 3b, which changes nothing in Order to Cash (Q1 B); Prepare
 Billing reducing the order's automatic step landed in hotcrm#2934 (B-1): each run reduces the
 order's one clean `order_confirmation` step by what it billed in the run's transaction (deleted at
-zero), and a deleted billing step gives its amount back (`billing_step_give_back`, capped at the
-order's total).
+zero), and a deleted billing step gave its amount back. hotcrm#2939 replaced both with a derivation:
+the one `order_confirmation` step is the order's total less every other step (floors: the larger of
+Received and the non-cancelled invoices naming it, ruling 3A' on hotcrm#2942; and 0), set by the run in its transaction, by `billing_step_derive_remainder` after a billing step is
+deleted, and by `sales_order_amount_plan_step` when the total changes; a cancelled order is skipped.
 
 Platform cards 3a cites, read 2026-11-19: objectstack#34899 (a read-only lookup kept a deleted
 step's id) and #34901 (a column on a disabled package's field failed the list) are closed;

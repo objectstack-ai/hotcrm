@@ -56,15 +56,6 @@ export const RevenueFlowStepTranslations: TranslationBundle = {
           update_opportunity: { label: '更新商机' },
         },
       },
-      quote_print_presented: {
-        label: '报价单已打印 → 已呈递',
-        nodes: {
-          start: { label: '开始（报价单 PDF 已归档）' },
-          unsent: { label: '草稿或审核中？' },
-          end: { label: '结束' },
-          mark_presented: { label: '标记为已呈递' },
-        },
-      },
       quote_accepted_order: {
         nodes: {
           start: { label: '开始（报价单已接受）' },
@@ -121,15 +112,6 @@ export const RevenueFlowStepTranslations: TranslationBundle = {
           update_opportunity: { label: '商談を更新' },
         },
       },
-      quote_print_presented: {
-        label: '見積の印刷 → 提示済み',
-        nodes: {
-          start: { label: '開始（見積 PDF の保存時）' },
-          unsent: { label: '下書きまたはレビュー中？' },
-          end: { label: '終了' },
-          mark_presented: { label: '提示済みにする' },
-        },
-      },
       quote_accepted_order: {
         nodes: {
           start: { label: '開始（見積の承諾時）' },
@@ -184,15 +166,6 @@ export const RevenueFlowStepTranslations: TranslationBundle = {
           check_copied: { label: '¿Se copiaron todas las líneas?' },
           end: { label: 'Fin' },
           update_opportunity: { label: 'Actualizar la oportunidad' },
-        },
-      },
-      quote_print_presented: {
-        label: 'Cotización impresa → presentada',
-        nodes: {
-          start: { label: 'Inicio (PDF de cotización archivado)' },
-          unsent: { label: '¿Borrador o en revisión?' },
-          end: { label: 'Fin' },
-          mark_presented: { label: 'Marcar como presentada' },
         },
       },
       quote_accepted_order: {

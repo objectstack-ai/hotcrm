@@ -96,7 +96,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
     },
     // Print Contract (#2317).
     _actions: {
-      print_contract: { label: '打印合同', successMessage: '合同 PDF 已归档到附件。' },
+      print_contract: { label: '打印合同', successMessage: '合同 PDF 已下载。' },
       // Change (#2804): one action per kind of contract.
       change_contract: { label: '变更', description: '变更这份已激活合同的金额、结束日期或付款条款。留空的项保持不变。', successMessage: '合同 {{ record.name }} 已变更。' },
       change_order_contract: { label: '变更', description: '变更这份已激活订单合同的结束日期或付款条款，或取订单的当前金额。留空的项保持不变。', successMessage: '合同 {{ record.name }} 已变更。' },

@@ -174,7 +174,7 @@ export interface HookUpdateOptions {
  * the rest of `where` (the reason `src/psa/actions/billing.actions.ts` stamps
  * through the predicate path too).
  *
- * Measured on the pinned 19.0.0-next.3, through the sandbox facade a lowered
+ * Measured on 19.0.0-next.3 and held on 19.0.0-next.5, through the sandbox facade a lowered
  * hook body gets (`test/psa-prepare-billing-order-step.test.ts`): the
  * predicate update answers the NUMBER of rows it wrote (the SQL driver's
  * `updateMany` count), 1 when the compare held and 0 when another writer moved
@@ -184,9 +184,10 @@ export interface HookUpdateOptions {
  * The roster of callers, each a compare-and-set on one row (a new caller is
  * added here with its reason):
  *
- *   - `billing_step_give_back` (`src/o2c/objects/billing_milestone.hook.ts`,
- *     hotcrm#2934): a deleted billing step's amount back onto the order's
- *     generated plan step, against a billing run reducing it at the same time.
+ *   - `billing_step_derive_remainder` (`src/o2c/objects/billing_milestone.hook.ts`,
+ *     hotcrm#2939, replacing hotcrm#2934's give-back): the order's generated
+ *     plan step set to the order's total less its other steps after a billing
+ *     step is deleted, against a billing run deriving it at the same time.
  *
  * No guard in `test/` reads hook write options, so this comment and the one at
  * the caller are the record; there is no roster file to add the deviation to.

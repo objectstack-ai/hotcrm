@@ -135,7 +135,7 @@ crm_na_sales_team       crm_eu_sales_team       （区域分组）
 
 ### 在队列里等待的工单和线索
 
-到达时**没有负责人**的工单或线索会在队列里等待：工单在 **Support Intake**（支持受理），线索在 **Lead Intake**（线索受理）（参见[工单路由](/zh-Hans/docs/administration/setup#12-工单路由--一个队列加一条规则)）。这里不涉及任何共享规则。记录在队列里等待期间，平台允许该队列的每一位**成员**查看和编辑它。Support Intake 的成员是所有持有 `crm_service_agent` 的人，Lead Intake 的成员是所有持有 `crm_sales_rep` 的人，另外还有管理员在**系统设置 → 访问控制 → 队列成员**里加入的人。
+到达时**没有负责人**的工单或线索会在队列里等待：工单在 **Support Intake**（支持受理），线索在 **Lead Intake**（线索受理）（参见[工单路由](/zh-Hans/docs/administration/setup#12-工单路由--一个队列加一条规则)）。这里不涉及任何共享规则。记录在队列里等待期间，平台允许该队列的每一位**成员**查看和编辑它。Support Intake 的成员是所有持有 `crm_service_agent` 的人，Lead Intake 的成员是所有持有 `crm_sales_rep` 的人，另外还有管理员在**系统设置 → 分派与审批 → 队列成员**里加入的人。
 
 1. 一张工单没有负责人地到达，比如没有人担任客服专员时提交进来的网页工单。它在 Support Intake 里等待，所以每一位客服都能在 **未分派 — 待分诊** 页签里看到它。
 2. 某位客服打开它并点击**认领**。这位客服成为**负责人**，工单上的其他内容都不变。

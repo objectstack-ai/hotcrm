@@ -273,7 +273,7 @@ export const zhCN: TranslationData = {
         reject_quote: { label: '拒绝', successMessage: '报价单 {{ record.name }} 已拒绝。修订后可重新报价。' },
         revise_quote: { label: '修订', successMessage: '报价单 {{ record.name }} 已退回草稿。' },
         // Print Quote (#2312).
-        print_quote: { label: '打印报价', successMessage: '报价 PDF 已归档到附件。' },
+        print_quote: { label: '打印报价', successMessage: '报价 PDF 已下载。' },
       },
     },
     crm_product: {

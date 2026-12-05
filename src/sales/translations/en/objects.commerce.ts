@@ -90,7 +90,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
     },
     // Print Contract (#2317).
     _actions: {
-      print_contract: { label: 'Print Contract', successMessage: 'Contract PDF attached to the contract.' },
+      print_contract: { label: 'Print Contract', successMessage: 'Contract PDF downloaded.' },
       // Change (#2804): one action per kind of contract.
       change_contract: { label: 'Change', description: 'Changes the contract value, the end date or the payment terms of this activated contract. Leave a field empty to keep it.', successMessage: 'Contract {{ record.name }} changed.' },
       change_order_contract: { label: 'Change', description: 'Changes the end date or the payment terms of this activated order contract, or takes the order\'s current amount. Leave a field empty to keep it.', successMessage: 'Contract {{ record.name }} changed.' },

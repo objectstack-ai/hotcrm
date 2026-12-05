@@ -370,7 +370,7 @@ export const jaJP: TranslationData = {
         reject_quote: { label: '却下', successMessage: '見積 {{ record.name }} を却下しました。改訂して新しい提案ができます。' },
         revise_quote: { label: '改訂', successMessage: '見積 {{ record.name }} を下書きに戻しました。' },
         // Print Quote (#2312).
-        print_quote: { label: '見積書を印刷', successMessage: '見積書の PDF を添付しました。' },
+        print_quote: { label: '見積書を印刷', successMessage: '見積書の PDF をダウンロードしました。' },
       },
     },
     crm_opportunity_line_item: {

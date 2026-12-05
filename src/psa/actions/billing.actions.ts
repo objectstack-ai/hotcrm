@@ -63,6 +63,13 @@ const PREPARE_BILLING_SOURCE = `
       if (!('planned_amount' in source)) {
         throw Object.assign(new Error('prepare_billing: Order to Cash is disabled'), { code: 'VALIDATION_FAILED', reason: 'o2c_off' });
       }
+      // A Cancelled order takes no more billing (hotcrm#2940, ruling A): its
+      // plan was taken off the books when it was cancelled, so a step put on
+      // it would be billed against an order that no longer stands. Only
+      // Cancelled (ruling 2a): a Completed order may still have time to bill.
+      if (orderId && source.status === 'cancelled') {
+        throw Object.assign(new Error('prepare_billing: the order is cancelled'), { code: 'VALIDATION_FAILED', reason: 'order_cancelled' });
+      }
 
       // One platform transaction for the whole run (ctx.api.transaction):
       // the reads of what is unbilled, the step, and every stamp commit
@@ -141,38 +148,63 @@ const PREPARE_BILLING_SOURCE = `
           throw Object.assign(new Error('prepare_billing: another run billed some of these rows first'), { code: 'CONFLICT' });
         }
 
-        // The order's automatic step (hotcrm#2934, ruling B-1 on #2933): the
-        // full-amount step its confirmation generated is reduced by what this
-        // run billed, so the plan still adds up to the order; at zero it is
-        // deleted. Only when there is exactly one such step, nothing is
-        // received on it and no invoice names it: a step with money or an
-        // invoice against it, or a plan with several generated steps, is a
-        // plan somebody is working, and is left as it is. Billing past the
-        // step's own amount (below the order's total when a rep split the
-        // plan) deletes it and keeps the whole bill: the plan then grows by
-        // what was billed beyond the step, and the order says so. A
-        // contract has no generated step, so a run on a contract changes
-        // nothing else. Compare-and-set, like the stamps: the write lands only
-        // while the step still holds the amount read, and another writer
-        // between the read and the write refuses and rolls the run back.
+        // The order's generated step (hotcrm#2939, deriving what hotcrm#2934
+        // reduced run by run): the full-amount step the order's confirmation
+        // generated (origin = order_confirmation) is the REMAINDER of the
+        // plan, the order's Total Price less every other step of the order,
+        // this run's own step included (the read is inside the run's unit, so
+        // it sees it). Derived from what is there, not from what this run
+        // billed, so a plan an earlier run or a deleted step left off is put
+        // right too, an order billed before this rule included. The floor
+        // (ruling 3A' on hotcrm#2942): never below what is received on the
+        // step, nor below what is invoiced against it (the invoices naming it,
+        // a cancelled one counting for nothing), nor below 0; a step with
+        // money received or any invoice naming it is never deleted. When the
+        // floor binds, the plan stays above the order and Payment Plan Differs
+        // says so: an invoice already issued for the whole order is not
+        // hidden by billing that takes the step down. At 0 with nothing on it
+        // the step is deleted (ruling B-1 on hotcrm#2933). Only when the order has exactly one generated step
+        // (ruling 3A on hotcrm#2938): with several there is no one remainder,
+        // and they are left as they are. A cancelled order's plan is the
+        // cancel flow's. A contract has no generated step, so a run on a
+        // contract changes nothing else. Compare-and-set, like the stamps: the
+        // write lands only while the step still holds the amount read, and
+        // another writer between the read and the write refuses and rolls the
+        // run back (CONFLICT, the retry derives again).
         let orderStep = null;
         if (orderId) {
-          const M = ctx.api.object('crm_billing_milestone');
-          const autos = await M.find({ where: { crm_sales_order: orderId, origin: 'order_confirmation' }, fields: ['id', 'planned_amount', 'received_amount'], top: 2 });
-          const auto = autos.length === 1 ? autos[0] : null;
-          const autoId = auto ? refOf(auto.id) : '';
-          const clean = auto && num(auto.received_amount) === 0
-            && (await ctx.api.object('crm_invoice').count({ where: { crm_billing_milestone: autoId } })) === 0;
-          if (clean) {
+          const order = await ctx.api.object('crm_sales_order').findOne({ where: { id: orderId }, fields: ['id', 'status', 'total_price'] });
+          const plan = order && order.status !== 'cancelled'
+            ? await all('crm_billing_milestone', { crm_sales_order: orderId }, ['id', 'origin', 'planned_amount', 'received_amount'])
+            : [];
+          const autos = plan.filter((s) => s.origin === 'order_confirmation');
+          if (autos.length === 1) {
+            const auto = autos[0];
+            const autoId = refOf(auto.id);
             const before = num(auto.planned_amount);
-            const after = round2(before - total);
-            const written = after > 0
-              ? await M.update({ planned_amount: after }, { where: { id: autoId, planned_amount: before }, multi: true })
-              : await M.delete({ where: { id: autoId, planned_amount: before }, multi: true });
-            if (written !== 1) {
-              throw Object.assign(new Error('prepare_billing: the order\\'s plan changed during the run'), { code: 'CONFLICT' });
+            const received = num(auto.received_amount);
+            const others = plan.filter((s) => refOf(s.id) !== autoId).reduce((s, r) => s + num(r.planned_amount), 0);
+            const target = round2(num(order.total_price) - others);
+            const invoices = await all('crm_invoice', { crm_billing_milestone: autoId }, ['id', 'amount', 'status']);
+            const invoiced = round2(invoices.filter((v) => v.status !== 'cancelled').reduce((s, v) => s + num(v.amount), 0));
+            const named = received > 0 || invoices.length > 0;
+            const M = ctx.api.object('crm_billing_milestone');
+            if (!(target > 0) && !named) {
+              const gone = await M.delete({ where: { id: autoId, planned_amount: before }, multi: true });
+              if (gone !== 1) {
+                throw Object.assign(new Error('prepare_billing: the order\\'s plan changed during the run'), { code: 'CONFLICT' });
+              }
+              orderStep = { id: autoId, amount: 0, deleted: true };
+            } else {
+              const after = round2(Math.max(target, received, invoiced, 0));
+              if (after !== before) {
+                const written = await M.update({ planned_amount: after }, { where: { id: autoId, planned_amount: before }, multi: true });
+                if (written !== 1) {
+                  throw Object.assign(new Error('prepare_billing: the order\\'s plan changed during the run'), { code: 'CONFLICT' });
+                }
+              }
+              orderStep = { id: autoId, amount: after, deleted: false };
             }
-            orderStep = { id: autoId, amount: after > 0 ? after : 0, deleted: !(after > 0) };
           }
         }
         result = { id: stepId, amount: total, time_entries: entries.length, expenses: expenses.length, order_step: orderStep };
@@ -198,21 +230,23 @@ const PREPARE_BILLING_SOURCE = `
  * second run takes only what is new. Nothing to take, and it refuses and
  * creates nothing.
  *
- * **The order's generated step** (hotcrm#2934, the maintainer's ruling Q1 =
- * B on #2933, variant B-1). An order confirmed with no plan gets one step for
- * its full amount (`origin = order_confirmation`,
- * `src/o2c/flows/sales-order-confirmed-plan-step.flow.ts`). Each run takes
- * what it billed off that step, in the run's transaction, and deletes it at
- * zero, so the plan still adds up to the order and *Payment Plan Differs*
+ * **The order's generated step** (hotcrm#2939; hotcrm#2934 reduced it run
+ * by run). An order confirmed with no plan gets one step for its full amount
+ * (`origin = order_confirmation`,
+ * `src/o2c/flows/sales-order-confirmed-plan-step.flow.ts`). Each run, in its
+ * transaction, sets that step to the plan's remainder: the order's Total
+ * Price less every other step of the order, this run's included. So the plan
+ * still adds up to the order and *Payment Plan Differs*
  * (`src/o2c/extensions/sales-order.extension.ts`) reads true only when the
- * plan really differs. Only one clean step is reduced: exactly one generated
- * step, nothing received on it, no invoice naming it; otherwise it is left as
- * it is. A run that bills more than the step still holds deletes it and
- * keeps the whole bill: the threshold is the step's own amount, which is
- * below the order's total when a rep split the plan; the order then reads
- * *Payment Plan Differs* when the plan no longer adds up to its total. A
- * deleted billing step gives its amount back (`billing_step_give_back`,
- * `src/o2c/objects/billing_milestone.hook.ts`). The cases are
+ * plan really differs. The step never goes below what is received on it, nor
+ * below what is invoiced against it (cancelled invoices aside), nor below 0
+ * (ruling 3A' on hotcrm#2942); at 0 with no money and no invoice on it, it is
+ * deleted. When a floor
+ * binds the plan stays above the order, and the order says so. The order
+ * must have exactly one generated step; with several they are left as they
+ * are. A deleted billing step and a changed Total Price derive it the same
+ * way (`billing_step_derive_remainder`, `src/o2c/objects/billing_milestone.hook.ts`;
+ * `src/o2c/flows/sales-order-amount-plan-step.flow.ts`). The cases are
  * `test/psa-prepare-billing-order-step.test.ts`.
  *
  * **Who runs it.** The project's own manager, a project director or the PMO
@@ -230,8 +264,19 @@ const PREPARE_BILLING_SOURCE = `
  * hidden then, because the caller's permissions leave the module's objects
  * out (`current_user.can`).
  *
+ * **A Cancelled order** (hotcrm#2940, the maintainer's rulings 1A, 2a, 3a).
+ * Cancelling an order deletes the plan steps that received nothing, which
+ * clears Billed On on the rows they billed (objectstack#34899), and time can
+ * still be approved after the cancel; without a check the next run would put
+ * a new step on the cancelled order. So the body refuses a project whose order
+ * is Cancelled, before it writes anything, and says to link the project to its
+ * current order; relinked, the run bills onto that order. Only Cancelled: a
+ * Completed order, and a contract in any status, are billed as before. The
+ * button stays shown, so the person reads the reason. The cases are
+ * `test/psa-prepare-billing-cancelled-order.test.ts`.
+ *
  * **One transaction.** The probe (hotcrm#2618, on 18.5.0) measured no
- * transaction for a script body; the pinned 19.0.0-next.3 gives a body
+ * transaction for a script body; since 19.0.0-next.3 the platform gives a body
  * `ctx.api.transaction` (capability `api.transaction`). The reads of what is
  * unbilled, the step and every stamp run in it: a failure midway, a refusal,
  * or the sandbox's wall clock cutting a long run off rolls back all of it, so
@@ -274,6 +319,7 @@ export const PrepareBillingAction: Action = {
         non_billable: { message: 'This project is Non-billable, so it is not billed.' },
         no_source: { message: 'Link this project to its order or its contract first: the billing step goes on that order\'s or contract\'s payment plan.' },
         o2c_off: { message: 'Order to Cash is turned off, so there is no payment plan to bill on. Ask an administrator to turn it on.' },
+        order_cancelled: { message: 'This project\'s order is Cancelled, so nothing more is billed on it. Link the project to its current order, then prepare billing again.' },
         nothing_to_bill: { message: 'There is no approved billable time or expense up to {{through}} that is not billed yet.' },
       },
     },

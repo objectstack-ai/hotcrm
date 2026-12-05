@@ -117,7 +117,7 @@ Two possibilities:
 
 ### Why are AI responses slow today?
 
-**There is no AI dashboard and no AI health screen.** Setup has no *AI* group at all — that one is **App Studio → AI**, and it holds Agents, Tools and Skills, not health — and nothing in Setup reports model latency. The nearest real surface is **Setup → Configuration → AI & Embedder**, which configures the provider, model and embedder and carries *Test connection* and *Test embedder* buttons: a point-in-time probe, not a monitor. Slowness is upstream almost every time — the LLM provider itself, or its rate limits. Re-indexing is never the cause, because nothing re-indexes.
+**There is no AI dashboard and no AI health screen.** Setup has no *AI* group at all — that one is **App Studio → AI**, and it holds Agents, Tools and Skills, not health — and nothing in Setup reports model latency. The nearest real surface is **Setup → Apps & AI → AI Model Service**, which configures the provider, model and embedder and carries *Test connection* and *Test embedder* buttons: a point-in-time probe, not a monitor. Slowness is upstream almost every time — the LLM provider itself, or its rate limits. Re-indexing is never the cause, because nothing re-indexes.
 
 ## 📊 Reports & dashboards
 
@@ -149,7 +149,7 @@ Nothing logs it, and nothing will until an inbox connector ships. HotCRM has no 
 
 ### My DocuSign envelope isn't updating the contract.
 
-Nothing sent that envelope, and nothing is listening for one. HotCRM has no DocuSign connector — `src/` carries no connector metadata and no installed platform package supplies one — so there is no integration log to open and no webhook delivery to retry. **Setup → Integrations** is a real group, but as this app ships it holds exactly the two entries the platform contributes — *Connect an Agent* and *Datasources* — and no vendor mounts anything under it. The DocuSign row on [Integrations](/docs/guides/integrations) is design intent, not a switch. Until it ships, a quote's or a contract's status is a field someone sets by hand and the signed document is a file someone attaches — see [Contracts](/docs/sales/contracts).
+Nothing sent that envelope, and nothing is listening for one. HotCRM has no DocuSign connector — `src/` carries no connector metadata and no installed platform package supplies one — so there is no integration log to open and no webhook delivery to retry. **Setup → Integrations & Developer** is a real group, but as this app ships it holds only the entries the platform contributes — API keys, OAuth applications, datasources, the cloud connection, connector credentials and connections, and public forms — and no vendor mounts anything under it. The DocuSign row on [Integrations](/docs/guides/integrations) is design intent, not a switch. Until it ships, a quote's or a contract's status is a field someone sets by hand and the signed document is a file someone attaches — see [Contracts](/docs/sales/contracts).
 
 ### Stripe says customer X exists; HotCRM says no.
 

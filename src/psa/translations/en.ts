@@ -155,6 +155,7 @@ export const en: TranslationData = {
                 non_billable: { message: 'This project is Non-billable, so it is not billed.' },
                 no_source: { message: 'Link this project to its order or its contract first: the billing step goes on that order\'s or contract\'s payment plan.' },
                 o2c_off: { message: 'Order to Cash is turned off, so there is no payment plan to bill on. Ask an administrator to turn it on.' },
+                order_cancelled: { message: 'This project\'s order is Cancelled, so nothing more is billed on it. Link the project to its current order, then prepare billing again.' },
                 nothing_to_bill: { message: 'There is no approved billable time or expense up to {{through}} that is not billed yet.' },
               },
             },
