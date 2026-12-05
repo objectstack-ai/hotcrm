@@ -64,6 +64,13 @@ them.
 - **When it refuses.** A project with neither an order nor a contract (link
   one first); nothing new to bill up to that day; a **Non-billable** project;
   Order to Cash turned off. A refused run writes nothing.
+- **A Cancelled order.** A project whose order is **Cancelled** is refused:
+  link the project to its current order, and the next run bills onto that
+  order. Only a cancelled order is refused; a **Completed** order and a
+  contract are billed as before. When part of a payment plan was received
+  before the order was cancelled, that payment plan is lowered to what was
+  received while the project's **Billed** keeps the whole run, so Billed can
+  read more than what is left on the order's plan.
 - **A run is all or nothing.** If a run fails or runs out of time, no payment
   plan is created and nothing is marked as billed, so trying again bills each
   hour and expense once. Two people running it at the same moment cannot bill

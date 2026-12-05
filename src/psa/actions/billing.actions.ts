@@ -63,6 +63,13 @@ const PREPARE_BILLING_SOURCE = `
       if (!('planned_amount' in source)) {
         throw Object.assign(new Error('prepare_billing: Order to Cash is disabled'), { code: 'VALIDATION_FAILED', reason: 'o2c_off' });
       }
+      // A Cancelled order takes no more billing (hotcrm#2940, ruling A): its
+      // plan was taken off the books when it was cancelled, so a step put on
+      // it would be billed against an order that no longer stands. Only
+      // Cancelled (ruling 2a): a Completed order may still have time to bill.
+      if (orderId && source.status === 'cancelled') {
+        throw Object.assign(new Error('prepare_billing: the order is cancelled'), { code: 'VALIDATION_FAILED', reason: 'order_cancelled' });
+      }
 
       // One platform transaction for the whole run (ctx.api.transaction):
       // the reads of what is unbilled, the step, and every stamp commit
@@ -230,6 +237,17 @@ const PREPARE_BILLING_SOURCE = `
  * hidden then, because the caller's permissions leave the module's objects
  * out (`current_user.can`).
  *
+ * **A Cancelled order** (hotcrm#2940, the maintainer's rulings 1A, 2a, 3a).
+ * Cancelling an order deletes the plan steps that received nothing, which
+ * clears Billed On on the rows they billed (objectstack#34899), and time can
+ * still be approved after the cancel; without a check the next run would put
+ * a new step on the cancelled order. So the body refuses a project whose order
+ * is Cancelled, before it writes anything, and says to link the project to its
+ * current order; relinked, the run bills onto that order. Only Cancelled: a
+ * Completed order, and a contract in any status, are billed as before. The
+ * button stays shown, so the person reads the reason. The cases are
+ * `test/psa-prepare-billing-cancelled-order.test.ts`.
+ *
  * **One transaction.** The probe (hotcrm#2618, on 18.5.0) measured no
  * transaction for a script body; the pinned 19.0.0-next.3 gives a body
  * `ctx.api.transaction` (capability `api.transaction`). The reads of what is
@@ -274,6 +292,7 @@ export const PrepareBillingAction: Action = {
         non_billable: { message: 'This project is Non-billable, so it is not billed.' },
         no_source: { message: 'Link this project to its order or its contract first: the billing step goes on that order\'s or contract\'s payment plan.' },
         o2c_off: { message: 'Order to Cash is turned off, so there is no payment plan to bill on. Ask an administrator to turn it on.' },
+        order_cancelled: { message: 'This project\'s order is Cancelled, so nothing more is billed on it. Link the project to its current order, then prepare billing again.' },
         nothing_to_bill: { message: 'There is no approved billable time or expense up to {{through}} that is not billed yet.' },
       },
     },
