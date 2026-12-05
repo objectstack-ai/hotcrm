@@ -796,7 +796,7 @@ item below says otherwise.
       module carries a column on a field another module contributes.
     - **The write** — the script action wrote the step as the system; PSA's own timesheet lock
       refused the stamp (fixed here), and with no transaction a failure midway left a half-billed
-      step. That was 18.5.0: the pinned 19.0.0-next.3 gives a script body `ctx.api.transaction`,
+      step. That was 18.5.0: since 19.0.0-next.3 the platform gives a script body `ctx.api.transaction`,
       and the action runs in one (measured by its tests: a forced failure, the wall clock and two
       runs at once each leave every row billed once).
     - **Delete** — a read-only lookup kept a deleted step's id (objectstack#34899, closed; measured

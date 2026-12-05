@@ -12,6 +12,7 @@ import { ExpenseRequestProjectApprovalFlow } from '../src/psa/flows/expense-requ
 import { allFlows } from '../objectstack.composition';
 import {
   hotcrmStack, signUpPerson, guestInsert, systemUpdate, flowRuns, notificationsTo, runRecordFlow, conditionHolds,
+  saveProbeFlow, deleteProbeFlow,
   type Person,
 } from './helpers/verify-stack';
 
@@ -726,7 +727,7 @@ describe('record-change flows under a user-less trigger (#684)', () => {
   };
 
   /** Register `flow` under `name` through the authoring door; the response. */
-  const register = (name: string, flow: Rec) => verify.apiAs(admin, 'POST', '/automation', { ...flow, name });
+  const register = (name: string, flow: Rec) => saveProbeFlow(verify, admin, { ...flow, name });
 
   /** Register `flow` under `name` for the duration of `body` (it must register). */
   const withFlow = async <T>(name: string, flow: Rec, body: () => Promise<T>): Promise<T> => {
@@ -735,7 +736,7 @@ describe('record-change flows under a user-less trigger (#684)', () => {
     try {
       return await body();
     } finally {
-      expect((await verify.apiAs(admin, 'DELETE', `/automation/${name}`)).status).toBe(200);
+      expect((await deleteProbeFlow(verify, admin, name)).status).toBe(200);
     }
   };
 
@@ -765,8 +766,8 @@ describe('record-change flows under a user-less trigger (#684)', () => {
     const res = await register('case_escalation_without_runas', withoutRunAs(CaseEscalationFlow as unknown as Rec));
     expect(res.status).toBe(422);
     const body = await res.json() as Rec;
-    expect(body.error.code).toBe('INVALID_METADATA');
-    expect(JSON.stringify(body.error.details)).toContain('flow-update-readonly-field');
+    expect(body.code).toBe('INVALID_METADATA');
+    expect((body.issues as Rec[]).map((i) => i.rule)).toContain('flow-update-readonly-field');
   });
 
   it('opportunity_approval reaches its approval node for a system-created deal', async () => {
@@ -794,8 +795,8 @@ describe('record-change flows under a user-less trigger (#684)', () => {
     const res = await register('opportunity_approval_without_runas', withoutRunAs(OpportunityApprovalFlow as unknown as Rec));
     expect(res.status).toBe(422);
     const body = await res.json() as Rec;
-    expect(body.error.code).toBe('INVALID_METADATA');
-    expect(JSON.stringify(body.error.details)).toContain('flow-update-readonly-field');
+    expect(body.code).toBe('INVALID_METADATA');
+    expect((body.issues as Rec[]).map((i) => i.rule)).toContain('flow-update-readonly-field');
   });
 
   it('lead_assignment stamps the SLA on a web-to-lead submission', async () => {

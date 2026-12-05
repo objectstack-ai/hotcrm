@@ -7,7 +7,7 @@ import { OpportunityApprovalFlow } from '../src/sales/flows/opportunity-approval
 import { OpportunityStatusChangeApprovalFlow } from '../src/sales/flows/opportunity-status-change-approval.flow';
 import { OpportunityQualificationApprovalFlow } from '../src/sales/flows/opportunity-qualification-approval.flow';
 import {
-  hotcrmStack, signUpPerson, systemUpdate, flowRuns, conditionHolds as holdsOn, type Person,
+  hotcrmStack, signUpPerson, systemUpdate, flowRuns, conditionHolds as holdsOn, saveProbeFlow, type Person,
 } from './helpers/verify-stack';
 
 type Rec = Record<string, any>;
@@ -450,10 +450,11 @@ describe('a request written with no session still reaches the approval', () => {
     // the platform's flow-authoring door names the `readonly` verdict column a
     // user-scoped run would silently drop.
     const { runAs: _dropped, ...withoutRunAs } = FLOW as unknown as Rec;
-    const res = await verify.apiAs(admin, 'POST', '/automation', { ...withoutRunAs, name: 'opportunity_qualification_approval_without_runas' });
+    const res = await saveProbeFlow(verify, admin, { ...withoutRunAs, name: 'opportunity_qualification_approval_without_runas' });
     expect(res.status).toBe(422);
     const body = await res.json() as Rec;
-    expect(body.error.code).toBe('INVALID_METADATA');
-    expect(JSON.stringify(body.error.details)).toContain('flow-update-readonly-field');
+    // The `/meta` door's envelope: `code` and `issues` at the top level.
+    expect(body.code).toBe('INVALID_METADATA');
+    expect((body.issues as Rec[]).map((i) => i.rule)).toContain('flow-update-readonly-field');
   });
 });

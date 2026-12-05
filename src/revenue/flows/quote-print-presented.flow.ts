@@ -7,10 +7,21 @@ type Flow = Automation.Flow;
 /**
  * Quote printed → Presented (REQ-0008 phase 1, #2312).
  *
- * Printing a quote IS presenting it: the PDF `print_quote` archives is the
- * document the rep sends. So when the print service archives a quote's PDF, a
- * `draft` or `in_review` quote moves to `presented`; a quote in any other
- * state keeps it, whatever is printed.
+ * Printing a quote IS presenting it: the PDF `print_quote` produces is the
+ * document the rep sends. So when that PDF is filed on a quote, a `draft` or
+ * `in_review` quote moves to `presented`; a quote in any other state keeps it,
+ * whatever is filed.
+ *
+ * ── Since 19.0.0-next.4: a print files nothing (objectstack#39076) ────────
+ * Through 19.0.0-next.3 the print service filed the PDF on the quote, and that
+ * write started this flow on every print. Since next.4 the print door answers
+ * the PDF as a download and stores nothing, so a print alone no longer starts
+ * this flow: the rep presents a printed quote with Mark Presented
+ * (`mark_quote_presented`), or files the downloaded PDF under the quote's
+ * attachments, which still starts it — the download keeps the name the
+ * service gave the filed copy, `<quote name>.pdf`. The platform's release
+ * note asks for the explicit action; the action is there, and this flow stays
+ * for the filed copy until the maintainer decides otherwise (hotcrm#2943).
  *
  * ── Why a flow on `sys_attachment`, not a hook on `crm_quote` ─────────────
  * The archive writes ONE row the app can see — the `sys_attachment` that ties
@@ -75,7 +86,7 @@ type Flow = Automation.Flow;
 export const QuotePrintPresentedFlow: Flow = {
   name: 'quote_print_presented',
   label: 'Quote Printed → Presented',
-  description: 'When a quote PDF is printed, move a draft or in-review quote to Presented.',
+  description: 'When a quote\'s printed PDF is filed on it, move a draft or in-review quote to Presented.',
   type: 'record_change',
   status: 'active',
   // The TRIGGERING USER, not `system` — the one record-change flow on `user`,

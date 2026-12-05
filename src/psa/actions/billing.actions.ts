@@ -231,7 +231,7 @@ const PREPARE_BILLING_SOURCE = `
  * out (`current_user.can`).
  *
  * **One transaction.** The probe (hotcrm#2618, on 18.5.0) measured no
- * transaction for a script body; the pinned 19.0.0-next.3 gives a body
+ * transaction for a script body; since 19.0.0-next.3 the platform gives a body
  * `ctx.api.transaction` (capability `api.transaction`). The reads of what is
  * unbilled, the step and every stamp run in it: a failure midway, a refusal,
  * or the sandbox's wall clock cutting a long run off rolls back all of it, so

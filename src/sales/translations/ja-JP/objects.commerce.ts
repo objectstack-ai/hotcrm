@@ -97,7 +97,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
     },
     // Print Contract (#2317).
     _actions: {
-      print_contract: { label: '契約書を印刷', successMessage: '契約書の PDF を添付しました。' },
+      print_contract: { label: '契約書を印刷', successMessage: '契約書の PDF をダウンロードしました。' },
       // Change (#2804): one action per kind of contract.
       change_contract: { label: '変更', description: '有効化済みのこの契約の金額、終了日、支払条件を変更します。空欄の項目は変わりません。', successMessage: '契約 {{ record.name }} を変更しました。' },
       change_order_contract: { label: '変更', description: '有効化済みのこの受注契約の終了日や支払条件を変更するか、受注の現在の金額を取り込みます。空欄の項目は変わりません。', successMessage: '契約 {{ record.name }} を変更しました。' },

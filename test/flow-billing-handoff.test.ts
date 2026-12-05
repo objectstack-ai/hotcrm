@@ -2,7 +2,7 @@
 
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
-import { hotcrmStack, signUpPerson, predicateUpdate, flowRuns, today, committedFile, type Person } from './helpers/verify-stack';
+import { hotcrmStack, signUpPerson, predicateUpdate, flowRuns, today, committedFile, saveProbeFlow, deleteProbeFlow, type Person } from './helpers/verify-stack';
 import { BillingHandoffClosedWonFlow } from '../src/sales/flows/billing-handoff-closed-won.flow';
 import { BillingHandoffContractActivatedFlow } from '../src/sales/flows/billing-handoff-contract-activated.flow';
 import {
@@ -243,7 +243,7 @@ describe('billing hand-off — closed-won (#600)', () => {
     // object and action and nothing else.
     //
     // The variant is registered beside the shipped flow through the platform's
-    // own flow-authoring door (`POST /automation`, as the admin) and removed
+    // own flow-authoring door (`PUT /meta/flow` into the test probe package, as the admin; `POST /automation` until 19.0.0-next.5) and removed
     // again (`DELETE /automation/:name`), so the rep's save fires both.
     const { opp } = await deal();
     await closeWon(opp.id);
@@ -256,12 +256,12 @@ describe('billing hand-off — closed-won (#600)', () => {
       dialect: 'cel',
       source: 'has(record.stage) && record.stage == "closed_won"',
     };
-    const registered = await verify.apiAs(admin, 'POST', '/automation', valueEquality);
+    const registered = await saveProbeFlow(verify, admin, valueEquality);
     expect(registered.status, await registered.clone().text()).toBe(200);
     try {
       await verify.hooks.run('crm_opportunity', 'update', { id: opp.id, description: 'PO received' }, as(rep));
     } finally {
-      const removed = await verify.apiAs(admin, 'DELETE', `/automation/${valueEquality.name}`);
+      const removed = await deleteProbeFlow(verify, admin, valueEquality.name);
       expect(removed.status).toBe(200);
     }
     expect(await deliveriesFor(opp.id), 'the edit re-billed a deal already handed off').toHaveLength(2);

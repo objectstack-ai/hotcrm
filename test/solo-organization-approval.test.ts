@@ -18,8 +18,8 @@ type Rec = Record<string, any>;
  * travel request flows set `excludeSubmitter` with `admin_rescue` (or a
  * Finance Controller fallback that degrades to it), so the sole member's
  * submission resolves to no one. Before objectstack#35316 the request then sat
- * in Submitted with nobody told. From the platform fix (PR #35661, in the
- * pinned 19.0.0-next.3) the request still opens on the slate that names no
+ * in Submitted with nobody told. From the platform fix (PR #35661, carried
+ * since 19.0.0-next.3) the request still opens on the slate that names no
  * one, and:
  *
  *   - its timeline carries the platform's note naming the remedy;

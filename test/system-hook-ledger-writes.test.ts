@@ -30,7 +30,7 @@ import { hotcrmStack, signUpPerson, type Person } from './helpers/verify-stack';
  * `event_activity_bubble` (`runAs: 'system'`, #2014) stamping
  * `crm_lead.last_contacted_date` for a seeded held event. objectstack#35052
  * (PR #35124) moved that write to `platformSystemApi(api)`, which sheds the
- * mark; it ships in the pinned 19.0.0-next.3. Re-measured on that pin
+ * mark; it ships since 19.0.0-next.3. Re-measured on that pin
  * (2026-12-02): a fresh `objectstack dev` boot logs neither line, and the
  * same bubble's audit rows are on disk.
  *

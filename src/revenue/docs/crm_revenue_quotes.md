@@ -97,7 +97,7 @@ name: quote_discount_approval
   **Draft**.
 
 The check is on the move to **Presented**, however it is made: **Mark
-Presented**, **Edit**, printing or the API. A discount deepened after the
+Presented**, **Edit**, an uploaded print or the API. A discount deepened after the
 approval needs a new one: **Revise** the quote and submit it again.
 
 ### Settled quotes
@@ -110,20 +110,22 @@ back to **Draft**, where its fields and lines can be edited again.
 ## Printing a quote
 
 **Print Quote**, on the quote and in the quote list's row menu, prints the quote
-as a document and files the PDF under the quote's **Attachments**, in your name.
-It is offered to whoever may edit the quote and attach files to it.
+as a document, and your browser downloads the PDF, named after the quote.
+Nothing is filed on the quote. It is offered to whoever may edit the quote and
+attach files to it.
 
-Printing is presenting: when the PDF is filed, a **Draft** or **In Review**
-quote moves to **Presented**. A quote in any other status keeps it, so you can
-print it again as often as you need. A file you attach yourself changes
-nothing, unless it is a PDF named like the print: the quote's name followed by
-`.pdf`. A quote whose name contains a character file names cannot carry (such
-as `/` or `:`), or is longer than 100 characters, is printed and filed but
-keeps its status; set it to **Presented** by hand. The move is an ordinary save made by you, so a quote with no
-**Contact** is printed and filed but stays where it was, with no message that
-says so. Check the status after printing; fill in the contact and print again.
-The same holds for a quote above the discount line that no manager approved,
-and for one whose approval is still pending (see Discount approval above).
+Printing does not present the quote, so print it as often as you need. Once
+you have sent it, click **Mark Presented** (a **Draft** goes through **Submit
+for Review** first). To keep the PDF with the quote, upload it to the quote's
+**Attachments** under the name it downloaded with, the quote's name followed by
+`.pdf`: that upload moves a **Draft** or **In Review** quote to **Presented**.
+Any other file you attach changes nothing. A quote whose name contains a
+character file names cannot carry (such as `/` or `:`), or is longer than 100
+characters, downloads under a cleaned-up name, so its upload does not move the
+status; mark it **Presented** by hand. The move is an ordinary save made by
+you, so a quote with no **Contact** stays where it was. The same holds for a
+quote above the discount line that no manager approved, and for one whose
+approval is still pending (see Discount approval above).
 
 ## Filing the signed copy
 

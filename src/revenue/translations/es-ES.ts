@@ -372,7 +372,7 @@ export const esES: TranslationData = {
         reject_quote: { label: 'Rechazar', successMessage: 'Cotización {{ record.name }} rechazada. Revísela para hacer una nueva oferta.' },
         revise_quote: { label: 'Revisar', successMessage: 'La cotización {{ record.name }} vuelve a Borrador.' },
         // Print Quote (#2312).
-        print_quote: { label: 'Imprimir Cotización', successMessage: 'PDF de la cotización adjuntado a la cotización.' },
+        print_quote: { label: 'Imprimir Cotización', successMessage: 'PDF de la cotización descargado.' },
       },
     },
     crm_opportunity_line_item: {

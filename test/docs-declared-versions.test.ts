@@ -382,13 +382,15 @@ describe('the docs print the version the manifest declares (#612)', () => {
  * the installed `@objectstack/spec` (AGENTS.md Metadata semantics rule 11: the
  * deviation is also commented beside `engines` in `src/sales/index.ts`).
  *
- * #2860: HotCRM 7.0.1 installs 19.0.0-next.3, the first published cut carrying
+ * #2860: HotCRM 7.0.1 installed 19.0.0-next.3, the first published cut carrying
  * objectstack#38550 (the `selection` action location), while the runtimes it
- * ships to are labelled 19.0.0-next.2 (framework 8a7e65b4, which carries that
- * change) and would refuse a `^19.0.0-next.3` range. Exact pair only: any other
- * spec version or range is held to the equality below again.
+ * ships to were labelled 19.0.0-next.2 (framework 8a7e65b4, which carries that
+ * change) and would refuse a `^19.0.0-next.3` range. #2943 moves the install
+ * to 19.0.0-next.5 and keeps the range, so a host that loads 7.1.0 is not
+ * refused by the upgrade; moving the range is a separate decision. Exact pair
+ * only: any other spec version or range is held to the equality below again.
  */
-const PROTOCOL_LAG = { spec: '19.0.0-next.3', protocol: '^19.0.0-next.2', card: '#2860' } as const;
+const PROTOCOL_LAG = { spec: '19.0.0-next.5', protocol: '^19.0.0-next.2', card: '#2943' } as const;
 
 describe('one protocol version, declared in three files (#728)', () => {
   const TEMPLATE = 'objectstack.manifest.json';
