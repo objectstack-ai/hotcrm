@@ -91,11 +91,12 @@ Approved to Bill 是項目可以開票的金額，**Prepare Billing** 就是開�
 在項目上，**Billed** 是各次執行已掛到 Payment Plan 上的金額，**Not Yet Billed** 是 Approved to Bill 減去 Billed，所以兩者相加始終等於 Approved to Bill。一次執行之後新批准的工時會增加 Approved to Bill 和 Not Yet Billed；Billed 要等下一次執行帶走它們時才變化。供負責開票的人使用的是 **Projects Overview** 儀表板上的 **Billing by Project** 磁貼：它列出每個還有 Not Yet Billed 內容的項目，最多的在前，上面一行彙總整個項目組合的這三個數字。沒有按 Not Yet Billed 篩選的項目列表：團隊成員不能查看這個數字，按它篩選的列表對他們會打不開。團隊成員看不到這三個數字。Order to Cash 停用期間，這些數字仍按工時和費用本身計算。
 
 - 既沒有訂單也沒有合同的項目會被拒絕：先關聯一個。
+- 項目的訂單為 **Cancelled** 時，執行會在寫入任何內容之前被拒絕：把項目關聯到目前有效的訂單，下一次執行就開到那張訂單上。只拒絕 Cancelled 的訂單；**Completed** 的訂單和合同照常開票。如果訂單取消前某個 Payment Plan 已收到部分回款，這個 Payment Plan 會降為已回款金額（[訂單取消後的回款計劃](/zh-Hant/docs/order-to-cash/collection-plan#cancelled-order)），而項目的 **Billed** 仍保留整次執行的金額，所以 Billed 可能大於訂單回款計劃上剩下的金額。
 - 截至這一天沒有新的可開票內容時，什麼也不會新建。
 - **Non-billable** 的項目不提供這個操作；Order to Cash 停用期間也不提供，這時執行會在寫入任何內容之前被拒絕。
 - 一次執行要麼全部完成，要麼什麼都不留：如果失敗或逾時，不會新建 Payment Plan，也不會有內容被標記為已開票，所以重試時每條工時和費用只開票一次。兩個人同時執行，同一條工時也不會被開兩次票：一次執行開票，另一次被拒絕。積壓特別多時（大約一千張未開票的工時單），一次執行可能超過 30 秒的時限；這時什麼都不會留下，選一個更早的 **Bill Up To** 日期就能分幾次開票。
-- 開票產生的 Payment Plan 在 **Created From** 中顯示 *Billing Run*，訂單總金額變化時它的金額保持不變。如果訂單確認時已自動產生了一個全額 Payment Plan（**Created From** 為 *Order Confirmation*），每次開票都會從這個 Payment Plan 中扣減本次開票的金額，所以 Payment Plan 合計仍等於訂單金額，訂單不會顯示 **Payment Plan Differs**；扣減到零時這個自動 Payment Plan 被刪除。某次開票金額超過自動 Payment Plan 剩餘的金額時，自動 Payment Plan 被刪除、開票金額全部保留。這個界線是自動 Payment Plan 自己的金額：Payment Plan 被拆分時，它比訂單總金額先到；超出的部分讓 Payment Plan 合計變大，訂單會顯示 **Payment Plan Differs**。已有回款或已有發票指向的自動 Payment Plan 保持不變，有不止一個自動 Payment Plan 的訂單也一樣。刪除一個開票產生的 Payment Plan，會把它的金額還給仍然存在的自動 Payment Plan，但不會超過訂單總金額。
-- 要撤銷一次執行，由管理員刪除它的 Payment Plan：其中的工時和費用不再算已開票，回到 Not Yet Billed，下一次執行會重新取用。銷售代表或銷售經理不能刪除開過工時票的 Payment Plan。
+- 開票產生的 Payment Plan 在 **Created From** 中顯示 *Billing Run*，訂單總金額變化時它的金額保持不變。如果訂單確認時已自動產生了一個全額 Payment Plan（**Created From** 為 *Order Confirmation*），這個 Payment Plan 承擔訂單剩下的部分：總金額減去訂單的其他所有 Payment Plan。每次開票都會重新算一次，所以 Payment Plan 合計仍等於訂單金額，訂單不會顯示 **Payment Plan Differs**；沒有剩餘時這個自動 Payment Plan 被刪除。某次開票超過剩餘的金額時，自動 Payment Plan 被刪除、開票金額全部保留，訂單會顯示 **Payment Plan Differs**。自動 Payment Plan 從不低於它上面已收到的回款與指向它的發票金額（已取消的發票不計）中較大的一個，已有回款或已有發票指向的自動 Payment Plan 從不刪除；被這個下限托住時，訂單會顯示 **Payment Plan Differs**。有不止一個自動 Payment Plan 的訂單保持不變，已取消訂單的自動 Payment Plan 也保持不變（在 [hotcrm#2940](https://github.com/objectstack-ai/hotcrm/issues/2940) 落地之前，Prepare Billing 仍會為已取消訂單的項目開票）。
+- 要撤銷一次執行，由管理員刪除它的 Payment Plan：仍然存在的自動 Payment Plan 重新承擔訂單剩下的部分，其中的工時和費用不再算已開票，回到 Not Yet Billed，下一次執行會重新取用。銷售代表或銷售經理不能刪除開過工時票的 Payment Plan。
 
 ## 項目被鎖定時
 

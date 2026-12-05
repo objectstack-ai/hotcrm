@@ -277,6 +277,7 @@ export const esES: TranslationData = {
                 non_billable: { message: 'Este proyecto es No facturable, así que no se factura.' },
                 no_source: { message: 'Vincula primero este proyecto a su pedido o a su contrato: el paso de facturación va en el plan de cobro de ese pedido o contrato.' },
                 o2c_off: { message: 'Del pedido al cobro está desactivado, así que no hay plan de cobro en el que facturar. Pide a un administrador que lo active.' },
+                order_cancelled: { message: 'El pedido de este proyecto está Cancelado, así que ya no se factura en él. Vincula el proyecto a su pedido actual y vuelve a preparar la facturación.' },
                 nothing_to_bill: { message: 'No hay horas ni gastos facturables aprobados hasta el {{through}} que estén sin facturar.' },
               },
             },
