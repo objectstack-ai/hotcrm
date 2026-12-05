@@ -184,9 +184,10 @@ export interface HookUpdateOptions {
  * The roster of callers, each a compare-and-set on one row (a new caller is
  * added here with its reason):
  *
- *   - `billing_step_give_back` (`src/o2c/objects/billing_milestone.hook.ts`,
- *     hotcrm#2934): a deleted billing step's amount back onto the order's
- *     generated plan step, against a billing run reducing it at the same time.
+ *   - `billing_step_derive_remainder` (`src/o2c/objects/billing_milestone.hook.ts`,
+ *     hotcrm#2939, replacing hotcrm#2934's give-back): the order's generated
+ *     plan step set to the order's total less its other steps after a billing
+ *     step is deleted, against a billing run deriving it at the same time.
  *
  * No guard in `test/` reads hook write options, so this comment and the one at
  * the caller are the record; there is no roster file to add the deviation to.
