@@ -207,6 +207,16 @@ export const esES: TranslationData = {
           label: 'Aprobado para facturar',
           help: 'Horas facturables aprobadas a su tarifa de venta, más gastos facturables aprobados. Pedido a cobro lo factura.',
         },
+        billed_labor_amount: { label: 'Mano de obra pasada a cobro' },
+        billed_expense_amount: { label: 'Gastos pasados a cobro' },
+        billed_amount: {
+          label: 'Pasado a cobro',
+          help: 'La parte de Aprobado para facturar que Preparar facturación ha puesto en pasos del plan de cobro. Las facturas y los cobros se registran en cada paso.',
+        },
+        unbilled_amount: {
+          label: 'Pendiente de pasar a cobro',
+          help: 'Aprobado para facturar menos Pasado a cobro: las horas y los gastos facturables aprobados que la próxima Preparar facturación puede tomar.',
+        },
         actual_cost: { label: 'Coste real' },
         cost_variance: { label: 'Presupuesto restante' },
         budget_consumed_percent: { label: 'Presupuesto consumido' },
@@ -246,6 +256,33 @@ export const esES: TranslationData = {
       _validations: {
         project_planned_dates: { message: 'El fin previsto debe ser igual o posterior al inicio previsto.' },
         project_status_progression: { message: 'Este cambio de estado no está permitido. Un proyecto avanza Borrador → En aprobación → Aprobado → Activo → Completado → Cerrado; Activo y En pausa se alternan, un proyecto rechazado vuelve a Borrador y un proyecto abierto puede cancelarse.' },
+      },
+      // Prepare Billing (hotcrm#2621).
+      _actions: {
+        prepare_billing: {
+          label: 'Preparar facturación',
+          description: 'Pone las horas y los gastos facturables aprobados hasta una fecha en un nuevo paso del plan de cobro del pedido o del contrato de este proyecto.',
+          submitText: 'Preparar',
+          successMessage: 'Facturación preparada para {{ record.name }}: un nuevo paso del plan de cobro recoge las horas y los gastos facturables aprobados.',
+          params: {
+            through_date: { label: 'Facturar hasta', helpText: 'Se facturan las horas y los gastos facturables aprobados con fecha hasta este día.' },
+          },
+          refusals: {
+            FORBIDDEN: { message: 'Solo el jefe de proyecto del proyecto, un director de proyectos, la PMO o un administrador prepara la facturación.' },
+            RECORD_NOT_FOUND: { message: 'Este proyecto ya no existe.' },
+            VALIDATION_FAILED: {
+              message: 'No se ha facturado nada.',
+              reasons: {
+                no_date: { message: 'Elige la fecha hasta la que facturar.' },
+                non_billable: { message: 'Este proyecto es No facturable, así que no se factura.' },
+                no_source: { message: 'Vincula primero este proyecto a su pedido o a su contrato: el paso de facturación va en el plan de cobro de ese pedido o contrato.' },
+                o2c_off: { message: 'Del pedido al cobro está desactivado, así que no hay plan de cobro en el que facturar. Pide a un administrador que lo active.' },
+                nothing_to_bill: { message: 'No hay horas ni gastos facturables aprobados hasta el {{through}} que estén sin facturar.' },
+              },
+            },
+            CONFLICT: { message: 'No se pudo preparar la facturación y no se ha facturado nada: no queda ningún paso del plan de cobro y ninguna hora ni gasto se ha marcado como facturado. Inténtalo de nuevo.' },
+          },
+        },
       },
     },
     crm_project_task: {
@@ -291,7 +328,7 @@ export const esES: TranslationData = {
         },
         percent_complete: {
           label: 'Porcentaje completado',
-          help: 'Cuánto lleva hecho la tarea. Se pone en 100 cuando la tarea está Completada, y vuelve a 0 cuando sale de Completada.',
+          help: 'Cuánto lleva hecho la tarea. Siempre 100 en una tarea Completada y 0 en una No iniciada; entre medias, la cifra que usted indique. Vuelve a 0 cuando la tarea sale de Completada.',
         },
         actual_hours: { label: 'Horas reales' },
       },
@@ -557,6 +594,10 @@ export const esES: TranslationData = {
         cost_amount: { label: 'Coste' },
         bill_rate: { label: 'Tarifa de venta (por hora)' },
         bill_amount: { label: 'Importe facturable' },
+        crm_billing_milestone: {
+          label: 'Facturado en',
+          help: 'El paso del plan de cobro en el que se facturaron estas horas; lo rellena Preparar facturación en el proyecto.',
+        },
       },
       _views: {
         all_time_entries: { label: 'Todos los registros de horas' },
@@ -568,10 +609,17 @@ export const esES: TranslationData = {
         rates: { label: 'Coste y facturación' },
       },
     },
+    // The Project field it contributes to Order to Cash's plan step (hotcrm#2621).
+    crm_billing_milestone: {
+      fields: {
+        crm_project: { label: 'Proyecto', help: 'El proyecto que factura este paso. Preparar facturación lo rellena en el paso que crea.' },
+      },
+    },
     // The Project field it contributes to the expense module's objects (hotcrm#2556, hotcrm#2581).
     crm_expense: {
       fields: {
         crm_project: { label: 'Proyecto' },
+        crm_billing_milestone: { label: 'Facturado en', help: 'El paso del plan de cobro en el que se facturó este gasto; lo rellena Preparar facturación en el proyecto.' },
       },
     },
     crm_expense_report: {
@@ -686,6 +734,10 @@ export const esES: TranslationData = {
         billable_labor_sum: { label: 'Mano de obra facturable', description: 'El importe facturable del tiempo de los partes de horas aprobados; no incluye tiempo en borrador, enviado ni rechazado.' },
         billable_expense_sum: { label: 'Gastos facturables', description: 'El importe de los gastos aprobados marcados como facturables al cliente; no incluye los no facturables ni los sin aprobar.' },
         approved_to_bill_sum: { label: 'Aprobado para facturar', description: 'Billable Labor más Billable Expenses: trabajo y gastos facturables aprobados; las facturas se emiten en Order to Cash.' },
+        billed_labor_sum: { label: 'Mano de obra pasada a cobro', description: 'El tiempo facturable que Preparar facturación ha puesto en pasos del plan de cobro, a su tarifa de venta.' },
+        billed_expense_sum: { label: 'Gastos pasados a cobro', description: 'Los gastos facturables aprobados que Preparar facturación ha puesto en pasos del plan de cobro.' },
+        billed_sum: { label: 'Pasado a cobro', description: 'Billed Labor más Billed Expenses: la parte de Approved to Bill ya puesta en pasos del plan de cobro; las facturas y los cobros se registran en cada paso, en Order to Cash.' },
+        unbilled_sum: { label: 'Pendiente de pasar a cobro', description: 'Approved to Bill menos Billed: horas y gastos facturables aprobados que ninguna ejecución de Preparar facturación ha tomado aún.' },
       },
     },
     time_utilization: {
@@ -729,6 +781,10 @@ export const esES: TranslationData = {
         projects_by_status: { title: 'Proyectos por estado', description: 'Todos los proyectos, de Borrador a Cerrado' },
         hours_by_week: { title: 'Horas aprobadas por semana', description: 'Horas en partes de horas aprobados, y la parte facturable' },
         billable_share_by_person: { title: 'Parte facturable por persona', description: 'Horas aprobadas por persona y la parte facturada a clientes' },
+        approved_to_bill: { title: 'Aprobado para facturar', description: 'Horas y gastos facturables aprobados, todos los proyectos' },
+        billed: { title: 'Pasado a cobro', description: 'Puesto en pasos del plan de cobro por Preparar facturación' },
+        not_yet_billed: { title: 'Pendiente de pasar a cobro', description: 'Aprobado para facturar menos Pasado a cobro: lo que las próximas ejecuciones de Preparar facturación pueden tomar' },
+        billing_by_project: { title: 'Paso a cobro por proyecto', description: 'Aprobado para facturar, Pasado a cobro y Pendiente de pasar a cobro de cada proyecto con algo pendiente, primero lo que más queda' },
       },
     },
   },

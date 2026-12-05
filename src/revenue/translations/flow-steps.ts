@@ -28,6 +28,14 @@ export const RevenueFlowStepTranslations: TranslationBundle = {
           end: { label: '结束' },
         },
       },
+      quote_discount_approval: {
+        nodes: {
+          start: { label: '开始（折扣超线的报价单提交审核）' },
+          stamp_approved_discount: { label: '记录已批准折扣' },
+          back_to_draft: { label: '退回草稿' },
+          end: { label: '结束' },
+        },
+      },
       quote_expiration: {
         label: '报价单自动过期',
         nodes: {
@@ -43,6 +51,7 @@ export const RevenueFlowStepTranslations: TranslationBundle = {
           copy_lines: { label: '复制每一行' },
           check_stage: { label: '可推进到方案阶段？' },
           notify_owner: { label: '发送通知' },
+          check_copied: { label: '明细全部复制成功？' },
           end: { label: '结束' },
           update_opportunity: { label: '更新商机' },
         },
@@ -84,6 +93,14 @@ export const RevenueFlowStepTranslations: TranslationBundle = {
           end: { label: '終了' },
         },
       },
+      quote_discount_approval: {
+        nodes: {
+          start: { label: '開始（割引が基準を超える見積のレビュー提出時）' },
+          stamp_approved_discount: { label: '承認された割引率を記録' },
+          back_to_draft: { label: '下書きに戻す' },
+          end: { label: '終了' },
+        },
+      },
       quote_expiration: {
         label: '見積の自動失効',
         nodes: {
@@ -99,6 +116,7 @@ export const RevenueFlowStepTranslations: TranslationBundle = {
           copy_lines: { label: '各明細をコピー' },
           check_stage: { label: '提案に進められる？' },
           notify_owner: { label: '通知を送信' },
+          check_copied: { label: '明細をすべてコピーできた？' },
           end: { label: '終了' },
           update_opportunity: { label: '商談を更新' },
         },
@@ -140,6 +158,14 @@ export const RevenueFlowStepTranslations: TranslationBundle = {
           end: { label: 'Fin' },
         },
       },
+      quote_discount_approval: {
+        nodes: {
+          start: { label: 'Inicio (cotización con descuento sobre el límite enviada a revisión)' },
+          stamp_approved_discount: { label: 'Registrar el descuento aprobado' },
+          back_to_draft: { label: 'Volver a Borrador' },
+          end: { label: 'Fin' },
+        },
+      },
       quote_expiration: {
         label: 'Vencimiento automático de cotización',
         nodes: {
@@ -155,6 +181,7 @@ export const RevenueFlowStepTranslations: TranslationBundle = {
           copy_lines: { label: 'Copiar cada línea' },
           check_stage: { label: '¿Puede avanzar a propuesta?' },
           notify_owner: { label: 'Enviar notificación' },
+          check_copied: { label: '¿Se copiaron todas las líneas?' },
           end: { label: 'Fin' },
           update_opportunity: { label: 'Actualizar la oportunidad' },
         },

@@ -21,7 +21,7 @@ that act on them.
 
 ## Logging a call or a meeting
 
-Leads, contacts, accounts, opportunities and cases each carry three buttons:
+Leads, contacts, accounts, opportunities and cases each carry three actions:
 
 - **Log a Call** and **Log a Meeting** record something that already happened.
   The event is saved as **held**, and the people you name are added as its
@@ -35,6 +35,20 @@ Leads, contacts, accounts, opportunities and cases each carry three buttons:
 
 The event is linked to the record you started from, so it shows in that
 record's related lists and on the calendar views under **Events**.
+
+Each button also adds a one-line summary to that record's activity timeline: the
+subject, with the duration when you gave one. The summary is written in the
+organization's language (its Localization setting when one is set, otherwise
+the app's default language), never in the language of the person who clicked,
+because everyone who opens the record reads it. A language the app has no
+translation for gets the English text. The wording is picked when the entry is
+written: changing the language later does not rewrite entries that already exist.
+
+An event holds each contact, lead or user once as an attendee. Adding the same
+person to the same event again, however it is added, is refused with a message
+that names the person and the event. A person added once as a lead and once as
+a contact holds two attendee rows. An External attendee is only a typed name,
+so it is not checked for duplicates.
 
 ## Held events keep the activity clock honest
 
@@ -67,6 +81,13 @@ priority.
 
 **Complete** on a task marks it done and stamps the completion date. Your open
 tasks are in **My Work → My Tasks**.
+
+A task's **Progress (%)** follows its status on every save: a **Completed** task
+reads 100 and a **Not Started** task 0, also when only the progress is edited
+(the save goes through and the figure is put back). In between, the progress you
+enter stands. Reopening a completed task clears its completion date and sets the
+progress back to 0, unless the same save gives a new progress. The progress never
+changes the status.
 
 ## Choosing the deal
 

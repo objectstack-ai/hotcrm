@@ -31,6 +31,7 @@ export const BillingMilestone = ObjectSchema.create({
   label: 'Payment Plan',
   pluralLabel: 'Payment Plans',
   icon: 'flag',
+  color: 'green',
   description: 'One step of an account\'s collection plan, planned from an order or a contract: what is due, when, and how much of it is received',
 
   // Plan steps are account data (hotcrm#2557): whoever reads the account reads
@@ -80,10 +81,14 @@ export const BillingMilestone = ObjectSchema.create({
     crm_sales_order: Field.lookup('crm_sales_order', {
       label: 'Order',
       group: 'basic',
-      // No `dependsOn`, as the contract lookup has none: a `dependsOn` hides a
-      // value the order page's New prefills ("Select Account first") while the
-      // account is still empty, measured in the browser on hotcrm#2560. The
-      // pick fills the account; another account's order is refused on save.
+      // Scoped to the step's account (hotcrm#2753): the picker lists that
+      // account's orders, and the order page's Add lists only that account's
+      // steps not yet on an order. The order page's New seeds the account
+      // with the order (objectstack#37283, carried since 19.0.0-next.3), so
+      // the prefilled order is kept; without that seed a `dependsOn` hid it
+      // (hotcrm#2560). Picking the order still fills the account, and another
+      // account's order is still refused on save (`_row-stamp.ts`).
+      dependsOn: ['crm_account'],
       deleteBehavior: 'cascade',
       lookupAutofill: [
         { target: 'crm_account', source: 'crm_account', overwrite: true },
@@ -139,6 +144,7 @@ export const BillingMilestone = ObjectSchema.create({
       group: 'figures',
       scale: 2,
       readonly: true,
+      currencyConfig: { currencyMode: 'dynamic' },
       summaryOperations: {
         object: 'crm_payment',
         field: 'amount',
@@ -163,6 +169,27 @@ export const BillingMilestone = ObjectSchema.create({
     description: Field.textarea({
       label: 'Notes',
       group: 'basic',
+    }),
+
+    // Where the step came from (the maintainer's ruling B1 on hotcrm#2926,
+    // 2026-12-02): typed by a person, generated when its order was confirmed
+    // (`../flows/sales-order-confirmed-plan-step.flow.ts`), or written by a
+    // billing run of another module for what was delivered. This module's own
+    // field, so its flows ask it and never read another module's field:
+    // `../flows/sales-order-amount-plan-step.flow.ts` leaves a billing-run step
+    // as it is when the order's total changes, because its amount is the total
+    // of the rows billed on it. Nobody types it. A row from before it existed
+    // reads empty and is treated as typed by hand, as it was.
+    origin: Field.select({
+      label: 'Created From',
+      group: 'basic',
+      readonly: true,
+      options: [
+        { label: 'By Hand', value: 'manual', default: true },
+        { label: 'Order Confirmation', value: 'order_confirmation' },
+        { label: 'Billing Run', value: 'billing' },
+      ],
+      description: 'How the step was made: by hand, when its order was confirmed, or by a billing run for delivered work.',
     }),
   },
 

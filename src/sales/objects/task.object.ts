@@ -8,6 +8,10 @@ export const Task = ObjectSchema.create({
   label: 'Task',
   pluralLabel: 'Tasks',
   icon: 'check-square',
+  color: 'purple',
+  // The record header draws one button (#2720 item 3): Complete. Every other
+  // action of the task is in the header's ⋯ menu.
+  actionLayout: { record: { pinned: ['complete_task'] } },
   description: 'Activities and to-do items',
 
   // ADR-0090 D1/D7: OWD is an authored decision. Personal activity records.
@@ -330,6 +334,7 @@ export const Task = ObjectSchema.create({
       min: 0,
       max: 100,
       defaultValue: 0,
+      description: 'How far along the task is. Always 100 on a Completed task and 0 on a Not Started one; in between, the figure you give. Reopening a completed task sets it back to 0.',
     }),
     
     // No time tracking. `estimated_hours` / `actual_hours` were declared and

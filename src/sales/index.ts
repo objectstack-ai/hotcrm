@@ -104,7 +104,7 @@ export const createHotCrmAppStack = (
     manifest: {
       id: 'app.objectstack.hotcrm',
       namespace: 'crm',
-      version: '6.7.0',
+      version: '7.1.0',
       type: 'app',
       name: 'HotCRM',
       description: 'Leads, orders, projects, cash and expenses in one open-source business system. Six apps: Sales, Service, Marketing, Order to Cash, Project Delivery and Expenses. Order to Cash tracks orders, invoices and payments, and is not an accounting ledger. Change it with AI when your business changes. Let your own AI agents work in it with each user\'s permissions.',
@@ -120,6 +120,14 @@ export const createHotCrmAppStack = (
       // rc.3) moved the manifest and left this line behind (#728). Every package
       // of this artifact states the same protocol; `src/service/index.ts`
       // repeats it for the same reason.
+      //
+      // DELIBERATE LAG (#2860): the packages install 19.0.0-next.3, the first
+      // published cut carrying objectstack#38550, while the range stays
+      // `^19.0.0-next.2`: the staging and production runtimes are labelled
+      // 19.0.0-next.2 (framework 8a7e65b4, which carries #38550) and would refuse
+      // `^19.0.0-next.3`. Recorded in PROTOCOL_LAG in
+      // `test/docs-declared-versions.test.ts`; move the range when the runtimes'
+      // label moves.
       engines: { protocol: '^19.0.0-next.2' },
 
       /**

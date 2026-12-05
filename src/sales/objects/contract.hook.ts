@@ -8,12 +8,15 @@ import type { HookApi } from './_hook-api';
  *
  * - The contract's form, its order contract's value and Change
  *   (`contract_form_and_change`, hotcrm#2804).
- * - Validates `end_date` ≈ `start_date + contract_term_months`.
+ * - Refuses an `end_date` before `start_date` as such, then validates
+ *   `end_date` ≈ `start_date + contract_term_months`.
  * - On a write that files the signed copy (`signed_copy`): fills
  *   `signed_date` when it is empty (#2317).
  * - On `activated`: stamps `signed_date` (if missing) on the activating write
  *   itself, then promotes the account to `customer`. Renewal reminders are
  *   owned by the `contract_renewal` flow.
+ * - A person never deletes an Activated or Expired contract, administrators
+ *   included (`contract_delete_guard`, hotcrm#2875).
  */
 
 // NB: helpers used by handlers are declared INSIDE each handler — L2 hook
@@ -68,7 +71,7 @@ const contractFormAndChange: Hook = {
   description: "Hold the contract's form, keep a draft order contract's value on its order, and apply a Change to an activated contract.",
   refusals: {
     FORBIDDEN: {
-      message: 'An order contract is drafted from its order with Draft Contract. Choose Framework Contract or Other.',
+      message: 'An order contract is drafted from its order with Draft Contract. Choose Multi-Order Contract or Other.',
       status: 403,
     },
     RECORD_LOCKED: {
@@ -85,7 +88,7 @@ const contractFormAndChange: Hook = {
       message: 'A change needs a reason and the newly signed amendment.',
       status: 400,
       reasons: {
-        not_activated: { message: 'Change applies to an activated contract. A draft contract is edited directly.' },
+        not_activated: { message: 'Change applies only to an activated contract, and this contract is not activated.' },
         order_value: { message: "An order contract's value is not typed in a change: choose Update from Order to take the order's amount." },
       },
     },
@@ -144,7 +147,7 @@ const contractFormAndChange: Hook = {
     if (event === 'beforeInsert') {
       if (person && input.contract_form === 'order') {
         throw refuse(
-          'An order contract is drafted from its order with Draft Contract. Choose Framework Contract or Other.',
+          'An order contract is drafted from its order with Draft Contract. Choose Multi-Order Contract or Other.',
           'FORBIDDEN',
           403,
         );
@@ -192,7 +195,7 @@ const contractFormAndChange: Hook = {
     if (person && !backfilled && 'contract_form' in input && !same(input.contract_form, form)) {
       if (input.contract_form === 'order') {
         throw refuse(
-          'An order contract is drafted from its order with Draft Contract. Choose Framework Contract or Other.',
+          'An order contract is drafted from its order with Draft Contract. Choose Multi-Order Contract or Other.',
           'FORBIDDEN',
           403,
         );
@@ -251,7 +254,7 @@ const contractFormAndChange: Hook = {
 
     if (status !== 'activated' || ('status' in input && input.status !== 'activated')) {
       throw Object.assign(refuse(
-        'Change applies to an activated contract. A draft contract is edited directly.',
+        'Change applies only to an activated contract, and this contract is not activated.',
         'VALIDATION_FAILED',
         400,
       ), { reason: 'not_activated' });
@@ -305,6 +308,9 @@ const contractValidation: Hook = {
       message: 'Contract term ({{term}} months) does not match date range ({{calc}} months from {{start}} to {{end}}).',
       status: 400,
       params: ['term', 'calc', 'start', 'end'],
+      reasons: {
+        end_before_start: { message: 'The End Date ({{end}}) is before the Start Date ({{start}}). Choose an End Date after the Start Date.' },
+      },
     },
   },
   handler: async (ctx: HookContext) => {
@@ -354,6 +360,20 @@ const contractValidation: Hook = {
     const startDate = [input.start_date, previous?.start_date].find((v): v is string => typeof v === 'string' && v !== '');
     const endDate = [input.end_date, previous?.end_date].find((v): v is string => typeof v === 'string' && v !== '');
     const term = [input.contract_term_months, previous?.contract_term_months].find((v): v is number => typeof v === 'number' && !!v);
+
+    // Dates in the wrong order are said as such (hotcrm#2831), ahead of the
+    // term count, which would quote a negative month count instead. It refuses
+    // nothing new: the object's `end_after_start` rule refuses the same writes
+    // after this hook, and a term of at least one month never matches them.
+    if (startDate && endDate && endDate.slice(0, 10) < startDate.slice(0, 10)) {
+      const start = startDate.slice(0, 10);
+      const end = endDate.slice(0, 10);
+      throw Object.assign(refuse(
+        `The End Date (${end}) is before the Start Date (${start}). Choose an End Date after the Start Date.`,
+        'VALIDATION_FAILED',
+        400,
+      ), { reason: 'end_before_start', params: { start, end } });
+    }
 
     if (startDate && endDate && term) {
       const calc = monthsBetween(startDate, endDate);
@@ -452,4 +472,79 @@ const contractActivation: Hook = {
   },
 };
 
-export default [contractFormAndChange, contractValidation, contractSignedCopyDate, contractSignedDateStamp, contractActivation];
+/**
+ * An Activated or Expired contract is not deleted by hand (hotcrm#2875).
+ *
+ * Maintainer ruling on hotcrm#2862, contract half (「合同同样处理，另开
+ * PR」): no person deletes an Activated or Expired contract, administrators
+ * included. Deleting a signed contract took its record of what was agreed
+ * with it, cleared Contract on a framework contract's orders and removed
+ * those orders' payment-plan steps, with no status change and no warning.
+ * An Activated contract is terminated first (Activated → Terminated is on the
+ * status route) and a Terminated one may then be deleted; an Expired contract
+ * is final and stays on record. Draft, In Approval and Terminated contracts
+ * are deleted as before, by whoever holds delete on Contract (the System
+ * Administrator alone today).
+ *
+ * The #2761 / #2862 form: a delete with no person on it (the system's own,
+ * a seed) is not judged, and neither is the engine's cascade from the
+ * account (the #2078 rule), which carries `referentialCascadeDelete`; the
+ * account's own guard (`account_protection`) already refuses an account
+ * that still holds an Activated contract.
+ */
+const contractDeleteGuard: Hook = {
+  name: 'contract_delete_guard',
+  object: 'crm_contract',
+  events: ['beforeDelete'],
+  priority: 100,
+  description: 'Keep an Activated or Expired contract from being deleted by hand, administrators included; an activated one is terminated first.',
+  refusals: {
+    RECORD_LOCKED: {
+      message: 'Contract {{contract}} is Activated, so it cannot be deleted. Set its Status to Terminated first.',
+      status: 409,
+      params: ['contract'],
+      reasons: {
+        expired: { message: 'Contract {{contract}} is Expired, so it cannot be deleted: an expired contract stays on record.' },
+      },
+    },
+  },
+  handler: async (ctx: HookContext) => {
+    // The refusal envelope (#1075). Mirrored from `src/sales/objects/_refusal.ts` because a
+    // lowered body has no module scope and `extractHookBody` THROWS on an
+    // import; `test/refusal-envelope.test.ts` pins every copy against it.
+    function refuse(
+      message: string,
+      code: string,
+      status: number,
+      userMessage: string = message,
+    ): Error {
+      const err = new Error(message) as Error & {
+        code: string;
+        status: number;
+        userMessage: string;
+      };
+      err.code = code;
+      err.status = status;
+      err.userMessage = userMessage;
+      return err;
+    }
+    const person = Boolean(ctx.user?.id) && !ctx.session?.isSystem;
+    if (!person || ctx.referentialCascadeDelete === true) return;
+    const previous = (ctx.previous ?? {}) as Record<string, unknown>;
+    const was = typeof previous.status === 'string' ? previous.status : '';
+    if (was !== 'activated' && was !== 'expired') return;
+    // The contract's name is its title (#2746); a contract saved before the
+    // name existed is called by its number.
+    const named = typeof previous.name === 'string' && previous.name.trim() !== '';
+    const contract = String(named ? previous.name : previous.contract_number ?? '');
+    const sentence = was === 'activated'
+      ? `Contract ${contract} is Activated, so it cannot be deleted. Set its Status to Terminated first.`
+      : `Contract ${contract} is Expired, so it cannot be deleted: an expired contract stays on record.`;
+    throw Object.assign(refuse(sentence, 'RECORD_LOCKED', 409), {
+      reason: was === 'expired' ? 'expired' : undefined,
+      params: { contract },
+    });
+  },
+};
+
+export default [contractFormAndChange, contractValidation, contractSignedCopyDate, contractSignedDateStamp, contractActivation, contractDeleteGuard];

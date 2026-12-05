@@ -150,9 +150,6 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       },
     },
     _views: {
-      // The public Web-to-Lead form's heading (#2284): a form view carries a
-      // `title`, never a `label`, and `GET /forms/:slug` serves it translated.
-      web_to_lead: { title: 'Contáctenos' },
       all_leads: {
         label: 'Todos los Prospectos',
         emptyState: { title: 'Todavía no hay prospectos', message: 'Empiece creando su primer prospecto' },
@@ -185,9 +182,10 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       additional: { label: 'Información Adicional' },
       preferences: { label: 'Preferencias de Comunicación' },
       duplicates: { label: 'Gestión de Duplicados' },
-      // Nombres de sección del formulario público Web-to-Lead
-      // (`formViews.web_to_lead` en lead.view.ts, #1100). Los diálogos Nuevo y
-      // Editar leen los grupos de arriba (#2820), sin nombres propios.
+      // Nombres de sección del formulario público Web-to-Lead (el elemento
+      // `form` `crm_lead.web_to_lead`, src/sales/forms/lead.form.ts, #1100,
+      // #2843). Los diálogos Nuevo y Editar leen los grupos de arriba (#2820),
+      // sin nombres propios.
       tell_us_about_yourself: { label: 'Cuéntanos sobre ti' },
       about_your_company: { label: 'Sobre tu empresa' },
       how_can_we_help: {

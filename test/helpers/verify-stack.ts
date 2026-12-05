@@ -706,11 +706,15 @@ export async function runShippedHook(
   stack: VerifyStack,
   hook: Row,
   ctx: { event: string; input?: Row; previous?: Row; result?: Row; as?: string; object?: string; referentialCascadeDelete?: boolean; provenance?: Row },
+  // The host logger a body's `ctx.log` writes to (the `log` capability). Left
+  // out, the runtime discards the body's lines with one console note.
+  logger?: Row,
 ): Promise<Row> {
   const { source, capabilities } = extractHookBody(hook.handler, `hook '${String(hook.name)}'`);
   const bind = hookBodyRunnerFactory((shippedRunner ??= new QuickJSScriptRunner()), {
     ql: stack.kernel.getService('objectql') as never,
     appId: 'hotcrm',
+    ...(logger ? { logger: logger as never } : {}),
   });
   // `texts` travels with the hook as the artifact carries it: a lowered body
   // that asks `ctx.text(key)` is refused for a key the hook does not declare
@@ -756,3 +760,15 @@ export async function runShippedHook(
   });
   return input;
 }
+
+/**
+ * Move a Draft contract to Activated the way approval does (Draft → In
+ * Approval → Activated), as a system write carrying the signed copy Activated
+ * requires (#2317). A person may link an order only to an Activated
+ * multi-order contract (hotcrm#2917), so a fixture that links one by hand
+ * activates it first.
+ */
+export const activateContract = async (stack: VerifyStack, id: string, ownerId: string): Promise<void> => {
+  await systemUpdate(stack, 'crm_contract', { id, status: 'in_approval' });
+  await systemUpdate(stack, 'crm_contract', { id, status: 'activated', signed_copy: await committedFile(stack, ownerId) });
+};

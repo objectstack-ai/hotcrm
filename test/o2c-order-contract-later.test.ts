@@ -4,7 +4,7 @@ import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { SalesOrderContractFillFlow } from '../src/o2c/flows/sales-order-contract-fill.flow';
 import { o2cStack, appStack } from '../objectstack.composition';
-import { hotcrmStack, signUpPerson, committedFile, flowRuns, type Person } from './helpers/verify-stack';
+import { hotcrmStack, signUpPerson, committedFile, flowRuns, activateContract, type Person } from './helpers/verify-stack';
 
 /**
  * An order placed under a contract after its rows exist (hotcrm#2724, the
@@ -80,16 +80,21 @@ describe('on the booted stack', () => {
       name: `Later Order ${n}`, crm_account: account.id, crm_contact: contact.id, status: 'confirmed', order_date: '2026-10-01', payment_terms: 'net_15',
     }, as);
     // Activated, with the signed copy that state requires (#2317), when the
-    // admin made the account and so owns a file the admin can open; a draft
-    // otherwise. The figures sum the same either way.
+    // admin made the account and so owns a file the admin can open; else
+    // drafted, then activated by a system write. A person links an order only
+    // to an Activated multi-order contract (hotcrm#2917).
     // Each contract its own name: the history names a contract by its title (hotcrm#2746).
-    const contract = async (): Promise<Rec> => insert('crm_contract', {
-      crm_account: account.id, crm_contact: contact.id,
-      ...(as === admin
-        ? { status: 'activated', signed_copy: await committedFile(verify, String(account.created_by)) }
-        : { status: 'draft' }),
-      name: `Later Contract ${++named}`, contract_term_months: 12, start_date: '2026-01-01', end_date: '2026-12-31', contract_value: 50000,
-    });
+    const contract = async (): Promise<Rec> => {
+      const c = await insert('crm_contract', {
+        crm_account: account.id, crm_contact: contact.id,
+        ...(as === admin
+          ? { status: 'activated', signed_copy: await committedFile(verify, String(account.created_by)) }
+          : { status: 'draft' }),
+        name: `Later Contract ${++named}`, contract_term_months: 12, start_date: '2026-01-01', end_date: '2026-12-31', contract_value: 50000,
+      });
+      if (as !== admin) await activateContract(verify, String(c.id), String(account.created_by));
+      return c;
+    };
     return { account, order, contract };
   };
 

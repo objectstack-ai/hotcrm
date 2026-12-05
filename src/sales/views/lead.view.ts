@@ -5,10 +5,11 @@ import { defineView } from '@objectstack/spec/ui';
 /**
  * Lead Views
  *
- * The default list and its named list views, and the public Web-to-Lead
- * form. No internal record form (#2820): on 19 the New and Edit dialogs lay
- * the lead out by its field groups and follow the rules on its fields
- * (`lead.object.ts`), and a `form` here would steer nothing.
+ * The default list and its named list views. No internal record form
+ * (#2820): on 19 the New and Edit dialogs lay the lead out by its field
+ * groups and follow the rules on its fields (`lead.object.ts`), and a `form`
+ * here would steer nothing. The public Web-to-Lead form is a `form` item of
+ * its own (`src/sales/forms/lead.form.ts`, ADR-0159, #2843).
  */
 export const LeadViews = defineView({
   /**
@@ -111,7 +112,9 @@ export const LeadViews = defineView({
     // and are auto-injected into the menu. Do not add strings here: the legacy
     // rowActions surface only dispatches defined stack actions.
     // Built-in `exportOptions` covers CSV export; no export action needed.
-    bulkActions: ['create_campaign'],
+    // The selection bar offers Add to Campaign, which its action places at
+    // `selection` (protocol 19; #2860), and the built-in bulk Delete to a user
+    // who may delete leads.
     
     // Features
     pagination: { pageSize: 25, pageSizeOptions: [10, 25, 50, 100] },
@@ -329,84 +332,5 @@ export const LeadViews = defineView({
       },
     },
     
-  },
-
-  /**
-   * Named form views: the public Web-to-Lead form only.
-   *
-   * The record dialogs (New and Edit) open no form view on 19 (#2820); they
-   * follow the object's field groups. A named entry that is not shared
-   * publicly and that no `type: 'form'` action opens reaches no console
-   * surface, which is why the six layout showcases that used to sit here were
-   * deleted (#2725, the #2665 assessment rows 31-36). `web_to_lead` stays
-   * because its `sharing.publicLink` serves it.
-   */
-  formViews: {
-    /**
-     * PUBLIC / ANONYMOUS — "Web-to-Lead"
-     *
-     * Airtable-style public form hosted at `/forms/contact-us`. Embeddable
-     * via iframe on a marketing site. Guests can ONLY submit (insert) — the
-     * `guest_portal` profile denies read/edit/delete on `crm_lead`.
-     *
-     * Fields not on the form (status, lead_source, owner_id, rating) are stamped
-     * by the `lead_automation` hook in `lead.hook.ts` after a guest submission.
-     */
-    web_to_lead: {
-      type: 'simple',
-      // The heading a visitor reads (#2284). Translated under
-      // `objects.crm_lead._views.web_to_lead.title`, which `GET /forms/:slug`
-      // serves in the visitor's language; a form with no authored title has
-      // nothing to translate, so it showed English or the object name.
-      title: 'Contact Us',
-      data: {
-        provider: 'object',
-        object: 'crm_lead',
-      },
-      sections: [
-        {
-          name: 'tell_us_about_yourself',
-          label: 'Tell us about yourself',
-          columns: 2,
-          fields: [
-            { field: 'first_name', required: true },
-            { field: 'last_name',  required: true },
-            { field: 'email',      required: true, span: 'full' },
-            'phone',
-            'title',
-          ],
-        },
-        {
-          name: 'about_your_company',
-          label: 'About your company',
-          columns: 2,
-          fields: [
-            { field: 'company', required: true, span: 'full' },
-            'website',
-            'industry',
-            'number_of_employees',
-            'annual_revenue',
-          ],
-        },
-        {
-          name: 'how_can_we_help',
-          label: 'How can we help?',
-          columns: 1,
-          fields: [
-            {
-              field: 'description',
-              required: true,
-              placeholder: 'Briefly describe what you are looking for...',
-              helpText: 'A sales representative will get back to you within one business day.',
-            },
-          ],
-        },
-      ],
-      sharing: {
-        enabled: true,
-        allowAnonymous: true,
-        publicLink: '/forms/contact-us',
-      },
-    },
   },
 });

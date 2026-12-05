@@ -509,6 +509,13 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       description: '可打印的合同文档：签约方、期限、金额、计费、条款与签署栏。',
     },
   },
+  // `form` items (ADR-0159), keyed by the form's full name `OBJECT.KEY`. The
+  // public Web-to-Lead form's heading (#2284), which `GET /forms/:slug` serves
+  // translated. Its section headings are the object's `_sections` (D8: the
+  // object-level default, shared with the field groups on purpose).
+  forms: {
+    'crm_lead.web_to_lead': { title: '联系我们' },
+  },
   // Screen-flow copy (#1210, #1975). Keyed `flows.<flow>.label`,
   // `screens.<node>.title` and `screens.<node>.fields.<field>.{label,placeholder}`
   // — the keys `os lint`'s `i18n/missing-flow` names, read by the console's
@@ -539,9 +546,9 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       },
       screens: {
         result: {
-          title: '合同已起草',
-          description: '已根据订单 {{ orderRecord.order_number }} 起草一份合同草稿，并关联到这张订单。打开它，补全期限、日期和类型。',
-          fields: { contractLink: { label: '合同' } },
+          title: '合同已创建',
+          description: '已根据订单 {{ orderRecord.order_number }} 创建一份合同草稿，并关联到这张订单。合同已保存：关闭此窗口不会撤销。打开它，补全期限、日期和类型。',
+          fields: { contractLink: { label: '打开合同' } },
         },
       },
     },
@@ -585,6 +592,10 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       approvals: {
         manager_review: { label: '销售经理审核' },
         director_signoff: { label: '销售总监签批' },
+      },
+      // The save notice the submitter reads (#2398).
+      notices: {
+        notice_sent_for_approval: { message: '已将 {{ record.name }} 提交审批。审批有结果前，这个商机保持锁定。' },
       },
     },
     opportunity_qualification_approval: {
@@ -715,7 +726,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       label: '付款条款',
       options: {
         net_15: '15 天账期', net_30: '30 天账期', net_60: '60 天账期',
-        net_90: '90 天账期', due_on_receipt: '货到付款',
+        net_90: '90 天账期', due_on_receipt: '见票即付',
       },
     },
     related_to_type: {
@@ -899,7 +910,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
     },
     service_director: {
       label: '服务总监',
-      description: '服务管理层，只读：查看共享给服务总监的升级工单，以及工单背后的客户和联系人。',
+      description: '服务管理层：查看共享给服务总监的升级工单，以及工单背后的客户和联系人，并可移交自己能编辑的工单。',
     },
     system_admin: {
       label: '系统管理员',

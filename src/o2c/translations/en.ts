@@ -40,6 +40,15 @@ export const en: TranslationData = {
           label: 'Accepted Date',
           help: 'For a step paid on acceptance: the day the customer signed it off.',
         },
+        origin: {
+          label: 'Created From',
+          help: 'How the step was made: by hand, when its order was confirmed, or by a billing run for delivered work.',
+          options: {
+            manual: 'By Hand',
+            order_confirmation: 'Order Confirmation',
+            billing: 'Billing Run',
+          },
+        },
         received_amount: {
           label: 'Received',
         },
@@ -77,6 +86,9 @@ export const en: TranslationData = {
       label: 'Invoice',
       pluralLabel: 'Invoices',
       description: 'An invoice finance issued to an account, against its order or contract',
+      _validations: {
+        invoice_due_not_before_issue: { message: 'The Due Date ({{ record.due_date | date:iso }}) is before the Issue Date ({{ record.issue_date | date:iso }}). Enter a due date on or after the issue date.' },
+      },
       fields: {
         invoice_number: {
           label: 'Invoice Number',
@@ -159,6 +171,9 @@ export const en: TranslationData = {
       label: 'Payment',
       pluralLabel: 'Payments',
       description: 'Money an account paid: against a payment plan, an order, a contract, or none of them yet',
+      _validations: {
+        payment_amount_above_zero: { message: 'A payment\'s Amount must be more than 0.' },
+      },
       fields: {
         payment_number: {
           label: 'Payment Number',
@@ -243,11 +258,11 @@ export const en: TranslationData = {
         },
         unpaid_amount: {
           label: 'Unpaid',
-          help: 'The amount less what was received, never below 0.',
+          help: 'The Total Price (0 on a cancelled order) less what was received, never below 0.',
         },
         uninvoiced_amount: {
           label: 'Uninvoiced',
-          help: 'The amount less what was invoiced (issued invoices), never below 0.',
+          help: 'The Total Price (0 on a cancelled order) less what was invoiced (issued invoices), never below 0.',
         },
         plan_differs: {
           label: 'Payment Plan Differs',

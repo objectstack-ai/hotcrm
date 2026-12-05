@@ -14,7 +14,7 @@
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Manifest](https://img.shields.io/badge/manifest-app.objectstack.hotcrm-blueviolet)](src/sales/index.ts)
-[![Version](https://img.shields.io/badge/version-6.7.0-brightgreen)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-7.1.0-brightgreen)](CHANGELOG.md)
 [![Marketplace](https://img.shields.io/badge/marketplace-cloud.objectos.ai-orange)](https://cloud.objectos.ai)
 
 [文档](https://hotcrm.com/zh-Hans/docs) · [应用市场](https://cloud.objectos.ai) · [English](https://github.com/objectstack-ai/hotcrm/blob/main/README.md)
@@ -64,15 +64,15 @@
 <!-- section:screenshots -->
 ## 截图
 
-每个应用一张，在 ObjectStack 18.5.0 上从全新数据库加载内置示例数据和演示团队（`pnpm demo:staff`）后截取。
+每个应用一张，在 ObjectStack 18.5.0（订单与回款一张为 19.0.0-next.3）上从全新数据库加载内置示例数据和演示团队（`pnpm demo:staff`）后截取。
 
 | 销售：销售订单及订单行 | 服务：客服工单 |
 | --- | --- |
 | ![已确认的销售订单：所属客户、总金额、下单日期与发货状态，以及列出产品、数量、单价、折扣和行合计的订单行页签。](https://raw.githubusercontent.com/objectstack-ai/hotcrm/main/assets/screenshots/hotcrm/sales-order/zh-Hans.png) | ![处理中的高优先级工单：SLA 到期时间、负责人、客户、客户影响与初步分诊说明，以及升级和关闭操作。](https://raw.githubusercontent.com/objectstack-ai/hotcrm/main/assets/screenshots/hotcrm/case-detail/zh-Hans.png) |
 
-| 营销：营销活动生命周期与投资回报率 | 订单与回款：发票与回款 |
+| 营销：营销活动生命周期与投资回报率 | 订单与回款：按合同开具的发票 |
 | --- | --- |
-| ![包含生命周期阶段、日程、预算、收入和投资回报率的营销活动记录。](https://raw.githubusercontent.com/objectstack-ai/hotcrm/main/assets/screenshots/hotcrm/campaign-detail/zh-Hans.png) | ![部分回款的发票：金额、到期日、未收余额、所属合同、回款节点，以及已收到的回款。](https://raw.githubusercontent.com/objectstack-ai/hotcrm/main/assets/screenshots/hotcrm/invoice-payments/zh-Hans.png) |
+| ![包含生命周期阶段、日程、预算、收入和投资回报率的营销活动记录。](https://raw.githubusercontent.com/objectstack-ai/hotcrm/main/assets/screenshots/hotcrm/campaign-detail/zh-Hans.png) | ![已开具的发票：所属客户、所开票的合同、开票日期、到期日、状态与金额，旁边是它的动态记录。](https://raw.githubusercontent.com/objectstack-ai/hotcrm/main/assets/screenshots/hotcrm/invoice-payments/zh-Hans.png) |
 
 | 项目交付：甘特图上的项目计划 | 费用报销：费用报销单及其费用明细 |
 | --- | --- |
@@ -102,12 +102,14 @@ pnpm dev
 
 打开 <http://localhost:4001/_console/>，用 `admin@objectos.ai` / `admin123` 登录，这是开发服务器在空数据库上创建的管理员。示例数据在首次启动时加载；在第二个终端运行 `pnpm demo:staff` 可加入演示团队。
 
+在平台能指定写入哪种语言的示例数据之前（objectstack#39021），本机第一次启动总是写入**英文**示例数据，不论你使用什么语言。之后把组织语言改成中文也不会把它翻译过来：重启不会写入任何新数据。想要中文示例数据，请从应用市场把 HotCRM 安装到**默认语言**（**系统设置 → 本地化**）已经是简体中文的组织里。在英文示例数据上重新加载示例数据不会替换它，而是把中文记录写在英文记录旁边。
+
 <!-- section:customize -->
 ## 用 AI 定制
 
 定义就是应用。对象和字段、规则、界面、流程、权限和翻译都是 `src/` 下的类型化元数据：在那里改一个字段，数据表、API 和界面随之一起变，没有第二套应用需要同步。像 Claude Code 这样的 AI 编程智能体在你的仓库副本里写下这次改动，`pnpm validate` 在发布前按平台的 schema 检查它。
 
-目前这份定义包含 **38 个业务对象**、**56 个动作**、**50 个流程**、**7 个仪表盘**、**11 个数据集**和 **18 个岗位**，支持 **4 种语言**（en、zh-CN、es-ES、ja-JP）。
+目前这份定义包含 **38 个业务对象**、**57 个动作**、**52 个流程**、**7 个仪表盘**、**11 个数据集**和 **18 个岗位**，支持 **4 种语言**（en、zh-CN、es-ES、ja-JP）。
 
 HotCRM 构建在 [ObjectStack](https://github.com/objectstack-ai/objectstack) 之上：这个开源平台把一份业务定义同时运行为数据库、API、界面和智能体工具。[定制与扩展](https://hotcrm.com/zh-Hans/docs/developers/customize-and-extend) 演示了一次改动的全过程。
 

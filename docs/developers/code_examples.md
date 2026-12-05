@@ -2,7 +2,7 @@
 
 > Examples that match the current single-app HotCRM repository.
 
-HotCRM metadata is registered from `src/` by four package stacks — the app package's, built in [`objectstack.composition.ts`](../../objectstack.composition.ts) from the sales barrels, and one per module: [`src/service/index.ts`](../../src/service/index.ts), [`src/revenue/index.ts`](../../src/revenue/index.ts) and [`src/marketing/index.ts`](../../src/marketing/index.ts) — which [`objectstack.config.ts`](../../objectstack.config.ts) composes into one artifact. File names use the ObjectStack suffix convention: `.object.ts`, `.hook.ts`, `.actions.ts`, `.flow.ts`, `.skill.ts`, `.view.ts`, `.page.ts`, `.dashboard.ts`, and `.report.ts`.
+HotCRM metadata is registered from `src/` by seven package stacks — the app package's, built in [`objectstack.composition.ts`](../../objectstack.composition.ts) from the sales barrels, and one per module: [`src/service/index.ts`](../../src/service/index.ts), [`src/revenue/index.ts`](../../src/revenue/index.ts), [`src/marketing/index.ts`](../../src/marketing/index.ts), [`src/o2c/index.ts`](../../src/o2c/index.ts), [`src/expense/index.ts`](../../src/expense/index.ts) and [`src/psa/index.ts`](../../src/psa/index.ts) — which [`objectstack.config.ts`](../../objectstack.config.ts) composes into one artifact. File names use the ObjectStack suffix convention: `.object.ts`, `.hook.ts`, `.actions.ts`, `.flow.ts`, `.skill.ts`, `.view.ts`, `.page.ts`, `.dashboard.ts`, and `.report.ts`.
 
 ## Define An Object
 
@@ -86,7 +86,7 @@ const warrantyHook: Hook = {
 export default warrantyHook;
 ```
 
-Register it by re-exporting it from its package's `objects/hooks.ts` and adding it to that package's hook list: `appHooks` in `objectstack.composition.ts` for sales, revenue and marketing, `serviceHooks` in `src/service/index.ts` for the service module. Each list is what its package's `defineStack({ hooks })` receives.
+Register it by re-exporting it from its package's `objects/hooks.ts` and adding it to that package's hook list: `appHooks` in `objectstack.composition.ts` for sales, and for a module the hooks list its own `src/<module>/index.ts` exports (`serviceHooks`, `revenueHooks`, `marketingHooks`, `o2cHooks`, `expenseHooks`, `psaHooks`). Each list is what its package's `defineStack({ hooks })` receives.
 
 ## Add An Action
 
@@ -153,18 +153,18 @@ export const AddLeadsToCampaignAction: Action = {
 };
 ```
 
-Export actions from `src/*/actions/index.ts` so the owning package's stack registers them — `objectstack.composition.ts` merges the app package's action barrels, and `src/service/index.ts` names the service module's.
+Export actions from `src/*/actions/index.ts` so the owning package's stack registers them — `objectstack.composition.ts` merges the app package's action barrels, and each module's `src/<module>/index.ts` names that module's.
 
 ### Bulk actions: how a multi-row selection reaches the body
 
-An action does not decide on its own whether it runs once per selected row or
-once for the whole selection. **The list view does**, and the two declarations
-are different dispatch contracts — not two spellings of one thing. Declare the
-one whose shape your body is written for.
+Whether an action runs once per selected row or once for the whole selection
+is decided by **where it is declared**, and the two declarations are different
+dispatch contracts — not two spellings of one thing. Declare the one whose
+shape your body is written for.
 
-| View declaration | Dispatches | Each call carries | Body reads |
+| Declaration | Dispatches | Each call carries | Body reads |
 |:---|:---|:---|:---|
-| `bulkActions: ['add_leads_to_campaign']` (bare string) | once **per selected row** — N rows, N requests | that row's `recordId`, **no** selection array | `ctx.recordId` |
+| `locations: ['selection']` on the action (protocol 19; a list view's `bulkActions` list until then) | once **per selected row** — N rows, N requests, on the selection bar of every grid view of the object | that row's `recordId`, **no** selection array | `ctx.recordId` |
 | `bulkActionDefs: [{ name: 'add_leads_to_campaign', operation: 'custom', execution: 'aggregate' }]` | **once** for the whole selection | every selected id in `params._selectedIds`, **no** `recordId` | `input._selectedIds` |
 
 The body above handles both, which is why it reads `_selectedIds` first and
@@ -219,12 +219,12 @@ system-elevated, so an aggregate body that writes each row skips the caller's
 permissions and approval locks, and the selection bar can only report its one
 rejection as N failures. `mass_update_stage` was built that way and was rebuilt
 as a declared write (#2586): `operation: 'update'`, `execution: 'perRecord'`, no
-body, wired by `bulkActions: ['mass_update_stage']`. The platform writes the
+body, placed at `locations: ['selection']`. The platform writes the
 collected params to each row as the caller, and the bar counts and explains
 each row.
 
-`create_campaign` in `src/sales/actions/lead.actions.ts` is the other contract — bare
-string, per-record fan-out — and it has no body at all: it is a `type: 'flow'` action, so
+`create_campaign` in `src/sales/actions/lead.actions.ts` is the other contract — placed at
+`selection`, per-record fan-out — and it has no body at all: it is a `type: 'flow'` action, so
 each row's call starts the `campaign_lead_member_enroll` flow with that row's `recordId`
 handed over as the flow's `leadId` input (`recordIdParam`).
 
@@ -276,7 +276,7 @@ export const WarrantyExpirationFlow: Flow = {
 };
 ```
 
-Export flows from `src/*/flows/index.ts`. Record-change flows require the `triggers` capability, which every package carrying such flows declares in its own `requires` (`src/sales/index.ts`, `src/service/index.ts`) — `defineStack` checks it per package.
+Export flows from `src/*/flows/index.ts`. Record-change flows require the `triggers` capability, which every package carrying such flows declares in its own `requires` (the package's manifest: `src/sales/index.ts` or the module's `src/<module>/index.ts`) — `defineStack` checks it per package.
 
 ## Add An AI Skill
 

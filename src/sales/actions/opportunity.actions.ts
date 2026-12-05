@@ -114,10 +114,9 @@ export const CloneOpportunityAction: Action = {
  * rule 2); the declared write uses the rules themselves (objectstack#25468
  * ruled this route for record writes).
  *
- * ONE CALL PER ROW (`execution: 'perRecord'`), wired by the bare-string
- * `bulkActions: ['mass_update_stage']` on each opportunity grid list
- * (`src/sales/views/opportunity.view.ts`). The selection bar dispatches each
- * row on its own, so its result dialog counts what moved and prints each
+ * ONE CALL PER ROW (`execution: 'perRecord'`), placed by its `selection`
+ * location on the selection bar of every opportunity grid view (protocol 19,
+ * objectstack#36496; #2860). The selection bar dispatches each row on its own, so its result dialog counts what moved and prints each
  * refusal against its own row (#2587). The summary is the console's own, in
  * the reader's language (#2588): this action writes no sentence of its own.
  *
@@ -127,8 +126,8 @@ export const CloneOpportunityAction: Action = {
  * param's options are the stage field's own `kind: 'open'` options, and the
  * params gate refuses any other value from every caller (REST and MCP too).
  *
- * Headless (`locations: []`): drawn only on the selection bar. A declared write
- * may not sit in `list` (no current record there), and the record page
+ * `selection` only: drawn on the selection bar and nowhere else. A declared
+ * write may not sit in `list` (no current record there), and the record page
  * moves a stage through its own path and edit form.
  */
 export const MassUpdateStageAction: Action = {
@@ -138,7 +137,7 @@ export const MassUpdateStageAction: Action = {
   icon: 'layers',
   operation: 'update',
   execution: 'perRecord',
-  locations: [],
+  locations: ['selection'],
   visible: P`current_user.can('crm_opportunity', 'edit')`,
   params: [
     {

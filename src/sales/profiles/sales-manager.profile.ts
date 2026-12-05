@@ -34,7 +34,8 @@ export const SalesManagerProfile = {
     crm_expense_standard: EXPENSE_STANDARD_READ, // every standard, read (hotcrm#2616)
     // `allowTransfer` on the objects this set holds `modifyAllRecords` on —
     // the sales book a manager reassigns — plus `crm_forecast`, which kept it
-    // when #2277 narrowed Modify All there. Canonical note in
+    // when #2277 narrowed Modify All there, and `crm_contract` (#2697), which
+    // a manager edits through its account. Canonical note in
     // `src/sales/profiles/index.ts`.
     // `allowExport` where an export surface exists — canonical note in
     // `src/sales/profiles/index.ts`. A manager owns the number, so the pipeline and
@@ -56,7 +57,9 @@ export const SalesManagerProfile = {
     // scope; `requires: ['hierarchy-security']` stays declared (#1378 ruling).
     // `allowDelete: false` must keep holding; `modifyAllRecords: false` keeps
     // this off the super-user bypass. `test/contract-write-depth.test.ts`.
-    crm_contract:    { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: false, viewAllRecords: true,  modifyAllRecords: false },
+    // `allowTransfer` (#2697): the manager reassigns a contract (Change Owner)
+    // on the same reach as the edit.
+    crm_contract:    { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: false, viewAllRecords: true,  modifyAllRecords: false, allowTransfer: true },
     crm_product:     { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: false, viewAllRecords: true,  modifyAllRecords: false },
     // Price books (#2313): the same shape as the catalogue above. A manager
     // creates a book (a partner tier, a promotion) and edits the books they own;

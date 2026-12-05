@@ -112,5 +112,6 @@ describe('the toast\'s claim holds when it is shown', () => {
     // Read at once, with no wait: the toast is shown when the door answers.
     expect(await verify.rows('crm_sales_order', { crm_quote: id })).toHaveLength(1);
     expect(await verify.rows('crm_contract', { crm_account: account })).toHaveLength(0);
-  });
+    // Own budget (hotcrm#2855): four hooked inserts, the first one cold, two updates and the action; no wait or poll. 1.8-2.2 s locally, 5.3 s on a loaded CI shard.
+  }, 15_000);
 });

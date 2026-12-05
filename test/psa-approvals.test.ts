@@ -124,7 +124,8 @@ const expectSubmissionRefused = async (expenseId: string, why: Refusal): Promise
     (e: Error) => e.message,
   );
   expect(refusal).toContain(REASON[RULE[why]]);
-  expect(refusal).toContain('It stays in Draft in My Reports, with its expenses on it. No report was submitted.');
+  // One line per sentence, from the actions' refusal catalogue (hotcrm#2759).
+  expect(refusal).toContain('No report was submitted.\nA report that was not submitted stays in Draft in My Reports, with its expenses on it.');
   const reportId = String((await row('crm_expense', expenseId)).crm_expense_report ?? '');
   expect(reportId, 'the report is kept as a draft').not.toBe('');
   await expectStillDraft(reportId);
@@ -680,17 +681,22 @@ describe('an expense report is not submitted on a locked, closed or cancelled pr
     await make(bad.id, why);
 
     const res = await click('crm_expense', action, { params }, 'zh-CN');
-    expect(res.status, 'never a success while one report was not submitted').toBe(400);
+    // A 409 CONFLICT since hotcrm#2759: the reports were written and some
+    // went on, which the selection's own refusal (400, nothing written) is not.
+    expect(res.status, 'never a success while one report was not submitted').toBe(409);
     const body = (await res.json()) as Rec;
     expect(body.success).toBe(false);
-    expect(body.error.code).toBe('VALIDATION_FAILED');
+    expect(body.error.code).toBe('CONFLICT');
 
     const refused = await reportOf(onBad.id);
     const number = String((await row('crm_expense_report', refused.id)).report_number);
-    expect(body.error.message).toBe(
-      `Expense report ${number} was not submitted: ${REASON_ZH[RULE[why]]!.message} `
-      + 'It stays in Draft in My Reports, with its expenses on it. 2 other reports were submitted.',
-    );
+    // Every sentence in the caller's language (hotcrm#2759), the rule's own
+    // reason inside the first.
+    expect(body.error.message).toBe([
+      `报销单${number}未提交：${REASON_ZH[RULE[why]]!.message}`,
+      '另有 2 张报销单已提交。',
+      '未提交的报销单保留为草稿，费用仍在其中，可在「我的报销单」中查看。',
+    ].join('\n'));
     await expectStillDraft(refused.id);
     expect((await row('crm_expense', onBad.id)).status).toBe('draft');
     expect(await flowRuns(verify, 'expense_report_project_approval', refused.id), 'the flow never started').toEqual([]);

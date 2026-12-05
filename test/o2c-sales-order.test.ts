@@ -9,7 +9,7 @@ import { ContractAccountExtensions, SalesOrderExtensions } from '../src/o2c/exte
 import { InvoiceImportMapping, PaymentImportMapping } from '../src/o2c/mappings';
 import { BillingMilestoneViews, InvoiceViews, PaymentViews } from '../src/o2c/views';
 import { SalesOrder } from '../src/sales/objects/sales_order.object';
-import { hotcrmStack, signUpPerson, type Person } from './helpers/verify-stack';
+import { hotcrmStack, signUpPerson, systemInsert, type Person } from './helpers/verify-stack';
 
 /**
  * Order to Cash step B3 (REQ-0010 rules 4–5, hotcrm#2560): plan steps,
@@ -49,11 +49,25 @@ describe('the shape', () => {
     expect(field.required ?? false).toBe(false);
     expect(field.storage?.notNull ?? false, 'a new column, nullable').toBe(false);
     expect(field.group).toBe((object.fields.crm_contract as Rec).group);
-    expect(field.dependsOn, 'as the contract lookup: a dependsOn hides the order the order page prefills').toBe((object.fields.crm_contract as Rec).dependsOn);
     expect(field.lookupAutofill).toContainEqual({ target: 'crm_account', source: 'crm_account', overwrite: true });
     expect(field.deleteBehavior, 'as the contract lookup on the same object').toBe((object.fields.crm_contract as Rec).deleteBehavior);
     expect(field.deleteBehavior).toBe(onDelete);
     expect(field.relatedListColumns, 'the tab on the order page').toBeDefined();
+  });
+
+  // hotcrm#2753: the order page's Add on the Payment Plans and Invoices tabs
+  // listed every account's rows that name no order. The console scopes that
+  // Add by the relationship lookup's `dependsOn` (objectstack#36707), and the
+  // tab's New seeds the `dependsOn` value from the order (objectstack#37283),
+  // so the prefilled order is kept. Measured in the browser on 19.0.0-next.3:
+  // Add asks `[[crm_sales_order,is_empty],[crm_account,equals,ACCOUNT]]`.
+  // The Payments tab followed in hotcrm#2909, measured the same way.
+  it.each([
+    ['crm_billing_milestone', BillingMilestone],
+    ['crm_invoice', Invoice],
+    ['crm_payment', Payment],
+  ] as const)('%s: the order lookup is scoped to the account, so the order page\'s Add lists only that account\'s rows', (_name, object) => {
+    expect((object.fields.crm_sales_order as Rec).dependsOn).toEqual(['crm_account']);
   });
 
   it('the three list views show the order', () => {
@@ -233,7 +247,9 @@ describe('on the booted stack', () => {
     });
 
     it('the due date reads the contract\'s terms before the order\'s', async () => {
-      const order = await insert('crm_sales_order', {
+      // Wayne's contract is In Approval, which a person may not link an order
+      // to (hotcrm#2917): the link is a system write, as an import.
+      const order = await systemInsert(verify, 'crm_sales_order', {
         name: `Wayne call-off ${++k}`, crm_account: wayne.crm_account, crm_contract: wayne.id, status: 'draft', order_date: '2026-10-01', payment_terms: 'net_15',
       });
       const i = await insert('crm_invoice', { invoice_number: `INV-FW-${++k}`, crm_sales_order: order.id, issue_date: '2026-10-01', amount: 1 });
@@ -260,6 +276,19 @@ describe('on the booted stack', () => {
       await refusedNaming(insert('crm_payment', {
         crm_sales_order: globex.id, crm_contract: wayne.id, payment_date: '2026-10-01', amount: 1,
       }), String(globex.order_number), String(wayne.contract_number), 'different accounts');
+    });
+
+    // hotcrm#2831 item 4: the user picked a plan step, so the refusal names
+    // the step, never the order the step carries.
+    it('a payment picking another account\'s plan step, naming the step and not its order', async () => {
+      const [s] = await verify.rows('crm_billing_milestone', { crm_sales_order: globex.id });
+      expect(s, 'fixture: Globex\'s order carries a plan step').toBeTruthy();
+      const err = (await insert('crm_payment', {
+        crm_account: wayne.crm_account, crm_billing_milestone: s!.id, payment_date: '2026-10-01', amount: 1,
+      }).then(() => null, (e: unknown) => e)) as Rec | null;
+      expect(err).toMatchObject({ code: 'VALIDATION_FAILED', status: 400 });
+      expect(String(err!.userMessage)).toBe(`${s!.name} belongs to another account. Choose a payment plan of this payment's account.`);
+      expect(String(err!.userMessage)).not.toContain(String(globex.order_number));
     });
 
     it('control: the order\'s own contract and account pass', async () => {

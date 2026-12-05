@@ -1,6 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { ObjectSchema, Field } from '@objectstack/spec/data';
+import { P } from '@objectstack/spec';
 
 /**
  * Invoice — the record of an invoice finance issued (REQ-0007, plan *The data
@@ -24,12 +25,19 @@ import { ObjectSchema, Field } from '@objectstack/spec/data';
  *
  * An invoice cancelled or fully credited at the source is set `cancelled` and
  * leaves every figure: Invoiced counts `issued` rows only.
+ *
+ * Its number is issued once per account (hotcrm#2830): a second `issued`
+ * invoice with the same Invoice Number on the same account is refused by
+ * `invoice_number_unique` (`invoice.hook.ts`), and a cancelled invoice's
+ * number may be issued again. A hook, not an index: the spec retired the
+ * partial index at protocol 17, so no index can say "issued rows only".
  */
 export const Invoice = ObjectSchema.create({
   name: 'crm_invoice',
   label: 'Invoice',
   pluralLabel: 'Invoices',
   icon: 'receipt',
+  color: 'green',
   description: 'An invoice finance issued to an account, against its order or contract',
 
   // Whoever reads the account reads its invoices (ADR-0055; through the
@@ -52,6 +60,7 @@ export const Invoice = ObjectSchema.create({
   ],
 
   fields: {
+    // Issued once per account (`invoice_number_unique`, hotcrm#2830).
     invoice_number: Field.text({
       label: 'Invoice Number',
       group: 'basic',
@@ -82,10 +91,14 @@ export const Invoice = ObjectSchema.create({
     crm_sales_order: Field.lookup('crm_sales_order', {
       label: 'Order',
       group: 'basic',
-      // No `dependsOn`, as the contract lookup has none: a `dependsOn` hides a
-      // value the order page's New prefills ("Select Account first") while the
-      // account is still empty, measured in the browser on hotcrm#2560. The
-      // pick fills the account; another account's order is refused on save.
+      // Scoped to the step's account (hotcrm#2753): the picker lists that
+      // account's orders, and the order page's Add lists only that account's
+      // invoices not yet on an order. The order page's New seeds the account
+      // with the order (objectstack#37283, carried since 19.0.0-next.3), so
+      // the prefilled order is kept; without that seed a `dependsOn` hid it
+      // (hotcrm#2560). Picking the order still fills the account, and another
+      // account's order is still refused on save (`_row-stamp.ts`).
+      dependsOn: ['crm_account'],
       deleteBehavior: 'restrict',
       lookupAutofill: [
         { target: 'crm_account', source: 'crm_account', overwrite: true },
@@ -195,6 +208,7 @@ export const Invoice = ObjectSchema.create({
       hidden: true,
       scale: 2,
       readonly: true,
+      currencyConfig: { currencyMode: 'dynamic' },
       summaryOperations: {
         object: 'crm_payment',
         field: 'amount',
@@ -261,6 +275,26 @@ export const Invoice = ObjectSchema.create({
       readonly: true,
     }),
   },
+
+  validations: [
+    {
+      // An invariant (AGENTS.md rule 7, hotcrm#2830): an invoice is never due
+      // before it is issued. A row stored with the dates the wrong way round
+      // before this rule is refused on its next save until they are
+      // corrected. A due date filled from the payment terms (`invoice_figures`)
+      // is the issue date or later, so it never trips this. `cross_field` so
+      // the refusal sits on Due Date, the date a person corrects.
+      // The dates render `date:iso`, the day as stored: the platform's other
+      // date styles read the day as UTC midnight and format it in the
+      // server's zone, which names the day before west of UTC.
+      name: 'invoice_due_not_before_issue',
+      type: 'cross_field',
+      severity: 'error',
+      fields: ['due_date', 'issue_date'],
+      message: 'The Due Date ({{ record.due_date | date:iso }}) is before the Issue Date ({{ record.issue_date | date:iso }}). Enter a due date on or after the issue date.',
+      condition: P`has(record.due_date) && record.due_date != null && !isBlank(record.due_date) && has(record.issue_date) && record.issue_date != null && !isBlank(record.issue_date) && record.due_date < record.issue_date`,
+    },
+  ],
 
   indexes: [
     { fields: ['crm_contract'] },

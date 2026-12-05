@@ -222,6 +222,12 @@ const quoteValidation: Hook = {
         // frozen quote, only user changes to business fields.
         const SYSTEM_FIELDS = new Set([
           'id', 'owner_id', 'created_at', 'updated_at', 'created_by', 'updated_by', 'space_id', 'organization_id', 'org_id', 'version',
+          // The platform's roll-up of the lines (`Field.summary`, #2751): no
+          // person writes it, and the platform recomputes it, as the caller,
+          // when a line goes — which on a settled quote happens only when the
+          // quote itself is deleted and its lines cascade first. Refusing it
+          // here made that delete fail (`test/quote-line-freeze.test.ts`).
+          'max_line_discount',
         ]);
         // ⚠️ `violating` rather than `changed`: the three freeze guards share
         // one reference-cleanup predicate verbatim, and a shared block can only

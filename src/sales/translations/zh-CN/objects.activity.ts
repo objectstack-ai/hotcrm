@@ -80,7 +80,10 @@ export const activity: Record<string, ObjectTranslationData> = {
       recurrence_end_date: { label: '重复结束日期' },
       is_completed: { label: '是否完成' },
       is_overdue: { label: '是否逾期' },
-      progress_percent: { label: '进度（%）' },
+      progress_percent: {
+        label: '进度（%）',
+        help: '这项任务完成了多少。已完成的任务始终为 100，未开始的任务始终为 0，其间是你填的数字。重新打开已完成的任务时归 0。',
+      },
       priority_rank: { label: '优先级排序' },
       reminder_sent: { label: '提醒已发送' },
       automation_key: { label: '自动化标识', help: '创建此任务的自动化。由该自动化写入，请勿编辑。' },

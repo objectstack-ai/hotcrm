@@ -11,6 +11,7 @@ import { ServiceDashboard } from './dashboards/index.js';
 import { ServiceApp, SALES_REP } from './apps/index.js';
 import { CrmServiceManual } from './books/index.js';
 import { CaseDataset } from './datasets/index.js';
+import { WebToCaseForm } from './forms/index.js';
 import { ServiceEmailTemplates } from './email-templates/index.js';
 import {
   CaseEscalationFlow, EscalateCaseFlow, CloseCaseFlow,
@@ -136,7 +137,7 @@ export const createHotCrmServiceStack = (
     // own. Bump it with the app package's and `package.json` —
     // `test/docs-declared-versions.test.ts` holds all three, and the range
     // below, to one value.
-    version: '6.7.0',
+    version: '7.1.0',
     type: 'module',
     description: 'HotCRM support module — cases, knowledge articles, and the SLA surface.',
     // The same protocol as the app package (ADR-0087 handshake); bump it with
@@ -144,7 +145,7 @@ export const createHotCrmServiceStack = (
     // exactly as the app's is.
     engines: { protocol: '^19.0.0-next.2' },
     // The App package this module extends.
-    dependencies: { 'app.objectstack.hotcrm': '^6.7.0' },
+    dependencies: { 'app.objectstack.hotcrm': '^7.1.0' },
 
     /**
      * The one entry this module puts into the Sales app (ADR-0029 D7): a
@@ -181,6 +182,8 @@ export const createHotCrmServiceStack = (
   apps: [ServiceApp],
   hooks: serviceHooks,
   views: [CaseViews, KnowledgeArticleViews],
+  // The public Web-to-Case form, a `form` item (ADR-0159, #2843).
+  forms: [WebToCaseForm],
   flows: serviceFlows,
   actions: [
     EscalateCaseAction, CloseCaseAction, ReopenCaseAction,

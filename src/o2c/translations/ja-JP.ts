@@ -54,6 +54,11 @@ export const jaJP: TranslationData = {
         },
       },
     },
+    invoice_number_unique: {
+      refusals: {
+        DUPLICATE_VALUE: { message: '請求書 {{ number }} はすでに {{ account }} に発行されています。その請求書を開くか、番号を再発行する前に取り消してください。' },
+      },
+    },
     invoice_plan_step_guard: {
       refusals: {
         VALIDATION_FAILED: {
@@ -110,6 +115,15 @@ export const jaJP: TranslationData = {
           label: '検収日',
           help: '検収時払いのステップ：顧客が検収した日。',
         },
+        origin: {
+          label: '作成元',
+          help: 'このステップの作成方法：手入力、受注確定時の自動作成、または納品済み作業の請求処理。',
+          options: {
+            manual: '手入力',
+            order_confirmation: '受注確定',
+            billing: '請求処理',
+          },
+        },
         received_amount: {
           label: '入金済',
         },
@@ -147,6 +161,9 @@ export const jaJP: TranslationData = {
       label: '請求書',
       pluralLabel: '請求書',
       description: '経理が取引先に発行した請求書（受注または契約にひも付く）',
+      _validations: {
+        invoice_due_not_before_issue: { message: '支払期日（{{ record.due_date | date:iso }}）が発行日（{{ record.issue_date | date:iso }}）より前です。発行日以降の支払期日を入力してください。' },
+      },
       fields: {
         invoice_number: {
           label: '請求書番号',
@@ -229,6 +246,9 @@ export const jaJP: TranslationData = {
       label: '入金',
       pluralLabel: '入金',
       description: '取引先からの入金：入金計画、受注、契約に対応するもの、またはまだどれにも対応しないもの',
+      _validations: {
+        payment_amount_above_zero: { message: '入金の金額は 0 より大きくしてください。' },
+      },
       fields: {
         payment_number: {
           label: '入金番号',
@@ -313,11 +333,11 @@ export const jaJP: TranslationData = {
         },
         unpaid_amount: {
           label: '未入金',
-          help: '金額から入金済を差し引いた額（0 未満にはなりません）。',
+          help: '合計金額（キャンセルした注文は 0）から入金済を差し引いた額（0 未満にはなりません）。',
         },
         uninvoiced_amount: {
           label: '未請求',
-          help: '金額から請求済（発行済の請求書）を差し引いた額（0 未満にはなりません）。',
+          help: '合計金額（キャンセルした注文は 0）から請求済（発行済の請求書）を差し引いた額（0 未満にはなりません）。',
         },
         plan_differs: {
           label: '入金計画が受注金額と不一致',

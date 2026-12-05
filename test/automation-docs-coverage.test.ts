@@ -265,6 +265,7 @@ const ROW_LABEL: Record<string, Record<'zh-Hans' | 'zh-Hant', string>> = {
   },
   // REQ-0008 phase 1 (#2312): 已提交 is the zh-CN pack's word for `presented`.
   quote_print_presented: { 'zh-Hans': '报价打印后转为已提交', 'zh-Hant': '報價打印後轉為已提交' },
+  quote_discount_approval: { 'zh-Hans': '报价单折扣审批', 'zh-Hant': '報價單折扣審批' },
   // #2435: 负责人, the zh-CN pack's word for a forecast's `owner_id`.
   forecast_owner_rename: { 'zh-Hans': '预测负责人改名', 'zh-Hant': '預測負責人改名' },
   // Project Delivery (#2316 phase 1b): 立项, the zh-CN pack's word for initiation.
@@ -283,6 +284,8 @@ const ROW_LABEL: Record<string, Record<'zh-Hans' | 'zh-Hant', string>> = {
   sales_order_contract_fill: { 'zh-Hans': '订单合同同步到回款记录', 'zh-Hant': '訂單合約同步到回款紀錄' },
   sales_order_confirmed_plan_step: { 'zh-Hans': '确认的订单生成回款计划', 'zh-Hant': '確認的訂單產生回款計劃' },
   sales_order_amount_plan_step: { 'zh-Hans': '回款计划跟随订单金额', 'zh-Hant': '回款計劃跟隨訂單金額' },
+  // hotcrm#2829: 已取消, the zh-CN pack's word for a cancelled order.
+  sales_order_cancelled_plan_trim: { 'zh-Hans': '取消的订单裁减回款计划', 'zh-Hant': '取消的訂單裁減回款計劃' },
 };
 
 /** How each page spells the two counts. An unmapped count throws — see the header. */

@@ -64,6 +64,13 @@ export const Lead = ObjectSchema.create({
   label: 'Lead',
   pluralLabel: 'Leads',
   icon: 'user-plus',
+  color: 'pink',
+  // The record header draws one button (#2720 item 3): Convert Lead. Every
+  // other action of the lead is in the header's ⋯ menu. Qualify Lead and
+  // Schedule Follow-up lead that menu, in that order.
+  actionLayout: {
+    record: { pinned: ['convert_lead'], more: ['qualify_lead', 'schedule_followup'] },
+  },
   description: 'Potential customers not yet qualified',
 
   // ADR-0090 D1/D7: OWD is an authored decision. Owner-worked queue.
@@ -263,8 +270,12 @@ export const Lead = ObjectSchema.create({
       ]
     }),
 
+    // Bounded both ways (#2814): `Field.rating(5)` carries `max: 5`, and
+    // `min: 0` refuses a score below the scale, which the record page drew as
+    // "-1 / 5". `computeRating` never scores below 1, so automation is unaffected.
     rating: Field.rating(5, {
       label: 'Lead Score',
+      min: 0,
       // Says what a blank does (#2369 row 2): `lead_automation` scores a lead
       // created without one (`computeRating` in `lead.hook.ts`).
       description: 'Leave blank and a new lead is scored for you (1-5 stars) from its email domain, phone, job title, industry and company size.',
@@ -339,6 +350,9 @@ export const Lead = ObjectSchema.create({
     estimated_amount: Field.currency({
       label: 'Estimated Amount',
       group: 'qualification',
+      // An amount of money is never below zero (#2814); the engine judges the
+      // bound on every write, with the field's own localized message.
+      min: 0,
       description: 'Estimated value of this demand, before qualification. Prefills the deal amount at conversion.',
     }),
 
@@ -467,14 +481,23 @@ export const Lead = ObjectSchema.create({
     }),
 
     // Additional Info
+    //
+    // The same two company facts as `crm_account.annual_revenue` and
+    // `crm_account.number_of_employees`, which `lead_conversion` copies onto
+    // the account it creates, so they carry the account's floor (#2814). A
+    // head count is a count: `scale: 0` refuses a fraction and reads "250",
+    // not "250.00" (docs/developers/number-formats.md).
     annual_revenue: Field.currency({
       label: 'Annual Revenue',
       group: 'additional',
+      min: 0,
     }),
 
     number_of_employees: Field.number({
       label: 'Number of Employees',
       group: 'additional',
+      min: 0,
+      scale: 0,
     }),
 
     description: Field.markdown({
@@ -703,8 +726,15 @@ export const Lead = ObjectSchema.create({
   // continues. The predicate reads `is_converted`, the flag the lock keys on
   // (#2189), and is total: an absent flag (the page's first render) offers
   // Edit. Pinned in `test/converted-lead-guard.test.ts`.
+  //
+  // Change Owner the same way (#2697): a converted lead is history, and the
+  // work moved to what it became, so it offers no Change Owner either. On by
+  // default otherwise; the predicate is total like the one above.
   userActions: {
     edit: {
+      visibleWhen: P`!(has(record.is_converted) && record.is_converted == true)`,
+    },
+    transfer: {
       visibleWhen: P`!(has(record.is_converted) && record.is_converted == true)`,
     },
   },

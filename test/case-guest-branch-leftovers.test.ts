@@ -44,7 +44,7 @@ import stack from './helpers/composed-stack';
  * and it was NOT re-run when this paragraph was rewritten. In that run every
  * generic anonymous write surface answered `401 UNAUTHENTICATED`, and the one
  * surviving route is the public form submit, which filters the body against an
- * allow-list built from the matched form view's OWN declared sections.
+ * allow-list built from the matched form's OWN declared sections.
  * `src/objects/case.hook.ts` carries that measurement in full, at the branch
  * these cases exercise — read it there rather than a second copy of the table
  * here.
@@ -52,7 +52,7 @@ import stack from './helpers/composed-stack';
  * ⛔ The answer is PER-COLUMN, and flattening it into one reassuring sentence
  * gets one of the two columns below wrong. `web_to_case` declares exactly
  * `supplied_name`, `supplied_email` (#2190), `subject`, `description` and
- * `type` (`src/service/views/case.view.ts`, re-read for #2368), so against the
+ * `type` (`src/service/forms/case.form.ts`, re-read for #2368 and #2843), so against the
  * allow-list mechanism neither column this file pins is reachable by a guest
  * today, for two different reasons:
  *
@@ -77,7 +77,7 @@ import stack from './helpers/composed-stack';
  * themselves, never about the pipeline", and an escalation reason is pipeline:
  * every real writer of the column is staff-side (`case_escalation`,
  * `case_sla_monitor`, the `escalate_case` screen flow), and the public
- * `web_to_case` form view collects exactly the submitter's `supplied_name` and
+ * `web_to_case` form collects exactly the submitter's `supplied_name` and
  * `supplied_email` (#2190), `subject`, `description` and `type` — so nulling
  * it drops nothing any guest surface asks for.
  *

@@ -52,9 +52,13 @@ type Flow = Automation.Flow;
  * Only Cancelled is refused by status. Draft, Confirmed and Completed orders
  * all draft, as before.
  *
- * Afterwards the run pauses on a result screen with a link to the contract,
- * and the person is also told by `contract_drafted_notice`, as for every
- * drafted contract.
+ * The action asks before the run starts (hotcrm#2914), so nothing reaches
+ * this flow unconfirmed. Afterwards the run pauses on a result screen that
+ * says the contract was CREATED and is saved — closing it undoes nothing —
+ * with an Open Contract link to it, and the person is also told by
+ * `contract_drafted_notice`, as for every drafted contract. The screen's one
+ * button is the platform's fixed finish button: a screen node names no
+ * buttons, so the link carries the open-the-contract step.
  */
 export const SalesOrderDraftContractFlow: Flow = {
   name: 'sales_order_draft_contract',
@@ -101,11 +105,12 @@ export const SalesOrderDraftContractFlow: Flow = {
       },
     },
     {
-      id: 'result', type: 'screen', label: 'Contract Drafted',
+      id: 'result', type: 'screen', label: 'Contract Created',
       config: {
-        description: 'A draft contract was created from order {{ orderRecord.order_number }} and named on the order. Open it to complete the term, the dates and the type.',
+        title: 'Contract Created',
+        description: 'A draft contract was created from order {{ orderRecord.order_number }} and named on the order. It is saved: closing this window does not undo it. Open it to complete the term, the dates and the type.',
         fields: [
-          { name: 'contractLink', label: 'Contract', type: 'record_link', reference: 'crm_contract', defaultValue: cel`drafted.contractId` },
+          { name: 'contractLink', label: 'Open Contract', type: 'record_link', reference: 'crm_contract', defaultValue: cel`drafted.contractId` },
         ],
       },
     },

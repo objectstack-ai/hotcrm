@@ -1,7 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { O2C_ACCOUNT_FIGURE_FIELDS } from './_o2c-figures';
-import { PSA_COST_FIELDS } from './_psa-grants';
+import { PSA_BILLING_FIELDS, PSA_COST_FIELDS } from './_psa-grants';
 import { privateOpportunityPolicy } from './_private-opportunity';
 import { EXPENSE_OWN_READ_ALL, EXPENSE_REPORT_OWN_READ_ALL, EXPENSE_REQUEST_LINE_EDIT, EXPENSE_STANDARD_KEEP } from './_expense-grants';
 
@@ -74,6 +74,8 @@ export const FinanceControllerProfile = {
     // project's cost with the rate card's cost rate still edited.
     ...O2C_ACCOUNT_FIGURE_FIELDS,
     ...PSA_COST_FIELDS,
+    // The project's billing block, under the same two-role rule (hotcrm#2622).
+    ...PSA_BILLING_FIELDS,
   },
   // ADR-0058: this set reads opportunities org-wide, so it carries the
   // private-deal row filter with it (`_private-opportunity.ts`, hotcrm#2489):

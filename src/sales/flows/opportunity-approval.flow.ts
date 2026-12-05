@@ -49,7 +49,9 @@ const OWNER_DID_NOT_SUBMIT = P`!has(vars.oppRecord) || !has(vars.oppRecord.owner
 export const OpportunityApprovalFlow: Flow = {
   name: 'opportunity_approval',
   label: 'Large Deal Approval',
-  description: 'Tiered approval for opportunities: manager review at $100K or more, director sign-off > $500K.',
+  // No amounts in the description or a step's name (#2706): the docs embed draws both, and the amounts
+  // live in the conditions below, which the embed draws too.
+  description: 'Tiered approval for large opportunities: a sales manager reviews each one, and a sales director also signs off the largest.',
   type: 'record_change',
   status: 'active',
   // Same user-less exposure as every record-change flow (ADR-0049) — and the
@@ -163,6 +165,26 @@ export const OpportunityApprovalFlow: Flow = {
       config: { objectName: 'crm_opportunity', filter: { id: cel`record.id` }, outputVariable: 'oppRecord' },
     },
 
+    // ── Tell the person who saved that the deal went for approval (#2398) ──
+    // A `save_notice` node (objectstack#28251): the create/update answer of
+    // the save that fired this run carries the rendered sentence as `notice`,
+    // and the console shows it with the save. It must come BEFORE
+    // `manager_review`: the approval node suspends the run, and by the time it
+    // resumes the save has long answered (`FlowSchema` refuses a notice an
+    // always-suspending node reaches). The other three locales translate it
+    // under `flows.opportunity_approval.notices.<node>.message`, in the
+    // writer's locale. It reaches only the writer: the rep whose save fired
+    // the run, or a manager who raised the rep's amount; a write with no
+    // listener (a system sweep) still carries the channel and answers nobody.
+    {
+      id: 'notice_sent_for_approval',
+      type: 'save_notice',
+      label: 'Tell the Saver: Sent for Approval',
+      config: {
+        message: 'Sent {{ record.name }} for approval. The deal stays locked until the approval is decided.',
+      },
+    },
+
     // ── Tier 1: Sales Manager review (all deals at $100K or more) ───
     {
       id: 'manager_review',
@@ -195,7 +217,7 @@ export const OpportunityApprovalFlow: Flow = {
       // `flow-inert-node-condition`).
       id: 'check_high_value',
       type: 'decision',
-      label: 'High Value (> $500K)?',
+      label: 'Over the Director Sign-off Threshold?',
     },
 
     // ── Tier 2: Sales Director sign-off (deals > $500K only) ────────
@@ -323,7 +345,8 @@ export const OpportunityApprovalFlow: Flow = {
 
   edges: [
     { id: 'e1', source: 'start', target: 'get_opportunity', type: 'default' },
-    { id: 'e2', source: 'get_opportunity', target: 'manager_review', type: 'default' },
+    { id: 'e2', source: 'get_opportunity', target: 'notice_sent_for_approval', type: 'default' },
+    { id: 'e2_notice', source: 'notice_sent_for_approval', target: 'manager_review', type: 'default' },
 
     // Manager decision (approval-node branch labels)
     { id: 'e3', source: 'manager_review', target: 'check_high_value', type: 'default', label: 'approve' },
@@ -367,9 +390,9 @@ export const OpportunityApprovalFlow: Flow = {
     // ABORTS the step rather than skipping it, so a guard that was
     // belt-and-braces is now what keeps the run alive.
     { id: 'e5', source: 'check_high_value', target: 'director_signoff', type: 'conditional', condition: P`has(vars.oppRecord) && has(vars.oppRecord.amount)
-      && vars.oppRecord.amount != null && vars.oppRecord.amount > ${HIGH_VALUE_DEAL_AMOUNT}`, label: 'High value (> $500K)' },
+      && vars.oppRecord.amount != null && vars.oppRecord.amount > ${HIGH_VALUE_DEAL_AMOUNT}`, label: 'Over the threshold' },
     { id: 'e6', source: 'check_high_value', target: 'mark_approved', type: 'conditional', condition: P`!has(vars.oppRecord) || !has(vars.oppRecord.amount)
-      || vars.oppRecord.amount == null || vars.oppRecord.amount <= ${HIGH_VALUE_DEAL_AMOUNT}`, label: 'Standard (≤ $500K)' },
+      || vars.oppRecord.amount == null || vars.oppRecord.amount <= ${HIGH_VALUE_DEAL_AMOUNT}`, label: 'Standard' },
 
     // Director decision (approval-node branch labels). A recall here — the
     // rep withdrawing a deal the manager already approved — ends the run the

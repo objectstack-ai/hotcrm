@@ -17,26 +17,24 @@ import { defineView } from '@objectstack/spec/ui';
  * The selection bar of every grid list of the object: Update Stage and Delete
  * (#2338 item 4).
  *
- * Update Stage is the bare-string `bulkActions` form: the per-record dispatch.
- * The bar calls `mass_update_stage` once per selected row with that row's
- * `recordId`, and the action is a declared write the platform performs as the
- * caller (`src/sales/actions/opportunity.actions.ts`). So each row is
- * permitted, locked or refused on its own, and the bar's result dialog counts
- * and explains each row (#2586, #2587). Its label, icon and New Stage picker
- * are promoted from the action, so they stay translated.
+ * Update Stage is not named here: its action declares the `selection`
+ * location (`src/sales/actions/opportunity.actions.ts`), which puts it on the
+ * selection bar of every grid view of the object (protocol 19,
+ * objectstack#36496; #2860). The bar calls `mass_update_stage` once per
+ * selected row with that row's `recordId`, and the action is a declared write
+ * the platform performs as the caller. So each row is permitted, locked or
+ * refused on its own, and the bar's result dialog counts and explains each row
+ * (#2586, #2587). Its label, icon and New Stage picker come from the action,
+ * so they stay translated.
  *
- * A named list view does NOT inherit the `list` view's bulk entries (measured
- * on 18.2.0: All Opportunities' bar offered only Delete), so each grid list
- * declares both. Kanban, calendar, timeline and gallery lists have no row
- * selection.
- *
- * Delete is declared because any authored bulk entry hides the console's
- * default bulk Delete on that list, so a list naming Update Stage alone loses
- * Delete (Open Deals had, before #2338). The def mirrors `all_accounts`; the
+ * Delete is a `bulkActionDefs` entry, and a named list view does NOT inherit
+ * the `list` view's defs (measured on 18.2.0: All Opportunities' bar offered
+ * only Delete), so each grid list declares it. Kanban, calendar, timeline and
+ * gallery lists have no row selection. The def mirrors `all_accounts`; the
  * grid offers it only to a user who may delete opportunities, and its labels
- * are in the locale packs under each view's `bulkActions`.
+ * are in the locale packs under each view's `bulkActions` translation group,
+ * which carries `bulkActionDefs` copy.
  */
-const GRID_BULK = ['mass_update_stage'] as const;
 const GRID_BAR = [
   {
     name: 'delete',
@@ -96,14 +94,14 @@ export const OpportunityViews = defineView({
     // own `locations: ['record_row']`. Built-in `exportOptions` covers CSV
     // export.
     //
-    // Update Stage is the bare-string, PER-RECORD wiring (#2586): one call
-    // per selected row, each a declared write performed as the caller. The
+    // Update Stage reaches the selection bar through its action's `selection`
+    // location (#2860), PER RECORD (#2586): one call per selected row, each a
+    // declared write performed as the caller. The
     // aggregate def this list carried from #508 to #2586 dispatched once for
     // the whole selection into a system-elevated body; that body moved deals
     // the caller could not edit and deals an approval had locked, and the bar
     // could only report its one rejection as N failures. History of the two
     // forms: #508, #588, objectstack-ai/objectstack#5568.
-    bulkActions: [...GRID_BULK],
     bulkActionDefs: [...GRID_BAR],
   },
 
@@ -115,8 +113,7 @@ export const OpportunityViews = defineView({
     // overflow menu at 1280px.
     my_open_deals: {
       name: 'my_open_deals',
-      bulkActions: [...GRID_BULK],
-      bulkActionDefs: [...GRID_BAR],
+        bulkActionDefs: [...GRID_BAR],
       type: 'grid',
       label: 'My Open Deals',
       userActions: { editInline: true, hideFields: true },
@@ -141,8 +138,7 @@ export const OpportunityViews = defineView({
      */
     all_opportunities: {
       name: 'all_opportunities',
-      bulkActions: [...GRID_BULK],
-      bulkActionDefs: [...GRID_BAR],
+        bulkActionDefs: [...GRID_BAR],
       type: 'grid',
       label: 'All Opportunities',
       userActions: { editInline: true, hideFields: true },
@@ -238,8 +234,7 @@ export const OpportunityViews = defineView({
     /** Stale Opportunities — still-open deals, longest-parked first */
     stale_opportunities: {
       name: 'stale_opportunities',
-      bulkActions: [...GRID_BULK],
-      bulkActionDefs: [...GRID_BAR],
+        bulkActionDefs: [...GRID_BAR],
       type: 'grid',
       // Honest label: this view does not apply the 14-day cut its automation
       // twin (`opportunity_stagnation`, STALE_THRESHOLD_DAYS = 14) uses, and
@@ -314,8 +309,7 @@ export const OpportunityViews = defineView({
      */
     tender_this_quarter: {
       name: 'tender_this_quarter',
-      bulkActions: [...GRID_BULK],
-      bulkActionDefs: [...GRID_BAR],
+        bulkActionDefs: [...GRID_BAR],
       type: 'grid',
       label: 'Tender This Quarter',
       userActions: { editInline: true, hideFields: true },
@@ -340,8 +334,7 @@ export const OpportunityViews = defineView({
     /** Closing this quarter (commit + best_case) — sales-manager forecast */
     closing_this_quarter: {
       name: 'closing_this_quarter',
-      bulkActions: [...GRID_BULK],
-      bulkActionDefs: [...GRID_BAR],
+        bulkActionDefs: [...GRID_BAR],
       type: 'grid',
       label: 'Closing This Quarter',
       userActions: { editInline: true, hideFields: true },

@@ -43,9 +43,17 @@ export const ExpenseReport = ObjectSchema.create({
   label: 'Expense Report',
   pluralLabel: 'Expense Reports',
   icon: 'wallet',
+  color: 'purple',
+  // The record header draws one button (#2720 item 3): the step the report's
+  // status moves on by. Each is offered on its own status only, so the header
+  // shows one of them at a time; every other action is in ⋯.
+  actionLayout: { record: { pinned: ['submit_expense_report', 'mark_expense_report_paid'] } },
   description: 'Expenses sent together to be approved and paid back',
 
   sharingModel: 'private',
+  // No Change Owner (#2697): the owner is who Submitted the report, by rule,
+  // not a holder of work to hand on.
+  userActions: { transfer: false },
   nameField: 'name',
   searchableFields: ['name', 'report_number', 'payment_reference'],
   highlightFields: ['report_number', 'total_amount', 'reimbursable_amount', 'status'],
@@ -150,6 +158,7 @@ export const ExpenseReport = ObjectSchema.create({
       group: 'basic',
       scale: 2,
       readonly: true,
+      currencyConfig: { currencyMode: 'dynamic' },
       summaryOperations: {
         object: 'crm_expense',
         field: 'amount',
@@ -164,6 +173,7 @@ export const ExpenseReport = ObjectSchema.create({
       scale: 2,
       readonly: true,
       description: 'The expenses the employee paid themselves.',
+      currencyConfig: { currencyMode: 'dynamic' },
       summaryOperations: {
         object: 'crm_expense',
         field: 'amount',

@@ -132,6 +132,13 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       description: 'The contract as a printable document: parties, term, value, billing, terms and signatures.',
     },
   },
+  // `form` items (ADR-0159), keyed by the form's full name `OBJECT.KEY`. The
+  // public Web-to-Lead form's heading (#2284), which `GET /forms/:slug` serves
+  // translated. Its section headings are the object's `_sections` (D8: the
+  // object-level default, shared with the field groups on purpose).
+  forms: {
+    'crm_lead.web_to_lead': { title: 'Contact Us' },
+  },
   // Shared option lists (`src/<pkg>/picklists/*.picklist.ts`), translated ONCE:
   // every field that references a list (`Field.select({ picklist })`) inherits
   // these option labels, so a field-level `options` entry exists only for a
@@ -198,6 +205,12 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       approvals: {
         manager_review: { label: 'Sales Manager Review' },
         director_signoff: { label: 'Sales Director Sign-off' },
+      },
+      // The save notice the submitter reads (#2398), verbatim from the flow.
+      notices: {
+        notice_sent_for_approval: {
+          message: 'Sent {{ record.name }} for approval. The deal stays locked until the approval is decided.',
+        },
       },
     },
     opportunity_qualification_approval: {

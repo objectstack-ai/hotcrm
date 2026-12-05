@@ -27,9 +27,11 @@ import { PROJECT_TASK_STATUS_OPTIONS } from './_psa-picklists';
  *
  * ## Progress
  *
- * A task's `percent_complete` is the owner's estimate; Completed counts as
- * 100 %, and a task moved out of Completed goes back to 0 % unless the same
- * save gives a new estimate (hotcrm#2768). The project's own Percent Complete
+ * A task's `percent_complete` is the owner's estimate between the two ends of
+ * its lifecycle: a Completed task always reads 100 % and a Not Started one 0 %,
+ * whichever field a save names (hotcrm#2791), and a task moved out of
+ * Completed goes back to 0 % unless the same save gives a new estimate
+ * (hotcrm#2768). The project's own Percent Complete
  * is computed from its tasks by `project_task.hook.ts`: the tasks with no
  * subtasks, weighted by their planned hours, cancelled ones left out. A
  * summary task's own hours and percentage are not counted, so nothing is
@@ -48,6 +50,7 @@ export const ProjectTask = ObjectSchema.create({
   label: 'Project Task',
   pluralLabel: 'Project Tasks',
   icon: 'list-checks',
+  color: 'teal',
   description: 'A piece of a project\'s plan, with its dates, planned hours, owner and progress',
 
   sharingModel: 'controlled_by_parent',
@@ -143,7 +146,7 @@ export const ProjectTask = ObjectSchema.create({
       group: 'effort',
       min: 0,
       max: 100,
-      description: 'How far along the task is. Set to 100 when the task is Completed, and back to 0 when it is moved out of Completed.',
+      description: 'How far along the task is. Always 100 on a Completed task and 0 on a Not Started one; in between, the figure you give. Moving a task out of Completed sets it back to 0.',
     }),
 
     actual_hours: Field.summary({

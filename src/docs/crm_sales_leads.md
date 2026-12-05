@@ -19,15 +19,20 @@ automatically, from the moment it is created to the moment it is converted.
 ## New leads route themselves
 
 When a lead is created, HotCRM scores its urgency and sets a follow-up deadline
-automatically:
+automatically, in the lead's **Next Follow-up Date**:
 
 | Lead Score | Follow-up SLA | What happens |
 |---|---|---|
-| **Hot** — 4★ or higher | **1 day** | The owner is alerted to *follow up within 24h*. |
-| Everything else | **3 days** | The owner gets a standard follow-up deadline. |
+| **Hot** — at or above the hot-lead score | The short, hot-lead deadline | The owner is alerted to follow up quickly. |
+| Everything else | The standard, longer deadline | The owner gets a standard follow-up deadline. |
+
+The hot-lead score, and how many days each deadline gives, are set on the
+**New Lead Routing & SLA** flow, and the date the deadline lands on is shown on
+the lead.
 
 **Lead Score** is the 1–5 star field on each lead (shown as *Lead Score* in the
-UI). A score of 4★ or more marks the lead "hot" and triggers the 1-day SLA.
+UI). A score at or above the hot-lead score set on that flow marks the lead
+"hot" and triggers the hot-lead deadline.
 Leave it blank on a new lead and HotCRM fills it from the email domain, phone,
 job title, industry and company size; a score you type stands.
 
@@ -50,23 +55,10 @@ the app treats as normal; a move off them (say, a qualified lead set back to
 New) still saves, and the app only logs a warning. **Converted** is the one
 status nobody sets by hand — only **Convert** sets it.
 
-```mermaid
-stateDiagram-v2
-  state "New" as new
-  state "Contacted" as contacted
-  state "Qualified" as qualified
-  state "Unqualified" as unqualified
-  state "Converted" as converted
-  new --> contacted
-  new --> qualified
-  new --> unqualified
-  new --> converted
-  contacted --> qualified
-  contacted --> unqualified
-  contacted --> converted
-  qualified --> converted
-  qualified --> unqualified
-  unqualified --> new
+```metadata
+type: state_machine
+object: crm_lead
+name: lead_status_progression
 ```
 
 - **Contacted happens on its own.** The first call, meeting or email you log

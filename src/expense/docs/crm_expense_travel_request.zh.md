@@ -39,21 +39,10 @@ order: 2
 
 **只有一个人的组织。** 没有人能审批自己提交的申请，管理员也一样，所以出差申请需要另一位能审批它的用户：你的上级、一位财务控制或一位管理员；项目上的出差申请则是项目的项目经理或一位管理员。在这个人加入之前，提交的申请停在**已提交**，没有人能决定它：请在收件箱中撤回，等这个人加入后再次提交。
 
-```mermaid
-stateDiagram-v2
-    state "草稿" as draft
-    state "已提交" as submitted
-    state "已批准" as approved
-    state "已驳回" as rejected
-    state "已取消" as cancelled
-    state "已关闭" as closed
-    draft --> submitted
-    submitted --> approved
-    submitted --> rejected
-    submitted --> draft
-    rejected --> draft
-    approved --> cancelled
-    approved --> closed
+```metadata
+type: state_machine
+object: crm_expense_request
+name: expense_request_status_progression
 ```
 
 - 等待审批期间，申请被锁定。你可以在收件箱中**撤回**，申请回到**草稿**。

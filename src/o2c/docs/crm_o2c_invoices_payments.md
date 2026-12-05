@@ -47,11 +47,18 @@ invoices and payments.
   else on them. Each record's history shows the change.
 - **Due Date.** Left empty, it is filled on save: the **Issue Date** plus the
   **Payment Terms** of the contract, or of the order when there is no contract
-  or it has no terms (Net 15, 30, 60 or 90 days; Due on Receipt is the issue
-  date). A date finance enters is kept. An invoice with neither has no terms to
+  or it has no terms: the number of days the chosen term names (Due on Receipt
+  is the issue date). A date finance enters is kept. An invoice with neither has no terms to
   read: type its due date.
 - **Invoiced** counts **Issued** invoices only. A **Cancelled** invoice leaves
   every figure.
+- **Checks on save.** A **Due Date** before the **Issue Date** is refused, and
+  the message names both dates. An **Invoice Number** is issued once per
+  account: a second **Issued** invoice with the same number on the same
+  account is refused, naming the number and the account. The number of a
+  **Cancelled** invoice may be issued again, and another account may use the
+  same number. A payment's **Amount** must be more than 0. An imported row is
+  checked the same way and fails with the same message.
 - **Unpaid and Uninvoiced.** On an order, **Unpaid** is the order's amount
   minus **Received**, and **Uninvoiced** its amount minus **Invoiced**, never
   below zero; on a contract they read the same from its **Order Amount** (its
@@ -75,8 +82,8 @@ invoices and payments.
 - **A payment names one payment plan at most.** A receipt that settles several
   plans is one payment row per plan; there is no allocation.
 - **A payment's payment plan must belong to its account.** The payment form
-  lists every account's payment plans; one of another account is refused on
-  save, naming it.
+  lists only the account's payment plans, but an import can name any; one of
+  another account is refused on save, naming it.
 
 ## Importing
 

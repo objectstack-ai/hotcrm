@@ -7,6 +7,7 @@ order: 1
 sources:
   - flow:quote_generation
   - flow:quote_expiration
+  - flow:quote_discount_approval
   - object:crm_quote
 ---
 
@@ -47,25 +48,10 @@ A quote usually moves along these arrows. A move off them still saves, and the
 save comes back with a warning that spells out the usual path. **Accepted** and **Expired** are where a quote ends; a
 rejected quote can go back to **Draft** to be reworked.
 
-```mermaid
-stateDiagram-v2
-  state "Draft" as draft
-  state "In Review" as in_review
-  state "Presented" as presented
-  state "Accepted" as accepted
-  state "Rejected" as rejected
-  state "Expired" as expired
-  draft --> in_review
-  draft --> presented
-  draft --> expired
-  in_review --> draft
-  in_review --> presented
-  in_review --> rejected
-  in_review --> expired
-  presented --> accepted
-  presented --> rejected
-  presented --> expired
-  rejected --> draft
+```metadata
+type: state_machine
+object: crm_quote
+name: quote_status_progression
 ```
 
 ### Moving a quote along
@@ -84,6 +70,36 @@ A new quote starts as **Draft**, **In Review** or **Presented**. The New form
 does not offer Accepted, Rejected or Expired, and a save that creates a quote at
 one of them is refused.
 
+### Discount approval
+
+**A quote discounted above the approval line needs a sales manager's approval
+before it is presented.** The line is set by an administrator on the **Quote
+Discount Approval** flow. Above it counts on the quote's own **Discount %** or
+on any one line's; a discount exactly at the line needs no approval. The
+drawing below is made from the flow's live definition, so it always shows the
+steps your deployment runs.
+
+```metadata
+type: flow
+name: quote_discount_approval
+```
+
+- **Submit for Review** sends it to the **Sales Managers**, in their approvals
+  Inbox, and **Discount Approval** reads **Pending**. The submitter never
+  approves their own quote.
+- **While it waits, the quote and its lines are locked**: its discount, prices,
+  lines and status cannot change, and **Mark Presented**, **Reject** and
+  **Revise** are not shown, and are refused if called, through the API for
+  instance. The submitter takes it back with **Recall** on the approval, which
+  returns it to **Draft**.
+- **Approved**: **Approved Discount %** records the discount the manager
+  approved, and the quote can be presented. **Rejected**: it goes back to
+  **Draft**.
+
+The check is on the move to **Presented**, however it is made: **Mark
+Presented**, **Edit**, printing or the API. A discount deepened after the
+approval needs a new one: **Revise** the quote and submit it again.
+
 ### Settled quotes
 
 An **Accepted**, **Rejected** or **Expired** quote is settled. It shows no
@@ -99,10 +115,15 @@ It is offered to whoever may edit the quote and attach files to it.
 
 Printing is presenting: when the PDF is filed, a **Draft** or **In Review**
 quote moves to **Presented**. A quote in any other status keeps it, so you can
-print it again as often as you need, and a file you attach yourself changes
-nothing. The move is an ordinary save made by you, so a quote with no
+print it again as often as you need. A file you attach yourself changes
+nothing, unless it is a PDF named like the print: the quote's name followed by
+`.pdf`. A quote whose name contains a character file names cannot carry (such
+as `/` or `:`), or is longer than 100 characters, is printed and filed but
+keeps its status; set it to **Presented** by hand. The move is an ordinary save made by you, so a quote with no
 **Contact** is printed and filed but stays where it was, with no message that
 says so. Check the status after printing; fill in the contact and print again.
+The same holds for a quote above the discount line that no manager approved,
+and for one whose approval is still pending (see Discount approval above).
 
 ## Filing the signed copy
 
@@ -133,8 +154,9 @@ be switched off where orders are not used. The way there: **New in Studio** on t
 
 ## Quote auto-expiration (automatic)
 
-Where the deployment has switched scheduled work on, a daily **01:00** job marks
-any still-open quote past its expiration date as **Expired**. A default install
+Where the deployment has switched scheduled work on, a daily job marks any
+still-open quote past its expiration date as **Expired**. The time of day it
+runs is set on the **Quote Auto-Expiration** flow. A default install
 boots that job unbound, and a lapsed quote keeps its status until someone
 changes it. Re-issue a fresh quote if the deal is still live.
 

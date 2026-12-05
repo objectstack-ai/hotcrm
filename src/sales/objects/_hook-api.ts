@@ -161,6 +161,41 @@ export interface HookUpdateOptions {
   where: Doc;
 }
 
+/**
+ * Options of the one PREDICATE update a hook may make: a compare-and-set.
+ *
+ * A deliberate deviation from {@link HookUpdateOptions} (AGENTS.md Metadata
+ * semantics rule 11, written down here and at the caller). `multi` is kept off
+ * that type because it turns a single-row derived write into a bulk one; this
+ * type keeps that door shut for every other call and opens it for exactly one
+ * shape: a write whose `where` names the row's `id` AND the value the hook
+ * read, so it lands only while the row still holds that value. A by-id update
+ * cannot do that: the engine resolves the row from `doc.id` and does not test
+ * the rest of `where` (the reason `src/psa/actions/billing.actions.ts` stamps
+ * through the predicate path too).
+ *
+ * Measured on the pinned 19.0.0-next.3, through the sandbox facade a lowered
+ * hook body gets (`test/psa-prepare-billing-order-step.test.ts`): the
+ * predicate update answers the NUMBER of rows it wrote (the SQL driver's
+ * `updateMany` count), 1 when the compare held and 0 when another writer moved
+ * the row first. The doc carries no `id`: on the predicate path the engine
+ * drops it with a warning.
+ *
+ * The roster of callers, each a compare-and-set on one row (a new caller is
+ * added here with its reason):
+ *
+ *   - `billing_step_give_back` (`src/o2c/objects/billing_milestone.hook.ts`,
+ *     hotcrm#2934): a deleted billing step's amount back onto the order's
+ *     generated plan step, against a billing run reducing it at the same time.
+ *
+ * No guard in `test/` reads hook write options, so this comment and the one at
+ * the caller are the record; there is no roster file to add the deviation to.
+ */
+export interface HookCompareAndSetOptions {
+  where: Doc & { id: string };
+  multi: true;
+}
+
 /** Options accepted by `delete` — again a predicate, never a bare id. */
 export interface HookDeleteOptions {
   where: Doc;
@@ -179,7 +214,11 @@ export interface HookObjectApi {
   find: (q: HookQuery) => Promise<Array<Doc>>;
   findOne: (q: HookQuery) => Promise<Doc | null>;
   insert: (doc: Doc) => Promise<unknown>;
-  update: (doc: HookUpdateDoc, options: HookUpdateOptions) => Promise<unknown>;
+  update: {
+    (doc: HookUpdateDoc, options: HookUpdateOptions): Promise<unknown>;
+    /** The compare-and-set; answers the number of rows written. See {@link HookCompareAndSetOptions}. */
+    (doc: Doc, options: HookCompareAndSetOptions): Promise<number>;
+  };
   delete: (options: HookDeleteOptions) => Promise<unknown>;
 }
 
@@ -208,4 +247,19 @@ export interface HookApi {
  */
 export interface HookTextContext {
   text: (key: string, params?: Record<string, string>) => Promise<string>;
+}
+
+/**
+ * `ctx.log` — the hook body's log surface (the `log` capability, which
+ * `os build` grants a lowered handler that calls it). It writes to the host's
+ * logger, prefixed with the hook's name, never to `console`. Declared here for
+ * the same reason as {@link HookTextContext}: the pinned `HookContext` type
+ * does not carry it, though the runtime installs it in the sandbox. A hook
+ * that logs types its handler's context `HookContext & HookLogContext`.
+ */
+export interface HookLogContext {
+  log?: {
+    warn: (message: string, data?: Record<string, unknown>) => void;
+    info: (message: string, data?: Record<string, unknown>) => void;
+  };
 }

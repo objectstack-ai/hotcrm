@@ -1,5 +1,207 @@
 # Changelog
 
+## 7.1.0
+
+Requires ObjectStack 19.0.0-next.3 or later. This release also loads again on hosts at ObjectStack after 19.0.0-next.3, which refused 7.0.1 (#2935).
+
+**Upgrade steps**, in order:
+
+1. Upgrade the app. Every row is kept. Project Delivery now depends on Order to Cash as well as Expenses (#2621).
+2. Optional: fill the new project billing figures at once instead of on each project's next change: `os migrate summary-nulls --object crm_project --apply`, then `os migrate stored-expressions --object crm_project --field unbilled_amount --apply` (#2622).
+
+### Project Delivery
+
+- Prepare Billing puts a project's approved billable time and expenses on a payment plan (#2621).
+- A project shows Billed and Not Yet Billed beside Approved to Bill, with a billing row on the Projects Overview dashboard; team members no longer see billing figures (#2622).
+
+### Order to Cash and contracts
+
+- A cancelled order takes its payment plan off the books (#2829) and no longer shows Payment Plan Differs (#2881).
+- Three input checks on invoices and payments (#2830).
+- A Confirmed or Completed order can no longer be deleted by hand, administrators included (#2862).
+- An Activated or Expired contract can no longer be deleted by hand, administrators included (#2875).
+- Draft Contract asks first, and its result says the contract was created (#2914).
+- The contract form "Framework Contract" is now called "Multi-Order Contract" (#2916).
+- An order can be linked by hand only to an Activated framework contract of its own account (#2917).
+- Add on an order's Payment Plans and Invoices tabs lists only the order's own account (#2753), and Add on the Payments tab only that account's payments (#2909).
+- Order-to-cash and contract wording says what is true (#2831).
+
+### Sales, quotes and marketing
+
+- The save that sends a large deal for approval now says so (#2398).
+- New quote from an opportunity's Related tab opens with the deal, its account and its primary contact (#2598).
+- A quote's Approved Discount % reads as the discount the manager approved (#2920).
+- Printing a quote moves it to Presented again (#2600).
+- On a phone, an order line's card shows the line total, with quantity, sales price and discount labelled under the title (#2828).
+- Opportunity Probability (%) follows the stage and cannot be set by hand (#2815).
+- Leads refuse amounts, head counts and scores that cannot exist (#2814).
+- Number of Employees on an account takes a whole number only (#2882).
+- Campaign counters stay right after a bulk enrolment (#2816).
+- Response Rate %, ROI % and Attainment % read as percentages (#2919).
+- The public Web-to-Lead and Web-to-Case forms are `form` items now (#2843).
+
+### Activities and expenses
+
+- The timeline summary from Log a Call, Log a Meeting and Schedule a Meeting is in the organization's language (#2582).
+- A person is on a meeting once (#2802), and a duration outside 1 to 1440 minutes is refused (#2812).
+- Submit for Reimbursement and Submit for a Trip explain a refusal in your language (#2759).
+
+### Across the app
+
+- Change Owner: each object says whether it offers it, and four roles gain the right to use it (#2697).
+- Every object has a colour of its own (#2748, #2733).
+- Record pages show one button per record with the rest in ⋯ (#2720), and the tab order of Accounts, Contacts, Opportunities, Quotes and Orders is declared (#2742).
+- Totals of amounts show the currency, and Budget Used % and Gross Margin % read as percentages (#2569).
+- Quote generation routes its result screens through a decision, so hosts after 19.0.0-next.3 load HotCRM (#2935).
+
+### Manuals, docs and demo data
+
+- Lifecycle and approval diagrams are drawn live, and the prose no longer states numbers an administrator can change (#2706, #2913).
+- Chinese manuals: nine bold runs now render (#2790).
+- How a Chinese user gets Chinese demo data, as measured (#2824).
+- The services-project scenario and the collection-plan manual describe Order to Cash as it ships (#2832).
+- Demo data: the accepted quote is the Source Quote of its order (#2668).
+
+## 7.0.1
+
+### Patch Changes
+
+- **HotCRM installs on ObjectStack 19 hosts that retired a list view's `bulkActions` (#2860).** ObjectStack 19 (objectstack#38550) moves a multi-select action off the list view and onto the action itself, which now declares the `selection` location. A host on that framework refuses 7.0.0's eight list-view `bulkActions` lists with `INVALID_ARTIFACT_PACKAGE_ENTRY`, so 7.0.0 cannot be installed there. Every `@objectstack/*` package moves from `19.0.0-next.2` to `19.0.0-next.3`, the first published release that carries the change. The manifests still declare `engines.protocol: '^19.0.0-next.2'`, so hosts labelled `19.0.0-next.2` keep accepting the app.
+  
+  What changes for people using HotCRM:
+  
+  - **Update Stage** (opportunities) and **Add to Campaign** (leads and contacts) are on the selection bar of every grid list of their object, not only on the lists that named them. They still run once per ticked row, with the same permissions as before.
+  - **All Leads and All Contacts now offer the built-in bulk Delete** to users who may delete leads or contacts. In the shipped permission sets, those are Sales Manager and System Administrator. These two lists used to hide Delete because they named Add to Campaign and not Delete; the platform now shows Delete according to the object's delete permission (objectstack#38550, accepted by the maintainer). Deleted records go to the recycle bin as before. The opportunity lists are unchanged.
+  - The order of each selection bar is unchanged, because each object's bar carries one action of its own.
+
+## 7.0.0
+
+**Requires ObjectStack 19 (protocol 19).** An ObjectStack 19 host refuses HotCRM 6.7.0 and earlier, which declare protocol 18.6.0, and loads none of their objects or apps: on such a host HotCRM disappears from the menu until this version is installed. An ObjectStack 18.x host refuses this version the same way. Upgrade the host and HotCRM together.
+
+### Major Changes
+
+- c6e64ee: Clause-②: yes
+  Metadata-protocol: protocol 19
+  
+  **HotCRM moves to ObjectStack 19 (protocol 19).** Every `@objectstack/*` package moves from 18.6.0 to `19.0.0-next.2`, a cut of the ObjectStack 19 prerelease line, and the app manifest and all seven package manifests declare `engines.protocol: '^19.0.0-next.2'` (FROM `^18.6.0`). An ObjectStack 18.x host refuses this release up front with `OS_PROTOCOL_INCOMPATIBLE`, and an ObjectStack 19 host refuses HotCRM 6.7.0 and earlier the same way: upgrade the host and HotCRM together.
+  
+  What changes for people using HotCRM:
+  
+  - **Lines of a record in approval are held by the platform.** While an opportunity, timesheet or travel request waits for approval, the platform refuses every change to its lines (opportunity line items, time entries, travel legs) with its own message, "This Opportunity is locked while an approval is in progress, and cannot be edited until that approval is complete", instead of HotCRM's. A travel leg's booking reference can no longer be written while the request is pending; it is still writable once the request is decided.
+  - **An action's selection is read as the person running it.** Submitting expenses that include one the submitter cannot see now answers that the record was not found, before HotCRM's own "not yours" check.
+  - **Setup → Apps → Packages** is the platform's full package list, with enable and disable; the admin docs now point there instead of the retired Setup → Installed Apps.
+  
+  Every action names what it acts on in protocol 19's words (`record`, `record_page`, `record_row`, `list`), FROM the retired page-part words (`record_header`, `record_more`, `list_item`, `list_toolbar`); each button stays where it was, and Clone Opportunity stays in the record page's More menu.
+  
+  The twelve status state machines now declare `initialStates`, which protocol 19 asks for. Each lists every state, so a record, an import or an integration included, can still be created in any state as on 18.6.0.
+  
+  **New and Edit follow each object's field groups and field rules.** Protocol 19's console no longer reads an object's internal create and edit form (`form` on a view), so the fourteen HotCRM declared (account, contact, contract, event, event attendee, forecast, lead, opportunity, task, case, knowledge article, product, quote, campaign) are deleted, and what they said now lives on the fields. The New and Edit dialogs lay a record out by its field groups, one stacked page with no tabs.
+  
+  - **Lead.** Disqualification Reason appears, and is asked for, once the status is Unqualified; the duplicate fields appear once the reason is Duplicate, and on a lead the intake check flagged. Duplicate Of offers Lead and Contact, never Erased Record. The conversion fields and Last Contacted are no longer offered to a person anywhere in the console (Convert Lead and the activity log write them), and Next Follow-up Date is not asked on New.
+  - **Case.** Resolution appears once the case is Resolved or Closed, or once one is written. SLA Due Date, Escalation Reason, Resolved by Article and Internal Notes are not asked on New, and First Response Date and SLA Violated are offered to no one: the app records them, and SLA Violated is no checkbox on Edit and not edited inline either.
+  - **Account, contact, contract, task.** Converted From Lead, Last Activity Date, Last Contacted, Change Reason, Signed Amendment and Reminder Sent are written by the app and no longer offered for typing.
+  - What a dialog no longer draws: three-to-a-row columns, a field's width, a wide dialog, sections that start collapsed, read-only fields shown on the form (record numbers, territory, totals), and the record owner, which the console now sets for you on create. All of them are still on the record page.
+  - Some fields that only the detail screen offered are now on New and Edit too, because they belong to a field group: on the account the registration number, commercial capability and the business-profile block; on the opportunity Business Line and Description; on the contact and quote Description; on the contract Contract Type; on activities Related To Type.
+  
+  The public Web-to-Lead and support forms are unchanged.
+  
+  **View All and Modify All no longer open fields.** On ObjectStack 18.6.0 a permission set with View All on an object read every field of it that another set hides, and Modify All read and edited every such field. On 19 both open every record and no field: a field one held set hides stays hidden unless a held set names it readable (or edits it) in its own field rows. HotCRM's own sets carry those rows now, so nobody gains or loses against 18.6.0 on what they read:
+  
+  - **The account's Order to Cash totals** (Invoiced, Received, Unpaid, Uninvoiced and the halves they are summed from), which CRM User hides: Finance Controller, Project Manager, Sales Manager, System Administrator and, in the SaaS composition, Tenant Administrator read them again (they read them through View All or Modify All before).
+  - **The project's cost** (Approved Budget, labor, expense and total cost, cost variance, budget consumed, gross margin, the project's opportunity and order, the rate card's and the time entry's cost rate, the entry's cost amount and the timesheet's total cost), which Project Member hides: a Finance Controller or System Administrator who is also staffed on a project reads it and edits the rate card's cost rate. Both sets' rows also keep the edit of the project's opportunity and order that each set has on its own; for a controller who is also staffed on the project that edit is new (18.6.0 gave the pair read only).
+  - **A case's internal notes**, which Sales Rep hides: a System Administrator who also holds Sales Rep reads and edits them.
+  - **An account's Annual Revenue**, which Sales Rep reads only: a Sales Manager who also holds Sales Rep edits it.
+  
+  Some people who hold two roles still have less than on 18.6.0, tracked for a separate decision: a sales manager or sales leader who is also staffed on a project does not read the project's cost, and a System Administrator who also holds a sales, service, marketing, leadership or receivables set does not edit some fields that set reads only (for example an account's Annual Revenue and Health Score beside Sales Rep). A permission set of your own that read hidden fields through View All or Modify All is not rewritten by the upgrade: add field rows to it, or `viewAllFields` where its holders should read every field of the object.
+  
+  Metadata-impact: maintainer — a platform major-version bump; the record forms change what New and Edit offer and ask for; the permission sets gain field rows so each role reads on 19 what it read through View All and Modify All on 18.6.0
+
+### Minor Changes
+
+- 5ebc44e: Clause-②: no
+  Metadata-protocol: none
+  
+  **Quotes: a discount above 30% now goes to a sales manager for approval (#2751).** Until now **Submit for Review** set a quote to *In Review* and nothing else: no approval request was opened, no manager's approvals Inbox held it, the quote's prices and lines stayed editable, and anyone who could edit it — its submitter included — could present it.
+  
+  - **Who approves.** When a quote whose **Discount %**, or any one line's, is above 30% is submitted for review (or created already *In Review*), an approval request opens for the **Sales Managers**. The submitter is never one of the approvers; when nobody else holds the position, the request goes to the organization's administrators. A quote at or under 30% on its own discount and on every line opens no request and is presented as before.
+  - **While it waits.** The quote and its line items are locked: its discount, prices, lines and status cannot change, the last line included, and **Mark Presented**, **Reject** and **Revise** are refused. The submitter takes it back with **Recall** on the approval, which returns it to *Draft*.
+  - **The outcome.** Approved, the quote can be presented, for the discount the manager approved. Rejected or recalled, it goes back to *Draft*.
+  - **One gate on Presented.** A quote above 30% is moved to *Presented* only once a sales manager has approved at least its current discount — through **Mark Presented**, **Edit**, printing or the API alike. A discount deepened after the approval needs a new one: **Revise** the quote and submit it again.
+  
+  Three read-only fields on the quote show where it stands, in all four languages: **Highest Line Discount %**, **Discount Approval** (Not Required, Pending, Approved, Rejected) and **Approved Discount %**. The new flow is **Quote Discount Approval**. The 30% line sits beside the 60% ceiling, which no approval unblocks.
+  
+  **Existing quotes.** A quote already *Presented* is untouched. A quote sitting *In Review* when you upgrade has no request open: if it is above 30%, **Mark Presented** refuses it, and **Revise** then **Submit for Review** sends it for approval. No setup is needed; the approvers are whoever holds the Sales Manager position.
+  
+  Metadata-impact: maintainer — any other change to who can see or change what: an over-30% quote can be presented only after a sales manager's approval, and the quote and its lines are locked while it waits; a hook changed: `quote.hook.ts` exempts the `max_line_discount` roll-up from its freeze of a settled quote, so deleting a settled quote with lines still works
+
+### Patch Changes
+
+- fe9153e: Clause-②: no
+  Metadata-protocol: none
+  
+  **Quotes and contracts open on the standard record page with no page of their own; Print Quote and Print Contract are unchanged (#2740).**
+  
+  FROM → TO:
+  
+  - **Quote and contract.** FROM two empty pages, **Quote Detail** and **Contract Detail**, that HotCRM declared as each object's default record page. They drew the standard layout and existed only so that a quote or a contract would not open on its print document. TO no page of their own, like leads, accounts, opportunities, cases and projects: ObjectStack 19 never opens a print document as an object's record page, so the standard page opens without them. What you see on a quote or a contract (title, key facts, status path, Details, Related and Attachments tabs, discussion) is the same as before.
+  - **Print Quote and Print Contract.** Unchanged: they print the **Quote Document** and the **Contract Document** and file the PDF in the record's **Attachments**.
+  - A bookmark of the old address of either empty page (`…/record/ID/page/` followed by the page name) no longer opens it. The record's own address opens the standard page as before.
+  
+  Nothing in the data or the permissions changes, and no setup is needed. With this change, HotCRM's only authored pages are the two print documents.
+- 142e7a1: Clause-②: no
+  Metadata-protocol: none
+  
+  **Order to Cash: a payment recorded from a payment plan keeps it (#2755).** Before, **New** on the **Payments** tab of a payment plan opened a payment whose **Payment Plan** was already chosen but hidden behind "Select Account first", and choosing the **Account** emptied it. The payment was saved under the account alone, so the plan's **Received** did not move, and nothing said so. Now the payment plan stays chosen and visible, and the saved payment counts toward it.
+  
+  On the payment form:
+  
+  - FROM **Payment Plan** locked until an **Account** is chosen, and listing only that account's TO open from the start and listing every account's payment plans.
+  - FROM choosing a payment plan filling nothing TO it filling in the **Account**.
+  - FROM a payment naming another account's payment plan being saved TO it being refused, with a message naming the plan, as another account's invoice already was. The message is in English, Chinese, Spanish and Japanese.
+  
+  A payment written through the API that still names an invoice (the field is hidden since #2806):
+  
+  - FROM an invoice of the payment's account whose payment plan is another account's being refused by the plan, which the write never named, TO it being refused by the invoice: "INV-… counts toward …, a payment plan of another account. Correct the invoice's payment plan, or choose another invoice." In English, Chinese, Spanish and Japanese.
+  - FROM another account's invoice, named with only a contract, being refused by the order the invoice carries TO it being refused by the invoice.
+  
+  A payment opened from a payment plan's page still needs its **Account** chosen by hand until the platform fills it from the page it was opened on. No setup is needed, and no saved payment changes.
+  
+  The Invoices and Payments manual and the Invoices and Payments page of the documentation site, in English, Simplified and Traditional Chinese, say so.
+- ee9fccd: Clause-②: no
+  Metadata-protocol: none
+  
+  **Projects and expenses: Submit on an expense report no longer says "submitted for approval" when its project takes no expenses (#2764).** Before, on a project with **Lock Time and Expenses** ticked, or on a Closed or Cancelled project, pressing **Submit** on a draft expense report showed "submitted for approval", and a moment later the report was back in Draft with a notice in the inbox. Now the submission is refused at the click, as a timesheet's already was: the message says the report's project is locked, Closed or Cancelled and what to do next, and the report stays in Draft with its expenses, with no approval request and no notice. The reason is shown in English, Chinese, Spanish and Japanese. **Submit for Reimbursement** and **Submit for a Trip** over expenses of several projects still send the reports of the open projects and of no project; the report of the locked, Closed or Cancelled project is kept in Draft in **My Reports**, and the click now ends with an error that names that report and gives the reason, where it used to report success for all of them. The sentences around that reason are in English for now. Once the project manager unticks the lock, **Submit** on the same report goes through. A draft report on such a project can still be written, changed and deleted. A report created or imported directly as Submitted on such a project through the API is now refused the same way; before, it was accepted without that check (the turn-back flow runs only when an existing report is changed). No setup is needed.
+- 526f21c: Clause-②: no
+  Metadata-protocol: none
+  
+  **Project Delivery: a task moved out of Completed no longer keeps its 100 % (#2768).** Marking a project task Completed sets its **Percent Complete** to 100. Moving it back to Not Started, In Progress or On Hold left that 100 in place, so a task nobody had started counted as finished and the project's Percent Complete read too high until someone typed the task's percentage back by hand. Now a task moved out of Completed, to any other status, goes back to 0 %, and the project's Percent Complete follows at once. To reopen a task part done, change the status and the percentage in the same save: the percentage you give is kept. The estimate a task held before it was completed is not restored automatically; the record's history still shows it. A Completed task whose percentage is not 100 (a task from before Completed set it) keeps its own figure. Tasks reopened before this release keep the 100 they hold until their percentage is edited. The project plan manual, the product page and the field's help text now state the rule.
+- 72a71b0: Clause-②: no
+  Metadata-protocol: none
+  
+  **Tasks: Percent Complete always agrees with the status (#2791).** A project task's **Percent Complete** and a sales task's **Progress (%)** now hold the same rule on every save: a **Completed** task reads 100 and a **Not Started** task reads 0, whichever field the save changes, and in between the figure the owner enters stands. Before, editing only the percentage of a Completed project task (dragging its bar's progress on the Gantt, or an inline edit) stored a Completed task at another figure, and the project's Percent Complete counted that figure. Such a save now goes through and the figure is put back to 100; a save of the percentage alone on a Not Started task is put back to 0, so set a task to In Progress before recording progress on it. Moving a task to Not Started sets it to 0. A sales task reopened from Completed now gives up its 100 the way a project task does (#2768): it goes back to 0 unless the same save gives a new progress, and completing a sales task always sets 100, also when the save gives another figure. The percentage never changes the status. Tasks stored before this release keep their figure until their next save. The project plan manual, the activities manual, the product pages and the field help texts in all four languages state the rule.
+- d48b030: Clause-②: no
+  Metadata-protocol: none
+  
+  **Order to Cash: the manual now says a first confirm is checked too (#2839).** The invoices and payments manual (English, Simplified and Traditional Chinese) and the module's in-app page said that confirming an order for the first time is never checked against what it has already received or invoiced. That was wrong: a payment or an invoice can be recorded on an order still in Draft, and when it puts the order above its Total Price the first confirm is refused with the same message as a re-confirm. The pages now state the rule as it works: only the move from Draft to Confirmed is checked, a first confirm included; an order with nothing invoiced or received passes, and edits of an order already confirmed are not checked. The rule itself is unchanged.
+- 332710e: Clause-②: no
+  Metadata-protocol: none
+  
+  **Automation: five rules that were each written as two flows are one flow again (#2842).** Case escalation, Large Deal Approval, Timesheet Approval, Travel Request Approval and Project Travel Request Approval each shipped an afterUpdate flow plus an insert-time twin labelled **(on create)**, because a record-change flow once bound exactly one event. Each is now a single flow bound to `record-after-write`, which runs when the record is created and again when it is edited.
+  
+  FROM → TO:
+  
+  - **Flows.** FROM 55 built-in flows, five of them `case_escalation_on_create`, `opportunity_approval_on_create`, `timesheet_approval_on_create`, `expense_request_approval_on_create` and `expense_request_project_approval_on_create`. TO 50: those five are gone, and `case_escalation`, `opportunity_approval`, `timesheet_approval`, `expense_request_approval` and `expense_request_project_approval` run on insert as well as on update.
+  - **Flow Runs.** FROM a record created in the triggering state (a case created Critical, a deal created at or over $100K, a timesheet or travel request created already Submitted) recorded its run under the `(on create)` name. TO it records under the surviving name. Runs already recorded under a retired name stay in **Flow Runs** as history; nothing is moved or deleted.
+  - **Behaviour.** Unchanged for every record a person or a shipped flow can create or edit: each flow's start condition, approvers, tiers, notices and closing writes are what they were, and on the insert run each condition admits exactly what the retired twin admitted. The one shape that differs is a deal *inserted* by a system integration already at **Rejected** and at or over the large-deal line: it is now sent for approval, as the next save of a rejected deal always was. A person cannot create a deal at Rejected (the field is read-only to them), and seed data starts no flow.
+  
+  Labels and translations name the surviving flow only, in all four language packs; the Automation admin page and the SLA and Escalation page say so in English, Simplified and Traditional Chinese. No setup is needed.
+- 62c5e24: Clause-②: no
+  Metadata-protocol: none
+  
+  **Quotes: Mark Presented, Reject and Revise are hidden while a discount approval is pending (#2850).** While a quote's **Discount Approval** reads *Pending*, the three buttons no longer appear on the quote, so the submitter is not offered a move the approval's lock would refuse; the way to take the quote back is **Recall** on the approval, which returns it to *Draft*. Called anyway, through the API for instance, each is still refused by the lock, unchanged. Once the approval is decided, or on a quote that never needed one, the buttons are offered as before. The product pages, the in-app Revenue manual and REQ-0013 say so.
+  
+  Metadata-impact: reviewer
+
 ## 6.7.0
 
 **Runs on ObjectStack 18.6.0, as 6.6.0 does: the host needs no upgrade.** Invoices and payments now run side by side, **Unpaid** and **Uninvoiced** replace the Receivable Balance, and every contract has a name and a form.

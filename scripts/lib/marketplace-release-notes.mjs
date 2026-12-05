@@ -67,6 +67,21 @@
  * to `CHANGELOG.md`, and names each omitted entry by its bold headline when
  * that list fits, or counts them per version when it does not.
  *
+ * ## The release-PR check (#2838)
+ *
+ * Both behaviours above lose text a reader needed, and only a log line said
+ * so: 6.7.0's generated section would have shown 3 of its 27 entries, and
+ * 7.0.0's listing carried its `### Major Changes` alone, dropping the opening
+ * paragraph ("Requires ObjectStack 19") and every Minor and Patch entry with no
+ * notice. `releaseNotesProblems()` names both, for the version being released
+ * only: the notes are over the cap, or the version's own section has
+ * `### Major Changes` and customer text outside it. The answer is the release
+ * PR's rewrite of that section (`docs/RELEASE_STRATEGY.md`, Release
+ * Checklist). Two callers refuse on it: `test/release-notes-current-version.test.ts`,
+ * which `pnpm test` runs on the release PR, and the pre-HTTP checks of
+ * `scripts/publish-marketplace.mjs`, DRY_RUN included. Older sections are
+ * never checked: they are published, and the release PR does not rewrite them.
+ *
  * ⛔ Keep this module free of top-level side effects: the suite imports it.
  */
 
@@ -245,11 +260,11 @@ function truncationNotice(omitted, cap, { headlines }) {
  * @param {string} md       the whole of `CHANGELOG.md`
  * @param {string} version  the version being published
  * @param {{ cap?: number }} [options]
- * @returns {{ text: string, span: string[], versions: string[], omitted: number, residualRefs: string[] } | undefined}
+ * @returns {{ text: string, span: string[], versions: string[], omitted: number, truncated: boolean, residualRefs: string[] } | undefined}
  *   undefined when the changelog has no section (or an empty one) for `version`;
  *   `span` are the sections the notes cover, `versions` the ones the text shows,
- *   `omitted` the entries dropped for size, `residualRefs` the card references
- *   the text still carries
+ *   `omitted` the entries dropped for size, `truncated` whether the text was cut
+ *   to the cap at all, `residualRefs` the card references the text still carries
  */
 export function releaseNotesFromChangelog(md, version, options) {
   const notes = buildReleaseNotes(md, version, options);
@@ -281,7 +296,7 @@ function buildReleaseNotes(md, version, { cap = RELEASE_NOTES_CAP } = {}) {
   const versions = parts.map((p) => p.version);
 
   const whole = parts.map((p) => `## ${p.version}\n\n${p.body}`).join('\n\n');
-  if (whole.length <= cap) return { text: whole, span: versions, versions, omitted: 0 };
+  if (whole.length <= cap) return { text: whole, span: versions, versions, omitted: 0, truncated: false };
 
   // Over the cap: keep the first k entries in document order, whole.
   const blocked = parts.map((p) => ({ version: p.version, blocks: blocksOf(p.body) }));
@@ -296,6 +311,7 @@ function buildReleaseNotes(md, version, { cap = RELEASE_NOTES_CAP } = {}) {
       span: versions,
       versions: shown.map((s) => s.version),
       omitted: omitted.length,
+      truncated: true,
     };
   };
   // As many whole entries as fit first; the omitted ones named by headline when
@@ -310,7 +326,63 @@ function buildReleaseNotes(md, version, { cap = RELEASE_NOTES_CAP } = {}) {
   // Not even the intro fits: no entries to drop whole, so cut the text and say so.
   const marker = '\n\n…cut at the listing limit — the full entry is CHANGELOG.md in the repository.';
   const text = `## ${version}\n\n${parts[0].body}`.slice(0, cap - marker.length).trimEnd() + marker;
-  return { text, span: versions, versions: [version], omitted: entries.length };
+  return { text, span: versions, versions: [version], omitted: entries.length, truncated: true };
+}
+
+/** What a section with `### Major Changes` loses: its opening text and every other subsection, as a customer reads them. */
+function droppedByMajor(section) {
+  if (!/^### Major Changes\s*$/m.test(section.text)) return [];
+  const [intro, ...subsections] = withoutHeading(section).split(/^(?=### )/m);
+  const dropped = [];
+  // The `First published release since X.Y.Z:` line is the span's declaration,
+  // read before any body is chosen; the sections it spans carry the meaning.
+  const introLines = intro.split('\n');
+  const first = introLines.findIndex((line) => line.trim() !== '');
+  if (first !== -1 && SINCE_LINE.test(introLines[first])) introLines.splice(first, 1);
+  if (customerText(introLines.join('\n')) !== '') dropped.push('its opening text');
+  for (const sub of subsections) {
+    const title = sub.split('\n')[0].replace(/^### /, '').trim();
+    if (title === 'Major Changes') continue;
+    const body = customerText(sub.replace(/^### .*$/m, ''));
+    if (body === '') continue;
+    const entries = (body.match(/^- /gm) ?? []).length;
+    dropped.push(`### ${title}${entries ? ` (${entries} ${entries === 1 ? 'entry' : 'entries'})` : ''}`);
+  }
+  return dropped;
+}
+
+/**
+ * What the listing (and the GitHub Release, which reads the same text) would
+ * lose for `version` without saying so: one sentence per problem, empty when
+ * the notes carry the whole of it. See "The release-PR check" above.
+ *
+ * @param {string} md       the whole of `CHANGELOG.md`
+ * @param {string} version  the version being released, and only that one
+ * @param {{ cap?: number }} [options]
+ * @returns {string[]}
+ */
+export function releaseNotesProblems(md, version, options) {
+  const section = sectionsOf(md).find((s) => s.version === version);
+  if (!section) return [];
+  const problems = [];
+  const dropped = droppedByMajor(section);
+  if (dropped.length) {
+    problems.push(
+      `CHANGELOG.md ## ${version} has a ### Major Changes subsection, so the listing carries that subsection alone and ` +
+        `drops ${dropped.join(', ')} with no notice: move what a reader needs under ### Major Changes ` +
+        '(docs/RELEASE_STRATEGY.md, Release Checklist step 4)',
+    );
+  }
+  const notes = buildReleaseNotes(md, version, options);
+  if (notes?.truncated) {
+    const cap = (options?.cap ?? RELEASE_NOTES_CAP).toLocaleString('en-US');
+    problems.push(
+      `CHANGELOG.md ## ${version} is over the listing's ${cap}-character cap: the notes would be truncated, ` +
+        `${notes.omitted} ${notes.omitted === 1 ? 'entry' : 'entries'} omitted. Rewrite the section for the listing ` +
+        '(docs/RELEASE_STRATEGY.md, Release Checklist step 4)',
+    );
+  }
+  return problems;
 }
 
 /** One line for the publish log: size, the sections carried, what was dropped. */

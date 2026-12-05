@@ -1,9 +1,11 @@
 ---
 title: Opportunities — Stages, Alerts & Approvals
-description: Opportunity stages, the stalled-deal nudge, the won-deal alert and large-deal approvals — every automated rule and threshold.
+description: Opportunity stages, the stalled-deal nudge, the won-deal alert and large-deal approvals — every automated rule, and where its threshold is set.
 order: 2
-# sources: flows/objects this doc documents. Thresholds here are guarded by
-# test/docs-drift.test.ts; build ignores unknown frontmatter keys.
+# sources: flows/objects this doc documents. Its thresholds are not written
+# here (#2706): the embeds draw the live flow and stage machine, and
+# test/docs-drift.test.ts keeps the numbers out; build ignores unknown
+# frontmatter keys.
 sources:
   - flow:opportunity_approval
   - flow:opportunity_stagnation
@@ -19,41 +21,28 @@ applies automatically along the way.
 
 ## Stages
 
-Opportunities advance through these stages. The arrows are the moves the app
-treats as normal; a move off them still saves, and the save comes back with a
-warning. Any open stage can close straight to **Closed Won** or **Closed Lost**,
+Opportunities advance through these stages. The view below is drawn from the
+app's stage rules as they stand: for each stage it lists the stages a deal
+normally moves on to. A move off them still saves, and the save comes back
+with a warning. Any open stage can close straight to **Closed Won** or **Closed Lost**,
 so a deal won early saves without one. **Closed Won** and **Closed Lost** are
 where a deal ends.
 
-```mermaid
-stateDiagram-v2
-  state "Prospecting" as prospecting
-  state "Qualification" as qualification
-  state "Needs Analysis" as needs_analysis
-  state "Proposal" as proposal
-  state "Negotiation" as negotiation
-  state "Closed Won" as closed_won
-  state "Closed Lost" as closed_lost
-  prospecting --> qualification
-  prospecting --> proposal
-  prospecting --> closed_won
-  prospecting --> closed_lost
-  qualification --> needs_analysis
-  qualification --> proposal
-  qualification --> closed_won
-  qualification --> closed_lost
-  needs_analysis --> proposal
-  needs_analysis --> closed_won
-  needs_analysis --> closed_lost
-  proposal --> negotiation
-  proposal --> closed_won
-  proposal --> closed_lost
-  negotiation --> closed_won
-  negotiation --> closed_lost
+```metadata
+type: state_machine
+object: crm_opportunity
+name: opportunity_stage_progression
 ```
 
-New opportunities start at **10% probability**. Keep the **amount**, **stage**,
-and **close date** current — the automation below keys off all three.
+**Probability (%)** follows the stage. Each stage carries a fixed percentage,
+kept with the stage list in the app's configuration, and every time a deal is
+saved on its own its probability is set from its stage; a new deal takes the
+value of the stage it is created at. The field is shown on the deal but cannot
+be edited: to change it, move the deal to another stage. A write through the
+API or an import that sends a different probability is refused.
+
+Keep the **amount**, **stage**, and **close date** current — the automation
+below keys off all three.
 
 **Win Reason** appears only on a deal closing as **Closed Won**, and **Loss
 Reason** only on one closing as **Closed Lost**: pick the stage first and the
@@ -71,28 +60,36 @@ where the reason is entered.
 ## Stalled-deal nudge (automatic)
 
 Where the deployment has switched scheduled work on (an administrator setting),
-a daily **07:30** sweep finds any open opportunity that has sat in its current
-stage for **more than 14 days**. The owner is notified — the owner alone, not
+a daily sweep finds any open opportunity that has sat in its current stage
+longer than the stalled-deal window. The time of day it runs and the length of
+the window are set on the **Stalled Deal Alert** flow. The owner is notified — the owner alone, not
 their manager — and a **high-priority follow-up task** is created. Advance the
 stage or re-qualify the deal to clear it.
 
 ## Won-deal alert (automatic)
 
-When a deal of **$100,000** or more is marked **Closed Won**, the owner is
-notified automatically — the owner alone, not their manager. A deal at exactly
-$100,000 counts: the large-deal line is inclusive everywhere.
+When a large deal is marked **Closed Won**, the owner is notified
+automatically — the owner alone, not their manager. What counts as large is the
+amount set on the **Large Deal Won Alert** flow, the same line that sends a
+deal for approval below; a deal at exactly that amount counts.
 
 ## Large-deal approval — when a deal pauses for sign-off
 
-Deals above a threshold **lock and wait** for approval. There is no "submit"
-step — the moment a deal's **amount** reaches $100K, it routes for approval
-automatically, and you can't move it forward until each required approver signs
-off.
+Large deals **lock and wait** for approval. There is no "submit" step — once
+the deal's **amount** reaches the approval threshold an administrator sets on
+the **Large Deal Approval** flow, it routes for approval automatically, and you
+can't move it forward until each required approver signs off. The save that
+sends it says so: beside the save's own confirmation, you read that the deal
+was sent for approval and stays locked until the approval is decided. A Sales Manager
+reviews every such deal; a deal above the flow's second, higher amount also
+needs a Sales Director's sign-off. The flow below is drawn from its live
+definition, so it always shows the steps your deployment runs, and the
+condition on each branch.
 
-| Deal amount | Required approval |
-|---|---|
-| **$100,000 or more** | Sales Manager review |
-| **> $500,000** | Sales Manager **and** Sales Director sign-off |
+```metadata
+type: flow
+name: opportunity_approval
+```
 
 While an approval is pending, the opportunity is **locked** and its
 **Approval Status** shows the live state. The approval strip above the title
@@ -109,16 +106,16 @@ for approval, that notice goes to them, and you get **Deal approved** or
 submitter can also **Recall** a pending request to unlock the deal; the next save
 resubmits it. Approvers act from their **Approvals → Inbox**.
 
-**A deal of $100K or more is won only once it is approved.** Moving it to
+**A large deal is won only once it is approved.** Moving it to
 **Closed Won** is refused unless its **Approval Status** is **Approved** —
 whether the request is pending, was rejected, was recalled, or was never sent
-(**Not Required**, as on a deal that was imported, or raised over the line in
-the same save that closes it). Save the deal without closing it to send it for
+(**Not Required**, as on a deal that was imported, or raised to the threshold
+in the same save that closes it). Save the deal without closing it to send it for
 approval, then close it once approved. Accepting a quote closes its deal as
 won, so the same rule holds a quote's acceptance. Losing a deal needs no
 approval.
 
-**Only an administrator can create a deal of $100K or more already won.** An
+**Only an administrator can create a large deal already won.** An
 administrator (the organization's owner, an organization admin or a platform
 administrator) can create such a deal directly at **Closed Won**, for instance
 to import historical won deals. Anyone else's create is refused, from the New
@@ -131,8 +128,8 @@ they own, so the person who loads historical won deals across every account
 holds **System Administrator**.
 
 > **Known limit.** The rule does not know whether the Large Deal Approval flow
-> is switched on. If an administrator switches that flow off, no deal of $100K
-> or more can be closed won by hand, because nothing can approve it.
+> is switched on. If an administrator switches that flow off, no large deal
+> can be closed won by hand, because nothing can approve it.
 
 ---
 

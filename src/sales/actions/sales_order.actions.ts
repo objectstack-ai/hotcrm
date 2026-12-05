@@ -20,6 +20,11 @@ import { P } from '@objectstack/spec';
  * re-judges the contract and the status, so a REST trigger past the button is
  * refused the same way. The predicate is total: a page's first render holds
  * no status, which offers nothing.
+ *
+ * `confirmText` (hotcrm#2914): the action asks first, as Confirm Order does —
+ * the contract is written the moment the flow runs, so a stray click must not
+ * leave a draft behind. Cancel starts no run and writes nothing; the copy
+ * says where the amount comes from.
  */
 export const DraftContractAction: Action = {
   name: 'draft_contract',
@@ -31,6 +36,7 @@ export const DraftContractAction: Action = {
   locations: ['record_page'],
   visible: P`has(record.status) && record.status != "cancelled"
     && (!has(record.crm_contract) || record.crm_contract == null || record.crm_contract == "") && current_user.can("crm_sales_order", "edit")`,
+  confirmText: 'Draft a contract from order {{ record.order_number }}? Its amount is taken from the order total.',
   refreshAfter: true,
 };
 
@@ -77,7 +83,11 @@ export const DraftContractAction: Action = {
  *
  * Each asks first and says what the move does to the order, so the rule is
  * read before the attempt rather than after a refusal. Complete and Cancel
- * cannot be undone: both are final in the machine.
+ * cannot be undone: both are final in the machine. Cancel also says what it
+ * does to the payment plan (hotcrm#2829): the Order to Cash module's
+ * `sales_order_cancelled_plan_trim` deletes the steps with nothing received
+ * and lowers a partly received one to what was received, and nothing restores
+ * them.
  */
 
 export const ConfirmSalesOrderAction: Action = {
@@ -119,7 +129,7 @@ export const CancelSalesOrderAction: Action = {
   patch: { status: 'cancelled' },
   locations: ['record'],
   visible: P`has(record.status) && (record.status == "draft" || record.status == "confirmed") && current_user.can("crm_sales_order", "edit")`,
-  confirmText: 'Cancel this order? A cancelled order is final: it cannot be reopened, and its lines can no longer change.',
+  confirmText: 'Cancel this order? A cancelled order is final: it cannot be reopened, and its lines can no longer change. Its payment plan is trimmed: steps with nothing received are deleted, and a partly received step is lowered to what was received.',
   successMessage: 'Order {{ record.name }} cancelled.',
   refreshAfter: true,
 };

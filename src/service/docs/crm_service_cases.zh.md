@@ -9,29 +9,12 @@ description: 工单状态、SLA 到期时间如何设定、SLA 违约处理和�
 
 ## 工单状态
 
-工单通常沿下图流转。每个未结状态还可以直接变为**已升级**或**已关闭**，已关闭的工单也可以重新打开。偏离常规路径的变更照样会保存，应用只记一条警告。手动设为**已升级**就是一次完整的升级，和**升级工单**按钮一样：工单得到已升级标记、升级日期和**严重**优先级，保存时必须填写**升级原因**，否则会被拒绝。
+工单沿下图流转，图按应用当前的状态规则实时绘制。每个未结状态都可以直接变为**已升级**或**已关闭**，已关闭的工单也可以重新打开。偏离图中去向的变更照样会保存，应用只记一条警告。手动设为**已升级**就是一次完整的升级，和**升级工单**按钮一样：工单得到已升级标记、升级日期和**严重**优先级，保存时必须填写**升级原因**，否则会被拒绝。
 
-```mermaid
-stateDiagram-v2
-  state "新建" as new
-  state "处理中" as in_progress
-  state "等待客户回复" as waiting_customer
-  state "等待支持回复" as waiting_support
-  state "已升级" as escalated
-  state "已解决" as resolved
-  state "已关闭" as closed
-  new --> in_progress
-  in_progress --> waiting_customer
-  waiting_customer --> in_progress
-  in_progress --> waiting_support
-  waiting_support --> in_progress
-  in_progress --> escalated
-  escalated --> in_progress
-  in_progress --> resolved
-  escalated --> resolved
-  resolved --> closed
-  resolved --> in_progress
-  closed --> in_progress
+```metadata
+type: state_machine
+object: crm_case
+name: case_status_progression
 ```
 
 ### 重新打开工单
@@ -46,8 +29,8 @@ stateDiagram-v2
 
 重新打开对关闭记录的影响：
 
-- **关闭日期**和**解决耗时（小时）**会被清空，重新打开期间工单不带任何关闭记录。
-- 再次关闭时两者重新记录：新的**关闭日期**就是这次关闭的时刻，**解决耗时（小时）**从工单创建算到这一刻。平均解决耗时按每张工单最近一次关闭计算。
+- 被清空的是**关闭日期**和**解决耗时（小时）**，重新打开期间工单不带任何关闭记录。
+- 再次关闭时两者重新记录：新的**关闭日期**就是这次关闭的时刻，而**解决耗时（小时）**，从工单创建算到这一刻。平均解决耗时按每张工单最近一次关闭计算。
 - 无论怎样重新打开都是如此：点**重新打开工单**按钮，或在**编辑**中把状态改回未结状态。
 
 ## 工单优先级和 SLA 到期时间

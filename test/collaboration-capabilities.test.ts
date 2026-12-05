@@ -102,7 +102,9 @@ const DEFAULT_SET = 'crm_user';
 
 /**
  * The read-only sets (#2490, #2492, both ruled A: no create, edit, delete or
- * export anywhere). They read every panel and write none of it themselves.
+ * export anywhere; #2697 then gave `service_director` edit and transfer on
+ * `crm_case` alone, to reassign cases, and named no panel). They read every
+ * panel and write none of it themselves.
  * The parent gate would refuse their upload and delete anyway (they edit no
  * parent); posting a comment on a record they read is the `crm_user` floor's,
  * which every member holds, and is unchanged.
