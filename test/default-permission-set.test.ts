@@ -7,6 +7,7 @@ import { SecurityPlugin } from '@objectstack/plugin-security';
 import artifact from '../objectstack.config';
 import stack from './helpers/composed-stack';
 import { bootOptions, hotcrmStack, signUpPerson } from './helpers/verify-stack';
+import { PRE_DISCOUNT_AMOUNT_FIELDS } from '../src/sales/profiles/_pre-discount-amount';
 
 /**
  * The package's default permission set (#2231, objectstack#25083 ruling Q1 B).
@@ -69,6 +70,11 @@ describe('the default permission set', () => {
       'crm_account.unpaid_on_contracts':     { readable: false, editable: false },
       'crm_account.uninvoiced_on_orders':    { readable: false, editable: false },
       'crm_account.uninvoiced_on_contracts': { readable: false, editable: false },
+      // hotcrm#2952, a new entry for the maintainer's ruling on that PR: the
+      // deal's Pre-Discount Amount, a roll-up of lines this set does not read.
+      // `readable: true` narrows no one; the row exists to carry the reason
+      // `os lint --strict` asks for (`security-rollup-source-unreadable`).
+      ...PRE_DISCOUNT_AMOUNT_FIELDS,
     });
   });
 });

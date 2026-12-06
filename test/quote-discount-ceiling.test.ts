@@ -6,6 +6,7 @@ import { SqliteWasmDriver } from '@objectstack/driver-sqlite-wasm';
 import stack from './helpers/composed-stack';
 import { QUOTE_DISCOUNT_CEILING } from '../src/sales/objects/_thresholds';
 import { quotes, quoteLineItems } from '../src/revenue/data/revenue.seed';
+import { ExpressionEngine } from '@objectstack/formula';
 
 /**
  * The organization every write here carries: since 18.1.0 the driver creates
@@ -538,12 +539,13 @@ describe('the ceiling is declared on the line item too, as one policy', () => {
   });
 
   it('the walk-around it closes was arithmetic, not a worry', () => {
-    // The line's own `subtotal` formula, evaluated at the discount #599's
-    // criterion names. A quote at `discount: 0` clears the quote-level rule by
+    // The line's own total (a stored computed field since hotcrm#2952; it was
+    // the `subtotal` formula), evaluated at the discount #599's criterion
+    // names. A quote at `discount: 0` clears the quote-level rule by
     // definition, so before this card 90% off was reachable in one step through
     // a field whose only constraint was `max: 100`.
-    const source: string = lineItem.fields.subtotal.expression.source;
-    const evaluate = new Function('record', `return ${source};`) as (r: AnyRec) => number;
+    const evaluate = (record: AnyRec): number =>
+      Number((ExpressionEngine.evaluate(lineItem.fields.total_price.expression, { record } as never) as AnyRec).value);
     const list = 100_000;
     expect(evaluate({ quantity: 1, unit_price: list, discount: 90 })).toBeCloseTo(list * 0.1, 6);
     // …and the quote-level rule cannot see it: 0 is not > the ceiling.

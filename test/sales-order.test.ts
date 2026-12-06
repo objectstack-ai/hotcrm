@@ -57,11 +57,13 @@ describe('the order model', () => {
     expect((fields(SalesOrder).fulfillment_status!.options as Rec[]).map((o) => o.value)).toEqual(['not_shipped', 'partially_shipped', 'shipped']);
   });
 
-  it('gives a line the quote line\'s ten fields, under the order', () => {
+  // Ten until hotcrm#2952 removed the `subtotal` formula that repeated the
+  // line total on both lines; nine now, still the same nine.
+  it('gives a line the quote line\'s nine fields, under the order', () => {
     const quoteLine = Object.keys(fields(QuoteLineItem)).filter((f) => f !== 'crm_quote').sort();
     const orderLine = Object.keys(fields(SalesOrderLine)).filter((f) => f !== 'crm_sales_order').sort();
     expect(orderLine).toEqual(quoteLine);
-    expect(quoteLine).toHaveLength(10);
+    expect(quoteLine).toHaveLength(9);
     expect(SalesOrderLine.sharingModel).toBe('controlled_by_parent');
     expect(fields(SalesOrderLine).crm_sales_order!.type).toBe('master_detail');
     // The product is optional: with the quote-and-product module disabled the
