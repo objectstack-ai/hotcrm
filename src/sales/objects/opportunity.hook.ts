@@ -102,6 +102,13 @@ const opportunityValidationHook: Hook = {
     const SYSTEM_FIELDS = new Set([
       'id', 'owner_id', 'created_at', 'updated_at',
       'created_by', 'updated_by', 'space_id', 'organization_id', 'org_id', 'version',
+      // The platform's roll-up of the deal's lines (`Field.summary`, hotcrm#2952,
+      // contributed by the revenue module): no person writes it, and the
+      // platform recomputes it, as the caller, when a line goes — which on a
+      // closed deal happens only when the deal itself is deleted and its lines
+      // cascade first. Refusing it here made that delete fail, as
+      // `max_line_discount` did on the quote (`test/opportunity-line-freeze.test.ts`).
+      'pre_discount_amount',
     ]);
     // Approval verdicts must be allowed to land even if the deal closes while
     // the request is in flight — rejecting them left the record locked with a

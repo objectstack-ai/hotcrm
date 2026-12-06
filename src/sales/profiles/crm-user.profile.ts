@@ -1,6 +1,7 @@
 // Copyright (c) 2025 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { EXPENSE_OWN_FLOOR, EXPENSE_REPORT_OWN_FLOOR, EXPENSE_REQUEST_LINE_FLOOR, EXPENSE_STANDARD_READ } from './_expense-grants';
+import { PRE_DISCOUNT_AMOUNT_FIELDS } from './_pre-discount-amount';
 
 /**
  * CRM User — the package's default permission set (#2231).
@@ -132,5 +133,7 @@ export const CrmUserProfile = {
     'crm_account.unpaid_on_contracts':     { readable: false, editable: false },
     'crm_account.uninvoiced_on_orders':    { readable: false, editable: false },
     'crm_account.uninvoiced_on_contracts': { readable: false, editable: false },
+    // A deal's line total, which this set reads as Amount already (hotcrm#2952).
+    ...PRE_DISCOUNT_AMOUNT_FIELDS,
   },
 };

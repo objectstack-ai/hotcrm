@@ -35,10 +35,11 @@ export const ProductCatalogDashboard: Dashboard = {
     {
       // The id it had on CRM Overview, so its translations and pins carry over.
       id: 'top_products',
-      // It sums CATALOG list prices, so it says so (#2370 row 3). Summing what
-      // was sold is not on offer: a line's `total_price` is a `formula`, and a
-      // dataset refuses `sum` over a formula field (DATASET_INVALID, measured
-      // on 18.2.0); no stored per-line amount exists.
+      // It sums CATALOG list prices, so it says so (#2370 row 3). It was not
+      // a sum of what was sold because a line's `total_price` was a `formula`,
+      // which a dataset refuses to `sum` (DATASET_INVALID, measured on 18.2.0).
+      // Since hotcrm#2952 the line amount is stored; a sales-by-category tile
+      // over it is a product decision of its own, not made here.
       title: 'List Price by Category',
       description: 'Catalog list prices summed per product category, not sales',
       type: 'bar',

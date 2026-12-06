@@ -138,6 +138,8 @@ has rows. A fresh install does not need it. Some aggregates are still not
 platform roll-ups: `crm_opportunity.amount`, the `crm_quote` totals and the
 campaign metrics are ordinary number fields written by the hooks in
 `src/*/objects/*.hook.ts`, and this command neither seeds nor recomputes them.
+The quote's Line Items Total and the deal's Pre-Discount Amount are roll-ups
+(§3.7).
 
 If a scan reports rows it cannot convert, the escape hatches downgrade the new
 enforcement to warnings while you fix the data. They are temporary, not a
@@ -363,6 +365,60 @@ and its start date (`Acme Corporation 2026-11-24`). It writes `name` alone, so
 the status and every other field stay as they are; a contract whose stored
 term and dates already disagree is refused by `contract_validation` and is
 listed for a person to fix.
+
+### 3.7 Line amounts and their totals (#2952)
+
+A line's **Total** (`total_price`) on the opportunity line, the quote line and
+the order line is a stored computed field: the engine computes quantity ×
+sales price less the line discount on every insert and update. Before #2952 it
+was a formula, computed on read and stored nowhere. The quote's **Line Items
+Total** (`crm_quote.line_items_total`) and the deal's **Pre-Discount Amount**
+(`crm_opportunity.pre_discount_amount`) are platform roll-ups that sum it; they
+are what gives each line table its totals row (objectstack#39800).
+
+A **fresh install needs nothing**: every seeded and every new line stores its
+total, and the roll-ups follow.
+
+An **in-place upgrade does**, and **both commands run before anyone works in
+the upgraded app**. The migration adds the columns, and every line written
+before it holds no Total until it is next saved; the two roll-ups hold nothing
+until a line under them is written. Until the commands have run, a line's Total
+is empty everywhere it is read: the line tables and their totals row, the
+printed quote (Print Quote's line Total column), and the billing hand-off,
+whose payload sends each line's `total_price` (`LINE_ITEM_FIELDS`,
+`src/sales/flows/_billing-endpoint.ts`): a deal won in that window hands billing
+lines with no total. Run the two platform commands, in this order, each first
+as a dry run:
+
+```bash
+os migrate stored-expressions --object crm_opportunity_line_item --object crm_quote_line_item --object crm_sales_order_line
+os migrate stored-expressions --object crm_opportunity_line_item --object crm_quote_line_item --object crm_sales_order_line --apply
+os migrate summary-nulls --object crm_quote --object crm_opportunity
+os migrate summary-nulls --object crm_quote --object crm_opportunity --apply
+```
+
+The first fills each line's Total. It writes each line through the engine's
+ordinary update, so the write runs the line's hooks and the platform's roll-ups
+as any line edit does: the two roll-ups of a parent whose lines it writes are
+recomputed there and then, and the parent's own hook-kept figures are recomputed
+too. An open deal's **Amount** (`opportunity_amount_rollup`), a draft quote's
+**Subtotal** and, from it, its **Discount Amount** and **Total Price**
+(`quote_total_rollup`, `quote_workflow`), and an order's **Subtotal**
+(`sales_order_total_rollup`) are written again from the same lines, each line
+to the cent, so they keep their value unless a line's product carries a
+fraction of a cent, where the figure moves by the cent the line now rounds to.
+A closed deal and an accepted or expired quote are left alone by those hooks,
+as always. The second fills the roll-ups the first did not reach: a parent with
+no lines, and any parent whose lines were already complete. Both are
+idempotent: a re-run with nothing listed is the verification.
+`test/line-amount-rollup.test.ts` runs the same two passes against a database
+whose lines and parents were emptied, and reads back the card's figures.
+
+A roll-up recomputes on every line write, whatever the parent's stage or
+status (measured on 19.0.0-next.5). Only a system write can still change a
+closed deal's or a settled quote's lines, and then Pre-Discount Amount and Line
+Items Total follow the lines while Amount, Subtotal and Total Price stay what
+was closed or accepted.
 
 ## 4. Seed-data staleness — the #1 HotCRM pitfall
 

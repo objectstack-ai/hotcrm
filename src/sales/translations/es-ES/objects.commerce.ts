@@ -215,8 +215,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       list_price: { label: 'Precio de Lista', help: 'El precio de lista del producto cuando se puso en esta línea.' },
       unit_price: { label: 'Precio de Venta' },
       discount: { label: 'Descuento (%)' },
-      subtotal: { label: 'Subtotal' },
-      total_price: { label: 'Total' },
+      total_price: { label: 'Total', help: 'Cantidad × precio de venta, menos el descuento de la línea. Se calcula al guardar la línea.' },
       line_number: { label: 'Nº de Línea' },
     },
     _sections: {

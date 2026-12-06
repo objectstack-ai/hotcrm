@@ -213,8 +213,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       list_price: { label: '标价', help: '产品放到这一行时的标价。' },
       unit_price: { label: '销售单价' },
       discount: { label: '折扣（%）' },
-      subtotal: { label: '小计' },
-      total_price: { label: '总计' },
+      total_price: { label: '总计', help: '数量 × 销售单价，再减去本行折扣。保存明细行时计算。' },
       line_number: { label: '行号' },
     },
     _sections: {

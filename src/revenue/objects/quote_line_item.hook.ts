@@ -22,8 +22,13 @@ import { createLineItemNumbering, createLineItemPriceFill, createLineItemProduct
  * quote's own discount, tax or shipping (#2083).
  *
  * Design decisions mirror opportunity_line_item.hook:
- * - recompute from raw `quantity/unit_price/discount` (not the `subtotal`
- *   FORMULA field) so it doesn't depend on formula hydration in the sandbox;
+ * - recompute from raw `quantity/unit_price/discount`, the factors of the
+ *   line's stored `total_price` (`LINE_AMOUNT_EXPRESSION`, hotcrm#2952), not
+ *   from that column: a line written before #2952 holds no `total_price` until
+ *   `os migrate stored-expressions` fills it, and summing it would drop such a
+ *   line from the quote. Same product, so on a quote with lines `subtotal`
+ *   equals `line_items_total`, the platform roll-up beside it
+ *   (`test/line-amount-rollup.test.ts`);
  * - leave totals untouched when there are NO lines (never zero a quote whose
  *   totals came from the opportunity);
  * - handles re-parenting (old + new quote).
@@ -183,7 +188,7 @@ const quoteTotalRollup: Hook = {
       if (!lines || lines.length === 0) continue;
 
       let subtotal = 0;
-      for (const l of lines) subtotal += num(l.quantity) * num(l.unit_price) * (1 - num(l.discount) / 100);
+      for (const l of lines) subtotal += Math.round(num(l.quantity) * num(l.unit_price) * (1 - num(l.discount) / 100) * 100) / 100; // each line to the cent, as its stored Total (hotcrm#2952)
       subtotal = Math.round(subtotal * 100) / 100;
 
       await api.object('crm_quote').update({ id: quoteId, subtotal }, { where: { id: quoteId } });

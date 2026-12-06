@@ -184,6 +184,13 @@ export const zhCN: TranslationData = {
         crm_quote: { label: '来源报价单' },
       },
     },
+    // The opportunity's Pre-Discount Amount, added by this package through
+    // `objectExtensions` (hotcrm#2952).
+    crm_opportunity: {
+      fields: {
+        pre_discount_amount: { label: '折前金额', help: '本商机各产品行总计之和，未扣报价单的整单折扣。' },
+      },
+    },
     crm_quote: {
       _validations: {
         discount_within_ceiling: {
@@ -234,6 +241,7 @@ export const zhCN: TranslationData = {
         discount_amount: { label: '折扣金额' },
         // Discount approval (#2751).
         max_line_discount: { label: '最高行折扣 (%)', help: '本报价单各明细行中最深的折扣。' },
+        line_items_total: { label: '明细合计', help: '本报价单各明细行总计之和，未扣报价单自己的折扣、税额和运费。' },
         discount_approval_status: {
           label: '折扣审批',
           options: { not_required: '无需审批', pending: '待审批', approved: '已批准', rejected: '已驳回' },
@@ -391,7 +399,7 @@ export const zhCN: TranslationData = {
         list_price: { label: '标价', help: '自动取自产品的目录价' },
         unit_price: { label: '销售单价', help: '协商后的单价（可与目录价不同）' },
         discount: { label: '折扣（%）' },
-        total_price: { label: '总计' },
+        total_price: { label: '总计', help: '数量 × 销售单价，再减去本行折扣。保存明细行时计算。' },
         line_number: { label: '行号' },
       },
       _sections: {
@@ -420,8 +428,7 @@ export const zhCN: TranslationData = {
         list_price: { label: '标价', help: '该产品在报价单所选价格表中的价格。' },
         unit_price: { label: '销售单价' },
         discount: { label: '折扣（%）' },
-        subtotal: { label: '小计' },
-        total_price: { label: '总计' },
+        total_price: { label: '总计', help: '数量 × 销售单价，再减去本行折扣。保存明细行时计算。' },
         line_number: { label: '行号' },
       },
       _sections: {

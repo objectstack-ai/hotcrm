@@ -1,7 +1,8 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { ObjectSchema, Field } from '@objectstack/spec/data';
-import { F, P } from '@objectstack/spec';
+import { P } from '@objectstack/spec';
+import { LINE_AMOUNT_EXPRESSION } from './_line-amount';
 
 /**
  * Sales Order Line (REQ-0010, hotcrm#2555).
@@ -49,7 +50,7 @@ export const SalesOrderLine = ObjectSchema.create({
   // three are the subtitle, each number under its field label. So the line
   // total leads, then quantity × sales price and the discount that turn one
   // into the other (hotcrm#2828). It is also the record header's strip (the
-  // first four are hoisted out of the body, leaving `list_price`/`subtotal` in
+  // first four are hoisted out of the body, leaving `list_price` in
   // `pricing` and the product in `basic`). The wide Order Lines table is
   // `relatedListColumns` below, which this list does not touch.
   highlightFields: ['total_price', 'quantity', 'unit_price', 'discount'],
@@ -138,21 +139,20 @@ export const SalesOrderLine = ObjectSchema.create({
       trackHistory: true,
     }),
 
-    subtotal: Field.formula({
-      label: 'Subtotal',
-      group: 'pricing',
-      returnType: 'currency',
-      expression: F`record.quantity * record.unit_price * (1 - record.discount / 100)`,
-    }),
-
-    // A line carries no tax (#2069): Total is the subtotal's expression, not
-    // a read of `subtotal` (a formula reading a formula depends on hydration
-    // order).
-    total_price: Field.formula({
+    // The line's amount, STORED (hotcrm#2952): the engine computes
+    // `LINE_AMOUNT_EXPRESSION` on every insert and update, the same expression
+    // the quote and opportunity lines store. A line carries no tax (#2069), so
+    // this is the whole line; the `subtotal` formula that repeated the same
+    // expression is gone, so no second copy can disagree with it. The order
+    // declares no roll-up over it: objectstack#39800's ruling names the quote
+    // and the opportunity only, and `sales_order_total_rollup` keeps the
+    // order's own Subtotal.
+    total_price: Field.currency({
       label: 'Total',
       group: 'pricing',
-      returnType: 'currency',
-      expression: F`record.quantity * record.unit_price * (1 - record.discount / 100)`,
+      readonly: true,
+      description: 'Quantity × sales price, less the line discount. Computed when the line is saved.',
+      expression: LINE_AMOUNT_EXPRESSION,
     }),
 
     line_number: Field.number({

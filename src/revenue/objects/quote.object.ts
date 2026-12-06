@@ -346,7 +346,35 @@ export const Quote = ObjectSchema.create({
       label: 'Subtotal',
       group: 'pricing',
     }),
-    
+
+    // The quote's lines, totalled by the platform (hotcrm#2952;
+    // objectstack#39800 ruling 7449202435): a `sum` roll-up over each line's
+    // stored `total_price`. Declaring it is what gives the quote's line table
+    // its 合计, under the Total column and under no other.
+    //
+    // It sits BESIDE `subtotal` and `quote_total_rollup`, which stay; the
+    // roll-up does not replace them, for three reasons:
+    //   - `subtotal` holds a figure on a quote with no lines: typed, or seeded
+    //     from the deal's amount by `quote_generation`. A roll-up over no rows
+    //     holds none, and the quote's total would follow it.
+    //   - `subtotal` is what `quote_workflow` derives the discount amount and
+    //     the total from, in the same write, and a settled quote's `subtotal`
+    //     is left alone by a system line write. The platform recomputes a
+    //     roll-up on every line write, whatever the quote's status.
+    //   - `quote_total_rollup` also refuses a person's line written onto a
+    //     quote that settled meanwhile (#2503); that refusal is not a total.
+    // Both read the same lines through the same expression, so on a quote with
+    // lines the two agree (`test/line-amount-rollup.test.ts`).
+    line_items_total: Field.summary({
+      label: 'Line Items Total',
+      group: 'pricing',
+      scale: 2,
+      readonly: true,
+      currencyConfig: { currencyMode: 'dynamic' },
+      description: "The sum of this quote's line totals, before the quote's own discount, tax and shipping.",
+      summaryOperations: { object: 'crm_quote_line_item', field: 'total_price', function: 'sum', relationshipField: 'crm_quote' },
+    }),
+
     discount: Field.percent({
       label: 'Discount %',
       group: 'pricing',

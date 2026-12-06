@@ -69,6 +69,15 @@ describe('the default permission set', () => {
       'crm_account.unpaid_on_contracts':     { readable: false, editable: false },
       'crm_account.uninvoiced_on_orders':    { readable: false, editable: false },
       'crm_account.uninvoiced_on_contracts': { readable: false, editable: false },
+      // hotcrm#2952, a new entry for the maintainer's ruling on that PR: the
+      // deal's Pre-Discount Amount, a roll-up of lines this set does not read.
+      // `readable: true` narrows no one; the row exists to carry the reason
+      // `os lint --strict` asks for (`security-rollup-source-unreadable`).
+      'crm_opportunity.pre_discount_amount': {
+        readable: true,
+        editable: false,
+        rollupSourceUnreadableReason: "The deal's line total before its quote's discount: the figure Amount shows until a quote is accepted, which this set reads; it reads the total, never the lines (hotcrm#2952).",
+      },
     });
   });
 });

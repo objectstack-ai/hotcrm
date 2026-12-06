@@ -17,6 +17,13 @@ export const en: TranslationData = {
         crm_quote: { label: 'Source Quote' },
       },
     },
+    // The opportunity's Pre-Discount Amount, added by this package through
+    // `objectExtensions` (hotcrm#2952).
+    crm_opportunity: {
+      fields: {
+        pre_discount_amount: { label: 'Pre-Discount Amount', help: 'The sum of this opportunity\'s product line totals, before the discount its quote takes off the whole.' },
+      },
+    },
     crm_product: {
       label: 'Product',
       pluralLabel: 'Products',
@@ -128,6 +135,7 @@ export const en: TranslationData = {
         discount_amount: { label: 'Discount Amount' },
         // Discount approval (#2751).
         max_line_discount: { label: 'Highest Line Discount %', help: "The deepest discount on any of this quote's line items." },
+        line_items_total: { label: 'Line Items Total', help: 'The sum of this quote\'s line totals, before the quote\'s own discount, tax and shipping.' },
         discount_approval_status: {
           label: 'Discount Approval',
           options: { not_required: 'Not Required', pending: 'Pending', approved: 'Approved', rejected: 'Rejected' },
@@ -189,7 +197,7 @@ export const en: TranslationData = {
           help: 'Negotiated unit price (may differ from list price)',
         },
         discount: { label: 'Discount %' },
-        total_price: { label: 'Total' },
+        total_price: { label: 'Total', help: 'Quantity × sales price, less the line discount. Computed when the line is saved.' },
         line_number: { label: 'Line #' },
       },
       _sections: {
@@ -210,8 +218,7 @@ export const en: TranslationData = {
         list_price: { label: 'List Price', help: "This product's price in the quote's price book." },
         unit_price: { label: 'Sales Price' },
         discount: { label: 'Discount %' },
-        subtotal: { label: 'Subtotal' },
-        total_price: { label: 'Total' },
+        total_price: { label: 'Total', help: 'Quantity × sales price, less the line discount. Computed when the line is saved.' },
         line_number: { label: 'Line #' },
       },
       _sections: {

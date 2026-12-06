@@ -12,6 +12,7 @@ import { QuoteLineItem } from '../src/revenue/objects/quote_line_item.object';
 import { hotcrmStack, signUpPerson, systemUpdate, type Person } from './helpers/verify-stack';
 import { REPO_ROOT } from './helpers/repo-root';
 import { objectFiles } from './helpers/src-roster';
+import { ExpressionEngine } from '@objectstack/formula';
 
 /**
  * Authoring-convention guards for the two line-item objects (#514 items 8, 3, 15).
@@ -98,48 +99,33 @@ describe('expression tags record the author intent', () => {
   });
 });
 
-// ─────────────────────────── #514 item 8: no formula-on-formula ──
+// ─────────────────── #514 item 8, then #2952: the line amount is stored ──
 
-describe('formulas resolve from stored values, not from other formulas', () => {
+describe('a line object computes its amount once, as a stored field', () => {
   /**
-   * The hazard is documented at `lead.object.ts:61-64`: a formula that reads
-   * another formula field depends on the platform hydrating that field first,
-   * which is not guaranteed. Compose from the same SOURCE fields instead.
+   * #514 item 8 guarded formula-on-formula here: a formula reading another
+   * formula depends on hydration order (`lead.object.ts:61-64`). Since #2952
+   * the line objects carry no formula at all: the line amount is a stored
+   * computed `total_price`, and the `subtotal` formula that repeated it is
+   * gone. So the hazard cannot arise on them, and this pins that it stays so.
    */
   it.each([
     ['crm_opportunity_line_item', OpportunityLineItem],
     ['crm_quote_line_item', QuoteLineItem],
-  ])('%s has no formula that reads another formula field', (_name, schema) => {
+  ])('%s declares no formula field, and stores total_price', (_name, schema) => {
     const fields: Record<string, AnyRec> = (schema as AnyRec).fields ?? {};
-    const formulaNames = Object.entries(fields)
-      .filter(([, f]) => f?.type === 'formula')
-      .map(([n]) => n);
-    expect(formulaNames.length, 'expected formula fields to exist').toBeGreaterThan(0);
-
-    const violations: string[] = [];
-    for (const name of formulaNames) {
-      const source: string = fields[name]?.expression?.source ?? '';
-      for (const m of source.matchAll(/record\.(\w+)/g)) {
-        const ref = m[1];
-        if (ref !== name && formulaNames.includes(ref)) {
-          violations.push(`${name} reads the formula field ${ref}`);
-        }
-      }
-    }
-    expect(violations).toEqual([]);
+    expect(Object.entries(fields).filter(([, f]) => f?.type === 'formula').map(([n]) => n)).toEqual([]);
+    expect(fields.total_price?.type).toBe('currency');
+    expect(fields.total_price?.expression).toBeTruthy();
   });
 
-  it('quote line total is its subtotal: a line carries no tax of its own (#2069)', () => {
-    // Inlining `subtotal` must not change the arithmetic. 4 × 100 with a 10%
-    // line discount is 360 in both, so the lines add up to the quote subtotal.
-    const fields: AnyRec = (QuoteLineItem as AnyRec).fields;
-    // The expressions are pure arithmetic over `record`, so plain JS evaluates
-    // them identically to CEL — enough to prove the inlining preserved the math.
-    const evaluate = (field: string) =>
-      (new Function('record', `return ${fields[field].expression.source};`) as (r: AnyRec) => number)(
-        { quantity: 4, unit_price: 100, discount: 10 },
-      );
-    expect([evaluate('subtotal'), evaluate('total_price')]).toEqual([360, 360]);
+  it('quote line total: a line carries no tax of its own (#2069), and no discount reads as none', () => {
+    // 4 × 100 with a 10% line discount is 360, the figure the quote's
+    // Subtotal adds up; a line with no discount key computes 400, not an abort.
+    const expr = (QuoteLineItem as AnyRec).fields.total_price.expression;
+    const evaluate = (record: AnyRec) => Number((ExpressionEngine.evaluate(expr, { record } as never) as AnyRec).value);
+    expect(evaluate({ quantity: 4, unit_price: 100, discount: 10 })).toBe(360);
+    expect(evaluate({ quantity: 4, unit_price: 100 })).toBe(400);
   });
 });
 

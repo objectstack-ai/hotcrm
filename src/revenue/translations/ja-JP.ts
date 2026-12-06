@@ -184,6 +184,13 @@ export const jaJP: TranslationData = {
         crm_quote: { label: '元の見積' },
       },
     },
+    // The opportunity's Pre-Discount Amount, added by this package through
+    // `objectExtensions` (hotcrm#2952).
+    crm_opportunity: {
+      fields: {
+        pre_discount_amount: { label: '値引前金額', help: 'この商談の商品明細の合計の和です。見積全体にかかる割引を差し引く前の金額です。' },
+      },
+    },
     crm_product: {
       _validations: {
         cost_less_than_price: {
@@ -329,6 +336,7 @@ export const jaJP: TranslationData = {
         discount_amount: { label: '割引額' },
         // Discount approval (#2751).
         max_line_discount: { label: '明細の最大割引率 (%)', help: 'この見積の明細のうち最も深い割引率。' },
+        line_items_total: { label: '明細合計', help: 'この見積の各明細の合計の和です。見積自体の割引・税額・配送料は含みません。' },
         discount_approval_status: {
           label: '割引承認',
           options: { not_required: '不要', pending: '承認待ち', approved: '承認', rejected: '却下' },
@@ -391,7 +399,7 @@ export const jaJP: TranslationData = {
         list_price: { label: '定価', help: '製品のカタログ価格から自動入力されます' },
         unit_price: { label: '販売価格', help: '交渉後の単価（定価と異なる場合があります）' },
         discount: { label: '割引率（%）' },
-        total_price: { label: '合計' },
+        total_price: { label: '合計', help: '数量 × 販売価格から明細の割引を差し引いた金額です。明細を保存したときに計算されます。' },
         line_number: { label: '行番号' },
       },
       _sections: {
@@ -420,8 +428,7 @@ export const jaJP: TranslationData = {
         list_price: { label: '定価', help: '見積で選んだ価格表における、この製品の価格です。' },
         unit_price: { label: '販売価格' },
         discount: { label: '割引率（%）' },
-        subtotal: { label: '小計' },
-        total_price: { label: '合計' },
+        total_price: { label: '合計', help: '数量 × 販売価格から明細の割引を差し引いた金額です。明細を保存したときに計算されます。' },
         line_number: { label: '行番号' },
       },
       _sections: {

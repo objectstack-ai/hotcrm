@@ -1,7 +1,8 @@
 // Copyright (c) 2025 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { ObjectSchema, Field } from '@objectstack/spec/data';
-import { F, P } from '@objectstack/spec';
+import { P } from '@objectstack/spec';
+import { LINE_AMOUNT_EXPRESSION } from '../../sales/objects/_line-amount';
 
 /**
  * Opportunity Line Item
@@ -233,15 +234,18 @@ export const OpportunityLineItem = ObjectSchema.create({
       trackHistory: true,
     }),
 
-    total_price: Field.formula({
+    // The line's amount, STORED (hotcrm#2952; objectstack#39800 ruling
+    // 7449202435): the engine computes `LINE_AMOUNT_EXPRESSION` on every insert
+    // and update, so the opportunity's `pre_discount_amount` roll-up
+    // (`src/revenue/extensions/opportunity-line-total.extension.ts`) can sum it
+    // and the deal's line table shows 合计 under this column. It was a
+    // `formula`, which a roll-up cannot sum.
+    total_price: Field.currency({
       label: 'Total',
       group: 'pricing',
-      // An amount of money, declared as one (#2370 row 8): the spec's money
-      // formula, in the tenant currency like every amount here. Measured on
-      // 18.2.0: the console's formula cell does not read it yet and draws
-      // "24,000" beside "$6,000.00" (reported upstream with the card).
-      returnType: 'currency',
-      expression: F`record.quantity * record.unit_price * (1 - record.discount / 100)`,
+      readonly: true,
+      description: 'Quantity × sales price, less the line discount. Computed when the line is saved.',
+      expression: LINE_AMOUNT_EXPRESSION,
     }),
 
     line_number: Field.number({

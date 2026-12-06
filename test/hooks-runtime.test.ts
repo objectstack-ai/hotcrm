@@ -112,7 +112,12 @@ describe('opportunity_amount_rollup', () => {
     try {
       await repWrites('crm_opportunity_line_item', 'delete', { id: line.id });
       await settle();
-      expect(recorder.of('crm_opportunity', 'update'), 'the rollup rewrote the deal with no lines left').toEqual([]);
+      // Only a write of `amount` is the rollup's: the platform's own
+      // Pre-Discount Amount roll-up (hotcrm#2952) does write the deal here,
+      // to its new line total, and that is not this hook.
+      const amountWrites = recorder.of('crm_opportunity', 'update')
+        .filter((w) => w.args.some((a) => !!a && typeof a === 'object' && 'amount' in (a as Record<string, unknown>)));
+      expect(amountWrites, 'the rollup rewrote the deal with no lines left').toEqual([]);
     } finally {
       recorder.restore();
     }

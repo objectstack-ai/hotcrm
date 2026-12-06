@@ -184,6 +184,13 @@ export const esES: TranslationData = {
         crm_quote: { label: 'Cotización de origen' },
       },
     },
+    // The opportunity's Pre-Discount Amount, added by this package through
+    // `objectExtensions` (hotcrm#2952).
+    crm_opportunity: {
+      fields: {
+        pre_discount_amount: { label: 'Importe antes del descuento', help: 'La suma de los totales de las líneas de producto de esta oportunidad, antes del descuento que su cotización aplica al conjunto.' },
+      },
+    },
     crm_product: {
       _validations: {
         cost_less_than_price: {
@@ -329,6 +336,7 @@ export const esES: TranslationData = {
         discount_amount: { label: 'Monto de Descuento' },
         // Discount approval (#2751).
         max_line_discount: { label: 'Mayor Descuento de Línea %', help: 'El descuento más profundo de cualquier línea de esta cotización.' },
+        line_items_total: { label: 'Total de líneas', help: 'La suma de los totales de las líneas de esta cotización, antes de su propio descuento, impuesto y envío.' },
         discount_approval_status: {
           label: 'Aprobación de Descuento',
           options: { not_required: 'No Requerida', pending: 'Pendiente', approved: 'Aprobada', rejected: 'Rechazada' },
@@ -393,7 +401,7 @@ export const esES: TranslationData = {
         list_price: { label: 'Precio de Lista', help: 'Se rellena automáticamente desde el Precio de Lista del producto.' },
         unit_price: { label: 'Precio de Venta', help: 'Precio unitario negociado (puede diferir del precio de lista)' },
         discount: { label: 'Descuento (%)' },
-        total_price: { label: 'Total' },
+        total_price: { label: 'Total', help: 'Cantidad × precio de venta, menos el descuento de la línea. Se calcula al guardar la línea.' },
         line_number: { label: 'Nº de Línea' },
       },
       _sections: {
@@ -422,8 +430,7 @@ export const esES: TranslationData = {
         list_price: { label: 'Precio de Lista', help: 'El precio de este producto en la lista de precios de la cotización.' },
         unit_price: { label: 'Precio de Venta' },
         discount: { label: 'Descuento (%)' },
-        subtotal: { label: 'Subtotal' },
-        total_price: { label: 'Total' },
+        total_price: { label: 'Total', help: 'Cantidad × precio de venta, menos el descuento de la línea. Se calcula al guardar la línea.' },
         line_number: { label: 'Nº de Línea' },
       },
       _sections: {

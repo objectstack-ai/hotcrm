@@ -3,6 +3,7 @@
 import { o2cAccountFiguresOverUnreadRows } from './_o2c-figures';
 import { privateOpportunityPolicy } from './_private-opportunity';
 import { EXPENSE_OWN, EXPENSE_REPORT_OWN, EXPENSE_REQUEST_LINE_EDIT, EXPENSE_STANDARD_READ } from './_expense-grants';
+import { PRE_DISCOUNT_AMOUNT_FIELDS } from './_pre-discount-amount';
 
 export const MarketingUserProfile = {
   name: 'marketing_user',
@@ -92,6 +93,8 @@ export const MarketingUserProfile = {
     // account health is the renewal team's call — read, never write (#488).
     'crm_opportunity.amount':   { readable: true, editable: false },
     'crm_account.health_score': { readable: true, editable: false },
+    // A deal's line total, which this set reads as Amount already (hotcrm#2952).
+    ...PRE_DISCOUNT_AMOUNT_FIELDS,
   },
   // The same private-deal row filter the sales_manager set carries: this
   // profile also holds org-wide opportunity read, so it is one of the readers
