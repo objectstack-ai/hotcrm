@@ -76,8 +76,8 @@ description: 在入站詢問成為真正交易之前對其進行擷取、評分�
 | 它看什麼 | 加多少星 |
 | --- | --- |
 | 企業郵箱地址——只要不是 gmail、yahoo、hotmail、outlook、qq、163 | +1 |
-| 填了任意電話號碼 | +0.5 |
-| 資深職位——CEO、CTO、CFO、CIO、COO、Founder、VP、Vice President、Director、Head of | +1.5 |
+| 填了任意電話或手機號碼 | +0.5 |
+| 資深職位——CEO、CTO、CFO、CIO、COO、Founder、VP、Vice President、Director、Head of，以及中文、日文、西班牙文的同類職位（總監、總經理、副總、總裁、首席…、董事長、創始人、負責人、部長、取締役、Directora、Fundador、Jefe de 等） | +1.5 |
 | 產業是 Technology、Finance 或 Healthcare | +1 |
 | 員工人數 200 及以上 | +0.5 |
 | 年營收 $10M 及以上 | +0.5 |
@@ -168,7 +168,7 @@ description: 在入站詢問成為真正交易之前對其進行擷取、評分�
 
 線索打開的是 HotCRM 每個物件共用的記錄頁：
 
-- **頁首**顯示線索的姓名和公司，以及下一步要用的按鈕：**Qualify Lead**、**Convert Lead** 和 **Schedule Follow-up**；**Log a Call**、**Log a Meeting** 和 **Schedule a Meeting** 收在 **⋯** 裡。按鈕只在適用時出現：已確認的線索不再提供 **Qualify Lead**，已轉化的線索不提供 **Edit**。
+- **頁首**顯示線索的姓名和公司，以及緊挨著 **Edit** 的唯一按鈕 **Convert Lead**。**⋯** 選單裡依次是 **Qualify Lead**、**Schedule Follow-up**，然後是 **Log a Call**、**Log a Meeting** 和 **Schedule a Meeting**。操作只在適用時出現：已確認的線索不再提供 **Qualify Lead**，已轉化的線索不提供 **Edit**。
 - **關鍵資訊**——Status、Lead Score、Lead Source、Email 和 Phone——以及**狀態進度條**。點擊進度條上的某個階段，線索就移到那個階段；這和編輯 Status 是同一次修改，規則也相同（進入 Qualified 需要填寫 Need Type 和 Estimated Amount）。
 - 左欄按分區顯示**明細**。**Duplicate Management** 排在第二，緊接身份資訊；疑似重複或已確認重複的線索，它預設展開：顯示 **Duplicate Status**，並連結到重複的那筆記錄，打開線索就能看到判定，不必等到按 **Convert Lead**（見上文*重複的線索*）。正常的線索這一區是空的，不顯示；**Conversion** 預設摺疊，線索轉化後，它連結到由線索產生的客戶、聯絡人和商機，並顯示轉化日期。
 - 右欄為每類**關聯記錄**各顯示一張卡片：**Tasks**（只列未完成的，最先到期的在前）、**Events**（先看時間、再看是否已發生，最近的在前）、**Event Attendees** 和 **Campaign Members**。沒有記錄的列表收成一行，可以展開。下面是 **Attachments** 和 **Activity**：評論、在線索上記錄的通話和會議，以及受追蹤欄位的變更，最新的在前。

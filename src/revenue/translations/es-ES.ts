@@ -361,18 +361,18 @@ export const esES: TranslationData = {
         quote: { label: 'Cotización' },
       },
       _actions: {
-        submit_quote_for_review: { label: 'Enviar a Revisión', successMessage: 'Cotización {{ record.name }} enviada a revisión.' },
+        submit_quote_for_review: { label: 'Enviar a Revisión', successMessage: `Cotización {{ record.name }} enviada a revisión. Solo un descuento superior al ${QUOTE_DISCOUNT_APPROVAL_PERCENT} % pasa a la aprobación de un gerente de ventas; por debajo nadie más la revisa, así que pulse «Marcar como Presentada» cuando la envíe.` },
         mark_quote_presented: { label: 'Marcar como Presentada', successMessage: 'Cotización {{ record.name }} marcada como presentada.' },
         accept_quote: {
           label: 'Aceptar',
           confirmText:
-            '¿Aceptar esta cotización? Queda congelada, su oportunidad se cierra como ganada y se crea un pedido; si la venta necesita un contrato, redáctelo desde el pedido. Si un administrador activó la redacción automática de contratos, también se redacta un contrato.',
+            'Para aceptar se necesita la copia firmada por el cliente: súbala antes en Copia firmada de esta cotización; sin ella, Aceptar se rechaza. ¿Aceptar esta cotización? Queda congelada, su oportunidad se cierra como ganada y se crea un pedido; si la venta necesita un contrato, redáctelo desde el pedido. Si un administrador activó la redacción automática de contratos, también se redacta un contrato.',
           successMessage: 'Cotización {{ record.name }} aceptada. Se ha creado su pedido: lo encontrará en Pedidos de esta cotización.',
         },
         reject_quote: { label: 'Rechazar', successMessage: 'Cotización {{ record.name }} rechazada. Revísela para hacer una nueva oferta.' },
         revise_quote: { label: 'Revisar', successMessage: 'La cotización {{ record.name }} vuelve a Borrador.' },
         // Print Quote (#2312).
-        print_quote: { label: 'Imprimir Cotización', successMessage: 'PDF de la cotización adjuntado a la cotización.' },
+        print_quote: { label: 'Imprimir Cotización', successMessage: 'PDF de la cotización descargado.' },
       },
     },
     crm_opportunity_line_item: {

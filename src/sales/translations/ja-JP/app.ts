@@ -542,8 +542,8 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       screens: {
         result: {
           title: '契約を作成しました',
-          description: '注文 {{ orderRecord.order_number }} から契約の下書きを作成し、この注文に紐づけました。開いて期間・日付・種別を入力してください。',
-          fields: { contractLink: { label: '契約' } },
+          description: '注文 {{ orderRecord.order_number }} から契約の下書きを作成し、この注文に紐づけました。保存済みのため、このウィンドウを閉じても取り消されません。開いて期間・日付・種別を入力してください。',
+          fields: { contractLink: { label: '契約を開く' } },
         },
       },
     },
@@ -587,6 +587,10 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       approvals: {
         manager_review: { label: '営業マネージャーのレビュー' },
         director_signoff: { label: '営業ディレクターの最終承認' },
+      },
+      // The save notice the submitter reads (#2398).
+      notices: {
+        notice_sent_for_approval: { message: '{{ record.name }} を承認に回しました。承認の結果が出るまで、この商談はロックされます。' },
       },
     },
     opportunity_qualification_approval: {
@@ -901,7 +905,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
     },
     service_director: {
       label: 'サービスディレクター',
-      description: 'サービス部門の管理職（閲覧のみ）：サービスディレクターに共有されたエスカレーション中のケースと、その背後の取引先・取引先責任者を閲覧します。',
+      description: 'サービス部門の管理職：サービスディレクターに共有されたエスカレーション中のケースと、その背後の取引先・取引先責任者を閲覧し、自分が編集できるケースの所有者を変更します。',
     },
     system_admin: {
       label: 'システム管理者',

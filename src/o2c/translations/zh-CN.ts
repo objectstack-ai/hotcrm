@@ -54,6 +54,11 @@ export const zhCN: TranslationData = {
         },
       },
     },
+    invoice_number_unique: {
+      refusals: {
+        DUPLICATE_VALUE: { message: '发票 {{ number }} 已开给 {{ account }}。请打开那张发票；要重新使用这个号码，先把它作废。' },
+      },
+    },
     invoice_plan_step_guard: {
       refusals: {
         VALIDATION_FAILED: {
@@ -110,6 +115,15 @@ export const zhCN: TranslationData = {
           label: '验收日期',
           help: '按验收付款的节点：客户签字验收的日期。',
         },
+        origin: {
+          label: '创建方式',
+          help: '这一步是怎么来的：手工填写、订单确认时自动生成，或为已交付的工作开票时生成。',
+          options: {
+            manual: '手工',
+            order_confirmation: '订单确认',
+            billing: '开票',
+          },
+        },
         received_amount: {
           label: '已回款',
         },
@@ -147,6 +161,9 @@ export const zhCN: TranslationData = {
       label: '发票',
       pluralLabel: '发票',
       description: '财务开给客户的发票，挂在订单或合同上',
+      _validations: {
+        invoice_due_not_before_issue: { message: '到期日（{{ record.due_date | date:iso }}）早于开票日期（{{ record.issue_date | date:iso }}）。请填写开票日期当天或之后的到期日。' },
+      },
       fields: {
         invoice_number: {
           label: '发票号码',
@@ -229,6 +246,9 @@ export const zhCN: TranslationData = {
       label: '回款',
       pluralLabel: '回款',
       description: '客户付来的款项：对应回款计划、订单、合同，或暂时都不对应',
+      _validations: {
+        payment_amount_above_zero: { message: '回款的金额必须大于 0。' },
+      },
       fields: {
         payment_number: {
           label: '回款编号',

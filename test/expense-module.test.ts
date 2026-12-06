@@ -59,7 +59,8 @@ describe('the expense module ships inside the HotCRM artifact (hotcrm#2556, hotc
     const ids = bodies.map((b) => b.id);
     expect(ids.indexOf(EXPENSE_ID)).toBeLessThan(ids.indexOf(PSA_ID));
     expect(Object.keys(expense!.dependencies ?? {}), 'the app package, and nothing else').toEqual([APP_ID]);
-    expect(Object.keys(psa!.dependencies ?? {}).sort()).toEqual([APP_ID, EXPENSE_ID].sort());
+    // And on Order to Cash since phase 3 (hotcrm#2621, `module-split-plan.md` item 21).
+    expect(Object.keys(psa!.dependencies ?? {}).sort()).toEqual([APP_ID, EXPENSE_ID, 'app.objectstack.hotcrm.o2c'].sort());
   });
 
   it('owns the expense and the expense report, their rules, approvals, actions, sharing, app and manual; no project field of its own', () => {
@@ -126,9 +127,12 @@ describe('the expense module ships inside the HotCRM artifact (hotcrm#2556, hotc
   });
 
   it('Project Delivery contributes the Project field on both; the expense picker offers no Closed or Cancelled project', () => {
-    const extensions = (stackOf(PSA_ID).objectExtensions ?? []) as Rec[];
+    // The entries that only place the projects' tabs (hotcrm#2742) carry no
+    // fields; `test/record-tab-order.test.ts` pins them.
+    const extensions = ((stackOf(PSA_ID).objectExtensions ?? []) as Rec[]).filter((e) => e.fields);
     // The travel request's project (hotcrm#2581) is pinned in `test/expense-request.test.ts`.
-    expect(extensions.map((e) => e.extend)).toEqual(['crm_expense', 'crm_expense_report', 'crm_expense_request']);
+    // The plan step's Project (hotcrm#2621) is Order to Cash's object, pinned in `test/psa-module-package.test.ts`.
+    expect(extensions.map((e) => e.extend)).toEqual(['crm_expense', 'crm_expense_report', 'crm_expense_request', 'crm_billing_milestone']);
     const field = extensions[0].fields.crm_project as Rec;
     expect(field).toMatchObject({ type: 'lookup', reference: 'crm_project' });
     expect(field.required).toBeFalsy();

@@ -3,7 +3,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { PermissionEvaluator } from '@objectstack/plugin-security';
 import { bootStack, type VerifyStack } from '@objectstack/verify';
-import { signUpPerson } from './helpers/verify-stack';
+import { signUpPerson, ensureProbePackage, PROBE_PACKAGE } from './helpers/verify-stack';
 import { defineStack, PLATFORM_CAPABILITY_PROVIDERS } from '@objectstack/spec';
 import artifact from '../objectstack.config';
 import stack from './helpers/composed-stack';
@@ -304,8 +304,11 @@ beforeAll(async () => {
   // `probe_read_hierarchy` is the one set NOT saved: its refusal is kept here
   // and is what the open-edition block below asserts.
   admin = await verify.signIn();
+  // Since 19.0.0-next.5 (objectstack#39386) a new set is saved into a named,
+  // installed, writable package: the throwaway package of the test helpers.
+  await ensureProbePackage(verify, admin);
   for (const [name, grant] of Object.entries(PROBE_GRANTS)) {
-    const res = await verify.apiAs(admin, 'PUT', `/meta/permission/${name}`, {
+    const res = await verify.apiAs(admin, 'PUT', `/meta/permission/${name}?package=${PROBE_PACKAGE}`, {
       name,
       label: `#1378 probe — ${name}`,
       description: 'Throwaway grant created by test/hierarchy-read-depth.test.ts. Not an app profile.',

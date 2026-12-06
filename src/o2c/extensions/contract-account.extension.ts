@@ -46,6 +46,7 @@ export const receivables = (relationshipField: string, group: string) => ({
     group,
     scale: 2,
     readonly: true,
+    currencyConfig: { currencyMode: 'dynamic' },
     summaryOperations: {
       object: 'crm_invoice',
       field: 'amount',
@@ -60,6 +61,7 @@ export const receivables = (relationshipField: string, group: string) => ({
     group,
     scale: 2,
     readonly: true,
+    currencyConfig: { currencyMode: 'dynamic' },
     summaryOperations: {
       object: 'crm_payment',
       field: 'amount',
@@ -106,6 +108,7 @@ export const planned = (relationshipField: string, group: string) => ({
     group,
     scale: 2,
     readonly: true,
+    currencyConfig: { currencyMode: 'dynamic' },
     summaryOperations: {
       object: 'crm_billing_milestone',
       field: 'planned_amount',
@@ -171,6 +174,7 @@ const accountLeg = (label: string, object: 'crm_sales_order' | 'crm_contract', f
     hidden: true,
     scale: 2,
     readonly: true,
+    currencyConfig: { currencyMode: 'dynamic' },
     summaryOperations: { object, field, function: 'sum', relationshipField: 'crm_account', filter },
   });
 
@@ -234,5 +238,14 @@ export const ContractAccountExtensions = [
       ...receivables('crm_account', 'financials'),
       ...accountOutstanding,
     },
+    // The account's payment plans, invoices and payments keep their tabs among
+    // the account's own records, before its child accounts (hotcrm#2742; the
+    // account's tab list is `relatedLists` in `account.object.ts`). Anchored on
+    // the app's own tab, so they stay there with or without the quote module.
+    place: [
+      { list: 'crm_billing_milestone', before: 'crm_account' },
+      { list: 'crm_invoice', after: 'crm_billing_milestone' },
+      { list: 'crm_payment', after: 'crm_invoice' },
+    ],
   },
 ];

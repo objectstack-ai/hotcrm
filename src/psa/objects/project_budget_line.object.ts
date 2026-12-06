@@ -26,6 +26,7 @@ export const ProjectBudgetLine = ObjectSchema.create({
   label: 'Budget Line',
   pluralLabel: 'Budget Lines',
   icon: 'list',
+  color: 'teal',
   description: 'One planned cost of a budget version: category, month, quantity and unit cost',
 
   sharingModel: 'controlled_by_parent',

@@ -3,17 +3,17 @@ kind: screenshot
 scope: hotcrm
 category: order-to-cash
 status: published
-captured: '2026-11-17'
+captured: '2026-12-03'
 capture:
   application: HotCRM
-  platformVersion: '18.5.0'
+  platformVersion: '19.0.0-next.3'
   browserLocales:
     en: en-US
     zh-Hans: zh-CN
   dataset: 'shipped seed data + pnpm demo:staff, fresh database'
   zhHansDataset: 'the zh-CN seed story: the same boot with i18n.defaultLocale set to zh-CN, then pnpm demo:staff'
-  signedInAs: 'Accounts Receivable (crm_ar_accountant), a local user added for the capture, since pnpm demo:staff staffs sales and service only'
-  record: 'INV-00707 for Initech Solutions under CTR-0003, 15,000 invoiced, 9,000 received by PAY-00003, 6,000 open; zh-CN story: FP-00707'
+  signedInAs: 'Arjun Mehta (ar.accountant, position crm_ar_accountant), the accounts receivable persona pnpm demo:staff creates'
+  record: 'INV-00707 for Initech Solutions on the Initech Service Agreement, 15,000 issued; zh-CN story: FP-00707. Since hotcrm#2806 an invoice names the contract it bills and carries no payments, so none show here'
   theme: light
   viewport: 1440x1024
   deviceScaleFactor: 2
@@ -21,11 +21,11 @@ locales:
   en: en.png
   zh-Hans: zh-Hans.png
 title:
-  en: Invoice with its payment
-  zh-Hans: 发票与回款
+  en: Invoice on its contract
+  zh-Hans: 按合同开具的发票
 alt:
-  en: A partly paid invoice with its amount, due date, open balance, contract, billing milestone and the payment received against it.
-  zh-Hans: 部分回款的发票：金额、到期日、未收余额、所属合同、回款节点，以及已收到的回款。
+  en: An issued invoice with its account, the contract it bills, issue date, due date, status and amount, beside its activity history.
+  zh-Hans: 已开具的发票：所属客户、所开票的合同、开票日期、到期日、状态与金额，旁边是它的动态记录。
 purpose:
-  en: 'Show Order to Cash: what was invoiced, what came in and what is still open, for finance.'
-  zh-Hans: 展示订单与回款：财务看到的已开票、已回款与未收金额。
+  en: 'Show Order to Cash: what was invoiced and on which contract, for finance.'
+  zh-Hans: 展示订单与回款：财务看到的开票金额及所开票的合同。

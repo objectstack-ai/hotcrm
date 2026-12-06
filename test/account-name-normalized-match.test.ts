@@ -6,7 +6,7 @@ import { SqliteWasmDriver } from '@objectstack/driver-sqlite-wasm';
 import { applySystemFields } from '@objectstack/objectql';
 import stack from './helpers/composed-stack';
 import type { VerifyStack } from '@objectstack/verify';
-import { hotcrmStack, signUpPerson, systemUpdate, conditionHolds, type Person } from './helpers/verify-stack';
+import { hotcrmStack, signUpPerson, systemUpdate, conditionHolds, saveProbeFlow, deleteProbeFlow, type Person } from './helpers/verify-stack';
 import { LeadConversionFlow } from '../src/sales/flows/lead-conversion.flow';
 
 type Rec = Record<string, any>;
@@ -81,7 +81,8 @@ beforeAll(async () => {
  *
  * Run on the real engine: each candidate is the value of a `create_record`
  * field in a probe flow of its own, registered through the platform's
- * flow-authoring door (`POST /automation`, as the admin) and run through the
+ * flow-authoring door (`PUT /meta/flow`, as the admin, into the test probe
+ * package — `POST /automation` until 19.0.0-next.5) and run through the
  * trigger door against a real lead.
  */
 describe('premise: a flow cannot fold a company into its match key', () => {
@@ -133,7 +134,7 @@ describe('premise: a flow cannot fold a company into its match key', () => {
         { id: 'e3', source: 'probe', target: 'end', type: 'default' },
       ],
     };
-    const registered = await verify.apiAs(admin, 'POST', '/automation', flow);
+    const registered = await saveProbeFlow(verify, admin, flow);
     const door = { status: registered.status, body: await registered.clone().text() };
     let refusal: string | null = null;
     if (registered.status === 200) {
@@ -142,7 +143,7 @@ describe('premise: a flow cannot fold a company into its match key', () => {
       } catch (e: unknown) {
         refusal = String((e as Rec).message ?? e);
       } finally {
-        expect((await verify.apiAs(admin, 'DELETE', `/automation/${name}`)).status).toBe(200);
+        expect((await deleteProbeFlow(verify, admin, name)).status).toBe(200);
       }
     }
     const written = (await verify.rows('crm_task', { description: `probe ${key}` })).map((t) => t.subject);
@@ -165,8 +166,10 @@ describe('premise: a flow cannot fold a company into its match key', () => {
 
   it.each(Object.entries(RETIRED))('refuses the retired template spelling at the door, writing nothing — %s', async (key, value) => {
     const { door, written } = await probe(key, value);
-    expect(door.status, 'a single-brace template in a value slot was admitted').toBe(400);
-    expect(door.body).toMatch(/invalid expression/i);
+    // 422 since 19.0.0-next.5: the `/meta` save door (objectstack#39386) answers
+    // a refused body INVALID_METADATA, where `POST /automation` answered 400.
+    expect(door.status, 'a single-brace template in a value slot was admitted').toBe(422);
+    expect((JSON.parse(door.body).issues as Rec[]).map((i) => i.rule)).toContain('expression-invalid');
     expect(written).toEqual([]);
   }, PROBE_BUDGET_MS);
 
@@ -182,7 +185,7 @@ describe('premise: a flow cannot fold a company into its match key', () => {
 
   it('has no string replacement to collapse them with — the door refuses the call', async () => {
     const { door, written } = await probe('replace', cel('leadRecord.company.replace("  ", " ")'));
-    expect(door.status, 'a string replace was admitted — premise 1 may no longer hold; re-measure').toBe(400);
+    expect(door.status, 'a string replace was admitted — premise 1 may no longer hold; re-measure').toBe(422);
     expect(written).toEqual([]);
   }, PROBE_BUDGET_MS);
 });

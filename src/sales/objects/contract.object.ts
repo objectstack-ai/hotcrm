@@ -31,12 +31,20 @@ export const Contract = ObjectSchema.create({
   label: 'Contract',
   pluralLabel: 'Contracts',
   icon: 'file-pen-line',
+  color: 'purple',
+  // The record header draws one button (#2720 item 3): Print Contract, the copy
+  // that goes out for signature. Every other action of the contract is in the
+  // header's ⋯ menu.
+  actionLayout: { record: { pinned: ['print_contract'] } },
   description: 'Legal contracts and agreements',
 
   // ADR-0090 D1/D7: OWD is an authored decision. Master-detail child of
   // crm_account — a contract IS account data: reachable by whoever can reach
   // the account, editable by whoever can edit it (#549, ruling 2026-08-31).
   sharingModel: 'controlled_by_parent',
+  // Change Owner is offered (#2697), against the `controlled_by_parent` default
+  // of off: a contract has a real owner, the rep who manages it.
+  userActions: { transfer: true },
   // The record title is the contract's name (hotcrm#2746), as on the quote and
   // the order: approvals, notifications, lookup chips and the account's
   // Contracts tab show it, so two contracts of one customer read apart. Until
@@ -124,7 +132,7 @@ export const Contract = ObjectSchema.create({
     //     by hand. The default for a contract a person creates.
     //   - `other`: carries no amount (an NDA, say); the value is not required.
     //
-    // A person chooses between Framework and Other while the contract is a
+    // A person chooses between Multi-Order (`framework`) and Other while the contract is a
     // draft. Order is not offered (the option shows only on a contract that
     // already is one), and `contract_form_and_change` (`./contract.hook.ts`)
     // refuses a person who writes it, or who moves an order contract to
@@ -146,11 +154,18 @@ export const Contract = ObjectSchema.create({
           label: 'Order Contract', value: 'order',
           visibleWhen: P`has(record.contract_form) && record.contract_form == "order"`,
         },
-        { label: 'Framework Contract', value: 'framework', default: true },
+        // Shown as "Multi-Order Contract" (hotcrm#2916): the value stays
+        // `framework`, so stored rows and API callers are unchanged. Its
+        // description ("one contract can carry several orders; the contract
+        // value is the cap") rides in the field's `description` below, not
+        // on the option: on 19.0.0-next.3 the form's picker does not render
+        // an option's `description`, and a locale pack cannot translate one
+        // (`options` there maps a value to its label only).
+        { label: 'Multi-Order Contract', value: 'framework', default: true },
         { label: 'Other', value: 'other' },
       ],
       readonlyWhen: P`(has(record.contract_form) && record.contract_form == "order") || (has(record.status) && record.status != "draft")`,
-      description: 'Order Contract: drafted from an order, its value is the order amount. Framework Contract: its value is typed, and it may carry many orders. Other: no amount, such as an NDA.',
+      description: 'Order Contract: drafted from an order, its value is the order amount. Multi-Order Contract: one contract can carry several orders, and its value, typed by hand, is the cap. Other: no amount, such as an NDA.',
     }),
 
     // The order an order contract was drafted from (hotcrm#2804). Written by
@@ -307,6 +322,7 @@ export const Contract = ObjectSchema.create({
       hidden: true,
       visibleWhen: P`has(record.contract_form) && (record.contract_form == "order" || record.contract_form == "framework")`,
       description: 'The total of the confirmed and completed orders under this contract, tax included.',
+      currencyConfig: { currencyMode: 'dynamic' },
       summaryOperations: {
         object: 'crm_sales_order',
         field: 'total_price',
@@ -331,6 +347,7 @@ export const Contract = ObjectSchema.create({
       readonly: true,
       hidden: true,
       description: 'The total of the orders under this contract that are not cancelled, tax included.',
+      currencyConfig: { currencyMode: 'dynamic' },
       summaryOperations: {
         object: 'crm_sales_order',
         field: 'total_price',
@@ -359,7 +376,7 @@ export const Contract = ObjectSchema.create({
           && has(record.order_amount) && record.order_amount != null
           ? dyn(double(record.order_amount))
           : dyn(null)`,
-      description: "An order contract: its order's amount. A framework contract: the confirmed and completed orders under it. Tax included.",
+      description: "An order contract: its order's amount. A multi-order contract: the confirmed and completed orders under it. Tax included.",
     }),
 
     // The sign the ruling asks for (hotcrm#2804): an order contract whose

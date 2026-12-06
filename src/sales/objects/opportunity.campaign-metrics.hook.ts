@@ -78,33 +78,43 @@ const campaignAttributionRefresh: Hook = {
     ].filter(Boolean)));
     for (const id of campaignIds) {
       // ── recompute ── identical in all four refresh hooks; see the header.
-      const memberRows = await api.object('crm_campaign_member').find({
-        where: { crm_campaign: id }, fields: ['crm_lead', 'has_responded'], top: 5000,
-      });
-      const leadIds = Array.from(new Set(
-        memberRows.map((r) => (typeof r.crm_lead === 'string' ? r.crm_lead : '')).filter(Boolean),
-      ));
-      const convertedLeads = leadIds.length > 0
-        ? await api.object('crm_lead').count({ where: { id: { $in: leadIds }, is_converted: true } })
-        : 0;
-      const numOpportunities = await api.object('crm_opportunity').count({ where: { crm_campaign: id } });
-      const numWon = await api.object('crm_opportunity').count({ where: { crm_campaign: id, stage: 'closed_won' } });
-      const wonRows = await api.object('crm_opportunity').find({
-        where: { crm_campaign: id, stage: 'closed_won' }, fields: ['amount'], top: 5000,
-      });
-      const actualRevenue = wonRows.reduce(
-        (sum, row) => sum + (typeof row.amount === 'number' ? row.amount : Number(row.amount) || 0), 0,
-      );
-      await api.object('crm_campaign').update({
-        id,
-        num_sent: memberRows.length,
-        num_responses: memberRows.filter((r) => r.has_responded === true).length,
-        num_leads: leadIds.length,
-        num_converted_leads: convertedLeads,
-        num_opportunities: numOpportunities,
-        num_won_opportunities: numWon,
-        actual_revenue: actualRevenue,
-      }, { where: { id } });
+      // It converges rather than writing once (#2816): these runs are async
+      // and overlap, so a run that read before a later change can write last.
+      // Each run writes, then reads again, and writes again while the reading
+      // still moves, so the last write is always one checked after it landed.
+      let metricsWritten = '';
+      for (let pass = 0; pass < 10; pass += 1) {
+        const memberRows = await api.object('crm_campaign_member').find({
+          where: { crm_campaign: id }, fields: ['crm_lead', 'has_responded'], top: 5000,
+        });
+        const leadIds = Array.from(new Set(
+          memberRows.map((r) => (typeof r.crm_lead === 'string' ? r.crm_lead : '')).filter(Boolean),
+        ));
+        const convertedLeads = leadIds.length > 0
+          ? await api.object('crm_lead').count({ where: { id: { $in: leadIds }, is_converted: true } })
+          : 0;
+        const numOpportunities = await api.object('crm_opportunity').count({ where: { crm_campaign: id } });
+        const numWon = await api.object('crm_opportunity').count({ where: { crm_campaign: id, stage: 'closed_won' } });
+        const wonRows = await api.object('crm_opportunity').find({
+          where: { crm_campaign: id, stage: 'closed_won' }, fields: ['amount'], top: 5000,
+        });
+        const actualRevenue = wonRows.reduce(
+          (sum, row) => sum + (typeof row.amount === 'number' ? row.amount : Number(row.amount) || 0), 0,
+        );
+        const metrics = {
+          num_sent: memberRows.length,
+          num_responses: memberRows.filter((r) => r.has_responded === true).length,
+          num_leads: leadIds.length,
+          num_converted_leads: convertedLeads,
+          num_opportunities: numOpportunities,
+          num_won_opportunities: numWon,
+          actual_revenue: actualRevenue,
+        };
+        const reading = JSON.stringify(metrics);
+        if (reading === metricsWritten) break;
+        await api.object('crm_campaign').update({ id, ...metrics }, { where: { id } });
+        metricsWritten = reading;
+      }
       // ── /recompute ──
     }
   },

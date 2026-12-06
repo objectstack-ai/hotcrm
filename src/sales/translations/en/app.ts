@@ -206,6 +206,12 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         manager_review: { label: 'Sales Manager Review' },
         director_signoff: { label: 'Sales Director Sign-off' },
       },
+      // The save notice the submitter reads (#2398), verbatim from the flow.
+      notices: {
+        notice_sent_for_approval: {
+          message: 'Sent {{ record.name }} for approval. The deal stays locked until the approval is decided.',
+        },
+      },
     },
     opportunity_qualification_approval: {
       label: 'Opportunity Qualification Approval',

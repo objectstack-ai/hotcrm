@@ -2,7 +2,7 @@
 
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
-import { ExpressionEngine } from '@objectstack/formula';
+import { ExpressionEngine, templateEngine } from '@objectstack/formula';
 import { DraftContractAction } from '../src/sales/actions/sales_order.actions';
 import { QuoteAcceptedContractDraftFlow } from '../src/revenue/flows/quote-accepted-contract-draft.flow';
 import { SalesOrderDraftContractFlow, SalesOrderDraftContractWriteFlow } from '../src/sales/flows/sales-order-draft-contract.flow';
@@ -174,6 +174,32 @@ describe('Draft Contract drafts the order\'s contract and names it on the order'
   });
 });
 
+describe('asks first, and says the contract exists once drafted (hotcrm#2914)', () => {
+  it('asks before drafting, naming the order and where the amount comes from', () => {
+    // The console's action runner shows `confirmText` before it starts the
+    // flow; Cancel starts no run, so nothing reaches the door unconfirmed.
+    const ask = templateEngine.evaluate<string>({ dialect: 'template', source: String(DraftContractAction.confirmText) } as never, {
+      record: { order_number: 'SO-0042' },
+    } as never);
+    expect(ask.ok, `draft_contract.confirmText did not render: ${JSON.stringify(ask)}`).toBe(true);
+    expect((ask as Rec).value).toBe('Draft a contract from order SO-0042? Its amount is taken from the order total.');
+  });
+
+  it('the result screen says the contract was created, and opens it from one link', async () => {
+    const { order } = await acceptedQuote();
+    const run = await draftContract(order.id);
+    expect(run.status, `the run: ${JSON.stringify(run.error ?? run.status)}`).toBe('paused');
+    const [contract] = await verify.rows('crm_contract', { crm_sales_order: order.id });
+    expect(contract, 'Draft Contract drafted nothing').toBeTruthy();
+    expect(run.screen?.title).toBe('Contract Created');
+    expect(String(run.screen?.description)).toContain('closing this window does not undo it');
+    const link = ((run.screen?.fields ?? []) as Rec[]).find((f) => f.name === 'contractLink');
+    expect(link, 'the result screen carries no contract link').toMatchObject({
+      label: 'Open Contract', type: 'record_link', reference: 'crm_contract', defaultValue: contract!.id,
+    });
+  }, 60_000);
+});
+
 describe('the same contract the automatic draft drafts', () => {
   it('equals, field for field, the contract an accepted quote drafts with the flow switched on', async () => {
     const byAction = await acceptedQuote();
@@ -273,7 +299,9 @@ describe('refused, with nothing drafted', () => {
   it('an order under a framework contract just names that contract: no button, and the door refuses', async () => {
     const { order, opportunity } = await acceptedQuote();
     const [framework] = await verify.seed('crm_contract', [{
-      crm_account: order.crm_account, crm_contact: order.crm_contact, contract_type: 'msa', status: 'draft', contract_value: 250_000,
+      // Activated: a person links an order only to an Activated multi-order contract (hotcrm#2917).
+      crm_account: order.crm_account, crm_contact: order.crm_contact, contract_type: 'msa', status: 'activated', contract_form: 'framework',
+      signed_copy: await committedFile(verify, rep.id), contract_value: 250_000,
       name: 'Fixture Contract', contract_term_months: 24, start_date: today(), end_date: monthsOn(today(), 24), owner_id: rep.id,
     }]);
     await verify.hooks.run('crm_sales_order', 'update', { id: order.id, crm_contract: framework!.id }, { as: rep.token });

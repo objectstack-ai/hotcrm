@@ -12,5 +12,7 @@ export { products, catalogPrice, lineItemRecords } from './catalog.seed';
 export { opportunityLineItems } from './opportunity-line-item.seed';
 export { priceBooks, priceBookEntries } from './price-book.seed';
 export { quotes, quoteLineItems } from './revenue.seed';
+export { salesOrderQuoteLinks } from './sales-order-quote.seed';
+export { salesOrderQuoteLinksZhCN } from './sales-order-quote.zh-CN.seed';
 export { productsZhCN, priceBooksZhCN, priceBookEntriesZhCN, STANDARD_PRICE_BOOK_ZH_CN } from './catalog.zh-CN.seed';
 export { opportunityLineItemsZhCN, quotesZhCN, quoteLineItemsZhCN } from './revenue.zh-CN.seed';

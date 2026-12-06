@@ -336,10 +336,13 @@ describe('allowTransfer is granted deliberately', () => {
 
   it('sales_manager can reassign exactly the book it owns the number for', () => {
     // The rule: transfer follows `modifyAllRecords` on this set — the sales
-    // stack, and nothing beyond it. Contracts, campaigns, cases and the product
-    // catalog are edit-only for a manager and stay untransferable.
+    // stack, and nothing beyond it. Campaigns, cases and the product catalog
+    // are edit-only for a manager and stay untransferable.
     //
-    // One rostered deviation (AGENTS.md rule 11): `crm_forecast`. #2277
+    // Two rostered deviations (AGENTS.md rule 11). `crm_contract` (#2697,
+    // ruled 2026-11-19): the manager reassigns a contract on the reach of its
+    // edit, which comes through the account (`controlled_by_parent`), with no
+    // Modify All. `crm_forecast`: #2277
     // (ruling B) replaced Modify All there with an edit share so that
     // `allowDelete: false` is enforced, and the transfer bit stayed — the
     // profile's capability is authored precisely so it survives a narrowing
@@ -347,7 +350,7 @@ describe('allowTransfer is granted deliberately', () => {
     // real write grant: the manager edits every forecast through the
     // `forecast_manager_sharing` share, and reassigning one is measured in
     // `test/forecast-manager-edit-share.test.ts`.
-    const TRANSFER_WITHOUT_MODIFY_ALL = ['crm_forecast'];
+    const TRANSFER_WITHOUT_MODIFY_ALL = ['crm_contract', 'crm_forecast'];
     const modifyAll = Object.entries(objectsOf('sales_manager'))
       .filter(([, p]) => p?.modifyAllRecords === true).map(([o]) => o).sort();
     expect(modifyAll.length, 'sales_manager holds modifyAllRecords nowhere — rule vacuous').toBeGreaterThan(4);
@@ -378,7 +381,9 @@ describe('allowTransfer is granted deliberately', () => {
   });
 
   it('a rep holds no transfer grant at all — ownership is assigned to them, not taken', () => {
-    for (const set of ['sales_rep', 'marketing_user', 'guest_portal']) {
+    // `marketing_user` left this list with #2697: it reassigns its campaigns,
+    // and nothing else (`test/change-owner.test.ts` pins every role).
+    for (const set of ['sales_rep', 'guest_portal']) {
       expect(transfersIn(set), `${set} may transfer ownership`).toEqual([]);
     }
   });

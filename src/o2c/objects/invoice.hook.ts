@@ -167,4 +167,89 @@ const invoicePlanStepGuard: Hook = {
   },
 };
 
-export default [invoiceRowStamp, invoicePlanStepGuard, invoiceFigures];
+/**
+ * An Invoice Number is issued once per account (hotcrm#2830, the maintainer's
+ * ruling 「2830 直接派发」). Measured on `main` at `776e7b7`: a second invoice
+ * with the same number on the same account answered 201 at REST and at the
+ * import, and the account's Invoiced counted both.
+ *
+ * Refused: a write that leaves an `issued` invoice holding the number of
+ * another `issued` invoice of the same account (409 `DUPLICATE_VALUE`, naming
+ * the number and the account, declared in `refusals` so a zh-CN, ja-JP or
+ * es-ES caller reads it in their language). Allowed: the number of a
+ * `cancelled` invoice, which is how a number is issued again after a
+ * cancellation or a full credit at the source; and the same number on
+ * another account.
+ *
+ * A hook, not an index: "issued rows only" is a partial unique index, which
+ * the spec retired at protocol 17, and a plain unique index would refuse the
+ * cancelled number the ruling allows. So two creates racing past this read at
+ * once both land; the import writes row by row, so the race is two people
+ * saving the same number in the same moment.
+ *
+ * Judged on an insert, and on an edit that moves the number, the account or
+ * the status (an edit form re-sends every field, so a key carried unchanged
+ * moves nothing): a pair stored before this rule stays editable, and only a
+ * new duplicate is refused. It reads the account as `invoice_row_stamp`
+ * (priority 50, before this hook) left it, stamped from the order or the
+ * contract when the write names one.
+ */
+const invoiceNumberUnique: Hook = {
+  name: 'invoice_number_unique',
+  object: 'crm_invoice',
+  events: ['beforeInsert', 'beforeUpdate'],
+  priority: 95,
+  description: 'Refuse a second issued invoice with the same Invoice Number on the same account, naming both; a cancelled invoice\'s number may be issued again.',
+  refusals: {
+    DUPLICATE_VALUE: {
+      message: 'Invoice {{ number }} is already issued to {{ account }}. Open that invoice, or cancel it before issuing its number again.',
+      status: 409,
+      params: ['number', 'account'],
+    },
+  },
+  handler: async (ctx: HookContext) => {
+    function refId(value: unknown): string {
+      if (typeof value === 'string') return value;
+      if (value && typeof value === 'object' && typeof (value as Record<string, unknown>).id === 'string') {
+        return String((value as Record<string, unknown>).id);
+      }
+      return '';
+    }
+    const api = ctx.api as HookApi | undefined;
+    const input = ctx.input;
+    if (!api || !input) return;
+    const previous = (ctx.previous ?? {}) as Record<string, unknown>;
+    const text = (value: unknown): string => (typeof value === 'string' ? value : '');
+    if (ctx.event === 'beforeUpdate') {
+      const moves = ('invoice_number' in input && text(input.invoice_number) !== text(previous.invoice_number))
+        || ('crm_account' in input && refId(input.crm_account) !== refId(previous.crm_account))
+        || ('status' in input && input.status !== previous.status);
+      if (!moves) return;
+    }
+    const pick = (key: string): unknown => (key in input ? input[key] : previous[key]);
+    // An insert that names no status takes the field's default, Issued.
+    const status = pick('status') ?? 'issued';
+    const number = text(pick('invoice_number'));
+    const accountId = refId(pick('crm_account'));
+    if (status !== 'issued' || !number || !accountId) return;
+    const selfId = refId(previous.id ?? input.id);
+    const twins = (await api.object('crm_invoice').find({
+      where: { crm_account: accountId, invoice_number: number, status: 'issued' },
+      fields: ['id'],
+      top: 2,
+    })).filter((row) => refId(row.id) !== selfId);
+    if (twins.length === 0) return;
+
+    const account = await api.object('crm_account').findOne({ where: { id: accountId }, fields: ['id', 'name'] });
+    const name = typeof account?.name === 'string' && account.name !== '' ? account.name : 'this account';
+    const err = new Error(`Invoice ${number} is already issued to ${name}. Open that invoice, or cancel it before issuing its number again.`) as Error & {
+      code: string;
+      params: Record<string, string>;
+    };
+    err.code = 'DUPLICATE_VALUE';
+    err.params = { number, account: name };
+    throw err;
+  },
+};
+
+export default [invoiceRowStamp, invoicePlanStepGuard, invoiceNumberUnique, invoiceFigures];

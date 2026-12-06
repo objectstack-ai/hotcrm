@@ -18,34 +18,18 @@ exactly when and how.
 
 ## Case status
 
-A case usually moves along these arrows. Every open status can also go straight
-to **Escalated** or **Closed**, and a closed case can be reopened. A move off
-the usual path still saves, and the app only logs a warning.
+A case moves along the arrows below, drawn from the app's status rules as they
+stand. Every open status can go straight to **Escalated** or **Closed**, and a
+closed case can be reopened. A move off the arrows still saves, and the app
+only logs a warning.
 Setting **Escalated** by hand is a full escalation, the same as the **Escalate
 Case** button: the case gets the Escalated flag and date and Critical priority,
 and the save needs an **Escalation Reason**, or it is refused.
 
-```mermaid
-stateDiagram-v2
-  state "New" as new
-  state "In Progress" as in_progress
-  state "Waiting on Customer" as waiting_customer
-  state "Waiting on Support" as waiting_support
-  state "Escalated" as escalated
-  state "Resolved" as resolved
-  state "Closed" as closed
-  new --> in_progress
-  in_progress --> waiting_customer
-  waiting_customer --> in_progress
-  in_progress --> waiting_support
-  waiting_support --> in_progress
-  in_progress --> escalated
-  escalated --> in_progress
-  in_progress --> resolved
-  escalated --> resolved
-  resolved --> closed
-  resolved --> in_progress
-  closed --> in_progress
+```metadata
+type: state_machine
+object: crm_case
+name: case_status_progression
 ```
 
 ### Reopening a case

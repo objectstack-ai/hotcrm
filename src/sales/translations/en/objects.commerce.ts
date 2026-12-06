@@ -72,13 +72,13 @@ export const commerce: Record<string, ObjectTranslationData> = {
       // The contract's form, an order contract's amount and Change (#2804).
       contract_form: {
         label: 'Contract Form',
-        help: 'Order Contract: drafted from an order, its value is the order amount. Framework Contract: its value is typed, and it may carry many orders. Other: no amount, such as an NDA.',
-        options: { order: 'Order Contract', framework: 'Framework Contract', other: 'Other' },
+        help: 'Order Contract: drafted from an order, its value is the order amount. Multi-Order Contract: one contract can carry several orders, and its value, typed by hand, is the cap. Other: no amount, such as an NDA.',
+        options: { order: 'Order Contract', framework: 'Multi-Order Contract', other: 'Other' },
       },
       crm_sales_order: { label: 'Source Order', help: 'The order this contract was drafted from.' },
       order_amount: { label: 'Order Amount', help: 'The total of the confirmed and completed orders under this contract, tax included. Draft and cancelled orders do not count.' },
       linked_order_amount: { label: 'Linked Order Amount', help: 'The total of the orders under this contract that are not cancelled, tax included. An order contract follows it while it is a draft.' },
-      order_amount_shown: { label: 'Order Amount', help: 'On an order contract, its order\'s amount. On a framework contract, the total of its confirmed and completed orders; draft and cancelled orders do not count. Tax included.' },
+      order_amount_shown: { label: 'Order Amount', help: 'On an order contract, its order\'s amount. On a multi-order contract, the total of its confirmed and completed orders; draft and cancelled orders do not count. Tax included.' },
       order_amount_differs: { label: 'Differs from the Order Amount', help: 'The contract value no longer equals the order\'s amount. Change, with Update from Order, takes the order\'s amount.' },
       remaining_quota: { label: 'Remaining Quota', help: 'The contract value less the Order Amount (confirmed and completed orders). Below zero when the orders have gone over the contract value.' },
       change_reason: { label: 'Change Reason', help: 'Why the contract was last changed. Written by Change.' },
@@ -90,7 +90,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
     },
     // Print Contract (#2317).
     _actions: {
-      print_contract: { label: 'Print Contract', successMessage: 'Contract PDF attached to the contract.' },
+      print_contract: { label: 'Print Contract', successMessage: 'Contract PDF downloaded.' },
       // Change (#2804): one action per kind of contract.
       change_contract: { label: 'Change', description: 'Changes the contract value, the end date or the payment terms of this activated contract. Leave a field empty to keep it.', successMessage: 'Contract {{ record.name }} changed.' },
       change_order_contract: { label: 'Change', description: 'Changes the end date or the payment terms of this activated order contract, or takes the order\'s current amount. Leave a field empty to keep it.', successMessage: 'Contract {{ record.name }} changed.' },
@@ -116,7 +116,11 @@ export const commerce: Record<string, ObjectTranslationData> = {
   crm_sales_order: {
     // Draft Contract (#2558).
     _actions: {
-      draft_contract: { label: 'Draft Contract' },
+      // Asks first (hotcrm#2914).
+      draft_contract: {
+        label: 'Draft Contract',
+        confirmText: 'Draft a contract from order {{ record.order_number }}? Its amount is taken from the order total.',
+      },
       // Confirm / Complete / Cancel Order (#2716).
       confirm_sales_order: {
         label: 'Confirm Order',

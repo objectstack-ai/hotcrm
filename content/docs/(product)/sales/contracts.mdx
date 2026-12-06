@@ -19,41 +19,43 @@ A **contract** is the legal agreement between your company and a customer — wh
 
 Activation is the key transition — it triggers the account to be promoted to *Customer*.
 
-## The contract form: order, framework or other
+## The contract form: order, multi-order or other [#the-contract-form-order-framework-or-other]
 
 Every contract has a **Contract Form**, which decides where its value comes from. It sits beside the contract type and does not replace it: the type says *what* is agreed (a subscription, a service, an NDA), the form says what the contract is *for*.
 
 | Form | How it is made | Its value |
 | --- | --- | --- |
 | **Order Contract** | **Draft Contract** on an order — never by hand | The order's total, tax included. Read-only on the form |
-| **Framework Contract** | By hand — the default for a new contract | Typed by hand. It may carry many orders |
+| **Multi-Order Contract** | By hand — the default for a new contract | Typed by hand. One contract can carry several orders, and its value is the cap |
 | **Other** | By hand | No amount needed, such as an NDA. The value is 0 unless you type one |
 
-You choose **Framework Contract** or **Other** while the contract is a draft; once it leaves Draft, the form is fixed. An order contract stays an order contract, and its **Source Order** names the order it was drafted from.
+You choose **Multi-Order Contract** or **Other** while the contract is a draft; once it leaves Draft, the form is fixed. An order contract stays an order contract, and its **Source Order** names the order it was drafted from.
+
+Imports, exports and the API write and read the multi-order contract as `framework`.
 
 **An order contract follows its order while it is a draft.** Its **Order Amount** and its **Contract Value** are the order's total, whatever the order's status but Cancelled: change the order (or the quote it came from), and the draft contract's value changes with it. Nobody types the value of an order contract.
 
 **Once the contract is activated, its value stays as signed.** If the order's amount changes afterwards, the contract shows **Differs from the Order Amount**, and its value does not move until someone runs **Change** with **Update from Order** (below).
 
-Contracts that existed before contract forms took one by this rule, the first time each was saved after the upgrade: a contract drafted by **Draft Contract** and named by its order is an order contract; a contract with no value is **Other**; every other contract is a framework contract. An order contract whose value already differed from its order was left as it was, showing **Differs from the Order Amount**, for the business to check.
+Contracts that existed before contract forms took one by this rule, the first time each was saved after the upgrade: a contract drafted by **Draft Contract** and named by its order is an order contract; a contract with no value is **Other**; every other contract is a multi-order contract. An order contract whose value already differed from its order was left as it was, showing **Differs from the Order Amount**, for the business to check.
 
-## Framework contract quota
+## Multi-order contract quota [#framework-contract-quota]
 
-A framework contract's value is the ceiling for the orders placed under it. Its **Order Totals** section shows how much of it the orders use:
+A multi-order contract's value is the ceiling for the orders placed under it. Its **Order Totals** section shows how much of it the orders use:
 
 - **Order Amount** — the total of the **Confirmed** and **Completed** orders linked to the contract, tax included. A Draft is not yet ordered and a Cancelled order never will be, so neither counts — here, in Remaining Quota, or in the contract's Unpaid and Uninvoiced ([Order to Cash](/docs/order-to-cash)). Confirming a Draft adds it.
 - **Remaining Quota** — the contract value less the Order Amount. Below zero, the orders have gone over the contract value.
 
-**Going over warns, and the save goes through.** Linking an order to a framework contract, or raising a linked order's total, so that the orders under it total more than the contract value saves the order and shows a warning. A Draft order is checked as if it were confirmed, so the warning comes while there is still time to change it, and confirming an order that takes the contract over warns again. An edit that does not add to the order's total — or lowers it — gives no warning, so an order already over is not flagged again on every save. An order line that takes its order over saves without the warning; the contract's Remaining Quota shows it.
+**Going over warns, and the save goes through.** Linking an order to a multi-order contract, or raising a linked order's total, so that the orders under it total more than the contract value saves the order and shows a warning. A Draft order is checked as if it were confirmed, so the warning comes while there is still time to change it, and confirming an order that takes the contract over warns again. An edit that does not add to the order's total — or lowers it — gives no warning, so an order already over is not flagged again on every save. An order line that takes its order over saves without the warning; the contract's Remaining Quota shows it.
 
-The quota is the contract's current value. When **Change** gives an activated framework contract a new value, Remaining Quota counts from the new one. Order and Other contracts have no quota: an order contract's value *is* its order's amount, and an Other contract has none.
+The quota is the contract's current value. When **Change** gives an activated multi-order contract a new value, Remaining Quota counts from the new one. Order and Other contracts have no quota: an order contract's value *is* its order's amount, and an Other contract has none.
 
 ## Changing an activated contract
 
-On an **Activated** contract, the **Contract Value**, the **End Date** and the **Payment Terms** are read-only on the form. They change only through **Change**, on the contract's header:
+On an **Activated** contract, the **Contract Value**, the **End Date** and the **Payment Terms** are read-only on the form. They change only through **Change**, in the **⋯** menu of the contract's header:
 
 - Give a **Change Reason** and upload the **Signed Amendment** the customer signed. Change without both does not save.
-- A framework (or other) contract may be given a **New Contract Value**. An order contract is offered no value at all: tick **Update from Order** to take the order's current amount.
+- A multi-order (or other) contract may be given a **New Contract Value**. An order contract is offered no value at all: tick **Update from Order** to take the order's current amount.
 - A **New End Date** and **New Payment Terms** are optional. A field left empty keeps its value. When the new end date takes the term out of step with **Contract Term (Months)**, the term is counted again from the dates.
 
 The contract stays **Activated**, so renewal reminders and the expiration sweep go on as before. Change creates no change order, does not change the order, and does not re-plan the payments. The contract's **History** shows each value before and after, who changed it and when, and the **Last Change** section shows the latest reason and amendment.
@@ -79,7 +81,7 @@ A contract record declares its fields in **eight groups**. The contract form sho
 | **Parties** | Contract Owner, Account, Primary Contact, Related Opportunity — the contact and opportunity pickers are scoped to the account you pick first |
 | **Terms & Dates** | Contract Term (Months), Start Date, End Date, Special Terms |
 | **Contract Value** | Contract Value, Billing Frequency, Payment Terms, Billing Address |
-| **Order Totals** | Order Amount *(order and framework contracts)*, Differs from the Order Amount *(order contracts)*, Remaining Quota *(framework contracts)* — what the orders add up to; not printed on the contract |
+| **Order Totals** | Order Amount *(order and multi-order contracts)*, Differs from the Order Amount *(order contracts)*, Remaining Quota *(multi-order contracts)* — what the orders add up to; not printed on the contract |
 | **Status & Approval** | Status, Signed Date, Signed By, Signed Copy |
 | **Renewal** | Auto Renewal, Renewal Notice (Days) |
 | **Last Change** | Change Reason, Signed Amendment — written by **Change** |
@@ -106,11 +108,11 @@ Three field names people go looking for and do not find:
 
 ## Printing a contract and the signed copy
 
-**Print Contract**, on the contract's record page and in the contract list's row menu, prints the contract as a document and files the PDF under the contract's **Attachments**, in your name. The document carries the parties (contract name, number and type, account, primary contact and contract owner), the **Terms & Dates**, **Contract Value** and **Renewal** groups, and a signature block for each side; each sheet repeats the header and carries its page number. Printing changes nothing else on the contract, so a contract can be printed as often as it needs to be. The button is offered to whoever may edit the contract and attach files to it — a **Sales Manager** or a **System Administrator**, not a **Sales Rep** (see *Who can edit which contract* below).
+**Print Contract**, on the contract's record page and in the contract list's row menu, prints the contract as a document, and your browser downloads the PDF; nothing is filed on the contract (until ObjectStack 19.0.0-next.4 the PDF was filed under its **Attachments**). The document carries the parties (contract name, number and type, account, primary contact and contract owner), the **Terms & Dates**, **Contract Value** and **Renewal** groups, and a signature block for each side; each sheet repeats the header and carries its page number. Printing changes nothing else on the contract, so a contract can be printed as often as it needs to be. The button is offered to anyone who can open the contract, a read-only user included.
 
 What the customer signs and sends back is uploaded to **Signed Copy**, in the **Status & Approval** group (on the Edit form, the **Signing & Documents** tab). The save that files it fills **Signed Date** with today's date when Signed Date is empty; a date already on the contract, or typed in the same save, is kept.
 
-**Activated requires the signed copy.** The save that moves a contract to *Activated* is refused on **Signed Copy** — *"Signed Copy is required"* — until a file is there, whether it comes from the Edit form or the REST API (`400 VALIDATION_FAILED`). An *Activated* contract cannot have its signed copy removed either: that save is refused the same way. A contract that was already *Activated* without a signed copy when this rule arrived is not touched by it on the server: an import, an integration or the REST API saves its other edits, and it still expires or is terminated as before. The console's Edit form is stricter: it asks for **Signed Copy** before it saves any change to such a contract, so upload the copy first. Printing needs a print engine on the server (`OS_PRINT_CHROMIUM_PATH` or `OS_PRINT_BROWSER_ENDPOINT`, plus `OS_PRINT_CONSOLE_URL`); without one, Print Contract reports the error and files nothing.
+**Activated requires the signed copy.** The save that moves a contract to *Activated* is refused on **Signed Copy** — *"Signed Copy is required"* — until a file is there, whether it comes from the Edit form or the REST API (`400 VALIDATION_FAILED`). An *Activated* contract cannot have its signed copy removed either: that save is refused the same way. A contract that was already *Activated* without a signed copy when this rule arrived is not touched by it on the server: an import, an integration or the REST API saves its other edits, and it still expires or is terminated as before. The console's Edit form is stricter: it asks for **Signed Copy** before it saves any change to such a contract, so upload the copy first. Printing needs a print engine on the server (`OS_PRINT_CHROMIUM_PATH` or `OS_PRINT_BROWSER_ENDPOINT`, plus `OS_PRINT_CONSOLE_URL`, the console's address with its `/_console` base, such as `http://localhost:4001/_console`); without one, Print Contract reports the error and nothing is downloaded.
 
 ## Billing frequency
 
@@ -207,7 +209,7 @@ One more thing is often read as a rule and is not:
 
 - **Contract Value cannot be negative** — that is the field's own minimum of 0 rather than a validation rule, so NDAs at $0 are fine. **Contract Term (Months)** is bounded the same way, at a minimum of 1.
 
-And one rule people expect that is only half there: **nothing stops an activated contract from being deleted directly.** Contract has no delete hook and no status check of its own — who may delete a contract is decided by their profile alone, and the profile never looks at the status. A **System Administrator** can delete any contract, activated ones included; **Sales Manager** and **Sales Rep** can delete none, not even a draft. What *is* refused is deleting the **account** out from under its contracts. Contracts belong to their account (master-detail, so an account delete would cascade them), and the account guard refuses to delete a customer account while an *Activated* contract still references it — *"Cannot delete customer account: 1 activated contract still references it. Terminate or reassign it first."* An account carrying only drafts or ended contracts is refused too, by the platform rather than the guard: the delete cascades the account's contacts first and stops on the contract's required **Primary Contact** (*"This Contact is still referenced by 1 Contract record(s) through Primary Contact, which is required and cannot be cleared"*). In practice an account with contracts cannot be deleted until its contracts are gone. If signed agreements must be undeletable outright in your org, an admin has to author that — the app does not do it for you.
+And one rule about deleting: **an activated or expired contract cannot be deleted, by anyone, administrators included.** Who may delete a contract at all is decided by the profile: a **System Administrator** holds delete on Contract, while **Sales Manager** and **Sales Rep** can delete none, not even a draft. On top of that, the delete of an *Activated* or *Expired* contract is refused with a message that says why and what to do — *"Contract … is Activated, so it cannot be deleted. Set its Status to Terminated first."* — because the contract is the record of what was signed, and deleting a multi-order contract would clear **Contract** on its orders. To remove an activated contract, set its **Status** to *Terminated* first, then delete it; an expired contract is final and stays on record. A *Draft*, *In Approval* or *Terminated* contract is deleted by an administrator as before. The system's own deletes are not held by this rule, and neither is a contract deleted together with its account. Deleting the **account** out from under its contracts is a separate check: contracts belong to their account (master-detail, so an account delete cascades them), and the account guard refuses to delete a customer account while an *Activated* contract still references it — *"Cannot delete customer account: 1 activated contract still references it. Terminate or reassign it first."* An account whose contracts are all draft, in approval, expired or terminated is deleted, and its contracts go with it.
 
 ## Sharing
 

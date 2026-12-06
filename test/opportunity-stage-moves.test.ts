@@ -169,6 +169,101 @@ describe('a closed deal keeps its stage (#2234)', () => {
   );
 });
 
+/**
+ * Probability is the stage's, not a person's (#2815, ruled option 2). The
+ * console offers the field on no editing surface (`uiReadonly`, pinned in
+ * `record-dialogs-follow-fields`); that the stage still sets it after a move
+ * is pinned above, in the off-path cases. A user write through the data API
+ * that names a probability other than the stage's is refused 400
+ * VALIDATION_FAILED, on update and on create; the stage's own value, or none,
+ * is accepted as before. An explicit `null` is a value other than the
+ * stage's and is refused like any other; the import door delivers a blank
+ * cell as no value, so a file with an empty Probability column imports. A
+ * closed deal keeps answering with its freeze.
+ */
+describe('a write naming Probability (#2815)', () => {
+  const REFUSED = { status: 400, code: 'VALIDATION_FAILED' };
+  const newDeal = (probability?: number): Rec => ({
+    name: `Stage Moves ${++k}`, stage: 'qualification', amount: 1000, close_date: '2030-06-30',
+    crm_account: accountId, owner_id: people.rep.id, ...(probability === undefined ? {} : { probability }),
+  });
+  const send = async (who: Person, verb: 'PATCH' | 'POST', path: string, body: Rec) => {
+    const res = await verify.apiAs(who.token, verb, path, body);
+    const text = await res.text();
+    let json: Rec = {};
+    try { json = JSON.parse(text); } catch { json = { raw: text }; }
+    return { status: res.status, body: json, text };
+  };
+
+  it.each(PEOPLE)('%s: an update naming another value is refused, and nothing in it lands', async (_label, key) => {
+    const deal = await dealAt('proposal');
+    const res = await send(people[key], 'PATCH', `/data/crm_opportunity/${deal.id}`, { probability: 35, next_step: 'Probe #2815' });
+    expect({ status: res.status, code: res.body.code }, res.text).toEqual(REFUSED);
+    expect(String(res.body.error)).toContain('Probability (%) follows the stage');
+    const after = await stored(deal.id);
+    expect({ next_step: after.next_step ?? null, probability: after.probability }).toEqual({ next_step: null, probability: PROBABILITY.proposal });
+  });
+
+  it.each(PEOPLE)('%s: an update naming the stage’s value, or none, is accepted', async (_label, key) => {
+    const deal = await dealAt('proposal');
+    const equal = await send(people[key], 'PATCH', `/data/crm_opportunity/${deal.id}`, { probability: PROBABILITY.proposal, next_step: 'Equal' });
+    expect(equal.status, equal.text).toBe(200);
+    const absent = await send(people[key], 'PATCH', `/data/crm_opportunity/${deal.id}`, { next_step: 'Absent' });
+    expect(absent.status, absent.text).toBe(200);
+    const after = await stored(deal.id);
+    expect({ next_step: after.next_step, probability: after.probability }).toEqual({ next_step: 'Absent', probability: PROBABILITY.proposal });
+  });
+
+  it.each(PEOPLE)('%s: a stage move with the old value is refused; with the new value it saves', async (_label, key) => {
+    const deal = await dealAt('qualification');
+    const stale = await send(people[key], 'PATCH', `/data/crm_opportunity/${deal.id}`, { stage: 'needs_analysis', probability: PROBABILITY.qualification });
+    expect({ status: stale.status, code: stale.body.code }, stale.text).toEqual(REFUSED);
+    expect((await stored(deal.id)).stage).toBe('qualification');
+    const fresh = await send(people[key], 'PATCH', `/data/crm_opportunity/${deal.id}`, { stage: 'needs_analysis', probability: PROBABILITY.needs_analysis });
+    expect(fresh.status, fresh.text).toBe(200);
+    expect((await stored(deal.id)).probability).toBe(PROBABILITY.needs_analysis);
+  });
+
+  it.each(PEOPLE)('%s: a create naming another value is refused; the stage’s value or none creates', async (_label, key) => {
+    const refused = await send(people[key], 'POST', '/data/crm_opportunity', newDeal(150));
+    expect({ status: refused.status, code: refused.body.code }, refused.text).toEqual(REFUSED);
+    for (const probability of [PROBABILITY.qualification, undefined]) {
+      const created = await send(people[key], 'POST', '/data/crm_opportunity', newDeal(probability));
+      expect(created.status, created.text).toBe(201);
+      expect((await stored(String(created.body.id))).probability).toBe(PROBABILITY.qualification);
+    }
+  });
+
+  it.each(PEOPLE)('%s: an explicit null is refused on update and on create; leaving the key out is not', async (_label, key) => {
+    const deal = await dealAt('proposal');
+    const update = await send(people[key], 'PATCH', `/data/crm_opportunity/${deal.id}`, { probability: null, next_step: 'Null' });
+    expect({ status: update.status, code: update.body.code }, update.text).toEqual(REFUSED);
+    expect((await stored(deal.id)).probability).toBe(PROBABILITY.proposal);
+    const create = await send(people[key], 'POST', '/data/crm_opportunity', { ...newDeal(), probability: null });
+    expect({ status: create.status, code: create.body.code }, create.text).toEqual(REFUSED);
+    const omitted = await send(people[key], 'PATCH', `/data/crm_opportunity/${deal.id}`, { next_step: 'Omitted' });
+    expect(omitted.status, omitted.text).toBe(200);
+  });
+
+  it('the import door: a blank Probability cell imports at the stage’s value, another value is refused', async () => {
+    const csv = (name: string, probability: string) =>
+      `name,stage,amount,close_date,crm_account,probability\n${name},qualification,1000,2030-06-30,${accountId},${probability}\n`;
+    const name = `Stage Moves Import ${++k}`;
+    const blank = await send(people.admin, 'POST', '/data/crm_opportunity/import', { format: 'csv', csv: csv(name, '') });
+    expect({ status: blank.status, ok: blank.body.ok, errors: blank.body.errors }, blank.text).toEqual({ status: 200, ok: 1, errors: 0 });
+    const [row] = await verify.rows('crm_opportunity', { name });
+    expect(row?.probability).toBe(PROBABILITY.qualification);
+    const other = await send(people.admin, 'POST', '/data/crm_opportunity/import', { format: 'csv', csv: csv(`Stage Moves Import ${++k}`, '35') });
+    expect(other.body.results?.[0], other.text).toEqual(expect.objectContaining({ ok: false, code: 'VALIDATION_FAILED' }));
+  });
+
+  it('a closed deal still answers with its freeze, not this rule', async () => {
+    const deal = await dealAt('closed_won');
+    const res = await send(people.rep, 'PATCH', `/data/crm_opportunity/${deal.id}`, { probability: 35 });
+    expect({ status: res.status, code: res.body.code }, res.text).toEqual({ status: 409, code: 'RECORD_LOCKED' });
+  });
+});
+
 describe('the Opportunities page says what was measured (#2234)', () => {
   const PAGES = [
     {

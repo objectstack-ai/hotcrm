@@ -96,6 +96,24 @@ const timeEntryCosting: Hook = {
     const pick = (key: string): unknown => (key in input ? input[key] : previous[key]);
     const byPerson = Boolean(ctx.user?.id);
 
+    // The billed-on stamp (hotcrm#2621): an update that changes nothing but
+    // `crm_billing_milestone` is let through, whatever the timesheet's state,
+    // and changes nothing else. Prepare Billing writes it on approved
+    // timesheets, and its script body's write carries the person who clicked
+    // (measured by the probe, hotcrm#2618: the lock refused the stamp), as
+    // does the engine's clear when the step is deleted (objectstack#34899).
+    // It stays closed to a person's own edit of the field: the field is
+    // `readonly`, and the platform withholds a person's value for it from
+    // this hook and drops it, so such a write never reaches here as a stamp.
+    // The engine's own audit stamps ride on every update, so they do not count
+    // as a change (measured: the stamp arrives as `{ id, crm_billing_milestone,
+    // updated_at, updated_by }`).
+    if (ctx.event === 'beforeUpdate') {
+      const ENGINE_KEYS = ['id', 'updated_at', 'updated_by'];
+      const changed = Object.keys(input).filter((k) => !ENGINE_KEYS.includes(k));
+      if (changed.length > 0 && changed.every((k) => k === 'crm_billing_milestone')) return;
+    }
+
     const sheetId = refId(pick('crm_timesheet'));
     if (!sheetId) return;
     const sheet = await api.object('crm_timesheet').findOne({

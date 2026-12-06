@@ -8,6 +8,36 @@ import type { TranslationData } from '@objectstack/spec/system';
  * Project Delivery with the object; the Project field's label stays in that
  * module's pack, which contributes the field. Why per package: `./index.ts`.
  */
+/**
+ * The refusals of Submit for Reimbursement and Submit for a Trip (hotcrm#2759):
+ * one catalogue for the one body, so one set of rows, under each action.
+ */
+const submitRefusals = {
+  VALIDATION_FAILED: {
+    message: '一笔也没有提交。',
+    reasons: {
+      nothing_selected: { message: '请选择要提交报销的费用。' },
+      expense_on_report: { message: '费用{{name}}已经在报销单上。' },
+      expense_approved: { message: '费用{{name}}已经批准。' },
+      request_unavailable: { message: '所选的出差申请不是你的，或已不存在。' },
+      request_cancelled: { message: '出差申请{{request}}已取消，不能再提交新的报销单。' },
+      request_closed: { message: '出差申请{{request}}已关闭，不能再提交新的报销单。' },
+      request_not_approved: { message: '出差申请{{request}}尚未批准。只有已批准的出差申请才能报销。' },
+      not_yours_one: { message: '所选的 1 笔费用不是你的，或已不存在。' },
+      not_yours_many: { message: '所选的 {{count}} 笔费用不是你的，或已不存在。' },
+    },
+  },
+  CONFLICT: {
+    message: '未提交的报销单保留为草稿，费用仍在其中，可在「我的报销单」中查看。',
+    reasons: {
+      report_refused: { message: '报销单{{report}}未提交：{{why}}' },
+      none_submitted: { message: '没有提交任何报销单。' },
+      one_other_submitted: { message: '另有 1 张报销单已提交。' },
+      others_submitted: { message: '另有 {{count}} 张报销单已提交。' },
+    },
+  },
+};
+
 export const zhCN: TranslationData = {
   // This package's name and description on Setup's package list (`packages.MANIFEST_ID`).
   packages: {
@@ -162,12 +192,13 @@ export const zhCN: TranslationData = {
         expense_status_progression: { message: '不允许这样更改状态。费用跟随它的报销单：草稿 → 已提交 → 已批准或已驳回；报销单撤回或退回修改时，费用回到草稿。' },
       },
       _actions: {
-        submit_for_reimbursement: { label: '提交报销', successMessage: '已提交报销，可以在「我的报销单」中查看进度。' },
+        submit_for_reimbursement: { label: '提交报销', successMessage: '已提交报销，可以在「我的报销单」中查看进度。', refusals: submitRefusals },
         submit_trip_for_reimbursement: {
           label: '按出差申请报销',
           description: '把这些费用报销到你的一张已批准的出差申请下。',
           submitText: '提交',
           successMessage: '已按出差申请提交报销，可以在「我的报销单」中查看进度。',
+          refusals: submitRefusals,
           params: {
             crm_expense_request: { label: '出差申请', helpText: '这些费用是在哪一次已批准的出差中花的。' },
           },

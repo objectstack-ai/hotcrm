@@ -17,6 +17,7 @@ export const ProjectMember = ObjectSchema.create({
   label: 'Project Member',
   pluralLabel: 'Project Members',
   icon: 'user-plus',
+  color: 'teal',
   description: 'A person staffed on a project, with a responsibility, at a rate card',
 
   // Whoever reads the project reads its staffing (ADR-0055).

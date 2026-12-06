@@ -32,7 +32,10 @@ type Flow = Automation.Flow;
 export const ProjectBudgetApprovalFlow: Flow = {
   name: 'project_budget_approval',
   label: 'Budget Top-Up Approval',
-  description: `When a budget top-up is sent for approval: a Project Director or the PMO approves it, and one raising the baseline by ${BUDGET_TOP_UP_FINANCE_REVIEW_PERCENT}% or more then goes to a Finance Controller.`,
+  // Drawn as the subtitle of the manual's embed (hotcrm#2913), as are the
+  // decision's and branches' labels below: they name the threshold and leave
+  // its value to the branch conditions, which the drawing shows live.
+  description: 'When a budget top-up is sent for approval: a Project Director or the PMO approves it, and one raising the baseline by the finance threshold or more then goes to a Finance Controller.',
   type: 'record_change',
   status: 'active',
   // Elevated as `project_initiation_approval` is: the gate must engage whoever
@@ -82,7 +85,7 @@ export const ProjectBudgetApprovalFlow: Flow = {
       label: 'Get Project',
       config: { objectName: 'crm_project', filter: { id: cel`vars.budgetRecord.crm_project` }, outputVariable: 'projectRecord' },
     },
-    { id: 'check_raise', type: 'decision', label: `Raises the Baseline ${BUDGET_TOP_UP_FINANCE_REVIEW_PERCENT}% or More?` },
+    { id: 'check_raise', type: 'decision', label: 'Raises the Baseline Past the Finance Threshold?' },
     {
       id: 'finance_review',
       type: 'approval',
@@ -132,7 +135,7 @@ export const ProjectBudgetApprovalFlow: Flow = {
       // versions), a version that cannot be read, or a raise of the threshold
       // or more: finance signs too. `e_small` is its exact complement.
       id: 'e_large', source: 'check_raise', target: 'finance_review', type: 'conditional',
-      label: `${BUDGET_TOP_UP_FINANCE_REVIEW_PERCENT}% or more`,
+      label: 'At or over the threshold',
       condition: P`!has(vars.projectRecord) || vars.projectRecord == null
         || !has(vars.projectRecord.approved_budget) || vars.projectRecord.approved_budget == null || vars.projectRecord.approved_budget <= 0
         || !has(vars.budgetRecord) || vars.budgetRecord == null
@@ -141,7 +144,7 @@ export const ProjectBudgetApprovalFlow: Flow = {
     },
     {
       id: 'e_small', source: 'check_raise', target: 'mark_approved', type: 'conditional',
-      label: `Under ${BUDGET_TOP_UP_FINANCE_REVIEW_PERCENT}%`,
+      label: 'Under the threshold',
       condition: P`has(vars.projectRecord) && vars.projectRecord != null
         && has(vars.projectRecord.approved_budget) && vars.projectRecord.approved_budget != null && vars.projectRecord.approved_budget > 0
         && has(vars.budgetRecord) && vars.budgetRecord != null

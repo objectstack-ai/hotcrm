@@ -74,8 +74,8 @@ When a lead is created **without** a rating, the system works one out from the l
 | What it looks at | Stars added |
 | --- | --- |
 | A business email address — anything that isn't gmail, yahoo, hotmail, outlook, qq or 163 | +1 |
-| Any phone number at all | +0.5 |
-| A senior job title — CEO, CTO, CFO, CIO, COO, Founder, VP, Vice President, Director, Head of | +1.5 |
+| Any phone or mobile number at all | +0.5 |
+| A senior job title — CEO, CTO, CFO, CIO, COO, Founder, VP, Vice President, Director, Head of, and the same titles in Chinese, Japanese and Spanish (总监, 总经理, 首席…, 部長, 取締役, Directora, Fundador, Jefe de, …) | +1.5 |
 | Industry is Technology, Finance or Healthcare | +1 |
 | 200 employees or more | +0.5 |
 | Annual revenue of $10M or more | +0.5 |
@@ -169,7 +169,7 @@ After conversion, the lead becomes read-only — all future activity happens on 
 
 A lead opens on the same record page every object in HotCRM uses:
 
-- **The header** carries the lead's name and company, and the buttons for the next step: **Qualify Lead**, **Convert Lead** and **Schedule Follow-up**, with **Log a Call**, **Log a Meeting** and **Schedule a Meeting** under **⋯**. A button shows only when it applies: a qualified lead offers no **Qualify Lead**, a converted one no **Edit**.
+- **The header** carries the lead's name and company, and one button, **Convert Lead**, beside **Edit**. **Qualify Lead** and **Schedule Follow-up** lead the **⋯** menu, followed by **Log a Call**, **Log a Meeting** and **Schedule a Meeting**. An action shows only when it applies: a qualified lead offers no **Qualify Lead**, a converted one no **Edit**.
 - **Key facts** — Status, Lead Score, Lead Source, Email and Phone — and the **status path**. Click a stage on the path to move the lead there; it is the same change as editing Status, so the same rules apply (Qualified asks for a Need Type and an Estimated Amount).
 - **The details**, section by section, in the left column. **Duplicate Management** comes second, right under Identity, and opens expanded on a suspected or confirmed duplicate: it shows the **Duplicate Status** and links the record the lead repeats, so you see the verdict on opening the lead, before you press **Convert Lead** (see *Duplicate leads* above). A clean lead has nothing in it and does not show it; **Conversion** opens folded, and on a converted lead it links the account, contact and opportunity the lead became, with the conversion date.
 - **The linked records**, one card each, in the right column: **Tasks** (open ones only, the one due soonest first), **Events** (when, then whether it happened, the latest first), **Event Attendees** and **Campaign Members**. Lists with nothing in them fold into one line you can expand. Below them are **Attachments** and **Activity**: comments, the calls and meetings logged on the lead, and changes to its tracked fields, newest first.

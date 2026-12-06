@@ -172,6 +172,7 @@ export const EventAttendee = ObjectSchema.create({
   label: 'Event Attendee',
   pluralLabel: 'Event Attendees',
   icon: 'users',
+  color: 'teal',
   description: 'A person invited to or present at an event',
 
   sharingModel: 'controlled_by_parent',
@@ -394,10 +395,23 @@ export const EventAttendee = ObjectSchema.create({
     }),
   },
 
+  // One attendee row per person per event (#2802), as `crm_campaign_member`
+  // holds one membership per person per campaign (#2498).
+  // `event_attendee_unique` (`event_attendee.hook.ts`) refuses a duplicate
+  // first, naming the person and the event; the three unique indexes catch two
+  // adds that race past its read. A row names exactly one party (the
+  // validations below) and a NULL never collides, so each index judges only
+  // its own side. `external_name` is free text and has none. Over rows that
+  // already break one, the platform logs the conflicting groups and leaves
+  // that index unbuilt until they are removed (ADR-0120 D4): an upgrade is
+  // never refused over them.
   indexes: [
     { fields: ['crm_event'] },
     { fields: ['crm_contact'] },
     { fields: ['sys_user'] },
+    { fields: ['crm_event', 'crm_contact'], unique: 'organization' },
+    { fields: ['crm_event', 'crm_lead'], unique: 'organization' },
+    { fields: ['crm_event', 'sys_user'], unique: 'organization' },
   ],
 
   // ⚠️ Predicates below are TOTAL: every `record.x` read is `has()`-guarded, so

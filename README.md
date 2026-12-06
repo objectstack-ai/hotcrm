@@ -14,7 +14,7 @@ Change it with AI when your business changes. Let your own AI agents work in it 
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Manifest](https://img.shields.io/badge/manifest-app.objectstack.hotcrm-blueviolet)](src/sales/index.ts)
-[![Version](https://img.shields.io/badge/version-7.0.1-brightgreen)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-7.1.0-brightgreen)](CHANGELOG.md)
 [![Marketplace](https://img.shields.io/badge/marketplace-cloud.objectos.ai-orange)](https://cloud.objectos.ai)
 
 [Documentation](https://hotcrm.com/docs) · [Marketplace](https://cloud.objectos.ai) · [中文说明](https://github.com/objectstack-ai/hotcrm/blob/main/README.zh-CN.md)
@@ -64,15 +64,15 @@ Everyone opens the app for their job. Sales is always there; an administrator ca
 <!-- section:screenshots -->
 ## Screenshots
 
-One screen from each app, captured on ObjectStack 18.5.0 from a fresh database with the shipped sample data and the demo team (`pnpm demo:staff`).
+One screen from each app, captured on ObjectStack 18.5.0 (Order to Cash on 19.0.0-next.3) from a fresh database with the shipped sample data and the demo team (`pnpm demo:staff`).
 
 | Sales: sales order with its lines | Service: support case |
 | --- | --- |
 | ![A confirmed sales order with its account, total, order date and fulfilment status, and the Order Lines tab listing products, quantities, prices, discounts and line totals.](https://raw.githubusercontent.com/objectstack-ai/hotcrm/main/assets/screenshots/hotcrm/sales-order/en.png) | ![A high-priority support case in progress with its SLA due time, owner, account, the customer impact and triage notes, and Escalate and Close actions.](https://raw.githubusercontent.com/objectstack-ai/hotcrm/main/assets/screenshots/hotcrm/case-detail/en.png) |
 
-| Marketing: campaign lifecycle and ROI | Order to Cash: invoice with its payment |
+| Marketing: campaign lifecycle and ROI | Order to Cash: invoice on its contract |
 | --- | --- |
-| ![A campaign record with lifecycle stage, schedule, budget, revenue, and ROI.](https://raw.githubusercontent.com/objectstack-ai/hotcrm/main/assets/screenshots/hotcrm/campaign-detail/en.png) | ![A partly paid invoice with its amount, due date, open balance, contract, billing milestone and the payment received against it.](https://raw.githubusercontent.com/objectstack-ai/hotcrm/main/assets/screenshots/hotcrm/invoice-payments/en.png) |
+| ![A campaign record with lifecycle stage, schedule, budget, revenue, and ROI.](https://raw.githubusercontent.com/objectstack-ai/hotcrm/main/assets/screenshots/hotcrm/campaign-detail/en.png) | ![An issued invoice with its account, the contract it bills, issue date, due date, status and amount, beside its activity history.](https://raw.githubusercontent.com/objectstack-ai/hotcrm/main/assets/screenshots/hotcrm/invoice-payments/en.png) |
 
 | Project Delivery: project plan on a Gantt | Expenses: expense report with its expenses |
 | --- | --- |
@@ -102,12 +102,14 @@ pnpm dev
 
 Open <http://localhost:4001/_console/> and sign in as `admin@objectos.ai` / `admin123`, the administrator a development server creates on an empty database. The sample data loads on the first start; `pnpm demo:staff`, in a second terminal, adds the demo team.
 
+Until the platform can be told which language to seed (objectstack#39021), the first start loads the sample data in **English**, whatever your language. Changing the organization's language to Chinese afterwards does not translate it: a restart loads nothing new. For Chinese sample data, install HotCRM from the marketplace into an organization whose **Default language** (**Setup → Localization**) is already 简体中文. Reloading the sample data over the English story does not replace it; it adds the Chinese records beside the English ones.
+
 <!-- section:customize -->
 ## Customize with AI
 
 The definition is the app. Objects and fields, rules, screens, flows, permissions and translations are typed metadata under `src/`: change a field there and the table, the API and the screens follow, with no second application to keep in step. An AI coding agent such as Claude Code writes that change in your copy of the repository, and `pnpm validate` checks it against the platform's schema before it ships.
 
-Today the definition holds **38 business objects**, **56 actions**, **52 flows**, **7 dashboards**, **11 datasets** and **18 positions**, in **4 languages** (en, zh-CN, es-ES, ja-JP).
+Today the definition holds **38 business objects**, **57 actions**, **51 flows**, **7 dashboards**, **11 datasets** and **18 positions**, in **4 languages** (en, zh-CN, es-ES, ja-JP).
 
 HotCRM is built on [ObjectStack](https://github.com/objectstack-ai/objectstack), the open-source platform that runs one business definition as the database, the API, the screens and the agent tools at once. [Customize and extend](https://hotcrm.com/docs/developers/customize-and-extend) walks through a change.
 

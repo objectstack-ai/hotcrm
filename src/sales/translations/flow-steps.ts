@@ -86,7 +86,8 @@ export const CrmFlowStepTranslations: TranslationBundle = {
       opportunity_approval: {
         nodes: {
           start: { label: '开始' },
-          check_high_value: { label: '高金额（> $500K）？' },
+          notice_sent_for_approval: { label: '告知保存人：已提交审批' },
+          check_high_value: { label: '是否超过总监签批门槛？' },
           notify_approved: { label: '邮件通知负责人：已批准' },
           notify_rejected: { label: '邮件通知负责人：已拒绝' },
           check_owner_submitted_approved: { label: '由负责人提交？' },
@@ -307,7 +308,8 @@ export const CrmFlowStepTranslations: TranslationBundle = {
       opportunity_approval: {
         nodes: {
           start: { label: '開始' },
-          check_high_value: { label: '高額（> $500K）？' },
+          notice_sent_for_approval: { label: '保存者に通知：承認に回しました' },
+          check_high_value: { label: 'ディレクター承認の基準額を超えるか？' },
           notify_approved: { label: '所有者にメール：承認済み' },
           notify_rejected: { label: '所有者にメール：却下' },
           check_owner_submitted_approved: { label: '所有者が申請？' },
@@ -528,7 +530,8 @@ export const CrmFlowStepTranslations: TranslationBundle = {
       opportunity_approval: {
         nodes: {
           start: { label: 'Inicio' },
-          check_high_value: { label: '¿Alto valor (> $500K)?' },
+          notice_sent_for_approval: { label: 'Avisar a quien guardó: enviado a aprobación' },
+          check_high_value: { label: '¿Supera el umbral del visto bueno del director?' },
           notify_approved: { label: 'Enviar correo al propietario: aprobado' },
           notify_rejected: { label: 'Enviar correo al propietario: rechazado' },
           check_owner_submitted_approved: { label: '¿Lo envió el propietario?' },
