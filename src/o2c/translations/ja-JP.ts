@@ -85,6 +85,10 @@ export const jaJP: TranslationData = {
   },
   objects: {
     crm_billing_milestone: {
+      // Record Payment on a payment plan step (hotcrm#2947).
+      _actions: {
+        record_payment: { label: '入金を登録' },
+      },
       label: '入金計画',
       pluralLabel: '入金計画',
       description: '受注または契約から立てた、取引先の入金計画の 1 ステップ：いつ、いくら入金予定で、そのうちいくら入金済か',
@@ -403,6 +407,34 @@ export const jaJP: TranslationData = {
         },
         uninvoiced_on_contracts: {
           label: '契約の未請求',
+        },
+      },
+    },
+  },
+  // Record Payment's screens (hotcrm#2947); the step names are in
+  // `./flow-steps.ts`.
+  flows: {
+    billing_milestone_record_payment: {
+      refusals: {
+        refuse_missing: { message: 'この入金計画のステップは存在しないか、開く権限がありません。入金は登録されませんでした。' },
+      },
+      screens: {
+        payment_form: {
+          title: '入金を登録',
+          description: '入金はこの入金計画のステップに登録されます。ステップに注文や契約がある場合は、それらにも登録されます。',
+          fields: {
+            stepLink: { label: '入金計画' },
+            orderLink: { label: '注文' },
+            contractLink: { label: '契約' },
+            paymentDate: { label: '入金日' },
+            amount: { label: '金額' },
+            method: { label: '方法', options: { bank_transfer: '銀行振込', other: 'その他' } },
+          },
+        },
+        result: {
+          title: '入金を登録しました',
+          description: '入金をこの入金計画のステップに登録しました。ステップの入金済みと未入金に反映されています。',
+          fields: { paymentLink: { label: '入金を開く' } },
         },
       },
     },

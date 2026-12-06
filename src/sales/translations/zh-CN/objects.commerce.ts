@@ -25,7 +25,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
         message: '结束日期必须晚于开始日期',
       },
       contract_status_progression: {
-        message: '不允许这样更改状态。合同按 草稿 → 审批中 → 已激活 → 已过期 推进；审批中可以退回草稿，草稿、审批中或已激活的合同可以改为已终止。已过期和已终止是最终状态：续约是一份新合同。',
+        message: '不允许这样更改状态。合同按 草稿 → 内部复核 → 已激活 → 已过期 推进；内部复核可以退回草稿，草稿、内部复核或已激活的合同可以改为已终止。已过期和已终止是最终状态：续约是一份新合同。',
       },
     },
     label: '合同',
@@ -38,7 +38,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       status: {
         label: '状态',
         options: {
-          draft: '草稿', in_approval: '审批中', activated: '已激活',
+          draft: '草稿', in_approval: '内部复核', activated: '已激活',
           expired: '已过期', terminated: '已终止',
         },
       },

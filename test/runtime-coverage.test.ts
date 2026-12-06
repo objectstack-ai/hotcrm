@@ -82,6 +82,10 @@ const RUNTIME_TEST_FILES = [
   // or Expired contract refused, administrators included, beside the statuses
   // still deleted, the system delete and the account's cascade.
   'contract-delete-guard.test.ts',
+  // hotcrm#2947 — Record Payment on a payment plan step
+  // (`billing_milestone_record_payment`): the offer, the prefill, the payment
+  // it records and the permission refusal, driven on the booted app.
+  'o2c-record-payment.test.ts',
   // #592 — the activity model's own runtime file: both `crm_event` hooks, the
   // parity check that keeps the duplicated bubble body from drifting, and the
   // readonly-strip regression proof against a real engine.

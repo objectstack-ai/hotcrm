@@ -93,7 +93,7 @@ describe('a person links an order only to an Activated multi-order contract of i
     ['an Expired multi-order contract', 'framework', 'expired'],
     ['a Terminated multi-order contract', 'framework', 'terminated'],
     ['a Draft multi-order contract', 'framework', 'draft'],
-    ['a multi-order contract In Approval', 'framework', 'in_approval'],
+    ['a multi-order contract in Internal Review', 'framework', 'in_approval'],
     ['an order contract, Activated', 'order', 'activated'],
     ['an order contract, Draft', 'order', 'draft'],
     ['an Other contract, Activated', 'other', 'activated'],

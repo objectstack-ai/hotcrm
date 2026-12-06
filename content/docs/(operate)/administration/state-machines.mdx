@@ -14,7 +14,7 @@ HotCRM uses state machines on **five** objects:
 - **Leads** — *New → Contacted → Qualified → Converted*, with *Unqualified* reachable from every open status and the only way back out of it being a re-open to *New*
 - **Opportunities** — through the 7 stages *Prospecting → Qualification → Needs Analysis → Proposal → Negotiation → Closed Won / Closed Lost*
 - **Cases** — *New → In Progress → Resolved → Closed*, with *Waiting on Customer* and *Waiting on Support* to park an open case, *Escalated* reachable from any unresolved status, and both *Resolved* and *Closed* able to reopen to *In Progress*
-- **Contracts** — *Draft → In Approval → Activated → Expired*, with *In Approval* able to send the paperwork back to *Draft*, *Terminated* reachable from all three live statuses, and *Expired* and *Terminated* both final
+- **Contracts** — *Draft → Internal Review → Activated → Expired*, with *Internal Review* able to send the paperwork back to *Draft*, *Terminated* reachable from all three live statuses, and *Expired* and *Terminated* both final
 - **Quotes** — *Draft → In Review → Presented → Accepted*, with *In Review* able to return to *Draft*, *Draft* able to go straight to *Presented* (printing the quote does that), *Rejected* starting over at *Draft*, *Expired* reachable from *Draft*, *In Review* and *Presented*, and *Accepted* and *Expired* both final
 
 All five are declared the same way — a named `state_machine` validation rule on the object, over that object's lifecycle field (`status`, or `stage` on opportunities). Cases, contracts and quotes are not a lighter mechanism than leads and opportunities; they are the same one. The top-level `stateMachines` key was removed in platform 7.7 and every machine moved onto its object.
@@ -122,7 +122,7 @@ All of that is a source edit, not a Setup screen: **there is no Setup → Object
 
 - **The status dropdown is not filtered.** It offers every option the field declares, whatever the record's current status is. The platform *can* compute the legal next states — `legalNextStates` in `@objectstack/objectql`, reachable over `GET /objects/{name}/state/{field}?from=…` — but nothing in this app calls it, and no list, form or detail page narrows a picklist by it.
 - **On a lead, an opportunity, a case or a quote, a disallowed transition raises no error and no dialog.** The save goes through and the record keeps its new value; the only trace is a single server-side log line — `WARN Validation rule 'lead_status_progression' (warning): Invalid lead status transition` — which nobody working in the UI ever sees.
-- **On a contract, a disallowed transition is refused.** The Edit form stays open, **Status** is highlighted with the rule's message — *"This status change is not allowed. A contract moves Draft → In Approval → Activated → Expired; …"* — and the contract keeps the status it had. The REST API answers the same write with `400 VALIDATION_FAILED`.
+- **On a contract, a disallowed transition is refused.** The Edit form stays open, **Status** is highlighted with the rule's message — *"This status change is not allowed. A contract moves Draft → Internal Review → Activated → Expired; …"* — and the contract keeps the status it had. The REST API answers the same write with `400 VALIDATION_FAILED`.
 - Required fields for the new state are enforced — the user sees them inline before save. That is a different mechanism: a `requiredWhen` predicate on the field (for example `win_reason` when the stage becomes *Closed Won*), which does reject the save.
 
 ## State machines and the AI Copilot

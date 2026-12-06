@@ -247,7 +247,7 @@ describe('on the booted stack', () => {
     });
 
     it('the due date reads the contract\'s terms before the order\'s', async () => {
-      // Wayne's contract is In Approval, which a person may not link an order
+      // Wayne's contract is in Internal Review, which a person may not link an order
       // to (hotcrm#2917): the link is a system write, as an import.
       const order = await systemInsert(verify, 'crm_sales_order', {
         name: `Wayne call-off ${++k}`, crm_account: wayne.crm_account, crm_contract: wayne.id, status: 'draft', order_date: '2026-10-01', payment_terms: 'net_15',

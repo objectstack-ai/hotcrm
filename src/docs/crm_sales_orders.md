@@ -30,7 +30,7 @@ or its account is corrected.
 
 Only an **Activated** multi-order contract can be chosen for an order. The
 **Contract** picker lists the account's multi-order contracts that are
-Activated, and a save that names any other contract (a Draft, In Approval,
+Activated, and a save that names any other contract (a Draft, Internal Review,
 Expired or Terminated one, an order contract, or an *Other* contract) is
 refused with a message saying so. An order contract is linked only by
 **Draft Contract** below. This is checked only when someone changes
@@ -77,8 +77,10 @@ A subscription or a project usually needs a contract; a product sale usually
 does not. **Draft Contract** on the order asks first, then drafts it: a **Draft** contract typed
 *Subscription*, on a 12-month term starting today, at the order's total, named
 as the order is, with the order's account, contact, opportunity, owner and
-payment terms. Complete
-its term, dates and type before you activate it. The order then names the
+payment terms. The type, the term and the dates are placeholders, not what
+was sold, and **Billing Frequency** is left empty: a sales manager or an
+administrator completes them on the contract before activating it, because a
+sales rep cannot edit a contract. The order then names the
 contract under **Contract**, and you get a **Contract drafted** notice with a
 link to it.
 
