@@ -43,8 +43,8 @@ import stack from './helpers/composed-stack';
  *   - the ROW SET — every shipped flow has exactly one row on each of the three
  *     pages, and no row names a flow the app does not ship;
  *   - each row's TRIGGER cell — the start node's kind (screen / record change /
- *     schedule), the `record-after-create` vs `record-after-update` half for
- *     record-change flows, and the cron for scheduled ones;
+ *     schedule), the `record-after-create` / `record-after-update` /
+ *     `record-after-write` event for record-change flows, and the cron for scheduled ones;
  *   - both NUMERALS — the `(24)` in the table's header sentence and the "nine
  *     `Schedule` rows" in the section below it. Both are computed from the stack
  *     and never from the number of rows parsed out of the table, so the table
@@ -144,11 +144,11 @@ const startOf = (flow: AnyRec): AnyRec => {
 /** `screen` | `record_change` | `schedule`, off the flow itself. */
 const kindOf = (flow: AnyRec): string => flow.type as string;
 
-/** `record-after-create` | `record-after-update`, for record-change flows. */
+/** `record-after-create` | `record-after-update` | `record-after-write`, for record-change flows. */
 const eventOf = (flow: AnyRec): string | undefined => startOf(flow).config?.triggerType;
 
 /** The cron expression, for scheduled flows. */
-const cronOf = (flow: AnyRec): string | undefined => startOf(flow).config?.schedule;
+const cronOf = (flow: AnyRec): string | undefined => startOf(flow).config?.schedule?.expression;
 
 /**
  * How each page spells a cron. An unregistered cron is a deliberate failure —
@@ -182,10 +182,10 @@ const TRIGGER_WORD: Record<
 };
 
 /** …and the insert/update half of a record-change trigger. */
-const EVENT_WORD: Record<Locale, { 'record-after-create': string; 'record-after-update': string }> = {
-  en: { 'record-after-create': '(insert)', 'record-after-update': '(update)' },
-  'zh-Hans': { 'record-after-create': '（插入）', 'record-after-update': '（更新）' },
-  'zh-Hant': { 'record-after-create': '（插入）', 'record-after-update': '（更新）' },
+const EVENT_WORD: Record<Locale, { 'record-after-create': string; 'record-after-update': string; 'record-after-write': string }> = {
+  en: { 'record-after-create': '(insert)', 'record-after-update': '(update)', 'record-after-write': '(insert or update)' },
+  'zh-Hans': { 'record-after-create': '（插入）', 'record-after-update': '（更新）', 'record-after-write': '（插入或更新）' },
+  'zh-Hant': { 'record-after-create': '（插入）', 'record-after-update': '（更新）', 'record-after-write': '（插入或更新）' },
 };
 
 /**
@@ -234,10 +234,6 @@ const ROW_LABEL: Record<string, Record<'zh-Hans' | 'zh-Hant', string>> = {
   contact_welcome: { 'zh-Hans': '联系人欢迎', 'zh-Hant': '聯絡人歡迎' },
   task_urgent_alert: { 'zh-Hans': '紧急任务提醒', 'zh-Hant': '緊急任務提醒' },
   opportunity_approval: { 'zh-Hans': '大额商机审批', 'zh-Hant': '大額商機審批' },
-  opportunity_approval_on_create: {
-    'zh-Hans': '大额商机审批（新建时）',
-    'zh-Hant': '大額商機審批（新建時）',
-  },
   // REQ-0006: 状态变更, the wording of the field that arms it
   // (`status_change_approval_status`, 状态变更审批 in the zh-CN pack).
   opportunity_status_change_approval: { 'zh-Hans': '商机状态变更审批', 'zh-Hant': '商機狀態變更審批' },
@@ -246,10 +242,6 @@ const ROW_LABEL: Record<string, Record<'zh-Hans' | 'zh-Hant', string>> = {
   opportunity_qualification_approval: { 'zh-Hans': '商机立项审批', 'zh-Hant': '商機立項審批' },
   opportunity_won_alert: { 'zh-Hans': '大额商机赢单提醒', 'zh-Hant': '大額商機贏單提醒' },
   case_escalation: { 'zh-Hans': '工单升级流程', 'zh-Hant': '工單升級流程' },
-  case_escalation_on_create: {
-    'zh-Hans': '工单升级流程（新建时）',
-    'zh-Hant': '工單升級流程（新建時）',
-  },
   contract_expiration: { 'zh-Hans': '合同自动到期', 'zh-Hant': '合約自動到期' },
   quote_expiration: { 'zh-Hans': '报价自动过期', 'zh-Hant': '報價自動過期' },
   contract_drafted_notice: { 'zh-Hans': '合同起草通知', 'zh-Hant': '合約起草通知' },
@@ -271,27 +263,27 @@ const ROW_LABEL: Record<string, Record<'zh-Hans' | 'zh-Hant', string>> = {
     'zh-Hans': '计费交接：合同激活',
     'zh-Hant': '計費交接：合約啟用',
   },
-  // REQ-0008 phase 1 (#2312): 已提交 is the zh-CN pack's word for `presented`.
-  quote_print_presented: { 'zh-Hans': '报价打印后转为已提交', 'zh-Hant': '報價打印後轉為已提交' },
+  quote_discount_approval: { 'zh-Hans': '报价单折扣审批', 'zh-Hant': '報價單折扣審批' },
   // #2435: 负责人, the zh-CN pack's word for a forecast's `owner_id`.
   forecast_owner_rename: { 'zh-Hans': '预测负责人改名', 'zh-Hant': '預測負責人改名' },
   // Project Delivery (#2316 phase 1b): 立项, the zh-CN pack's word for initiation.
   project_initiation_approval: { 'zh-Hans': '立项审批', 'zh-Hant': '立項審批' },
   project_budget_approval: { 'zh-Hans': '追加预算审批', 'zh-Hant': '追加預算審批' },
   timesheet_approval: { 'zh-Hans': '工时单审批', 'zh-Hant': '工時單審批' },
-  timesheet_approval_on_create: { 'zh-Hans': '工时单审批（新建时）', 'zh-Hant': '工時單審批（新建時）' },
   // hotcrm#2568: 项目成员, the zh-CN pack's label for `crm_project_member`.
   project_member_person_rename: { 'zh-Hans': '项目成员改名', 'zh-Hant': '項目成員改名' },
   expense_report_approval: { 'zh-Hans': '报销单审批', 'zh-Hant': '報銷單審批' },
   expense_report_project_approval: { 'zh-Hans': '项目报销单审批', 'zh-Hant': '項目報銷單審批' },
   // #2578: 出差申请, the zh-CN pack's label for the travel request.
   expense_request_approval: { 'zh-Hans': '出差申请审批', 'zh-Hant': '出差申請審批' },
-  expense_request_approval_on_create: { 'zh-Hans': '出差申请审批（新建时）', 'zh-Hant': '出差申請審批（新建時）' },
   expense_request_project_approval: { 'zh-Hans': '项目出差申请审批', 'zh-Hant': '項目出差申請審批' },
-  expense_request_project_approval_on_create: { 'zh-Hans': '项目出差申请审批（新建时）', 'zh-Hant': '項目出差申請審批（新建時）' },
   project_budget_alert: { 'zh-Hans': '项目预算预警', 'zh-Hant': '項目預算預警' },
   // hotcrm#2724: 回款记录 as the Order to Cash pages say it; 合約 on the zh-Hant page, as its other contract rows.
   sales_order_contract_fill: { 'zh-Hans': '订单合同同步到回款记录', 'zh-Hant': '訂單合約同步到回款紀錄' },
+  sales_order_confirmed_plan_step: { 'zh-Hans': '确认的订单生成回款计划', 'zh-Hant': '確認的訂單產生回款計劃' },
+  sales_order_amount_plan_step: { 'zh-Hans': '回款计划跟随订单金额', 'zh-Hant': '回款計劃跟隨訂單金額' },
+  // hotcrm#2829: 已取消, the zh-CN pack's word for a cancelled order.
+  sales_order_cancelled_plan_trim: { 'zh-Hans': '取消的订单裁减回款计划', 'zh-Hant': '取消的訂單裁減回款計劃' },
 };
 
 /** How each page spells the two counts. An unmapped count throws — see the header. */
@@ -417,9 +409,7 @@ describe('the automation page lists every flow the app ships, in every locale (#
   it('no two flows share a row label within one locale', () => {
     // "Exactly one row per flow" only means something while labels identify
     // flows one-for-one. Two flows sharing a label would let one row answer for
-    // both, and a ghost row for the other would slip past unnoticed — which
-    // matters here more than usual, because two flows are deliberately near-twins
-    // (`case_escalation` and `case_escalation_on_create`).
+    // both, and a ghost row for the other would slip past unnoticed.
     const bad: string[] = [];
     for (const { locale } of PAGES) {
       const seen = new Map<string, string>();

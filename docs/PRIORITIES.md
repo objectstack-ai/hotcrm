@@ -1,4 +1,4 @@
-# HotCRM priorities — areas, grades and first touch
+# HotCRM priorities — areas, grades, first touch and the seat
 
 > Maintainer rulings, verbatim (2026-11-18): 「hotcrm 是典型的元数据项目，需要通盘考虑元数据项目的需求」 ·
 > 「分诊原则可以简化」 · 「hotcrm 早期是样板，实际已经是产品。」
@@ -70,11 +70,35 @@ the waiting cards are swept.
 | Stage | Write | Where | When |
 |:--|:--|:--|:--|
 | Requirement | the customer's words, the A/B/C/D disposition and why, the revisit trigger for D | `docs/requirements/NNNN-*.md` | every new Feature |
-| Design | objects and relations, flows and approvals, permissions, translations, datasets for asking, demo data, doc pages, the effect on installed customers' data, and that the community edition still runs | `docs/architecture/<module>-plan.md` | spans two packages or adds an object; otherwise the card body. Frozen at ship — the feature list is the truth after |
+| Design | objects and relations, flows and approvals, permissions, translations, datasets for asking, demo data, doc pages, the effect on installed customers' data, and that the community edition still runs; record pages and forms follow `AGENTS.md`, *Record pages and forms are consistent* | `docs/architecture/<module>-plan.md` | spans two packages or adds an object; otherwise the card body. Frozen at ship — the feature list is the truth after |
 | Feature | one row: id, one sentence, source file, area, core or not | `docs/feature-inventory.md` | every new feature point |
 | Card | which metadata changes, an acceptance sentence ("a user can …") citing the feature id, `Blocked-by:` | the GitHub issue | every card |
 | Build | comments say why, not what; all four UI languages; one changeset written for customers | `src/<package>/`, `.changeset/` | every PR |
 | Acceptance | business-fact tests through `@objectstack/verify`; in the PR body, which chain was walked, in which language, and whether on a phone | `test/`, `e2e/`, the PR | every PR that changes behaviour |
 | User docs | the manual and the in-product notes | `content/docs/` (three locales), `src/docs/` | in the same PR as the change users can see |
-| Release | release notes come from the changesets, never hand-written; marketplace listing text | `CHANGELOG.md`, `objectstack.manifest.json` | every release; no `v*` tag while unconsumed changesets remain (`release.yml` refuses the tag otherwise) |
+| Release | release notes come from the changesets; the release PR rewrites only the new section, for the listing's 8,000-character cap and a major release's `### Major Changes` (`docs/RELEASE_STRATEGY.md`, Release Checklist step 4), never the version, an older section or an entry with no changeset behind it; marketplace listing text | `CHANGELOG.md`, `objectstack.manifest.json` | every release; no `v*` tag while unconsumed changesets remain (`release.yml` refuses the tag otherwise) |
 | Upgrade | from what to what, the platform version required, what the customer does (data backfill steps included) | the changeset's breaking-change section | every breaking change |
+
+## The seat — who runs this backlog
+
+> Moved here from the fleet's seat file for hotcrm (objectstack
+> `.claude/skills/pm-dispatch/references/lanes/hotcrm.md`) under the maintainer's ruling, verbatim
+> (2026-11-18 16:20Z): 「包括 hotcrm 每个仓库的规则都在自己仓库」. objectstack keeps only the mechanisms every
+> repository shares.
+
+- **One execution seat, `repo:hotcrm`.** It claims, dispatches, L1-reviews and lands in this repository. Its
+  current state lives on its seat post, ⛔ never in this file.
+- **A single-lane repository.** No `domain:*` label is set here; the seat does its own sweep, its own `type` and
+  its own first touch (the five answers above), per objectstack `cross-repo-coordination.md`, single-lane rule.
+- **Cross-repository mechanics stay in objectstack**, `cross-repo-coordination.md` rule 1 and the multi-lane
+  rule, ⛔ not restated here: how a platform-gap card is filed and linked back with `Blocked-by:`, the
+  `repo:hotcrm` seam label only on a real coordination card, and a platform card's `domain:*` set by objectstack
+  triage.
+- **The half-state patrol has no carrier here.** This repository has no `half-state-patrol.yml` workflow, so no
+  anchor issue, and the anchor read in objectstack's seat duties is always empty for it. The manual half
+  replaces it: before a new dispatch, read every open card in the lane, check whether the delivery PR of each
+  `pm:dispatched` card has merged or closed, and settle any half-state first. ⛔ No anchor is not an exemption.
+- **The pm state vocabulary is the same in every repository.** A pm label the fleet adds is declared in this
+  repository's `.github/labels.yml`, the single source of its labels, by a PR to that file; the `label-sync`
+  workflow applies it when the PR lands. Running objectstack's `scripts/pm/ensure-pm-labels.sh` against hotcrm is
+  not a landing step.

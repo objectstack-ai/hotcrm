@@ -9,6 +9,11 @@ export const Account = ObjectSchema.create({
   label: 'Account',
   pluralLabel: 'Accounts',
   icon: 'building',
+  color: 'blue',
+  // The record header draws one button (#2720 item 3): Log a Call, the touch a
+  // rep records most. Every other action of the account is in the header's ⋯
+  // menu.
+  actionLayout: { record: { pinned: ['log_call'] } },
   description: 'Companies and organizations doing business with us',
 
   // ADR-0090 D1/D7: OWD is an authored decision. Owner + sharing rules (team/territory grants below).
@@ -53,6 +58,27 @@ export const Account = ObjectSchema.create({
     { key: 'description',  label: 'Description',        icon: 'file-text' },
     { key: 'branding',     label: 'Branding',           icon: 'palette', collapse: 'collapsed' },
     { key: 'system',       label: 'System',             icon: 'settings', collapse: 'collapsed' },
+  ],
+
+  // The record page's tabs, in order (hotcrm#2742). A declared list shows only
+  // the tabs it names, the three built-in ones included: leaving out
+  // `sys_attachment` would drop the attachments tab. A list a module brings
+  // is not named here (this package's build does not know it): the module
+  // places it with its own extension's `place` (revenue, o2c), or it shows
+  // after the lists named here. The order is today's automatic one, written
+  // down.
+  relatedLists: [
+    'crm_contact',
+    'crm_contract',
+    'crm_sales_order',
+    'crm_account',
+    'crm_event',
+    'crm_lead',
+    'crm_opportunity',
+    'crm_task',
+    'sys_attachment',
+    'sys_approval_request',
+    'sys_activity',
   ],
 
   fields: {
@@ -350,6 +376,7 @@ export const Account = ObjectSchema.create({
       label: 'Child Account Revenue',
       group: 'financials',
       scale: 2,
+      currencyConfig: { currencyMode: 'dynamic' },
       summaryOperations: {
         object: 'crm_account',
         field: 'annual_revenue',
@@ -358,9 +385,12 @@ export const Account = ObjectSchema.create({
       },
     }),
 
+    // A head count is a count (#2882): `scale: 0` refuses a fraction, as the
+    // lead's `number_of_employees` does (#2814), and reads "250", not "250.00".
     number_of_employees: Field.number({
       label: 'Employees',
       min: 0,
+      scale: 0,
       group: 'financials',
     }),
 
@@ -618,13 +648,16 @@ export const Account = ObjectSchema.create({
      *
      * `visibleWhen` keeps it off the New form and off every hand-created
      * account, where it could only ever be empty; on a converted account it is
-     * the link back to the lead.
+     * the link back to the lead. `uiReadonly` (#2820) keeps it off the Edit
+     * dialog and inline edit too, now that the dialogs follow the field groups:
+     * a console-only lock, so the flow's user-context write still lands.
      */
     converted_from_lead_id: Field.lookup('crm_lead', {
       label: 'Converted From Lead',
       description: 'The lead Convert Lead created this account from. Set only by lead conversion.',
       group: 'ownership',
       visibleWhen: P`has(record.converted_from_lead_id) && !isBlank(record.converted_from_lead_id)`,
+      uiReadonly: true,
     }),
 
     // Brand color (new field type)
@@ -665,13 +698,17 @@ export const Account = ObjectSchema.create({
     // its own `ctx.input.data` survives, and a flow survives when its `runAs`
     // is `'system'` (measured: `test/readonly-write-semantics.test.ts`, #1429;
     // `crm_case.is_sla_violated` is cited elsewhere as a twin of this field
-    // and is NOT one — its writer is a system flow). This field stays out of
-    // every form section instead, which is the protection that actually
-    // holds. `test/activity-recency.test.ts` proves
+    // and is NOT one — its writer is a system flow). The protection that
+    // holds is `uiReadonly` (#2820): no console surface offers the field to a
+    // person, and unlike `readonly` it strips nothing from the hook's write.
+    // (Until 19 it was keeping the field out of every form section; the New
+    // and Edit dialogs now follow the field groups.)
+    // `test/activity-recency.test.ts` proves
     // the write lands — and fails if the flag comes back.
     last_activity_date: Field.date({
       label: 'Last Activity Date',
       group: 'system',
+      uiReadonly: true,
     }),
 
     // ─── Customer Success / Account Health ────────────────────────────

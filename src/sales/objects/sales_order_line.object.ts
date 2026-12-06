@@ -26,6 +26,7 @@ export const SalesOrderLine = ObjectSchema.create({
   label: 'Order Line',
   pluralLabel: 'Order Lines',
   icon: 'package',
+  color: 'green',
   description: 'A single line on an order',
 
   // Record access derives from the order (ADR-0055), as a quote line's does
@@ -43,7 +44,15 @@ export const SalesOrderLine = ObjectSchema.create({
   },
   nameField: 'product_title',
   searchableFields: ['product_title', 'description'],
-  highlightFields: ['crm_product', 'quantity', 'unit_price', 'total_price'],
+  // The phone card of a line follows this list (objectstack#37891, from
+  // 19.0.0-next.3): the first money field is the bottom-right amount, the next
+  // three are the subtitle, each number under its field label. So the line
+  // total leads, then quantity × sales price and the discount that turn one
+  // into the other (hotcrm#2828). It is also the record header's strip (the
+  // first four are hoisted out of the body, leaving `list_price`/`subtotal` in
+  // `pricing` and the product in `basic`). The wide Order Lines table is
+  // `relatedListColumns` below, which this list does not touch.
+  highlightFields: ['total_price', 'quantity', 'unit_price', 'discount'],
 
   // The quote line's two-group split (#1453).
   fieldGroups: [

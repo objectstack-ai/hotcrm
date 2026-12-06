@@ -17,26 +17,24 @@ import { defineView } from '@objectstack/spec/ui';
  * The selection bar of every grid list of the object: Update Stage and Delete
  * (#2338 item 4).
  *
- * Update Stage is the bare-string `bulkActions` form: the per-record dispatch.
- * The bar calls `mass_update_stage` once per selected row with that row's
- * `recordId`, and the action is a declared write the platform performs as the
- * caller (`src/sales/actions/opportunity.actions.ts`). So each row is
- * permitted, locked or refused on its own, and the bar's result dialog counts
- * and explains each row (#2586, #2587). Its label, icon and New Stage picker
- * are promoted from the action, so they stay translated.
+ * Update Stage is not named here: its action declares the `selection`
+ * location (`src/sales/actions/opportunity.actions.ts`), which puts it on the
+ * selection bar of every grid view of the object (protocol 19,
+ * objectstack#36496; #2860). The bar calls `mass_update_stage` once per
+ * selected row with that row's `recordId`, and the action is a declared write
+ * the platform performs as the caller. So each row is permitted, locked or
+ * refused on its own, and the bar's result dialog counts and explains each row
+ * (#2586, #2587). Its label, icon and New Stage picker come from the action,
+ * so they stay translated.
  *
- * A named list view does NOT inherit the `list` view's bulk entries (measured
- * on 18.2.0: All Opportunities' bar offered only Delete), so each grid list
- * declares both. Kanban, calendar, timeline and gallery lists have no row
- * selection.
- *
- * Delete is declared because any authored bulk entry hides the console's
- * default bulk Delete on that list, so a list naming Update Stage alone loses
- * Delete (Open Deals had, before #2338). The def mirrors `all_accounts`; the
+ * Delete is a `bulkActionDefs` entry, and a named list view does NOT inherit
+ * the `list` view's defs (measured on 18.2.0: All Opportunities' bar offered
+ * only Delete), so each grid list declares it. Kanban, calendar, timeline and
+ * gallery lists have no row selection. The def mirrors `all_accounts`; the
  * grid offers it only to a user who may delete opportunities, and its labels
- * are in the locale packs under each view's `bulkActions`.
+ * are in the locale packs under each view's `bulkActions` translation group,
+ * which carries `bulkActionDefs` copy.
  */
-const GRID_BULK = ['mass_update_stage'] as const;
 const GRID_BAR = [
   {
     name: 'delete',
@@ -44,7 +42,7 @@ const GRID_BAR = [
     icon: 'trash-2',
     variant: 'danger',
     operation: 'delete',
-    confirmText: 'Permanently delete {{count}} opportunity(ies)? This cannot be undone.',
+    confirmText: 'Delete {{count}} opportunity(ies)? They go to the recycle bin, where an administrator can restore them.',
     confirmLabel: 'Delete',
   },
 ] as const;
@@ -93,17 +91,17 @@ export const OpportunityViews = defineView({
       colorField: 'stage',
     },
     // List-level entry points: generate_quote reaches the row menu via its
-    // own `locations: ['list_item']`. Built-in `exportOptions` covers CSV
+    // own `locations: ['record_row']`. Built-in `exportOptions` covers CSV
     // export.
     //
-    // Update Stage is the bare-string, PER-RECORD wiring (#2586): one call
-    // per selected row, each a declared write performed as the caller. The
+    // Update Stage reaches the selection bar through its action's `selection`
+    // location (#2860), PER RECORD (#2586): one call per selected row, each a
+    // declared write performed as the caller. The
     // aggregate def this list carried from #508 to #2586 dispatched once for
     // the whole selection into a system-elevated body; that body moved deals
     // the caller could not edit and deals an approval had locked, and the bar
     // could only report its one rejection as N failures. History of the two
     // forms: #508, #588, objectstack-ai/objectstack#5568.
-    bulkActions: [...GRID_BULK],
     bulkActionDefs: [...GRID_BAR],
   },
 
@@ -115,8 +113,7 @@ export const OpportunityViews = defineView({
     // overflow menu at 1280px.
     my_open_deals: {
       name: 'my_open_deals',
-      bulkActions: [...GRID_BULK],
-      bulkActionDefs: [...GRID_BAR],
+        bulkActionDefs: [...GRID_BAR],
       type: 'grid',
       label: 'My Open Deals',
       userActions: { editInline: true, hideFields: true },
@@ -141,8 +138,7 @@ export const OpportunityViews = defineView({
      */
     all_opportunities: {
       name: 'all_opportunities',
-      bulkActions: [...GRID_BULK],
-      bulkActionDefs: [...GRID_BAR],
+        bulkActionDefs: [...GRID_BAR],
       type: 'grid',
       label: 'All Opportunities',
       userActions: { editInline: true, hideFields: true },
@@ -238,8 +234,7 @@ export const OpportunityViews = defineView({
     /** Stale Opportunities — still-open deals, longest-parked first */
     stale_opportunities: {
       name: 'stale_opportunities',
-      bulkActions: [...GRID_BULK],
-      bulkActionDefs: [...GRID_BAR],
+        bulkActionDefs: [...GRID_BAR],
       type: 'grid',
       // Honest label: this view does not apply the 14-day cut its automation
       // twin (`opportunity_stagnation`, STALE_THRESHOLD_DAYS = 14) uses, and
@@ -314,8 +309,7 @@ export const OpportunityViews = defineView({
      */
     tender_this_quarter: {
       name: 'tender_this_quarter',
-      bulkActions: [...GRID_BULK],
-      bulkActionDefs: [...GRID_BAR],
+        bulkActionDefs: [...GRID_BAR],
       type: 'grid',
       label: 'Tender This Quarter',
       userActions: { editInline: true, hideFields: true },
@@ -340,8 +334,7 @@ export const OpportunityViews = defineView({
     /** Closing this quarter (commit + best_case) — sales-manager forecast */
     closing_this_quarter: {
       name: 'closing_this_quarter',
-      bulkActions: [...GRID_BULK],
-      bulkActionDefs: [...GRID_BAR],
+        bulkActionDefs: [...GRID_BAR],
       type: 'grid',
       label: 'Closing This Quarter',
       userActions: { editInline: true, hideFields: true },
@@ -398,114 +391,5 @@ export const OpportunityViews = defineView({
         icon: 'calendar-check',
       },
     },
-  },
-
-  // One page of stacked sections, not tabs (#2566): a required field on a
-  // later tab only showed as a dot on its title, and on a phone the fourth tab
-  // was cut short and the last two were off screen. The forecast detail and the
-  // win/loss notes start collapsed; the wide dialog takes three fields a row.
-  form: {
-    type: 'simple',
-    modalSize: 'xl',
-    sections: [
-      {
-        name: 'overview',
-        label: 'Overview',
-        columns: 3,
-        fields: [
-          { field: 'name', required: true, span: 'full' },
-          { field: 'crm_account', required: true },
-          'primary_contact',
-          { field: 'stage', required: true },
-          // The close reason sits in the cell beside Stage, shown only once
-          // its closed stage is picked (#2238). The object's `requiredWhen`
-          // demands it on that stage; while it lived on the last tab of the
-          // old tabbed form, every Closed Won save failed once and jumped
-          // there to show the field.
-          // Each predicate is TOTAL (`has()`-guarded), per AGENTS.md: an
-          // unevaluable `visibleWhen` fails OPEN and would show both at once.
-          {
-            field: 'win_reason',
-            visibleWhen: P`has(record.stage) && record.stage == "closed_won"`,
-          },
-          {
-            field: 'loss_reason',
-            visibleWhen: P`has(record.stage) && record.stage == "closed_lost"`,
-          },
-          { field: 'amount', required: true },
-          'probability',
-          'close_date',
-          'owner_id',
-        ],
-      },
-      {
-        name: 'forecast',
-        label: 'Forecast',
-        collapsed: true,
-        columns: 3,
-        fields: [
-          'expected_revenue',
-          'forecast_category',
-          'type',
-          'lead_source',
-          'crm_campaign',
-          'stage_entry_date',
-          'days_in_stage',
-          'is_private',
-          // REQ-0006 step 8 — the customer's own procurement calendar. Named
-          // here (AGENTS.md ladder rung 3), and the reason in writing:
-          // `tender_this_quarter` filters on `expected_tender_date`, and a
-          // filtered field no form offers is a view that can never match a
-          // deal a rep created through the UI (`test/metadata-references
-          // .test.ts`). The fields declare `group: 'sales_process'`, so every
-          // DERIVED surface — the record page's Details tab — already carries
-          // them; this form authors `sections`, which win outright over
-          // derivation. A `{ group: 'sales_process' }` reference cannot stand
-          // in: it would render `stage`, `probability` and `close_date`
-          // (curated in Overview, `stage` `required`) and `stage_entry_date`
-          // (above) a second time, and pull the approval verdict columns and
-          // the inert-by-default `requested_status` into the create dialog.
-          'customer_initiation_date',
-          'expected_tender_date',
-          'expected_tender_amount',
-          'expected_signing_date',
-          'expected_signing_amount',
-        ],
-      },
-      // REQ-0006 acceptance 1, FROM `fieldGroups` (AGENTS.md ladder rung 2),
-      // the way `contact.view.ts` references REQ-0004's buying centre: this
-      // form authors `sections`, which win outright over the renderer's
-      // `fieldGroups` derivation, so a group declared on the object alone
-      // never reaches this form — the Edit and New dialog. A group reference
-      // enumerates nothing; members, label and icon come from the object.
-      //
-      // On 17.6.0 the tabbed dialog rendered NO tab for a `{ group }` section;
-      // this form is stacked sections since #2566, which draw them. A group
-      // section takes no `collapsed` of its own (the group owns its
-      // presentation), so these two stay open. The narrative fields are
-      // textareas (see the note above `customer_background`).
-      { group: 'qualification', columns: 2 },
-      { group: 'narrative', columns: 1 },
-      {
-        name: 'sales_strategy',
-        label: 'Sales Strategy',
-        columns: 1,
-        // `competitors` sat here until #1061 retired it — this form section was
-        // the field's ONLY surface anywhere in the app (nothing read it back).
-        fields: ['next_step'],
-      },
-      {
-        // Win/loss capture at close time. The fields existed on the object for
-        // reporting but no form offered them, so every closed deal lost its
-        // why-we-won / why-we-lost data. The two reason picklists moved to
-        // Overview beside Stage (#2238); the free-text context stays here.
-        name: 'win_loss',
-        label: 'Win / Loss',
-        collapsible: true,
-        collapsed: true,
-        columns: 2,
-        fields: [{ field: 'loss_details', span: 'full' }],
-      },
-    ],
   },
 });

@@ -17,14 +17,19 @@ import { EXPENSE_OWN, EXPENSE_REPORT_OWN, EXPENSE_REQUEST_LINE_EDIT, EXPENSE_STA
  *   - `crm_rate_card` — read, WITHOUT what anything costs: the cost rate, and
  *     the cost copied onto their own entries and summed on their timesheets,
  *     are hidden at the field level, and so is the project's cost and margin
- *     block, which sums them. The bill side stays readable. The budget
+ *     block, which sums them. The project's billing block (Approved to
+ *     Bill, Billed, Not Yet Billed and their halves) is hidden too since
+ *     hotcrm#2622; the member's own entries keep their bill rate. The budget
  *     versions and their lines (hotcrm#2547) are cost too, so this set has
  *     no grant on `crm_project_budget` or `crm_project_budget_line`, and the
  *     project's Approved Budget, now the baseline version's total, is hidden
  *     with the rest of the cost block (`os lint`
  *     `security-rollup-source-unreadable`). ⛔ No View All
- *     on the rate card (it is `public_read` anyway): View All would vote on
- *     every field and undo the hiding.
+ *     on the rate card (it is `public_read` anyway): until protocol 19 View
+ *     All voted on every field and would have undone the hiding. Since 19 it
+ *     casts no field vote, so a person holding this set beside a set that
+ *     should read the cost reads it through that set's own rows
+ *     (`PSA_COST_FIELDS`, `_psa-grants.ts`).
  *   - `crm_account` — read, View All (ruling D on #2316, 2026-11-15): a
  *     member delivers for the customer and needs its name on the
  *     project page, WITHOUT the account's Order to Cash totals (hotcrm#2481,
@@ -84,12 +89,31 @@ export const ProjectMemberProfile = {
     'crm_project.budget_consumed_percent': { readable: false, editable: false },
     'crm_project.gross_margin':            { readable: false, editable: false },
     'crm_project.gross_margin_percent':    { readable: false, editable: false },
+    // hotcrm#2622: the billing block, whole. The card asks that a member see
+    // none of Approved to Bill, Billed and Not Yet Billed, "hidden from
+    // project members as the other money figures are"; the halves each is
+    // summed from go with it, so no hidden figure is the sum of two readable
+    // ones. Until this card the bill side was readable to a member.
+    'crm_project.billable_labor_amount':   { readable: false, editable: false },
+    'crm_project.billable_expense_amount': { readable: false, editable: false },
+    'crm_project.billable_amount':         { readable: false, editable: false },
+    'crm_project.billed_labor_amount':     { readable: false, editable: false },
+    'crm_project.billed_expense_amount':   { readable: false, editable: false },
+    'crm_project.billed_amount':           { readable: false, editable: false },
+    'crm_project.unbilled_amount':         { readable: false, editable: false },
     // Ruling D (#2316): the opportunity stays closed to a member, so the
     // field that points at it is left off their project page.
     'crm_project.crm_opportunity':         { readable: false, editable: false },
     // hotcrm#2561: the order the project delivers, closed to a member as the
     // opportunity is.
     'crm_project.crm_sales_order':         { readable: false, editable: false },
+    // hotcrm#2621: which payment plan step the hours and expenses were billed
+    // on. The step is Order to Cash's, which this set does not read, and
+    // billing is the manager's (Prepare Billing is not offered to a member),
+    // so the field is left off the member's entries and expenses as the
+    // order is off the project.
+    'crm_time_entry.crm_billing_milestone': { readable: false, editable: false },
+    'crm_expense.crm_billing_milestone':    { readable: false, editable: false },
     // The account's Order to Cash totals, hidden from a consultant: Irene's
     // ruling of 2026-11-15 (hotcrm#2481), "consultants (`project_member`) must
     // not see the account's Order to Cash totals". It departs here from the
@@ -100,8 +124,15 @@ export const ProjectMemberProfile = {
     // over its own View All vote. A consultant still reads the account and its
     // other fields; a person who also holds a set reading these totals (a rep,
     // finance) reads them through that set.
-    'crm_account.invoiced_amount':    { readable: false, editable: false },
-    'crm_account.received_amount':    { readable: false, editable: false },
-    'crm_account.receivable_balance': { readable: false, editable: false },
+    'crm_account.invoiced_amount':         { readable: false, editable: false },
+    'crm_account.received_amount':         { readable: false, editable: false },
+    // Unpaid and Uninvoiced replace the Receivable Balance, with the hidden
+    // halves they are summed from (hotcrm#2806): the same audience as before.
+    'crm_account.unpaid_amount':           { readable: false, editable: false },
+    'crm_account.uninvoiced_amount':       { readable: false, editable: false },
+    'crm_account.unpaid_on_orders':        { readable: false, editable: false },
+    'crm_account.unpaid_on_contracts':     { readable: false, editable: false },
+    'crm_account.uninvoiced_on_orders':    { readable: false, editable: false },
+    'crm_account.uninvoiced_on_contracts': { readable: false, editable: false },
   },
 };

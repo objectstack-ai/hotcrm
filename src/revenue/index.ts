@@ -8,12 +8,12 @@ import {
 } from './actions/index.js';
 import { CrmRevenueManual } from './books/index.js';
 import { RevenueEmailTemplates } from './email-templates/index.js';
-import { SalesOrderQuoteExtensions } from './extensions/index.js';
+import { RecordTabPlacements, SalesOrderQuoteExtensions } from './extensions/index.js';
 import { ProductCatalogDashboard } from './dashboards/index.js';
 import { ProductDataset } from './datasets/index.js';
 import {
-  PriceBookAddProductsFlow, QuoteAcceptedContractDraftFlow, QuoteAcceptedOrderFlow, QuoteExpirationFlow,
-  QuoteGenerationFlow, QuotePrintPresentedFlow,
+  PriceBookAddProductsFlow, QuoteAcceptedContractDraftFlow, QuoteAcceptedOrderFlow, QuoteDiscountApprovalFlow,
+  QuoteExpirationFlow, QuoteGenerationFlow,
 } from './flows/index.js';
 import {
   OpportunityLineItem, PriceBook, PriceBookEntry, Product, Quote, QuoteLineItem,
@@ -21,8 +21,10 @@ import {
 import {
   opportunityLineItemHook, priceBookEntryHook, priceBookHook, productHook, quoteHook, quoteLineItemHook,
 } from './objects/hooks.js';
-import { QuoteDetailPage, QuotePrintPage } from './pages/index.js';
+import { QuotePrintPage } from './pages/index.js';
 import { RevenueTranslations } from './translations/index.js';
+import { RevenueFlowStepTranslations } from './translations/flow-steps.js';
+import { withFlowStepEnglish } from '../sales/translations/_flow-step-english.js';
 import { PriceBookViews, ProductViews, QuoteViews } from './views/index.js';
 
 /**
@@ -45,7 +47,9 @@ export const revenueHooks = [
  * `artifactFlows` (see `src/sales/index.ts`).
  */
 export const revenueFlows = [
-  PriceBookAddProductsFlow, QuoteExpirationFlow, QuoteGenerationFlow, QuotePrintPresentedFlow,
+  PriceBookAddProductsFlow, QuoteExpirationFlow, QuoteGenerationFlow,
+  // The discount approval a quote over the line is sent to when submitted (#2751).
+  QuoteDiscountApprovalFlow,
   // An accepted quote's two automations (hotcrm#2558), each an administrator's
   // switch: the order ships on, the contract draft ships off. See each flow.
   QuoteAcceptedOrderFlow, QuoteAcceptedContractDraftFlow,
@@ -89,9 +93,16 @@ export type HotCrmRevenueCollections = Pick<ObjectStackDefinitionInput, 'data'>;
  * package's own. What stays in the app package although it reads these
  * objects: the permission sets (whole by the ADR-0130 2026-09-02 addendum)
  * and the opportunity record page that lists quotes and line items.
+ *
+ * `options.artifactObjects` is the app package's object names, as the app
+ * stack is handed the modules' (see `src/sales/index.ts`): this package's one
+ * dataset on an app-package object, the accepted quote's link onto its order
+ * (`./data/sales-order-quote.seed.ts`, hotcrm#2668), resolves against it. It
+ * widens seeds and grants only, and this package declares no grant.
  */
 export const createHotCrmRevenueStack = (
   collections: HotCrmRevenueCollections,
+  options: { artifactObjects: readonly string[] },
 ): ObjectStackDefinition => defineStack({
   manifest: {
     id: 'app.objectstack.hotcrm.revenue',
@@ -100,13 +111,13 @@ export const createHotCrmRevenueStack = (
     namespace: 'crm',
     // The ARTIFACT's version (ADR-0130 D6) — `test/docs-declared-versions.test.ts`
     // holds it, and the range below, to the app package's.
-    version: '6.6.0',
+    version: '7.1.0',
     type: 'module',
     description: 'HotCRM revenue module — products, price books, opportunity line items and quotes.',
-    engines: { protocol: '^18.6.0' },
+    engines: { protocol: '^19.0.0-next.5' },
     // The App package this module extends — and nothing else: the graph is a
     // star (plan decision 5), ⛔ no edge to another module.
-    dependencies: { 'app.objectstack.hotcrm': '^6.6.0' },
+    dependencies: { 'app.objectstack.hotcrm': '^7.1.0' },
 
     /**
      * The three entries this module puts into the app's Sales group, and its
@@ -166,8 +177,9 @@ export const createHotCrmRevenueStack = (
   requires: ['automation', 'triggers', 'analytics'],
 
   objects: [OpportunityLineItem, PriceBook, PriceBookEntry, Product, Quote, QuoteLineItem],
-  // The order's Source Quote (hotcrm#2558); see the extension's own note.
-  objectExtensions: SalesOrderQuoteExtensions,
+  // The order's Source Quote (hotcrm#2558), and where the quotes sit among the
+  // account's and opportunity's tabs (hotcrm#2742); see each extension's note.
+  objectExtensions: [...SalesOrderQuoteExtensions, ...RecordTabPlacements],
   hooks: revenueHooks,
   views: [PriceBookViews, ProductViews, QuoteViews],
   // The quote's lifecycle steps (#2366 row 9), authored against `crm_quote`.
@@ -184,11 +196,13 @@ export const createHotCrmRevenueStack = (
   emailTemplates: RevenueEmailTemplates,
   // Its manual (#2327), over `src/revenue/docs/`. See the book's own note.
   books: [CrmRevenueManual],
-  translations: [RevenueTranslations],
-  // The quote's working page (explicit default) and its print page (#2312).
+  translations: [RevenueTranslations, withFlowStepEnglish(RevenueFlowStepTranslations, revenueFlows)],
+  // The quote's print page (#2312), its only authored page: a quote opens on
+  // the platform's default record page, since a print page is never the page
+  // an object falls back to (objectstack PR #35461, in 19.0.0-next.2; #2740).
   // Print Quote's door, `POST /api/v1/print/records`, is mounted by the app
   // package (`src/sales/index.ts`), which Print Contract needs too (#2317).
-  pages: [QuoteDetailPage, QuotePrintPage],
+  pages: [QuotePrintPage],
 
   ...collections,
-});
+}, { artifactObjects: options.artifactObjects });

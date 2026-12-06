@@ -36,6 +36,8 @@ Writing an `emptyState` on every tile, or hand-tuning tile placement to dodge a 
 
 ## 🎯 Product, priorities and the development process
 
+Project kind: product
+
 HotCRM is a **product** (maintainer, 2026-11-18: 「hotcrm 早期是样板，实际已经是产品。」): a card is judged by what it does for the
 people who use the six apps. [`docs/PRIORITIES.md`](docs/PRIORITIES.md) is the one home for the four `area:*` areas, their core
 features, the grades, the five-answer first touch and which document is written at which stage — ⛔ not restated here.
@@ -46,8 +48,8 @@ features, the grades, the five-answer first touch and which document is written 
 - **User docs ride with the change.** A PR that changes what users see updates `content/docs/` and `src/docs/` in the same PR.
 - **Runs on the community edition.** HotCRM metadata depends only on community capability; on the enterprise edition it gains
   enterprise features as enhancements, ⛔ never as hard dependencies. A card that would break a community-edition run is the wrong scope.
-- **This repository's rules live here.** The fleet's seat file for hotcrm (objectstack `.claude/skills/pm-dispatch`) holds only
-  seat mechanics and points back to this file and `docs/PRIORITIES.md` (maintainer, 2026-11-18: 「包括 hotcrm 每个仓库的规则都在自己仓库」).
+- **This repository's rules live here.** The fleet's seat file for hotcrm (objectstack `.claude/skills/pm-dispatch`) is only a
+  pointer to the seat section of `docs/PRIORITIES.md` and copies nothing (maintainer, 2026-11-18: 「包括 hotcrm 每个仓库的规则都在自己仓库」).
 
 ## 🗣️ 沟通语言 / Communication Language
 
@@ -238,6 +240,12 @@ customer-demanded customization only. The ladder: (1) `fieldGroups` on the objec
 norm, the layout is *derived*; (2) the group-reference form `{ group: '<key>' }` (objectstack#13897) when partial arrangement is genuinely
 needed; (3) per-field enumeration only in the extreme case, with a comment naming the customer need and why a group reference cannot express it — rule 11 applying itself.
 
+**Record pages and forms are consistent — the default first (2026-11-19 ruling).** The ladder above, applied to a whole page or form:
+
+1. A new object uses the platform's default record page and form.
+2. An authored page or form exists only for a business need the default cannot express, and the file states that need.
+3. An existing authored piece kept because of a platform gap names the upstream card. It is deleted when the pin carries the fix. (#2665)
+
 ## ⚠️ Constraint Checklist
 
 - **Object Naming**: `crm_` prefix on every business object, written out (Tech Stack rule 2).
@@ -303,9 +311,7 @@ re-described (ADR-0051 §1). English first, `<name>.zh.md` beside it. A page fil
 - revenue: `src/revenue/docs/` — `crm_revenue_manual` (`crm_revenue_*`), `src/revenue/books/`;
 - marketing: `src/marketing/docs/` — `crm_marketing_manual` (`crm_marketing_*`), `src/marketing/books/`.
 
-A machine fact is embedded as a ```` ```metadata ```` block, ⛔ never hand-copied (rule 5); while the pinned platform refuses those
-blocks in this multi-package artifact, a lifecycle is a ```` ```mermaid ```` diagram held to its machine by
-`test/docs-lifecycle-diagrams.test.ts`. ⛔ A page in the app's books never links to a page of a module's own book (Revenue, Marketing):
+A machine fact is embedded as a ```` ```metadata ```` block, ⛔ never hand-copied (rule 5). Measured on 19.0.0-next.3 (#2706, PR #2912): `type: flow` and `type: state_machine` blocks, in the app package and in module packages, pass `pnpm validate` and `pnpm build`; `docs/metadata-embed-ref` resolves the name per package and refuses a misspelt one; the console draws a flow's steps and branch conditions in the reader's language and a state machine's states localized. So the manuals carry no hand-drawn lifecycle or approval diagram, and prose names the flow that holds a configurable value instead of copying it (`test/docs-drift.test.ts`). A flow's description and a state machine's title and subtitle still render untranslated (objectstack#39074). ⛔ A page in the app's books never links to a page of a module's own book (Revenue, Marketing):
 that book leaves with its module; the module's pages may link to the app's. (#2328)
 
 ## ⬆️ Platform Upgrades (ObjectStack version bumps)
@@ -313,7 +319,8 @@ that book leaves with its module; the module's pages may link to the app's. (#23
 1. **Read the official release notes first** — <https://docs.objectstack.ai/docs/releases> (per-major pages carry the breaking-change list and a migration checklist). ⛔ Do not reverse-engineer breaking changes from changelogs.
 2. Per-package `node_modules/@objectstack/<pkg>/CHANGELOG.md` supplements the release notes, never replaces them.
 3. Bump all `@objectstack/*` packages **together** (they are version-locked), update `engines.protocol` in `objectstack.manifest.json` and every package manifest, then
-   run `pnpm verify` and browser-verify (see below).
+   run `pnpm verify` and browser-verify (see below). `@objectstack/skills` is one of them: after the bump, re-sync the published skills with
+   `npx skills@1.7.2 experimental_sync --agent claude-code --copy -y` and commit the refreshed `.claude/skills/` and `skills-lock.json` in the same PR.
 4. Record the upgrade in the PR's **changeset**, ⛔ not in `CHANGELOG.md`: `changeset version` owns that file and splices each release in, so a hand-written entry is published by nothing.
 5. **Re-scope the claims that name the old pin — re-scope, never renumber.** Search version-agnostically, across wrapped lines and comment leaders, for the *shape* of a pin claim, over identifiers **and** human-readable labels; every hit is a candidate to classify by hand — a claim is false only when it asserts the old version **is** the current pin (re-measure it on the new pin, or re-word it to date itself), while "measured on X" is dated truth and stays. (#1681)
    A grep finds only text carrying a version token; the same stale fact stated in other words, or by a label, is found by reading — say so in the PR rather than call the sweep complete.
@@ -365,7 +372,8 @@ missing line, or a change that fits neither row (a field made required, a pickli
 report deleted, a hook changed, seed data changed), is the maintainer class until the reviewer says otherwise. A PR that only writes
 down a ruling he already gave carries a `Ruling-ref:` line (his words, source and time); the reviewer checks the diff against it line
 by line, and anything beyond the quoted words is split into another PR and reviewed the ordinary way. Review effort for the
-maintainer class and for governed paths is `xhigh`; `max` only when he names it.
+maintainer class and for governed paths follows the fleet's one home for effort, objectstack
+`.claude/skills/pm-dispatch/references/execution-duties.md` § 定档 — ⛔ not restated here.
 
 **CI here is free** (a public repository): no minutes budget. Every job in `.github/workflows/` declares `timeout-minutes`, sized from
 measured run times, and a new job arrives with one.

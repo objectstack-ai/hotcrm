@@ -7,7 +7,7 @@ import { AutomationEngine, installBuiltinNodes } from '@objectstack/service-auto
 import { cel } from '@objectstack/spec';
 import type * as Automation from '@objectstack/spec/automation';
 import stack from './helpers/composed-stack';
-import { OpportunityApprovalFlow, OpportunityApprovalOnCreateFlow } from '../src/sales/flows/opportunity-approval.flow';
+import { OpportunityApprovalFlow } from '../src/sales/flows/opportunity-approval.flow';
 import { CampaignEnrollmentFlow } from '../src/marketing/flows/campaign-enrollment.flow';
 import {
   CampaignLeadMemberEnrollFlow,
@@ -222,11 +222,6 @@ describe('#1666 — crm_opportunity approval stamps are declared readonly', () =
       'opportunity_approval writes both readonly stamps. If it stops being ' +
         "runAs: 'system', `resolveRunDataContext` stops returning isSystem: true, the strip " +
         'branch fires, and every approval verdict is silently dropped while the run reports success.',
-    ).toBe('system');
-    expect(
-      (OpportunityApprovalOnCreateFlow as AnyRec).runAs,
-      'the insert-time twin inherits runAs by spreading the parent flow — if the spread is ' +
-        'ever unwound, this is where it shows.',
     ).toBe('system');
   });
 

@@ -395,25 +395,24 @@ describe('each door is offered only to a caller who holds the right it exercises
  * enroll (#2073 item 5).
  *
  * The action runs on exactly one record. Declared at `list_toolbar` as well, it
- * was a header button on every lead view that names it in no `bulkActions` —
- * seven of them, measured on 18.0.0-next.5 — drawn with nothing selected: it
- * ran the whole Campaign dialog, then refused in English and sent nothing. It
- * is drawn at two doors now: each row's menu (`list_item`), and the selection
- * bar All Leads opens by naming it in `bulkActions`. The bar fans out one run
- * per ticked row, each carrying that row's `recordId`, which is the call the
- * row menu makes for its one row.
+ * was a header button on every lead view whose list did not name it — seven
+ * of them, measured on 18.0.0-next.5 — drawn with nothing selected: it ran the
+ * whole Campaign dialog, then refused in English and sent nothing. It is drawn
+ * at two doors now: each row's menu (`record_row`), and the selection bar of
+ * every lead grid view (`selection`, protocol 19; #2860). The bar fans out one
+ * run per ticked row, each carrying that row's `recordId`, which is the call
+ * the row menu makes for its one row.
  */
 describe('Add to Campaign on a lead is drawn on the row menu and the selection bar, not the list header (#2073 item 5)', () => {
   const views: Rec[] = (stack as Rec).views ?? [];
 
-  it('declares the row menu as its only location', () => {
-    expect(actionNamed('create_campaign').locations).toEqual(['list_item']);
+  it('declares the row menu and the selection bar as its only locations, no list header', () => {
+    expect(actionNamed('create_campaign').locations).toEqual(['record_row', 'selection']);
   });
 
-  it('All Leads still opens the selection bar on it, in the per-record bare-string form', () => {
+  it('All Leads is still there to tick rows on, and the action runs per record', () => {
     const allLeads = views.map((v) => v.list).find((l) => l?.name === 'all_leads');
     expect(allLeads, 'no all_leads list view').toBeTruthy();
-    expect(allLeads!.bulkActions).toContain('create_campaign');
     expect(actionNamed('create_campaign')).toMatchObject({ type: 'flow', recordIdParam: 'leadId' });
   });
 
@@ -438,17 +437,17 @@ describe('Add to Campaign on a lead is drawn on the row menu and the selection b
  * is pinned on its own, and not left to that predicate. The row door's run is
  * pinned by the #2167 blocks above (`addContact`).
  */
-describe('Add to Campaign on a contact is declared on the row menu only, like the lead action (#2073 item 5b)', () => {
+describe('Add to Campaign on a contact is declared on the row menu and the selection bar, like the lead action (#2073 item 5b)', () => {
   const views: Rec[] = (stack as Rec).views ?? [];
 
-  it('declares the row menu as its only location', () => {
-    expect(actionNamed('add_contact_to_campaign').locations).toEqual(['list_item']);
+  it('declares the row menu and the selection bar as its only locations, no list header', () => {
+    expect(actionNamed('add_contact_to_campaign').locations).toEqual(['record_row', 'selection']);
   });
 
-  it('All Contacts still opens the selection bar on it, in the per-record bare-string form', () => {
+  it('All Contacts still offers row selection, and the action runs per record', () => {
     const allContacts = views.map((v) => v.list).find((l) => l?.name === 'all_contacts');
     expect(allContacts, 'no all_contacts list view').toBeTruthy();
-    expect(allContacts!.bulkActions).toContain('add_contact_to_campaign');
+    expect(allContacts!.selection).toMatchObject({ type: 'multiple' });
     expect(actionNamed('add_contact_to_campaign')).toMatchObject({ type: 'flow', recordIdParam: 'contactId' });
   });
 });

@@ -2,12 +2,14 @@
 
 import { describe, it, expect, beforeAll } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
-import { CaseViews } from '../src/service/views/case.view';
+import { WebToCaseForm } from '../src/service/forms/case.form';
+import { Case } from '../src/service/objects/case.object';
+import { dialogOffers } from './helpers/record-dialog';
 import { hotcrmStack, signUpPerson, guestInsert, flowRuns, notificationsTo, type Person } from './helpers/verify-stack';
 
 /**
  * A guest on the web-to-case form picks at most High (#2368, maintainer
- * ruling). Critical escalates on insert (`case_escalation_on_create`), hands the
+ * ruling). Critical escalates on insert (`case_escalation`'s insert run), hands the
  * case to the service manager pool and takes the 4-hour SLA row, so it is a
  * staff call. Measured on 18.2.0 before this change: the anonymous door
  * `POST /forms/support/submit` with `priority: critical` answered 201 and stored
@@ -61,24 +63,25 @@ async function expectNotEscalated(kase: Rec) {
   expect(kase.escalation_reason ?? null).toBeNull();
   expect(kase.escalated_date ?? null).toBeNull();
   expect(kase.owner_id, 'the guest case was handed to the escalation pool').not.toBe(manager.id);
-  const runs = await flowRuns(verify, 'case_escalation_on_create', String(kase.id));
+  const runs = await flowRuns(verify, 'case_escalation', String(kase.id));
   // No row means the start condition declined the case; a row would have to
   // have escalated it, which the stored state above already rules out.
-  expect(runs, 'case_escalation_on_create ran for a guest case').toHaveLength(0);
+  expect(runs, 'case_escalation ran for a guest case').toHaveLength(0);
   const told = (await notificationsTo(verify, manager.id))
     .filter((n) => JSON.stringify(n.payload ?? {}).includes(String(kase.id)));
   expect(told, 'the service manager was notified about a guest case').toEqual([]);
 }
 
 describe('web_to_case — the form asks no priority (#2368)', () => {
-  it('declares no priority row, while the staff case form keeps the field', () => {
+  it('declares no priority row, while the staff case dialog keeps the field', () => {
     const names = (sections: Rec[] | undefined) => (sections ?? [])
       .flatMap((s) => s.fields ?? [])
       .map((f: unknown) => (typeof f === 'string' ? f : (f as Rec).field));
-    const views = CaseViews as Rec;
-    expect(views.formViews?.web_to_case?.sharing?.allowAnonymous, 'web_to_case is no longer the public form').toBe(true);
-    expect(names(views.formViews.web_to_case.sections)).not.toContain('priority');
-    expect(names(views.form?.sections), 'the staff form lost priority — this pin would judge nothing').toContain('priority');
+    const form = WebToCaseForm as Rec;
+    expect(form.sharing?.allowAnonymous, 'web_to_case is no longer the public form').toBe(true);
+    expect(names(form.sections)).not.toContain('priority');
+    // The staff dialogs follow the fields on 19 (#2820).
+    expect(dialogOffers('priority', (Case.fields as Rec).priority, 'create'), 'the staff dialog lost priority — this pin would judge nothing').toBe(true);
   });
 });
 

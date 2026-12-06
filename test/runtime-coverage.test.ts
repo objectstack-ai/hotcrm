@@ -48,9 +48,10 @@ const RUNTIME_TEST_FILES = [
   // #600 — the two outbound billing hand-off flows, driven through the real
   // engine and the real builtin `http` executor's durable branch.
   'flow-billing-handoff.test.ts',
-  // #2312 — printing a quote presents it: the print archive's attachment write
-  // fires `quote_print_presented`, and nothing else does.
-  'flow-quote-print-presented.test.ts',
+  // #2751 — the quote discount approval (`quote_discount_approval`), driven
+  // through the action door and the approvals door. Named here once the
+  // retired print flow's suite, which also named it, left (#2943).
+  'quote-discount-approval.test.ts',
   // #2558 — an accepted quote's order (`quote_accepted_order`), the switchable
   // contract draft (`quote_accepted_contract_draft`) and the order's Draft
   // Contract (`sales_order_draft_contract` and its system callee), each driven
@@ -66,9 +67,21 @@ const RUNTIME_TEST_FILES = [
   // `project_member_person_name` hook and the `project_member_person_rename`
   // flow on the user record, run against the booted app in one file.
   'psa-member-title.test.ts',
+  // hotcrm#2939 — a deleted billing step derives the order's generated step
+  // again (`billing_step_derive_remainder`), beside the Prepare Billing
+  // derivation and the total-change flow, run on the booted app in one file.
+  'psa-prepare-billing-order-step.test.ts',
   // #2317 — filing a contract's signed copy dates the signature
   // (`contract_signed_copy_date`), beside the two signed-copy gates it serves.
   'contract-signed-copy.test.ts',
+  // #2804 — the contract form and Change (`contract_form_and_change`): the
+  // order contract's draft follow, the person locks, both Change actions and
+  // the backfill rule, driven on the booted app.
+  'contract-form-change.test.ts',
+  // hotcrm#2875 — `contract_delete_guard`: a person's delete of an Activated
+  // or Expired contract refused, administrators included, beside the statuses
+  // still deleted, the system delete and the account's cascade.
+  'contract-delete-guard.test.ts',
   // #592 — the activity model's own runtime file: both `crm_event` hooks, the
   // parity check that keeps the duplicated bubble body from drifting, and the
   // readonly-strip regression proof against a real engine.
@@ -119,6 +132,13 @@ const RUNTIME_TEST_FILES = [
   // hotcrm#2724 — `sales_order_contract_fill`, the order's contract set
   // later and passed to its rows, on the booted app.
   'o2c-order-contract-later.test.ts',
+  // hotcrm#2806 — the confirmed order's payment plan step
+  // (`sales_order_confirmed_plan_step`) and the lone step following the order's
+  // total (`sales_order_amount_plan_step`), on the booted app.
+  'o2c-parallel-figures.test.ts',
+  // hotcrm#2830 — `invoice_number_unique`, the duplicate issued invoice number
+  // refused, run as finance on the booted app.
+  'hooks-runtime-o2c.test.ts',
   // #2316 phase 1a — Project Delivery's four hooks, run as the people who use
   // them: staffing, time costing, the timesheet's stamps, the approver gates.
   'psa-objects.test.ts',
@@ -190,6 +210,11 @@ const RUNTIME_TEST_FILES = [
   // contact refused on the direct doors, a moving edit and a system write,
   // translated for a zh-CN caller, beside the flow door's skip.
   'campaign-member-unique.test.ts',
+  // #2802 — `event_attendee_unique`: a second attendee row for the same
+  // contact, lead or user refused on the direct door, a moving edit and a
+  // system write, translated for a zh-CN caller; an edit that keeps the person
+  // and an External attendee are not refused.
+  'event-attendee-unique.test.ts',
 ];
 
 /**

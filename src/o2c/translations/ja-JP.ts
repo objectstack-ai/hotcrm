@@ -8,6 +8,13 @@ import type { TranslationData } from '@objectstack/spec/system';
  * package's pack: `./index.ts`.
  */
 export const jaJP: TranslationData = {
+  // This package's name and description on Setup's package list (`packages.MANIFEST_ID`).
+  packages: {
+    'app.objectstack.hotcrm.o2c': {
+      name: 'HotCRM 受注から入金',
+      description: 'HotCRM 受注から入金モジュール——契約の入金計画、請求書、入金状況。',
+    },
+  },
   hooks: {
     payment_plan_step_stamp: {
       refusals: {
@@ -15,6 +22,8 @@ export const jaJP: TranslationData = {
           message: 'この請求書は別の取引先のものです。この入金の取引先の請求書を選んでください。',
           reasons: {
             named: { message: '{{invoice}}は別の取引先のものです。この入金の取引先の請求書を選んでください。' },
+            milestone_named: { message: '{{milestone}}は別の取引先のものです。この入金の取引先の入金計画を選んでください。' },
+            invoice_milestone: { message: '{{invoice}}が計上される{{milestone}}は別の取引先の入金計画です。請求書の入金計画を修正するか、別の請求書を選んでください。' },
           },
         },
       },
@@ -45,6 +54,21 @@ export const jaJP: TranslationData = {
         },
       },
     },
+    invoice_number_unique: {
+      refusals: {
+        DUPLICATE_VALUE: { message: '請求書 {{ number }} はすでに {{ account }} に発行されています。その請求書を開くか、番号を再発行する前に取り消してください。' },
+      },
+    },
+    invoice_plan_step_guard: {
+      refusals: {
+        VALIDATION_FAILED: {
+          message: 'この入金計画は別の取引先のものです。この請求書の取引先の入金計画を選んでください。',
+          reasons: {
+            milestone_named: { message: '{{milestone}}は別の取引先のものです。この請求書の取引先の入金計画を選んでください。' },
+          },
+        },
+      },
+    },
     payment_row_stamp: {
       refusals: {
         VALIDATION_FAILED: {
@@ -61,9 +85,9 @@ export const jaJP: TranslationData = {
   },
   objects: {
     crm_billing_milestone: {
-      label: '請求マイルストーン',
-      pluralLabel: '請求マイルストーン',
-      description: '取引先の回収計画の 1 ステップ（注文または契約から計画）：いつ、いくら回収するか、そのうち請求済・入金済の金額',
+      label: '入金計画',
+      pluralLabel: '入金計画',
+      description: '受注または契約から立てた、取引先の入金計画の 1 ステップ：いつ、いくら入金予定で、そのうちいくら入金済か',
       _validations: {
         billing_milestone_source: { message: 'このステップが属する注文または契約を選択してください。' },
       },
@@ -91,8 +115,14 @@ export const jaJP: TranslationData = {
           label: '検収日',
           help: '検収時払いのステップ：顧客が検収した日。',
         },
-        invoiced_amount: {
-          label: '請求済',
+        origin: {
+          label: '作成元',
+          help: 'このステップの作成方法：手入力、受注確定時の自動作成、または納品済み作業の請求処理。',
+          options: {
+            manual: '手入力',
+            order_confirmation: '受注確定',
+            billing: '請求処理',
+          },
         },
         received_amount: {
           label: '入金済',
@@ -106,15 +136,18 @@ export const jaJP: TranslationData = {
       },
       _views: {
         all_billing_milestones: {
-          label: 'すべての請求マイルストーン',
+          label: 'すべての入金計画',
         },
         planned_this_month: {
           label: '今月の入金予定',
         },
+        overdue_billing_milestones: {
+          label: '期日超過の入金計画',
+        },
       },
       _sections: {
         basic: {
-          label: 'マイルストーン',
+          label: '入金計画',
         },
         plan: {
           label: '計画',
@@ -127,7 +160,10 @@ export const jaJP: TranslationData = {
     crm_invoice: {
       label: '請求書',
       pluralLabel: '請求書',
-      description: '経理が取引先に発行した請求書と、その入金済の金額',
+      description: '経理が取引先に発行した請求書（受注または契約にひも付く）',
+      _validations: {
+        invoice_due_not_before_issue: { message: '支払期日（{{ record.due_date | date:iso }}）が発行日（{{ record.issue_date | date:iso }}）より前です。発行日以降の支払期日を入力してください。' },
+      },
       fields: {
         invoice_number: {
           label: '請求書番号',
@@ -140,7 +176,7 @@ export const jaJP: TranslationData = {
           label: '契約',
         },
         crm_billing_milestone: {
-          label: '請求マイルストーン',
+          label: '入金計画',
         },
         crm_account: {
           label: '取引先',
@@ -196,16 +232,10 @@ export const jaJP: TranslationData = {
         all_invoices: {
           label: 'すべての請求書',
         },
-        overdue_invoices: {
-          label: '期日超過の請求書',
-        },
       },
       _sections: {
         basic: {
           label: '請求書',
-        },
-        amounts: {
-          label: '金額',
         },
         source: {
           label: 'ソース',
@@ -215,7 +245,10 @@ export const jaJP: TranslationData = {
     crm_payment: {
       label: '入金',
       pluralLabel: '入金',
-      description: '取引先からの入金：請求書、請求マイルストーン、注文、契約のいずれかに対するもの、またはまだどれにも対応しないもの',
+      description: '取引先からの入金：入金計画、受注、契約に対応するもの、またはまだどれにも対応しないもの',
+      _validations: {
+        payment_amount_above_zero: { message: '入金の金額は 0 より大きくしてください。' },
+      },
       fields: {
         payment_number: {
           label: '入金番号',
@@ -230,7 +263,7 @@ export const jaJP: TranslationData = {
           label: '請求書',
         },
         crm_billing_milestone: {
-          label: '請求マイルストーン',
+          label: '入金計画',
         },
         crm_account: {
           label: '取引先',
@@ -280,6 +313,11 @@ export const jaJP: TranslationData = {
     // The order's figures, added by this package through `objectExtensions`
     // (hotcrm#2560).
     crm_sales_order: {
+      // The rules this package adds to the order (hotcrm#2827).
+      _validations: {
+        reconfirm_total_below_received: { message: 'この受注の合計金額が、すでに入金された額（入金済）を下回っています。過入金または請求書を先に処理してから確定してください。' },
+        reconfirm_total_below_invoiced: { message: 'この受注の合計金額が、すでに請求された額（請求済）を下回っています。請求書を先に取消または修正してから確定してください。' },
+      },
       fields: {
         planned_amount: {
           label: '回収予定',
@@ -292,6 +330,18 @@ export const jaJP: TranslationData = {
         received_amount: {
           label: '入金済',
           help: '受領した入金の合計。',
+        },
+        unpaid_amount: {
+          label: '未入金',
+          help: '合計金額（キャンセルした注文は 0）から入金済を差し引いた額（0 未満にはなりません）。',
+        },
+        uninvoiced_amount: {
+          label: '未請求',
+          help: '合計金額（キャンセルした注文は 0）から請求済（発行済の請求書）を差し引いた額（0 未満にはなりません）。',
+        },
+        plan_differs: {
+          label: '入金計画が受注金額と不一致',
+          help: '入金計画の合計が受注の合計金額と一致しません。計画を編集・分割・追加して、受注金額と合うようにしてください。',
         },
       },
     },
@@ -311,9 +361,16 @@ export const jaJP: TranslationData = {
           label: '入金済',
           help: '受領した入金の合計。',
         },
-        receivable_balance: {
-          label: '売掛金残高',
-          help: '未決済の請求書について顧客がまだ支払っていない金額：発行済み請求書の未払額の合計。請求書に充当されていない入金は入金済にのみ計上されます。',
+        unpaid_amount: {
+          label: '未入金',
+          help: '契約に受注がある場合は受注金額、ない場合は契約金額から、入金済を差し引いた額（0 未満にはなりません）。',
+        },
+        uninvoiced_amount: {
+          label: '未請求',
+          help: '契約に受注がある場合は受注金額、ない場合は契約金額から、請求済（発行済の請求書）を差し引いた額（0 未満にはなりません）。',
+        },
+        order_count: {
+          label: '受注数',
         },
       },
     },
@@ -327,9 +384,25 @@ export const jaJP: TranslationData = {
           label: '入金済',
           help: '受領した入金の合計。',
         },
-        receivable_balance: {
-          label: '売掛金残高',
-          help: '未決済の請求書について顧客がまだ支払っていない金額：発行済み請求書の未払額の合計。請求書に充当されていない入金は入金済にのみ計上されます。',
+        unpaid_amount: {
+          label: '未入金',
+          help: '取引先の確定済・完了済の受注と、受注のない締結済の契約が、それぞれまだ入金されていない額（各金額から入金済を差し引き、0 未満にはしない）の合計。',
+        },
+        uninvoiced_amount: {
+          label: '未請求',
+          help: '取引先の確定済・完了済の受注と、受注のない締結済の契約が、それぞれまだ請求していない額（各金額から発行済の請求書を差し引き、0 未満にはしない）の合計。',
+        },
+        unpaid_on_orders: {
+          label: '受注の未入金',
+        },
+        unpaid_on_contracts: {
+          label: '契約の未入金',
+        },
+        uninvoiced_on_orders: {
+          label: '受注の未請求',
+        },
+        uninvoiced_on_contracts: {
+          label: '契約の未請求',
         },
       },
     },
@@ -340,7 +413,7 @@ export const jaJP: TranslationData = {
     crm_enterprise: {
       navigation: {
         nav_billing_milestones: {
-          label: '請求マイルストーン',
+          label: '入金計画',
         },
         nav_help_o2c: {
           label: '受注から入金マニュアル',
@@ -359,8 +432,8 @@ export const jaJP: TranslationData = {
         group_help: { label: 'ヘルプ' },
         nav_invoices: { label: '請求書' },
         nav_payments: { label: '入金' },
-        nav_billing_milestones: { label: '請求マイルストーン' },
-        nav_overdue_invoices: { label: '期日超過の請求書' },
+        nav_billing_milestones: { label: '入金計画' },
+        nav_overdue_billing_milestones: { label: '期日超過の入金計画' },
         nav_planned_this_month: { label: '今月の入金予定' },
         nav_approval_requests: { label: '受信トレイ' },
         nav_help_o2c: { label: '受注から入金マニュアル' },

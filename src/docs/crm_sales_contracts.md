@@ -21,29 +21,36 @@ A contract moves through these statuses, and only along these arrows: any
 other status change is refused when you save. **Expired** and **Terminated**
 are final — a renewal is a new contract.
 
-```mermaid
-stateDiagram-v2
-  state "Draft" as draft
-  state "In Approval" as in_approval
-  state "Activated" as activated
-  state "Expired" as expired
-  state "Terminated" as terminated
-  draft --> in_approval
-  draft --> terminated
-  in_approval --> draft
-  in_approval --> activated
-  in_approval --> terminated
-  activated --> expired
-  activated --> terminated
+```metadata
+type: state_machine
+object: crm_contract
+name: contract_status_progression
 ```
+
+**An activated or expired contract cannot be deleted**, by anyone,
+administrators included: it is the record of what was signed, and a multi-order
+contract's orders would lose their contract with it. To remove an activated
+contract, set its **Status** to **Terminated** first, then delete it; an
+expired contract stays on record. A Draft, In Approval or Terminated contract
+can still be deleted by an administrator. A contract deleted together with its
+account, and the system's own deletes, are not held by this rule.
+
+## A contract's name
+
+Every contract has a **Contract Name**, and it is the contract's title in
+lists, pickers, approvals and notices; its **Contract Number** stands beside
+it, and a picker shows the number under each name. A contract drafted from an
+order is named as the order is, so one drafted from an accepted quote's order
+carries the quote's name. Change it to whatever the customer calls the
+agreement.
 
 ## Printing a contract and filing the signed copy
 
 **Print Contract**, on the contract and in the contract list's row menu, prints
 the contract as a document — the parties, the term, the value and billing, the
-renewal terms and a signature block for each side — and files the PDF under the
-contract's **Attachments**, in your name. It is offered to whoever may edit the
-contract and attach files to it. Printing changes nothing else on the contract,
+renewal terms and a signature block for each side — and your browser downloads
+the PDF; nothing is filed on the contract. Anyone who can open the contract can
+print it. Printing changes nothing else on the contract,
 so print it as often as you need.
 
 When the customer sends the contract back signed, upload it to the contract's
@@ -59,6 +66,50 @@ before, and an import or an integration still saves its other changes. The
 **Edit** form asks for the **Signed Copy** before it saves any change to such a
 contract, so upload the copy first.
 
+## Order contracts, multi-order contracts and other
+
+A contract's **Contract Form** says where its value comes from. **Draft
+Contract** on an order makes an **order contract**: its value is the order's
+total, tax included, and while the contract is a draft it follows the order —
+change the order and the contract's value changes with it. Nobody types an
+order contract's value. A contract you create by hand is a **multi-order
+contract** (one contract can carry several orders, and its value, typed by
+hand, is the cap) or **Other** (no
+amount, such as an NDA); you choose while it is a draft.
+
+Once an order contract is activated, its value stays as signed. If the order
+changes afterwards, the contract shows **Differs from the Order Amount**.
+
+## A multi-order contract's quota
+
+A multi-order contract's value is a ceiling for the orders placed under it. Its
+**Order Totals** show how far the orders have gone: **Order Amount** is the
+total of the **Confirmed** and **Completed** orders linked to the contract,
+tax included, and **Remaining Quota** is the contract value less that
+amount. A Draft or a Cancelled order counts in neither, nor in the contract's
+Unpaid and Uninvoiced; confirming a Draft adds it. Remaining Quota below zero
+means the orders have gone over. On an order contract, **Order Amount** is its
+order's total whatever the order's status but Cancelled.
+
+Linking an order to a multi-order contract, or raising a linked order's total,
+so that the orders go over the contract value saves the order and shows a
+warning. A Draft order is checked as if it were confirmed, so the warning
+comes in time to change it, and confirming an order that takes the contract
+over warns again. An edit that does not add to the order's total, or lowers
+it, gives no warning. An order line that takes its order over saves without the
+warning; the contract's Remaining Quota shows it. The quota is the contract's
+current value: once Change gives an activated contract a new value, Remaining
+Quota counts from it.
+
+## Changing an activated contract
+
+An activated contract's **Contract Value**, **End Date** and **Payment Terms**
+change only through **Change**: give the reason and upload the signed
+amendment, or nothing is saved. On an order contract, **Update from Order**
+takes the order's current amount; no value is typed. The contract stays
+activated, and its history keeps every value before and after, with who
+changed it and when.
+
 ## Renewals and expiration are watched for you
 
 Two automatic jobs make sure a contract never lapses unnoticed, on a deployment
@@ -69,8 +120,8 @@ its end date stays activated until someone changes it.
 ### Renewal reminders (automatic)
 
 Each contract carries its own **Renewal Notice Days** — how far ahead to start
-the renewal conversation. It can be at most **120 days**, because the sweep looks
-120 days ahead: a longer window could not fire on time, so a save asking for one
+the renewal conversation. It cannot be longer than the renewal sweep looks
+ahead, because a longer window could not fire on time, so a save asking for one
 is refused. A daily sweep finds **activated** contracts whose
 **end date** has entered that notice window and:
 

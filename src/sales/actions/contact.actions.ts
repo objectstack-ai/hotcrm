@@ -32,7 +32,7 @@ export const MarkPrimaryContactAction: Action = {
     capabilities: ['api.write'],
     timeoutMs: 2000,
   },
-  locations: ['record_header', 'list_item'],
+  locations: ['record'],
   visible: P`has(record.is_primary) && record.is_primary == false`,
   confirmText: 'Mark this contact as the primary contact for the account?',
   successMessage: 'Contact marked as primary!',
@@ -53,10 +53,10 @@ export const MarkPrimaryContactAction: Action = {
  *     member object's own `allowCreate` is the gate, a profile without it is
  *     refused with 400 `FLOW_FAILED`, and `visible` stops offering it there.
  *     The flow skips a contact the campaign already has.
- *   - PER-RECORD dispatch. `src/sales/views/contact.view.ts` wires this as the
- *     BARE-STRING form (`bulkActions: ['add_contact_to_campaign']`), which the
- *     renderer fans out once per selected row with that row's `recordId` and NO
- *     selection array; the door seeds it into the flow's `contactId`
+ *   - PER-RECORD dispatch. The `selection` location below puts it on the
+ *     grid's selection bar, which runs it once per selected row with that
+ *     row's `recordId` and NO selection array; the door seeds it into the
+ *     flow's `contactId`
  *     (`recordIdParam`). ⛔ Never declare a `selectedIds` param: only the
  *     aggregate contract injects the underscore-prefixed builtin, and a flow
  *     takes one contact.
@@ -81,10 +81,10 @@ export const AddContactToCampaignAction: Action = {
   target: 'campaign_contact_member_enroll',
   recordIdParam: 'contactId',
   // The same two doors as `create_campaign` on `crm_lead` (#2073 items 5 and
-  // 5b): `list_item`, every row's menu, and the SELECTION BAR a view opens by
-  // naming the action in its `bulkActions` (All Contacts does), which takes no
-  // location here.
-  // ⛔ Do not add `list_toolbar` back. A header button is drawn with nothing
+  // 5b): `record_row`, every row's menu, and `selection`, the SELECTION BAR
+  // every contact grid view shows once rows are selected (protocol 19,
+  // objectstack#36496; until 7.0.1 only All Contacts listed it, #2860).
+  // ⛔ Do not add `list` back. A header button is drawn with nothing
   // selected, and this action runs on exactly one contact: launched from the
   // header, the lead side's twin opened the whole Campaign dialog, then refused
   // in English ("This action runs on a single record — select a row first.")
@@ -93,7 +93,7 @@ export const AddContactToCampaignAction: Action = {
   // binds no record (measured on the three contact views, as marketing and
   // as the admin, on 18.0.0-next.5). Relaxing that predicate would bring the
   // defect back on contacts, so the placement is not left to depend on it.
-  locations: ['list_item'],
+  locations: ['record_row', 'selection'],
   params: [
     {
       name: 'campaignId',
@@ -145,9 +145,12 @@ export const SendEmailAction: Action = {
   // The line under the dialog's title (#2369 row 3), which read the platform's
   // generic "Please provide the required information to continue.": where the
   // email goes and what happens to it. It names no address: on 18.2.0 the
-  // dialog gets no row from the record header or the list row menu, so a
-  // `{{ record.email }}` hole prints raw and a `defaultFromRow` param stays
-  // empty (measured; platform finding).
+  // dialog got no row from the record header or the list row menu, so a
+  // `{{ record.email }}` hole printed raw and a `defaultFromRow` param stayed
+  // empty (measured on 18.2.0; objectstack#27434, closed 2026-10-30). On
+  // 18.6.0 the dialog does get the row from both doors: a `defaultFromRow`
+  // param is filled (measured on `qualify_lead`, #2754). Whether a
+  // `{{ record.x }}` hole in this line now resolves was not re-measured.
   description: "Goes to this contact's email address. It is queued, then logged on the contact's timeline.",
   objectName: 'crm_contact',
   icon: 'mail',
@@ -216,7 +219,7 @@ export const SendEmailAction: Action = {
     capabilities: ['api.write', 'email.send', 'activity.append'],
     timeoutMs: 5000,
   },
-  locations: ['record_header', 'list_item'],
+  locations: ['record'],
   visible: P`has(record.email_opt_out) && record.email_opt_out == false`,
   params: [
     { name: 'subject', label: 'Subject', type: 'text', required: true },

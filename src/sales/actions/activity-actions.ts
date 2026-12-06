@@ -134,8 +134,16 @@ type ActivitySpec = {
   eventType: string;
   /** `crm_event.status`: `held` for something that happened, `planned` for a booking. */
   eventStatus: 'held' | 'planned';
-  /** Stamped in front of the activity summary; `''` for calls. */
-  summaryPrefix: string;
+  /**
+   * The timeline summary, as the two sentences the action declares under
+   * `texts` (objectstack#34374): `summary` when no duration was given,
+   * `summary_timed` when one was. The body asks for them with `ctx.text`, so
+   * the summary is written in the ORGANIZATION's language, never the clicking
+   * rep's, because everyone who opens the record reads it (#2582). The
+   * translations sit at `objects.<object>._actions.<action>.texts.<key>.message`
+   * in each locale pack (`<locale>/_shared.ts`, spread onto every target).
+   */
+  summary: { untimed: string; timed: string };
   /** Subject used when the user submits the form with the field blank. */
   defaultSubject: string;
   subjectLabel: string;
@@ -189,9 +197,31 @@ function activityAction(spec: ActivitySpec, objectName: string, nameField: strin
       const nowIso = new Date().toISOString();
 
       const subject = input.subject ? String(input.subject) : ${lit(spec.defaultSubject)};
-      const duration = input.duration ? Number(input.duration) : 0;
+      // The one judged duration (hotcrm#2812): the event's duration_minutes,
+      // its end time (derived in event.hook.ts) and the timeline summary all
+      // read this value, so they cannot disagree. Omitted means 0 (no
+      // duration); a given value is a whole number of minutes from 1 to
+      // DURATION_MAX, else the action is refused before anything is written.
+      const DURATION_MAX = 1440;
+      const durationGiven = input.duration !== undefined && input.duration !== null && input.duration !== '';
+      const duration = durationGiven ? Number(input.duration) : 0;
+      if (durationGiven && !(Number.isInteger(duration) && duration >= 1 && duration <= DURATION_MAX)) {
+        throw Object.assign(new Error('activity action: duration ' + String(input.duration) + ' is outside 1..' + DURATION_MAX), {
+          code: 'VALIDATION_FAILED',
+          params: { max: DURATION_MAX },
+        });
+      }
       const notes = input.notes ? String(input.notes) : '';
       const location = input.location ? String(input.location) : '';
+
+      // The timeline summary, in the organization's language (#2582), asked
+      // for BEFORE anything is written: \`ctx.text\` rejects when the
+      // organization's Localization setting cannot be read, and that must not
+      // leave an event behind without its timeline entry. The duration goes
+      // in as text, so no number formatter decides how it reads.
+      const summary = duration
+        ? await ctx.text('summary_timed', { subject: subject, duration: String(duration) })
+        : await ctx.text('summary', { subject: subject });
 
       // A booking states its own start; a log is "just now".
       //
@@ -298,14 +328,13 @@ function activityAction(spec: ActivitySpec, objectName: string, nameField: strin
       // The door stamps the actor and the origin; the summary and the label are
       // held to the timeline's column bounds, and the notes in the hint to a
       // share of its metadata bound (the full notes are the event's description).
-      const summary = duration ? subject + ' (' + duration + ' min)' : subject;
       let activity = null;
       if (recordId) {
         const entry = {
           object: OBJECT_NAME,
           recordId: String(recordId),
           type: EVENT_STATUS === 'held' ? 'completed' : 'scheduled',
-          summary: (${lit(spec.summaryPrefix)} + summary).slice(0, 500),
+          summary: summary.slice(0, 500),
           metadata: {
             kind: EVENT_TYPE,
             duration_minutes: duration,
@@ -338,7 +367,18 @@ function activityAction(spec: ActivitySpec, objectName: string, nameField: strin
       capabilities: ['api.write', 'activity.append'],
       timeoutMs: 5000,
     },
-    locations: ['record_header', 'list_item', 'record_related'],
+    texts: {
+      summary: { message: spec.summary.untimed, params: ['subject'] },
+      summary_timed: { message: spec.summary.timed, params: ['subject', 'duration'] },
+    },
+    refusals: {
+      VALIDATION_FAILED: {
+        message: 'Enter the duration as a whole number of minutes from 1 to {{max}}.',
+        status: 400,
+        params: ['max'],
+      },
+    },
+    locations: ['record', 'record_related'],
     params: [
       {
         name: 'subject',
@@ -398,9 +438,13 @@ function activityAction(spec: ActivitySpec, objectName: string, nameField: strin
         // contact or a lead that person is added as an attendee (the attendees
         // step above) while this picker stays empty. One sentence true on all
         // five objects, because the locale packs share one params block.
-        // ⛔ Not a prefill: on 18.2.0 the dialog gets no row from the record
-        // header or the list row menu, so `defaultFromRow` fills nothing and a
-        // `{{ record.x }}` hole prints raw (measured; platform finding).
+        // Not a prefill: on 18.2.0 the dialog got no row from the record
+        // header or the list row menu, so `defaultFromRow` filled nothing and
+        // a `{{ record.x }}` hole printed raw (measured on 18.2.0;
+        // objectstack#27434, closed 2026-10-30). On 18.6.0 the dialog does get
+        // the row from both doors and a `defaultFromRow` param is filled
+        // (measured on `qualify_lead`, #2754); this picker was not re-measured
+        // and is unchanged.
         helpText: 'The contact or lead you log this on is added automatically. Add anyone else here.',
       },
       {
@@ -429,7 +473,7 @@ const LOG_CALL_SPEC: ActivitySpec = {
   icon: 'phone',
   eventType: 'call',
   eventStatus: 'held',
-  summaryPrefix: '',
+  summary: { untimed: '{{ subject }}', timed: '{{ subject }} ({{ duration }} min)' },
   defaultSubject: 'Untitled Call',
   subjectLabel: 'Call Subject',
   notesLabel: 'Call Notes',
@@ -442,7 +486,7 @@ const LOG_MEETING_SPEC: ActivitySpec = {
   icon: 'calendar-check',
   eventType: 'meeting',
   eventStatus: 'held',
-  summaryPrefix: 'Meeting: ',
+  summary: { untimed: 'Meeting: {{ subject }}', timed: 'Meeting: {{ subject }} ({{ duration }} min)' },
   defaultSubject: 'Untitled Meeting',
   subjectLabel: 'Meeting Subject',
   notesLabel: 'Meeting Notes',
@@ -457,7 +501,10 @@ const SCHEDULE_MEETING_SPEC: ActivitySpec = {
   // `planned`, and that is the whole difference that matters: a booking must
   // NOT reset the customer's recency clock (see event.hook.ts).
   eventStatus: 'planned',
-  summaryPrefix: 'Meeting scheduled: ',
+  summary: {
+    untimed: 'Meeting scheduled: {{ subject }}',
+    timed: 'Meeting scheduled: {{ subject }} ({{ duration }} min)',
+  },
   defaultSubject: 'Untitled Meeting',
   subjectLabel: 'Meeting Subject',
   notesLabel: 'Agenda',

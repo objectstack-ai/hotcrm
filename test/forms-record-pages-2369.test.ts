@@ -2,7 +2,7 @@
 
 import { describe, it, expect } from 'vitest';
 import { ContactViews } from '../src/sales/views/contact.view';
-import { LeadViews } from '../src/sales/views/lead.view';
+import { Contact } from '../src/sales/objects/contact.object';
 import { Lead } from '../src/sales/objects/lead.object';
 import { Account } from '../src/sales/objects/account.object';
 import { Quote } from '../src/revenue/objects/quote.object';
@@ -12,7 +12,6 @@ import { KnowledgeArticle } from '../src/service/objects/knowledge_article.objec
 import { Case } from '../src/service/objects/case.object';
 import { Task } from '../src/sales/objects/task.object';
 import { OpportunityLineItem } from '../src/revenue/objects/opportunity_line_item.object';
-import { CaseDetailPage } from '../src/service/pages/case_detail.page';
 import { SendEmailAction } from '../src/sales/actions/contact.actions';
 import {
   ContactLogCallAction,
@@ -28,40 +27,35 @@ type AnyRec = Record<string, any>;
  * was written; the before / after screenshots are on the PR.
  */
 
-const fieldName = (f: unknown): string => (typeof f === 'string' ? f : (f as AnyRec)?.field);
-const section = (view: AnyRec, name: string): AnyRec =>
-  (view.form?.sections ?? []).find((s: AnyRec) => s.name === name);
+/**
+ * The New and Edit dialogs on 19 load no internal form (#2820,
+ * objectstack#36425): they stack the object's field groups in declared order,
+ * with no tabs. Rows 1 and 2 are pinned on the groups for that reason.
+ */
+const groupKeys = (object: AnyRec): string[] => ((object.fieldGroups ?? []) as AnyRec[]).map((g) => g.key);
+const membersOf = (object: AnyRec, key: string): string[] =>
+  Object.entries(object.fields as Record<string, AnyRec>).filter(([, f]) => f.group === key).map(([name]) => name);
 
-/** Every node of a page, depth first. */
-const nodes = (node: unknown, out: AnyRec[] = []): AnyRec[] => {
-  if (Array.isArray(node)) node.forEach((n) => nodes(n, out));
-  else if (node && typeof node === 'object') {
-    out.push(node as AnyRec);
-    Object.values(node).forEach((v) => nodes(v, out));
-  }
-  return out;
-};
-const byId = (page: unknown, id: string): AnyRec | undefined => nodes(page).find((n) => n.id === id);
-
-describe('row 1: a new contact’s required and reachable fields share the first tab', () => {
-  it('puts email and phone in the identity section, beside the required names', () => {
-    // On the old layout Email sat on the second tab, so its format error
-    // appeared on a tab the user was not looking at.
-    const identity = section(ContactViews as AnyRec, 'identity');
-    const fields = (identity.fields as unknown[]).map(fieldName);
-    expect(fields).toEqual(expect.arrayContaining(['first_name', 'last_name', 'crm_account', 'email', 'phone']));
-    expect(identity.columns).toBe(3);
+describe('row 1: a new contact’s required and reachable fields are on the one page', () => {
+  it('opens on the names and the account, with email and phone in a stacked section, not a tab', () => {
+    // On the old tabbed layout Email sat on the second tab, so its format
+    // error appeared on a tab the user was not looking at. The 19 dialog
+    // draws every group as a section on one page.
+    expect((ContactViews as AnyRec).form, 'an internal contact form steers nothing on 19').toBeUndefined();
+    const keys = groupKeys(Contact as AnyRec);
+    expect(keys.slice(0, 2)).toEqual(['identity', 'account_info']);
+    expect(membersOf(Contact as AnyRec, 'identity')).toEqual(expect.arrayContaining(['first_name', 'last_name']));
+    expect(membersOf(Contact as AnyRec, 'account_info')).toContain('crm_account');
+    expect(membersOf(Contact as AnyRec, 'contact_info')).toEqual(expect.arrayContaining(['email', 'phone']));
   });
 });
 
 describe('row 2: the lead form', () => {
-  it('lays salutation, first and last name out on one row', () => {
-    const info = section(LeadViews as AnyRec, 'contact_information');
-    expect(info.columns).toBe(3);
-    const fields = info.fields as AnyRec[];
-    expect(fields.slice(0, 3).map(fieldName)).toEqual(['salutation', 'first_name', 'last_name']);
-    // `defineView` fills `span: 'auto'`; a `'full'` last name took a row alone.
-    expect(fields.slice(0, 3).map((f) => f.span)).toEqual(['auto', 'auto', 'auto']);
+  it('opens on salutation, first and last name, in that order', () => {
+    // The three-to-a-row layout the old form asked for (`columns: 3`) has no
+    // field-group home on 19; the order does.
+    expect(groupKeys(Lead as AnyRec)[0]).toBe('identity');
+    expect(membersOf(Lead as AnyRec, 'identity').slice(0, 3)).toEqual(['salutation', 'first_name', 'last_name']);
   });
 
   it('says a blank rating is scored for you', () => {
@@ -113,16 +107,13 @@ describe('row 6: a case shows a breached SLA, and nothing red when on track', ()
     expect((Case as AnyRec).highlightFields).toContain('sla_due_date');
   });
 
-  it('shows an error alert only when the flag is true', () => {
-    const alert = byId(CaseDetailPage, 'case_sla_breached');
-    expect(alert?.type).toBe('record:alert');
-    expect(alert?.properties.severity).toBe('error');
-    const visible = JSON.stringify(alert?.properties.visible);
-    expect(visible).toContain('has(record.is_sla_violated)');
-    expect(visible).toContain('record.is_sla_violated == true');
-    for (const key of ['title', 'body']) {
-      expect(Object.keys(alert?.properties[key]).sort()).toEqual(['en', 'es-ES', 'ja-JP', 'zh-CN']);
-    }
+  // The red banner went with the case's page (#2740, maintainer 2026-11-25):
+  // a breached case shows SLA Violated ticked in the SLA & Priority section,
+  // which has no toggle, so it shows without a click or a banner.
+  it('shows the flag in an always-open section', () => {
+    expect((Case as AnyRec).fields.is_sla_violated.group).toBe('sla');
+    const sla = ((Case as AnyRec).fieldGroups as AnyRec[]).find((g) => g.key === 'sla');
+    expect(sla?.collapse ?? 'none').toBe('none');
   });
 });
 
@@ -161,12 +152,4 @@ describe('row 9: the record opens on the panels people work from', () => {
     expect(fk(Task, 'related_to_case').relatedListFilter).toEqual(OPEN_TASKS);
   });
 
-  // The opportunity authors no record page since #2686 (its two approval
-  // banners were dropped), so only the case's page is left to hold to the
-  // alerts slot; the deal's lists above are derived either way.
-  it('the authored pages override nothing but the alerts', () => {
-    for (const page of [CaseDetailPage] as AnyRec[]) {
-      expect(Object.keys(page.slots ?? {}), page.name).toEqual(['alerts']);
-    }
-  });
 });

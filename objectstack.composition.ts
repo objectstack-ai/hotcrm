@@ -84,8 +84,11 @@ import * as mappings from './src/sales/mappings/index.js';
 import * as apps from './src/sales/apps/index.js';
 import * as profiles from './src/sales/profiles/index.js';
 import * as translations from './src/sales/translations/index.js';
+import { withFlowStepEnglish } from './src/sales/translations/_flow-step-english.js';
 
 import * as salesViews from './src/sales/views/index.js';
+
+import * as salesForms from './src/sales/forms/index.js';
 
 import * as salesPages from './src/sales/pages/index.js';
 
@@ -102,7 +105,7 @@ import { TenantAdminProfile } from './src/sales/profiles/tenant-admin.profile.js
 
 // Hooks — the sales barrel, assembled below in source-file-name order.
 import {
-  accountHook, contactHook, contractHook, eventHook, forecastHook, leadHook,
+  accountHook, contactHook, contractHook, eventHook, eventAttendeeHook, forecastHook, leadHook,
   leadCampaignMetricsHook, opportunityHook, opportunityCampaignMetricsHook, salesOrderHook, taskHook,
 } from './src/sales/objects/hooks.js';
 
@@ -111,7 +114,7 @@ import {
   ContactWelcomeFlow, ForecastSnapshotFlow, ForecastOwnerRenameFlow, LeadAssignmentFlow,
   AccountApprovalFlow,
   LeadConversionFlow, LeadConversionAccountRevenueFlow, LeadConversionApprovalFlow,
-  OpportunityApprovalFlow, OpportunityApprovalOnCreateFlow,
+  OpportunityApprovalFlow,
   OpportunityStatusChangeApprovalFlow, OpportunityQualificationApprovalFlow,
   OpportunityStagnationFlow, OpportunityWonAlertFlow, ScheduleFollowUpFlow,
   TaskDueReminderFlow, TaskUrgentAlertFlow, BillingHandoffClosedWonFlow,
@@ -148,6 +151,7 @@ import {
 import {
   products, priceBooks, priceBookEntries, opportunityLineItems, quotes, quoteLineItems,
   productsZhCN, priceBooksZhCN, priceBookEntriesZhCN, opportunityLineItemsZhCN, quotesZhCN, quoteLineItemsZhCN,
+  salesOrderQuoteLinks, salesOrderQuoteLinksZhCN,
 } from './src/revenue/data/index.js';
 import { cases, knowledgeArticles, casesZhCN, knowledgeArticlesZhCN } from './src/service/data/index.js';
 import {
@@ -169,8 +173,8 @@ import {
  * `Object.values(<module namespace>)` — what this file did for each of these
  * collections while there was one barrel per type — enumerates in ascending
  * code-unit order of the export name, not in the barrel's declaration order.
- * (Measured on the pre-move artifact: `src/pages/index.ts` declared
- * `LeadDetailPage` first and the artifact's `pages[]` still began with
+ * (Measured on the pre-move artifact: `src/pages/index.ts` declared the
+ * lead's record page first and the artifact's `pages[]` still began with
  * `account_detail_page`.) So sorting the merged entries by export name is not
  * a new ordering rule — it is the same one, applied across four namespaces
  * instead of one.
@@ -209,6 +213,7 @@ export const appHooks = [
   contactHook,
   contractHook,
   eventHook,
+  eventAttendeeHook,
   forecastHook,
   leadHook,
   opportunityHook,
@@ -228,7 +233,6 @@ export const appFlows = [
   LeadConversionApprovalFlow,
   ScheduleFollowUpFlow,
   OpportunityApprovalFlow,
-  OpportunityApprovalOnCreateFlow,
   OpportunityStatusChangeApprovalFlow,
   OpportunityQualificationApprovalFlow,
   OpportunityStagnationFlow,
@@ -296,7 +300,10 @@ export const appReports = byExportName({ ...salesReports });
 /** Its list-view groups. */
 export const appViews = byExportName({ ...salesViews });
 
-/** Its page layouts — `home` among them. */
+/** Its public forms, `form` items (ADR-0159): Web-to-Lead (#2843). */
+export const appForms = byExportName({ ...salesForms });
+
+/** Its page layouts: the contract's print page, the one left (#2740). */
 export const appPages = byExportName({ ...salesPages });
 
 /** The app package's import mappings. Order to Cash registers its own two with its module. */
@@ -321,7 +328,11 @@ export const appQueues = byExportName({ ...salesQueues });
 export const appAssignmentRules = byExportName({ ...salesAssignmentRules });
 
 /** The locale packs — whole in the app package (plan item 4), service labels included. */
-export const appTranslations = byExportName({ ...translations });
+export const appTranslations = byExportName({
+  ...translations,
+  // Its flow-step bundle gains its `en` pack from the flows themselves (`_flow-step-english.ts`).
+  CrmFlowStepTranslations: withFlowStepEnglish(translations.CrmFlowStepTranslations, appFlows),
+});
 
 /**
  * Every `sys_email_template` row the app package registers — the localizable
@@ -469,6 +480,9 @@ export const CrmSeedData = [
   payments,
   quotes,
   quoteLineItems,
+  // The accepted quote named as its order's Source Quote (#2668): a revenue
+  // dataset that updates the app package's order, so after both.
+  salesOrderQuoteLinks,
   forecasts,
   knowledgeArticles,
   // Project Delivery (#2316): rate cards, then projects, which point at the
@@ -522,6 +536,7 @@ export const CrmSeedDataZhCN = [
   paymentsZhCN,
   quotesZhCN,
   quoteLineItemsZhCN,
+  salesOrderQuoteLinksZhCN,
   forecastsZhCN,
   knowledgeArticlesZhCN,
   rateCardsZhCN,
@@ -595,11 +610,12 @@ export const SaasTenantSeedData = [
 export const ServiceSeedData = CrmSeedDataAllLocales.filter((family) =>
   [cases, knowledgeArticles, casesZhCN, knowledgeArticlesZhCN].includes(family));
 
-/** The REVENUE package's families — the catalogue, its standard price book, line items and quotes. */
+/** The REVENUE package's families — the catalogue, its standard price book, line items, quotes, and the accepted quote's link onto its order (#2668). */
 export const RevenueSeedData = CrmSeedDataAllLocales.filter((family) =>
   [
     products, priceBooks, priceBookEntries, opportunityLineItems, quotes, quoteLineItems,
     productsZhCN, priceBooksZhCN, priceBookEntriesZhCN, opportunityLineItemsZhCN, quotesZhCN, quoteLineItemsZhCN,
+    salesOrderQuoteLinks, salesOrderQuoteLinksZhCN,
   ].includes(family));
 
 /** The MARKETING package's families — the campaigns and their members. */
@@ -721,7 +737,11 @@ const compositionBooks = isSaas
 export const serviceStack = createHotCrmServiceStack({ data: seedData.service });
 
 /** `app.objectstack.hotcrm.revenue` — see `src/revenue/index.ts`. */
-export const revenueStack = createHotCrmRevenueStack({ data: seedData.revenue });
+export const revenueStack = createHotCrmRevenueStack(
+  { data: seedData.revenue },
+  // Its order-link dataset writes the app package's `crm_sales_order` (#2668).
+  { artifactObjects: appObjects.map((object) => object.name) },
+);
 
 /** `app.objectstack.hotcrm.marketing` — see `src/marketing/index.ts`. */
 export const marketingStack = createHotCrmMarketingStack({ data: seedData.marketing });
@@ -779,6 +799,7 @@ export const appStack = createHotCrmAppStack(
     // The User Manual and the Admin Manual, opened from *Help* (#2327).
     books: compositionBooks,
     views: appViews,
+    forms: appForms,
     pages: appPages,
     // Approvals are modeled as `record_change` flows with `approval` nodes
     // (ADR-0019); see src/sales/flows/opportunity-approval.flow.ts. The

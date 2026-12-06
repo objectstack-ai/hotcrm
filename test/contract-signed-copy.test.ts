@@ -2,16 +2,14 @@
 
 import { describe, it, expect, beforeAll } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
-import { defaultRecordPageObject } from '@objectstack/spec/ui';
 import { PrintServicePlugin } from '@objectstack/service-print';
 import artifact from '../objectstack.config';
 import { PrintContractAction } from '../src/sales/actions/contract.actions';
 import { PrintQuoteAction } from '../src/revenue/actions/quote.actions';
 import { Contract } from '../src/sales/objects/contract.object';
 import { Quote } from '../src/revenue/objects/quote.object';
-import { ContractViews } from '../src/sales/views/contract.view';
-import { QuoteViews } from '../src/revenue/views/quote.view';
 import { hotcrmStack, signUpPerson, committedFile, today, type Person } from './helpers/verify-stack';
+import { dialogOffers } from './helpers/record-dialog';
 
 type Rec = Record<string, any>;
 
@@ -21,8 +19,9 @@ type Rec = Record<string, any>;
  * Three facts, each pinned at the layer that decides it:
  *
  *  1. The contract prints on its own page (`contract_print_page`) through the
- *     print service's door, and still OPENS on its working page
- *     (`contract_detail_page`), the way the console's record route picks one.
+ *     print service's door, and still OPENS on its working page: the default
+ *     record page the platform derives, since a print page is never the page
+ *     an object falls back to (objectstack PR #35461; #2740).
  *     The door is mounted once, by the app package, for both prints.
  *  2. Filing the signed copy fills `signed_date` when it is empty
  *     (`contract_signed_copy_date`), in the filing write itself.
@@ -34,26 +33,36 @@ type Rec = Record<string, any>;
 
 // ───────────────────────────────────────────────────────── metadata ──
 
-type PageLike = { name?: string; type?: string; object?: string; isDefault?: boolean; kind?: string; print?: unknown; slots?: Record<string, unknown> };
+type PageLike = { name?: string; type?: string; object?: string; isDefault?: boolean; apps?: unknown; print?: unknown };
 
 const pages = ((artifact as { packages?: { manifest?: { pages?: PageLike[] } }[] }).packages ?? [])
   .flatMap((pkg) => pkg.manifest?.pages ?? []);
 const contractPages = pages.filter((p) => p.type === 'record' && p.object === 'crm_contract');
 
-describe('the contract record page and its print page (#2317)', () => {
-  it('declares the print page and a default page beside it', () => {
-    expect(contractPages.map((p) => p.name).sort()).toEqual(['contract_detail_page', 'contract_print_page']);
+/**
+ * Which page a contract opens on is the platform's rule, not this repo's:
+ * objectstack PR #35461 (merge `5bd72570d2`) made a print page never the page
+ * an object falls back to, and the platform's own
+ * `usePageAssignment.printPage-35250.test.tsx` pins this exact case, an object
+ * whose only page is a print page resolving to null so the record route draws
+ * the derived default. This repo does not re-model that pick (AGENTS.md Scope
+ * rules 2–3). The platform test's controls show the two ways a print page
+ * still opens as the record page — declared `isDefault`, or scoped by `apps`
+ * to the app the record opens in — so the facts pinned here are HotCRM's own
+ * metadata: the print page is the contract's only record page, it declares
+ * `print`, and it declares neither of those two.
+ */
+describe('the contract record page and its print page (#2317, #2740)', () => {
+  it('authors one record page, the print page', () => {
+    expect(contractPages.map((p) => p.name)).toEqual(['contract_print_page']);
   });
 
-  it('opens a contract on contract_detail_page, the synthesized layout, never the print page', () => {
-    // The console's pick (`usePageAssignment`): the default record page, else
-    // the FIRST record page of the object.
-    const opened = contractPages.find((p) => defaultRecordPageObject(p) === 'crm_contract') ?? contractPages[0];
-    expect(opened?.name).toBe('contract_detail_page');
-    expect(opened?.print).toBeUndefined();
-    expect(opened?.kind).toBe('slotted');
-    expect(Object.keys(opened?.slots ?? {})).toEqual([]);
-    expect(contractPages.find((p) => p.name === 'contract_print_page')?.isDefault).not.toBe(true);
+  it('keeps the print page a print page: it declares print, is no default, and is scoped to no app', () => {
+    const page = contractPages.find((p) => p.name === 'contract_print_page')!;
+    expect(page.print).toBeTypeOf('object');
+    expect(page.print).not.toBeNull();
+    expect(page.isDefault).not.toBe(true);
+    expect(page.apps).toBeUndefined();
   });
 
   it('prints the parties, term, value, billing, renewal and a signature block', () => {
@@ -109,7 +118,7 @@ beforeAll(async () => {
 const as = (who: Person) => ({ as: who.token });
 const stored = async (object: string, id: string): Promise<Rec> => (await verify.rows(object, { id }))[0]!;
 const refusal = (p: Promise<unknown>): Promise<Rec | null> => p.then(() => null, (e: Rec) => e);
-const TERM = { start_date: '2026-01-01', end_date: '2027-01-01', contract_term_months: 12 };
+const TERM = { start_date: '2026-01-01', end_date: '2027-01-01', name: 'Fixture Contract', contract_term_months: 12 };
 
 /** An account and contact of the rep's, written as the system. */
 const parties = async (): Promise<{ account: Rec; contact: Rec }> => {
@@ -295,8 +304,8 @@ describe('the requirement is the field’s, as declared', () => {
 
   // Measured in the browser pass: a field no form section lists has no
   // upload control on Edit, so the rep could never file it from the console.
-  it.each([['crm_contract', ContractViews], ['crm_quote', QuoteViews]] as const)('%s: the edit form offers the upload', (_object, views) => {
-    const fields = ((views as Rec).form.sections as Rec[]).flatMap((s) => s.fields.map((f: Rec | string) => (typeof f === 'string' ? f : f.field)));
-    expect(fields).toContain('signed_copy');
+  // On 19 the Edit dialog follows the fields (#2820).
+  it.each([['crm_contract', Contract], ['crm_quote', Quote]] as const)('%s: the Edit dialog offers the upload', (_object, object) => {
+    expect(dialogOffers('signed_copy', (object.fields as Rec).signed_copy, 'edit')).toBe(true);
   });
 });

@@ -8,7 +8,44 @@ import type { TranslationData } from '@objectstack/spec/system';
  * Project Delivery with the object; the Project field's label stays in that
  * module's pack, which contributes the field. Why per package: `./index.ts`.
  */
+/**
+ * The refusals of Submit for Reimbursement and Submit for a Trip (hotcrm#2759):
+ * one catalogue for the one body, so one set of rows, under each action.
+ */
+const submitRefusals = {
+  VALIDATION_FAILED: {
+    message: '一笔也没有提交。',
+    reasons: {
+      nothing_selected: { message: '请选择要提交报销的费用。' },
+      expense_on_report: { message: '费用{{name}}已经在报销单上。' },
+      expense_approved: { message: '费用{{name}}已经批准。' },
+      request_unavailable: { message: '所选的出差申请不是你的，或已不存在。' },
+      request_cancelled: { message: '出差申请{{request}}已取消，不能再提交新的报销单。' },
+      request_closed: { message: '出差申请{{request}}已关闭，不能再提交新的报销单。' },
+      request_not_approved: { message: '出差申请{{request}}尚未批准。只有已批准的出差申请才能报销。' },
+      not_yours_one: { message: '所选的 1 笔费用不是你的，或已不存在。' },
+      not_yours_many: { message: '所选的 {{count}} 笔费用不是你的，或已不存在。' },
+    },
+  },
+  CONFLICT: {
+    message: '未提交的报销单保留为草稿，费用仍在其中，可在「我的报销单」中查看。',
+    reasons: {
+      report_refused: { message: '报销单{{report}}未提交：{{why}}' },
+      none_submitted: { message: '没有提交任何报销单。' },
+      one_other_submitted: { message: '另有 1 张报销单已提交。' },
+      others_submitted: { message: '另有 {{count}} 张报销单已提交。' },
+    },
+  },
+};
+
 export const zhCN: TranslationData = {
+  // This package's name and description on Setup's package list (`packages.MANIFEST_ID`).
+  packages: {
+    'app.objectstack.hotcrm.expense': {
+      name: 'HotCRM 费用报销',
+      description: 'HotCRM 费用报销模块——带票据的费用、出差申请、送审费用的报销单、报销付款，以及公司的费用标准。',
+    },
+  },
   hooks: {
     expense_line_lock: {
       refusals: {
@@ -44,6 +81,8 @@ export const zhCN: TranslationData = {
             approved: { message: '报销单{{name}}已批准，不能再修改。由财务标记为已付款。' },
             paid: { message: '报销单{{name}}已付款，不能再修改。' },
             delete: { message: '只有草稿状态的报销单可以删除。报销单{{name}}已经提交过。' },
+            delete_approved: { message: '报销单{{name}}已批准，不能删除：已批准或已付款的报销单会保留在记录中。' },
+            delete_paid: { message: '报销单{{name}}已付款，不能删除：已批准或已付款的报销单会保留在记录中。' },
           },
         },
       },
@@ -142,7 +181,7 @@ export const zhCN: TranslationData = {
         my_expenses: {
           label: '我的费用',
           bulkActions: {
-            delete: { label: '删除', confirmLabel: '删除', confirmText: '确定要永久删除 {{count}} 笔费用吗？此操作无法撤销。' },
+            delete: { label: '删除', confirmLabel: '删除', confirmText: '确定要删除 {{count}} 笔费用吗？删除的记录会进入回收站，管理员可以在那里恢复。' },
           },
         },
       },
@@ -153,12 +192,13 @@ export const zhCN: TranslationData = {
         expense_status_progression: { message: '不允许这样更改状态。费用跟随它的报销单：草稿 → 已提交 → 已批准或已驳回；报销单撤回或退回修改时，费用回到草稿。' },
       },
       _actions: {
-        submit_for_reimbursement: { label: '提交报销', successMessage: '已提交报销，可以在「我的报销单」中查看进度。' },
+        submit_for_reimbursement: { label: '提交报销', successMessage: '已提交报销，可以在「我的报销单」中查看进度。', refusals: submitRefusals },
         submit_trip_for_reimbursement: {
           label: '按出差申请报销',
           description: '把这些费用报销到你的一张已批准的出差申请下。',
           submitText: '提交',
           successMessage: '已按出差申请提交报销，可以在「我的报销单」中查看进度。',
+          refusals: submitRefusals,
           params: {
             crm_expense_request: { label: '出差申请', helpText: '这些费用是在哪一次已批准的出差中花的。' },
           },
@@ -221,6 +261,12 @@ export const zhCN: TranslationData = {
           params: {
             payment_date: { label: '付款日期' },
             payment_reference: { label: '付款参考号' },
+          },
+          refusals: {
+            FORBIDDEN: { message: '报销单获批准后，只有财务可以把它标记为已付款。' },
+            VALIDATION_FAILED: { message: '请打开报销单，再标记为已付款。' },
+            RECORD_NOT_FOUND: { message: '这张报销单已不存在。' },
+            CONFLICT: { message: '只有已批准的报销单可以标记为已付款。报销单{{name}}不是已批准状态。' },
           },
         },
       },
@@ -375,12 +421,6 @@ export const zhCN: TranslationData = {
     },
     expense_request_approval: {
       label: '出差申请审批',
-      approvals: {
-        approver_review: { label: '上级审核' },
-      },
-    },
-    expense_request_approval_on_create: {
-      label: '出差申请审批（创建时）',
       approvals: {
         approver_review: { label: '上级审核' },
       },

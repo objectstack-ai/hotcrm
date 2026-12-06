@@ -6,8 +6,25 @@ import type { HookApi } from '../../sales/objects/_hook-api';
 /**
  * A task's own rules, before it is written (hotcrm#2545):
  *
- *   - **Completed is 100 %.** A task saved as Completed has its Percent
- *     Complete set to 100, so the project's progress counts it as done.
+ *   - **The percentage agrees with the status, on every write (hotcrm#2791).**
+ *     A Completed task reads 100 % and a Not Started task 0 %, whichever field
+ *     the save names: a save of the percentage alone (a Gantt drag, an inline
+ *     edit) on such a task is corrected back, not refused, and the save's
+ *     answer carries the corrected figure. In between (In Progress, On Hold,
+ *     Cancelled) the owner's own figure stands. The percentage does not move
+ *     the status: 100 % on an In Progress task leaves it In Progress.
+ *   - **The 100 leaves with Completed (hotcrm#2768).** That 100 is written by
+ *     this hook, not estimated by the task's owner, so a task moved out of
+ *     Completed goes back to 0 %. A save that changes the percentage together
+ *     with the status keeps the percentage it gives (unless the new status is
+ *     Not Started); the stored figure sent back unchanged (a form posting every
+ *     field) is not a percentage given. The estimate from before Completed is
+ *     not restored automatically (field history still shows it). A Completed
+ *     task stored at a figure other than 100 (a row from before hotcrm#2545)
+ *     keeps it when it is moved out of Completed.
+ *   - **A predicate update corrects only what its payload decides.** Moving
+ *     tasks to Completed or Not Started sets every row alike; a correction
+ *     that depends on a row's stored status stands down there (see below).
  *   - **The tree stays inside the project, with no loop.** The parent task
  *     must be another task of the same project, and not one of the task's own
  *     subtasks (that would make the tree a loop the Gantt cannot draw).
@@ -33,7 +50,7 @@ const projectTaskRules: Hook = {
       },
     },
   },
-  description: 'Set a completed task to 100 %, and keep its parent and predecessors inside the same project with no loop.',
+  description: 'Keep Percent Complete at 100 % on a Completed task and 0 % on a Not Started one, set a task moved out of Completed back to 0 %, and keep its parent and predecessors inside the same project with no loop.',
   handler: async (ctx: HookContext) => {
     // The refusal envelope (#1075). Mirrored from `src/sales/objects/_refusal.ts` because a
     // lowered body has no module scope and `extractHookBody` THROWS on an
@@ -68,7 +85,34 @@ const projectTaskRules: Hook = {
     const previous = (ctx.previous ?? {}) as Record<string, unknown>;
     const pick = (key: string): unknown => (key in input ? input[key] : previous[key]);
 
-    if ('status' in input && input.status === 'completed') input.percent_complete = 100;
+    // D3 stand-down: a predicate update (`multi: true` + `where`) hands every
+    // matched row ONE shared payload, so a figure decided on this row's
+    // `ctx.previous` would be seen by the next row as a percentage given, and
+    // the engine refuses the diverging key set (MULTI_UPDATE_HOOK_KEY_DIVERGENCE).
+    // Full account: `src/sales/objects/forecast.hook.ts`. Every writer of a
+    // task in this app saves by id, so the correction still happens there. The
+    // `ctx.event` half matters: a batch insert also reports `per-row`. A figure
+    // decided by the payload's own status is the same for every row and stays.
+    const sharedPayload = ctx.event === 'beforeUpdate' && ctx.dispatch?.mode === 'per-row';
+    const figure = (v: unknown): number | null => (v == null || v === '' ? null : Number(v));
+    const stored = figure(previous.percent_complete);
+
+    if ('status' in input && input.status === 'completed') {
+      input.percent_complete = 100;
+    } else if ('status' in input && input.status === 'not_started') {
+      input.percent_complete = 0;
+    } else if (!sharedPayload && 'status' in input && previous.status === 'completed') {
+      const given = 'percent_complete' in input && figure(input.percent_complete) !== stored;
+      // Only the 100 this hook wrote is taken back. A Completed task stored at
+      // another figure (a row from before hotcrm#2545) holds the owner's own
+      // number, so it is left as it is, also when a form sends it back.
+      if (stored === 100 && !given) input.percent_complete = 0;
+    } else if (!sharedPayload && !('status' in input)) {
+      // A save that does not name the status: the stored one decides.
+      const ends: Record<string, number> = { completed: 100, not_started: 0 };
+      const end = typeof previous.status === 'string' ? ends[previous.status] : undefined;
+      if (end !== undefined && figure(pick('percent_complete')) !== end) input.percent_complete = end;
+    }
 
     const selfId = refId(previous.id);
     const projectId = refId(pick('crm_project'));

@@ -104,7 +104,7 @@ export const createHotCrmAppStack = (
     manifest: {
       id: 'app.objectstack.hotcrm',
       namespace: 'crm',
-      version: '6.6.0',
+      version: '7.1.0',
       type: 'app',
       name: 'HotCRM',
       description: 'Leads, orders, projects, cash and expenses in one open-source business system. Six apps: Sales, Service, Marketing, Order to Cash, Project Delivery and Expenses. Order to Cash tracks orders, invoices and payments, and is not an accounting ledger. Change it with AI when your business changes. Let your own AI agents work in it with each user\'s permissions.',
@@ -120,7 +120,12 @@ export const createHotCrmAppStack = (
       // rc.3) moved the manifest and left this line behind (#728). Every package
       // of this artifact states the same protocol; `src/service/index.ts`
       // repeats it for the same reason.
-      engines: { protocol: '^18.6.0' },
+      //
+      // The range equals the installed pin again (maintainer, PR #2948,
+      // 「改成 ^19.0.0-next.5」): the lag #2860 recorded, `^19.0.0-next.2` beside
+      // a newer install, ended with #2943, and a host must run 19.0.0-next.5 or
+      // later to load this release.
+      engines: { protocol: '^19.0.0-next.5' },
 
       /**
        * The app package's entries in the four module apps (#2417, #2465,

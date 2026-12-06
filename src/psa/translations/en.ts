@@ -85,6 +85,16 @@ export const en: TranslationData = {
           label: 'Approved to Bill',
           help: 'Approved billable hours at their bill rate, plus approved billable expenses. Order to Cash invoices it.',
         },
+        billed_labor_amount: { label: 'Billed Labor' },
+        billed_expense_amount: { label: 'Billed Expenses' },
+        billed_amount: {
+          label: 'Billed',
+          help: 'The part of Approved to Bill that Prepare Billing has put on payment plan steps. Invoices and payments are recorded on each step.',
+        },
+        unbilled_amount: {
+          label: 'Not Yet Billed',
+          help: 'Approved to Bill minus Billed: the approved billable time and expenses the next Prepare Billing can take.',
+        },
         actual_cost: { label: 'Actual Cost' },
         cost_variance: { label: 'Budget Remaining' },
         budget_consumed_percent: { label: 'Budget Used %' },
@@ -124,6 +134,34 @@ export const en: TranslationData = {
       _validations: {
         project_planned_dates: { message: 'Planned End must be on or after Planned Start.' },
         project_status_progression: { message: 'This status change is not allowed. A project moves Draft → In Approval → Approved → Active → Completed → Closed; Active and On Hold switch back and forth, a rejected project goes back to Draft, and an open project can be Cancelled.' },
+      },
+      // Prepare Billing (hotcrm#2621).
+      _actions: {
+        prepare_billing: {
+          label: 'Prepare Billing',
+          description: 'Put the approved billable time and expenses up to a date on a new payment plan step of this project\'s order or contract.',
+          submitText: 'Prepare',
+          successMessage: 'Billing prepared for {{ record.name }}: a new payment plan step holds the approved billable time and expenses.',
+          params: {
+            through_date: { label: 'Bill Up To', helpText: 'Approved billable time and expenses dated up to this day are billed.' },
+          },
+          refusals: {
+            FORBIDDEN: { message: 'Only the project\'s manager, a project director, the PMO or an administrator prepares billing.' },
+            RECORD_NOT_FOUND: { message: 'This project no longer exists.' },
+            VALIDATION_FAILED: {
+              message: 'Nothing was billed.',
+              reasons: {
+                no_date: { message: 'Choose the date to bill up to.' },
+                non_billable: { message: 'This project is Non-billable, so it is not billed.' },
+                no_source: { message: 'Link this project to its order or its contract first: the billing step goes on that order\'s or contract\'s payment plan.' },
+                o2c_off: { message: 'Order to Cash is turned off, so there is no payment plan to bill on. Ask an administrator to turn it on.' },
+                order_cancelled: { message: 'This project\'s order is Cancelled, so nothing more is billed on it. Link the project to its current order, then prepare billing again.' },
+                nothing_to_bill: { message: 'There is no approved billable time or expense up to {{through}} that is not billed yet.' },
+              },
+            },
+            CONFLICT: { message: 'Billing could not be prepared, and nothing was billed: no payment plan step was kept and no time or expense was marked as billed. Try again.' },
+          },
+        },
       },
     },
     crm_project_task: {
@@ -169,7 +207,7 @@ export const en: TranslationData = {
         },
         percent_complete: {
           label: 'Percent Complete',
-          help: 'How far along the task is. Set to 100 when the task is Completed.',
+          help: 'How far along the task is. Always 100 on a Completed task and 0 on a Not Started one; in between, the figure you give. Moving a task out of Completed sets it back to 0.',
         },
         actual_hours: { label: 'Actual Hours' },
       },
@@ -435,6 +473,10 @@ export const en: TranslationData = {
         cost_amount: { label: 'Cost' },
         bill_rate: { label: 'Bill Rate (per hour)' },
         bill_amount: { label: 'Amount to Bill' },
+        crm_billing_milestone: {
+          label: 'Billed On',
+          help: 'The payment plan step these hours were billed on, filled in by Prepare Billing on the project.',
+        },
       },
       _views: {
         all_time_entries: { label: 'All Time Entries' },
@@ -446,15 +488,33 @@ export const en: TranslationData = {
         rates: { label: 'Cost and Billing' },
       },
     },
+    // The Project field it contributes to Order to Cash's plan step (hotcrm#2621).
+    crm_billing_milestone: {
+      fields: {
+        crm_project: { label: 'Project', help: 'The project this step bills. Prepare Billing fills it on the step it makes.' },
+      },
+    },
     // The Project field it contributes to the expense module's objects (hotcrm#2556, hotcrm#2581).
     crm_expense: {
       fields: {
         crm_project: { label: 'Project' },
+        crm_billing_milestone: { label: 'Billed On', help: 'The payment plan step this expense was billed on, filled in by Prepare Billing on the project.' },
       },
     },
     crm_expense_report: {
       fields: {
         crm_project: { label: 'Project' },
+      },
+      // The refusals of a submission on a Closed, Cancelled or locked project
+      // (hotcrm#2764). Each rule is a `conditional`; the `_check` rule inside
+      // it is the one whose message is shown, and both carry the same text.
+      _validations: {
+        expense_report_project_closed: { message: "This report's project is Closed and takes no expenses, so the report cannot be submitted. Delete the report, move its expenses to an open project, and submit them again." },
+        expense_report_project_closed_check: { message: "This report's project is Closed and takes no expenses, so the report cannot be submitted. Delete the report, move its expenses to an open project, and submit them again." },
+        expense_report_project_cancelled: { message: "This report's project is Cancelled and takes no expenses, so the report cannot be submitted. Delete the report, move its expenses to an open project, and submit them again." },
+        expense_report_project_cancelled_check: { message: "This report's project is Cancelled and takes no expenses, so the report cannot be submitted. Delete the report, move its expenses to an open project, and submit them again." },
+        expense_report_project_locked: { message: "This report's project is locked for time and expenses, so the report cannot be submitted. Keep it as a draft, and submit it again once the project manager unticks Lock Time and Expenses on the project." },
+        expense_report_project_locked_check: { message: "This report's project is locked for time and expenses, so the report cannot be submitted. Keep it as a draft, and submit it again once the project manager unticks Lock Time and Expenses on the project." },
       },
     },
     crm_expense_request: {
@@ -483,10 +543,6 @@ export const en: TranslationData = {
       label: 'Timesheet Approval',
       approvals: { approver_review: { label: 'Project Manager Review' } },
     },
-    timesheet_approval_on_create: {
-      label: 'Timesheet Approval (on create)',
-      approvals: { approver_review: { label: 'Project Manager Review' } },
-    },
     project_budget_alert: { label: 'Project Budget Alert' },
     expense_report_project_approval: {
       label: 'Project Expense Report Approval',
@@ -500,19 +556,6 @@ export const en: TranslationData = {
       approvals: {
         approver_review: { label: 'Project Manager Review' },
       },
-    },
-    expense_request_project_approval_on_create: {
-      label: 'Project Travel Request Approval (on create)',
-      approvals: {
-        approver_review: { label: 'Project Manager Review' },
-      },
-    },
-  },
-  pages: {
-    // The project's record page (#2545).
-    project_detail_page: {
-      label: 'Project Detail',
-      description: 'The project\'s record page: the synthesized layout, with the project\'s task plan on a Gantt in the Overview tab.',
     },
   },
   apps: {
@@ -571,6 +614,10 @@ export const en: TranslationData = {
         billable_labor_sum: { label: 'Billable Labor' },
         billable_expense_sum: { label: 'Billable Expenses' },
         approved_to_bill_sum: { label: 'Approved to Bill' },
+        billed_labor_sum: { label: 'Billed Labor' },
+        billed_expense_sum: { label: 'Billed Expenses' },
+        billed_sum: { label: 'Billed' },
+        unbilled_sum: { label: 'Not Yet Billed' },
       },
     },
     time_utilization: {
@@ -614,6 +661,10 @@ export const en: TranslationData = {
         projects_by_status: { title: 'Projects by Status', description: 'Every project, from Draft to Closed' },
         hours_by_week: { title: 'Approved Hours by Week', description: 'Hours on approved timesheets, and the billable part of them' },
         billable_share_by_person: { title: 'Billable Share by Person', description: 'Approved hours per person and the share billed to customers' },
+        approved_to_bill: { title: 'Approved to Bill', description: 'Approved billable time and expenses, every project' },
+        billed: { title: 'Billed', description: 'Put on payment plan steps by Prepare Billing' },
+        not_yet_billed: { title: 'Not Yet Billed', description: 'Approved to Bill minus Billed: what the next billing runs can take' },
+        billing_by_project: { title: 'Billing by Project', description: 'Approved to Bill, Billed and Not Yet Billed per project with something left to bill, the most first' },
       },
     },
   },

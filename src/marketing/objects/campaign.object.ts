@@ -12,6 +12,10 @@ export const Campaign = ObjectSchema.create({
   label: 'Campaign',
   pluralLabel: 'Campaigns',
   icon: 'megaphone',
+  color: 'pink',
+  // The record header draws one button (#2720 item 3): Enroll Members. Every
+  // other action of the campaign is in the header's ⋯ menu.
+  actionLayout: { record: { pinned: ['enroll_leads'] } },
   description: 'Marketing campaigns and initiatives',
 
   // ADR-0090 D1/D7: OWD is an authored decision. Campaign catalog is org-visible; only owners edit.
@@ -238,6 +242,13 @@ export const Campaign = ObjectSchema.create({
     response_rate: Field.formula({
       group: 'metrics',
       label: 'Response Rate %',
+      // A percentage in percentage points (docs/developers/number-formats.md,
+      // ruling B on hotcrm#2910): the expression keeps `* 100`, and `max: 100`
+      // tells the platform the value is points, so the API still reads 25 and
+      // the console `25.00%`. A rate, not progress: no bar.
+      returnType: 'percent',
+      max: 100,
+      percentDisplay: 'plain',
       expression: F`coalesce(record.num_sent, 0) > 0 ? (coalesce(record.num_responses, 0) * 100.0) / record.num_sent : 0.0`,
       scale: 2,
     }),
@@ -245,6 +256,12 @@ export const Campaign = ObjectSchema.create({
     roi: Field.formula({
       group: 'budget',
       label: 'ROI %',
+      // Percentage points, as Response Rate % is. `max` bounds nothing on a
+      // formula: ROI reads 250 on a campaign that returned 3.5x its cost, and
+      // goes negative on a loss, so it is drawn plain, without a bar.
+      returnType: 'percent',
+      max: 100,
+      percentDisplay: 'plain',
       expression: F`coalesce(record.actual_cost, 0) > 0 ? ((coalesce(record.actual_revenue, 0) - record.actual_cost) * 100.0) / record.actual_cost : 0.0`,
       scale: 2,
     }),

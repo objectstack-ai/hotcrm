@@ -19,17 +19,34 @@ automatically, from the moment it is created to the moment it is converted.
 ## New leads route themselves
 
 When a lead is created, HotCRM scores its urgency and sets a follow-up deadline
-automatically:
+automatically, in the lead's **Next Follow-up Date**:
 
 | Lead Score | Follow-up SLA | What happens |
 |---|---|---|
-| **Hot** — 4★ or higher | **1 day** | The owner is alerted to *follow up within 24h*. |
-| Everything else | **3 days** | The owner gets a standard follow-up deadline. |
+| **Hot** — at or above the hot-lead score | The short, hot-lead deadline | The owner is alerted to follow up quickly. |
+| Everything else | The standard, longer deadline | The owner gets a standard follow-up deadline. |
+
+The hot-lead score, and how many days each deadline gives, are set on the
+**New Lead Routing & SLA** flow, and the date the deadline lands on is shown on
+the lead.
 
 **Lead Score** is the 1–5 star field on each lead (shown as *Lead Score* in the
-UI). A score of 4★ or more marks the lead "hot" and triggers the 1-day SLA.
+UI). A score at or above the hot-lead score set on that flow marks the lead
+"hot" and triggers the hot-lead deadline.
 Leave it blank on a new lead and HotCRM fills it from the email domain, phone,
-job title, industry and company size; a score you type stands.
+job title, industry and company size; a score you type stands. The stars it adds:
+
+| What the lead carries | Stars added |
+|---|---|
+| A business email address (not gmail, yahoo, hotmail, outlook, qq or 163) | +1 |
+| A phone or a mobile number | +0.5 |
+| A senior job title: chief officer (CEO, CTO, …), founder, VP, director or head of, in English, Chinese, Japanese or Spanish (总监, 总经理, 部長, directora, …) | +1.5 |
+| Industry Technology, Finance or Healthcare | +1 |
+| 200 employees or more | +0.5 |
+| Annual revenue of 10 million or more | +0.5 |
+
+The total is kept between 1 and 5 and rounded to a whole star, and it is worked
+out once, when the lead is created.
 
 A lead submitted through a web-to-lead form arrives with nobody behind it, so
 it is **auto-assigned to the sales rep with the fewest unconverted leads**
@@ -50,23 +67,10 @@ the app treats as normal; a move off them (say, a qualified lead set back to
 New) still saves, and the app only logs a warning. **Converted** is the one
 status nobody sets by hand — only **Convert** sets it.
 
-```mermaid
-stateDiagram-v2
-  state "New" as new
-  state "Contacted" as contacted
-  state "Qualified" as qualified
-  state "Unqualified" as unqualified
-  state "Converted" as converted
-  new --> contacted
-  new --> qualified
-  new --> unqualified
-  new --> converted
-  contacted --> qualified
-  contacted --> unqualified
-  contacted --> converted
-  qualified --> converted
-  qualified --> unqualified
-  unqualified --> new
+```metadata
+type: state_machine
+object: crm_lead
+name: lead_status_progression
 ```
 
 - **Contacted happens on its own.** The first call, meeting or email you log
@@ -74,7 +78,8 @@ stateDiagram-v2
   lead at any other status keeps it.
 - **Qualified needs a reason.** Use **Qualify Lead** on the lead's page: it
   asks for the **Need Type** and the **Estimated Amount**, and both are
-  required. Setting Qualified any other way (the edit form, the status bar,
+  required. A value the lead already has is filled in for you: keep it or
+  change it. Setting Qualified any other way (the edit form, the status bar,
   an import or the API) is refused while either is empty. The amount is what
   conversion offers as the opportunity's amount.
 - **Click the status bar to move a lead.** Click a status, confirm, and the

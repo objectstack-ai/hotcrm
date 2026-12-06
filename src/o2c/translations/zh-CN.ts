@@ -8,6 +8,13 @@ import type { TranslationData } from '@objectstack/spec/system';
  * package's pack: `./index.ts`.
  */
 export const zhCN: TranslationData = {
+  // This package's name and description on Setup's package list (`packages.MANIFEST_ID`).
+  packages: {
+    'app.objectstack.hotcrm.o2c': {
+      name: 'HotCRM 订单与回款',
+      description: 'HotCRM 订单与回款模块——合同上的回款计划、发票和回款状态。',
+    },
+  },
   hooks: {
     payment_plan_step_stamp: {
       refusals: {
@@ -15,6 +22,8 @@ export const zhCN: TranslationData = {
           message: '这张发票属于另一个客户。请选择这笔回款所属客户的发票。',
           reasons: {
             named: { message: '{{invoice}}属于另一个客户。请选择这笔回款所属客户的发票。' },
+            milestone_named: { message: '{{milestone}}属于另一个客户。请选择这笔回款所属客户的回款计划。' },
+            invoice_milestone: { message: '{{invoice}}计入的回款计划{{milestone}}属于另一个客户。请更正这张发票的回款计划，或选择另一张发票。' },
           },
         },
       },
@@ -45,6 +54,21 @@ export const zhCN: TranslationData = {
         },
       },
     },
+    invoice_number_unique: {
+      refusals: {
+        DUPLICATE_VALUE: { message: '发票 {{ number }} 已开给 {{ account }}。请打开那张发票；要重新使用这个号码，先把它作废。' },
+      },
+    },
+    invoice_plan_step_guard: {
+      refusals: {
+        VALIDATION_FAILED: {
+          message: '这个回款计划属于另一个客户。请选择这张发票所属客户的回款计划。',
+          reasons: {
+            milestone_named: { message: '{{milestone}}属于另一个客户。请选择这张发票所属客户的回款计划。' },
+          },
+        },
+      },
+    },
     payment_row_stamp: {
       refusals: {
         VALIDATION_FAILED: {
@@ -61,9 +85,9 @@ export const zhCN: TranslationData = {
   },
   objects: {
     crm_billing_milestone: {
-      label: '回款节点',
-      pluralLabel: '回款节点',
-      description: '客户回款计划中的一步，按订单或合同制定：应收多少、何时收，以及其中已开票和已回款的金额',
+      label: '回款计划',
+      pluralLabel: '回款计划',
+      description: '客户回款计划中的一步，按订单或合同制定：应收多少、何时收，以及其中已回款的金额',
       _validations: {
         billing_milestone_source: { message: '请选择这个节点所属的订单或合同。' },
       },
@@ -91,8 +115,14 @@ export const zhCN: TranslationData = {
           label: '验收日期',
           help: '按验收付款的节点：客户签字验收的日期。',
         },
-        invoiced_amount: {
-          label: '已开票',
+        origin: {
+          label: '创建方式',
+          help: '这一步是怎么来的：手工填写、订单确认时自动生成，或为已交付的工作开票时生成。',
+          options: {
+            manual: '手工',
+            order_confirmation: '订单确认',
+            billing: '开票',
+          },
         },
         received_amount: {
           label: '已回款',
@@ -106,15 +136,18 @@ export const zhCN: TranslationData = {
       },
       _views: {
         all_billing_milestones: {
-          label: '全部回款节点',
+          label: '全部回款计划',
         },
         planned_this_month: {
           label: '本月计划回款',
         },
+        overdue_billing_milestones: {
+          label: '逾期回款计划',
+        },
       },
       _sections: {
         basic: {
-          label: '回款节点',
+          label: '回款计划',
         },
         plan: {
           label: '计划',
@@ -127,7 +160,10 @@ export const zhCN: TranslationData = {
     crm_invoice: {
       label: '发票',
       pluralLabel: '发票',
-      description: '财务开给客户的发票，以及其中已付的金额',
+      description: '财务开给客户的发票，挂在订单或合同上',
+      _validations: {
+        invoice_due_not_before_issue: { message: '到期日（{{ record.due_date | date:iso }}）早于开票日期（{{ record.issue_date | date:iso }}）。请填写开票日期当天或之后的到期日。' },
+      },
       fields: {
         invoice_number: {
           label: '发票号码',
@@ -140,7 +176,7 @@ export const zhCN: TranslationData = {
           label: '合同',
         },
         crm_billing_milestone: {
-          label: '回款节点',
+          label: '回款计划',
         },
         crm_account: {
           label: '客户',
@@ -196,16 +232,10 @@ export const zhCN: TranslationData = {
         all_invoices: {
           label: '全部发票',
         },
-        overdue_invoices: {
-          label: '逾期发票',
-        },
       },
       _sections: {
         basic: {
           label: '发票',
-        },
-        amounts: {
-          label: '金额',
         },
         source: {
           label: '来源',
@@ -215,7 +245,10 @@ export const zhCN: TranslationData = {
     crm_payment: {
       label: '回款',
       pluralLabel: '回款',
-      description: '客户付来的款项：对应发票、回款节点、订单、合同，或暂时都不对应',
+      description: '客户付来的款项：对应回款计划、订单、合同，或暂时都不对应',
+      _validations: {
+        payment_amount_above_zero: { message: '回款的金额必须大于 0。' },
+      },
       fields: {
         payment_number: {
           label: '回款编号',
@@ -230,7 +263,7 @@ export const zhCN: TranslationData = {
           label: '发票',
         },
         crm_billing_milestone: {
-          label: '回款节点',
+          label: '回款计划',
         },
         crm_account: {
           label: '客户',
@@ -280,6 +313,11 @@ export const zhCN: TranslationData = {
     // The order's figures, added by this package through `objectExtensions`
     // (hotcrm#2560).
     crm_sales_order: {
+      // The rules this package adds to the order (hotcrm#2827).
+      _validations: {
+        reconfirm_total_below_received: { message: '本订单的总金额低于已回款金额（已回款）。请先处理多收的款项或发票，再确认订单。' },
+        reconfirm_total_below_invoiced: { message: '本订单的总金额低于已开票金额（已开票）。请先作废或更正发票，再确认订单。' },
+      },
       fields: {
         planned_amount: {
           label: '计划回款',
@@ -292,6 +330,18 @@ export const zhCN: TranslationData = {
         received_amount: {
           label: '已回款',
           help: '已收到回款的金额合计。',
+        },
+        unpaid_amount: {
+          label: '未回款',
+          help: '总金额（已取消的订单为 0）减去已回款，不低于 0。',
+        },
+        uninvoiced_amount: {
+          label: '未开票',
+          help: '总金额（已取消的订单为 0）减去已开票（已开具的发票），不低于 0。',
+        },
+        plan_differs: {
+          label: '回款计划与订单金额不符',
+          help: '回款计划的合计不等于订单总价。请修改、拆分或新增回款计划，使合计等于订单金额。',
         },
       },
     },
@@ -311,9 +361,16 @@ export const zhCN: TranslationData = {
           label: '已回款',
           help: '已收到回款的金额合计。',
         },
-        receivable_balance: {
-          label: '应收余额',
-          help: '客户在未结清发票上仍欠的金额：已开具发票的未付金额之和。尚未对应到发票的回款只计入已回款。',
+        unpaid_amount: {
+          label: '未回款',
+          help: '合同有订单时为订单金额，没有订单时为合同金额，减去已回款，不低于 0。',
+        },
+        uninvoiced_amount: {
+          label: '未开票',
+          help: '合同有订单时为订单金额，没有订单时为合同金额，减去已开票（已开具的发票），不低于 0。',
+        },
+        order_count: {
+          label: '订单数',
         },
       },
     },
@@ -327,9 +384,25 @@ export const zhCN: TranslationData = {
           label: '已回款',
           help: '已收到回款的金额合计。',
         },
-        receivable_balance: {
-          label: '应收余额',
-          help: '客户在未结清发票上仍欠的金额：已开具发票的未付金额之和。尚未对应到发票的回款只计入已回款。',
+        unpaid_amount: {
+          label: '未回款',
+          help: '客户已确认和已完成的订单，以及没有订单的已签合同，各自还未收回的金额（各自金额减已回款，不低于 0）之和。',
+        },
+        uninvoiced_amount: {
+          label: '未开票',
+          help: '客户已确认和已完成的订单，以及没有订单的已签合同，各自还未开票的金额（各自金额减已开具发票，不低于 0）之和。',
+        },
+        unpaid_on_orders: {
+          label: '订单未回款',
+        },
+        unpaid_on_contracts: {
+          label: '合同未回款',
+        },
+        uninvoiced_on_orders: {
+          label: '订单未开票',
+        },
+        uninvoiced_on_contracts: {
+          label: '合同未开票',
         },
       },
     },
@@ -340,7 +413,7 @@ export const zhCN: TranslationData = {
     crm_enterprise: {
       navigation: {
         nav_billing_milestones: {
-          label: '回款节点',
+          label: '回款计划',
         },
         nav_help_o2c: {
           label: '订单与回款手册',
@@ -359,8 +432,8 @@ export const zhCN: TranslationData = {
         group_help: { label: '帮助' },
         nav_invoices: { label: '发票' },
         nav_payments: { label: '回款' },
-        nav_billing_milestones: { label: '回款节点' },
-        nav_overdue_invoices: { label: '逾期发票' },
+        nav_billing_milestones: { label: '回款计划' },
+        nav_overdue_billing_milestones: { label: '逾期回款计划' },
         nav_planned_this_month: { label: '本月计划回款' },
         nav_approval_requests: { label: '待我审批' },
         nav_help_o2c: { label: '订单与回款手册' },

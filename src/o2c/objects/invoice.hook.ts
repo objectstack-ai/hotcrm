@@ -19,9 +19,10 @@ const invoiceRowStamp: Hook = createO2cRowStamp('crm_invoice', 'invoice_row_stam
  *     `invoice_row_stamp` (priority 50) has already filled the contract from
  *     the order or the step, so an order under a contract reads the
  *     contract's terms first.
- *   - `open_amount` = amount − paid, never below 0, stored because the Overdue
- *     Invoices view filters on it (see the field), and `overpaid_amount` = paid
- *     − amount when the payments exceed the invoice, else 0 (#2513).
+ *   - `open_amount` = amount − paid, never below 0, and `overpaid_amount` =
+ *     paid − amount when the payments exceed the invoice, else 0 (#2513).
+ *     Hidden since the 2026-11-26 ruling (hotcrm#2806: an invoice is not set
+ *     against payments), and kept current on the rows entered before.
  *     `paid_amount` is a summary the engine recomputes by an UPDATE of this
  *     invoice when a payment is written, so that update passes through here
  *     too and both figures follow the payment. A cancelled invoice is open
@@ -85,4 +86,170 @@ const invoiceFigures: Hook = {
   },
 };
 
-export default [invoiceRowStamp, invoiceFigures];
+/**
+ * An invoice's plan step belongs to the invoice's account (hotcrm#2755). The
+ * form's picker lists every account's steps since the lookup lost its
+ * `dependsOn` (see the field), and an import or an API write could always name
+ * any step, so this rule is what keeps an invoice from counting toward one
+ * account's receivable and another account's plan.
+ *
+ * It judges a write that sets the step, or that moves the account under a step
+ * the invoice keeps, and reads the account as `invoice_row_stamp` (priority
+ * 50, before this hook) left it: stamped from the order or the contract when
+ * there is one. The refusal names the step, which is what the user chose.
+ */
+const invoicePlanStepGuard: Hook = {
+  name: 'invoice_plan_step_guard',
+  object: 'crm_invoice',
+  events: ['beforeInsert', 'beforeUpdate'],
+  priority: 90,
+  refusals: {
+    VALIDATION_FAILED: {
+      message: 'This payment plan belongs to another account. Choose a payment plan of this invoice\'s account.',
+      status: 400,
+      params: ['milestone'],
+      reasons: {
+        milestone_named: { message: '{{milestone}} belongs to another account. Choose a payment plan of this invoice\'s account.' },
+      },
+    },
+  },
+  description: 'Refuse an invoice whose payment plan belongs to another account.',
+  handler: async (ctx: HookContext) => {
+    // The refusal envelope (#1075). Mirrored from `src/sales/objects/_refusal.ts` because a
+    // lowered body has no module scope and `extractHookBody` THROWS on an
+    // import; `test/refusal-envelope.test.ts` pins every copy against it.
+    function refuse(
+      message: string,
+      code: string,
+      status: number,
+      userMessage: string = message,
+    ): Error {
+      const err = new Error(message) as Error & {
+        code: string;
+        status: number;
+        userMessage: string;
+      };
+      err.code = code;
+      err.status = status;
+      err.userMessage = userMessage;
+      return err;
+    }
+    function refId(value: unknown): string {
+      if (typeof value === 'string') return value;
+      if (value && typeof value === 'object' && typeof (value as Record<string, unknown>).id === 'string') {
+        return String((value as Record<string, unknown>).id);
+      }
+      return '';
+    }
+    const { input } = ctx;
+    const api = ctx.api as HookApi | undefined;
+    if (!input || !api) return;
+    const previous = (ctx.previous ?? {}) as Record<string, unknown>;
+    const stepId = refId('crm_billing_milestone' in input ? input.crm_billing_milestone : previous.crm_billing_milestone);
+    const accountId = ('crm_account' in input ? refId(input.crm_account) : '') || refId(previous.crm_account);
+    if (!stepId || !accountId) return;
+    // Only a write that can change the answer: the summary recompute and an
+    // edit of the amount pass through here too.
+    if (!('crm_billing_milestone' in input) && accountId === refId(previous.crm_account)) return;
+
+    const step = await api.object('crm_billing_milestone').findOne({
+      where: { id: stepId }, fields: ['id', 'name', 'crm_account'],
+    });
+    const owner = refId(step?.crm_account);
+    if (!owner || owner === accountId) return;
+    const named = typeof step?.name === 'string' && step.name !== '';
+    const name = named ? String(step?.name) : 'This payment plan';
+    throw Object.assign(refuse(
+      `${name} belongs to another account. Choose a payment plan of this invoice's account.`,
+      'VALIDATION_FAILED',
+      400,
+    ), named ? { reason: 'milestone_named', params: { milestone: name } } : {});
+  },
+};
+
+/**
+ * An Invoice Number is issued once per account (hotcrm#2830, the maintainer's
+ * ruling 「2830 直接派发」). Measured on `main` at `776e7b7`: a second invoice
+ * with the same number on the same account answered 201 at REST and at the
+ * import, and the account's Invoiced counted both.
+ *
+ * Refused: a write that leaves an `issued` invoice holding the number of
+ * another `issued` invoice of the same account (409 `DUPLICATE_VALUE`, naming
+ * the number and the account, declared in `refusals` so a zh-CN, ja-JP or
+ * es-ES caller reads it in their language). Allowed: the number of a
+ * `cancelled` invoice, which is how a number is issued again after a
+ * cancellation or a full credit at the source; and the same number on
+ * another account.
+ *
+ * A hook, not an index: "issued rows only" is a partial unique index, which
+ * the spec retired at protocol 17, and a plain unique index would refuse the
+ * cancelled number the ruling allows. So two creates racing past this read at
+ * once both land; the import writes row by row, so the race is two people
+ * saving the same number in the same moment.
+ *
+ * Judged on an insert, and on an edit that moves the number, the account or
+ * the status (an edit form re-sends every field, so a key carried unchanged
+ * moves nothing): a pair stored before this rule stays editable, and only a
+ * new duplicate is refused. It reads the account as `invoice_row_stamp`
+ * (priority 50, before this hook) left it, stamped from the order or the
+ * contract when the write names one.
+ */
+const invoiceNumberUnique: Hook = {
+  name: 'invoice_number_unique',
+  object: 'crm_invoice',
+  events: ['beforeInsert', 'beforeUpdate'],
+  priority: 95,
+  description: 'Refuse a second issued invoice with the same Invoice Number on the same account, naming both; a cancelled invoice\'s number may be issued again.',
+  refusals: {
+    DUPLICATE_VALUE: {
+      message: 'Invoice {{ number }} is already issued to {{ account }}. Open that invoice, or cancel it before issuing its number again.',
+      status: 409,
+      params: ['number', 'account'],
+    },
+  },
+  handler: async (ctx: HookContext) => {
+    function refId(value: unknown): string {
+      if (typeof value === 'string') return value;
+      if (value && typeof value === 'object' && typeof (value as Record<string, unknown>).id === 'string') {
+        return String((value as Record<string, unknown>).id);
+      }
+      return '';
+    }
+    const api = ctx.api as HookApi | undefined;
+    const input = ctx.input;
+    if (!api || !input) return;
+    const previous = (ctx.previous ?? {}) as Record<string, unknown>;
+    const text = (value: unknown): string => (typeof value === 'string' ? value : '');
+    if (ctx.event === 'beforeUpdate') {
+      const moves = ('invoice_number' in input && text(input.invoice_number) !== text(previous.invoice_number))
+        || ('crm_account' in input && refId(input.crm_account) !== refId(previous.crm_account))
+        || ('status' in input && input.status !== previous.status);
+      if (!moves) return;
+    }
+    const pick = (key: string): unknown => (key in input ? input[key] : previous[key]);
+    // An insert that names no status takes the field's default, Issued.
+    const status = pick('status') ?? 'issued';
+    const number = text(pick('invoice_number'));
+    const accountId = refId(pick('crm_account'));
+    if (status !== 'issued' || !number || !accountId) return;
+    const selfId = refId(previous.id ?? input.id);
+    const twins = (await api.object('crm_invoice').find({
+      where: { crm_account: accountId, invoice_number: number, status: 'issued' },
+      fields: ['id'],
+      top: 2,
+    })).filter((row) => refId(row.id) !== selfId);
+    if (twins.length === 0) return;
+
+    const account = await api.object('crm_account').findOne({ where: { id: accountId }, fields: ['id', 'name'] });
+    const name = typeof account?.name === 'string' && account.name !== '' ? account.name : 'this account';
+    const err = new Error(`Invoice ${number} is already issued to ${name}. Open that invoice, or cancel it before issuing its number again.`) as Error & {
+      code: string;
+      params: Record<string, string>;
+    };
+    err.code = 'DUPLICATE_VALUE';
+    err.params = { number, account: name };
+    throw err;
+  },
+};
+
+export default [invoiceRowStamp, invoicePlanStepGuard, invoiceNumberUnique, invoiceFigures];

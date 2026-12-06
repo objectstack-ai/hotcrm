@@ -1,6 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import type { TranslationData } from '@objectstack/spec/system';
+import { QUOTE_DISCOUNT_APPROVAL_PERCENT } from '../../sales/objects/_thresholds';
 
 /**
  * English (en) — the revenue module's own translations: every row whose
@@ -125,6 +126,13 @@ export const en: TranslationData = {
         subtotal: { label: 'Subtotal' },
         discount: { label: 'Discount %' },
         discount_amount: { label: 'Discount Amount' },
+        // Discount approval (#2751).
+        max_line_discount: { label: 'Highest Line Discount %', help: "The deepest discount on any of this quote's line items." },
+        discount_approval_status: {
+          label: 'Discount Approval',
+          options: { not_required: 'Not Required', pending: 'Pending', approved: 'Approved', rejected: 'Rejected' },
+        },
+        approved_discount: { label: 'Approved Discount %', help: 'The deepest discount a sales manager approved on this quote. A deeper one needs a new approval.' },
         tax: { label: 'Tax' },
         shipping_handling: { label: 'Shipping & Handling' },
         total_price: { label: 'Total Price' },
@@ -147,25 +155,22 @@ export const en: TranslationData = {
         terms: { label: 'Terms & Validity' },
         address: { label: 'Addresses' },
         system: { label: 'System' },
-        // Form section names on quote.view.ts (#1100). `quote_terms`, not
-        // `terms` — `terms` is already the fieldGroup key for "Terms & Validity".
+        // The print page's section (`quote_print.page.ts`).
         quote: { label: 'Quote' },
-        totals: { label: 'Totals' },
-        quote_terms: { label: 'Terms' },
-        addresses_and_notes: { label: 'Addresses & Notes' },
       },
       _actions: {
-        submit_quote_for_review: { label: 'Submit for Review', successMessage: 'Quote {{ record.name }} submitted for review.' },
+        submit_quote_for_review: { label: 'Submit for Review', successMessage: `Quote {{ record.name }} submitted for review. Only a discount above ${QUOTE_DISCOUNT_APPROVAL_PERCENT}% goes to a sales manager for approval; at or below it nobody else reviews the quote, so click Mark Presented when you send it.` },
         mark_quote_presented: { label: 'Mark Presented', successMessage: 'Quote {{ record.name }} marked as presented.' },
         accept_quote: {
           label: 'Accept',
-          confirmText: 'Accept this quote? It is frozen, its opportunity is closed as won and a contract is drafted.',
-          successMessage: 'Quote {{ record.name }} accepted.',
+          confirmText:
+            'Accepting needs the customer\'s signed copy: upload it to Signed Copy on this quote first, or Accept is refused. Accept this quote? It is frozen, its opportunity is closed as won and an order is created; if the sale needs a contract, draft it from the order. Where an administrator has switched on automatic contract drafting, a contract is drafted as well.',
+          successMessage: 'Quote {{ record.name }} accepted. Its order has been created: find it under Orders on this quote.',
         },
         reject_quote: { label: 'Reject', successMessage: 'Quote {{ record.name }} rejected. Revise it to make a new offer.' },
         revise_quote: { label: 'Revise', successMessage: 'Quote {{ record.name }} is back at Draft.' },
         // Print Quote (#2312).
-        print_quote: { label: 'Print Quote', successMessage: 'Quote PDF attached to the quote.' },
+        print_quote: { label: 'Print Quote', successMessage: 'Quote PDF downloaded.' },
       },
     },
     crm_opportunity_line_item: {
@@ -226,10 +231,6 @@ export const en: TranslationData = {
     },
   },
   pages: {
-    quote_detail_page: {
-      label: 'Quote Detail',
-      description: "The quote's record page: the synthesized layout, with no slot overridden.",
-    },
     quote_print_page: {
       label: 'Quote Document',
       description: 'The quote as a printable document: header, customer, line items, pricing and terms.',

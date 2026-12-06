@@ -24,6 +24,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
     pluralLabel: 'Contracts',
     fields: {
       contract_number: { label: 'Contract Number' },
+      name: { label: 'Contract Name' },
       crm_account: { label: 'Account' },
       crm_contact: { label: 'Primary Contact' },
       crm_opportunity: { label: 'Related Opportunity' },
@@ -68,10 +69,31 @@ export const commerce: Record<string, ObjectTranslationData> = {
       description: { label: 'Description' },
       automation_key: { label: 'Automation Key', help: 'Which automation drafted this contract. Written by that automation; never edit.' },
       billing_address: { label: 'Billing Address' },
+      // The contract's form, an order contract's amount and Change (#2804).
+      contract_form: {
+        label: 'Contract Form',
+        help: 'Order Contract: drafted from an order, its value is the order amount. Multi-Order Contract: one contract can carry several orders, and its value, typed by hand, is the cap. Other: no amount, such as an NDA.',
+        options: { order: 'Order Contract', framework: 'Multi-Order Contract', other: 'Other' },
+      },
+      crm_sales_order: { label: 'Source Order', help: 'The order this contract was drafted from.' },
+      order_amount: { label: 'Order Amount', help: 'The total of the confirmed and completed orders under this contract, tax included. Draft and cancelled orders do not count.' },
+      linked_order_amount: { label: 'Linked Order Amount', help: 'The total of the orders under this contract that are not cancelled, tax included. An order contract follows it while it is a draft.' },
+      order_amount_shown: { label: 'Order Amount', help: 'On an order contract, its order\'s amount. On a multi-order contract, the total of its confirmed and completed orders; draft and cancelled orders do not count. Tax included.' },
+      order_amount_differs: { label: 'Differs from the Order Amount', help: 'The contract value no longer equals the order\'s amount. Change, with Update from Order, takes the order\'s amount.' },
+      remaining_quota: { label: 'Remaining Quota', help: 'The contract value less the Order Amount (confirmed and completed orders). Below zero when the orders have gone over the contract value.' },
+      change_reason: { label: 'Change Reason', help: 'Why the contract was last changed. Written by Change.' },
+      change_amendment: { label: 'Signed Amendment', help: 'The amendment the customer signed for the last change. Written by Change.' },
+      change_new_value: { label: 'New Contract Value', help: 'Leave empty to keep the contract value.' },
+      change_new_end_date: { label: 'New End Date', help: 'Leave empty to keep the end date.' },
+      change_new_payment_terms: { label: 'New Payment Terms', help: 'Leave empty to keep the payment terms.' },
+      change_from_order: { label: 'Update from Order', help: 'Take the order\'s current amount as the contract value.' },
     },
     // Print Contract (#2317).
     _actions: {
-      print_contract: { label: 'Print Contract', successMessage: 'Contract PDF attached to the contract.' },
+      print_contract: { label: 'Print Contract', successMessage: 'Contract PDF downloaded.' },
+      // Change (#2804): one action per kind of contract.
+      change_contract: { label: 'Change', description: 'Changes the contract value, the end date or the payment terms of this activated contract. Leave a field empty to keep it.', successMessage: 'Contract {{ record.name }} changed.' },
+      change_order_contract: { label: 'Change', description: 'Changes the end date or the payment terms of this activated order contract, or takes the order\'s current amount. Leave a field empty to keep it.', successMessage: 'Contract {{ record.name }} changed.' },
     },
     _views: {
       all_contracts: { label: 'All Contracts' },
@@ -84,20 +106,37 @@ export const commerce: Record<string, ObjectTranslationData> = {
       parties: { label: 'Parties' },
       terms: { label: 'Terms & Dates' },
       value: { label: 'Contract Value' },
+      orders: { label: 'Order Totals' },
       status: { label: 'Status & Approval' },
       renewal: { label: 'Renewal' },
-      // Form section names on contract.view.ts (#1100). `contract_terms`,
-      // not `terms` — `terms` is already the fieldGroup key for "Terms & Dates".
-      contract_terms: { label: 'Terms' },
-      signing_and_documents: { label: 'Signing & Documents' },
-      notes: { label: 'Notes' },
+      change: { label: 'Last Change' },
     },
   },
   // The order and its lines (REQ-0010, hotcrm#2555).
   crm_sales_order: {
     // Draft Contract (#2558).
     _actions: {
-      draft_contract: { label: 'Draft Contract' },
+      // Asks first (hotcrm#2914).
+      draft_contract: {
+        label: 'Draft Contract',
+        confirmText: 'Draft a contract from order {{ record.order_number }}? Its amount is taken from the order total.',
+      },
+      // Confirm / Complete / Cancel Order (#2716).
+      confirm_sales_order: {
+        label: 'Confirm Order',
+        confirmText: 'Confirm this order? Its lines and its amount are then locked: to change them, the order has to go back to Draft.',
+        successMessage: 'Order {{ record.name }} confirmed.',
+      },
+      complete_sales_order: {
+        label: 'Complete Order',
+        confirmText: 'Complete this order? A completed order is final: its status and its lines can no longer change.',
+        successMessage: 'Order {{ record.name }} completed.',
+      },
+      cancel_sales_order: {
+        label: 'Cancel Order',
+        confirmText: 'Cancel this order? A cancelled order is final: it cannot be reopened, and its lines can no longer change. Its payment plan is trimmed: steps with nothing received are deleted, and a partly received step is lowered to what was received.',
+        successMessage: 'Order {{ record.name }} cancelled.',
+      },
     },
     label: 'Order',
     pluralLabel: 'Orders',
@@ -112,7 +151,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       crm_contract: { label: 'Contract' },
       customer_po_number: { label: 'Customer PO Number', help: "The number on the customer's own purchase order, as they will quote it." },
       description: { label: 'Description' },
-      subtotal: { label: 'Subtotal' },
+      subtotal: { label: 'Subtotal', help: 'The sum of the order\'s lines. Typed only on an order with no lines. Locked once the order is confirmed, as are the discount, tax and shipping.' },
       discount: { label: 'Discount %' },
       discount_amount: { label: 'Discount Amount' },
       tax: { label: 'Tax' },

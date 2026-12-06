@@ -97,7 +97,7 @@ export const customer: Record<string, ObjectTranslationData> = {
           delete: {
             label: '删除',
             confirmLabel: '删除',
-            confirmText: '确定要永久删除 {{count}} 个客户吗？此操作无法撤销。',
+            confirmText: '确定要删除 {{count}} 个客户吗？删除的记录会进入回收站，管理员可以在那里恢复。',
           },
           transfer_owner: {
             label: '转移负责人',
@@ -133,10 +133,6 @@ export const customer: Record<string, ObjectTranslationData> = {
       ownership: { label: '归属与状态' },
       branding: { label: '品牌' },
       system: { label: '系统' },
-      // account.view.ts 表单区块名称 (#1100)
-      profile: { label: '资料' },
-      customer_success: { label: '客户成功' },
-      locations: { label: '地址信息' },
       description: { label: '描述' },
     },
     _actions: { ...activityActions },
@@ -194,7 +190,7 @@ export const customer: Record<string, ObjectTranslationData> = {
       mailing_address: { label: '邮寄地址' },
       lead_source: { label: '线索来源' },
       do_not_call: { label: '禁止致电' },
-      email_opt_out: { label: '拒绝邮件' },
+      email_opt_out: { label: '拒收邮件' },
       last_contacted_date: { label: '最近联系时间' },
       avatar: { label: '头像' },
     },
@@ -235,9 +231,6 @@ export const customer: Record<string, ObjectTranslationData> = {
       mailing_address: { label: '邮寄地址' },
       additional: { label: '附加信息' },
       preferences: { label: '沟通偏好' },
-      // contact.view.ts 表单区块名称 (#1100)
-      contact_details: { label: '联系信息' },
-      comm_preferences: { label: '偏好设置' },
     },
   },
 };

@@ -12,10 +12,15 @@ export const Product = ObjectSchema.create({
   label: 'Product',
   pluralLabel: 'Products',
   icon: 'box',
+  color: 'teal',
   description: 'Products and services offered by the company',
 
   // ADR-0090 D1/D7: OWD is an authored decision. Product catalog is org-visible; only owners edit.
   sharingModel: 'public_read',
+  // No Change Owner (#2697): a product is reference data, so its owner holds
+  // no work to hand on. Whether reference data should carry an owner at all
+  // (`ownership`) is a separate question.
+  userActions: { transfer: false },
   // The record title is the name alone (#2369 row 10, ruling A): `product_code`
   // is a list column and leads `highlightFields`, so the lookup picker shows
   // it under the name. Names may repeat, so an import cell that must name one

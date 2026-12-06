@@ -21,6 +21,13 @@ import { CONTRACT_DRAFT_NODE_IDS } from '../../flows/_contract-draft';
  * how many namespaces can ever arrive.
  */
 export const appSurface: Omit<TranslationData, 'objects'> = {
+  // This package's name and description on Setup's package list (`packages.MANIFEST_ID`).
+  packages: {
+    'app.objectstack.hotcrm': {
+      name: 'HotCRM',
+      description: 'Clientes potenciales, pedidos, proyectos, cobros y gastos en un único sistema de gestión de código abierto. Seis aplicaciones: Ventas, Servicio, Marketing, Del pedido al cobro, Entrega de proyectos y Gastos. Del pedido al cobro sigue pedidos, facturas y cobros, y no es un libro contable. Cámbielo con IA cuando cambie su negocio. Deje que sus propios agentes de IA trabajen en él con los permisos de cada usuario.',
+    },
+  },
   apps: {
     crm_enterprise: {
       label: 'Ventas',
@@ -33,7 +40,6 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         nav_activity_dashboard: { label: 'Actividad de Ventas' },
         nav_my_calendar: { label: 'Mi Calendario' },
         nav_home: { label: 'Inicio' },
-        nav_sales_home: { label: 'Inicio de Ventas' },
 
         group_sales: { label: 'Ventas' },
         group_collection_plan: { label: 'Plan de cobro' },
@@ -490,63 +496,18 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
     },
   },
   pages: {
-    // The contract's two record pages (#2317): its working page and its print page.
-    contract_detail_page: {
-      label: 'Detalle del Contrato',
-      description: 'La página de registro del contrato: el diseño generado, sin ningún espacio reemplazado.',
-    },
+    // The contract's print page (#2317), its one authored page (#2740).
     contract_print_page: {
       label: 'Documento del Contrato',
       description: 'El contrato como documento imprimible: partes, plazo, valor, facturación, condiciones y firmas.',
     },
-    account_workbench: {
-      label: 'Mesa de Trabajo de Cuentas',
-      description: 'Lista de cuentas curada para el equipo comercial: solo filtros rápidos, sin gestión de vistas.',
-    },
-    lead_detail_page: {
-      label: 'Detalle de Prospecto',
-      description: 'La página de registro del prospecto: el diseño sintetizado, con los avisos de duplicado en el espacio de alertas.',
-      components: {
-        lead_duplicate_alert_confirmed: { label: 'Aviso de duplicado confirmado' },
-        lead_duplicate_alert_suspected: { label: 'Aviso de duplicado sospechoso' },
-      },
-    },
-    sales_home_page: {
-      label: 'Inicio de Ventas',
-      description: 'Página de inicio del equipo comercial con métricas clave, mi trabajo pendiente y próximos eventos',
-      components: {
-        kpi_revenue_won: {
-          label: 'Ingresos totales (todas las fechas)',
-        },
-        kpi_deals_won: {
-          label: 'Negocios ganados (todas las fechas)',
-        },
-        kpi_pipeline_value: {
-          label: 'Pipeline abierto (todas las fechas)',
-        },
-        kpi_open_leads: {
-          label: 'Prospectos abiertos',
-        },
-        home_upcoming_events: {
-          label: '📅 Próximos · Más cercanos primero',
-        },
-        key_metrics: { title: 'Indicadores Clave de Rendimiento', label: 'Métricas Clave' },
-        // `page:tabs` item labels, keyed by each item's `value` (#2284, spec 18.1.0,
-        // `pages.PAGE.components.TABS.items.VALUE.label`).
-        home_tabs: {
-          label: 'Pestañas de Inicio',
-          items: {
-            my_leads: { label: 'Mis Prospectos' },
-            my_open_deals: { label: 'Mis Negocios Abiertos' },
-            my_open_tasks: { label: 'Mis Tareas Abiertas' },
-          },
-        },
-        home_my_leads: { label: 'Mis Prospectos' },
-        home_my_deals: { label: 'Mis Negocios Abiertos' },
-        home_my_tasks: { label: 'Mis Tareas Abiertas' },
-        upcoming_events: { title: 'Próximos Eventos', label: 'Próximos Eventos' },
-      },
-    },
+  },
+  // `form` items (ADR-0159), keyed by the form's full name `OBJECT.KEY`. The
+  // public Web-to-Lead form's heading (#2284), which `GET /forms/:slug` serves
+  // translated. Its section headings are the object's `_sections` (D8: the
+  // object-level default, shared with the field groups on purpose).
+  forms: {
+    'crm_lead.web_to_lead': { title: 'Contáctenos' },
   },
   // Screen-flow copy (#1210, #1975). Keyed `flows.<flow>.label`,
   // `screens.<node>.title` and `screens.<node>.fields.<field>.{label,placeholder}`
@@ -572,14 +533,15 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       label: 'Redactar contrato desde el pedido',
       refusals: {
         refuse_missing: { message: 'Este pedido ya no existe o no puedes abrirlo. No se redactó ningún contrato.' },
+        refuse_cancelled: { message: 'Este pedido está cancelado. No se redactó ningún contrato.' },
         refuse_has_contract: { message: 'Este pedido ya tiene su contrato. No se redactó ningún contrato.' },
         refuse_no_contact: { message: 'Un contrato indica su contacto principal: añade primero un contacto al pedido. No se redactó ningún contrato.' },
       },
       screens: {
         result: {
-          title: 'Contrato redactado',
-          description: 'Se creó un borrador de contrato a partir del pedido {{ orderRecord.order_number }} y quedó vinculado al pedido. Ábrelo para completar el plazo, las fechas y el tipo.',
-          fields: { contractLink: { label: 'Contrato' } },
+          title: 'Contrato creado',
+          description: 'Se creó un borrador de contrato a partir del pedido {{ orderRecord.order_number }} y quedó vinculado al pedido. Ya está guardado: cerrar esta ventana no lo deshace. Ábrelo para completar el plazo, las fechas y el tipo.',
+          fields: { contractLink: { label: 'Abrir contrato' } },
         },
       },
     },
@@ -624,12 +586,11 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         manager_review: { label: 'Revisión del Gerente de Ventas' },
         director_signoff: { label: 'Visto Bueno del Director de Ventas' },
       },
-    },
-    opportunity_approval_on_create: {
-      label: 'Aprobación de Grandes Oportunidades (al crear)',
-      approvals: {
-        manager_review: { label: 'Revisión del Gerente de Ventas' },
-        director_signoff: { label: 'Visto Bueno del Director de Ventas' },
+      // The save notice the submitter reads (#2398).
+      notices: {
+        notice_sent_for_approval: {
+          message: 'Se ha enviado {{ record.name }} a aprobación. La oportunidad queda bloqueada hasta que se resuelva la aprobación.',
+        },
       },
     },
     opportunity_qualification_approval: {
@@ -944,7 +905,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
     },
     service_director: {
       label: 'Director de Servicio',
-      description: 'Dirección de servicio, solo lectura: lee los casos escalados compartidos con el director de servicio, con las cuentas y los contactos que hay detrás.',
+      description: 'Dirección de servicio: lee los casos escalados compartidos con el director de servicio, con las cuentas y los contactos que hay detrás, y reasigna los casos que puede editar.',
     },
     system_admin: {
       label: 'Administrador del Sistema',

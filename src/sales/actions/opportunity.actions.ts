@@ -75,8 +75,11 @@ export const CloneOpportunityAction: Action = {
     timeoutMs: 5000,
   },
   // The More menu only (#2574): cloning is rare, and a header slot it held
-  // pushed Edit off the phone's two-button action bar.
-  locations: ['record_more'],
+  // pushed Edit off the phone's two-button action bar. Protocol 19 spells the
+  // old `record_more`-only placement as the record page plus the ⋯-menu
+  // component.
+  locations: ['record_page'],
+  component: 'action:menu',
   // Names the copy: the runner navigates to it straight after, and the
   // record page looks like the source but for the "Copy of" prefix and the
   // stage (#2371 row 4). `result` is the body's return value.
@@ -111,10 +114,9 @@ export const CloneOpportunityAction: Action = {
  * rule 2); the declared write uses the rules themselves (objectstack#25468
  * ruled this route for record writes).
  *
- * ONE CALL PER ROW (`execution: 'perRecord'`), wired by the bare-string
- * `bulkActions: ['mass_update_stage']` on each opportunity grid list
- * (`src/sales/views/opportunity.view.ts`). The selection bar dispatches each
- * row on its own, so its result dialog counts what moved and prints each
+ * ONE CALL PER ROW (`execution: 'perRecord'`), placed by its `selection`
+ * location on the selection bar of every opportunity grid view (protocol 19,
+ * objectstack#36496; #2860). The selection bar dispatches each row on its own, so its result dialog counts what moved and prints each
  * refusal against its own row (#2587). The summary is the console's own, in
  * the reader's language (#2588): this action writes no sentence of its own.
  *
@@ -124,8 +126,8 @@ export const CloneOpportunityAction: Action = {
  * param's options are the stage field's own `kind: 'open'` options, and the
  * params gate refuses any other value from every caller (REST and MCP too).
  *
- * Headless (`locations: []`): drawn only on the selection bar. A declared write
- * may not sit in `list_toolbar` (no current record there), and the record page
+ * `selection` only: drawn on the selection bar and nowhere else. A declared
+ * write may not sit in `list` (no current record there), and the record page
  * moves a stage through its own path and edit form.
  */
 export const MassUpdateStageAction: Action = {
@@ -135,7 +137,7 @@ export const MassUpdateStageAction: Action = {
   icon: 'layers',
   operation: 'update',
   execution: 'perRecord',
-  locations: [],
+  locations: ['selection'],
   visible: P`current_user.can('crm_opportunity', 'edit')`,
   params: [
     {
@@ -175,7 +177,7 @@ export const GenerateQuoteAction: Action = {
   // Mirror clone_opportunity's placement (header + overflow menu) so the action
   // is reachable both as a primary button and from the "…" menu on narrow
   // viewports where the header collapses.
-  locations: ['record_header', 'record_more', 'list_item'],
+  locations: ['record'],
   visible: P`has(record.stage) && record.stage != "closed_won" && record.stage != "closed_lost"`,
   successMessage: 'Quote created from opportunity!',
   refreshAfter: true,

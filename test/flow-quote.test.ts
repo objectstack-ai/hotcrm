@@ -38,7 +38,7 @@ beforeAll(async () => {
  * `primary_contact: null`), as it stands when its quote is drafted.
  *
  * The deal itself is written as the system, owned by the rep: a deal of
- * $100K or more is put under `opportunity_approval_on_create` when a rep
+ * $100K or more is put under `opportunity_approval` when a rep
  * creates it, and LOCKED until a manager decides. The pricing this file pins is
  * the same either side of an approval, so the deal is the one a quote is
  * drafted on: no approval pending. A deal under approval has its own block
@@ -83,7 +83,8 @@ describe('quote_generation flow — runtime', () => {
     expect(q.total_price).toBe(180000);
     // Opportunity advanced.
     expect((await verify.rows('crm_opportunity', { id: opp.id }))[0]!.stage).toBe('proposal');
-  });
+    // Own budget (hotcrm#2855): the file's first screen-flow run, cold: the quote insert, its line copy and the deal's update; no wait or poll. 1.5-2.3 s locally, 5.1 s on a loaded CI shard.
+  }, 15_000);
 
   /**
    * Regression pin for #1206 — the money fields carry whole cents, not a raw
@@ -131,7 +132,8 @@ describe('quote_generation flow — runtime', () => {
     expect(q34.subtotal).toBe(180000);
     expect(q34.discount_amount).toBe(61200);
     expect(q34.total_price).toBe(118800);
-  });
+    // Own budget (hotcrm#2855, #2943): a cold quote_generation run, no wait or poll; 1.0-1.4 s on 19.0.0-next.3 and 1.8-2.7 s on 19.0.0-next.5 locally, past 5 s on a loaded CI shard.
+  }, 15_000);
 
   it('drafts a quote even for a contact-less opportunity (crm_contact optional)', async () => {
     const opp = await opportunity({ name: 'No-Contact Deal', amount: 50000, primary_contact: null });
@@ -148,7 +150,7 @@ describe('quote_generation flow — runtime', () => {
 
 /**
  * #2015 — a quote on a deal AWAITING APPROVAL. The rep creates a $200K deal
- * themselves, so `opportunity_approval_on_create` opens the manager review and
+ * themselves, so `opportunity_approval` opens the manager review and
  * the approval node locks the deal (`lockRecord: true`) until it is decided.
  *
  * Measured before the fix on 17.7.0: the resume answered `FLOW_FAILED` 400
@@ -358,6 +360,10 @@ describe('quote_generation flow — the Quote Name prefill (#2239)', () => {
     const run = await verify.flows.run('quote_generation', { recordId: opp.id }, { as: rep.token });
     const served = quoteNameOf(run);
     expect(served, 'the Quote Name is not prefilled from the deal').toBe('Acme Platform Upgrade');
+    // #2946 item 5: the walkthrough saw both boxes empty. The engine serves
+    // both prefills (this run); an empty dialog is the console's to explain.
+    const fields = (((run as Rec).screen ?? (run as Rec).output?.screen)?.fields ?? []) as Rec[];
+    expect(fields.find((f) => f.name === 'expirationDays')?.defaultValue, 'the validity is not prefilled').toBe(30);
 
     const done = await verify.flows.resume(run, { quoteName: served, expirationDays: 30, discount: 0 }, { as: rep.token });
     expect(done.success, 'submitting the prefilled form did not succeed').toBe(true);

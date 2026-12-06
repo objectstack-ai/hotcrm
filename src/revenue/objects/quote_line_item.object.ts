@@ -16,6 +16,7 @@ export const QuoteLineItem = ObjectSchema.create({
   label: 'Quote Line Item',
   pluralLabel: 'Quote Line Items',
   icon: 'package',
+  color: 'amber',
   description: 'A single product line on a Quote',
 
   // OWD is an authored decision (ADR-0090 D1/D7). Record access DERIVES from
@@ -69,7 +70,10 @@ export const QuoteLineItem = ObjectSchema.create({
   nameField: 'product_title',
   searchableFields: ['product_title', 'description'],
 
-  highlightFields: ['crm_product', 'quantity', 'unit_price', 'total_price'],
+  // The order line's phone-card order, for consistency (hotcrm#2828; read the
+  // note on `crm_sales_order_line`): line total as the card amount, then
+  // quantity, sales price and discount as the labelled subtitle.
+  highlightFields: ['total_price', 'quantity', 'unit_price', 'discount'],
 
   // The same two-group split as `crm_opportunity_line_item` (#1453), derived
   // from the eleven fields declared here: every factor `total_price` multiplies
@@ -100,8 +104,8 @@ export const QuoteLineItem = ObjectSchema.create({
       // Curates the line-items panel on a quote's detail page (#1199) — the
       // mechanism that panel reads first (#944; the long note is on
       // `crm_campaign_member.crm_campaign`). A SUPERSET of the fallback it
-      // replaces (`highlightFields` minus this lookup: Product / Quantity /
-      // Sales Price / Total) plus the line's own discount.
+      // replaces (`highlightFields` minus this lookup: Total / Quantity /
+      // Sales Price / Discount %) plus the product, in table order.
       //
       // `discount`, not `subtotal` (#2370 row 8): `subtotal` was added here as
       // "the line's price after its own discount", but a line carries no tax,
@@ -109,9 +113,9 @@ export const QuoteLineItem = ObjectSchema.create({
       // twice. What the panel lacked is the discount that turns Sales Price
       // into Total, so that column takes the slot.
       //
-      // ⛔ Not added to `highlightFields`: the detail page hoists the first
-      // four of that strip, so a fifth entry never reaches the strip, and
-      // reordering it would evict `total_price` from the record's header.
+      // ⛔ The product is not added back to `highlightFields`: the detail page
+      // hoists the first four of that strip, so a fifth entry never reaches
+      // it, and the phone card's subtitle takes only three parts.
       relatedListColumns: ['crm_product', 'quantity', 'unit_price', 'discount', 'total_price'],
       // The quote's lines are part of the quote, not a card beside it (#2382,
       // maintainer 2026-10-28: 「如果是一个报价单，明细行的子表放在右侧合适嘛？」).

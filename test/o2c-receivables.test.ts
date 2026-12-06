@@ -5,6 +5,8 @@ import { bootStack, type VerifyStack } from '@objectstack/verify';
 import { bootOptions, hotcrmStack, signUpPerson, type Person } from './helpers/verify-stack';
 import { COMPOSITION_ENV_VAR } from '../src/sales/data/index';
 import { pauseGate } from './helpers/multitenant-pause-gate';
+import { O2C_ACCOUNT_FIGURE_FIELDS } from '../src/sales/profiles/_o2c-figures';
+import { TenantAdminProfile } from '../src/sales/profiles/tenant-admin.profile';
 
 // The #2700 pause (single-database multi-tenant): test/helpers/multitenant-pause.ts.
 const pause = pauseGate(import.meta.url);
@@ -17,15 +19,18 @@ type Rec = Record<string, any>;
  * (`src/o2c/extensions/`), on the shipped app booted by `@objectstack/verify`.
  *
  * - The figures follow the module's rows: planned from the plan, invoiced from
- *   issued invoices only, received from payments, the balance from the open
- *   amount of the issued invoices (Q2 ruled B, 2026-11-15), so an advance not
- *   set against an invoice moves Received and not the balance; the account's
- *   over the rows stamped with it.
+ *   issued invoices only, received from payments, each on its own (invoices
+ *   and payments run in parallel, the 2026-11-26 ruling, hotcrm#2806), and
+ *   Unpaid and Uninvoiced from the contract's own value; the account's over
+ *   the rows stamped with it. How the account sums Unpaid and Uninvoiced is
+ *   `test/o2c-parallel-figures.test.ts`.
  * - Who reads the account's totals is ruling C on hotcrm#2557 (comment
  *   6999611419): it takes a business role. `crm_user`, the default set every
  *   member holds, authors them `readable: false`; each set that should read
- *   them opens them with its own `readable: true` row or with View All /
- *   Modify All on the account. The matrix below pins it, set by set. A member
+ *   them opens them with its own `readable: true` row. Until protocol 19
+ *   View All and Modify All on the account opened them too; since 19 they
+ *   cast no field vote, so the administrators, finance and the managers carry
+ *   the rows (hotcrm#2820, ruling 1 A). The matrix below pins it, set by set. A member
  *   holding nothing else reads their account without the totals and still no
  *   invoice: since hotcrm#2557 the rows hang off the account, so the sets that
  *   read accounts and not contracts hold no read on them at all (Irene,
@@ -46,28 +51,28 @@ const insert = (object: string, doc: Rec): Promise<Rec> => verify.hooks.run(obje
 const row = async (object: string, id: string, as?: string): Promise<Rec> =>
   (await verify.rows(object, { id }, as ? { as } : undefined))[0]!;
 const num = (v: unknown): number => Number(v ?? 0);
-const TOTALS = ['invoiced_amount', 'received_amount', 'receivable_balance'] as const;
+const TOTALS = ['invoiced_amount', 'received_amount', 'unpaid_amount', 'uninvoiced_amount'] as const;
 
 /**
  * Ruling C on hotcrm#2557 (comment 6999611419), set by set: does a person
  * holding this set — and `crm_user`, which every member holds on this runtime
- * (`test/default-permission-set.test.ts`) — read the account's three totals,
+ * (`test/default-permission-set.test.ts`) — read the account's four totals,
  * and through what. `tenant_admin` is the SaaS composition's and is measured
  * on that boot below.
  */
 const TOTALS_READERS: ReadonlyArray<readonly [set: string, reads: boolean, through: string]> = [
   ['crm_user',           false, 'its own readable: false rows, and nothing votes for them'],
   ['sales_rep',          true,  'its own readable: true rows'],
-  ['sales_manager',      true,  'Modify All on the account'],
+  ['sales_manager',      true,  'its own readable: true rows (Modify All until protocol 19)'],
   ['sales_leadership',   true,  'its own readable: true rows'],
   ['ar_accountant',      true,  'its own readable: true rows'],
-  ['finance_controller', true,  'View All on the account'],
-  ['project_manager',    true,  'View All on the account'],
+  ['finance_controller', true,  'its own readable: true rows (View All until protocol 19)'],
+  ['project_manager',    true,  'its own readable: true rows (View All until protocol 19)'],
   ['project_member',     false, 'its own readable: false rows bind its View All (hotcrm#2481)'],
   ['marketing_user',     true,  'its own readable: true rows'],
   ['service_agent',      true,  'its own readable: true rows'],
   ['service_director',   true,  'its own readable: true rows'],
-  ['system_admin',       true,  'Modify All on the account'],
+  ['system_admin',       true,  'its own readable: true rows (Modify All until protocol 19)'],
 ];
 
 /**
@@ -111,38 +116,35 @@ describe('the figures follow the module\'s rows', () => {
     const step = await insert('crm_billing_milestone', {
       name: `Rx step ${++k}`, crm_contract: contract.id, planned_amount: 400000, planned_date: '2026-12-01',
     });
-    const inv = await insert('crm_invoice', {
-      invoice_number: `INV-RX-${++k}`, crm_contract: contract.id, crm_billing_milestone: step.id, issue_date: '2026-10-01', amount: 120000,
+    await insert('crm_invoice', {
+      invoice_number: `INV-RX-${++k}`, crm_contract: contract.id, issue_date: '2026-10-01', amount: 120000,
     });
     await insert('crm_invoice', {
       invoice_number: `INV-RX-${++k}`, crm_contract: contract.id, issue_date: '2026-10-01', amount: 9000, status: 'cancelled',
     });
-    await insert('crm_payment', { crm_contract: contract.id, crm_invoice: inv.id, payment_date: '2026-10-20', amount: 50000 });
-    // An advance: received, set against no invoice yet.
+    // Invoices and payments run in parallel (hotcrm#2806): the payments name
+    // the step or only the contract, never an invoice.
+    await insert('crm_payment', { crm_contract: contract.id, crm_billing_milestone: step.id, payment_date: '2026-10-20', amount: 50000 });
     await insert('crm_payment', { crm_contract: contract.id, payment_date: '2026-10-21', amount: 30000 });
   });
 
-  // The balance is the open amount of the issued invoices, summed: 120,000
-  // issued less the 50,000 set against it. The 9,000 cancelled invoice and the
-  // 30,000 advance leave it alone.
-  const openOfIssued = async (where: Rec): Promise<number> =>
-    (await verify.rows('crm_invoice', { ...where, status: 'issued' })).reduce((sum, r) => sum + num(r.open_amount), 0);
-
-  it('the contract reads planned, invoiced (issued only), received, and the open balance', async () => {
+  it('the contract reads planned, invoiced (issued only), received, and its own Unpaid and Uninvoiced', async () => {
     const c = await row('crm_contract', contract.id);
     expect(num(c.planned_amount) - num(before.c.planned_amount)).toBe(400000);
     expect(num(c.invoiced_amount) - num(before.c.invoiced_amount)).toBe(120000);
     expect(num(c.received_amount) - num(before.c.received_amount)).toBe(80000);
-    expect(num(c.receivable_balance) - num(before.c.receivable_balance)).toBe(70000);
-    expect(num(c.receivable_balance)).toBe(await openOfIssued({ crm_contract: contract.id }));
+    // The contract value less each, never below 0 (the 2026-11-26 ruling).
+    expect(num(c.unpaid_amount)).toBe(Math.max(0, num(c.contract_value) - num(c.received_amount)));
+    expect(num(c.uninvoiced_amount)).toBe(Math.max(0, num(c.contract_value) - num(c.invoiced_amount)));
   });
 
-  it('the account reads the same rows through the stamp', async () => {
+  it('the account reads the same rows through the stamp; a contract still in approval is not owed yet', async () => {
+    expect(contract.status, 'fixture: Wayne\'s contract is in approval').toBe('in_approval');
     const a = await row('crm_account', account.id);
     expect(num(a.invoiced_amount) - num(before.a.invoiced_amount)).toBe(120000);
     expect(num(a.received_amount) - num(before.a.received_amount)).toBe(80000);
-    expect(num(a.receivable_balance) - num(before.a.receivable_balance)).toBe(70000);
-    expect(num(a.receivable_balance)).toBe(await openOfIssued({ crm_account: account.id }));
+    expect(num(a.unpaid_amount)).toBe(num(before.a.unpaid_amount));
+    expect(num(a.uninvoiced_amount)).toBe(num(before.a.uninvoiced_amount));
   });
 });
 
@@ -151,7 +153,8 @@ describe('who reads them', () => {
     await verify.hooks.run('crm_account', 'update', { id: account.id, owner_id: rep.id }, { as: admin });
     const c = await row('crm_contract', contract.id, rep.token);
     expect(c, 'the rep reads the contract of an account they own').toBeTruthy();
-    expect(c.receivable_balance).not.toBeUndefined();
+    expect(c.unpaid_amount).not.toBeUndefined();
+    expect(c.uninvoiced_amount).not.toBeUndefined();
     expect(c.planned_amount).not.toBeUndefined();
   });
 
@@ -171,7 +174,7 @@ describe('who reads them', () => {
       ? await signUpPerson(verify, 'totals-crm_user@o2c-receivables.test', { name: 'Totals crm_user' })
       : await signUpPerson(verify, `totals-${set}@o2c-receivables.test`, { name: `Totals ${set}`, permissionSets: [set] });
     const record = await totalsAsServedTo(verify, admin, holder, set);
-    expect(TOTALS.map((f) => f in record), `what ${set} reads of the three`).toEqual([reads, reads, reads]);
+    expect(TOTALS.map((f) => f in record), `what ${set} reads of the four`).toEqual([reads, reads, reads, reads]);
   });
 
   // crm_user, marketing_user, service_agent and project_member read accounts
@@ -196,16 +199,30 @@ describe('who reads them', () => {
  * `tenant_admin` is registered only by the SaaS composition
  * (`HOTCRM_COMPOSITION=saas`, `test/saas-composition.test.ts`), so it is read
  * on a boot of that artifact. Its object grants are `system_admin`'s, spread
- * (`tenant-admin.profile.ts`), so it holds Modify All on the account and reads
- * the totals over `crm_user`'s rows: an administrator holding only
- * `tenant_admin` + `crm_user` reads them, and nothing is authored for it.
+ * (`tenant-admin.profile.ts`); its field rows are the account's eight Order
+ * to Cash rows and nothing else, the part 1 rows ruling 1 A signs for it
+ * (hotcrm#2820, comment 7239879200). It reads the totals over `crm_user`'s
+ * rows through those `readable: true` rows: an administrator holding only
+ * `tenant_admin` + `crm_user` reads them. Until protocol 19 Modify All on the
+ * account opened them and no row was authored.
  */
+describe("the SaaS composition's administrator's field rows", () => {
+  // Read off the profile, not a boot: the boot below is held by the #2700
+  // pause, and the signed scope of the rows is a fact of this file alone.
+  // Part 2 of the ruling (the project's cost, the case's internal notes) is
+  // `system_admin`'s only, so a spread of its rows would fail here.
+  it('are exactly the account\'s eight Order to Cash rows', () => {
+    expect(TenantAdminProfile.fields).toEqual(O2C_ACCOUNT_FIGURE_FIELDS);
+    expect(Object.keys(TenantAdminProfile.fields)).toHaveLength(8);
+  });
+});
+
 pause.describe("the SaaS composition's administrator", () => {
   let saas: VerifyStack | undefined;
 
   afterAll(() => saas?.stop());
 
-  it('a holder of tenant_admin (and crm_user) reads the account\'s totals, through Modify All', async () => {
+  it('a holder of tenant_admin (and crm_user) reads the account\'s totals, through the administrator\'s rows', async () => {
     const previous = process.env[COMPOSITION_ENV_VAR];
     process.env[COMPOSITION_ENV_VAR] = 'saas';
     vi.resetModules();
@@ -225,7 +242,7 @@ pause.describe("the SaaS composition's administrator", () => {
     const me = (await (await saas.apiAs(tenantAdmin.token, 'GET', '/auth/me/permissions')).json()) as Rec;
     expect([...me.permissionSets].sort(), 'the person holds tenant_admin and the default set').toEqual(expect.arrayContaining(['crm_user', 'tenant_admin']));
     const record = await totalsAsServedTo(saas, saasAdmin, tenantAdmin, 'tenant_admin');
-    expect(TOTALS.map((f) => f in record)).toEqual([true, true, true]);
+    expect(TOTALS.map((f) => f in record)).toEqual([true, true, true, true]);
   }, 180_000);
 });
 
@@ -243,12 +260,12 @@ describe('with the module disabled', () => {
       const body = (await res.json()) as Rec;
       return Object.keys((body.item ?? body.data ?? body).fields ?? {});
     };
-    expect(await fields()).toContain('receivable_balance');
+    expect(await fields()).toContain('unpaid_amount');
     expect((await verify.apiAs(admin, 'PATCH', `${PKG}/disable`)).status).toBe(200);
-    expect(await fields()).not.toContain('receivable_balance');
+    expect(await fields()).not.toContain('unpaid_amount');
     expect(await fields()).not.toContain('planned_amount');
     expect((await verify.apiAs(admin, 'PATCH', `${PKG}/enable`)).status).toBe(200);
-    expect(await fields()).toContain('receivable_balance');
+    expect(await fields()).toContain('unpaid_amount');
   }, 60_000);
 
   // The module's own app (#2465) leaves with it, as the Marketing app does

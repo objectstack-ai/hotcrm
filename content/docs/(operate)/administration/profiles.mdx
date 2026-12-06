@@ -64,7 +64,7 @@ The **crm_executive** and **crm_sales_director** positions give their holders **
 - Read the **product** catalog
 - No access to opportunities, quotes or forecasts beyond the floor: with the [default set](#default-set) in force, an agent creates, reads and edits only opportunities of their **own**, and still no quote or forecast
 
-The **crm_service_director** position gives its holders **Service Director** (`service_director`), read only: the open critical cases the escalation sharing rule shares to the director, and every account and contact behind them. A director works no case and exports nothing; the [default set](#default-set) floor is unchanged.
+The **crm_service_director** position gives its holders **Service Director** (`service_director`): read on the open critical cases the escalation sharing rule shares to the director, and on every account and contact behind them. On cases it adds edit and **Change Owner**, so a director can hand a case on; both reach the cases the director may edit, which are their own, because the shared critical cases are read only. A director creates and deletes no case and exports nothing; the [default set](#default-set) floor is unchanged.
 
 ### 📣 Marketing User
 
@@ -103,6 +103,8 @@ Profiles also mask individual fields. What ships today:
 
 A masked field is blank everywhere — list views, reports, the API and the AI Copilot alike. A sales rep opening a case will not see the service team's internal notes.
 
+*View All* and *Modify All* do not unmask a field. Since ObjectStack 19 they open every record of an object and no field of it, so a field one of a person's profiles masks stays masked unless another of their profiles names it readable. That is why the administrator, finance, project and sales manager profiles name the account's Order to Cash totals and, for administrators and finance, the project's cost: someone who holds one of them beside a profile that masks those fields still reads them.
+
 ## Assigning a profile
 
 1. Go to **Setup → Users**.
@@ -116,7 +118,7 @@ To grant extra permissions on top of a user's base profile, assign an additional
 
 If a built-in profile is *almost* right but needs tweaking:
 
-1. **Studio → All Metadata Types**, then *Permission Set* — permission sets are defined in Studio's environment catalog (Setup lists none since ObjectStack 18.3), and neither app has a *Profiles* entry.
+1. **App Studio → All Metadata Types**, then *Permission Set* — permission sets are defined in Studio's environment catalog (Setup lists none since ObjectStack 18.3), and neither app has a *Profiles* entry.
 2. Open the permission set and click **New similar**.
 3. Rename (e.g. *"Senior Sales Rep"*).
 4. Adjust permissions.

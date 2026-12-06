@@ -11,14 +11,14 @@ import { ServiceDashboard } from './dashboards/index.js';
 import { ServiceApp, SALES_REP } from './apps/index.js';
 import { CrmServiceManual } from './books/index.js';
 import { CaseDataset } from './datasets/index.js';
+import { WebToCaseForm } from './forms/index.js';
 import { ServiceEmailTemplates } from './email-templates/index.js';
 import {
-  CaseEscalationFlow, CaseEscalationOnCreateFlow, EscalateCaseFlow, CloseCaseFlow,
+  CaseEscalationFlow, EscalateCaseFlow, CloseCaseFlow,
   CaseEscalationStampFlow, CaseSlaMonitorFlow,
 } from './flows/index.js';
 import { ArticleFeedback, Case, KnowledgeArticle } from './objects/index.js';
 import { articleFeedbackHook, caseHook, knowledgeArticleHook } from './objects/hooks.js';
-import { CaseDetailPage } from './pages/index.js';
 import {
   CasesByStatusPriorityReport, SlaPerformanceReport, CasesOpenedByDayPriorityReport,
 } from './reports/index.js';
@@ -29,6 +29,8 @@ import { CaseIntakeAssignmentRule } from './assignment-rules/index.js';
 import { CaseIntakeQueue } from './queues/index.js';
 import { CaseTriageSkill } from './skills/index.js';
 import { ServiceTranslations } from './translations/index.js';
+import { ServiceFlowStepTranslations } from './translations/flow-steps.js';
+import { withFlowStepEnglish } from '../sales/translations/_flow-step-english.js';
 import { CaseViews, KnowledgeArticleViews } from './views/index.js';
 
 /**
@@ -46,7 +48,7 @@ export const serviceHooks = [articleFeedbackHook, caseHook, knowledgeArticleHook
 
 /** This package's flows — see {@link serviceHooks}. */
 export const serviceFlows = [
-  CaseEscalationFlow, CaseEscalationOnCreateFlow, EscalateCaseFlow, CloseCaseFlow,
+  CaseEscalationFlow, EscalateCaseFlow, CloseCaseFlow,
   CaseEscalationStampFlow, CaseSlaMonitorFlow,
 ];
 
@@ -75,9 +77,9 @@ export type HotCrmServiceCollections = Pick<ObjectStackDefinitionInput, 'data'>;
  * (ADR-0130 D4: one release artifact, N packages, one namespace).
  *
  * It owns `crm_case`, `crm_knowledge_article` and `crm_article_feedback`, and
- * every item authored against them: their hooks, views, the case detail page,
- * the seven case flows, the case and article actions, `case_metrics` and the
- * three reports over it, the Service Overview dashboard, the case-triage skill,
+ * every item authored against them: their hooks, views, the seven case flows,
+ * the case and article actions, `case_metrics` and the three reports over it,
+ * the Service Overview dashboard, the case-triage skill,
  * the four case sharing rules, the two case notification templates and the
  * case and knowledge seed rows.
  *
@@ -135,15 +137,15 @@ export const createHotCrmServiceStack = (
     // own. Bump it with the app package's and `package.json` —
     // `test/docs-declared-versions.test.ts` holds all three, and the range
     // below, to one value.
-    version: '6.6.0',
+    version: '7.1.0',
     type: 'module',
     description: 'HotCRM support module — cases, knowledge articles, and the SLA surface.',
     // The same protocol as the app package (ADR-0087 handshake); bump it with
     // the template manifest's `engines.protocol` on every platform upgrade,
     // exactly as the app's is.
-    engines: { protocol: '^18.6.0' },
+    engines: { protocol: '^19.0.0-next.5' },
     // The App package this module extends.
-    dependencies: { 'app.objectstack.hotcrm': '^6.6.0' },
+    dependencies: { 'app.objectstack.hotcrm': '^7.1.0' },
 
     /**
      * The one entry this module puts into the Sales app (ADR-0029 D7): a
@@ -180,7 +182,8 @@ export const createHotCrmServiceStack = (
   apps: [ServiceApp],
   hooks: serviceHooks,
   views: [CaseViews, KnowledgeArticleViews],
-  pages: [CaseDetailPage],
+  // The public Web-to-Case form, a `form` item (ADR-0159, #2843).
+  forms: [WebToCaseForm],
   flows: serviceFlows,
   actions: [
     EscalateCaseAction, CloseCaseAction, ReopenCaseAction,
@@ -198,7 +201,7 @@ export const createHotCrmServiceStack = (
   assignmentRules: [CaseIntakeAssignmentRule],
   emailTemplates: ServiceEmailTemplates,
   books: [CrmServiceManual],
-  translations: [ServiceTranslations],
+  translations: [ServiceTranslations, withFlowStepEnglish(ServiceFlowStepTranslations, serviceFlows)],
 
   ...collections,
 });

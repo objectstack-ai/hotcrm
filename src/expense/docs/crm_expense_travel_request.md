@@ -78,21 +78,10 @@ has been added, a submitted request waits in **Submitted** and nobody can
 decide it: recall it from your Inbox, and submit it again once they have been
 added.
 
-```mermaid
-stateDiagram-v2
-    state "Draft" as draft
-    state "Submitted" as submitted
-    state "Approved" as approved
-    state "Rejected" as rejected
-    state "Cancelled" as cancelled
-    state "Closed" as closed
-    draft --> submitted
-    submitted --> approved
-    submitted --> rejected
-    submitted --> draft
-    rejected --> draft
-    approved --> cancelled
-    approved --> closed
+```metadata
+type: state_machine
+object: crm_expense_request
+name: expense_request_status_progression
 ```
 
 - While it waits, the request is locked. You can **recall** it from your
@@ -106,8 +95,10 @@ The approval was given for the plan, so once a request is **Approved** its
 **Purpose**, **Destination**, dates, **Estimated Amount** and **Project** no
 longer change. The same goes for its legs: from the moment you submit, a leg's
 kind, places, dates and details are held, and no leg can be added or removed;
-only the **Booking Reference** still takes a value. To change the plan, choose
-**Cancel Trip** and file a new request.
+only the **Booking Reference** still takes a value, and not while the request
+waits for approval: then every leg is held, its booking reference included,
+until the approval is decided. To change the plan, choose **Cancel Trip** and
+file a new request.
 
 - **Cancel Trip**: the trip is not happening, or not as planned.
 - **Close**: the trip is over.

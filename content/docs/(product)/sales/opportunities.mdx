@@ -48,7 +48,7 @@ Those two fields are what the Sales dashboard's **win rate** and **Why We Lose**
 
 ## What an opportunity record stores
 
-Three things organise `crm_opportunity`'s fields — the object's own field groups, the opportunity detail screen, and the opportunity form. The detail screen follows the field groups; the form does not, so it is worth knowing which one you are being shown.
+Three things organise `crm_opportunity`'s fields — the object's own field groups, the opportunity detail screen, and the opportunity form. The detail screen and the form both follow the field groups, each in its own way.
 
 ### The object's field groups
 
@@ -76,14 +76,9 @@ The sections are shorter than that list suggests, and that is deliberate. **Amou
 
 ### The form
 
-The opportunity form (`src/sales/views/opportunity.view.ts`) is tabbed, and its **four** sections are its tabs:
+**New** and **Edit** open one dialog, and it is laid out by the field groups above, in their order, with their collapsed state. Nothing lists the fields for it, so a field added to a group reaches the dialog by itself.
 
-| Section | Fields |
-| --- | --- |
-| **Overview** | Opportunity Name, Account, Primary Contact, Stage, Win Reason *(only at Closed Won)*, Loss Reason *(only at Closed Lost)*, Amount, Probability (%), Close Date, Opportunity Owner |
-| **Forecast** | Expected Revenue, Forecast Category, Opportunity Type, Lead Source, Campaign, Stage Entry Date, Days in Current Stage, Private, Customer Initiation Date, Expected Tender Date, Expected Tender Amount, Expected Signing Date, Expected Signing Amount |
-| **Sales Strategy** | Next Steps |
-| **Win / Loss** *(collapsed by default)* | Loss/Win Details |
+What a person cannot type is not offered: the approval verdicts, **Expected Revenue**, **Stage Entry Date** and **Days in Current Stage** are written by the app and are read on the detail screen. **Win Reason** and **Loss Reason** appear once a closed stage is picked, or once a status change to one is requested, and a closed stage asks for its reason before the deal saves.
 
 ## Opportunity types
 
@@ -100,7 +95,7 @@ Splitting deals by type is essential for accurate revenue forecasting — new bu
 
 You don't have to remember any of this — the system does it for you:
 
-- **Probability** is set from the stage whenever you move the deal (you *can* override it manually if you have a special situation, but it'll reset next time the stage changes).
+- **Probability** is set from the stage on every save. It is shown on the record but cannot be edited: to change it, move the deal to the stage that fits. A write through the API that sends a different probability is refused.
 - **Expected revenue** = amount × probability ÷ 100, recalculated whenever amount or probability changes.
 - **Stage entry date** is stamped the moment a deal is created and re-stamped every time you move it to a new stage. **Days in current stage** counts from it, so it is always up to date — that is what surfaces stagnant deals.
 - When you mark a deal **Closed Won and the amount is $100K or more**, the deal owner gets an email — the owner alone, not their manager.
@@ -126,7 +121,7 @@ The deal's lines are a table in the body of its page, under the first section: p
 
 ## Approval for large deals
 
-Saving an open deal whose **amount is $100K or more** routes it into the **Large Deal Approval** flow automatically — there is no submit button, and a deal at exactly $100,000 is on the approval side of the line:
+Saving an open deal whose **amount is $100K or more** routes it into the **Large Deal Approval** flow automatically — there is no submit button, and a deal at exactly $100,000 is on the approval side of the line. The save that sends it says so: beside the save's own confirmation, you read that the deal was sent for approval and stays locked until the approval is decided.
 
 1. The opportunity is **locked** while a step is pending — edits wait until the approver decides.
 2. A **Sales Manager** reviews it first. For a deal up to $500K, that review is the whole approval.
@@ -190,7 +185,7 @@ Where **Closing This Quarter** reads *our* forecast, this view reads the *custom
 
 A deal opens on the same record page every object in HotCRM uses:
 
-- **Header** — the deal's **Opportunity Name** as the title, and the deal's actions: **Generate Quote**, **Log a Call** and **Log a Meeting** as buttons beside **Edit**, with **Schedule a Meeting** and **Clone Opportunity** in the **⋯** menu. **Generate Quote** is the CPQ entry point. While a deal waits on approval, a strip above the title says where the request stands. The approver reads **Awaiting your approval**, the step (for example **Sales Manager Review**) and who submitted it, with **Approve** and **Reject** beside it. The submitter gets **Recall**, which withdraws the request and unlocks the deal, and **Reply**; the **Approvals** card in the right column names who the request is waiting on, with **Send reminder**. See *Approval for large deals* above.
+- **Header** — the deal's **Opportunity Name** as the title, and the deal's actions: **Generate Quote** as the one button beside **Edit**, with **Log a Call**, **Log a Meeting**, **Schedule a Meeting** and **Clone Opportunity** in the **⋯** menu. **Generate Quote** is the CPQ entry point. While a deal waits on approval, a strip above the title says where the request stands. The approver reads **Awaiting your approval**, the step (for example **Sales Manager Review**) and who submitted it, with **Approve** and **Reject** beside it. The submitter gets **Recall**, which withdraws the request and unlocks the deal, and **Reply**; the **Approvals** card in the right column names who the request is waiting on, with **Send reminder**. See *Approval for large deals* above.
 - **Key facts** — **Amount**, **Close Date**, **Probability (%)**, **Opportunity Owner** and **Account**, side by side. **Expected Revenue** is the amount times the probability; it stays in the **Financials** section.
 - **Sales Path** — all seven stages in funnel order, the current one marked and the ones already passed ticked. Click a stage to move the deal there. It is the same change as editing **Stage**, so the transition rules in *The 7 sales stages* above, the close reasons and an approval lock all apply; a reader who may not edit the deal sees the path without the click.
 - **The details**, in the left column: **Basic Information**, then the deal's product lines as a table (see *Line items* above), then the rest of the object's field groups, described under *What an opportunity record stores* above. The fields already among the key facts are not repeated there, so on a deal with no primary contact *Basic Information* is not drawn and the product lines come first.

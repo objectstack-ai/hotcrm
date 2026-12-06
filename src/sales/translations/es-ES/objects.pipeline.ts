@@ -4,10 +4,6 @@ import type { ObjectTranslationData } from '@objectstack/spec/system';
 
 import { activityActions } from './_shared';
 
-// The `duplicate_status` entry of every lead form that shows it carries the same
-// help sentence (`DUPLICATE_LINK_FIELDS` in src/sales/views/lead.view.ts).
-const DUPLICATE_STATUS_HELP = 'Confirmado significa que una persona revisó los dos registros y son la misma persona.';
-
 /**
  * Español (es-ES) — `objects` translations for the PIPELINE family:
  * demand and the deals it becomes, plus the roll-up that forecasts them.
@@ -30,7 +26,7 @@ const OPPORTUNITY_BULK_DELETE = {
   delete: {
     label: 'Eliminar',
     confirmLabel: 'Eliminar',
-    confirmText: '¿Eliminar permanentemente {{count}} oportunidad(es)? Esta acción no se puede deshacer.',
+    confirmText: '¿Eliminar {{count}} oportunidad(es)? Irán a la papelera, donde un administrador puede restaurarlas.',
   },
 };
 
@@ -93,7 +89,7 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       industry: { label: 'Industria' },
       mobile: { label: 'Móvil' },
       website: { label: 'Sitio Web' },
-      rating: { label: 'Puntuación de Prospecto', help: 'Si se deja en blanco, el prospecto nuevo se puntúa automáticamente (1-5 estrellas) según el dominio del correo, el teléfono, el cargo, el sector y el tamaño de la empresa.' },
+      rating: { label: 'Puntuación de Prospecto', help: 'Si se deja en blanco, el prospecto nuevo se puntúa automáticamente (1-5 estrellas) según el dominio del correo, el teléfono o el móvil, el cargo, el sector y el tamaño de la empresa. La página Prospectos del manual indica cuánto suma cada uno.' },
       next_followup_date: { label: 'Próxima Fecha de Seguimiento' },
       last_contacted_date: { label: 'Último Contacto' },
       need_type: {
@@ -154,9 +150,6 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       },
     },
     _views: {
-      // The public Web-to-Lead form's heading (#2284): a form view carries a
-      // `title`, never a `label`, and `GET /forms/:slug` serves it translated.
-      web_to_lead: { title: 'Contáctenos' },
       all_leads: {
         label: 'Todos los Prospectos',
         emptyState: { title: 'Todavía no hay prospectos', message: 'Empiece creando su primer prospecto' },
@@ -189,20 +182,10 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       additional: { label: 'Información Adicional' },
       preferences: { label: 'Preferencias de Comunicación' },
       duplicates: { label: 'Gestión de Duplicados' },
-      // Nombres de sección del formulario en lead.view.ts (#1100) — aquí
-      // viven las secciones del formulario por defecto y las de cada formView
-      // con nombre: si se añade un formulario allí, se añaden aquí sus
-      // nombres de sección.
-      contact_information: { label: 'Información de Contacto' },
-      lead_classification: {
-        label: 'Clasificación del Lead',
-        fields: {
-          duplicate_status: { helpText: DUPLICATE_STATUS_HELP },
-        },
-      },
-      company_information: { label: 'Información de la Empresa' },
-      additional_information: { label: 'Información Adicional' },
-      privacy: { label: 'Privacidad' },
+      // Nombres de sección del formulario público Web-to-Lead (el elemento
+      // `form` `crm_lead.web_to_lead`, src/sales/forms/lead.form.ts, #1100,
+      // #2843). Los diálogos Nuevo y Editar leen los grupos de arriba (#2820),
+      // sin nombres propios.
       tell_us_about_yourself: { label: 'Cuéntanos sobre ti' },
       about_your_company: { label: 'Sobre tu empresa' },
       how_can_we_help: {
@@ -236,6 +219,13 @@ export const pipeline: Record<string, ObjectTranslationData> = {
     },
   },
   crm_opportunity: {
+    // The timeline row the stage milestones write (`activityMilestones` on the object).
+    _milestones: {
+      stage: {
+        closed_won: { summary: 'Oportunidad ganada — {name}' },
+        closed_lost: { summary: 'Oportunidad perdida — {name}' },
+      },
+    },
     _validations: {
       amount_positive: {
         message: 'El importe debe ser mayor que cero',
@@ -417,11 +407,6 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       notes: { label: 'Notas y Próximos Pasos' },
       qualification: { label: 'Calificación' },
       narrative: { label: 'Narrativa del Negocio' },
-      // Nombres de sección del formulario en opportunity.view.ts (#1100)
-      overview: { label: 'Resumen' },
-      forecast: { label: 'Previsión' },
-      sales_strategy: { label: 'Estrategia de Ventas' },
-      win_loss: { label: 'Ganada / Perdida' },
     },
     _actions: {
       ...activityActions,
@@ -482,7 +467,7 @@ export const pipeline: Record<string, ObjectTranslationData> = {
         label: 'Fin del periodo',
         help: 'Normalmente se calcula automáticamente a partir de Periodo e Inicio del periodo. Si se introduce a mano, debe ser el último día de ese periodo — p. ej. 2026-09-30 para un trimestre que empieza el 2026-07-01, o 2026-08-31 para agosto de 2026.',
       },
-      period_label: { label: 'Etiqueta del periodo', help: 'Etiqueta legible, p. ej. «T3 2026» o «Ago 2026».' },
+      period_label: { label: 'Etiqueta del periodo', help: 'Etiqueta legible, p. ej. «Q3 2026» o «Aug 2026». Si se deja en blanco, se genera a partir de Periodo e Inicio del periodo.' },
       display_title: { label: 'Título Mostrado' },
       owner_name: { label: 'Nombre del Propietario', help: 'El nombre del propietario, sincronizado con el registro de usuario. Forma parte del título de la previsión.' },
       snapshot_date: { label: 'Fecha de instantánea', help: 'El día en que se capturó esta instantánea.' },
@@ -519,9 +504,6 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       basic: { label: 'Instantánea' },
       amounts: { label: 'Importes' },
       meta: { label: 'Origen' },
-      // Nombres de sección del formulario en forecast.view.ts (#1100)
-      snapshot: { label: 'Instantánea' },
-      notes: { label: 'Notas' },
     },
   },
 };

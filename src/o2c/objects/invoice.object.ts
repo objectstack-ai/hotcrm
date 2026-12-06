@@ -1,6 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { ObjectSchema, Field } from '@objectstack/spec/data';
+import { P } from '@objectstack/spec';
 
 /**
  * Invoice — the record of an invoice finance issued (REQ-0007, plan *The data
@@ -9,21 +10,35 @@ import { ObjectSchema, Field } from '@objectstack/spec/data';
  * authority's system); this row is how sales sees it. Finance enters it or
  * imports it on `erp_ref` (`../mappings/invoice_import.mapping.ts`).
  *
- * It belongs to the account (REQ-0010, hotcrm#2557). The order, the contract
- * and the plan step are optional sources (the order since hotcrm#2560): an
- * invoice for one order names it, and one for several orders, or with no
- * source at all, names only the account.
+ * It belongs to the account (REQ-0010, hotcrm#2557). The order and the
+ * contract are optional sources (the order since hotcrm#2560): an invoice for
+ * one order names it, and one for several orders, or with no source at all,
+ * names only the account.
+ *
+ * Invoices and payments run in parallel (the 2026-11-26 ruling, hotcrm#2806):
+ * an invoice hangs on its order or contract, on no payment and on no plan
+ * step, and is never set against a payment. The order's, the contract's and
+ * the account's Invoiced sum it; their Received sums payments on their own.
+ * Paid, Open, Overpaid and the plan step are hidden, not deleted: the columns
+ * and what earlier rows hold stay for a later ERP sync, and `invoice_figures`
+ * still keeps Open and Overpaid in step with Paid on those rows.
  *
  * An invoice cancelled or fully credited at the source is set `cancelled` and
- * leaves every figure: the plan step's Invoiced counts `issued` rows only, and
- * a cancelled invoice is open for nothing.
+ * leaves every figure: Invoiced counts `issued` rows only.
+ *
+ * Its number is issued once per account (hotcrm#2830): a second `issued`
+ * invoice with the same Invoice Number on the same account is refused by
+ * `invoice_number_unique` (`invoice.hook.ts`), and a cancelled invoice's
+ * number may be issued again. A hook, not an index: the spec retired the
+ * partial index at protocol 17, so no index can say "issued rows only".
  */
 export const Invoice = ObjectSchema.create({
   name: 'crm_invoice',
   label: 'Invoice',
   pluralLabel: 'Invoices',
   icon: 'receipt',
-  description: 'An invoice finance issued to an account, and how much of it is paid',
+  color: 'green',
+  description: 'An invoice finance issued to an account, against its order or contract',
 
   // Whoever reads the account reads its invoices (ADR-0055; through the
   // contract before hotcrm#2557, which derives from the account, so the
@@ -35,15 +50,17 @@ export const Invoice = ObjectSchema.create({
   sharingModel: 'controlled_by_parent',
   sharing: { controlledByParent: { writeRequiresMasterRead: true } },
   nameField: 'invoice_number',
-  highlightFields: ['amount', 'due_date', 'status', 'open_amount'],
+  // The amount sits in the strip: with Paid, Open and Overpaid hidden
+  // (hotcrm#2806) an Amounts section would hold nothing else.
+  highlightFields: ['amount', 'issue_date', 'due_date', 'status'],
 
   fieldGroups: [
     { key: 'basic',   label: 'Invoice',        icon: 'receipt' },
-    { key: 'amounts', label: 'Amounts',        icon: 'dollar-sign' },
     { key: 'source',  label: 'Source',         icon: 'refresh-ccw', collapse: 'collapsed' },
   ],
 
   fields: {
+    // Issued once per account (`invoice_number_unique`, hotcrm#2830).
     invoice_number: Field.text({
       label: 'Invoice Number',
       group: 'basic',
@@ -60,7 +77,7 @@ export const Invoice = ObjectSchema.create({
       required: true,
       storage: { notNull: true },
       deleteBehavior: 'restrict',
-      relatedListColumns: ['invoice_number', 'crm_sales_order', 'crm_contract', 'due_date', 'amount', 'open_amount', 'status'],
+      relatedListColumns: ['invoice_number', 'crm_sales_order', 'crm_contract', 'due_date', 'amount', 'status'],
     }),
 
     // An optional source (hotcrm#2560): the order this invoice bills. Picking
@@ -74,16 +91,20 @@ export const Invoice = ObjectSchema.create({
     crm_sales_order: Field.lookup('crm_sales_order', {
       label: 'Order',
       group: 'basic',
-      // No `dependsOn`, as the contract lookup has none: a `dependsOn` hides a
-      // value the order page's New prefills ("Select Account first") while the
-      // account is still empty, measured in the browser on hotcrm#2560. The
-      // pick fills the account; another account's order is refused on save.
+      // Scoped to the step's account (hotcrm#2753): the picker lists that
+      // account's orders, and the order page's Add lists only that account's
+      // invoices not yet on an order. The order page's New seeds the account
+      // with the order (objectstack#37283, carried since 19.0.0-next.3), so
+      // the prefilled order is kept; without that seed a `dependsOn` hid it
+      // (hotcrm#2560). Picking the order still fills the account, and another
+      // account's order is still refused on save (`_row-stamp.ts`).
+      dependsOn: ['crm_account'],
       deleteBehavior: 'restrict',
       lookupAutofill: [
         { target: 'crm_account', source: 'crm_account', overwrite: true },
         { target: 'crm_contract', source: 'crm_contract' },
       ],
-      relatedListColumns: ['invoice_number', 'issue_date', 'due_date', 'amount', 'paid_amount', 'open_amount', 'status'],
+      relatedListColumns: ['invoice_number', 'issue_date', 'due_date', 'amount', 'status'],
     }),
 
     // An optional source. Picking it fills the account on the form; on every
@@ -104,19 +125,42 @@ export const Invoice = ObjectSchema.create({
       storage: { notNull: false },
       deleteBehavior: 'restrict',
       lookupAutofill: [{ target: 'crm_account', source: 'crm_account', overwrite: true }],
-      relatedListColumns: ['invoice_number', 'issue_date', 'due_date', 'amount', 'paid_amount', 'open_amount', 'status'],
+      relatedListColumns: ['invoice_number', 'issue_date', 'due_date', 'amount', 'status'],
     }),
 
     // An optional source. When the invoice names no contract, the step's
     // contract is filled in (`_row-stamp.ts`), so the contract's figures and
     // the step's count the same invoices. Deleting the step leaves the
-    // invoice (`set_null`, the lookup default).
+    // invoice (`set_null`, the lookup default). A step of another account is
+    // refused on save (`invoice_plan_step_guard` in `invoice.hook.ts`).
+    //
+    // Hidden, not deleted (the 2026-11-26 ruling, hotcrm#2806): an invoice
+    // hangs on no plan step any more. The column and what earlier rows hold
+    // stay, for a later ERP sync; a row that still names a step through the
+    // API is held to the step's account (`invoice_plan_step_guard`).
     crm_billing_milestone: Field.lookup('crm_billing_milestone', {
-      label: 'Billing Milestone',
+      label: 'Payment Plan',
       group: 'basic',
-      // Only the steps of this invoice's account.
-      dependsOn: ['crm_account'],
-      relatedListColumns: ['invoice_number', 'issue_date', 'amount', 'status'],
+      hidden: true,
+      // No `dependsOn`, as the order and the contract lookups have none
+      // (hotcrm#2755): measured in the browser, it hid the step the milestone
+      // page's New prefills ("Select Account first") and cleared it when the
+      // account was picked, so the invoice was saved with no step and the
+      // step's Invoiced never moved. The picker therefore lists every
+      // account's steps; the pick fills the account, and the order and the
+      // contract while the invoice has none, as the server stamps them on save
+      // (`_row-stamp.ts`). Those two do not overwrite: an overwriting autofill
+      // empties its target when the step carries none (a step has an order or
+      // a contract, not always both), and the server keeps what the invoice
+      // already names.
+      lookupAutofill: [
+        { target: 'crm_account', source: 'crm_account', overwrite: true },
+        { target: 'crm_sales_order', source: 'crm_sales_order' },
+        { target: 'crm_contract', source: 'crm_contract' },
+      ],
+      // No Invoices list on the payment plan's page either: a New there
+      // would write the hidden link (hotcrm#2806).
+      relatedList: false,
     }),
 
     issue_date: Field.date({
@@ -148,17 +192,23 @@ export const Invoice = ObjectSchema.create({
 
     amount: Field.currency({
       label: 'Amount',
-      group: 'amounts',
+      group: 'basic',
       required: true,
       min: 0,
       description: 'As issued, tax included.',
     }),
 
+    // Paid, Open and Overpaid are hidden, not deleted (the 2026-11-26 ruling,
+    // hotcrm#2806): an invoice is not set against payments any more, so no
+    // new payment moves them. Kept for the rows entered before, and for a
+    // later ERP sync.
     paid_amount: Field.summary({
       label: 'Paid',
-      group: 'amounts',
+      group: 'basic',
+      hidden: true,
       scale: 2,
       readonly: true,
+      currencyConfig: { currencyMode: 'dynamic' },
       summaryOperations: {
         object: 'crm_payment',
         field: 'amount',
@@ -167,16 +217,15 @@ export const Invoice = ObjectSchema.create({
       },
     }),
 
-    // Amount minus paid, never below zero, STORED rather than a formula,
-    // because the rep's Overdue Invoices view filters on it and a formula is
-    // not a stored column the engine can filter (INVALID_FIELD).
-    // `invoice_figures` (`invoice.hook.ts`) writes it on every save, the
-    // paid-amount recompute included; a cancelled invoice is open for nothing.
-    // The contract's and the account's Receivable Balance sum it, so the floor
-    // here is what keeps both from going negative (#2513).
+    // Amount minus paid, never below zero, stored. `invoice_figures`
+    // (`invoice.hook.ts`) writes it on every save, the paid-amount recompute
+    // included; a cancelled invoice is open for nothing. Until the 2026-11-26
+    // ruling the Overdue Invoices view filtered on it and the Receivable
+    // Balance summed it (#2513); both are gone (hotcrm#2806).
     open_amount: Field.currency({
       label: 'Open',
-      group: 'amounts',
+      group: 'basic',
+      hidden: true,
       readonly: true,
     }),
 
@@ -187,7 +236,8 @@ export const Invoice = ObjectSchema.create({
     // Written by `invoice_figures` beside Open.
     overpaid_amount: Field.currency({
       label: 'Overpaid',
-      group: 'amounts',
+      group: 'basic',
+      hidden: true,
       readonly: true,
       description: 'What was paid above the amount. The invoice counts as fully paid; the excess is not set against other invoices.',
     }),
@@ -225,6 +275,26 @@ export const Invoice = ObjectSchema.create({
       readonly: true,
     }),
   },
+
+  validations: [
+    {
+      // An invariant (AGENTS.md rule 7, hotcrm#2830): an invoice is never due
+      // before it is issued. A row stored with the dates the wrong way round
+      // before this rule is refused on its next save until they are
+      // corrected. A due date filled from the payment terms (`invoice_figures`)
+      // is the issue date or later, so it never trips this. `cross_field` so
+      // the refusal sits on Due Date, the date a person corrects.
+      // The dates render `date:iso`, the day as stored: the platform's other
+      // date styles read the day as UTC midnight and format it in the
+      // server's zone, which names the day before west of UTC.
+      name: 'invoice_due_not_before_issue',
+      type: 'cross_field',
+      severity: 'error',
+      fields: ['due_date', 'issue_date'],
+      message: 'The Due Date ({{ record.due_date | date:iso }}) is before the Issue Date ({{ record.issue_date | date:iso }}). Enter a due date on or after the issue date.',
+      condition: P`has(record.due_date) && record.due_date != null && !isBlank(record.due_date) && has(record.issue_date) && record.issue_date != null && !isBlank(record.issue_date) && record.due_date < record.issue_date`,
+    },
+  ],
 
   indexes: [
     { fields: ['crm_contract'] },

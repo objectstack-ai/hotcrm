@@ -38,7 +38,11 @@ export const CaseEscalationFlow: Flow = {
 
   nodes: [
     {
-      // Trigger wiring (7.4): bind to afterUpdate and gate on the critical
+      // Trigger wiring: `record-after-write` binds afterInsert AND afterUpdate
+      // in this one flow (hotcrm#2842), so a case BORN critical (a phone-in P1,
+      // the common path) and a case raised to critical later both escalate.
+      // On the insert run `previous` is null; this condition reads no
+      // `previous`, so both runs evaluate it alike. Gate on the critical
       // transition. The re-fire guard MUST NOT rely on the boolean
       // `is_escalated`: this flow's own escalation write re-triggers
       // record-after-update, and on SQLite/libsql a boolean persists as integer
@@ -54,7 +58,7 @@ export const CaseEscalationFlow: Flow = {
       id: 'start', type: 'start', label: 'Start',
       config: {
         objectName: 'crm_case',
-        triggerType: 'record-after-update',
+        triggerType: 'record-after-write',
         // Also suppress on closed/resolved: closing a critical case is itself
         // an afterUpdate, and with only the `!= "escalated"` guard this flow
         // re-escalated the case the moment it was closed (observed live:
@@ -89,9 +93,9 @@ export const CaseEscalationFlow: Flow = {
       // The `label` names what this node actually does: it flags the case as
       // escalated (see `fields` below) and reassigns nothing. The `id` keeps
       // its original `assign_senior_agent` spelling on purpose — `edges[]`
-      // reference nodes by id, and `CaseEscalationOnCreateFlow` rewrites the
-      // node list by id, so renaming one is a behaviour change, not a wording
-      // fix.
+      // reference nodes by id, and the translated `escalation_reason` is keyed
+      // by it (`flows.case_escalation.records.assign_senior_agent`), so
+      // renaming one is a behaviour change, not a wording fix.
       id: 'assign_senior_agent', type: 'update_record', label: 'Flag as Escalated',
       config: {
         objectName: 'crm_case', filter: { id: cel`record.id` },
@@ -114,7 +118,7 @@ export const CaseEscalationFlow: Flow = {
         // The reason is TEXT, written in the organization's language (#2494):
         // the template envelope picks
         // `flows.<flow>.records.assign_senior_agent.fields.escalation_reason`
-        // from this module's packs, for this flow and its on-create twin alike,
+        // from this module's packs, on the insert run and the update run alike,
         // and writes the English sentence where a pack has none. Never the
         // language of whoever saved the case: everyone in the organization
         // reads it.
@@ -260,23 +264,4 @@ export const CaseEscalationFlow: Flow = {
       && vars.caseRecord.owner_id != null && string(vars.caseRecord.owner_id).trim() != ""`, label: 'Has owner' },
     { id: 'e5', source: 'notify_team', target: 'end', type: 'default' },
   ],
-};
-
-/**
- * Insert-time twin of `case_escalation`: a record-change flow binds exactly one
- * hook event, so the afterUpdate flow above never sees cases that are BORN
- * critical (phone-in P1s — the common path). Same nodes/edges, only the start
- * node is rebound to afterInsert. The `escalated_date == null` + status guard
- * carries over untouched (a case born critical has neither).
- */
-export const CaseEscalationOnCreateFlow: Flow = {
-  ...CaseEscalationFlow,
-  name: 'case_escalation_on_create',
-  label: 'Case Escalation Process (on create)',
-  description: 'Escalate cases created critical (insert-time twin of case_escalation)',
-  nodes: CaseEscalationFlow.nodes.map((n) =>
-    n.id === 'start'
-      ? { ...n, config: { ...n.config, triggerType: 'record-after-create' } }
-      : n,
-  ),
 };

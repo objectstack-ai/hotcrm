@@ -27,7 +27,7 @@
 | CON | 合同 | APR | 审批 |
 | SVC | 服务与 SLA | PRM | 权限与共享 |
 | ORD | 销售订单 | ADM | 管理与设置 |
-| EXP | 费用报销 | | |
+| EXP | 费用报销 | PSA | 项目交付(开票) |
 
 ## 总览统计(清点时点)
 
@@ -47,7 +47,7 @@
 | LEA-003 | 失格原因强制 | status=unqualified 必填 `disqualification_reason`;以 duplicate 失格必须指定幸存记录且人工确认 | `src/sales/objects/lead.object.ts`(validations) |
 | LEA-004 | 自动线索评分 | 未显式给分时按企业邮箱/电话/职位/行业/规模/营收加权计算 rating(1–5 整星) | `src/sales/objects/lead.hook.ts`(`lead_automation`) |
 | LEA-005 | 线索受理队列与派单 | 平台所有权队列(ADR-0142,#2395):`lead_intake` 队列成员为 `sales_rep`;分配规则 `lead_intake_assignment` 把无主线索按"未转化线索最少"(least_loaded)派给成员,无成员时线索无主留在队列里,成员点「认领」接手 | `src/sales/queues/lead.queue.ts`、`src/sales/assignment-rules/lead.assignment-rule.ts` |
-| LEA-006 | Web-to-Lead 公开表单 | 匿名表单 `/forms/contact-us`(`allowAnonymous`),hook 补访客默认值并剥离伪造的转化/归属/查重字段 | `src/sales/views/lead.view.ts`(`web_to_lead`)+ `src/sales/objects/lead.hook.ts` |
+| LEA-006 | Web-to-Lead 公开表单 | 匿名表单 `/forms/contact-us`(`allowAnonymous`),hook 补访客默认值并剥离伪造的转化/归属/查重字段 | `src/sales/forms/lead.form.ts`(`form` 项 `crm_lead.web_to_lead`,#2843)+ `src/sales/objects/lead.hook.ts` |
 | LEA-007 | 规范化与软性查重 | 邮箱小写化、公司名归一化(`company_normalized`);插入时按邮箱先查联系人后查线索,命中标 `suspected` | `src/sales/objects/lead.hook.ts`(`lead_duplicate_check`) |
 | LEA-008 | 已转换线索锁定 | 转化后除叙述字段外冻结,引用字段置空按"链接不可清除"报错(级联删除误报修复) | `src/sales/objects/lead.hook.ts`(`lead_automation`) |
 | LEA-009 | 鉴定合格自动建任务 | status 变为 qualified 时自动创建 +2 天到期的 high 跟进任务给线索 owner | `src/sales/objects/lead.hook.ts`(`lead_automation`) |
@@ -57,7 +57,7 @@
 | LEA-013 | 批量加入活动 | 列表多选批量动作(逐行分派):每行以调用者身份启动 `campaign_lead_member_enroll` 流程,去重后插入活动成员(记录选择器选活动);无活动成员创建权的 profile 不显示该动作,服务端也拒绝(400 `FLOW_FAILED`) | `src/sales/actions/lead.actions.ts`(`create_campaign`)+ `src/marketing/flows/campaign-member-enroll.flow.ts` |
 | LEA-014 | 线索列表视图族 | 默认列表 + 7 个具名视图:我的/热线索/高优/疑似重复/状态看板/日历/卡片 | `src/sales/views/lead.view.ts` |
 | LEA-015 | 线索表单族 | 已移除 (#2725):6 个布局展示表单(分 tab 详情/转化向导/分栏/抽屉/弹窗/条件示范)控制台没有任何入口能打开,已删除;新建与编辑对话框用默认 `form`,公开表单见 LEA-006 | `src/sales/views/lead.view.ts` |
-| LEA-016 | 线索详情页 | 平台默认记录页(#2382),只覆盖 alerts 槽:疑似/已确认重复两条提示;要点条、状态 path、明细、相关列(未完成任务)、时间线均由对象元数据派生,页头动作按 `order` 排序 | `src/sales/pages/lead_detail.page.ts` |
+| LEA-016 | 线索详情页 | 平台默认记录页,不再有自写页(#2382;两条重复提示按 #2740 随页删除,「重复线索管理」分组排第二(紧接身份信息)并默认展开,显示重复状态与重复的那条记录,转化时疑似重复照样提醒、已确认重复照样拒绝);要点条、状态 path、明细、相关列(未完成任务)、时间线均由对象元数据派生,页头动作按 `order` 排序 | `src/sales/objects/lead.object.ts` |
 | LEA-017 | AI 线索鉴定技能 | 按 BANT 四维打 0–100 分并给下一步建议;≥70 且经人工确认才调用转化动作 | `src/sales/skills/lead-qualification.skill.ts` |
 | LEA-018 | 线索导入 | CSV/XLSX 导入映射,按 email upsert,状态/来源/行业同义词表;owner 留空归导入者 | `src/sales/mappings/lead_import.mapping.ts` |
 | LEA-019 | 线索分析 | `lead_metrics` 数据集 + "线索互动月份×来源"矩阵报表 | `src/sales/datasets/lead.dataset.ts` + `src/sales/reports/lead.report.ts` |
@@ -72,7 +72,7 @@
 | ACC-004 | 客户保护 | 网址须以 http(s) 开头、营收非负;仍被任何商机(开放或已关闭)或已激活合同引用的 customer 禁止删除(409 `DELETE_RESTRICTED`,提示改为停用) | `src/sales/objects/account.hook.ts` |
 | ACC-005 | 客户活动时钟 | `last_activity_date` 由多路写入:owner/type 变更、held 事件与完成任务冒泡、工单解决;是流失分析的信号源 | `src/sales/objects/account.hook.ts` 等 |
 | ACC-006 | 客户列表视图族 | 默认列表 + 卡片/地图/大客户/我的/风险共 6 个 tab(续约视图随 #1181 删除,续约队列在合同上);批量改 tier、转移 owner、批量删除 | `src/sales/views/account.view.ts` |
-| ACC-007 | 客户工作台 | ADR-0047 interface page:引用 `all_accounts` 视图的策展列表,仅行业/类型/负责人三个快速筛选,锁定 grid、禁新建;#2286 起不在侧栏(与 Accounts 列表行列相同,读作重复入口),页面作为接口页展品保留,经 `…/page/account_workbench` URL 打开 | `src/sales/pages/account_workbench.page.ts` |
+| ACC-007 | 客户工作台 | 已移除 (#2740):ADR-0047 接口页随维护者的自定义页清理删除,内容无需迁移:行列与 All Accounts 视图相同,行业(带计数)/类型/负责人三个快速筛选在 Enterprise Accounts 视图上 | `src/sales/views/account.view.ts` |
 | ACC-008 | 客户详情页 | 无自定义记录页(#2382 删除 slotted 页与 chatter):平台默认记录页,时间线即 Activity | 对象元数据 `src/sales/objects/account.object.ts` |
 | ACC-009 | 联系人对象 | 自然人档案(`crm_contact`):masterDetail 挂客户(删客户级联删联系人),email 租户内唯一,头像、汇报关系、沟通偏好 | `src/sales/objects/contact.object.ts` |
 | ACC-010 | 联系人完整性 | 邮箱小写化并全局查重;被开放商机/未结报价/激活合同引用的联系人禁止删除 | `src/sales/objects/contact.hook.ts` |
@@ -99,7 +99,7 @@
 | OPP-008 | 行项目价格填充 | 选择产品即填充 `list_price`,插入时空 `unit_price` 默认为目录价(不覆盖已谈判价);商机/报价行共用一份工厂 | `src/revenue/objects/_line-item-price-fill.ts` |
 | OPP-009 | 销售管道看板 | `pipeline_kanban`:按阶段分列、列头按金额汇总、拖拽推进、640px 抽屉,排除已关闭交易;#1259 起入口是商机列表页的 "Sales Pipeline" 标签页,侧边栏不再单列一行 | `src/sales/views/opportunity.view.ts`(`listViews.pipeline_kanban`) |
 | OPP-010 | 商机视图族 | 默认"Open Deals" + 我的/全量/关闭日日历/timeline/卡片/停滞(按阶段龄排序)/本季关单(预测类别+季度窗口)共 9 个 tab | `src/sales/views/opportunity.view.ts` |
-| OPP-011 | 批量更新阶段 | 声明式写入(`operation: 'update'`,无脚本体),每条一次调用(`bulkActions` 逐条派发):按调用人的权限和审批锁定逐条执行或拒绝,结果框逐条计数、逐条说明原因;只提供进行中阶段,成交/失败在记录页单条完成(#2586–#2589);对商机无编辑权的人不显示按钮 | `src/sales/actions/opportunity.actions.ts`(`mass_update_stage`) |
+| OPP-011 | 批量更新阶段 | 声明式写入(`operation: 'update'`,无脚本体),每条一次调用(操作声明在 `selection` 位置,逐条派发):按调用人的权限和审批锁定逐条执行或拒绝,结果框逐条计数、逐条说明原因;只提供进行中阶段,成交/失败在记录页单条完成(#2586–#2589);对商机无编辑权的人不显示按钮 | `src/sales/actions/opportunity.actions.ts`(`mass_update_stage`) |
 | OPP-012 | 克隆商机 | 复制客户/联系人/金额/来源等为新 prospecting 商机,关闭日重置为 +90 天 | `src/sales/actions/opportunity.actions.ts`(`clone_opportunity`) |
 | OPP-013 | 停滞商机日扫描 | 每日 07:30 扫描阶段停留 >14 天的开放商机:通知 owner 并幂等创建 +2 天跟进任务 | `src/sales/flows/opportunity-stagnation.flow.ts` |
 | OPP-014 | 大单赢单告警 | 金额 ≥$100K 的商机赢单时通知 owner(防重发) | `src/sales/flows/opportunity-won-alert.flow.ts` |
@@ -114,7 +114,7 @@
 | QUO-001 | 报价对象 | 正式报价单(`crm_quote`):QTE-{0000} 自动编号,定价字段组(subtotal/discount/tax/shipping/total),条款与双地址,启用附件 | `src/revenue/objects/quote.object.ts` |
 | QUO-002 | 报价状态机 | `draft → in_review → presented → accepted/rejected/expired`;accepted/expired 终态,rejected 可回 draft 重报 | `src/revenue/objects/quote.object.ts`(validations) |
 | QUO-003 | 报价默认与冻结 | 未给失效日时默认 `quote_date + 30 天`(字段自身的 `defaultValue`,不由 hook 盖戳);accepted/expired 后除内部备注外禁改,明细行随之冻结 | `src/revenue/objects/quote.object.ts`(`expiration_date`)+ `src/revenue/objects/quote.hook.ts`(`quote_workflow`) |
-| QUO-004 | 从商机生成报价 | 屏幕流收集名称/有效期/折扣,按商机金额播种报价定价,并把早期阶段商机推进到 proposal | `src/revenue/flows/quote-generation.flow.ts` + `src/sales/actions/opportunity.actions.ts`(`generate_quote`) |
+| QUO-004 | 从商机生成报价 | 屏幕流收集名称/有效期/折扣,把商机产品明细逐行复制为报价明细(小计由明细汇总;无明细时按商机金额),并把早期阶段商机推进到 proposal | `src/revenue/flows/quote-generation.flow.ts` + `src/sales/actions/opportunity.actions.ts`(`generate_quote`) |
 | QUO-005 | 接受报价→订单;合同按需起草 | status 变 accepted 时创建 draft 订单(复制表头与全部明细,每份报价一张,`crm_sales_order.crm_quote` 指向来源报价);不再自动起草合同:订单上的 Draft Contract 起草同一份合同(12 个日历月,合同额=订单总价)并挂到订单;两条随包流程管理员可开关:建订单默认开,自动起草合同默认关(开启即恢复旧行为);以系统身份写入,销售代表也能拿到 (#2558) | `src/revenue/flows/quote-accepted-order.flow.ts`、`src/revenue/flows/quote-accepted-contract-draft.flow.ts`、`src/sales/flows/sales-order-draft-contract.flow.ts`、`src/sales/flows/_contract-draft.ts` |
 | QUO-006 | 接受报价→商机赢单 | 与起草合同相互独立的另一个 hook,以接受者本人身份:关联商机置 closed_won、补关闭日与 `win_reason='quote_accepted'`;商机被审批锁住时接受本身即被拒绝(`quote_workflow`) | `src/revenue/objects/quote.hook.ts`(`quote_on_accepted`) |
 | QUO-007 | 报价行项目与总额汇总 | 明细对象(`crm_quote_line_item`,受父控、删报价级联,行合计 = 扣除本行折扣后的金额,行项目不单独计税):重算 subtotal/discount_amount/total_price 回写报价,已结报价跳过 | `src/revenue/objects/quote_line_item.object.ts` + `.hook.ts` |
@@ -124,12 +124,13 @@
 | QUO-011 | 产品目录保护 | `list_price ≥ cost` 硬校验、SKU 自动大写;被任何行项目引用的产品禁删(用 `is_active=false` 退役) | `src/revenue/objects/product.hook.ts` |
 | QUO-012 | 产品视图 | 按类别分组列表、产品图封面 gallery 目录 | `src/revenue/views/product.view.ts` |
 | QUO-013 | 产品分析 | `product_metrics` 数据集(按类别的数量与目录价汇总) | `src/revenue/datasets/product.dataset.ts` |
+| QUO-014 | 报价折扣审批 | 报价单自身折扣或任一明细行折扣超过 30% 时,提交审核即交销售经理审批(提交人不能审批自己的报价,无人可批时交管理员);审批期间报价单及其明细行由平台锁定;批准记下已批准折扣后才能变为已提交(打印、编辑、API 同一道关),驳回或撤回回到草稿;不超过 30% 的报价不发起审批 (#2751, REQ-0013) | `src/revenue/flows/quote-discount-approval.flow.ts` + `src/revenue/objects/quote.object.ts`(`discount_approval_before_presented`)+ `src/sales/objects/_thresholds.ts`(`QUOTE_DISCOUNT_APPROVAL_PERCENT`) |
 
 ## CON — 合同
 
 | 编号 | 功能 | 说明 | 实现锚点 |
 | --- | --- | --- | --- |
-| CON-001 | 合同对象 | 法律协议(`crm_contract`):CTR-{0000} 编号即标题,必填客户/联系人/期限/起止日/合同额,签署与计费字段,共享随所属客户(`controlled_by_parent`),启用附件 | `src/sales/objects/contract.object.ts` |
+| CON-001 | 合同对象 | 法律协议(`crm_contract`):合同名称即标题(#2746),CTR-{0000} 编号并列显示、选择器里写在名称下方,必填名称/客户/联系人/期限/起止日/合同额,起草的合同带来源订单或报价的名称,签署与计费字段,共享随所属客户(`controlled_by_parent`),启用附件 | `src/sales/objects/contract.object.ts` |
 | CON-002 | 合同状态机 | `draft → in_approval → activated → expired/terminated`;两个终态,续约=新建合同而非复活旧行 | `src/sales/objects/contract.object.ts`(validations) |
 | CON-003 | 期限一致性校验 | 起止日与 `contract_term_months` 偏差 >1 个月即拒绝;激活后禁止缩短 `end_date`(应走终止/变更) | `src/sales/objects/contract.hook.ts`(`contract_validation`) |
 | CON-004 | 激活后置动作 | 激活的同一次写入补 `signed_date`(如未填,计费推送因此带上该日期),随后把客户升级为 customer | `src/sales/objects/contract.hook.ts`(`contract_signed_date_stamp`、`contract_on_activation`) |
@@ -147,7 +148,8 @@
 | ORD-004 | 合计随订单行 | 小计 = 各行之和,在订单行的同一次写入里重算;折扣金额与总金额由小计、折扣、税额、运费推出 | `src/sales/objects/sales_order.hook.ts`(`sales_order_total_rollup`、`sales_order_workflow`) |
 | ORD-005 | 订单行锁定 | 订单离开草稿后,用户不能增删改订单行(先退回草稿);已确认订单的订单行列表不再提供"新建" | `src/sales/objects/sales_order.hook.ts`(`sales_order_workflow`)、`src/sales/objects/sales_order_line.object.ts`(`userActions`) |
 | ORD-006 | 订单视图与导航 | 全部订单、订单看板、待发货;销售应用"销售"分组与订单与回款应用"订单、合同与客户"分组中的"订单";客户与合同页面的订单列表 | `src/sales/views/sales_order.view.ts`、`src/sales/apps/crm.app.ts`、`src/sales/index.ts` |
-| ORD-007 | 项目关联订单 | 项目可选填写它交付的销售订单(`crm_project.crm_sales_order`,与合同并列,从项目的客户下选);订单页面列出它的项目,随项目交付模块停用而消失;项目经理只读全部订单与订单行,项目成员看不到这个字段 | `src/psa/objects/project.object.ts`、`src/sales/profiles/project-manager.profile.ts`、`src/sales/profiles/project-member.profile.ts` |
+| ORD-007 | 项目关联订单 | 项目可选填写它交付的销售订单(`crm_project.crm_sales_order`,与合同并列,从项目的客户下选);订单页面列出它的项目,随项目交付模块停用而消失;项目经理只读全部订单与订单行,项目成员看不到这个字段 | `src/psa/objects/project.object.ts`、`src/sales/profiles/project-manager.profile.ts`、`src/sales/profiles/project-member.profile.ts`、`src/sales/profiles/_psa-grants.ts` |
+| ORD-008 | 订单生命周期按钮 | 订单页面与订单列表行菜单上的确认订单(草稿→已确认)、完成订单(已确认→已完成)、取消订单(草稿/已确认→已取消):每个只在该变更允许时出现,先弹确认框说明后果,以调用者身份写状态,仍由状态机与订单钩子判定;不能编辑订单的人看不到;已确认退回草稿无按钮,状态字段暂仍可编辑,待平台提供只能由动作修改的字段后改为只读 (#2716) | `src/sales/actions/sales_order.actions.ts` |
 
 ## SVC — 服务与 SLA
 
@@ -157,7 +159,7 @@
 | SVC-002 | 工单状态机 | 每个开放状态都可达 escalated 与 closed;resolved/closed 可重开;关闭必填 resolution | `src/service/objects/case.object.ts`(validations) |
 | SVC-003 | SLA 时限计算 | 每张工单首次落库时按「优先级 × 账户 tier」矩阵写 `sla_due_date`(日历小时;critical 各 tier 均 4 小时) | `src/service/objects/case.hook.ts`(`case_sla_defaults`)、`src/service/objects/_case-sla.ts` |
 | SVC-004 | 优先级排序落地 | `priority_rank`(critical=4…low=1,未知=0)供队列按紧急度排序,与任务侧哨兵一致 | `src/service/objects/case.hook.ts` |
-| SVC-005 | Web-to-Case 公开表单 | 匿名表单 `/forms/support`;hook 判定访客提交,补默认值并剥离 owner/升级/关闭/内部备注字段 | `src/service/views/case.view.ts`(`web_to_case`)+ `src/service/objects/case.hook.ts` |
+| SVC-005 | Web-to-Case 公开表单 | 匿名表单 `/forms/support`;hook 判定访客提交,补默认值并剥离 owner/升级/关闭/内部备注字段 | `src/service/forms/case.form.ts`(`form` 项 `crm_case.web_to_case`,#2843)+ `src/service/objects/case.hook.ts` |
 | SVC-006 | 关闭指标 | 关闭时打 `closed_date` 并计算 `resolution_time_hours`;`is_closed` 由状态派生 | `src/service/objects/case.hook.ts` |
 | SVC-007 | Critical 即时升级 | record 流(update+create 孪生):critical 工单自动标升级、置 escalated、通知升级前的 owner(critical 级);这次写入触发 `case_escalation_reassign`,把工单交给 `service_manager` 岗位中负载最轻的人(岗位无人时保留原 owner),原 owner 记入 `escalated_from` 并保留只读 | `src/service/flows/case-escalation.flow.ts` + `src/service/objects/_case-assignment.ts` |
 | SVC-008 | SLA 每小时违约扫描 | 过期未结工单标 `is_sla_violated`、升级并通知 owner(topic `case_sla_breach`) | `src/service/flows/case-sla-monitor.flow.ts` |
@@ -166,7 +168,7 @@
 | SVC-011 | CSAT 关单回访 | **已移除 (#1428)**:曾在工单关闭 1 天后通知 owner 联系客户记录满意度评分。它唯一喂养的 `crm_case.customer_rating` / `customer_feedback` 从来没有任何输入面,两个字段与本流程一并按 ADR-0049 enforce-or-remove 退役 | 已删除 |
 | SVC-012 | 首次响应打戳 | 工单上出现任何一条 held 互动事件时,自动补 `first_response_date`(SLA 首次响应指标) | `src/sales/objects/event.hook.ts`(`event_activity_bubble`) |
 | SVC-013 | 工单视图族 | 默认按优先级序排 + 状态看板(抽屉)/SLA 日历/timeline/已升级/SLA 风险/我的未结共 7 个 tab | `src/service/views/case.view.ts` |
-| SVC-014 | 工单详情页 | 平台默认记录页(#2382),只覆盖 alerts 槽:SLA 违约提示;要点条、全状态 path、相关列(未完成任务)、时间线由对象元数据派生 | `src/service/pages/case_detail.page.ts` |
+| SVC-014 | 工单详情页 | 平台默认记录页,不再有自写页(#2382;SLA 违约提示按 #2740 随页删除,违约看始终展开的「SLA 与优先级」分组里的 SLA 违反,要点条保留 SLA 到期);要点条、全状态 path、相关列(未完成任务)、时间线由对象元数据派生 | `src/service/objects/case.object.ts` |
 | SVC-015 | 工单升级共享 | critical 未结工单自动共享给 service_manager(可编辑)与 service_director(只读) | `src/service/sharing/case.sharing.ts` |
 | SVC-016 | 工单时间线里程碑 | 声明式里程碑:escalated/resolved/closed 三个状态转换自动发时间线条目 | `src/service/objects/case.object.ts`(activityMilestones) |
 | SVC-017 | AI 工单分诊技能 | 只读技能:建议优先级并给出唯一驱动理由,把用户指向升级/关闭按钮(刻意无变更工具) | `src/service/skills/case-triage.skill.ts` |
@@ -261,8 +263,8 @@
 
 | 编号 | 功能 | 说明 | 实现锚点 |
 | --- | --- | --- | --- |
-| ADM-001 | 应用定义与导航 | `crm_enterprise` 应用:7 个导航组(Service/Sales/My Work/Activity/Marketing/Insights/Reports),橙色品牌;落地页按岗位:销售经理/管理员/营销用户落在 Home(高管仪表板),销售代表落在 Sales Home,服务岗位落在 Service Overview | `src/sales/apps/crm.app.ts` |
-| ADM-002 | Sales Home 页 | 主栏 + 侧栏首页(仅 sales_rep 的落地页;其他能读商机的成员在 Home 下方有它的入口):4 个实时 KPI、我的线索/我的未结交易/我的未结任务三个嵌入列表 tab、AI 助手引导卡、即将到来的事件(快速新建卡已随 #2060 item 5 删除) | `src/sales/pages/home.page.ts` |
+| ADM-001 | 应用定义与导航 | `crm_enterprise` 应用:7 个导航组(Service/Sales/My Work/Activity/Marketing/Insights/Reports),橙色品牌;落地页按岗位:销售经理/管理员/营销用户落在 Home(高管仪表板),销售代表经应用的 `landing` 落在 My Work › My Deals(#2740),服务岗位落在 Service Overview | `src/sales/apps/crm.app.ts` |
+| ADM-002 | 销售代表首页 | 已移除 (#2740):销售代表的自写首页随维护者的自定义页清理删除;销售代表改为经应用的 `landing` 落在 My Work › My Deals(见 ADM-001),其余岗位落地不变 | `src/sales/apps/crm.app.ts` |
 | ADM-003 | 启动器与工具条 | **已移除 (#2118)**:曾有 App Launcher 与 Utility Bar 两个页面,但只能经手输 URL 打开,没有任何导航入口;前者重复控制台自带的应用切换,后者并不悬浮,只在主栏内平铺(控制台没有工具条槽位,上游 objectstack#23610)。两页连同其四语言文案一并下线,应用内不再有对应功能 | 已删除 |
 | ADM-004 | 数据导入 | 3 个可复用导入映射(客户/联系人/线索,CSV/XLSX upsert)+ 行业与线索来源同义词表 + 现成模板 | `src/sales/mappings/` + `assets/import-templates/` |
 | ADM-005 | 数据导出 | 五对象(客户/联系人/线索/商机/工单)列表 CSV/XLSX 导出,经单一服务端路由与 `allowExport` 权限把关 | `src/*/views/*.view.ts`(exportOptions)+ `src/sales/profiles/index.ts` |
@@ -276,6 +278,7 @@
 | ADM-013 | 应用内规则手册 | 4 篇随包文档:总览/销售规则(路由、审批阈值、停滞窗口)/服务规则(SLA、升级)/管理手册(岗位、共享、12 个自动化旋钮) | `src/docs/` |
 | ADM-014 | 字段历史跟踪 | 各对象关键字段 `trackHistory`(owner、状态/阶段/优先级、金额/营收等)驱动记录页 History 审计流 | `src/*/objects/*.object.ts` |
 | ADM-015 | 平台能力声明 | `requires: automation/triggers/analytics/auth/ui/approvals/sharing`;`ai` 刻意不列(开源版无 AI service,技能仍编入产物在云端运行);每个包各自声明 | `src/sales/index.ts`、`src/service/index.ts` |
+| ADM-016 | 对象颜色 | 每个对象在平台调色板中声明一种颜色(`color`),图标画在该色圆角方块上:模块应用的对象取其应用色系(服务蓝、营销粉、订单到收款绿、项目交付青、费用紫);销售应用侧栏相邻对象颜色不同,线索/客户/联系人/商机四色各异(#2748、#2733) | `src/*/objects/*.object.ts` + `test/object-colours.test.ts` |
 
 ## EXP — 费用报销
 
@@ -286,9 +289,9 @@
 | EXP-001 | 费用报销模块与应用 | 独立的 `app.objectstack.hotcrm.expense` 模块和「费用报销」应用,租户可停用;每个内部岗位都能记录、查看和编辑自己的费用,财务看全部 | `src/expense/index.ts` |
 | EXP-002 | 费用记录 | 描述、日期、类别、金额、付款方(员工/公司)、商户、票据号、来源(手工/智能体/导入)、可计费,票据走附件;不带币种 | `src/expense/objects/expense.object.ts` |
 | EXP-003 | 报销单 | 费用放进报销单一起提交(REQ-0011,hotcrm#2559):编号、标题、提交人、客户、合计、应报销(只算员工垫付)、状态 草稿/已提交/已批准/已付款/已驳回、审批人、提交/批准时间、备注、检查提示、付款日期与参考号;费用的状态跟随报销单,任何人不能手动写批准/驳回;只有草稿报销单可删除 | `src/expense/objects/expense_report.object.ts`、`src/expense/objects/expense_report.hook.ts`、`src/expense/objects/expense.hook.ts` |
-| EXP-004 | 提交报销 | 在我的费用里勾选一笔或多笔(或在单笔记录页)点「提交报销」,同一次点击生成并提交报销单;每个项目一张报销单,无项目的另一张;全部或全不 | `src/expense/actions/expense.actions.ts` |
+| EXP-004 | 提交报销 | 在我的费用里勾选一笔或多笔(或在单笔记录页)点「提交报销」,同一次点击生成并提交报销单;每个项目一张报销单,无项目的另一张;所选费用有任何问题则整批拒绝、什么都不写;项目已锁定、已关闭或已取消的那张报销单留在草稿(费用仍在其上),其余照常提交,点击以错误结束并点名未提交的报销单(#2764) | `src/expense/actions/expense.actions.ts` |
 | EXP-005 | 无项目报销单审批 | 由报销人的上级审批(无上级时由财务控制),合计 ≥2,000 再交财务控制;撤回、驳回后退回草稿再提交 | `src/expense/flows/expense-report-approval.flow.ts` |
-| EXP-006 | 项目报销单审批 | 写明项目的报销单由项目经理审批,合计 ≥2,000 再交财务;项目已关闭、已取消或已锁定时退回草稿并通知;项目字段与本审批流程都属于项目交付模块(2026-11-19 由 hotcrm#2575 从费用包搬回,objectstack#34616 已在 18.6.0 修复) | `src/psa/flows/expense-report-project-approval.flow.ts`、`src/psa/extensions/expense-project.extension.ts` |
+| EXP-006 | 项目报销单审批 | 写明项目的报销单由项目经理审批,合计 ≥2,000 再交财务;项目已关闭、已取消或已锁定时报销单不能提交:校验规则当场拒绝并说明原因,报销单仍是草稿(hotcrm#2764;流程里的退回草稿与通知留作兜底);项目字段与本审批流程都属于项目交付模块(2026-11-19 由 hotcrm#2575 从费用包搬回,objectstack#34616 已在 18.6.0 修复) | `src/psa/flows/expense-report-project-approval.flow.ts`、`src/psa/extensions/expense-project.extension.ts` |
 | EXP-007 | 标记已付款 | 财务控制、应收会计在「待付款的报销单」里对已批准的报销单记录付款日期和参考号;只记录,不付款、不记账 | `src/expense/actions/expense.actions.ts` |
 | EXP-008 | 报销单视图 | 我的报销单、待我审批的报销单、待付款的报销单、全部报销单 | `src/expense/views/expense_report.view.ts` |
 | EXP-009 | 出差申请 | `crm_expense_request`(界面叫「出差申请」):事由、出差人、目的地、起止日期、天数(自动算)、客户(可空)、一个预计总额、行程、备注、来源、检查提示,附件;六个状态 草稿/已提交/已批准/已驳回/已取消/已关闭;批准后事由、目的地、日期、金额(及项目)锁定;出差人一键提交、取消出差、关闭;在「费用报销」应用,「我的出差申请」也贡献进「项目交付」应用 | `src/expense/objects/expense_request.object.ts`、`src/expense/actions/expense-request.actions.ts` |
@@ -301,12 +304,23 @@
 
 ---
 
+## PSA — 项目交付(开票)
+
+增量追加(项目交付第三阶段,hotcrm#2621、hotcrm#2622),不在 2026-08-07 的全量清点里,所以不进上方总览统计。项目交付的其余能力见 `docs/architecture/psa-module-plan.md`。
+
+| 编号 | 功能 | 说明 | 实现锚点 |
+| --- | --- | --- | --- |
+| PSA-001 | 准备开票 | 项目经理、项目总监、PMO 和管理员在项目上选开票截止日期,把已批准工时单上的可计费工时和已批准的可计费费用(截止日及之前、尚未出账)放到项目订单(无订单时合同)下的一条新回款计划上,并在每条工时和费用的「开票于」写上它;一个事务,失败不留任何内容;不计费、无订单无合同、无可开票内容、订单与回款停用时拒绝(hotcrm#2621) | `src/psa/actions/billing.actions.ts`、`src/psa/extensions/billing.extension.ts` |
+| PSA-002 | 已出账与未出账 | 项目「财务」区显示已出账(已出账工时金额 + 已出账费用,从写了「开票于」的工时和费用一跳汇总)与未出账(已批准待开票减已出账,存值以便列表筛选),两者相加等于已批准待开票;项目成员看不到这三个数字及其组成,同时持有财务控制、系统管理员或项目经理权限集的人仍看得到(与成本字段同一两角色规则);项目概览仪表盘的「各项目出账情况」表列出还有未出账的项目,作为开票清单(按未出账筛选的列表视图因该字段对项目成员隐藏而不可行);项目财务数据集与项目概览仪表盘增加这三个数字;已开发票与已回款不在项目上汇总,在每条回款计划上看(hotcrm#2622) | `src/psa/objects/project.object.ts`、`src/psa/datasets/project.dataset.ts`、`src/psa/dashboards/projects-overview.dashboard.ts`、`src/sales/profiles/project-member.profile.ts`、`src/sales/profiles/_psa-grants.ts` |
+
+---
+
 ## 附:清点范围核对单
 
 按 #1052 的完整性要求逐项核对,均已覆盖:
 
 - 17 个业务对象与全部 hook:LEA/ACC/OPP/QUO/CON/SVC/KB/MKT/FCT/ACT 各域首行起
-- 客户工作台:ACC-007;报价与合同完整生命周期:QUO-002~008、CON-002~006
+- 客户工作台(已移除):ACC-007;报价与合同完整生命周期:QUO-002~008、CON-002~006
 - 产品:QUO-010~013;任务/事件与参与者:ACT-001~008;互动历史:ACT-009~011、ACC-005
 - 知识库审核流:KB-002~004;数据导入导出:ADM-004/005;批量操作:LEA-013、OPP-011、ACC-006
 - 文件上传:ADM-006;审批流:APR 全域;guest portal:PRM-002、LEA-006、SVC-005

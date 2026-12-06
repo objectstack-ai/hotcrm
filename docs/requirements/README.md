@@ -177,3 +177,4 @@ metadata goes (core `src/` for B, an overlay package for C) before writing any
 | [0010](0010-sales-order.md) | A sales order as the spine of every deal — the contract becomes optional | Maintainer (internal) | B standard-enhancement in the app package; supersedes two premises of REQ-0007 | Triaged |
 | [0011](0011-expense-and-reimbursement.md) | Expense reimbursement as a module of its own — usable without projects | Maintainer (internal) | B standard-enhancement — new module `app.objectstack.hotcrm.expense` | Shipped |
 | [0012](0012-multi-currency.md) | Multi-currency — deferred by the maintainer; the design is kept for the restart | Maintainer (internal) | D defer | Deferred |
+| [0014](0014-object-colours.md) | Every object drawn on a tile of its own colour, in its app's colour family; no two neighbours in the Sales sidebar alike | Maintainer (internal) | B standard-enhancement | Shipped |

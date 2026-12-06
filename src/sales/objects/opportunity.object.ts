@@ -38,6 +38,10 @@ export const Opportunity = ObjectSchema.create({
   label: 'Opportunity',
   pluralLabel: 'Opportunities',
   icon: 'dollar-sign',
+  color: 'orange',
+  // The record header draws one button (#2720 item 3): Generate Quote, the CPQ
+  // entry point. Every other action of the deal is in the header's ⋯ menu.
+  actionLayout: { record: { pinned: ['generate_quote'] } },
   description: 'Sales opportunities and deals in the pipeline',
 
   // ADR-0090 D1/D7: OWD is an authored decision. Owner + high-value management sharing rule.
@@ -87,6 +91,20 @@ export const Opportunity = ObjectSchema.create({
     { key: 'campaign', label: 'Campaigns', icon: 'flag', collapse: 'collapsed' },
     { key: 'notes',       label: 'Notes & Next Steps',  icon: 'file-text' },
     { key: 'crm_forecast',    label: 'Forecast & Metrics',  icon: 'bar-chart', collapse: 'collapsed' },
+  ],
+
+  // The record page's tabs, in order (hotcrm#2742); the note is in
+  // `account.object.ts`. The product lines are not a tab: they are the
+  // `line_items` group's body table above.
+  relatedLists: [
+    'crm_contract',
+    'crm_event',
+    'crm_lead',
+    'crm_sales_order',
+    'crm_task',
+    'sys_attachment',
+    'sys_approval_request',
+    'sys_activity',
   ],
 
   fields: {
@@ -309,12 +327,23 @@ export const Opportunity = ObjectSchema.create({
       ],
     }),
 
+    // Derived from the stage: `opportunity_lifecycle` (`opportunity.hook.ts`)
+    // writes `STAGE_PROBABILITY[stage]` on every save, so a value a person
+    // typed never survived it — the Edit dialog's slider reported success and
+    // the stage overwrote it (#2815). `uiReadonly` (#2820) shows it and offers
+    // it on no console editing surface; the hook keeps writing it, and refuses
+    // a user write naming a value other than the stage's (ruled on #2815).
+    //
+    // ⛔ No `defaultValue`: defaults resolve before `beforeInsert`, so the hook
+    // could not tell a defaulted value from a sent one. ⛔ Not `readonly`: that
+    // strips a sent value in silence (`test/readonly-write-semantics.test.ts`)
+    // instead of refusing it.
     probability: Field.percent({
       label: 'Probability (%)',
       min: 0,
       max: 100,
-      defaultValue: 10,
       group: 'sales_process',
+      uiReadonly: true,
     }),
 
     // Important Dates
@@ -522,8 +551,8 @@ export const Opportunity = ObjectSchema.create({
     // ⭐ `readonly: true` — DECLARED, and the declaration is the honest one
     // rather than a hopeful one. Audited per writer (#1666): every writer of
     // this column and of `approved_date` is elevated or an insert.
-    // `opportunity_approval` declares `runAs: 'system'`, and
-    // `opportunity_approval_on_create` inherits it by spreading that flow, so
+    // `opportunity_approval` declares `runAs: 'system'` (its insert run
+    // included: one `record-after-write` flow, hotcrm#2842), so
     // `resolveRunDataContext` hands the engine `isSystem: true` and the
     // `if (!opCtx.context?.isSystem)` strip branch is skipped outright; the
     // `approval` node's own `approvalStatusField` write runs inside those same
@@ -788,6 +817,10 @@ export const Opportunity = ObjectSchema.create({
       severity: 'warning',
       message: 'Invalid opportunity stage transition',
       field: 'stage',
+      // Protocol 19 asks for an entry contract (`state-machine-no-initial-states`). Every state is listed: a
+      // record (an import or an integration included) may still be created in any of them, as on 18.6.
+      // Narrowing this to the first state is a product decision of its own, not part of the upgrade.
+      initialStates: ['prospecting', 'qualification', 'needs_analysis', 'proposal', 'negotiation', 'closed_won', 'closed_lost'],
       transitions: {
         // `→ proposal` is legal from every pre-proposal stage: the
         // quote_generation flow fast-forwards the deal to `proposal` when a

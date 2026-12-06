@@ -7,6 +7,7 @@ import { hotcrmStack, registeredFields } from './helpers/verify-stack';
 const objects: AnyRec[] = (stack as AnyRec).objects ?? [];
 const pages: AnyRec[] = (stack as AnyRec).pages ?? [];
 const views: AnyRec[] = (stack as AnyRec).views ?? [];
+const forms: AnyRec[] = (stack as AnyRec).forms ?? [];
 const stackActions: AnyRec[] = (stack as AnyRec).actions ?? [];
 const objectNames = new Set(objects.map((o) => o.name as string));
 
@@ -527,7 +528,9 @@ describe('every locale is complete on every authored surface', () => {
    * consumer case objectstack#12961 was filed on by name. That card was ruled on
    * 2026-08-29 (option A: descend declared `properties.children`) and its fix
    * merged as objectstack#13111, with the extractor's matching walk following in
-   * objectstack#13109 / #13215.
+   * objectstack#13109 / #13215. (That card and its page are gone since
+   * #2740, which deleted the rep's custom home page; the reading stays as the
+   * record of what the platform translates.)
    *
    * That reading was taken while this repo pinned 17.1.0 and the newest
    * published tarball was 17.2.0: `translatePage` there mapped
@@ -788,14 +791,10 @@ describe('every locale is complete on every authored surface', () => {
     // four orphan entries behind, and an orphan is worse than a gap: it reads
     // as coverage while translating nothing, and the next person to add a view
     // by that name inherits a stale label.
+    // No form ships under `_views` any more: the two public forms are `form`
+    // items (#2843, ADR-0159), translated under `forms.<OBJECT.KEY>`, so a
+    // `_views.web_to_*` entry left behind is an orphan like any other.
     const shipped = new Set(canonicalViews().map(({ object, name }) => `${object}.${name}`));
-    // A named form view ships too: its `title` is keyed `_views.<formViews key>.title`
-    // (#2284, the public forms). It carries no label, so it is not a canonical
-    // view above — only a key an orphan check must not call unshipped.
-    for (const record of views) {
-      const object = record.list?.data?.object ?? record.form?.data?.object ?? record.object;
-      for (const key of Object.keys(record.formViews ?? {})) shipped.add(`${object}.${key}`);
-    }
     const bad: string[] = [];
     for (const [locale, pack] of packs()) {
       for (const [object, entry] of Object.entries<AnyRec>(pack.objects ?? {})) {
@@ -954,10 +953,13 @@ describe('every locale is complete on every authored surface', () => {
    *     English heading for each, but a group used by a field and absent from
    *     `fieldGroups` still renders a heading, so the FIELDS are the authority
    *     for which sections exist.
-   *  2. Every `sections[].name` in the page and view tree — at ANY depth. Detail
-   *     pages nest them inside `page:tabs` → components → `properties.sections`,
-   *     and a shallow walk silently misses exactly those, which is how a first
-   *     pass at this derivation under-counted by nine.
+   *  2. Every `sections[].name` in the page, view and `form` tree — at ANY
+   *     depth. Detail pages nest them inside `page:tabs` → components →
+   *     `properties.sections`, and a shallow walk silently misses exactly those,
+   *     which is how a first pass at this derivation under-counted by nine. A
+   *     `form` item's sections read the object's `_sections` when its own
+   *     `forms.<name>.sections` carries no key (ADR-0159 D8), which is how the
+   *     two public forms are translated.
    */
   const sectionsByObject = (): Map<string, Set<string>> => {
     const need = new Map<string, Set<string>>();
@@ -986,6 +988,7 @@ describe('every locale is complete on every authored surface', () => {
     };
     for (const page of pages) walk(page, page.object);
     for (const view of views) walk(view, view.object ?? view.list?.data?.object);
+    for (const form of forms) walk(form, form.object);
 
     return need;
   };
@@ -1017,53 +1020,35 @@ describe('every locale is complete on every authored surface', () => {
   // ⚰️ RETIRED (#1585): "every section with a label carries a name" (#1100).
   // `sectionsByObject` above records a section only by its `name`, so a
   // label-only section is invisible to it; `objectstack lint --strict` reports
-  // that shape — on a view `form`, a `formViews` entry and a page
+  // that shape — on a view `form`, a `form` item and a page
   // `record:details` nested in tabs — as `translation-section-name-missing`,
   // and `pnpm lint` fails on it.
 });
 
-describe('the Sales Home tabs and the public forms keep the slot their translation is keyed under (#2284)', () => {
+describe('the public forms keep the slot their translation is keyed under (#2284)', () => {
   /**
    * `objectstack lint --strict` (`pnpm lint`) names a missing locale key for each
-   * of these as `i18n/missing-page` / `i18n/missing-view` — measured on 18.1.0 by
-   * removing one key per row. What it cannot see is the SOURCE side going: a
-   * `page:tabs` item with no `value` gets no translation slot at all (its token
-   * is index-derived), and a form view with no `title` has nothing for
-   * `GET /forms/:slug` to translate, so either regression makes the key vanish
-   * and lint go green while the visitor reads English again. This pins the two
-   * authoring facts and the key each locale carries for them.
+   * of these — measured on 18.1.0 by removing one key per row. What it cannot
+   * see is the SOURCE side going: a form with no `title` has nothing for
+   * `GET /forms/:slug` to translate, so the key vanishes and lint goes green
+   * while the visitor reads English again. This pins the authoring fact and the
+   * key each locale carries for it. (It also pinned the `page:tabs` items of
+   * the rep's custom home page, the app's one tab strip, until #2740 deleted
+   * that page.)
+   *
+   * Since #2843 both forms are `form` items (ADR-0159), so the key is
+   * `forms.<OBJECT.KEY>.title`, the family the translator reads first (D8).
    */
-  const homeTabs = [...walk(pages.find((p) => p.name === 'sales_home_page'))].find(
-    (c) => c.type === 'page:tabs' && c.id === 'home_tabs',
-  );
-  const forms: [string, string][] = [['crm_lead', 'web_to_lead'], ['crm_case', 'web_to_case']];
-  const formView = (object: string, key: string): AnyRec | undefined =>
-    views.find((v) => (v.list?.data?.object ?? v.form?.data?.object) === object && v.formViews?.[key])
-      ?.formViews?.[key];
-
-  it('every Sales Home tab item carries a value, and every locale labels it', () => {
-    const items: AnyRec[] = homeTabs?.properties?.items ?? [];
-    expect(items.length).toBe(3);
-    const bad: string[] = [];
-    for (const item of items) {
-      if (typeof item.value !== 'string' || !item.value) bad.push(`item "${item.label}" has no value`);
-      for (const [locale, pack] of localePacks) {
-        if (!pack.pages?.sales_home_page?.components?.home_tabs?.items?.[item.value]?.label) {
-          bad.push(`${locale}: home_tabs.items.${item.value}.label`);
-        }
-      }
-    }
-    expect(bad).toEqual([]);
-  });
+  const publicForms = ['crm_lead.web_to_lead', 'crm_case.web_to_case'];
 
   it('both public forms author a title, and every locale translates it', () => {
     const bad: string[] = [];
-    for (const [object, key] of forms) {
-      const form = formView(object, key);
-      if (!form?.sharing?.allowAnonymous) bad.push(`${object}.${key} is not a public form`);
-      if (typeof form?.title !== 'string' || !form.title) bad.push(`${object}.${key} authors no title`);
+    for (const name of publicForms) {
+      const form = forms.find((f) => f.name === name);
+      if (!form?.sharing?.allowAnonymous) bad.push(`${name} is not a public form`);
+      if (typeof form?.title !== 'string' || !form.title) bad.push(`${name} authors no title`);
       for (const [locale, pack] of localePacks) {
-        if (!pack.objects?.[object]?._views?.[key]?.title) bad.push(`${locale}: ${object}._views.${key}.title`);
+        if (!pack.forms?.[name]?.title) bad.push(`${locale}: forms.${name}.title`);
       }
     }
     expect(bad).toEqual([]);

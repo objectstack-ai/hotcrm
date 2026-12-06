@@ -5,7 +5,7 @@ import { CONTRACT_DRAFT_NODE_IDS } from '../../sales/flows/_contract-draft';
 
 // The discount ceiling is interpolated, never retyped: the number lives in
 // `_thresholds.ts` alone (#1711).
-import { QUOTE_DISCOUNT_CEILING } from '../../sales/objects/_thresholds';
+import { QUOTE_DISCOUNT_APPROVAL_PERCENT, QUOTE_DISCOUNT_CEILING } from '../../sales/objects/_thresholds';
 
 /**
  * Español (es-ES) — the revenue module's own translations: every row whose
@@ -13,6 +13,13 @@ import { QUOTE_DISCOUNT_CEILING } from '../../sales/objects/_thresholds';
  * package's pack: `./index.ts`.
  */
 export const esES: TranslationData = {
+  // This package's name and description on Setup's package list (`packages.MANIFEST_ID`).
+  packages: {
+    'app.objectstack.hotcrm.revenue': {
+      name: 'HotCRM Productos y presupuestos',
+      description: 'Módulo de productos y presupuestos de HotCRM: productos, listas de precios, líneas de producto de oportunidad y presupuestos.',
+    },
+  },
   hooks: {
     quote_total_rollup: {
       refusals: {
@@ -282,6 +289,9 @@ export const esES: TranslationData = {
         expiration_after_quote: {
           message: 'La fecha de vencimiento debe ser posterior a la de la cotización',
         },
+        discount_approval_before_presented: {
+          message: `Una cotización con un descuento superior al ${QUOTE_DISCOUNT_APPROVAL_PERCENT} % necesita la aprobación de un gerente de ventas antes de presentarse. Use «Enviar a Revisión» para pedir la aprobación; una cotización que ya está En Revisión vuelve a Borrador con «Revisar» y se envía de nuevo.`,
+        },
         quote_status_progression: {
           message: 'Este cambio de estado se sale del recorrido habitual de la cotización: Borrador → En Revisión → Presentada → Aceptada. En Revisión también puede volver a Borrador o pasar a Rechazada, una Presentada puede pasar a Rechazada y una Rechazada vuelve a Borrador. Borrador, En Revisión o Presentada pueden pasar a Expirada. Aceptada y Expirada son definitivos.',
         },
@@ -317,6 +327,13 @@ export const esES: TranslationData = {
         subtotal: { label: 'Subtotal' },
         discount: { label: 'Descuento %' },
         discount_amount: { label: 'Monto de Descuento' },
+        // Discount approval (#2751).
+        max_line_discount: { label: 'Mayor Descuento de Línea %', help: 'El descuento más profundo de cualquier línea de esta cotización.' },
+        discount_approval_status: {
+          label: 'Aprobación de Descuento',
+          options: { not_required: 'No Requerida', pending: 'Pendiente', approved: 'Aprobada', rejected: 'Rechazada' },
+        },
+        approved_discount: { label: 'Descuento Aprobado %', help: 'El descuento más profundo que un gerente de ventas aprobó en esta cotización. Uno más profundo necesita una nueva aprobación.' },
         tax: { label: 'Impuesto' },
         shipping_handling: { label: 'Envío y Manipulación' },
         total_price: { label: 'Precio Total' },
@@ -340,24 +357,22 @@ export const esES: TranslationData = {
         terms: { label: 'Términos y Vigencia' },
         address: { label: 'Direcciones' },
         system: { label: 'Sistema' },
-        // Nombres de sección del formulario en quote.view.ts (#1100)
+        // La sección de la página de impresión (`quote_print.page.ts`).
         quote: { label: 'Cotización' },
-        totals: { label: 'Totales' },
-        quote_terms: { label: 'Términos' },
-        addresses_and_notes: { label: 'Direcciones y Notas' },
       },
       _actions: {
-        submit_quote_for_review: { label: 'Enviar a Revisión', successMessage: 'Cotización {{ record.name }} enviada a revisión.' },
+        submit_quote_for_review: { label: 'Enviar a Revisión', successMessage: `Cotización {{ record.name }} enviada a revisión. Solo un descuento superior al ${QUOTE_DISCOUNT_APPROVAL_PERCENT} % pasa a la aprobación de un gerente de ventas; por debajo nadie más la revisa, así que pulse «Marcar como Presentada» cuando la envíe.` },
         mark_quote_presented: { label: 'Marcar como Presentada', successMessage: 'Cotización {{ record.name }} marcada como presentada.' },
         accept_quote: {
           label: 'Aceptar',
-          confirmText: '¿Aceptar esta cotización? Queda congelada, su oportunidad se cierra como ganada y se redacta un contrato.',
-          successMessage: 'Cotización {{ record.name }} aceptada.',
+          confirmText:
+            'Para aceptar se necesita la copia firmada por el cliente: súbala antes en Copia firmada de esta cotización; sin ella, Aceptar se rechaza. ¿Aceptar esta cotización? Queda congelada, su oportunidad se cierra como ganada y se crea un pedido; si la venta necesita un contrato, redáctelo desde el pedido. Si un administrador activó la redacción automática de contratos, también se redacta un contrato.',
+          successMessage: 'Cotización {{ record.name }} aceptada. Se ha creado su pedido: lo encontrará en Pedidos de esta cotización.',
         },
         reject_quote: { label: 'Rechazar', successMessage: 'Cotización {{ record.name }} rechazada. Revísela para hacer una nueva oferta.' },
         revise_quote: { label: 'Revisar', successMessage: 'La cotización {{ record.name }} vuelve a Borrador.' },
         // Print Quote (#2312).
-        print_quote: { label: 'Imprimir Cotización', successMessage: 'PDF de la cotización adjuntado a la cotización.' },
+        print_quote: { label: 'Imprimir Cotización', successMessage: 'PDF de la cotización descargado.' },
       },
     },
     crm_opportunity_line_item: {
@@ -451,6 +466,13 @@ export const esES: TranslationData = {
     },
   },
   flows: {
+    // The discount approval a quote over the line is sent to (#2751).
+    quote_discount_approval: {
+      label: 'Aprobación de descuento de cotización',
+      approvals: {
+        manager_review: { label: 'Revisión del gerente de ventas' },
+      },
+    },
     // An accepted quote's two automations (hotcrm#2558). The drafted
     // contract's provenance sentence is TEXT in the organization's language
     // (#2535), one per variant of the draft, at
@@ -507,6 +529,13 @@ export const esES: TranslationData = {
             quoteLink: { label: 'Cotización' },
           },
         },
+        result_partial: {
+          title: 'Cotización creada, faltan líneas',
+          description: `La cotización «{{ quoteName }}» se creó como borrador, pero {{ skippedCount }} de las líneas de producto de la oportunidad no se pudieron copiar en ella ({{ copiedCount }} copiadas). Una línea se rechaza cuando la lista de precios de la cotización no tiene un precio activo para su producto, o cuando su descuento supera el ${QUOTE_DISCOUNT_CEILING} %; el registro de ejecución del flujo indica el motivo. Abra la cotización y añada allí esas líneas.`,
+          fields: {
+            quoteLink: { label: 'Cotización' },
+          },
+        },
       },
     },
   },
@@ -530,10 +559,6 @@ export const esES: TranslationData = {
     },
   },
   pages: {
-    quote_detail_page: {
-      label: 'Detalle de Cotización',
-      description: 'La página de registro de la cotización: el diseño generado, sin reemplazar ninguna ranura.',
-    },
     quote_print_page: {
       label: 'Documento de Cotización',
       description: 'La cotización como documento imprimible: encabezado, cliente, líneas, precios y términos.',

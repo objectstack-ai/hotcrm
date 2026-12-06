@@ -8,7 +8,44 @@ import type { TranslationData } from '@objectstack/spec/system';
  * Project Delivery with the object; the Project field's label stays in that
  * module's pack, which contributes the field. Why per package: `./index.ts`.
  */
+/**
+ * The refusals of Submit for Reimbursement and Submit for a Trip (hotcrm#2759):
+ * one catalogue for the one body, so one set of rows, under each action.
+ */
+const submitRefusals = {
+  VALIDATION_FAILED: {
+    message: 'No se envió nada.',
+    reasons: {
+      nothing_selected: { message: 'Selecciona los gastos que quieres enviar para reembolso.' },
+      expense_on_report: { message: 'El gasto {{name}} ya está en un informe de gastos.' },
+      expense_approved: { message: 'El gasto {{name}} ya está aprobado.' },
+      request_unavailable: { message: 'La solicitud de viaje elegida no es tuya o ya no existe.' },
+      request_cancelled: { message: 'La solicitud de viaje {{request}} está cancelada, así que no admite nuevos informes de gastos.' },
+      request_closed: { message: 'La solicitud de viaje {{request}} está cerrada, así que no admite nuevos informes de gastos.' },
+      request_not_approved: { message: 'La solicitud de viaje {{request}} aún no está aprobada. Solo se puede rendir gastos contra una solicitud de viaje aprobada.' },
+      not_yours_one: { message: '1 gasto seleccionado no es tuyo o ya no existe.' },
+      not_yours_many: { message: '{{count}} gastos seleccionados no son tuyos o ya no existen.' },
+    },
+  },
+  CONFLICT: {
+    message: 'Un informe que no se envió queda en Borrador en Mis informes, con sus gastos.',
+    reasons: {
+      report_refused: { message: 'El informe de gastos {{report}} no se envió: {{why}}' },
+      none_submitted: { message: 'No se envió ningún informe.' },
+      one_other_submitted: { message: 'Se envió 1 informe más.' },
+      others_submitted: { message: 'Se enviaron {{count}} informes más.' },
+    },
+  },
+};
+
 export const esES: TranslationData = {
+  // This package's name and description on Setup's package list (`packages.MANIFEST_ID`).
+  packages: {
+    'app.objectstack.hotcrm.expense': {
+      name: 'HotCRM Gastos',
+      description: 'Módulo de gastos de HotCRM: gastos con sus recibos, solicitudes de viaje, los informes que envían los gastos a aprobar, su reembolso y las normas de gastos de la empresa.',
+    },
+  },
   hooks: {
     expense_line_lock: {
       refusals: {
@@ -44,6 +81,8 @@ export const esES: TranslationData = {
             approved: { message: 'El informe de gastos {{name}} está aprobado, así que ya no se puede cambiar. Finanzas lo marca como pagado.' },
             paid: { message: 'El informe de gastos {{name}} está pagado, así que ya no se puede cambiar.' },
             delete: { message: 'Solo se puede eliminar un informe de gastos en Borrador. El informe {{name}} ya se envió.' },
+            delete_approved: { message: 'El informe de gastos {{name}} está aprobado, así que no se puede eliminar: un informe aprobado o pagado se conserva en el registro.' },
+            delete_paid: { message: 'El informe de gastos {{name}} está pagado, así que no se puede eliminar: un informe aprobado o pagado se conserva en el registro.' },
           },
         },
       },
@@ -142,7 +181,7 @@ export const esES: TranslationData = {
         my_expenses: {
           label: 'Mis gastos',
           bulkActions: {
-            delete: { label: 'Eliminar', confirmLabel: 'Eliminar', confirmText: '¿Eliminar definitivamente {{count}} gasto(s)? No se puede deshacer.' },
+            delete: { label: 'Eliminar', confirmLabel: 'Eliminar', confirmText: '¿Eliminar {{count}} gasto(s)? Irán a la papelera, donde un administrador puede restaurarlos.' },
           },
         },
       },
@@ -153,12 +192,13 @@ export const esES: TranslationData = {
         expense_status_progression: { message: 'Este cambio de estado no está permitido. Un gasto sigue a su informe: Borrador → Enviado → Aprobado o Rechazado, y vuelve a Borrador cuando el informe se recupera o se corrige.' },
       },
       _actions: {
-        submit_for_reimbursement: { label: 'Enviar para reembolso', successMessage: 'Enviado para reembolso. Síguelo en Mis informes.' },
+        submit_for_reimbursement: { label: 'Enviar para reembolso', successMessage: 'Enviado para reembolso. Síguelo en Mis informes.', refusals: submitRefusals },
         submit_trip_for_reimbursement: {
           label: 'Enviar para un viaje',
           description: 'Rinde estos gastos contra una de tus solicitudes de viaje aprobadas.',
           submitText: 'Enviar',
           successMessage: 'Enviado para reembolso con la solicitud de viaje. Síguelo en Mis informes.',
+          refusals: submitRefusals,
           params: {
             crm_expense_request: { label: 'Solicitud de viaje', helpText: 'Tu solicitud de viaje aprobada a la que corresponden estos gastos.' },
           },
@@ -221,6 +261,12 @@ export const esES: TranslationData = {
           params: {
             payment_date: { label: 'Pagado el' },
             payment_reference: { label: 'Referencia del pago' },
+          },
+          refusals: {
+            FORBIDDEN: { message: 'Solo finanzas marca un informe de gastos como pagado, una vez aprobado.' },
+            VALIDATION_FAILED: { message: 'Abre el informe de gastos para marcarlo como pagado.' },
+            RECORD_NOT_FOUND: { message: 'Este informe de gastos ya no existe.' },
+            CONFLICT: { message: 'Solo un informe de gastos aprobado se marca como pagado. El informe de gastos {{name}} no está aprobado.' },
           },
         },
       },
@@ -375,12 +421,6 @@ export const esES: TranslationData = {
     },
     expense_request_approval: {
       label: 'Aprobación de solicitud de viaje',
-      approvals: {
-        approver_review: { label: 'Revisión del responsable' },
-      },
-    },
-    expense_request_approval_on_create: {
-      label: 'Aprobación de solicitud de viaje (al crear)',
       approvals: {
         approver_review: { label: 'Revisión del responsable' },
       },

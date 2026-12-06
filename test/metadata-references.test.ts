@@ -6,6 +6,7 @@ import { ComponentPropsMap, RecordActivityProps, RecordRelatedListProps } from '
 import { FilterConditionSchema } from '@objectstack/spec/data';
 import stack, { type AnyRec, walk } from './helpers/composed-stack';
 import { hotcrmStack, platformObjectNames, registeredFields } from './helpers/verify-stack';
+import { dialogOffers } from './helpers/record-dialog';
 
 const objects: AnyRec[] = (stack as AnyRec).objects ?? [];
 const pages: AnyRec[] = (stack as AnyRec).pages ?? [];
@@ -347,8 +348,9 @@ describe('page component references resolve', () => {
    *
    * Empty since @objectstack/spec 18.0.0-next.4, whose `ComponentPropsMap`
    * gained a `list-view` row (changeset `22444-list-view-component-props-row`):
-   * the embedded saved-view panels `home.page.ts` builds for each Sales Home
-   * tab, the one line this set held, are now parsed by lint.
+   * the embedded saved-view panels the rep's custom home page built for each
+   * of its tabs, the one line this set held, were then parsed by lint (#2740
+   * has since deleted that page).
    *
    * The staleness half matters as much as the list: when the spec grows a row
    * for one of these, the exemption must go so lint's parse covers the type.
@@ -414,8 +416,23 @@ describe('page component references resolve', () => {
         .map((a) => a.objectName as string),
     );
     const recordPages = pages.filter((p) => p.type === 'record' && loggingObjects.has(p.object));
-    // Not vacuous: the lead, case and deal pages are all such pages.
-    expect(recordPages.length, 'no authored record page of a logging object was found').toBeGreaterThan(0);
+    // Not vacuous on the action half: the walk still finds the objects that
+    // log calls. No authored record page is left on any of them since #2740
+    // (the lead's and the case's went, after the deal's and the account's), so
+    // each draws the default page's timeline, which shows completed rows
+    // (`buildDefaultTimeline`: `showCompleted: true`, 18.6.0); the loop below
+    // holds any page that comes back.
+    expect(loggingObjects.size, 'no object registers log_call / log_meeting').toBeGreaterThan(0);
+    // Non-vacuity of the page half: the walk still reaches the record pages
+    // the app authors (the quote's and the contract's print pages, the only
+    // ones left since #2740), and none of them is on a logging object. A record page that
+    // comes back on one (a lead, case or deal page) turns this red and is
+    // then judged by the loop below.
+    expect(
+      pages.filter((p) => p.type === 'record').map((p) => p.name).sort(),
+      'the authored record pages changed — re-aim this pin',
+    ).toEqual(['contract_print_page', 'quote_print_page']);
+    expect(recordPages.map((p) => p.name), 'an authored record page is back on a logging object').toEqual([]);
 
     const showsCompleted = (c: AnyRec): boolean =>
       c.type === 'record:activity' ? c.properties?.showCompleted === true : c.properties?.feed?.showCompleted === true;
@@ -426,8 +443,7 @@ describe('page component references resolve', () => {
       );
       // A slotted page that leaves the `discussion` slot alone draws the
       // default page's timeline, which shows completed rows
-      // (`buildDefaultTimeline`: `showCompleted: true`, 18.6.0). Since #2382
-      // that is the lead's, the deal's and the case's timeline.
+      // (`buildDefaultTimeline`: `showCompleted: true`, 18.6.0).
       const defaultTimeline = p.kind === 'slotted' && !('discussion' in (p.slots ?? {}));
       if (feeds.length === 0 && !defaultTimeline) bad.push(`${p.name}: no activity feed block — a logged call has nowhere to appear`);
       for (const c of feeds.filter((f) => !showsCompleted(f))) {
@@ -494,8 +510,8 @@ describe('page component references resolve', () => {
   /**
    * A tab whose name promises content must render content (#771).
    *
-   * Sales Home's three tabs — My Leads / My Opportunities / My Tasks — each
-   * held one `{ type: 'page:section', properties: {} }`. That is a legal page
+   * The rep's custom home page had three tabs — My Leads / My Opportunities /
+   * My Tasks — each holding one `{ type: 'page:section', properties: {} }`. That is a legal page
    * schema and it validates, builds and renders: as `<section></section>`,
    * literally nothing, measured in the browser. Three tab names over three
    * blank panels, and no diagnostic anywhere, because there is no dangling
@@ -509,6 +525,11 @@ describe('page component references resolve', () => {
    * #771 scoped this to TAB children, deliberately, and #734 is the card that
    * widens it: the sidebar rule below now covers every region, so the two
    * together answer for the whole page.
+   *
+   * No page the app ships has a tab strip since #2740 deleted that home page,
+   * so the walk below finds no tab. It is kept for a page that brings one
+   * back, and the page roster is pinned instead of a tab count: a new page
+   * turns it red and is then judged by the loop.
    */
   it('no page tab renders an empty container', () => {
     const bad: string[] = [];
@@ -532,16 +553,21 @@ describe('page component references resolve', () => {
         }
       }
     }
-    // Without this the rule dies silently the day the walk stops finding tabs.
-    expect(tabsSeen, 'no page tabs were inspected — the walk found nothing').toBeGreaterThan(0);
+    // The walk reaches every page the app ships, and none has tabs today
+    // (#2740): a page added to this roster is judged by the loop above.
+    expect(
+      pages.map((p) => p.name).sort(),
+      'the shipped pages changed — re-aim this pin',
+    ).toEqual(['contract_print_page', 'quote_print_page']);
+    expect(tabsSeen, 'a page with tabs is back: the rule above now reads it').toBe(0);
     expect(bad, `tabs that render blank:\n  ${bad.join('\n  ')}`).toEqual([]);
   });
 
   /**
    * The same rule, everywhere else on the page (#734).
    *
-   * The tab rule above covers panels behind a tab strip. Sales Home shipped
-   * the identical defect in its SIDEBARS, where nothing is hidden behind a
+   * The tab rule above covers panels behind a tab strip. The same home page
+   * (gone since #2740) shipped the identical defect in its SIDEBARS, where nothing is hidden behind a
    * click: `my_recent_items` and `upcoming_events` were `page:card`s with a
    * title and no body, so the landing page of every `sales_rep` /
    * `sales_manager` carried bordered boxes reading "Recent Items" and
@@ -587,7 +613,7 @@ describe('page component references resolve', () => {
    * later refactor of `hasContent` cannot quietly turn it into a pass-through.
    */
   it('the empty-tab rule still rejects the shape #771 found', () => {
-    // What Sales Home shipped: rejected.
+    // What the rep's custom home page shipped: rejected.
     expect(hasContent({ type: 'page:section', properties: {} })).toBe(false);
     expect(hasContent({ type: 'page:card', properties: { title: 'Recent Items' } })).toBe(false);
     // The #734 shape: a card whose only copy is under a key `page:card` does
@@ -779,59 +805,39 @@ describe('forms can actually author the data the views depend on', () => {
     v.list?.data?.object ?? v.form?.data?.object ?? v.object;
 
   /**
-   * The fields a form authoring no `sections` draws: the platform derives it
-   * from the object's `fieldGroups`, every field but `owner_id` (which the
-   * derived form never renders, hotcrm#2665 row 39) and the hidden ones.
-   * Measured on 18.6.0 for `crm_product` and `crm_event_attendee` (#2725):
-   * the New and Edit dialogs drew every field their authored sections drew.
+   * The fields the New and Edit dialogs offer (#2820): on 19 the dialogs load
+   * no internal form view and follow the fields (objectstack#36425), so the
+   * set is read off the object — `./helpers/record-dialog.ts`. A field gated
+   * by `visibleWhen` counts once its gate can open; this guard asks whether
+   * ANY dialog lets a person set the field, so it reads the field's locks and
+   * `showOnCreate`, not its gate.
    */
-  const derivedFormFields = (objDef: AnyRec | undefined): string[] =>
-    Object.entries((objDef?.fields ?? {}) as Record<string, AnyRec>)
-      .filter(([name, field]) => name !== 'owner_id' && !field.hidden)
-      .map(([name]) => name);
-
-  /** Field names present in the default form + all named form views. */
-  const formFieldsOf = (v: AnyRec, objDef: AnyRec | undefined): Set<string> => {
-    const names = new Set<string>();
-    for (const form of [v.form, ...Object.values(v.formViews ?? {})].filter(Boolean) as AnyRec[]) {
-      if (!(form.sections ?? []).length) for (const name of derivedFormFields(objDef)) names.add(name);
-      for (const section of form.sections ?? []) {
-        for (const f of section.fields ?? []) {
-          const name = typeof f === 'string' ? f : f?.field;
-          if (name) names.add(name);
-        }
-      }
-    }
-    return names;
-  };
+  const dialogFieldsOf = (objDef: AnyRec, mode: 'create' | 'edit'): Set<string> =>
+    new Set(Object.entries((objDef.fields ?? {}) as Record<string, AnyRec>)
+      .filter(([name, field]) => dialogOffers(name, field, mode))
+      .map(([name]) => name));
 
   const isAuthorable = (field: AnyRec | undefined): boolean =>
     !!field && !field.readonly && !['formula', 'autonumber', 'summary'].includes(field.type) && !field.expression;
 
-  it('every hard-required field is on the default form', () => {
-    // crm_quote.name is required with no default — a create form omitting it
-    // cannot pass validation, so quote creation via the form was impossible.
+  it('declares no internal record form: the dialogs follow the fields (#2820)', () => {
+    const bad = views.filter((v) => v.form || v.formViews?.default).map((v) => viewObjectOf(v));
+    expect(bad, `an internal form steers nothing on 19 — put its rules on the fields:\n  ${bad.join('\n  ')}`).toEqual([]);
+  });
+
+  it('every hard-required field is offered on New', () => {
+    // crm_quote.name is required with no default — a create dialog omitting it
+    // cannot pass validation, so quote creation through the UI was impossible.
     const bad: string[] = [];
-    for (const v of views) {
-      const objectName = viewObjectOf(v);
-      const objDef = objects.find((o) => o.name === objectName);
-      if (!objDef || !v.form) continue;
-      const formFields = new Set<string>();
-      if (!(v.form.sections ?? []).length) for (const name of derivedFormFields(objDef)) formFields.add(name);
-      for (const section of v.form.sections ?? []) {
-        for (const f of section.fields ?? []) {
-          const name = typeof f === 'string' ? f : f?.field;
-          if (name) formFields.add(name);
-        }
-      }
+    for (const objDef of objects) {
+      const offered = dialogFieldsOf(objDef, 'create');
       for (const [name, field] of Object.entries(objDef.fields ?? {}) as [string, AnyRec][]) {
-        if (!field.required || field.defaultValue !== undefined || !isAuthorable(field)) continue;
-        if (!formFields.has(name)) {
-          bad.push(`${objectName}: required field "${name}" is missing from the default form`);
-        }
+        if (!field.required || field.defaultValue !== undefined || !isAuthorable(field) || name === 'owner_id') continue;
+        if (field.hidden === true) continue;
+        if (!offered.has(name)) bad.push(`${objDef.name}: required field "${name}" is not offered on New`);
       }
     }
-    expect(bad, `required fields no form can supply:\n  ${bad.join('\n  ')}`).toEqual([]);
+    expect(bad, `required fields no dialog can supply:\n  ${bad.join('\n  ')}`).toEqual([]);
   });
 
   /**
@@ -853,7 +859,7 @@ describe('forms can actually author the data the views depend on', () => {
    * exemption.
    */
 
-  it('fields the list views filter on are editable in some form', () => {
+  it('fields the list views filter on are editable in some dialog', () => {
     // account views filter on type/health_score, but the account form never
     // offered them — the views could never match anything a user created
     // through the UI. (The `next_renewal_date` filter this guard was also born
@@ -863,12 +869,7 @@ describe('forms can actually author the data the views depend on', () => {
       const objectName = viewObjectOf(v);
       const objDef = objects.find((o) => o.name === objectName);
       if (!objDef) continue;
-      // A view that authors no form leaves the object's form DERIVED, and a
-      // derived form offers every field (grouped by `fieldGroups`) — so no
-      // filter field can be missing from it. Order to Cash's views are the
-      // first in this app to rely on that (#2315).
-      if (!v.form && !Object.keys(v.formViews ?? {}).length) continue;
-      const editable = formFieldsOf(v, objDef);
+      const editable = new Set([...dialogFieldsOf(objDef, 'create'), ...dialogFieldsOf(objDef, 'edit')]);
       const lists = [v.list, ...Object.values(v.listViews ?? {})].filter(Boolean) as AnyRec[];
       const filtered = new Set<string>();
       for (const list of lists) {
@@ -877,12 +878,14 @@ describe('forms can actually author the data the views depend on', () => {
       for (const name of filtered) {
         const field = objDef.fields?.[name];
         if (!isAuthorable(field)) continue; // readonly/derived fields are hook-stamped, not typed in
+        if (field?.uiReadonly === true) continue; // written by its flow, hook or action — no person types it
+        if (name === 'owner_id') continue; // server-owned: stamped on insert, moved by Change Owner
         if (!editable.has(name)) {
-          bad.push(`${objectName}: views filter on "${name}" but no form lets a user set it`);
+          bad.push(`${objectName}: views filter on "${name}" but no dialog lets a user set it`);
         }
       }
     }
-    expect(bad, `filter fields no form can populate:\n  ${bad.join('\n  ')}`).toEqual([]);
+    expect(bad, `filter fields no dialog can populate:\n  ${bad.join('\n  ')}`).toEqual([]);
   });
 
   it('bulk update params name real writable fields', () => {
@@ -964,12 +967,11 @@ describe('page templates and record components stay inside their record context'
  * (`first_name: "Mira"`, `company: "Atlas Construction"`, `status: "contacted"`,
  * …), no console errors.
  *
- * Scope note: named forms under `formViews` are not checked here. The six
- * lead layout showcases that carried `data` blocks were deleted in #2725, so
- * the one named form left on `crm_lead` is the public `web_to_lead`, which
- * also declares `data`. The liveness rule does NOT flag a named form's block,
- * and a public form has no record in the route context, so the reasoning
- * above has not been measured for it; measure first if you plan to remove it.
+ * Scope note: no view carries a named form any more. The six lead layout
+ * showcases that carried `data` blocks were deleted in #2725, and the two
+ * public forms, `web_to_lead` and `web_to_case`, became `form` items in #2843
+ * (ADR-0159). A `form` item binds its object with `object`, and its schema
+ * refuses `data` by name, so the block this suite hunts cannot be written there.
  */
 describe('form views do not declare a dead data provider', () => {
   it('no view sets form.data', () => {
@@ -1063,7 +1065,7 @@ describe('app AI bindings resolve to a platform agent', () => {
 });
 
 /**
- * Sales Home carries no AI card (#2338 item 5).
+ * No page carries an AI card (#2338 item 5).
  *
  * `ai_briefing` told every user to open "the assistant panel from the right
  * edge of the page". The panel is the platform's, and an install without its
@@ -1075,13 +1077,14 @@ describe('app AI bindings resolve to a platform agent', () => {
  * This replaces the #1002 guard, which read that card's copy for a retired
  * copilot persona. With the card gone it would read nothing, and a copy rule
  * over nothing passes forever. The wider scan #1003 asked for is unchanged.
+ *
+ * The card sat on the rep's custom home page, which #2740 deleted, so the
+ * rule now reads every page the app ships.
  */
-describe('Sales Home offers no AI card (#2338 item 5)', () => {
-  const homePage = pages.find((p) => p.name === 'sales_home_page');
-  const components = [...walk(homePage?.regions), ...walk(homePage?.slots)] as AnyRec[];
+describe('no page offers an AI card (#2338 item 5)', () => {
+  const components = pages.flatMap((p) => [...walk(p.regions), ...walk(p.slots)]) as AnyRec[];
 
-  it('the page this rule reads is still registered and has components', () => {
-    expect(homePage, 'sales_home_page is no longer registered in the stack').toBeDefined();
+  it('the pages this rule reads have components', () => {
     expect(components.length).toBeGreaterThan(0);
   });
 

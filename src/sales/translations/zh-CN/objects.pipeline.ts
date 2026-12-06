@@ -4,10 +4,6 @@ import type { ObjectTranslationData } from '@objectstack/spec/system';
 
 import { activityActions } from './_shared';
 
-// The `duplicate_status` entry of every lead form that shows it carries the same
-// help sentence (`DUPLICATE_LINK_FIELDS` in src/sales/views/lead.view.ts).
-const DUPLICATE_STATUS_HELP = '「已确认重复」表示有人核对过这两条记录，确认是同一个人。';
-
 /**
  * 简体中文 (zh-CN) — `objects` translations for the PIPELINE family:
  * demand and the deals it becomes, plus the roll-up that forecasts them.
@@ -30,7 +26,7 @@ const OPPORTUNITY_BULK_DELETE = {
   delete: {
     label: '删除',
     confirmLabel: '删除',
-    confirmText: '确定要永久删除 {{count}} 个商机吗？此操作无法撤销。',
+    confirmText: '确定要删除 {{count}} 个商机吗？删除的记录会进入回收站，管理员可以在那里恢复。',
   },
 };
 
@@ -87,7 +83,7 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       description: { label: '描述' },
       mobile: { label: '手机' },
       website: { label: '网站' },
-      rating: { label: '线索评分', help: '留空时，新线索会根据邮箱域名、电话、职位、行业和公司规模自动评分（1-5 星）。' },
+      rating: { label: '线索评分', help: '留空时，新线索会根据邮箱域名、电话或手机、职位、行业和公司规模自动评分（1-5 星）。每一项加多少星，见使用手册「线索——分配与转化」一页。' },
       converted_account: { label: '转化客户' },
       converted_contact: { label: '转化联系人' },
       converted_opportunity: { label: '转化商机' },
@@ -153,9 +149,6 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       },
     },
     _views: {
-      // The public Web-to-Lead form's heading (#2284): a form view carries a
-      // `title`, never a `label`, and `GET /forms/:slug` serves it translated.
-      web_to_lead: { title: '联系我们' },
       all_leads: {
         label: '全部线索',
         emptyState: { title: '还没有线索', message: '创建第一条线索，从这里开始' },
@@ -184,18 +177,9 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       preferences: { label: '沟通偏好' },
       conversion: { label: '转化' },
       duplicates: { label: '重复线索管理' },
-      // lead.view.ts 表单区块名称 (#1100) —— 默认表单与每一个具名 formView
-      // 的区块名字都住在这里：那边新增一个表单，这里就补上它的区块名。
-      contact_information: { label: '联系信息' },
-      lead_classification: {
-        label: '线索分类',
-        fields: {
-          duplicate_status: { helpText: DUPLICATE_STATUS_HELP },
-        },
-      },
-      company_information: { label: '公司信息' },
-      additional_information: { label: '附加信息' },
-      privacy: { label: '隐私' },
+      // 公开表单 Web-to-Lead 的区块名称（`form` 项 `crm_lead.web_to_lead`，
+      // src/sales/forms/lead.form.ts，#1100、#2843）。新建与编辑对话框读取上面的
+      // 分组（#2820），没有自己的区块名。
       tell_us_about_yourself: { label: '请介绍一下您自己' },
       about_your_company: { label: '您的公司信息' },
       how_can_we_help: {
@@ -229,6 +213,13 @@ export const pipeline: Record<string, ObjectTranslationData> = {
     },
   },
   crm_opportunity: {
+    // The timeline row the stage milestones write (`activityMilestones` on the object).
+    _milestones: {
+      stage: {
+        closed_won: { summary: '赢单 — {name}' },
+        closed_lost: { summary: '丢单 — {name}' },
+      },
+    },
     _validations: {
       amount_positive: {
         message: '金额必须大于零',
@@ -380,11 +371,6 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       notes: { label: '备注与下一步' },
       qualification: { label: '资格评估' },
       narrative: { label: '商机叙述' },
-      // opportunity.view.ts 表单区块名称 (#1100)
-      overview: { label: '概览' },
-      forecast: { label: '预测' },
-      sales_strategy: { label: '销售策略' },
-      win_loss: { label: '赢单/丢单' },
     },
     _actions: {
       ...activityActions,
@@ -444,7 +430,7 @@ export const pipeline: Record<string, ObjectTranslationData> = {
         label: '周期截止',
         help: '通常根据"周期"和"周期起始"自动推算。如手动填写，必须是该周期的最后一天——例如起始为 2026-07-01 的季度对应 2026-09-30，2026 年 8 月对应 2026-08-31。',
       },
-      period_label: { label: '周期标签', help: '易读的周期标签，例如"2026 年第三季度"或"2026 年 8 月"。' },
+      period_label: { label: '周期标签', help: '易读的周期标签，例如"Q3 2026"或"Aug 2026"。留空时根据"周期"和"周期起始"自动生成。' },
       snapshot_date: { label: '快照日期', help: '本次快照的采集日期。' },
       source: {
         label: '来源',
@@ -478,9 +464,6 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       basic: { label: '快照' },
       amounts: { label: '金额' },
       meta: { label: '来源' },
-      // forecast.view.ts 表单区块名称 (#1100)
-      snapshot: { label: '快照' },
-      notes: { label: '备注' },
     },
   },
 };

@@ -61,8 +61,8 @@ describe('no opportunity page authors an approval banner (#2686)', () => {
 });
 
 describe('the native approval strip has its data on a large deal (#2686)', () => {
-  // Both flows open the same tiers: the update gate and its insert twin.
-  const FLOWS = ['opportunity_approval', 'opportunity_approval_on_create'];
+  // One `record-after-write` flow opens the tiers, on insert and on update.
+  const FLOWS = ['opportunity_approval'];
   const STEPS: Array<[string, string, string]> = [
     ['manager_review', 'Sales Manager Review', 'crm_sales_manager'],
     ['director_signoff', 'Sales Director Sign-off', 'crm_sales_director'],

@@ -8,10 +8,17 @@ export const Contact = ObjectSchema.create({
   label: 'Contact',
   pluralLabel: 'Contacts',
   icon: 'user',
+  color: 'teal',
+  // The record header draws one button (#2720 item 3): Send Email. Every other
+  // action of the contact is in the header's ⋯ menu.
+  actionLayout: { record: { pinned: ['send_email'] } },
   description: 'People associated with accounts',
 
   // ADR-0090 D1/D7: OWD is an authored decision. Master-detail child of crm_account — inherits the account's sharing.
   sharingModel: 'controlled_by_parent',
+  // Change Owner is offered (#2697), against the `controlled_by_parent` default
+  // of off: a contact has a real owner, the rep who works the relationship.
+  userActions: { transfer: true },
   
   fieldGroups: [
     { key: 'identity',        label: 'Identity',             icon: 'user' },
@@ -21,6 +28,23 @@ export const Contact = ObjectSchema.create({
     { key: 'mailing_address', label: 'Mailing Address',      icon: 'map-pin', collapse: 'collapsed' },
     { key: 'additional',      label: 'Additional Info',      icon: 'info', collapse: 'collapsed' },
     { key: 'preferences',     label: 'Communication Preferences', icon: 'bell-off', collapse: 'collapsed' },
+  ],
+
+  // The record page's tabs, in order (hotcrm#2742); the note is in
+  // `account.object.ts`. A lead points here twice, so each list is named by
+  // its field.
+  relatedLists: [
+    'crm_contract',
+    'crm_event',
+    'crm_event_attendee',
+    'crm_lead.converted_contact',
+    'crm_lead.duplicate_of_contact',
+    'crm_opportunity',
+    'crm_sales_order',
+    'crm_task',
+    'sys_attachment',
+    'sys_approval_request',
+    'sys_activity',
   ],
 
   fields: {
@@ -292,10 +316,12 @@ export const Contact = ObjectSchema.create({
     // `send_email`. Deliberately NOT `readonly`: a readonly field is stripped
     // from every non-system write whose caller supplied the key (#2948), which
     // is exactly how the account and lead columns above ended up permanently
-    // null. It is kept off the form sections instead.
+    // null. `uiReadonly` (#2820) keeps it off every console editing surface
+    // instead, a lock that strips nothing from those writes.
     last_contacted_date: Field.datetime({
       label: 'Last Contacted',
       group: 'additional',
+      uiReadonly: true,
     }),
   },
   

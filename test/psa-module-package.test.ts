@@ -47,14 +47,23 @@ describe('Project Delivery ships inside the HotCRM artifact (#2316)', () => {
     expect(ids.indexOf(EXPENSE_ID)).toBe(ids.indexOf('app.objectstack.hotcrm.o2c') + 1);
   });
 
-  it('it depends on the app package and the expense module (hotcrm#2556) — not on Order to Cash (ruling 4)', () => {
-    expect(Object.keys(psa!.dependencies ?? {})).toEqual([APP_ID, EXPENSE_ID]);
+  // Phase 3 (hotcrm#2621): billing goes through Order to Cash, so the module
+  // depends on it too, the second add-on edge `module-split-plan.md` item 21
+  // allows (ruled 2026-11-17; ruling 4 left how the two connect to phase 3).
+  it('it depends on the app package, the expense module (hotcrm#2556) and Order to Cash (hotcrm#2621, item 21)', () => {
+    expect(Object.keys(psa!.dependencies ?? {})).toEqual([APP_ID, EXPENSE_ID, 'app.objectstack.hotcrm.o2c']);
   });
 
-  it('it contributes the Project field of the expense (hotcrm#2556), its report (hotcrm#2559) and the travel request (hotcrm#2581), and owns no expense metadata of its own', () => {
+  it('it contributes the Project field of the expense (hotcrm#2556), its report (hotcrm#2559) and the travel request (hotcrm#2581), the expense\'s Billed On and the plan step\'s Project (hotcrm#2621), and owns no expense metadata of its own', () => {
     const stack = (packageStacks as AnyRec[]).find((s) => s.manifest?.id === PSA_ID)!;
-    expect(((stack.objectExtensions ?? []) as AnyRec[]).map((e) => [e.extend, Object.keys(e.fields)])).toEqual([
-      ['crm_expense', ['crm_project']], ['crm_expense_report', ['crm_project']], ['crm_expense_request', ['crm_project']],
+    // The entries that only place the projects' tabs (hotcrm#2742) carry no
+    // fields; `test/record-tab-order.test.ts` pins them.
+    const contributing = ((stack.objectExtensions ?? []) as AnyRec[]).filter((e) => e.fields);
+    expect(contributing.map((e) => [e.extend, Object.keys(e.fields)])).toEqual([
+      // The expense's Billed On joins its one entry: a package extends an
+      // object once (`os validate` refuses a second entry).
+      ['crm_expense', ['crm_project', 'crm_billing_milestone']], ['crm_expense_report', ['crm_project']], ['crm_expense_request', ['crm_project']],
+      ['crm_billing_milestone', ['crm_project']],
     ]);
     expect(((stack.views ?? []) as AnyRec[]).flatMap((v) => Object.values(v.listViews ?? {}) as AnyRec[]).map((lv) => lv.data?.object ?? lv.object))
       .not.toContain('crm_expense');
@@ -79,9 +88,9 @@ describe('Project Delivery ships inside the HotCRM artifact (#2316)', () => {
   it('it owns its approval and budget flows, the member rename follower (hotcrm#2568), the project path of expenses and travel requests (hotcrm#2575) and their notices\' templates (phase 1b)', () => {
     const stack = (packageStacks as AnyRec[]).find((s) => s.manifest?.id === PSA_ID)!;
     expect(((stack.flows ?? []) as AnyRec[]).map((f) => f.name).sort()).toEqual([
-      'expense_report_project_approval', 'expense_request_project_approval', 'expense_request_project_approval_on_create',
+      'expense_report_project_approval', 'expense_request_project_approval',
       'project_budget_alert', 'project_budget_approval',
-      'project_initiation_approval', 'project_member_person_rename', 'timesheet_approval', 'timesheet_approval_on_create',
+      'project_initiation_approval', 'project_member_person_rename', 'timesheet_approval',
     ]);
     expect([...new Set(((stack.emailTemplates ?? []) as AnyRec[]).map((t) => t.name))].sort()).toEqual([
       'crm.expense_report_project_locked', 'crm.expense_report_project_over',

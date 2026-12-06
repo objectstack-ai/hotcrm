@@ -43,7 +43,7 @@ Projects are private. A person reads a project when they own it, when they are s
 
 | Person | Projects | Staffing | Rate cards | Time and expenses |
 | --- | --- | --- | --- | --- |
-| Project team member | Read the projects they are staffed on, **without cost or margin** | Read | Read, **without the cost rate** | Book their own |
+| Project team member | Read the projects they are staffed on, **without cost, margin or billing** | Read | Read, **without the cost rate** | Book their own |
 | Project manager | Open projects; edit the ones they manage | Staff the projects they manage | Read | Book their own; approve their team's |
 | Finance controller | Read every project and budget; approve projects of 100,000 or more and top-ups of 10 % or more | Read | Create and edit | Read every one; approve expense reports totalling 2,000 or more |
 | Project director, PMO | Both of the above; approve new projects | Both | Both | Both |
@@ -52,9 +52,9 @@ Projects are private. A person reads a project when they own it, when they are s
 
 An administrator gives people their access with a **position** under **Setup → Position Holders**: **Project Team Member**, **Project Manager**, **Finance Controller**, **Project Director** or **PMO**.
 
-> **Team members never see what a colleague costs.** The cost rate, the cost of each entry, a timesheet's total cost and the project's cost and margin are hidden from the Project Team Member position. They see the hours, the bill rate and the amount to bill.
+> **Team members never see what a colleague costs.** The cost rate, the cost of each entry, a timesheet's total cost and the project's cost and margin are hidden from the Project Team Member position, and so are the project's billing figures (Approved to Bill, Billed, Not Yet Billed). They see their hours, and the bill rate and amount to bill on their own entries.
 
-> **Team members see the customer, not the deal.** The Project Team Member position reads every account, read-only, so a project's **Account** shows by name; the account's **Invoiced**, **Received** and **Receivable Balance** are hidden from them. Opportunities stay closed to them: the **Opportunity** and **Order** fields are left off their project page, the deal does not open for them, and **Opportunities** is not in their Project Delivery menu.
+> **Team members see the customer, not the deal.** The Project Team Member position reads every account, read-only, so a project's **Account** shows by name; the account's **Invoiced**, **Received**, **Unpaid** and **Uninvoiced** are hidden from them. Opportunities stay closed to them: the **Opportunity** and **Order** fields are left off their project page, the deal does not open for them, and **Opportunities** is not in their Project Delivery menu.
 
 ## The money on a project [#money]
 
@@ -71,9 +71,11 @@ None of a project's figures is typed in except **Planned Revenue**. Everything e
 | **Gross Margin** | Planned Revenue minus Actual Cost |
 | **Gross Margin %** | Gross Margin as a percentage of Planned Revenue |
 | **Approved to Bill** | Approved billable hours at their bill rate, plus approved billable expenses |
+| **Billed** | The part of Approved to Bill that [Prepare Billing](/docs/projects/time-and-expenses#billing) has put on payment plans |
+| **Not Yet Billed** | Approved to Bill minus Billed: what the next billing run can take |
 | **Budget Status** | On Track, then Warning from 80 % of the Approved Budget and Exceeded from 100 %. Crossing into either notifies the project manager and finance |
 
-Amounts are in your organization's currency. The project only produces **Approved to Bill**: invoicing the customer is done in [Order to Cash](/docs/order-to-cash).
+Amounts are in your organization's currency. The project bills through [Order to Cash](/docs/order-to-cash): a billing run puts its approved billable time and expenses on a payment plan, and finance invoices and collects there. What was invoiced and received is read on each payment plan; the project carries no total of it.
 
 ## Not every customer uses it
 

@@ -36,6 +36,10 @@ export const Expense = ObjectSchema.create({
   label: 'Expense',
   pluralLabel: 'Expenses',
   icon: 'receipt',
+  color: 'purple',
+  // The record header draws one button (#2720 item 3): Submit for
+  // Reimbursement. Every other action of the expense is in the header's ⋯ menu.
+  actionLayout: { record: { pinned: ['submit_for_reimbursement'] } },
   description: 'A cost a person spent for the company, with its receipt',
 
   sharingModel: 'private',
@@ -46,10 +50,14 @@ export const Expense = ObjectSchema.create({
   // and the new expense would land on no report at all. A related list's
   // create toolbar evaluates this against the HOST record, and only a report
   // carries a report number, so the project page's Expenses list keeps it.
+  //
+  // No Change Owner (#2697): the owner is who Spent the money, by rule, not a
+  // holder of work to hand on.
   userActions: {
     create: {
       visibleWhen: P`!has(record.report_number)`,
     },
+    transfer: false,
   },
   nameField: 'name',
   highlightFields: ['amount', 'expense_date', 'paid_by', 'status'],
@@ -182,6 +190,10 @@ export const Expense = ObjectSchema.create({
       severity: 'error',
       message: 'This status change is not allowed. An expense follows its report: Draft → Submitted → Approved or Rejected, and back to Draft when the report is recalled or corrected.',
       field: 'status',
+      // Protocol 19 asks for an entry contract (`state-machine-no-initial-states`). Every state is listed: a
+      // record (an import or an integration included) may still be created in any of them, as on 18.6.
+      // Narrowing this to the first state is a product decision of its own, not part of the upgrade.
+      initialStates: ['draft', 'submitted', 'approved', 'rejected'],
       transitions: {
         draft: ['submitted'],
         submitted: ['approved', 'rejected', 'draft'],

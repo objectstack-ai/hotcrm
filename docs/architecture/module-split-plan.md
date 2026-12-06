@@ -688,8 +688,8 @@ Ruled by the maintainer on [objectstack#26986](https://github.com/objectstack-ai
     dependencies (objectstack#25805, closed `not_planned` under 「大包 + 设置里启用模块」;
     the disable path is objectstack#28117).
     - Service, revenue and marketing stay `type: 'module'` packages of the one artifact, composed
-      by `objectstack.composition.ts`. A tenant that does not use one disables it (Setup →
-      Installed Apps, or `PATCH /api/v1/packages/:id/disable`); its records stay, and enabling it
+      by `objectstack.composition.ts`. A tenant that does not use one disables it (Setup → Apps →
+      Packages, or `PATCH /api/v1/packages/:id/disable`); its records stay, and enabling it
       brings them back. What leaves while a module is off is measured in #2404 and documented for
       administrators in `src/docs/crm_admin_access.md`.
     - There is no standalone revenue or marketing artifact and no 7.0.0 for dropping revenue.
@@ -766,6 +766,47 @@ otherwise.
     - **R4 still refuses** — a PSA hook on `crm_expense`; PSA views of it are refused too.
     - Allowed as well: a PSA record-change flow on `crm_expense` (with a build warning that the stack
       does not define the object) and a PSA sharing rule on it.
+
+## Decisions recorded (2026-11-17) — a second add-on edge: Project Delivery depends on Order to Cash
+
+Ruled by the maintainer on 2026-11-17, verbatim and untranslated, all times UTC:
+
+> 「项目交付第三阶段：工时和费用开票，接到订单与回款。」 (14:32Z)
+> 「依赖订单与回款」 on the decision card 「定项目交付能否依赖订单与回款来做工时费用开票」 (14:43Z, a card option adopted rather than typed)
+> 「你这种依赖在平台处理上会有问题吗？要测试」 (14:44Z)
+> 「立开发卡」 on the card 「定实测之后要不要立工时费用开票的开发卡」, after reading the probe result (16:11Z, adopted rather than typed)
+
+The card asked for this as item 20; item 20 was already taken by the 2026-11-16 re-measure, so it is
+numbered 21 here. The sections above are left as written; items 10–20 still hold except where the
+item below says otherwise.
+
+21. **Item 10 is relaxed by a second edge: PSA depends on Order to Cash** (`app.objectstack.hotcrm.o2c`;
+    [hotcrm#2621](https://github.com/objectstack-ai/hotcrm/issues/2621), phase 3 step 3a). One
+    billing run is one plan step: PSA's *Prepare Billing* puts a project's approved billable time and
+    expenses on a new `crm_billing_milestone` under the project's order or contract. PSA contributes
+    the step's Project field and the expense's Billed On through `objectExtensions`, and owns the time
+    entry's Billed On. Order to Cash still depends on the app package only, and nothing else in item
+    10 moves: no other add-on depends on an add-on. As with item 18, what ADR-0141 D3 defers is still
+    deferred, so the shape was measured instead of protected. The probe
+    ([hotcrm#2618](https://github.com/objectstack-ai/hotcrm/issues/2618), comment 6952320824, on
+    18.5.0) read:
+    - **Build, validate, typecheck and `lint --strict`** — green; nothing refused the edge itself.
+    - **Fields across the edge** — all served; a column for the step's Project in Order to Cash's
+      own views failed the whole list while PSA was disabled (objectstack#34901), so no view of any
+      module carries a column on a field another module contributes.
+    - **The write** — the script action wrote the step as the system; PSA's own timesheet lock
+      refused the stamp (fixed here), and with no transaction a failure midway left a half-billed
+      step. That was 18.5.0: since 19.0.0-next.3 the platform gives a script body `ctx.api.transaction`,
+      and the action runs in one (measured by its tests: a forced failure, the wall clock and two
+      runs at once each leave every row billed once).
+    - **Delete** — a read-only lookup kept a deleted step's id (objectstack#34899, closed; measured
+      cleared on 19.0.0-next.3 by this card's tests).
+    - **Disable and enable** — Order to Cash off: projects, time and expenses read and list, and a
+      script body's write into the disabled module is served (objectstack#34900, closed by the
+      maintainer's ruling that in-process access stays served), so the action checks first. PSA
+      off: plan steps, invoices and payments work. Both on again: every stored value returns.
+    - **Upgrade from 6.5.0** — every row kept, same ids and values; the new columns read empty.
+    - **Composed publish (dry run)** — seven packages, PSA's manifest with three dependencies.
 
 ## References
 

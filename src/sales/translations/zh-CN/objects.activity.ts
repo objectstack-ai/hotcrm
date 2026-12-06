@@ -80,7 +80,10 @@ export const activity: Record<string, ObjectTranslationData> = {
       recurrence_end_date: { label: '重复结束日期' },
       is_completed: { label: '是否完成' },
       is_overdue: { label: '是否逾期' },
-      progress_percent: { label: '进度（%）' },
+      progress_percent: {
+        label: '进度（%）',
+        help: '这项任务完成了多少。已完成的任务始终为 100，未开始的任务始终为 0，其间是你填的数字。重新打开已完成的任务时归 0。',
+      },
       priority_rank: { label: '优先级排序' },
       reminder_sent: { label: '提醒已发送' },
       automation_key: { label: '自动化标识', help: '创建此任务的自动化。由该自动化写入，请勿编辑。' },
@@ -92,10 +95,6 @@ export const activity: Record<string, ObjectTranslationData> = {
       recurrence: { label: '重复规则' },
       system: { label: '系统' },
       effort: { label: '进度与工时' },
-      // task.view.ts 表单区块名称 (#1100)
-      task: { label: '任务' },
-      related_records: { label: '关联记录' },
-      recurrence_and_effort: { label: '重复与工时' },
     },
     _actions: {
       complete_task: {
@@ -161,9 +160,6 @@ export const activity: Record<string, ObjectTranslationData> = {
       schedule: { label: '日程安排' },
       related: { label: '关联记录' },
       outcome: { label: '结果' },
-      // event.view.ts 表单区块名称 (#1100)
-      event: { label: '活动' },
-      related_records: { label: '关联记录' },
     },
     _views: {
       all_events: { label: '全部活动' },

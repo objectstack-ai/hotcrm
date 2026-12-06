@@ -21,6 +21,13 @@ import { CONTRACT_DRAFT_NODE_IDS } from '../../flows/_contract-draft';
  * how many namespaces can ever arrive.
  */
 export const appSurface: Omit<TranslationData, 'objects'> = {
+  // This package's name and description on Setup's package list (`packages.MANIFEST_ID`).
+  packages: {
+    'app.objectstack.hotcrm': {
+      name: 'HotCRM',
+      description: '线索、订单、项目、回款和费用，集中在一个开源业务系统里。六个应用：销售、服务、营销、订单与回款、项目交付和费用报销。订单与回款跟踪订单、发票和回款，不是会计总账。业务变了，用 AI 来改它。让你自己的 AI 智能体按每位用户的权限在其中工作。',
+    },
+  },
   apps: {
     crm_enterprise: {
       label: '销售',
@@ -38,7 +45,6 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         nav_activity_dashboard: { label: '销售活动' },
         nav_my_calendar: { label: '我的日历' },
         nav_home: { label: '首页' },
-        nav_sales_home: { label: '销售主页' },
 
         group_sales: { label: '销售' },
         group_collection_plan: { label: '回款计划' },
@@ -497,63 +503,18 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
     },
   },
   pages: {
-    // The contract's two record pages (#2317): its working page and its print page.
-    contract_detail_page: {
-      label: '合同详情',
-      description: '合同的记录页：使用系统生成的布局，不覆盖任何插槽。',
-    },
+    // The contract's print page (#2317), its one authored page (#2740).
     contract_print_page: {
       label: '合同文档',
       description: '可打印的合同文档：签约方、期限、金额、计费、条款与签署栏。',
     },
-    account_workbench: {
-      label: '客户工作台',
-      description: '面向销售团队的精选客户列表：仅提供快捷筛选，不含视图管理。',
-    },
-    lead_detail_page: {
-      label: '线索详情',
-      description: '线索记录页：平台合成的默认布局，告警槽位中是重复线索提示。',
-      components: {
-        lead_duplicate_alert_confirmed: { label: '已确认重复提醒' },
-        lead_duplicate_alert_suspected: { label: '疑似重复提醒' },
-      },
-    },
-    sales_home_page: {
-      label: '销售主页',
-      description: '销售团队主页，汇总关键指标、我的待办工作与即将到来的活动',
-      components: {
-        kpi_revenue_won: {
-          label: '总收入（全部期间）',
-        },
-        kpi_deals_won: {
-          label: '赢单数（全部期间）',
-        },
-        kpi_pipeline_value: {
-          label: '进行中管道（全部期间）',
-        },
-        kpi_open_leads: {
-          label: '开放线索',
-        },
-        home_upcoming_events: {
-          label: '📅 即将开始 · 最近优先',
-        },
-        key_metrics: { title: '关键绩效指标', label: '关键指标' },
-        // `page:tabs` item labels, keyed by each item's `value` (#2284, spec 18.1.0,
-        // `pages.PAGE.components.TABS.items.VALUE.label`).
-        home_tabs: {
-          label: '主页标签页',
-          items: {
-            my_leads: { label: '我的线索' },
-            my_open_deals: { label: '我的进行中商机' },
-            my_open_tasks: { label: '我的待办任务' },
-          },
-        },
-        home_my_leads: { label: '我的线索' },
-        home_my_deals: { label: '我的进行中商机' },
-        home_my_tasks: { label: '我的待办任务' },
-        upcoming_events: { title: '即将开始的活动', label: '即将开始的活动' },
-      },
-    },
+  },
+  // `form` items (ADR-0159), keyed by the form's full name `OBJECT.KEY`. The
+  // public Web-to-Lead form's heading (#2284), which `GET /forms/:slug` serves
+  // translated. Its section headings are the object's `_sections` (D8: the
+  // object-level default, shared with the field groups on purpose).
+  forms: {
+    'crm_lead.web_to_lead': { title: '联系我们' },
   },
   // Screen-flow copy (#1210, #1975). Keyed `flows.<flow>.label`,
   // `screens.<node>.title` and `screens.<node>.fields.<field>.{label,placeholder}`
@@ -579,14 +540,15 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       label: '根据订单起草合同',
       refusals: {
         refuse_missing: { message: '这张订单已不存在，或你无权打开它。没有起草合同。' },
+        refuse_cancelled: { message: '这张订单已取消。没有起草合同。' },
         refuse_has_contract: { message: '这张订单已关联合同。没有起草合同。' },
         refuse_no_contact: { message: '合同需要主要联系人：请先为订单填写联系人。没有起草合同。' },
       },
       screens: {
         result: {
-          title: '合同已起草',
-          description: '已根据订单 {{ orderRecord.order_number }} 起草一份合同草稿，并关联到这张订单。打开它，补全期限、日期和类型。',
-          fields: { contractLink: { label: '合同' } },
+          title: '合同已创建',
+          description: '已根据订单 {{ orderRecord.order_number }} 创建一份合同草稿，并关联到这张订单。合同已保存：关闭此窗口不会撤销。打开它，补全期限、日期和类型。',
+          fields: { contractLink: { label: '打开合同' } },
         },
       },
     },
@@ -631,12 +593,9 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         manager_review: { label: '销售经理审核' },
         director_signoff: { label: '销售总监签批' },
       },
-    },
-    opportunity_approval_on_create: {
-      label: '大额商机审批（创建时）',
-      approvals: {
-        manager_review: { label: '销售经理审核' },
-        director_signoff: { label: '销售总监签批' },
+      // The save notice the submitter reads (#2398).
+      notices: {
+        notice_sent_for_approval: { message: '已将 {{ record.name }} 提交审批。审批有结果前，这个商机保持锁定。' },
       },
     },
     opportunity_qualification_approval: {
@@ -767,7 +726,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       label: '付款条款',
       options: {
         net_15: '15 天账期', net_30: '30 天账期', net_60: '60 天账期',
-        net_90: '90 天账期', due_on_receipt: '货到付款',
+        net_90: '90 天账期', due_on_receipt: '见票即付',
       },
     },
     related_to_type: {
@@ -951,7 +910,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
     },
     service_director: {
       label: '服务总监',
-      description: '服务管理层，只读：查看共享给服务总监的升级工单，以及工单背后的客户和联系人。',
+      description: '服务管理层：查看共享给服务总监的升级工单，以及工单背后的客户和联系人，并可移交自己能编辑的工单。',
     },
     system_admin: {
       label: '系统管理员',

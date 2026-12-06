@@ -45,7 +45,7 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       industry: { label: 'Industry' },
       mobile: { label: 'Mobile' },
       website: { label: 'Website' },
-      rating: { label: 'Lead Score', help: 'Leave blank and a new lead is scored for you (1-5 stars) from its email domain, phone, job title, industry and company size.' },
+      rating: { label: 'Lead Score', help: 'Leave blank and a new lead is scored for you (1-5 stars) from its email domain, phone or mobile, job title, industry and company size. The manual page Leads — Routing & Conversion lists what each one adds.' },
       converted_account: { label: 'Converted Account' },
       converted_contact: { label: 'Converted Contact' },
       converted_opportunity: { label: 'Converted Opportunity' },
@@ -112,9 +112,6 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       },
     },
     _views: {
-      // The public Web-to-Lead form's heading (#2284): a form view carries a
-      // `title`, never a `label`, and `GET /forms/:slug` serves it translated.
-      web_to_lead: { title: 'Contact Us' },
       all_leads: {
         label: 'All Leads',
         emptyState: { title: 'No Leads Yet', message: 'Get started by creating your first lead' },
@@ -146,15 +143,10 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       duplicates: { label: 'Duplicate Management' },
       // The detail page's sections reference the groups above (#806), so it
       // has no section names of its own.
-      // Form section names on lead.view.ts (#1100). The sections of the
-      // default form and of every named formView live here — add a form
-      // there, add its section names here. `address` / `qualification` above
-      // are reused (identical fieldGroup wording); every other name here is new.
-      contact_information: { label: 'Contact Information' },
-      lead_classification: { label: 'Lead Classification' },
-      company_information: { label: 'Company Information' },
-      additional_information: { label: 'Additional Information' },
-      privacy: { label: 'Privacy' },
+      // Section names of the public Web-to-Lead form (the `form` item
+      // `crm_lead.web_to_lead`, src/sales/forms/lead.form.ts, #1100, #2843).
+      // The New and Edit dialogs read the groups above (#2820), so they have
+      // no section names of their own.
       tell_us_about_yourself: { label: 'Tell us about yourself' },
       about_your_company: { label: 'About your company' },
       how_can_we_help: { label: 'How can we help?' },
@@ -333,11 +325,6 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       crm_forecast: { label: 'Forecast & Metrics' },
       // The detail page's sections reference the groups above (#1452), so it
       // has no section names of its own.
-      // Form section names on opportunity.view.ts (#1100)
-      overview: { label: 'Overview' },
-      forecast: { label: 'Forecast' },
-      sales_strategy: { label: 'Sales Strategy' },
-      win_loss: { label: 'Win / Loss' },
     },
     _actions: {
       ...activityActions,
@@ -425,11 +412,6 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       basic: { label: 'Snapshot' },
       amounts: { label: 'Amounts' },
       meta: { label: 'Source' },
-      // Form section names on forecast.view.ts (#1100). `basic`'s label
-      // matches "Snapshot" but its key does not, so this form section
-      // needs its own entry; `notes` has no fieldGroup counterpart at all.
-      snapshot: { label: 'Snapshot' },
-      notes: { label: 'Notes' },
     },
   },
 };

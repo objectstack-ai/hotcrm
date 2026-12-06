@@ -13,7 +13,8 @@ import { salesOrders } from '../src/sales/data/sales_order.seed';
 import { salesOrdersZhCN } from '../src/sales/data/sales_order.zh-CN.seed';
 import { contracts } from '../src/sales/data/contract.seed';
 import { contractsZhCN } from '../src/sales/data/contract.zh-CN.seed';
-import { hotcrmStack, signUpPerson, type Person } from './helpers/verify-stack';
+import { hotcrmStack, signUpPerson, committedFile, type Person } from './helpers/verify-stack';
+import { packFor } from './helpers/composed-stack';
 
 /**
  * The sales order and its lines (REQ-0010, hotcrm#2555).
@@ -134,7 +135,7 @@ describe('an order on the booted stack', () => {
   };
   const addLine = (order: string, line: Rec) => call('POST', '/data/crm_sales_order_line', { crm_sales_order: order, ...line });
 
-  it('runs the four order hooks this file exercises', () => {
+  it('runs the order hooks: the four this file exercises, and the contract link', () => {
     // The cases below drive each through the booted engine:
     // sales_order_workflow (the line lock, the header's derived figures),
     // sales_order_line_fill (title and price from the product, the typed
@@ -142,6 +143,8 @@ describe('an order on the booted stack', () => {
     // 1) and sales_order_total_rollup (the subtotal follows the lines).
     expect((salesOrderHooks as Rec[]).map((h) => h.name)).toEqual([
       'sales_order_workflow', 'sales_order_line_fill', 'sales_order_line_number', 'sales_order_total_rollup',
+      // Driven by `sales-order-contract-link.test.ts` (hotcrm#2917).
+      'sales_order_contract_link',
     ]);
   });
 
@@ -215,16 +218,124 @@ describe('an order on the booted stack', () => {
     expect((await call('PATCH', `/data/crm_sales_order/${order.id}`, { status: 'draft' })).status).toBe(400);
   }, 60_000);
 
+  describe('the header amount locks once the order leaves Draft (#2826)', () => {
+    const AMOUNT: Array<[string, number]> = [['subtotal', 999], ['discount', 5], ['tax', 70], ['shipping_handling', 30]];
+    const patch = (id: string, body: Rec) => call('PATCH', `/data/crm_sales_order/${id}`, body);
+    const figures = async (id: string): Promise<number[]> => {
+      const o = await stored('crm_sales_order', id);
+      return [o.subtotal, o.discount ?? 0, o.tax ?? 0, o.shipping_handling ?? 0, o.total_price];
+    };
+    /** A Draft order with no lines, its amount typed, then moved to `status`. */
+    const typedOrder = async (...path: string[]): Promise<Rec> => {
+      const order = await draftOrder();
+      expect((await patch(order.id, { subtotal: 1_000, discount: 10, tax: 50, shipping_handling: 20 })).status).toBe(200);
+      for (const status of path) expect((await patch(order.id, { status })).status, status).toBe(200);
+      return stored('crm_sales_order', order.id);
+    };
+
+    it('a Confirmed order refuses a person\'s edit of each amount field, and keeps every other field open', async () => {
+      const order = await typedOrder('confirmed');
+      const before = await figures(order.id);
+      expect(before).toEqual([1_000, 10, 50, 20, 970]);
+      const sentence = `Order ${order.name} is Confirmed, so its amount can no longer be changed. Send it back to Draft first.`;
+      for (const [field, value] of AMOUNT) {
+        const res = await patch(order.id, { [field]: value });
+        expect(res.status, `${field}: ${JSON.stringify(res.body)}`).toBe(409);
+        expect(res.body.code, field).toBe('RECORD_LOCKED');
+        expect(JSON.stringify(res.body), field).toContain(sentence);
+      }
+      // Moving it back to Draft and changing the amount in one write is refused too.
+      const both = await patch(order.id, { status: 'draft', tax: 70 });
+      expect(both.status, JSON.stringify(both.body)).toBe(409);
+      expect(await figures(order.id)).toEqual(before);
+      expect((await stored('crm_sales_order', order.id)).status).toBe('confirmed');
+      // A form that sends the unchanged figures back, and the other fields, save.
+      const same = await patch(order.id, { subtotal: 1_000, discount: 10, tax: 50, shipping_handling: 20, fulfillment_status: 'shipped' });
+      expect(same.status, JSON.stringify(same.body)).toBe(200);
+    }, 60_000);
+
+    it.each([
+      ['Completed', ['confirmed', 'completed']],
+      ['Cancelled', ['cancelled']],
+    ] as const)('a %s order refuses it, with no way back', async (label, path) => {
+      const order = await typedOrder(...path);
+      for (const [field, value] of AMOUNT) {
+        const res = await patch(order.id, { [field]: value });
+        expect(res.status, `${field}: ${JSON.stringify(res.body)}`).toBe(409);
+        expect(res.body.code, field).toBe('RECORD_LOCKED');
+        expect(JSON.stringify(res.body), field).toContain(`Order ${order.name} is ${label}, so its amount can no longer be changed.`);
+        expect(JSON.stringify(res.body), field).not.toContain('Draft');
+      }
+      expect(await figures(order.id)).toEqual([1_000, 10, 50, 20, 970]);
+    }, 60_000);
+
+    it('a system write still changes a Confirmed order\'s amount, and its total follows', async () => {
+      const order = await typedOrder('confirmed');
+      await verify.hooks.run('crm_sales_order', 'update', { id: order.id, tax: 80, shipping_handling: 0 }, { system: true });
+      expect(await figures(order.id)).toEqual([1_000, 10, 80, 0, 980]);
+      // The seed's own shape: a line put on a confirmed order by the system rolls up.
+      const [line] = await verify.seed('crm_sales_order_line', [{ crm_sales_order: order.id, product_title: 'Seeded', quantity: 2, unit_price: 250 }]);
+      expect(line).toBeTruthy();
+      expect((await figures(order.id))[0]).toBe(500);
+    }, 60_000);
+
+    it('back in Draft the amount is editable again, and confirming again keeps the new total', async () => {
+      const order = await typedOrder('confirmed');
+      expect((await patch(order.id, { status: 'draft' })).status).toBe(200);
+      for (const [field, value] of AMOUNT) {
+        const res = await patch(order.id, { [field]: value });
+        expect(res.status, `${field}: ${JSON.stringify(res.body)}`).toBe(200);
+      }
+      // 999 − 49.95 + 70 + 30
+      expect(await figures(order.id)).toEqual([999, 5, 70, 30, 1_049.05]);
+      expect((await patch(order.id, { status: 'confirmed' })).status).toBe(200);
+      expect(await figures(order.id)).toEqual([999, 5, 70, 30, 1_049.05]);
+      expect((await patch(order.id, { tax: 0 })).status).toBe(409);
+    }, 60_000);
+
+    it('on an order with lines, Subtotal is the lines\' sum: a typed one is refused, the sum and the other inputs save', async () => {
+      const order = await draftOrder();
+      expect((await addLine(order.id, { product_title: 'Line S', quantity: 4, unit_price: 125 })).status).toBe(201);
+      expect((await stored('crm_sales_order', order.id)).subtotal).toBe(500);
+
+      const typed = await patch(order.id, { subtotal: 750 });
+      expect(typed.status, JSON.stringify(typed.body)).toBe(400);
+      expect(typed.body.code).toBe('VALIDATION_FAILED');
+      expect(JSON.stringify(typed.body)).toContain(`Order ${order.name} has lines, so its Subtotal is the sum of its lines and cannot be typed. Change the lines instead.`);
+      expect((await patch(order.id, { subtotal: null })).status).toBe(400);
+      expect((await stored('crm_sales_order', order.id)).subtotal).toBe(500);
+
+      // The sum itself, and the Draft order's other inputs, save; the total follows.
+      expect((await patch(order.id, { subtotal: 500, tax: 25 })).status).toBe(200);
+      expect(await figures(order.id)).toEqual([500, 0, 25, 0, 525]);
+      // A line change still moves it: the rollup's own write is the sum.
+      const lines = await verify.rows('crm_sales_order_line', { crm_sales_order: order.id });
+      expect((await call('PATCH', `/data/crm_sales_order_line/${lines[0]!.id}`, { quantity: 2 })).status).toBe(200);
+      expect(await figures(order.id)).toEqual([250, 0, 25, 0, 275]);
+    }, 60_000);
+
+    it('an order with no lines still takes a typed Subtotal', async () => {
+      const order = await draftOrder();
+      const res = await patch(order.id, { subtotal: 1_234, tax: 6 });
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+      expect(await figures(order.id)).toEqual([1_234, 0, 6, 0, 1_240]);
+    }, 60_000);
+  });
+
   describe('an order carries only a contract of its own account (#2728)', () => {
     const sentence = "This contract belongs to another account. An order can only carry a contract of its own Account: choose one of this account's contracts, or clear Contract.";
-    /** A draft contract under `account`, with the contact it requires. */
+    /**
+     * An Activated multi-order contract under `account`, with the contact it
+     * requires: the only contract a person links an order to (hotcrm#2917).
+     */
     const contractOf = async (account: string): Promise<Rec> => {
       const [contact] = await verify.seed('crm_contact', [
         { first_name: 'Con', last_name: `Tract ${++k}`, email: `con${k}@order-contract.test`, crm_account: account },
       ]);
       const [contract] = await verify.seed('crm_contract', [{
-        crm_account: account, crm_contact: contact!.id, status: 'draft', start_date: '2030-01-01',
-        end_date: '2030-12-31', contract_term_months: 12, contract_value: 1_000, description: `Order contract ${k}`,
+        crm_account: account, crm_contact: contact!.id, status: 'activated', contract_form: 'framework',
+        signed_copy: await committedFile(verify, rep.id), start_date: '2030-01-01',
+        end_date: '2030-12-31', name: 'Fixture Contract', contract_term_months: 12, contract_value: 1_000, description: `Order contract ${k}`,
       }]);
       return contract!;
     };
@@ -275,14 +386,115 @@ describe('an order on the booted stack', () => {
     });
   });
 
-  it('the manager deletes a confirmed order, and its lines go with it', async () => {
-    const order = await draftOrder();
-    await addLine(order.id, { product_title: 'Line B', quantity: 1, unit_price: 50 });
-    expect((await call('PATCH', `/data/crm_sales_order/${order.id}`, { status: 'confirmed' })).status).toBe(200);
-    // A rep holds no delete on orders (the quote's grant); the manager does.
-    expect((await call('DELETE', `/data/crm_sales_order/${order.id}`)).status).toBe(403);
-    const res = await verify.apiAs(manager.token, 'DELETE', `/data/crm_sales_order/${order.id}`);
-    expect(res.status, await res.clone().text()).toBe(200);
-    expect(await verify.rows('crm_sales_order_line', { crm_sales_order: order.id })).toEqual([]);
-  }, 60_000);
+  describe('a Confirmed or Completed order is not deleted by hand (#2862)', () => {
+    // Maintainer ruling on hotcrm#2862 (option A): nobody deletes a Confirmed
+    // or Completed order, administrators included; a Confirmed one goes back
+    // to Draft or is cancelled first. Draft and Cancelled orders are deleted
+    // as before, and so is an order the system deletes or the account's
+    // cascade takes (the #2761 and #2078 forms). Until this ruling the manager
+    // deleted a confirmed order, and its amount left the account's and the
+    // framework contract's figures with no status change.
+    let admin: string;
+    beforeAll(async () => {
+      admin = await verify.signIn();
+    }, 60_000);
+
+    const remove = async (id: string, token: string, locale = 'en') => {
+      const res = await verify.raw(`/api/v1/data/crm_sales_order/${id}`, {
+        method: 'DELETE',
+        headers: { authorization: `Bearer ${token}`, 'accept-language': locale },
+      });
+      const text = await res.text();
+      const body = (() => { try { return JSON.parse(text) as Rec; } catch { return {} as Rec; } })();
+      return { status: res.status, code: body.code as string | undefined, message: String(body.error ?? ''), text };
+    };
+    const reason = (key: string, name: string, locale?: string): string => {
+      const refusals = locale
+        ? (packFor(locale) as Rec).hooks.sales_order_workflow.refusals
+        : (salesOrderHooks as Rec[])[0]!.refusals;
+      return String(refusals.RECORD_LOCKED.reasons[key].message).replace('{{order}}', name);
+    };
+    const moved = async (id: string, ...path: string[]): Promise<void> => {
+      for (const status of path) expect((await call('PATCH', `/data/crm_sales_order/${id}`, { status })).status, status).toBe(200);
+    };
+    /** A Draft order with one line, moved along `path`. */
+    const orderAt = async (...path: string[]): Promise<Rec> => {
+      const order = await draftOrder();
+      expect((await addLine(order.id, { product_title: 'Line B', quantity: 1, unit_price: 50 })).status).toBe(201);
+      await moved(order.id, ...path);
+      return stored('crm_sales_order', order.id);
+    };
+    const lines = (id: string) => verify.rows('crm_sales_order_line', { crm_sales_order: id });
+    const gone = async (id: string): Promise<void> => {
+      expect(await verify.rows('crm_sales_order', { id }), 'the order is gone').toEqual([]);
+      expect(await lines(id), 'and its lines with it').toEqual([]);
+      expect(await verify.rows('crm_billing_milestone', { crm_sales_order: id }), 'and its payment plan').toEqual([]);
+    };
+
+    it('a Confirmed order: the manager and the administrator are refused with the way out, and it stays with its lines', async () => {
+      const order = await orderAt('confirmed');
+      // A rep holds no delete on orders (the quote's grant), as before.
+      expect((await call('DELETE', `/data/crm_sales_order/${order.id}`)).status).toBe(403);
+      for (const [who, token] of [['manager', manager.token], ['administrator', admin]] as const) {
+        const res = await remove(order.id, token);
+        expect({ status: res.status, code: res.code }, `${who}: ${res.text}`).toEqual({ status: 409, code: 'RECORD_LOCKED' });
+        expect(res.message, who).toBe(reason('delete_confirmed', order.name));
+      }
+      const zh = await remove(order.id, admin, 'zh-CN');
+      expect({ status: zh.status, code: zh.code }, zh.text).toEqual({ status: 409, code: 'RECORD_LOCKED' });
+      expect(zh.message).toBe(reason('delete_confirmed', order.name, 'zh-CN'));
+      expect((await stored('crm_sales_order', order.id)).status).toBe('confirmed');
+      expect(await lines(order.id)).toHaveLength(1);
+    }, 60_000);
+
+    it('a Completed order: refused for the manager and the administrator, with no way back', async () => {
+      const order = await orderAt('confirmed', 'completed');
+      for (const [who, token] of [['manager', manager.token], ['administrator', admin]] as const) {
+        const res = await remove(order.id, token);
+        expect({ status: res.status, code: res.code }, `${who}: ${res.text}`).toEqual({ status: 409, code: 'RECORD_LOCKED' });
+        expect(res.message, who).toBe(reason('delete_completed', order.name));
+      }
+      expect((await stored('crm_sales_order', order.id)).status).toBe('completed');
+      expect(await lines(order.id)).toHaveLength(1);
+    }, 60_000);
+
+    it('no bulk door goes round it: the list deletes record by record, and orders serve no deleteMany', async () => {
+      // `apiMethods` on the order carries no `bulk`, so the list's bulk Delete
+      // sends one DELETE per selected order, each judged above (the card's
+      // bulk toast named each refused order with its reason).
+      const confirmed = await orderAt('confirmed');
+      const draft = await orderAt();
+      const res = await verify.apiAs(manager.token, 'POST', '/data/crm_sales_order/deleteMany', {
+        ids: [confirmed.id, draft.id], options: { continueOnError: true },
+      });
+      const text = await res.text();
+      expect({ status: res.status, code: (JSON.parse(text) as Rec).code }, text).toEqual({ status: 405, code: 'OBJECT_API_METHOD_NOT_ALLOWED' });
+      expect((await stored('crm_sales_order', confirmed.id)).status).toBe('confirmed');
+      expect((await stored('crm_sales_order', draft.id)).status).toBe('draft');
+    }, 60_000);
+
+    it.each([
+      ['Draft', [] as string[]],
+      ['Cancelled', ['confirmed', 'cancelled']],
+      ['back at Draft', ['confirmed', 'draft']],
+    ])('a %s order is still deleted by the manager, its lines and payment plan with it', async (_label, path) => {
+      // A Cancelled order's lines refuse a hand delete; the order's own
+      // cascade carries `referentialCascadeDelete` and takes them.
+      const order = await orderAt(...path);
+      const res = await remove(order.id, manager.token);
+      expect(res.status, res.text).toBe(200);
+      await gone(order.id);
+    }, 60_000);
+
+    it('a system delete and the account\'s cascade still take a Confirmed order', async () => {
+      const bySystem = await orderAt('confirmed');
+      await verify.hooks.run('crm_sales_order', 'delete', { id: bySystem.id }, { system: true });
+      await gone(bySystem.id);
+
+      const underAccount = await orderAt('confirmed');
+      const res = await verify.apiAs(admin, 'DELETE', `/data/crm_account/${underAccount.crm_account}`);
+      expect(res.status, await res.clone().text()).toBe(200);
+      await gone(underAccount.id);
+    }, 60_000);
+  });
 });

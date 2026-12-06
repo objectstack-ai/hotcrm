@@ -17,7 +17,9 @@ import { defineDataset } from '@objectstack/spec/ui';
  * same arithmetic as the record: actual cost = labor + expenses, margin =
  * planned revenue - actual cost, used = actual cost / approved budget. A
  * derived ratio summed over many projects is the portfolio's figure, not an
- * average of each project's percentage.
+ * average of each project's percentage. Billed and Not Yet Billed (hotcrm#2622)
+ * are rebuilt the same way: Billed from its two stored halves, Not Yet Billed
+ * as Approved to Bill minus Billed, the record's own arithmetic.
  */
 export const ProjectFinancialsDataset = defineDataset({
   name: 'project_financials',
@@ -175,8 +177,42 @@ export const ProjectFinancialsDataset = defineDataset({
       name: 'approved_to_bill_sum',
       label: 'Approved to Bill',
       description: 'Billable Labor plus Billable Expenses: approved billable work and expenses; the invoices themselves are raised in Order to Cash.',
-      synonyms: ['ready to invoice', 'unbilled', '待开票金额'],
+      synonyms: ['ready to invoice', 'approved billable', '待开票金额'],
       derived: { op: 'sum', of: ['billable_labor_sum', 'billable_expense_sum'] },
+      format: '0,0',
+    },
+    {
+      name: 'billed_labor_sum',
+      label: 'Billed Labor',
+      description: 'The billable time that Prepare Billing has put on payment plan steps, at its bill rate.',
+      synonyms: ['billed time amount', '已出账人工'],
+      aggregate: 'sum',
+      field: 'billed_labor_amount',
+      format: '0,0',
+    },
+    {
+      name: 'billed_expense_sum',
+      label: 'Billed Expenses',
+      description: 'The approved billable expenses that Prepare Billing has put on payment plan steps.',
+      synonyms: ['billed rebillable expenses', '已出账费用'],
+      aggregate: 'sum',
+      field: 'billed_expense_amount',
+      format: '0,0',
+    },
+    {
+      name: 'billed_sum',
+      label: 'Billed',
+      description: 'Billed Labor plus Billed Expenses: the part of Approved to Bill already put on payment plan steps; invoices and payments are recorded on each step in Order to Cash.',
+      synonyms: ['put on billing', 'billed amount', '已出账'],
+      derived: { op: 'sum', of: ['billed_labor_sum', 'billed_expense_sum'] },
+      format: '0,0',
+    },
+    {
+      name: 'unbilled_sum',
+      label: 'Not Yet Billed',
+      description: 'Approved to Bill minus Billed: approved billable time and expenses that no billing run has taken yet.',
+      synonyms: ['left to bill', 'unbilled', '未出账'],
+      derived: { op: 'difference', of: ['approved_to_bill_sum', 'billed_sum'] },
       format: '0,0',
     },
   ],

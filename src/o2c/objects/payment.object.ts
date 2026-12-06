@@ -1,17 +1,19 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { ObjectSchema, Field } from '@objectstack/spec/data';
+import { P } from '@objectstack/spec';
 
 /**
  * Payment — money an account paid (REQ-0007, plan *The data model*; under the
- * account since REQ-0010, hotcrm#2557): against one invoice, against a plan
- * step before it is invoiced, against an order (hotcrm#2560), or against
- * nothing yet — an advance that
- * matches no invoice names only the account. A receipt that pays several
- * invoices is one row per invoice, the split the ERP or finance already made,
- * so there is no allocation object. An advance paid before its invoice points
- * at the plan step (or only at the account); when the invoice is issued,
- * finance fills in the invoice on the same row.
+ * account since REQ-0010, hotcrm#2557): against an order (hotcrm#2560) or a
+ * contract and the plan step it collects, or against nothing yet — a deposit
+ * that matches no order names only the account.
+ *
+ * Invoices and payments run in parallel (the 2026-11-26 ruling, hotcrm#2806):
+ * a payment names no invoice, and neither is set against the other. The
+ * order and the contract sum each on its own, as Invoiced and Received. One
+ * receipt split across several orders is one row per order, the split noted
+ * in the row's description; there is no bank reference field.
  *
  * Sales does not record payments: a figure sales sees is always one finance
  * wrote, so a commission plan built on collections never reads a number the
@@ -22,14 +24,15 @@ export const Payment = ObjectSchema.create({
   label: 'Payment',
   pluralLabel: 'Payments',
   icon: 'banknote',
-  description: 'Money an account paid: against an invoice, a plan step, an order, a contract, or none of them yet',
+  color: 'green',
+  description: 'Money an account paid: against a payment plan, an order, a contract, or none of them yet',
 
   // Whoever reads the account reads its payments; finance writes them, with
   // read on the account as the master-side question (see `crm_invoice`).
   sharingModel: 'controlled_by_parent',
   sharing: { controlledByParent: { writeRequiresMasterRead: true } },
   nameField: 'payment_number',
-  highlightFields: ['payment_date', 'amount', 'method', 'crm_invoice'],
+  highlightFields: ['payment_date', 'amount', 'method', 'crm_billing_milestone'],
 
   fieldGroups: [
     { key: 'basic',  label: 'Payment', icon: 'banknote' },
@@ -55,30 +58,34 @@ export const Payment = ObjectSchema.create({
     }),
 
     // An optional source (hotcrm#2560): the order the money was received for.
-    // Filled from the invoice (or else the plan step) when the payment names
-    // none (`_row-stamp.ts`), so the order's Received counts what its invoices
-    // and steps count. Picking it fills the account, and the order's contract
+    // Filled from the plan step when the payment names none (`_row-stamp.ts`),
+    // so the order's Received counts what its steps count. Picking it fills the account, and the order's contract
     // while the payment has none; a different account or contract is refused.
     // An order with payments cannot be deleted (`restrict`, as a contract with
     // payments cannot). Nullable and new: an upgrade only adds the column.
     crm_sales_order: Field.lookup('crm_sales_order', {
       label: 'Order',
       group: 'basic',
-      // No `dependsOn`, as the contract lookup has none: a `dependsOn` hides a
-      // value the order page's New prefills ("Select Account first") while the
-      // account is still empty, measured in the browser on hotcrm#2560. The
-      // pick fills the account; another account's order is refused on save.
+      // Scoped to the payment's account (hotcrm#2909, as the plan step's and
+      // the invoice's order lookups, hotcrm#2753): the picker lists that
+      // account's orders, and the order page's Add lists only that account's
+      // payments not yet on an order. The order page's New seeds the account
+      // with the order (objectstack#37283, carried since 19.0.0-next.3), so
+      // the prefilled order is kept; without that seed a `dependsOn` hid it
+      // (hotcrm#2560). Picking the order still fills the account, and another
+      // account's order is still refused on save.
+      dependsOn: ['crm_account'],
       deleteBehavior: 'restrict',
       lookupAutofill: [
         { target: 'crm_account', source: 'crm_account', overwrite: true },
         { target: 'crm_contract', source: 'crm_contract' },
       ],
-      relatedListColumns: ['payment_number', 'payment_date', 'amount', 'method', 'crm_invoice', 'crm_billing_milestone'],
+      relatedListColumns: ['payment_number', 'payment_date', 'amount', 'method', 'crm_billing_milestone'],
     }),
 
-    // An optional source, filled from the invoice (or else the plan step)
-    // when the payment names none (`_row-stamp.ts`), so the contract's
-    // Received counts what its invoices and steps count. Picking it fills the
+    // An optional source, filled from the plan step when the payment names
+    // none (`_row-stamp.ts`), so the contract's Received counts what its steps
+    // count. Picking it fills the
     // account on the form. A contract with payments cannot be deleted
     // (`restrict`, as when it was the master).
     crm_contract: Field.lookup('crm_contract', {
@@ -94,25 +101,41 @@ export const Payment = ObjectSchema.create({
       storage: { notNull: false },
       deleteBehavior: 'restrict',
       lookupAutofill: [{ target: 'crm_account', source: 'crm_account', overwrite: true }],
-      relatedListColumns: ['payment_number', 'payment_date', 'amount', 'method', 'crm_invoice', 'crm_billing_milestone'],
+      relatedListColumns: ['payment_number', 'payment_date', 'amount', 'method', 'crm_billing_milestone'],
     }),
 
-    // Only the invoices of this payment's account; one of another account is
-    // refused (`payment_plan_step_stamp`).
+    // Hidden, not deleted (the 2026-11-26 ruling, hotcrm#2806): a payment
+    // names no invoice any more, so the form, the record page and the import
+    // leave it out. The column and what earlier rows hold stay, for a later
+    // ERP sync; a row that still names an invoice through the API is held to
+    // the invoice's account (`payment_plan_step_stamp`).
     crm_invoice: Field.lookup('crm_invoice', {
       label: 'Invoice',
       group: 'basic',
+      hidden: true,
+      // No Payments list on the invoice's page either: a New there would
+      // write the hidden link (hotcrm#2806).
+      relatedList: false,
       dependsOn: ['crm_account'],
-      relatedListColumns: ['payment_number', 'payment_date', 'amount', 'method'],
     }),
 
-    // Copied from the invoice when there is one (`payment_plan_step_stamp`),
-    // so the step's Received counts payments made through its invoices.
+    // The plan step the money collects; the step's Received sums it. Picking
+    // it fills the order and the contract when the payment names neither
+    // (`_row-stamp.ts`). One of another account is refused on save
+    // (`payment_plan_step_stamp`).
     crm_billing_milestone: Field.lookup('crm_billing_milestone', {
-      label: 'Billing Milestone',
+      label: 'Payment Plan',
       group: 'basic',
+      // Scoped to the payment's account (hotcrm#2909): the picker lists that
+      // account's steps, and the payment plan page's Add lists only that
+      // account's payments not yet on a step. Without it the plan page's New
+      // hid the step it prefilled and cleared it when the account was picked
+      // (hotcrm#2755); since objectstack#37283 (carried since 19.0.0-next.3)
+      // that New seeds the account with the step, so the step is kept and
+      // saved. The pick still fills the account.
       dependsOn: ['crm_account'],
-      relatedListColumns: ['payment_number', 'payment_date', 'amount', 'crm_invoice'],
+      lookupAutofill: [{ target: 'crm_account', source: 'crm_account', overwrite: true }],
+      relatedListColumns: ['payment_number', 'payment_date', 'amount', 'method'],
     }),
 
     payment_date: Field.date({
@@ -121,6 +144,9 @@ export const Payment = ObjectSchema.create({
       required: true,
     }),
 
+    // More than 0 (`payment_amount_above_zero` below, hotcrm#2830): the spec
+    // has no exclusive bound, so `min: 0` refuses a negative amount and the
+    // rule refuses 0.
     amount: Field.currency({
       label: 'Amount',
       group: 'basic',
@@ -168,6 +194,19 @@ export const Payment = ObjectSchema.create({
       readonly: true,
     }),
   },
+
+  validations: [
+    {
+      // An invariant (AGENTS.md rule 7, hotcrm#2830): a payment is money
+      // received, so 0 is no payment. A row stored with 0 before this rule is
+      // refused on its next save until its amount is corrected.
+      name: 'payment_amount_above_zero',
+      type: 'script',
+      severity: 'error',
+      message: 'A payment\'s Amount must be more than 0.',
+      condition: P`has(record.amount) && record.amount != null && double(record.amount) <= 0.0`,
+    },
+  ],
 
   indexes: [
     { fields: ['crm_contract'] },

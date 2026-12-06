@@ -6,10 +6,13 @@ import type { HookApi } from './_hook-api';
 /**
  * Sales order hooks (REQ-0010, hotcrm#2555): the order and its lines.
  *
- * - `sales_order_workflow` — the lines of an order past Draft cannot change
- *   (Confirmed goes back to Draft first; Completed and Cancelled are final),
- *   and the header's `discount_amount` / `total_price` follow their inputs,
- *   the quote header's one formula (`quote_workflow`, #2083).
+ * - `sales_order_workflow` — the lines of an order past Draft cannot change,
+ *   nor can its header amount (Subtotal, Discount %, Tax, Shipping; #2826):
+ *   Confirmed goes back to Draft first, Completed and Cancelled are final. On
+ *   an order with lines a person's Subtotal must be the lines' sum. The
+ *   header's `discount_amount` / `total_price` follow their inputs, the quote
+ *   header's one formula (`quote_workflow`, #2083). A person never deletes a
+ *   Confirmed or Completed order, administrators included (#2862).
  * - `sales_order_line_fill` — a line that names a product takes its name and
  *   list price, and a blank Sales Price defaults to it on create. A line with
  *   no product must say what it sells and what it costs.
@@ -34,7 +37,7 @@ const salesOrderWorkflow: Hook = {
   // Before the line fill (100, 105, 110), so the caller's own payload is what
   // the lock judges.
   priority: 90,
-  description: "Lock an order's lines once it leaves Draft; derive the header totals.",
+  description: "Lock an order's lines and header amount once it leaves Draft, keep a Confirmed or Completed order from being deleted by hand; derive the header totals.",
   refusals: {
     RECORD_LOCKED: {
       message: 'Order {{order}} is Confirmed, so its lines can no longer be added, changed or removed. Move it back to Draft to change them.',
@@ -43,7 +46,19 @@ const salesOrderWorkflow: Hook = {
       reasons: {
         completed: { message: 'Order {{order}} is Completed, so its lines can no longer be added, changed or removed.' },
         cancelled: { message: 'Order {{order}} is Cancelled, so its lines can no longer be added, changed or removed.' },
+        // The header amount (#2826): Subtotal, Discount %, Tax, Shipping.
+        amount_confirmed: { message: 'Order {{order}} is Confirmed, so its amount can no longer be changed. Send it back to Draft first.' },
+        amount_completed: { message: 'Order {{order}} is Completed, so its amount can no longer be changed.' },
+        amount_cancelled: { message: 'Order {{order}} is Cancelled, so its amount can no longer be changed.' },
+        // A person's delete of the order itself (#2862).
+        delete_confirmed: { message: 'Order {{order}} is Confirmed, so it cannot be deleted. Move it back to Draft or cancel it first.' },
+        delete_completed: { message: 'Order {{order}} is Completed, so it cannot be deleted: a completed order stays on record.' },
       },
+    },
+    VALIDATION_FAILED: {
+      message: "Order {{order}} has lines, so its Subtotal is the sum of its lines and cannot be typed. Change the lines instead.",
+      status: 400,
+      params: ['order'],
     },
   },
   handler: async (ctx: HookContext) => {
@@ -103,7 +118,97 @@ const salesOrderWorkflow: Hook = {
       return;
     }
 
-    if (event === 'beforeDelete') return;
+    // ─── A Confirmed or Completed order is not deleted by hand (#2862) ──
+    //
+    // Maintainer ruling on hotcrm#2862 (option A): no person deletes a
+    // Confirmed or Completed order, administrators included. The lines and
+    // amount are locked past Draft (#2826), and a delete would take the
+    // order's amount off the account's Unpaid and Uninvoiced and a framework
+    // contract's quota with no status change. A Confirmed order goes back to
+    // Draft or is cancelled first; a Completed one stays on record. Draft and
+    // Cancelled orders are deleted as before. The #2761 form
+    // (`expense_report_rules`): a write with no person on it is not judged,
+    // and neither is the engine's cascade from the account (#2078), which
+    // carries `referentialCascadeDelete`.
+    if (event === 'beforeDelete') {
+      const person = Boolean(ctx.user?.id) && !ctx.session?.isSystem;
+      const was = typeof previous?.status === 'string' ? previous.status : '';
+      if (person && ctx.referentialCascadeDelete !== true && (was === 'confirmed' || was === 'completed')) {
+        const name = String(previous?.name ?? '');
+        const rest = was === 'confirmed'
+          ? 'so it cannot be deleted. Move it back to Draft or cancel it first.'
+          : 'so it cannot be deleted: a completed order stays on record.';
+        throw Object.assign(refuse(
+          `Order ${name} is ${was}, ${rest}`,
+          'RECORD_LOCKED',
+          409,
+          `Order ${name} is ${STATUS_LABELS[was]}, ${rest}`,
+        ), { reason: `delete_${was}`, params: { order: name } });
+      }
+      return;
+    }
+
+    // ─── The header amount of an order past Draft is locked (#2826) ─────
+    //
+    // The order is the one source of its amount (#2803): the order contract,
+    // the payment plan and the framework quota all read its Total Price, so
+    // once it is Confirmed its inputs lock together with its lines. The same
+    // exemption as the line lock: USER writes only, so a seed, an import and
+    // `sales_order_total_rollup` under a system write pass. An update is
+    // judged by what it CHANGES against the stored row, so a form that sends
+    // the unchanged figures back passes, and by the status the order WAS in:
+    // a write that moves a Confirmed order back to Draft and changes its
+    // amount in one go is refused, the amount changes in the next write.
+    //
+    // ⚠️ A hook, not `readonlyWhen`: on 18.6.0 a TRUE `readonlyWhen` strips
+    // every caller's write, `isSystem` included, and strips it in silence,
+    // so the seed's lines on confirmed orders could no longer roll up.
+    if (event === 'beforeUpdate' && previous && ctx.user?.id) {
+      const same = (a: unknown, b: unknown): boolean => (a == null && b == null) || a === b;
+      const edited = ['subtotal', 'discount', 'tax', 'shipping_handling'].filter((k) => k in input && !same(input[k], previous[k]));
+      const was = typeof previous.status === 'string' ? previous.status : '';
+      const name = String(previous.name ?? input.name ?? '');
+      if (edited.length > 0 && STATUS_LABELS[was]) {
+        const what = `Order ${name} is`;
+        const rest = 'so its amount can no longer be changed.';
+        const back = was === 'confirmed' ? ' Send it back to Draft first.' : '';
+        const REASONS: Record<string, string> = { confirmed: 'amount_confirmed', completed: 'amount_completed', cancelled: 'amount_cancelled' };
+        throw Object.assign(refuse(
+          `${what} ${was}, ${rest}${back}`,
+          'RECORD_LOCKED',
+          409,
+          `${what} ${STATUS_LABELS[was]}, ${rest}${back}`,
+        ), { reason: REASONS[was], params: { order: name } });
+      }
+
+      // On an order with lines, Subtotal IS the lines' sum: a person's
+      // Subtotal that differs from it is refused (not overridden, so the
+      // person is told why the number they typed did not stick). The
+      // rollup's own write carries the sum and passes; an order with no
+      // lines keeps the Subtotal typed on it. The sum is the rollup's.
+      const orderId = previous.id ?? input.id;
+      if (edited.includes('subtotal') && typeof orderId === 'string' && orderId) {
+        const api = ctx.api as HookApi | undefined;
+        const lines = api
+          ? await api.object('crm_sales_order_line').find({
+            where: { crm_sales_order: orderId }, fields: ['quantity', 'unit_price', 'discount'], top: 5000,
+          })
+          : [];
+        if ((lines ?? []).length > 0) {
+          const num = (v: unknown): number => (typeof v === 'number' ? v : 0);
+          let sum = 0;
+          for (const l of lines ?? []) sum += num(l.quantity) * num(l.unit_price) * (1 - num(l.discount) / 100);
+          sum = Math.round(sum * 100) / 100;
+          if (typeof input.subtotal !== 'number' || Math.abs(input.subtotal - sum) >= 0.005) {
+            throw Object.assign(refuse(
+              `Order ${name} has lines, so its Subtotal is the sum of its lines and cannot be typed. Change the lines instead.`,
+              'VALIDATION_FAILED',
+              400,
+            ), { params: { order: name } });
+          }
+        }
+      }
+    }
 
     // ─── The header totals follow their inputs ──────────────────────────
     //
@@ -111,9 +216,9 @@ const salesOrderWorkflow: Hook = {
     //   total_price     = subtotal − discount_amount + tax + shipping_handling
     //
     // On a create carrying a subtotal, and on an update that carries a pricing
-    // input: a person's edit, or `sales_order_total_rollup`'s subtotal. Any
-    // writer, at any status: the lock is on the lines, and the header's
-    // figures always agree with each other. Both outputs are `readonly`, and
+    // input: a person's edit while the order is Draft, a system write, or
+    // `sales_order_total_rollup`'s subtotal. The header's figures always
+    // agree with each other. Both outputs are `readonly`, and
     // the engine keeps a read-only key a before-hook wrote (#2110). Not on the
     // predicate path, which hands every row one payload (D3, `forecast.hook.ts`).
     if (event === 'beforeInsert' || (event === 'beforeUpdate' && previous && ctx.dispatch?.mode !== 'per-row'
@@ -346,4 +451,98 @@ const salesOrderTotalRollup: Hook = {
   },
 };
 
-export default [salesOrderWorkflow, salesOrderLineFill, salesOrderLineNumber, salesOrderTotalRollup];
+/**
+ * Which contract a person may link an order to (hotcrm#2917, rules settled by
+ * the maintainer on 2026-12-02): only an Activated multi-order contract
+ * (`contract_form: 'framework'`) of the order's own account.
+ *
+ * - An order contract is drafted and linked by Draft Contract alone, and an
+ *   Other contract takes no orders. A contract not yet Activated may still
+ *   change its amount and term, so a quota against it means nothing; an
+ *   Activated one moves only to Expired or Terminated, never back to Draft
+ *   (the contract's state machine), so what an order is linked to stays real.
+ * - Judged ONLY when a person changes the order's Contract: a create naming
+ *   one, or an update setting another one. A save that leaves it as it was is
+ *   not judged, so an order whose contract has since expired, or one linked
+ *   before this rule, still edits (existing links are not frozen, AGENTS.md
+ *   rule 7). Clearing Contract is always allowed.
+ * - A write with no person on it is not judged: the seed, a system-identity
+ *   import, and every flow that runs as the system — Draft Contract's elevated
+ *   half (`sales_order_draft_contract_write`) linking the order to the Draft
+ *   order contract it has just drafted, which this rule would otherwise block.
+ *   The person signal is the delete guard's above (#2761 form).
+ * - An order date outside the contract's term only warns
+ *   (`contract_term_order_date` on the object), as does the quota.
+ *
+ * The account half of the rule is `contract_same_account` on the object
+ * (#2728), an invariant that also holds when the order's account changes and
+ * names Contract as the field to correct; this hook judges the form and the
+ * status, so a contract of another account is refused there, in its words.
+ *
+ * The picker offers the same contracts (`crm_contract.lookupFilters`); a
+ * picker narrows the choice only, and this is the save's own check, for the
+ * API, an import and a form left open while the contract changed.
+ *
+ * The contract is read with the person's own access: one they cannot read is
+ * refused like an ineligible one, as the picker would not have offered it.
+ */
+const salesOrderContractLink: Hook = {
+  name: 'sales_order_contract_link',
+  object: 'crm_sales_order',
+  events: ['beforeInsert', 'beforeUpdate'],
+  priority: 95,
+  description: 'Let a person link an order only to an Activated multi-order contract of its own account.',
+  refusals: {
+    VALIDATION_FAILED: {
+      message: 'Contract {{contract}} cannot be linked to this order. Only an Activated multi-order contract of the same account can be selected: choose another, or clear Contract.',
+      status: 400,
+      params: ['contract'],
+    },
+  },
+  handler: async (ctx: HookContext) => {
+    // The refusal envelope. ⚠️ Mirrored from `src/sales/objects/_refusal.ts` because a lowered
+    // body has no module scope and `extractHookBody` THROWS on an import;
+    // `test/refusal-envelope.test.ts` pins every copy against it.
+    function refuse(
+      message: string,
+      code: string,
+      status: number,
+      userMessage: string = message,
+    ): Error {
+      const err = new Error(message) as Error & {
+        code: string;
+        status: number;
+        userMessage: string;
+      };
+      err.code = code;
+      err.status = status;
+      err.userMessage = userMessage;
+      return err;
+    }
+    const { event, input, previous } = ctx;
+    const person = Boolean(ctx.user?.id) && !ctx.session?.isSystem;
+    if (!person || !('crm_contract' in input)) return;
+    const next = typeof input.crm_contract === 'string' ? input.crm_contract : '';
+    // Clearing is always allowed; an unchanged value is not judged.
+    if (!next) return;
+    if (event === 'beforeUpdate' && previous && previous.crm_contract === next) return;
+
+    const api = ctx.api as HookApi | undefined;
+    if (!api) return;
+    const contract = await api.object('crm_contract').findOne({
+      where: { id: next }, fields: ['id', 'contract_number', 'name', 'contract_form', 'status'],
+    });
+    if (contract && contract.contract_form === 'framework' && contract.status === 'activated') return;
+
+    const label = contract && typeof contract.contract_number === 'string' && contract.contract_number
+      ? contract.contract_number
+      : String(contract?.name ?? next);
+    throw Object.assign(refuse(
+      `Contract ${label} cannot be linked to this order. Only an Activated multi-order contract of the same account can be selected: choose another, or clear Contract.`,
+      'VALIDATION_FAILED',
+      400,
+    ), { params: { contract: label } });
+  },
+};
+
+export default [salesOrderWorkflow, salesOrderLineFill, salesOrderLineNumber, salesOrderTotalRollup, salesOrderContractLink];

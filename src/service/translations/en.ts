@@ -66,9 +66,6 @@ export const en: TranslationData = {
         content: { label: 'Content' },
         taxonomy: { label: 'Categorization' },
         metrics: { label: 'Engagement' },
-        engagement: { label: 'Engagement' },
-        // Form section name on knowledge_article.view.ts (#1100)
-        article: { label: 'Article' },
       },
       _actions: {
         mark_article_helpful: {
@@ -143,8 +140,6 @@ export const en: TranslationData = {
         escalated_from: { label: 'Escalated From' },
       },
       _views: {
-        // The public Web-to-Case form's heading (#2284), as `web_to_lead`.
-        web_to_case: { title: 'Contact Support' },
         all_cases: { label: 'All Cases' },
         case_workflow: { label: 'Service Workflow' },
         sla_calendar: { label: 'SLA Calendar' },
@@ -169,8 +164,8 @@ export const en: TranslationData = {
         system: { label: 'System' },
         // The detail page's sections reference the groups above (#970), so it
         // has no section names of its own.
-        // Form section names on case.view.ts (#1100).
-        case: { label: 'Case' },
+        // The public support form's section (the `form` item
+        // `crm_case.web_to_case`, src/service/forms/case.form.ts, #1100, #2843).
         how_can_we_help: { label: 'How can we help?' },
       },
       _actions: {
@@ -208,6 +203,13 @@ export const en: TranslationData = {
       },
     },
   },
+  // `form` items (ADR-0159), keyed by the form's full name `OBJECT.KEY`. The
+  // public Web-to-Case form's heading (#2284), which `GET /forms/:slug` serves
+  // translated. Its section copy is the object's `_sections.how_can_we_help`
+  // (D8: the object-level default).
+  forms: {
+    'crm_case.web_to_case': { title: 'Contact Support' },
+  },
   dashboards: {
     service_dashboard: {
       label: 'Customer Service',
@@ -227,15 +229,6 @@ export const en: TranslationData = {
         closed_cases_total: { title: 'Closed Cases', description: 'The denominator behind the deflection rate' },
         top_resolving_articles: { title: 'Top Resolving Articles', description: 'Knowledge articles ranked by the closed cases they resolved' },
         my_open_cases_by_priority: { title: 'My Open Cases by Priority', description: 'Your open cases, how many are past their SLA and what share that is, by priority' },
-      },
-    },
-  },
-  pages: {
-    case_detail_page: {
-      label: 'Case Detail',
-      description: 'The case record page: the synthesized layout, with the SLA-breach banner in the alerts slot.',
-      components: {
-        case_sla_breached: { label: 'SLA Breached' },
       },
     },
   },

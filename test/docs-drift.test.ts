@@ -60,6 +60,15 @@ import stack, { packFor } from './helpers/composed-stack';
  * without updating the doc → this test goes red at PR time. It catches a human
  * editor AND an AI regeneration that drifted.
  *
+ * Since #2706 the manuals a seller reads no longer state these numbers at all:
+ * an administrator can change a flow in Studio, and a manual cannot follow. Those
+ * pages name the flow that holds the value (and embed it, where it is an
+ * approval), and each rule lists them under `pointsToFlow`, asserted to carry
+ * NONE of the value's spellings, so a regeneration that writes the number back
+ * is as red as one that drifts. The administrator's automation page
+ * (`crm_admin_automation`) is the one in-app page that still states the shipped
+ * values, as the defaults it documents, and stays pinned under `docs`.
+ *
  * It is intentionally low-tech (regex over source text, substring over the
  * markdown) so it stays readable and has no runtime/server dependency.
  *
@@ -94,6 +103,9 @@ const QUOTES = 'revenue/docs/crm_revenue_quotes.md';
 const CASES = 'service/docs/crm_service_cases.md';
 const BILLING = 'revenue/docs/crm_revenue_billing_handoff.md';
 const CAMPAIGN_FLOWS = 'marketing/docs/crm_marketing_automation.md';
+const PSA_APPROVALS = 'psa/docs/crm_psa_approvals_budget.md';
+const COLLECTION_PLAN = 'o2c/docs/crm_o2c_collection_plan.md';
+const INVOICES = 'o2c/docs/crm_o2c_invoices_payments.md';
 
 /** cron → the human label the docs use. Unknown cron ⇒ deliberate failure. */
 const CRON_LABEL: Record<string, string[]> = {
@@ -113,6 +125,12 @@ type Rule = {
   display: (raw: string) => string[];
   /** Doc files that must each surface the value. */
   docs: string[];
+  /**
+   * Doc files that name the flow instead of stating its value (#2706): each
+   * must carry none of `absent(raw)`, which defaults to the `display` spellings.
+   */
+  pointsToFlow?: string[];
+  absent?: (raw: string) => string[];
 };
 
 const cap = (file: string, re: RegExp): string => {
@@ -174,6 +192,8 @@ const optionLabel = (objectName: string, field: string) => (raw: string): string
 };
 
 const money = (raw: string) => [`$${Number(raw).toLocaleString('en-US')}`, Number(raw).toLocaleString('en-US')];
+/** Every money spelling a page could use, the `$100K` abbreviation included: for the `absent` side. */
+const moneyAny = (raw: string) => [...money(raw), `$${Number(raw) / 1000}K`];
 const cronDisplay = (raw: string) => {
   const label = CRON_LABEL[raw];
   if (!label) throw new Error(`schedule '${raw}' changed — add it to CRON_LABEL and update the docs`);
@@ -200,26 +220,33 @@ const RULES: Rule[] = [
     // states the operator as well as the value, and both have to move together.
     extract: () => capCel('opportunity_approval', /record\.amount >= (\d+)/),
     display: money,
-    docs: withZh(SALES_OPPS, ADMIN_KNOBS),
+    docs: withZh(ADMIN_KNOBS),
+    pointsToFlow: withZh(SALES_OPPS),
+    absent: moneyAny,
   },
   {
     label: 'director approval threshold',
     extract: () => capCel('opportunity_approval', /oppRecord\.amount > (\d+)/),
     display: money,
-    docs: withZh(SALES_OPPS, ADMIN_KNOBS),
+    docs: withZh(ADMIN_KNOBS),
+    pointsToFlow: withZh(SALES_OPPS),
+    absent: moneyAny,
   },
   {
     label: 'won-deal alert threshold',
     // `>=` since #1087, for the reason spelled out on the manager rule above.
     extract: () => capCel('opportunity_won_alert', /record\.amount >= (\d+)/),
     display: money,
-    docs: withZh(SALES_OPPS, ADMIN_KNOBS),
+    docs: withZh(ADMIN_KNOBS),
+    pointsToFlow: withZh(SALES_OPPS),
+    absent: moneyAny,
   },
   {
     label: 'stalled-deal window (days)',
     extract: () => cap('opportunity-stagnation.flow.ts', /STALE_THRESHOLD_DAYS = (\d+)/),
     display: (v) => [`${v} days`, `${v}-day`, `${v} 天`],
-    docs: withZh(SALES_OPPS, ADMIN_KNOBS),
+    docs: withZh(ADMIN_KNOBS),
+    pointsToFlow: withZh(SALES_OPPS),
   },
   {
     label: 'quote default validity (days)',
@@ -228,38 +255,87 @@ const RULES: Rule[] = [
     docs: withZh(QUOTES, ADMIN_KNOBS),
   },
   {
+    label: 'hot-lead follow-up SLA (days)',
+    extract: () => cap('lead-assignment.flow.ts', /id: 'sla_hot'[\s\S]*?daysFromNow\((\d+)\)/),
+    display: (v) => [`**${v} day**`, `**${v} days**`, `**${v} 天**`],
+    absent: (v) => [`${v} day`, `${v}-day`, `${v} 天`, `${Number(v) * 24}h`, `${Number(v) * 24} 小时`],
+    docs: withZh(ADMIN_KNOBS),
+    pointsToFlow: withZh(SALES_LEADS),
+  },
+  {
+    label: 'standard-lead follow-up SLA (days)',
+    extract: () => cap('lead-assignment.flow.ts', /id: 'sla_std'[\s\S]*?daysFromNow\((\d+)\)/),
+    display: (v) => [`**${v} days**`, `**${v} 天**`],
+    absent: (v) => [`${v} days`, `${v}-day`, `${v} 天`],
+    docs: withZh(ADMIN_KNOBS),
+    pointsToFlow: withZh(SALES_LEADS),
+  },
+  {
     label: 'hot-lead score threshold',
     extract: () => cap('lead-assignment.flow.ts', /record\.rating >= (\d+)/),
     display: (v) => [`${v}★`, `${v} of 5`],
-    docs: withZh(SALES_LEADS, ADMIN_KNOBS),
+    docs: withZh(ADMIN_KNOBS),
+    // The leads manual names the flow instead (#2913).
+    pointsToFlow: withZh(SALES_LEADS),
+  },
+  {
+    // #2913: the quote manual embeds the flow and names the line, so it may
+    // state neither spelling of the percentage the start condition cuts at.
+    label: 'quote discount-approval line (%)',
+    extract: () => capCel('quote_discount_approval', /record\.discount > (\d+)/),
+    display: (v) => [`${v}%`, `${v} %`],
+    docs: [],
+    pointsToFlow: withZh(QUOTES),
+  },
+  {
+    // #2913: the share a top-up must raise the baseline by to go to finance,
+    // read from the branch condition the PSA manual's embed draws.
+    label: 'budget top-up finance-review share (%)',
+    extract: () => capCel('project_budget_approval', /\* 100 >= (\d+) \* vars\.projectRecord\.approved_budget/),
+    display: (v) => [`${v}%`, `${v} %`],
+    docs: [],
+    pointsToFlow: withZh(PSA_APPROVALS),
+  },
+  {
+    // #2913: the payment-term day counts the confirmed order's plan is dated
+    // by (and, since #2706, an invoice's due date). The pages name the term and
+    // the flow; a regeneration that writes the "Net 15, 30, 60 or 90" list
+    // back goes red on its first entry.
+    label: 'payment-term days (first Net term)',
+    extract: () => cap('sales-order-confirmed-plan-step.flow.ts', /payment_terms == "net_(\d+)" \? \1\b/),
+    display: (v) => [`Net ${v}`],
+    docs: [],
+    pointsToFlow: withZh(COLLECTION_PLAN, INVOICES),
   },
   {
     label: 'stalled-deal sweep schedule',
-    extract: () => cap('opportunity-stagnation.flow.ts', /schedule: '([^']+)'/),
+    extract: () => cap('opportunity-stagnation.flow.ts', /expression: '([^']+)'/),
     display: cronDisplay,
-    docs: withZh(SALES_OPPS, ADMIN_KNOBS),
+    docs: withZh(ADMIN_KNOBS),
+    pointsToFlow: withZh(SALES_OPPS),
   },
   {
     label: 'quote-expiration sweep schedule',
-    extract: () => cap('quote-expiration.flow.ts', /schedule: '([^']+)'/),
+    extract: () => cap('quote-expiration.flow.ts', /expression: '([^']+)'/),
     display: cronDisplay,
-    docs: withZh(QUOTES, ADMIN_KNOBS),
+    docs: withZh(ADMIN_KNOBS),
+    pointsToFlow: withZh(QUOTES),
   },
   {
     label: 'case SLA sweep schedule',
-    extract: () => cap('case-sla-monitor.flow.ts', /schedule: '([^']+)'/),
+    extract: () => cap('case-sla-monitor.flow.ts', /expression: '([^']+)'/),
     display: cronDisplay,
     docs: withZh(CASES, ADMIN_KNOBS),
   },
   {
     label: 'contract renewal sweep schedule',
-    extract: () => cap('contract-renewal.flow.ts', /schedule: '([^']+)'/),
+    extract: () => cap('contract-renewal.flow.ts', /expression: '([^']+)'/),
     display: cronDisplay,
     docs: withZh(ADMIN_KNOBS),
   },
   {
     label: 'campaign auto-completion schedule',
-    extract: () => cap('campaign-completion.flow.ts', /schedule: '([^']+)'/),
+    extract: () => cap('campaign-completion.flow.ts', /expression: '([^']+)'/),
     display: cronDisplay,
     docs: withZh(CAMPAIGN_FLOWS),
   },
@@ -291,11 +367,13 @@ const RULES: Rule[] = [
       return m[1];
     },
     display: (v) => [`**${v} days**`, `**${v} 天**`],
-    docs: withZh(SALES_CONTRACTS, ADMIN_KNOBS),
+    absent: (v) => [`${v} days`, `${v} 天`],
+    docs: withZh(ADMIN_KNOBS),
+    pointsToFlow: withZh(SALES_CONTRACTS),
   },
   {
     label: 'contract expiration sweep schedule',
-    extract: () => cap('contract-expiration.flow.ts', /schedule: '([^']+)'/),
+    extract: () => cap('contract-expiration.flow.ts', /expression: '([^']+)'/),
     display: cronDisplay,
     docs: withZh(ADMIN_KNOBS),
   },
@@ -314,6 +392,16 @@ describe('package docs do not drift from the flows they document', () => {
           `${docFile} should state the ${rule.label} (one of ${JSON.stringify(candidates)}) ` +
             `— the flow source now says "${raw}". Update the doc (or run the doc-sync agent).`,
         ).toBe(true);
+      }
+      for (const docFile of rule.pointsToFlow ?? []) {
+        const text = DOC(docFile);
+        const stated = (rule.absent ?? rule.display)(raw).filter((c) => text.includes(c));
+        expect(
+          stated,
+          `${docFile} names the flow that holds the ${rule.label} instead of stating it (#2706), ` +
+            `but it states ${JSON.stringify(stated)}; the flow source says "${raw}". An administrator ` +
+            `can change the flow in Studio and this page cannot follow: point to the flow, do not write the number.`,
+        ).toEqual([]);
       }
     });
   }

@@ -23,8 +23,7 @@ visible by clicking around: **who can see whose data**, and why.
 
 ## Positions
 
-Positions are the groups that distribute record access. **Setup → People &
-Organization → Position Holders** lists them, with who holds each: a director, a manager and a front-line rung for each of sales,
+Positions are the groups that distribute record access. **Setup → Access & Sharing → Position Holders** lists them, with who holds each: a director, a manager and a front-line rung for each of sales,
 service and marketing, an **Executive** position, and two territory
 groupings (**NA Sales Team** and **EU Sales Team**).
 
@@ -66,9 +65,9 @@ waits there with no owner: every member can open it and click **Claim** to
 become its owner, and nothing else on the record changes.
 
 To add one person to a queue without giving them the position, go to
-**Setup → Access Control → Queue Members** and add a row with the queue's name
+**Setup → Routing & Approvals → Queue Members** and add a row with the queue's name
 (`case_intake` or `lead_intake`) and the person as member. The two queues ship
-with the app, so **Setup → Access Control → Queues** does not list them.
+with the app, so **Setup → Routing & Approvals → Queues** does not list them.
 
 Detail objects — opportunity line items, quote line items, campaign members and
 contacts — carry **no** sharing rules by design: their record access derives
@@ -105,6 +104,30 @@ admin. The administrator's set is also what opens this **Admin Manual**: it is
 published to holders of **System Administrator** only (**Tenant Administrator**
 on a multi-organization deployment), and nobody else sees it under **Help**.
 
+**Changing a record's owner is a right of its own**, separate from edit:
+**Change Owner** hands the record, and the access that comes with owning it,
+to someone else. It reaches only records the person may already edit, and only
+on objects that offer it. Who holds it:
+
+- **System Administrator** — every object that offers Change Owner.
+- **Sales Manager** — the sales book: leads, accounts, contacts, opportunities,
+  quotes, contracts, orders, tasks and meetings.
+- **Service Director** — cases. The open critical cases shared to the director
+  are read only, so this reaches the director's own cases.
+- **Marketing User** — the campaigns they may edit. **Project Manager** — the
+  projects they may edit.
+- **Service Agent** — tasks only, so an escalation can hand work to the
+  account owner. A **Sales Representative** holds it nowhere.
+
+Change Owner is offered on a meeting only while it is Planned. It is not
+offered on a converted lead, on records
+whose owner is the person they are about (forecasts, timesheets, expenses,
+expense reports, travel requests), on reference data (products, rate cards,
+expense standards), or on lines and other parts of a parent record, which
+follow their parent. Hiding the button does not take the right away: a role
+that holds it can still change **Owner** on the edit form there, as a Sales
+Manager can on a forecast.
+
 Two record-level rules sit on top of the object grants:
 
 - `crm_opportunity.is_private` — a deal flagged Private is visible only to its
@@ -119,11 +142,9 @@ Two record-level rules sit on top of the object grants:
 HotCRM ships as the core app plus six modules — **HotCRM Service**,
 **HotCRM Revenue**, **HotCRM Marketing**, **HotCRM Order to Cash**,
 **HotCRM Expenses** and **HotCRM Project Delivery** — and a module you do not
-use can be turned off on the **Packages** page. No menu entry opens that page
-([objectstack#35196](https://github.com/objectstack-ai/objectstack/issues/35196)):
-**Setup → Installed Apps** lists only the apps installed from the marketplace.
-Go to `/_console/apps/com.objectstack.setup/component/developer/packages`, open
-the module and choose **Disable**. **Enable** turns it back on.
+use can be turned off on the **Installed Apps** page, **Setup → Apps & AI → Installed Apps**.
+HotCRM is one row there, marked with its six modules: expand the row, open the
+module and choose **Disable**. **Enable** turns it back on.
 
 While a module is off, nobody sees it, administrators included:
 

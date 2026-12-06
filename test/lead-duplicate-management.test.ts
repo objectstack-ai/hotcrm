@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { ObjectQL } from '@objectstack/objectql';
 import { SqliteWasmDriver } from '@objectstack/driver-sqlite-wasm';
 import stack from './helpers/composed-stack';
+import { dialogFields, fieldShows } from './helpers/record-dialog';
 import { CrmTranslations } from '../src/sales/translations';
 import leadHooks from '../src/sales/objects/lead.hook';
 import {
@@ -403,47 +404,46 @@ describe('the predicates are TOTAL — they return a verdict for every record sh
 
 // ─────────────────────────────────────────────────── the writer halves ──
 
-describe('the forms can satisfy the rule they are shipped under', () => {
-  const forms: [string, AnyRec][] = [
-    ...(leadView?.form ? ([['form', leadView.form]] as [string, AnyRec][]) : []),
-    ...(Object.entries(leadView?.formViews ?? {}) as [string, AnyRec][]),
-  ];
+describe('the dialogs can satisfy the rule they are shipped under (#2820)', () => {
+  // On 19 the New and Edit dialogs follow the fields (objectstack#36425): the
+  // rules the retired internal form carried are the fields' own now.
+  const LINK = ['duplicate_of_type', 'duplicate_status'];
 
-  /** Field names a form section renders, whether declared bare or as an object. */
-  const fieldNames = (form: AnyRec): string[] =>
-    ((form.sections ?? []) as AnyRec[]).flatMap((s) =>
-      ((s.fields ?? []) as unknown[]).map((f) =>
-        typeof f === 'string' ? f : String((f as AnyRec).field ?? ''),
-      ),
-    );
-
-  it('found the forms at all', () => {
-    // The default form and the public Web-to-Lead form (#2725 deleted the six
-    // layout showcases no console surface opened).
-    expect(forms.map(([name]) => name), 'the walker stopped matching the crm_lead forms').toEqual(
-      expect.arrayContaining(['form', 'web_to_lead']),
-    );
+  it('declares no internal lead form', () => {
+    expect(leadView?.form, 'an internal lead form steers nothing on 19').toBeUndefined();
+    // The public Web-to-Lead form is a `form` item since #2843 (ADR-0159), not
+    // a `formViews` entry: it stays, under the name it was always served as.
+    expect(leadView?.formViews, 'a public form is a `form` item, not a `formViews` entry').toBeUndefined();
+    const forms: Array<{ name?: string }> = (stack as { forms?: Array<{ name?: string }> }).forms ?? [];
+    expect(forms.map((f) => f.name), 'the public form stays').toContain('crm_lead.web_to_lead');
   });
 
-  it('every form offering "Duplicate" also offers the link that makes it savable', () => {
-    // Same reasoning as `disqualification_reason` itself: a form that lets a
-    // user pick a value the object then rejects produces a save error the user
-    // has no way to clear.
-    const offersReason = forms.filter(([, form]) =>
-      fieldNames(form).includes('disqualification_reason'),
-    );
-    // The default form is the one the New and Edit dialogs open, so it is the
-    // form that must offer the reason (and, below, the survivor link).
-    expect(offersReason.map(([name]) => name), 'the default lead form no longer offers disqualification_reason').toContain('form');
+  it('a lead disqualified as Duplicate is offered, and asked for, the survivor link', () => {
+    // A dialog that lets a user pick a value the object then rejects produces
+    // a save error the user has no way to clear.
+    const asDuplicate = { status: 'unqualified', disqualification_reason: 'duplicate' };
+    for (const mode of ['create', 'edit'] as const) {
+      expect(dialogFields(lead, mode, asDuplicate), mode).toEqual(expect.arrayContaining(['disqualification_reason', ...LINK]));
+      expect(dialogFields(lead, mode, { ...asDuplicate, duplicate_of_type: 'crm_lead' }), mode).toContain('duplicate_of_lead');
+      expect(dialogFields(lead, mode, { ...asDuplicate, duplicate_of_type: 'crm_contact' }), mode).toContain('duplicate_of_contact');
+    }
+    for (const field of LINK) {
+      expect(celSource(lead.fields[field].requiredWhen), field).toBe(
+        'has(record.disqualification_reason) && record.disqualification_reason == "duplicate"',
+      );
+    }
+  });
 
-    const required = ['duplicate_of_type', 'duplicate_of_lead', 'duplicate_of_contact', 'duplicate_status'];
-    const bad = offersReason
-      .filter(([, form]) => required.some((f) => !fieldNames(form).includes(f)))
-      .map(([name]) => name);
-    expect(
-      bad,
-      `lead forms that can pick "Duplicate" but hide the survivor link:\n  ${bad.join('\n  ')}`,
-    ).toEqual([]);
+  it('an ordinary new lead is not offered the duplicate block', () => {
+    const offered = dialogFields(lead, 'create', {});
+    for (const field of [...LINK, 'duplicate_of_lead', 'duplicate_of_contact']) expect(offered, field).not.toContain(field);
+  });
+
+  it('a lead the intake check flagged keeps showing the link it wrote', () => {
+    // The Details tab and the Suspected Duplicates review read the same rule.
+    const flagged = { status: 'new', duplicate_status: 'suspected', duplicate_of_type: 'crm_lead', duplicate_of_lead: 'l1' };
+    for (const field of [...LINK, 'duplicate_of_lead']) expect(fieldShows(field, lead.fields[field], flagged), field).toBe(true);
+    expect(fieldShows('duplicate_of_contact', lead.fields.duplicate_of_contact, flagged)).toBe(false);
   });
 
   it('ships a queue for the suspicions the intake hook raises', () => {
@@ -481,36 +481,21 @@ describe('the forms can satisfy the rule they are shipped under', () => {
  * the paths it thinks to drive; this one fails on a writer nobody thought of.
  */
 describe('the erased tombstone is unauthorable, and has exactly one writer', () => {
-  /** Every `duplicate_of_type` entry on every crm_lead form surface. */
-  const formEntries = (): AnyRec[] => {
-    const found: AnyRec[] = [];
-    const walk = (node: unknown): void => {
-      if (Array.isArray(node)) return void node.forEach(walk);
-      if (!node || typeof node !== 'object') return;
-      const rec = node as AnyRec;
-      if (rec.field === 'duplicate_of_type') found.push(rec);
-      Object.values(rec).forEach(walk);
-    };
-    walk(leadView);
-    return found;
-  };
+  const optionsOf = (): AnyRec[] => (lead.fields.duplicate_of_type.options ?? []) as AnyRec[];
 
-  it('finds the duplicate picker on the lead forms at all', () => {
-    // Guards the two assertions below against going vacuously green if the
-    // block is renamed or the walk stops matching the compiled shape.
-    expect(formEntries().length).toBeGreaterThan(0);
+  it('finds the duplicate picker at all', () => {
+    expect(optionsOf().length).toBeGreaterThan(0);
   });
 
-  it('offers only the authorable object types on every form that shows it', () => {
-    for (const entry of formEntries()) {
-      const values = ((entry.options ?? []) as AnyRec[]).map((o) => o.value);
-      expect(
-        values,
-        'a lead form offers duplicate_of_type without narrowing its options — ' +
-          'the erased tombstone is pickable there',
-      ).toEqual(DUPLICATE_OF_TYPE_AUTHORABLE_OPTIONS.map((o) => o.value));
-      expect(values).not.toContain(DUPLICATE_OF_TYPE_ERASED);
+  it('offers only the authorable object types, and the tombstone only where it is already held (#2820)', () => {
+    // The retired internal form narrowed the picker; on 19 the option's own
+    // `visibleWhen` does, read by every dialog and the Details tab.
+    const offered = (record: AnyRec): string[] =>
+      optionsOf().filter((o) => o.visibleWhen === undefined || fieldShows(`option ${o.value}`, o, record)).map((o) => o.value);
+    for (const record of [{}, { disqualification_reason: 'duplicate' }, { duplicate_of_type: 'crm_lead' }, { duplicate_of_type: 'crm_contact' }]) {
+      expect(offered(record), JSON.stringify(record)).toEqual(DUPLICATE_OF_TYPE_AUTHORABLE_OPTIONS.map((o) => o.value));
     }
+    expect(offered({ duplicate_of_type: DUPLICATE_OF_TYPE_ERASED })).toContain(DUPLICATE_OF_TYPE_ERASED);
   });
 
   it('is spelled in exactly two places in src/ — its declaration and its stamp', () => {

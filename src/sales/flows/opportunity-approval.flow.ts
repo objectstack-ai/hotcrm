@@ -24,7 +24,7 @@ type Flow = Automation.Flow;
  * The entry gate is INCLUSIVE at the line (`>=`) and the director tier is
  * exclusive (`>`): those are not the same kind of number. `LARGE_DEAL_AMOUNT` is
  * the one line this app draws around "large deal", and every consumer of it —
- * this gate, its insert twin, the won-deal alert and both sharing rules — must
+ * this gate, the won-deal alert and both sharing rules — must
  * cut the same way, so a deal at exactly $100,000 is large everywhere or
  * nowhere. `HIGH_VALUE_DEAL_AMOUNT` below is a matched PAIR (`> 500000` /
  * `<= 500000`) whose two halves must partition, which is a different property
@@ -49,7 +49,9 @@ const OWNER_DID_NOT_SUBMIT = P`!has(vars.oppRecord) || !has(vars.oppRecord.owner
 export const OpportunityApprovalFlow: Flow = {
   name: 'opportunity_approval',
   label: 'Large Deal Approval',
-  description: 'Tiered approval for opportunities: manager review at $100K or more, director sign-off > $500K.',
+  // No amounts in the description or a step's name (#2706): the docs embed draws both, and the amounts
+  // live in the conditions below, which the embed draws too.
+  description: 'Tiered approval for large opportunities: a sales manager reviews each one, and a sales director also signs off the largest.',
   type: 'record_change',
   status: 'active',
   // Same user-less exposure as every record-change flow (ADR-0049) — and the
@@ -79,11 +81,15 @@ export const OpportunityApprovalFlow: Flow = {
       id: 'start',
       type: 'start',
       label: 'Start',
-      // Trigger wiring (7.4): bind to afterUpdate; gate on a save of a deal at
-      // or over the entry threshold that no request holds and none has granted.
+      // Trigger wiring: `record-after-write` binds afterInsert AND afterUpdate
+      // in this one flow (hotcrm#2842), so a deal BORN over the threshold —
+      // flow-created deals (contract renewals, lead conversion) and API
+      // inserts — enters approval as a deal edited up to it does. Gate on a
+      // write of a deal at or over the entry threshold that no request holds
+      // and none has granted.
       config: {
         objectName: 'crm_opportunity',
-        triggerType: 'record-after-update',
+        triggerType: 'record-after-write',
         // Null-tolerant: rows inserted before approval_status had a field-level
         // defaultValue (e.g. flow-created opportunities) carry null, which must
         // still enter approval.
@@ -132,8 +138,19 @@ export const OpportunityApprovalFlow: Flow = {
         // that keeps the control engaged. (The status-change and 立项 gates
         // fail CLOSED on the same shape, because there the term asks whether
         // a NEW request was written.)
-        // ⛔ The insert twin below does not share this condition: an insert
-        // has no prior row to read.
+        //
+        // ── The insert run ──
+        // On the create leg the engine binds `previous` to null, and
+        // `has(previous.approval_status)` on a null base answers false, so
+        // that term reads true and the entry is the amount, status and stage
+        // terms alone — what the retired insert twin admitted, measured in
+        // `test/flow-condition-totality.test.ts`. The one shape this admits
+        // that the twin did not is a deal INSERTED `rejected`: a user's insert
+        // cannot carry it (`approval_status` is readonly, and a non-system
+        // insert's readonly columns are stripped, so the field default lands),
+        // and a seed row fires no flow (`skipTriggers`). A system insert of a
+        // rejected deal is sent for approval as its next save would be — the
+        // resubmission rule above.
         condition: P`has(record.amount) && record.amount != null && record.amount >= ${LARGE_DEAL_AMOUNT}
           && (!has(record.approval_status) || record.approval_status == "not_required" || record.approval_status == null
             || record.approval_status == "rejected")
@@ -146,6 +163,26 @@ export const OpportunityApprovalFlow: Flow = {
       type: 'get_record',
       label: 'Get Opportunity',
       config: { objectName: 'crm_opportunity', filter: { id: cel`record.id` }, outputVariable: 'oppRecord' },
+    },
+
+    // ── Tell the person who saved that the deal went for approval (#2398) ──
+    // A `save_notice` node (objectstack#28251): the create/update answer of
+    // the save that fired this run carries the rendered sentence as `notice`,
+    // and the console shows it with the save. It must come BEFORE
+    // `manager_review`: the approval node suspends the run, and by the time it
+    // resumes the save has long answered (`FlowSchema` refuses a notice an
+    // always-suspending node reaches). The other three locales translate it
+    // under `flows.opportunity_approval.notices.<node>.message`, in the
+    // writer's locale. It reaches only the writer: the rep whose save fired
+    // the run, or a manager who raised the rep's amount; a write with no
+    // listener (a system sweep) still carries the channel and answers nobody.
+    {
+      id: 'notice_sent_for_approval',
+      type: 'save_notice',
+      label: 'Tell the Saver: Sent for Approval',
+      config: {
+        message: 'Sent {{ record.name }} for approval. The deal stays locked until the approval is decided.',
+      },
     },
 
     // ── Tier 1: Sales Manager review (all deals at $100K or more) ───
@@ -180,7 +217,7 @@ export const OpportunityApprovalFlow: Flow = {
       // `flow-inert-node-condition`).
       id: 'check_high_value',
       type: 'decision',
-      label: 'High Value (> $500K)?',
+      label: 'Over the Director Sign-off Threshold?',
     },
 
     // ── Tier 2: Sales Director sign-off (deals > $500K only) ────────
@@ -308,7 +345,8 @@ export const OpportunityApprovalFlow: Flow = {
 
   edges: [
     { id: 'e1', source: 'start', target: 'get_opportunity', type: 'default' },
-    { id: 'e2', source: 'get_opportunity', target: 'manager_review', type: 'default' },
+    { id: 'e2', source: 'get_opportunity', target: 'notice_sent_for_approval', type: 'default' },
+    { id: 'e2_notice', source: 'notice_sent_for_approval', target: 'manager_review', type: 'default' },
 
     // Manager decision (approval-node branch labels)
     { id: 'e3', source: 'manager_review', target: 'check_high_value', type: 'default', label: 'approve' },
@@ -352,9 +390,9 @@ export const OpportunityApprovalFlow: Flow = {
     // ABORTS the step rather than skipping it, so a guard that was
     // belt-and-braces is now what keeps the run alive.
     { id: 'e5', source: 'check_high_value', target: 'director_signoff', type: 'conditional', condition: P`has(vars.oppRecord) && has(vars.oppRecord.amount)
-      && vars.oppRecord.amount != null && vars.oppRecord.amount > ${HIGH_VALUE_DEAL_AMOUNT}`, label: 'High value (> $500K)' },
+      && vars.oppRecord.amount != null && vars.oppRecord.amount > ${HIGH_VALUE_DEAL_AMOUNT}`, label: 'Over the threshold' },
     { id: 'e6', source: 'check_high_value', target: 'mark_approved', type: 'conditional', condition: P`!has(vars.oppRecord) || !has(vars.oppRecord.amount)
-      || vars.oppRecord.amount == null || vars.oppRecord.amount <= ${HIGH_VALUE_DEAL_AMOUNT}`, label: 'Standard (≤ $500K)' },
+      || vars.oppRecord.amount == null || vars.oppRecord.amount <= ${HIGH_VALUE_DEAL_AMOUNT}`, label: 'Standard' },
 
     // Director decision (approval-node branch labels). A recall here — the
     // rep withdrawing a deal the manager already approved — ends the run the
@@ -383,38 +421,4 @@ export const OpportunityApprovalFlow: Flow = {
       label: 'Someone else submitted', condition: OWNER_DID_NOT_SUBMIT },
     { id: 'e18', source: 'notify_rejected_inbox', target: 'end', type: 'default' },
   ],
-};
-
-/**
- * Insert-time twin of `opportunity_approval`. A record-change flow binds
- * exactly one hook event, so the afterUpdate flow above never sees
- * opportunities BORN over the threshold — flow-created deals (contract
- * renewals, lead conversion) and API inserts. ⛔ Do not delete this twin
- * expecting the afterUpdate flow to cover them; that population is exactly what
- * the start condition's null-tolerance is written for. Same nodes/edges; the
- * start node is rebound to afterInsert (mirrors `CaseEscalationOnCreateFlow`)
- * and keeps the entry condition the update flow had before #2334. An insert has
- * no prior row, so the `previous` term has nothing to read, and a deal is never
- * born `rejected`. The stage guard carries over, keeping seeded/imported closed
- * deals out.
- */
-export const OpportunityApprovalOnCreateFlow: Flow = {
-  ...OpportunityApprovalFlow,
-  name: 'opportunity_approval_on_create',
-  label: 'Large Deal Approval (on create)',
-  description: 'Approval intake for opportunities created above the threshold (insert-time twin of opportunity_approval).',
-  nodes: OpportunityApprovalFlow.nodes.map((n) =>
-    n.id === 'start'
-      ? {
-        ...n,
-        config: {
-          ...n.config,
-          triggerType: 'record-after-create',
-          condition: P`has(record.amount) && record.amount != null && record.amount >= ${LARGE_DEAL_AMOUNT}
-            && (!has(record.approval_status) || record.approval_status == "not_required" || record.approval_status == null)
-            && (!has(record.stage) || (record.stage != "closed_won" && record.stage != "closed_lost"))`,
-        },
-      }
-      : n,
-  ),
 };

@@ -77,13 +77,13 @@
       "locales": {
         "en": {
           "src": "/screenshots/hotcrm/invoice-payments/en.png",
-          "title": "Invoice with its payment",
-          "alt": "A partly paid invoice with its amount, due date, open balance, contract, billing milestone and the payment received against it."
+          "title": "Invoice on its contract",
+          "alt": "An issued invoice with its account, the contract it bills, issue date, due date, status and amount, beside its activity history."
         },
         "zh-Hans": {
           "src": "/screenshots/hotcrm/invoice-payments/zh-Hans.png",
-          "title": "发票与回款",
-          "alt": "部分回款的发票：金额、到期日、未收余额、所属合同、回款节点，以及已收到的回款。"
+          "title": "按合同开具的发票",
+          "alt": "已开具的发票：所属客户、所开票的合同、开票日期、到期日、状态与金额，旁边是它的动态记录。"
         }
       }
     },

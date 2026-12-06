@@ -31,8 +31,8 @@ import { P } from '@objectstack/spec';
  *
  * `task_completion` (`src/sales/objects/task.hook.ts`) already stamps
  * everything that follows from the status: on the transition into
- * `completed` it sets `completed_date` to now, `progress_percent` to 100 when
- * the write did not supply one, and recomputes `is_completed`. ⛔ Do not add
+ * `completed` it sets `completed_date` to now, holds `progress_percent` at 100
+ * (hotcrm#2791), and recomputes `is_completed`. ⛔ Do not add
  * `completed_date` / `progress_percent` / `is_completed` to the patch. The hook
  * already writes them, and `completed_date` / `is_completed` are `readonly`, so
  * a caller-supplied value is stripped from a non-system write anyway. The same
@@ -53,7 +53,7 @@ import { P } from '@objectstack/spec';
  *    cannot reverse what the hooks did on the way in — `completed_date` and
  *    `progress_percent` stay stamped, and a recurring task's next occurrence
  *    stays created — so an Undo would leave the task half-completed.
- *  - **No `list_toolbar`.** A declarative update writes the one record it runs
+ *  - **No `list`.** A declarative update writes the one record it runs
  *    on, and the spec refuses it on a location that has none. Completing
  *    several tasks at once would be a `bulkActionDefs` entry on a view, which
  *    this card does not ask for.
@@ -81,7 +81,7 @@ export const CompleteTaskAction: Action = {
   icon: 'check-circle',
   operation: 'update',
   patch: { status: 'completed' },
-  locations: ['list_item', 'record_header'],
+  locations: ['record'],
   variant: 'primary',
   visible: P`has(record.status) && record.status != "completed"`,
   successMessage: 'Task completed.',

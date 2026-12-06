@@ -12,6 +12,7 @@ import * as salesSeed from '../src/sales/data/sales.seed';
 import * as serviceSeed from '../src/service/data/service.seed';
 import * as marketingSeed from '../src/marketing/data/marketing.seed';
 import * as revenueSeed from '../src/revenue/data/revenue.seed';
+import * as salesOrderQuoteSeed from '../src/revenue/data/sales-order-quote.seed';
 // The two families the ADR-0130 layout split out by object ownership: the
 // opportunity line items are `crm_opportunity_line_item` (revenue), the
 // activity rows and the forecast snapshots are sales'. Enrolled here so this
@@ -254,6 +255,7 @@ describe('every family module dataset is wired into CrmSeedData (#635 split)', (
     'service.seed': serviceSeed,
     'marketing.seed': marketingSeed,
     'revenue.seed': revenueSeed,
+    'sales-order-quote.seed': salesOrderQuoteSeed,
     'opportunity-line-item.seed': lineItemSeed,
     'price-book.seed': priceBookSeed,
     'activity.seed': activitySeed,

@@ -43,9 +43,17 @@ export const ExpenseReport = ObjectSchema.create({
   label: 'Expense Report',
   pluralLabel: 'Expense Reports',
   icon: 'wallet',
+  color: 'purple',
+  // The record header draws one button (#2720 item 3): the step the report's
+  // status moves on by. Each is offered on its own status only, so the header
+  // shows one of them at a time; every other action is in ⋯.
+  actionLayout: { record: { pinned: ['submit_expense_report', 'mark_expense_report_paid'] } },
   description: 'Expenses sent together to be approved and paid back',
 
   sharingModel: 'private',
+  // No Change Owner (#2697): the owner is who Submitted the report, by rule,
+  // not a holder of work to hand on.
+  userActions: { transfer: false },
   nameField: 'name',
   searchableFields: ['name', 'report_number', 'payment_reference'],
   highlightFields: ['report_number', 'total_amount', 'reimbursable_amount', 'status'],
@@ -150,6 +158,7 @@ export const ExpenseReport = ObjectSchema.create({
       group: 'basic',
       scale: 2,
       readonly: true,
+      currencyConfig: { currencyMode: 'dynamic' },
       summaryOperations: {
         object: 'crm_expense',
         field: 'amount',
@@ -164,6 +173,7 @@ export const ExpenseReport = ObjectSchema.create({
       scale: 2,
       readonly: true,
       description: 'The expenses the employee paid themselves.',
+      currencyConfig: { currencyMode: 'dynamic' },
       summaryOperations: {
         object: 'crm_expense',
         field: 'amount',
@@ -215,6 +225,10 @@ export const ExpenseReport = ObjectSchema.create({
       severity: 'error',
       message: 'This status change is not allowed. A report moves Draft → Submitted → Approved → Paid; a submitted report can be recalled to Draft, and a rejected one goes back to Draft to be corrected.',
       field: 'status',
+      // Protocol 19 asks for an entry contract (`state-machine-no-initial-states`). Every state is listed: a
+      // record (an import or an integration included) may still be created in any of them, as on 18.6.
+      // Narrowing this to the first state is a product decision of its own, not part of the upgrade.
+      initialStates: ['draft', 'submitted', 'approved', 'paid', 'rejected'],
       transitions: {
         draft: ['submitted'],
         submitted: ['approved', 'rejected', 'draft'],

@@ -36,7 +36,7 @@ You can also **reopen** an unqualified lead back to *New* if circumstances chang
 Two of these steps have rules of their own:
 
 - **Contacted is automatic.** The first call, meeting or email you log on a *New* lead moves it to *Contacted*. Later contacts change nothing, and a lead at any other status keeps it.
-- **Qualified needs a reason.** Click **Qualify Lead** on the lead's page. It asks for the **Need Type** and the **Estimated Amount**, both required, and then sets *Qualified*. Setting *Qualified* any other way (the edit form, the status bar, an import or the API) is refused while either value is empty. The amount is what conversion later offers as the opportunity's amount.
+- **Qualified needs a reason.** Click **Qualify Lead** on the lead's page. It asks for the **Need Type** and the **Estimated Amount**, both required, and then sets *Qualified*. A value the lead already has is filled in for you: keep it or change it. Setting *Qualified* any other way (the edit form, the status bar, an import or the API) is refused while either value is empty. The amount is what conversion later offers as the opportunity's amount.
 
 You can also move a lead by clicking a status on the **status bar** at the top of its page and confirming. The click is checked like an edit, so *Qualified* still needs both values and *Converted* is still set only by **Convert Lead**. The opportunity and case pages work the same way.
 
@@ -47,6 +47,7 @@ A lead record declares its fields in **10 groups**. The lead's own record page c
 | Group | What's in it |
 | --- | --- |
 | **Identity** | Salutation, first/last name, full name, display title |
+| **Duplicate Management** | Duplicate Of (which object the surviving record lives on), Duplicate Of Lead, Duplicate Of Contact, Duplicate Status — the fields behind *Duplicate leads* below |
 | **Company Information** | Company, job title, industry — plus a hidden normalised copy of the company name, which is what conversion and duplicate checks match on |
 | **Contact Information** | Email, phone, mobile, website |
 | **Qualification** | Status, Lead Score (a 1-5 star rating), lead source, next follow-up date, last contacted, disqualification reason |
@@ -55,7 +56,6 @@ A lead record declares its fields in **10 groups**. The lead's own record page c
 | **Additional Info** | Annual revenue, number of employees, description, notes |
 | **Communication Preferences** | Do-not-call, email opt-out |
 | **Conversion** | Converted flag, converted account, contact and opportunity, converted date — all auto-filled when the lead is converted |
-| **Duplicate Management** | Duplicate Of (which object the surviving record lives on), Duplicate Of Lead, Duplicate Of Contact, Duplicate Status — the fields behind *Duplicate leads* below |
 
 The **full name** is built from the first and last name. When the last name (the family name) is written in Chinese, Japanese or Korean script, the family name comes first with no space — last name 张 and first name 伟 read **张伟**; any other name reads first name, space, last name (*Ada Lovelace*). The rule follows the name, not the language the app is shown in, so everyone sees the same name in the header, lists, lookups, search and notifications. Every list and card leads with the full name, so a record opens from its name whichever part you filled in.
 
@@ -74,8 +74,8 @@ When a lead is created **without** a rating, the system works one out from the l
 | What it looks at | Stars added |
 | --- | --- |
 | A business email address — anything that isn't gmail, yahoo, hotmail, outlook, qq or 163 | +1 |
-| Any phone number at all | +0.5 |
-| A senior job title — CEO, CTO, CFO, CIO, COO, Founder, VP, Vice President, Director, Head of | +1.5 |
+| Any phone or mobile number at all | +0.5 |
+| A senior job title — CEO, CTO, CFO, CIO, COO, Founder, VP, Vice President, Director, Head of, and the same titles in Chinese, Japanese and Spanish (总监, 总经理, 首席…, 部長, 取締役, Directora, Fundador, Jefe de, …) | +1.5 |
 | Industry is Technology, Finance or Healthcare | +1 |
 | 200 employees or more | +0.5 |
 | Annual revenue of $10M or more | +0.5 |
@@ -169,10 +169,9 @@ After conversion, the lead becomes read-only — all future activity happens on 
 
 A lead opens on the same record page every object in HotCRM uses:
 
-- **The header** carries the lead's name and company, and the buttons for the next step: **Qualify Lead**, **Convert Lead** and **Schedule Follow-up**, with **Log a Call**, **Log a Meeting** and **Schedule a Meeting** under **⋯**. A button shows only when it applies: a qualified lead offers no **Qualify Lead**, a converted one no **Edit**.
-- **A banner** under the header on a suspected or confirmed duplicate, saying which of the two it is and what to do (see *Duplicate leads* above). A clean lead shows none.
+- **The header** carries the lead's name and company, and one button, **Convert Lead**, beside **Edit**. **Qualify Lead** and **Schedule Follow-up** lead the **⋯** menu, followed by **Log a Call**, **Log a Meeting** and **Schedule a Meeting**. An action shows only when it applies: a qualified lead offers no **Qualify Lead**, a converted one no **Edit**.
 - **Key facts** — Status, Lead Score, Lead Source, Email and Phone — and the **status path**. Click a stage on the path to move the lead there; it is the same change as editing Status, so the same rules apply (Qualified asks for a Need Type and an Estimated Amount).
-- **The details**, section by section, in the left column. **Duplicate Management** links the record a duplicate repeats; **Conversion** opens folded, and on a converted lead it links the account, contact and opportunity the lead became, with the conversion date.
+- **The details**, section by section, in the left column. **Duplicate Management** comes second, right under Identity, and opens expanded on a suspected or confirmed duplicate: it shows the **Duplicate Status** and links the record the lead repeats, so you see the verdict on opening the lead, before you press **Convert Lead** (see *Duplicate leads* above). A clean lead has nothing in it and does not show it; **Conversion** opens folded, and on a converted lead it links the account, contact and opportunity the lead became, with the conversion date.
 - **The linked records**, one card each, in the right column: **Tasks** (open ones only, the one due soonest first), **Events** (when, then whether it happened, the latest first), **Event Attendees** and **Campaign Members**. Lists with nothing in them fold into one line you can expand. Below them are **Attachments** and **Activity**: comments, the calls and meetings logged on the lead, and changes to its tracked fields, newest first.
 
 The tabs across the top open each list on its own. A list has a **New** button when you are allowed to create that kind of record, and the new record comes linked to the lead. Sales users can book an event from here. Adding a lead to a campaign is a marketing task, so only users with the Marketing User permission set and administrators see **New** on **Campaign Members**; sales reps and managers see the list without it.
@@ -193,7 +192,7 @@ The Leads list curates no tab row, so the switcher offers every saved view there
 
 | View | What it shows |
 | --- | --- |
-| **All Leads** *(the landing view)* | Every lead, newest first, with the name as the link into the record plus company, email, status, score, source and owner. 25 rows a page, export to CSV or XLSX, and, for users who may enroll campaign members, **Add to Campaign** on the selection toolbar. On an empty org it says so — *No Leads Yet · Get started by creating your first lead*. |
+| **All Leads** *(the landing view)* | Every lead, newest first, with the name as the link into the record plus company, email, status, score, source and owner. 25 rows a page, export to CSV or XLSX, and, for users who may enroll campaign members, **Add to Campaign** on the selection toolbar, beside the built-in bulk **Delete** for users who may delete leads (since 7.0.1). On an empty org it says so — *No Leads Yet · Get started by creating your first lead*. |
 | **My Leads** | The leads you own, highest star rating first and newest within a rating. Also reachable from **My Work › My Leads** in the sidebar. |
 | **🔥 Hot Leads** | Leads still **New** or **Contacted** rated **4 stars or better** — exactly the leads new-lead routing calls hot, gives a next-day follow-up date and alerts their owner about ("follow up within 24h"). Ordered by **Next Follow-up Date**, soonest first, with phone, email and owner on the row so it can be worked top to bottom. |
 | **High Priority** | The same population — **4 stars and up**, still New or Contacted — laid out to scan rather than to work through: no follow-up date, but the lead source on the row. |

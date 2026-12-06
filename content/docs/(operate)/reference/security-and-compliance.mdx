@@ -5,7 +5,7 @@ description: SSO, MFA, audit logs, the secret-field channel, GDPR — what HotCR
 
 # Security & Compliance
 
-This page covers the security and compliance controls a HotCRM admin can actually reach. Most of them live in the platform layer and are configured at **Setup → Authentication**; a few are properties of the deployment you run on rather than of this app.
+This page covers the security and compliance controls a HotCRM admin can actually reach. Most of them live in the platform layer and are configured at **Setup → Login & Security → Sign-in Methods**; a few are properties of the deployment you run on rather than of this app.
 
 > **Every claim below was measured, and several did not survive.** The page was checked
 > claim by claim against this app's own metadata (`src/`, `objectstack.config.ts`) and the
@@ -32,7 +32,7 @@ This page covers the security and compliance controls a HotCRM admin can actuall
 
 ### Username + password
 
-The knobs below are real, and they all live in one place: **Setup → Authentication**, in the *Password policy* and *Anti-abuse* groups. What was wrong on this page was the posture — it described them as active defaults. **Every protective one is off until an admin turns it on, and HotCRM turns none of them on**: `objectstack.config.ts` carries no `auth` block, so this app runs on the platform defaults.
+The knobs below are real, and they all live in one place: **Setup → Login & Security → Sign-in Methods**, in the *Password policy* and *Anti-abuse* groups. What was wrong on this page was the posture — it described them as active defaults. **Every protective one is off until an admin turns it on, and HotCRM turns none of them on**: `objectstack.config.ts` carries no `auth` block, so this app runs on the platform defaults.
 
 | Control | Setting | Default |
 | --- | --- | --- |
@@ -57,8 +57,8 @@ Two corrections a reader could otherwise act on and get a wrong answer from:
 - **TOTP** (Google Authenticator, Authy, 1Password) — real: enrolment is tracked on `sys_user.two_factor_enabled`, with codes and lockout state on `sys_two_factor`.
 - **Backup recovery codes** — real, stored as `sys_two_factor.backup_codes`.
 - **WebAuthn / hardware keys (YubiKey, Touch ID)** — *(not shipped as an admin setting.)* The passkey capability exists in `@objectstack/plugin-auth`, but it is `passkeys: false` by default and the **only** switch is a constructor option on a hand-instantiated `AuthPlugin`. There is no env var and no Setup field for it, and HotCRM instantiates no plugin of its own, so nothing an admin can click turns it on.
-- **Two-factor is off by default.** The whole TOTP plugin is gated: `twoFactor` resolves from `OS_AUTH_TWO_FACTOR`, then a plugin option, then `false`. Setting **Require multi-factor authentication** (`mfa_required`, default off) at **Setup → Authentication** switches it on and starts a grace window (`mfa_grace_period_days`, default 7) after which a user without TOTP is gated out with `MFA_REQUIRED`.
-- ⚠️ The old advice pointed at *Setup → Security → MFA Policy*. **There is no *Security* group in Setup and no *MFA Policy* screen.** Setup's groups are Overview, Apps, People & Organization, Access Control, Approvals, Configuration, Diagnostics, Integrations and Advanced; the MFA settings are in the *Multi-factor* group of **Setup → Authentication**.
+- **Two-factor is off by default.** The whole TOTP plugin is gated: `twoFactor` resolves from `OS_AUTH_TWO_FACTOR`, then a plugin option, then `false`. Setting **Require multi-factor authentication** (`mfa_required`, default off) at **Setup → Login & Security → Sign-in Methods** switches it on and starts a grace window (`mfa_grace_period_days`, default 7) after which a user without TOTP is gated out with `MFA_REQUIRED`.
+- ⚠️ The old advice pointed at *Setup → Security → MFA Policy*. **There is no *Security* group in Setup and no *MFA Policy* screen.** Setup's groups, under System Overview, are Users & Organization, Access & Sharing, Apps & AI, Routing & Approvals, Audit & Data, Company Settings, Currency & Units, Notifications, Login & Security and Integrations & Developer; the MFA settings are in the *Multi-factor* group of **Setup → Login & Security → Sign-in Methods**.
 
 ### Single Sign-On (SSO)
 
@@ -102,15 +102,15 @@ That sixth row used to read *Account teams*. **There is no account-team object a
 
 | Control | State | Where |
 | --- | --- | --- |
-| **IP allowlist** | ✅ real, **deployment-wide** | `allowed_ip_ranges` at **Setup → Authentication** (*Network*). CIDR ranges or exact IPs, one per line or comma-separated. Empty = no restriction. Sign-in from outside the ranges is rejected. Needs a trusted proxy setting `X-Forwarded-For` |
-| **Concurrent sessions** | ✅ real, **deployment-wide** | `max_concurrent_sessions_per_user` at **Setup → Authentication** (*Sessions*). Default **0 = unlimited**, max 100; past the cap the oldest sessions are signed out |
+| **IP allowlist** | ✅ real, **deployment-wide** | `allowed_ip_ranges` at **Setup → Login & Security → Sign-in Methods** (*Network*). CIDR ranges or exact IPs, one per line or comma-separated. Empty = no restriction. Sign-in from outside the ranges is rejected. Needs a trusted proxy setting `X-Forwarded-For` |
+| **Concurrent sessions** | ✅ real, **deployment-wide** | `max_concurrent_sessions_per_user` at **Setup → Login & Security → Sign-in Methods** (*Sessions*). Default **0 = unlimited**, max 100; past the cap the oldest sessions are signed out |
 | **Session timeout** | ✅ real, but **off by default** | `session_idle_timeout_minutes` and `session_absolute_max_hours`, both default **0 = off**. The session lifetime itself is `session_expiry_days`, default 7. The old page presented 30 min idle / 12 hr absolute as active defaults; they are neither active nor the defaults |
 | **Login hours** | *(not shipped)* | Zero hits for any login-hours, login-window or allowed-hours surface across the 1,204 non-map distribution files of the 51 installed packages |
 | **Device trust** | *(not shipped)* | Same, zero hits: no trusted-device, device-fingerprint or new-device-confirmation surface anywhere |
 
 ⚠️ **The per-profile framing was wrong for all of them.** The old bullets said "(per profile)". The two that exist are **deployment-wide settings in the `auth` namespace** — one IP allowlist and one session cap for the whole instance, not a value you vary between Sales Rep and System Admin. If your policy needs per-profile network rules, nothing here does that.
 
-**There is no Session Policy screen.** Login, password, MFA, session and network settings are all on the one page at **Setup → Authentication**; live sessions are listed — and can be revoked — at **Setup → Sessions**.
+**There is no Session Policy screen.** Login, password, MFA, session and network settings are all on the one page at **Setup → Login & Security → Sign-in Methods**; live sessions are listed — and can be revoked — at **Setup → Login & Security → Active Sessions**.
 
 ## Audit logs
 
@@ -212,7 +212,7 @@ If residency is a requirement, it is answered by your deployment topology, not b
 
 ### Right of erasure
 
-By hand as well, and with a sharper edge: erasure means **hard-deleting** the records you pick (there is no recycle bin to fish them back out of — see the [FAQ](/docs/reference/faq)), or anonymising them by editing the PII fields yourself. Nothing previews what a request would affect, and no audit certificate is produced; what you get is the ordinary audit-log entry for each record you touched.
+By hand as well, and deleting is only the first step: since ObjectStack 18.4.0 a delete takes the record out of every list, search and report, but keeps a copy of it, every field value included, in the **recycle bin** for **30 days** by default (who can see and restore it there is in the [FAQ](/docs/reference/faq)). To complete an erasure request at once, an administrator then purges that record's entry from the bin through the REST API, `DELETE /api/v1/data/:object/recycle-bin/:entryId` — the entry id comes back in the delete's response and in the bin's listing, `GET /api/v1/data/:object/recycle-bin`; a purged entry can no longer be restored. **Setup → Recycle Bin** has no per-record purge: its only removal is **Empty recycle bin**, which removes every deleted record of that object for good. Without a purge or an empty, the copy stays until the retention period ends. The other route is anonymising the records by editing the PII fields yourself. Nothing previews what a request would affect, and no audit certificate is produced; what you get is the ordinary audit-log entry for each record you touched. Those audit entries, and the record's activity history, keep a copy of its field values, and neither a purge nor an empty removes them.
 
 Anonymisation is still usually the better choice — it preserves the integrity of historical reports.
 
@@ -258,7 +258,7 @@ Establish, and write down where your users can find them: who to contact, where 
 
 - ✅ **Turn the password policy on.** Complexity, history and expiry all default to off. `password_reject_breached` is one toggle and is the highest-value of the three.
 - ✅ **Set `lockout_threshold`.** It is `0` today, which leaves the password stage with no lockout at all — and on a stock deployment that is the only stage there is. This is the single most consequential default on the page.
-- ✅ **Mandate MFA** — `mfa_required` at **Setup → Authentication**, with a grace window. Biggest security ROI, and it is off until you set it.
+- ✅ **Mandate MFA** — `mfa_required` at **Setup → Login & Security → Sign-in Methods**, with a grace window. Biggest security ROI, and it is off until you set it.
 - ✅ **Set an idle and absolute session timeout**, and a concurrent-session cap if your policy has one. All three default to unlimited.
 - ✅ **Turn on SSO** as soon as you have >10 users. SCIM has no screen, so plan for it as a deployment change rather than an admin task.
 - ✅ **Restrict System Admin** to 2-3 people max.

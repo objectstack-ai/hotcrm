@@ -13,14 +13,13 @@ const SUBMIT_FOR_REIMBURSEMENT_SOURCE = `
       if (!userId) throw new Error('submit_for_reimbursement needs a signed-in person');
       const selected = Array.isArray(input._selectedIds) ? input._selectedIds : [];
       const ids = selected.length ? selected : (ctx.recordId ? [ctx.recordId] : []);
-      const fail = (lines, code, status) => {
-        const err = new Error(lines.join(' '));
-        err.code = code;
-        err.status = status;
-        err.userMessage = lines.join('\\n');
-        return err;
-      };
-      if (!ids.length) throw fail(['Select the expenses to submit for reimbursement.'], 'VALIDATION_FAILED', 400);
+      // Each refusal is a code of the actions' \`refusals\` catalogue, and each
+      // problem a reason under it with its own params (hotcrm#2759): the
+      // platform says every line in the caller's language and closes with the
+      // code's sentence. The message given to \`new Error\` is for the log only.
+      if (!ids.length) {
+        throw Object.assign(new Error('submit_for_reimbursement: nothing was selected'), { code: 'VALIDATION_FAILED', reason: 'nothing_selected' });
+      }
       const refOf = (v) => (v && typeof v === 'object' ? String(v.id || '') : String(v || ''));
       const E = ctx.api.object('crm_expense');
       const R = ctx.api.object('crm_expense_report');
@@ -33,9 +32,9 @@ const SUBMIT_FOR_REIMBURSEMENT_SOURCE = `
         if (!row || refOf(row.owner_id) !== userId) { unseen++; continue; }
         const name = String(row.name || '');
         if (refOf(row.crm_expense_report)) {
-          problems.push('Expense ' + name + ' is already on an expense report.');
+          problems.push({ reason: 'expense_on_report', params: { name: name } });
         } else if (row.status === 'approved') {
-          problems.push('Expense ' + name + ' is already approved.');
+          problems.push({ reason: 'expense_approved', params: { name: name } });
         } else {
           taken.push(row);
         }
@@ -53,23 +52,24 @@ const SUBMIT_FOR_REIMBURSEMENT_SOURCE = `
             fields: ['id', 'name', 'request_number', 'owner_id', 'status'],
           });
         } catch (e) { request = null; }
-        const label = request ? 'Travel request ' + String(request.request_number || request.name || '') : '';
+        const label = request ? String(request.request_number || request.name || '') : '';
         if (!request || refOf(request.owner_id) !== userId) {
-          problems.push('The travel request chosen is not yours, or no longer exists.');
-        } else if (request.status === 'cancelled' || request.status === 'closed') {
-          problems.push(label + ' is ' + request.status + ', so it takes no new expense report.');
+          problems.push({ reason: 'request_unavailable' });
+        } else if (request.status === 'cancelled') {
+          problems.push({ reason: 'request_cancelled', params: { request: label } });
+        } else if (request.status === 'closed') {
+          problems.push({ reason: 'request_closed', params: { request: label } });
         } else if (request.status !== 'approved') {
-          problems.push(label + ' is not approved yet. Only an approved travel request can be reported against.');
+          problems.push({ reason: 'request_not_approved', params: { request: label } });
         }
       }
       if (unseen) {
         problems.push(unseen === 1
-          ? '1 selected expense is not yours, or no longer exists.'
-          : unseen + ' selected expenses are not yours, or no longer exist.');
+          ? { reason: 'not_yours_one' }
+          : { reason: 'not_yours_many', params: { count: unseen } });
       }
       if (problems.length) {
-        problems.push('Nothing was submitted.');
-        throw fail(problems, 'VALIDATION_FAILED', 400);
+        throw Object.assign(new Error('submit_for_reimbursement: the selection was refused'), { code: 'VALIDATION_FAILED', reasons: problems });
       }
       // One group per project, and one for the expenses with none.
       const groups = new Map();
@@ -79,6 +79,7 @@ const SUBMIT_FOR_REIMBURSEMENT_SOURCE = `
         groups.get(key).push(row);
       }
       const reports = [];
+      const refused = [];
       for (const [project, rows] of groups) {
         const days = rows.map((r) => String(r.expense_date || '').slice(0, 10)).filter(Boolean).sort();
         const title = days.length
@@ -96,11 +97,80 @@ const SUBMIT_FOR_REIMBURSEMENT_SOURCE = `
           if (!row.paid_by) patch.paid_by = 'employee';
           await E.update(patch, { where: { id: String(row.id) } });
         }
-        await R.update({ id: String(report.id), status: 'submitted' }, { where: { id: String(report.id) } });
-        reports.push(String(report.id));
+        // A rule on the report may refuse its submission (hotcrm#2764: Project
+        // Delivery refuses one on a closed, cancelled or locked project). That
+        // report stays a Draft with its expenses, the other reports are still
+        // submitted, and the click ends as an error naming each one refused, so
+        // it never reads as a plain success. The reason is the rule's own text,
+        // which arrives in the caller's language, and fills the line's hole.
+        try {
+          await R.update({ id: String(report.id), status: 'submitted' }, { where: { id: String(report.id) } });
+          reports.push(String(report.id));
+        } catch (e) {
+          if (!e || e.code !== 'VALIDATION_FAILED') throw e;
+          refused.push({ reason: 'report_refused', params: { report: String(report.report_number || report.name || ''), why: String(e.message || '') } });
+        }
+      }
+      if (refused.length) {
+        refused.push(reports.length === 0
+          ? { reason: 'none_submitted' }
+          : (reports.length === 1 ? { reason: 'one_other_submitted' } : { reason: 'others_submitted', params: { count: reports.length } }));
+        throw Object.assign(new Error('submit_for_reimbursement: a report was not submitted'), { code: 'CONFLICT', reasons: refused });
       }
       return { id: reports[0], reports: reports, count: reports.length };
 `;
+
+/**
+ * The refusals both submit actions answer (hotcrm#2759), one catalogue for
+ * the one body. Each line the person reads is a reason with its own params;
+ * the platform says it in the caller's language from the packs under
+ * `translations/` (`_actions.<action>.refusals`, a row per action) and ends
+ * with the code's own sentence (objectstack#36877).
+ *
+ * - `VALIDATION_FAILED`: nothing was written. Nothing selected is the one
+ *   reason thrown alone; every other reason is a line of the list, one per
+ *   problem with the selection or the travel request, closed by "Nothing was
+ *   submitted."
+ * - `CONFLICT`: the reports were written, and a rule on one of them refused
+ *   its submission (hotcrm#2764). One line per report refused, with the
+ *   rule's own reason, then how many others were submitted, closed by the
+ *   sentence saying where the refused ones are. A code of its own because its
+ *   closing sentence differs, and the state of the records it reports differs
+ *   with it: some reports went on.
+ *
+ * Plural sentences are two reasons, as the template has no plural form. A
+ * reason or a code the catalogue does not declare answers 500, so a new
+ * refusal is added here and to every pack first.
+ */
+const SUBMIT_REFUSALS: NonNullable<Action['refusals']> = {
+  VALIDATION_FAILED: {
+    message: 'Nothing was submitted.',
+    status: 400,
+    params: ['name', 'request', 'count'],
+    reasons: {
+      nothing_selected: { message: 'Select the expenses to submit for reimbursement.' },
+      expense_on_report: { message: 'Expense {{name}} is already on an expense report.' },
+      expense_approved: { message: 'Expense {{name}} is already approved.' },
+      request_unavailable: { message: 'The travel request chosen is not yours, or no longer exists.' },
+      request_cancelled: { message: 'Travel request {{request}} is cancelled, so it takes no new expense report.' },
+      request_closed: { message: 'Travel request {{request}} is closed, so it takes no new expense report.' },
+      request_not_approved: { message: 'Travel request {{request}} is not approved yet. Only an approved travel request can be reported against.' },
+      not_yours_one: { message: '1 selected expense is not yours, or no longer exists.' },
+      not_yours_many: { message: '{{count}} selected expenses are not yours, or no longer exist.' },
+    },
+  },
+  CONFLICT: {
+    message: 'A report that was not submitted stays in Draft in My Reports, with its expenses on it.',
+    status: 409,
+    params: ['report', 'why', 'count'],
+    reasons: {
+      report_refused: { message: 'Expense report {{report}} was not submitted: {{why}}' },
+      none_submitted: { message: 'No report was submitted.' },
+      one_other_submitted: { message: '1 other report was submitted.' },
+      others_submitted: { message: '{{count}} other reports were submitted.' },
+    },
+  },
+};
 
 /**
  * Submit for Reimbursement (REQ-0011, hotcrm#2559): the person's selected
@@ -124,8 +194,20 @@ const SUBMIT_FOR_REIMBURSEMENT_SOURCE = `
  * Rejected one with no report can only be left from the per-expense approval
  * this card retired: it is set back to Draft and reported like the rest, so
  * an expense stranded by the upgrade reaches a report without a hand edit
- * (the upgrade note in the changeset). Any problem refuses the whole
- * selection before anything is written, naming each expense.
+ * (the upgrade note in the changeset). Any problem with the selected expenses
+ * refuses the whole selection before anything is written, naming each
+ * expense. The one exception is a report its own rules refuse, below: that
+ * refusal comes only once the reports are written.
+ *
+ * **A report its own rules refuse.** A rule on the report may refuse its
+ * submission: Project Delivery contributes three for a Closed, Cancelled or
+ * locked project (hotcrm#2764). The script runs in no transaction, so that
+ * report is already written: it stays a Draft with its expenses on it, the
+ * other reports are still submitted, and the click ends as an error naming
+ * each report that was not, with the rule's reason. It never ends as a
+ * success, which is the false "submitted" this card removed. The rule's
+ * reason arrives in the caller's language, and so do the sentences around it
+ * (`SUBMIT_REFUSALS`).
  *
  * **Why a script.** It creates records and links them, so it runs as the
  * system (`body` docs on `Action`), and judges the caller itself: the
@@ -141,7 +223,9 @@ const SUBMIT_FOR_REIMBURSEMENT_SOURCE = `
  * `selectedIds` param (`src/sales/actions/lead.actions.ts` says why).
  *
  * The title is the expenses' date range, which reads the same in every
- * language (a script body is given no locale on 18.5.0).
+ * language (a script body is given no locale on 18.5.0). *
+ * **Refusals** are the codes and reasons of `SUBMIT_REFUSALS`, so the person
+ * reads each one in their own language (hotcrm#2759).
  */
 export const SubmitForReimbursementAction: Action = {
   name: 'submit_for_reimbursement',
@@ -155,9 +239,10 @@ export const SubmitForReimbursementAction: Action = {
     capabilities: ['api.read', 'api.write'],
     timeoutMs: 20000,
   },
+  refusals: SUBMIT_REFUSALS,
   // The record page of one expense; the selection bar of My Expenses names
   // it in its own `bulkActionDefs`.
-  locations: ['record_header'],
+  locations: ['record_page'],
   variant: 'primary',
   visible: P`has(record.owner_id) && record.owner_id == current_user.id
     && (!has(record.crm_expense_report) || record.crm_expense_report == null || record.crm_expense_report == "")
@@ -206,6 +291,7 @@ export const SubmitTripForReimbursementAction: Action = {
     capabilities: ['api.read', 'api.write'],
     timeoutMs: 20000,
   },
+  refusals: SUBMIT_REFUSALS,
   params: [
     {
       field: 'crm_expense_request',
@@ -214,7 +300,7 @@ export const SubmitTripForReimbursementAction: Action = {
       helpText: 'Your approved travel request these expenses were spent on.',
     },
   ],
-  locations: ['record_header'],
+  locations: ['record_page'],
   visible: SubmitForReimbursementAction.visible,
   successMessage: 'Submitted for reimbursement against the travel request. Follow it in My Reports.',
   refreshAfter: true,
@@ -241,7 +327,7 @@ export const SubmitExpenseReportAction: Action = {
   icon: 'send',
   operation: 'update',
   patch: { status: 'submitted' },
-  locations: ['record_header', 'list_item'],
+  locations: ['record'],
   variant: 'primary',
   visible: P`has(record.status) && record.status == "draft" && has(record.owner_id) && record.owner_id == current_user.id`,
   successMessage: 'Expense report {{ record.name }} submitted for approval.',
@@ -265,7 +351,7 @@ export const ReopenExpenseReportAction: Action = {
   icon: 'undo-2',
   operation: 'update',
   patch: { status: 'draft' },
-  locations: ['record_header', 'list_item'],
+  locations: ['record'],
   visible: P`has(record.status) && record.status == "rejected" && has(record.owner_id) && record.owner_id == current_user.id`,
   successMessage: 'Expense report {{ record.name }} is back in Draft.',
   refreshAfter: true,
@@ -287,6 +373,17 @@ export const ReopenExpenseReportAction: Action = {
  * body judges the caller itself — a Finance Controller or AR Accountant (or
  * an administrator), on an approved report — and writes as the system;
  * `expense_report_rules` refuses Paid from anyone else.
+ *
+ * Each refusal is a code declared under `refusals` (hotcrm#2763), so the
+ * person reads it in their own language: the catalogue holds the sentence and
+ * the status, the packs under `translations/` hold the other languages, and
+ * the body throws the code (with the report's name where the sentence names
+ * it). The message given to `new Error` is for the server log only. A throw
+ * whose code is not declared here answers 500, so a new refusal is added to
+ * the catalogue and to every pack first. `RECORD_NOT_FOUND` is the race
+ * guard: the platform loads the report under the caller's access before the
+ * body runs and answers a missing one itself, so the body's own sentence is
+ * read only when the report is deleted in between.
  */
 export const MarkExpenseReportPaidAction: Action = {
   name: 'mark_expense_report_paid',
@@ -297,25 +394,18 @@ export const MarkExpenseReportPaidAction: Action = {
   body: {
     language: 'js',
     source: `
-      const fail = (message, code, status) => {
-        const err = new Error(message);
-        err.code = code;
-        err.status = status;
-        err.userMessage = message;
-        return err;
-      };
       const positions = (ctx.session && Array.isArray(ctx.session.positions)) ? ctx.session.positions : [];
       const ALLOWED = ['crm_finance_controller', 'crm_ar_accountant', 'platform_admin', 'org_owner', 'org_admin'];
       if (!positions.some((p) => ALLOWED.includes(p))) {
-        throw fail('Only finance marks an expense report as paid, once it is approved.', 'FORBIDDEN', 403);
+        throw Object.assign(new Error('mark_expense_report_paid: the caller is not finance'), { code: 'FORBIDDEN' });
       }
       const id = ctx.recordId ? String(ctx.recordId) : '';
-      if (!id) throw fail('Open the expense report to mark it as paid.', 'VALIDATION_FAILED', 400);
+      if (!id) throw Object.assign(new Error('mark_expense_report_paid: no report was given'), { code: 'VALIDATION_FAILED' });
       const R = ctx.api.object('crm_expense_report');
       const report = await R.findOne({ where: { id: id }, fields: ['id', 'name', 'status'] });
-      if (!report) throw fail('This expense report no longer exists.', 'RECORD_NOT_FOUND', 404);
+      if (!report) throw Object.assign(new Error('mark_expense_report_paid: the report is gone'), { code: 'RECORD_NOT_FOUND' });
       if (report.status !== 'approved') {
-        throw fail('Only an approved expense report is marked as paid. Expense report ' + String(report.name || '') + ' is not approved.', 'CONFLICT', 409);
+        throw Object.assign(new Error('mark_expense_report_paid: the report is not approved'), { code: 'CONFLICT', params: { name: String(report.name || '') } });
       }
       const day = input.payment_date ? String(input.payment_date).slice(0, 10) : new Date().toISOString().slice(0, 10);
       const reference = input.payment_reference ? String(input.payment_reference) : null;
@@ -325,11 +415,30 @@ export const MarkExpenseReportPaidAction: Action = {
     capabilities: ['api.read', 'api.write'],
     timeoutMs: 10000,
   },
+  refusals: {
+    FORBIDDEN: {
+      message: 'Only finance marks an expense report as paid, once it is approved.',
+      status: 403,
+    },
+    VALIDATION_FAILED: {
+      message: 'Open the expense report to mark it as paid.',
+      status: 400,
+    },
+    RECORD_NOT_FOUND: {
+      message: 'This expense report no longer exists.',
+      status: 404,
+    },
+    CONFLICT: {
+      message: 'Only an approved expense report is marked as paid. Expense report {{name}} is not approved.',
+      status: 409,
+      params: ['name'],
+    },
+  },
   params: [
     { name: 'payment_date', label: 'Paid On', type: 'date', required: true },
     { name: 'payment_reference', label: 'Payment Reference', type: 'text', required: false },
   ],
-  locations: ['record_header', 'list_item'],
+  locations: ['record'],
   variant: 'primary',
   visible: P`has(record.status) && record.status == "approved"
     && ("crm_finance_controller" in current_user.positions || "crm_ar_accountant" in current_user.positions)`,

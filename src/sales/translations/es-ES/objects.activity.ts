@@ -78,7 +78,10 @@ export const activity: Record<string, ObjectTranslationData> = {
       recurrence_end_date: { label: 'Fecha Fin de Recurrencia' },
       is_completed: { label: 'Está Completado' },
       is_overdue: { label: 'Está Vencido' },
-      progress_percent: { label: 'Progreso (%)' },
+      progress_percent: {
+        label: 'Progreso (%)',
+        help: 'Cuánto lleva hecho la tarea. Siempre 100 en una tarea Completada y 0 en una No Iniciada; entre medias, la cifra que usted indique. Vuelve a 0 al reabrir una tarea completada.',
+      },
     },
     _views: {
       all_tasks: { label: 'Todas las Tareas' },
@@ -97,10 +100,6 @@ export const activity: Record<string, ObjectTranslationData> = {
       recurrence: { label: 'Recurrencia' },
       effort: { label: 'Progreso y Esfuerzo' },
       system: { label: 'Sistema' },
-      // Nombres de sección del formulario en task.view.ts (#1100)
-      task: { label: 'Tarea' },
-      related_records: { label: 'Registros Relacionados' },
-      recurrence_and_effort: { label: 'Recurrencia y Esfuerzo' },
     },
     _actions: {
       complete_task: {
@@ -164,9 +163,6 @@ export const activity: Record<string, ObjectTranslationData> = {
       schedule: { label: 'Programación' },
       related: { label: 'Registros Relacionados' },
       outcome: { label: 'Resultado' },
-      // Nombres de sección del formulario en event.view.ts (#1100)
-      event: { label: 'Evento' },
-      related_records: { label: 'Registros Relacionados' },
     },
   },
   crm_event_attendee: {

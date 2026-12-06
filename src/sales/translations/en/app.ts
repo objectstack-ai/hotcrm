@@ -126,45 +126,18 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
     },
   },
   pages: {
-    // The contract's two record pages (#2317): its working page and its print page.
-    contract_detail_page: {
-      label: 'Contract Detail',
-      description: "The contract's record page: the synthesized layout, with no slot overridden.",
-    },
+    // The contract's print page (#2317), its one authored page (#2740).
     contract_print_page: {
       label: 'Contract Document',
       description: 'The contract as a printable document: parties, term, value, billing, terms and signatures.',
     },
-    account_workbench: {
-      label: 'Account Workbench',
-      description: 'Curated account list for the sales team: quick filters only, no view management.',
-    },
-    lead_detail_page: {
-      label: 'Lead Detail',
-      description: 'The lead record page: the synthesized layout, with the duplicate banners in the alerts slot.',
-      components: {
-        lead_duplicate_alert_confirmed: { label: 'Confirmed Duplicate Alert' },
-        lead_duplicate_alert_suspected: { label: 'Suspected Duplicate Alert' },
-      },
-    },
-    sales_home_page: {
-      label: 'Sales Home',
-      description: 'Sales team home page with key metrics, my open work and upcoming events',
-      components: {
-        key_metrics: { title: 'Key Performance Indicators', label: 'Key Metrics' },
-        // `page:tabs` item labels, keyed by each item's `value` (#2284, spec 18.1.0,
-        // `pages.PAGE.components.TABS.items.VALUE.label`).
-        home_tabs: {
-          label: 'Home Tabs',
-          items: {
-            my_leads: { label: 'My Leads' },
-            my_open_deals: { label: 'My Open Deals' },
-            my_open_tasks: { label: 'My Open Tasks' },
-          },
-        },
-        upcoming_events: { title: 'Upcoming Events', label: 'Upcoming Events' },
-      },
-    },
+  },
+  // `form` items (ADR-0159), keyed by the form's full name `OBJECT.KEY`. The
+  // public Web-to-Lead form's heading (#2284), which `GET /forms/:slug` serves
+  // translated. Its section headings are the object's `_sections` (D8: the
+  // object-level default, shared with the field groups on purpose).
+  forms: {
+    'crm_lead.web_to_lead': { title: 'Contact Us' },
   },
   // Shared option lists (`src/<pkg>/picklists/*.picklist.ts`), translated ONCE:
   // every field that references a list (`Field.select({ picklist })`) inherits
@@ -233,12 +206,11 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         manager_review: { label: 'Sales Manager Review' },
         director_signoff: { label: 'Sales Director Sign-off' },
       },
-    },
-    opportunity_approval_on_create: {
-      label: 'Large Deal Approval (on create)',
-      approvals: {
-        manager_review: { label: 'Sales Manager Review' },
-        director_signoff: { label: 'Sales Director Sign-off' },
+      // The save notice the submitter reads (#2398), verbatim from the flow.
+      notices: {
+        notice_sent_for_approval: {
+          message: 'Sent {{ record.name }} for approval. The deal stays locked until the approval is decided.',
+        },
       },
     },
     opportunity_qualification_approval: {

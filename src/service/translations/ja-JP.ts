@@ -10,6 +10,13 @@ import { activityActions } from '../../sales/translations/ja-JP/_shared';
  * package's pack: `./index.ts`.
  */
 export const jaJP: TranslationData = {
+  // This package's name and description on Setup's package list (`packages.MANIFEST_ID`).
+  packages: {
+    'app.objectstack.hotcrm.service': {
+      name: 'HotCRM サービス',
+      description: 'HotCRM サービスモジュール——ケース、ナレッジ記事、SLA。',
+    },
+  },
   // The escalation follow-up task's title (#2494, #2522), at
   // `hooks.<hook>.texts.<key>.message`.
   hooks: {
@@ -84,9 +91,6 @@ export const jaJP: TranslationData = {
         content: { label: 'コンテンツ' },
         taxonomy: { label: '分類' },
         metrics: { label: '利用状況' },
-        engagement: { label: '利用状況' },
-        // knowledge_article.view.ts のフォームセクション名 (#1100)
-        article: { label: '記事' },
       },
       _actions: {
         mark_article_helpful: {
@@ -110,6 +114,14 @@ export const jaJP: TranslationData = {
       },
     },
     crm_case: {
+      // The timeline row the status milestones write (`activityMilestones` on the object).
+      _milestones: {
+        status: {
+          escalated: { summary: 'ケースをエスカレーション — {subject}' },
+          resolved: { summary: 'ケース解決 — {subject}' },
+          closed: { summary: 'ケースクローズ — {subject}' },
+        },
+      },
       _validations: {
         resolution_required_for_closed: {
           message: 'ケースをクローズするには解決内容が必要です',
@@ -173,8 +185,6 @@ export const jaJP: TranslationData = {
         is_closed: { label: 'クローズ済' },
       },
       _views: {
-        // The public Web-to-Case form's heading (#2284), as `web_to_lead`.
-        web_to_case: { title: 'サポートへのお問い合わせ' },
         all_cases: { label: '全ケース' },
         case_workflow: { label: 'サービスフロー' },
         sla_calendar: { label: 'SLA カレンダー' },
@@ -191,8 +201,8 @@ export const jaJP: TranslationData = {
         sla_at_risk: { label: '⏰ SLA リスクあり' },
       },
       _sections: {
-        // case.view.ts のフォームセクション名 (#1100)。
-        case: { label: 'ケース' },
+        // 公開サポートフォームのセクション（`form` アイテム `crm_case.web_to_case`、
+        // src/service/forms/case.form.ts、#1100、#2843）。
         how_can_we_help: {
           label: 'どのようなご用件でしょうか？',
           description: '緊急の障害はサービスホットラインにお電話ください。',
@@ -275,6 +285,13 @@ export const jaJP: TranslationData = {
         nav_help_service: { label: 'サービスマニュアル' },
       },
     },
+  },
+  // `form` items (ADR-0159), keyed by the form's full name `OBJECT.KEY`. The
+  // public Web-to-Case form's heading (#2284), which `GET /forms/:slug` serves
+  // translated. Its section copy is the object's `_sections.how_can_we_help`
+  // (D8: the object-level default).
+  forms: {
+    'crm_case.web_to_case': { title: 'サポートへのお問い合わせ' },
   },
   dashboards: {
     service_dashboard: {
@@ -372,20 +389,10 @@ export const jaJP: TranslationData = {
       },
     },
   },
-  pages: {
-    case_detail_page: {
-      label: 'ケース詳細',
-      description: 'ケースのレコードページ：プラットフォームが合成する標準レイアウト。アラート枠に SLA 違反の警告を表示します。',
-      components: {
-        case_sla_breached: { label: 'SLA違反' },
-      },
-    },
-  },
   flows: {
     // The escalation reason the automatic escalations store (#2494), at
     // `flows.<flow>.records.<node>.fields.<field>`.
     case_escalation: { records: { assign_senior_agent: { fields: { escalation_reason: '自動エスカレーション：優先度が重大' } } } },
-    case_escalation_on_create: { records: { assign_senior_agent: { fields: { escalation_reason: '自動エスカレーション：優先度が重大' } } } },
     case_sla_monitor: { records: { flag_breach: { fields: { escalation_reason: '自動エスカレーション：SLA期限超過' } } } },
     escalate_case: {
       label: 'ケースをエスカレート',

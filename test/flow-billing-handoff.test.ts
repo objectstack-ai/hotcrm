@@ -2,7 +2,7 @@
 
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
-import { hotcrmStack, signUpPerson, predicateUpdate, flowRuns, today, committedFile, type Person } from './helpers/verify-stack';
+import { hotcrmStack, signUpPerson, predicateUpdate, flowRuns, today, committedFile, saveProbeFlow, deleteProbeFlow, type Person } from './helpers/verify-stack';
 import { BillingHandoffClosedWonFlow } from '../src/sales/flows/billing-handoff-closed-won.flow';
 import { BillingHandoffContractActivatedFlow } from '../src/sales/flows/billing-handoff-contract-activated.flow';
 import {
@@ -243,7 +243,7 @@ describe('billing hand-off — closed-won (#600)', () => {
     // object and action and nothing else.
     //
     // The variant is registered beside the shipped flow through the platform's
-    // own flow-authoring door (`POST /automation`, as the admin) and removed
+    // own flow-authoring door (`PUT /meta/flow` into the test probe package, as the admin; `POST /automation` until 19.0.0-next.5) and removed
     // again (`DELETE /automation/:name`), so the rep's save fires both.
     const { opp } = await deal();
     await closeWon(opp.id);
@@ -256,16 +256,17 @@ describe('billing hand-off — closed-won (#600)', () => {
       dialect: 'cel',
       source: 'has(record.stage) && record.stage == "closed_won"',
     };
-    const registered = await verify.apiAs(admin, 'POST', '/automation', valueEquality);
+    const registered = await saveProbeFlow(verify, admin, valueEquality);
     expect(registered.status, await registered.clone().text()).toBe(200);
     try {
       await verify.hooks.run('crm_opportunity', 'update', { id: opp.id, description: 'PO received' }, as(rep));
     } finally {
-      const removed = await verify.apiAs(admin, 'DELETE', `/automation/${valueEquality.name}`);
+      const removed = await deleteProbeFlow(verify, admin, valueEquality.name);
       expect(removed.status).toBe(200);
     }
     expect(await deliveriesFor(opp.id), 'the edit re-billed a deal already handed off').toHaveLength(2);
-  });
+    // Own budget (hotcrm#2943): the first probe save of the file installs the throwaway package, and the /meta save door is heavier than the retired POST /automation; on 19.0.0-next.5 this case took 2.0-2.3 s (1.3-1.6 s on next.3 through POST /automation) locally, at risk of 5 s on a loaded CI shard.
+  }, 15_000);
 });
 
 /** The rep's deal, won, with a contract drafted on it by the manager and sent for approval. */
@@ -284,7 +285,7 @@ async function contractInApproval(opts: { withDeal?: boolean } = {}): Promise<Re
     contract_type: 'subscription',
     start_date: '2026-09-01',
     end_date: '2027-08-31',
-    contract_term_months: 12,
+    name: 'Fixture Contract', contract_term_months: 12,
     contract_value: 250000,
     billing_frequency: 'monthly',
     payment_terms: 'net_30',

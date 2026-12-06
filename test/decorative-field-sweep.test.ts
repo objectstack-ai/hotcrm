@@ -14,6 +14,7 @@ import { Campaign } from '../src/marketing/objects/campaign.object';
 import { Account } from '../src/sales/objects/account.object';
 import { ProductViews } from '../src/revenue/views/product.view';
 import { CaseViews } from '../src/service/views/case.view';
+import { WebToCaseForm } from '../src/service/forms/case.form';
 import { TaskViews } from '../src/sales/views/task.view';
 import { ContactViews } from '../src/sales/views/contact.view';
 import { CampaignViews } from '../src/marketing/views/campaign.view';
@@ -110,7 +111,7 @@ describe('every reader of a removed field went with it (#1182)', () => {
   ]);
   const SURFACES: Array<[string, unknown]> = [
     ['product object', Product], ['product views', ProductViews],
-    ['case object', Case], ['case views', CaseViews],
+    ['case object', Case], ['case views', CaseViews], ['case public form', WebToCaseForm],
     ['task object', Task], ['task views', TaskViews],
     ['contact object', Contact], ['contact views', ContactViews],
     ['campaign object', Campaign], ['campaign views', CampaignViews],
@@ -202,8 +203,13 @@ describe('the account hierarchy was kept because it now has a consumer (#1182)',
     });
   });
 
-  it('is on the account form, where a user can see the hierarchy do something', () => {
-    expect(JSON.stringify(AccountViews)).toContain('child_account_revenue');
+  it('is on the account record page, where a user can see the hierarchy do something', () => {
+    // A roll-up is never typed, so on 19 no New or Edit dialog draws it
+    // (#2820); the record page draws it from its field group.
+    const field = (Account.fields as AnyRec).child_account_revenue;
+    const groups = ((Account as AnyRec).fieldGroups ?? []).map((g: AnyRec) => g.key);
+    expect(field?.hidden, 'child_account_revenue is hidden from the record page').not.toBe(true);
+    expect(groups, 'child_account_revenue names no field group of the account').toContain(field?.group);
   });
 
   it('carries a label in all four locales', () => {

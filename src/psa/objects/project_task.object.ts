@@ -9,7 +9,8 @@ import { PROJECT_TASK_STATUS_OPTIONS } from './_psa-picklists';
  * and with how many hours (hotcrm#2545, PSA phase 2a).
  *
  * Not `crm_task`. That object is the sales activity (a call to return, an
- * email to send); this one is the delivery plan the project's Gantt draws.
+ * email to send); this one is the delivery plan the Project Plan view's Gantt
+ * draws (`../views/project_task.view.ts`).
  *
  * ## The tree and the schedule
  *
@@ -26,11 +27,15 @@ import { PROJECT_TASK_STATUS_OPTIONS } from './_psa-picklists';
  *
  * ## Progress
  *
- * A task's `percent_complete` is the owner's estimate; Completed counts as
- * 100 %. The project's own Percent Complete is computed from its tasks by
- * `project_task.hook.ts`: the tasks with no subtasks, weighted by their
- * planned hours, cancelled ones left out. A summary task's own hours and
- * percentage are not counted, so nothing is counted twice.
+ * A task's `percent_complete` is the owner's estimate between the two ends of
+ * its lifecycle: a Completed task always reads 100 % and a Not Started one 0 %,
+ * whichever field a save names (hotcrm#2791), and a task moved out of
+ * Completed goes back to 0 % unless the same save gives a new estimate
+ * (hotcrm#2768). The project's own Percent Complete
+ * is computed from its tasks by `project_task.hook.ts`: the tasks with no
+ * subtasks, weighted by their planned hours, cancelled ones left out. A
+ * summary task's own hours and percentage are not counted, so nothing is
+ * counted twice.
  *
  * `actual_hours` sums the time entries booked against the task.
  *
@@ -45,6 +50,7 @@ export const ProjectTask = ObjectSchema.create({
   label: 'Project Task',
   pluralLabel: 'Project Tasks',
   icon: 'list-checks',
+  color: 'teal',
   description: 'A piece of a project\'s plan, with its dates, planned hours, owner and progress',
 
   sharingModel: 'controlled_by_parent',
@@ -116,10 +122,13 @@ export const ProjectTask = ObjectSchema.create({
     }),
 
     // What the Gantt reads to draw a milestone as a diamond (`typeField`). A
-    // task with subtasks is drawn as a summary whatever this says.
+    // task with subtasks is drawn as a summary whatever this says. `hidden`
+    // keeps it off the record page, the drawer and the form: it repeats the
+    // Milestone checkbox as a machine value, and only the Gantt reads it.
     schedule_type: Field.formula({
       label: 'Schedule Type',
       group: 'schedule',
+      hidden: true,
       returnType: 'text',
       expression: F`record.is_milestone == true ? "milestone" : "task"`,
     }),
@@ -137,7 +146,7 @@ export const ProjectTask = ObjectSchema.create({
       group: 'effort',
       min: 0,
       max: 100,
-      description: 'How far along the task is. Set to 100 when the task is Completed.',
+      description: 'How far along the task is. Always 100 on a Completed task and 0 on a Not Started one; in between, the figure you give. Moving a task out of Completed sets it back to 0.',
     }),
 
     actual_hours: Field.summary({

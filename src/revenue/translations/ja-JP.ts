@@ -5,7 +5,7 @@ import { CONTRACT_DRAFT_NODE_IDS } from '../../sales/flows/_contract-draft';
 
 // The discount ceiling is interpolated, never retyped: the number lives in
 // `_thresholds.ts` alone (#1711).
-import { QUOTE_DISCOUNT_CEILING } from '../../sales/objects/_thresholds';
+import { QUOTE_DISCOUNT_APPROVAL_PERCENT, QUOTE_DISCOUNT_CEILING } from '../../sales/objects/_thresholds';
 
 /**
  * 日本語 (ja-JP) — the revenue module's own translations: every row whose
@@ -13,6 +13,13 @@ import { QUOTE_DISCOUNT_CEILING } from '../../sales/objects/_thresholds';
  * package's pack: `./index.ts`.
  */
 export const jaJP: TranslationData = {
+  // This package's name and description on Setup's package list (`packages.MANIFEST_ID`).
+  packages: {
+    'app.objectstack.hotcrm.revenue': {
+      name: 'HotCRM 製品と見積',
+      description: 'HotCRM 製品と見積モジュール——製品、価格表、商談の製品明細、見積。',
+    },
+  },
   hooks: {
     quote_total_rollup: {
       refusals: {
@@ -282,6 +289,9 @@ export const jaJP: TranslationData = {
         expiration_after_quote: {
           message: '有効期限は見積日より後である必要があります',
         },
+        discount_approval_before_presented: {
+          message: `割引率が ${QUOTE_DISCOUNT_APPROVAL_PERCENT}% を超える見積は、セールスマネージャーの承認を得てから提示してください。「レビューに提出」で承認を依頼します。すでにレビュー中の見積は、「改訂」で下書きに戻してから再提出してください。`,
+        },
         quote_status_progression: {
           message: 'このステータス変更は見積の通常の流れから外れています：下書き → レビュー中 → 提示済み → 承認済み。レビュー中は下書きに戻すことも却下にすることもでき、提示済みは却下にでき、却下された見積は下書きに戻ります。下書き・レビュー中・提示済みは期限切れになることがあります。承認済みと期限切れは最終状態です。',
         },
@@ -317,6 +327,13 @@ export const jaJP: TranslationData = {
         subtotal: { label: '小計' },
         discount: { label: '割引率(%)' },
         discount_amount: { label: '割引額' },
+        // Discount approval (#2751).
+        max_line_discount: { label: '明細の最大割引率 (%)', help: 'この見積の明細のうち最も深い割引率。' },
+        discount_approval_status: {
+          label: '割引承認',
+          options: { not_required: '不要', pending: '承認待ち', approved: '承認', rejected: '却下' },
+        },
+        approved_discount: { label: '承認された割引率 (%)', help: 'セールスマネージャーがこの見積で承認した最も深い割引率。これより深い割引には改めて承認が必要です。' },
         tax: { label: '税額' },
         shipping_handling: { label: '配送・手数料' },
         total_price: { label: '合計金額' },
@@ -339,24 +356,21 @@ export const jaJP: TranslationData = {
         terms: { label: '条件・有効期限' },
         address: { label: '住所' },
         system: { label: 'システム' },
-        // quote.view.ts のフォームセクション名 (#1100)
+        // 印刷ページのセクション（`quote_print.page.ts`）。
         quote: { label: '見積書' },
-        totals: { label: '合計' },
-        quote_terms: { label: '契約条件' },
-        addresses_and_notes: { label: '住所と備考' },
       },
       _actions: {
-        submit_quote_for_review: { label: 'レビューに提出', successMessage: '見積 {{ record.name }} をレビューに提出しました。' },
+        submit_quote_for_review: { label: 'レビューに提出', successMessage: `見積 {{ record.name }} をレビューに提出しました。割引が ${QUOTE_DISCOUNT_APPROVAL_PERCENT}% を超える場合のみ営業マネージャーの承認に回ります。それ以下ならほかに誰もレビューしないため、お客様に送るときに「提示済みにする」をクリックしてください。` },
         mark_quote_presented: { label: '提示済みにする', successMessage: '見積 {{ record.name }} を提示済みにしました。' },
         accept_quote: {
           label: '承認',
-          confirmText: 'この見積を承認しますか？見積は凍結され、商談は受注でクローズされ、契約が起案されます。',
-          successMessage: '見積 {{ record.name }} を承認しました。',
+          confirmText: '承認にはお客様が署名した見積書が必要です。先にこの見積の「署名済みコピー」にアップロードしてください。ない場合、承認は拒否されます。この見積を承認しますか？見積は凍結され、商談は受注でクローズされ、注文が作成されます。契約が必要な場合は注文から作成してください。管理者が契約の自動作成を有効にしている場合は、契約も作成されます。',
+          successMessage: '見積 {{ record.name }} を承認しました。注文が作成されました。この見積の「注文」で確認できます。',
         },
         reject_quote: { label: '却下', successMessage: '見積 {{ record.name }} を却下しました。改訂して新しい提案ができます。' },
         revise_quote: { label: '改訂', successMessage: '見積 {{ record.name }} を下書きに戻しました。' },
         // Print Quote (#2312).
-        print_quote: { label: '見積書を印刷', successMessage: '見積書の PDF を添付しました。' },
+        print_quote: { label: '見積書を印刷', successMessage: '見積書の PDF をダウンロードしました。' },
       },
     },
     crm_opportunity_line_item: {
@@ -450,6 +464,13 @@ export const jaJP: TranslationData = {
     },
   },
   flows: {
+    // The discount approval a quote over the line is sent to (#2751).
+    quote_discount_approval: {
+      label: '見積の割引承認',
+      approvals: {
+        manager_review: { label: 'セールスマネージャーのレビュー' },
+      },
+    },
     // An accepted quote's two automations (hotcrm#2558). The drafted
     // contract's provenance sentence is TEXT in the organization's language
     // (#2535), one per variant of the draft, at
@@ -506,6 +527,13 @@ export const jaJP: TranslationData = {
             quoteLink: { label: '見積' },
           },
         },
+        result_partial: {
+          title: '見積を作成しました（一部の明細は未コピー）',
+          description: `見積「{{ quoteName }}」を下書きとして作成しましたが、商談の製品明細のうち {{ skippedCount }} 行を見積にコピーできませんでした（{{ copiedCount }} 行はコピー済み）。見積の価格表にその製品の有効な価格がない場合、またはその行の割引が ${QUOTE_DISCOUNT_CEILING}% を超える場合、その行は拒否されます。理由はフローの実行ログに記録されています。見積を開いて、それらの明細を追加してください。`,
+          fields: {
+            quoteLink: { label: '見積' },
+          },
+        },
       },
     },
   },
@@ -529,10 +557,6 @@ export const jaJP: TranslationData = {
     },
   },
   pages: {
-    quote_detail_page: {
-      label: '見積詳細',
-      description: '見積のレコードページ：自動生成のレイアウトをそのまま使い、スロットは上書きしません。',
-    },
     quote_print_page: {
       label: '見積書ドキュメント',
       description: '印刷用の見積書：ヘッダー、顧客、見積明細、価格、条件。',

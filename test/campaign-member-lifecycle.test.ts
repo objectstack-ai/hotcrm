@@ -6,7 +6,8 @@ import campaignMemberHooks from '../src/marketing/objects/campaign_member.hook';
 import { CampaignMember } from '../src/marketing/objects/campaign_member.object';
 import { Campaign } from '../src/marketing/objects/campaign.object';
 import { campaignMembersFromLeads, campaignMembersFromContacts } from '../src/marketing/data/marketing.seed';
-import stack, { localePacks } from './helpers/composed-stack';
+import { localePacks } from './helpers/composed-stack';
+import { dialogOffers } from './helpers/record-dialog';
 import campaignHooks, { CAMPAIGN_METRIC_FIELDS } from '../src/marketing/objects/campaign.hook';
 // The two hooks of this family that fire on a SALES object live beside that
 // object since the ADR-0130 layout (co-location is what enforces R4) — the
@@ -616,23 +617,23 @@ describe('every surviving member field and campaign metric has a writer', () => 
   /**
    * `roi` divides by `actual_cost`, `actual_cost` is manual-entry, and a manual
    * field nobody can find is not written. The chain is only closed while the
-   * form gives those two a section of their own — so the section is asserted,
-   * not assumed.
+   * dialogs give those two a section of their own — so the section is
+   * asserted, not assumed. On 19 the New and Edit dialogs lay the campaign out
+   * by its field groups (#2820), so the section is the `budget` group.
    */
-  it('the manual-entry cost fields sit in a visible form section beside roi', () => {
-    const views = (stack.views ?? {}) as Record<string, Rec>;
-    const campaignForm = Object.values(views)
-      .map((v) => v?.form)
-      .find((f) => Array.isArray(f?.sections)
-        && (f.sections as Rec[]).some((s) => (s.fields ?? []).includes?.('budgeted_cost')));
-    expect(campaignForm, 'the campaign form no longer exposes budgeted_cost at all').toBeTruthy();
-    const section = (campaignForm!.sections as Rec[]).find(
-      (s) => (s.fields as string[]).includes('budgeted_cost'),
-    )!;
-    const fields = section.fields as string[];
-    expect(fields).toContain('actual_cost');
-    expect(fields, 'roi belongs beside the costs it divides by').toContain('roi');
-    expect(section.name, 'a nameless section renders untranslated in every locale').toBe('budget');
+  it('the manual-entry cost fields sit in a visible dialog section beside roi', () => {
+    const fields = Campaign.fields as Record<string, Rec>;
+    const groups = ((Campaign as Rec).fieldGroups ?? []) as Rec[];
+    const budget = groups.find((g) => g.key === 'budget');
+    expect(budget, 'the campaign lost its budget group').toBeTruthy();
+    expect(budget!.label, 'a group with no label renders untranslated in every locale').toBeTruthy();
+    for (const name of ['budgeted_cost', 'actual_cost', 'roi']) {
+      expect(fields[name]?.group, `${name} left the budget group`).toBe('budget');
+    }
+    for (const name of ['budgeted_cost', 'actual_cost']) {
+      expect(dialogOffers(name, fields[name], 'create'), `${name} is not offered on New`).toBe(true);
+      expect(dialogOffers(name, fields[name], 'edit'), `${name} is not offered on Edit`).toBe(true);
+    }
   });
 });
 
@@ -679,9 +680,11 @@ describe('the inlined metric recompute is one definition, copied (#597)', () => 
     // the bundler's output, not the TypeScript source, and it re-quotes every
     // string literal (it also folds `5000` to `5e3`). Anchoring on the authored
     // spelling silently matched nothing and made this test vacuously green
-    // until the `no recompute block found` guard below caught it.
-    const START = 'const memberRows = await api.object("crm_campaign_member")';
-    const END = '}, { where: { id } });';
+    // until the `no recompute block found` guard below caught it. The anchors
+    // are the converging loop's own first and last statements (#2816), so the
+    // loop that re-reads after each write is compared too, not only its body.
+    const START = 'let metricsWritten = "";';
+    const END = 'metricsWritten = reading; }';
     const start = stripped.indexOf(START);
     const end = stripped.indexOf(END, start);
     if (start < 0 || end < 0) return null;

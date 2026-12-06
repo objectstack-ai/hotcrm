@@ -196,11 +196,37 @@ describe('every refusal names a code the platform will echo (#1075)', () => {
     // another account (one call in the shared stamp, swept once per object, so
     // three); 89 until hotcrm#2560 added the stamp's three order refusals (an
     // order of another account, a contract other than the order's, an order
-    // and a contract of two accounts), each swept once per object, so nine.
+    // and a contract of two accounts), each swept once per object, so nine;
+    // 98 until hotcrm#2755 added `invoice_plan_step_guard`'s refusal of an
+    // invoice naming another account's billing milestone; 99 until hotcrm#2761
+    // added `expense_report_rules`' two refusals of deleting an approved or a
+    // paid report, administrators included; 101 until hotcrm#2804 moved the
+    // contract's end-date refusal out of `contract_validation` (one less) and
+    // added `contract_form_and_change`'s eight (an order contract by hand on
+    // insert and on update, the form's lock, the activated contract's locked
+    // field, an order contract's value, Change on a contract that is not
+    // activated, Change without its reason or amendment, a typed value on an
+    // order contract); 108 until hotcrm#2826 added `sales_order_workflow`'s
+    // two: the header amount of an order past Draft, and a typed Subtotal on
+    // an order with lines; 110 until #2760 added `payment_plan_step_stamp`'s
+    // refusal of a payment naming another account's payment plan, and its
+    // refusal by the invoice of a payment plan of another account that the
+    // invoice brings (naming the invoice, which the user chose); 112 until
+    // hotcrm#2831 added `contract_validation`'s refusal of an End Date before
+    // the Start Date, said as such ahead of the term count; 113 until #2815
+    // added `opportunity_lifecycle`'s refusal of a probability other than
+    // the stage's; 114 until hotcrm#2862 added `sales_order_workflow`'s
+    // refusal of a person's delete of a Confirmed or Completed order,
+    // administrators included; 115 until hotcrm#2875 added
+    // `contract_delete_guard`'s refusal of a person's delete of an Activated
+    // or Expired contract, administrators included; 116 until hotcrm#2917
+    // added `sales_order_contract_link`'s refusal of a person linking an
+    // order to a contract other than an Activated multi-order contract of
+    // its account.
     // The number is hand-maintained on purpose: a new refusal has to be a
     // deliberate edit here, so a guard that quietly stopped being swept cannot
     // hide behind a count that follows it.
-    expect(sites).toHaveLength(98);
+    expect(sites).toHaveLength(117);
   });
 
   it('uses only members of the platform ErrorCode enum', () => {

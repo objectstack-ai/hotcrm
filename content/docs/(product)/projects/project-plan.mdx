@@ -5,7 +5,7 @@ description: Breaking a project into tasks, drawing them on a Gantt, booking hou
 
 # The Project Plan
 
-A project's plan is its **Project Tasks**. They appear in the project's **Related** tab, on a Gantt under the project's fields in the **Overview** tab, and across every project under **Project Plan** (a Gantt) and **Task Tree** in the Project Delivery app.
+A project's plan is its **Project Tasks**. They appear in the project's **Related** tab, and across every project under **Project Plan** (a Gantt) and **Task Tree** in the Project Delivery app. The project's own page draws no Gantt: to see one project's plan on a Gantt, open **Project Plan** and pick the project in its **Project** filter.
 
 ## Who writes the plan
 
@@ -27,10 +27,14 @@ A project's plan is its **Project Tasks**. They appear in the project's **Relate
 | **Planned Start**, **Planned End** | When the task is planned |
 | **Predecessors** | The tasks that must finish before this one starts |
 | **Planned Hours** | The effort the task is planned at. The project's Percent Complete weighs each task by it |
-| **Percent Complete** | How far along the task is. Set to 100 when the task is Completed |
+| **Percent Complete** | How far along the task is. Always 100 on a Completed task and 0 on a Not Started one; in between, the figure you give |
 | **Actual Hours** | The hours booked against the task |
 
 A **Parent Task** and every **Predecessor** must be tasks of the same project. A parent that is one of the task's own subtasks is refused, because the plan would loop.
+
+Moving a task out of **Completed** sets its **Percent Complete** back to 0, whichever status it moves to: the 100 was written by the system, and the estimate from before the task was completed is not restored automatically (the record's history still shows it). To reopen a task part done, change the status and the percentage in the same save; the percentage you give is kept.
+
+The two ends of the lifecycle hold their figure on every save: a **Completed** task stays at 100 and a **Not Started** task at 0, also when only the percentage is edited, for instance by dragging a bar's progress on the Gantt. The save goes through and the figure is put back. To record progress on a task that has not started, set it to **In Progress** first. A percentage never changes the status: 100 on an In Progress task leaves it In Progress until you mark it Completed.
 
 ## The Gantt
 

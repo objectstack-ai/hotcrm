@@ -3,11 +3,13 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { hotcrmStack, signUpPerson, committedFile, type Person } from './helpers/verify-stack';
+import { Invoice } from '../src/o2c/objects/invoice.object';
+import { Payment } from '../src/o2c/objects/payment.object';
 
 type Rec = Record<string, any>;
 
 /**
- * Order to Cash, phase 1a (#2315, REQ-0007): the module's five hooks and the
+ * Order to Cash, phase 1a (#2315, REQ-0007): the module's hooks and the
  * figures they and the summaries keep, on the shipped app booted by
  * `@objectstack/verify`.
  *
@@ -18,11 +20,21 @@ type Rec = Record<string, any>;
  *   hotcrm#2557, and the contract is an optional source (a plan step needs
  *   it or an order, `billing_milestone_source`; the order's half is
  *   `test/o2c-sales-order.test.ts`).
+ * - `invoice_plan_step_guard` — an invoice naming another account's plan step
+ *   is refused, by the step's own name (hotcrm#2755: the form's picker lists
+ *   every account's steps, so this rule is what keeps them apart).
  * - `invoice_figures` — a blank due date takes the contract's payment terms,
- *   and `open_amount` (stored, so the overdue view can filter it) follows the
- *   payments and the status.
+ *   and `open_amount` follows the payments and the status.
  * - `payment_plan_step_stamp` — a payment takes its invoice's plan step, and a
- *   payment naming another account's invoice is refused.
+ *   payment naming another account's invoice or plan step is refused, by the
+ *   invoice's or the step's own name (the form's step picker lists only the
+ *   payment's account's steps since hotcrm#2909, but an import or an API
+ *   write can name any, so this rule is what keeps them apart).
+ *
+ * Since hotcrm#2806 (invoices and payments run in parallel) the payment's
+ * invoice, the invoice's plan step and its paid / open / overpaid are hidden,
+ * not deleted: no form or import writes them, and the stamps and guards above
+ * still hold what an API write or an earlier row names to the account.
  *
  * Real writes: each refusal is the engine's answer, envelope asserted.
  */
@@ -56,6 +68,11 @@ const invoice = (contract: Rec, doc: Rec = {}): Promise<Rec> =>
   insert('crm_invoice', {
     invoice_number: `INV-T-${++k}`, crm_contract: contract.id, issue_date: '2026-09-26', amount: 60000, ...doc,
   });
+/** `payment_plan_step_stamp`'s two refusals, word for word. */
+const invoiceRefusal = (i: Rec): string =>
+  `${i.invoice_number} belongs to another account. Choose an invoice of this payment's account.`;
+const milestoneRefusal = (s: Rec): string =>
+  `${s.name} belongs to another account. Choose a payment plan of this payment's account.`;
 
 describe('the row stamps', () => {
   it('billing_milestone_row_stamp stamps the contract\'s account', async () => {
@@ -95,6 +112,97 @@ describe('invoice_figures', () => {
   });
 });
 
+describe('invoice_plan_step_guard: an invoice\'s plan step belongs to its account (hotcrm#2755)', () => {
+  it('the lookup is not filtered by the account, and the pick fills it, the order and the contract', () => {
+    const field = Invoice.fields.crm_billing_milestone as Rec;
+    expect(field.dependsOn, 'a dependsOn hides, then drops, the step the milestone page\'s New prefills').toBeUndefined();
+    expect(field.lookupAutofill).toContainEqual({ target: 'crm_account', source: 'crm_account', overwrite: true });
+    // Default mode: an overwriting fill would empty an order or a contract the
+    // invoice already names when the step carries none.
+    expect(field.lookupAutofill).toContainEqual({ target: 'crm_sales_order', source: 'crm_sales_order' });
+    expect(field.lookupAutofill).toContainEqual({ target: 'crm_contract', source: 'crm_contract' });
+  });
+
+  // What the milestone page's New posts once the account is chosen: the
+  // account and the step, no contract.
+  // Hidden since hotcrm#2806 (an invoice hangs on no plan step), the column
+  // is kept for earlier rows and an API write still names it: the stamp and
+  // the guard hold it to the account. The step no longer counts invoices.
+  it('an invoice that still names a plan step keeps it and takes its contract; the step counts no invoice', async () => {
+    const s = await step(wayne, { planned_amount: 900 });
+    const i = await insert('crm_invoice', {
+      invoice_number: `INV-FROM-STEP-${++k}`, crm_account: wayne.crm_account, crm_billing_milestone: s.id, issue_date: '2026-10-01', amount: 400,
+    });
+    const ri = await row('crm_invoice', i.id);
+    expect(ri.crm_billing_milestone).toBe(s.id);
+    expect(ri.crm_contract).toBe(wayne.id);
+    expect(ri.crm_account).toBe(wayne.crm_account);
+    expect(await row('crm_billing_milestone', s.id)).not.toHaveProperty('invoiced_amount');
+  });
+
+  it('refuses an invoice naming another account\'s plan step, naming the step', async () => {
+    const s = await step(wayne);
+    const refused = insert('crm_invoice', {
+      invoice_number: `INV-CROSS-${++k}`, crm_account: acme.crm_account, crm_billing_milestone: s.id, issue_date: '2026-10-01', amount: 1,
+    });
+    await expect(refused).rejects.toMatchObject({ code: 'VALIDATION_FAILED', status: 400 });
+    const message = String(await refused.catch((err: Error) => err.message));
+    expect(message).toContain(String(s.name));
+    expect(message).toContain('another account');
+    // Not the step's contract, which the user never chose.
+    expect(message).not.toContain(String(wayne.contract_number));
+    expect(await verify.rows('crm_invoice', { crm_billing_milestone: s.id })).toEqual([]);
+  });
+
+  it('refuses it under a contract of the invoice\'s own account too', async () => {
+    const s = await step(wayne);
+    const refused = invoice(acme, { crm_billing_milestone: s.id });
+    await expect(refused).rejects.toMatchObject({ code: 'VALIDATION_FAILED', status: 400 });
+    expect(String(await refused.catch((err: Error) => err.message))).toContain(String(s.name));
+  });
+
+  it('refuses an edit that gives an invoice another account\'s plan step', async () => {
+    const s = await step(wayne);
+    const i = await invoice(acme);
+    const edited = verify.hooks.run('crm_invoice', 'update', { id: i.id, crm_billing_milestone: s.id }, { as: admin });
+    await expect(edited).rejects.toMatchObject({ code: 'VALIDATION_FAILED', status: 400 });
+    expect(String(await edited.catch((err: Error) => err.message))).toContain(String(s.name));
+    expect((await row('crm_invoice', i.id)).crm_billing_milestone ?? null).toBeNull();
+  });
+
+  // The step gave the invoice its contract, so the row stamp answers first, by
+  // the contract. With the contract taken off, the step is all that ties the
+  // invoice to its account, and the refusal names the step.
+  it('refuses moving an invoice to another account while it keeps its plan step', async () => {
+    const s = await step(wayne, { planned_amount: 50 });
+    const i = await insert('crm_invoice', {
+      invoice_number: `INV-MOVE-${++k}`, crm_account: wayne.crm_account, crm_billing_milestone: s.id, issue_date: '2026-10-01', due_date: '2026-10-31', amount: 50,
+    });
+    const move = (): Promise<Rec> => verify.hooks.run('crm_invoice', 'update', { id: i.id, crm_account: acme.crm_account }, { as: admin });
+    const underContract = move();
+    await expect(underContract).rejects.toMatchObject({ code: 'VALIDATION_FAILED', status: 400 });
+    expect(String(await underContract.catch((err: Error) => err.message))).toContain(String(wayne.contract_number));
+
+    await verify.hooks.run('crm_invoice', 'update', { id: i.id, crm_contract: null }, { as: admin });
+    expect((await row('crm_invoice', i.id)).crm_contract ?? null).toBeNull();
+    const onStepAlone = move();
+    await expect(onStepAlone).rejects.toMatchObject({ code: 'VALIDATION_FAILED', status: 400 });
+    expect(String(await onStepAlone.catch((err: Error) => err.message))).toContain(String(s.name));
+    const kept = await row('crm_invoice', i.id);
+    expect(kept.crm_account).toBe(wayne.crm_account);
+    expect(kept.crm_billing_milestone).toBe(s.id);
+  });
+
+  it('control: an edit that touches neither the account nor the step is not judged', async () => {
+    const s = await step(wayne);
+    const i = await invoice(wayne, { crm_billing_milestone: s.id, amount: 10 });
+    await verify.hooks.run('crm_invoice', 'update', { id: i.id, amount: 20 }, { as: admin });
+    const ri = await row('crm_invoice', i.id);
+    expect(Number(ri.amount)).toBe(20);
+    expect(ri.crm_billing_milestone).toBe(s.id);
+  });
+});
+
 describe('the plan figures follow invoices and payments', () => {
   let plan: Rec;
   let inv: Rec;
@@ -116,9 +224,9 @@ describe('the plan figures follow invoices and payments', () => {
     expect(Number(i.open_amount)).toBe(260000);
   });
 
-  it('the step reads invoiced (issued only), received and open', async () => {
+  it('the step reads received and open, stored (hotcrm#2806: no Invoiced on a step)', async () => {
     const s = await row('crm_billing_milestone', plan.id);
-    expect(Number(s.invoiced_amount)).toBe(360000);
+    expect(s).not.toHaveProperty('invoiced_amount');
     expect(Number(s.received_amount)).toBe(100000);
     expect(Number(s.open_amount)).toBe(260000);
   });
@@ -126,14 +234,143 @@ describe('the plan figures follow invoices and payments', () => {
   it('refuses a payment naming another account\'s invoice, naming the invoice', async () => {
     const refused = insert('crm_payment', { crm_contract: acme.id, crm_invoice: inv.id, payment_date: '2026-10-26', amount: 1 });
     await expect(refused).rejects.toMatchObject({ code: 'VALIDATION_FAILED', status: 400 });
-    const message = String(await refused.catch((err: Error) => err.message));
-    expect(message).toContain(String(inv.invoice_number));
-    expect(message).toContain('another account');
+    expect(String(await refused.catch((err: Rec) => err.userMessage))).toBe(invoiceRefusal(inv));
   });
 
-  it('refuses it on the account alone too, with no contract named', async () => {
-    await expect(insert('crm_payment', { crm_account: acme.crm_account, crm_invoice: inv.id, payment_date: '2026-10-26', amount: 1 }))
-      .rejects.toMatchObject({ code: 'VALIDATION_FAILED', status: 400 });
+  // What the form posts when the invoice is picked under the wrong account:
+  // the account and the invoice, no contract. The refusal names the invoice,
+  // not the contract the invoice carries, which the user never chose.
+  it('refuses it on the account alone too, with no contract named, still naming the invoice', async () => {
+    const refused = insert('crm_payment', { crm_account: acme.crm_account, crm_invoice: inv.id, payment_date: '2026-10-26', amount: 1 });
+    await expect(refused).rejects.toMatchObject({ code: 'VALIDATION_FAILED', status: 400 });
+    expect(String(await refused.catch((err: Rec) => err.userMessage))).toBe(invoiceRefusal(inv));
+  });
+});
+
+describe('a payment\'s invoice and plan step belong to its account (hotcrm#2755)', () => {
+  // hotcrm#2909: the payment plan page's Add on the Payments tab listed every
+  // account's payments on no step. The console scopes that Add by this
+  // lookup's `dependsOn` (objectstack#36707), and since objectstack#37283
+  // (19.0.0-next.3) the tab's New seeds the account with the step, so the
+  // step it prefills is no longer hidden and dropped (the hotcrm#2755 reason
+  // for leaving it unscoped). Measured in the browser: Add asks
+  // `[[crm_billing_milestone,is_empty],[crm_account,equals,ACCOUNT]]`, and New
+  // saves the payment on the step. The invoice's step lookup above stays
+  // unscoped: it is hidden, with no tab on the plan page (hotcrm#2806).
+  it('the plan step lookup is filtered by the account, and the pick fills it', () => {
+    const field = Payment.fields.crm_billing_milestone as Rec;
+    expect(field.dependsOn, 'the plan page\'s Add lists only the account\'s payments').toEqual(['crm_account']);
+    expect(field.lookupAutofill).toContainEqual({ target: 'crm_account', source: 'crm_account', overwrite: true });
+  });
+
+  it('the invoice lookup stays hidden, with no Payments list on the invoice (hotcrm#2806)', () => {
+    const field = Payment.fields.crm_invoice as Rec;
+    expect(field.hidden).toBe(true);
+    expect(field.relatedList).toBe(false);
+  });
+
+  it('a payment written with an invoice through the API keeps it, and the invoice and its step count it', async () => {
+    const s = await step(wayne, { planned_amount: 900 });
+    const i = await invoice(wayne, { crm_billing_milestone: s.id, amount: 900 });
+    const p = await insert('crm_payment', { crm_account: wayne.crm_account, crm_invoice: i.id, payment_date: '2026-10-26', amount: 400 });
+    const rp = await row('crm_payment', p.id);
+    expect(rp.crm_invoice).toBe(i.id);
+    expect(rp.crm_billing_milestone).toBe(s.id);
+    expect(rp.crm_contract).toBe(wayne.id);
+    const ri = await row('crm_invoice', i.id);
+    expect(Number(ri.paid_amount)).toBe(400);
+    expect(Number(ri.open_amount)).toBe(500);
+    expect(Number((await row('crm_billing_milestone', s.id)).received_amount)).toBe(400);
+  });
+
+  it('a payment entered from a plan step keeps it, and the step counts it', async () => {
+    const s = await step(wayne, { planned_amount: 900 });
+    const p = await insert('crm_payment', { crm_account: wayne.crm_account, crm_billing_milestone: s.id, payment_date: '2026-10-26', amount: 250 });
+    const rp = await row('crm_payment', p.id);
+    expect(rp.crm_billing_milestone).toBe(s.id);
+    expect(rp.crm_contract).toBe(wayne.id);
+    expect(Number((await row('crm_billing_milestone', s.id)).received_amount)).toBe(250);
+  });
+
+  it('refuses a payment naming another account\'s plan step, naming the step', async () => {
+    const s = await step(wayne);
+    const refused = insert('crm_payment', { crm_account: acme.crm_account, crm_billing_milestone: s.id, payment_date: '2026-10-26', amount: 1 });
+    await expect(refused).rejects.toMatchObject({ code: 'VALIDATION_FAILED', status: 400 });
+    expect(String(await refused.catch((err: Rec) => err.userMessage))).toBe(milestoneRefusal(s));
+  });
+
+  it('refuses it under a contract of the payment\'s own account too', async () => {
+    const s = await step(wayne);
+    const refused = insert('crm_payment', { crm_contract: acme.id, crm_billing_milestone: s.id, payment_date: '2026-10-26', amount: 1 });
+    await expect(refused).rejects.toMatchObject({ code: 'VALIDATION_FAILED', status: 400 });
+    expect(String(await refused.catch((err: Rec) => err.userMessage))).toBe(milestoneRefusal(s));
+    expect(await verify.rows('crm_payment', { crm_billing_milestone: s.id })).toEqual([]);
+  });
+
+  // An invoice saved before its milestone moved to another account's contract:
+  // the user picks only the invoice, so the refusal names the invoice, and the
+  // milestone it brings, never the milestone alone as if the user had chosen it.
+  it('refuses an invoice whose milestone is now another account\'s, naming the invoice', async () => {
+    const s = await step(wayne);
+    const i = await invoice(wayne, { crm_billing_milestone: s.id });
+    await verify.hooks.run('crm_billing_milestone', 'update', { id: s.id, crm_contract: acme.id }, { as: admin });
+    expect((await row('crm_billing_milestone', s.id)).crm_account, 'fixture: the step moved to Acme').toBe(acme.crm_account);
+    expect((await row('crm_invoice', i.id)).crm_billing_milestone, 'fixture: the invoice still counts toward it').toBe(s.id);
+    const refused = insert('crm_payment', { crm_account: wayne.crm_account, crm_invoice: i.id, payment_date: '2026-10-26', amount: 1 });
+    await expect(refused).rejects.toMatchObject({ code: 'VALIDATION_FAILED', status: 400 });
+    expect(String(await refused.catch((err: Rec) => err.userMessage))).toBe(
+      `${i.invoice_number} counts toward ${s.name}, a payment plan of another account. Correct the invoice's payment plan, or choose another invoice.`,
+    );
+    expect(await verify.rows('crm_payment', { crm_invoice: i.id })).toEqual([]);
+  });
+
+  // A write that names a contract and no account: the contract gives the
+  // account, so the invoice of another account brings no order to refuse.
+  it('refuses another account\'s invoice under a contract alone by the invoice, not the order it carries', async () => {
+    const [globexInvoice] = await verify.rows('crm_invoice', { invoice_number: 'INV-01024' });
+    expect(globexInvoice?.crm_sales_order, 'fixture: the seeded Globex invoice carries its order').toBeTruthy();
+    const order = await row('crm_sales_order', globexInvoice!.crm_sales_order);
+    const refused = insert('crm_payment', { crm_contract: acme.id, crm_invoice: globexInvoice!.id, payment_date: '2026-10-26', amount: 1 });
+    await expect(refused).rejects.toMatchObject({ code: 'VALIDATION_FAILED', status: 400 });
+    const message = String(await refused.catch((err: Rec) => err.userMessage));
+    expect(message).toBe(invoiceRefusal(globexInvoice!));
+    expect(message).not.toContain(String(order.order_number));
+  });
+
+  it('refuses moving a payment to another account while it keeps its invoice or its step', async () => {
+    const s = await step(wayne);
+    const i = await insert('crm_invoice', { invoice_number: `INV-MOVE-${++k}`, crm_account: wayne.crm_account, issue_date: '2026-10-01', due_date: '2026-10-31', amount: 50 });
+    const paid = await insert('crm_payment', { crm_account: wayne.crm_account, crm_invoice: i.id, payment_date: '2026-10-02', amount: 5 });
+    const moved = verify.hooks.run('crm_payment', 'update', { id: paid.id, crm_account: acme.crm_account }, { as: admin });
+    await expect(moved).rejects.toMatchObject({ code: 'VALIDATION_FAILED', status: 400 });
+    expect(String(await moved.catch((err: Rec) => err.userMessage))).toBe(invoiceRefusal(i));
+    const keptPaid = await row('crm_payment', paid.id);
+    expect(keptPaid.crm_account).toBe(wayne.crm_account);
+    expect(keptPaid.crm_invoice).toBe(i.id);
+
+    // The step gave the advance Wayne's contract, which would answer first;
+    // with it taken off, the step is what ties the advance to its account.
+    const advance = await insert('crm_payment', { crm_account: wayne.crm_account, crm_billing_milestone: s.id, payment_date: '2026-10-02', amount: 7 });
+    await verify.hooks.run('crm_payment', 'update', { id: advance.id, crm_contract: null }, { as: admin });
+    expect((await row('crm_payment', advance.id)).crm_contract ?? null).toBeNull();
+    const stepMoved = verify.hooks.run('crm_payment', 'update', { id: advance.id, crm_account: acme.crm_account }, { as: admin });
+    await expect(stepMoved).rejects.toMatchObject({ code: 'VALIDATION_FAILED', status: 400 });
+    expect(String(await stepMoved.catch((err: Rec) => err.userMessage))).toBe(milestoneRefusal(s));
+    const keptAdvance = await row('crm_payment', advance.id);
+    expect(keptAdvance.crm_account).toBe(wayne.crm_account);
+    expect(keptAdvance.crm_billing_milestone).toBe(s.id);
+    expect(Number((await row('crm_billing_milestone', s.id)).received_amount)).toBe(7);
+  });
+
+  it('control: an edit that touches neither the account, the invoice nor the step is not judged', async () => {
+    const s = await step(wayne);
+    const p = await insert('crm_payment', { crm_account: wayne.crm_account, crm_billing_milestone: s.id, payment_date: '2026-10-26', amount: 10 });
+    await verify.hooks.run('crm_payment', 'update', { id: p.id, amount: 20 }, { as: admin });
+    const rp = await row('crm_payment', p.id);
+    expect(Number(rp.amount)).toBe(20);
+    expect(rp.crm_account).toBe(wayne.crm_account);
+    expect(rp.crm_billing_milestone).toBe(s.id);
+    expect(Number((await row('crm_billing_milestone', s.id)).received_amount)).toBe(20);
   });
 });
 
@@ -242,7 +479,7 @@ describe('who writes what (#2462: read on the master is the master-side question
     own = await insert('crm_contract', {
       crm_account: account.id, crm_contact: contact.id, status: 'activated',
       signed_copy: await committedFile(verify, String(account.created_by)),
-      contract_term_months: 12, start_date: '2026-01-01', end_date: '2026-12-31', contract_value: 50000,
+      name: 'Fixture Contract', contract_term_months: 12, start_date: '2026-01-01', end_date: '2026-12-31', contract_value: 50000,
     });
   }, 120_000);
 
@@ -328,7 +565,7 @@ describe('who reads and writes after the move to the account (hotcrm#2557)', () 
       return insert('crm_contract', {
         crm_account: account.id, crm_contact: contact.id, status: 'activated',
         signed_copy: await committedFile(verify, String(account.created_by)),
-        contract_term_months: 12, start_date: '2026-01-01', end_date: '2026-12-31', contract_value: 1000,
+        name: 'Fixture Contract', contract_term_months: 12, start_date: '2026-01-01', end_date: '2026-12-31', contract_value: 1000,
       });
     };
     mine = await make('Mine', rep2.id);

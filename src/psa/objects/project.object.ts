@@ -31,7 +31,13 @@ import { BUDGET_STATUS_OPTIONS, PROJECT_BILLING_TYPE_OPTIONS, PROJECT_KIND_OPTIO
  *     `gross_margin` and `gross_margin_percent` are formulas over those.
  *
  * Amounts are in the organization's currency, as every amount in HotCRM is.
- * A summary is drawn as a bare number on 18.4.0 (objectstack#33659).
+ * A summary over a `Field.currency` says so with `currencyMode: 'dynamic'`
+ * (hotcrm#2569). `approved_budget`, `actual_labor_cost` and
+ * `billable_labor_amount` total other summaries, which the platform does not
+ * yet let declare a currency, so they read as bare numbers until
+ * objectstack#39070 ships (docs/developers/number-formats.md).
+ * `budget_consumed_percent` and `gross_margin_percent` are `percent` formulas
+ * in percentage points, as `percent_complete` is.
  *
  * `approved_budget` is the baseline budget version's total (hotcrm#2547):
  * the budget is planned in versions (`project_budget.object.ts`), version 1 is
@@ -49,6 +55,10 @@ export const Project = ObjectSchema.create({
   label: 'Project',
   pluralLabel: 'Projects',
   icon: 'briefcase',
+  color: 'teal',
+  // The record header draws one button (#2720 item 3): Prepare Billing
+  // (hotcrm#2621), shown only to the people who may bill the project.
+  actionLayout: { record: { pinned: ['prepare_billing'] } },
   description: 'A customer engagement the delivery team runs, with its staffing, time, expenses, cost and margin',
 
   sharingModel: 'private',
@@ -215,6 +225,7 @@ export const Project = ObjectSchema.create({
       group: 'financials',
       scale: 2,
       readonly: true,
+      currencyConfig: { currencyMode: 'dynamic' },
       summaryOperations: {
         object: 'crm_expense',
         field: 'amount',
@@ -243,6 +254,7 @@ export const Project = ObjectSchema.create({
       group: 'financials',
       scale: 2,
       readonly: true,
+      currencyConfig: { currencyMode: 'dynamic' },
       summaryOperations: {
         object: 'crm_expense',
         field: 'amount',
@@ -261,6 +273,70 @@ export const Project = ObjectSchema.create({
       description: 'Approved billable hours at their bill rate, plus approved billable expenses. Order to Cash invoices it.',
     }),
 
+    // What Prepare Billing has put on payment plan steps (hotcrm#2622, phase 3
+    // step 3b): the rows stamped Billed On, read one hop from the project, each
+    // under the same terms its Approved to Bill half reads them, so Billed is
+    // always a part of Approved to Bill. No stored flag was needed: the
+    // filter reads the Billed On lookup itself. ⛔ Not a summary over the plan
+    // steps: that figure would be a summary of Order to Cash's step, which a
+    // person may edit and which leaves with Order to Cash; the stamped rows are
+    // this module's and stay readable while Order to Cash is off.
+    billed_labor_amount: Field.summary({
+      label: 'Billed Labor',
+      group: 'financials',
+      scale: 2,
+      readonly: true,
+      currencyConfig: { currencyMode: 'dynamic' },
+      summaryOperations: {
+        object: 'crm_time_entry',
+        field: 'bill_amount',
+        function: 'sum',
+        relationshipField: 'crm_project',
+        filter: { is_billable: true, crm_billing_milestone: { $null: false } },
+      },
+    }),
+
+    billed_expense_amount: Field.summary({
+      label: 'Billed Expenses',
+      group: 'financials',
+      scale: 2,
+      readonly: true,
+      currencyConfig: { currencyMode: 'dynamic' },
+      summaryOperations: {
+        object: 'crm_expense',
+        field: 'amount',
+        function: 'sum',
+        relationshipField: 'crm_project',
+        filter: { status: 'approved', is_billable: true, crm_billing_milestone: { $null: false } },
+      },
+    }),
+
+    billed_amount: Field.formula({
+      label: 'Billed',
+      group: 'financials',
+      returnType: 'currency',
+      scale: 2,
+      expression: F`coalesce(record.billed_labor_amount, 0) + coalesce(record.billed_expense_amount, 0)`,
+      description: 'The part of Approved to Bill that Prepare Billing has put on payment plan steps. Invoices and payments are recorded on each step.',
+    }),
+
+    // Approved to Bill minus Billed. Stored, not a formula, so a query can
+    // filter and sort on it (the Projects Overview's Billing by Project table
+    // keeps the projects with something left to bill): the engine computes it
+    // from the row each write stores, and the summaries it reads are written
+    // to this row whenever a timesheet, an entry or an expense moves them.
+    // ⛔ No list view filters or sorts on it: it is hidden from
+    // `project_member`, and a view that queries a masked field breaks for its
+    // holders (`test/authorization-coverage.test.ts`), so the maintainer ruled
+    // the list view out on PR #2933 (Q3 E).
+    unbilled_amount: Field.currency({
+      label: 'Not Yet Billed',
+      group: 'financials',
+      readonly: true,
+      expression: F`coalesce(record.billable_labor_amount, 0) + coalesce(record.billable_expense_amount, 0) - coalesce(record.billed_labor_amount, 0) - coalesce(record.billed_expense_amount, 0)`,
+      description: 'Approved to Bill minus Billed: the approved billable time and expenses the next Prepare Billing can take.',
+    }),
+
     actual_cost: Field.formula({
       label: 'Actual Cost',
       group: 'financials',
@@ -277,10 +353,18 @@ export const Project = ObjectSchema.create({
       expression: F`coalesce(record.approved_budget, 0) - coalesce(record.actual_labor_cost, 0) - coalesce(record.actual_expense_cost, 0)`,
     }),
 
+    // A share, so a `percent` formula (hotcrm#2569), in percentage points: the
+    // expression keeps `* 100` and `max: 100` is the platform's statement that
+    // the value is points, not a fraction (`percentScaleOf`, max above 1), so
+    // the API reads 14.5 and the field `14.5%` (maintainer ruling B on #2910).
+    // A formula is never written, so `max` bounds nothing: an overspent budget
+    // reads above 100. `project.hook.ts` works out the same share itself for
+    // Budget Status and does not read this.
     budget_consumed_percent: Field.formula({
       label: 'Budget Used %',
       group: 'financials',
-      returnType: 'number',
+      returnType: 'percent',
+      max: 100,
       scale: 1,
       expression: F`coalesce(record.approved_budget, 0) > 0 ? (coalesce(record.actual_labor_cost, 0) + coalesce(record.actual_expense_cost, 0)) * 100 / record.approved_budget : null`,
     }),
@@ -317,11 +401,16 @@ export const Project = ObjectSchema.create({
       expression: F`coalesce(record.planned_revenue, 0) - coalesce(record.actual_labor_cost, 0) - coalesce(record.actual_expense_cost, 0)`,
     }),
 
+    // Percentage points like Budget Used % (`max: 100` says so, and bounds
+    // nothing on a formula). A rate, not progress, and it goes below zero on a
+    // loss: the plain face, with no progress bar (hotcrm#2569).
     gross_margin_percent: Field.formula({
       label: 'Gross Margin %',
       group: 'financials',
-      returnType: 'number',
+      returnType: 'percent',
+      max: 100,
       scale: 1,
+      percentDisplay: 'plain',
       expression: F`coalesce(record.planned_revenue, 0) > 0 ? (record.planned_revenue - coalesce(record.actual_labor_cost, 0) - coalesce(record.actual_expense_cost, 0)) * 100 / record.planned_revenue : null`,
     }),
 
@@ -364,6 +453,10 @@ export const Project = ObjectSchema.create({
       message:
         'This status change is not allowed. A project moves Draft → In Approval → Approved → Active → Completed → Closed; Active and On Hold switch back and forth, a rejected project goes back to Draft, and an open project can be Cancelled.',
       field: 'status',
+      // Protocol 19 asks for an entry contract (`state-machine-no-initial-states`). Every state is listed: a
+      // record (an import or an integration included) may still be created in any of them, as on 18.6.
+      // Narrowing this to the first state is a product decision of its own, not part of the upgrade.
+      initialStates: ['draft', 'in_approval', 'approved', 'rejected', 'active', 'on_hold', 'completed', 'closed', 'cancelled'],
       transitions: {
         draft: ['in_approval', 'cancelled'],
         in_approval: ['approved', 'rejected', 'draft', 'cancelled'],

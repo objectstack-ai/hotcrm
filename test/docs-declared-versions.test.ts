@@ -377,6 +377,13 @@ describe('the docs print the version the manifest declares (#612)', () => {
  * ^17.0.0-rc.1, objectstack.manifest.json declares ^17.0.0-rc.3`; the other two
  * rules were already green, so the failure named the one file that was wrong.
  */
+/*
+ * No recorded lag: the declared range is the installed spec again. #2860
+ * recorded `^19.0.0-next.2` beside 19.0.0-next.3 (runtimes labelled next.2);
+ * #2943 moved the range to `^19.0.0-next.5` with the pin (maintainer, PR
+ * #2948), so every pair is held to the equality below.
+ */
+
 describe('one protocol version, declared in three files (#728)', () => {
   const TEMPLATE = 'objectstack.manifest.json';
 

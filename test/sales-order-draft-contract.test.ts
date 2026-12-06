@@ -2,10 +2,10 @@
 
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
-import { ExpressionEngine } from '@objectstack/formula';
+import { ExpressionEngine, templateEngine } from '@objectstack/formula';
 import { DraftContractAction } from '../src/sales/actions/sales_order.actions';
 import { QuoteAcceptedContractDraftFlow } from '../src/revenue/flows/quote-accepted-contract-draft.flow';
-import { SalesOrderDraftContractWriteFlow } from '../src/sales/flows/sales-order-draft-contract.flow';
+import { SalesOrderDraftContractFlow, SalesOrderDraftContractWriteFlow } from '../src/sales/flows/sales-order-draft-contract.flow';
 import { CONTRACT_DRAFT_NODE_IDS, DRAFT_CONTRACT_DEFAULTS } from '../src/sales/flows/_contract-draft';
 import {
   hotcrmStack, signUpPerson, switchFlow, notificationsTo, today, committedFile, type Person,
@@ -23,6 +23,10 @@ type Rec = Record<string, any>;
  * order an accepted quote created, through the flow door the action uses. The
  * contract is compared field for field with the one the automatic draft makes
  * when an administrator switches `quote_accepted_contract_draft` on.
+ *
+ * A cancelled order gets no contract (hotcrm#2756): the button is not offered
+ * on it, and the flow refuses it with nothing written. Only Cancelled is
+ * closed: Draft, Confirmed and Completed orders are offered the button.
  */
 
 let verify: VerifyStack;
@@ -85,6 +89,17 @@ const offered = (record: Rec): boolean => {
 const draftContract = (orderId: string) =>
   verify.flows.run(DraftContractAction.target as string, { recordId: orderId, objectName: 'crm_sales_order' }, { as: rep.token }) as Promise<Rec>;
 
+/** Move `orderId` one step of the order machine as the rep, through the action door the console posts to. */
+const move = (action: 'confirm_sales_order' | 'cancel_sales_order', orderId: string) =>
+  verify.actions.run('crm_sales_order', action, { as: rep.token, recordId: orderId });
+
+/** The sentence a refusal node answers with, as the flow declares it. */
+const refusalOf = (node: string): string => {
+  const end = (SalesOrderDraftContractFlow.nodes as Rec[]).find((x) => x.id === node);
+  if (!end) throw new Error(`sales_order_draft_contract has no ${node} node`);
+  return String(end.config.message);
+};
+
 /** `iso` plus `months` calendar months, on the UTC calendar. */
 const monthsOn = (iso: string, months: number): string => {
   const d = new Date(`${iso}T00:00:00Z`);
@@ -137,6 +152,11 @@ describe('Draft Contract drafts the order\'s contract and names it on the order'
     expect(contract.description).toBe(`Drafted from order ${fixture.order.order_number} - ${fixture.order.name}`);
   });
 
+  it('is titled with the order\'s name, the accepted quote\'s (hotcrm#2746)', () => {
+    expect(fixture.order.name).toBe(fixture.quote.name);
+    expect(contract.name).toBe(fixture.order.name);
+  });
+
   it('tells the rep once, as every drafted contract does', async () => {
     await vi.waitFor(async () => {
       const notices = (await notificationsTo(verify, rep.id, 'contract_drafted'))
@@ -152,6 +172,32 @@ describe('Draft Contract drafts the order\'s contract and names it on the order'
     expect(again.status).toBe('refused');
     expect(await verify.rows('crm_contract', { crm_opportunity: fixture.opportunity })).toHaveLength(1);
   });
+});
+
+describe('asks first, and says the contract exists once drafted (hotcrm#2914)', () => {
+  it('asks before drafting, naming the order and where the amount comes from', () => {
+    // The console's action runner shows `confirmText` before it starts the
+    // flow; Cancel starts no run, so nothing reaches the door unconfirmed.
+    const ask = templateEngine.evaluate<string>({ dialect: 'template', source: String(DraftContractAction.confirmText) } as never, {
+      record: { order_number: 'SO-0042' },
+    } as never);
+    expect(ask.ok, `draft_contract.confirmText did not render: ${JSON.stringify(ask)}`).toBe(true);
+    expect((ask as Rec).value).toBe('Draft a contract from order SO-0042? Its amount is taken from the order total.');
+  });
+
+  it('the result screen says the contract was created, and opens it from one link', async () => {
+    const { order } = await acceptedQuote();
+    const run = await draftContract(order.id);
+    expect(run.status, `the run: ${JSON.stringify(run.error ?? run.status)}`).toBe('paused');
+    const [contract] = await verify.rows('crm_contract', { crm_sales_order: order.id });
+    expect(contract, 'Draft Contract drafted nothing').toBeTruthy();
+    expect(run.screen?.title).toBe('Contract Created');
+    expect(String(run.screen?.description)).toContain('closing this window does not undo it');
+    const link = ((run.screen?.fields ?? []) as Rec[]).find((f) => f.name === 'contractLink');
+    expect(link, 'the result screen carries no contract link').toMatchObject({
+      label: 'Open Contract', type: 'record_link', reference: 'crm_contract', defaultValue: contract!.id,
+    });
+  }, 60_000);
 });
 
 describe('the same contract the automatic draft drafts', () => {
@@ -185,11 +231,63 @@ describe('the same contract the automatic draft drafts', () => {
       .filter((node) => node.type === 'create_record' && node.config.objectName === 'crm_contract')
       .map((node) => [node.id, Object.keys(node.config.fields).sort()]));
     expect(Object.keys(drafts(QuoteAcceptedContractDraftFlow))).toEqual(CONTRACT_DRAFT_NODE_IDS);
-    expect(drafts(SalesOrderDraftContractWriteFlow)).toEqual(drafts(QuoteAcceptedContractDraftFlow));
+    // The order's draft adds two keys of its own (hotcrm#2804): it is an order
+    // contract, naming the order it came from. The quote's draft has no order.
+    const fromQuote = drafts(QuoteAcceptedContractDraftFlow);
+    expect(drafts(SalesOrderDraftContractWriteFlow)).toEqual(Object.fromEntries(Object.entries(fromQuote)
+      .map(([id, keys]) => [id, [...(keys as string[]), 'contract_form', 'crm_sales_order'].sort()])));
   });
 });
 
+describe('the offer follows the order\'s status', () => {
+  it.each([
+    ['draft', true],
+    ['confirmed', true],
+    ['completed', true],
+    ['cancelled', false],
+  ] as const)('a %s order that names no contract: offered is %s', (status, expected) => {
+    expect(offered({ status })).toBe(expected);
+  });
+
+  it('is withheld before the record has loaded', () => {
+    expect(offered({})).toBe(false);
+  });
+
+  it('a confirmed order still drafts its contract', async () => {
+    const { order, opportunity } = await acceptedQuote();
+    await move('confirm_sales_order', order.id);
+    const [confirmed] = await verify.rows('crm_sales_order', { id: order.id });
+    expect(confirmed!.status).toBe('confirmed');
+    expect(offered(confirmed!)).toBe(true);
+    const run = await draftContract(order.id);
+    expect(run.status, `the run: ${JSON.stringify(run.error ?? run.status)}`).toBe('paused');
+    const [contract] = await verify.rows('crm_contract', { crm_opportunity: opportunity });
+    expect(contract, 'Draft Contract drafted nothing on a confirmed order').toBeTruthy();
+    expect((await verify.rows('crm_sales_order', { id: order.id }))[0]!.crm_contract).toBe(contract!.id);
+  }, 60_000);
+});
+
 describe('refused, with nothing drafted', () => {
+  it('a cancelled order: no button, and the door refuses with the order left as it was', async () => {
+    // The order has a contact and names no contract: but for its status it
+    // would draft, so the refusal can only be the cancelled one.
+    const { order, opportunity } = await acceptedQuote();
+    await move('cancel_sales_order', order.id);
+    const [cancelled] = await verify.rows('crm_sales_order', { id: order.id });
+    expect(cancelled!.status).toBe('cancelled');
+    expect(cancelled!.crm_contact, 'the fixture order has no contact').toBeTruthy();
+    expect(offered(cancelled!)).toBe(false);
+
+    const run = await draftContract(order.id);
+    expect(run.status).toBe('refused');
+    expect(run.refusalMessage).toBe(refusalOf('refuse_cancelled'));
+    expect(String(run.refusalMessage)).toContain('No contract was drafted');
+    expect(await verify.rows('crm_contract', { crm_opportunity: opportunity })).toHaveLength(0);
+    const [after] = await verify.rows('crm_sales_order', { id: order.id });
+    expect(after!.crm_contract ?? null).toBeNull();
+    expect(after!.status).toBe('cancelled');
+  }, 60_000);
+
   it('an order with no contact: a contract names its primary contact', async () => {
     const { order, opportunity } = await acceptedQuote();
     await verify.hooks.run('crm_sales_order', 'update', { id: order.id, crm_contact: null }, { as: rep.token });
@@ -201,8 +299,10 @@ describe('refused, with nothing drafted', () => {
   it('an order under a framework contract just names that contract: no button, and the door refuses', async () => {
     const { order, opportunity } = await acceptedQuote();
     const [framework] = await verify.seed('crm_contract', [{
-      crm_account: order.crm_account, crm_contact: order.crm_contact, contract_type: 'msa', status: 'draft', contract_value: 250_000,
-      contract_term_months: 24, start_date: today(), end_date: monthsOn(today(), 24), owner_id: rep.id,
+      // Activated: a person links an order only to an Activated multi-order contract (hotcrm#2917).
+      crm_account: order.crm_account, crm_contact: order.crm_contact, contract_type: 'msa', status: 'activated', contract_form: 'framework',
+      signed_copy: await committedFile(verify, rep.id), contract_value: 250_000,
+      name: 'Fixture Contract', contract_term_months: 24, start_date: today(), end_date: monthsOn(today(), 24), owner_id: rep.id,
     }]);
     await verify.hooks.run('crm_sales_order', 'update', { id: order.id, crm_contract: framework!.id }, { as: rep.token });
     const [stored] = await verify.rows('crm_sales_order', { id: order.id });

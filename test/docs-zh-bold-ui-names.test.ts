@@ -220,11 +220,9 @@ const labelsOf = (cls: Cls): Set<string> =>
 const HANT: Record<string, string> = {
   'apps.crm_psa.label': '項目交付',
   'objects.crm_account._actions.log_call.label': '記錄通話',
-  'objects.crm_account._views.all_accounts.label': '全部客戶',
   'objects.crm_account.fields.approval_status.label': '審批狀態',
   'objects.crm_account.fields.approval_status.options.pending': '待審批',
   'objects.crm_account.fields.tier.label': '客戶分層',
-  'objects.crm_contact.fields.is_primary.label': '主要聯絡人',
   'objects.crm_knowledge_article.fields.related_to_case.label': '來源工單',
   'objects.crm_knowledge_article.label': '知識文章',
   'objects.crm_lead._actions.convert_lead.label': '轉化線索',

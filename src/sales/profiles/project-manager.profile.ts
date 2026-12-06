@@ -1,6 +1,8 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
+import { O2C_ACCOUNT_FIGURE_FIELDS } from './_o2c-figures';
 import { privateOpportunityPolicy } from './_private-opportunity';
+import { PSA_BILLING_FIELDS } from './_psa-grants';
 import { EXPENSE_OWN, EXPENSE_REPORT_OWN, EXPENSE_REQUEST_LINE_EDIT, EXPENSE_STANDARD_READ } from './_expense-grants';
 
 /**
@@ -12,9 +14,10 @@ import { EXPENSE_OWN, EXPENSE_REPORT_OWN, EXPENSE_REQUEST_LINE_EDIT, EXPENSE_STA
  * It lives in the APP package although its grants are on module objects:
  * permission sets stay whole here (ADR-0130 addendum, 2026-09-02).
  *
- *   - `crm_project` — create, read and edit; no View All. A manager reaches
- *     the projects they own, the ones they manage (edit, by the
- *     `project_manager_edit` rule) and the ones they are staffed on (read).
+ *   - `crm_project` — create, read, edit and transfer (Change Owner, #2697);
+ *     no View All. A manager reaches the projects they own, the ones they
+ *     manage (edit, by the `project_manager_edit` rule) and the ones they are
+ *     staffed on (read), and hands over the ones they may edit.
  *     ⛔ No delete: a project with booked hours is closed or cancelled.
  *   - `crm_project_member` — full: staffing is the manager's. A child of the
  *     project, so it needs edit on the project, which the rule above gives.
@@ -29,7 +32,10 @@ import { EXPENSE_OWN, EXPENSE_REPORT_OWN, EXPENSE_REQUEST_LINE_EDIT, EXPENSE_STA
  *     `*_approver_edit` rules).
  *   - `crm_rate_card` — read, cost included: a manager staffs at a rate.
  *   - `crm_account`, `crm_opportunity`, `crm_contract` — read, every record:
- *     a project is opened for any customer, from any deal or contract.
+ *     a project is opened for any customer, from any deal or contract. The
+ *     account's Order to Cash totals, which `crm_user` hides, are field rows
+ *     of this set: since protocol 19 View All casts no field vote
+ *     (hotcrm#2820, ruling 1 A).
  *   - `crm_sales_order`, `crm_sales_order_line` — read (hotcrm#2561): a
  *     project may name the order it delivers, so the manager picks it and
  *     reads what was sold. Every order, as every contract; the lines open with
@@ -45,7 +51,7 @@ export const ProjectManagerProfile = {
   // silence, so disabling the module drops it (objectstack#33648).
   tabPermissions: { crm_service: 'hidden' as const, crm_marketing: 'hidden' as const, crm_o2c: 'hidden' as const },
   objects: {
-    crm_project:        { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: false, viewAllRecords: false, modifyAllRecords: false, readScope: 'own' as const },
+    crm_project:        { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: false, viewAllRecords: false, modifyAllRecords: false, allowTransfer: true, readScope: 'own' as const },
     crm_project_member: { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  viewAllRecords: false, modifyAllRecords: false },
     crm_project_task:   { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  viewAllRecords: false, modifyAllRecords: false },
     crm_project_budget:      { allowCreate: true, allowRead: true, allowEdit: true, allowDelete: true, viewAllRecords: false, modifyAllRecords: false },
@@ -74,6 +80,14 @@ export const ProjectManagerProfile = {
     sys_attachment:     { allowCreate: true,  allowRead: true, allowEdit: false, allowDelete: true,  viewAllRecords: false, modifyAllRecords: false },
     sys_comment:        { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  viewAllRecords: false, modifyAllRecords: false },
     sys_activity:       { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
+  },
+  fields: {
+    // Ruling C on hotcrm#2557 names this set a reader of the account's totals.
+    ...O2C_ACCOUNT_FIGURE_FIELDS,
+    // The project's billing block (hotcrm#2622): this set bills (Prepare
+    // Billing), so its holder reads Billed and Not Yet Billed even while also
+    // holding `project_member`, which hides them (the #2820 two-role rule).
+    ...PSA_BILLING_FIELDS,
   },
   // ADR-0058: this set reads opportunities org-wide, so it carries the
   // private-deal row filter with it (`_private-opportunity.ts`, hotcrm#2489):

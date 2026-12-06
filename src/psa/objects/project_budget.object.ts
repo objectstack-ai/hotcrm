@@ -45,6 +45,7 @@ export const ProjectBudget = ObjectSchema.create({
   label: 'Project Budget',
   pluralLabel: 'Project Budgets',
   icon: 'wallet',
+  color: 'teal',
   description: 'One version of a project\'s budget: its lines, its total and its approval. The approved one is the baseline.',
 
   sharingModel: 'controlled_by_parent',
@@ -123,6 +124,7 @@ export const ProjectBudget = ObjectSchema.create({
       group: 'totals',
       scale: 2,
       readonly: true,
+      currencyConfig: { currencyMode: 'dynamic' },
       summaryOperations: { object: 'crm_project_budget_line', field: 'amount', function: 'sum', relationshipField: 'crm_project_budget' },
     }),
 
@@ -131,6 +133,7 @@ export const ProjectBudget = ObjectSchema.create({
       group: 'totals',
       scale: 2,
       readonly: true,
+      currencyConfig: { currencyMode: 'dynamic' },
       summaryOperations: {
         object: 'crm_project_budget_line',
         field: 'amount',
@@ -164,6 +167,10 @@ export const ProjectBudget = ObjectSchema.create({
       severity: 'error',
       message: 'This status change is not allowed. A budget version moves Draft → In Approval → Approved or Rejected; a rejected one goes back to Draft, and an approved one is Superseded when a later version is approved.',
       field: 'status',
+      // Protocol 19 asks for an entry contract (`state-machine-no-initial-states`). Every state is listed: a
+      // record (an import or an integration included) may still be created in any of them, as on 18.6.
+      // Narrowing this to the first state is a product decision of its own, not part of the upgrade.
+      initialStates: ['draft', 'in_approval', 'approved', 'rejected', 'superseded'],
       transitions: {
         draft: ['in_approval'],
         in_approval: ['approved', 'rejected', 'draft'],

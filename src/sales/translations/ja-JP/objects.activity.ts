@@ -75,7 +75,10 @@ export const activity: Record<string, ObjectTranslationData> = {
       recurrence_end_date: { label: '繰り返し終了日' },
       is_completed: { label: '完了済' },
       is_overdue: { label: '期限超過' },
-      progress_percent: { label: '進捗（%）' },
+      progress_percent: {
+        label: '進捗（%）',
+        help: 'このタスクの進み具合。完了のタスクは常に 100、未着手のタスクは常に 0 で、その間は入力した値になります。完了したタスクを再開すると 0 に戻ります。',
+      },
     },
     _views: {
       all_tasks: { label: '全タスク' },
@@ -94,10 +97,6 @@ export const activity: Record<string, ObjectTranslationData> = {
       recurrence: { label: '繰り返し' },
       effort: { label: '進捗・工数' },
       system: { label: 'システム' },
-      // task.view.ts のフォームセクション名 (#1100)
-      task: { label: 'タスク' },
-      related_records: { label: '関連レコード' },
-      recurrence_and_effort: { label: '繰り返しと工数' },
     },
     _actions: {
       complete_task: {
@@ -161,9 +160,6 @@ export const activity: Record<string, ObjectTranslationData> = {
       schedule: { label: 'スケジュール' },
       related: { label: '関連レコード' },
       outcome: { label: '実施結果' },
-      // event.view.ts のフォームセクション名 (#1100)
-      event: { label: 'イベント' },
-      related_records: { label: '関連レコード' },
     },
   },
   crm_event_attendee: {

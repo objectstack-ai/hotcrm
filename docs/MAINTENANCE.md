@@ -18,7 +18,7 @@ management surface. Know which file owns which fact:
 | --- | --- |
 | Conventions for humans + AI agents | [`AGENTS.md`](../AGENTS.md) |
 | Customer requirements → product disposition | [`docs/requirements/`](requirements/README.md) |
-| App identity (id, namespace, version) | the package manifests — [`src/sales/index.ts`](../src/sales/index.ts) (the app, the artifact's identity) and [`src/service/index.ts`](../src/service/index.ts) (the service module) — + [`objectstack.manifest.json`](../objectstack.manifest.json) |
+| App identity (id, namespace, version) | the seven package manifests — [`src/sales/index.ts`](../src/sales/index.ts) (the app, the artifact's identity) and one `src/<module>/index.ts` per module (`service`, `revenue`, `marketing`, `o2c`, `expense`, `psa`), listed in [`objectstack.config.ts`](../objectstack.config.ts) — + [`objectstack.manifest.json`](../objectstack.manifest.json) |
 | What metadata exists (live counts) | [`docs/STATUS.md`](STATUS.md) — regenerated from `pnpm validate` |
 | How it ships | [`docs/RELEASE_STRATEGY.md`](RELEASE_STRATEGY.md) |
 | What changed, per release | [`CHANGELOG.md`](../CHANGELOG.md) + `.changeset/` |
@@ -55,11 +55,17 @@ can silently invalidate existing metadata or **seed data** (see §4). Treat ever
 1. Bump all `@objectstack/*` deps in [`package.json`](../package.json) together —
    they are released in lockstep, so keep them on one version line.
 2. Update `engines.protocol` in [`objectstack.manifest.json`](../objectstack.manifest.json)
-   to match the installed `@objectstack/spec` (e.g. `^18.6.0`; the template manifest
+   to match the installed `@objectstack/spec` (e.g. `^19.0.0-next.5`; the template manifest
    carries no `specVersion` since 18.4.0, ADR-0049), and the same
-   range declared in every package manifest
+   range declared in all seven package manifests
    ([`src/sales/index.ts`](../src/sales/index.ts),
-   [`src/service/index.ts`](../src/service/index.ts)) and the manifest to the
+   [`src/service/index.ts`](../src/service/index.ts),
+   [`src/revenue/index.ts`](../src/revenue/index.ts),
+   [`src/marketing/index.ts`](../src/marketing/index.ts),
+   [`src/o2c/index.ts`](../src/o2c/index.ts),
+   [`src/expense/index.ts`](../src/expense/index.ts),
+   [`src/psa/index.ts`](../src/psa/index.ts); the list of packages is
+   [`objectstack.config.ts`](../objectstack.config.ts)) and the manifest to the
    new protocol major (ADR-0087; the runtime refuses to load the app under a
    protocol major outside this range).
 3. `pnpm install`.
@@ -113,18 +119,25 @@ install — no seed data populates a media field — but an in-place upgrade nee
 both before strict validation is safe to enable.
 
 `17.0.0-rc.5` adds a third, `os migrate summary-nulls`, which recomputes
-roll-up `count` / `sum` columns left `NULL` by rows inserted before the
-create-time fix. **It does not apply to HotCRM**, and the reason is worth
-writing down rather than re-deriving on the next upgrade: the migration walks
-*platform* roll-up columns, which only exist on `master_detail` relationships,
-and this app declares none — every line-item and member object reaches its
-parent through a `lookup`. The four aggregates HotCRM does show
-(`crm_opportunity.amount`, `crm_quote` totals, the campaign metrics, the case
-activity stamp) are ordinary number fields written by the hooks in
-`src/*/objects/*.hook.ts`, so no platform code has ever seeded or recomputed
-them. Re-check this if a future change converts a line-item lookup to
-`master_detail` — the lint rule `relationship/line-item-should-be-master-detail`
-suggests exactly that on four fields today.
+roll-up `count` / `sum` columns left `NULL` on rows saved before the column
+existed or before the create-time fix. **It applies to HotCRM**: the app
+declares platform roll-up fields (`Field.summary(`) over child objects in
+the sales, revenue, Order to Cash, Expenses and Project Delivery packages, and
+`master_detail` relationships beside them — `git grep -n "Field.summary(" -- src`
+lists the roll-ups, `git grep -n "Field.masterDetail(" -- src` the relationships.
+The platform computes a roll-up when a child row is written, so a roll-up
+field that a release adds is empty on every parent saved before the upgrade
+until this command fills it.
+
+Run it — `os migrate summary-nulls` for the dry run, then with `--apply` —
+once after an in-place upgrade to any release whose upgrade notes name it
+(6.7.0 does: step 1 of its upgrade list in [`CHANGELOG.md`](../CHANGELOG.md)
+fills Order Amount and the order count on the contracts saved before it), and
+whenever a change of yours adds a `Field.summary(` to an object that already
+has rows. A fresh install does not need it. Some aggregates are still not
+platform roll-ups: `crm_opportunity.amount`, the `crm_quote` totals and the
+campaign metrics are ordinary number fields written by the hooks in
+`src/*/objects/*.hook.ts`, and this command neither seeds nor recomputes them.
 
 If a scan reports rows it cannot convert, the escape hatches downgrade the new
 enforcement to warnings while you fix the data. They are temporary, not a
@@ -326,6 +339,31 @@ the name (`line_item_product_title_backfill`, `src/revenue/objects/product.hook.
 To finish them in one go instead, run `scripts/backfill-line-product-title.ts`,
 which now compares each line against the product's name.
 
+### 3.6 Naming the contracts saved before Contract Name (#2746)
+
+A contract is titled by its **Contract Name** (`crm_contract.name`, required).
+A **fresh install needs nothing**: the demo contracts are seeded with names and
+every new contract must have one.
+
+An **in-place upgrade does**. The migration adds the column, nullable on
+purpose: on ObjectStack 18.6.0 adding a NOT NULL column to the existing
+contract table fails the contract's whole schema sync (measured on SQLite:
+`Cannot add a NOT NULL column with default value NULL`), which would leave
+contracts unwritable. So `required` holds every new write, and the rows written
+before it hold `NULL` until they are named. Until then their record header,
+lookup chips, approvals and notices fall back to the record id (a notice names
+the contract by its number alone), and they still save any edit that does not
+touch the name.
+
+`scripts/backfill-contract-names.ts` is the writer. It is report-only without
+`--apply`, touches only rows with no name, and is rerunnable. Each contract
+gets its source quote's name — the quote of an order that names the contract,
+else the one accepted quote of its opportunity — otherwise the account's name
+and its start date (`Acme Corporation 2026-11-24`). It writes `name` alone, so
+the status and every other field stay as they are; a contract whose stored
+term and dates already disagree is refused by `contract_validation` and is
+listed for a person to fix.
+
 ## 4. Seed-data staleness — the #1 HotCRM pitfall
 
 Stale seed data is the most common cause of "Studio shows a red
@@ -362,8 +400,9 @@ its seed for a while after that, and the script waits for the seed to finish
 (up to 180 s, `--seed-wait SECONDS`) before it hands anything over ([#2206]).
 
 That creates the non-admin demo users the table declares (`na.rep@` /
-`eu.rep@` / `sales.manager@` / `service.agent@` / `service.manager@objectos.ai`,
-all `demo1234`), assigns their positions, hands them the demo book by
+`eu.rep@` / `sales.manager@` / `service.agent@` / `service.manager@` /
+`finance.controller@` / `ar.accountant@objectos.ai`, all `demo1234`), assigns
+their positions, hands them the demo book by
 re-stamping `owner_id` on the routed objects (each seeded case goes to the
 service manager when it is escalated or critical, to the service agent otherwise), and re-evaluates every sharing
 rule so the already-seeded accounts materialise grants. It is idempotent,
@@ -380,6 +419,12 @@ eu.rep@objectos.ai sees 2 account(s) · countries: [DE, UK]
    object               total          na.rep          eu.rep   sales.manager
    crm_opportunity         23              16               5               2
 ```
+
+The two finance users (Finance Controller, Accounts Receivable) are there to
+show the Order to Cash screens as finance: each reads every invoice and payment
+and the account's Order to Cash figures, and the script checks, signed in as
+each, that invoices and payments answer them with rows. Neither owns any seeded
+record — finance does not own the routed book ([#2821]).
 
 Who exists and which positions they hold is a table —
 [`src/sales/sharing/demo-staffing.ts`](../src/sales/sharing/demo-staffing.ts). Adding a
@@ -417,14 +462,17 @@ Three things worth knowing before changing any of it:
 [#640]: https://github.com/objectstack-ai/hotcrm/issues/640
 [#1759]: https://github.com/objectstack-ai/hotcrm/issues/1759
 [#2206]: https://github.com/objectstack-ai/hotcrm/issues/2206
+[#2821]: https://github.com/objectstack-ai/hotcrm/issues/2821
 [objectstack#16549]: https://github.com/objectstack-ai/objectstack/issues/16549
 
 ## 5. Releasing
 
 HotCRM ships as **one** release artifact (`hotcrm` / `app.objectstack.hotcrm`)
-carrying the app package and its service module. `changeset version` writes
-`package.json` and `CHANGELOG.md`; the package manifests' `version`
-(`src/sales/index.ts`, `src/service/index.ts`) and the marketplace publish note
+carrying seven packages: the app package and six modules. `changeset version` writes
+`package.json` and `CHANGELOG.md`; the seven package manifests' `version`
+(`src/sales/index.ts`, `src/service/index.ts`, `src/revenue/index.ts`,
+`src/marketing/index.ts`, `src/o2c/index.ts`, `src/expense/index.ts`,
+`src/psa/index.ts`) and the marketplace publish note
 are matched to it by hand, and `pnpm verify` fails if a manifest drifts from
 `package.json`.
 

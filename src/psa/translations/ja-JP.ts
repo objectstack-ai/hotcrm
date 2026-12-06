@@ -8,6 +8,13 @@ import type { TranslationData } from '@objectstack/spec/system';
  * pack: `./index.ts`.
  */
 export const jaJP: TranslationData = {
+  // This package's name and description on Setup's package list (`packages.MANIFEST_ID`).
+  packages: {
+    'app.objectstack.hotcrm.psa': {
+      name: 'HotCRM プロジェクト納品',
+      description: 'HotCRM プロジェクト納品モジュール——プロジェクト、アサイン、工数、経費、納品利益率。',
+    },
+  },
   hooks: {
     timesheet_stamps: {
       refusals: {
@@ -37,7 +44,11 @@ export const jaJP: TranslationData = {
           reasons: {
             starts_as_draft: { message: '新しいプロジェクトは下書きから始まります。保存してから、ステータスを「承認中」にして承認に回してください。' },
             budget_required: { message: '承認に回す前に、プロジェクトの予算（版 1 とその明細）を追加してください。承認の対象はその予算です。' },
-            budget_incomplete: { message: '予算はまだ承認に回せません：{{problem}} 完成させてから、プロジェクトを承認に回してください。' },
+            budget_no_lines: { message: '予算はまだ承認に回せません：明細がありません。 完成させてから、プロジェクトを承認に回してください。' },
+            budget_labor_no_rate_card: { message: '予算はまだ承認に回せません：人件費の明細「{{line}}」に単価表が指定されていません。 完成させてから、プロジェクトを承認に回してください。' },
+            budget_labor_no_hours: { message: '予算はまだ承認に回せません：人件費の明細「{{line}}」に時間が入力されていません。 完成させてから、プロジェクトを承認に回してください。' },
+            budget_line_no_quantity: { message: '予算はまだ承認に回せません：明細「{{line}}」に数量が入力されていません。 完成させてから、プロジェクトを承認に回してください。' },
+            budget_total_zero: { message: '予算はまだ承認に回せません：合計がゼロです。 完成させてから、プロジェクトを承認に回してください。' },
           },
         },
         FORBIDDEN: {
@@ -73,7 +84,11 @@ export const jaJP: TranslationData = {
             starts_as_draft: { message: '新しい予算の版は下書きから始まります。保存して明細を追加してから、承認に回してください。' },
             with_project: { message: '版 1 はプロジェクトと一緒に承認されます。プロジェクトを承認に回すと、予算も一緒に回ります。' },
             reason_required: { message: '承認に回す前に、追加予算が必要な理由を「理由」に記入してください。' },
-            not_ready: { message: '予算はまだ承認に回せません：{{problem}} 完成させてから承認に回してください。' },
+            budget_no_lines: { message: '予算はまだ承認に回せません：明細がありません。 完成させてから承認に回してください。' },
+            budget_labor_no_rate_card: { message: '予算はまだ承認に回せません：人件費の明細「{{line}}」に単価表が指定されていません。 完成させてから承認に回してください。' },
+            budget_labor_no_hours: { message: '予算はまだ承認に回せません：人件費の明細「{{line}}」に時間が入力されていません。 完成させてから承認に回してください。' },
+            budget_line_no_quantity: { message: '予算はまだ承認に回せません：明細「{{line}}」に数量が入力されていません。 完成させてから承認に回してください。' },
+            budget_total_zero: { message: '予算はまだ承認に回せません：合計がゼロです。 完成させてから承認に回してください。' },
           },
         },
         FORBIDDEN: { message: '予算の版は、承認に回された後、承認者が受信トレイで承認または却下します。' },
@@ -192,6 +207,16 @@ export const jaJP: TranslationData = {
           label: '請求承認済み',
           help: '承認済みの請求対象工数を請求単価で計算し、承認済みの請求対象経費を加えた額です。「受注から入金まで」で請求します。',
         },
+        billed_labor_amount: { label: '請求計上済みの工数' },
+        billed_expense_amount: { label: '請求計上済みの経費' },
+        billed_amount: {
+          label: '請求計上済み',
+          help: '請求承認済みのうち、「請求を準備」が支払計画のステップに載せた部分です。請求書と入金は各ステップに記録します。',
+        },
+        unbilled_amount: {
+          label: '請求未計上',
+          help: '請求承認済みから請求計上済みを引いた額です。次の「請求を準備」で取り込める承認済みの請求対象工数と経費です。',
+        },
         actual_cost: { label: '実績コスト' },
         cost_variance: { label: '予算残' },
         budget_consumed_percent: { label: '予算消化率' },
@@ -231,6 +256,34 @@ export const jaJP: TranslationData = {
       _validations: {
         project_planned_dates: { message: '終了予定日は開始予定日以降にしてください。' },
         project_status_progression: { message: 'このステータス変更はできません。プロジェクトは 下書き → 承認中 → 承認済み → 進行中 → 完了 → クローズ と進みます。進行中と保留中は行き来でき、却下されたプロジェクトは下書きに戻り、未完了のプロジェクトはキャンセルできます。' },
+      },
+      // Prepare Billing (hotcrm#2621).
+      _actions: {
+        prepare_billing: {
+          label: '請求を準備',
+          description: '指定日までの承認済みで請求可能な工数と経費を、このプロジェクトの受注または契約の新しい入金計画に載せます。',
+          submitText: '準備',
+          successMessage: '{{ record.name }} の請求を準備しました：新しい入金計画に承認済みの請求可能な工数と経費が入っています。',
+          params: {
+            through_date: { label: '請求の締め日', helpText: 'この日までの日付の、承認済みで請求可能な工数と経費が請求されます。' },
+          },
+          refusals: {
+            FORBIDDEN: { message: '請求を準備できるのは、プロジェクトのプロジェクトマネージャー、プロジェクトディレクター、PMO、または管理者だけです。' },
+            RECORD_NOT_FOUND: { message: 'このプロジェクトはもう存在しません。' },
+            VALIDATION_FAILED: {
+              message: '何も請求されませんでした。',
+              reasons: {
+                no_date: { message: '請求の締め日を選んでください。' },
+                non_billable: { message: 'このプロジェクトは請求なしのため、請求されません。' },
+                no_source: { message: 'まずこのプロジェクトを受注または契約に紐づけてください：請求のステップはその受注または契約の入金計画に入ります。' },
+                o2c_off: { message: '「受注から入金」が無効になっているため、請求する入金計画がありません。管理者に有効化を依頼してください。' },
+                order_cancelled: { message: 'このプロジェクトの受注はキャンセルされているため、これ以上請求できません。プロジェクトを現在の受注に紐づけてから、もう一度請求を準備してください。' },
+                nothing_to_bill: { message: '{{through}} までに、まだ請求されていない承認済みで請求可能な工数や経費はありません。' },
+              },
+            },
+            CONFLICT: { message: '請求を準備できず、何も請求されませんでした：入金計画は残っておらず、工数や経費も請求済みになっていません。もう一度お試しください。' },
+          },
+        },
       },
     },
     crm_project_task: {
@@ -276,7 +329,7 @@ export const jaJP: TranslationData = {
         },
         percent_complete: {
           label: '進捗率',
-          help: 'このタスクの進み具合。完了にすると 100 になります。',
+          help: 'このタスクの進み具合。完了のタスクは常に 100、未着手のタスクは常に 0 で、その間は入力した値になります。完了から他のステータスに戻すと 0 に戻ります。',
         },
         actual_hours: { label: '実績工数' },
       },
@@ -542,6 +595,10 @@ export const jaJP: TranslationData = {
         cost_amount: { label: 'コスト' },
         bill_rate: { label: '請求単価（時間あたり）' },
         bill_amount: { label: '請求額' },
+        crm_billing_milestone: {
+          label: '請求先の入金計画',
+          help: 'この工数が請求された入金計画です。プロジェクトの「請求を準備」が入力します。',
+        },
       },
       _views: {
         all_time_entries: { label: 'すべての工数明細' },
@@ -553,15 +610,33 @@ export const jaJP: TranslationData = {
         rates: { label: 'コストと請求' },
       },
     },
+    // The Project field it contributes to Order to Cash's plan step (hotcrm#2621).
+    crm_billing_milestone: {
+      fields: {
+        crm_project: { label: 'プロジェクト', help: 'このステップが請求するプロジェクトです。「請求を準備」が作るステップには自動で入ります。' },
+      },
+    },
     // The Project field it contributes to the expense module's objects (hotcrm#2556, hotcrm#2581).
     crm_expense: {
       fields: {
         crm_project: { label: 'プロジェクト' },
+        crm_billing_milestone: { label: '請求先の入金計画', help: 'この経費が請求された入金計画です。プロジェクトの「請求を準備」が入力します。' },
       },
     },
     crm_expense_report: {
       fields: {
         crm_project: { label: 'プロジェクト' },
+      },
+      // The refusals of a submission on a Closed, Cancelled or locked project
+      // (hotcrm#2764). Each rule is a `conditional`; the `_check` rule inside
+      // it is the one whose message is shown, and both carry the same text.
+      _validations: {
+        expense_report_project_closed: { message: 'この経費精算書のプロジェクトはクローズ済みで経費を受け付けないため、精算書は提出できません。精算書を削除し、経費を進行中のプロジェクトに移してから再提出してください。' },
+        expense_report_project_closed_check: { message: 'この経費精算書のプロジェクトはクローズ済みで経費を受け付けないため、精算書は提出できません。精算書を削除し、経費を進行中のプロジェクトに移してから再提出してください。' },
+        expense_report_project_cancelled: { message: 'この経費精算書のプロジェクトはキャンセル済みで経費を受け付けないため、精算書は提出できません。精算書を削除し、経費を進行中のプロジェクトに移してから再提出してください。' },
+        expense_report_project_cancelled_check: { message: 'この経費精算書のプロジェクトはキャンセル済みで経費を受け付けないため、精算書は提出できません。精算書を削除し、経費を進行中のプロジェクトに移してから再提出してください。' },
+        expense_report_project_locked: { message: 'この経費精算書のプロジェクトは工数と経費がロックされているため、精算書は提出できません。下書きのままにして、プロジェクトマネージャーがプロジェクトの「工数と経費をロック」を外した後に再提出してください。' },
+        expense_report_project_locked_check: { message: 'この経費精算書のプロジェクトは工数と経費がロックされているため、精算書は提出できません。下書きのままにして、プロジェクトマネージャーがプロジェクトの「工数と経費をロック」を外した後に再提出してください。' },
       },
     },
     crm_expense_request: {
@@ -590,10 +665,6 @@ export const jaJP: TranslationData = {
       label: 'タイムシート承認',
       approvals: { approver_review: { label: 'プロジェクトマネージャー審査' } },
     },
-    timesheet_approval_on_create: {
-      label: 'タイムシート承認（作成時）',
-      approvals: { approver_review: { label: 'プロジェクトマネージャー審査' } },
-    },
     project_budget_alert: { label: 'プロジェクト予算アラート' },
     expense_report_project_approval: {
       label: 'プロジェクト経費精算書承認',
@@ -607,19 +678,6 @@ export const jaJP: TranslationData = {
       approvals: {
         approver_review: { label: 'プロジェクトマネージャー審査' },
       },
-    },
-    expense_request_project_approval_on_create: {
-      label: 'プロジェクト出張申請の承認（作成時）',
-      approvals: {
-        approver_review: { label: 'プロジェクトマネージャー審査' },
-      },
-    },
-  },
-  pages: {
-    // The project's record page (#2545).
-    project_detail_page: {
-      label: 'プロジェクト詳細',
-      description: 'プロジェクトのレコードページ：システムが生成するレイアウトに、概要タブでタスク計画のガントチャートを加えたもの。',
     },
   },
   apps: {
@@ -677,6 +735,10 @@ export const jaJP: TranslationData = {
         billable_labor_sum: { label: '請求可能な工数額', description: '承認済みタイムシートの時間の請求可能額。下書き・提出済み・却下の時間は含みません。' },
         billable_expense_sum: { label: '請求可能な経費', description: '顧客に請求可能とされた承認済み経費の額。請求対象外や未承認の経費は含みません。' },
         approved_to_bill_sum: { label: '承認済み未請求', description: 'Billable Labor と Billable Expenses の和。承認済みの請求可能な作業と経費で、請求書自体は Order to Cash で発行します。' },
+        billed_labor_sum: { label: '請求計上済みの工数', description: '「請求を準備」が支払計画のステップに載せた請求対象工数を、請求単価で計算した額。' },
+        billed_expense_sum: { label: '請求計上済みの経費', description: '「請求を準備」が支払計画のステップに載せた承認済みの請求対象経費。' },
+        billed_sum: { label: '請求計上済み', description: 'Billed Labor と Billed Expenses の和。Approved to Bill のうち支払計画のステップに載せた部分で、請求書と入金は Order to Cash の各ステップに記録します。' },
+        unbilled_sum: { label: '請求未計上', description: 'Approved to Bill から Billed を引いた額。まだどの「請求を準備」にも取り込まれていない承認済みの請求対象工数と経費。' },
       },
     },
     time_utilization: {
@@ -720,6 +782,10 @@ export const jaJP: TranslationData = {
         projects_by_status: { title: 'ステータス別プロジェクト', description: '下書きからクローズまでのすべてのプロジェクト' },
         hours_by_week: { title: '週別の承認済み工数', description: '承認済みタイムシートの工数と、そのうち請求可能な分' },
         billable_share_by_person: { title: '担当者別の請求可能割合', description: '担当者ごとの承認済み工数と顧客に請求する割合' },
+        approved_to_bill: { title: '請求承認済み', description: 'すべてのプロジェクトの承認済み請求対象工数と経費' },
+        billed: { title: '請求計上済み', description: '「請求を準備」で支払計画のステップに載せた額' },
+        not_yet_billed: { title: '請求未計上', description: '請求承認済みから請求計上済みを引いた額。今後の請求で取り込める部分' },
+        billing_by_project: { title: 'プロジェクト別の請求計上', description: '請求未計上が残るプロジェクトごとの請求承認済み・請求計上済み・請求未計上。請求未計上の多い順' },
       },
     },
   },

@@ -5,7 +5,7 @@ import { CONTRACT_DRAFT_NODE_IDS } from '../../sales/flows/_contract-draft';
 
 // The discount ceiling is interpolated, never retyped: the number lives in
 // `_thresholds.ts` alone (#1711).
-import { QUOTE_DISCOUNT_CEILING } from '../../sales/objects/_thresholds';
+import { QUOTE_DISCOUNT_APPROVAL_PERCENT, QUOTE_DISCOUNT_CEILING } from '../../sales/objects/_thresholds';
 
 /**
  * 简体中文 (zh-CN) — the revenue module's own translations: every row whose
@@ -13,6 +13,13 @@ import { QUOTE_DISCOUNT_CEILING } from '../../sales/objects/_thresholds';
  * package's pack: `./index.ts`.
  */
 export const zhCN: TranslationData = {
+  // This package's name and description on Setup's package list (`packages.MANIFEST_ID`).
+  packages: {
+    'app.objectstack.hotcrm.revenue': {
+      name: 'HotCRM 产品与报价',
+      description: 'HotCRM 产品与报价模块——产品、价格表、商机产品明细和报价单。',
+    },
+  },
   hooks: {
     quote_total_rollup: {
       refusals: {
@@ -185,6 +192,9 @@ export const zhCN: TranslationData = {
         expiration_after_quote: {
           message: '失效日期必须晚于报价日期',
         },
+        discount_approval_before_presented: {
+          message: `折扣超过 ${QUOTE_DISCOUNT_APPROVAL_PERCENT}% 的报价单须经销售经理审批后才能标记为已提交。请点「提交审核」送审；已在审核中的报价单请先「修订」退回草稿，再重新提交审核。`,
+        },
         quote_status_progression: {
           message: '这次状态变更不在报价单的常规路径上：草稿 → 审核中 → 已提交 → 已接受。审核中也可以退回草稿或变为已拒绝，已提交可以变为已拒绝，已拒绝的报价单回到草稿。草稿、审核中或已提交可以变为已过期。已接受和已过期是最终状态。',
         },
@@ -222,6 +232,13 @@ export const zhCN: TranslationData = {
         crm_price_book: { label: '价格表', help: '本报价单各行的标价取自这本价格表。新建报价单时留空，即为标准价格表。' },
         subtotal: { label: '小计' },
         discount_amount: { label: '折扣金额' },
+        // Discount approval (#2751).
+        max_line_discount: { label: '最高行折扣 (%)', help: '本报价单各明细行中最深的折扣。' },
+        discount_approval_status: {
+          label: '折扣审批',
+          options: { not_required: '无需审批', pending: '待审批', approved: '已批准', rejected: '已驳回' },
+        },
+        approved_discount: { label: '已批准折扣 (%)', help: '销售经理在本报价单上批准的最深折扣。折扣再加深需要重新审批。' },
         tax: { label: '税额' },
         shipping_handling: { label: '运费及手续费' },
         payment_terms: { label: '付款条款' },
@@ -242,24 +259,21 @@ export const zhCN: TranslationData = {
         terms: { label: '条款与有效期' },
         address: { label: '地址' },
         system: { label: '系统' },
-        // quote.view.ts 表单区块名称 (#1100)
+        // 打印页的区块（`quote_print.page.ts`）。
         quote: { label: '报价单' },
-        totals: { label: '合计' },
-        quote_terms: { label: '条款' },
-        addresses_and_notes: { label: '地址与备注' },
       },
       _actions: {
-        submit_quote_for_review: { label: '提交审核', successMessage: '报价单 {{ record.name }} 已提交审核。' },
+        submit_quote_for_review: { label: '提交审核', successMessage: `报价单 {{ record.name }} 已提交审核。只有折扣高于 ${QUOTE_DISCOUNT_APPROVAL_PERCENT}% 时才会交给销售经理审批；不高于这一线时没有其他人审核，发给客户时请点击“标记为已提交”。` },
         mark_quote_presented: { label: '标记为已提交', successMessage: '报价单 {{ record.name }} 已标记为已提交。' },
         accept_quote: {
           label: '接受',
-          confirmText: '接受此报价？报价将被冻结，其商机关闭为赢单，并起草一份合同。',
-          successMessage: '报价单 {{ record.name }} 已接受。',
+          confirmText: '接受需要客户签回的报价：请先在本报价单的「签署副本」上传，否则接受会被拒绝。接受此报价？报价将被冻结，商机关闭为赢单，并生成一张销售订单；需要合同时可在订单上起草。若管理员开启了自动起草合同，还会同时起草一份合同。',
+          successMessage: '报价单 {{ record.name }} 已接受，已生成销售订单，可在本报价单的「订单」中查看。',
         },
         reject_quote: { label: '拒绝', successMessage: '报价单 {{ record.name }} 已拒绝。修订后可重新报价。' },
         revise_quote: { label: '修订', successMessage: '报价单 {{ record.name }} 已退回草稿。' },
         // Print Quote (#2312).
-        print_quote: { label: '打印报价', successMessage: '报价 PDF 已归档到附件。' },
+        print_quote: { label: '打印报价', successMessage: '报价 PDF 已下载。' },
       },
     },
     crm_product: {
@@ -450,6 +464,13 @@ export const zhCN: TranslationData = {
     },
   },
   flows: {
+    // The discount approval a quote over the line is sent to (#2751).
+    quote_discount_approval: {
+      label: '报价单折扣审批',
+      approvals: {
+        manager_review: { label: '销售经理审核' },
+      },
+    },
     // An accepted quote's two automations (hotcrm#2558). The drafted
     // contract's provenance sentence is TEXT in the organization's language
     // (#2535), one per variant of the draft, at
@@ -506,6 +527,13 @@ export const zhCN: TranslationData = {
             quoteLink: { label: '报价单' },
           },
         },
+        result_partial: {
+          title: '报价单已创建，部分明细未复制',
+          description: `报价单「{{ quoteName }}」已作为草稿创建，但商机上有 {{ skippedCount }} 行产品明细未能复制到报价单（已复制 {{ copiedCount }} 行）。报价单的价格表中没有该产品的有效价格，或该行折扣超过 ${QUOTE_DISCOUNT_CEILING}% 时，这一行会被拒绝；流程运行日志记录了原因。请打开报价单，在那里补上这些明细。`,
+          fields: {
+            quoteLink: { label: '报价单' },
+          },
+        },
       },
     },
   },
@@ -529,10 +557,6 @@ export const zhCN: TranslationData = {
     },
   },
   pages: {
-    quote_detail_page: {
-      label: '报价详情',
-      description: '报价的记录页：使用系统生成的布局，不覆盖任何插槽。',
-    },
     quote_print_page: {
       label: '报价文档',
       description: '可打印的报价文档：抬头、客户、行项目、价格与条款。',

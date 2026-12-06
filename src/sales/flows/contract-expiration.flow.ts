@@ -2,6 +2,7 @@
 
 import { cel } from '@objectstack/spec';
 import type * as Automation from '@objectstack/spec/automation';
+import { contractLabel } from './_contract-label';
 import { guarded } from './_guarded-iteration';
 type Flow = Automation.Flow;
 
@@ -24,7 +25,7 @@ export const ContractExpirationFlow: Flow = {
   runAs: 'system',
   variables: [],
   nodes: [
-    { id: 'start', type: 'start', label: 'Start (daily 00:00)', config: { schedule: '0 0 * * *' } },
+    { id: 'start', type: 'start', label: 'Start (daily 00:00)', config: { schedule: { type: 'cron', expression: '0 0 * * *', timezone: 'UTC' } } },
     {
       id: 'query_contracts', type: 'get_record', label: 'Find Expired Contracts',
       config: {
@@ -52,7 +53,7 @@ export const ContractExpirationFlow: Flow = {
                 channels: ['inbox', 'email'],
                 topic: 'contract_expired',
                 template: 'crm.contract_expired',
-                templateData: { contract_number: cel`currentContract.contract_number` },
+                templateData: { contract: contractLabel('currentContract') },
                 actionUrl: '/crm_contract/{{currentContract.id}}',
                 // A schedule run has no organization: since 18.0.0-next.1 the
                 // notification takes its owner from this record (objectstack#23284).
