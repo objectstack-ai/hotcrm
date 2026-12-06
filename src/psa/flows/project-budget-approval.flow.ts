@@ -68,6 +68,7 @@ export const ProjectBudgetApprovalFlow: Flow = {
           { type: 'position', value: 'crm_project_director' },
           { type: 'position', value: 'crm_pmo' },
         ],
+        excludeSubmitter: true,
         onEmptyApprovers: 'admin_rescue',
         behavior: 'first_response',
         lockRecord: true,
@@ -92,6 +93,7 @@ export const ProjectBudgetApprovalFlow: Flow = {
       label: 'Finance Controller Review',
       config: {
         approvers: [{ type: 'position', value: 'crm_finance_controller' }],
+        excludeSubmitter: true,
         onEmptyApprovers: 'admin_rescue',
         behavior: 'first_response',
         lockRecord: true,
