@@ -56,7 +56,11 @@ as its Approved Budget.
   the project's travel requests under **Related**; they add nothing to its
   cost, which arrives with the expenses.
 - **Nobody approves their own.** A Project Manager's own timesheet, expense
-  report or travel request goes to an administrator.
+  report or travel request goes to an administrator. The project and budget
+  approvals follow the same rule: whoever sends a project or a budget version
+  for approval is left off its Project Director, PMO and Finance Controller
+  steps, so another holder decides it, or an administrator when the sender is
+  the only holder.
 - **Rejected** sends the record back for revision; the sender can also
   **recall** it from their Inbox while it waits, which puts it back to Draft.
 - **While it waits, the record is locked**: nobody edits it until it is
@@ -78,7 +82,9 @@ Controller or an administrator. A timesheet keeps the approver it was created
 with, so one created while you were its project's Project Manager goes to an
 administrator other than you. Until that person has been added, what you
 submit waits in **Submitted** and nobody can decide it: recall it from your
-Inbox, and submit it again once they have been added.
+Inbox, and submit it again once they have been added. A project you send
+**In Approval** waits the same way, on the Project Director and PMO positions,
+until someone else is given one of them.
 
 ## The approved budget is a version, not a figure
 

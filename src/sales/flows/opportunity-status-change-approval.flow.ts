@@ -131,6 +131,7 @@ export const OpportunityStatusChangeApprovalFlow: Flow = {
         // against. A second tier, or a different position, is overlay
         // configuration (REQ-0006 acceptance 5).
         approvers: [{ type: 'position', value: 'crm_sales_manager' }],
+        excludeSubmitter: true,
         // Explicit though it is the schema default, exactly as both sibling
         // approvals author it: approvers snapshot at request creation, so an
         // empty bench would leave the request undecidable — and here that
