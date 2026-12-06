@@ -288,6 +288,7 @@ export const pipeline: Record<string, ObjectTranslationData> = {
         options: { not_required: '承認不要', pending: '承認待ち', approved: '承認済み', rejected: '却下' },
       },
       approved_date: { label: '承認日' },
+      approved_amount: { label: '承認金額' },
       // #593 — 商談クローズ時に必須。失注理由は営業ダッシュボードの
       // 内訳ウィジェットにも出るため、保存値がそのまま画面に出てはいけない。
       win_reason: {

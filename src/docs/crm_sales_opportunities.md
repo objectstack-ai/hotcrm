@@ -118,6 +118,18 @@ to them; if nobody holds the position, the request waits on it, and the
 first person given it can decide it. The deal qualification, status-change,
 account and lead-conversion approvals follow the same rule.
 
+**An approval covers the amount it was granted for.** On approval the deal
+records its **Approved Amount**. If the amount later rises above it, for
+instance when product lines are added, the save sends the deal for approval
+again on the new amount, so a deal raised past the Sales Director's amount
+needs the director too; until then it is locked and cannot be won. A lower
+amount needs nothing, and the Approved Amount stays as the ceiling. Quotes
+already sent stay as they are and can be accepted once the new approval is
+granted. A deal approved before the Approved Amount existed takes its amount
+as it stands the next time it is saved; until then a bulk update cannot raise
+its amount. Under the approval threshold the rule does not apply, since such a
+deal is never sent for approval.
+
 **A large deal is won only once it is approved.** Moving it to
 **Closed Won** is refused unless its **Approval Status** is **Approved** —
 whether the request is pending, was rejected, was recalled, or was never sent
