@@ -14,9 +14,11 @@ type Rec = Record<string, any>;
  *
  * Ruled on the card (2026-11-21): nobody approves a request they submitted, an
  * administrator included, and a one-person organization gets its approvals by
- * adding a member who can approve. HotCRM's timesheet, expense report and
- * travel request flows set `excludeSubmitter` with `admin_rescue` (or a
- * Finance Controller fallback that degrades to it), so the sole member's
+ * adding a member who can approve. Every HotCRM approval step sets
+ * `excludeSubmitter` with `admin_rescue` (or a Finance Controller fallback
+ * that degrades to it) — the timesheet, expense report and travel request
+ * flows from the start, the deal, account, lead, and project flows since
+ * hotcrm#2944 — so the sole member's
  * submission resolves to no one. Before objectstack#35316 the request then sat
  * in Submitted with nobody told. From the platform fix (PR #35661, carried
  * since 19.0.0-next.3) the request still opens on the slate that names no
@@ -28,7 +30,8 @@ type Rec = Record<string, any>;
  *   - the submitter's own Approve is refused (403 `FORBIDDEN`) with the same
  *     remedy.
  *
- * The cases below pin that for each of the five flows, and pin that the remedy
+ * The cases below pin that for the five timesheet and expense flows, for a
+ * project initiation and a large deal, and pin that the remedy
  * works: a colleague added, the request reassigned to them, their approval
  * closes the timesheet and moves the project's cost.
  *
@@ -51,6 +54,7 @@ let verify: VerifyStack;
 let admin: string;
 let me: string;
 let project: Rec;
+let accountId: string;
 let k = 0;
 
 const insert = (object: string, doc: Rec): Promise<Rec> => verify.hooks.run(object, 'insert', doc, { as: admin });
@@ -154,20 +158,17 @@ beforeAll(async () => {
   expect((await verify.rows('sys_user', {})).map((u) => u.id), 'a one-person organization').toEqual([me]);
   expect(await verify.rows('sys_member', {}), 'one member').toHaveLength(1);
 
-  // The sole member's project, through the real doors. Project initiation sets
-  // no `excludeSubmitter`, so its empty Project Director slot is rescued to
-  // the organization's administrators, which is this member.
+  // The sole member's project. Project initiation excludes its submitter
+  // (hotcrm#2944), so the sole member cannot initiate a project through the
+  // approval: that is its own case below. The project the timesheet and
+  // expense cases run on is written Active by the system, and its Project
+  // Manager comes from the real member door.
   const [account] = await verify.rows('crm_account', {});
+  accountId = String(account!.id);
   const card = await insert('crm_rate_card', { name: `Solo Consultant ${++k}`, seniority: 'senior', unit: 'hour', cost_rate: 300, bill_rate: 600 });
-  project = await insert('crm_project', { name: `Solo Practice ${++k}`, crm_account: account!.id, kind: 'delivery' });
-  const version = await insert('crm_project_budget', { crm_project: project.id });
-  await insert('crm_project_budget_line', { crm_project_budget: version.id, category: 'other', description: 'Delivery', quantity: 1, unit_cost: 10_000 });
-  await insert('crm_project_member', { crm_project: project.id, person: me, responsibility: 'project_manager', rate_card: card.id });
-  await update('crm_project', { id: project.id, status: 'in_approval' });
-  const initiation = await requestOf(project.id);
-  expect((await verify.apiAs(admin, 'POST', `/approvals/requests/${initiation.id}/approve`, { comment: 'Go.' })).status).toBe(200);
-  await update('crm_project', { id: project.id, status: 'active' });
-  project = await row('crm_project', project.id);
+  const [seeded] = await verify.seed('crm_project', [{ name: `Solo Practice ${++k}`, crm_account: accountId, kind: 'delivery', status: 'active', owner_id: me }]);
+  await insert('crm_project_member', { crm_project: seeded!.id, person: me, responsibility: 'project_manager', rate_card: card.id });
+  project = await row('crm_project', String(seeded!.id));
   expect(project.project_manager).toBe(me);
 }, 180_000);
 
@@ -202,6 +203,51 @@ describe('a one-person organization is told that no one can approve what it subm
     const tripId = await submittedTrip(null);
     const { request, remedy } = await expectToldNoOneCanApprove('expense_request_approval', tripId);
     await expectOwnApproveRefused(request, remedy);
+  });
+});
+
+describe('a one-person organization cannot approve its own project or large deal (hotcrm#2944)', () => {
+  /**
+   * These two steps route to a POSITION (Project Director / PMO, Sales
+   * Manager), and in a one-person organization nobody holds it. Measured on
+   * 19.0.0-next.5: the request opens pending on the position itself, so the
+   * first person given the position can decide it, and the sole member, its
+   * submitter, cannot. Before hotcrm#2944 the steps did not exclude the
+   * submitter, and the sole member approved their own request as
+   * administrator (this file's setup did exactly that for its project).
+   */
+  const expectPendingOnPosition = async (flowName: string, recordId: string, positions: string[]): Promise<Rec> => {
+    const [run] = await landedFlowRuns(verify, flowName, recordId);
+    expect(run!.status, `${flowName} waits at its approval`).toBe('paused');
+    const request = await requestOf(recordId);
+    expect(request.status).toBe('pending');
+    expect(request.submitter_id).toBe(me);
+    expect(slate(request), 'pending on the unheld position, not on the submitter').toEqual(positions.map((p) => `position:${p}`));
+    const own = await verify.apiAs(admin, 'POST', `/approvals/requests/${request.id}/approve`, { comment: 'My own.' });
+    expect(own.status, 'the submitter may not approve their own request, administrator or not').toBe(403);
+    expect(((await own.json()) as Rec).code).toBe('FORBIDDEN');
+    expect((await requestOf(recordId)).status, 'nothing was decided').toBe('pending');
+    return request;
+  };
+
+  it('a project initiation (project_initiation_approval)', async () => {
+    const draft = await insert('crm_project', { name: `Solo Initiation ${++k}`, crm_account: accountId, kind: 'delivery' });
+    const version = await insert('crm_project_budget', { crm_project: draft.id });
+    await insert('crm_project_budget_line', { crm_project_budget: version.id, category: 'other', description: 'Delivery', quantity: 1, unit_cost: 10_000 });
+    await update('crm_project', { id: draft.id, status: 'in_approval' });
+    await expectPendingOnPosition('project_initiation_approval', draft.id, ['crm_project_director', 'crm_pmo']);
+    expect((await row('crm_project', draft.id)).status).toBe('in_approval');
+  });
+
+  it('a large deal (opportunity_approval): it stays locked until someone else decides it, or it is withdrawn', async () => {
+    const deal = await insert('crm_opportunity', {
+      name: `Solo Deal ${++k}`, stage: 'proposal', amount: 150_000, close_date: '2030-06-30', crm_account: accountId,
+    });
+    const request = await expectPendingOnPosition('opportunity_approval', deal.id, ['crm_sales_manager']);
+    expect((await row('crm_opportunity', deal.id)).approval_status).toBe('pending');
+    // Withdrawing is the submitter's own way out, and it is not refused.
+    expect((await verify.apiAs(admin, 'POST', `/approvals/requests/${request.id}/recall`, { comment: 'Back.' })).status).toBe(200);
+    await vi.waitFor(async () => expect((await row('crm_opportunity', deal.id)).approval_status).toBe('not_required'), { timeout: 10_000, interval: 100 });
   });
 });
 

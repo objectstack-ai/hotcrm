@@ -132,6 +132,7 @@ export const AccountApprovalFlow: Flow = {
         // chain **C** (overlay — one company's org chart), so core ships the
         // one generic tier against the manager bench this app already declares.
         approvers: [{ type: 'position', value: 'crm_sales_manager' }],
+        excludeSubmitter: true,
         // Explicit though it is the schema default, exactly as both sibling
         // flows author it: approvers snapshot at request creation, so an empty
         // bench would otherwise leave the request undecidable — and here that
