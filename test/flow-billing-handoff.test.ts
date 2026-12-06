@@ -270,7 +270,7 @@ describe('billing hand-off — closed-won (#600)', () => {
 });
 
 /** The rep's deal, won, with a contract drafted on it by the manager and sent for approval. */
-async function contractInApproval(opts: { withDeal?: boolean } = {}): Promise<Rec> {
+async function contractInApproval(opts: { withDeal?: boolean; billingFrequency?: string | null } = {}): Promise<Rec> {
   const { account, opp } = await deal();
   if (opts.withDeal !== false) await closeWon(opp.id);
   const [contact] = await verify.seed('crm_contact', [{
@@ -287,7 +287,8 @@ async function contractInApproval(opts: { withDeal?: boolean } = {}): Promise<Re
     end_date: '2027-08-31',
     name: 'Fixture Contract', contract_term_months: 12,
     contract_value: 250000,
-    billing_frequency: 'monthly',
+    // `null` leaves it out: a contract has no default frequency (hotcrm#2947).
+    ...(opts.billingFrequency === null ? {} : { billing_frequency: opts.billingFrequency ?? 'monthly' }),
     payment_terms: 'net_30',
     auto_renewal: true,
   }, as(manager));
@@ -367,6 +368,24 @@ describe('billing hand-off — contract activation (#600)', () => {
     const body = deliveries[0]!.payload;
     expect(body.line_items).toEqual([]);
     expect(body.contract.id).toBe(direct.id);
+  });
+
+  it('sends `billing_frequency: null` for a contract activated with no frequency chosen (hotcrm#2947)', async () => {
+    // A contract has no default Billing Frequency since hotcrm#2947, so one
+    // activated before anybody picked one hands off the key, holding null —
+    // present, not dropped, so the receiver can tell "not chosen" from an old
+    // payload shape.
+    const contract = await contractInApproval({ billingFrequency: null });
+    expect((await verify.rows('crm_contract', { id: contract.id }))[0]!.billing_frequency ?? null).toBeNull();
+    await activate(contract.id);
+
+    const deliveries = await deliveriesFor(contract.id);
+    expect(deliveries).toHaveLength(1);
+    const body = deliveries[0]!.payload;
+    expect(body.contract.id).toBe(contract.id);
+    expect('billing_frequency' in body.contract, 'the hand-off dropped billing_frequency').toBe(true);
+    expect(body.contract.billing_frequency).toBeNull();
+    expect(body.contract.payment_terms).toBe('net_30');
   });
 
   it('does NOT fire on a later edit of an already-activated contract', async () => {

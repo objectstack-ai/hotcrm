@@ -315,24 +315,32 @@ describe('the write that activates a contract is not a Change (hotcrm#2947 item 
 
   it('activates although the save carries the staging fields, as a whole-record save would, and changes nothing through them', async () => {
     const c = await inReview();
+    // A reason recorded earlier stays the contract's reason. Written at the
+    // driver, past the hooks: a write carrying a reason is a Change, which a
+    // contract in review is refused.
+    const ql = verify.kernel.getService<Rec>('objectql');
+    await (ql.getDriverForObject('crm_contract') as Rec).update('crm_contract', c.id, { change_reason: 'Stored reason' });
+    expect((await stored('crm_contract', c.id)).change_reason, 'fixture: the stored reason').toBe('Stored reason');
     // What a form that sends the whole record could carry: the hidden
     // staging fields with a value in them (a picklist default on the New
-    // Payment Terms, a 0 on the New Contract Value) and empty reason and
-    // amendment. Before hotcrm#2947 this save was refused with "Change
-    // applies only to an activated contract".
+    // Payment Terms, a typed New Contract Value) and a reason and an
+    // amendment that differ from the stored ones. Before hotcrm#2947 this
+    // save was refused with "Change applies only to an activated contract".
     await verify.hooks.run('crm_contract', 'update', {
       id: c.id, status: 'activated', signed_copy: await committedFile(verify, manager.id),
-      change_new_value: 0, change_new_end_date: '2030-01-01', change_new_payment_terms: 'net_60', change_from_order: false,
-      change_reason: null, change_amendment: null,
+      change_new_value: 5_000, change_new_end_date: '2030-01-01', change_new_payment_terms: 'net_60', change_from_order: false,
+      change_reason: 'Stale reason', change_amendment: await committedFile(verify, manager.id),
     }, as(manager));
     const row = await stored('crm_contract', c.id);
     expect(row.status).toBe('activated');
     expect({ value: Number(row.contract_value), end: row.end_date, terms: row.payment_terms })
       .toEqual({ value: 9_000, end: '2027-01-01', terms: 'net_30' });
+    // Neither the reason nor the amendment the save carried is written: the
+    // activation records no change.
     expect({
       value: row.change_new_value ?? null, end: row.change_new_end_date ?? null,
-      terms: row.change_new_payment_terms ?? null, reason: row.change_reason ?? null,
-    }).toEqual({ value: null, end: null, terms: null, reason: null });
+      terms: row.change_new_payment_terms ?? null, reason: row.change_reason ?? null, amendment: row.change_amendment ?? null,
+    }).toEqual({ value: null, end: null, terms: null, reason: 'Stored reason', amendment: null });
   });
 
   it('still refuses change inputs on a save that does not activate, and a real change on an activated contract still needs its reason', async () => {

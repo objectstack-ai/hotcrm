@@ -99,7 +99,8 @@ describe('the action', () => {
     expect(registered, 'record_payment is not registered').toBeTruthy();
     expect(registered!.objectName).toBe('crm_billing_milestone');
     expect(registered!.type).toBe('flow');
-    expect(registered!.target).toBe(BillingMilestoneRecordPaymentFlow.name);
+    expect(registered!.target).toBe('billing_milestone_record_payment');
+    expect(BillingMilestoneRecordPaymentFlow.name).toBe('billing_milestone_record_payment');
     expect(BillingMilestoneRecordPaymentFlow.runAs).toBe('user');
     expect(((stack as Rec).flows as Rec[]).some((f) => f.name === BillingMilestoneRecordPaymentFlow.name)).toBe(true);
   });
@@ -162,6 +163,12 @@ describe('no permission comes with it', () => {
     // … and the insert, made as the manager, is refused by the permission set.
     const done = await verify.flows.resume(run as never, { paymentDate: '2026-12-05', amount: 10, method: 'other' }, { as: manager.token })
       .catch((e: Rec) => e) as Rec;
+    // The run fails at the insert, and the cause is the permission set: the
+    // flow's FLOW_FAILED envelope carries the engine's PERMISSION_DENIED.
+    expect(done, 'the insert was accepted').toBeTruthy();
+    expect({ code: done.code, status: done.status ?? done.statusCode }).toEqual({ code: 'FLOW_FAILED', status: 400 });
+    expect(done.details?.innerRefusal?.code).toBe('PERMISSION_DENIED');
+    expect(((done.details?.summary?.nodes ?? []) as Rec[]).find((x) => x.status === 'failure')?.nodeId).toBe('create_payment');
     expect(fieldOf(done, 'paymentLink')?.defaultValue, 'a sales manager recorded a payment').toBeFalsy();
     expect((await verify.rows('crm_payment', { crm_billing_milestone: step.id })).length).toBe(before);
   });
