@@ -44,6 +44,21 @@ export const RevenueFlowStepTranslations: TranslationBundle = {
           end: { label: '结束' },
         },
       },
+      won_net_amount_backfill: {
+        label: '赢单金额改为已接受报价的净额',
+        nodes: {
+          start: { label: '开始（每小时）' },
+          find_won_deals: { label: '查找因接受报价而赢单的商机' },
+          loop_deals: { label: '遍历每个赢单商机' },
+          find_accepted_quotes: { label: '查找它的已接受报价单' },
+          find_net_quote: { label: '读取它的已接受报价单' },
+          check_needs_net: { label: '只有一张已接受报价，且金额不同？' },
+          set_won_net_amount: { label: '写入赢单金额' },
+          check_complete: { label: '所有赢单商机都读过了？' },
+          end_truncated: { label: '商机多于一次运行可读的数量' },
+          end: { label: '结束' },
+        },
+      },
       quote_generation: {
         nodes: {
           start: { label: '开始' },
@@ -100,6 +115,21 @@ export const RevenueFlowStepTranslations: TranslationBundle = {
           end: { label: '終了' },
         },
       },
+      won_net_amount_backfill: {
+        label: '受注商談の金額を承認済み見積の正味額に',
+        nodes: {
+          start: { label: '開始（毎時）' },
+          find_won_deals: { label: '見積の承認で受注した商談を探す' },
+          loop_deals: { label: '受注商談ごとに' },
+          find_accepted_quotes: { label: '承認済みの見積を探す' },
+          find_net_quote: { label: '承認済みの見積を読む' },
+          check_needs_net: { label: '承認済み見積が一つで、金額が違う？' },
+          set_won_net_amount: { label: '受注金額を書き込む' },
+          check_complete: { label: '受注商談をすべて読んだ？' },
+          end_truncated: { label: '一回で読める数より商談が多い' },
+          end: { label: '終了' },
+        },
+      },
       quote_generation: {
         nodes: {
           start: { label: '開始' },
@@ -153,6 +183,21 @@ export const RevenueFlowStepTranslations: TranslationBundle = {
         nodes: {
           start: { label: 'Inicio (diario 01:00)' },
           loop_quotes: { label: 'Para cada cotización' },
+          end: { label: 'Fin' },
+        },
+      },
+      won_net_amount_backfill: {
+        label: 'Las oportunidades ganadas toman el importe neto de su cotización aceptada',
+        nodes: {
+          start: { label: 'Inicio (cada hora)' },
+          find_won_deals: { label: 'Buscar oportunidades ganadas por una cotización aceptada' },
+          loop_deals: { label: 'Para cada oportunidad ganada' },
+          find_accepted_quotes: { label: 'Buscar sus cotizaciones aceptadas' },
+          find_net_quote: { label: 'Leer su cotización aceptada' },
+          check_needs_net: { label: '¿Una cotización aceptada, con otro importe?' },
+          set_won_net_amount: { label: 'Escribir el importe ganado' },
+          check_complete: { label: '¿Se leyeron todas las oportunidades ganadas?' },
+          end_truncated: { label: 'Más oportunidades de las que lee una ejecución' },
           end: { label: 'Fin' },
         },
       },

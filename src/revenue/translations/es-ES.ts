@@ -6,6 +6,7 @@ import { CONTRACT_DRAFT_NODE_IDS } from '../../sales/flows/_contract-draft';
 // The discount ceiling is interpolated, never retyped: the number lives in
 // `_thresholds.ts` alone (#1711).
 import { QUOTE_DISCOUNT_APPROVAL_PERCENT, QUOTE_DISCOUNT_CEILING } from '../../sales/objects/_thresholds';
+import { WON_NET_SWEEP_LIMIT } from '../flows/won-net-amount-backfill.flow';
 
 /**
  * Español (es-ES) — the revenue module's own translations: every row whose
@@ -41,6 +42,9 @@ export const esES: TranslationData = {
         RECORD_LOCKED: {
           message: 'La cotización {{quote}} no se puede aceptar mientras una aprobación retiene su oportunidad: aceptarla cerraría esa oportunidad como ganada. Acéptela cuando se conceda la aprobación.',
           reasons: {
+            quote_over_line: {
+              message: 'La cotización {{quote}} todavía no se puede aceptar: su subtotal de {{amount}} es una oportunidad grande, y su oportunidad no ha sido aprobada como tal. Suba el importe de la oportunidad al de la cotización y guárdela para enviarla a aprobación; acepte la cotización cuando esté aprobada.',
+            },
             held_unsent: {
               message: 'La cotización {{quote}} no se puede aceptar mientras una aprobación retiene su oportunidad: aceptarla cerraría esa oportunidad como ganada. Guarde la oportunidad para enviarla a aprobación y acepte la cotización una vez aprobada.',
             },
@@ -492,6 +496,11 @@ export const esES: TranslationData = {
     },
     quote_accepted_order: {
       label: 'La cotización aceptada crea un pedido',
+    },
+    won_net_amount_backfill: {
+      refusals: {
+        end_truncated: { message: `Esta ejecución leyó ${WON_NET_SWEEP_LIMIT} oportunidades ganadas por una cotización aceptada, el máximo que lee una ejecución, así que puede que algunas no se hayan revisado. Las que leyó tienen el importe neto de su cotización aceptada. Pida a su socio de HotCRM que termine el resto.` },
+      },
     },
     price_book_add_products: {
       label: 'Añadir Productos a la Lista de Precios',

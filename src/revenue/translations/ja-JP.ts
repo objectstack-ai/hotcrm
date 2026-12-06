@@ -6,6 +6,7 @@ import { CONTRACT_DRAFT_NODE_IDS } from '../../sales/flows/_contract-draft';
 // The discount ceiling is interpolated, never retyped: the number lives in
 // `_thresholds.ts` alone (#1711).
 import { QUOTE_DISCOUNT_APPROVAL_PERCENT, QUOTE_DISCOUNT_CEILING } from '../../sales/objects/_thresholds';
+import { WON_NET_SWEEP_LIMIT } from '../flows/won-net-amount-backfill.flow';
 
 /**
  * 日本語 (ja-JP) — the revenue module's own translations: every row whose
@@ -41,6 +42,9 @@ export const jaJP: TranslationData = {
         RECORD_LOCKED: {
           message: '見積{{quote}}を承認済みにできません。商談が承認プロセスで保留中のため、承認済みにすると商談が成立してしまいます。承認が下りてから承認済みにしてください。',
           reasons: {
+            quote_over_line: {
+              message: '見積{{quote}}はまだ承認できません：小計 {{amount}} は大型案件の基準に達していますが、その商談は大型案件として承認されていません。商談の金額を見積の金額まで上げて保存し、承認に回してください。承認後に見積を承認してください。',
+            },
             held_unsent: {
               message: '見積{{quote}}を承認済みにできません。商談はまず大口商談承認が必要で、承認済みにすると商談が成立してしまいます。商談を保存して承認に回し、承認後に見積を承認済みにしてください。',
             },
@@ -490,6 +494,11 @@ export const jaJP: TranslationData = {
     },
     quote_accepted_order: {
       label: '承認済みの見積から注文を作成',
+    },
+    won_net_amount_backfill: {
+      refusals: {
+        end_truncated: { message: `この実行は見積の承認で受注した商談を ${WON_NET_SWEEP_LIMIT} 件読みました。一回の実行で読める上限のため、確認されていない商談があるかもしれません。読んだ商談は承認済み見積の正味額になっています。残りは HotCRM パートナーにご相談ください。` },
+      },
     },
     price_book_add_products: {
       label: '価格表に製品を追加',

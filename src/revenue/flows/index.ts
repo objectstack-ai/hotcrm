@@ -11,3 +11,4 @@ export { QuoteExpirationFlow } from './quote-expiration.flow';
 export { QuoteDiscountApprovalFlow } from './quote-discount-approval.flow';
 export { QuoteAcceptedContractDraftFlow } from './quote-accepted-contract-draft.flow';
 export { QuoteAcceptedOrderFlow } from './quote-accepted-order.flow';
+export { WonNetAmountBackfillFlow } from './won-net-amount-backfill.flow';

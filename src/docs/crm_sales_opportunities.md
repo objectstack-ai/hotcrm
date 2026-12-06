@@ -44,6 +44,14 @@ API or an import that sends a different probability is refused.
 Keep the **amount**, **stage**, and **close date** current — the automation
 below keys off all three.
 
+**What the amount means once a deal is won.** While a deal is open, its amount
+is the sum of its product lines (or the figure typed on a deal with none). A
+deal won by accepting a quote is won at the price agreed: its amount becomes the
+quote's subtotal less the quote's discount. Tax and shipping are not counted.
+**Pre-Discount Amount** keeps the sum of the lines before that discount, so the
+discount given stays visible. A deal closed by hand keeps the amount it had.
+Every won figure — dashboards, forecasts, campaign revenue — reads the amount.
+
 **Win Reason** appears only on a deal closing as **Closed Won**, and **Loss
 Reason** only on one closing as **Closed Lost**: pick the stage first and the
 reason field shows up next to it. The same holds for imports and integrations,
@@ -71,7 +79,11 @@ stage or re-qualify the deal to clear it.
 When a large deal is marked **Closed Won**, the owner is notified
 automatically — the owner alone, not their manager. What counts as large is the
 amount set on the **Large Deal Won Alert** flow, the same line that sends a
-deal for approval below; a deal at exactly that amount counts.
+deal for approval below; a deal at exactly that amount counts. The alert reads
+the amount the deal is won at, so a deal won through a discounted quote is judged
+on the quote's net amount: one brought under the line by its discount sends no
+alert. Approval, below, is judged before the deal is won, on the amount before
+any quote discount.
 
 ## Large-deal approval — when a deal pauses for sign-off
 

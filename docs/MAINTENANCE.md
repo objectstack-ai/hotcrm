@@ -420,6 +420,69 @@ closed deal's or a settled quote's lines, and then Pre-Discount Amount and Line
 Items Total follow the lines while Amount, Subtotal and Total Price stay what
 was closed or accepted.
 
+### 3.8 Won deals take their accepted quote's net amount (#2945)
+
+From #2945, accepting a quote close-wins its deal at the quote's **net
+amount**, subtotal less discount amount, tax and shipping excluded
+(`quote_on_accepted`). A deal won before it kept the pre-discount line total, so
+every won figure that reads `crm_opportunity.amount` overstates a discounted
+deal. The maintainer's ruling (2026-12-06) is to move those deals once.
+
+A **fresh install needs nothing**: the seed's one accepted quote carries no
+discount.
+
+An **in-place upgrade does**, after §3.7 (the deal's Pre-Discount Amount keeps
+the line total, so nothing is lost). The writer is the packaged flow **Won Deals
+Take Their Accepted Quote's Net Amount** (`won_net_amount_backfill`), shipped
+switched off:
+
+1. Scheduled work must be on for the deployment
+   (`OS_AUTOMATION_SCHEDULED_WORK_ENABLED=true`, see
+   `content/docs/(operate)/administration/automation.mdx`).
+2. Switch the flow on (Administration › Automation, *Switching a packaged
+   flow*). It runs on the hour.
+3. After one run, read it in **App Studio → Developer → Flow Runs**, and switch
+   it off.
+
+**Which deals it writes.** A deal its quote's acceptance closed is told apart
+by its **Win Reason**, *Quote Accepted* (`quote_accepted`): the value
+`quote_on_accepted` writes when it closes a deal nobody had given a reason. It
+writes such a Closed Won deal when the deal has exactly one Accepted quote with
+a subtotal above 0, in the deal's own organization, and only when its Amount is
+not already that quote's net. It leaves alone:
+
+- a deal closed by hand, whatever its reason;
+- a deal whose rep had recorded a win reason before the quote was accepted:
+  nothing stored tells it from a hand close. To find these, list the Closed Won
+  opportunities whose Win Reason is not *Quote Accepted* and that have an
+  Accepted quote, and compare each Amount with that quote's Subtotal less its
+  Discount Amount;
+- a deal with two Accepted quotes, since which one it was won at is recorded
+  nowhere;
+- an open or lost deal.
+
+A second run reads the same deals and writes none of them.
+
+**No silent cut-off.** One run reads at most 20,000 such deals
+(`WON_NET_SWEEP_LIMIT`). A run that reads that many may not have seen them all:
+it ends *refused* in the run history and says so, instead of ending as if it
+had.
+
+**Isolated tenancy.** Under the `isolated` posture a scheduled flow that names
+no organization is not armed, so the shipped flow never runs there. The path is
+one copy per organization: in Studio, copy the flow, set its start node's
+`organization` (the schedule's acting organization, `SCHEDULE_ORGANIZATION_KEY`
+in `@objectstack/spec/automation`) to that organization's id, switch the copy
+on for one run, then off and delete it. Each copy reads only its own
+organization's deals.
+
+Why a flow and not a script over the API: a won deal's Amount is frozen against
+every person's write, an administrator's included (`opportunity_lifecycle`).
+A scheduled run carries no user, so its write is the system's, as a seed's is.
+
+What it does not change: a past period's forecast snapshot, which copied the
+old amount (the current period recomputes on its own run).
+
 ## 4. Seed-data staleness — the #1 HotCRM pitfall
 
 Stale seed data is the most common cause of "Studio shows a red

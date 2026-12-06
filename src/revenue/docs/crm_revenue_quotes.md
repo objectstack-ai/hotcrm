@@ -138,6 +138,21 @@ Accepting a quote wins its opportunity and creates its **order**: a **Draft**
 order with the quote's lines and totals, whose **Source Quote** is this quote.
 It is listed on the quote's page. Each accepted quote gets one order.
 
+The opportunity is won at the quote's net amount: its **Amount** becomes the
+quote's **Subtotal** less its **Discount Amount**. Tax and shipping are not
+revenue and are left out, so it is not the quote's **Total Price**. The
+opportunity's **Pre-Discount Amount** keeps the sum of its lines before the
+quote's discount. An opportunity that was already closed keeps its amount.
+
+**A quote priced as a large deal needs its opportunity approved as one.**
+Accepting is judged on the larger of the opportunity's **Amount** and the
+quote's **Subtotal**, both before the quote's discount. When that reaches the
+large-deal line (the amount set on the **Large Deal Approval** flow) and the
+opportunity is not approved for it (not approved, or approved for an amount
+below the quote's Subtotal), **Accept** is refused: bring the opportunity's
+amount up to the quote's and save it, which sends it for approval, then accept
+the quote once it is approved.
+
 **No contract is drafted by itself any more.** Until this release, accepting a
 quote also drafted a contract. When the sale needs one, open the order and
 click **Draft Contract**: it drafts the same contract, at the order's total,

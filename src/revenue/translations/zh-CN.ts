@@ -6,6 +6,7 @@ import { CONTRACT_DRAFT_NODE_IDS } from '../../sales/flows/_contract-draft';
 // The discount ceiling is interpolated, never retyped: the number lives in
 // `_thresholds.ts` alone (#1711).
 import { QUOTE_DISCOUNT_APPROVAL_PERCENT, QUOTE_DISCOUNT_CEILING } from '../../sales/objects/_thresholds';
+import { WON_NET_SWEEP_LIMIT } from '../flows/won-net-amount-backfill.flow';
 
 /**
  * 简体中文 (zh-CN) — the revenue module's own translations: every row whose
@@ -41,6 +42,9 @@ export const zhCN: TranslationData = {
         RECORD_LOCKED: {
           message: '报价单{{quote}}不能接受：它的商机正被审批锁定，接受它会把该商机设为成交。请在审批通过后再接受。',
           reasons: {
+            quote_over_line: {
+              message: '报价单{{quote}}暂不能接受：它的小计 {{amount}} 已达到大额商机标准，而它的商机尚未作为大额商机获批。请先把商机金额调到报价单的金额并保存，以提交审批，获批后再接受报价单。',
+            },
             held_unsent: {
               message: '报价单{{quote}}不能接受：它的商机需要先通过大额商机审批，接受它会把该商机设为成交。请先保存商机以提交审批，获批后再接受报价单。',
             },
@@ -490,6 +494,11 @@ export const zhCN: TranslationData = {
     },
     quote_accepted_order: {
       label: '已接受的报价单创建订单',
+    },
+    won_net_amount_backfill: {
+      refusals: {
+        end_truncated: { message: `本次运行读取了 ${WON_NET_SWEEP_LIMIT} 个因接受报价而赢单的商机，这是一次运行可读的上限，可能还有商机没有检查。已读取的商机都已改为其已接受报价的净额。请联系你的 HotCRM 合作伙伴处理其余商机。` },
+      },
     },
     price_book_add_products: {
       label: '向价格表添加产品',
