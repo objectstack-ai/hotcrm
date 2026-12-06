@@ -108,14 +108,15 @@ resubmits it. Approvers act from their **Approvals → Inbox**.
 
 **Nobody approves their own deal.** The person whose save sent the deal for
 approval is never one of its approvers, even when they hold the Sales Manager
-or Sales Director position. When they are its only holder, the step goes to
-the organization's administrators instead, and an administrator cannot
-reassign it back to them; when nobody holds the position, the request waits
-on the position until someone is given it. In an organization whose only
-administrator is the submitter, nobody can approve it: the deal stays locked
-until the submitter recalls the request, or a colleague is added and the
-request is reassigned to them. The deal qualification, status-change, account
-and lead-conversion approvals follow the same rule.
+or Sales Director position. When nobody else holds the position (they are its
+only holder, or nobody holds it), the step goes to the organization's
+administrators, the submitter left out, and an administrator cannot reassign
+it back to them. In an organization whose only administrator is the
+submitter, nobody can approve it: the deal stays locked until the submitter
+recalls the request, or a colleague is added and the request is reassigned
+to them; if nobody holds the position, the request waits on it, and the
+first person given it can decide it. The deal qualification, status-change,
+account and lead-conversion approvals follow the same rule.
 
 **A large deal is won only once it is approved.** Moving it to
 **Closed Won** is refused unless its **Approval Status** is **Approved** —

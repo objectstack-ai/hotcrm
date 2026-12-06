@@ -210,7 +210,10 @@ describe('a one-person organization cannot approve its own project or large deal
   /**
    * These two steps route to a POSITION (Project Director / PMO, Sales
    * Manager), and in a one-person organization nobody holds it. Measured on
-   * 19.0.0-next.5: the request opens pending on the position itself, so the
+   * 19.0.0-next.5: with no administrator but the submitter for `admin_rescue`
+   * to hand it to (another administrator would take it, pinned in
+   * `test/approval-exclude-submitter.test.ts`), the request opens pending on
+   * the position itself, so the
    * first person given the position can decide it, and the sole member, its
    * submitter, cannot. Before hotcrm#2944 the steps did not exclude the
    * submitter, and the sole member approved their own request as
