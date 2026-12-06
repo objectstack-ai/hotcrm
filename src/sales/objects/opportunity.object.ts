@@ -589,6 +589,23 @@ export const Opportunity = ObjectSchema.create({
       readonly: true,
     }),
 
+    // The amount the Large Deal Approval granted (#2944, ruling Q1 = A). Written
+    // by `opportunity_approval`'s `mark_approved` with the amount the request
+    // was decided on. An approved deal whose amount rises ABOVE it goes back
+    // for approval on the new amount (the flow's start condition), and until
+    // then neither its close-won (`opportunity_lifecycle`) nor a quote's
+    // acceptance (`quote_workflow`) is admitted. A decrease leaves it as the
+    // ceiling, so a later rise back up to it needs no new approval.
+    // `readonly` on the same audited grounds as `approval_status`: its writers
+    // are the elevated flow and `opportunity_lifecycle`'s before-write carry
+    // (a deal approved before this field existed takes its amount as it stood,
+    // the ruling's backfill), and a hook-written key is never stripped.
+    approved_amount: Field.currency({
+      label: 'Approved Amount',
+      group: 'sales_process',
+      readonly: true,
+    }),
+
     // ─── The status-change gate's switch AND its verdict column ────────
     //
     // ⚠️ This `defaultValue` IS the switch, and shipped it is `not_required`,

@@ -32,7 +32,8 @@ type Flow = Automation.Flow;
  *
  * `approval_status` mirrors the live request status, and the record is locked
  * while a step is pending. The mirror alone writes a rejection; on full
- * approval `mark_approved` adds `approved_date`. A rejected or recalled deal is
+ * approval `mark_approved` adds `approved_date` and `approved_amount`; a
+ * later rise above that amount sends the deal back for approval (#2944). A rejected or recalled deal is
  * handed back to the rep unlocked, and their next save sends it for approval
  * again (#2334). Until then `opportunity_lifecycle` refuses its close-won.
  */
@@ -139,6 +140,18 @@ export const OpportunityApprovalFlow: Flow = {
         // fail CLOSED on the same shape, because there the term asks whether
         // a NEW request was written.)
         //
+        // ── An approved deal raised above its Approved Amount (#2944) ──
+        // Ruling Q1 = A: a rise ABOVE the amount the approval granted sends
+        // the deal back for approval on the new amount, so the director tier
+        // applies once it passes that line. The approval node's own `pending`
+        // stamp is the reset. A decrease, or a rise back up to the approved
+        // amount, enters nothing. `mark_approved` writes the amount with the
+        // verdict, and its write is never above it. A deal approved before the
+        // field existed has it carried in by `opportunity_lifecycle` on its
+        // next write, as the amount stood before that write, so a raise is
+        // caught on the write that makes it. TOTALITY: `has` + `!= null` on
+        // the approved amount; `record.amount` is guarded at the head.
+        //
         // ── The insert run ──
         // On the create leg the engine binds `previous` to null, and
         // `has(previous.approval_status)` on a null base answers false, so
@@ -153,7 +166,9 @@ export const OpportunityApprovalFlow: Flow = {
         // resubmission rule above.
         condition: P`has(record.amount) && record.amount != null && record.amount >= ${LARGE_DEAL_AMOUNT}
           && (!has(record.approval_status) || record.approval_status == "not_required" || record.approval_status == null
-            || record.approval_status == "rejected")
+            || record.approval_status == "rejected"
+            || (record.approval_status == "approved" && has(record.approved_amount) && record.approved_amount != null
+              && record.amount > record.approved_amount))
           && (!has(previous.approval_status) || previous.approval_status != "pending")
           && (!has(record.stage) || (record.stage != "closed_won" && record.stage != "closed_lost"))`,
       },
@@ -252,7 +267,18 @@ export const OpportunityApprovalFlow: Flow = {
       config: {
         objectName: 'crm_opportunity',
         filter: { id: cel`record.id` },
-        fields: { approval_status: 'approved', approved_date: cel`isoDatetime(now())` },
+        // `approved_amount` (#2944): the amount this request was decided on,
+        // read by `get_opportunity` when the run started. The deal is locked
+        // while the request is pending, so it is the amount the approvers
+        // read and the one `check_high_value` routed on. TOTALITY: the same
+        // `vars.`-scoped guards as `e5`/`e6`; an unreadable amount writes no
+        // value rather than aborting the node and stranding the verdict, and
+        // `opportunity_lifecycle` then carries the amount in on the next write.
+        fields: {
+          approval_status: 'approved',
+          approved_date: cel`isoDatetime(now())`,
+          approved_amount: cel`has(vars.oppRecord) && has(vars.oppRecord.amount) && vars.oppRecord.amount != null ? vars.oppRecord.amount : null`,
+        },
       },
     },
     {

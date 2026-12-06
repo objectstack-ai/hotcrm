@@ -130,21 +130,21 @@ describe('a quote priced over the large-deal line needs the deal approved first 
    * approved, so the acceptance is judged on the larger of the two figures,
    * both before the quote's discount (ruling 「2958 选 D」, 2026-12-06).
    */
-  const underLineDeal = async () => {
+  const underLineDeal = async (dealFields: Rec = { amount: 25_000 }, quotePrice = 120_000, discount = 0) => {
     const [account] = await verify.seed('crm_account', [{ name: `Under Line Co ${++k}`, owner_id: rep.id }]);
     const [contact] = await verify.seed('crm_contact', [{
       first_name: 'Una', last_name: `Buyer ${k}`, email: `una${k}@won-net-amount.test`, crm_account: account!.id, owner_id: rep.id,
     }]);
     const [deal] = await verify.seed('crm_opportunity', [{
-      name: `Under Line Deal ${k}`, amount: 25_000, stage: 'negotiation', close_date: '2030-06-30', crm_account: account!.id, owner_id: rep.id,
+      name: `Under Line Deal ${k}`, stage: 'negotiation', close_date: '2030-06-30', crm_account: account!.id, owner_id: rep.id, ...dealFields,
     }]);
-    const [product] = await verify.seed('crm_product', [{ name: `Under Line Product ${k}`, product_code: `UL-${k}`, is_active: true, list_price: 120_000 }]);
+    const [product] = await verify.seed('crm_product', [{ name: `Under Line Product ${k}`, product_code: `UL-${k}`, is_active: true, list_price: quotePrice }]);
     const [q] = await verify.seed('crm_quote', [{
       name: `Under Line Quote ${k}`, crm_account: account!.id, crm_contact: contact!.id, crm_opportunity: deal!.id, owner_id: rep.id,
-      status: 'draft', quote_date: '2030-01-01', expiration_date: '2030-12-31', discount: 0, tax: 0, shipping_handling: 0,
+      status: 'draft', quote_date: '2030-01-01', expiration_date: '2030-12-31', discount, tax: 0, shipping_handling: 0,
     }]);
-    await verify.seed('crm_quote_line_item', [{ crm_quote: q!.id, crm_product: product!.id, quantity: 1, unit_price: 120_000 }]);
-    await systemUpdate(verify, 'crm_quote', { id: q!.id, discount: 0 });
+    await verify.seed('crm_quote_line_item', [{ crm_quote: q!.id, crm_product: product!.id, quantity: 1, unit_price: quotePrice }]);
+    await systemUpdate(verify, 'crm_quote', { id: q!.id, discount });
     await systemUpdate(verify, 'crm_quote', { id: q!.id, status: 'presented', signed_copy: await committedFile(verify, rep.id) });
     return { deal: deal!, quote: q! };
   };
@@ -160,6 +160,19 @@ describe('a quote priced over the large-deal line needs the deal approved first 
     await settle();
     const d = await stored('crm_opportunity', deal.id);
     expect([d.stage, Number(d.amount)]).toEqual(['negotiation', 25_000]);
+  });
+
+  it('a deal approved at 150,000 does not accept a quote of 600,000 until it is raised and approved again (#2944\'s Approved Amount)', async () => {
+    const { deal, quote } = await underLineDeal({ amount: 150_000, approval_status: 'approved', approved_amount: 150_000 }, 600_000, 10);
+    const err = await verify.hooks.run('crm_quote', 'update', { id: quote.id, status: 'accepted' }, { as: rep.token })
+      .then(() => null, (e: unknown) => e as Rec);
+    expect(err).toMatchObject({ code: 'RECORD_LOCKED', status: 409 });
+    expect(String(err?.message)).toContain('its subtotal of 600,000 is a large deal');
+    expect((await stored('crm_quote', quote.id)).status).toBe('presented');
+    // Raised to the quote's figure and approved again, at that amount.
+    await systemUpdate(verify, 'crm_opportunity', { id: deal.id, amount: 600_000, approval_status: 'approved', approved_amount: 600_000 });
+    const won = await accept(quote.id, deal.id);
+    expect(Number(won.amount)).toBe(540_000); // 600,000 less 10%
   });
 
   it('once the deal is approved, accepting wins it at the net, and the large-deal won alert runs', async () => {

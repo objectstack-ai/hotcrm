@@ -375,7 +375,7 @@ const quoteValidation: Hook = {
         const deal = dealId
           ? await (ctx.api as HookApi | undefined)?.object('crm_opportunity').findOne({
             where: { id: dealId },
-            fields: ['stage', 'amount', 'approval_status', 'status_change_approval_status', 'qualification_approval_status'],
+            fields: ['stage', 'amount', 'approved_amount', 'approval_status', 'status_change_approval_status', 'qualification_approval_status'],
           }).catch(() => null)
           : null;
         // Each hold is named by the field label and value the rep sees on the
@@ -395,22 +395,43 @@ const quoteValidation: Hook = {
         const quoteLarge = !!deal && Number.isFinite(quoteSubtotal) && quoteSubtotal >= LARGE_DEAL_AMOUNT;
         const large = dealLarge || quoteLarge;
         const VALUE_LABELS: Record<string, string> = { not_required: 'Not Required', pending: 'Pending', rejected: 'Rejected' };
+        // #2944 (ruling Q1 = A): `approved` holds too once the amount is above
+        // the Approved Amount, as `opportunity_lifecycle` refuses that close-won.
+        // An unset Approved Amount is a deal approved before the field existed,
+        // whose approval covers the amount as it stands (the ruling's backfill).
+        // Only at or over the line (`large`), as the close-won gate: under it
+        // no approval can be sent, so nothing would release the hold.
+        const aboveGranted = !!deal && large && deal.approval_status === 'approved'
+          && typeof deal.approved_amount === 'number' && Number(deal.amount) > deal.approved_amount;
         const holds = (d: Record<string, unknown>, f: string): boolean => f === 'approval_status'
-          ? d[f] === 'pending' || (large && d[f] !== 'approved')
+          ? d[f] === 'pending' || (large && d[f] !== 'approved') || aboveGranted
           : d[f] === 'pending' || d[f] === 'rejected';
         const held = deal && !String(deal.stage).startsWith('closed_')
           ? [['approval_status', 'Approval Status'], ['status_change_approval_status', 'Status Change Approval'], ['qualification_approval_status', 'Qualification Approval']]
             .filter(([f]) => holds(deal, f))
-            .map(([f, label]) => `${label} is ${VALUE_LABELS[deal[f] as string] ?? VALUE_LABELS.not_required}`)
+            .map(([f, label]) => (f === 'approval_status' && aboveGranted
+              ? 'Amount is above the Approved Amount'
+              : `${label} is ${VALUE_LABELS[deal[f] as string] ?? VALUE_LABELS.not_required}`))
           : [];
         // A large deal no request holds (`not_required`, unset) is waiting on
         // nothing: what moves it on is a save of the deal, which sends it for
         // approval — so the sentence says that instead of "once granted".
-        const unsent = !!deal && large && (deal.approval_status == null || deal.approval_status === 'not_required');
-        // Large by its quote alone: saving the deal as it stands sends nothing,
-        // since its own amount is under the line, so the sentence says to bring
-        // the deal's amount up to the quote's first.
-        const byQuote = quoteLarge && !dealLarge && deal?.approval_status !== 'approved';
+        // A deal raised above its Approved Amount is waiting on the same save.
+        const unsent = !!deal && ((large && (deal.approval_status == null || deal.approval_status === 'not_required')) || aboveGranted);
+        // Ruling D, with #2944's Approved Amount: a quote priced over the line
+        // is accepted only when the deal's approval covers the quote's
+        // subtotal. An approval covers its Approved Amount, or, when that is
+        // unset (approved before the field existed), the deal's amount as it
+        // stands, as the hold above reads it. A deal not approved and itself
+        // over the line is the hold's to refuse; one under the line, or one
+        // approved for less than the quote, is refused here, and saving the
+        // deal as it stands would send nothing for approval, so the sentence
+        // says to bring the deal's amount up to the quote's first.
+        const covered = deal?.approval_status === 'approved'
+          ? (typeof deal.approved_amount === 'number' ? deal.approved_amount : Number(deal.amount))
+          : null;
+        const byQuote = quoteLarge && quoteSubtotal > Number(deal?.amount)
+          && (covered === null ? !dealLarge : quoteSubtotal > covered);
         // The quote has exactly one opportunity, so "its opportunity" names the
         // deal unambiguously — and ⛔ never by its record id.
         if (byQuote && !String(deal?.stage).startsWith('closed_')) {

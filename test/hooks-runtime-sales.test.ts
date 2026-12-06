@@ -558,9 +558,10 @@ const acceptQuote = async (stage = 'proposal') => {
     name: `Accepted Deal ${k}`, amount: 25_000, stage, close_date: '2030-06-30', crm_account: acct, primary_contact: contact,
     owner_id: rep.id, ...(stage === 'closed_lost' ? { loss_reason: 'competitor' } : {}),
     // The quote below is priced at 120,000, over the large-deal line, so its
-    // acceptance needs the deal approved as a large deal (ruling D on
-    // hotcrm#2958); these cases are about what the acceptance writes.
-    ...(stage.startsWith('closed_') ? {} : { approval_status: 'approved' }),
+    // acceptance needs the deal approved for that figure (ruling D on
+    // hotcrm#2958, with #2944's Approved Amount); these cases are about what
+    // the acceptance writes.
+    ...(stage.startsWith('closed_') ? {} : { approval_status: 'approved', approved_amount: 120_000 }),
   }]);
   const quote = await create('crm_quote', {
     name: `Q-${k}`, crm_account: acct, crm_contact: contact, crm_opportunity: opp!.id,
