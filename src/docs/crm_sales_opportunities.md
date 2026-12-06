@@ -106,6 +106,18 @@ for approval, that notice goes to them, and you get **Deal approved** or
 submitter can also **Recall** a pending request to unlock the deal; the next save
 resubmits it. Approvers act from their **Approvals → Inbox**.
 
+**Nobody approves their own deal.** The person whose save sent the deal for
+approval is never one of its approvers, even when they hold the Sales Manager
+or Sales Director position. When nobody else holds the position (they are its
+only holder, or nobody holds it), the step goes to the organization's
+administrators, the submitter left out, and an administrator cannot reassign
+it back to them. In an organization whose only administrator is the
+submitter, nobody can approve it: the deal stays locked until the submitter
+recalls the request, or a colleague is added and the request is reassigned
+to them; if nobody holds the position, the request waits on it, and the
+first person given it can decide it. The deal qualification, status-change,
+account and lead-conversion approvals follow the same rule.
+
 **An approval covers the amount it was granted for.** On approval the deal
 records its **Approved Amount**. If the amount later rises above it, for
 instance when product lines are added, the save sends the deal for approval

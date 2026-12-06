@@ -215,6 +215,7 @@ export const OpportunityApprovalFlow: Flow = {
         // with `behavior: 'first_response'` it makes an org owner a routine
         // approver for every deal, not a rescue when the bench is empty.
         approvers: [{ type: 'position', value: 'crm_sales_manager' }],
+        excludeSubmitter: true,
         // Explicit even though `admin_rescue` is the schema default — this is
         // the mechanism the node depends on, so it is authored, not inherited.
         onEmptyApprovers: 'admin_rescue',
@@ -243,6 +244,7 @@ export const OpportunityApprovalFlow: Flow = {
       config: {
         // Same node policy as manager_review — see the note there.
         approvers: [{ type: 'position', value: 'crm_sales_director' }],
+        excludeSubmitter: true,
         onEmptyApprovers: 'admin_rescue',
         behavior: 'first_response',
         lockRecord: true,

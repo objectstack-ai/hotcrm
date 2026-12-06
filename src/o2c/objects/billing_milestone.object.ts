@@ -45,6 +45,9 @@ export const BillingMilestone = ObjectSchema.create({
   sharing: { controlledByParent: { writeRequiresMasterRead: true } },
   nameField: 'name',
   highlightFields: ['planned_amount', 'planned_date', 'open_amount'],
+  // Record Payment is the step's one header button (hotcrm#2947), drawn only
+  // for whoever may create payments; `test/record-primary-action.test.ts`.
+  actionLayout: { record: { pinned: ['record_payment'] } },
 
   fieldGroups: [
     { key: 'basic',   label: 'Milestone',  icon: 'flag' },

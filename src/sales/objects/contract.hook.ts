@@ -245,6 +245,25 @@ const contractFormAndChange: Hook = {
       input.contract_value = blank(input.linked_order_amount) ? 0 : Number(input.linked_order_amount);
     }
 
+    // ── The write that activates the contract is not a Change (hotcrm#2947).
+    // Change applies to a contract that is ALREADY activated; on the save that
+    // moves it into Activated, whatever change inputs ride along — a
+    // whole-record fallback echoing the staging fields, or a stale reason —
+    // are not a change request. They are dropped rather than judged, so the
+    // activation saves on its own merits (signed copy, status progression)
+    // and records no change. The staging fields hold nothing between Changes,
+    // so they are written empty; the reason and the amendment keep their
+    // stored values.
+    if ('status' in input && input.status === 'activated' && status !== 'activated') {
+      if ('change_new_value' in input) input.change_new_value = null;
+      if ('change_new_end_date' in input) input.change_new_end_date = null;
+      if ('change_new_payment_terms' in input) input.change_new_payment_terms = null;
+      if ('change_from_order' in input) input.change_from_order = false;
+      if ('change_reason' in input) delete input.change_reason;
+      if ('change_amendment' in input) delete input.change_amendment;
+      return;
+    }
+
     // ── Change.
     const staged = !blank(input.change_new_value) || !blank(input.change_new_end_date)
       || !blank(input.change_new_payment_terms) || input.change_from_order === true;
@@ -482,7 +501,7 @@ const contractActivation: Hook = {
  * those orders' payment-plan steps, with no status change and no warning.
  * An Activated contract is terminated first (Activated → Terminated is on the
  * status route) and a Terminated one may then be deleted; an Expired contract
- * is final and stays on record. Draft, In Approval and Terminated contracts
+ * is final and stays on record. Draft, Internal Review and Terminated contracts
  * are deleted as before, by whoever holds delete on Contract (the System
  * Administrator alone today).
  *
