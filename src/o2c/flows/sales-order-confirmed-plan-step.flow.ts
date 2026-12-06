@@ -92,6 +92,8 @@ export const SalesOrderConfirmedPlanStepFlow: Flow = {
         fields: {
           name: cel`has(vars.storedOrder.name) && vars.storedOrder.name != null && vars.storedOrder.name != "" ? vars.storedOrder.name : string(vars.storedOrder.order_number)`,
           crm_sales_order: cel`record.id`,
+          // The step says it was generated (ruling B1 on hotcrm#2926).
+          origin: 'order_confirmation',
           planned_amount: cel`has(vars.storedOrder.total_price) && vars.storedOrder.total_price != null ? double(vars.storedOrder.total_price) : 0.0`,
           planned_date: cel`isoDate(addDays(today(), !has(vars.storedOrder.payment_terms) || vars.storedOrder.payment_terms == null ? 0
             : vars.storedOrder.payment_terms == "net_15" ? 15

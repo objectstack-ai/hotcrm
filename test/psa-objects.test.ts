@@ -171,7 +171,9 @@ describe('staffing (project_team_sync)', () => {
     expect(p.actual_labor_cost).toBeUndefined();
     expect(p.actual_expense_cost).toBeUndefined();
     expect(p.gross_margin).toBeUndefined();
-    expect(p.billable_amount, 'the amount to bill stays readable').not.toBeUndefined();
+    // Since hotcrm#2622 the project's billing block is hidden too; the bill
+    // rate on the rate card (and on the member's own entries) stays readable.
+    expect(p.billable_amount, 'Approved to Bill is hidden (hotcrm#2622)').toBeUndefined();
     const card = (await row('crm_rate_card', hourly.id, consultant.token))!;
     expect(card.bill_rate).toBe(120);
     expect(card.cost_rate).toBeUndefined();
@@ -263,6 +265,10 @@ describe('time (timesheet_stamps, time_entry_costing)', () => {
     expect(num(p.billable_amount)).toBe(960);
     expect(num(p.cost_variance)).toBe(4600);
     expect(num(p.gross_margin)).toBe(9600);
+    // Shares in percentage points (hotcrm#2569, ruling B on #2910): 400 of a
+    // 5,000 budget is 8, and 9,600 of 10,000 revenue a margin of 96.
+    expect(num(p.budget_consumed_percent)).toBe(8);
+    expect(num(p.gross_margin_percent)).toBe(96);
   });
 
   it('keeps past cost when the rate card changes', async () => {

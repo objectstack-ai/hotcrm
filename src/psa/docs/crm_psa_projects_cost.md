@@ -57,9 +57,10 @@ its contract, and the order's page then lists it under **Projects**.
   whose period holds the date, or into a new draft one for that week, Monday
   to Sunday. Each project keeps its own timesheet and its own approver;
   **Submit This Week** submits them all at once, one by one.
-- **Team members do not see cost.** Cost rates, entry cost and the project's
-  cost figures are hidden from people staffed as team members; the bill side
-  is shown.
+- **Team members do not see cost or billing.** Cost rates, entry cost and the
+  project's cost figures are hidden from people staffed as team members, and so
+  are the project's billing figures (Approved to Bill, Billed, Not Yet Billed).
+  The bill rate on their own hours is shown.
 
 ## The figures that move on their own
 
@@ -72,11 +73,17 @@ yet.
 - **Labor Cost** and **Expense Cost** add up the approved hours and expenses.
   **Actual Cost** is the two together.
 - **Budget Remaining** is the Approved Budget minus Actual Cost, and **Budget
-  Used %** is Actual Cost as a share of it; it passes 100 when the project has
+  Used %** is Actual Cost as a share of it; it passes 100% when the project has
   spent more than its budget.
 - **Gross Margin** is Planned Revenue minus Actual Cost.
 - **Approved to Bill** is the billable side of the same approved hours and
-  expenses, at the bill rates; Order to Cash invoices it.
+  expenses, at the bill rates. **Billed** is the part of it already put on a
+  payment plan by Prepare Billing, and **Not Yet Billed** is the rest; the two
+  always add up to Approved to Bill.
 
-How a project is approved, and what happens as its budget runs out, is the
-next page.
+## Billing
+
+Billing a project's time and expenses, from the approved hour to the
+customer's payment, is its own page: *Billing Time and Expenses — From Approval
+to Payment*. How a project is approved, and what happens as its budget runs
+out, is the next page.

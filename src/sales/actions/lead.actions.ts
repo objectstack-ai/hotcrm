@@ -18,8 +18,7 @@ export const ConvertLeadAction: Action = {
   type: 'flow',
   target: 'lead_conversion',
   locations: ['record'],
-  // Header position: see `qualify_lead` (#2382).
-  order: -2,
+  // Header position: the lead's `actionLayout` (#2720), as `qualify_lead`.
   // Convert is the lead's most basic outcome — surface it on ANY open lead
   // (new / contacted / qualified), not just qualified. Gating to qualified-only
   // hid the button on most seeded leads, so it read as "conversion is missing".
@@ -134,13 +133,8 @@ export const QualifyLeadAction: Action = {
   operation: 'update',
   patch: { status: 'qualified' },
   locations: ['record'],
-  // The lead's record header draws its first three placed actions inline
-  // (#2382): Qualify, Convert, Schedule Follow-up, the order the retired
-  // authored header named them in. Without `order` the header follows
-  // registration order and put the activity trio ahead of Qualify. The values
-  // are negative because an action with no `order` sorts as 0 (measured on
-  // 18.6.0: `order: 1..3` put these three AFTER the unordered activity trio).
-  order: -3,
+  // Header position: the lead's `actionLayout` (`../objects/lead.object.ts`,
+  // #2720) draws Convert Lead as the one button and puts this first in ⋯.
   visible: P`has(record.is_converted) && record.is_converted == false && has(record.status) && (record.status == "new" || record.status == "contacted")`,
   // `defaultFromRow` (#2754): a lead that already holds either value opens the
   // dialog with it filled in, so the rep confirms instead of retyping; a lead
@@ -179,8 +173,7 @@ export const ScheduleFollowUpAction: Action = {
   type: 'flow',
   target: 'schedule_followup',
   locations: ['record'],
-  // Header position: see `qualify_lead` (#2382).
-  order: -1,
+  // Header position: the lead's `actionLayout` (#2720), as `qualify_lead`.
   // A converted or disqualified lead has no next touch to schedule.
   visible: P`has(record.is_converted) && record.is_converted == false && has(record.status) && record.status != "unqualified" && record.status != "converted"`,
   successMessage: 'Follow-up scheduled.',

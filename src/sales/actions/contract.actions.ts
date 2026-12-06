@@ -4,19 +4,20 @@ import type { Action } from '@objectstack/spec/ui';
 import { P } from '@objectstack/spec';
 
 /**
- * Print Contract — print the contract to a PDF and attach it to the contract,
- * as the user who clicks it (REQ-0008 phase 2, #2317).
+ * Print Contract — print the contract to a PDF and hand it to the user who
+ * clicks it as a download (REQ-0008 phase 2, #2317).
  *
  * The same door as Print Quote (`src/revenue/actions/quote.actions.ts`, #2312):
  * `@objectstack/service-print`'s `POST /api/v1/print/records`, which
  * `PrintServicePlugin` mounts (composed by this package, `../index.ts`). The
  * door prints the record on `contract_print_page`
  * (`../pages/contract_print.page.ts`) in headless Chromium under the caller's
- * own principal, and the service archives the PDF on the contract ONCE, as the
- * caller (`crm_contract` declares `enable: { files: true }`). The body is the
- * door's whole request: the clicked record's id (`recordIdParam`) and the three
- * constant fields (`bodyExtra`); `app` is the console route segment a contract
- * opens in.
+ * own principal. The body is the door's whole request: the clicked record's id
+ * (`recordIdParam`) and the three constant fields (`bodyExtra`); `app` is the
+ * console route segment a contract opens in. Since 19.0.0-next.4
+ * (objectstack#39076) the door answers the PDF itself and the console saves it
+ * as a download; nothing is filed on the contract (through 19.0.0-next.3 the
+ * service archived it under the contract's attachments).
  *
  * `contract_print_page` is NOT the contract's default record page: a contract
  * opens on the platform's default record page, since a print page is never
@@ -28,13 +29,13 @@ import { P } from '@objectstack/spec';
  * what comes back is the Signed Copy (`signed_copy`), which the user uploads
  * and which Activated requires (`contract.object.ts`).
  *
- * `visible` mirrors the two grants the door judges before it prints, as Print
- * Quote's does: the archive needs EDIT access to the contract and the right to
- * CREATE an attachment, so a reader who holds neither is not offered a button
- * that answers 403. The door re-judges every print anyway — an impersonation
- * session, a record the caller cannot read, a print engine that is not
- * configured (`OS_PRINT_CHROMIUM_PATH` or `OS_PRINT_BROWSER_ENDPOINT`, and
- * `OS_PRINT_CONSOLE_URL`) each reach the user as the action's error.
+ * No `visible` gate, as on Print Quote: whoever can read the contract may
+ * print it (maintainer, PR #2948). Since 19.0.0-next.4 the door needs read
+ * access alone, and it judges every print — an impersonation session, a record
+ * the caller cannot read, a print engine that is not configured
+ * (`OS_PRINT_CHROMIUM_PATH` or `OS_PRINT_BROWSER_ENDPOINT`, and
+ * `OS_PRINT_CONSOLE_URL`, with its `/_console` base) each reach the user as
+ * the action's error.
  *
  * `record` draws it beside Edit on the contract's record page and puts it
  * in the contract list's row menu.
@@ -51,8 +52,7 @@ export const PrintContractAction: Action = {
   execution: 'perRecord',
   recordIdParam: 'recordId',
   bodyExtra: { app: 'app.objectstack.hotcrm', object: 'crm_contract', page: 'contract_print_page' },
-  visible: P`current_user.can("crm_contract", "edit") && current_user.can("sys_attachment", "create")`,
-  successMessage: 'Contract PDF attached to the contract.',
+  successMessage: 'Contract PDF downloaded.',
   locations: ['record'],
   refreshAfter: true,
 };

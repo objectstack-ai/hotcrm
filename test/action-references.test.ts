@@ -450,20 +450,10 @@ describe('record-page header action references resolve', () => {
     expect(RETIRED_HEADERS.crm_case!.filter((n) => !placed.includes(n))).toContain('escalate_case');
   });
 
-  /**
-   * The lead's header leads with Qualify, Convert and Schedule Follow-up, the
-   * order the retired header named them in (#2382). The synthesized header
-   * sorts placed actions by `order` (an action with none sorts as 0) and keeps
-   * registration order among equals, then draws the first three inline;
-   * measured on 18.6.0, without these values the activity trio came first and
-   * Qualify fell into ⋯.
-   */
-  it('the lead header leads with Qualify, Convert and Schedule Follow-up', () => {
-    const lead = actions.filter((a) => a.objectName === 'crm_lead'
-      && (a.locations ?? []).some((l: string) => l === 'record_page' || l === 'record'));
-    const ordered = [...lead].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)).map((a) => a.name);
-    expect(ordered.slice(0, 3)).toEqual(['qualify_lead', 'convert_lead', 'schedule_followup']);
-  });
+  // Which of these actions is the header's one button, and the order of the
+  // rest in its ⋯ menu, is each object's `actionLayout.record` since #2720,
+  // pinned in test/record-primary-action.test.ts. The lead's three `order`
+  // values (#2382) are gone with it.
 });
 
 describe('dashboard date ranges window a field the query layer can actually compare', () => {

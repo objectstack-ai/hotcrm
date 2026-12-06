@@ -21,7 +21,9 @@
  *   6. Read the release notes from `CHANGELOG.md`, spanning every section since
  *      the last published version when the section declares one, and refuse,
  *      DRY_RUN included, a declaration that does not parse
- *      (`scripts/lib/marketplace-release-notes.mjs`, #2501)
+ *      (`scripts/lib/marketplace-release-notes.mjs`, #2501), notes over the
+ *      cap, or a `### Major Changes` section that would drop text with no
+ *      notice (`releaseNotesProblems`, #2838)
  *   7. POST {OS_CLOUD_URL}/api/v1/cloud/packages          → idempotent upsert of sys_package
  *   8. POST {OS_CLOUD_URL}/api/v1/cloud/packages/:id/versions
  *      → creates sys_package_version. 409 (duplicate) is treated as a no-op so
@@ -59,6 +61,7 @@ import {
   ReleaseNotesError,
   describeReleaseNotes,
   releaseNotesFromChangelog,
+  releaseNotesProblems,
 } from './lib/marketplace-release-notes.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -166,12 +169,21 @@ async function postJson(path, body) {
  * `scripts/lib/marketplace-release-notes.mjs` (#2501): one section, or every
  * section since the last published version when the section declares it.
  * `mp.releaseNotes` still wins if a release ever wants to hand-write them.
+ *
+ * Notes read from `CHANGELOG.md` are refused when they would be truncated or a
+ * `### Major Changes` section would drop text with no notice (#2838): the same
+ * check `pnpm test` runs on the release PR, kept here for a release that
+ * reached the tag without it.
  */
 async function releaseNotesFor(version, manifestNotes) {
   if (manifestNotes) return { text: manifestNotes, span: [version], versions: [version], omitted: 0 };
   const changelogPath = join(ROOT, 'CHANGELOG.md');
   if (!existsSync(changelogPath)) return undefined;
-  return releaseNotesFromChangelog(await readFile(changelogPath, 'utf8'), version);
+  const md = await readFile(changelogPath, 'utf8');
+  const notes = releaseNotesFromChangelog(md, version);
+  const problems = releaseNotesProblems(md, version);
+  if (problems.length) throw new ReleaseNotesError(`${describeReleaseNotes(notes)}\n  ${problems.join('\n  ')}`);
+  return notes;
 }
 
 async function main() {

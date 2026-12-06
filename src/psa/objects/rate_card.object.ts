@@ -22,9 +22,14 @@ export const RateCard = ObjectSchema.create({
   label: 'Rate Card',
   pluralLabel: 'Rate Cards',
   icon: 'badge-dollar-sign',
+  color: 'teal',
   description: 'The cost rate and bill rate of one seniority level',
 
   sharingModel: 'public_read',
+  // No Change Owner (#2697): a rate card is reference data, so its owner holds
+  // no work to hand on. Whether reference data should carry an owner at all
+  // (`ownership`) is a separate question.
+  userActions: { transfer: false },
   nameField: 'name',
   highlightFields: ['seniority', 'unit', 'bill_rate', 'effective_to'],
 

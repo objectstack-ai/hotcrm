@@ -36,6 +36,8 @@ Writing an `emptyState` on every tile, or hand-tuning tile placement to dodge a 
 
 ## 🎯 Product, priorities and the development process
 
+Project kind: product
+
 HotCRM is a **product** (maintainer, 2026-11-18: 「hotcrm 早期是样板，实际已经是产品。」): a card is judged by what it does for the
 people who use the six apps. [`docs/PRIORITIES.md`](docs/PRIORITIES.md) is the one home for the four `area:*` areas, their core
 features, the grades, the five-answer first touch and which document is written at which stage — ⛔ not restated here.
@@ -46,8 +48,8 @@ features, the grades, the five-answer first touch and which document is written 
 - **User docs ride with the change.** A PR that changes what users see updates `content/docs/` and `src/docs/` in the same PR.
 - **Runs on the community edition.** HotCRM metadata depends only on community capability; on the enterprise edition it gains
   enterprise features as enhancements, ⛔ never as hard dependencies. A card that would break a community-edition run is the wrong scope.
-- **This repository's rules live here.** The fleet's seat file for hotcrm (objectstack `.claude/skills/pm-dispatch`) holds only
-  seat mechanics and points back to this file and `docs/PRIORITIES.md` (maintainer, 2026-11-18: 「包括 hotcrm 每个仓库的规则都在自己仓库」).
+- **This repository's rules live here.** The fleet's seat file for hotcrm (objectstack `.claude/skills/pm-dispatch`) is only a
+  pointer to the seat section of `docs/PRIORITIES.md` and copies nothing (maintainer, 2026-11-18: 「包括 hotcrm 每个仓库的规则都在自己仓库」).
 
 ## 🗣️ 沟通语言 / Communication Language
 
@@ -309,11 +311,7 @@ re-described (ADR-0051 §1). English first, `<name>.zh.md` beside it. A page fil
 - revenue: `src/revenue/docs/` — `crm_revenue_manual` (`crm_revenue_*`), `src/revenue/books/`;
 - marketing: `src/marketing/docs/` — `crm_marketing_manual` (`crm_marketing_*`), `src/marketing/books/`.
 
-A machine fact is embedded as a ```` ```metadata ```` block, ⛔ never hand-copied (rule 5). Measured on 18.6.0 (#2706): a
-`type: flow` block and a module package's `type: state_machine` block both pass `pnpm validate` and `pnpm build`;
-`docs/metadata-embed-ref` resolves the name per package; a state-machine embed renders localized; a flow embed renders in the
-authored language until objectstack#35979 ships. So a ```` ```mermaid ```` diagram held to its machine by
-`test/docs-lifecycle-diagrams.test.ts` stays only for a flow diagram, until objectstack#35979 ships. ⛔ A page in the app's books never links to a page of a module's own book (Revenue, Marketing):
+A machine fact is embedded as a ```` ```metadata ```` block, ⛔ never hand-copied (rule 5). Measured on 19.0.0-next.3 (#2706, PR #2912): `type: flow` and `type: state_machine` blocks, in the app package and in module packages, pass `pnpm validate` and `pnpm build`; `docs/metadata-embed-ref` resolves the name per package and refuses a misspelt one; the console draws a flow's steps and branch conditions in the reader's language and a state machine's states localized. So the manuals carry no hand-drawn lifecycle or approval diagram, and prose names the flow that holds a configurable value instead of copying it (`test/docs-drift.test.ts`). A flow's description and a state machine's title and subtitle still render untranslated (objectstack#39074). ⛔ A page in the app's books never links to a page of a module's own book (Revenue, Marketing):
 that book leaves with its module; the module's pages may link to the app's. (#2328)
 
 ## ⬆️ Platform Upgrades (ObjectStack version bumps)

@@ -30,6 +30,7 @@ export const TimeEntry = ObjectSchema.create({
   label: 'Time Entry',
   pluralLabel: 'Time Entries',
   icon: 'timer',
+  color: 'teal',
   description: 'A day\'s hours in a timesheet, and the cost they stand for',
 
   sharingModel: 'controlled_by_parent',
@@ -125,6 +126,23 @@ export const TimeEntry = ObjectSchema.create({
       group: 'rates',
       readonly: true,
     }),
+
+    // The payment plan step the hours were billed on (hotcrm#2621, phase 3
+    // step 3a): empty while they are not billed. Nobody types it: it is
+    // `readonly`, so a person's write of it is dropped by the platform, and
+    // only Prepare Billing (`../actions/billing.actions.ts`, a script body
+    // writing as the system) stamps it. `time_entry_costing` lets that stamp
+    // through a submitted or approved timesheet. Deleting the step clears it
+    // (objectstack#34899), so the hours are billed again by the next run.
+    // Hidden from project members (`project-member.profile.ts`). The expense's
+    // twin is contributed (`../extensions/billing.extension.ts`).
+    crm_billing_milestone: Field.lookup('crm_billing_milestone', {
+      label: 'Billed On',
+      group: 'rates',
+      readonly: true,
+      description: 'The payment plan step these hours were billed on, filled in by Prepare Billing on the project.',
+      relatedListColumns: ['entry_date', 'owner_id', 'hours', 'bill_rate', 'bill_amount'],
+    }),
   },
 
   indexes: [
@@ -133,6 +151,7 @@ export const TimeEntry = ObjectSchema.create({
     { fields: ['owner_id', 'entry_date'] },
     { fields: ['entry_date'] },
     { fields: ['crm_project_task'] },
+    { fields: ['crm_billing_milestone'] },
   ],
 
   enable: {

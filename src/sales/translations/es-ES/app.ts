@@ -539,9 +539,9 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       },
       screens: {
         result: {
-          title: 'Contrato redactado',
-          description: 'Se creó un borrador de contrato a partir del pedido {{ orderRecord.order_number }} y quedó vinculado al pedido. Ábrelo para completar el plazo, las fechas y el tipo.',
-          fields: { contractLink: { label: 'Contrato' } },
+          title: 'Contrato creado',
+          description: 'Se creó un borrador de contrato a partir del pedido {{ orderRecord.order_number }} y quedó vinculado al pedido. Ya está guardado: cerrar esta ventana no lo deshace. Ábrelo para completar el plazo, las fechas y el tipo.',
+          fields: { contractLink: { label: 'Abrir contrato' } },
         },
       },
     },
@@ -585,6 +585,12 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       approvals: {
         manager_review: { label: 'Revisión del Gerente de Ventas' },
         director_signoff: { label: 'Visto Bueno del Director de Ventas' },
+      },
+      // The save notice the submitter reads (#2398).
+      notices: {
+        notice_sent_for_approval: {
+          message: 'Se ha enviado {{ record.name }} a aprobación. La oportunidad queda bloqueada hasta que se resuelva la aprobación.',
+        },
       },
     },
     opportunity_qualification_approval: {
@@ -899,7 +905,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
     },
     service_director: {
       label: 'Director de Servicio',
-      description: 'Dirección de servicio, solo lectura: lee los casos escalados compartidos con el director de servicio, con las cuentas y los contactos que hay detrás.',
+      description: 'Dirección de servicio: lee los casos escalados compartidos con el director de servicio, con las cuentas y los contactos que hay detrás, y reasigna los casos que puede editar.',
     },
     system_admin: {
       label: 'Administrador del Sistema',

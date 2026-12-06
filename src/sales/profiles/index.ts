@@ -115,17 +115,24 @@
  * `test/authorization-coverage.test.ts`:
  *
  *   `allowTransfer` is granted IFF the set already holds `allowEdit` on that
- *   object, and only to `system_admin` (every business object) and
- *   `sales_manager` (the objects it holds `modifyAllRecords` on — the sales
- *   book it owns the number for — plus `crm_forecast`, which kept the bit when
- *   #2277 replaced Modify All there with an edit share).
+ *   object, and only to the role that owns the reassignment:
+ *   `system_admin` (every business object); `sales_manager` (the objects it
+ *   holds `modifyAllRecords` on — the sales book it owns the number for — plus
+ *   `crm_forecast`, which kept the bit when #2277 replaced Modify All there
+ *   with an edit share, and `crm_contract`, #2697); `service_director` on
+ *   `crm_case`, `marketing_user` on `crm_campaign` and `project_manager` on
+ *   `crm_project` (#2697); and `service_agent` on `crm_task`, for the
+ *   escalation hook.
  *
- * On those objects `modifyAllRecords` already implies the bit, so authoring it
+ * Where `modifyAllRecords` is held it already implies the bit, so authoring it
  * grants nothing new. It is authored anyway, for the same reason `allowExport`
  * is: the capability a persona is meant to have should be readable in the
  * profile, and it must survive a future narrowing of `modifyAllRecords` rather
- * than disappearing with it. Reps and service agents hold no transfer grant —
- * for them ownership is assigned, never taken.
+ * than disappearing with it. Elsewhere the bit reaches only the records the set
+ * may edit. Reps hold no transfer grant — for them ownership is assigned,
+ * never taken. Whether an object offers the Change Owner action at all is the
+ * object's `userActions.transfer` (#2697), pinned in
+ * `test/change-owner.test.ts`.
  */
 
 export { ArAccountantProfile } from './ar-accountant.profile';

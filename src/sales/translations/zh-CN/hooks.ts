@@ -82,7 +82,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
   contract_form_and_change: {
     refusals: {
       FORBIDDEN: {
-        message: '订单合同只能在订单上用“起草合同”生成。请选择框架合同或其他。',
+        message: '订单合同只能在订单上用“起草合同”生成。请选择多订单合同或其他。',
       },
       RECORD_LOCKED: {
         message: '订单合同的金额就是订单金额：请修改订单，草稿合同会随之更新。',
@@ -112,6 +112,17 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
       },
     },
   },
+  // A person's delete of an Activated or Expired contract (#2875).
+  contract_delete_guard: {
+    refusals: {
+      RECORD_LOCKED: {
+        message: '合同{{contract}}已激活，因此不能删除。请先把它的状态改为已终止。',
+        reasons: {
+          expired: { message: '合同{{contract}}已过期，因此不能删除：已过期的合同会保留在记录中。' },
+        },
+      },
+    },
+  },
   event_do_not_call_guard: {
     refusals: {
       FORBIDDEN: {
@@ -122,6 +133,11 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           },
         },
       },
+    },
+  },
+  event_attendee_unique: {
+    refusals: {
+      DUPLICATE_VALUE: { message: '{{ person }} 已是 {{ event }} 的参与者。请打开已有的那条参与者记录，不要再添加一条。' },
     },
   },
   task_completion: {
@@ -177,6 +193,9 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           },
         },
       },
+      VALIDATION_FAILED: {
+        message: '成交概率 (%) 随阶段而定，不能单独设置。请不要填写它，或把商机移到相符的阶段。',
+      },
     },
   },
   opportunity_account_capability: {
@@ -213,7 +232,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
       },
     },
   },
-  // The order's line lock, header amount lock (#2826) and line fill (REQ-0010, hotcrm#2555).
+  // The order's line lock, header amount lock (#2826), delete guard (#2862) and line fill (REQ-0010, hotcrm#2555).
   sales_order_workflow: {
     refusals: {
       RECORD_LOCKED: {
@@ -234,6 +253,12 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           amount_cancelled: {
             message: '订单{{order}}已取消，因此不能再修改它的金额。',
           },
+          delete_confirmed: {
+            message: '订单{{order}}已确认，因此不能删除。请先把它退回草稿或取消它。',
+          },
+          delete_completed: {
+            message: '订单{{order}}已完成，因此不能删除：已完成的订单会保留在记录中。',
+          },
         },
       },
       VALIDATION_FAILED: {
@@ -245,6 +270,14 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
     refusals: {
       VALIDATION_FAILED: {
         message: '请为这一行填写销售单价，或选择一个产品以采用它的标价。',
+      },
+    },
+  },
+  // Which contract a person may link an order to (hotcrm#2917).
+  sales_order_contract_link: {
+    refusals: {
+      VALIDATION_FAILED: {
+        message: '合同{{contract}}不能关联到这张订单。只能选择同一客户、已激活的多订单合同：请另选一份，或清空关联合同。',
       },
     },
   },

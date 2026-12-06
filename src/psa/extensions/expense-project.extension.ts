@@ -2,6 +2,7 @@
 
 import { P } from '@objectstack/spec';
 import { Field } from '@objectstack/spec/data';
+import { ExpenseBilledOnField } from './billing.extension';
 
 /**
  * The expense's Project field (hotcrm#2556). `crm_expense` is the expense
@@ -114,6 +115,8 @@ export const ExpenseProjectExtensions = [
         relatedListColumns: ['name', 'owner_id', 'expense_date', 'category', 'amount', 'status'],
         lookupFilters: [{ field: 'status', operator: 'notIn', value: ['closed', 'cancelled'] }],
       }),
+      // The step it was billed on (hotcrm#2621), `./billing.extension.ts`.
+      ...ExpenseBilledOnField,
     },
   },
   {

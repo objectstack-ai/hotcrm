@@ -184,6 +184,22 @@ describe('Generate Quote copies the deal\'s lines (#2750)', () => {
   });
 });
 
+describe('the two result screens are reached through a decision (#2935)', () => {
+  const nodes = QuoteGenerationFlow.nodes as Rec[];
+  const edges = QuoteGenerationFlow.edges as Rec[];
+
+  // Hosts at ObjectStack after 19.0.0-next.3 (objectstack#38970) refused
+  // 7.0.1's whole artifact because `notify_owner` sent two conditioned edges
+  // straight into these screens. The branch lives on `check_copied`.
+  it('check_copied is a decision, and only it leads to result and result_partial', () => {
+    expect(nodes.find((n) => n.id === 'check_copied')?.type).toBe('decision');
+    expect(edges.filter((e) => e.target === 'result' || e.target === 'result_partial').map((e) => [e.id, e.source, e.target]))
+      .toEqual([['e6', 'check_copied', 'result'], ['e16', 'check_copied', 'result_partial']]);
+    expect(edges.filter((e) => e.source === 'notify_owner').map((e) => [e.target, e.condition ?? null]))
+      .toEqual([['check_copied', null]]);
+  });
+});
+
 describe('the partial result screen (#2750)', () => {
   const nodes = QuoteGenerationFlow.nodes as Rec[];
   const edges = QuoteGenerationFlow.edges as Rec[];

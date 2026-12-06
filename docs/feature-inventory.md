@@ -27,7 +27,7 @@
 | CON | 合同 | APR | 审批 |
 | SVC | 服务与 SLA | PRM | 权限与共享 |
 | ORD | 销售订单 | ADM | 管理与设置 |
-| EXP | 费用报销 | | |
+| EXP | 费用报销 | PSA | 项目交付(开票) |
 
 ## 总览统计(清点时点)
 
@@ -148,7 +148,7 @@
 | ORD-004 | 合计随订单行 | 小计 = 各行之和,在订单行的同一次写入里重算;折扣金额与总金额由小计、折扣、税额、运费推出 | `src/sales/objects/sales_order.hook.ts`(`sales_order_total_rollup`、`sales_order_workflow`) |
 | ORD-005 | 订单行锁定 | 订单离开草稿后,用户不能增删改订单行(先退回草稿);已确认订单的订单行列表不再提供"新建" | `src/sales/objects/sales_order.hook.ts`(`sales_order_workflow`)、`src/sales/objects/sales_order_line.object.ts`(`userActions`) |
 | ORD-006 | 订单视图与导航 | 全部订单、订单看板、待发货;销售应用"销售"分组与订单与回款应用"订单、合同与客户"分组中的"订单";客户与合同页面的订单列表 | `src/sales/views/sales_order.view.ts`、`src/sales/apps/crm.app.ts`、`src/sales/index.ts` |
-| ORD-007 | 项目关联订单 | 项目可选填写它交付的销售订单(`crm_project.crm_sales_order`,与合同并列,从项目的客户下选);订单页面列出它的项目,随项目交付模块停用而消失;项目经理只读全部订单与订单行,项目成员看不到这个字段 | `src/psa/objects/project.object.ts`、`src/sales/profiles/project-manager.profile.ts`、`src/sales/profiles/project-member.profile.ts` |
+| ORD-007 | 项目关联订单 | 项目可选填写它交付的销售订单(`crm_project.crm_sales_order`,与合同并列,从项目的客户下选);订单页面列出它的项目,随项目交付模块停用而消失;项目经理只读全部订单与订单行,项目成员看不到这个字段 | `src/psa/objects/project.object.ts`、`src/sales/profiles/project-manager.profile.ts`、`src/sales/profiles/project-member.profile.ts`、`src/sales/profiles/_psa-grants.ts` |
 | ORD-008 | 订单生命周期按钮 | 订单页面与订单列表行菜单上的确认订单(草稿→已确认)、完成订单(已确认→已完成)、取消订单(草稿/已确认→已取消):每个只在该变更允许时出现,先弹确认框说明后果,以调用者身份写状态,仍由状态机与订单钩子判定;不能编辑订单的人看不到;已确认退回草稿无按钮,状态字段暂仍可编辑,待平台提供只能由动作修改的字段后改为只读 (#2716) | `src/sales/actions/sales_order.actions.ts` |
 
 ## SVC — 服务与 SLA
@@ -278,6 +278,7 @@
 | ADM-013 | 应用内规则手册 | 4 篇随包文档:总览/销售规则(路由、审批阈值、停滞窗口)/服务规则(SLA、升级)/管理手册(岗位、共享、12 个自动化旋钮) | `src/docs/` |
 | ADM-014 | 字段历史跟踪 | 各对象关键字段 `trackHistory`(owner、状态/阶段/优先级、金额/营收等)驱动记录页 History 审计流 | `src/*/objects/*.object.ts` |
 | ADM-015 | 平台能力声明 | `requires: automation/triggers/analytics/auth/ui/approvals/sharing`;`ai` 刻意不列(开源版无 AI service,技能仍编入产物在云端运行);每个包各自声明 | `src/sales/index.ts`、`src/service/index.ts` |
+| ADM-016 | 对象颜色 | 每个对象在平台调色板中声明一种颜色(`color`),图标画在该色圆角方块上:模块应用的对象取其应用色系(服务蓝、营销粉、订单到收款绿、项目交付青、费用紫);销售应用侧栏相邻对象颜色不同,线索/客户/联系人/商机四色各异(#2748、#2733) | `src/*/objects/*.object.ts` + `test/object-colours.test.ts` |
 
 ## EXP — 费用报销
 
@@ -300,6 +301,17 @@
 | EXP-013 | 报销单引用出差申请 | 「按出差申请报销」与「提交报销」同一段脚本,多一个必选的出差申请参数(只列本人已批准的申请),生成的报销单写明申请;「提交报销」仍然一键、不弹框(18.5.0 上任何参数都会弹框);申请上显示已报销金额(已提交/已批准/已付款报销单合计)、与预计的差额、是否超出预计和报销单列表;报销单给审批人看出差预计、已报销和是否超出(存值,审批人不一定能打开申请);超出不拦;最后一张未完结报销单付款后申请自动关闭;已取消/已关闭的申请不能再报销 | `src/expense/actions/expense.actions.ts`、`src/expense/objects/expense_report.object.ts`、`src/expense/objects/expense_report.hook.ts`、`src/expense/objects/expense_request.object.ts` |
 | EXP-014 | 费用标准与检查提示 | `crm_expense_standard`(界面叫「费用标准」):名称、类别(可空=任何类别)、限额(可空,只有文字的规定)、计算单位(每晚/每天/每笔/每次出差,有限额时必填)、适用范围(文字)、说明、启用;财务控制、应收会计和管理员维护,所有记录费用的人可读;只在「费用报销」应用;系统里没有任何校验、钩子、流程或公式读取标准,超标照常保存提交。费用新增「检查提示」(助手或本人写检查发现,审批人在报销单的费用列表里看到,随费用一起锁定);票据号加索引便于查重 | `src/expense/objects/expense_standard.object.ts`、`src/expense/objects/expense.object.ts`、`src/sales/profiles/_expense-grants.ts` |
 | EXP-015 | 费用助手技能 | 两项技能:「费用代填」(`expense_filing`,给花钱的人:按票据填费用、来源=助手、查重、通过上传链接附票据、对照费用标准把发现写进每条费用的检查提示、起草出差申请、得到同意才提交)和「费用检查」(`expense_check`,给审批人和财务:列出超标、重复、缺票据、超出出差预计,只读,告诉读者,不审批不驳回不标记已付);对助手开放七个动作(提交报销、按出差申请报销、报销单提交与退回草稿、出差申请提交/取消出差/关闭),发给审批人或不可撤销的需先确认;「标记已付款」不开放;审批中的报销单整张锁定,检查提示写在提交前的每条费用上 | `src/expense/skills/`、`src/expense/actions/expense.actions.ts`、`src/expense/actions/expense-request.actions.ts` |
+
+---
+
+## PSA — 项目交付(开票)
+
+增量追加(项目交付第三阶段,hotcrm#2621、hotcrm#2622),不在 2026-08-07 的全量清点里,所以不进上方总览统计。项目交付的其余能力见 `docs/architecture/psa-module-plan.md`。
+
+| 编号 | 功能 | 说明 | 实现锚点 |
+| --- | --- | --- | --- |
+| PSA-001 | 准备开票 | 项目经理、项目总监、PMO 和管理员在项目上选开票截止日期,把已批准工时单上的可计费工时和已批准的可计费费用(截止日及之前、尚未出账)放到项目订单(无订单时合同)下的一条新回款计划上,并在每条工时和费用的「开票于」写上它;一个事务,失败不留任何内容;不计费、无订单无合同、无可开票内容、订单与回款停用时拒绝(hotcrm#2621) | `src/psa/actions/billing.actions.ts`、`src/psa/extensions/billing.extension.ts` |
+| PSA-002 | 已出账与未出账 | 项目「财务」区显示已出账(已出账工时金额 + 已出账费用,从写了「开票于」的工时和费用一跳汇总)与未出账(已批准待开票减已出账,存值以便列表筛选),两者相加等于已批准待开票;项目成员看不到这三个数字及其组成,同时持有财务控制、系统管理员或项目经理权限集的人仍看得到(与成本字段同一两角色规则);项目概览仪表盘的「各项目出账情况」表列出还有未出账的项目,作为开票清单(按未出账筛选的列表视图因该字段对项目成员隐藏而不可行);项目财务数据集与项目概览仪表盘增加这三个数字;已开发票与已回款不在项目上汇总,在每条回款计划上看(hotcrm#2622) | `src/psa/objects/project.object.ts`、`src/psa/datasets/project.dataset.ts`、`src/psa/dashboards/projects-overview.dashboard.ts`、`src/sales/profiles/project-member.profile.ts`、`src/sales/profiles/_psa-grants.ts` |
 
 ---
 

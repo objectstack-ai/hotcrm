@@ -6,6 +6,7 @@ order: 2
 sources:
   - object:crm_project
   - object:crm_project_budget
+  - flow:project_budget_approval
   - object:crm_project_budget_line
   - object:crm_timesheet
   - object:crm_expense
@@ -41,7 +42,8 @@ as its Approved Budget.
 - **A budget top-up** (version 2 or later, with its **Reason**) is sent by
   setting the version **In Approval**. A Project Director or PMO holder
   decides, then the **Finance Controllers** too when it raises the Approved
-  Budget by **10 %** or more.
+  Budget by the share an administrator sets on the **Budget Top-Up Approval**
+  flow or more (drawn below).
 - **A timesheet** goes to its project's Project Manager when it is submitted.
 - **An expense report on a project** goes to the Project Manager when it is
   submitted, then, at a total of **2,000** or more, to the Finance
@@ -59,6 +61,14 @@ as its Approved Budget.
   **recall** it from their Inbox while it waits, which puts it back to Draft.
 - **While it waits, the record is locked**: nobody edits it until it is
   decided.
+
+The top-up's approval below is drawn from the **Budget Top-Up Approval** flow's
+live definition, so it always shows the steps your deployment runs.
+
+```metadata
+type: flow
+name: project_budget_approval
+```
 
 **A one-person organization.** Nobody approves a request they submitted, an
 administrator included, so a timesheet, or an expense report or travel request

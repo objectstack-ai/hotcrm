@@ -78,21 +78,10 @@ has been added, a submitted request waits in **Submitted** and nobody can
 decide it: recall it from your Inbox, and submit it again once they have been
 added.
 
-```mermaid
-stateDiagram-v2
-    state "Draft" as draft
-    state "Submitted" as submitted
-    state "Approved" as approved
-    state "Rejected" as rejected
-    state "Cancelled" as cancelled
-    state "Closed" as closed
-    draft --> submitted
-    submitted --> approved
-    submitted --> rejected
-    submitted --> draft
-    rejected --> draft
-    approved --> cancelled
-    approved --> closed
+```metadata
+type: state_machine
+object: crm_expense_request
+name: expense_request_status_progression
 ```
 
 - While it waits, the request is locked. You can **recall** it from your

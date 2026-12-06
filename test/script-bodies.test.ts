@@ -46,6 +46,7 @@ let verify: VerifyStack;
 let rep: Person;
 let agent: Person;
 let finance: Person;
+let director: Person;
 /** One real record per object an action is dispatched against. */
 const record: Record<string, AnyRec> = {};
 let k = 0;
@@ -103,12 +104,32 @@ beforeAll(async () => {
     estimated_amount: 500, owner_id: rep.id, status: 'approved',
   }]);
   record.crm_expense_request = trip!;
+  // A billable project (hotcrm#2621): on a seed order, the rep staffed at a
+  // rate card, one approved timesheet with one hour on it.
+  const [order] = await verify.rows('crm_sales_order', {});
+  director = await signUpPerson(verify, 'director@script-bodies.test', {
+    name: 'Dana Director', positions: ['crm_project_director'], permissionSets: ['project_manager', 'finance_controller'],
+  });
+  const admin = await verify.signIn();
+  const card = await verify.hooks.run('crm_rate_card', 'insert', {
+    name: 'Script body rate', seniority: 'senior', unit: 'hour', cost_rate: 50, bill_rate: 100,
+  }, { as: admin });
+  const [project] = await verify.seed('crm_project', [{
+    name: 'Script body project', kind: 'delivery', status: 'active', crm_account: order!.crm_account, crm_sales_order: order!.id,
+  }]);
+  record.crm_project = project!;
+  await verify.seed('crm_project_member', [{ crm_project: project!.id, person: rep.id, responsibility: 'consultant', rate_card: card.id }]);
+  const [sheet] = await verify.seed('crm_timesheet', [{
+    owner_id: rep.id, crm_project: project!.id, period_start: '2026-03-02', period_end: '2026-03-08', status: 'approved',
+  }]);
+  await verify.seed('crm_time_entry', [{ crm_timesheet: sheet!.id, entry_date: '2026-03-02', hours: 1, is_billable: true }]);
 }, 180_000);
 
-/** Who dispatches each action: the agent works the case and the articles, finance the expense report, the rep the rest. */
+/** Who dispatches each action: the agent works the case and the articles, finance the expense report, a project director the project, the rep the rest. */
 const actorFor = (key: string): Person => {
   if (key.startsWith('crm_case:') || key.startsWith('crm_knowledge_article:')) return agent;
   if (key.startsWith('crm_expense_report:')) return finance;
+  if (key.startsWith('crm_project:')) return director;
   return rep;
 };
 
@@ -140,6 +161,10 @@ describe('every script action body executes under QuickJS', () => {
     'crm_expense:submit_for_reimbursement': () => ({}),
     'crm_expense:submit_trip_for_reimbursement': () => ({ _selectedIds: [record.trip_expense!.id], crm_expense_request: record.crm_expense_request!.id }),
     'crm_expense_report:mark_expense_report_paid': () => ({ payment_date: '2026-11-17', payment_reference: 'TRF-1' }),
+    // Prepare Billing (hotcrm#2621), by an administrator on a project with an
+    // order and one approved billable hour; its business facts are
+    // `test/psa-prepare-billing.test.ts`'s.
+    'crm_project:prepare_billing': () => ({ through_date: '2026-03-08' }),
     // The knowledge-article counters' writers (#601): both INSERT a
     // `crm_article_feedback` row keyed by the voter.
     'crm_knowledge_article:mark_article_helpful': () => ({}),

@@ -92,12 +92,20 @@ export const SalesOrder = ObjectSchema.create({
   label: 'Order',
   pluralLabel: 'Orders',
   icon: 'shopping-cart',
+  color: 'green',
+  // The record header draws one button (#2720 item 3): the step the order's
+  // status moves on by. Each is offered on its own status only, so the header
+  // shows one of them at a time; every other action is in ⋯.
+  actionLayout: { record: { pinned: ['confirm_sales_order', 'complete_sales_order'] } },
   description: 'What a customer ordered, its lines and totals, and how far it has shipped',
 
   // ADR-0090 D1/D7: OWD is an authored decision. Master-detail child of
   // crm_account, like the quote and the contract: whoever reaches the account
   // reaches its orders, and the lines derive one level further.
   sharingModel: 'controlled_by_parent',
+  // Change Owner is offered (#2697), against the `controlled_by_parent` default
+  // of off: an order has a real owner, the rep who runs it.
+  userActions: { transfer: true },
   // The record title is the name, as on the quote (#2369 row 10); the number
   // leads the highlight strip and is searchable.
   nameField: 'name',
@@ -110,6 +118,17 @@ export const SalesOrder = ObjectSchema.create({
     { key: 'delivery', label: 'Delivery',          icon: 'truck' },
     { key: 'address',  label: 'Addresses',         icon: 'map-pin', collapse: 'collapsed' },
     { key: 'system',   label: 'System',            icon: 'database', collapse: 'collapsed' },
+  ],
+
+  // The record page's tabs, in order (hotcrm#2742); the note is in
+  // `account.object.ts`. The order's payment plans, invoices and payments
+  // (o2c) and its projects (psa) are placed by those modules.
+  relatedLists: [
+    'crm_sales_order_line',
+    'crm_contract',
+    'sys_attachment',
+    'sys_approval_request',
+    'sys_activity',
   ],
 
   fields: {
@@ -192,10 +211,23 @@ export const SalesOrder = ObjectSchema.create({
     // An order placed under a framework contract. Optional: most orders have
     // none (the plan's premise). `set_null` keeps the order when its contract
     // is deleted. The panel on the contract page lists these columns.
+    //
+    // The picker offers only an Activated multi-order (`framework`) contract
+    // of the order's account (hotcrm#2917): `dependsOn` scopes it to the
+    // account, `lookupFilters` to the form and the status. An order contract
+    // is linked by Draft Contract alone. The picker narrows the choice only;
+    // the save's check is `sales_order_contract_link` (`sales_order.hook.ts`).
     crm_contract: Field.lookup('crm_contract', {
       label: 'Contract',
       group: 'basic',
       dependsOn: ['crm_account'],
+      lookupFilters: [
+        { field: 'contract_form', operator: 'eq', value: 'framework' },
+        { field: 'status', operator: 'eq', value: 'activated' },
+      ],
+      // No "Create new" in the picker: a contract created there is a Draft,
+      // which the order may not take.
+      allowCreate: false,
       relatedListColumns: ['order_number', 'name', 'status', 'order_date', 'total_price'],
     }),
 
@@ -392,7 +424,7 @@ export const SalesOrder = ObjectSchema.create({
       name: 'framework_quota_exceeded',
       type: 'conditional',
       severity: 'warning',
-      message: "This order takes its framework contract over the Contract Value.",
+      message: "This order takes its multi-order contract over the Contract Value.",
       when: P`has(record.crm_contract) && record.crm_contract != null`,
       then: {
         name: 'framework_quota_exceeded_check',
@@ -400,8 +432,35 @@ export const SalesOrder = ObjectSchema.create({
         fields: ['crm_contract', 'total_price'],
         severity: 'warning',
         message:
-          "Counting this order, the orders under the framework contract total more than its Contract Value. The order is saved. Remaining Quota counts confirmed and completed orders only: it goes below zero when this order is confirmed, or already has if it is.",
+          "Counting this order, the orders under the multi-order contract total more than its Contract Value. The order is saved. Remaining Quota counts confirmed and completed orders only: it goes below zero when this order is confirmed, or already has if it is.",
         condition: QUOTA_EXCEEDED,
+      },
+    },
+    {
+      // An order dated outside its contract's term WARNS and saves (hotcrm#2917
+      // rule 5): an order taken in a renewal gap is linked once the new
+      // contract is Activated, and is often dated before its Start Date.
+      // Judged when the write links the contract or changes the Order Date,
+      // so an order already outside is not nagged on every edit. `conditional`
+      // for the quota rule's reason: a read through an empty reference cannot
+      // be evaluated.
+      name: 'contract_term_order_date',
+      type: 'conditional',
+      severity: 'warning',
+      message: "This order's Order Date is outside its contract's term.",
+      when: P`has(record.crm_contract) && record.crm_contract != null`,
+      then: {
+        name: 'contract_term_order_date_check',
+        type: 'cross_field',
+        fields: ['order_date', 'crm_contract'],
+        severity: 'warning',
+        message:
+          "The Order Date is outside the contract's Start Date to End Date. The order is saved: check the date, or that this is the right contract.",
+        condition: P`has(record.order_date) && record.order_date != null
+          && (previous == null || !has(previous.crm_contract) || previous.crm_contract != record.crm_contract.id
+            || !has(previous.order_date) || previous.order_date != record.order_date)
+          && ((has(record.crm_contract.start_date) && record.crm_contract.start_date != null && record.order_date < record.crm_contract.start_date)
+            || (has(record.crm_contract.end_date) && record.crm_contract.end_date != null && record.order_date > record.crm_contract.end_date))`,
       },
     },
     {

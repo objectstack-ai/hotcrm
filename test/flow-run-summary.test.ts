@@ -4,7 +4,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { OpportunityStagnationFlow } from '../src/sales/flows/opportunity-stagnation.flow';
 import { edgesUnder } from './helpers/flow-regions';
-import { hotcrmStack, signUpPerson, daysFromNow, runScheduledFlow, committedFile, type Person } from './helpers/verify-stack';
+import { hotcrmStack, signUpPerson, daysFromNow, runScheduledFlow, committedFile, saveProbeFlow, deleteProbeFlow, type Person } from './helpers/verify-stack';
 
 type Rec = Record<string, any>;
 
@@ -180,7 +180,8 @@ describe('flow run summary — the three flows the silent-no-op incident covered
     expect(s.acted, 'the summary does not count the members the enrolment wrote').toBe(members.length);
     // A fresh campaign: every eligible lead the query selected was enrolled.
     expect(nodeSelected(s, 'query_leads')).toBe(members.length);
-  });
+    // Own budget (hotcrm#2855): the file's first screen-flow run, cold, then one enrolment subflow per eligible lead, the seed's five included; no wait or poll. 1.6-2.5 s locally, 4.2 s on a CI shard.
+  }, 15_000);
 });
 
 /**
@@ -220,7 +221,7 @@ describe('flow run summary — healthy idempotent skipping vs a dead gate', () =
    * HEALTHY: on a settled database, plus two stalled deals that were already
    * nudged (their open tasks exist) — every skip has a reason. BROKEN: the
    * dead-gate variant, registered beside the shipped flow through the
-   * authoring door (`POST /automation`) and removed after, over the same
+   * authoring door (`PUT /meta/flow` into the test probe package; `POST /automation` until 19.0.0-next.5) and removed after, over the same
    * database plus two stalled deals nothing has handled.
    */
   let healthy: RunSummary;
@@ -233,12 +234,12 @@ describe('flow run summary — healthy idempotent skipping vs a dead gate', () =
 
     await stalledDeals();
     const name = 'opportunity_stagnation_dead_gate';
-    const registered = await verify.apiAs(admin, 'POST', '/automation', { ...withDeadGate(), name });
+    const registered = await saveProbeFlow(verify, admin, { ...withDeadGate(), name });
     expect(registered.status, await registered.clone().text()).toBe(200);
     try {
       broken = await sweep(name);
     } finally {
-      expect((await verify.apiAs(admin, 'DELETE', `/automation/${name}`)).status).toBe(200);
+      expect((await deleteProbeFlow(verify, admin, name)).status).toBe(200);
     }
   }, 120_000);
 

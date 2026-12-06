@@ -360,17 +360,17 @@ export const jaJP: TranslationData = {
         quote: { label: '見積書' },
       },
       _actions: {
-        submit_quote_for_review: { label: 'レビューに提出', successMessage: '見積 {{ record.name }} をレビューに提出しました。' },
+        submit_quote_for_review: { label: 'レビューに提出', successMessage: `見積 {{ record.name }} をレビューに提出しました。割引が ${QUOTE_DISCOUNT_APPROVAL_PERCENT}% を超える場合のみ営業マネージャーの承認に回ります。それ以下ならほかに誰もレビューしないため、お客様に送るときに「提示済みにする」をクリックしてください。` },
         mark_quote_presented: { label: '提示済みにする', successMessage: '見積 {{ record.name }} を提示済みにしました。' },
         accept_quote: {
           label: '承認',
-          confirmText: 'この見積を承認しますか？見積は凍結され、商談は受注でクローズされ、注文が作成されます。契約が必要な場合は注文から作成してください。管理者が契約の自動作成を有効にしている場合は、契約も作成されます。',
+          confirmText: '承認にはお客様が署名した見積書が必要です。先にこの見積の「署名済みコピー」にアップロードしてください。ない場合、承認は拒否されます。この見積を承認しますか？見積は凍結され、商談は受注でクローズされ、注文が作成されます。契約が必要な場合は注文から作成してください。管理者が契約の自動作成を有効にしている場合は、契約も作成されます。',
           successMessage: '見積 {{ record.name }} を承認しました。注文が作成されました。この見積の「注文」で確認できます。',
         },
         reject_quote: { label: '却下', successMessage: '見積 {{ record.name }} を却下しました。改訂して新しい提案ができます。' },
         revise_quote: { label: '改訂', successMessage: '見積 {{ record.name }} を下書きに戻しました。' },
         // Print Quote (#2312).
-        print_quote: { label: '見積書を印刷', successMessage: '見積書の PDF を添付しました。' },
+        print_quote: { label: '見積書を印刷', successMessage: '見積書の PDF をダウンロードしました。' },
       },
     },
     crm_opportunity_line_item: {

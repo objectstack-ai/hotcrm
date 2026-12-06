@@ -70,12 +70,12 @@ export const createHotCrmMarketingStack = (
     namespace: 'crm',
     // The ARTIFACT's version (ADR-0130 D6) — `test/docs-declared-versions.test.ts`
     // holds it, and the range below, to the app package's.
-    version: '7.0.1',
+    version: '7.1.0',
     type: 'module',
     description: 'HotCRM marketing module — campaigns and campaign members.',
-    engines: { protocol: '^19.0.0-next.2' },
+    engines: { protocol: '^19.0.0-next.5' },
     // The App package this module extends, and nothing else (the star).
-    dependencies: { 'app.objectstack.hotcrm': '^7.0.1' },
+    dependencies: { 'app.objectstack.hotcrm': '^7.1.0' },
 
     // No `navigationContributions` since #2417: this package's entries live
     // in its own app, the Marketing app (`./apps/marketing.app.ts`), which

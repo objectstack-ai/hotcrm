@@ -64,6 +64,13 @@ export const Lead = ObjectSchema.create({
   label: 'Lead',
   pluralLabel: 'Leads',
   icon: 'user-plus',
+  color: 'pink',
+  // The record header draws one button (#2720 item 3): Convert Lead. Every
+  // other action of the lead is in the header's ⋯ menu. Qualify Lead and
+  // Schedule Follow-up lead that menu, in that order.
+  actionLayout: {
+    record: { pinned: ['convert_lead'], more: ['qualify_lead', 'schedule_followup'] },
+  },
   description: 'Potential customers not yet qualified',
 
   // ADR-0090 D1/D7: OWD is an authored decision. Owner-worked queue.
@@ -79,7 +86,15 @@ export const Lead = ObjectSchema.create({
     // On 19 the New and Edit dialogs follow these groups too (#2820); there the
     // section's fields stay hidden until the reason is Duplicate or the intake
     // check has flagged the lead (each field's `visibleWhen`).
-    { key: 'duplicates',   label: 'Duplicate Management', icon: 'copy', collapse: 'expanded' },
+    //
+    // The GROUP is hidden while every member is (#2946 item 3): the New dialog
+    // drew the 「重复线索管理」 heading over no fields on every clean lead.
+    // The predicate is the union of the members' own `visibleWhen`s below —
+    // keep the two in step when either changes.
+    {
+      key: 'duplicates', label: 'Duplicate Management', icon: 'copy', collapse: 'expanded',
+      visibleWhen: P`(has(record.disqualification_reason) && record.disqualification_reason == "duplicate") || (has(record.duplicate_status) && !isBlank(record.duplicate_status)) || (has(record.duplicate_of_type) && (record.duplicate_of_type == "crm_lead" || record.duplicate_of_type == "crm_contact")) || (has(record.duplicate_of_lead) && !isBlank(record.duplicate_of_lead)) || (has(record.duplicate_of_contact) && !isBlank(record.duplicate_of_contact))`,
+    },
     { key: 'company_info', label: 'Company Information', icon: 'building' },
     { key: 'contact_info', label: 'Contact Information', icon: 'phone' },
     { key: 'qualification', label: 'Qualification',     icon: 'star' },
@@ -271,7 +286,7 @@ export const Lead = ObjectSchema.create({
       min: 0,
       // Says what a blank does (#2369 row 2): `lead_automation` scores a lead
       // created without one (`computeRating` in `lead.hook.ts`).
-      description: 'Leave blank and a new lead is scored for you (1-5 stars) from its email domain, phone, job title, industry and company size.',
+      description: 'Leave blank and a new lead is scored for you (1-5 stars) from its email domain, phone or mobile, job title, industry and company size. The manual page Leads — Routing & Conversion lists what each one adds.',
       group: 'qualification',
     }),
 
@@ -719,8 +734,15 @@ export const Lead = ObjectSchema.create({
   // continues. The predicate reads `is_converted`, the flag the lock keys on
   // (#2189), and is total: an absent flag (the page's first render) offers
   // Edit. Pinned in `test/converted-lead-guard.test.ts`.
+  //
+  // Change Owner the same way (#2697): a converted lead is history, and the
+  // work moved to what it became, so it offers no Change Owner either. On by
+  // default otherwise; the predicate is total like the one above.
   userActions: {
     edit: {
+      visibleWhen: P`!(has(record.is_converted) && record.is_converted == true)`,
+    },
+    transfer: {
       visibleWhen: P`!(has(record.is_converted) && record.is_converted == true)`,
     },
   },

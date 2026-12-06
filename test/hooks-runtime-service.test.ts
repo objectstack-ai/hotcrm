@@ -1268,6 +1268,20 @@ describe('lead_automation', () => {
     }
   });
 
+  // #2946 item 8, the walkthrough's profile: an IT director at a
+  // manufacturer, with a mobile and a business email, was scored 1 star in a
+  // zh org — the Chinese title matched no senior title and the mobile counted
+  // as no number. Business email +1, a number +0.5, a senior title +1.5 = 3.
+  it.each([
+    ['a Chinese title and a mobile', { title: 'IT 总监', mobile: '13800138000' }],
+    ['a Japanese title', { title: '情報システム部長', phone: '03-0000-0000' }],
+    ['a Spanish title', { title: 'Directora de TI', phone: '+34 600 000 000' }],
+    ['the English title', { title: 'IT Director', phone: '+1 555 0100' }],
+  ] as [string, Rec][])('scores a senior manufacturing contact with %s at 3 stars', async (_case, doc) => {
+    const lead = await repLead({ email: `it${++k}@lanhai-mfg.cn`, industry: 'manufacturing', ...doc });
+    expect(lead.rating).toBe(3);
+  });
+
   it('respects an explicitly supplied rating', async () => {
     expect((await repLead({ email: `a${++k}@gmail.com`, rating: 4 })).rating).toBe(4);
   });

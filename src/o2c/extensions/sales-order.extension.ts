@@ -95,6 +95,14 @@ const confirmedBelow = (figure: 'invoiced_amount' | 'received_amount') => ({
 export const SalesOrderExtensions = [
   {
     extend: 'crm_sales_order',
+    // The order's payment plans, invoices and payments keep their tabs right
+    // after its contracts (hotcrm#2742; the order's tab list is `relatedLists`
+    // in `sales_order.object.ts`).
+    place: [
+      { list: 'crm_billing_milestone', after: 'crm_contract' },
+      { list: 'crm_invoice', after: 'crm_billing_milestone' },
+      { list: 'crm_payment', after: 'crm_invoice' },
+    ],
     validations: [
       {
         name: 'reconfirm_total_below_received',
@@ -129,11 +137,15 @@ export const SalesOrderExtensions = [
           label: 'Payment Plan Differs',
           group: 'pricing',
           returnType: 'boolean',
-          // True, or empty: an empty value draws nothing on the page.
-          expression: F`has(record.planned_amount) && record.planned_amount != null && double(record.planned_amount) > 0.0
+          // True, or empty: an empty value draws nothing on the page. A
+          // cancelled order never shows it: its plan was trimmed to what was
+          // received on purpose (hotcrm#2881).
+          expression: F`!(has(record.status) && record.status == "cancelled")
+            && has(record.planned_amount) && record.planned_amount != null && double(record.planned_amount) > 0.0
             && double(record.planned_amount) != (has(record.total_price) && record.total_price != null ? double(record.total_price) : 0.0)
             ? true : null`,
-          visibleWhen: P`has(record.planned_amount) && record.planned_amount != null && double(record.planned_amount) > 0.0
+          visibleWhen: P`!(has(record.status) && record.status == "cancelled")
+            && has(record.planned_amount) && record.planned_amount != null && double(record.planned_amount) > 0.0
             && double(record.planned_amount) != (has(record.total_price) && record.total_price != null ? double(record.total_price) : 0.0)`,
           description: "The payment plan's total is not the order's Total Price. Edit, split or add plan steps so the plan adds up to the order.",
         }),
