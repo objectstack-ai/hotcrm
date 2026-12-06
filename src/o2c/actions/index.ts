@@ -1,0 +1,12 @@
+// Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
+
+/**
+ * Order to Cash action barrel.
+ *
+ * The doctrine for this metadata type is written once, in
+ * `src/sales/actions/index.ts`; this file is the Order to Cash package's half
+ * of the same file-by-file registration.
+ */
+
+/** Record Payment: a payment form from the payment plan step it collects (hotcrm#2947). */
+export { RecordPaymentAction } from './billing_milestone.actions';

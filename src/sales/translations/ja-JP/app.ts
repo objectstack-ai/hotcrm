@@ -542,7 +542,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       screens: {
         result: {
           title: '契約を作成しました',
-          description: '注文 {{ orderRecord.order_number }} から契約の下書きを作成し、この注文に紐づけました。保存済みのため、このウィンドウを閉じても取り消されません。開いて期間・日付・種別を入力してください。',
+          description: '注文 {{ orderRecord.order_number }} から契約の下書きを作成し、この注文に紐づけました。保存済みのため、このウィンドウを閉じても取り消されません。期間・日付・種別は仮の値です。営業マネージャーまたは管理者が契約で入力します。',
           fields: { contractLink: { label: '契約を開く' } },
         },
       },

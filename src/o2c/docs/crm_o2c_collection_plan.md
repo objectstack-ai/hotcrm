@@ -91,6 +91,13 @@ of any account they can read; editing the account or the contract is not
 needed. Everyone who can read an account and its contracts reads its
 milestones. Finance reads them and never changes them.
 
+**Record Payment** on a milestone is finance's shortcut: it is shown only to
+those who may record payments (the Accounts Receivable position and
+administrators), and opens a new payment with the milestone, its order and its
+contract filled in and the Open amount suggested. It records a payment; it
+changes nothing on the milestone, and there is no invoice button beside it,
+because invoices and payments are not linked.
+
 ## What the figures count
 
 | Figure | What it counts |

@@ -25,7 +25,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
         message: 'La fecha de fin debe ser posterior a la de inicio',
       },
       contract_status_progression: {
-        message: 'Este cambio de estado no está permitido. Un contrato avanza Borrador → En Aprobación → Activado → Expirado; En Aprobación puede volver a Borrador, y Borrador, En Aprobación o Activado pueden pasar a Rescindido. Expirado y Rescindido son definitivos: una renovación es un contrato nuevo.',
+        message: 'Este cambio de estado no está permitido. Un contrato avanza Borrador → Revisión interna → Activado → Expirado; Revisión interna puede volver a Borrador, y Borrador, Revisión interna o Activado pueden pasar a Rescindido. Expirado y Rescindido son definitivos: una renovación es un contrato nuevo.',
       },
     },
     label: 'Contrato',
@@ -41,7 +41,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       status: {
         label: 'Estado',
         options: {
-          draft: 'Borrador', in_approval: 'En Aprobación', activated: 'Activado',
+          draft: 'Borrador', in_approval: 'Revisión interna', activated: 'Activado',
           expired: 'Expirado', terminated: 'Rescindido',
         },
       },

@@ -99,7 +99,7 @@ const DRAFT = contractDraftGraph({
 export const QuoteAcceptedContractDraftFlow: Flow = {
   name: 'quote_accepted_contract_draft',
   label: 'Accepted Quote Drafts a Contract',
-  description: 'When a quote is accepted, draft its contract: a 12-month subscription at the quote’s total, for an administrator to complete. Ships switched off; switch it on to draft a contract for every accepted quote.',
+  description: 'When a quote is accepted, draft its contract: a 12-month subscription at the quote’s total, for a sales manager or an administrator to complete. Ships switched off; switch it on to draft a contract for every accepted quote.',
   type: 'record_change',
   status: 'active',
   defaultActive: false,

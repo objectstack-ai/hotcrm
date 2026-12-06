@@ -10,6 +10,10 @@ import type { TranslationData } from '@objectstack/spec/system';
 export const en: TranslationData = {
   objects: {
     crm_billing_milestone: {
+      // Record Payment on a payment plan step (hotcrm#2947).
+      _actions: {
+        record_payment: { label: 'Record Payment' },
+      },
       label: 'Payment Plan',
       pluralLabel: 'Payment Plans',
       description: 'One step of an account\'s collection plan, planned from an order or a contract: what is due, when, and how much of it is received',

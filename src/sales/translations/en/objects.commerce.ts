@@ -32,7 +32,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       status: {
         label: 'Status',
         options: {
-          draft: 'Draft', in_approval: 'In Approval', activated: 'Activated',
+          draft: 'Draft', in_approval: 'Internal Review', activated: 'Activated',
           expired: 'Expired', terminated: 'Terminated',
         },
       },
