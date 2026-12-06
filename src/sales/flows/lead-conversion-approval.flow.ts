@@ -105,6 +105,7 @@ export const LeadConversionApprovalFlow: Flow = {
         // against. A second tier, or a different position, is overlay
         // configuration — the same status as the need-type vocabulary.
         approvers: [{ type: 'position', value: 'crm_sales_manager' }],
+        excludeSubmitter: true,
         // Explicit though it is the schema default, exactly as
         // `opportunity_approval` authors it: approvers snapshot at request
         // creation, so an empty bench would otherwise leave the request

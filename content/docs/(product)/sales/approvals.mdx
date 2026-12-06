@@ -51,6 +51,14 @@ Approvers can also delegate during PTO (configured in their profile).
 
 The process uses **first-response** behavior — the first approver to respond at each step (in case of delegates or multiple eligible approvers) decides the outcome. No "wait for all" voting.
 
+## Nobody approves their own request
+
+The person whose save sent a deal for approval is never one of its approvers, at either tier, even when they hold the Sales Manager or Sales Director position themselves. The same holds for every approval HotCRM ships: the deal qualification and status-change reviews, account and lead-conversion approvals, project initiation and budget approvals, quote discounts, expenses and timesheets. Whether you may approve yourself never depends on which approval it is.
+
+- **Someone else holds the position:** they decide it.
+- **Nobody else holds it** (the submitter is its only holder, or nobody holds it): the step goes to the organization's administrators instead, the submitter left out. An administrator cannot hand it back to the submitter with a reassign.
+- **The only administrator is the submitter** (a one-person organization): nobody can approve it. The request waits and the deal stays locked; if nobody holds the position, it waits on the position itself, and the first person given it can decide it. The submitter can **Recall** it, which unlocks the deal; once a colleague is added, the request can be reassigned to them, or they can be given the position.
+
 ## What happens on each outcome
 
 ### ✅ Approved (all required tiers)
