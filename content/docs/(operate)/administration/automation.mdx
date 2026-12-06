@@ -99,7 +99,7 @@ A flow fires one of three ways, set by its start node:
 | **Project Budget Alert** | Record change (update) | When a project's **Budget Status** crosses into *Warning* (80 %) or *Exceeded* (100 %), notify its project manager and every Finance Controller once, proposing **Lock Time and Expenses** |
 | **Contract Auto-Expiration** | Schedule (daily midnight) | Expire activated contracts past their `end_date` and notify the owner |
 | **Quote Auto-Expiration** | Schedule (daily 1 AM) | Expire quotes past their `expiration_date` that are still open |
-| **Won Deals Take Their Accepted Quote’s Net Amount** | Schedule (hourly) | One-time upgrade step: give each *Closed Won* deal its accepted quote's subtotal less discount as its Amount. Ships switched **OFF**; see [Switching a packaged flow](#switching-a-packaged-flow) |
+| **Won Deals Take Their Accepted Quote’s Net Amount** | Schedule (hourly) | One-time upgrade step: give each deal won by accepting a quote (Win Reason *Quote Accepted*) its accepted quote's subtotal less discount as its Amount, writing only the deals not already at it. Ships switched **OFF**; see [Switching a packaged flow](#switching-a-packaged-flow) |
 | **Campaign Auto-Completion** | Schedule (daily 2 AM) | Mark in-progress campaigns whose `end_date` has passed as *Completed* |
 | **Forecast Snapshot** | Schedule (daily 3 AM) | Upsert a current-quarter forecast row per active opportunity owner — pipeline, best case, commit and closed-won totals |
 | **Stalled Deal Alert** | Schedule (daily 7:30 AM) | Nudge owners about open opportunities stuck in a stage too long |

@@ -3,8 +3,9 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import {
-  committedFile, flowRuns, hotcrmStack, landedFlowRuns, runScheduledFlow, signUpPerson, switchFlow, systemUpdate, type Person,
+  committedFile, conditionHolds, flowRuns, hotcrmStack, landedFlowRuns, recordEngineWrites, runScheduledFlow, signUpPerson, switchFlow, systemUpdate, type Person,
 } from './helpers/verify-stack';
+import { WON_NET_SWEEP_LIMIT } from '../src/revenue/flows/won-net-amount-backfill.flow';
 
 /**
  * A deal won by accepting a quote is won at the quote's net amount (hotcrm#2945;
@@ -122,11 +123,14 @@ describe('accepting a quote wins the deal at its net amount (hotcrm#2945)', () =
   });
 });
 
-describe('the approval stays on the pre-discount amount (hotcrm#2945, Q2)', () => {
-  it('a deal judged under the line whose quote nets over it is still won, at the amount it was judged on', async () => {
-    // The deal reads 25,000 (typed, no lines) and needed no approval; its quote
-    // was priced at 120,000. The close-won gate reads the write's amount, so
-    // 120,000 there would be refused as an unapproved large deal.
+describe('a quote priced over the large-deal line needs the deal approved first (ruling D on hotcrm#2958)', () => {
+  /**
+   * The deal reads 25,000 (typed, no lines) and needed no approval; its quote
+   * is priced at 120,000. Accepting would win it at 120,000, a large deal no one
+   * approved, so the acceptance is judged on the larger of the two figures,
+   * both before the quote's discount (ruling 「2958 选 D」, 2026-12-06).
+   */
+  const underLineDeal = async () => {
     const [account] = await verify.seed('crm_account', [{ name: `Under Line Co ${++k}`, owner_id: rep.id }]);
     const [contact] = await verify.seed('crm_contact', [{
       first_name: 'Una', last_name: `Buyer ${k}`, email: `una${k}@won-net-amount.test`, crm_account: account!.id, owner_id: rep.id,
@@ -140,10 +144,31 @@ describe('the approval stays on the pre-discount amount (hotcrm#2945, Q2)', () =
       status: 'draft', quote_date: '2030-01-01', expiration_date: '2030-12-31', discount: 0, tax: 0, shipping_handling: 0,
     }]);
     await verify.seed('crm_quote_line_item', [{ crm_quote: q!.id, crm_product: product!.id, quantity: 1, unit_price: 120_000 }]);
+    await systemUpdate(verify, 'crm_quote', { id: q!.id, discount: 0 });
     await systemUpdate(verify, 'crm_quote', { id: q!.id, status: 'presented', signed_copy: await committedFile(verify, rep.id) });
-    const won = await accept(q!.id, deal!.id);
-    expect(Number(won.amount)).toBe(25_000);
-    expect(won.approval_status ?? 'not_required').not.toBe('approved');
+    return { deal: deal!, quote: q! };
+  };
+
+  it('25,000 deal, 120,000 quote: acceptance is refused, and nothing moves', async () => {
+    const { deal, quote } = await underLineDeal();
+    const err = await verify.hooks.run('crm_quote', 'update', { id: quote.id, status: 'accepted' }, { as: rep.token })
+      .then(() => null, (e: unknown) => e as Rec);
+    expect(err).toMatchObject({ code: 'RECORD_LOCKED', status: 409 });
+    // The quote-over-the-line sentence, not the held-by-an-approval one.
+    expect(String(err?.message)).toContain('its subtotal of 120,000 is a large deal');
+    expect((await stored('crm_quote', quote.id)).status).toBe('presented');
+    await settle();
+    const d = await stored('crm_opportunity', deal.id);
+    expect([d.stage, Number(d.amount)]).toEqual(['negotiation', 25_000]);
+  });
+
+  it('once the deal is approved, accepting wins it at the net, and the large-deal won alert runs', async () => {
+    const { deal, quote } = await underLineDeal();
+    // What the refusal asks for: the deal brought up and sent; the approver approves.
+    await systemUpdate(verify, 'crm_opportunity', { id: deal.id, amount: 120_000, approval_status: 'approved' });
+    const won = await accept(quote.id, deal.id);
+    expect(Number(won.amount)).toBe(120_000);
+    expect((await landedFlowRuns(verify, 'opportunity_won_alert', deal.id)).length).toBeGreaterThan(0);
   });
 });
 
@@ -170,11 +195,11 @@ describe('deals won before the release take their accepted quote’s net, once (
   }]))[0]!;
 
   /** A deal already Closed Won at its pre-discount amount, with an Accepted quote, as stored before #2945. */
-  const wonBefore = async (pre: number, discount: number, accepted = 1): Promise<Rec> => {
+  const wonBefore = async (pre: number, discount: number, accepted = 1, winReason = 'quote_accepted'): Promise<Rec> => {
     const [account] = await verify.seed('crm_account', [{ name: `Won Before Co ${++k}`, owner_id: rep.id }]);
     const contact = await contactOf(account!);
     const [deal] = await verify.seed('crm_opportunity', [{
-      name: `Won Before Deal ${k}`, amount: pre, stage: 'closed_won', win_reason: 'better_price', close_date: '2026-11-30',
+      name: `Won Before Deal ${k}`, amount: pre, stage: 'closed_won', win_reason: winReason, close_date: '2026-11-30',
       crm_account: account!.id, owner_id: rep.id,
     }]);
     for (let i = 0; i < accepted; i++) {
@@ -188,15 +213,27 @@ describe('deals won before the release take their accepted quote’s net, once (
     return deal!;
   };
 
+  it('ends refused, never silently, when it reads as many deals as one run reads', () => {
+    const flow = verify.metadata.items<Rec>('flow').find((f) => f.name === 'won_net_amount_backfill')!;
+    const read = flow.nodes.find((n: Rec) => n.id === 'find_won_deals');
+    const edge = flow.edges.find((e: Rec) => e.target === 'end_truncated');
+    expect(read.config.limit).toBe(WON_NET_SWEEP_LIMIT);
+    expect(flow.nodes.find((n: Rec) => n.id === 'end_truncated').config.outcome).toBe('refused');
+    expect(conditionHolds(verify, edge.condition, { wonDeals: new Array(WON_NET_SWEEP_LIMIT).fill({}) })).toBe(true);
+    expect(conditionHolds(verify, edge.condition, { wonDeals: new Array(WON_NET_SWEEP_LIMIT - 1).fill({}) })).toBe(false);
+  });
+
   it('ships switched off', () => {
     const flow = verify.metadata.items<Rec>('flow').find((f) => f.name === 'won_net_amount_backfill');
     expect(flow?.defaultActive).toBe(false);
     expect(flow?.runAs).toBe('system');
   });
 
-  it('a won deal takes the net; a deal with two accepted quotes and an open deal are left alone; a re-run changes nothing', async () => {
+  it('a deal its acceptance won takes the net; a hand-closed deal, one with two accepted quotes and an open deal are left alone; a re-run writes nothing', async () => {
     const won = await wonBefore(1_250_000, 25);
     const twice = await wonBefore(400_000, 10, 2);
+    // Closed by hand, with a rep's own win reason: not an acceptance's close.
+    const byHand = await wonBefore(300_000, 20, 1, 'better_price');
     const [account] = await verify.seed('crm_account', [{ name: `Open Co ${++k}`, owner_id: rep.id }]);
     const [open] = await verify.seed('crm_opportunity', [{
       name: `Open Deal ${k}`, amount: 50_000, stage: 'proposal', close_date: '2030-06-30', crm_account: account!.id, owner_id: rep.id,
@@ -214,7 +251,16 @@ describe('deals won before the release take their accepted quote’s net, once (
       expect(Number((await stored('crm_opportunity', won.id)).amount)).toBe(937_500);
       expect(Number((await stored('crm_opportunity', twice.id)).amount)).toBe(400_000);
       expect(Number((await stored('crm_opportunity', open!.id)).amount)).toBe(50_000);
-      await runScheduledFlow(verify, 'won_net_amount_backfill');
+      expect(Number((await stored('crm_opportunity', byHand.id)).amount)).toBe(300_000);
+      // Converged: the second run reads the same deals and writes none of them.
+      const recorder = recordEngineWrites(verify);
+      try {
+        const rerun = await runScheduledFlow(verify, 'won_net_amount_backfill');
+        expect(recorder.of('crm_opportunity', 'update')).toEqual([]);
+        expect((rerun.summary as Rec)?.nodes?.find((n: Rec) => n.nodeId === 'set_won_net_amount')?.runs ?? 0).toBe(0);
+      } finally {
+        recorder.restore();
+      }
       expect(Number((await stored('crm_opportunity', won.id)).amount)).toBe(937_500);
     } finally {
       await switchFlow(verify, 'won_net_amount_backfill', false);

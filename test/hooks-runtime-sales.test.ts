@@ -557,6 +557,10 @@ const acceptQuote = async (stage = 'proposal') => {
   const [opp] = await verify.seed('crm_opportunity', [{
     name: `Accepted Deal ${k}`, amount: 25_000, stage, close_date: '2030-06-30', crm_account: acct, primary_contact: contact,
     owner_id: rep.id, ...(stage === 'closed_lost' ? { loss_reason: 'competitor' } : {}),
+    // The quote below is priced at 120,000, over the large-deal line, so its
+    // acceptance needs the deal approved as a large deal (ruling D on
+    // hotcrm#2958); these cases are about what the acceptance writes.
+    ...(stage.startsWith('closed_') ? {} : { approval_status: 'approved' }),
   }]);
   const quote = await create('crm_quote', {
     name: `Q-${k}`, crm_account: acct, crm_contact: contact, crm_opportunity: opp!.id,
@@ -648,6 +652,8 @@ describe('quote_on_accepted', () => {
     expect(after.close_date).toBe(today());
     expect(after.win_reason).toBe('quote_accepted');
     expect(after.updated_by).toBe(rep.id);
+    // Won at the quote's net, subtotal less discount (hotcrm#2945): no discount here.
+    expect(Number(after.amount)).toBe(120_000);
   });
 
   it('never reopens an already-closed opportunity', async () => {

@@ -55,8 +55,10 @@ const quoteValidation: Hook = {
     RECORD_LOCKED: {
       message: '{{subject}} cannot be accepted while its opportunity is held by an approval ({{holds}}): accepting it would close that deal as won. Accept it once the approval is granted.',
       status: 409,
-      params: ['subject', 'quote', 'holds'],
+      params: ['subject', 'quote', 'holds', 'amount'],
       reasons: {
+        // Ruling D on hotcrm#2958: the deal is under the line, its quote is not.
+        quote_over_line: { message: '{{subject}} cannot be accepted yet: its subtotal of {{amount}} is a large deal, and its opportunity has not been approved as one. Bring the opportunity\'s amount up to the quote\'s and save it to send it for approval, then accept the quote once it is approved.' },
         held_unsent: { message: '{{subject}} cannot be accepted while its opportunity is held by an approval ({{holds}}): accepting it would close that deal as won. Save the opportunity to send it for approval, then accept the quote once it is approved.' },
         line_accepted: { message: 'Quote {{quote}} is Accepted, so its line items can no longer be added, changed or removed.' },
         line_rejected: { message: 'Quote {{quote}} is Rejected, so its line items can no longer be added, changed or removed. Revise it back to Draft to change them.' },
@@ -381,7 +383,17 @@ const quoteValidation: Hook = {
         // line, the Large Deal Approval holds every verdict but `approved`
         // (#2334, #2350); under it, only a `pending` one (the lock).
         const LARGE_DEAL_AMOUNT = 100000;
-        const large = deal ? Number(deal.amount) >= LARGE_DEAL_AMOUNT : false;
+        // The line is judged on the larger of the deal's amount and the
+        // quote's subtotal (the maintainer's ruling D on hotcrm#2958,
+        // 2026-12-06: 「2958 选 D」). Accepting wins the deal at the quote's net
+        // (`quote_on_accepted`), so a deal judged under the line whose quote is
+        // priced over it would be won large without the approval a large deal
+        // needs. Both figures are before the quote's discount: the threshold
+        // stays on the pre-discount amount, as ruled on hotcrm#2945 (Q2).
+        const quoteSubtotal = Number(input.subtotal ?? previous.subtotal);
+        const dealLarge = deal ? Number(deal.amount) >= LARGE_DEAL_AMOUNT : false;
+        const quoteLarge = !!deal && Number.isFinite(quoteSubtotal) && quoteSubtotal >= LARGE_DEAL_AMOUNT;
+        const large = dealLarge || quoteLarge;
         const VALUE_LABELS: Record<string, string> = { not_required: 'Not Required', pending: 'Pending', rejected: 'Rejected' };
         const holds = (d: Record<string, unknown>, f: string): boolean => f === 'approval_status'
           ? d[f] === 'pending' || (large && d[f] !== 'approved')
@@ -395,8 +407,23 @@ const quoteValidation: Hook = {
         // nothing: what moves it on is a save of the deal, which sends it for
         // approval — so the sentence says that instead of "once granted".
         const unsent = !!deal && large && (deal.approval_status == null || deal.approval_status === 'not_required');
+        // Large by its quote alone: saving the deal as it stands sends nothing,
+        // since its own amount is under the line, so the sentence says to bring
+        // the deal's amount up to the quote's first.
+        const byQuote = quoteLarge && !dealLarge && deal?.approval_status !== 'approved';
         // The quote has exactly one opportunity, so "its opportunity" names the
         // deal unambiguously — and ⛔ never by its record id.
+        if (byQuote && !String(deal?.stage).startsWith('closed_')) {
+          const amount = String(Math.round(quoteSubtotal * 100) / 100).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+          throw Object.assign(refuse(
+            `${subject()} cannot be accepted yet: its subtotal of ${amount} is a large deal, and its opportunity has not been approved as one. Bring the opportunity's amount up to the quote's and save it to send it for approval, then accept the quote once it is approved.`,
+            'RECORD_LOCKED',
+            409,
+          ), {
+            reason: 'quote_over_line',
+            params: { subject: subject(), quote: typeof previous.name === 'string' ? previous.name.trim() : '', amount },
+          });
+        }
         if (held.length > 0) {
           const what = `${subject()} cannot be accepted while its opportunity is held by an approval`;
           const next = unsent
@@ -470,19 +497,21 @@ const quoteValidation: Hook = {
  *   platform roll-up of its lines (hotcrm#2952); it is never this write's.
  * - One write, so the close and the amount land together. The large-deal gate
  *   in `opportunity_lifecycle` reads the write's amount, but a person's
- *   acceptance of a quote whose deal is at or over the line and not approved
- *   is refused before this runs (`quote_workflow`, judged on the deal's amount
- *   as it stands, the pre-discount one): the approval threshold keeps the
+ *   acceptance is refused before this runs when the larger of the deal's
+ *   amount and the quote's subtotal is at or over the line and the deal is not
+ *   approved (`quote_workflow`, ruling D on hotcrm#2958). Both figures are
+ *   before the quote's discount, so the approval threshold keeps the
  *   pre-discount amount, as ruled (Q2). Sharing rules read open deals only.
  * - The large-deal won alert (`opportunity_won_alert`) reads the deal as this
  *   write leaves it, so it judges the net amount, as ruled.
  * - A quote with no subtotal, or whose net is not above 0, closes the deal
  *   without touching its amount: `amount_positive` refuses 0, and that refusal
  *   would take the close-won down with it.
- * - A deal judged under the large-deal line at acceptance whose quote nets at
- *   or over it would be refused by that gate (it reads the write's amount):
- *   such a deal is still closed won, at the amount it had, as before. The
- *   approval stays on the pre-discount amount, as ruled (handler note).
+ * - The net never meets a refusal from that gate: `quote_workflow` judges the
+ *   line on the larger of the deal's amount and the quote's subtotal (ruling D
+ *   on hotcrm#2958), so a deal whose quote is priced over the line is approved
+ *   before its quote can be accepted, and the net, never above the subtotal,
+ *   needs nothing more.
  * - `opportunity_amount_rollup` skips a closed deal, so a later line write
  *   never puts the line total back into `amount`.
  * - Deals won before this release: `won_net_amount_backfill` (`../flows/`).
@@ -538,20 +567,7 @@ const quoteAccepted: Hook = {
           ...(net !== undefined && net > 0 ? { amount: net } : {}),
         };
         const reason = opp.win_reason ? {} : { win_reason: 'quote_accepted' };
-        try {
-          await api.object('crm_opportunity').update({ ...won, ...reason }, { where: { id } });
-        } catch (refused) {
-          // The large-deal close-won gate (`opportunity_lifecycle`) reads the
-          // amount a write carries. A deal judged UNDER the line at acceptance
-          // (`quote_workflow`, on its amount as it stood) whose quote nets AT
-          // or over it is refused there, never approved, and the close-won
-          // would be lost with the amount. The ruling keeps the approval on
-          // the pre-discount amount, so the deal is still won, at the amount
-          // it was judged on, as before #2945; nothing else is retried.
-          if ((refused as { code?: unknown })?.code !== 'RECORD_LOCKED' || !('amount' in won)) throw refused;
-          const { amount: _net, ...unpriced } = won;
-          await api.object('crm_opportunity').update({ ...unpriced, ...reason }, { where: { id } });
-        }
+        await api.object('crm_opportunity').update({ ...won, ...reason }, { where: { id } });
       }
     } catch (err) {
       // DELIBERATELY BARE — the one throw in this file the #1075 sweep left

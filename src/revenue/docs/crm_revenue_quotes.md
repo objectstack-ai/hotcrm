@@ -144,6 +144,14 @@ revenue and are left out, so it is not the quote's **Total Price**. The
 opportunity's **Pre-Discount Amount** keeps the sum of its lines before the
 quote's discount. An opportunity that was already closed keeps its amount.
 
+**A quote priced as a large deal needs its opportunity approved as one.**
+Accepting is judged on the larger of the opportunity's **Amount** and the
+quote's **Subtotal**, both before the quote's discount. When that reaches the
+large-deal line (the amount set on the **Large Deal Approval** flow) and the
+opportunity is not approved, **Accept** is refused: bring the opportunity's
+amount up to the quote's and save it, which sends it for approval, then accept
+the quote once it is approved.
+
 **No contract is drafted by itself any more.** Until this release, accepting a
 quote also drafted a contract. When the sale needs one, open the order and
 click **Draft Contract**: it drafts the same contract, at the order's total,

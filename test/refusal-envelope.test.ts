@@ -222,11 +222,13 @@ describe('every refusal names a code the platform will echo (#1075)', () => {
     // or Expired contract, administrators included; 116 until hotcrm#2917
     // added `sales_order_contract_link`'s refusal of a person linking an
     // order to a contract other than an Activated multi-order contract of
-    // its account.
+    // its account; 117 until hotcrm#2958 (ruling D) added `quote_workflow`'s
+    // refusal of accepting a quote priced over the large-deal line on a deal
+    // not approved as one.
     // The number is hand-maintained on purpose: a new refusal has to be a
     // deliberate edit here, so a guard that quietly stopped being swept cannot
     // hide behind a count that follows it.
-    expect(sites).toHaveLength(117);
+    expect(sites).toHaveLength(118);
   });
 
   it('uses only members of the platform ErrorCode enum', () => {

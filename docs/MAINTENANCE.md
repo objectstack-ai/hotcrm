@@ -444,16 +444,41 @@ switched off:
 3. After one run, read it in **App Studio → Developer → Flow Runs**, and switch
    it off.
 
-It writes each Closed Won deal whose one Accepted quote has a subtotal above 0;
-a deal with two Accepted quotes is left for a person, since which one it was won
-at is recorded nowhere, and an open or lost deal is not touched. A re-run writes
-the same values and changes nothing.
+**Which deals it writes.** A deal its quote's acceptance closed is told apart
+by its **Win Reason**, *Quote Accepted* (`quote_accepted`): the value
+`quote_on_accepted` writes when it closes a deal nobody had given a reason. It
+writes such a Closed Won deal when the deal has exactly one Accepted quote with
+a subtotal above 0, in the deal's own organization, and only when its Amount is
+not already that quote's net. It leaves alone:
+
+- a deal closed by hand, whatever its reason;
+- a deal whose rep had recorded a win reason before the quote was accepted:
+  nothing stored tells it from a hand close. To find these, list the Closed Won
+  opportunities whose Win Reason is not *Quote Accepted* and that have an
+  Accepted quote, and compare each Amount with that quote's Subtotal less its
+  Discount Amount;
+- a deal with two Accepted quotes, since which one it was won at is recorded
+  nowhere;
+- an open or lost deal.
+
+A second run reads the same deals and writes none of them.
+
+**No silent cut-off.** One run reads at most 20,000 such deals
+(`WON_NET_SWEEP_LIMIT`). A run that reads that many may not have seen them all:
+it ends *refused* in the run history and says so, instead of ending as if it
+had.
+
+**Isolated tenancy.** Under the `isolated` posture a scheduled flow that names
+no organization is not armed, so the shipped flow never runs there. The path is
+one copy per organization: in Studio, copy the flow, set its start node's
+`organization` (the schedule's acting organization, `SCHEDULE_ORGANIZATION_KEY`
+in `@objectstack/spec/automation`) to that organization's id, switch the copy
+on for one run, then off and delete it. Each copy reads only its own
+organization's deals.
 
 Why a flow and not a script over the API: a won deal's Amount is frozen against
 every person's write, an administrator's included (`opportunity_lifecycle`).
 A scheduled run carries no user, so its write is the system's, as a seed's is.
-Under the `isolated` tenancy posture a scheduled flow is not armed (§ the same
-page), so there the flow cannot run as shipped.
 
 What it does not change: a past period's forecast snapshot, which copied the
 old amount (the current period recomputes on its own run).
