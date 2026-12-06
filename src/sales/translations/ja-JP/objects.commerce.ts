@@ -214,8 +214,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       list_price: { label: '定価', help: 'この明細に置いた時点の製品の定価です。' },
       unit_price: { label: '販売価格' },
       discount: { label: '割引率（%）' },
-      subtotal: { label: '小計' },
-      total_price: { label: '合計' },
+      total_price: { label: '合計', help: '数量 × 販売価格から明細の割引を差し引いた金額です。明細を保存したときに計算されます。' },
       line_number: { label: '行番号' },
     },
     _sections: {

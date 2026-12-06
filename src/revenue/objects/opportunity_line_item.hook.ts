@@ -17,9 +17,14 @@ import { createLineItemNumbering, createLineItemPriceFill, createLineItemProduct
  * could drift apart. Once a deal is itemised, the line sum is authoritative.
  *
  * Design decisions:
- * - Recomputes from raw `quantity * unit_price * (1 - discount/100)` rather than
- *   reading the `total_price` FORMULA field, so it doesn't depend on formula
- *   hydration inside the sandboxed hook body.
+ * - Recomputes from raw `quantity * unit_price * (1 - discount/100)`, the
+ *   factors of the line's stored `total_price` (`LINE_AMOUNT_EXPRESSION`,
+ *   hotcrm#2952), rather than summing that column: a line written before #2952
+ *   holds no `total_price` until `os migrate stored-expressions` fills it, and
+ *   summing it would drop such a line from the deal's amount.
+ * - It writes `amount` and nothing else. The deal's line total is also the
+ *   platform roll-up `pre_discount_amount`, which is ⛔ never `amount`:
+ *   accepting a quote makes `amount` the quote's net figure (hotcrm#2945).
  * - If the opportunity has NO line items (e.g. the last one was just deleted),
  *   `amount` is left untouched — zeroing it would trip the `amount > 0`
  *   validation and wipe the manually-entered figure on opportunities that never

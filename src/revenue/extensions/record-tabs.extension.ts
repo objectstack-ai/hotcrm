@@ -1,5 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
+import { OpportunityLineTotalFields } from './opportunity-line-total.extension';
+
 /**
  * Where this module's quotes sit among the record-page tabs of the app's
  * objects (hotcrm#2742).
@@ -15,6 +17,8 @@
 export const RecordTabPlacements = [
   // Among the account's own records, right after its orders.
   { extend: 'crm_account', place: [{ list: 'crm_quote', after: 'crm_sales_order' }] },
-  // After the opportunity's tasks, before its attachments.
-  { extend: 'crm_opportunity', place: [{ list: 'crm_quote', after: 'crm_task' }] },
+  // After the opportunity's tasks, before its attachments. The module's one
+  // entry for the opportunity, so it also carries the Pre-Discount Amount
+  // (`opportunity-line-total.extension.ts`, hotcrm#2952).
+  { extend: 'crm_opportunity', place: [{ list: 'crm_quote', after: 'crm_task' }], fields: OpportunityLineTotalFields },
 ];

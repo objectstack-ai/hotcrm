@@ -1,8 +1,9 @@
 // Copyright (c) 2025 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { ObjectSchema, Field } from '@objectstack/spec/data';
-import { F, P } from '@objectstack/spec';
+import { P } from '@objectstack/spec';
 import { QUOTE_DISCOUNT_CEILING } from '../../sales/objects/_thresholds';
+import { LINE_AMOUNT_EXPRESSION } from '../../sales/objects/_line-amount';
 
 /**
  * Quote Line Item
@@ -201,25 +202,19 @@ export const QuoteLineItem = ObjectSchema.create({
       trackHistory: true,
     }),
 
-    subtotal: Field.formula({
-      label: 'Subtotal',
-      group: 'pricing',
-      returnType: 'currency', // money, as `total_price` below
-      expression: F`record.quantity * record.unit_price * (1 - record.discount / 100)`,
-    }),
-
-    // A line carries no tax: tax is the quote's own amount (#2069), so Total is
-    // `subtotal`'s expression, not a read of `subtotal` — a formula reading a
-    // formula depends on hydration order (`lead.object.ts:61-64`).
-    total_price: Field.formula({
+    // The line's amount, STORED (hotcrm#2952; objectstack#39800 ruling
+    // 7449202435): the engine computes `LINE_AMOUNT_EXPRESSION` on every insert
+    // and update, so `crm_quote.line_items_total` can sum it and the quote's
+    // line table shows 合计 under this column. It was a `formula`, which a
+    // roll-up cannot sum. A line carries no tax (#2069), so this is the whole
+    // line; the `subtotal` formula that repeated the same expression is gone,
+    // so no second copy can disagree with it (the card's "keep one expression").
+    total_price: Field.currency({
       label: 'Total',
       group: 'pricing',
-      // An amount of money, declared as one (#2370 row 8): the spec's money
-      // formula, in the tenant currency like every amount here. Measured on
-      // 18.2.0: the console's formula cell does not read it yet and draws
-      // "24,000" beside "$6,000.00" (reported upstream with the card).
-      returnType: 'currency',
-      expression: F`record.quantity * record.unit_price * (1 - record.discount / 100)`,
+      readonly: true,
+      description: 'Quantity × sales price, less the line discount. Computed when the line is saved.',
+      expression: LINE_AMOUNT_EXPRESSION,
     }),
 
     line_number: Field.number({

@@ -4,6 +4,7 @@ import { O2C_ACCOUNT_FIGURE_FIELDS } from './_o2c-figures';
 import { privateOpportunityPolicy } from './_private-opportunity';
 import { PSA_BILLING_FIELDS } from './_psa-grants';
 import { EXPENSE_OWN, EXPENSE_REPORT_OWN, EXPENSE_REQUEST_LINE_EDIT, EXPENSE_STANDARD_READ } from './_expense-grants';
+import { PRE_DISCOUNT_AMOUNT_FIELDS } from './_pre-discount-amount';
 
 /**
  * Project Manager — runs projects in the Project Delivery module (hotcrm#2316,
@@ -88,6 +89,8 @@ export const ProjectManagerProfile = {
     // Billing), so its holder reads Billed and Not Yet Billed even while also
     // holding `project_member`, which hides them (the #2820 two-role rule).
     ...PSA_BILLING_FIELDS,
+    // A deal's line total, which this set reads as Amount already (hotcrm#2952).
+    ...PRE_DISCOUNT_AMOUNT_FIELDS,
   },
   // ADR-0058: this set reads opportunities org-wide, so it carries the
   // private-deal row filter with it (`_private-opportunity.ts`, hotcrm#2489):

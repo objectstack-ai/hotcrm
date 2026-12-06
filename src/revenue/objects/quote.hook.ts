@@ -228,6 +228,8 @@ const quoteValidation: Hook = {
           // quote itself is deleted and its lines cascade first. Refusing it
           // here made that delete fail (`test/quote-line-freeze.test.ts`).
           'max_line_discount',
+          // The same, for the sum of the lines (hotcrm#2952).
+          'line_items_total',
         ]);
         // ⚠️ `violating` rather than `changed`: the three freeze guards share
         // one reference-cleanup predicate verbatim, and a shared block can only
