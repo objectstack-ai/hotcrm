@@ -85,6 +85,10 @@ export const esES: TranslationData = {
   },
   objects: {
     crm_billing_milestone: {
+      // Record Payment on a payment plan step (hotcrm#2947).
+      _actions: {
+        record_payment: { label: 'Registrar cobro' },
+      },
       label: 'Plan de cobro',
       pluralLabel: 'Planes de cobro',
       description: 'Un paso del plan de cobro de una cuenta, previsto desde un pedido o un contrato: qué se debe, cuándo y cuánto se ha cobrado',
@@ -403,6 +407,34 @@ export const esES: TranslationData = {
         },
         uninvoiced_on_contracts: {
           label: 'Pendiente de facturar en contratos',
+        },
+      },
+    },
+  },
+  // Record Payment's screens (hotcrm#2947); the step names are in
+  // `./flow-steps.ts`.
+  flows: {
+    billing_milestone_record_payment: {
+      refusals: {
+        refuse_missing: { message: 'Este hito del plan de cobro ya no existe o no puedes abrirlo. No se registró ningún cobro.' },
+      },
+      screens: {
+        payment_form: {
+          title: 'Registrar cobro',
+          description: 'El cobro se registra en este hito del plan de cobro, y en su pedido y su contrato cuando el hito los indica.',
+          fields: {
+            stepLink: { label: 'Plan de cobro' },
+            orderLink: { label: 'Pedido' },
+            contractLink: { label: 'Contrato' },
+            paymentDate: { label: 'Fecha de cobro' },
+            amount: { label: 'Importe' },
+            method: { label: 'Método', options: { bank_transfer: 'Transferencia bancaria', other: 'Otro' } },
+          },
+        },
+        result: {
+          title: 'Cobro registrado',
+          description: 'El cobro se registró en este hito del plan de cobro. Sus cifras de Cobrado y Pendiente ya lo cuentan.',
+          fields: { paymentLink: { label: 'Abrir cobro' } },
         },
       },
     },

@@ -116,7 +116,7 @@ One JSON document per event. `crm.opportunity.closed_won` looks like this:
 
 Notes on the shape:
 
-- **`billing_frequency` and `payment_terms` are the point of the contract event.** HotCRM records them and does nothing with them; your billing system is what turns *monthly* / *net 30* into a schedule.
+- **`billing_frequency` and `payment_terms` are the point of the contract event.** HotCRM records them and does nothing with them; your billing system is what turns *monthly* / *net 30* into a schedule. A contract has no default billing frequency, so `billing_frequency` is `null` when nobody chose one before activating it.
 - **`line_items` is always present**, as an array, possibly empty. A contract created directly — without an originating opportunity — has nothing to itemise, and you get `[]` rather than a missing key.
 - **The field lists are fixed**, not a dump of the record. Adding a field to Accounts or Opportunities in HotCRM does **not** silently change what you receive; the payload is a contract, and widening it is a deliberate edit with a `version` bump.
 

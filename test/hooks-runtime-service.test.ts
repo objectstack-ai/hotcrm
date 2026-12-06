@@ -395,7 +395,7 @@ describe('contract_signed_date_stamp', () => {
 
 describe('contract_on_activation', () => {
   const TERM = { start_date: '2026-01-01', end_date: '2027-01-01', contract_term_months: 12 };
-  // Activation from In Approval, the one edge into `activated` the status
+  // Activation from Internal Review, the one edge into `activated` the status
   // table holds (#2192): `contract_status_progression` refuses draft → activated.
   const activate = (id: string) => verify.hooks.run('crm_contract', 'update', { id, status: 'activated' }, as(manager));
 

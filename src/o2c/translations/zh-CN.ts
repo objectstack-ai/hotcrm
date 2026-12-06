@@ -85,6 +85,10 @@ export const zhCN: TranslationData = {
   },
   objects: {
     crm_billing_milestone: {
+      // Record Payment on a payment plan step (hotcrm#2947).
+      _actions: {
+        record_payment: { label: '登记回款' },
+      },
       label: '回款计划',
       pluralLabel: '回款计划',
       description: '客户回款计划中的一步，按订单或合同制定：应收多少、何时收，以及其中已回款的金额',
@@ -403,6 +407,34 @@ export const zhCN: TranslationData = {
         },
         uninvoiced_on_contracts: {
           label: '合同未开票',
+        },
+      },
+    },
+  },
+  // Record Payment's screens (hotcrm#2947); the step names are in
+  // `./flow-steps.ts`.
+  flows: {
+    billing_milestone_record_payment: {
+      refusals: {
+        refuse_missing: { message: '这个回款计划节点已不存在，或你无权打开它。没有登记回款。' },
+      },
+      screens: {
+        payment_form: {
+          title: '登记回款',
+          description: '这笔回款登记在这个回款计划节点上；节点有订单或合同时，也一并登记在它们上。',
+          fields: {
+            stepLink: { label: '回款计划' },
+            orderLink: { label: '订单' },
+            contractLink: { label: '合同' },
+            paymentDate: { label: '回款日期' },
+            amount: { label: '金额' },
+            method: { label: '方式', options: { bank_transfer: '银行转账', other: '其他' } },
+          },
+        },
+        result: {
+          title: '回款已登记',
+          description: '这笔回款已登记在这个回款计划节点上，节点的「已回款」和「未回款」已计入它。',
+          fields: { paymentLink: { label: '打开回款' } },
         },
       },
     },

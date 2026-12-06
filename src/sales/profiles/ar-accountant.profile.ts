@@ -25,9 +25,11 @@ import { EXPENSE_OWN_READ_ALL, EXPENSE_REPORT_OWN_READ_ALL, EXPENSE_REQUEST_LINE
  *     every contract is enough to write them. Without the opt-in the platform
  *     asks EDIT on the master and Modify All on the child does not lift it
  *     (the plan's *Phase 1a readings*). ⛔ No edit grant on the contract.
- *   - `crm_billing_milestone` — read: the plan is sales'. Finance links an
- *     invoice or payment to a step, which is a write on the invoice or the
- *     payment, never on the step.
+ *   - `crm_billing_milestone` — read: the plan is sales'. Finance links a
+ *     payment to a step, which is a write on the payment, never on the step;
+ *     the step's Record Payment button (hotcrm#2947) opens that payment form
+ *     with the step filled in. An invoice names no step (hotcrm#2803,
+ *     hotcrm#2806): invoices and payments run in parallel.
  *   - `crm_contract`, `crm_account` — read, every record: the contract is the
  *     invoice's master and the account is stamped on it, so finance must see
  *     every one it may invoice. ⛔ No edit on either.

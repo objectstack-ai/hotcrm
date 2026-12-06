@@ -5,9 +5,11 @@
  * after the fact, to the order's plan steps, invoices and payments
  * (hotcrm#2724), the two that keep a confirmed order's payment plan
  * (hotcrm#2806), and the one that trims it when the order is cancelled
- * (hotcrm#2829). Registered by the module's own stack (`src/o2c/index.ts`).
+ * (hotcrm#2829), and the screen flow Record Payment opens on a payment plan
+ * step (hotcrm#2947). Registered by the module's own stack (`src/o2c/index.ts`).
  */
 export { SalesOrderContractFillFlow } from './sales-order-contract-fill.flow';
 export { SalesOrderConfirmedPlanStepFlow } from './sales-order-confirmed-plan-step.flow';
 export { SalesOrderAmountPlanStepFlow } from './sales-order-amount-plan-step.flow';
 export { SalesOrderCancelledPlanTrimFlow } from './sales-order-cancelled-plan-trim.flow';
+export { BillingMilestoneRecordPaymentFlow } from './billing-milestone-record-payment.flow';

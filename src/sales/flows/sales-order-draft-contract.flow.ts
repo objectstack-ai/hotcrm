@@ -63,7 +63,7 @@ type Flow = Automation.Flow;
 export const SalesOrderDraftContractFlow: Flow = {
   name: 'sales_order_draft_contract',
   label: 'Draft Contract from Order',
-  description: "Draft the order's contract — an order contract at the order's total, a 12-month subscription for an administrator to complete — and name it on the order.",
+  description: "Draft the order's contract — an order contract at the order's total, a 12-month subscription for a sales manager or an administrator to complete — and name it on the order.",
   type: 'screen',
   status: 'active',
   runAs: 'user',
@@ -108,7 +108,7 @@ export const SalesOrderDraftContractFlow: Flow = {
       id: 'result', type: 'screen', label: 'Contract Created',
       config: {
         title: 'Contract Created',
-        description: 'A draft contract was created from order {{ orderRecord.order_number }} and named on the order. It is saved: closing this window does not undo it. Open it to complete the term, the dates and the type.',
+        description: 'A draft contract was created from order {{ orderRecord.order_number }} and named on the order. It is saved: closing this window does not undo it. The term, the dates and the type are placeholders: a sales manager or an administrator completes them on the contract.',
         fields: [
           { name: 'contractLink', label: 'Open Contract', type: 'record_link', reference: 'crm_contract', defaultValue: cel`drafted.contractId` },
         ],

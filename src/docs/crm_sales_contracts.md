@@ -27,11 +27,16 @@ object: crm_contract
 name: contract_status_progression
 ```
 
+**Internal Review is not an approval.** Setting it opens no approval request
+and names no approver: it marks a contract the business is checking before it
+is signed. Whoever can edit the contract — a sales manager or an
+administrator — moves it on to **Activated** once the signed copy is there.
+
 **An activated or expired contract cannot be deleted**, by anyone,
 administrators included: it is the record of what was signed, and a multi-order
 contract's orders would lose their contract with it. To remove an activated
 contract, set its **Status** to **Terminated** first, then delete it; an
-expired contract stays on record. A Draft, In Approval or Terminated contract
+expired contract stays on record. A Draft, Internal Review or Terminated contract
 can still be deleted by an administrator. A contract deleted together with its
 account, and the system's own deletes, are not held by this rule.
 

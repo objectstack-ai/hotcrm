@@ -285,6 +285,8 @@ const ROW_LABEL: Record<string, Record<'zh-Hans' | 'zh-Hant', string>> = {
   sales_order_amount_plan_step: { 'zh-Hans': '回款计划跟随订单金额', 'zh-Hant': '回款計劃跟隨訂單金額' },
   // hotcrm#2829: 已取消, the zh-CN pack's word for a cancelled order.
   sales_order_cancelled_plan_trim: { 'zh-Hans': '取消的订单裁减回款计划', 'zh-Hant': '取消的訂單裁減回款計劃' },
+  // hotcrm#2947: the zh-CN flow-step label; 合約 on the zh-Hant page, as its other contract rows.
+  billing_milestone_record_payment: { 'zh-Hans': '从回款计划登记回款', 'zh-Hant': '從回款計劃登記回款' },
 };
 
 /** How each page spells the two counts. An unmapped count throws — see the header. */
