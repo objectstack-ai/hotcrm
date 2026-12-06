@@ -135,8 +135,10 @@ export const WonNetAmountBackfillFlow: Flow = {
             { id: 'b1a', source: 'find_net_quote', target: 'check_needs_net', type: 'default' },
             {
               id: 'b2', source: 'check_needs_net', target: 'set_won_net_amount', type: 'conditional',
-              condition: P`has(vars.acceptedQuotes) && vars.acceptedQuotes != null && size(vars.acceptedQuotes) == 1 && vars.netQuote != null
-                && (!has(vars.currentDeal.amount) || vars.currentDeal.amount == null || double(vars.currentDeal.amount) != double(round((double(vars.netQuote.subtotal) - (has(vars.netQuote.discount_amount) && vars.netQuote.discount_amount != null ? double(vars.netQuote.discount_amount) : 0.0)) * 100.0)) / 100.0)`,
+              condition: P`has(vars.acceptedQuotes) && vars.acceptedQuotes != null && size(vars.acceptedQuotes) == 1
+                && has(vars.netQuote) && has(vars.netQuote.subtotal) && vars.netQuote.subtotal != null
+                && (!has(vars.currentDeal) || !has(vars.currentDeal.amount) || vars.currentDeal.amount == null
+                  || double(vars.currentDeal.amount) != double(round((double(vars.netQuote.subtotal) - (has(vars.netQuote) && has(vars.netQuote.discount_amount) && vars.netQuote.discount_amount != null ? double(vars.netQuote.discount_amount) : 0.0)) * 100.0)) / 100.0)`,
               label: 'Not yet at the net',
             },
           ],
