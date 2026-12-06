@@ -25,7 +25,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
         message: '終了日は開始日より後である必要があります',
       },
       contract_status_progression: {
-        message: 'このステータス変更はできません。契約は 下書き → 承認中 → 有効 → 期限切れ の順に進みます。承認中は下書きに戻すことができ、下書き・承認中・有効の契約は解約にできます。期限切れと解約は最終状態です。更新は新しい契約になります。',
+        message: 'このステータス変更はできません。契約は 下書き → 社内確認中 → 有効 → 期限切れ の順に進みます。社内確認中は下書きに戻すことができ、下書き・社内確認中・有効の契約は解約にできます。期限切れと解約は最終状態です。更新は新しい契約になります。',
       },
     },
     label: '契約',
@@ -41,7 +41,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       status: {
         label: 'ステータス',
         options: {
-          draft: '下書き', in_approval: '承認中', activated: '有効',
+          draft: '下書き', in_approval: '社内確認中', activated: '有効',
           expired: '期限切れ', terminated: '解約',
         },
       },

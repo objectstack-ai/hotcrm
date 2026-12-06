@@ -14,7 +14,7 @@ HotCRM 在 **五个** 对象上使用状态机：
 - **线索** —— *New → Contacted → Qualified → Converted*；*Unqualified* 从任何开放状态都能进入，而它唯一的出路是重新打开回 *New*
 - **商机** —— 经过 7 个阶段 *Prospecting → Qualification → Needs Analysis → Proposal → Negotiation → Closed Won / Closed Lost*
 - **工单** —— *New → In Progress → Resolved → Closed*；*Waiting on Customer* 与 *Waiting on Support* 用来把未结案的工单挂起，*Escalated* 从任何未解决的状态都能进入，*Resolved* 与 *Closed* 都可以重新打开回 *In Progress*
-- **合同** —— *Draft → In Approval → Activated → Expired*；*In Approval* 可以把文件退回 *Draft*，三种在途状态都能直接走到 *Terminated*，*Expired* 与 *Terminated* 都是终点
+- **合同** —— *Draft → Internal Review → Activated → Expired*；*Internal Review* 可以把文件退回 *Draft*，三种在途状态都能直接走到 *Terminated*，*Expired* 与 *Terminated* 都是终点
 - **报价** —— *Draft → In Review → Presented → Accepted*；*In Review* 可以退回 *Draft*，*Draft* 可以直接进入 *Presented*（打印报价单就是这样），*Rejected* 会回到 *Draft* 重来，*Expired* 可从 *Draft*、*In Review*、*Presented* 进入，*Accepted* 与 *Expired* 都是终点
 
 五者的声明方式完全相同 —— 都是对象上一条具名的 `state_machine` 验证规则，作用于该对象的生命周期字段（`status`，商机上是 `stage`）。工单、合同、报价用的不是比线索和商机更轻的机制，就是同一套机制。顶层 `stateMachines` 键在平台 7.7 被移除后，所有状态机都迁到了各自的对象上。
@@ -122,7 +122,7 @@ Prospecting / Qualification / Needs Analysis / Proposal / Negotiation ──▶ 
 
 - **状态下拉菜单不会被过滤。** 无论记录当前处于什么状态，它都列出该字段声明的全部选项。平台 *能* 算出合法的下一批状态 —— `@objectstack/objectql` 里的 `legalNextStates`，通过 `GET /objects/{name}/state/{field}?from=…` 可以取到 —— 但本应用没有任何一处调用它，也没有任何列表、表单或详情页按它收窄选项列表。
 - **在线索、商机、工单或报价上，不被允许的转换不会报错，也不会弹窗。** 保存照样通过，记录就停在新值上；唯一的痕迹是服务端的一行日志 —— `WARN Validation rule 'lead_status_progression' (warning): Invalid lead status transition` —— 在界面里工作的人永远看不到它。
-- **在合同上，不被允许的转换会被拒绝。** 编辑表单保持打开，**状态** 字段被标出并显示规则的提示 —— *“不允许这样更改状态。合同按 草稿 → 审批中 → 已激活 → 已过期 推进；……”* —— 合同保持原来的状态。REST API 对同样的写入回以 `400 VALIDATION_FAILED`。
+- **在合同上，不被允许的转换会被拒绝。** 编辑表单保持打开，**状态** 字段被标出并显示规则的提示 —— *“不允许这样更改状态。合同按 草稿 → 内部复核 → 已激活 → 已过期 推进；……”* —— 合同保持原来的状态。REST API 对同样的写入回以 `400 VALIDATION_FAILED`。
 - 强制执行新状态的必填字段 —— 用户在保存前内联看到它们。这是另一套机制：字段上的 `requiredWhen` 谓词（例如阶段变为 *Closed Won* 时的 `win_reason`），它确实会拒绝保存。
 
 ## 状态机与 AI Copilot

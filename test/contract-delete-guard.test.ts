@@ -15,7 +15,7 @@ import { hotcrmStack, signUpPerson, committedFile, runShippedHook, type Person }
  * Administrator, the one profile holding delete on Contract, deleted a signed
  * contract in any status, and a framework contract's orders lost their
  * Contract with it. An Activated contract is terminated first; an Expired one
- * stays on record. Draft, In Approval and Terminated contracts are deleted as
+ * stays on record. Draft, Internal Review and Terminated contracts are deleted as
  * before, and so is a contract the system deletes or the account's cascade
  * takes (the #2761 and #2078 forms), all pinned here.
  */

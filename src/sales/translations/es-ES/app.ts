@@ -540,7 +540,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       screens: {
         result: {
           title: 'Contrato creado',
-          description: 'Se creó un borrador de contrato a partir del pedido {{ orderRecord.order_number }} y quedó vinculado al pedido. Ya está guardado: cerrar esta ventana no lo deshace. Ábrelo para completar el plazo, las fechas y el tipo.',
+          description: 'Se creó un borrador de contrato a partir del pedido {{ orderRecord.order_number }} y quedó vinculado al pedido. Ya está guardado: cerrar esta ventana no lo deshace. El plazo, las fechas y el tipo son provisionales: los completa un gerente de ventas o un administrador en el contrato.',
           fields: { contractLink: { label: 'Abrir contrato' } },
         },
       },

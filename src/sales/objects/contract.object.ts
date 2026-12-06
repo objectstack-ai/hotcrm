@@ -224,7 +224,12 @@ export const Contract = ObjectSchema.create({
       // value's spelling.
       options: [
         { label: 'Draft', value: 'draft', color: '#999999', kind: 'open', default: true },
-        { label: 'In Approval', value: 'in_approval', color: '#FFA500', kind: 'open' },
+        // Internal Review (hotcrm#2947 ruling 3): the stored value stays
+        // `in_approval`, but no approval is attached to it — no request is
+        // opened and no approver decides — so the label says what it is: the
+        // business's own check before signing. A real contract approval is
+        // hotcrm#2809.
+        { label: 'Internal Review', value: 'in_approval', color: '#FFA500', kind: 'open' },
         { label: 'Activated', value: 'activated', color: '#00AA00', kind: 'won' },
         { label: 'Expired', value: 'expired', color: '#FF0000', kind: 'lost' },
         { label: 'Terminated', value: 'terminated', color: '#666666', kind: 'lost' },
@@ -433,11 +438,15 @@ export const Contract = ObjectSchema.create({
       description: 'The contract value less the Order Amount. Below zero when the orders have gone over the contract value.',
     }),
     
+    // No option default (hotcrm#2947 ruling 2): a drafted contract names no
+    // billing frequency, so it does not claim a cadence nobody chose. The
+    // person completing the contract picks one; billing handoff carries
+    // whatever is there, empty included.
     billing_frequency: Field.select({
       label: 'Billing Frequency',
       group: 'value',
       options: [
-        { label: 'Monthly', value: 'monthly', default: true },
+        { label: 'Monthly', value: 'monthly' },
         { label: 'Quarterly', value: 'quarterly' },
         { label: 'Annually', value: 'annually' },
         { label: 'One-time', value: 'one_time' },
@@ -503,7 +512,10 @@ export const Contract = ObjectSchema.create({
 
     // The countersigned copy the customer sends back (REQ-0008 phase 3,
     // #2317): Print Contract (`print_contract`) files the document that goes
-    // out; this is what comes back, uploaded by the rep. Writing it fills
+    // out; this is what comes back, uploaded by a person who may edit the
+    // contract — a sales manager or an administrator. A sales rep cannot edit
+    // a contract (`sales-rep.profile.ts`, hotcrm#2947), so never the rep,
+    // even on the contract drafted from their own order. Writing it fills
     // `signed_date` when that is empty (`contract_signed_copy_date`,
     // `contract.hook.ts`).
     //
@@ -604,12 +616,18 @@ export const Contract = ObjectSchema.create({
     // cannot write them itself; a value the hook derives is not a caller's
     // write and is kept (the platform's sanctioned path for a conditionally
     // locked field). `hidden`: they hold nothing between Changes.
+    // `uiReadonly` as well (hotcrm#2947): a console lock only, like the reason
+    // and the amendment above, so no editing surface — the Edit dialog's
+    // whole-record fallback included — sends them back with an ordinary save.
+    // The Change dialogs still take them as params, and the API still writes
+    // them, judged by `contract_form_and_change`.
     change_new_value: Field.currency({
       label: 'New Contract Value',
       group: 'change',
       min: 0,
       hidden: true,
       description: 'Leave empty to keep the contract value.',
+      uiReadonly: true,
     }),
 
     change_new_end_date: Field.date({
@@ -618,6 +636,7 @@ export const Contract = ObjectSchema.create({
       format: 'short',
       hidden: true,
       description: 'Leave empty to keep the end date.',
+      uiReadonly: true,
     }),
 
     change_new_payment_terms: Field.select({
@@ -626,6 +645,7 @@ export const Contract = ObjectSchema.create({
       picklist: 'payment_terms',
       hidden: true,
       description: 'Leave empty to keep the payment terms.',
+      uiReadonly: true,
     }),
 
     change_from_order: Field.boolean({
@@ -634,6 +654,7 @@ export const Contract = ObjectSchema.create({
       defaultValue: false,
       hidden: true,
       description: "Take the order's current amount as the contract value.",
+      uiReadonly: true,
     }),
 
     // Billing Address
@@ -703,7 +724,7 @@ export const Contract = ObjectSchema.create({
       type: 'state_machine',
       severity: 'error',
       message:
-        'This status change is not allowed. A contract moves Draft → In Approval → Activated → Expired; In Approval can go back to Draft, and Draft, In Approval or Activated can be Terminated. Expired and Terminated are final: a renewal is a new contract.',
+        'This status change is not allowed. A contract moves Draft → Internal Review → Activated → Expired; Internal Review can go back to Draft, and Draft, Internal Review or Activated can be Terminated. Expired and Terminated are final: a renewal is a new contract.',
       field: 'status',
       // Protocol 19 asks for an entry contract (`state-machine-no-initial-states`). Every state is listed: a
       // record (an import or an integration included) may still be created in any of them, as on 18.6.
@@ -711,7 +732,7 @@ export const Contract = ObjectSchema.create({
       initialStates: ['draft', 'in_approval', 'activated', 'expired', 'terminated'],
       transitions: {
         draft: ['in_approval', 'terminated'],
-        // Approval either lands (`activated`) or sends the paperwork back.
+        // Internal Review either lands (`activated`) or sends the paperwork back.
         in_approval: ['draft', 'activated', 'terminated'],
         // `→ expired` is the contract_expiration flow, whose own sweep filter
         // is `status: 'activated'` — nothing else ages out.

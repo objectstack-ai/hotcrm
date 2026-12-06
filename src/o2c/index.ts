@@ -5,7 +5,8 @@ import { defineStack, type ObjectStackDefinition, type ObjectStackDefinitionInpu
 import { O2cApp } from './apps/index.js';
 import { CrmO2cManual } from './books/index.js';
 import { ContractAccountExtensions, SalesOrderExtensions } from './extensions/index.js';
-import { SalesOrderAmountPlanStepFlow, SalesOrderCancelledPlanTrimFlow, SalesOrderConfirmedPlanStepFlow, SalesOrderContractFillFlow } from './flows/index.js';
+import { RecordPaymentAction } from './actions/index.js';
+import { BillingMilestoneRecordPaymentFlow, SalesOrderAmountPlanStepFlow, SalesOrderCancelledPlanTrimFlow, SalesOrderConfirmedPlanStepFlow, SalesOrderContractFillFlow } from './flows/index.js';
 import { InvoiceImportMapping, PaymentImportMapping } from './mappings/index.js';
 import { BillingMilestone, Invoice, Payment } from './objects/index.js';
 import { billingMilestoneHook, invoiceHook, paymentHook } from './objects/hooks.js';
@@ -29,9 +30,10 @@ export const o2cHooks = [billingMilestoneHook, invoiceHook, paymentHook].flat();
  * step at the order's total (hotcrm#2806), and the one that trims the plan of
  * a cancelled order (hotcrm#2829). Each starts on the app package's
  * `crm_sales_order`, along this manifest's dependency on it; see each flow's
- * own note.
+ * own note. The last is the screen flow Record Payment opens on a payment
+ * plan step (hotcrm#2947), on this module's own `crm_billing_milestone`.
  */
-export const o2cFlows = [SalesOrderContractFillFlow, SalesOrderConfirmedPlanStepFlow, SalesOrderAmountPlanStepFlow, SalesOrderCancelledPlanTrimFlow];
+export const o2cFlows = [SalesOrderContractFillFlow, SalesOrderConfirmedPlanStepFlow, SalesOrderAmountPlanStepFlow, SalesOrderCancelledPlanTrimFlow, BillingMilestoneRecordPaymentFlow];
 
 /**
  * `app.objectstack.hotcrm.o2c` — the ORDER TO CASH module (「订单与回款」) of
@@ -127,6 +129,8 @@ export const createHotCrmO2cStack = (
   objectExtensions: [...ContractAccountExtensions, ...SalesOrderExtensions],
   hooks: o2cHooks,
   flows: o2cFlows,
+  // Record Payment on a payment plan step (hotcrm#2947).
+  actions: [RecordPaymentAction],
   views: [BillingMilestoneViews, InvoiceViews, PaymentViews],
   mappings: [InvoiceImportMapping, PaymentImportMapping],
   // Its manual (#2315), over `src/o2c/docs/`. See the book's own note.
