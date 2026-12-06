@@ -407,6 +407,44 @@ closed deal's or a settled quote's lines, and then Pre-Discount Amount and Line
 Items Total follow the lines while Amount, Subtotal and Total Price stay what
 was closed or accepted.
 
+### 3.8 Won deals take their accepted quote's net amount (#2945)
+
+From #2945, accepting a quote close-wins its deal at the quote's **net
+amount**, subtotal less discount amount, tax and shipping excluded
+(`quote_on_accepted`). A deal won before it kept the pre-discount line total, so
+every won figure that reads `crm_opportunity.amount` overstates a discounted
+deal. The maintainer's ruling (2026-12-06) is to move those deals once.
+
+A **fresh install needs nothing**: the seed's one accepted quote carries no
+discount.
+
+An **in-place upgrade does**, after §3.7 (the deal's Pre-Discount Amount keeps
+the line total, so nothing is lost). The writer is the packaged flow **Won Deals
+Take Their Accepted Quote's Net Amount** (`won_net_amount_backfill`), shipped
+switched off:
+
+1. Scheduled work must be on for the deployment
+   (`OS_AUTOMATION_SCHEDULED_WORK_ENABLED=true`, see
+   `content/docs/(operate)/administration/automation.mdx`).
+2. Switch the flow on (Administration › Automation, *Switching a packaged
+   flow*). It runs on the hour.
+3. After one run, read it in **App Studio → Developer → Flow Runs**, and switch
+   it off.
+
+It writes each Closed Won deal whose one Accepted quote has a subtotal above 0;
+a deal with two Accepted quotes is left for a person, since which one it was won
+at is recorded nowhere, and an open or lost deal is not touched. A re-run writes
+the same values and changes nothing.
+
+Why a flow and not a script over the API: a won deal's Amount is frozen against
+every person's write, an administrator's included (`opportunity_lifecycle`).
+A scheduled run carries no user, so its write is the system's, as a seed's is.
+Under the `isolated` tenancy posture a scheduled flow is not armed (§ the same
+page), so there the flow cannot run as shipped.
+
+What it does not change: a past period's forecast snapshot, which copied the
+old amount (the current period recomputes on its own run).
+
 ## 4. Seed-data staleness — the #1 HotCRM pitfall
 
 Stale seed data is the most common cause of "Studio shows a red

@@ -452,7 +452,40 @@ const quoteValidation: Hook = {
 };
 
 /**
- * On acceptance: push the linked opportunity to `closed_won`.
+ * On acceptance: push the linked opportunity to `closed_won`, at the amount the
+ * deal was won at.
+ *
+ * ## The won amount is the quote's net (hotcrm#2945, the maintainer's ruling
+ * of 2026-12-06, 「按综合建议裁决」, Q1 = B)
+ *
+ * The same write that closes the deal sets its `amount` to the accepted quote's
+ * **subtotal less its discount amount**: tax and shipping are not revenue and
+ * stay out, so it is not the quote's `total_price`. Before, the deal closed at
+ * the pre-discount line total, and every won figure that reads `amount`
+ * (dashboards, forecasts, campaign revenue, the billing hand-off, the
+ * large-deal won alert) overstated a discounted deal: 1,250,000 at 25% off
+ * closed at 1,250,000 while the order and the contract carried 937,500.
+ *
+ * - The pre-discount figure stays on the deal as `pre_discount_amount`, the
+ *   platform roll-up of its lines (hotcrm#2952); it is never this write's.
+ * - One write, so the close and the amount land together. The large-deal gate
+ *   in `opportunity_lifecycle` reads the write's amount, but a person's
+ *   acceptance of a quote whose deal is at or over the line and not approved
+ *   is refused before this runs (`quote_workflow`, judged on the deal's amount
+ *   as it stands, the pre-discount one): the approval threshold keeps the
+ *   pre-discount amount, as ruled (Q2). Sharing rules read open deals only.
+ * - The large-deal won alert (`opportunity_won_alert`) reads the deal as this
+ *   write leaves it, so it judges the net amount, as ruled.
+ * - A quote with no subtotal, or whose net is not above 0, closes the deal
+ *   without touching its amount: `amount_positive` refuses 0, and that refusal
+ *   would take the close-won down with it.
+ * - A deal judged under the large-deal line at acceptance whose quote nets at
+ *   or over it would be refused by that gate (it reads the write's amount):
+ *   such a deal is still closed won, at the amount it had, as before. The
+ *   approval stays on the pre-discount amount, as ruled (handler note).
+ * - `opportunity_amount_rollup` skips a closed deal, so a later line write
+ *   never puts the line total back into `amount`.
+ * - Deals won before this release: `won_net_amount_backfill` (`../flows/`).
  *
  * Deliberately NOT elevated — the reason is on `quote_accepted_contract_draft`
  * (`../flows/quote-accepted-contract-draft.flow.ts`, a hook here until
@@ -468,7 +501,7 @@ const quoteAccepted: Hook = {
   priority: 800,
   async: true,
   onError: 'log',
-  description: 'Close-win the accepted quote’s opportunity.',
+  description: 'Close-win the accepted quote’s opportunity at the quote’s net amount (subtotal less discount).',
   handler: async (ctx: HookContext) => {
     const { input, previous } = ctx;
     if (input.status !== 'accepted' || previous?.status === 'accepted') return;
@@ -479,6 +512,15 @@ const quoteAccepted: Hook = {
     if (!api || !id) return;
 
     try {
+      // The accepted quote as stored: the write that accepted it may carry
+      // only its status, and `quote_workflow` derived `discount_amount` in it.
+      const quoteId = [input.id, previous?.id].find((v): v is string => typeof v === 'string' && v !== '');
+      const quote = quoteId
+        ? await api.object('crm_quote').findOne({ where: { id: quoteId }, fields: ['id', 'subtotal', 'discount_amount'] })
+        : null;
+      const money = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
+      const subtotal = money(quote?.subtotal);
+      const net = subtotal === undefined ? undefined : Math.round((subtotal - (money(quote?.discount_amount) ?? 0)) * 100) / 100;
       const opp = await api.object('crm_opportunity').findOne({ where: { id } });
       // A deal already closed, won or lost, is left where it is.
       if (opp && !String(opp.stage).startsWith('closed_')) {
@@ -488,8 +530,28 @@ const quoteAccepted: Hook = {
         // rejected by the engine on every accepted quote. `quote_accepted`
         // names the automated path rather than guessing a rep's answer; keep
         // the reason the rep already recorded if there is one.
-        const won = { id, stage: 'closed_won', close_date: new Date().toISOString().slice(0, 10) };
-        await api.object('crm_opportunity').update({ ...won, ...(opp.win_reason ? {} : { win_reason: 'quote_accepted' }) }, { where: { id } });
+        const won = {
+          id,
+          stage: 'closed_won',
+          close_date: new Date().toISOString().slice(0, 10),
+          // The net, never the total: tax and shipping are not won revenue.
+          ...(net !== undefined && net > 0 ? { amount: net } : {}),
+        };
+        const reason = opp.win_reason ? {} : { win_reason: 'quote_accepted' };
+        try {
+          await api.object('crm_opportunity').update({ ...won, ...reason }, { where: { id } });
+        } catch (refused) {
+          // The large-deal close-won gate (`opportunity_lifecycle`) reads the
+          // amount a write carries. A deal judged UNDER the line at acceptance
+          // (`quote_workflow`, on its amount as it stood) whose quote nets AT
+          // or over it is refused there, never approved, and the close-won
+          // would be lost with the amount. The ruling keeps the approval on
+          // the pre-discount amount, so the deal is still won, at the amount
+          // it was judged on, as before #2945; nothing else is retried.
+          if ((refused as { code?: unknown })?.code !== 'RECORD_LOCKED' || !('amount' in won)) throw refused;
+          const { amount: _net, ...unpriced } = won;
+          await api.object('crm_opportunity').update({ ...unpriced, ...reason }, { where: { id } });
+        }
       }
     } catch (err) {
       // DELIBERATELY BARE — the one throw in this file the #1075 sweep left

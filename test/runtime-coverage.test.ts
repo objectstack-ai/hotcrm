@@ -215,6 +215,10 @@ const RUNTIME_TEST_FILES = [
   // system write, translated for a zh-CN caller; an edit that keeps the person
   // and an External attendee are not refused.
   'event-attendee-unique.test.ts',
+  // #2945 — `won_net_amount_backfill`: deals won before the release take their
+  // accepted quote's net once, run as the schedule runs it; a deal with two
+  // accepted quotes and an open deal are left alone, and a re-run is a no-op.
+  'won-net-amount.test.ts',
 ];
 
 /**

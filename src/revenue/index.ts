@@ -13,7 +13,7 @@ import { ProductCatalogDashboard } from './dashboards/index.js';
 import { ProductDataset } from './datasets/index.js';
 import {
   PriceBookAddProductsFlow, QuoteAcceptedContractDraftFlow, QuoteAcceptedOrderFlow, QuoteDiscountApprovalFlow,
-  QuoteExpirationFlow, QuoteGenerationFlow,
+  QuoteExpirationFlow, QuoteGenerationFlow, WonNetAmountBackfillFlow,
 } from './flows/index.js';
 import {
   OpportunityLineItem, PriceBook, PriceBookEntry, Product, Quote, QuoteLineItem,
@@ -47,7 +47,7 @@ export const revenueHooks = [
  * `artifactFlows` (see `src/sales/index.ts`).
  */
 export const revenueFlows = [
-  PriceBookAddProductsFlow, QuoteExpirationFlow, QuoteGenerationFlow,
+  PriceBookAddProductsFlow, QuoteExpirationFlow, QuoteGenerationFlow, WonNetAmountBackfillFlow,
   // The discount approval a quote over the line is sent to when submitted (#2751).
   QuoteDiscountApprovalFlow,
   // An accepted quote's two automations (hotcrm#2558), each an administrator's

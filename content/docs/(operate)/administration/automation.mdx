@@ -50,7 +50,7 @@ A flow fires one of three ways, set by its start node:
 
 > **Auto-launch needs the `triggers` capability.** Record-change and scheduled flows only fire when the stack's `requires` list includes `triggers` — it installs the record-change + schedule trigger providers (schedule triggers also use the job service). Screen flows are always launched manually.
 
-**Built-in flows in HotCRM** (51). Each row carries the flow's own label — the name listed under a package's **Automations** in Studio (**New in Studio** on the console home page → the package → **Customize** → **Automations**), and the name you pick from in **App Studio → Developer → Flow Runs**, so a run you are chasing can be looked up here verbatim:
+**Built-in flows in HotCRM** (52). Each row carries the flow's own label — the name listed under a package's **Automations** in Studio (**New in Studio** on the console home page → the package → **Customize** → **Automations**), and the name you pick from in **App Studio → Developer → Flow Runs**, so a run you are chasing can be looked up here verbatim:
 
 | Flow | Trigger | What it does |
 | --- | --- | --- |
@@ -99,6 +99,7 @@ A flow fires one of three ways, set by its start node:
 | **Project Budget Alert** | Record change (update) | When a project's **Budget Status** crosses into *Warning* (80 %) or *Exceeded* (100 %), notify its project manager and every Finance Controller once, proposing **Lock Time and Expenses** |
 | **Contract Auto-Expiration** | Schedule (daily midnight) | Expire activated contracts past their `end_date` and notify the owner |
 | **Quote Auto-Expiration** | Schedule (daily 1 AM) | Expire quotes past their `expiration_date` that are still open |
+| **Won Deals Take Their Accepted Quote’s Net Amount** | Schedule (hourly) | One-time upgrade step: give each *Closed Won* deal its accepted quote's subtotal less discount as its Amount. Ships switched **OFF**; see [Switching a packaged flow](#switching-a-packaged-flow) |
 | **Campaign Auto-Completion** | Schedule (daily 2 AM) | Mark in-progress campaigns whose `end_date` has passed as *Completed* |
 | **Forecast Snapshot** | Schedule (daily 3 AM) | Upsert a current-quarter forecast row per active opportunity owner — pipeline, best case, commit and closed-won totals |
 | **Stalled Deal Alert** | Schedule (daily 7:30 AM) | Nudge owners about open opportunities stuck in a stage too long |
@@ -116,9 +117,9 @@ See [Developers › Extending Objects](/docs/developers/extending-objects) if yo
 
 ## Scheduled automation
 
-Time-based automation is implemented as **scheduled flows** — flows whose start node carries a cron schedule. The eight `Schedule` rows above are the complete set; there is no separate scheduled-job metadata to look for. They run via the job service, so the `triggers` capability is paired with `job` (both ship in the default slate).
+Time-based automation is implemented as **scheduled flows** — flows whose start node carries a cron schedule. The nine `Schedule` rows above are the complete set; there is no separate scheduled-job metadata to look for. They run via the job service, so the `triggers` capability is paired with `job` (both ship in the default slate).
 
-> **From ObjectStack 17.5.0, scheduled flows are off until the deployment turns them on.** The platform runs package-authored scheduled work only when the deployment sets `OS_AUTOMATION_SCHEDULED_WORK_ENABLED=true` (`1`, `on` and `yes` also count). Without it, none of the eight flows above runs — no contract or quote expiry, no SLA monitor, no reminders, no forecast snapshots — and `os doctor` prints the effective value. Under the `isolated` tenancy posture a scheduled flow must also name the organization it acts as; these eight do not, so they are not armed there.
+> **From ObjectStack 17.5.0, scheduled flows are off until the deployment turns them on.** The platform runs package-authored scheduled work only when the deployment sets `OS_AUTOMATION_SCHEDULED_WORK_ENABLED=true` (`1`, `on` and `yes` also count). Without it, none of the nine flows above runs — no contract or quote expiry, no SLA monitor, no reminders, no forecast snapshots — and `os doctor` prints the effective value. Under the `isolated` tenancy posture a scheduled flow must also name the organization it acts as; these nine do not, so they are not armed there.
 
 Date-driven field logic that needs no orchestration lives on the object rather than in a scheduled sweep. A default the field can state for itself is declared on the field: a new quote's expiration date is 30 days after its quote date, and a new forecast's snapshot date is today, unless the person saving it enters another date. The rest — freezing an expired/accepted quote, deriving a forecast period — lives in lightweight **object hooks** (`beforeInsert` / `beforeUpdate`).
 

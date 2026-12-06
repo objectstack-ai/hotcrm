@@ -44,6 +44,20 @@ export const RevenueFlowStepTranslations: TranslationBundle = {
           end: { label: '结束' },
         },
       },
+      won_net_amount_backfill: {
+        label: '赢单金额改为已接受报价的净额',
+        nodes: {
+          start: { label: '开始（每小时）' },
+          find_accepted_quotes: { label: '查找已接受的报价单' },
+          loop_quotes: { label: '遍历每张已接受的报价单' },
+          find_won_deal: { label: '商机已赢单？' },
+          find_quote_in_org: { label: '商机所在组织中的这张报价单' },
+          find_other_accepted: { label: '还有别的已接受报价单？' },
+          check_only_accepted: { label: '已赢单，且是唯一的已接受报价单？' },
+          set_won_net_amount: { label: '写入赢单金额' },
+          end: { label: '结束' },
+        },
+      },
       quote_generation: {
         nodes: {
           start: { label: '开始' },
@@ -100,6 +114,20 @@ export const RevenueFlowStepTranslations: TranslationBundle = {
           end: { label: '終了' },
         },
       },
+      won_net_amount_backfill: {
+        label: '受注商談の金額を承認済み見積の正味額に',
+        nodes: {
+          start: { label: '開始（毎時）' },
+          find_accepted_quotes: { label: '承認済みの見積を探す' },
+          loop_quotes: { label: '承認済みの見積ごとに' },
+          find_won_deal: { label: '商談は受注済み？' },
+          find_quote_in_org: { label: '商談と同じ組織のこの見積' },
+          find_other_accepted: { label: 'ほかに承認済みの見積がある？' },
+          check_only_accepted: { label: '受注済みで、唯一の承認済み見積？' },
+          set_won_net_amount: { label: '受注金額を書き込む' },
+          end: { label: '終了' },
+        },
+      },
       quote_generation: {
         nodes: {
           start: { label: '開始' },
@@ -153,6 +181,20 @@ export const RevenueFlowStepTranslations: TranslationBundle = {
         nodes: {
           start: { label: 'Inicio (diario 01:00)' },
           loop_quotes: { label: 'Para cada cotización' },
+          end: { label: 'Fin' },
+        },
+      },
+      won_net_amount_backfill: {
+        label: 'Las oportunidades ganadas toman el importe neto de su cotización aceptada',
+        nodes: {
+          start: { label: 'Inicio (cada hora)' },
+          find_accepted_quotes: { label: 'Buscar cotizaciones aceptadas' },
+          loop_quotes: { label: 'Para cada cotización aceptada' },
+          find_won_deal: { label: '¿Oportunidad ganada?' },
+          find_quote_in_org: { label: 'La cotización, en la organización de la oportunidad' },
+          find_other_accepted: { label: '¿Otra cotización aceptada?' },
+          check_only_accepted: { label: '¿Ganada, con su única cotización aceptada?' },
+          set_won_net_amount: { label: 'Escribir el importe ganado' },
           end: { label: 'Fin' },
         },
       },

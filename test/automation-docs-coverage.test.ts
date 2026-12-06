@@ -244,6 +244,7 @@ const ROW_LABEL: Record<string, Record<'zh-Hans' | 'zh-Hant', string>> = {
   case_escalation: { 'zh-Hans': '工单升级流程', 'zh-Hant': '工單升級流程' },
   contract_expiration: { 'zh-Hans': '合同自动到期', 'zh-Hant': '合約自動到期' },
   quote_expiration: { 'zh-Hans': '报价自动过期', 'zh-Hant': '報價自動過期' },
+  won_net_amount_backfill: { 'zh-Hans': '赢单金额改为已接受报价的净额', 'zh-Hant': '贏單金額改為已接受報價的淨額' },
   contract_drafted_notice: { 'zh-Hans': '合同起草通知', 'zh-Hant': '合約起草通知' },
   // An accepted quote's two switchable flows and the order's Draft Contract (#2558).
   quote_accepted_order: { 'zh-Hans': '已接受的报价单创建订单', 'zh-Hant': '已接受的報價單創建訂單' },

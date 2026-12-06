@@ -98,7 +98,7 @@ You don't have to remember any of this — the system does it for you:
 - **Probability** is set from the stage on every save. It is shown on the record but cannot be edited: to change it, move the deal to the stage that fits. A write through the API that sends a different probability is refused.
 - **Expected revenue** = amount × probability ÷ 100, recalculated whenever amount or probability changes.
 - **Stage entry date** is stamped the moment a deal is created and re-stamped every time you move it to a new stage. **Days in current stage** counts from it, so it is always up to date — that is what surfaces stagnant deals.
-- When you mark a deal **Closed Won and the amount is $100K or more**, the deal owner gets an email — the owner alone, not their manager.
+- When you mark a deal **Closed Won and the amount is $100K or more**, the deal owner gets an email — the owner alone, not their manager. The amount is the one the deal is won at: a deal won by accepting a quote is won at the quote's net amount (see *Line items* below), so a deal a discount brings under $100K sends no email.
 - When an open deal's amount is **$100K or more**, it enters the [Large Deal Approval](/docs/sales/approvals) flow automatically — see *Approval for large deals* below.
 
 ## Line items — what's actually being sold
@@ -112,6 +112,8 @@ Each opportunity can have line items — one per product being sold. Each line s
 - Line total
 
 The sum of all line items rolls up into the opportunity **Amount**, and into **Pre-Discount Amount** in *Financials*. A line's total is computed when the line is saved, and the deal's line table adds up its **Total** column and no other: that sum is Pre-Discount Amount, the deal's line total before any discount a quote takes off the whole. It is never typed, and a deal with no lines has none. If you'd rather just type the amount manually without configuring line items, you can — both work.
+
+**Once a deal is won through a quote, Amount is what it was won at.** Accepting a quote sets **Amount** to the quote's subtotal less its discount, tax and shipping left out, and closes the deal. **Pre-Discount Amount** still shows the sum of the lines, so the discount given stays visible, and every won figure (dashboards, forecasts, campaign revenue) reads Amount. The large-deal approval is decided before the deal is won, on the amount before any quote discount. A deal closed by hand keeps the amount it had.
 
 A closed deal's line items are locked with it: once the deal is *Closed Won* or *Closed Lost*, a line can no longer be added, changed or removed. Deleting the whole deal is not affected, and its lines go with it.
 
