@@ -21,7 +21,7 @@ that act on them.
 
 ## Logging a call or a meeting
 
-Leads, contacts, accounts, opportunities and cases each carry three buttons:
+Leads, contacts, accounts, opportunities and cases each carry three actions:
 
 - **Log a Call** and **Log a Meeting** record something that already happened.
   The event is saved as **held**, and the people you name are added as its
@@ -43,6 +43,12 @@ the app's default language), never in the language of the person who clicked,
 because everyone who opens the record reads it. A language the app has no
 translation for gets the English text. The wording is picked when the entry is
 written: changing the language later does not rewrite entries that already exist.
+
+An event holds each contact, lead or user once as an attendee. Adding the same
+person to the same event again, however it is added, is refused with a message
+that names the person and the event. A person added once as a lead and once as
+a contact holds two attendee rows. An External attendee is only a typed name,
+so it is not checked for duplicates.
 
 ## Held events keep the activity clock honest
 

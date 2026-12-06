@@ -81,18 +81,26 @@ const leadHook: Hook = {
     const { event, input } = ctx;
 
     const HIGH_VALUE_INDUSTRIES = new Set(['technology', 'finance', 'healthcare']);
-    const SENIOR_TITLE_PATTERN = /\b(ceo|cto|cfo|cio|coo|founder|vp|vice president|director|head of)\b/i;
+    // A senior title in every language the app ships (#2946 item 8): the
+    // English list alone scored 「IT 总监」 as junior, so a zh org's director
+    // lost the 1.5 stars an English "IT Director" got. `\b` is a Latin word
+    // boundary and never matches beside CJK text, so the CJK titles are a
+    // second pattern with no boundary.
+    const SENIOR_TITLE_PATTERN = /\b(ceo|cto|cfo|cio|coo|founder|fundador|fundadora|vp|vice president|vicepresidente|presidente|director|directora|head of|jefe de|jefa de)\b/i;
+    const SENIOR_TITLE_CJK_PATTERN = /(总监|總監|总经理|總經理|副总|副總|总裁|總裁|首席|董事长|董事長|创始人|創始人|负责人|負責人|部長|部长|本部長|取締役|社長|役員)/;
     function computeRating(input: Record<string, unknown>): number {
       let score = 0;
       const email = typeof input.email === 'string' ? input.email : '';
-      const phone = typeof input.phone === 'string' ? input.phone : '';
+      // Phone OR mobile (#2946 item 8): a lead reached on a mobile alone was
+      // scored as having no number at all.
+      const phone = [input.phone, input.mobile].filter((v) => typeof v === 'string').join('').trim();
       const title = typeof input.title === 'string' ? input.title : '';
       const industry = typeof input.industry === 'string' ? input.industry : '';
       const employees = typeof input.number_of_employees === 'number' ? input.number_of_employees : 0;
       const revenue = typeof input.annual_revenue === 'number' ? input.annual_revenue : 0;
       if (email && !/(gmail|yahoo|hotmail|outlook|qq|163)\.com$/i.test(email)) score += 1;
       if (phone.length > 0) score += 0.5;
-      if (SENIOR_TITLE_PATTERN.test(title)) score += 1.5;
+      if (SENIOR_TITLE_PATTERN.test(title) || SENIOR_TITLE_CJK_PATTERN.test(title)) score += 1.5;
       if (HIGH_VALUE_INDUSTRIES.has(industry)) score += 1;
       if (employees >= 200) score += 0.5;
       if (revenue >= 10_000_000) score += 0.5;

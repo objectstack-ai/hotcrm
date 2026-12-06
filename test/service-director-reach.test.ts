@@ -8,8 +8,8 @@ import { ServiceDirectorProfile } from '../src/sales/profiles';
 type Rec = Record<string, any>;
 
 /**
- * The Service Director reads the escalations, and works none (#2490, ruled A
- * 2026-11-15).
+ * The Service Director reads the escalations (#2490, ruled A 2026-11-15), and
+ * reassigns the cases it may edit (#2697, ruled 2026-11-19).
  *
  * Before: `crm_service_director` held no permission set, so `crm_user` was all
  * a holder had, and it grants nothing on `crm_case`. `case_director_sharing`
@@ -18,19 +18,25 @@ type Rec = Record<string, any>;
  *
  * After: the position distributes `service_director`, read on `crm_case` with
  * no View All, so the share is the reach; read, every record, on the account
- * and contact behind a case; no write and no export anywhere.
+ * and contact behind a case; no export anywhere. #2697 then added edit and
+ * transfer (Change Owner) on `crm_case`, and nothing else: no create, no
+ * delete, no View All or Modify All, no write scope. So the edit reaches the
+ * cases the director may write — its own — and NOT the critical case the
+ * director share lets it read: that share is read.
  *
  * On the shipped app booted by `@objectstack/verify`, REST as the director.
  */
 
 let verify: VerifyStack;
 let admin: string;
+let adminId: string;
 let director: Person;
 let account: Rec;
 let contact: Rec;
 let critical: Rec; // open, critical, owned by the admin
 let routine: Rec;  // open, medium, owned by the admin
 let closed: Rec;   // closed, critical, owned by the admin
+let mine: Rec;     // open, medium, owned by the director
 
 const api = (method: string, path: string, body?: unknown) => verify.apiAs(director.token, method, path, body);
 const status = async (method: string, path: string, body?: unknown) => (await api(method, path, body)).status;
@@ -53,7 +59,7 @@ beforeAll(async () => {
   [contact] = await verify.seed('crm_contact', [{
     first_name: 'Watch', last_name: 'Contact', email: 'watch@service-director-reach.test', crm_account: account!.id,
   }]);
-  const adminId = String((await verify.contextFor(admin)).userId);
+  adminId = String((await verify.contextFor(admin)).userId);
   const base = { description: 'It broke.', crm_account: account!.id, crm_contact: contact!.id, origin: 'web', owner_id: adminId };
   [critical, routine, closed] = await verify.seed('crm_case', [
     { ...base, subject: 'Director: critical open', priority: 'critical', status: 'in_progress' },
@@ -62,18 +68,25 @@ beforeAll(async () => {
   ]) as [Rec, Rec, Rec];
   const owners = (await verify.rows('crm_case', { id: { $in: [critical.id, routine.id, closed.id] } })).map((r) => r.owner_id);
   expect(owners.every((o) => o && o !== director.id), 'fixture: someone else owns all three cases').toBe(true);
+  [mine] = await verify.seed('crm_case', [
+    { ...base, subject: 'Director: own case', priority: 'medium', status: 'in_progress', owner_id: director.id },
+  ]) as [Rec];
+  expect((await verify.rows('crm_case', { id: mine.id }))[0]?.owner_id, 'fixture: the director owns this case').toBe(director.id);
 }, 180_000);
 
 afterAll(async () => {
   await verify?.stop();
 });
 
-describe('the set is read only (#2490 ruling A)', () => {
-  it('grants read and nothing else on every object it names', () => {
+describe('the set reads, and reassigns cases (#2490 ruling A, #2697)', () => {
+  it('grants read on every object it names, and edit and transfer on crm_case only', () => {
+    // #2697 names edit and transfer on the case; every other write stays off.
+    const CASE_WRITES = new Set(['allowEdit', 'allowTransfer']);
     for (const [object, grant] of Object.entries(ServiceDirectorProfile.objects) as [string, Rec][]) {
       expect(grant.allowRead, object).toBe(true);
       for (const write of ['allowCreate', 'allowEdit', 'allowDelete', 'modifyAllRecords', 'allowTransfer', 'allowExport']) {
-        expect(grant[write] ?? false, `${object}.${write}`).toBe(false);
+        const granted = object === 'crm_case' && CASE_WRITES.has(write);
+        expect(grant[write] ?? false, `${object}.${write}`).toBe(granted);
       }
     }
   });
@@ -106,11 +119,23 @@ describe('what a staffed director reads', () => {
   });
 });
 
+describe('what a director may do (#2697)', () => {
+  it('reassigns a case it owns to a colleague (Change Owner)', async () => {
+    const res = await api('PATCH', `/data/crm_case/${mine.id}`, { owner_id: adminId });
+    expect(res.status, await res.clone().text()).toBe(200);
+    expect((await verify.rows('crm_case', { id: mine.id }))[0]?.owner_id).toBe(adminId);
+  });
+});
+
 describe('what a director may not do', () => {
-  it('refuses every case write', async () => {
+  it('refuses a case create and delete, and any write to the critical case it only reads', async () => {
+    // The director share is READ: the edit and transfer grants reach the cases
+    // the director may write, and a case shared to read is not one of them.
     expect(await status('PATCH', `/data/crm_case/${critical.id}`, { subject: 'Director edit' })).toBe(403);
+    expect(await status('PATCH', `/data/crm_case/${critical.id}`, { owner_id: director.id })).toBe(403);
     expect(await status('DELETE', `/data/crm_case/${critical.id}`)).toBe(403);
     expect(await status('POST', '/data/crm_case', { subject: 'Director new', description: 'x', crm_account: account.id, priority: 'low', origin: 'web' })).toBe(403);
+    expect((await verify.rows('crm_case', { id: critical.id }))[0]?.owner_id, 'the critical case kept its owner').toBe(adminId);
   });
 
   it('refuses an edit or a delete of the account and contact behind the case', async () => {

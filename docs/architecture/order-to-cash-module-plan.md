@@ -486,6 +486,26 @@ the decided target: the code follows with
 figures and overdue) and [hotcrm#2804](https://github.com/objectstack-ai/hotcrm/issues/2804) (the
 contract); until they land, the module ships the 2026-11-15 shape.
 
+### Noted 2026-12-02 — Project Delivery bills through the plan (hotcrm#2621)
+
+Not a ruling of this module's: the maintainer ruled on 2026-11-17 that Project Delivery depends on
+Order to Cash to bill time and expenses (`module-split-plan.md` item 21). For this module: a plan
+step may name a project (`crm_project`, a field Project Delivery contributes, gone while that
+module is disabled), and Project Delivery's *Prepare Billing* writes one step per billing run under
+the project's order or contract, as the system. This module depends on nothing new, carries no
+column for the step's Project in its own views (objectstack#34901), and gains no hook, flow or
+grant. Its hooks run on that step as on any other: the row stamp takes the account from the order
+or the contract. The 2026-11-26 ruling stands: an invoice hangs on no plan step, so finance records
+the payment against the billing step and the invoice against the order or contract.
+
+Ruled 2026-12-02 on PR #2926, 「B 选 B1，C 接受」: a plan step carries this module's own **Created
+From** (`origin`: manual, order_confirmation, billing; read-only to people, empty on older rows,
+which count as manual). The confirmation flow writes `order_confirmation`, a billing run writes
+`billing`, and `sales_order_amount_plan_step` no longer moves a lone `billing` step to the order's
+new total. The step stays a forecast. C: an order confirmed with its automatic step keeps it
+beside the billing steps, and shows *Payment Plan Differs*, until the rule is revisited before
+hotcrm#2622.
+
 ## Upstream asks
 
 - **Per-tenant enablement of a module inside an App** (or the inter-App dependencies ADR-0019

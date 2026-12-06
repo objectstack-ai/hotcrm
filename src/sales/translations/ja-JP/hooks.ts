@@ -82,7 +82,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
   contract_form_and_change: {
     refusals: {
       FORBIDDEN: {
-        message: '受注契約は受注の「契約を作成」からのみ作成されます。基本契約またはその他を選択してください。',
+        message: '受注契約は受注の「契約を作成」からのみ作成されます。複数受注契約またはその他を選択してください。',
       },
       RECORD_LOCKED: {
         message: '受注契約の金額は受注金額です。受注を変更してください。下書きの契約はそれに従います。',
@@ -112,6 +112,17 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
       },
     },
   },
+  // A person's delete of an Activated or Expired contract (#2875).
+  contract_delete_guard: {
+    refusals: {
+      RECORD_LOCKED: {
+        message: '契約 {{contract}} は有効なため、削除できません。先にステータスを「解約」にしてください。',
+        reasons: {
+          expired: { message: '契約 {{contract}} は期限切れのため、削除できません。期限切れの契約は記録として残ります。' },
+        },
+      },
+    },
+  },
   event_do_not_call_guard: {
     refusals: {
       FORBIDDEN: {
@@ -122,6 +133,11 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           },
         },
       },
+    },
+  },
+  event_attendee_unique: {
+    refusals: {
+      DUPLICATE_VALUE: { message: '{{ person }} はすでに {{ event }} の参加者です。もう 1 件追加せず、既存の参加者を開いてください。' },
     },
   },
   task_completion: {
@@ -177,6 +193,9 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           },
         },
       },
+      VALIDATION_FAILED: {
+        message: '確度 (%) はステージに従って決まるため、単独では設定できません。この項目を省くか、商談を該当するステージに移してください。',
+      },
     },
   },
   opportunity_account_capability: {
@@ -213,7 +232,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
       },
     },
   },
-  // The order's line lock, header amount lock (#2826) and line fill (REQ-0010, hotcrm#2555).
+  // The order's line lock, header amount lock (#2826), delete guard (#2862) and line fill (REQ-0010, hotcrm#2555).
   sales_order_workflow: {
     refusals: {
       RECORD_LOCKED: {
@@ -234,6 +253,12 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           amount_cancelled: {
             message: '注文 {{order}} はキャンセルされているため、金額は変更できません。',
           },
+          delete_confirmed: {
+            message: '注文 {{order}} は確定済みのため、削除できません。先に下書きに戻すか、キャンセルしてください。',
+          },
+          delete_completed: {
+            message: '注文 {{order}} は完了しているため、削除できません。完了した注文は記録として残ります。',
+          },
         },
       },
       VALIDATION_FAILED: {
@@ -245,6 +270,14 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
     refusals: {
       VALIDATION_FAILED: {
         message: 'この明細の販売価格を入力するか、製品を選んでその定価を使ってください。',
+      },
+    },
+  },
+  // Which contract a person may link an order to (hotcrm#2917).
+  sales_order_contract_link: {
+    refusals: {
+      VALIDATION_FAILED: {
+        message: '契約 {{contract}} はこの注文に設定できません。選択できるのは、同じ取引先の有効な複数受注契約だけです。別の契約を選ぶか、契約を空にしてください。',
       },
     },
   },

@@ -7,25 +7,26 @@ Register them under `defineStack({ actions: [...] })`; the six types:
 folds the action into that object's surfaces: `locations` without it
 is refused at validate and publish (`action-no-object-binding`; set it, or
 `locations: []` if headless). With neither `locations` nor a view naming it in
-`rowActions` / `bulkActions` / `bulkActionDefs` it renders nowhere (`action-no-placement`). A body
+`rowActions` / `bulkActionDefs` it renders nowhere (`action-no-placement`). A body
 that returns or assigns values writes nothing
-(`action-record-write-discarded`): it calls `ctx.api.object(...).update(...)`
-in `language: 'js'` (an `expression` body has no I/O) with
-`capabilities: ['api.write']`; without that grant, a write is refused too
-(`action-body-write-capability-undeclared`).
+(`action-record-write-discarded`): it calls `ctx.api.object(X).update(...)`
+or `.updateById(id, patch)` in `language: 'js'` (an `expression` body has no
+I/O) with `capabilities: ['api.write']`; without it, a write is refused at
+save (`action-body-write-capability-undeclared`). So is any other gated call
+missing its token (`action-body-capability-undeclared`): add the token the
+message names.
 
 ## Where Actions Appear (`locations`)
 
-| Value            | Acts on, and where |
-|:-----------------|:--------|
-| `list`           | No record: the list page toolbar; one ticked row is its `recordId`, several are refused (no `_selectedIds`) |
-| `record`         | One record, the default: the record page and each list row |
-| `record_page`    | The record page only; `component: 'action:menu'` puts it in the ⋯ menu |
-| `record_row`     | Each list row only |
+| Value | Acts on, and where |
+|:--|:--|
+| `list` | No record: the list page toolbar; one ticked row is its `recordId`, several are refused (no `_selectedIds`) |
+| `record` | One record, the default: the record page and each list row |
+| `record_page` | The record page only; `component: 'action:menu'` puts it in the ⋯ menu |
+| `record_row` | Each list row only |
 | `record_related` | Related-list section in a record |
 | `record_section` | Body section/tab of a record |
-
-Until protocol 19: `list_toolbar` (now `list`), `list_item` (`record_row`), `record_header` / `record_more` (`record_page`).
+| `selection` | Many records, once per ticked row: every grid view's selection bar |
 
 ## Button Order (`actionLayout`)
 
@@ -35,7 +36,8 @@ The object's `actionLayout` arranges one scope per arm:
 goes to the ⋯ menu, those `more` names first. `record` takes `record` /
 `record_page` actions wherever that header draws (record page, side preview,
 phone bar, a row's ⋮ menu order); `list` takes `list` actions and may
-pin `$import` / `$export` (pinned only). `os validate` refuses a name the arm's
+pin `$import` / `$export` (pinned only); `selection` takes `selection`
+actions. `os validate` refuses a name the arm's
 scope does not place, on the object or an extension of one the same stack
 defines. On an installed object only its paired `.custom` package's extension
 writes it (as `fieldGroups`, objectstack-data), each arm whole, not judged
@@ -49,13 +51,14 @@ there: a wrong name draws nothing.
 - `pressed` — a CEL predicate over the same scope as `visible` that marks the action as already done by this reader: while TRUE the record header draws it pressed (`aria-pressed`). Display-only, never a gate; a boolean literal is refused, and `active` / `activeWhen` / `pressedWhen` are refused naming this key. A per-reader fact (the reader's vote) is a block the object declares under `attachedOnRead`, filled per caller by a service or `afterFind` hook, read as `has(record.viewer) && record.viewer.vote == 'helpful'`.
 - `confirmText` — set for any destructive or irreversible operation; the confirm dialog of a param-less action. It gates no AI call: an `ai.exposed` one also sets `ai.requiresConfirmation: true`. A registered action is refused it beside a non-empty `params` (put the question on `description`); a view's `bulkActionDefs` entry pairs the two by its own contract.
 - `submitText` — the verb on the param dialog's submit button ("Send", "Log Call") in place of "Confirm": an I18nLabel, refused blank and refused without a non-empty `params` (no dialog opens); `submitLabel` / `confirmLabel` are refused naming this key.
+- `notices` — conditional warnings the confirm or param dialog draws above its `description`: `{ mail_off: { severity: 'warning', body: 'No email will be sent.', visible: P`features.emailDelivery != true` } }`. The snake_case name is the notice's translation key. `severity`: `info` (default), `warning`, `error`, `success`; `title` / `body`: I18nLabels, at least one, plain text (no hole, markup or link); `visible`: the action's own `visible` shape and scope, never the dialog's values. Display only, never a gate; refused with neither `confirmText` nor a non-empty `params` (no dialog opens).
 - `preflight` — a read the param dialog shows above the params before submit: `{ read: { url }, path?, fields?, seed? }` sends one `GET` (no other `method`, no body or credentials) to a same-origin API path (one leading `/`) whose only holes are `${param.NAME}` (a declared param; re-read when it changes), `${ctx.recordId}` and `${ctx.record.FIELD}`. `path` selects the answer's sub-tree (`data`); `fields` rows are `resultDialog.fields`' (omitted: JSON). Each `seed: [{ param, path }]` entry fills a declared param, drawn read-only and submitted as shown: seeded once, no `defaultValue` / `defaultFromRow` / `carryOver`, read by no hole; mark it `required` so Confirm waits for the answer. Refused without a non-empty `params` and beside `execution: 'aggregate'`. UX, not authorization: the endpoint still checks a seeded value.
 - `resultDialog` — a one-shot dialog that shows the server answer in place of the success toast (so no `successMessage`; `outcomeMessages` is refused beside it): `{ title?, description?, acknowledge?, format?, fields? }`. `fields: [{ path, label?, format? }]`, `path` a dot path into `result.data` (omitted: the whole answer as JSON); `format` is one of `qrcode`, `code-list`, `secret`, `text`, `json`, or `table` with `columns: [{ path, label?, format? }]` (one row per element of the array at `path`, one cell per column; required with `table` and refused beside any other format). The dialog-level `format` (default `json`) and a cell's (default `text`) take every format but `table`. A `text` or `code-list` cell draws the value with no copy control; a `secret` or `qrcode` cell keeps its own.
 - `successMessage` / `errorMessage` — toast copy; without `successMessage` the UI shows "Action completed".
 - Copy holes are `{{ }}`: `confirmText`, `description` and a param's `helpText` read `record`; `successMessage` and each `outcomeMessages` entry (`resent: 'Invitation resent to {{ result.email }}'`) read `result` and `record`; `errorMessage` takes none. A `bulkActionDefs` entry's `confirmText` reads `{{ count }}` and its params by bare name (`{{ tier }}`). In all of them `${record.name}`, `{name}`, logic in a hole and a blank sentence fail `os validate`.
 - A param's `helpText`, like `description`, is a sentence or an inline locale map (`{ en: 'Why {{ record.name }} is paused', 'zh-CN': '暂停原因' }`); the map is how a page button's inline `action` (no bundle reaches it) writes its hint per locale.
 - `undoable: true` — an **Undo** in the success toast (and `Ctrl+Z`). Snapshot: runtime on `operation: 'update'`, console on `type: 'api'`; else refused.
-- A list view's `bulkActions: ['<name>']` runs it once per ticked row. A body that writes each selected row takes that form: declare `execution: 'perRecord'` and write the row it is handed (`ctx.record`, `ctx.recordId`; `crm_create_campaign` below); a row whose run throws is listed with its message. A `bulkActionDefs` entry `{ name, operation: 'custom', execution: 'aggregate' }` runs it once for the selection. A script body or a flow receives the ids under the built-in key `params._selectedIds` (`input._selectedIds`), at most 5000 and only ids the caller can read: one the caller cannot read refuses the whole call (`404 RECORD_NOT_FOUND`) before it starts. A throw is one outcome for the selection; a return value's top-level `succeeded` or `failed` is read as a `BulkActionResult` (`@objectstack/spec/ui`), and in any other form (counts, one list) reported as unreadable.
+- An action that writes each selected row is placed at `selection`: declare `execution: 'perRecord'` and write the row it is handed (`ctx.record`, `ctx.recordId`); a row whose run throws is listed with its message. A `bulkActionDefs` entry `{ name, operation: 'custom', execution: 'aggregate' }` runs it once for the selection. A script body or a flow receives the ids as the built-in `params._selectedIds` (`input._selectedIds`), at most 5000; one the caller cannot read refuses the whole call (`404 RECORD_NOT_FOUND`) before it starts. A throw is one outcome for the selection; a return value's top-level `succeeded` or `failed` is read as a `BulkActionResult` (`@objectstack/spec/ui`): `{ succeeded: [ids], failed: [{ id, message }] }`, both lists, the reason as `message`, not `error`; any other form (counts) is reported unreadable.
 
 <!-- os:check -->
 ```typescript
@@ -112,6 +115,7 @@ export const AddToCampaignAction = defineAction({
   name: 'crm_create_campaign',
   label: 'Add to Campaign',
   objectName: 'lead',
+  locations: ['selection'],
   type: 'script',
   execution: 'perRecord',
   params: [{ field: 'campaign_id', objectOverride: 'campaign', required: true }],
@@ -132,10 +136,10 @@ export const AddToCampaignAction = defineAction({
 
 A server-side `body` or registered `handler` receives `ctx` with `input` (the dialog params), `record` (the target row when a
 `recordId` is in scope), `api` (scoped cross-object CRUD) and the caller. Read
-the active organization as `ctx.user?.organizationId ?? ctx.session?.organizationId`
-(as in hooks, objectstack-data).
+the active organization as `ctx.user?.organizationId ?? ctx.session?.organizationId`.
 Bodies execute **trusted** (`ctx.api` /
-`ctx.engine` bypass RLS/FLS). `ctx.session.positions` (absent when the caller holds none) is
+`ctx.engine` bypass RLS/FLS); an identity-assignment write is refused
+(objectstack-automation → Elevation stops at identity assignment). `ctx.session.positions` (absent when the caller holds none) is
 **not an authorization input** — ask the security service for privilege (ADR-0095).
 
 ### Refusing by code (`refusals`)
@@ -148,7 +152,7 @@ sentence is answered as `userMessage`, translated at
 `objects.<object>._actions.<action>.refusals.<CODE>.message` (objectstack-i18n); the console's
 failure toast shows it unless the action sets `errorMessage`. For several reasons throw
 `reasons: [{ reason, params? }, …]`, not `reason`: `userMessage` is one line per reason, then
-the code's `message` (Declared refusals).
+the code's `message`.
 
 ### Writing in the organization's language (`texts`)
 
@@ -210,9 +214,8 @@ export const OpenInvoicePdfAction = defineAction({
 
 > A printable document (an invoice) is a page that declares `print` — [Print pages](./pages.md#print-pages).
 
-> ⚠️ **Never express new-tab behavior via `params`** — it is `ActionParam[]` for
-> **user input** only: `params: [{ name: 'newTab', type: 'checkbox' }]` draws a
-> checkbox.
+> ⚠️ **Never express new-tab behavior via `params`**, which is **user input**
+> only: `params: [{ name: 'newTab', type: 'checkbox' }]` draws a checkbox.
 
 ## Action Parameter Patterns
 
@@ -264,5 +267,3 @@ Lines also written past the action (API, an agent, an import — one with
 automations off skips hooks) get the price from a `beforeInsert` hook on the
 line (objectstack-data → Lifecycle Hooks), `runAs: 'system'` when the
 writer cannot read it.
-
-> Set `refreshAfter: true` when the action mutates the current record.

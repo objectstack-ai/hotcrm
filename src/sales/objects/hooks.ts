@@ -26,6 +26,7 @@ export { default as accountHook } from './account.hook';
 export { default as contactHook } from './contact.hook';
 export { default as contractHook } from './contract.hook';
 export { default as eventHook } from './event.hook';
+export { default as eventAttendeeHook } from './event_attendee.hook';
 export { default as forecastHook } from './forecast.hook';
 export { default as leadHook } from './lead.hook';
 export { default as leadCampaignMetricsHook } from './lead.campaign-metrics.hook';

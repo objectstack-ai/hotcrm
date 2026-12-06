@@ -7,6 +7,7 @@ sources:
   - object:crm_billing_milestone
   - object:crm_sales_order
   - object:crm_contract
+  - flow:sales_order_confirmed_plan_step
 ---
 
 # Collection Plan — What Sales Sees After the Contract
@@ -14,8 +15,8 @@ sources:
 For sales reps and managers. Order to Cash shows, on each order and contract,
 whether it has been invoiced, whether it has been paid, and what is overdue.
 Finance keeps the books elsewhere and records its invoices and payments here;
-the one thing sales keeps is the **collection plan**, a list of **billing
-milestones**.
+the one thing sales keeps is the **collection plan**: each record in it is a
+**Payment Plan**, one milestone of the plan.
 
 A milestone belongs to an **account** and names the **order** or the
 **contract** it plans; a milestone with neither is refused. Choosing the order
@@ -26,7 +27,7 @@ the contract only when there is no order.** Nothing stops you from planning
 the same deal twice, once on each, so do not: the account's figures would not
 count it twice, but the two pages would each show a plan.
 
-When the order sits under a contract (a framework or subscription contract),
+When the order sits under a contract (a multi-order or subscription contract),
 a milestone of the order takes that contract too. The order's page then shows
 its own plan, and the contract's page totals the plans of all its orders. A
 milestone that names an order and a different contract is refused, and so is
@@ -44,17 +45,31 @@ is. Each milestone's history shows the change.
 ## The plan a confirmed order gets
 
 When an order becomes **Confirmed** and has no payment plan yet, HotCRM adds
-one: the order's **Total Price**, planned for today plus the order's
-**Payment Terms** (Net 15, 30, 60 or 90 days; Due on Receipt, or no terms,
-today). An order that already has a plan gets none, and confirming it again
+one: the order's **Total Price**, planned for today plus the number of days
+the order's **Payment Terms** names, as the **Confirmed Order Gets a Payment
+Plan** flow counts them (Due on Receipt, or no terms, today). An order that already has a plan gets none, and confirming it again
 adds none. Instalments stay yours to plan: change the plan's amount and add
 the other steps.
 
 When the order's total changes later, a plan that is the order's only one and
 has received nothing follows the new total. Otherwise the plan stays as it
-is, and the order shows **Payment Plan Differs** while it has plans that add
+is (an order with billing plans is the exception, below), and the order shows **Payment Plan Differs** while it has plans that add
 up to anything other than its total: change, split or add plans until they
-match.
+match. A plan made by a billing run for delivered work (its **Created From**
+reads *Billing Run*) never follows the total: its amount is what was billed.
+Once an order has billing plans, the plan its confirmation generated
+(**Created From** *Order Confirmation*) holds the rest of the order: its total
+less all its other plans. It is worked out again on each billing run, when a
+billing plan is deleted, and when the order's total changes, and deleted when
+nothing is left (a run that bills more than is left deletes it and keeps the
+whole bill). So billing alone does not make the order show **Payment Plan
+Differs**. The generated plan never goes below the larger of the money
+received on it and the amount invoiced against it (the invoices naming it; a
+cancelled invoice counts for nothing), and one with money received or an invoice naming it is never deleted: when that
+floor holds it up, the order shows **Payment Plan Differs**. An order with more
+than one generated plan is left as it is, and so is a cancelled order's
+generated plan (Prepare Billing still adds billing plans to a cancelled
+order's project until [hotcrm#2940](https://github.com/objectstack-ai/hotcrm/issues/2940) lands).
 
 ## The plan of a cancelled order
 
@@ -64,7 +79,8 @@ has received part of its amount is lowered to what was received, so its
 **Open** reads zero. A milestone received in full stays as it is. The
 payments stay on the order and in the account's **Received**. When part of
 a milestone was received, the plan then adds up to less than the order's
-total, so the order shows **Payment Plan Differs**. A cancelled order is
+total on purpose, so a cancelled order does not show **Payment Plan
+Differs**. A cancelled order is
 never reopened, so nothing brings the deleted milestones back; the
 **Cancel Order** button says so before you confirm.
 
@@ -122,7 +138,7 @@ recorded on its orders, each record once. A contract with orders owes what
 was ordered: Unpaid and Uninvoiced read from its **Order Amount**, the total
 of its **Confirmed** and **Completed** orders. A contract with no such order
 (none at all, or only Draft and Cancelled ones) reads them from its
-**Contract Value**. So a framework contract worth 1,000,000 with 600,000
+**Contract Value**. So a multi-order contract worth 1,000,000 with 600,000
 ordered and 100,000 invoiced reads Uninvoiced 500,000; a Draft order under it
 adds nothing until it is confirmed. The account carries **Invoiced** and **Received** over all its
 invoices and payments, including those with no order or contract.
@@ -134,7 +150,7 @@ has signed, each deal once:
 - every **Activated** or **Expired** contract that has no order.
 
 A contract with orders counts through its orders, not its value, so a
-framework contract's ceiling is never owed. Draft and cancelled orders, and
+multi-order contract's ceiling is never owed. Draft and cancelled orders, and
 contracts not yet signed, count nothing. An advance that names only the
 account counts in **Received** and lowers no deal's Unpaid until finance
 names the order, the contract or the plan it pays.

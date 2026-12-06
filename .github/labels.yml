@@ -23,7 +23,7 @@
 #   pm state    pm:queue / pm:dispatched / pm:blocked / pm:on-hold /
 #               pm:awaiting-maintainer / pm:blocking / pm:epic / pm:retriage / pm:seat /
 #               pm:awaiting-merge / pm:mailbox
-#   routing     testing
+#   routing     testing / tooling / tracking
 #   lifecycle   finding / stale
 #
 # Retired 2026-11-18 (maintainer 「同意」 on the label assessment, hotcrm#2659):
@@ -118,7 +118,7 @@
   description: PR ships nothing to users (pure CI/docs chore) — changeset gate waived
 - name: docs-en-only
   color: "cccccc"
-  description: English docs change with no Chinese counterpart; the PR body says why on a Docs-en-only line (hotcrm#2609)
+  description: English docs with no Chinese counterpart; the PR body says why on a Docs-en-only line (hotcrm#2609)
 
 # ---------------------------------------------------------------------------
 # Inventory catch-up (#1501). The 22 entries below already existed as live
@@ -180,6 +180,15 @@
 - name: testing
   color: "ededed"
   description: ""
+# `tooling` and `tracking` were created live by the fleet and never declared
+# (#2857); color and description are transcribed from the live label objects,
+# so syncing them is a no-op. Each carried 3 issues when declared.
+- name: tooling
+  color: "fbca04"
+  description: "Fix lands in tooling, not a product package — enters pm:queue only with Unblocks: or a named surface"
+- name: tracking
+  color: "cfd3d7"
+  description: "Generated anchor/tracker issue — not dispatchable; exempt from the half-state sweep's findings"
 
 # --- lifecycle ---
 - name: finding

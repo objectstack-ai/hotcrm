@@ -144,7 +144,7 @@ Create your own in **Setup → Sharing Rules**.
 
 ### Cases and leads waiting in a queue
 
-A case or lead that arrives with **no owner** waits in a queue: **Support Intake** for cases, **Lead Intake** for leads (see [Case routing](/docs/administration/setup#12-case-routing--a-queue-and-a-rule)). No sharing rule is involved. The platform lets every **member** of the queue read and edit a record while it waits there. The members of Support Intake are everyone holding `crm_service_agent`, and the members of Lead Intake are everyone holding `crm_sales_rep`, plus anyone an administrator adds under **Setup → Access Control → Queue Members**.
+A case or lead that arrives with **no owner** waits in a queue: **Support Intake** for cases, **Lead Intake** for leads (see [Case routing](/docs/administration/setup#12-case-routing--a-queue-and-a-rule)). No sharing rule is involved. The platform lets every **member** of the queue read and edit a record while it waits there. The members of Support Intake are everyone holding `crm_service_agent`, and the members of Lead Intake are everyone holding `crm_sales_rep`, plus anyone an administrator adds under **Setup → Routing & Approvals → Queue Members**.
 
 1. A case arrives with no owner, for example a web-to-case submission while nobody holds Service Agent. It waits in Support Intake, so every service agent can see it in the **Unassigned — triage** tab.
 2. An agent opens it and clicks **Claim**. That agent becomes the **Owner**, and nothing else on the case changes.
@@ -210,15 +210,42 @@ owner"* — one column, one answer. Reassigning Owner really does hand the recor
 over: the previous owner loses their owner-based access and the new one gains it,
 immediately and everywhere.
 
-Because it moves access, **changing Owner is a permission of its own**, separate
-from ordinary edit rights:
+Owner is changed with **Change Owner**, on a record page or on the rows selected
+in a list. Because it moves access, **changing Owner is a permission of its own**,
+separate from ordinary edit rights, and it reaches only the records the person may
+already edit:
 
 | Who | May reassign |
 | --- | --- |
-| System Administrator | every object |
-| Sales Manager | the sales book — leads, accounts, contacts, opportunities, quotes, tasks, meetings, forecasts |
+| System Administrator | every object that offers Change Owner |
+| Sales Manager | the sales book — leads, accounts, contacts, opportunities, quotes, contracts, orders, tasks, meetings |
+| Service Director | cases they may edit — their own; the open critical cases shared to them are read only |
+| Marketing User | the campaigns they may edit |
+| Project Manager | the projects they may edit |
 | Service Agent | tasks only (so an escalation can hand work to the account owner) |
-| Sales Rep, Marketing User | nothing — records are assigned *to* them |
+| Sales Rep | nothing — records are assigned *to* them |
+
+Hiding the button does not take the right away: where an object offers no Change
+Owner, a role that holds the right on it can still change **Owner** on the edit
+form. A Sales Manager, for one, can still reassign a forecast that way.
+
+### Which records offer Change Owner
+
+Change Owner is offered where a record's owner is the person who holds the work:
+
+- **Offered:** leads, accounts, contacts, opportunities, quotes, contracts,
+  orders, tasks, meetings, cases, campaigns, projects, price books and
+  knowledge articles.
+- **Not on a converted lead, and on a meeting only while it is Planned.** A
+  converted lead is history: the work moved on to the account, contact and
+  opportunity it became. A Held, Cancelled or No Show meeting is the record of
+  what happened, so only a meeting still Planned can be handed on.
+- **Not where the owner is the person the record is about:** forecasts,
+  timesheets, expenses, expense reports and travel requests.
+- **Not on reference data:** products, rate cards and expense standards.
+- **Not on lines and other parts of a parent record** — opportunity and quote
+  lines, order lines, invoices, payments, budgets, team members, time entries
+  and the like. They follow their parent: reassign the parent instead.
 
 Four everyday actions are **not** transfers and need no such permission:
 

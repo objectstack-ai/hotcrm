@@ -212,3 +212,12 @@ the bank" in *What the module never does*: the ruling takes the module further f
 the requirement as decided; the shipped first version still links a payment to an invoice and sums
 the Receivable Balance, until [hotcrm#2806](https://github.com/objectstack-ai/hotcrm/issues/2806)
 lands. The tracking card is [hotcrm#2803](https://github.com/objectstack-ai/hotcrm/issues/2803).
+
+## Note (2026-12-02) — a plan step may name a project (hotcrm#2621)
+
+Project Delivery now depends on this module to bill time and expenses (the maintainer's ruling of
+2026-11-17, `../architecture/module-split-plan.md` item 21). A plan step may name a project, a
+field Project Delivery contributes, and Project Delivery's *Prepare Billing* writes one plan step per
+billing run under the project's order or contract. This module gains nothing of its own and depends
+on nothing new; the plan step stays a forecast, and "a window, never a book" stands. Traceability:
+hotcrm#2621, `.changeset/2621-prepare-billing.md`.

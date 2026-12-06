@@ -78,13 +78,13 @@ export const commerce: Record<string, ObjectTranslationData> = {
       // The contract's form, an order contract's amount and Change (#2804).
       contract_form: {
         label: '合同形式',
-        help: '订单合同：由订单起草，金额就是订单金额。框架合同：金额手工填写，可挂多张订单。其他：没有金额，例如保密协议。',
-        options: { order: '订单合同', framework: '框架合同', other: '其他' },
+        help: '订单合同：由订单起草，金额就是订单金额。多订单合同：一份合同下可挂多张订单，合同金额为上限，手工填写。其他：没有金额，例如保密协议。',
+        options: { order: '订单合同', framework: '多订单合同', other: '其他' },
       },
       crm_sales_order: { label: '来源订单', help: '起草这份合同的订单。' },
       order_amount: { label: '订单金额', help: '挂在这份合同下、已确认和已完成订单的含税总额。草稿和已取消的订单不计入。' },
       linked_order_amount: { label: '关联订单金额', help: '挂在这份合同下、未取消订单的含税总额。订单合同在草稿状态时跟随它。' },
-      order_amount_shown: { label: '订单金额', help: '订单合同上是它的订单金额；框架合同上是已确认和已完成订单的合计，草稿和已取消的订单不计入。含税。' },
+      order_amount_shown: { label: '订单金额', help: '订单合同上是它的订单金额；多订单合同上是已确认和已完成订单的合计，草稿和已取消的订单不计入。含税。' },
       order_amount_differs: { label: '与订单金额不一致', help: '合同金额已不等于订单金额。用“变更”并选择“按订单更新”，可取订单的当前金额。' },
       remaining_quota: { label: '剩余额度', help: '合同金额减去订单金额（已确认和已完成的订单）。订单总额超过合同金额时为负数。' },
       change_reason: { label: '变更原因', help: '合同最近一次变更的原因。由“变更”写入。' },
@@ -96,7 +96,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
     },
     // Print Contract (#2317).
     _actions: {
-      print_contract: { label: '打印合同', successMessage: '合同 PDF 已归档到附件。' },
+      print_contract: { label: '打印合同', successMessage: '合同 PDF 已下载。' },
       // Change (#2804): one action per kind of contract.
       change_contract: { label: '变更', description: '变更这份已激活合同的金额、结束日期或付款条款。留空的项保持不变。', successMessage: '合同 {{ record.name }} 已变更。' },
       change_order_contract: { label: '变更', description: '变更这份已激活订单合同的结束日期或付款条款，或取订单的当前金额。留空的项保持不变。', successMessage: '合同 {{ record.name }} 已变更。' },
@@ -122,7 +122,11 @@ export const commerce: Record<string, ObjectTranslationData> = {
   crm_sales_order: {
     // Draft Contract (#2558).
     _actions: {
-      draft_contract: { label: '起草合同' },
+      // Asks first (hotcrm#2914).
+      draft_contract: {
+        label: '起草合同',
+        confirmText: '根据订单 {{ record.order_number }} 起草合同？合同金额取自订单总额。',
+      },
       // Confirm / Complete / Cancel Order (#2716).
       confirm_sales_order: {
         label: '确认订单',
@@ -145,8 +149,10 @@ export const commerce: Record<string, ObjectTranslationData> = {
       sales_order_status_progression: { message: '不允许这样更改状态。订单按 草稿 → 已确认 → 已完成 推进；已确认可以退回草稿，草稿或已确认的订单可以取消。已完成和已取消是最终状态。' },
       contract_same_account: { message: '关联合同必须属于本订单的所属客户。' },
       contract_same_account_check: { message: '这份合同属于另一个客户。订单只能关联其所属客户的合同：请选择该客户的合同，或清空关联合同。' },
-      framework_quota_exceeded: { message: '这张订单使框架合同超出合同金额。' },
-      framework_quota_exceeded_check: { message: '算上这张订单，框架合同下的订单总额超过合同金额。订单已保存。剩余额度只计入已确认和已完成的订单：这张订单确认后，剩余额度会变为负数；如果它已确认，剩余额度已经是负数。' },
+      framework_quota_exceeded: { message: '这张订单使多订单合同超出合同金额。' },
+      framework_quota_exceeded_check: { message: '算上这张订单，多订单合同下的订单总额超过合同金额。订单已保存。剩余额度只计入已确认和已完成的订单：这张订单确认后，剩余额度会变为负数；如果它已确认，剩余额度已经是负数。' },
+      contract_term_order_date: { message: '这张订单的下单日期不在合同期限内。' },
+      contract_term_order_date_check: { message: '下单日期不在合同的开始日期到结束日期之间。订单已保存：请核对日期，或确认关联的合同是否正确。' },
     },
     label: '订单',
     pluralLabel: '订单',

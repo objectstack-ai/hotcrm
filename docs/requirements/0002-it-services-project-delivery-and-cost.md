@@ -16,7 +16,10 @@
   members read the account but not the opportunity (`.changeset/psa-member-account-read.md`, #2478);
   the expense left this module for its own (REQ-0011, hotcrm#2556,
   `.changeset/2556-expense-module.md`): Project Delivery contributes its Project field and keeps the
-  cost summaries.
+  cost summaries; phase 3 step 3a, billing approved time and expenses through Order to Cash with
+  *Prepare Billing*, one plan step per run (hotcrm#2621, `.changeset/2621-prepare-billing.md`); phase 3
+  step 3b, Billed and Not Yet Billed on the project, the billing row and Billing by Project list of
+  the Projects Overview and the billing manual page (hotcrm#2622, `.changeset/2622-project-billed.md`).
 
 > **Maintainer ruling on how to read this record** (2026-09-14, verbatim, untranslated):
 > 「hotcrm 是标准模版，如果开发 psa 也是应该按标准产品的方向设计，不应该受限于这个 excel」
@@ -173,3 +176,15 @@ project invoicing reopens the billing-scope ruling rather than this record.
 - Track A: per its own records.
 - This record is closed as **Shipped** when Track B Phase 4 is on `main`; the C and D items
   stay recorded on it as the answer given.
+
+## Note (2026-12-02) — steps 37–38: billing reached from the project (hotcrm#2621)
+
+The maintainer ruled on 2026-11-17 that phase 3 bills time and expenses through Order to Cash
+(「项目交付第三阶段：工时和费用开票，接到订单与回款。」, then 「依赖订单与回款」;
+`../architecture/module-split-plan.md` item 21). Step 3a is built: on a project, *Prepare Billing*
+puts the approved billable hours and expenses up to a date on one new payment plan step of the
+project's order or contract, and marks each one Billed On, so the next run takes only what is new.
+Finance records the invoice and the payment in Order to Cash as before; "a window, never a book"
+stands. What has been billed and what is not yet billed on the project (step 3b,
+[hotcrm#2622](https://github.com/objectstack-ai/hotcrm/issues/2622)) is built: the project shows
+**Billed** and **Not Yet Billed** beside Approved to Bill; invoiced and received stay on each plan step.

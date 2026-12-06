@@ -1,6 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { ObjectSchema, Field } from '@objectstack/spec/data';
+import { P } from '@objectstack/spec';
 
 /**
  * Payment — money an account paid (REQ-0007, plan *The data model*; under the
@@ -23,6 +24,7 @@ export const Payment = ObjectSchema.create({
   label: 'Payment',
   pluralLabel: 'Payments',
   icon: 'banknote',
+  color: 'green',
   description: 'Money an account paid: against a payment plan, an order, a contract, or none of them yet',
 
   // Whoever reads the account reads its payments; finance writes them, with
@@ -64,10 +66,15 @@ export const Payment = ObjectSchema.create({
     crm_sales_order: Field.lookup('crm_sales_order', {
       label: 'Order',
       group: 'basic',
-      // No `dependsOn`, as the contract lookup has none: a `dependsOn` hides a
-      // value the order page's New prefills ("Select Account first") while the
-      // account is still empty, measured in the browser on hotcrm#2560. The
-      // pick fills the account; another account's order is refused on save.
+      // Scoped to the payment's account (hotcrm#2909, as the plan step's and
+      // the invoice's order lookups, hotcrm#2753): the picker lists that
+      // account's orders, and the order page's Add lists only that account's
+      // payments not yet on an order. The order page's New seeds the account
+      // with the order (objectstack#37283, carried since 19.0.0-next.3), so
+      // the prefilled order is kept; without that seed a `dependsOn` hid it
+      // (hotcrm#2560). Picking the order still fills the account, and another
+      // account's order is still refused on save.
+      dependsOn: ['crm_account'],
       deleteBehavior: 'restrict',
       lookupAutofill: [
         { target: 'crm_account', source: 'crm_account', overwrite: true },
@@ -119,12 +126,14 @@ export const Payment = ObjectSchema.create({
     crm_billing_milestone: Field.lookup('crm_billing_milestone', {
       label: 'Payment Plan',
       group: 'basic',
-      // No `dependsOn`, as the order and the contract lookups have none
-      // (hotcrm#2755): measured in the browser, it hid the step the payment
-      // plan page's New prefills ("Select Account first") and cleared it when
-      // the account was picked, so the payment was saved with no step and the
-      // step's Received never moved. The picker therefore lists every
-      // account's steps; the pick fills the account.
+      // Scoped to the payment's account (hotcrm#2909): the picker lists that
+      // account's steps, and the payment plan page's Add lists only that
+      // account's payments not yet on a step. Without it the plan page's New
+      // hid the step it prefilled and cleared it when the account was picked
+      // (hotcrm#2755); since objectstack#37283 (carried since 19.0.0-next.3)
+      // that New seeds the account with the step, so the step is kept and
+      // saved. The pick still fills the account.
+      dependsOn: ['crm_account'],
       lookupAutofill: [{ target: 'crm_account', source: 'crm_account', overwrite: true }],
       relatedListColumns: ['payment_number', 'payment_date', 'amount', 'method'],
     }),
@@ -135,6 +144,9 @@ export const Payment = ObjectSchema.create({
       required: true,
     }),
 
+    // More than 0 (`payment_amount_above_zero` below, hotcrm#2830): the spec
+    // has no exclusive bound, so `min: 0` refuses a negative amount and the
+    // rule refuses 0.
     amount: Field.currency({
       label: 'Amount',
       group: 'basic',
@@ -182,6 +194,19 @@ export const Payment = ObjectSchema.create({
       readonly: true,
     }),
   },
+
+  validations: [
+    {
+      // An invariant (AGENTS.md rule 7, hotcrm#2830): a payment is money
+      // received, so 0 is no payment. A row stored with 0 before this rule is
+      // refused on its next save until its amount is corrected.
+      name: 'payment_amount_above_zero',
+      type: 'script',
+      severity: 'error',
+      message: 'A payment\'s Amount must be more than 0.',
+      condition: P`has(record.amount) && record.amount != null && double(record.amount) <= 0.0`,
+    },
+  ],
 
   indexes: [
     { fields: ['crm_contract'] },

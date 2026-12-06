@@ -207,6 +207,16 @@ export const zhCN: TranslationData = {
           label: '已批准待开票',
           help: '已批准的可计费工时按计费单价计算，加上已批准的可计费费用。由「订单与回款」开票。',
         },
+        billed_labor_amount: { label: '已出账工时金额' },
+        billed_expense_amount: { label: '已出账费用' },
+        billed_amount: {
+          label: '已出账',
+          help: '已批准待开票中，已由“准备开票”挂到回款计划上的部分。发票和回款记录在各个回款计划上。',
+        },
+        unbilled_amount: {
+          label: '未出账',
+          help: '已批准待开票减去已出账：下一次“准备开票”可以带走的已批准可计费工时和费用。',
+        },
         actual_cost: { label: '实际成本' },
         cost_variance: { label: '剩余预算' },
         budget_consumed_percent: { label: '预算使用率' },
@@ -246,6 +256,34 @@ export const zhCN: TranslationData = {
       _validations: {
         project_planned_dates: { message: '计划结束日期不能早于计划开始日期。' },
         project_status_progression: { message: '不允许这样更改状态。项目按 草稿 → 审批中 → 已批准 → 进行中 → 已完成 → 已关闭 推进；进行中和暂停可以来回切换，被驳回的项目退回草稿，未结束的项目可以取消。' },
+      },
+      // Prepare Billing (hotcrm#2621).
+      _actions: {
+        prepare_billing: {
+          label: '准备开票',
+          description: '把截至某天、已批准的可计费工时和费用，放到本项目订单或合同的一个新回款计划上。',
+          submitText: '准备',
+          successMessage: '已为{{ record.name }}准备开票：新的回款计划包含已批准的可计费工时和费用。',
+          params: {
+            through_date: { label: '开票截止日期', helpText: '开票包含日期在这一天及之前、已批准的可计费工时和费用。' },
+          },
+          refusals: {
+            FORBIDDEN: { message: '只有项目的项目经理、项目总监、PMO 或管理员可以准备开票。' },
+            RECORD_NOT_FOUND: { message: '这个项目已不存在。' },
+            VALIDATION_FAILED: {
+              message: '没有开票任何内容。',
+              reasons: {
+                no_date: { message: '请选择开票截止日期。' },
+                non_billable: { message: '这个项目不计费，因此不开票。' },
+                no_source: { message: '请先把这个项目关联到它的订单或合同：开票的回款计划挂在那张订单或那份合同的回款计划上。' },
+                o2c_off: { message: '“订单与回款”已停用，没有可以开票的回款计划。请管理员启用它。' },
+                order_cancelled: { message: '这个项目的订单已取消，不能再在它上面开票。请把项目关联到当前有效的订单，再准备开票。' },
+                nothing_to_bill: { message: '截至 {{through}}，没有尚未开票的已批准可计费工时或费用。' },
+              },
+            },
+            CONFLICT: { message: '准备开票没有完成，什么也没有开票：没有留下回款计划，也没有工时或费用被标记为已开票。请再试一次。' },
+          },
+        },
       },
     },
     crm_project_task: {
@@ -557,6 +595,10 @@ export const zhCN: TranslationData = {
         cost_amount: { label: '成本' },
         bill_rate: { label: '计费单价（每小时）' },
         bill_amount: { label: '可计费金额' },
+        crm_billing_milestone: {
+          label: '开票于',
+          help: '这些工时开票时挂在的回款计划，由项目上的“准备开票”填写。',
+        },
       },
       _views: {
         all_time_entries: { label: '全部工时明细' },
@@ -568,10 +610,17 @@ export const zhCN: TranslationData = {
         rates: { label: '成本与计费' },
       },
     },
+    // The Project field it contributes to Order to Cash's plan step (hotcrm#2621).
+    crm_billing_milestone: {
+      fields: {
+        crm_project: { label: '项目', help: '这一步为哪个项目开票。“准备开票”会在它新建的回款计划上填写。' },
+      },
+    },
     // The Project field it contributes to the expense module's objects (hotcrm#2556, hotcrm#2581).
     crm_expense: {
       fields: {
         crm_project: { label: '项目' },
+        crm_billing_milestone: { label: '开票于', help: '这笔费用开票时挂在的回款计划，由项目上的“准备开票”填写。' },
       },
     },
     crm_expense_report: {
@@ -686,6 +735,10 @@ export const zhCN: TranslationData = {
         billable_labor_sum: { label: '可计费工时金额', description: '已批准工时单上工时的可计费金额；草稿、已提交和已驳回的工时不计入。' },
         billable_expense_sum: { label: '可计费费用', description: '标记为可向客户计费的已批准费用金额；不可计费和未批准的费用不计入。' },
         approved_to_bill_sum: { label: '已批准待开票', description: '可计费人工加可计费费用：已批准的可计费工作与费用；发票本身在订单到收款（Order to Cash）中开具。' },
+        billed_labor_sum: { label: '已出账工时金额', description: '已由“准备开票”挂到回款计划上的可计费工时，按计费单价计算。' },
+        billed_expense_sum: { label: '已出账费用', description: '已由“准备开票”挂到回款计划上的已批准可计费费用。' },
+        billed_sum: { label: '已出账', description: 'Billed Labor 加 Billed Expenses：Approved to Bill 中已挂到回款计划上的部分；发票和回款在订单到收款（Order to Cash）中按各回款计划记录。' },
+        unbilled_sum: { label: '未出账', description: 'Approved to Bill 减 Billed：尚未被任何一次准备开票带走的已批准可计费工时和费用。' },
       },
     },
     time_utilization: {
@@ -729,6 +782,10 @@ export const zhCN: TranslationData = {
         projects_by_status: { title: '按状态统计项目', description: '全部项目，从草稿到已关闭' },
         hours_by_week: { title: '每周已批准工时', description: '已批准工时单上的工时，以及其中可计费的部分' },
         billable_share_by_person: { title: '各人员可计费占比', description: '每人的已批准工时及其中向客户计费的比例' },
+        approved_to_bill: { title: '已批准待开票', description: '所有项目已批准的可计费工时和费用' },
+        billed: { title: '已出账', description: '已由“准备开票”挂到回款计划上' },
+        not_yet_billed: { title: '未出账', description: '已批准待开票减已出账：后续准备开票可以带走的部分' },
+        billing_by_project: { title: '各项目出账情况', description: '还有未出账内容的每个项目的已批准待开票、已出账和未出账，未出账最多的在前' },
       },
     },
   },

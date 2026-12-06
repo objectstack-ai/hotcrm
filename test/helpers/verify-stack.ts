@@ -706,11 +706,15 @@ export async function runShippedHook(
   stack: VerifyStack,
   hook: Row,
   ctx: { event: string; input?: Row; previous?: Row; result?: Row; as?: string; object?: string; referentialCascadeDelete?: boolean; provenance?: Row },
+  // The host logger a body's `ctx.log` writes to (the `log` capability). Left
+  // out, the runtime discards the body's lines with one console note.
+  logger?: Row,
 ): Promise<Row> {
   const { source, capabilities } = extractHookBody(hook.handler, `hook '${String(hook.name)}'`);
   const bind = hookBodyRunnerFactory((shippedRunner ??= new QuickJSScriptRunner()), {
     ql: stack.kernel.getService('objectql') as never,
     appId: 'hotcrm',
+    ...(logger ? { logger: logger as never } : {}),
   });
   // `texts` travels with the hook as the artifact carries it: a lowered body
   // that asks `ctx.text(key)` is refused for a key the hook does not declare
@@ -756,3 +760,66 @@ export async function runShippedHook(
   });
   return input;
 }
+
+/**
+ * Move a Draft contract to Activated the way approval does (Draft → In
+ * Approval → Activated), as a system write carrying the signed copy Activated
+ * requires (#2317). A person may link an order only to an Activated
+ * multi-order contract (hotcrm#2917), so a fixture that links one by hand
+ * activates it first.
+ */
+export const activateContract = async (stack: VerifyStack, id: string, ownerId: string): Promise<void> => {
+  await systemUpdate(stack, 'crm_contract', { id, status: 'in_approval' });
+  await systemUpdate(stack, 'crm_contract', { id, status: 'activated', signed_copy: await committedFile(stack, ownerId) });
+};
+
+/**
+ * The package a test's throwaway metadata is saved into (objectstack#39386,
+ * 19.0.0-next.5). A NEW metadata item names the package it belongs to, the
+ * package must be installed and writable, and the app's seven packages are
+ * code packages that take no runtime save. `POST /automation`, the door the
+ * flow probes used before, is retired with it: a flow is saved through
+ * `PUT /meta/flow/NAME?package=…`. A flow triggered on an object another
+ * package ships needs a package that depends on that package, so the probe
+ * depends on all seven.
+ */
+export const PROBE_PACKAGE = 'app.objectstack.hotcrm-test-probe';
+
+const PROBE_DEPENDENCIES = Object.fromEntries(
+  ['', '.service', '.revenue', '.marketing', '.o2c', '.expense', '.psa'].map((s) => [`app.objectstack.hotcrm${s}`, '*']),
+);
+
+/** Install {@link PROBE_PACKAGE} on this stack once; a second call is a no-op. */
+export async function ensureProbePackage(stack: VerifyStack, admin: string): Promise<void> {
+  if ((await stack.apiAs(admin, 'GET', `/packages/${PROBE_PACKAGE}`)).status === 200) return;
+  const res = await stack.apiAs(admin, 'POST', '/packages', {
+    manifest: { id: PROBE_PACKAGE, version: '0.0.1', name: 'HotCRM test probe', type: 'module', dependencies: PROBE_DEPENDENCIES },
+  });
+  if (res.status >= 300) throw new Error(`installing ${PROBE_PACKAGE}: ${res.status} ${await res.text()}`);
+}
+
+/**
+ * Save a throwaway flow into {@link PROBE_PACKAGE}; the door's response.
+ *
+ * The `/meta` door answers before the automation engine has armed the flow:
+ * measured on 19.0.0-next.5, an `execute` in the same tick as the `200`
+ * answers "Flow '…' not found", and one a timer tick later runs it (`POST
+ * /automation`, which this replaces, armed it before answering). So an
+ * accepted save waits, bounded, until the engine serves the flow.
+ */
+export async function saveProbeFlow(stack: VerifyStack, admin: string, flow: { name: string }): Promise<Response> {
+  await ensureProbePackage(stack, admin);
+  const res = await stack.apiAs(admin, 'PUT', `/meta/flow/${flow.name}?package=${PROBE_PACKAGE}`, flow);
+  if (res.status !== 200) return res;
+  const engine = stack.kernel.getService<{ getFlowRegistration(name: string): { state?: string } }>('automation');
+  const armed = (): boolean => engine.getFlowRegistration(flow.name)?.state === 'registered';
+  for (let i = 0; i < 100 && !armed(); i++) await new Promise((resolve) => setTimeout(resolve, 20));
+  if (!armed()) {
+    throw new Error(`flow ${flow.name} was saved but never armed: ${JSON.stringify(engine.getFlowRegistration(flow.name))}`);
+  }
+  return res;
+}
+
+/** Remove a flow {@link saveProbeFlow} saved; the door's response. */
+export const deleteProbeFlow = (stack: VerifyStack, admin: string, name: string): Promise<Response> =>
+  stack.apiAs(admin, 'DELETE', `/meta/flow/${name}?package=${PROBE_PACKAGE}`);

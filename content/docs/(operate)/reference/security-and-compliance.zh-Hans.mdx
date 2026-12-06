@@ -5,7 +5,7 @@ description: SSO、MFA、审计日志、secret 字段通道、GDPR —— HotCRM
 
 # 安全与合规
 
-本页介绍 HotCRM 管理员真正能触及的安全与合规控制。其中大多数位于平台层，在 **系统设置 → 认证** 配置；少数几项是你所运行的部署的属性，而不是本应用的属性。
+本页介绍 HotCRM 管理员真正能触及的安全与合规控制。其中大多数位于平台层，在 **系统设置 → 登录与安全 → 登录方式** 配置；少数几项是你所运行的部署的属性，而不是本应用的属性。
 
 > **下面每一条断言都经过实测，其中好几条没能活下来。** 本页逐条对照本应用自己的元数据
 > （`src/`、`objectstack.config.ts`）与整棵已安装的 `@objectstack/*` 依赖树 —— 全部已安装的
@@ -27,7 +27,7 @@ description: SSO、MFA、审计日志、secret 字段通道、GDPR —— HotCRM
 
 ### 用户名 + 密码
 
-下面这些旋钮都是真的，而且都在同一个地方：**系统设置 → 认证**，位于 *Password policy* 与 *Anti-abuse* 分组下。本页原先错的是姿态 —— 它把它们描述成生效中的默认值。**每一项保护性设置在管理员打开之前都是关闭的，而 HotCRM 一项都没有打开**：`objectstack.config.ts` 里没有 `auth` 配置块，所以本应用跑在平台默认值上。
+下面这些旋钮都是真的，而且都在同一个地方：**系统设置 → 登录与安全 → 登录方式**，位于 *Password policy* 与 *Anti-abuse* 分组下。本页原先错的是姿态 —— 它把它们描述成生效中的默认值。**每一项保护性设置在管理员打开之前都是关闭的，而 HotCRM 一项都没有打开**：`objectstack.config.ts` 里没有 `auth` 配置块，所以本应用跑在平台默认值上。
 
 | 控制 | 设置项 | 默认值 |
 | --- | --- | --- |
@@ -52,8 +52,8 @@ description: SSO、MFA、审计日志、secret 字段通道、GDPR —— HotCRM
 - **TOTP**（Google Authenticator、Authy、1Password）—— 真实：注册状态记在 `sys_user.two_factor_enabled` 上，验证码与锁定状态记在 `sys_two_factor` 上。
 - **备用恢复码** —— 真实，存为 `sys_two_factor.backup_codes`。
 - **WebAuthn / 硬件密钥（YubiKey、Touch ID）** —— *(not shipped，作为管理员设置而言。)* passkey 能力存在于 `@objectstack/plugin-auth` 中，但它默认 `passkeys: false`，而且**唯一**的开关是手工实例化 `AuthPlugin` 时的构造参数。没有环境变量，Setup 里也没有对应字段，而 HotCRM 不实例化自己的插件，所以管理员点不到任何能打开它的东西。
-- **两步验证默认关闭。** 整个 TOTP 插件是被门控的：`twoFactor` 依次取自 `OS_AUTH_TWO_FACTOR`、插件选项，最后落到 `false`。在 **系统设置 → 认证** 打开 **Require multi-factor authentication**（`mfa_required`，默认关闭）会启用它，并开启一个宽限窗口（`mfa_grace_period_days`，默认 7 天），窗口过后未注册 TOTP 的用户会被 `MFA_REQUIRED` 挡在门外。
-- ⚠️ 旧建议指向 *Setup → Security → MFA Policy*。**系统设置里没有 *Security* 分组，也没有 *MFA Policy* 这个屏幕。** 系统设置的分组是总览、应用、人员与组织、访问控制、审批、配置、诊断、集成与高级；MFA 设置在 **系统设置 → 认证** 的 *Multi-factor* 分组里。
+- **两步验证默认关闭。** 整个 TOTP 插件是被门控的：`twoFactor` 依次取自 `OS_AUTH_TWO_FACTOR`、插件选项，最后落到 `false`。在 **系统设置 → 登录与安全 → 登录方式** 打开 **Require multi-factor authentication**（`mfa_required`，默认关闭）会启用它，并开启一个宽限窗口（`mfa_grace_period_days`，默认 7 天），窗口过后未注册 TOTP 的用户会被 `MFA_REQUIRED` 挡在门外。
+- ⚠️ 旧建议指向 *Setup → Security → MFA Policy*。**系统设置里没有 *Security* 分组，也没有 *MFA Policy* 这个屏幕。** 系统设置的分组（系统概览之下）是用户与组织、权限与共享、应用与 AI、分派与审批、审计与数据、公司设置、货币与单位、消息通知、登录与安全与集成与开发；MFA 设置在 **系统设置 → 登录与安全 → 登录方式** 的 *Multi-factor* 分组里。
 
 ### 单点登录（SSO）
 
@@ -86,7 +86,7 @@ description: SSO、MFA、审计日志、secret 字段通道、GDPR —— HotCRM
 | **组织范围默认值** | 每个对象的基线记录可见性 |
 | **岗位** | 共享规则可以点名的扁平访问群体——岗位之间什么都不会上卷 |
 | **共享规则** | OWD 的例外 |
-| **记录共享** | 按记录共享 —— `sys_record_share`，位于 **系统设置 → 记录共享** |
+| **记录共享** | 按记录共享 —— `sys_record_share`，位于 **系统设置 → 权限与共享 → 共享明细** |
 | **字段级安全** | 逐字段读/写 —— 见下方[加密](#field-level-controls)一节 |
 
 第六行原先写的是 *客户团队*。**不存在客户团队对象，也不存在按记录的团队功能** —— 这个 Salesforce 味的名字描述的其实是平台的按记录授权表 `sys_record_share`。HotCRM 确实带了一条**名叫** `account_team_sharing` 的共享规则（`src/sales/sharing/account.sharing.ts`），但那是一条把一组客户授权给某个岗位的规则，不是你能在某条记录上往里加人的团队。
@@ -97,15 +97,15 @@ description: SSO、MFA、审计日志、secret 字段通道、GDPR —— HotCRM
 
 | 控制 | 状态 | 位置 |
 | --- | --- | --- |
-| **IP 允许列表** | ✅ 真实，**部署级** | **系统设置 → 认证**（*Network*）下的 `allowed_ip_ranges`。CIDR 段或精确 IP，每行一个或逗号分隔。留空 = 不限制。来自这些范围之外的登录会被拒绝。需要一个可信代理设置 `X-Forwarded-For` |
-| **并发会话** | ✅ 真实，**部署级** | **系统设置 → 认证**（*Sessions*）下的 `max_concurrent_sessions_per_user`。默认 **0 = 不限**，上限 100；超过上限时最旧的会话会被登出 |
+| **IP 允许列表** | ✅ 真实，**部署级** | **系统设置 → 登录与安全 → 登录方式**（*Network*）下的 `allowed_ip_ranges`。CIDR 段或精确 IP，每行一个或逗号分隔。留空 = 不限制。来自这些范围之外的登录会被拒绝。需要一个可信代理设置 `X-Forwarded-For` |
+| **并发会话** | ✅ 真实，**部署级** | **系统设置 → 登录与安全 → 登录方式**（*Sessions*）下的 `max_concurrent_sessions_per_user`。默认 **0 = 不限**，上限 100；超过上限时最旧的会话会被登出 |
 | **会话超时** | ✅ 真实，但**默认关闭** | `session_idle_timeout_minutes` 与 `session_absolute_max_hours`，两者默认都是 **0 = 关闭**。会话本身的生命周期是 `session_expiry_days`，默认 7 天。旧页面把 30 分钟空闲 / 12 小时绝对超时说成生效中的默认值；它们既没生效，也不是默认值 |
 | **登录时间** | *(not shipped)* | 在 51 个已安装包的 1,204 个非 map 分发文件中，任何 login-hours、login-window 或 allowed-hours 表面都是零命中 |
 | **设备信任** | *(not shipped)* | 同样零命中：任何可信设备、设备指纹或新设备确认表面都不存在 |
 
 ⚠️ **「按简档」这个说法对它们全都是错的。** 旧条目写着「（按简档）」。存在的那两项是 `auth` 命名空间下的**部署级设置** —— 整个实例一份 IP 允许列表、一个会话上限，不是你能在 Sales Rep 与 System Admin 之间取不同值的东西。如果你的策略需要按简档的网络规则，这里没有任何东西做这件事。
 
-**不存在 Session Policy 这个屏幕。** 登录、密码、MFA、会话与网络设置全都在 **系统设置 → 认证** 这一个页面上；正在进行的会话（以及吊销某个会话）在 **系统设置 → 会话**。
+**不存在 Session Policy 这个屏幕。** 登录、密码、MFA、会话与网络设置全都在 **系统设置 → 登录与安全 → 登录方式** 这一个页面上；正在进行的会话（以及吊销某个会话）在 **系统设置 → 登录与安全 → 在线会话**。
 
 ## 审计日志
 
@@ -253,7 +253,7 @@ HotCRM 能告诉你的是它给了你什么可用之物：上文的 `type: 'secr
 
 - ✅ **把密码策略打开。** 复杂度、历史与过期全都默认关闭。`password_reject_breached` 只需一个开关，是三者中价值最高的。
 - ✅ **设置 `lockout_threshold`。** 它今天是 `0`，密码阶段因此完全没有锁定 —— 而在一个默认部署里，密码阶段就是唯一的阶段。这是本页上最有后果的一个默认值。
-- ✅ **强制 MFA** —— 在 **系统设置 → 认证** 打开 `mfa_required`，配一个宽限窗口。安全投入产出比最高，而且在你设置之前它是关的。
+- ✅ **强制 MFA** —— 在 **系统设置 → 登录与安全 → 登录方式** 打开 `mfa_required`，配一个宽限窗口。安全投入产出比最高，而且在你设置之前它是关的。
 - ✅ **设置空闲与绝对会话超时**，如果你的策略有要求，再加上并发会话上限。这三项默认都是不限。
 - ✅ **一旦用户超过 10 人就打开 SSO。** SCIM 没有界面，所以要把它当成一次部署改动来规划，而不是一项管理员任务。
 - ✅ **把系统管理员限制在 2-3 人以内。**

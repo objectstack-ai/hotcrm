@@ -16,9 +16,9 @@ contract, when there is one, records what the two sides agreed; an order can
 sit under a contract, and most orders have none.
 
 Find orders under **Orders** in the Sales app, and on the account's page in the
-**Orders** list. An order placed under a framework contract also appears on
+**Orders** list. An order placed under a multi-order contract also appears on
 that contract's page, and counts against the contract's value: an order, or a
-higher total on one, that takes the orders under a framework contract over its
+higher total on one, that takes the orders under a multi-order contract over its
 value is saved with a warning (see [Contracts](./crm_sales_contracts.md)).
 
 An order's **Contract** is always one of the order's own account. The form
@@ -27,6 +27,22 @@ changes; a save that names another account's contract anyway, through the API
 for instance, is refused with the message on **Contract**. An order saved that
 way before this rule existed is refused on its next edit until its contract
 or its account is corrected.
+
+Only an **Activated** multi-order contract can be chosen for an order. The
+**Contract** picker lists the account's multi-order contracts that are
+Activated, and a save that names any other contract (a Draft, In Approval,
+Expired or Terminated one, an order contract, or an *Other* contract) is
+refused with a message saying so. An order contract is linked only by
+**Draft Contract** below. This is checked only when someone changes
+**Contract**: clearing it is always allowed, and an order whose contract has
+since expired or been terminated keeps it and still saves. Such a contract
+takes no new orders; once a new contract is Activated, link the order to it,
+and its payment plan, invoices and payments follow. Imports by the system and
+the system's own updates are not checked.
+
+An order whose **Order Date** falls outside the contract's **Start Date** to
+**End Date** is saved with a warning, not refused: an order taken while a
+renewal is still being signed is often dated before the new contract starts.
 
 ## Recording an order
 
@@ -58,13 +74,17 @@ across restarts and upgrades.
 ## Drafting the contract
 
 A subscription or a project usually needs a contract; a product sale usually
-does not. **Draft Contract** on the order drafts it: a **Draft** contract typed
+does not. **Draft Contract** on the order asks first, then drafts it: a **Draft** contract typed
 *Subscription*, on a 12-month term starting today, at the order's total, named
 as the order is, with the order's account, contact, opportunity, owner and
 payment terms. Complete
 its term, dates and type before you activate it. The order then names the
 contract under **Contract**, and you get a **Contract drafted** notice with a
 link to it.
+
+Cancel at the question drafts nothing. Once you confirm, the contract exists:
+the window that follows says so and links to it under **Open Contract**, and
+closing that window does not undo the contract.
 
 The drafted contract is an **order contract** naming this order as its
 **Source Order**. Its value is the order's total and is never typed: while the
@@ -73,7 +93,7 @@ value too. Once the contract is activated it keeps the signed value; see
 [Contracts](./crm_sales_contracts.md).
 
 **Draft Contract** is offered only while the order names no contract: an order
-placed under a framework contract names that one. A **Cancelled** order is not
+placed under a multi-order contract names that one. A **Cancelled** order is not
 offered it, and nothing is drafted for one. The order needs a **Contact**,
 because a contract names its primary contact; without one nothing is drafted.
 A sales rep may run it, though a rep cannot create a contract by hand.
@@ -99,17 +119,10 @@ Only the moves the order can make are offered, and each button asks first.
 **Status** on the order's form still changes the status for now, along the
 same arrows; Confirmed back to Draft has no button and is made there.
 
-```mermaid
-stateDiagram-v2
-  state "Draft" as draft
-  state "Confirmed" as confirmed
-  state "Completed" as completed
-  state "Cancelled" as cancelled
-  draft --> confirmed
-  draft --> cancelled
-  confirmed --> draft
-  confirmed --> completed
-  confirmed --> cancelled
+```metadata
+type: state_machine
+object: crm_sales_order
+name: sales_order_status_progression
 ```
 
 **The lines and the amount of a confirmed order cannot change.** Once an
@@ -120,11 +133,20 @@ order leaves **Draft**, adding, changing or removing a line is refused, and the
 amount, set its **Status** back to **Draft** and save, change them, and click
 **Confirm Order** again; the contract and the payment plan then follow the new
 total as they do for any change while the order is a draft. A Draft order does
-not count towards a framework contract's Order Amount until it is confirmed
+not count towards a multi-order contract's Order Amount until it is confirmed
 again. The lines and the amount of a completed or cancelled order stay as they
 are: a difference goes on a new order. The order's other fields, such as the
 delivery fields below, can still be edited. Imports and the system's own
 updates are not held by this rule.
+
+**A confirmed or completed order cannot be deleted**, by anyone,
+administrators included: its amount would leave the account's **Unpaid** and
+**Uninvoiced** and a multi-order contract's Order Amount with no change of
+status. To remove a confirmed order, set its **Status** back to **Draft** or
+click **Cancel Order**, then delete it; a completed order stays on record. A
+Draft or Cancelled order is deleted with its lines and payment plan, as before.
+An order deleted together with its account, and the system's own deletes, are
+not held by this rule.
 
 ## Delivery
 

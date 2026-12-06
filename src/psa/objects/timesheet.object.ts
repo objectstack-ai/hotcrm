@@ -21,9 +21,16 @@ export const Timesheet = ObjectSchema.create({
   label: 'Timesheet',
   pluralLabel: 'Timesheets',
   icon: 'clock',
+  color: 'teal',
+  // The record header draws one button (#2720 item 3): Submit. Every other
+  // action of the timesheet is in the header's ⋯ menu.
+  actionLayout: { record: { pinned: ['submit_timesheet'] } },
   description: 'One person\'s hours on one project for one period, approved as a unit',
 
   sharingModel: 'private',
+  // No Change Owner (#2697): the owner is the Person whose hours the sheet
+  // records, by rule, not a holder of work to hand on.
+  userActions: { transfer: false },
   nameField: 'name',
   highlightFields: ['crm_project', 'period_start', 'status', 'total_hours'],
 
@@ -104,6 +111,7 @@ export const Timesheet = ObjectSchema.create({
       group: 'totals',
       scale: 2,
       readonly: true,
+      currencyConfig: { currencyMode: 'dynamic' },
       summaryOperations: { object: 'crm_time_entry', field: 'cost_amount', function: 'sum', relationshipField: 'crm_timesheet' },
     }),
 
@@ -112,6 +120,7 @@ export const Timesheet = ObjectSchema.create({
       group: 'totals',
       scale: 2,
       readonly: true,
+      currencyConfig: { currencyMode: 'dynamic' },
       summaryOperations: {
         object: 'crm_time_entry',
         field: 'bill_amount',

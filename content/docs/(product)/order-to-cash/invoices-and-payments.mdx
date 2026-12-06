@@ -29,6 +29,8 @@ The **Accounts Receivable** position enters and imports them on every account. I
 
 **Cancelled invoices.** An invoice cancelled or fully credited at the source is set to **Cancelled** here. It then leaves every figure: the order's, the contract's and the account's **Invoiced** stop counting it, and their **Uninvoiced** rises by its amount.
 
+**Checks on save.** A **Due Date** before the **Issue Date** is refused, and the message names both dates. An **Invoice Number** is issued once per account: a second **Issued** invoice with the same number on the same account is refused, naming the number and the account. The number of a **Cancelled** invoice may be issued again, and another account may use the same number. An imported row is checked the same way and fails with the same message.
+
 ## Unpaid and Uninvoiced [#unpaid-and-uninvoiced]
 
 | Figure | On the order | On the contract |
@@ -36,7 +38,7 @@ The **Accounts Receivable** position enters and imports them on every account. I
 | **Unpaid** | **Total Price** minus **Received** | **Order Amount** minus **Received** when it has a confirmed or completed order, else **Contract Value** minus **Received** |
 | **Uninvoiced** | **Total Price** minus **Invoiced** | **Order Amount** minus **Invoiced** when it has a confirmed or completed order, else **Contract Value** minus **Invoiced** |
 
-A contract with orders owes what was ordered under it, not its value: a framework contract worth 1,000,000 with 600,000 ordered and 100,000 invoiced reads Uninvoiced 500,000. What was ordered counts **Confirmed** and **Completed** orders only: a Draft or a Cancelled order adds nothing, and a contract whose orders are all Draft or Cancelled owes its Contract Value. Confirming a Draft adds it. An invoice or a payment entered on an order takes the order's contract, so the contract's **Invoiced** and **Received** count it, once.
+A contract with orders owes what was ordered under it, not its value: a multi-order contract worth 1,000,000 with 600,000 ordered and 100,000 invoiced reads Uninvoiced 500,000. What was ordered counts **Confirmed** and **Completed** orders only: a Draft or a Cancelled order adds nothing, and a contract whose orders are all Draft or Cancelled owes its Contract Value. Confirming a Draft adds it. An invoice or a payment entered on an order takes the order's contract, so the contract's **Invoiced** and **Received** count it, once.
 
 Neither goes below zero: a payment above what is owed is accepted, typed or imported, because the cash was received, and Unpaid stops at zero. The account's **Unpaid** and **Uninvoiced** add up the figures of each deal it has signed, once: every **Confirmed** or **Completed** order, and every **Activated** or **Expired** contract with no order. [Totals on the order, the contract and the account](/docs/order-to-cash#totals) lists what counts.
 
@@ -49,19 +51,21 @@ Neither goes below zero: a payment above what is owed is accepted, typed or impo
 | Field | What it holds |
 | --- | --- |
 | **Payment Number** | Numbered for you: PAY-00001, PAY-00002… |
-| **Account** | The customer who paid. Required; filled in when you choose an order, a contract or a plan step |
-| **Order** | The order the money was received for, if any. Filled in from the plan step when left empty |
+| **Account** | The customer who paid. Required; filled in when you choose a contract |
+| **Order** | The order the money was received for, if any. Only the account's orders are offered, so choose the account first. Filled in from the plan step when left empty. On an order's **Payments** tab, **Add** lists only the payments of the order's account that name no order yet, and **New** opens with the order and its account filled in |
 | **Contract** | The contract the money was received for, if any. Filled in from the order, or else the plan step, when left empty |
-| **Payment Plan** | The plan step it counts toward, if any. Choosing one fills in its account; another account's is refused |
+| **Payment Plan** | The plan step it counts toward, if any. Only the account's plan steps are offered, so choose the account first. On a payment plan's **Payments** tab, **Add** lists only the payments of its account that name no plan step yet, and **New** opens with the step and its account filled in. Another account's is refused |
 | **Payment Date** | The day the money was received |
 | **Amount** | How much was received |
 | **Method** | **Bank Transfer** or **Other** |
 
 **One row per plan step.** A receipt that settles several plan steps, or several orders, is recorded as one payment per step or order, split the way finance already split it. There is no allocation step in HotCRM.
 
+**More than 0.** A payment's **Amount** must be more than 0: a payment of 0 is refused, typed or imported.
+
 **An advance.** Record the payment against the plan step, the order, or the account alone when nothing plans it yet. Nothing has to be filled in when the invoice is issued later: invoices and payments are not matched.
 
-**A payment against another account's plan step is refused**, with a message naming it. The form lists every account's plan steps, so the check is made when you save.
+**A payment against another account's plan step is refused**, with a message naming it. The form offers only the account's plan steps, but an import can name any, so the check is made when you save.
 
 **An order or a contract of another account is refused** on an invoice or a payment, with a message naming it. So is a contract other than the order's own, and an order and a contract of two different accounts. Leave **Account** empty in an import and the order or the contract fills it.
 

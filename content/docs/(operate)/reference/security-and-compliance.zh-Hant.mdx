@@ -7,7 +7,7 @@ description: SSO、MFA、稽核日誌、secret 欄位通道、GDPR —— HotCRM
 
 本應用未隨附繁體中文語言包，因此本頁出現的介面名詞依固定順序取用：zh-CN 語言包已收錄者，採其用詞的繁體寫法；未收錄者，保留產品內的英文原名，不另造譯名。
 
-本頁介紹 HotCRM 管理員真正能觸及的安全與合規控制。其中大多數位於平台層，在 **Setup → Authentication** 設定；少數幾項是你所運行的部署的屬性，而不是本應用的屬性。
+本頁介紹 HotCRM 管理員真正能觸及的安全與合規控制。其中大多數位於平台層，在 **Setup → Login & Security → Sign-in Methods** 設定；少數幾項是你所運行的部署的屬性，而不是本應用的屬性。
 
 > **下面每一條斷言都經過實測，其中好幾條沒能活下來。** 本頁逐條對照本應用自己的中繼資料
 > （`src/`、`objectstack.config.ts`）與整棵已安裝的 `@objectstack/*` 依賴樹 —— 全部已安裝的
@@ -29,7 +29,7 @@ description: SSO、MFA、稽核日誌、secret 欄位通道、GDPR —— HotCRM
 
 ### 使用者名稱 + 密碼
 
-下面這些旋鈕都是真的，而且都在同一個地方：**Setup → Authentication**，位於 *Password policy* 與 *Anti-abuse* 群組下。本頁原先錯的是姿態 —— 它把它們描述成生效中的預設值。**每一項保護性設定在管理員打開之前都是關閉的，而 HotCRM 一項都沒有打開**：`objectstack.config.ts` 裡沒有 `auth` 設定區塊，所以本應用跑在平台預設值上。
+下面這些旋鈕都是真的，而且都在同一個地方：**Setup → Login & Security → Sign-in Methods**，位於 *Password policy* 與 *Anti-abuse* 群組下。本頁原先錯的是姿態 —— 它把它們描述成生效中的預設值。**每一項保護性設定在管理員打開之前都是關閉的，而 HotCRM 一項都沒有打開**：`objectstack.config.ts` 裡沒有 `auth` 設定區塊，所以本應用跑在平台預設值上。
 
 | 控制 | 設定項 | 預設值 |
 | --- | --- | --- |
@@ -54,8 +54,8 @@ description: SSO、MFA、稽核日誌、secret 欄位通道、GDPR —— HotCRM
 - **TOTP**（Google Authenticator、Authy、1Password）—— 真實：註冊狀態記在 `sys_user.two_factor_enabled` 上，驗證碼與鎖定狀態記在 `sys_two_factor` 上。
 - **備用恢復碼** —— 真實，存為 `sys_two_factor.backup_codes`。
 - **WebAuthn / 硬體金鑰（YubiKey、Touch ID）** —— *(not shipped，作為管理員設定而言。)* passkey 能力存在於 `@objectstack/plugin-auth` 中，但它預設 `passkeys: false`，而且**唯一**的開關是手工實例化 `AuthPlugin` 時的建構參數。沒有環境變數，Setup 裡也沒有對應欄位，而 HotCRM 不實例化自己的外掛，所以管理員點不到任何能打開它的東西。
-- **兩步驗證預設關閉。** 整個 TOTP 外掛是被門控的：`twoFactor` 依次取自 `OS_AUTH_TWO_FACTOR`、外掛選項，最後落到 `false`。在 **Setup → Authentication** 打開 **Require multi-factor authentication**（`mfa_required`，預設關閉）會啟用它，並開啟一個寬限期（`mfa_grace_period_days`，預設 7 天），寬限期過後未註冊 TOTP 的使用者會被 `MFA_REQUIRED` 擋在門外。
-- ⚠️ 舊建議指向 *Setup → Security → MFA Policy*。**Setup 裡沒有 *Security* 群組，也沒有 *MFA Policy* 這個畫面。** Setup 的群組是 Overview、Apps、People & Organization、Access Control、Approvals、Configuration、Diagnostics、Integrations 與 Advanced；MFA 設定在 **Setup → Authentication** 的 *Multi-factor* 群組裡。
+- **兩步驗證預設關閉。** 整個 TOTP 外掛是被門控的：`twoFactor` 依次取自 `OS_AUTH_TWO_FACTOR`、外掛選項，最後落到 `false`。在 **Setup → Login & Security → Sign-in Methods** 打開 **Require multi-factor authentication**（`mfa_required`，預設關閉）會啟用它，並開啟一個寬限期（`mfa_grace_period_days`，預設 7 天），寬限期過後未註冊 TOTP 的使用者會被 `MFA_REQUIRED` 擋在門外。
+- ⚠️ 舊建議指向 *Setup → Security → MFA Policy*。**Setup 裡沒有 *Security* 群組，也沒有 *MFA Policy* 這個畫面。** Setup 的群組（System Overview 之下）是 Users & Organization、Access & Sharing、Apps & AI、Routing & Approvals、Audit & Data、Company Settings、Currency & Units、Notifications、Login & Security 與 Integrations & Developer；MFA 設定在 **Setup → Login & Security → Sign-in Methods** 的 *Multi-factor* 群組裡。
 
 ### 單一登入（SSO）
 
@@ -99,15 +99,15 @@ description: SSO、MFA、稽核日誌、secret 欄位通道、GDPR —— HotCRM
 
 | 控制 | 狀態 | 位置 |
 | --- | --- | --- |
-| **IP 允許清單** | ✅ 真實，**部署級** | **Setup → Authentication**（*Network*）下的 `allowed_ip_ranges`。CIDR 段或精確 IP，每行一個或逗號分隔。留空 = 不限制。來自這些範圍之外的登入會被拒絕。需要一個可信代理設定 `X-Forwarded-For` |
-| **並行工作階段** | ✅ 真實，**部署級** | **Setup → Authentication**（*Sessions*）下的 `max_concurrent_sessions_per_user`。預設 **0 = 不限**，上限 100；超過上限時最舊的工作階段會被登出 |
+| **IP 允許清單** | ✅ 真實，**部署級** | **Setup → Login & Security → Sign-in Methods**（*Network*）下的 `allowed_ip_ranges`。CIDR 段或精確 IP，每行一個或逗號分隔。留空 = 不限制。來自這些範圍之外的登入會被拒絕。需要一個可信代理設定 `X-Forwarded-For` |
+| **並行工作階段** | ✅ 真實，**部署級** | **Setup → Login & Security → Sign-in Methods**（*Sessions*）下的 `max_concurrent_sessions_per_user`。預設 **0 = 不限**，上限 100；超過上限時最舊的工作階段會被登出 |
 | **工作階段逾時** | ✅ 真實，但**預設關閉** | `session_idle_timeout_minutes` 與 `session_absolute_max_hours`，兩者預設都是 **0 = 關閉**。工作階段本身的生命週期是 `session_expiry_days`，預設 7 天。舊頁面把 30 分鐘閒置 / 12 小時絕對逾時說成生效中的預設值；它們既沒生效，也不是預設值 |
 | **登入時間** | *(not shipped)* | 在 51 個已安裝包的 1,204 個非 map 分發檔案中，任何 login-hours、login-window 或 allowed-hours 表面都是零命中 |
 | **裝置信任** | *(not shipped)* | 同樣零命中：任何可信裝置、裝置指紋或新裝置確認表面都不存在 |
 
 ⚠️ **「按設定檔」這個說法對它們全都是錯的。** 舊條目寫著「（按設定檔）」。存在的那兩項是 `auth` 命名空間下的**部署級設定** —— 整個實例一份 IP 允許清單、一個工作階段上限，不是你能在 Sales Rep 與 System Admin 之間取不同值的東西。如果你的策略需要按設定檔的網路規則，這裡沒有任何東西做這件事。
 
-**不存在 Session Policy 這個畫面。** 登入、密碼、MFA、工作階段與網路設定全都在 **Setup → Authentication** 這一個頁面上；正在進行的工作階段（以及撤銷某個工作階段）在 **Setup → Sessions**。
+**不存在 Session Policy 這個畫面。** 登入、密碼、MFA、工作階段與網路設定全都在 **Setup → Login & Security → Sign-in Methods** 這一個頁面上；正在進行的工作階段（以及撤銷某個工作階段）在 **Setup → Login & Security → Active Sessions**。
 
 ## 稽核日誌
 
@@ -255,7 +255,7 @@ HotCRM 能告訴你的是它給了你什麼可用之物：上文的 `type: 'secr
 
 - ✅ **把密碼策略打開。** 複雜度、歷史與過期全都預設關閉。`password_reject_breached` 只需一個開關，是三者中價值最高的。
 - ✅ **設定 `lockout_threshold`。** 它今天是 `0`，密碼階段因此完全沒有鎖定 —— 而在一個預設部署裡，密碼階段就是唯一的階段。這是本頁上最有後果的一個預設值。
-- ✅ **強制 MFA** —— 在 **Setup → Authentication** 打開 `mfa_required`，配一個寬限期。安全投入產出比最高，而且在你設定之前它是關的。
+- ✅ **強制 MFA** —— 在 **Setup → Login & Security → Sign-in Methods** 打開 `mfa_required`，配一個寬限期。安全投入產出比最高，而且在你設定之前它是關的。
 - ✅ **設定閒置與絕對工作階段逾時**，如果你的策略有要求，再加上並行工作階段上限。這三項預設都是不限。
 - ✅ **一旦使用者超過 10 人就打開 SSO。** SCIM 沒有介面，所以要把它當成一次部署改動來規劃，而不是一項管理員任務。
 - ✅ **把系統管理員限制在 2-3 人以內。**
