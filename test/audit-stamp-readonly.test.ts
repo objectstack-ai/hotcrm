@@ -232,7 +232,8 @@ describe('#1666 — crm_opportunity approval stamps are declared readonly', () =
     expect(
       Object.keys(node.config.fields).sort(),
       'both stamps are written by this one node; the pin below only proves what it writes',
-    ).toEqual(['approval_status', 'approved_date']);
+      // `approved_amount` joined with #2944: the amount the approval granted.
+    ).toEqual(['approval_status', 'approved_amount', 'approved_date']);
 
     const id = await seedOpportunity();
     const engine = automation({

@@ -288,6 +288,7 @@ export const pipeline: Record<string, ObjectTranslationData> = {
         },
       },
       approved_date: { label: 'Fecha de Aprobación' },
+      approved_amount: { label: 'Monto Aprobado' },
       // #593 — obligatorias al cerrar la oportunidad, y el desglose de
       // motivos de pérdida las muestra en el panel de ventas, así que el
       // valor almacenado nunca debe llegar crudo al selector.
