@@ -197,7 +197,7 @@ const salesOrderWorkflow: Hook = {
         if ((lines ?? []).length > 0) {
           const num = (v: unknown): number => (typeof v === 'number' ? v : 0);
           let sum = 0;
-          for (const l of lines ?? []) sum += num(l.quantity) * num(l.unit_price) * (1 - num(l.discount) / 100);
+          for (const l of lines ?? []) sum += Math.round(num(l.quantity) * num(l.unit_price) * (1 - num(l.discount) / 100) * 100) / 100; // each line to the cent, as its stored Total (hotcrm#2952)
           sum = Math.round(sum * 100) / 100;
           if (typeof input.subtotal !== 'number' || Math.abs(input.subtotal - sum) >= 0.005) {
             throw Object.assign(refuse(
@@ -442,7 +442,7 @@ const salesOrderTotalRollup: Hook = {
         top: 5000,
       });
       let subtotal = 0;
-      for (const l of lines ?? []) subtotal += num(l.quantity) * num(l.unit_price) * (1 - num(l.discount) / 100);
+      for (const l of lines ?? []) subtotal += Math.round(num(l.quantity) * num(l.unit_price) * (1 - num(l.discount) / 100) * 100) / 100; // each line to the cent, as its stored Total (hotcrm#2952)
       subtotal = Math.round(subtotal * 100) / 100;
       if (order.subtotal === subtotal) continue;
 

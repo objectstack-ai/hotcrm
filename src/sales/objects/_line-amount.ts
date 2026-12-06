@@ -22,10 +22,15 @@ import { F } from '@objectstack/spec';
  * Every read is `has()`-guarded and cast to `double`, so a line with no
  * discount (or a row written before a field existed) computes rather than
  * aborts, and an integer quantity times a decimal price is one CEL type.
- * No rounding here: the parents' hooks sum the same product and round the sum
- * to the cent, and rounding each line first could leave the two a cent apart.
+ * Rounded to the cent, as a line on a document is: the line table's 合计 adds
+ * the stored values, and the parents' hooks (`quote_total_rollup`,
+ * `opportunity_amount_rollup`, `sales_order_total_rollup`) round each line the
+ * same way before they sum, so the 合计 equals the Subtotal to the cent (two
+ * lines of 1 × 10.01 at 50% are 5.01 each and 10.02 together, not 10.01).
+ * `round` is half away from zero on the product × 100, as JavaScript's
+ * `Math.round` the hooks use (the products here are never negative).
  *
  * ⛔ Not a second copy anywhere: the line objects declare no other field with
  * this expression (the line `subtotal` formulas were removed with #2952).
  */
-export const LINE_AMOUNT_EXPRESSION = F`(has(record.quantity) && record.quantity != null ? double(record.quantity) : 0.0) * (has(record.unit_price) && record.unit_price != null ? double(record.unit_price) : 0.0) * (1.0 - (has(record.discount) && record.discount != null ? double(record.discount) : 0.0) / 100.0)`;
+export const LINE_AMOUNT_EXPRESSION = F`double(round((has(record.quantity) && record.quantity != null ? double(record.quantity) : 0.0) * (has(record.unit_price) && record.unit_price != null ? double(record.unit_price) : 0.0) * (1.0 - (has(record.discount) && record.discount != null ? double(record.discount) : 0.0) / 100.0) * 100.0)) / 100.0`;

@@ -188,7 +188,7 @@ const quoteTotalRollup: Hook = {
       if (!lines || lines.length === 0) continue;
 
       let subtotal = 0;
-      for (const l of lines) subtotal += num(l.quantity) * num(l.unit_price) * (1 - num(l.discount) / 100);
+      for (const l of lines) subtotal += Math.round(num(l.quantity) * num(l.unit_price) * (1 - num(l.discount) / 100) * 100) / 100; // each line to the cent, as its stored Total (hotcrm#2952)
       subtotal = Math.round(subtotal * 100) / 100;
 
       await api.object('crm_quote').update({ id: quoteId, subtotal }, { where: { id: quoteId } });
