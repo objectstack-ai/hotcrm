@@ -371,7 +371,7 @@ const quoteValidation: Hook = {
         const deal = dealId
           ? await (ctx.api as HookApi | undefined)?.object('crm_opportunity').findOne({
             where: { id: dealId },
-            fields: ['stage', 'amount', 'approval_status', 'status_change_approval_status', 'qualification_approval_status'],
+            fields: ['stage', 'amount', 'approved_amount', 'approval_status', 'status_change_approval_status', 'qualification_approval_status'],
           }).catch(() => null)
           : null;
         // Each hold is named by the field label and value the rep sees on the
@@ -381,18 +381,27 @@ const quoteValidation: Hook = {
         const LARGE_DEAL_AMOUNT = 100000;
         const large = deal ? Number(deal.amount) >= LARGE_DEAL_AMOUNT : false;
         const VALUE_LABELS: Record<string, string> = { not_required: 'Not Required', pending: 'Pending', rejected: 'Rejected' };
+        // #2944 (ruling Q1 = A): `approved` holds too once the amount is above
+        // the Approved Amount, as `opportunity_lifecycle` refuses that close-won.
+        // An unset Approved Amount is a deal approved before the field existed,
+        // whose approval covers the amount as it stands (the ruling's backfill).
+        const aboveGranted = !!deal && deal.approval_status === 'approved'
+          && typeof deal.approved_amount === 'number' && Number(deal.amount) > deal.approved_amount;
         const holds = (d: Record<string, unknown>, f: string): boolean => f === 'approval_status'
-          ? d[f] === 'pending' || (large && d[f] !== 'approved')
+          ? d[f] === 'pending' || (large && d[f] !== 'approved') || aboveGranted
           : d[f] === 'pending' || d[f] === 'rejected';
         const held = deal && !String(deal.stage).startsWith('closed_')
           ? [['approval_status', 'Approval Status'], ['status_change_approval_status', 'Status Change Approval'], ['qualification_approval_status', 'Qualification Approval']]
             .filter(([f]) => holds(deal, f))
-            .map(([f, label]) => `${label} is ${VALUE_LABELS[deal[f] as string] ?? VALUE_LABELS.not_required}`)
+            .map(([f, label]) => (f === 'approval_status' && aboveGranted
+              ? 'Amount is above the Approved Amount'
+              : `${label} is ${VALUE_LABELS[deal[f] as string] ?? VALUE_LABELS.not_required}`))
           : [];
         // A large deal no request holds (`not_required`, unset) is waiting on
         // nothing: what moves it on is a save of the deal, which sends it for
         // approval — so the sentence says that instead of "once granted".
-        const unsent = !!deal && large && (deal.approval_status == null || deal.approval_status === 'not_required');
+        // A deal raised above its Approved Amount is waiting on the same save.
+        const unsent = !!deal && ((large && (deal.approval_status == null || deal.approval_status === 'not_required')) || aboveGranted);
         // The quote has exactly one opportunity, so "its opportunity" names the
         // deal unambiguously — and ⛔ never by its record id.
         if (held.length > 0) {

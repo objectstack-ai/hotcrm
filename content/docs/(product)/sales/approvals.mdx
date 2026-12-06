@@ -55,7 +55,7 @@ The process uses **first-response** behavior — the first approver to respond a
 
 ### ✅ Approved (all required tiers)
 1. The opportunity is **unlocked**.
-2. `approval_status` is stamped **approved** and `approved_date` is set to today.
+2. `approval_status` is stamped **approved**, `approved_date` is set to today, and **Approved Amount** records the amount the approval was granted for.
 3. The owner hears it once in the app and once by email. The in-app notice is the platform's *"Request approved"*, which goes to whoever submitted the request, with the approver's comment; the email is HotCRM's *"Deal approved"*. When someone other than the owner sent the deal for approval, the owner gets HotCRM's *"Deal approved"* in the app as well, since the platform's notice went to that person.
 
 ### ❌ Rejected (at any tier)
@@ -70,6 +70,15 @@ The process uses **first-response** behavior — the first approver to respond a
 - As after a rejection, the next save sends the deal for approval again. A recalled deal cannot be closed won either, whichever status it went back to.
 - The rejection is captured in the approval request's history.
 
+## When the amount changes after approval
+
+An approval covers the amount it was granted for, and no more.
+
+- **The amount rises above the Approved Amount** — for instance the rep adds product lines after the approval: the save sends the deal for approval again, on the new amount. The deal goes back to *Pending* and is locked, and the tiers apply to the new amount: a deal approved at $260K by the Sales Manager alone and raised to $1.25M needs the Sales Manager and the Sales Director.
+- **The amount falls**: nothing happens. The deal stays approved, and the Approved Amount stays as the ceiling, so raising it again up to that amount needs no new approval.
+- **Quotes already sent** are left as they are. While the new request is pending, they cannot be accepted (the deal is locked); once it is approved, they can.
+- **Deals approved before this rule existed** take the amount they stand at as their Approved Amount, the next time they are saved.
+
 ## Closing a large deal won
 
 A deal of $100K or more is won only once it is approved. Moving it to *Closed Won* is refused unless its **Approval Status** is **Approved**, whatever else it says:
@@ -77,6 +86,8 @@ A deal of $100K or more is won only once it is approved. Moving it to *Closed Wo
 - **Pending**: the request is still open.
 - **Rejected**: an approver said no.
 - **Not Required**: no request holds the deal. That is the state after a recall, on a deal that was imported, or on a deal raised over the line in the same save that closes it.
+
+An **Approved** deal whose amount is above its **Approved Amount** is refused too (see [When the amount changes after approval](#when-the-amount-changes-after-approval)).
 
 The way forward is the same in every case: save the deal without closing it, which sends it for approval, then close it once approved. Accepting a quote closes its deal as won, so a quote on such a deal cannot be accepted either. Closing the deal as lost needs no approval.
 

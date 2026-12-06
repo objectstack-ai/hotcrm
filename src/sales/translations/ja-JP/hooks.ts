@@ -185,6 +185,9 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           large_unsent: {
             message: '{{amount}}以上の商談は、成立にする前に大口商談承認が必要です。承認ステータスは「承認不要」です。クローズせずに商談を保存して承認に回してください。承認後に成立にできます。',
           },
+          large_above_approved: {
+            message: 'この商談は{{approved}}で承認されましたが、現在の金額は{{value}}です。成立にする前に、大口商談承認を再度受ける必要があります。クローズせずに商談を保存して新しい金額を承認に回してください。承認後に成立にできます。',
+          },
           closed_won: {
             message: '商談{{name}}はクローズ済み（成立）です。説明と次のステップのみ編集できます。',
           },

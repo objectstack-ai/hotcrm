@@ -279,6 +279,7 @@ export const pipeline: Record<string, ObjectTranslationData> = {
         options: { not_required: '无需审批', pending: '审批中', approved: '已批准', rejected: '已驳回' },
       },
       approved_date: { label: '批准时间' },
+      approved_amount: { label: '批准金额' },
       win_reason: {
         help: '赢单原因。将商机关闭为"成交"时必填。',
         label: '赢单原因',

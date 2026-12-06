@@ -1,0 +1,283 @@
+// Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
+
+import { describe, it, expect, beforeAll, vi } from 'vitest';
+import type { VerifyStack } from '@objectstack/verify';
+import { hotcrmStack, signUpPerson, switchFlow, committedFile, type Person } from './helpers/verify-stack';
+
+/**
+ * An approved deal raised above its approved amount goes back for approval
+ * (hotcrm#2944, ruling Q1 = A, 2026-12-06).
+ *
+ * The card's reproduction: a 260,000 deal is approved by its Sales Manager
+ * alone (260,000 is not over the 500,000 director line). The rep then adds
+ * product lines, 4 × 50,000 and 14 × 75,000, and the rollup takes the deal to
+ * 1,250,000. Before this change nothing happened: the start condition of
+ * `opportunity_approval` admitted only `not_required`, unset and `rejected`,
+ * so the deal stayed `approved`, no request opened, no director ever signed,
+ * and the rep went on to close it won.
+ *
+ * Now `mark_approved` writes `approved_amount`, a rise above it re-enters the
+ * flow on the new amount (the director tier applies above 500,000), the
+ * close-won gate and the quote acceptance gate compare the amount with it, a
+ * decrease never re-enters, and a deal approved before the field existed
+ * takes its amount as it stood (the ruling's backfill), carried in on its next
+ * write. Quotes already sent are not voided; while the re-approval is pending,
+ * the existing lock refuses their acceptance.
+ */
+
+type Rec = Record<string, any>;
+
+let verify: VerifyStack;
+let rep: Person;
+let manager: Person;
+let director: Person;
+let accountId: string;
+let k = 0;
+
+beforeAll(async () => {
+  verify = await hotcrmStack();
+  rep = await signUpPerson(verify, 'rep@opportunity-reapprove-on-increase.test', {
+    name: 'Reapprove Rep', positions: ['crm_sales_rep'], permissionSets: ['sales_rep'],
+  });
+  manager = await signUpPerson(verify, 'manager@opportunity-reapprove-on-increase.test', {
+    name: 'Reapprove Manager', positions: ['crm_sales_manager'], permissionSets: ['sales_manager'],
+  });
+  director = await signUpPerson(verify, 'director@opportunity-reapprove-on-increase.test', {
+    name: 'Reapprove Director', positions: ['crm_sales_director'], permissionSets: ['sales_manager'],
+  });
+  const [account] = await verify.seed('crm_account', [{ name: 'Reapprove Co', owner_id: rep.id, approval_status: 'approved' }]);
+  accountId = String(account!.id);
+}, 180_000);
+
+const as = (p: Person) => ({ as: p.token });
+const stored = async (id: string): Promise<Rec> => (await verify.rows('crm_opportunity', { id }))[0]!;
+const requests = (id: string): Promise<Rec[]> => verify.rows('sys_approval_request', { object_name: 'crm_opportunity', record_id: id });
+const pending = async (id: string): Promise<Rec[]> => (await requests(id)).filter((r) => r.status === 'pending');
+const refusalOf = (p: Promise<unknown>): Promise<Rec | null> => p.then(() => null, (e: Rec) => e);
+/** The lock envelope: the platform's lock carries `statusCode`, the app's refusal `status`. */
+const expectLocked = (err: Rec | null): void => {
+  expect(err, 'the write went through').toBeTruthy();
+  expect([err!.code, err!.status ?? err!.statusCode]).toEqual(['RECORD_LOCKED', 409]);
+};
+/** The close-won gate's #2944 refusal, read off the sentence the console shows. */
+const expectAboveApproved = (err: Rec | null, approved: string): void => {
+  expectLocked(err);
+  expect(String(err!.userMessage ?? err!.message)).toContain(`approved for ${approved}`);
+};
+const settle = (): Promise<void> => new Promise((r) => setTimeout(r, 750));
+const slate = (request: Rec): string[] => {
+  const raw = request.pending_approvers;
+  if (Array.isArray(raw)) return raw.map(String);
+  return String(raw ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+};
+
+/** The deal's one pending request, once it has opened. */
+const pendingRequest = (id: string): Promise<Rec> => vi.waitFor(async () => {
+  const open = await pending(id);
+  expect(open, 'one pending request').toHaveLength(1);
+  expect((await stored(id)).approval_status).toBe('pending');
+  return open[0]!;
+}, { timeout: 15_000, interval: 100 });
+
+const decide = async (id: string, who: Person, verb: 'approve' | 'reject' | 'recall'): Promise<void> => {
+  const [open] = await pending(id);
+  expect(open, 'no pending request to act on').toBeTruthy();
+  const res = await verify.apiAs(who.token, 'POST', `/approvals/requests/${open!.id}/${verb}`, { comment: `${verb} by test.` });
+  expect(res.status, await res.clone().text()).toBe(200);
+  await settle();
+};
+
+const closeWon = (id: string, extra: Rec = {}): Promise<unknown> =>
+  verify.hooks.run('crm_opportunity', 'update', { id, stage: 'closed_won', win_reason: 'best_fit', ...extra }, as(rep));
+
+/** A rep's deal raised to 260,000 and approved by the manager alone. */
+const approvedAt260k = async (): Promise<string> => {
+  const [deal] = await verify.seed('crm_opportunity', [{
+    name: `Reapprove Deal ${++k}`, stage: 'proposal', amount: 42_000, close_date: '2030-06-30', crm_account: accountId, owner_id: rep.id,
+  }]);
+  const id = String(deal!.id);
+  await verify.hooks.run('crm_opportunity', 'update', { id, amount: 260_000 }, as(rep));
+  const request = await pendingRequest(id);
+  expect(slate(request)).toEqual([manager.id]);
+  await decide(id, manager, 'approve');
+  await vi.waitFor(async () => {
+    const row = await stored(id);
+    expect(row.approval_status).toBe('approved');
+    expect(row.approved_amount, 'the approval writes the amount it granted').toBe(260_000);
+  }, { timeout: 15_000, interval: 100 });
+  expect(await pending(id), 'no director step at 260,000').toHaveLength(0);
+  return id;
+};
+
+/** A product at `price` in the standard book. */
+const productAt = async (price: number): Promise<string> => {
+  const [product] = await verify.seed('crm_product', [{
+    name: `Reapprove Product ${++k}`, product_code: `RA-${k}`, is_active: true, list_price: price,
+  }]);
+  return String(product!.id);
+};
+
+describe('the card: 260,000 approved, lines take it to 1,250,000', () => {
+  it('resets the approval, requires the director, and refuses Closed Won until both approve', async () => {
+    const id = await approvedAt260k();
+    const fifty = await productAt(50_000);
+    const seventyFive = await productAt(75_000);
+
+    // 4 × 50,000: the rollup takes the deal to 200,000, under the approved 260,000.
+    await verify.hooks.run('crm_opportunity_line_item', 'insert', { crm_opportunity: id, crm_product: fifty, quantity: 4 }, as(rep));
+    await vi.waitFor(async () => expect((await stored(id)).amount).toBe(200_000), { timeout: 10_000, interval: 50 });
+    await settle();
+    expect(await pending(id), 'a decrease opens no request').toHaveLength(0);
+    expect((await stored(id)).approval_status).toBe('approved');
+    expect((await stored(id)).approved_amount, 'the approved amount stays as the ceiling').toBe(260_000);
+
+    // 14 × 75,000 more: 1,250,000.
+    await verify.hooks.run('crm_opportunity_line_item', 'insert', { crm_opportunity: id, crm_product: seventyFive, quantity: 14 }, as(rep));
+    await vi.waitFor(async () => expect((await stored(id)).amount).toBe(1_250_000), { timeout: 10_000, interval: 50 });
+    const request = await pendingRequest(id);
+    expect(slate(request), 'the new request starts at the manager').toEqual([manager.id]);
+    expect(await requests(id)).toHaveLength(2);
+
+    expectLocked(await refusalOf(closeWon(id)));
+
+    await decide(id, manager, 'approve');
+    const directorStep = await vi.waitFor(async () => {
+      const [open] = await pending(id);
+      expect(open, 'over 500,000 the director signs too').toBeTruthy();
+      expect(slate(open!)).toEqual([director.id]);
+      return open!;
+    }, { timeout: 15_000, interval: 100 });
+    expect(directorStep).toBeTruthy();
+    expect((await stored(id)).approval_status).toBe('pending');
+    expectLocked(await refusalOf(closeWon(id)));
+
+    await decide(id, director, 'approve');
+    await vi.waitFor(async () => {
+      const row = await stored(id);
+      expect(row.approval_status).toBe('approved');
+      expect(row.approved_amount).toBe(1_250_000);
+    }, { timeout: 15_000, interval: 100 });
+    expect(await refusalOf(closeWon(id)), 'approved for 1,250,000, it closes won').toBeNull();
+    expect((await stored(id)).stage).toBe('closed_won');
+  });
+});
+
+describe('the approved amount is a ceiling', () => {
+  it('a decrease, and a rise back up to the approved amount, open nothing; one more cent does', async () => {
+    const id = await approvedAt260k();
+    await verify.hooks.run('crm_opportunity', 'update', { id, amount: 180_000 }, as(rep));
+    await settle();
+    await verify.hooks.run('crm_opportunity', 'update', { id, amount: 260_000 }, as(rep));
+    await settle();
+    expect(await pending(id)).toHaveLength(0);
+    expect((await stored(id))).toMatchObject({ approval_status: 'approved', approved_amount: 260_000 });
+
+    await verify.hooks.run('crm_opportunity', 'update', { id, amount: 260_000.01 }, as(rep));
+    const request = await pendingRequest(id);
+    expect(slate(request)).toEqual([manager.id]);
+  });
+
+  it('a raise and Closed Won in the same save is refused, and nothing is stored', async () => {
+    const id = await approvedAt260k();
+    expectAboveApproved(await refusalOf(closeWon(id, { amount: 300_000 })), '260,000');
+    expect(await stored(id)).toMatchObject({ stage: 'proposal', amount: 260_000, approval_status: 'approved' });
+  });
+
+  it('a recalled re-approval goes back to Approved and still cannot close won above the approved amount', async () => {
+    const id = await approvedAt260k();
+    await verify.hooks.run('crm_opportunity', 'update', { id, amount: 300_000 }, as(rep));
+    await pendingRequest(id);
+    await decide(id, rep, 'recall');
+    await vi.waitFor(async () => expect((await stored(id)).approval_status).toBe('approved'), { timeout: 15_000, interval: 100 });
+    expect(await pending(id), 'the recall opens nothing').toHaveLength(0);
+    expectAboveApproved(await refusalOf(closeWon(id)), '260,000');
+  });
+});
+
+describe('backfill: a deal approved before the Approved Amount existed', () => {
+  /** Approved, with no Approved Amount: as every approved deal stood before #2944. A seed fires no flow. */
+  const legacyApproved = async (amount: number): Promise<string> => {
+    const [deal] = await verify.seed('crm_opportunity', [{
+      name: `Legacy Approved ${++k}`, stage: 'proposal', amount, close_date: '2030-06-30', crm_account: accountId, owner_id: rep.id,
+      approval_status: 'approved', approved_date: '2026-10-01T00:00:00.000Z',
+    }]);
+    const id = String(deal!.id);
+    expect((await stored(id)).approved_amount ?? null).toBeNull();
+    return id;
+  };
+
+  it('takes its current amount on its next write, and opens nothing', async () => {
+    const id = await legacyApproved(260_000);
+    await verify.hooks.run('crm_opportunity', 'update', { id, description: 'Touched.' }, as(rep));
+    await settle();
+    expect(await stored(id)).toMatchObject({ approval_status: 'approved', approved_amount: 260_000 });
+    expect(await pending(id)).toHaveLength(0);
+  });
+
+  it('a raise is the write that carries it, so the raise is sent for approval', async () => {
+    const id = await legacyApproved(260_000);
+    await verify.hooks.run('crm_opportunity', 'update', { id, amount: 1_250_000 }, as(rep));
+    await pendingRequest(id);
+    expect((await stored(id)).approved_amount, 'the amount as it stood before the raise').toBe(260_000);
+  });
+
+  it('closes won at the amount it was approved at', async () => {
+    const id = await legacyApproved(260_000);
+    expect(await refusalOf(closeWon(id))).toBeNull();
+    expect(await stored(id)).toMatchObject({ stage: 'closed_won', approved_amount: 260_000 });
+  });
+
+  it('a hand-typed Approved Amount is stripped (read-only)', async () => {
+    const id = await legacyApproved(260_000);
+    await verify.hooks.run('crm_opportunity', 'update', { id, approved_amount: 9_999_999, description: 'Typed.' }, as(rep));
+    expect((await stored(id)).approved_amount).toBe(260_000);
+  });
+});
+
+describe('quotes on a deal raised above its approved amount', () => {
+  const presentedOn = async (dealId: string): Promise<string> => {
+    const [contact] = await verify.seed('crm_contact', [{
+      first_name: 'Quinn', last_name: `Reapprove ${++k}`, email: `quinn${k}@opportunity-reapprove-on-increase.test`, crm_account: accountId, owner_id: rep.id,
+    }]);
+    const [quote] = await verify.seed('crm_quote', [{
+      name: `Reapprove Q-${k}`, status: 'presented', crm_account: accountId, crm_contact: contact!.id, crm_opportunity: dealId,
+      quote_date: '2026-12-01', expiration_date: '2030-12-31', owner_id: rep.id, signed_copy: await committedFile(verify, rep.id),
+    }]);
+    return String(quote!.id);
+  };
+  const quoteStatus = async (id: string): Promise<string> => (await verify.rows('crm_quote', { id }))[0]!.status;
+  const accept = (id: string): Promise<unknown> => verify.hooks.run('crm_quote', 'update', { id, status: 'accepted' }, as(rep));
+
+  it('a quote already presented is not voided; while the re-approval is pending its acceptance is refused', async () => {
+    const id = await approvedAt260k();
+    const quote = await presentedOn(id);
+    await verify.hooks.run('crm_opportunity', 'update', { id, amount: 1_250_000 }, as(rep));
+    await pendingRequest(id);
+    expect(await quoteStatus(quote), 'the presented quote is left as it was').toBe('presented');
+    const refusal = await refusalOf(accept(quote));
+    expectLocked(refusal);
+    expect(String(refusal!.message)).toContain('Approval Status is Pending');
+    expect(await quoteStatus(quote)).toBe('presented');
+  });
+
+  it('approved but above the approved amount (no request open): the acceptance is refused as the close-won is', async () => {
+    // The state a deal is left in when the Large Deal Approval is switched
+    // off: the raise opens no request, and both gates still hold.
+    const id = await approvedAt260k();
+    await switchFlow(verify, 'opportunity_approval', false);
+    try {
+      await verify.hooks.run('crm_opportunity', 'update', { id, amount: 300_000 }, as(rep));
+      await settle();
+    } finally {
+      await switchFlow(verify, 'opportunity_approval', true);
+    }
+    expect(await stored(id)).toMatchObject({ approval_status: 'approved', approved_amount: 260_000, amount: 300_000 });
+    expectAboveApproved(await refusalOf(closeWon(id)), '260,000');
+    const quote = await presentedOn(id);
+    const refusal = await refusalOf(accept(quote));
+    expectLocked(refusal);
+    expect(String(refusal!.message)).toContain('Amount is above the Approved Amount');
+    expect(String(refusal!.message)).toContain('Save the opportunity to send it for approval');
+    expect(await quoteStatus(quote)).toBe('presented');
+  });
+});
