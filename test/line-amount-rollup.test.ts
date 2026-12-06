@@ -105,6 +105,33 @@ describe('a quote line stores its amount, and the quote totals it (hotcrm#2952)'
     const { quote, a } = await draftQuote();
     const line = await insertAs('crm_quote_line_item', { crm_quote: quote.id, crm_product: a.id, quantity: 2, unit_price: 50_000, total_price: 1 });
     expect(Number((await stored('crm_quote_line_item', String(line.id))).total_price)).toBe(100_000);
+    // …nor on an update: the expression is computed again from the stored line.
+    await updateAs('crm_quote_line_item', { id: line.id, total_price: 7, description: 'Edited.' });
+    expect(Number((await stored('crm_quote_line_item', String(line.id))).total_price)).toBe(100_000);
+  });
+
+  it('each line is stored to the cent, and the 合计 equals the Subtotal: two lines of 1 × 10.01 at 50%', async () => {
+    // 5.005 each: to the cent, 5.01 each and 10.02 together. Summed before
+    // rounding, the two would be 10.01, a cent away from the table's 合计.
+    const { quote, a } = await draftQuote();
+    const lines = [
+      await insertAs('crm_quote_line_item', { crm_quote: quote.id, crm_product: a.id, quantity: 1, unit_price: 10.01, discount: 50 }),
+      await insertAs('crm_quote_line_item', { crm_quote: quote.id, crm_product: a.id, quantity: 1, unit_price: 10.01, discount: 50 }),
+    ];
+    for (const l of lines) expect(Number((await stored('crm_quote_line_item', String(l.id))).total_price)).toBe(5.01);
+    const q = await stored('crm_quote', quote.id);
+    expect(Number(q.line_items_total)).toBe(10.02);
+    expect(Number(q.subtotal)).toBe(10.02);
+  });
+
+  it('a person cannot write Line Items Total: the key is dropped from the write, and the roll-up keeps the lines\' sum', async () => {
+    const { quote, a } = await draftQuote();
+    await insertAs('crm_quote_line_item', { crm_quote: quote.id, crm_product: a.id, quantity: 2, unit_price: 50_000 });
+    // The write lands; the roll-up key in it is dropped.
+    await updateAs('crm_quote', { id: quote.id, line_items_total: 1, description: 'Edited.' });
+    const q = await stored('crm_quote', quote.id);
+    expect(q.description).toBe('Edited.');
+    expect(Number(q.line_items_total)).toBe(100_000);
   });
 });
 
@@ -116,6 +143,18 @@ describe('an opportunity line stores its amount, and the deal totals it as Pre-D
     const d = await stored('crm_opportunity', deal.id);
     expect(Number(d.pre_discount_amount)).toBe(1_250_000);
     expect(Number(d.amount)).toBe(1_250_000);
+  });
+
+  it('a person cannot write Pre-Discount Amount: the write is refused, and the roll-up keeps the lines\' sum', async () => {
+    const { deal, a } = await openDeal();
+    await insertAs('crm_opportunity_line_item', { crm_opportunity: deal.id, crm_product: a.id, quantity: 1, unit_price: 50_000 });
+    // A sales rep holds no edit on the field, so the write is refused whole.
+    const err = await updateAs('crm_opportunity', { id: deal.id, pre_discount_amount: 1, description: 'Edited.' }).then(() => null, (e: unknown) => e as Rec);
+    expect(err).toMatchObject({ code: 'PERMISSION_DENIED', status: 403 });
+    const d = await stored('crm_opportunity', deal.id);
+    expect(d.description ?? null).not.toBe('Edited.');
+    expect(Number(d.pre_discount_amount)).toBe(50_000);
+    expect(Number(d.amount)).toBe(50_000);
   });
 
   it('a discount edit recomputes the stored amount and the roll-up', async () => {

@@ -112,7 +112,7 @@ export const ACCOUNT_FIELDS = [
   'website',
 ];
 
-/** Line-item fields that price a hand-off. `total_price` is the formula total. */
+/** Line-item fields that price a hand-off. `total_price` is the line total, stored with the line since hotcrm#2952 (empty on a line saved before it until `os migrate stored-expressions` runs, `docs/MAINTENANCE.md` §3.7). */
 export const LINE_ITEM_FIELDS = [
   'id',
   'line_number',

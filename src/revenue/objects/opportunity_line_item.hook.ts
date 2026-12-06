@@ -254,7 +254,7 @@ const opportunityAmountRollup: Hook = {
       if (!lines || lines.length === 0) continue;
 
       let sum = 0;
-      for (const l of lines) sum += num(l.quantity) * num(l.unit_price) * (1 - num(l.discount) / 100);
+      for (const l of lines) sum += Math.round(num(l.quantity) * num(l.unit_price) * (1 - num(l.discount) / 100) * 100) / 100; // each line to the cent, as its stored Total (hotcrm#2952)
       sum = Math.round(sum * 100) / 100;
       if (sum > 0) {
         await api.object('crm_opportunity').update(
