@@ -385,7 +385,9 @@ const quoteValidation: Hook = {
         // the Approved Amount, as `opportunity_lifecycle` refuses that close-won.
         // An unset Approved Amount is a deal approved before the field existed,
         // whose approval covers the amount as it stands (the ruling's backfill).
-        const aboveGranted = !!deal && deal.approval_status === 'approved'
+        // Only at or over the line (`large`), as the close-won gate: under it
+        // no approval can be sent, so nothing would release the hold.
+        const aboveGranted = !!deal && large && deal.approval_status === 'approved'
           && typeof deal.approved_amount === 'number' && Number(deal.amount) > deal.approved_amount;
         const holds = (d: Record<string, unknown>, f: string): boolean => f === 'approval_status'
           ? d[f] === 'pending' || (large && d[f] !== 'approved') || aboveGranted

@@ -185,6 +185,9 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           large_unsent: {
             message: '金额达到 {{amount}} 及以上的商机需要通过大额商机审批才能设为成交，而它的审批状态是“无需审批”。请先保存商机（不要关闭）以提交审批，获批后即可设为成交。',
           },
+          bulk_raise_unrecorded: {
+            message: '这笔已批准商机的批准金额尚未记录，不能通过批量更新提高它的金额（{{value}}）。请在商机本身上修改；更高的金额会提交审批。',
+          },
           large_above_approved: {
             message: '这笔商机按 {{approved}} 获批，现在金额是 {{value}}，所以需要再次通过大额商机审批才能设为成交。请先保存商机（不要关闭），把新金额提交审批，获批后即可设为成交。',
           },

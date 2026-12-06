@@ -45,6 +45,9 @@ const opportunityValidationHook: Hook = {
         large_unsent: {
           message: 'A deal of {{amount}} or more needs Large Deal Approval before it can be Closed Won, and its Approval Status is {{status}}. Save the deal without closing it to send it for approval; it can be Closed Won once approved.',
         },
+        bulk_raise_unrecorded: {
+          message: "This approved deal's Amount ({{value}}) cannot be raised by a bulk update before its Approved Amount is recorded. Change it on the deal itself; a higher amount is sent for approval.",
+        },
         large_above_approved: {
           message: 'This deal was approved for {{approved}} and its Amount is now {{value}}, so it needs Large Deal Approval again before it can be Closed Won. Save the deal without closing it to send the new amount for approval; it can be Closed Won once approved.',
         },
@@ -258,14 +261,35 @@ const opportunityValidationHook: Hook = {
     // both read the carried value. `scripts/backfill-approved-amount.ts`
     // writes it at once on a self-hosted install. Any writer, a user or not:
     // a hook-written key is never stripped as readonly, and `approved_amount`
-    // is in APPROVAL_FIELDS, so a closed deal's freeze lets it land. Not on
-    // the predicate path (`ctx.dispatch.mode === 'per-row'`), which carries no
-    // reliable prior row, and never over a value the write itself carries
-    // (`mark_approved`'s).
-    if (event === 'beforeUpdate' && previous && ctx.dispatch?.mode !== 'per-row'
+    // is in APPROVAL_FIELDS, so a closed deal's freeze lets it land. Never
+    // over a value the write itself carries (`mark_approved`'s).
+    //
+    // ⚠️ Not on the predicate path (`ctx.dispatch.mode === 'per-row'`, an
+    // `update(…, { multi: true })`): every matched row shares ONE payload, so
+    // a value written from `ctx.previous` is not the row's own (ADR-0058
+    // Addendum II D3, see `forecast.hook.ts`). There the gates below would
+    // read an empty Approved Amount as "approved at whatever it now is", so
+    // the predicate path FAILS CLOSED instead: a bulk write that raises an
+    // approved deal with no Approved Amount yet is refused, any writer, and
+    // the deal is raised by itself (a per-record write), which carries the
+    // amount and sends the raise for approval. `ctx.previous` there is
+    // supplied for exactly this, a refusal.
+    const carryEmpty = event === 'beforeUpdate' && !!previous
       && previous.approval_status === 'approved' && previous.approved_amount == null
-      && !('approved_amount' in input) && typeof previous.amount === 'number') {
-      input.approved_amount = previous.amount;
+      && !('approved_amount' in input) && typeof previous.amount === 'number';
+    if (carryEmpty && ctx.dispatch?.mode === 'per-row') {
+      const raised = 'amount' in input && typeof input.amount === 'number' && input.amount > (previous!.amount as number);
+      if (raised) {
+        const fmt = (n: number): string => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        throw Object.assign(refuse(
+          `A bulk (multi: true) update may not raise the amount of an approved deal that has no approved_amount yet; amount ${previous!.amount} → ${input.amount}. Update the deal by its id.`,
+          'RECORD_LOCKED',
+          409,
+          `This approved deal's Amount (${fmt(previous!.amount as number)}) cannot be raised by a bulk update before its Approved Amount is recorded. Change it on the deal itself; a higher amount is sent for approval.`,
+        ), { reason: 'bulk_raise_unrecorded', params: { value: fmt(previous!.amount as number) } });
+      }
+    } else if (carryEmpty) {
+      input.approved_amount = previous!.amount;
     }
 
     // ─── Large Deal Approval: no close-won without it (#2334, #2350) ────
@@ -347,7 +371,12 @@ const opportunityValidationHook: Hook = {
       // ruling's backfill (the amount as it stands), carried in above.
       const grantedRaw = 'approved_amount' in input ? input.approved_amount : prior.approved_amount;
       const granted = typeof grantedRaw === 'number' ? grantedRaw : undefined;
-      const aboveGranted = verdict === 'approved' && granted !== undefined && dealAmount > granted;
+      // Only at or over the large-deal line, where the gate holds at all: a
+      // deal under it is never sent for approval, so refusing it here would
+      // leave it nothing to wait for (a legacy 80,000 approval raised to
+      // 95,000 closes as any deal under the line does).
+      const aboveGranted = verdict === 'approved' && granted !== undefined && dealAmount > granted
+        && dealAmount >= LARGE_DEAL_AMOUNT;
       const winning = input.stage === 'closed_won' && (creating || input.stage !== prior.stage);
       const positions = (ctx.session?.positions ?? []) as string[];
       const exempt = creating && positions.some((p) => ADMIN_IDENTITIES.includes(p));

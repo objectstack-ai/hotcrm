@@ -2,7 +2,7 @@
 
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
-import { hotcrmStack, signUpPerson, switchFlow, committedFile, type Person } from './helpers/verify-stack';
+import { hotcrmStack, signUpPerson, switchFlow, committedFile, predicateUpdate, systemInsert, type Person } from './helpers/verify-stack';
 
 /**
  * An approved deal raised above its approved amount goes back for approval
@@ -26,6 +26,15 @@ import { hotcrmStack, signUpPerson, switchFlow, committedFile, type Person } fro
  */
 
 type Rec = Record<string, any>;
+
+/**
+ * Each case waits on real approval runs: a request opening, one or two
+ * decisions, the rollup and the flow's own writes, each polled up to 15 s.
+ * Measured: the card's case takes about 3 s locally and passed the default
+ * 5 s budget there, but timed out at 5 s on a CI shard (#2956, shard 6). The
+ * budget is the sum of the waits a case can make, not padding.
+ */
+const CASE_BUDGET = 60_000;
 
 let verify: VerifyStack;
 let rep: Person;
@@ -159,7 +168,7 @@ describe('the card: 260,000 approved, lines take it to 1,250,000', () => {
     }, { timeout: 15_000, interval: 100 });
     expect(await refusalOf(closeWon(id)), 'approved for 1,250,000, it closes won').toBeNull();
     expect((await stored(id)).stage).toBe('closed_won');
-  });
+  }, CASE_BUDGET);
 });
 
 describe('the approved amount is a ceiling', () => {
@@ -175,13 +184,13 @@ describe('the approved amount is a ceiling', () => {
     await verify.hooks.run('crm_opportunity', 'update', { id, amount: 260_000.01 }, as(rep));
     const request = await pendingRequest(id);
     expect(slate(request)).toEqual([manager.id]);
-  });
+  }, CASE_BUDGET);
 
   it('a raise and Closed Won in the same save is refused, and nothing is stored', async () => {
     const id = await approvedAt260k();
     expectAboveApproved(await refusalOf(closeWon(id, { amount: 300_000 })), '260,000');
     expect(await stored(id)).toMatchObject({ stage: 'proposal', amount: 260_000, approval_status: 'approved' });
-  });
+  }, CASE_BUDGET);
 
   it('a recalled re-approval goes back to Approved and still cannot close won above the approved amount', async () => {
     const id = await approvedAt260k();
@@ -191,7 +200,7 @@ describe('the approved amount is a ceiling', () => {
     await vi.waitFor(async () => expect((await stored(id)).approval_status).toBe('approved'), { timeout: 15_000, interval: 100 });
     expect(await pending(id), 'the recall opens nothing').toHaveLength(0);
     expectAboveApproved(await refusalOf(closeWon(id)), '260,000');
-  });
+  }, CASE_BUDGET);
 });
 
 describe('backfill: a deal approved before the Approved Amount existed', () => {
@@ -212,26 +221,26 @@ describe('backfill: a deal approved before the Approved Amount existed', () => {
     await settle();
     expect(await stored(id)).toMatchObject({ approval_status: 'approved', approved_amount: 260_000 });
     expect(await pending(id)).toHaveLength(0);
-  });
+  }, CASE_BUDGET);
 
   it('a raise is the write that carries it, so the raise is sent for approval', async () => {
     const id = await legacyApproved(260_000);
     await verify.hooks.run('crm_opportunity', 'update', { id, amount: 1_250_000 }, as(rep));
     await pendingRequest(id);
     expect((await stored(id)).approved_amount, 'the amount as it stood before the raise').toBe(260_000);
-  });
+  }, CASE_BUDGET);
 
   it('closes won at the amount it was approved at', async () => {
     const id = await legacyApproved(260_000);
     expect(await refusalOf(closeWon(id))).toBeNull();
     expect(await stored(id)).toMatchObject({ stage: 'closed_won', approved_amount: 260_000 });
-  });
+  }, CASE_BUDGET);
 
   it('a hand-typed Approved Amount is stripped (read-only)', async () => {
     const id = await legacyApproved(260_000);
     await verify.hooks.run('crm_opportunity', 'update', { id, approved_amount: 9_999_999, description: 'Typed.' }, as(rep));
     expect((await stored(id)).approved_amount).toBe(260_000);
-  });
+  }, CASE_BUDGET);
 });
 
 describe('quotes on a deal raised above its approved amount', () => {
@@ -258,7 +267,7 @@ describe('quotes on a deal raised above its approved amount', () => {
     expectLocked(refusal);
     expect(String(refusal!.message)).toContain('Approval Status is Pending');
     expect(await quoteStatus(quote)).toBe('presented');
-  });
+  }, CASE_BUDGET);
 
   it('approved but above the approved amount (no request open): the acceptance is refused as the close-won is', async () => {
     // The state a deal is left in when the Large Deal Approval is switched
@@ -279,5 +288,82 @@ describe('quotes on a deal raised above its approved amount', () => {
     expect(String(refusal!.message)).toContain('Amount is above the Approved Amount');
     expect(String(refusal!.message)).toContain('Save the opportunity to send it for approval');
     expect(await quoteStatus(quote)).toBe('presented');
-  });
+  }, CASE_BUDGET);
+});
+
+describe('under the large-deal line, and on the bulk path (review of #2956)', () => {
+  /** Approved with no Approved Amount, as every approved deal stood before #2944. A seed fires no flow. */
+  const legacy = async (amount: number): Promise<string> => {
+    const [deal] = await verify.seed('crm_opportunity', [{
+      name: `Legacy Deal ${++k}`, stage: 'proposal', amount, close_date: '2030-06-30', crm_account: accountId, owner_id: rep.id,
+      approval_status: 'approved', approved_date: '2026-10-01T00:00:00.000Z',
+    }]);
+    return String(deal!.id);
+  };
+
+  it('a legacy 80,000 approval raised to 95,000 opens nothing and still closes won: under the line no approval can be sent', async () => {
+    const id = await legacy(80_000);
+    await verify.hooks.run('crm_opportunity', 'update', { id, amount: 95_000 }, as(rep));
+    await settle();
+    expect(await stored(id)).toMatchObject({ approval_status: 'approved', approved_amount: 80_000, amount: 95_000 });
+    expect(await pending(id), 'under the line the flow never enters').toHaveLength(0);
+    expect(await refusalOf(closeWon(id)), 'refusing it would leave the deal nothing to wait for').toBeNull();
+    expect((await stored(id)).stage).toBe('closed_won');
+  }, CASE_BUDGET);
+
+  it('…and a quote on such a deal is accepted', async () => {
+    const id = await legacy(80_000);
+    await verify.hooks.run('crm_opportunity', 'update', { id, amount: 95_000 }, as(rep));
+    await settle();
+    const [contact] = await verify.seed('crm_contact', [{
+      first_name: 'Una', last_name: `Under ${++k}`, email: `una${k}@opportunity-reapprove-on-increase.test`, crm_account: accountId, owner_id: rep.id,
+    }]);
+    const [quote] = await verify.seed('crm_quote', [{
+      name: `Under Q-${k}`, status: 'presented', crm_account: accountId, crm_contact: contact!.id, crm_opportunity: id,
+      quote_date: '2026-12-01', expiration_date: '2030-12-31', owner_id: rep.id, signed_copy: await committedFile(verify, rep.id),
+    }]);
+    expect(await refusalOf(verify.hooks.run('crm_quote', 'update', { id: quote!.id, status: 'accepted' }, as(rep)))).toBeNull();
+  }, CASE_BUDGET);
+
+  it('a bulk (multi: true) raise of an approved deal with no Approved Amount is refused, and nothing is stored', async () => {
+    const id = await legacy(260_000);
+    const twin = await legacy(270_000);
+    // Two rows, so the engine takes the predicate path (`dispatch.mode: 'per-row'`).
+    const refusal = await refusalOf(predicateUpdate(verify, 'crm_opportunity', { amount: 1_250_000 }, { id: { $in: [id, twin] } }, rep.token));
+    expectLocked(refusal);
+    expect(String(refusal!.userMessage ?? refusal!.message)).toContain('cannot be raised by a bulk update');
+    for (const [row, amount] of [[id, 260_000], [twin, 270_000]] as const) {
+      expect(await stored(row)).toMatchObject({ amount, approval_status: 'approved' });
+      expect((await stored(row)).approved_amount ?? null).toBeNull();
+    }
+    // Raised by itself, the same deal is carried and sent for approval.
+    await verify.hooks.run('crm_opportunity', 'update', { id, amount: 1_250_000 }, as(rep));
+    await pendingRequest(id);
+    expect((await stored(id)).approved_amount).toBe(260_000);
+  }, CASE_BUDGET);
+
+  it('a bulk write that does not raise the amount is let through', async () => {
+    const id = await legacy(260_000);
+    const twin = await legacy(270_000);
+    const both = { id: { $in: [id, twin] } };
+    expect(await refusalOf(predicateUpdate(verify, 'crm_opportunity', { description: 'Bulk note.' }, both, rep.token))).toBeNull();
+    expect(await refusalOf(predicateUpdate(verify, 'crm_opportunity', { amount: 200_000 }, both, rep.token))).toBeNull();
+    expect((await stored(id)).amount).toBe(200_000);
+    expect((await stored(twin)).amount).toBe(200_000);
+  }, CASE_BUDGET);
+
+  it('a SYSTEM line write that raises an approved deal sends it for approval, with no submitter recorded', async () => {
+    const id = await approvedAt260k();
+    const product = await productAt(500_000);
+    await systemInsert(verify, 'crm_opportunity_line_item', { crm_opportunity: id, crm_product: product, quantity: 1 });
+    await vi.waitFor(async () => expect((await stored(id)).amount).toBe(500_000), { timeout: 10_000, interval: 50 });
+    const request = await pendingRequest(id);
+    // Measured on 19.0.0-next.5: a write with no user records no submitter,
+    // so `excludeSubmitter` leaves nobody out and the manager decides it.
+    expect(request.submitter_id ?? null, 'a system write has no submitter').toBeNull();
+    expect(slate(request)).toEqual([manager.id]);
+    await decide(id, manager, 'approve');
+    await vi.waitFor(async () => expect(await stored(id)).toMatchObject({ approval_status: 'approved', approved_amount: 500_000 }),
+      { timeout: 15_000, interval: 100 });
+  }, CASE_BUDGET);
 });

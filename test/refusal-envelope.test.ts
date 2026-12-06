@@ -223,11 +223,12 @@ describe('every refusal names a code the platform will echo (#1075)', () => {
     // added `sales_order_contract_link`'s refusal of a person linking an
     // order to a contract other than an Activated multi-order contract of
     // its account; 117 until #2944 added `opportunity_lifecycle`'s refusal of
-    // a close-won above the deal's Approved Amount.
+    // a close-won above the deal's Approved Amount; 118 until its review added
+    // the refusal of a bulk raise of an approved deal with no Approved Amount.
     // The number is hand-maintained on purpose: a new refusal has to be a
     // deliberate edit here, so a guard that quietly stopped being swept cannot
     // hide behind a count that follows it.
-    expect(sites).toHaveLength(118);
+    expect(sites).toHaveLength(119);
   });
 
   it('uses only members of the platform ErrorCode enum', () => {

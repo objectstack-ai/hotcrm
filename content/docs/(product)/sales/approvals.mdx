@@ -77,7 +77,8 @@ An approval covers the amount it was granted for, and no more.
 - **The amount rises above the Approved Amount** — for instance the rep adds product lines after the approval: the save sends the deal for approval again, on the new amount. The deal goes back to *Pending* and is locked, and the tiers apply to the new amount: a deal approved at $260K by the Sales Manager alone and raised to $1.25M needs the Sales Manager and the Sales Director.
 - **The amount falls**: nothing happens. The deal stays approved, and the Approved Amount stays as the ceiling, so raising it again up to that amount needs no new approval.
 - **Quotes already sent** are left as they are. While the new request is pending, they cannot be accepted (the deal is locked); once it is approved, they can.
-- **Deals approved before this rule existed** take the amount they stand at as their Approved Amount, the next time they are saved.
+- **Deals approved before this rule existed** take the amount they stand at as their Approved Amount, the next time they are saved. Until then a bulk update cannot raise their amount: raise it on the deal itself.
+- **Under $100K** the rule does not apply: such a deal is never sent for approval, so it can be won at any amount under the line.
 
 ## Closing a large deal won
 

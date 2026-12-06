@@ -114,7 +114,9 @@ needs the director too; until then it is locked and cannot be won. A lower
 amount needs nothing, and the Approved Amount stays as the ceiling. Quotes
 already sent stay as they are and can be accepted once the new approval is
 granted. A deal approved before the Approved Amount existed takes its amount
-as it stands the next time it is saved.
+as it stands the next time it is saved; until then a bulk update cannot raise
+its amount. Under the approval threshold the rule does not apply, since such a
+deal is never sent for approval.
 
 **A large deal is won only once it is approved.** Moving it to
 **Closed Won** is refused unless its **Approval Status** is **Approved** —

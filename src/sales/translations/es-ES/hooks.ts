@@ -185,6 +185,9 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           large_unsent: {
             message: 'Una oportunidad de {{amount}} o más necesita la Aprobación de Grandes Oportunidades antes de poder marcarse como Cerrada Ganada, y su Estado de Aprobación es No Requerida. Guarde la oportunidad sin cerrarla para enviarla a aprobación; podrá marcarse como Cerrada Ganada una vez aprobada.',
           },
+          bulk_raise_unrecorded: {
+            message: 'El Monto de esta oportunidad aprobada ({{value}}) no puede aumentarse con una actualización masiva antes de que se registre su Monto Aprobado. Cámbielo en la propia oportunidad; un monto mayor se envía a aprobación.',
+          },
           large_above_approved: {
             message: 'Esta oportunidad se aprobó por {{approved}} y su Monto es ahora {{value}}, así que necesita de nuevo la Aprobación de Grandes Oportunidades antes de poder marcarse como Cerrada Ganada. Guarde la oportunidad sin cerrarla para enviar el nuevo monto a aprobación; podrá marcarse como Cerrada Ganada una vez aprobada.',
           },
