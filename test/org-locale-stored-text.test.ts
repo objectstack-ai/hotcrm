@@ -8,6 +8,7 @@ import { ServiceTranslations } from '../src/service/translations';
 import { RevenueTranslations } from '../src/revenue/translations';
 import {
   bootOptions, signUpPerson, switchFlow, systemUpdate, runScheduledFlow, settleNotificationDeliveries, committedFile, notificationsTo,
+  draftContractFromOrder,
   type Person,
 } from './helpers/verify-stack';
 
@@ -383,7 +384,7 @@ describe.each([
         await switchFlow(verify, 'quote_accepted_contract_draft', true);
       }
       const order = await waitForRow('crm_sales_order', { crm_quote: id });
-      const run = await verify.flows.run('sales_order_draft_contract', { recordId: order.id, objectName: 'crm_sales_order' }, { as: rep.token }) as Rec;
+      const run = await draftContractFromOrder(verify, order.id, rep.token) as Rec;
       expect(run.status, JSON.stringify(run.error ?? run.status)).toBe('paused');
       const contract = await waitForRow('crm_contract', { crm_account: acct });
       expect(contract.description).toBe(expected('draftedFromOrder', { order: `${order.order_number} - ${order.name}` }));

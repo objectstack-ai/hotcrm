@@ -74,13 +74,15 @@ contract, so upload the copy first.
 ## Order contracts, multi-order contracts and other
 
 A contract's **Contract Form** says where its value comes from. **Draft
-Contract** on an order makes an **order contract**: its value is the order's
-total, tax included, and while the contract is a draft it follows the order —
-change the order and the contract's value changes with it. Nobody types an
-order contract's value. A contract you create by hand is a **multi-order
-contract** (one contract can carry several orders, and its value, typed by
-hand, is the cap) or **Other** (no
-amount, such as an NDA); you choose while it is a draft.
+Contract** on an order asks which form to draft. An **order contract**: its
+value is the order's total, tax included, and while the contract is a draft it
+follows the order — change the order and the contract's value changes with it.
+Nobody types an order contract's value. A **multi-order contract** (one
+contract can carry several orders, and its value, typed by hand, is the cap):
+drafted from an order, its value starts at that order's total, the order is
+placed under it, and the order is its **Source Order**. A contract you create
+by hand is a multi-order contract or **Other** (no amount, such as an NDA); you
+choose while it is a draft.
 
 Once an order contract is activated, its value stays as signed. If the order
 changes afterwards, the contract shows **Differs from the Order Amount**.

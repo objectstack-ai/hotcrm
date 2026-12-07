@@ -1,8 +1,9 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
-import { P, cel, tmpl } from '@objectstack/spec';
+import { P, cel, expression, tmpl } from '@objectstack/spec';
 import type * as Automation from '@objectstack/spec/automation';
 import { contractDraftGraph } from './_contract-draft';
+import { Contract } from '../objects/contract.object';
 type Flow = Automation.Flow;
 
 /**
@@ -12,10 +13,11 @@ type Flow = Automation.Flow;
  * An accepted quote no longer drafts a contract by itself: a product sale
  * needs none. Where the sale does need one (a subscription, project services),
  * the rep opens the order and runs Draft Contract (`draft_contract`,
- * `../actions/sales_order.actions.ts`). It drafts the contract the automatic
- * draft drafts — the same type, term, defaults and field values, built by the
- * same definition (`./_contract-draft.ts`) — from the order, at the order's
- * total, and names it on the order. The button is offered only while the
+ * `../actions/sales_order.actions.ts`), chooses its form (hotcrm#2961, below),
+ * and it drafts the contract the automatic draft drafts — the same type,
+ * term, defaults and field values, built by the same definition
+ * (`./_contract-draft.ts`) — from the order, at the order's total, and names
+ * it on the order. The button is offered only while the
  * order names no contract; an order placed under an existing framework
  * contract just names that one, and is never offered a second. A cancelled
  * order is not offered it either (hotcrm#2756): its sale is off, and a
@@ -33,7 +35,9 @@ type Flow = Automation.Flow;
  * started by no other door (objectstack#22310): only a parent's `subflow`
  * node reaches it, and this parent hands it the order it just read.
  *
- * The callee also names the contract on the order, in the same elevated run.
+ * The callee also names the contract on the order, in the same elevated run —
+ * for a multi-order contract too, whose order link a person could not make
+ * while the contract is a Draft (hotcrm#2917 judges a person's link only).
  * A flow carries no transaction (ADR-0077): drafted by the system and linked
  * by the person, a person who can read the order but not edit it would leave
  * a contract no order names. The action is offered only to a person who may
@@ -52,18 +56,77 @@ type Flow = Automation.Flow;
  * Only Cancelled is refused by status. Draft, Confirmed and Completed orders
  * all draft, as before.
  *
- * The action asks before the run starts (hotcrm#2914), so nothing reaches
- * this flow unconfirmed. Afterwards the run pauses on a result screen that
- * says the contract was CREATED and is saved — closing it undoes nothing —
- * with an Open Contract link to it, and the person is also told by
+ * ## The form is asked first, and that screen is the confirmation (hotcrm#2961)
+ *
+ * A first order often comes before a contract the parties already know more
+ * orders will follow. So the run, once the order passes the refusals, pauses
+ * on `choose_form`: Order Contract (the default, exactly the draft this flow
+ * always made) or Multi-Order Contract (`contract_form: 'framework'`, the
+ * same draft, its value this order's total as a starting cap a person may
+ * change). The screen says where the amount comes from, so it replaces the
+ * action's `confirmText` (hotcrm#2914): one dialog, not two. Nothing is
+ * written before it is submitted; its Cancel, or closing it, leaves a paused
+ * run that wrote nothing.
+ *
+ * The screen can stay open while another person drafts the order's contract
+ * or cancels the order, so the order is read again after it (`reread_order`,
+ * as the person) and judged by the same four refusals (`REFUSE` below) before
+ * the write: one set of conditions, two decisions. Both are `decision` nodes,
+ * not conditionals off the reads, because a screen is among their targets
+ * (the objectstack#38970 parse rule, see
+ * `src/revenue/flows/quote-generation.flow.ts` `check_copied`).
+ *
+ * Afterwards the run pauses on a result screen, one per form, that says the
+ * contract was CREATED and is saved — closing it undoes nothing — with an
+ * Open Contract link to it, and the person is also told by
  * `contract_drafted_notice`, as for every drafted contract. The screen's one
  * button is the platform's fixed finish button: a screen node names no
  * buttons, so the link carries the open-the-contract step.
  */
+
+// The order as read, every field read led by its own `has()` (a raw row is
+// sparse). `get_order` and `reread_order` both bind `orderRecord` — the row,
+// or `null` — on every path into the decisions that read these.
+const FOUND = 'has(vars.orderRecord) && vars.orderRecord != null';
+const CANCELLED = 'has(vars.orderRecord.status) && vars.orderRecord.status == "cancelled"';
+const HAS_CONTRACT = 'has(vars.orderRecord.crm_contract) && vars.orderRecord.crm_contract != null && vars.orderRecord.crm_contract != ""';
+const HAS_CONTACT = 'has(vars.orderRecord.crm_contact) && vars.orderRecord.crm_contact != null && vars.orderRecord.crm_contact != ""';
+
+/**
+ * The four refusals and the way on, as complementary conditionals off
+ * `decision` — exactly one holds: missing, else cancelled, else already under
+ * a contract, else without a contact, else `next`.
+ */
+const REFUSE = (decision: string, prefix: string, next: string): Flow['edges'] => [
+  { id: `${prefix}1`, source: decision, target: 'refuse_missing', type: 'conditional', condition: P`vars.orderRecord == null`, label: 'Not found' },
+  { id: `${prefix}2`, source: decision, target: 'refuse_cancelled', type: 'conditional', label: 'Cancelled', condition: expression(`${FOUND} && ${CANCELLED}`, 'cel') },
+  {
+    id: `${prefix}3`, source: decision, target: 'refuse_has_contract', type: 'conditional', label: 'Has a contract',
+    condition: expression(`${FOUND} && !(${CANCELLED}) && ${HAS_CONTRACT}`, 'cel'),
+  },
+  {
+    id: `${prefix}4`, source: decision, target: 'refuse_no_contact', type: 'conditional', label: 'No contact',
+    condition: expression(`${FOUND} && !(${CANCELLED}) && !(${HAS_CONTRACT}) && !(${HAS_CONTACT})`, 'cel'),
+  },
+  {
+    id: `${prefix}5`, source: decision, target: next, type: 'conditional', label: 'Draft',
+    condition: expression(`${FOUND} && !(${CANCELLED}) && !(${HAS_CONTRACT}) && ${HAS_CONTACT}`, 'cel'),
+  },
+];
+
+/**
+ * The two forms Draft Contract offers: `crm_contract.contract_form`'s own
+ * options, read off the object (#490), less Other — a contract with no
+ * amount is no order's contract.
+ */
+const FORM_OPTIONS = Contract.fields.contract_form.options!
+  .filter(({ value }) => value === 'order' || value === 'framework')
+  .map(({ label, value }) => ({ label, value }));
+
 export const SalesOrderDraftContractFlow: Flow = {
   name: 'sales_order_draft_contract',
   label: 'Draft Contract from Order',
-  description: "Draft the order's contract — an order contract at the order's total, a 12-month subscription for a sales manager or an administrator to complete — and name it on the order.",
+  description: "Draft the order's contract — an order contract at the order's total, or a multi-order contract starting at it; a 12-month subscription for a sales manager or an administrator to complete — and name it on the order.",
   type: 'screen',
   status: 'active',
   runAs: 'user',
@@ -71,6 +134,9 @@ export const SalesOrderDraftContractFlow: Flow = {
     // MUST be `recordId` — the console's flow-action trigger seeds only that
     // name ({ recordId, objectName }).
     { name: 'recordId', type: 'text', isInput: true, isOutput: false },
+    // The form chosen on `choose_form`: `order` or `framework`. Declared
+    // with a default, so it is bound on every path to `check_form`.
+    { name: 'contractForm', type: 'text', isInput: true, isOutput: false, defaultValue: 'order' },
   ],
   nodes: [
     { id: 'start', type: 'start', label: 'Start', config: { objectName: 'crm_sales_order' } },
@@ -79,6 +145,7 @@ export const SalesOrderDraftContractFlow: Flow = {
       id: 'get_order', type: 'get_record', label: 'Get Order',
       config: { objectName: 'crm_sales_order', filter: { id: cel`recordId` }, outputVariable: 'orderRecord' },
     },
+    { id: 'check_order', type: 'decision', label: 'Order Can Take a Contract?' },
     {
       id: 'refuse_missing', type: 'end', label: 'Order Not Found',
       config: { outcome: 'refused', message: 'This order no longer exists, or you cannot open it. No contract was drafted.' },
@@ -96,14 +163,34 @@ export const SalesOrderDraftContractFlow: Flow = {
       config: { outcome: 'refused', message: 'A contract names its primary contact: add a contact to the order first. No contract was drafted.' },
     },
     {
+      // The question, and the confirmation (hotcrm#2914, hotcrm#2961).
+      // Translated as `screens.choose_form` in the packs.
+      id: 'choose_form', type: 'screen', label: 'Choose the Contract Form',
+      config: {
+        title: 'Draft Contract',
+        description: "Draft a contract from order {{ orderRecord.order_number }}. Order Contract: covers this order only, and its value is the order total. Multi-Order Contract: later orders of the same account can also go under it once it is activated; its value starts at this order's total and is the cap, which can be changed.",
+        fields: [
+          { name: 'contractForm', label: 'Contract Form', type: 'select', required: true, defaultValue: 'order', options: FORM_OPTIONS },
+        ],
+      },
+    },
+    {
+      // Again, as the person, after the screen: see "The form is asked first".
+      id: 'reread_order', type: 'get_record', label: 'Get Order Again',
+      config: { objectName: 'crm_sales_order', filter: { id: cel`recordId` }, outputVariable: 'orderRecord' },
+    },
+    { id: 'recheck_order', type: 'decision', label: 'Order Can Still Take a Contract?' },
+    {
       id: 'draft', type: 'subflow', label: 'Draft the Contract',
       config: {
         flowName: 'sales_order_draft_contract_write',
-        // ⛔ Only ever the order this run just read as the person.
-        input: { orderId: cel`orderRecord.id` },
+        // ⛔ Only ever the order this run just read as the person, and the
+        // form the person chose.
+        input: { orderId: cel`orderRecord.id`, contractForm: cel`contractForm` },
         outputVariable: 'drafted',
       },
     },
+    { id: 'check_form', type: 'decision', label: 'Which Form?' },
     {
       id: 'result', type: 'screen', label: 'Contract Created',
       config: {
@@ -114,39 +201,33 @@ export const SalesOrderDraftContractFlow: Flow = {
         ],
       },
     },
+    {
+      // Translated as `screens.result_framework` in the packs.
+      id: 'result_framework', type: 'screen', label: 'Multi-Order Contract Created',
+      config: {
+        title: 'Multi-Order Contract Created',
+        description: "A draft multi-order contract was created from order {{ orderRecord.order_number }}, and this order is placed under it. It is saved: closing this window does not undo it. Its value starts at this order's total. A sales manager or an administrator completes the term and the dates, sets the value to the agreed cap, and activates it; later orders of the same account can then be linked to this contract.",
+        fields: [
+          { name: 'contractLink', label: 'Open Contract', type: 'record_link', reference: 'crm_contract', defaultValue: cel`drafted.contractId` },
+        ],
+      },
+    },
     { id: 'end', type: 'end', label: 'End' },
   ],
   edges: [
     { id: 'e1', source: 'start', target: 'get_order', type: 'default' },
-    // Complementary conditionals off the read, exactly one of which holds:
-    // missing, else cancelled, else already under a contract, else without a
-    // contact, else draft. `get_order` binds the row or `null` on every path;
-    // each field read is led by `has(vars.orderRecord)` and its own `has()` (a
-    // raw row is sparse).
-    { id: 'e2', source: 'get_order', target: 'refuse_missing', type: 'conditional', condition: P`vars.orderRecord == null`, label: 'Not found' },
-    {
-      id: 'e3', source: 'get_order', target: 'refuse_cancelled', type: 'conditional', label: 'Cancelled',
-      condition: P`has(vars.orderRecord) && vars.orderRecord != null && has(vars.orderRecord.status) && vars.orderRecord.status == "cancelled"`,
-    },
-    {
-      id: 'e4', source: 'get_order', target: 'refuse_has_contract', type: 'conditional', label: 'Has a contract',
-      condition: P`has(vars.orderRecord) && vars.orderRecord != null && !(has(vars.orderRecord.status) && vars.orderRecord.status == "cancelled")
-        && has(vars.orderRecord.crm_contract) && vars.orderRecord.crm_contract != null && vars.orderRecord.crm_contract != ""`,
-    },
-    {
-      id: 'e5', source: 'get_order', target: 'refuse_no_contact', type: 'conditional', label: 'No contact',
-      condition: P`has(vars.orderRecord) && vars.orderRecord != null && !(has(vars.orderRecord.status) && vars.orderRecord.status == "cancelled")
-        && !(has(vars.orderRecord.crm_contract) && vars.orderRecord.crm_contract != null && vars.orderRecord.crm_contract != "")
-        && !(has(vars.orderRecord.crm_contact) && vars.orderRecord.crm_contact != null && vars.orderRecord.crm_contact != "")`,
-    },
-    {
-      id: 'e6', source: 'get_order', target: 'draft', type: 'conditional', label: 'Draft',
-      condition: P`has(vars.orderRecord) && vars.orderRecord != null && !(has(vars.orderRecord.status) && vars.orderRecord.status == "cancelled")
-        && !(has(vars.orderRecord.crm_contract) && vars.orderRecord.crm_contract != null && vars.orderRecord.crm_contract != "")
-        && has(vars.orderRecord.crm_contact) && vars.orderRecord.crm_contact != null && vars.orderRecord.crm_contact != ""`,
-    },
-    { id: 'e7', source: 'draft', target: 'result', type: 'default' },
-    { id: 'e8', source: 'result', target: 'end', type: 'default' },
+    { id: 'e2', source: 'get_order', target: 'check_order', type: 'default' },
+    ...REFUSE('check_order', 'e3_', 'choose_form'),
+    { id: 'e4', source: 'choose_form', target: 'reread_order', type: 'default' },
+    { id: 'e5', source: 'reread_order', target: 'recheck_order', type: 'default' },
+    ...REFUSE('recheck_order', 'e6_', 'draft'),
+    { id: 'e7', source: 'draft', target: 'check_form', type: 'default' },
+    // `contractForm` is bound by its declared default and the screen's
+    // answer; anything but `framework` drafted an order contract.
+    { id: 'e8', source: 'check_form', target: 'result_framework', type: 'conditional', condition: P`vars.contractForm == "framework"`, label: 'Multi-Order Contract' },
+    { id: 'e9', source: 'check_form', target: 'result', type: 'conditional', condition: P`vars.contractForm != "framework"`, label: 'Order Contract' },
+    { id: 'e10', source: 'result', target: 'end', type: 'default' },
+    { id: 'e11', source: 'result_framework', target: 'end', type: 'default' },
   ],
 };
 
@@ -183,13 +264,18 @@ const SHARED_DRAFT = contractDraftGraph({
 }, { from: 'label_order', to: 'link_order', firstEdge: 2, outputVariable: 'contract' });
 
 /**
- * The order's draft is an ORDER CONTRACT (hotcrm#2804): its form says so and
- * it names the order it came from, so its value follows that order while it
- * is a draft (`contract_form_and_change`, `../objects/contract.hook.ts`). Added
- * here, onto the shared draft's inserts, and not in `./_contract-draft.ts`:
- * the accepted quote's automatic draft builds the same inserts and has no
- * order to name, so it stays a framework contract, the form's default. Both
- * keys ride the elevated insert: a person may write neither.
+ * The order's draft is an ORDER CONTRACT (hotcrm#2804) unless the person
+ * chose Multi-Order Contract (hotcrm#2961): its form says which, and either
+ * way it names the order it came from (`crm_sales_order`, so the origin stays
+ * traceable; the order page's Contracts tab lists it). An order contract's
+ * value follows that order while it is a draft (`contract_form_and_change`,
+ * `../objects/contract.hook.ts`); a multi-order contract's value is a typed
+ * cap, which only starts at the order's total, and the hook leaves it alone.
+ * Added here, onto the shared draft's inserts, and not in
+ * `./_contract-draft.ts`: the accepted quote's automatic draft builds the
+ * same inserts and has no order to name, so it stays a framework contract,
+ * the form's default. Both keys ride the elevated insert: a person may write
+ * Order as a form, and the source order, neither.
  */
 const DRAFT = {
   ...SHARED_DRAFT,
@@ -198,7 +284,7 @@ const DRAFT = {
       ...node,
       config: {
         ...node.config,
-        fields: { ...(node.config as { fields: Record<string, unknown> }).fields, contract_form: 'order', crm_sales_order: cel`orderId` },
+        fields: { ...(node.config as { fields: Record<string, unknown> }).fields, contract_form: cel`contractForm == "framework" ? "framework" : "order"`, crm_sales_order: cel`orderId` },
       },
     }
     : node),
@@ -214,6 +300,9 @@ export const SalesOrderDraftContractWriteFlow: Flow = {
   variables: [
     // ⛔ Only ever the order `sales_order_draft_contract` read as the person.
     { name: 'orderId', type: 'text', isInput: true, isOutput: false },
+    // ⛔ Only ever the form the person chose on the parent's screen:
+    // `framework` drafts a multi-order contract, anything else an order one.
+    { name: 'contractForm', type: 'text', isInput: true, isOutput: false },
     { name: 'contractId', type: 'text', isInput: false, isOutput: true },
     // The order as the provenance sentence names it: `SO-0001 - Name`.
     { name: 'order', type: 'text', isInput: false, isOutput: false },

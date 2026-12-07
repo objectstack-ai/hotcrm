@@ -538,9 +538,23 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         refuse_no_contact: { message: 'Un contrato indica su contacto principal: añade primero un contacto al pedido. No se redactó ningún contrato.' },
       },
       screens: {
+        // The question and the confirmation (hotcrm#2961): the two forms
+        // worded as `crm_contract.contract_form`'s own options in this pack.
+        choose_form: {
+          title: 'Redactar contrato',
+          description: 'Redactar un contrato a partir del pedido {{ orderRecord.order_number }}. Contrato de Pedido: cubre solo este pedido y su valor es el total del pedido. Contrato Multipedido: una vez activado, los pedidos posteriores de la misma cuenta también pueden ir bajo él; su valor parte del total de este pedido y es el tope, que se puede cambiar.',
+          fields: {
+            contractForm: { label: 'Forma del Contrato', options: { order: 'Contrato de Pedido', framework: 'Contrato Multipedido' } },
+          },
+        },
         result: {
           title: 'Contrato creado',
           description: 'Se creó un borrador de contrato a partir del pedido {{ orderRecord.order_number }} y quedó vinculado al pedido. Ya está guardado: cerrar esta ventana no lo deshace. El plazo, las fechas y el tipo son provisionales: los completa un gerente de ventas o un administrador en el contrato.',
+          fields: { contractLink: { label: 'Abrir contrato' } },
+        },
+        result_framework: {
+          title: 'Contrato multipedido creado',
+          description: 'Se creó un borrador de contrato multipedido a partir del pedido {{ orderRecord.order_number }} y este pedido quedó bajo él. Ya está guardado: cerrar esta ventana no lo deshace. Su valor parte del total de este pedido. Un gerente de ventas o un administrador completa el plazo y las fechas, fija el valor en el tope acordado y lo activa; después, los pedidos posteriores de la misma cuenta pueden vincularse a este contrato.',
           fields: { contractLink: { label: 'Abrir contrato' } },
         },
       },
