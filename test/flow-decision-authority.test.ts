@@ -200,8 +200,8 @@ describe('the mechanism, on the real engine', () => {
   // The shipped app booted through `@objectstack/verify`. A flow variant is
   // registered beside the shipped ones through the platform's own
   // flow-authoring door (`PUT /meta/flow` into the test probe package, as the admin; `POST /automation` until 19.0.0-next.5), run the way its
-  // schedule trigger runs it (`runScheduledFlow`), and removed again
-  // (`DELETE /automation/:name`).
+  // schedule trigger runs it (`runScheduledFlow`), and removed again through
+  // the same door (`DELETE /meta/flow/:name`; `DELETE /automation/:name` until 19.0.0-next.5).
   let verify: VerifyStack;
   let admin: string;
   let n = 0;
