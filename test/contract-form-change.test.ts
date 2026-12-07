@@ -4,11 +4,10 @@ import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { ExpressionEngine } from '@objectstack/formula';
 import { ChangeContractAction, ChangeOrderContractAction } from '../src/sales/actions/contract.actions';
-import { DraftContractAction } from '../src/sales/actions/sales_order.actions';
 import { Contract } from '../src/sales/objects/contract.object';
 import { ContractViews } from '../src/sales/views/contract.view';
 import {
-  hotcrmStack, signUpPerson, committedFile, systemUpdate, type Person,
+  hotcrmStack, signUpPerson, committedFile, systemUpdate, draftContractFromOrder, type Person,
 } from './helpers/verify-stack';
 import { dialogOffers } from './helpers/record-dialog';
 
@@ -75,7 +74,7 @@ const draftOrder = async (): Promise<Rec> => {
 
 /** Draft Contract on `orderId`, as the rep, through the flow door the action uses; the drafted contract. */
 const draftFrom = async (orderId: string): Promise<Rec> => {
-  await verify.flows.run(DraftContractAction.target as string, { recordId: orderId, objectName: 'crm_sales_order' }, as(rep));
+  await draftContractFromOrder(verify, orderId, rep.token);
   const order = await stored('crm_sales_order', orderId);
   expect(order.crm_contract, 'Draft Contract named no contract on the order').toBeTruthy();
   return stored('crm_contract', String(order.crm_contract));

@@ -8,9 +8,9 @@ import { P } from '@objectstack/spec';
  * hotcrm#2558).
  *
  * Launches `sales_order_draft_contract` (`../flows/sales-order-draft-contract.flow.ts`),
- * which drafts the contract an accepted quote used to draft by itself — the
- * same type, term and field values — at the order's total, and names it on
- * the order. The flow carries the reasons and the refusals.
+ * which asks for the contract's form, drafts the contract an accepted quote
+ * used to draft by itself — the same type, term and field values — at the
+ * order's total, and names it on the order. The flow carries the reasons and the refusals.
  *
  * `visible`: only while the order names no contract — an order placed under a
  * framework contract already names that one, and a drafted order names its
@@ -21,10 +21,12 @@ import { P } from '@objectstack/spec';
  * refused the same way. The predicate is total: a page's first render holds
  * no status, which offers nothing.
  *
- * `confirmText` (hotcrm#2914): the action asks first, as Confirm Order does —
- * the contract is written the moment the flow runs, so a stray click must not
- * leave a draft behind. Cancel starts no run and writes nothing; the copy
- * says where the amount comes from.
+ * No `confirmText` (hotcrm#2961): the flow's first screen asks which form
+ * the contract takes — Order Contract or Multi-Order Contract — and says
+ * where the amount comes from, so that screen IS the confirmation the
+ * action used to ask for (hotcrm#2914): one dialog, not two. Nothing is
+ * written until it is submitted; its Cancel, or closing it, leaves the order
+ * as it was (`test/sales-order-draft-contract.test.ts`).
  */
 export const DraftContractAction: Action = {
   name: 'draft_contract',
@@ -36,7 +38,6 @@ export const DraftContractAction: Action = {
   locations: ['record_page'],
   visible: P`has(record.status) && record.status != "cancelled"
     && (!has(record.crm_contract) || record.crm_contract == null || record.crm_contract == "") && current_user.can("crm_sales_order", "edit")`,
-  confirmText: 'Draft a contract from order {{ record.order_number }}? Its amount is taken from the order total.',
   refreshAfter: true,
 };
 

@@ -2,13 +2,14 @@
 
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
-import { ExpressionEngine, templateEngine } from '@objectstack/formula';
+import { ExpressionEngine } from '@objectstack/formula';
 import { DraftContractAction } from '../src/sales/actions/sales_order.actions';
 import { QuoteAcceptedContractDraftFlow } from '../src/revenue/flows/quote-accepted-contract-draft.flow';
 import { SalesOrderDraftContractFlow, SalesOrderDraftContractWriteFlow } from '../src/sales/flows/sales-order-draft-contract.flow';
 import { CONTRACT_DRAFT_NODE_IDS, DRAFT_CONTRACT_DEFAULTS } from '../src/sales/flows/_contract-draft';
 import {
-  hotcrmStack, signUpPerson, switchFlow, notificationsTo, today, committedFile, type Person,
+  hotcrmStack, signUpPerson, switchFlow, notificationsTo, today, committedFile, draftContractFromOrder,
+  activateContract, type Person,
 } from './helpers/verify-stack';
 
 type Rec = Record<string, any>;
@@ -23,6 +24,10 @@ type Rec = Record<string, any>;
  * order an accepted quote created, through the flow door the action uses. The
  * contract is compared field for field with the one the automatic draft makes
  * when an administrator switches `quote_accepted_contract_draft` on.
+ *
+ * The run first asks which form the contract takes (hotcrm#2961): Order
+ * Contract, the draft as it always was, or Multi-Order Contract, the same
+ * draft as a framework contract the order is placed under.
  *
  * A cancelled order gets no contract (hotcrm#2756): the button is not offered
  * on it, and the flow refuses it with nothing written. Only Cancelled is
@@ -85,9 +90,13 @@ const offered = (record: Rec): boolean => {
   return (result as Rec).value === true;
 };
 
-/** Run Draft Contract on `orderId` as the rep, through the flow door the action uses. */
-const draftContract = (orderId: string) =>
+/** Start Draft Contract on `orderId` as the rep, through the flow door the action uses: the run as it stands at its first pause or end. */
+const startDraft = (orderId: string) =>
   verify.flows.run(DraftContractAction.target as string, { recordId: orderId, objectName: 'crm_sales_order' }, { as: rep.token }) as Promise<Rec>;
+
+/** Run Draft Contract on `orderId` as the rep and answer the form question with `form` (hotcrm#2961). */
+const draftContract = (orderId: string, form: 'order' | 'framework' = 'order') =>
+  draftContractFromOrder(verify, orderId, rep.token, form) as Promise<Rec>;
 
 /** Move `orderId` one step of the order machine as the rep, through the action door the console posts to. */
 const move = (action: 'confirm_sales_order' | 'cancel_sales_order', orderId: string) =>
@@ -174,29 +183,142 @@ describe('Draft Contract drafts the order\'s contract and names it on the order'
   });
 });
 
-describe('asks first, and says the contract exists once drafted (hotcrm#2914)', () => {
-  it('asks before drafting, naming the order and where the amount comes from', () => {
-    // The console's action runner shows `confirmText` before it starts the
-    // flow; Cancel starts no run, so nothing reaches the door unconfirmed.
-    const ask = templateEngine.evaluate<string>({ dialect: 'template', source: String(DraftContractAction.confirmText) } as never, {
-      record: { order_number: 'SO-0042' },
-    } as never);
-    expect(ask.ok, `draft_contract.confirmText did not render: ${JSON.stringify(ask)}`).toBe(true);
-    expect((ask as Rec).value).toBe('Draft a contract from order SO-0042? Its amount is taken from the order total.');
+describe('asks for the form first, in the one dialog, and says what was drafted (hotcrm#2914, hotcrm#2961)', () => {
+  const chooseForm = (): Rec => {
+    const node = (SalesOrderDraftContractFlow.nodes as Rec[]).find((x) => x.id === 'choose_form');
+    if (!node) throw new Error('sales_order_draft_contract has no choose_form screen');
+    return node;
+  };
+
+  it('the action asks nothing itself: the flow\'s form question is the confirmation', () => {
+    // A `confirmText` would put a second dialog in front of the form.
+    expect(DraftContractAction.confirmText, 'a confirm modal in front of the form question').toBeUndefined();
+    const field = (chooseForm().config.fields as Rec[]).find((f) => f.name === 'contractForm');
+    expect(field).toMatchObject({ type: 'select', required: true, defaultValue: 'order' });
+    expect((field!.options as Rec[]).map((o) => [o.value, o.label])).toEqual([
+      ['order', 'Order Contract'], ['framework', 'Multi-Order Contract'],
+    ]);
   });
 
-  it('the result screen says the contract was created, and opens it from one link', async () => {
+  it('pauses on the form question, naming the order, with nothing written: Cancel leaves the order as it was', async () => {
+    const { order, opportunity } = await acceptedQuote();
+    const run = await startDraft(order.id);
+    expect(run.status, `the run: ${JSON.stringify(run.error ?? run.status)}`).toBe('paused');
+    expect(run.screen?.title).toBe('Draft Contract');
+    expect(((run.screen?.fields ?? []) as Rec[]).map((f) => f.name)).toEqual(['contractForm']);
+    // As the engine renders it: the order, and where each form's amount comes from.
+    const text = String(run.screen?.description);
+    expect(text).toContain(`order ${order.order_number}.`);
+    expect(text).toContain('its value is the order total');
+    expect(text).toContain("its value starts at this order's total and is the cap");
+    expect(await verify.rows('crm_contract', { crm_opportunity: opportunity })).toHaveLength(0);
+    expect((await verify.rows('crm_sales_order', { id: order.id }))[0]!.crm_contract ?? null).toBeNull();
+  }, 60_000);
+
+  it('Order Contract: the result screen says the contract was created, and opens it from one link', async () => {
     const { order } = await acceptedQuote();
-    const run = await draftContract(order.id);
+    const run = await draftContract(order.id, 'order');
     expect(run.status, `the run: ${JSON.stringify(run.error ?? run.status)}`).toBe('paused');
     const [contract] = await verify.rows('crm_contract', { crm_sales_order: order.id });
     expect(contract, 'Draft Contract drafted nothing').toBeTruthy();
+    expect(contract!.contract_form).toBe('order');
     expect(run.screen?.title).toBe('Contract Created');
     expect(String(run.screen?.description)).toContain('closing this window does not undo it');
     const link = ((run.screen?.fields ?? []) as Rec[]).find((f) => f.name === 'contractLink');
     expect(link, 'the result screen carries no contract link').toMatchObject({
       label: 'Open Contract', type: 'record_link', reference: 'crm_contract', defaultValue: contract!.id,
     });
+  }, 60_000);
+
+  it('a form left open while the order got its contract elsewhere is refused on submit, with nothing more drafted', async () => {
+    const { order, opportunity } = await acceptedQuote();
+    const first = await startDraft(order.id);
+    expect(first.status).toBe('paused');
+    // Another run drafts the order's contract while the first form is open.
+    expect((await draftContract(order.id)).status).toBe('paused');
+    const [drafted] = await verify.rows('crm_contract', { crm_opportunity: opportunity });
+    const late = await verify.flows.resume(first as never, { contractForm: 'framework' }, { as: rep.token }) as Rec;
+    expect(late.status).toBe('refused');
+    expect(late.refusalMessage).toBe(refusalOf('refuse_has_contract'));
+    expect(await verify.rows('crm_contract', { crm_opportunity: opportunity })).toHaveLength(1);
+    expect((await verify.rows('crm_sales_order', { id: order.id }))[0]!.crm_contract).toBe(drafted!.id);
+  }, 60_000);
+});
+
+describe('Multi-Order Contract: drafted from the first order, which it carries (hotcrm#2961)', () => {
+  let fixture: Awaited<ReturnType<typeof acceptedQuote>>;
+  let orderContract: Rec;
+  let run: Rec;
+  let contract: Rec;
+  let manager: Person;
+  beforeAll(async () => {
+    manager = await signUpPerson(verify, 'manager@sales-order-draft-contract.test', {
+      name: 'Draft Manager', positions: ['crm_sales_manager'], permissionSets: ['sales_manager'],
+    });
+    // An order contract drafted the ordinary way, to compare with.
+    const plain = await acceptedQuote();
+    await draftContract(plain.order.id, 'order');
+    [orderContract] = await verify.rows('crm_contract', { crm_sales_order: plain.order.id });
+    fixture = await acceptedQuote();
+    run = await draftContract(fixture.order.id, 'framework');
+    [contract] = await verify.rows('crm_contract', { crm_opportunity: fixture.opportunity });
+  }, 120_000);
+
+  it('is a Draft multi-order contract that records its source order', () => {
+    expect(contract, 'Draft Contract drafted nothing').toBeTruthy();
+    expect(contract.contract_form).toBe('framework');
+    expect(contract.status).toBe('draft');
+    expect(contract.crm_sales_order).toBe(fixture.order.id);
+  });
+
+  it('fills account, contact, payment terms and the rest as the order contract does, its value the order total', () => {
+    expect(contract.crm_account).toBe(fixture.order.crm_account);
+    expect(contract.crm_contact).toBe(fixture.order.crm_contact);
+    expect(contract.contract_value).toBe(fixture.order.total_price);
+    const { crm_account: _a, crm_contact: _c, crm_opportunity: _o, ...framework } = draftShape(contract);
+    const { crm_account: _a2, crm_contact: _c2, crm_opportunity: _o2, ...plain } = draftShape(orderContract);
+    expect({ ...framework, contract_value: null }).toEqual({ ...plain, contract_value: null });
+  });
+
+  it('the order names it, and its Orders tab lists the order', async () => {
+    expect((await verify.rows('crm_sales_order', { id: fixture.order.id }))[0]!.crm_contract).toBe(contract.id);
+    expect((await verify.rows('crm_sales_order', { crm_contract: contract.id })).map((o) => o.id)).toEqual([fixture.order.id]);
+  });
+
+  it('the result screen says a multi-order contract was drafted and the order placed under it', () => {
+    expect(run.status, `the run: ${JSON.stringify(run.error ?? run.status)}`).toBe('paused');
+    expect(run.screen?.title).toBe('Multi-Order Contract Created');
+    expect(String(run.screen?.description)).toContain('this order is placed under it');
+    const link = ((run.screen?.fields ?? []) as Rec[]).find((f) => f.name === 'contractLink');
+    expect(link?.defaultValue).toBe(contract.id);
+  });
+
+  it('its value stays editable: a person types the cap', async () => {
+    await verify.hooks.run('crm_contract', 'update', { id: contract.id, contract_value: 50_000 }, { as: manager.token });
+    expect((await verify.rows('crm_contract', { id: contract.id }))[0]!.contract_value).toBe(50_000);
+  });
+
+  it('takes another order of the account only once Activated, and rolls the linked orders up', async () => {
+    const second = (await verify.hooks.run('crm_sales_order', 'insert', {
+      name: 'Second order under the multi-order contract', crm_account: fixture.order.crm_account,
+      crm_contact: fixture.order.crm_contact, subtotal: 1_000, tax: 100,
+    }, { as: rep.token })) as Rec;
+    // Draft: a person's link is refused (hotcrm#2917).
+    const refused = await verify.hooks.run('crm_sales_order', 'update', { id: second.id, crm_contract: contract.id }, { as: rep.token })
+      .then(() => null, (e: Rec) => e);
+    expect(refused, 'a person linked an order to a Draft multi-order contract').toBeTruthy();
+    expect(refused!.code).toBe('VALIDATION_FAILED');
+    expect(refused!.status ?? refused!.statusCode).toBe(400);
+
+    await activateContract(verify, contract.id, manager.id);
+    await verify.hooks.run('crm_sales_order', 'update', { id: second.id, crm_contract: contract.id }, { as: rep.token });
+    expect((await verify.rows('crm_sales_order', { crm_contract: contract.id })).map((o) => o.id).sort())
+      .toEqual([fixture.order.id, second.id].sort());
+    // The quota's roll-up (hotcrm#2807): every order under it not cancelled.
+    await vi.waitFor(async () => {
+      const [c] = await verify.rows('crm_contract', { id: contract.id });
+      expect(Number(c!.linked_order_amount)).toBe(Number(fixture.order.total_price) + Number(second.total_price ?? 1_100));
+    }, { timeout: 15_000, interval: 100 });
   }, 60_000);
 });
 

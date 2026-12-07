@@ -540,9 +540,23 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         refuse_no_contact: { message: '契約には主担当者が必要です。先に注文に担当者を入力してください。契約は作成されませんでした。' },
       },
       screens: {
+        // The question and the confirmation (hotcrm#2961): the two forms
+        // worded as `crm_contract.contract_form`'s own options in this pack.
+        choose_form: {
+          title: '契約を作成',
+          description: '注文 {{ orderRecord.order_number }} から契約を作成します。受注契約：この注文だけを対象とし、契約金額は注文の合計金額です。複数受注契約：有効化後は、同じ取引先の以降の注文もこの契約に紐づけられます。契約金額はこの注文の合計金額から始まる上限で、変更できます。',
+          fields: {
+            contractForm: { label: '契約形態', options: { order: '受注契約', framework: '複数受注契約' } },
+          },
+        },
         result: {
           title: '契約を作成しました',
           description: '注文 {{ orderRecord.order_number }} から契約の下書きを作成し、この注文に紐づけました。保存済みのため、このウィンドウを閉じても取り消されません。期間・日付・種別は仮の値です。営業マネージャーまたは管理者が契約で入力します。',
+          fields: { contractLink: { label: '契約を開く' } },
+        },
+        result_framework: {
+          title: '複数受注契約を作成しました',
+          description: '注文 {{ orderRecord.order_number }} から複数受注契約の下書きを作成し、この注文をその契約に紐づけました。保存済みのため、このウィンドウを閉じても取り消されません。契約金額はまずこの注文の合計金額です。営業マネージャーまたは管理者が期間と日付を入力し、金額を合意した上限に変更してから有効化すると、同じ取引先の以降の注文もこの契約に紐づけられます。',
           fields: { contractLink: { label: '契約を開く' } },
         },
       },

@@ -774,6 +774,22 @@ export const activateContract = async (stack: VerifyStack, id: string, ownerId: 
 };
 
 /**
+ * Run Draft Contract on an order as `token`, through the flow door the action
+ * uses, and answer its first screen with `contractForm` (hotcrm#2961: Order
+ * Contract or Multi-Order Contract). Returns the run as it stands after the
+ * answer — `paused` on the result screen once drafted, `refused` with nothing
+ * written — or as it stood at the start when the run did not pause on the
+ * form (a refusal before the question).
+ */
+export async function draftContractFromOrder(
+  stack: VerifyStack, orderId: string, token: string, contractForm: 'order' | 'framework' = 'order',
+): Promise<Row> {
+  const started = await stack.flows.run('sales_order_draft_contract', { recordId: orderId, objectName: 'crm_sales_order' }, { as: token }) as Row;
+  if (started.status !== 'paused' || (started.screen as Row | undefined)?.nodeId !== 'choose_form') return started;
+  return await stack.flows.resume(started as never, { contractForm }, { as: token }) as Row;
+}
+
+/**
  * The package a test's throwaway metadata is saved into (objectstack#39386,
  * 19.0.0-next.5). A NEW metadata item names the package it belongs to, the
  * package must be installed and writable, and the app's seven packages are

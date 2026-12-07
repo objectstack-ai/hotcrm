@@ -4,7 +4,9 @@ import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { SalesOrderContractFillFlow } from '../src/o2c/flows/sales-order-contract-fill.flow';
 import { o2cStack, appStack } from '../objectstack.composition';
-import { hotcrmStack, signUpPerson, committedFile, flowRuns, activateContract, type Person } from './helpers/verify-stack';
+import {
+  hotcrmStack, signUpPerson, committedFile, flowRuns, activateContract, draftContractFromOrder, type Person,
+} from './helpers/verify-stack';
 
 /**
  * An order placed under a contract after its rows exist (hotcrm#2724, the
@@ -195,7 +197,7 @@ describe('on the booted stack', () => {
     it('the rows take the drafted contract', async () => {
       const f = await fixture(rep.token);
       const rows = await rowsOn(f.order.id);
-      await verify.flows.run('sales_order_draft_contract', { recordId: f.order.id, objectName: 'crm_sales_order' }, { as: rep.token });
+      await draftContractFromOrder(verify, f.order.id, rep.token);
       const drafted = (await row('crm_sales_order', f.order.id)).crm_contract;
       expect(drafted, 'Draft Contract named a contract on the order').toBeTruthy();
       await vi.waitFor(async () => expect(await contractOf('crm_payment', rows.pay.id)).toBe(drafted), { timeout: 15_000, interval: 100 });
@@ -331,7 +333,7 @@ describe('on the booted stack', () => {
         const a = await f.contract();
         await setContract(f.order.id, a.id, 1);
         await setContract(f.order.id, null, 2);
-        await verify.flows.run('sales_order_draft_contract', { recordId: f.order.id, objectName: 'crm_sales_order' }, { as: rep.token });
+        await draftContractFromOrder(verify, f.order.id, rep.token);
         const drafted = (await row('crm_sales_order', f.order.id)).crm_contract;
         expect(drafted, 'Draft Contract named a contract on the order').toBeTruthy();
         await vi.waitFor(async () => expect(await contractsOf(rows)).toEqual([drafted, drafted, drafted]), { timeout: 15_000, interval: 100 });

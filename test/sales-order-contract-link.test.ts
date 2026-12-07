@@ -4,9 +4,10 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { SalesOrder } from '../src/sales/objects/sales_order.object';
 import salesOrderHooks from '../src/sales/objects/sales_order.hook';
-import { DraftContractAction } from '../src/sales/actions/sales_order.actions';
 import { packFor } from './helpers/composed-stack';
-import { hotcrmStack, signUpPerson, systemInsert, systemUpdate, committedFile, type Person } from './helpers/verify-stack';
+import {
+  hotcrmStack, signUpPerson, systemInsert, systemUpdate, committedFile, draftContractFromOrder, type Person,
+} from './helpers/verify-stack';
 
 type Rec = Record<string, any>;
 
@@ -188,9 +189,7 @@ describe('only a change of Contract by a person is judged', () => {
   it('still lets Draft Contract link the order to the Draft order contract it drafts', async () => {
     const at = await parties();
     const order = idOf(await newOrder(at, { subtotal: 500 }));
-    const run = await verify.flows.run(
-      DraftContractAction.target as string, { recordId: order, objectName: 'crm_sales_order' }, { as: rep.token },
-    ) as Rec;
+    const run = await draftContractFromOrder(verify, order, rep.token) as Rec;
     expect(run.status, JSON.stringify(run.error ?? run.status)).toBe('paused');
     const linked = (await stored(order)).crm_contract;
     expect(linked, 'Draft Contract named no contract on the order').toBeTruthy();

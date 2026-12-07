@@ -122,10 +122,9 @@ export const commerce: Record<string, ObjectTranslationData> = {
   crm_sales_order: {
     // Draft Contract (#2558).
     _actions: {
-      // Asks first (hotcrm#2914).
+      // Asks for the contract's form on the flow's first screen (hotcrm#2961).
       draft_contract: {
         label: '起草合同',
-        confirmText: '根据订单 {{ record.order_number }} 起草合同？合同金额取自订单总额。',
       },
       // Confirm / Complete / Cancel Order (#2716).
       confirm_sales_order: {
