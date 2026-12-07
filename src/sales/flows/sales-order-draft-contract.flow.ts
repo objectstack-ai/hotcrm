@@ -134,8 +134,9 @@ export const SalesOrderDraftContractFlow: Flow = {
     // MUST be `recordId` — the console's flow-action trigger seeds only that
     // name ({ recordId, objectName }).
     { name: 'recordId', type: 'text', isInput: true, isOutput: false },
-    // The form chosen on `choose_form`: `order` or `framework`.
-    { name: 'contractForm', type: 'text', isInput: true, isOutput: false },
+    // The form chosen on `choose_form`: `order` or `framework`. Declared
+    // with a default, so it is bound on every path to `check_form`.
+    { name: 'contractForm', type: 'text', isInput: true, isOutput: false, defaultValue: 'order' },
   ],
   nodes: [
     { id: 'start', type: 'start', label: 'Start', config: { objectName: 'crm_sales_order' } },
@@ -221,8 +222,8 @@ export const SalesOrderDraftContractFlow: Flow = {
     { id: 'e5', source: 'reread_order', target: 'recheck_order', type: 'default' },
     ...REFUSE('recheck_order', 'e6_', 'draft'),
     { id: 'e7', source: 'draft', target: 'check_form', type: 'default' },
-    // `contractForm` is declared and the screen requires it, so it is bound
-    // on every path here; anything but `framework` drafted an order contract.
+    // `contractForm` is bound by its declared default and the screen's
+    // answer; anything but `framework` drafted an order contract.
     { id: 'e8', source: 'check_form', target: 'result_framework', type: 'conditional', condition: P`vars.contractForm == "framework"`, label: 'Multi-Order Contract' },
     { id: 'e9', source: 'check_form', target: 'result', type: 'conditional', condition: P`vars.contractForm != "framework"`, label: 'Order Contract' },
     { id: 'e10', source: 'result', target: 'end', type: 'default' },
