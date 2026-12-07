@@ -195,6 +195,7 @@ export const SalesOrder = ObjectSchema.create({
       required: true,
       storage: { notNull: true },
       trackHistory: true,
+      uiReadonly: true,
     }),
 
     order_date: Field.date({
