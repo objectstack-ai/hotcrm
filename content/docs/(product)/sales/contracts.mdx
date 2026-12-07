@@ -26,10 +26,10 @@ Every contract has a **Contract Form**, which decides where its value comes from
 | Form | How it is made | Its value |
 | --- | --- | --- |
 | **Order Contract** | **Draft Contract** on an order — never by hand | The order's total, tax included. Read-only on the form |
-| **Multi-Order Contract** | By hand — the default for a new contract | Typed by hand. One contract can carry several orders, and its value is the cap |
+| **Multi-Order Contract** | By hand — the default for a new contract — or **Draft Contract** on its first order | Typed by hand. One contract can carry several orders, and its value is the cap. Drafted from an order, it starts at that order's total |
 | **Other** | By hand | No amount needed, such as an NDA. The value is 0 unless you type one |
 
-You choose **Multi-Order Contract** or **Other** while the contract is a draft; once it leaves Draft, the form is fixed. An order contract stays an order contract, and its **Source Order** names the order it was drafted from.
+You choose **Multi-Order Contract** or **Other** while the contract is a draft; once it leaves Draft, the form is fixed. An order contract stays an order contract. A contract drafted from an order, of either form, names that order as its **Source Order**.
 
 Imports, exports and the API write and read the multi-order contract as `framework`.
 

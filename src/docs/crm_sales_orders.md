@@ -74,7 +74,8 @@ across restarts and upgrades.
 ## Drafting the contract
 
 A subscription or a project usually needs a contract; a product sale usually
-does not. **Draft Contract** on the order asks first, then drafts it: a **Draft** contract typed
+does not. **Draft Contract** on the order first asks which form the contract
+takes, then drafts it: a **Draft** contract typed
 *Subscription*, on a 12-month term starting today, at the order's total, named
 as the order is, with the order's account, contact, opportunity, owner and
 payment terms. The type, the term and the dates are placeholders, not what
@@ -84,15 +85,26 @@ sales rep cannot edit a contract. The order then names the
 contract under **Contract**, and you get a **Contract drafted** notice with a
 link to it.
 
-Cancel at the question drafts nothing. Once you confirm, the contract exists:
-the window that follows says so and links to it under **Open Contract**, and
-closing that window does not undo the contract.
+The question offers two forms:
 
-The drafted contract is an **order contract** naming this order as its
-**Source Order**. Its value is the order's total and is never typed: while the
-contract is a draft, a change to the order's amount changes the contract's
-value too. Once the contract is activated it keeps the signed value; see
-[Contracts](./crm_sales_contracts.md).
+- **Order Contract** (the default) covers this order only. Its value is the
+  order's total and is never typed: while the contract is a draft, a change to
+  the order's amount changes the contract's value too. Once the contract is
+  activated it keeps the signed value.
+- **Multi-Order Contract** is for a first order when more orders will follow
+  under the same agreement. Its value starts at this order's total and is the
+  cap: a sales manager or an administrator changes it to the agreed amount.
+  Once the contract is activated, later orders of the same account can be
+  linked to it under **Contract**; before that, a link chosen by a person is
+  refused. This order is placed under it straight away.
+
+Either way the contract names this order as its **Source Order**, and the
+order's **Contracts** tab lists it; see [Contracts](./crm_sales_contracts.md).
+
+Cancel at the question drafts nothing. Once you choose a form and continue, the
+contract exists: the window that follows says which form was drafted, links to
+it under **Open Contract**, and closing that window does not undo the
+contract.
 
 **Draft Contract** is offered only while the order names no contract: an order
 placed under a multi-order contract names that one. A **Cancelled** order is not
