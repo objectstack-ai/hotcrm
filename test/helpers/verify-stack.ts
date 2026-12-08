@@ -15,7 +15,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import artifact from '../../objectstack.config';
 import { placeSeedFiles } from './seed-files';
-import { knowledgeArticles } from '../../src/service/data/service.seed';
+import { SEED_SETTLEMENT_SERVICE, type ISeedSettlementService } from '@objectstack/spec/contracts';
+import { SystemUserId } from '@objectstack/spec/system';
 
 /**
  * Each test process keeps its own `OS_HOME`, so a suite that disables a
@@ -154,26 +155,48 @@ export const HOTCRM_BOOT: BootOptions = bootOptions();
 placeSeedFiles(artifact as Record<string, any>);
 
 /**
- * Waits until the boot's seed has been handed to the dev admin.
+ * Waits until the boot's seed has been handed to the dev admin — every seeded
+ * row, not a sample of them.
  *
  * Since the seed carries files (#2317), the platform DEFERS the whole inline
  * seed to `kernel:bootstrapped`, after the storage service is ready (18.3.0:
  * "[Seeder] inline seed deferred to kernel:bootstrapped — its datasets carry
  * seed files"). The seed-ownership claim then runs first as PROVISIONAL
  * ("handed 0 seeded record(s)"), and again when the seed settles
- * (`app:seeded`) — after the boot has returned. A suite that reads who owns
- * a seeded row waits for that second pass; the knowledge articles are the
- * probe because every one of them is seeded ownerless and claimed.
+ * (`app:seeded`) — after the boot has returned. The platform announces no end
+ * of that second pass, so the wait reads its effect: every row the seed
+ * landed on (the `seed-settlement` service's `seededRecordIds`, the very list
+ * the claim re-owns) holds an owner, on every app object that has one.
+ *
+ * Why the whole set (#2953): the pass re-owns about 470 rows across 28 objects
+ * and yields between pages. The knowledge articles, which this used to probe,
+ * are claimed part-way through: measured on 19.0.0-next.5, about 220 rows were
+ * still unowned when they were, and the rest landed some 1.5 s later — inside
+ * the first one or two cases of every file, which absorbed the pass's CPU and
+ * its audit writes (objectstack#39849 measured it, ruled no platform defect).
  */
 export const seedClaimSettled = async (stack: VerifyStack): Promise<void> => {
-  // Once per boot, and only the SEEDED articles: a suite writes ownerless
-  // articles of its own after the first wait.
+  // Once per boot, and only the SEEDED rows: a suite writes ownerless rows of
+  // its own after the first wait.
   if (claimSettled.has(stack)) return;
-  const seeded = new Set((knowledgeArticles.records as Row[]).map((r) => String(r.title)));
+  const tally = stack.kernel.getService<ISeedSettlementService>(SEED_SETTLEMENT_SERVICE);
+  if (typeof tally?.seededRecordIds !== 'function') {
+    throw new Error('the seed-settlement service names no seeded rows on this pin, so the ownership claim cannot be waited for');
+  }
+  const owned = stack.metadata.objects().filter((o) => o.name.startsWith('crm_') && o.fields?.owner_id);
   await vi.waitFor(async () => {
-    const unowned = (await stack.rows('crm_knowledge_article')).filter((r) => seeded.has(String(r.title)) && r.owner_id == null);
-    if (unowned.length > 0) throw new Error(`${unowned.length} seeded knowledge article(s) still unowned`);
-  }, { timeout: 60_000, interval: 100 });
+    if (tally.snapshot().inFlight > 0) throw new Error(`${tally.snapshot().inFlight} seed source(s) still writing`);
+    // The first object still holding an unowned seeded row fails the poll, so
+    // a poll costs a read or two while the pass runs; only the last one reads
+    // every object.
+    for (const { name } of owned) {
+      const ids = tally.seededRecordIds!(name);
+      if (ids.length === 0) continue;
+      const rows = await stack.rows(name, { id: { $in: [...ids] } });
+      const n = rows.filter((r) => r.owner_id == null || r.owner_id === SystemUserId.SYSTEM).length;
+      if (n > 0) throw new Error(`${n} seeded ${name} row(s) still unowned`);
+    }
+  }, { timeout: 60_000, interval: 50 });
   claimSettled.add(stack);
 };
 const claimSettled = new WeakSet<VerifyStack>();

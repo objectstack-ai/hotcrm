@@ -64,9 +64,9 @@ describe('print_quote and print_contract: read access is the whole permission (#
 
   it.each(PRINTS.map((p) => [p.action.name, p] as const))('%s: a reader who cannot edit passes the door\'s read check', async (_name, p) => {
     expect(await print(leader, p.action, p.recordId())).toEqual({ status: 503, code: 'SERVICE_UNAVAILABLE' });
-  }, 15_000);
+  });
 
   it.each(PRINTS.map((p) => [p.action.name, p] as const))('%s: a user who cannot read the record is refused', async (_name, p) => {
     expect(await print(agent, p.action, p.recordId())).toEqual({ status: 404, code: 'RECORD_NOT_FOUND' });
-  }, 15_000);
+  });
 });
