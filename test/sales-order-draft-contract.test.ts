@@ -310,6 +310,9 @@ describe('Multi-Order Contract: drafted from the first order, which it carries (
     expect(refused!.code).toBe('VALIDATION_FAILED');
     expect(refused!.status ?? refused!.statusCode).toBe(400);
 
+    // The manager completes the drafted contract: it is activated with its
+    // Billing Frequency, which a drafted contract leaves empty (hotcrm#2966).
+    await verify.hooks.run('crm_contract', 'update', { id: contract.id, billing_frequency: 'monthly' }, { as: manager.token });
     await activateContract(verify, contract.id, manager.id);
     await verify.hooks.run('crm_sales_order', 'update', { id: second.id, crm_contract: contract.id }, { as: rep.token });
     expect((await verify.rows('crm_sales_order', { crm_contract: contract.id })).map((o) => o.id).sort())

@@ -5,6 +5,7 @@ import type { VerifyStack } from '@objectstack/verify';
 import { hotcrmStack, signUpPerson, predicateUpdate, flowRuns, today, committedFile, saveProbeFlow, deleteProbeFlow, type Person } from './helpers/verify-stack';
 import { BillingHandoffClosedWonFlow } from '../src/sales/flows/billing-handoff-closed-won.flow';
 import { BillingHandoffContractActivatedFlow } from '../src/sales/flows/billing-handoff-contract-activated.flow';
+import { Contract } from '../src/sales/objects/contract.object';
 import {
   BILLING_HANDOFF_ENDPOINT,
   BILLING_HANDOFF_EVENT,
@@ -121,6 +122,13 @@ const closeWon = (oppId: string) =>
   verify.hooks.run('crm_opportunity', 'update', { id: oppId, stage: 'closed_won', win_reason: 'better_price' }, as(rep));
 
 /** Every delivery in the outbox whose payload is about `subject` (a deal or a contract id). */
+/** The English message of `crm_contract`'s validation `name`, read off the object. */
+const ruleMessage = (name: string): string => {
+  const rule = ((Contract as Rec).validations as Rec[]).find((v) => v.name === name);
+  if (!rule) throw new Error(`crm_contract has no validation ${name}`);
+  return String(rule.message);
+};
+
 async function deliveriesFor(subject: string): Promise<Rec[]> {
   const rows = await verify.rows('sys_http_delivery', { url: BILLING_HANDOFF_ENDPOINT });
   return rows
@@ -370,22 +378,60 @@ describe('billing hand-off — contract activation (#600)', () => {
     expect(body.contract.id).toBe(direct.id);
   });
 
-  it('sends `billing_frequency: null` for a contract activated with no frequency chosen (hotcrm#2947)', async () => {
-    // A contract has no default Billing Frequency since hotcrm#2947, so one
-    // activated before anybody picked one hands off the key, holding null —
-    // present, not dropped, so the receiver can tell "not chosen" from an old
-    // payload shape.
+  it('refuses to activate a contract with no frequency chosen, so the hand-off is never sent `billing_frequency: null` (hotcrm#2966)', async () => {
+    // A contract has no default Billing Frequency since hotcrm#2947. The save
+    // that activates one without it is refused (`activated_needs_billing_frequency`),
+    // so no hand-off is sent; once a frequency is chosen, the activation saves
+    // and the hand-off carries it.
     const contract = await contractInApproval({ billingFrequency: null });
-    expect((await verify.rows('crm_contract', { id: contract.id }))[0]!.billing_frequency ?? null).toBeNull();
-    await activate(contract.id);
+    expect((await verify.rows('crm_contract', { id: contract.id }))[0]!.billing_frequency ?? null, 'fixture: no frequency').toBeNull();
+    const err = await activate(contract.id).then(() => null, (e: Rec) => e);
+    expect(err, 'the activation was accepted').toBeTruthy();
+    expect(err!.code).toBe('VALIDATION_FAILED');
+    expect(String(err!.message)).toContain(ruleMessage('activated_needs_billing_frequency'));
+    // The same save over REST: the ADR-0112 envelope, 400 VALIDATION_FAILED.
+    const res = await verify.apiAs(manager.token, 'PATCH', `/data/crm_contract/${contract.id}`, { status: 'activated' });
+    const body = JSON.stringify(await res.json());
+    expect(res.status, body).toBe(400);
+    expect(body).toContain('VALIDATION_FAILED');
+    expect(body).toContain(ruleMessage('activated_needs_billing_frequency'));
+    expect((await verify.rows('crm_contract', { id: contract.id }))[0]!.status).toBe('in_approval');
+    expect(await deliveriesFor(contract.id), 'a refused activation handed off').toHaveLength(0);
 
+    await verify.hooks.run('crm_contract', 'update', { id: contract.id, billing_frequency: 'quarterly' }, as(manager));
+    await activate(contract.id);
     const deliveries = await deliveriesFor(contract.id);
     expect(deliveries).toHaveLength(1);
-    const body = deliveries[0]!.payload;
-    expect(body.contract.id).toBe(contract.id);
-    expect('billing_frequency' in body.contract, 'the hand-off dropped billing_frequency').toBe(true);
-    expect(body.contract.billing_frequency).toBeNull();
-    expect(body.contract.payment_terms).toBe('net_30');
+    expect(deliveries[0]!.payload.contract).toMatchObject({ id: contract.id, billing_frequency: 'quarterly', payment_terms: 'net_30' });
+  });
+
+  it('refuses a bulk update (by predicate) that moves a contract with no frequency into Activated (hotcrm#2966)', async () => {
+    // A bulk update is judged row by row: ObjectQL reads the prior rows for a
+    // script rule and hands each its own `previous` (19.0.0-next.5), so the
+    // transition gate holds there too.
+    const contract = await contractInApproval({ billingFrequency: null });
+    const err = await predicateUpdate(verify, 'crm_contract', { status: 'activated' }, { id: contract.id }, manager.token)
+      .then(() => null, (e: Rec) => e);
+    expect(err, 'the bulk activation was accepted').toBeTruthy();
+    expect(err!.code).toBe('VALIDATION_FAILED');
+    expect(String(err!.message)).toContain(ruleMessage('activated_needs_billing_frequency'));
+    expect((await verify.rows('crm_contract', { id: contract.id }))[0]!.status).toBe('in_approval');
+    expect(await deliveriesFor(contract.id)).toHaveLength(0);
+  });
+
+  it('leaves a contract activated with no frequency before the rule alone: its edits save, it is terminated, nothing is handed off again', async () => {
+    // Activated at the driver, past the rule, as a contract activated before
+    // hotcrm#2966 is stored.
+    const contract = await contractInApproval({ billingFrequency: null });
+    const ql = verify.kernel.getService<Rec>('objectql');
+    await ql.getDriverForObject('crm_contract').update('crm_contract', contract.id, { status: 'activated', signed_date: '2026-08-31' });
+    await verify.hooks.run('crm_contract', 'update', { id: contract.id, special_terms: 'Amended Schedule A' }, as(manager));
+    const [edited] = await verify.rows('crm_contract', { id: contract.id });
+    expect({ status: edited!.status, terms: edited!.special_terms, frequency: edited!.billing_frequency ?? null })
+      .toEqual({ status: 'activated', terms: 'Amended Schedule A', frequency: null });
+    await verify.hooks.run('crm_contract', 'update', { id: contract.id, status: 'terminated' }, as(manager));
+    expect((await verify.rows('crm_contract', { id: contract.id }))[0]!.status).toBe('terminated');
+    expect(await deliveriesFor(contract.id)).toHaveLength(0);
   });
 
   it('does NOT fire on a later edit of an already-activated contract', async () => {

@@ -26,6 +26,9 @@ type Rec = Record<string, any>;
  *    amount still open; submitted, it records one payment naming all three.
  *  - A person who may not create payments is refused at the insert, as on
  *    any other New: the flow runs as the person.
+ *  - A closed step is refused before the form, with nothing recorded
+ *    (hotcrm#2966): its order Cancelled, or the step received in full. A
+ *    step with no order skips the order read and still opens the form.
  */
 
 let verify: VerifyStack;
@@ -172,4 +175,70 @@ describe('no permission comes with it', () => {
     expect(fieldOf(done, 'paymentLink')?.defaultValue, 'a sales manager recorded a payment').toBeFalsy();
     expect((await verify.rows('crm_payment', { crm_billing_milestone: step.id })).length).toBe(before);
   });
+});
+
+/** The message of the flow's refusing `end` node `node`. */
+const refusalOf = (node: string): string => {
+  const end = (BillingMilestoneRecordPaymentFlow.nodes as Rec[]).find((x) => x.id === node);
+  if (!end) throw new Error(`billing_milestone_record_payment has no ${node} node`);
+  return String(end.config.message);
+};
+
+/** A fresh step of the order's plan, written as the administrator. */
+const newStep = (fields: Rec): Promise<Rec> => verify.hooks.run('crm_billing_milestone', 'insert', {
+  name: `Record payment step ${++k}`, planned_amount: 1_000, planned_date: '2026-12-01', ...fields,
+}, { as: admin }) as Promise<Rec>;
+
+const paymentsOn = async (stepId: string): Promise<number> => (await verify.rows('crm_payment', { crm_billing_milestone: stepId })).length;
+
+describe('closed steps are refused, with nothing recorded (hotcrm#2966)', () => {
+  it('a step whose order is cancelled', async () => {
+    // A step of an open order, whose order is then cancelled at the driver,
+    // past the hooks and flows: the cancellation's own plan trim would
+    // otherwise take the step away, and the case is a step still standing on
+    // a cancelled order. Open and nothing received: but for the order it would
+    // open the form, so the refusal can only be the cancelled one.
+    const open = (await verify.rows('crm_sales_order', {})).find((o: Rec) => o.id !== order.id && o.status !== 'cancelled');
+    expect(open, 'fixture: the seed holds a second open order').toBeTruthy();
+    const closed = await newStep({ crm_sales_order: open!.id });
+    const ql = verify.kernel.getService<Rec>('objectql');
+    await ql.getDriverForObject('crm_sales_order').update('crm_sales_order', open!.id, { status: 'cancelled' });
+    expect((await stored('crm_sales_order', String(open!.id))).status, 'fixture: the order is cancelled').toBe('cancelled');
+    expect(Number((await stored('crm_billing_milestone', String(closed.id))).received_amount ?? 0), 'fixture: nothing received').toBe(0);
+
+    const run = await start(String(closed.id), finance);
+    expect(run.status, `the run: ${JSON.stringify(run.error ?? run.status)}`).toBe('refused');
+    expect(run.refusalMessage).toBe(refusalOf('refuse_cancelled'));
+    expect(fieldOf(run, 'amount'), 'the payment form opened').toBeUndefined();
+    expect(await paymentsOn(String(closed.id))).toBe(0);
+  }, 60_000);
+
+  it('a step already received in full', async () => {
+    // An open order's step whose payments have reached its Planned Amount.
+    const full = await newStep({ crm_sales_order: order.id, planned_amount: 500 });
+    await verify.hooks.run('crm_payment', 'insert', {
+      crm_billing_milestone: full.id, payment_date: '2026-11-01', amount: 500,
+    }, { as: admin });
+    await vi.waitFor(async () => expect(Number((await stored('crm_billing_milestone', String(full.id))).received_amount)).toBe(500),
+      { timeout: 10_000, interval: 50 });
+
+    const run = await start(String(full.id), finance);
+    expect(run.status, `the run: ${JSON.stringify(run.error ?? run.status)}`).toBe('refused');
+    expect(run.refusalMessage).toBe(refusalOf('refuse_received'));
+    expect(fieldOf(run, 'amount'), 'the payment form opened').toBeUndefined();
+    expect(await paymentsOn(String(full.id))).toBe(1);
+  }, 60_000);
+
+  it('opens the form on a step received in part, and on a step that names no order', async () => {
+    // The fixture step: 1,000 planned, part received, its order open.
+    expect((await start(String(step.id), finance)).status).toBe('paused');
+    // A step under the contract alone: the order read is skipped, never
+    // refused on an empty id.
+    const contractOnly = await newStep({ crm_contract: order.crm_contract, crm_account: order.crm_account });
+    expect(contractOnly.crm_sales_order ?? null, 'fixture: the step names no order').toBeNull();
+    const run = await start(String(contractOnly.id), finance);
+    expect(run.status, `the run: ${JSON.stringify(run.error ?? run.status)}`).toBe('paused');
+    expect(Number(fieldOf(run, 'amount')?.defaultValue)).toBe(1_000);
+    expect(fieldOf(run, 'contractLink')?.defaultValue).toBe(order.crm_contract);
+  }, 60_000);
 });

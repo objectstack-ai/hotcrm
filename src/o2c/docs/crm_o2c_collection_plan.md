@@ -96,7 +96,9 @@ those who may record payments (the Accounts Receivable position and
 administrators), and opens a new payment with the milestone, its order and its
 contract filled in and the Open amount suggested. It records a payment; it
 changes nothing on the milestone, and there is no invoice button beside it,
-because invoices and payments are not linked.
+because invoices and payments are not linked. It refuses, recording nothing,
+a milestone whose order is cancelled and a milestone already received in full
+(its Received has reached its Planned Amount), and says which.
 
 ## What the figures count
 

@@ -24,6 +24,9 @@ export const commerce: Record<string, ObjectTranslationData> = {
       end_after_start: {
         message: 'La fecha de fin debe ser posterior a la de inicio',
       },
+      activated_needs_billing_frequency: {
+        message: 'Un contrato se activa con su Frecuencia de Facturación. Elija una antes de cambiar el estado a Activado.',
+      },
       contract_status_progression: {
         message: 'Este cambio de estado no está permitido. Un contrato avanza Borrador → Revisión interna → Activado → Expirado; Revisión interna puede volver a Borrador, y Borrador, Revisión interna o Activado pueden pasar a Rescindido. Expirado y Rescindido son definitivos: una renovación es un contrato nuevo.',
       },
@@ -115,7 +118,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       terms: { label: 'Términos y Fechas' },
       value: { label: 'Valor del Contrato' },
       orders: { label: 'Totales de Pedidos' },
-      status: { label: 'Estado y Aprobación' },
+      status: { label: 'Estado' },
       renewal: { label: 'Renovación' },
       change: { label: 'Último Cambio' },
     },

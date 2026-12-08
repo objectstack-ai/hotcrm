@@ -417,6 +417,8 @@ export const jaJP: TranslationData = {
     billing_milestone_record_payment: {
       refusals: {
         refuse_missing: { message: 'この入金計画のステップは存在しないか、開く権限がありません。入金は登録されませんでした。' },
+        refuse_cancelled: { message: 'この入金計画のステップの注文はキャンセルされています。入金は登録されませんでした。' },
+        refuse_received: { message: 'この入金計画のステップはすでに全額入金済みです。入金は登録されませんでした。' },
       },
       screens: {
         payment_form: {

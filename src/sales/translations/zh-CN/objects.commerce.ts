@@ -24,6 +24,9 @@ export const commerce: Record<string, ObjectTranslationData> = {
       end_after_start: {
         message: '结束日期必须晚于开始日期',
       },
+      activated_needs_billing_frequency: {
+        message: '合同激活时必须有计费周期。请先选择计费周期，再把状态改为已激活。',
+      },
       contract_status_progression: {
         message: '不允许这样更改状态。合同按 草稿 → 内部复核 → 已激活 → 已过期 推进；内部复核可以退回草稿，草稿、内部复核或已激活的合同可以改为已终止。已过期和已终止是最终状态：续约是一份新合同。',
       },
@@ -113,7 +116,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       terms: { label: '条款与日期' },
       value: { label: '合同金额' },
       orders: { label: '订单汇总' },
-      status: { label: '状态与审批' },
+      status: { label: '状态' },
       renewal: { label: '续约' },
       change: { label: '最近一次变更' },
     },

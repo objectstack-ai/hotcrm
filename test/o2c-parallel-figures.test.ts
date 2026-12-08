@@ -188,6 +188,8 @@ describe('a contract with orders owes what was ordered', () => {
     contract = await insert('crm_contract', {
       name: `Framework ${k}`, crm_account: account.id, crm_contact: contact.id, contract_form: 'framework',
       contract_value: 1_000_000, start_date: '2026-01-01', end_date: '2027-01-01', contract_term_months: 12,
+      // Activated below, which takes a Billing Frequency (hotcrm#2966).
+      billing_frequency: 'monthly',
     });
     // Activated: a person links orders only to an Activated multi-order contract (hotcrm#2917).
     await activateContract(verify, contract.id, String(account.created_by));
@@ -278,6 +280,8 @@ describe('Draft and Cancelled orders count nowhere on a framework contract', () 
     contract = await insert('crm_contract', {
       name: `Framework drafts ${k}`, crm_account: account.id, crm_contact: contact.id, contract_form: 'framework',
       contract_value: 1_000_000, start_date: '2026-01-01', end_date: '2027-01-01', contract_term_months: 12,
+      // Activated below, which takes a Billing Frequency (hotcrm#2966).
+      billing_frequency: 'monthly',
     });
     // Activated: a person links orders only to an Activated multi-order contract (hotcrm#2917).
     await activateContract(verify, contract.id, String(account.created_by));
@@ -402,6 +406,8 @@ describe('a cancelled order trims its payment plan', () => {
     contract = await insert('crm_contract', {
       name: `Framework cancel ${k}`, crm_account: account.id, crm_contact: contact.id, contract_form: 'framework',
       contract_value: 1_000_000, start_date: '2026-01-01', end_date: '2027-01-01', contract_term_months: 12,
+      // Activated below, which takes a Billing Frequency (hotcrm#2966).
+      billing_frequency: 'monthly',
     });
     // Activated: a person links orders only to an Activated multi-order contract (hotcrm#2917).
     await activateContract(verify, contract.id, String(account.created_by));

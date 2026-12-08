@@ -24,6 +24,9 @@ export const commerce: Record<string, ObjectTranslationData> = {
       end_after_start: {
         message: '終了日は開始日より後である必要があります',
       },
+      activated_needs_billing_frequency: {
+        message: '契約は請求頻度を指定して有効にします。ステータスを有効にする前に請求頻度を選択してください。',
+      },
       contract_status_progression: {
         message: 'このステータス変更はできません。契約は 下書き → 社内確認中 → 有効 → 期限切れ の順に進みます。社内確認中は下書きに戻すことができ、下書き・社内確認中・有効の契約は解約にできます。期限切れと解約は最終状態です。更新は新しい契約になります。',
       },
@@ -114,7 +117,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       terms: { label: '契約条件・期間' },
       value: { label: '契約金額' },
       orders: { label: '受注集計' },
-      status: { label: 'ステータス・承認' },
+      status: { label: 'ステータス' },
       renewal: { label: '更新' },
       change: { label: '直近の変更' },
     },
