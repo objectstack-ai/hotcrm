@@ -20,7 +20,7 @@ loader registers:
 ```text
 HotCRM v7.1.0
 Data: 38 Objects  647 Fields
-UI: 6 Apps  32 Views  2 Pages  7 Dashboards  10 Reports  58 Actions
+UI: 6 Apps  32 Views  2 Pages  7 Dashboards  10 Reports  59 Actions
 Logic: 53 Flows
 Security: 18 Positions  13 Permissions
 ```
@@ -31,7 +31,7 @@ Validation command:
 pnpm validate
 ```
 
-> **`58 Actions` is the REGISTRATION count, not a count of distinct action
+> **`59 Actions` is the REGISTRATION count, not a count of distinct action
 > definitions.** One action bound to five objects registers five times, so the
 > source tree's `*.actions.ts` files and this figure answer different
 > questions. The registration count is the calibre this repo states to readers

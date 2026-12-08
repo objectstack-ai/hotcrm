@@ -243,7 +243,9 @@ describe('the write is the caller’s', () => {
 
   it('a create that leaves Status out lands on Draft, as a console create does', async () => {
     // The console's create dialog leaves a `uiReadonly` field out of its
-    // payload; the server fills it, here from the Draft option's default.
+    // payload; the server fills it from `defaultValue`, which the spec asks
+    // of a required `uiReadonly` field.
+    expect((order.fields as Rec).status.defaultValue).toBe('draft');
     const o = await draftOrder();
     expect(o.status).toBe('draft');
   }, 60_000);

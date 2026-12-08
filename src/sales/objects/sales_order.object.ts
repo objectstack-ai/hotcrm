@@ -202,7 +202,10 @@ export const SalesOrder = ObjectSchema.create({
       // highlight chip, grid inline edit and the Order Board drag — while the
       // actions, the API and an import still write it, judged by
       // `sales_order_status_progression` (objectstack#36806). A console
-      // create leaves it out and lands on the Draft option's default.
+      // create leaves it out of its payload, so the server fills it:
+      // `defaultValue` is the spec's ask for a required `uiReadonly` field
+      // (without one a console create fails), and it names the Draft option.
+      defaultValue: 'draft',
       uiReadonly: true,
     }),
 
