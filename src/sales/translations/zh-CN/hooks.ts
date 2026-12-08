@@ -242,7 +242,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
   sales_order_workflow: {
     refusals: {
       RECORD_LOCKED: {
-        message: '订单{{order}}已确认，因此不能再添加、修改或删除它的订单行。请先把它退回草稿再修改。',
+        message: '订单{{order}}已确认，因此不能再添加、修改或删除它的订单行。请先点击「退回草稿」再修改。',
         reasons: {
           completed: {
             message: '订单{{order}}已完成，因此不能再添加、修改或删除它的订单行。',
@@ -251,7 +251,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
             message: '订单{{order}}已取消，因此不能再添加、修改或删除它的订单行。',
           },
           amount_confirmed: {
-            message: '订单{{order}}已确认，因此不能再修改它的金额。请先把它退回草稿。',
+            message: '订单{{order}}已确认，因此不能再修改它的金额。请先点击「退回草稿」。',
           },
           amount_completed: {
             message: '订单{{order}}已完成，因此不能再修改它的金额。',
@@ -260,7 +260,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
             message: '订单{{order}}已取消，因此不能再修改它的金额。',
           },
           delete_confirmed: {
-            message: '订单{{order}}已确认，因此不能删除。请先把它退回草稿或取消它。',
+            message: '订单{{order}}已确认，因此不能删除。请先点击「退回草稿」或「取消订单」。',
           },
           delete_completed: {
             message: '订单{{order}}已完成，因此不能删除：已完成的订单会保留在记录中。',
@@ -290,7 +290,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
   sales_order_total_rollup: {
     refusals: {
       RECORD_LOCKED: {
-        message: '订单{{order}}已确认，因此不能再添加、修改或删除它的订单行。请先把它退回草稿再修改。',
+        message: '订单{{order}}已确认，因此不能再添加、修改或删除它的订单行。请先点击「退回草稿」再修改。',
         reasons: {
           completed: {
             message: '订单{{order}}已完成，因此不能再添加、修改或删除它的订单行。',

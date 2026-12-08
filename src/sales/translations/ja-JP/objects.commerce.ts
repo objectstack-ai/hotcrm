@@ -130,7 +130,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       // Confirm / Complete / Cancel Order (#2716).
       confirm_sales_order: {
         label: '注文を確定',
-        confirmText: 'この注文を確定しますか？確定すると明細と金額はロックされます。変更するには、注文を下書きに戻す必要があります。',
+        confirmText: 'この注文を確定しますか？確定すると明細と金額はロックされます。変更するには「下書きに戻す」をクリックしてください。',
         successMessage: '注文 {{ record.name }} を確定しました。',
       },
       complete_sales_order: {
@@ -142,6 +142,11 @@ export const commerce: Record<string, ObjectTranslationData> = {
         label: '注文をキャンセル',
         confirmText: 'この注文をキャンセルしますか？キャンセルした注文は最終状態です。再開できず、明細も変更できなくなります。入金計画も縮小されます。入金のないステップは削除され、一部入金済みのステップは入金済みの金額まで下げられます。',
         successMessage: '注文 {{ record.name }} をキャンセルしました。',
+      },
+      back_to_draft_sales_order: {
+        label: '下書きに戻す',
+        confirmText: 'この注文を下書きに戻しますか？明細と金額を再び変更できるようになり、入金計画はそのまま残ります。再度確定するまで、この注文は取引先の「未入金」「未請求」にも、複数受注契約の「受注金額」にも含まれません。',
+        successMessage: '注文 {{ record.name }} を下書きに戻しました。',
       },
     },
     _validations: {

@@ -33,7 +33,9 @@ export { CompleteTaskAction } from './task.actions';
 // Change (#2804): declarative updates the contract hook applies.
 export { PrintContractAction, ChangeContractAction, ChangeOrderContractAction } from './contract.actions';
 // Draft Contract (#2558): the order's contract, drafted on demand by a flow.
-// Confirm / Complete / Cancel Order (#2716): declarative updates of the status.
+// Confirm / Complete / Cancel Order and Back to Draft (#2716): declarative
+// updates of the status, the only console way to move it (Status is uiReadonly).
 export {
   DraftContractAction, ConfirmSalesOrderAction, CompleteSalesOrderAction, CancelSalesOrderAction,
+  BackToDraftSalesOrderAction,
 } from './sales_order.actions';

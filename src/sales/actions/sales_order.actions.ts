@@ -54,14 +54,17 @@ export const DraftContractAction: Action = {
  * | Confirm Order   | Draft              | Confirmed |
  * | Complete Order  | Confirmed          | Completed |
  * | Cancel Order    | Draft, Confirmed   | Cancelled |
+ * | Back to Draft   | Confirmed          | Draft     |
  *
- * Confirmed → Draft, the machine's one remaining move, has no button (the
- * card names none): it is made through Status on the form, which stays
- * editable until the platform offers a field only actions may change
- * (objectstack#36806), or through the API.
+ * These are the only way a person moves an order at the console: Status is
+ * `uiReadonly` on the object (objectstack#36806), so the form, the record
+ * path, the highlight chip, grid inline edit and the Order Board drag do not
+ * change it. Back to Draft is the machine's one move back (maintainer ruling
+ * A on hotcrm#2716, shaped like the quote's Revise): it is how a person
+ * corrects a confirmed order's lines or amount, or removes a confirmed order.
  * `test/sales-order-lifecycle-actions.test.ts` derives every pair from the
  * declared transitions and fails when the two disagree. The machine is
- * unchanged and stays the rule for every door: the form, the API, a batch
+ * unchanged and stays the rule for every door: the actions, the API, a batch
  * update and an import.
  *
  * # A declarative update, as the caller
@@ -84,7 +87,11 @@ export const DraftContractAction: Action = {
  *
  * Each asks first and says what the move does to the order, so the rule is
  * read before the attempt rather than after a refusal. Complete and Cancel
- * cannot be undone: both are final in the machine. Cancel also says what it
+ * cannot be undone: both are final in the machine. Back to Draft says what
+ * it unlocks and what it keeps: the payment plan stays as it is (no flow
+ * trims it on this move), and until the order is confirmed again it is out
+ * of the account's Unpaid and Uninvoiced and a multi-order contract's Order
+ * Amount, which count Confirmed and Completed orders only. Cancel also says what it
  * does to the payment plan (hotcrm#2829): the Order to Cash module's
  * `sales_order_cancelled_plan_trim` deletes the steps with nothing received
  * and lowers a partly received one to what was received, and nothing restores
@@ -101,7 +108,7 @@ export const ConfirmSalesOrderAction: Action = {
   locations: ['record'],
   variant: 'primary',
   visible: P`has(record.status) && record.status == "draft" && current_user.can("crm_sales_order", "edit")`,
-  confirmText: 'Confirm this order? Its lines and its amount are then locked: to change them, the order has to go back to Draft.',
+  confirmText: 'Confirm this order? Its lines and its amount are then locked: to change them, click Back to Draft.',
   successMessage: 'Order {{ record.name }} confirmed.',
   refreshAfter: true,
 };
@@ -132,5 +139,19 @@ export const CancelSalesOrderAction: Action = {
   visible: P`has(record.status) && (record.status == "draft" || record.status == "confirmed") && current_user.can("crm_sales_order", "edit")`,
   confirmText: 'Cancel this order? A cancelled order is final: it cannot be reopened, and its lines can no longer change. Its payment plan is trimmed: steps with nothing received are deleted, and a partly received step is lowered to what was received.',
   successMessage: 'Order {{ record.name }} cancelled.',
+  refreshAfter: true,
+};
+
+export const BackToDraftSalesOrderAction: Action = {
+  name: 'back_to_draft_sales_order',
+  label: 'Back to Draft',
+  objectName: 'crm_sales_order',
+  icon: 'rotate-ccw',
+  operation: 'update',
+  patch: { status: 'draft' },
+  locations: ['record'],
+  visible: P`has(record.status) && record.status == "confirmed" && current_user.can("crm_sales_order", "edit")`,
+  confirmText: 'Send this order back to Draft? Its lines and its amount can then be changed again, and its payment plan is kept as it is. Until it is confirmed again, the order is not counted in the account\'s Unpaid and Uninvoiced or in a multi-order contract\'s Order Amount.',
+  successMessage: 'Order {{ record.name }} is back at Draft.',
   refreshAfter: true,
 };

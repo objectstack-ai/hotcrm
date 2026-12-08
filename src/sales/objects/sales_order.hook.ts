@@ -40,18 +40,18 @@ const salesOrderWorkflow: Hook = {
   description: "Lock an order's lines and header amount once it leaves Draft, keep a Confirmed or Completed order from being deleted by hand; derive the header totals.",
   refusals: {
     RECORD_LOCKED: {
-      message: 'Order {{order}} is Confirmed, so its lines can no longer be added, changed or removed. Move it back to Draft to change them.',
+      message: 'Order {{order}} is Confirmed, so its lines can no longer be added, changed or removed. Click Back to Draft to change them.',
       status: 409,
       params: ['order'],
       reasons: {
         completed: { message: 'Order {{order}} is Completed, so its lines can no longer be added, changed or removed.' },
         cancelled: { message: 'Order {{order}} is Cancelled, so its lines can no longer be added, changed or removed.' },
         // The header amount (#2826): Subtotal, Discount %, Tax, Shipping.
-        amount_confirmed: { message: 'Order {{order}} is Confirmed, so its amount can no longer be changed. Send it back to Draft first.' },
+        amount_confirmed: { message: 'Order {{order}} is Confirmed, so its amount can no longer be changed. Click Back to Draft first.' },
         amount_completed: { message: 'Order {{order}} is Completed, so its amount can no longer be changed.' },
         amount_cancelled: { message: 'Order {{order}} is Cancelled, so its amount can no longer be changed.' },
         // A person's delete of the order itself (#2862).
-        delete_confirmed: { message: 'Order {{order}} is Confirmed, so it cannot be deleted. Move it back to Draft or cancel it first.' },
+        delete_confirmed: { message: 'Order {{order}} is Confirmed, so it cannot be deleted. Click Back to Draft or Cancel Order first.' },
         delete_completed: { message: 'Order {{order}} is Completed, so it cannot be deleted: a completed order stays on record.' },
       },
     },
@@ -106,7 +106,7 @@ const salesOrderWorkflow: Hook = {
         if (STATUS_LABELS[status]) {
           const what = `Order ${String(order?.name)} is`;
           const rest = 'so its lines can no longer be added, changed or removed.';
-          const back = status === 'confirmed' ? ' Move it back to Draft to change them.' : '';
+          const back = status === 'confirmed' ? ' Click Back to Draft to change them.' : '';
           throw Object.assign(refuse(
             `${what} ${status}, ${rest}${back}`,
             'RECORD_LOCKED',
@@ -136,7 +136,7 @@ const salesOrderWorkflow: Hook = {
       if (person && ctx.referentialCascadeDelete !== true && (was === 'confirmed' || was === 'completed')) {
         const name = String(previous?.name ?? '');
         const rest = was === 'confirmed'
-          ? 'so it cannot be deleted. Move it back to Draft or cancel it first.'
+          ? 'so it cannot be deleted. Click Back to Draft or Cancel Order first.'
           : 'so it cannot be deleted: a completed order stays on record.';
         throw Object.assign(refuse(
           `Order ${name} is ${was}, ${rest}`,
@@ -171,7 +171,7 @@ const salesOrderWorkflow: Hook = {
       if (edited.length > 0 && STATUS_LABELS[was]) {
         const what = `Order ${name} is`;
         const rest = 'so its amount can no longer be changed.';
-        const back = was === 'confirmed' ? ' Send it back to Draft first.' : '';
+        const back = was === 'confirmed' ? ' Click Back to Draft first.' : '';
         const REASONS: Record<string, string> = { confirmed: 'amount_confirmed', completed: 'amount_completed', cancelled: 'amount_cancelled' };
         throw Object.assign(refuse(
           `${what} ${was}, ${rest}${back}`,
@@ -373,7 +373,7 @@ const salesOrderTotalRollup: Hook = {
   description: "Recompute the order subtotal from its lines, in the line write; refuse a person's line on an order locked meanwhile.",
   refusals: {
     RECORD_LOCKED: {
-      message: 'Order {{order}} is Confirmed, so its lines can no longer be added, changed or removed. Move it back to Draft to change them.',
+      message: 'Order {{order}} is Confirmed, so its lines can no longer be added, changed or removed. Click Back to Draft to change them.',
       status: 409,
       params: ['order'],
       reasons: {
@@ -427,7 +427,7 @@ const salesOrderTotalRollup: Hook = {
       if (STATUS_LABELS[status] && ctx.user?.id) {
         const what = `Order ${String(order.name)} is`;
         const rest = 'so its lines can no longer be added, changed or removed.';
-        const back = status === 'confirmed' ? ' Move it back to Draft to change them.' : '';
+        const back = status === 'confirmed' ? ' Click Back to Draft to change them.' : '';
         throw Object.assign(refuse(
           `${what} ${status}, ${rest}${back}`,
           'RECORD_LOCKED',

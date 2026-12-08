@@ -129,7 +129,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       // Confirm / Complete / Cancel Order (#2716).
       confirm_sales_order: {
         label: '确认订单',
-        confirmText: '确认此订单？确认后订单行和金额将被锁定：如需修改，须先把订单退回草稿。',
+        confirmText: '确认此订单？确认后订单行和金额将被锁定：如需修改，请点击「退回草稿」。',
         successMessage: '订单 {{ record.name }} 已确认。',
       },
       complete_sales_order: {
@@ -141,6 +141,11 @@ export const commerce: Record<string, ObjectTranslationData> = {
         label: '取消订单',
         confirmText: '取消此订单？已取消的订单是最终状态：无法重新打开，其订单行也不能再更改。它的回款计划随之裁减：没有收到回款的节点会被删除，已收到部分回款的节点降为已回款金额。',
         successMessage: '订单 {{ record.name }} 已取消。',
+      },
+      back_to_draft_sales_order: {
+        label: '退回草稿',
+        confirmText: '把此订单退回草稿？之后可以重新修改它的订单行和金额，它的回款计划保持不变。在重新确认之前，这张订单不计入客户的「未回款」和「未开票」，也不计入多订单合同的「订单金额」。',
+        successMessage: '订单 {{ record.name }} 已退回草稿。',
       },
     },
     _validations: {

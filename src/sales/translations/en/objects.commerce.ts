@@ -124,7 +124,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       // Confirm / Complete / Cancel Order (#2716).
       confirm_sales_order: {
         label: 'Confirm Order',
-        confirmText: 'Confirm this order? Its lines and its amount are then locked: to change them, the order has to go back to Draft.',
+        confirmText: 'Confirm this order? Its lines and its amount are then locked: to change them, click Back to Draft.',
         successMessage: 'Order {{ record.name }} confirmed.',
       },
       complete_sales_order: {
@@ -136,6 +136,11 @@ export const commerce: Record<string, ObjectTranslationData> = {
         label: 'Cancel Order',
         confirmText: 'Cancel this order? A cancelled order is final: it cannot be reopened, and its lines can no longer change. Its payment plan is trimmed: steps with nothing received are deleted, and a partly received step is lowered to what was received.',
         successMessage: 'Order {{ record.name }} cancelled.',
+      },
+      back_to_draft_sales_order: {
+        label: 'Back to Draft',
+        confirmText: "Send this order back to Draft? Its lines and its amount can then be changed again, and its payment plan is kept as it is. Until it is confirmed again, the order is not counted in the account's Unpaid and Uninvoiced or in a multi-order contract's Order Amount.",
+        successMessage: 'Order {{ record.name }} is back at Draft.',
       },
     },
     label: 'Order',

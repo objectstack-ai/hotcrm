@@ -242,7 +242,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
   sales_order_workflow: {
     refusals: {
       RECORD_LOCKED: {
-        message: 'El pedido {{order}} está Confirmado, así que ya no se pueden añadir, cambiar ni quitar sus líneas. Devuélvalo a Borrador para cambiarlas.',
+        message: 'El pedido {{order}} está Confirmado, así que ya no se pueden añadir, cambiar ni quitar sus líneas. Pulse «Volver a Borrador» para cambiarlas.',
         reasons: {
           completed: {
             message: 'El pedido {{order}} está Completado, así que ya no se pueden añadir, cambiar ni quitar sus líneas.',
@@ -251,7 +251,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
             message: 'El pedido {{order}} está Cancelado, así que ya no se pueden añadir, cambiar ni quitar sus líneas.',
           },
           amount_confirmed: {
-            message: 'El pedido {{order}} está Confirmado, así que su importe ya no se puede cambiar. Devuélvalo antes a Borrador.',
+            message: 'El pedido {{order}} está Confirmado, así que su importe ya no se puede cambiar. Pulse antes «Volver a Borrador».',
           },
           amount_completed: {
             message: 'El pedido {{order}} está Completado, así que su importe ya no se puede cambiar.',
@@ -260,7 +260,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
             message: 'El pedido {{order}} está Cancelado, así que su importe ya no se puede cambiar.',
           },
           delete_confirmed: {
-            message: 'El pedido {{order}} está Confirmado, así que no se puede eliminar. Devuélvalo antes a Borrador o cancélelo.',
+            message: 'El pedido {{order}} está Confirmado, así que no se puede eliminar. Pulse antes «Volver a Borrador» o «Cancelar pedido».',
           },
           delete_completed: {
             message: 'El pedido {{order}} está Completado, así que no se puede eliminar: un pedido completado se conserva en el registro.',
@@ -290,7 +290,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
   sales_order_total_rollup: {
     refusals: {
       RECORD_LOCKED: {
-        message: 'El pedido {{order}} está Confirmado, así que ya no se pueden añadir, cambiar ni quitar sus líneas. Devuélvalo a Borrador para cambiarlas.',
+        message: 'El pedido {{order}} está Confirmado, así que ya no se pueden añadir, cambiar ni quitar sus líneas. Pulse «Volver a Borrador» para cambiarlas.',
         reasons: {
           completed: {
             message: 'El pedido {{order}} está Completado, así que ya no se pueden añadir, cambiar ni quitar sus líneas.',

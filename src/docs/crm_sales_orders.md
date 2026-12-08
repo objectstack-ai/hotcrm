@@ -128,10 +128,12 @@ An order moves through these statuses, and only along these arrows: any other
 status change is refused. **Completed** and **Cancelled** are final.
 
 Move an order with the buttons on its page: **Confirm Order** on a Draft
-order, **Complete Order** on a Confirmed one, and **Cancel Order** on either.
-Only the moves the order can make are offered, and each button asks first.
-**Status** on the order's form still changes the status for now, along the
-same arrows; Confirmed back to Draft has no button and is made there.
+order, **Complete Order** on a Confirmed one, **Cancel Order** on either, and
+**Back to Draft** on a Confirmed one. Only the moves the order can make are
+offered, and each button asks first. The buttons are the only way to change
+the status in the app: **Status** is read-only on the form, the page, the list
+and the **Order Board**, whose cards cannot be dragged between status columns.
+Imports and the API can still set it, along the same arrows.
 
 ```metadata
 type: state_machine
@@ -144,11 +146,12 @@ order leaves **Draft**, adding, changing or removing a line is refused, and the
 **New** button leaves its **Order Lines** list. A change to its **Subtotal**,
 **Discount %**, **Tax** or **Shipping & Handling** is refused too, so its
 **Total Price** stays what was confirmed. To change a confirmed order's lines or
-amount, set its **Status** back to **Draft** and save, change them, and click
-**Confirm Order** again; the contract and the payment plan then follow the new
-total as they do for any change while the order is a draft. A Draft order does
-not count towards a multi-order contract's Order Amount until it is confirmed
-again. The lines and the amount of a completed or cancelled order stay as they
+amount, click **Back to Draft**, change them, and click **Confirm Order**
+again; the contract and the payment plan then follow the new total as they do
+for any change while the order is a draft. Back to Draft keeps the payment
+plan as it is, and a Draft order does not count towards the account's
+**Unpaid** and **Uninvoiced** or a multi-order contract's Order Amount until
+it is confirmed again. The lines and the amount of a completed or cancelled order stay as they
 are: a difference goes on a new order. The order's other fields, such as the
 delivery fields below, can still be edited. Imports and the system's own
 updates are not held by this rule.
@@ -156,8 +159,8 @@ updates are not held by this rule.
 **A confirmed or completed order cannot be deleted**, by anyone,
 administrators included: its amount would leave the account's **Unpaid** and
 **Uninvoiced** and a multi-order contract's Order Amount with no change of
-status. To remove a confirmed order, set its **Status** back to **Draft** or
-click **Cancel Order**, then delete it; a completed order stays on record. A
+status. To remove a confirmed order, click **Back to Draft** or **Cancel
+Order**, then delete it; a completed order stays on record. A
 Draft or Cancelled order is deleted with its lines and payment plan, as before.
 An order deleted together with its account, and the system's own deletes, are
 not held by this rule.

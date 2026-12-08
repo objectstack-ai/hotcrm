@@ -191,7 +191,7 @@ describe('an order on the booted stack', () => {
     const lineId = first.body.id ?? first.body.record?.id;
     expect((await call('PATCH', `/data/crm_sales_order/${order.id}`, { status: 'confirmed' })).status).toBe(200);
 
-    const sentence = `Order ${order.name} is Confirmed, so its lines can no longer be added, changed or removed. Move it back to Draft to change them.`;
+    const sentence = `Order ${order.name} is Confirmed, so its lines can no longer be added, changed or removed. Click Back to Draft to change them.`;
     for (const res of [
       await addLine(order.id, { product_title: 'Late', unit_price: 1 }),
       await call('PATCH', `/data/crm_sales_order_line/${lineId}`, { quantity: 9 }),
@@ -239,7 +239,7 @@ describe('an order on the booted stack', () => {
       const order = await typedOrder('confirmed');
       const before = await figures(order.id);
       expect(before).toEqual([1_000, 10, 50, 20, 970]);
-      const sentence = `Order ${order.name} is Confirmed, so its amount can no longer be changed. Send it back to Draft first.`;
+      const sentence = `Order ${order.name} is Confirmed, so its amount can no longer be changed. Click Back to Draft first.`;
       for (const [field, value] of AMOUNT) {
         const res = await patch(order.id, { [field]: value });
         expect(res.status, `${field}: ${JSON.stringify(res.body)}`).toBe(409);

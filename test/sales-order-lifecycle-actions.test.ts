@@ -10,32 +10,39 @@ import { hotcrmStack, signUpPerson, type Person } from './helpers/verify-stack';
  * The order's lifecycle actions (#2716).
  *
  * Before them, an order moved only through Edit and the Status dropdown, and
- * users looking for a Confirm button found none. Now each forward step of
- * `sales_order_status_progression` has a button, offered only where the step
- * leaves from (`src/sales/actions/sales_order.actions.ts`).
+ * users looking for a Confirm button found none. Now every move of
+ * `sales_order_status_progression` has a button, offered only where the move
+ * leaves from (`src/sales/actions/sales_order.actions.ts`), and Status itself
+ * is `uiReadonly`: the buttons are a person's only console way to move it.
  *
  * What is pinned:
  *
  *  - the OFFER per status: Draft offers Confirm and Cancel, Confirmed offers
- *    Complete and Cancel, Completed and Cancelled offer none;
+ *    Complete, Cancel and Back to Draft, Completed and Cancelled offer none;
  *  - the MACHINE AGREES: every status an action is offered on, read off its
  *    `visible` by evaluating it, is a status its patch is a declared move
- *    from, and every declared move but `confirmed → draft` (no button, the
- *    card names none) has an action. The machine is read off the object, so a
- *    change to either side that the other does not follow turns this red;
+ *    from, and every declared move has an action (Back to Draft covers
+ *    `confirmed → draft`, maintainer ruling A on #2716). The machine is read
+ *    off the object, so a change to either side that the other does not
+ *    follow turns this red;
+ *  - Status is READ-ONLY BY HAND: `uiReadonly` (objectstack#36806) keeps it
+ *    off the form, the record path, the highlight chip, grid inline edit and
+ *    the Order Board drag, and it is not `readonly`, which would strip the
+ *    actions', the API's and an import's writes too;
  *  - the offer follows the GRANT: a persona whose sets read orders but may not
  *    edit them is offered none, by the effective permissions the server
  *    publishes;
  *  - the WRITE is the caller's, through the action door the console posts to:
  *    a rep confirms and completes an order, cancels another; a move the
  *    machine refuses by then answers the machine's own refusal, not a silent
- *    success; and the API still moves the status under the same machine,
- *    since Status stays editable on the form until objectstack#36806.
+ *    success; Back to Draft reopens a confirmed order's lines; and the API
+ *    still moves the status under the same machine, since `uiReadonly` binds
+ *    the console only.
  */
 
 type Rec = Record<string, any>;
 
-const ACTIONS = ['confirm_sales_order', 'complete_sales_order', 'cancel_sales_order'] as const;
+const ACTIONS = ['confirm_sales_order', 'complete_sales_order', 'cancel_sales_order', 'back_to_draft_sales_order'] as const;
 const STATUSES = ['draft', 'confirmed', 'completed', 'cancelled'] as const;
 
 const actions: Rec[] = (stack as Rec).actions ?? [];
@@ -65,7 +72,7 @@ const fromStatuses = (name: string): string[] => STATUSES.filter((status) => off
 describe('each status offers the moves it can make', () => {
   it.each([
     ['draft', ['confirm_sales_order', 'cancel_sales_order']],
-    ['confirmed', ['complete_sales_order', 'cancel_sales_order']],
+    ['confirmed', ['complete_sales_order', 'cancel_sales_order', 'back_to_draft_sales_order']],
     ['completed', []],
     ['cancelled', []],
   ] as const)('%s offers %j', (status, expected) => {
@@ -86,12 +93,23 @@ describe('each action is a declared step of the order machine', () => {
     for (const status of fromStatuses(name)) expect(machine[status], `${name}: ${status} → ${to} is not a declared move`).toContain(to);
   });
 
-  it('every declared move but Confirmed → Draft has its action', () => {
+  it('every declared move has its action', () => {
     const covered = new Set(ACTIONS.flatMap((name) => fromStatuses(name).map((from) => `${from}→${actionNamed(name).patch.status}`)));
     const declared = Object.entries(machine).flatMap(([from, tos]) => tos.map((to) => `${from}→${to}`));
-    // Confirmed → Draft has no button (the card names none): it stays a
-    // Status edit on the form until the field becomes action-only.
-    expect(declared.filter((move) => !covered.has(move))).toEqual(['confirmed→draft']);
+    // Status is read-only by hand, so a move with no button is a move no
+    // person can make at the console.
+    expect(declared.filter((move) => !covered.has(move))).toEqual([]);
+  });
+
+  it('Status is read-only by hand, not read-only to every writer', () => {
+    const status: Rec = (order.fields as Rec).status;
+    // The console's editing surfaces — the form, the record path, the
+    // highlight chip, grid inline edit, the Order Board drag — read this key.
+    expect(status.uiReadonly).toBe(true);
+    // `readonly` would strip the actions' own writes, the API's and an
+    // import's (measured on 18.6.0, hotcrm#2716 round 1).
+    expect(status.readonly ?? false).toBe(false);
+    expect(status.readonlyWhen).toBeUndefined();
   });
 
   it.each(ACTIONS)('%s asks first and names the order when it succeeds', (name) => {
@@ -134,6 +152,7 @@ describe('the offer follows the grant to edit an order', () => {
     expect(offered('confirm_sales_order', { status: 'draft' }, permissions)).toBe(true);
     expect(offered('complete_sales_order', { status: 'confirmed' }, permissions)).toBe(true);
     expect(offered('cancel_sales_order', { status: 'confirmed' }, permissions)).toBe(true);
+    expect(offered('back_to_draft_sales_order', { status: 'confirmed' }, permissions)).toBe(true);
   });
 
   it('is withheld from an AR accountant, who reads every order and edits none', async () => {
@@ -203,6 +222,32 @@ describe('the write is the caller’s', () => {
     }
   }, 60_000);
 
+  it('sends a confirmed order back to Draft, which reopens its lines', async () => {
+    const o = await draftOrder();
+    const line = await verify.apiAs(rep.token, 'POST', '/data/crm_sales_order_line', {
+      crm_sales_order: o.id, product_title: 'Back Line', quantity: 1, unit_price: 100,
+    });
+    expect(line.status, await line.clone().text()).toBe(201);
+    const lineBody: Rec = await line.json();
+    const lineId = lineBody.id ?? lineBody.record?.id;
+    await run('confirm_sales_order', o.id);
+    const locked = await verify.apiAs(rep.token, 'PATCH', `/data/crm_sales_order_line/${lineId}`, { quantity: 2 });
+    expect(locked.status, 'a confirmed order\'s line changed').toBe(409);
+
+    await run('back_to_draft_sales_order', o.id);
+    expect((await stored(o.id)).status).toBe('draft');
+    const reopened = await verify.apiAs(rep.token, 'PATCH', `/data/crm_sales_order_line/${lineId}`, { quantity: 2 });
+    expect(reopened.status, await reopened.clone().text()).toBe(200);
+    expect((await stored(o.id)).subtotal).toBe(200);
+  }, 60_000);
+
+  it('a create that leaves Status out lands on Draft, as a console create does', async () => {
+    // The console's create dialog leaves a `uiReadonly` field out of its
+    // payload; the server fills it, here from the Draft option's default.
+    const o = await draftOrder();
+    expect(o.status).toBe('draft');
+  }, 60_000);
+
   it('moves nothing for a rep who may not edit the order', async () => {
     const o = await draftOrder();
     const err = await refusal(run('confirm_sales_order', o.id, otherRep));
@@ -215,7 +260,7 @@ describe('the write is the caller’s', () => {
     const o = await draftOrder();
     const patch = (status: string) => verify.apiAs(rep.token, 'PATCH', `/data/crm_sales_order/${o.id}`, { status });
     expect((await patch('confirmed')).status).toBe(200);
-    // Confirmed → Draft, the move with no button.
+    // Confirmed → Draft, Back to Draft's move, through the API.
     expect((await patch('draft')).status).toBe(200);
     const jump = await patch('completed');
     const body: Rec = await jump.json();

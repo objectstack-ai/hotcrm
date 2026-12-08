@@ -195,6 +195,14 @@ export const SalesOrder = ObjectSchema.create({
       required: true,
       storage: { notNull: true },
       trackHistory: true,
+      // A person moves the order only through its actions (hotcrm#2716):
+      // Confirm, Complete, Cancel Order and Back to Draft
+      // (`../actions/sales_order.actions.ts`). `uiReadonly` keeps Status off
+      // every console editing surface — the form, the record path, the
+      // highlight chip, grid inline edit and the Order Board drag — while the
+      // actions, the API and an import still write it, judged by
+      // `sales_order_status_progression` (objectstack#36806). A console
+      // create leaves it out and lands on the Draft option's default.
       uiReadonly: true,
     }),
 
