@@ -71,6 +71,11 @@ before, and an import or an integration still saves its other changes. The
 **Edit** form asks for the **Signed Copy** before it saves any change to such a
 contract, so upload the copy first.
 
+**A contract is activated with its Billing Frequency.** A contract starts with
+none chosen, and the save that moves it to **Activated** is refused until one
+is. A contract that was already activated without one keeps saving its other
+changes.
+
 ## Order contracts, multi-order contracts and other
 
 A contract's **Contract Form** says where its value comes from. **Draft

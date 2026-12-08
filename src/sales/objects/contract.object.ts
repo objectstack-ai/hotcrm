@@ -72,7 +72,7 @@ export const Contract = ObjectSchema.create({
     // contract prints `value` whole (`contract_print_page`: every member is
     // something the customer signs) and these are running figures.
     { key: 'orders',    label: 'Order Totals',         icon: 'shopping-cart' },
-    { key: 'status',    label: 'Status & Approval',    icon: 'check-circle' },
+    { key: 'status',    label: 'Status',               icon: 'check-circle' },
     { key: 'renewal',   label: 'Renewal',              icon: 'refresh-ccw', collapse: 'collapsed' },
     // The last Change on an activated contract (hotcrm#2804): its reason and
     // its signed amendment. Every earlier one is in the field history.
@@ -440,8 +440,10 @@ export const Contract = ObjectSchema.create({
     
     // No option default (hotcrm#2947 ruling 2): a drafted contract names no
     // billing frequency, so it does not claim a cadence nobody chose. The
-    // person completing the contract picks one; billing handoff carries
-    // whatever is there, empty included.
+    // person completing the contract picks one, before it is activated
+    // (`activated_needs_billing_frequency` below, hotcrm#2966); the billing
+    // hand-off carries whatever is there, which a contract activated before
+    // that rule may hold empty.
     billing_frequency: Field.select({
       label: 'Billing Frequency',
       group: 'value',
@@ -697,6 +699,28 @@ export const Contract = ObjectSchema.create({
       severity: 'error',
       message: 'End Date must be after Start Date',
       condition: P`has(record.end_date) && record.end_date != null && has(record.start_date) && record.start_date != null && record.end_date <= record.start_date`,
+    },
+    {
+      // hotcrm#2966 (the maintainer's ruling on the #2957 follow-ups): a
+      // contract is activated with its Billing Frequency. It carries no
+      // default (hotcrm#2947 ruling 2), and the billing hand-off
+      // (`billing_handoff_contract_activated`) fires on this very write, so
+      // without it the billing system would be handed `billing_frequency:
+      // null`.
+      //
+      // A TRANSITION GATE (AGENTS.md Metadata semantics rule 7), in the
+      // `previous` shape of the lead's `qualified_needs_qualification`: it
+      // refuses only the update that CROSSES into Activated. A contract
+      // already activated without a frequency keeps saving every other edit
+      // and still expires or is terminated. A create, an import of a signed
+      // contract included, is not a move into Activated and passes, exactly
+      // as the hand-off does not fire on one (it reads `previous`, fail-closed);
+      // so does a bulk update, which ObjectQL hands no prior row.
+      name: 'activated_needs_billing_frequency',
+      type: 'script',
+      severity: 'error',
+      message: 'A contract is activated with its Billing Frequency. Choose one before you set the status to Activated.',
+      condition: P`has(record.status) && record.status == "activated" && (!has(record.billing_frequency) || isBlank(record.billing_frequency)) && previous != null && (!has(previous.status) || previous.status != "activated")`,
     },
     // NOTE: the `valid_contract_term` warning (months-between term check) was
     // dropped in the 9.8.0 upgrade — its CEL predicate used `monthsBetween()`,

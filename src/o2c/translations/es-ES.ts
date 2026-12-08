@@ -417,6 +417,8 @@ export const esES: TranslationData = {
     billing_milestone_record_payment: {
       refusals: {
         refuse_missing: { message: 'Este hito del plan de cobro ya no existe o no puedes abrirlo. No se registró ningún cobro.' },
+        refuse_cancelled: { message: 'El pedido de este hito del plan de cobro está cancelado. No se registró ningún cobro.' },
+        refuse_received: { message: 'Este hito del plan de cobro ya está cobrado por completo. No se registró ningún cobro.' },
       },
       screens: {
         payment_form: {

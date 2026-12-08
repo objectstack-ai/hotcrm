@@ -1,6 +1,6 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
-import { P, cel } from '@objectstack/spec';
+import { P, cel, expression } from '@objectstack/spec';
 import type * as Automation from '@objectstack/spec/automation';
 import { Payment } from '../objects/payment.object';
 type Flow = Automation.Flow;
@@ -34,13 +34,43 @@ type Flow = Automation.Flow;
  *
  * ## Shape
  *
- * `get_step` reads the step as the person; `check_step` is a `decision`, not
- * complementary conditionals off the read, because one target is a screen
- * that parks the run (the objectstack#38970 parse rule, see
- * `src/revenue/flows/quote-generation.flow.ts` `check_copied`). A step the
- * person cannot read (or that was deleted after the page was opened) ends
- * refused, with nothing written.
+ * `get_step` reads the step as the person. `check_step`, `check_order` and
+ * `check_received` are `decision`s, not complementary conditionals off the
+ * reads: the form, a screen that parks the run, is among `check_received`'s
+ * targets (the objectstack#38970 parse rule, see
+ * `src/revenue/flows/quote-generation.flow.ts` `check_copied`), and the
+ * other two route to it. A step the person cannot read (or that was deleted
+ * after the page was opened) ends refused, with nothing written.
+ *
+ * ## Closed steps are refused (hotcrm#2966)
+ *
+ * Two more refusals, before the form, each with nothing written, as Draft
+ * Contract refuses a cancelled order (`sales_order_draft_contract`
+ * `refuse_cancelled`):
+ *
+ *  - the step's ORDER is Cancelled (`refuse_cancelled`). `get_order` reads
+ *    it as the person, and only when the step names one: a filter on an
+ *    empty id refuses the read itself, so a step with no order skips it and
+ *    is never refused as cancelled;
+ *  - the step is already RECEIVED IN FULL (`refuse_received`): its Received
+ *    reaches its Planned Amount, which is its Open at 0 or below. Read from
+ *    the two figures, not the stored Open, so a step whose Open was never
+ *    materialised is still judged.
+ *
+ * The button stays drawn on such steps: whether the order is cancelled is
+ * not on the step, and the refusal says why. The Payments list's New is not
+ * part of this (hotcrm#2966).
  */
+
+// The step and its order as read, every field read led by `has()` on the
+// variable and on the field (a raw row is sparse). `orderRecord` is read only
+// by `check_order`, which only `get_order` leads to; an order the person
+// cannot read binds `null` and is not judged cancelled.
+const HAS_ORDER = 'has(vars.stepRecord) && has(vars.stepRecord.crm_sales_order) && vars.stepRecord.crm_sales_order != null && vars.stepRecord.crm_sales_order != ""';
+const CANCELLED = 'has(vars.orderRecord) && vars.orderRecord != null && has(vars.orderRecord.status) && vars.orderRecord.status == "cancelled"';
+const RECEIVED = 'has(vars.stepRecord) && has(vars.stepRecord.planned_amount) && vars.stepRecord.planned_amount != null'
+  + ' && (has(vars.stepRecord.received_amount) && vars.stepRecord.received_amount != null ? double(vars.stepRecord.received_amount) : 0.0)'
+  + ' >= double(vars.stepRecord.planned_amount)';
 export const BillingMilestoneRecordPaymentFlow: Flow = {
   name: 'billing_milestone_record_payment',
   label: 'Record Payment from Payment Plan',
@@ -67,6 +97,22 @@ export const BillingMilestoneRecordPaymentFlow: Flow = {
     {
       id: 'refuse_missing', type: 'end', label: 'Step Not Found',
       config: { outcome: 'refused', message: 'This payment plan step no longer exists, or you cannot open it. No payment was recorded.' },
+    },
+    {
+      // As the person, and only for a step that names an order (see "Closed
+      // steps are refused").
+      id: 'get_order', type: 'get_record', label: 'Get Order',
+      config: { objectName: 'crm_sales_order', filter: { id: cel`stepRecord.crm_sales_order` }, outputVariable: 'orderRecord' },
+    },
+    { id: 'check_order', type: 'decision', label: 'Order Cancelled?' },
+    { id: 'check_received', type: 'decision', label: 'Step Received in Full?' },
+    {
+      id: 'refuse_cancelled', type: 'end', label: 'Order Is Cancelled',
+      config: { outcome: 'refused', message: "This payment plan step's order is cancelled. No payment was recorded." },
+    },
+    {
+      id: 'refuse_received', type: 'end', label: 'Step Received in Full',
+      config: { outcome: 'refused', message: 'This payment plan step is already received in full. No payment was recorded.' },
     },
     {
       id: 'payment_form', type: 'screen', label: 'Payment Details',
@@ -138,10 +184,16 @@ export const BillingMilestoneRecordPaymentFlow: Flow = {
   edges: [
     { id: 'e1', source: 'start', target: 'get_step', type: 'default' },
     { id: 'e2', source: 'get_step', target: 'check_step', type: 'default' },
-    // `get_step` dominates both and binds `stepRecord` on every path (the row
-    // or `null`), so neither read takes a `has()` guard.
+    // `get_step` dominates every edge below and binds `stepRecord` on every
+    // path (the row or `null`), so `vars.stepRecord` takes no `has()` guard.
     { id: 'e3', source: 'check_step', target: 'refuse_missing', type: 'conditional', condition: P`vars.stepRecord == null`, label: 'Not found' },
-    { id: 'e4', source: 'check_step', target: 'payment_form', type: 'conditional', condition: P`vars.stepRecord != null`, label: 'Found' },
+    { id: 'e4', source: 'check_step', target: 'get_order', type: 'conditional', label: 'Found, with an order', condition: expression(`vars.stepRecord != null && ${HAS_ORDER}`, 'cel') },
+    { id: 'e4b', source: 'check_step', target: 'check_received', type: 'conditional', label: 'Found, no order', condition: expression(`vars.stepRecord != null && !(${HAS_ORDER})`, 'cel') },
+    { id: 'e4c', source: 'get_order', target: 'check_order', type: 'default' },
+    { id: 'e4d', source: 'check_order', target: 'refuse_cancelled', type: 'conditional', label: 'Cancelled', condition: expression(CANCELLED, 'cel') },
+    { id: 'e4e', source: 'check_order', target: 'check_received', type: 'conditional', label: 'Not cancelled', condition: expression(`!(${CANCELLED})`, 'cel') },
+    { id: 'e4f', source: 'check_received', target: 'refuse_received', type: 'conditional', label: 'Received in full', condition: expression(RECEIVED, 'cel') },
+    { id: 'e4g', source: 'check_received', target: 'payment_form', type: 'conditional', label: 'Open', condition: expression(`!(${RECEIVED})`, 'cel') },
     { id: 'e5', source: 'payment_form', target: 'create_payment', type: 'default' },
     { id: 'e6', source: 'create_payment', target: 'result', type: 'default' },
     { id: 'e7', source: 'result', target: 'end', type: 'default' },

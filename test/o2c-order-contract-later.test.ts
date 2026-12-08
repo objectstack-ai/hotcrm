@@ -93,6 +93,8 @@ describe('on the booted stack', () => {
           ? { status: 'activated', signed_copy: await committedFile(verify, String(account.created_by)) }
           : { status: 'draft' }),
         name: `Later Contract ${++named}`, contract_term_months: 12, start_date: '2026-01-01', end_date: '2026-12-31', contract_value: 50000,
+        // Activated below, which takes a Billing Frequency (hotcrm#2966).
+        billing_frequency: 'monthly',
       });
       if (as !== admin) await activateContract(verify, String(c.id), String(account.created_by));
       return c;

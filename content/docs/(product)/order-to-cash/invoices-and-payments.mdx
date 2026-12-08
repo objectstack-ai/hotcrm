@@ -61,7 +61,7 @@ Neither goes below zero: a payment above what is owed is accepted, typed or impo
 
 **One row per plan step.** A receipt that settles several plan steps, or several orders, is recorded as one payment per step or order, split the way finance already split it. There is no allocation step in HotCRM.
 
-**Record Payment from the plan step.** A payment plan step's page carries **Record Payment** for whoever may record payments (Accounts Receivable and administrators; sales never sees it). It opens a payment form with the step, its order and its contract already filled in, the amount still **Open** on the step suggested, and today's date; enter what was received and submit. The payment is saved as if entered from **Payments**, under the same rules. There is no matching invoice button: invoices and payments are not linked.
+**Record Payment from the plan step.** A payment plan step's page carries **Record Payment** for whoever may record payments (Accounts Receivable and administrators; sales never sees it). It opens a payment form with the step, its order and its contract already filled in, the amount still **Open** on the step suggested, and today's date; enter what was received and submit. The payment is saved as if entered from **Payments**, under the same rules. There is no matching invoice button: invoices and payments are not linked. Two steps are refused, with nothing recorded and the reason shown: a step whose order is *Cancelled*, and a step already received in full (its **Received** has reached its **Planned Amount**). A payment entered from **Payments** is not held by these two.
 
 **More than 0.** A payment's **Amount** must be more than 0: a payment of 0 is refused, typed or imported.
 

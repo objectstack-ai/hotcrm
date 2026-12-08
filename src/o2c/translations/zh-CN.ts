@@ -417,6 +417,8 @@ export const zhCN: TranslationData = {
     billing_milestone_record_payment: {
       refusals: {
         refuse_missing: { message: '这个回款计划节点已不存在，或你无权打开它。没有登记回款。' },
+        refuse_cancelled: { message: '这个回款计划节点所属的订单已取消。没有登记回款。' },
+        refuse_received: { message: '这个回款计划节点已全部回款。没有登记回款。' },
       },
       screens: {
         payment_form: {

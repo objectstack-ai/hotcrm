@@ -107,7 +107,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       terms: { label: 'Terms & Dates' },
       value: { label: 'Contract Value' },
       orders: { label: 'Order Totals' },
-      status: { label: 'Status & Approval' },
+      status: { label: 'Status' },
       renewal: { label: 'Renewal' },
       change: { label: 'Last Change' },
     },

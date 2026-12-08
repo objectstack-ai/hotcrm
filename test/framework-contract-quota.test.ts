@@ -52,6 +52,8 @@ const contractOf = async (form: 'framework' | 'other', at: { account: string; co
   const c = await verify.hooks.run('crm_contract', 'insert', {
     name: `Quota ${form} ${k}`, crm_account: at.account, crm_contact: at.contact, contract_form: form, contract_value: 1_000,
     start_date: '2026-01-01', end_date: '2027-01-01', contract_term_months: 12,
+    // Activated below, which takes a Billing Frequency (hotcrm#2966).
+    billing_frequency: 'monthly',
   }, { as: manager.token }) as Rec;
   // Activated: the only contract a person links an order to (hotcrm#2917).
   await activateContract(verify, String(c.id), manager.id);

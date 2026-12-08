@@ -80,11 +80,11 @@ const draftFrom = async (orderId: string): Promise<Rec> => {
   return stored('crm_contract', String(order.crm_contract));
 };
 
-/** Take `id` from draft to activated, as the manager, with the signed copy. */
+/** Take `id` from draft to activated, as the manager, with the signed copy and a Billing Frequency (hotcrm#2966). */
 const activate = async (id: string): Promise<void> => {
   await verify.hooks.run('crm_contract', 'update', { id, status: 'in_approval' }, as(manager));
   await verify.hooks.run('crm_contract', 'update', {
-    id, status: 'activated', signed_copy: await committedFile(verify, manager.id),
+    id, status: 'activated', signed_copy: await committedFile(verify, manager.id), billing_frequency: 'monthly',
   }, as(manager));
   expect((await stored('crm_contract', id)).status).toBe('activated');
 };
@@ -307,7 +307,7 @@ describe('the write that activates a contract is not a Change (hotcrm#2947 item 
     const [c] = await verify.seed('crm_contract', [{
       name: `Review ${k}`, crm_account: account, crm_contact: contact, contract_form: 'framework', contract_value: 9_000,
       start_date: '2026-01-01', end_date: '2027-01-01', contract_term_months: 12, payment_terms: 'net_30',
-      status: 'in_approval', owner_id: manager.id,
+      status: 'in_approval', owner_id: manager.id, billing_frequency: 'monthly',
     }]);
     return c!;
   };

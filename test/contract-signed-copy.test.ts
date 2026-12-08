@@ -134,7 +134,9 @@ const contractOf = async (doc: Rec): Promise<Rec> => {
   const { account, contact } = await parties();
   return (await verify.seed('crm_contract', [{
     crm_account: account.id, crm_contact: contact.id, contract_type: 'subscription', contract_value: 12_000,
-    owner_id: manager.id, ...TERM, ...doc,
+    // Activation also takes a Billing Frequency (hotcrm#2966): present, so
+    // the signed copy is the only gate these cases meet.
+    billing_frequency: 'monthly', owner_id: manager.id, ...TERM, ...doc,
   }]))[0]!;
 };
 
