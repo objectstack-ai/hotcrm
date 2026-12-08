@@ -242,7 +242,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
   sales_order_workflow: {
     refusals: {
       RECORD_LOCKED: {
-        message: '注文 {{order}} は確定済みのため、明細の追加・変更・削除はできません。変更するには下書きに戻してください。',
+        message: '注文 {{order}} は確定済みのため、明細の追加・変更・削除はできません。変更するには「下書きに戻す」をクリックしてください。',
         reasons: {
           completed: {
             message: '注文 {{order}} は完了しているため、明細の追加・変更・削除はできません。',
@@ -251,7 +251,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
             message: '注文 {{order}} はキャンセルされているため、明細の追加・変更・削除はできません。',
           },
           amount_confirmed: {
-            message: '注文 {{order}} は確定済みのため、金額は変更できません。先に下書きに戻してください。',
+            message: '注文 {{order}} は確定済みのため、金額は変更できません。先に「下書きに戻す」をクリックしてください。',
           },
           amount_completed: {
             message: '注文 {{order}} は完了しているため、金額は変更できません。',
@@ -260,7 +260,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
             message: '注文 {{order}} はキャンセルされているため、金額は変更できません。',
           },
           delete_confirmed: {
-            message: '注文 {{order}} は確定済みのため、削除できません。先に下書きに戻すか、キャンセルしてください。',
+            message: '注文 {{order}} は確定済みのため、削除できません。先に「下書きに戻す」または「注文をキャンセル」をクリックしてください。',
           },
           delete_completed: {
             message: '注文 {{order}} は完了しているため、削除できません。完了した注文は記録として残ります。',
@@ -290,7 +290,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
   sales_order_total_rollup: {
     refusals: {
       RECORD_LOCKED: {
-        message: '注文 {{order}} は確定済みのため、明細の追加・変更・削除はできません。変更するには下書きに戻してください。',
+        message: '注文 {{order}} は確定済みのため、明細の追加・変更・削除はできません。変更するには「下書きに戻す」をクリックしてください。',
         reasons: {
           completed: {
             message: '注文 {{order}} は完了しているため、明細の追加・変更・削除はできません。',

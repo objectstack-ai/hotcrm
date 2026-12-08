@@ -131,7 +131,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       // Confirm / Complete / Cancel Order (#2716).
       confirm_sales_order: {
         label: 'Confirmar pedido',
-        confirmText: '¿Confirmar este pedido? Sus líneas y su importe quedan bloqueados: para cambiarlos, el pedido tiene que volver a Borrador.',
+        confirmText: '¿Confirmar este pedido? Sus líneas y su importe quedan bloqueados: para cambiarlos, pulse «Volver a Borrador».',
         successMessage: 'Pedido {{ record.name }} confirmado.',
       },
       complete_sales_order: {
@@ -143,6 +143,11 @@ export const commerce: Record<string, ObjectTranslationData> = {
         label: 'Cancelar pedido',
         confirmText: '¿Cancelar este pedido? Un pedido cancelado es definitivo: no se puede reabrir y sus líneas ya no pueden cambiar. Su plan de cobro se recorta: los pasos sin nada cobrado se eliminan, y un paso cobrado en parte baja a lo cobrado.',
         successMessage: 'Pedido {{ record.name }} cancelado.',
+      },
+      back_to_draft_sales_order: {
+        label: 'Volver a Borrador',
+        confirmText: '¿Devolver este pedido a Borrador? Sus líneas y su importe se podrán cambiar de nuevo, y su plan de cobro se mantiene tal cual. Hasta que se vuelva a confirmar, el pedido no cuenta en «Pendiente de cobro» ni en «Pendiente de facturar» de la cuenta, ni en el «Importe del Pedido» de un contrato multipedido.',
+        successMessage: 'Pedido {{ record.name }} devuelto a Borrador.',
       },
     },
     _validations: {
