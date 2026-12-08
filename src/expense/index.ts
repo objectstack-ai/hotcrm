@@ -108,7 +108,7 @@ export const createHotCrmExpenseStack = (
     version: '7.1.0',
     type: 'module',
     description: "HotCRM expense module — expenses with their receipts, travel requests, the reports that send expenses to be approved, their payment back, and the company's expense standards.",
-    engines: { protocol: '^19.0.0-next.5' },
+    engines: { protocol: '^19.0.0-next.6' },
     // The App package this module extends, and nothing else.
     dependencies: { 'app.objectstack.hotcrm': '^7.1.0' },
 
