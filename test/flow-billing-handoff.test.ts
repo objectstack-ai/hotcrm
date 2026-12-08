@@ -405,6 +405,20 @@ describe('billing hand-off — contract activation (#600)', () => {
     expect(deliveries[0]!.payload.contract).toMatchObject({ id: contract.id, billing_frequency: 'quarterly', payment_terms: 'net_30' });
   });
 
+  it('refuses a bulk update (by predicate) that moves a contract with no frequency into Activated (hotcrm#2966)', async () => {
+    // A bulk update is judged row by row: ObjectQL reads the prior rows for a
+    // script rule and hands each its own `previous` (19.0.0-next.5), so the
+    // transition gate holds there too.
+    const contract = await contractInApproval({ billingFrequency: null });
+    const err = await predicateUpdate(verify, 'crm_contract', { status: 'activated' }, { id: contract.id }, manager.token)
+      .then(() => null, (e: Rec) => e);
+    expect(err, 'the bulk activation was accepted').toBeTruthy();
+    expect(err!.code).toBe('VALIDATION_FAILED');
+    expect(String(err!.message)).toContain(ruleMessage('activated_needs_billing_frequency'));
+    expect((await verify.rows('crm_contract', { id: contract.id }))[0]!.status).toBe('in_approval');
+    expect(await deliveriesFor(contract.id)).toHaveLength(0);
+  });
+
   it('leaves a contract activated with no frequency before the rule alone: its edits save, it is terminated, nothing is handed off again', async () => {
     // Activated at the driver, past the rule, as a contract activated before
     // hotcrm#2966 is stored.

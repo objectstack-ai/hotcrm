@@ -713,9 +713,12 @@ export const Contract = ObjectSchema.create({
       // refuses only the update that CROSSES into Activated. A contract
       // already activated without a frequency keeps saving every other edit
       // and still expires or is terminated. A create, an import of a signed
-      // contract included, is not a move into Activated and passes, exactly
-      // as the hand-off does not fire on one (it reads `previous`, fail-closed);
-      // so does a bulk update, which ObjectQL hands no prior row.
+      // contract included, is not a move into Activated and passes, as the
+      // hand-off does not fire on one (it reads `previous`, fail-closed). A
+      // bulk update (by predicate) is judged row by row: ObjectQL reads the
+      // prior rows for a script rule and hands each its own `previous`
+      // (measured on 19.0.0-next.5), so a bulk move into Activated without a
+      // frequency is refused like a single one.
       name: 'activated_needs_billing_frequency',
       type: 'script',
       severity: 'error',
