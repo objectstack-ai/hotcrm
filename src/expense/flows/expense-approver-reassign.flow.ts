@@ -63,7 +63,7 @@ export const ExpenseApproverReassignFlow: Flow = {
       id: 'start',
       type: 'start',
       label: 'Start (approval step handed over)',
-      config: { objectName: 'sys_approval_action', triggerType: 'record-after-insert', condition: EXPENSE_APPROVER_REASSIGNED },
+      config: { objectName: 'sys_approval_action', triggerType: 'record-after-create', condition: EXPENSE_APPROVER_REASSIGNED },
     },
     {
       id: 'get_new_approver',
