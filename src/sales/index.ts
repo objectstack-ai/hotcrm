@@ -121,11 +121,11 @@ export const createHotCrmAppStack = (
       // of this artifact states the same protocol; `src/service/index.ts`
       // repeats it for the same reason.
       //
-      // The range equals the installed pin again (maintainer, PR #2948,
-      // 「改成 ^19.0.0-next.5」): the lag #2860 recorded, `^19.0.0-next.2` beside
-      // a newer install, ended with #2943, and a host must run 19.0.0-next.5 or
-      // later to load this release.
-      engines: { protocol: '^19.0.0-next.5' },
+      // The range equals the installed pin (maintainer, PR #2948,
+      // 「改成 ^19.0.0-next.5」, and #2970 moves both to next.6): the lag #2860
+      // recorded, `^19.0.0-next.2` beside a newer install, ended with #2943,
+      // and a host must run 19.0.0-next.6 or later to load this release.
+      engines: { protocol: '^19.0.0-next.6' },
 
       /**
        * The app package's entries in the four module apps (#2417, #2465,

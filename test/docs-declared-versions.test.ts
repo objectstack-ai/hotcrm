@@ -381,7 +381,8 @@ describe('the docs print the version the manifest declares (#612)', () => {
  * No recorded lag: the declared range is the installed spec again. #2860
  * recorded `^19.0.0-next.2` beside 19.0.0-next.3 (runtimes labelled next.2);
  * #2943 moved the range to `^19.0.0-next.5` with the pin (maintainer, PR
- * #2948), so every pair is held to the equality below.
+ * #2948), and #2970 moved both to next.6, so every pair is held to the
+ * equality below.
  */
 
 describe('one protocol version, declared in three files (#728)', () => {

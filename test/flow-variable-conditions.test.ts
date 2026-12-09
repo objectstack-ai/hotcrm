@@ -985,6 +985,15 @@ describe('the two defects, reproduced end-to-end', () => {
       async execute() { return { success: true, branchLabel: 'approve' }; },
     });
 
+    // The host wires a grants resolver (the automation plugin bridges it to
+    // `resolveUserAuthzGrants`); this bare engine has none. Since
+    // 19.0.0-next.6 (objectstack d5be690, #39870) a `subflow` step fails closed
+    // without one: a run naming a user whose principal kind cannot be read
+    // starts no `runAs: 'system'` child, and lead_conversion calls
+    // `lead_conversion_account_revenue` that way. Answer as the host does for
+    // a signed-in person who holds no extra grants — what `asUser` carries.
+    (engine as unknown as AnyRec).setUserGrantsResolver(() => ({ positions: [], permissions: [] }));
+
     for (const name of flowNames) {
       const flow = flows.find((f) => f.name === name);
       expect(flow, `flow ${name} is not registered on the stack`).toBeDefined();

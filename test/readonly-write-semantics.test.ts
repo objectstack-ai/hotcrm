@@ -224,6 +224,13 @@ function automation(flows: Record<string, Flow>) {
   };
   const engine = new AutomationEngine(silentLogger);
   installBuiltinNodes(engine, ctx);
+  // The host wires a grants resolver (the automation plugin bridges it to
+  // `resolveUserAuthzGrants`); this bare engine has none. Since
+  // 19.0.0-next.6 (objectstack d5be690, #39870) a `subflow` step fails closed
+  // without one: a run naming a user whose principal kind cannot be read
+  // starts no `runAs: 'system'` child. Answer as the host does for a
+  // signed-in person who holds no extra grants — what `user_1` is here.
+  engine.setUserGrantsResolver(() => ({ positions: [], permissions: [] }));
   for (const [n, f] of Object.entries(flows)) engine.registerFlow(n, f);
   return engine;
 }
