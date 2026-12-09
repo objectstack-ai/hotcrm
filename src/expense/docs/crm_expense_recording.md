@@ -96,6 +96,9 @@ have been added.
 
 The approver is written into the report's **Approver**, and the report
 appears under their **Reports to Approve**; they can open each expense on it.
+When an administrator reassigns that step from the Inbox, or the approver
+hands it on, the person it goes to becomes the **Approver** of the report and
+of each expense on it, and can open them whether or not they manage you.
 While the report waits, it and its expenses are locked.
 
 - **Recall** the report from your Inbox while it waits: it goes back to

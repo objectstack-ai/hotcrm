@@ -2,6 +2,7 @@
 
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
+import { EXPENSE_FINANCE_REVIEW_AMOUNT } from '../src/sales/objects/_thresholds';
 import { hotcrmStack, signUpPerson, systemUpdate, type Person } from './helpers/verify-stack';
 
 type Rec = Record<string, any>;
@@ -19,6 +20,14 @@ type Rec = Record<string, any>;
  * they were asked to decide.
  *
  * The travel request's approval has the same shape and is pinned the same way.
+ * A reassign of a report's finance step leaves the Approver alone: it names the
+ * first step's person, and finance reads every report through its permission
+ * sets.
+ *
+ * Measured on main before the fix (19.0.0-next.6): after the reassign the
+ * report's Approver stayed blank or stale, and the new approver could open the
+ * report (the approvals door serves its pending approver) and approve it, but
+ * each expense on it answered 404.
  *
  * The new approver here is a plain sales rep: their permission set reads only
  * their own reports and requests, so the sharing rule on `approver` is the
@@ -48,6 +57,12 @@ const reassign = async (recordId: string, to: string): Promise<void> => {
 const decide = async (recordId: string, token: string): Promise<number> => {
   const request = await pendingOn(recordId);
   return (await verify.apiAs(token, 'POST', `/approvals/requests/${request.id}/approve`, { comment: 'Approved in test.' })).status;
+};
+const submitExpensesOf = async (owner: Person, amount: number): Promise<{ reportId: string }> => {
+  const exp = await verify.hooks.run('crm_expense', 'insert',
+    { name: `Reassign Hotel ${++k}`, expense_date: '2026-11-02', category: 'travel', amount }, { as: owner.token });
+  const result = (await verify.actions.run('crm_expense', 'submit_for_reimbursement', { as: owner.token, recordId: exp.id })) as Rec;
+  return { reportId: String((result.reports as string[])[0]) };
 };
 const submitExpenses = async (owner: Person, count: number): Promise<{ reportId: string; expenseIds: string[] }> => {
   const expenseIds: string[] = [];
@@ -109,6 +124,18 @@ describe('an expense report reassigned by an administrator (expense_report_appro
     expect((await verify.apiAs(stranger.token, 'GET', `/data/crm_expense/${expenseIds[0]}`)).status).toBe(200);
     expect(await decide(reportId, stranger.token)).toBe(200);
     expect((await report(reportId)).status).toBe('approved');
+  }, 60_000);
+
+  it(`the finance step reassigned: the report keeps its first step's Approver (finance reads every report anyway)`, async () => {
+    const { reportId } = await submitExpensesOf(spender, EXPENSE_FINANCE_REVIEW_AMOUNT);
+    expect(await decide(reportId, manager.token), 'the manager approves the first step').toBe(200);
+    expect((await report(reportId)).status, 'now waiting on finance').toBe('submitted');
+
+    await reassign(reportId, stranger.id);
+    await vi.waitFor(async () => expect((await pendingOn(reportId)).pending_approvers).toBe(stranger.id), { timeout: 8_000, interval: 100 });
+
+    expect((await report(reportId)).approver, 'the first step\'s approver stays').toBe(manager.id);
+    expect((await linesOf(reportId))[0]!.approver).toBe(manager.id);
   }, 60_000);
 });
 
