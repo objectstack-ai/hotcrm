@@ -56,6 +56,10 @@ export const ExpenseApproverReassignFlow: Flow = {
   description: 'When the first step of an expense report\'s or a travel request\'s approval is handed to another person, write that person into the record\'s Approver, so they can open the record and its expenses.',
   type: 'record_change',
   status: 'active',
+  // Elevated because whoever moved the slot (an administrator, or the approver
+  // handing on their own) need not be able to write the record: `approver` is
+  // read-only to people, and the approval holds the record locked while it
+  // waits, which only a platform write passes. Every read is keyed to one id.
   runAs: 'system',
   variables: [],
   nodes: [
