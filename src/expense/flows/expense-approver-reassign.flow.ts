@@ -47,8 +47,8 @@ export const EXPENSE_APPROVER_REASSIGNED = P`has(record.action) && record.action
 
 const A_PERSON = P`has(vars.newApprover) && vars.newApprover != null && has(vars.newApprover.id) && vars.newApprover.id != null`;
 const NO_PERSON = P`!has(vars.newApprover) || vars.newApprover == null || !has(vars.newApprover.id) || vars.newApprover.id == null`;
-const ON_REPORT = P`record.object_name == "crm_expense_report"`;
-const ON_REQUEST = P`record.object_name == "crm_expense_request"`;
+const ON_REPORT = P`has(record.object_name) && record.object_name == "crm_expense_report"`;
+const ON_REQUEST = P`has(record.object_name) && record.object_name == "crm_expense_request"`;
 
 export const ExpenseApproverReassignFlow: Flow = {
   name: 'expense_approver_reassign',
