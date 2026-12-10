@@ -358,11 +358,16 @@ const salesOrderLineNumber: Hook = {
  * refused with the lock's own sentence, so the line rolls back and a confirmed
  * order's total keeps equalling its lines.
  *
- * Unlike the quote rollup, a system write recomputes at any status (the seed
- * puts lines on confirmed and completed orders, and the total is theirs), and
- * an order left with no lines reads 0: the lines are what it sums. An order
- * that never had a line keeps the subtotal typed on it, since no line write
- * reaches it. A cascade delete is skipped: the order is the row being deleted.
+ * A system write on a Confirmed, Completed or Cancelled order leaves its
+ * totals alone, as the quote rollup does on a settled quote (hotcrm#2960,
+ * maintainer ruling 2026-12-10): an upgrade's re-save of every line
+ * (`os migrate stored-expressions`) does not move a settled order's Subtotal
+ * by the cent its lines' rounding would. The seed writes those orders' header
+ * figures itself. An order back in Draft follows its lines again on the next
+ * line write. A Draft order left with no lines reads 0: the lines are what it
+ * sums. An order that never had a line keeps the subtotal typed on it, since
+ * no line write reaches it. A cascade delete is skipped: the order is the row
+ * being deleted.
  */
 const salesOrderTotalRollup: Hook = {
   name: 'sales_order_total_rollup',
@@ -435,6 +440,8 @@ const salesOrderTotalRollup: Hook = {
           `${what} ${STATUS_LABELS[status]}, ${rest}${back}`,
         ), { reason: status === 'confirmed' ? undefined : status, params: { order: String(order.name) } });
       }
+      // A system write leaves a settled order's totals alone (hotcrm#2960).
+      if (STATUS_LABELS[status]) continue;
 
       const lines = await api.object('crm_sales_order_line').find({
         where: { crm_sales_order: orderId },

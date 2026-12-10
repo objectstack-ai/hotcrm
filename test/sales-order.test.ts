@@ -275,10 +275,34 @@ describe('an order on the booted stack', () => {
       const order = await typedOrder('confirmed');
       await verify.hooks.run('crm_sales_order', 'update', { id: order.id, tax: 80, shipping_handling: 0 }, { system: true });
       expect(await figures(order.id)).toEqual([1_000, 10, 80, 0, 980]);
-      // The seed's own shape: a line put on a confirmed order by the system rolls up.
+      // A line the system puts on a confirmed order does not move its totals
+      // (hotcrm#2960): a settled order keeps the figures it was confirmed at.
       const [line] = await verify.seed('crm_sales_order_line', [{ crm_sales_order: order.id, product_title: 'Seeded', quantity: 2, unit_price: 250 }]);
       expect(line).toBeTruthy();
-      expect((await figures(order.id))[0]).toBe(500);
+      expect(await figures(order.id)).toEqual([1_000, 10, 80, 0, 980]);
+    }, 60_000);
+
+    // hotcrm#2960: the upgrade's re-save of every line (`os migrate
+    // stored-expressions`) is a system write per line. On a Draft order it
+    // recomputes the Subtotal from the lines' cent-rounded Totals; on a
+    // Confirmed, Completed or Cancelled order it leaves the totals alone.
+    it.each([
+      ['Draft', [], 33.34],
+      ['Confirmed', ['confirmed'], 33.33],
+      ['Completed', ['confirmed', 'completed'], 33.33],
+      ['Cancelled', ['cancelled'], 33.33],
+    ] as const)('a system re-save of a line on a %s order (moves %j): Subtotal reads %s', async (_label, path, expected) => {
+      const order = await draftOrder();
+      // Two lines of 16.665 each: 33.33 summed raw, 33.34 summed from cent-rounded Totals.
+      for (const title of ['A', 'B']) {
+        expect((await addLine(order.id, { product_title: title, quantity: 3, unit_price: 5.555 })).status).toBe(201);
+      }
+      const lines = await verify.rows('crm_sales_order_line', { crm_sales_order: order.id });
+      // The pre-#2952 figure, as an upgraded database holds it.
+      await verify.hooks.run('crm_sales_order', 'update', { id: order.id, subtotal: 33.33 }, { system: true });
+      for (const status of path) expect((await patch(order.id, { status })).status, status).toBe(200);
+      await verify.hooks.run('crm_sales_order_line', 'update', { id: lines[0]!.id, description: 'Re-saved by the upgrade' }, { system: true });
+      expect((await stored('crm_sales_order', order.id)).subtotal).toBe(expected);
     }, 60_000);
 
     it('back in Draft the amount is editable again, and confirming again keeps the new total', async () => {

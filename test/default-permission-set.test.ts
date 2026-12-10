@@ -73,9 +73,11 @@ describe('the default permission set', () => {
       // deal's Pre-Discount Amount, a roll-up of lines this set does not read.
       // `readable: true` narrows no one; the row exists to carry the reason
       // `os lint --strict` asks for (`security-rollup-source-unreadable`).
+      // `editable: true` grants no edit (hotcrm#2960): the field is
+      // `readonly`, so a person's write drops it instead of refusing the save.
       'crm_opportunity.pre_discount_amount': {
         readable: true,
-        editable: false,
+        editable: true,
         rollupSourceUnreadableReason: "The deal's line total before its quote's discount: the figure Amount shows until a quote is accepted, which this set reads; it reads the total, never the lines (hotcrm#2952).",
       },
     });

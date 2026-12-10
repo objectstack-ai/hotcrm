@@ -241,14 +241,16 @@ describe('the write is the caller’s', () => {
     expect((await stored(o.id)).subtotal).toBe(200);
   }, 60_000);
 
-  it('a create that leaves Status out lands on Draft, as a console create does', async () => {
-    // The console's create dialog leaves a `uiReadonly` field out of its
-    // payload; the server fills it from `defaultValue`, which the spec asks
-    // of a required `uiReadonly` field.
+  // The console's create dialog leaves a `uiReadonly` field out of its
+  // payload; the server fills it from `defaultValue`, which the spec asks of a
+  // required `uiReadonly` field. Only the declaration is asserted: a POST
+  // without Status lands Draft through the option's `default: true` as well,
+  // so a POST case passes without `defaultValue` and proves nothing about it
+  // (hotcrm#2960).
+  it('declares Draft as Status\'s defaultValue, which a console create, leaving Status out, lands on', () => {
     expect((order.fields as Rec).status.defaultValue).toBe('draft');
-    const o = await draftOrder();
-    expect(o.status).toBe('draft');
-  }, 60_000);
+    expect((order.fields as Rec).status.uiReadonly).toBe(true);
+  });
 
   it('moves nothing for a rep who may not edit the order', async () => {
     const o = await draftOrder();
