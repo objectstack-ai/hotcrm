@@ -145,14 +145,16 @@ describe('an opportunity line stores its amount, and the deal totals it as Pre-D
     expect(Number(d.amount)).toBe(1_250_000);
   });
 
-  it('a person cannot write Pre-Discount Amount: the write is refused, and the roll-up keeps the lines\' sum', async () => {
+  it('a person cannot write Pre-Discount Amount: the key is dropped from the write, as on the quote, and the roll-up keeps the lines\' sum (hotcrm#2960)', async () => {
     const { deal, a } = await openDeal();
     await insertAs('crm_opportunity_line_item', { crm_opportunity: deal.id, crm_product: a.id, quantity: 1, unit_price: 50_000 });
-    // A sales rep holds no edit on the field, so the write is refused whole.
-    const err = await updateAs('crm_opportunity', { id: deal.id, pre_discount_amount: 1, description: 'Edited.' }).then(() => null, (e: unknown) => e as Rec);
-    expect(err).toMatchObject({ code: 'PERMISSION_DENIED', status: 403 });
+    // A form that sends the read-only figure back unchanged saves.
+    await updateAs('crm_opportunity', { id: deal.id, pre_discount_amount: 50_000, description: 'Sent back.' });
+    expect((await stored('crm_opportunity', deal.id)).description).toBe('Sent back.');
+    // A changed figure saves the rest of the write; the roll-up key in it is dropped.
+    await updateAs('crm_opportunity', { id: deal.id, pre_discount_amount: 1, description: 'Edited.' });
     const d = await stored('crm_opportunity', deal.id);
-    expect(d.description ?? null).not.toBe('Edited.');
+    expect(d.description).toBe('Edited.');
     expect(Number(d.pre_discount_amount)).toBe(50_000);
     expect(Number(d.amount)).toBe(50_000);
   });

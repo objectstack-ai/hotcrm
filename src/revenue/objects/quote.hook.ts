@@ -391,7 +391,11 @@ const quoteValidation: Hook = {
         // needs. Both figures are before the quote's discount: the threshold
         // stays on the pre-discount amount, as ruled on hotcrm#2945 (Q2).
         const quoteSubtotal = Number(input.subtotal ?? previous.subtotal);
-        const dealLarge = deal ? Number(deal.amount) >= LARGE_DEAL_AMOUNT : false;
+        // An absent Amount reads 0, as a null one does: `Number(undefined)` is
+        // NaN, every comparison with which is false, so the gates below would
+        // pass it (hotcrm#2960). A field the caller cannot read comes back absent.
+        const dealAmount = Number(deal?.amount ?? 0);
+        const dealLarge = deal ? dealAmount >= LARGE_DEAL_AMOUNT : false;
         const quoteLarge = !!deal && Number.isFinite(quoteSubtotal) && quoteSubtotal >= LARGE_DEAL_AMOUNT;
         const large = dealLarge || quoteLarge;
         const VALUE_LABELS: Record<string, string> = { not_required: 'Not Required', pending: 'Pending', rejected: 'Rejected' };
@@ -402,7 +406,7 @@ const quoteValidation: Hook = {
         // Only at or over the line (`large`), as the close-won gate: under it
         // no approval can be sent, so nothing would release the hold.
         const aboveGranted = !!deal && large && deal.approval_status === 'approved'
-          && typeof deal.approved_amount === 'number' && Number(deal.amount) > deal.approved_amount;
+          && typeof deal.approved_amount === 'number' && dealAmount > deal.approved_amount;
         const holds = (d: Record<string, unknown>, f: string): boolean => f === 'approval_status'
           ? d[f] === 'pending' || (large && d[f] !== 'approved') || aboveGranted
           : d[f] === 'pending' || d[f] === 'rejected';
@@ -428,9 +432,9 @@ const quoteValidation: Hook = {
         // deal as it stands would send nothing for approval, so the sentence
         // says to bring the deal's amount up to the quote's first.
         const covered = deal?.approval_status === 'approved'
-          ? (typeof deal.approved_amount === 'number' ? deal.approved_amount : Number(deal.amount))
+          ? (typeof deal.approved_amount === 'number' ? deal.approved_amount : dealAmount)
           : null;
-        const byQuote = quoteLarge && quoteSubtotal > Number(deal?.amount)
+        const byQuote = quoteLarge && quoteSubtotal > dealAmount
           && (covered === null ? !dealLarge : quoteSubtotal > covered);
         // The quote has exactly one opportunity, so "its opportunity" names the
         // deal unambiguously — and ⛔ never by its record id.

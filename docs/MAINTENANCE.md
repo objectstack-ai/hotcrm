@@ -403,12 +403,12 @@ as any line edit does: the two roll-ups of a parent whose lines it writes are
 recomputed there and then, and the parent's own hook-kept figures are recomputed
 too. An open deal's **Amount** (`opportunity_amount_rollup`), a draft quote's
 **Subtotal** and, from it, its **Discount Amount** and **Total Price**
-(`quote_total_rollup`, `quote_workflow`), and an order's **Subtotal**
+(`quote_total_rollup`, `quote_workflow`), and a Draft order's **Subtotal**
 (`sales_order_total_rollup`) are written again from the same lines, each line
 to the cent, so they keep their value unless a line's product carries a
 fraction of a cent, where the figure moves by the cent the line now rounds to.
 A closed deal and an accepted or expired quote are left alone by those hooks,
-as always. The second fills the roll-ups the first did not reach: a parent with
+as always, and so is a Confirmed, Completed or Cancelled order (#2960). The second fills the roll-ups the first did not reach: a parent with
 no lines, and any parent whose lines were already complete. Both are
 idempotent: a re-run with nothing listed is the verification.
 `test/line-amount-rollup.test.ts` runs the same two passes against a database
@@ -466,7 +466,17 @@ A second run reads the same deals and writes none of them.
 **No silent cut-off.** One run reads at most 20,000 such deals
 (`WON_NET_SWEEP_LIMIT`). A run that reads that many may not have seen them all:
 it ends *refused* in the run history and says so, instead of ending as if it
-had.
+had. Running it again does not reach the rest (#2960): the read has no order,
+and a deal already at its net still matches it, so every run reads the same
+first 20,000. The read cannot leave those deals out or page past them, since a
+flow's record read neither compares two figures nor sorts. The way through is
+narrower copies, the same Studio path as the isolated tenancy below: copy the
+flow, add a **Close Date** range to its `find_won_deals` filter (for example
+`close_date: { $gte: '2025-01-01', $lt: '2025-07-01' }`) so that one range
+holds fewer than 20,000 such deals, switch the copy on for one run, then off,
+and repeat with the next range until every Close Date is covered. Delete the
+copies afterwards. A copy that still ends *refused* covers too wide a range:
+halve it.
 
 **Isolated tenancy.** Under the `isolated` posture a scheduled flow that names
 no organization is not armed, so the shipped flow never runs there. The path is

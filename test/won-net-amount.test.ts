@@ -6,6 +6,7 @@ import {
   committedFile, conditionHolds, flowRuns, hotcrmStack, landedFlowRuns, recordEngineWrites, runScheduledFlow, signUpPerson, switchFlow, systemUpdate, type Person,
 } from './helpers/verify-stack';
 import { WON_NET_SWEEP_LIMIT } from '../src/revenue/flows/won-net-amount-backfill.flow';
+import quoteHooks from '../src/revenue/objects/quote.hook';
 
 /**
  * A deal won by accepting a quote is won at the quote's net amount (hotcrm#2945;
@@ -173,6 +174,28 @@ describe('a quote priced over the large-deal line needs the deal approved first 
     await systemUpdate(verify, 'crm_opportunity', { id: deal.id, amount: 600_000, approval_status: 'approved', approved_amount: 600_000 });
     const won = await accept(quote.id, deal.id);
     expect(Number(won.amount)).toBe(540_000); // 600,000 less 10%
+  });
+
+  it('a deal whose Amount reads back absent is judged at 0, as a null one, never let through (hotcrm#2960)', async () => {
+    // Approved under the line, with no Approved Amount: the approval covers
+    // the deal's Amount as it stands. Read back absent (a field the caller
+    // cannot read), that Amount was NaN, and 120,000 > NaN is false. The
+    // handler is driven directly, its read answering without `amount`.
+    const gate = quoteHooks.find((h) => h.name === 'quote_workflow')!;
+    const accept = (deal: Rec) => (gate.handler as (ctx: never) => Promise<unknown>)({
+      event: 'beforeUpdate',
+      object: 'crm_quote',
+      user: { id: 'rep' },
+      input: { id: 'q1', status: 'accepted' },
+      previous: { id: 'q1', name: 'Absent Amount Quote', status: 'presented', crm_opportunity: 'd1', subtotal: 120_000, discount: 0, tax: 0, shipping_handling: 0 },
+      api: { object: () => ({ findOne: async () => deal, find: async () => [] }) },
+    } as never).then(() => null, (e: unknown) => e as Rec);
+    const absent = await accept({ id: 'd1', stage: 'negotiation', approval_status: 'approved' });
+    expect(absent).toMatchObject({ code: 'RECORD_LOCKED', status: 409 });
+    expect(String(absent?.message)).toContain('its subtotal of 120,000 is a large deal');
+    // Control: the same deal with its Amount present is refused the same way.
+    const present = await accept({ id: 'd1', stage: 'negotiation', approval_status: 'approved', amount: 25_000 });
+    expect(present).toMatchObject({ code: 'RECORD_LOCKED', status: 409 });
   });
 
   it('once the deal is approved, accepting wins it at the net, and the large-deal won alert runs', async () => {
