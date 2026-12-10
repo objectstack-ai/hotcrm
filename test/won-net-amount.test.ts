@@ -182,7 +182,7 @@ describe('a quote priced over the large-deal line needs the deal approved first 
     // cannot read), that Amount was NaN, and 120,000 > NaN is false. The
     // handler is driven directly, its read answering without `amount`.
     const gate = quoteHooks.find((h) => h.name === 'quote_workflow')!;
-    const accept = (deal: Rec) => gate.handler({
+    const accept = (deal: Rec) => (gate.handler as (ctx: never) => Promise<unknown>)({
       event: 'beforeUpdate',
       object: 'crm_quote',
       user: { id: 'rep' },
