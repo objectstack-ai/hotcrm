@@ -159,6 +159,20 @@ describe('an opportunity line stores its amount, and the deal totals it as Pre-D
     expect(Number(d.amount)).toBe(50_000);
   });
 
+  it('a person who creates a deal carrying Pre-Discount Amount: the key is dropped from the insert, and the roll-up wins', async () => {
+    const f = await fixture();
+    const deal = await insertAs('crm_opportunity', {
+      name: `Line Amount Created Deal ${k}`, amount: 1_000, stage: 'prospecting', close_date: '2030-06-30',
+      crm_account: f.account.id, owner_id: rep.id, pre_discount_amount: 999_999, description: 'Created.',
+    });
+    const created = await stored('crm_opportunity', String(deal.id));
+    // The rest of the insert saves; the roll-up key in it does not.
+    expect(created.description).toBe('Created.');
+    expect(Number(created.pre_discount_amount ?? 0)).not.toBe(999_999);
+    await dealLines(created, [{ crm_product: f.a.id, quantity: 1, unit_price: 50_000 }]);
+    expect(Number((await stored('crm_opportunity', String(deal.id))).pre_discount_amount)).toBe(50_000);
+  });
+
   it('a discount edit recomputes the stored amount and the roll-up', async () => {
     const { deal, a } = await openDeal();
     const l1 = await insertAs('crm_opportunity_line_item', { crm_opportunity: deal.id, crm_product: a.id, quantity: 1, unit_price: 50_000 });

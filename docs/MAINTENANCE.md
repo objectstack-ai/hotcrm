@@ -401,10 +401,10 @@ The first fills each line's Total. It writes each line through the engine's
 ordinary update, so the write runs the line's hooks and the platform's roll-ups
 as any line edit does: the two roll-ups of a parent whose lines it writes are
 recomputed there and then, and the parent's own hook-kept figures are recomputed
-too. An open deal's **Amount** (`opportunity_amount_rollup`), a draft quote's
-**Subtotal** and, from it, its **Discount Amount** and **Total Price**
-(`quote_total_rollup`, `quote_workflow`), and a Draft order's **Subtotal**
-(`sales_order_total_rollup`) are written again from the same lines, each line
+too. An open deal's **Amount** (`opportunity_amount_rollup`), the **Subtotal**
+of a quote that is not Accepted or Expired and, from it, its **Discount
+Amount** and **Total Price** (`quote_total_rollup`, `quote_workflow`), and a
+Draft order's **Subtotal** (`sales_order_total_rollup`) are written again from the same lines, each line
 to the cent, so they keep their value unless a line's product carries a
 fraction of a cent, where the figure moves by the cent the line now rounds to.
 A closed deal and an accepted or expired quote are left alone by those hooks,
