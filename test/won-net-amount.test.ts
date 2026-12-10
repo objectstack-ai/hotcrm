@@ -193,9 +193,11 @@ describe('a quote priced over the large-deal line needs the deal approved first 
     const absent = await accept({ id: 'd1', stage: 'negotiation', approval_status: 'approved' });
     expect(absent).toMatchObject({ code: 'RECORD_LOCKED', status: 409 });
     expect(String(absent?.message)).toContain('its subtotal of 120,000 is a large deal');
-    // Control: the same deal with its Amount present is refused the same way.
-    const present = await accept({ id: 'd1', stage: 'negotiation', approval_status: 'approved', amount: 25_000 });
-    expect(present).toMatchObject({ code: 'RECORD_LOCKED', status: 409 });
+    // Control: the same approval with its Amount present at the quote's
+    // 120,000 covers the quote, so the gate admits it. The pair separates the
+    // guard from no guard: without it the absent Amount is admitted as well.
+    const present = await accept({ id: 'd1', stage: 'negotiation', approval_status: 'approved', amount: 120_000 });
+    expect(present).toBeNull();
   });
 
   it('once the deal is approved, accepting wins it at the net, and the large-deal won alert runs', async () => {

@@ -162,7 +162,8 @@ const salesOrderWorkflow: Hook = {
     //
     // ⚠️ A hook, not `readonlyWhen`: on 18.6.0 a TRUE `readonlyWhen` strips
     // every caller's write, `isSystem` included, and strips it in silence,
-    // so the seed's lines on confirmed orders could no longer roll up.
+    // so a system write (a seed, an import) could no longer set a confirmed
+    // order's figures.
     if (event === 'beforeUpdate' && previous && ctx.user?.id) {
       const same = (a: unknown, b: unknown): boolean => (a == null && b == null) || a === b;
       const edited = ['subtotal', 'discount', 'tax', 'shipping_handling'].filter((k) => k in input && !same(input[k], previous[k]));
@@ -355,8 +356,11 @@ const salesOrderLineNumber: Hook = {
  * Blocking with `onError: 'abort'` (the #2503 precedent): an abort rolls back
  * the line and every write the chain made. After the row is in, it reads the
  * order again, and a person's line on an order that left Draft meanwhile is
- * refused with the lock's own sentence, so the line rolls back and a confirmed
- * order's total keeps equalling its lines.
+ * refused with the lock's own sentence, so the line rolls back and a person
+ * cannot move a confirmed order's lines away from its total. A system edit to
+ * a settled order's lines leaves its Subtotal as it was (below), so that
+ * Subtotal can differ from the sum of the lines by a cent; the gap closes at
+ * the next line change after the order is back in Draft.
  *
  * A system write on a Confirmed, Completed or Cancelled order leaves its
  * totals alone, as the quote rollup does on a settled quote (hotcrm#2960,
