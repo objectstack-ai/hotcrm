@@ -78,6 +78,7 @@ describe('the expense module ships inside the HotCRM artifact (hotcrm#2556, hotc
     expect(((stack.books ?? []) as Rec[]).map((b) => b.name)).toEqual(['crm_expense_manual']);
     // The project paths are Project Delivery's (hotcrm#2575), pinned in `test/psa-module-package.test.ts`.
     expect(((stack.flows ?? []) as Rec[]).map((f) => f.name).sort(), 'per-expense approval retired').toEqual([
+      'expense_approver_reassign',
       'expense_report_approval',
       'expense_request_approval',
     ]);
@@ -172,11 +173,17 @@ describe('the expense module names no project in its flows, conditions, notices 
   it('no flow of the module reads, routes on or triggers on a project', () => {
     const flows = (stackOf(EXPENSE_ID).flows ?? []) as Rec[];
     expect(flows.length, 'anti-phantom: the module registers flows').toBeGreaterThan(0);
+    expect(flows.filter((f) => walk((f.nodes ?? []) as Rec[]).some((n) => n.type === 'approval')).length, 'anti-phantom: the two manager paths').toBe(2);
     for (const flow of flows) {
       const nodes = walk((flow.nodes ?? []) as Rec[]);
       expect(nodes.filter((n) => n.config?.objectName === 'crm_project').map((n) => n.id), `${flow.name}: reads no project record`).toEqual([]);
+      // An approval here is a manager path and starts only with no project. The
+      // reassign write-back (hotcrm#2972) is no approval: it serves the project
+      // paths' first step too, and names no project at all (checked below).
       const start = nodes.find((n) => n.type === 'start')!;
-      expect(String(start.config.condition?.source ?? start.config.condition), `${flow.name}: starts only on a record with no project`).toContain(NO_PROJECT_GUARD);
+      if (nodes.some((n) => n.type === 'approval')) {
+        expect(String(start.config.condition?.source ?? start.config.condition), `${flow.name}: starts only on a record with no project`).toContain(NO_PROJECT_GUARD);
+      }
       // The guard as `JSON.stringify(flow)` spells it: the same encoder, its quotes stripped.
       const rest = JSON.stringify(flow).split(JSON.stringify(NO_PROJECT_GUARD).slice(1, -1)).join('');
       expect(rest.includes('crm_project'), `${flow.name}: crm_project outside the no-project guard`).toBe(false);

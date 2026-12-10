@@ -67,7 +67,8 @@ step only: finance does not approve a travel request, it checks the money on
 the expenses afterwards.
 
 The approver is written into **Approver** when you submit, and the request
-appears under their **Requests to Approve**. Nobody approves their own, and
+appears under their **Requests to Approve**. When the step is reassigned to
+someone else, that person becomes the **Approver** and can open the request. Nobody approves their own, and
 nobody sets **Approved** or **Rejected** by hand.
 
 **A one-person organization.** Nobody approves a request they submitted, an

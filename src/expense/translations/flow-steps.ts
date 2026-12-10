@@ -35,6 +35,17 @@ export const ExpenseFlowStepTranslations: TranslationBundle = {
           stamp_approver: { label: '记录上级为审批人' },
         },
       },
+      expense_approver_reassign: {
+        label: '转签后更新审批人',
+        nodes: {
+          start: { label: '开始（审批步骤已转签）' },
+          check_person: { label: '是一个人？' },
+          check_object: { label: '报销单还是出差申请？' },
+          end: { label: '结束' },
+          write_report: { label: '写入报销单的审批人' },
+          write_request: { label: '写入出差申请的审批人' },
+        },
+      },
     },
   },
   'ja-JP': {
@@ -57,6 +68,17 @@ export const ExpenseFlowStepTranslations: TranslationBundle = {
           stamp_approver: { label: '上長を承認者として記録' },
         },
       },
+      expense_approver_reassign: {
+        label: '再割り当て後の承認者の更新',
+        nodes: {
+          start: { label: '開始（承認ステップの再割り当て時）' },
+          check_person: { label: '個人？' },
+          check_object: { label: '精算書か出張申請か？' },
+          end: { label: '終了' },
+          write_report: { label: '精算書の承認者を記録' },
+          write_request: { label: '出張申請の承認者を記録' },
+        },
+      },
     },
   },
   'es-ES': {
@@ -77,6 +99,17 @@ export const ExpenseFlowStepTranslations: TranslationBundle = {
           check_manager: { label: '¿Tiene responsable?' },
           end: { label: 'Fin' },
           stamp_approver: { label: 'Registrar al responsable como aprobador' },
+        },
+      },
+      expense_approver_reassign: {
+        label: 'El aprobador sigue a una reasignación',
+        nodes: {
+          start: { label: 'Inicio (paso de aprobación reasignado)' },
+          check_person: { label: '¿Es una persona?' },
+          check_object: { label: '¿Informe o solicitud de viaje?' },
+          end: { label: 'Fin' },
+          write_report: { label: 'Registrar el aprobador del informe' },
+          write_request: { label: 'Registrar el aprobador de la solicitud de viaje' },
         },
       },
     },

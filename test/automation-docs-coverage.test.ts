@@ -278,6 +278,8 @@ const ROW_LABEL: Record<string, Record<'zh-Hans' | 'zh-Hant', string>> = {
   // #2578: 出差申请, the zh-CN pack's label for the travel request.
   expense_request_approval: { 'zh-Hans': '出差申请审批', 'zh-Hant': '出差申請審批' },
   expense_request_project_approval: { 'zh-Hans': '项目出差申请审批', 'zh-Hant': '項目出差申請審批' },
+  // hotcrm#2972: 转签, the platform's zh-CN word for reassign; 审批人, the expense pack's Approver.
+  expense_approver_reassign: { 'zh-Hans': '转签后更新审批人', 'zh-Hant': '轉簽後更新審批人' },
   project_budget_alert: { 'zh-Hans': '项目预算预警', 'zh-Hant': '項目預算預警' },
   // hotcrm#2724: 回款记录 as the Order to Cash pages say it; 合約 on the zh-Hant page, as its other contract rows.
   sales_order_contract_fill: { 'zh-Hans': '订单合同同步到回款记录', 'zh-Hant': '訂單合約同步到回款紀錄' },
