@@ -7,6 +7,7 @@ import type { VerifyStack } from '@objectstack/verify';
 import artifact from '../objectstack.config';
 import { allFlows, packageStacks } from '../objectstack.composition';
 import { EXPENSE_FINANCE_REVIEW_AMOUNT } from '../src/sales/objects/_thresholds';
+import expenseHooks from '../src/expense/objects/expense.hook';
 import { packFor, servedApp } from './helpers/composed-stack';
 import { REPO_ROOT } from './helpers/repo-root';
 import { conditionHolds, flowRuns, hotcrmStack, signUpPerson, systemUpdate, type Person } from './helpers/verify-stack';
@@ -510,6 +511,85 @@ describe('a report with no project goes to the submitter\'s manager (expense_rep
     }
     await kept(approvedId!, decided.id, 'approved');
     await kept(paidId!, settled.id, 'paid');
+  });
+
+  it('an expense on a sent report is locked for everyone, administrators included: a 409 in the caller\'s language naming what to do (hotcrm#2977)', async () => {
+    // An administrator used to change or delete expenses on a report waiting
+    // for approval, rejected, approved or paid, which left a report in
+    // approval with nothing on it at 0.00. The administrator's repair is the
+    // whole report (hotcrm#2761); the expenses on it follow it.
+    const admin = await verify.signIn();
+    const send = async (method: 'PATCH' | 'DELETE', id: string, token: string, locale = 'en', body?: Rec) => {
+      const res = await verify.raw(`/api/v1/data/crm_expense/${id}`, {
+        method,
+        headers: { authorization: `Bearer ${token}`, 'accept-language': locale, 'content-type': 'application/json' },
+        ...(body ? { body: JSON.stringify(body) } : {}),
+      });
+      const text = await res.text();
+      const parsed = (() => { try { return JSON.parse(text) as Rec; } catch { return {} as Rec; } })();
+      return { status: res.status, code: parsed.code as string | undefined, message: String(parsed.error ?? ''), text };
+    };
+    const reason = (locale: string, key: string, name: string, reportName: string): string =>
+      ((locale === 'en' ? (expenseHooks[0] as Rec).refusals : (packFor(locale) as Rec).hooks.expense_line_lock.refusals)
+        .RECORD_LOCKED.reasons[key].message as string)
+        .replace('{{name}}', name).replace('{{report}}', reportName);
+    /** The administrator's change and delete are both refused, and the expense stays on its report as it was. */
+    const locked = async (expenseId: string, reportId: string, key: string): Promise<void> => {
+      const before = await row(expenseId);
+      const reportName = (await report(reportId)).name as string;
+      const english = reason('en', key, before.name as string, reportName);
+      const edited = await send('PATCH', expenseId, admin, 'en', { amount: 999 });
+      expect({ status: edited.status, code: edited.code }, `${key}: edit — ${edited.text}`).toEqual({ status: 409, code: 'RECORD_LOCKED' });
+      expect(edited.message).toBe(english);
+      const deleted = await send('DELETE', expenseId, admin);
+      expect({ status: deleted.status, code: deleted.code }, `${key}: delete — ${deleted.text}`).toEqual({ status: 409, code: 'RECORD_LOCKED' });
+      expect(deleted.message).toBe(english);
+      for (const locale of ['zh-CN', 'ja-JP', 'es-ES']) {
+        expect((await send('DELETE', expenseId, admin, locale)).message, `${key}: ${locale}`)
+          .toBe(reason(locale, key, before.name as string, reportName));
+      }
+      expect(await row(expenseId), `${key}: the expense is unchanged, on its report`)
+        .toMatchObject({ amount: before.amount, crm_expense_report: reportId, status: before.status });
+    };
+
+    // Waiting for approval: the report keeps its expense and its total.
+    const waiting = await insert(taxi(100), spender.token);
+    const [sent] = await submit([waiting.id], spender.token);
+    await locked(waiting.id, sent!, 'in_review');
+    const sentName = (await report(sent!)).name as string;
+    expect((await send('DELETE', waiting.id, admin, 'zh-CN')).message, 'the Chinese sentence says why and what to do')
+      .toBe(`费用${String(waiting.name)}在报销单${sentName}上，该报销单正在等待审批。请先撤回报销单再修改。`);
+    expect(await report(sent!), 'no report waits for approval with nothing on it').toMatchObject({ status: 'submitted', total_amount: 100 });
+    expect(await linesOf(sent!)).toHaveLength(1);
+    expect(await openRequests(sent!)).toHaveLength(1);
+
+    // As the refusal says: once the submitter recalls it, the expense is theirs to change and delete.
+    expect(await act(sent!, spender.token, 'recall')).toBe(200);
+    expect((await send('PATCH', waiting.id, spender.token, 'en', { amount: 101 })).status).toBeLessThan(300);
+    expect((await row(waiting.id)).amount).toBe(101);
+    expect((await send('DELETE', waiting.id, spender.token)).status).toBeLessThan(300);
+    expect(await verify.rows('crm_expense', { id: waiting.id })).toHaveLength(0);
+
+    // Rejected, then approved, then paid.
+    const turnedDown = await insert(taxi(), spender.token);
+    const [rejectedId] = await submit([turnedDown.id], spender.token);
+    expect(await act(rejectedId!, manager.token, 'reject')).toBe(200);
+    await locked(turnedDown.id, rejectedId!, 'rejected');
+
+    const decided = await insert(taxi(), spender.token);
+    const [approvedId] = await submit([decided.id], spender.token);
+    expect(await act(approvedId!, manager.token, 'approve')).toBe(200);
+    await locked(decided.id, approvedId!, 'decided');
+    await verify.actions.run('crm_expense_report', 'mark_expense_report_paid', {
+      as: finance.token, recordId: approvedId!, params: { payment_date: '2026-11-20' },
+    });
+    expect((await report(approvedId!)).status).toBe('paid');
+    await locked(decided.id, approvedId!, 'decided');
+    expect(await report(approvedId!), 'what was paid is what was approved').toMatchObject({ total_amount: 40 });
+
+    // The platform's own writes are not a person's: a repair job still reaches the expense.
+    await systemUpdate(verify, 'crm_expense', { id: decided.id, notes: 'Corrected by a data repair.' });
+    expect((await row(decided.id)).notes).toBe('Corrected by a data repair.');
   });
 
   it('refuses the whole selection, writing nothing, when an expense is someone else\'s or already on a report', async () => {
