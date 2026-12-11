@@ -50,7 +50,7 @@ A flow fires one of three ways, set by its start node:
 
 > **Auto-launch needs the `triggers` capability.** Record-change and scheduled flows only fire when the stack's `requires` list includes `triggers` — it installs the record-change + schedule trigger providers (schedule triggers also use the job service). Screen flows are always launched manually.
 
-**Built-in flows in HotCRM** (55). Each row carries the flow's own label — the name listed under a package's **Automations** in Studio (**New in Studio** on the console home page → the package → **Customize** → **Automations**), and the name you pick from in **App Studio → Developer → Flow Runs**, so a run you are chasing can be looked up here verbatim:
+**Built-in flows in HotCRM** (56). Each row carries the flow's own label — the name listed under a package's **Automations** in Studio (**New in Studio** on the console home page → the package → **Customize** → **Automations**), and the name you pick from in **App Studio → Developer → Flow Runs**, so a run you are chasing can be looked up here verbatim:
 
 | Flow | Trigger | What it does |
 | --- | --- | --- |
@@ -79,6 +79,7 @@ A flow fires one of three ways, set by its start node:
 | **Accepted Quote Drafts a Contract** | Record change (update) | When a quote becomes *Accepted*, draft its contract (a 12-month *Subscription* at the quote's total) and name it on the quote's order — what every accepted quote did before this release. Ships switched **OFF**; see [Switching a packaged flow](#switching-a-packaged-flow) |
 | **Draft Contract from Order** | Screen | **Draft Contract** on an order: draft the order's contract and name it on the order; refused when the order is cancelled, names a contract already or has no contact |
 | **Draft Contract from Order (write)** | Subflow | Called by **Draft Contract from Order** to create the contract and name it on the order, with system privilege |
+| **Draft Contract from Order (account approval)** | Subflow | Called by **Draft Contract from Order** to read, with system privilege, whether the order's account is Pending or Rejected in account approval, so the contract is refused before anything is drafted |
 | **Contract Drafted Notice** | Record change (insert) | When a contract is drafted — from an accepted quote or by **Draft Contract** on an order — tell the person whose act drafted it in the app, with a link to the contract |
 | **Billing Hand-off: Closed Won** | Record change (update) | On the transition into *Closed Won*, enqueue one durable POST of the deal + account + line items to the billing endpoint |
 | **Billing Hand-off: Contract Activated** | Record change (update) | On the transition into *Activated*, enqueue one durable POST of the contract + account + the originating deal's line items |
