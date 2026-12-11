@@ -254,6 +254,8 @@ const ROW_LABEL: Record<string, Record<'zh-Hans' | 'zh-Hant', string>> = {
   quote_accepted_contract_draft: { 'zh-Hans': '已接受的报价单起草合同', 'zh-Hant': '已接受的報價單起草合同' },
   sales_order_draft_contract: { 'zh-Hans': '根据订单起草合同', 'zh-Hant': '根據訂單起草合同' },
   sales_order_draft_contract_write: { 'zh-Hans': '根据订单起草合同（写入）', 'zh-Hant': '根據訂單起草合同（寫入）' },
+  // Its elevated read of the account's approval (#2981).
+  sales_order_draft_contract_account: { 'zh-Hans': '根据订单起草合同（客户审批）', 'zh-Hant': '根據訂單起草合同（客戶審批）' },
   campaign_completion: { 'zh-Hans': '营销活动自动完成', 'zh-Hant': '行銷活動自動完成' },
   forecast_snapshot: { 'zh-Hans': '预测快照', 'zh-Hant': '預測快照' },
   opportunity_stagnation: { 'zh-Hans': '停滞商机提醒', 'zh-Hant': '停滯商機提醒' },

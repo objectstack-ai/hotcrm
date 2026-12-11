@@ -2,7 +2,7 @@
 
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
-import { hotcrmStack } from './helpers/verify-stack';
+import { approveAccount, hotcrmStack } from './helpers/verify-stack';
 
 /**
  * Confirming refuses a Total Price below what the order has already invoiced
@@ -83,6 +83,7 @@ beforeAll(async () => {
   verify = await hotcrmStack();
   admin = await verify.signIn();
   account = await verify.hooks.run('crm_account', 'insert', { name: 'Reconfirm Floor Corp', type: 'customer', industry: 'technology' }, { as: admin });
+  await approveAccount(verify, account.id);
 }, 180_000);
 
 describe('confirming with a total below the order\'s figures (#2827, #2839)', () => {

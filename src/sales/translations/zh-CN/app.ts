@@ -543,6 +543,9 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         refuse_cancelled: { message: '这张订单已取消。没有起草合同。' },
         refuse_has_contract: { message: '这张订单已关联合同。没有起草合同。' },
         refuse_no_contact: { message: '合同需要主要联系人：请先为订单填写联系人。没有起草合同。' },
+        // The account-approval gate's own sentences (hotcrm#2981).
+        refuse_account_pending: { message: '该客户尚未通过客户审批，暂不能创建合同。请联系审批人在审批中心处理后再试。' },
+        refuse_account_rejected: { message: '该客户的审批已被驳回，请修改客户信息后重新提交审批。' },
       },
       screens: {
         // The question and the confirmation (hotcrm#2961): the two forms
@@ -566,6 +569,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         },
       },
     },
+    sales_order_draft_contract_account: { label: '根据订单起草合同（客户审批）' },
     sales_order_draft_contract_write: {
       label: '根据订单起草合同（写入）',
       records: Object.fromEntries(CONTRACT_DRAFT_NODE_IDS.map((node) => [node, {

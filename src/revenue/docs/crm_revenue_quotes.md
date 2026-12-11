@@ -166,6 +166,11 @@ this release, switches the **Accepted Quote Drafts a Contract** flow on, and the
 quote's order then names that contract. **Accepted Quote Creates an Order** can
 be switched off where orders are not used. The way there: **New in Studio** on the console home page (Studio opens on a *New Package* form; close it with **Cancel**) → **HotCRM Revenue** → **Customize** → **Automations** → the flow, then the switch beside *Switched off for this deployment* (or *on*). Both choices are kept across restarts and upgrades.
 
+A quote cannot be accepted while its account is still **Pending** or
+**Rejected** in account approval, and so the order it would create is not
+created either. Creating, revising and presenting the quote stay open; accept
+it once the approver has decided the account. The message names no account.
+
 ## Quote auto-expiration (automatic)
 
 Where the deployment has switched scheduled work on, a daily job marks any

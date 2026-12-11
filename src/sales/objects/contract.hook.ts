@@ -17,6 +17,8 @@ import type { HookApi } from './_hook-api';
  *   owned by the `contract_renewal` flow.
  * - A person never deletes an Activated or Expired contract, administrators
  *   included (`contract_delete_guard`, hotcrm#2875).
+ * - No new contract while the account is Pending or Rejected in account
+ *   approval (`contract_account_approval`, hotcrm#2981).
  */
 
 // NB: helpers used by handlers are declared INSIDE each handler — L2 hook
@@ -566,4 +568,84 @@ const contractDeleteGuard: Hook = {
   },
 };
 
-export default [contractFormAndChange, contractValidation, contractSignedCopyDate, contractSignedDateStamp, contractActivation, contractDeleteGuard];
+/**
+ * The account-approval gate on a NEW contract (hotcrm#2981): while the
+ * contract's account is Pending or Rejected in account approval, a new
+ * contract is refused — by either door: a contract made by hand (an order
+ * contract or a multi-order one), and the one Draft Contract drafts from an
+ * order (`sales_order_draft_contract_write`, hotcrm#2961), whose elevated
+ * insert is a system write and is judged all the same. Draft Contract says it
+ * first, as its own refusal before the form question (`refuse_account_pending`,
+ * `refuse_account_rejected`), with this gate's sentences; this stays the
+ * backstop for an account sent back to approval while the form is open. The whole reading —
+ * `beforeInsert` only, Empty and Approved pass, no system-write exemption,
+ * the elevated read and a refusal that names no account — is on
+ * `sales_order_account_approval` (`./sales_order.hook.ts`), not restated.
+ *
+ * Priority 80 runs it ahead of `contract_form_and_change` (150).
+ */
+const contractAccountApproval: Hook = {
+  name: 'contract_account_approval',
+  object: 'crm_contract',
+  events: ['beforeInsert'],
+  priority: 80,
+  runAs: 'system',
+  description: 'Refuse a NEW contract while its account is Pending or Rejected in account approval.',
+  refusals: {
+    VALIDATION_FAILED: {
+      message: 'This account has not passed account approval yet, so a contract cannot be created for it. Ask the approver to decide it in the approval inbox, then try again.',
+      status: 400,
+      reasons: {
+        account_rejected: { message: 'This account\'s approval was rejected. Correct the account\'s details and resubmit it for approval.' },
+      },
+    },
+  },
+  handler: async (ctx: HookContext) => {
+    // The refusal envelope (#1075). Mirrored from `./_refusal.ts` because a
+    // lowered body has no module scope and `extractHookBody` THROWS on an
+    // import; `test/refusal-envelope.test.ts` pins every copy against it.
+    function refuse(
+      message: string,
+      code: string,
+      status: number,
+      userMessage: string = message,
+    ): Error {
+      const err = new Error(message) as Error & {
+        code: string;
+        status: number;
+        userMessage: string;
+      };
+      err.code = code;
+      err.status = status;
+      err.userMessage = userMessage;
+      return err;
+    }
+    const api = ctx.api as HookApi | undefined;
+    const input = (ctx.input ?? {}) as Record<string, unknown>;
+    if (!api) return;
+    const accountId = input.crm_account;
+    if (typeof accountId !== 'string' || accountId === '') return;
+    const org = input.organization_id;
+    const account = await api.object('crm_account').findOne({
+      where: { id: accountId, ...(typeof org === 'string' && org ? { organization_id: org } : {}) },
+      fields: ['approval_status'],
+    });
+    // ⛔ "this account", never a number, a name or an id.
+    if (account?.approval_status === 'pending') {
+      throw refuse(
+        'This account has not passed account approval yet, so a contract cannot be created for it. Ask the approver to decide it in the approval inbox, then try again.',
+        'VALIDATION_FAILED',
+        400,
+      );
+    }
+    if (account?.approval_status === 'rejected') {
+      throw Object.assign(refuse(
+        'This account\'s approval was rejected. Correct the account\'s details and resubmit it for approval.',
+        'VALIDATION_FAILED',
+        400,
+      ), { reason: 'account_rejected' });
+    }
+  },
+};
+
+export default [contractFormAndChange, contractValidation, contractSignedCopyDate, contractSignedDateStamp, contractActivation, contractDeleteGuard, contractAccountApproval];

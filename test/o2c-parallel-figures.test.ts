@@ -2,7 +2,7 @@
 
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
-import { hotcrmStack, flowRuns, activateContract, systemInsert } from './helpers/verify-stack';
+import { approveAccount, hotcrmStack, flowRuns, activateContract, systemInsert } from './helpers/verify-stack';
 
 /**
  * Invoices and payments run in parallel (the 2026-11-26 ruling, hotcrm#2806),
@@ -64,6 +64,7 @@ describe('Unpaid and Uninvoiced', () => {
 
   beforeAll(async () => {
     account = await insert('crm_account', { name: 'Parallel Figures Corp', type: 'customer', industry: 'technology' });
+    await approveAccount(verify, account.id);
     first = await order(account, 1000);
     second = await order(account, 500);
     draft = await order(account, 700, { status: 'draft' });
@@ -182,6 +183,7 @@ describe('a contract with orders owes what was ordered', () => {
 
   beforeAll(async () => {
     account = await insert('crm_account', { name: 'Framework Figures Corp', type: 'customer', industry: 'technology' });
+    await approveAccount(verify, account.id);
     const contact = await insert('crm_contact', {
       first_name: 'Fran', last_name: `Framework ${++k}`, email: `fran${k}@o2c-parallel.test`, crm_account: account.id,
     });
@@ -274,6 +276,7 @@ describe('Draft and Cancelled orders count nowhere on a framework contract', () 
 
   beforeAll(async () => {
     account = await insert('crm_account', { name: 'Draft Orders Corp', type: 'customer', industry: 'technology' });
+    await approveAccount(verify, account.id);
     const contact = await insert('crm_contact', {
       first_name: 'Dora', last_name: `Draft ${++k}`, email: `dora${k}@o2c-parallel.test`, crm_account: account.id,
     });
@@ -313,6 +316,7 @@ describe('Draft and Cancelled orders count nowhere on a framework contract', () 
 describe('overdue on the payment plan', () => {
   it('the step\'s Open is stored, and the overdue view\'s filter finds a past step with money open', async () => {
     const account = await insert('crm_account', { name: 'Parallel Overdue Corp', type: 'customer', industry: 'technology' });
+    await approveAccount(verify, account.id);
     const o = await order(account, 900, { status: 'draft' });
     const late = await insert('crm_billing_milestone', { name: `Late ${++k}`, crm_sales_order: o.id, planned_amount: 600, planned_date: day(-10) });
     const paid = await insert('crm_billing_milestone', { name: `Paid ${++k}`, crm_sales_order: o.id, planned_amount: 300, planned_date: day(-10) });
@@ -331,6 +335,7 @@ describe('a confirmed order gets a payment plan', () => {
   let account: Rec;
   beforeAll(async () => {
     account = await insert('crm_account', { name: 'Parallel Plan Corp', type: 'customer', industry: 'technology' });
+    await approveAccount(verify, account.id);
   });
   const stepsOf = (orderId: string) => verify.rows('crm_billing_milestone', { crm_sales_order: orderId });
 
@@ -400,6 +405,7 @@ describe('a cancelled order trims its payment plan', () => {
 
   beforeAll(async () => {
     account = await insert('crm_account', { name: 'Cancelled Plan Corp', type: 'customer', industry: 'technology' });
+    await approveAccount(verify, account.id);
     const contact = await insert('crm_contact', {
       first_name: 'Cara', last_name: `Cancel ${++k}`, email: `cara${k}@o2c-parallel.test`, crm_account: account.id,
     });

@@ -8,7 +8,7 @@ import { QUOTE_DISCOUNT_APPROVAL_PERCENT } from '../src/sales/objects/_threshold
 import { QuoteAcceptedOrderFlow } from '../src/revenue/flows/quote-accepted-order.flow';
 import { QuoteAcceptedContractDraftFlow } from '../src/revenue/flows/quote-accepted-contract-draft.flow';
 import { localePacks } from './helpers/composed-stack';
-import { hotcrmStack, signUpPerson, today, committedFile, type Person } from './helpers/verify-stack';
+import { approveAccount, hotcrmStack, signUpPerson, today, committedFile, type Person } from './helpers/verify-stack';
 
 type Rec = Record<string, any>;
 
@@ -129,6 +129,7 @@ describe('the toast\'s claim holds when it is shown', () => {
     const create = async (object: string, doc: Rec) =>
       String((await verify.hooks.run(object, 'insert', doc, { as: rep.token })).id);
     const account = await create('crm_account', { name: 'Copy Co' });
+    await approveAccount(verify, account);
     const contact = await create('crm_contact', {
       first_name: 'Cora', last_name: 'Copy', email: 'cora@quote-accept-copy.test', crm_account: account,
     });

@@ -77,6 +77,11 @@ const RUNTIME_TEST_FILES = [
   // #2980 — the account approval reminder (`account_approval_reminder`): the
   // sweep run on the booted app over back-dated pending, fresh and decided requests.
   'account-approval-reminder.test.ts',
+  // hotcrm#2981 — the account-approval gate on the deal steps
+  // (`quote_account_approval`, `sales_order_account_approval`,
+  // `contract_account_approval`, `project_account_approval`): every door, for
+  // a Pending, a Rejected, an Approved and an empty account, on the booted app.
+  'account-approval-deal-gate.test.ts',
   // #2804 — the contract form and Change (`contract_form_and_change`): the
   // order contract's draft follow, the person locks, both Change actions and
   // the backfill rule, driven on the booted app.

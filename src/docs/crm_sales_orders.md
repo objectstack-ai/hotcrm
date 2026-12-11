@@ -57,6 +57,12 @@ takes its name and list price, and the sales price starts at the list price
 until you type another. A line for something the catalogue does not sell needs
 no product: type its **Product Title** and its **Sales Price**.
 
+An account still **Pending** or **Rejected** in account approval gets no
+new order, by hand or from an accepted quote: its quotes cannot be accepted
+until the approver decides it, and the message says so without naming the
+account. Orders the account already has are edited, confirmed and collected
+as usual. Draft Contract on such an account's order is refused the same way.
+
 ## Orders from accepted quotes
 
 Where the Quotes and Products module is on, accepting a quote creates its order

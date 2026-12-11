@@ -37,6 +37,17 @@ export const jaJP: TranslationData = {
         },
       },
     },
+    // The account-approval gate on accepting a quote (hotcrm#2981): names no account.
+    quote_account_approval: {
+      refusals: {
+        VALIDATION_FAILED: {
+          message: 'この取引先はまだ取引先の承認を通過していないため、見積を承認済みにできません。承認者に承認トレイで判断してもらってから、もう一度お試しください。',
+          reasons: {
+            account_rejected: { message: 'この取引先の承認は却下されました。取引先の情報を修正し、承認を再申請してください。' },
+          },
+        },
+      },
+    },
     quote_workflow: {
       refusals: {
         RECORD_LOCKED: {

@@ -120,7 +120,7 @@ import {
   OpportunityStagnationFlow, OpportunityWonAlertFlow, ScheduleFollowUpFlow,
   TaskDueReminderFlow, TaskUrgentAlertFlow, BillingHandoffClosedWonFlow,
   ContractRenewalFlow, ContractExpirationFlow, BillingHandoffContractActivatedFlow,
-  ContractDraftedNoticeFlow, SalesOrderDraftContractFlow, SalesOrderDraftContractWriteFlow,
+  ContractDraftedNoticeFlow, SalesOrderDraftContractFlow, SalesOrderDraftContractWriteFlow, SalesOrderDraftContractAccountFlow,
 } from './src/sales/flows/index.js';
 
 // Skills — likewise.
@@ -259,6 +259,8 @@ export const appFlows = [
   // Draft Contract on an order, and its elevated half (#2558).
   SalesOrderDraftContractFlow,
   SalesOrderDraftContractWriteFlow,
+  // Its elevated read of the account's approval (hotcrm#2981).
+  SalesOrderDraftContractAccountFlow,
 ];
 
 /**

@@ -17,6 +17,9 @@ import type { HookApi } from '../../sales/objects/_hook-api';
  *   as Draft, In Review or Presented.
  * - Refuses a user's acceptance while the linked opportunity is held by an
  *   approval, because acceptance closes that deal as won (#2014).
+ * - `quote_account_approval` (hotcrm#2981): refuses any acceptance, a
+ *   system write's too, while the quote's account is Pending or Rejected in
+ *   account approval.
  * - Derives `discount_amount` / `total_price` on a create carrying a
  *   `subtotal`, and on an unsettled quote's update that carries a pricing
  *   input — the quote header's one formula (#2083), and the only writer of
@@ -739,4 +742,89 @@ const quotePriceBook: Hook = {
   },
 };
 
-export default [quoteValidation, quotePriceBook, quoteAccepted];
+/**
+ * The account-approval gate on ACCEPTING a quote (hotcrm#2981): while the
+ * quote's account is Pending or Rejected in account approval, the quote
+ * cannot become Accepted. Accepting is the step that creates the deal's
+ * obligations: it closes the opportunity as won and the system then creates
+ * the order (`quote_accepted_order`), so refusing the acceptance is what keeps
+ * that system-made order from slipping past the order's own gate — the
+ * precedent is an acceptance refused while the deal's approval holds it
+ * (`quote_workflow`, #2014). Creating, editing and presenting a quote stay open.
+ *
+ * A transition gate: it judges the write that MAKES the quote Accepted (an
+ * update from another status, or a create at Accepted, which only a system
+ * write may make), and never an already accepted quote. The rest of the
+ * reading — Empty and Approved pass, no system-write exemption, the elevated
+ * read and a refusal that names no account — is on
+ * `sales_order_account_approval` (`src/sales/objects/sales_order.hook.ts`),
+ * not restated.
+ *
+ * Priority 150 runs it ahead of `quote_workflow` (200).
+ */
+const quoteAccountApproval: Hook = {
+  name: 'quote_account_approval',
+  object: 'crm_quote',
+  events: ['beforeInsert', 'beforeUpdate'],
+  priority: 150,
+  runAs: 'system',
+  description: 'Refuse accepting a quote while its account is Pending or Rejected in account approval.',
+  refusals: {
+    VALIDATION_FAILED: {
+      message: 'This account has not passed account approval yet, so this quote cannot be accepted. Ask the approver to decide it in the approval inbox, then try again.',
+      status: 400,
+      reasons: {
+        account_rejected: { message: 'This account\'s approval was rejected. Correct the account\'s details and resubmit it for approval.' },
+      },
+    },
+  },
+  handler: async (ctx: HookContext) => {
+    // The refusal envelope. ⚠️ Mirrored from `src/sales/objects/_refusal.ts` because a lowered
+    // body has no module scope and `extractHookBody` THROWS on an import;
+    // `test/refusal-envelope.test.ts` pins every copy against it.
+    function refuse(
+      message: string,
+      code: string,
+      status: number,
+      userMessage: string = message,
+    ): Error {
+      const err = new Error(message) as Error & {
+        code: string;
+        status: number;
+        userMessage: string;
+      };
+      err.code = code;
+      err.status = status;
+      err.userMessage = userMessage;
+      return err;
+    }
+    const api = ctx.api as HookApi | undefined;
+    const input = (ctx.input ?? {}) as Record<string, unknown>;
+    const previous = (ctx.previous ?? {}) as Record<string, unknown>;
+    if (!api || input.status !== 'accepted' || previous.status === 'accepted') return;
+    const accountId = [input.crm_account, previous.crm_account].find((v): v is string => typeof v === 'string' && v !== '');
+    if (!accountId) return;
+    const org = [input.organization_id, previous.organization_id].find((v): v is string => typeof v === 'string' && v !== '');
+    const account = await api.object('crm_account').findOne({
+      where: { id: accountId, ...(org ? { organization_id: org } : {}) },
+      fields: ['approval_status'],
+    });
+    // ⛔ "this account", never a number, a name or an id.
+    if (account?.approval_status === 'pending') {
+      throw refuse(
+        'This account has not passed account approval yet, so this quote cannot be accepted. Ask the approver to decide it in the approval inbox, then try again.',
+        'VALIDATION_FAILED',
+        400,
+      );
+    }
+    if (account?.approval_status === 'rejected') {
+      throw Object.assign(refuse(
+        'This account\'s approval was rejected. Correct the account\'s details and resubmit it for approval.',
+        'VALIDATION_FAILED',
+        400,
+      ), { reason: 'account_rejected' });
+    }
+  },
+};
+
+export default [quoteValidation, quotePriceBook, quoteAccepted, quoteAccountApproval];
