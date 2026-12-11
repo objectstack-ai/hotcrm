@@ -68,8 +68,15 @@ Some records stop and wait for a person: a large deal, a new account, a lead
 conversion that needs sign-off. When one waits on **you**, it appears in
 **My Work → Inbox**; open it there to approve or reject. The record's owner
 is notified of the outcome. While a request is pending, the record it is about
-is locked against edits. What triggers each approval is on the page
+is locked against edits, except an account, which stays editable under review.
+What triggers each approval is on the page
 for that record, for example [Opportunities](./crm_sales_opportunities.md).
+
+A rejected account is sent back with **Resubmit for Approval** on the account,
+once you have corrected what the approver rejected. It is offered only on a
+rejected account, to someone who can edit accounts. Saving the account does
+not send it back by itself. The sales managers get a new request, and the
+rejection stays in the account's approval history.
 
 ## Notifications
 

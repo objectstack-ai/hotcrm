@@ -196,6 +196,11 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       label: 'Account Approval',
       approvals: { account_review: { label: 'Account Review' } },
     },
+    // Resubmit for Approval on a rejected account (#2979): the same review.
+    account_resubmit_approval: {
+      label: 'Resubmit Account for Approval',
+      approvals: { account_review: { label: 'Account Review' } },
+    },
     lead_conversion_approval: {
       label: 'Lead Conversion Approval',
       approvals: { conversion_review: { label: 'Lead Conversion Review' } },

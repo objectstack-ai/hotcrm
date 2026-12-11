@@ -172,6 +172,9 @@ const RUNTIME_TEST_FILES = [
   // side by side. `lead_conversion_approval`'s own runtime evidence is its
   // start condition driven through the real engine there.
   'account-approval-gate.test.ts',
+  // #2979 — `account_resubmit_approval`: a rejected account resubmitted through
+  // the action door, decided by a real manager, and the refused shapes.
+  'account-approval-resubmit.test.ts',
   'opportunity-account-capability-gate.test.ts',
   'lead-conversion-approval-gate.test.ts',
   // REQ-0006 — the status-change gate: its start condition, both approval

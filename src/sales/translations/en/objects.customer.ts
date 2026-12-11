@@ -41,7 +41,7 @@ export const customer: Record<string, ObjectTranslationData> = {
       },
       approval_status: {
         label: 'Approval Status',
-        help: 'Where this account stands in its sign-off. A new account starts Pending and is decided in the approval inbox. An account created by Convert Lead skips approval and stays empty.',
+        help: 'Where this account stands in its sign-off. A new account starts Pending and is decided in the approval inbox. An account created by Convert Lead skips approval and stays empty. A rejected account can be corrected and sent back with Resubmit for Approval.',
         options: { pending: 'Pending', approved: 'Approved', rejected: 'Rejected' },
       },
       converted_from_lead_id: { label: 'Converted From Lead', help: 'The lead Convert Lead created this account from. Set only by lead conversion.' },
@@ -110,7 +110,15 @@ export const customer: Record<string, ObjectTranslationData> = {
       system: { label: 'System' },
       description: { label: 'Description' },
     },
-    _actions: { ...activityActions },
+    _actions: {
+      ...activityActions,
+      // Resubmit for Approval on a rejected account (#2979).
+      resubmit_account_approval: {
+        label: 'Resubmit for Approval',
+        confirmText: 'Send this account for approval again? Fix what the approver rejected first; the sales managers will be asked to review it.',
+        successMessage: 'Sent for approval again.',
+      },
+    },
   },
   crm_contact: {
     label: 'Contact',
