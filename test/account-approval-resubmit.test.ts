@@ -199,6 +199,7 @@ describe('the resubmission is the same review, not a copy of it', () => {
 
   it('runs as the person, started by the action; the create-time review stays insert-only', () => {
     expect(ResubmitAccountApprovalAction.type).toBe('flow');
+    expect(AccountResubmitApprovalFlow.name).toBe('account_resubmit_approval');
     expect(ResubmitAccountApprovalAction.target).toBe(AccountResubmitApprovalFlow.name);
     expect(AccountResubmitApprovalFlow.runAs).toBe('user');
     const start = (AccountApprovalFlow.nodes as Rec[]).find((n) => n.id === 'start');
