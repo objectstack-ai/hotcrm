@@ -34,7 +34,11 @@ import type { HookApi } from '../../sales/objects/_hook-api';
  * Judged on a person's write; the approval, Submit for Reimbursement and an
  * import write as the platform. `runAs: 'system'` so the expense count and
  * the release on delete read and write every expense of the report whoever
- * writes; every read is keyed to this report's id (rule 10).
+ * writes; every read is keyed to this report's id (rule 10). The release is
+ * therefore the platform's write, which `expense_line_lock` lets through:
+ * that lock holds the expenses of a sent report against every person,
+ * administrators included (hotcrm#2977), so the administrator's whole-report
+ * delete is the one repair, and it still frees its expenses.
  */
 const expenseReportRules: Hook = {
   name: 'expense_report_rules',

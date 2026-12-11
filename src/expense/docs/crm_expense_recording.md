@@ -114,6 +114,13 @@ rejected, to repair. Its expenses go back to **Draft**, free to be submitted
 again. An approved or paid report cannot be deleted, by an administrator
 either: it stays on record with its expenses.
 
+The expenses on a report that has been sent are locked for everyone, an
+administrator included: nobody changes or deletes one, or moves it to
+another project, while its report waits for approval, was rejected, is
+approved or is paid. To change one, recall the report, or move a rejected
+report back to **Draft**. An administrator repairs the whole report, never
+one expense on it.
+
 ## Paying it back
 
 An approved report appears under **Reports to Pay** for the **Finance
