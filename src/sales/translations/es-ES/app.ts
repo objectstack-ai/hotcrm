@@ -536,6 +536,9 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         refuse_cancelled: { message: 'Este pedido está cancelado. No se redactó ningún contrato.' },
         refuse_has_contract: { message: 'Este pedido ya tiene su contrato. No se redactó ningún contrato.' },
         refuse_no_contact: { message: 'Un contrato indica su contacto principal: añade primero un contacto al pedido. No se redactó ningún contrato.' },
+        // The account-approval gate's own sentences (hotcrm#2981).
+        refuse_account_pending: { message: 'Esta cuenta aún no ha superado la aprobación de cuentas, por lo que no se puede crear un contrato. Pida al aprobador que la resuelva en la bandeja de aprobaciones y vuelva a intentarlo.' },
+        refuse_account_rejected: { message: 'La aprobación de esta cuenta fue rechazada. Corrija los datos de la cuenta y reenvíela a aprobación.' },
       },
       screens: {
         // The question and the confirmation (hotcrm#2961): the two forms
@@ -559,6 +562,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         },
       },
     },
+    sales_order_draft_contract_account: { label: 'Redactar Contrato desde Pedido (aprobación de la cuenta)' },
     sales_order_draft_contract_write: {
       label: 'Redactar contrato desde el pedido (escritura)',
       records: Object.fromEntries(CONTRACT_DRAFT_NODE_IDS.map((node) => [node, {

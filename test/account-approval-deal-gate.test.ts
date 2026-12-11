@@ -7,6 +7,7 @@ import salesOrderHooks from '../src/sales/objects/sales_order.hook';
 import contractHooks from '../src/sales/objects/contract.hook';
 import projectHooks from '../src/psa/objects/project.hook';
 import { packFor } from './helpers/composed-stack';
+import { SalesOrderDraftContractFlow, SalesOrderDraftContractAccountFlow } from '../src/sales/flows/sales-order-draft-contract.flow';
 import {
   approveAccount, hotcrmStack, signUpPerson, systemInsert, systemUpdate, committedFile, today, draftContractFromOrder,
   type Person,
@@ -121,6 +122,13 @@ const sentence = (door: keyof typeof HOOKS, verdict: 'pending' | 'rejected', loc
   return String(verdict === 'pending' ? catalogue.message : catalogue.reasons.account_rejected.message);
 };
 
+/** The sentence a Draft Contract refusal node answers with, as the flow declares it. */
+const draftRefusal = (verdict: 'pending' | 'rejected'): string => {
+  const end = (SalesOrderDraftContractFlow.nodes as Rec[]).find((x) => x.id === `refuse_account_${verdict}`);
+  if (!end) throw new Error(`sales_order_draft_contract has no refuse_account_${verdict} node`);
+  return String(end.config.message);
+};
+
 /** The refusal a person reads: the 400 envelope and the sentence, naming no account. */
 const expectRefused = (
   res: Awaited<ReturnType<typeof rest>>, door: keyof typeof HOOKS, verdict: 'pending' | 'rejected', name: string, locale?: string,
@@ -219,16 +227,32 @@ describe.each(['pending', 'rejected'] as const)('a %s account gets no new deal s
     expect(await contractsOf(account)).toEqual([]);
   }, 60_000);
 
-  it.each(['order', 'framework'] as const)('Draft Contract (%s) from an existing order drafts nothing', async (form) => {
+  it('Draft Contract on an existing order ends on its refusal screen, with the gate\'s sentence and nothing drafted', async () => {
     // The order was placed while the account was approved; the account is
     // then sent back to approval (or rejected), and the rep runs Draft Contract.
     const { account, contact } = await accountAt('approved');
     const order = String((await verify.hooks.run('crm_sales_order', 'insert', orderDoc(account, contact), { as: rep.token })).id);
     await setVerdict(account, verdict);
-    const run = await draftContractFromOrder(verify, order, rep.token, form).catch((err: Rec) => err);
-    // The contract insert is the elevated callee's, and it is judged like any
-    // other: the run fails at its `draft` subflow with the gate's refusal
-    // inside it (measured on 19.0.0-next.6), before anything is written.
+    const run = await draftContractFromOrder(verify, order, rep.token) as Rec;
+    // Refused before the form question, as the flow's other refusals are: an
+    // `end` with the gate's own sentence, not a run failing at the insert.
+    expect(run.status, JSON.stringify(run).slice(0, 400)).toBe('refused');
+    expect(run.refusalMessage).toBe(draftRefusal(verdict));
+    expect(draftRefusal(verdict)).toBe(sentence('contract', verdict));
+    expect((packFor('zh-CN') as Rec).flows.sales_order_draft_contract.refusals[`refuse_account_${verdict}`].message)
+      .toBe(sentence('contract', verdict, 'zh-CN'));
+    expect(await contractsOf(account)).toEqual([]);
+    expect((await stored('crm_sales_order', order))?.crm_contract ?? null).toBeNull();
+  }, 60_000);
+
+  it.each(['order', 'framework'] as const)('the hook still backstops Draft Contract (%s) when the account leaves Approved while the form is open', async (form) => {
+    const { account, contact } = await accountAt('approved');
+    const order = String((await verify.hooks.run('crm_sales_order', 'insert', orderDoc(account, contact), { as: rep.token })).id);
+    const started = await verify.flows.run('sales_order_draft_contract', { recordId: order, objectName: 'crm_sales_order' }, { as: rep.token }) as Rec;
+    expect((started.screen as Rec | undefined)?.nodeId).toBe('choose_form');
+    await setVerdict(account, verdict);
+    const run = await (verify.flows.resume(started as never, { contractForm: form }, { as: rep.token }) as Promise<Rec>).catch((err: Rec) => err);
+    // The insert is the elevated callee's, and it is judged like any other.
     expect(run.code).toBe('FLOW_FAILED');
     expect(run.details?.innerRefusal?.code).toBe('VALIDATION_FAILED');
     expect(String(run.details?.innerRefusal?.message)).toContain(sentence('contract', verdict));
@@ -326,6 +350,16 @@ describe('the gate is a transition gate, read as the system', () => {
     // AGENTS.md metadata semantics rule 7: the event list IS the gate. Only
     // the quote judges an update, and only the one that makes it Accepted.
     expect(hook.events).toEqual(door === 'quote' ? ['beforeInsert', 'beforeUpdate'] : ['beforeInsert']);
+  });
+
+  it('Draft Contract reads the account\'s approval through its elevated callee, before the form question', () => {
+    const read = (SalesOrderDraftContractFlow.nodes as Rec[]).find((x) => x.id === 'read_account')!;
+    expect(read.type).toBe('subflow');
+    expect(read.config.flowName).toBe(SalesOrderDraftContractAccountFlow.name);
+    expect(SalesOrderDraftContractAccountFlow.name).toBe('sales_order_draft_contract_account');
+    expect(SalesOrderDraftContractAccountFlow.runAs).toBe('system');
+    // It answers the verdict and nothing else.
+    expect((SalesOrderDraftContractAccountFlow.variables as Rec[]).filter((v) => v.isOutput).map((v) => v.name)).toEqual(['approvalStatus']);
   });
 
   it('the four locales carry each sentence, and none names the account', () => {

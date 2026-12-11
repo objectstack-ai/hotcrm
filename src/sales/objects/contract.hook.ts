@@ -574,7 +574,10 @@ const contractDeleteGuard: Hook = {
  * contract is refused — by either door: a contract made by hand (an order
  * contract or a multi-order one), and the one Draft Contract drafts from an
  * order (`sales_order_draft_contract_write`, hotcrm#2961), whose elevated
- * insert is a system write and is judged all the same. The whole reading —
+ * insert is a system write and is judged all the same. Draft Contract says it
+ * first, as its own refusal before the form question (`refuse_account_pending`,
+ * `refuse_account_rejected`), with this gate's sentences; this stays the
+ * backstop for an account sent back to approval while the form is open. The whole reading —
  * `beforeInsert` only, Empty and Approved pass, no system-write exemption,
  * the elevated read and a refusal that names no account — is on
  * `sales_order_account_approval` (`./sales_order.hook.ts`), not restated.

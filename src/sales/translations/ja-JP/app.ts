@@ -538,6 +538,9 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         refuse_cancelled: { message: 'この注文はキャンセルされています。契約は作成されませんでした。' },
         refuse_has_contract: { message: 'この注文にはすでに契約が紐づいています。契約は作成されませんでした。' },
         refuse_no_contact: { message: '契約には主担当者が必要です。先に注文に担当者を入力してください。契約は作成されませんでした。' },
+        // The account-approval gate's own sentences (hotcrm#2981).
+        refuse_account_pending: { message: 'この取引先はまだ取引先の承認を通過していないため、契約を作成できません。承認者に承認トレイで判断してもらってから、もう一度お試しください。' },
+        refuse_account_rejected: { message: 'この取引先の承認は却下されました。取引先の情報を修正し、承認を再申請してください。' },
       },
       screens: {
         // The question and the confirmation (hotcrm#2961): the two forms
@@ -561,6 +564,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         },
       },
     },
+    sales_order_draft_contract_account: { label: '注文から契約を起草（取引先承認）' },
     sales_order_draft_contract_write: {
       label: '注文から契約を作成（書き込み）',
       records: Object.fromEntries(CONTRACT_DRAFT_NODE_IDS.map((node) => [node, {
