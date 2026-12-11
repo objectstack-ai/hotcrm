@@ -254,4 +254,88 @@ const projectBudgetFollow: Hook = {
   },
 };
 
-export default [projectBudgetStatus, projectStatusGuard, projectBudgetFollow];
+/**
+ * The account-approval gate on a NEW delivery project (hotcrm#2981): while
+ * the project's account is Pending or Rejected in account approval, a new
+ * project of kind Delivery is refused. Presales and internal projects are not
+ * judged: following up a prospect stays open while its account waits (the
+ * spec on hotcrm#2978). The whole reading — `beforeInsert` only, Empty and
+ * Approved pass, no system-write exemption, the elevated read and a refusal
+ * that names no account — is on `sales_order_account_approval`
+ * (`src/sales/objects/sales_order.hook.ts`), not restated.
+ *
+ * Kind is required and defaults to Delivery, and the engine applies the
+ * default before this hook runs, so a create that names no kind is judged as
+ * the Delivery project it becomes.
+ *
+ * ⚠️ BOUNDARY, recorded rather than hidden: an existing presales project
+ * whose kind is later changed to Delivery is not refused; the spec blocks
+ * creation only.
+ *
+ * Priority 80 runs it ahead of `project_status_guard` (90).
+ */
+const projectAccountApproval: Hook = {
+  name: 'project_account_approval',
+  object: 'crm_project',
+  events: ['beforeInsert'],
+  priority: 80,
+  runAs: 'system',
+  description: 'Refuse a NEW delivery project while its account is Pending or Rejected in account approval.',
+  refusals: {
+    VALIDATION_FAILED: {
+      message: 'This account has not passed account approval yet, so a delivery project cannot be created for it. Ask the approver to decide it in the approval inbox, then try again.',
+      status: 400,
+      reasons: {
+        account_rejected: { message: 'This account\'s approval was rejected. Correct the account\'s details and resubmit it for approval.' },
+      },
+    },
+  },
+  handler: async (ctx: HookContext) => {
+    // The refusal envelope (#1075). Mirrored from `src/sales/objects/_refusal.ts`
+    // because a lowered body has no module scope and `extractHookBody` THROWS
+    // on an import; `test/refusal-envelope.test.ts` pins every copy against it.
+    function refuse(
+      message: string,
+      code: string,
+      status: number,
+      userMessage: string = message,
+    ): Error {
+      const err = new Error(message) as Error & {
+        code: string;
+        status: number;
+        userMessage: string;
+      };
+      err.code = code;
+      err.status = status;
+      err.userMessage = userMessage;
+      return err;
+    }
+    const api = ctx.api as HookApi | undefined;
+    const input = (ctx.input ?? {}) as Record<string, unknown>;
+    if (!api || input.kind !== 'delivery') return;
+    const accountId = input.crm_account;
+    if (typeof accountId !== 'string' || accountId === '') return;
+    const org = input.organization_id;
+    const account = await api.object('crm_account').findOne({
+      where: { id: accountId, ...(typeof org === 'string' && org ? { organization_id: org } : {}) },
+      fields: ['approval_status'],
+    });
+    // ⛔ "this account", never a number, a name or an id.
+    if (account?.approval_status === 'pending') {
+      throw refuse(
+        'This account has not passed account approval yet, so a delivery project cannot be created for it. Ask the approver to decide it in the approval inbox, then try again.',
+        'VALIDATION_FAILED',
+        400,
+      );
+    }
+    if (account?.approval_status === 'rejected') {
+      throw Object.assign(refuse(
+        'This account\'s approval was rejected. Correct the account\'s details and resubmit it for approval.',
+        'VALIDATION_FAILED',
+        400,
+      ), { reason: 'account_rejected' });
+    }
+  },
+};
+
+export default [projectAccountApproval, projectBudgetStatus, projectStatusGuard, projectBudgetFollow];

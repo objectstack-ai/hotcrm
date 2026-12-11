@@ -16,6 +16,17 @@ export const esES: TranslationData = {
     },
   },
   hooks: {
+    // The account-approval gate on a new delivery project (hotcrm#2981): names no account.
+    project_account_approval: {
+      refusals: {
+        VALIDATION_FAILED: {
+          message: 'Esta cuenta aún no ha superado la aprobación de cuentas, por lo que no se puede crear un proyecto de entrega. Pida al aprobador que la resuelva en la bandeja de aprobaciones y vuelva a intentarlo.',
+          reasons: {
+            account_rejected: { message: 'La aprobación de esta cuenta fue rechazada. Corrija los datos de la cuenta y reenvíela a aprobación.' },
+          },
+        },
+      },
+    },
     timesheet_stamps: {
       refusals: {
         RECORD_LOCKED: {

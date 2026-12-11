@@ -20,6 +20,8 @@ import type { HookApi } from './_hook-api';
  * - `sales_order_total_rollup` — the order's `subtotal` is the sum of its
  *   lines, written inside the line's write, and the lock is read again after
  *   the row is in (the quote's #2503 race).
+ * - `sales_order_account_approval` — no new order while the account is
+ *   Pending or Rejected in account approval (hotcrm#2981).
  *
  * The shapes are the quote's (`src/revenue/objects/quote.hook.ts`,
  * `quote_line_item.hook.ts`, `_line-item-price-fill.ts`), restated here
@@ -556,4 +558,115 @@ const salesOrderContractLink: Hook = {
   },
 };
 
-export default [salesOrderWorkflow, salesOrderLineFill, salesOrderLineNumber, salesOrderTotalRollup, salesOrderContractLink];
+/**
+ * The account-approval gate on a NEW order (hotcrm#2981, REQ-0003 acceptance
+ * 6, the maintainer-approved spec on hotcrm#2978).
+ *
+ * While the order's account is **Pending** or **Rejected** in account
+ * approval, a new order is refused. The spec blocks the steps that create an
+ * obligation or money (accepting a quote, an order, a contract, a delivery
+ * project) and not the follow-up steps (leads, opportunities, quotes,
+ * activities, presales and internal projects, invoices, payments). It
+ * intentionally loosens REQ-0003 step 5's original 「审批通过后客户正式生效，可关联商机、项目」.
+ * The same gate, one copy per object because a lowered body cannot import,
+ * sits on the quote's acceptance (`quote_account_approval`,
+ * `src/revenue/objects/quote.hook.ts`), the contract
+ * (`contract_account_approval`, `./contract.hook.ts`) and the delivery
+ * project (`project_account_approval`, `src/psa/objects/project.hook.ts`);
+ * `test/account-approval-deal-gate.test.ts` drives every door on the booted app.
+ *
+ *  - **`beforeInsert` only: a transition gate, not an invariant** (AGENTS.md
+ *    metadata semantics rule 7, the 2026-09-16 settlement-only ruling's
+ *    construct, `opportunity_account_capability`). An existing order of a
+ *    pending account keeps being edited, confirmed and collected.
+ *  - **Empty and Approved pass.** An account created before the column, or by
+ *    Convert Lead (#2285), carries no `approval_status` and was never sent for
+ *    approval; only the two verdicts the approval wrote refuse. There is no
+ *    switch: an install that gives the column an `approved` default turns the
+ *    approval, and so this gate, off.
+ *  - **System writes are NOT exempt.** A control that engages only for a
+ *    signed-in writer is not a control: an import or a flow run as the system
+ *    would open the order anyway.
+ *  - **`runAs: 'system'`, and the refusal names no account.** The account's
+ *    approval is the account's fact, not a privilege of whoever names it, so
+ *    it is read elevated, pinned to the record's organization (rule 10); a
+ *    caller who could not read the account would otherwise have been let
+ *    through on a filtered `null`. What elevation reads does not leak back:
+ *    the sentence says "this account" and states only the verdict, as
+ *    `opportunity_account_capability` does (#2014 option B).
+ *  - An account that cannot be found lets the write through (the engine's
+ *    reference check owns that); a read that THROWS is not caught, because a
+ *    broken read is not evidence that the account is approved.
+ *
+ * ⚠️ BOUNDARY, recorded rather than hidden: an update that re-points an
+ * existing order onto a pending account is not refused, the settlement-only
+ * gate's boundary for the same reason (the spec blocks creation only).
+ *
+ * Priority 80 runs it ahead of `sales_order_workflow` (90): a refused write
+ * does not first pay for the totals.
+ */
+const salesOrderAccountApproval: Hook = {
+  name: 'sales_order_account_approval',
+  object: 'crm_sales_order',
+  events: ['beforeInsert'],
+  priority: 80,
+  runAs: 'system',
+  description: 'Refuse a NEW order while its account is Pending or Rejected in account approval.',
+  refusals: {
+    VALIDATION_FAILED: {
+      message: 'This account has not passed account approval yet, so an order cannot be created for it. Ask the approver to decide it in the approval inbox, then try again.',
+      status: 400,
+      reasons: {
+        account_rejected: { message: 'This account\'s approval was rejected. Correct the account\'s details and resubmit it for approval.' },
+      },
+    },
+  },
+  handler: async (ctx: HookContext) => {
+    // The refusal envelope (#1075). Mirrored from `./_refusal.ts` because a
+    // lowered body has no module scope and `extractHookBody` THROWS on an
+    // import; `test/refusal-envelope.test.ts` pins every copy against it.
+    function refuse(
+      message: string,
+      code: string,
+      status: number,
+      userMessage: string = message,
+    ): Error {
+      const err = new Error(message) as Error & {
+        code: string;
+        status: number;
+        userMessage: string;
+      };
+      err.code = code;
+      err.status = status;
+      err.userMessage = userMessage;
+      return err;
+    }
+    const api = ctx.api as HookApi | undefined;
+    const input = (ctx.input ?? {}) as Record<string, unknown>;
+    if (!api) return;
+    const accountId = input.crm_account;
+    if (typeof accountId !== 'string' || accountId === '') return;
+    const org = input.organization_id;
+    const account = await api.object('crm_account').findOne({
+      where: { id: accountId, ...(typeof org === 'string' && org ? { organization_id: org } : {}) },
+      fields: ['approval_status'],
+    });
+    // ⛔ "this account", never a number, a name or an id — see the note above.
+    if (account?.approval_status === 'pending') {
+      throw refuse(
+        'This account has not passed account approval yet, so an order cannot be created for it. Ask the approver to decide it in the approval inbox, then try again.',
+        'VALIDATION_FAILED',
+        400,
+      );
+    }
+    if (account?.approval_status === 'rejected') {
+      throw Object.assign(refuse(
+        'This account\'s approval was rejected. Correct the account\'s details and resubmit it for approval.',
+        'VALIDATION_FAILED',
+        400,
+      ), { reason: 'account_rejected' });
+    }
+  },
+};
+
+export default [salesOrderAccountApproval, salesOrderWorkflow, salesOrderLineFill, salesOrderLineNumber, salesOrderTotalRollup, salesOrderContractLink];
