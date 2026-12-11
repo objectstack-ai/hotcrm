@@ -113,6 +113,7 @@ import {
 import {
   ContactWelcomeFlow, ForecastSnapshotFlow, ForecastOwnerRenameFlow, LeadAssignmentFlow,
   AccountApprovalFlow,
+  AccountApprovalReminderFlow,
   LeadConversionFlow, LeadConversionAccountRevenueFlow, LeadConversionApprovalFlow,
   OpportunityApprovalFlow,
   OpportunityStatusChangeApprovalFlow, OpportunityQualificationApprovalFlow,
@@ -228,6 +229,7 @@ export const appHooks = [
  */
 export const appFlows = [
   AccountApprovalFlow,
+  AccountApprovalReminderFlow,
   LeadConversionFlow,
   LeadConversionAccountRevenueFlow,
   LeadConversionApprovalFlow,

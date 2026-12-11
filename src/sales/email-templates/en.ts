@@ -32,6 +32,16 @@ export const en: EmailTemplatePack = {
     subject: 'Account approved: {{name}}',
     bodyHtml: '<p>This account has been signed off and is now established data.</p>',
   },
+  'crm.account_approval_overdue': {
+    label: 'Account Approval Overdue',
+    subject: 'Account approval overdue: {{name}}',
+    bodyHtml: '<p>The approval of account {{name}} has waited {{days}} working days, since {{since}}, and its approvers have not decided it. Follow it up with them, or reassign the request in the approval inbox.</p>',
+  },
+  'crm.account_approval_reminder': {
+    label: 'Account Approval Reminder',
+    subject: 'Account approval waiting: {{name}}',
+    bodyHtml: '<p>The approval of account {{name}} has waited {{days}} working days, since {{since}}. Approve or reject it in the approval inbox.</p>',
+  },
   'crm.account_rejected': {
     label: 'Account Not Approved',
     subject: 'Account not approved: {{name}}',

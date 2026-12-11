@@ -11,6 +11,9 @@ import { esES } from './es-ES';
 const VARIABLES: TemplateVariables = {
   'crm.account_approved': [{ name: 'name' }],
   'crm.account_rejected': [{ name: 'name' }],
+  // The account, its working days waited, and the date it was submitted (#2980).
+  'crm.account_approval_overdue': [{ name: 'name' }, { name: 'days', type: 'number' }, { name: 'since', type: 'date' }],
+  'crm.account_approval_reminder': [{ name: 'name' }, { name: 'days', type: 'number' }, { name: 'since', type: 'date' }],
   'crm.contact_welcome': [{ name: 'person_name' }],
   // The contract's number and name, composed by the flow (`contractLabel`, hotcrm#2746).
   'crm.contract_drafted': [{ name: 'contract' }],
@@ -36,7 +39,7 @@ const VARIABLES: TemplateVariables = {
 /**
  * Sales — every `sys_email_template` row this package's `notify` nodes name.
  *
- * Four locale packs crossed with seventeen template names: the rows a
+ * Four locale packs crossed with nineteen template names: the rows a
  * recipient's own `sys_user.locale` is resolved against, per recipient, after
  * fan-out. Assembled here the way `translations/crm.translation.ts` assembles
  * the UI locale packs — one file per language, one file that collects them.

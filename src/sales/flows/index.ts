@@ -21,6 +21,7 @@ export { LeadConversionFlow } from './lead-conversion.flow';
 export { LeadConversionAccountRevenueFlow } from './lead-conversion-account-revenue.flow';
 export { LeadConversionApprovalFlow } from './lead-conversion-approval.flow';
 export { AccountApprovalFlow } from './account-approval.flow';
+export { AccountApprovalReminderFlow } from './account-approval-reminder.flow';
 export { ScheduleFollowUpFlow } from './schedule-followup.flow';
 export { OpportunityApprovalFlow } from './opportunity-approval.flow';
 export { OpportunityStatusChangeApprovalFlow } from './opportunity-status-change-approval.flow';
