@@ -62,7 +62,9 @@ type Flow = Automation.Flow;
  * ## Why the trigger is insert-only
  *
  * Submission happens at exactly one moment, the account's creation, so that is
- * where the request is opened. ⛔ An afterUpdate twin would re-enter on every
+ * where the request is opened. The one later submission, a rejected account
+ * sent back by a person, is `AccountResubmitApprovalFlow` below (#2979), started
+ * by a button and never by a save. ⛔ An afterUpdate twin would re-enter on every
  * edit made while the account sat blank or pending and open a second request
  * for the same decision. The trigger, not the condition, is also what keeps an
  * account that predates this field out: it carries no `approval_status`, which
@@ -264,7 +266,7 @@ export const AccountResubmitApprovalFlow: Flow = {
   name: 'account_resubmit_approval',
   label: 'Resubmit Account for Approval',
   description: 'Send a rejected account back for the same sign-off a new account gets. Started by the account\'s Resubmit for Approval action.',
-  type: 'autolaunched',
+  type: 'screen',
   status: 'active',
   runAs: 'user',
   variables: [

@@ -205,6 +205,7 @@ const ROW_LABEL: Record<string, Record<'zh-Hans' | 'zh-Hant', string>> = {
   // 子流程 in the type column like the other callees.
   lead_conversion_account_revenue: { 'zh-Hans': '将线索年营收写入新客户', 'zh-Hant': '將線索年營收寫入新客戶' },
   account_approval: { 'zh-Hans': '客户审批', 'zh-Hant': '客戶審批' },
+  account_resubmit_approval: { 'zh-Hans': '客户重新提交审批', 'zh-Hant': '客戶重新提交審批' },
   lead_conversion_approval: { 'zh-Hans': '线索转化审批', 'zh-Hant': '線索轉化審批' },
   quote_generation: { 'zh-Hans': '由商机生成报价', 'zh-Hant': '由商機產生報價' },
   // The zh-CN pack's flow label (#2318); 新增 in zh-Hant, the Traditional
