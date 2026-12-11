@@ -156,9 +156,9 @@ describe('nothing else is offered it, and nothing else is resubmitted (#2979 acc
   });
 
   it.each([
-    ['blank (an older account, or one Convert Lead created)', undefined],
-    ['approved', 'approved'],
-  ])('a %s account pressed past the button is refused, with nothing opened', async (_label, status) => {
+    ['a blank account (an older one, or one Convert Lead created)', undefined],
+    ['an approved account', 'approved'],
+  ])('%s pressed past the button is refused, with nothing opened', async (_label, status) => {
     // Seeded: a seed row fires no flow and may state the readonly column, so
     // the account is exactly the shape named, with no request behind it.
     const [row] = await verify.seed('crm_account', [{ name: `Resubmit Account ${++k}`, owner_id: rep.id, ...(status ? { approval_status: status } : {}) }]);
