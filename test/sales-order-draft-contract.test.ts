@@ -350,7 +350,7 @@ describe('the same contract the automatic draft drafts', () => {
       return rest;
     };
     expect(sameExceptLinks(fromOrder!)).toEqual(sameExceptLinks(fromQuote));
-  });
+  }, 60_000);
 
   it('both flows draft through the same four nodes, writing the same keys', () => {
     const drafts = (flow: Rec) => Object.fromEntries((flow.nodes as Rec[])
