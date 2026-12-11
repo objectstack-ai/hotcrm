@@ -1,10 +1,11 @@
 // Copyright (c) 2025 ObjectStack. Licensed under the Apache-2.0 license.
 
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import {
   AccountApprovalReminderFlow, REMIND_AFTER_WORKING_DAYS, ESCALATE_AFTER_WORKING_DAYS, WAITED_WORKING_DAYS,
 } from '../src/sales/flows/account-approval-reminder.flow';
+import { ResubmitAccountApprovalAction } from '../src/sales/actions/account.actions';
 import {
   hotcrmStack, signUpPerson, runScheduledFlow, notificationsTo, systemUpdate, conditionHolds,
   settleNotificationDeliveries, type Person,
@@ -16,7 +17,8 @@ type Rec = Record<string, any>;
  * The account approval reminder (#2980): a pending account approval that has
  * waited two working days reminds its approvers, from five working days the
  * organization's administrators are told too, and a request that is no longer
- * pending sends nothing.
+ * pending sends nothing. A request reopened by Resubmit for Approval (#2979)
+ * counts the same.
  *
  * The flow counts working days against the real clock (`today()`), so every
  * fixture is placed a computed number of working days back from today with
@@ -75,6 +77,35 @@ const pendingAccount = async (name: string, back: number): Promise<{ accountId: 
   return { accountId, requestId: String(request.id) };
 };
 
+/**
+ * A rejected account the rep resubmits (#2979): its new request is opened by
+ * `account_resubmit_approval`, not `account_approval`, and is back-dated `back`
+ * calendar days like the others.
+ */
+const resubmittedAccount = async (name: string, back: number): Promise<{ accountId: string; requestId: string }> => {
+  const res = await verify.apiAs(rep.token, 'POST', '/data/crm_account', { name });
+  expect(res.status, await res.clone().text()).toBe(201);
+  const body: Rec = await res.json();
+  const accountId = String((body.record ?? body.data ?? body).id);
+  const [first] = await verify.rows('sys_approval_request', { record_id: accountId, status: 'pending' });
+  const rejected = await verify.apiAs(manager.token, 'POST', `/approvals/requests/${first.id}/reject`, { comment: 'Fix the address.' });
+  expect(rejected.ok, await rejected.clone().text()).toBe(true);
+  await vi.waitFor(async () => {
+    const [account] = await verify.rows('crm_account', { id: accountId });
+    expect(account.approval_status).toBe('rejected');
+  }, { timeout: 15_000, interval: 100 });
+  await verify.actions.run('crm_account', ResubmitAccountApprovalAction.name, { as: rep.token, recordId: accountId });
+  const request = await vi.waitFor(async () => {
+    const [open] = await verify.rows('sys_approval_request', { record_id: accountId, status: 'pending' });
+    expect(open, `the resubmission of ${name} opened no request`).toBeTruthy();
+    return open;
+  }, { timeout: 15_000, interval: 100 });
+  expect(request.process_name).toBe('flow:account_resubmit_approval');
+  expect(request.flow_node_id).toBe('account_review');
+  await systemUpdate(verify, 'sys_approval_request', { id: request.id, created_at: isoDaysBack(back) });
+  return { accountId, requestId: String(request.id) };
+};
+
 const about = (rows: Rec[], accountId: string): Rec[] =>
   rows.filter((r) => JSON.stringify(r.payload ?? r.payload_json ?? r).includes(accountId));
 
@@ -106,6 +137,8 @@ describe('account approval reminder (#2980)', () => {
     const overdue = await pendingAccount('Reminder Overdue Co', calendarDaysBackFor(ESCALATE_AFTER_WORKING_DAYS));
     // Decided before the sweep: an old request that is no longer pending.
     const decided = await pendingAccount('Reminder Decided Co', calendarDaysBackFor(ESCALATE_AFTER_WORKING_DAYS + 3));
+    // Resubmitted after a rejection (#2979): its request comes from another flow.
+    const resubmitted = await resubmittedAccount('Reminder Resubmitted Co', calendarDaysBackFor(ESCALATE_AFTER_WORKING_DAYS));
     const res = await verify.apiAs(manager.token, 'POST', `/approvals/requests/${decided.requestId}/approve`, { comment: 'ok' });
     expect(res.ok, await res.clone().text()).toBe(true);
 
@@ -118,11 +151,13 @@ describe('account approval reminder (#2980)', () => {
     expect(about(reminders, overdue.accountId), 'waiting 5 working days: one reminder').toHaveLength(1);
     expect(about(reminders, fresh.accountId), 'waiting 1 working day: none yet').toHaveLength(0);
     expect(about(reminders, decided.accountId), 'approved: nothing').toHaveLength(0);
+    expect(about(reminders, resubmitted.accountId), 'resubmitted, waiting 5 working days: one reminder').toHaveLength(1);
 
     const told = (await Promise.all(adminIds.map((id) => notificationsTo(verify, id, 'account_approval_overdue')))).flat();
     expect(about(told, overdue.accountId).length, 'waiting 5 working days: the administrators are told').toBe(adminIds.length);
     expect(about(told, waiting.accountId), 'waiting 2 working days: no administrator yet').toHaveLength(0);
     expect(about(told, decided.accountId), 'approved: nothing').toHaveLength(0);
+    expect(about(told, resubmitted.accountId).length, 'resubmitted, waiting 5 working days: the administrators are told').toBe(adminIds.length);
 
     // The notice names the account and how long it has waited.
     const [notice] = about(told, overdue.accountId);

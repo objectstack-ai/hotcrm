@@ -595,6 +595,12 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         account_review: { label: '客户审核' },
       },
     },
+    // Resubmit for Approval on a rejected account (#2979): the same review.
+    account_resubmit_approval: {
+      label: '客户重新提交审批',
+      refusals: { refuse_not_rejected: { message: '只有已驳回的客户才能重新提交审批。没有提交任何审批。' } },
+      approvals: { account_review: { label: '客户审核' } },
+    },
     lead_conversion_approval: {
       label: '线索转化审批',
       approvals: {

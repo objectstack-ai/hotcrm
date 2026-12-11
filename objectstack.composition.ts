@@ -112,7 +112,7 @@ import {
 // Flows — the registration order the single `allFlows` array used to hold.
 import {
   ContactWelcomeFlow, ForecastSnapshotFlow, ForecastOwnerRenameFlow, LeadAssignmentFlow,
-  AccountApprovalFlow,
+  AccountApprovalFlow, AccountResubmitApprovalFlow,
   AccountApprovalReminderFlow,
   LeadConversionFlow, LeadConversionAccountRevenueFlow, LeadConversionApprovalFlow,
   OpportunityApprovalFlow,
@@ -229,6 +229,7 @@ export const appHooks = [
  */
 export const appFlows = [
   AccountApprovalFlow,
+  AccountResubmitApprovalFlow,
   AccountApprovalReminderFlow,
   LeadConversionFlow,
   LeadConversionAccountRevenueFlow,

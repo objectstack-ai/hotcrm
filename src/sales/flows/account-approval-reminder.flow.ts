@@ -11,7 +11,8 @@ type Flow = Automation.Flow;
  * 2026-12-11: 「审批无人处理时没有提醒」).
  *
  * Every working-day morning it reads the account approvals still waiting
- * (`account_approval`, step `account_review`, status `pending`) and:
+ * (`account_approval` or its resubmission `account_resubmit_approval`, step
+ * `account_review`, status `pending`) and:
  *
  *  - from {@link REMIND_AFTER_WORKING_DAYS} working days on, reminds the
  *    request's pending approvers, once per working day;
@@ -112,8 +113,11 @@ export const AccountApprovalReminderFlow: Flow = {
         // N working days need at least N calendar days, i.e. an opening day
         // no later than N days ago. The exact count is `count_waited`.
         filter: {
-          // The approval service stores a flow's request under `flow:<flow name>`.
-          process_name: 'flow:account_approval',
+          // The approval service stores a flow's request under `flow:` plus the
+          // flow's name. Both flows that run the `account_review` step count:
+          // the first submission (`account_approval`) and a resubmission after a
+          // rejection (`account_resubmit_approval`, #2979).
+          process_name: { $in: ['flow:account_approval', 'flow:account_resubmit_approval'] },
           flow_node_id: 'account_review',
           status: 'pending',
           created_at: { $lt: cel`isoDatetime(daysAgo(${REMIND_AFTER_WORKING_DAYS - 1}))` },

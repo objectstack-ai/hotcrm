@@ -590,6 +590,12 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         account_review: { label: '取引先レビュー' },
       },
     },
+    // Resubmit for Approval on a rejected account (#2979): the same review.
+    account_resubmit_approval: {
+      label: '取引先承認の再申請',
+      refusals: { refuse_not_rejected: { message: '再申請できるのは却下された取引先だけです。申請は行われませんでした。' } },
+      approvals: { account_review: { label: '取引先レビュー' } },
+    },
     lead_conversion_approval: {
       label: 'リードコンバージョン承認',
       approvals: {
