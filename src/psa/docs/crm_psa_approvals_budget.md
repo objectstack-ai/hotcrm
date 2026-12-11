@@ -86,6 +86,11 @@ Inbox, and submit it again once they have been added. A project you send
 **In Approval** waits the same way, on the Project Director and PMO positions,
 until someone else is given one of them.
 
+**A delivery project waits for its account's approval.** While the account is
+still **Pending** or **Rejected** in account approval, no new project of kind
+Delivery can be created for it; presales and internal projects can. Projects
+the account already has carry on as usual. The message names no account.
+
 ## The approved budget is a version, not a figure
 
 Nobody types the **Approved Budget**: it is the total of the project's

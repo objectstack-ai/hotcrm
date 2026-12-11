@@ -4,7 +4,7 @@
 - **Source**: IT-services / software-outsourcing customer — the same one-sheet spreadsheet handed over on 2026-09-14 and triaged as [REQ-0002](0002-it-services-project-delivery-and-cost.md). This record takes its steps **1 · 3 · 4 · 5**, the ones whose 系统路径 is 客户管理.
 - **Raised**: 2026-09-14
 - **Disposition**: **B standard-enhancement** for `crm_account`. Two items inside it stay **C** (customer overlay) and one is **A** (already supported); each is called out below.
-- **Traceability**: parent record — [REQ-0002](0002-it-services-project-delivery-and-cost.md); changeset / PR — to be filled in when built.
+- **Traceability**: parent record — [REQ-0002](0002-it-services-project-delivery-and-cost.md); changeset / PR — to be filled in when built; the approval's business limits — [hotcrm#2978](https://github.com/objectstack-ai/hotcrm/issues/2978) (`.changeset/2981-account-approval-deal-gate.md`).
 
 > **Why this record exists.** REQ-0002's *Product response* rules Track A as: "**B (Track A)** —
 > to be filed as REQ-0003 onward, one record per object, each carrying its own
@@ -159,6 +159,37 @@ lands with its own changeset and `pnpm verify`.
 **C** — an overlay package on top of HotCRM, owned by the customer engagement: the customer's
 category value list (招标代理公司 …), the EAR control-list flag, and the named approval chain.
 
+## Decision (2026-12-11) — what an account Pending or Rejected in approval may do
+
+Step 5 asks that an approved account 「正式生效，可关联商机、项目」, which reads as "nothing may be linked
+until approval". Acceptance 4 built only the status, so until hotcrm#2981 an account Pending or
+Rejected in approval limited nothing: testing found a pending account that already had orders and
+contracts. The maintainer approved the spec 「客户未通过审批时的业务限制」 on 2026-12-11
+(「按这个提吧，并派单」, 09:18Z; the spec's text is on
+[hotcrm#2978](https://github.com/objectstack-ai/hotcrm/issues/2978)), and it **intentionally loosens**
+the step-5 sentence: only the deal steps wait for approval, not the follow-up.
+
+| Refused while the account is Pending or Rejected | Unchanged |
+| --- | --- |
+| Accepting a quote · a new order · a new contract (by hand, or Draft Contract from an order) · a new Delivery project | Leads, opportunities (a manual win included), creating a quote, activities, presales and internal projects, invoices, payments, payment plans |
+
+- **Creation and the acceptance only, a transition gate** (AGENTS.md metadata semantics rule 7, the
+  2026-09-16 ruling's construct above): existing orders, contracts and projects keep being edited,
+  confirmed and collected.
+- **Empty or Approved passes**: an account created before the field, or by Convert Lead
+  ([hotcrm#2285](https://github.com/objectstack-ai/hotcrm/issues/2285)), was never sent for approval.
+- **System writes are judged too**: accepting a quote makes the order as the system, so the
+  acceptance itself is refused. The account is read as the system, and the refusal says 「该客户」,
+  never the account's name.
+- **No switch.** An install that gives `approval_status` an `approved` default turns account
+  approval, and with it this rule, off.
+- The two prerequisites landed first: a rejected account is corrected and sent back with
+  **Resubmit for Approval** ([hotcrm#2979](https://github.com/objectstack-ai/hotcrm/issues/2979)),
+  and an approval left waiting reminds its approvers, then an administrator
+  ([hotcrm#2980](https://github.com/objectstack-ai/hotcrm/issues/2980)).
+
+The order, the contract forms and Draft Contract are [REQ-0010](0010-sales-order.md)'s.
+
 **Not in this record** — steps 2, 6–7 and 8–14 are [REQ-0004](0004-contact-buying-centre-map.md),
 [REQ-0005](0005-lead-need-type-value-and-approval.md) and
 [REQ-0006](0006-opportunity-qualification-and-status-approval.md); steps 15–40 are REQ-0002's
@@ -180,3 +211,10 @@ This record is satisfied when, on a HotCRM install with no overlay:
    request; 附件 needs no change (step 4 is already supported).
 5. `pnpm verify` green, one changeset naming `REQ-0003`, and the four locale packs plus a
    `content/docs/` page updated.
+6. (hotcrm#2981, the decision above) For an account Pending and for one Rejected in approval,
+   accepting a quote, a new order, a new contract (by hand and by Draft Contract) and a new
+   Delivery project are refused, with 「该客户尚未通过客户审批，暂不能……请联系审批人在审批中心处理后再试。」
+   (one sentence per step) or 「该客户的审批已被驳回，请修改客户信息后重新提交审批。」; every
+   unchanged item above still works. An Approved or empty account works as before, and the
+   existing orders, contracts and projects of a pending account are still edited, confirmed and
+   collected. Driven on the booted app by `test/account-approval-deal-gate.test.ts`.
