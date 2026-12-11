@@ -8,7 +8,7 @@ import { QuoteAcceptedContractDraftFlow } from '../src/revenue/flows/quote-accep
 import { SalesOrderDraftContractFlow, SalesOrderDraftContractWriteFlow } from '../src/sales/flows/sales-order-draft-contract.flow';
 import { CONTRACT_DRAFT_NODE_IDS, DRAFT_CONTRACT_DEFAULTS } from '../src/sales/flows/_contract-draft';
 import {
-  hotcrmStack, signUpPerson, switchFlow, notificationsTo, today, committedFile, draftContractFromOrder,
+  approveAccount, hotcrmStack, signUpPerson, switchFlow, notificationsTo, today, committedFile, draftContractFromOrder,
   activateContract, type Person,
 } from './helpers/verify-stack';
 
@@ -50,6 +50,7 @@ const acceptedQuote = async (): Promise<{ quote: Rec; order: Rec; opportunity: s
   const create = async (object: string, doc: Rec) =>
     String((await verify.hooks.run(object, 'insert', doc, { as: rep.token })).id);
   const account = await create('crm_account', { name: `Draft Order Co ${k}` });
+  await approveAccount(verify, account);
   const contact = await create('crm_contact', {
     first_name: 'Dot', last_name: `Order ${k}`, email: `dot${k}@draft-order.test`, crm_account: account,
   });

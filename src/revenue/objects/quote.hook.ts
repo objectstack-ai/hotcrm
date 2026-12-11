@@ -827,4 +827,4 @@ const quoteAccountApproval: Hook = {
   },
 };
 
-export default [quoteAccountApproval, quoteValidation, quotePriceBook, quoteAccepted];
+export default [quoteValidation, quotePriceBook, quoteAccepted, quoteAccountApproval];

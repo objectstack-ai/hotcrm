@@ -2,7 +2,7 @@
 
 import { describe, it, expect, beforeAll } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
-import { hotcrmStack, signUpPerson, committedFile, type Person } from './helpers/verify-stack';
+import { approveAccount, hotcrmStack, signUpPerson, committedFile, type Person } from './helpers/verify-stack';
 import { Invoice } from '../src/o2c/objects/invoice.object';
 import { Payment } from '../src/o2c/objects/payment.object';
 
@@ -471,6 +471,7 @@ describe('who writes what (#2462: read on the master is the master-side question
     const account = await insert('crm_account', {
       name: 'Plan Rep Corp', type: 'customer', industry: 'technology', owner_id: rep.id,
     });
+    await approveAccount(verify, account.id);
     const contact = await insert('crm_contact', {
       first_name: 'Plan', last_name: 'Contact', email: 'plan@o2c-collection-plan.test', crm_account: account.id,
     });
@@ -559,6 +560,7 @@ describe('who reads and writes after the move to the account (hotcrm#2557)', () 
       const account = await insert('crm_account', {
         name: `Move ${label} Corp`, type: 'customer', industry: 'technology', ...(owner ? { owner_id: owner } : {}),
       });
+      await approveAccount(verify, account.id);
       const contact = await insert('crm_contact', {
         first_name: 'Move', last_name: label, email: `move-${label}@o2c-collection-plan.test`, crm_account: account.id,
       });

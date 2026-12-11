@@ -7,7 +7,7 @@ import { CrmTranslations } from '../src/sales/translations';
 import { ServiceTranslations } from '../src/service/translations';
 import { RevenueTranslations } from '../src/revenue/translations';
 import {
-  bootOptions, signUpPerson, switchFlow, systemUpdate, runScheduledFlow, settleNotificationDeliveries, committedFile, notificationsTo,
+  approveAccount, bootOptions, signUpPerson, switchFlow, systemUpdate, runScheduledFlow, settleNotificationDeliveries, committedFile, notificationsTo,
   draftContractFromOrder,
   type Person,
 } from './helpers/verify-stack';
@@ -336,6 +336,7 @@ describe.each([
       const create = async (object: string, doc: Rec) =>
         String((await verify.hooks.run(object, 'insert', doc, { as: rep.token })).id);
       const acct = await create('crm_account', { name: `Drafted Locale Co ${++k}` });
+      await approveAccount(verify, acct);
       const contact = await create('crm_contact', {
         first_name: 'Dana', last_name: `Drafted ${k}`, email: `dana${k}@org-locale.test`, crm_account: acct,
       });
@@ -367,6 +368,7 @@ describe.each([
       const create = async (object: string, doc: Rec) =>
         String((await verify.hooks.run(object, 'insert', doc, { as: rep.token })).id);
       const acct = await create('crm_account', { name: `Ordered Locale Co ${++k}` });
+      await approveAccount(verify, acct);
       const contact = await create('crm_contact', {
         first_name: 'Odo', last_name: `Ordered ${k}`, email: `odo${k}@org-locale.test`, crm_account: acct,
       });

@@ -645,4 +645,4 @@ const contractAccountApproval: Hook = {
   },
 };
 
-export default [contractAccountApproval, contractFormAndChange, contractValidation, contractSignedCopyDate, contractSignedDateStamp, contractActivation, contractDeleteGuard];
+export default [contractFormAndChange, contractValidation, contractSignedCopyDate, contractSignedDateStamp, contractActivation, contractDeleteGuard, contractAccountApproval];

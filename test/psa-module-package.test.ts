@@ -77,7 +77,7 @@ describe('Project Delivery ships inside the HotCRM artifact (#2316)', () => {
       'crm_rate_card', 'crm_time_entry', 'crm_timesheet',
     ]);
     expect(((stack.hooks ?? []) as AnyRec[]).map((h) => h.name).sort()).toEqual([
-      'project_budget_baseline', 'project_budget_follow', 'project_budget_line_amount', 'project_budget_rules',
+      'project_account_approval', 'project_budget_baseline', 'project_budget_follow', 'project_budget_line_amount', 'project_budget_rules',
       'project_budget_status', 'project_member_person_name', 'project_member_unique', 'project_status_guard', 'project_task_progress', 'project_task_rules', 'project_team_sync', 'time_entry_costing', 'time_entry_timesheet', 'timesheet_stamps',
     ]);
     expect([...new Set(((stack.data ?? []) as AnyRec[]).map((d) => d.object))].sort()).toEqual([

@@ -338,4 +338,4 @@ const projectAccountApproval: Hook = {
   },
 };
 
-export default [projectAccountApproval, projectBudgetStatus, projectStatusGuard, projectBudgetFollow];
+export default [projectBudgetStatus, projectStatusGuard, projectBudgetFollow, projectAccountApproval];

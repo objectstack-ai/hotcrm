@@ -147,6 +147,8 @@ describe('an order on the booted stack', () => {
       'sales_order_workflow', 'sales_order_line_fill', 'sales_order_line_number', 'sales_order_total_rollup',
       // Driven by `sales-order-contract-link.test.ts` (hotcrm#2917).
       'sales_order_contract_link',
+      // Driven by `account-approval-deal-gate.test.ts` (hotcrm#2981).
+      'sales_order_account_approval',
     ]);
   });
 

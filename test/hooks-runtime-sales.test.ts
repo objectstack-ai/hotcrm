@@ -3,7 +3,7 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import {
-  hotcrmStack, signUpPerson, switchFlow, systemUpdate, recordEngineWrites, runShippedHook, today, daysFromNow, committedFile, type Person,
+  approveAccount, hotcrmStack, signUpPerson, switchFlow, systemUpdate, recordEngineWrites, runShippedHook, today, daysFromNow, committedFile, type Person,
 } from './helpers/verify-stack';
 import { hookNamed } from './helpers/composed-stack';
 import { Product } from '../src/revenue/objects/product.object';
@@ -551,6 +551,7 @@ describe('quote_workflow refuses an acceptance the deal’s approval holds (#201
 const acceptQuote = async (stage = 'proposal') => {
   const create = async (object: string, doc: Rec) => (await verify.hooks.run(object, 'insert', doc, as(rep))).id as string;
   const acct = await create('crm_account', { name: `Accepted Co ${++k}` });
+  await approveAccount(verify, acct);
   const contact = await create('crm_contact', {
     first_name: 'Ada', last_name: `Signer ${k}`, email: `ada${k}@hooks-runtime-sales.test`, crm_account: acct,
   });

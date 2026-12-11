@@ -508,6 +508,22 @@ export const systemUpdate = (stack: VerifyStack, object: string, doc: Row): Prom
   stack.kernel.getService<Row>('objectql').update(object, doc, { where: { id: doc.id }, context: SYSTEM });
 
 /**
+ * Sign off an account a person created, as its approver would (hotcrm#2981).
+ *
+ * A person's new account is born into account approval (`account_approval`
+ * opens the request and mirrors `pending` onto it, REQ-0003), and while it is
+ * Pending its quotes cannot be accepted and it gets no new order, contract or
+ * delivery project. A fixture whose subject is the deal that follows, not the
+ * sign-off, approves the account first; the verdict is written as the system,
+ * the column being `readonly` to people. The request stays open in the inbox,
+ * which no such suite reads. `test/account-approval-deal-gate.test.ts` is the
+ * suite whose subject is the gate itself.
+ */
+export const approveAccount = async (stack: VerifyStack, id: string): Promise<void> => {
+  await systemUpdate(stack, 'crm_account', { id, approval_status: 'approved' });
+};
+
+/**
  * A committed `sys_file` owned by `ownerId` — what an upload leaves behind —
  * and its id, the value a `file` field stores (ADR-0104 D3 wave 2). The
  * engine admits a person's write of a file id only when the file is one they

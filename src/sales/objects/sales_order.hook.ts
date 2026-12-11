@@ -669,4 +669,4 @@ const salesOrderAccountApproval: Hook = {
   },
 };
 
-export default [salesOrderAccountApproval, salesOrderWorkflow, salesOrderLineFill, salesOrderLineNumber, salesOrderTotalRollup, salesOrderContractLink];
+export default [salesOrderWorkflow, salesOrderLineFill, salesOrderLineNumber, salesOrderTotalRollup, salesOrderContractLink, salesOrderAccountApproval];
