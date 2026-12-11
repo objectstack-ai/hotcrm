@@ -42,7 +42,7 @@ export const customer: Record<string, ObjectTranslationData> = {
       },
       approval_status: {
         label: '承認ステータス',
-        help: 'この取引先の承認状況。新規取引先は承認待ちで作成され、承認トレイで判断されます。「リード変換」で作成された取引先は承認を経ず、空のままです。',
+        help: 'この取引先の承認状況。新規取引先は承認待ちで作成され、承認トレイで判断されます。「リード変換」で作成された取引先は承認を経ず、空のままです。却下された取引先は、修正後「承認を再申請」で再度承認に回せます。',
         options: { pending: '承認待ち', approved: '承認済み', rejected: '却下' },
       },
       converted_from_lead_id: { label: '変換元リード', help: '「リード変換」でこの取引先を作成した元のリード。リード変換のみが設定します。' },
@@ -141,7 +141,15 @@ export const customer: Record<string, ObjectTranslationData> = {
       system: { label: 'システム' },
       description: { label: '説明' },
     },
-    _actions: { ...activityActions },
+    _actions: {
+      ...activityActions,
+      // Resubmit for Approval on a rejected account (#2979).
+      resubmit_account_approval: {
+        label: '承認を再申請',
+        confirmText: 'この取引先を再度承認に回しますか？先に承認者が却下した内容を修正してください。営業マネージャーが再度審査します。',
+        successMessage: '承認を再申請しました。',
+      },
+    },
   },
   crm_contact: {
     label: '取引先責任者',

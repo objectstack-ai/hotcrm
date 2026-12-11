@@ -42,7 +42,7 @@ export const customer: Record<string, ObjectTranslationData> = {
       },
       approval_status: {
         label: '审批状态',
-        help: '该客户的审批进展。新建客户初始为待审批，并在审批收件箱中裁定。由「转化线索」创建的客户免于审批，此处保持为空。',
+        help: '该客户的审批进展。新建客户初始为待审批，并在审批收件箱中裁定。由「转化线索」创建的客户免于审批，此处保持为空。已驳回的客户修改后，可点击「重新提交审批」再次送审。',
         options: { pending: '待审批', approved: '已通过', rejected: '已驳回' },
       },
       converted_from_lead_id: { label: '来源线索', help: '「转化线索」创建本客户时所依据的线索。仅由线索转化写入。' },
@@ -135,7 +135,15 @@ export const customer: Record<string, ObjectTranslationData> = {
       system: { label: '系统' },
       description: { label: '描述' },
     },
-    _actions: { ...activityActions },
+    _actions: {
+      ...activityActions,
+      // Resubmit for Approval on a rejected account (#2979).
+      resubmit_account_approval: {
+        label: '重新提交审批',
+        confirmText: '将此客户重新提交审批？请先修改审批人驳回的内容；销售经理将再次审核。',
+        successMessage: '已重新提交审批。',
+      },
+    },
   },
   crm_contact: {
     label: '联系人',

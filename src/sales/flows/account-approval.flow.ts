@@ -1,6 +1,6 @@
 // Copyright (c) 2025 ObjectStack. Licensed under the Apache-2.0 license.
 
-import { P, cel } from '@objectstack/spec';
+import { P, cel, expression } from '@objectstack/spec';
 import type * as Automation from '@objectstack/spec/automation';
 type Flow = Automation.Flow;
 
@@ -203,5 +203,96 @@ export const AccountApprovalFlow: Flow = {
       condition: P`has(vars.account_review) && has(vars.account_review.decision) && vars.account_review.decision == "recall"` },
     { id: 'e6', source: 'notify_approved', target: 'end', type: 'default' },
     { id: 'e8', source: 'notify_rejected', target: 'end', type: 'default' },
+  ],
+};
+
+/**
+ * Resubmit for Approval — send a REJECTED account back into the review
+ * `account_approval` opens on create (hotcrm#2979).
+ *
+ * A rejection is final on the request (plugin-approvals: `rejected` is a
+ * terminal status), and `account_approval` starts on create only, so before
+ * this a rejected account was a dead end: `approval_status` is readonly to
+ * people and no save could send it back. The way on from a rejection is a NEW
+ * request about the same account, which this flow opens when the account's
+ * **Resubmit for Approval** action (`resubmit_account_approval`,
+ * `../actions/account.actions.ts`) launches it. The earlier request stays in
+ * the account's approval history as `rejected`.
+ *
+ * ## Why an action, and not "the next save resubmits" (#2334's route)
+ *
+ * A rejected large deal is resubmitted by the rep's next save, because the
+ * deal flow already ran on update and the deal is locked while it waits. An
+ * account is neither: its review does not lock it (`lockRecord: false` above),
+ * and an account is written for many reasons that are not a fix of what the
+ * approver rejected — a task completed under it stamps its last-activity
+ * date. Re-opening on any save would send the account back on a write nobody
+ * meant as a submission. So the person says so, once, with a button that is
+ * drawn only on a rejected account.
+ *
+ * ## The same review, not a copy of it
+ *
+ * Everything after the read — the approval node, its approvers, the status
+ * mirror that writes `pending` and later the verdict, and the two notices —
+ * is `account_approval`'s own nodes and edges, taken from it below, so a
+ * change to the review reaches a resubmission too. Only the start differs:
+ * this run starts on the action, with the account the action ran on as its
+ * record (the platform's flow-action door hands the approval node the object
+ * and the record), and re-judges the status first.
+ *
+ * ## Runs as the person
+ *
+ * `runAs: 'user'` (AGENTS.md rule 9): the account is read with the person's
+ * own access, so an account they cannot open is refused and nothing opens.
+ * The approval node opens its request and writes the readonly status under
+ * the platform's identity, as on create, so nothing here needs elevation.
+ *
+ * ## Refused before anything opens
+ *
+ * The button is drawn only on a rejected account, but a REST trigger past it,
+ * or a page left open while someone else resubmitted, still reaches this
+ * door. So the status is read again and anything but `rejected` ends the run
+ * at `refuse_not_rejected` with nothing opened: a blank account (older, or
+ * created by Convert Lead, #2285) and an approved one are not resubmitted,
+ * and a pending one already has its request.
+ */
+const REVIEW_NODES = AccountApprovalFlow.nodes.filter((n) => n.id !== 'start' && n.id !== 'get_account');
+const REVIEW_EDGES = AccountApprovalFlow.edges.filter((e) => e.source !== 'start' && e.source !== 'get_account');
+const REJECTED = 'has(vars.accountRecord) && vars.accountRecord != null && has(vars.accountRecord.approval_status) && vars.accountRecord.approval_status == "rejected"';
+
+export const AccountResubmitApprovalFlow: Flow = {
+  name: 'account_resubmit_approval',
+  label: 'Resubmit Account for Approval',
+  description: 'Send a rejected account back for the same sign-off a new account gets. Started by the account\'s Resubmit for Approval action.',
+  type: 'autolaunched',
+  status: 'active',
+  runAs: 'user',
+  variables: [
+    // MUST be `recordId` — the console's flow-action trigger seeds that name.
+    { name: 'recordId', type: 'text', isInput: true, isOutput: false },
+  ],
+  nodes: [
+    { id: 'start', type: 'start', label: 'Start', config: { objectName: 'crm_account' } },
+    {
+      // As the person: an account they cannot read binds `null`.
+      id: 'get_account', type: 'get_record', label: 'Get Account',
+      config: { objectName: 'crm_account', filter: { id: cel`recordId` }, outputVariable: 'accountRecord' },
+    },
+    { id: 'check_rejected', type: 'decision', label: 'Account Is Rejected?' },
+    {
+      id: 'refuse_not_rejected', type: 'end', label: 'Account Is Not Rejected',
+      config: {
+        outcome: 'refused',
+        message: 'Only a rejected account can be resubmitted for approval. Nothing was submitted.',
+      },
+    },
+    ...REVIEW_NODES,
+  ],
+  edges: [
+    { id: 'r1', source: 'start', target: 'get_account', type: 'default' },
+    { id: 'r2', source: 'get_account', target: 'check_rejected', type: 'default' },
+    { id: 'r3', source: 'check_rejected', target: 'account_review', type: 'conditional', label: 'Rejected', condition: expression(REJECTED, 'cel') },
+    { id: 'r4', source: 'check_rejected', target: 'refuse_not_rejected', type: 'conditional', label: 'Not rejected', condition: expression(`!(${REJECTED})`, 'cel') },
+    ...REVIEW_EDGES,
   ],
 };

@@ -588,6 +588,12 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         account_review: { label: 'Revisión de la Cuenta' },
       },
     },
+    // Resubmit for Approval on a rejected account (#2979): the same review.
+    account_resubmit_approval: {
+      label: 'Reenviar Cuenta a Aprobación',
+      refusals: { refuse_not_rejected: { message: 'Solo una cuenta rechazada puede reenviarse a aprobación. No se envió nada.' } },
+      approvals: { account_review: { label: 'Revisión de la Cuenta' } },
+    },
     lead_conversion_approval: {
       label: 'Aprobación de Conversión del Prospecto',
       approvals: {
