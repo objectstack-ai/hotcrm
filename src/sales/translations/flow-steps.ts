@@ -25,6 +25,14 @@ export const CrmFlowStepTranslations: TranslationBundle = {
           end: { label: '结束' },
         },
       },
+      account_approval_reminder: {
+        label: '客户审批提醒',
+        nodes: {
+          start: { label: '开始（工作日 01:00）' },
+          loop_requests: { label: '遍历每个待处理审批' },
+          end: { label: '结束' },
+        },
+      },
       // Resubmit for Approval (#2979): the review's own steps, plus the re-check.
       account_resubmit_approval: {
         nodes: {
@@ -261,6 +269,14 @@ export const CrmFlowStepTranslations: TranslationBundle = {
           end: { label: '終了' },
         },
       },
+      account_approval_reminder: {
+        label: 'アカウント承認リマインダー',
+        nodes: {
+          start: { label: '開始（平日 01:00）' },
+          loop_requests: { label: '保留中の承認ごとに' },
+          end: { label: '終了' },
+        },
+      },
       // Resubmit for Approval (#2979): the review's own steps, plus the re-check.
       account_resubmit_approval: {
         nodes: {
@@ -494,6 +510,14 @@ export const CrmFlowStepTranslations: TranslationBundle = {
           start: { label: 'Inicio' },
           notify_approved: { label: 'Notificar al propietario: aprobado' },
           notify_rejected: { label: 'Notificar al propietario: rechazado' },
+          end: { label: 'Fin' },
+        },
+      },
+      account_approval_reminder: {
+        label: 'Recordatorio de aprobación de cuenta',
+        nodes: {
+          start: { label: 'Inicio (días laborables 01:00)' },
+          loop_requests: { label: 'Para cada aprobación pendiente' },
           end: { label: 'Fin' },
         },
       },

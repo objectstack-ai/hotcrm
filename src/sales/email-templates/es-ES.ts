@@ -9,6 +9,16 @@ export const esES: EmailTemplatePack = {
     subject: 'Cuenta aprobada: {{name}}',
     bodyHtml: '<p>Esta cuenta ha sido aprobada y ya es un dato consolidado.</p>',
   },
+  'crm.account_approval_overdue': {
+    label: 'Aprobación de cuenta vencida',
+    subject: 'Aprobación de cuenta vencida: {{name}}',
+    bodyHtml: '<p>La aprobación de la cuenta {{name}} lleva {{days}} días laborables esperando, desde el {{since}}, y sus aprobadores no la han decidido. Haz seguimiento con ellos o reasigna la solicitud en la bandeja de aprobaciones.</p>',
+  },
+  'crm.account_approval_reminder': {
+    label: 'Recordatorio de aprobación de cuenta',
+    subject: 'Aprobación de cuenta pendiente: {{name}}',
+    bodyHtml: '<p>La aprobación de la cuenta {{name}} lleva {{days}} días laborables esperando, desde el {{since}}. Apruébala o recházala en la bandeja de aprobaciones.</p>',
+  },
   'crm.account_rejected': {
     label: 'Cuenta no aprobada',
     subject: 'Cuenta no aprobada: {{name}}',

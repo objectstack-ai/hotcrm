@@ -159,6 +159,7 @@ const cronOf = (flow: AnyRec): string | undefined => startOf(flow).config?.sched
 const CRON_LABEL: Record<string, Record<Locale, string>> = {
   '0 0 * * *': { en: 'daily midnight', 'zh-Hans': '每日 0 点', 'zh-Hant': '每日 0 點' },
   '0 1 * * *': { en: 'daily 1 AM', 'zh-Hans': '每日 1 点', 'zh-Hant': '每日 1 點' },
+  '0 1 * * 1-5': { en: 'weekdays 1 AM', 'zh-Hans': '工作日 1 点', 'zh-Hant': '工作日 1 點' },
   '0 2 * * *': { en: 'daily 2 AM', 'zh-Hans': '每日 2 点', 'zh-Hant': '每日 2 點' },
   '0 3 * * *': { en: 'daily 3 AM', 'zh-Hans': '每日 3 点', 'zh-Hant': '每日 3 點' },
   '30 7 * * *': { en: 'daily 7:30 AM', 'zh-Hans': '每日 7:30', 'zh-Hant': '每日 7:30' },
@@ -206,6 +207,7 @@ const ROW_LABEL: Record<string, Record<'zh-Hans' | 'zh-Hant', string>> = {
   lead_conversion_account_revenue: { 'zh-Hans': '将线索年营收写入新客户', 'zh-Hant': '將線索年營收寫入新客戶' },
   account_approval: { 'zh-Hans': '客户审批', 'zh-Hant': '客戶審批' },
   account_resubmit_approval: { 'zh-Hans': '客户重新提交审批', 'zh-Hant': '客戶重新提交審批' },
+  account_approval_reminder: { 'zh-Hans': '客户审批提醒', 'zh-Hant': '客戶審批提醒' },
   lead_conversion_approval: { 'zh-Hans': '线索转化审批', 'zh-Hant': '線索轉化審批' },
   quote_generation: { 'zh-Hans': '由商机生成报价', 'zh-Hant': '由商機產生報價' },
   // The zh-CN pack's flow label (#2318); 新增 in zh-Hant, the Traditional

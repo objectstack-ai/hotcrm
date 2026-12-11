@@ -9,6 +9,16 @@ export const zhCN: EmailTemplatePack = {
     subject: '客户已审批通过：{{name}}',
     bodyHtml: '<p>该客户已审批通过，现为正式数据。</p>',
   },
+  'crm.account_approval_overdue': {
+    label: '客户审批超时',
+    subject: '客户审批已超时：{{name}}',
+    bodyHtml: '<p>客户 {{name}} 的审批已等待 {{days}} 个工作日（自 {{since}} 起），审批人仍未处理。请督促审批人，或在审批收件箱中改派该请求。</p>',
+  },
+  'crm.account_approval_reminder': {
+    label: '客户审批提醒',
+    subject: '客户审批待处理：{{name}}',
+    bodyHtml: '<p>客户 {{name}} 的审批已等待 {{days}} 个工作日（自 {{since}} 起）。请在审批收件箱中批准或驳回。</p>',
+  },
   'crm.account_rejected': {
     label: '客户审批未通过',
     subject: '客户未通过审批：{{name}}',

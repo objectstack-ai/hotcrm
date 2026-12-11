@@ -74,6 +74,9 @@ const RUNTIME_TEST_FILES = [
   // #2317 — filing a contract's signed copy dates the signature
   // (`contract_signed_copy_date`), beside the two signed-copy gates it serves.
   'contract-signed-copy.test.ts',
+  // #2980 — the account approval reminder (`account_approval_reminder`): the
+  // sweep run on the booted app over back-dated pending, fresh and decided requests.
+  'account-approval-reminder.test.ts',
   // #2804 — the contract form and Change (`contract_form_and_change`): the
   // order contract's draft follow, the person locks, both Change actions and
   // the backfill rule, driven on the booted app.
