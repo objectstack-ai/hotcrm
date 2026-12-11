@@ -51,6 +51,8 @@ The one exception is an account that **Convert Lead** creates. Qualifying the le
 
 On a deployment that does not include approvals (a hosted plan that leaves them out, for example), there is no inbox to send the account to. A new account then keeps **Approval Status** blank and stays editable like any other record; it is never shown as locked for approval.
 
+An approval nobody handles does not wait in silence. Once an account has waited two working days (Monday to Friday) for a decision, its approvers get an inbox reminder naming the account and how many working days it has waited, once each working day until someone decides it. From five working days your organization's owners and admins are told too, so they can chase the approvers or reassign the request. Approving, rejecting or recalling the request stops the reminders. The reminders run only on a deployment that has scheduled work switched on; the thresholds are listed under [Administration › Automation](/docs/administration/automation).
+
 **Approval Status** answers *"has this record been signed off?"*. **Active** answers *"is this account live at all?"*. They are deliberately separate: an approved account can later be deactivated, and a pending account is not the same thing as an inactive one.
 
 If your organisation does not want to sign accounts off, an admin sets the default on **Approval Status** to *Approved* and no new account enters the queue again — see [Administration › Automation](/docs/administration/automation).
