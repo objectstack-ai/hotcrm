@@ -512,6 +512,8 @@ describe('a project that is over takes no time or spend (hotcrm#2491)', () => {
       .rejects.toThrow(`Expense ${String(draftExpense.name)} is on report ${String(report.name)}, which goes to the approver of its project. To change the project, delete the draft report, which frees its expenses, and submit them again.`);
     await expect(update('crm_expense', { id: draftExpense.id, crm_project: null }, consultant.token), 'nor off a project')
       .rejects.toThrow(/To change the project, delete the draft report/);
+    await expect(update('crm_expense', { id: draftExpense.id, crm_project: projects.active!.id }, admin),
+      'nobody is exempt, administrators included (hotcrm#2977)').rejects.toThrow(/To change the project, delete the draft report/);
     expect((await row('crm_expense', draftExpense.id)).crm_project).toBe(p.id);
     await update('crm_expense', { id: draftExpense.id, amount: 46 }, consultant.token);
     expect((await row('crm_expense', draftExpense.id)).amount, 'the rest stays editable on a draft report').toBe(46);
