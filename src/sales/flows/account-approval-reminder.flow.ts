@@ -90,6 +90,10 @@ export const AccountApprovalReminderFlow: Flow = {
   variables: [
     { name: 'waitedDays', type: 'number', isInput: false, isOutput: false },
     { name: 'waitingSince', type: 'text', isInput: false, isOutput: false },
+    // The two verdicts, decided where the count is (`count_waited`), so the
+    // edges compare a boolean and nothing else.
+    { name: 'remindDue', type: 'boolean', isInput: false, isOutput: false },
+    { name: 'escalationDue', type: 'boolean', isInput: false, isOutput: false },
   ],
 
   nodes: [
@@ -139,6 +143,8 @@ export const AccountApprovalReminderFlow: Flow = {
                 assignments: {
                   waitedDays: { dialect: 'cel', source: WAITED_WORKING_DAYS },
                   waitingSince: cel`isoDate(date(currentRequest.created_at))`,
+                  remindDue: { dialect: 'cel', source: `(${WAITED_WORKING_DAYS}) >= ${REMIND_AFTER_WORKING_DAYS}` },
+                  escalationDue: { dialect: 'cel', source: `(${WAITED_WORKING_DAYS}) >= ${ESCALATE_AFTER_WORKING_DAYS}` },
                 },
               },
             },
@@ -212,10 +218,12 @@ export const AccountApprovalReminderFlow: Flow = {
             { id: 'b1', source: 'get_account', target: 'count_waited', type: 'default' },
             { id: 'b2', source: 'count_waited', target: 'check_remind', type: 'default' },
             // An account deleted while its request waited has nothing to name.
+            // Every read is `vars.`-scoped and null-guarded, and each pair partitions
+            // (`test/flow-variable-conditions.test.ts`, the house totality rule).
             { id: 'b3', source: 'check_remind', target: 'get_approvers', type: 'conditional', label: 'Remind',
-              condition: P`currentAccount != null && waitedDays >= ${REMIND_AFTER_WORKING_DAYS}` },
+              condition: P`has(vars.currentAccount) && vars.currentAccount != null && has(vars.remindDue) && vars.remindDue == true` },
             { id: 'b4', source: 'check_remind', target: 'request_done', type: 'conditional', label: 'Not yet',
-              condition: P`!(currentAccount != null && waitedDays >= ${REMIND_AFTER_WORKING_DAYS})` },
+              condition: P`!(has(vars.currentAccount) && vars.currentAccount != null && has(vars.remindDue) && vars.remindDue == true)` },
             { id: 'b5', source: 'get_approvers', target: 'check_approvers', type: 'default' },
             { id: 'b5a', source: 'check_approvers', target: 'notify_approvers', type: 'conditional', label: 'Approvers waiting',
               condition: P`has(vars.requestApprovers) && vars.requestApprovers != null && size(vars.requestApprovers) > 0` },
@@ -223,9 +231,9 @@ export const AccountApprovalReminderFlow: Flow = {
               condition: P`!(has(vars.requestApprovers) && vars.requestApprovers != null && size(vars.requestApprovers) > 0)` },
             { id: 'b6', source: 'notify_approvers', target: 'check_escalate', type: 'default' },
             { id: 'b7', source: 'check_escalate', target: 'get_admins', type: 'conditional', label: 'Escalate',
-              condition: P`waitedDays >= ${ESCALATE_AFTER_WORKING_DAYS}` },
+              condition: P`has(vars.escalationDue) && vars.escalationDue == true` },
             { id: 'b8', source: 'check_escalate', target: 'request_done', type: 'conditional', label: 'Approvers only',
-              condition: P`waitedDays < ${ESCALATE_AFTER_WORKING_DAYS}` },
+              condition: P`!(has(vars.escalationDue) && vars.escalationDue == true)` },
             { id: 'b9', source: 'get_admins', target: 'notify_admins', type: 'default' },
             { id: 'b10', source: 'notify_admins', target: 'request_done', type: 'default' },
           ],
