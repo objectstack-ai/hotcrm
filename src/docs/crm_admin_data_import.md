@@ -83,8 +83,8 @@ Each file can carry an owner column holding a user's email address.
 A refused row names its row number and the field, so you can fix the file
 and run it again. The ones you will meet most:
 
-- **A required value is missing** — for example a contact without its first
-  name, last name or account.
+- **A required value is missing** — for example a contact with neither a
+  first name nor a last name, or without its account.
 - **A value is not one of the options** — picklists take HotCRM's own labels or
   codes, in any letter case, plus the common words other systems use. Anything
   still unknown fails the row rather than being dropped.

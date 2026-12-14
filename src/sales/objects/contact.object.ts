@@ -1,6 +1,7 @@
 // Copyright (c) 2025 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { ObjectSchema, Field } from '@objectstack/spec/data';
+import { P } from '@objectstack/spec';
 import { personName } from './_person-name';
 
 export const Contact = ObjectSchema.create({
@@ -58,6 +59,12 @@ export const Contact = ObjectSchema.create({
     }),
 
     // Name fields
+    // Both optional, at least one required (#2684, the maintainer's iPhone
+    // model: 「苹果手机通讯录也是 姓和名分开，我随便填哪个都可以」). Either field
+    // may hold the whole name — 姓氏 「张伟」 alone, or 名字 「张伟」 alone —
+    // and `full_name` reads it. `person_name_required` below refuses a record
+    // with both empty. `notNull: false` is declared for the same reason as on
+    // `email` below: it is the value the managed upgrade relaxes on.
     salutation: Field.select({
       label: 'Salutation',
       group: 'identity',
@@ -66,15 +73,13 @@ export const Contact = ObjectSchema.create({
     }),
     first_name: Field.text({
       label: 'First Name',
-      required: true,
-      storage: { notNull: true },
+      storage: { notNull: false },
       searchable: true,
       group: 'identity',
     }),
     last_name: Field.text({
       label: 'Last Name',
-      required: true,
-      storage: { notNull: true },
+      storage: { notNull: false },
       searchable: true,
       group: 'identity',
     }),
@@ -373,6 +378,23 @@ export const Contact = ObjectSchema.create({
   searchableFields: ['first_name', 'last_name', 'full_name', 'email'],
   highlightFields: ['full_name', 'email', 'crm_account', 'phone'],
   
+  validations: [
+    {
+      // At least one name part (#2684). A total predicate (AGENTS.md,
+      // "Validation predicates must be TOTAL"): an update hands back a key the
+      // driver did not store as absent. CEL `isBlank` does not trim (a string
+      // is blank only at length 0, measured on 19.0.0), so the part is
+      // trimmed first: a name of spaces is no name. The rule refuses unless
+      // one part holds a value — the "x holds a value" shape, with the
+      // `!= null` guard `trim` takes. Same rule on `crm_lead`.
+      name: 'person_name_required',
+      type: 'script',
+      severity: 'error',
+      message: 'Enter a first name or a last name. Either one can hold the whole name.',
+      condition: P`!((has(record.first_name) && record.first_name != null && !isBlank(trim(record.first_name))) || (has(record.last_name) && record.last_name != null && !isBlank(trim(record.last_name))))`,
+    },
+  ],
+
   // ⚠️ No standalone `type: 'unique'` validation exists on this platform
   // (ADR-0032 validation union). Email uniqueness is enforced by the
   // field-level `unique: true` above, scoped per organization.

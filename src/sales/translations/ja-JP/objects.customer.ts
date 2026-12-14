@@ -152,6 +152,12 @@ export const customer: Record<string, ObjectTranslationData> = {
     },
   },
   crm_contact: {
+    _validations: {
+      // At least one name part (#2684).
+      person_name_required: {
+        message: '姓または名を入力してください。どちらか一方に氏名をまとめて入力しても構いません。',
+      },
+    },
     label: '取引先責任者',
     pluralLabel: '取引先責任者',
     description: '取引先に所属する担当者',

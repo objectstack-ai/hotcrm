@@ -146,6 +146,12 @@ export const customer: Record<string, ObjectTranslationData> = {
     },
   },
   crm_contact: {
+    _validations: {
+      // At least one name part (#2684).
+      person_name_required: {
+        message: '请填写姓氏或名字，至少填一项。完整姓名填在任意一项里都可以。',
+      },
+    },
     label: '联系人',
     pluralLabel: '联系人',
     description: '客户与商机的关键人物联系人',

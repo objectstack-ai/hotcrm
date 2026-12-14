@@ -747,10 +747,16 @@ export const LeadConversionFlow: Flow = {
           // REUSED contact does not come through here: see
           // `decision_contact_do_not_call`.
           //
-          // Names and email are required on a lead and read bare; the rest
-          // are optional and guarded to null, which an insert reads as the
-          // omitted key the template wrote (each opt-out then takes its
-          // `false` default, as before).
+          // Email is required on a lead and read bare. The two name parts
+          // are optional since #2684 (at least one is required) and are read
+          // bare too: `leadRecord` is the stored row, which carries an
+          // unfilled part as null rather than leaving the key out (measured
+          // on 19.0.0: a lead with only 姓氏 「张伟」 converts into a contact
+          // whose `first_name` is null and whose title is 「张伟」,
+          // `test/person-name-at-least-one.test.ts`). The rest are optional
+          // and guarded to null, which an insert reads as the omitted key
+          // the template wrote (each opt-out then takes its `false` default,
+          // as before).
           salutation: cel`has(leadRecord.salutation) ? leadRecord.salutation : null`,
           mobile: cel`has(leadRecord.mobile) ? leadRecord.mobile : null`,
           lead_source: cel`has(leadRecord.lead_source) ? leadRecord.lead_source : null`,
