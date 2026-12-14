@@ -8,7 +8,8 @@ import { defineSkill } from '@objectstack/spec';
  * ADR-0109: scoring is judgement, not a tool call. The lead is read
  * with the platform's data tools; the two outcomes that change state
  * (`convert_lead`, `schedule_followup`) are HotCRM's own Actions,
- * reached through their materialised `action_<name>` tools.
+ * reached through their materialised tools, each claimed by its qualified
+ * `action_<object>__<action>` name (ADR-0109 A11).
  *
  * Auto-activates when the user is viewing a lead record so the LLM
  * surfaces the capability without the user having to ask for it.
@@ -31,9 +32,9 @@ export const LeadQualificationSkill = defineSkill({
 3. Report the score, one line of justification per BANT dimension
    naming the field or activity you read, and the single recommended
    next step. Cite the lead ID.
-4. Score >= 70 and the user agrees → call \`action_convert_lead\`.
+4. Score >= 70 and the user agrees → call \`action_crm_lead__convert_lead\`.
 5. Otherwise, or when the user wants to nurture, call
-   \`action_schedule_followup\` with the date you recommend. Say why
+   \`action_crm_lead__schedule_followup\` with the date you recommend. Say why
    that date.
 6. Never convert without explicit confirmation — conversion is not
    reversible from this surface.`,
@@ -42,8 +43,8 @@ export const LeadQualificationSkill = defineSkill({
     'describe_object',
     'get_record',
     'query_records',
-    'action_convert_lead',
-    'action_schedule_followup',
+    'action_crm_lead__convert_lead',
+    'action_crm_lead__schedule_followup',
   ],
 
   triggerConditions: [

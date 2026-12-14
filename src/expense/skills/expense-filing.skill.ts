@@ -108,9 +108,12 @@ stop.`,
 
   tools: [
     'describe_object', 'query_records', 'get_record', 'create_record', 'update_record',
-    'action_submit_for_reimbursement', 'action_submit_trip_for_reimbursement',
-    'action_submit_expense_report', 'action_reopen_expense_report',
-    'action_submit_expense_request', 'action_cancel_expense_request', 'action_close_expense_request',
+    // Object-bound actions are claimed by their qualified tool name,
+    // `action_<object>__<action>` (ADR-0109 A11).
+    'action_crm_expense__submit_for_reimbursement', 'action_crm_expense__submit_trip_for_reimbursement',
+    'action_crm_expense_report__submit_expense_report', 'action_crm_expense_report__reopen_expense_report',
+    'action_crm_expense_request__submit_expense_request', 'action_crm_expense_request__cancel_expense_request',
+    'action_crm_expense_request__close_expense_request',
   ],
 
   triggerConditions: [

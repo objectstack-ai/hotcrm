@@ -1,6 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { describe, it, expect } from 'vitest';
+import { actionToolName } from '@objectstack/spec/ai';
 import stack from './helpers/composed-stack';
 
 /**
@@ -71,8 +72,10 @@ describe('the expense skills (#2617)', () => {
   });
 
   it('Expense Filing binds every opened expense action, and no other', () => {
-    const bound = ((filing!.tools ?? []) as string[]).filter((t) => t.startsWith('action_')).map((t) => t.slice(7)).sort();
-    expect(bound).toEqual(Object.keys(OPENED).sort());
+    // Claimed by the qualified tool name, `action_<object>__<action>` (ADR-0109 A11, #2987).
+    const bound = ((filing!.tools ?? []) as string[]).filter((t) => t.startsWith('action_')).sort();
+    const expected = Object.keys(OPENED).map((name) => actionToolName({ name, objectName: action(name)!.objectName })).sort();
+    expect(bound).toEqual(expected);
   });
 
   it('Expense Check binds read tools only', () => {
