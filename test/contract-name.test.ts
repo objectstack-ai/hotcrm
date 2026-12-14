@@ -12,7 +12,7 @@ import { commerce as zhCN } from '../src/sales/translations/zh-CN/objects.commer
 import { commerce as esES } from '../src/sales/translations/es-ES/objects.commerce';
 import { commerce as jaJP } from '../src/sales/translations/ja-JP/objects.commerce';
 import {
-  hotcrmStack, signUpPerson, switchFlow, committedFile, today, type Person,
+  approveAccount, hotcrmStack, signUpPerson, switchFlow, committedFile, today, type Person,
 } from './helpers/verify-stack';
 import { dialogOffers } from './helpers/record-dialog';
 
@@ -197,6 +197,7 @@ describe('on the booted stack', () => {
       const create = async (object: string, doc: Rec) =>
         String((await verify.hooks.run(object, 'insert', doc, { as: rep.token })).id);
       const account = await create('crm_account', { name: `Quote Named Co ${n}` });
+      await approveAccount(verify, account);
       const contact = await create('crm_contact', {
         first_name: 'Quinn', last_name: `Named ${n}`, email: `quinn${n}@contract-name.test`, crm_account: account,
       });

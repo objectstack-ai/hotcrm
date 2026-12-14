@@ -227,11 +227,13 @@ describe('every refusal names a code the platform will echo (#1075)', () => {
     // the refusal of a bulk raise of an approved deal with no Approved Amount;
     // 119 until hotcrm#2958 (ruling D) added `quote_workflow`'s refusal of
     // accepting a quote priced over the large-deal line on a deal not approved
-    // for it.
+    // for it; 120 until hotcrm#2981 added the account-approval gate's two
+    // refusals (Pending, Rejected) on each of four doors: accepting a quote,
+    // a new order, a new contract and a new delivery project.
     // The number is hand-maintained on purpose: a new refusal has to be a
     // deliberate edit here, so a guard that quietly stopped being swept cannot
     // hide behind a count that follows it.
-    expect(sites).toHaveLength(120);
+    expect(sites).toHaveLength(128);
   });
 
   it('uses only members of the platform ErrorCode enum', () => {

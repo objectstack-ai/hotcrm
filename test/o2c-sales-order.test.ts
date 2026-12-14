@@ -9,7 +9,7 @@ import { ContractAccountExtensions, SalesOrderExtensions } from '../src/o2c/exte
 import { InvoiceImportMapping, PaymentImportMapping } from '../src/o2c/mappings';
 import { BillingMilestoneViews, InvoiceViews, PaymentViews } from '../src/o2c/views';
 import { SalesOrder } from '../src/sales/objects/sales_order.object';
-import { hotcrmStack, signUpPerson, systemInsert, type Person } from './helpers/verify-stack';
+import { approveAccount, hotcrmStack, signUpPerson, systemInsert, type Person } from './helpers/verify-stack';
 
 /**
  * Order to Cash step B3 (REQ-0010 rules 4–5, hotcrm#2560): plan steps,
@@ -168,6 +168,7 @@ describe('on the booted stack', () => {
 
     beforeAll(async () => {
       account = await insert('crm_account', { name: 'Order Only Corp', type: 'customer', industry: 'technology' });
+      await approveAccount(verify, account.id);
       order = await insert('crm_sales_order', {
         name: 'Order Only Hardware', crm_account: account.id, status: 'confirmed', order_date: '2026-10-01', payment_terms: 'net_15',
       });

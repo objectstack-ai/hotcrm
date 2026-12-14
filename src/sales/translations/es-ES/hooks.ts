@@ -204,6 +204,27 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
       },
     },
   },
+  // The account-approval gate on a new order and a new contract (hotcrm#2981): names no account.
+  sales_order_account_approval: {
+    refusals: {
+      VALIDATION_FAILED: {
+        message: 'Esta cuenta aún no ha superado la aprobación de cuentas, por lo que no se puede crear un pedido. Pida al aprobador que la resuelva en la bandeja de aprobaciones y vuelva a intentarlo.',
+        reasons: {
+          account_rejected: { message: 'La aprobación de esta cuenta fue rechazada. Corrija los datos de la cuenta y reenvíela a aprobación.' },
+        },
+      },
+    },
+  },
+  contract_account_approval: {
+    refusals: {
+      VALIDATION_FAILED: {
+        message: 'Esta cuenta aún no ha superado la aprobación de cuentas, por lo que no se puede crear un contrato. Pida al aprobador que la resuelva en la bandeja de aprobaciones y vuelva a intentarlo.',
+        reasons: {
+          account_rejected: { message: 'La aprobación de esta cuenta fue rechazada. Corrija los datos de la cuenta y reenvíela a aprobación.' },
+        },
+      },
+    },
+  },
   opportunity_account_capability: {
     refusals: {
       VALIDATION_FAILED: {

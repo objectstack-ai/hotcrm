@@ -5,7 +5,7 @@ import type { VerifyStack } from '@objectstack/verify';
 import { QUOTE_ACCEPTANCE_KEY, ContractDraftedNoticeFlow } from '../src/sales/flows/contract-drafted-notice.flow';
 import { QuoteAcceptedContractDraftFlow } from '../src/revenue/flows/quote-accepted-contract-draft.flow';
 import { SalesOrderDraftContractWriteFlow } from '../src/sales/flows/sales-order-draft-contract.flow';
-import { hotcrmStack, signUpPerson, switchFlow, committedFile, type Person } from './helpers/verify-stack';
+import { approveAccount, hotcrmStack, signUpPerson, switchFlow, committedFile, type Person } from './helpers/verify-stack';
 
 type Rec = Record<string, any>;
 
@@ -53,6 +53,7 @@ describe('the rep who accepts a quote is told its contract was drafted (#2371 ro
     const create = async (object: string, doc: Rec) =>
       String((await verify.hooks.run(object, 'insert', doc, { as: rep.token })).id);
     const account = await create('crm_account', { name: 'Drafted Notice Co' });
+    await approveAccount(verify, account);
     const contact = await create('crm_contact', {
       first_name: 'Dana', last_name: 'Drafted', email: 'dana@drafted-notice.test', crm_account: account,
     });

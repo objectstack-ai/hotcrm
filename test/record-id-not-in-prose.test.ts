@@ -3,7 +3,7 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import {
-  hotcrmStack, signUpPerson, switchFlow, recordEngineWrites, systemUpdate, today, committedFile, type Person,
+  approveAccount, hotcrmStack, signUpPerson, switchFlow, recordEngineWrites, systemUpdate, today, committedFile, type Person,
 } from './helpers/verify-stack';
 
 /**
@@ -177,6 +177,7 @@ describe('task subjects name the record, not its primary key', () => {
 const acceptQuote = async (stored: Rec = {}) => {
   const k = ++n;
   const account = await create('crm_account', { name: `Skyline Media ${k}` }, manager);
+  await approveAccount(verify, account.id);
   const contact = await create('crm_contact', {
     first_name: 'Theo', last_name: 'Park', email: `theo${k}@skylinemedia.example.com`, crm_account: account.id,
   }, manager);
@@ -310,6 +311,7 @@ describe('refusals a user reads name the record they are about', () => {
     // Referenced by an ACTIVATED contract — written as the system, the state the
     // contract lifecycle leaves it in. Deleting a contact is a manager's grant.
     const account = await create('crm_account', { name: `Referenced Co ${++n}` }, manager);
+    await approveAccount(verify, account.id);
     const contact = await create('crm_contact', {
       first_name: 'Wei', last_name: 'Zhang', email: `wei${n}@skylinemedia.example.com`, crm_account: account.id,
     }, manager);

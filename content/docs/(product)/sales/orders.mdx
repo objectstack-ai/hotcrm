@@ -36,6 +36,8 @@ Nothing else is created: accepting a quote no longer drafts a contract. If the s
 
 **Source Quote** is filled in by the system and cannot be changed by hand. It comes with the Quotes and Products module: where an administrator has switched that module off, quotes, and so this field, are not there, and orders are entered by hand.
 
+While the account is *Pending* or *Rejected* in account approval, its quotes cannot be accepted and no order is created for it, by hand or by the system; see [Accounts › Account approval](/docs/sales/accounts#account-approval). Orders the account already has carry on as usual.
+
 ## Drafting the contract from an order
 
 A subscription or a project usually needs a contract; a product sale usually does not. **Draft Contract** on the order's page first asks which form the contract takes, then drafts it: a **Draft** contract typed *Subscription*, on a 12-month term starting today, at the order's total, named as the order is (an order created from a quote carries the quote's name), with the order's account, contact, opportunity, owner and payment terms. It is the same starting draft an accepted quote used to create. The type, the 12-month term and the dates are placeholders, not what was sold, and **Billing Frequency** is left empty: a **Sales Manager** or an administrator completes them on the contract before activating it, since a Sales Rep cannot edit a contract. The window that follows the draft says so. The order then names the contract under **Contract**, and you get a **Contract drafted** notice with a link.

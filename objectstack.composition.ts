@@ -112,14 +112,15 @@ import {
 // Flows — the registration order the single `allFlows` array used to hold.
 import {
   ContactWelcomeFlow, ForecastSnapshotFlow, ForecastOwnerRenameFlow, LeadAssignmentFlow,
-  AccountApprovalFlow,
+  AccountApprovalFlow, AccountResubmitApprovalFlow,
+  AccountApprovalReminderFlow,
   LeadConversionFlow, LeadConversionAccountRevenueFlow, LeadConversionApprovalFlow,
   OpportunityApprovalFlow,
   OpportunityStatusChangeApprovalFlow, OpportunityQualificationApprovalFlow,
   OpportunityStagnationFlow, OpportunityWonAlertFlow, ScheduleFollowUpFlow,
   TaskDueReminderFlow, TaskUrgentAlertFlow, BillingHandoffClosedWonFlow,
   ContractRenewalFlow, ContractExpirationFlow, BillingHandoffContractActivatedFlow,
-  ContractDraftedNoticeFlow, SalesOrderDraftContractFlow, SalesOrderDraftContractWriteFlow,
+  ContractDraftedNoticeFlow, SalesOrderDraftContractFlow, SalesOrderDraftContractWriteFlow, SalesOrderDraftContractAccountFlow,
 } from './src/sales/flows/index.js';
 
 // Skills — likewise.
@@ -228,6 +229,8 @@ export const appHooks = [
  */
 export const appFlows = [
   AccountApprovalFlow,
+  AccountResubmitApprovalFlow,
+  AccountApprovalReminderFlow,
   LeadConversionFlow,
   LeadConversionAccountRevenueFlow,
   LeadConversionApprovalFlow,
@@ -256,6 +259,8 @@ export const appFlows = [
   // Draft Contract on an order, and its elevated half (#2558).
   SalesOrderDraftContractFlow,
   SalesOrderDraftContractWriteFlow,
+  // Its elevated read of the account's approval (hotcrm#2981).
+  SalesOrderDraftContractAccountFlow,
 ];
 
 /**

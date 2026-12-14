@@ -26,8 +26,18 @@ import type { HookApi } from '../../sales/objects/_hook-api';
  * The `crm_project` key arrives only while Project Delivery contributes the
  * field, so this package still names no project object.
  *
- * Judged on a person's write; the report's approval and Submit for
- * Reimbursement write as the platform. An administrator may, to repair.
+ * **Nobody is exempt, administrators included** (hotcrm#2977). An
+ * administrator's repair is the whole report, as ruled on hotcrm#2761: they
+ * may delete a report waiting for approval or rejected, which frees its
+ * expenses back to Draft (`./expense_report.hook.ts` writes that release as
+ * the platform, so this hook does not judge it); an approved or paid report
+ * is deleted by nobody. Changing or deleting one expense on a sent report
+ * would change what the approver decides or what was paid back, and could
+ * leave a report waiting for approval with nothing on it.
+ *
+ * Judged on a person's write; the report's approval, Submit for
+ * Reimbursement, the release on a report's delete and an import write as the
+ * platform, and pass.
  */
 const expenseLineLock: Hook = {
   name: 'expense_line_lock',
@@ -77,8 +87,6 @@ const expenseLineLock: Hook = {
     }
     const person = Boolean(ctx.user?.id) && !ctx.session?.isSystem;
     if (!person) return;
-    const ADMIN_IDENTITIES = ['platform_admin', 'org_owner', 'org_admin'];
-    if (((ctx.session?.positions ?? []) as string[]).some((p) => ADMIN_IDENTITIES.includes(p))) return;
     const previous = (ctx.previous ?? {}) as Record<string, unknown>;
     const input = (ctx.input ?? {}) as Record<string, unknown>;
     const reportId = refId(previous.crm_expense_report);

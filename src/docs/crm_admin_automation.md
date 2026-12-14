@@ -6,6 +6,7 @@ order: 2
 # guarded by test/docs-drift.test.ts; build ignores unknown frontmatter keys.
 sources:
   - flow:opportunity_approval
+  - flow:account_approval_reminder
   - flow:lead_assignment
   - flow:opportunity_stagnation
   - flow:opportunity_won_alert
@@ -35,6 +36,7 @@ redeploy. These are the values an admin most often revisits:
 | Large-deal approval (+ director) | amount **> $500,000** | `opportunity-approval.flow.ts` |
 | Hot-lead follow-up SLA | **1 day** (Lead Score ≥ 4★) | `lead-assignment.flow.ts` |
 | Standard-lead follow-up SLA | **3 days** | `lead-assignment.flow.ts` |
+| Account approval reminder | approvers reminded from **2 working days** pending, the organization's owners and admins told too from **5 working days**, once per working day, swept weekdays **01:00** (scheduled work only) | `account-approval-reminder.flow.ts` |
 | Stalled-deal nudge | **> 14 days** in stage, swept daily **07:30** (scheduled work only) | `opportunity-stagnation.flow.ts` |
 | Won-deal alert | **Closed Won** at **$100,000** or more | `opportunity-won-alert.flow.ts` |
 | Quote default validity | **30 days** | `quote-generation.flow.ts` |
@@ -46,13 +48,13 @@ redeploy. These are the values an admin most often revisits:
 
 ## Scheduled work is off until you switch it on
 
-The five rows marked *scheduled work only* are scheduled flows, and a deployment
+The six rows marked *scheduled work only* are scheduled flows, and a deployment
 runs scheduled flows only once it sets `OS_AUTOMATION_SCHEDULED_WORK_ENABLED=true`
 (`1`, `on` and `yes` also count; `os doctor` prints the effective value). A
 default install leaves it unset and boots those flows unbound: each logs that it
 declares a `schedule` trigger but is NOT bound. So nothing sweeps there. No quote
-or contract expires on its own, no SLA breach is flagged, and no stalled-deal or
-renewal reminder goes out. The times above are what runs once the switch is on.
+or contract expires on its own, no SLA breach is flagged, and no stalled-deal,
+renewal or account-approval reminder goes out. The times above are what runs once the switch is on.
 
 > Object names, fields, and relationships are visible directly in **Studio** and
 > on each record's detail page — they are intentionally **not** duplicated here.

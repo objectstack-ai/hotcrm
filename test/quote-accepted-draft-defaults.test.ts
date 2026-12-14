@@ -7,7 +7,7 @@ import { DRAFT_CONTRACT_DEFAULTS } from '../src/sales/flows/_contract-draft';
 import { Contract } from '../src/sales/objects/contract.object';
 import { Quote } from '../src/revenue/objects/quote.object';
 import {
-  hotcrmStack, signUpPerson, switchFlow, recordEngineWrites, today, committedFile, type Person,
+  approveAccount, hotcrmStack, signUpPerson, switchFlow, recordEngineWrites, today, committedFile, type Person,
 } from './helpers/verify-stack';
 
 /**
@@ -108,6 +108,7 @@ const draftFor = async (quote: Rec = {}, stored: Rec = {}): Promise<Rec> => {
   const create = async (object: string, doc: Rec) =>
     String((await verify.hooks.run(object, 'insert', doc, { as: rep.token })).id);
   const account = await create('crm_account', { name: `Draft Defaults Co ${n}` });
+  await approveAccount(verify, account);
   const contact = await create('crm_contact', {
     first_name: 'Dee', last_name: `Faults ${n}`, email: `dee${n}@draft-defaults.test`, crm_account: account,
   });

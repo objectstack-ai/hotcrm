@@ -56,6 +56,22 @@ type Flow = Automation.Flow;
  * Only Cancelled is refused by status. Draft, Confirmed and Completed orders
  * all draft, as before.
  *
+ * ## An account Pending or Rejected in approval gets no contract (hotcrm#2981)
+ *
+ * While the order's account is Pending or Rejected in account approval, no
+ * new contract is created for it (`contract_account_approval`,
+ * `../objects/contract.hook.ts`). Here that is said before the form question,
+ * as two more `end` refusals carrying the gate's own sentences
+ * (`refuse_account_pending`, `refuse_account_rejected`), so the person reads
+ * why, in their language, and the run ends refused rather than failing at
+ * the insert. The account's approval is read as the system, the way the gate
+ * reads it, by `sales_order_draft_contract_account`, a dedicated
+ * `runAs: 'system'` callee reached only through the `subflow` node
+ * `read_account`; it answers the verdict and nothing else, so nothing the
+ * person could not read about the account reaches the run. The hook stays
+ * the backstop: an account sent back to approval while the form is open is
+ * still refused at the insert.
+ *
  * ## The form is asked first, and that screen is the confirmation (hotcrm#2961)
  *
  * A first order often comes before a contract the parties already know more
@@ -91,6 +107,9 @@ const FOUND = 'has(vars.orderRecord) && vars.orderRecord != null';
 const CANCELLED = 'has(vars.orderRecord.status) && vars.orderRecord.status == "cancelled"';
 const HAS_CONTRACT = 'has(vars.orderRecord.crm_contract) && vars.orderRecord.crm_contract != null && vars.orderRecord.crm_contract != ""';
 const HAS_CONTACT = 'has(vars.orderRecord.crm_contact) && vars.orderRecord.crm_contact != null && vars.orderRecord.crm_contact != ""';
+/** The account's approval as `read_account` answers it (hotcrm#2981): `verdict` exactly; anything else passes. */
+const ACCOUNT_IS = (verdict: 'pending' | 'rejected'): string =>
+  `has(vars.accountCheck) && vars.accountCheck != null && has(vars.accountCheck.approvalStatus) && vars.accountCheck.approvalStatus == "${verdict}"`;
 
 /**
  * The four refusals and the way on, as complementary conditionals off
@@ -163,6 +182,26 @@ export const SalesOrderDraftContractFlow: Flow = {
       config: { outcome: 'refused', message: 'A contract names its primary contact: add a contact to the order first. No contract was drafted.' },
     },
     {
+      // The account's approval, read as the system (hotcrm#2981): see the header.
+      id: 'read_account', type: 'subflow', label: 'Read the Account\'s Approval',
+      config: {
+        flowName: 'sales_order_draft_contract_account',
+        // ⛔ Only ever the account of the order this run just read as the person.
+        input: { accountId: cel`orderRecord.crm_account` },
+        outputVariable: 'accountCheck',
+      },
+    },
+    { id: 'check_account', type: 'decision', label: 'Account Approved?' },
+    {
+      // The sentences are `contract_account_approval`'s own, word for word.
+      id: 'refuse_account_pending', type: 'end', label: 'Account Pending Approval',
+      config: { outcome: 'refused', message: 'This account has not passed account approval yet, so a contract cannot be created for it. Ask the approver to decide it in the approval inbox, then try again.' },
+    },
+    {
+      id: 'refuse_account_rejected', type: 'end', label: 'Account Approval Rejected',
+      config: { outcome: 'refused', message: 'This account\'s approval was rejected. Correct the account\'s details and resubmit it for approval.' },
+    },
+    {
       // The question, and the confirmation (hotcrm#2914, hotcrm#2961).
       // Translated as `screens.choose_form` in the packs.
       id: 'choose_form', type: 'screen', label: 'Choose the Contract Form',
@@ -217,7 +256,20 @@ export const SalesOrderDraftContractFlow: Flow = {
   edges: [
     { id: 'e1', source: 'start', target: 'get_order', type: 'default' },
     { id: 'e2', source: 'get_order', target: 'check_order', type: 'default' },
-    ...REFUSE('check_order', 'e3_', 'choose_form'),
+    ...REFUSE('check_order', 'e3_', 'read_account'),
+    { id: 'e3a', source: 'read_account', target: 'check_account', type: 'default' },
+    {
+      id: 'e3b', source: 'check_account', target: 'refuse_account_pending', type: 'conditional', label: 'Pending',
+      condition: expression(`${ACCOUNT_IS('pending')}`, 'cel'),
+    },
+    {
+      id: 'e3c', source: 'check_account', target: 'refuse_account_rejected', type: 'conditional', label: 'Rejected',
+      condition: expression(`${ACCOUNT_IS('rejected')}`, 'cel'),
+    },
+    {
+      id: 'e3d', source: 'check_account', target: 'choose_form', type: 'conditional', label: 'Approved or empty',
+      condition: expression(`!(${ACCOUNT_IS('pending')}) && !(${ACCOUNT_IS('rejected')})`, 'cel'),
+    },
     { id: 'e4', source: 'choose_form', target: 'reread_order', type: 'default' },
     { id: 'e5', source: 'reread_order', target: 'recheck_order', type: 'default' },
     ...REFUSE('recheck_order', 'e6_', 'draft'),
@@ -349,5 +401,56 @@ export const SalesOrderDraftContractWriteFlow: Flow = {
     ...DRAFT.edges,
     { id: 'e100', source: 'link_order', target: 'set_output', type: 'default' },
     { id: 'e101', source: 'set_output', target: 'end', type: 'default' },
+  ],
+};
+
+/**
+ * The account's approval for Draft Contract, read as the system
+ * (hotcrm#2981). `contract_account_approval` reads the verdict elevated (the
+ * account's approval is the account's fact, not a privilege of whoever names
+ * it), and this answers the parent the same verdict, before the form
+ * question, so the run can refuse with the gate's sentence instead of failing
+ * at the insert. It answers `approvalStatus` (`pending`, `approved`,
+ * `rejected`, or empty) and nothing else.
+ *
+ * Organization (AGENTS.md rule 10): one account, by the id its parent hands
+ * it, the account of the order the parent read as the person; an elevated run
+ * keeps the person's organization. No trigger, action or REST call starts
+ * this flow; only the parent's `subflow` node does.
+ */
+export const SalesOrderDraftContractAccountFlow: Flow = {
+  name: 'sales_order_draft_contract_account',
+  label: 'Draft Contract from Order (account approval)',
+  description: "Read the order's account's approval status, using the system context, so Draft Contract can refuse an account Pending or Rejected in approval. Called by sales_order_draft_contract through a subflow node.",
+  type: 'autolaunched',
+  status: 'active',
+  runAs: 'system',
+  variables: [
+    // ⛔ Only ever the account of the order `sales_order_draft_contract` read as the person.
+    { name: 'accountId', type: 'text', isInput: true, isOutput: false },
+    { name: 'approvalStatus', type: 'text', isInput: false, isOutput: true },
+  ],
+  nodes: [
+    { id: 'start', type: 'start', label: 'Start' },
+    {
+      id: 'get_account', type: 'get_record', label: 'Get Account',
+      config: { objectName: 'crm_account', filter: { id: cel`accountId` }, outputVariable: 'accountRow' },
+    },
+    {
+      id: 'set_output', type: 'assignment', label: 'Return the Approval Status',
+      config: {
+        assignments: {
+          approvalStatus: cel`vars.accountRow != null && has(vars.accountRow.approval_status) && vars.accountRow.approval_status != null
+            ? string(vars.accountRow.approval_status)
+            : ""`,
+        },
+      },
+    },
+    { id: 'end', type: 'end', label: 'End' },
+  ],
+  edges: [
+    { id: 'e1', source: 'start', target: 'get_account', type: 'default' },
+    { id: 'e2', source: 'get_account', target: 'set_output', type: 'default' },
+    { id: 'e3', source: 'set_output', target: 'end', type: 'default' },
   ],
 };

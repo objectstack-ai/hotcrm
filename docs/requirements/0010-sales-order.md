@@ -97,6 +97,11 @@ The design is [`sales-order-plan.md`](../architecture/sales-order-plan.md). In s
   Change action (*Note (2026-11-26)* below;
   [hotcrm#2804](https://github.com/objectstack-ai/hotcrm/issues/2804)).
 
+- While the order's account is Pending or Rejected in account approval, no quote is accepted and no
+  new order or contract is created for it, Draft Contract included; existing orders keep being
+  edited, confirmed and collected. The rule and its decision are [REQ-0003](0003-account-registration-category-and-approval.md)'s,
+  *Decision (2026-12-11)* ([hotcrm#2981](https://github.com/objectstack-ai/hotcrm/issues/2981)).
+
 **Not added, each with the trigger that would bring it in:**
 
 | Not added | Trigger |

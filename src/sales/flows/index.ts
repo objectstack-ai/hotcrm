@@ -20,7 +20,8 @@
 export { LeadConversionFlow } from './lead-conversion.flow';
 export { LeadConversionAccountRevenueFlow } from './lead-conversion-account-revenue.flow';
 export { LeadConversionApprovalFlow } from './lead-conversion-approval.flow';
-export { AccountApprovalFlow } from './account-approval.flow';
+export { AccountApprovalFlow, AccountResubmitApprovalFlow } from './account-approval.flow';
+export { AccountApprovalReminderFlow } from './account-approval-reminder.flow';
 export { ScheduleFollowUpFlow } from './schedule-followup.flow';
 export { OpportunityApprovalFlow } from './opportunity-approval.flow';
 export { OpportunityStatusChangeApprovalFlow } from './opportunity-status-change-approval.flow';
@@ -38,4 +39,4 @@ export { ContractRenewalFlow } from './contract-renewal.flow';
 export { ContractExpirationFlow } from './contract-expiration.flow';
 export { BillingHandoffContractActivatedFlow } from './billing-handoff-contract-activated.flow';
 export { ContractDraftedNoticeFlow } from './contract-drafted-notice.flow';
-export { SalesOrderDraftContractFlow, SalesOrderDraftContractWriteFlow } from './sales-order-draft-contract.flow';
+export { SalesOrderDraftContractFlow, SalesOrderDraftContractWriteFlow, SalesOrderDraftContractAccountFlow } from './sales-order-draft-contract.flow';

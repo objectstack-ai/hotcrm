@@ -204,6 +204,27 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
       },
     },
   },
+  // The account-approval gate on a new order and a new contract (hotcrm#2981): names no account.
+  sales_order_account_approval: {
+    refusals: {
+      VALIDATION_FAILED: {
+        message: '该客户尚未通过客户审批，暂不能创建订单。请联系审批人在审批中心处理后再试。',
+        reasons: {
+          account_rejected: { message: '该客户的审批已被驳回，请修改客户信息后重新提交审批。' },
+        },
+      },
+    },
+  },
+  contract_account_approval: {
+    refusals: {
+      VALIDATION_FAILED: {
+        message: '该客户尚未通过客户审批，暂不能创建合同。请联系审批人在审批中心处理后再试。',
+        reasons: {
+          account_rejected: { message: '该客户的审批已被驳回，请修改客户信息后重新提交审批。' },
+        },
+      },
+    },
+  },
   opportunity_account_capability: {
     refusals: {
       VALIDATION_FAILED: {

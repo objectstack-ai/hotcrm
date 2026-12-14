@@ -5,7 +5,7 @@ import type { VerifyStack } from '@objectstack/verify';
 import { SalesOrderContractFillFlow } from '../src/o2c/flows/sales-order-contract-fill.flow';
 import { o2cStack, appStack } from '../objectstack.composition';
 import {
-  hotcrmStack, signUpPerson, committedFile, flowRuns, activateContract, draftContractFromOrder, type Person,
+  approveAccount, hotcrmStack, signUpPerson, committedFile, flowRuns, activateContract, draftContractFromOrder, type Person,
 } from './helpers/verify-stack';
 
 /**
@@ -75,6 +75,7 @@ describe('on the booted stack', () => {
   const fixture = async (as: string = admin): Promise<{ account: Rec; order: Rec; contract: () => Promise<Rec> }> => {
     const n = ++k;
     const account = await insert('crm_account', { name: `Later Corp ${n}`, type: 'customer', industry: 'technology' }, as);
+    await approveAccount(verify, account.id);
     const contact = await insert('crm_contact', {
       first_name: 'Lee', last_name: `Later ${n}`, email: `lee${n}@o2c-order-contract-later.test`, crm_account: account.id,
     }, as);

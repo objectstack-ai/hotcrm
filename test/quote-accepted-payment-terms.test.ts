@@ -6,7 +6,7 @@ import { Contract } from '../src/sales/objects/contract.object';
 import { Quote } from '../src/revenue/objects/quote.object';
 import { PaymentTermsPicklist } from '../src/sales/picklists/payment_terms.picklist';
 import {
-  hotcrmStack, signUpPerson, switchFlow, recordEngineWrites, today, committedFile, type Person,
+  approveAccount, hotcrmStack, signUpPerson, switchFlow, recordEngineWrites, today, committedFile, type Person,
 } from './helpers/verify-stack';
 
 /**
@@ -113,6 +113,7 @@ const accepted = async (quote: Rec, stored: Rec = {}): Promise<{ doc: Rec; row: 
   const create = async (object: string, doc: Rec) =>
     String((await verify.hooks.run(object, 'insert', doc, { as: rep.token })).id);
   const account = await create('crm_account', { name: `Terms Co ${n}` });
+  await approveAccount(verify, account);
   const contact = await create('crm_contact', {
     first_name: 'Tess', last_name: `Terms ${n}`, email: `tess${n}@payment-terms.test`, crm_account: account,
   });

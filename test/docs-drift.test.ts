@@ -115,6 +115,8 @@ const CRON_LABEL: Record<string, string[]> = {
   '0 8 * * *': ['08:00'],
   '0 0 * * *': ['00:00'],
   '0 2 * * *': ['02:00'],
+  // Monday to Friday only (`account_approval_reminder`, #2980).
+  '0 1 * * 1-5': ['weekdays **01:00**', '工作日 **01:00**'],
 };
 
 type Rule = {
@@ -247,6 +249,24 @@ const RULES: Rule[] = [
     display: (v) => [`${v} days`, `${v}-day`, `${v} 天`],
     docs: withZh(ADMIN_KNOBS),
     pointsToFlow: withZh(SALES_OPPS),
+  },
+  {
+    label: 'account approval reminder (working days)',
+    extract: () => cap('account-approval-reminder.flow.ts', /REMIND_AFTER_WORKING_DAYS = (\d+)/),
+    display: (v) => [`**${v} working days**`, `**${v} 个工作日**`],
+    docs: withZh(ADMIN_KNOBS),
+  },
+  {
+    label: 'account approval escalation to administrators (working days)',
+    extract: () => cap('account-approval-reminder.flow.ts', /ESCALATE_AFTER_WORKING_DAYS = (\d+)/),
+    display: (v) => [`**${v} working days**`, `**${v} 个工作日**`],
+    docs: withZh(ADMIN_KNOBS),
+  },
+  {
+    label: 'account approval reminder sweep schedule',
+    extract: () => cap('account-approval-reminder.flow.ts', /expression: '([^']+)'/),
+    display: cronDisplay,
+    docs: withZh(ADMIN_KNOBS),
   },
   {
     label: 'quote default validity (days)',

@@ -92,6 +92,11 @@ choose while it is a draft.
 Once an order contract is activated, its value stays as signed. If the order
 changes afterwards, the contract shows **Differs from the Order Amount**.
 
+No new contract is created for an account still **Pending** or **Rejected**
+in account approval, by hand or with Draft Contract on an order; the message
+says why without naming the account. Its existing contracts are edited and
+activated as usual.
+
 ## A multi-order contract's quota
 
 A multi-order contract's value is a ceiling for the orders placed under it. Its

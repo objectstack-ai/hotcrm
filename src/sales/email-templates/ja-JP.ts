@@ -9,6 +9,16 @@ export const jaJP: EmailTemplatePack = {
     subject: 'アカウントが承認されました: {{name}}',
     bodyHtml: '<p>このアカウントは承認され、正式なデータになりました。</p>',
   },
+  'crm.account_approval_overdue': {
+    label: 'アカウント承認の期限超過',
+    subject: 'アカウント承認が期限を過ぎています: {{name}}',
+    bodyHtml: '<p>アカウント {{name}} の承認は {{since}} から {{days}} 営業日待っており、承認者はまだ判断していません。承認者に確認するか、承認受信箱で依頼を再割り当てしてください。</p>',
+  },
+  'crm.account_approval_reminder': {
+    label: 'アカウント承認リマインダー',
+    subject: 'アカウント承認が保留中です: {{name}}',
+    bodyHtml: '<p>アカウント {{name}} の承認は {{since}} から {{days}} 営業日待っています。承認受信箱で承認または却下してください。</p>',
+  },
   'crm.account_rejected': {
     label: 'アカウント未承認',
     subject: 'アカウントが承認されませんでした: {{name}}',

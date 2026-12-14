@@ -192,8 +192,14 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
     // Draft Contract on an order (#2558); its screen copy is read from the flow source.
     sales_order_draft_contract: { label: 'Draft Contract from Order' },
     sales_order_draft_contract_write: { label: 'Draft Contract from Order (write)' },
+    sales_order_draft_contract_account: { label: 'Draft Contract from Order (account approval)' },
     account_approval: {
       label: 'Account Approval',
+      approvals: { account_review: { label: 'Account Review' } },
+    },
+    // Resubmit for Approval on a rejected account (#2979): the same review.
+    account_resubmit_approval: {
+      label: 'Resubmit Account for Approval',
       approvals: { account_review: { label: 'Account Review' } },
     },
     lead_conversion_approval: {

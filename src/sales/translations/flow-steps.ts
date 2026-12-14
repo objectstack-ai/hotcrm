@@ -25,6 +25,25 @@ export const CrmFlowStepTranslations: TranslationBundle = {
           end: { label: '结束' },
         },
       },
+      account_approval_reminder: {
+        label: '客户审批提醒',
+        nodes: {
+          start: { label: '开始（工作日 01:00）' },
+          loop_requests: { label: '遍历每个待处理审批' },
+          end: { label: '结束' },
+        },
+      },
+      // Resubmit for Approval (#2979): the review's own steps, plus the re-check.
+      account_resubmit_approval: {
+        nodes: {
+          start: { label: '开始' },
+          check_rejected: { label: '客户已驳回？' },
+          refuse_not_rejected: { label: '客户未驳回' },
+          notify_approved: { label: '通知负责人：已批准' },
+          notify_rejected: { label: '通知负责人：已拒绝' },
+          end: { label: '结束' },
+        },
+      },
       lead_conversion: {
         nodes: {
           start: { label: '开始' },
@@ -225,10 +244,20 @@ export const CrmFlowStepTranslations: TranslationBundle = {
           refuse_cancelled: { label: '订单已取消' },
           refuse_has_contract: { label: '订单已关联合同' },
           refuse_no_contact: { label: '订单没有联系人' },
+          read_account: { label: '读取客户审批状态' },
+          check_account: { label: '客户已通过审批？' },
+          refuse_account_pending: { label: '客户待审批' },
+          refuse_account_rejected: { label: '客户审批已驳回' },
           check_order: { label: '订单能起草合同？' },
           recheck_order: { label: '订单仍能起草合同？' },
           check_form: { label: '哪种合同形式？' },
           draft: { label: '起草合同' },
+          end: { label: '结束' },
+        },
+      },
+      sales_order_draft_contract_account: {
+        nodes: {
+          start: { label: '开始' },
           end: { label: '结束' },
         },
       },
@@ -245,6 +274,25 @@ export const CrmFlowStepTranslations: TranslationBundle = {
       account_approval: {
         nodes: {
           start: { label: '開始' },
+          notify_approved: { label: '所有者に通知：承認済み' },
+          notify_rejected: { label: '所有者に通知：却下' },
+          end: { label: '終了' },
+        },
+      },
+      account_approval_reminder: {
+        label: 'アカウント承認リマインダー',
+        nodes: {
+          start: { label: '開始（平日 01:00）' },
+          loop_requests: { label: '保留中の承認ごとに' },
+          end: { label: '終了' },
+        },
+      },
+      // Resubmit for Approval (#2979): the review's own steps, plus the re-check.
+      account_resubmit_approval: {
+        nodes: {
+          start: { label: '開始' },
+          check_rejected: { label: '取引先は却下済み？' },
+          refuse_not_rejected: { label: '取引先は却下されていない' },
           notify_approved: { label: '所有者に通知：承認済み' },
           notify_rejected: { label: '所有者に通知：却下' },
           end: { label: '終了' },
@@ -450,10 +498,20 @@ export const CrmFlowStepTranslations: TranslationBundle = {
           refuse_cancelled: { label: '注文はキャンセル済み' },
           refuse_has_contract: { label: '注文には既に契約がある' },
           refuse_no_contact: { label: '注文に取引先責任者がない' },
+          read_account: { label: '取引先の承認ステータスを読み取る' },
+          check_account: { label: '取引先は承認済み？' },
+          refuse_account_pending: { label: '取引先が承認待ち' },
+          refuse_account_rejected: { label: '取引先の承認が却下' },
           check_order: { label: '注文に契約を作成できるか？' },
           recheck_order: { label: '注文にまだ契約を作成できるか？' },
           check_form: { label: 'どの契約形態か？' },
           draft: { label: '契約を起案' },
+          end: { label: '終了' },
+        },
+      },
+      sales_order_draft_contract_account: {
+        nodes: {
+          start: { label: '開始' },
           end: { label: '終了' },
         },
       },
@@ -470,6 +528,25 @@ export const CrmFlowStepTranslations: TranslationBundle = {
       account_approval: {
         nodes: {
           start: { label: 'Inicio' },
+          notify_approved: { label: 'Notificar al propietario: aprobado' },
+          notify_rejected: { label: 'Notificar al propietario: rechazado' },
+          end: { label: 'Fin' },
+        },
+      },
+      account_approval_reminder: {
+        label: 'Recordatorio de aprobación de cuenta',
+        nodes: {
+          start: { label: 'Inicio (días laborables 01:00)' },
+          loop_requests: { label: 'Para cada aprobación pendiente' },
+          end: { label: 'Fin' },
+        },
+      },
+      // Resubmit for Approval (#2979): the review's own steps, plus the re-check.
+      account_resubmit_approval: {
+        nodes: {
+          start: { label: 'Inicio' },
+          check_rejected: { label: '¿Cuenta rechazada?' },
+          refuse_not_rejected: { label: 'La cuenta no está rechazada' },
           notify_approved: { label: 'Notificar al propietario: aprobado' },
           notify_rejected: { label: 'Notificar al propietario: rechazado' },
           end: { label: 'Fin' },
@@ -675,10 +752,20 @@ export const CrmFlowStepTranslations: TranslationBundle = {
           refuse_cancelled: { label: 'El pedido está cancelado' },
           refuse_has_contract: { label: 'El pedido ya tiene contrato' },
           refuse_no_contact: { label: 'El pedido no tiene contacto' },
+          read_account: { label: 'Leer la aprobación de la cuenta' },
+          check_account: { label: '¿Cuenta aprobada?' },
+          refuse_account_pending: { label: 'Cuenta pendiente de aprobación' },
+          refuse_account_rejected: { label: 'Aprobación de la cuenta rechazada' },
           check_order: { label: '¿El pedido puede tener contrato?' },
           recheck_order: { label: '¿El pedido aún puede tener contrato?' },
           check_form: { label: '¿Qué forma?' },
           draft: { label: 'Redactar el contrato' },
+          end: { label: 'Fin' },
+        },
+      },
+      sales_order_draft_contract_account: {
+        nodes: {
+          start: { label: 'Inicio' },
           end: { label: 'Fin' },
         },
       },

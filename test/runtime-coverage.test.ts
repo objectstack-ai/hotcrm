@@ -74,6 +74,14 @@ const RUNTIME_TEST_FILES = [
   // #2317 — filing a contract's signed copy dates the signature
   // (`contract_signed_copy_date`), beside the two signed-copy gates it serves.
   'contract-signed-copy.test.ts',
+  // #2980 — the account approval reminder (`account_approval_reminder`): the
+  // sweep run on the booted app over back-dated pending, fresh and decided requests.
+  'account-approval-reminder.test.ts',
+  // hotcrm#2981 — the account-approval gate on the deal steps
+  // (`quote_account_approval`, `sales_order_account_approval`,
+  // `contract_account_approval`, `project_account_approval`): every door, for
+  // a Pending, a Rejected, an Approved and an empty account, on the booted app.
+  'account-approval-deal-gate.test.ts',
   // #2804 — the contract form and Change (`contract_form_and_change`): the
   // order contract's draft follow, the person locks, both Change actions and
   // the backfill rule, driven on the booted app.
@@ -172,6 +180,9 @@ const RUNTIME_TEST_FILES = [
   // side by side. `lead_conversion_approval`'s own runtime evidence is its
   // start condition driven through the real engine there.
   'account-approval-gate.test.ts',
+  // #2979 — `account_resubmit_approval`: a rejected account resubmitted through
+  // the action door, decided by a real manager, and the refused shapes.
+  'account-approval-resubmit.test.ts',
   'opportunity-account-capability-gate.test.ts',
   'lead-conversion-approval-gate.test.ts',
   // REQ-0006 — the status-change gate: its start condition, both approval

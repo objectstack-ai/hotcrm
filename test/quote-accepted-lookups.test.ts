@@ -3,7 +3,7 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import {
-  hotcrmStack, signUpPerson, switchFlow, flowRuns, recordEngineWrites, systemUpdate, today, committedFile, type Person,
+  approveAccount, hotcrmStack, signUpPerson, switchFlow, flowRuns, recordEngineWrites, systemUpdate, today, committedFile, type Person,
 } from './helpers/verify-stack';
 
 /**
@@ -95,6 +95,7 @@ const presentedQuote = async (links: { contact?: boolean; opportunity?: boolean;
   const create = async (object: string, doc: Rec) =>
     String((await verify.hooks.run(object, 'insert', doc, { as: rep.token })).id);
   const account = await create('crm_account', { name: `Lookup Co ${n}` });
+  await approveAccount(verify, account);
   const contact = links.contact === false ? undefined : await create('crm_contact', {
     first_name: 'Lou', last_name: `Kup ${n}`, email: `lou${n}@quote-lookups.test`, crm_account: account,
   });

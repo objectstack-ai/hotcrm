@@ -1,6 +1,7 @@
 // Copyright (c) 2025 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { describe, it, expect } from 'vitest';
+import { actionToolName, legacyActionToolName } from '@objectstack/spec/ai';
 import stack from './helpers/composed-stack';
 
 /**
@@ -35,10 +36,24 @@ const toolMetadata: AnyRec[] = (stack as any).tools ?? [];
 
 const skillNames = new Set(skills.map((s) => s.name));
 const flowNames = new Set(flows.map((f) => f.name));
-const action = (name: string) => actions.find((a) => a.name === name);
 
-/** `action_<name>` — the tool the runtime materialises from an Action (ADR-0011). */
+/** The prefix of every tool the runtime materialises from an Action (ADR-0011). */
 const ACTION_TOOL_PREFIX = 'action_';
+
+/**
+ * Each Action by the one tool name a package skill may claim it by (ADR-0109
+ * A2, A11): `action_<object>__<action>` for an object-bound action,
+ * `action_<action>` for a top-level one, as the platform's `actionToolName`
+ * spells it.
+ */
+const actionByTool = new Map(actions.map((a) => [actionToolName({ name: a.name, objectName: a.objectName }), a]));
+
+/** Every exact `action_…` claim, with the skill that makes it. */
+const actionClaims = skills.flatMap((s) =>
+  (s.tools as string[])
+    .filter((t) => t.startsWith(ACTION_TOOL_PREFIX) && !t.endsWith('*'))
+    .map((tool) => ({ skill: s.name as string, tool })),
+);
 
 describe('skill tool references resolve', () => {
   it('every skill declares at least one tool', () => {
@@ -56,18 +71,34 @@ describe('skill tool references resolve', () => {
   // a `stack.tools` record as resolving, which is why the tool-metadata pin
   // below must stay: it is what goes red on a name only such a record serves.
 
+  it('every Action claim names an Action by its qualified tool name, never the legacy spelling (ADR-0109 A11, #2987)', () => {
+    // The legacy `action_<action>` spelling of an object-bound action names
+    // every action of that name on any object, so it is not a one-by-one
+    // claim; the platform stops resolving it in a package skill once this
+    // port lands (cloud#5604). Each claim must be exactly the name
+    // `actionToolName` derives for one Action of this app.
+    expect(actionClaims.length, 'expected at least one Action-backed skill step').toBeGreaterThan(0);
+    const wrong: string[] = [];
+    for (const { skill, tool } of actionClaims) {
+      if (actionByTool.has(tool)) continue;
+      const legacyOf = actions.filter((a) => a.objectName && legacyActionToolName({ name: a.name }) === tool);
+      wrong.push(
+        legacyOf.length > 0
+          ? `${skill}: "${tool}" is the legacy spelling; claim ${legacyOf.map((a) => `"${actionToolName({ name: a.name, objectName: a.objectName })}"`).join(' or ')}`
+          : `${skill}: "${tool}" names no Action of this app`,
+      );
+    }
+    expect(wrong, wrong.join('\n')).toEqual([]);
+  });
+
   it('every referenced Action is AI-exposed and has a headless path', () => {
-    const referenced = new Set(
-      skills
-        .flatMap((s) => s.tools as string[])
-        .filter((t) => t.startsWith(ACTION_TOOL_PREFIX) && !t.endsWith('*'))
-        .map((t) => t.slice(ACTION_TOOL_PREFIX.length)),
-    );
+    const referenced = new Set(actionClaims.map((c) => c.tool).filter((t) => actionByTool.has(t)));
 
     expect(referenced.size, 'expected at least one Action-backed skill step').toBeGreaterThan(0);
 
-    for (const name of referenced) {
-      const a = action(name)!;
+    for (const tool of referenced) {
+      const a = actionByTool.get(tool)!;
+      const name = a.name as string;
 
       // ADR-0011: opt-in, default off. Without `exposed` the runtime never
       // materialises the tool, so the reference is dead however real the
@@ -95,7 +126,7 @@ describe('skill tool references resolve', () => {
         expect(a.body?.source, `${name}: script-typed Action with no body`).toBeTruthy();
       } else {
         expect.fail(
-          `${name}: type "${a.type}" has no headless path, so \`${ACTION_TOOL_PREFIX}${name}\` ` +
+          `${name}: type "${a.type}" has no headless path, so \`${tool}\` ` +
             'is never materialised. Point the skill at the button instead of claiming to press it.',
         );
       }
