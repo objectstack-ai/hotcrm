@@ -48,7 +48,7 @@
     "@objectstack/plugin-security": "19.0.0-next.6",
     "@objectstack/plugin-sharing": "19.0.0-next.6",
     "@objectstack/runtime": "19.0.0-next.6",
-    "@objectstack/service-analytics": "19.0.0-next.6",
+    "@objectstack/service-analytics": "19.0.0",
     "@objectstack/service-automation": "19.0.0-next.6",
     "@objectstack/service-messaging": "19.0.0-next.6",
     "@objectstack/service-print": "19.0.0-next.6",
