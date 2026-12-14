@@ -76,6 +76,19 @@ const workingLead = async (over: Rec = {}) => create('crm_lead', {
   email: `mira${++n}@atlas.example.com`, status: 'contacted', ...over,
 });
 
+/** A REST call as the rep: the console's door, which answers a refusal's HTTP status and nulls a `''`. */
+const rest = async (method: string, path: string, doc: Rec): Promise<{ status: number; body: Rec }> => {
+  const res = await verify.raw(path, {
+    method,
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${rep.token}` },
+    body: JSON.stringify(doc),
+  });
+  const text = await res.text();
+  let body: Rec = {};
+  try { body = JSON.parse(text); } catch { body = { raw: text }; }
+  return { status: res.status, body };
+};
+
 /** The follow-up task `lead_automation` opened for `leadId`, once it lands. */
 const followUpFor = (leadId: string) => vi.waitFor(async () => {
   const [task] = await verify.rows('crm_task', { related_to_lead: leadId });
@@ -109,20 +122,51 @@ describe('task subjects name the record, not its primary key', () => {
     expect((await followUpFor(lead.id)).subject).toBe('Follow up with qualified lead: Mira Costa - Atlas Construction Group');
   });
 
-  it('refuses a lead without first_name, last_name or company, so the title never has a half to drop', async () => {
-    // Neither half can be missing from a real lead: `first_name`, `last_name`
-    // and `company` are all required on `crm_lead`, so the title's
-    // company-only and nameless branches (`…: Atlas Construction`, and the
-    // generic `Follow up with qualified lead`) defend a pre-image no write can
-    // produce. Pinned as the refusal that makes them unreachable — the day one
-    // of those columns stops being required, this goes red and the branches
-    // are back in play.
-    for (const missing of ['first_name', 'last_name', 'company']) {
-      await expect(create('crm_lead', {
+  it('refuses a lead with no name at all, or no company, so the title always has a person and a company', async () => {
+    // What is reachable now (#2684): `first_name` and `last_name` are each
+    // optional, and `person_name_required` refuses a lead with neither, while
+    // `company` stays required. So the person half of the title may come from
+    // ONE part (the cases below), but the company-only branch (`…: Atlas
+    // Construction`) and the generic `Follow up with qualified lead` still
+    // defend a pre-image no write can produce. Pinned as the refusals that keep
+    // them unreachable.
+    const refusals = [
+      ['both name parts', { first_name: '', last_name: '' }],
+      ['company', { company: '' }],
+    ] as const;
+    for (const [missing, blank] of refusals) {
+      const res = await rest('POST', '/api/v1/data/crm_lead', {
         first_name: 'Mira', last_name: 'Costa', company: 'Atlas Construction',
-        email: `blank${++n}@atlas.example.com`, [missing]: '',
-      }), `a lead without ${missing} was stored`).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+        email: `blank${++n}@atlas.example.com`, status: 'new', ...blank,
+      });
+      expect([res.status, res.body.code], `a lead without ${missing} was not refused: ${JSON.stringify(res.body)}`).toEqual([400, 'VALIDATION_FAILED']);
     }
+  });
+
+  it.each([
+    ['last name only', { first_name: '', last_name: 'Costa' }, 'Costa'],
+    ['first name only', { first_name: 'Mira', last_name: '' }, 'Mira'],
+    ['a whole CJK name in last name', { first_name: '', last_name: '张伟' }, '张伟'],
+  ])('titles a lead with %s by that one part (#2684)', async (_case, name, person) => {
+    const lead = await workingLead(name);
+    await update('crm_lead', { id: lead.id, status: 'qualified', need_type: 'new_implementation', estimated_amount: 40_000 });
+    expect((await followUpFor(lead.id)).subject).toBe(`Follow up with qualified lead: ${person} - Atlas Construction`);
+  });
+
+  it.each([
+    ['blank', ''],
+    ['null', null],
+  ])('titles by the name the qualifying write leaves when it clears a part (%s)', async (_case, cleared) => {
+    // A qualifying write may clear one part in the same payload. The cleared
+    // part is gone from the lead, so it must be gone from the title too: the
+    // pre-image is read only for a part the payload does not carry.
+    const lead = await workingLead();
+    const res = await rest('PATCH', `/api/v1/data/crm_lead/${lead.id}`, { status: 'qualified', need_type: 'new_implementation', estimated_amount: 40_000, first_name: cleared });
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    const [stored] = await verify.rows('crm_lead', { id: lead.id });
+    // Stored blank: `''` stays `''` on this column over REST (only the unique email is nulled), null stays null.
+    expect(stored!.first_name ?? '', 'the cleared part is stored blank').toBe('');
+    expect((await followUpFor(lead.id)).subject).toBe('Follow up with qualified lead: Costa - Atlas Construction');
   });
 
   it('stays inside crm_task.subject at maximum length', async () => {

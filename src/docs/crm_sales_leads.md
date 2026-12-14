@@ -102,6 +102,11 @@ split between the two fields — last name 欧阳 and first name 娜娜 is the s
 name as last name 欧 and first name 阳娜娜, so conversion does not ask you to
 confirm joining them.
 
+First Name and Last Name are both optional, but one of them is required, on a
+lead and on a contact. Either one can hold the whole name: last name 张伟
+alone, or first name 张伟 alone, reads **张伟**. A record with both empty is
+not saved.
+
 ## Converting a qualified lead
 
 Use **Convert** on a qualified lead. A short screen asks whether to create an

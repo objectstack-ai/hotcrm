@@ -123,18 +123,22 @@ export const Lead = ObjectSchema.create({
       picklist: 'salutation',
     }),
 
+    // Both optional, at least one required (#2684): either field may hold the
+    // whole name, as on `crm_contact`, and `person_name_required` below
+    // refuses a lead with both empty. `notNull: false` is declared, not left
+    // out: it is the value a managed upgrade relaxes the old NOT NULL column
+    // on (`relaxInstallDeclaredNotNull`); a self-run database takes
+    // `os migrate apply`. Company stays required.
     first_name: Field.text({
       label: 'First Name',
-      required: true,
-      storage: { notNull: true },
+      storage: { notNull: false },
       searchable: true,
       group: 'identity',
     }),
 
     last_name: Field.text({
       label: 'Last Name',
-      required: true,
-      storage: { notNull: true },
+      storage: { notNull: false },
       searchable: true,
       group: 'identity',
     }),
@@ -788,6 +792,16 @@ export const Lead = ObjectSchema.create({
       severity: 'error',
       message: 'Email is required',
       condition: P`!has(record.email) || isBlank(record.email)`,
+    },
+    {
+      // At least one name part (#2684) — the same rule as `crm_contact`'s, and
+      // the public web-to-lead form meets it here: a form cannot say "one of
+      // two", the object can.
+      name: 'person_name_required',
+      type: 'script',
+      severity: 'error',
+      message: 'Enter a first name or a last name. Either one can hold the whole name.',
+      condition: P`!((has(record.first_name) && record.first_name != null && !isBlank(trim(record.first_name))) || (has(record.last_name) && record.last_name != null && !isBlank(trim(record.last_name))))`,
     },
     {
       // The field description promises "Required when status is Unqualified";

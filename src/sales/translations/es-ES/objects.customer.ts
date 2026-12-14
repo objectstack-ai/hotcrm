@@ -162,6 +162,12 @@ export const customer: Record<string, ObjectTranslationData> = {
     },
   },
   crm_contact: {
+    _validations: {
+      // At least one name part (#2684).
+      person_name_required: {
+        message: 'Introduce un nombre o un apellido. Cualquiera de los dos puede contener el nombre completo.',
+      },
+    },
     label: 'Contacto',
     pluralLabel: 'Contactos',
     description: 'Personas asociadas a las cuentas',
@@ -252,6 +258,7 @@ export const customer: Record<string, ObjectTranslationData> = {
           body: { label: 'Cuerpo' },
         },
         successMessage: 'Correo en cola para este contacto.',
+        refusals: { VALIDATION_FAILED: { message: 'Este contacto no tiene dirección de correo, así que no se envió nada. Añade una dirección de correo al contacto y vuelve a enviar el correo.' } },
       },
       add_contact_to_campaign: {
         label: 'Añadir a Campaña',

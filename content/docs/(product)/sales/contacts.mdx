@@ -23,6 +23,8 @@ The contact detail screen has 7 collapsible sections:
 
 The **full name** is built from the first and last name. When the last name (the family name) is written in Chinese, Japanese or Korean script, the family name comes first with no space — last name 张 and first name 伟 read **张伟**; any other name reads first name, space, last name (*Ada Lovelace*). The rule follows the name, not the language the app is shown in, so everyone sees the same name in the header, lists, lookups, search and notifications. Every list and card leads with the full name, so a record opens from its name whichever part you filled in.
 
+**First name and last name are both optional, but one of them is required.** Either one can hold the whole name: last name 张伟 alone, or first name 张伟 alone, reads **张伟**. A contact with both empty is not saved, and the message asks for one of them. A contact still needs its account.
+
 ## The primary contact
 
 Each account has **one primary contact** — usually the main decision-maker or business sponsor. Setting a contact as primary automatically clears the flag on the previous one, so you never end up with two.
@@ -48,7 +50,8 @@ Both are ordinary editable checkboxes: anyone who can edit the contact can set o
 
 ## Built-in rules
 
-- An **email address must be unique within your organization**. The same address cannot be used by two contacts, even when those contacts sit under different accounts — the second save is rejected with *"Another contact … with email … already exists."* Another organization on the same platform is free to have its own contact at that address; the rule is scoped to your data, not the whole platform. Email is normalised to lower case before it is stored and compared, so `Ada@Example.com` and `ada@example.com` count as the same address. A person you deal with at two companies therefore needs a different address on each contact record.
+- **Email is optional.** A contact saves with a name and an account alone, and any number of contacts can have no email address. An address you do enter **must be unique within your organization**. The same address cannot be used by two contacts, even when those contacts sit under different accounts — the second save is rejected with *"Another contact … with email … already exists."* Another organization on the same platform is free to have its own contact at that address; the rule is scoped to your data, not the whole platform. Email is normalised to lower case before it is stored and compared, so `Ada@Example.com` and `ada@example.com` count as the same address. A person you deal with at two companies therefore needs a different address on each contact record.
+- **Send Email needs an address.** On a contact with no email address, **Send Email** says so and sends nothing; add the address to the contact, then send.
 - **New-contact prompt** — creating a contact notifies its **owner**, in the inbox and by email: *"… was added as a contact. Reach out to welcome them."* Nothing is sent to the contact: *contact_welcome* is the name of the flow and of its notification topic, not an email template, and HotCRM ships no outbound welcome mail. Two cases raise no prompt at all — a contact with **no owner** (records written by seed data or an integration carry none) and a contact with **Email Opt Out** ticked.
 
 ## Sharing — who can see which contact

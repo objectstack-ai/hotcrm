@@ -163,6 +163,14 @@ export const SendEmailAction: Action = {
       const record = ctx.record ?? {};
       const recipientId = ctx.recordId ?? record.id ?? null;
       const to = record.email ? String(record.email) : '';
+      // Email is optional on a contact (#2683). With no address there is
+      // nothing to send to: say so, before anything is queued or logged.
+      // The mail door's own refusal named its input schema, not the contact.
+      if (!to) {
+        throw Object.assign(new Error('send_email: the contact has no email address'), {
+          code: 'VALIDATION_FAILED',
+        });
+      }
       const replyTo = ctx.user?.email ? String(ctx.user.email) : '';
       const subject = input.subject ? String(input.subject) : ('Email to ' + to);
       const body = input.body ? String(input.body) : '';
@@ -218,6 +226,14 @@ export const SendEmailAction: Action = {
     `,
     capabilities: ['api.write', 'email.send', 'activity.append'],
     timeoutMs: 5000,
+  },
+  // The sentence a rep reads when the contact has no email address (#2683);
+  // translated under `_actions.send_email.refusals` in the packs.
+  refusals: {
+    VALIDATION_FAILED: {
+      message: 'This contact has no email address, so nothing was sent. Add an email address to the contact, then send the email.',
+      status: 400,
+    },
   },
   locations: ['record'],
   visible: P`has(record.email_opt_out) && record.email_opt_out == false`,

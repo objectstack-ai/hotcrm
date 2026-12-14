@@ -13,10 +13,13 @@ import { DEPARTMENT_SYNONYMS, LEAD_SOURCE_SYNONYMS } from './_shared';
  *   link, so the "Account Name" column must name an account that already
  *   exists. Import accounts before contacts; a row whose account cannot be
  *   resolved fails with `reference_not_found` and nothing is written for it.
- * - **Email is the business key.** It is `required` + `unique` on the object,
- *   and `crm_contact`'s hook lowercases it and rejects a second contact with
+ * - **Email is the business key.** It is `unique` on the object, and
+ *   `crm_contact`'s hook lowercases it and rejects a second contact with
  *   the same address — so `upsertKey: ['email']` matches how the object
  *   already behaves rather than inventing a second notion of identity.
+ *   Email is optional (#2683): a row with a blank Email matches no contact
+ *   (not even one without an address) and is created, every run (measured
+ *   on 19.0.0: the same two blank-email rows imported twice made four).
  * - Address: the template's five `Mailing …` columns stay as they are, and
  *   each one targets a part of the structured `mailing_address` field
  *   (`mailing_address.street`, …) — the customer's file did not change when

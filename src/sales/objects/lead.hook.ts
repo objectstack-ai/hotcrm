@@ -482,9 +482,13 @@ const leadHook: Hook = {
       // A CJK family name comes first, with no space (#2431): the rule of
       // `personNameSource` (`./_person-name.ts`), whose character class
       // `test/person-name-order.test.ts` holds this literal equal to.
+      // A part the payload carries is the part as this write leaves it, even
+      // when the write clears it (`''` or null): both parts are optional since
+      // #2684, so a cleared part must not reappear in the title from the
+      // pre-image. Only a part the payload does not carry is read from it.
       const [given, family] = [
-        (typeof input.first_name === 'string' && input.first_name) || previous?.first_name,
-        (typeof input.last_name === 'string' && input.last_name) || previous?.last_name,
+        'first_name' in input ? input.first_name : previous?.first_name,
+        'last_name' in input ? input.last_name : previous?.last_name,
       ]
         .map((part) => (typeof part === 'string' ? part.trim() : ''));
       const person = /^[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uac00-\ud7af]/.test(family)

@@ -63,6 +63,10 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       email_required: {
         message: 'メールアドレスは必須です',
       },
+      // At least one name part (#2684).
+      person_name_required: {
+        message: '姓または名を入力してください。どちらか一方に氏名をまとめて入力しても構いません。',
+      },
       lead_status_progression: {
         message: '無効なリードステータス遷移です',
       },

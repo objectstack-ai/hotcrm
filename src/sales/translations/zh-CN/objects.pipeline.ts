@@ -51,6 +51,10 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       email_required: {
         message: '电子邮件为必填项',
       },
+      // At least one name part (#2684).
+      person_name_required: {
+        message: '请填写姓氏或名字，至少填一项。完整姓名填在任意一项里都可以。',
+      },
       lead_status_progression: {
         message: '无效的线索状态流转',
       },
