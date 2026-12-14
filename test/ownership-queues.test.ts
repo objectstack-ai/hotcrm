@@ -25,8 +25,9 @@ type Rec = Record<string, any>;
  * neither an owner nor a queue. With members it writes the least-loaded one as
  * owner; with none, the record parks in the queue (`owner_id` empty, `queue`
  * set). A member sees a parked record, claims it by writing `owner_id` = self
- * (the console's Claim button, 认领), and a concurrent loser gets
- * `409 CONCURRENT_UPDATE`. The maintainer's ruling on #2395 (option A): a claim
+ * (the console's Claim button, 认领), and of concurrent claims exactly one
+ * lands; each loser is answered 409, 404 or 403 (ADR-0142 D4 as amended, see
+ * the concurrent-claims case). The maintainer's ruling on #2395 (option A): a claim
  * writes the owner and nothing else — no status move rides along.
  *
  * Measured first, before any deletion (2026-11-04, 18.3.0); every verdict below
@@ -230,16 +231,23 @@ describe('claiming from the queue (ruling A: the claim writes the owner only)', 
       const won = results.filter((r) => r.status === 'fulfilled');
       const lost = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
       expect(won, `round ${round}: not exactly one claim won`).toHaveLength(1);
-      // The platform documents 409 CONCURRENT_UPDATE for a losing claim; 18.6.0
-      // answers 404 RECORD_NOT_FOUND instead (objectstack-ai/objectstack#35142, a
-      // regression). Under the maintainer's ruling on hotcrm#2634 the loser is held
-      // to being refused with one of those two pairs, and hotcrm#2642 tightens this
-      // back to 409 alone once a release carries the platform fix.
+      // ADR-0142 D4 as amended (objectstack `docs/adr/0142-ownership-queue-
+      // membership-claim-and-assignment-rules.md`, ruling on objectstack#39065,
+      // option B): "exactly one owner" is the invariant, and which answer a loser
+      // hears depends on when its request was judged, which it does not control —
+      // 409 CONCURRENT_UPDATE to a claim admitted while the case was unowned, 404
+      // RECORD_NOT_FOUND to one judged after the owner is set by a caller who can
+      // no longer read the case, 403 to one refused by a later check (the
+      // ownership step answers PERMISSION_DENIED, the sharing gate FORBIDDEN).
+      // A test of claimants without the transfer grant asserts one owner and an
+      // answer from this set, never 409 alone.
       expect(lost, `round ${round}: a losing claim was not refused`).toHaveLength(people.length - 1);
       for (const loss of lost) {
         expect([
           { code: 'CONCURRENT_UPDATE', status: 409 },
           { code: 'RECORD_NOT_FOUND', status: 404 },
+          { code: 'PERMISSION_DENIED', status: 403 },
+          { code: 'FORBIDDEN', status: 403 },
         ]).toContainEqual({ code: loss.reason?.code, status: loss.reason?.status });
       }
       const owner = (await stored('crm_case', kase.id)).owner_id;
