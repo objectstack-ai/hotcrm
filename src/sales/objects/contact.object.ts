@@ -236,10 +236,20 @@ export const Contact = ObjectSchema.create({
     // from the master `crm_account`, never from this lookup.
 
     // Contact Information
+    // Optional (#2683, the maintainer: a contact known only by name and phone
+    // must save). `unique: true` stays: one address per organization, and
+    // the composite `(organization_id, email)` treats NULL as distinct, so
+    // any number of contacts without an email coexist; a blank address is
+    // stored as NULL, never `''`.
+    // `notNull: false` is declared, not left out: an upgrade relaxes the
+    // NOT NULL column that earlier versions created only where the package
+    // says the field is nullable — a managed install or upgrade
+    // (`relaxInstallDeclaredNotNull`) keys on exactly `notNull === false`,
+    // and a self-run database takes `os migrate apply` (the changeset's
+    // upgrade note). Same spelling as `crm_invoice.crm_contract`.
     email: Field.email({
       label: 'Email',
-      required: true,
-      storage: { notNull: true },
+      storage: { notNull: false },
       unique: true,
       group: 'contact_info',
     }),

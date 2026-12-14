@@ -190,7 +190,8 @@ curl -X POST "$HOTCRM/api/v1/data/import/jobs/$JOB_ID/undo" -H "Authorization: B
 `Mailing State` · `Mailing Postal Code` · `Mailing Country` ·
 `Lead Source` · `Contact Owner Email` · `Description`
 
-*First Name*、*Last Name*、*Email* 與 *Account Name* 為必填。
+*First Name*、*Last Name* 與 *Account Name* 為必填。*Email* 可以不填，但它是比對既有記錄的依據：
+沒有 *Email* 的列每次都會新建一個聯絡人，所以重新執行同一個檔案會再建一次。
 
 ### 線索（`crm_lead_import`）
 

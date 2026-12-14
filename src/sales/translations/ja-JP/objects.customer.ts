@@ -238,6 +238,7 @@ export const customer: Record<string, ObjectTranslationData> = {
           body: { label: '本文' },
         },
         successMessage: 'この取引先責任者宛てのメールを送信キューに追加しました。',
+        refusals: { VALIDATION_FAILED: { message: 'この取引先責任者にはメールアドレスがないため、何も送信されませんでした。取引先責任者にメールアドレスを入力してから送信してください。' } },
       },
       add_contact_to_campaign: {
         label: 'キャンペーンに追加',

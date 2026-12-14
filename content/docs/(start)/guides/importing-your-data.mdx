@@ -206,7 +206,9 @@ file. *Website* must be a full URL (`https://…`) or the row is rejected.
 `Mailing State` · `Mailing Postal Code` · `Mailing Country` ·
 `Lead Source` · `Contact Owner Email` · `Description`
 
-*First Name*, *Last Name*, *Email* and *Account Name* are required.
+*First Name*, *Last Name* and *Account Name* are required. *Email* is optional, but it is
+what a row is matched on: a row without one always creates a new contact, so
+re-running the file creates that row again.
 
 ### Leads (`crm_lead_import`)
 

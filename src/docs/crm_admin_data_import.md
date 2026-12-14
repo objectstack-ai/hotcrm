@@ -45,7 +45,7 @@ Each saved mapping matches a row to an existing record by a business key:
 | Object | Matched on | What that means |
 |---|---|---|
 | **Account** | **Account Name** | A row naming an account that already exists updates it. Account names are unique within your organization. |
-| **Contact** | **Email** | A row whose email already belongs to a contact updates that contact, including the account it sits under. One email address belongs to one contact in your organization. |
+| **Contact** | **Email** | A row whose email already belongs to a contact updates that contact, including the account it sits under. One email address belongs to one contact in your organization. Email is optional: a row without one is matched to nothing and always creates a contact. |
 | **Lead** | **Email** | A row whose email already belongs to a lead updates that lead. |
 | **Invoice** | **ERP Reference** | A row carrying an invoice's ERP reference updates that invoice, so a nightly file from the ERP never doubles an invoice. Imported from **Invoices** (Order to Cash). |
 | **Payment** | **ERP Reference** | The same, for a payment. Imported from **Payments** (Order to Cash). |
@@ -84,7 +84,7 @@ A refused row names its row number and the field, so you can fix the file
 and run it again. The ones you will meet most:
 
 - **A required value is missing** — for example a contact without its first
-  name, last name, email or account.
+  name, last name or account.
 - **A value is not one of the options** — picklists take HotCRM's own labels or
   codes, in any letter case, plus the common words other systems use. Anything
   still unknown fails the row rather than being dropped.

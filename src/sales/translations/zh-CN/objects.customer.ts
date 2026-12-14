@@ -222,6 +222,7 @@ export const customer: Record<string, ObjectTranslationData> = {
           body: { label: '正文' },
         },
         successMessage: '邮件已排队，将发送给该联系人。',
+        refusals: { VALIDATION_FAILED: { message: '该联系人没有邮箱地址，邮件未发送。请先为联系人填写邮箱地址，再发送邮件。' } },
       },
       add_contact_to_campaign: {
         label: '加入营销活动',

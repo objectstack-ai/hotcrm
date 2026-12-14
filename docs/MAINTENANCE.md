@@ -141,6 +141,17 @@ campaign metrics are ordinary number fields written by the hooks in
 The quote's Line Items Total and the deal's Pre-Discount Amount are roll-ups
 (§3.7).
 
+**A field that becomes optional needs `os migrate apply` on a self-run
+database.** When HotCRM relaxes a field that used to be NOT NULL, it declares
+`storage: { notNull: false }` on it (`crm_contact.email`, hotcrm#2683). A managed install or upgrade of the package relaxes the column by
+itself; a self-run server does not at boot — it logs one
+`[schema-drift] … declares \`storage: { notNull: false }\`` line per column,
+and a save that leaves the field empty is refused as *required* until the
+column is relaxed. Run `os migrate plan`, which lists each column under
+*Needs confirmation* as `relax_not_null`, then `os migrate apply` (`--yes`
+when unattended) with the server stopped. Relaxing a column loses no data. A
+fresh install needs nothing.
+
 If a scan reports rows it cannot convert, the escape hatches downgrade the new
 enforcement to warnings while you fix the data. They are temporary, not a
 destination:

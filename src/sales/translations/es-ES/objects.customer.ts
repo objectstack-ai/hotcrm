@@ -252,6 +252,7 @@ export const customer: Record<string, ObjectTranslationData> = {
           body: { label: 'Cuerpo' },
         },
         successMessage: 'Correo en cola para este contacto.',
+        refusals: { VALIDATION_FAILED: { message: 'Este contacto no tiene dirección de correo, así que no se envió nada. Añade una dirección de correo al contacto y vuelve a enviar el correo.' } },
       },
       add_contact_to_campaign: {
         label: 'Añadir a Campaña',
