@@ -16,8 +16,11 @@ type Rec = Record<string, any>;
  *
  * Measured through the REST door the console's list uses (`GET
  * /data/crm_lead?search=…&sort=…`, read off the console's own requests on
- * 19.0.0). The stored value is read back from the row itself, not from a
- * read that could compute it.
+ * 19.0.0). The values are read back through the engine (`verify.rows`),
+ * which would compute a formula on read too, so those cases pin WHAT the
+ * column holds after each write; the sort case is the one that tells a stored
+ * column from a formula (measured: with `full_name` put back to
+ * `Field.formula`, it alone of this file goes red).
  */
 
 let verify: VerifyStack;
