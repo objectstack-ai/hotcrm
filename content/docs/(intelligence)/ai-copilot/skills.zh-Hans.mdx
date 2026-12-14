@@ -50,7 +50,7 @@ HotCRM 内置八项核心技能：
 | **输入** | 一条线索记录——技能在任何 `crm_lead` 上激活 |
 | **读取** | 线索本身（先 `describe_object` 读 `crm_lead`，再 `get_record`）和它的相关活动历史（`query_records`）。不读营销活动参与，也不读匹配的客户历史：技能指令里没有这两步 |
 | **输出** | 0–100 的 BANT 评分、每个维度一行理由（点名它读到的字段或活动），以及唯一一条建议的下一步，并引用线索 ID。它不返回热门/温热/冷淡评级，也不返回建议状态 |
-| **写入** | 它自己不写——两个结果都是它调用的真实动作。评分 ≥ 70 且你同意时调用 **转化线索**（`action_convert_lead`），其流程创建客户、联系人和可选的商机，并把线索标记为 `is_converted` / `status: converted`；否则调用 **安排跟进**（`action_schedule_followup`），其流程新建一条 `crm_task` 并回填线索的下次跟进日期。两者都不会写 `rating`——那是由人设置的 1–5 星 **线索评分** |
+| **写入** | 它自己不写——两个结果都是它调用的真实动作。评分 ≥ 70 且你同意时调用 **转化线索**（`action_crm_lead__convert_lead`），其流程创建客户、联系人和可选的商机，并把线索标记为 `is_converted` / `status: converted`；否则调用 **安排跟进**（`action_crm_lead__schedule_followup`），其流程新建一条 `crm_task` 并回填线索的下次跟进日期。两者都不会写 `rating`——那是由人设置的 1–5 星 **线索评分** |
 | **知识库** | 无。没有取知识的步骤——也不存在一个叫*销售知识*的库让它去取（参见 [知识库](/zh-Hans/docs/ai-copilot/knowledge-bases)） |
 
 ### ✍️ 邮件撰写
