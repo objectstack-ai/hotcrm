@@ -14,11 +14,10 @@ import stack, { packFor, type AnyRec } from './helpers/composed-stack';
  *   `personNameSource` composes, and carries no separate given or family
  *   column. Split over two columns, the record link hung off the given name
  *   alone, and a Chinese name read 「伟 | 张」 across two cells.
- * - The lead's `full_name` composes the name with the contact's expression. It
- *   stays a formula, computed on read: storing it would leave every existing
- *   lead's name empty on an upgraded tenant, whose install path fills no
- *   stored computed column (objectstack-ai/objectstack#35390). The stored
- *   half waits on that card.
+ * - The lead's `full_name` composes the name with the contact's expression,
+ *   and is stored as the contact's is (#2703): a formula until the managed
+ *   install path filled stored computed columns on existing rows
+ *   (objectstack-ai/objectstack#35390, in 19.0.0).
  *
  * Read off the composed stack: the values `defineView` and `ObjectSchema`
  * parsed and the artifact serves.

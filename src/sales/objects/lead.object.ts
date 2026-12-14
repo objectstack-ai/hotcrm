@@ -150,12 +150,16 @@ export const Lead = ObjectSchema.create({
     // `./_person-name.ts`), the same rule Contact's stored `full_name` uses.
     // Stored, the contact's shape (#2703): the engine computes the expression
     // on every insert and every update by id and stores the result, so the
-    // lead's name is a real column that a list sorts by and search matches.
-    // `readonly` keeps it off the forms; a value a client sends never stands.
-    // Rows saved while it was a formula: a managed install or upgrade fills
-    // them (objectstack#35390); a self-run database holds NULL until
+    // lead's name is a real column a list sorts by. Search found the name
+    // before, through `display_title`, and finds it as before.
+    // `readonly` keeps it off the forms; a value a client sends never stands,
+    // and the converted-lead freeze lets the computed value through
+    // (`lead.hook.ts`, `ALLOWED`). Rows saved while it was a formula: a
+    // managed install or upgrade fills them (objectstack#35390); a self-run
+    // database holds NULL until each lead is next saved, or until
     // `os migrate stored-expressions --object crm_lead --field full_name
-    // --apply` (docs/MAINTENANCE.md §3.2).
+    // --apply --yes` fills them all (docs/MAINTENANCE.md §3.2 lists what an
+    // unfilled lead shows meanwhile).
     full_name: Field.text({
       readonly: true,
       label: 'Full Name',
@@ -164,7 +168,7 @@ export const Lead = ObjectSchema.create({
     }),
 
     // ADR-0079 record title (was titleFormat '{full_name} - {company}').
-    // Composed from the same source fields as `full_name` (not read off that formula)
+    // Composed from the same source fields as `full_name` (not read off that field)
     // plus `company`, so the title resolves from real stored values.
     // Stored, not a formula (#2230, objectstack#24981 ruling A): the engine
     // computes the expression on every insert and every update by id and

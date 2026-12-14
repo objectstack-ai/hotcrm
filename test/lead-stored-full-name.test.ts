@@ -11,16 +11,21 @@ type Rec = Record<string, any>;
  * The lead's 姓名 (`crm_lead.full_name`) is stored, as the contact's is
  * (#2703, the stored half of #2685): the engine computes `personName` on
  * every insert and every update and writes the column, so a lead list sorts
- * by it and search reads it. Until #2703 it was a formula with no column, and
- * a sort on it was refused.
+ * by it. Until #2703 it was a formula with no column, and a sort on it was
+ * refused.
  *
  * Measured through the REST door the console's list uses (`GET
  * /data/crm_lead?search=…&sort=…`, read off the console's own requests on
- * 19.0.0). The values are read back through the engine (`verify.rows`),
- * which would compute a formula on read too, so those cases pin WHAT the
- * column holds after each write; the sort case is the one that tells a stored
- * column from a formula (measured: with `full_name` put back to
- * `Field.formula`, it alone of this file goes red).
+ * 19.0.0). Which cases tell this change from `main`:
+ *
+ * - they FAIL on `main`: the declaration case (`full_name` in
+ *   `searchableFields`), the sort case, and the converted lead whose stored
+ *   姓名 is NULL (there is no column to null on `main`; on `afe07ddd`, the
+ *   column without the freeze's `ALLOWED` entry, it was refused 409);
+ * - they PASS on `main` too, and pin values, not the storage: the insert and
+ *   update cases read back through the engine (`verify.rows`), which computes
+ *   a formula on read as well, and the whole-name search case, which the
+ *   stored `display_title` (name + company) has answered since #2431.
  */
 
 let verify: VerifyStack;
