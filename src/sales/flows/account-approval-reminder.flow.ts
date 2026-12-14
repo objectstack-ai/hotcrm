@@ -26,7 +26,7 @@ type Flow = Automation.Flow;
  *
  * ## Why a scheduled flow, and not the approval node's `escalation` block
  *
- * The pinned platform (19.0.0-next.6) offers two doors, and this is the one
+ * The platform (measured on 19.0.0-next.6) offers two doors, and this is the one
  * that carries the card:
  *
  *  - `escalation` on the approval node (ADR-0042) fires ONCE per request
