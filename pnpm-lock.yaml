@@ -57,8 +57,8 @@ importers:
         specifier: 19.0.0-next.6
         version: 19.0.0-next.6
       '@objectstack/service-print':
-        specifier: 19.0.0-next.6
-        version: 19.0.0-next.6
+        specifier: 19.0.0
+        version: 19.0.0
       '@objectstack/service-storage':
         specifier: 19.0.0-next.6
         version: 19.0.0-next.6
@@ -491,6 +491,12 @@ packages:
   '@fumari/image-size@0.1.1':
     resolution: {integrity: sha512-iaiV2wyzJ4mW358NX4CX3yGit+WjKYzpaQ+rldK9BjL/5jFpeV6ruWnZVq7MEyMn3Gd0DLi8g/79NZAAQaGscw==}
 
+  '@hono/node-server@2.1.11':
+    resolution: {integrity: sha512-KzKz9vl4vvr1vgLHamj+g5uonbrj5NwAdO3yzOS6cd2HjALVeOgTgeZOyAzNxejbkfOOPIcvuf/Tg8l1pEFLog==}
+    engines: {node: '>=20'}
+    peerDependencies:
+      hono: ^4 || ^5.0.0-0
+
   '@hono/node-server@2.1.6':
     resolution: {integrity: sha512-p/KH9MnfNcsm3sR6x4lNgm5j+QN4Et8srKredl9DZfXiyZ1UQ3aQ2YVpFLbqktYN5JI+DB+VZFKM2PqE5hLKjQ==}
     engines: {node: '>=20'}
@@ -750,6 +756,10 @@ packages:
     resolution: {integrity: sha512-84UJZcsL2IGk0mArlz354U76RaFR/0GzPOfbOv6P4uxMgjxAXG0Y86IqgQFgbufsnvBq89CssehEOVwXHrbVng==}
     engines: {node: '>=22.0.0'}
 
+  '@objectstack/core@19.0.0':
+    resolution: {integrity: sha512-6XvW//E/c/uSdawmraMF6xJ9dp4t8Ksao8JTXQwhcoQySJwG6tqqY0XMOlVAwMSqJjHEVYsfwm13gkUmBcZf1Q==}
+    engines: {node: '>=22.0.0'}
+
   '@objectstack/core@19.0.0-next.6':
     resolution: {integrity: sha512-FonuC5/h2LgFyfEYlvGy33HOCNe8BTUxC0ao15kGR4i0QMZNE70V9SfEuMW2mj9FAkb2LD4PT81wPohg8JbbGw==}
     engines: {node: '>=22.0.0'}
@@ -808,6 +818,10 @@ packages:
     resolution: {integrity: sha512-6JopW9G2OflU1nepGRm4f1QNvREo0T/yyQnF1NreUtHtBh4jb3/C0Oa0zYRcI0KUqeSbY4rgZhX7MGP8OdsMMg==}
     engines: {node: '>=22.0.0'}
 
+  '@objectstack/metadata-core@19.0.0':
+    resolution: {integrity: sha512-IUJLN7eSgbRaYjAeQHS8DeQ8MYUurgr2rER30Gjl/wZ6MSDvJRFW7/JOVsBcLo3Hf1Y9pHQTuDtE94wnE/32Cg==}
+    engines: {node: '>=22.0.0'}
+
   '@objectstack/metadata-core@19.0.0-next.6':
     resolution: {integrity: sha512-tIozvH54A++2i0VUIdyJs4TW+30KGNCuyClTi+B3yYsvYh5vlmSb+r4QRdoZPdbF6Hw0bilRKPidKPUaSpbhFg==}
     engines: {node: '>=22.0.0'}
@@ -826,6 +840,10 @@ packages:
 
   '@objectstack/objectql@19.0.0-next.6':
     resolution: {integrity: sha512-wJzzxg3akB+sM6iwsoNWVSm6RYYDBBs8ojCLZ3s50r8oHKXkqkv5MAh0YKWwBrHnfnWCv73jUcoEAk28F/96PQ==}
+    engines: {node: '>=22.0.0'}
+
+  '@objectstack/observability@19.0.0':
+    resolution: {integrity: sha512-72/zEtEH/t/nu7nNE6vumMe9ge3fXIfRLWz1fGBzIPvlW2n6kWzUqbGqHiWLMOnksREokdL/SOYlY1hOUOcMtw==}
     engines: {node: '>=22.0.0'}
 
   '@objectstack/observability@19.0.0-next.6':
@@ -850,6 +868,10 @@ packages:
 
   '@objectstack/plugin-email@19.0.0-next.6':
     resolution: {integrity: sha512-W8XpT09Cdu24vtd5JDTfm8SLksExhgHe1BzOROfeLGWjvig4+0hi36ZX1c2a+krm47ICP9xozqDqfAWz253Mig==}
+    engines: {node: '>=22.0.0'}
+
+  '@objectstack/plugin-hono-server@19.0.0':
+    resolution: {integrity: sha512-StMPdpj2BrVMdJWJ1kbS7N7c+mzsQyzYED4gG5AY3zwrMMPtTLhYkqOd1nVfI8Eo9FQo414RsZi3QtH1b8/5oA==}
     engines: {node: '>=22.0.0'}
 
   '@objectstack/plugin-hono-server@19.0.0-next.6':
@@ -944,8 +966,8 @@ packages:
     resolution: {integrity: sha512-GmpzvekNkEDyrYomTSZXDtEyUXFjgCeh6RNDwZe2FW96Yd8Oob6O0PVPtUr0kqrhm8fkthN5kTZLI4G3HrLPpQ==}
     engines: {node: '>=22.0.0'}
 
-  '@objectstack/service-print@19.0.0-next.6':
-    resolution: {integrity: sha512-qOm2U542lAw6mHkEpkZVO5+2UgTaHAJZ8Pq2Zk9l8hrJ1+qAlzwLJDC6zXk7ypRResJNf5A6Ew0DoskfLtxibg==}
+  '@objectstack/service-print@19.0.0':
+    resolution: {integrity: sha512-i+K85ZN7O8D9u1yP4D5OUhocty/FhJQb66+VbnyqFgg+zjfD0Du8gABL36sANay5LkrgVFEmOGDZ2FehyT+lXA==}
     engines: {node: '>=22.0.0'}
 
   '@objectstack/service-push@19.0.0-next.6':
@@ -996,6 +1018,15 @@ packages:
     resolution: {integrity: sha512-Q0gfowBD3hmc0cOdAEoNT21i709riyobn8K9pOAfJt7oeIN3N2R/1GBY17U+wOSCxXqFjrh8jWW2ctKFaLjjKQ==}
     engines: {node: '>=22.0.0'}
 
+  '@objectstack/spec@19.0.0':
+    resolution: {integrity: sha512-Pd3O2ShggO/Hhe2DMN9zRCO+V06SJGXisNq3jmvUSp1/vR1G54PlIzlmG/tAKM/gLE7N0FZLHSAz6VxM2sACjQ==}
+    engines: {node: '>=22.0.0'}
+    peerDependencies:
+      ai: ^7.0.0
+    peerDependenciesMeta:
+      ai:
+        optional: true
+
   '@objectstack/spec@19.0.0-next.6':
     resolution: {integrity: sha512-tuu8FIgy6SALyJbwfR/z7YKCqg6dEUVUTnVOl08v2NlZuQ4ntRqAd21dlQgOTVUDBKZJG8iMLcVGt8x+otppaA==}
     engines: {node: '>=22.0.0'}
@@ -1015,6 +1046,10 @@ packages:
 
   '@objectstack/trigger-schedule@19.0.0-next.6':
     resolution: {integrity: sha512-1/f6z5ZSh6Itai9Wg9TO4uZqIB+hU3jmXhl9Lt5f7gXizsxcZqPGIqg3DdLcp7pgXTdSZQShznniJS53LVWZKQ==}
+    engines: {node: '>=22.0.0'}
+
+  '@objectstack/types@19.0.0':
+    resolution: {integrity: sha512-Zt8UPQ4JYjs+Jg7rabJ9ADIPIaJLbcSjgsjYwWvRWumszdAexWrV7oGWh++UE7CHncBZ7k6FUcqswOZAeyNVFQ==}
     engines: {node: '>=22.0.0'}
 
   '@objectstack/types@19.0.0-next.6':
@@ -2114,6 +2149,10 @@ packages:
 
   hono@4.13.18:
     resolution: {integrity: sha512-H9q/E1XizaWstJxUW881dmLxEj+t/TrGGnyxINkm4+sK0qUwsMtFdo2BWI9Vs3cIS19MU6b6iCijoUoEf4f3DA==}
+    engines: {node: '>=16.9.0'}
+
+  hono@4.13.24:
+    resolution: {integrity: sha512-p981GJXImXdtToFBi2P9SiopUeDDqGiFYj/J29F0bNw9QiiTS/pyU5MwA2VhJCOdg0BD9rCamVrxVSv23PxPeg==}
     engines: {node: '>=16.9.0'}
 
   html-escaper@2.0.2:
@@ -3272,6 +3311,10 @@ packages:
     resolution: {integrity: sha512-mLyPQnHwUxaM/rideoK/+KL8DaAJLRl4aBCfmX444aCSLnIaomqPLtNRe2jdCYcsk5wZzXrDIQC8ZeYNRAYyIA==}
     engines: {node: '>=20.18.1'}
 
+  undici@7.30.5:
+    resolution: {integrity: sha512-i3Q7zyqV+qOwVSWUtILr0mXTQt0oUevFobbyCKiQ2MZKgYufbel4+RtdTcfvFt89g0kIaLkTzuYsNZNrUNnwHA==}
+    engines: {node: '>=20.18.1'}
+
   unified@11.0.5:
     resolution: {integrity: sha512-xKvGhPWw3k84Qjh8bI3ZeJjqnyadK+GEFtazSfZv/rKeTkTjOJho6mFqh2SM96iIcZokxiOpg78GazTSg8+KHA==}
 
@@ -3867,6 +3910,10 @@ snapshots:
 
   '@fumari/image-size@0.1.1': {}
 
+  '@hono/node-server@2.1.11(hono@4.13.24)':
+    dependencies:
+      hono: 4.13.24
+
   '@hono/node-server@2.1.6(hono@4.13.18)':
     dependencies:
       hono: 4.13.18
@@ -3986,7 +4033,7 @@ snapshots:
 
   '@modelcontextprotocol/sdk@1.32.2':
     dependencies:
-      '@hono/node-server': 2.1.6(hono@4.13.18)
+      '@hono/node-server': 2.1.11(hono@4.13.24)
       ajv: 8.20.0
       ajv-formats: 3.0.1
       content-type: 1.0.5
@@ -3996,7 +4043,7 @@ snapshots:
       eventsource-parser: 3.1.0
       express: 5.2.1
       express-rate-limit: 8.6.1(express@5.2.1)
-      hono: 4.13.18
+      hono: 4.13.24
       jose: 6.2.12
       json-schema-typed: 8.0.2
       pkce-challenge: 5.0.1
@@ -4277,6 +4324,18 @@ snapshots:
 
   '@objectstack/console@19.0.0-next.6': {}
 
+  '@objectstack/core@19.0.0':
+    dependencies:
+      '@objectstack/metadata-core': 19.0.0
+      '@objectstack/spec': 19.0.0
+      '@objectstack/types': 19.0.0
+      undici: 7.30.5
+      unpdf: 1.9.1
+      zod: 4.6.7
+    transitivePeerDependencies:
+      - '@napi-rs/canvas'
+      - ai
+
   '@objectstack/core@19.0.0-next.6':
     dependencies:
       '@objectstack/metadata-core': 19.0.0-next.6
@@ -4426,6 +4485,13 @@ snapshots:
       - ai
       - supports-color
 
+  '@objectstack/metadata-core@19.0.0':
+    dependencies:
+      '@objectstack/spec': 19.0.0
+      zod: 4.6.7
+    transitivePeerDependencies:
+      - ai
+
   '@objectstack/metadata-core@19.0.0-next.6':
     dependencies:
       '@objectstack/spec': 19.0.0-next.6
@@ -4484,6 +4550,12 @@ snapshots:
       zod: 4.6.7
     transitivePeerDependencies:
       - '@napi-rs/canvas'
+      - ai
+
+  '@objectstack/observability@19.0.0':
+    dependencies:
+      '@objectstack/spec': 19.0.0
+    transitivePeerDependencies:
       - ai
 
   '@objectstack/observability@19.0.0-next.6':
@@ -4578,6 +4650,18 @@ snapshots:
       '@objectstack/platform-objects': 19.0.0-next.6
       '@objectstack/spec': 19.0.0-next.6
       nodemailer: 10.6.3
+    transitivePeerDependencies:
+      - '@napi-rs/canvas'
+      - ai
+
+  '@objectstack/plugin-hono-server@19.0.0':
+    dependencies:
+      '@hono/node-server': 2.1.11(hono@4.13.24)
+      '@objectstack/core': 19.0.0
+      '@objectstack/observability': 19.0.0
+      '@objectstack/spec': 19.0.0
+      '@objectstack/types': 19.0.0
+      hono: 4.13.24
     transitivePeerDependencies:
       - '@napi-rs/canvas'
       - ai
@@ -4884,12 +4968,12 @@ snapshots:
       - '@napi-rs/canvas'
       - ai
 
-  '@objectstack/service-print@19.0.0-next.6':
+  '@objectstack/service-print@19.0.0':
     dependencies:
-      '@objectstack/core': 19.0.0-next.6
-      '@objectstack/plugin-hono-server': 19.0.0-next.6
-      '@objectstack/spec': 19.0.0-next.6
-      '@objectstack/types': 19.0.0-next.6
+      '@objectstack/core': 19.0.0
+      '@objectstack/plugin-hono-server': 19.0.0
+      '@objectstack/spec': 19.0.0
+      '@objectstack/types': 19.0.0
       playwright-core: 1.63.0
     transitivePeerDependencies:
       - '@napi-rs/canvas'
@@ -5007,6 +5091,11 @@ snapshots:
 
   '@objectstack/skills@19.0.0-next.6': {}
 
+  '@objectstack/spec@19.0.0':
+    dependencies:
+      pg-connection-string: 2.14.1
+      zod: 4.6.7
+
   '@objectstack/spec@19.0.0-next.6':
     dependencies:
       pg-connection-string: 2.14.1
@@ -5037,6 +5126,12 @@ snapshots:
       croner: 10.0.1
     transitivePeerDependencies:
       - '@napi-rs/canvas'
+      - ai
+
+  '@objectstack/types@19.0.0':
+    dependencies:
+      '@objectstack/spec': 19.0.0
+    transitivePeerDependencies:
       - ai
 
   '@objectstack/types@19.0.0-next.6':
@@ -6154,6 +6249,8 @@ snapshots:
       space-separated-tokens: 2.0.2
 
   hono@4.13.18: {}
+
+  hono@4.13.24: {}
 
   html-escaper@2.0.2: {}
 
@@ -7568,6 +7665,8 @@ snapshots:
       '@typescript/typescript-win32-x64': 7.0.2
 
   undici@7.30.2: {}
+
+  undici@7.30.5: {}
 
   unified@11.0.5:
     dependencies:

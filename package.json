@@ -51,7 +51,7 @@
     "@objectstack/service-analytics": "19.0.0-next.6",
     "@objectstack/service-automation": "19.0.0-next.6",
     "@objectstack/service-messaging": "19.0.0-next.6",
-    "@objectstack/service-print": "19.0.0-next.6",
+    "@objectstack/service-print": "19.0.0",
     "@objectstack/service-storage": "19.0.0-next.6",
     "@objectstack/spec": "19.0.0-next.6",
     "@objectstack/trigger-record-change": "19.0.0-next.6"
