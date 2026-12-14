@@ -112,6 +112,29 @@ describe('the whole name in either field saves and reads 「张伟」 (#2684)', 
     expect((await stored('crm_contact', id)).last_name).toBe('张伟');
   });
 
+  it('a 名字-only contact keeps its name through an edit of another field, and its 姓氏 stays empty', async () => {
+    const res = await call('POST', '/api/v1/data/crm_contact', contactDoc({ first_name: '张伟' }));
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
+    const id = idOf(res.body);
+    const edit = await call('PATCH', `/api/v1/data/crm_contact/${id}`, { title: 'Buyer' });
+    expect(edit.status, JSON.stringify(edit.body)).toBe(200);
+    const row = await stored('crm_contact', id);
+    expect(row.last_name ?? null).toBeNull();
+    expect(row.full_name).toBe('张伟');
+  });
+
+  it('a web-to-lead visitor who fills neither part is refused, and no lead is stored', async () => {
+    const tag = `${++k}`;
+    const company = `Web Nameless Co ${tag}`;
+    const res = await verify.api('/forms/contact-us/submit', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: `nameless${tag}@person-name-at-least-one.test`, company, description: 'Please call.' }),
+    });
+    const body = (await res.json()) as Rec;
+    expect([res.status, body.code ?? body.error?.code], JSON.stringify(body)).toEqual([400, 'VALIDATION_FAILED']);
+    expect(await verify.rows('crm_lead', { company })).toHaveLength(0);
+  });
+
   it('a web-to-lead visitor who fills 姓氏 alone is taken', async () => {
     const tag = `${++k}`;
     const res = await verify.api('/forms/contact-us/submit', {
