@@ -120,3 +120,56 @@ describe('a lead list searches and sorts by the full name (#2703)', () => {
     expect(rowsOf(desc.body).map((r) => r.full_name)).toEqual(['张伟', 'Zoe Adams', 'Ada Byron']);
   });
 });
+
+/**
+ * A lead saved before #2703 holds no stored 姓名 until a write computes it
+ * (a self-run upgrade, before `os migrate stored-expressions`). The engine
+ * computes the field before the lead's hooks run, so the first write to such
+ * a row carries `full_name` in its payload. On a CONVERTED lead the freeze
+ * (`lead.hook.ts`, `ALLOWED`) must let that through, as it does the stored
+ * `display_title`: refusing it refused every Description and Notes edit, and
+ * the delete of the lead's contact (its `set_null` arrives as an update of the
+ * lead), with "Cannot change Full Name on converted lead" (measured on
+ * `afe07ddd`). The row is produced the way `stored-record-titles.test.ts`
+ * produces an untitled one: converted through the real flow, then the column
+ * nulled at the driver.
+ */
+describe('a converted lead whose stored 姓名 is NULL (#2703)', () => {
+  const unname = async (id: string): Promise<void> => {
+    const ql = verify.kernel.getService<Rec>('objectql');
+    await ql.getDriverForObject('crm_lead').update('crm_lead', id, { full_name: null });
+    expect((await stored(id)).full_name ?? null, `crm_lead ${id} has no stored full name`).toBeNull();
+  };
+
+  it('takes a Description and a Notes edit, lets its contact be deleted, and still refuses a Company edit', async () => {
+    const company = `Converted Name Co ${++k}`;
+    const lead = await verify.hooks.run('crm_lead', 'insert', {
+      company, email: `converted${k}@lead-stored-full-name.test`, first_name: '伟', last_name: '张',
+      status: 'qualified', need_type: 'new_implementation', estimated_amount: 40_000,
+    }, { as: manager.token });
+    const started = await verify.flows.run('lead_conversion', { recordId: lead.id }, { as: manager.token });
+    await verify.flows.resume(started, { createOpportunity: false }, { as: manager.token });
+    const id = String(lead.id);
+    const converted = await stored(id);
+    expect(converted.is_converted).toBeTruthy();
+    expect(converted.converted_contact, 'the conversion made a contact').toBeTruthy();
+
+    await unname(id);
+    const notes = await rest('PATCH', `/data/crm_lead/${id}`, { notes: 'Called back.' });
+    expect(notes.status, JSON.stringify(notes.body)).toBe(200);
+
+    await unname(id);
+    const description = await rest('PATCH', `/data/crm_lead/${id}`, { description: 'Kept for the record.' });
+    expect(description.status, JSON.stringify(description.body)).toBe(200);
+    expect((await stored(id)).full_name, 'the edit filled the stored name').toBe('张伟');
+
+    await unname(id);
+    const contact = await rest('DELETE', `/data/crm_contact/${converted.converted_contact}`);
+    expect(contact.status, JSON.stringify(contact.body)).toBe(200);
+    expect((await stored(id)).converted_contact ?? null).toBeNull();
+
+    await unname(id);
+    const edit = await rest('PATCH', `/data/crm_lead/${id}`, { company: `Elsewhere ${k}` });
+    expect(edit.status, JSON.stringify(edit.body)).toBe(409);
+  });
+});
