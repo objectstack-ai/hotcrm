@@ -38,14 +38,16 @@ beforeAll(async () => {
   accountId = String(account!.id);
 }, 180_000);
 
-const post = async (path: string, doc: Rec, locale = 'en') => {
+const send = async (method: string, path: string, doc: Rec, locale = 'en') => {
   const res = await verify.raw(path, {
-    method: 'POST',
+    method,
     headers: { 'content-type': 'application/json', authorization: `Bearer ${rep.token}`, 'accept-language': locale },
     body: JSON.stringify(doc),
   });
   return { status: res.status, body: (await res.json()) as Rec };
 };
+const post = (path: string, doc: Rec, locale = 'en') => send('POST', path, doc, locale);
+const patch = (id: string, doc: Rec) => send('PATCH', `/api/v1/data/crm_contact/${id}`, doc);
 const idOf = (body: Rec): string => String(body.record?.id ?? body.id);
 const stored = async (id: string): Promise<Rec> => (await verify.rows('crm_contact', { id }))[0]!;
 
@@ -76,6 +78,46 @@ describe('a contact saves with a name and an account only (#2683)', () => {
     expect((await stored(idOf(res.body))).email ?? null).toBeNull();
   });
 
+  it('a whitespace-only address is no address: stored as NULL, and two of them coexist', async () => {
+    const a = await post('/api/v1/data/crm_contact', { first_name: 'Pat', last_name: `Spaces ${++k}`, crm_account: accountId, email: '   ' });
+    expect(a.status, JSON.stringify(a.body)).toBe(201);
+    const b = await post('/api/v1/data/crm_contact', { first_name: 'Pat', last_name: `Spaces ${++k}`, crm_account: accountId, email: '   ' });
+    expect(b.status, JSON.stringify(b.body)).toBe(201);
+    expect((await stored(idOf(a.body))).email ?? null).toBeNull();
+    expect((await stored(idOf(b.body))).email ?? null).toBeNull();
+  });
+
+  it('a padded address is stored trimmed and lower-cased, and is the same address for uniqueness', async () => {
+    const n = ++k;
+    const padded = await post('/api/v1/data/crm_contact', { first_name: 'Ada', last_name: `Padded ${n}`, crm_account: accountId, email: ` Ada${n}@Example.com ` });
+    expect(padded.status, JSON.stringify(padded.body)).toBe(201);
+    expect((await stored(idOf(padded.body))).email).toBe(`ada${n}@example.com`);
+    const plain = await post('/api/v1/data/crm_contact', { first_name: 'Ada', last_name: `Plain ${n}`, crm_account: accountId, email: `ada${n}@example.com` });
+    expect([plain.status, plain.body.code], JSON.stringify(plain.body)).toEqual([409, 'DUPLICATE_VALUE']);
+  });
+
+  it('an edit that blanks the address (empty or spaces) stores NULL on each contact: 200', async () => {
+    const ids: string[] = [];
+    for (const blank of ['', '', '   ']) {
+      const made = await post('/api/v1/data/crm_contact', { first_name: 'Pat', last_name: `Cleared ${++k}`, crm_account: accountId, email: `cleared${k}@contact-email-optional.test` });
+      expect(made.status, JSON.stringify(made.body)).toBe(201);
+      const id = idOf(made.body);
+      const res = await patch(id, { email: blank });
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+      ids.push(id);
+    }
+    for (const id of ids) expect((await stored(id)).email ?? null).toBeNull();
+  });
+
+  it('an edit to a padded address stores it trimmed and lower-cased', async () => {
+    const made = await post('/api/v1/data/crm_contact', { first_name: 'Bo', last_name: `Edited ${++k}`, crm_account: accountId });
+    expect(made.status, JSON.stringify(made.body)).toBe(201);
+    const id = idOf(made.body);
+    const res = await patch(id, { email: `  Bo${k}@Example.com ` });
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect((await stored(id)).email).toBe(`bo${k}@example.com`);
+  });
+
   it('a duplicate address in the organization is still refused: 409 DUPLICATE_VALUE', async () => {
     const email = `taken${++k}@contact-email-optional.test`;
     const first = await post('/api/v1/data/crm_contact', { first_name: 'Ada', last_name: `Taken ${k}`, crm_account: accountId, email });
@@ -87,8 +129,12 @@ describe('a contact saves with a name and an account only (#2683)', () => {
 });
 
 describe('Send Email on a contact with no address says so (#2683)', () => {
-  it.each(['en', 'zh-CN'])('a %s caller reads why nothing was sent, and nothing is queued', async (locale) => {
-    const made = await post('/api/v1/data/crm_contact', { first_name: 'Pat', last_name: `Mailless ${++k}`, crm_account: accountId });
+  it.each([
+    ['en', undefined],
+    ['zh-CN', undefined],
+    ['en', '   '],
+  ])('a %s caller reads why nothing was sent, and nothing is queued (email sent: %j)', async (locale, email) => {
+    const made = await post('/api/v1/data/crm_contact', { first_name: 'Pat', last_name: `Mailless ${++k}`, crm_account: accountId, ...(email === undefined ? {} : { email }) });
     expect(made.status, JSON.stringify(made.body)).toBe(201);
     const id = idOf(made.body);
     const res = await post('/api/v1/actions/crm_contact/send_email', { recordId: id, params: { subject: 'Hello', body: 'Hi' } }, locale);

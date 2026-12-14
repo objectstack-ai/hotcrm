@@ -121,6 +121,9 @@ type World = Awaited<ReturnType<typeof world>>;
 /** Every screen field the flow declares, all three answered (each criterion is `required` only on its own side, #2241). */
 const SCREEN = { memberSource: 'leads', leadStatus: 'new', contactDepartment: 'engineering' };
 
+/** What the last `enrol` call's resume answered: the result screen, on a clean run. */
+let lastResult: Rec = {};
+
 /** Run the screen action on `w`'s campaign as the marketer, and return its member rows. */
 async function enrol(w: World, screen: Rec = SCREEN): Promise<Rec[]> {
   const run = await verify.flows.run('campaign_enrollment', { recordId: w.campaign.id }, { as: marketer.token });
@@ -130,7 +133,7 @@ async function enrol(w: World, screen: Rec = SCREEN): Promise<Rec[]> {
   // declared field contract (#4477) — re-sending it here is refused with
   // `INVALID_SCREEN_INPUT: Unknown screen field "recordId"`, which is the
   // engine correctly rejecting a signal the console never sends.
-  await verify.flows.resume(run, screen, { as: marketer.token });
+  lastResult = (await verify.flows.resume(run, screen, { as: marketer.token })) as Rec;
   return verify.rows('crm_campaign_member', { crm_campaign: w.campaign.id });
 }
 
@@ -142,16 +145,29 @@ const enrolledKeys = (w: World, members: Rec[], side: 'crm_lead' | 'crm_contact'
 };
 
 /**
- * The email-less shape of `object`, attempted as the system: `email` is
- * `required` on both `crm_lead` and `crm_contact`, so no such person can be
- * written and the filter's `email: { $ne: null }` clause guards a row the
- * engine refuses to hold. Pinned as that refusal — the reason the clause can
- * select nobody.
+ * The email-less shape of `object`, written as the system.
+ *
+ * `crm_lead.email` is still `required`, so an email-less lead cannot be written
+ * and the lead filter's `email: { $ne: null }` clause guards a row the engine
+ * refuses to hold. That refusal is pinned below.
+ *
+ * `crm_contact.email` is optional since #2683: an email-less contact is stored
+ * (with `''` stored as NULL), sits in the department segment, and the contact
+ * filter's `email: { $ne: null }` clause is what keeps it out of the campaign.
+ * It is counted under `skippedCount`.
  */
-const emailLess = (object: 'crm_lead' | 'crm_contact', w: World) =>
+const emailLess = (object: 'crm_lead' | 'crm_contact', w: World, email: null | '' = null) =>
   verify.seed(object, [object === 'crm_lead'
-    ? { first_name: 'No', last_name: `Email ${k}`, company: `No Email ${k}`, status: 'new', email: null, owner_id: marketer.id }
-    : { first_name: 'No', last_name: `Email ${k}`, crm_account: w.account.id, department: 'engineering', email: null, owner_id: marketer.id }]);
+    ? { first_name: 'No', last_name: `Email ${k}`, company: `No Email ${k}`, status: 'new', email, owner_id: marketer.id }
+    : { first_name: 'No', last_name: `Email ${k} ${email === '' ? 'blank' : 'null'}`, crm_account: w.account.id, department: 'engineering', email, owner_id: marketer.id }]);
+
+/** The `skippedCount` the last `enrol` run's result screen reports. */
+const skippedOf = (result: Rec): number => {
+  const screen = (result.screen ?? result.output?.screen) as Rec | undefined;
+  const m = /, (\d+) skipped because they opted out of email or have no email address\.$/.exec(String(screen?.description));
+  expect(m, `no skipped count on the result screen: ${JSON.stringify(screen?.description)}`).toBeTruthy();
+  return Number(m![1]);
+};
 
 /** An existing member row on `campaign` — the state a re-run starts from. */
 const existingMember = async (campaign: Rec, doc: Rec) =>
@@ -235,13 +251,35 @@ describe('campaign_enrollment — contacts (#597)', () => {
     }
   }, WORLD_BUDGET_MS);
 
-  it('never enrols an opted-out or off-segment contact, and an email-less one cannot be stored', async () => {
+  it('never enrols an opted-out or off-segment contact', async () => {
     const w = await world();
-    await expect(emailLess('crm_contact', w), 'an email-less contact cannot exist').rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
     const enrolled = enrolledKeys(w, await enrol(w, asContacts()), 'crm_contact');
     for (const key of ['c_optout', 'c_other']) {
       expect(enrolled, `${key} must not be enrolled`).not.toContain(key);
     }
+  }, WORLD_BUDGET_MS);
+
+  it('stores an email-less contact (null or blank) in the segment, enrols neither and counts both as skipped (#2683)', async () => {
+    const w = await world();
+    // The baseline run: every engineering contact the marketer can see, from
+    // every world and the seed, is already in the count, so the two below are
+    // read as a DELTA on it.
+    await enrol(w, asContacts());
+    const before = skippedOf(lastResult);
+
+    const [none] = await emailLess('crm_contact', w, null);
+    const [blank] = await emailLess('crm_contact', w, '');
+    const stored = await verify.rows('crm_contact', { id: { $in: [none!.id, blank!.id] } });
+    expect(stored.map((r) => r.email), 'an email-less contact is stored, and `\'\'` is stored as NULL').toEqual([null, null]);
+    const segment = await verify.rows('crm_contact', { crm_account: w.account.id, department: 'engineering' });
+    expect(segment.map((r) => r.id), 'both sit in the engineering segment').toEqual(expect.arrayContaining([none!.id, blank!.id]));
+
+    const members = await enrol(w, asContacts());
+    expect(enrolledKeys(w, members, 'crm_contact')).toEqual(['c_eng', 'c_eng2']);
+    const memberContacts = members.map((m) => m.crm_contact);
+    expect(memberContacts, 'the null-email contact must not be enrolled').not.toContain(none!.id);
+    expect(memberContacts, 'the blank-email contact must not be enrolled').not.toContain(blank!.id);
+    expect(skippedOf(lastResult) - before, 'both are counted as skipped').toBe(2);
   }, WORLD_BUDGET_MS);
 
   it('tops up rather than double-enrolling a contact on a re-run', async () => {
