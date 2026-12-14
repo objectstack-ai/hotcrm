@@ -43,7 +43,7 @@
     "@objectstack/metadata": "19.0.0-next.6",
     "@objectstack/objectql": "19.0.0-next.6",
     "@objectstack/platform-objects": "19.0.0-next.6",
-    "@objectstack/plugin-approvals": "19.0.0-next.6",
+    "@objectstack/plugin-approvals": "19.0.0",
     "@objectstack/plugin-auth": "19.0.0-next.6",
     "@objectstack/plugin-security": "19.0.0-next.6",
     "@objectstack/plugin-sharing": "19.0.0-next.6",

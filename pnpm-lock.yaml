@@ -33,8 +33,8 @@ importers:
         specifier: 19.0.0-next.6
         version: 19.0.0-next.6
       '@objectstack/plugin-approvals':
-        specifier: 19.0.0-next.6
-        version: 19.0.0-next.6
+        specifier: 19.0.0
+        version: 19.0.0
       '@objectstack/plugin-auth':
         specifier: 19.0.0-next.6
         version: 19.0.0-next.6(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(kysely@0.29.4)(mongodb@7.7.0)(nanostores@1.4.2)(pg@8.23.1)(vitest@4.1.10)
@@ -750,6 +750,10 @@ packages:
     resolution: {integrity: sha512-84UJZcsL2IGk0mArlz354U76RaFR/0GzPOfbOv6P4uxMgjxAXG0Y86IqgQFgbufsnvBq89CssehEOVwXHrbVng==}
     engines: {node: '>=22.0.0'}
 
+  '@objectstack/core@19.0.0':
+    resolution: {integrity: sha512-6XvW//E/c/uSdawmraMF6xJ9dp4t8Ksao8JTXQwhcoQySJwG6tqqY0XMOlVAwMSqJjHEVYsfwm13gkUmBcZf1Q==}
+    engines: {node: '>=22.0.0'}
+
   '@objectstack/core@19.0.0-next.6':
     resolution: {integrity: sha512-FonuC5/h2LgFyfEYlvGy33HOCNe8BTUxC0ao15kGR4i0QMZNE70V9SfEuMW2mj9FAkb2LD4PT81wPohg8JbbGw==}
     engines: {node: '>=22.0.0'}
@@ -788,6 +792,10 @@ packages:
     resolution: {integrity: sha512-sWT/pi+pwYobFraQxGezwfI3zGdoRunpGMLE+AcNaOPzWq8wGpkcbMgHnbAbHz9LyJsfK6VWnNE1UAyA5la9lw==}
     engines: {node: '>=22.0.0'}
 
+  '@objectstack/formula@19.0.0':
+    resolution: {integrity: sha512-8kBRU8W+WpD7k9bUMorYrr6M56C5+1mh5DVScYobJbKbpFT0iunV4Wu8yakR8g+XGlz4eTErGh8/XBfhMdBQIQ==}
+    engines: {node: '>=22.0.0'}
+
   '@objectstack/formula@19.0.0-next.6':
     resolution: {integrity: sha512-LIaj6F7ONeFsjTZ0PfQuoHQd1rxqjU7qH14t2TlkSAUKzpOeWlAHBEItK+xTwb6QAhCjF88CG8yl9yfYD/G+Qw==}
     engines: {node: '>=22.0.0'}
@@ -806,6 +814,10 @@ packages:
 
   '@objectstack/mcp@19.0.0-next.6':
     resolution: {integrity: sha512-6JopW9G2OflU1nepGRm4f1QNvREo0T/yyQnF1NreUtHtBh4jb3/C0Oa0zYRcI0KUqeSbY4rgZhX7MGP8OdsMMg==}
+    engines: {node: '>=22.0.0'}
+
+  '@objectstack/metadata-core@19.0.0':
+    resolution: {integrity: sha512-IUJLN7eSgbRaYjAeQHS8DeQ8MYUurgr2rER30Gjl/wZ6MSDvJRFW7/JOVsBcLo3Hf1Y9pHQTuDtE94wnE/32Cg==}
     engines: {node: '>=22.0.0'}
 
   '@objectstack/metadata-core@19.0.0-next.6':
@@ -832,8 +844,16 @@ packages:
     resolution: {integrity: sha512-96ArpO6rFjsKL3o2yfJu9cgICil6YAX7ov44625JOUM+A++qdL2oFiVGQ7/qlWI+tp6RGN6wM0A0H4WzkfUrMQ==}
     engines: {node: '>=22.0.0'}
 
+  '@objectstack/platform-objects@19.0.0':
+    resolution: {integrity: sha512-PI6MnmGPNCC389zaAm/8ntMxs1v2Z4itPVkTMwcNRkmvbFDu09TL7W2fldDw0lafpBxQZEXJsV7FDEIjU7TXeg==}
+    engines: {node: '>=22.0.0'}
+
   '@objectstack/platform-objects@19.0.0-next.6':
     resolution: {integrity: sha512-y28laEjtihHdtB20+XmAzssNJuTAVJRHwXiMhrDf+Tl11l3htFdBoG4jV6QjwVpiu++odEnURu3mq8iueRNTyg==}
+    engines: {node: '>=22.0.0'}
+
+  '@objectstack/plugin-approvals@19.0.0':
+    resolution: {integrity: sha512-OhruruHCwbUJo4Pos5oRQtprSyr5SZfhH3HxZyQigJDhdysY9NhHh2nJeeevOxQKRUu+KDyYpLIqBM8YzHkT6Q==}
     engines: {node: '>=22.0.0'}
 
   '@objectstack/plugin-approvals@19.0.0-next.6':
@@ -996,6 +1016,15 @@ packages:
     resolution: {integrity: sha512-Q0gfowBD3hmc0cOdAEoNT21i709riyobn8K9pOAfJt7oeIN3N2R/1GBY17U+wOSCxXqFjrh8jWW2ctKFaLjjKQ==}
     engines: {node: '>=22.0.0'}
 
+  '@objectstack/spec@19.0.0':
+    resolution: {integrity: sha512-Pd3O2ShggO/Hhe2DMN9zRCO+V06SJGXisNq3jmvUSp1/vR1G54PlIzlmG/tAKM/gLE7N0FZLHSAz6VxM2sACjQ==}
+    engines: {node: '>=22.0.0'}
+    peerDependencies:
+      ai: ^7.0.0
+    peerDependenciesMeta:
+      ai:
+        optional: true
+
   '@objectstack/spec@19.0.0-next.6':
     resolution: {integrity: sha512-tuu8FIgy6SALyJbwfR/z7YKCqg6dEUVUTnVOl08v2NlZuQ4ntRqAd21dlQgOTVUDBKZJG8iMLcVGt8x+otppaA==}
     engines: {node: '>=22.0.0'}
@@ -1015,6 +1044,10 @@ packages:
 
   '@objectstack/trigger-schedule@19.0.0-next.6':
     resolution: {integrity: sha512-1/f6z5ZSh6Itai9Wg9TO4uZqIB+hU3jmXhl9Lt5f7gXizsxcZqPGIqg3DdLcp7pgXTdSZQShznniJS53LVWZKQ==}
+    engines: {node: '>=22.0.0'}
+
+  '@objectstack/types@19.0.0':
+    resolution: {integrity: sha512-Zt8UPQ4JYjs+Jg7rabJ9ADIPIaJLbcSjgsjYwWvRWumszdAexWrV7oGWh++UE7CHncBZ7k6FUcqswOZAeyNVFQ==}
     engines: {node: '>=22.0.0'}
 
   '@objectstack/types@19.0.0-next.6':
@@ -3272,6 +3305,10 @@ packages:
     resolution: {integrity: sha512-mLyPQnHwUxaM/rideoK/+KL8DaAJLRl4aBCfmX444aCSLnIaomqPLtNRe2jdCYcsk5wZzXrDIQC8ZeYNRAYyIA==}
     engines: {node: '>=20.18.1'}
 
+  undici@7.30.5:
+    resolution: {integrity: sha512-i3Q7zyqV+qOwVSWUtILr0mXTQt0oUevFobbyCKiQ2MZKgYufbel4+RtdTcfvFt89g0kIaLkTzuYsNZNrUNnwHA==}
+    engines: {node: '>=20.18.1'}
+
   unified@11.0.5:
     resolution: {integrity: sha512-xKvGhPWw3k84Qjh8bI3ZeJjqnyadK+GEFtazSfZv/rKeTkTjOJho6mFqh2SM96iIcZokxiOpg78GazTSg8+KHA==}
 
@@ -4277,6 +4314,18 @@ snapshots:
 
   '@objectstack/console@19.0.0-next.6': {}
 
+  '@objectstack/core@19.0.0':
+    dependencies:
+      '@objectstack/metadata-core': 19.0.0
+      '@objectstack/spec': 19.0.0
+      '@objectstack/types': 19.0.0
+      undici: 7.30.5
+      unpdf: 1.9.1
+      zod: 4.6.7
+    transitivePeerDependencies:
+      - '@napi-rs/canvas'
+      - ai
+
   '@objectstack/core@19.0.0-next.6':
     dependencies:
       '@objectstack/metadata-core': 19.0.0-next.6
@@ -4367,6 +4416,13 @@ snapshots:
     transitivePeerDependencies:
       - ai
 
+  '@objectstack/formula@19.0.0':
+    dependencies:
+      '@marcbachmann/cel-js': 8.0.0
+      '@objectstack/spec': 19.0.0
+    transitivePeerDependencies:
+      - ai
+
   '@objectstack/formula@19.0.0-next.6':
     dependencies:
       '@marcbachmann/cel-js': 8.0.0
@@ -4425,6 +4481,13 @@ snapshots:
       - '@napi-rs/canvas'
       - ai
       - supports-color
+
+  '@objectstack/metadata-core@19.0.0':
+    dependencies:
+      '@objectstack/spec': 19.0.0
+      zod: 4.6.7
+    transitivePeerDependencies:
+      - ai
 
   '@objectstack/metadata-core@19.0.0-next.6':
     dependencies:
@@ -4492,11 +4555,30 @@ snapshots:
     transitivePeerDependencies:
       - ai
 
+  '@objectstack/platform-objects@19.0.0':
+    dependencies:
+      '@objectstack/metadata-core': 19.0.0
+      '@objectstack/spec': 19.0.0
+    transitivePeerDependencies:
+      - ai
+
   '@objectstack/platform-objects@19.0.0-next.6':
     dependencies:
       '@objectstack/metadata-core': 19.0.0-next.6
       '@objectstack/spec': 19.0.0-next.6
     transitivePeerDependencies:
+      - ai
+
+  '@objectstack/plugin-approvals@19.0.0':
+    dependencies:
+      '@objectstack/core': 19.0.0
+      '@objectstack/formula': 19.0.0
+      '@objectstack/metadata-core': 19.0.0
+      '@objectstack/platform-objects': 19.0.0
+      '@objectstack/spec': 19.0.0
+      '@objectstack/types': 19.0.0
+    transitivePeerDependencies:
+      - '@napi-rs/canvas'
       - ai
 
   '@objectstack/plugin-approvals@19.0.0-next.6':
@@ -5007,6 +5089,11 @@ snapshots:
 
   '@objectstack/skills@19.0.0-next.6': {}
 
+  '@objectstack/spec@19.0.0':
+    dependencies:
+      pg-connection-string: 2.14.1
+      zod: 4.6.7
+
   '@objectstack/spec@19.0.0-next.6':
     dependencies:
       pg-connection-string: 2.14.1
@@ -5037,6 +5124,12 @@ snapshots:
       croner: 10.0.1
     transitivePeerDependencies:
       - '@napi-rs/canvas'
+      - ai
+
+  '@objectstack/types@19.0.0':
+    dependencies:
+      '@objectstack/spec': 19.0.0
+    transitivePeerDependencies:
       - ai
 
   '@objectstack/types@19.0.0-next.6':
@@ -7568,6 +7661,8 @@ snapshots:
       '@typescript/typescript-win32-x64': 7.0.2
 
   undici@7.30.2: {}
+
+  undici@7.30.5: {}
 
   unified@11.0.5:
     dependencies:
