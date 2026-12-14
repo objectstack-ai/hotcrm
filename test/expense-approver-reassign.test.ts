@@ -54,6 +54,10 @@ const reassign = async (recordId: string, to: string): Promise<void> => {
   const res = await verify.apiAs(admin, 'POST', `/approvals/requests/${request.id}/reassign`, { to, comment: 'Handed over in test.' });
   expect(res.status, await res.clone().text()).toBe(200);
 };
+/** The reassign lines on a record's activity feed, oldest first. */
+const reassignLines = async (object: string, recordId: string): Promise<Rec[]> =>
+  (await verify.rows('sys_activity', { object_name: object, record_id: recordId, type: 'reassigned' }))
+    .sort((a, b) => String(a.timestamp).localeCompare(String(b.timestamp)));
 const decide = async (recordId: string, token: string): Promise<number> => {
   const request = await pendingOn(recordId);
   return (await verify.apiAs(token, 'POST', `/approvals/requests/${request.id}/approve`, { comment: 'Approved in test.' })).status;
@@ -122,6 +126,8 @@ describe('an expense report reassigned by an administrator (expense_report_appro
     await vi.waitFor(async () => expect((await report(reportId)).approver).toBe(stranger.id), { timeout: 8_000, interval: 100 });
     expect((await linesOf(reportId))[0]!.approver).toBe(stranger.id);
     expect((await verify.apiAs(stranger.token, 'GET', `/data/crm_expense/${expenseIds[0]}`)).status).toBe(200);
+    expect((await reassignLines('crm_expense_report', reportId)).map((l) => l.summary), 'one feed line, by name')
+      .toEqual(['Approval reassigned from Reassign Manager to Reassign Stranger']);
     expect(await decide(reportId, stranger.token)).toBe(200);
     expect((await report(reportId)).status).toBe('approved');
   }, 60_000);

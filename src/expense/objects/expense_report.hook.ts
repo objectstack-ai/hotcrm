@@ -1,7 +1,20 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import type { Hook, HookContext } from '@objectstack/spec/data';
-import type { HookApi } from '../../sales/objects/_hook-api';
+import type { HookApi, HookTextContext } from '../../sales/objects/_hook-api';
+
+/**
+ * `ctx.activity.append` — the activity door a hook body reaches (capability
+ * `activity.append`, `BodyActivityAppendInputSchema` in `@objectstack/spec/data`):
+ * one entry on a record's activity feed, written by the platform, committed or
+ * rolled back with the write that runs the hook. The pinned `HookContext` type
+ * does not carry it, so the hooks that write one type it here.
+ */
+export interface HookActivityContext {
+  activity: {
+    append: (entry: { object: string; recordId: string; type: string; summary: string; recordLabel?: string }) => Promise<{ id: string }>;
+  };
+}
 
 /**
  * The expense report's rules (REQ-0011, hotcrm#2559).
@@ -350,4 +363,84 @@ const expenseReportRequestTotals: Hook = {
   },
 };
 
-export default [expenseReportRules, expenseReportLinesFollow, expenseReportRequestTotals];
+/**
+ * A reassigned approval says so on the report's activity feed (hotcrm#2972,
+ * the maintainer's follow-up: 「动态里写上」).
+ *
+ * When the report's first approval step is handed to another person,
+ * `../flows/expense-approver-reassign.flow.ts` writes that person into
+ * `approver`. This hook sees that write and adds one line to the report's
+ * feed: "Approval reassigned from A to B", with both people's display names,
+ * or "Approval reassigned to B" when the report had no Approver before (a
+ * submitter with no manager). One line per reassign: each one changes the
+ * Approver once.
+ *
+ * Only a reassign writes the line. The approval also writes `approver` when
+ * the report is submitted (the submitter's manager, or the project's Project
+ * Manager); that write is not a reassign, so the hook reads the report's
+ * approval log (`sys_approval_action`) and writes only when its newest entry
+ * is a reassign of `approver_review` to the person now in `approver`. At
+ * submit the newest entry is the previous round's decision, or there is none.
+ * A reassign of the finance step changes no Approver, so it writes nothing.
+ *
+ * The sentence is the organization's language (`texts`, translated in
+ * `../translations/`), like every other sentence HotCRM stores by itself:
+ * the line is stored once and read by everyone who opens the report.
+ *
+ * `runAs: 'system'`: the approval log and the people are read whoever moved
+ * the slot. Every read is keyed to this report's id or one user's id (rule 10).
+ */
+const expenseReportReassignFeed: Hook = {
+  name: 'expense_report_reassign_feed',
+  object: 'crm_expense_report',
+  events: ['afterUpdate'],
+  priority: 120,
+  runAs: 'system',
+  texts: {
+    reassigned: { message: 'Approval reassigned from {{ from }} to {{ to }}', params: ['from', 'to'] },
+    reassigned_to: { message: 'Approval reassigned to {{ to }}', params: ['to'] },
+  },
+  description: 'When the report\'s first approval step is reassigned, add one line to its activity feed naming who it went from and to.',
+  handler: async (ctx: HookContext & HookTextContext & HookActivityContext) => {
+    const api = ctx.api as HookApi | undefined;
+    const input = (ctx.input ?? {}) as Record<string, unknown>;
+    const previous = (ctx.previous ?? {}) as Record<string, unknown>;
+    if (!api || !('approver' in input)) return;
+    const refOf = (v: unknown): string => (v && typeof v === 'object' ? String((v as { id?: unknown }).id ?? '') : String(v ?? ''));
+    const to = refOf(input.approver);
+    const from = refOf(previous.approver);
+    const id = String(previous.id ?? input.id ?? '');
+    if (!id || !to || to === from) return;
+    const log = await api.object('sys_approval_action').find({
+      where: { object_name: 'crm_expense_report', record_id: id },
+      fields: ['action', 'step_name', 'reassign_to', 'created_at'],
+      top: 500,
+    });
+    const at = (row: Record<string, unknown>): number => Date.parse(String(row.created_at ?? '')) || 0;
+    const newest = log.slice().sort((a, b) => at(b) - at(a))[0];
+    if (!newest || newest.action !== 'reassign' || newest.step_name !== 'approver_review' || String(newest.reassign_to ?? '') !== to) return;
+    // A person's display name, else their email: never an id.
+    const nameOf = async (userId: string): Promise<string> => {
+      if (!userId) return '';
+      const user = await api.object('sys_user').findOne({ where: { id: userId }, fields: ['id', 'name', 'email'] });
+      const named = typeof user?.name === 'string' ? user.name.trim() : '';
+      return named || (typeof user?.email === 'string' ? user.email.trim() : '');
+    };
+    const toName = await nameOf(to);
+    if (!toName) return;
+    const fromName = await nameOf(from);
+    const summary = fromName
+      ? await ctx.text('reassigned', { from: fromName, to: toName })
+      : await ctx.text('reassigned_to', { to: toName });
+    const label = typeof input.name === 'string' ? input.name : typeof previous.name === 'string' ? previous.name : '';
+    await ctx.activity.append({
+      object: 'crm_expense_report',
+      recordId: id,
+      type: 'reassigned',
+      summary: summary.slice(0, 500),
+      ...(label ? { recordLabel: label.slice(0, 255) } : {}),
+    });
+  },
+};
+
+export default [expenseReportRules, expenseReportLinesFollow, expenseReportRequestTotals, expenseReportReassignFeed];
