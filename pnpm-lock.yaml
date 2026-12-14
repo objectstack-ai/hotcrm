@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@objectstack/account':
-        specifier: 19.0.0-next.6
-        version: 19.0.0-next.6
+        specifier: 19.0.0
+        version: 19.0.0
       '@objectstack/cli':
         specifier: 19.0.0-next.6
         version: 19.0.0-next.6(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(kysely@0.29.4)(mongodb@7.7.0)(nanostores@1.4.2)(pg@8.23.1)(vitest@4.1.10)
@@ -720,6 +720,10 @@ packages:
     resolution: {integrity: sha512-/dTk3vV/v8+RIEUP7XOCkqRCVU0tqL3Ia9VTzHt38IDysGQmX7T56tM2IpwCLAWXubH7TyrcY54Stjsvcrbjqw==}
     engines: {node: '>= 10'}
 
+  '@objectstack/account@19.0.0':
+    resolution: {integrity: sha512-jpKzSiR1QYwolcTP5i7Hy6oWQ7olUOmS+0M1ifV5sxG4fdu/fOPPK5CPwrPW3I/3QDc7u8ctVSYnA3iHk1aL7A==}
+    engines: {node: '>=22.0.0'}
+
   '@objectstack/account@19.0.0-next.6':
     resolution: {integrity: sha512-UVkg0T2OTj1/VtcG4tT8/outzzO34lpBGpssWdfRO64TRCW0ZZNAJWEyQzkTjRfvfHae6fKUuMQXwEJrVrTSWQ==}
     engines: {node: '>=22.0.0'}
@@ -808,6 +812,10 @@ packages:
     resolution: {integrity: sha512-6JopW9G2OflU1nepGRm4f1QNvREo0T/yyQnF1NreUtHtBh4jb3/C0Oa0zYRcI0KUqeSbY4rgZhX7MGP8OdsMMg==}
     engines: {node: '>=22.0.0'}
 
+  '@objectstack/metadata-core@19.0.0':
+    resolution: {integrity: sha512-IUJLN7eSgbRaYjAeQHS8DeQ8MYUurgr2rER30Gjl/wZ6MSDvJRFW7/JOVsBcLo3Hf1Y9pHQTuDtE94wnE/32Cg==}
+    engines: {node: '>=22.0.0'}
+
   '@objectstack/metadata-core@19.0.0-next.6':
     resolution: {integrity: sha512-tIozvH54A++2i0VUIdyJs4TW+30KGNCuyClTi+B3yYsvYh5vlmSb+r4QRdoZPdbF6Hw0bilRKPidKPUaSpbhFg==}
     engines: {node: '>=22.0.0'}
@@ -830,6 +838,10 @@ packages:
 
   '@objectstack/observability@19.0.0-next.6':
     resolution: {integrity: sha512-96ArpO6rFjsKL3o2yfJu9cgICil6YAX7ov44625JOUM+A++qdL2oFiVGQ7/qlWI+tp6RGN6wM0A0H4WzkfUrMQ==}
+    engines: {node: '>=22.0.0'}
+
+  '@objectstack/platform-objects@19.0.0':
+    resolution: {integrity: sha512-PI6MnmGPNCC389zaAm/8ntMxs1v2Z4itPVkTMwcNRkmvbFDu09TL7W2fldDw0lafpBxQZEXJsV7FDEIjU7TXeg==}
     engines: {node: '>=22.0.0'}
 
   '@objectstack/platform-objects@19.0.0-next.6':
@@ -995,6 +1007,15 @@ packages:
   '@objectstack/skills@19.0.0-next.6':
     resolution: {integrity: sha512-Q0gfowBD3hmc0cOdAEoNT21i709riyobn8K9pOAfJt7oeIN3N2R/1GBY17U+wOSCxXqFjrh8jWW2ctKFaLjjKQ==}
     engines: {node: '>=22.0.0'}
+
+  '@objectstack/spec@19.0.0':
+    resolution: {integrity: sha512-Pd3O2ShggO/Hhe2DMN9zRCO+V06SJGXisNq3jmvUSp1/vR1G54PlIzlmG/tAKM/gLE7N0FZLHSAz6VxM2sACjQ==}
+    engines: {node: '>=22.0.0'}
+    peerDependencies:
+      ai: ^7.0.0
+    peerDependenciesMeta:
+      ai:
+        optional: true
 
   '@objectstack/spec@19.0.0-next.6':
     resolution: {integrity: sha512-tuu8FIgy6SALyJbwfR/z7YKCqg6dEUVUTnVOl08v2NlZuQ4ntRqAd21dlQgOTVUDBKZJG8iMLcVGt8x+otppaA==}
@@ -4082,6 +4103,13 @@ snapshots:
       '@node-rs/jieba-win32-x64-msvc': 2.0.4
     optional: true
 
+  '@objectstack/account@19.0.0':
+    dependencies:
+      '@objectstack/platform-objects': 19.0.0
+      '@objectstack/spec': 19.0.0
+    transitivePeerDependencies:
+      - ai
+
   '@objectstack/account@19.0.0-next.6':
     dependencies:
       '@objectstack/platform-objects': 19.0.0-next.6
@@ -4426,6 +4454,13 @@ snapshots:
       - ai
       - supports-color
 
+  '@objectstack/metadata-core@19.0.0':
+    dependencies:
+      '@objectstack/spec': 19.0.0
+      zod: 4.6.7
+    transitivePeerDependencies:
+      - ai
+
   '@objectstack/metadata-core@19.0.0-next.6':
     dependencies:
       '@objectstack/spec': 19.0.0-next.6
@@ -4489,6 +4524,13 @@ snapshots:
   '@objectstack/observability@19.0.0-next.6':
     dependencies:
       '@objectstack/spec': 19.0.0-next.6
+    transitivePeerDependencies:
+      - ai
+
+  '@objectstack/platform-objects@19.0.0':
+    dependencies:
+      '@objectstack/metadata-core': 19.0.0
+      '@objectstack/spec': 19.0.0
     transitivePeerDependencies:
       - ai
 
@@ -5006,6 +5048,11 @@ snapshots:
       - ai
 
   '@objectstack/skills@19.0.0-next.6': {}
+
+  '@objectstack/spec@19.0.0':
+    dependencies:
+      pg-connection-string: 2.14.1
+      zod: 4.6.7
 
   '@objectstack/spec@19.0.0-next.6':
     dependencies:
