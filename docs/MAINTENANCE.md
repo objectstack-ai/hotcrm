@@ -153,6 +153,28 @@ column is relaxed. Run `os migrate plan`, which lists each column under
 when unattended) with the server stopped. Relaxing a column loses no data. A
 fresh install needs nothing.
 
+**A field that turns from a formula into a stored value needs
+`os migrate stored-expressions` on a self-run database.** HotCRM stores a value
+computed from other fields with `Field.text({ readonly: true, expression })`
+(`crm_contact.full_name`; `crm_lead.full_name` since hotcrm#2703, a formula
+before). A managed install or upgrade of the package fills the existing rows by
+itself (objectstack#35390; its answer names the field under
+`stored-expression-filled`). A self-run server adds the column at boot but
+leaves every existing row NULL until that row is next saved: the lead lists
+show an empty name with no link to open the lead, and the boot log names the
+field in one
+`[stored-expression] stored computed field(s) hold NULL` line. `os migrate plan`
+does not list it (the column itself is in sync). With the server stopped, run
+the dry run, then `--apply`:
+
+```bash
+os migrate stored-expressions --object crm_lead --field full_name            # dry run: counts the rows
+os migrate stored-expressions --object crm_lead --field full_name --apply    # fills them
+```
+
+It writes only rows that still hold NULL, leaves `updated_at` alone, and can be
+rerun. A fresh install needs nothing.
+
 If a scan reports rows it cannot convert, the escape hatches downgrade the new
 enforcement to warnings while you fix the data. They are temporary, not a
 destination:

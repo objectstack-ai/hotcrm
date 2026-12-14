@@ -148,7 +148,16 @@ export const Lead = ObjectSchema.create({
     // lists and details. Dropped here and from `display_title` below, matching
     // Contact. A CJK family name is written first with no space (#2431,
     // `./_person-name.ts`), the same rule Contact's stored `full_name` uses.
-    full_name: Field.formula({
+    // Stored, the contact's shape (#2703): the engine computes the expression
+    // on every insert and every update by id and stores the result, so the
+    // lead's name is a real column that a list sorts by and search matches.
+    // `readonly` keeps it off the forms; a value a client sends never stands.
+    // Rows saved while it was a formula: a managed install or upgrade fills
+    // them (objectstack#35390); a self-run database holds NULL until
+    // `os migrate stored-expressions --object crm_lead --field full_name
+    // --apply` (docs/MAINTENANCE.md §3.2).
+    full_name: Field.text({
+      readonly: true,
       label: 'Full Name',
       expression: personName('record'),
       group: 'identity',
@@ -760,7 +769,8 @@ export const Lead = ObjectSchema.create({
   // `display_title` too (#2431): a search splits its text on whitespace and
   // matches each word inside one field, so 「张伟」 — the name as the header
   // writes it, with no space — matched neither 「张」 nor 「伟」 alone.
-  searchableFields: ['first_name', 'last_name', 'display_title', 'company', 'email'],
+  // `full_name` since it is stored (#2703): the name alone, as on Contact.
+  searchableFields: ['first_name', 'last_name', 'full_name', 'display_title', 'company', 'email'],
   // The record page's highlight strip, and since #2382 its ONLY source: the
   // lead's authored page retired to the synthesized default page, which draws
   // exactly this list (minus the title, at most six). The list is the one the

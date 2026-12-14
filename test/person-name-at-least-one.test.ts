@@ -97,6 +97,7 @@ describe('the whole name in either field saves and reads 「张伟」 (#2684)', 
     expect(res.status, JSON.stringify(res.body)).toBe(201);
     const id = idOf(res.body);
     expect((await stored('crm_lead', id)).display_title).toBe(`张伟 - ${doc.company}`);
+    expect((await stored('crm_lead', id)).full_name, 'the stored full name (#2703)').toBe('张伟');
     const read = await call('GET', `/api/v1/data/crm_lead/${id}`);
     expect((read.body.record ?? read.body).full_name).toBe('张伟');
   });

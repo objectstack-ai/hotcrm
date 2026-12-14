@@ -107,6 +107,10 @@ lead and on a contact. Either one can hold the whole name: last name 张伟
 alone, or first name 张伟 alone, reads **张伟**. A record with both empty is
 not saved.
 
+A lead's full name is saved with the lead, as a contact's is, so a lead
+list sorts by **Full Name**, and a search for the whole name as it reads —
+**张伟**, or *Mira Costa* — finds the lead.
+
 ## Converting a qualified lead
 
 Use **Convert** on a qualified lead. A short screen asks whether to create an

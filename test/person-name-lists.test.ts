@@ -65,13 +65,16 @@ describe('contact and lead lists lead with the full name (#2685)', () => {
   });
 });
 
-describe("the lead's full name is the contact's name rule, computed on read (#2685)", () => {
-  it('crm_lead.full_name is a formula carrying the same expression as crm_contact.full_name', () => {
+describe("the lead's full name is the contact's name rule, stored as the contact's is (#2685, #2703)", () => {
+  it('crm_lead.full_name is the stored shape of crm_contact.full_name, with the same expression', () => {
     const lead = objectNamed('crm_lead').fields.full_name as AnyRec;
     const contact = objectNamed('crm_contact').fields.full_name as AnyRec;
-    // A formula until objectstack-ai/objectstack#35390: a stored column
-    // would read empty on every lead an upgraded tenant already holds.
-    expect(lead.type).toBe('formula');
+    // A formula until #2703: objectstack-ai/objectstack#35390 (in 19.0.0)
+    // fills the existing rows at a managed upgrade, so the column no longer
+    // reads empty on every lead an upgraded tenant already holds.
+    expect({ type: lead.type, readonly: lead.readonly }).toEqual({ type: contact.type, readonly: contact.readonly });
+    expect(lead.type).toBe('text');
+    expect(lead.readonly).toBe(true);
     expect(lead.expression).toEqual(contact.expression);
   });
 });
