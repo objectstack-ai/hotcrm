@@ -184,7 +184,7 @@ export const ProjectFinancialsDataset = defineDataset({
     {
       name: 'billed_labor_sum',
       label: 'Billed Labor',
-      description: 'The billable time that Prepare Billing has taken, at its bill rate. It counts the time taken, not what the payment plans hold now, so a payment plan lowered later (as when its order is cancelled) does not lower it.',
+      description: 'The billable time that Prepare Billing has taken, at its bill rate. It counts the time taken, not what the payment plans hold now, so a payment plan lowered later (as when its order is cancelled after a partial receipt) does not lower it.',
       synonyms: ['billed time amount', '已出账人工'],
       aggregate: 'sum',
       field: 'billed_labor_amount',

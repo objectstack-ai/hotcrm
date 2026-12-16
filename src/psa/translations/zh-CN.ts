@@ -746,7 +746,7 @@ export const zhCN: TranslationData = {
         billable_labor_sum: { label: '可计费工时金额', description: '已批准工时单上工时的可计费金额；草稿、已提交和已驳回的工时不计入。' },
         billable_expense_sum: { label: '可计费费用', description: '标记为可向客户计费的已批准费用金额；不可计费和未批准的费用不计入。' },
         approved_to_bill_sum: { label: '已批准待开票', description: '可计费人工加可计费费用：已批准的可计费工作与费用；发票本身在订单到收款（Order to Cash）中开具。' },
-        billed_labor_sum: { label: '已出账工时金额', description: '已被“准备开票”带走的可计费工时，按计费单价计算。它统计带走的工时，不是回款计划现在的金额，回款计划之后被调低（例如订单取消）不会让它变小。' },
+        billed_labor_sum: { label: '已出账工时金额', description: '已被“准备开票”带走的可计费工时，按计费单价计算。它统计带走的工时，不是回款计划现在的金额，回款计划之后被调低（例如部分回款后订单取消）不会让它变小。' },
         billed_expense_sum: { label: '已出账费用', description: '已被“准备开票”带走的已批准可计费费用。它统计带走的费用，不是回款计划现在的金额，回款计划之后被调低不会让它变小。' },
         billed_sum: { label: '已出账', description: 'Billed Labor 加 Billed Expenses：Approved to Bill 中已被开票运行带走的部分。它统计带走的工时和费用，不是回款计划现在的金额，后者可能更少（部分回款后订单取消，回款计划会降到已回款的金额）；发票和回款在订单到收款（Order to Cash）中按各回款计划记录。' },
         unbilled_sum: { label: '未出账', description: 'Approved to Bill 减 Billed：尚未被任何一次准备开票带走的已批准可计费工时和费用。' },
