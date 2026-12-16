@@ -222,7 +222,7 @@ export const esES: TranslationData = {
         billed_expense_amount: { label: 'Gastos pasados a cobro' },
         billed_amount: {
           label: 'Pasado a cobro',
-          help: 'La parte de Aprobado para facturar que Preparar facturación ha puesto en pasos del plan de cobro. Las facturas y los cobros se registran en cada paso.',
+          help: 'La parte de Aprobado para facturar que Preparar facturación ha tomado: las horas y los gastos facturables que una ejecución facturó, al importe con que los facturó. No es lo que tienen ahora los planes de cobro: un plan reducido o editado después (como al cancelar su pedido tras un cobro parcial) no cambia esta cifra. Las facturas y los cobros se registran en cada plan de cobro.',
         },
         unbilled_amount: {
           label: 'Pendiente de pasar a cobro',
@@ -746,9 +746,9 @@ export const esES: TranslationData = {
         billable_labor_sum: { label: 'Mano de obra facturable', description: 'El importe facturable del tiempo de los partes de horas aprobados; no incluye tiempo en borrador, enviado ni rechazado.' },
         billable_expense_sum: { label: 'Gastos facturables', description: 'El importe de los gastos aprobados marcados como facturables al cliente; no incluye los no facturables ni los sin aprobar.' },
         approved_to_bill_sum: { label: 'Aprobado para facturar', description: 'Billable Labor más Billable Expenses: trabajo y gastos facturables aprobados; las facturas se emiten en Order to Cash.' },
-        billed_labor_sum: { label: 'Mano de obra pasada a cobro', description: 'El tiempo facturable que Preparar facturación ha puesto en pasos del plan de cobro, a su tarifa de venta.' },
-        billed_expense_sum: { label: 'Gastos pasados a cobro', description: 'Los gastos facturables aprobados que Preparar facturación ha puesto en pasos del plan de cobro.' },
-        billed_sum: { label: 'Pasado a cobro', description: 'Billed Labor más Billed Expenses: la parte de Approved to Bill ya puesta en pasos del plan de cobro; las facturas y los cobros se registran en cada paso, en Order to Cash.' },
+        billed_labor_sum: { label: 'Mano de obra pasada a cobro', description: 'El tiempo facturable que Preparar facturación ha tomado, a su tarifa de venta. Cuenta el tiempo tomado, no lo que tienen ahora los planes de cobro, así que un plan reducido después (como al cancelar su pedido) no lo reduce.' },
+        billed_expense_sum: { label: 'Gastos pasados a cobro', description: 'Los gastos facturables aprobados que Preparar facturación ha tomado. Cuenta los gastos tomados, no lo que tienen ahora los planes de cobro, así que un plan reducido después no los reduce.' },
+        billed_sum: { label: 'Pasado a cobro', description: 'Billed Labor más Billed Expenses: la parte de Approved to Bill que las ejecuciones de facturación han tomado. Cuenta el trabajo tomado, no lo que tienen ahora los planes de cobro, que puede ser menos (tras un cobro parcial y la cancelación del pedido, el plan se reduce a lo cobrado); las facturas y los cobros se registran en cada plan, en Order to Cash.' },
         unbilled_sum: { label: 'Pendiente de pasar a cobro', description: 'Approved to Bill menos Billed: horas y gastos facturables aprobados que ninguna ejecución de Preparar facturación ha tomado aún.' },
       },
     },

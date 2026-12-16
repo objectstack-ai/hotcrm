@@ -184,7 +184,7 @@ export const ProjectFinancialsDataset = defineDataset({
     {
       name: 'billed_labor_sum',
       label: 'Billed Labor',
-      description: 'The billable time that Prepare Billing has put on payment plan steps, at its bill rate.',
+      description: 'The billable time that Prepare Billing has taken, at its bill rate. It counts the time taken, not what the payment plans hold now, so a payment plan lowered later (as when its order is cancelled) does not lower it.',
       synonyms: ['billed time amount', '已出账人工'],
       aggregate: 'sum',
       field: 'billed_labor_amount',
@@ -193,7 +193,7 @@ export const ProjectFinancialsDataset = defineDataset({
     {
       name: 'billed_expense_sum',
       label: 'Billed Expenses',
-      description: 'The approved billable expenses that Prepare Billing has put on payment plan steps.',
+      description: 'The approved billable expenses that Prepare Billing has taken. It counts the expenses taken, not what the payment plans hold now, so a payment plan lowered later does not lower it.',
       synonyms: ['billed rebillable expenses', '已出账费用'],
       aggregate: 'sum',
       field: 'billed_expense_amount',
@@ -202,7 +202,7 @@ export const ProjectFinancialsDataset = defineDataset({
     {
       name: 'billed_sum',
       label: 'Billed',
-      description: 'Billed Labor plus Billed Expenses: the part of Approved to Bill already put on payment plan steps; invoices and payments are recorded on each step in Order to Cash.',
+      description: 'Billed Labor plus Billed Expenses: the part of Approved to Bill that billing runs have taken. It counts the work taken, not what the payment plans hold now, which can be less (after a partial receipt and a cancelled order, the payment plan is lowered to what was received); invoices and payments are recorded on each payment plan in Order to Cash.',
       synonyms: ['put on billing', 'billed amount', '已出账'],
       derived: { op: 'sum', of: ['billed_labor_sum', 'billed_expense_sum'] },
       format: '0,0',

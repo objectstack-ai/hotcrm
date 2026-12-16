@@ -89,7 +89,7 @@ export const en: TranslationData = {
         billed_expense_amount: { label: 'Billed Expenses' },
         billed_amount: {
           label: 'Billed',
-          help: 'The part of Approved to Bill that Prepare Billing has put on payment plan steps. Invoices and payments are recorded on each step.',
+          help: 'The part of Approved to Bill that Prepare Billing has taken: the billable time and expenses a run billed, at the amounts it billed them. It is not what the payment plans hold now: a payment plan lowered or edited later (as when its order is cancelled after a partial receipt) does not change it. Invoices and payments are recorded on each payment plan.',
         },
         unbilled_amount: {
           label: 'Not Yet Billed',
