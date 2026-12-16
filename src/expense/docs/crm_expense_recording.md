@@ -110,8 +110,10 @@ Only a draft report can be deleted. Its expenses stay, free to be submitted
 again.
 
 An administrator can also delete a report that is waiting for approval or was
-rejected, to repair. Its expenses go back to **Draft**, free to be submitted
-again. An approved or paid report cannot be deleted, by an administrator
+rejected, to repair. It goes back to **Draft** before it is deleted, and its
+expenses with it, free to be submitted again. Restored from the recycle bin,
+it comes back as a **Draft**, with the expenses nobody has put on another
+report; its approval does not come back, so **Submit** sends it again. An approved or paid report cannot be deleted, by an administrator
 either: it stays on record with its expenses.
 
 The expenses on a report that has been sent are locked for everyone, an
