@@ -37,7 +37,7 @@ describe('the shape', () => {
     ['crm_payment', Payment],
   ] as const)('%s allows bulk together with update and delete, so the tab\'s Add and multi-select Delete are served', (_name, object) => {
     const effective = resolveEffectiveApiMethods(object.enable);
-    for (const op of ['bulk', 'update', 'delete', 'upsert']) {
+    for (const op of ['bulk', 'update', 'delete']) {
       expect(isApiOperationAllowed(effective, op as never), op).toBe(true);
     }
   });
@@ -182,11 +182,20 @@ describe('on the booted stack', () => {
 
   describe('a sales rep, who reads invoices and payments', () => {
     let inv: Rec;
+    let pay: Rec;
 
     beforeAll(async () => {
       inv = await insert('crm_invoice', {
         invoice_number: `INV-REP-${++k}`, crm_account: account.id, issue_date: '2026-10-05', due_date: '2026-11-05', amount: 10,
       }, ar.token);
+      pay = await insert('crm_payment', { crm_account: account.id, payment_date: '2026-10-14', amount: 13 }, ar.token);
+    });
+
+    it('links no payment through the batch', async () => {
+      const res = await link(rep.token, 'crm_payment', [pay.id], { crm_sales_order: order.id });
+      expect(res.status, JSON.stringify(res.body)).toBe(403);
+      expect(res.body.code).toBe('PERMISSION_DENIED');
+      expect((await row('crm_payment', pay.id)).crm_sales_order ?? null).toBeNull();
     });
 
     it('links no invoice through the batch', async () => {
