@@ -185,7 +185,8 @@ curl -X POST "$HOTCRM/api/v1/data/import/jobs/$JOB_ID/undo" -H "Authorization: B
 `Mailing State` · `Mailing Postal Code` · `Mailing Country` ·
 `Lead Source` · `Contact Owner Email` · `Description`
 
-*First Name*、*Last Name*、*Email* 和 *Account Name* 为必填。
+*Account Name* 为必填，*First Name* 和 *Last Name* 至少填一项，完整姓名填在任意一项里都可以。*Email* 可以不填，但它是匹配已有记录的依据：
+没有 *Email* 的行每次都会新建一个联系人，所以重新运行同一个文件会再建一次。
 
 ### 线索（`crm_lead_import`）
 
@@ -194,7 +195,7 @@ curl -X POST "$HOTCRM/api/v1/data/import/jobs/$JOB_ID/undo" -H "Authorization: B
 `Disqualification Reason` · `Need Type` · `Estimated Amount` · `Lead Source` ·
 `Annual Revenue` · `Employees` · `Lead Owner Email` · `Description`
 
-*First Name*、*Last Name*、*Company* 和 *Email* 为必填。*Lead Status* 留空则落为
+*Company* 和 *Email* 为必填，*First Name* 和 *Last Name* 至少填一项。*Lead Status* 留空则落为
 **New**。有两种状态要求同一行再填一格，因为线索本身就这样要求：
 
 - **Unqualified**（也可写作 *Disqualified* 或 *Closed - Not Converted*）的线索

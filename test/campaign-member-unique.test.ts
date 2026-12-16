@@ -165,6 +165,81 @@ describe('a second membership for the same person is refused (#2498)', () => {
   });
 });
 
+describe('the refusal names a lead as its stored full name reads (#3008)', () => {
+  // Before #3008 the lead branch composed `first last`, so 姓「张」名「伟」 read
+  // 「伟 张」. It now reads the stored `full_name`, as the contact branch does,
+  // and a row whose `full_name` is NULL (saved before #2703, not yet filled)
+  // falls back to the parts in the name rule's order.
+  const namedLead = async (first: string | null, last: string | null): Promise<Rec> => (await verify.seed('crm_lead', [{
+    ...(first === null ? {} : { first_name: first }), ...(last === null ? {} : { last_name: last }),
+    company: `Named Co ${++k}`, email: `named${k}@campaign-member-unique.test`,
+    status: 'new', is_converted: false, email_opt_out: false, owner_id: marketer.id,
+  }]))[0]!;
+  /** The state an in-place upgrade leaves a lead in: `full_name` NULL, written beneath the engine. */
+  const unfill = async (id: string): Promise<void> => {
+    const ql = verify.kernel.getService<Rec>('objectql');
+    await ql.getDriverForObject('crm_lead').update('crm_lead', id, { full_name: null });
+    expect((await verify.rows('crm_lead', { id }))[0]!.full_name ?? null, `crm_lead ${id} has no stored name`).toBeNull();
+  };
+  const refusalFor = async (lead: Rec, locale?: string): Promise<Rec> => {
+    const campaign = await campaignOf();
+    expect((await create({ crm_campaign: campaign.id, crm_lead: lead.id })).status).toBe(201);
+    const again = await create({ crm_campaign: campaign.id, crm_lead: lead.id }, locale);
+    expect(again.status, JSON.stringify(again.body)).toBe(409);
+    expect(again.body.code).toBe('DUPLICATE_VALUE');
+    return { error: String(again.body.error), campaign: campaign.name };
+  };
+  const EN = (person: string, campaign: string) => `${person} is already a member of ${campaign}. Open that membership instead of adding another.`;
+  const ZH = (person: string, campaign: string) => `${person} 已是 ${campaign} 的成员。请打开已有的那条成员记录，不要再添加一条。`;
+
+  it.each([
+    ['a Chinese name', '伟', '张', '张伟'],
+    ['a Latin name', 'Mira', 'Costa', 'Mira Costa'],
+  ])('%s: 名「%s」姓「%s」 reads %s, in English and in zh-CN', async (_case, first, last, shown) => {
+    const lead = await namedLead(first, last);
+    const en = await refusalFor(lead);
+    expect(en.error).toBe(EN(shown, en.campaign));
+    const zh = await refusalFor(lead, 'zh-CN');
+    expect(zh.error).toBe(ZH(shown, zh.campaign));
+  });
+
+  it('every shipped language names 张伟, never 「伟 张」', async () => {
+    const lead = await namedLead('伟', '张');
+    for (const locale of ['en', 'zh-CN', 'ja-JP', 'es-ES']) {
+      const { error } = await refusalFor(lead, locale);
+      expect(error, locale).toContain('张伟');
+      expect(error, locale).not.toContain('伟 张');
+    }
+  });
+
+  it('a lead with one name part reads that part', async () => {
+    const lead = await namedLead(null, 'Costa');
+    const { error, campaign } = await refusalFor(lead);
+    expect(error).toBe(EN('Costa', campaign));
+  });
+
+  it.each([
+    ['a Chinese name', '伟', '张', '张伟'],
+    ['a Latin name', 'Mira', 'Costa', 'Mira Costa'],
+  ])('a lead with no stored full name falls back to the parts: %s, 名「%s」姓「%s」 reads %s', async (_case, first, last, shown) => {
+    const lead = await namedLead(first, last);
+    await unfill(String(lead.id));
+    const { error, campaign } = await refusalFor(lead);
+    expect(error).toBe(EN(shown, campaign));
+  });
+
+  // Tells "reads the stored `full_name`" from "composes the parts": a stored
+  // name the parts cannot compose, written beneath the engine as `unfill` does.
+  it('the refusal carries the stored full name as stored, not one composed from the parts', async () => {
+    const lead = await namedLead('伟', '张');
+    const ql = verify.kernel.getService<Rec>('objectql');
+    await ql.getDriverForObject('crm_lead').update('crm_lead', String(lead.id), { full_name: 'STORED-张伟-NAME' });
+    expect((await verify.rows('crm_lead', { id: lead.id }))[0]!.full_name).toBe('STORED-张伟-NAME');
+    const { error, campaign } = await refusalFor(lead);
+    expect(error).toBe(EN('STORED-张伟-NAME', campaign));
+  });
+});
+
 describe('the backstop and the catalogue', () => {
   it('declares one unique index per side, scoped to the organization', () => {
     const object = ((stack as Rec).objects as Rec[]).find((o) => o.name === 'crm_campaign_member')!;

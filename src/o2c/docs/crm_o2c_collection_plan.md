@@ -68,8 +68,9 @@ received on it and the amount invoiced against it (the invoices naming it; a
 cancelled invoice counts for nothing), and one with money received or an invoice naming it is never deleted: when that
 floor holds it up, the order shows **Payment Plan Differs**. An order with more
 than one generated plan is left as it is, and so is a cancelled order's
-generated plan (Prepare Billing still adds billing plans to a cancelled
-order's project until [hotcrm#2940](https://github.com/objectstack-ai/hotcrm/issues/2940) lands).
+generated plan (Prepare Billing refuses a project whose order is **Cancelled**, so it adds
+no billing plan to it: link the project to its current order, and the next run
+bills onto that order).
 
 ## The plan of a cancelled order
 

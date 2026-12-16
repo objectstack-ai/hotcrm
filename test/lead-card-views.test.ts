@@ -35,7 +35,8 @@ const lead = ((stack as AnyRec).objects ?? []).find((o: AnyRec) => o.name === 'c
 
 describe('Leads card views title the card by the person (#2122)', () => {
   it('crm_lead carries the fields the views bind', () => {
-    expect(lead?.fields?.full_name?.type).toBe('formula');
+    // Stored since #2703 (the contact's shape), so a list can sort by it.
+    expect(lead?.fields?.full_name?.type).toBe('text');
     expect(lead?.fields?.next_followup_date?.type).toBe('date');
   });
 

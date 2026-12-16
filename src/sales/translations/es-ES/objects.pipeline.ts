@@ -51,6 +51,10 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       email_required: {
         message: 'El correo electrónico es obligatorio',
       },
+      // At least one name part (#2684).
+      person_name_required: {
+        message: 'Introduce un nombre o un apellido. Cualquiera de los dos puede contener el nombre completo.',
+      },
       lead_status_progression: {
         message: 'Transición de estado de prospecto no válida',
       },

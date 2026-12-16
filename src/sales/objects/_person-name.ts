@@ -55,15 +55,23 @@ export const CJK_FAMILY_NAME_CLASS = '[぀-ヿ㐀-䶿一-鿿豈-﫿가-힯]';
  * `<row>.last_name` (`row` is `record` on an object, `leadRecord` in the
  * conversion flows).
  *
- * `has()` guards the family-name test: an update hands back a key the driver
- * did not store as absent, and strict CEL aborts on an absent key
- * (AGENTS.md, "Validation predicates must be TOTAL"). `joinNonEmpty` already
- * skips a missing or blank part.
+ * Every read of a part is guarded with `has()`: strict CEL aborts on an
+ * absent key (AGENTS.md, "Validation predicates must be TOTAL"), and either
+ * part can be absent. Both are optional since #2684 — at least one is
+ * required — and an insert that leaves a part out hands the expression a row
+ * with that key ABSENT, not null (measured on 19.0.0: a contact sent with
+ * only `last_name` stored `full_name` NULL, `No such key: first_name`). An
+ * update hands back a key the driver did not store as absent too.
+ * `joinNonEmpty` skips a blank part, so 「张伟」 in either field alone reads
+ * 「张伟」.
  */
+const namePart = (row: string, part: 'first_name' | 'last_name'): string =>
+  `(has(${row}.${part}) ? ${row}.${part} : '')`;
+
 export const personNameSource = (row: string): string =>
   `(has(${row}.last_name) && matches(${row}.last_name, '^${CJK_FAMILY_NAME_CLASS}')` +
-  ` ? joinNonEmpty([${row}.last_name, ${row}.first_name], '')` +
-  ` : joinNonEmpty([${row}.first_name, ${row}.last_name], ' '))`;
+  ` ? joinNonEmpty([${namePart(row, 'last_name')}, ${namePart(row, 'first_name')}], '')` +
+  ` : joinNonEmpty([${namePart(row, 'first_name')}, ${namePart(row, 'last_name')}], ' '))`;
 
 /**
  * {@link personNameSource} as a CEL expression envelope — the form a field's

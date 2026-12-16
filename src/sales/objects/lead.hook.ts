@@ -301,6 +301,11 @@ const leadHook: Hook = {
           // the computed one. Its inputs are frozen here, so that is only a row
           // stored before the title was (the backfill's re-save).
           'display_title',
+          // The stored 姓名 (#2703), computed the same way and frozen the same
+          // way: a lead saved while it was a formula holds NULL until a write
+          // computes it, so on a self-run upgrade the first Description or
+          // Notes edit, or the delete of its contact, carries it.
+          'full_name',
           // Framework-managed / system columns (cf. opportunity.hook.ts).
           'id', 'owner_id', 'created_at', 'updated_at',
           'created_by', 'updated_by', 'space_id', 'organization_id', 'org_id', 'version',
@@ -409,7 +414,7 @@ const leadHook: Hook = {
           // when a field is added, relabelled or dropped without this table.
           const FIELD_LABELS: Record<string, string> = {
             salutation: 'Salutation', first_name: 'First Name', last_name: 'Last Name',
-            full_name: 'Full Name', company: 'Company', company_normalized: 'Company (Normalized)',
+            company: 'Company', company_normalized: 'Company (Normalized)',
             title: 'Job Title', industry: 'Industry', email: 'Email', phone: 'Phone',
             mobile: 'Mobile', website: 'Website', status: 'Lead Status', rating: 'Lead Score',
             lead_source: 'Lead Source', need_type: 'Need Type', estimated_amount: 'Estimated Amount',
@@ -482,9 +487,13 @@ const leadHook: Hook = {
       // A CJK family name comes first, with no space (#2431): the rule of
       // `personNameSource` (`./_person-name.ts`), whose character class
       // `test/person-name-order.test.ts` holds this literal equal to.
+      // A part the payload carries is the part as this write leaves it, even
+      // when the write clears it (`''` or null): both parts are optional since
+      // #2684, so a cleared part must not reappear in the title from the
+      // pre-image. Only a part the payload does not carry is read from it.
       const [given, family] = [
-        (typeof input.first_name === 'string' && input.first_name) || previous?.first_name,
-        (typeof input.last_name === 'string' && input.last_name) || previous?.last_name,
+        'first_name' in input ? input.first_name : previous?.first_name,
+        'last_name' in input ? input.last_name : previous?.last_name,
       ]
         .map((part) => (typeof part === 'string' ? part.trim() : ''));
       const person = /^[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uac00-\ud7af]/.test(family)

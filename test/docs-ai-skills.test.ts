@@ -4,6 +4,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { REPO_ROOT } from './helpers/repo-root';
+import { actionToolName } from '@objectstack/spec/ai';
 import stack, { packFor } from './helpers/composed-stack';
 
 /**
@@ -67,7 +68,7 @@ describe('the assistant page covers the registered skills (#2329)', () => {
       for (const skill of SKILLS) {
         const text = sections.get(String(skill.label)) ?? '';
         for (const tool of ((skill.tools ?? []) as string[]).filter((t) => t.startsWith('action_'))) {
-          const action = ACTIONS.find((a) => `action_${a.name}` === tool);
+          const action = ACTIONS.find((a) => actionToolName({ name: a.name, objectName: a.objectName }) === tool);
           if (!action) throw new Error(`${skill.name} declares ${tool}, which no registered action answers`);
           if (!text.includes(`**${L.actionLabel(action)}**`)) missing.push(`${skill.label} → **${L.actionLabel(action)}**`);
         }

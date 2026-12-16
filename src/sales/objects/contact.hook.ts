@@ -107,10 +107,20 @@ const contactHook: Hook = {
     const { event, input } = ctx;
     const api = ctx.api as HookApi | undefined;
 
+    // Canonical email, on every insert and update that carries one: trimmed and
+    // lower-cased, the lead hook's form. Email is optional since #2683, and a
+    // blank address is no address, so one that trims to nothing is stored as
+    // NULL. The platform nulls exactly `''` and nothing else: without the trim a
+    // whitespace-only address was stored verbatim and a second one was refused
+    // as a duplicate. `input.email` is absent on a partial update and stays so.
+    if ((event === 'beforeInsert' || event === 'beforeUpdate') && typeof input.email === 'string') {
+      const canonical = input.email.trim().toLowerCase();
+      input.email = canonical === '' ? null : canonical;
+    }
+
     if ((event === 'beforeInsert' || event === 'beforeUpdate') && api) {
-      const email = typeof input.email === 'string' ? input.email.toLowerCase() : '';
+      const email = typeof input.email === 'string' ? input.email : '';
       if (email) {
-        input.email = email;
         // Scope the guard to the organization the write belongs to, so it is
         // exactly as strict as the `(organization_id, email)` index it fires
         // ahead of — no stricter. An unresolvable organization on a SYSTEM

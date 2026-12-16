@@ -206,7 +206,10 @@ file. *Website* must be a full URL (`https://…`) or the row is rejected.
 `Mailing State` · `Mailing Postal Code` · `Mailing Country` ·
 `Lead Source` · `Contact Owner Email` · `Description`
 
-*First Name*, *Last Name*, *Email* and *Account Name* are required.
+*Account Name* and at least one of *First Name* and *Last Name* are required; either one
+can hold the whole name. *Email* is optional, but it is
+what a row is matched on: a row without one always creates a new contact, so
+re-running the file creates that row again.
 
 ### Leads (`crm_lead_import`)
 
@@ -215,7 +218,7 @@ file. *Website* must be a full URL (`https://…`) or the row is rejected.
 `Disqualification Reason` · `Need Type` · `Estimated Amount` · `Lead Source` ·
 `Annual Revenue` · `Employees` · `Lead Owner Email` · `Description`
 
-*First Name*, *Last Name*, *Company* and *Email* are required. Leave *Lead Status*
+*Company*, *Email* and at least one of *First Name* and *Last Name* are required. Leave *Lead Status*
 blank and the lead lands as **New**. Two statuses need a second cell on the same
 row, because the lead itself asks for it:
 

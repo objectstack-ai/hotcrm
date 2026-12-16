@@ -52,7 +52,7 @@ HotCRM 內建八項核心技能：
 | **輸入** | 一條線索記錄——技能在任何 `crm_lead` 上啟用 |
 | **讀取** | 線索本身（先 `describe_object` 讀 `crm_lead`，再 `get_record`）和它的相關活動歷史（`query_records`）。不讀行銷活動參與，也不讀匹配的客戶歷史：技能指令裡沒有這兩步 |
 | **輸出** | 0–100 的 BANT 評分、每個維度一行理由（點名它讀到的欄位或活動），以及唯一一條建議的下一步，並引用線索 ID。它不返回熱門/溫熱/冷淡評級，也不返回建議狀態 |
-| **寫入** | 它自己不寫——兩個結果都是它呼叫的真實動作。評分 ≥ 70 且你同意時呼叫 **轉化線索**（`action_convert_lead`），其流程建立客戶、聯絡人和可選的商機，並把線索標記為 `is_converted` / `status: converted`；否則呼叫 **安排跟進**（`action_schedule_followup`），其流程新建一條 `crm_task` 並回填線索的下次跟進日期。兩者都不會寫 `rating`——那是由人設定的 1–5 星 **線索評分** |
+| **寫入** | 它自己不寫——兩個結果都是它呼叫的真實動作。評分 ≥ 70 且你同意時呼叫 **轉化線索**（`action_crm_lead__convert_lead`），其流程建立客戶、聯絡人和可選的商機，並把線索標記為 `is_converted` / `status: converted`；否則呼叫 **安排跟進**（`action_crm_lead__schedule_followup`），其流程新建一條 `crm_task` 並回填線索的下次跟進日期。兩者都不會寫 `rating`——那是由人設定的 1–5 星 **線索評分** |
 | **知識庫** | 無。沒有取知識的步驟——也不存在一個叫*銷售知識*的庫讓它去取（參見 [知識庫](/zh-Hant/docs/ai-copilot/knowledge-bases)） |
 
 ### ✍️ 郵件撰寫
