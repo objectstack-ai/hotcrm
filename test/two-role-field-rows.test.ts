@@ -2,8 +2,8 @@
 
 import { describe, it, expect, beforeAll } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
-import { hotcrmStack, signUpPerson, systemInsert, type Person } from './helpers/verify-stack';
-import { PSA_BILLING_FIELDS, PSA_COST_FIELDS } from '../src/sales/profiles/_psa-grants';
+import { hotcrmStack, signUpPerson, systemInsert, systemUpdate, type Person } from './helpers/verify-stack';
+import { PSA_BILLED_ON_FIELDS, PSA_BILLING_FIELDS, PSA_COST_FIELDS } from '../src/sales/profiles/_psa-grants';
 
 type Rec = Record<string, any>;
 
@@ -36,6 +36,8 @@ let k = 0;
 /** One timesheet with one entry, so the time-entry and timesheet cost fields have a row to read. */
 let sheet: Rec;
 let entry: Rec;
+/** The consultant who booked `entry`: the control group for Billed On (hotcrm#2941). */
+let consultant: Person;
 
 const COST = Object.keys(PSA_COST_FIELDS);
 const byObject = (object: string): string[] =>
@@ -68,7 +70,7 @@ beforeAll(async () => {
   admin = await verify.signIn();
   // A consultant staffed at a rate, who books one day: the shape
   // `test/psa-approvals-composition.test.ts` builds.
-  const consultant = await signUpPerson(verify, 'consultant@two-role-field-rows.test', {
+  consultant = await signUpPerson(verify, 'consultant@two-role-field-rows.test', {
     name: 'Rows Consultant', positions: ['crm_project_member'], permissionSets: ['project_member'],
   });
   const [account] = await verify.rows('crm_account', {});
@@ -135,6 +137,71 @@ describe.each([
 // project: its record reach is the `project_finance_edit_*` share to the
 // position that distributes the set (`src/psa/sharing/project.sharing.ts`),
 // so its holder sits in that position.
+// Billed On on the time entry and the expense (hotcrm#2941, ruled A, comment
+// 7763928438): `project_member` hides which payment plan step a row was billed
+// on, so the three sets that read the billing block carry a row for each of
+// the two fields too. The control group is the consultant alone, who must
+// still read neither. Each row is stamped as Prepare Billing stamps it, as the
+// system, so the field holds a value to read or to withhold.
+describe('Billed On on the time entry and the expense', () => {
+  let step: Rec;
+  const BILLED_ON = 'crm_billing_milestone';
+  const stamp = async (object: string, id: string): Promise<void> => {
+    await systemUpdate(verify, object, { id, [BILLED_ON]: step.id });
+    expect((await verify.rows(object, { id }))[0]![BILLED_ON], `fixture: ${object} ${id} is billed`).toBe(step.id);
+  };
+  /** An approved billable expense of `owner`'s on `projectId`, already billed. */
+  const billedExpense = (ownerId: string, projectId: string): Promise<Rec> => systemInsert(verify, 'crm_expense', {
+    name: `Billed On expense ${++k}`, owner_id: ownerId, crm_project: projectId, expense_date: '2026-11-03',
+    category: 'travel', amount: 120, is_billable: true, status: 'approved', [BILLED_ON]: step.id,
+  });
+  let consultantExpense: Rec;
+
+  beforeAll(async () => {
+    step = await firstRow('crm_billing_milestone');
+    await stamp('crm_time_entry', String(entry.id));
+    consultantExpense = await billedExpense(consultant.id, String(sheet.crm_project));
+    expect(consultantExpense[BILLED_ON], 'fixture: the expense is billed').toBe(step.id);
+  });
+
+  it('the two fields are the rows the sets carry', () => {
+    expect(Object.keys(PSA_BILLED_ON_FIELDS).sort()).toEqual([`crm_expense.${BILLED_ON}`, `crm_time_entry.${BILLED_ON}`]);
+  });
+
+  it('a project member alone reads neither (the control group)', async () => {
+    for (const [object, id] of [['crm_time_entry', entry.id], ['crm_expense', consultantExpense.id]] as const) {
+      const record = await served(consultant, object, String(id));
+      expect(record, `the consultant reads their own ${object}`).toHaveProperty('id', id);
+      expect(record, `the consultant reads no ${object}.${BILLED_ON}`).not.toHaveProperty(BILLED_ON);
+    }
+  });
+
+  it.each([
+    ['finance_controller', 'project_member'],
+    ['system_admin', 'project_member'],
+    ['project_manager', 'project_member'],
+  ])('%s + %s reads both', async (lead, partner) => {
+    const person = await holder([lead, partner]);
+    let rows: Array<[string, string]>;
+    if (lead === 'project_manager') {
+      // A project manager reads the timesheets and expenses they own, so the
+      // billed rows are theirs, on a project they create.
+      const [account] = await verify.rows('crm_account', {});
+      const project = await verify.hooks.run('crm_project', 'insert', { name: `Billed On ${++k}`, crm_account: account!.id, kind: 'delivery' }, { as: person.token });
+      const own = await systemInsert(verify, 'crm_timesheet', { owner_id: person.id, crm_project: project.id, period_start: '2026-11-02', period_end: '2026-11-08' });
+      const hours = await systemInsert(verify, 'crm_time_entry', { crm_timesheet: own.id, entry_date: '2026-11-02', hours: 4, is_billable: true });
+      await stamp('crm_time_entry', String(hours.id));
+      const spent = await billedExpense(person.id, String(project.id));
+      rows = [['crm_time_entry', String(hours.id)], ['crm_expense', String(spent.id)]];
+    } else {
+      rows = [['crm_time_entry', String(entry.id)], ['crm_expense', String(consultantExpense.id)]];
+    }
+    for (const [object, id] of rows) {
+      expect(await served(person, object, id), `${lead} + ${partner} reads ${object}.${BILLED_ON}`).toHaveProperty(BILLED_ON, step.id);
+    }
+  });
+});
+
 describe.each([
   ['system_admin', []],
   ['finance_controller', ['crm_finance_controller']],

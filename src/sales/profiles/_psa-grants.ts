@@ -104,3 +104,18 @@ export const PSA_BILLING_FIELDS = {
   'crm_project.billed_amount':           BILLING_READ,
   'crm_project.unbilled_amount':         BILLING_READ,
 };
+
+/**
+ * Billed On, as field rows (hotcrm#2941): which payment plan step an entry's
+ * hours and an expense were billed on (hotcrm#2621, step 3a), the two fields
+ * `project_member` hides. Ruled A on hotcrm#2941 (comment 7763928438): the
+ * same three sets as the billing block above carry them, for the same reason,
+ * so a person who holds one of them beside `project_member` reads where each
+ * billed row went as well as the project's Billed total. Both are `readonly`
+ * stamps Prepare Billing writes as the system, so the rows read only. Kept
+ * apart from `PSA_BILLING_FIELDS`, which is the project's own block.
+ */
+export const PSA_BILLED_ON_FIELDS = {
+  'crm_time_entry.crm_billing_milestone': BILLING_READ,
+  'crm_expense.crm_billing_milestone':    BILLING_READ,
+};

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { O2C_ACCOUNT_FIGURE_FIELDS } from './_o2c-figures';
-import { PSA_BILLING_FIELDS, PSA_COST_FIELDS } from './_psa-grants';
+import { PSA_BILLED_ON_FIELDS, PSA_BILLING_FIELDS, PSA_COST_FIELDS } from './_psa-grants';
 import { privateOpportunityPolicy } from './_private-opportunity';
 import { EXPENSE_OWN_READ_ALL, EXPENSE_REPORT_OWN_READ_ALL, EXPENSE_REQUEST_LINE_EDIT, EXPENSE_STANDARD_KEEP } from './_expense-grants';
 import { PRE_DISCOUNT_AMOUNT_FIELDS } from './_pre-discount-amount';
@@ -77,6 +77,8 @@ export const FinanceControllerProfile = {
     ...PSA_COST_FIELDS,
     // The project's billing block, under the same two-role rule (hotcrm#2622).
     ...PSA_BILLING_FIELDS,
+    // Billed On on the time entry and the expense, the same rule (hotcrm#2941).
+    ...PSA_BILLED_ON_FIELDS,
     // A deal's line total, which this set reads as Amount already (hotcrm#2952).
     ...PRE_DISCOUNT_AMOUNT_FIELDS,
   },

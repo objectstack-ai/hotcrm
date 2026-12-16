@@ -1,7 +1,7 @@
 // Copyright (c) 2025 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { O2C_ACCOUNT_FIGURE_FIELDS } from './_o2c-figures';
-import { PSA_BILLING_FIELDS, PSA_COST_FIELDS } from './_psa-grants';
+import { PSA_BILLED_ON_FIELDS, PSA_BILLING_FIELDS, PSA_COST_FIELDS } from './_psa-grants';
 
 /**
  * System Administrator Profile
@@ -96,6 +96,8 @@ export const SystemAdminProfile = {
     ...PSA_COST_FIELDS,
     // The project's billing block, under the same two-role rule (hotcrm#2622).
     ...PSA_BILLING_FIELDS,
+    // Billed On on the time entry and the expense, the same rule (hotcrm#2941).
+    ...PSA_BILLED_ON_FIELDS,
     'crm_case.internal_notes': { readable: true, editable: true },
   },
   systemPermissions: [
