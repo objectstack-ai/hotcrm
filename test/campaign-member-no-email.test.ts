@@ -16,8 +16,11 @@ type Rec = Record<string, any>;
  *
  *   - **Add to Campaign** (row menu, selection toolbar) adds it, as a member
  *     at *Sent*: the marketer picked that row;
- *   - **New** on a campaign's Campaign Members list, an import and the API
- *     (all one `POST /api/v1/data/crm_campaign_member`) accept it;
+ *   - **New** on a campaign's Campaign Members list and the API accept it:
+ *     both send `POST /api/v1/data/crm_campaign_member`, driven once below.
+ *     An import writes through the same object gate
+ *     (`campaign_member_enrollment_gate`), which reads no email; it is not
+ *     driven here;
  *   - **Enroll Members** leaves it out and counts it as skipped: "has an
  *     email" is a criterion of that screen's segment query, like
  *     `is_converted`, not a rule of every door.
@@ -92,7 +95,7 @@ describe('a contact with no email address on a campaign (ruled on #3006, letter 
     expect(rows[0]!.status).toBe('sent');
   });
 
-  it('a direct create (New on the members list, an import, the API) is accepted', async () => {
+  it('a direct create (the POST that New on the members list and the API send) is accepted', async () => {
     const campaign = await campaignOf();
     const contact = await noEmailContact();
 

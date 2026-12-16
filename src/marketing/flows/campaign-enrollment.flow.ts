@@ -29,11 +29,15 @@ type Flow = Automation.Flow;
  * Already-enrolled people are skipped, so re-running the action tops up rather
  * than duplicating.
  *
- * "Has an email" and "not converted" are criteria of this segment screen, not
- * rules of every way onto a campaign (ruled on #3006, letter C): Add to
- * Campaign, New, an import and the API add a contact with no email address.
- * Only the opt-out and the open-campaign checks hold at every door, in
- * `campaign-member-enroll.flow.ts` and its object-side twin (#2336, #2344).
+ * "Has an email" is a criterion of this segment screen, not a rule of every
+ * way onto a campaign (ruled on #3006, letter C): Add to Campaign, New, an
+ * import and the API add a contact with no email address. "Not converted" is
+ * likewise held by this screen only: Add to Campaign and a direct create add
+ * a converted lead today. Three rules hold at every door: the campaign is
+ * open and the person has not opted out (`campaign-member-enroll.flow.ts` and
+ * its object-side twin, #2336, #2344), and one membership per person
+ * (`campaign_member_unique` in `campaign_member.hook.ts` and the object's
+ * unique indexes, #2498).
  *
  * ⛔ This flow does NOT write the campaign metric rollups (`num_sent` etc.) —
  * the campaign metric hooks own them and refresh on every membership change. A
