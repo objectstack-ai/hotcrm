@@ -6,28 +6,23 @@ import { hotcrmStack, signUpPerson, systemUpdate, type Person } from './helpers/
 
 /**
  * An administrator deletes a Submitted expense report, then restores it from
- * the recycle bin (hotcrm#2797). Measured on `@objectstack/*` 19.0.0-next.6.
+ * the recycle bin (hotcrm#2797, ruling C). Measured on `@objectstack/*` 19.0.0.
  *
- * ⚠️ THIS PINS TODAY'S BROKEN BEHAVIOUR. The fix flips it; the flip trigger is
- * card hotcrm#2797. The fix itself (refuse the restore, restore as Draft, or
- * something else) is the maintainer's choice, and is not made here.
+ * A restore writes the snapshotted row back with no hook and no approval
+ * (ADR-0148 D2: "never a create"; flow enrollments are not restored), and the
+ * spec's `HookEvent` names no restore. So the app acts at delete time:
+ *   - The report's `beforeDelete` hook moves the report back to Draft, as the
+ *     platform, before it is deleted. The pending-approval lock lets a system
+ *     write through, the report's expenses follow it to Draft, and the bin's
+ *     snapshot is read after the hook, so the bin holds a Draft.
+ *   - The hook does not unlink the expenses: the platform clears the lookup
+ *     and records it in the entry, so the restore links back every expense
+ *     nobody has put on another report, and re-totals the report.
+ *   - The approval the delete cancelled stays cancelled (ADR-0019 amendment);
+ *     a Draft needs none, and is sent again from the report.
  *
- * What happens today:
- *   - The delete is allowed for an administrator (hotcrm#2761). The report's
- *     `beforeDelete` hook frees its expenses and sends them back to Draft, and
- *     the approval request is cancelled with `cancel_reason: record_deleted`.
- *   - The report goes to the recycle bin. The bin's snapshot is taken after
- *     the hook ran, so it holds the report with no expenses and a 0 total, and
- *     no cleared reference to re-link.
- *   - The restore (`POST /data/crm_expense_report/recycle-bin/:entryId/restore`)
- *     writes the row back at the driver, "no insert hook run" (the platform's
- *     `ObjectQL.restore` docblock). No hook event exists for a restore: the
- *     spec's `HookEvent` is before/after Find, Insert, Update, Delete only,
- *     and the record-change flow trigger rides those same hooks. So nothing in
- *     this app sees the restore.
- *   - The restored report reads Submitted, holds no expenses, totals 0, and
- *     its only approval request stays cancelled: nobody is asked to decide it.
- *     The approver's sharing-rule grant comes back with it.
+ * Before the fix the restored report read Submitted, at 0, with no expenses
+ * and no live approval: nobody was asked to decide it.
  */
 
 type Rec = Record<string, any>;
@@ -53,7 +48,7 @@ const report = async (id: string): Promise<Rec | undefined> => (await verify.row
 const requests = (id: string): Promise<Rec[]> => verify.rows('sys_approval_request', { record_id: id });
 
 describe('restoring an administrator-deleted Submitted expense report (hotcrm#2797)', () => {
-  it('BROKEN TODAY, flips with hotcrm#2797: the restored report reads Submitted, with no expenses and no live approval', async () => {
+  it('comes back as a Draft, with the expenses nobody moved linked back', async () => {
     const taxis: Rec[] = [];
     for (const [i, amount] of [40, 25].entries()) {
       taxis.push((await verify.hooks.run('crm_expense', 'insert', {
@@ -61,6 +56,7 @@ describe('restoring an administrator-deleted Submitted expense report (hotcrm#27
       }, { as: spender.token })) as Rec);
     }
     const ids = taxis.map((t) => String(t.id));
+    const [moved, stayed] = ids as [string, string];
     const submitted = (await verify.actions.run('crm_expense', 'submit_for_reimbursement', {
       as: spender.token, params: { _selectedIds: ids },
     })) as Rec;
@@ -78,21 +74,27 @@ describe('restoring an administrator-deleted Submitted expense report (hotcrm#27
     expect(await report(reportId)).toBeUndefined();
     for (const id of ids) expect(await expense(id), 'freed and back to Draft').toMatchObject({ crm_expense_report: null, status: 'draft' });
     expect((await requests(reportId)).map((r) => [r.status, r.cancel_reason])).toEqual([['cancelled', 'record_deleted']]);
+    const [entry] = await verify.rows('sys_recycle_bin', { id: entryId });
+    const snapshot = (typeof entry!.snapshot === 'string' ? JSON.parse(entry!.snapshot) : entry!.snapshot) as Rec;
+    expect(snapshot.rows[0].values.status, 'the bin holds a Draft').toBe('draft');
 
-    // The administrator restores it from the recycle bin.
-    const writes = await verify.observeWrites(async () => {
-      const restored = await verify.apiAs(admin, 'POST', `/data/crm_expense_report/recycle-bin/${entryId}/restore`);
-      const body = (await restored.json()) as Rec;
-      expect(restored.status, JSON.stringify(body)).toBe(200);
-      expect(body.data).toMatchObject({ recordId: reportId, relinked: 0 });
-    });
-    expect(writes.some((w) => w.object === 'crm_expense'), 'the restore writes no expense: nothing in the app hears it').toBe(false);
+    // Meanwhile the spender sends one of the freed expenses on a new report.
+    const resent = (await verify.actions.run('crm_expense', 'submit_for_reimbursement', {
+      as: spender.token, params: { _selectedIds: [moved] },
+    })) as Rec;
+    const newReportId = (resent.reports as string[])[0]!;
+    expect(newReportId).not.toBe(reportId);
 
-    // BROKEN TODAY (hotcrm#2797): Submitted, with nothing on it, and nobody asked to decide it.
-    expect(await report(reportId), 'the restored report still reads Submitted, at 0').toMatchObject({ status: 'submitted', total_amount: 0 });
-    expect(await verify.rows('crm_expense', { crm_expense_report: reportId }), 'it holds no expenses').toHaveLength(0);
-    for (const id of ids) expect(await expense(id), 'its old expenses stay free Drafts').toMatchObject({ crm_expense_report: null, status: 'draft' });
-    expect((await requests(reportId)).map((r) => [r.status, r.cancel_reason]), 'its only approval stays cancelled: no live approval')
+    // The administrator restores the deleted report from the recycle bin.
+    const restored = await verify.apiAs(admin, 'POST', `/data/crm_expense_report/recycle-bin/${entryId}/restore`);
+    const body = (await restored.json()) as Rec;
+    expect(restored.status, JSON.stringify(body)).toBe(200);
+    expect(body.data, 'only the expense nobody moved is linked back').toMatchObject({ recordId: reportId, relinked: 1 });
+
+    expect(await report(reportId), 'a Draft, totalling what it holds').toMatchObject({ status: 'draft', total_amount: 25 });
+    expect((await verify.rows('crm_expense', { crm_expense_report: reportId })).map((e) => [e.id, e.status])).toEqual([[stayed, 'draft']]);
+    expect(await expense(moved), 'the moved expense stays on its new report').toMatchObject({ crm_expense_report: newReportId, status: 'submitted' });
+    expect((await requests(reportId)).map((r) => [r.status, r.cancel_reason]), 'the cancelled approval stays cancelled')
       .toEqual([['cancelled', 'record_deleted']]);
   });
 });
