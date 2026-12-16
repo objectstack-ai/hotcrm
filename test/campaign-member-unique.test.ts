@@ -227,6 +227,17 @@ describe('the refusal names a lead as its stored full name reads (#3008)', () =>
     const { error, campaign } = await refusalFor(lead);
     expect(error).toBe(EN(shown, campaign));
   });
+
+  // Tells "reads the stored `full_name`" from "composes the parts": a stored
+  // name the parts cannot compose, written beneath the engine as `unfill` does.
+  it('the refusal carries the stored full name as stored, not one composed from the parts', async () => {
+    const lead = await namedLead('伟', '张');
+    const ql = verify.kernel.getService<Rec>('objectql');
+    await ql.getDriverForObject('crm_lead').update('crm_lead', String(lead.id), { full_name: 'STORED-张伟-NAME' });
+    expect((await verify.rows('crm_lead', { id: lead.id }))[0]!.full_name).toBe('STORED-张伟-NAME');
+    const { error, campaign } = await refusalFor(lead);
+    expect(error).toBe(EN('STORED-张伟-NAME', campaign));
+  });
 });
 
 describe('the backstop and the catalogue', () => {
