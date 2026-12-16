@@ -34,8 +34,9 @@ finance invoices and collects them there.
 
 - **Approved to Bill**: approved billable hours at their bill rate, plus
   approved billable expenses.
-- **Billed**: the part of it Prepare Billing has put on a payment plan
-  (**Billed Labor** and **Billed Expenses**).
+- **Billed**: the part of it Prepare Billing has taken, at the amounts it
+  billed (**Billed Labor** and **Billed Expenses**). It is not what the payment
+  plans hold now: a payment plan lowered or edited later does not change it.
 - **Not Yet Billed**: Approved to Bill minus Billed, which is what the next run
   can take. The two always add up to Approved to Bill.
 - **Billed is not invoiced.** Billed says the work is on a payment plan; finance raises the invoice on the payment plan, and the order's and the account's **Invoiced** and **Uninvoiced** count invoices.

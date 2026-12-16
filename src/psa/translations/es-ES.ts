@@ -794,7 +794,7 @@ export const esES: TranslationData = {
         hours_by_week: { title: 'Horas aprobadas por semana', description: 'Horas en partes de horas aprobados, y la parte facturable' },
         billable_share_by_person: { title: 'Parte facturable por persona', description: 'Horas aprobadas por persona y la parte facturada a clientes' },
         approved_to_bill: { title: 'Aprobado para facturar', description: 'Horas y gastos facturables aprobados, todos los proyectos' },
-        billed: { title: 'Pasado a cobro', description: 'Puesto en pasos del plan de cobro por Preparar facturación' },
+        billed: { title: 'Pasado a cobro', description: 'Trabajo tomado por Preparar facturación; no lo que tienen ahora los planes de cobro' },
         not_yet_billed: { title: 'Pendiente de pasar a cobro', description: 'Aprobado para facturar menos Pasado a cobro: lo que las próximas ejecuciones de Preparar facturación pueden tomar' },
         billing_by_project: { title: 'Paso a cobro por proyecto', description: 'Aprobado para facturar, Pasado a cobro y Pendiente de pasar a cobro de cada proyecto con algo pendiente, primero lo que más queda' },
       },

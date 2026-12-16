@@ -794,7 +794,7 @@ export const jaJP: TranslationData = {
         hours_by_week: { title: '週別の承認済み工数', description: '承認済みタイムシートの工数と、そのうち請求可能な分' },
         billable_share_by_person: { title: '担当者別の請求可能割合', description: '担当者ごとの承認済み工数と顧客に請求する割合' },
         approved_to_bill: { title: '請求承認済み', description: 'すべてのプロジェクトの承認済み請求対象工数と経費' },
-        billed: { title: '請求計上済み', description: '「請求を準備」で支払計画のステップに載せた額' },
+        billed: { title: '請求計上済み', description: '「請求を準備」が取り込んだ作業。支払計画の現在の金額ではありません' },
         not_yet_billed: { title: '請求未計上', description: '請求承認済みから請求計上済みを引いた額。今後の請求で取り込める部分' },
         billing_by_project: { title: 'プロジェクト別の請求計上', description: '請求未計上が残るプロジェクトごとの請求承認済み・請求計上済み・請求未計上。請求未計上の多い順' },
       },

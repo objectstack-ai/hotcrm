@@ -794,7 +794,7 @@ export const zhCN: TranslationData = {
         hours_by_week: { title: '每周已批准工时', description: '已批准工时单上的工时，以及其中可计费的部分' },
         billable_share_by_person: { title: '各人员可计费占比', description: '每人的已批准工时及其中向客户计费的比例' },
         approved_to_bill: { title: '已批准待开票', description: '所有项目已批准的可计费工时和费用' },
-        billed: { title: '已出账', description: '已由“准备开票”挂到回款计划上' },
+        billed: { title: '已出账', description: '已被“准备开票”带走的工作，不是回款计划现在的金额' },
         not_yet_billed: { title: '未出账', description: '已批准待开票减已出账：后续准备开票可以带走的部分' },
         billing_by_project: { title: '各项目出账情况', description: '还有未出账内容的每个项目的已批准待开票、已出账和未出账，未出账最多的在前' },
       },

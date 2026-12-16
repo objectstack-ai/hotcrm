@@ -662,7 +662,7 @@ export const en: TranslationData = {
         hours_by_week: { title: 'Approved Hours by Week', description: 'Hours on approved timesheets, and the billable part of them' },
         billable_share_by_person: { title: 'Billable Share by Person', description: 'Approved hours per person and the share billed to customers' },
         approved_to_bill: { title: 'Approved to Bill', description: 'Approved billable time and expenses, every project' },
-        billed: { title: 'Billed', description: 'Put on payment plan steps by Prepare Billing' },
+        billed: { title: 'Billed', description: 'Work taken by Prepare Billing; not what the payment plans hold now' },
         not_yet_billed: { title: 'Not Yet Billed', description: 'Approved to Bill minus Billed: what the next billing runs can take' },
         billing_by_project: { title: 'Billing by Project', description: 'Approved to Bill, Billed and Not Yet Billed per project with something left to bill, the most first' },
       },

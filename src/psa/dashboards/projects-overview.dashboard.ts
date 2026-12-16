@@ -184,7 +184,7 @@ export const ProjectsOverviewDashboard: Dashboard = {
     {
       id: 'billed',
       title: 'Billed',
-      description: 'Put on payment plan steps by Prepare Billing',
+      description: 'Work taken by Prepare Billing; not what the payment plans hold now',
       type: 'metric',
       colorVariant: 'blue',
       dataset: 'project_financials', values: ['billed_sum'],
