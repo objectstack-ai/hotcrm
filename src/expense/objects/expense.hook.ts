@@ -29,15 +29,18 @@ import type { HookApi } from '../../sales/objects/_hook-api';
  * **Nobody is exempt, administrators included** (hotcrm#2977). An
  * administrator's repair is the whole report, as ruled on hotcrm#2761: they
  * may delete a report waiting for approval or rejected, which frees its
- * expenses back to Draft (`./expense_report.hook.ts` writes that release as
- * the platform, so this hook does not judge it); an approved or paid report
- * is deleted by nobody. Changing or deleting one expense on a sent report
+ * expenses back to Draft. `./expense_report.hook.ts` first moves the report
+ * to Draft as the platform, and its expenses follow it (hotcrm#2797); the
+ * platform's clear of the report reference then runs as the deleting
+ * person, and this hook passes it only because the report is already Draft.
+ * An approved or paid report is deleted by nobody. Changing or deleting one expense on a sent report
  * would change what the approver decides or what was paid back, and could
  * leave a report waiting for approval with nothing on it.
  *
  * Judged on a person's write; the report's approval, Submit for
- * Reimbursement, the release on a report's delete and an import write as the
- * platform, and pass.
+ * Reimbursement, the report's return to Draft on its delete and an import
+ * write as the platform, and pass. The reference clear on a report's delete
+ * is the deleting person's write, judged here against a report already Draft.
  */
 const expenseLineLock: Hook = {
   name: 'expense_line_lock',

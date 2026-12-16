@@ -153,6 +153,9 @@ const expenseReportRules: Hook = {
       // The expenses are not unlinked here: the platform clears the lookup
       // when the report goes and records it in the recycle-bin entry, so a
       // restore links back every expense nobody has put on another report.
+      // That clear runs as the deleting person, after this hook, and
+      // `expense_line_lock` passes it only for a report already Draft: so
+      // the Draft write must come before the delete's clear.
       if (was === 'submitted' || was === 'rejected') {
         await api.object('crm_expense_report').update({ id, status: 'draft' }, { where: { id } });
       }
