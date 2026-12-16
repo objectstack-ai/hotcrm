@@ -235,7 +235,7 @@ describe('the sentences the hooks write name the person the same way', () => {
     const copies: Record<string, number> = {
       'src/sales/objects/lead.hook.ts': 3,
       'src/sales/objects/contact.hook.ts': 2,
-      'src/marketing/objects/campaign_member.hook.ts': 1,
+      'src/marketing/objects/campaign_member.hook.ts': 2,
     };
     for (const [file, count] of Object.entries(copies)) {
       const source = readFileSync(resolve(__dirname, '..', file), 'utf8');

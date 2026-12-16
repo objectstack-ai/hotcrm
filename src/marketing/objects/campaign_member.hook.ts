@@ -569,7 +569,7 @@ const campaignMemberUnique: Hook = {
       } else {
         const [given, family] = [lead?.first_name, lead?.last_name]
           .map((part) => (typeof part === 'string' ? part.trim() : ''));
-        person = (/^[぀-ヿ㐀-䶿一-鿿豈-﫿가-힯]/.test(family)
+        person = (/^[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uac00-\ud7af]/.test(family)
           ? `${family}${given}`
           : [given, family].filter(Boolean).join(' ')) || 'This lead';
       }
