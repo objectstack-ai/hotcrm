@@ -122,12 +122,19 @@ export const KnowledgeArticle = ObjectSchema.create({
 
   // `content` leads (#2369 row 7): the record page draws the groups in this
   // order, and a reader opens an article for its body, not its metadata.
+  // `content` holds the body alone (#3012): the originating case is metadata
+  // about the article, so it sits in `basic` with the other facts about it.
   fieldGroups: [
     { key: 'content',   label: 'Content',             icon: 'file-text' },
     { key: 'basic',     label: 'Article Information', icon: 'info' },
     { key: 'taxonomy',  label: 'Categorization',      icon: 'tag' },
     { key: 'metrics',   label: 'Engagement',          icon: 'activity', collapse: 'collapsed' },
   ],
+
+  // The body is a record-page tab of its own (#3012). Once objectstack#41400
+  // ships, a long-text field no longer becomes a tab by itself; only the groups
+  // named here do. The tab takes its title and icon from the `content` group.
+  fieldTabs: [{ key: 'content', groups: ['content'] }],
 
   fields: {
     // Platform ownership anchor — canonical note in `account.object.ts` (#548).
@@ -242,7 +249,7 @@ export const KnowledgeArticle = ObjectSchema.create({
     related_to_case: Field.lookup('crm_case', {
       label: 'Originating Case',
       description: 'Case this article was authored from (optional).',
-      group: 'content',
+      group: 'basic',
       relatedListColumns: ['article_number', 'title', 'category', 'status', 'audience'],
     }),
 
