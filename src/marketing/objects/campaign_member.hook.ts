@@ -554,10 +554,25 @@ const campaignMemberUnique: Hook = {
 
     let person = '';
     if (leadId) {
-      const lead = await api.object('crm_lead').findOne({ where: { id: leadId }, fields: ['id', 'first_name', 'last_name'] });
-      const first = typeof lead?.first_name === 'string' ? lead.first_name : '';
-      const last = typeof lead?.last_name === 'string' ? lead.last_name : '';
-      person = `${first} ${last}`.trim() || 'This lead';
+      // The lead as its stored `full_name` names it, as the contact below
+      // (#3008: composing `first last` here wrote 「伟 张」 for 张伟). A row
+      // saved before #2703 and not yet filled holds it NULL; that row falls
+      // back to the parts in the order of `personNameSource`
+      // (`src/sales/objects/_person-name.ts`), written out because a lowered
+      // body cannot import it — a CJK family name first, with no space;
+      // `test/person-name-order.test.ts` holds this literal equal to it.
+      const lead = await api.object('crm_lead').findOne({
+        where: { id: leadId }, fields: ['id', 'full_name', 'first_name', 'last_name'],
+      });
+      if (typeof lead?.full_name === 'string' && lead.full_name !== '') {
+        person = lead.full_name;
+      } else {
+        const [given, family] = [lead?.first_name, lead?.last_name]
+          .map((part) => (typeof part === 'string' ? part.trim() : ''));
+        person = (/^[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uac00-\ud7af]/.test(family)
+          ? `${family}${given}`
+          : [given, family].filter(Boolean).join(' ')) || 'This lead';
+      }
     } else {
       const contact = await api.object('crm_contact').findOne({ where: { id: contactId }, fields: ['id', 'full_name'] });
       person = typeof contact?.full_name === 'string' && contact.full_name !== '' ? contact.full_name : 'This contact';
