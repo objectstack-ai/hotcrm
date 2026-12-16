@@ -42,8 +42,8 @@ and hours across every project you can read.
 - **Every project counts**, whatever its status: a Completed or Closed project
   may still have time left to bill.
 - **Approved to Bill**, **Billed** and **Not Yet Billed** are the project
-  record's own figures added up: Billed is what Prepare Billing has put on
-  payment plans, and Not Yet Billed is Approved to Bill minus Billed.
+  record's own figures added up: Billed is the work Prepare Billing has
+  taken, not what the payment plans hold now, and Not Yet Billed is Approved to Bill minus Billed.
   **Billing by Project** is the list to bill from: the projects with something
   not yet billed, the most first, up to 100.
 - **Invoiced and received are not on the dashboard.** They are recorded on

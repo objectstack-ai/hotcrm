@@ -89,7 +89,7 @@ export const en: TranslationData = {
         billed_expense_amount: { label: 'Billed Expenses' },
         billed_amount: {
           label: 'Billed',
-          help: 'The part of Approved to Bill that Prepare Billing has put on payment plan steps. Invoices and payments are recorded on each step.',
+          help: 'The part of Approved to Bill that Prepare Billing has taken: the billable time and expenses a run billed, at the amounts it billed them. It is not what the payment plans hold now: a payment plan lowered or edited later (as when its order is cancelled after a partial receipt) does not change it. Invoices and payments are recorded on each payment plan.',
         },
         unbilled_amount: {
           label: 'Not Yet Billed',
@@ -662,7 +662,7 @@ export const en: TranslationData = {
         hours_by_week: { title: 'Approved Hours by Week', description: 'Hours on approved timesheets, and the billable part of them' },
         billable_share_by_person: { title: 'Billable Share by Person', description: 'Approved hours per person and the share billed to customers' },
         approved_to_bill: { title: 'Approved to Bill', description: 'Approved billable time and expenses, every project' },
-        billed: { title: 'Billed', description: 'Put on payment plan steps by Prepare Billing' },
+        billed: { title: 'Billed', description: 'Work taken by Prepare Billing; not what the payment plans hold now' },
         not_yet_billed: { title: 'Not Yet Billed', description: 'Approved to Bill minus Billed: what the next billing runs can take' },
         billing_by_project: { title: 'Billing by Project', description: 'Approved to Bill, Billed and Not Yet Billed per project with something left to bill, the most first' },
       },
