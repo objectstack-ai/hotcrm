@@ -307,6 +307,17 @@ export const Invoice = ObjectSchema.create({
 
   enable: {
     apiEnabled: true,
-    apiMethods: ['get', 'list', 'create', 'update', 'delete'],
+    // `bulk` (hotcrm#3002, as on the opportunity, hotcrm#2720): Add on the order
+    // page's Invoices tab links the picked invoices in one atomic `POST
+    // /api/v1/batch`, which the REST layer refuses 405
+    // `OBJECT_API_METHOD_NOT_ALLOWED` on an object without `bulk`; on
+    // ObjectStack 19.0.0 the console hides that Add instead. It also turns on
+    // the tab's multi-select Delete, and opens the per-object batch routes
+    // (`/data/OBJECT/batch`, `createMany`, `updateMany`, `deleteMany`) to API
+    // callers, the door an ERP's batch upsert on `erp_ref` goes through. It
+    // grants nothing: every row in a batch is still written as the caller,
+    // through the same permission set, sharing rule, validation and hook as a
+    // single save.
+    apiMethods: ['get', 'list', 'create', 'update', 'delete', 'bulk'],
   },
 });
