@@ -29,6 +29,12 @@ type Flow = Automation.Flow;
  * Already-enrolled people are skipped, so re-running the action tops up rather
  * than duplicating.
  *
+ * "Has an email" and "not converted" are criteria of this segment screen, not
+ * rules of every way onto a campaign (ruled on #3006, letter C): Add to
+ * Campaign, New, an import and the API add a contact with no email address.
+ * Only the opt-out and the open-campaign checks hold at every door, in
+ * `campaign-member-enroll.flow.ts` and its object-side twin (#2336, #2344).
+ *
  * ⛔ This flow does NOT write the campaign metric rollups (`num_sent` etc.) —
  * the campaign metric hooks own them and refresh on every membership change. A
  * per-run `num_sent = {leadList.length}` overwrite here clobbers prior batches.
@@ -235,6 +241,8 @@ export const CampaignEnrollmentFlow: Flow = {
         filter: {
           status: cel`leadStatus`,
           is_converted: false,
+          // A segment criterion, like `is_converted`, not a rule of every door
+          // (#3006, letter C). A lead's Email is required, so it selects nobody.
           email: { $ne: null },
           // This is email-campaign enrollment — honour the opt-out flag.
           // `campaign_member_optout_sync` populates it: an unsubscribed member
@@ -322,6 +330,8 @@ export const CampaignEnrollmentFlow: Flow = {
         objectName: 'crm_contact',
         filter: {
           department: cel`contactDepartment`,
+          // A criterion of this segment screen only (#3006, letter C): Add to
+          // Campaign and the object's own doors take a contact with no email.
           email: { $ne: null },
           // Same opt-out honour as the lead branch. There is no `is_converted`
           // twin here: a contact IS the converted end state.
