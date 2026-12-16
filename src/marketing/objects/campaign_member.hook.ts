@@ -190,8 +190,8 @@ const campaignMemberEnrollmentGate: Hook = {
         where: { id: leadId }, fields: ['id', 'first_name', 'last_name', 'email_opt_out'],
       });
       if (lead?.email_opt_out === true) {
-        // The lead as `full_name` names it. That field is a formula, which a
-        // lowered body cannot read, so the rule of `personNameSource`
+        // The lead as `full_name` names it. That field was a formula until
+        // #2703, which a lowered body could not read, so the rule of `personNameSource`
         // (`src/sales/objects/_person-name.ts`) is written out: a CJK family
         // name comes first, with no space (#2431, 「张伟」 not 「伟 张」);
         // `test/person-name-order.test.ts` holds this literal equal to it.

@@ -118,10 +118,11 @@ describe('Add to Campaign refuses a person who opted out of email (#2336 D1)', (
     expect(await membersOf(campaign.id)).toHaveLength(0);
   });
 
-  // The flow names the lead by `leadRecord.full_name`, the formula the lead's
-  // own lists show (#2685): composed `first_name last_name`, a lead entered as
-  // 姓「张」名「伟」 was refused as 「伟 张」. The record `get_lead` reads carries
-  // the formula's value, measured here in English and through the zh-CN pack.
+  // The flow names the lead by `leadRecord.full_name`, the name the lead's
+  // own lists show (#2685; stored since #2703): composed `first_name
+  // last_name`, a lead entered as 姓「张」名「伟」 was refused as 「伟 张」. The
+  // record `get_lead` reads carries that value, measured here in English and
+  // through the zh-CN pack.
   it('lead side, a CJK name: the refusal names 「张伟」, in English and in zh-CN', async () => {
     const campaign = await campaignOf('in_progress');
     const lead = await leadOf({ first_name: '伟', last_name: '张', email_opt_out: true });

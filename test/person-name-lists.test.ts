@@ -14,11 +14,10 @@ import stack, { packFor, type AnyRec } from './helpers/composed-stack';
  *   `personNameSource` composes, and carries no separate given or family
  *   column. Split over two columns, the record link hung off the given name
  *   alone, and a Chinese name read 「伟 | 张」 across two cells.
- * - The lead's `full_name` composes the name with the contact's expression. It
- *   stays a formula, computed on read: storing it would leave every existing
- *   lead's name empty on an upgraded tenant, whose install path fills no
- *   stored computed column (objectstack-ai/objectstack#35390). The stored
- *   half waits on that card.
+ * - The lead's `full_name` composes the name with the contact's expression,
+ *   and is stored as the contact's is (#2703): a formula until the managed
+ *   install path filled stored computed columns on existing rows
+ *   (objectstack-ai/objectstack#35390, in 19.0.0).
  *
  * Read off the composed stack: the values `defineView` and `ObjectSchema`
  * parsed and the artifact serves.
@@ -65,13 +64,16 @@ describe('contact and lead lists lead with the full name (#2685)', () => {
   });
 });
 
-describe("the lead's full name is the contact's name rule, computed on read (#2685)", () => {
-  it('crm_lead.full_name is a formula carrying the same expression as crm_contact.full_name', () => {
+describe("the lead's full name is the contact's name rule, stored as the contact's is (#2685, #2703)", () => {
+  it('crm_lead.full_name is the stored shape of crm_contact.full_name, with the same expression', () => {
     const lead = objectNamed('crm_lead').fields.full_name as AnyRec;
     const contact = objectNamed('crm_contact').fields.full_name as AnyRec;
-    // A formula until objectstack-ai/objectstack#35390: a stored column
-    // would read empty on every lead an upgraded tenant already holds.
-    expect(lead.type).toBe('formula');
+    // A formula until #2703: objectstack-ai/objectstack#35390 (in 19.0.0)
+    // fills the existing rows at a managed upgrade, so the column no longer
+    // reads empty on every lead an upgraded tenant already holds.
+    expect({ type: lead.type, readonly: lead.readonly }).toEqual({ type: contact.type, readonly: contact.readonly });
+    expect(lead.type).toBe('text');
+    expect(lead.readonly).toBe(true);
     expect(lead.expression).toEqual(contact.expression);
   });
 });

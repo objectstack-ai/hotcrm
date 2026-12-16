@@ -301,6 +301,11 @@ const leadHook: Hook = {
           // the computed one. Its inputs are frozen here, so that is only a row
           // stored before the title was (the backfill's re-save).
           'display_title',
+          // The stored 姓名 (#2703), computed the same way and frozen the same
+          // way: a lead saved while it was a formula holds NULL until a write
+          // computes it, so on a self-run upgrade the first Description or
+          // Notes edit, or the delete of its contact, carries it.
+          'full_name',
           // Framework-managed / system columns (cf. opportunity.hook.ts).
           'id', 'owner_id', 'created_at', 'updated_at',
           'created_by', 'updated_by', 'space_id', 'organization_id', 'org_id', 'version',
@@ -409,7 +414,7 @@ const leadHook: Hook = {
           // when a field is added, relabelled or dropped without this table.
           const FIELD_LABELS: Record<string, string> = {
             salutation: 'Salutation', first_name: 'First Name', last_name: 'Last Name',
-            full_name: 'Full Name', company: 'Company', company_normalized: 'Company (Normalized)',
+            company: 'Company', company_normalized: 'Company (Normalized)',
             title: 'Job Title', industry: 'Industry', email: 'Email', phone: 'Phone',
             mobile: 'Mobile', website: 'Website', status: 'Lead Status', rating: 'Lead Score',
             lead_source: 'Lead Source', need_type: 'Need Type', estimated_amount: 'Estimated Amount',
