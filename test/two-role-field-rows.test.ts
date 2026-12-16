@@ -137,6 +137,27 @@ describe.each([
 // project: its record reach is the `project_finance_edit_*` share to the
 // position that distributes the set (`src/psa/sharing/project.sharing.ts`),
 // so its holder sits in that position.
+describe.each([
+  ['system_admin', []],
+  ['finance_controller', ['crm_finance_controller']],
+] as const)('%s + project_member edits the project\'s opportunity and order links', (lead, positions) => {
+  it.each(['crm_opportunity', 'crm_sales_order'])('clears %s', async (field) => {
+    const person = await holder([lead, 'project_member'], [...positions]);
+    const [project] = (await verify.rows('crm_project', {})).filter((p) => p.crm_opportunity);
+    expect(project, 'fixture: a seeded project names its opportunity').toBeTruthy();
+    if (field === 'crm_sales_order') {
+      const [order] = await verify.rows('crm_sales_order', {});
+      expect(order, 'fixture: the seed holds an order').toBeTruthy();
+      await verify.hooks.run('crm_project', 'update', { id: project!.id, crm_sales_order: order!.id }, { as: admin });
+    }
+    const before = (await verify.rows('crm_project', { id: project!.id }))[0]![field];
+    expect(before, `fixture: the project names its ${field}`).toBeTruthy();
+    expect(await edits(person, 'crm_project', String(project!.id), field, null) ?? null).toBeNull();
+    // Put the link back, so the next lead's case finds the same seeded project.
+    await verify.hooks.run('crm_project', 'update', { id: project!.id, [field]: before }, { as: admin });
+  });
+});
+
 // Billed On on the time entry and the expense (hotcrm#2941, ruled A, comment
 // 7763928438): `project_member` hides which payment plan step a row was billed
 // on, so the three sets that read the billing block carry a row for each of
@@ -199,27 +220,6 @@ describe('Billed On on the time entry and the expense', () => {
     for (const [object, id] of rows) {
       expect(await served(person, object, id), `${lead} + ${partner} reads ${object}.${BILLED_ON}`).toHaveProperty(BILLED_ON, step.id);
     }
-  });
-});
-
-describe.each([
-  ['system_admin', []],
-  ['finance_controller', ['crm_finance_controller']],
-] as const)('%s + project_member edits the project\'s opportunity and order links', (lead, positions) => {
-  it.each(['crm_opportunity', 'crm_sales_order'])('clears %s', async (field) => {
-    const person = await holder([lead, 'project_member'], [...positions]);
-    const [project] = (await verify.rows('crm_project', {})).filter((p) => p.crm_opportunity);
-    expect(project, 'fixture: a seeded project names its opportunity').toBeTruthy();
-    if (field === 'crm_sales_order') {
-      const [order] = await verify.rows('crm_sales_order', {});
-      expect(order, 'fixture: the seed holds an order').toBeTruthy();
-      await verify.hooks.run('crm_project', 'update', { id: project!.id, crm_sales_order: order!.id }, { as: admin });
-    }
-    const before = (await verify.rows('crm_project', { id: project!.id }))[0]![field];
-    expect(before, `fixture: the project names its ${field}`).toBeTruthy();
-    expect(await edits(person, 'crm_project', String(project!.id), field, null) ?? null).toBeNull();
-    // Put the link back, so the next lead's case finds the same seeded project.
-    await verify.hooks.run('crm_project', 'update', { id: project!.id, [field]: before }, { as: admin });
   });
 });
 
