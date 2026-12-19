@@ -46,7 +46,8 @@ export const Quote = ObjectSchema.create({
     // the terms (#2720). A group with `relatedList` stands for the body table
     // of that child, at this position, and holds no fields (spec
     // `fieldGroups[].relatedList`, objectstack#27069). It names a body table
-    // only: `crm_quote_line_item.crm_quote` declares `relatedList: 'primary'`.
+    // only: `crm_quote_line_item.crm_quote` is a master_detail link that
+    // declares no `relatedList`, which this group makes its body table.
     // Declared rather than left to the default, which places a body table by
     // its own rule and changes it between releases.
     { key: 'line_items', label: 'Quote Line Items', icon: 'list', relatedList: 'crm_quote_line_item' },
