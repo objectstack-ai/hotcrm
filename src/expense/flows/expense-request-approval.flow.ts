@@ -14,7 +14,8 @@ type Flow = Automation.Flow;
  * stamped into `approver` first, the approval node with `lockRecord` and
  * `first_response`, `runAs: 'system'`, a recall told apart from a rejection
  * by the decision the resume lands as, and the closing writes setting the
- * status themselves.
+ * status themselves. A reassign of the step writes the new approver back to
+ * `approver` (`./expense-approver-reassign.flow.ts`, hotcrm#2972).
  *
  * ## One tier
  *

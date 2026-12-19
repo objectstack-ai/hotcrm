@@ -40,7 +40,8 @@ type FlowEdge = Flow['edges'][number];
  * stamps the manager into the report's `approver` before the request opens;
  * `expense_report_approver_edit` shares the report to that field, and the
  * report's hook copies it onto each expense for `expense_approver_edit`.
- * Finance reads every report and expense through its permission sets.
+ * When this step is reassigned, `./expense-approver-reassign.flow.ts` writes
+ * the person it goes to into `approver` (hotcrm#2972). Finance reads every report and expense through its permission sets.
  *
  * ## The status is written here, not mirrored
  *

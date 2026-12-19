@@ -8,7 +8,8 @@ import { P } from '@objectstack/spec';
  * the approver of the report it is on, copied onto the expense when the
  * report's approval names one (hotcrm#2559, `../objects/expense_report.hook.ts`):
  * the project's Project Manager on a project, otherwise the submitter's
- * manager. It re-materialises when that write changes the column; an empty
+ * manager, or whoever that step is reassigned to
+ * (`../flows/expense-approver-reassign.flow.ts`, hotcrm#2972). It re-materialises when that write changes the column; an empty
  * column shares with nobody. An expense approved on its own before
  * hotcrm#2559 keeps the approver its approval stamped.
  *
@@ -29,7 +30,8 @@ export const ExpenseApproverEditSharingRule = {
 /**
  * Expense report sharing (hotcrm#2559). A report is `private` to its
  * submitter; this rule opens it to the approver its approval stamps when it
- * is submitted, as `expense_approver_edit` does for each expense on it.
+ * is submitted, or writes when that step is reassigned, as
+ * `expense_approver_edit` does for each expense on it.
  */
 export const ExpenseReportApproverEditSharingRule = {
   name: 'expense_report_approver_edit',
@@ -45,7 +47,8 @@ export const ExpenseReportApproverEditSharingRule = {
  * Travel request record sharing (hotcrm#2578), the same shape as
  * {@link ExpenseApproverEditSharingRule}: a request is `private` to its
  * traveler, and this rule opens it to the approver its approval stamps when it
- * is submitted, the traveler's manager (`../flows/expense-request-approval.flow.ts`).
+ * is submitted, the traveler's manager (`../flows/expense-request-approval.flow.ts`),
+ * or writes when that step is reassigned.
  */
 export const ExpenseRequestApproverEditSharingRule = {
   name: 'expense_request_approver_edit',
