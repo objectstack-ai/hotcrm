@@ -2,7 +2,7 @@
 
 import { describe, it, expect, beforeAll } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
-import { isBodyTableRelationship } from '@objectstack/spec/data';
+import { fieldGroupsPlaceRelationship, isBodyTableRelationship } from '@objectstack/spec/data';
 import { hotcrmStack, systemInsert } from './helpers/verify-stack';
 
 type Rec = Record<string, any>;
@@ -128,9 +128,14 @@ describe('a quote\'s and a deal\'s lines are a body table', () => {
   ])('%s.%s is drawn in the parent\'s body, with its declared columns', (object, link, columns) => {
     const fk = field(object, link);
     // The one predicate the console's record page asks (`deriveRelatedLists`,
-    // objectstack#27478): true draws a full-width table after the first field
-    // group, false a card in the related column.
-    expect(isBodyTableRelationship(fk as never)).toBe(true);
+    // objectstack#27478), with the context it passes: whether a field group of
+    // the parent names this list. True draws a full-width table at that group,
+    // false a card in the related column (#3020: the link writes no
+    // `relatedList`, the parent's `line_items` group places it).
+    const parentGroups = verify.metadata.object(fk.reference as string)?.fieldGroups;
+    const placedByGroup = fieldGroupsPlaceRelationship(parentGroups as never, object, link);
+    expect(placedByGroup).toBe(true);
+    expect(isBodyTableRelationship(fk as never, { placedByGroup })).toBe(true);
     expect(fk.relatedListColumns).toEqual(columns);
     const served = Object.keys((verify.metadata.object(object)?.fields ?? {}) as Rec);
     expect(columns.filter((c) => !served.includes(c))).toEqual([]);

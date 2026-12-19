@@ -79,9 +79,10 @@ export const Opportunity = ObjectSchema.create({
     { key: 'basic',       label: 'Basic Information',   icon: 'dollar-sign' },
     // The deal's product lines sit under its basic information, before the
     // financials (#2720): the body table of `crm_opportunity_line_item`
-    // (`relatedList: 'primary'` on its `crm_opportunity` link), placed here
-    // by the spec's `fieldGroups[].relatedList` (objectstack#27069). This
-    // group holds no fields. Notes are in `quote.object.ts`.
+    // (its `crm_opportunity` master_detail link declares no `relatedList`),
+    // placed here by the spec's `fieldGroups[].relatedList`
+    // (objectstack#27069). This group holds no fields. Notes are in
+    // `quote.object.ts`.
     { key: 'line_items',  label: 'Opportunity Line Items', icon: 'list', relatedList: 'crm_opportunity_line_item' },
     { key: 'financials',  label: 'Financials',          icon: 'trending-up' },
     { key: 'sales_process', label: 'Sales Process',     icon: 'target' },
