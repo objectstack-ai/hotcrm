@@ -2,6 +2,7 @@
 
 import { describe, it, expect } from 'vitest';
 import {
+  fieldGroupsPlaceRelationship,
   isApiOperationAllowed,
   isBodyTableRelationship,
   resolveEffectiveApiMethods,
@@ -12,8 +13,8 @@ import stack, { type AnyRec } from './helpers/composed-stack';
  * A quote's and a deal's lines: where they sit, and saving them with the
  * parent (#2720).
  *
- * The lines are each parent's body table since #2382 (`relatedList: 'primary'`
- * on the line's link). Where that table sits was left to the record page's own
+ * The lines are each parent's body table since #2382 (until #3020 by
+ * `relatedList: 'primary'` on the line's link, now by the group below). Where that table sits was left to the record page's own
  * rule, which places it by a default that changes between releases. #2720
  * declares it: a `fieldGroups` entry `{ key, label, relatedList }` right
  * after the basic group (spec `fieldGroups[].relatedList`, objectstack#27069),
@@ -43,8 +44,12 @@ describe('the lines are placed right after the basic group', () => {
     expect(groups[0]!.key).toBe('basic');
     expect(groups[1]).toMatchObject({ key: 'line_items', relatedList: child });
     // The group places a table only if the link it names is a body table.
-    // A side card would draw nothing there.
-    expect(isBodyTableRelationship((object(child).fields as AnyRec)[link] as never)).toBe(true);
+    // A side card would draw nothing there. The link writes no `relatedList`
+    // (retired after 19.0.0, #3020): the group naming it is what makes it one.
+    const fk = (object(child).fields as AnyRec)[link] as AnyRec;
+    expect(fk.relatedList).toBeUndefined();
+    const placedByGroup = fieldGroupsPlaceRelationship(groups as never, child, link);
+    expect(isBodyTableRelationship(fk as never, { placedByGroup })).toBe(true);
     // The table is the only thing in the group: no field names it.
     const members = Object.entries(object(parent).fields as AnyRec)
       .filter(([, f]) => (f as AnyRec).group === 'line_items')
