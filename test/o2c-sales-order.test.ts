@@ -9,6 +9,8 @@ import { ContractAccountExtensions, SalesOrderExtensions } from '../src/o2c/exte
 import { InvoiceImportMapping, PaymentImportMapping } from '../src/o2c/mappings';
 import { BillingMilestoneViews, InvoiceViews, PaymentViews } from '../src/o2c/views';
 import { SalesOrder } from '../src/sales/objects/sales_order.object';
+import { ConfirmSalesOrderAction } from '../src/sales/actions/sales_order.actions';
+import { localePacks, packFor } from './helpers/composed-stack';
 import { approveAccount, hotcrmStack, signUpPerson, systemInsert, type Person } from './helpers/verify-stack';
 
 /**
@@ -101,6 +103,37 @@ describe('the shape', () => {
 
   it.each([InvoiceImportMapping, PaymentImportMapping])('$name carries an optional Order column', (mapping) => {
     expect((mapping.fieldMapping as Rec[]).find((e) => e.target === 'crm_sales_order')).toMatchObject({ source: 'Order', transform: 'lookup' });
+  });
+});
+
+/**
+ * hotcrm#3022: a confirmed order names the step after it. Billing is an
+ * external system's job (the billing hand-off design,
+ * `src/sales/flows/billing-handoff-closed-won.flow.ts`), so Confirm Order's
+ * toast says finance invoices the order there and that this module's three
+ * tabs, Payment Plans, Invoices and Payments, show what finance records, and
+ * it names Complete Order as the order's next button. Each pack names them by
+ * its own labels; the English pack is the action's source word for word.
+ */
+describe('a confirmed order names its next step', () => {
+  const confirmOf = (pack: Rec): Rec => pack?.objects?.crm_sales_order?._actions?.confirm_sales_order ?? {};
+  const textOf = (copy: unknown): string => String((copy as Rec)?.source ?? copy ?? '');
+
+  it.each(localePacks)('%s: the toast names the three tabs and Complete Order', (_locale, pack) => {
+    const toast = textOf(confirmOf(pack).successMessage);
+    const names = [
+      ...['crm_billing_milestone', 'crm_invoice', 'crm_payment'].map((o) => String(pack?.objects?.[o]?.pluralLabel ?? '')),
+      String(pack?.objects?.crm_sales_order?._actions?.complete_sales_order?.label ?? ''),
+    ];
+    expect(toast).toContain('{{ record.name }}');
+    for (const name of names) {
+      expect(name.length, 'the pack labels no tab or Complete Order').toBeGreaterThan(0);
+      expect(toast, `the toast does not name "${name}"`).toContain(name);
+    }
+  });
+
+  it('the English pack is the source, word for word', () => {
+    expect(textOf(confirmOf(packFor('en')!).successMessage)).toBe(textOf(ConfirmSalesOrderAction.successMessage));
   });
 });
 

@@ -24,6 +24,9 @@ type Rec = Record<string, any>;
  *
  * What is pinned:
  *
+ *  - the PRECONDITIONS, before the question (#2946 item 6, hotcrm#3022): the
+ *    Signed Copy and, on a large deal, the opportunity's Large Deal Approval,
+ *    each named by the pack's own labels;
  *  - the SWITCHES the wording describes: the order flow ships on, the contract
  *    flow off. Either default moving makes the wording false, so it turns this
  *    red before it reaches a rep;
@@ -84,6 +87,28 @@ describe('Accept says an order is created, in all four languages', () => {
     const at = confirmText.indexOf(signedCopy);
     expect(at, `the confirmation does not name "${signedCopy}"`).toBeGreaterThanOrEqual(0);
     expect(at, 'the Signed Copy is named only after the question').toBeLessThan(confirmText.search(/[?？]/));
+  });
+
+  // hotcrm#3022: the other refusal a confirmed Accept met was the held deal's
+  // (`quote_workflow`, 409): a large deal not approved for the quote's
+  // subtotal. Each pack's confirmation names that approval by the pack's own
+  // flow label, and where to read it, the opportunity's Approval Status and
+  // its Approved value, ahead of the question, as it names the Signed Copy.
+  it.each(localePacks)('%s names the Large Deal Approval and where to read it before it asks to accept', (_locale, pack) => {
+    const confirmText = textOf(packEntry(pack).confirmText);
+    const question = confirmText.search(/[?？]/);
+    const status = (pack as Rec)?.objects?.crm_opportunity?.fields?.approval_status ?? {};
+    const names = [
+      String((pack as Rec)?.flows?.opportunity_approval?.label ?? ''),
+      String(status.label ?? ''),
+      String(status.options?.approved ?? ''),
+    ];
+    for (const name of names) {
+      expect(name.length, 'the pack labels no Large Deal Approval, Approval Status or Approved').toBeGreaterThan(0);
+      const at = confirmText.indexOf(name);
+      expect(at, `the confirmation does not name "${name}"`).toBeGreaterThanOrEqual(0);
+      expect(at, `"${name}" is named only after the question`).toBeLessThan(question);
+    }
   });
 
   it.each(localePacks)('%s carries the confirmation and a toast that names the quote', (_locale, pack) => {

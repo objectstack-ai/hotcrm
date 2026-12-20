@@ -125,7 +125,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       confirm_sales_order: {
         label: 'Confirm Order',
         confirmText: 'Confirm this order? Its lines and its amount are then locked: to change them, click Back to Draft.',
-        successMessage: 'Order {{ record.name }} confirmed.',
+        successMessage: 'Order {{ record.name }} confirmed. Next, finance invoices it in your billing system: HotCRM issues no invoices. The order\'s payment plan, and the invoices and payments finance records against it, show on its Payment Plans, Invoices and Payments tabs. Once it is delivered, click Complete Order.',
       },
       complete_sales_order: {
         label: 'Complete Order',

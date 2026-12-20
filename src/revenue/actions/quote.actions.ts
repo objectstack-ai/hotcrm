@@ -65,6 +65,17 @@ import { QUOTE_DISCOUNT_APPROVAL_PERCENT } from '../../sales/objects/_thresholds
  * the quote — the quote freezes, its opportunity closes as won and its order is
  * created. Every other move can be walked back by another action.
  *
+ * Accept's confirmation opens with BOTH of its preconditions, ahead of the
+ * question (hotcrm#3022): the Signed Copy (`requiredWhen` on the field) and,
+ * on a large deal, the opportunity's Large Deal Approval (`quote_workflow`'s
+ * held-deal refusal, judged on the larger of the deal's Amount and the
+ * quote's subtotal). A rep used to learn the second only from a 409 after
+ * confirming. It is a sentence, not a greyed button: `disabled` binds the
+ * quote and `current_user` only, and the approval lives on the opportunity,
+ * so no predicate here can read it. It names the approval and the field, not
+ * the line's figure: the manuals name the flow that holds a value rather than
+ * copy it (`crm_revenue_quotes`).
+ *
  * Accept's two sentences say what the shipped switches do (#2752): the order
  * flow ships on and the contract flow off (#2558), so the order is announced
  * and the contract is offered from the order. An action's copy cannot read
@@ -119,7 +130,7 @@ export const AcceptQuoteAction: Action = {
   variant: 'primary',
   visible: P`has(record.status) && record.status == "presented" && current_user.can("crm_quote", "edit")`,
   confirmText:
-    'Accepting needs the customer\'s signed copy: upload it to Signed Copy on this quote first, or Accept is refused. Accept this quote? It is frozen, its opportunity is closed as won and an order is created; if the sale needs a contract, draft it from the order. Where an administrator has switched on automatic contract drafting, a contract is drafted as well.',
+    'Accept needs two things first, or it is refused: the customer\'s signed copy, uploaded to Signed Copy on this quote; and, for a deal the Large Deal Approval covers (the quote\'s subtotal or the opportunity\'s Amount at or over its line), the opportunity approved for at least this quote\'s subtotal, its Approval Status reading Approved. Accept this quote? It is frozen, its opportunity is closed as won and an order is created; if the sale needs a contract, draft it from the order. Where an administrator has switched on automatic contract drafting, a contract is drafted as well.',
   successMessage: 'Quote {{ record.name }} accepted. Its order has been created: find it under Orders on this quote.',
   refreshAfter: true,
 };

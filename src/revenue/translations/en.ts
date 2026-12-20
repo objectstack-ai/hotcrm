@@ -172,7 +172,7 @@ export const en: TranslationData = {
         accept_quote: {
           label: 'Accept',
           confirmText:
-            'Accepting needs the customer\'s signed copy: upload it to Signed Copy on this quote first, or Accept is refused. Accept this quote? It is frozen, its opportunity is closed as won and an order is created; if the sale needs a contract, draft it from the order. Where an administrator has switched on automatic contract drafting, a contract is drafted as well.',
+            'Accept needs two things first, or it is refused: the customer\'s signed copy, uploaded to Signed Copy on this quote; and, for a deal the Large Deal Approval covers (the quote\'s subtotal or the opportunity\'s Amount at or over its line), the opportunity approved for at least this quote\'s subtotal, its Approval Status reading Approved. Accept this quote? It is frozen, its opportunity is closed as won and an order is created; if the sale needs a contract, draft it from the order. Where an administrator has switched on automatic contract drafting, a contract is drafted as well.',
           successMessage: 'Quote {{ record.name }} accepted. Its order has been created: find it under Orders on this quote.',
         },
         reject_quote: { label: 'Reject', successMessage: 'Quote {{ record.name }} rejected. Revise it to make a new offer.' },

@@ -135,7 +135,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       confirm_sales_order: {
         label: 'Confirmar pedido',
         confirmText: '¿Confirmar este pedido? Sus líneas y su importe quedan bloqueados: para cambiarlos, pulse «Volver a Borrador».',
-        successMessage: 'Pedido {{ record.name }} confirmado.',
+        successMessage: 'Pedido {{ record.name }} confirmado. A continuación, finanzas lo factura en su sistema de facturación: HotCRM no emite facturas. El plan de cobro del pedido, y las facturas y cobros que finanzas registra contra él, se muestran en sus pestañas Planes de cobro, Facturas y Cobros. Una vez entregado, pulse «Completar pedido».',
       },
       complete_sales_order: {
         label: 'Completar pedido',
