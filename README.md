@@ -102,6 +102,8 @@ pnpm dev
 
 Open <http://localhost:4001/_console/> and sign in as `admin@objectos.ai` / `admin123`, the administrator a development server creates on an empty database. The sample data loads on the first start; `pnpm demo:staff`, in a second terminal, adds the demo team.
 
+Scheduled work is off on a development server: the platform runs the app's time-triggered flows only when `OS_AUTOMATION_SCHEDULED_WORK_ENABLED` is `true`, and the start log lists them as not bound until it is. Without it the clock-driven parts of the demo stand still: a case past its SLA is not flagged as violated, a quote past its expiry date is not marked expired, no renewal task opens for a contract nearing its end, and no task reminder goes out. To turn it on, add the line `OS_AUTOMATION_SCHEDULED_WORK_ENABLED=true` to a `.env` file in the repository root (git ignores it) and restart `pnpm dev`.
+
 Until the platform can be told which language to seed (objectstack#39021), the first start loads the sample data in **English**, whatever your language. Changing the organization's language to Chinese afterwards does not translate it: a restart loads nothing new. For Chinese sample data, install HotCRM from the marketplace into an organization whose **Default language** (**Setup → Localization**) is already 简体中文. Reloading the sample data over the English story does not replace it; it adds the Chinese records beside the English ones.
 
 <!-- section:customize -->

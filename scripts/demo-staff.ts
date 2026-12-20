@@ -43,6 +43,11 @@
 //      open deal it opens `opportunity_approval`, submitted by the dev admin —
 //      and a row a pending approval locks is held where it is (see
 //      `handBookToRoster`);
+//   3b. STAFF THE DEMO PROJECTS (#3023): the members `DemoProjectStaffing`
+//      names, as `crm_project_member` rows, and the hours its rows book, as
+//      `crm_time_entry` lines the app files into the person's weekly timesheet.
+//      A seed cannot do it: a member names a person, and the seed loads before
+//      any demo person exists;
 //   4. RE-EVALUATE every active sharing rule. This step is not optional and is
 //      the reason staffing alone was never enough: `plugin-sharing` materialises
 //      grants from a record-write hook that returns early on `isSystem` writes,
@@ -76,6 +81,9 @@ import {
   DemoAdminPermissionSets,
   DemoOrgStaffing,
   DemoPipelineOwnership,
+  DemoProjectStaffing,
+  DEV_ADMIN_KEY,
+  LEAD_ACCOUNT_MATCH,
   TERRITORY_OWNER,
   type DemoOwnershipRoute,
   type DemoStaffMember,
@@ -84,6 +92,7 @@ import { TERRITORY, type Territory } from '../src/sales/objects/_territory.js';
 import { OpportunityApprovalFlow } from '../src/sales/flows/opportunity-approval.flow.js';
 import * as salesSeeds from '../src/sales/data/index.js';
 import * as serviceSeeds from '../src/service/data/index.js';
+import { projects, projectsZhCN, rateCards, rateCardsZhCN } from '../src/psa/data/index.js';
 
 type Json = Record<string, any>;
 
@@ -546,8 +555,15 @@ async function handBookToRoster(
   // The account hook stores a declared `territory` (never a country string —
   // `src/sales/objects/_territory.ts`), so this reads the same value the sharing
   // rules match on rather than re-deriving one.
-  const accountRows = await api.query('crm_account', [], ['id', 'territory']);
+  const accountRows = await api.query('crm_account', [], ['id', 'territory', LEAD_ACCOUNT_MATCH.accountField]);
   const territoryOf = new Map(accountRows.map((a) => [String(a.id), String(a.territory ?? '')]));
+  // A lead reaches a territory through the account its company matches, on the
+  // two match keys lead conversion compares (#3023, `LEAD_ACCOUNT_MATCH`).
+  const territoryOfMatchKey = new Map(
+    accountRows
+      .filter((a) => String(a[LEAD_ACCOUNT_MATCH.accountField] ?? '') !== '')
+      .map((a) => [String(a[LEAD_ACCOUNT_MATCH.accountField]), String(a.territory ?? '')]),
+  );
 
   /** The user id of a demo staff `key`, which every route ends on. */
   const staffKeyFor = (key: string): string => {
@@ -567,7 +583,9 @@ async function handBookToRoster(
     const fields = [
       'id',
       'owner_id',
-      ...(route.by === 'territory' ? (route.accountField ? [route.accountField] : []) : CASE_DESK_FIELDS),
+      ...(route.by === 'territory'
+        ? (route.accountField ? [route.accountField] : [])
+        : route.by === 'company_account' ? [LEAD_ACCOUNT_MATCH.leadField] : CASE_DESK_FIELDS),
     ];
     const rows = await api.query(route.object, [], fields);
     const settled = new Map<string, string>();
@@ -590,6 +608,9 @@ async function handBookToRoster(
       if (route.by === 'territory') {
         const accountId = route.accountField ? row[route.accountField] : undefined;
         wanted = ownerFor(accountId ? territoryOf.get(String(accountId)) : undefined);
+      } else if (route.by === 'company_account') {
+        const key = String(row[LEAD_ACCOUNT_MATCH.leadField] ?? '');
+        wanted = ownerFor(key ? territoryOfMatchKey.get(key) : undefined);
       } else {
         wanted = staffKeyFor(CASE_DESK[caseDeskOf(row)]);
       }
@@ -811,6 +832,104 @@ async function verify(base: URL, outcomes: StaffOutcome[], adminAccounts: Json[]
   return failures;
 }
 
+/**
+ * The weekdays hours are booked on: Monday to Friday of last week, and of this
+ * week up to today (UTC), as `YYYY-MM-DD`. This week's days are what My Week
+ * lists; last week's give the timesheet a full week behind them.
+ */
+function bookingDays(now = new Date()): string[] {
+  const DAY_MS = 86_400_000;
+  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const monday = today - ((new Date(today).getUTCDay() + 6) % 7) * DAY_MS;
+  const days: string[] = [];
+  for (let at = monday - 7 * DAY_MS; at <= today; at += DAY_MS) {
+    const weekday = new Date(at).getUTCDay();
+    if (weekday >= 1 && weekday <= 5) days.push(new Date(at).toISOString().slice(0, 10));
+  }
+  return days;
+}
+
+/** The names a seeded row can carry on this box: its English name and its zh-CN twin's (#2411). */
+function seedNames(english: { records: ReadonlyArray<Json> }, zh: { records: ReadonlyArray<Json> }, name: string): string[] {
+  const index = english.records.findIndex((r) => r.name === name);
+  if (index === -1) throw new Error(`DemoProjectStaffing names "${name}", which no seed row carries`);
+  return [name, String(zh.records[index]?.name ?? name)];
+}
+
+/**
+ * One staffed project after step 3b, re-read from the server. `projectId` is
+ * empty when the seeded project is not on this box (deleted or renamed on an
+ * old one): reported as a failure at the end, like the census, not thrown.
+ */
+type ProjectOutcome = { project: string; projectId: string; members: number; entries: number; hours: number; cost: number };
+
+/**
+ * Step 3b (#3023): staff the seeded projects `DemoProjectStaffing` names, and
+ * book each row's hours. Idempotent: a member already on the project is left
+ * as it is, and a day that already carries the person's hours books nothing.
+ *
+ * Hours are booked by the person, as a line with a project and a date: the
+ * app's own `time_entry_timesheet` puts it into their draft timesheet for that
+ * week, and `time_entry_costing` prices it at their staffing's rate card. Only
+ * the dev admin books (see `DemoProjectStaffing`), so the admin session books.
+ */
+async function staffProjects(api: Api, userIdByKey: Map<string, string>): Promise<ProjectOutcome[]> {
+  const byProject = new Map<string, typeof DemoProjectStaffing[number][]>();
+  for (const row of DemoProjectStaffing) byProject.set(row.project, [...(byProject.get(row.project) ?? []), row]);
+  const days = bookingDays();
+  const outcomes: ProjectOutcome[] = [];
+  for (const [project, rows] of byProject) {
+    const found = await api.query('crm_project', [['name', 'in', seedNames(projects, projectsZhCN, project)]], ['id', 'name']);
+    if (found.length === 0) {
+      outcomes.push({ project, projectId: '', members: 0, entries: 0, hours: 0, cost: 0 });
+      continue;
+    }
+    const projectId = String(found[0].id);
+    for (const row of rows) {
+      const person = userIdByKey.get(row.person);
+      if (!person) throw new Error(`DemoProjectStaffing names "${row.person}", who is not in DemoOrgStaffing`);
+      const already = await api.query('crm_project_member', [['crm_project', '=', projectId], ['person', '=', person]], ['id']);
+      if (already.length === 0) {
+        let rateCard: string | null = null;
+        if (row.rateCard) {
+          const cards = await api.query('crm_rate_card', [['name', 'in', seedNames(rateCards, rateCardsZhCN, row.rateCard)]], ['id']);
+          // A card missing on this box staffs the person at no rate; the cost check at the end reports it.
+          rateCard = cards.length ? String(cards[0].id) : null;
+        }
+        await api.postOk('/api/v1/data/crm_project_member', {
+          crm_project: projectId,
+          person,
+          responsibility: row.responsibility,
+          ...(rateCard ? { rate_card: rateCard } : {}),
+          is_billable: row.billable,
+        });
+      }
+      if (row.hoursPerWeekday > 0) {
+        if (row.person !== DEV_ADMIN_KEY) {
+          throw new Error(`DemoProjectStaffing books hours for "${row.person}"; only the dev admin books (see the table)`);
+        }
+        const booked = await api.query('crm_time_entry', [['crm_project', '=', projectId], ['owner_id', '=', person]], ['entry_date']);
+        const bookedDays = new Set(booked.map((e) => String(e.entry_date ?? '').slice(0, 10)));
+        for (const day of days) {
+          if (bookedDays.has(day)) continue;
+          await api.postOk('/api/v1/data/crm_time_entry', { crm_project: projectId, entry_date: day, hours: row.hoursPerWeekday });
+        }
+      }
+    }
+    const members = await api.query('crm_project_member', [['crm_project', '=', projectId]], ['id']);
+    const entries = await api.query('crm_time_entry', [['crm_project', '=', projectId]], ['hours', 'cost_amount']);
+    outcomes.push({
+      project: String(found[0].name),
+      projectId,
+      members: members.length,
+      entries: entries.length,
+      hours: entries.reduce((n, e) => n + Number(e.hours ?? 0), 0),
+      cost: entries.reduce((n, e) => n + Number(e.cost_amount ?? 0), 0),
+    });
+  }
+  return outcomes;
+}
+
 async function main(): Promise<number> {
   const base = assertLocal(arg('url', 'OS_DEMO_URL', DEFAULT_URL));
   if (!APPROVAL_GATED_OBJECT) {
@@ -876,6 +995,22 @@ async function main(): Promise<number> {
     );
   }
 
+  console.log('\n── Staffing the demo projects (#3023) ──');
+  const projectOutcomes = await staffProjects(
+    api,
+    new Map([...outcomes.map((o) => [o.member.key, o.userId] as const), [DEV_ADMIN_KEY, String(admin.id)] as const]),
+  );
+  for (const p of projectOutcomes) {
+    if (!p.projectId) {
+      console.log(`   ${p.project}: not on this box, so nobody was staffed on it`);
+      continue;
+    }
+    console.log(
+      `   ${p.project}: ${p.members} member(s), ${p.entries} time entr${p.entries === 1 ? 'y' : 'ies'}, ` +
+      `${p.hours} h at a cost of ${p.cost}`,
+    );
+  }
+
   console.log('\n── Re-evaluating sharing rules ──');
   for (const r of await evaluateRules(api)) {
     console.log(
@@ -917,6 +1052,25 @@ async function main(): Promise<number> {
     )),
   );
 
+  // The staffed projects (#3023): each has every member the table names, and
+  // one that books hours shows them at a cost, or Project Delivery stays at zero.
+  for (const p of projectOutcomes) {
+    const rows = DemoProjectStaffing.filter((r) => seedNames(projects, projectsZhCN, r.project).includes(p.project));
+    if (!p.projectId) {
+      failures.push(`the seeded project "${p.project}" is not on this box, so Project Delivery has no team to show`);
+      continue;
+    }
+    if (p.members < rows.length) {
+      failures.push(`${p.project} has ${p.members} member(s), fewer than the ${rows.length} DemoProjectStaffing names`);
+    }
+    if (rows.some((r) => r.hoursPerWeekday > 0) && (p.entries === 0 || p.cost <= 0)) {
+      failures.push(
+        `${p.project} carries ${p.entries} time entr(ies) at a cost of ${p.cost}: the hours booked did not land, ` +
+        'or no rate card priced them, so the Project Delivery figures stay at zero',
+      );
+    }
+  }
+
   if (failures.length > 0) {
     console.log('\n🔴 staffing did not connect:');
     for (const f of failures) console.log(`   · ${f}`);
@@ -938,7 +1092,15 @@ async function main(): Promise<number> {
       ? `   ${waiting.length} ${APPROVAL_GATED_OBJECT} approval request(s) pending, submitted by ` +
         `${listOf(waiting.map((r) => String(r.submitter_id ?? '')))}, in the Approvals inbox of ` +
         `${listOf(waiting.flatMap(approversOf))}.\n`
-      : `   Save an open opportunity of $100K or more as its owner to see manager_review route to ${manager}.\n`),
+      : `   Save an open opportunity of $100K or more as its owner to see manager_review route to ${manager}.\n`) +
+    // #3023: the platform runs no scheduled flow on a development server unless
+    // it is told to, and nothing else on the demo box says so. The script
+    // cannot read the server's environment, so it always says it.
+    `\n   Scheduled work is OFF by default: it runs only when the server was started with\n` +
+    `   OS_AUTOMATION_SCHEDULED_WORK_ENABLED=true. Without it, the clock-driven parts of the demo stand still: no case is\n` +
+    `   flagged as past its SLA, no quote past its expiry date is marked expired, no renewal task opens for\n` +
+    `   a contract nearing its end, and no task reminder goes out. To turn it on, add that line to a .env\n` +
+    `   file in the repository root and restart pnpm dev.\n`,
   );
   return 0;
 }

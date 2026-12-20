@@ -954,6 +954,54 @@ describe('pnpm demo:staff gives the dev admin export, and only where system_admi
   });
 });
 
+/**
+ * A rep has leads of their own, and a demo project has a team that has booked
+ * hours (#3023). Before it every seeded lead went to the sales manager, so a
+ * rep signed in to an empty Leads list, and no project had a member, so nobody
+ * could book time and Project Delivery read zero cost everywhere.
+ */
+describe('pnpm demo:staff gives the reps leads and a demo project its team (#3023)', () => {
+  const seededLeadEmails = (CrmSeedData as ReadonlyArray<AnyRec>)
+    .filter((d) => d.object === 'crm_lead')
+    .flatMap((d) => (d.records ?? []) as AnyRec[])
+    .map((r) => String(r.email));
+  const ownedBy = async (key: string) =>
+    (await verify.rows('crm_lead', { email: { $in: seededLeadEmails } })).filter(
+      (r) => String(r.owner_id ?? '') === staffed[key]!.id,
+    ).length;
+
+  it('hands a rep seeded leads of their own, which they read as the rep', async () => {
+    const reps = DemoOrgStaffing.filter(territorial).map((m) => m.key);
+    const owned = Object.fromEntries(await Promise.all(reps.map(async (k) => [k, await ownedBy(k)] as const)));
+    const withLeads = reps.filter((k) => owned[k]! > 0);
+    expect(withLeads, `no rep owns a seeded lead (${JSON.stringify(owned)})\n${run.output.join('\n')}`).not.toEqual([]);
+    for (const key of withLeads) {
+      const res = await verify.apiAs(staffed[key]!.token, 'GET', '/data/crm_lead');
+      expect(res.status, await res.clone().text()).toBe(200);
+      const records = ((await res.json()).records ?? []) as AnyRec[];
+      expect(records.length, `${key} owns leads but their Leads list is empty`).toBeGreaterThan(0);
+    }
+  });
+
+  it('leaves the sales manager the leads no account matches', async () => {
+    expect(await ownedBy('sales_manager'), 'the manager keeps no part of the top of funnel').toBeGreaterThan(0);
+  });
+
+  it('staffs a demo project, and the hours booked on it carry a cost', async () => {
+    const members = await verify.rows('crm_project_member', {});
+    const byProject = new Map<string, number>();
+    for (const m of members) byProject.set(String(m.crm_project), (byProject.get(String(m.crm_project)) ?? 0) + 1);
+    const staffedProjects = [...byProject.keys()];
+    expect(staffedProjects, `no demo project has a member\n${run.output.join('\n')}`).not.toEqual([]);
+    const entries = await verify.rows('crm_time_entry', { crm_project: { $in: staffedProjects } });
+    expect(entries.length, 'no hours are booked on a staffed demo project').toBeGreaterThan(0);
+    expect(
+      entries.reduce((n, e) => n + Number(e.cost_amount ?? 0), 0),
+      'the booked hours cost nothing, so Project Delivery still reads zero',
+    ).toBeGreaterThan(0);
+  });
+});
+
 describe('the published artifact cannot create these people (#640 hard constraint)', () => {
   it('ships no seed dataset that writes an identity table', () => {
     const bad = (CrmSeedData as unknown as Array<{ object: string }>)

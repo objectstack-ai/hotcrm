@@ -408,6 +408,9 @@ export const DemoAdminPermissionSets: readonly DemoAdminGrant[] = [
  * goes to the manager. The territory VALUES are spelled through
  * {@link TERRITORY}, so a renamed territory cannot be half-applied here.
  *
+ * A lead has no account lookup, so it reaches a territory through the account
+ * its company matches, the match lead conversion makes ({@link LEAD_ACCOUNT_MATCH}).
+ *
  * ### Cases route by DESK, not by territory (#2206)
  *
  * The service positions are not territorial: `service_agent` and
@@ -430,10 +433,50 @@ export type DemoOwnershipRoute =
     }
   | {
       readonly object: string;
+      /**
+       * Routed by the territory of the account the row's COMPANY already
+       * matches ({@link LEAD_ACCOUNT_MATCH}), and to the manager when it
+       * matches none.
+       */
+      readonly by: 'company_account';
+      readonly why: string;
+    }
+  | {
+      readonly object: string;
       /** Routed to the service desk the case belongs on ({@link CASE_DESK}). */
       readonly by: 'case_desk';
       readonly why: string;
     };
+
+/**
+ * How a lead finds the account whose territory routes it (hotcrm#3023).
+ *
+ * ### Why leads were all the manager's, and what that reason still protects
+ *
+ * Until #3023 every seeded lead went to the manager, because "a lead has no
+ * account yet". That reason is half right: most demo leads are prospects no
+ * account matches, and the top of funnel the manager triages is exactly those.
+ * But a sales rep then signed in to a Leads list of 0 rows and an empty state
+ * telling them to create their first lead.
+ *
+ * ### The match the app already makes
+ *
+ * A lead carries no territory and the seed gives it no address, so nothing on
+ * it names a country. What it does carry is its company, and the app already
+ * resolves that to an account: `lead_conversion` attaches a converted lead to
+ * the account whose `name_normalized` equals the lead's `company_normalized`
+ * (both kept by the objects' own hooks). The hand-over reads the same pair, so
+ * a lead goes to the rep whose territory that account sits in. A lead whose
+ * company is no account yet stays with the manager, which is the reason the
+ * old route gave and still holds for the rest of the funnel.
+ *
+ * A lead under a PENDING approval is held where it is, like every routed row
+ * (`handBookToRoster` in `scripts/demo-staff.ts`).
+ */
+export const LEAD_ACCOUNT_MATCH = {
+  leadField: 'company_normalized',
+  accountField: 'name_normalized',
+} as const;
 
 /**
  * Case desk → the demo staff `key` that owns the cases on it (#2206).
@@ -505,9 +548,8 @@ export const DemoPipelineOwnership: readonly DemoOwnershipRoute[] = [
   },
   {
     object: 'crm_lead',
-    by: 'territory',
-    accountField: null,
-    why: 'a lead has no account yet, so the whole top of funnel sits with the manager',
+    by: 'company_account',
+    why: 'a lead goes to the territory of the account its company matches; the prospects no account matches stay with the manager',
   },
   {
     object: 'crm_task',
@@ -525,5 +567,81 @@ export const DemoPipelineOwnership: readonly DemoOwnershipRoute[] = [
     object: 'crm_case',
     by: 'case_desk',
     why: 'the service journey: the agent works the intake desk, the manager the escalated and critical cases',
+  },
+];
+
+// ───────────────────────── who is STAFFED on a demo project (#3023) ──────
+
+/**
+ * The `key` that names the dev admin in {@link DemoProjectStaffing}: the
+ * signed-in administrator `pnpm demo:staff` runs as, who is not a
+ * {@link DemoOrgStaffing} row.
+ */
+export const DEV_ADMIN_KEY = 'dev_admin';
+
+/**
+ * One person on one seeded project, and the hours they book on it.
+ *
+ * ### Why the script writes this and the seed does not
+ *
+ * A project member names a person (`crm_project_member.person` is a `sys_user`
+ * lookup), and a seed cannot name a user: the demo people are created by
+ * `pnpm demo:staff` after the seed has loaded (see "Why this file is NOT
+ * metadata" above, and the note at the top of `src/psa/data/psa.seed.ts`). So
+ * the staffing and the hours are written by the script, through the data API,
+ * as an administrator staffs a project in the app.
+ *
+ * ### Why the dev admin books the hours
+ *
+ * Hours are booked only by a person staffed on the project, and only by one
+ * whose permission sets open the timesheet: on a demo box that is the dev admin
+ * alone (`system_admin`, granted in step 0). No demo persona holds a Project
+ * Delivery position, and staffing one is a decision this table does not make
+ * (see "Why exactly these five people"). The dev admin is also who a newcomer
+ * signs in as, so their My Week, the project's timesheet and the Project
+ * Delivery dashboard's actual cost all read real figures on the first visit.
+ *
+ * Project and rate card are named by their ENGLISH seed name; the script finds
+ * the zh-CN twin's name when the box seeded the Chinese story.
+ */
+export type DemoProjectMember = {
+  /** The seeded project, by its English `name` (`src/psa/data/psa.seed.ts`). */
+  readonly project: string;
+  /** A {@link DemoOrgStaffing} `key`, or {@link DEV_ADMIN_KEY}. */
+  readonly person: string;
+  /** A `crm_project_member.responsibility` value. */
+  readonly responsibility: string;
+  /** The seeded rate card, by its English `name`, or `null` for none (hours cost nothing). */
+  readonly rateCard: string | null;
+  readonly billable: boolean;
+  /**
+   * Hours booked on each weekday of the current and the previous week, or `0`
+   * for none. Booked by the person, so only {@link DEV_ADMIN_KEY} books (see above).
+   */
+  readonly hoursPerWeekday: number;
+  /** What this row makes visible. Asserted to be non-empty. */
+  readonly why: string;
+};
+
+export const DemoProjectStaffing: readonly DemoProjectMember[] = [
+  {
+    project: 'Wayne Operations Module Rollout',
+    person: DEV_ADMIN_KEY,
+    responsibility: 'project_manager',
+    rateCard: 'Senior Consultant',
+    billable: true,
+    hoursPerWeekday: 6,
+    why:
+      "the project's manager and its first booked hours: My Week, the timesheet and the dashboard's " +
+      'actual cost read real figures instead of zero',
+  },
+  {
+    project: 'Wayne Operations Module Rollout',
+    person: 'finance_controller',
+    responsibility: 'finance_partner',
+    rateCard: null,
+    billable: false,
+    hoursPerWeekday: 0,
+    why: 'finance watches the cost and margin of the project it partners on; she books no hours',
   },
 ];
