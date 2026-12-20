@@ -389,7 +389,7 @@ export const esES: TranslationData = {
         accept_quote: {
           label: 'Aceptar',
           confirmText:
-            'Aceptar necesita dos cosas antes, o se rechaza: la copia firmada por el cliente, subida en Copia firmada de esta cotización; y, en una venta que entra en la Aprobación de Grandes Oportunidades (el subtotal de la cotización o el Monto de la oportunidad en su umbral o por encima), la oportunidad aprobada por al menos el subtotal de esta cotización, con su Estado de Aprobación en Aprobada. ¿Aceptar esta cotización? Queda congelada, su oportunidad se cierra como ganada y se crea un pedido; si la venta necesita un contrato, redáctelo desde el pedido. Si un administrador activó la redacción automática de contratos, también se redacta un contrato.',
+            '¿Aceptar esta cotización? No se puede deshacer: su oportunidad se cierra como ganada y se crea un pedido. Suba antes la copia firmada por el cliente en Copia firmada. En una gran venta, la Aprobación de Grandes Oportunidades debe haber aprobado la oportunidad por al menos el subtotal de esta cotización (Estado de Aprobación: Aprobada). Otra aprobación pendiente o rechazada en la oportunidad también impide aceptar.',
           successMessage: 'Cotización {{ record.name }} aceptada. Se ha creado su pedido: lo encontrará en Pedidos de esta cotización.',
         },
         reject_quote: { label: 'Rechazar', successMessage: 'Cotización {{ record.name }} rechazada. Revísela para hacer una nueva oferta.' },

@@ -126,6 +126,8 @@ describe('a confirmed order names its next step', () => {
       String(pack?.objects?.crm_sales_order?._actions?.complete_sales_order?.label ?? ''),
     ];
     expect(toast).toContain('{{ record.name }}');
+    // Two sentences at most (hotcrm#3022 rework): a toast is read in passing.
+    expect(toast.split(/[.!](?:\s|$)|[。！]/u).filter((t) => t.trim()).length, 'the toast runs past two sentences').toBeLessThanOrEqual(2);
     for (const name of names) {
       expect(name.length, 'the pack labels no tab or Complete Order').toBeGreaterThan(0);
       expect(toast, `the toast does not name "${name}"`).toContain(name);

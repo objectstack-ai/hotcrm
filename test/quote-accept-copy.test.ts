@@ -19,14 +19,14 @@ type Rec = Record<string, any>;
  * while since #2558 an accepted quote creates an order and the automatic
  * contract draft ships switched off — reps went looking for a contract that
  * did not exist. The wording now follows the shipped switches: the order is
- * announced, and the contract is offered from the order, or drafted as well
- * only where an administrator has switched that on.
+ * announced, and the contract is left to the manuals (hotcrm#3022 cut the
+ * confirmation to what a newcomer needs before the click).
  *
  * What is pinned:
  *
- *  - the PRECONDITIONS, before the question (#2946 item 6, hotcrm#3022): the
- *    Signed Copy and, on a large deal, the opportunity's Large Deal Approval,
- *    each named by the pack's own labels;
+ *  - the SHAPE (hotcrm#3022): the question leads, then the preconditions:
+ *    the Signed Copy and, on a large deal, the opportunity's Large Deal
+ *    Approval, each named by the pack's own labels (#2946 item 6);
  *  - the SWITCHES the wording describes: the order flow ships on, the contract
  *    flow off. Either default moving makes the wording false, so it turns this
  *    red before it reaches a rep;
@@ -59,10 +59,8 @@ describe('Accept says an order is created, in all four languages', () => {
   const confirm = textOf(AcceptQuoteAction.confirmText);
   const success = textOf(AcceptQuoteAction.successMessage);
 
-  it('the English source announces the order and makes the contract conditional', () => {
+  it('the English source announces the order', () => {
     expect(confirm).toMatch(/an order is created/);
-    expect(confirm).toMatch(/draft it from the order/);
-    expect(confirm).toMatch(/Where an administrator has switched on automatic contract drafting/);
     expect(success).toMatch(/Its order has been created/);
   });
 
@@ -76,38 +74,28 @@ describe('Accept says an order is created, in all four languages', () => {
     expect(localePacks.map(([locale]) => locale).sort()).toEqual(['en', 'es-ES', 'ja-JP', 'zh-CN']);
   });
 
-  // #2946 item 6: the engine refuses Accept on a quote with no Signed Copy,
-  // and the confirmation used to say so only through that refusal, after the
-  // rep had confirmed. Each pack's confirmation names the field by that same
-  // pack's label, and ahead of the question it asks.
-  it.each(localePacks)('%s names the Signed Copy before it asks to accept', (_locale, pack) => {
-    const confirmText = textOf(packEntry(pack).confirmText);
-    const signedCopy = String((pack as Rec)?.objects?.crm_quote?.fields?.signed_copy?.label ?? '');
-    expect(signedCopy.length, 'the pack labels no Signed Copy field').toBeGreaterThan(0);
-    const at = confirmText.indexOf(signedCopy);
-    expect(at, `the confirmation does not name "${signedCopy}"`).toBeGreaterThanOrEqual(0);
-    expect(at, 'the Signed Copy is named only after the question').toBeLessThan(confirmText.search(/[?？]/));
-  });
-
-  // hotcrm#3022: the other refusal a confirmed Accept met was the held deal's
-  // (`quote_workflow`, 409): a large deal not approved for the quote's
-  // subtotal. Each pack's confirmation names that approval by the pack's own
-  // flow label, and where to read it, the opportunity's Approval Status and
-  // its Approved value, ahead of the question, as it names the Signed Copy.
-  it.each(localePacks)('%s names the Large Deal Approval and where to read it before it asks to accept', (_locale, pack) => {
+  // #2946 item 6 and hotcrm#3022: the two refusals a confirmed Accept used
+  // to meet, a quote with no Signed Copy (400) and a large deal its Large
+  // Deal Approval has not approved for the quote's subtotal (409), are named
+  // in the confirmation, by the pack's own labels: the field, the flow, and
+  // where to read the verdict, the opportunity's Approval Status and its
+  // Approved value. The question comes first, so a newcomer reads what is
+  // asked before what it needs.
+  it.each(localePacks)('%s asks first, then names the Signed Copy and the Large Deal Approval', (_locale, pack) => {
     const confirmText = textOf(packEntry(pack).confirmText);
     const question = confirmText.search(/[?？]/);
+    expect(question, 'the confirmation asks nothing').toBeGreaterThan(0);
+    expect(confirmText.slice(0, question).search(/[.。]/), 'the question is not the first sentence').toBe(-1);
     const status = (pack as Rec)?.objects?.crm_opportunity?.fields?.approval_status ?? {};
     const names = [
+      String((pack as Rec)?.objects?.crm_quote?.fields?.signed_copy?.label ?? ''),
       String((pack as Rec)?.flows?.opportunity_approval?.label ?? ''),
       String(status.label ?? ''),
       String(status.options?.approved ?? ''),
     ];
     for (const name of names) {
-      expect(name.length, 'the pack labels no Large Deal Approval, Approval Status or Approved').toBeGreaterThan(0);
-      const at = confirmText.indexOf(name);
-      expect(at, `the confirmation does not name "${name}"`).toBeGreaterThanOrEqual(0);
-      expect(at, `"${name}" is named only after the question`).toBeLessThan(question);
+      expect(name.length, 'the pack labels no Signed Copy, Large Deal Approval, Approval Status or Approved').toBeGreaterThan(0);
+      expect(confirmText.indexOf(name, question), `the confirmation does not name "${name}" after its question`).toBeGreaterThan(question);
     }
   });
 

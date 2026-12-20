@@ -65,23 +65,22 @@ import { QUOTE_DISCOUNT_APPROVAL_PERCENT } from '../../sales/objects/_thresholds
  * the quote — the quote freezes, its opportunity closes as won and its order is
  * created. Every other move can be walked back by another action.
  *
- * Accept's confirmation opens with BOTH of its preconditions, ahead of the
- * question (hotcrm#3022): the Signed Copy (`requiredWhen` on the field) and,
- * on a large deal, the opportunity's Large Deal Approval (`quote_workflow`'s
+ * Accept's confirmation leads with its question and what it does (the
+ * opportunity won, an order created), then states what it needs in short
+ * sentences (hotcrm#3022): the Signed Copy (`requiredWhen` on the field); on
+ * a large deal, the opportunity's Large Deal Approval (`quote_workflow`'s
  * held-deal refusal, judged on the larger of the deal's Amount and the
- * quote's subtotal). A rep used to learn the second only from a 409 after
- * confirming. It is a sentence, not a greyed button: `disabled` binds the
- * quote and `current_user` only, and the approval lives on the opportunity,
- * so no predicate here can read it. It names the approval and the field, not
- * the line's figure: the manuals name the flow that holds a value rather than
- * copy it (`crm_revenue_quotes`).
+ * quote's subtotal); and any other approval on the opportunity still pending
+ * or rejected (the status-change or qualification approval an administrator
+ * may arm), named as a class rather than counted. A rep used to learn the
+ * approval only from a 409 after confirming. It is a sentence, not a greyed
+ * button: `disabled` binds the quote and `current_user` only, and the
+ * approvals live on the opportunity, so no predicate here can read them. It
+ * names the approval and the field, not the line's figure: the manuals name
+ * the flow that holds a value rather than copy it (`crm_revenue_quotes`).
+ * The contract is left to the manuals: the order flow ships on and the
+ * contract flow off (#2752, #2558), so the order is what is announced.
  *
- * Accept's two sentences say what the shipped switches do (#2752): the order
- * flow ships on and the contract flow off (#2558), so the order is announced
- * and the contract is offered from the order. An action's copy cannot read
- * whether a flow is switched on — `confirmText` binds `record` (and static
- * `params`) only, `visible` `record` and `current_user` — so the switched-on
- * contract draft is named as a condition rather than as a second wording.
  * The success message cannot name the order either: an `operation: 'update'`
  * answers with the quote, which holds no link to its order (the order holds
  * the Source Quote), so it points to the quote's Orders list, which shows the
@@ -130,7 +129,7 @@ export const AcceptQuoteAction: Action = {
   variant: 'primary',
   visible: P`has(record.status) && record.status == "presented" && current_user.can("crm_quote", "edit")`,
   confirmText:
-    'Accept needs two things first, or it is refused: the customer\'s signed copy, uploaded to Signed Copy on this quote; and, for a deal the Large Deal Approval covers (the quote\'s subtotal or the opportunity\'s Amount at or over its line), the opportunity approved for at least this quote\'s subtotal, its Approval Status reading Approved. Accept this quote? It is frozen, its opportunity is closed as won and an order is created; if the sale needs a contract, draft it from the order. Where an administrator has switched on automatic contract drafting, a contract is drafted as well.',
+    'Accept this quote? It cannot be undone: its opportunity is closed as won and an order is created. Upload the customer\'s signed copy to Signed Copy first. On a large deal, the Large Deal Approval must have approved the opportunity for at least this quote\'s subtotal (Approval Status: Approved). Another approval still pending or rejected on the opportunity also blocks Accept.',
   successMessage: 'Quote {{ record.name }} accepted. Its order has been created: find it under Orders on this quote.',
   refreshAfter: true,
 };

@@ -133,7 +133,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       confirm_sales_order: {
         label: '确认订单',
         confirmText: '确认此订单？确认后订单行和金额将被锁定：如需修改，请点击「退回草稿」。',
-        successMessage: '订单 {{ record.name }} 已确认。下一步由财务在你们的开票系统里开票：HotCRM 不开发票。订单的回款计划，以及财务记到这张订单上的发票和回款，会显示在它的「回款计划」「发票」「回款」标签页上。交付完成后，请点击「完成订单」。',
+        successMessage: '订单 {{ record.name }} 已确认。下一步由财务在开票系统中开票，回款计划、发票和回款显示在「回款计划」「发票」「回款」标签页上；交付完成后请点击「完成订单」。',
       },
       complete_sales_order: {
         label: '完成订单',
