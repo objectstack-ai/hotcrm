@@ -66,7 +66,7 @@
     "@objectstack/plugin-email": "19.0.0",
     "@objectstack/skills": "19.0.0",
     "@objectstack/verify": "19.0.0",
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.66.1",
     "@vitest/coverage-v8": "^4.1.10",
     "fumadocs-core": "16.19.5",
     "remark": "^15.0.1",
