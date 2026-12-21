@@ -96,6 +96,16 @@ export const DraftContractAction: Action = {
  * `sales_order_cancelled_plan_trim` deletes the steps with nothing received
  * and lowers a partly received one to what was received, and nothing restores
  * them.
+ *
+ * Confirm's toast names the step after it (hotcrm#3022), following the
+ * billing hand-off design (`../flows/billing-handoff-closed-won.flow.ts`
+ * header): billing is an external system's job, so finance invoices the
+ * order there, and the Order to Cash module only shows the order's payment
+ * plan (its first step is generated on this confirmation,
+ * `sales_order_confirmed_plan_step`) and the invoices and payments finance
+ * records, on the order's tabs. ⛔ No invoicing action is offered here. With
+ * the module disabled those tabs are not served; the sentence describes the
+ * shipped composition, where it is on.
  */
 
 export const ConfirmSalesOrderAction: Action = {
@@ -109,7 +119,7 @@ export const ConfirmSalesOrderAction: Action = {
   variant: 'primary',
   visible: P`has(record.status) && record.status == "draft" && current_user.can("crm_sales_order", "edit")`,
   confirmText: 'Confirm this order? Its lines and its amount are then locked: to change them, click Back to Draft.',
-  successMessage: 'Order {{ record.name }} confirmed.',
+  successMessage: 'Order {{ record.name }} confirmed. Next, finance invoices it in your billing system, and its plan, invoices and payments show on the Payment Plans, Invoices and Payments tabs; click Complete Order once it is delivered.',
   refreshAfter: true,
 };
 

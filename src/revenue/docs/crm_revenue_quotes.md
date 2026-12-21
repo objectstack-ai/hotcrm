@@ -60,7 +60,7 @@ Each arrow you take by hand has a button on the quote, shown only on the
 statuses it leaves from: **Submit for Review** on a Draft, **Mark Presented** on
 a quote In Review, **Accept** on a Presented quote, **Reject** on a quote In
 Review or Presented, and **Revise** (back to Draft) on a quote In Review or
-Rejected. **Accept** needs the quote's signed copy (below) and asks first, because it cannot be walked back from the
+Rejected. **Accept** needs the quote's signed copy and its opportunity's approvals (below); it asks first and names them, because it cannot be walked back from the
 quote: it freezes the quote, closes its opportunity as won and creates its
 order. The buttons are offered to whoever may edit the quote. The move to
 **Expired** has no button; the daily job below makes it. A quote is presented
