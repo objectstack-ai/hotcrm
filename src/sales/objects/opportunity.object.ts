@@ -154,8 +154,13 @@ export const Opportunity = ObjectSchema.create({
 
 
     // Financial Information
+    // The help names Amount's one writer that ships with the app: the person.
+    // The line roll-up and the accepted quote are the revenue module's, and
+    // are said on its own field, Pre-Discount Amount, so this sentence reads
+    // true with that module disabled (hotcrm#3027, ruled A).
     amount: Field.currency({
       label: 'Amount',
+      description: 'Typed here, or, once this opportunity has product lines of its own, the sum of those lines.',
       required: true,
       storage: { notNull: true },
       min: 0,

@@ -29,7 +29,9 @@ The opportunity's product lines are copied onto the quote, one line item each
 (product, quantity, sales price, line discount, description). A copied line is
 priced like one you add yourself: its list price comes from the quote's price
 book. Afterwards the two sides are separate: editing a quote line does not
-change the opportunity, and the other way round.
+change the opportunity, and the other way round. The quote's subtotal stays on
+the quote too: until a quote is accepted, the opportunity's **Amount** is the
+figure typed on it, or the sum of its own product lines once it has them.
 
 The system computes the math for you: subtotal = the sum of the copied lines
 (the opportunity amount when it has no product lines), discount amount =

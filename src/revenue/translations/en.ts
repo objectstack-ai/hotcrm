@@ -21,7 +21,7 @@ export const en: TranslationData = {
     // `objectExtensions` (hotcrm#2952).
     crm_opportunity: {
       fields: {
-        pre_discount_amount: { label: 'Pre-Discount Amount', help: 'The sum of this opportunity\'s product line totals, before the discount its quote takes off the whole.' },
+        pre_discount_amount: { label: 'Pre-Discount Amount', help: 'The sum of this opportunity\'s product line totals, before the discount its quote takes off the whole. A quote\'s line items and Subtotal stay on the quote: they are not copied back to this opportunity. Accepting a quote sets Amount to the quote\'s Subtotal less its Discount Amount. To accept a quote whose Subtotal is 100,000 or more, first raise Amount to that Subtotal, if it is lower, and save this opportunity: that save sends it for Large Deal Approval.' },
       },
     },
     crm_product: {

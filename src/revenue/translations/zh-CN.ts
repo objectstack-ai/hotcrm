@@ -203,7 +203,7 @@ export const zhCN: TranslationData = {
     // `objectExtensions` (hotcrm#2952).
     crm_opportunity: {
       fields: {
-        pre_discount_amount: { label: '折前金额', help: '本商机各产品行总计之和，未扣报价单的整单折扣。' },
+        pre_discount_amount: { label: '折前金额', help: '本商机各产品行总计之和，未扣报价单的整单折扣。报价单的明细和「小计」只留在报价单上，不会回写本商机。接受报价单时，「金额」改为该报价单的「小计」减去「折扣金额」。要接受「小计」达到 100,000 的报价单，须先把本商机的「金额」提高到该小计（如低于该小计）并保存：这次保存会把本商机提交「大额商机审批」。' },
       },
     },
     crm_quote: {
