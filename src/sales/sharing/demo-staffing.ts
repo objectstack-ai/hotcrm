@@ -25,9 +25,16 @@ import type { Territory } from '../objects/_territory';
  * 「提演示用户加个财务」) for finance personas, so the Order to Cash surfaces
  * can be demonstrated as finance. `crm_finance_controller` and
  * `crm_ar_accountant` are not leadership rungs and light no pool; each is
- * staffed once, on that ask, to show what its permission set reads. It opens
- * no general "staff a persona per set" door — a further persona needs its own
- * ruling, the way these two did.
+ * staffed once, on that ask, to show what its permission set reads.
+ *
+ * A third crossing: the maintainer ruled on 2026-12-21 (hotcrm#3028, ruling
+ * 7903867312, 「都按推荐」) for one Project Delivery consultant, holding
+ * `crm_project_member` only, so a demo project has someone who books hours that
+ * the project's manager can approve. Without a second person the dev admin's own
+ * timesheet has no approver, and the Project Delivery dashboard, which counts
+ * approved hours only, read zero. Three crossings, three rulings, and none of
+ * them opens a general "staff a persona per set" door: a further persona needs
+ * its own ruling, the way these did.
  *
  * ### The gap this table closes
  *
@@ -302,6 +309,23 @@ export const DemoOrgStaffing: readonly DemoStaffMember[] = [
       "account's Order to Cash figures.",
     mustRead: ['crm_invoice', 'crm_payment'],
   },
+  // The Project Delivery consultant (maintainer ruling 2026-12-21, hotcrm#3028,
+  // 7903867312, 「都按推荐」). Holds the Project Team Member position only. Staffed
+  // on a demo project by `DemoProjectStaffing`, she books its hours and sends
+  // last week's timesheet to the project's manager, the dev admin, who approves
+  // it, so approved hours and cost reach the project and its dashboard. She owns
+  // none of the routed book.
+  {
+    key: 'project_consultant',
+    name: 'Clara Novak',
+    email: 'consultant@objectos.ai',
+    password: 'demo1234',
+    positions: ['crm_project_member'],
+    demonstrates:
+      'the project_member set: books hours on the project she is staffed on, in her weekly ' +
+      "timesheet, and sends it to the project's manager for approval.",
+    mustRead: ['crm_project', 'crm_time_entry'],
+  },
 ];
 
 // ───────────────────────── what the DEV ADMIN holds (#2061) ──────────────
@@ -467,8 +491,16 @@ export type DemoOwnershipRoute =
  * the account whose `name_normalized` equals the lead's `company_normalized`
  * (both kept by the objects' own hooks). The hand-over reads the same pair, so
  * a lead goes to the rep whose territory that account sits in. A lead whose
- * company is no account yet stays with the manager, which is the reason the
- * old route gave and still holds for the rest of the funnel.
+ * company is no account yet is dealt the way the app's own intake would deal
+ * it (`lead.assignment-rule.ts`, least loaded): in a fixed order, the seeded
+ * email, each goes to the rep holding the fewest leads, the first rep in
+ * {@link TERRITORY_OWNER} order on a tie, and every {@link LEAD_MANAGER_EVERY}th
+ * stays with the manager, who keeps a share of the top of funnel to triage
+ * (maintainer ruling 2026-12-21, hotcrm#3028, 7903867312, 「都按推荐」).
+ *
+ * The deal is made once. The hand-over claims only rows still on the dev admin
+ * or on nobody, so a second run moves no lead; a box staffed before this rule
+ * keeps its old split until `pnpm demo:reset`.
  *
  * A lead under a PENDING approval is held where it is, like every routed row
  * (`handBookToRoster` in `scripts/demo-staff.ts`).
@@ -477,6 +509,9 @@ export const LEAD_ACCOUNT_MATCH = {
   leadField: 'company_normalized',
   accountField: 'name_normalized',
 } as const;
+
+/** Every this-many-th unmatched lead, in seeded-email order, stays with the manager. */
+export const LEAD_MANAGER_EVERY = 3;
 
 /**
  * Case desk → the demo staff `key` that owns the cases on it (#2206).
@@ -549,7 +584,7 @@ export const DemoPipelineOwnership: readonly DemoOwnershipRoute[] = [
   {
     object: 'crm_lead',
     by: 'company_account',
-    why: 'a lead goes to the territory of the account its company matches; the prospects no account matches stay with the manager',
+    why: 'a lead goes to the territory of the account its company matches; the rest are dealt to the least-loaded rep, every third kept by the manager',
   },
   {
     object: 'crm_task',
@@ -591,15 +626,20 @@ export const DEV_ADMIN_KEY = 'dev_admin';
  * the staffing and the hours are written by the script, through the data API,
  * as an administrator staffs a project in the app.
  *
- * ### Why the dev admin books the hours
+ * ### Who books, and who approves
  *
- * Hours are booked only by a person staffed on the project, and only by one
- * whose permission sets open the timesheet: on a demo box that is the dev admin
- * alone (`system_admin`, granted in step 0). No demo persona holds a Project
- * Delivery position, and staffing one is a decision this table does not make
- * (see "Why exactly these five people"). The dev admin is also who a newcomer
- * signs in as, so their My Week, the project's timesheet and the Project
- * Delivery dashboard's actual cost all read real figures on the first visit.
+ * The consultant books the hours (her row in {@link DemoOrgStaffing}, ruling
+ * 7903867312 on hotcrm#3028); the dev admin is the project's manager, so a
+ * timesheet she creates names the dev admin as its approver. Last week's
+ * timesheet is submitted as her and approved as the dev admin through the
+ * approvals door, never by a status write: the project's Labor Cost counts
+ * approved timesheets only, so that approval is what puts a real Actual Cost,
+ * Approved Hours and Budget Used on the Project Delivery dashboard. This
+ * week's hours stay in a draft timesheet, which is what her My Week shows.
+ *
+ * The dev admin books nothing. Their own timesheet could not be approved on a
+ * box with one administrator: the approval leaves out its submitter, and
+ * nobody else could take it.
  *
  * Project and rate card are named by their ENGLISH seed name; the script finds
  * the zh-CN twin's name when the box seeded the Chinese story.
@@ -616,24 +656,42 @@ export type DemoProjectMember = {
   readonly billable: boolean;
   /**
    * Hours booked on each weekday of the current and the previous week, or `0`
-   * for none. Booked by the person, so only {@link DEV_ADMIN_KEY} books (see above).
+   * for none. Booked by the person, signed in as themselves.
    */
   readonly hoursPerWeekday: number;
+  /**
+   * Whether last week's timesheet is submitted as the person and approved by
+   * the project's manager through the approvals door.
+   */
+  readonly submitsLastWeek: boolean;
   /** What this row makes visible. Asserted to be non-empty. */
   readonly why: string;
 };
 
 export const DemoProjectStaffing: readonly DemoProjectMember[] = [
+  // The manager first: a timesheet names as its approver the project manager of
+  // the moment it is created, so the manager is staffed before anyone books.
   {
     project: 'Wayne Operations Module Rollout',
     person: DEV_ADMIN_KEY,
     responsibility: 'project_manager',
-    rateCard: 'Senior Consultant',
+    rateCard: null,
+    billable: false,
+    hoursPerWeekday: 0,
+    submitsLastWeek: false,
+    why: "the project's manager, and so the approver of the consultant's timesheets",
+  },
+  {
+    project: 'Wayne Operations Module Rollout',
+    person: 'project_consultant',
+    responsibility: 'consultant',
+    rateCard: 'Consultant',
     billable: true,
-    hoursPerWeekday: 6,
+    hoursPerWeekday: 7,
+    submitsLastWeek: true,
     why:
-      "the project's manager and its first booked hours: My Week, the timesheet and the dashboard's " +
-      'actual cost read real figures instead of zero',
+      "the project's booked hours: last week's are approved, so the dashboard's Actual Cost, Approved " +
+      'Hours and Budget Used read above zero, and this week\'s fill her My Week',
   },
   {
     project: 'Wayne Operations Module Rollout',
@@ -642,6 +700,7 @@ export const DemoProjectStaffing: readonly DemoProjectMember[] = [
     rateCard: null,
     billable: false,
     hoursPerWeekday: 0,
+    submitsLastWeek: false,
     why: 'finance watches the cost and margin of the project it partners on; she books no hours',
   },
 ];

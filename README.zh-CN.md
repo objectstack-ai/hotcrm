@@ -100,7 +100,7 @@ pnpm install
 pnpm dev
 ```
 
-打开 <http://localhost:4001/_console/>，用 `admin@objectos.ai` / `admin123` 登录，这是开发服务器在空数据库上创建的管理员。示例数据在首次启动时加载；在第二个终端运行 `pnpm demo:staff` 可加入演示团队。
+打开 <http://localhost:4001/_console/>，用 `admin@objectos.ai` / `admin123` 登录，这是开发服务器在空数据库上创建的管理员。示例数据在首次启动时加载；在第二个终端运行 `pnpm demo:staff` 可加入演示团队：有自己线索的销售代表、客服、财务，以及一名顾问，她有一周工时已获批准，项目交付模块因此有了第一批数据。用旧版本脚本配置过的数据库会保留原来的线索负责人；要看到新的分配，请运行 `pnpm demo:reset` 后重新开始。
 
 开发服务器默认不运行定时任务：只有 `OS_AUTOMATION_SCHEDULED_WORK_ENABLED` 为 `true` 时，平台才会运行应用里按时间触发的流程；在此之前，启动日志会把它们列为未绑定。不开启时，示例里按时间推进的部分都不会动：超过 SLA 时限的工单不会被标记为违约，过了有效期的报价不会变成已过期，临近到期的合同不会生成续约任务，任务提醒也不会发出。要开启它，在仓库根目录的 `.env` 文件里加一行 `OS_AUTOMATION_SCHEDULED_WORK_ENABLED=true`（git 会忽略这个文件），然后重启 `pnpm dev`。
 

@@ -579,7 +579,7 @@ its seed for a while after that, and the script waits for the seed to finish
 
 That creates the non-admin demo users the table declares (`na.rep@` /
 `eu.rep@` / `sales.manager@` / `service.agent@` / `service.manager@` /
-`finance.controller@` / `ar.accountant@objectos.ai`, all `demo1234`), assigns
+`finance.controller@` / `ar.accountant@` / `consultant@objectos.ai`, all `demo1234`), assigns
 their positions, hands them the demo book by
 re-stamping `owner_id` on the routed objects (each seeded case goes to the
 service manager when it is escalated or critical, to the service agent otherwise), and re-evaluates every sharing
@@ -603,6 +603,20 @@ show the Order to Cash screens as finance: each reads every invoice and payment
 and the account's Order to Cash figures, and the script checks, signed in as
 each, that invoices and payments answer them with rows. Neither owns any seeded
 record — finance does not own the routed book ([#2821]).
+
+The consultant (Project Team Member) is there so Project Delivery has figures
+([#3023], ruling 7903867312 on [#3028]). The script staffs the Wayne Operations
+Module Rollout project with the dev admin as its project manager, the consultant
+and the finance controller. The consultant books her hours for last week and
+this week, and the script submits last week's timesheet as her and approves it
+as the dev admin through the approvals door, so the project's Actual Cost,
+Approved Hours and Budget Used read above zero. The dev admin books no hours:
+on a box with one administrator nobody could approve them.
+
+Leads go to the rep whose territory holds the account the lead's company
+matches. The rest are dealt in seeded-email order to the rep with fewer leads,
+and every third stays with the sales manager. The deal is made once: a database
+staffed by an earlier version keeps its old owners until `pnpm demo:reset`.
 
 Who exists and which positions they hold is a table —
 [`src/sales/sharing/demo-staffing.ts`](../src/sales/sharing/demo-staffing.ts). Adding a
@@ -641,6 +655,8 @@ Three things worth knowing before changing any of it:
 [#1759]: https://github.com/objectstack-ai/hotcrm/issues/1759
 [#2206]: https://github.com/objectstack-ai/hotcrm/issues/2206
 [#2821]: https://github.com/objectstack-ai/hotcrm/issues/2821
+[#3023]: https://github.com/objectstack-ai/hotcrm/issues/3023
+[#3028]: https://github.com/objectstack-ai/hotcrm/issues/3028
 [objectstack#16549]: https://github.com/objectstack-ai/objectstack/issues/16549
 
 ## 5. Releasing
