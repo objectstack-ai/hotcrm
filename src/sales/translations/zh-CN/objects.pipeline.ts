@@ -243,7 +243,7 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       crm_account: { label: '所属客户' },
       primary_contact: { label: '主要联系人' },
       owner_id: { label: '商机负责人' },
-      amount: { label: '金额' },
+      amount: { label: '金额', help: '在此手工填写；本商机有了自己的产品行之后，为这些产品行之和。' },
       expected_revenue: { label: '预期收入' },
       stage: {
         label: '阶段',

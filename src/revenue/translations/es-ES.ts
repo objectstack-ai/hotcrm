@@ -203,7 +203,7 @@ export const esES: TranslationData = {
     // `objectExtensions` (hotcrm#2952).
     crm_opportunity: {
       fields: {
-        pre_discount_amount: { label: 'Importe antes del descuento', help: 'La suma de los totales de las líneas de producto de esta oportunidad, antes del descuento que su cotización aplica al conjunto.' },
+        pre_discount_amount: { label: 'Importe antes del descuento', help: 'La suma de los totales de las líneas de producto de esta oportunidad, antes del descuento que su cotización aplica al conjunto. Las líneas y el Subtotal de una cotización se quedan en la cotización: no se copian a esta oportunidad. Al aceptar una cotización, el Monto pasa a ser el Subtotal de la cotización menos su Monto de Descuento. Para aceptar una cotización con un Subtotal de 100.000 o más, suba antes el Monto hasta ese Subtotal, si es menor, y guarde esta oportunidad: ese guardado la envía a la Aprobación de Grandes Oportunidades.' },
       },
     },
     crm_product: {

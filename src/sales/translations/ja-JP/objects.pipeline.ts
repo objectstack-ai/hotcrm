@@ -256,7 +256,7 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       crm_account: { label: '取引先' },
       primary_contact: { label: '主担当者' },
       owner_id: { label: '商談所有者' },
-      amount: { label: '金額' },
+      amount: { label: '金額', help: 'ここに手入力します。この商談に独自の商品明細があるときは、その明細の合計になります。' },
       expected_revenue: { label: '期待収益' },
       stage: {
         label: 'ステージ',

@@ -182,7 +182,7 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       crm_account: { label: 'Account' },
       primary_contact: { label: 'Primary Contact' },
       owner_id: { label: 'Opportunity Owner' },
-      amount: { label: 'Amount' },
+      amount: { label: 'Amount', help: 'Typed here, or, once this opportunity has product lines of its own, the sum of those lines.' },
       expected_revenue: { label: 'Expected Revenue' },
       stage: {
         label: 'Stage',
