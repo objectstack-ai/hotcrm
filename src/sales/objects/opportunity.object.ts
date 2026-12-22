@@ -838,7 +838,7 @@ export const Opportunity = ObjectSchema.create({
       name: 'opportunity_stage_progression',
       type: 'state_machine',
       severity: 'warning',
-      message: 'Invalid opportunity stage transition',
+      message: 'The new stage was saved, but this move is outside the usual path for a deal. Check that the stage is right.',
       field: 'stage',
       // Protocol 19 asks for an entry contract (`state-machine-no-initial-states`). Every state is listed: a
       // record (an import or an integration included) may still be created in any of them, as on 18.6.
