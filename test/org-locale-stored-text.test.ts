@@ -307,7 +307,7 @@ describe.each([
       return row!;
     };
     const subject = 'Requirements review';
-    const booking = { start_date: day(7), start_time: '09:30' };
+    const booking = { start: `${day(7)}T09:30:00.000Z` };
 
     it('Schedule a Meeting, with and without a duration', async () => {
       const timed = await timeline('schedule_meeting', { subject, duration: 111, ...booking });

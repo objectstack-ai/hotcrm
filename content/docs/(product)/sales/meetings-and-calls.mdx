@@ -40,9 +40,9 @@ Both **Log a Call** and **Log a Meeting** ask for:
 - **Internal Attendees** — pick any number of colleagues
 - **Notes** — what was discussed
 
-**Schedule a Meeting** adds **Start Date (UTC)**, **Start Time (UTC)** and **Location**, and renames the notes box to **Agenda**.
+**Schedule a Meeting** adds **Starts At** *(required)* and **Location**, and renames the notes box to **Agenda**.
 
-> ⚠️ **The start date and time of a scheduled meeting are read as UTC**, which is why both field labels say so. Convert before you type: a 15:00 meeting in UTC+8 is entered as `07:00`. Everything HotCRM stores is a UTC instant; the picker simply does not know your timezone yet.
+> **Starts At is in your own time zone**, the one your computer is set to: type the time you mean, with no conversion. A record page shows times in the organization's time zone (Setup → Localization), so when your computer is set to a different one, the event's page shows the same moment at the organization's hour.
 
 ### What one click produces
 
@@ -171,4 +171,4 @@ Because a meeting is now an ordinary record, the assistant's **Live Data** skill
 - ✅ Coach on **Held**, not on volume: the quiet-account tiles are only as honest as the status field.
 - ✅ Watch **No Show** — a rising no-show rate on one account is a churn signal well before the renewal.
 - ✅ Events are a private object. If a manager reports an empty calendar, check their permission set's record scope before suspecting the data.
-- ✅ Remember the UTC start-time entry when writing internal how-tos for teams outside UTC.
+- ✅ Set the organization's time zone in *Setup → Localization*. Record pages show meeting times in it, and until it is set they show UTC.
