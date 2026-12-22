@@ -75,8 +75,7 @@ export const activityActions = {
     refusals: { VALIDATION_FAILED: { message: '请输入 1 到 {{max}} 之间的整数分钟数作为时长。' } },
     params: {
       subject: { label: '会议主题' },
-      start_date: { label: '开始日期（UTC）' },
-      start_time: { label: '开始时间（UTC）' },
+      start: { label: '开始时间' },
       location: { label: '地点' },
       duration: { label: '时长（分钟）' },
       attendee_contacts: {
