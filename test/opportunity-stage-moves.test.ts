@@ -131,8 +131,8 @@ describe('an off-path move on an open deal saves (#2234)', () => {
 
 /**
  * An early win is on the path (#2371 row 3). A rep closing a Prospecting,
- * Qualification or Needs Analysis deal as won used to get "Saved — with
- * warnings: Invalid opportunity stage transition" on top of the save toast,
+ * Qualification or Needs Analysis deal as won used to get the rule's
+ * "Saved — with warnings" notice on top of the save toast,
  * for a move the business accepts. Every open stage may now go to Closed Won,
  * as every open stage could already go to Closed Lost; take `closed_won` back
  * out of a row and the warning returns, and this goes red.

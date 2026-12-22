@@ -174,7 +174,7 @@ describe('every script action body executes under QuickJS', () => {
     ...Object.fromEntries(['crm_lead', 'crm_contact', 'crm_account', 'crm_opportunity', 'crm_case'].flatMap((o) => [
       [`${o}:log_call`, () => ({ subject: 'Intro call', duration: 15 })],
       [`${o}:log_meeting`, () => ({ subject: 'Kickoff' })],
-      [`${o}:schedule_meeting`, () => ({ subject: 'Deep dive', start_date: '2026-09-01', start_time: '09:00', duration: 60, location: 'Zoom' })],
+      [`${o}:schedule_meeting`, () => ({ subject: 'Deep dive', start: '2026-09-01T09:00:00.000Z', duration: 60, location: 'Zoom' })],
     ])),
   };
 

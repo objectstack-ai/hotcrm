@@ -990,11 +990,11 @@ export const Lead = ObjectSchema.create({
       name: 'lead_status_progression',
       type: 'state_machine',
       severity: 'warning',
-      message: 'Invalid lead status transition',
+      message: 'The new status was saved, but this move is outside the usual path for a lead. Check that the status is right.',
       field: 'status',
       // Conversion (→ converted) is allowed from any worked-open status so the
       // Convert action's widened visibility (new/contacted/qualified) never trips
-      // a spurious "invalid transition" warning when the flow stamps
+      // a spurious off-path warning when the flow stamps
       // status:'converted'. WHO may take that step is `converted_only_by_conversion`
       // above: only the write that also sets `is_converted: true`.
       // Protocol 19 asks for an entry contract (`state-machine-no-initial-states`). Every state is listed: a

@@ -56,7 +56,7 @@ export const pipeline: Record<string, ObjectTranslationData> = {
         message: '请填写姓氏或名字，至少填一项。完整姓名填在任意一项里都可以。',
       },
       lead_status_progression: {
-        message: '无效的线索状态流转',
+        message: '新状态已保存，但这一步不在线索的常规路径上。请确认状态是否选对。',
       },
     },
     label: '线索',
@@ -233,7 +233,7 @@ export const pipeline: Record<string, ObjectTranslationData> = {
         message: '除非商机已结束，否则预计成交日不应早于今天',
       },
       opportunity_stage_progression: {
-        message: '无效的商机阶段流转',
+        message: '新阶段已保存，但这一步不在商机的常规路径上。请确认阶段是否选对。',
       },
     },
     label: '商机',

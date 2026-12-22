@@ -68,7 +68,7 @@ export const pipeline: Record<string, ObjectTranslationData> = {
         message: '姓または名を入力してください。どちらか一方に氏名をまとめて入力しても構いません。',
       },
       lead_status_progression: {
-        message: '無効なリードステータス遷移です',
+        message: '新しいステータスは保存されましたが、この変更はリードの通常の流れから外れています。ステータスが正しいか確認してください。',
       },
     },
     label: 'リード',
@@ -246,7 +246,7 @@ export const pipeline: Record<string, ObjectTranslationData> = {
         message: '商談がクローズしている場合を除き、完了予定日を過去に設定することはできません',
       },
       opportunity_stage_progression: {
-        message: '無効な商談ステージ遷移です',
+        message: '新しいステージは保存されましたが、この変更は商談の通常の流れから外れています。ステージが正しいか確認してください。',
       },
     },
     label: '商談',

@@ -56,7 +56,7 @@ export const pipeline: Record<string, ObjectTranslationData> = {
         message: 'Introduce un nombre o un apellido. Cualquiera de los dos puede contener el nombre completo.',
       },
       lead_status_progression: {
-        message: 'Transición de estado de prospecto no válida',
+        message: 'El nuevo estado se guardó, pero este cambio se sale del recorrido habitual de un prospecto. Compruebe que el estado sea el correcto.',
       },
     },
     label: 'Prospecto',
@@ -239,7 +239,7 @@ export const pipeline: Record<string, ObjectTranslationData> = {
         message: 'La fecha de cierre no debería estar en el pasado salvo que la oportunidad esté cerrada',
       },
       opportunity_stage_progression: {
-        message: 'Transición de etapa de oportunidad no válida',
+        message: 'La nueva etapa se guardó, pero este cambio se sale del recorrido habitual de una oportunidad. Compruebe que la etapa sea la correcta.',
       },
     },
     label: 'Oportunidad',
