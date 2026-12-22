@@ -46,6 +46,7 @@ const CODE = /^[a-z0-9_]+$/;
 const WORD_FIELDS = [
   'name', 'subject', 'title', 'description', 'summary', 'body', 'outcome_notes', 'notes', 'next_step',
   'loss_details', 'resolution', 'escalation_reason', 'company', 'internal_notes', 'first_name', 'last_name',
+  'applies_to', 'details',
 ];
 
 /** Brand and product names a Chinese description keeps in Latin script. */
