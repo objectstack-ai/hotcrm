@@ -139,6 +139,7 @@ export const pipeline: Record<string, ObjectTranslationData> = {
           support: '运维支持', other: '其他',
         },
       },
+      need_type_label: { label: '需求类型（文本）' },
       estimated_amount: {
         label: '预计金额',
         help: '资格判定之前对该需求金额的估算。转化时用于预填商机金额。',

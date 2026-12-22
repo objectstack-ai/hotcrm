@@ -2,7 +2,7 @@
 
 import { ObjectSchema, Field } from '@objectstack/spec/data';
 import type { SelectOption } from '@objectstack/spec/data';
-import { P, expression } from '@objectstack/spec';
+import { F, P, expression } from '@objectstack/spec';
 import { personName, personNameSource } from './_person-name';
 
 /**
@@ -356,6 +356,19 @@ export const Lead = ObjectSchema.create({
         { label: 'Support & Maintenance', value: 'support' },
         { label: 'Other',                value: 'other' },
       ],
+    }),
+
+    // The need type in words, in the language of whoever reads the lead: the
+    // request's own, else the organization's Localization setting. A label
+    // reaches a flow only this way (measured on 19.0.0: a flow's CEL carries no
+    // locale and no option labels). `lead_conversion` prefills the opportunity
+    // name from it (#3043). Hidden: on screen, Need Type already shows it.
+    need_type_label: Field.formula({
+      label: 'Need Type (Text)',
+      group: 'qualification',
+      returnType: 'text',
+      hidden: true,
+      expression: F`label(record.need_type)`,
     }),
 
     // ⛔ NEVER conflated with `annual_revenue`, which sits two groups below in
