@@ -64,7 +64,7 @@ is owned by whoever ran the import, and the leads can be reassigned afterwards
 
 A lead usually moves forward through these statuses. The arrows are the moves
 the app treats as normal; a move off them (say, a qualified lead set back to
-New) still saves, and the app only logs a warning. **Converted** is the one
+New) still saves, and the save comes back with a warning. **Converted** is the one
 status nobody sets by hand — only **Convert** sets it.
 
 ```metadata

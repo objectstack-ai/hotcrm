@@ -17,11 +17,11 @@ HotCRM 在 **五個** 物件上使用狀態機：
 - **商機** —— 經過 7 個階段 *Prospecting → Qualification → Needs Analysis → Proposal → Negotiation → Closed Won / Closed Lost*
 - **工單** —— *New → In Progress → Resolved → Closed*；*Waiting on Customer* 與 *Waiting on Support* 用來把未結案的工單掛起，*Escalated* 從任何未解決的狀態都能進入，*Resolved* 與 *Closed* 都可以重新開啟回 *In Progress*
 - **合約** —— *Draft → Internal Review → Activated → Expired*；*Internal Review* 可以把文件退回 *Draft*，三種在途狀態都能直接走到 *Terminated*，*Expired* 與 *Terminated* 都是終點
-- **報價** —— *Draft → In Review → Presented → Accepted*；*In Review* 可以退回 *Draft*，*Draft* 可以直接進入 *Presented*（列印報價就是這樣），*Rejected* 會回到 *Draft* 重來，*Expired* 可從 *Draft*、*In Review*、*Presented* 進入，*Accepted* 與 *Expired* 都是終點
+- **報價** —— *Draft → In Review → Presented → Accepted*；*In Review* 可以退回 *Draft*，*Rejected* 會回到 *Draft* 重來，*Expired* 可從 *Draft*、*In Review*、*Presented* 進入，*Accepted* 與 *Expired* 都是終點
 
 五者的宣告方式完全相同 —— 都是物件上一條具名的 `state_machine` 驗證規則，作用於該物件的生命週期欄位（`status`，商機上是 `stage`）。工單、合約、報價用的不是比線索和商機更輕的機制，就是同一套機制。頂層 `stateMachines` 鍵在平台 7.7 被移除後，所有狀態機都遷到了各自的物件上。
 
-**宣告出來的路線是建議，不是閘門——合約除外。** 線索、商機、工單和報價的規則都是 **警告** 級：走出轉換表的狀態變更只會寫進伺服器日誌——比如 *「Invalid opportunity stage transition」*——而 **儲存照樣通過**。合約的規則 `contract_status_progression` 是 **錯誤** 級：走出轉換表的變更會被拒絕，合約保持原來的狀態。合約之所以例外，是因為它的兩個終點都是最終狀態——續約是一份新合約，絕不是把舊合約救活——而啟用會把客戶升級成 *Customer* 並把合約交給計費，跳過審批或從 *Expired* 救活的合約會在下游處處被當成生效中。在每個物件上，規則只判斷狀態的 **變更**：不改狀態的編輯根本碰不到它。記錄在 **新建** 時也根本不受檢查：規則拿新值與前一個值比對，因此只在更新時執行，直接匯入到後期狀態的記錄不會被碰——合約也一樣。警告級的轉換表給你的是一條宣告出來、機器可讀的路線，供自動化、報表和 Copilot 依賴——而不是給欄位上鎖。
+**宣告出來的路線是建議，不是閘門——合約除外。** 線索、商機、工單和報價的規則都是 **警告** 級：走出轉換表的狀態變更會寫進伺服器日誌，儲存單筆記錄時也會提示操作的人——比如 *「The new stage was saved, but this move is outside the usual path for a deal. Check that the stage is right.」*——而 **儲存照樣通過**。合約的規則 `contract_status_progression` 是 **錯誤** 級：走出轉換表的變更會被拒絕，合約保持原來的狀態。合約之所以例外，是因為它的兩個終點都是最終狀態——續約是一份新合約，絕不是把舊合約救活——而啟用會把客戶升級成 *Customer* 並把合約交給計費，跳過審批或從 *Expired* 救活的合約會在下游處處被當成生效中。在每個物件上，規則只判斷狀態的 **變更**：不改狀態的編輯根本碰不到它。記錄在 **新建** 時也根本不受檢查：規則拿新值與前一個值比對，因此只在更新時執行，直接匯入到後期狀態的記錄不會被碰——合約也一樣。警告級的轉換表給你的是一條宣告出來、機器可讀的路線，供自動化、報表和 Copilot 依賴——而不是給欄位上鎖。
 
 **行銷活動沒有狀態機，這是有意的。** 行銷活動的狀態是描述性的（*Planning / In Progress / Completed / Aborted*），不是受控的生命週期；行銷活動成員、活動、知識文章和任務的狀態欄位同理。給它們中任何一個加轉換表，只會在正常編輯時報警告，教使用者忽略警告。
 
@@ -52,7 +52,7 @@ HotCRM 在 **五個** 物件上使用狀態機：
 
 其中兩條邊背後是有機制的。移動到 *Unqualified* 必須填寫 **取消資格原因**：這是另一條名為 `disqualification_reason_required` 的驗證規則，在狀態為 `unqualified` 而原因為空時觸發 —— 而且與轉換表不同，它是 `error` 級，所以這一條 **確實** 會拒絕儲存。移動到 *Converted* 走的是 **Convert Lead** 按鈕，它執行 `lead_conversion` 流程 —— 流程建立客戶、聯絡人和商機，最後蓋上 `status: 'converted'`。
 
-**這是有意允許的**：從 *New* 直接到 *Converted*。Convert Lead 按鈕在任何既未轉化也未被取消資格的線索上都可見 —— 也就是 *New*、*Contacted*、*Qualified* 三種狀態都會顯示它 —— 而流程自己會蓋狀態，所以這條捷徑必須寫進表裡，否則每一次從未跟進過的線索轉化都會記下一條名不副實的「非法轉換」警告。`lead.object.ts` 裡表上方的註解說的正是這件事。
+**這是有意允許的**：從 *New* 直接到 *Converted*。Convert Lead 按鈕在任何既未轉化也未被取消資格的線索上都可見 —— 也就是 *New*、*Contacted*、*Qualified* 三種狀態都會顯示它 —— 而流程自己會蓋狀態，所以這條捷徑必須寫進表裡，否則每一次從未跟進過的線索轉化都會記下一條名不副實的警告。`lead.object.ts` 裡表上方的註解說的正是這件事。
 
 **表裡沒有的**：*Converted* 的任何出邊，它是終態；從 *Qualified* 退回 *Contacted* 或 *New*；以及把 *Unqualified* 一步重新確認資格 —— 從那裡回來的路是重新開啟到 *New*。
 
@@ -83,7 +83,7 @@ Prospecting / Qualification / Needs Analysis / Proposal / Negotiation ──▶ 
 
 這一步成交永遠不是繞過審批的路。只要審批還卡著這筆交易——大額審批在審批中，或者在啟用了它們的部署裡，狀態變更審批、立項審批在審批中或已駁回——接受報價這一步本身就會被拒絕，所以不會出現一份已接受的報價掛在一筆關不掉的交易上。見[報價](/zh-Hant/docs/sales/quotes#內建規則)。
 
-**表裡沒有的**：**向後** 移動。沒有任何一個開放階段宣告了通往更早階段的邊，所以從 *Negotiation* 退回 *Proposal* —— 交易滑落 —— 是走出了這條路線，和其他任何一次出格一樣只記一條警告（照樣儲存，見上文）。兩個已關閉階段也都沒有出邊，所以既不存在「重新開啟」這條轉換，也不存在管理員繞回開放階段的通道。
+**表裡沒有的**：**向後** 移動。沒有任何一個開放階段宣告了通往更早階段的邊，所以從 *Negotiation* 退回 *Proposal* —— 交易滑落 —— 是走出了這條路線，和其他任何一次出格一樣會附帶一條警告（照樣儲存，見上文）。兩個已關閉階段也都沒有出邊，所以既不存在「重新開啟」這條轉換，也不存在管理員繞回開放階段的通道。
 
 已關閉的商機另有一道 **凍結**，而且管的遠不止階段欄位：`opportunity_lifecycle` 鉤子會拒絕使用者對 *Closed Won* / *Closed Lost* 記錄的任何編輯，只放行 `description`、`next_step` 和 `notes` 三個欄位；而且這次拒絕是拋出錯誤、並點名你試圖改的那些欄位 —— 不是警告。審批結論和平台託管的欄位被排除在外，好讓一次在途審批仍能落地；而沒有登入使用者的寫入（種子資料或回填）根本不受這道凍結管轄。
 
@@ -98,12 +98,12 @@ Prospecting / Qualification / Needs Analysis / Proposal / Negotiation ──▶ 
 
 ## 狀態機給你的是什麼
 
-五條中有四條不是攔截——合約的轉換表是會拒絕變更的那一條（見上文）。在另外四條上，本節原先列為「不會發生」的幾件事，在轉換表宣告之後照樣發生：代表仍可能不小心把線索標記為 *Converted*，商機仍可以從 *Prospecting* 直接跳到 *Negotiation*，記錄仍會跳過階段。這些寫入各自只在伺服器日誌裡留下一條警告，然後照樣落庫。所以漏斗報表並不會因為存在一張表就 **反映現實** —— 它報的是記錄實際走過的那些階段。
+五條中有四條不是攔截——合約的轉換表是會拒絕變更的那一條（見上文）。在另外四條上，本節原先列為「不會發生」的幾件事，在轉換表宣告之後照樣發生：代表仍可能不小心把線索標記為 *Converted*，商機仍可以從 *Prospecting* 直接跳到 *Negotiation*，記錄仍會跳過階段。這些寫入各自會在伺服器日誌裡留下一條警告，然後照樣落庫。所以漏斗報表並不會因為存在一張表就 **反映現實** —— 它報的是記錄實際走過的那些階段。
 
 轉換表真正給你的，就是這條路線本身 —— **寫在一個機器能讀的地方**：
 
 - **生命週期只有一處定義。** 審閱者、報表作者、為本應用撰寫中繼資料的 AI，都能直接從物件上讀到設計意圖中的路線，而不必從每一條寫這個欄位的流程和鉤子裡去反推。
-- **非法的移動會被報出來，而不是無聲無息。** 移動照樣落庫，但引擎會在日誌裡點名 —— *「Invalid opportunity stage transition」*，並帶上規則自己的名字 —— 所以一次糟糕的匯入或一個行為異常的整合，事後是能被找出來的。走在表內的移動一條日誌都不記，這正是那些警告值得一讀的原因。
+- **走出轉換表的移動會被報出來，而不是無聲無息。** 移動照樣落庫，但引擎會在日誌裡點名 —— *「The new stage was saved, but this move is outside the usual path for a deal. Check that the stage is right.」*，並帶上規則自己的名字 —— 所以一次糟糕的匯入或一個行為異常的整合，事後是能被找出來的。走在表內的移動一條日誌都不記，這正是那些警告值得一讀的原因。
 - **給自動化與報表一個可以指向的基準。** 流程條件、報表或技能可以按宣告出來的路線來寫，而不是把一串狀態手工抄過去。
 
 如果你需要某個狀態變更真正不可能發生，轉換表就得宣告為 `error` 級：能擋下儲存的是它，合約的轉換表正是這樣做的。另外四條保持建議級是有意的 —— 理由就寫在規則自己身邊（`src/revenue/objects/quote.object.ts`）：售後的更正不該還要靠一次資料修復才能做到。合約的路線自帶出路：尚未過期或終止的合約隨時可以終止，續約或替換都是一份新合約。
@@ -123,7 +123,7 @@ Prospecting / Qualification / Needs Analysis / Proposal / Negotiation ──▶ 
 ## 使用者看到什麼
 
 - **狀態下拉選單不會被過濾。** 無論記錄目前處於什麼狀態，它都列出該欄位宣告的全部選項。平台 *能* 算出合法的下一批狀態 —— `@objectstack/objectql` 裡的 `legalNextStates`，透過 `GET /objects/{name}/state/{field}?from=…` 可以取到 —— 但本應用沒有任何一處呼叫它，也沒有任何列表、表單或詳情頁按它收窄選項列表。
-- **在線索、商機、工單或報價上，不被允許的轉換不會報錯，也不會跳出對話框。** 儲存照樣通過，記錄就停在新值上；唯一的痕跡是伺服器端的一行日誌 —— `WARN Validation rule 'lead_status_progression' (warning): Invalid lead status transition` —— 在介面裡工作的人永遠看不到它。
+- **在線索、商機、工單或報價上，走出轉換表的移動不會報錯。** 儲存照樣通過，記錄就停在新值上；儲存單筆記錄時，主控台會彈出 **Saved — with warnings** 提示，帶上規則的訊息。批次編輯、連同明細行一起儲存、以及匯入都不會彈出這條提示。無論哪種情況，伺服器日誌都會為每筆記錄記下一行 —— `WARN Validation rule 'lead_status_progression' (warning): The new status was saved, but this move is outside the usual path for a lead. Check that the status is right.`。
 - **在合約上，不被允許的轉換會被拒絕。** 編輯表單保持開啟，**狀態** 欄位被標出並顯示規則的提示訊息：它說明允許的路線，並指出 *Expired* 與 *Terminated* 是最終狀態、續約是一份新合約。合約保持原來的狀態。REST API 對同樣的寫入回以 `400 VALIDATION_FAILED`。
 - 強制執行新狀態的必填欄位 —— 使用者在儲存前內聯看到它們。這是另一套機制：欄位上的 `requiredWhen` 述詞（例如階段變為 *Closed Won* 時的 `win_reason`），它確實會拒絕儲存。
 

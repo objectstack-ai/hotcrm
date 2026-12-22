@@ -20,8 +20,8 @@ exactly when and how.
 
 A case moves along the arrows below, drawn from the app's status rules as they
 stand. Every open status can go straight to **Escalated** or **Closed**, and a
-closed case can be reopened. A move off the arrows still saves, and the app
-only logs a warning.
+closed case can be reopened. A move off the arrows still saves, and the save
+comes back with a warning.
 Setting **Escalated** by hand is a full escalation, the same as the **Escalate
 Case** button: the case gets the Escalated flag and date and Critical priority,
 and the save needs an **Escalation Reason**, or it is refused.

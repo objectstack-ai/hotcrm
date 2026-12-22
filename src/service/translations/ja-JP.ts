@@ -130,7 +130,7 @@ export const jaJP: TranslationData = {
           message: 'ケースをエスカレーションするには理由が必要です',
         },
         case_status_progression: {
-          message: '無効なステータス遷移です',
+          message: '新しいステータスは保存されましたが、この変更はケースの通常の流れから外れています。ステータスが正しいか確認してください。',
         },
       },
       label: 'ケース',

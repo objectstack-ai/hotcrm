@@ -548,12 +548,12 @@ export const Case = ObjectSchema.create({
       name: 'case_status_progression',
       type: 'state_machine',
       severity: 'warning',
-      message: 'Invalid status transition',
+      message: 'The new status was saved, but this move is outside the usual path for a case. Check that the status is right.',
       field: 'status',
       // Escalate + Close actions are available from ANY open status (see
       // escalate_case / close_case visibility). The transition map must permit
       // →escalated and →closed from every open state, else those actions emit a
-      // spurious "Invalid status transition" warning (e.g. escalating a brand-new
+      // spurious off-path warning (e.g. escalating a brand-new
       // case, which is a legitimate support move).
       // Protocol 19 asks for an entry contract (`state-machine-no-initial-states`). Every state is listed: a
       // record (an import or an integration included) may still be created in any of them, as on 18.6.
