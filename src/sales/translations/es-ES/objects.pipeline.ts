@@ -105,6 +105,7 @@ export const pipeline: Record<string, ObjectTranslationData> = {
           support: 'Soporte y Mantenimiento', other: 'Otro',
         },
       },
+      need_type_label: { label: 'Tipo de Necesidad (Texto)' },
       estimated_amount: {
         label: 'Importe Estimado',
         help: 'Valor estimado de esta necesidad, antes de la cualificación. Precarga el importe de la oportunidad al convertir.',

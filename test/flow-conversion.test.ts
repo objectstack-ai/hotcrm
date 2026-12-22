@@ -1,10 +1,14 @@
 // Copyright (c) 2025 ObjectStack. Licensed under the Apache-2.0 license.
 
+import { inflateRawSync } from 'node:zlib';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { deriveFieldGroupLayout } from '@objectstack/spec/data';
 import { bootStack, type VerifyStack } from '@objectstack/verify';
 import { SecurityPlugin } from '@objectstack/plugin-security';
 import { LeadConversionFlow } from '../src/sales/flows/lead-conversion.flow';
 import { Lead } from '../src/sales/objects/lead.object';
+import { CrmTranslations } from '../src/sales/translations';
+import { LeadViews } from '../src/sales/views/lead.view';
 import {
   hotcrmStack, signUpPerson, notificationsTo, conditionHolds, bootOptions, buildArtifactAgain, today, type Person,
 } from './helpers/verify-stack';
@@ -720,6 +724,20 @@ describe('lead_conversion — the converted contact is the account’s primary o
  * when the lead names no need type. The LABEL, never the stored value — the
  * `support` case is the one whose label and value differ beyond case.
  */
+/** Every entry of a .xlsx (a zip), inflated and joined: read through its central directory. */
+const zipText = (zip: Buffer): string => {
+  const out: string[] = [];
+  let at = zip.readUInt32LE(zip.lastIndexOf('PK\x05\x06', undefined, 'latin1') + 16);
+  while (zip.readUInt32LE(at) === 0x02014b50) {
+    const [method, size, local] = [zip.readUInt16LE(at + 10), zip.readUInt32LE(at + 20), zip.readUInt32LE(at + 42)];
+    const start = local + 30 + zip.readUInt16LE(local + 26) + zip.readUInt16LE(local + 28);
+    const body = zip.subarray(start, start + size);
+    out.push((method === 0 ? body : inflateRawSync(body)).toString('utf8'));
+    at += 46 + zip.readUInt16LE(at + 28) + zip.readUInt16LE(at + 30) + zip.readUInt16LE(at + 32);
+  }
+  return out.join('\n');
+};
+
 describe('lead_conversion — the proposed Opportunity Name is "<company> – <need type>" or "<company> – <date>" (#2243)', () => {
   const proposedName = async (leadId: string) => {
     const started = await verify.flows.run('lead_conversion', { recordId: leadId }, { as: rep.token });
@@ -737,8 +755,8 @@ describe('lead_conversion — the proposed Opportunity Name is "<company> – <n
     expect(await proposedName((await leadWith(other, { need_type: 'support' })).id)).toBe(`${other.company} – Support & Maintenance`);
   });
 
-  // Every option the field offers, read off the field: the flow's lookup is
-  // derived from the same list, so an option added there is covered here.
+  // Every option the field offers, read off the field, so an option added
+  // there is covered here.
   it.each(Lead.fields.need_type.options!.map(({ label, value }) => [value, label] as const))(
     'need type %s proposes its label %s', async (value, label) => {
       const who = identity();
@@ -746,9 +764,92 @@ describe('lead_conversion — the proposed Opportunity Name is "<company> – <n
     },
   );
 
+  // The label is the reader's (#3043): it used to be the English one in every
+  // organization. The conversion is started through the console's own door,
+  // which carries the user's language as `Accept-Language`.
+  const proposedIn = async (leadId: string, locale?: string): Promise<string> => {
+    const res = await verify.raw('/api/v1/automation/lead_conversion/trigger', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json', authorization: `Bearer ${rep.token}`,
+        ...(locale ? { 'accept-language': locale } : {}),
+      },
+      body: JSON.stringify({ recordId: leadId, objectName: 'crm_lead' }),
+    });
+    const body = (await res.json()) as Rec;
+    const screen = (body.data ?? body).screen;
+    expect(screen?.nodeId, JSON.stringify(body)).toBe('screen_1');
+    return (screen.fields as Rec[]).find((f) => f.name === 'opportunityName')!.defaultValue;
+  };
+  const packLabels = (locale: string): Record<string, string> =>
+    (CrmTranslations as Rec)[locale].objects.crm_lead.fields.need_type.options;
+  const OPTIONS = Lead.fields.need_type.options!;
+
+  it.each(['en', 'zh-CN', 'ja-JP', 'es-ES'])('names every need type in the language of a %s reader', async (locale) => {
+    const labels = packLabels(locale);
+    for (const { value, label } of OPTIONS) {
+      const who = identity();
+      const lead = await leadWith(who, { need_type: value });
+      const name = await proposedIn(lead.id, locale);
+      expect(name, value).toBe(`${who.company} – ${labels[value]}`);
+      if (locale === 'en') expect(name, value).toBe(`${who.company} – ${label}`);
+      else expect(name, `${value} still reads in English`).not.toContain(label);
+    }
+  });
+
+  it('a request that names no language takes the organization\'s', async () => {
+    const setLanguage = async (value: string | null) => {
+      const put = await verify.raw('/api/settings/localization', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${await verify.signIn()}` },
+        body: JSON.stringify({ locale: value }),
+      });
+      expect(put.status, await put.text()).toBe(200);
+    };
+    const who = identity();
+    const lead = await leadWith(who, { need_type: 'expansion' });
+    await setLanguage('zh-CN');
+    try {
+      expect(await proposedIn(lead.id)).toBe(`${who.company} – ${packLabels('zh-CN').expansion}`);
+    } finally {
+      await setLanguage(null);
+    }
+    expect(await proposedIn(lead.id)).toBe(`${who.company} – Expansion`);
+  });
+
+  it('a stored value the field no longer offers falls back to the date, in any language', async () => {
+    const who = identity();
+    const lead = await leadWith(who);
+    // The engine refuses an unknown option, so the row is made as an upgrade
+    // leaves it: written beneath the engine.
+    await verify.kernel.getService<Rec>('objectql').getDriver('crm_lead').update('crm_lead', lead.id, { need_type: 'retired_option' }, { bypassTenantAudit: true });
+    expect((await verify.rows('crm_lead', { id: lead.id }))[0]!.need_type).toBe('retired_option');
+    expect(await proposedIn(lead.id, 'zh-CN')).toBe(`${who.company} – ${today()}`);
+    expect(await proposedIn(lead.id, 'en')).toBe(`${who.company} – ${today()}`);
+  });
+
+  it('the label field stays off every screen and out of the import template', async () => {
+    const field = Lead.fields.need_type_label as Rec;
+    expect({ type: field.type, hidden: field.hidden }).toEqual({ type: 'formula', hidden: true });
+    // The grouping the form and the default record page are drawn from.
+    const drawn = JSON.stringify(deriveFieldGroupLayout(Lead as never));
+    expect(drawn, 'control: the need type itself is drawn').toContain('"need_type"');
+    expect(drawn).not.toContain('need_type_label');
+    // No authored list or form names it (the lead has no authored page).
+    expect(JSON.stringify(LeadViews)).not.toContain('need_type_label');
+
+    const res = await verify.raw('/api/v1/data/crm_lead/export?template=true', { headers: { authorization: `Bearer ${rep.token}`, 'accept-language': 'en' } });
+    expect(res.status).toBe(200);
+    const text = zipText(Buffer.from(await res.arrayBuffer()));
+    expect(text, 'control: the template carries Need Type').toContain('Need Type');
+    expect(text).not.toContain('Need Type (Text)');
+    expect(text).not.toContain('need_type_label');
+  });
+
   it('falls back to the conversion date when the lead has no need type', async () => {
     const who = identity();
     expect(await proposedName((await unestimatedLead(who)).id)).toBe(`${who.company} – ${today()}`);
+    expect(await proposedIn((await unestimatedLead(identity())).id, 'zh-CN')).toMatch(new RegExp(` – ${today()}$`));
   });
 
   it('the proposal is what the deal is named when the rep leaves it, and the rep can overwrite it; account matching is unchanged', async () => {

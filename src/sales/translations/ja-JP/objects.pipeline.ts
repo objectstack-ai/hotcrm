@@ -124,6 +124,7 @@ export const pipeline: Record<string, ObjectTranslationData> = {
           support: '保守・サポート', other: 'その他',
         },
       },
+      need_type_label: { label: 'ニーズ種別（テキスト）' },
       estimated_amount: {
         label: '予想金額',
         help: 'クオリフィケーション前の需要金額の見積り。コンバージョン時に商談金額へ初期値として入ります。',
