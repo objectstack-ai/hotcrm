@@ -50,7 +50,12 @@ export const ProjectBudget = ObjectSchema.create({
 
   sharingModel: 'controlled_by_parent',
   nameField: 'name',
-  highlightFields: ['version', 'status', 'is_baseline', 'total_cost'],
+  // The approval inbox shows the first NUMERIC entry beside each request
+  // (objectstack#36698), so Total Cost, the amount a top-up's approver decides
+  // on, stands ahead of Version (hotcrm#3044). Version stays, last: the name
+  // already ends in it, so it is the one the budget picker, which draws the
+  // name and the first three, can leave out.
+  highlightFields: ['status', 'is_baseline', 'total_cost', 'version'],
 
   fieldGroups: [
     { key: 'basic', label: 'Budget Version', icon: 'wallet' },
