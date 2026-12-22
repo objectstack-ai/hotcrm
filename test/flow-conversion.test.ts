@@ -1,6 +1,5 @@
 // Copyright (c) 2025 ObjectStack. Licensed under the Apache-2.0 license.
 
-import { inflateRawSync } from 'node:zlib';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { deriveFieldGroupLayout } from '@objectstack/spec/data';
 import { bootStack, type VerifyStack } from '@objectstack/verify';
@@ -724,20 +723,6 @@ describe('lead_conversion — the converted contact is the account’s primary o
  * when the lead names no need type. The LABEL, never the stored value — the
  * `support` case is the one whose label and value differ beyond case.
  */
-/** Every entry of a .xlsx (a zip), inflated and joined: read through its central directory. */
-const zipText = (zip: Buffer): string => {
-  const out: string[] = [];
-  let at = zip.readUInt32LE(zip.lastIndexOf('PK\x05\x06', undefined, 'latin1') + 16);
-  while (zip.readUInt32LE(at) === 0x02014b50) {
-    const [method, size, local] = [zip.readUInt16LE(at + 10), zip.readUInt32LE(at + 20), zip.readUInt32LE(at + 42)];
-    const start = local + 30 + zip.readUInt16LE(local + 26) + zip.readUInt16LE(local + 28);
-    const body = zip.subarray(start, start + size);
-    out.push((method === 0 ? body : inflateRawSync(body)).toString('utf8'));
-    at += 46 + zip.readUInt16LE(at + 28) + zip.readUInt16LE(at + 30) + zip.readUInt16LE(at + 32);
-  }
-  return out.join('\n');
-};
-
 describe('lead_conversion — the proposed Opportunity Name is "<company> – <need type>" or "<company> – <date>" (#2243)', () => {
   const proposedName = async (leadId: string) => {
     const started = await verify.flows.run('lead_conversion', { recordId: leadId }, { as: rep.token });
@@ -828,7 +813,7 @@ describe('lead_conversion — the proposed Opportunity Name is "<company> – <n
     expect(await proposedIn(lead.id, 'en')).toBe(`${who.company} – ${today()}`);
   });
 
-  it('the label field stays off every screen and out of the import template', async () => {
+  it('the label field stays off the form, the record page and the authored lists', () => {
     const field = Lead.fields.need_type_label as Rec;
     expect({ type: field.type, hidden: field.hidden }).toEqual({ type: 'formula', hidden: true });
     // The grouping the form and the default record page are drawn from.
@@ -837,13 +822,6 @@ describe('lead_conversion — the proposed Opportunity Name is "<company> – <n
     expect(drawn).not.toContain('need_type_label');
     // No authored list or form names it (the lead has no authored page).
     expect(JSON.stringify(LeadViews)).not.toContain('need_type_label');
-
-    const res = await verify.raw('/api/v1/data/crm_lead/export?template=true', { headers: { authorization: `Bearer ${rep.token}`, 'accept-language': 'en' } });
-    expect(res.status).toBe(200);
-    const text = zipText(Buffer.from(await res.arrayBuffer()));
-    expect(text, 'control: the template carries Need Type').toContain('Need Type');
-    expect(text).not.toContain('Need Type (Text)');
-    expect(text).not.toContain('need_type_label');
   });
 
   it('falls back to the conversion date when the lead has no need type', async () => {

@@ -18,13 +18,15 @@ type Flow = Automation.Flow;
  * `need_type_label`, a formula the data engine answers in the language this
  * run was started in, from the field's own options and the translation packs.
  * A notice cannot use that route (`_option-labels.ts`): a schedule reads as
- * the system, for recipients of several languages. This wizard reads the lead
- * as the one person who will read the name, so their language is the right one.
+ * the system, for recipients of several languages. Others read this name too,
+ * but the rep sees the proposal, can edit it and submits it as their own, so it
+ * is written in the rep's language.
  * ⛔ Never a table of labels here: it would lose an option an overlay adds.
  *
  * `label()` answers a stored value the field no longer offers with that value
  * itself, which is no name for a deal, so a label equal to the stored value
- * falls back to the date, like an empty one.
+ * falls back to the date, like an empty one. The two cannot be told apart, so
+ * an option added with a label equal to its value gives the date as well.
  */
 const OPPORTUNITY_NAME_DEFAULT = cel`leadRecord.company + ' – ' + (has(leadRecord.need_type_label) && !isBlank(leadRecord.need_type_label) && leadRecord.need_type_label != leadRecord.need_type ? leadRecord.need_type_label : isoDate(today()))`;
 
