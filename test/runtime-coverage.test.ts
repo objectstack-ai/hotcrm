@@ -94,6 +94,10 @@ const RUNTIME_TEST_FILES = [
   // (`billing_milestone_record_payment`): the offer, the prefill, the payment
   // it records and the permission refusal, driven on the booted app.
   'o2c-record-payment.test.ts',
+  // #3056 — Request Invoice on a payment plan step
+  // (`billing_milestone_request_invoice`): the offer, the draft request and
+  // its line, and the refusals, driven on the booted app.
+  'o2c-plan-request-invoice.test.ts',
   // #592 — the activity model's own runtime file: both `crm_event` hooks, the
   // parity check that keeps the duplicated bubble body from drifting, and the
   // readonly-strip regression proof against a real engine.

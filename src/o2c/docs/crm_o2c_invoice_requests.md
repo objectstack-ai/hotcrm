@@ -31,6 +31,12 @@ records it here afterwards.
   **Copy from Order Lines** takes item, quantity and unit price from the
   order; the rate you enter goes on every copied line (a discounted order line
   copies its total over its quantity).
+- **Request Invoice on a payment plan step.** Creates a Draft request with
+  the step's account, order and contract and one line — the order's name and
+  the step's name (the contract's name when there is no order), quantity 1,
+  the step's Planned Amount, at the rate you enter — and opens it for editing.
+  It copies: the request does not remember the step, and the amount is not
+  split across the order's lines. Shown to those who may create requests.
 - **The Default Billing Info.** A request saved with no Billing Info takes
   the account's Default. Only enabled Billing Info of the same account may be
   chosen. Choosing one copies its details onto the request — the snapshot.

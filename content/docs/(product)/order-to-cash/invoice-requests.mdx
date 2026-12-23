@@ -20,6 +20,12 @@ An **Invoice Request** is how sales asks finance to issue an invoice. HotCRM sti
 
 A request does not name a payment plan step: invoices and payments run in parallel.
 
+### From a payment plan step [#from-a-payment-plan-step]
+
+**Request Invoice** on a payment plan step (in the step's **⋯** menu, for those who may create invoice requests) asks for a tax rate and creates a **Draft** request with the step's account, order and contract, and one line: the item is the order's name followed by the step's name (the contract's name when the step has no order), quantity 1, unit price the step's **Planned Amount**. The new request then opens for editing; check it, change what differs and submit it.
+
+The step's figures are copied once. The request does not remember the step, and changing the step later changes nothing on the request. The amount is not split across the order's lines — use **Copy from Order Lines** for that. The usual rules still apply: no request for an account Pending or Rejected in account approval.
+
 ## Lines and tax [#lines]
 
 Each line has an **Item**, a **Specification**, a **Quantity**, a **Unit Price (Tax Incl.)** and a **Tax Rate %**. One request may mix several rates — for example goods at 13 % and a service at 6 %.

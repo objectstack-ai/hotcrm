@@ -202,6 +202,19 @@ export const zhCN: TranslationData = {
       // Record Payment on a payment plan step (hotcrm#2947).
       _actions: {
         record_payment: { label: '登记回款' },
+        // Request Invoice on a payment plan step (hotcrm#3056).
+        request_invoice: {
+          label: '申请开票',
+          description: '按这一期的计划金额生成开票申请草稿，带出客户、订单和合同，税率按你填写的。',
+          submitText: '申请开票',
+          successMessage: '开票申请 {{ result.output.requestNumber }} 已生成为草稿，请核对后提交。',
+          params: {
+            taxRate: {
+              label: '税率 %',
+              helpText: '开票明细的增值税税率，例如 13、9、6 或 3。生成后可在开票申请上修改。',
+            },
+          },
+        },
       },
       label: '回款计划',
       pluralLabel: '回款计划',
@@ -1056,6 +1069,17 @@ export const zhCN: TranslationData = {
         manager_review: { label: '直属上级审批' },
         senior_review: { label: '上级主管审批' },
         finance_review: { label: '应收会计审批' },
+      },
+    },
+    // Request Invoice's refusals and the line's item name (hotcrm#3056); the
+    // item is stored text, picked in the organization's language.
+    billing_milestone_request_invoice: {
+      refusals: {
+        refuse_missing: { message: '这个回款计划节点已不存在，或你无权打开它。没有生成开票申请。' },
+        refuse_rate: { message: '请填写税率，范围 0 到 100。没有生成开票申请。' },
+      },
+      records: {
+        create_line: { fields: { item_name: '{{ sourceName | truncate:170 }} {{ stepRecord.name }}' } },
       },
     },
     billing_milestone_record_payment: {
