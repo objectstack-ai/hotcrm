@@ -75,6 +75,7 @@ const OFFERS: Record<string, 'on' | 'off' | 'narrowed'> = {
   crm_event_attendee: 'off',
   crm_expense_request_line: 'off',
   crm_invoice: 'off',
+  crm_invoice_line: 'off',
   crm_invoice_request: 'off',
   crm_invoice_request_line: 'off',
   crm_opportunity_line_item: 'off',

@@ -86,9 +86,11 @@ export const InvoiceRequest = ObjectSchema.create({
   // Finance reads every account and edits none, and still cancels a request
   // or completes its invoicing (objectstack#33250, as on the invoice).
   sharing: { controlledByParent: { writeRequiresMasterRead: true } },
-  // The header draws Submit for the requester and Register Invoice and
-  // Invoicing Complete for finance. The other steps are in its ⋯ menu.
-  actionLayout: { record: { pinned: ['submit_invoice_request', 'register_invoice', 'complete_invoicing'] } },
+  // The header draws one button per status: Submit for the requester, and
+  // Register Invoice for finance on a request To Invoice or Partly Invoiced
+  // (hotcrm#3057), where it takes the place Invoicing Complete held — the
+  // daily step over the closing one. The other steps are in its ⋯ menu.
+  actionLayout: { record: { pinned: ['submit_invoice_request', 'register_invoice'] } },
   nameField: 'request_number',
   highlightFields: ['crm_account', 'total_amount', 'status', 'billing_check', 'quota_check', 'requested_by'],
 

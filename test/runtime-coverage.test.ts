@@ -161,6 +161,10 @@ const RUNTIME_TEST_FILES = [
   // #3055 — the invoice quota: the submit check, the hold and release, and
   // the Quota Check refreshed by the requests and invoices that move it.
   'o2c-invoice-quota.test.ts',
+  // #3057 — the three-level approval (`invoice_request_approval`, skipped
+  // levels, rejection and recall) and Register Invoice: the per-rate lines,
+  // the cap, and the request's status following its registered invoices.
+  'o2c-invoice-approval-register.test.ts',
   // #2316 phase 1a — Project Delivery's four hooks, run as the people who use
   // them: staffing, time costing, the timesheet's stamps, the approver gates.
   'psa-objects.test.ts',

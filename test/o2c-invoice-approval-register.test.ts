@@ -227,7 +227,7 @@ describe('three levels by reporting line — invoice_request_approval (#3057)', 
   });
 });
 
-describe('Register Invoice — register_invoice, invoice_request_register, invoice_line_cap (#3057)', () => {
+describe('Register Invoice — register_invoice, invoice_request_register, invoice_line_tax, invoice_line_cap, invoice_request_registration (#3057)', () => {
   /** A request of a manager-less rep's, approved by finance: To Invoice. */
   const toInvoice = async (lines: Array<[number, number]>, total = 20_000): Promise<{ rep: Person; id: string; order: Rec; account: Rec }> => {
     const rep = await person('Registering Rep');
