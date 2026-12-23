@@ -91,9 +91,11 @@ describe('the shape', () => {
     expect(ext!.extend).toBe('crm_sales_order');
     // Unpaid, Uninvoiced and Payment Plan Differs since hotcrm#2806, and
     // Over-received and Over-invoiced since hotcrm#3053, pinned in
-    // `test/o2c-parallel-figures.test.ts`.
+    // `test/o2c-parallel-figures.test.ts`; Requested and Available to Request
+    // since hotcrm#3055, pinned in `test/o2c-invoice-quota.test.ts`.
     expect(Object.keys(ext!.fields).sort()).toEqual([
       ...FIGURES, 'unpaid_amount', 'uninvoiced_amount', 'over_received_amount', 'over_invoiced_amount', 'plan_differs',
+      'requested_amount', 'available_to_request',
     ].sort());
     const declared = new Set((SalesOrder.fieldGroups ?? []).map((g: Rec) => g.key));
     const contract = ContractAccountExtensions.find((e) => e.extend === 'crm_contract')!.fields as Rec;

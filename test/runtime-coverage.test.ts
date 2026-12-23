@@ -158,6 +158,9 @@ const RUNTIME_TEST_FILES = [
   // and line hooks, and the billing info's refresh of the request's check,
   // run as the rep and finance on the booted app.
   'o2c-invoice-request.test.ts',
+  // #3055 — the invoice quota: the submit check, the hold and release, and
+  // the Quota Check refreshed by the requests and invoices that move it.
+  'o2c-invoice-quota.test.ts',
   // #2316 phase 1a — Project Delivery's four hooks, run as the people who use
   // them: staffing, time costing, the timesheet's stamps, the approver gates.
   'psa-objects.test.ts',

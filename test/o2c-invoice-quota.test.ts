@@ -137,7 +137,7 @@ const refused = (res: { status: number; body: Rec }, message: string): void => {
   expect(JSON.stringify(res.body)).toContain(message);
 };
 
-describe('Requested and Available to Request on the order; the submit check (#3055)', () => {
+describe('Requested and Available to Request on the order; the submit check — invoice_request_quota (#3055)', () => {
   it('a submit holds its amount; one above Available to Request is refused, naming it; at most it passes', async () => {
     const { order } = await deal(10_000);
     expect(await quotaOf('crm_sales_order', order.id)).toEqual([10_000, 0, 10_000]);
@@ -174,7 +174,7 @@ describe('Requested and Available to Request on the order; the submit check (#30
   });
 });
 
-describe('release and re-hold (#3055)', () => {
+describe('release and re-hold — invoice_request_quota, invoice_request_quota_refresh (#3055)', () => {
   it('Withdrawn and Rejected release; a resubmit holds again and is checked again', async () => {
     const { order } = await deal(10_000);
     const a = await request({ crm_sales_order: order.id }, 6_000);
@@ -244,7 +244,7 @@ describe('the contract level (#3055)', () => {
   });
 });
 
-describe('no automatic rejection: the Quota Check while In Approval (#3055)', () => {
+describe('no automatic rejection: the Quota Check while In Approval — invoice_quota_refresh, invoice_request_quota_refresh (#3055)', () => {
   it('an invoice registered directly marks a request in approval Over Available; it stays In Approval', async () => {
     const { order } = await deal(10_000);
     const a = await request({ crm_sales_order: order.id }, 6_000);
