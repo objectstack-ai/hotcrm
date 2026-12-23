@@ -17,6 +17,12 @@ import { createO2cRowStamp } from './_row-stamp';
  *                                          submit checks and stamps
  *   80 `invoice_request_account_approval` — no new request for an account
  *                                          Pending or Rejected in approval
+ *
+ * with `invoice_request_quota` (hotcrm#3055) at 75, between the last two:
+ * Available to Request on submit (refused above it) and while In Approval.
+ * After a save, `invoice_request_quota_refresh` (400): a request that takes
+ * or releases a hold refreshes the quota of the requests In Approval on the
+ * same order or contract.
  */
 
 /** The account stamp — see `_row-stamp.ts`. A request carries no source, so Synced At never applies. */
@@ -214,8 +220,10 @@ const invoiceRequestBilling: Hook = {
  *
  * Entering In Approval, by anyone, needs at least one line, and stamps
  * Submitted At and Snapshot Taken: the billing details the request carries
- * then are the snapshot the approvers read. **#3055 plugs in here**: the
- * Available to Request check belongs beside the lines check.
+ * then are the snapshot the approvers read. The Available to Request check
+ * (hotcrm#3055) runs right after this hook, in `invoice_request_quota`: it
+ * reads the deal's other requests elevated, which this hook, run as the
+ * writer, does not (AGENTS.md rule 9: only the read that needs it is elevated).
  */
 const invoiceRequestStatusGuard: Hook = {
   name: 'invoice_request_status_guard',
@@ -318,10 +326,219 @@ const invoiceRequestStatusGuard: Hook = {
           throw refuse('Add at least one line before you submit this invoice request.', 'VALIDATION_FAILED', 400);
         }
       }
-      // ── #3055: the Available to Request check goes here. ──
+      // The Available to Request check: `invoice_request_quota`, next (#3055).
       const now = new Date().toISOString();
       input.submitted_at = now;
       input.billing_snapshot_at = now;
+    }
+  },
+};
+
+/**
+ * The invoice quota of a request (hotcrm#3055, part of #3050; the maintainer
+ * 2026-12-22 and 2026-12-23):
+ *
+ *   - **The level.** A request that names an order is judged against the
+ *     order; one that names only a contract, against the contract (whose
+ *     Uninvoiced, on a contract with orders, is what was ordered under it).
+ *   - **Available to Request** = the deal's Uninvoiced less what its OTHER
+ *     requests In Approval, To Invoice or Partly Invoiced still hold (each its
+ *     Not Yet Registered amount), never below 0. The deal's own Requested and
+ *     Available to Request (`../extensions/contract-account.extension.ts`) are
+ *     the same figures with this request counted; it is left out here because
+ *     it is the request being judged.
+ *   - **On submit** (→ In Approval, from Draft, Rejected or Withdrawn — a
+ *     resubmitted request holds again and is checked again): an Amount above
+ *     Available to Request is refused, and the refusal names what is
+ *     available. Until pre-invoicing (#3061) there is no way past it.
+ *   - **While In Approval** there is no automatic rejection (the maintainer,
+ *     2026-12-23): the request carries the figure it was judged against
+ *     (`available_to_request`) and **Quota Check**, Over Available once the
+ *     Amount no longer fits — another request submitted at the same time, an
+ *     invoice registered directly, a lowered order — and finance decides.
+ *     Both are refreshed by a write of the check alone, empty: what
+ *     `invoice_request_quota_refresh` below and `invoice_quota_refresh`
+ *     (`invoice.hook.ts`) do when the deal's figures move, as
+ *     `billing_info_request_check` refreshes the Billing Check.
+ *
+ * `runAs: 'system'`: the deal's other requests are read whoever submits, and
+ * a rep who reads the order may not read every request on it. Nothing else is
+ * elevated (AGENTS.md rule 9), and every elevated read pins the request's
+ * organization (rule 10). The other requests' holds are read from their rows,
+ * not from the deal's Requested summary, so this request is left out exactly.
+ */
+const invoiceRequestQuota: Hook = {
+  name: 'invoice_request_quota',
+  object: 'crm_invoice_request',
+  events: ['beforeUpdate'],
+  priority: 75,
+  runAs: 'system',
+  description: 'Refuse a submit above Available to Request (Uninvoiced less what the other requests hold), and keep Available to Request and the Quota Check on a request In Approval.',
+  refusals: {
+    VALIDATION_FAILED: {
+      message: 'This request\'s Amount is above what is available to request. Lower its lines to at most what is available.',
+      status: 400,
+      params: ['amount', 'available'],
+      reasons: {
+        over_order: { message: 'This request\'s Amount ({{amount}}) is above what is available to request on its order ({{available}}: the order\'s Uninvoiced less what its other invoice requests hold). Lower its lines to at most that.' },
+        over_contract: { message: 'This request\'s Amount ({{amount}}) is above what is available to request on its contract ({{available}}: the contract\'s Uninvoiced less what its other invoice requests hold). Lower its lines to at most that.' },
+      },
+    },
+  },
+  handler: async (ctx: HookContext) => {
+    // The refusal envelope (#1075). Mirrored from `src/sales/objects/_refusal.ts` because a
+    // lowered body has no module scope and `extractHookBody` THROWS on an
+    // import; `test/refusal-envelope.test.ts` pins every copy against it.
+    function refuse(
+      message: string,
+      code: string,
+      status: number,
+      userMessage: string = message,
+    ): Error {
+      const err = new Error(message) as Error & {
+        code: string;
+        status: number;
+        userMessage: string;
+      };
+      err.code = code;
+      err.status = status;
+      err.userMessage = userMessage;
+      return err;
+    }
+    function refId(value: unknown): string {
+      if (typeof value === 'string') return value;
+      if (value && typeof value === 'object' && typeof (value as Record<string, unknown>).id === 'string') {
+        return String((value as Record<string, unknown>).id);
+      }
+      return '';
+    }
+    // `INVOICE_REQUEST_HOLDING_STATUSES` (`_invoice-request-status.ts`), spelled
+    // here because a lowered body has no module scope.
+    const HOLDING = ['in_approval', 'to_invoice', 'partly_invoiced'];
+    const { input } = ctx;
+    const api = ctx.api as HookApi | undefined;
+    if (!input || !api) return;
+    const previous = (ctx.previous ?? {}) as Record<string, unknown>;
+    const prior = String(previous.status ?? 'draft');
+    const next = 'status' in input ? String(input.status ?? '') : prior;
+    const submitting = next === 'in_approval' && prior !== 'in_approval';
+    const refreshing = !submitting && prior === 'in_approval' && next === 'in_approval' && 'quota_check' in input;
+    if (!submitting && !refreshing) return;
+
+    const self = refId(previous.id);
+    const pick = (key: string): unknown => (key in input ? input[key] : previous[key]);
+    const orderId = refId(pick('crm_sales_order'));
+    const contractId = refId(pick('crm_contract'));
+    const onOrder = orderId !== '';
+    const dealId = onOrder ? orderId : contractId;
+    if (!dealId) return;
+    const org = previous.organization_id;
+    const inOrg = typeof org === 'string' && org ? { organization_id: org } : {};
+    const num = (v: unknown): number => {
+      const n = typeof v === 'number' ? v : Number(v ?? 0);
+      return Number.isFinite(n) ? n : 0;
+    };
+
+    const deal = await api.object(onOrder ? 'crm_sales_order' : 'crm_contract').findOne({
+      where: { id: dealId, ...inOrg },
+      fields: ['id', 'uninvoiced_amount'],
+    });
+    const holds = await api.object('crm_invoice_request').find({
+      where: { [onOrder ? 'crm_sales_order' : 'crm_contract']: dealId, status: { $in: HOLDING }, ...inOrg },
+      fields: ['id', 'unregistered_amount'],
+      top: 5000,
+    });
+    let held = 0;
+    for (const h of holds) {
+      if (refId(h.id) !== self) held += num(h.unregistered_amount);
+    }
+    const cents = (n: number): number => Math.round(n * 100) / 100;
+    const available = Math.max(0, cents(num(deal?.uninvoiced_amount) - held));
+    // Nothing is registered against a request before it is approved, so on
+    // submit and In Approval what it holds is its whole Amount.
+    const amount = cents(num(pick('total_amount')));
+    const over = amount > available;
+
+    if (submitting && over) {
+      const fmt = (n: number): string => n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      const where = onOrder ? 'order' : 'contract';
+      const text = `This request's Amount (${fmt(amount)}) is above what is available to request on its ${where} (${fmt(available)}: the ${where}'s Uninvoiced less what its other invoice requests hold). Lower its lines to at most that.`;
+      throw Object.assign(refuse(text, 'VALIDATION_FAILED', 400), {
+        reason: onOrder ? 'over_order' : 'over_contract',
+        params: { amount: fmt(amount), available: fmt(available) },
+      });
+    }
+    input.available_to_request = available;
+    input.quota_check = over ? 'over' : 'within';
+  },
+};
+
+/**
+ * A request that takes or releases a hold (hotcrm#3055) — submitted,
+ * rejected, withdrawn, cancelled, completed (the remainder), deleted, or its
+ * Not Yet Registered amount moved by a registration (#3057) — refreshes
+ * Available to Request and the Quota Check on the OTHER requests In Approval
+ * on the same order or contract: it writes their check empty, and
+ * `invoice_request_quota` decides the value. A move between two holding
+ * statuses (In Approval → To Invoice) changes no hold and refreshes nothing,
+ * and a refreshed request changes no hold, so the refresh does not run again
+ * from it.
+ *
+ * `runAs: 'system'` (the other requests are not all the writer's), pinned to
+ * the request's organization (AGENTS.md rule 10).
+ */
+const invoiceRequestQuotaRefresh: Hook = {
+  name: 'invoice_request_quota_refresh',
+  object: 'crm_invoice_request',
+  events: ['afterUpdate', 'afterDelete'],
+  priority: 400,
+  runAs: 'system',
+  description: 'When a request takes or releases a hold, refresh the Quota Check on the other requests In Approval on the same order or contract.',
+  handler: async (ctx: HookContext) => {
+    function refId(value: unknown): string {
+      if (typeof value === 'string') return value;
+      if (value && typeof value === 'object' && typeof (value as Record<string, unknown>).id === 'string') {
+        return String((value as Record<string, unknown>).id);
+      }
+      return '';
+    }
+    const HOLDING = ['in_approval', 'to_invoice', 'partly_invoiced'];
+    const api = ctx.api as HookApi | undefined;
+    if (!api) return;
+    const previous = (ctx.previous ?? {}) as Record<string, unknown>;
+    const row = (ctx.event === 'afterDelete' ? {} : (ctx.result ?? {})) as Record<string, unknown>;
+    const num = (v: unknown): number => {
+      const n = typeof v === 'number' ? v : Number(v ?? 0);
+      return Number.isFinite(n) ? n : 0;
+    };
+    const heldBefore = HOLDING.includes(String(previous.status ?? '')) ? num(previous.unregistered_amount) : 0;
+    const statusAfter = String(row.status ?? previous.status ?? '');
+    const heldAfter = ctx.event === 'afterDelete' || !HOLDING.includes(statusAfter)
+      ? 0
+      : num(row.unregistered_amount ?? previous.unregistered_amount);
+    if (heldBefore === heldAfter) return;
+    const self = refId(previous.id) || refId(row.id);
+    const org = previous.organization_id ?? row.organization_id;
+    const inOrg = typeof org === 'string' && org ? { organization_id: org } : {};
+    const targets: Array<[string, string]> = [];
+    for (const field of ['crm_sales_order', 'crm_contract']) {
+      for (const id of [refId(previous[field]), refId(row[field])]) {
+        if (id && !targets.some(([f, v]) => f === field && v === id)) targets.push([field, id]);
+      }
+    }
+    const done: string[] = [self];
+    for (const [field, id] of targets) {
+      const open = await api.object('crm_invoice_request').find({
+        where: { [field]: id, status: 'in_approval', ...inOrg },
+        fields: ['id'],
+        top: 500,
+      });
+      for (const r of open) {
+        const rid = refId(r.id);
+        if (!rid || done.includes(rid)) continue;
+        done.push(rid);
+        await api.object('crm_invoice_request').update({ id: rid, quota_check: null }, { where: { id: rid } });
+      }
     }
   },
 };
@@ -400,4 +617,4 @@ const invoiceRequestAccountApproval: Hook = {
   },
 };
 
-export default [invoiceRequestRowStamp, invoiceRequestBilling, invoiceRequestStatusGuard, invoiceRequestAccountApproval];
+export default [invoiceRequestRowStamp, invoiceRequestBilling, invoiceRequestStatusGuard, invoiceRequestQuota, invoiceRequestAccountApproval, invoiceRequestQuotaRefresh];

@@ -66,6 +66,21 @@ export const zhCN: TranslationData = {
         },
       },
     },
+    invoice_request_quota: {
+      refusals: {
+        VALIDATION_FAILED: {
+          message: '申请金额超过了可申请额。请把明细减少到不超过可申请额。',
+          reasons: {
+            over_order: {
+              message: '本申请的金额（{{amount}}）超过了所属订单的可申请额（{{available}}，即订单未开票减去其他开票申请占用的金额）。请把明细减少到不超过该金额。',
+            },
+            over_contract: {
+              message: '本申请的金额（{{amount}}）超过了所属合同的可申请额（{{available}}，即合同未开票减去其他开票申请占用的金额）。请把明细减少到不超过该金额。',
+            },
+          },
+        },
+      },
+    },
     invoice_request_account_approval: {
       refusals: {
         VALIDATION_FAILED: {
@@ -556,6 +571,10 @@ export const zhCN: TranslationData = {
           label: '税额',
           help: '各明细行税额（逐行四舍五入到分）之和。',
         },
+        unregistered_amount: {
+          label: '未登记金额',
+          help: '金额中尚未登记为发票的部分。申请处于审批中、待开票或部分开票时，计入订单和合同的「申请中」。',
+        },
         notes: {
           label: '备注',
           help: '财务开票时需要知道的事项。',
@@ -578,6 +597,18 @@ export const zhCN: TranslationData = {
         },
         approver: {
           label: '审批人',
+        },
+        available_to_request: {
+          label: '可申请额',
+          help: '订单（没有订单时为合同）可供本申请使用的额度：未开票减去其他申请占用的金额，最低为 0。',
+        },
+        quota_check: {
+          label: '额度检查',
+          help: '「超出可申请额」表示申请金额已高于可申请额：其他申请、订单改小或直接登记的发票占用了一部分。由财务决定是否驳回。',
+          options: {
+            within: '在可申请额内',
+            over: '超出可申请额',
+          },
         },
         submitted_at: {
           label: '提交时间',
@@ -794,7 +825,7 @@ export const zhCN: TranslationData = {
       // The rules this package adds to the order (hotcrm#2827).
       _validations: {
         reconfirm_total_below_received: { message: '本订单的总金额（{{ record.total_price | number:2 }}）低于已回款金额（{{ record.received_amount | number:2 }}）。请先处理多收的款项，或把总金额设为不低于该金额，再确认订单。' },
-        reconfirm_total_below_invoiced: { message: '本订单的总金额（{{ record.total_price | number:2 }}）低于已开票金额（{{ record.invoiced_amount | number:2 }}）。请先作废或更正发票，或把总金额设为不低于该金额，再确认订单。' },
+        reconfirm_total_below_invoiced: { message: '本订单的总金额（{{ record.total_price | number:2 }}）低于已开票金额（{{ record.invoiced_amount | number:2 }}）与开票申请占用金额（{{ record.requested_amount | number:2 }}）之和。请先作废或更正发票、撤回或取消开票申请，或把总金额设为不低于两者之和，再确认订单。' },
       },
       fields: {
         planned_amount: {
@@ -825,6 +856,14 @@ export const zhCN: TranslationData = {
           label: '多开',
           help: '开票超过金额的部分：未开票低于 0 时显示，否则为空。',
         },
+        requested_amount: {
+          label: '申请中',
+          help: '审批中、待开票、部分开票的开票申请中尚未登记为发票的金额合计。',
+        },
+        available_to_request: {
+          label: '可申请额',
+          help: '未开票减去申请中，最低为 0：新的开票申请还能申请的金额。',
+        },
         plan_differs: {
           label: '回款计划与订单金额不符',
           help: '回款计划的合计不等于订单总价。请修改、拆分或新增回款计划，使合计等于订单金额。',
@@ -837,7 +876,7 @@ export const zhCN: TranslationData = {
       // The rules this package adds to the contract (hotcrm#3053).
       _validations: {
         contract_value_below_received: { message: '多订单合同的合同金额不能低于该合同下已回款的金额（{{ record.received_amount | number:2 }}）。请先处理多收的款项，或把合同金额设为不低于该金额。' },
-        contract_value_below_invoiced: { message: '多订单合同的合同金额不能低于该合同下已开票的金额（{{ record.invoiced_amount | number:2 }}）。请先作废或更正发票，或把合同金额设为不低于该金额。' },
+        contract_value_below_invoiced: { message: '多订单合同的合同金额不能低于该合同下已开票的金额（{{ record.invoiced_amount | number:2 }}）与开票申请占用金额（{{ record.requested_amount | number:2 }}）之和。请先作废或更正发票、撤回或取消开票申请，或把合同金额设为不低于两者之和。' },
       },
       fields: {
         planned_amount: {
@@ -867,6 +906,14 @@ export const zhCN: TranslationData = {
         over_invoiced_amount: {
           label: '多开',
           help: '开票超过金额的部分：未开票低于 0 时显示，否则为空。',
+        },
+        requested_amount: {
+          label: '申请中',
+          help: '审批中、待开票、部分开票的开票申请中尚未登记为发票的金额合计。',
+        },
+        available_to_request: {
+          label: '可申请额',
+          help: '未开票减去申请中，最低为 0：新的开票申请还能申请的金额。',
         },
         order_count: {
           label: '订单数',

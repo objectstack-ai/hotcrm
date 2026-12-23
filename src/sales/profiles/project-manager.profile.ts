@@ -42,6 +42,8 @@ import { PRE_DISCOUNT_AMOUNT_FIELDS } from './_pre-discount-amount';
  *     reads what was sold. Every order, as every contract; the lines open with
  *     their order (`controlled_by_parent`).
  */
+const REQUESTED_OVER_UNREAD = 'Requested is the invoice requests in flight, summed; a project manager reads the total beside Invoiced and Uninvoiced, not the requests, which carry the customer\'s billing details (hotcrm#3055).';
+
 export const ProjectManagerProfile = {
   name: 'project_manager',
   label: 'Project Manager',
@@ -95,6 +97,14 @@ export const ProjectManagerProfile = {
     ...PSA_BILLED_ON_FIELDS,
     // A deal's line total, which this set reads as Amount already (hotcrm#2952).
     ...PRE_DISCOUNT_AMOUNT_FIELDS,
+    // The order's and the contract's Requested (hotcrm#3055) sum the invoice
+    // requests, which this set does not read: the permissions table on
+    // hotcrm#3050 gives requests to sales and finance only, and they carry the
+    // customer's tax and bank details. The manager reads the total beside
+    // Invoiced and Uninvoiced, never the requests (`os lint`
+    // `security-rollup-source-unreadable`, acknowledged here).
+    'crm_contract.requested_amount': { readable: true, rollupSourceUnreadableReason: REQUESTED_OVER_UNREAD },
+    'crm_sales_order.requested_amount': { readable: true, rollupSourceUnreadableReason: REQUESTED_OVER_UNREAD },
   },
   // ADR-0058: this set reads opportunities org-wide, so it carries the
   // private-deal row filter with it (`_private-opportunity.ts`, hotcrm#2489):

@@ -1,6 +1,6 @@
 ---
 title: Invoice Requests
-description: How sales asks finance for an invoice — the lines and their tax, the billing details and their snapshot, the statuses, and who may take each step.
+description: How sales asks finance for an invoice — the lines and their tax, the billing details and their snapshot, the invoice quota, the statuses, and who may take each step.
 ---
 
 # Invoice Requests
@@ -47,6 +47,19 @@ Choosing a Billing Info copies its details onto the request: invoice type and me
 - From **In Approval** on, the details are locked; once the request is approved they are frozen, whatever happens to the Billing Info later.
 
 **Billing Check** is finance's highlight. It reads **Matches**, **Differs from Billing Info** (a detail on the request is not what the chosen Billing Info holds), **Billing Info Not Verified** (finance has not ticked **Verified** on it yet), or **Differs, and Not Verified**. It follows the Billing Info: when finance verifies it, or someone changes it, the check on every request that names it is refreshed. On the **To Invoice** list, a request that differs is shown in red, and one not verified in amber.
+
+## The invoice quota [#invoice-quota]
+
+A request draws on what its deal has not invoiced yet. A request that names an order draws on the order; one that names only a contract draws on the contract. The order and the contract show two figures in their totals:
+
+- **Requested** — the requests **In Approval**, **To Invoice** or **Partly Invoiced**, each by the part not yet registered as invoices (**Not Yet Registered** on the request). A contract's Requested includes the requests on its orders.
+- **Available to Request** — **Uninvoiced** minus **Requested**, never below zero.
+
+**Submitting above what is available is refused**, and the message names the amount still available: on an order of 10,000 with a request of 6,000 in approval, a second request of 5,000 is refused and one of 4,000 is accepted. A **Rejected**, **Withdrawn** or **Cancelled** request gives its amount back at once, and **Invoicing Complete** gives back what was not invoiced. A rejected or withdrawn request that is sent again takes its amount again and is checked again.
+
+**Nothing is rejected automatically during approval.** While a request is **In Approval** it shows **Available to Request** — what its deal has left for it, its own amount aside — and **Quota Check**. If another request, a lowered order or an invoice registered directly has since taken part of the amount, Quota Check reads **Over Available** in red, and the row is red on **Awaiting My Approval**: the approver decides whether to reject it.
+
+The quota also holds the deal's amount: an order cannot be confirmed, and a multi-order contract's value cannot be changed, below what was invoiced plus what is **Requested** ([Unpaid and Uninvoiced](/docs/order-to-cash/invoices-and-payments#unpaid-and-uninvoiced)).
 
 ## Statuses [#statuses]
 

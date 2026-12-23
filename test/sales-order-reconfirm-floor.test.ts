@@ -31,8 +31,10 @@ const today = (): string => new Date().toISOString().slice(0, 10);
 const amt = (n: number): string => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const RECEIVED = (total: number, received: number): string =>
   `This order's Total Price (${amt(total)}) is below what was already received (${amt(received)}). Deal with the overpayment first, or set a total of at least that, then confirm.`;
-const INVOICED = (total: number, invoiced: number): string =>
-  `This order's Total Price (${amt(total)}) is below what was already invoiced (${amt(invoiced)}). Cancel or correct the invoices first, or set a total of at least that, then confirm.`;
+// Since hotcrm#3055 the invoice-side floor is Invoiced plus Requested (the
+// invoice requests in flight), and the message names both.
+const INVOICED = (total: number, invoiced: number, requested = 0): string =>
+  `This order's Total Price (${amt(total)}) is below what was already invoiced (${amt(invoiced)}) plus what its invoice requests in flight hold (${amt(requested)}). Cancel or correct the invoices or the requests first, or set a total of at least the two together, then confirm.`;
 
 const RECEIVED_ZH = (total: number, received: number): string =>
   `本订单的总金额（${amt(total)}）低于已回款金额（${amt(received)}）。请先处理多收的款项，或把总金额设为不低于该金额，再确认订单。`;

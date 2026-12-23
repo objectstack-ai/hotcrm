@@ -1,6 +1,6 @@
 ---
 title: Invoice Requests — Lines, Billing Details and Who Takes Each Step
-description: What an invoice request computes, how its billing details are taken and frozen, its statuses, and whose step each one is.
+description: What an invoice request computes, how its billing details are taken and frozen, the invoice quota it draws on, its statuses, and whose step each one is.
 order: 3
 # sources: the objects this doc documents. Build ignores unknown frontmatter keys.
 sources:
@@ -53,6 +53,24 @@ records it here afterwards.
   registers. Only finance cancels a request that is To Invoice, with a reason,
   and marks **Invoicing Complete**, which closes what is not invoiced yet.
   Finance creates no request, and no request is deleted.
+- **The invoice quota.** A request that names an order draws on the order; one
+  that names only a contract draws on the contract. **Requested** on the order
+  and the contract adds up the requests In Approval, To Invoice and Partly
+  Invoiced — each by the part not yet registered as invoices — and
+  **Available to Request** is Uninvoiced less Requested, never below 0. A
+  contract's Requested includes the requests on its orders.
+- **Submitting above what is available is refused**, and the message names
+  the amount available. Rejected, Withdrawn and Cancelled give the amount back
+  at once; Invoicing Complete gives back what was not invoiced. A rejected or
+  withdrawn request sent again takes its amount again and is checked again.
+- **No automatic rejection in approval.** While a request is In Approval it
+  shows **Available to Request** and **Quota Check**. If another request, a
+  lowered order or an invoice registered directly has since taken part of
+  the amount, Quota Check reads **Over Available** in red, also on Awaiting
+  My Approval, and finance decides whether to reject it.
+- **Order and contract amounts.** Confirming an order, or changing a
+  multi-order contract's value, below what was invoiced plus what is
+  Requested is refused; the message names both amounts.
 - **Who sees a request.** Whoever can see its account; finance sees all.
 
 ```metadata

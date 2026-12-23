@@ -46,6 +46,10 @@ export const O2C_CONTRACT_FIGURE_FIELDS = {
   // same audience as the figure it is read from.
   'crm_contract.over_received_amount': READ,
   'crm_contract.over_invoiced_amount': READ,
+  // The invoice quota (hotcrm#3055): Requested and Available to Request, the
+  // same audience as Uninvoiced, which Available to Request is read from.
+  'crm_contract.requested_amount':     READ,
+  'crm_contract.available_to_request': READ,
 };
 
 // Each half sums orders or contracts, which a set reading the account's

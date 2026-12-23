@@ -407,6 +407,10 @@ export const en: TranslationData = {
           label: 'Tax',
           help: 'The lines\' tax, each rounded to the cent, summed.',
         },
+        unregistered_amount: {
+          label: 'Not Yet Registered',
+          help: "The part of the Amount not yet registered as invoices. While the request is In Approval, To Invoice or Partly Invoiced it counts in the order's and the contract's Requested.",
+        },
         notes: {
           label: 'Notes',
           help: 'Anything finance should know when issuing the invoice.',
@@ -429,6 +433,18 @@ export const en: TranslationData = {
         },
         approver: {
           label: 'Approver',
+        },
+        available_to_request: {
+          label: 'Available to Request',
+          help: 'What the order (or, with no order, the contract) has available to request for this request: its Uninvoiced less what its other requests hold, never below 0.',
+        },
+        quota_check: {
+          label: 'Quota Check',
+          help: 'Over Available when the Amount is now above Available to Request: another request, a lowered order or an invoice registered directly took part of it. Finance decides whether to reject.',
+          options: {
+            within: 'Within Available',
+            over: 'Over Available',
+          },
         },
         submitted_at: {
           label: 'Submitted At',
@@ -645,7 +661,7 @@ export const en: TranslationData = {
       // The rules this package adds to the order (hotcrm#2827).
       _validations: {
         reconfirm_total_below_received: { message: "This order's Total Price ({{ record.total_price | number:2 }}) is below what was already received ({{ record.received_amount | number:2 }}). Deal with the overpayment first, or set a total of at least that, then confirm." },
-        reconfirm_total_below_invoiced: { message: "This order's Total Price ({{ record.total_price | number:2 }}) is below what was already invoiced ({{ record.invoiced_amount | number:2 }}). Cancel or correct the invoices first, or set a total of at least that, then confirm." },
+        reconfirm_total_below_invoiced: { message: "This order's Total Price ({{ record.total_price | number:2 }}) is below what was already invoiced ({{ record.invoiced_amount | number:2 }}) plus what its invoice requests in flight hold ({{ record.requested_amount | number:2 }}). Cancel or correct the invoices or the requests first, or set a total of at least the two together, then confirm." },
       },
       fields: {
         planned_amount: {
@@ -676,6 +692,14 @@ export const en: TranslationData = {
           label: 'Over-invoiced',
           help: 'More was invoiced than the amount, by this much: Uninvoiced is below 0. Empty otherwise.',
         },
+        requested_amount: {
+          label: 'Requested',
+          help: 'The invoice requests In Approval, To Invoice or Partly Invoiced, each by the part not yet registered as invoices, summed.',
+        },
+        available_to_request: {
+          label: 'Available to Request',
+          help: 'Uninvoiced less Requested, never below 0: what a new invoice request may still ask for.',
+        },
         plan_differs: {
           label: 'Payment Plan Differs',
           help: 'The payment plan\'s total is not the order\'s Total Price. Edit, split or add plan steps so the plan adds up to the order.',
@@ -688,7 +712,7 @@ export const en: TranslationData = {
       // The rules this package adds to the contract (hotcrm#3053).
       _validations: {
         contract_value_below_received: { message: "A multi-order contract's Contract Value cannot go below what was already received under it ({{ record.received_amount | number:2 }}). Deal with the overpayment first, or choose a value of at least that." },
-        contract_value_below_invoiced: { message: "A multi-order contract's Contract Value cannot go below what was already invoiced under it ({{ record.invoiced_amount | number:2 }}). Cancel or correct the invoices first, or choose a value of at least that." },
+        contract_value_below_invoiced: { message: "A multi-order contract's Contract Value cannot go below what was already invoiced under it ({{ record.invoiced_amount | number:2 }}) plus what its invoice requests in flight hold ({{ record.requested_amount | number:2 }}). Cancel or correct the invoices or the requests first, or choose a value of at least the two together." },
       },
       fields: {
         planned_amount: {
@@ -718,6 +742,14 @@ export const en: TranslationData = {
         over_invoiced_amount: {
           label: 'Over-invoiced',
           help: 'More was invoiced than the amount, by this much: Uninvoiced is below 0. Empty otherwise.',
+        },
+        requested_amount: {
+          label: 'Requested',
+          help: 'The invoice requests In Approval, To Invoice or Partly Invoiced, each by the part not yet registered as invoices, summed.',
+        },
+        available_to_request: {
+          label: 'Available to Request',
+          help: 'Uninvoiced less Requested, never below 0: what a new invoice request may still ask for.',
         },
         order_count: {
           label: 'Orders',

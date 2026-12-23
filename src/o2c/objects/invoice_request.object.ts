@@ -1,9 +1,9 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { ObjectSchema, Field } from '@objectstack/spec/data';
-import { P } from '@objectstack/spec';
+import { P, expression } from '@objectstack/spec';
 import { INVOICE_MEDIUM_OPTIONS, INVOICE_TYPE_OPTIONS } from './_invoice-kinds';
-import { BILLING_CHECK_OPTIONS, INVOICE_REQUEST_STATUS_OPTIONS } from './_invoice-request-status';
+import { BILLING_CHECK_OPTIONS, INVOICE_REQUEST_STATUS_OPTIONS, QUOTA_CHECK_OPTIONS } from './_invoice-request-status';
 
 /**
  * What the requester writes is held from the moment the request is sent:
@@ -52,12 +52,23 @@ const REQUEST_LOCKED = P`has(record.status) && record.status != "draft" && recor
  *   starts on that status, stamps **Approver** and writes To Invoice or
  *   Rejected. Until it lands nothing but an administrator writes those two
  *   (`invoice_request_status_guard`), and Awaiting My Approval is empty.
- * - **Quota (#3055).** The submit check sits in `invoice_request_status_guard`
- *   where In Approval is entered (`submit` branch), beside the lines check;
- *   the release on Rejected, Withdrawn and Cancelled reads the same statuses.
+ * - **Quota (hotcrm#3055).** A request In Approval, To Invoice or Partly
+ *   Invoiced holds its **Not Yet Registered** amount against its deal: the
+ *   order's and the contract's **Requested** sum it, and their **Available to
+ *   Request** is Uninvoiced less Requested
+ *   (`../extensions/contract-account.extension.ts`). Submitting above what is
+ *   available is refused, and while the request is In Approval it shows the
+ *   figure it was judged against and whether it is now over
+ *   (`invoice_request_quota`, `invoice_request.hook.ts`). Rejected, Withdrawn
+ *   and Cancelled release the hold; Invoicing Complete releases the rest.
  * - **Registering invoices (#3057).** Partly Invoiced and Invoiced are derived
  *   from the invoices registered against the request; a person reaches
- *   Invoiced only by Invoicing Complete (finance).
+ *   Invoiced only by Invoicing Complete (finance). The invoice carries no link
+ *   to its request yet, so **Not Yet Registered** is the whole Amount until
+ *   that card adds one: it then subtracts the registered invoices' sum (a
+ *   summary over that link) in `unregistered_amount`'s expression, and the
+ *   registration cap — one invoice at most the request's Not Yet Registered
+ *   amount — is a rule on that link.
  */
 export const InvoiceRequest = ObjectSchema.create({
   name: 'crm_invoice_request',
@@ -74,7 +85,7 @@ export const InvoiceRequest = ObjectSchema.create({
   // The header draws one button: Submit. The other steps are in its ⋯ menu.
   actionLayout: { record: { pinned: ['submit_invoice_request', 'complete_invoicing'] } },
   nameField: 'request_number',
-  highlightFields: ['crm_account', 'total_amount', 'status', 'billing_check', 'requested_by'],
+  highlightFields: ['crm_account', 'total_amount', 'status', 'billing_check', 'quota_check', 'requested_by'],
 
   fieldGroups: [
     { key: 'request',  label: 'Request',       icon: 'file-text' },
@@ -158,6 +169,21 @@ export const InvoiceRequest = ObjectSchema.create({
       },
     }),
 
+    // What the request still holds against its deal's quota (hotcrm#3055):
+    // the part of its Amount not yet registered as invoices. Stored, computed
+    // from the row's own columns on every write of the row (the lines' summary
+    // recompute included), so the order's and the contract's Requested can sum
+    // it. ⚠️ Seam for #3057: there is no invoice-to-request link yet, so this
+    // is the whole Amount; that card subtracts the registered invoices here.
+    unregistered_amount: Field.currency({
+      label: 'Not Yet Registered',
+      group: 'request',
+      readonly: true,
+      description: 'The part of the Amount not yet registered as invoices. While the request is In Approval, To Invoice or Partly Invoiced it counts in the order\'s and the contract\'s Requested.',
+      expression: expression('has(record.total_amount) && record.total_amount != null ? double(record.total_amount) : 0.0'),
+      visibleWhen: P`has(record.status) && (record.status == "to_invoice" || record.status == "partly_invoiced")`,
+    }),
+
     notes: Field.textarea({
       label: 'Notes',
       group: 'request',
@@ -188,6 +214,29 @@ export const InvoiceRequest = ObjectSchema.create({
       label: 'Approver',
       group: 'review',
       readonly: true,
+    }),
+
+    // Finance's view of the quota while it decides (hotcrm#3055; the
+    // maintainer 2026-12-23: no automatic rejection, the page shows the
+    // figure and marks it). Written by `invoice_request_quota` on submit and
+    // again whenever the deal's figures move while the request is In
+    // Approval: another request holding or releasing, an invoice issued or
+    // cancelled. Shown only In Approval.
+    available_to_request: Field.currency({
+      label: 'Available to Request',
+      group: 'review',
+      readonly: true,
+      description: 'What the order (or, with no order, the contract) has available to request for this request: its Uninvoiced less what its other requests hold, never below 0.',
+      visibleWhen: P`has(record.status) && record.status == "in_approval"`,
+    }),
+
+    quota_check: Field.select({
+      label: 'Quota Check',
+      group: 'review',
+      options: QUOTA_CHECK_OPTIONS,
+      readonly: true,
+      description: 'Over Available when the Amount is now above Available to Request: another request, a lowered order or an invoice registered directly took part of it. Finance decides whether to reject.',
+      visibleWhen: P`has(record.status) && record.status == "in_approval"`,
     }),
 
     submitted_at: Field.datetime({
