@@ -92,7 +92,7 @@ describe('invoice type and medium (#3052)', () => {
     ['vat_ordinary', 'e_invoice', 'e_vat_ordinary'],
     ['vat_special', 'paper', 'paper_vat_special'],
     ['vat_ordinary', 'paper', 'paper_vat_ordinary'],
-  ])('%s on %s shows as the combined kind %s', async (type, medium, kind) => {
+  ])('invoice_kind: %s on %s shows as the combined kind %s', async (type, medium, kind) => {
     const id = await invoice(await accountOf(), { invoice_type: type, invoice_medium: medium });
     expect((await row('crm_invoice', id)).invoice_kind).toBe(kind);
   });
@@ -205,9 +205,9 @@ describe('the invoice import carries type, medium and the void fields (#3052)', 
     const rows = await importCsv([
       HEADER,
       `ERP-3052-${n}-A,INV-3052-${n}-A,${account.name},,,2026-12-05,,100,VAT Special Invoice,Fully Digital E-invoice,Issued,,,`,
-      `ERP-3052-${n}-B,INV-3052-${n}-B,${account.name},,,2026-12-05,,100,增值税普通发票,纸质发票,Cancelled,Duplicate,2026-12-09,是`,
+      `ERP-3052-${n}-B,INV-3052-${n}-B,${account.name},,,2026-12-05,,100,增值税普通发票,纸质发票,Cancelled,Duplicate,2026-12-09,true`,
       `ERP-3052-${n}-C,INV-3052-${n}-C,${account.name},,,2026-12-05,,100,,,Issued,,,`,
-      `ERP-3052-${n}-D,INV-3052-${n}-D,${account.name},,,2026-12-05,,100,增值税专用发票,数电发票,Cancelled,Duplicate,2026-12-09,是`,
+      `ERP-3052-${n}-D,INV-3052-${n}-D,${account.name},,,2026-12-05,,100,增值税专用发票,数电发票,Cancelled,Duplicate,2026-12-09,true`,
     ]);
     expect(rows.map((r) => r.ok), JSON.stringify(rows)).toEqual([true, true, false, false]);
     const [a] = await verify.rows('crm_invoice', { erp_ref: `ERP-3052-${n}-A` });
@@ -229,7 +229,7 @@ describe('an account\'s billing info (#3052)', () => {
     return idOf(res.body);
   };
 
-  it('a rep keeps several on their account; marking one Default clears the other', async () => {
+  it('billing_info_default_per_account: a rep keeps several on their account; marking one Default clears the other', async () => {
     const account = await accountOf(rep);
     const first = await billing(rep, account, { is_default: true });
     const second = await billing(rep, account);
@@ -243,7 +243,7 @@ describe('an account\'s billing info (#3052)', () => {
     expect((await row('crm_billing_info', second)).is_default).toBe(true);
   });
 
-  it('disabling the Default clears it; a record saved Disabled is never the Default', async () => {
+  it('billing_info_disabled_not_default: disabling the Default clears it; a record saved Disabled is never the Default', async () => {
     const account = await accountOf(rep);
     const id = await billing(rep, account, { is_default: true });
     expect((await send(rep, 'PATCH', `crm_billing_info/${id}`, { disabled: true })).status).toBe(200);

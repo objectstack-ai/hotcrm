@@ -10,9 +10,12 @@
  * vote). So every set that writes billing info and is not finance's carries
  * {@link BILLING_INFO_VERIFIED_LOCKED}, and finance's two carry
  * {@link BILLING_INFO_VERIFIED_EDIT}: a person holding both a sales set and a
- * finance set edits it through the finance vote. The admin sets lock it too —
+ * finance set edits it through the finance vote. `system_admin` locks it too —
  * the card says finance only; an administrator who verifies details holds the
- * Accounts Receivable set. A set that only reads billing info names nothing:
+ * Accounts Receivable set. `tenant_admin` (the SaaS composition) carries no
+ * row: its field rows are a ruled scope (hotcrm#2820, pinned in
+ * `test/o2c-receivables.test.ts`), so it edits Verified through its object
+ * grant until that scope is ruled again. A set that only reads billing info names nothing:
  * its object grant already leaves the field read-only.
  */
 export const BILLING_INFO_VERIFIED_LOCKED = {

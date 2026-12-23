@@ -154,6 +154,9 @@ const DOCS_LEDGER: Record<string, LedgerEntry> = {
   crm_article_feedback: { page: 'service/knowledge-base', term: 'Article Feedback' },
   // #2315 — the Order to Cash module: the plan on its own page, finance's two
   // records on one page, since a payment is only ever read beside its invoice.
+  // hotcrm#3052 — the account's billing info, read beside the invoices it is
+  // issued with.
+  crm_billing_info: { page: 'order-to-cash/invoices-and-payments', term: 'Billing Info' },
   crm_billing_milestone: { page: 'order-to-cash/collection-plan' },
   crm_invoice: { page: 'order-to-cash/invoices-and-payments' },
   crm_payment: { page: 'order-to-cash/invoices-and-payments' },

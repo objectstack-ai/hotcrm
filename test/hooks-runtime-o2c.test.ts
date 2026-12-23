@@ -3,6 +3,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { hotcrmStack, signUpPerson, type Person } from './helpers/verify-stack';
+import { INVOICE_KIND, voidOn } from './helpers/invoice-kind';
 
 type Rec = Record<string, any>;
 
@@ -39,7 +40,7 @@ const accountOf = async (): Promise<Rec> =>
 describe('invoice_number_unique', () => {
   const invoice = (account: Rec, number: string, over: Rec = {}) =>
     verify.hooks.run('crm_invoice', 'insert', {
-      invoice_number: number, crm_account: account.id, issue_date: '2026-11-27', amount: 100, ...over,
+      ...INVOICE_KIND, invoice_number: number, crm_account: account.id, issue_date: '2026-11-27', amount: 100, ...over,
     }, as(finance));
 
   it('refuses a second issued invoice with the same number on the same account, naming both', async () => {
@@ -57,7 +58,7 @@ describe('invoice_number_unique', () => {
     const number = `RT-INV-${++k}`;
     await invoice(account, number);
     const refused = await verify.seed('crm_invoice', [{
-      invoice_number: number, crm_account: account.id, issue_date: '2026-11-27', amount: 100,
+      ...INVOICE_KIND, invoice_number: number, crm_account: account.id, issue_date: '2026-11-27', amount: 100,
     }]).then(() => null, (e: Rec) => e);
     expect(refused, 'a second system insert went through').toBeTruthy();
     expect(await verify.rows('crm_invoice', { invoice_number: number })).toHaveLength(1);
@@ -67,7 +68,7 @@ describe('invoice_number_unique', () => {
     const account = await accountOf();
     const number = `RT-INV-${++k}`;
     const first = await invoice(account, number);
-    await verify.hooks.run('crm_invoice', 'update', { id: first.id, status: 'cancelled' }, as(finance));
+    await verify.hooks.run('crm_invoice', 'update', { id: first.id, status: 'cancelled', ...voidOn('2026-11-27') }, as(finance));
     await expect(invoice(account, number)).resolves.toBeTruthy();
     await expect(invoice(await accountOf(), number)).resolves.toBeTruthy();
   });

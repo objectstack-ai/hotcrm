@@ -40,7 +40,7 @@ import { defineMapping } from '@objectstack/spec/data';
  *   that creates an invoice. A Cancelled row follows the invoice's void rules
  *   (`../objects/invoice.object.ts`): an e-invoice cannot be Cancelled, and a
  *   paper one needs `Void Reason`, `Void Date` in its issue month and
- *   `All Copies Recovered` = Yes.
+ *   `All Copies Recovered` = `true`.
  * - **`source` is `import`** on every row, a constant — which also stamps
  *   Synced At (`../objects/_row-stamp.ts`).
  */
@@ -88,12 +88,7 @@ export const InvoiceImportMapping = defineMapping({
     // recovered, in the issue month; an e-invoice row cannot be Cancelled.
     { source: 'Void Reason', target: 'void_reason' },
     { source: 'Void Date', target: 'void_date' },
-    {
-      source: 'All Copies Recovered',
-      target: 'copies_recovered',
-      transform: 'map',
-      params: { valueMap: { Yes: true, No: false, 是: true, 否: false } },
-    },
+    { source: 'All Copies Recovered', target: 'copies_recovered' },
     { source: 'Source', target: 'source', transform: 'constant', params: { value: 'import' } },
   ],
 });

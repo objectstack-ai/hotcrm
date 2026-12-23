@@ -24,14 +24,43 @@ description: 財務如何輸入和匯入發票與回款、到期日如何確定�
 | **Issue Date** | 開立的日期 |
 | **Due Date** | 應付款的日期（見下文） |
 | **Amount** | 開票金額，含稅 |
+| **Invoice Type** | **VAT Special Invoice** 或 **VAT Ordinary Invoice**。新登記的發票必填 |
+| **Invoice Medium** | **Fully Digital E-invoice** 或 **Paper**。新登記的發票必填；未填的舊發票按紙本發票處理 |
+| **Invoice Kind** | 兩者合起來的正式名稱，儲存時自動填寫：**E-invoice (VAT Special Invoice)**、**E-invoice (Ordinary Invoice)**、**VAT Special Invoice (Paper)** 或 **VAT Ordinary Invoice (Paper)** |
 | **Status** | **Issued** 或 **Cancelled** |
+| **Void Reason**、**Void Date**、**All Copies Recovered** | 作廢的發票上顯示：紙本發票為什麼、在哪天作廢，以及每一聯都已收回 |
 | **Invoice File** | 發票檔案（如已附上） |
 
 **到期日。** **Due Date** 留空時，儲存時會自動填寫：**Issue Date** 加上合約的 **Payment Terms**；沒有合約或合約沒填時，取訂單的 **Payment Terms**（Net 15、30、60 或 90 天；Due on Receipt 即開票當天）。填寫了日期則按填寫的儲存。既沒有訂單也沒有合約的發票沒有 **Payment Terms** 可用，請手動填寫到期日。
 
 **已作廢的發票。** 在源頭作廢或全額折讓的發票，在這裡設為 **Cancelled**。它隨即退出所有統計：訂單、合約和客戶的 **Invoiced** 不再計入它，**Uninvoiced** 相應增加。
 
+**哪些發票可以作廢。** 規則依稅務機關的規定，手動儲存和匯入的列都適用：
+
+- **數電發票不能作廢**，只能紅沖（國家稅務總局公告 2024 年第 11 號）。數電發票上不提供 **Cancelled**，儲存為作廢會被拒絕：*數電發票不能作廢，請申請紅沖*。
+- **紙本發票只能在開票當月作廢。** 作廢時須填寫 **Void Reason**、**Void Date**，並勾選 **All Copies Recovered**。**Void Date** 跨月會被拒絕：跨月後紙本發票只能紅沖。
+- **類型和介質上線之前儲存的發票**可以不填這兩項，按紙本發票處理。已經作廢的發票，之後的編輯不受影響。
+
 **儲存時的檢查。** **Due Date** 早於 **Issue Date** 會被拒絕，提示會寫明這兩個日期。同一客戶下，一個 **Invoice Number** 只開一次：再儲存一張相同號碼的 **Issued** 發票會被拒絕，並寫明號碼和客戶。**Cancelled** 發票的號碼可以重新開立，其他客戶也可以用相同的號碼。匯入的行按同樣的規則檢查，失敗時給出同樣的提示。
+
+## Billing Info [#billing-info]
+
+客戶的 **Billing Info** 分頁保存給它開票所用的資訊。一個客戶可以有多筆，例如集團下每家公司一筆。
+
+| 欄位 | 內容 |
+| --- | --- |
+| **Invoice Title** | 購買方名稱，與發票上印的完全一致 |
+| **Taxpayer ID** | 購買方的統一社會信用代碼或納稅人識別號 |
+| **Billing Address**、**Billing Phone**、**Bank**、**Bank Account** | 增值稅專用發票上印的資訊 |
+| **Default Invoice Type**、**Default Invoice Medium** | 按這筆資訊開票時通常開的類型和介質 |
+| **Recipient**、**Mailing Address**、**Receiving Email** | 紙本發票寄到哪裡，數電發票發到哪裡 |
+| **Default** | 客戶的預設開票資訊 |
+| **Disabled** | 保留作紀錄，申請開票時不再提供 |
+| **Verified** | 財務已核對這些資訊 |
+
+- **每個客戶一筆預設。** 勾選一筆為 **Default**，會取消該客戶其他各筆的預設。**Disabled** 的開票資訊不會是預設：停用預設的那筆會取消它的預設，在另勾選一筆之前客戶沒有預設開票資訊。
+- **誰來維護。** 能看到客戶的人就能看到它的開票資訊。業務維護自己能編輯的客戶的開票資訊；**應收會計**職位維護所有客戶的。
+- **只有財務可以勾選 Verified**（應收會計職位和財務總監）。其他人看到的這個勾選框是唯讀的。
 
 ## Unpaid 與 Uninvoiced [#unpaid-and-uninvoiced]
 
@@ -86,9 +115,12 @@ description: 財務如何輸入和匯入發票與回款、到期日如何確定�
 | Invoice Number | ✓ | — |
 | Billing Milestone | — | ✓ 節點名稱 |
 | Issue Date、Due Date、Amount、Status | ✓ | — |
+| Invoice Type、Invoice Medium | ✓ 英文名稱，或簡體中文名稱，例如 增值税专用发票、数电发票；新增發票的列必填 | — |
+| Void Reason、Void Date、All Copies Recovered | ✓ 作廢的紙本發票填寫；**All Copies Recovered** 填 `true` | — |
 | Payment Date、Amount、Method | — | ✓ |
 
 - **ERP Reference 是唯一鍵。** 匯入一行時，如果它的 **ERP Reference** 已在某張發票上，就更新這張發票，而不會再新增一張。因此財務修改檔案後可以再次匯入。ERP 透過介面寫入時使用同一個編號。
+- **作廢規則同樣適用。** 數電發票的作廢列匯入失敗；紙本發票的作廢列缺 Void Reason、Void Date 不在開票當月，或 **All Copies Recovered** 不是 `true`，也匯入失敗。
 - **每一筆匯入的紀錄都有標記。** 它的 **Source** 為 **Import**，**Synced At** 為匯入的時刻，讀者可以看出數字從哪裡來、有多新。手動輸入的紀錄，**Source** 為 **Manual entry**。
 - **參照按名稱比對。** 客戶名稱、訂單編號或外部編號、合約編號或節點名稱比對不到任何紀錄時，該行匯入失敗，匯入報告會寫明原因。客戶、訂單和合約都沒填（回款還可以是節點）的行同樣失敗：客戶是必填的。
 - **多份合約上有同名節點時，該行匯入失敗。** 節點常常同名（「預付 30%」「第二年」），而匯入會在所有合約裡查找這個名稱，不只在該行的合約裡查找，所以匯入報告會寫「比對到多筆紀錄」。這時在 **Payment Plan** 欄填寫節點的紀錄 ID，它在節點頁面網址的末尾。兩個客戶同名時，**Account** 欄也會這樣失敗。

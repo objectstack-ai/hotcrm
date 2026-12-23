@@ -3,6 +3,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { hotcrmStack, signUpPerson, type Person } from './helpers/verify-stack';
+import { INVOICE_KIND, voidOn } from './helpers/invoice-kind';
 import { CrmPositions } from '../src/sales/sharing/positions';
 
 type Rec = Record<string, any>;
@@ -61,7 +62,7 @@ describe('an invoice paid more than its amount (#2513)', () => {
       name: `Overpay step ${++k}`, crm_contract: contract.id, planned_amount: 6_000, planned_date: '2026-12-01',
     }, { as: admin });
     invoice = await post('crm_invoice', {
-      invoice_number: `INV-OP-${++k}`, crm_contract: contract.id, crm_billing_milestone: step.id, issue_date: '2026-10-01', amount: 6_000,
+      ...INVOICE_KIND, invoice_number: `INV-OP-${++k}`, crm_contract: contract.id, crm_billing_milestone: step.id, issue_date: '2026-10-01', amount: 6_000,
     });
     for (const amount of [2_500, 3_500]) {
       await post('crm_payment', {
@@ -120,7 +121,7 @@ describe('an invoice paid more than its amount (#2513)', () => {
   });
 
   it('a cancelled invoice is open for nothing and overpaid by nothing', async () => {
-    const res = await verify.apiAs(ar.token, 'PATCH', `/data/crm_invoice/${invoice.id}`, { status: 'cancelled' });
+    const res = await verify.apiAs(ar.token, 'PATCH', `/data/crm_invoice/${invoice.id}`, { status: 'cancelled', ...voidOn('2026-10-01') });
     expect(res.status, await res.clone().text()).toBe(200);
     const i = await row('crm_invoice', invoice.id);
     expect([num(i.open_amount), num(i.overpaid_amount)]).toEqual([0, 0]);
@@ -130,7 +131,7 @@ describe('an invoice paid more than its amount (#2513)', () => {
 describe('Overpaid is the module\'s to write (#2513)', () => {
   it('a person\'s write to Overpaid is not stored', async () => {
     const inv = await post('crm_invoice', {
-      invoice_number: `INV-OP-${++k}`, crm_contract: contract.id, issue_date: '2026-10-01', amount: 1_000, overpaid_amount: 999,
+      ...INVOICE_KIND, invoice_number: `INV-OP-${++k}`, crm_contract: contract.id, issue_date: '2026-10-01', amount: 1_000, overpaid_amount: 999,
     });
     const i = await row('crm_invoice', inv.id);
     expect([num(i.open_amount), num(i.overpaid_amount)]).toEqual([1_000, 0]);

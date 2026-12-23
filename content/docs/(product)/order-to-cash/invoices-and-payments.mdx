@@ -22,14 +22,43 @@ The **Accounts Receivable** position enters and imports them on every account. I
 | **Issue Date** | The day it was issued |
 | **Due Date** | The day payment is due (see below) |
 | **Amount** | As issued, tax included |
+| **Invoice Type** | **VAT Special Invoice** or **VAT Ordinary Invoice**. Required on a new invoice |
+| **Invoice Medium** | **Fully Digital E-invoice** or **Paper**. Required on a new invoice; an older invoice with none counts as paper |
+| **Invoice Kind** | The official name of the two together, filled in on save: **E-invoice (VAT Special Invoice)**, **E-invoice (Ordinary Invoice)**, **VAT Special Invoice (Paper)** or **VAT Ordinary Invoice (Paper)** |
 | **Status** | **Issued**, or **Cancelled** |
+| **Void Reason**, **Void Date**, **All Copies Recovered** | Shown on a cancelled invoice: why and when a paper invoice was voided, and that every copy is back |
 | **Invoice File** | The invoice document, if you attach one |
 
 **The due date.** Leave **Due Date** empty and it is set when you save: the **Issue Date** plus the contract's **Payment Terms**, or the order's when there is no contract or it has none (Net 15, 30, 60 or 90 days; Due on Receipt is the issue date itself). Enter a date and it is kept as entered. An invoice with neither an order nor a contract has no payment terms to read, so type its due date.
 
 **Cancelled invoices.** An invoice cancelled or fully credited at the source is set to **Cancelled** here. It then leaves every figure: the order's, the contract's and the account's **Invoiced** stop counting it, and their **Uninvoiced** rises by its amount.
 
+**Which invoices can be voided.** The rules follow the tax authority's, and apply to a typed edit and an imported row alike:
+
+- **A fully digital e-invoice is never voided**, only red-reversed (SAT announcement 2024 No. 11). **Cancelled** is not offered on one, and a save that cancels one is refused: *A fully digital e-invoice cannot be voided. Request a red-letter reversal instead.*
+- **A paper invoice is voided only in the month it was issued.** The save that cancels it needs a **Void Reason**, a **Void Date** and **All Copies Recovered** ticked. A **Void Date** in a later month is refused: after that month a paper invoice is only red-reversed.
+- **An invoice saved before the type and medium existed** may stay without them, and counts as paper. One already cancelled keeps every later edit.
+
 **Checks on save.** A **Due Date** before the **Issue Date** is refused, and the message names both dates. An **Invoice Number** is issued once per account: a second **Issued** invoice with the same number on the same account is refused, naming the number and the account. The number of a **Cancelled** invoice may be issued again, and another account may use the same number. An imported row is checked the same way and fails with the same message.
+
+## Billing Info [#billing-info]
+
+An account's **Billing Info** tab keeps the details its invoices are issued with. An account can have several, for example one per company of a group.
+
+| Field | What it holds |
+| --- | --- |
+| **Invoice Title** | The buyer's name exactly as it is printed on the invoice |
+| **Taxpayer ID** | The buyer's unified social credit code or taxpayer identification number |
+| **Billing Address**, **Billing Phone**, **Bank**, **Bank Account** | As printed on a VAT special invoice |
+| **Default Invoice Type**, **Default Invoice Medium** | What an invoice to these details is usually issued as |
+| **Recipient**, **Mailing Address**, **Receiving Email** | Where a paper invoice is posted and an e-invoice is sent |
+| **Default** | The account's default billing info |
+| **Disabled** | Kept for the record, and not offered when an invoice is requested |
+| **Verified** | Finance checked these details |
+
+- **One default per account.** Marking one **Default** clears it on the account's others. A **Disabled** record is never the default: disabling the default clears it, and the account has no default until another is marked.
+- **Who writes it.** Whoever can see the account sees its billing info. Sales keeps the billing info of the accounts it edits; the **Accounts Receivable** position keeps every account's.
+- **Only finance ticks Verified** (the Accounts Receivable position and the finance controller). For anyone else the box is read-only.
 
 ## Unpaid and Uninvoiced [#unpaid-and-uninvoiced]
 
@@ -84,9 +113,12 @@ Finance can load invoices and payments from a spreadsheet, an accounting package
 | Invoice Number | ✓ | — |
 | Billing Milestone | — | ✓ the step's name |
 | Issue Date, Due Date, Amount, Status | ✓ | — |
+| Invoice Type, Invoice Medium | ✓ the English names, or the Chinese ones such as 增值税专用发票 and 数电发票; required on a row that adds an invoice | — |
+| Void Reason, Void Date, All Copies Recovered | ✓ for a **Cancelled** paper invoice; **All Copies Recovered** reads `true` | — |
 | Payment Date, Amount, Method | — | ✓ |
 
 - **The ERP Reference is the key.** Importing a row whose **ERP Reference** is already on an invoice updates that invoice instead of adding a second one, so the same file can be imported again after finance changes it. An ERP writing through the API uses the same key.
+- **The voiding rules hold.** A **Cancelled** row of an e-invoice fails, and so does a **Cancelled** paper row without its reason, its void date in the issue month, or `true` under **All Copies Recovered**.
 - **Every imported row is marked.** Its **Source** reads **Import** and its **Synced At** is the moment of the import, so a reader can see where a figure came from and how old it is. A row entered by hand reads **Manual entry**.
 - **References resolve by name.** An account name, order number or reference, contract number or step name that matches nothing fails that row, and the import report names it. A row that names no account, order or contract (nor, for a payment, a step) fails too: the account is required.
 - **A step name used on more than one contract fails the row.** Steps are often named alike ("Advance 30%", "Year 2"), and the import looks the name up across every contract, not only the row's own, so the report reads *matches more than one record*. Put the step's record ID in the **Payment Plan** column instead; it is at the end of the address of the step's page. Two accounts with the same name fail the **Account** column the same way.
