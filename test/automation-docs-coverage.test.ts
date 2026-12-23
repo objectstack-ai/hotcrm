@@ -295,6 +295,7 @@ const ROW_LABEL: Record<string, Record<'zh-Hans' | 'zh-Hant', string>> = {
   // hotcrm#3056: the zh-CN flow-step label.
   billing_milestone_request_invoice: { 'zh-Hans': '从回款计划申请开票', 'zh-Hant': '從回款計劃申請開票' },
   invoice_request_approval: { 'zh-Hans': '开票申请审批', 'zh-Hant': '開票申請審批' },
+  invoice_registered_notice: { 'zh-Hans': '发票登记通知', 'zh-Hant': '發票登記通知' },
 };
 
 /** How each page spells the two counts. An unmapped count throws — see the header. */
