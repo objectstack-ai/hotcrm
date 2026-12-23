@@ -9,7 +9,7 @@ An **invoice** here is the record of an invoice finance issued in its own system
 
 Both belong to the **account**, and they run **in parallel**: a payment names no invoice. An invoice names the order or the contract it bills; a payment names the plan step it collects, or the order or the contract it pays. One invoice for several orders, or an advance that matches nothing yet, names only the account. What the customer still owes is read off the order, the contract and the account (**Unpaid**), and what is late off the collection plan, not off each invoice.
 
-The **Accounts Receivable** position enters and imports them on every account. It reads every account and edits none: reading the account is enough to write its invoices and payments.
+The **Accounts Receivable** position enters and imports them on every account. It reads every account and edits none: reading the account is enough to write its invoices and payments. The **Finance Controller** enters and corrects invoices too, and voids them, but deletes none. Sales never enters an invoice: a rep's invoice comes through an [invoice request](/docs/order-to-cash/invoice-requests).
 
 ## Invoices [#invoices]
 

@@ -100,7 +100,22 @@ records it here afterwards.
   invoice is voided. A request closed by Invoicing Complete stays Invoiced.
   A registered invoice counts in the order's, the contract's and the
   account's Invoiced and leaves Requested by the same amount.
-- **Who sees a request.** Whoever can see its account; finance sees all.
+- **The account's quota.** The account shows Requested (its requests in
+  flight) and Available to Request (its Uninvoiced less that, never below 0)
+  for all its deals together. Each request is still checked against its own
+  order or contract.
+- **Who is told.** In the app's inbox, with a link: a request approved to To
+  Invoice tells everyone in Accounts Receivable; a rejection at any level
+  tells the requester; each invoice registered against a request tells the
+  requester. A recall, and an invoice entered with no request, tell nobody.
+- **Billing Info to Verify.** Finance's queue in the Order to Cash app: the
+  enabled billing info not yet Verified. Ticking Verified takes it off.
+- **Invoices come through a request.** Sales cannot enter an invoice
+  directly. Accounts Receivable and the Finance Controller enter, correct and
+  void invoices (import, catch-up), and neither deletes one.
+- **Who sees a request.** Whoever can see its account; finance sees all. An
+  approver who cannot see the account sees the request only in their
+  approval Inbox, where they decide it.
 
 ```metadata
 type: state_machine
