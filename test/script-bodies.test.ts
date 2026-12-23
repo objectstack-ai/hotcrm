@@ -6,8 +6,9 @@ import type { VerifyStack } from '@objectstack/verify';
 import stack, { hookNamed } from './helpers/composed-stack';
 import { createLineItemPriceFill } from '../src/revenue/objects/_line-item-price-fill';
 import {
-  hotcrmStack, signUpPerson, recordEngineWrites, today, type Person,
+  hotcrmStack, signUpPerson, recordEngineWrites, systemUpdate, today, type Person,
 } from './helpers/verify-stack';
+import { INVOICE_KIND } from './helpers/invoice-kind';
 
 /**
  * Every sandboxed body this app ships, executed — and what each one writes.
@@ -139,6 +140,15 @@ beforeAll(async () => {
   }]);
   await verify.seed('crm_invoice_request_line', [{ crm_invoice_request: registerable!.id, item_name: 'Server', quantity: 1, unit_price: 1_130, tax_rate: 13 }]);
   record.registerable_request = registerable!;
+  // An issued invoice with a red reversal request (hotcrm#3059), for Register
+  // Red Reversal: the request makes the invoice In Progress, and is then
+  // marked Approved the way its approval's last step does.
+  const [reversible] = await verify.seed('crm_invoice', [{
+    ...INVOICE_KIND, invoice_number: 'SB-RR-0001', crm_account: requestAccount!.id, issue_date: '2026-03-09', amount: 1_130, status: 'issued',
+  }]);
+  const [reversal] = await verify.seed('crm_invoice_reversal', [{ crm_invoice: reversible!.id, reason: 'wrong_invoice' }]);
+  await systemUpdate(verify, 'crm_invoice_reversal', { id: reversal!.id, status: 'approved' });
+  record.reversible_invoice = reversible!;
 }, 180_000);
 
 /** Who dispatches each action: the agent works the case and the articles, finance the expense report, a project director the project, the rep the rest. */
@@ -147,6 +157,7 @@ const actorFor = (key: string): Person => {
   if (key.startsWith('crm_expense_report:')) return finance;
   if (key.startsWith('crm_project:')) return director;
   if (key === 'crm_invoice_request:register_invoice') return finance;
+  if (key === 'crm_invoice:register_red_reversal') return finance;
   return rep;
 };
 
@@ -188,6 +199,12 @@ describe('every script action body executes under QuickJS', () => {
     // number and date it asks for, and the type and medium the form prefills
     // from the request.
     'crm_invoice_request:register_invoice': () => ({ invoice_number: 'SB-0001', issue_date: '2026-03-09', invoice_type: 'vat_special', invoice_medium: 'e_invoice' }),
+    // Register Red Reversal (hotcrm#3059), by finance on the invoice whose
+    // red reversal request is approved: the red invoice and its confirmation form.
+    'crm_invoice:register_red_reversal': () => ({
+      red_invoice_number: 'SB-RED-0001', red_issue_date: '2026-03-20', red_confirmation_number: 'SB-RCF-0001',
+      red_initiator: 'seller', red_confirmation_status: 'not_needed',
+    }),
     // The knowledge-article counters' writers (#601): both INSERT a
     // `crm_article_feedback` row keyed by the voter.
     'crm_knowledge_article:mark_article_helpful': () => ({}),
@@ -212,8 +229,10 @@ describe('every script action body executes under QuickJS', () => {
   });
 
   it.each(SCRIPT_ACTIONS.map(keyOf))('%s', async (key) => {
-    // Register Invoice runs on the approved request, every other on its object's own record.
-    const recordId = key === 'crm_invoice_request:register_invoice' ? record.registerable_request!.id : undefined;
+    // Register Invoice runs on the approved request, Register Red Reversal on
+    // the invoice in progress, every other on its object's own record.
+    const recordId = key === 'crm_invoice_request:register_invoice' ? record.registerable_request!.id
+      : key === 'crm_invoice:register_red_reversal' ? record.reversible_invoice!.id : undefined;
     const result = await runAction(key, { params: INVOCATIONS[key]!(), ...(recordId ? { recordId } : {}) });
     expect(result, `${key} returned nothing`).toBeTruthy();
   });

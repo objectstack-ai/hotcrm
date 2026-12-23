@@ -327,19 +327,17 @@ const invoiceRedReversalGuard: Hook = {
     const next = String(input.status ?? '');
     const prior = ctx.event === 'beforeInsert' ? '' : String(previous.status ?? 'issued');
     if (next === prior) return;
-    const deny = (reason: string, message: string): Error =>
-      Object.assign(refuse(message, 'FORBIDDEN', 403), reason ? { reason } : {});
     if (prior === 'red_reversed') {
-      throw deny('reversed', 'This invoice is red-reversed. Its status does not change any more.');
+      throw Object.assign(refuse('This invoice is red-reversed. Its status does not change any more.', 'FORBIDDEN', 403), { reason: 'reversed' });
     }
     if (prior === 'red_reversal_in_progress') {
-      throw deny('in_progress', 'A red reversal of this invoice is in progress. It cannot be cancelled or set back until its request is decided.');
+      throw Object.assign(refuse('A red reversal of this invoice is in progress. It cannot be cancelled or set back until its request is decided.', 'FORBIDDEN', 403), { reason: 'in_progress' });
     }
     if (next === 'red_reversal_in_progress') {
-      throw deny('', 'An invoice is red-reversed with Request Red Reversal, which goes through approval; its status follows the request.');
+      throw refuse('An invoice is red-reversed with Request Red Reversal, which goes through approval; its status follows the request.', 'FORBIDDEN', 403);
     }
     if (next === 'red_reversed' && ctx.event === 'beforeUpdate') {
-      throw deny('register_reversal', 'A red reversal is registered by finance with Register Red Reversal, once its request is approved.');
+      throw Object.assign(refuse('A red reversal is registered by finance with Register Red Reversal, once its request is approved.', 'FORBIDDEN', 403), { reason: 'register_reversal' });
     }
   },
 };
