@@ -132,6 +132,7 @@ description: 財務如何輸入和匯入發票與回款、到期日如何確定�
 | Billing Milestone | — | ✓ 節點名稱 |
 | Issue Date、Due Date、Amount、Status | ✓ | — |
 | Invoice Type、Invoice Medium | ✓ 英文名稱，或簡體中文名稱，例如 增值税专用发票、数电发票；新增發票的列必填 | — |
+| Red Invoice Number、Red Reversal Date、Red Confirmation Form Number、Form Initiated By、Form Initiated At、Confirmation Status | ✓ 進入 CRM 之前已紅沖的發票，**Status** 填 `Red Reversed` 或 `已红冲`；**Form Initiated By** 填 `Seller`/`Buyer`（或 我方/对方），**Confirmation Status** 填 `Not Needed`/`Confirmed`（或 无需确认/已确认） | — |
 | Void Reason、Void Date、All Copies Recovered | ✓ 作廢的紙本發票填寫；**All Copies Recovered** 填 `true` | — |
 | Payment Date、Amount、Method | — | ✓ |
 

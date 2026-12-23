@@ -130,6 +130,7 @@ Finance can load invoices and payments from a spreadsheet, an accounting package
 | Billing Milestone | — | ✓ the step's name |
 | Issue Date, Due Date, Amount, Status | ✓ | — |
 | Invoice Type, Invoice Medium | ✓ the English names, or the Chinese ones such as 增值税专用发票 and 数电发票; required on a row that adds an invoice | — |
+| Red Invoice Number, Red Reversal Date, Red Confirmation Form Number, Form Initiated By, Form Initiated At, Confirmation Status | ✓ for an invoice red-reversed before it reached the CRM, with **Status** `Red Reversed` or `已红冲`; **Form Initiated By** reads `Seller` or `Buyer`, **Confirmation Status** `Not Needed` or `Confirmed` (or 我方/对方, 无需确认/已确认) | — |
 | Void Reason, Void Date, All Copies Recovered | ✓ for a **Cancelled** paper invoice; **All Copies Recovered** reads `true` | — |
 | Payment Date, Amount, Method | — | ✓ |
 
