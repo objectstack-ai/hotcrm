@@ -8,7 +8,8 @@ import { INVOICE_KIND } from './helpers/invoice-kind';
 /**
  * Confirming refuses a Total Price below what the order has already invoiced
  * or received (hotcrm#2827), on the shipped app booted by
- * `@objectstack/verify`.
+ * `@objectstack/verify`; the refusal names the total and the figure
+ * (hotcrm#3053).
  *
  * Since hotcrm#2826 a Confirmed order's amount is locked, so a lowered total
  * reaches Confirmed only by going back to Draft and confirming again. The
@@ -25,12 +26,16 @@ type Rec = Record<string, any>;
 const num = (v: unknown): number => Number(v ?? 0);
 const today = (): string => new Date().toISOString().slice(0, 10);
 
-const RECEIVED =
-  "This order's Total Price is below what was already received (Received). Deal with the overpayment or the invoices first, then confirm.";
-const INVOICED =
-  "This order's Total Price is below what was already invoiced (Invoiced). Cancel or correct the invoices first, then confirm.";
+// The refusal names both amounts (hotcrm#3053), the judged record's own
+// Total Price and figure, grouped to two decimals.
+const amt = (n: number): string => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const RECEIVED = (total: number, received: number): string =>
+  `This order's Total Price (${amt(total)}) is below what was already received (${amt(received)}). Deal with the overpayment first, or set a total of at least that, then confirm.`;
+const INVOICED = (total: number, invoiced: number): string =>
+  `This order's Total Price (${amt(total)}) is below what was already invoiced (${amt(invoiced)}). Cancel or correct the invoices first, or set a total of at least that, then confirm.`;
 
-const RECEIVED_ZH = '本订单的总金额低于已回款金额（已回款）。请先处理多收的款项或发票，再确认订单。';
+const RECEIVED_ZH = (total: number, received: number): string =>
+  `本订单的总金额（${amt(total)}）低于已回款金额（${amt(received)}）。请先处理多收的款项，或把总金额设为不低于该金额，再确认订单。`;
 
 let verify: VerifyStack;
 let admin: string;
@@ -93,7 +98,7 @@ describe('confirming with a total below the order\'s figures (#2827, #2839)', ()
     await pay(order, 10_000);
     await draftAt(order, 8_000);
 
-    refused(await patch(order.id, { status: 'confirmed' }), RECEIVED);
+    refused(await patch(order.id, { status: 'confirmed' }), RECEIVED(8_000, 10_000));
     expect((await stored(order.id)).status).toBe('draft');
     // In Chinese, from the Order to Cash module's own pack.
     const zh = await verify.raw(`/api/v1/data/crm_sales_order/${order.id}`, {
@@ -101,7 +106,7 @@ describe('confirming with a total below the order\'s figures (#2827, #2839)', ()
       headers: { 'content-type': 'application/json', authorization: `Bearer ${admin}`, 'accept-language': 'zh-CN' },
       body: JSON.stringify({ status: 'confirmed' }),
     });
-    refused({ status: zh.status, body: (await zh.json()) as Rec }, RECEIVED_ZH);
+    refused({ status: zh.status, body: (await zh.json()) as Rec }, RECEIVED_ZH(8_000, 10_000));
 
     await draftAt(order, 12_000);
     const res = await patch(order.id, { status: 'confirmed' });
@@ -117,7 +122,7 @@ describe('confirming with a total below the order\'s figures (#2827, #2839)', ()
     await invoice(order, 9_000);
     await draftAt(order, 5_000);
 
-    refused(await patch(order.id, { status: 'confirmed' }), INVOICED);
+    refused(await patch(order.id, { status: 'confirmed' }), INVOICED(5_000, 9_000));
     expect((await stored(order.id)).status).toBe('draft');
 
     // A total equal to what was invoiced is not below it.
@@ -130,7 +135,7 @@ describe('confirming with a total below the order\'s figures (#2827, #2839)', ()
     await pay(order, 10_000);
     expect((await patch(order.id, { status: 'draft' })).status).toBe(200);
 
-    refused(await patch(order.id, { subtotal: 8_000, status: 'confirmed' }), RECEIVED);
+    refused(await patch(order.id, { subtotal: 8_000, status: 'confirmed' }), RECEIVED(8_000, 10_000));
     const after = await stored(order.id);
     expect([after.status, num(after.total_price)]).toEqual(['draft', 10_000]);
   }, 90_000);
@@ -155,13 +160,13 @@ describe('confirming with a total below the order\'s figures (#2827, #2839)', ()
     const paid = await draftOrder(8_000);
     await pay(paid, 10_000);
     expect((await stored(paid.id)).status).toBe('draft');
-    refused(await patch(paid.id, { status: 'confirmed' }), RECEIVED);
+    refused(await patch(paid.id, { status: 'confirmed' }), RECEIVED(8_000, 10_000));
     expect((await stored(paid.id)).status).toBe('draft');
 
     // An invoice above the total, the same way.
     const invoiced = await draftOrder(5_000);
     await invoice(invoiced, 9_000);
-    refused(await patch(invoiced.id, { status: 'confirmed' }), INVOICED);
+    refused(await patch(invoiced.id, { status: 'confirmed' }), INVOICED(5_000, 9_000));
     expect((await stored(invoiced.id)).status).toBe('draft');
 
     // Control: a payment below the total confirms the first time.
