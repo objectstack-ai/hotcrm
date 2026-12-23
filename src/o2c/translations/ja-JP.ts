@@ -593,6 +593,7 @@ export const jaJP: TranslationData = {
         group_help: { label: 'ヘルプ' },
         nav_invoices: { label: '請求書' },
         nav_payments: { label: '入金' },
+        nav_billing_info: { label: '請求先情報' },
         nav_billing_milestones: { label: '入金計画' },
         nav_overdue_billing_milestones: { label: '期日超過の入金計画' },
         nav_planned_this_month: { label: '今月の入金予定' },

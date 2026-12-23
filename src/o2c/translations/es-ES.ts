@@ -593,6 +593,7 @@ export const esES: TranslationData = {
         group_help: { label: 'Ayuda' },
         nav_invoices: { label: 'Facturas' },
         nav_payments: { label: 'Cobros' },
+        nav_billing_info: { label: 'Datos de facturación' },
         nav_billing_milestones: { label: 'Planes de cobro' },
         nav_overdue_billing_milestones: { label: 'Planes de cobro vencidos' },
         nav_planned_this_month: { label: 'Previsto este mes' },

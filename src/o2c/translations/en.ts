@@ -488,6 +488,7 @@ export const en: TranslationData = {
         group_help: { label: 'Help' },
         nav_invoices: { label: 'Invoices' },
         nav_payments: { label: 'Payments' },
+        nav_billing_info: { label: 'Billing Info' },
         nav_billing_milestones: { label: 'Payment Plans' },
         nav_overdue_billing_milestones: { label: 'Overdue Payment Plans' },
         nav_planned_this_month: { label: 'Planned This Month' },

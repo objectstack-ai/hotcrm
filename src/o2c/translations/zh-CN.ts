@@ -593,6 +593,7 @@ export const zhCN: TranslationData = {
         group_help: { label: '帮助' },
         nav_invoices: { label: '发票' },
         nav_payments: { label: '回款' },
+        nav_billing_info: { label: '开票信息' },
         nav_billing_milestones: { label: '回款计划' },
         nav_overdue_billing_milestones: { label: '逾期回款计划' },
         nav_planned_this_month: { label: '本月计划回款' },
