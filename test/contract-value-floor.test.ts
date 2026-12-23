@@ -3,6 +3,7 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { hotcrmStack, signUpPerson, committedFile, type Person } from './helpers/verify-stack';
+import { INVOICE_KIND } from './helpers/invoice-kind';
 
 /**
  * A multi-order contract's Contract Value may not be lowered below what was
@@ -64,7 +65,7 @@ const contractOf = async (form: 'framework' | 'other', status: 'draft' | 'activa
 /** Issued invoices and payments recorded on the contract itself. */
 const record = async (c: Rec, invoiced: number, received: number): Promise<void> => {
   await verify.hooks.run('crm_invoice', 'insert', {
-    invoice_number: `INV-FLOOR-${++k}`, crm_contract: c.id, issue_date: '2026-10-01', amount: invoiced,
+    ...INVOICE_KIND, invoice_number: `INV-FLOOR-${++k}`, crm_contract: c.id, issue_date: '2026-10-01', amount: invoiced,
   }, { as: admin });
   // A payment's Amount is above 0: no payment for a received of 0.
   if (received > 0) {

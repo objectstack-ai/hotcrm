@@ -143,7 +143,7 @@ describe('Unpaid and Uninvoiced', () => {
     const over_ = await insert('crm_account', { name: 'Over Figures Corp', type: 'customer', industry: 'technology' });
     await approveAccount(verify, over_.id);
     const only = await order(over_, 1000);
-    await insert('crm_invoice', { invoice_number: `INV-PAR-${++k}`, crm_sales_order: only.id, issue_date: day(0), amount: 1250 });
+    await insert('crm_invoice', { ...INVOICE_KIND, invoice_number: `INV-PAR-${++k}`, crm_sales_order: only.id, issue_date: day(0), amount: 1250 });
     await insert('crm_payment', { crm_sales_order: only.id, payment_date: day(0), amount: 1100 });
     const o = await row('crm_sales_order', only.id);
     expect([num(o.uninvoiced_amount), num(o.unpaid_amount)]).toEqual([-250, -100]);
