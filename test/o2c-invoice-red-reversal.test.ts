@@ -155,7 +155,7 @@ const registerReversal = (who: Person | string, invoiceId: string, params: Rec =
   }, locale);
 const statusOf = async (invoiceId: string): Promise<string> => String((await row('crm_invoice', invoiceId)).status);
 
-describe('Request Red Reversal → approval → Register Red Reversal (#3059)', () => {
+describe('Request Red Reversal → approval → Register Red Reversal — invoice_request_red_reversal, invoice_reversal_open, invoice_reversal_invoice_sync (#3059)', () => {
   let rep: Person;
   let f: Awaited<ReturnType<typeof issued>>;
   let reversal: Rec;
@@ -195,7 +195,7 @@ describe('Request Red Reversal → approval → Register Red Reversal (#3059)', 
     expect(await reversalsOf(f.invoice.id)).toHaveLength(1);
   });
 
-  it('nobody moves the invoice by hand while it is in progress: no void, no status set back', async () => {
+  it('nobody moves the invoice by hand while it is in progress: no void, no status set back (invoice_red_reversal_guard)', async () => {
     const back = await send(finance, 'PATCH', `data/crm_invoice/${f.invoice.id}`, { status: 'issued' });
     expect(back.status, JSON.stringify(back.body)).toBe(403);
     expect(JSON.stringify(back.body)).toContain('A red reversal of this invoice is in progress.');
