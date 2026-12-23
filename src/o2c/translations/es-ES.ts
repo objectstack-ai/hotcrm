@@ -66,6 +66,21 @@ export const esES: TranslationData = {
         },
       },
     },
+    invoice_request_quota: {
+      refusals: {
+        VALIDATION_FAILED: {
+          message: 'El Importe de esta solicitud supera lo disponible para solicitar. Reduzca sus líneas a lo disponible como máximo.',
+          reasons: {
+            over_order: {
+              message: 'El Importe de esta solicitud ({{amount}}) supera lo disponible para solicitar en su pedido ({{available}}: el Pendiente de facturar del pedido menos lo que retienen sus otras solicitudes de factura). Reduzca sus líneas a esa cantidad como máximo.',
+            },
+            over_contract: {
+              message: 'El Importe de esta solicitud ({{amount}}) supera lo disponible para solicitar en su contrato ({{available}}: el Pendiente de facturar del contrato menos lo que retienen sus otras solicitudes de factura). Reduzca sus líneas a esa cantidad como máximo.',
+            },
+          },
+        },
+      },
+    },
     invoice_request_account_approval: {
       refusals: {
         VALIDATION_FAILED: {
@@ -543,6 +558,10 @@ export const esES: TranslationData = {
           label: 'Impuesto',
           help: 'El impuesto de las líneas, cada uno redondeado al céntimo, sumado.',
         },
+        unregistered_amount: {
+          label: 'Sin registrar',
+          help: 'La parte del Importe aún no registrada como facturas. Mientras la solicitud está En aprobación, Por facturar o Facturada en parte, cuenta en lo Solicitado del pedido y del contrato.',
+        },
         notes: {
           label: 'Notas',
           help: 'Lo que finanzas debe saber al emitir la factura.',
@@ -565,6 +584,18 @@ export const esES: TranslationData = {
         },
         approver: {
           label: 'Aprobador',
+        },
+        available_to_request: {
+          label: 'Disponible para solicitar',
+          help: 'Lo que el pedido (o, sin pedido, el contrato) tiene disponible para esta solicitud: su Pendiente de facturar menos lo que retienen sus otras solicitudes, nunca por debajo de 0.',
+        },
+        quota_check: {
+          label: 'Control de cupo',
+          help: 'Supera lo disponible cuando el Importe es ya mayor que lo Disponible para solicitar: otra solicitud, un pedido reducido o una factura registrada directamente tomó parte de ello. Finanzas decide si rechazarla.',
+          options: {
+            within: 'Dentro de lo disponible',
+            over: 'Supera lo disponible',
+          },
         },
         submitted_at: {
           label: 'Enviada el',
@@ -781,7 +812,7 @@ export const esES: TranslationData = {
       // The rules this package adds to the order (hotcrm#2827).
       _validations: {
         reconfirm_total_below_received: { message: 'El Precio Total de este pedido ({{ record.total_price | number:2 }}) es inferior a lo ya cobrado ({{ record.received_amount | number:2 }}). Resuelva primero el cobro en exceso, o fije un total de al menos esa cantidad, y luego confirme.' },
-        reconfirm_total_below_invoiced: { message: 'El Precio Total de este pedido ({{ record.total_price | number:2 }}) es inferior a lo ya facturado ({{ record.invoiced_amount | number:2 }}). Anule o corrija primero las facturas, o fije un total de al menos esa cantidad, y luego confirme.' },
+        reconfirm_total_below_invoiced: { message: 'El Precio Total de este pedido ({{ record.total_price | number:2 }}) es inferior a lo ya facturado ({{ record.invoiced_amount | number:2 }}) más lo que retienen sus solicitudes de factura en curso ({{ record.requested_amount | number:2 }}). Anule o corrija primero las facturas o las solicitudes, o fije un total de al menos la suma de ambos, y luego confirme.' },
       },
       fields: {
         planned_amount: {
@@ -812,6 +843,14 @@ export const esES: TranslationData = {
           label: 'Facturado en exceso',
           help: 'Lo facturado por encima del importe: se muestra cuando Pendiente de facturar es inferior a 0; vacío en otro caso.',
         },
+        requested_amount: {
+          label: 'Solicitado',
+          help: 'Las solicitudes de factura En aprobación, Por facturar o Facturadas en parte, cada una por la parte aún no registrada como facturas, sumadas.',
+        },
+        available_to_request: {
+          label: 'Disponible para solicitar',
+          help: 'Pendiente de facturar menos Solicitado, nunca por debajo de 0: lo que una nueva solicitud de factura aún puede pedir.',
+        },
         plan_differs: {
           label: 'El plan de cobro no cuadra',
           help: 'El total del plan de cobro no es el Precio total del pedido. Edite, divida o añada pasos para que el plan sume el pedido.',
@@ -824,7 +863,7 @@ export const esES: TranslationData = {
       // The rules this package adds to the contract (hotcrm#3053).
       _validations: {
         contract_value_below_received: { message: 'El valor de un contrato multipedido no puede quedar por debajo de lo ya cobrado en él ({{ record.received_amount | number:2 }}). Resuelva primero el cobro en exceso o elija un valor de al menos esa cantidad.' },
-        contract_value_below_invoiced: { message: 'El valor de un contrato multipedido no puede quedar por debajo de lo ya facturado en él ({{ record.invoiced_amount | number:2 }}). Anule o corrija primero las facturas o elija un valor de al menos esa cantidad.' },
+        contract_value_below_invoiced: { message: 'El valor de un contrato multipedido no puede quedar por debajo de lo ya facturado en él ({{ record.invoiced_amount | number:2 }}) más lo que retienen sus solicitudes de factura en curso ({{ record.requested_amount | number:2 }}). Anule o corrija primero las facturas o las solicitudes, o elija un valor de al menos la suma de ambos.' },
       },
       fields: {
         planned_amount: {
@@ -854,6 +893,14 @@ export const esES: TranslationData = {
         over_invoiced_amount: {
           label: 'Facturado en exceso',
           help: 'Lo facturado por encima del importe: se muestra cuando Pendiente de facturar es inferior a 0; vacío en otro caso.',
+        },
+        requested_amount: {
+          label: 'Solicitado',
+          help: 'Las solicitudes de factura En aprobación, Por facturar o Facturadas en parte, cada una por la parte aún no registrada como facturas, sumadas.',
+        },
+        available_to_request: {
+          label: 'Disponible para solicitar',
+          help: 'Pendiente de facturar menos Solicitado, nunca por debajo de 0: lo que una nueva solicitud de factura aún puede pedir.',
         },
         order_count: {
           label: 'Pedidos',

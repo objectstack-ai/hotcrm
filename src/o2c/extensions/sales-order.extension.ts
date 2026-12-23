@@ -2,7 +2,7 @@
 
 import { Field, type ObjectExtension } from '@objectstack/spec/data';
 import { F, P } from '@objectstack/spec';
-import { invoicedFloor, leftOver, outstanding, planned, receivables } from './contract-account.extension';
+import { invoicedFloor, leftOver, outstanding, planned, quota, receivables } from './contract-account.extension';
 
 /**
  * The order's Order to Cash figures (REQ-0010 rule 5, hotcrm#2560): what is
@@ -57,9 +57,9 @@ import { invoicedFloor, leftOver, outstanding, planned, receivables } from './co
  * changes only while it is Draft, so a lowered total reaches Confirmed only
  * through this move; let through, the payment plan would no longer add up.
  * The invoice side is `INVOICED_FLOOR` (`./contract-account.extension.ts`):
- * the issued invoices today, and the invoice requests in flight with
- * hotcrm#3055 (the maintainer 2026-12-23: 「已开票 + 申请中」), which extends
- * that list and this rule's message together.
+ * the issued invoices and the invoice requests in flight (Requested,
+ * hotcrm#3055; the maintainer 2026-12-23: 「已开票 + 申请中」), and the message
+ * names both.
  *
  * A transition gate (AGENTS.md rule 7): only the status move Draft →
  * Confirmed is judged, a first confirm included — a payment or an invoice can
@@ -126,9 +126,9 @@ export const SalesOrderExtensions = [
         type: 'cross_field',
         severity: 'error',
         events: ['update'],
-        fields: ['total_price', 'invoiced_amount'],
+        fields: ['total_price', 'invoiced_amount', 'requested_amount'],
         message:
-          "This order's Total Price ({{ record.total_price | number:2 }}) is below what was already invoiced ({{ record.invoiced_amount | number:2 }}). Cancel or correct the invoices first, or set a total of at least that, then confirm.",
+          "This order's Total Price ({{ record.total_price | number:2 }}) is below what was already invoiced ({{ record.invoiced_amount | number:2 }}) plus what its invoice requests in flight hold ({{ record.requested_amount | number:2 }}). Cancel or correct the invoices or the requests first, or set a total of at least the two together, then confirm.",
         condition: confirmedBelow(invoicedFloor()),
       },
     ] satisfies ObjectExtension['validations'],
@@ -140,6 +140,8 @@ export const SalesOrderExtensions = [
           unpaid: leftOver(TOTAL, 'received_amount', CANCELLED),
           uninvoiced: leftOver(TOTAL, 'invoiced_amount', CANCELLED),
         }, 'The Total Price', ' A cancelled order reads 0.'),
+        // Requested and Available to Request (hotcrm#3055).
+        ...quota('crm_sales_order', 'pricing'),
         plan_differs: Field.formula({
           label: 'Payment Plan Differs',
           group: 'pricing',

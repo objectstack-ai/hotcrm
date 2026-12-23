@@ -9,6 +9,8 @@ import { defineView } from '@objectstack/spec/ui';
  *   • My Invoice Requests — the ones the reader requested.
  *   • Awaiting My Approval — In Approval with the reader as Approver. The
  *     approval stamps the Approver (#3057); until it does this list is empty.
+ *     It shows each request's Available to Request and Quota Check, and a row
+ *     that is Over Available is red (hotcrm#3055): the approver decides.
  *   • To Invoice — finance's queue: To Invoice and Partly Invoiced, oldest
  *     submission first. A row whose Billing Check is not Matches is coloured,
  *     finance's highlight that the billing details differ from the chosen
@@ -66,11 +68,12 @@ export const InvoiceRequestViews = defineView({
       label: 'Awaiting My Approval',
       userActions: { editInline: true },
       data: { provider: 'object', object: 'crm_invoice_request' },
-      columns: ['request_number', 'crm_account', 'crm_sales_order', 'crm_contract', 'total_amount', 'requested_by', 'submitted_at'],
+      columns: ['request_number', 'crm_account', 'crm_sales_order', 'crm_contract', 'total_amount', 'available_to_request', 'quota_check', 'requested_by', 'submitted_at'],
       filter: [
         { field: 'approver', operator: 'equals', value: '{current_user_id}' },
         { field: 'status', operator: 'equals', value: 'in_approval' },
       ],
+      rowColor: { field: 'quota_check', colors: { over: 'red' } },
       sort: [{ field: 'submitted_at', order: 'asc' }],
     },
 

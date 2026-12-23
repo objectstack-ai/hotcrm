@@ -278,4 +278,75 @@ const invoiceKind: Hook = {
   },
 };
 
-export default [invoiceRowStamp, invoicePlanStepGuard, invoiceNumberUnique, invoiceFigures, invoiceKind];
+/**
+ * An invoice issued, cancelled, changed or deleted moves its order's and its
+ * contract's Uninvoiced, and so their Available to Request (hotcrm#3055): it
+ * refreshes Available to Request and the Quota Check on the invoice requests
+ * In Approval on that order or contract — it writes their check empty, and
+ * `invoice_request_quota` (`invoice_request.hook.ts`) decides the value. How
+ * finance sees that an invoice registered directly took part of what a
+ * request in approval asks for (the maintainer 2026-12-23: no automatic
+ * rejection; the page marks it).
+ *
+ * Only a write that can move Uninvoiced: an insert or a delete, or an update
+ * that changes the status, the amount, the order or the contract. `async`, so
+ * it runs once the invoice's write, and the summary recompute that moves the
+ * deal's Invoiced and Uninvoiced, are done; `runAs: 'system'` (the requests
+ * are not all the writer's), pinned to the invoice's organization (AGENTS.md
+ * rule 10).
+ */
+const invoiceQuotaRefresh: Hook = {
+  name: 'invoice_quota_refresh',
+  object: 'crm_invoice',
+  events: ['afterInsert', 'afterUpdate', 'afterDelete'],
+  priority: 400,
+  runAs: 'system',
+  async: true,
+  onError: 'log',
+  description: "Refresh the Quota Check on the invoice requests In Approval on the invoice's order or contract when the invoice moves their Uninvoiced.",
+  handler: async (ctx: HookContext) => {
+    function refId(value: unknown): string {
+      if (typeof value === 'string') return value;
+      if (value && typeof value === 'object' && typeof (value as Record<string, unknown>).id === 'string') {
+        return String((value as Record<string, unknown>).id);
+      }
+      return '';
+    }
+    const api = ctx.api as HookApi | undefined;
+    if (!api) return;
+    const previous = (ctx.previous ?? {}) as Record<string, unknown>;
+    const row = (ctx.event === 'afterDelete' ? {} : (ctx.result ?? {})) as Record<string, unknown>;
+    if (ctx.event === 'afterUpdate') {
+      const moved = ['status', 'amount', 'crm_sales_order', 'crm_contract'].some((k) => {
+        const a = previous[k];
+        const b = row[k];
+        return (typeof a === 'object' || typeof b === 'object') ? refId(a) !== refId(b) : a !== b;
+      });
+      if (!moved) return;
+    }
+    const org = row.organization_id ?? previous.organization_id;
+    const inOrg = typeof org === 'string' && org ? { organization_id: org } : {};
+    const targets: Array<[string, string]> = [];
+    for (const field of ['crm_sales_order', 'crm_contract']) {
+      for (const id of [refId(previous[field]), refId(row[field])]) {
+        if (id && !targets.some(([f, v]) => f === field && v === id)) targets.push([field, id]);
+      }
+    }
+    const done: string[] = [];
+    for (const [field, id] of targets) {
+      const open = await api.object('crm_invoice_request').find({
+        where: { [field]: id, status: 'in_approval', ...inOrg },
+        fields: ['id'],
+        top: 500,
+      });
+      for (const r of open) {
+        const rid = refId(r.id);
+        if (!rid || done.includes(rid)) continue;
+        done.push(rid);
+        await api.object('crm_invoice_request').update({ id: rid, quota_check: null }, { where: { id: rid } });
+      }
+    }
+  },
+};
+
+export default [invoiceRowStamp, invoicePlanStepGuard, invoiceNumberUnique, invoiceFigures, invoiceKind, invoiceQuotaRefresh];

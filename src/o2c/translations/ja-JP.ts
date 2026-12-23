@@ -66,6 +66,21 @@ export const jaJP: TranslationData = {
         },
       },
     },
+    invoice_request_quota: {
+      refusals: {
+        VALIDATION_FAILED: {
+          message: 'この依頼の金額が依頼可能額を超えています。明細を依頼可能額以下に減らしてください。',
+          reasons: {
+            over_order: {
+              message: 'この依頼の金額（{{amount}}）が、受注の依頼可能額（{{available}}：受注の未請求から他の請求書発行依頼が確保している額を引いたもの）を超えています。明細をその額以下に減らしてください。',
+            },
+            over_contract: {
+              message: 'この依頼の金額（{{amount}}）が、契約の依頼可能額（{{available}}：契約の未請求から他の請求書発行依頼が確保している額を引いたもの）を超えています。明細をその額以下に減らしてください。',
+            },
+          },
+        },
+      },
+    },
     invoice_request_account_approval: {
       refusals: {
         VALIDATION_FAILED: {
@@ -543,6 +558,10 @@ export const jaJP: TranslationData = {
           label: '税額',
           help: '各明細行の税額（行ごとに1銭単位で丸め）の合計。',
         },
+        unregistered_amount: {
+          label: '未登録額',
+          help: '金額のうち、まだ請求書として登録されていない部分。依頼が承認中・発行待ち・一部発行済みの間は、受注と契約の「依頼中」に計上されます。',
+        },
         notes: {
           label: '備考',
           help: '財務が請求書を発行する際に知っておくべきこと。',
@@ -565,6 +584,18 @@ export const jaJP: TranslationData = {
         },
         approver: {
           label: '承認者',
+        },
+        available_to_request: {
+          label: '依頼可能額',
+          help: '受注（受注がなければ契約）でこの依頼に使える額：未請求から他の依頼が確保している額を引いたもの。0 を下回りません。',
+        },
+        quota_check: {
+          label: '枠チェック',
+          help: '「依頼可能額超過」は、金額が依頼可能額を上回ったことを示します。他の依頼、受注金額の減額、直接登録された請求書が一部を使いました。却下するかは財務が判断します。',
+          options: {
+            within: '依頼可能額内',
+            over: '依頼可能額超過',
+          },
         },
         submitted_at: {
           label: '提出日時',
@@ -781,7 +812,7 @@ export const jaJP: TranslationData = {
       // The rules this package adds to the order (hotcrm#2827).
       _validations: {
         reconfirm_total_below_received: { message: 'この受注の合計金額（{{ record.total_price | number:2 }}）が、すでに入金された額（{{ record.received_amount | number:2 }}）を下回っています。過入金を先に処理するか、合計金額をその額以上にしてから確定してください。' },
-        reconfirm_total_below_invoiced: { message: 'この受注の合計金額（{{ record.total_price | number:2 }}）が、すでに請求された額（{{ record.invoiced_amount | number:2 }}）を下回っています。請求書を先に取消または修正するか、合計金額をその額以上にしてから確定してください。' },
+        reconfirm_total_below_invoiced: { message: 'この受注の合計金額（{{ record.total_price | number:2 }}）が、すでに請求された額（{{ record.invoiced_amount | number:2 }}）と進行中の請求書発行依頼が確保している額（{{ record.requested_amount | number:2 }}）の合計を下回っています。請求書または依頼を先に取消・修正するか、合計金額を両者の合計以上にしてから確定してください。' },
       },
       fields: {
         planned_amount: {
@@ -812,6 +843,14 @@ export const jaJP: TranslationData = {
           label: '請求超過',
           help: '金額を超えて請求された額。未請求が 0 未満のときに表示され、それ以外は空です。',
         },
+        requested_amount: {
+          label: '依頼中',
+          help: '承認中・発行待ち・一部発行済みの請求書発行依頼のうち、まだ請求書として登録されていない額の合計。',
+        },
+        available_to_request: {
+          label: '依頼可能額',
+          help: '未請求から依頼中を引いた額。0 を下回りません。新しい請求書発行依頼でまだ依頼できる額です。',
+        },
         plan_differs: {
           label: '入金計画が受注金額と不一致',
           help: '入金計画の合計が受注の合計金額と一致しません。計画を編集・分割・追加して、受注金額と合うようにしてください。',
@@ -824,7 +863,7 @@ export const jaJP: TranslationData = {
       // The rules this package adds to the contract (hotcrm#3053).
       _validations: {
         contract_value_below_received: { message: '複数受注契約の契約金額は、その契約ですでに入金された額（{{ record.received_amount | number:2 }}）を下回ることはできません。過入金を先に処理するか、その額以上の金額を指定してください。' },
-        contract_value_below_invoiced: { message: '複数受注契約の契約金額は、その契約ですでに請求された額（{{ record.invoiced_amount | number:2 }}）を下回ることはできません。請求書を先に取消または修正するか、その額以上の金額を指定してください。' },
+        contract_value_below_invoiced: { message: '複数受注契約の契約金額は、その契約ですでに請求された額（{{ record.invoiced_amount | number:2 }}）と進行中の請求書発行依頼が確保している額（{{ record.requested_amount | number:2 }}）の合計を下回ることはできません。請求書または依頼を先に取消・修正するか、両者の合計以上の金額を指定してください。' },
       },
       fields: {
         planned_amount: {
@@ -854,6 +893,14 @@ export const jaJP: TranslationData = {
         over_invoiced_amount: {
           label: '請求超過',
           help: '金額を超えて請求された額。未請求が 0 未満のときに表示され、それ以外は空です。',
+        },
+        requested_amount: {
+          label: '依頼中',
+          help: '承認中・発行待ち・一部発行済みの請求書発行依頼のうち、まだ請求書として登録されていない額の合計。',
+        },
+        available_to_request: {
+          label: '依頼可能額',
+          help: '未請求から依頼中を引いた額。0 を下回りません。新しい請求書発行依頼でまだ依頼できる額です。',
         },
         order_count: {
           label: '受注数',

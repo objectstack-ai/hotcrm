@@ -1,6 +1,6 @@
 ---
 title: 開票申請
-description: 業務如何請財務開票——明細行與稅額、開票資料與快照、狀態，以及每一步由誰來做。
+description: 業務如何請財務開票——明細行與稅額、開票資料與快照、開票額度、狀態，以及每一步由誰來做。
 ---
 
 # 開票申請
@@ -43,6 +43,19 @@ description: 業務如何請財務開票——明細行與稅額、開票資料�
 - 進入 **In Approval** 後資料鎖定；審批通過後資料凍結，之後開票資訊怎麼改都不影響它。
 
 **Billing Check** 是給財務看的提示，取值為 **Matches**、**Differs from Billing Info**、**Billing Info Not Verified** 或 **Differs, and Not Verified**。它跟隨開票資訊：財務勾選 **Verified** 或有人修改開票資訊時，所有選用它的申請都會重新核對。在待開票清單中，不一致的申請顯示為紅色，未核實的顯示為琥珀色。
+
+## 開票額度 [#invoice-quota]
+
+申請佔用的是所屬交易尚未開票的金額。選了訂單的申請佔用訂單的額度；只選了合約的申請佔用合約的額度。訂單和合約的彙總裡有兩個數字：
+
+- **Requested**——處於 **In Approval**、**To Invoice** 或 **Partly Invoiced** 的申請中尚未登記為發票的金額（申請上的 **Not Yet Registered**）之和。合約的 **Requested** 包含其下訂單的申請。
+- **Available to Request**——**Uninvoiced** 減去 **Requested**，最低為零。
+
+**超過 Available to Request 的申請不能提交**，提示會寫出目前的可申請額：一張 10,000 的訂單上已有 6,000 的申請在審批中時，再提交 5,000 的申請會被拒絕，4,000 的可以提交。**Rejected**、**Withdrawn**、**Cancelled** 的申請立即釋放額度，**Invoicing Complete** 釋放尚未開票的部分。已駁回或已撤回的申請再次提交時，重新佔用額度並重新校驗。
+
+**審批中不會自動駁回。** 申請在 **In Approval** 時顯示 **Available to Request**（不計它自己，交易還剩給它的額度）和 **Quota Check**。如果其他申請、訂單改小或直接登記的發票已佔用了一部分，**Quota Check** 顯示紅色的 **Over Available**，在待我審批的開票申請清單中整列標紅，由審批人決定是否駁回。
+
+額度也約束交易金額：訂單確認時的 **Total Price**、多訂單合約的 **Contract Value**，都不能低於已開票加 **Requested**（見 [Unpaid 與 Uninvoiced](/zh-Hant/docs/order-to-cash/invoices-and-payments#unpaid-and-uninvoiced)）。
 
 ## 狀態 [#statuses]
 
