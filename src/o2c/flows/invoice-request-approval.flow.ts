@@ -249,7 +249,7 @@ export const threeLevelApprovalFlow = (o: ThreeLevelApproval): Flow => {
       { id: 'e_straight_to_finance', source: 'clear_stamps', target: 'finance_review', type: 'default' },
       { id: 'e_finance_approve', source: 'finance_review', target: o.approved.id, type: 'default', label: 'approve' },
       ...rejectEdges('finance_review'),
-      { id: `e_${o.approved.id}_end`, source: o.approved.id, target: 'end', type: 'default' },
+      { id: 'e_approved_end', source: o.approved.id, target: 'end', type: 'default' },
       { id: 'e_rejected_end', source: 'mark_rejected', target: 'end', type: 'default' },
       { id: 'e_withdrawn_end', source: 'mark_withdrawn', target: 'end', type: 'default' },
     ],
