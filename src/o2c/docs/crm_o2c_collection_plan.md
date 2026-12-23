@@ -96,10 +96,17 @@ milestones. Finance reads them and never changes them.
 those who may record payments (the Accounts Receivable position and
 administrators), and opens a new payment with the milestone, its order and its
 contract filled in and the Open amount suggested. It records a payment; it
-changes nothing on the milestone, and there is no invoice button beside it,
-because invoices and payments are not linked. It refuses, recording nothing,
+changes nothing on the milestone and names no invoice, because invoices and
+payments are not linked. It refuses, recording nothing,
 a milestone whose order is cancelled and a milestone already received in full
 (its Received has reached its Planned Amount), and says which.
+
+**Request Invoice** on a milestone is the rep's: it is shown to those who may
+create invoice requests, asks for a tax rate and creates a draft invoice
+request with the milestone's account, order and contract and one line for its
+Planned Amount, then opens it for editing. The request is copied from the
+milestone, not linked to it: the milestone shows no invoiced figure, and
+changing it later changes nothing on the request.
 
 ## What the figures count
 

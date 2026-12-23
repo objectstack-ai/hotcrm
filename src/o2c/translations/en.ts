@@ -13,6 +13,19 @@ export const en: TranslationData = {
       // Record Payment on a payment plan step (hotcrm#2947).
       _actions: {
         record_payment: { label: 'Record Payment' },
+        // Request Invoice on a payment plan step (hotcrm#3056).
+        request_invoice: {
+          label: 'Request Invoice',
+          description: "Create a draft invoice request for this step's planned amount, with its account, order and contract, at the tax rate you enter.",
+          submitText: 'Request Invoice',
+          successMessage: 'Invoice request {{ result.output.requestNumber }} created as a draft. Check it and submit it.',
+          params: {
+            taxRate: {
+              label: 'Tax Rate %',
+              helpText: 'The VAT rate of the invoice line, for example 13, 9, 6 or 3. You can change it on the request.',
+            },
+          },
+        },
       },
       label: 'Payment Plan',
       pluralLabel: 'Payment Plans',
