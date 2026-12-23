@@ -32,6 +32,12 @@ import { defineMapping } from '@objectstack/spec/data';
  *   when the order or the contract is another account's, and a row naming an
  *   order and a different contract than the order's is refused. A row naming
  *   none of them fails: the account is required.
+ * - **Invoice Request** (hotcrm#3057), optional: the request's Request
+ *   Number. A row naming one is registered against it, as Register Invoice
+ *   registers one: only on a request To Invoice or Partly Invoiced, at most
+ *   what the request has not registered yet, with the request's account,
+ *   order and contract. The per-rate lines are not imported: such an invoice
+ *   carries its Amount as typed.
  * - **No `Billing Milestone` column** (the 2026-11-26 ruling, hotcrm#2806):
  *   an invoice hangs on no plan step. A file that still carries the column
  *   imports with it ignored (a named mapping projects only the columns below).
@@ -58,6 +64,11 @@ export const InvoiceImportMapping = defineMapping({
     { source: 'Account', target: 'crm_account', transform: 'lookup' },
     { source: 'Order', target: 'crm_sales_order', transform: 'lookup' },
     { source: 'Contract', target: 'crm_contract', transform: 'lookup' },
+    // The invoice request it registers (hotcrm#3057), by its Request Number
+    // (`IR-00001`). Optional: a row naming one takes the request's account,
+    // order and contract, and counts as registered against it, at most what
+    // the request has not registered yet.
+    { source: 'Invoice Request', target: 'crm_invoice_request', transform: 'lookup' },
     { source: 'Issue Date', target: 'issue_date' },
     { source: 'Due Date', target: 'due_date' },
     { source: 'Amount', target: 'amount' },

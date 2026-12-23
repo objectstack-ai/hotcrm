@@ -1,6 +1,6 @@
 ---
 title: Invoice Requests
-description: How sales asks finance for an invoice — the lines and their tax, the billing details and their snapshot, the invoice quota, the statuses, and who may take each step.
+description: How sales asks finance for an invoice — the lines and their tax, the billing details and their snapshot, the invoice quota, the three-level approval, registering the issued invoices, the statuses, and who may take each step.
 ---
 
 # Invoice Requests
@@ -55,16 +55,43 @@ A request draws on what its deal has not invoiced yet. A request that names an o
 
 The quota also holds the deal's amount: an order cannot be confirmed, and a multi-order contract's value cannot be changed, below what was invoiced plus what is **Requested** ([Unpaid and Uninvoiced](/docs/order-to-cash/invoices-and-payments#unpaid-and-uninvoiced)).
 
+## Approval [#approval]
+
+A submitted request is approved in three steps, by reporting line:
+
+1. **Manager Review** — the requester's manager (the **Manager** on their user record).
+2. **Senior Manager Review** — that manager's own manager.
+3. **Accounts Receivable Review** — Accounts Receivable.
+
+**Approver** on the request names who decides it now: the manager, then the senior manager; it is empty while Accounts Receivable decides. **Senior Approver** names the second level. **Awaiting My Approval** lists the requests whose Approver is you; every approver also finds the request in their **Inbox**.
+
+A level with no one to ask is skipped. A requester with no manager, or who is their own manager, goes straight to Accounts Receivable; a manager with no manager of their own, or whose manager is the requester, skips the second step. Nobody approves a request they submitted. With nobody in Accounts Receivable, an administrator decides.
+
+A rejection at any step makes the request **Rejected**. While it is **In Approval** the request is locked, and the requester takes it back with the approval's **Recall**, which makes it **Withdrawn**. A rejected or withdrawn request is corrected and submitted again, and the approval starts over from the first step.
+
+## Registering invoices [#registering-invoices]
+
+Once finance has issued the invoice in the tax platform or the ERP, it records it on the request with **Register Invoice**, on a request that is **To Invoice** or **Partly Invoiced**. The dialog asks for the **Invoice Number**, the **Issue Date**, the **Invoice Type** and **Invoice Medium** (the request's, unless the issued invoice differs) and the **Invoice File**.
+
+The invoice is created with the request's account, order and contract, and with one line per tax rate filled from the request: what the request's lines ask for at that rate, less what invoices already registered against it carry. Finance adjusts the lines on the invoice to what was actually issued — each line has a **Tax Rate %**, an **Amount (Tax Incl.)** and a **Tax**, which, left empty, is worked out from the amount and the rate. The invoice's **Amount** and **Tax** are the sums of its lines.
+
+- **Several invoices on one request.** A customer may want the invoice split: register one invoice, lower or remove its lines, and register the next; each new invoice is filled with what is still left per rate.
+- **One invoice at most what is left.** An invoice registered against a request, or one of its lines, may not take it above the request's **Not Yet Registered** amount; the message names that amount.
+- **The request follows.** **Registered** adds up the request's issued invoices and **Not Yet Registered** is the rest. The request is **Partly Invoiced** while part of it is registered and **Invoiced** once all of it is. A registered paper invoice that is voided takes it back.
+- **The deal follows.** A registered invoice counts in the order's, the contract's and the account's **Invoiced**, and leaves **Requested** by the same amount, so **Available to Request** does not move. It appears on the **Invoices** tab of the request, the order, the contract and the account.
+
+An invoice can also be entered directly or imported with an **Invoice Request** column; it is held to the same rules.
+
 ## Statuses [#statuses]
 
 | Status | What it means | What happens next |
 | --- | --- | --- |
 | **Draft** | Being prepared | The requester **Submit**s it, or **Cancel**s it |
-| **In Approval** | Waiting for the approvers. The request and its lines are locked | The approvers approve (**To Invoice**) or reject (**Rejected**); the requester may **Withdraw** it |
+| **In Approval** | Waiting for the approvers. The request and its lines are locked | The approvers approve (**To Invoice**) or reject (**Rejected**); the requester may recall it (**Withdrawn**) |
 | **Rejected** / **Withdrawn** | Back with the requester | Corrected and submitted again, or cancelled |
-| **To Invoice** | Approved; the billing details are frozen | Finance issues the invoice. Finance may **Cancel Request**, with a reason |
-| **Partly Invoiced** | Part of the amount is invoiced | Set from the invoices finance registers, never by hand |
-| **Invoiced** | Done | — |
+| **To Invoice** | Approved; the billing details are frozen | Finance issues the invoice and registers it. Finance may **Cancel Request**, with a reason |
+| **Partly Invoiced** | Part of the amount is registered as invoices | Set from the invoices finance registers, never by hand |
+| **Invoiced** | All of it is registered, or finance completed it | — |
 | **Cancelled** | Will not be invoiced | — |
 
 **Invoicing Complete** is finance's step on a request that is **To Invoice** or **Partly Invoiced**: the part not invoiced yet is closed and the request becomes **Invoiced**.
@@ -74,9 +101,9 @@ The quota also holds the deal's amount: an order cannot be confirmed, and a mult
 | Step | Who |
 | --- | --- |
 | Create a request, add lines, Copy from Order Lines | Sales reps and managers, on the accounts they work on |
-| Submit, Withdraw, Cancel (Draft, Rejected, Withdrawn) | The person who requested it (**Requested By**) |
-| Approve or reject | The approvers, from their **Inbox** |
-| Cancel Request (To Invoice, with a reason), Invoicing Complete | Finance: Accounts Receivable and the Finance Controller |
+| Submit, Recall, Cancel (Draft, Rejected, Withdrawn) | The person who requested it (**Requested By**) |
+| Approve or reject | The approvers, from their **Inbox** ([Approval](#approval)) |
+| Register Invoice, Cancel Request (To Invoice, with a reason), Invoicing Complete | Finance: Accounts Receivable and the Finance Controller |
 | See a request | Whoever can see its account; finance sees every request |
 
 Finance does not create requests. A request is never deleted: one that is not wanted is cancelled and stays on record.
