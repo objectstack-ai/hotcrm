@@ -385,7 +385,6 @@ export const InvoiceRequest = ObjectSchema.create({
 
   enable: {
     trackHistory: true,
-    files: true,
     apiEnabled: true,
     // `bulk`: the request's form saves the request and its lines in one
     // `POST /api/v1/batch` (the Lines group). It grants nothing: every row is
