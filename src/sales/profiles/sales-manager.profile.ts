@@ -1,6 +1,6 @@
 // Copyright (c) 2025 ObjectStack. Licensed under the Apache-2.0 license.
 
-import { INVOICE_REQUEST_LINE_REQUESTER, INVOICE_REQUEST_REQUESTER } from './_invoice-request-grants';
+import { INVOICE_REQUEST_LINE_REQUESTER, INVOICE_REQUEST_REQUESTER, INVOICE_REVERSAL_REQUESTER } from './_invoice-request-grants';
 import { BILLING_INFO_VERIFIED_LOCKED } from './_billing-info-grants';
 import { O2C_FIGURE_FIELDS } from './_o2c-figures';
 import { PSA_READ_ALL_OBJECTS } from './_psa-grants';
@@ -131,6 +131,8 @@ export const SalesManagerProfile = {
     // The invoice request and its lines (hotcrm#3054, `_invoice-request-grants.ts`).
     crm_invoice_request:   INVOICE_REQUEST_REQUESTER,
     crm_invoice_request_line: INVOICE_REQUEST_LINE_REQUESTER,
+    // Red reversal requests on their accounts' invoices (hotcrm#3059).
+    crm_invoice_reversal:  INVOICE_REVERSAL_REQUESTER,
     // Project Delivery (#2316 phase 1a): read, every project, with the rows
     // its cost figures sum (`_psa-grants.ts`). Delivery is delivery's.
     ...PSA_READ_ALL_OBJECTS,

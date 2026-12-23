@@ -1,6 +1,6 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
-import { INVOICE_REQUEST_FINANCE, INVOICE_REQUEST_READ } from './_invoice-request-grants';
+import { INVOICE_REQUEST_FINANCE, INVOICE_REQUEST_READ, INVOICE_REVERSAL_REQUESTER } from './_invoice-request-grants';
 import { BILLING_INFO_VERIFIED_EDIT } from './_billing-info-grants';
 import { O2C_FIGURE_FIELDS } from './_o2c-figures';
 import { EXPENSE_OWN_READ_ALL, EXPENSE_REPORT_OWN_READ_ALL, EXPENSE_REQUEST_LINE_EDIT, EXPENSE_STANDARD_KEEP } from './_expense-grants';
@@ -65,6 +65,8 @@ export const ArAccountantProfile = {
     // edit, to cancel one To Invoice and complete its invoicing; lines read.
     crm_invoice_request:   { ...INVOICE_REQUEST_FINANCE, viewAllRecords: true },
     crm_invoice_request_line: { ...INVOICE_REQUEST_READ, viewAllRecords: true },
+    // Red reversal requests (hotcrm#3059): finance requests them too, and reads every one.
+    crm_invoice_reversal:  { ...INVOICE_REVERSAL_REQUESTER, viewAllRecords: true },
     crm_billing_milestone: { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: true, modifyAllRecords: false },
     crm_contract:          { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: true, modifyAllRecords: false },
     // Orders (REQ-0010, #2555): read, every record, beside the contracts.

@@ -16,6 +16,30 @@ export const esES: TranslationData = {
     },
   },
   hooks: {
+    // Red reversal (hotcrm#3059): the invoice's status guard and the request's insert rule.
+    invoice_red_reversal_guard: {
+      refusals: {
+        FORBIDDEN: {
+          message: 'Una factura se rectifica en rojo con Solicitar rectificación en rojo, que pasa por aprobación; su estado sigue a la solicitud.',
+          reasons: {
+            register_reversal: { message: 'Finanzas registra la rectificación en rojo con Registrar rectificación en rojo, una vez aprobada su solicitud.' },
+            in_progress: { message: 'Esta factura tiene una rectificación en rojo en curso. No se puede anular ni devolver hasta que se decida su solicitud.' },
+            reversed: { message: 'Esta factura está rectificada en rojo. Su estado ya no cambia.' },
+          },
+        },
+      },
+    },
+    invoice_reversal_open: {
+      refusals: {
+        VALIDATION_FAILED: {
+          message: 'Solo una factura emitida se puede rectificar en rojo. Una factura anulada no.',
+          reasons: {
+            in_progress: { message: 'Esta factura ya tiene una rectificación en rojo en curso. Espere su aprobación, o a que finanzas la registre.' },
+            reversed: { message: 'Esta factura ya está rectificada en rojo.' },
+          },
+        },
+      },
+    },
     // Registering invoices against a request (hotcrm#3057).
     invoice_request_register: {
       refusals: {
@@ -297,6 +321,7 @@ export const esES: TranslationData = {
         invoice_e_invoice_not_voided: { message: 'Una factura electrónica totalmente digital no se puede anular. Solicite una rectificación en rojo.' },
         invoice_paper_void_in_issue_month: { message: 'Una factura en papel solo se puede anular en el mes en que se emitió ({{ record.issue_date | date:iso }}). Pasado ese mes, solicite una rectificación en rojo.' },
         invoice_paper_void_copies_recovered: { message: 'Marque Todas las copias recuperadas para anular una factura en papel: todas las copias deben haberse recuperado del cliente.' },
+        invoice_red_reversal_confirmed: { message: 'La factura en rojo se emite solo cuando el formulario de confirmación no necesita confirmación o está confirmado. Espere a que la otra parte lo confirme, o inicie uno nuevo si caducó.' },
       },
       fields: {
         crm_invoice_request: {
@@ -362,6 +387,8 @@ export const esES: TranslationData = {
           options: {
             issued: 'Emitida',
             cancelled: 'Anulada',
+            red_reversal_in_progress: 'Rectificación en rojo en curso',
+            red_reversed: 'Rectificada en rojo',
           },
         },
         amount: {
@@ -390,6 +417,39 @@ export const esES: TranslationData = {
           label: 'Todas las copias recuperadas',
           help: 'Todas las copias de la factura en papel se han recuperado del cliente. Obligatorio para anular una factura en papel.',
         },
+        red_invoice_number: {
+          label: 'Número de la factura en rojo',
+          help: 'El número de la factura en rojo emitida en la plataforma tributaria.',
+        },
+        red_issue_date: {
+          label: 'Fecha de rectificación',
+          help: 'El día en que se emitió la factura en rojo.',
+        },
+        red_confirmation_number: {
+          label: 'Número del formulario de confirmación',
+          help: 'El número del formulario de confirmación de la factura en rojo rellenado en la plataforma tributaria.',
+        },
+        red_initiator: {
+          label: 'Formulario iniciado por',
+          options: {
+            seller: 'Nosotros (vendedor)',
+            buyer: 'Comprador',
+          },
+        },
+        red_confirmation_started_at: {
+          label: 'Formulario iniciado el',
+          help: 'Cuándo se inició el formulario de confirmación en la plataforma tributaria. Un formulario que la otra parte no confirma en 72 horas se anula allí, y se inicia uno nuevo.',
+        },
+        red_confirmation_status: {
+          label: 'Estado de confirmación',
+          help: 'No necesaria cuando el comprador no ha confirmado el uso de la factura ni la ha contabilizado; en otro caso, la otra parte la confirma. Un formulario sin confirmar se anula a las 72 horas, y se inicia uno nuevo.',
+          options: {
+            not_needed: 'No necesaria',
+            awaiting: 'Pendiente de la otra parte',
+            confirmed: 'Confirmada',
+            expired: 'Caducada, anulada',
+          },
+        },
         invoice_file: {
           label: 'Archivo de factura',
         },
@@ -409,12 +469,52 @@ export const esES: TranslationData = {
           label: 'Sincronizado el',
         },
       },
+      // Red reversal on the invoice (hotcrm#3059).
+      _actions: {
+        request_red_reversal: {
+          label: 'Solicitar rectificación en rojo',
+          description: 'Pida rectificar en rojo esta factura completa. La solicitud pasa por la misma aprobación que una solicitud de factura.',
+          submitText: 'Solicitar rectificación en rojo',
+          successMessage: 'Solicitud de rectificación en rojo {{ result.output.reversalNumber }} enviada a aprobación. La factura tiene una rectificación en rojo en curso.',
+        },
+        register_red_reversal: {
+          label: 'Registrar rectificación en rojo',
+          description: 'Registre la factura en rojo emitida en la plataforma tributaria para esta factura. La factura queda rectificada en rojo y deja de contar como facturada.',
+          submitText: 'Registrar',
+          successMessage: 'Rectificación en rojo de la factura {{ record.invoice_number }} registrada. La factura deja de contar como facturada.',
+          refusals: {
+            FORBIDDEN: {
+              message: 'Solo finanzas (Cuentas por cobrar o Control financiero) registra una rectificación en rojo.',
+            },
+            RECORD_NOT_FOUND: {
+              message: 'Esta factura ya no existe.',
+            },
+            VALIDATION_FAILED: {
+              message: 'No se registró ninguna rectificación en rojo.',
+              reasons: {
+                not_in_progress: {
+                  message: 'Una rectificación en rojo se registra solo en una factura con la rectificación en rojo en curso.',
+                },
+                not_approved: {
+                  message: 'La solicitud de rectificación en rojo de esta factura aún no está aprobada. Regístrela cuando lo esté.',
+                },
+                details: {
+                  message: 'Introduzca el número y la fecha de la factura en rojo, el número del formulario de confirmación, quién lo inició y su estado de confirmación.',
+                },
+              },
+            },
+          },
+        },
+      },
       _views: {
         all_invoices: {
           label: 'Todas las facturas',
         },
       },
       _sections: {
+        red_reversal: {
+          label: 'Rectificación en rojo',
+        },
         lines: {
           label: 'Líneas',
         },
@@ -615,7 +715,7 @@ export const esES: TranslationData = {
         },
         registered_amount: {
           label: 'Registrado',
-          help: 'Las facturas emitidas registradas contra esta solicitud, sumadas.',
+          help: 'Las facturas registradas contra esta solicitud, sumadas: las emitidas y las rectificadas en rojo, que se solicitan de nuevo con una nueva solicitud. Una factura anulada no cuenta.',
         },
         senior_approver: {
           label: 'Aprobador superior',
@@ -849,6 +949,56 @@ export const esES: TranslationData = {
         },
       },
     },
+    // The red reversal request on an invoice (hotcrm#3059).
+    crm_invoice_reversal: {
+      label: 'Solicitud de rectificación en rojo',
+      pluralLabel: 'Solicitudes de rectificación en rojo',
+      description: 'Una solicitud para rectificar en rojo una factura emitida completa, con su motivo, decidida por la misma aprobación que una solicitud de factura',
+      _validations: {
+        invoice_reversal_status_progression: {
+          message: 'Este cambio de estado no está permitido. Una solicitud de rectificación en rojo pasa de En aprobación → Aprobada → Registrada, o se rechaza o se retira en la aprobación; una solicitud rechazada o retirada queda como está, y se hace una nueva en la factura.',
+        },
+      },
+      fields: {
+        reversal_number: { label: 'Número de solicitud' },
+        crm_invoice: { label: 'Factura' },
+        crm_account: { label: 'Cuenta' },
+        amount: { label: 'Importe', help: 'El importe de la factura, impuestos incluidos: la rectificación en rojo la revierte entera.' },
+        reason: {
+          label: 'Motivo',
+          options: {
+            wrong_invoice: 'Factura errónea',
+            goods_returned: 'Devolución de mercancía',
+            service_stopped: 'Servicio interrumpido',
+            sales_allowance: 'Descuento sobre ventas',
+          },
+        },
+        description: { label: 'Descripción', help: 'Qué ocurrió, para los aprobadores y para finanzas.' },
+        attachment: { label: 'Adjunto' },
+        status: {
+          label: 'Estado',
+          options: {
+            in_approval: 'En aprobación',
+            approved: 'Aprobada',
+            registered: 'Registrada',
+            rejected: 'Rechazada',
+            withdrawn: 'Retirada',
+          },
+        },
+        requested_by: { label: 'Solicitado por' },
+        approver: { label: 'Aprobador', help: 'Quién decide ahora esta solicitud: el responsable del solicitante y después el segundo nivel. Vacío mientras decide Cuentas por cobrar.' },
+        senior_approver: { label: 'Aprobador superior', help: 'El segundo nivel de aprobación: el responsable del responsable del solicitante. Vacío cuando se omite ese nivel.' },
+        submitted_at: { label: 'Enviada el' },
+        registered_at: { label: 'Registrada el' },
+      },
+      _views: {
+        all_invoice_reversals: { label: 'Todas las solicitudes de rectificación en rojo' },
+      },
+      _sections: {
+        request: { label: 'Solicitud' },
+        review: { label: 'Aprobación' },
+      },
+    },
     // The invoice's lines per tax rate (hotcrm#3057).
     crm_invoice_line: {
       label: 'Línea de factura',
@@ -933,7 +1083,7 @@ export const esES: TranslationData = {
         },
         invoiced_amount: {
           label: 'Facturado',
-          help: 'Las facturas emitidas, sumadas. Una factura anulada no cuenta.',
+          help: 'Las facturas emitidas, sumadas, incluidas las que tienen una rectificación en rojo en curso. Una factura anulada o rectificada en rojo no cuenta.',
         },
         received_amount: {
           label: 'Cobrado',
@@ -984,7 +1134,7 @@ export const esES: TranslationData = {
         },
         invoiced_amount: {
           label: 'Facturado',
-          help: 'Las facturas emitidas, sumadas. Una factura anulada no cuenta.',
+          help: 'Las facturas emitidas, sumadas, incluidas las que tienen una rectificación en rojo en curso. Una factura anulada o rectificada en rojo no cuenta.',
         },
         received_amount: {
           label: 'Cobrado',
@@ -1023,7 +1173,7 @@ export const esES: TranslationData = {
       fields: {
         invoiced_amount: {
           label: 'Facturado',
-          help: 'Las facturas emitidas, sumadas. Una factura anulada no cuenta.',
+          help: 'Las facturas emitidas, sumadas, incluidas las que tienen una rectificación en rojo en curso. Una factura anulada o rectificada en rojo no cuenta.',
         },
         received_amount: {
           label: 'Cobrado',
@@ -1063,6 +1213,21 @@ export const esES: TranslationData = {
   // Record Payment's screens (hotcrm#2947); the step names are in
   // `./flow-steps.ts`.
   flows: {
+    // The red reversal request's approval step names, and Request Red Reversal's refusals (hotcrm#3059).
+    invoice_reversal_approval: {
+      approvals: {
+        manager_review: { label: 'Revisión del responsable' },
+        senior_review: { label: 'Revisión del aprobador superior' },
+        finance_review: { label: 'Revisión de Cuentas por cobrar' },
+      },
+    },
+    invoice_request_red_reversal: {
+      refusals: {
+        refuse_missing: { message: 'Esta factura ya no existe, o no puede abrirla. No se solicitó ninguna rectificación en rojo.' },
+        refuse_in_progress: { message: 'Esta factura ya tiene una rectificación en rojo en curso. No se solicitó otra.' },
+        refuse_not_issued: { message: 'Solo una factura emitida se puede rectificar en rojo. No se solicitó ninguna rectificación en rojo.' },
+      },
+    },
     // The step names the approval request shows (hotcrm#3057).
     invoice_request_approval: {
       approvals: {
@@ -1146,6 +1311,7 @@ export const esES: TranslationData = {
         nav_invoice_requests: { label: 'Todas las solicitudes de factura' },
         nav_my_invoice_requests: { label: 'Mis solicitudes de factura' },
         nav_invoice_requests_to_approve: { label: 'Pendientes de mi aprobación' },
+        nav_invoice_reversals: { label: 'Solicitudes de rectificación en rojo' },
         nav_billing_milestones: { label: 'Planes de cobro' },
         nav_overdue_billing_milestones: { label: 'Planes de cobro vencidos' },
         nav_planned_this_month: { label: 'Previsto este mes' },

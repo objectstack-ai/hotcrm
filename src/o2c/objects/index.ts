@@ -13,3 +13,5 @@ export { InvoiceRequest } from './invoice_request.object';
 export { InvoiceRequestLine } from './invoice_request_line.object';
 /** The invoice's lines per tax rate (hotcrm#3057). */
 export { InvoiceLine } from './invoice_line.object';
+/** The red reversal request on an invoice (hotcrm#3059). */
+export { InvoiceReversal } from './invoice_reversal.object';

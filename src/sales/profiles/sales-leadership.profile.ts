@@ -81,6 +81,8 @@ export const SalesLeadershipProfile = {
     // The invoice request and its lines (hotcrm#3054), read.
     crm_invoice_request:   INVOICE_REQUEST_READ,
     crm_invoice_request_line: INVOICE_REQUEST_READ,
+    // Red reversal requests (hotcrm#3059): read, as the invoice requests.
+    crm_invoice_reversal:  INVOICE_REQUEST_READ,
     crm_opportunity_line_item: READ_CHILD,
     crm_quote_line_item:   READ_CHILD,
     crm_sales_order_line:  READ_CHILD,
