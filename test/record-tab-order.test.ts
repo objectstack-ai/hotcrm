@@ -31,6 +31,7 @@ const TAB_ORDER: Record<string, string[]> = {
     'crm_invoice',
     'crm_payment',
     'crm_billing_info', // o2c: after the payments (hotcrm#3052)
+    'crm_invoice_request', // o2c: after the billing info (hotcrm#3054)
     'crm_account',
     'crm_event',
     'crm_lead',
@@ -77,6 +78,7 @@ const TAB_ORDER: Record<string, string[]> = {
     'crm_billing_milestone', // o2c: after the contracts
     'crm_invoice',
     'crm_payment',
+    'crm_invoice_request', // o2c: after the payments (hotcrm#3054)
     'crm_project', // psa: before the attachments
     'sys_attachment',
     'sys_approval_request',

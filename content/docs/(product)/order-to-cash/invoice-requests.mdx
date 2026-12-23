@@ -1,0 +1,79 @@
+---
+title: Invoice Requests
+description: How sales asks finance for an invoice — the lines and their tax, the billing details and their snapshot, the statuses, and who may take each step.
+---
+
+# Invoice Requests
+
+An **Invoice Request** is how sales asks finance to issue an invoice. HotCRM still issues no invoice and keeps no books: finance issues the invoice in the tax authority's e-invoice platform or the ERP, and records it in HotCRM afterwards. The request carries what finance needs to do that — what to invoice, at which tax rates, and to whom.
+
+## What a request holds [#what-a-request-holds]
+
+| Field | What it is |
+| --- | --- |
+| **Account** | The customer the invoice is for. Required. The request belongs to the account: whoever can see the account sees its requests |
+| **Order** / **Contract** | What the invoice is for. One of the two is required. Choosing an order fills the account and the order's contract; another account's order or contract is refused |
+| **Lines** | What is invoiced, line by line (below). At least one line is needed to submit |
+| **Amount** / **Tax** | The lines' amounts and taxes, added up |
+| **Billing Info** and the billing details | Who the invoice is issued to (below) |
+| **Notes**, attachments | Anything finance should know, and supporting files |
+
+A request does not name a payment plan step: invoices and payments run in parallel.
+
+## Lines and tax [#lines]
+
+Each line has an **Item**, a **Specification**, a **Quantity**, a **Unit Price (Tax Incl.)** and a **Tax Rate %**. One request may mix several rates — for example goods at 13 % and a service at 6 %.
+
+- **Amount (Tax Incl.)** = quantity × unit price, rounded to the cent.
+- **Tax** = amount ÷ (1 + tax rate) × tax rate, rounded to the cent **on each line**.
+- The request's **Amount** and **Tax** are the sums of its lines, so nothing is rounded twice.
+
+**Copy from Order Lines** adds a line for each line of the request's order, with its item, quantity and unit price; you enter the tax rate once and every copied line takes it, and you can change any line's rate afterwards. A discounted order line is copied with its total divided by its quantity as the unit price.
+
+## Billing details and the snapshot [#billing-details]
+
+When a request is saved without a **Billing Info**, it takes the account's **Default** Billing Info. You may choose any other Billing Info of the same account that is not **Disabled**; a disabled one, or another account's, is refused.
+
+Choosing a Billing Info copies its details onto the request: invoice type and medium, invoice title, taxpayer ID, billing address and phone, bank and account, recipient, mailing address and receiving email. This copy is the request's **snapshot**:
+
+- You may still edit the copied details while the request is a draft, rejected or withdrawn. To submit, the request needs a Billing Info, an invoice type, a medium and an invoice title.
+- **Snapshot Taken** records when the request was submitted with these details.
+- From **In Approval** on, the details are locked; once the request is approved they are frozen, whatever happens to the Billing Info later.
+
+**Billing Check** is finance's highlight. It reads **Matches**, **Differs from Billing Info** (a detail on the request is not what the chosen Billing Info holds), **Billing Info Not Verified** (finance has not ticked **Verified** on it yet), or **Differs, and Not Verified**. It follows the Billing Info: when finance verifies it, or someone changes it, the check on every request that names it is refreshed. On the **To Invoice** list, a request that differs is shown in red, and one not verified in amber.
+
+## Statuses [#statuses]
+
+| Status | What it means | What happens next |
+| --- | --- | --- |
+| **Draft** | Being prepared | The requester **Submit**s it, or **Cancel**s it |
+| **In Approval** | Waiting for the approvers. The request and its lines are locked | The approvers approve (**To Invoice**) or reject (**Rejected**); the requester may **Withdraw** it |
+| **Rejected** / **Withdrawn** | Back with the requester | Corrected and submitted again, or cancelled |
+| **To Invoice** | Approved; the billing details are frozen | Finance issues the invoice. Finance may **Cancel Request**, with a reason |
+| **Partly Invoiced** | Part of the amount is invoiced | Set from the invoices finance registers, never by hand |
+| **Invoiced** | Done | — |
+| **Cancelled** | Will not be invoiced | — |
+
+**Invoicing Complete** is finance's step on a request that is **To Invoice** or **Partly Invoiced**: the part not invoiced yet is closed and the request becomes **Invoiced**.
+
+## Who does what [#who-does-what]
+
+| Step | Who |
+| --- | --- |
+| Create a request, add lines, Copy from Order Lines | Sales reps and managers, on the accounts they work on |
+| Submit, Withdraw, Cancel (Draft, Rejected, Withdrawn) | The person who requested it (**Requested By**) |
+| Approve or reject | The approvers, from their **Inbox** |
+| Cancel Request (To Invoice, with a reason), Invoicing Complete | Finance: Accounts Receivable and the Finance Controller |
+| See a request | Whoever can see its account; finance sees every request |
+
+Finance does not create requests. A request is never deleted: one that is not wanted is cancelled and stays on record.
+
+A request cannot be created for an account that is **Pending** or **Rejected** in account approval, as for a new order or contract.
+
+## Where to find it [#where-to-find-it]
+
+| Who | Where |
+| --- | --- |
+| Finance | The **Order to Cash** app, **Invoice Requests** group: **To Invoice** (To Invoice and Partly Invoiced, oldest first), **All Invoice Requests**, **My Invoice Requests** and **Awaiting My Approval** |
+| Sales reps and managers | **My Invoice Requests** and **Awaiting My Approval** under **Collection Plan** in the **Sales** app |
+| Everyone | The **Invoice Requests** tab of an account, an order and a contract |

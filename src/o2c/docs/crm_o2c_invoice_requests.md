@@ -1,0 +1,56 @@
+---
+title: Invoice Requests — Lines, Billing Details and Who Takes Each Step
+description: What an invoice request computes, how its billing details are taken and frozen, its statuses, and whose step each one is.
+order: 3
+# sources: the objects this doc documents. Build ignores unknown frontmatter keys.
+sources:
+  - object:crm_invoice_request
+  - object:crm_invoice_request_line
+  - object:crm_billing_info
+---
+
+# Invoice Requests — Lines, Billing Details and Who Takes Each Step
+
+For sales, who ask for invoices, and for finance (the **Accounts Receivable**
+and **Finance Controller** positions), who issue them. HotCRM issues no
+invoice: finance issues it in the tax authority's platform or the ERP and
+records it here afterwards.
+
+## Rules the screens do not show
+
+- **An order or a contract.** Every request names one of them. The order fills
+  the account and its contract; another account's order or contract is
+  refused.
+- **Accounts in approval.** No request is created for an account that is
+  Pending or Rejected in account approval.
+- **Tax, line by line.** Amount = quantity × unit price (tax included), and
+  Tax = amount ÷ (1 + rate) × rate, each rounded to the cent on its own line.
+  The request's Amount and Tax add up the lines, so nothing is rounded twice.
+  **Copy from Order Lines** takes item, quantity and unit price from the
+  order; the rate you enter goes on every copied line (a discounted order line
+  copies its total over its quantity).
+- **The Default Billing Info.** A request saved with no Billing Info takes
+  the account's Default. Only enabled Billing Info of the same account may be
+  chosen. Choosing one copies its details onto the request — the snapshot.
+- **Snapshot and freeze.** The copied details may be edited while the request
+  is a draft, rejected or withdrawn; submitting needs a Billing Info, a type,
+  a medium and a title, and stamps **Snapshot Taken**. From In Approval the
+  request and its lines are locked; once approved they never change again.
+- **Billing Check.** Tells finance whether the request's details still match
+  the chosen Billing Info and whether finance verified it. It is refreshed on
+  every request that names a Billing Info whenever that Billing Info changes,
+  so an approved request shows **Differs** when the details move after it was
+  frozen.
+- **Whose step.** Only the requester submits, withdraws and cancels a draft,
+  rejected or withdrawn request. The approvers decide; nobody sets To Invoice
+  or Rejected by hand, and Partly Invoiced comes from the invoices finance
+  registers. Only finance cancels a request that is To Invoice, with a reason,
+  and marks **Invoicing Complete**, which closes what is not invoiced yet.
+  Finance creates no request, and no request is deleted.
+- **Who sees a request.** Whoever can see its account; finance sees all.
+
+```metadata
+type: state_machine
+object: crm_invoice_request
+name: invoice_request_status_progression
+```

@@ -157,6 +157,9 @@ const DOCS_LEDGER: Record<string, LedgerEntry> = {
   // hotcrm#3052 — the account's billing info, read beside the invoices it is
   // issued with.
   crm_billing_info: { page: 'order-to-cash/invoices-and-payments', term: 'Billing Info' },
+  // hotcrm#3054 — the invoice request and its lines.
+  crm_invoice_request: { page: 'order-to-cash/invoice-requests', term: 'Invoice Request' },
+  crm_invoice_request_line: { page: 'order-to-cash/invoice-requests', term: 'Lines' },
   crm_billing_milestone: { page: 'order-to-cash/collection-plan' },
   crm_invoice: { page: 'order-to-cash/invoices-and-payments' },
   crm_payment: { page: 'order-to-cash/invoices-and-payments' },
