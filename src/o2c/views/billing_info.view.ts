@@ -17,6 +17,7 @@ export const BillingInfoViews = defineView({
     type: 'grid',
     name: 'all_billing_info',
     label: 'All Billing Info',
+    userActions: { editInline: true },
     data: { provider: 'object', object: 'crm_billing_info' },
     columns: [
       { field: 'invoice_title', width: 220, link: true, pinned: 'left' },
