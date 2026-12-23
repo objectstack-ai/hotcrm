@@ -246,6 +246,8 @@ export const ContractAccountExtensions = [
       { list: 'crm_billing_milestone', before: 'crm_account' },
       { list: 'crm_invoice', after: 'crm_billing_milestone' },
       { list: 'crm_payment', after: 'crm_invoice' },
+      // The account's billing info (hotcrm#3052), after its payments.
+      { list: 'crm_billing_info', after: 'crm_payment' },
     ],
   },
 ];

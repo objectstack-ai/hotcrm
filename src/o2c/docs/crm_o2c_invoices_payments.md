@@ -5,6 +5,7 @@ order: 2
 # sources: the objects this doc documents. Build ignores unknown frontmatter keys.
 sources:
   - object:crm_invoice
+  - object:crm_billing_info
   - object:crm_payment
   - object:crm_sales_order
 ---
@@ -52,6 +53,23 @@ invoices and payments.
   read: type its due date.
 - **Invoiced** counts **Issued** invoices only. A **Cancelled** invoice leaves
   every figure.
+- **Type and medium.** A new invoice needs its **Invoice Type** and
+  **Invoice Medium**; **Invoice Kind**, the official name of the two together,
+  is filled in on save. An invoice saved before the two existed may stay
+  without them, and counts as paper.
+- **Voiding.** A fully digital e-invoice is never voided, only red-reversed:
+  **Cancelled** is not offered on one, and a save or an imported row that
+  cancels one is refused ("A fully digital e-invoice cannot be voided.
+  Request a red-letter reversal instead."). A paper invoice is voided only in
+  the month it was issued: the save that cancels it needs a **Void Reason**, a
+  **Void Date** in the issue month and **All Copies Recovered** ticked; a void
+  date in a later month is refused.
+- **Billing Info.** An account keeps several on its **Billing Info** tab, one
+  of them the **Default**: marking one clears the others, and a **Disabled**
+  one is never the default (disabling the default clears it). Disabled billing
+  info is not offered when an invoice is requested. Only finance (Accounts
+  Receivable, Finance Controller) ticks **Verified**; sales keeps the billing
+  info of the accounts it edits.
 - **Checks on save.** A **Due Date** before the **Issue Date** is refused, and
   the message names both dates. An **Invoice Number** is issued once per
   account: a second **Issued** invoice with the same number on the same
@@ -88,6 +106,9 @@ invoices and payments.
 ## Importing
 
 Finance imports with **Invoice Import (CSV)** and **Payment Import (CSV)**.
+An invoice row names its **Invoice Type** and **Invoice Medium** (the English
+names or the Chinese ones); a **Cancelled** paper row also names the **Void
+Reason**, the **Void Date** and `true` under **All Copies Recovered**.
 The **ERP Reference** column is the key: a row whose reference is already on a
 record updates that record instead of adding one. Every imported row reads
 **Source: Import** and carries **Synced At**, the time of the import. Accounts

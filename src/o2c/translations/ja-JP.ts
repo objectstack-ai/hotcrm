@@ -167,6 +167,9 @@ export const jaJP: TranslationData = {
       description: '経理が取引先に発行した請求書（受注または契約にひも付く）',
       _validations: {
         invoice_due_not_before_issue: { message: '支払期日（{{ record.due_date | date:iso }}）が発行日（{{ record.issue_date | date:iso }}）より前です。発行日以降の支払期日を入力してください。' },
+        invoice_e_invoice_not_voided: { message: '全面デジタル化電子インボイス（数電発票）は取消できません。赤字訂正（紅冲）を申請してください。' },
+        invoice_paper_void_in_issue_month: { message: '紙の請求書は発行月（{{ record.issue_date | date:iso }}）のうちにのみ取消できます。翌月以降は赤字訂正（紅冲）を申請してください。' },
+        invoice_paper_void_copies_recovered: { message: '紙の請求書を取消すには「全片回収済み」にチェックを入れてください。すべての片を顧客から回収する必要があります。' },
       },
       fields: {
         invoice_number: {
@@ -184,6 +187,31 @@ export const jaJP: TranslationData = {
         },
         crm_account: {
           label: '取引先',
+        },
+        invoice_type: {
+          label: '請求書種別',
+          options: {
+            vat_special: '増値税専用発票',
+            vat_ordinary: '増値税普通発票',
+          },
+        },
+        invoice_medium: {
+          label: '請求書媒体',
+          help: '全面デジタル化電子インボイスは取消できず、赤字訂正のみです。媒体が空の請求書は紙として扱います。',
+          options: {
+            e_invoice: '全面デジタル化電子インボイス',
+            paper: '紙',
+          },
+        },
+        invoice_kind: {
+          label: '票種',
+          help: '種別と媒体を合わせた正式名称。保存時に自動で入力されます。',
+          options: {
+            e_vat_special: '電子発票（増値税専用発票）',
+            e_vat_ordinary: '電子発票（普通発票）',
+            paper_vat_special: '増値税専用発票（紙）',
+            paper_vat_ordinary: '増値税普通発票（紙）',
+          },
         },
         issue_date: {
           label: '発行日',
@@ -213,6 +241,18 @@ export const jaJP: TranslationData = {
           label: '過入金',
           help: '請求額を超えて入金された額です。請求書は全額入金済みとして扱われ、超過分は他の請求書に充当されません。',
         },
+        void_reason: {
+          label: '取消理由',
+          help: '紙の請求書を取消すときは必須です。',
+        },
+        void_date: {
+          label: '取消日',
+          help: '請求書の発行月内の日付。翌月以降、紙の請求書は赤字訂正のみです。',
+        },
+        copies_recovered: {
+          label: '全片回収済み',
+          help: '紙の請求書のすべての片を顧客から回収しました。紙の請求書を取消すときは必須です。',
+        },
         invoice_file: {
           label: '請求書ファイル',
         },
@@ -241,8 +281,95 @@ export const jaJP: TranslationData = {
         basic: {
           label: '請求書',
         },
+        void: {
+          label: '取消',
+        },
         source: {
           label: 'ソース',
+        },
+      },
+    },
+    // The account's billing info (hotcrm#3052).
+    crm_billing_info: {
+      label: '請求先情報',
+      pluralLabel: '請求先情報',
+      description: '取引先に請求書を発行するための情報：請求書宛名、納税者番号、銀行、送付先',
+      fields: {
+        invoice_title: {
+          label: '請求書宛名',
+          help: '請求書に印字される購入者名と完全に同じもの。',
+        },
+        crm_account: {
+          label: '取引先',
+        },
+        tax_id: {
+          label: '納税者番号',
+          help: '購入者の統一社会信用コードまたは納税者識別番号。',
+        },
+        billing_address: {
+          label: '請求先住所',
+        },
+        billing_phone: {
+          label: '請求先電話番号',
+        },
+        bank_name: {
+          label: '取引銀行',
+        },
+        bank_account: {
+          label: '銀行口座番号',
+        },
+        default_invoice_type: {
+          label: '既定の請求書種別',
+          options: {
+            vat_special: '増値税専用発票',
+            vat_ordinary: '増値税普通発票',
+          },
+        },
+        default_invoice_medium: {
+          label: '既定の請求書媒体',
+          options: {
+            e_invoice: '全面デジタル化電子インボイス',
+            paper: '紙',
+          },
+        },
+        recipient_name: {
+          label: '受取人',
+        },
+        mailing_address: {
+          label: '郵送先住所',
+          help: '紙の請求書の郵送先。',
+        },
+        receiving_email: {
+          label: '受信メールアドレス',
+          help: '電子インボイスの送信先。',
+        },
+        is_default: {
+          label: '既定',
+          help: '取引先の既定の請求先情報。1件を既定にすると他の既定は外れます。無効の請求先情報は既定になりません。',
+        },
+        disabled: {
+          label: '無効',
+          help: '記録として残し、請求書の申請時には表示しません。',
+        },
+        verified: {
+          label: '確認済み',
+          help: '経理がこの情報を確認しました。チェックできるのは経理だけです。',
+        },
+      },
+      _views: {
+        all_billing_info: {
+          label: 'すべての請求先情報',
+        },
+      },
+      _sections: {
+        title: {
+          label: '請求書宛名',
+        },
+        delivery: {
+          label: '送付先',
+        },
+        status: {
+          label: '状態',
         },
       },
     },
@@ -466,6 +593,7 @@ export const jaJP: TranslationData = {
         group_help: { label: 'ヘルプ' },
         nav_invoices: { label: '請求書' },
         nav_payments: { label: '入金' },
+        nav_billing_info: { label: '請求先情報' },
         nav_billing_milestones: { label: '入金計画' },
         nav_overdue_billing_milestones: { label: '期日超過の入金計画' },
         nav_planned_this_month: { label: '今月の入金予定' },

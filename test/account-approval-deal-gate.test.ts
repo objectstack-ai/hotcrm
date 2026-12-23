@@ -8,6 +8,7 @@ import contractHooks from '../src/sales/objects/contract.hook';
 import projectHooks from '../src/psa/objects/project.hook';
 import { packFor } from './helpers/composed-stack';
 import { SalesOrderDraftContractFlow, SalesOrderDraftContractAccountFlow } from '../src/sales/flows/sales-order-draft-contract.flow';
+import { INVOICE_KIND } from './helpers/invoice-kind';
 import {
   approveAccount, hotcrmStack, signUpPerson, systemInsert, systemUpdate, committedFile, today, draftContractFromOrder,
   type Person,
@@ -304,7 +305,7 @@ describe('a pending account keeps every follow-up step, and every record it alre
     await verify.actions.run('crm_sales_order', 'confirm_sales_order', { as: rep.token, recordId: order });
     expect((await stored('crm_sales_order', order))?.status).toBe('confirmed');
     const invoice = await rest('POST', '/data/crm_invoice', admin, {
-      invoice_number: `INV-GATE-${++k}`, crm_account: account, crm_sales_order: order, issue_date: today(), amount: 400,
+      ...INVOICE_KIND, invoice_number: `INV-GATE-${++k}`, crm_account: account, crm_sales_order: order, issue_date: today(), amount: 400,
     });
     expect(invoice.status, invoice.text).toBe(201);
     const payment = await rest('POST', '/data/crm_payment', admin, {

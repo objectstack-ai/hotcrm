@@ -69,6 +69,7 @@ const OFFERS: Record<string, 'on' | 'off' | 'narrowed'> = {
   crm_expense_standard: 'off',
   // The details: off by the `controlled_by_parent` default, nothing declared.
   crm_article_feedback: 'off',
+  crm_billing_info: 'off',
   crm_billing_milestone: 'off',
   crm_campaign_member: 'off',
   crm_event_attendee: 'off',

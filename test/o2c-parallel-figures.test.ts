@@ -3,6 +3,7 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { approveAccount, hotcrmStack, flowRuns, activateContract, systemInsert } from './helpers/verify-stack';
+import { INVOICE_KIND, voidOn } from './helpers/invoice-kind';
 
 /**
  * Invoices and payments run in parallel (the 2026-11-26 ruling, hotcrm#2806),
@@ -72,8 +73,8 @@ describe('Unpaid and Uninvoiced', () => {
     // Paid above its amount: the order reads 0 unpaid, and the excess hides
     // nothing the first order still owes.
     await insert('crm_payment', { crm_sales_order: second.id, payment_date: day(0), amount: 800 });
-    await insert('crm_invoice', { invoice_number: `INV-PAR-${++k}`, crm_sales_order: first.id, issue_date: day(0), amount: 400 });
-    await insert('crm_invoice', { invoice_number: `INV-PAR-${++k}`, crm_sales_order: first.id, issue_date: day(0), amount: 9999, status: 'cancelled' });
+    await insert('crm_invoice', { ...INVOICE_KIND, invoice_number: `INV-PAR-${++k}`, crm_sales_order: first.id, issue_date: day(0), amount: 400 });
+    await insert('crm_invoice', { ...INVOICE_KIND, invoice_number: `INV-PAR-${++k}`, crm_sales_order: first.id, issue_date: day(0), amount: 9999, status: 'cancelled', ...voidOn(day(0)) });
   });
 
   it('the order reads its amount less Received, and less Invoiced (issued only), never below 0', async () => {
@@ -201,8 +202,8 @@ describe('a contract with orders owes what was ordered', () => {
     ];
     // Entered on the orders alone: neither names the contract.
     invoices = [
-      await insert('crm_invoice', { invoice_number: `INV-FW-${++k}`, crm_sales_order: orders[0]!.id, issue_date: day(0), amount: 60_000 }),
-      await insert('crm_invoice', { invoice_number: `INV-FW-${++k}`, crm_sales_order: orders[1]!.id, issue_date: day(0), amount: 40_000 }),
+      await insert('crm_invoice', { ...INVOICE_KIND, invoice_number: `INV-FW-${++k}`, crm_sales_order: orders[0]!.id, issue_date: day(0), amount: 60_000 }),
+      await insert('crm_invoice', { ...INVOICE_KIND, invoice_number: `INV-FW-${++k}`, crm_sales_order: orders[1]!.id, issue_date: day(0), amount: 40_000 }),
     ];
   });
 
@@ -243,14 +244,14 @@ describe('a contract with orders owes what was ordered', () => {
       name: `No orders ${k}`, crm_account: account.id, crm_contact: contact.id, contract_form: 'framework',
       contract_value: 1_000_000, start_date: '2026-01-01', end_date: '2027-01-01', contract_term_months: 12,
     });
-    await insert('crm_invoice', { invoice_number: `INV-FW-${++k}`, crm_contract: bare.id, issue_date: day(0), amount: 100_000 });
+    await insert('crm_invoice', { ...INVOICE_KIND, invoice_number: `INV-FW-${++k}`, crm_contract: bare.id, issue_date: day(0), amount: 100_000 });
     const c = await row('crm_contract', bare.id);
     expect([num(c.order_count), num(c.uninvoiced_amount), num(c.unpaid_amount)]).toEqual([0, 900_000, 1_000_000]);
   });
 
   it('an order given its contract after its invoices passes the contract to them', async () => {
     const late = await order(account, 30_000);
-    const inv = await insert('crm_invoice', { invoice_number: `INV-FW-${++k}`, crm_sales_order: late.id, issue_date: day(0), amount: 30_000 });
+    const inv = await insert('crm_invoice', { ...INVOICE_KIND, invoice_number: `INV-FW-${++k}`, crm_sales_order: late.id, issue_date: day(0), amount: 30_000 });
     expect((await row('crm_invoice', inv.id)).crm_contract ?? null).toBeNull();
     await update('crm_sales_order', { id: late.id, crm_contract: contract.id });
     await settle(async () => expect((await row('crm_invoice', inv.id)).crm_contract).toBe(contract.id));
@@ -454,7 +455,7 @@ describe('a cancelled order trims its payment plan', () => {
     await update('crm_sales_order', { id: o.id, status: 'confirmed' });
     await insert('crm_payment', { crm_sales_order: o.id, crm_billing_milestone: part.id, payment_date: day(0), amount: 200 });
     await insert('crm_payment', { crm_sales_order: o.id, crm_billing_milestone: full.id, payment_date: day(0), amount: 100 });
-    await insert('crm_invoice', { invoice_number: `INV-CXL-${++k}`, crm_sales_order: o.id, issue_date: day(0), amount: 400 });
+    await insert('crm_invoice', { ...INVOICE_KIND, invoice_number: `INV-CXL-${++k}`, crm_sales_order: o.id, issue_date: day(0), amount: 400 });
     const before = await row('crm_sales_order', o.id);
     expect([num(before.unpaid_amount), num(before.uninvoiced_amount)], 'fixture: owed before the cancel').toEqual([700, 600]);
     const accountReceived = num((await row('crm_account', account.id)).received_amount);

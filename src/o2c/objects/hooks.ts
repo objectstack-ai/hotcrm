@@ -7,6 +7,7 @@
  * the account are read at run time, never hooked.
  */
 
+export { default as billingInfoHook } from './billing_info.hook';
 export { default as billingMilestoneHook } from './billing_milestone.hook';
 export { default as invoiceHook } from './invoice.hook';
 export { default as paymentHook } from './payment.hook';

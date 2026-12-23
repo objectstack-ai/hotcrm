@@ -8,6 +8,7 @@ import { Invoice } from '../src/o2c/objects/invoice.object';
 import { Payment } from '../src/o2c/objects/payment.object';
 import { CrmPositions } from '../src/sales/sharing/positions';
 import { approveAccount, hotcrmStack, signUpPerson, type Person } from './helpers/verify-stack';
+import { INVOICE_KIND } from './helpers/invoice-kind';
 
 type Rec = Record<string, any>;
 
@@ -94,7 +95,7 @@ describe('on the booted stack', () => {
       invoices = [];
       for (const amount of [1_000, 2_000]) {
         invoices.push(await insert('crm_invoice', {
-          invoice_number: `INV-ADD-${++k}`, crm_account: account.id, issue_date: '2026-10-05', due_date: '2026-11-05', amount,
+          ...INVOICE_KIND, invoice_number: `INV-ADD-${++k}`, crm_account: account.id, issue_date: '2026-10-05', due_date: '2026-11-05', amount,
         }, ar.token));
       }
       payment = await insert('crm_payment', { crm_account: account.id, payment_date: '2026-10-10', amount: 400 }, ar.token);
@@ -159,10 +160,10 @@ describe('on the booted stack', () => {
       [acmeOrder] = await verify.rows('crm_sales_order', { name: 'Acme Annual Renewal 2025 Order' });
       const [wayne] = await verify.rows('crm_contract', { payment_terms: 'net_60' });
       foreign = await insert('crm_invoice', {
-        invoice_number: `INV-OTHER-${++k}`, crm_contract: wayne!.id, issue_date: '2026-10-05', amount: 10,
+        ...INVOICE_KIND, invoice_number: `INV-OTHER-${++k}`, crm_contract: wayne!.id, issue_date: '2026-10-05', amount: 10,
       });
       own = await insert('crm_invoice', {
-        invoice_number: `INV-OWN-${++k}`, crm_contract: ref(acmeOrder!.crm_contract), issue_date: '2026-10-05', amount: 10,
+        ...INVOICE_KIND, invoice_number: `INV-OWN-${++k}`, crm_contract: ref(acmeOrder!.crm_contract), issue_date: '2026-10-05', amount: 10,
       });
     }, 120_000);
 
@@ -186,7 +187,7 @@ describe('on the booted stack', () => {
 
     beforeAll(async () => {
       inv = await insert('crm_invoice', {
-        invoice_number: `INV-REP-${++k}`, crm_account: account.id, issue_date: '2026-10-05', due_date: '2026-11-05', amount: 10,
+        ...INVOICE_KIND, invoice_number: `INV-REP-${++k}`, crm_account: account.id, issue_date: '2026-10-05', due_date: '2026-11-05', amount: 10,
       }, ar.token);
       pay = await insert('crm_payment', { crm_account: account.id, payment_date: '2026-10-14', amount: 13 }, ar.token);
     });
