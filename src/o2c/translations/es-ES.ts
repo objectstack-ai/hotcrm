@@ -16,6 +16,80 @@ export const esES: TranslationData = {
     },
   },
   hooks: {
+    // The invoice request's refusals (hotcrm#3054); the row stamp's are the invoice's own sentences.
+    invoice_request_row_stamp: {
+      refusals: {
+        VALIDATION_FAILED: {
+          message: 'Este contrato pertenece a otra cuenta. Elija un contrato de esta cuenta, o deje la cuenta vacía para que la rellene el contrato.',
+          reasons: {
+            named: { message: '{{contract}} pertenece a otra cuenta. Elija un contrato de esta cuenta, o deje la cuenta vacía para que la rellene el contrato.' },
+          order_named: { message: '{{order}} pertenece a otra cuenta. Elija un pedido de esta cuenta, o deje la cuenta vacía para que la rellene el pedido.' },
+          order_contract: { message: '{{order}} está bajo otro contrato. Deje el contrato vacío para que lo rellene el pedido, o elija el contrato del propio pedido.' },
+          apart: { message: '{{order}} y {{contract}} pertenecen a cuentas distintas. Elija un pedido y un contrato de la misma cuenta.' },
+          },
+        },
+      },
+    },
+    invoice_request_billing: {
+      refusals: {
+        VALIDATION_FAILED: {
+          message: 'Estos datos de facturación pertenecen a otra cuenta. Elija datos de facturación de la cuenta de esta solicitud.',
+          reasons: {
+            billing_info_disabled: {
+              message: 'Estos datos de facturación están desactivados. Elija datos de facturación activos de la cuenta de esta solicitud.',
+            },
+          },
+        },
+      },
+    },
+    invoice_request_status_guard: {
+      refusals: {
+        FORBIDDEN: {
+          message: 'Solo quien solicitó esta factura puede enviarla, retirarla o cancelarla.',
+          reasons: {
+            approval_decides: {
+              message: 'Una solicitud de factura la aprueban o rechazan sus aprobadores, desde su bandeja de entrada, una vez enviada.',
+            },
+            invoices_derive: {
+              message: 'Facturada en parte se deriva de las facturas registradas contra la solicitud; no se establece a mano.',
+            },
+            finance_cancels: {
+              message: 'Una solicitud Por facturar la cancela finanzas (Cuentas por cobrar o Controller financiero), con un motivo.',
+            },
+            finance_completes: {
+              message: 'Solo finanzas (Cuentas por cobrar o Controller financiero) completa la facturación de una solicitud.',
+            },
+          },
+        },
+        VALIDATION_FAILED: {
+          message: 'Añada al menos una línea antes de enviar esta solicitud de factura.',
+        },
+      },
+    },
+    invoice_request_account_approval: {
+      refusals: {
+        VALIDATION_FAILED: {
+          message: 'Esta cuenta aún no ha superado la aprobación de cuenta, así que no se puede solicitar una factura para ella. Pida al aprobador que la decida en la bandeja de aprobaciones e inténtelo de nuevo.',
+          reasons: {
+            account_rejected: {
+              message: 'La aprobación de esta cuenta fue rechazada. Corrija los datos de la cuenta y vuelva a enviarla a aprobación.',
+            },
+          },
+        },
+      },
+    },
+    invoice_request_line_lock: {
+      refusals: {
+        RECORD_LOCKED: {
+          message: 'La solicitud de factura {{request}} está En aprobación, así que sus líneas están bloqueadas. Retírela para cambiarlas.',
+          reasons: {
+            frozen: {
+              message: 'La solicitud de factura {{request}} está aprobada o cerrada, así que sus líneas son definitivas.',
+            },
+          },
+        },
+      },
+    },
     payment_plan_step_stamp: {
       refusals: {
         VALIDATION_FAILED: {
@@ -443,6 +517,266 @@ export const esES: TranslationData = {
     },
     // The order's figures, added by this package through `objectExtensions`
     // (hotcrm#2560).
+    // The invoice request and its lines (hotcrm#3054).
+    crm_invoice_request: {
+      label: 'Solicitud de factura',
+      pluralLabel: 'Solicitudes de factura',
+      description: 'Ventas pide a finanzas que emita una factura de un pedido o un contrato, con sus líneas y los datos de facturación',
+      fields: {
+        request_number: {
+          label: 'Número de solicitud',
+        },
+        crm_account: {
+          label: 'Cuenta',
+        },
+        crm_sales_order: {
+          label: 'Pedido',
+        },
+        crm_contract: {
+          label: 'Contrato',
+        },
+        total_amount: {
+          label: 'Importe',
+          help: 'Los importes de las líneas, impuestos incluidos, sumados.',
+        },
+        total_tax: {
+          label: 'Impuesto',
+          help: 'El impuesto de las líneas, cada uno redondeado al céntimo, sumado.',
+        },
+        notes: {
+          label: 'Notas',
+          help: 'Lo que finanzas debe saber al emitir la factura.',
+        },
+        status: {
+          label: 'Estado',
+          options: {
+            draft: 'Borrador',
+            in_approval: 'En aprobación',
+            to_invoice: 'Por facturar',
+            partly_invoiced: 'Facturada en parte',
+            invoiced: 'Facturada',
+            rejected: 'Rechazada',
+            withdrawn: 'Retirada',
+            cancelled: 'Cancelada',
+          },
+        },
+        requested_by: {
+          label: 'Solicitado por',
+        },
+        approver: {
+          label: 'Aprobador',
+        },
+        submitted_at: {
+          label: 'Enviada el',
+        },
+        cancel_reason: {
+          label: 'Motivo de cancelación',
+          help: 'Obligatorio cuando finanzas cancela una solicitud Por facturar.',
+        },
+        invoicing_completed_at: {
+          label: 'Facturación completada el',
+        },
+        crm_billing_info: {
+          label: 'Datos de facturación',
+        },
+        billing_check: {
+          label: 'Comprobación de facturación',
+          help: 'Si estos datos coinciden con los Datos de facturación elegidos y si finanzas los verificó.',
+          options: {
+            matches: 'Coincide',
+            differs: 'Difiere de los Datos de facturación',
+            not_verified: 'Datos de facturación sin verificar',
+            differs_not_verified: 'Difiere y sin verificar',
+          },
+        },
+        billing_snapshot_at: {
+          label: 'Instantánea tomada',
+          help: 'Cuándo se envió la solicitud con estos datos de facturación.',
+        },
+        invoice_type: {
+          label: 'Tipo de factura',
+          options: {
+            vat_special: 'Factura especial de IVA',
+            vat_ordinary: 'Factura ordinaria de IVA',
+          },
+        },
+        invoice_medium: {
+          label: 'Soporte de factura',
+          options: {
+            e_invoice: 'Factura electrónica totalmente digital',
+            paper: 'Papel',
+          },
+        },
+        invoice_title: {
+          label: 'Razón social',
+        },
+        tax_id: {
+          label: 'Identificación fiscal',
+        },
+        billing_address: {
+          label: 'Dirección de facturación',
+        },
+        billing_phone: {
+          label: 'Teléfono de facturación',
+        },
+        bank_name: {
+          label: 'Banco',
+        },
+        bank_account: {
+          label: 'Cuenta bancaria',
+        },
+        recipient_name: {
+          label: 'Destinatario',
+        },
+        mailing_address: {
+          label: 'Dirección postal',
+        },
+        receiving_email: {
+          label: 'Correo de recepción',
+        },
+      },
+      _views: {
+        all_invoice_requests: {
+          label: 'Todas las solicitudes de factura',
+        },
+        my_invoice_requests: {
+          label: 'Mis solicitudes de factura',
+        },
+        invoice_requests_to_approve: {
+          label: 'Pendientes de mi aprobación',
+        },
+        invoice_requests_to_invoice: {
+          label: 'Por facturar',
+        },
+      },
+      _sections: {
+        request: {
+          label: 'Solicitud',
+        },
+        lines: {
+          label: 'Líneas',
+        },
+        billing: {
+          label: 'Datos de facturación',
+        },
+        review: {
+          label: 'Aprobación',
+        },
+      },
+      _validations: {
+        invoice_request_order_or_contract: {
+          message: 'Elija el pedido o el contrato para el que se solicita esta factura.',
+        },
+        invoice_request_status_progression: {
+          message: 'Este cambio de estado no está permitido. Una solicitud de factura avanza Borrador → En aprobación → Por facturar → Facturada en parte → Facturada; una solicitud rechazada o retirada se corrige y se envía de nuevo, o se cancela; finanzas puede cancelar una solicitud Por facturar.',
+        },
+      },
+      _actions: {
+        submit_invoice_request: {
+          label: 'Enviar',
+          successMessage: 'Solicitud de factura {{ record.request_number }} enviada a aprobación.',
+        },
+        withdraw_invoice_request: {
+          label: 'Retirar',
+          confirmText: '¿Retirar esta solicitud de factura de la aprobación? Puede corregirla y enviarla de nuevo.',
+          successMessage: 'Solicitud de factura {{ record.request_number }} retirada.',
+        },
+        cancel_invoice_request: {
+          label: 'Cancelar',
+          confirmText: '¿Cancelar esta solicitud de factura? Una solicitud cancelada no se puede reabrir.',
+          successMessage: 'Solicitud de factura {{ record.request_number }} cancelada.',
+        },
+        finance_cancel_invoice_request: {
+          label: 'Cancelar solicitud',
+          successMessage: 'Solicitud de factura {{ record.request_number }} cancelada.',
+        },
+        complete_invoicing: {
+          label: 'Facturación completada',
+          confirmText: '¿Marcar la facturación como completada? Lo que aún no se ha facturado de esta solicitud se cierra.',
+          successMessage: 'La facturación de la solicitud {{ record.request_number }} está completada.',
+        },
+        copy_order_lines: {
+          label: 'Copiar de las líneas del pedido',
+          description: 'Añade una línea por cada línea del pedido, con su artículo, cantidad y precio unitario, al tipo impositivo que indique.',
+          submitText: 'Copiar',
+          successMessage: 'Las líneas del pedido se copiaron en la solicitud de factura {{ record.request_number }}.',
+          params: {
+            tax_rate: {
+              label: 'Tipo impositivo %',
+              helpText: 'Se aplica a cada línea copiada; cambie después el tipo de una línea si es distinto.',
+            },
+          },
+          refusals: {
+            FORBIDDEN: {
+              message: 'Solo quien solicitó esta factura copia líneas en ella.',
+            },
+            RECORD_NOT_FOUND: {
+              message: 'Esta solicitud de factura ya no existe.',
+            },
+            VALIDATION_FAILED: {
+              message: 'No se copió ninguna línea.',
+              reasons: {
+                not_open: {
+                  message: 'Esta solicitud de factura está enviada, así que sus líneas están bloqueadas. Retírela para cambiarlas.',
+                },
+                no_order: {
+                  message: 'Esta solicitud de factura no indica ningún pedido. Elija primero su pedido o escriba las líneas.',
+                },
+                no_rate: {
+                  message: 'Indique el tipo impositivo, de 0 a 100.',
+                },
+                no_order_lines: {
+                  message: 'El pedido no tiene líneas que copiar.',
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+    crm_invoice_request_line: {
+      label: 'Línea de solicitud de factura',
+      pluralLabel: 'Líneas de solicitud de factura',
+      description: 'Una línea de una solicitud de factura: artículo, especificación, cantidad, precio unitario y tipo impositivo',
+      fields: {
+        crm_invoice_request: {
+          label: 'Solicitud de factura',
+        },
+        line_number: {
+          label: 'Línea n.º',
+        },
+        item_name: {
+          label: 'Artículo',
+          help: 'El nombre impreso en la línea de la factura.',
+        },
+        specification: {
+          label: 'Especificación',
+        },
+        quantity: {
+          label: 'Cantidad',
+        },
+        unit_price: {
+          label: 'Precio unitario (IVA incl.)',
+        },
+        tax_rate: {
+          label: 'Tipo impositivo %',
+          help: 'El tipo de IVA de esta línea, por ejemplo 13, 9, 6 o 3.',
+        },
+        amount: {
+          label: 'Importe (IVA incl.)',
+          help: 'Cantidad × precio unitario, redondeado al céntimo. Se calcula al guardar la línea.',
+        },
+        tax: {
+          label: 'Impuesto',
+          help: 'Importe ÷ (1 + tipo) × tipo, redondeado al céntimo. Se calcula al guardar la línea.',
+        },
+      },
+      _sections: {
+        line: {
+          label: 'Línea',
+        },
+      },
+    },
     crm_sales_order: {
       // The rules this package adds to the order (hotcrm#2827).
       _validations: {
@@ -576,6 +910,12 @@ export const esES: TranslationData = {
         nav_billing_milestones: {
           label: 'Planes de cobro',
         },
+        nav_my_invoice_requests: {
+          label: 'Mis solicitudes de factura',
+        },
+        nav_invoice_requests_to_approve: {
+          label: 'Pendientes de mi aprobación',
+        },
         nav_help_o2c: {
           label: 'Manual Del pedido al cobro',
         },
@@ -594,6 +934,11 @@ export const esES: TranslationData = {
         nav_invoices: { label: 'Facturas' },
         nav_payments: { label: 'Cobros' },
         nav_billing_info: { label: 'Datos de facturación' },
+        group_invoice_requests: { label: 'Solicitudes de factura' },
+        nav_invoice_requests_to_invoice: { label: 'Por facturar' },
+        nav_invoice_requests: { label: 'Todas las solicitudes de factura' },
+        nav_my_invoice_requests: { label: 'Mis solicitudes de factura' },
+        nav_invoice_requests_to_approve: { label: 'Pendientes de mi aprobación' },
         nav_billing_milestones: { label: 'Planes de cobro' },
         nav_overdue_billing_milestones: { label: 'Planes de cobro vencidos' },
         nav_planned_this_month: { label: 'Previsto este mes' },

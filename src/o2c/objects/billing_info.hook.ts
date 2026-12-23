@@ -74,4 +74,46 @@ const billingInfoDefaultPerAccount: Hook = {
   },
 };
 
-export default [billingInfoDisabledNotDefault, billingInfoDefaultPerAccount];
+/**
+ * The invoice requests that name a Billing Info re-read it when it changes
+ * (hotcrm#3054): each open or approved request (every status but Invoiced and
+ * Cancelled) gets its **Billing Check** written empty, and the request's own
+ * `invoice_request_billing` (`invoice_request.hook.ts`) decides the value on
+ * that write — so finance sees the request turn to "Differs" or "Not
+ * Verified" when the details or the Verified tick move, and the comparison
+ * stays in one place. The snapshot itself is never touched: what was approved
+ * stays as approved.
+ *
+ * `runAs: 'system'`: Billing Check is read-only to people, and the writer of
+ * a Billing Info (finance ticking Verified, say) edits no request. Rule 10:
+ * the read is pinned to this record's id and organization.
+ */
+const billingInfoRequestCheck: Hook = {
+  name: 'billing_info_request_check',
+  object: 'crm_billing_info',
+  events: ['afterUpdate'],
+  priority: 400,
+  runAs: 'system',
+  description: "Refresh the Billing Check on the invoice requests that name this billing info when it changes.",
+  handler: async (ctx: HookContext) => {
+    const api = ctx.api as HookApi | undefined;
+    const row = ctx.result as Record<string, unknown> | undefined;
+    if (!api || !row || typeof row.id !== 'string') return;
+    const org = row.organization_id;
+    const requests = await api.object('crm_invoice_request').find({
+      where: {
+        crm_billing_info: row.id,
+        status: { $in: ['draft', 'in_approval', 'rejected', 'withdrawn', 'to_invoice', 'partly_invoiced'] },
+        ...(typeof org === 'string' && org ? { organization_id: org } : {}),
+      },
+      fields: ['id'],
+      top: 500,
+    });
+    for (const request of requests) {
+      if (typeof request.id !== 'string') continue;
+      await api.object('crm_invoice_request').update({ id: request.id, billing_check: null }, { where: { id: request.id } });
+    }
+  },
+};
+
+export default [billingInfoDisabledNotDefault, billingInfoDefaultPerAccount, billingInfoRequestCheck];

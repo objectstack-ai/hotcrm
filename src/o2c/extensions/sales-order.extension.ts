@@ -102,6 +102,8 @@ export const SalesOrderExtensions = [
       { list: 'crm_billing_milestone', after: 'crm_contract' },
       { list: 'crm_invoice', after: 'crm_billing_milestone' },
       { list: 'crm_payment', after: 'crm_invoice' },
+      // The order's invoice requests (hotcrm#3054), after its payments.
+      { list: 'crm_invoice_request', after: 'crm_payment' },
     ],
     validations: [
       {

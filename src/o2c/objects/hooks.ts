@@ -11,3 +11,5 @@ export { default as billingInfoHook } from './billing_info.hook';
 export { default as billingMilestoneHook } from './billing_milestone.hook';
 export { default as invoiceHook } from './invoice.hook';
 export { default as paymentHook } from './payment.hook';
+export { default as invoiceRequestHook } from './invoice_request.hook';
+export { default as invoiceRequestLineHook } from './invoice_request_line.hook';

@@ -10,3 +10,13 @@
 
 /** Record Payment: a payment form from the payment plan step it collects (hotcrm#2947). */
 export { RecordPaymentAction } from './billing_milestone.actions';
+
+/** The invoice request's steps and Copy from Order Lines (hotcrm#3054). */
+export {
+  SubmitInvoiceRequestAction,
+  WithdrawInvoiceRequestAction,
+  CancelInvoiceRequestAction,
+  FinanceCancelInvoiceRequestAction,
+  CompleteInvoicingAction,
+  CopyOrderLinesAction,
+} from './invoice_request.actions';

@@ -55,6 +55,22 @@ export const O2cApp = App.create({
     },
 
     {
+      // Invoice requests (hotcrm#3054): finance's queue first, then the
+      // reader's own and the ones awaiting their approval.
+      id: 'group_invoice_requests',
+      type: 'group',
+      label: 'Invoice Requests',
+      icon: 'file-text',
+      expanded: true,
+      children: [
+        { id: 'nav_invoice_requests_to_invoice', type: 'object', objectName: 'crm_invoice_request', viewName: 'invoice_requests_to_invoice', label: 'To Invoice', icon: 'file-clock' },
+        { id: 'nav_invoice_requests', type: 'object', objectName: 'crm_invoice_request', label: 'All Invoice Requests', icon: 'file-text' },
+        { id: 'nav_my_invoice_requests', type: 'object', objectName: 'crm_invoice_request', viewName: 'my_invoice_requests', label: 'My Invoice Requests', icon: 'file-user' },
+        { id: 'nav_invoice_requests_to_approve', type: 'object', objectName: 'crm_invoice_request', viewName: 'invoice_requests_to_approve', label: 'Awaiting My Approval', icon: 'clipboard-check' },
+      ],
+    },
+
+    {
       // The module's two working views, each one list away from its object's
       // tab strip: what is past due, and what the plan expects this month.
       id: 'group_follow_up',
