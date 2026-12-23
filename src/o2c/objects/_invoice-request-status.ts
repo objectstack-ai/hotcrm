@@ -38,3 +38,28 @@ export const BILLING_CHECK_OPTIONS = [
   { label: 'Billing Info Not Verified', value: 'not_verified', color: '#D97706' },
   { label: 'Differs, and Not Verified', value: 'differs_not_verified', color: '#DC2626' },
 ];
+
+/**
+ * The statuses in which a request holds part of its deal's invoice quota
+ * (hotcrm#3055, the maintainer 2026-12-22: 「申请中金额只算审批中、待开票、部分开票」):
+ * its not-yet-registered amount counts in the order's and the contract's
+ * Requested (`../extensions/contract-account.extension.ts`). Rejected,
+ * Withdrawn and Cancelled release all of it, Invoicing Complete (Invoiced)
+ * the remainder; a Draft holds nothing yet. Read by the summaries and by
+ * `invoice_request_quota` (`invoice_request.hook.ts`), which spells the same
+ * list inside its sandboxed body.
+ */
+export const INVOICE_REQUEST_HOLDING_STATUSES = ['in_approval', 'to_invoice', 'partly_invoiced'] as const;
+
+/**
+ * Whether a request In Approval still fits its deal's Available to Request
+ * (hotcrm#3055, the maintainer 2026-12-23: no automatic rejection; finance's
+ * page shows the figure and marks it when it is exceeded). Written by
+ * `invoice_request_quota` on submit and whenever the deal's figures move while
+ * the request is In Approval; Over is red on the request and on the approval
+ * queue, and finance decides.
+ */
+export const QUOTA_CHECK_OPTIONS = [
+  { label: 'Within Available', value: 'within', color: '#16A34A' },
+  { label: 'Over Available', value: 'over', color: '#DC2626' },
+];

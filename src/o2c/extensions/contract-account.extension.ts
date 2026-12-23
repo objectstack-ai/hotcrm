@@ -149,6 +149,54 @@ export const overage = (group: string) => ({
   }),
 });
 
+/**
+ * The invoice quota on the order and the contract (hotcrm#3055; the
+ * maintainer 2026-12-22, 「可申请额 = 未开票 − 申请中」):
+ *
+ *   - **Requested** — the invoice requests In Approval, To Invoice or Partly
+ *     Invoiced that name the row, each by the part not yet registered as
+ *     invoices (`unregistered_amount` on the request). A summary, so a request
+ *     that is Rejected, Withdrawn, Cancelled or Invoiced (Invoicing Complete)
+ *     drops out of it with the status write: that is the release. The
+ *     contract's counts the requests on its orders too, as its Invoiced counts
+ *     their invoices (`_row-stamp.ts` gives a request its order's contract).
+ *   - **Available to Request** — Uninvoiced less Requested, never below 0: what
+ *     a new request may still ask for. A request that names an order is judged
+ *     against the order's, one that names only a contract against the
+ *     contract's (`invoice_request_quota`, `../objects/invoice_request.hook.ts`).
+ *     A formula over the row's own stored figures, computed on read, so it
+ *     follows both with no write of its own and is totalled nowhere.
+ */
+const HOLDING = { status: { $in: ['in_approval', 'to_invoice', 'partly_invoiced'] } };
+export const quota = (relationshipField: string, group: string) => ({
+  requested_amount: Field.summary({
+    label: 'Requested',
+    description: 'The invoice requests In Approval, To Invoice or Partly Invoiced, each by the part not yet registered as invoices, summed.',
+    group,
+    scale: 2,
+    readonly: true,
+    currencyConfig: { currencyMode: 'dynamic' },
+    summaryOperations: {
+      object: 'crm_invoice_request',
+      field: 'unregistered_amount',
+      function: 'sum',
+      relationshipField,
+      filter: HOLDING,
+    },
+  }),
+  available_to_request: Field.formula({
+    label: 'Available to Request',
+    group,
+    returnType: 'currency',
+    scale: 2,
+    expression: {
+      dialect: 'cel' as const,
+      source: `max(0.0, ${amountOf('uninvoiced_amount')} - ${amountOf('requested_amount')})`,
+    },
+    description: 'Uninvoiced less Requested, never below 0: what a new invoice request may still ask for.',
+  }),
+});
+
 /** The collection plan, summed, over the steps that name the row through `relationshipField`. */
 export const planned = (relationshipField: string, group: string) => ({
   planned_amount: Field.summary({
@@ -198,14 +246,13 @@ const CONTRACT_BASE =
 /**
  * What a deal's amount may not be lowered below, on the invoice side
  * (hotcrm#3053, the maintainer 2026-12-23: 「已开票 + 申请中」): the row's
- * summed figures, each of them this module's own summary field. Today the
- * issued invoices alone; the invoice requests in flight join it with
- * hotcrm#3055 — the extension point is this list, read by the order's
- * re-confirm rule (`./sales-order.extension.ts`) and the multi-order
- * contract's value rule below, and the messages that name the amounts (in
- * `../translations/` too) gain the requested amount with it.
+ * summed figures, each of them this module's own summary field — the issued
+ * invoices and the invoice requests in flight (Requested, hotcrm#3055). Read
+ * by the order's re-confirm rule (`./sales-order.extension.ts`) and the
+ * multi-order contract's value rule below, whose messages name both amounts
+ * (in `../translations/` too).
  */
-export const INVOICED_FLOOR = ['invoiced_amount'] as const;
+export const INVOICED_FLOOR = ['invoiced_amount', 'requested_amount'] as const;
 
 /** A CEL number: the sum of `INVOICED_FLOOR` on the record. */
 export const invoicedFloor = (): string => INVOICED_FLOOR.map(amountOf).join(' + ');
@@ -318,9 +365,9 @@ export const CONTRACT_VALUE_FLOOR_RULES = [
     type: 'cross_field' as const,
     severity: 'error' as const,
     events: ['update' as const],
-    fields: ['contract_value', 'invoiced_amount'],
+    fields: ['contract_value', 'invoiced_amount', 'requested_amount'],
     message:
-      "A multi-order contract's Contract Value cannot go below what was already invoiced under it ({{ record.invoiced_amount | number:2 }}). Cancel or correct the invoices first, or choose a value of at least that.",
+      "A multi-order contract's Contract Value cannot go below what was already invoiced under it ({{ record.invoiced_amount | number:2 }}) plus what its invoice requests in flight hold ({{ record.requested_amount | number:2 }}). Cancel or correct the invoices or the requests first, or choose a value of at least the two together.",
     condition: valueBelow(invoicedFloor()),
   },
 ] satisfies ObjectExtension['validations'];
@@ -341,6 +388,7 @@ export const ContractAccountExtensions = [
         unpaid: leftOver(CONTRACT_BASE, 'received_amount'),
         uninvoiced: leftOver(CONTRACT_BASE, 'invoiced_amount'),
       }, 'The Order Amount when the contract has orders, else the Contract Value,'),
+      ...quota('crm_contract', 'value'),
       // How many confirmed or completed orders name the contract, the set its
       // Order Amount counts (hotcrm#2806): a contract with one owes what was
       // ordered and is counted on the account through its orders

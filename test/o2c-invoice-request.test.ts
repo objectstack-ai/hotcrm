@@ -72,8 +72,10 @@ const fixture = async (opts: { owner?: Person; billing?: Rec | null } = {}) => {
   const [account] = await verify.seed('crm_account', [{
     name: `Request Account ${++k}`, type: 'customer', industry: 'technology', owner_id: owner.id,
   }]);
+  // A total well above every request below, so the quota (hotcrm#3055,
+  // `test/o2c-invoice-quota.test.ts`) never decides a case here.
   const [order] = await verify.seed('crm_sales_order', [{
-    name: `Request Order ${k}`, crm_account: account!.id, status: 'draft', owner_id: owner.id,
+    name: `Request Order ${k}`, crm_account: account!.id, status: 'draft', owner_id: owner.id, subtotal: 1_000_000,
   }]);
   let billing: Rec | undefined;
   if (opts.billing !== null) {

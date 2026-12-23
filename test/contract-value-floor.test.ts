@@ -24,12 +24,14 @@ import { INVOICE_KIND } from './helpers/invoice-kind';
 type Rec = Record<string, any>;
 const num = (v: unknown): number => Number(v ?? 0);
 const amt = (n: number): string => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const INVOICED = (invoiced: number): string =>
-  `A multi-order contract's Contract Value cannot go below what was already invoiced under it (${amt(invoiced)}). Cancel or correct the invoices first, or choose a value of at least that.`;
+// Since hotcrm#3055 the invoice-side floor is Invoiced plus Requested (the
+// invoice requests in flight), and the message names both.
+const INVOICED = (invoiced: number, requested = 0): string =>
+  `A multi-order contract's Contract Value cannot go below what was already invoiced under it (${amt(invoiced)}) plus what its invoice requests in flight hold (${amt(requested)}). Cancel or correct the invoices or the requests first, or choose a value of at least the two together.`;
 const RECEIVED = (received: number): string =>
   `A multi-order contract's Contract Value cannot go below what was already received under it (${amt(received)}). Deal with the overpayment first, or choose a value of at least that.`;
-const INVOICED_ZH = (invoiced: number): string =>
-  `多订单合同的合同金额不能低于该合同下已开票的金额（${amt(invoiced)}）。请先作废或更正发票，或把合同金额设为不低于该金额。`;
+const INVOICED_ZH = (invoiced: number, requested = 0): string =>
+  `多订单合同的合同金额不能低于该合同下已开票的金额（${amt(invoiced)}）与开票申请占用金额（${amt(requested)}）之和。请先作废或更正发票、撤回或取消开票申请，或把合同金额设为不低于两者之和。`;
 
 let verify: VerifyStack;
 let admin: string;
