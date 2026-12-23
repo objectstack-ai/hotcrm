@@ -46,12 +46,15 @@ const REQUEST_LOCKED = P`has(record.status) && record.status != "draft" && recor
  * - **Statuses** — `_invoice-request-status.ts`; who moves it between them is
  *   `invoice_request_status_guard` (`invoice_request.hook.ts`).
  *
- * ## Seams the later cards plug into (#3050)
+ * ## Approval and registration (hotcrm#3057)
  *
- * - **Approval (#3057).** Submit sets In Approval; the three-level approval
- *   starts on that status, stamps **Approver** and writes To Invoice or
- *   Rejected. Until it lands nothing but an administrator writes those two
- *   (`invoice_request_status_guard`), and Awaiting My Approval is empty.
+ * - **Approval.** Submit sets In Approval, and `invoice_request_approval`
+ *   (`../flows/invoice-request-approval.flow.ts`) runs the three levels by
+ *   reporting line: the requester's manager, that manager's manager, then
+ *   Accounts Receivable. It stamps **Approver** (the person deciding now) and
+ *   **Senior Approver** (the second level), and writes To Invoice, Rejected,
+ *   or Withdrawn when the requester recalls it. Nothing but the approval and
+ *   an administrator writes those two (`invoice_request_status_guard`).
  * - **Quota (hotcrm#3055).** A request In Approval, To Invoice or Partly
  *   Invoiced holds its **Not Yet Registered** amount against its deal: the
  *   order's and the contract's **Requested** sum it, and their **Available to
@@ -61,14 +64,15 @@ const REQUEST_LOCKED = P`has(record.status) && record.status != "draft" && recor
  *   figure it was judged against and whether it is now over
  *   (`invoice_request_quota`, `invoice_request.hook.ts`). Rejected, Withdrawn
  *   and Cancelled release the hold; Invoicing Complete releases the rest.
- * - **Registering invoices (#3057).** Partly Invoiced and Invoiced are derived
- *   from the invoices registered against the request; a person reaches
- *   Invoiced only by Invoicing Complete (finance). The invoice carries no link
- *   to its request yet, so **Not Yet Registered** is the whole Amount until
- *   that card adds one: it then subtracts the registered invoices' sum (a
- *   summary over that link) in `unregistered_amount`'s expression, and the
- *   registration cap — one invoice at most the request's Not Yet Registered
- *   amount — is a rule on that link.
+ * - **Registering invoices.** Finance's Register Invoice creates a
+ *   `crm_invoice` that names the request, with its lines per tax rate.
+ *   **Registered** sums the request's issued invoices, **Not Yet Registered**
+ *   is the Amount less that, and the status follows it: To Invoice with none,
+ *   Partly Invoiced with some, Invoiced once it is all registered
+ *   (`invoice_request_registration`). One invoice is at most the request's Not
+ *   Yet Registered amount (`invoice_request_register`, `invoice.hook.ts`, and
+ *   `invoice_line_cap` on its lines). A person reaches Invoiced otherwise only
+ *   by Invoicing Complete (finance), which closes the rest.
  */
 export const InvoiceRequest = ObjectSchema.create({
   name: 'crm_invoice_request',
@@ -82,8 +86,9 @@ export const InvoiceRequest = ObjectSchema.create({
   // Finance reads every account and edits none, and still cancels a request
   // or completes its invoicing (objectstack#33250, as on the invoice).
   sharing: { controlledByParent: { writeRequiresMasterRead: true } },
-  // The header draws one button: Submit. The other steps are in its ⋯ menu.
-  actionLayout: { record: { pinned: ['submit_invoice_request', 'complete_invoicing'] } },
+  // The header draws Submit for the requester and Register Invoice and
+  // Invoicing Complete for finance. The other steps are in its ⋯ menu.
+  actionLayout: { record: { pinned: ['submit_invoice_request', 'register_invoice', 'complete_invoicing'] } },
   nameField: 'request_number',
   highlightFields: ['crm_account', 'total_amount', 'status', 'billing_check', 'quota_check', 'requested_by'],
 
@@ -169,18 +174,36 @@ export const InvoiceRequest = ObjectSchema.create({
       },
     }),
 
+    // What its issued invoices add up to (hotcrm#3057): the invoices
+    // registered against it. A cancelled invoice counts for nothing.
+    registered_amount: Field.summary({
+      label: 'Registered',
+      group: 'request',
+      scale: 2,
+      readonly: true,
+      description: 'The issued invoices registered against this request, summed.',
+      currencyConfig: { currencyMode: 'dynamic' },
+      visibleWhen: P`has(record.status) && (record.status == "to_invoice" || record.status == "partly_invoiced" || record.status == "invoiced")`,
+      summaryOperations: {
+        object: 'crm_invoice',
+        field: 'amount',
+        function: 'sum',
+        relationshipField: 'crm_invoice_request',
+        filter: { status: 'issued' },
+      },
+    }),
+
     // What the request still holds against its deal's quota (hotcrm#3055):
-    // the part of its Amount not yet registered as invoices. Stored, computed
-    // from the row's own columns on every write of the row (the lines' summary
-    // recompute included), so the order's and the contract's Requested can sum
-    // it. ⚠️ Seam for #3057: there is no invoice-to-request link yet, so this
-    // is the whole Amount; that card subtracts the registered invoices here.
+    // the part of its Amount not yet registered as invoices, never below 0.
+    // Stored, computed from the row's own columns on every write of the row
+    // (the lines' and the invoices' summary recomputes included), so the
+    // order's and the contract's Requested can sum it.
     unregistered_amount: Field.currency({
       label: 'Not Yet Registered',
       group: 'request',
       readonly: true,
       description: 'The part of the Amount not yet registered as invoices. While the request is In Approval, To Invoice or Partly Invoiced it counts in the order\'s and the contract\'s Requested.',
-      expression: expression('has(record.total_amount) && record.total_amount != null ? double(record.total_amount) : 0.0'),
+      expression: expression('max(0.0, (has(record.total_amount) && record.total_amount != null ? double(record.total_amount) : 0.0) - (has(record.registered_amount) && record.registered_amount != null ? double(record.registered_amount) : 0.0))'),
       visibleWhen: P`has(record.status) && (record.status == "to_invoice" || record.status == "partly_invoiced")`,
     }),
 
@@ -208,12 +231,26 @@ export const InvoiceRequest = ObjectSchema.create({
       readonly: true,
     }),
 
-    // Stamped by the approval when the request is submitted (#3057), as on the
-    // travel request. Empty until that card lands.
+    // The person deciding the request now (hotcrm#3057): the requester's
+    // manager, then the second level, stamped by the approval before each of
+    // their steps, as on the travel request; empty while Accounts Receivable
+    // decides, a position rather than a person. Awaiting My Approval lists on it.
     approver: Field.lookup('sys_user', {
       label: 'Approver',
       group: 'review',
       readonly: true,
+      description: 'Who decides this request now: the requester\'s manager, then the second level. Empty while Accounts Receivable decides.',
+    }),
+
+    // The second level (hotcrm#3057): the requester's manager's own manager,
+    // looked up and stamped by the approval when the request is submitted,
+    // and read by its second step as a field approver. Empty when the level
+    // is skipped: no such manager, or the requester themselves.
+    senior_approver: Field.lookup('sys_user', {
+      label: 'Senior Approver',
+      group: 'review',
+      readonly: true,
+      description: 'The second approval level: the manager of the requester\'s manager. Empty when that level is skipped.',
     }),
 
     // Finance's view of the quota while it decides (hotcrm#3055; the
@@ -415,8 +452,12 @@ export const InvoiceRequest = ObjectSchema.create({
         rejected: ['in_approval', 'cancelled'],
         withdrawn: ['in_approval', 'cancelled'],
         to_invoice: ['partly_invoiced', 'invoiced', 'cancelled'],
-        partly_invoiced: ['invoiced'],
-        invoiced: [],
+        // Back as well as forward: the status follows what is registered
+        // (`invoice_request_registration`), so voiding a registered paper
+        // invoice takes it back. Only the registrations and an administrator
+        // move it so (`invoice_request_status_guard`).
+        partly_invoiced: ['invoiced', 'to_invoice'],
+        invoiced: ['partly_invoiced', 'to_invoice'],
         cancelled: [],
       },
     },
@@ -429,6 +470,7 @@ export const InvoiceRequest = ObjectSchema.create({
     { fields: ['crm_billing_info'] },
     { fields: ['requested_by'] },
     { fields: ['approver'] },
+    { fields: ['senior_approver'] },
     { fields: ['status'] },
   ],
 

@@ -11,3 +11,5 @@ export { Invoice } from './invoice.object';
 export { Payment } from './payment.object';
 export { InvoiceRequest } from './invoice_request.object';
 export { InvoiceRequestLine } from './invoice_request_line.object';
+/** The invoice's lines per tax rate (hotcrm#3057). */
+export { InvoiceLine } from './invoice_line.object';

@@ -12,6 +12,8 @@ import { createO2cRowStamp } from './_row-stamp';
  *                                          account from the contract (`_row-stamp.ts`)
  *   60 `invoice_request_billing`         — the account's Default Billing Info,
  *                                          the snapshot, the Billing Check
+ *   65 `invoice_request_registration`    — To Invoice, Partly Invoiced or
+ *                                          Invoiced, from what is registered
  *   70 `invoice_request_status_guard`    — the requester stamp, who may move
  *                                          the request to which status, the
  *                                          submit checks and stamps
@@ -197,6 +199,48 @@ const invoiceRequestBilling: Hook = {
 };
 
 /**
+ * The request's status follows what is registered against it (hotcrm#3057):
+ * on the write that recomputes **Registered** (the summary over the request's
+ * issued invoices), a request To Invoice, Partly Invoiced or Invoiced by its
+ * registrations becomes
+ *
+ *   - **To Invoice** with nothing registered,
+ *   - **Partly Invoiced** with part of its Amount registered,
+ *   - **Invoiced** once its whole Amount is registered.
+ *
+ * So two invoices that together make the Amount leave it Invoiced, and a
+ * registered paper invoice voided takes it back. A request finance closed with
+ * Invoicing Complete (Invoicing Completed At stamped) stays Invoiced: what was
+ * not invoiced is closed. **Not Yet Registered** follows in the same write
+ * (its expression), and with it the deal's Requested.
+ */
+const invoiceRequestRegistration: Hook = {
+  name: 'invoice_request_registration',
+  object: 'crm_invoice_request',
+  events: ['beforeUpdate'],
+  priority: 65,
+  description: 'Move a request between To Invoice, Partly Invoiced and Invoiced as its registered invoices add up.',
+  handler: async (ctx: HookContext) => {
+    const { input } = ctx;
+    if (!input || !('registered_amount' in input)) return;
+    const previous = (ctx.previous ?? {}) as Record<string, unknown>;
+    const pick = (key: string): unknown => (key in input ? input[key] : previous[key]);
+    const num = (v: unknown): number => {
+      const n = typeof v === 'number' ? v : Number(v ?? 0);
+      return Number.isFinite(n) ? n : 0;
+    };
+    const cents = (n: number): number => Math.round(n * 100) / 100;
+    const status = String(pick('status') ?? '');
+    const closed = status === 'invoiced' && pick('invoicing_completed_at') != null && pick('invoicing_completed_at') !== '';
+    if (closed || (status !== 'to_invoice' && status !== 'partly_invoiced' && status !== 'invoiced')) return;
+    const registered = cents(num(pick('registered_amount')));
+    const total = cents(num(pick('total_amount')));
+    const next = registered <= 0 ? 'to_invoice' : registered >= total ? 'invoiced' : 'partly_invoiced';
+    if (next !== status) input.status = next;
+  },
+};
+
+/**
  * Who moves an invoice request, and what moving it takes (hotcrm#3054; the
  * table under 「权限」 on #3050). The state machine on the object says which
  * moves exist; this says whose they are. A person's write only: a system
@@ -212,8 +256,10 @@ const invoiceRequestBilling: Hook = {
  *     `requiredWhen`).
  *   - **Invoicing Complete** (→ Invoiced, from To Invoice or Partly Invoiced)
  *     — finance's; it closes the part not yet invoiced and stamps when.
- *   - **To Invoice and Rejected** are the approval's (#3057), **Partly
- *     Invoiced** the registered invoices'; a person sets none of them.
+ *   - **To Invoice and Rejected** are the approval's
+ *     (`invoice_request_approval`, hotcrm#3057), **Partly Invoiced** the
+ *     registered invoices' (`invoice_request_registration`); a person sets
+ *     none of them.
  *
  * An administrator (`platform_admin`, `org_owner`, `org_admin`) may take any
  * move the state machine allows, to repair a request.
@@ -285,8 +331,13 @@ const invoiceRequestStatusGuard: Hook = {
     const next = 'status' in input ? String(input.status ?? '') : '';
     const prior = ctx.event === 'beforeInsert' ? '' : String(previous.status ?? 'draft');
     if (!next || next === prior) return;
+    // The status a registration derived (`invoice_request_registration`,
+    // just before this hook): it rides on the Registered recompute, whoever
+    // wrote the invoice, and is not a person's move. A caller's own write
+    // never carries Registered: a summary is read-only.
+    const derived = 'registered_amount' in input && (next === 'to_invoice' || next === 'partly_invoiced' || next === 'invoiced');
 
-    if (person) {
+    if (person && !derived) {
       const positions = (ctx.session?.positions ?? []) as string[];
       const ADMIN_IDENTITIES = ['platform_admin', 'org_owner', 'org_admin'];
       const FINANCE = ['crm_ar_accountant', 'crm_finance_controller'];
@@ -617,4 +668,4 @@ const invoiceRequestAccountApproval: Hook = {
   },
 };
 
-export default [invoiceRequestRowStamp, invoiceRequestBilling, invoiceRequestStatusGuard, invoiceRequestQuota, invoiceRequestAccountApproval, invoiceRequestQuotaRefresh];
+export default [invoiceRequestRowStamp, invoiceRequestBilling, invoiceRequestRegistration, invoiceRequestStatusGuard, invoiceRequestQuota, invoiceRequestAccountApproval, invoiceRequestQuotaRefresh];

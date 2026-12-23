@@ -349,4 +349,129 @@ const invoiceQuotaRefresh: Hook = {
   },
 };
 
-export default [invoiceRowStamp, invoicePlanStepGuard, invoiceNumberUnique, invoiceFigures, invoiceKind, invoiceQuotaRefresh];
+/**
+ * Registering an invoice against an invoice request (hotcrm#3057, part of
+ * #3050), and an invoice's Amount once it has lines:
+ *
+ *   - **Lines.** An invoice with lines carries their sum as its Amount: the
+ *     lines' summary recompute is an update of this invoice, and the Amount
+ *     follows it here. One with no lines keeps the Amount typed or imported.
+ *   - **The request's own invoice.** An invoice that names a request takes
+ *     the request's account, order and contract, on every save that names
+ *     it, so it counts where the request holds (the order's, the contract's
+ *     and the account's Invoiced). A new invoice, or one moved onto another
+ *     request, is taken only by a request To Invoice or Partly Invoiced.
+ *   - **The cap.** An issued invoice is at most what its request has not
+ *     registered yet, its own registered amount given back (#3050:
+ *     「单次登记金额不超过申请未登记金额」). The same bound on a line is
+ *     `invoice_line_cap` (`invoice_line.hook.ts`). A cancelled invoice is not
+ *     bounded and counts nowhere.
+ *
+ * The request's Registered sums its issued invoices, and its status follows
+ * (`invoice_request_registration`, `invoice_request.hook.ts`).
+ *
+ * Priority 45, before `invoice_row_stamp` (50), which then holds the stamped
+ * order and contract to the account as on any invoice. `runAs: 'system'`:
+ * the request is read whoever writes; the read pins the invoice's
+ * organization (AGENTS.md rule 10).
+ */
+const invoiceRequestRegister: Hook = {
+  name: 'invoice_request_register',
+  object: 'crm_invoice',
+  events: ['beforeInsert', 'beforeUpdate'],
+  priority: 45,
+  runAs: 'system',
+  description: "Carry the lines' sum as the Amount; stamp a registered invoice's account, order and contract from its invoice request; take a new invoice only on a request To Invoice or Partly Invoiced, and at most its Not Yet Registered amount.",
+  refusals: {
+    VALIDATION_FAILED: {
+      message: 'An invoice is registered only against an invoice request that is To Invoice or Partly Invoiced.',
+      status: 400,
+      params: ['amount', 'unregistered'],
+      reasons: {
+        over_request: { message: "This invoice's Amount ({{amount}}) is above what its invoice request has not registered yet ({{unregistered}}). Lower it to at most that." },
+      },
+    },
+  },
+  handler: async (ctx: HookContext) => {
+    // The refusal envelope (#1075). Mirrored from `src/sales/objects/_refusal.ts` because a
+    // lowered body has no module scope and `extractHookBody` THROWS on an
+    // import; `test/refusal-envelope.test.ts` pins every copy against it.
+    function refuse(
+      message: string,
+      code: string,
+      status: number,
+      userMessage: string = message,
+    ): Error {
+      const err = new Error(message) as Error & {
+        code: string;
+        status: number;
+        userMessage: string;
+      };
+      err.code = code;
+      err.status = status;
+      err.userMessage = userMessage;
+      return err;
+    }
+    function refId(value: unknown): string {
+      if (typeof value === 'string') return value;
+      if (value && typeof value === 'object' && typeof (value as Record<string, unknown>).id === 'string') {
+        return String((value as Record<string, unknown>).id);
+      }
+      return '';
+    }
+    const { input } = ctx;
+    const api = ctx.api as HookApi | undefined;
+    if (!input || !api) return;
+    const previous = (ctx.previous ?? {}) as Record<string, unknown>;
+    const num = (v: unknown): number => {
+      const n = typeof v === 'number' ? v : Number(v ?? 0);
+      return Number.isFinite(n) ? n : 0;
+    };
+    const cents = (n: number): number => Math.round(n * 100) / 100;
+    // The lines moved: the Amount follows their sum.
+    if (ctx.event === 'beforeUpdate' && 'lines_amount' in input && num(input.lines_amount) !== num(previous.lines_amount)) {
+      input.amount = cents(num(input.lines_amount));
+    }
+    const pick = (key: string): unknown => (key in input ? input[key] : previous[key]);
+    const requestId = refId(pick('crm_invoice_request'));
+    if (!requestId) return;
+    const inserting = ctx.event === 'beforeInsert';
+    const moved = inserting || ('crm_invoice_request' in input && refId(input.crm_invoice_request) !== refId(previous.crm_invoice_request));
+    const status = String(pick('status') ?? 'issued');
+    const judged = moved || ('amount' in input && num(input.amount) !== num(previous.amount))
+      || ('status' in input && input.status !== previous.status);
+    const org = pick('organization_id');
+    const inOrg = typeof org === 'string' && org ? { organization_id: org } : {};
+    const request = await api.object('crm_invoice_request').findOne({
+      where: { id: requestId, ...inOrg },
+      fields: ['id', 'status', 'total_amount', 'registered_amount', 'crm_account', 'crm_sales_order', 'crm_contract'],
+    });
+    if (!request) return;
+    if (moved && request.status !== 'to_invoice' && request.status !== 'partly_invoiced') {
+      throw refuse(
+        'An invoice is registered only against an invoice request that is To Invoice or Partly Invoiced.',
+        'VALIDATION_FAILED',
+        400,
+      );
+    }
+    // The request's deal, exactly: its order and contract, or none.
+    if (moved || 'crm_account' in input || 'crm_sales_order' in input || 'crm_contract' in input) {
+      input.crm_account = refId(request.crm_account) || input.crm_account;
+      input.crm_sales_order = refId(request.crm_sales_order) || null;
+      input.crm_contract = refId(request.crm_contract) || null;
+    }
+    if (!judged || status !== 'issued') return;
+    const own = previous.status === 'issued' && refId(previous.crm_invoice_request) === requestId ? num(previous.amount) : 0;
+    const unregistered = cents(num(request.total_amount) - num(request.registered_amount) + own);
+    const amount = cents(num(pick('amount')));
+    if (amount <= unregistered) return;
+    const fmt = (n: number): string => n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    throw Object.assign(refuse(
+      `This invoice's Amount (${fmt(amount)}) is above what its invoice request has not registered yet (${fmt(unregistered)}). Lower it to at most that.`,
+      'VALIDATION_FAILED',
+      400,
+    ), { reason: 'over_request', params: { amount: fmt(amount), unregistered: fmt(unregistered) } });
+  },
+};
+
+export default [invoiceRequestRegister, invoiceRowStamp, invoicePlanStepGuard, invoiceNumberUnique, invoiceFigures, invoiceKind, invoiceQuotaRefresh];

@@ -5,11 +5,11 @@ import { defineStack, type ObjectStackDefinition, type ObjectStackDefinitionInpu
 import { O2cApp } from './apps/index.js';
 import { CrmO2cManual } from './books/index.js';
 import { ContractAccountExtensions, SalesOrderExtensions } from './extensions/index.js';
-import { CancelInvoiceRequestAction, CompleteInvoicingAction, CopyOrderLinesAction, FinanceCancelInvoiceRequestAction, RecordPaymentAction, SubmitInvoiceRequestAction, WithdrawInvoiceRequestAction } from './actions/index.js';
-import { BillingMilestoneRecordPaymentFlow, SalesOrderAmountPlanStepFlow, SalesOrderCancelledPlanTrimFlow, SalesOrderConfirmedPlanStepFlow, SalesOrderContractFillFlow } from './flows/index.js';
+import { CancelInvoiceRequestAction, CompleteInvoicingAction, CopyOrderLinesAction, FinanceCancelInvoiceRequestAction, RecordPaymentAction, RegisterInvoiceAction, SubmitInvoiceRequestAction } from './actions/index.js';
+import { BillingMilestoneRecordPaymentFlow, InvoiceRequestApprovalFlow, SalesOrderAmountPlanStepFlow, SalesOrderCancelledPlanTrimFlow, SalesOrderConfirmedPlanStepFlow, SalesOrderContractFillFlow } from './flows/index.js';
 import { InvoiceImportMapping, PaymentImportMapping } from './mappings/index.js';
-import { BillingInfo, BillingMilestone, Invoice, InvoiceRequest, InvoiceRequestLine, Payment } from './objects/index.js';
-import { billingInfoHook, billingMilestoneHook, invoiceHook, invoiceRequestHook, invoiceRequestLineHook, paymentHook } from './objects/hooks.js';
+import { BillingInfo, BillingMilestone, Invoice, InvoiceLine, InvoiceRequest, InvoiceRequestLine, Payment } from './objects/index.js';
+import { billingInfoHook, billingMilestoneHook, invoiceHook, invoiceLineHook, invoiceRequestHook, invoiceRequestLineHook, paymentHook } from './objects/hooks.js';
 import { O2cTranslations } from './translations/index.js';
 import { O2cFlowStepTranslations } from './translations/flow-steps.js';
 import { withFlowStepEnglish } from '../sales/translations/_flow-step-english.js';
@@ -21,7 +21,7 @@ import { BillingInfoViews, BillingMilestoneViews, InvoiceRequestViews, InvoiceVi
  * `src/service/index.ts` for the arrangement. Every one attaches to a module
  * object (ADR-0130 R4).
  */
-export const o2cHooks = [billingInfoHook, billingMilestoneHook, invoiceHook, paymentHook, invoiceRequestHook, invoiceRequestLineHook].flat();
+export const o2cHooks = [billingInfoHook, billingMilestoneHook, invoiceHook, invoiceLineHook, paymentHook, invoiceRequestHook, invoiceRequestLineHook].flat();
 
 /**
  * This package's flows — see {@link o2cHooks}: the one that passes an order's
@@ -33,7 +33,7 @@ export const o2cHooks = [billingInfoHook, billingMilestoneHook, invoiceHook, pay
  * own note. The last is the screen flow Record Payment opens on a payment
  * plan step (hotcrm#2947), on this module's own `crm_billing_milestone`.
  */
-export const o2cFlows = [SalesOrderContractFillFlow, SalesOrderConfirmedPlanStepFlow, SalesOrderAmountPlanStepFlow, SalesOrderCancelledPlanTrimFlow, BillingMilestoneRecordPaymentFlow];
+export const o2cFlows = [SalesOrderContractFillFlow, SalesOrderConfirmedPlanStepFlow, SalesOrderAmountPlanStepFlow, SalesOrderCancelledPlanTrimFlow, BillingMilestoneRecordPaymentFlow, InvoiceRequestApprovalFlow];
 
 /**
  * `app.objectstack.hotcrm.o2c` — the ORDER TO CASH module (「订单与回款」) of
@@ -137,7 +137,8 @@ export const createHotCrmO2cStack = (
   apps: [O2cApp],
   // The account's billing info (hotcrm#3052) beside the module's three, and
   // the invoice request with its lines (hotcrm#3054).
-  objects: [BillingMilestone, Invoice, Payment, BillingInfo, InvoiceRequest, InvoiceRequestLine],
+  // and the invoice's lines per tax rate (hotcrm#3057).
+  objects: [BillingMilestone, Invoice, Payment, BillingInfo, InvoiceRequest, InvoiceRequestLine, InvoiceLine],
   // The contract's and the account's receivables figures (#2416), and the
   // order's planned, invoiced and received (hotcrm#2560); see each
   // extension's own note.
@@ -149,11 +150,11 @@ export const createHotCrmO2cStack = (
   actions: [
     RecordPaymentAction,
     SubmitInvoiceRequestAction,
-    WithdrawInvoiceRequestAction,
     CancelInvoiceRequestAction,
     FinanceCancelInvoiceRequestAction,
     CompleteInvoicingAction,
     CopyOrderLinesAction,
+    RegisterInvoiceAction,
   ],
   views: [BillingMilestoneViews, InvoiceViews, PaymentViews, BillingInfoViews, InvoiceRequestViews],
   mappings: [InvoiceImportMapping, PaymentImportMapping],

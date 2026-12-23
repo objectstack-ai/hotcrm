@@ -2,7 +2,7 @@
 
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
-import { hotcrmStack, signUpPerson, systemUpdate, type Person } from './helpers/verify-stack';
+import { hotcrmStack, signUpPerson, type Person } from './helpers/verify-stack';
 import { INVOICE_KIND } from './helpers/invoice-kind';
 
 /**
@@ -125,6 +125,21 @@ const submitted = async (id: string): Promise<void> => {
   const res = await submit(id);
   expect(res.status, JSON.stringify(res.body)).toBe(200);
 };
+/**
+ * Decide the request's open approval step as `who` (hotcrm#3057): the rep has
+ * no manager, so the one step is Accounts Receivable's, and the requester
+ * recalls it. The approval writes the status.
+ */
+const decide = async (who: Person, id: string, action: 'approve' | 'reject' | 'recall', status: string): Promise<void> => {
+  const open = await vi.waitFor(async () => {
+    const [r] = await verify.rows('sys_approval_request', { object_name: 'crm_invoice_request', record_id: id, status: 'pending' });
+    expect(r, `an open approval step on ${id}`).toBeTruthy();
+    return r!;
+  }, { timeout: 15_000, interval: 100 });
+  const res = await verify.apiAs(who.token, 'POST', `/approvals/requests/${open.id}/${action}`, { comment: `${action} in test.` });
+  expect(res.status, await res.clone().text()).toBe(200);
+  await settle(async () => expect((await row('crm_invoice_request', id)).status).toBe(status));
+};
 
 const ORDER_OVER = (amount: number, available: number): string =>
   `This request's Amount (${amt(amount)}) is above what is available to request on its order (${amt(available)}: the order's Uninvoiced less what its other invoice requests hold). Lower its lines to at most that.`;
@@ -179,7 +194,7 @@ describe('release and re-hold — invoice_request_quota, invoice_request_quota_r
     const { order } = await deal(10_000);
     const a = await request({ crm_sales_order: order.id }, 6_000);
     await submitted(a);
-    expect((await setStatus(rep, a, 'withdrawn')).status).toBe(200);
+    await decide(rep, a, 'recall', 'withdrawn');
     await settle(async () => expect(await quotaOf('crm_sales_order', order.id)).toEqual([10_000, 0, 10_000]));
 
     // While A is out, B takes 5 000.
@@ -189,7 +204,7 @@ describe('release and re-hold — invoice_request_quota, invoice_request_quota_r
     refused(await submit(a), ORDER_OVER(6_000, 5_000));
 
     // B is rejected (the approval's write, #3057): released, and A fits again.
-    await systemUpdate(verify, 'crm_invoice_request', { id: b, status: 'rejected' });
+    await decide(finance, b, 'reject', 'rejected');
     await settle(async () => expect(await quotaOf('crm_sales_order', order.id)).toEqual([10_000, 0, 10_000]));
     await submitted(a);
     await settle(async () => expect(await quotaOf('crm_sales_order', order.id)).toEqual([10_000, 6_000, 4_000]));
@@ -202,8 +217,8 @@ describe('release and re-hold — invoice_request_quota, invoice_request_quota_r
     await submitted(a);
     await submitted(b);
     // Approved: To Invoice still holds.
-    await systemUpdate(verify, 'crm_invoice_request', { id: a, status: 'to_invoice' });
-    await systemUpdate(verify, 'crm_invoice_request', { id: b, status: 'to_invoice' });
+    await decide(finance, a, 'approve', 'to_invoice');
+    await decide(finance, b, 'approve', 'to_invoice');
     await settle(async () => expect(await quotaOf('crm_sales_order', order.id)).toEqual([10_000, 5_000, 5_000]));
     // Finance cancels A, with a reason.
     const cancelled = await setStatus(finance, a, 'cancelled', { cancel_reason: 'Customer withdrew the order' });
@@ -267,7 +282,7 @@ describe('no automatic rejection: the Quota Check while In Approval — invoice_
     await submitted(a);
     await submitted(b);
     expect(await row('crm_invoice_request', b)).toMatchObject({ available_to_request: 6_000, quota_check: 'within' });
-    expect((await setStatus(rep, a, 'withdrawn')).status).toBe(200);
+    await decide(rep, a, 'recall', 'withdrawn');
     await settle(async () => expect(await row('crm_invoice_request', b)).toMatchObject({ available_to_request: 10_000, quota_check: 'within' }));
   });
 });

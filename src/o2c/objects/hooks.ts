@@ -13,3 +13,5 @@ export { default as invoiceHook } from './invoice.hook';
 export { default as paymentHook } from './payment.hook';
 export { default as invoiceRequestHook } from './invoice_request.hook';
 export { default as invoiceRequestLineHook } from './invoice_request_line.hook';
+/** The invoice's lines: the tax default and the registration cap (hotcrm#3057). */
+export { default as invoiceLineHook } from './invoice_line.hook';

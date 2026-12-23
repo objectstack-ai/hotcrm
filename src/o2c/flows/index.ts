@@ -13,3 +13,5 @@ export { SalesOrderConfirmedPlanStepFlow } from './sales-order-confirmed-plan-st
 export { SalesOrderAmountPlanStepFlow } from './sales-order-amount-plan-step.flow';
 export { SalesOrderCancelledPlanTrimFlow } from './sales-order-cancelled-plan-trim.flow';
 export { BillingMilestoneRecordPaymentFlow } from './billing-milestone-record-payment.flow';
+/** The three-level approval of an invoice request (hotcrm#3057). */
+export { InvoiceRequestApprovalFlow } from './invoice-request-approval.flow';

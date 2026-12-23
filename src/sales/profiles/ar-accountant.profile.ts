@@ -56,6 +56,8 @@ export const ArAccountantProfile = {
     crm_expense_request_line: EXPENSE_REQUEST_LINE_EDIT,
     crm_expense_standard: EXPENSE_STANDARD_KEEP, // finance keeps the standards (hotcrm#2616)
     crm_invoice:           { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  viewAllRecords: true, modifyAllRecords: true },
+    // The invoice's lines per tax rate (hotcrm#3057) follow the invoice.
+    crm_invoice_line:      { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  viewAllRecords: true, modifyAllRecords: true },
     crm_payment:           { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  viewAllRecords: true, modifyAllRecords: true },
     // The account's billing info (hotcrm#3052, `_billing-info-grants.ts`).
     crm_billing_info:      { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  viewAllRecords: true, modifyAllRecords: true },

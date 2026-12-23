@@ -16,6 +16,31 @@ export const zhCN: TranslationData = {
     },
   },
   hooks: {
+    // Registering invoices against a request (hotcrm#3057).
+    invoice_request_register: {
+      refusals: {
+        VALIDATION_FAILED: {
+          message: '只有「待开票」或「部分开票」的开票申请才能登记发票。',
+          reasons: {
+            over_request: {
+              message: '这张发票的金额（{{amount}}）超过了所属开票申请尚未登记的金额（{{unregistered}}）。请把它减少到不超过该金额。',
+            },
+          },
+        },
+      },
+    },
+    invoice_line_cap: {
+      refusals: {
+        VALIDATION_FAILED: {
+          message: '这张发票的明细合计将超过所属开票申请尚未登记的金额。请减少这一行。',
+          reasons: {
+            over_request: {
+              message: '这张发票的明细合计将为 {{amount}}，超过了所属开票申请尚未登记的金额（{{unregistered}}）。请把这一行减少到不超过该金额。',
+            },
+          },
+        },
+      },
+    },
     // The invoice request's refusals (hotcrm#3054); the row stamp's are the invoice's own sentences.
     invoice_request_row_stamp: {
       refusals: {
@@ -261,6 +286,16 @@ export const zhCN: TranslationData = {
         invoice_paper_void_copies_recovered: { message: '作废纸质发票须勾选「全部联次已收回」：发票的每一联都须从客户处收回。' },
       },
       fields: {
+        crm_invoice_request: {
+          label: '开票申请',
+        },
+        tax_amount: {
+          label: '税额',
+          help: '发票各明细的税额合计。',
+        },
+        lines_amount: {
+          label: '明细金额',
+        },
         invoice_number: {
           label: '发票号码',
           help: '财务开具的发票上的号码。',
@@ -367,6 +402,9 @@ export const zhCN: TranslationData = {
         },
       },
       _sections: {
+        lines: {
+          label: '明细',
+        },
         basic: {
           label: '发票',
         },
@@ -562,6 +600,14 @@ export const zhCN: TranslationData = {
           label: '未登记金额',
           help: '金额中尚未登记为发票的部分。申请处于审批中、待开票或部分开票时，计入订单和合同的「申请中」。',
         },
+        registered_amount: {
+          label: '已登记',
+          help: '登记到这张申请的已开发票金额合计。',
+        },
+        senior_approver: {
+          label: '上级主管',
+          help: '第二级审批人：申请人直属上级的上级。该级跳过时为空。',
+        },
         notes: {
           label: '备注',
           help: '财务开票时需要知道的事项。',
@@ -584,6 +630,7 @@ export const zhCN: TranslationData = {
         },
         approver: {
           label: '审批人',
+          help: '当前审批这张申请的人：先是申请人的直属上级，再是第二级审批人。应收会计审批时为空。',
         },
         available_to_request: {
           label: '可申请额',
@@ -707,11 +754,6 @@ export const zhCN: TranslationData = {
           label: '提交',
           successMessage: '开票申请 {{ record.request_number }} 已提交审批。',
         },
-        withdraw_invoice_request: {
-          label: '撤回',
-          confirmText: '把这张开票申请从审批中撤回？撤回后可以修改并重新提交。',
-          successMessage: '开票申请 {{ record.request_number }} 已撤回。',
-        },
         cancel_invoice_request: {
           label: '取消',
           confirmText: '取消这张开票申请？取消后不能重新打开。',
@@ -725,6 +767,35 @@ export const zhCN: TranslationData = {
           label: '开票完成',
           confirmText: '标记开票完成？这张申请尚未开票的部分将收口。',
           successMessage: '开票申请 {{ record.request_number }} 已开票完成。',
+        },
+        // Register Invoice (hotcrm#3057).
+        register_invoice: {
+          label: '登记发票',
+          description: '登记为这张申请开出的发票，分税率明细从申请带出。',
+          submitText: '登记',
+          successMessage: '已为申请 {{ record.request_number }} 登记一张发票。实际开票与明细不同时，请在发票上调整明细。',
+          refusals: {
+            FORBIDDEN: {
+              message: '只有财务（应收会计或财务主管）可以登记发票。',
+            },
+            RECORD_NOT_FOUND: {
+              message: '这张开票申请已不存在。',
+            },
+            VALIDATION_FAILED: {
+              message: '没有登记发票。',
+              reasons: {
+                not_to_invoice: {
+                  message: '只有「待开票」或「部分开票」的申请才能登记发票。',
+                },
+                number_and_date: {
+                  message: '请填写发票号码和开票日期。',
+                },
+                nothing_left: {
+                  message: '这张申请各税率的明细都已登记。请更正已登记发票的明细，或标记开票完成。',
+                },
+              },
+            },
+          },
         },
         copy_order_lines: {
           label: '从订单明细带入',
@@ -762,6 +833,34 @@ export const zhCN: TranslationData = {
               },
             },
           },
+        },
+      },
+    },
+    // The invoice's lines per tax rate (hotcrm#3057).
+    crm_invoice_line: {
+      label: '发票明细',
+      pluralLabel: '发票明细',
+      description: '一张发票在某一税率下的金额和税额',
+      fields: {
+        crm_invoice: {
+          label: '发票',
+        },
+        tax_rate: {
+          label: '税率 %',
+          help: '这一行的增值税税率，例如 13、9、6 或 3。',
+        },
+        amount: {
+          label: '金额（含税）',
+          help: '这张发票在该税率下的含税金额。',
+        },
+        tax: {
+          label: '税额',
+          help: '发票上该税率的税额。留空时按 金额 ÷ (1 + 税率) × 税率 计算，四舍五入到分。',
+        },
+      },
+      _sections: {
+        line: {
+          label: '明细',
         },
       },
     },
@@ -951,6 +1050,14 @@ export const zhCN: TranslationData = {
   // Record Payment's screens (hotcrm#2947); the step names are in
   // `./flow-steps.ts`.
   flows: {
+    // The step names the approval request shows (hotcrm#3057).
+    invoice_request_approval: {
+      approvals: {
+        manager_review: { label: '直属上级审批' },
+        senior_review: { label: '上级主管审批' },
+        finance_review: { label: '应收会计审批' },
+      },
+    },
     billing_milestone_record_payment: {
       refusals: {
         refuse_missing: { message: '这个回款计划节点已不存在，或你无权打开它。没有登记回款。' },

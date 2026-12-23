@@ -1,6 +1,6 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { hotcrmStack, signUpPerson, systemUpdate, type Person } from './helpers/verify-stack';
 
@@ -99,12 +99,29 @@ const setStatus = (who: Person, id: string, status: string, extra: Rec = {}) =>
   send(who, 'PATCH', `crm_invoice_request/${id}`, { status, ...extra });
 
 /** A request of the rep's with one line, submitted, then decided as the approval would (#3057). */
+/**
+ * Decide the request's open approval step as `who` (hotcrm#3057). The rep has
+ * no manager, so the one step is Accounts Receivable's.
+ */
+const decide = async (who: Person, id: string, action: 'approve' | 'reject' | 'recall'): Promise<void> => {
+  const open = await vi.waitFor(async () => {
+    const [r] = await verify.rows('sys_approval_request', { object_name: 'crm_invoice_request', record_id: id, status: 'pending' });
+    expect(r, `an open approval step on ${id}`).toBeTruthy();
+    return r!;
+  }, { timeout: 15_000, interval: 100 });
+  const res = await verify.apiAs(who.token, 'POST', `/approvals/requests/${open.id}/${action}`, { comment: `${action} in test.` });
+  expect(res.status, await res.clone().text()).toBe(200);
+};
+const settledStatus = (id: string, status: string): Promise<void> =>
+  vi.waitFor(async () => expect((await row('crm_invoice_request', id)).status).toBe(status), { timeout: 15_000, interval: 100 });
+
 const approvedRequest = async (): Promise<string> => {
   const f = await fixture();
   const id = await newRequest(rep, { crm_sales_order: f.order.id });
   expect((await addLine(rep, id, { quantity: 2, unit_price: 565 })).status).toBe(201);
   expect((await setStatus(rep, id, 'in_approval')).status).toBe(200);
-  await systemUpdate(verify, 'crm_invoice_request', { id, status: 'to_invoice' });
+  await decide(finance, id, 'approve');
+  await settledStatus(id, 'to_invoice');
   return id;
 };
 
@@ -296,7 +313,7 @@ describe('statuses and whose step each is — invoice_request_status_guard, invo
     expect(fields).toEqual(expect.arrayContaining([['crm_billing_info', 'required'], ['invoice_title', 'required']]));
   });
 
-  it('in approval the lines are locked; the requester withdraws, corrects, resubmits', async () => {
+  it('in approval the lines are locked; the requester recalls it (Withdrawn), corrects, resubmits', async () => {
     const f = await fixture();
     const id = await newRequest(rep, { crm_sales_order: f.order.id });
     const line = await addLine(rep, id, {});
@@ -306,7 +323,11 @@ describe('statuses and whose step each is — invoice_request_status_guard, invo
     expect(added.body.code).toBe('RECORD_LOCKED');
     const removed = await send(rep, 'DELETE', `crm_invoice_request_line/${idOf(line.body)}`);
     expect(removed.status).toBe(409);
-    expect((await setStatus(rep, id, 'withdrawn')).status).toBe(200);
+    // The approval holds the request: the requester withdraws it with the
+    // approval's own Recall (hotcrm#3057), not by writing the status.
+    expect((await setStatus(rep, id, 'withdrawn')).status).toBe(409);
+    await decide(rep, id, 'recall');
+    await settledStatus(id, 'withdrawn');
     expect((await addLine(rep, id, { unit_price: 50 })).status).toBe(201);
     expect((await setStatus(rep, id, 'in_approval')).status).toBe(200);
   });
@@ -314,16 +335,22 @@ describe('statuses and whose step each is — invoice_request_status_guard, invo
   it('nobody decides by hand: To Invoice, Rejected and Partly Invoiced are refused to people', async () => {
     const f = await fixture();
     const id = await newRequest(rep, { crm_sales_order: f.order.id });
-    expect((await addLine(rep, id, {})).status).toBe(201);
+    expect((await addLine(rep, id, { quantity: 2, unit_price: 565 })).status).toBe(201);
     expect((await setStatus(rep, id, 'in_approval')).status).toBe(200);
+    // In approval the record is the approval's (hotcrm#3057): every person's
+    // status write is refused, and it decides from the Inbox.
     for (const [who, status] of [[rep, 'to_invoice'], [finance, 'to_invoice'], [rep, 'rejected']] as const) {
       const res = await setStatus(who, id, status);
-      expect(res.status, JSON.stringify(res.body)).toBe(403);
-      expect(res.body.code).toBe('FORBIDDEN');
+      expect(res.status, JSON.stringify(res.body)).toBe(409);
+      expect(res.body.code).toBe('RECORD_LOCKED');
     }
-    await systemUpdate(verify, 'crm_invoice_request', { id, status: 'to_invoice' });
+    expect((await row('crm_invoice_request', id)).status).toBe('in_approval');
+    await decide(finance, id, 'approve');
+    await settledStatus(id, 'to_invoice');
+    // Approved, no person sets Partly Invoiced: the registrations do.
     const partly = await setStatus(finance, id, 'partly_invoiced');
     expect(partly.status).toBe(403);
+    expect(partly.body.code).toBe('FORBIDDEN');
   });
 
   it('cancel: the requester on a draft; only finance on To Invoice, with a reason', async () => {

@@ -16,6 +16,31 @@ export const jaJP: TranslationData = {
     },
   },
   hooks: {
+    // Registering invoices against a request (hotcrm#3057).
+    invoice_request_register: {
+      refusals: {
+        VALIDATION_FAILED: {
+          message: '請求書は「発行待ち」または「一部発行済み」の請求書発行依頼にのみ登録できます。',
+          reasons: {
+            over_request: {
+              message: 'この請求書の金額（{{amount}}）が、請求書発行依頼の未登録額（{{unregistered}}）を超えています。それ以下にしてください。',
+            },
+          },
+        },
+      },
+    },
+    invoice_line_cap: {
+      refusals: {
+        VALIDATION_FAILED: {
+          message: 'この請求書の明細の合計が、請求書発行依頼の未登録額を超えます。この行を減らしてください。',
+          reasons: {
+            over_request: {
+              message: 'この請求書の明細の合計が {{amount}} となり、請求書発行依頼の未登録額（{{unregistered}}）を超えます。この行をそれ以下にしてください。',
+            },
+          },
+        },
+      },
+    },
     // The invoice request's refusals (hotcrm#3054); the row stamp's are the invoice's own sentences.
     invoice_request_row_stamp: {
       refusals: {
@@ -261,6 +286,16 @@ export const jaJP: TranslationData = {
         invoice_paper_void_copies_recovered: { message: '紙の請求書を取消すには「全片回収済み」にチェックを入れてください。すべての片を顧客から回収する必要があります。' },
       },
       fields: {
+        crm_invoice_request: {
+          label: '請求書発行依頼',
+        },
+        tax_amount: {
+          label: '税額',
+          help: '請求書の明細の税額の合計。',
+        },
+        lines_amount: {
+          label: '明細金額',
+        },
         invoice_number: {
           label: '請求書番号',
           help: '経理が発行した請求書の番号。',
@@ -367,6 +402,9 @@ export const jaJP: TranslationData = {
         },
       },
       _sections: {
+        lines: {
+          label: '明細',
+        },
         basic: {
           label: '請求書',
         },
@@ -562,6 +600,14 @@ export const jaJP: TranslationData = {
           label: '未登録額',
           help: '金額のうち、まだ請求書として登録されていない部分。依頼が承認中・発行待ち・一部発行済みの間は、受注と契約の「依頼中」に計上されます。',
         },
+        registered_amount: {
+          label: '登録済み',
+          help: 'この依頼に登録された発行済み請求書の合計。',
+        },
+        senior_approver: {
+          label: '上位承認者',
+          help: '2段階目の承認者：依頼者の上司の上司。その段階を飛ばすときは空欄。',
+        },
         notes: {
           label: '備考',
           help: '財務が請求書を発行する際に知っておくべきこと。',
@@ -584,6 +630,7 @@ export const jaJP: TranslationData = {
         },
         approver: {
           label: '承認者',
+          help: 'いまこの依頼を判断する人：まず依頼者の上司、次に2段階目の承認者。売掛金担当が判断する間は空欄。',
         },
         available_to_request: {
           label: '依頼可能額',
@@ -707,11 +754,6 @@ export const jaJP: TranslationData = {
           label: '提出',
           successMessage: '請求書発行依頼 {{ record.request_number }} を承認に提出しました。',
         },
-        withdraw_invoice_request: {
-          label: '取り下げ',
-          confirmText: 'この請求書発行依頼を承認から取り下げますか？修正して再提出できます。',
-          successMessage: '請求書発行依頼 {{ record.request_number }} を取り下げました。',
-        },
         cancel_invoice_request: {
           label: '取消',
           confirmText: 'この請求書発行依頼を取り消しますか？取り消した依頼は再開できません。',
@@ -725,6 +767,35 @@ export const jaJP: TranslationData = {
           label: '発行完了',
           confirmText: '発行完了にしますか？この依頼で未発行の部分は締められます。',
           successMessage: '依頼 {{ record.request_number }} の発行が完了しました。',
+        },
+        // Register Invoice (hotcrm#3057).
+        register_invoice: {
+          label: '請求書を登録',
+          description: 'この依頼に対して発行した請求書を登録します。税率別の明細は依頼から引き継ぎます。',
+          submitText: '登録',
+          successMessage: '依頼 {{ record.request_number }} に請求書を登録しました。実際の発行内容と異なる場合は、請求書の明細を修正してください。',
+          refusals: {
+            FORBIDDEN: {
+              message: '請求書を登録できるのは財務（売掛金担当または財務管理者）だけです。',
+            },
+            RECORD_NOT_FOUND: {
+              message: 'この請求書発行依頼はもう存在しません。',
+            },
+            VALIDATION_FAILED: {
+              message: '請求書は登録されませんでした。',
+              reasons: {
+                not_to_invoice: {
+                  message: '請求書は「発行待ち」または「一部発行済み」の依頼にのみ登録できます。',
+                },
+                number_and_date: {
+                  message: '請求書番号と発行日を入力してください。',
+                },
+                nothing_left: {
+                  message: 'この依頼の明細はすべての税率で登録済みです。登録済み請求書の明細を修正するか、発行完了にしてください。',
+                },
+              },
+            },
+          },
         },
         copy_order_lines: {
           label: '受注明細からコピー',
@@ -762,6 +833,34 @@ export const jaJP: TranslationData = {
               },
             },
           },
+        },
+      },
+    },
+    // The invoice's lines per tax rate (hotcrm#3057).
+    crm_invoice_line: {
+      label: '請求書明細',
+      pluralLabel: '請求書明細',
+      description: '請求書が一つの税率で計上する金額と税額',
+      fields: {
+        crm_invoice: {
+          label: '請求書',
+        },
+        tax_rate: {
+          label: '税率 %',
+          help: 'この行の付加価値税率（例：13、9、6、3）。',
+        },
+        amount: {
+          label: '金額（税込）',
+          help: 'この税率で請求書が計上する税込金額。',
+        },
+        tax: {
+          label: '税額',
+          help: 'この税率で請求書に印字された税額。空欄なら 金額 ÷ (1 + 税率) × 税率 を1円未満で四捨五入した値。',
+        },
+      },
+      _sections: {
+        line: {
+          label: '明細',
         },
       },
     },
@@ -951,6 +1050,14 @@ export const jaJP: TranslationData = {
   // Record Payment's screens (hotcrm#2947); the step names are in
   // `./flow-steps.ts`.
   flows: {
+    // The step names the approval request shows (hotcrm#3057).
+    invoice_request_approval: {
+      approvals: {
+        manager_review: { label: '上司の承認' },
+        senior_review: { label: '上位承認者の承認' },
+        finance_review: { label: '売掛金担当の承認' },
+      },
+    },
     billing_milestone_record_payment: {
       refusals: {
         refuse_missing: { message: 'この入金計画のステップは存在しないか、開く権限がありません。入金は登録されませんでした。' },
