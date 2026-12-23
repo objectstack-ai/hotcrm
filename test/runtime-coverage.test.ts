@@ -154,6 +154,10 @@ const RUNTIME_TEST_FILES = [
   // hotcrm#3052 — the billing info's Default and Disabled hooks and the
   // invoice's derived kind, run as the rep and finance on the booted app.
   'o2c-billing-info-invoice-medium.test.ts',
+  // hotcrm#3054 — the invoice request's billing, status, account-approval
+  // and line hooks, and the billing info's refresh of the request's check,
+  // run as the rep and finance on the booted app.
+  'o2c-invoice-request.test.ts',
   // #2316 phase 1a — Project Delivery's four hooks, run as the people who use
   // them: staffing, time costing, the timesheet's stamps, the approver gates.
   'psa-objects.test.ts',

@@ -1,0 +1,81 @@
+---
+title: 開票申請
+description: 業務如何請財務開票——明細行與稅額、開票資料與快照、狀態，以及每一步由誰來做。
+---
+
+# 開票申請
+
+本應用未隨附繁體中文語言包，因此本頁出現的介面名詞依固定順序取用：zh-CN 語言包已收錄者，採其用詞的繁體寫法；未收錄者，保留產品內的英文原名，不另造譯名。
+
+**Invoice Request**（開票申請）是業務請財務開票的方式。HotCRM 仍然不開立發票、不記帳：財務在電子發票服務平台或 ERP 中開票，再回到 HotCRM 登記。開票申請帶上財務開票所需的資訊——開什麼、按什麼稅率、開給誰。
+
+## 申請裡有什麼 [#what-a-request-holds]
+
+| 欄位 | 內容 |
+| --- | --- |
+| **Account** | 這張發票開給的客戶。必填。開票申請屬於客戶：能看到客戶的人就能看到它的開票申請 |
+| **Order** / **Contract** | 這張發票開的是什麼。兩者必須選一個。選擇訂單會帶出客戶和訂單所屬的合約；另一個客戶的訂單或合約會被拒絕 |
+| **Lines** | 逐行寫明開票內容（見下文）。提交時至少要有一行 |
+| **Amount** / **Tax** | 各明細行的金額和稅額之和 |
+| **Billing Info** 和開票資料 | 發票開給誰（見下文） |
+| **Notes** | 財務需要知道的事項 |
+
+開票申請不關聯回款計劃：發票和回款並行。
+
+## 明細行與稅額 [#lines]
+
+每一行有 **Item**、**Specification**、**Quantity**、**Unit Price (Tax Incl.)** 和 **Tax Rate %**。一張申請可以有多個稅率，例如貨物 13%、服務 6%。
+
+- **Amount (Tax Incl.)** = 數量 × 含稅單價，四捨五入到分。
+- **Tax** = 金額 ÷ (1 + 稅率) × 稅率，**逐行**四捨五入到分。
+- 申請的 **Amount** 和 **Tax** 是各行之和，不會再次四捨五入。
+
+**Copy from Order Lines** 為申請所選訂單的每一行明細新增一行，帶入品名、數量和單價；稅率只需填一次，帶入的每一行都用這個稅率，之後可以逐行修改。有折扣的訂單行，以該行合計除以數量作為單價帶入。
+
+## 開票資料與快照 [#billing-details]
+
+儲存時如果沒有選擇 **Billing Info**，申請會帶出客戶的 **Default** 開票資訊。也可以改選同一客戶下其他未 **Disabled** 的開票資訊；停用的或其他客戶的會被拒絕。
+
+選擇開票資訊後，它的資料會複製到申請上：發票類型和介質、發票抬頭、納稅人識別號、開票地址和電話、開戶行和帳號、收票人、郵寄地址和接收郵箱。這份複製就是申請的**快照**：
+
+- 申請為 **Draft**、**Rejected** 或 **Withdrawn** 時，複製過來的資料仍可修改。提交時必須有開票資訊、發票類型、發票介質和發票抬頭。
+- **Snapshot Taken** 記錄申請帶著這些資料提交的時間。
+- 進入 **In Approval** 後資料鎖定；審批通過後資料凍結，之後開票資訊怎麼改都不影響它。
+
+**Billing Check** 是給財務看的提示，取值為 **Matches**、**Differs from Billing Info**、**Billing Info Not Verified** 或 **Differs, and Not Verified**。它跟隨開票資訊：財務勾選 **Verified** 或有人修改開票資訊時，所有選用它的申請都會重新核對。在待開票清單中，不一致的申請顯示為紅色，未核實的顯示為琥珀色。
+
+## 狀態 [#statuses]
+
+| 狀態 | 含義 | 接下來 |
+| --- | --- | --- |
+| **Draft** | 正在準備 | 申請人 **Submit** 或 **Cancel** |
+| **In Approval** | 等待審批。申請和明細鎖定 | 審批人批准（**To Invoice**）或駁回（**Rejected**）；申請人可以 **Withdraw** |
+| **Rejected** / **Withdrawn** | 退回給申請人 | 修改後重新提交，或取消 |
+| **To Invoice** | 已批准；開票資料凍結 | 財務開票。財務可以填寫原因後 **Cancel Request** |
+| **Partly Invoiced** | 已開出一部分 | 由財務登記的發票自動得出，不能手動設定 |
+| **Invoiced** | 完成 | — |
+| **Cancelled** | 不再開票 | — |
+
+**Invoicing Complete** 是財務在 **To Invoice** 或 **Partly Invoiced** 的申請上的操作：尚未開票的部分收口，申請變為 **Invoiced**。
+
+## 誰來做什麼 [#who-does-what]
+
+| 操作 | 誰 |
+| --- | --- |
+| 新建申請、新增明細、Copy from Order Lines | 業務代表和業務經理，在自己負責的客戶上 |
+| Submit、Withdraw、Cancel（Draft、Rejected、Withdrawn） | 申請人（**Requested By**） |
+| 批准或駁回 | 審批人，在 **Inbox** 中 |
+| Cancel Request（To Invoice，需填原因）、Invoicing Complete | 財務：應收會計和財務主管 |
+| 查看申請 | 能看到其客戶的人；財務能看到所有申請 |
+
+財務不新建開票申請。開票申請不刪除：不需要的申請取消後保留紀錄。
+
+客戶在客戶審批中為 **Pending** 或 **Rejected** 時，不能為它新建開票申請，與新建訂單、合約相同。
+
+## 在哪裡找到它 [#where-to-find-it]
+
+| 誰 | 在哪裡 |
+| --- | --- |
+| 財務 | **Order to Cash** 應用的 **Invoice Requests** 群組：待開票（To Invoice 和 Partly Invoiced，最早提交的在前）、全部開票申請、我的開票申請和待我審批的開票申請 |
+| 業務代表和業務經理 | **Sales** 應用 **My Work** 群組下的我的開票申請和待我審批的開票申請 |
+| 所有人 | 客戶、訂單和合約上的 **Invoice Requests** 分頁 |

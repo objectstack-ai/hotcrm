@@ -375,6 +375,8 @@ export const ContractAccountExtensions = [
       { list: 'crm_payment', after: 'crm_invoice' },
       // The account's billing info (hotcrm#3052), after its payments.
       { list: 'crm_billing_info', after: 'crm_payment' },
+      // The account's invoice requests (hotcrm#3054), after its billing info.
+      { list: 'crm_invoice_request', after: 'crm_billing_info' },
     ],
   },
 ];

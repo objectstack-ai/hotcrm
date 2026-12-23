@@ -1,5 +1,6 @@
 // Copyright (c) 2025 ObjectStack. Licensed under the Apache-2.0 license.
 
+import { INVOICE_REQUEST_LINE_REQUESTER, INVOICE_REQUEST_REQUESTER } from './_invoice-request-grants';
 import { BILLING_INFO_VERIFIED_LOCKED } from './_billing-info-grants';
 import { O2C_FIGURE_FIELDS } from './_o2c-figures';
 import { PSA_READ_OWN_OBJECTS } from './_psa-grants';
@@ -139,6 +140,9 @@ export const SalesRepProfile = {
     // The account's billing info (hotcrm#3052, `_billing-info-grants.ts`). The rep keeps the
     // details of the accounts they edit; no delete, as on every customer record.
     crm_billing_info:          { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
+    // The invoice request and its lines (hotcrm#3054, `_invoice-request-grants.ts`).
+    crm_invoice_request:       INVOICE_REQUEST_REQUESTER,
+    crm_invoice_request_line:  INVOICE_REQUEST_LINE_REQUESTER,
     // Project Delivery (#2316 phase 1a): read on the projects shared to the
     // rep, and the rows their cost figures sum (`_psa-grants.ts`).
     ...PSA_READ_OWN_OBJECTS,

@@ -16,6 +16,80 @@ export const zhCN: TranslationData = {
     },
   },
   hooks: {
+    // The invoice request's refusals (hotcrm#3054); the row stamp's are the invoice's own sentences.
+    invoice_request_row_stamp: {
+      refusals: {
+        VALIDATION_FAILED: {
+          message: '这份合同属于另一个客户。请选择这个客户的合同，或不填客户、由合同带出。',
+          reasons: {
+            named: { message: '{{contract}}属于另一个客户。请选择这个客户的合同，或不填客户、由合同带出。' },
+          order_named: { message: '{{order}}属于另一个客户。请选择这个客户的订单，或不填客户、由订单带出。' },
+          order_contract: { message: '{{order}}归在另一份合同下。请不填合同、由订单带出，或选择订单自己的合同。' },
+          apart: { message: '{{order}}和{{contract}}属于不同的客户。请选择同一客户的订单和合同。' },
+          },
+        },
+      },
+    },
+    invoice_request_billing: {
+      refusals: {
+        VALIDATION_FAILED: {
+          message: '这条开票信息属于另一个客户。请选择这张申请所属客户的开票信息。',
+          reasons: {
+            billing_info_disabled: {
+              message: '这条开票信息已停用。请选择该客户未停用的开票信息。',
+            },
+          },
+        },
+      },
+    },
+    invoice_request_status_guard: {
+      refusals: {
+        FORBIDDEN: {
+          message: '只有这张开票申请的申请人可以提交、撤回或取消它。',
+          reasons: {
+            approval_decides: {
+              message: '开票申请提交后，由审批人在审批中心批准或驳回。',
+            },
+            invoices_derive: {
+              message: '「部分开票」由已登记到这张申请的发票自动得出，不能手工设置。',
+            },
+            finance_cancels: {
+              message: '待开票的申请由财务（应收会计或财务主管）填写原因后取消。',
+            },
+            finance_completes: {
+              message: '只有财务（应收会计或财务主管）可以标记开票完成。',
+            },
+          },
+        },
+        VALIDATION_FAILED: {
+          message: '提交前请至少添加一行明细。',
+        },
+      },
+    },
+    invoice_request_account_approval: {
+      refusals: {
+        VALIDATION_FAILED: {
+          message: '该客户尚未通过客户审批，暂不能申请开票。请联系审批人在审批中心处理后再试。',
+          reasons: {
+            account_rejected: {
+              message: '该客户的审批已被驳回，请修改客户信息后重新提交审批。',
+            },
+          },
+        },
+      },
+    },
+    invoice_request_line_lock: {
+      refusals: {
+        RECORD_LOCKED: {
+          message: '开票申请 {{request}} 审批中，明细已锁定。撤回后才能修改。',
+          reasons: {
+            frozen: {
+              message: '开票申请 {{request}} 已审批通过或已结束，明细不能再修改。',
+            },
+          },
+        },
+      },
+    },
     payment_plan_step_stamp: {
       refusals: {
         VALIDATION_FAILED: {
@@ -443,6 +517,266 @@ export const zhCN: TranslationData = {
     },
     // The order's figures, added by this package through `objectExtensions`
     // (hotcrm#2560).
+    // The invoice request and its lines (hotcrm#3054).
+    crm_invoice_request: {
+      label: '开票申请',
+      pluralLabel: '开票申请',
+      description: '销售请财务为订单或合同开具发票，附明细行和开票信息',
+      fields: {
+        request_number: {
+          label: '申请编号',
+        },
+        crm_account: {
+          label: '客户',
+        },
+        crm_sales_order: {
+          label: '订单',
+        },
+        crm_contract: {
+          label: '合同',
+        },
+        total_amount: {
+          label: '金额',
+          help: '各明细行的含税金额之和。',
+        },
+        total_tax: {
+          label: '税额',
+          help: '各明细行税额（逐行四舍五入到分）之和。',
+        },
+        notes: {
+          label: '备注',
+          help: '财务开票时需要知道的事项。',
+        },
+        status: {
+          label: '状态',
+          options: {
+            draft: '草稿',
+            in_approval: '审批中',
+            to_invoice: '待开票',
+            partly_invoiced: '部分开票',
+            invoiced: '已开票',
+            rejected: '已驳回',
+            withdrawn: '已撤回',
+            cancelled: '已取消',
+          },
+        },
+        requested_by: {
+          label: '申请人',
+        },
+        approver: {
+          label: '审批人',
+        },
+        submitted_at: {
+          label: '提交时间',
+        },
+        cancel_reason: {
+          label: '取消原因',
+          help: '财务取消待开票的申请时必填。',
+        },
+        invoicing_completed_at: {
+          label: '开票完成时间',
+        },
+        crm_billing_info: {
+          label: '开票信息',
+        },
+        billing_check: {
+          label: '开票信息核对',
+          help: '这些开票资料是否与所选开票信息一致，以及该开票信息是否已由财务核实。',
+          options: {
+            matches: '一致',
+            differs: '与开票信息不一致',
+            not_verified: '开票信息未核实',
+            differs_not_verified: '不一致且未核实',
+          },
+        },
+        billing_snapshot_at: {
+          label: '快照时间',
+          help: '申请带着这些开票资料提交的时间。',
+        },
+        invoice_type: {
+          label: '发票类型',
+          options: {
+            vat_special: '增值税专用发票',
+            vat_ordinary: '增值税普通发票',
+          },
+        },
+        invoice_medium: {
+          label: '发票介质',
+          options: {
+            e_invoice: '数电发票',
+            paper: '纸质发票',
+          },
+        },
+        invoice_title: {
+          label: '发票抬头',
+        },
+        tax_id: {
+          label: '纳税人识别号',
+        },
+        billing_address: {
+          label: '开票地址',
+        },
+        billing_phone: {
+          label: '开票电话',
+        },
+        bank_name: {
+          label: '开户行',
+        },
+        bank_account: {
+          label: '银行账号',
+        },
+        recipient_name: {
+          label: '收票人',
+        },
+        mailing_address: {
+          label: '邮寄地址',
+        },
+        receiving_email: {
+          label: '接收邮箱',
+        },
+      },
+      _views: {
+        all_invoice_requests: {
+          label: '全部开票申请',
+        },
+        my_invoice_requests: {
+          label: '我的开票申请',
+        },
+        invoice_requests_to_approve: {
+          label: '待我审批的开票申请',
+        },
+        invoice_requests_to_invoice: {
+          label: '待开票',
+        },
+      },
+      _sections: {
+        request: {
+          label: '申请',
+        },
+        lines: {
+          label: '明细行',
+        },
+        billing: {
+          label: '开票资料',
+        },
+        review: {
+          label: '审批',
+        },
+      },
+      _validations: {
+        invoice_request_order_or_contract: {
+          message: '请选择这张发票所对应的订单或合同。',
+        },
+        invoice_request_status_progression: {
+          message: '不允许这样更改状态。开票申请按 草稿 → 审批中 → 待开票 → 部分开票 → 已开票 推进；被驳回或已撤回的申请修改后重新提交，或取消；待开票的申请可由财务取消。',
+        },
+      },
+      _actions: {
+        submit_invoice_request: {
+          label: '提交',
+          successMessage: '开票申请 {{ record.request_number }} 已提交审批。',
+        },
+        withdraw_invoice_request: {
+          label: '撤回',
+          confirmText: '把这张开票申请从审批中撤回？撤回后可以修改并重新提交。',
+          successMessage: '开票申请 {{ record.request_number }} 已撤回。',
+        },
+        cancel_invoice_request: {
+          label: '取消',
+          confirmText: '取消这张开票申请？取消后不能重新打开。',
+          successMessage: '开票申请 {{ record.request_number }} 已取消。',
+        },
+        finance_cancel_invoice_request: {
+          label: '取消申请',
+          successMessage: '开票申请 {{ record.request_number }} 已取消。',
+        },
+        complete_invoicing: {
+          label: '开票完成',
+          confirmText: '标记开票完成？这张申请尚未开票的部分将收口。',
+          successMessage: '开票申请 {{ record.request_number }} 已开票完成。',
+        },
+        copy_order_lines: {
+          label: '从订单明细带入',
+          description: '为订单的每一行明细添加一行，带入品名、数量和单价，税率按你填写的。',
+          submitText: '带入',
+          successMessage: '订单明细已带入开票申请 {{ record.request_number }}。',
+          params: {
+            tax_rate: {
+              label: '税率 %',
+              helpText: '带入的每一行都使用这个税率；有不同税率的行，带入后再逐行修改。',
+            },
+          },
+          refusals: {
+            FORBIDDEN: {
+              message: '只有这张开票申请的申请人可以带入明细。',
+            },
+            RECORD_NOT_FOUND: {
+              message: '这张开票申请已不存在。',
+            },
+            VALIDATION_FAILED: {
+              message: '没有带入任何明细。',
+              reasons: {
+                not_open: {
+                  message: '这张开票申请已提交，明细已锁定。撤回后才能修改。',
+                },
+                no_order: {
+                  message: '这张开票申请没有选择订单。请先选择订单，或手工填写明细。',
+                },
+                no_rate: {
+                  message: '请填写税率，0 到 100 之间。',
+                },
+                no_order_lines: {
+                  message: '这张订单没有可带入的明细。',
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+    crm_invoice_request_line: {
+      label: '开票申请明细',
+      pluralLabel: '开票申请明细',
+      description: '开票申请的一行：品名、规格、数量、单价和税率',
+      fields: {
+        crm_invoice_request: {
+          label: '开票申请',
+        },
+        line_number: {
+          label: '行号',
+        },
+        item_name: {
+          label: '品名',
+          help: '发票该行上打印的名称。',
+        },
+        specification: {
+          label: '规格',
+        },
+        quantity: {
+          label: '数量',
+        },
+        unit_price: {
+          label: '含税单价',
+        },
+        tax_rate: {
+          label: '税率 %',
+          help: '这一行的增值税税率，例如 13、9、6 或 3。',
+        },
+        amount: {
+          label: '金额（含税）',
+          help: '数量 × 含税单价，四舍五入到分。保存时计算。',
+        },
+        tax: {
+          label: '税额',
+          help: '金额 ÷ (1 + 税率) × 税率，四舍五入到分。保存时计算。',
+        },
+      },
+      _sections: {
+        line: {
+          label: '明细',
+        },
+      },
+    },
     crm_sales_order: {
       // The rules this package adds to the order (hotcrm#2827).
       _validations: {
@@ -605,6 +939,12 @@ export const zhCN: TranslationData = {
         nav_billing_milestones: {
           label: '回款计划',
         },
+        nav_my_invoice_requests: {
+          label: '我的开票申请',
+        },
+        nav_invoice_requests_to_approve: {
+          label: '待我审批的开票申请',
+        },
         nav_help_o2c: {
           label: '订单与回款手册',
         },
@@ -623,6 +963,11 @@ export const zhCN: TranslationData = {
         nav_invoices: { label: '发票' },
         nav_payments: { label: '回款' },
         nav_billing_info: { label: '开票信息' },
+        group_invoice_requests: { label: '开票申请' },
+        nav_invoice_requests_to_invoice: { label: '待开票' },
+        nav_invoice_requests: { label: '全部开票申请' },
+        nav_my_invoice_requests: { label: '我的开票申请' },
+        nav_invoice_requests_to_approve: { label: '待我审批的开票申请' },
         nav_billing_milestones: { label: '回款计划' },
         nav_overdue_billing_milestones: { label: '逾期回款计划' },
         nav_planned_this_month: { label: '本月计划回款' },

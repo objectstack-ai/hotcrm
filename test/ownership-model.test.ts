@@ -118,6 +118,8 @@ describe('one ownership column, and it is `owner_id`', () => {
       ['crm_event_attendee',        'controlled_by_parent'],
       ['crm_price_book_entry',      'controlled_by_parent'],
       ['crm_billing_info',          'controlled_by_parent'],
+      ['crm_invoice_request',       'controlled_by_parent'],
+      ['crm_invoice_request_line',  'controlled_by_parent'],
       ['crm_billing_milestone',     'controlled_by_parent'],
       ['crm_invoice',               'controlled_by_parent'],
       ['crm_payment',               'controlled_by_parent'],

@@ -5,15 +5,15 @@ import { defineStack, type ObjectStackDefinition, type ObjectStackDefinitionInpu
 import { O2cApp } from './apps/index.js';
 import { CrmO2cManual } from './books/index.js';
 import { ContractAccountExtensions, SalesOrderExtensions } from './extensions/index.js';
-import { RecordPaymentAction } from './actions/index.js';
+import { CancelInvoiceRequestAction, CompleteInvoicingAction, CopyOrderLinesAction, FinanceCancelInvoiceRequestAction, RecordPaymentAction, SubmitInvoiceRequestAction, WithdrawInvoiceRequestAction } from './actions/index.js';
 import { BillingMilestoneRecordPaymentFlow, SalesOrderAmountPlanStepFlow, SalesOrderCancelledPlanTrimFlow, SalesOrderConfirmedPlanStepFlow, SalesOrderContractFillFlow } from './flows/index.js';
 import { InvoiceImportMapping, PaymentImportMapping } from './mappings/index.js';
-import { BillingInfo, BillingMilestone, Invoice, Payment } from './objects/index.js';
-import { billingInfoHook, billingMilestoneHook, invoiceHook, paymentHook } from './objects/hooks.js';
+import { BillingInfo, BillingMilestone, Invoice, InvoiceRequest, InvoiceRequestLine, Payment } from './objects/index.js';
+import { billingInfoHook, billingMilestoneHook, invoiceHook, invoiceRequestHook, invoiceRequestLineHook, paymentHook } from './objects/hooks.js';
 import { O2cTranslations } from './translations/index.js';
 import { O2cFlowStepTranslations } from './translations/flow-steps.js';
 import { withFlowStepEnglish } from '../sales/translations/_flow-step-english.js';
-import { BillingInfoViews, BillingMilestoneViews, InvoiceViews, PaymentViews } from './views/index.js';
+import { BillingInfoViews, BillingMilestoneViews, InvoiceRequestViews, InvoiceViews, PaymentViews } from './views/index.js';
 
 /**
  * This package's hooks, for the artifact-wide sweeps (`allHooks` in
@@ -21,7 +21,7 @@ import { BillingInfoViews, BillingMilestoneViews, InvoiceViews, PaymentViews } f
  * `src/service/index.ts` for the arrangement. Every one attaches to a module
  * object (ADR-0130 R4).
  */
-export const o2cHooks = [billingInfoHook, billingMilestoneHook, invoiceHook, paymentHook].flat();
+export const o2cHooks = [billingInfoHook, billingMilestoneHook, invoiceHook, paymentHook, invoiceRequestHook, invoiceRequestLineHook].flat();
 
 /**
  * This package's flows — see {@link o2cHooks}: the one that passes an order's
@@ -105,6 +105,19 @@ export const createHotCrmO2cStack = (
         ],
       },
       {
+        // The rep's invoice requests and the manager's approvals (hotcrm#3054)
+        // go under My Work, not beside Payment Plans: both objects are this
+        // module's green, and the Sales sidebar never sets two objects of one
+        // colour side by side (`test/object-colours.test.ts`, #2733).
+        app: 'crm_enterprise',
+        group: 'group_work',
+        priority: 50,
+        items: [
+          { id: 'nav_my_invoice_requests', type: 'object', objectName: 'crm_invoice_request', viewName: 'my_invoice_requests', label: 'My Invoice Requests', icon: 'file-text' },
+          { id: 'nav_invoice_requests_to_approve', type: 'object', objectName: 'crm_invoice_request', viewName: 'invoice_requests_to_approve', label: 'Awaiting My Approval', icon: 'clipboard-check' },
+        ],
+      },
+      {
         app: 'crm_enterprise',
         group: 'group_help',
         priority: 50,
@@ -122,17 +135,27 @@ export const createHotCrmO2cStack = (
 
   // Finance's app (hotcrm#2465); see the app's own note.
   apps: [O2cApp],
-  // The account's billing info (hotcrm#3052) beside the module's three.
-  objects: [BillingMilestone, Invoice, Payment, BillingInfo],
+  // The account's billing info (hotcrm#3052) beside the module's three, and
+  // the invoice request with its lines (hotcrm#3054).
+  objects: [BillingMilestone, Invoice, Payment, BillingInfo, InvoiceRequest, InvoiceRequestLine],
   // The contract's and the account's receivables figures (#2416), and the
   // order's planned, invoiced and received (hotcrm#2560); see each
   // extension's own note.
   objectExtensions: [...ContractAccountExtensions, ...SalesOrderExtensions],
   hooks: o2cHooks,
   flows: o2cFlows,
-  // Record Payment on a payment plan step (hotcrm#2947).
-  actions: [RecordPaymentAction],
-  views: [BillingMilestoneViews, InvoiceViews, PaymentViews, BillingInfoViews],
+  // Record Payment on a payment plan step (hotcrm#2947); the invoice
+  // request's steps and Copy from Order Lines (hotcrm#3054).
+  actions: [
+    RecordPaymentAction,
+    SubmitInvoiceRequestAction,
+    WithdrawInvoiceRequestAction,
+    CancelInvoiceRequestAction,
+    FinanceCancelInvoiceRequestAction,
+    CompleteInvoicingAction,
+    CopyOrderLinesAction,
+  ],
+  views: [BillingMilestoneViews, InvoiceViews, PaymentViews, BillingInfoViews, InvoiceRequestViews],
   mappings: [InvoiceImportMapping, PaymentImportMapping],
   // Its manual (#2315), over `src/o2c/docs/`. See the book's own note.
   books: [CrmO2cManual],

@@ -16,6 +16,80 @@ export const jaJP: TranslationData = {
     },
   },
   hooks: {
+    // The invoice request's refusals (hotcrm#3054); the row stamp's are the invoice's own sentences.
+    invoice_request_row_stamp: {
+      refusals: {
+        VALIDATION_FAILED: {
+          message: 'この契約は別の取引先のものです。この取引先の契約を選ぶか、取引先を空欄にして契約から設定してください。',
+          reasons: {
+            named: { message: '{{contract}}は別の取引先のものです。この取引先の契約を選ぶか、取引先を空欄にして契約から設定してください。' },
+          order_named: { message: '{{order}}は別の取引先のものです。この取引先の注文を選ぶか、取引先を空欄にして注文から設定してください。' },
+          order_contract: { message: '{{order}}は別の契約に属しています。契約を空欄にして注文から設定するか、注文自身の契約を選んでください。' },
+          apart: { message: '{{order}}と{{contract}}は別の取引先のものです。同じ取引先の注文と契約を選んでください。' },
+          },
+        },
+      },
+    },
+    invoice_request_billing: {
+      refusals: {
+        VALIDATION_FAILED: {
+          message: 'この請求先情報は別の取引先のものです。この依頼の取引先の請求先情報を選択してください。',
+          reasons: {
+            billing_info_disabled: {
+              message: 'この請求先情報は無効です。取引先の有効な請求先情報を選択してください。',
+            },
+          },
+        },
+      },
+    },
+    invoice_request_status_guard: {
+      refusals: {
+        FORBIDDEN: {
+          message: 'この請求書発行依頼を提出、取り下げ、取消できるのは依頼者だけです。',
+          reasons: {
+            approval_decides: {
+              message: '請求書発行依頼は提出後、承認者が受信トレイから承認または却下します。',
+            },
+            invoices_derive: {
+              message: '「一部発行済み」はこの依頼に登録された請求書から自動的に決まり、手動では設定できません。',
+            },
+            finance_cancels: {
+              message: '発行待ちの依頼は、財務（売掛金担当または財務管理者）が理由を入力して取り消します。',
+            },
+            finance_completes: {
+              message: '発行完了にできるのは財務（売掛金担当または財務管理者）だけです。',
+            },
+          },
+        },
+        VALIDATION_FAILED: {
+          message: '提出する前に明細を1行以上追加してください。',
+        },
+      },
+    },
+    invoice_request_account_approval: {
+      refusals: {
+        VALIDATION_FAILED: {
+          message: 'この取引先はまだ取引先承認を通過していないため、請求書の発行を依頼できません。承認者に受信トレイで判断してもらってから、もう一度お試しください。',
+          reasons: {
+            account_rejected: {
+              message: 'この取引先の承認は却下されました。取引先の情報を修正し、再度承認に提出してください。',
+            },
+          },
+        },
+      },
+    },
+    invoice_request_line_lock: {
+      refusals: {
+        RECORD_LOCKED: {
+          message: '請求書発行依頼 {{request}} は承認中のため、明細はロックされています。変更するには取り下げてください。',
+          reasons: {
+            frozen: {
+              message: '請求書発行依頼 {{request}} は承認済みまたは終了しているため、明細は確定しています。',
+            },
+          },
+        },
+      },
+    },
     payment_plan_step_stamp: {
       refusals: {
         VALIDATION_FAILED: {
@@ -443,6 +517,266 @@ export const jaJP: TranslationData = {
     },
     // The order's figures, added by this package through `objectExtensions`
     // (hotcrm#2560).
+    // The invoice request and its lines (hotcrm#3054).
+    crm_invoice_request: {
+      label: '請求書発行依頼',
+      pluralLabel: '請求書発行依頼',
+      description: '営業が受注または契約の請求書発行を財務に依頼します。明細行と請求先情報を含みます',
+      fields: {
+        request_number: {
+          label: '依頼番号',
+        },
+        crm_account: {
+          label: '取引先',
+        },
+        crm_sales_order: {
+          label: '受注',
+        },
+        crm_contract: {
+          label: '契約',
+        },
+        total_amount: {
+          label: '金額',
+          help: '各明細行の税込金額の合計。',
+        },
+        total_tax: {
+          label: '税額',
+          help: '各明細行の税額（行ごとに1銭単位で丸め）の合計。',
+        },
+        notes: {
+          label: '備考',
+          help: '財務が請求書を発行する際に知っておくべきこと。',
+        },
+        status: {
+          label: 'ステータス',
+          options: {
+            draft: '下書き',
+            in_approval: '承認中',
+            to_invoice: '発行待ち',
+            partly_invoiced: '一部発行済み',
+            invoiced: '発行済み',
+            rejected: '却下',
+            withdrawn: '取り下げ',
+            cancelled: '取消',
+          },
+        },
+        requested_by: {
+          label: '依頼者',
+        },
+        approver: {
+          label: '承認者',
+        },
+        submitted_at: {
+          label: '提出日時',
+        },
+        cancel_reason: {
+          label: '取消理由',
+          help: '発行待ちの依頼を財務が取り消すときは必須です。',
+        },
+        invoicing_completed_at: {
+          label: '発行完了日時',
+        },
+        crm_billing_info: {
+          label: '請求先情報',
+        },
+        billing_check: {
+          label: '請求先情報チェック',
+          help: 'この請求先の内容が選択した請求先情報と一致しているか、また財務が確認済みか。',
+          options: {
+            matches: '一致',
+            differs: '請求先情報と相違',
+            not_verified: '請求先情報が未確認',
+            differs_not_verified: '相違あり・未確認',
+          },
+        },
+        billing_snapshot_at: {
+          label: 'スナップショット日時',
+          help: 'この請求先の内容で依頼が提出された日時。',
+        },
+        invoice_type: {
+          label: '請求書種別',
+          options: {
+            vat_special: '増値税専用発票',
+            vat_ordinary: '増値税普通発票',
+          },
+        },
+        invoice_medium: {
+          label: '請求書媒体',
+          options: {
+            e_invoice: '全面デジタル化電子インボイス',
+            paper: '紙',
+          },
+        },
+        invoice_title: {
+          label: '請求書宛名',
+        },
+        tax_id: {
+          label: '納税者番号',
+        },
+        billing_address: {
+          label: '請求先住所',
+        },
+        billing_phone: {
+          label: '請求先電話番号',
+        },
+        bank_name: {
+          label: '取引銀行',
+        },
+        bank_account: {
+          label: '銀行口座番号',
+        },
+        recipient_name: {
+          label: '受取人',
+        },
+        mailing_address: {
+          label: '郵送先住所',
+        },
+        receiving_email: {
+          label: '受信メールアドレス',
+        },
+      },
+      _views: {
+        all_invoice_requests: {
+          label: 'すべての請求書発行依頼',
+        },
+        my_invoice_requests: {
+          label: '自分の請求書発行依頼',
+        },
+        invoice_requests_to_approve: {
+          label: '自分の承認待ち',
+        },
+        invoice_requests_to_invoice: {
+          label: '発行待ち',
+        },
+      },
+      _sections: {
+        request: {
+          label: '依頼',
+        },
+        lines: {
+          label: '明細行',
+        },
+        billing: {
+          label: '請求先の内容',
+        },
+        review: {
+          label: '承認',
+        },
+      },
+      _validations: {
+        invoice_request_order_or_contract: {
+          message: 'この請求書の対象となる受注または契約を選択してください。',
+        },
+        invoice_request_status_progression: {
+          message: 'このステータス変更はできません。請求書発行依頼は 下書き → 承認中 → 発行待ち → 一部発行済み → 発行済み と進みます。却下または取り下げられた依頼は修正して再提出するか、取り消します。発行待ちの依頼は財務が取り消せます。',
+        },
+      },
+      _actions: {
+        submit_invoice_request: {
+          label: '提出',
+          successMessage: '請求書発行依頼 {{ record.request_number }} を承認に提出しました。',
+        },
+        withdraw_invoice_request: {
+          label: '取り下げ',
+          confirmText: 'この請求書発行依頼を承認から取り下げますか？修正して再提出できます。',
+          successMessage: '請求書発行依頼 {{ record.request_number }} を取り下げました。',
+        },
+        cancel_invoice_request: {
+          label: '取消',
+          confirmText: 'この請求書発行依頼を取り消しますか？取り消した依頼は再開できません。',
+          successMessage: '請求書発行依頼 {{ record.request_number }} を取り消しました。',
+        },
+        finance_cancel_invoice_request: {
+          label: '依頼を取消',
+          successMessage: '請求書発行依頼 {{ record.request_number }} を取り消しました。',
+        },
+        complete_invoicing: {
+          label: '発行完了',
+          confirmText: '発行完了にしますか？この依頼で未発行の部分は締められます。',
+          successMessage: '依頼 {{ record.request_number }} の発行が完了しました。',
+        },
+        copy_order_lines: {
+          label: '受注明細からコピー',
+          description: '受注の各明細行について、品名・数量・単価を入力した税率で1行ずつ追加します。',
+          submitText: 'コピー',
+          successMessage: '受注の明細を請求書発行依頼 {{ record.request_number }} にコピーしました。',
+          params: {
+            tax_rate: {
+              label: '税率 %',
+              helpText: 'コピーするすべての行に適用されます。税率が異なる行は、コピー後に行ごとに変更してください。',
+            },
+          },
+          refusals: {
+            FORBIDDEN: {
+              message: 'この依頼の依頼者だけが明細をコピーできます。',
+            },
+            RECORD_NOT_FOUND: {
+              message: 'この請求書発行依頼はもう存在しません。',
+            },
+            VALIDATION_FAILED: {
+              message: '明細はコピーされませんでした。',
+              reasons: {
+                not_open: {
+                  message: 'この請求書発行依頼は提出済みのため、明細はロックされています。変更するには取り下げてください。',
+                },
+                no_order: {
+                  message: 'この請求書発行依頼には受注がありません。先に受注を選択するか、明細を入力してください。',
+                },
+                no_rate: {
+                  message: '税率を 0 から 100 の範囲で入力してください。',
+                },
+                no_order_lines: {
+                  message: 'この受注にはコピーできる明細がありません。',
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+    crm_invoice_request_line: {
+      label: '請求書発行依頼明細',
+      pluralLabel: '請求書発行依頼明細',
+      description: '請求書発行依頼の1行：品名、規格、数量、単価、税率',
+      fields: {
+        crm_invoice_request: {
+          label: '請求書発行依頼',
+        },
+        line_number: {
+          label: '行番号',
+        },
+        item_name: {
+          label: '品名',
+          help: '請求書の行に印字される名称。',
+        },
+        specification: {
+          label: '規格',
+        },
+        quantity: {
+          label: '数量',
+        },
+        unit_price: {
+          label: '税込単価',
+        },
+        tax_rate: {
+          label: '税率 %',
+          help: 'この行の増値税率。例：13、9、6、3。',
+        },
+        amount: {
+          label: '金額（税込）',
+          help: '数量 × 税込単価を1銭単位で丸めたもの。保存時に計算されます。',
+        },
+        tax: {
+          label: '税額',
+          help: '金額 ÷ (1 + 税率) × 税率を1銭単位で丸めたもの。保存時に計算されます。',
+        },
+      },
+      _sections: {
+        line: {
+          label: '明細',
+        },
+      },
+    },
     crm_sales_order: {
       // The rules this package adds to the order (hotcrm#2827).
       _validations: {
@@ -605,6 +939,12 @@ export const jaJP: TranslationData = {
         nav_billing_milestones: {
           label: '入金計画',
         },
+        nav_my_invoice_requests: {
+          label: '自分の請求書発行依頼',
+        },
+        nav_invoice_requests_to_approve: {
+          label: '自分の承認待ち',
+        },
         nav_help_o2c: {
           label: '受注から入金マニュアル',
         },
@@ -623,6 +963,11 @@ export const jaJP: TranslationData = {
         nav_invoices: { label: '請求書' },
         nav_payments: { label: '入金' },
         nav_billing_info: { label: '請求先情報' },
+        group_invoice_requests: { label: '請求書発行依頼' },
+        nav_invoice_requests_to_invoice: { label: '発行待ち' },
+        nav_invoice_requests: { label: 'すべての請求書発行依頼' },
+        nav_my_invoice_requests: { label: '自分の請求書発行依頼' },
+        nav_invoice_requests_to_approve: { label: '自分の承認待ち' },
         nav_billing_milestones: { label: '入金計画' },
         nav_overdue_billing_milestones: { label: '期日超過の入金計画' },
         nav_planned_this_month: { label: '今月の入金予定' },

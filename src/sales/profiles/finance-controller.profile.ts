@@ -1,5 +1,6 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
+import { INVOICE_REQUEST_FINANCE, INVOICE_REQUEST_READ } from './_invoice-request-grants';
 import { BILLING_INFO_VERIFIED_EDIT } from './_billing-info-grants';
 import { O2C_ACCOUNT_FIGURE_FIELDS } from './_o2c-figures';
 import { PSA_BILLED_ON_FIELDS, PSA_BILLING_FIELDS, PSA_COST_FIELDS } from './_psa-grants';
@@ -68,6 +69,10 @@ export const FinanceControllerProfile = {
     crm_payment:        { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
     // The account's billing info (hotcrm#3052, `_billing-info-grants.ts`). Edit, to tick Verified.
     crm_billing_info:   { allowCreate: false, allowRead: true, allowEdit: true,  allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
+    // The invoice request (hotcrm#3054, `_invoice-request-grants.ts`): read and
+    // edit, to cancel one To Invoice and complete its invoicing; lines read.
+    crm_invoice_request:   INVOICE_REQUEST_FINANCE,
+    crm_invoice_request_line: INVOICE_REQUEST_READ,
     sys_attachment:     { allowCreate: true,  allowRead: true, allowEdit: false, allowDelete: true,  viewAllRecords: false, modifyAllRecords: false },
     sys_comment:        { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  viewAllRecords: false, modifyAllRecords: false },
     sys_activity:       { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },

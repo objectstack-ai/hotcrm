@@ -229,11 +229,16 @@ describe('every refusal names a code the platform will echo (#1075)', () => {
     // accepting a quote priced over the large-deal line on a deal not approved
     // for it; 120 until hotcrm#2981 added the account-approval gate's two
     // refusals (Pending, Rejected) on each of four doors: accepting a quote,
-    // a new order, a new contract and a new delivery project.
+    // a new order, a new contract and a new delivery project; 128 until
+    // hotcrm#3054 added the invoice request's twelve: its row stamp's four
+    // (the module's shared factory, registered once more), the billing
+    // choice's two, the status guard's two (one `deny` for every step that is
+    // not the caller's, and the submit without a line), the account-approval
+    // gate's two and the line lock's two.
     // The number is hand-maintained on purpose: a new refusal has to be a
     // deliberate edit here, so a guard that quietly stopped being swept cannot
     // hide behind a count that follows it.
-    expect(sites).toHaveLength(128);
+    expect(sites).toHaveLength(140);
   });
 
   it('uses only members of the platform ErrorCode enum', () => {

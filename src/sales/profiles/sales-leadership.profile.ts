@@ -1,5 +1,6 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
+import { INVOICE_REQUEST_READ } from './_invoice-request-grants';
 import { O2C_FIGURE_FIELDS } from './_o2c-figures';
 import { privateOpportunityPolicy } from './_private-opportunity';
 import { PSA_READ_ALL_OBJECTS } from './_psa-grants';
@@ -75,6 +76,9 @@ export const SalesLeadershipProfile = {
     crm_payment:           READ_CHILD,
     // The account's billing info (hotcrm#3052, `_billing-info-grants.ts`).
     crm_billing_info:      READ_CHILD,
+    // The invoice request and its lines (hotcrm#3054), read.
+    crm_invoice_request:   INVOICE_REQUEST_READ,
+    crm_invoice_request_line: INVOICE_REQUEST_READ,
     crm_opportunity_line_item: READ_CHILD,
     crm_quote_line_item:   READ_CHILD,
     crm_sales_order_line:  READ_CHILD,

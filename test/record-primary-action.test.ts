@@ -54,6 +54,7 @@ const PRIMARY: Record<string, AnyRec> = {
   crm_timesheet: { pinned: ['submit_timesheet'] },
   crm_project: { pinned: ['prepare_billing'] },
   crm_billing_milestone: { pinned: ['record_payment'] },
+  crm_invoice_request: { pinned: ['submit_invoice_request', 'complete_invoicing'] },
 };
 
 /** The objects allowed more than one button at once, and why (see the header). */
@@ -79,7 +80,7 @@ const READER = { id: 'u1', positions: ['crm_finance_controller'] };
 
 const offered = (action: AnyRec, status: string): boolean => {
   const result = ExpressionEngine.evaluate<boolean>(action.visible, {
-    user: READER, record: { status, owner_id: READER.id }, permissions: ALL_GRANTS as never,
+    user: READER, record: { status, owner_id: READER.id, requested_by: READER.id }, permissions: ALL_GRANTS as never,
   });
   expect(result.ok, `${action.name}.visible did not evaluate: ${JSON.stringify(result)}`).toBe(true);
   return (result as AnyRec).value === true;
@@ -110,8 +111,8 @@ describe('each object declares its record header button', () => {
 describe('where the button follows the status, the header shows one at a time', () => {
   const chains = Object.entries(PRIMARY).filter(([name, arm]) => arm.pinned.length > 1 && !TWO_BUTTONS[name]);
 
-  it('the status-driven buttons are the quote, the order and the expense report', () => {
-    expect(chains.map(([name]) => name).sort()).toEqual(['crm_expense_report', 'crm_quote', 'crm_sales_order']);
+  it('the status-driven buttons are the quote, the order, the expense report and the invoice request', () => {
+    expect(chains.map(([name]) => name).sort()).toEqual(['crm_expense_report', 'crm_invoice_request', 'crm_quote', 'crm_sales_order']);
   });
 
   it.each(chains)('%s: no status offers two of its pinned actions, and each is offered on some status', (objectName, arm) => {

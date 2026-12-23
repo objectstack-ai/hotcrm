@@ -123,6 +123,15 @@ beforeAll(async () => {
     owner_id: rep.id, crm_project: project!.id, period_start: '2026-03-02', period_end: '2026-03-08', status: 'approved',
   }]);
   await verify.seed('crm_time_entry', [{ crm_timesheet: sheet!.id, entry_date: '2026-03-02', hours: 1, is_billable: true }]);
+  // An invoice request of the rep's (hotcrm#3054) on an order of the rep's
+  // account with one line, for Copy from Order Lines. The account is seeded:
+  // one the rep creates waits for account approval, which refuses an order.
+  const [requestAccount] = await verify.seed('crm_account', [{ name: 'Script Body Billing Co', type: 'customer', owner_id: rep.id }]);
+  const [requestOrder] = await verify.seed('crm_sales_order', [{
+    name: 'Script body request order', crm_account: requestAccount!.id, status: 'draft', owner_id: rep.id,
+  }]);
+  await verify.seed('crm_sales_order_line', [{ crm_sales_order: requestOrder!.id, product_title: 'Server', quantity: 2, unit_price: 1000, discount: 0 }]);
+  record.crm_invoice_request = await create('crm_invoice_request', { crm_sales_order: requestOrder!.id });
 }, 180_000);
 
 /** Who dispatches each action: the agent works the case and the articles, finance the expense report, a project director the project, the rep the rest. */
@@ -165,6 +174,8 @@ describe('every script action body executes under QuickJS', () => {
     // order and one approved billable hour; its business facts are
     // `test/psa-prepare-billing.test.ts`'s.
     'crm_project:prepare_billing': () => ({ through_date: '2026-03-08' }),
+    // Copy from Order Lines (hotcrm#3054): the one rate every copied line takes.
+    'crm_invoice_request:copy_order_lines': () => ({ tax_rate: 13 }),
     // The knowledge-article counters' writers (#601): both INSERT a
     // `crm_article_feedback` row keyed by the voter.
     'crm_knowledge_article:mark_article_helpful': () => ({}),

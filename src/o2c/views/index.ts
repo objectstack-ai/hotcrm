@@ -10,3 +10,4 @@ export { BillingInfoViews } from './billing_info.view';
 export { BillingMilestoneViews } from './billing_milestone.view';
 export { InvoiceViews } from './invoice.view';
 export { PaymentViews } from './payment.view';
+export { InvoiceRequestViews } from './invoice_request.view';

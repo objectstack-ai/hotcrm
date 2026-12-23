@@ -368,6 +368,266 @@ export const en: TranslationData = {
     },
     // The order's figures, added by this package through `objectExtensions`
     // (hotcrm#2560).
+    // The invoice request and its lines (hotcrm#3054).
+    crm_invoice_request: {
+      label: 'Invoice Request',
+      pluralLabel: 'Invoice Requests',
+      description: 'Sales asks finance to issue an invoice for an order or a contract, with its lines and the billing details',
+      fields: {
+        request_number: {
+          label: 'Request Number',
+        },
+        crm_account: {
+          label: 'Account',
+        },
+        crm_sales_order: {
+          label: 'Order',
+        },
+        crm_contract: {
+          label: 'Contract',
+        },
+        total_amount: {
+          label: 'Amount',
+          help: 'The lines\' amounts, tax included, summed.',
+        },
+        total_tax: {
+          label: 'Tax',
+          help: 'The lines\' tax, each rounded to the cent, summed.',
+        },
+        notes: {
+          label: 'Notes',
+          help: 'Anything finance should know when issuing the invoice.',
+        },
+        status: {
+          label: 'Status',
+          options: {
+            draft: 'Draft',
+            in_approval: 'In Approval',
+            to_invoice: 'To Invoice',
+            partly_invoiced: 'Partly Invoiced',
+            invoiced: 'Invoiced',
+            rejected: 'Rejected',
+            withdrawn: 'Withdrawn',
+            cancelled: 'Cancelled',
+          },
+        },
+        requested_by: {
+          label: 'Requested By',
+        },
+        approver: {
+          label: 'Approver',
+        },
+        submitted_at: {
+          label: 'Submitted At',
+        },
+        cancel_reason: {
+          label: 'Cancellation Reason',
+          help: 'Required when finance cancels a request that is To Invoice.',
+        },
+        invoicing_completed_at: {
+          label: 'Invoicing Completed At',
+        },
+        crm_billing_info: {
+          label: 'Billing Info',
+        },
+        billing_check: {
+          label: 'Billing Check',
+          help: 'Whether these details match the chosen Billing Info, and whether finance verified it.',
+          options: {
+            matches: 'Matches',
+            differs: 'Differs from Billing Info',
+            not_verified: 'Billing Info Not Verified',
+            differs_not_verified: 'Differs, and Not Verified',
+          },
+        },
+        billing_snapshot_at: {
+          label: 'Snapshot Taken',
+          help: 'When the request was submitted with these billing details.',
+        },
+        invoice_type: {
+          label: 'Invoice Type',
+          options: {
+            vat_special: 'VAT Special Invoice',
+            vat_ordinary: 'VAT Ordinary Invoice',
+          },
+        },
+        invoice_medium: {
+          label: 'Invoice Medium',
+          options: {
+            e_invoice: 'Fully Digital E-invoice',
+            paper: 'Paper',
+          },
+        },
+        invoice_title: {
+          label: 'Invoice Title',
+        },
+        tax_id: {
+          label: 'Taxpayer ID',
+        },
+        billing_address: {
+          label: 'Billing Address',
+        },
+        billing_phone: {
+          label: 'Billing Phone',
+        },
+        bank_name: {
+          label: 'Bank',
+        },
+        bank_account: {
+          label: 'Bank Account',
+        },
+        recipient_name: {
+          label: 'Recipient',
+        },
+        mailing_address: {
+          label: 'Mailing Address',
+        },
+        receiving_email: {
+          label: 'Receiving Email',
+        },
+      },
+      _views: {
+        all_invoice_requests: {
+          label: 'All Invoice Requests',
+        },
+        my_invoice_requests: {
+          label: 'My Invoice Requests',
+        },
+        invoice_requests_to_approve: {
+          label: 'Awaiting My Approval',
+        },
+        invoice_requests_to_invoice: {
+          label: 'To Invoice',
+        },
+      },
+      _sections: {
+        request: {
+          label: 'Request',
+        },
+        lines: {
+          label: 'Lines',
+        },
+        billing: {
+          label: 'Billing Details',
+        },
+        review: {
+          label: 'Approval',
+        },
+      },
+      _validations: {
+        invoice_request_order_or_contract: {
+          message: 'Choose the order or the contract this invoice is requested for.',
+        },
+        invoice_request_status_progression: {
+          message: 'This status change is not allowed. An invoice request moves Draft → In Approval → To Invoice → Partly Invoiced → Invoiced; a rejected or withdrawn request is corrected and submitted again, or cancelled; a request To Invoice may be cancelled by finance.',
+        },
+      },
+      _actions: {
+        submit_invoice_request: {
+          label: 'Submit',
+          successMessage: 'Invoice request {{ record.request_number }} submitted for approval.',
+        },
+        withdraw_invoice_request: {
+          label: 'Withdraw',
+          confirmText: 'Withdraw this invoice request from approval? You can correct it and submit it again.',
+          successMessage: 'Invoice request {{ record.request_number }} withdrawn.',
+        },
+        cancel_invoice_request: {
+          label: 'Cancel',
+          confirmText: 'Cancel this invoice request? A cancelled request cannot be reopened.',
+          successMessage: 'Invoice request {{ record.request_number }} cancelled.',
+        },
+        finance_cancel_invoice_request: {
+          label: 'Cancel Request',
+          successMessage: 'Invoice request {{ record.request_number }} cancelled.',
+        },
+        complete_invoicing: {
+          label: 'Invoicing Complete',
+          confirmText: 'Mark invoicing complete? What is not invoiced yet on this request is closed.',
+          successMessage: 'Invoicing of request {{ record.request_number }} is complete.',
+        },
+        copy_order_lines: {
+          label: 'Copy from Order Lines',
+          description: 'Add a line for each of the order\'s lines, with its item, quantity and unit price, at the tax rate you enter.',
+          submitText: 'Copy',
+          successMessage: 'The order\'s lines were copied onto invoice request {{ record.request_number }}.',
+          params: {
+            tax_rate: {
+              label: 'Tax Rate %',
+              helpText: 'Given to every copied line; change a line\'s rate afterwards if it differs.',
+            },
+          },
+          refusals: {
+            FORBIDDEN: {
+              message: 'Only the person who requested this invoice copies lines onto it.',
+            },
+            RECORD_NOT_FOUND: {
+              message: 'This invoice request no longer exists.',
+            },
+            VALIDATION_FAILED: {
+              message: 'No lines were copied.',
+              reasons: {
+                not_open: {
+                  message: 'This invoice request is submitted, so its lines are locked. Withdraw it to change them.',
+                },
+                no_order: {
+                  message: 'This invoice request names no order. Choose its order first, or type the lines.',
+                },
+                no_rate: {
+                  message: 'Enter the tax rate, from 0 to 100.',
+                },
+                no_order_lines: {
+                  message: 'The order has no lines to copy.',
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+    crm_invoice_request_line: {
+      label: 'Invoice Request Line',
+      pluralLabel: 'Invoice Request Lines',
+      description: 'One line of an invoice request: item, specification, quantity, unit price and tax rate',
+      fields: {
+        crm_invoice_request: {
+          label: 'Invoice Request',
+        },
+        line_number: {
+          label: 'Line #',
+        },
+        item_name: {
+          label: 'Item',
+          help: 'The name printed on the invoice line.',
+        },
+        specification: {
+          label: 'Specification',
+        },
+        quantity: {
+          label: 'Quantity',
+        },
+        unit_price: {
+          label: 'Unit Price (Tax Incl.)',
+        },
+        tax_rate: {
+          label: 'Tax Rate %',
+          help: 'The VAT rate of this line, for example 13, 9, 6 or 3.',
+        },
+        amount: {
+          label: 'Amount (Tax Incl.)',
+          help: 'Quantity × unit price, rounded to the cent. Computed when the line is saved.',
+        },
+        tax: {
+          label: 'Tax',
+          help: 'Amount ÷ (1 + tax rate) × tax rate, rounded to the cent. Computed when the line is saved.',
+        },
+      },
+      _sections: {
+        line: {
+          label: 'Line',
+        },
+      },
+    },
     crm_sales_order: {
       // The rules this package adds to the order (hotcrm#2827).
       _validations: {
@@ -500,6 +760,12 @@ export const en: TranslationData = {
         nav_billing_milestones: {
           label: 'Payment Plans',
         },
+        nav_my_invoice_requests: {
+          label: 'My Invoice Requests',
+        },
+        nav_invoice_requests_to_approve: {
+          label: 'Awaiting My Approval',
+        },
         nav_help_o2c: {
           label: 'Order to Cash Manual',
         },
@@ -518,6 +784,11 @@ export const en: TranslationData = {
         nav_invoices: { label: 'Invoices' },
         nav_payments: { label: 'Payments' },
         nav_billing_info: { label: 'Billing Info' },
+        group_invoice_requests: { label: 'Invoice Requests' },
+        nav_invoice_requests_to_invoice: { label: 'To Invoice' },
+        nav_invoice_requests: { label: 'All Invoice Requests' },
+        nav_my_invoice_requests: { label: 'My Invoice Requests' },
+        nav_invoice_requests_to_approve: { label: 'Awaiting My Approval' },
         nav_billing_milestones: { label: 'Payment Plans' },
         nav_overdue_billing_milestones: { label: 'Overdue Payment Plans' },
         nav_planned_this_month: { label: 'Planned This Month' },

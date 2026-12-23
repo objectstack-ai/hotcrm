@@ -21,7 +21,7 @@ import composedStack, { servedApp, type AnyRec } from './helpers/composed-stack'
  *     purple — the palette names closest to each app's `branding.primaryColor`.
  *
  *  2. **In the Sales app sidebar, objects next to each other differ** (#2733):
- *     the sidebar lists 14 objects — its own and the ones the revenue, o2c and
+ *     the sidebar lists 15 objects — its own and the ones the revenue, o2c and
  *     service modules contribute — and with eight colours some repeat, so a
  *     repeat is never adjacent; Lead, Account, Contact and Opportunity are four
  *     different colours; and no everyday object (tasks, opportunities) is red,
@@ -87,8 +87,8 @@ describe('the Sales app sidebar never puts two objects of one colour side by sid
 
   it('reads the sidebar with the module contributions folded in', () => {
     const distinct = new Set(ENTRIES.map((e) => e.object));
-    expect(distinct.size).toBe(14);
-    for (const contributed of ['crm_quote', 'crm_product', 'crm_price_book', 'crm_knowledge_article', 'crm_billing_milestone']) {
+    expect(distinct.size).toBe(15);
+    for (const contributed of ['crm_quote', 'crm_product', 'crm_price_book', 'crm_knowledge_article', 'crm_billing_milestone', 'crm_invoice_request']) {
       expect(distinct.has(contributed), contributed).toBe(true);
     }
   });
