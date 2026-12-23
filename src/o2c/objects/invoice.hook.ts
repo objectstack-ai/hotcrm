@@ -553,7 +553,11 @@ const invoiceRequestRegister: Hook = {
       input.crm_contract = refId(request.crm_contract) || null;
     }
     if (!judged || status !== 'issued') return;
-    const own = previous.status === 'issued' && refId(previous.crm_invoice_request) === requestId ? num(previous.amount) : 0;
+    // What this invoice already counts in the request's Registered: issued,
+    // or under red reversal (hotcrm#3059), so a reversal rejected back to
+    // Issued is judged against its own amount, not refused by it.
+    const REGISTERED = ['issued', 'red_reversal_in_progress', 'red_reversed'];
+    const own = REGISTERED.includes(String(previous.status ?? '')) && refId(previous.crm_invoice_request) === requestId ? num(previous.amount) : 0;
     const unregistered = cents(num(request.total_amount) - num(request.registered_amount) + own);
     const amount = cents(num(pick('amount')));
     if (amount <= unregistered) return;

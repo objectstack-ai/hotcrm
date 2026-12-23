@@ -155,7 +155,9 @@ const invoiceReversalInvoiceSync: Hook = {
     const inOrg = typeof org === 'string' && org ? { organization_id: org } : {};
     const invoice = await api.object('crm_invoice').findOne({ where: { id: invoiceId, ...inOrg }, fields: ['id', 'status'] });
     if (!invoice || String(invoice.status ?? '') !== from) return;
-    await api.object('crm_invoice').update({ id: invoiceId, status: to }, { where: { id: invoiceId, ...inOrg } });
+    // By id alone: the read above pinned the organization, and the by-id
+    // update path refuses any other predicate key.
+    await api.object('crm_invoice').update({ id: invoiceId, status: to }, { where: { id: invoiceId } });
   },
 };
 
