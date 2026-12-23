@@ -72,7 +72,7 @@ export const InvoiceRequest = ObjectSchema.create({
   // or completes its invoicing (objectstack#33250, as on the invoice).
   sharing: { controlledByParent: { writeRequiresMasterRead: true } },
   // The header draws one button: Submit. The other steps are in its ⋯ menu.
-  actionLayout: { record: { pinned: ['submit_invoice_request'] } },
+  actionLayout: { record: { pinned: ['submit_invoice_request', 'complete_invoicing'] } },
   nameField: 'request_number',
   highlightFields: ['crm_account', 'total_amount', 'status', 'billing_check', 'requested_by'],
 
@@ -134,6 +134,7 @@ export const InvoiceRequest = ObjectSchema.create({
       scale: 2,
       readonly: true,
       description: 'The lines\' amounts, tax included, summed.',
+      currencyConfig: { currencyMode: 'dynamic' },
       summaryOperations: {
         object: 'crm_invoice_request_line',
         field: 'amount',
@@ -148,6 +149,7 @@ export const InvoiceRequest = ObjectSchema.create({
       scale: 2,
       readonly: true,
       description: 'The lines\' tax, each rounded to the cent, summed.',
+      currencyConfig: { currencyMode: 'dynamic' },
       summaryOperations: {
         object: 'crm_invoice_request_line',
         field: 'tax',
