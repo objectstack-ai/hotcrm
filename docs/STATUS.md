@@ -19,7 +19,7 @@ loader registers:
 
 ```text
 HotCRM v7.1.0
-Data: 41 Objects  705 Fields
+Data: 41 Objects  708 Fields
 UI: 6 Apps  34 Views  2 Pages  7 Dashboards  10 Reports  66 Actions
 Logic: 56 Flows
 Security: 18 Positions  13 Permissions
