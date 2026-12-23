@@ -252,4 +252,30 @@ const invoiceNumberUnique: Hook = {
   },
 };
 
-export default [invoiceRowStamp, invoicePlanStepGuard, invoiceNumberUnique, invoiceFigures];
+/**
+ * Invoice Kind — the official combined name of the type and the medium
+ * (hotcrm#3052, SAT announcement 2024 No. 11), e.g. 「电子发票（增值税专用发票）」
+ * or 「增值税专用发票（纸质）」, written on every save that sets either. An
+ * invoice with no medium counts as paper (maintainer, 2026-12-23); one with no
+ * type has no kind. The labels are the select's options, so each locale reads
+ * its own (`../translations/`).
+ */
+const invoiceKind: Hook = {
+  name: 'invoice_kind',
+  object: 'crm_invoice',
+  events: ['beforeInsert', 'beforeUpdate'],
+  priority: 110,
+  description: 'Derive Invoice Kind, the official combined name, from Invoice Type and Invoice Medium (no medium counts as paper).',
+  handler: async (ctx: HookContext) => {
+    const { input } = ctx;
+    if (!input) return;
+    if (ctx.event === 'beforeUpdate' && !('invoice_type' in input) && !('invoice_medium' in input)) return;
+    const previous = (ctx.previous ?? {}) as Record<string, unknown>;
+    const pick = (key: string): unknown => (key in input ? input[key] : previous[key]);
+    const type = pick('invoice_type');
+    const medium = pick('invoice_medium') === 'e_invoice' ? 'e' : 'paper';
+    input.invoice_kind = type === 'vat_special' || type === 'vat_ordinary' ? `${medium}_${type}` : null;
+  },
+};
+
+export default [invoiceRowStamp, invoicePlanStepGuard, invoiceNumberUnique, invoiceFigures, invoiceKind];

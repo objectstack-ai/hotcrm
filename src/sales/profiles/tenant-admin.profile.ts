@@ -1,5 +1,6 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
+import { BILLING_INFO_VERIFIED_LOCKED } from './_billing-info-grants';
 import { O2C_ACCOUNT_FIGURE_FIELDS } from './_o2c-figures';
 import { SystemAdminProfile } from './system-admin.profile';
 
@@ -137,7 +138,7 @@ export const TenantAdminProfile = {
   // only (hotcrm#2820, ruling 1 A part 1, comment 7239879200). The project's
   // cost and the case's internal notes on `system_admin` are part 2, signed
   // for `system_admin` alone.
-  fields: { ...O2C_ACCOUNT_FIGURE_FIELDS },
+  fields: { ...O2C_ACCOUNT_FIGURE_FIELDS, ...BILLING_INFO_VERIFIED_LOCKED },
   systemPermissions: [
     'view_setup',
     // The one substitution this profile exists for: org-scoped member

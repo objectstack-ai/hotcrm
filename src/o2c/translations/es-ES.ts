@@ -167,6 +167,9 @@ export const esES: TranslationData = {
       description: 'Una factura que finanzas emitió a una cuenta, sobre su pedido o contrato',
       _validations: {
         invoice_due_not_before_issue: { message: 'La fecha de vencimiento ({{ record.due_date | date:iso }}) es anterior a la fecha de emisión ({{ record.issue_date | date:iso }}). Introduzca una fecha de vencimiento igual o posterior a la de emisión.' },
+        invoice_e_invoice_not_voided: { message: 'Una factura electrónica totalmente digital no se puede anular. Solicite una rectificación en rojo.' },
+        invoice_paper_void_in_issue_month: { message: 'Una factura en papel solo se puede anular en el mes en que se emitió ({{ record.issue_date | date:iso }}). Pasado ese mes, solicite una rectificación en rojo.' },
+        invoice_paper_void_copies_recovered: { message: 'Marque Todas las copias recuperadas para anular una factura en papel: todas las copias deben haberse recuperado del cliente.' },
       },
       fields: {
         invoice_number: {
@@ -184,6 +187,31 @@ export const esES: TranslationData = {
         },
         crm_account: {
           label: 'Cuenta',
+        },
+        invoice_type: {
+          label: 'Tipo de factura',
+          options: {
+            vat_special: 'Factura especial de IVA',
+            vat_ordinary: 'Factura ordinaria de IVA',
+          },
+        },
+        invoice_medium: {
+          label: 'Soporte de factura',
+          help: 'Una factura electrónica totalmente digital no se puede anular, solo rectificar en rojo. Una factura sin soporte cuenta como en papel.',
+          options: {
+            e_invoice: 'Factura electrónica totalmente digital',
+            paper: 'Papel',
+          },
+        },
+        invoice_kind: {
+          label: 'Clase de factura',
+          help: 'El nombre oficial del tipo y el soporte juntos; se rellena al guardar.',
+          options: {
+            e_vat_special: 'Factura electrónica (factura especial de IVA)',
+            e_vat_ordinary: 'Factura electrónica (factura ordinaria)',
+            paper_vat_special: 'Factura especial de IVA (papel)',
+            paper_vat_ordinary: 'Factura ordinaria de IVA (papel)',
+          },
         },
         issue_date: {
           label: 'Fecha de emisión',
@@ -213,6 +241,18 @@ export const esES: TranslationData = {
           label: 'Pagado de más',
           help: 'Lo pagado por encima del importe. La factura cuenta como pagada por completo; el exceso no se aplica a otras facturas.',
         },
+        void_reason: {
+          label: 'Motivo de anulación',
+          help: 'Obligatorio para anular una factura en papel.',
+        },
+        void_date: {
+          label: 'Fecha de anulación',
+          help: 'En el mes en que se emitió la factura. Pasado ese mes, una factura en papel solo se rectifica en rojo.',
+        },
+        copies_recovered: {
+          label: 'Todas las copias recuperadas',
+          help: 'Todas las copias de la factura en papel se han recuperado del cliente. Obligatorio para anular una factura en papel.',
+        },
         invoice_file: {
           label: 'Archivo de factura',
         },
@@ -241,8 +281,95 @@ export const esES: TranslationData = {
         basic: {
           label: 'Factura',
         },
+        void: {
+          label: 'Anulación',
+        },
         source: {
           label: 'Origen',
+        },
+      },
+    },
+    // The account's billing info (hotcrm#3052).
+    crm_billing_info: {
+      label: 'Datos de facturación',
+      pluralLabel: 'Datos de facturación',
+      description: 'Los datos con los que se emite una factura a una cuenta: razón social, identificación fiscal, banco y adónde se envía',
+      fields: {
+        invoice_title: {
+          label: 'Razón social',
+          help: 'El nombre del comprador tal como figura en la factura.',
+        },
+        crm_account: {
+          label: 'Cuenta',
+        },
+        tax_id: {
+          label: 'Identificación fiscal',
+          help: 'El código unificado de crédito social o número de identificación fiscal del comprador.',
+        },
+        billing_address: {
+          label: 'Dirección de facturación',
+        },
+        billing_phone: {
+          label: 'Teléfono de facturación',
+        },
+        bank_name: {
+          label: 'Banco',
+        },
+        bank_account: {
+          label: 'Cuenta bancaria',
+        },
+        default_invoice_type: {
+          label: 'Tipo de factura predeterminado',
+          options: {
+            vat_special: 'Factura especial de IVA',
+            vat_ordinary: 'Factura ordinaria de IVA',
+          },
+        },
+        default_invoice_medium: {
+          label: 'Soporte de factura predeterminado',
+          options: {
+            e_invoice: 'Factura electrónica totalmente digital',
+            paper: 'Papel',
+          },
+        },
+        recipient_name: {
+          label: 'Destinatario',
+        },
+        mailing_address: {
+          label: 'Dirección postal',
+          help: 'Adónde se envía una factura en papel.',
+        },
+        receiving_email: {
+          label: 'Correo de recepción',
+          help: 'Adónde se envía una factura electrónica.',
+        },
+        is_default: {
+          label: 'Predeterminado',
+          help: 'Los datos de facturación predeterminados de la cuenta. Marcar uno desmarca los demás; unos datos desactivados nunca son los predeterminados.',
+        },
+        disabled: {
+          label: 'Desactivado',
+          help: 'Se conserva como registro y no se ofrece al solicitar una factura.',
+        },
+        verified: {
+          label: 'Verificado',
+          help: 'Finanzas ha comprobado estos datos. Solo finanzas puede marcarlo.',
+        },
+      },
+      _views: {
+        all_billing_info: {
+          label: 'Todos los datos de facturación',
+        },
+      },
+      _sections: {
+        title: {
+          label: 'Razón social',
+        },
+        delivery: {
+          label: 'Envío',
+        },
+        status: {
+          label: 'Estado',
         },
       },
     },
