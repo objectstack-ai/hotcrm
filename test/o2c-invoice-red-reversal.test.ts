@@ -25,6 +25,12 @@ import { InvoiceRequestRedReversalFlow } from '../src/o2c/flows/invoice-request-
  * - **Nobody sets the two statuses by hand**, and an invoice In Progress is
  *   not voided; its number stays live until it is Red Reversed.
  *
+ * Runs the hooks `invoice_red_reversal_guard` (the two statuses),
+ * `invoice_reversal_open` (the request's stamps and its refusals) and
+ * `invoice_reversal_invoice_sync` (the invoice following its request), and
+ * the flows `invoice_request_red_reversal` (the button) and
+ * `invoice_reversal_approval` (the three levels).
+ *
  * Every person's write is a REST call as that person.
  */
 

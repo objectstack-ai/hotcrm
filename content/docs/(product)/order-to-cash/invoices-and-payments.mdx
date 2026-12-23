@@ -25,7 +25,7 @@ The **Accounts Receivable** position enters and imports them on every account. I
 | **Invoice Type** | **VAT Special Invoice** or **VAT Ordinary Invoice**. Required on a new invoice |
 | **Invoice Medium** | **Fully Digital E-invoice** or **Paper**. Required on a new invoice; an older invoice with none counts as paper |
 | **Invoice Kind** | The official name of the two together, filled in on save: **E-invoice (VAT Special Invoice)**, **E-invoice (Ordinary Invoice)**, **VAT Special Invoice (Paper)** or **VAT Ordinary Invoice (Paper)** |
-| **Status** | **Issued**, or **Cancelled** |
+| **Status** | **Issued**, **Cancelled**, **Red Reversal In Progress** or **Red Reversed** (see [Red reversal](#red-reversal)) |
 | **Void Reason**, **Void Date**, **All Copies Recovered** | Shown on a cancelled invoice: why and when a paper invoice was voided, and that every copy is back |
 | **Invoice File** | The invoice document, if you attach one |
 
@@ -39,7 +39,18 @@ The **Accounts Receivable** position enters and imports them on every account. I
 - **A paper invoice is voided only in the month it was issued.** The save that cancels it needs a **Void Reason**, a **Void Date** and **All Copies Recovered** ticked. A **Void Date** in a later month is refused: after that month a paper invoice is only red-reversed.
 - **An invoice saved before the type and medium existed** may stay without them, and counts as paper. One already cancelled keeps every later edit.
 
-**Checks on save.** A **Due Date** before the **Issue Date** is refused, and the message names both dates. An **Invoice Number** is issued once per account: a second **Issued** invoice with the same number on the same account is refused, naming the number and the account. The number of a **Cancelled** invoice may be issued again, and another account may use the same number. An imported row is checked the same way and fails with the same message.
+**Checks on save.** A **Due Date** before the **Issue Date** is refused, and the message names both dates. An **Invoice Number** is issued once per account: a second **Issued** invoice with the same number on the same account is refused, naming the number and the account. An invoice **Red Reversal In Progress** still holds its number. The number of a **Cancelled** or **Red Reversed** invoice may be issued again, and another account may use the same number. An imported row is checked the same way and fails with the same message.
+
+## Red reversal [#red-reversal]
+
+An issued invoice that was wrong, or whose goods came back, whose service stopped or that needs a sales allowance, is **red-reversed** — always the **whole invoice** (SAT announcement 2024 No. 11). There is no partial reversal and no separate negative invoice: a partial return or an allowance is a whole reversal followed by a new [invoice request](/docs/order-to-cash/invoice-requests) for the right amount.
+
+1. **Request Red Reversal** on an **Issued** invoice — sales on their own accounts' invoices, and finance on any. Choose the **Reason** (**Wrong Invoice**, **Goods Returned**, **Service Stopped**, **Sales Allowance**), add a **Description** and an **Attachment**. A **Red Reversal Request** is made and its approval starts at once; the invoice is **Red Reversal In Progress** and takes no second request. The account's approval status does not hold it back.
+2. **The same approval as an invoice request**: the requester's manager, that manager's own manager, then Accounts Receivable, with the same skipped levels. The buyer's confirmation is not waited for. **Rejected** or **Withdrawn**, the invoice is **Issued** again, and a new request may be made.
+3. **Approved**, finance starts the reversal in the tax platform. While it goes on, finance may record the red confirmation form on the invoice's **Red Reversal** section: its number, who initiated it and when, and its **Confirmation Status** — **Not Needed** when the buyer has neither confirmed the invoice's use nor booked it, otherwise the other party confirms; a form left unconfirmed for 72 hours is voided in the platform (**Expired, Voided**) and a new one is started.
+4. Once the red invoice is issued, finance clicks **Register Red Reversal** and gives the **Red Invoice Number**, the **Red Reversal Date**, the form's number, who initiated it and its **Confirmation Status**, which must be **Not Needed** or **Confirmed**. The invoice is **Red Reversed** and the request **Registered**.
+
+**What counts.** An invoice **Red Reversal In Progress** still counts as invoiced. A **Red Reversed** one no longer does: the order's, the contract's and the account's **Invoiced** drop by its amount and their **Uninvoiced** is restored, ready for a new invoice request. The invoice request it was registered against stays **Invoiced**: the new request is a new one. Nobody sets the two red-reversal statuses by hand, an invoice in progress is not voided, and a red-reversed invoice stays red-reversed. An invoice reversed at the source before it came to the CRM may be entered or imported as **Red Reversed**, with its red invoice.
 
 ## Billing Info [#billing-info]
 

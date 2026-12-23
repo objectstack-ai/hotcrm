@@ -27,7 +27,7 @@ description: 財務如何輸入和匯入發票與回款、到期日如何確定�
 | **Invoice Type** | **VAT Special Invoice** 或 **VAT Ordinary Invoice**。新登記的發票必填 |
 | **Invoice Medium** | **Fully Digital E-invoice** 或 **Paper**。新登記的發票必填；未填的舊發票按紙本發票處理 |
 | **Invoice Kind** | 兩者合起來的正式名稱，儲存時自動填寫：**E-invoice (VAT Special Invoice)**、**E-invoice (Ordinary Invoice)**、**VAT Special Invoice (Paper)** 或 **VAT Ordinary Invoice (Paper)** |
-| **Status** | **Issued** 或 **Cancelled** |
+| **Status** | **Issued**、**Cancelled**、**Red Reversal In Progress** 或 **Red Reversed**（見[紅沖](#red-reversal)） |
 | **Void Reason**、**Void Date**、**All Copies Recovered** | 作廢的發票上顯示：紙本發票為什麼、在哪天作廢，以及每一聯都已收回 |
 | **Invoice File** | 發票檔案（如已附上） |
 
@@ -41,7 +41,18 @@ description: 財務如何輸入和匯入發票與回款、到期日如何確定�
 - **紙本發票只能在開票當月作廢。** 作廢時須填寫 **Void Reason**、**Void Date**，並勾選 **All Copies Recovered**。**Void Date** 跨月會被拒絕：跨月後紙本發票只能紅沖。
 - **類型和介質上線之前儲存的發票**可以不填這兩項，按紙本發票處理。已經作廢的發票，之後的編輯不受影響。
 
-**儲存時的檢查。** **Due Date** 早於 **Issue Date** 會被拒絕，提示會寫明這兩個日期。同一客戶下，一個 **Invoice Number** 只開一次：再儲存一張相同號碼的 **Issued** 發票會被拒絕，並寫明號碼和客戶。**Cancelled** 發票的號碼可以重新開立，其他客戶也可以用相同的號碼。匯入的行按同樣的規則檢查，失敗時給出同樣的提示。
+**儲存時的檢查。** **Due Date** 早於 **Issue Date** 會被拒絕，提示會寫明這兩個日期。同一客戶下，一個 **Invoice Number** 只開一次：再儲存一張相同號碼的 **Issued** 發票會被拒絕，並寫明號碼和客戶。**Red Reversal In Progress** 的發票仍佔用它的號碼；**Cancelled**、**Red Reversed** 發票的號碼可以重新開立，其他客戶也可以用相同的號碼。匯入的行按同樣的規則檢查，失敗時給出同樣的提示。
+
+## 紅沖 [#red-reversal]
+
+已開具的發票開錯了、發生銷貨退回、服務中止或需要銷售折讓時，做**紅沖**——一律**整張紅沖**（國家稅務總局公告 2024 年第 11 號）。沒有部分紅沖，也不另建負數發票：部分退貨或折讓，就是整張紅沖後重新提一張金額正確的[開票申請](/docs/order-to-cash/invoice-requests)。
+
+1. 在 **Issued** 的發票上點 **Request Red Reversal**——業務可以對自己客戶的發票申請，財務可以對任何發票申請。選擇 **Reason**（**Wrong Invoice**、**Goods Returned**、**Service Stopped**、**Sales Allowance**），填寫 **Description**、上傳 **Attachment**。隨即產生一張 **Red Reversal Request** 並開始審批；發票變為 **Red Reversal In Progress**，不能重複申請。客戶的審批狀態不影響紅沖申請。
+2. **審批與開票申請相同**：申請人的直屬上級、直屬上級的上級、應收會計依次審批，跳級規則相同。不等對方確認。**Rejected** 或 **Withdrawn** 時，發票回到 **Issued**，可以重新申請。
+3. **審批通過**後，財務在稅務平台發起紅沖。過程中，財務可以在發票的 **Red Reversal** 區記錄紅字確認單：編號、發起方和發起時間，以及 **Confirmation Status**——購買方未做用途確認、也未入帳的為 **Not Needed**，否則需對方確認；確認單 72 小時未確認，平台自動作廢（**Expired, Voided**），需重新發起。
+4. 紅字發票開出後，財務點 **Register Red Reversal**，填寫 **Red Invoice Number**、**Red Reversal Date**、確認單編號、發起方和 **Confirmation Status**，確認狀態須為 **Not Needed** 或 **Confirmed**。發票變為 **Red Reversed**，紅沖申請變為 **Registered**。
+
+**怎麼計數。** **Red Reversal In Progress** 的發票仍計入 **Invoiced**。**Red Reversed** 的不再計入：訂單、合約和客戶的 **Invoiced** 減去它的金額，**Uninvoiced** 恢復，可以重新提開票申請。它所登記的那張開票申請保持 **Invoiced**：重新申請是一張新的申請。兩個紅沖狀態都不能手動設定；紅沖中的發票不能作廢；已紅沖的發票不再改變狀態。在進入 CRM 之前已在源頭紅沖的發票，可以連同紅字發票直接輸入或匯入為 **Red Reversed**。
 
 ## Billing Info [#billing-info]
 
