@@ -18,6 +18,7 @@ export const InvoiceReversalViews = defineView({
     type: 'grid',
     name: 'all_invoice_reversals',
     label: 'All Red Reversal Requests',
+    userActions: { editInline: true },
     data: { provider: 'object', object: 'crm_invoice_reversal' },
     columns: [
       { field: 'reversal_number', width: 130, link: true, pinned: 'left' },

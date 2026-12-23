@@ -32,7 +32,7 @@ type Flow = Automation.Flow;
  *  - it is not Issued: Cancelled or Red Reversed (`refuse_not_issued`).
  */
 
-const STATUS_IS = (value: string) => `vars.invoiceRecord != null && has(vars.invoiceRecord.status) && vars.invoiceRecord.status == "${value}"`;
+const STATUS_IS = (value: string) => `has(vars.invoiceRecord) && vars.invoiceRecord != null && has(vars.invoiceRecord.status) && vars.invoiceRecord.status == "${value}"`;
 
 export const InvoiceRequestRedReversalFlow: Flow = {
   name: 'invoice_request_red_reversal',
