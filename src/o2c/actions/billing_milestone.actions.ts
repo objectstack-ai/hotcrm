@@ -67,7 +67,7 @@ export const RequestInvoiceAction: Action = {
   description: "Create a draft invoice request for this step's planned amount, with its account, order and contract, at the tax rate you enter.",
   submitText: 'Request Invoice',
   params: [
-    { name: 'taxRate', label: 'Tax Rate %', type: 'number', required: true, helpText: 'The VAT rate of the invoice line, for example 13, 9, 6 or 3. You can change it on the request.' },
+    { name: 'taxRate', field: 'tax_rate', objectOverride: 'crm_invoice_request_line', label: 'Tax Rate %', required: true, helpText: 'The VAT rate of the invoice line, for example 13, 9, 6 or 3. You can change it on the request.' },
   ],
   locations: ['record_page'],
   visible: P`current_user.can("crm_invoice_request", "create")`,

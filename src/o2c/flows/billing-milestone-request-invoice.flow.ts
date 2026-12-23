@@ -52,8 +52,8 @@ type Flow = Automation.Flow;
  * the line's 300 (a step's name is at most 120).
  */
 
-const HAS_ORDER = 'has(vars.stepRecord.crm_sales_order) && vars.stepRecord.crm_sales_order != null && vars.stepRecord.crm_sales_order != ""';
-const RATE_OK = 'has(vars.taxRate) && vars.taxRate != null && double(vars.taxRate) >= 0.0 && double(vars.taxRate) <= 100.0';
+const HAS_ORDER = 'has(vars.stepRecord) && vars.stepRecord != null && has(vars.stepRecord.crm_sales_order)'
+  + ' && vars.stepRecord.crm_sales_order != null && vars.stepRecord.crm_sales_order != ""';
 
 export const BillingMilestoneRequestInvoiceFlow: Flow = {
   name: 'billing_milestone_request_invoice',
@@ -66,7 +66,11 @@ export const BillingMilestoneRequestInvoiceFlow: Flow = {
     // The console's flow-action door seeds `recordId`; `taxRate` is the
     // action's param.
     { name: 'recordId', type: 'text', isInput: true, isOutput: false },
-    { name: 'taxRate', type: 'number', isInput: true, isOutput: false },
+    // A caller that sends no rate binds -1, which `judge_rate` refuses.
+    { name: 'taxRate', type: 'number', isInput: true, isOutput: false, defaultValue: -1 },
+    // `judge_rate`'s verdict: the edges branch on this boolean, never on the
+    // number itself.
+    { name: 'rateOk', type: 'boolean', isInput: false, isOutput: false, defaultValue: false },
     { name: 'sourceName', type: 'text', isInput: false, isOutput: false, defaultValue: '' },
     // What the button opens: `onSuccess.navigate` reads `result.output.requestId`.
     { name: 'requestId', type: 'text', isInput: false, isOutput: true },
@@ -84,6 +88,10 @@ export const BillingMilestoneRequestInvoiceFlow: Flow = {
     {
       id: 'refuse_missing', type: 'end', label: 'Step Not Found',
       config: { outcome: 'refused', message: 'This payment plan step no longer exists, or you cannot open it. No invoice was requested.' },
+    },
+    {
+      id: 'judge_rate', type: 'assignment', label: 'Judge the Tax Rate',
+      config: { assignments: { rateOk: cel`taxRate != null && double(taxRate) >= 0.0 && double(taxRate) <= 100.0` } },
     },
     { id: 'check_rate', type: 'decision', label: 'Tax Rate Valid?' },
     {
@@ -152,10 +160,11 @@ export const BillingMilestoneRequestInvoiceFlow: Flow = {
     { id: 'e2', source: 'get_step', target: 'check_step', type: 'default' },
     // `get_step` binds `stepRecord` on every path (the row or `null`).
     { id: 'e3', source: 'check_step', target: 'refuse_missing', type: 'conditional', condition: P`vars.stepRecord == null`, label: 'Not found' },
-    { id: 'e4', source: 'check_step', target: 'check_rate', type: 'conditional', condition: P`vars.stepRecord != null`, label: 'Found' },
-    { id: 'e5', source: 'check_rate', target: 'refuse_rate', type: 'conditional', condition: expression(`!(${RATE_OK})`, 'cel'), label: 'Not valid' },
-    { id: 'e6', source: 'check_rate', target: 'get_order', type: 'conditional', condition: expression(`(${RATE_OK}) && (${HAS_ORDER})`, 'cel'), label: 'Valid, with an order' },
-    { id: 'e7', source: 'check_rate', target: 'get_contract', type: 'conditional', condition: expression(`(${RATE_OK}) && !(${HAS_ORDER})`, 'cel'), label: 'Valid, no order' },
+    { id: 'e4', source: 'check_step', target: 'judge_rate', type: 'conditional', condition: P`vars.stepRecord != null`, label: 'Found' },
+    { id: 'e4b', source: 'judge_rate', target: 'check_rate', type: 'default' },
+    { id: 'e5', source: 'check_rate', target: 'refuse_rate', type: 'conditional', condition: P`vars.rateOk != true`, label: 'Not valid' },
+    { id: 'e6', source: 'check_rate', target: 'get_order', type: 'conditional', condition: expression(`vars.rateOk == true && (${HAS_ORDER})`, 'cel'), label: 'Valid, with an order' },
+    { id: 'e7', source: 'check_rate', target: 'get_contract', type: 'conditional', condition: expression(`vars.rateOk == true && !(${HAS_ORDER})`, 'cel'), label: 'Valid, no order' },
     { id: 'e8', source: 'get_order', target: 'name_from_order', type: 'default' },
     { id: 'e9', source: 'get_contract', target: 'name_from_contract', type: 'default' },
     { id: 'e10', source: 'name_from_order', target: 'create_request', type: 'default' },
