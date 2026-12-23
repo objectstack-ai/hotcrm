@@ -177,6 +177,19 @@ export const esES: TranslationData = {
       // Record Payment on a payment plan step (hotcrm#2947).
       _actions: {
         record_payment: { label: 'Registrar cobro' },
+        // Request Invoice on a payment plan step (hotcrm#3056).
+        request_invoice: {
+          label: 'Solicitar factura',
+          description: 'Crea un borrador de solicitud de factura por el importe planificado de este paso, con su cliente, pedido y contrato, al tipo de IVA que indiques.',
+          submitText: 'Solicitar factura',
+          successMessage: 'Solicitud de factura {{ result.output.requestNumber }} creada como borrador. Revísala y envíala.',
+          params: {
+            taxRate: {
+              label: 'Tipo de IVA %',
+              helpText: 'El tipo de IVA de la línea de factura, por ejemplo 13, 9, 6 o 3. Puedes cambiarlo en la solicitud.',
+            },
+          },
+        },
       },
       label: 'Plan de cobro',
       pluralLabel: 'Planes de cobro',
@@ -951,6 +964,17 @@ export const esES: TranslationData = {
   // Record Payment's screens (hotcrm#2947); the step names are in
   // `./flow-steps.ts`.
   flows: {
+    // Request Invoice's refusals and the line's item name (hotcrm#3056); the
+    // item is stored text, picked in the organization's language.
+    billing_milestone_request_invoice: {
+      refusals: {
+        refuse_missing: { message: 'Este paso del plan de cobro ya no existe o no puedes abrirlo. No se solicitó ninguna factura.' },
+        refuse_rate: { message: 'Indica el tipo de IVA, de 0 a 100. No se solicitó ninguna factura.' },
+      },
+      records: {
+        create_line: { fields: { item_name: '{{ sourceName | truncate:170 }} – {{ stepRecord.name }}' } },
+      },
+    },
     billing_milestone_record_payment: {
       refusals: {
         refuse_missing: { message: 'Este hito del plan de cobro ya no existe o no puedes abrirlo. No se registró ningún cobro.' },

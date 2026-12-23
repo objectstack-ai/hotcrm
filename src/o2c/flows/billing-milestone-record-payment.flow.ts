@@ -28,9 +28,9 @@ type Flow = Automation.Flow;
  * ## Invoices stay out (hotcrm#2803, hotcrm#2806)
  *
  * The payment names no invoice: invoices and payments run in parallel, and
- * the plan step carries no Invoiced figure. There is deliberately no
- * "Create Invoice" beside this button: it would read as tying the invoice to
- * the step.
+ * the plan step carries no Invoiced figure. The step's Request Invoice
+ * (hotcrm#3056, `billing-milestone-request-invoice.flow.ts`) copies the step
+ * into an invoice request and ties nothing to the step either.
  *
  * ## Shape
  *

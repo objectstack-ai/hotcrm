@@ -177,6 +177,19 @@ export const jaJP: TranslationData = {
       // Record Payment on a payment plan step (hotcrm#2947).
       _actions: {
         record_payment: { label: '入金を登録' },
+        // Request Invoice on a payment plan step (hotcrm#3056).
+        request_invoice: {
+          label: '請求書発行を依頼',
+          description: 'このステップの予定金額で請求書発行依頼の下書きを作成します。取引先・注文・契約を引き継ぎ、税率は入力した値を使います。',
+          submitText: '依頼を作成',
+          successMessage: '請求書発行依頼 {{ result.output.requestNumber }} を下書きとして作成しました。内容を確認して提出してください。',
+          params: {
+            taxRate: {
+              label: '税率 %',
+              helpText: '請求明細の付加価値税率（例：13、9、6、3）。作成後に依頼上で変更できます。',
+            },
+          },
+        },
       },
       label: '入金計画',
       pluralLabel: '入金計画',
@@ -951,6 +964,17 @@ export const jaJP: TranslationData = {
   // Record Payment's screens (hotcrm#2947); the step names are in
   // `./flow-steps.ts`.
   flows: {
+    // Request Invoice's refusals and the line's item name (hotcrm#3056); the
+    // item is stored text, picked in the organization's language.
+    billing_milestone_request_invoice: {
+      refusals: {
+        refuse_missing: { message: 'この入金計画のステップは存在しないか、開く権限がありません。請求書発行は依頼されませんでした。' },
+        refuse_rate: { message: '税率を 0〜100 で入力してください。請求書発行は依頼されませんでした。' },
+      },
+      records: {
+        create_line: { fields: { item_name: '{{ sourceName | truncate:170 }} {{ stepRecord.name }}' } },
+      },
+    },
     billing_milestone_record_payment: {
       refusals: {
         refuse_missing: { message: 'この入金計画のステップは存在しないか、開く権限がありません。入金は登録されませんでした。' },

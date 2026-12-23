@@ -5,8 +5,8 @@ import { defineStack, type ObjectStackDefinition, type ObjectStackDefinitionInpu
 import { O2cApp } from './apps/index.js';
 import { CrmO2cManual } from './books/index.js';
 import { ContractAccountExtensions, SalesOrderExtensions } from './extensions/index.js';
-import { CancelInvoiceRequestAction, CompleteInvoicingAction, CopyOrderLinesAction, FinanceCancelInvoiceRequestAction, RecordPaymentAction, SubmitInvoiceRequestAction, WithdrawInvoiceRequestAction } from './actions/index.js';
-import { BillingMilestoneRecordPaymentFlow, SalesOrderAmountPlanStepFlow, SalesOrderCancelledPlanTrimFlow, SalesOrderConfirmedPlanStepFlow, SalesOrderContractFillFlow } from './flows/index.js';
+import { CancelInvoiceRequestAction, RequestInvoiceAction, CompleteInvoicingAction, CopyOrderLinesAction, FinanceCancelInvoiceRequestAction, RecordPaymentAction, SubmitInvoiceRequestAction, WithdrawInvoiceRequestAction } from './actions/index.js';
+import { BillingMilestoneRecordPaymentFlow, BillingMilestoneRequestInvoiceFlow, SalesOrderAmountPlanStepFlow, SalesOrderCancelledPlanTrimFlow, SalesOrderConfirmedPlanStepFlow, SalesOrderContractFillFlow } from './flows/index.js';
 import { InvoiceImportMapping, PaymentImportMapping } from './mappings/index.js';
 import { BillingInfo, BillingMilestone, Invoice, InvoiceRequest, InvoiceRequestLine, Payment } from './objects/index.js';
 import { billingInfoHook, billingMilestoneHook, invoiceHook, invoiceRequestHook, invoiceRequestLineHook, paymentHook } from './objects/hooks.js';
@@ -33,7 +33,7 @@ export const o2cHooks = [billingInfoHook, billingMilestoneHook, invoiceHook, pay
  * own note. The last is the screen flow Record Payment opens on a payment
  * plan step (hotcrm#2947), on this module's own `crm_billing_milestone`.
  */
-export const o2cFlows = [SalesOrderContractFillFlow, SalesOrderConfirmedPlanStepFlow, SalesOrderAmountPlanStepFlow, SalesOrderCancelledPlanTrimFlow, BillingMilestoneRecordPaymentFlow];
+export const o2cFlows = [SalesOrderContractFillFlow, SalesOrderConfirmedPlanStepFlow, SalesOrderAmountPlanStepFlow, SalesOrderCancelledPlanTrimFlow, BillingMilestoneRecordPaymentFlow, BillingMilestoneRequestInvoiceFlow];
 
 /**
  * `app.objectstack.hotcrm.o2c` — the ORDER TO CASH module (「订单与回款」) of
@@ -148,6 +148,7 @@ export const createHotCrmO2cStack = (
   // request's steps and Copy from Order Lines (hotcrm#3054).
   actions: [
     RecordPaymentAction,
+    RequestInvoiceAction,
     SubmitInvoiceRequestAction,
     WithdrawInvoiceRequestAction,
     CancelInvoiceRequestAction,
