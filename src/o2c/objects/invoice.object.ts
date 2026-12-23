@@ -410,7 +410,7 @@ export const Invoice = ObjectSchema.create({
       condition: P`has(record.status) && record.status == "cancelled"
         && (!has(record.invoice_medium) || isBlank(record.invoice_medium) || record.invoice_medium == "paper")
         && (previous == null || !has(previous.status) || previous.status != "cancelled")
-        && has(record.void_date) && !isBlank(record.void_date) && has(record.issue_date) && !isBlank(record.issue_date)
+        && has(record.void_date) && record.void_date != null && !isBlank(record.void_date) && has(record.issue_date) && record.issue_date != null && !isBlank(record.issue_date)
         && isoDate(date(record.void_date)).substring(0, 7) != isoDate(date(record.issue_date)).substring(0, 7)`,
     },
     {
