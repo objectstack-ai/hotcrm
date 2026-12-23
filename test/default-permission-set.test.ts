@@ -65,6 +65,9 @@ describe('the default permission set', () => {
       // and the hidden halves they are summed from.
       'crm_account.unpaid_amount':           { readable: false, editable: false },
       'crm_account.uninvoiced_amount':       { readable: false, editable: false },
+      // Their overage (hotcrm#3053), read from the two: the same audience.
+      'crm_account.over_received_amount':    { readable: false, editable: false },
+      'crm_account.over_invoiced_amount':    { readable: false, editable: false },
       'crm_account.unpaid_on_orders':        { readable: false, editable: false },
       'crm_account.unpaid_on_contracts':     { readable: false, editable: false },
       'crm_account.uninvoiced_on_orders':    { readable: false, editable: false },

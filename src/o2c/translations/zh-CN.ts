@@ -780,8 +780,8 @@ export const zhCN: TranslationData = {
     crm_sales_order: {
       // The rules this package adds to the order (hotcrm#2827).
       _validations: {
-        reconfirm_total_below_received: { message: '本订单的总金额低于已回款金额（已回款）。请先处理多收的款项或发票，再确认订单。' },
-        reconfirm_total_below_invoiced: { message: '本订单的总金额低于已开票金额（已开票）。请先作废或更正发票，再确认订单。' },
+        reconfirm_total_below_received: { message: '本订单的总金额（{{ record.total_price | number:2 }}）低于已回款金额（{{ record.received_amount | number:2 }}）。请先处理多收的款项，或把总金额设为不低于该金额，再确认订单。' },
+        reconfirm_total_below_invoiced: { message: '本订单的总金额（{{ record.total_price | number:2 }}）低于已开票金额（{{ record.invoiced_amount | number:2 }}）。请先作废或更正发票，或把总金额设为不低于该金额，再确认订单。' },
       },
       fields: {
         planned_amount: {
@@ -798,11 +798,19 @@ export const zhCN: TranslationData = {
         },
         unpaid_amount: {
           label: '未回款',
-          help: '总金额（已取消的订单为 0）减去已回款，不低于 0。',
+          help: '总金额减去已回款。低于 0 表示回款超过了金额，「多收」显示多收了多少。已取消的订单为 0。',
         },
         uninvoiced_amount: {
           label: '未开票',
-          help: '总金额（已取消的订单为 0）减去已开票（已开具的发票），不低于 0。',
+          help: '总金额减去已开票（已开具的发票）。低于 0 表示开票超过了金额，「多开」显示多开了多少。已取消的订单为 0。',
+        },
+        over_received_amount: {
+          label: '多收',
+          help: '回款超过金额的部分：未回款低于 0 时显示，否则为空。',
+        },
+        over_invoiced_amount: {
+          label: '多开',
+          help: '开票超过金额的部分：未开票低于 0 时显示，否则为空。',
         },
         plan_differs: {
           label: '回款计划与订单金额不符',
@@ -813,6 +821,11 @@ export const zhCN: TranslationData = {
     // The contract's and the account's receivables figures, added by this
     // package through `objectExtensions` (#2416).
     crm_contract: {
+      // The rules this package adds to the contract (hotcrm#3053).
+      _validations: {
+        contract_value_below_received: { message: '多订单合同的合同金额不能低于该合同下已回款的金额（{{ record.received_amount | number:2 }}）。请先处理多收的款项，或把合同金额设为不低于该金额。' },
+        contract_value_below_invoiced: { message: '多订单合同的合同金额不能低于该合同下已开票的金额（{{ record.invoiced_amount | number:2 }}）。请先作废或更正发票，或把合同金额设为不低于该金额。' },
+      },
       fields: {
         planned_amount: {
           label: '计划回款',
@@ -828,11 +841,19 @@ export const zhCN: TranslationData = {
         },
         unpaid_amount: {
           label: '未回款',
-          help: '合同有订单时为订单金额，没有订单时为合同金额，减去已回款，不低于 0。',
+          help: '合同有订单时为订单金额，没有订单时为合同金额，减去已回款。低于 0 表示回款超过了金额，「多收」显示多收了多少。',
         },
         uninvoiced_amount: {
           label: '未开票',
-          help: '合同有订单时为订单金额，没有订单时为合同金额，减去已开票（已开具的发票），不低于 0。',
+          help: '合同有订单时为订单金额，没有订单时为合同金额，减去已开票（已开具的发票）。低于 0 表示开票超过了金额，「多开」显示多开了多少。',
+        },
+        over_received_amount: {
+          label: '多收',
+          help: '回款超过金额的部分：未回款低于 0 时显示，否则为空。',
+        },
+        over_invoiced_amount: {
+          label: '多开',
+          help: '开票超过金额的部分：未开票低于 0 时显示，否则为空。',
         },
         order_count: {
           label: '订单数',
@@ -851,11 +872,19 @@ export const zhCN: TranslationData = {
         },
         unpaid_amount: {
           label: '未回款',
-          help: '客户已确认和已完成的订单，以及没有订单的已签合同，各自还未收回的金额（各自金额减已回款，不低于 0）之和。',
+          help: '客户已确认和已完成的订单，以及没有订单的已签合同，各自还未收回的金额（各自金额减已回款）之和。多收的单子按负数计入，抵减其他单子；合计低于 0 时，「多收」显示多收了多少。',
         },
         uninvoiced_amount: {
           label: '未开票',
-          help: '客户已确认和已完成的订单，以及没有订单的已签合同，各自还未开票的金额（各自金额减已开具发票，不低于 0）之和。',
+          help: '客户已确认和已完成的订单，以及没有订单的已签合同，各自还未开票的金额（各自金额减已开具发票）之和。多开的单子按负数计入，抵减其他单子；合计低于 0 时，「多开」显示多开了多少。',
+        },
+        over_received_amount: {
+          label: '多收',
+          help: '回款超过金额的部分：未回款低于 0 时显示，否则为空。',
+        },
+        over_invoiced_amount: {
+          label: '多开',
+          help: '开票超过金额的部分：未开票低于 0 时显示，否则为空。',
         },
         unpaid_on_orders: {
           label: '订单未回款',

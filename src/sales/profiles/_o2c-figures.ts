@@ -42,6 +42,10 @@ export const O2C_CONTRACT_FIGURE_FIELDS = {
   'crm_contract.received_amount':    READ,
   'crm_contract.unpaid_amount':      READ,
   'crm_contract.uninvoiced_amount':  READ,
+  // Their overage, shown beside each when it is below 0 (hotcrm#3053): the
+  // same audience as the figure it is read from.
+  'crm_contract.over_received_amount': READ,
+  'crm_contract.over_invoiced_amount': READ,
 };
 
 // Each half sums orders or contracts, which a set reading the account's
@@ -58,6 +62,9 @@ export const O2C_ACCOUNT_FIGURE_FIELDS = {
   'crm_account.received_amount':         READ,
   'crm_account.unpaid_amount':           READ,
   'crm_account.uninvoiced_amount':       READ,
+  // Their overage (hotcrm#3053), read from the two figures: the same audience.
+  'crm_account.over_received_amount':    READ,
+  'crm_account.over_invoiced_amount':    READ,
   'crm_account.unpaid_on_orders':        HALF,
   'crm_account.unpaid_on_contracts':     HALF,
   'crm_account.uninvoiced_on_orders':    HALF,
