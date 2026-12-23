@@ -102,7 +102,17 @@ export const createHotCrmO2cStack = (
         priority: 50,
         items: [
           { id: 'nav_billing_milestones', type: 'object', objectName: 'crm_billing_milestone', label: 'Payment Plans', icon: 'flag' },
-          // The rep's invoice requests and the manager's approvals (hotcrm#3054).
+        ],
+      },
+      {
+        // The rep's invoice requests and the manager's approvals (hotcrm#3054)
+        // go under My Work, not beside Payment Plans: both objects are this
+        // module's green, and the Sales sidebar never sets two objects of one
+        // colour side by side (`test/object-colours.test.ts`, #2733).
+        app: 'crm_enterprise',
+        group: 'group_work',
+        priority: 50,
+        items: [
           { id: 'nav_my_invoice_requests', type: 'object', objectName: 'crm_invoice_request', viewName: 'my_invoice_requests', label: 'My Invoice Requests', icon: 'file-text' },
           { id: 'nav_invoice_requests_to_approve', type: 'object', objectName: 'crm_invoice_request', viewName: 'invoice_requests_to_approve', label: 'Awaiting My Approval', icon: 'clipboard-check' },
         ],
