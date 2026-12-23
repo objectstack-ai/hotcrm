@@ -60,22 +60,33 @@ invoices and payments.
   same number. A payment's **Amount** must be more than 0. An imported row is
   checked the same way and fails with the same message.
 - **Unpaid and Uninvoiced.** On an order, **Unpaid** is the order's amount
-  minus **Received**, and **Uninvoiced** its amount minus **Invoiced**, never
-  below zero; on a contract they read the same from its **Order Amount** (its
-  **Confirmed** and **Completed** orders) when it has such an order, else from
-  its **Contract Value**. A payment above
-  what is owed is accepted, typed or imported, and Unpaid stops at zero. The
-  account's two figures add up each order's and contract's own: see the
-  collection plan guide.
+  minus **Received**, and **Uninvoiced** its amount minus **Invoiced**; on a
+  contract they read the same from its **Order Amount** (its **Confirmed** and
+  **Completed** orders) when it has such an order, else from its **Contract
+  Value**. A payment or an invoice above what is owed is accepted, typed or
+  imported, and the figure goes below zero: **Over-received** and
+  **Over-invoiced** then show beside it by how much. A **Cancelled** order
+  reads zero in both, whatever was received or invoiced on it. The account's
+  two figures add up each order's and contract's own, a negative one
+  included, so an over-invoiced or overpaid deal offsets what the others
+  still owe: see the collection plan guide.
 - **Confirming never takes an order below its figures.** A **Draft** order
   whose **Total Price** is below its **Received** or its **Invoiced** cannot be
   confirmed, whether it was sent back to **Draft** or is confirmed for the
   first time with a payment or an invoice already recorded against it: the
-  refusal says which figure is above the total. Deal with the overpayment or
-  the invoices first (cancel or correct an invoice, or raise the total), then
-  confirm. Only the move from **Draft** to **Confirmed** is checked, a first
-  confirm included: an order with nothing invoiced or received passes. Edits
-  of an order already confirmed are not checked.
+  refusal names the total and the figure above it, with both amounts. Deal
+  with the overpayment or the invoices first (cancel or correct an invoice, or
+  raise the total), then confirm. Only the move from **Draft** to
+  **Confirmed** is checked, a first confirm included: an order with nothing
+  invoiced or received passes. Edits of an order already confirmed are not
+  checked.
+- **A multi-order contract's value never goes below its figures either.**
+  **Change** on an activated multi-order contract, or an edit of a draft one,
+  that would set its **Contract Value** below its **Invoiced** or its
+  **Received** is refused, naming the amount. A value equal to the figure is
+  accepted, and an edit that leaves the value alone always saves. An order
+  contract follows its order, which the check above covers; an **Other**
+  contract is not checked.
 - **Overdue** is a payment plan's, not an invoice's. **Follow-up → Overdue
   Payment Plans** in the **Order to Cash** app lists the payment plans whose
   **Planned Date** is before today and that still have an **Open** amount.
