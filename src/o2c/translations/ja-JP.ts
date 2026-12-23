@@ -319,8 +319,8 @@ export const jaJP: TranslationData = {
     crm_sales_order: {
       // The rules this package adds to the order (hotcrm#2827).
       _validations: {
-        reconfirm_total_below_received: { message: 'この受注の合計金額が、すでに入金された額（入金済）を下回っています。過入金または請求書を先に処理してから確定してください。' },
-        reconfirm_total_below_invoiced: { message: 'この受注の合計金額が、すでに請求された額（請求済）を下回っています。請求書を先に取消または修正してから確定してください。' },
+        reconfirm_total_below_received: { message: 'この受注の合計金額（{{ record.total_price | number:2 }}）が、すでに入金された額（{{ record.received_amount | number:2 }}）を下回っています。過入金を先に処理するか、合計金額をその額以上にしてから確定してください。' },
+        reconfirm_total_below_invoiced: { message: 'この受注の合計金額（{{ record.total_price | number:2 }}）が、すでに請求された額（{{ record.invoiced_amount | number:2 }}）を下回っています。請求書を先に取消または修正するか、合計金額をその額以上にしてから確定してください。' },
       },
       fields: {
         planned_amount: {
@@ -337,11 +337,19 @@ export const jaJP: TranslationData = {
         },
         unpaid_amount: {
           label: '未入金',
-          help: '合計金額（キャンセルした注文は 0）から入金済を差し引いた額（0 未満にはなりません）。',
+          help: '合計金額から入金済を差し引いた額。0 未満は金額を超えて入金されたことを示し、「入金超過」にその額が表示されます。キャンセルした注文は 0 です。',
         },
         uninvoiced_amount: {
           label: '未請求',
-          help: '合計金額（キャンセルした注文は 0）から請求済（発行済の請求書）を差し引いた額（0 未満にはなりません）。',
+          help: '合計金額から請求済（発行済の請求書）を差し引いた額。0 未満は金額を超えて請求されたことを示し、「請求超過」にその額が表示されます。キャンセルした注文は 0 です。',
+        },
+        over_received_amount: {
+          label: '入金超過',
+          help: '金額を超えて入金された額。未入金が 0 未満のときに表示され、それ以外は空です。',
+        },
+        over_invoiced_amount: {
+          label: '請求超過',
+          help: '金額を超えて請求された額。未請求が 0 未満のときに表示され、それ以外は空です。',
         },
         plan_differs: {
           label: '入金計画が受注金額と不一致',
@@ -352,6 +360,11 @@ export const jaJP: TranslationData = {
     // The contract's and the account's receivables figures, added by this
     // package through `objectExtensions` (#2416).
     crm_contract: {
+      // The rules this package adds to the contract (hotcrm#3053).
+      _validations: {
+        contract_value_below_received: { message: '複数受注契約の契約金額は、その契約ですでに入金された額（{{ record.received_amount | number:2 }}）を下回ることはできません。過入金を先に処理するか、その額以上の金額を指定してください。' },
+        contract_value_below_invoiced: { message: '複数受注契約の契約金額は、その契約ですでに請求された額（{{ record.invoiced_amount | number:2 }}）を下回ることはできません。請求書を先に取消または修正するか、その額以上の金額を指定してください。' },
+      },
       fields: {
         planned_amount: {
           label: '回収予定',
@@ -367,11 +380,19 @@ export const jaJP: TranslationData = {
         },
         unpaid_amount: {
           label: '未入金',
-          help: '契約に受注がある場合は受注金額、ない場合は契約金額から、入金済を差し引いた額（0 未満にはなりません）。',
+          help: '契約に受注がある場合は受注金額、ない場合は契約金額から、入金済を差し引いた額。0 未満は金額を超えて入金されたことを示し、「入金超過」にその額が表示されます。',
         },
         uninvoiced_amount: {
           label: '未請求',
-          help: '契約に受注がある場合は受注金額、ない場合は契約金額から、請求済（発行済の請求書）を差し引いた額（0 未満にはなりません）。',
+          help: '契約に受注がある場合は受注金額、ない場合は契約金額から、請求済（発行済の請求書）を差し引いた額。0 未満は金額を超えて請求されたことを示し、「請求超過」にその額が表示されます。',
+        },
+        over_received_amount: {
+          label: '入金超過',
+          help: '金額を超えて入金された額。未入金が 0 未満のときに表示され、それ以外は空です。',
+        },
+        over_invoiced_amount: {
+          label: '請求超過',
+          help: '金額を超えて請求された額。未請求が 0 未満のときに表示され、それ以外は空です。',
         },
         order_count: {
           label: '受注数',
@@ -390,11 +411,19 @@ export const jaJP: TranslationData = {
         },
         unpaid_amount: {
           label: '未入金',
-          help: '取引先の確定済・完了済の受注と、受注のない締結済の契約が、それぞれまだ入金されていない額（各金額から入金済を差し引き、0 未満にはしない）の合計。',
+          help: '取引先の確定済・完了済の受注と、受注のない締結済の契約が、それぞれまだ入金されていない額（各金額から入金済を差し引いた額）の合計。過入金の取引は負の値として他の取引と相殺され、合計が 0 未満のときは「入金超過」にその額が表示されます。',
         },
         uninvoiced_amount: {
           label: '未請求',
-          help: '取引先の確定済・完了済の受注と、受注のない締結済の契約が、それぞれまだ請求していない額（各金額から発行済の請求書を差し引き、0 未満にはしない）の合計。',
+          help: '取引先の確定済・完了済の受注と、受注のない締結済の契約が、それぞれまだ請求していない額（各金額から発行済の請求書を差し引いた額）の合計。過請求の取引は負の値として他の取引と相殺され、合計が 0 未満のときは「請求超過」にその額が表示されます。',
+        },
+        over_received_amount: {
+          label: '入金超過',
+          help: '金額を超えて入金された額。未入金が 0 未満のときに表示され、それ以外は空です。',
+        },
+        over_invoiced_amount: {
+          label: '請求超過',
+          help: '金額を超えて請求された額。未請求が 0 未満のときに表示され、それ以外は空です。',
         },
         unpaid_on_orders: {
           label: '受注の未入金',

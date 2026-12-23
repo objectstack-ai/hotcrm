@@ -10,9 +10,11 @@ import { approveAccount, hotcrmStack, flowRuns, activateContract, systemInsert }
  *
  * - **Unpaid and Uninvoiced** replace the Receivable Balance. On the order and
  *   the contract each is the row's amount less Received, and less Invoiced,
- *   never below 0; the account sums each deal's own figure — its confirmed or
- *   completed orders, and its signed contracts that no order names — so a
- *   deal paid above its amount hides nothing another deal owes. The figures
+ *   below 0 when more was received or invoiced than the amount (hotcrm#3053,
+ *   with Over-received and Over-invoiced beside them saying by how much); the
+ *   account sums each deal's own figure — its confirmed or completed orders,
+ *   and its signed contracts that no order names — so a deal paid above its
+ *   amount offsets what another deal owes. The figures
  *   are stored computed fields, and the summary recompute that moves Received
  *   or Invoiced writes the row, which recomputes them, and that write in turn
  *   moves the account's halves: the two platform facts the card asked to
@@ -43,6 +45,15 @@ const insert = (object: string, doc: Rec): Promise<Rec> => verify.hooks.run(obje
 const update = (object: string, doc: Rec): Promise<Rec> => verify.hooks.run(object, 'update', doc, { as: admin });
 const row = async (object: string, id: string): Promise<Rec> => (await verify.rows(object, { id }))[0]!;
 const settle = async (check: () => Promise<void>): Promise<void> => vi.waitFor(check, { timeout: 15_000, interval: 100 });
+/** The record as the API serves it, formulas computed (Over-received and Over-invoiced are formulas). */
+const served = async (object: string, id: string): Promise<Rec> => {
+  const res = await verify.apiAs(admin, 'GET', `/data/${object}/${id}`);
+  expect(res.status).toBe(200);
+  return ((await res.json()) as Rec).record;
+};
+/** Over-received and Over-invoiced as served: a number, or null when there is none. */
+const over = (r: Rec): Array<number | null> =>
+  [r.over_received_amount, r.over_invoiced_amount].map((v) => (v === null || v === undefined ? null : Number(v)));
 
 /** An order with the given subtotal (no discount, tax or shipping: the total is the subtotal). */
 const order = (account: Rec, subtotal: number, extra: Rec = {}): Promise<Rec> =>
@@ -69,27 +80,29 @@ describe('Unpaid and Uninvoiced', () => {
     second = await order(account, 500);
     draft = await order(account, 700, { status: 'draft' });
     await insert('crm_payment', { crm_sales_order: first.id, payment_date: day(0), amount: 300 });
-    // Paid above its amount: the order reads 0 unpaid, and the excess hides
-    // nothing the first order still owes.
+    // Paid above its amount: the order reads -300 unpaid (hotcrm#3053), and
+    // on the account the excess offsets what the first order still owes.
     await insert('crm_payment', { crm_sales_order: second.id, payment_date: day(0), amount: 800 });
     await insert('crm_invoice', { invoice_number: `INV-PAR-${++k}`, crm_sales_order: first.id, issue_date: day(0), amount: 400 });
     await insert('crm_invoice', { invoice_number: `INV-PAR-${++k}`, crm_sales_order: first.id, issue_date: day(0), amount: 9999, status: 'cancelled' });
   });
 
-  it('the order reads its amount less Received, and less Invoiced (issued only), never below 0', async () => {
+  it('the order reads its amount less Received, and less Invoiced (issued only), below 0 when paid above it', async () => {
     const a = await row('crm_sales_order', first.id);
     expect(num(a.total_price), 'fixture: the total is the subtotal').toBe(1000);
     expect([num(a.received_amount), num(a.unpaid_amount)]).toEqual([300, 700]);
     expect([num(a.invoiced_amount), num(a.uninvoiced_amount)]).toEqual([400, 600]);
+    expect(over(await served('crm_sales_order', first.id)), 'nothing over: neither hint').toEqual([null, null]);
     const b = await row('crm_sales_order', second.id);
-    expect([num(b.received_amount), num(b.unpaid_amount)], 'paid above its amount: 0, not -300').toEqual([800, 0]);
+    expect([num(b.received_amount), num(b.unpaid_amount)], 'paid above its amount: -300, no floor at 0 (hotcrm#3053)').toEqual([800, -300]);
     expect(num(b.uninvoiced_amount)).toBe(500);
+    expect(over(await served('crm_sales_order', second.id)), 'Over-received says by how much').toEqual([300, null]);
   });
 
   it('the account sums each confirmed or completed order\'s own figure, not invoiced minus received', async () => {
     const a = await row('crm_account', account.id);
-    // 700 + 0 (the overpaid order counts 0, not -300); the draft is not owed yet.
-    expect(num(a.unpaid_amount)).toBe(700);
+    // 700 − 300 (the overpaid order offsets the other, hotcrm#3053); the draft is not owed yet.
+    expect(num(a.unpaid_amount)).toBe(400);
     expect(num(a.uninvoiced_amount)).toBe(600 + 500);
     expect(num(a.received_amount), 'Received is every payment, as before').toBe(1100);
     expect(num((await row('crm_sales_order', draft.id)).unpaid_amount), 'the draft shows its own figure').toBe(700);
@@ -98,7 +111,7 @@ describe('Unpaid and Uninvoiced', () => {
   it('a payment moves the order and the account at once', async () => {
     await insert('crm_payment', { crm_sales_order: first.id, payment_date: day(0), amount: 200 });
     expect(num((await row('crm_sales_order', first.id)).unpaid_amount)).toBe(500);
-    expect(num((await row('crm_account', account.id)).unpaid_amount)).toBe(500);
+    expect(num((await row('crm_account', account.id)).unpaid_amount)).toBe(200);
   });
 
   it('the order\'s amount moving moves Unpaid, on the order and the account', async () => {
@@ -110,12 +123,33 @@ describe('Unpaid and Uninvoiced', () => {
     const a = await row('crm_sales_order', first.id);
     expect(num(a.total_price)).toBe(1500);
     expect(num(a.unpaid_amount)).toBe(1000);
-    expect(num((await row('crm_account', account.id)).unpaid_amount)).toBe(1000);
+    expect(num((await row('crm_account', account.id)).unpaid_amount)).toBe(700);
   });
 
   it('cancelling an order takes it out of the account', async () => {
     await update('crm_sales_order', { id: second.id, status: 'cancelled' });
     expect(num((await row('crm_account', account.id)).uninvoiced_amount)).toBe(1100);
+    // A cancelled order reads 0 in both whatever it received (hotcrm#2829,
+    // kept by hotcrm#3053): 800 received on it is not shown as owed back,
+    // and the -300 it offset the account by is gone with it.
+    const b = await row('crm_sales_order', second.id);
+    expect([num(b.received_amount), num(b.unpaid_amount), num(b.uninvoiced_amount)]).toEqual([800, 0, 0]);
+    expect(over(await served('crm_sales_order', second.id))).toEqual([null, null]);
+    expect(num((await row('crm_account', account.id)).unpaid_amount)).toBe(1000);
+  });
+
+  it('an account invoiced and paid above all it is owed reads below 0, and says by how much (hotcrm#3053)', async () => {
+    const over_ = await insert('crm_account', { name: 'Over Figures Corp', type: 'customer', industry: 'technology' });
+    await approveAccount(verify, over_.id);
+    const only = await order(over_, 1000);
+    await insert('crm_invoice', { invoice_number: `INV-PAR-${++k}`, crm_sales_order: only.id, issue_date: day(0), amount: 1250 });
+    await insert('crm_payment', { crm_sales_order: only.id, payment_date: day(0), amount: 1100 });
+    const o = await row('crm_sales_order', only.id);
+    expect([num(o.uninvoiced_amount), num(o.unpaid_amount)]).toEqual([-250, -100]);
+    expect(over(await served('crm_sales_order', only.id))).toEqual([100, 250]);
+    const a = await row('crm_account', over_.id);
+    expect([num(a.uninvoiced_amount), num(a.unpaid_amount)]).toEqual([-250, -100]);
+    expect(over(await served('crm_account', over_.id))).toEqual([100, 250]);
   });
 
   describe('a signed contract that no order names (the seeded Initech agreement)', () => {
@@ -161,8 +195,10 @@ describe('Unpaid and Uninvoiced', () => {
       // named no order, so the order owes all 2000.
       expect(num((await row('crm_account', initech.id)).unpaid_amount)).toBe(2000);
       // The contract now has a confirmed order, so its own base is what was
-      // ordered (2000), not its 60,000 value: 39,000 received leaves nothing unpaid.
-      expect([num(c.order_amount), num(c.unpaid_amount), num(c.uninvoiced_amount)]).toEqual([2000, 0, 0]);
+      // ordered (2000), not its 60,000 value: 39,000 received and 60,000
+      // invoiced are 37,000 and 58,000 above it (hotcrm#3053), and the hints say so.
+      expect([num(c.order_amount), num(c.unpaid_amount), num(c.uninvoiced_amount)]).toEqual([2000, -37000, -58000]);
+      expect(over(await served('crm_contract', contract.id))).toEqual([37000, 58000]);
     });
   });
 });

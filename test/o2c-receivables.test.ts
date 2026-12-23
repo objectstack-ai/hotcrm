@@ -133,9 +133,10 @@ describe('the figures follow the module\'s rows', () => {
     expect(num(c.planned_amount) - num(before.c.planned_amount)).toBe(400000);
     expect(num(c.invoiced_amount) - num(before.c.invoiced_amount)).toBe(120000);
     expect(num(c.received_amount) - num(before.c.received_amount)).toBe(80000);
-    // The contract value less each, never below 0 (the 2026-11-26 ruling).
-    expect(num(c.unpaid_amount)).toBe(Math.max(0, num(c.contract_value) - num(c.received_amount)));
-    expect(num(c.uninvoiced_amount)).toBe(Math.max(0, num(c.contract_value) - num(c.invoiced_amount)));
+    // The contract value less each (the 2026-11-26 ruling), with no floor at
+    // 0 since hotcrm#3053.
+    expect(num(c.unpaid_amount)).toBe(num(c.contract_value) - num(c.received_amount));
+    expect(num(c.uninvoiced_amount)).toBe(num(c.contract_value) - num(c.invoiced_amount));
   });
 
   it('the account reads the same rows through the stamp; a contract still in approval is not owed yet', async () => {
@@ -211,9 +212,10 @@ describe("the SaaS composition's administrator's field rows", () => {
   // pause, and the signed scope of the rows is a fact of this file alone.
   // Part 2 of the ruling (the project's cost, the case's internal notes) is
   // `system_admin`'s only, so a spread of its rows would fail here.
-  it('are exactly the account\'s eight Order to Cash rows', () => {
+  // Ten since hotcrm#3053: Over-received and Over-invoiced join the eight.
+  it('are exactly the account\'s ten Order to Cash rows', () => {
     expect(TenantAdminProfile.fields).toEqual(O2C_ACCOUNT_FIGURE_FIELDS);
-    expect(Object.keys(TenantAdminProfile.fields)).toHaveLength(8);
+    expect(Object.keys(TenantAdminProfile.fields)).toHaveLength(10);
   });
 });
 

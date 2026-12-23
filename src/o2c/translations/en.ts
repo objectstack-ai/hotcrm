@@ -244,8 +244,8 @@ export const en: TranslationData = {
     crm_sales_order: {
       // The rules this package adds to the order (hotcrm#2827).
       _validations: {
-        reconfirm_total_below_received: { message: "This order's Total Price is below what was already received (Received). Deal with the overpayment or the invoices first, then confirm." },
-        reconfirm_total_below_invoiced: { message: "This order's Total Price is below what was already invoiced (Invoiced). Cancel or correct the invoices first, then confirm." },
+        reconfirm_total_below_received: { message: "This order's Total Price ({{ record.total_price | number:2 }}) is below what was already received ({{ record.received_amount | number:2 }}). Deal with the overpayment first, or set a total of at least that, then confirm." },
+        reconfirm_total_below_invoiced: { message: "This order's Total Price ({{ record.total_price | number:2 }}) is below what was already invoiced ({{ record.invoiced_amount | number:2 }}). Cancel or correct the invoices first, or set a total of at least that, then confirm." },
       },
       fields: {
         planned_amount: {
@@ -262,11 +262,19 @@ export const en: TranslationData = {
         },
         unpaid_amount: {
           label: 'Unpaid',
-          help: 'The Total Price (0 on a cancelled order) less what was received, never below 0.',
+          help: 'The Total Price less what was received. Below 0, more was received than the amount: Over-received shows by how much. A cancelled order reads 0.',
         },
         uninvoiced_amount: {
           label: 'Uninvoiced',
-          help: 'The Total Price (0 on a cancelled order) less what was invoiced (issued invoices), never below 0.',
+          help: 'The Total Price less what was invoiced (issued invoices). Below 0, more was invoiced than the amount: Over-invoiced shows by how much. A cancelled order reads 0.',
+        },
+        over_received_amount: {
+          label: 'Over-received',
+          help: 'More was received than the amount, by this much: Unpaid is below 0. Empty otherwise.',
+        },
+        over_invoiced_amount: {
+          label: 'Over-invoiced',
+          help: 'More was invoiced than the amount, by this much: Uninvoiced is below 0. Empty otherwise.',
         },
         plan_differs: {
           label: 'Payment Plan Differs',
@@ -277,6 +285,11 @@ export const en: TranslationData = {
     // The contract's and the account's receivables figures, added by this
     // package through `objectExtensions` (#2416).
     crm_contract: {
+      // The rules this package adds to the contract (hotcrm#3053).
+      _validations: {
+        contract_value_below_received: { message: "A multi-order contract's Contract Value cannot go below what was already received under it ({{ record.received_amount | number:2 }}). Deal with the overpayment first, or choose a value of at least that." },
+        contract_value_below_invoiced: { message: "A multi-order contract's Contract Value cannot go below what was already invoiced under it ({{ record.invoiced_amount | number:2 }}). Cancel or correct the invoices first, or choose a value of at least that." },
+      },
       fields: {
         planned_amount: {
           label: 'Planned',
@@ -292,11 +305,19 @@ export const en: TranslationData = {
         },
         unpaid_amount: {
           label: 'Unpaid',
-          help: 'The Order Amount when the contract has orders, else the Contract Value, less what was received, never below 0.',
+          help: 'The Order Amount when the contract has orders, else the Contract Value, less what was received. Below 0, more was received than the amount: Over-received shows by how much.',
         },
         uninvoiced_amount: {
           label: 'Uninvoiced',
-          help: 'The Order Amount when the contract has orders, else the Contract Value, less what was invoiced (issued invoices), never below 0.',
+          help: 'The Order Amount when the contract has orders, else the Contract Value, less what was invoiced (issued invoices). Below 0, more was invoiced than the amount: Over-invoiced shows by how much.',
+        },
+        over_received_amount: {
+          label: 'Over-received',
+          help: 'More was received than the amount, by this much: Unpaid is below 0. Empty otherwise.',
+        },
+        over_invoiced_amount: {
+          label: 'Over-invoiced',
+          help: 'More was invoiced than the amount, by this much: Uninvoiced is below 0. Empty otherwise.',
         },
         order_count: {
           label: 'Orders',
@@ -315,11 +336,19 @@ export const en: TranslationData = {
         },
         unpaid_amount: {
           label: 'Unpaid',
-          help: 'What the account\'s confirmed and completed orders, and its signed contracts with no order, still have to receive: each one\'s amount less what it received, never below 0, summed.',
+          help: 'What the account\'s confirmed and completed orders, and its signed contracts with no order, still have to receive: each one\'s amount less what it received, summed. A deal paid above its amount counts below 0 and offsets the others; below 0 in all, Over-received shows by how much.',
         },
         uninvoiced_amount: {
           label: 'Uninvoiced',
-          help: 'What the account\'s confirmed and completed orders, and its signed contracts with no order, still have to invoice: each one\'s amount less its issued invoices, never below 0, summed.',
+          help: 'What the account\'s confirmed and completed orders, and its signed contracts with no order, still have to invoice: each one\'s amount less its issued invoices, summed. A deal invoiced above its amount counts below 0 and offsets the others; below 0 in all, Over-invoiced shows by how much.',
+        },
+        over_received_amount: {
+          label: 'Over-received',
+          help: 'More was received than the amount, by this much: Unpaid is below 0. Empty otherwise.',
+        },
+        over_invoiced_amount: {
+          label: 'Over-invoiced',
+          help: 'More was invoiced than the amount, by this much: Uninvoiced is below 0. Empty otherwise.',
         },
         unpaid_on_orders: {
           label: 'Unpaid on Orders',

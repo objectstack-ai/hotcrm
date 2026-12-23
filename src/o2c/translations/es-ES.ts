@@ -319,8 +319,8 @@ export const esES: TranslationData = {
     crm_sales_order: {
       // The rules this package adds to the order (hotcrm#2827).
       _validations: {
-        reconfirm_total_below_received: { message: 'El Precio Total de este pedido es inferior a lo ya cobrado (Cobrado). Resuelva primero el cobro en exceso o las facturas y luego confirme.' },
-        reconfirm_total_below_invoiced: { message: 'El Precio Total de este pedido es inferior a lo ya facturado (Facturado). Anule o corrija primero las facturas y luego confirme.' },
+        reconfirm_total_below_received: { message: 'El Precio Total de este pedido ({{ record.total_price | number:2 }}) es inferior a lo ya cobrado ({{ record.received_amount | number:2 }}). Resuelva primero el cobro en exceso, o fije un total de al menos esa cantidad, y luego confirme.' },
+        reconfirm_total_below_invoiced: { message: 'El Precio Total de este pedido ({{ record.total_price | number:2 }}) es inferior a lo ya facturado ({{ record.invoiced_amount | number:2 }}). Anule o corrija primero las facturas, o fije un total de al menos esa cantidad, y luego confirme.' },
       },
       fields: {
         planned_amount: {
@@ -337,11 +337,19 @@ export const esES: TranslationData = {
         },
         unpaid_amount: {
           label: 'Pendiente de cobro',
-          help: 'El Precio Total (0 en un pedido cancelado) menos lo cobrado, nunca por debajo de 0.',
+          help: 'El Precio Total menos lo cobrado. Por debajo de 0, se cobró más que el importe: Cobrado en exceso muestra cuánto. Un pedido cancelado marca 0.',
         },
         uninvoiced_amount: {
           label: 'Pendiente de facturar',
-          help: 'El Precio Total (0 en un pedido cancelado) menos lo facturado (facturas emitidas), nunca por debajo de 0.',
+          help: 'El Precio Total menos lo facturado (facturas emitidas). Por debajo de 0, se facturó más que el importe: Facturado en exceso muestra cuánto. Un pedido cancelado marca 0.',
+        },
+        over_received_amount: {
+          label: 'Cobrado en exceso',
+          help: 'Lo cobrado por encima del importe: se muestra cuando Pendiente de cobro es inferior a 0; vacío en otro caso.',
+        },
+        over_invoiced_amount: {
+          label: 'Facturado en exceso',
+          help: 'Lo facturado por encima del importe: se muestra cuando Pendiente de facturar es inferior a 0; vacío en otro caso.',
         },
         plan_differs: {
           label: 'El plan de cobro no cuadra',
@@ -352,6 +360,11 @@ export const esES: TranslationData = {
     // The contract's and the account's receivables figures, added by this
     // package through `objectExtensions` (#2416).
     crm_contract: {
+      // The rules this package adds to the contract (hotcrm#3053).
+      _validations: {
+        contract_value_below_received: { message: 'El valor de un contrato multipedido no puede quedar por debajo de lo ya cobrado en él ({{ record.received_amount | number:2 }}). Resuelva primero el cobro en exceso o elija un valor de al menos esa cantidad.' },
+        contract_value_below_invoiced: { message: 'El valor de un contrato multipedido no puede quedar por debajo de lo ya facturado en él ({{ record.invoiced_amount | number:2 }}). Anule o corrija primero las facturas o elija un valor de al menos esa cantidad.' },
+      },
       fields: {
         planned_amount: {
           label: 'Previsto',
@@ -367,11 +380,19 @@ export const esES: TranslationData = {
         },
         unpaid_amount: {
           label: 'Pendiente de cobro',
-          help: 'El Importe del Pedido si el contrato tiene pedidos, si no el valor del contrato, menos lo cobrado, nunca por debajo de 0.',
+          help: 'El Importe del Pedido si el contrato tiene pedidos, si no el valor del contrato, menos lo cobrado. Por debajo de 0, se cobró más que el importe: Cobrado en exceso muestra cuánto.',
         },
         uninvoiced_amount: {
           label: 'Pendiente de facturar',
-          help: 'El Importe del Pedido si el contrato tiene pedidos, si no el valor del contrato, menos lo facturado (facturas emitidas), nunca por debajo de 0.',
+          help: 'El Importe del Pedido si el contrato tiene pedidos, si no el valor del contrato, menos lo facturado (facturas emitidas). Por debajo de 0, se facturó más que el importe: Facturado en exceso muestra cuánto.',
+        },
+        over_received_amount: {
+          label: 'Cobrado en exceso',
+          help: 'Lo cobrado por encima del importe: se muestra cuando Pendiente de cobro es inferior a 0; vacío en otro caso.',
+        },
+        over_invoiced_amount: {
+          label: 'Facturado en exceso',
+          help: 'Lo facturado por encima del importe: se muestra cuando Pendiente de facturar es inferior a 0; vacío en otro caso.',
         },
         order_count: {
           label: 'Pedidos',
@@ -390,11 +411,19 @@ export const esES: TranslationData = {
         },
         unpaid_amount: {
           label: 'Pendiente de cobro',
-          help: 'Lo que los pedidos confirmados y completados de la cuenta, y sus contratos firmados sin pedido, aún tienen por cobrar: el importe de cada uno menos lo cobrado, nunca por debajo de 0, sumado.',
+          help: 'Lo que los pedidos confirmados y completados de la cuenta, y sus contratos firmados sin pedido, aún tienen por cobrar: el importe de cada uno menos lo cobrado, sumado. Un negocio cobrado por encima de su importe cuenta por debajo de 0 y compensa a los demás; si el total queda por debajo de 0, Cobrado en exceso muestra cuánto.',
         },
         uninvoiced_amount: {
           label: 'Pendiente de facturar',
-          help: 'Lo que los pedidos confirmados y completados de la cuenta, y sus contratos firmados sin pedido, aún tienen por facturar: el importe de cada uno menos sus facturas emitidas, nunca por debajo de 0, sumado.',
+          help: 'Lo que los pedidos confirmados y completados de la cuenta, y sus contratos firmados sin pedido, aún tienen por facturar: el importe de cada uno menos sus facturas emitidas, sumado. Un negocio facturado por encima de su importe cuenta por debajo de 0 y compensa a los demás; si el total queda por debajo de 0, Facturado en exceso muestra cuánto.',
+        },
+        over_received_amount: {
+          label: 'Cobrado en exceso',
+          help: 'Lo cobrado por encima del importe: se muestra cuando Pendiente de cobro es inferior a 0; vacío en otro caso.',
+        },
+        over_invoiced_amount: {
+          label: 'Facturado en exceso',
+          help: 'Lo facturado por encima del importe: se muestra cuando Pendiente de facturar es inferior a 0; vacío en otro caso.',
         },
         unpaid_on_orders: {
           label: 'Pendiente de cobro en pedidos',

@@ -130,6 +130,9 @@ export const ProjectMemberProfile = {
     // halves they are summed from (hotcrm#2806): the same audience as before.
     'crm_account.unpaid_amount':           { readable: false, editable: false },
     'crm_account.uninvoiced_amount':       { readable: false, editable: false },
+    // Their overage (hotcrm#3053), read from the two: the same audience.
+    'crm_account.over_received_amount':    { readable: false, editable: false },
+    'crm_account.over_invoiced_amount':    { readable: false, editable: false },
     'crm_account.unpaid_on_orders':        { readable: false, editable: false },
     'crm_account.unpaid_on_contracts':     { readable: false, editable: false },
     'crm_account.uninvoiced_on_orders':    { readable: false, editable: false },
