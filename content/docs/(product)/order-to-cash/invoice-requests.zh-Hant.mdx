@@ -1,6 +1,6 @@
 ---
 title: 開票申請
-description: 業務如何請財務開票——明細行與稅額、開票資料與快照、開票額度、狀態，以及每一步由誰來做。
+description: 業務如何請財務開票——明細行與稅額、開票資料與快照、開票額度、三級審批、登記已開發票、狀態，以及每一步由誰來做。
 ---
 
 # 開票申請
@@ -63,16 +63,43 @@ description: 業務如何請財務開票——明細行與稅額、開票資料�
 
 額度也約束交易金額：訂單確認時的 **Total Price**、多訂單合約的 **Contract Value**，都不能低於已開票加 **Requested**（見 [Unpaid 與 Uninvoiced](/zh-Hant/docs/order-to-cash/invoices-and-payments#unpaid-and-uninvoiced)）。
 
+## 審批 [#approval]
+
+提交後的開票申請按上下級關係分三步審批：
+
+1. **Manager Review**——申請人的直屬上級（其使用者紀錄上的 **Manager**）。
+2. **Senior Manager Review**——直屬上級的上級。
+3. **Accounts Receivable Review**——應收會計。
+
+申請上的 **Approver** 是目前在審批的人：先是直屬上級，再是上級主管；應收會計審批時為空。**Senior Approver** 記下第二級審批人。待我審批的開票申請列出審批人是你的申請；每位審批人也能在 **Inbox** 看到它。
+
+某一級找不到人就跳過。申請人沒有上級、或上級就是本人時，直接交給應收會計；直屬上級沒有上級、或其上級就是申請人時，跳過第二級。沒有人審批自己提交的申請。應收會計職位無人時，由管理員審批。
+
+任何一級駁回，申請變為 **Rejected**。**In Approval** 的申請處於鎖定狀態，申請人用審批自帶的 **Recall** 把它拿回，申請變為 **Withdrawn**。已駁回或已撤回的申請修改後重新提交，審批從第一級重新開始。
+
+## 登記發票 [#registering-invoices]
+
+財務在電子發票服務平台或 ERP 開出發票後，在 **To Invoice** 或 **Partly Invoiced** 的申請上點 **Register Invoice** 登記它。對話框要求填寫 **Invoice Number**、**Issue Date**、**Invoice Type** 和 **Invoice Medium**（預設是申請上的，實際開票不同時可改）以及 **Invoice File**。
+
+系統按申請的客戶、訂單和合約產生發票，並按稅率從申請帶出明細，每個稅率一行：申請明細在該稅率下的金額，減去已登記到這張申請的發票在該稅率下的金額。財務可在發票上按實際開票調整明細——每行有 **Tax Rate %**、**Amount (Tax Incl.)** 和 **Tax**，稅額留空時按金額和稅率算出。發票的 **Amount** 和 **Tax** 是各明細之和。
+
+- **一張申請可以登記多張發票。**客戶要求拆票時：登記一張發票，減少或刪除其明細，再登記下一張；每張新發票帶出各稅率尚未登記的部分。
+- **單張發票不超過剩餘金額。**登記到申請的發票或其明細，不能讓它超過申請的 **Not Yet Registered**；提示會寫出該金額。
+- **申請隨之更新。****Registered** 是登記到申請的已開發票合計，**Not Yet Registered** 是剩餘部分。部分登記時申請為 **Partly Invoiced**，全部登記後為 **Invoiced**。已登記的紙本發票作廢後，申請隨之退回。
+- **訂單、合約隨之更新。**登記的發票計入訂單、合約和客戶的 **Invoiced**，並從 **Requested** 減去相同金額，所以 **Available to Request** 不變。它出現在申請、訂單、合約和客戶的 **Invoices** 分頁上。
+
+發票也可以直接新建，或用帶 **Invoice Request** 欄的匯入檔案匯入，規則相同。
+
 ## 狀態 [#statuses]
 
 | 狀態 | 含義 | 接下來 |
 | --- | --- | --- |
 | **Draft** | 正在準備 | 申請人 **Submit** 或 **Cancel** |
-| **In Approval** | 等待審批。申請和明細鎖定 | 審批人批准（**To Invoice**）或駁回（**Rejected**）；申請人可以 **Withdraw** |
+| **In Approval** | 等待審批。申請和明細鎖定 | 審批人批准（**To Invoice**）或駁回（**Rejected**）；申請人可以 **Recall**（**Withdrawn**） |
 | **Rejected** / **Withdrawn** | 退回給申請人 | 修改後重新提交，或取消 |
-| **To Invoice** | 已批准；開票資料凍結 | 財務開票。財務可以填寫原因後 **Cancel Request** |
-| **Partly Invoiced** | 已開出一部分 | 由財務登記的發票自動得出，不能手動設定 |
-| **Invoiced** | 完成 | — |
+| **To Invoice** | 已批准；開票資料凍結 | 財務開票並登記。財務可以填寫原因後 **Cancel Request** |
+| **Partly Invoiced** | 已登記一部分發票 | 由財務登記的發票自動得出，不能手動設定 |
+| **Invoiced** | 全部登記，或財務標記開票完成 | — |
 | **Cancelled** | 不再開票 | — |
 
 **Invoicing Complete** 是財務在 **To Invoice** 或 **Partly Invoiced** 的申請上的操作：尚未開票的部分收口，申請變為 **Invoiced**。
@@ -82,9 +109,9 @@ description: 業務如何請財務開票——明細行與稅額、開票資料�
 | 操作 | 誰 |
 | --- | --- |
 | 新建申請、新增明細、Copy from Order Lines | 業務代表和業務經理，在自己負責的客戶上 |
-| Submit、Withdraw、Cancel（Draft、Rejected、Withdrawn） | 申請人（**Requested By**） |
-| 批准或駁回 | 審批人，在 **Inbox** 中 |
-| Cancel Request（To Invoice，需填原因）、Invoicing Complete | 財務：應收會計和財務主管 |
+| Submit、Recall、Cancel（Draft、Rejected、Withdrawn） | 申請人（**Requested By**） |
+| 批准或駁回 | 審批人，在 **Inbox** 中（見[審批](#approval)） |
+| Register Invoice、Cancel Request（To Invoice，需填原因）、Invoicing Complete | 財務：應收會計和財務主管 |
 | 查看申請 | 能看到其客戶的人；財務能看到所有申請 |
 
 財務不新建開票申請。開票申請不刪除：不需要的申請取消後保留紀錄。

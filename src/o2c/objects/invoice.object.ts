@@ -62,10 +62,13 @@ export const Invoice = ObjectSchema.create({
   nameField: 'invoice_number',
   // The amount sits in the strip: with Paid, Open and Overpaid hidden
   // (hotcrm#2806) an Amounts section would hold nothing else.
-  highlightFields: ['amount', 'invoice_kind', 'issue_date', 'due_date', 'status'],
+  highlightFields: ['amount', 'tax_amount', 'invoice_kind', 'issue_date', 'due_date', 'status'],
 
   fieldGroups: [
     { key: 'basic',   label: 'Invoice',        icon: 'receipt' },
+    // The amount and tax at each rate (hotcrm#3057), entered inline on the
+    // invoice's form and drawn on its record page, as a request's lines are.
+    { key: 'lines',   label: 'Lines',          icon: 'list', relatedList: 'crm_invoice_line' },
     // Shown only on a cancelled invoice (the three fields' `visibleWhen`).
     { key: 'void',    label: 'Void',           icon: 'ban' },
     { key: 'source',  label: 'Source',         icon: 'refresh-ccw', collapse: 'collapsed' },
@@ -117,6 +120,20 @@ export const Invoice = ObjectSchema.create({
         { target: 'crm_contract', source: 'crm_contract' },
       ],
       relatedListColumns: ['invoice_number', 'issue_date', 'due_date', 'amount', 'status'],
+    }),
+
+    // The invoice request this invoice was registered against (hotcrm#3057).
+    // Register Invoice on the request fills it, with the request's account,
+    // order and contract (`invoice_request_register`, `invoice.hook.ts`,
+    // stamps the three from it on every save that names it). Only a request
+    // To Invoice or Partly Invoiced takes a new invoice, and one invoice at
+    // most the request's Not Yet Registered amount; an issued invoice counts
+    // in the request's Registered. A request with invoices cannot be deleted.
+    crm_invoice_request: Field.lookup('crm_invoice_request', {
+      label: 'Invoice Request',
+      group: 'basic',
+      deleteBehavior: 'restrict',
+      relatedListColumns: ['invoice_number', 'invoice_kind', 'issue_date', 'amount', 'tax_amount', 'status'],
     }),
 
     // An optional source. Picking it fills the account on the form; on every
@@ -251,6 +268,39 @@ export const Invoice = ObjectSchema.create({
       required: true,
       min: 0,
       description: 'As issued, tax included.',
+    }),
+
+    // The lines' sums (hotcrm#3057). An invoice with lines carries their sum
+    // as its Amount (`invoice_request_register`, `invoice.hook.ts`); one with
+    // none keeps the Amount typed or imported, and no Tax.
+    tax_amount: Field.summary({
+      label: 'Tax',
+      group: 'basic',
+      scale: 2,
+      readonly: true,
+      description: 'The tax on the invoice\'s lines, summed.',
+      currencyConfig: { currencyMode: 'dynamic' },
+      summaryOperations: {
+        object: 'crm_invoice_line',
+        field: 'tax',
+        function: 'sum',
+        relationshipField: 'crm_invoice',
+      },
+    }),
+
+    lines_amount: Field.summary({
+      label: 'Lines Amount',
+      group: 'basic',
+      hidden: true,
+      scale: 2,
+      readonly: true,
+      currencyConfig: { currencyMode: 'dynamic' },
+      summaryOperations: {
+        object: 'crm_invoice_line',
+        field: 'amount',
+        function: 'sum',
+        relationshipField: 'crm_invoice',
+      },
     }),
 
     // Paid, Open and Overpaid are hidden, not deleted (the 2026-11-26 ruling,
@@ -434,6 +484,7 @@ export const Invoice = ObjectSchema.create({
     { fields: ['crm_sales_order'] },
     { fields: ['crm_account'] },
     { fields: ['crm_billing_milestone'] },
+    { fields: ['crm_invoice_request'] },
     { fields: ['due_date'] },
     { fields: ['status'] },
   ],

@@ -23,7 +23,7 @@ const invoiceRequestLineLock: Hook = {
   description: "Hold an invoice request's lines once it is submitted: they change only while it is a draft, rejected or withdrawn.",
   refusals: {
     RECORD_LOCKED: {
-      message: 'Invoice request {{request}} is In Approval, so its lines are locked. Withdraw it to change them.',
+      message: 'Invoice request {{request}} is In Approval, so its lines are locked. Recall it from its approval to change them.',
       status: 409,
       params: ['request'],
       reasons: {
@@ -74,7 +74,7 @@ const invoiceRequestLineLock: Hook = {
       const name = String(request?.request_number ?? '');
       if (status === 'in_approval') {
         throw Object.assign(refuse(
-          `Invoice request ${name} is In Approval, so its lines are locked. Withdraw it to change them.`,
+          `Invoice request ${name} is In Approval, so its lines are locked. Recall it from its approval to change them.`,
           'RECORD_LOCKED',
           409,
         ), { params: { request: name } });

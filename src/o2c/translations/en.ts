@@ -110,6 +110,16 @@ export const en: TranslationData = {
         invoice_paper_void_copies_recovered: { message: 'Tick All Copies Recovered to void a paper invoice: every copy must be back from the customer.' },
       },
       fields: {
+        crm_invoice_request: {
+          label: 'Invoice Request',
+        },
+        tax_amount: {
+          label: 'Tax',
+          help: 'The tax on the invoice\'s lines, summed.',
+        },
+        lines_amount: {
+          label: 'Lines Amount',
+        },
         invoice_number: {
           label: 'Invoice Number',
           help: 'The number on the invoice, as finance issued it.',
@@ -216,6 +226,9 @@ export const en: TranslationData = {
         },
       },
       _sections: {
+        lines: {
+          label: 'Lines',
+        },
         basic: {
           label: 'Invoice',
         },
@@ -411,6 +424,14 @@ export const en: TranslationData = {
           label: 'Not Yet Registered',
           help: "The part of the Amount not yet registered as invoices. While the request is In Approval, To Invoice or Partly Invoiced it counts in the order's and the contract's Requested.",
         },
+        registered_amount: {
+          label: 'Registered',
+          help: 'The issued invoices registered against this request, summed.',
+        },
+        senior_approver: {
+          label: 'Senior Approver',
+          help: 'The second approval level: the manager of the requester\'s manager. Empty when that level is skipped.',
+        },
         notes: {
           label: 'Notes',
           help: 'Anything finance should know when issuing the invoice.',
@@ -433,6 +454,7 @@ export const en: TranslationData = {
         },
         approver: {
           label: 'Approver',
+          help: 'Who decides this request now: the requester\'s manager, then the second level. Empty while Accounts Receivable decides.',
         },
         available_to_request: {
           label: 'Available to Request',
@@ -556,11 +578,6 @@ export const en: TranslationData = {
           label: 'Submit',
           successMessage: 'Invoice request {{ record.request_number }} submitted for approval.',
         },
-        withdraw_invoice_request: {
-          label: 'Withdraw',
-          confirmText: 'Withdraw this invoice request from approval? You can correct it and submit it again.',
-          successMessage: 'Invoice request {{ record.request_number }} withdrawn.',
-        },
         cancel_invoice_request: {
           label: 'Cancel',
           confirmText: 'Cancel this invoice request? A cancelled request cannot be reopened.',
@@ -574,6 +591,35 @@ export const en: TranslationData = {
           label: 'Invoicing Complete',
           confirmText: 'Mark invoicing complete? What is not invoiced yet on this request is closed.',
           successMessage: 'Invoicing of request {{ record.request_number }} is complete.',
+        },
+        // Register Invoice (hotcrm#3057).
+        register_invoice: {
+          label: 'Register Invoice',
+          description: 'Record the invoice issued for this request, with its lines per tax rate filled from the request.',
+          submitText: 'Register',
+          successMessage: 'An invoice was registered against request {{ record.request_number }}. Adjust its lines on the invoice if what was issued differs.',
+          refusals: {
+            FORBIDDEN: {
+              message: 'Only finance (Accounts Receivable or Finance Controller) registers invoices.',
+            },
+            RECORD_NOT_FOUND: {
+              message: 'This invoice request no longer exists.',
+            },
+            VALIDATION_FAILED: {
+              message: 'No invoice was registered.',
+              reasons: {
+                not_to_invoice: {
+                  message: 'Invoices are registered only on a request that is To Invoice or Partly Invoiced.',
+                },
+                number_and_date: {
+                  message: 'Enter the invoice number and the issue date.',
+                },
+                nothing_left: {
+                  message: 'Every tax rate of this request\'s lines is already registered. Correct the registered invoices\' lines, or mark invoicing complete.',
+                },
+              },
+            },
+          },
         },
         copy_order_lines: {
           label: 'Copy from Order Lines',
@@ -597,7 +643,7 @@ export const en: TranslationData = {
               message: 'No lines were copied.',
               reasons: {
                 not_open: {
-                  message: 'This invoice request is submitted, so its lines are locked. Withdraw it to change them.',
+                  message: 'This invoice request is submitted, so its lines are locked. Recall it from its approval to change them.',
                 },
                 no_order: {
                   message: 'This invoice request names no order. Choose its order first, or type the lines.',
@@ -611,6 +657,34 @@ export const en: TranslationData = {
               },
             },
           },
+        },
+      },
+    },
+    // The invoice's lines per tax rate (hotcrm#3057).
+    crm_invoice_line: {
+      label: 'Invoice Line',
+      pluralLabel: 'Invoice Lines',
+      description: 'The amount and tax an invoice carries at one tax rate',
+      fields: {
+        crm_invoice: {
+          label: 'Invoice',
+        },
+        tax_rate: {
+          label: 'Tax Rate %',
+          help: 'The VAT rate of this line, for example 13, 9, 6 or 3.',
+        },
+        amount: {
+          label: 'Amount (Tax Incl.)',
+          help: 'What the invoice carries at this rate, tax included.',
+        },
+        tax: {
+          label: 'Tax',
+          help: 'The tax printed on the invoice at this rate. Left empty, it is Amount ÷ (1 + rate) × rate, rounded to the cent.',
+        },
+      },
+      _sections: {
+        line: {
+          label: 'Line',
         },
       },
     },
@@ -794,6 +868,16 @@ export const en: TranslationData = {
         uninvoiced_on_contracts: {
           label: 'Uninvoiced on Contracts',
         },
+      },
+    },
+  },
+  flows: {
+    // The step names the approval request shows (hotcrm#3057).
+    invoice_request_approval: {
+      approvals: {
+        manager_review: { label: 'Manager Review' },
+        senior_review: { label: 'Senior Manager Review' },
+        finance_review: { label: 'Accounts Receivable Review' },
       },
     },
   },

@@ -116,7 +116,10 @@ describe('navigation reaches everything the app ships', () => {
         // added inside its order, which has its own entry.
         // `_request_line` joined it with `crm_expense_request_line` (#2579): a
         // leg is added inside its travel request, which has its own entries.
-        !/_line_item$|_member$|_attendee$|_feedback$|_entry$|_budget_line$|_order_line$|_request_line$/.test(name) && !reachable.has(name));
+        // `_invoice_line` joined it with `crm_invoice_line` (hotcrm#3057): a
+        // per-rate line is registered inside its invoice, which has its own
+        // entry, and it is `controlled_by_parent` too.
+        !/_line_item$|_member$|_attendee$|_feedback$|_entry$|_budget_line$|_order_line$|_request_line$|_invoice_line$/.test(name) && !reachable.has(name));
     expect(stranded, `objects with no navigation entry:\n  ${stranded.join('\n  ')}`).toEqual([]);
   });
 

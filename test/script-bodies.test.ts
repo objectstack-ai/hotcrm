@@ -132,6 +132,13 @@ beforeAll(async () => {
   }]);
   await verify.seed('crm_sales_order_line', [{ crm_sales_order: requestOrder!.id, product_title: 'Server', quantity: 2, unit_price: 1000, discount: 0 }]);
   record.crm_invoice_request = await create('crm_invoice_request', { crm_sales_order: requestOrder!.id });
+  // A second request, already approved (hotcrm#3057), for Register Invoice:
+  // seeded straight at To Invoice with one line, so the body has a rate to fill.
+  const [registerable] = await verify.seed('crm_invoice_request', [{
+    crm_sales_order: requestOrder!.id, crm_account: requestAccount!.id, requested_by: rep.id, status: 'to_invoice',
+  }]);
+  await verify.seed('crm_invoice_request_line', [{ crm_invoice_request: registerable!.id, item_name: 'Server', quantity: 1, unit_price: 1_130, tax_rate: 13 }]);
+  record.registerable_request = registerable!;
 }, 180_000);
 
 /** Who dispatches each action: the agent works the case and the articles, finance the expense report, a project director the project, the rep the rest. */
@@ -139,6 +146,7 @@ const actorFor = (key: string): Person => {
   if (key.startsWith('crm_case:') || key.startsWith('crm_knowledge_article:')) return agent;
   if (key.startsWith('crm_expense_report:')) return finance;
   if (key.startsWith('crm_project:')) return director;
+  if (key === 'crm_invoice_request:register_invoice') return finance;
   return rep;
 };
 
@@ -176,6 +184,10 @@ describe('every script action body executes under QuickJS', () => {
     'crm_project:prepare_billing': () => ({ through_date: '2026-03-08' }),
     // Copy from Order Lines (hotcrm#3054): the one rate every copied line takes.
     'crm_invoice_request:copy_order_lines': () => ({ tax_rate: 13 }),
+    // Register Invoice (hotcrm#3057), by finance on the approved request: the
+    // number and date it asks for, and the type and medium the form prefills
+    // from the request.
+    'crm_invoice_request:register_invoice': () => ({ invoice_number: 'SB-0001', issue_date: '2026-03-09', invoice_type: 'vat_special', invoice_medium: 'e_invoice' }),
     // The knowledge-article counters' writers (#601): both INSERT a
     // `crm_article_feedback` row keyed by the voter.
     'crm_knowledge_article:mark_article_helpful': () => ({}),
@@ -200,7 +212,9 @@ describe('every script action body executes under QuickJS', () => {
   });
 
   it.each(SCRIPT_ACTIONS.map(keyOf))('%s', async (key) => {
-    const result = await runAction(key, { params: INVOCATIONS[key]!() });
+    // Register Invoice runs on the approved request, every other on its object's own record.
+    const recordId = key === 'crm_invoice_request:register_invoice' ? record.registerable_request!.id : undefined;
+    const result = await runAction(key, { params: INVOCATIONS[key]!(), ...(recordId ? { recordId } : {}) });
     expect(result, `${key} returned nothing`).toBeTruthy();
   });
 });

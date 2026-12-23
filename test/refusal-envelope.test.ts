@@ -236,11 +236,14 @@ describe('every refusal names a code the platform will echo (#1075)', () => {
     // not the caller's, and the submit without a line), the account-approval
     // gate's two and the line lock's two; 140 until hotcrm#3055 added the
     // quota's one (`invoice_request_quota`: a submit above Available to
-    // Request, its order and contract reasons on the one call).
+    // Request, its order and contract reasons on the one call); 141 until
+    // hotcrm#3057 added registration's three (`invoice_request_register`: a
+    // request not To Invoice, and an amount above what it has not registered;
+    // `invoice_line_cap`: a line above it).
     // The number is hand-maintained on purpose: a new refusal has to be a
     // deliberate edit here, so a guard that quietly stopped being swept cannot
     // hide behind a count that follows it.
-    expect(sites).toHaveLength(141);
+    expect(sites).toHaveLength(144);
   });
 
   it('uses only members of the platform ErrorCode enum', () => {

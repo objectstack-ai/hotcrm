@@ -1,12 +1,14 @@
 ---
 title: Invoice Requests — Lines, Billing Details and Who Takes Each Step
-description: What an invoice request computes, how its billing details are taken and frozen, the invoice quota it draws on, its statuses, and whose step each one is.
+description: What an invoice request computes, how its billing details are taken and frozen, the invoice quota it draws on, who approves it, how issued invoices are registered against it, its statuses, and whose step each one is.
 order: 3
 # sources: the objects this doc documents. Build ignores unknown frontmatter keys.
 sources:
   - object:crm_invoice_request
   - object:crm_invoice_request_line
   - object:crm_billing_info
+  - object:crm_invoice
+  - object:crm_invoice_line
 ---
 
 # Invoice Requests — Lines, Billing Details and Who Takes Each Step
@@ -47,7 +49,17 @@ records it here afterwards.
   every request that names a Billing Info whenever that Billing Info changes,
   so an approved request shows **Differs** when the details move after it was
   frozen.
-- **Whose step.** Only the requester submits, withdraws and cancels a draft,
+- **Three approval levels, by reporting line.** The requester's manager (the
+  Manager on their user record), then that manager's own manager, then
+  Accounts Receivable. **Approver** names who decides now (empty while
+  Accounts Receivable does); **Senior Approver** the second level. A level
+  with no one to ask is skipped: no manager, or a manager who is the requester
+  — with neither manager, Accounts Receivable decides alone. Nobody approves a
+  request they submitted; with nobody in Accounts Receivable, an
+  administrator decides. A rejection at any level makes it Rejected; the
+  requester takes it back with the approval's **Recall** (Withdrawn), and a
+  request sent again starts over from the first level.
+- **Whose step.** Only the requester submits, recalls and cancels a draft,
   rejected or withdrawn request. The approvers decide; nobody sets To Invoice
   or Rejected by hand, and Partly Invoiced comes from the invoices finance
   registers. Only finance cancels a request that is To Invoice, with a reason,
@@ -71,6 +83,23 @@ records it here afterwards.
 - **Order and contract amounts.** Confirming an order, or changing a
   multi-order contract's value, below what was invoiced plus what is
   Requested is refused; the message names both amounts.
+- **Register Invoice.** Finance records each issued invoice on a request To
+  Invoice or Partly Invoiced. The invoice takes the request's account, order
+  and contract, and one line per tax rate filled from the request: what the
+  request's lines ask for at that rate, less what its registered invoices
+  already carry. Finance adjusts the lines to what was issued; an empty Tax is
+  worked out from the amount and the rate, and the invoice's Amount and Tax
+  are the lines' sums.
+- **One invoice at most what is left.** An invoice registered against a
+  request, or a line of it, may not take it above the request's **Not Yet
+  Registered**; the message names that amount. Several invoices may be
+  registered on one request.
+- **The status follows the registrations.** **Registered** adds up the
+  request's issued invoices; Partly Invoiced while part of the Amount is
+  registered, Invoiced once all of it is, and back when a registered paper
+  invoice is voided. A request closed by Invoicing Complete stays Invoiced.
+  A registered invoice counts in the order's, the contract's and the
+  account's Invoiced and leaves Requested by the same amount.
 - **Who sees a request.** Whoever can see its account; finance sees all.
 
 ```metadata

@@ -16,6 +16,31 @@ export const esES: TranslationData = {
     },
   },
   hooks: {
+    // Registering invoices against a request (hotcrm#3057).
+    invoice_request_register: {
+      refusals: {
+        VALIDATION_FAILED: {
+          message: 'Una factura solo se registra contra una solicitud de factura Por facturar o Facturada en parte.',
+          reasons: {
+            over_request: {
+              message: 'El Importe de esta factura ({{amount}}) supera lo que su solicitud de factura aún no ha registrado ({{unregistered}}). Redúzcalo como máximo a eso.',
+            },
+          },
+        },
+      },
+    },
+    invoice_line_cap: {
+      refusals: {
+        VALIDATION_FAILED: {
+          message: 'Las líneas de esta factura superarían lo que su solicitud de factura aún no ha registrado. Reduzca la línea.',
+          reasons: {
+            over_request: {
+              message: 'Las líneas de esta factura sumarían {{amount}}, más de lo que su solicitud de factura aún no ha registrado ({{unregistered}}). Reduzca la línea como máximo a eso.',
+            },
+          },
+        },
+      },
+    },
     // The invoice request's refusals (hotcrm#3054); the row stamp's are the invoice's own sentences.
     invoice_request_row_stamp: {
       refusals: {
@@ -274,6 +299,16 @@ export const esES: TranslationData = {
         invoice_paper_void_copies_recovered: { message: 'Marque Todas las copias recuperadas para anular una factura en papel: todas las copias deben haberse recuperado del cliente.' },
       },
       fields: {
+        crm_invoice_request: {
+          label: 'Solicitud de factura',
+        },
+        tax_amount: {
+          label: 'Impuesto',
+          help: 'El impuesto de las líneas de la factura, sumado.',
+        },
+        lines_amount: {
+          label: 'Importe de las líneas',
+        },
         invoice_number: {
           label: 'Número de factura',
           help: 'El número de la factura, tal como la emitió finanzas.',
@@ -380,6 +415,9 @@ export const esES: TranslationData = {
         },
       },
       _sections: {
+        lines: {
+          label: 'Líneas',
+        },
         basic: {
           label: 'Factura',
         },
@@ -575,6 +613,14 @@ export const esES: TranslationData = {
           label: 'Sin registrar',
           help: 'La parte del Importe aún no registrada como facturas. Mientras la solicitud está En aprobación, Por facturar o Facturada en parte, cuenta en lo Solicitado del pedido y del contrato.',
         },
+        registered_amount: {
+          label: 'Registrado',
+          help: 'Las facturas emitidas registradas contra esta solicitud, sumadas.',
+        },
+        senior_approver: {
+          label: 'Aprobador superior',
+          help: 'El segundo nivel de aprobación: el responsable del responsable del solicitante. Vacío cuando ese nivel se omite.',
+        },
         notes: {
           label: 'Notas',
           help: 'Lo que finanzas debe saber al emitir la factura.',
@@ -597,6 +643,7 @@ export const esES: TranslationData = {
         },
         approver: {
           label: 'Aprobador',
+          help: 'Quién decide ahora esta solicitud: el responsable del solicitante y después el segundo nivel. Vacío mientras decide Cuentas por cobrar.',
         },
         available_to_request: {
           label: 'Disponible para solicitar',
@@ -720,11 +767,6 @@ export const esES: TranslationData = {
           label: 'Enviar',
           successMessage: 'Solicitud de factura {{ record.request_number }} enviada a aprobación.',
         },
-        withdraw_invoice_request: {
-          label: 'Retirar',
-          confirmText: '¿Retirar esta solicitud de factura de la aprobación? Puede corregirla y enviarla de nuevo.',
-          successMessage: 'Solicitud de factura {{ record.request_number }} retirada.',
-        },
         cancel_invoice_request: {
           label: 'Cancelar',
           confirmText: '¿Cancelar esta solicitud de factura? Una solicitud cancelada no se puede reabrir.',
@@ -738,6 +780,35 @@ export const esES: TranslationData = {
           label: 'Facturación completada',
           confirmText: '¿Marcar la facturación como completada? Lo que aún no se ha facturado de esta solicitud se cierra.',
           successMessage: 'La facturación de la solicitud {{ record.request_number }} está completada.',
+        },
+        // Register Invoice (hotcrm#3057).
+        register_invoice: {
+          label: 'Registrar factura',
+          description: 'Registre la factura emitida para esta solicitud, con sus líneas por tipo impositivo tomadas de la solicitud.',
+          submitText: 'Registrar',
+          successMessage: 'Se registró una factura contra la solicitud {{ record.request_number }}. Ajuste sus líneas en la factura si lo emitido difiere.',
+          refusals: {
+            FORBIDDEN: {
+              message: 'Solo finanzas (Cuentas por cobrar o Controller financiero) registra facturas.',
+            },
+            RECORD_NOT_FOUND: {
+              message: 'Esta solicitud de factura ya no existe.',
+            },
+            VALIDATION_FAILED: {
+              message: 'No se registró ninguna factura.',
+              reasons: {
+                not_to_invoice: {
+                  message: 'Las facturas solo se registran en una solicitud Por facturar o Facturada en parte.',
+                },
+                number_and_date: {
+                  message: 'Introduzca el número de factura y la fecha de emisión.',
+                },
+                nothing_left: {
+                  message: 'Todos los tipos impositivos de las líneas de esta solicitud ya están registrados. Corrija las líneas de las facturas registradas o marque la facturación como completa.',
+                },
+              },
+            },
+          },
         },
         copy_order_lines: {
           label: 'Copiar de las líneas del pedido',
@@ -775,6 +846,34 @@ export const esES: TranslationData = {
               },
             },
           },
+        },
+      },
+    },
+    // The invoice's lines per tax rate (hotcrm#3057).
+    crm_invoice_line: {
+      label: 'Línea de factura',
+      pluralLabel: 'Líneas de factura',
+      description: 'El importe y el impuesto que una factura lleva a un tipo impositivo',
+      fields: {
+        crm_invoice: {
+          label: 'Factura',
+        },
+        tax_rate: {
+          label: 'Tipo impositivo %',
+          help: 'El tipo de IVA de esta línea, por ejemplo 13, 9, 6 o 3.',
+        },
+        amount: {
+          label: 'Importe (IVA incl.)',
+          help: 'Lo que la factura lleva a este tipo, impuestos incluidos.',
+        },
+        tax: {
+          label: 'Impuesto',
+          help: 'El impuesto impreso en la factura a este tipo. Si se deja vacío, es Importe ÷ (1 + tipo) × tipo, redondeado al céntimo.',
+        },
+      },
+      _sections: {
+        line: {
+          label: 'Línea',
         },
       },
     },
@@ -964,6 +1063,14 @@ export const esES: TranslationData = {
   // Record Payment's screens (hotcrm#2947); the step names are in
   // `./flow-steps.ts`.
   flows: {
+    // The step names the approval request shows (hotcrm#3057).
+    invoice_request_approval: {
+      approvals: {
+        manager_review: { label: 'Revisión del responsable' },
+        senior_review: { label: 'Revisión del aprobador superior' },
+        finance_review: { label: 'Revisión de Cuentas por cobrar' },
+      },
+    },
     // Request Invoice's refusals and the line's item name (hotcrm#3056); the
     // item is stored text, picked in the organization's language.
     billing_milestone_request_invoice: {

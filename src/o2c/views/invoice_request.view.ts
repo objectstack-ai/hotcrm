@@ -8,7 +8,9 @@ import { defineView } from '@objectstack/spec/ui';
  *   • All Invoice Requests — every request the reader can see, newest first.
  *   • My Invoice Requests — the ones the reader requested.
  *   • Awaiting My Approval — In Approval with the reader as Approver. The
- *     approval stamps the Approver (#3057); until it does this list is empty.
+ *     approval stamps the Approver with the manager, then the senior manager,
+ *     before their step (hotcrm#3057); while Accounts Receivable decides the
+ *     Approver is empty and finance works from its Inbox.
  *     It shows each request's Available to Request and Quota Check, and a row
  *     that is Over Available is red (hotcrm#3055): the approver decides.
  *   • To Invoice — finance's queue: To Invoice and Partly Invoiced, oldest

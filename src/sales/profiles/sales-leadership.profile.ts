@@ -73,6 +73,8 @@ export const SalesLeadershipProfile = {
     crm_knowledge_article: READ_ALL,
     crm_billing_milestone: READ_CHILD,
     crm_invoice:           READ_CHILD,
+    // The invoice's lines per tax rate (hotcrm#3057) follow the invoice.
+    crm_invoice_line:      READ_CHILD,
     crm_payment:           READ_CHILD,
     // The account's billing info (hotcrm#3052, `_billing-info-grants.ts`).
     crm_billing_info:      READ_CHILD,
