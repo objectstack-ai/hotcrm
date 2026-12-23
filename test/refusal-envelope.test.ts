@@ -234,11 +234,13 @@ describe('every refusal names a code the platform will echo (#1075)', () => {
     // (the module's shared factory, registered once more), the billing
     // choice's two, the status guard's two (one `deny` for every step that is
     // not the caller's, and the submit without a line), the account-approval
-    // gate's two and the line lock's two.
+    // gate's two and the line lock's two; 140 until hotcrm#3055 added the
+    // quota's one (`invoice_request_quota`: a submit above Available to
+    // Request, its order and contract reasons on the one call).
     // The number is hand-maintained on purpose: a new refusal has to be a
     // deliberate edit here, so a guard that quietly stopped being swept cannot
     // hide behind a count that follows it.
-    expect(sites).toHaveLength(140);
+    expect(sites).toHaveLength(141);
   });
 
   it('uses only members of the platform ErrorCode enum', () => {
