@@ -1,5 +1,6 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
+import { BILLING_INFO_VERIFIED_EDIT } from './_billing-info-grants';
 import { O2C_FIGURE_FIELDS } from './_o2c-figures';
 import { EXPENSE_OWN_READ_ALL, EXPENSE_REPORT_OWN_READ_ALL, EXPENSE_REQUEST_LINE_EDIT, EXPENSE_STANDARD_KEEP } from './_expense-grants';
 
@@ -55,6 +56,8 @@ export const ArAccountantProfile = {
     crm_expense_standard: EXPENSE_STANDARD_KEEP, // finance keeps the standards (hotcrm#2616)
     crm_invoice:           { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  viewAllRecords: true, modifyAllRecords: true },
     crm_payment:           { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  viewAllRecords: true, modifyAllRecords: true },
+    // The account's billing info (hotcrm#3052, `_billing-info-grants.ts`).
+    crm_billing_info:      { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  viewAllRecords: true, modifyAllRecords: true },
     crm_billing_milestone: { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: true, modifyAllRecords: false },
     crm_contract:          { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: true, modifyAllRecords: false },
     // Orders (REQ-0010, #2555): read, every record, beside the contracts.
@@ -67,6 +70,7 @@ export const ArAccountantProfile = {
   },
   // The Order to Cash figures on the contract and the account (#2416).
   fields: {
+    ...BILLING_INFO_VERIFIED_EDIT,
     ...O2C_FIGURE_FIELDS,
   },
 };

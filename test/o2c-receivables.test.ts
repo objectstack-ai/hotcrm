@@ -3,6 +3,7 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { bootStack, type VerifyStack } from '@objectstack/verify';
 import { bootOptions, hotcrmStack, signUpPerson, type Person } from './helpers/verify-stack';
+import { INVOICE_KIND, voidOn } from './helpers/invoice-kind';
 import { COMPOSITION_ENV_VAR } from '../src/sales/data/index';
 import { pauseGate } from './helpers/multitenant-pause-gate';
 import { O2C_ACCOUNT_FIGURE_FIELDS } from '../src/sales/profiles/_o2c-figures';
@@ -83,7 +84,7 @@ const TOTALS_READERS: ReadonlyArray<readonly [set: string, reads: boolean, throu
 const totalsAsServedTo = async (stack: VerifyStack, adminToken: string, person: Person, label: string): Promise<Rec> => {
   const acct = await stack.hooks.run('crm_account', 'insert', { name: `Totals ${label}`, owner_id: person.id }, { as: adminToken });
   await stack.hooks.run('crm_invoice', 'insert', {
-    invoice_number: `INV-TOT-${label}`, crm_account: acct.id, issue_date: '2026-10-01', amount: 1000, status: 'issued',
+    ...INVOICE_KIND, invoice_number: `INV-TOT-${label}`, crm_account: acct.id, issue_date: '2026-10-01', amount: 1000, status: 'issued',
   }, { as: adminToken });
   const full = (await stack.rows('crm_account', { id: acct.id }))[0]!;
   expect(num(full.invoiced_amount), `fixture: ${label}'s account has invoiced totals`).toBe(1000);
@@ -117,10 +118,10 @@ describe('the figures follow the module\'s rows', () => {
       name: `Rx step ${++k}`, crm_contract: contract.id, planned_amount: 400000, planned_date: '2026-12-01',
     });
     await insert('crm_invoice', {
-      invoice_number: `INV-RX-${++k}`, crm_contract: contract.id, issue_date: '2026-10-01', amount: 120000,
+      ...INVOICE_KIND, invoice_number: `INV-RX-${++k}`, crm_contract: contract.id, issue_date: '2026-10-01', amount: 120000,
     });
     await insert('crm_invoice', {
-      invoice_number: `INV-RX-${++k}`, crm_contract: contract.id, issue_date: '2026-10-01', amount: 9000, status: 'cancelled',
+      ...INVOICE_KIND, invoice_number: `INV-RX-${++k}`, crm_contract: contract.id, issue_date: '2026-10-01', amount: 9000, status: 'cancelled', ...voidOn('2026-10-01'),
     });
     // Invoices and payments run in parallel (hotcrm#2806): the payments name
     // the step or only the contract, never an invoice.

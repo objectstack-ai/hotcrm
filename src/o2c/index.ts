@@ -8,12 +8,12 @@ import { ContractAccountExtensions, SalesOrderExtensions } from './extensions/in
 import { RecordPaymentAction } from './actions/index.js';
 import { BillingMilestoneRecordPaymentFlow, SalesOrderAmountPlanStepFlow, SalesOrderCancelledPlanTrimFlow, SalesOrderConfirmedPlanStepFlow, SalesOrderContractFillFlow } from './flows/index.js';
 import { InvoiceImportMapping, PaymentImportMapping } from './mappings/index.js';
-import { BillingMilestone, Invoice, Payment } from './objects/index.js';
-import { billingMilestoneHook, invoiceHook, paymentHook } from './objects/hooks.js';
+import { BillingInfo, BillingMilestone, Invoice, Payment } from './objects/index.js';
+import { billingInfoHook, billingMilestoneHook, invoiceHook, paymentHook } from './objects/hooks.js';
 import { O2cTranslations } from './translations/index.js';
 import { O2cFlowStepTranslations } from './translations/flow-steps.js';
 import { withFlowStepEnglish } from '../sales/translations/_flow-step-english.js';
-import { BillingMilestoneViews, InvoiceViews, PaymentViews } from './views/index.js';
+import { BillingInfoViews, BillingMilestoneViews, InvoiceViews, PaymentViews } from './views/index.js';
 
 /**
  * This package's hooks, for the artifact-wide sweeps (`allHooks` in
@@ -21,7 +21,7 @@ import { BillingMilestoneViews, InvoiceViews, PaymentViews } from './views/index
  * `src/service/index.ts` for the arrangement. Every one attaches to a module
  * object (ADR-0130 R4).
  */
-export const o2cHooks = [billingMilestoneHook, invoiceHook, paymentHook].flat();
+export const o2cHooks = [billingInfoHook, billingMilestoneHook, invoiceHook, paymentHook].flat();
 
 /**
  * This package's flows — see {@link o2cHooks}: the one that passes an order's
@@ -122,7 +122,8 @@ export const createHotCrmO2cStack = (
 
   // Finance's app (hotcrm#2465); see the app's own note.
   apps: [O2cApp],
-  objects: [BillingMilestone, Invoice, Payment],
+  // The account's billing info (hotcrm#3052) beside the module's three.
+  objects: [BillingMilestone, Invoice, Payment, BillingInfo],
   // The contract's and the account's receivables figures (#2416), and the
   // order's planned, invoiced and received (hotcrm#2560); see each
   // extension's own note.
@@ -131,7 +132,7 @@ export const createHotCrmO2cStack = (
   flows: o2cFlows,
   // Record Payment on a payment plan step (hotcrm#2947).
   actions: [RecordPaymentAction],
-  views: [BillingMilestoneViews, InvoiceViews, PaymentViews],
+  views: [BillingMilestoneViews, InvoiceViews, PaymentViews, BillingInfoViews],
   mappings: [InvoiceImportMapping, PaymentImportMapping],
   // Its manual (#2315), over `src/o2c/docs/`. See the book's own note.
   books: [CrmO2cManual],

@@ -35,6 +35,7 @@ OWD is the *most restrictive* setting for each object. Everything else widens it
 | Payment Plan | Controlled by Parent (Contract) | A step of the contract's collection plan; it follows the contract, so the account |
 | Invoice | Controlled by Parent (Contract) | Finance's record of an invoice issued against the contract; it follows the contract |
 | Payment | Controlled by Parent (Contract) | Finance's record of money received on the contract; it follows the contract |
+| Billing Info | Controlled by Parent (Account) | The details the account's invoices are issued with; it follows the account. Only finance ticks **Verified** |
 | Project | Private | The owner, the people staffed on it and its project manager reach it through the two rules below; finance and delivery leadership read every project |
 | Project Member | Controlled by Parent (Project) | A staffing row is part of the project |
 | Project Task | Controlled by Parent (Project) | A task is part of the project's plan |
@@ -65,7 +66,7 @@ OWD is the *most restrictive* setting for each object. Everything else widens it
 
 ### Controlled by Parent, in practice
 
-For the twenty parent-derived objects above, there is nothing to configure per user: access is *computed*.
+For the twenty-one parent-derived objects above, there is nothing to configure per user: access is *computed*.
 
 - **Read** — you see the rows whose parent you can see, and "can see" means every route that would let you open the parent directly: you own it, a sharing rule granted it, or someone shared it with you by hand. Measured against the shipped stack (platform 17.0.0-rc.4): a rep who can read exactly one account reads **that** account's contacts, quotes and contracts and no others, and reads the line items of exactly those quotes — the chain quote line item → quote → account is resolved level by level (platform 17.4.0, objectstack-ai/objectstack#11082). The account reaching that rep only through a territory rule is the point — a parent held by a share counts as a parent you can see.
 - **Write** — adding, changing or removing a row requires **edit** access to the parent, resolved the same way as reads. A row under a parent you cannot edit is refused, naming the parent that stopped it. Payment Plan, Invoice and Payment are the exception: they ask only **read** access to the contract, so a rep keeps the plan of a contract they read and finance enters invoices and payments on contracts it does not edit, each as far as their own permission set allows (#2462).
@@ -159,7 +160,7 @@ A case or lead that arrives with **no owner** waits in a queue: **Support Intake
 
 ### A rule widens one object, not the records underneath it
 
-Sharing rules are authored **per object**. Widening `Account` widens accounts — the records hanging off a shared account keep their own baseline, except the ones derived from it (Contact, Quote, Contract, Order, and through the contract its Payment Plans, Invoices and Payments):
+Sharing rules are authored **per object**. Widening `Account` widens accounts — the records hanging off a shared account keep their own baseline, except the ones derived from it (Contact, Quote, Contract, Order, Billing Info, and through the contract its Payment Plans, Invoices and Payments):
 
 | Related list on a shared account | What the recipient sees |
 | --- | --- |
@@ -171,6 +172,7 @@ Sharing rules are authored **per object**. Widening `Account` widens accounts �
 | Payment Plans | This account's plan steps — Payment Plan follows the contract, which follows the account |
 | Invoices | This account's invoices — Invoice follows the contract, which follows the account |
 | Payments | This account's payments — Payment follows the contract, which follows the account |
+| Billing Info | This account's billing info — Billing Info follows the account |
 | Cases | Their own only, plus open critical cases if they hold `crm_service_manager` or `crm_service_director` |
 | Tasks | Their own only |
 | Events | Their own only |

@@ -48,6 +48,9 @@ export const O2cApp = App.create({
         { id: 'nav_invoices', type: 'object', objectName: 'crm_invoice', label: 'Invoices', icon: 'receipt' },
         { id: 'nav_payments', type: 'object', objectName: 'crm_payment', label: 'Payments', icon: 'banknote' },
         { id: 'nav_billing_milestones', type: 'object', objectName: 'crm_billing_milestone', label: 'Payment Plans', icon: 'flag' },
+        // The accounts' billing info (hotcrm#3052): where finance finds the
+        // details still to verify.
+        { id: 'nav_billing_info', type: 'object', objectName: 'crm_billing_info', label: 'Billing Info', icon: 'id-card' },
       ],
     },
 

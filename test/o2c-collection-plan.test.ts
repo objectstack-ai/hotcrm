@@ -3,6 +3,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { approveAccount, hotcrmStack, signUpPerson, committedFile, type Person } from './helpers/verify-stack';
+import { INVOICE_KIND, voidOn } from './helpers/invoice-kind';
 import { Invoice } from '../src/o2c/objects/invoice.object';
 import { Payment } from '../src/o2c/objects/payment.object';
 
@@ -66,7 +67,7 @@ const step = (contract: Rec, doc: Rec = {}): Promise<Rec> =>
   });
 const invoice = (contract: Rec, doc: Rec = {}): Promise<Rec> =>
   insert('crm_invoice', {
-    invoice_number: `INV-T-${++k}`, crm_contract: contract.id, issue_date: '2026-09-26', amount: 60000, ...doc,
+    ...INVOICE_KIND, invoice_number: `INV-T-${++k}`, crm_contract: contract.id, issue_date: '2026-09-26', amount: 60000, ...doc,
   });
 /** `payment_plan_step_stamp`'s two refusals, word for word. */
 const invoiceRefusal = (i: Rec): string =>
@@ -107,7 +108,7 @@ describe('invoice_figures', () => {
   });
 
   it('a cancelled invoice is open for nothing', async () => {
-    const inv = await invoice(wayne, { status: 'cancelled' });
+    const inv = await invoice(wayne, { status: 'cancelled', ...voidOn('2026-09-26') });
     expect(Number((await row('crm_invoice', inv.id)).open_amount)).toBe(0);
   });
 });
@@ -131,7 +132,7 @@ describe('invoice_plan_step_guard: an invoice\'s plan step belongs to its accoun
   it('an invoice that still names a plan step keeps it and takes its contract; the step counts no invoice', async () => {
     const s = await step(wayne, { planned_amount: 900 });
     const i = await insert('crm_invoice', {
-      invoice_number: `INV-FROM-STEP-${++k}`, crm_account: wayne.crm_account, crm_billing_milestone: s.id, issue_date: '2026-10-01', amount: 400,
+      ...INVOICE_KIND, invoice_number: `INV-FROM-STEP-${++k}`, crm_account: wayne.crm_account, crm_billing_milestone: s.id, issue_date: '2026-10-01', amount: 400,
     });
     const ri = await row('crm_invoice', i.id);
     expect(ri.crm_billing_milestone).toBe(s.id);
@@ -143,7 +144,7 @@ describe('invoice_plan_step_guard: an invoice\'s plan step belongs to its accoun
   it('refuses an invoice naming another account\'s plan step, naming the step', async () => {
     const s = await step(wayne);
     const refused = insert('crm_invoice', {
-      invoice_number: `INV-CROSS-${++k}`, crm_account: acme.crm_account, crm_billing_milestone: s.id, issue_date: '2026-10-01', amount: 1,
+      ...INVOICE_KIND, invoice_number: `INV-CROSS-${++k}`, crm_account: acme.crm_account, crm_billing_milestone: s.id, issue_date: '2026-10-01', amount: 1,
     });
     await expect(refused).rejects.toMatchObject({ code: 'VALIDATION_FAILED', status: 400 });
     const message = String(await refused.catch((err: Error) => err.message));
@@ -176,7 +177,7 @@ describe('invoice_plan_step_guard: an invoice\'s plan step belongs to its accoun
   it('refuses moving an invoice to another account while it keeps its plan step', async () => {
     const s = await step(wayne, { planned_amount: 50 });
     const i = await insert('crm_invoice', {
-      invoice_number: `INV-MOVE-${++k}`, crm_account: wayne.crm_account, crm_billing_milestone: s.id, issue_date: '2026-10-01', due_date: '2026-10-31', amount: 50,
+      ...INVOICE_KIND, invoice_number: `INV-MOVE-${++k}`, crm_account: wayne.crm_account, crm_billing_milestone: s.id, issue_date: '2026-10-01', due_date: '2026-10-31', amount: 50,
     });
     const move = (): Promise<Rec> => verify.hooks.run('crm_invoice', 'update', { id: i.id, crm_account: acme.crm_account }, { as: admin });
     const underContract = move();
@@ -210,7 +211,7 @@ describe('the plan figures follow invoices and payments', () => {
   beforeAll(async () => {
     plan = await step(wayne, { planned_amount: 360000 });
     inv = await invoice(wayne, { crm_billing_milestone: plan.id, amount: 360000 });
-    await invoice(wayne, { crm_billing_milestone: plan.id, amount: 5000, status: 'cancelled' });
+    await invoice(wayne, { crm_billing_milestone: plan.id, amount: 5000, status: 'cancelled', ...voidOn('2026-09-26') });
   });
 
   it('payment_plan_step_stamp gives a payment its invoice\'s step', async () => {
@@ -339,7 +340,7 @@ describe('a payment\'s invoice and plan step belong to its account (hotcrm#2755)
 
   it('refuses moving a payment to another account while it keeps its invoice or its step', async () => {
     const s = await step(wayne);
-    const i = await insert('crm_invoice', { invoice_number: `INV-MOVE-${++k}`, crm_account: wayne.crm_account, issue_date: '2026-10-01', due_date: '2026-10-31', amount: 50 });
+    const i = await insert('crm_invoice', { ...INVOICE_KIND, invoice_number: `INV-MOVE-${++k}`, crm_account: wayne.crm_account, issue_date: '2026-10-01', due_date: '2026-10-31', amount: 50 });
     const paid = await insert('crm_payment', { crm_account: wayne.crm_account, crm_invoice: i.id, payment_date: '2026-10-02', amount: 5 });
     const moved = verify.hooks.run('crm_payment', 'update', { id: paid.id, crm_account: acme.crm_account }, { as: admin });
     await expect(moved).rejects.toMatchObject({ code: 'VALIDATION_FAILED', status: 400 });
@@ -377,7 +378,7 @@ describe('a payment\'s invoice and plan step belong to its account (hotcrm#2755)
 describe('the rows belong to the account; the contract is a source (hotcrm#2557)', () => {
   it('an invoice and a payment are recorded against an account with no contract', async () => {
     const i = await insert('crm_invoice', {
-      invoice_number: `INV-ACC-${++k}`, crm_account: acme.crm_account, issue_date: '2026-10-01', due_date: '2026-10-31', amount: 700,
+      ...INVOICE_KIND, invoice_number: `INV-ACC-${++k}`, crm_account: acme.crm_account, issue_date: '2026-10-01', due_date: '2026-10-31', amount: 700,
     });
     const advance = await insert('crm_payment', { crm_account: acme.crm_account, payment_date: '2026-09-20', amount: 300 });
     const ri = await row('crm_invoice', i.id);
@@ -390,12 +391,12 @@ describe('the rows belong to the account; the contract is a source (hotcrm#2557)
   });
 
   it('an invoice with no contract has no terms to read: a blank due date stays blank', async () => {
-    const i = await insert('crm_invoice', { invoice_number: `INV-ACC-${++k}`, crm_account: acme.crm_account, issue_date: '2026-10-01', amount: 1 });
+    const i = await insert('crm_invoice', { ...INVOICE_KIND, invoice_number: `INV-ACC-${++k}`, crm_account: acme.crm_account, issue_date: '2026-10-01', amount: 1 });
     expect((await row('crm_invoice', i.id)).due_date ?? null).toBeNull();
   });
 
   it('a payment on the account alone takes the account of the invoice it pays', async () => {
-    const i = await insert('crm_invoice', { invoice_number: `INV-ACC-${++k}`, crm_account: wayne.crm_account, issue_date: '2026-10-01', due_date: '2026-10-31', amount: 50 });
+    const i = await insert('crm_invoice', { ...INVOICE_KIND, invoice_number: `INV-ACC-${++k}`, crm_account: wayne.crm_account, issue_date: '2026-10-01', due_date: '2026-10-31', amount: 50 });
     const p = await insert('crm_payment', { crm_invoice: i.id, payment_date: '2026-10-02', amount: 50 });
     const rp = await row('crm_payment', p.id);
     expect(rp.crm_account).toBe(wayne.crm_account);
@@ -412,7 +413,7 @@ describe('the rows belong to the account; the contract is a source (hotcrm#2557)
   it('refuses a contract of another account, naming the contract, on each of the three', async () => {
     const attempts: Array<[string, Rec]> = [
       ['crm_billing_milestone', { name: `Cross ${++k}`, crm_account: acme.crm_account, crm_contract: wayne.id, planned_amount: 1, planned_date: '2026-12-01' }],
-      ['crm_invoice', { invoice_number: `INV-X-${++k}`, crm_account: acme.crm_account, crm_contract: wayne.id, issue_date: '2026-10-01', amount: 1 }],
+      ['crm_invoice', { ...INVOICE_KIND, invoice_number: `INV-X-${++k}`, crm_account: acme.crm_account, crm_contract: wayne.id, issue_date: '2026-10-01', amount: 1 }],
       ['crm_payment', { crm_account: acme.crm_account, crm_contract: wayne.id, payment_date: '2026-10-01', amount: 1 }],
     ];
     for (const [object, doc] of attempts) {
@@ -432,14 +433,14 @@ describe('the rows belong to the account; the contract is a source (hotcrm#2557)
 
   it('control: naming the contract\'s own account passes', async () => {
     const i = await insert('crm_invoice', {
-      invoice_number: `INV-OWN-${++k}`, crm_account: wayne.crm_account, crm_contract: wayne.id, issue_date: '2026-10-01', amount: 1,
+      ...INVOICE_KIND, invoice_number: `INV-OWN-${++k}`, crm_account: wayne.crm_account, crm_contract: wayne.id, issue_date: '2026-10-01', amount: 1,
     });
     expect((await row('crm_invoice', i.id)).crm_contract).toBe(wayne.id);
   });
 
   it('an invoice naming a step but no contract takes the step\'s contract', async () => {
     const s = await step(wayne);
-    const i = await insert('crm_invoice', { invoice_number: `INV-STEP-${++k}`, crm_billing_milestone: s.id, issue_date: '2026-10-01', amount: 1 });
+    const i = await insert('crm_invoice', { ...INVOICE_KIND, invoice_number: `INV-STEP-${++k}`, crm_billing_milestone: s.id, issue_date: '2026-10-01', amount: 1 });
     const ri = await row('crm_invoice', i.id);
     expect(ri.crm_contract).toBe(wayne.id);
     expect(ri.crm_account).toBe(wayne.crm_account);
@@ -499,7 +500,7 @@ describe('who writes what (#2462: read on the master is the master-side question
   });
 
   it('Accounts Receivable enters an invoice and a payment on a contract it reads and does not edit', async () => {
-    const i = await insert('crm_invoice', { invoice_number: 'INV-FIN-1', crm_contract: wayne.id, issue_date: '2026-10-01', amount: 1000 }, fin.token);
+    const i = await insert('crm_invoice', { ...INVOICE_KIND, invoice_number: 'INV-FIN-1', crm_contract: wayne.id, issue_date: '2026-10-01', amount: 1000 }, fin.token);
     const p = await insert('crm_payment', { crm_contract: wayne.id, crm_invoice: i.id, payment_date: '2026-10-02', amount: 400 }, fin.token);
     expect(Number((await row('crm_invoice', i.id)).open_amount)).toBe(600);
     expect((await row('crm_payment', p.id)).crm_billing_milestone ?? null).toBeNull();
@@ -508,7 +509,7 @@ describe('who writes what (#2462: read on the master is the master-side question
   });
 
   it('a rep still cannot create an invoice or a payment, even on a contract they read', async () => {
-    await expect(insert('crm_invoice', { invoice_number: 'INV-REP', crm_contract: own.id, issue_date: '2026-10-01', amount: 1 }, rep.token))
+    await expect(insert('crm_invoice', { ...INVOICE_KIND, invoice_number: 'INV-REP', crm_contract: own.id, issue_date: '2026-10-01', amount: 1 }, rep.token))
       .rejects.toMatchObject({ status: 403 });
     await expect(insert('crm_payment', { crm_contract: own.id, payment_date: '2026-10-01', amount: 1 }, rep.token))
       .rejects.toMatchObject({ status: 403 });
@@ -579,7 +580,7 @@ describe('who reads and writes after the move to the account (hotcrm#2557)', () 
       rows[key] = { crm_billing_milestone: [s.id], crm_invoice: [i.id], crm_payment: [p.id] };
     }
     const loose = await insert('crm_invoice', {
-      invoice_number: `INV-LOOSE-${++k}`, crm_account: mine.crm_account, issue_date: '2026-10-01', due_date: '2026-10-31', amount: 10,
+      ...INVOICE_KIND, invoice_number: `INV-LOOSE-${++k}`, crm_account: mine.crm_account, issue_date: '2026-10-01', due_date: '2026-10-31', amount: 10,
     });
     const deposit = await insert('crm_payment', { crm_account: mine.crm_account, payment_date: '2026-10-01', amount: 5 });
     rows.mine.crm_invoice!.push(loose.id);
@@ -611,11 +612,11 @@ describe('who reads and writes after the move to the account (hotcrm#2557)', () 
   });
 
   it('finance writes invoices and payments on any account, with or without a contract; the rep and the manager write neither', async () => {
-    const i = await insert('crm_invoice', { invoice_number: `INV-FINMOVE-${++k}`, crm_account: theirs.crm_account, issue_date: '2026-10-01', due_date: '2026-10-31', amount: 20 }, finance.token);
+    const i = await insert('crm_invoice', { ...INVOICE_KIND, invoice_number: `INV-FINMOVE-${++k}`, crm_account: theirs.crm_account, issue_date: '2026-10-01', due_date: '2026-10-31', amount: 20 }, finance.token);
     await insert('crm_payment', { crm_account: theirs.crm_account, crm_invoice: i.id, payment_date: '2026-10-02', amount: 20 }, finance.token);
-    await insert('crm_invoice', { invoice_number: `INV-FINMOVE-${++k}`, crm_contract: theirs.id, issue_date: '2026-10-01', amount: 20 }, finance.token);
+    await insert('crm_invoice', { ...INVOICE_KIND, invoice_number: `INV-FINMOVE-${++k}`, crm_contract: theirs.id, issue_date: '2026-10-01', amount: 20 }, finance.token);
     for (const person of [rep2, manager]) {
-      await expect(insert('crm_invoice', { invoice_number: `INV-NO-${++k}`, crm_account: mine.crm_account, issue_date: '2026-10-01', amount: 1 }, person.token))
+      await expect(insert('crm_invoice', { ...INVOICE_KIND, invoice_number: `INV-NO-${++k}`, crm_account: mine.crm_account, issue_date: '2026-10-01', amount: 1 }, person.token))
         .rejects.toMatchObject({ status: 403 });
       await expect(insert('crm_payment', { crm_account: mine.crm_account, payment_date: '2026-10-01', amount: 1 }, person.token))
         .rejects.toMatchObject({ status: 403 });

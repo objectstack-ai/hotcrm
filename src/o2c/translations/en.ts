@@ -92,6 +92,9 @@ export const en: TranslationData = {
       description: 'An invoice finance issued to an account, against its order or contract',
       _validations: {
         invoice_due_not_before_issue: { message: 'The Due Date ({{ record.due_date | date:iso }}) is before the Issue Date ({{ record.issue_date | date:iso }}). Enter a due date on or after the issue date.' },
+        invoice_e_invoice_not_voided: { message: 'A fully digital e-invoice cannot be voided. Request a red-letter reversal instead.' },
+        invoice_paper_void_in_issue_month: { message: 'A paper invoice can be voided only in the month it was issued ({{ record.issue_date | date:iso }}). After that month, request a red-letter reversal instead.' },
+        invoice_paper_void_copies_recovered: { message: 'Tick All Copies Recovered to void a paper invoice: every copy must be back from the customer.' },
       },
       fields: {
         invoice_number: {
@@ -109,6 +112,31 @@ export const en: TranslationData = {
         },
         crm_account: {
           label: 'Account',
+        },
+        invoice_type: {
+          label: 'Invoice Type',
+          options: {
+            vat_special: 'VAT Special Invoice',
+            vat_ordinary: 'VAT Ordinary Invoice',
+          },
+        },
+        invoice_medium: {
+          label: 'Invoice Medium',
+          help: 'A fully digital e-invoice cannot be voided, only red-reversed. An invoice with no medium counts as paper.',
+          options: {
+            e_invoice: 'Fully Digital E-invoice',
+            paper: 'Paper',
+          },
+        },
+        invoice_kind: {
+          label: 'Invoice Kind',
+          help: 'The official name of the type and the medium together, filled in on save.',
+          options: {
+            e_vat_special: 'E-invoice (VAT Special Invoice)',
+            e_vat_ordinary: 'E-invoice (Ordinary Invoice)',
+            paper_vat_special: 'VAT Special Invoice (Paper)',
+            paper_vat_ordinary: 'VAT Ordinary Invoice (Paper)',
+          },
         },
         issue_date: {
           label: 'Issue Date',
@@ -138,6 +166,18 @@ export const en: TranslationData = {
           label: 'Overpaid',
           help: 'What was paid above the amount. The invoice counts as fully paid; the excess is not set against other invoices.',
         },
+        void_reason: {
+          label: 'Void Reason',
+          help: 'Required to void a paper invoice.',
+        },
+        void_date: {
+          label: 'Void Date',
+          help: 'In the month the invoice was issued. After that month a paper invoice is only red-reversed.',
+        },
+        copies_recovered: {
+          label: 'All Copies Recovered',
+          help: 'Every copy of the paper invoice is back from the customer. Required to void a paper invoice.',
+        },
         invoice_file: {
           label: 'Invoice File',
         },
@@ -166,8 +206,95 @@ export const en: TranslationData = {
         basic: {
           label: 'Invoice',
         },
+        void: {
+          label: 'Void',
+        },
         source: {
           label: 'Source',
+        },
+      },
+    },
+    // The account's billing info (hotcrm#3052).
+    crm_billing_info: {
+      label: 'Billing Info',
+      pluralLabel: 'Billing Info',
+      description: 'The details an invoice to an account is issued with: title, taxpayer ID, bank, and where the invoice is sent',
+      fields: {
+        invoice_title: {
+          label: 'Invoice Title',
+          help: 'The buyer\'s name exactly as it is printed on the invoice.',
+        },
+        crm_account: {
+          label: 'Account',
+        },
+        tax_id: {
+          label: 'Taxpayer ID',
+          help: 'The buyer\'s unified social credit code or taxpayer identification number.',
+        },
+        billing_address: {
+          label: 'Billing Address',
+        },
+        billing_phone: {
+          label: 'Billing Phone',
+        },
+        bank_name: {
+          label: 'Bank',
+        },
+        bank_account: {
+          label: 'Bank Account',
+        },
+        default_invoice_type: {
+          label: 'Default Invoice Type',
+          options: {
+            vat_special: 'VAT Special Invoice',
+            vat_ordinary: 'VAT Ordinary Invoice',
+          },
+        },
+        default_invoice_medium: {
+          label: 'Default Invoice Medium',
+          options: {
+            e_invoice: 'Fully Digital E-invoice',
+            paper: 'Paper',
+          },
+        },
+        recipient_name: {
+          label: 'Recipient',
+        },
+        mailing_address: {
+          label: 'Mailing Address',
+          help: 'Where a paper invoice is posted.',
+        },
+        receiving_email: {
+          label: 'Receiving Email',
+          help: 'Where an e-invoice is sent.',
+        },
+        is_default: {
+          label: 'Default',
+          help: 'The account\'s default billing info. Marking one clears the others; a disabled record is never the default.',
+        },
+        disabled: {
+          label: 'Disabled',
+          help: 'Kept for the record, and not offered when an invoice is requested.',
+        },
+        verified: {
+          label: 'Verified',
+          help: 'Finance checked these details. Only finance can tick it.',
+        },
+      },
+      _views: {
+        all_billing_info: {
+          label: 'All Billing Info',
+        },
+      },
+      _sections: {
+        title: {
+          label: 'Invoice Title',
+        },
+        delivery: {
+          label: 'Delivery',
+        },
+        status: {
+          label: 'Status',
         },
       },
     },
@@ -390,6 +517,7 @@ export const en: TranslationData = {
         group_help: { label: 'Help' },
         nav_invoices: { label: 'Invoices' },
         nav_payments: { label: 'Payments' },
+        nav_billing_info: { label: 'Billing Info' },
         nav_billing_milestones: { label: 'Payment Plans' },
         nav_overdue_billing_milestones: { label: 'Overdue Payment Plans' },
         nav_planned_this_month: { label: 'Planned This Month' },

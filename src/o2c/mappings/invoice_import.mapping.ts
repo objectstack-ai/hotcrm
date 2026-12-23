@@ -35,6 +35,12 @@ import { defineMapping } from '@objectstack/spec/data';
  * - **No `Billing Milestone` column** (the 2026-11-26 ruling, hotcrm#2806):
  *   an invoice hangs on no plan step. A file that still carries the column
  *   imports with it ignored (a named mapping projects only the columns below).
+ * - **Type and medium** (hotcrm#3052). `Invoice Type` and `Invoice Medium`
+ *   take the English labels or the Chinese names; both are required on a row
+ *   that creates an invoice. A Cancelled row follows the invoice's void rules
+ *   (`../objects/invoice.object.ts`): an e-invoice cannot be Cancelled, and a
+ *   paper one needs `Void Reason`, `Void Date` in its issue month and
+ *   `All Copies Recovered` = `true`.
  * - **`source` is `import`** on every row, a constant — which also stamps
  *   Synced At (`../objects/_row-stamp.ts`).
  */
@@ -55,12 +61,34 @@ export const InvoiceImportMapping = defineMapping({
     { source: 'Issue Date', target: 'issue_date' },
     { source: 'Due Date', target: 'due_date' },
     { source: 'Amount', target: 'amount' },
+    // Type and medium (hotcrm#3052): required on a new invoice, so a row that
+    // creates one names both; a row updating an older invoice may leave them
+    // empty. The English option labels and the Chinese official names are
+    // both accepted.
+    {
+      source: 'Invoice Type',
+      target: 'invoice_type',
+      transform: 'map',
+      params: { valueMap: { 'VAT Special Invoice': 'vat_special', 'VAT Ordinary Invoice': 'vat_ordinary', '增值税专用发票': 'vat_special', '增值税普通发票': 'vat_ordinary', '普通发票': 'vat_ordinary' } },
+    },
+    {
+      source: 'Invoice Medium',
+      target: 'invoice_medium',
+      transform: 'map',
+      params: { valueMap: { 'Fully Digital E-invoice': 'e_invoice', 'E-invoice': 'e_invoice', Paper: 'paper', '数电发票': 'e_invoice', '电子发票': 'e_invoice', '纸质发票': 'paper', '纸质': 'paper' } },
+    },
     {
       source: 'Status',
       target: 'status',
       transform: 'map',
       params: { valueMap: { Issued: 'issued', Cancelled: 'cancelled', Canceled: 'cancelled', Credited: 'cancelled' } },
     },
+    // Voiding a paper invoice (hotcrm#3052): a Cancelled row of a paper
+    // invoice names the reason and the void date and says Yes to all copies
+    // recovered, in the issue month; an e-invoice row cannot be Cancelled.
+    { source: 'Void Reason', target: 'void_reason' },
+    { source: 'Void Date', target: 'void_date' },
+    { source: 'All Copies Recovered', target: 'copies_recovered' },
     { source: 'Source', target: 'source', transform: 'constant', params: { value: 'import' } },
   ],
 });

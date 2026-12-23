@@ -12,6 +12,7 @@ import { SalesOrder } from '../src/sales/objects/sales_order.object';
 import { ConfirmSalesOrderAction } from '../src/sales/actions/sales_order.actions';
 import { localePacks, packFor } from './helpers/composed-stack';
 import { approveAccount, hotcrmStack, signUpPerson, systemInsert, type Person } from './helpers/verify-stack';
+import { INVOICE_KIND, voidOn, KIND_HEADER, KIND_CELLS } from './helpers/invoice-kind';
 
 /**
  * Order to Cash step B3 (REQ-0010 rules 4–5, hotcrm#2560): plan steps,
@@ -215,10 +216,10 @@ describe('on the booted stack', () => {
         name: `On delivery ${++k}`, crm_sales_order: order.id, planned_amount: 5000, planned_date: '2026-11-01',
       });
       inv = await insert('crm_invoice', {
-        invoice_number: `INV-SO-${++k}`, crm_sales_order: order.id, crm_billing_milestone: step.id, issue_date: '2026-10-05', amount: 4000,
+        ...INVOICE_KIND, invoice_number: `INV-SO-${++k}`, crm_sales_order: order.id, crm_billing_milestone: step.id, issue_date: '2026-10-05', amount: 4000,
       }, finance.token);
       await insert('crm_invoice', {
-        invoice_number: `INV-SO-${++k}`, crm_sales_order: order.id, issue_date: '2026-10-05', due_date: '2026-10-20', amount: 700, status: 'cancelled',
+        ...INVOICE_KIND, invoice_number: `INV-SO-${++k}`, crm_sales_order: order.id, issue_date: '2026-10-05', due_date: '2026-10-20', amount: 700, status: 'cancelled', ...voidOn('2026-10-05'),
       }, finance.token);
       pay = await insert('crm_payment', { crm_invoice: inv.id, payment_date: '2026-10-10', amount: 2500 }, finance.token);
       // An advance on the order itself, set against no invoice yet.
@@ -265,7 +266,7 @@ describe('on the booted stack', () => {
         name: `Renewal ${++k}`, crm_sales_order: acmeOrder.id, planned_amount: 9000, planned_date: '2026-12-01',
       });
       inv = await insert('crm_invoice', {
-        invoice_number: `INV-FW-${++k}`, crm_sales_order: acmeOrder.id, crm_billing_milestone: step.id, issue_date: '2026-10-01', amount: 6000,
+        ...INVOICE_KIND, invoice_number: `INV-FW-${++k}`, crm_sales_order: acmeOrder.id, crm_billing_milestone: step.id, issue_date: '2026-10-01', amount: 6000,
       });
       await insert('crm_payment', { crm_invoice: inv.id, payment_date: '2026-10-02', amount: 1000 });
     }, 120_000);
@@ -291,7 +292,7 @@ describe('on the booted stack', () => {
       const order = await systemInsert(verify, 'crm_sales_order', {
         name: `Wayne call-off ${++k}`, crm_account: wayne.crm_account, crm_contract: wayne.id, status: 'draft', order_date: '2026-10-01', payment_terms: 'net_15',
       });
-      const i = await insert('crm_invoice', { invoice_number: `INV-FW-${++k}`, crm_sales_order: order.id, issue_date: '2026-10-01', amount: 1 });
+      const i = await insert('crm_invoice', { ...INVOICE_KIND, invoice_number: `INV-FW-${++k}`, crm_sales_order: order.id, issue_date: '2026-10-01', amount: 1 });
       const r = await row('crm_invoice', i.id);
       expect(r.crm_contract).toBe(wayne.id);
       expect(String(r.due_date).slice(0, 10), 'Net 60, the contract\'s, not the order\'s Net 15').toBe('2026-11-30');
@@ -301,7 +302,7 @@ describe('on the booted stack', () => {
   describe('a mismatch is refused', () => {
     it('an order of another account, with the account named', async () => {
       await refusedNaming(insert('crm_invoice', {
-        invoice_number: `INV-MM-${++k}`, crm_account: wayne.crm_account, crm_sales_order: globex.id, issue_date: '2026-10-01', amount: 1,
+        ...INVOICE_KIND, invoice_number: `INV-MM-${++k}`, crm_account: wayne.crm_account, crm_sales_order: globex.id, issue_date: '2026-10-01', amount: 1,
       }), String(globex.order_number), 'another account');
     });
 
@@ -347,9 +348,9 @@ describe('on the booted stack', () => {
         mappingName: 'crm_invoice_import',
         format: 'csv',
         csv: csv([
-          'ERP Reference,Invoice Number,Account,Order,Contract,Billing Milestone,Issue Date,Due Date,Amount,Status',
-          `ERP-SO-1,INV-IMP-SO-1,,${globex.order_number},,,2026-10-01,,100,Issued`,
-          'ERP-SO-2,INV-IMP-SO-2,,SHOP-GLX-9,,,2026-10-01,2026-10-31,200,Issued',
+          `ERP Reference,Invoice Number,Account,Order,Contract,Billing Milestone,Issue Date,Due Date,Amount,Status,${KIND_HEADER}`,
+          `ERP-SO-1,INV-IMP-SO-1,,${globex.order_number},,,2026-10-01,,100,Issued,${KIND_CELLS}`,
+          `ERP-SO-2,INV-IMP-SO-2,,SHOP-GLX-9,,,2026-10-01,2026-10-31,200,Issued,${KIND_CELLS}`,
         ]),
       });
       expect(res.status, await res.clone().text()).toBeLessThan(300);

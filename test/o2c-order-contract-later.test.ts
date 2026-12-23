@@ -4,6 +4,7 @@ import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { SalesOrderContractFillFlow } from '../src/o2c/flows/sales-order-contract-fill.flow';
 import { o2cStack, appStack } from '../objectstack.composition';
+import { INVOICE_KIND } from './helpers/invoice-kind';
 import {
   approveAccount, hotcrmStack, signUpPerson, committedFile, flowRuns, activateContract, draftContractFromOrder, type Person,
 } from './helpers/verify-stack';
@@ -109,7 +110,7 @@ describe('on the booted stack', () => {
       name: `Later step ${++k}`, crm_sales_order: orderId, planned_amount: 5000, planned_date: '2026-11-01',
     });
     const inv = await insert('crm_invoice', {
-      invoice_number: `INV-LATER-${++k}`, crm_sales_order: orderId, crm_billing_milestone: step.id, issue_date: '2026-10-05', amount: 4000,
+      ...INVOICE_KIND, invoice_number: `INV-LATER-${++k}`, crm_sales_order: orderId, crm_billing_milestone: step.id, issue_date: '2026-10-05', amount: 4000,
     }, finance.token);
     const pay = await insert('crm_payment', { crm_invoice: inv.id, payment_date: '2026-10-10', amount: 2500 }, finance.token);
     return { step, inv, pay };

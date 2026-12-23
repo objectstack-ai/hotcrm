@@ -30,6 +30,7 @@ const TAB_ORDER: Record<string, string[]> = {
     'crm_billing_milestone', // o2c: before the child accounts
     'crm_invoice',
     'crm_payment',
+    'crm_billing_info', // o2c: after the payments (hotcrm#3052)
     'crm_account',
     'crm_event',
     'crm_lead',

@@ -73,6 +73,8 @@ export const SalesLeadershipProfile = {
     crm_billing_milestone: READ_CHILD,
     crm_invoice:           READ_CHILD,
     crm_payment:           READ_CHILD,
+    // The account's billing info (hotcrm#3052, `_billing-info-grants.ts`).
+    crm_billing_info:      READ_CHILD,
     crm_opportunity_line_item: READ_CHILD,
     crm_quote_line_item:   READ_CHILD,
     crm_sales_order_line:  READ_CHILD,

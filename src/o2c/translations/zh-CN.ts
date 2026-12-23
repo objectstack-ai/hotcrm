@@ -167,6 +167,9 @@ export const zhCN: TranslationData = {
       description: '财务开给客户的发票，挂在订单或合同上',
       _validations: {
         invoice_due_not_before_issue: { message: '到期日（{{ record.due_date | date:iso }}）早于开票日期（{{ record.issue_date | date:iso }}）。请填写开票日期当天或之后的到期日。' },
+        invoice_e_invoice_not_voided: { message: '数电发票不能作废，请申请红冲' },
+        invoice_paper_void_in_issue_month: { message: '纸质发票只能在开票当月（{{ record.issue_date | date:iso }}）作废。跨月后请申请红冲。' },
+        invoice_paper_void_copies_recovered: { message: '作废纸质发票须勾选「全部联次已收回」：发票的每一联都须从客户处收回。' },
       },
       fields: {
         invoice_number: {
@@ -184,6 +187,31 @@ export const zhCN: TranslationData = {
         },
         crm_account: {
           label: '客户',
+        },
+        invoice_type: {
+          label: '发票类型',
+          options: {
+            vat_special: '增值税专用发票',
+            vat_ordinary: '增值税普通发票',
+          },
+        },
+        invoice_medium: {
+          label: '发票介质',
+          help: '数电发票不能作废，只能红冲。未填介质的发票按纸质发票处理。',
+          options: {
+            e_invoice: '数电发票',
+            paper: '纸质发票',
+          },
+        },
+        invoice_kind: {
+          label: '票种',
+          help: '发票类型与介质合起来的正式名称，保存时自动填写。',
+          options: {
+            e_vat_special: '电子发票（增值税专用发票）',
+            e_vat_ordinary: '电子发票（普通发票）',
+            paper_vat_special: '增值税专用发票（纸质）',
+            paper_vat_ordinary: '增值税普通发票（纸质）',
+          },
         },
         issue_date: {
           label: '开票日期',
@@ -213,6 +241,18 @@ export const zhCN: TranslationData = {
           label: '多付',
           help: '实际付款超出发票金额的部分。发票按已付清处理；多付的金额不会冲抵其他发票。',
         },
+        void_reason: {
+          label: '作废原因',
+          help: '作废纸质发票时必填。',
+        },
+        void_date: {
+          label: '作废日期',
+          help: '须在开票当月。跨月后纸质发票只能红冲。',
+        },
+        copies_recovered: {
+          label: '全部联次已收回',
+          help: '纸质发票的每一联都已从客户处收回。作废纸质发票时必须勾选。',
+        },
         invoice_file: {
           label: '发票文件',
         },
@@ -241,8 +281,95 @@ export const zhCN: TranslationData = {
         basic: {
           label: '发票',
         },
+        void: {
+          label: '作废',
+        },
         source: {
           label: '来源',
+        },
+      },
+    },
+    // The account's billing info (hotcrm#3052).
+    crm_billing_info: {
+      label: '开票信息',
+      pluralLabel: '开票信息',
+      description: '给客户开票所用的信息：发票抬头、纳税人识别号、开户行，以及发票寄送到哪里',
+      fields: {
+        invoice_title: {
+          label: '发票抬头',
+          help: '购买方名称，与发票上印的完全一致。',
+        },
+        crm_account: {
+          label: '客户',
+        },
+        tax_id: {
+          label: '纳税人识别号',
+          help: '购买方的统一社会信用代码或纳税人识别号。',
+        },
+        billing_address: {
+          label: '地址',
+        },
+        billing_phone: {
+          label: '电话',
+        },
+        bank_name: {
+          label: '开户行',
+        },
+        bank_account: {
+          label: '银行账号',
+        },
+        default_invoice_type: {
+          label: '默认发票类型',
+          options: {
+            vat_special: '增值税专用发票',
+            vat_ordinary: '增值税普通发票',
+          },
+        },
+        default_invoice_medium: {
+          label: '默认发票介质',
+          options: {
+            e_invoice: '数电发票',
+            paper: '纸质发票',
+          },
+        },
+        recipient_name: {
+          label: '收件人',
+        },
+        mailing_address: {
+          label: '邮寄地址',
+          help: '纸质发票寄到这里。',
+        },
+        receiving_email: {
+          label: '接收邮箱',
+          help: '数电发票发到这里。',
+        },
+        is_default: {
+          label: '默认',
+          help: '客户的默认开票信息。勾选一条会取消其他各条的默认；已停用的开票信息不会是默认。',
+        },
+        disabled: {
+          label: '已停用',
+          help: '保留作记录，申请开票时不再提供。',
+        },
+        verified: {
+          label: '已核验',
+          help: '财务已核对这些信息。只有财务可以勾选。',
+        },
+      },
+      _views: {
+        all_billing_info: {
+          label: '全部开票信息',
+        },
+      },
+      _sections: {
+        title: {
+          label: '发票抬头',
+        },
+        delivery: {
+          label: '寄送',
+        },
+        status: {
+          label: '状态',
         },
       },
     },
@@ -495,6 +622,7 @@ export const zhCN: TranslationData = {
         group_help: { label: '帮助' },
         nav_invoices: { label: '发票' },
         nav_payments: { label: '回款' },
+        nav_billing_info: { label: '开票信息' },
         nav_billing_milestones: { label: '回款计划' },
         nav_overdue_billing_milestones: { label: '逾期回款计划' },
         nav_planned_this_month: { label: '本月计划回款' },

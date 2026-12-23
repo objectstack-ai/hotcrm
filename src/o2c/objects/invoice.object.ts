@@ -2,6 +2,7 @@
 
 import { ObjectSchema, Field } from '@objectstack/spec/data';
 import { P } from '@objectstack/spec';
+import { INVOICE_KIND_OPTIONS, INVOICE_MEDIUM_OPTIONS, INVOICE_TYPE_OPTIONS } from './_invoice-kinds';
 
 /**
  * Invoice — the record of an invoice finance issued (REQ-0007, plan *The data
@@ -31,6 +32,15 @@ import { P } from '@objectstack/spec';
  * `invoice_number_unique` (`invoice.hook.ts`), and a cancelled invoice's
  * number may be issued again. A hook, not an index: the spec retired the
  * partial index at protocol 17, so no index can say "issued rows only".
+ *
+ * Its type and medium (hotcrm#3052, part of #3050): a VAT special or ordinary
+ * invoice, a fully digital e-invoice or paper, shown together as the official
+ * combined name (Invoice Kind, derived by `invoice_kind` in `invoice.hook.ts`).
+ * Both are required on a new invoice and optional on one stored before them;
+ * an invoice with no medium counts as paper (maintainer, 2026-12-23). An
+ * e-invoice is never voided, only red-reversed (announcement 2024 No. 11); a
+ * paper invoice is voided only in its issue month, with a reason, a void date
+ * and all copies recovered (国税发〔2006〕156号). See the validations below.
  */
 export const Invoice = ObjectSchema.create({
   name: 'crm_invoice',
@@ -52,10 +62,12 @@ export const Invoice = ObjectSchema.create({
   nameField: 'invoice_number',
   // The amount sits in the strip: with Paid, Open and Overpaid hidden
   // (hotcrm#2806) an Amounts section would hold nothing else.
-  highlightFields: ['amount', 'issue_date', 'due_date', 'status'],
+  highlightFields: ['amount', 'invoice_kind', 'issue_date', 'due_date', 'status'],
 
   fieldGroups: [
     { key: 'basic',   label: 'Invoice',        icon: 'receipt' },
+    // Shown only on a cancelled invoice (the three fields' `visibleWhen`).
+    { key: 'void',    label: 'Void',           icon: 'ban' },
     { key: 'source',  label: 'Source',         icon: 'refresh-ccw', collapse: 'collapsed' },
   ],
 
@@ -163,6 +175,40 @@ export const Invoice = ObjectSchema.create({
       relatedList: false,
     }),
 
+    // Required on a new invoice, optional on one stored before it (hotcrm#3052,
+    // maintainer 2026-12-23): `previous == null` decides an insert, so an edit
+    // of an older invoice never asks for it. A transition gate (AGENTS.md
+    // rule 7), not `required`, which would demand it of every older row.
+    invoice_type: Field.select({
+      label: 'Invoice Type',
+      group: 'basic',
+      options: INVOICE_TYPE_OPTIONS,
+      requiredWhen: P`previous == null`,
+      trackHistory: true,
+    }),
+
+    // As the type. Empty on an older invoice, which counts as paper: it may be
+    // voided under the paper rules below.
+    invoice_medium: Field.select({
+      label: 'Invoice Medium',
+      group: 'basic',
+      options: INVOICE_MEDIUM_OPTIONS,
+      requiredWhen: P`previous == null`,
+      trackHistory: true,
+      description: 'A fully digital e-invoice cannot be voided, only red-reversed. An invoice with no medium counts as paper.',
+    }),
+
+    // The official combined name of the type and the medium, e.g.
+    // 「电子发票（增值税专用发票）」, written by `invoice_kind` on every save
+    // that sets either; empty while the type is. A select, so each locale
+    // reads it in its own language.
+    invoice_kind: Field.select({
+      label: 'Invoice Kind',
+      group: 'basic',
+      options: INVOICE_KIND_OPTIONS,
+      readonly: true,
+    }),
+
     issue_date: Field.date({
       label: 'Issue Date',
       group: 'basic',
@@ -184,7 +230,16 @@ export const Invoice = ObjectSchema.create({
       group: 'basic',
       options: [
         { label: 'Issued', value: 'issued', color: '#2563EB', default: true },
-        { label: 'Cancelled', value: 'cancelled', color: '#666666' },
+        // Hidden from the picker on an e-invoice, and refused there on save
+        // (`invoice_e_invoice_not_voided` below): an e-invoice is only
+        // red-reversed (hotcrm#3052). An invoice with no medium counts as
+        // paper and keeps it.
+        {
+          label: 'Cancelled',
+          value: 'cancelled',
+          color: '#666666',
+          visibleWhen: P`!has(record.invoice_medium) || isBlank(record.invoice_medium) || record.invoice_medium != "e_invoice"`,
+        },
       ],
       required: true,
       trackHistory: true,
@@ -242,6 +297,34 @@ export const Invoice = ObjectSchema.create({
       description: 'What was paid above the amount. The invoice counts as fully paid; the excess is not set against other invoices.',
     }),
 
+    // Voiding a paper invoice (hotcrm#3052, 国税发〔2006〕156号): finance gives
+    // the reason and the void date and confirms every copy is back. Required
+    // on the save that cancels a paper invoice (an invoice with no medium
+    // counts as paper); an invoice cancelled before these fields keeps every
+    // later edit, as `requiredWhen` passes a row already missing it.
+    void_reason: Field.textarea({
+      label: 'Void Reason',
+      group: 'void',
+      visibleWhen: P`has(record.status) && record.status == "cancelled"`,
+      requiredWhen: P`has(record.status) && record.status == "cancelled" && (!has(record.invoice_medium) || isBlank(record.invoice_medium) || record.invoice_medium == "paper")`,
+    }),
+
+    void_date: Field.date({
+      label: 'Void Date',
+      group: 'void',
+      visibleWhen: P`has(record.status) && record.status == "cancelled"`,
+      requiredWhen: P`has(record.status) && record.status == "cancelled" && (!has(record.invoice_medium) || isBlank(record.invoice_medium) || record.invoice_medium == "paper")`,
+      description: 'In the month the invoice was issued. After that month a paper invoice is only red-reversed.',
+    }),
+
+    copies_recovered: Field.boolean({
+      label: 'All Copies Recovered',
+      group: 'void',
+      defaultValue: false,
+      visibleWhen: P`has(record.status) && record.status == "cancelled"`,
+      description: 'Every copy of the paper invoice is back from the customer.',
+    }),
+
     invoice_file: Field.file({
       label: 'Invoice File',
       group: 'basic',
@@ -293,6 +376,56 @@ export const Invoice = ObjectSchema.create({
       fields: ['due_date', 'issue_date'],
       message: 'The Due Date ({{ record.due_date | date:iso }}) is before the Issue Date ({{ record.issue_date | date:iso }}). Enter a due date on or after the issue date.',
       condition: P`has(record.due_date) && record.due_date != null && !isBlank(record.due_date) && has(record.issue_date) && record.issue_date != null && !isBlank(record.issue_date) && record.due_date < record.issue_date`,
+    },
+    {
+      // An e-invoice is never voided, only red-reversed (announcement 2024
+      // No. 11; hotcrm#3052). The Cancelled option is hidden on one; this is
+      // the refusal on save, on every door (form, REST, import). It judges a
+      // write that moves an invoice into Cancelled, or turns a cancelled one
+      // into an e-invoice; no invoice stored before the medium existed is an
+      // e-invoice, so none is frozen by it.
+      name: 'invoice_e_invoice_not_voided',
+      type: 'script',
+      severity: 'error',
+      message: 'A fully digital e-invoice cannot be voided. Request a red-letter reversal instead.',
+      condition: P`has(record.status) && record.status == "cancelled"
+        && has(record.invoice_medium) && record.invoice_medium == "e_invoice"
+        && (previous == null || !has(previous.status) || previous.status != "cancelled"
+          || !has(previous.invoice_medium) || isBlank(previous.invoice_medium) || previous.invoice_medium != "e_invoice")`,
+    },
+    {
+      // A paper invoice is voided only in the month it was issued
+      // (国税发〔2006〕156号; hotcrm#3052, finance to confirm): after that month
+      // it is only red-reversed. A transition gate (AGENTS.md rule 7): it
+      // judges the save that cancels the invoice, so one cancelled before it
+      // shipped keeps every later edit. The Void Date is the day it was
+      // voided at the source, so a void registered a few days into the next
+      // month is accepted when it happened in the issue month.
+      // `cross_field`, so the refusal sits on Void Date, the date corrected.
+      name: 'invoice_paper_void_in_issue_month',
+      type: 'cross_field',
+      severity: 'error',
+      fields: ['void_date', 'issue_date'],
+      message: 'A paper invoice can be voided only in the month it was issued ({{ record.issue_date | date:iso }}). After that month, request a red-letter reversal instead.',
+      condition: P`has(record.status) && record.status == "cancelled"
+        && (!has(record.invoice_medium) || isBlank(record.invoice_medium) || record.invoice_medium == "paper")
+        && (previous == null || !has(previous.status) || previous.status != "cancelled")
+        && has(record.void_date) && record.void_date != null && !isBlank(record.void_date) && has(record.issue_date) && record.issue_date != null && !isBlank(record.issue_date)
+        && isoDate(date(record.void_date)).substring(0, 7) != isoDate(date(record.issue_date)).substring(0, 7)`,
+    },
+    {
+      // Voiding a paper invoice needs every copy back (hotcrm#3052). The same
+      // transition gate as the month rule. A checkbox is never "missing", so
+      // this is a rule, not a `requiredWhen`.
+      name: 'invoice_paper_void_copies_recovered',
+      type: 'cross_field',
+      severity: 'error',
+      fields: ['copies_recovered', 'status'],
+      message: 'Tick All Copies Recovered to void a paper invoice: every copy must be back from the customer.',
+      condition: P`has(record.status) && record.status == "cancelled"
+        && (!has(record.invoice_medium) || isBlank(record.invoice_medium) || record.invoice_medium == "paper")
+        && (previous == null || !has(previous.status) || previous.status != "cancelled")
+        && !(has(record.copies_recovered) && record.copies_recovered == true)`,
     },
   ],
 

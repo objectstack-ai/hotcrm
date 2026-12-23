@@ -3,6 +3,7 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { approveAccount, hotcrmStack } from './helpers/verify-stack';
+import { INVOICE_KIND } from './helpers/invoice-kind';
 
 /**
  * Confirming refuses a Total Price below what the order has already invoiced
@@ -66,7 +67,7 @@ const pay = async (order: Rec, amount: number): Promise<void> => {
 };
 const invoice = async (order: Rec, amount: number): Promise<void> => {
   await verify.hooks.run('crm_invoice', 'insert', {
-    invoice_number: `INV-RECONFIRM-${++k}`, crm_sales_order: order.id, issue_date: today(), amount,
+    ...INVOICE_KIND, invoice_number: `INV-RECONFIRM-${++k}`, crm_sales_order: order.id, issue_date: today(), amount,
   }, { as: admin });
   await settle(async () => expect(num((await stored(order.id)).invoiced_amount)).toBe(amount));
 };

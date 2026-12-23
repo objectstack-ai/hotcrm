@@ -3,6 +3,7 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { flowRuns, hotcrmStack, runShippedHook, signUpPerson, systemInsert, systemUpdate, type Person } from './helpers/verify-stack';
+import { INVOICE_KIND, voidOn } from './helpers/invoice-kind';
 import billingMilestoneHooks from '../src/o2c/objects/billing_milestone.hook';
 
 /**
@@ -129,7 +130,8 @@ const payOn = (stepId: string, amount: number, date = '2026-03-05'): Promise<Rec
 const invoiceOn = async (order: Rec, stepId: string, amount: number, status: 'issued' | 'cancelled' = 'issued'): Promise<void> => {
   await systemInsert(verify, 'crm_invoice', {
     crm_account: order.crm_account, crm_sales_order: order.id, crm_billing_milestone: stepId,
-    invoice_number: `INV-2939-${++k}`, issue_date: '2026-03-05', due_date: '2026-04-05', amount, status,
+    ...INVOICE_KIND, invoice_number: `INV-2939-${++k}`, issue_date: '2026-03-05', due_date: '2026-04-05', amount, status,
+    ...(status === 'cancelled' ? voidOn('2026-03-05') : {}),
   });
 };
 /** A billing step as one written before hotcrm#2934: the generated step was not touched. */

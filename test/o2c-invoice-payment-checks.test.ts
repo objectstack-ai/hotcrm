@@ -3,6 +3,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { hotcrmStack, signUpPerson, type Person } from './helpers/verify-stack';
+import { INVOICE_KIND, voidOn, KIND_HEADER, KIND_CELLS } from './helpers/invoice-kind';
 
 /**
  * Three input checks on finance's records (hotcrm#2830, the maintainer's
@@ -65,14 +66,14 @@ const importCsv = async (object: string, mappingName: string, lines: string[]): 
 };
 const DATE_REFUSAL_EN = 'The Due Date (2026-11-01) is before the Issue Date (2026-11-27). Enter a due date on or after the issue date.';
 const ZERO_REFUSAL_EN = 'A payment\'s Amount must be more than 0.';
-const INVOICE_HEADER = 'ERP Reference,Invoice Number,Account,Order,Contract,Issue Date,Due Date,Amount,Status';
+const INVOICE_HEADER = `ERP Reference,Invoice Number,Account,Order,Contract,Issue Date,Due Date,Amount,Status,${KIND_HEADER}`;
 const PAYMENT_HEADER = 'ERP Reference,Account,Order,Contract,Billing Milestone,Payment Date,Amount,Method';
 
 describe('an Invoice Number is issued once per account (#2830)', () => {
   it('a second issued invoice with the same number on the same account: 409 naming the number and the account, and one invoice', async () => {
     const account = await accountOf();
     const number = `INV-DUP-${++k}`;
-    const doc = { invoice_number: number, crm_account: account.id, issue_date: '2026-11-27', amount: 100 };
+    const doc = { ...INVOICE_KIND, invoice_number: number, crm_account: account.id, issue_date: '2026-11-27', amount: 100 };
     expect((await post('crm_invoice', doc)).status).toBe(201);
     const again = await post('crm_invoice', doc);
     expect(again.status, JSON.stringify(again.body)).toBe(409);
@@ -86,7 +87,7 @@ describe('an Invoice Number is issued once per account (#2830)', () => {
   it('answers a zh-CN caller in Chinese', async () => {
     const account = await accountOf();
     const number = `INV-DUP-${++k}`;
-    const doc = { invoice_number: number, crm_account: account.id, issue_date: '2026-11-27', amount: 100 };
+    const doc = { ...INVOICE_KIND, invoice_number: number, crm_account: account.id, issue_date: '2026-11-27', amount: 100 };
     expect((await post('crm_invoice', doc)).status).toBe(201);
     const again = await post('crm_invoice', doc, 'zh-CN');
     expect(again.status).toBe(409);
@@ -96,17 +97,17 @@ describe('an Invoice Number is issued once per account (#2830)', () => {
   it('the same number on another account is accepted', async () => {
     const [one, two] = [await accountOf(), await accountOf()];
     const number = `INV-DUP-${++k}`;
-    expect((await post('crm_invoice', { invoice_number: number, crm_account: one.id, issue_date: '2026-11-27', amount: 100 })).status).toBe(201);
-    expect((await post('crm_invoice', { invoice_number: number, crm_account: two.id, issue_date: '2026-11-27', amount: 100 })).status).toBe(201);
+    expect((await post('crm_invoice', { ...INVOICE_KIND, invoice_number: number, crm_account: one.id, issue_date: '2026-11-27', amount: 100 })).status).toBe(201);
+    expect((await post('crm_invoice', { ...INVOICE_KIND, invoice_number: number, crm_account: two.id, issue_date: '2026-11-27', amount: 100 })).status).toBe(201);
   });
 
   it('a cancelled invoice\'s number may be issued again; setting the cancelled one back to Issued is then refused', async () => {
     const account = await accountOf();
     const number = `INV-DUP-${++k}`;
-    const doc = { invoice_number: number, crm_account: account.id, issue_date: '2026-11-27', amount: 100 };
+    const doc = { ...INVOICE_KIND, invoice_number: number, crm_account: account.id, issue_date: '2026-11-27', amount: 100 };
     const first = await post('crm_invoice', doc);
     expect(first.status).toBe(201);
-    expect((await patch('crm_invoice', idOf(first.body), { status: 'cancelled' })).status).toBe(200);
+    expect((await patch('crm_invoice', idOf(first.body), { status: 'cancelled', ...voidOn('2026-11-27') })).status).toBe(200);
     expect((await post('crm_invoice', doc)).status).toBe(201);
     const back = await patch('crm_invoice', idOf(first.body), { status: 'issued' });
     expect(back.status, JSON.stringify(back.body)).toBe(409);
@@ -117,16 +118,16 @@ describe('an Invoice Number is issued once per account (#2830)', () => {
   it('a new invoice may carry a cancelled invoice\'s number while cancelled itself', async () => {
     const account = await accountOf();
     const number = `INV-DUP-${++k}`;
-    const doc = { invoice_number: number, crm_account: account.id, issue_date: '2026-11-27', amount: 100 };
+    const doc = { ...INVOICE_KIND, invoice_number: number, crm_account: account.id, issue_date: '2026-11-27', amount: 100 };
     expect((await post('crm_invoice', doc)).status).toBe(201);
-    expect((await post('crm_invoice', { ...doc, status: 'cancelled' })).status).toBe(201);
+    expect((await post('crm_invoice', { ...doc, status: 'cancelled', ...voidOn('2026-11-27') })).status).toBe(201);
   });
 
   it('an edit of an invoice keeps its own number; renumbering onto an issued one is refused', async () => {
     const account = await accountOf();
     const [a, b] = [`INV-DUP-${++k}`, `INV-DUP-${++k}`];
-    const first = await post('crm_invoice', { invoice_number: a, crm_account: account.id, issue_date: '2026-11-27', amount: 100 });
-    const second = await post('crm_invoice', { invoice_number: b, crm_account: account.id, issue_date: '2026-11-27', amount: 100 });
+    const first = await post('crm_invoice', { ...INVOICE_KIND, invoice_number: a, crm_account: account.id, issue_date: '2026-11-27', amount: 100 });
+    const second = await post('crm_invoice', { ...INVOICE_KIND, invoice_number: b, crm_account: account.id, issue_date: '2026-11-27', amount: 100 });
     const edited = await patch('crm_invoice', idOf(first.body), { invoice_number: a, crm_account: account.id, amount: 150, status: 'issued' });
     expect(edited.status, JSON.stringify(edited.body)).toBe(200);
     const renumbered = await patch('crm_invoice', idOf(second.body), { invoice_number: a });
@@ -138,14 +139,14 @@ describe('an Invoice Number is issued once per account (#2830)', () => {
     const account = await accountOf();
     const number = `INV-DUP-${++k}`;
     const first = await importCsv('crm_invoice', 'crm_invoice_import', [
-      INVOICE_HEADER, `ERP-DUP-${k}-A,${number},${account.name},,,2026-11-27,,100,Issued`,
+      INVOICE_HEADER, `ERP-DUP-${k}-A,${number},${account.name},,,2026-11-27,,100,Issued,${KIND_CELLS}`,
     ]);
     expect(first.status).toBe(200);
     expect(first.rows[0]?.ok, JSON.stringify(first.rows)).toBe(true);
     const again = await importCsv('crm_invoice', 'crm_invoice_import', [
       INVOICE_HEADER,
-      `ERP-DUP-${k}-A,${number},${account.name},,,2026-11-27,,120,Issued`,
-      `ERP-DUP-${k}-B,${number},${account.name},,,2026-11-27,,100,Issued`,
+      `ERP-DUP-${k}-A,${number},${account.name},,,2026-11-27,,120,Issued,${KIND_CELLS}`,
+      `ERP-DUP-${k}-B,${number},${account.name},,,2026-11-27,,100,Issued,${KIND_CELLS}`,
     ]);
     expect(again.status).toBe(200);
     expect(again.rows[0]?.ok, JSON.stringify(again.rows)).toBe(true);
@@ -165,7 +166,7 @@ describe('a Due Date is never before the Issue Date (#2830)', () => {
     const account = await accountOf();
     const number = `INV-DATE-${++k}`;
     const res = await post('crm_invoice', {
-      invoice_number: number, crm_account: account.id, issue_date: '2026-11-27', due_date: '2026-11-01', amount: 100,
+      ...INVOICE_KIND, invoice_number: number, crm_account: account.id, issue_date: '2026-11-27', due_date: '2026-11-01', amount: 100,
     });
     expect(res.status, JSON.stringify(res.body)).toBe(400);
     expect(res.body.code).toBe('VALIDATION_FAILED');
@@ -190,7 +191,7 @@ describe('a Due Date is never before the Issue Date (#2830)', () => {
       expect(new Date('2026-11-01').getDate(), `fixture: the process runs in ${tz}`).toBe(localDay);
       const account = await accountOf();
       const res = await post('crm_invoice', {
-        invoice_number: `INV-DATE-${++k}`, crm_account: account.id, issue_date: '2026-11-27', due_date: '2026-11-01', amount: 100,
+        ...INVOICE_KIND, invoice_number: `INV-DATE-${++k}`, crm_account: account.id, issue_date: '2026-11-27', due_date: '2026-11-01', amount: 100,
       });
       expect(res.status).toBe(400);
       expect(res.body.error).toBe(DATE_REFUSAL_EN);
@@ -203,7 +204,7 @@ describe('a Due Date is never before the Issue Date (#2830)', () => {
   it('answers a zh-CN caller in Chinese', async () => {
     const account = await accountOf();
     const res = await post('crm_invoice', {
-      invoice_number: `INV-DATE-${++k}`, crm_account: account.id, issue_date: '2026-11-27', due_date: '2026-11-01', amount: 100,
+      ...INVOICE_KIND, invoice_number: `INV-DATE-${++k}`, crm_account: account.id, issue_date: '2026-11-27', due_date: '2026-11-01', amount: 100,
     }, 'zh-CN');
     expect(res.status).toBe(400);
     expect(res.body.error).toBe('到期日（2026-11-01）早于开票日期（2026-11-27）。请填写开票日期当天或之后的到期日。');
@@ -213,7 +214,7 @@ describe('a Due Date is never before the Issue Date (#2830)', () => {
     const account = await accountOf();
     for (const due of ['2026-11-27', '2026-12-27']) {
       const res = await post('crm_invoice', {
-        invoice_number: `INV-DATE-${++k}`, crm_account: account.id, issue_date: '2026-11-27', due_date: due, amount: 100,
+        ...INVOICE_KIND, invoice_number: `INV-DATE-${++k}`, crm_account: account.id, issue_date: '2026-11-27', due_date: due, amount: 100,
       });
       expect(res.status, JSON.stringify(res.body)).toBe(201);
     }
@@ -222,7 +223,7 @@ describe('a Due Date is never before the Issue Date (#2830)', () => {
   it('an edit that moves the issue date past the due date is refused', async () => {
     const account = await accountOf();
     const created = await post('crm_invoice', {
-      invoice_number: `INV-DATE-${++k}`, crm_account: account.id, issue_date: '2026-11-01', due_date: '2026-11-15', amount: 100,
+      ...INVOICE_KIND, invoice_number: `INV-DATE-${++k}`, crm_account: account.id, issue_date: '2026-11-01', due_date: '2026-11-15', amount: 100,
     });
     const moved = await patch('crm_invoice', idOf(created.body), { issue_date: '2026-11-20' });
     expect(moved.status, JSON.stringify(moved.body)).toBe(400);
@@ -233,7 +234,7 @@ describe('a Due Date is never before the Issue Date (#2830)', () => {
     const account = await accountOf();
     const number = `INV-DATE-${++k}`;
     const res = await importCsv('crm_invoice', 'crm_invoice_import', [
-      INVOICE_HEADER, `ERP-DATE-${k},${number},${account.name},,,2026-11-27,2026-11-01,100,Issued`,
+      INVOICE_HEADER, `ERP-DATE-${k},${number},${account.name},,,2026-11-27,2026-11-01,100,Issued,${KIND_CELLS}`,
     ]);
     expect(res.status).toBe(200);
     // The row carries the form's finding: its code, its field and its sentence.
@@ -270,6 +271,6 @@ describe('a payment of 0 is refused (#2830)', () => {
 
   it('an invoice of 0 is still accepted (not ruled: left as before)', async () => {
     const account = await accountOf();
-    expect((await post('crm_invoice', { invoice_number: `INV-ZERO-${++k}`, crm_account: account.id, issue_date: '2026-11-27', amount: 0 })).status).toBe(201);
+    expect((await post('crm_invoice', { ...INVOICE_KIND, invoice_number: `INV-ZERO-${++k}`, crm_account: account.id, issue_date: '2026-11-27', amount: 0 })).status).toBe(201);
   });
 });
