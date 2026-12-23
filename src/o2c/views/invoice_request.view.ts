@@ -28,6 +28,7 @@ export const InvoiceRequestViews = defineView({
     type: 'grid',
     name: 'all_invoice_requests',
     label: 'All Invoice Requests',
+    userActions: { editInline: true },
     data: { provider: 'object', object: 'crm_invoice_request' },
     columns: [
       { field: 'request_number', width: 130, link: true, pinned: 'left' },
@@ -50,6 +51,7 @@ export const InvoiceRequestViews = defineView({
       name: 'my_invoice_requests',
       type: 'grid',
       label: 'My Invoice Requests',
+      userActions: { editInline: true },
       data: { provider: 'object', object: 'crm_invoice_request' },
       columns: ['request_number', 'crm_account', 'crm_sales_order', 'crm_contract', 'total_amount', 'status', 'submitted_at'],
       filter: [
@@ -62,6 +64,7 @@ export const InvoiceRequestViews = defineView({
       name: 'invoice_requests_to_approve',
       type: 'grid',
       label: 'Awaiting My Approval',
+      userActions: { editInline: true },
       data: { provider: 'object', object: 'crm_invoice_request' },
       columns: ['request_number', 'crm_account', 'crm_sales_order', 'crm_contract', 'total_amount', 'requested_by', 'submitted_at'],
       filter: [
@@ -75,6 +78,7 @@ export const InvoiceRequestViews = defineView({
       name: 'invoice_requests_to_invoice',
       type: 'grid',
       label: 'To Invoice',
+      userActions: { editInline: true },
       data: { provider: 'object', object: 'crm_invoice_request' },
       columns: ['request_number', 'crm_account', 'crm_sales_order', 'crm_contract', 'total_amount', 'total_tax', 'invoice_type', 'invoice_medium', 'billing_check', 'status', 'submitted_at'],
       filter: [
