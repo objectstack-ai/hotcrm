@@ -27,6 +27,11 @@ import { PRE_DISCOUNT_AMOUNT_FIELDS } from './_pre-discount-amount';
  *     the project. The Approved Budget itself is never typed: it is the
  *     baseline version's total.
  *   - `crm_account`, `crm_opportunity`, `crm_contract` — read, every record.
+ *   - `crm_invoice` and its lines — create and edit, ⛔ no delete
+ *     (hotcrm#3060, the permissions table on #3050): the controller enters,
+ *     corrects and voids invoices as Accounts Receivable does. Invoices are
+ *     registered through a request; this is the direct entry the table keeps
+ *     for finance (import, catch-up). `crm_billing_info` — create and edit.
  *   - Field rows (protocol 19, where View All casts no field vote): the
  *     account's Order to Cash totals, which `crm_user` hides, and the
  *     project's cost, which `project_member` hides — so a controller who is
@@ -65,12 +70,22 @@ export const FinanceControllerProfile = {
     // `security-rollup-source-unreadable`). All three are children of the
     // contract this set reads.
     crm_billing_milestone: { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
-    crm_invoice:        { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
-    // The invoice's lines per tax rate (hotcrm#3057) follow the invoice.
-    crm_invoice_line:   { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
+    // The invoice (hotcrm#3060, the permissions table on #3050, maintainer
+    // 2026-12-23): the controller enters and corrects invoices as Accounts
+    // Receivable does — create and edit, so also void one and adjust its
+    // lines. ⛔ No delete on the invoice and not Modify All (which would grant
+    // it): an invoice that should not count is voided or reversed, and stays
+    // on record. The invoice is `controlled_by_parent` with
+    // `writeRequiresMasterRead`, so this set's read on every account is
+    // enough to write it, as for `ar_accountant`.
+    crm_invoice:        { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
+    // The invoice's lines per tax rate (hotcrm#3057) follow the invoice: the
+    // controller adds, corrects and removes a line while correcting it.
+    crm_invoice_line:   { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  viewAllRecords: false, modifyAllRecords: false },
     crm_payment:        { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
-    // The account's billing info (hotcrm#3052, `_billing-info-grants.ts`). Edit, to tick Verified.
-    crm_billing_info:   { allowCreate: false, allowRead: true, allowEdit: true,  allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
+    // The account's billing info (hotcrm#3052, `_billing-info-grants.ts`). Edit, to tick Verified;
+    // create (hotcrm#3060, the permissions table on #3050: every role adds billing info). ⛔ No delete.
+    crm_billing_info:   { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
     // The invoice request (hotcrm#3054, `_invoice-request-grants.ts`): read and
     // edit, to cancel one To Invoice and complete its invoicing; lines read.
     crm_invoice_request:   INVOICE_REQUEST_FINANCE,

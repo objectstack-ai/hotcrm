@@ -46,6 +46,22 @@ type FlowEdge = Flow['edges'][number];
  * Withdrawn or Rejected request is corrected and submitted again, which
  * starts a new run.
  *
+ * ## Who is told (hotcrm#3060, the parent's 「子单 9」)
+ *
+ * - **Approved** — once finance's level approves and the request is To
+ *   Invoice, everyone holding Accounts Receivable is told it is in their To
+ *   Invoice queue (`notify_to_invoice`, template `crm.invoice_request_to_invoice`).
+ * - **Rejected** — at any level, the requester is told, with the request to
+ *   correct and send again or cancel (`notify_rejected`,
+ *   `crm.invoice_request_rejected`).
+ * - **Recalled** — nobody: the requester withdrew it themselves, as on the
+ *   account and the opportunity approvals.
+ *
+ * Inbox only, as the account's and the opportunity's approval results. The
+ * Accounts Receivable holders are read in the request's own organization.
+ * Registering an invoice tells the requester too: that is
+ * `invoice_registered_notice`, on the invoice.
+ *
  * ## Entry
  *
  * A save that moves the request to In Approval. A request is always born a
@@ -106,6 +122,9 @@ const review = (approvers: Array<{ type: 'manager' | 'field' | 'position'; value
   lockRecord: true,
 });
 
+/** The request, by its number, for the notices. */
+const NOTICE_DATA = { number: cel`has(record.request_number) ? record.request_number : ""` };
+
 const setRequest = (fields: Record<string, unknown>) => ({
   objectName: 'crm_invoice_request',
   filter: { id: cel`record.id` },
@@ -115,7 +134,7 @@ const setRequest = (fields: Record<string, unknown>) => ({
 export const InvoiceRequestApprovalFlow: Flow = {
   name: 'invoice_request_approval',
   label: 'Invoice Request Approval',
-  description: "When an invoice request is submitted: the requester's manager, then that manager's manager, then Accounts Receivable decide it. A level with no manager is skipped; with nobody in Accounts Receivable an administrator decides.",
+  description: "When an invoice request is submitted: the requester's manager, then that manager's manager, then Accounts Receivable decide it. A level with no manager is skipped; with nobody in Accounts Receivable an administrator decides. Once approved Accounts Receivable is told; a rejection tells the requester.",
   type: 'record_change',
   status: 'active',
   // Elevated for the reasons `expense_report_approval` gives: the gate must
@@ -201,8 +220,47 @@ export const InvoiceRequestApprovalFlow: Flow = {
       config: setRequest({ status: 'to_invoice' }),
     },
     {
+      id: 'get_receivables',
+      type: 'get_record',
+      label: 'Get Accounts Receivable',
+      config: {
+        objectName: 'sys_user_position',
+        filter: { position: 'crm_ar_accountant', organization_id: cel`record.organization_id` },
+        fields: ['id', 'user_id'],
+        limit: 200,
+        outputVariable: 'receivablesHolders',
+      },
+    },
+    {
+      id: 'notify_to_invoice',
+      type: 'notify',
+      label: 'Notify Accounts Receivable — To Invoice',
+      config: {
+        recipients: [cel`has(vars.receivablesHolders) && vars.receivablesHolders != null ? vars.receivablesHolders.map(h, h.user_id) : []`],
+        channels: ['inbox'],
+        topic: 'invoice_request_to_invoice',
+        template: 'crm.invoice_request_to_invoice',
+        templateData: NOTICE_DATA,
+        actionUrl: '/crm_invoice_request/{{record.id}}',
+      },
+    },
+    {
       id: 'mark_rejected', type: 'update_record', label: 'Mark Rejected',
       config: setRequest({ status: 'rejected' }),
+    },
+    {
+      id: 'notify_rejected',
+      type: 'notify',
+      label: 'Notify Requester — Rejected',
+      config: {
+        recipients: [cel`has(record.requested_by) ? record.requested_by : null`],
+        channels: ['inbox'],
+        severity: 'warning',
+        topic: 'invoice_request_rejected',
+        template: 'crm.invoice_request_rejected',
+        templateData: NOTICE_DATA,
+        actionUrl: '/crm_invoice_request/{{record.id}}',
+      },
     },
     {
       id: 'mark_withdrawn', type: 'update_record', label: 'Mark Withdrawn (recalled)',
@@ -229,8 +287,11 @@ export const InvoiceRequestApprovalFlow: Flow = {
     { id: 'e_straight_to_finance', source: 'clear_stamps', target: 'finance_review', type: 'default' },
     { id: 'e_finance_approve', source: 'finance_review', target: 'mark_to_invoice', type: 'default', label: 'approve' },
     ...rejectEdges('finance_review'),
-    { id: 'e_to_invoice_end', source: 'mark_to_invoice', target: 'end', type: 'default' },
-    { id: 'e_rejected_end', source: 'mark_rejected', target: 'end', type: 'default' },
+    { id: 'e_to_invoice_notice', source: 'mark_to_invoice', target: 'get_receivables', type: 'default' },
+    { id: 'e_receivables', source: 'get_receivables', target: 'notify_to_invoice', type: 'default' },
+    { id: 'e_to_invoice_end', source: 'notify_to_invoice', target: 'end', type: 'default' },
+    { id: 'e_rejected_notice', source: 'mark_rejected', target: 'notify_rejected', type: 'default' },
+    { id: 'e_rejected_end', source: 'notify_rejected', target: 'end', type: 'default' },
     { id: 'e_withdrawn_end', source: 'mark_withdrawn', target: 'end', type: 'default' },
   ],
 };

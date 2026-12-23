@@ -311,6 +311,9 @@ export const en: TranslationData = {
         all_billing_info: {
           label: 'All Billing Info',
         },
+        billing_info_to_verify: {
+          label: 'Billing Info to Verify',
+        },
       },
       _sections: {
         title: {
@@ -856,6 +859,15 @@ export const en: TranslationData = {
           label: 'Over-invoiced',
           help: 'More was invoiced than the amount, by this much: Uninvoiced is below 0. Empty otherwise.',
         },
+        // The account's invoice quota (hotcrm#3060).
+        requested_amount: {
+          label: 'Requested',
+          help: 'The account\'s invoice requests In Approval, To Invoice or Partly Invoiced, each by the part not yet registered as invoices, summed.',
+        },
+        available_to_request: {
+          label: 'Available to Request',
+          help: 'The account\'s Uninvoiced less Requested, never below 0. A request is still judged against its own order\'s or contract\'s Available to Request.',
+        },
         unpaid_on_orders: {
           label: 'Unpaid on Orders',
         },
@@ -915,6 +927,7 @@ export const en: TranslationData = {
         nav_billing_info: { label: 'Billing Info' },
         group_invoice_requests: { label: 'Invoice Requests' },
         nav_invoice_requests_to_invoice: { label: 'To Invoice' },
+        nav_billing_info_to_verify: { label: 'Billing Info to Verify' },
         nav_invoice_requests: { label: 'All Invoice Requests' },
         nav_my_invoice_requests: { label: 'My Invoice Requests' },
         nav_invoice_requests_to_approve: { label: 'Awaiting My Approval' },

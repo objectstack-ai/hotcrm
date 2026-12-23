@@ -17,3 +17,5 @@ export { BillingMilestoneRecordPaymentFlow } from './billing-milestone-record-pa
 export { BillingMilestoneRequestInvoiceFlow } from './billing-milestone-request-invoice.flow';
 /** The three-level approval of an invoice request (hotcrm#3057). */
 export { InvoiceRequestApprovalFlow } from './invoice-request-approval.flow';
+/** The notice to the requester when an invoice is registered against their request (hotcrm#3060). */
+export { InvoiceRegisteredNoticeFlow } from './invoice-registered-notice.flow';
