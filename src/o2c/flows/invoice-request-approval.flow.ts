@@ -59,10 +59,10 @@ export const INVOICE_REQUEST_SUBMITTED_NOW = P`has(record.status) && record.stat
 /** The requester has a manager who is not themselves. */
 export const HAS_MANAGER = P`has(vars.requesterRecord) && vars.requesterRecord != null
   && has(vars.requesterRecord.manager_id) && vars.requesterRecord.manager_id != null && vars.requesterRecord.manager_id != ""
-  && vars.requesterRecord.manager_id != vars.requesterRecord.id`;
+  && (!has(vars.requesterRecord.id) || vars.requesterRecord.manager_id != vars.requesterRecord.id)`;
 export const NO_MANAGER = P`!has(vars.requesterRecord) || vars.requesterRecord == null
   || !has(vars.requesterRecord.manager_id) || vars.requesterRecord.manager_id == null || vars.requesterRecord.manager_id == ""
-  || vars.requesterRecord.manager_id == vars.requesterRecord.id`;
+  || (has(vars.requesterRecord.id) && vars.requesterRecord.manager_id == vars.requesterRecord.id)`;
 
 /**
  * The first manager has a manager of their own who is neither the requester
@@ -77,7 +77,8 @@ export const NO_SENIOR = P`!has(vars.requestRecord) || vars.requestRecord == nul
 /** The senior manager to stamp: the first manager's manager, unless that is the requester or the first manager. */
 const SENIOR = cel`has(vars.managerRecord) && vars.managerRecord != null
   && has(vars.managerRecord.manager_id) && vars.managerRecord.manager_id != null && vars.managerRecord.manager_id != ""
-  && vars.managerRecord.manager_id != vars.requesterRecord.id && vars.managerRecord.manager_id != vars.managerRecord.id
+  && (!has(vars.requesterRecord.id) || vars.managerRecord.manager_id != vars.requesterRecord.id)
+  && (!has(vars.managerRecord.id) || vars.managerRecord.manager_id != vars.managerRecord.id)
   ? vars.managerRecord.manager_id : null`;
 
 const STEPS = ['manager_review', 'senior_review', 'finance_review'] as const;
