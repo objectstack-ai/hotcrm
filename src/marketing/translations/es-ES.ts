@@ -208,6 +208,15 @@ export const esES: TranslationData = {
             },
           },
         },
+        confirm: {
+          title: 'Confirmar la inscripción',
+          description: '{{enrollCount}} por agregar a {{ campaignRecord.name }}, {{alreadyCount}} ya son miembros, {{skippedCount}} omitidas porque se han excluido de los correos o no tienen dirección de correo. Todavía no se ha agregado a nadie. Quien haya sido agregado por otra persona mientras tanto no se agrega dos veces. Cada ejecución agrega hasta 1000 personas; vuelva a ejecutarla para agregar más.',
+          fields: { confirmChoice: { label: 'Qué hacer', options: { enroll: 'Confirmar: agregarlas a la campaña', back: 'Volver: cambiar los criterios' } } },
+        },
+        nobody: {
+          title: 'Nadie por inscribir',
+          description: 'No hay nadie por agregar a {{ campaignRecord.name }}: {{alreadyCount}} ya son miembros, {{skippedCount}} omitidas porque se han excluido de los correos o no tienen dirección de correo. Pulse Siguiente para volver y cambiar los criterios.',
+        },
         result: {
           title: 'Resultado de la inscripción',
           description: '{{enrolledCount}} agregadas a la campaña, {{alreadyCount}} ya eran miembros, {{skippedCount}} omitidas porque se han excluido de los correos o no tienen dirección de correo.',
