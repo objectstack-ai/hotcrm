@@ -26,7 +26,7 @@ type Rec = Record<string, any>;
  * when an administrator switches `quote_accepted_contract_draft` on.
  *
  * The run first asks which form the contract takes (hotcrm#2961): Order
- * Contract, the draft as it always was, or Multi-Order Contract, the same
+ * Contract, the draft as it always was, or Framework Agreement, the same
  * draft as a framework contract the order is placed under.
  *
  * A cancelled order gets no contract (hotcrm#2756): the button is not offered
@@ -197,7 +197,7 @@ describe('asks for the form first, in the one dialog, and says what was drafted 
     const field = (chooseForm().config.fields as Rec[]).find((f) => f.name === 'contractForm');
     expect(field).toMatchObject({ type: 'select', required: true, defaultValue: 'order' });
     expect((field!.options as Rec[]).map((o) => [o.value, o.label])).toEqual([
-      ['order', 'Order Contract'], ['framework', 'Multi-Order Contract'],
+      ['order', 'Order Contract'], ['framework', 'Framework Agreement'],
     ]);
   });
 
@@ -246,7 +246,7 @@ describe('asks for the form first, in the one dialog, and says what was drafted 
   }, 60_000);
 });
 
-describe('Multi-Order Contract: drafted from the first order, which it carries (hotcrm#2961)', () => {
+describe('Framework Agreement: drafted from the first order, which it carries (hotcrm#2961)', () => {
   let fixture: Awaited<ReturnType<typeof acceptedQuote>>;
   let orderContract: Rec;
   let run: Rec;
@@ -265,7 +265,7 @@ describe('Multi-Order Contract: drafted from the first order, which it carries (
     [contract] = await verify.rows('crm_contract', { crm_opportunity: fixture.opportunity });
   }, 120_000);
 
-  it('is a Draft multi-order contract that records its source order', () => {
+  it('is a Draft framework agreement that records its source order', () => {
     expect(contract, 'Draft Contract drafted nothing').toBeTruthy();
     expect(contract.contract_form).toBe('framework');
     expect(contract.status).toBe('draft');
@@ -286,9 +286,9 @@ describe('Multi-Order Contract: drafted from the first order, which it carries (
     expect((await verify.rows('crm_sales_order', { crm_contract: contract.id })).map((o) => o.id)).toEqual([fixture.order.id]);
   });
 
-  it('the result screen says a multi-order contract was drafted and the order placed under it', () => {
+  it('the result screen says a framework agreement was drafted and the order placed under it', () => {
     expect(run.status, `the run: ${JSON.stringify(run.error ?? run.status)}`).toBe('paused');
-    expect(run.screen?.title).toBe('Multi-Order Contract Created');
+    expect(run.screen?.title).toBe('Framework Agreement Created');
     expect(String(run.screen?.description)).toContain('this order is placed under it');
     const link = ((run.screen?.fields ?? []) as Rec[]).find((f) => f.name === 'contractLink');
     expect(link?.defaultValue).toBe(contract.id);
@@ -301,13 +301,13 @@ describe('Multi-Order Contract: drafted from the first order, which it carries (
 
   it('takes another order of the account only once Activated, and rolls the linked orders up', async () => {
     const second = (await verify.hooks.run('crm_sales_order', 'insert', {
-      name: 'Second order under the multi-order contract', crm_account: fixture.order.crm_account,
+      name: 'Second order under the framework agreement', crm_account: fixture.order.crm_account,
       crm_contact: fixture.order.crm_contact, subtotal: 1_000, tax: 100,
     }, { as: rep.token })) as Rec;
     // Draft: a person's link is refused (hotcrm#2917).
     const refused = await verify.hooks.run('crm_sales_order', 'update', { id: second.id, crm_contract: contract.id }, { as: rep.token })
       .then(() => null, (e: Rec) => e);
-    expect(refused, 'a person linked an order to a Draft multi-order contract').toBeTruthy();
+    expect(refused, 'a person linked an order to a Draft framework agreement').toBeTruthy();
     expect(refused!.code).toBe('VALIDATION_FAILED');
     expect(refused!.status ?? refused!.statusCode).toBe(400);
 
@@ -425,7 +425,7 @@ describe('refused, with nothing drafted', () => {
   it('an order under a framework contract just names that contract: no button, and the door refuses', async () => {
     const { order, opportunity } = await acceptedQuote();
     const [framework] = await verify.seed('crm_contract', [{
-      // Activated: a person links an order only to an Activated multi-order contract (hotcrm#2917).
+      // Activated: a person links an order only to an Activated framework agreement (hotcrm#2917).
       crm_account: order.crm_account, crm_contact: order.crm_contact, contract_type: 'msa', status: 'activated', contract_form: 'framework',
       signed_copy: await committedFile(verify, rep.id), contract_value: 250_000,
       name: 'Fixture Contract', contract_term_months: 24, start_date: today(), end_date: monthsOn(today(), 24), owner_id: rep.id,

@@ -81,7 +81,7 @@ records it here afterwards.
   the amount, Quota Check reads **Over Available** in red, also on Awaiting
   My Approval, and finance decides whether to reject it.
 - **Order and contract amounts.** Confirming an order, or changing a
-  multi-order contract's value, below what was invoiced plus what is
+  framework agreement's value, below what was invoiced plus what is
   Requested is refused; the message names both amounts.
 - **Register Invoice.** Finance records each issued invoice on a request To
   Invoice or Partly Invoiced. The invoice takes the request's account, order

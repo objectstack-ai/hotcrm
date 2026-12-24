@@ -127,8 +127,8 @@ request.
   **Confirmed** is checked, a first confirm included: an order with nothing
   invoiced or received passes. Edits of an order already confirmed are not
   checked.
-- **A multi-order contract's value never goes below its figures either.**
-  **Change** on an activated multi-order contract, or an edit of a draft one,
+- **A framework agreement's value never goes below its figures either.**
+  **Change** on an activated framework agreement, or an edit of a draft one,
   that would set its **Contract Value** below its **Invoiced** or its
   **Received** is refused, naming the amount. A value equal to the figure is
   accepted, and an edit that leaves the value alone always saves. An order

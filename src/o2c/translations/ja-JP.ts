@@ -1128,8 +1128,8 @@ export const jaJP: TranslationData = {
     crm_contract: {
       // The rules this package adds to the contract (hotcrm#3053).
       _validations: {
-        contract_value_below_received: { message: '複数受注契約の契約金額は、その契約ですでに入金された額（{{ record.received_amount | number:2 }}）を下回ることはできません。過入金を先に処理するか、その額以上の金額を指定してください。' },
-        contract_value_below_invoiced: { message: '複数受注契約の契約金額は、その契約ですでに請求された額（{{ record.invoiced_amount | number:2 }}）と進行中の請求書発行依頼が確保している額（{{ record.requested_amount | number:2 }}）の合計を下回ることはできません。請求書または依頼を先に取消・修正するか、両者の合計以上の金額を指定してください。' },
+        contract_value_below_received: { message: '枠契約の契約金額は、その契約ですでに入金された額（{{ record.received_amount | number:2 }}）を下回ることはできません。過入金を先に処理するか、その額以上の金額を指定してください。' },
+        contract_value_below_invoiced: { message: '枠契約の契約金額は、その契約ですでに請求された額（{{ record.invoiced_amount | number:2 }}）と進行中の請求書発行依頼が確保している額（{{ record.requested_amount | number:2 }}）の合計を下回ることはできません。請求書または依頼を先に取消・修正するか、両者の合計以上の金額を指定してください。' },
       },
       fields: {
         planned_amount: {

@@ -1128,8 +1128,8 @@ export const zhCN: TranslationData = {
     crm_contract: {
       // The rules this package adds to the contract (hotcrm#3053).
       _validations: {
-        contract_value_below_received: { message: '多订单合同的合同金额不能低于该合同下已回款的金额（{{ record.received_amount | number:2 }}）。请先处理多收的款项，或把合同金额设为不低于该金额。' },
-        contract_value_below_invoiced: { message: '多订单合同的合同金额不能低于该合同下已开票的金额（{{ record.invoiced_amount | number:2 }}）与开票申请占用金额（{{ record.requested_amount | number:2 }}）之和。请先作废或更正发票、撤回或取消开票申请，或把合同金额设为不低于两者之和。' },
+        contract_value_below_received: { message: '框架协议的合同金额不能低于该合同下已回款的金额（{{ record.received_amount | number:2 }}）。请先处理多收的款项，或把合同金额设为不低于该金额。' },
+        contract_value_below_invoiced: { message: '框架协议的合同金额不能低于该合同下已开票的金额（{{ record.invoiced_amount | number:2 }}）与开票申请占用金额（{{ record.requested_amount | number:2 }}）之和。请先作废或更正发票、撤回或取消开票申请，或把合同金额设为不低于两者之和。' },
       },
       fields: {
         planned_amount: {

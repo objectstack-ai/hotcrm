@@ -254,7 +254,7 @@ const CONTRACT_BASE =
  * summed figures, each of them this module's own summary field — the issued
  * invoices and the invoice requests in flight (Requested, hotcrm#3055). Read
  * by the order's re-confirm rule (`./sales-order.extension.ts`) and the
- * multi-order contract's value rule below, whose messages name both amounts
+ * framework agreement's value rule below, whose messages name both amounts
  * (in `../translations/` too).
  */
 export const INVOICED_FLOOR = ['invoiced_amount', 'requested_amount'] as const;
@@ -324,11 +324,11 @@ export const accountOutstanding = {
 };
 
 /**
- * A multi-order contract's value may not be lowered below what was already
+ * A framework agreement's value may not be lowered below what was already
  * invoiced, or received, under it (hotcrm#3053; the order's own re-confirm
  * rule, hotcrm#2827, is the same floor on the order, `./sales-order.extension.ts`).
  * An order contract follows its order, and its order's rule covers it;
- * Other is not judged (the design names the multi-order contract alone).
+ * Other is not judged (the design names the framework agreement alone).
  *
  * A transition gate (AGENTS.md rule 7): judged only on a write that moves the
  * value — Change on an activated contract (`contract_form_and_change` in the
@@ -362,7 +362,7 @@ export const CONTRACT_VALUE_FLOOR_RULES = [
     events: ['update' as const],
     fields: ['contract_value', 'received_amount'],
     message:
-      "A multi-order contract's Contract Value cannot go below what was already received under it ({{ record.received_amount | number:2 }}). Deal with the overpayment first, or choose a value of at least that.",
+      "A framework agreement's Contract Value cannot go below what was already received under it ({{ record.received_amount | number:2 }}). Deal with the overpayment first, or choose a value of at least that.",
     condition: valueBelow(amountOf('received_amount')),
   },
   {
@@ -372,7 +372,7 @@ export const CONTRACT_VALUE_FLOOR_RULES = [
     events: ['update' as const],
     fields: ['contract_value', 'invoiced_amount', 'requested_amount'],
     message:
-      "A multi-order contract's Contract Value cannot go below what was already invoiced under it ({{ record.invoiced_amount | number:2 }}) plus what its invoice requests in flight hold ({{ record.requested_amount | number:2 }}). Cancel or correct the invoices or the requests first, or choose a value of at least the two together.",
+      "A framework agreement's Contract Value cannot go below what was already invoiced under it ({{ record.invoiced_amount | number:2 }}) plus what its invoice requests in flight hold ({{ record.requested_amount | number:2 }}). Cancel or correct the invoices or the requests first, or choose a value of at least the two together.",
     condition: valueBelow(invoicedFloor()),
   },
 ] satisfies ObjectExtension['validations'];

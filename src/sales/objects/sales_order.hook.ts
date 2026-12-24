@@ -466,7 +466,7 @@ const salesOrderTotalRollup: Hook = {
 
 /**
  * Which contract a person may link an order to (hotcrm#2917, rules settled by
- * the maintainer on 2026-12-02): only an Activated multi-order contract
+ * the maintainer on 2026-12-02): only an Activated framework agreement
  * (`contract_form: 'framework'`) of the order's own account.
  *
  * - An order contract is drafted and linked by Draft Contract alone, and an
@@ -504,10 +504,10 @@ const salesOrderContractLink: Hook = {
   object: 'crm_sales_order',
   events: ['beforeInsert', 'beforeUpdate'],
   priority: 95,
-  description: 'Let a person link an order only to an Activated multi-order contract of its own account.',
+  description: 'Let a person link an order only to an Activated framework agreement of its own account.',
   refusals: {
     VALIDATION_FAILED: {
-      message: 'Contract {{contract}} cannot be linked to this order. Only an Activated multi-order contract of the same account can be selected: choose another, or clear Contract.',
+      message: 'Contract {{contract}} cannot be linked to this order. Only an Activated framework agreement of the same account can be selected: choose another, or clear Contract.',
       status: 400,
       params: ['contract'],
     },
@@ -551,7 +551,7 @@ const salesOrderContractLink: Hook = {
       ? contract.contract_number
       : String(contract?.name ?? next);
     throw Object.assign(refuse(
-      `Contract ${label} cannot be linked to this order. Only an Activated multi-order contract of the same account can be selected: choose another, or clear Contract.`,
+      `Contract ${label} cannot be linked to this order. Only an Activated framework agreement of the same account can be selected: choose another, or clear Contract.`,
       'VALIDATION_FAILED',
       400,
     ), { params: { contract: label } });

@@ -16,7 +16,7 @@ type Rec = Record<string, any>;
  * 2026-12-02), against a booted stack, through the REST data door the console
  * saves through:
  *
- *  1. A person links an order only to an Activated multi-order (`framework`)
+ *  1. A person links an order only to an Activated framework agreement (`framework`)
  *     contract of the order's account; any other is refused with the reason.
  *  2. Only a CHANGE of Contract is judged: clearing is free, and an order
  *     whose contract expired later still saves.
@@ -76,7 +76,7 @@ const refusal = (answer: { body: Rec }): string => String(answer.body.error ?? a
 const linkHook = (salesOrderHooks as Rec[]).find((h) => h.name === 'sales_order_contract_link')!;
 const englishRefusal = (contract: string) => String(linkHook.refusals.VALIDATION_FAILED.message).replace('{{contract}}', contract);
 
-describe('a person links an order only to an Activated multi-order contract of its account', () => {
+describe('a person links an order only to an Activated framework agreement of its account', () => {
   it('links one, on create and on update', async () => {
     const at = await parties();
     const ok = await contractOf(at, 'framework', 'activated');
@@ -91,10 +91,10 @@ describe('a person links an order only to an Activated multi-order contract of i
   });
 
   it.each([
-    ['an Expired multi-order contract', 'framework', 'expired'],
-    ['a Terminated multi-order contract', 'framework', 'terminated'],
-    ['a Draft multi-order contract', 'framework', 'draft'],
-    ['a multi-order contract in Internal Review', 'framework', 'in_approval'],
+    ['an Expired framework agreement', 'framework', 'expired'],
+    ['a Terminated framework agreement', 'framework', 'terminated'],
+    ['a Draft framework agreement', 'framework', 'draft'],
+    ['a framework agreement in Internal Review', 'framework', 'in_approval'],
     ['an order contract, Activated', 'order', 'activated'],
     ['an order contract, Draft', 'order', 'draft'],
     ['an Other contract, Activated', 'other', 'activated'],
@@ -115,7 +115,7 @@ describe('a person links an order only to an Activated multi-order contract of i
     expect((await stored(idOf(plain))).crm_contract ?? null).toBeNull();
   });
 
-  it("refuses another account's Activated multi-order contract", async () => {
+  it("refuses another account's Activated framework agreement", async () => {
     const at = await parties();
     const other = await parties();
     const theirs = await contractOf(other, 'framework', 'activated');

@@ -22,7 +22,7 @@ import { INVOICE_KIND } from './helpers/invoice-kind';
  * - **No automatic rejection**: a request In Approval carries Available to
  *   Request and the Quota Check, Over Available once an invoice registered
  *   directly took part of it; it stays In Approval.
- * - **The floors**: confirming an order, or changing a multi-order contract's
+ * - **The floors**: confirming an order, or changing a framework agreement's
  *   value, below Invoiced + Requested is refused, the message naming both.
  *
  * Every write a person makes is a REST call as that person.
@@ -89,7 +89,7 @@ const deal = async (total: number): Promise<{ account: Rec; order: Rec }> => {
   return { account: account!, order: order! };
 };
 
-/** A Draft multi-order contract of `value` on a new account of the rep's, with its Billing Info. */
+/** A Draft framework agreement of `value` on a new account of the rep's, with its Billing Info. */
 const contractOf = async (value: number): Promise<Rec> => {
   const [account] = await verify.seed('crm_account', [{ name: `Quota Contract Co ${++k}`, type: 'customer', owner_id: rep.id }]);
   await verify.seed('crm_billing_info', [{
@@ -315,7 +315,7 @@ describe('the floors: Invoiced + Requested (#3055, extending #3053)', () => {
     expect(ok.status, await ok.text()).toBe(200);
   });
 
-  it("a multi-order contract's value below Invoiced + Requested is refused, naming both", async () => {
+  it("a framework agreement's value below Invoiced + Requested is refused, naming both", async () => {
     const c: Rec | undefined = await contractOf(12_000);
     const a = await request({ crm_contract: c!.id }, 7_000);
     await submitted(a);
@@ -325,7 +325,7 @@ describe('the floors: Invoiced + Requested (#3055, extending #3053)', () => {
     expect(res.status, JSON.stringify(body)).toBe(400);
     expect(((body.fields ?? []) as Rec[]).map((f) => [f.field, f.code, f.message])).toContainEqual([
       'contract_value', 'rule_violation',
-      `A multi-order contract's Contract Value cannot go below what was already invoiced under it (${amt(0)}) plus what its invoice requests in flight hold (${amt(7_000)}). Cancel or correct the invoices or the requests first, or choose a value of at least the two together.`,
+      `A framework agreement's Contract Value cannot go below what was already invoiced under it (${amt(0)}) plus what its invoice requests in flight hold (${amt(7_000)}). Cancel or correct the invoices or the requests first, or choose a value of at least the two together.`,
     ]);
     expect(num((await row('crm_contract', c!.id)).contract_value)).toBe(12_000);
   });

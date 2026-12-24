@@ -22,7 +22,7 @@ import { P } from '@objectstack/spec';
  * no status, which offers nothing.
  *
  * No `confirmText` (hotcrm#2961): the flow's first screen asks which form
- * the contract takes — Order Contract or Multi-Order Contract — and says
+ * the contract takes — Order Contract or Framework Agreement — and says
  * where the amount comes from, so that screen IS the confirmation the
  * action used to ask for (hotcrm#2914): one dialog, not two. Nothing is
  * written until it is submitted; its Cancel, or closing it, leaves the order
@@ -90,7 +90,7 @@ export const DraftContractAction: Action = {
  * cannot be undone: both are final in the machine. Back to Draft says what
  * it unlocks and what it keeps: the payment plan stays as it is (no flow
  * trims it on this move), and until the order is confirmed again it is out
- * of the account's Unpaid and Uninvoiced and a multi-order contract's Order
+ * of the account's Unpaid and Uninvoiced and a framework agreement's Order
  * Amount, which count Confirmed and Completed orders only. Cancel also says what it
  * does to the payment plan (hotcrm#2829): the Order to Cash module's
  * `sales_order_cancelled_plan_trim` deletes the steps with nothing received
@@ -161,7 +161,7 @@ export const BackToDraftSalesOrderAction: Action = {
   patch: { status: 'draft' },
   locations: ['record'],
   visible: P`has(record.status) && record.status == "confirmed" && current_user.can("crm_sales_order", "edit")`,
-  confirmText: 'Send this order back to Draft? Its lines and its amount can then be changed again, and its payment plan is kept as it is. Until it is confirmed again, the order is not counted in the account\'s Unpaid and Uninvoiced or in a multi-order contract\'s Order Amount.',
+  confirmText: 'Send this order back to Draft? Its lines and its amount can then be changed again, and its payment plan is kept as it is. Until it is confirmed again, the order is not counted in the account\'s Unpaid and Uninvoiced or in a framework agreement\'s Order Amount.',
   successMessage: 'Order {{ record.name }} is back at Draft.',
   refreshAfter: true,
 };

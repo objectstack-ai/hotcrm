@@ -22,7 +22,7 @@ type Rec = Record<string, any>;
  * acceptance 6).
  *
  * Refused while the account is Pending or Rejected: accepting a quote, a new
- * order, a new contract (by hand, an order contract or a multi-order one, and
+ * order, a new contract (by hand, an order contract or a framework agreement, and
  * Draft Contract from an order, hotcrm#2961) and a new Delivery project.
  * Unchanged: opportunities, quotes, activities, presales and internal
  * projects, invoices and payments, and every record the account already has.
@@ -216,7 +216,7 @@ describe.each(['pending', 'rejected'] as const)('a %s account gets no new deal s
     expect(await ordersOf(account)).toEqual([]);
   }, 60_000);
 
-  // By hand a contract is a multi-order one or Other: an order contract is
+  // By hand a contract is a framework agreement or Other: an order contract is
   // drafted from its order (`contract_form_and_change`), the door below.
   it.each(['framework', 'other'] as const)('a hand-made %s contract is refused', async (form) => {
     const { account, contact, name } = await accountAt(verdict);
