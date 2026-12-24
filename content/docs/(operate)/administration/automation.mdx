@@ -50,7 +50,7 @@ A flow fires one of three ways, set by its start node:
 
 > **Auto-launch needs the `triggers` capability.** Record-change and scheduled flows only fire when the stack's `requires` list includes `triggers` — it installs the record-change + schedule trigger providers (schedule triggers also use the job service). Screen flows are always launched manually.
 
-**Built-in flows in HotCRM** (63). Each row carries the flow's own label — the name listed under a package's **Automations** in Studio (**New in Studio** on the console home page → the package → **Customize** → **Automations**), and the name you pick from in **App Studio → Developer → Flow Runs**, so a run you are chasing can be looked up here verbatim:
+**Built-in flows in HotCRM** (64). Each row carries the flow's own label — the name listed under a package's **Automations** in Studio (**New in Studio** on the console home page → the package → **Customize** → **Automations**), and the name you pick from in **App Studio → Developer → Flow Runs**, so a run you are chasing can be looked up here verbatim:
 
 | Flow | Trigger | What it does |
 | --- | --- | --- |
@@ -107,6 +107,7 @@ A flow fires one of three ways, set by its start node:
 | **Project Travel Request Approval** | Record change (insert or update) | When a travel request on a project is *Submitted*, or created already submitted: the project's manager decides, in one step (an administrator when the project has none, or the trip is theirs). Approved, *Approved*; rejected, *Rejected*; recalled, *Draft* again |
 | **Approver Follows a Reassign** | Record change (insert) | When the first step of an expense report's or a travel request's approval is reassigned to a person (the approval records the reassign): that person becomes the record's *Approver*, and a report's expenses follow, so they can open them. A reassign of a report's finance step changes nothing |
 | **Project Budget Alert** | Record change (update) | When a project's **Budget Status** crosses into *Warning* (80 %) or *Exceeded* (100 %), notify its project manager and every Finance Controller once, proposing **Lock Time and Expenses** |
+| **Contract Approval** | Record change (update) | When a contract is submitted for approval (*In Approval*): a sales manager approves it, or a sales manager's own manager when a sales manager submits; a sales director also approves the largest contracts and framework agreements without a ceiling, unless the level-1 approver is one. Nobody approves their own contract; an empty position goes to an administrator. Approved, *Pending Signature*; rejected or recalled, *Draft* |
 | **Contract Auto-Expiration** | Schedule (daily midnight) | Expire activated contracts past their `end_date` and notify the owner |
 | **Quote Auto-Expiration** | Schedule (daily 1 AM) | Expire quotes past their `expiration_date` that are still open |
 | **Account Approval Reminder** | Schedule (weekdays 1 AM) | Remind the approvers of an account approval that has waited 2 working days or more, once each working day; from 5 working days also tell the organization's owners and admins. Approved, rejected and recalled requests send nothing. The two thresholds and the schedule are in `src/sales/flows/account-approval-reminder.flow.ts` |
