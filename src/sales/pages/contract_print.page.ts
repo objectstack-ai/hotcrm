@@ -13,8 +13,8 @@ import type { Page } from '@objectstack/spec/ui';
  *    button prints it through the browser;
  *  - `@objectstack/service-print` renders it in headless Chromium, AS the user
  *    who clicks Print Contract (`print_contract`,
- *    `../actions/contract.actions.ts`), and archives the PDF as an attachment
- *    on the contract (`enable: { files: true }` on `crm_contract`).
+ *    `../actions/contract.actions.ts`), and the browser downloads the PDF;
+ *    nothing is filed on the contract (since 19.0.0-next.4).
  *
  * ⚠️ NOT the contract's default record page, and it must not become one: a
  * contract opens on the platform's default record page, which the console

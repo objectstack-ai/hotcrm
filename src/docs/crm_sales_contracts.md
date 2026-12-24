@@ -52,15 +52,16 @@ agreement.
 ## Printing a contract and filing the signed copy
 
 **Print Contract**, on the contract and in the contract list's row menu, prints
-the contract as a document — the parties, the term, the value and billing, the
-renewal terms and a signature block for each side — and your browser downloads
+the contract as a document — the parties, the term, the value and billing,
+**Auto Renewal** and a signature block for each side — and your browser downloads
 the PDF; nothing is filed on the contract. Anyone who can open the contract can
 print it. Printing changes nothing else on the contract,
 so print it as often as you need.
 
 The document carries only what the customer signs. What was planned, invoiced
 and received under the contract, its **Status**, its **Description** and its
-**Renewal Notice (Days)**, which is your own reminder, are not printed.
+**Renewal Notice (Days)**, which is your own reminder, are not printed. If you agreed a notice period with
+the customer, write it in **Special Terms**, which is printed.
 
 When the customer sends the contract back signed, upload it to the contract's
 **Signed Copy**. If **Signed Date** is empty, it is filled with today's date on
