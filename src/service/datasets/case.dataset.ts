@@ -76,6 +76,9 @@ export const CaseDataset = defineDataset({
       description: 'How many cases there are, in every status, open and closed alike; no measure counts open cases on its own, so group by Status for that.',
       synonyms: ['number of cases', 'tickets', '工单数'],
       aggregate: 'count',
+      // The Open Cases and Open Cases Past SLA tiles count with this measure
+      // under their own filter, so it carries their direction (#3101).
+      polarity: 'lower',
     },
     {
       name: 'avg_resolution',
@@ -85,6 +88,7 @@ export const CaseDataset = defineDataset({
       aggregate: 'avg',
       field: 'resolution_time_hours',
       format: '0.0',
+      polarity: 'lower',
     },
     {
       name: 'avg_sla_violated',
@@ -94,6 +98,7 @@ export const CaseDataset = defineDataset({
       aggregate: 'avg',
       field: 'is_sla_violated',
       format: '0.0%',
+      polarity: 'lower',
     },
 
     // ─── Knowledge deflection (#601) ────────────────────────────────────
@@ -228,6 +233,7 @@ export const CaseDataset = defineDataset({
           { status: { $nin: ['resolved', 'closed'] }, sla_due_date: { $lt: '{now}' } },
         ],
       },
+      polarity: 'lower',
     },
     {
       name: 'past_sla_rate',
@@ -236,6 +242,7 @@ export const CaseDataset = defineDataset({
       synonyms: ['breached share', 'overdue rate', '超时率'],
       derived: { op: 'ratio', of: ['past_sla_count', 'case_count'] },
       format: '0.0%',
+      polarity: 'lower',
     },
   ],
 });
