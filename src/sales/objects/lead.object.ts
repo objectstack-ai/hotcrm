@@ -787,7 +787,8 @@ export const Lead = ObjectSchema.create({
   // matches each word inside one field, so 「张伟」 — the name as the header
   // writes it, with no space — matched neither 「张」 nor 「伟」 alone.
   // `full_name` since it is stored (#2703): the name alone, as on Contact.
-  searchableFields: ['first_name', 'last_name', 'full_name', 'display_title', 'company', 'email'],
+  // `phone` and `mobile` (#3106), as on Contact.
+  searchableFields: ['first_name', 'last_name', 'full_name', 'display_title', 'company', 'email', 'phone', 'mobile'],
   // The record page's highlight strip, and since #2382 its ONLY source: the
   // lead's authored page retired to the synthesized default page, which draws
   // exactly this list (minus the title, at most six). The list is the one the
