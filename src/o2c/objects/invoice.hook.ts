@@ -25,8 +25,8 @@ const invoiceRowStamp: Hook = createO2cRowStamp('crm_invoice', 'invoice_row_stam
  *     against payments), and kept current on the rows entered before.
  *     `paid_amount` is a summary the engine recomputes by an UPDATE of this
  *     invoice when a payment is written, so that update passes through here
- *     too and both figures follow the payment. A cancelled invoice is open
- *     for nothing and overpaid by nothing.
+ *     too and both figures follow the payment. A cancelled or a red-reversed
+ *     invoice is open for nothing and overpaid by nothing.
  */
 const invoiceFigures: Hook = {
   name: 'invoice_figures',
@@ -77,9 +77,11 @@ const invoiceFigures: Hook = {
     // Open and Overpaid — only when a figure they read is part of this write.
     // Payments above the amount are allowed (#2513): the invoice is then fully
     // paid, Open floors at 0 and the excess is Overpaid, so no receivable that
-    // sums Open goes negative. A cancelled invoice leaves every figure.
+    // sums Open goes negative. A cancelled or a red-reversed invoice leaves
+    // every figure (hotcrm#3059).
     if ('amount' in input || 'paid_amount' in input || 'status' in input || ctx.event === 'beforeInsert') {
-      const diff = pick('status') === 'cancelled' ? 0 : Math.round((num(pick('amount')) - num(pick('paid_amount'))) * 100) / 100;
+      const gone = pick('status') === 'cancelled' || pick('status') === 'red_reversed';
+      const diff = gone ? 0 : Math.round((num(pick('amount')) - num(pick('paid_amount'))) * 100) / 100;
       input.open_amount = diff > 0 ? diff : 0;
       input.overpaid_amount = diff < 0 ? -diff : 0;
     }
@@ -173,13 +175,16 @@ const invoicePlanStepGuard: Hook = {
  * with the same number on the same account answered 201 at REST and at the
  * import, and the account's Invoiced counted both.
  *
- * Refused: a write that leaves an `issued` invoice holding the number of
- * another `issued` invoice of the same account (409 `DUPLICATE_VALUE`, naming
+ * Refused: a write that leaves a live invoice holding the number of another
+ * live invoice of the same account (409 `DUPLICATE_VALUE`, naming
  * the number and the account, declared in `refusals` so a zh-CN, ja-JP or
  * es-ES caller reads it in their language). Allowed: the number of a
  * `cancelled` invoice, which is how a number is issued again after a
  * cancellation or a full credit at the source; and the same number on
- * another account.
+ * another account. Live is Issued and Red Reversal In Progress, which still
+ * counts as invoiced (hotcrm#3059, maintainer 2026-12-23: 「发票号唯一校验同样视
+ * 红冲中为有效」); a Red Reversed invoice's number is not live, as a cancelled
+ * one's is not.
  *
  * A hook, not an index: "issued rows only" is a partial unique index, which
  * the spec retired at protocol 17, and a plain unique index would refuse the
@@ -199,7 +204,7 @@ const invoiceNumberUnique: Hook = {
   object: 'crm_invoice',
   events: ['beforeInsert', 'beforeUpdate'],
   priority: 95,
-  description: 'Refuse a second issued invoice with the same Invoice Number on the same account, naming both; a cancelled invoice\'s number may be issued again.',
+  description: 'Refuse a second live invoice (Issued, or Red Reversal In Progress) with the same Invoice Number on the same account, naming both; a cancelled or red-reversed invoice\'s number may be issued again.',
   refusals: {
     DUPLICATE_VALUE: {
       message: 'Invoice {{ number }} is already issued to {{ account }}. Open that invoice, or cancel it before issuing its number again.',
@@ -228,13 +233,14 @@ const invoiceNumberUnique: Hook = {
     }
     const pick = (key: string): unknown => (key in input ? input[key] : previous[key]);
     // An insert that names no status takes the field's default, Issued.
-    const status = pick('status') ?? 'issued';
+    const status = String(pick('status') ?? 'issued');
+    const LIVE = ['issued', 'red_reversal_in_progress'];
     const number = text(pick('invoice_number'));
     const accountId = refId(pick('crm_account'));
-    if (status !== 'issued' || !number || !accountId) return;
+    if (!LIVE.includes(status) || !number || !accountId) return;
     const selfId = refId(previous.id ?? input.id);
     const twins = (await api.object('crm_invoice').find({
-      where: { crm_account: accountId, invoice_number: number, status: 'issued' },
+      where: { crm_account: accountId, invoice_number: number, status: { $in: LIVE } },
       fields: ['id'],
       top: 2,
     })).filter((row) => refId(row.id) !== selfId);
@@ -249,6 +255,90 @@ const invoiceNumberUnique: Hook = {
     err.code = 'DUPLICATE_VALUE';
     err.params = { number, account: name };
     throw err;
+  },
+};
+
+/**
+ * Red reversal moves an invoice through two statuses of its own (hotcrm#3059,
+ * part of #3050): **Red Reversal In Progress** while its red reversal request
+ * is in approval or approved, and **Red Reversed** once finance registers the
+ * red invoice. Neither is a person's to set on the invoice:
+ *
+ *   - **In Progress, and back to Issued**, follow the request
+ *     (`invoice_reversal_invoice_sync`, `invoice_reversal.hook.ts`): Request
+ *     Red Reversal makes one, its approval decides it.
+ *   - **Red Reversed** is Register Red Reversal's (finance, on an approved
+ *     request; `../actions/invoice.actions.ts`), and it stays: no status
+ *     follows it.
+ *   - **An invoice In Progress is not cancelled** or set back by hand: its
+ *     request is decided first. A paper invoice is voided only while Issued.
+ *
+ * A system write (the request's hook, the action's script, a seed) is not
+ * judged here; an administrator (`platform_admin`, `org_owner`, `org_admin`)
+ * may take any move, to repair an invoice. A new invoice may be entered or
+ * imported already Red Reversed: one reversed at the source before it came
+ * to the CRM. It may not start In Progress, which needs a request.
+ */
+const invoiceRedReversalGuard: Hook = {
+  name: 'invoice_red_reversal_guard',
+  object: 'crm_invoice',
+  events: ['beforeInsert', 'beforeUpdate'],
+  priority: 40,
+  description: 'Keep Red Reversal In Progress and Red Reversed to the red reversal request and Register Red Reversal: a person neither sets them nor moves an invoice out of them.',
+  refusals: {
+    FORBIDDEN: {
+      message: 'An invoice is red-reversed with Request Red Reversal, which goes through approval; its status follows the request.',
+      status: 403,
+      reasons: {
+        register_reversal: { message: 'A red reversal is registered by finance with Register Red Reversal, once its request is approved.' },
+        in_progress: { message: 'A red reversal of this invoice is in progress. It cannot be cancelled or set back until its request is decided.' },
+        reversed: { message: 'This invoice is red-reversed. Its status does not change any more.' },
+      },
+    },
+  },
+  handler: async (ctx: HookContext) => {
+    // The refusal envelope (#1075). Mirrored from `src/sales/objects/_refusal.ts` because a
+    // lowered body has no module scope and `extractHookBody` THROWS on an
+    // import; `test/refusal-envelope.test.ts` pins every copy against it.
+    function refuse(
+      message: string,
+      code: string,
+      status: number,
+      userMessage: string = message,
+    ): Error {
+      const err = new Error(message) as Error & {
+        code: string;
+        status: number;
+        userMessage: string;
+      };
+      err.code = code;
+      err.status = status;
+      err.userMessage = userMessage;
+      return err;
+    }
+    const { input } = ctx;
+    if (!input || !('status' in input)) return;
+    const userId = ctx.user?.id ? String(ctx.user.id) : '';
+    if (userId === '' || ctx.session?.isSystem) return;
+    const positions = (ctx.session?.positions ?? []) as string[];
+    const ADMIN_IDENTITIES = ['platform_admin', 'org_owner', 'org_admin'];
+    if (positions.some((p) => ADMIN_IDENTITIES.includes(p))) return;
+    const previous = (ctx.previous ?? {}) as Record<string, unknown>;
+    const next = String(input.status ?? '');
+    const prior = ctx.event === 'beforeInsert' ? '' : String(previous.status ?? 'issued');
+    if (next === prior) return;
+    if (prior === 'red_reversed') {
+      throw Object.assign(refuse('This invoice is red-reversed. Its status does not change any more.', 'FORBIDDEN', 403), { reason: 'reversed' });
+    }
+    if (prior === 'red_reversal_in_progress') {
+      throw Object.assign(refuse('A red reversal of this invoice is in progress. It cannot be cancelled or set back until its request is decided.', 'FORBIDDEN', 403), { reason: 'in_progress' });
+    }
+    if (next === 'red_reversal_in_progress') {
+      throw refuse('An invoice is red-reversed with Request Red Reversal, which goes through approval; its status follows the request.', 'FORBIDDEN', 403);
+    }
+    if (next === 'red_reversed' && ctx.event === 'beforeUpdate') {
+      throw Object.assign(refuse('A red reversal is registered by finance with Register Red Reversal, once its request is approved.', 'FORBIDDEN', 403), { reason: 'register_reversal' });
+    }
   },
 };
 
@@ -461,7 +551,11 @@ const invoiceRequestRegister: Hook = {
       input.crm_contract = refId(request.crm_contract) || null;
     }
     if (!judged || status !== 'issued') return;
-    const own = previous.status === 'issued' && refId(previous.crm_invoice_request) === requestId ? num(previous.amount) : 0;
+    // What this invoice already counts in the request's Registered: issued,
+    // or under red reversal (hotcrm#3059), so a reversal rejected back to
+    // Issued is judged against its own amount, not refused by it.
+    const REGISTERED = ['issued', 'red_reversal_in_progress', 'red_reversed'];
+    const own = REGISTERED.includes(String(previous.status ?? '')) && refId(previous.crm_invoice_request) === requestId ? num(previous.amount) : 0;
     const unregistered = cents(num(request.total_amount) - num(request.registered_amount) + own);
     const amount = cents(num(pick('amount')));
     if (amount <= unregistered) return;
@@ -474,4 +568,4 @@ const invoiceRequestRegister: Hook = {
   },
 };
 
-export default [invoiceRequestRegister, invoiceRowStamp, invoicePlanStepGuard, invoiceNumberUnique, invoiceFigures, invoiceKind, invoiceQuotaRefresh];
+export default [invoiceRedReversalGuard, invoiceRequestRegister, invoiceRowStamp, invoicePlanStepGuard, invoiceNumberUnique, invoiceFigures, invoiceKind, invoiceQuotaRefresh];

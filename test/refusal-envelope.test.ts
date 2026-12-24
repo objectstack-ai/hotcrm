@@ -239,11 +239,15 @@ describe('every refusal names a code the platform will echo (#1075)', () => {
     // Request, its order and contract reasons on the one call); 141 until
     // hotcrm#3057 added registration's three (`invoice_request_register`: a
     // request not To Invoice, and an amount above what it has not registered;
-    // `invoice_line_cap`: a line above it).
+    // `invoice_line_cap`: a line above it); 144 until hotcrm#3059 added red
+    // reversal's seven (`invoice_red_reversal_guard`: a reversed invoice, one
+    // in progress, a hand-set In Progress, a hand-set Red Reversed;
+    // `invoice_reversal_open`: an invoice the writer cannot read, one already
+    // reversed, one not issued).
     // The number is hand-maintained on purpose: a new refusal has to be a
     // deliberate edit here, so a guard that quietly stopped being swept cannot
     // hide behind a count that follows it.
-    expect(sites).toHaveLength(144);
+    expect(sites).toHaveLength(151);
   });
 
   it('uses only members of the platform ErrorCode enum', () => {

@@ -14,7 +14,8 @@ import { expression, type EvaluatedExpression } from '@objectstack/spec';
  * *Invoiced* and *Received* are one hop over the module's own rows: the
  * account's over its master-detail children, the contract's (and the
  * order's, `./sales-order.extension.ts`) over the rows that name it through
- * their optional lookup. *Invoiced* counts issued invoices only. Invoices and
+ * their optional lookup. *Invoiced* counts issued invoices only, those with a
+ * red reversal in progress included (hotcrm#3059). Invoices and
  * payments run in parallel (the 2026-11-26 ruling): neither is set against
  * the other, and each is summed on its own.
  *
@@ -54,7 +55,7 @@ import { expression, type EvaluatedExpression } from '@objectstack/spec';
 export const receivables = (relationshipField: string, group: string) => ({
   invoiced_amount: Field.summary({
     label: 'Invoiced',
-    description: 'The issued invoices, summed. A cancelled invoice is not counted.',
+    description: 'The issued invoices, summed, those with a red reversal in progress included. A cancelled or a red-reversed invoice is not counted.',
     group,
     scale: 2,
     readonly: true,
@@ -64,7 +65,10 @@ export const receivables = (relationshipField: string, group: string) => ({
       field: 'amount',
       function: 'sum',
       relationshipField,
-      filter: { status: 'issued' },
+      // Red Reversal In Progress still counts as invoiced (hotcrm#3059,
+      // maintainer 2026-12-23); Red Reversed, like Cancelled, does not, so
+      // registering a red reversal restores Uninvoiced.
+      filter: { status: { $in: ['issued', 'red_reversal_in_progress'] } },
     },
   }),
   received_amount: Field.summary({

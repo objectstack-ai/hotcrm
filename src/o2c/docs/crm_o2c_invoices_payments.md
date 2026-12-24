@@ -51,8 +51,27 @@ invoices and payments.
   or it has no terms: the number of days the chosen term names (Due on Receipt
   is the issue date). A date finance enters is kept. An invoice with neither has no terms to
   read: type its due date.
-- **Invoiced** counts **Issued** invoices only. A **Cancelled** invoice leaves
-  every figure.
+- **Invoiced** counts **Issued** and **Red Reversal In Progress** invoices.
+  A **Cancelled** or **Red Reversed** invoice leaves every figure.
+- **Red reversal.** A wrong invoice, returned goods, a stopped service or a
+  sales allowance is corrected by red-reversing the whole invoice: there is no
+  partial reversal and no negative invoice. **Request Red Reversal** on an
+  **Issued** invoice (sales on its own accounts' invoices, or finance) takes a
+  **Reason**, a **Description** and an **Attachment**, and starts the same
+  three-level approval as an invoice request, without the buyer's
+  confirmation and without the account-approval check. While it runs the
+  invoice is **Red Reversal In Progress**: still invoiced, its number still
+  taken, not voided and not requested again; rejected or withdrawn, it is
+  **Issued** again. Approved, finance clicks **Register Red Reversal** with
+  the **Red Invoice Number**, the **Red Reversal Date**, the confirmation
+  form's number, initiator and **Confirmation Status**, which must be **Not
+  Needed** or **Confirmed** (a form unconfirmed for 72 hours is voided by the
+  tax platform; start a new one). The invoice is then **Red Reversed**: the
+  order's, contract's and account's **Uninvoiced** is restored and a new
+  invoice request fits it, while the invoice request it was registered on
+  stays **Invoiced**. Nobody sets the two statuses by hand; an invoice
+  reversed before it reached the CRM may be imported as **Red Reversed** with
+  its red invoice.
 - **Type and medium.** A new invoice needs its **Invoice Type** and
   **Invoice Medium**; **Invoice Kind**, the official name of the two together,
   is filled in on save. An invoice saved before the two existed may stay
@@ -73,8 +92,9 @@ invoices and payments.
 - **Checks on save.** A **Due Date** before the **Issue Date** is refused, and
   the message names both dates. An **Invoice Number** is issued once per
   account: a second **Issued** invoice with the same number on the same
-  account is refused, naming the number and the account. The number of a
-  **Cancelled** invoice may be issued again, and another account may use the
+  account is refused, naming the number and the account. A **Red Reversal In
+  Progress** invoice still holds its number; the number of a **Cancelled** or
+  **Red Reversed** invoice may be issued again, and another account may use the
   same number. A payment's **Amount** must be more than 0. An imported row is
   checked the same way and fails with the same message.
 - **Unpaid and Uninvoiced.** On an order, **Unpaid** is the order's amount

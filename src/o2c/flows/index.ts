@@ -17,3 +17,6 @@ export { BillingMilestoneRecordPaymentFlow } from './billing-milestone-record-pa
 export { BillingMilestoneRequestInvoiceFlow } from './billing-milestone-request-invoice.flow';
 /** The three-level approval of an invoice request (hotcrm#3057). */
 export { InvoiceRequestApprovalFlow } from './invoice-request-approval.flow';
+/** Red reversal (hotcrm#3059): Request Red Reversal on an invoice, and the request's approval, the same three levels. */
+export { InvoiceRequestRedReversalFlow } from './invoice-request-red-reversal.flow';
+export { InvoiceReversalApprovalFlow } from './invoice-reversal-approval.flow';

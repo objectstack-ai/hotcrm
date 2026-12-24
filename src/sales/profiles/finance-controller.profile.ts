@@ -1,6 +1,6 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
-import { INVOICE_REQUEST_FINANCE, INVOICE_REQUEST_READ } from './_invoice-request-grants';
+import { INVOICE_REQUEST_FINANCE, INVOICE_REQUEST_READ, INVOICE_REVERSAL_REQUESTER } from './_invoice-request-grants';
 import { BILLING_INFO_VERIFIED_EDIT } from './_billing-info-grants';
 import { O2C_ACCOUNT_FIGURE_FIELDS } from './_o2c-figures';
 import { PSA_BILLED_ON_FIELDS, PSA_BILLING_FIELDS, PSA_COST_FIELDS } from './_psa-grants';
@@ -75,6 +75,8 @@ export const FinanceControllerProfile = {
     // edit, to cancel one To Invoice and complete its invoicing; lines read.
     crm_invoice_request:   INVOICE_REQUEST_FINANCE,
     crm_invoice_request_line: INVOICE_REQUEST_READ,
+    // Red reversal requests (hotcrm#3059).
+    crm_invoice_reversal: INVOICE_REVERSAL_REQUESTER,
     sys_attachment:     { allowCreate: true,  allowRead: true, allowEdit: false, allowDelete: true,  viewAllRecords: false, modifyAllRecords: false },
     sys_comment:        { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  viewAllRecords: false, modifyAllRecords: false },
     sys_activity:       { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },

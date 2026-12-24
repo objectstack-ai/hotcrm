@@ -23,3 +23,6 @@ export {
   CopyOrderLinesAction,
   RegisterInvoiceAction,
 } from './invoice_request.actions';
+
+/** Red reversal on an invoice: Request Red Reversal and Register Red Reversal (hotcrm#3059). */
+export { RequestRedReversalAction, RegisterRedReversalAction } from './invoice.actions';

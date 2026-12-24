@@ -97,7 +97,9 @@ records it here afterwards.
 - **The status follows the registrations.** **Registered** adds up the
   request's issued invoices; Partly Invoiced while part of the Amount is
   registered, Invoiced once all of it is, and back when a registered paper
-  invoice is voided. A request closed by Invoicing Complete stays Invoiced.
+  invoice is voided. A red-reversed invoice stays in **Registered**, so its
+  request stays Invoiced: the order's Uninvoiced it restores is requested on
+  a new request. A request closed by Invoicing Complete stays Invoiced.
   A registered invoice counts in the order's, the contract's and the
   account's Invoiced and leaves Requested by the same amount.
 - **Who sees a request.** Whoever can see its account; finance sees all.

@@ -25,7 +25,21 @@ import { INVOICE_KIND_OPTIONS, INVOICE_MEDIUM_OPTIONS, INVOICE_TYPE_OPTIONS } fr
  * still keeps Open and Overpaid in step with Paid on those rows.
  *
  * An invoice cancelled or fully credited at the source is set `cancelled` and
- * leaves every figure: Invoiced counts `issued` rows only.
+ * leaves every figure: Invoiced counts `issued` rows, and those Red Reversal
+ * In Progress (below).
+ *
+ * Red reversal (hotcrm#3059, part of #3050; SAT announcement 2024 No. 11):
+ * an issued invoice is reversed whole. Request Red Reversal (sales or
+ * finance) makes a `crm_invoice_reversal`, decided by the invoice request's
+ * three-level approval; while it is in approval or approved the invoice is
+ * **Red Reversal In Progress** and still counts as invoiced (maintainer,
+ * 2026-12-23). Rejected or withdrawn, it is Issued again. Approved, finance
+ * starts the reversal in the tax platform, records the red confirmation form
+ * here as it goes, and once the red invoice is issued registers it with
+ * Register Red Reversal: the invoice is **Red Reversed**, counts nowhere, and
+ * its order's and contract's Uninvoiced is restored for a new request. There
+ * is no negative invoice and no partial reversal. Who moves the status is
+ * `invoice_red_reversal_guard` (`invoice.hook.ts`).
  *
  * Its number is issued once per account (hotcrm#2830): a second `issued`
  * invoice with the same Invoice Number on the same account is refused by
@@ -60,6 +74,9 @@ export const Invoice = ObjectSchema.create({
   sharingModel: 'controlled_by_parent',
   sharing: { controlledByParent: { writeRequiresMasterRead: true } },
   nameField: 'invoice_number',
+  // One header button per status (hotcrm#3059): Request Red Reversal on an
+  // Issued invoice, Register Red Reversal (finance) once it is In Progress.
+  actionLayout: { record: { pinned: ['request_red_reversal', 'register_red_reversal'] } },
   // The amount sits in the strip: with Paid, Open and Overpaid hidden
   // (hotcrm#2806) an Amounts section would hold nothing else.
   highlightFields: ['amount', 'tax_amount', 'invoice_kind', 'issue_date', 'due_date', 'status'],
@@ -71,6 +88,8 @@ export const Invoice = ObjectSchema.create({
     { key: 'lines',   label: 'Lines',          icon: 'list', relatedList: 'crm_invoice_line' },
     // Shown only on a cancelled invoice (the three fields' `visibleWhen`).
     { key: 'void',    label: 'Void',           icon: 'ban' },
+    // Shown only once a red reversal is under way (hotcrm#3059).
+    { key: 'red_reversal', label: 'Red Reversal', icon: 'undo-2' },
     { key: 'source',  label: 'Source',         icon: 'refresh-ccw', collapse: 'collapsed' },
   ],
 
@@ -257,6 +276,21 @@ export const Invoice = ObjectSchema.create({
           color: '#666666',
           visibleWhen: P`!has(record.invoice_medium) || isBlank(record.invoice_medium) || record.invoice_medium != "e_invoice"`,
         },
+        // Red reversal's two (hotcrm#3059): set by the red reversal request
+        // and by Register Red Reversal, never picked (`invoice_red_reversal_guard`),
+        // so offered only on the invoice that already holds one.
+        {
+          label: 'Red Reversal In Progress',
+          value: 'red_reversal_in_progress',
+          color: '#D97706',
+          visibleWhen: P`has(record.status) && record.status == "red_reversal_in_progress"`,
+        },
+        {
+          label: 'Red Reversed',
+          value: 'red_reversed',
+          color: '#DC2626',
+          visibleWhen: P`has(record.status) && record.status == "red_reversed"`,
+        },
       ],
       required: true,
       trackHistory: true,
@@ -380,6 +414,78 @@ export const Invoice = ObjectSchema.create({
       group: 'basic',
     }),
 
+    // ── Red reversal (hotcrm#3059): the red invoice and its confirmation form ──
+    //
+    // Recorded by finance on the original invoice: while the reversal is In
+    // Progress, as the confirmation form moves in the tax platform, and on
+    // Register Red Reversal, which asks for them all and makes the invoice
+    // Red Reversed. Required on the save that makes an invoice Red Reversed
+    // (a transition gate, AGENTS.md rule 7). Not `readonlyWhen` once it is:
+    // the predicate would read the status the same save writes and strip the
+    // fields from Register Red Reversal's own write.
+    red_invoice_number: Field.text({
+      label: 'Red Invoice Number',
+      group: 'red_reversal',
+      maxLength: 64,
+      visibleWhen: P`has(record.status) && (record.status == "red_reversal_in_progress" || record.status == "red_reversed")`,
+      requiredWhen: P`has(record.status) && record.status == "red_reversed"`,
+      description: 'The number of the red invoice issued in the tax platform.',
+    }),
+
+    red_issue_date: Field.date({
+      label: 'Red Reversal Date',
+      group: 'red_reversal',
+      visibleWhen: P`has(record.status) && (record.status == "red_reversal_in_progress" || record.status == "red_reversed")`,
+      requiredWhen: P`has(record.status) && record.status == "red_reversed"`,
+      description: 'The day the red invoice was issued.',
+    }),
+
+    red_confirmation_number: Field.text({
+      label: 'Red Confirmation Form Number',
+      group: 'red_reversal',
+      maxLength: 64,
+      visibleWhen: P`has(record.status) && (record.status == "red_reversal_in_progress" || record.status == "red_reversed")`,
+      requiredWhen: P`has(record.status) && record.status == "red_reversed"`,
+      description: 'The number of the red-letter invoice information confirmation form filled in the tax platform.',
+    }),
+
+    red_initiator: Field.select({
+      label: 'Form Initiated By',
+      group: 'red_reversal',
+      options: [
+        { label: 'Us (Seller)', value: 'seller' },
+        { label: 'Buyer', value: 'buyer' },
+      ],
+      visibleWhen: P`has(record.status) && (record.status == "red_reversal_in_progress" || record.status == "red_reversed")`,
+      requiredWhen: P`has(record.status) && record.status == "red_reversed"`,
+    }),
+
+    red_confirmation_started_at: Field.datetime({
+      label: 'Form Initiated At',
+      group: 'red_reversal',
+      visibleWhen: P`has(record.status) && (record.status == "red_reversal_in_progress" || record.status == "red_reversed")`,
+      description: 'When the confirmation form was started in the tax platform. A form the other party has not confirmed within 72 hours is voided there, and a new one is started.',
+    }),
+
+    // Whether the other party has to confirm the form (announcement 2024
+    // No. 11, the same for special and ordinary invoices): Not Needed when the
+    // buyer has neither confirmed the invoice's use nor booked it; needed
+    // otherwise. A red invoice is issued only once the form needs no
+    // confirmation or is confirmed (`invoice_red_reversal_confirmed`).
+    red_confirmation_status: Field.select({
+      label: 'Confirmation Status',
+      group: 'red_reversal',
+      options: [
+        { label: 'Not Needed', value: 'not_needed', color: '#6B7280' },
+        { label: 'Awaiting the Other Party', value: 'awaiting', color: '#D97706' },
+        { label: 'Confirmed', value: 'confirmed', color: '#16A34A' },
+        { label: 'Expired, Voided', value: 'expired', color: '#DC2626' },
+      ],
+      visibleWhen: P`has(record.status) && (record.status == "red_reversal_in_progress" || record.status == "red_reversed")`,
+      requiredWhen: P`has(record.status) && record.status == "red_reversed"`,
+      description: 'Not Needed when the buyer has neither confirmed the invoice\'s use nor booked it; otherwise the other party confirms. An unconfirmed form is voided after 72 hours, and a new one is started.',
+    }),
+
     source: Field.select({
       label: 'Source',
       group: 'source',
@@ -476,6 +582,20 @@ export const Invoice = ObjectSchema.create({
         && (!has(record.invoice_medium) || isBlank(record.invoice_medium) || record.invoice_medium == "paper")
         && (previous == null || !has(previous.status) || previous.status != "cancelled")
         && !(has(record.copies_recovered) && record.copies_recovered == true)`,
+    },
+    {
+      // A red invoice is issued only once the confirmation form needs no
+      // confirmation or the other party confirmed it (announcement 2024
+      // No. 11; hotcrm#3059). A transition gate (AGENTS.md rule 7): it judges
+      // the save that makes the invoice Red Reversed.
+      name: 'invoice_red_reversal_confirmed',
+      type: 'cross_field',
+      severity: 'error',
+      fields: ['red_confirmation_status', 'status'],
+      message: 'A red invoice is issued only once the confirmation form needs no confirmation or is confirmed. Wait for the other party to confirm it, or start a new form if it expired.',
+      condition: P`has(record.status) && record.status == "red_reversed"
+        && (previous == null || !has(previous.status) || previous.status != "red_reversed")
+        && has(record.red_confirmation_status) && (record.red_confirmation_status == "awaiting" || record.red_confirmation_status == "expired")`,
     },
   ],
 

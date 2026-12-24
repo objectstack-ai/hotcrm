@@ -28,3 +28,19 @@ export const INVOICE_REQUEST_REQUESTER = { allowCreate: true, allowRead: true, a
 export const INVOICE_REQUEST_LINE_REQUESTER = { allowCreate: true, allowRead: true, allowEdit: true, allowDelete: true, viewAllRecords: false, modifyAllRecords: false } as const;
 export const INVOICE_REQUEST_FINANCE = { allowCreate: false, allowRead: true, allowEdit: true, allowDelete: false, viewAllRecords: false, modifyAllRecords: false } as const;
 export const INVOICE_REQUEST_READ = { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false } as const;
+
+/**
+ * The red reversal request (`crm_invoice_reversal`, hotcrm#3059), per the same
+ * table (「发票：「申请红冲」」: sales on their own accounts' invoices, finance
+ * on every invoice). `controlled_by_parent` under the invoice, so "their own
+ * accounts'" is the invoices the person reads.
+ *
+ *   - {@link INVOICE_REVERSAL_REQUESTER} — sales (rep, manager) and finance:
+ *     create and read. ⛔ No edit and no delete: a request is decided by its
+ *     approval and closed by Register Red Reversal, which write it as the
+ *     system; one that is not wanted is recalled from its approval and stays
+ *     on record, Withdrawn.
+ *   - The sets that read the account's Order to Cash records without writing
+ *     them (sales leadership) read it, {@link INVOICE_REQUEST_READ}.
+ */
+export const INVOICE_REVERSAL_REQUESTER = { allowCreate: true, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false } as const;

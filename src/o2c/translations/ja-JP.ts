@@ -16,6 +16,30 @@ export const jaJP: TranslationData = {
     },
   },
   hooks: {
+    // Red reversal (hotcrm#3059): the invoice's status guard and the request's insert rule.
+    invoice_red_reversal_guard: {
+      refusals: {
+        FORBIDDEN: {
+          message: '請求書の赤字訂正は「赤字訂正を申請」から行い、承認を経ます。ステータスは赤字訂正依頼に従って変わります。',
+          reasons: {
+            register_reversal: { message: '赤字訂正は、依頼の承認後に財務が「赤字訂正を登録」で登録します。' },
+            in_progress: { message: 'この請求書は赤字訂正中です。依頼が決着するまで取消や差し戻しはできません。' },
+            reversed: { message: 'この請求書は赤字訂正済みです。ステータスはこれ以上変わりません。' },
+          },
+        },
+      },
+    },
+    invoice_reversal_open: {
+      refusals: {
+        VALIDATION_FAILED: {
+          message: '赤字訂正できるのは発行済みの請求書だけです。取消済みの請求書はできません。',
+          reasons: {
+            in_progress: { message: 'この請求書はすでに赤字訂正中です。承認の結果、または財務による登録をお待ちください。' },
+            reversed: { message: 'この請求書はすでに赤字訂正済みです。' },
+          },
+        },
+      },
+    },
     // Registering invoices against a request (hotcrm#3057).
     invoice_request_register: {
       refusals: {
@@ -297,6 +321,7 @@ export const jaJP: TranslationData = {
         invoice_e_invoice_not_voided: { message: '全面デジタル化電子インボイス（数電発票）は取消できません。赤字訂正（紅冲）を申請してください。' },
         invoice_paper_void_in_issue_month: { message: '紙の請求書は発行月（{{ record.issue_date | date:iso }}）のうちにのみ取消できます。翌月以降は赤字訂正（紅冲）を申請してください。' },
         invoice_paper_void_copies_recovered: { message: '紙の請求書を取消すには「全片回収済み」にチェックを入れてください。すべての片を顧客から回収する必要があります。' },
+        invoice_red_reversal_confirmed: { message: '赤字の請求書は、確認書の確認が不要か確認済みになってから発行されます。相手方の確認を待つか、期限切れの場合は確認書を新たに起票してください。' },
       },
       fields: {
         crm_invoice_request: {
@@ -362,6 +387,8 @@ export const jaJP: TranslationData = {
           options: {
             issued: '発行済',
             cancelled: '取消',
+            red_reversal_in_progress: '赤字訂正中',
+            red_reversed: '赤字訂正済み',
           },
         },
         amount: {
@@ -390,6 +417,39 @@ export const jaJP: TranslationData = {
           label: '全片回収済み',
           help: '紙の請求書のすべての片を顧客から回収しました。紙の請求書を取消すときは必須です。',
         },
+        red_invoice_number: {
+          label: '赤字請求書番号',
+          help: '税務プラットフォームで発行された赤字請求書の番号。',
+        },
+        red_issue_date: {
+          label: '赤字訂正日',
+          help: '赤字請求書の発行日。',
+        },
+        red_confirmation_number: {
+          label: '赤字確認書番号',
+          help: '税務プラットフォームで起票した赤字発票情報確認書の番号。',
+        },
+        red_initiator: {
+          label: '確認書の起票者',
+          options: {
+            seller: '当社（売手）',
+            buyer: '相手方（買手）',
+          },
+        },
+        red_confirmation_started_at: {
+          label: '確認書の起票日時',
+          help: '税務プラットフォームで確認書を起票した日時。相手方が 72 時間以内に確認しない確認書はプラットフォーム上で自動的に無効となり、新たに起票します。',
+        },
+        red_confirmation_status: {
+          label: '確認状況',
+          help: '買手が用途確認も記帳もしていなければ確認不要、そうでなければ相手方が確認します。72 時間確認されない確認書は無効となり、新たに起票します。',
+          options: {
+            not_needed: '確認不要',
+            awaiting: '相手方の確認待ち',
+            confirmed: '確認済み',
+            expired: '期限切れ・無効',
+          },
+        },
         invoice_file: {
           label: '請求書ファイル',
         },
@@ -409,12 +469,52 @@ export const jaJP: TranslationData = {
           label: '同期日時',
         },
       },
+      // Red reversal on the invoice (hotcrm#3059).
+      _actions: {
+        request_red_reversal: {
+          label: '赤字訂正を申請',
+          description: 'この請求書全体の赤字訂正を申請します。依頼は請求書発行依頼と同じ承認を経ます。',
+          submitText: '赤字訂正を申請',
+          successMessage: '赤字訂正依頼 {{ result.output.reversalNumber }} を承認に提出しました。請求書は赤字訂正中です。',
+        },
+        register_red_reversal: {
+          label: '赤字訂正を登録',
+          description: '税務プラットフォームでこの請求書に対して発行された赤字請求書を登録します。登録後、請求書は赤字訂正済みとなり、請求済に含まれなくなります。',
+          submitText: '登録',
+          successMessage: '請求書 {{ record.invoice_number }} の赤字訂正を登録しました。請求済には含まれなくなります。',
+          refusals: {
+            FORBIDDEN: {
+              message: '赤字訂正を登録できるのは財務（売掛金担当または財務管理者）だけです。',
+            },
+            RECORD_NOT_FOUND: {
+              message: 'この請求書はもう存在しません。',
+            },
+            VALIDATION_FAILED: {
+              message: '赤字訂正は登録されませんでした。',
+              reasons: {
+                not_in_progress: {
+                  message: '赤字訂正を登録できるのは、赤字訂正中の請求書だけです。',
+                },
+                not_approved: {
+                  message: 'この請求書の赤字訂正依頼はまだ承認されていません。承認後に登録してください。',
+                },
+                details: {
+                  message: '赤字請求書番号と赤字訂正日、確認書番号、起票者、確認状況を入力してください。',
+                },
+              },
+            },
+          },
+        },
+      },
       _views: {
         all_invoices: {
           label: 'すべての請求書',
         },
       },
       _sections: {
+        red_reversal: {
+          label: '赤字訂正',
+        },
         lines: {
           label: '明細',
         },
@@ -615,7 +715,7 @@ export const jaJP: TranslationData = {
         },
         registered_amount: {
           label: '登録済み',
-          help: 'この依頼に登録された発行済み請求書の合計。',
+          help: 'この依頼に登録された請求書の合計：発行済みのものと、赤字訂正済みのもの（赤字訂正後は新しい依頼で改めて依頼します）。取消済みの請求書は含みません。',
         },
         senior_approver: {
           label: '上位承認者',
@@ -849,6 +949,56 @@ export const jaJP: TranslationData = {
         },
       },
     },
+    // The red reversal request on an invoice (hotcrm#3059).
+    crm_invoice_reversal: {
+      label: '赤字訂正依頼',
+      pluralLabel: '赤字訂正依頼',
+      description: '発行済みの請求書全体を赤字訂正する依頼。理由を添え、請求書発行依頼と同じ承認で決まります',
+      _validations: {
+        invoice_reversal_status_progression: {
+          message: 'このステータス変更はできません。赤字訂正依頼は 承認中 → 承認済み → 登録済み と進むか、承認中に却下・取り下げとなります。却下・取り下げの依頼はそのままで、必要なら請求書で新たに依頼します。',
+        },
+      },
+      fields: {
+        reversal_number: { label: '依頼番号' },
+        crm_invoice: { label: '請求書' },
+        crm_account: { label: '取引先' },
+        amount: { label: '金額', help: '請求書の税込金額：赤字訂正は全額を取り消します。' },
+        reason: {
+          label: '理由',
+          options: {
+            wrong_invoice: '請求書の誤り',
+            goods_returned: '返品',
+            service_stopped: 'サービス中止',
+            sales_allowance: '値引き',
+          },
+        },
+        description: { label: '説明', help: '何があったか。承認者と財務のために記入します。' },
+        attachment: { label: '添付ファイル' },
+        status: {
+          label: 'ステータス',
+          options: {
+            in_approval: '承認中',
+            approved: '承認済み',
+            registered: '登録済み',
+            rejected: '却下',
+            withdrawn: '取り下げ',
+          },
+        },
+        requested_by: { label: '依頼者' },
+        approver: { label: '承認者', help: '現在この依頼を判断する人：依頼者の上司、次に第 2 段階。売掛金担当が判断する間は空です。' },
+        senior_approver: { label: '上位承認者', help: '第 2 段階の承認者：依頼者の上司の上司。この段階を飛ばすときは空です。' },
+        submitted_at: { label: '提出日時' },
+        registered_at: { label: '登録日時' },
+      },
+      _views: {
+        all_invoice_reversals: { label: 'すべての赤字訂正依頼' },
+      },
+      _sections: {
+        request: { label: '依頼' },
+        review: { label: '承認' },
+      },
+    },
     // The invoice's lines per tax rate (hotcrm#3057).
     crm_invoice_line: {
       label: '請求書明細',
@@ -933,7 +1083,7 @@ export const jaJP: TranslationData = {
         },
         invoiced_amount: {
           label: '請求済',
-          help: '発行済み請求書の金額の合計。取消済みの請求書は含みません。',
+          help: '発行済み請求書の金額の合計。赤字訂正中の請求書も含みます。取消済み・赤字訂正済みの請求書は含みません。',
         },
         received_amount: {
           label: '入金済',
@@ -984,7 +1134,7 @@ export const jaJP: TranslationData = {
         },
         invoiced_amount: {
           label: '請求済',
-          help: '発行済み請求書の金額の合計。取消済みの請求書は含みません。',
+          help: '発行済み請求書の金額の合計。赤字訂正中の請求書も含みます。取消済み・赤字訂正済みの請求書は含みません。',
         },
         received_amount: {
           label: '入金済',
@@ -1023,7 +1173,7 @@ export const jaJP: TranslationData = {
       fields: {
         invoiced_amount: {
           label: '請求済',
-          help: '発行済み請求書の金額の合計。取消済みの請求書は含みません。',
+          help: '発行済み請求書の金額の合計。赤字訂正中の請求書も含みます。取消済み・赤字訂正済みの請求書は含みません。',
         },
         received_amount: {
           label: '入金済',
@@ -1063,6 +1213,21 @@ export const jaJP: TranslationData = {
   // Record Payment's screens (hotcrm#2947); the step names are in
   // `./flow-steps.ts`.
   flows: {
+    // The red reversal request's approval step names, and Request Red Reversal's refusals (hotcrm#3059).
+    invoice_reversal_approval: {
+      approvals: {
+        manager_review: { label: '上司の承認' },
+        senior_review: { label: '上位承認者の承認' },
+        finance_review: { label: '売掛金担当の承認' },
+      },
+    },
+    invoice_request_red_reversal: {
+      refusals: {
+        refuse_missing: { message: 'この請求書はもう存在しないか、開く権限がありません。赤字訂正は申請されませんでした。' },
+        refuse_in_progress: { message: 'この請求書はすでに赤字訂正中です。新たな申請はされませんでした。' },
+        refuse_not_issued: { message: '赤字訂正できるのは発行済みの請求書だけです。赤字訂正は申請されませんでした。' },
+      },
+    },
     // The step names the approval request shows (hotcrm#3057).
     invoice_request_approval: {
       approvals: {
@@ -1146,6 +1311,7 @@ export const jaJP: TranslationData = {
         nav_invoice_requests: { label: 'すべての請求書発行依頼' },
         nav_my_invoice_requests: { label: '自分の請求書発行依頼' },
         nav_invoice_requests_to_approve: { label: '自分の承認待ち' },
+        nav_invoice_reversals: { label: '赤字訂正依頼' },
         nav_billing_milestones: { label: '入金計画' },
         nav_overdue_billing_milestones: { label: '期日超過の入金計画' },
         nav_planned_this_month: { label: '今月の入金予定' },

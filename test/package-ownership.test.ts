@@ -50,7 +50,7 @@ const REVENUE_OBJECTS = [
 const MARKETING_OBJECTS = ['crm_campaign', 'crm_campaign_member'];
 // The account's billing info joined the module in hotcrm#3052, the invoice
 // request and its lines in hotcrm#3054.
-const O2C_OBJECTS = ['crm_billing_info', 'crm_billing_milestone', 'crm_invoice', 'crm_invoice_line', 'crm_invoice_request', 'crm_invoice_request_line', 'crm_payment'];
+const O2C_OBJECTS = ['crm_billing_info', 'crm_billing_milestone', 'crm_invoice', 'crm_invoice_line', 'crm_invoice_request', 'crm_invoice_request_line', 'crm_invoice_reversal', 'crm_payment'];
 const EXPENSE_OBJECTS = ['crm_expense', 'crm_expense_report', 'crm_expense_request', 'crm_expense_request_line', 'crm_expense_standard'];
 const PSA_OBJECTS = [
   'crm_project', 'crm_project_budget', 'crm_project_budget_line', 'crm_project_member', 'crm_project_task',
