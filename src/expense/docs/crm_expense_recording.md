@@ -141,7 +141,8 @@ nothing. A paid report can no longer be changed, and its expenses stay
 spending: a **Name**, the **Category** it is about (empty for any category), a
 **Limit** and what it is counted **Per** (night, day, item or trip), who and
 where it **Applies To**, in words, and **Details**. A standard with no limit
-is a rule in words, such as "second-class rail".
+is a rule in words, such as "second-class rail". The standards HotCRM comes
+with are samples: replace them with your own, or retire them.
 
 - Everyone who has the Expenses app reads every standard. The **Finance
   Controllers** and **AR Accountants** add, change and delete them, and
