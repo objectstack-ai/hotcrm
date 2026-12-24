@@ -63,8 +63,9 @@ export const expenseSharingRules = [
 
 /**
  * What the composition hands this package: its seed families, cut out of the
- * artifact's ordered union. It ships none today (an expense names a person,
- * and a seed cannot name a user), so it is handed an empty list.
+ * artifact's ordered union. The sample expense standards only (hotcrm#3037):
+ * an expense, a report or a travel request names a person, and a seed cannot
+ * name a user.
  */
 export type HotCrmExpenseCollections = Pick<ObjectStackDefinitionInput, 'data'>;
 
