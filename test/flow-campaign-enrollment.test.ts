@@ -5,6 +5,7 @@ import { ExpressionEngine } from '@objectstack/formula';
 import type { VerifyStack } from '@objectstack/verify';
 import { CampaignEnrollmentFlow } from '../src/marketing/flows/campaign-enrollment.flow';
 import { hotcrmStack, signUpPerson, daysFromNow, type Person } from './helpers/verify-stack';
+import { screenOf, submitAndConfirm } from './helpers/enroll-members';
 
 type Rec = Record<string, any>;
 
@@ -133,7 +134,7 @@ async function enrol(w: World, screen: Rec = SCREEN): Promise<Rec[]> {
   // declared field contract (#4477) — re-sending it here is refused with
   // `INVALID_SCREEN_INPUT: Unknown screen field "recordId"`, which is the
   // engine correctly rejecting a signal the console never sends.
-  lastResult = (await verify.flows.resume(run, screen, { as: marketer.token })) as Rec;
+  lastResult = await submitAndConfirm(verify, run, screen, marketer.token);
   return verify.rows('crm_campaign_member', { crm_campaign: w.campaign.id });
 }
 
@@ -161,10 +162,10 @@ const emailLess = (object: 'crm_lead' | 'crm_contact', w: World, email: null | '
     ? { first_name: 'No', last_name: `Email ${k}`, company: `No Email ${k}`, status: 'new', email, owner_id: marketer.id }
     : { first_name: 'No', last_name: `Email ${k} ${email === '' ? 'blank' : 'null'}`, crm_account: w.account.id, department: 'engineering', email, owner_id: marketer.id }]);
 
-/** The `skippedCount` the last `enrol` run's result screen reports. */
+/** The `skippedCount` the screen the last `enrol` run stopped on reports: the result, or nobody to add. */
 const skippedOf = (result: Rec): number => {
-  const screen = (result.screen ?? result.output?.screen) as Rec | undefined;
-  const m = /, (\d+) skipped because they opted out of email or have no email address\.$/.exec(String(screen?.description));
+  const screen = screenOf(result);
+  const m = /, (\d+) skipped because they opted out of email or have no email address\./.exec(String(screen?.description));
   expect(m, `no skipped count on the result screen: ${JSON.stringify(screen?.description)}`).toBeTruthy();
   return Number(m![1]);
 };
@@ -345,7 +346,7 @@ describe('campaign_enrollment — a campaign that is not open, or no longer exis
   async function ending(recordId: string, screen: Rec) {
     const run = await verify.flows.run('campaign_enrollment', { recordId }, { as: marketer.token });
     expect(run.status, 'campaign_enrollment did not pause on its screen').toBe('paused');
-    let result = (await verify.flows.resume(run, screen, { as: marketer.token })) as Rec;
+    let result = await submitAndConfirm(verify, run, screen, marketer.token);
     // A clean run pauses on its result screen (#2371 row 1); Submit on it
     // completes the run, which is the ending read below.
     const resultScreen = result.status === 'paused' ? (result.screen ?? result.output?.screen)?.nodeId : undefined;

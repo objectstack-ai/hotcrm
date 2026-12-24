@@ -3,6 +3,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { hotcrmStack, signUpPerson, daysFromNow, type Person } from './helpers/verify-stack';
+import { submitAndConfirm } from './helpers/enroll-members';
 
 type Rec = Record<string, any>;
 
@@ -67,15 +68,15 @@ const noEmailContact = async (): Promise<Rec> => {
 
 const membersOf = (campaignId: string) => verify.rows('crm_campaign_member', { crm_campaign: campaignId });
 
-/** Run Enroll Members over the engineering contacts; answer the result screen's skipped count. */
+/** Run Enroll Members over the engineering contacts; answer the skipped count of the screen it stops on. */
 const enrollEngineering = async (campaignId: string): Promise<number> => {
   const run = await verify.flows.run('campaign_enrollment', { recordId: campaignId }, { as: marketer.token });
-  const result = await verify.flows.resume(
-    run, { memberSource: 'contacts', leadStatus: 'new', contactDepartment: 'engineering' }, { as: marketer.token },
-  ) as Rec;
+  const result = await submitAndConfirm(
+    verify, run, { memberSource: 'contacts', leadStatus: 'new', contactDepartment: 'engineering' }, marketer.token,
+  );
   const screen = (result.screen ?? result.output?.screen) as Rec | undefined;
-  const m = /, (\d+) skipped because they opted out of email or have no email address\.$/.exec(String(screen?.description));
-  expect(m, `no skipped count on the result screen: ${JSON.stringify(screen?.description)}`).toBeTruthy();
+  const m = /, (\d+) skipped because they opted out of email or have no email address\./.exec(String(screen?.description));
+  expect(m, `no skipped count on the screen: ${JSON.stringify(screen?.description)}`).toBeTruthy();
   return Number(m![1]);
 };
 
