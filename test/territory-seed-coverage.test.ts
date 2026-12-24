@@ -30,6 +30,7 @@ import * as salesOrderSeed from '../src/sales/data/sales_order.seed';
 import * as psaSeed from '../src/psa/data/psa.seed';
 // Order to Cash's collection plan, invoices and payments (#2529).
 import * as o2cSeed from '../src/o2c/data/o2c.seed';
+import * as expenseSeed from '../src/expense/data/expense.seed';
 import { hotcrmStack } from './helpers/verify-stack';
 
 /**
@@ -264,6 +265,7 @@ describe('every family module dataset is wired into CrmSeedData (#635 split)', (
     'sales_order.seed': salesOrderSeed,
     'psa.seed': psaSeed,
     'o2c.seed': o2cSeed,
+    'expense.seed': expenseSeed,
   };
 
   const isDataset = (value: unknown): value is Dataset =>

@@ -163,6 +163,7 @@ import {
   projectBudgetLines, projectBudgets, projects, projectTasks, rateCards,
   projectBudgetLinesZhCN, projectBudgetsZhCN, projectsZhCN, projectTasksZhCN, rateCardsZhCN,
 } from './src/psa/data/index.js';
+import { expenseStandards, expenseStandardsZhCN } from './src/expense/data/index.js';
 import {
   billingMilestones, invoices, payments, billingMilestonesZhCN, invoicesZhCN, paymentsZhCN,
 } from './src/o2c/data/index.js';
@@ -498,6 +499,8 @@ export const CrmSeedData = [
   projectTasks,
   projectBudgets,
   projectBudgetLines,
+  // Expenses (#3037): the sample standards, which reference nothing.
+  expenseStandards,
 ];
 
 /**
@@ -549,6 +552,7 @@ export const CrmSeedDataZhCN = [
   projectTasksZhCN,
   projectBudgetsZhCN,
   projectBudgetLinesZhCN,
+  expenseStandardsZhCN,
 ];
 
 /** Both stories: what the default composition's four package stacks register between them. */
@@ -641,17 +645,19 @@ export const PsaSeedData = CrmSeedDataAllLocales.filter((family) =>
 export const O2cSeedData = CrmSeedDataAllLocales.filter((family) =>
   [billingMilestones, invoices, payments, billingMilestonesZhCN, invoicesZhCN, paymentsZhCN].includes(family));
 
+/**
+ * The EXPENSE package's families: the sample expense standards (#3037), and
+ * nothing else. A standard is reference data that names no person. An expense,
+ * an expense report and a travel request each name the person who spent the
+ * money, and a seed cannot name a user (see the ownership note above), so
+ * those three ship no demo rows, as Project Delivery ships no timesheets.
+ */
+export const ExpenseSeedData = CrmSeedDataAllLocales.filter((family) =>
+  [expenseStandards, expenseStandardsZhCN].includes(family));
+
 /** Everything else — the app package's own families, in {@link CrmSeedDataAllLocales} order. */
 export const AppSeedData = CrmSeedDataAllLocales.filter((family) =>
-  ![...ServiceSeedData, ...RevenueSeedData, ...MarketingSeedData, ...PsaSeedData, ...O2cSeedData].includes(family));
-
-/**
- * The EXPENSE package's families (hotcrm#2556): none. An expense names the
- * person who spent it, and a seed cannot name a user (see the ownership note
- * above), so the module ships no demo rows, as Project Delivery ships no
- * timesheets or expenses.
- */
-export const ExpenseSeedData: typeof CrmSeedDataAllLocales = [];
+  ![...ServiceSeedData, ...RevenueSeedData, ...MarketingSeedData, ...PsaSeedData, ...O2cSeedData, ...ExpenseSeedData].includes(family));
 
 type PackageSeedData = Record<'app' | 'service' | 'revenue' | 'marketing' | 'psa' | 'o2c' | 'expense', typeof CrmSeedDataAllLocales>;
 
@@ -762,7 +768,7 @@ export const psaStack = createHotCrmPsaStack({ data: seedData.psa });
 
 /**
  * `app.objectstack.hotcrm.expense` — see `src/expense/index.ts` (hotcrm#2556).
- * It ships no seed rows ({@link ExpenseSeedData}).
+ * Its seed rows are the sample standards ({@link ExpenseSeedData}).
  */
 export const expenseStack = createHotCrmExpenseStack({ data: seedData.expense });
 

@@ -4,8 +4,8 @@ import { describe, it, expect, beforeAll, vi } from 'vitest';
 import { PLATFORM_CAPABILITIES } from '@objectstack/spec/security';
 import defaultStack from './helpers/composed-stack';
 import {
-  CrmSeedDataAllLocales, SaasTenantSeedData, ServiceSeedData, RevenueSeedData, MarketingSeedData, PsaSeedData, O2cSeedData,
-  AppSeedData, serviceStack, revenueStack, marketingStack, psaStack, o2cStack, appStack,
+  CrmSeedDataAllLocales, SaasTenantSeedData, ServiceSeedData, RevenueSeedData, MarketingSeedData, PsaSeedData, O2cSeedData, ExpenseSeedData,
+  AppSeedData, serviceStack, revenueStack, marketingStack, psaStack, o2cStack, expenseStack, appStack,
 } from '../objectstack.composition';
 import { COMPOSITION_ENV_VAR, resolveComposition } from '../src/sales/data/index';
 import { SystemAdminProfile } from '../src/sales/profiles/system-admin.profile';
@@ -150,9 +150,12 @@ describe('the default composition is the community app, untouched', () => {
       'crm_billing_milestone', 'crm_invoice', 'crm_payment',
       'crm_billing_milestone', 'crm_invoice', 'crm_payment',
     ]);
+    // Expenses: the sample standards (hotcrm#3037), and no expense.
+    expect(objectsOf(expenseStack.data)).toEqual(objectsOf(ExpenseSeedData));
+    expect(objectsOf(expenseStack.data)).toEqual(['crm_expense_standard', 'crm_expense_standard']);
     expect(objectsOf(appStack.data)).toEqual(objectsOf(AppSeedData));
     expect(
-      [serviceStack, revenueStack, marketingStack, psaStack, o2cStack, appStack].flatMap((stack) => objectsOf(stack.data)).sort(),
+      [serviceStack, revenueStack, marketingStack, psaStack, o2cStack, expenseStack, appStack].flatMap((stack) => objectsOf(stack.data)).sort(),
     ).toEqual(objectsOf(CrmSeedDataAllLocales).sort());
   });
 

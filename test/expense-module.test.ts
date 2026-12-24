@@ -86,7 +86,9 @@ describe('the expense module ships inside the HotCRM artifact (hotcrm#2556, hotc
       'submit_for_reimbursement', 'submit_trip_for_reimbursement', 'submit_expense_report', 'reopen_expense_report', 'mark_expense_report_paid',
       'submit_expense_request', 'cancel_expense_request', 'close_expense_request',
     ]);
-    expect(stack.data ?? [], 'an expense, a report and a request name a person, so the module seeds none').toEqual([]);
+    // The sample standards (hotcrm#3037), once per language, and nothing else.
+    expect(((stack.data ?? []) as Rec[]).map((d) => d.object), 'an expense, a report and a request name a person, so the module seeds none')
+      .toEqual(['crm_expense_standard', 'crm_expense_standard']);
     for (const object of stack.objects as Rec[]) {
       expect((object.fields as Rec).crm_project, `${object.name}: the project field is Project Delivery's contribution`).toBeUndefined();
     }
