@@ -783,6 +783,7 @@ export const en: TranslationData = {
       },
       _views: {
         all_invoice_reversals: { label: 'All Red Reversal Requests' },
+        reversals_to_register: { label: 'Reversals to Register' },
       },
       _sections: {
         request: { label: 'Request' },
@@ -1062,6 +1063,7 @@ export const en: TranslationData = {
         group_invoice_requests: { label: 'Invoice Requests' },
         nav_invoice_requests_to_invoice: { label: 'To Invoice' },
         nav_billing_info_to_verify: { label: 'Billing Info to Verify' },
+        nav_reversals_to_register: { label: 'Reversals to Register' },
         nav_invoice_requests: { label: 'All Invoice Requests' },
         nav_my_invoice_requests: { label: 'My Invoice Requests' },
         nav_invoice_requests_to_approve: { label: 'Awaiting My Approval' },

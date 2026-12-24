@@ -996,6 +996,7 @@ export const esES: TranslationData = {
       },
       _views: {
         all_invoice_reversals: { label: 'Todas las solicitudes de rectificación en rojo' },
+        reversals_to_register: { label: 'Rectificaciones en rojo por registrar' },
       },
       _sections: {
         request: { label: 'Solicitud' },
@@ -1321,6 +1322,7 @@ export const esES: TranslationData = {
         group_invoice_requests: { label: 'Solicitudes de factura' },
         nav_invoice_requests_to_invoice: { label: 'Por facturar' },
         nav_billing_info_to_verify: { label: 'Datos de facturación por verificar' },
+        nav_reversals_to_register: { label: 'Rectificaciones en rojo por registrar' },
         nav_invoice_requests: { label: 'Todas las solicitudes de factura' },
         nav_my_invoice_requests: { label: 'Mis solicitudes de factura' },
         nav_invoice_requests_to_approve: { label: 'Pendientes de mi aprobación' },
