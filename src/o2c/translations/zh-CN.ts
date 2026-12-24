@@ -600,6 +600,9 @@ export const zhCN: TranslationData = {
         all_billing_info: {
           label: '全部开票信息',
         },
+        billing_info_to_verify: {
+          label: '待核实开票信息',
+        },
       },
       _sections: {
         title: {
@@ -1195,6 +1198,15 @@ export const zhCN: TranslationData = {
           label: '多开',
           help: '开票超过金额的部分：未开票低于 0 时显示，否则为空。',
         },
+        // The account's invoice quota (hotcrm#3060).
+        requested_amount: {
+          label: '申请中',
+          help: '该客户审批中、待开票、部分开票的开票申请中尚未登记为发票的金额合计。',
+        },
+        available_to_request: {
+          label: '可申请额',
+          help: '该客户的未开票减去申请中，最低为 0。每张开票申请仍按所选订单或合同自己的可申请额校验。',
+        },
         unpaid_on_orders: {
           label: '订单未回款',
         },
@@ -1308,6 +1320,7 @@ export const zhCN: TranslationData = {
         nav_billing_info: { label: '开票信息' },
         group_invoice_requests: { label: '开票申请' },
         nav_invoice_requests_to_invoice: { label: '待开票' },
+        nav_billing_info_to_verify: { label: '待核实开票信息' },
         nav_invoice_requests: { label: '全部开票申请' },
         nav_my_invoice_requests: { label: '我的开票申请' },
         nav_invoice_requests_to_approve: { label: '待我审批的开票申请' },

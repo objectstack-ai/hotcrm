@@ -25,7 +25,9 @@ that matches nothing yet, names only the account.
 
 The Accounts Receivable position enters and imports them on every account. It
 reads every account and edits none: reading the account is enough to write its
-invoices and payments.
+invoices and payments. The Finance Controller enters, corrects and voids
+invoices too, and deletes none; a rep's invoice comes through an invoice
+request.
 
 ## Rules the screens do not show
 

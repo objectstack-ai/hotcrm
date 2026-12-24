@@ -214,9 +214,11 @@ describe("the SaaS composition's administrator's field rows", () => {
   // Part 2 of the ruling (the project's cost, the case's internal notes) is
   // `system_admin`'s only, so a spread of its rows would fail here.
   // Ten since hotcrm#3053: Over-received and Over-invoiced join the eight.
-  it('are exactly the account\'s ten Order to Cash rows', () => {
+  // Twelve since hotcrm#3060: the account's Requested and Available to
+  // Request, the same audience as Uninvoiced they are read from.
+  it('are exactly the account\'s twelve Order to Cash rows', () => {
     expect(TenantAdminProfile.fields).toEqual(O2C_ACCOUNT_FIGURE_FIELDS);
-    expect(Object.keys(TenantAdminProfile.fields)).toHaveLength(10);
+    expect(Object.keys(TenantAdminProfile.fields)).toHaveLength(12);
   });
 });
 

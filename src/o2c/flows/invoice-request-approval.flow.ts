@@ -4,6 +4,7 @@ import { P, cel } from '@objectstack/spec';
 import type * as Automation from '@objectstack/spec/automation';
 type Flow = Automation.Flow;
 type FlowEdge = Flow['edges'][number];
+type FlowNode = Flow['nodes'][number];
 
 /**
  * Invoice request approval (hotcrm#3057, part of #3050): three levels by
@@ -45,6 +46,24 @@ type FlowEdge = Flow['edges'][number];
  * told apart from a rejection by the decision the resume lands as). A
  * Withdrawn or Rejected request is corrected and submitted again, which
  * starts a new run.
+ *
+ * ## Who is told (hotcrm#3060, the parent's 「子单 9」)
+ *
+ * - **Approved** — once finance's level approves and the request is To
+ *   Invoice, everyone holding Accounts Receivable is told it is in their To
+ *   Invoice queue (`notify_to_invoice`, template `crm.invoice_request_to_invoice`).
+ * - **Rejected** — at any level, the requester is told, with the request to
+ *   correct and send again or cancel (`notify_rejected`,
+ *   `crm.invoice_request_rejected`).
+ * - **Recalled** — nobody: the requester withdrew it themselves, as on the
+ *   account and the opportunity approvals.
+ *
+ * Inbox only, as the account's and the opportunity's approval results. The
+ * Accounts Receivable holders are read in the request's own organization.
+ * Registering an invoice tells the requester too: that is
+ * `invoice_registered_notice`, on the invoice. These notices are this flow's
+ * alone (`afterApproved` / `afterRejected`): the red reversal approval built
+ * by the same function tells nobody.
  *
  * ## Entry
  *
@@ -113,6 +132,11 @@ const review = (approvers: Array<{ type: 'manager' | 'field' | 'position'; value
  * through the same approval as an invoice request (maintainer, 2026-12-18:
  * 「红冲走同样审批」), so both are built here and cannot drift. Each object
  * carries the same `requested_by`, `approver` and `senior_approver` fields.
+ *
+ * `afterApproved` and `afterRejected` are nodes run in order after that
+ * closing write and before the end: the invoice request's notices
+ * (hotcrm#3060). A flow that names none, the red reversal's, goes from the
+ * closing write straight to the end.
  */
 export interface ThreeLevelApproval {
   name: string;
@@ -124,7 +148,17 @@ export interface ThreeLevelApproval {
   condition: ReturnType<typeof P>;
   getRecordLabel: string;
   approved: { id: string; label: string; status: string };
+  afterApproved?: FlowNode[];
+  afterRejected?: FlowNode[];
 }
+
+/** `head` → each of `tail` in order → `end`; the last edge keeps `endId`. */
+const chainToEnd = (head: string, tail: FlowNode[], endId: string): FlowEdge[] => {
+  const ids = [head, ...tail.map((n) => n.id)];
+  return ids.map((source, i) => (i === ids.length - 1
+    ? { id: endId, source, target: 'end', type: 'default' as const }
+    : { id: `e_${source}_${ids[i + 1]}`, source, target: ids[i + 1]!, type: 'default' as const }));
+};
 
 export const threeLevelApprovalFlow = (o: ThreeLevelApproval): Flow => {
   const setRecord = (fields: Record<string, unknown>) => ({
@@ -220,10 +254,12 @@ export const threeLevelApprovalFlow = (o: ThreeLevelApproval): Flow => {
         id: o.approved.id, type: 'update_record', label: o.approved.label,
         config: setRecord({ status: o.approved.status }),
       },
+      ...(o.afterApproved ?? []),
       {
         id: 'mark_rejected', type: 'update_record', label: 'Mark Rejected',
         config: setRecord({ status: 'rejected' }),
       },
+      ...(o.afterRejected ?? []),
       {
         id: 'mark_withdrawn', type: 'update_record', label: 'Mark Withdrawn (recalled)',
         config: setRecord({ status: 'withdrawn' }),
@@ -249,21 +285,67 @@ export const threeLevelApprovalFlow = (o: ThreeLevelApproval): Flow => {
       { id: 'e_straight_to_finance', source: 'clear_stamps', target: 'finance_review', type: 'default' },
       { id: 'e_finance_approve', source: 'finance_review', target: o.approved.id, type: 'default', label: 'approve' },
       ...rejectEdges('finance_review'),
-      { id: 'e_approved_end', source: o.approved.id, target: 'end', type: 'default' },
-      { id: 'e_rejected_end', source: 'mark_rejected', target: 'end', type: 'default' },
+      ...chainToEnd(o.approved.id, o.afterApproved ?? [], 'e_approved_end'),
+      ...chainToEnd('mark_rejected', o.afterRejected ?? [], 'e_rejected_end'),
       { id: 'e_withdrawn_end', source: 'mark_withdrawn', target: 'end', type: 'default' },
     ],
   };
 };
 
+/** The request, by its number, for the notices. */
+const NOTICE_DATA = { number: cel`has(record.request_number) ? record.request_number : ""` };
+
 export const InvoiceRequestApprovalFlow: Flow = threeLevelApprovalFlow({
   name: 'invoice_request_approval',
   label: 'Invoice Request Approval',
-  description: "When an invoice request is submitted: the requester's manager, then that manager's manager, then Accounts Receivable decide it. A level with no manager is skipped; with nobody in Accounts Receivable an administrator decides.",
+  description: "When an invoice request is submitted: the requester's manager, then that manager's manager, then Accounts Receivable decide it. A level with no manager is skipped; with nobody in Accounts Receivable an administrator decides. Once approved Accounts Receivable is told; a rejection tells the requester.",
   objectName: 'crm_invoice_request',
   startLabel: 'Start (invoice request submitted)',
   triggerType: 'record-after-update',
   condition: INVOICE_REQUEST_SUBMITTED_NOW,
   getRecordLabel: 'Get Request',
   approved: { id: 'mark_to_invoice', label: 'Mark To Invoice', status: 'to_invoice' },
+  afterApproved: [
+    {
+      id: 'get_receivables',
+      type: 'get_record',
+      label: 'Get Accounts Receivable',
+      config: {
+        objectName: 'sys_user_position',
+        filter: { position: 'crm_ar_accountant', organization_id: cel`record.organization_id` },
+        fields: ['id', 'user_id'],
+        limit: 200,
+        outputVariable: 'receivablesHolders',
+      },
+    },
+    {
+      id: 'notify_to_invoice',
+      type: 'notify',
+      label: 'Notify Accounts Receivable — To Invoice',
+      config: {
+        recipients: [cel`has(vars.receivablesHolders) && vars.receivablesHolders != null ? vars.receivablesHolders.map(h, h.user_id) : []`],
+        channels: ['inbox'],
+        topic: 'invoice_request_to_invoice',
+        template: 'crm.invoice_request_to_invoice',
+        templateData: NOTICE_DATA,
+        actionUrl: '/crm_invoice_request/{{record.id}}',
+      },
+    },
+  ],
+  afterRejected: [
+    {
+      id: 'notify_rejected',
+      type: 'notify',
+      label: 'Notify Requester — Rejected',
+      config: {
+        recipients: [cel`has(record.requested_by) ? record.requested_by : null`],
+        channels: ['inbox'],
+        severity: 'warning',
+        topic: 'invoice_request_rejected',
+        template: 'crm.invoice_request_rejected',
+        templateData: NOTICE_DATA,
+        actionUrl: '/crm_invoice_request/{{record.id}}',
+      },
+    },
+  ],
 });

@@ -155,6 +155,8 @@ describe('staffing (project_team_sync)', () => {
       'unpaid_on_orders', 'unpaid_on_contracts', 'uninvoiced_on_orders', 'uninvoiced_on_contracts',
       // Their overage, read from Unpaid and Uninvoiced (hotcrm#3053).
       'over_received_amount', 'over_invoiced_amount',
+      // The account's invoice quota, read from Uninvoiced (hotcrm#3060).
+      'requested_amount', 'available_to_request',
     ];
     const full = (await row('crm_account', account.id))!;
     for (const f of TOTALS) expect(full, `fixture: an administrator reads ${f}`).toHaveProperty(f);

@@ -169,6 +169,9 @@ const RUNTIME_TEST_FILES = [
   // levels, rejection and recall) and Register Invoice: the per-rate lines,
   // the cap, and the request's status following its registered invoices.
   'o2c-invoice-approval-register.test.ts',
+  // #3060 — who is told (the approval's notices and `invoice_registered_notice`),
+  // the account's quota, and who may enter invoices.
+  'o2c-invoice-visibility-notify.test.ts',
   // #3059 — whole-invoice red reversal: the request, its three-level
   // approval, Register Red Reversal and the figures that follow.
   'o2c-invoice-red-reversal.test.ts',

@@ -600,6 +600,9 @@ export const esES: TranslationData = {
         all_billing_info: {
           label: 'Todos los datos de facturación',
         },
+        billing_info_to_verify: {
+          label: 'Datos de facturación por verificar',
+        },
       },
       _sections: {
         title: {
@@ -1195,6 +1198,15 @@ export const esES: TranslationData = {
           label: 'Facturado en exceso',
           help: 'Lo facturado por encima del importe: se muestra cuando Pendiente de facturar es inferior a 0; vacío en otro caso.',
         },
+        // The account's invoice quota (hotcrm#3060).
+        requested_amount: {
+          label: 'Solicitado',
+          help: 'Las solicitudes de factura de la cuenta En aprobación, Por facturar o Facturadas en parte, cada una por la parte aún no registrada como facturas, sumadas.',
+        },
+        available_to_request: {
+          label: 'Disponible para solicitar',
+          help: 'El Pendiente de facturar de la cuenta menos Solicitado, nunca por debajo de 0. Cada solicitud se sigue juzgando con el Disponible para solicitar de su propio pedido o contrato.',
+        },
         unpaid_on_orders: {
           label: 'Pendiente de cobro en pedidos',
         },
@@ -1308,6 +1320,7 @@ export const esES: TranslationData = {
         nav_billing_info: { label: 'Datos de facturación' },
         group_invoice_requests: { label: 'Solicitudes de factura' },
         nav_invoice_requests_to_invoice: { label: 'Por facturar' },
+        nav_billing_info_to_verify: { label: 'Datos de facturación por verificar' },
         nav_invoice_requests: { label: 'Todas las solicitudes de factura' },
         nav_my_invoice_requests: { label: 'Mis solicitudes de factura' },
         nav_invoice_requests_to_approve: { label: 'Pendientes de mi aprobación' },

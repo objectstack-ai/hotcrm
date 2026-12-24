@@ -55,6 +55,8 @@ A request draws on what its deal has not invoiced yet. A request that names an o
 - **Requested** — the requests **In Approval**, **To Invoice** or **Partly Invoiced**, each by the part not yet registered as invoices (**Not Yet Registered** on the request). A contract's Requested includes the requests on its orders.
 - **Available to Request** — **Uninvoiced** minus **Requested**, never below zero.
 
+The account shows the same two figures beside its **Invoiced**, **Uninvoiced** and **Unpaid**, for all its deals together. They are a reading for the account as a whole: each request is still checked against its own order or contract.
+
 **Submitting above what is available is refused**, and the message names the amount still available: on an order of 10,000 with a request of 6,000 in approval, a second request of 5,000 is refused and one of 4,000 is accepted. A **Rejected**, **Withdrawn** or **Cancelled** request gives its amount back at once, and **Invoicing Complete** gives back what was not invoiced. A rejected or withdrawn request that is sent again takes its amount again and is checked again.
 
 **Nothing is rejected automatically during approval.** While a request is **In Approval** it shows **Available to Request** — what its deal has left for it, its own amount aside — and **Quota Check**. If another request, a lowered order or an invoice registered directly has since taken part of the amount, Quota Check reads **Over Available** in red, and the row is red on **Awaiting My Approval**: the approver decides whether to reject it.
@@ -74,6 +76,18 @@ A submitted request is approved in three steps, by reporting line:
 A level with no one to ask is skipped. A requester with no manager, or who is their own manager, goes straight to Accounts Receivable; a manager with no manager of their own, or whose manager is the requester, skips the second step. Nobody approves a request they submitted. With nobody in Accounts Receivable, an administrator decides.
 
 A rejection at any step makes the request **Rejected**. While it is **In Approval** the request is locked, and the requester takes it back with the approval's **Recall**, which makes it **Withdrawn**. A rejected or withdrawn request is corrected and submitted again, and the approval starts over from the first step.
+
+## Who is told [#who-is-told]
+
+Each notice arrives in the app's inbox (the bell), with a link to the record:
+
+| When | Who is told |
+| --- | --- |
+| A request is approved and becomes **To Invoice** | Everyone in Accounts Receivable: the request is in their **To Invoice** queue |
+| A request is rejected, at any step | The requester, to correct it and submit it again, or cancel it |
+| An invoice is registered against a request | The requester, once for each invoice |
+
+A request the requester recalls tells nobody. An invoice entered without a request tells nobody.
 
 ## Registering invoices [#registering-invoices]
 
@@ -110,9 +124,11 @@ An invoice can also be entered directly or imported with an **Invoice Request** 
 | Submit, Recall, Cancel (Draft, Rejected, Withdrawn) | The person who requested it (**Requested By**) |
 | Approve or reject | The approvers, from their **Inbox** ([Approval](#approval)) |
 | Register Invoice, Cancel Request (To Invoice, with a reason), Invoicing Complete | Finance: Accounts Receivable and the Finance Controller |
+| Enter or correct an invoice directly (import, catch-up), void one | Finance: Accounts Receivable and the Finance Controller. Sales cannot: their invoices come through a request |
+| Add billing info | Sales reps and managers, Accounts Receivable and the Finance Controller; only finance ticks **Verified** |
 | See a request | Whoever can see its account; finance sees every request |
 
-Finance does not create requests. A request is never deleted: one that is not wanted is cancelled and stays on record.
+Finance does not create requests. An approver who cannot see the account sees the request only in their **Inbox**, where they decide it. A request is never deleted: one that is not wanted is cancelled and stays on record.
 
 A request cannot be created for an account that is **Pending** or **Rejected** in account approval, as for a new order or contract.
 
@@ -120,6 +136,6 @@ A request cannot be created for an account that is **Pending** or **Rejected** i
 
 | Who | Where |
 | --- | --- |
-| Finance | The **Order to Cash** app, **Invoice Requests** group: **To Invoice** (To Invoice and Partly Invoiced, oldest first), **All Invoice Requests**, **My Invoice Requests** and **Awaiting My Approval** |
+| Finance | The **Order to Cash** app, **Invoice Requests** group: **To Invoice** (To Invoice and Partly Invoiced, oldest first), **Billing Info to Verify** (enabled billing info not yet **Verified**), **All Invoice Requests**, **My Invoice Requests** and **Awaiting My Approval** |
 | Sales reps and managers | **My Invoice Requests** and **Awaiting My Approval** under **My Work** in the **Sales** app |
 | Everyone | The **Invoice Requests** tab of an account, an order and a contract |

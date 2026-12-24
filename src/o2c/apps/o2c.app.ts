@@ -55,8 +55,10 @@ export const O2cApp = App.create({
     },
 
     {
-      // Invoice requests (hotcrm#3054): finance's queue first, then the
-      // reader's own and the ones awaiting their approval.
+      // Invoice requests (hotcrm#3054): finance's queues first, then the
+      // reader's own and the ones awaiting their approval. Finance's queues
+      // (hotcrm#3060, the parent's 「子单 9」): the requests To Invoice, and
+      // the billing info still to verify.
       id: 'group_invoice_requests',
       type: 'group',
       label: 'Invoice Requests',
@@ -64,6 +66,7 @@ export const O2cApp = App.create({
       expanded: true,
       children: [
         { id: 'nav_invoice_requests_to_invoice', type: 'object', objectName: 'crm_invoice_request', viewName: 'invoice_requests_to_invoice', label: 'To Invoice', icon: 'file-clock' },
+        { id: 'nav_billing_info_to_verify', type: 'object', objectName: 'crm_billing_info', viewName: 'billing_info_to_verify', label: 'Billing Info to Verify', icon: 'id-card' },
         { id: 'nav_invoice_requests', type: 'object', objectName: 'crm_invoice_request', label: 'All Invoice Requests', icon: 'file-text' },
         { id: 'nav_my_invoice_requests', type: 'object', objectName: 'crm_invoice_request', viewName: 'my_invoice_requests', label: 'My Invoice Requests', icon: 'file-user' },
         { id: 'nav_invoice_requests_to_approve', type: 'object', objectName: 'crm_invoice_request', viewName: 'invoice_requests_to_approve', label: 'Awaiting My Approval', icon: 'clipboard-check' },

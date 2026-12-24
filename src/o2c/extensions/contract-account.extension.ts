@@ -154,7 +154,8 @@ export const overage = (group: string) => ({
 });
 
 /**
- * The invoice quota on the order and the contract (hotcrm#3055; the
+ * The invoice quota on the order, the contract and, since hotcrm#3060, the
+ * account (hotcrm#3055; the
  * maintainer 2026-12-22, 「可申请额 = 未开票 − 申请中」):
  *
  *   - **Requested** — the invoice requests In Approval, To Invoice or Partly
@@ -416,6 +417,15 @@ export const ContractAccountExtensions = [
     fields: {
       ...receivables('crm_account', 'financials'),
       ...accountOutstanding,
+      // The account's invoice quota (hotcrm#3060, the parent's 「子单 9」:
+      // the account page shows Requested and Available to Request beside
+      // Invoiced, Uninvoiced and Unpaid). Requested sums every request of the
+      // account that holds, each once: a request names one account. Available
+      // to Request is the account's Uninvoiced less that, never below 0. It is
+      // a reading for the account as a whole: a request is still judged
+      // against its order's or contract's own figure
+      // (`invoice_request_quota`).
+      ...quota('crm_account', 'financials'),
     },
     // The account's payment plans, invoices and payments keep their tabs among
     // the account's own records, before its child accounts (hotcrm#2742; the

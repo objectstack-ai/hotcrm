@@ -600,6 +600,9 @@ export const jaJP: TranslationData = {
         all_billing_info: {
           label: 'すべての請求先情報',
         },
+        billing_info_to_verify: {
+          label: '未確認の請求先情報',
+        },
       },
       _sections: {
         title: {
@@ -1195,6 +1198,15 @@ export const jaJP: TranslationData = {
           label: '請求超過',
           help: '金額を超えて請求された額。未請求が 0 未満のときに表示され、それ以外は空です。',
         },
+        // The account's invoice quota (hotcrm#3060).
+        requested_amount: {
+          label: '依頼中',
+          help: 'この取引先の承認中・発行待ち・一部発行済みの請求書発行依頼のうち、まだ請求書として登録されていない額の合計。',
+        },
+        available_to_request: {
+          label: '依頼可能額',
+          help: 'この取引先の未請求から依頼中を引いた額。0 を下回りません。各依頼は、選んだ注文または契約自身の依頼可能額で判定されます。',
+        },
         unpaid_on_orders: {
           label: '受注の未入金',
         },
@@ -1308,6 +1320,7 @@ export const jaJP: TranslationData = {
         nav_billing_info: { label: '請求先情報' },
         group_invoice_requests: { label: '請求書発行依頼' },
         nav_invoice_requests_to_invoice: { label: '発行待ち' },
+        nav_billing_info_to_verify: { label: '未確認の請求先情報' },
         nav_invoice_requests: { label: 'すべての請求書発行依頼' },
         nav_my_invoice_requests: { label: '自分の請求書発行依頼' },
         nav_invoice_requests_to_approve: { label: '自分の承認待ち' },

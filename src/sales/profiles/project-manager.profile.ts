@@ -1,6 +1,6 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
-import { O2C_ACCOUNT_FIGURE_FIELDS } from './_o2c-figures';
+import { O2C_ACCOUNT_FIGURE_FIELDS, O2C_ACCOUNT_QUOTA_OVER_UNREAD_REQUESTS } from './_o2c-figures';
 import { privateOpportunityPolicy } from './_private-opportunity';
 import { PSA_BILLED_ON_FIELDS, PSA_BILLING_FIELDS } from './_psa-grants';
 import { EXPENSE_OWN, EXPENSE_REPORT_OWN, EXPENSE_REQUEST_LINE_EDIT, EXPENSE_STANDARD_READ } from './_expense-grants';
@@ -91,6 +91,8 @@ export const ProjectManagerProfile = {
   fields: {
     // Ruling C on hotcrm#2557 names this set a reader of the account's totals.
     ...O2C_ACCOUNT_FIGURE_FIELDS,
+    // The account's Requested over invoice requests this set does not read (hotcrm#3060).
+    ...O2C_ACCOUNT_QUOTA_OVER_UNREAD_REQUESTS,
     // The project's billing block (hotcrm#2622): this set bills (Prepare
     // Billing), so its holder reads Billed and Not Yet Billed even while also
     // holding `project_member`, which hides them (the #2820 two-role rule).
