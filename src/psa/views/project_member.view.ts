@@ -2,7 +2,12 @@
 
 import { defineView } from '@objectstack/spec/ui';
 
-/** Project Member views: who is staffed where, by project. */
+/**
+ * Project Member views: who is staffed where, grouped by project, each
+ * project's people by name. Both `crm_project` and `person` are lookups, and a
+ * sort on one orders by its stored id (#3103), so the names come from the
+ * heading and from `person_name`, the stored copy of the person's name.
+ */
 export const ProjectMemberViews = defineView({
   list: {
     type: 'grid',
@@ -20,7 +25,8 @@ export const ProjectMemberViews = defineView({
       { field: 'end_date', width: 120 },
       { field: 'is_billable', width: 100, align: 'center' },
     ],
-    sort: [{ field: 'crm_project', order: 'asc' }],
+    grouping: { fields: [{ field: 'crm_project', order: 'asc', collapsed: false }] },
+    sort: [{ field: 'person_name', order: 'asc' }],
     pagination: { pageSize: 50 },
   },
 });
