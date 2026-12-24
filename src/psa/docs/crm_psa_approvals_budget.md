@@ -56,7 +56,8 @@ as its Approved Budget.
   the project's travel requests under **Related**; they add nothing to its
   cost, which arrives with the expenses.
 - **Nobody approves their own.** A Project Manager's own timesheet, expense
-  report or travel request goes to an administrator. The project and budget
+  report or travel request goes to an administrator. Their own timesheet is
+  not in their **Timesheets to Approve**. The project and budget
   approvals follow the same rule: whoever sends a project or a budget version
   for approval is left off its Project Director, PMO and Finance Controller
   steps, so another holder decides it, or an administrator when the sender is

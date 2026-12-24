@@ -564,7 +564,13 @@ export const jaJP: TranslationData = {
             submit_week: { label: '提出', confirmText: '{{count}} 件のタイムシートを承認に提出しますか？それぞれのプロジェクトマネージャーに送られます。' },
           },
         },
-        timesheets_to_approve: { label: '承認待ちのタイムシート' },
+        timesheets_to_approve: {
+          label: '承認待ちのタイムシート',
+          emptyState: {
+            title: 'ここにあなたの承認を待つものはありません',
+            message: '「マイワーク」の「受信トレイ」にだけ表示される承認もあります。そちらもご確認ください。',
+          },
+        },
       },
       _sections: {
         basic: { label: 'タイムシート' },
