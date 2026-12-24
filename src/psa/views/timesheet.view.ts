@@ -13,7 +13,8 @@ import { defineView } from '@objectstack/spec/ui';
  *     own, as the reader (`submit_timesheet`), so each goes to its own
  *     project manager, and one refused (a locked or closed project) leaves the
  *     others submitted.
- *   • Timesheets to Approve — submitted ones stamped with the reader as approver.
+ *   • Timesheets to Approve — submitted ones stamped with the reader as
+ *     approver, except the reader's own (hotcrm#3098).
  */
 export const TimesheetViews = defineView({
   list: {
@@ -87,9 +88,16 @@ export const TimesheetViews = defineView({
       columns: ['name', 'owner_id', 'crm_project', 'period_start', 'period_end', 'total_hours', 'status'],
       filter: [
         { field: 'approver', operator: 'equals', value: '{current_user_id}' },
+        // Nobody approves their own hours: a manager's own timesheet goes to an administrator.
+        { field: 'owner_id', operator: 'not_equals', value: '{current_user_id}' },
         { field: 'status', operator: 'equals', value: 'submitted' },
       ],
       sort: [{ field: 'period_start', order: 'asc' }],
+      // The Inbox can hold a decision this list does not, so the text never says all is decided.
+      emptyState: {
+        title: 'Nothing waiting for your approval here',
+        message: 'Some approvals appear only in your Inbox, under My Work. Look there too.',
+      },
     },
   },
 });

@@ -564,7 +564,13 @@ export const esES: TranslationData = {
             submit_week: { label: 'Enviar', confirmText: '¿Enviar {{count}} parte(s) de horas a aprobación? Cada uno va a su jefe de proyecto.' },
           },
         },
-        timesheets_to_approve: { label: 'Partes de horas por aprobar' },
+        timesheets_to_approve: {
+          label: 'Partes de horas por aprobar',
+          emptyState: {
+            title: 'Nada pendiente de su aprobación aquí',
+            message: 'Algunas aprobaciones solo aparecen en su Bandeja de Entrada, en Mi Trabajo. Consúltela también.',
+          },
+        },
       },
       _sections: {
         basic: { label: 'Parte de horas' },

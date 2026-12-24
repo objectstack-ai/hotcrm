@@ -431,7 +431,13 @@ export const en: TranslationData = {
             submit_week: { label: 'Submit', confirmText: 'Submit {{count}} timesheet(s) for approval? Each goes to its project manager.' },
           },
         },
-        timesheets_to_approve: { label: 'Timesheets to Approve' },
+        timesheets_to_approve: {
+          label: 'Timesheets to Approve',
+          emptyState: {
+            title: 'Nothing waiting for your approval here',
+            message: 'Some approvals appear only in your Inbox, under My Work. Look there too.',
+          },
+        },
       },
       _sections: {
         basic: { label: 'Timesheet' },

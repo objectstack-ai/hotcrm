@@ -241,7 +241,13 @@ export const zhCN: TranslationData = {
       _views: {
         all_expense_reports: { label: '全部报销单' },
         my_expense_reports: { label: '我的报销单' },
-        expense_reports_to_approve: { label: '待我审批的报销单' },
+        expense_reports_to_approve: {
+          label: '待我审批的报销单',
+          emptyState: {
+            title: '这里没有待你审批的内容',
+            message: '有些审批只出现在「我的工作」下的「待我审批」里，也请到那里查看。',
+          },
+        },
         expense_reports_to_pay: { label: '待付款的报销单' },
       },
       _sections: {
@@ -317,7 +323,13 @@ export const zhCN: TranslationData = {
       _views: {
         all_travel_requests: { label: '全部出差申请' },
         my_travel_requests: { label: '我的出差申请' },
-        travel_requests_to_approve: { label: '待我审批的出差申请' },
+        travel_requests_to_approve: {
+          label: '待我审批的出差申请',
+          emptyState: {
+            title: '这里没有待你审批的内容',
+            message: '有些审批只出现在「我的工作」下的「待我审批」里，也请到那里查看。',
+          },
+        },
       },
       _sections: {
         trip: { label: '出差' },
