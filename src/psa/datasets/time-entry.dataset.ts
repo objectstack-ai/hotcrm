@@ -84,6 +84,7 @@ export const TimeUtilizationDataset = defineDataset({
       aggregate: 'sum',
       field: 'hours',
       format: '0,0.0',
+      polarity: 'neutral',
     },
     {
       name: 'billable_hours',

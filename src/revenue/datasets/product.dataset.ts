@@ -25,6 +25,7 @@ export const ProductDataset = defineDataset({
       description: 'How many products are in the catalog, active and inactive alike; it does not count units sold.',
       synonyms: ['number of products', 'catalog size', '产品数'],
       aggregate: 'count',
+      polarity: 'neutral',
     },
     {
       name: 'list_price_sum',
@@ -34,6 +35,7 @@ export const ProductDataset = defineDataset({
       aggregate: 'sum',
       field: 'list_price',
       format: '0,0',
+      polarity: 'neutral',
     },
   ],
 });

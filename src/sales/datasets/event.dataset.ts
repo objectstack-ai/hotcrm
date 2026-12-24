@@ -87,6 +87,7 @@ export const EventDataset = defineDataset({
       aggregate: 'sum',
       field: 'duration_minutes',
       format: '0,0',
+      polarity: 'neutral',
     },
     {
       name: 'avg_minutes',
@@ -96,6 +97,7 @@ export const EventDataset = defineDataset({
       aggregate: 'avg',
       field: 'duration_minutes',
       format: '0,0',
+      polarity: 'neutral',
     },
   ],
 });
