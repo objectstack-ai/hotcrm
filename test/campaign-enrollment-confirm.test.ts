@@ -111,6 +111,24 @@ describe('Enroll Members says how many it will add, and adds that many (#3100)',
     expect(members.filter((m) => m.crm_lead), 'the criteria gone back on were enrolled').toHaveLength(0);
   }, BUDGET_MS);
 
+  it('a run started with the answer already given still stops on the confirmation, with nothing written', async () => {
+    const campaign = await campaignOf();
+    await leadOf();
+    const preset = (await verify.flows.run('campaign_enrollment', { recordId: campaign.id, ...LEADS, confirmChoice: 'enroll' }, { as: marketer.token })) as Rec;
+    // The criteria may be given at the start; the confirmation may not.
+    const asked = screenOf(preset)?.nodeId === 'screen_1' ? await resume(preset, LEADS) : preset;
+    const shown = counts(asked);
+    expect(shown.screen).toBe('confirm');
+    expect(await membersOf(campaign.id), 'a member was written before the confirmation').toHaveLength(0);
+
+    const again = await resume(asked, { confirmChoice: 'back' });
+    expect(await membersOf(campaign.id)).toHaveLength(0);
+    const askedAgain = screenOf(again)?.nodeId === 'screen_1' ? await resume(again, LEADS) : again;
+    expect(counts(askedAgain)).toEqual(shown);
+    expect(counts(await resume(askedAgain, { confirmChoice: 'enroll' }))).toEqual({ ...shown, screen: 'result' });
+    expect(await membersOf(campaign.id)).toHaveLength(shown.added);
+  }, BUDGET_MS);
+
   it('with nobody to add it says so, asks for no confirmation, and goes back to the criteria', async () => {
     const campaign = await campaignOf();
     const lead = await leadOf();

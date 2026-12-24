@@ -83,8 +83,10 @@ type Flow = Automation.Flow;
  * action instead: a door that skips the flow would skip the gate.
  *
  * Enroll Members keeps its own campaign gate and its own `email_opt_out`
- * query filter, and they run first, so these refusals never fire inside its
- * loop. That order is load-bearing on 18.2.0: a refusal inside a structured
+ * query filter, and they run first, so these refusals fire inside its loop
+ * only for a change made while its confirmation screen waits (#3100): a
+ * campaign closed, or a person opted out, after the count. Each is counted as
+ * refused there. That order is load-bearing on 18.2.0: a refusal inside a structured
  * region is turned into an error, so the guarded iteration would count the
  * person as refused, when an opted-out person is a skip there (#2336).
  *

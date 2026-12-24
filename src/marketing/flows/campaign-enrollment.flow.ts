@@ -13,6 +13,14 @@ type Flow = Automation.Flow;
 const RUN_LIMIT = 1000;
 /** How far the counts and the membership read go, as the campaign's own metric hooks read (`top: 5000`). */
 const READ_LIMIT = 5000;
+/*
+ * A campaign may hold more members than READ_LIMIT, and the eligible query
+ * then lets some of them through. So the people it found are looked up once
+ * more among the members (`query_late_*`, at most RUN_LIMIT ids) and whoever
+ * is there is taken off the list: the number on `confirm` is right whatever
+ * the campaign's size. What is left is a run whose 1,000 people found are all
+ * such members, which says there is nobody to add.
+ */
 /**
  * Who is left out of an email campaign: the exact complement of the eligible
  * queries' `email` and `email_opt_out` clauses, counted by their own query so
@@ -329,6 +337,20 @@ export const CampaignEnrollmentFlow: Flow = {
       },
     },
     {
+      id: 'query_late_leads', type: 'get_record', label: 'Find Members Among Eligible Leads',
+      config: {
+        objectName: 'crm_campaign_member',
+        filter: { crm_campaign: cel`recordId`, crm_lead: { $in: cel`leadList.map(p, p.id)` } },
+        fields: ['id', 'crm_lead'],
+        limit: READ_LIMIT,
+        outputVariable: 'lateLeads',
+      },
+    },
+    {
+      id: 'drop_late_leads', type: 'assignment', label: 'Leave Out Those Members',
+      config: { assignments: { leadList: cel`leadList.filter(p, !lateLeads.exists(m, m.crm_lead == p.id))` } },
+    },
+    {
       id: 'query_already_leads', type: 'get_record', label: 'Find Leads Already Members',
       config: {
         objectName: 'crm_lead',
@@ -350,7 +372,7 @@ export const CampaignEnrollmentFlow: Flow = {
     },
     {
       id: 'count_leads', type: 'assignment', label: 'Count Leads',
-      config: { assignments: { enrollCount: cel`size(leadList)`, alreadyCount: cel`size(alreadyLeads)`, skippedCount: cel`size(skippedLeads)` } },
+      config: { assignments: { enrollCount: cel`size(leadList)`, alreadyCount: cel`size(alreadyLeads) + size(lateLeads)`, skippedCount: cel`size(skippedLeads)` } },
     },
     // Gateway only: `e18`, and `e19` its default.
     { id: 'check_anyone', type: 'decision', label: 'Anyone to Add?' },
@@ -358,6 +380,9 @@ export const CampaignEnrollmentFlow: Flow = {
       // Translated as `screens.confirm` in the packs. Every write is behind it.
       id: 'confirm', type: 'screen', label: 'Confirm Enrollment',
       config: {
+        // Always pauses: without this a caller who starts the run with
+        // `confirmChoice` already set would skip the screen and its count.
+        waitForInput: true,
         description: `{{enrollCount}} to be added to {{ campaignRecord.name }}, {{alreadyCount}} already members, {{skippedCount}} skipped because they opted out of email or have no email address. Nobody has been added yet. Anyone added by somebody else in the meantime is not added twice. One run adds up to ${RUN_LIMIT} people; run it again to add more.`,
         fields: [
           {
@@ -458,6 +483,20 @@ export const CampaignEnrollmentFlow: Flow = {
       },
     },
     {
+      id: 'query_late_contacts', type: 'get_record', label: 'Find Members Among Eligible Contacts',
+      config: {
+        objectName: 'crm_campaign_member',
+        filter: { crm_campaign: cel`recordId`, crm_contact: { $in: cel`contactList.map(p, p.id)` } },
+        fields: ['id', 'crm_contact'],
+        limit: READ_LIMIT,
+        outputVariable: 'lateContacts',
+      },
+    },
+    {
+      id: 'drop_late_contacts', type: 'assignment', label: 'Leave Out Those Members',
+      config: { assignments: { contactList: cel`contactList.filter(p, !lateContacts.exists(m, m.crm_contact == p.id))` } },
+    },
+    {
       id: 'query_already_contacts', type: 'get_record', label: 'Find Contacts Already Members',
       config: {
         objectName: 'crm_contact',
@@ -479,7 +518,7 @@ export const CampaignEnrollmentFlow: Flow = {
     },
     {
       id: 'count_contacts', type: 'assignment', label: 'Count Contacts',
-      config: { assignments: { enrollCount: cel`size(contactList)`, alreadyCount: cel`size(alreadyContacts)`, skippedCount: cel`size(skippedContacts)` } },
+      config: { assignments: { enrollCount: cel`size(contactList)`, alreadyCount: cel`size(alreadyContacts) + size(lateContacts)`, skippedCount: cel`size(skippedContacts)` } },
     },
     {
       id: 'loop_contacts', type: 'loop', label: 'Process Each Contact',
@@ -589,7 +628,9 @@ export const CampaignEnrollmentFlow: Flow = {
     { id: 'e4', source: 'check_campaign_open', target: 'query_leads', type: 'conditional', condition: P`has(vars.campaignRecord) && has(vars.campaignRecord.status)
       && (vars.campaignRecord.status == "planning" || vars.campaignRecord.status == "in_progress")
       && vars.memberSource != "contacts"`, label: 'Open · Leads' },
-    { id: 'e5', source: 'query_leads', target: 'query_already_leads', type: 'default' },
+    { id: 'e5', source: 'query_leads', target: 'query_late_leads', type: 'default' },
+    { id: 'e29', source: 'query_late_leads', target: 'drop_late_leads', type: 'default' },
+    { id: 'e30', source: 'drop_late_leads', target: 'query_already_leads', type: 'default' },
     { id: 'e13', source: 'query_already_leads', target: 'query_skipped_leads', type: 'default' },
     { id: 'e14', source: 'query_skipped_leads', target: 'count_leads', type: 'default' },
     { id: 'e22', source: 'count_leads', target: 'check_anyone', type: 'default' },
@@ -616,7 +657,9 @@ export const CampaignEnrollmentFlow: Flow = {
     // them; and Studio's Problems panel flags a decision with no default edge
     // however its guards partition.
     { id: 'e12', source: 'check_campaign_open', target: 'refuse_not_open', type: 'default', isDefault: true, label: 'Not open' },
-    { id: 'e8', source: 'query_contacts', target: 'query_already_contacts', type: 'default' },
+    { id: 'e8', source: 'query_contacts', target: 'query_late_contacts', type: 'default' },
+    { id: 'e31', source: 'query_late_contacts', target: 'drop_late_contacts', type: 'default' },
+    { id: 'e32', source: 'drop_late_contacts', target: 'query_already_contacts', type: 'default' },
     { id: 'e15', source: 'query_already_contacts', target: 'query_skipped_contacts', type: 'default' },
     { id: 'e16', source: 'query_skipped_contacts', target: 'count_contacts', type: 'default' },
     { id: 'e23', source: 'count_contacts', target: 'check_anyone', type: 'default' },
