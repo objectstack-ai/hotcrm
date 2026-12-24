@@ -184,11 +184,11 @@ const DEMO_REPORTS: readonly DemoReport[] = [
     // A report paid back by finance.
     owner: 'eu_rep',
     expenses: [
-      { name: 'Train to Munich for the Northwind Energy kickoff', category: 'travel', amount: 129.8, date: on(-3, 2), merchant: 'Elbe Rail', receipt: 'ER-592031', notes: 'Second class, return.' },
+      { name: 'Train to Munich for the discovery visit to Northwind Energy', category: 'travel', amount: 129.8, date: on(-3, 2), merchant: 'Elbe Rail', receipt: 'ER-592031', notes: 'Second class, return.' },
       { name: 'Hotel in Munich, two nights', category: 'lodging', amount: 472, date: on(-3, 4), merchant: 'Hotel Isarblick', receipt: 'IB-20418' },
       { name: 'Meals in Munich, two days', category: 'meals', amount: 118.6, date: on(-3, 4), merchant: 'Various' },
     ],
-    decision: { by: 'sales_manager', verdict: 'approve', comment: 'Approved. All within what we agreed for the kickoff.' },
+    decision: { by: 'sales_manager', verdict: 'approve', comment: 'Approved. All within what we agreed for the visit.' },
     paid: { by: 'finance_controller', reference: 'EXP-PAY-0117' },
   },
   {
@@ -211,7 +211,7 @@ const DEMO_REPORTS: readonly DemoReport[] = [
       { name: 'Catering for the Northwind Energy workshop', category: 'meals', amount: ofFinanceLine(0.3), date: on(-1, 2), merchant: 'Marktplatz Catering', receipt: 'MC-1184', notes: 'Lunch and coffee for 16 people.' },
       { name: 'Printed workbooks for the Northwind Energy workshop', category: 'other', amount: ofFinanceLine(0.06), date: on(-1, 1), merchant: 'Druckhaus am Tor', receipt: 'DT-90822' },
     ],
-    decision: { by: 'sales_manager', verdict: 'approve', comment: 'Approved. The workshop was agreed with the customer in advance.' },
+    decision: { by: 'sales_manager', verdict: 'approve', comment: 'Approved. The workshop was agreed with Northwind Energy in advance.' },
   },
   {
     // A report filed against the approved trip, waiting in Reports to Pay.
@@ -517,7 +517,10 @@ export async function verifyDemoExpenses(deps: DemoExpenseDeps): Promise<string[
     expect('project_consultant', `Expense Cost of ${name}`, Number(project?.actual_expense_cost ?? 0));
   }
   if (failures.length > 0) {
-    failures.push('if somebody has since decided or changed the demo expenses by hand, that is why: `pnpm demo:reset` gives a fresh set');
+    failures.push(
+      'two likely causes: somebody has since decided or changed the demo expenses by hand, or a rep already had another manager ' +
+      '(this script keeps them, so the sales manager cannot decide what that rep submits). `pnpm demo:reset` gives a fresh set',
+    );
   }
   return failures;
 }
