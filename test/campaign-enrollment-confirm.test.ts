@@ -142,4 +142,19 @@ describe('Enroll Members says how many it will add, and adds that many (#3100)',
     expect(members).toHaveLength(shown.added);
     expect(members).not.toContain(late.id);
   }, BUDGET_MS);
+
+  it('a person who opts out while it waits is refused, and the run says so', async () => {
+    const campaign = await campaignOf();
+    const lead = await leadOf();
+    const asked = await resume(await start(campaign), LEADS);
+    const shown = counts(asked);
+    await verify.hooks.run('crm_lead', 'update', { id: lead.id, email_opt_out: true }, { as: marketer.token });
+
+    const done = await resume(asked, { confirmChoice: 'enroll' });
+    expect(done.status).toBe('refused');
+    expect(String(done.refusalMessage)).toContain(`${shown.added - 1} added, ${shown.already} already members, ${shown.skipped} skipped`);
+    const members = (await membersOf(campaign.id)).map((m) => m.crm_lead);
+    expect(members).toHaveLength(shown.added - 1);
+    expect(members).not.toContain(lead.id);
+  }, BUDGET_MS);
 });

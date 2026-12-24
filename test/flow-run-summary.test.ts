@@ -175,7 +175,7 @@ describe('flow run summary — the three flows the silent-no-op incident covered
     }, admin);
     expect(onResult.status, 'the run did not pause on its result screen').toBe('paused');
     expect((onResult as Rec).summary, 'a run paused on its result screen must not claim a summary').toBeUndefined();
-    const s = summaryOf(await verify.flows.resume(onResult, {}, { as: admin }));
+    const s = summaryOf(await verify.flows.resume(onResult as never, {}, { as: admin }));
     const members = await verify.rows('crm_campaign_member', { crm_campaign: campaign!.id });
     expect(members.length, 'the enrolment wrote no members').toBeGreaterThanOrEqual(2);
     expect(s.acted, 'the summary does not count the members the enrolment wrote').toBe(members.length);

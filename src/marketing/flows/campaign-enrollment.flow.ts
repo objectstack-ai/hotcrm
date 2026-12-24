@@ -358,7 +358,7 @@ export const CampaignEnrollmentFlow: Flow = {
       // Translated as `screens.confirm` in the packs. Every write is behind it.
       id: 'confirm', type: 'screen', label: 'Confirm Enrollment',
       config: {
-        description: `{{enrollCount}} to be added to {{ campaignRecord.name }}, {{alreadyCount}} already members, {{skippedCount}} skipped because they opted out of email or have no email address. Nobody has been added yet. If somebody else adds one of these people first, they are not added twice: the result counts them as already members. One run adds up to ${RUN_LIMIT} people; run it again to add more.`,
+        description: `{{enrollCount}} to be added to {{ campaignRecord.name }}, {{alreadyCount}} already members, {{skippedCount}} skipped because they opted out of email or have no email address. Nobody has been added yet. Anyone added by somebody else in the meantime is not added twice. One run adds up to ${RUN_LIMIT} people; run it again to add more.`,
         fields: [
           {
             name: 'confirmChoice', label: 'What to do', type: 'select', required: true, defaultValue: 'enroll',
