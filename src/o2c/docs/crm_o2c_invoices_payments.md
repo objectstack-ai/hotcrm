@@ -74,6 +74,11 @@ request.
   stays **Invoiced**. Nobody sets the two statuses by hand; an invoice
   reversed before it reached the CRM may be imported as **Red Reversed** with
   its red invoice.
+- **Who is told about a red reversal.** Approved, everyone in Accounts
+  Receivable is told in the inbox, with the invoice and its amount; rejected
+  at any step, the requester is told, with the approver's comment; the red
+  invoice registered, the requester is told the original invoice is **Red
+  Reversed**. A request the requester recalls tells nobody.
 - **Type and medium.** A new invoice needs its **Invoice Type** and
   **Invoice Medium**; **Invoice Kind**, the official name of the two together,
   is filled in on save. An invoice saved before the two existed may stay
