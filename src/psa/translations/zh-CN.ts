@@ -454,7 +454,7 @@ export const zhCN: TranslationData = {
         },
         rate_card: {
           label: '费率卡',
-          help: '这个人在这个项目上的工时按哪个成本单价和计费单价计算。',
+          help: '这个人在这个项目上的工时按哪个成本单价和计费单价计算。未填写期间填报的工时，成本和计费金额都按 0 计。',
         },
         allocation_percent: { label: '投入比例' },
         start_date: { label: '开始日期' },
@@ -466,6 +466,13 @@ export const zhCN: TranslationData = {
       },
       _views: {
         all_project_members: { label: '全部项目成员' },
+        no_rate_card: {
+          label: '未设费率卡',
+          emptyState: {
+            title: '没有可显示的未设费率卡人员',
+            message: '这个列表列出已安排到项目、但还没有费率卡的人员。',
+          },
+        },
       },
       _sections: {
         basic: { label: '人员安排' },
