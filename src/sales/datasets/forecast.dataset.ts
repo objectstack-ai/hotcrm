@@ -89,6 +89,7 @@ export const ForecastDataset = defineDataset({
       aggregate: 'sum',
       field: 'quota',
       format: '0,0',
+      polarity: 'neutral',
     },
     {
       name: 'closed_sum',

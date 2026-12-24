@@ -564,7 +564,13 @@ export const zhCN: TranslationData = {
             submit_week: { label: '提交', confirmText: '提交 {{count}} 张工时单审批？每张都会交给它所属项目的项目经理。' },
           },
         },
-        timesheets_to_approve: { label: '待我审批的工时单' },
+        timesheets_to_approve: {
+          label: '待我审批的工时单',
+          emptyState: {
+            title: '这里没有待你审批的内容',
+            message: '有些审批只出现在「我的工作」下的「待我审批」里，也请到那里查看。',
+          },
+        },
       },
       _sections: {
         basic: { label: '工时单' },

@@ -94,6 +94,7 @@ export const ProjectFinancialsDataset = defineDataset({
       description: 'How many projects there are, in every status, drafts, rejected and cancelled ones included.',
       synonyms: ['number of projects', '项目数'],
       aggregate: 'count',
+      polarity: 'neutral',
     },
     {
       name: 'approved_budget_sum',
@@ -103,6 +104,7 @@ export const ProjectFinancialsDataset = defineDataset({
       aggregate: 'sum',
       field: 'approved_budget',
       format: '0,0',
+      polarity: 'neutral',
     },
     {
       name: 'planned_revenue_sum',
@@ -121,6 +123,7 @@ export const ProjectFinancialsDataset = defineDataset({
       aggregate: 'sum',
       field: 'actual_labor_cost',
       format: '0,0',
+      polarity: 'lower',
     },
     {
       name: 'expense_cost_sum',
@@ -130,6 +133,7 @@ export const ProjectFinancialsDataset = defineDataset({
       aggregate: 'sum',
       field: 'actual_expense_cost',
       format: '0,0',
+      polarity: 'lower',
     },
     {
       name: 'actual_cost_sum',
@@ -138,6 +142,7 @@ export const ProjectFinancialsDataset = defineDataset({
       synonyms: ['total cost', 'cost to date', '实际成本'],
       derived: { op: 'sum', of: ['labor_cost_sum', 'expense_cost_sum'] },
       format: '0,0',
+      polarity: 'lower',
     },
     {
       name: 'gross_margin_sum',
@@ -154,6 +159,7 @@ export const ProjectFinancialsDataset = defineDataset({
       synonyms: ['budget burn', 'budget consumed', '预算使用率'],
       derived: { op: 'ratio', of: ['actual_cost_sum', 'approved_budget_sum'] },
       format: '0%',
+      polarity: 'lower',
     },
     {
       name: 'billable_labor_sum',
@@ -214,6 +220,7 @@ export const ProjectFinancialsDataset = defineDataset({
       synonyms: ['left to bill', 'unbilled', '未出账'],
       derived: { op: 'difference', of: ['approved_to_bill_sum', 'billed_sum'] },
       format: '0,0',
+      polarity: 'lower',
     },
   ],
 });
