@@ -58,6 +58,10 @@ the PDF; nothing is filed on the contract. Anyone who can open the contract can
 print it. Printing changes nothing else on the contract,
 so print it as often as you need.
 
+The document carries only what the customer signs. What was planned, invoiced
+and received under the contract, its **Status**, its **Description** and its
+**Renewal Notice (Days)**, which is your own reminder, are not printed.
+
 When the customer sends the contract back signed, upload it to the contract's
 **Signed Copy**. If **Signed Date** is empty, it is filled with today's date on
 that save; a date that is already there is kept, so type the real signing date
