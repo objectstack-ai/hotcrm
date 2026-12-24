@@ -61,8 +61,11 @@ rule. HotCRM ships two: **Support Intake** (`case_intake`, members: everyone
 holding *Service Agent*) and **Lead Intake** (`lead_intake`, members: everyone
 holding *Sales Rep*). An assignment rule hands each new ownerless record to the
 member with the least open work. When the queue has no members, the record
-waits there with no owner: every member can open it and click **Claim** to
-become its owner, and nothing else on the record changes.
+waits there with no owner. A member of the queue can open it and click
+**Claim** to become its owner, and nothing else on the record changes. The
+organization's owner and admins are not members of the queue: they see a
+waiting record only with a HotCRM permission set that shows it, such as
+**System Administrator**.
 
 To add one person to a queue without giving them the position, go to
 **Setup → Routing & Approvals → Queue Members** and add a row with the queue's name

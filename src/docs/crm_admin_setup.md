@@ -41,18 +41,18 @@ self-hosted single-organization install starts with the English demo.
 
 The language is chosen once, by the first load, so choose it first. For a
 Simplified Chinese demo from the marketplace, set the organization's
-**Default language** under **Setup → Company Settings → Language & Region** to 简体中文 before you
-install HotCRM with its sample data. Changing the language afterwards does not
+**Default language** under **Setup → Company Settings → Language & Region** to 简体中文 before
+HotCRM is installed with its sample data. The platform administrator installs it. Changing the language afterwards does not
 swap the demo:
 
-- **Reload sample data** after the change, which only the platform
+- **Re-seed sample data** after the change, which only the platform
   administrator can run, keeps every English record and adds the Chinese
   records beside them, so lists show both. The Chinese products and price book
   are refused, because they share their product codes with the English ones, so
   the Chinese deals and quotes come without line items.
 - A self-hosted install started with `pnpm dev` loads the English demo on its
   first start whatever the language. Changing the language and restarting
-  loads nothing new, and such an install offers no **Reload sample data**. A
+  loads nothing new, and such an install offers no **Re-seed sample data**. A
   switch for the first start's demo language is requested from the platform
   (objectstack#39021); until it ships, a self-hosted demo is English.
 
@@ -122,8 +122,9 @@ held a position under its old name to the new one, in every organization, so
 there is nothing to reassign. An environment that installs the upgrade while
 running moves them at its next restart. The move covers the people who hold a
 position only: a sharing rule, queue member or record share you added here
-under an old position name keeps that name, so re-point it to the renamed
-position.
+under an old position name keeps that name, so the platform administrator
+re-points it to the renamed position: the organization's owner and admins do
+not have those three lists in **Setup**.
 
 Coming from 6.5 or earlier with Order to Cash switched on? Billing
 milestones, invoices and payments now belong to the account, and the contract

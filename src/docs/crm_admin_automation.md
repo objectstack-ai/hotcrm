@@ -50,14 +50,16 @@ redeploy. These are the values an admin most often revisits:
 
 The six rows marked *scheduled work only* are scheduled flows, and a deployment
 runs scheduled flows only once it sets `OS_AUTOMATION_SCHEDULED_WORK_ENABLED=true`
-(`1`, `on` and `yes` also count; `os doctor` prints the effective value). A
+(`1`, `on` and `yes` also count; `os doctor` prints the effective value). It is
+set on the server by whoever runs it, not in **Setup**. A
 default install leaves it unset and boots those flows unbound: each logs that it
 declares a `schedule` trigger but is NOT bound. So nothing sweeps there. No quote
 or contract expires on its own, no SLA breach is flagged, and no stalled-deal,
 renewal or account-approval reminder goes out. The times above are what runs once the switch is on.
 
-> Object names, fields, and relationships are visible directly in **Studio** and
-> on each record's detail page — they are intentionally **not** duplicated here.
+> Object names, fields, and relationships are visible directly in **Studio**,
+> which opens for the platform administrator, and on each record's detail page,
+> which opens for anyone who can see the record — they are intentionally **not** duplicated here.
 > This guide documents only what those screens can't tell you.
 
 ## Text the automation writes is in the organization's language
