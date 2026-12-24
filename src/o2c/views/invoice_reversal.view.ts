@@ -46,6 +46,7 @@ export const InvoiceReversalViews = defineView({
       name: 'reversals_to_register',
       type: 'grid',
       label: 'Reversals to Register',
+      userActions: { editInline: true },
       data: { provider: 'object', object: 'crm_invoice_reversal' },
       columns: ['reversal_number', 'crm_invoice', 'crm_account', 'amount', 'reason', 'requested_by', 'submitted_at', 'updated_at'],
       filter: [
