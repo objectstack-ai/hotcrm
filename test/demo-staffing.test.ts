@@ -455,7 +455,8 @@ describe('staffing lines up with the rules that grant, and the nodes that route'
  * `sales_rep`, `sales_manager`, `service_agent` and `service_manager`, and Setup
  * showed no set on those positions and nobody on each set's Assigned Users panel.
  * The warning is read only for the positions a staffed person holds, the ones
- * this boot resolves; `marketing_user`, `crm_ar_accountant` and the five Project
+ * this boot resolves (`crm_project_member` among them since the consultant,
+ * #3028); `marketing_user`, `crm_ar_accountant` and the four other Project
  * Delivery positions, staffed by nobody, are held by the roster pin alone.
  */
 describe('each position names the sets it distributes, and none is reached by the name fold (#2200)', () => {
@@ -482,8 +483,9 @@ describe('each position names the sets it distributes, and none is reached by th
       crm_marketing_user: ['marketing_user'],
       // Finance's Order to Cash set (#2315); staffed by nobody in the demo.
       crm_ar_accountant: ['ar_accountant'],
-      // Project Delivery (#2316 phase 1a); staffed by nobody in the demo. The
-      // two leadership rungs run projects and read every project's money.
+      // Project Delivery (#2316 phase 1a). Only crm_project_member is staffed in
+      // the demo, by the consultant (#3028 ruling 7903867312); the two
+      // leadership rungs run projects and read every project's money.
       crm_project_director: ['project_manager', 'finance_controller'],
       crm_pmo: ['project_manager', 'finance_controller'],
       crm_project_manager: ['project_manager'],
@@ -951,6 +953,59 @@ describe('pnpm demo:staff gives the dev admin export, and only where system_admi
   it('still refuses an object no granted set exports: no wildcard', async () => {
     expect(exportable).not.toContain('crm_quote');
     expect(await exportAnswer(admin, 'crm_quote')).toEqual({ status: 403, code: 'EXPORT_NOT_PERMITTED' });
+  });
+});
+
+/**
+ * The reps have leads of their own, and a demo project has a team whose hours
+ * are approved (#3023; ruling 7903867312 on #3028, 「都按推荐」). Before it every
+ * seeded lead went to the sales manager, so a rep signed in to an empty Leads
+ * list, and no project had a member, so nobody could book time and Project
+ * Delivery read zero cost everywhere.
+ */
+describe('pnpm demo:staff gives the reps leads and a demo project its team (#3023)', () => {
+  const seededLeadEmails = (CrmSeedData as ReadonlyArray<AnyRec>)
+    .filter((d) => d.object === 'crm_lead')
+    .flatMap((d) => (d.records ?? []) as AnyRec[])
+    .map((r) => String(r.email));
+  const ownedBy = async (key: string) =>
+    (await verify.rows('crm_lead', { email: { $in: seededLeadEmails } })).filter(
+      (r) => String(r.owner_id ?? '') === staffed[key]!.id,
+    ).length;
+
+  // The floors (ruling R): the company-matched leads go to their territory's
+  // rep, and of the rest every third stays with the manager while the others
+  // are dealt evenly between the two reps. With 21 seeded leads, 3 of them
+  // matched, that is at least 6 each.
+  it.each([
+    ['na_rep', 6],
+    ['eu_rep', 6],
+    ['sales_manager', 6],
+  ] as const)('hands %s at least %i seeded leads', async (key, floor) => {
+    expect(await ownedBy(key), `scripts/demo-staff.ts output:\n${run.output.join('\n')}`).toBeGreaterThanOrEqual(floor);
+  });
+
+  it('lets each rep read their leads, signed in as the rep', async () => {
+    for (const m of DemoOrgStaffing.filter(territorial)) {
+      const res = await verify.apiAs(staffed[m.key]!.token, 'GET', '/data/crm_lead');
+      expect(res.status, await res.clone().text()).toBe(200);
+      const records = ((await res.json()).records ?? []) as AnyRec[];
+      expect(records.length, `${m.email} owns leads but their Leads list is empty`).toBeGreaterThan(0);
+    }
+  });
+
+  it("staffs a demo project, and the consultant's approved week reaches its Actual Cost", async () => {
+    const members = await verify.rows('crm_project_member', {});
+    const staffedProjects = [...new Set(members.map((m) => String(m.crm_project)))];
+    expect(staffedProjects, `no demo project has a member\n${run.output.join('\n')}`).not.toEqual([]);
+    const approved = await verify.rows('crm_timesheet', { crm_project: { $in: staffedProjects }, status: 'approved' });
+    expect(approved.length, `no timesheet on a staffed project is approved\n${run.output.join('\n')}`).toBeGreaterThan(0);
+    expect(approved.every((t) => String(t.owner_id) === staffed.project_consultant!.id), 'an approved timesheet is not the consultant\'s').toBe(true);
+    const projects = await verify.rows('crm_project', { id: { $in: staffedProjects } });
+    expect(
+      projects.reduce((n, p) => n + Number(p.actual_cost ?? 0), 0),
+      'the approved hours cost nothing, so the Project Delivery dashboard still reads zero',
+    ).toBeGreaterThan(0);
   });
 });
 
