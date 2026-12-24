@@ -130,7 +130,7 @@ export const esES: TranslationData = {
           message: 'El motivo de escalado es obligatorio al escalar un caso',
         },
         case_status_progression: {
-          message: 'Transición de estado no válida',
+          message: 'El nuevo estado se guardó, pero este cambio se sale del recorrido habitual de un caso. Compruebe que el estado sea el correcto.',
         },
       },
       label: 'Caso',

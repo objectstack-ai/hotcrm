@@ -2,6 +2,7 @@
 
 import { ObjectSchema, Field } from '@objectstack/spec/data';
 import { P } from '@objectstack/spec';
+import { INVOICE_KIND_OPTIONS, INVOICE_MEDIUM_OPTIONS, INVOICE_TYPE_OPTIONS } from './_invoice-kinds';
 
 /**
  * Invoice — the record of an invoice finance issued (REQ-0007, plan *The data
@@ -24,13 +25,36 @@ import { P } from '@objectstack/spec';
  * still keeps Open and Overpaid in step with Paid on those rows.
  *
  * An invoice cancelled or fully credited at the source is set `cancelled` and
- * leaves every figure: Invoiced counts `issued` rows only.
+ * leaves every figure: Invoiced counts `issued` rows, and those Red Reversal
+ * In Progress (below).
+ *
+ * Red reversal (hotcrm#3059, part of #3050; SAT announcement 2024 No. 11):
+ * an issued invoice is reversed whole. Request Red Reversal (sales or
+ * finance) makes a `crm_invoice_reversal`, decided by the invoice request's
+ * three-level approval; while it is in approval or approved the invoice is
+ * **Red Reversal In Progress** and still counts as invoiced (maintainer,
+ * 2026-12-23). Rejected or withdrawn, it is Issued again. Approved, finance
+ * starts the reversal in the tax platform, records the red confirmation form
+ * here as it goes, and once the red invoice is issued registers it with
+ * Register Red Reversal: the invoice is **Red Reversed**, counts nowhere, and
+ * its order's and contract's Uninvoiced is restored for a new request. There
+ * is no negative invoice and no partial reversal. Who moves the status is
+ * `invoice_red_reversal_guard` (`invoice.hook.ts`).
  *
  * Its number is issued once per account (hotcrm#2830): a second `issued`
  * invoice with the same Invoice Number on the same account is refused by
  * `invoice_number_unique` (`invoice.hook.ts`), and a cancelled invoice's
  * number may be issued again. A hook, not an index: the spec retired the
  * partial index at protocol 17, so no index can say "issued rows only".
+ *
+ * Its type and medium (hotcrm#3052, part of #3050): a VAT special or ordinary
+ * invoice, a fully digital e-invoice or paper, shown together as the official
+ * combined name (Invoice Kind, derived by `invoice_kind` in `invoice.hook.ts`).
+ * Both are required on a new invoice and optional on one stored before them;
+ * an invoice with no medium counts as paper (maintainer, 2026-12-23). An
+ * e-invoice is never voided, only red-reversed (announcement 2024 No. 11); a
+ * paper invoice is voided only in its issue month, with a reason, a void date
+ * and all copies recovered (国税发〔2006〕156号). See the validations below.
  */
 export const Invoice = ObjectSchema.create({
   name: 'crm_invoice',
@@ -50,12 +74,22 @@ export const Invoice = ObjectSchema.create({
   sharingModel: 'controlled_by_parent',
   sharing: { controlledByParent: { writeRequiresMasterRead: true } },
   nameField: 'invoice_number',
+  // One header button per status (hotcrm#3059): Request Red Reversal on an
+  // Issued invoice, Register Red Reversal (finance) once it is In Progress.
+  actionLayout: { record: { pinned: ['request_red_reversal', 'register_red_reversal'] } },
   // The amount sits in the strip: with Paid, Open and Overpaid hidden
   // (hotcrm#2806) an Amounts section would hold nothing else.
-  highlightFields: ['amount', 'issue_date', 'due_date', 'status'],
+  highlightFields: ['amount', 'tax_amount', 'invoice_kind', 'issue_date', 'due_date', 'status'],
 
   fieldGroups: [
     { key: 'basic',   label: 'Invoice',        icon: 'receipt' },
+    // The amount and tax at each rate (hotcrm#3057), entered inline on the
+    // invoice's form and drawn on its record page, as a request's lines are.
+    { key: 'lines',   label: 'Lines',          icon: 'list', relatedList: 'crm_invoice_line' },
+    // Shown only on a cancelled invoice (the three fields' `visibleWhen`).
+    { key: 'void',    label: 'Void',           icon: 'ban' },
+    // Shown only once a red reversal is under way (hotcrm#3059).
+    { key: 'red_reversal', label: 'Red Reversal', icon: 'undo-2' },
     { key: 'source',  label: 'Source',         icon: 'refresh-ccw', collapse: 'collapsed' },
   ],
 
@@ -105,6 +139,20 @@ export const Invoice = ObjectSchema.create({
         { target: 'crm_contract', source: 'crm_contract' },
       ],
       relatedListColumns: ['invoice_number', 'issue_date', 'due_date', 'amount', 'status'],
+    }),
+
+    // The invoice request this invoice was registered against (hotcrm#3057).
+    // Register Invoice on the request fills it, with the request's account,
+    // order and contract (`invoice_request_register`, `invoice.hook.ts`,
+    // stamps the three from it on every save that names it). Only a request
+    // To Invoice or Partly Invoiced takes a new invoice, and one invoice at
+    // most the request's Not Yet Registered amount; an issued invoice counts
+    // in the request's Registered. A request with invoices cannot be deleted.
+    crm_invoice_request: Field.lookup('crm_invoice_request', {
+      label: 'Invoice Request',
+      group: 'basic',
+      deleteBehavior: 'restrict',
+      relatedListColumns: ['invoice_number', 'invoice_kind', 'issue_date', 'amount', 'tax_amount', 'status'],
     }),
 
     // An optional source. Picking it fills the account on the form; on every
@@ -163,6 +211,40 @@ export const Invoice = ObjectSchema.create({
       relatedList: false,
     }),
 
+    // Required on a new invoice, optional on one stored before it (hotcrm#3052,
+    // maintainer 2026-12-23): `previous == null` decides an insert, so an edit
+    // of an older invoice never asks for it. A transition gate (AGENTS.md
+    // rule 7), not `required`, which would demand it of every older row.
+    invoice_type: Field.select({
+      label: 'Invoice Type',
+      group: 'basic',
+      options: INVOICE_TYPE_OPTIONS,
+      requiredWhen: P`previous == null`,
+      trackHistory: true,
+    }),
+
+    // As the type. Empty on an older invoice, which counts as paper: it may be
+    // voided under the paper rules below.
+    invoice_medium: Field.select({
+      label: 'Invoice Medium',
+      group: 'basic',
+      options: INVOICE_MEDIUM_OPTIONS,
+      requiredWhen: P`previous == null`,
+      trackHistory: true,
+      description: 'A fully digital e-invoice cannot be voided, only red-reversed. An invoice with no medium counts as paper.',
+    }),
+
+    // The official combined name of the type and the medium, e.g.
+    // 「电子发票（增值税专用发票）」, written by `invoice_kind` on every save
+    // that sets either; empty while the type is. A select, so each locale
+    // reads it in its own language.
+    invoice_kind: Field.select({
+      label: 'Invoice Kind',
+      group: 'basic',
+      options: INVOICE_KIND_OPTIONS,
+      readonly: true,
+    }),
+
     issue_date: Field.date({
       label: 'Issue Date',
       group: 'basic',
@@ -184,7 +266,31 @@ export const Invoice = ObjectSchema.create({
       group: 'basic',
       options: [
         { label: 'Issued', value: 'issued', color: '#2563EB', default: true },
-        { label: 'Cancelled', value: 'cancelled', color: '#666666' },
+        // Hidden from the picker on an e-invoice, and refused there on save
+        // (`invoice_e_invoice_not_voided` below): an e-invoice is only
+        // red-reversed (hotcrm#3052). An invoice with no medium counts as
+        // paper and keeps it.
+        {
+          label: 'Cancelled',
+          value: 'cancelled',
+          color: '#666666',
+          visibleWhen: P`!has(record.invoice_medium) || isBlank(record.invoice_medium) || record.invoice_medium != "e_invoice"`,
+        },
+        // Red reversal's two (hotcrm#3059): set by the red reversal request
+        // and by Register Red Reversal, never picked (`invoice_red_reversal_guard`),
+        // so offered only on the invoice that already holds one.
+        {
+          label: 'Red Reversal In Progress',
+          value: 'red_reversal_in_progress',
+          color: '#D97706',
+          visibleWhen: P`has(record.status) && record.status == "red_reversal_in_progress"`,
+        },
+        {
+          label: 'Red Reversed',
+          value: 'red_reversed',
+          color: '#DC2626',
+          visibleWhen: P`has(record.status) && record.status == "red_reversed"`,
+        },
       ],
       required: true,
       trackHistory: true,
@@ -196,6 +302,39 @@ export const Invoice = ObjectSchema.create({
       required: true,
       min: 0,
       description: 'As issued, tax included.',
+    }),
+
+    // The lines' sums (hotcrm#3057). An invoice with lines carries their sum
+    // as its Amount (`invoice_request_register`, `invoice.hook.ts`); one with
+    // none keeps the Amount typed or imported, and no Tax.
+    tax_amount: Field.summary({
+      label: 'Tax',
+      group: 'basic',
+      scale: 2,
+      readonly: true,
+      description: 'The tax on the invoice\'s lines, summed.',
+      currencyConfig: { currencyMode: 'dynamic' },
+      summaryOperations: {
+        object: 'crm_invoice_line',
+        field: 'tax',
+        function: 'sum',
+        relationshipField: 'crm_invoice',
+      },
+    }),
+
+    lines_amount: Field.summary({
+      label: 'Lines Amount',
+      group: 'basic',
+      hidden: true,
+      scale: 2,
+      readonly: true,
+      currencyConfig: { currencyMode: 'dynamic' },
+      summaryOperations: {
+        object: 'crm_invoice_line',
+        field: 'amount',
+        function: 'sum',
+        relationshipField: 'crm_invoice',
+      },
     }),
 
     // Paid, Open and Overpaid are hidden, not deleted (the 2026-11-26 ruling,
@@ -242,9 +381,109 @@ export const Invoice = ObjectSchema.create({
       description: 'What was paid above the amount. The invoice counts as fully paid; the excess is not set against other invoices.',
     }),
 
+    // Voiding a paper invoice (hotcrm#3052, 国税发〔2006〕156号): finance gives
+    // the reason and the void date and confirms every copy is back. Required
+    // on the save that cancels a paper invoice (an invoice with no medium
+    // counts as paper); an invoice cancelled before these fields keeps every
+    // later edit, as `requiredWhen` passes a row already missing it.
+    void_reason: Field.textarea({
+      label: 'Void Reason',
+      group: 'void',
+      visibleWhen: P`has(record.status) && record.status == "cancelled"`,
+      requiredWhen: P`has(record.status) && record.status == "cancelled" && (!has(record.invoice_medium) || isBlank(record.invoice_medium) || record.invoice_medium == "paper")`,
+    }),
+
+    void_date: Field.date({
+      label: 'Void Date',
+      group: 'void',
+      visibleWhen: P`has(record.status) && record.status == "cancelled"`,
+      requiredWhen: P`has(record.status) && record.status == "cancelled" && (!has(record.invoice_medium) || isBlank(record.invoice_medium) || record.invoice_medium == "paper")`,
+      description: 'In the month the invoice was issued. After that month a paper invoice is only red-reversed.',
+    }),
+
+    copies_recovered: Field.boolean({
+      label: 'All Copies Recovered',
+      group: 'void',
+      defaultValue: false,
+      visibleWhen: P`has(record.status) && record.status == "cancelled"`,
+      description: 'Every copy of the paper invoice is back from the customer.',
+    }),
+
     invoice_file: Field.file({
       label: 'Invoice File',
       group: 'basic',
+    }),
+
+    // ── Red reversal (hotcrm#3059): the red invoice and its confirmation form ──
+    //
+    // Recorded by finance on the original invoice: while the reversal is In
+    // Progress, as the confirmation form moves in the tax platform, and on
+    // Register Red Reversal, which asks for them all and makes the invoice
+    // Red Reversed. Required on the save that makes an invoice Red Reversed
+    // (a transition gate, AGENTS.md rule 7). Not `readonlyWhen` once it is:
+    // the predicate would read the status the same save writes and strip the
+    // fields from Register Red Reversal's own write.
+    red_invoice_number: Field.text({
+      label: 'Red Invoice Number',
+      group: 'red_reversal',
+      maxLength: 64,
+      visibleWhen: P`has(record.status) && (record.status == "red_reversal_in_progress" || record.status == "red_reversed")`,
+      requiredWhen: P`has(record.status) && record.status == "red_reversed"`,
+      description: 'The number of the red invoice issued in the tax platform.',
+    }),
+
+    red_issue_date: Field.date({
+      label: 'Red Reversal Date',
+      group: 'red_reversal',
+      visibleWhen: P`has(record.status) && (record.status == "red_reversal_in_progress" || record.status == "red_reversed")`,
+      requiredWhen: P`has(record.status) && record.status == "red_reversed"`,
+      description: 'The day the red invoice was issued.',
+    }),
+
+    red_confirmation_number: Field.text({
+      label: 'Red Confirmation Form Number',
+      group: 'red_reversal',
+      maxLength: 64,
+      visibleWhen: P`has(record.status) && (record.status == "red_reversal_in_progress" || record.status == "red_reversed")`,
+      requiredWhen: P`has(record.status) && record.status == "red_reversed"`,
+      description: 'The number of the red-letter invoice information confirmation form filled in the tax platform.',
+    }),
+
+    red_initiator: Field.select({
+      label: 'Form Initiated By',
+      group: 'red_reversal',
+      options: [
+        { label: 'Us (Seller)', value: 'seller' },
+        { label: 'Buyer', value: 'buyer' },
+      ],
+      visibleWhen: P`has(record.status) && (record.status == "red_reversal_in_progress" || record.status == "red_reversed")`,
+      requiredWhen: P`has(record.status) && record.status == "red_reversed"`,
+    }),
+
+    red_confirmation_started_at: Field.datetime({
+      label: 'Form Initiated At',
+      group: 'red_reversal',
+      visibleWhen: P`has(record.status) && (record.status == "red_reversal_in_progress" || record.status == "red_reversed")`,
+      description: 'When the confirmation form was started in the tax platform. A form the other party has not confirmed within 72 hours is voided there, and a new one is started.',
+    }),
+
+    // Whether the other party has to confirm the form (announcement 2024
+    // No. 11, the same for special and ordinary invoices): Not Needed when the
+    // buyer has neither confirmed the invoice's use nor booked it; needed
+    // otherwise. A red invoice is issued only once the form needs no
+    // confirmation or is confirmed (`invoice_red_reversal_confirmed`).
+    red_confirmation_status: Field.select({
+      label: 'Confirmation Status',
+      group: 'red_reversal',
+      options: [
+        { label: 'Not Needed', value: 'not_needed', color: '#6B7280' },
+        { label: 'Awaiting the Other Party', value: 'awaiting', color: '#D97706' },
+        { label: 'Confirmed', value: 'confirmed', color: '#16A34A' },
+        { label: 'Expired, Voided', value: 'expired', color: '#DC2626' },
+      ],
+      visibleWhen: P`has(record.status) && (record.status == "red_reversal_in_progress" || record.status == "red_reversed")`,
+      requiredWhen: P`has(record.status) && record.status == "red_reversed"`,
+      description: 'Not Needed when the buyer has neither confirmed the invoice\'s use nor booked it; otherwise the other party confirms. An unconfirmed form is voided after 72 hours, and a new one is started.',
     }),
 
     source: Field.select({
@@ -294,6 +533,70 @@ export const Invoice = ObjectSchema.create({
       message: 'The Due Date ({{ record.due_date | date:iso }}) is before the Issue Date ({{ record.issue_date | date:iso }}). Enter a due date on or after the issue date.',
       condition: P`has(record.due_date) && record.due_date != null && !isBlank(record.due_date) && has(record.issue_date) && record.issue_date != null && !isBlank(record.issue_date) && record.due_date < record.issue_date`,
     },
+    {
+      // An e-invoice is never voided, only red-reversed (announcement 2024
+      // No. 11; hotcrm#3052). The Cancelled option is hidden on one; this is
+      // the refusal on save, on every door (form, REST, import). It judges a
+      // write that moves an invoice into Cancelled, or turns a cancelled one
+      // into an e-invoice; no invoice stored before the medium existed is an
+      // e-invoice, so none is frozen by it.
+      name: 'invoice_e_invoice_not_voided',
+      type: 'script',
+      severity: 'error',
+      message: 'A fully digital e-invoice cannot be voided. Request a red-letter reversal instead.',
+      condition: P`has(record.status) && record.status == "cancelled"
+        && has(record.invoice_medium) && record.invoice_medium == "e_invoice"
+        && (previous == null || !has(previous.status) || previous.status != "cancelled"
+          || !has(previous.invoice_medium) || isBlank(previous.invoice_medium) || previous.invoice_medium != "e_invoice")`,
+    },
+    {
+      // A paper invoice is voided only in the month it was issued
+      // (国税发〔2006〕156号; hotcrm#3052, finance to confirm): after that month
+      // it is only red-reversed. A transition gate (AGENTS.md rule 7): it
+      // judges the save that cancels the invoice, so one cancelled before it
+      // shipped keeps every later edit. The Void Date is the day it was
+      // voided at the source, so a void registered a few days into the next
+      // month is accepted when it happened in the issue month.
+      // `cross_field`, so the refusal sits on Void Date, the date corrected.
+      name: 'invoice_paper_void_in_issue_month',
+      type: 'cross_field',
+      severity: 'error',
+      fields: ['void_date', 'issue_date'],
+      message: 'A paper invoice can be voided only in the month it was issued ({{ record.issue_date | date:iso }}). After that month, request a red-letter reversal instead.',
+      condition: P`has(record.status) && record.status == "cancelled"
+        && (!has(record.invoice_medium) || isBlank(record.invoice_medium) || record.invoice_medium == "paper")
+        && (previous == null || !has(previous.status) || previous.status != "cancelled")
+        && has(record.void_date) && record.void_date != null && !isBlank(record.void_date) && has(record.issue_date) && record.issue_date != null && !isBlank(record.issue_date)
+        && isoDate(date(record.void_date)).substring(0, 7) != isoDate(date(record.issue_date)).substring(0, 7)`,
+    },
+    {
+      // Voiding a paper invoice needs every copy back (hotcrm#3052). The same
+      // transition gate as the month rule. A checkbox is never "missing", so
+      // this is a rule, not a `requiredWhen`.
+      name: 'invoice_paper_void_copies_recovered',
+      type: 'cross_field',
+      severity: 'error',
+      fields: ['copies_recovered', 'status'],
+      message: 'Tick All Copies Recovered to void a paper invoice: every copy must be back from the customer.',
+      condition: P`has(record.status) && record.status == "cancelled"
+        && (!has(record.invoice_medium) || isBlank(record.invoice_medium) || record.invoice_medium == "paper")
+        && (previous == null || !has(previous.status) || previous.status != "cancelled")
+        && !(has(record.copies_recovered) && record.copies_recovered == true)`,
+    },
+    {
+      // A red invoice is issued only once the confirmation form needs no
+      // confirmation or the other party confirmed it (announcement 2024
+      // No. 11; hotcrm#3059). A transition gate (AGENTS.md rule 7): it judges
+      // the save that makes the invoice Red Reversed.
+      name: 'invoice_red_reversal_confirmed',
+      type: 'cross_field',
+      severity: 'error',
+      fields: ['red_confirmation_status', 'status'],
+      message: 'A red invoice is issued only once the confirmation form needs no confirmation or is confirmed. Wait for the other party to confirm it, or start a new form if it expired.',
+      condition: P`has(record.status) && record.status == "red_reversed"
+        && (previous == null || !has(previous.status) || previous.status != "red_reversed")
+        && has(record.red_confirmation_status) && (record.red_confirmation_status == "awaiting" || record.red_confirmation_status == "expired")`,
+    },
   ],
 
   indexes: [
@@ -301,12 +604,25 @@ export const Invoice = ObjectSchema.create({
     { fields: ['crm_sales_order'] },
     { fields: ['crm_account'] },
     { fields: ['crm_billing_milestone'] },
+    { fields: ['crm_invoice_request'] },
     { fields: ['due_date'] },
     { fields: ['status'] },
   ],
 
   enable: {
     apiEnabled: true,
-    apiMethods: ['get', 'list', 'create', 'update', 'delete'],
+    // `bulk` (hotcrm#3002, as on the opportunity, hotcrm#2720): Add on the order
+    // page's Invoices tab links the picked invoices in one atomic `POST
+    // /api/v1/batch`, which the REST layer refuses 405
+    // `OBJECT_API_METHOD_NOT_ALLOWED` on an object without `bulk`; on
+    // ObjectStack 19.0.0 the console hides that Add instead. It also turns on
+    // the tab's multi-select Delete, and opens the per-object batch routes
+    // (`/data/OBJECT/batch`, `createMany`, `updateMany`, `deleteMany`) to API
+    // callers, which write rows by record id: a batch upsert there matches on
+    // `id` only, never on `erp_ref` (19.0.0 `batchData`), so an ERP keyed on
+    // `erp_ref` still goes through the import mapping. It grants nothing: every
+    // row in a batch is still written as the caller, through the same permission
+    // set, sharing rule, validation and hook as a single save.
+    apiMethods: ['get', 'list', 'create', 'update', 'delete', 'bulk'],
   },
 });

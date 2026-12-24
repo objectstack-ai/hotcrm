@@ -2,7 +2,7 @@
 
 import { ObjectSchema, Field } from '@objectstack/spec/data';
 import type { SelectOption } from '@objectstack/spec/data';
-import { P, expression } from '@objectstack/spec';
+import { F, P, expression } from '@objectstack/spec';
 import { personName, personNameSource } from './_person-name';
 
 /**
@@ -123,18 +123,22 @@ export const Lead = ObjectSchema.create({
       picklist: 'salutation',
     }),
 
+    // Both optional, at least one required (#2684): either field may hold the
+    // whole name, as on `crm_contact`, and `person_name_required` below
+    // refuses a lead with both empty. `notNull: false` is declared, not left
+    // out: it is the value a managed upgrade relaxes the old NOT NULL column
+    // on (`relaxInstallDeclaredNotNull`); a self-run database takes
+    // `os migrate apply`. Company stays required.
     first_name: Field.text({
       label: 'First Name',
-      required: true,
-      storage: { notNull: true },
+      storage: { notNull: false },
       searchable: true,
       group: 'identity',
     }),
 
     last_name: Field.text({
       label: 'Last Name',
-      required: true,
-      storage: { notNull: true },
+      storage: { notNull: false },
       searchable: true,
       group: 'identity',
     }),
@@ -144,14 +148,27 @@ export const Lead = ObjectSchema.create({
     // lists and details. Dropped here and from `display_title` below, matching
     // Contact. A CJK family name is written first with no space (#2431,
     // `./_person-name.ts`), the same rule Contact's stored `full_name` uses.
-    full_name: Field.formula({
+    // Stored, the contact's shape (#2703): the engine computes the expression
+    // on every insert and every update by id and stores the result, so the
+    // lead's name is a real column a list sorts by. Search found the name
+    // before, through `display_title`, and finds it as before.
+    // `readonly` keeps it off the forms; a value a client sends never stands,
+    // and the converted-lead freeze lets the computed value through
+    // (`lead.hook.ts`, `ALLOWED`). Rows saved while it was a formula: a
+    // managed install or upgrade fills them (objectstack#35390); a self-run
+    // database holds NULL until each lead is next saved, or until
+    // `os migrate stored-expressions --object crm_lead --field full_name
+    // --apply --yes` fills them all (docs/MAINTENANCE.md §3.2 lists what an
+    // unfilled lead shows meanwhile).
+    full_name: Field.text({
+      readonly: true,
       label: 'Full Name',
       expression: personName('record'),
       group: 'identity',
     }),
 
     // ADR-0079 record title (was titleFormat '{full_name} - {company}').
-    // Composed from the same source fields as `full_name` (not read off that formula)
+    // Composed from the same source fields as `full_name` (not read off that field)
     // plus `company`, so the title resolves from real stored values.
     // Stored, not a formula (#2230, objectstack#24981 ruling A): the engine
     // computes the expression on every insert and every update by id and
@@ -339,6 +356,19 @@ export const Lead = ObjectSchema.create({
         { label: 'Support & Maintenance', value: 'support' },
         { label: 'Other',                value: 'other' },
       ],
+    }),
+
+    // The need type in words, in the language of whoever reads the lead: the
+    // request's own, else the organization's Localization setting. A label
+    // reaches a flow only this way (measured on 19.0.0: a flow's CEL carries no
+    // locale and no option labels). `lead_conversion` prefills the opportunity
+    // name from it (#3043). Hidden: on screen, Need Type already shows it.
+    need_type_label: Field.formula({
+      label: 'Need Type (Text)',
+      group: 'qualification',
+      returnType: 'text',
+      hidden: true,
+      expression: F`label(record.need_type)`,
     }),
 
     // ⛔ NEVER conflated with `annual_revenue`, which sits two groups below in
@@ -756,7 +786,8 @@ export const Lead = ObjectSchema.create({
   // `display_title` too (#2431): a search splits its text on whitespace and
   // matches each word inside one field, so 「张伟」 — the name as the header
   // writes it, with no space — matched neither 「张」 nor 「伟」 alone.
-  searchableFields: ['first_name', 'last_name', 'display_title', 'company', 'email'],
+  // `full_name` since it is stored (#2703): the name alone, as on Contact.
+  searchableFields: ['first_name', 'last_name', 'full_name', 'display_title', 'company', 'email'],
   // The record page's highlight strip, and since #2382 its ONLY source: the
   // lead's authored page retired to the synthesized default page, which draws
   // exactly this list (minus the title, at most six). The list is the one the
@@ -788,6 +819,16 @@ export const Lead = ObjectSchema.create({
       severity: 'error',
       message: 'Email is required',
       condition: P`!has(record.email) || isBlank(record.email)`,
+    },
+    {
+      // At least one name part (#2684) — the same rule as `crm_contact`'s, and
+      // the public web-to-lead form meets it here: a form cannot say "one of
+      // two", the object can.
+      name: 'person_name_required',
+      type: 'script',
+      severity: 'error',
+      message: 'Enter a first name or a last name. Either one can hold the whole name.',
+      condition: P`!((has(record.first_name) && record.first_name != null && !isBlank(trim(record.first_name))) || (has(record.last_name) && record.last_name != null && !isBlank(trim(record.last_name))))`,
     },
     {
       // The field description promises "Required when status is Unqualified";
@@ -949,11 +990,11 @@ export const Lead = ObjectSchema.create({
       name: 'lead_status_progression',
       type: 'state_machine',
       severity: 'warning',
-      message: 'Invalid lead status transition',
+      message: 'The new status was saved, but this move is outside the usual path for a lead. Check that the status is right.',
       field: 'status',
       // Conversion (→ converted) is allowed from any worked-open status so the
       // Convert action's widened visibility (new/contacted/qualified) never trips
-      // a spurious "invalid transition" warning when the flow stamps
+      // a spurious off-path warning when the flow stamps
       // status:'converted'. WHO may take that step is `converted_only_by_conversion`
       // above: only the write that also sets `is_converted: true`.
       // Protocol 19 asks for an entry contract (`state-machine-no-initial-states`). Every state is listed: a

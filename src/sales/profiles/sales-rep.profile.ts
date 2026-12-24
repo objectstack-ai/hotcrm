@@ -1,5 +1,7 @@
 // Copyright (c) 2025 ObjectStack. Licensed under the Apache-2.0 license.
 
+import { INVOICE_REQUEST_LINE_REQUESTER, INVOICE_REQUEST_REQUESTER, INVOICE_REVERSAL_REQUESTER } from './_invoice-request-grants';
+import { BILLING_INFO_VERIFIED_LOCKED } from './_billing-info-grants';
 import { O2C_FIGURE_FIELDS } from './_o2c-figures';
 import { PSA_READ_OWN_OBJECTS } from './_psa-grants';
 import { EXPENSE_OWN, EXPENSE_REPORT_OWN, EXPENSE_REQUEST_LINE_EDIT, EXPENSE_STANDARD_READ } from './_expense-grants';
@@ -134,7 +136,17 @@ export const SalesRepProfile = {
     // a rep sees is never one a rep typed.
     crm_billing_milestone:     { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  viewAllRecords: false, modifyAllRecords: false },
     crm_invoice:               { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
+    // The invoice's lines per tax rate (hotcrm#3057) follow the invoice.
+    crm_invoice_line:          { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
     crm_payment:               { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
+    // The account's billing info (hotcrm#3052, `_billing-info-grants.ts`). The rep keeps the
+    // details of the accounts they edit; no delete, as on every customer record.
+    crm_billing_info:          { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
+    // The invoice request and its lines (hotcrm#3054, `_invoice-request-grants.ts`).
+    crm_invoice_request:       INVOICE_REQUEST_REQUESTER,
+    crm_invoice_request_line:  INVOICE_REQUEST_LINE_REQUESTER,
+    // Red reversal requests on their accounts' invoices (hotcrm#3059).
+    crm_invoice_reversal:      INVOICE_REVERSAL_REQUESTER,
     // Project Delivery (#2316 phase 1a): read on the projects shared to the
     // rep, and the rows their cost figures sum (`_psa-grants.ts`).
     ...PSA_READ_OWN_OBJECTS,
@@ -150,6 +162,7 @@ export const SalesRepProfile = {
     sys_activity: { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
   },
   fields: {
+    ...BILLING_INFO_VERIFIED_LOCKED,
     // The Order to Cash figures on the contract and the account (#2416).
     ...O2C_FIGURE_FIELDS,
     'crm_account.annual_revenue':     { readable: true, editable: false },

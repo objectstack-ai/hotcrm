@@ -96,10 +96,17 @@ milestones. Finance reads them and never changes them.
 those who may record payments (the Accounts Receivable position and
 administrators), and opens a new payment with the milestone, its order and its
 contract filled in and the Open amount suggested. It records a payment; it
-changes nothing on the milestone, and there is no invoice button beside it,
-because invoices and payments are not linked. It refuses, recording nothing,
+changes nothing on the milestone and names no invoice, because invoices and
+payments are not linked. It refuses, recording nothing,
 a milestone whose order is cancelled and a milestone already received in full
 (its Received has reached its Planned Amount), and says which.
+
+**Request Invoice** on a milestone is the rep's: it is shown to those who may
+create invoice requests, asks for a tax rate and creates a draft invoice
+request with the milestone's account, order and contract and one line for its
+Planned Amount, then opens it for editing. The request is copied from the
+milestone, not linked to it: the milestone shows no invoiced figure, and
+changing it later changes nothing on the request.
 
 ## What the figures count
 
@@ -134,8 +141,10 @@ The order carries **Planned**, **Invoiced**, **Received**, **Unpaid** and
 **Uninvoiced**, in its **Pricing** section, over the milestones, invoices and
 payments that name the order. **Invoiced** counts issued invoices only.
 **Unpaid** is the order's **Total Price** minus **Received**, and
-**Uninvoiced** its total minus **Invoiced**, neither below zero; a
-**Cancelled** order owes nothing and reads zero in both. They leave
+**Uninvoiced** its total minus **Invoiced**. Either goes below zero when more
+was received, or invoiced, than the total, and **Over-received** or
+**Over-invoiced** then shows beside it by how much. A **Cancelled** order owes
+nothing and reads zero in both, whatever was received or invoiced on it. They leave
 the order when the module is disabled. Deal results count the order's own
 total, never these figures.
 
@@ -161,7 +170,10 @@ has signed, each deal once:
 
 A contract with orders counts through its orders, not its value, so a
 multi-order contract's ceiling is never owed. Draft and cancelled orders, and
-contracts not yet signed, count nothing. An advance that names only the
+contracts not yet signed, count nothing. A deal paid or invoiced above its
+amount counts below zero and offsets what the others still owe; when the
+account's total is below zero, **Over-received** or **Over-invoiced** shows
+by how much. An advance that names only the
 account counts in **Received** and lowers no deal's Unpaid until finance
 names the order, the contract or the plan it pays.
 

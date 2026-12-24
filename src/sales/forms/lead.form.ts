@@ -33,8 +33,11 @@ export const WebToLeadForm = defineForm({
       label: 'Tell us about yourself',
       columns: 2,
       fields: [
-        { field: 'first_name', required: true },
-        { field: 'last_name',  required: true },
+        // Neither name part is required on its own (#2684): a visitor fills
+        // either one, and the lead's `person_name_required` rule refuses a
+        // submission with both empty — a form entry cannot say "one of two".
+        'first_name',
+        'last_name',
         { field: 'email',      required: true, span: 'full' },
         'phone',
         'title',

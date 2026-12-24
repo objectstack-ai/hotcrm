@@ -203,7 +203,7 @@ export const esES: TranslationData = {
     // `objectExtensions` (hotcrm#2952).
     crm_opportunity: {
       fields: {
-        pre_discount_amount: { label: 'Importe antes del descuento', help: 'La suma de los totales de las líneas de producto de esta oportunidad, antes del descuento que su cotización aplica al conjunto.' },
+        pre_discount_amount: { label: 'Importe antes del descuento', help: 'La suma de los totales de las líneas de producto de esta oportunidad, antes del descuento que su cotización aplica al conjunto. Las líneas y el Subtotal de una cotización se quedan en la cotización: no se copian a esta oportunidad. Al aceptar una cotización, el Monto pasa a ser el Subtotal de la cotización menos su Monto de Descuento. Para aceptar una cotización con un Subtotal de 100.000 o más, suba antes el Monto hasta ese Subtotal, si es menor, y guarde esta oportunidad: ese guardado la envía a la Aprobación de Grandes Oportunidades.' },
       },
     },
     crm_product: {
@@ -389,7 +389,7 @@ export const esES: TranslationData = {
         accept_quote: {
           label: 'Aceptar',
           confirmText:
-            'Para aceptar se necesita la copia firmada por el cliente: súbala antes en Copia firmada de esta cotización; sin ella, Aceptar se rechaza. ¿Aceptar esta cotización? Queda congelada, su oportunidad se cierra como ganada y se crea un pedido; si la venta necesita un contrato, redáctelo desde el pedido. Si un administrador activó la redacción automática de contratos, también se redacta un contrato.',
+            '¿Aceptar esta cotización? No se puede deshacer: su oportunidad se cierra como ganada y se crea un pedido. Suba antes la copia firmada por el cliente en Copia firmada. En una gran venta, la Aprobación de Grandes Oportunidades debe haber aprobado la oportunidad por al menos el subtotal de esta cotización (Estado de Aprobación: Aprobada). Otra aprobación pendiente o rechazada en la oportunidad también impide aceptar.',
           successMessage: 'Cotización {{ record.name }} aceptada. Se ha creado su pedido: lo encontrará en Pedidos de esta cotización.',
         },
         reject_quote: { label: 'Rechazar', successMessage: 'Cotización {{ record.name }} rechazada. Revísela para hacer una nueva oferta.' },

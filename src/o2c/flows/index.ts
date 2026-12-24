@@ -6,10 +6,19 @@
  * (hotcrm#2724), the two that keep a confirmed order's payment plan
  * (hotcrm#2806), and the one that trims it when the order is cancelled
  * (hotcrm#2829), and the screen flow Record Payment opens on a payment plan
- * step (hotcrm#2947). Registered by the module's own stack (`src/o2c/index.ts`).
+ * step (hotcrm#2947), and the one Request Invoice runs on a step (hotcrm#3056).
+ * Registered by the module's own stack (`src/o2c/index.ts`).
  */
 export { SalesOrderContractFillFlow } from './sales-order-contract-fill.flow';
 export { SalesOrderConfirmedPlanStepFlow } from './sales-order-confirmed-plan-step.flow';
 export { SalesOrderAmountPlanStepFlow } from './sales-order-amount-plan-step.flow';
 export { SalesOrderCancelledPlanTrimFlow } from './sales-order-cancelled-plan-trim.flow';
 export { BillingMilestoneRecordPaymentFlow } from './billing-milestone-record-payment.flow';
+export { BillingMilestoneRequestInvoiceFlow } from './billing-milestone-request-invoice.flow';
+/** The three-level approval of an invoice request (hotcrm#3057). */
+export { InvoiceRequestApprovalFlow } from './invoice-request-approval.flow';
+/** The notice to the requester when an invoice is registered against their request (hotcrm#3060). */
+export { InvoiceRegisteredNoticeFlow } from './invoice-registered-notice.flow';
+/** Red reversal (hotcrm#3059): Request Red Reversal on an invoice, and the request's approval, the same three levels. */
+export { InvoiceRequestRedReversalFlow } from './invoice-request-red-reversal.flow';
+export { InvoiceReversalApprovalFlow } from './invoice-reversal-approval.flow';

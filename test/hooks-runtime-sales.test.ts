@@ -1115,10 +1115,10 @@ describe('contact_integrity', () => {
   it('cannot store an unnamed contact, so the refusal names the contact and never keys it (#1243)', async () => {
     // This used to read `Contact c1 is still referenced by …`; the guard now
     // falls back to "This contact" when the record carries no usable name. On
-    // the real engine that fallback has no producer: both name fields are
-    // required, and clearing them is refused even to a system write — so the
-    // record the fallback exists for cannot be stored, and every refusal names
-    // its contact (above).
+    // the real engine that fallback has no producer: each name part is
+    // optional since #2684, but `person_name_required` refuses a contact with
+    // neither, even to a system write — so the record the fallback exists for
+    // cannot be stored, and every refusal names its contact (above).
     const contact = await referenced({ contract: 'activated' });
     await expect(systemUpdate(verify, 'crm_contact', { id: contact.id, first_name: '   ', last_name: '   ' }))
       .rejects.toMatchObject({ code: 'VALIDATION_FAILED' });

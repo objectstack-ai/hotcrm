@@ -3,7 +3,6 @@
 import { P, cel, expression } from '@objectstack/spec';
 import type * as Automation from '@objectstack/spec/automation';
 import { personName, personNameSource } from '../objects/_person-name';
-import { Lead } from '../objects/lead.object';
 type Flow = Automation.Flow;
 
 /**
@@ -12,27 +11,24 @@ type Flow = Automation.Flow;
  * The company alone named every deal of an account the same, so a new deal
  * could not be told from the account's others in its Related list or a picker.
  *
- * The LABEL, not the stored value, and reached the only way the screen's CEL
- * can reach it. Measured on 18.0.0 by running the flow: `get_lead` binds the
- * row as stored (`need_type: 'expansion'`, no label beside it), and
- * `@objectstack/formula` registers no option-label function. So the label is
- * looked up in a CEL map literal DERIVED from the field's own `options` — ⛔
- * never a hand-copied table, which silently loses an option the next overlay
- * adds (the rule `schedule-followup.flow.ts` states for its `type` picker).
- * A stored value the map does not hold (an option an overlay since removed)
- * falls back to the date, like an empty one: CEL refuses a missing map key,
- * and the guard is `.exists()` over the map's keys because the installed CEL
- * checker refuses `in` on it (`no such overload: dyn in string`, measured).
+ * The LABEL, not the stored value, and in the language of the rep converting
+ * (#3043): the request's own, else the organization's Localization setting.
+ * The flow cannot look a label up itself. Measured on 19.0.0, its CEL carries
+ * neither a locale nor option labels. So it reads the lead's
+ * `need_type_label`, a formula the data engine answers in the language this
+ * run was started in, from the field's own options and the translation packs.
+ * A notice cannot use that route (`_option-labels.ts`): a schedule reads as
+ * the system, for recipients of several languages. Others read this name too,
+ * but the rep sees the proposal, can edit it and submits it as their own, so it
+ * is written in the rep's language.
+ * ⛔ Never a table of labels here: it would lose an option an overlay adds.
  *
- * The label is the field's ENGLISH label: a screen field's `defaultValue` is
- * evaluated on the server with no locale, and no locale pack reaches it.
+ * `label()` answers a stored value the field no longer offers with that value
+ * itself, which is no name for a deal, so a label equal to the stored value
+ * falls back to the date, like an empty one. The two cannot be told apart, so
+ * an option added with a label equal to its value gives the date as well.
  */
-// `cel` renders an interpolated object as its JSON text, which is a CEL map
-// literal: `{"expansion": "Expansion", …}`.
-const NEED_TYPE_LABELS: Record<string, string> = Object.fromEntries(
-  Lead.fields.need_type.options!.map(({ label, value }) => [value, label]),
-);
-const OPPORTUNITY_NAME_DEFAULT = cel`leadRecord.company + ' – ' + (has(leadRecord.need_type) && ${NEED_TYPE_LABELS}.exists(v, v == leadRecord.need_type) ? ${NEED_TYPE_LABELS}[leadRecord.need_type] : isoDate(today()))`;
+const OPPORTUNITY_NAME_DEFAULT = cel`leadRecord.company + ' – ' + (has(leadRecord.need_type_label) && !isBlank(leadRecord.need_type_label) && leadRecord.need_type_label != leadRecord.need_type ? leadRecord.need_type_label : isoDate(today()))`;
 
 /** Lead Conversion — multi-step screen flow to convert qualified leads */
 export const LeadConversionFlow: Flow = {
@@ -747,10 +743,16 @@ export const LeadConversionFlow: Flow = {
           // REUSED contact does not come through here: see
           // `decision_contact_do_not_call`.
           //
-          // Names and email are required on a lead and read bare; the rest
-          // are optional and guarded to null, which an insert reads as the
-          // omitted key the template wrote (each opt-out then takes its
-          // `false` default, as before).
+          // Email is required on a lead and read bare. The two name parts
+          // are optional since #2684 (at least one is required) and are read
+          // bare too: `leadRecord` is the stored row, which carries an
+          // unfilled part as null rather than leaving the key out (measured
+          // on 19.0.0: a lead with only 姓氏 「张伟」 converts into a contact
+          // whose `first_name` is null and whose title is 「张伟」,
+          // `test/person-name-at-least-one.test.ts`). The rest are optional
+          // and guarded to null, which an insert reads as the omitted key
+          // the template wrote (each opt-out then takes its `false` default,
+          // as before).
           salutation: cel`has(leadRecord.salutation) ? leadRecord.salutation : null`,
           mobile: cel`has(leadRecord.mobile) ? leadRecord.mobile : null`,
           lead_source: cel`has(leadRecord.lead_source) ? leadRecord.lead_source : null`,

@@ -32,9 +32,21 @@ import { defineMapping } from '@objectstack/spec/data';
  *   when the order or the contract is another account's, and a row naming an
  *   order and a different contract than the order's is refused. A row naming
  *   none of them fails: the account is required.
+ * - **Invoice Request** (hotcrm#3057), optional: the request's Request
+ *   Number. A row naming one is registered against it, as Register Invoice
+ *   registers one: only on a request To Invoice or Partly Invoiced, at most
+ *   what the request has not registered yet, with the request's account,
+ *   order and contract. The per-rate lines are not imported: such an invoice
+ *   carries its Amount as typed.
  * - **No `Billing Milestone` column** (the 2026-11-26 ruling, hotcrm#2806):
  *   an invoice hangs on no plan step. A file that still carries the column
  *   imports with it ignored (a named mapping projects only the columns below).
+ * - **Type and medium** (hotcrm#3052). `Invoice Type` and `Invoice Medium`
+ *   take the English labels or the Chinese names; both are required on a row
+ *   that creates an invoice. A Cancelled row follows the invoice's void rules
+ *   (`../objects/invoice.object.ts`): an e-invoice cannot be Cancelled, and a
+ *   paper one needs `Void Reason`, `Void Date` in its issue month and
+ *   `All Copies Recovered` = `true`.
  * - **`source` is `import`** on every row, a constant — which also stamps
  *   Synced At (`../objects/_row-stamp.ts`).
  */
@@ -52,15 +64,66 @@ export const InvoiceImportMapping = defineMapping({
     { source: 'Account', target: 'crm_account', transform: 'lookup' },
     { source: 'Order', target: 'crm_sales_order', transform: 'lookup' },
     { source: 'Contract', target: 'crm_contract', transform: 'lookup' },
+    // The invoice request it registers (hotcrm#3057), by its Request Number
+    // (`IR-00001`). Optional: a row naming one takes the request's account,
+    // order and contract, and counts as registered against it, at most what
+    // the request has not registered yet.
+    { source: 'Invoice Request', target: 'crm_invoice_request', transform: 'lookup' },
     { source: 'Issue Date', target: 'issue_date' },
     { source: 'Due Date', target: 'due_date' },
     { source: 'Amount', target: 'amount' },
+    // Type and medium (hotcrm#3052): required on a new invoice, so a row that
+    // creates one names both; a row updating an older invoice may leave them
+    // empty. The English option labels and the Chinese official names are
+    // both accepted.
+    {
+      source: 'Invoice Type',
+      target: 'invoice_type',
+      transform: 'map',
+      params: { valueMap: { 'VAT Special Invoice': 'vat_special', 'VAT Ordinary Invoice': 'vat_ordinary', '增值税专用发票': 'vat_special', '增值税普通发票': 'vat_ordinary', '普通发票': 'vat_ordinary' } },
+    },
+    {
+      source: 'Invoice Medium',
+      target: 'invoice_medium',
+      transform: 'map',
+      params: { valueMap: { 'Fully Digital E-invoice': 'e_invoice', 'E-invoice': 'e_invoice', Paper: 'paper', '数电发票': 'e_invoice', '电子发票': 'e_invoice', '纸质发票': 'paper', '纸质': 'paper' } },
+    },
     {
       source: 'Status',
       target: 'status',
       transform: 'map',
-      params: { valueMap: { Issued: 'issued', Cancelled: 'cancelled', Canceled: 'cancelled', Credited: 'cancelled' } },
+      // Red Reversed (hotcrm#3059): an invoice reversed at the source before
+      // it came to the CRM, entered as such; a row that would move an invoice
+      // already here to Red Reversed is refused (`invoice_red_reversal_guard`):
+      // that is Register Red Reversal, after the request's approval. Red
+      // Reversal In Progress is never imported: it needs a request.
+      params: { valueMap: { Issued: 'issued', Cancelled: 'cancelled', Canceled: 'cancelled', Credited: 'cancelled', 'Red Reversed': 'red_reversed', '已红冲': 'red_reversed' } },
     },
+    // The red invoice of a Red Reversed row (hotcrm#3059): its number, date
+    // and confirmation status are required on it; Confirmation Status takes
+    // the English option labels and the Chinese ones.
+    { source: 'Red Invoice Number', target: 'red_invoice_number' },
+    { source: 'Red Reversal Date', target: 'red_issue_date' },
+    { source: 'Red Confirmation Form Number', target: 'red_confirmation_number' },
+    {
+      source: 'Form Initiated By',
+      target: 'red_initiator',
+      transform: 'map',
+      params: { valueMap: { 'Us (Seller)': 'seller', Seller: 'seller', Buyer: 'buyer', '我方': 'seller', '销售方': 'seller', '对方': 'buyer', '购买方': 'buyer' } },
+    },
+    { source: 'Form Initiated At', target: 'red_confirmation_started_at' },
+    {
+      source: 'Confirmation Status',
+      target: 'red_confirmation_status',
+      transform: 'map',
+      params: { valueMap: { 'Not Needed': 'not_needed', Confirmed: 'confirmed', '无需确认': 'not_needed', '已确认': 'confirmed' } },
+    },
+    // Voiding a paper invoice (hotcrm#3052): a Cancelled row of a paper
+    // invoice names the reason and the void date and says Yes to all copies
+    // recovered, in the issue month; an e-invoice row cannot be Cancelled.
+    { source: 'Void Reason', target: 'void_reason' },
+    { source: 'Void Date', target: 'void_date' },
+    { source: 'All Copies Recovered', target: 'copies_recovered' },
     { source: 'Source', target: 'source', transform: 'constant', params: { value: 'import' } },
   ],
 });

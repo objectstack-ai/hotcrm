@@ -294,6 +294,13 @@ const ROW_LABEL: Record<string, Record<'zh-Hans' | 'zh-Hant', string>> = {
   sales_order_cancelled_plan_trim: { 'zh-Hans': '取消的订单裁减回款计划', 'zh-Hant': '取消的訂單裁減回款計劃' },
   // hotcrm#2947: the zh-CN flow-step label; 合約 on the zh-Hant page, as its other contract rows.
   billing_milestone_record_payment: { 'zh-Hans': '从回款计划登记回款', 'zh-Hant': '從回款計劃登記回款' },
+  // hotcrm#3056: the zh-CN flow-step label.
+  billing_milestone_request_invoice: { 'zh-Hans': '从回款计划申请开票', 'zh-Hant': '從回款計劃申請開票' },
+  invoice_request_approval: { 'zh-Hans': '开票申请审批', 'zh-Hant': '開票申請審批' },
+  invoice_registered_notice: { 'zh-Hans': '发票登记通知', 'zh-Hant': '發票登記通知' },
+  // hotcrm#3059: the zh-CN flow-step labels.
+  invoice_reversal_approval: { 'zh-Hans': '红冲申请审批', 'zh-Hant': '紅沖申請審批' },
+  invoice_request_red_reversal: { 'zh-Hans': '申请红冲', 'zh-Hant': '申請紅沖' },
 };
 
 /** How each page spells the two counts. An unmapped count throws — see the header. */

@@ -77,8 +77,8 @@ yet.
   spent more than its budget.
 - **Gross Margin** is Planned Revenue minus Actual Cost.
 - **Approved to Bill** is the billable side of the same approved hours and
-  expenses, at the bill rates. **Billed** is the part of it already put on a
-  payment plan by Prepare Billing, and **Not Yet Billed** is the rest; the two
+  expenses, at the bill rates. **Billed** is the part of it Prepare Billing has
+  taken, not what the payment plans hold now, and **Not Yet Billed** is the rest; the two
   always add up to Approved to Bill.
 
 ## Billing

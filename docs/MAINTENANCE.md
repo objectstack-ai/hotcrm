@@ -55,7 +55,7 @@ can silently invalidate existing metadata or **seed data** (see §4). Treat ever
 1. Bump all `@objectstack/*` deps in [`package.json`](../package.json) together —
    they are released in lockstep, so keep them on one version line.
 2. Update `engines.protocol` in [`objectstack.manifest.json`](../objectstack.manifest.json)
-   to match the installed `@objectstack/spec` (e.g. `^19.0.0-next.6`; the template manifest
+   to match the installed `@objectstack/spec` (e.g. `^19.0.0`; the template manifest
    carries no `specVersion` since 18.4.0, ADR-0049), and the same
    range declared in all seven package manifests
    ([`src/sales/index.ts`](../src/sales/index.ts),
@@ -140,6 +140,55 @@ campaign metrics are ordinary number fields written by the hooks in
 `src/*/objects/*.hook.ts`, and this command neither seeds nor recomputes them.
 The quote's Line Items Total and the deal's Pre-Discount Amount are roll-ups
 (§3.7).
+
+**A field that becomes optional needs `os migrate apply` on a self-run
+database.** When HotCRM relaxes a field that used to be NOT NULL, it declares
+`storage: { notNull: false }` on it (`crm_contact.email`, hotcrm#2683; the
+`first_name` and `last_name` of `crm_contact` and `crm_lead`, #2684). A managed install or upgrade of the package relaxes the column by
+itself; a self-run server does not at boot — it logs one
+`[schema-drift] … declares \`storage: { notNull: false }\`` line per column,
+and a save that leaves the field empty is refused as *required* until the
+column is relaxed. Run `os migrate plan`, which lists each column under
+*Needs confirmation* as `relax_not_null`, then `os migrate apply` (`--yes`
+when unattended) with the server stopped. Relaxing a column loses no data. A
+fresh install needs nothing.
+
+**A field that turns from a formula into a stored value needs
+`os migrate stored-expressions` on a self-run database.** HotCRM stores a value
+computed from other fields with `Field.text({ readonly: true, expression })`
+(`crm_contact.full_name`; `crm_lead.full_name` since hotcrm#2703, a formula
+before). A managed install or upgrade of the package fills the existing rows by
+itself (objectstack#35390; its answer names the field under
+`stored-expression-filled`, and each filled lead gets one Activity entry
+"Full Name: ∅ → …" and one audit row, with no actor). A self-run server adds
+the column at boot and leaves every existing row NULL until that row is next
+saved (a converted lead included: its Description and Notes stay editable).
+The boot log names the field in one
+`[stored-expression] stored computed field(s) hold NULL` line; `os migrate plan`
+and `os migrate apply` do not list or fill it (the column itself is in sync).
+Until the command below runs, an operator sees, on every lead not saved since
+the upgrade (measured on 19.0.0):
+
+- the lead lists show the name as "—"; the dash still opens the lead;
+- the Lead Pipeline and Lead Cards cards fall back to the record title
+  (name and company);
+- sorting a list by Full Name treats those leads as blank;
+- search still finds every lead by its name (it reads the record title too);
+- Add to Campaign on a lead that opted out of email answers with no name
+  (" has opted out of email, …");
+- Convert Lead's first screen names the new contact by the last name alone.
+
+With the server stopped (or before the first boot of the new version: the
+command adds the column itself), run the dry run, then `--apply` (`--yes` when
+unattended: without it, a non-interactive `--apply` exits 1 and writes nothing):
+
+```bash
+os migrate stored-expressions --object crm_lead --field full_name                # dry run: counts the rows
+os migrate stored-expressions --object crm_lead --field full_name --apply --yes  # fills them
+```
+
+It writes only rows that still hold NULL, leaves `updated_at` alone, writes no
+Activity or audit entry, and can be rerun. A fresh install needs nothing.
 
 If a scan reports rows it cannot convert, the escape hatches downgrade the new
 enforcement to warnings while you fix the data. They are temporary, not a

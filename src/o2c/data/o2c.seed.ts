@@ -99,18 +99,19 @@ export const billingMilestones = defineSeed(BillingMilestone, {
   ],
 });
 
+// Each carries its type and medium (hotcrm#3052): required on a new invoice.
 export const invoices = defineSeed(Invoice, {
   mode: 'ignore',
   locale: SEED_EN_LOCALES,
   externalId: 'invoice_number',
   records: [
-    { invoice_number: 'INV-00412', crm_contract: O2C_CONTRACTS[INITECH], issue_date: cel`daysAgo(400)`, amount: 15000, status: 'issued', source: 'manual' },
-    { invoice_number: 'INV-00538', crm_contract: O2C_CONTRACTS[INITECH], issue_date: cel`daysAgo(309)`, amount: 15000, status: 'issued', source: 'manual' },
-    { invoice_number: 'INV-00707', crm_contract: O2C_CONTRACTS[INITECH], issue_date: cel`daysAgo(218)`, amount: 15000, status: 'issued', source: 'manual' },
-    { invoice_number: 'INV-00836', crm_contract: O2C_CONTRACTS[INITECH], issue_date: cel`daysAgo(127)`, amount: 15000, status: 'issued', source: 'manual' },
-    { invoice_number: 'INV-00991', crm_sales_order: ACME_ORDER, issue_date: cel`today()`, amount: 220000, status: 'issued', source: 'manual' },
+    { invoice_number: 'INV-00412', invoice_type: 'vat_special', invoice_medium: 'paper', crm_contract: O2C_CONTRACTS[INITECH], issue_date: cel`daysAgo(400)`, amount: 15000, status: 'issued', source: 'manual' },
+    { invoice_number: 'INV-00538', invoice_type: 'vat_special', invoice_medium: 'paper', crm_contract: O2C_CONTRACTS[INITECH], issue_date: cel`daysAgo(309)`, amount: 15000, status: 'issued', source: 'manual' },
+    { invoice_number: 'INV-00707', invoice_type: 'vat_special', invoice_medium: 'e_invoice', crm_contract: O2C_CONTRACTS[INITECH], issue_date: cel`daysAgo(218)`, amount: 15000, status: 'issued', source: 'manual' },
+    { invoice_number: 'INV-00836', invoice_type: 'vat_special', invoice_medium: 'e_invoice', crm_contract: O2C_CONTRACTS[INITECH], issue_date: cel`daysAgo(127)`, amount: 15000, status: 'issued', source: 'manual' },
+    { invoice_number: 'INV-00991', invoice_type: 'vat_special', invoice_medium: 'e_invoice', crm_sales_order: ACME_ORDER, issue_date: cel`today()`, amount: 220000, status: 'issued', source: 'manual' },
     // Against the order alone: the due date comes from the order's Net 60.
-    { invoice_number: 'INV-01024', crm_sales_order: GLOBEX_ORDER, issue_date: cel`daysAgo(5)`, amount: 11232, status: 'issued', source: 'manual' },
+    { invoice_number: 'INV-01024', invoice_type: 'vat_ordinary', invoice_medium: 'e_invoice', crm_sales_order: GLOBEX_ORDER, issue_date: cel`daysAgo(5)`, amount: 11232, status: 'issued', source: 'manual' },
   ],
 });
 

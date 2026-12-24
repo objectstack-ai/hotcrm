@@ -19,9 +19,9 @@ loader registers:
 
 ```text
 HotCRM v7.1.0
-Data: 38 Objects  647 Fields
-UI: 6 Apps  32 Views  2 Pages  7 Dashboards  10 Reports  60 Actions
-Logic: 57 Flows
+Data: 43 Objects  736 Fields
+UI: 6 Apps  35 Views  2 Pages  7 Dashboards  10 Reports  69 Actions
+Logic: 62 Flows
 Security: 18 Positions  13 Permissions
 ```
 
@@ -31,7 +31,7 @@ Validation command:
 pnpm validate
 ```
 
-> **`60 Actions` is the REGISTRATION count, not a count of distinct action
+> **`69 Actions` is the REGISTRATION count, not a count of distinct action
 > definitions.** One action bound to five objects registers five times, so the
 > source tree's `*.actions.ts` files and this figure answer different
 > questions. The registration count is the calibre this repo states to readers
@@ -73,7 +73,7 @@ pnpm verify
 | --- | --- |
 | Node.js | `^22.11 \|\| ^24 \|\| >=26` |
 | pnpm | `>=10.0.0` |
-| ObjectStack packages | `19.0.0-next.6` |
+| ObjectStack packages | `19.0.0` |
 | Local dev port | `4001` |
 
 Each row above is asserted against `package.json` (`engines`, the `@objectstack/*`

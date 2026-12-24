@@ -6,8 +6,9 @@ import type { VerifyStack } from '@objectstack/verify';
 import stack, { hookNamed } from './helpers/composed-stack';
 import { createLineItemPriceFill } from '../src/revenue/objects/_line-item-price-fill';
 import {
-  hotcrmStack, signUpPerson, recordEngineWrites, today, type Person,
+  hotcrmStack, signUpPerson, recordEngineWrites, systemUpdate, today, type Person,
 } from './helpers/verify-stack';
+import { INVOICE_KIND } from './helpers/invoice-kind';
 
 /**
  * Every sandboxed body this app ships, executed — and what each one writes.
@@ -123,6 +124,31 @@ beforeAll(async () => {
     owner_id: rep.id, crm_project: project!.id, period_start: '2026-03-02', period_end: '2026-03-08', status: 'approved',
   }]);
   await verify.seed('crm_time_entry', [{ crm_timesheet: sheet!.id, entry_date: '2026-03-02', hours: 1, is_billable: true }]);
+  // An invoice request of the rep's (hotcrm#3054) on an order of the rep's
+  // account with one line, for Copy from Order Lines. The account is seeded:
+  // one the rep creates waits for account approval, which refuses an order.
+  const [requestAccount] = await verify.seed('crm_account', [{ name: 'Script Body Billing Co', type: 'customer', owner_id: rep.id }]);
+  const [requestOrder] = await verify.seed('crm_sales_order', [{
+    name: 'Script body request order', crm_account: requestAccount!.id, status: 'draft', owner_id: rep.id,
+  }]);
+  await verify.seed('crm_sales_order_line', [{ crm_sales_order: requestOrder!.id, product_title: 'Server', quantity: 2, unit_price: 1000, discount: 0 }]);
+  record.crm_invoice_request = await create('crm_invoice_request', { crm_sales_order: requestOrder!.id });
+  // A second request, already approved (hotcrm#3057), for Register Invoice:
+  // seeded straight at To Invoice with one line, so the body has a rate to fill.
+  const [registerable] = await verify.seed('crm_invoice_request', [{
+    crm_sales_order: requestOrder!.id, crm_account: requestAccount!.id, requested_by: rep.id, status: 'to_invoice',
+  }]);
+  await verify.seed('crm_invoice_request_line', [{ crm_invoice_request: registerable!.id, item_name: 'Server', quantity: 1, unit_price: 1_130, tax_rate: 13 }]);
+  record.registerable_request = registerable!;
+  // An issued invoice with a red reversal request (hotcrm#3059), for Register
+  // Red Reversal: the request makes the invoice In Progress, and is then
+  // marked Approved the way its approval's last step does.
+  const [reversible] = await verify.seed('crm_invoice', [{
+    ...INVOICE_KIND, invoice_number: 'SB-RR-0001', crm_account: requestAccount!.id, issue_date: '2026-03-09', amount: 1_130, status: 'issued',
+  }]);
+  const [reversal] = await verify.seed('crm_invoice_reversal', [{ crm_invoice: reversible!.id, reason: 'wrong_invoice' }]);
+  await systemUpdate(verify, 'crm_invoice_reversal', { id: reversal!.id, status: 'approved' });
+  record.reversible_invoice = reversible!;
 }, 180_000);
 
 /** Who dispatches each action: the agent works the case and the articles, finance the expense report, a project director the project, the rep the rest. */
@@ -130,6 +156,8 @@ const actorFor = (key: string): Person => {
   if (key.startsWith('crm_case:') || key.startsWith('crm_knowledge_article:')) return agent;
   if (key.startsWith('crm_expense_report:')) return finance;
   if (key.startsWith('crm_project:')) return director;
+  if (key === 'crm_invoice_request:register_invoice') return finance;
+  if (key === 'crm_invoice:register_red_reversal') return finance;
   return rep;
 };
 
@@ -165,6 +193,18 @@ describe('every script action body executes under QuickJS', () => {
     // order and one approved billable hour; its business facts are
     // `test/psa-prepare-billing.test.ts`'s.
     'crm_project:prepare_billing': () => ({ through_date: '2026-03-08' }),
+    // Copy from Order Lines (hotcrm#3054): the one rate every copied line takes.
+    'crm_invoice_request:copy_order_lines': () => ({ tax_rate: 13 }),
+    // Register Invoice (hotcrm#3057), by finance on the approved request: the
+    // number and date it asks for, and the type and medium the form prefills
+    // from the request.
+    'crm_invoice_request:register_invoice': () => ({ invoice_number: 'SB-0001', issue_date: '2026-03-09', invoice_type: 'vat_special', invoice_medium: 'e_invoice' }),
+    // Register Red Reversal (hotcrm#3059), by finance on the invoice whose
+    // red reversal request is approved: the red invoice and its confirmation form.
+    'crm_invoice:register_red_reversal': () => ({
+      red_invoice_number: 'SB-RED-0001', red_issue_date: '2026-03-20', red_confirmation_number: 'SB-RCF-0001',
+      red_initiator: 'seller', red_confirmation_status: 'not_needed',
+    }),
     // The knowledge-article counters' writers (#601): both INSERT a
     // `crm_article_feedback` row keyed by the voter.
     'crm_knowledge_article:mark_article_helpful': () => ({}),
@@ -174,7 +214,7 @@ describe('every script action body executes under QuickJS', () => {
     ...Object.fromEntries(['crm_lead', 'crm_contact', 'crm_account', 'crm_opportunity', 'crm_case'].flatMap((o) => [
       [`${o}:log_call`, () => ({ subject: 'Intro call', duration: 15 })],
       [`${o}:log_meeting`, () => ({ subject: 'Kickoff' })],
-      [`${o}:schedule_meeting`, () => ({ subject: 'Deep dive', start_date: '2026-09-01', start_time: '09:00', duration: 60, location: 'Zoom' })],
+      [`${o}:schedule_meeting`, () => ({ subject: 'Deep dive', start: '2026-09-01T09:00:00.000Z', duration: 60, location: 'Zoom' })],
     ])),
   };
 
@@ -189,7 +229,11 @@ describe('every script action body executes under QuickJS', () => {
   });
 
   it.each(SCRIPT_ACTIONS.map(keyOf))('%s', async (key) => {
-    const result = await runAction(key, { params: INVOCATIONS[key]!() });
+    // Register Invoice runs on the approved request, Register Red Reversal on
+    // the invoice in progress, every other on its object's own record.
+    const recordId = key === 'crm_invoice_request:register_invoice' ? record.registerable_request!.id
+      : key === 'crm_invoice:register_red_reversal' ? record.reversible_invoice!.id : undefined;
+    const result = await runAction(key, { params: INVOCATIONS[key]!(), ...(recordId ? { recordId } : {}) });
     expect(result, `${key} returned nothing`).toBeTruthy();
   });
 });

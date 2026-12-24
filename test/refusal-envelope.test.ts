@@ -229,11 +229,25 @@ describe('every refusal names a code the platform will echo (#1075)', () => {
     // accepting a quote priced over the large-deal line on a deal not approved
     // for it; 120 until hotcrm#2981 added the account-approval gate's two
     // refusals (Pending, Rejected) on each of four doors: accepting a quote,
-    // a new order, a new contract and a new delivery project.
+    // a new order, a new contract and a new delivery project; 128 until
+    // hotcrm#3054 added the invoice request's twelve: its row stamp's four
+    // (the module's shared factory, registered once more), the billing
+    // choice's two, the status guard's two (one `deny` for every step that is
+    // not the caller's, and the submit without a line), the account-approval
+    // gate's two and the line lock's two; 140 until hotcrm#3055 added the
+    // quota's one (`invoice_request_quota`: a submit above Available to
+    // Request, its order and contract reasons on the one call); 141 until
+    // hotcrm#3057 added registration's three (`invoice_request_register`: a
+    // request not To Invoice, and an amount above what it has not registered;
+    // `invoice_line_cap`: a line above it); 144 until hotcrm#3059 added red
+    // reversal's seven (`invoice_red_reversal_guard`: a reversed invoice, one
+    // in progress, a hand-set In Progress, a hand-set Red Reversed;
+    // `invoice_reversal_open`: an invoice the writer cannot read, one already
+    // reversed, one not issued).
     // The number is hand-maintained on purpose: a new refusal has to be a
     // deliberate edit here, so a guard that quietly stopped being swept cannot
     // hide behind a count that follows it.
-    expect(sites).toHaveLength(128);
+    expect(sites).toHaveLength(151);
   });
 
   it('uses only members of the platform ErrorCode enum', () => {

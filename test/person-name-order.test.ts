@@ -79,10 +79,11 @@ describe('the lead: header title and full name', () => {
     });
     const row = await stored('crm_lead', String(lead.id));
     expect(row.display_title, 'the stored header title').toBe(`${shown} - ${company}`);
+    expect(row.full_name, 'the stored full name (#2703)').toBe(shown);
     const read = await rest('GET', `/data/crm_lead/${lead.id}`);
     expect(read.status, JSON.stringify(read.body)).toBe(200);
     const record = (read.body.record ?? read.body.data ?? read.body) as Rec;
-    expect(record.full_name, 'the full name formula, read through REST').toBe(shown);
+    expect(record.full_name, 'the full name, read through REST').toBe(shown);
   });
 
   it('a rename recomputes the stored title with the same rule', async () => {
@@ -234,7 +235,7 @@ describe('the sentences the hooks write name the person the same way', () => {
     const copies: Record<string, number> = {
       'src/sales/objects/lead.hook.ts': 3,
       'src/sales/objects/contact.hook.ts': 2,
-      'src/marketing/objects/campaign_member.hook.ts': 1,
+      'src/marketing/objects/campaign_member.hook.ts': 2,
     };
     for (const [file, count] of Object.entries(copies)) {
       const source = readFileSync(resolve(__dirname, '..', file), 'utf8');

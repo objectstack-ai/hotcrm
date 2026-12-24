@@ -71,7 +71,9 @@ is set, otherwise the app's default language. They are never in the language of
 the person whose save set the rule off, because everyone in the organization
 reads them. A language the app has no translation for gets the English text.
 The wording is picked when the record is written: changing the language later
-does not rewrite records that already exist.
+does not rewrite records that already exist. The opportunity name proposed in
+the lead conversion wizard is the exception: it follows the language of the
+person converting, who can edit it before submitting.
 
 ## AI skills
 

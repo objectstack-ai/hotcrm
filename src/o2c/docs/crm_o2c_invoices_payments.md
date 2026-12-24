@@ -5,6 +5,7 @@ order: 2
 # sources: the objects this doc documents. Build ignores unknown frontmatter keys.
 sources:
   - object:crm_invoice
+  - object:crm_billing_info
   - object:crm_payment
   - object:crm_sales_order
 ---
@@ -24,7 +25,9 @@ that matches nothing yet, names only the account.
 
 The Accounts Receivable position enters and imports them on every account. It
 reads every account and edits none: reading the account is enough to write its
-invoices and payments.
+invoices and payments. The Finance Controller enters, corrects and voids
+invoices too, and deletes none; a rep's invoice comes through an invoice
+request.
 
 ## Rules the screens do not show
 
@@ -50,32 +53,82 @@ invoices and payments.
   or it has no terms: the number of days the chosen term names (Due on Receipt
   is the issue date). A date finance enters is kept. An invoice with neither has no terms to
   read: type its due date.
-- **Invoiced** counts **Issued** invoices only. A **Cancelled** invoice leaves
-  every figure.
+- **Invoiced** counts **Issued** and **Red Reversal In Progress** invoices.
+  A **Cancelled** or **Red Reversed** invoice leaves every figure.
+- **Red reversal.** A wrong invoice, returned goods, a stopped service or a
+  sales allowance is corrected by red-reversing the whole invoice: there is no
+  partial reversal and no negative invoice. **Request Red Reversal** on an
+  **Issued** invoice (sales on its own accounts' invoices, or finance) takes a
+  **Reason**, a **Description** and an **Attachment**, and starts the same
+  three-level approval as an invoice request, without the buyer's
+  confirmation and without the account-approval check. While it runs the
+  invoice is **Red Reversal In Progress**: still invoiced, its number still
+  taken, not voided and not requested again; rejected or withdrawn, it is
+  **Issued** again. Approved, the request waits in finance's **Reversals to
+  Register** list, oldest approval first, until it is registered. Finance
+  then clicks **Register Red Reversal** with
+  the **Red Invoice Number**, the **Red Reversal Date**, the confirmation
+  form's number, initiator and **Confirmation Status**, which must be **Not
+  Needed** or **Confirmed** (a form unconfirmed for 72 hours is voided by the
+  tax platform; start a new one). The invoice is then **Red Reversed**: the
+  order's, contract's and account's **Uninvoiced** is restored and a new
+  invoice request fits it, while the invoice request it was registered on
+  stays **Invoiced**. Nobody sets the two statuses by hand; an invoice
+  reversed before it reached the CRM may be imported as **Red Reversed** with
+  its red invoice.
+- **Type and medium.** A new invoice needs its **Invoice Type** and
+  **Invoice Medium**; **Invoice Kind**, the official name of the two together,
+  is filled in on save. An invoice saved before the two existed may stay
+  without them, and counts as paper.
+- **Voiding.** A fully digital e-invoice is never voided, only red-reversed:
+  **Cancelled** is not offered on one, and a save or an imported row that
+  cancels one is refused ("A fully digital e-invoice cannot be voided.
+  Request a red-letter reversal instead."). A paper invoice is voided only in
+  the month it was issued: the save that cancels it needs a **Void Reason**, a
+  **Void Date** in the issue month and **All Copies Recovered** ticked; a void
+  date in a later month is refused.
+- **Billing Info.** An account keeps several on its **Billing Info** tab, one
+  of them the **Default**: marking one clears the others, and a **Disabled**
+  one is never the default (disabling the default clears it). Disabled billing
+  info is not offered when an invoice is requested. Only finance (Accounts
+  Receivable, Finance Controller) ticks **Verified**; sales keeps the billing
+  info of the accounts it edits.
 - **Checks on save.** A **Due Date** before the **Issue Date** is refused, and
   the message names both dates. An **Invoice Number** is issued once per
   account: a second **Issued** invoice with the same number on the same
-  account is refused, naming the number and the account. The number of a
-  **Cancelled** invoice may be issued again, and another account may use the
+  account is refused, naming the number and the account. A **Red Reversal In
+  Progress** invoice still holds its number; the number of a **Cancelled** or
+  **Red Reversed** invoice may be issued again, and another account may use the
   same number. A payment's **Amount** must be more than 0. An imported row is
   checked the same way and fails with the same message.
 - **Unpaid and Uninvoiced.** On an order, **Unpaid** is the order's amount
-  minus **Received**, and **Uninvoiced** its amount minus **Invoiced**, never
-  below zero; on a contract they read the same from its **Order Amount** (its
-  **Confirmed** and **Completed** orders) when it has such an order, else from
-  its **Contract Value**. A payment above
-  what is owed is accepted, typed or imported, and Unpaid stops at zero. The
-  account's two figures add up each order's and contract's own: see the
-  collection plan guide.
+  minus **Received**, and **Uninvoiced** its amount minus **Invoiced**; on a
+  contract they read the same from its **Order Amount** (its **Confirmed** and
+  **Completed** orders) when it has such an order, else from its **Contract
+  Value**. A payment or an invoice above what is owed is accepted, typed or
+  imported, and the figure goes below zero: **Over-received** and
+  **Over-invoiced** then show beside it by how much. A **Cancelled** order
+  reads zero in both, whatever was received or invoiced on it. The account's
+  two figures add up each order's and contract's own, a negative one
+  included, so an over-invoiced or overpaid deal offsets what the others
+  still owe: see the collection plan guide.
 - **Confirming never takes an order below its figures.** A **Draft** order
   whose **Total Price** is below its **Received** or its **Invoiced** cannot be
   confirmed, whether it was sent back to **Draft** or is confirmed for the
   first time with a payment or an invoice already recorded against it: the
-  refusal says which figure is above the total. Deal with the overpayment or
-  the invoices first (cancel or correct an invoice, or raise the total), then
-  confirm. Only the move from **Draft** to **Confirmed** is checked, a first
-  confirm included: an order with nothing invoiced or received passes. Edits
-  of an order already confirmed are not checked.
+  refusal names the total and the figure above it, with both amounts. Deal
+  with the overpayment or the invoices first (cancel or correct an invoice, or
+  raise the total), then confirm. Only the move from **Draft** to
+  **Confirmed** is checked, a first confirm included: an order with nothing
+  invoiced or received passes. Edits of an order already confirmed are not
+  checked.
+- **A multi-order contract's value never goes below its figures either.**
+  **Change** on an activated multi-order contract, or an edit of a draft one,
+  that would set its **Contract Value** below its **Invoiced** or its
+  **Received** is refused, naming the amount. A value equal to the figure is
+  accepted, and an edit that leaves the value alone always saves. An order
+  contract follows its order, which the check above covers; an **Other**
+  contract is not checked.
 - **Overdue** is a payment plan's, not an invoice's. **Follow-up → Overdue
   Payment Plans** in the **Order to Cash** app lists the payment plans whose
   **Planned Date** is before today and that still have an **Open** amount.
@@ -88,6 +141,9 @@ invoices and payments.
 ## Importing
 
 Finance imports with **Invoice Import (CSV)** and **Payment Import (CSV)**.
+An invoice row names its **Invoice Type** and **Invoice Medium** (the English
+names or the Chinese ones); a **Cancelled** paper row also names the **Void
+Reason**, the **Void Date** and `true` under **All Copies Recovered**.
 The **ERP Reference** column is the key: a row whose reference is already on a
 record updates that record instead of adding one. Every imported row reads
 **Source: Import** and carries **Synced At**, the time of the import. Accounts

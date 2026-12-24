@@ -1,6 +1,6 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
-import { O2C_ACCOUNT_FIGURE_FIELDS } from './_o2c-figures';
+import { O2C_ACCOUNT_FIGURE_FIELDS, O2C_ACCOUNT_QUOTA_OVER_UNREAD_REQUESTS } from './_o2c-figures';
 
 /**
  * Service Director — watches the escalations and reassigns cases (#2490, ruled
@@ -59,7 +59,11 @@ export const ServiceDirectorProfile = {
     crm_account:  READ_ALL,
     crm_contact:  READ_ALL,
     crm_invoice:  READ,
+    // The invoice's lines per tax rate (hotcrm#3057) follow the invoice.
+    crm_invoice_line: READ,
     crm_payment:  READ,
+    // The account's billing info (hotcrm#3052, `_billing-info-grants.ts`).
+    crm_billing_info: READ,
     sys_attachment: READ,
     sys_comment:    READ,
     sys_activity:   READ,
@@ -68,6 +72,8 @@ export const ServiceDirectorProfile = {
     // The account's Order to Cash figures (#2416); this set reads no
     // contracts, so the contract's are not authored here.
     ...O2C_ACCOUNT_FIGURE_FIELDS,
+    // The account's Requested over invoice requests this set does not read (hotcrm#3060).
+    ...O2C_ACCOUNT_QUOTA_OVER_UNREAD_REQUESTS,
     'crm_case.is_sla_violated':       { readable: true, editable: false },
     'crm_case.resolution_time_hours': { readable: true, editable: false },
     'crm_case.internal_notes':        { readable: true, editable: false },

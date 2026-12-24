@@ -134,7 +134,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       confirm_sales_order: {
         label: '注文を確定',
         confirmText: 'この注文を確定しますか？確定すると明細と金額はロックされます。変更するには「下書きに戻す」をクリックしてください。',
-        successMessage: '注文 {{ record.name }} を確定しました。',
+        successMessage: '注文 {{ record.name }} を確定しました。次は経理が請求システムで請求書を発行し、入金計画・請求書・入金は「入金計画」「請求書」「入金」タブで確認でき、納品後に「注文を完了」をクリックします。',
       },
       complete_sales_order: {
         label: '注文を完了',

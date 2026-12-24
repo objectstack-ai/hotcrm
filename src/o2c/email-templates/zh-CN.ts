@@ -1,0 +1,22 @@
+// Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
+
+import type { EmailTemplatePack } from '../../sales/email-templates/_bundle';
+
+/** 简体中文（zh-CN）— 订单与回款的通知模板（`invoice_request_approval`、`invoice_registered_notice`）。 */
+export const zhCN: EmailTemplatePack = {
+  'crm.invoice_request_to_invoice': {
+    label: '开票申请待开票',
+    subject: '开票申请 {{number}} 待开票',
+    bodyHtml: '<p>开票申请 {{number}} 已审批通过，进入待开票队列。请在税务平台开具发票，再在申请上点「登记发票」登记。</p>',
+  },
+  'crm.invoice_request_rejected': {
+    label: '开票申请已驳回',
+    subject: '开票申请 {{number}} 已驳回',
+    bodyHtml: '<p>你的开票申请 {{number}} 已被驳回。请在申请上查看审批意见，修改后重新提交，或取消申请。</p>',
+  },
+  'crm.invoice_registered': {
+    label: '发票已登记',
+    subject: '开票申请 {{number}} 已登记发票 {{invoice}}',
+    bodyHtml: '<p>财务已为你的开票申请 {{number}} 登记发票 {{invoice}}。这张发票已计入订单和合同的已开票。</p>',
+  },
+};

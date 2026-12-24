@@ -270,7 +270,7 @@ describe('who may bill, and who sees what was billed (hotcrm#2621)', () => {
     expect(edited.status).toBe(403);
   });
 
-  it('a person cannot stamp the billed-on field: on an approved timesheet the lock refuses, on a draft the value is dropped', async () => {
+  it('a person cannot stamp the billed-on field: the project manager is refused by the field, and a member\'s write on a draft stamps nothing', async () => {
     const { project, approved, draft } = await billableProject();
     const locked = await entry(approved, '2026-03-02', 1);
     const open = await entry(draft, '2026-03-09', 1);
@@ -279,8 +279,13 @@ describe('who may bill, and who sees what was billed (hotcrm#2621)', () => {
     await prepare(other.project.id, '2026-03-08', pm.token);
     const [someStep] = await stepsOf(other.project.id);
 
+    // `project_manager` carries a read-only Billed On row (hotcrm#2941, ruled
+    // A, comment 7766568012), which votes the field not editable: a project
+    // manager's write that carries it is refused whole by the field check,
+    // before the timesheet lock is asked.
     const onLocked = await verify.apiAs(pm.token, 'PATCH', `/data/crm_time_entry/${locked.id}`, { crm_billing_milestone: someStep!.id });
-    expect(onLocked.status, 'the timesheet lock still answers a person').toBe(409);
+    expect(onLocked.status, 'the field refuses the project manager').toBe(403);
+    expect(((await onLocked.json()) as Rec).code, 'refused as a field write').toBe('PERMISSION_DENIED');
     await verify.apiAs(member.token, 'PATCH', `/data/crm_time_entry/${open.id}`, { crm_billing_milestone: someStep!.id });
     for (const r of [locked, open]) expect((await row('crm_time_entry', r.id)).crm_billing_milestone ?? null, 'not stamped by a person').toBeNull();
     expect(project.id).toBeTruthy();

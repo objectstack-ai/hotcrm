@@ -84,7 +84,7 @@ const oppPages = pages.filter((p) => p.object === 'crm_opportunity');
  * The authored deal page and its Products card (`add.picker` over active
  * products, `linkField: 'crm_product'`) retired to the synthesized default
  * page. The default page draws the deal's lines as a body table because the
- * line's `crm_opportunity` link says `relatedList: 'primary'`, and its New
+ * deal's `line_items` field group names the lines (#3020), and the table's New
  * opens the line form pre-linked to the deal, where the product is chosen in
  * the `crm_product` lookup. That lookup's `lookupFilters` is what keeps a
  * retired product off a new line (measured on 18.6.0: without it the form's
@@ -102,7 +102,7 @@ describe('the deal\'s line table adds a line through the product lookup', () => 
     const link = LINE_ITEM.fields.crm_opportunity;
     expect(link.type).toBe('master_detail');
     expect(link.reference).toBe('crm_opportunity');
-    expect(link.relatedList).toBe('primary');
+    expect(link.relatedList).toBeUndefined();
     expect(link.relatedListColumns).toEqual(['crm_product', 'quantity', 'unit_price', 'total_price']);
   });
 

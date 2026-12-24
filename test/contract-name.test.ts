@@ -15,6 +15,7 @@ import {
   approveAccount, hotcrmStack, signUpPerson, switchFlow, committedFile, today, type Person,
 } from './helpers/verify-stack';
 import { dialogOffers } from './helpers/record-dialog';
+import { KIND_HEADER, KIND_CELLS } from './helpers/invoice-kind';
 
 type Rec = Record<string, any>;
 
@@ -173,9 +174,9 @@ describe('on the booted stack', () => {
       mappingName: 'crm_invoice_import',
       format: 'csv',
       csv: [
-        'ERP Reference,Invoice Number,Account,Order,Contract,Billing Milestone,Issue Date,Due Date,Amount,Status',
-        `ERP-CN-1-${k},INV-CN-1-${k},,,${number},,2027-01-15,,100,Issued`,
-        `ERP-CN-2-${k},INV-CN-2-${k},,,${name},,2027-01-15,,200,Issued`,
+        `ERP Reference,Invoice Number,Account,Order,Contract,Billing Milestone,Issue Date,Due Date,Amount,Status,${KIND_HEADER}`,
+        `ERP-CN-1-${k},INV-CN-1-${k},,,${number},,2027-01-15,,100,Issued,${KIND_CELLS}`,
+        `ERP-CN-2-${k},INV-CN-2-${k},,,${name},,2027-01-15,,200,Issued,${KIND_CELLS}`,
       ].join('\n') + '\n',
     });
     expect(res.status, await res.clone().text()).toBeLessThan(300);

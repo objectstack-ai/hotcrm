@@ -23,6 +23,9 @@ import type { HookApi } from '../../sales/objects/_hook-api';
  *     report waiting for approval or rejected, to repair; its expenses go back
  *     to Draft with it (hotcrm#2761): an expense's status follows its report,
  *     and with no report there is nothing left for Submitted to follow.
+ *     That report goes back to Draft before it is deleted (hotcrm#2797), so
+ *     one restored from the recycle bin is a Draft, with the expenses nobody
+ *     has put on another report linked back.
  *   - **An approved or paid report is never deleted by a person,
  *     administrators included** (maintainer ruling on hotcrm#2761): the
  *     administrator's repair is for a report whose approval cannot run, and
@@ -32,10 +35,10 @@ import type { HookApi } from '../../sales/objects/_hook-api';
  *   - It stamps when the report was submitted and approved.
  *
  * Judged on a person's write; the approval, Submit for Reimbursement and an
- * import write as the platform. `runAs: 'system'` so the expense count and
- * the release on delete read and write every expense of the report whoever
- * writes; every read is keyed to this report's id (rule 10). The release is
- * therefore the platform's write, which `expense_line_lock` lets through:
+ * import write as the platform. `runAs: 'system'` so the expense count reads
+ * every expense of the report whoever writes, and the return to Draft on
+ * delete is the platform's write; every read is keyed to this report's id
+ * (rule 10). `expense_line_lock` lets the expenses that follow it through:
  * that lock holds the expenses of a sent report against every person,
  * administrators included (hotcrm#2977), so the administrator's whole-report
  * delete is the one repair, and it still frees its expenses.
@@ -76,7 +79,7 @@ const expenseReportRules: Hook = {
       },
     },
   },
-  description: 'Leave the decision on an expense report to its approval and its payment mark to finance, refuse a report sent with no expenses, keep a decided report as decided and on record, and release the expenses of a deleted report, back to Draft when it was waiting for approval or rejected.',
+  description: 'Leave the decision on an expense report to its approval and its payment mark to finance, refuse a report sent with no expenses, keep a decided report as decided and on record, and return a report waiting for approval or rejected to Draft before it is deleted, so its expenses follow it and a restore brings back a Draft.',
   handler: async (ctx: HookContext) => {
     // The refusal envelope (#1075). Mirrored from `src/sales/objects/_refusal.ts` because a
     // lowered body has no module scope and `extractHookBody` THROWS on an
@@ -135,19 +138,26 @@ const expenseReportRules: Hook = {
         ), { reason: 'delete', params: { name } });
       }
       if (!api || !id) return;
-      // The released expenses go back to Draft when the report was waiting for
-      // approval or rejected (hotcrm#2761): `expense_report_lines_follow` would
-      // have moved them there had the report gone back to Draft first, and it
-      // moves the status alone, so this does too. Only a write with no person
-      // on it reaches here for an approved or paid report (a person is refused
-      // above); its expenses are left Approved, as they were before the ruling,
-      // which did not decide the system's delete.
-      const backToDraft = was === 'submitted' || was === 'rejected';
-      const lines = await api.object('crm_expense').find({ where: { crm_expense_report: id }, fields: ['id', 'status'], top: 500 });
-      for (const line of lines) {
-        const patch: Record<string, unknown> = { crm_expense_report: null };
-        if (backToDraft && line.status !== 'draft') patch.status = 'draft';
-        await api.object('crm_expense').update({ id: String(line.id), ...patch }, { where: { id: String(line.id) } });
+      // A report waiting for approval or rejected goes back to Draft before it
+      // is deleted (hotcrm#2797, ruling C). The recycle bin keeps the row as
+      // this hook leaves it, and a restore writes that row back with no hook
+      // and no approval (ADR-0148 D2): a Draft is true without its approval,
+      // where a Submitted report would come back waiting on an approval the
+      // delete cancelled. The write is the platform's (`runAs: 'system'`),
+      // which the pending-approval lock lets through, and
+      // `expense_report_lines_follow` moves its expenses to Draft with it
+      // (hotcrm#2761). Only a write with no person on it reaches here for an
+      // approved or paid report (a person is refused above); it stays as it
+      // is, and so do its expenses.
+      //
+      // The expenses are not unlinked here: the platform clears the lookup
+      // when the report goes and records it in the recycle-bin entry, so a
+      // restore links back every expense nobody has put on another report.
+      // That clear runs as the deleting person, after this hook, and
+      // `expense_line_lock` passes it only for a report already Draft: so
+      // the Draft write must come before the delete's clear.
+      if (was === 'submitted' || was === 'rejected') {
+        await api.object('crm_expense_report').update({ id, status: 'draft' }, { where: { id } });
       }
       return;
     }

@@ -104,7 +104,7 @@
 | OPP-013 | 停滞商机日扫描 | 每日 07:30 扫描阶段停留 >14 天的开放商机:通知 owner 并幂等创建 +2 天跟进任务 | `src/sales/flows/opportunity-stagnation.flow.ts` |
 | OPP-014 | 大单赢单告警 | 金额 ≥$100K 的商机赢单时通知 owner(防重发) | `src/sales/flows/opportunity-won-alert.flow.ts` |
 | OPP-015 | 私密商机 | `is_private` 标记的交易经 RLS 仅对 owner 可见,即使读方持全组织读权限 | `src/sales/profiles/sales-manager.profile.ts`、`src/sales/profiles/marketing-user.profile.ts`(RLS) |
-| OPP-016 | 商机详情页 | 平台默认记录页,不再有自写页(#2382;两条审批提示按 #2686 删除,送审中的大单由平台原生审批栏与审批卡片说明当前步骤、在等谁、批准/驳回或撤回);产品明细为正文表格(`relatedList: 'primary'`),相关列含报价/未完成任务;参考栏已删除 | `src/sales/objects/opportunity.object.ts`(`highlightFields`、`fieldGroups`)、`src/sales/flows/opportunity-approval.flow.ts` |
+| OPP-016 | 商机详情页 | 平台默认记录页,不再有自写页(#2382;两条审批提示按 #2686 删除,送审中的大单由平台原生审批栏与审批卡片说明当前步骤、在等谁、批准/驳回或撤回);产品明细为正文表格(由 `fieldGroups` 的 `line_items` 组放置),相关列含报价/未完成任务;参考栏已删除 | `src/sales/objects/opportunity.object.ts`(`highlightFields`、`fieldGroups`)、`src/sales/flows/opportunity-approval.flow.ts` |
 | OPP-017 | 商机分析 | `opportunity_metrics` 数据集(win_rate 派生比率、跨对象行业维度)+ 阶段/按人赢单/管道覆盖矩阵/漏斗 4 个报表 | `src/sales/datasets/opportunity.dataset.ts` + `src/sales/reports/opportunity.report.ts` |
 
 ## QUO — 报价(CPQ 与产品目录)
@@ -194,7 +194,7 @@
 | MKT-001 | 活动对象 | 市场活动(`crm_campaign`):CPG-{0000} 编号,类型/渠道,预算四件套与 `response_rate`/`roi` 公式,无父活动层级,全组织可读 | `src/marketing/objects/campaign.object.ts` |
 | MKT-002 | 活动校验 | 结束日须晚于开始日、进入 in_progress 须起止日齐备、实际成本超预算告警 | `src/marketing/objects/campaign.hook.ts` + validations |
 | MKT-003 | 活动成员联结对象 | `crm_campaign_member`:挂 Lead 或 Contact(二选一强制),4 状态响应生命周期(sent → responded / converted / unsubscribed —— 每个值都有真实写入方),受父活动控共享;人物删除级联(GDPR) | `src/marketing/objects/campaign_member.object.ts` + `campaign_member.hook.ts` |
-| MKT-004 | 批量入组成员 | 屏幕流(以调用者身份运行):线索按状态、联系人按部门筛选(均要求有邮箱、未退订;线索另须未转化,上限 1000),逐人经 `campaign_lead_member_enroll`/`campaign_contact_member_enroll` 子流程去重插入成员,`added_date` 由字段默认值盖戳;无成员创建权者逐人被拒,结束消息给出两个计数;单条加入走 `create_campaign`(线索)/`add_contact_to_campaign`(联系人),同经这两个子流程 | `src/marketing/flows/campaign-enrollment.flow.ts` + `src/marketing/flows/campaign-member-enroll.flow.ts` + `src/marketing/actions/campaign.actions.ts`(`enroll_leads`) |
+| MKT-004 | 批量入组成员 | 屏幕流(以调用者身份运行):线索按状态、联系人按部门筛选(均要求有邮箱、未退订;线索另须未转化,上限 1000),逐人经 `campaign_lead_member_enroll`/`campaign_contact_member_enroll` 子流程去重插入成员,`added_date` 由字段默认值盖戳;无成员创建权者逐人被拒,结束消息给出两个计数;单条加入走 `create_campaign`(线索)/`add_contact_to_campaign`(联系人),同经这两个子流程,不看邮箱、没有邮箱的联系人照常加入(#3006 裁决 C) | `src/marketing/flows/campaign-enrollment.flow.ts` + `src/marketing/flows/campaign-member-enroll.flow.ts` + `src/marketing/actions/campaign.actions.ts`(`enroll_leads`) |
 | MKT-005 | 活动指标实时重算 | 成员变更、商机归因变更、线索转化、活动状态流转四类事件各自触发一次全量重算(入组数/响应数/线索数/转化数/商机数/赢单数/实际营收);不再是「完成时快照」,进行中的活动即时出数 | `src/sales/objects/lead.campaign-metrics.hook.ts` + `src/sales/objects/opportunity.campaign-metrics.hook.ts` + `src/marketing/objects/campaign.hook.ts` + `src/marketing/objects/campaign_member.hook.ts` |
 | MKT-006 | 活动自动完结 | 每日 02:00 把过了 `end_date` 的 in_progress 活动置 completed(状态流转随即触发一次指标重算) | `src/marketing/flows/campaign-completion.flow.ts` |
 | MKT-007 | 活动时间可视化 | 全仓唯一同时具备 gantt/calendar/timeline 三种时间视图的对象 | `src/marketing/views/campaign.view.ts` |

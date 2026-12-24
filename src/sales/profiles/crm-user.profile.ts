@@ -60,7 +60,9 @@ import { PRE_DISCOUNT_AMOUNT_FIELDS } from './_pre-discount-amount';
  * `crm_account.annual_revenue`, which `sales_rep` reads only). So the set
  * authors nothing, with one ruled exception:
  *   - `crm_account.invoiced_amount`, `received_amount`, `unpaid_amount`,
- *     `uninvoiced_amount` and the four hidden halves of the last two —
+ *     `uninvoiced_amount` and the four hidden halves of the last two, their
+ *     overage, and the invoice quota (`requested_amount`,
+ *     `available_to_request`, hotcrm#3060) —
  *     `{ readable: false }`. The maintainer ruled C on hotcrm#2557
  *     (comment 6999611419, 2026-11-19): reading the account's Order to Cash
  *     totals takes a business role. Each set that should read them opens
@@ -129,6 +131,13 @@ export const CrmUserProfile = {
     // halves they are summed from (hotcrm#2806): the same audience as before.
     'crm_account.unpaid_amount':           { readable: false, editable: false },
     'crm_account.uninvoiced_amount':       { readable: false, editable: false },
+    // Their overage (hotcrm#3053), read from the two: the same audience.
+    'crm_account.over_received_amount':    { readable: false, editable: false },
+    'crm_account.over_invoiced_amount':    { readable: false, editable: false },
+    // The account's invoice quota (hotcrm#3060), read from Uninvoiced: the
+    // same audience.
+    'crm_account.requested_amount':        { readable: false, editable: false },
+    'crm_account.available_to_request':    { readable: false, editable: false },
     'crm_account.unpaid_on_orders':        { readable: false, editable: false },
     'crm_account.unpaid_on_contracts':     { readable: false, editable: false },
     'crm_account.uninvoiced_on_orders':    { readable: false, editable: false },

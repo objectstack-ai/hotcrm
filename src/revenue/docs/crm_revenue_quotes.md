@@ -29,7 +29,9 @@ The opportunity's product lines are copied onto the quote, one line item each
 (product, quantity, sales price, line discount, description). A copied line is
 priced like one you add yourself: its list price comes from the quote's price
 book. Afterwards the two sides are separate: editing a quote line does not
-change the opportunity, and the other way round.
+change the opportunity, and the other way round. The quote's subtotal stays on
+the quote too: until a quote is accepted, the opportunity's **Amount** is the
+figure typed on it, or the sum of its own product lines once it has them.
 
 The system computes the math for you: subtotal = the sum of the copied lines
 (the opportunity amount when it has no product lines), discount amount =
@@ -60,7 +62,7 @@ Each arrow you take by hand has a button on the quote, shown only on the
 statuses it leaves from: **Submit for Review** on a Draft, **Mark Presented** on
 a quote In Review, **Accept** on a Presented quote, **Reject** on a quote In
 Review or Presented, and **Revise** (back to Draft) on a quote In Review or
-Rejected. **Accept** needs the quote's signed copy (below) and asks first, because it cannot be walked back from the
+Rejected. **Accept** needs the quote's signed copy and its opportunity's approvals (below); it asks first and names them, because it cannot be walked back from the
 quote: it freezes the quote, closes its opportunity as won and creates its
 order. The buttons are offered to whoever may edit the quote. The move to
 **Expired** has no button; the daily job below makes it. A quote is presented

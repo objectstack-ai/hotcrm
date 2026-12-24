@@ -317,7 +317,7 @@ export const Project = ObjectSchema.create({
       returnType: 'currency',
       scale: 2,
       expression: F`coalesce(record.billed_labor_amount, 0) + coalesce(record.billed_expense_amount, 0)`,
-      description: 'The part of Approved to Bill that Prepare Billing has put on payment plan steps. Invoices and payments are recorded on each step.',
+      description: 'The part of Approved to Bill that Prepare Billing has taken: the billable time and expenses a run billed, at the amounts it billed them. It is not what the payment plans hold now: a payment plan lowered or edited later (as when its order is cancelled after a partial receipt) does not change it. Invoices and payments are recorded on each payment plan.',
     }),
 
     // Approved to Bill minus Billed. Stored, not a formula, so a query can

@@ -92,6 +92,14 @@ type Flow = Automation.Flow;
  *
  * They pick nobody. The segment stays in `campaign_enrollment`, and on Add
  * to Campaign the person picked the row.
+ *
+ * They do not check the person's email address, by the maintainer's ruling
+ * on #3006 (letter C). A contact with no email is added by Add to Campaign,
+ * and by New, an import or the API on the object side; only Enroll Members
+ * leaves such a contact out, because "has an email" is a criterion of its
+ * segment query, like `is_converted`, not a rule of every door. ⛔ Do not add
+ * an address gate here or in `campaign_member_enrollment_gate` to make the
+ * doors "agree": `test/campaign-member-no-email.test.ts` pins the difference.
  */
 
 /**
@@ -198,8 +206,8 @@ export const CampaignLeadMemberEnrollFlow: Flow = {
     { id: 'check_lead_opted_in', type: 'decision', label: 'Opted In?' },
     {
       // Translated as `refusals.refuse_lead_opted_out.message` in the packs.
-      // The lead by its `full_name` (#2685), the formula `get_lead` reads back
-      // with the row: composed as `first_name last_name`, a lead entered as
+      // The lead by its `full_name` (#2685; stored since #2703), which `get_lead`
+      // reads back with the row: composed as `first_name last_name`, a lead entered as
       // 姓「张」名「伟」 was refused as 「伟 张」.
       id: 'refuse_lead_opted_out', type: 'end', label: 'Lead Opted Out',
       config: {

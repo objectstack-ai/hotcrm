@@ -203,7 +203,7 @@ export const zhCN: TranslationData = {
     // `objectExtensions` (hotcrm#2952).
     crm_opportunity: {
       fields: {
-        pre_discount_amount: { label: '折前金额', help: '本商机各产品行总计之和，未扣报价单的整单折扣。' },
+        pre_discount_amount: { label: '折前金额', help: '本商机各产品行总计之和，未扣报价单的整单折扣。报价单的明细和「小计」只留在报价单上，不会回写本商机。接受报价单时，「金额」改为该报价单的「小计」减去「折扣金额」。要接受「小计」达到 100,000 的报价单，须先把本商机的「金额」提高到该小计（如低于该小计）并保存：这次保存会把本商机提交「大额商机审批」。' },
       },
     },
     crm_quote: {
@@ -290,7 +290,7 @@ export const zhCN: TranslationData = {
         mark_quote_presented: { label: '标记为已提交', successMessage: '报价单 {{ record.name }} 已标记为已提交。' },
         accept_quote: {
           label: '接受',
-          confirmText: '接受需要客户签回的报价：请先在本报价单的「签署副本」上传，否则接受会被拒绝。接受此报价？报价将被冻结，商机关闭为赢单，并生成一张销售订单；需要合同时可在订单上起草。若管理员开启了自动起草合同，还会同时起草一份合同。',
+          confirmText: '接受此报价？接受后无法撤回：商机关闭为赢单，并生成销售订单。请先把客户签回的报价上传到「签署副本」。大额交易须经「大额商机审批」按不低于本报价单小计的金额批准商机（「审批状态」为「已批准」）。商机上还有其他审批中或已驳回的审批时，也不能接受。',
           successMessage: '报价单 {{ record.name }} 已接受，已生成销售订单，可在本报价单的「订单」中查看。',
         },
         reject_quote: { label: '拒绝', successMessage: '报价单 {{ record.name }} 已拒绝。修订后可重新报价。' },

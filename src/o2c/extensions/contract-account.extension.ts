@@ -1,6 +1,6 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
-import { Field } from '@objectstack/spec/data';
+import { Field, type ObjectExtension } from '@objectstack/spec/data';
 import { expression, type EvaluatedExpression } from '@objectstack/spec';
 
 /**
@@ -14,7 +14,8 @@ import { expression, type EvaluatedExpression } from '@objectstack/spec';
  * *Invoiced* and *Received* are one hop over the module's own rows: the
  * account's over its master-detail children, the contract's (and the
  * order's, `./sales-order.extension.ts`) over the rows that name it through
- * their optional lookup. *Invoiced* counts issued invoices only. Invoices and
+ * their optional lookup. *Invoiced* counts issued invoices only, those with a
+ * red reversal in progress included (hotcrm#3059). Invoices and
  * payments run in parallel (the 2026-11-26 ruling): neither is set against
  * the other, and each is summed on its own.
  *
@@ -22,12 +23,24 @@ import { expression, type EvaluatedExpression } from '@objectstack/spec';
  * ruling, superseding the 2026-11-15 ruling B that summed the invoices' open
  * amounts). On the order and the contract each is the row's own amount (on
  * a contract with orders, what was ordered under it: `CONTRACT_BASE`) less
- * what was received, or invoiced, never below 0 (`max`), STORED: the engine
- * computes the expression on every write of the row, the summary recompute
- * that moves Received or Invoiced included, so the account can total it (a
- * `formula` stores nothing and cannot be totalled). The account sums each
- * deal's own figure (`accountOutstanding` below), so a deal paid above its
- * amount does not hide what another deal still owes.
+ * what was received, or invoiced, STORED: the engine computes the expression
+ * on every write of the row, the summary recompute that moves Received or
+ * Invoiced included, so the account can total it (a `formula` stores nothing
+ * and cannot be totalled). Both may go below 0 (the maintainer, 2026-12-22
+ * and 2026-12-23, hotcrm#3050 / #3053): below 0, the deal was invoiced, or
+ * paid, above its amount, and the figure says by how much. The account sums
+ * each deal's own figure (`accountOutstanding` below), a negative one
+ * included, so an over-invoiced or overpaid deal offsets what another deal
+ * still owes.
+ *
+ * Below 0 is shown by a second figure beside each, *Over-invoiced* and
+ * *Over-received* (`overage` below): the amount above, shown only while there
+ * is one. Colour alone cannot carry it: a field's own `conditionalFormatting`
+ * is declared in the spec and read by no renderer at the pinned 19.0.0 (the
+ * spec's liveness ledger records it `planned`; the console reads the rule off
+ * list views, kanban cards and reports only), so a red negative is the
+ * platform's to draw when its cell renderers read the rule, and is not
+ * authored here ahead of that reader.
  *
  * Placement (plan decision 6, ruled C on 2026-11-15, superseding A): each
  * figure names a section the core object already declares, `value` (Contract
@@ -42,7 +55,7 @@ import { expression, type EvaluatedExpression } from '@objectstack/spec';
 export const receivables = (relationshipField: string, group: string) => ({
   invoiced_amount: Field.summary({
     label: 'Invoiced',
-    description: 'The issued invoices, summed. A cancelled invoice is not counted.',
+    description: 'The issued invoices, summed, those with a red reversal in progress included. A cancelled or a red-reversed invoice is not counted.',
     group,
     scale: 2,
     readonly: true,
@@ -52,7 +65,10 @@ export const receivables = (relationshipField: string, group: string) => ({
       field: 'amount',
       function: 'sum',
       relationshipField,
-      filter: { status: 'issued' },
+      // Red Reversal In Progress still counts as invoiced (hotcrm#3059,
+      // maintainer 2026-12-23); Red Reversed, like Cancelled, does not, so
+      // registering a red reversal restores Uninvoiced.
+      filter: { status: { $in: ['issued', 'red_reversal_in_progress'] } },
     },
   }),
   received_amount: Field.summary({
@@ -74,29 +90,115 @@ export const receivables = (relationshipField: string, group: string) => ({
 /**
  * Unpaid and Uninvoiced on a row that has an amount of its own (the order's
  * Total Price, the contract's Contract Value): that amount less Received, and
- * less Invoiced, never below 0. Stored computed fields (a non-`formula` field
- * with an `expression`), read from the row's own columns only, so nothing
- * across records goes stale: Received and Invoiced are this row's summaries,
- * and the recompute that moves them writes this row.
+ * less Invoiced, below 0 when more was received or invoiced than the amount.
+ * Stored computed fields (a non-`formula` field with an `expression`), read
+ * from the row's own columns only, so nothing across records goes stale:
+ * Received and Invoiced are this row's summaries, and the recompute that
+ * moves them writes this row. Each comes with its overage (`overage`).
  */
 export const outstanding = (
   group: string,
   amount: { unpaid: EvaluatedExpression; uninvoiced: EvaluatedExpression },
   base = 'The amount',
+  note = '',
 ) => ({
   unpaid_amount: Field.currency({
     label: 'Unpaid',
-    description: `${base} less what was received, never below 0.`,
+    description: `${base} less what was received. Below 0, more was received than the amount: Over-received shows by how much.${note}`,
     group,
     readonly: true,
     expression: amount.unpaid,
   }),
   uninvoiced_amount: Field.currency({
     label: 'Uninvoiced',
-    description: `${base} less what was invoiced (issued invoices), never below 0.`,
+    description: `${base} less what was invoiced (issued invoices). Below 0, more was invoiced than the amount: Over-invoiced shows by how much.${note}`,
     group,
     readonly: true,
     expression: amount.uninvoiced,
+  }),
+  ...overage(group),
+});
+
+/**
+ * The hint beside a negative Unpaid or Uninvoiced (hotcrm#3053, 「多收 X 元」 /
+ * 「多开 X 元」): how much more was received, or invoiced, than the amount — the
+ * figure's negative, read as a positive amount — and nothing while the figure
+ * is 0 or above, so the page shows it only on an overage. A formula over the
+ * row's own stored figure: computed on read, it follows the figure with no
+ * write of its own, and stores nothing anyone totals (the account has its own,
+ * over its own summed figure).
+ */
+const overOf = (figure: 'unpaid_amount' | 'uninvoiced_amount'): string =>
+  `has(record.${figure}) && record.${figure} != null && double(record.${figure}) < 0.0`;
+
+export const overage = (group: string) => ({
+  over_received_amount: Field.formula({
+    label: 'Over-received',
+    group,
+    returnType: 'currency',
+    scale: 2,
+    // Built from parts, so spelled as the expression object `F` / `P` compile to.
+    expression: { dialect: 'cel' as const, source: `${overOf('unpaid_amount')} ? 0.0 - double(record.unpaid_amount) : null` },
+    visibleWhen: { dialect: 'cel' as const, source: overOf('unpaid_amount') },
+    description: 'More was received than the amount, by this much: Unpaid is below 0. Empty otherwise.',
+  }),
+  over_invoiced_amount: Field.formula({
+    label: 'Over-invoiced',
+    group,
+    returnType: 'currency',
+    scale: 2,
+    expression: { dialect: 'cel' as const, source: `${overOf('uninvoiced_amount')} ? 0.0 - double(record.uninvoiced_amount) : null` },
+    visibleWhen: { dialect: 'cel' as const, source: overOf('uninvoiced_amount') },
+    description: 'More was invoiced than the amount, by this much: Uninvoiced is below 0. Empty otherwise.',
+  }),
+});
+
+/**
+ * The invoice quota on the order, the contract and, since hotcrm#3060, the
+ * account (hotcrm#3055; the
+ * maintainer 2026-12-22, 「可申请额 = 未开票 − 申请中」):
+ *
+ *   - **Requested** — the invoice requests In Approval, To Invoice or Partly
+ *     Invoiced that name the row, each by the part not yet registered as
+ *     invoices (`unregistered_amount` on the request). A summary, so a request
+ *     that is Rejected, Withdrawn, Cancelled or Invoiced (Invoicing Complete)
+ *     drops out of it with the status write: that is the release. The
+ *     contract's counts the requests on its orders too, as its Invoiced counts
+ *     their invoices (`_row-stamp.ts` gives a request its order's contract).
+ *   - **Available to Request** — Uninvoiced less Requested, never below 0: what
+ *     a new request may still ask for. A request that names an order is judged
+ *     against the order's, one that names only a contract against the
+ *     contract's (`invoice_request_quota`, `../objects/invoice_request.hook.ts`).
+ *     A formula over the row's own stored figures, computed on read, so it
+ *     follows both with no write of its own and is totalled nowhere.
+ */
+const HOLDING = { status: { $in: ['in_approval', 'to_invoice', 'partly_invoiced'] } };
+export const quota = (relationshipField: string, group: string) => ({
+  requested_amount: Field.summary({
+    label: 'Requested',
+    description: 'The invoice requests In Approval, To Invoice or Partly Invoiced, each by the part not yet registered as invoices, summed.',
+    group,
+    scale: 2,
+    readonly: true,
+    currencyConfig: { currencyMode: 'dynamic' },
+    summaryOperations: {
+      object: 'crm_invoice_request',
+      field: 'unregistered_amount',
+      function: 'sum',
+      relationshipField,
+      filter: HOLDING,
+    },
+  }),
+  available_to_request: Field.formula({
+    label: 'Available to Request',
+    group,
+    returnType: 'currency',
+    scale: 2,
+    expression: {
+      dialect: 'cel' as const,
+      source: `max(0.0, ${amountOf('uninvoiced_amount')} - ${amountOf('requested_amount')})`,
+    },
+    description: 'Uninvoiced less Requested, never below 0: what a new invoice request may still ask for.',
   }),
 });
 
@@ -122,9 +224,16 @@ export const planned = (relationshipField: string, group: string) => ({
 const amountOf = (field: string): string =>
   `(has(record.${field}) && record.${field} != null ? double(record.${field}) : 0.0)`;
 
-/** `max(0, amount − figure)` over the row's own columns; `amount` is a field name or a CEL number expression. */
-export const leftOver = (amount: string, figure: string): EvaluatedExpression =>
-  expression(`max(0.0, ${/^[a-z_]+$/.test(amount) ? amountOf(amount) : amount} - ${amountOf(figure)})`);
+/**
+ * `amount − figure` over the row's own columns, below 0 when the figure is
+ * above the amount (hotcrm#3053: no `max(0, …)` floor any more); `amount` is a
+ * field name or a CEL number expression. `zeroWhen`, a CEL condition, reads 0
+ * instead, whatever the figure (a cancelled order, hotcrm#2829).
+ */
+export const leftOver = (amount: string, figure: string, zeroWhen?: string): EvaluatedExpression => {
+  const left = `${/^[a-z_]+$/.test(amount) ? amountOf(amount) : amount} - ${amountOf(figure)}`;
+  return expression(zeroWhen ? `(${zeroWhen}) ? 0.0 : (${left})` : left);
+};
 
 /**
  * The contract's base for Unpaid and Uninvoiced (the maintainer's ruling of
@@ -138,6 +247,20 @@ export const leftOver = (amount: string, figure: string): EvaluatedExpression =>
  */
 const CONTRACT_BASE =
   `((has(record.order_count) && record.order_count != null && double(record.order_count) > 0.0) ? ${amountOf('order_amount')} : ${amountOf('contract_value')})`;
+
+/**
+ * What a deal's amount may not be lowered below, on the invoice side
+ * (hotcrm#3053, the maintainer 2026-12-23: 「已开票 + 申请中」): the row's
+ * summed figures, each of them this module's own summary field — the issued
+ * invoices and the invoice requests in flight (Requested, hotcrm#3055). Read
+ * by the order's re-confirm rule (`./sales-order.extension.ts`) and the
+ * multi-order contract's value rule below, whose messages name both amounts
+ * (in `../translations/` too).
+ */
+export const INVOICED_FLOOR = ['invoiced_amount', 'requested_amount'] as const;
+
+/** A CEL number: the sum of `INVOICED_FLOOR` on the record. */
+export const invoicedFloor = (): string => INVOICED_FLOOR.map(amountOf).join(' + ');
 
 /** The sum of the row's own number fields. */
 const sumOf = (...fields: string[]): EvaluatedExpression => expression(fields.map(amountOf).join(' + '));
@@ -185,23 +308,79 @@ export const accountOutstanding = {
   uninvoiced_on_contracts: accountLeg('Uninvoiced on Contracts', 'crm_contract', 'uninvoiced_amount', COUNTED_CONTRACT),
   unpaid_amount: Field.currency({
     label: 'Unpaid',
-    description: "What the account's confirmed and completed orders, and its signed contracts with no order, still have to receive: each one's amount less what it received, never below 0, summed.",
+    description: "What the account's confirmed and completed orders, and its signed contracts with no order, still have to receive: each one's amount less what it received, summed. A deal paid above its amount counts below 0 and offsets the others; below 0 in all, Over-received shows by how much.",
     group: 'financials',
     readonly: true,
     expression: sumOf('unpaid_on_orders', 'unpaid_on_contracts'),
   }),
   uninvoiced_amount: Field.currency({
     label: 'Uninvoiced',
-    description: "What the account's confirmed and completed orders, and its signed contracts with no order, still have to invoice: each one's amount less its issued invoices, never below 0, summed.",
+    description: "What the account's confirmed and completed orders, and its signed contracts with no order, still have to invoice: each one's amount less its issued invoices, summed. A deal invoiced above its amount counts below 0 and offsets the others; below 0 in all, Over-invoiced shows by how much.",
     group: 'financials',
     readonly: true,
     expression: sumOf('uninvoiced_on_orders', 'uninvoiced_on_contracts'),
   }),
+  ...overage('financials'),
 };
+
+/**
+ * A multi-order contract's value may not be lowered below what was already
+ * invoiced, or received, under it (hotcrm#3053; the order's own re-confirm
+ * rule, hotcrm#2827, is the same floor on the order, `./sales-order.extension.ts`).
+ * An order contract follows its order, and its order's rule covers it;
+ * Other is not judged (the design names the multi-order contract alone).
+ *
+ * A transition gate (AGENTS.md rule 7): judged only on a write that moves the
+ * value — Change on an activated contract (`contract_form_and_change` in the
+ * sales package moves `change_new_value` onto it before rules are judged), or
+ * a draft's own edit — and only to a value below the figure. A contract
+ * already above its value keeps it, and any other edit of it saves.
+ * `change_new_value` is read as well as the value, so the rule holds whichever
+ * of the two the write carries when it is judged.
+ *
+ * The figures are this module's summaries on the contract, so the rule lives
+ * here (a hook of this module on the contract is refused by ADR-0130 R4); a
+ * tenant without the module has neither the figures nor the rule. The message
+ * names the amounts (rule-message holes, `@objectstack/spec` 19.0.0); `number:2`,
+ * not `currency`, whose tenant default currency a write may not carry.
+ */
+const CONTRACT_NEW_VALUE =
+  `(has(record.change_new_value) && record.change_new_value != null ? double(record.change_new_value) : ${amountOf('contract_value')})`;
+
+const valueBelow = (floor: string) => ({
+  dialect: 'cel' as const,
+  source: `previous != null && has(record.contract_form) && record.contract_form == "framework"
+    && ${CONTRACT_NEW_VALUE} != (has(previous.contract_value) && previous.contract_value != null ? double(previous.contract_value) : 0.0)
+    && ${CONTRACT_NEW_VALUE} < (${floor})`,
+});
+
+export const CONTRACT_VALUE_FLOOR_RULES = [
+  {
+    name: 'contract_value_below_received',
+    type: 'cross_field' as const,
+    severity: 'error' as const,
+    events: ['update' as const],
+    fields: ['contract_value', 'received_amount'],
+    message:
+      "A multi-order contract's Contract Value cannot go below what was already received under it ({{ record.received_amount | number:2 }}). Deal with the overpayment first, or choose a value of at least that.",
+    condition: valueBelow(amountOf('received_amount')),
+  },
+  {
+    name: 'contract_value_below_invoiced',
+    type: 'cross_field' as const,
+    severity: 'error' as const,
+    events: ['update' as const],
+    fields: ['contract_value', 'invoiced_amount', 'requested_amount'],
+    message:
+      "A multi-order contract's Contract Value cannot go below what was already invoiced under it ({{ record.invoiced_amount | number:2 }}) plus what its invoice requests in flight hold ({{ record.requested_amount | number:2 }}). Cancel or correct the invoices or the requests first, or choose a value of at least the two together.",
+    condition: valueBelow(invoicedFloor()),
+  },
+] satisfies ObjectExtension['validations'];
 
 export const ContractAccountExtensions = [
   {
     extend: 'crm_contract',
+    validations: CONTRACT_VALUE_FLOOR_RULES,
     fields: {
       ...planned('crm_contract', 'value'),
       ...receivables('crm_contract', 'value'),
@@ -214,6 +393,7 @@ export const ContractAccountExtensions = [
         unpaid: leftOver(CONTRACT_BASE, 'received_amount'),
         uninvoiced: leftOver(CONTRACT_BASE, 'invoiced_amount'),
       }, 'The Order Amount when the contract has orders, else the Contract Value,'),
+      ...quota('crm_contract', 'value'),
       // How many confirmed or completed orders name the contract, the set its
       // Order Amount counts (hotcrm#2806): a contract with one owes what was
       // ordered and is counted on the account through its orders
@@ -237,6 +417,15 @@ export const ContractAccountExtensions = [
     fields: {
       ...receivables('crm_account', 'financials'),
       ...accountOutstanding,
+      // The account's invoice quota (hotcrm#3060, the parent's 「子单 9」:
+      // the account page shows Requested and Available to Request beside
+      // Invoiced, Uninvoiced and Unpaid). Requested sums every request of the
+      // account that holds, each once: a request names one account. Available
+      // to Request is the account's Uninvoiced less that, never below 0. It is
+      // a reading for the account as a whole: a request is still judged
+      // against its order's or contract's own figure
+      // (`invoice_request_quota`).
+      ...quota('crm_account', 'financials'),
     },
     // The account's payment plans, invoices and payments keep their tabs among
     // the account's own records, before its child accounts (hotcrm#2742; the
@@ -246,6 +435,10 @@ export const ContractAccountExtensions = [
       { list: 'crm_billing_milestone', before: 'crm_account' },
       { list: 'crm_invoice', after: 'crm_billing_milestone' },
       { list: 'crm_payment', after: 'crm_invoice' },
+      // The account's billing info (hotcrm#3052), after its payments.
+      { list: 'crm_billing_info', after: 'crm_payment' },
+      // The account's invoice requests (hotcrm#3054), after its billing info.
+      { list: 'crm_invoice_request', after: 'crm_billing_info' },
     ],
   },
 ];

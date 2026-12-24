@@ -1,8 +1,8 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
-import { O2C_ACCOUNT_FIGURE_FIELDS } from './_o2c-figures';
+import { O2C_ACCOUNT_FIGURE_FIELDS, O2C_ACCOUNT_QUOTA_OVER_UNREAD_REQUESTS } from './_o2c-figures';
 import { privateOpportunityPolicy } from './_private-opportunity';
-import { PSA_BILLING_FIELDS } from './_psa-grants';
+import { PSA_BILLED_ON_FIELDS, PSA_BILLING_FIELDS } from './_psa-grants';
 import { EXPENSE_OWN, EXPENSE_REPORT_OWN, EXPENSE_REQUEST_LINE_EDIT, EXPENSE_STANDARD_READ } from './_expense-grants';
 import { PRE_DISCOUNT_AMOUNT_FIELDS } from './_pre-discount-amount';
 
@@ -42,6 +42,8 @@ import { PRE_DISCOUNT_AMOUNT_FIELDS } from './_pre-discount-amount';
  *     reads what was sold. Every order, as every contract; the lines open with
  *     their order (`controlled_by_parent`).
  */
+const REQUESTED_OVER_UNREAD = 'Requested is the invoice requests in flight, summed; a project manager reads the total beside Invoiced and Uninvoiced, not the requests, which carry the customer\'s billing details (hotcrm#3055).';
+
 export const ProjectManagerProfile = {
   name: 'project_manager',
   label: 'Project Manager',
@@ -77,7 +79,11 @@ export const ProjectManagerProfile = {
     // contract this set reads.
     crm_billing_milestone: { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
     crm_invoice:        { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
+    // The invoice's lines per tax rate (hotcrm#3057) follow the invoice.
+    crm_invoice_line:   { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
     crm_payment:        { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
+    // The account's billing info (hotcrm#3052, `_billing-info-grants.ts`).
+    crm_billing_info:   { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
     sys_attachment:     { allowCreate: true,  allowRead: true, allowEdit: false, allowDelete: true,  viewAllRecords: false, modifyAllRecords: false },
     sys_comment:        { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  viewAllRecords: false, modifyAllRecords: false },
     sys_activity:       { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
@@ -85,12 +91,24 @@ export const ProjectManagerProfile = {
   fields: {
     // Ruling C on hotcrm#2557 names this set a reader of the account's totals.
     ...O2C_ACCOUNT_FIGURE_FIELDS,
+    // The account's Requested over invoice requests this set does not read (hotcrm#3060).
+    ...O2C_ACCOUNT_QUOTA_OVER_UNREAD_REQUESTS,
     // The project's billing block (hotcrm#2622): this set bills (Prepare
     // Billing), so its holder reads Billed and Not Yet Billed even while also
     // holding `project_member`, which hides them (the #2820 two-role rule).
     ...PSA_BILLING_FIELDS,
+    // Billed On on the time entry and the expense, the same rule (hotcrm#2941).
+    ...PSA_BILLED_ON_FIELDS,
     // A deal's line total, which this set reads as Amount already (hotcrm#2952).
     ...PRE_DISCOUNT_AMOUNT_FIELDS,
+    // The order's and the contract's Requested (hotcrm#3055) sum the invoice
+    // requests, which this set does not read: the permissions table on
+    // hotcrm#3050 gives requests to sales and finance only, and they carry the
+    // customer's tax and bank details. The manager reads the total beside
+    // Invoiced and Uninvoiced, never the requests (`os lint`
+    // `security-rollup-source-unreadable`, acknowledged here).
+    'crm_contract.requested_amount': { readable: true, rollupSourceUnreadableReason: REQUESTED_OVER_UNREAD },
+    'crm_sales_order.requested_amount': { readable: true, rollupSourceUnreadableReason: REQUESTED_OVER_UNREAD },
   },
   // ADR-0058: this set reads opportunities org-wide, so it carries the
   // private-deal row filter with it (`_private-opportunity.ts`, hotcrm#2489):

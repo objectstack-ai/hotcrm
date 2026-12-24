@@ -1,0 +1,89 @@
+// Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
+
+import { ObjectSchema, Field } from '@objectstack/spec/data';
+
+/**
+ * Invoice Line — the amount and tax an invoice carries at one tax rate
+ * (hotcrm#3057, part of #3050; the maintainer 2026-12-23: 「登记发票时带出申请的分税率明细」).
+ * One line per rate: an invoice issued at 13 % and 6 % carries two.
+ *
+ * - **Register Invoice** (`../actions/invoice_request.actions.ts`) fills
+ *   them from the request: per rate, what the request's lines ask for less
+ *   what the invoices already registered against it carry at that rate.
+ *   Finance then adjusts them to what was actually issued.
+ * - **Amount** is tax included, as on the request's lines. **Tax** is what
+ *   the invoice prints; left empty it is Amount ÷ (1 + rate) × rate, rounded
+ *   to the cent (`invoice_line_tax`, `invoice_line.hook.ts`), and finance may
+ *   type the printed figure when the tax platform rounded otherwise.
+ * - The invoice's **Amount** follows its lines' sum once it has any, and its
+ *   **Tax** is their tax summed (`invoice.object.ts`). A line that would take
+ *   a registered invoice above its request's Not Yet Registered amount is
+ *   refused (`invoice_line_cap`).
+ *
+ * Access follows the invoice (`controlled_by_parent`), and so the account.
+ */
+export const InvoiceLine = ObjectSchema.create({
+  name: 'crm_invoice_line',
+  label: 'Invoice Line',
+  pluralLabel: 'Invoice Lines',
+  icon: 'list',
+  color: 'green',
+  description: 'The amount and tax an invoice carries at one tax rate',
+
+  sharingModel: 'controlled_by_parent',
+  sharing: { controlledByParent: { writeRequiresMasterRead: true } },
+  nameField: 'tax_rate',
+  highlightFields: ['tax_rate', 'amount', 'tax'],
+
+  fieldGroups: [
+    { key: 'line', label: 'Line', icon: 'list' },
+  ],
+
+  fields: {
+    crm_invoice: Field.masterDetail('crm_invoice', {
+      label: 'Invoice',
+      group: 'line',
+      required: true,
+      storage: { notNull: true },
+      deleteBehavior: 'cascade',
+      relatedListColumns: ['tax_rate', 'amount', 'tax'],
+    }),
+
+    tax_rate: Field.percent({
+      label: 'Tax Rate %',
+      group: 'line',
+      required: true,
+      scale: 2,
+      min: 0,
+      max: 100,
+      description: 'The VAT rate of this line, for example 13, 9, 6 or 3.',
+    }),
+
+    amount: Field.currency({
+      label: 'Amount (Tax Incl.)',
+      group: 'line',
+      required: true,
+      min: 0,
+      description: 'What the invoice carries at this rate, tax included.',
+    }),
+
+    tax: Field.currency({
+      label: 'Tax',
+      group: 'line',
+      min: 0,
+      description: 'The tax printed on the invoice at this rate. Left empty, it is Amount ÷ (1 + rate) × rate, rounded to the cent.',
+    }),
+  },
+
+  indexes: [
+    { fields: ['crm_invoice'] },
+  ],
+
+  enable: {
+    trackHistory: true,
+    apiEnabled: true,
+    // `bulk`: the invoice's form saves the invoice and its lines in one
+    // `POST /api/v1/batch` (its Lines group), as the request's form does.
+    apiMethods: ['get', 'list', 'create', 'update', 'delete', 'bulk'],
+  },
+});

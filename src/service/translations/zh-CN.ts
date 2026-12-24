@@ -126,7 +126,7 @@ export const zhCN: TranslationData = {
           message: '升级工单时必须填写升级原因',
         },
         case_status_progression: {
-          message: '无效的状态流转',
+          message: '新状态已保存，但这一步不在工单的常规路径上。请确认状态是否选对。',
         },
       },
       label: '工单',

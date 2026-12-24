@@ -144,7 +144,7 @@ describe('row 9: the record opens on the panels people work from', () => {
 
   it('shows Quotes, the product lines and Open Tasks on an opportunity', () => {
     expect(fk(Quote, 'crm_opportunity').relatedList).not.toBe(false);
-    expect(fk(OpportunityLineItem, 'crm_opportunity').relatedList).toBe('primary');
+    expect(fk(OpportunityLineItem, 'crm_opportunity').relatedList).toBeUndefined();
     expect(fk(Task, 'related_to_opportunity').relatedListFilter).toEqual(OPEN_TASKS);
   });
 

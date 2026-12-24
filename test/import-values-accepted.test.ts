@@ -192,6 +192,23 @@ describe('a qualified lead imports with its need and estimate', () => {
  * Qualified / Converted tests above.
  */
 const COMPANIONS: Record<string, Record<string, Record<string, Record<string, string>>>> = {
+  // A Cancelled invoice is a voided paper one (the base row is paper): it
+  // names the reason, a void date in the issue month and every copy
+  // recovered (hotcrm#3052). A Red Reversed one, reversed before it reached
+  // the CRM, carries its red invoice and a settled confirmation form
+  // (hotcrm#3059).
+  crm_invoice_import: {
+    status: {
+      cancelled: { 'Void Reason': 'Duplicate', 'Void Date': '2026-10-01', 'All Copies Recovered': 'true' },
+      red_reversed: {
+        'Red Invoice Number': 'RED-0001',
+        'Red Reversal Date': '2026-10-05',
+        'Red Confirmation Form Number': 'RCF-0001',
+        'Form Initiated By': 'Seller',
+        'Confirmation Status': 'Not Needed',
+      },
+    },
+  },
   crm_lead_import: {
     status: {
       unqualified: { 'Disqualification Reason': 'Not a Fit' },
@@ -213,7 +230,7 @@ describe('every spelling a mapping translates is a row the object accepts', () =
     { mapping: LeadImportMapping, object: 'crm_lead', base: () => leadRow({}) },
     {
       mapping: InvoiceImportMapping, object: 'crm_invoice',
-      base: () => ({ 'ERP Reference': `IMPV-INV-${++n}`, 'Invoice Number': `IMPV-INV-${n}`, Account: 'Acme Corporation', 'Issue Date': '2026-10-01', Amount: '100' }),
+      base: () => ({ 'ERP Reference': `IMPV-INV-${++n}`, 'Invoice Number': `IMPV-INV-${n}`, Account: 'Acme Corporation', 'Issue Date': '2026-10-01', Amount: '100', 'Invoice Type': 'VAT Special Invoice', 'Invoice Medium': 'Paper' }),
     },
     {
       mapping: PaymentImportMapping, object: 'crm_payment',

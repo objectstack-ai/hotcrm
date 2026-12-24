@@ -51,8 +51,12 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       email_required: {
         message: '电子邮件为必填项',
       },
+      // At least one name part (#2684).
+      person_name_required: {
+        message: '请填写姓氏或名字，至少填一项。完整姓名填在任意一项里都可以。',
+      },
       lead_status_progression: {
-        message: '无效的线索状态流转',
+        message: '新状态已保存，但这一步不在线索的常规路径上。请确认状态是否选对。',
       },
     },
     label: '线索',
@@ -135,6 +139,7 @@ export const pipeline: Record<string, ObjectTranslationData> = {
           support: '运维支持', other: '其他',
         },
       },
+      need_type_label: { label: '需求类型（文本）' },
       estimated_amount: {
         label: '预计金额',
         help: '资格判定之前对该需求金额的估算。转化时用于预填商机金额。',
@@ -228,7 +233,7 @@ export const pipeline: Record<string, ObjectTranslationData> = {
         message: '除非商机已结束，否则预计成交日不应早于今天',
       },
       opportunity_stage_progression: {
-        message: '无效的商机阶段流转',
+        message: '新阶段已保存，但这一步不在商机的常规路径上。请确认阶段是否选对。',
       },
     },
     label: '商机',
@@ -239,7 +244,7 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       crm_account: { label: '所属客户' },
       primary_contact: { label: '主要联系人' },
       owner_id: { label: '商机负责人' },
-      amount: { label: '金额' },
+      amount: { label: '金额', help: '在此手工填写；本商机有了自己的产品行之后，为这些产品行之和。' },
       expected_revenue: { label: '预期收入' },
       stage: {
         label: '阶段',

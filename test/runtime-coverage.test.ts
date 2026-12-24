@@ -94,6 +94,10 @@ const RUNTIME_TEST_FILES = [
   // (`billing_milestone_record_payment`): the offer, the prefill, the payment
   // it records and the permission refusal, driven on the booted app.
   'o2c-record-payment.test.ts',
+  // #3056 — Request Invoice on a payment plan step
+  // (`billing_milestone_request_invoice`): the offer, the draft request and
+  // its line, and the refusals, driven on the booted app.
+  'o2c-plan-request-invoice.test.ts',
   // #592 — the activity model's own runtime file: both `crm_event` hooks, the
   // parity check that keeps the duplicated bubble body from drifting, and the
   // readonly-strip regression proof against a real engine.
@@ -151,6 +155,26 @@ const RUNTIME_TEST_FILES = [
   // hotcrm#2830 — `invoice_number_unique`, the duplicate issued invoice number
   // refused, run as finance on the booted app.
   'hooks-runtime-o2c.test.ts',
+  // hotcrm#3052 — the billing info's Default and Disabled hooks and the
+  // invoice's derived kind, run as the rep and finance on the booted app.
+  'o2c-billing-info-invoice-medium.test.ts',
+  // hotcrm#3054 — the invoice request's billing, status, account-approval
+  // and line hooks, and the billing info's refresh of the request's check,
+  // run as the rep and finance on the booted app.
+  'o2c-invoice-request.test.ts',
+  // #3055 — the invoice quota: the submit check, the hold and release, and
+  // the Quota Check refreshed by the requests and invoices that move it.
+  'o2c-invoice-quota.test.ts',
+  // #3057 — the three-level approval (`invoice_request_approval`, skipped
+  // levels, rejection and recall) and Register Invoice: the per-rate lines,
+  // the cap, and the request's status following its registered invoices.
+  'o2c-invoice-approval-register.test.ts',
+  // #3060 — who is told (the approval's notices and `invoice_registered_notice`),
+  // the account's quota, and who may enter invoices.
+  'o2c-invoice-visibility-notify.test.ts',
+  // #3059 — whole-invoice red reversal: the request, its three-level
+  // approval, Register Red Reversal and the figures that follow.
+  'o2c-invoice-red-reversal.test.ts',
   // #2316 phase 1a — Project Delivery's four hooks, run as the people who use
   // them: staffing, time costing, the timesheet's stamps, the approver gates.
   'psa-objects.test.ts',

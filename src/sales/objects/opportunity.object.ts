@@ -79,9 +79,10 @@ export const Opportunity = ObjectSchema.create({
     { key: 'basic',       label: 'Basic Information',   icon: 'dollar-sign' },
     // The deal's product lines sit under its basic information, before the
     // financials (#2720): the body table of `crm_opportunity_line_item`
-    // (`relatedList: 'primary'` on its `crm_opportunity` link), placed here
-    // by the spec's `fieldGroups[].relatedList` (objectstack#27069). This
-    // group holds no fields. Notes are in `quote.object.ts`.
+    // (its `crm_opportunity` master_detail link declares no `relatedList`),
+    // placed here by the spec's `fieldGroups[].relatedList`
+    // (objectstack#27069). This group holds no fields. Notes are in
+    // `quote.object.ts`.
     { key: 'line_items',  label: 'Opportunity Line Items', icon: 'list', relatedList: 'crm_opportunity_line_item' },
     { key: 'financials',  label: 'Financials',          icon: 'trending-up' },
     { key: 'sales_process', label: 'Sales Process',     icon: 'target' },
@@ -153,8 +154,13 @@ export const Opportunity = ObjectSchema.create({
 
 
     // Financial Information
+    // The help names Amount's one writer that ships with the app: the person.
+    // The line roll-up and the accepted quote are the revenue module's, and
+    // are said on its own field, Pre-Discount Amount, so this sentence reads
+    // true with that module disabled (hotcrm#3027, ruled A).
     amount: Field.currency({
       label: 'Amount',
+      description: 'Typed here, or, once this opportunity has product lines of its own, the sum of those lines.',
       required: true,
       storage: { notNull: true },
       min: 0,
@@ -832,7 +838,7 @@ export const Opportunity = ObjectSchema.create({
       name: 'opportunity_stage_progression',
       type: 'state_machine',
       severity: 'warning',
-      message: 'Invalid opportunity stage transition',
+      message: 'The new stage was saved, but this move is outside the usual path for a deal. Check that the stage is right.',
       field: 'stage',
       // Protocol 19 asks for an entry contract (`state-machine-no-initial-states`). Every state is listed: a
       // record (an import or an integration included) may still be created in any of them, as on 18.6.

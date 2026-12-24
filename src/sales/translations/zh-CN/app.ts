@@ -71,7 +71,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         nav_report_won_by_owner: { label: '各负责人成交商机' },
         nav_report_pipeline_coverage: { label: '季度管道覆盖率' },
         nav_report_funnel_by_owner: { label: '各负责人商机漏斗' },
-        nav_report_lead_inflow: { label: '每月线索跟进' },
+        nav_report_lead_inflow: { label: '每月已联系线索' },
         nav_report_accounts_by_industry: { label: '客户行业与类型' },
         nav_report_churn_signals: { label: '客户流失信号' },
 
@@ -97,7 +97,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         nav_contact: { label: '联系人' },
         nav_account: { label: '客户' },
         nav_my_tasks: { label: '我的任务' },
-        nav_report_lead_inflow: { label: '每月线索跟进' },
+        nav_report_lead_inflow: { label: '每月已联系线索' },
       },
     },
     crm_o2c: {
@@ -791,7 +791,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       },
     },
     lead_inflow_by_month_source: {
-      label: '每月线索跟进',
+      label: '每月已联系线索',
       description: '每月已联系线索的数量，按获客渠道细分',
     },
     opportunities_by_stage: {

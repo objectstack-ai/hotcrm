@@ -21,7 +21,7 @@ export const en: TranslationData = {
     // `objectExtensions` (hotcrm#2952).
     crm_opportunity: {
       fields: {
-        pre_discount_amount: { label: 'Pre-Discount Amount', help: 'The sum of this opportunity\'s product line totals, before the discount its quote takes off the whole.' },
+        pre_discount_amount: { label: 'Pre-Discount Amount', help: 'The sum of this opportunity\'s product line totals, before the discount its quote takes off the whole. A quote\'s line items and Subtotal stay on the quote: they are not copied back to this opportunity. Accepting a quote sets Amount to the quote\'s Subtotal less its Discount Amount. To accept a quote whose Subtotal is 100,000 or more, first raise Amount to that Subtotal, if it is lower, and save this opportunity: that save sends it for Large Deal Approval.' },
       },
     },
     crm_product: {
@@ -172,7 +172,7 @@ export const en: TranslationData = {
         accept_quote: {
           label: 'Accept',
           confirmText:
-            'Accepting needs the customer\'s signed copy: upload it to Signed Copy on this quote first, or Accept is refused. Accept this quote? It is frozen, its opportunity is closed as won and an order is created; if the sale needs a contract, draft it from the order. Where an administrator has switched on automatic contract drafting, a contract is drafted as well.',
+            'Accept this quote? It cannot be undone: its opportunity is closed as won and an order is created. Upload the customer\'s signed copy to Signed Copy first. On a large deal, the Large Deal Approval must have approved the opportunity for at least this quote\'s subtotal (Approval Status: Approved). Another approval still pending or rejected on the opportunity also blocks Accept.',
           successMessage: 'Quote {{ record.name }} accepted. Its order has been created: find it under Orders on this quote.',
         },
         reject_quote: { label: 'Reject', successMessage: 'Quote {{ record.name }} rejected. Revise it to make a new offer.' },

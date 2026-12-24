@@ -64,7 +64,7 @@ is owned by whoever ran the import, and the leads can be reassigned afterwards
 
 A lead usually moves forward through these statuses. The arrows are the moves
 the app treats as normal; a move off them (say, a qualified lead set back to
-New) still saves, and the app only logs a warning. **Converted** is the one
+New) still saves, and the save comes back with a warning. **Converted** is the one
 status nobody sets by hand — only **Convert** sets it.
 
 ```metadata
@@ -101,6 +101,17 @@ email address and the same full name are the same person, however the name was
 split between the two fields — last name 欧阳 and first name 娜娜 is the same
 name as last name 欧 and first name 阳娜娜, so conversion does not ask you to
 confirm joining them.
+
+First Name and Last Name are both optional, but one of them is required, on a
+lead and on a contact. Either one can hold the whole name: last name 张伟
+alone, or first name 张伟 alone, reads **张伟**. A record with both empty is
+not saved.
+
+A lead's full name is saved with the lead, as a contact's is, and a lead
+list can be sorted by **Full Name**. The sort follows character codes, not
+pinyin: names in Chinese, Japanese or Korean script come after Latin names. A
+search for the whole name as it reads, such as **张伟** or *Mira Costa*, finds
+the lead.
 
 ## Converting a qualified lead
 

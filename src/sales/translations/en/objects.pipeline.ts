@@ -98,6 +98,7 @@ export const pipeline: Record<string, ObjectTranslationData> = {
           support: 'Support & Maintenance', other: 'Other',
         },
       },
+      need_type_label: { label: 'Need Type (Text)' },
       estimated_amount: {
         label: 'Estimated Amount',
         help: 'Estimated value of this demand, before qualification. Prefills the deal amount at conversion.',
@@ -182,7 +183,7 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       crm_account: { label: 'Account' },
       primary_contact: { label: 'Primary Contact' },
       owner_id: { label: 'Opportunity Owner' },
-      amount: { label: 'Amount' },
+      amount: { label: 'Amount', help: 'Typed here, or, once this opportunity has product lines of its own, the sum of those lines.' },
       expected_revenue: { label: 'Expected Revenue' },
       stage: {
         label: 'Stage',

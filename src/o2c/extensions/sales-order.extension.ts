@@ -2,7 +2,7 @@
 
 import { Field, type ObjectExtension } from '@objectstack/spec/data';
 import { F, P } from '@objectstack/spec';
-import { leftOver, outstanding, planned, receivables } from './contract-account.extension';
+import { invoicedFloor, leftOver, outstanding, planned, quota, receivables } from './contract-account.extension';
 
 /**
  * The order's Order to Cash figures (REQ-0010 rule 5, hotcrm#2560): what is
@@ -18,10 +18,13 @@ import { leftOver, outstanding, planned, receivables } from './contract-account.
  * order through their optional `crm_sales_order` lookup. *Invoiced* counts
  * issued invoices only. *Unpaid* and *Uninvoiced* (the 2026-11-26 ruling,
  * hotcrm#2806) are the order's Total Price less Received, and less Invoiced,
- * never below 0, stored so the account can total them. A cancelled order owes
- * nothing and reads 0 in both (hotcrm#2829, ruled A on 2026-12-01): cancel is
- * final, and `../flows/sales-order-cancelled-plan-trim.flow.ts` takes its plan
- * off the books in the same move. The status write recomputes both.
+ * stored so the account can total them, and below 0 when the order was paid,
+ * or invoiced, above its total (hotcrm#3053), with *Over-received* and
+ * *Over-invoiced* beside them saying by how much. A cancelled order owes
+ * nothing and reads 0 in both (hotcrm#2829, ruled A on 2026-12-01), whatever
+ * was received or invoiced on it: cancel is final, and
+ * `../flows/sales-order-cancelled-plan-trim.flow.ts` takes its plan off the
+ * books in the same move. The status write recomputes both.
  *
  * *Payment Plan Differs* is the notice the ruling asks for when the order's
  * amount changes and the plan is not updated by itself
@@ -52,8 +55,11 @@ import { leftOver, outstanding, planned, receivables } from './contract-account.
  * Confirming may not take the order's total below what it has already
  * invoiced or received (hotcrm#2827). Since hotcrm#2826 an order's amount
  * changes only while it is Draft, so a lowered total reaches Confirmed only
- * through this move; let through, Unpaid or Uninvoiced would sit at 0 over a
- * real overpayment and the payment plan would no longer add up.
+ * through this move; let through, the payment plan would no longer add up.
+ * The invoice side is `INVOICED_FLOOR` (`./contract-account.extension.ts`):
+ * the issued invoices and the invoice requests in flight (Requested,
+ * hotcrm#3055; the maintainer 2026-12-23: 「已开票 + 申请中」), and the message
+ * names both.
  *
  * A transition gate (AGENTS.md rule 7): only the status move Draft →
  * Confirmed is judged, a first confirm included — a payment or an invoice can
@@ -71,26 +77,25 @@ import { leftOver, outstanding, planned, receivables } from './contract-account.
  * neither the figures nor the rule.
  *
  * Two rules, so the refusal says which figure is above the total. Each is
- * `cross_field` on Total Price, the field to change. The messages are fixed
- * text: 18.6.0 interpolates no record values into a rule's message, so they
- * name the fields the order's page shows beside each other, not the amounts.
+ * `cross_field` on Total Price, the field to change. The messages name the
+ * amounts (hotcrm#3053) through rule-message holes over the judged record
+ * (`@objectstack/spec` 19.0.0, `VALIDATION_RULE_MESSAGE_TEMPLATE_ROOTS`):
+ * `number:2`, not `currency`, which needs a tenant default currency the
+ * write may not carry and would then render the amount empty.
  */
-/**
- * The order's base for Unpaid and Uninvoiced: its Total Price, or 0 once it is
- * cancelled (hotcrm#2829). A CEL number expression `leftOver` takes as is.
- */
-const ORDER_BASE =
-  '(has(record.status) && record.status == "cancelled" ? 0.0 : (has(record.total_price) && record.total_price != null ? double(record.total_price) : 0.0))';
-
-const confirmedBelow = (figure: 'invoiced_amount' | 'received_amount') => ({
+/** `floor` is a CEL number over the record: Received, or `invoicedFloor()`. */
+const confirmedBelow = (floor: string) => ({
   // Built from parts, so spelled as the expression object `P` compiles to
   // (`P` would quote an interpolated string as a CEL string literal).
   dialect: 'cel' as const,
   source: `previous != null && has(previous.status) && previous.status == "draft"
     && has(record.status) && record.status == "confirmed"
-    && has(record.${figure}) && record.${figure} != null
-    && double(record.${figure}) > (has(record.total_price) && record.total_price != null ? double(record.total_price) : 0.0)`,
+    && (${floor}) > (has(record.total_price) && record.total_price != null ? double(record.total_price) : 0.0)`,
 });
+const RECEIVED = '(has(record.received_amount) && record.received_amount != null ? double(record.received_amount) : 0.0)';
+/** Read as 0 on a cancelled order (hotcrm#2829). */
+const CANCELLED = 'has(record.status) && record.status == "cancelled"';
+const TOTAL = '(has(record.total_price) && record.total_price != null ? double(record.total_price) : 0.0)';
 
 export const SalesOrderExtensions = [
   {
@@ -102,6 +107,8 @@ export const SalesOrderExtensions = [
       { list: 'crm_billing_milestone', after: 'crm_contract' },
       { list: 'crm_invoice', after: 'crm_billing_milestone' },
       { list: 'crm_payment', after: 'crm_invoice' },
+      // The order's invoice requests (hotcrm#3054), after its payments.
+      { list: 'crm_invoice_request', after: 'crm_payment' },
     ],
     validations: [
       {
@@ -111,18 +118,18 @@ export const SalesOrderExtensions = [
         events: ['update'],
         fields: ['total_price', 'received_amount'],
         message:
-          "This order's Total Price is below what was already received (Received). Deal with the overpayment or the invoices first, then confirm.",
-        condition: confirmedBelow('received_amount'),
+          "This order's Total Price ({{ record.total_price | number:2 }}) is below what was already received ({{ record.received_amount | number:2 }}). Deal with the overpayment first, or set a total of at least that, then confirm.",
+        condition: confirmedBelow(RECEIVED),
       },
       {
         name: 'reconfirm_total_below_invoiced',
         type: 'cross_field',
         severity: 'error',
         events: ['update'],
-        fields: ['total_price', 'invoiced_amount'],
+        fields: ['total_price', 'invoiced_amount', 'requested_amount'],
         message:
-          "This order's Total Price is below what was already invoiced (Invoiced). Cancel or correct the invoices first, then confirm.",
-        condition: confirmedBelow('invoiced_amount'),
+          "This order's Total Price ({{ record.total_price | number:2 }}) is below what was already invoiced ({{ record.invoiced_amount | number:2 }}) plus what its invoice requests in flight hold ({{ record.requested_amount | number:2 }}). Cancel or correct the invoices or the requests first, or set a total of at least the two together, then confirm.",
+        condition: confirmedBelow(invoicedFloor()),
       },
     ] satisfies ObjectExtension['validations'],
     fields: (() => {
@@ -130,9 +137,11 @@ export const SalesOrderExtensions = [
         ...planned('crm_sales_order', 'pricing'),
         ...receivables('crm_sales_order', 'pricing'),
         ...outstanding('pricing', {
-          unpaid: leftOver(ORDER_BASE, 'received_amount'),
-          uninvoiced: leftOver(ORDER_BASE, 'invoiced_amount'),
-        }, 'The Total Price (0 on a cancelled order)'),
+          unpaid: leftOver(TOTAL, 'received_amount', CANCELLED),
+          uninvoiced: leftOver(TOTAL, 'invoiced_amount', CANCELLED),
+        }, 'The Total Price', ' A cancelled order reads 0.'),
+        // Requested and Available to Request (hotcrm#3055).
+        ...quota('crm_sales_order', 'pricing'),
         plan_differs: Field.formula({
           label: 'Payment Plan Differs',
           group: 'pricing',

@@ -25,8 +25,8 @@ const invoiceRowStamp: Hook = createO2cRowStamp('crm_invoice', 'invoice_row_stam
  *     against payments), and kept current on the rows entered before.
  *     `paid_amount` is a summary the engine recomputes by an UPDATE of this
  *     invoice when a payment is written, so that update passes through here
- *     too and both figures follow the payment. A cancelled invoice is open
- *     for nothing and overpaid by nothing.
+ *     too and both figures follow the payment. A cancelled or a red-reversed
+ *     invoice is open for nothing and overpaid by nothing.
  */
 const invoiceFigures: Hook = {
   name: 'invoice_figures',
@@ -77,9 +77,11 @@ const invoiceFigures: Hook = {
     // Open and Overpaid — only when a figure they read is part of this write.
     // Payments above the amount are allowed (#2513): the invoice is then fully
     // paid, Open floors at 0 and the excess is Overpaid, so no receivable that
-    // sums Open goes negative. A cancelled invoice leaves every figure.
+    // sums Open goes negative. A cancelled or a red-reversed invoice leaves
+    // every figure (hotcrm#3059).
     if ('amount' in input || 'paid_amount' in input || 'status' in input || ctx.event === 'beforeInsert') {
-      const diff = pick('status') === 'cancelled' ? 0 : Math.round((num(pick('amount')) - num(pick('paid_amount'))) * 100) / 100;
+      const gone = pick('status') === 'cancelled' || pick('status') === 'red_reversed';
+      const diff = gone ? 0 : Math.round((num(pick('amount')) - num(pick('paid_amount'))) * 100) / 100;
       input.open_amount = diff > 0 ? diff : 0;
       input.overpaid_amount = diff < 0 ? -diff : 0;
     }
@@ -173,13 +175,16 @@ const invoicePlanStepGuard: Hook = {
  * with the same number on the same account answered 201 at REST and at the
  * import, and the account's Invoiced counted both.
  *
- * Refused: a write that leaves an `issued` invoice holding the number of
- * another `issued` invoice of the same account (409 `DUPLICATE_VALUE`, naming
+ * Refused: a write that leaves a live invoice holding the number of another
+ * live invoice of the same account (409 `DUPLICATE_VALUE`, naming
  * the number and the account, declared in `refusals` so a zh-CN, ja-JP or
  * es-ES caller reads it in their language). Allowed: the number of a
  * `cancelled` invoice, which is how a number is issued again after a
  * cancellation or a full credit at the source; and the same number on
- * another account.
+ * another account. Live is Issued and Red Reversal In Progress, which still
+ * counts as invoiced (hotcrm#3059, maintainer 2026-12-23: 「发票号唯一校验同样视
+ * 红冲中为有效」); a Red Reversed invoice's number is not live, as a cancelled
+ * one's is not.
  *
  * A hook, not an index: "issued rows only" is a partial unique index, which
  * the spec retired at protocol 17, and a plain unique index would refuse the
@@ -199,7 +204,7 @@ const invoiceNumberUnique: Hook = {
   object: 'crm_invoice',
   events: ['beforeInsert', 'beforeUpdate'],
   priority: 95,
-  description: 'Refuse a second issued invoice with the same Invoice Number on the same account, naming both; a cancelled invoice\'s number may be issued again.',
+  description: 'Refuse a second live invoice (Issued, or Red Reversal In Progress) with the same Invoice Number on the same account, naming both; a cancelled or red-reversed invoice\'s number may be issued again.',
   refusals: {
     DUPLICATE_VALUE: {
       message: 'Invoice {{ number }} is already issued to {{ account }}. Open that invoice, or cancel it before issuing its number again.',
@@ -228,13 +233,14 @@ const invoiceNumberUnique: Hook = {
     }
     const pick = (key: string): unknown => (key in input ? input[key] : previous[key]);
     // An insert that names no status takes the field's default, Issued.
-    const status = pick('status') ?? 'issued';
+    const status = String(pick('status') ?? 'issued');
+    const LIVE = ['issued', 'red_reversal_in_progress'];
     const number = text(pick('invoice_number'));
     const accountId = refId(pick('crm_account'));
-    if (status !== 'issued' || !number || !accountId) return;
+    if (!LIVE.includes(status) || !number || !accountId) return;
     const selfId = refId(previous.id ?? input.id);
     const twins = (await api.object('crm_invoice').find({
-      where: { crm_account: accountId, invoice_number: number, status: 'issued' },
+      where: { crm_account: accountId, invoice_number: number, status: { $in: LIVE } },
       fields: ['id'],
       top: 2,
     })).filter((row) => refId(row.id) !== selfId);
@@ -252,4 +258,314 @@ const invoiceNumberUnique: Hook = {
   },
 };
 
-export default [invoiceRowStamp, invoicePlanStepGuard, invoiceNumberUnique, invoiceFigures];
+/**
+ * Red reversal moves an invoice through two statuses of its own (hotcrm#3059,
+ * part of #3050): **Red Reversal In Progress** while its red reversal request
+ * is in approval or approved, and **Red Reversed** once finance registers the
+ * red invoice. Neither is a person's to set on the invoice:
+ *
+ *   - **In Progress, and back to Issued**, follow the request
+ *     (`invoice_reversal_invoice_sync`, `invoice_reversal.hook.ts`): Request
+ *     Red Reversal makes one, its approval decides it.
+ *   - **Red Reversed** is Register Red Reversal's (finance, on an approved
+ *     request; `../actions/invoice.actions.ts`), and it stays: no status
+ *     follows it.
+ *   - **An invoice In Progress is not cancelled** or set back by hand: its
+ *     request is decided first. A paper invoice is voided only while Issued.
+ *
+ * A system write (the request's hook, the action's script, a seed) is not
+ * judged here; an administrator (`platform_admin`, `org_owner`, `org_admin`)
+ * may take any move, to repair an invoice. A new invoice may be entered or
+ * imported already Red Reversed: one reversed at the source before it came
+ * to the CRM. It may not start In Progress, which needs a request.
+ */
+const invoiceRedReversalGuard: Hook = {
+  name: 'invoice_red_reversal_guard',
+  object: 'crm_invoice',
+  events: ['beforeInsert', 'beforeUpdate'],
+  priority: 40,
+  description: 'Keep Red Reversal In Progress and Red Reversed to the red reversal request and Register Red Reversal: a person neither sets them nor moves an invoice out of them.',
+  refusals: {
+    FORBIDDEN: {
+      message: 'An invoice is red-reversed with Request Red Reversal, which goes through approval; its status follows the request.',
+      status: 403,
+      reasons: {
+        register_reversal: { message: 'A red reversal is registered by finance with Register Red Reversal, once its request is approved.' },
+        in_progress: { message: 'A red reversal of this invoice is in progress. It cannot be cancelled or set back until its request is decided.' },
+        reversed: { message: 'This invoice is red-reversed. Its status does not change any more.' },
+      },
+    },
+  },
+  handler: async (ctx: HookContext) => {
+    // The refusal envelope (#1075). Mirrored from `src/sales/objects/_refusal.ts` because a
+    // lowered body has no module scope and `extractHookBody` THROWS on an
+    // import; `test/refusal-envelope.test.ts` pins every copy against it.
+    function refuse(
+      message: string,
+      code: string,
+      status: number,
+      userMessage: string = message,
+    ): Error {
+      const err = new Error(message) as Error & {
+        code: string;
+        status: number;
+        userMessage: string;
+      };
+      err.code = code;
+      err.status = status;
+      err.userMessage = userMessage;
+      return err;
+    }
+    const { input } = ctx;
+    if (!input || !('status' in input)) return;
+    const userId = ctx.user?.id ? String(ctx.user.id) : '';
+    if (userId === '' || ctx.session?.isSystem) return;
+    const positions = (ctx.session?.positions ?? []) as string[];
+    const ADMIN_IDENTITIES = ['platform_admin', 'org_owner', 'org_admin'];
+    if (positions.some((p) => ADMIN_IDENTITIES.includes(p))) return;
+    const previous = (ctx.previous ?? {}) as Record<string, unknown>;
+    const next = String(input.status ?? '');
+    const prior = ctx.event === 'beforeInsert' ? '' : String(previous.status ?? 'issued');
+    if (next === prior) return;
+    if (prior === 'red_reversed') {
+      throw Object.assign(refuse('This invoice is red-reversed. Its status does not change any more.', 'FORBIDDEN', 403), { reason: 'reversed' });
+    }
+    if (prior === 'red_reversal_in_progress') {
+      throw Object.assign(refuse('A red reversal of this invoice is in progress. It cannot be cancelled or set back until its request is decided.', 'FORBIDDEN', 403), { reason: 'in_progress' });
+    }
+    if (next === 'red_reversal_in_progress') {
+      throw refuse('An invoice is red-reversed with Request Red Reversal, which goes through approval; its status follows the request.', 'FORBIDDEN', 403);
+    }
+    if (next === 'red_reversed' && ctx.event === 'beforeUpdate') {
+      throw Object.assign(refuse('A red reversal is registered by finance with Register Red Reversal, once its request is approved.', 'FORBIDDEN', 403), { reason: 'register_reversal' });
+    }
+  },
+};
+
+/**
+ * Invoice Kind — the official combined name of the type and the medium
+ * (hotcrm#3052, SAT announcement 2024 No. 11), e.g. 「电子发票（增值税专用发票）」
+ * or 「增值税专用发票（纸质）」, written on every save that sets either. An
+ * invoice with no medium counts as paper (maintainer, 2026-12-23); one with no
+ * type has no kind. The labels are the select's options, so each locale reads
+ * its own (`../translations/`).
+ */
+const invoiceKind: Hook = {
+  name: 'invoice_kind',
+  object: 'crm_invoice',
+  events: ['beforeInsert', 'beforeUpdate'],
+  priority: 110,
+  description: 'Derive Invoice Kind, the official combined name, from Invoice Type and Invoice Medium (no medium counts as paper).',
+  handler: async (ctx: HookContext) => {
+    const { input } = ctx;
+    if (!input) return;
+    if (ctx.event === 'beforeUpdate' && !('invoice_type' in input) && !('invoice_medium' in input)) return;
+    const previous = (ctx.previous ?? {}) as Record<string, unknown>;
+    const pick = (key: string): unknown => (key in input ? input[key] : previous[key]);
+    const type = pick('invoice_type');
+    const medium = pick('invoice_medium') === 'e_invoice' ? 'e' : 'paper';
+    input.invoice_kind = type === 'vat_special' || type === 'vat_ordinary' ? `${medium}_${type}` : null;
+  },
+};
+
+/**
+ * An invoice issued, cancelled, changed or deleted moves its order's and its
+ * contract's Uninvoiced, and so their Available to Request (hotcrm#3055): it
+ * refreshes Available to Request and the Quota Check on the invoice requests
+ * In Approval on that order or contract — it writes their check empty, and
+ * `invoice_request_quota` (`invoice_request.hook.ts`) decides the value. How
+ * finance sees that an invoice registered directly took part of what a
+ * request in approval asks for (the maintainer 2026-12-23: no automatic
+ * rejection; the page marks it).
+ *
+ * Only a write that can move Uninvoiced: an insert or a delete, or an update
+ * that changes the status, the amount, the order or the contract. `async`, so
+ * it runs once the invoice's write, and the summary recompute that moves the
+ * deal's Invoiced and Uninvoiced, are done; `runAs: 'system'` (the requests
+ * are not all the writer's), pinned to the invoice's organization (AGENTS.md
+ * rule 10).
+ */
+const invoiceQuotaRefresh: Hook = {
+  name: 'invoice_quota_refresh',
+  object: 'crm_invoice',
+  events: ['afterInsert', 'afterUpdate', 'afterDelete'],
+  priority: 400,
+  runAs: 'system',
+  async: true,
+  onError: 'log',
+  description: "Refresh the Quota Check on the invoice requests In Approval on the invoice's order or contract when the invoice moves their Uninvoiced.",
+  handler: async (ctx: HookContext) => {
+    function refId(value: unknown): string {
+      if (typeof value === 'string') return value;
+      if (value && typeof value === 'object' && typeof (value as Record<string, unknown>).id === 'string') {
+        return String((value as Record<string, unknown>).id);
+      }
+      return '';
+    }
+    const api = ctx.api as HookApi | undefined;
+    if (!api) return;
+    const previous = (ctx.previous ?? {}) as Record<string, unknown>;
+    const row = (ctx.event === 'afterDelete' ? {} : (ctx.result ?? {})) as Record<string, unknown>;
+    if (ctx.event === 'afterUpdate') {
+      const moved = ['status', 'amount', 'crm_sales_order', 'crm_contract'].some((k) => {
+        const a = previous[k];
+        const b = row[k];
+        return (typeof a === 'object' || typeof b === 'object') ? refId(a) !== refId(b) : a !== b;
+      });
+      if (!moved) return;
+    }
+    const org = row.organization_id ?? previous.organization_id;
+    const inOrg = typeof org === 'string' && org ? { organization_id: org } : {};
+    const targets: Array<[string, string]> = [];
+    for (const field of ['crm_sales_order', 'crm_contract']) {
+      for (const id of [refId(previous[field]), refId(row[field])]) {
+        if (id && !targets.some(([f, v]) => f === field && v === id)) targets.push([field, id]);
+      }
+    }
+    const done: string[] = [];
+    for (const [field, id] of targets) {
+      const open = await api.object('crm_invoice_request').find({
+        where: { [field]: id, status: 'in_approval', ...inOrg },
+        fields: ['id'],
+        top: 500,
+      });
+      for (const r of open) {
+        const rid = refId(r.id);
+        if (!rid || done.includes(rid)) continue;
+        done.push(rid);
+        await api.object('crm_invoice_request').update({ id: rid, quota_check: null }, { where: { id: rid } });
+      }
+    }
+  },
+};
+
+/**
+ * Registering an invoice against an invoice request (hotcrm#3057, part of
+ * #3050), and an invoice's Amount once it has lines:
+ *
+ *   - **Lines.** An invoice with lines carries their sum as its Amount: the
+ *     lines' summary recompute is an update of this invoice, and the Amount
+ *     follows it here. One with no lines keeps the Amount typed or imported.
+ *   - **The request's own invoice.** An invoice that names a request takes
+ *     the request's account, order and contract, on every save that names
+ *     it, so it counts where the request holds (the order's, the contract's
+ *     and the account's Invoiced). A new invoice, or one moved onto another
+ *     request, is taken only by a request To Invoice or Partly Invoiced.
+ *   - **The cap.** An issued invoice is at most what its request has not
+ *     registered yet, its own registered amount given back (#3050:
+ *     「单次登记金额不超过申请未登记金额」). The same bound on a line is
+ *     `invoice_line_cap` (`invoice_line.hook.ts`). A cancelled invoice is not
+ *     bounded and counts nowhere.
+ *
+ * The request's Registered sums its issued invoices, and its status follows
+ * (`invoice_request_registration`, `invoice_request.hook.ts`).
+ *
+ * Priority 45, before `invoice_row_stamp` (50), which then holds the stamped
+ * order and contract to the account as on any invoice. `runAs: 'system'`:
+ * the request is read whoever writes; the read pins the invoice's
+ * organization (AGENTS.md rule 10).
+ */
+const invoiceRequestRegister: Hook = {
+  name: 'invoice_request_register',
+  object: 'crm_invoice',
+  events: ['beforeInsert', 'beforeUpdate'],
+  priority: 45,
+  runAs: 'system',
+  description: "Carry the lines' sum as the Amount; stamp a registered invoice's account, order and contract from its invoice request; take a new invoice only on a request To Invoice or Partly Invoiced, and at most its Not Yet Registered amount.",
+  refusals: {
+    VALIDATION_FAILED: {
+      message: 'An invoice is registered only against an invoice request that is To Invoice or Partly Invoiced.',
+      status: 400,
+      params: ['amount', 'unregistered'],
+      reasons: {
+        over_request: { message: "This invoice's Amount ({{amount}}) is above what its invoice request has not registered yet ({{unregistered}}). Lower it to at most that." },
+      },
+    },
+  },
+  handler: async (ctx: HookContext) => {
+    // The refusal envelope (#1075). Mirrored from `src/sales/objects/_refusal.ts` because a
+    // lowered body has no module scope and `extractHookBody` THROWS on an
+    // import; `test/refusal-envelope.test.ts` pins every copy against it.
+    function refuse(
+      message: string,
+      code: string,
+      status: number,
+      userMessage: string = message,
+    ): Error {
+      const err = new Error(message) as Error & {
+        code: string;
+        status: number;
+        userMessage: string;
+      };
+      err.code = code;
+      err.status = status;
+      err.userMessage = userMessage;
+      return err;
+    }
+    function refId(value: unknown): string {
+      if (typeof value === 'string') return value;
+      if (value && typeof value === 'object' && typeof (value as Record<string, unknown>).id === 'string') {
+        return String((value as Record<string, unknown>).id);
+      }
+      return '';
+    }
+    const { input } = ctx;
+    const api = ctx.api as HookApi | undefined;
+    if (!input || !api) return;
+    const previous = (ctx.previous ?? {}) as Record<string, unknown>;
+    const num = (v: unknown): number => {
+      const n = typeof v === 'number' ? v : Number(v ?? 0);
+      return Number.isFinite(n) ? n : 0;
+    };
+    const cents = (n: number): number => Math.round(n * 100) / 100;
+    // The lines moved: the Amount follows their sum.
+    if (ctx.event === 'beforeUpdate' && 'lines_amount' in input && num(input.lines_amount) !== num(previous.lines_amount)) {
+      input.amount = cents(num(input.lines_amount));
+    }
+    const pick = (key: string): unknown => (key in input ? input[key] : previous[key]);
+    const requestId = refId(pick('crm_invoice_request'));
+    if (!requestId) return;
+    const inserting = ctx.event === 'beforeInsert';
+    const moved = inserting || ('crm_invoice_request' in input && refId(input.crm_invoice_request) !== refId(previous.crm_invoice_request));
+    const status = String(pick('status') ?? 'issued');
+    const judged = moved || ('amount' in input && num(input.amount) !== num(previous.amount))
+      || ('status' in input && input.status !== previous.status);
+    const org = pick('organization_id');
+    const inOrg = typeof org === 'string' && org ? { organization_id: org } : {};
+    const request = await api.object('crm_invoice_request').findOne({
+      where: { id: requestId, ...inOrg },
+      fields: ['id', 'status', 'total_amount', 'registered_amount', 'crm_account', 'crm_sales_order', 'crm_contract'],
+    });
+    if (!request) return;
+    if (moved && request.status !== 'to_invoice' && request.status !== 'partly_invoiced') {
+      throw refuse(
+        'An invoice is registered only against an invoice request that is To Invoice or Partly Invoiced.',
+        'VALIDATION_FAILED',
+        400,
+      );
+    }
+    // The request's deal, exactly: its order and contract, or none.
+    if (moved || 'crm_account' in input || 'crm_sales_order' in input || 'crm_contract' in input) {
+      input.crm_account = refId(request.crm_account) || input.crm_account;
+      input.crm_sales_order = refId(request.crm_sales_order) || null;
+      input.crm_contract = refId(request.crm_contract) || null;
+    }
+    if (!judged || status !== 'issued') return;
+    // What this invoice already counts in the request's Registered: issued,
+    // or under red reversal (hotcrm#3059), so a reversal rejected back to
+    // Issued is judged against its own amount, not refused by it.
+    const REGISTERED = ['issued', 'red_reversal_in_progress', 'red_reversed'];
+    const own = REGISTERED.includes(String(previous.status ?? '')) && refId(previous.crm_invoice_request) === requestId ? num(previous.amount) : 0;
+    const unregistered = cents(num(request.total_amount) - num(request.registered_amount) + own);
+    const amount = cents(num(pick('amount')));
+    if (amount <= unregistered) return;
+    const fmt = (n: number): string => n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    throw Object.assign(refuse(
+      `This invoice's Amount (${fmt(amount)}) is above what its invoice request has not registered yet (${fmt(unregistered)}). Lower it to at most that.`,
+      'VALIDATION_FAILED',
+      400,
+    ), { reason: 'over_request', params: { amount: fmt(amount), unregistered: fmt(unregistered) } });
+  },
+};
+
+export default [invoiceRedReversalGuard, invoiceRequestRegister, invoiceRowStamp, invoicePlanStepGuard, invoiceNumberUnique, invoiceFigures, invoiceKind, invoiceQuotaRefresh];
