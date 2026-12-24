@@ -79,6 +79,22 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
     },
   },
   // The contract's form, an order contract's value and Change (#2804).
+  // Contract approval (hotcrm#3086).
+  contract_approval_status: {
+    refusals: {
+      FORBIDDEN: {
+        message: '契約のステータスは手動では設定できません。「承認申請」「下書きに戻す」「解約」で進め、承認が判断し、署名済みコピーのアップロードで有効になります。',
+        reasons: {
+          insert: { message: '新しい契約は下書きから始まります。準備ができたら承認に送ってください。' },
+          approval: { message: '契約が署名待ちになるのは、承認が承認されたときだけです。承認に送ってください。' },
+          activate: { message: '契約は、承認が承認されて署名待ちになった後、署名済みコピーをアップロードすると有効になります。' },
+          reason_field: { message: 'ステータスを手動で設定できるのは管理者だけで、「ステータス設定」で理由を添えて行います。' },
+        },
+      },
+      VALIDATION_FAILED: { message: 'ステータスを手動で設定する理由を入力してください。' },
+      RECORD_LOCKED: { message: 'この契約は承認済みで署名を待っているため、条件はロックされています。変更するには下書きに戻し、もう一度承認に送ってください。' },
+    },
+  },
   contract_form_and_change: {
     refusals: {
       FORBIDDEN: {

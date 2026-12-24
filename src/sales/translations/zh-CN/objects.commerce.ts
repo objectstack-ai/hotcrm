@@ -24,11 +24,14 @@ export const commerce: Record<string, ObjectTranslationData> = {
       end_after_start: {
         message: '结束日期必须晚于开始日期',
       },
+      in_approval_needs_billing_frequency: {
+        message: '提交合同审批前，请先选择计费周期。',
+      },
       activated_needs_billing_frequency: {
         message: '合同激活时必须有计费周期。请先选择计费周期，再把状态改为已激活。',
       },
       contract_status_progression: {
-        message: '不允许这样更改状态。合同按 草稿 → 内部复核 → 已激活 → 已过期 推进；内部复核可以退回草稿，草稿、内部复核或已激活的合同可以改为已终止。已过期和已终止是最终状态：续约是一份新合同。',
+        message: '不允许这样更改状态。合同按 草稿 → 审批中 → 待签署 → 已激活 → 已过期 推进；审批中和待签署可以退回草稿，已过期之前的任何状态都可以改为已终止。已过期和已终止是最终状态：续约是一份新合同。',
       },
     },
     label: '合同',
@@ -41,10 +44,13 @@ export const commerce: Record<string, ObjectTranslationData> = {
       status: {
         label: '状态',
         options: {
-          draft: '草稿', in_approval: '内部复核', activated: '已激活',
+          draft: '草稿', in_approval: '审批中', pending_signature: '待签署', activated: '已激活',
           expired: '已过期', terminated: '已终止',
         },
       },
+      submitted_by: { label: '提交人' },
+      approval_amount: { label: '审批金额', help: '审批据以决定的金额：订单合同取订单金额，其他合同取合同金额。提交审批时写入。' },
+      status_change_reason: { label: '状态变更原因', help: '管理员最近一次手工设置状态的原因。由“设置状态”写入。' },
       start_date: { label: '开始日期' },
       end_date: { label: '结束日期' },
       contract_value: { label: '合同金额' },
@@ -103,6 +109,11 @@ export const commerce: Record<string, ObjectTranslationData> = {
       // Change (#2804): one action per kind of contract.
       change_contract: { label: '变更', description: '变更这份已激活合同的金额、结束日期或付款条款。留空的项保持不变。', successMessage: '合同 {{ record.name }} 已变更。' },
       change_order_contract: { label: '变更', description: '变更这份已激活订单合同的结束日期或付款条款，或取订单的当前金额。留空的项保持不变。', successMessage: '合同 {{ record.name }} 已变更。' },
+      // The status buttons and Set Status (hotcrm#3086).
+      submit_contract_approval: { label: '提交审批', successMessage: '合同 {{ record.name }} 已提交审批。' },
+      contract_back_to_draft: { label: '退回草稿', confirmText: '把这份合同退回草稿？退回后可以再修改条款，签署前必须重新审批。', successMessage: '合同 {{ record.name }} 已退回草稿。' },
+      terminate_contract: { label: '终止', confirmText: '终止这份合同？已终止是最终状态：续约是一份新合同。', successMessage: '合同 {{ record.name }} 已终止。' },
+      set_contract_status: { label: '设置状态', description: '仅限管理员：手工设置状态并填写原因。用于导入历史合同和修正数据；每次使用都会记录。', successMessage: '合同 {{ record.name }} 的状态已设置。' },
     },
     _views: {
       all_contracts: { label: '全部合同' },

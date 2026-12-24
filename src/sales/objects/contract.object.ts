@@ -35,7 +35,9 @@ export const Contract = ObjectSchema.create({
   // The record header draws one button (#2720 item 3): Print Contract, the copy
   // that goes out for signature. Every other action of the contract is in the
   // header's ⋯ menu.
-  actionLayout: { record: { pinned: ['print_contract'] } },
+  // Submit for Approval joins it on a draft (hotcrm#3086): the step the
+  // contract moves on by, drawn only while it is a draft.
+  actionLayout: { record: { pinned: ['submit_contract_approval', 'print_contract'] } },
   description: 'Legal contracts and agreements',
 
   // ADR-0090 D1/D7: OWD is an authored decision. Master-detail child of
@@ -59,7 +61,12 @@ export const Contract = ObjectSchema.create({
   // the name alone is the title: the record header, and the lookup picker,
   // which shows the strip's first field under each candidate's name and as
   // the column after it (measured on 18.6.0; the quote does the same).
-  highlightFields: ['contract_number', 'crm_account', 'status', 'start_date', 'end_date'],
+  //
+  // `approval_amount` is the strip's one number, so it is the figure the
+  // Approval Center shows beside each contract approval (the first numeric
+  // entry wins, objectstack#36698; hotcrm#3044 measured what a wrong first
+  // number does): the amount the approval routes on.
+  highlightFields: ['contract_number', 'crm_account', 'status', 'approval_amount', 'start_date', 'end_date'],
 
   fieldGroups: [
     { key: 'basic',     label: 'Contract Information', icon: 'info' },
@@ -224,12 +231,16 @@ export const Contract = ObjectSchema.create({
       // value's spelling.
       options: [
         { label: 'Draft', value: 'draft', color: '#999999', kind: 'open', default: true },
-        // Internal Review (hotcrm#2947 ruling 3): the stored value stays
-        // `in_approval`, but no approval is attached to it — no request is
-        // opened and no approver decides — so the label says what it is: the
-        // business's own check before signing. A real contract approval is
-        // hotcrm#2809.
-        { label: 'Internal Review', value: 'in_approval', color: '#FFA500', kind: 'open' },
+        // In Approval (hotcrm#3086): the contract's approval
+        // (`../flows/contract-approval.flow.ts`) is deciding it, and holds it
+        // locked. Until #3086 the same stored value was "Internal Review", a
+        // status a person set by hand with no approval behind it; a contract
+        // still there at the upgrade goes back to Draft
+        // (`scripts/backfill-contract-in-approval.ts`).
+        { label: 'In Approval', value: 'in_approval', color: '#FFA500', kind: 'open' },
+        // Approved, and waiting for the customer's signature (hotcrm#3086).
+        // The terms are locked; uploading the signed copy activates it.
+        { label: 'Pending Signature', value: 'pending_signature', color: '#3B82F6', kind: 'open' },
         { label: 'Activated', value: 'activated', color: '#00AA00', kind: 'won' },
         { label: 'Expired', value: 'expired', color: '#FF0000', kind: 'lost' },
         { label: 'Terminated', value: 'terminated', color: '#666666', kind: 'lost' },
@@ -237,6 +248,48 @@ export const Contract = ObjectSchema.create({
       required: true,
       storage: { notNull: true },
       trackHistory: true,
+      // Nobody types the status (hotcrm#3086): the buttons (Submit for
+      // Approval, Back to Draft, Terminate), the approval's outcome and the
+      // signed copy move it, and an administrator's Set Status, with a
+      // reason, is the one hand entry (`../actions/contract.actions.ts`).
+      // A console lock only: the API still writes it, judged by
+      // `contract_approval_status` (`./contract.hook.ts`).
+      uiReadonly: true,
+    }),
+
+    // Who sent the contract for approval, stamped on the save that submits
+    // it (`contract_approval_status`). Level 1 reads it: a sales manager's
+    // submission goes to their own manager.
+    submitted_by: Field.lookup('sys_user', {
+      label: 'Submitted By',
+      group: 'status',
+      readonly: true,
+    }),
+
+    // The amount the approval decides on (hotcrm#3086), stamped on the save
+    // that submits the contract: an order contract's order amount, any other
+    // contract's value. The approval routes on it (over
+    // CONTRACT_DIRECTOR_APPROVAL_AMOUNT adds the Sales Director) and the
+    // Approval Center shows it beside each request: it is the first number in
+    // `highlightFields` (hotcrm#3044), and the request's snapshot carries it
+    // because it rides on the submitting write itself.
+    approval_amount: Field.currency({
+      label: 'Approval Amount',
+      group: 'status',
+      readonly: true,
+      description: 'The amount the approval decides on: the order amount for an order contract, the contract value otherwise. Written when the contract is submitted.',
+    }),
+
+    // Why an administrator set the status by hand (hotcrm#3086): Set Status
+    // asks for it, and every use is in this field's and the status's
+    // history, who and when.
+    status_change_reason: Field.textarea({
+      label: 'Status Change Reason',
+      group: 'status',
+      maxLength: 2000,
+      trackHistory: true,
+      uiReadonly: true,
+      description: 'Why an administrator last set the status by hand. Written by Set Status.',
     }),
     
     // Contract Terms
@@ -246,6 +299,8 @@ export const Contract = ObjectSchema.create({
       required: true,
       storage: { notNull: true },
       min: 1,
+      // Locked once approved (hotcrm#3086), like the other terms below.
+      readonlyWhen: P`has(record.status) && record.status == "pending_signature"`,
     }),
     
     // Dated with the year, never "Yesterday" (#2317): the term's two dates are
@@ -271,6 +326,7 @@ export const Contract = ObjectSchema.create({
       required: true,
       storage: { notNull: true },
       trackHistory: true,
+      readonlyWhen: P`has(record.status) && record.status == "pending_signature"`,
     }),
     
     end_date: Field.date({
@@ -280,7 +336,7 @@ export const Contract = ObjectSchema.create({
       required: true,
       storage: { notNull: true },
       trackHistory: true,
-      readonlyWhen: P`has(record.status) && record.status == "activated"`,
+      readonlyWhen: P`has(record.status) && (record.status == "activated" || record.status == "pending_signature")`,
     }),
     
     // Financial
@@ -303,7 +359,7 @@ export const Contract = ObjectSchema.create({
       defaultValue: 0,
       storage: { notNull: true },
       trackHistory: true,
-      readonlyWhen: P`(has(record.contract_form) && record.contract_form == "order") || (has(record.status) && record.status == "activated")`,
+      readonlyWhen: P`(has(record.contract_form) && record.contract_form == "order") || (has(record.status) && (record.status == "activated" || record.status == "pending_signature"))`,
     }),
 
     // What was ordered under this contract (hotcrm#2804, #2807; the
@@ -452,7 +508,8 @@ export const Contract = ObjectSchema.create({
         { label: 'Quarterly', value: 'quarterly' },
         { label: 'Annually', value: 'annually' },
         { label: 'One-time', value: 'one_time' },
-      ]
+      ],
+      readonlyWhen: P`has(record.status) && record.status == "pending_signature"`,
     }),
     
     payment_terms: Field.select({
@@ -468,7 +525,7 @@ export const Contract = ObjectSchema.create({
       // Changed only through Change once activated (hotcrm#2804; see the
       // dates above).
       trackHistory: true,
-      readonlyWhen: P`has(record.status) && record.status == "activated"`,
+      readonlyWhen: P`has(record.status) && (record.status == "activated" || record.status == "pending_signature")`,
     }),
     
     // Renewal
@@ -498,7 +555,8 @@ export const Contract = ObjectSchema.create({
         { label: 'Partnership', value: 'partnership' },
         { label: 'NDA', value: 'nda' },
         { label: 'MSA', value: 'msa' },
-      ]
+      ],
+      readonlyWhen: P`has(record.status) && record.status == "pending_signature"`,
     }),
     
     signed_date: Field.date({
@@ -532,6 +590,10 @@ export const Contract = ObjectSchema.create({
     // requirement, and neither end state is inside it.
     //
     // The read is guarded (#630): `has(record.status)` first.
+    //
+    // On a Pending Signature contract, the save that uploads it is the one
+    // that activates the contract (hotcrm#3086, `contract_approval_status`):
+    // nobody sets Activated by hand.
     signed_copy: Field.file({
       label: 'Signed Copy',
       group: 'status',
@@ -548,6 +610,7 @@ export const Contract = ObjectSchema.create({
     special_terms: Field.markdown({
       label: 'Special Terms',
       group: 'terms',
+      readonlyWhen: P`has(record.status) && record.status == "pending_signature"`,
     }),
     
     description: Field.markdown({
@@ -725,6 +788,20 @@ export const Contract = ObjectSchema.create({
       message: 'A contract is activated with its Billing Frequency. Choose one before you set the status to Activated.',
       condition: P`has(record.status) && record.status == "activated" && (!has(record.billing_frequency) || isBlank(record.billing_frequency)) && previous != null && (!has(previous.status) || previous.status != "activated")`,
     },
+    {
+      // hotcrm#3086: the billing frequency is chosen before the contract goes
+      // for approval. Approval locks the terms, the frequency among them, and
+      // the signed copy's upload activates the contract, which
+      // `activated_needs_billing_frequency` above refuses without one: a
+      // contract approved without it could only go back to Draft. A
+      // TRANSITION GATE, in the same `previous` shape: only the save that
+      // submits is refused.
+      name: 'in_approval_needs_billing_frequency',
+      type: 'script',
+      severity: 'error',
+      message: 'Choose the Billing Frequency before you submit the contract for approval.',
+      condition: P`has(record.status) && record.status == "in_approval" && (!has(record.billing_frequency) || isBlank(record.billing_frequency)) && previous != null && (!has(previous.status) || previous.status != "in_approval")`,
+    },
     // NOTE: the `valid_contract_term` warning (months-between term check) was
     // dropped in the 9.8.0 upgrade — its CEL predicate used `monthsBetween()`,
     // which 9.8.0's aligned CEL stdlib (ADR-0032) no longer provides. It was a
@@ -751,16 +828,25 @@ export const Contract = ObjectSchema.create({
       type: 'state_machine',
       severity: 'error',
       message:
-        'This status change is not allowed. A contract moves Draft → Internal Review → Activated → Expired; Internal Review can go back to Draft, and Draft, Internal Review or Activated can be Terminated. Expired and Terminated are final: a renewal is a new contract.',
+        'This status change is not allowed. A contract moves Draft → In Approval → Pending Signature → Activated → Expired; In Approval and Pending Signature can go back to Draft, and any status before Expired can be Terminated. Expired and Terminated are final: a renewal is a new contract.',
       field: 'status',
       // Protocol 19 asks for an entry contract (`state-machine-no-initial-states`). Every state is listed: a
       // record (an import or an integration included) may still be created in any of them, as on 18.6.
       // Narrowing this to the first state is a product decision of its own, not part of the upgrade.
-      initialStates: ['draft', 'in_approval', 'activated', 'expired', 'terminated'],
+      //
+      // `in_approval` is not an initial state (hotcrm#3086): it stands for an
+      // open approval request, which only the save that submits a draft opens,
+      // so a contract created In Approval would wait on nobody. Who may create
+      // a contract in which state is `contract_approval_status`'s to judge.
+      initialStates: ['draft', 'pending_signature', 'activated', 'expired', 'terminated'],
       transitions: {
         draft: ['in_approval', 'terminated'],
-        // Internal Review either lands (`activated`) or sends the paperwork back.
-        in_approval: ['draft', 'activated', 'terminated'],
+        // The approval approves (`pending_signature`) or sends it back: a
+        // rejection or a recall returns it to Draft (hotcrm#3086).
+        in_approval: ['draft', 'pending_signature', 'terminated'],
+        // Uploading the signed copy activates it; Back to Draft reopens the
+        // terms for a new approval.
+        pending_signature: ['draft', 'activated', 'terminated'],
         // `→ expired` is the contract_expiration flow, whose own sweep filter
         // is `status: 'activated'` — nothing else ages out.
         activated: ['expired', 'terminated'],
