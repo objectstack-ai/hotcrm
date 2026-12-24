@@ -469,8 +469,8 @@ export const zhCN: TranslationData = {
         no_rate_card: {
           label: '未设费率卡',
           emptyState: {
-            title: '这里没有缺少费率卡的人员',
-            message: '你能看到的项目上，每位成员都有费率卡。',
+            title: '没有可显示的未设费率卡人员',
+            message: '这个列表列出已安排到项目、但还没有费率卡的人员。',
           },
         },
       },

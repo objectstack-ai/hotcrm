@@ -51,10 +51,10 @@ its contract, and the order's page then lists it under **Projects**.
   every hour the person books counts at zero cost and bills nothing, even when
   they are billable, and the project's Gross Margin looks better than it is.
   The **No Rate Card** list under **Staffing** shows these rows.
-- **Setting the card later does not change hours already booked.** They keep
-  zero, also when their number is corrected. While the timesheet is in Draft,
-  the person can delete the entry and enter it again to take the new rates;
-  hours already approved keep zero.
+- **Setting the card later does not recount hours already booked.** Correcting
+  their number does not either. While the timesheet is in Draft, the person can
+  delete the entry and enter it again to take the new rates; hours already
+  approved keep zero.
 - **A day card counts 8 hours.** A rate card priced per day is costed per hour
   at the day rate divided by 8.
 - **A non-billable staffing bills nothing.** Their hours still cost.

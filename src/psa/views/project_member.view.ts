@@ -62,8 +62,8 @@ export const ProjectMemberViews = defineView({
       sort: [{ field: 'person_name', order: 'asc' }],
       pagination: { pageSize: 50 },
       emptyState: {
-        title: 'Nobody here is missing a rate card',
-        message: 'Everyone staffed on the projects you can see has a rate card.',
+        title: 'Nobody without a rate card to show',
+        message: 'This list holds the people staffed without a rate card.',
       },
     },
   },

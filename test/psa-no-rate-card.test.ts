@@ -8,8 +8,8 @@ type Rec = Record<string, any>;
 
 /**
  * Staffing without a rate card (hotcrm#3097). The card stays optional and the
- * hours booked without one stay at zero, also when a card is set later. The No
- * Rate Card list is how the project manager finds the rows, and it shows a
+ * hours booked without one count at zero; setting a card later does not recount
+ * them. The No Rate Card list is how the project manager finds the rows, and it shows a
  * team member no cost.
  */
 let verify: VerifyStack;
@@ -61,13 +61,13 @@ describe('staffing without a rate card (#3097)', () => {
     expect(ids).not.toContain(carded.id);
   });
 
-  it('gives a team member no cost, on the list or on their own hours', async () => {
+  it('gives a team member no cost on the list', async () => {
     const rows = await listed(consultant);
     expect(rows.map((r) => r.id)).toContain(bare.id);
     for (const row of rows) expect(Object.keys(row).filter((k) => /cost|bill_/.test(k))).toEqual([]);
   });
 
-  it('hours booked before the card is set keep zero; a line entered after it takes the rates', async () => {
+  it('setting the card does not recount booked hours; a line entered after it takes the rates', async () => {
     const line = (day: string) => insert('crm_time_entry', { crm_project: project.id, entry_date: day, hours: 8 }, consultant.token);
     const before = await line('2026-06-01');
     expect(await entry(before.id)).toMatchObject({ cost_amount: 0, bill_amount: 0 });
