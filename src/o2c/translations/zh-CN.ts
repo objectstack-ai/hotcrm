@@ -996,6 +996,7 @@ export const zhCN: TranslationData = {
       },
       _views: {
         all_invoice_reversals: { label: '全部红冲申请' },
+        reversals_to_register: { label: '待登记红冲' },
       },
       _sections: {
         request: { label: '申请' },
@@ -1321,6 +1322,7 @@ export const zhCN: TranslationData = {
         group_invoice_requests: { label: '开票申请' },
         nav_invoice_requests_to_invoice: { label: '待开票' },
         nav_billing_info_to_verify: { label: '待核实开票信息' },
+        nav_reversals_to_register: { label: '待登记红冲' },
         nav_invoice_requests: { label: '全部开票申请' },
         nav_my_invoice_requests: { label: '我的开票申请' },
         nav_invoice_requests_to_approve: { label: '待我审批的开票申请' },
