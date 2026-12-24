@@ -30,6 +30,10 @@ export const InvoiceRegisteredNoticeFlow: Flow = {
   description: 'When finance registers an issued invoice against an invoice request: tell the person who requested it.',
   type: 'record_change',
   status: 'active',
+  // Elevated: Register Invoice writes the invoice as the system (its script
+  // body runs so), so the run carries no user to read the request as. It
+  // reads the one request the invoice names, by id, and writes nothing; the
+  // notice goes to that request's requester only.
   runAs: 'system',
   variables: [],
   nodes: [
