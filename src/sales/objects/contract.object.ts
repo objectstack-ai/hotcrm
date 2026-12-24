@@ -35,9 +35,10 @@ export const Contract = ObjectSchema.create({
   // The record header draws one button (#2720 item 3): Print Contract, the copy
   // that goes out for signature. Every other action of the contract is in the
   // header's ⋯ menu.
-  // Submit for Approval joins it on a draft (hotcrm#3086): the step the
-  // contract moves on by, drawn only while it is a draft.
-  actionLayout: { record: { pinned: ['submit_contract_approval', 'print_contract'] } },
+  // The status buttons of hotcrm#3086 (Submit for Approval, Back to Draft,
+  // Terminate) are in ⋯ too: Print Contract is pinned on every status, and the
+  // header draws one button.
+  actionLayout: { record: { pinned: ['print_contract'] } },
   description: 'Legal contracts and agreements',
 
   // ADR-0090 D1/D7: OWD is an authored decision. Master-detail child of

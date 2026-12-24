@@ -37,8 +37,7 @@ const actions = ((stack as AnyRec).actions ?? []) as AnyRec[];
 const PRIMARY: Record<string, AnyRec> = {
   crm_account: { pinned: ['log_call'] },
   crm_contact: { pinned: ['send_email'] },
-  // Submit for Approval on a draft (hotcrm#3086), Print Contract always.
-  crm_contract: { pinned: ['submit_contract_approval', 'print_contract'] },
+  crm_contract: { pinned: ['print_contract'] },
   crm_lead: { pinned: ['convert_lead'], more: ['qualify_lead', 'schedule_followup'] },
   crm_opportunity: { pinned: ['generate_quote'] },
   crm_sales_order: { pinned: ['confirm_sales_order', 'complete_sales_order'] },

@@ -17,7 +17,7 @@ import {
  * manager submits), and a sales director too over 500,000 or for a framework
  * agreement of 0 — and an approved contract waits in Pending Signature with its
  * terms locked, until uploading the signed copy activates it. A rejection or a
- * recall returns it to Draft. Nobody sets the status by hand: the API refuses
+ * recall returns it to Draft. Nobody sets the status by hand (`contract_approval_status`): the API refuses
  * every other move a person asks for, and an administrator's Set Status needs
  * a reason.
  *
@@ -234,7 +234,7 @@ describe('back to Draft — rejection and recall (#3086, #3040)', () => {
   });
 });
 
-describe('nobody sets the status by hand (#3086)', () => {
+describe('nobody sets the status by hand — contract_approval_status (#3086)', () => {
   const refusedAs = async (who: Person | string, id: string, doc: Rec, status: number, code: string): Promise<void> => {
     const res = await send(who, 'PATCH', `data/crm_contract/${id}`, doc);
     expect(res.status, JSON.stringify(res.body)).toBe(status);
