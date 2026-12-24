@@ -119,6 +119,10 @@ back to **Draft**, where its fields and lines can be edited again.
 as a document, and your browser downloads the PDF, named after the quote.
 Nothing is filed on the quote. Anyone who can open the quote can print it.
 
+The document carries only what the customer should read. The discount approval,
+the **Price Book**, the quote's **Status** and its **Internal Notes** are not
+printed.
+
 Printing does not present the quote and changes nothing on it, so print it as
 often as you need. Once you have sent it, click **Mark Presented** (a
 **Draft** goes through **Submit for Review** first). That is the one way a
