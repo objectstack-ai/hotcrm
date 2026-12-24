@@ -2,7 +2,7 @@
 
 import type { EmailTemplatePack } from '../../sales/email-templates/_bundle';
 
-/** Español (es-ES) — plantillas de notificación de Del pedido al cobro (`invoice_request_approval`, `invoice_registered_notice`). */
+/** Español (es-ES) — plantillas de notificación de Del pedido al cobro (`invoice_request_approval`, `invoice_registered_notice`, `invoice_reversal_approval`, `invoice_reversal_registered_notice`). */
 export const esES: EmailTemplatePack = {
   'crm.invoice_request_to_invoice': {
     label: 'Solicitud de factura por facturar',
@@ -18,5 +18,20 @@ export const esES: EmailTemplatePack = {
     label: 'Factura registrada',
     subject: 'Factura {{invoice}} registrada para la solicitud {{number}}',
     bodyHtml: '<p>Finanzas registró la factura {{invoice}} en tu solicitud de factura {{number}}. La factura ya cuenta en lo Facturado del pedido y del contrato.</p>',
+  },
+  'crm.invoice_reversal_approved': {
+    label: 'Rectificación en rojo aprobada',
+    subject: 'Rectificación en rojo {{number}} de la factura {{invoice}} aprobada',
+    bodyHtml: '<p>La solicitud de rectificación en rojo {{number}} de la factura {{invoice}} se aprobó, por {{amount | number:2}}. Inicia la rectificación en la plataforma fiscal y registra la factura rectificativa en la factura con Registrar rectificación en rojo. Figura en Rectificaciones en rojo por registrar hasta entonces.</p>',
+  },
+  'crm.invoice_reversal_rejected': {
+    label: 'Rectificación en rojo rechazada',
+    subject: 'La rectificación en rojo {{number}} de la factura {{invoice}} se rechazó',
+    bodyHtml: '<p>Tu solicitud de rectificación en rojo {{number}} de la factura {{invoice}} se rechazó. Comentario del aprobador: {{comment}}</p><p>La factura vuelve a estar Emitida; haz una nueva solicitud si aún hay que rectificarla.</p>',
+  },
+  'crm.invoice_reversal_registered': {
+    label: 'Rectificación en rojo registrada',
+    subject: 'Factura {{invoice}} rectificada en rojo con {{red_invoice}}',
+    bodyHtml: '<p>Finanzas registró la factura rectificativa {{red_invoice}} de tu solicitud de rectificación en rojo {{number}}. La factura {{invoice}} está Rectificada en rojo y ya no cuenta como facturada.</p>',
   },
 };

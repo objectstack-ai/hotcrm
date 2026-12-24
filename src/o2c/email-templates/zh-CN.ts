@@ -2,7 +2,7 @@
 
 import type { EmailTemplatePack } from '../../sales/email-templates/_bundle';
 
-/** 简体中文（zh-CN）— 订单与回款的通知模板（`invoice_request_approval`、`invoice_registered_notice`）。 */
+/** 简体中文（zh-CN）— 订单与回款的通知模板（`invoice_request_approval`、`invoice_registered_notice`、`invoice_reversal_approval`、`invoice_reversal_registered_notice`）。 */
 export const zhCN: EmailTemplatePack = {
   'crm.invoice_request_to_invoice': {
     label: '开票申请待开票',
@@ -18,5 +18,20 @@ export const zhCN: EmailTemplatePack = {
     label: '发票已登记',
     subject: '开票申请 {{number}} 已登记发票 {{invoice}}',
     bodyHtml: '<p>财务已为你的开票申请 {{number}} 登记发票 {{invoice}}。这张发票已计入订单和合同的已开票。</p>',
+  },
+  'crm.invoice_reversal_approved': {
+    label: '红冲申请已通过',
+    subject: '发票 {{invoice}} 的红冲申请 {{number}} 已通过',
+    bodyHtml: '<p>发票 {{invoice}} 的红冲申请 {{number}} 已审批通过，金额 {{amount | number:2}}。请在税务平台发起红冲，再在发票上点「登记红冲」登记红字发票。登记前它在「待登记红冲」中。</p>',
+  },
+  'crm.invoice_reversal_rejected': {
+    label: '红冲申请已驳回',
+    subject: '发票 {{invoice}} 的红冲申请 {{number}} 已驳回',
+    bodyHtml: '<p>你的发票 {{invoice}} 红冲申请 {{number}} 已被驳回。审批意见：{{comment}}</p><p>发票已回到「已开具」；如仍需红冲，请在发票上重新申请。</p>',
+  },
+  'crm.invoice_reversal_registered': {
+    label: '红冲已登记',
+    subject: '发票 {{invoice}} 已红冲，红字发票 {{red_invoice}}',
+    bodyHtml: '<p>财务已为你的红冲申请 {{number}} 登记红字发票 {{red_invoice}}。发票 {{invoice}} 已红冲，不再计入已开票。</p>',
   },
 };
