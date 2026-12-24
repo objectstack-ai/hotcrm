@@ -21,8 +21,12 @@ the order to apply them in.
 
 A new HotCRM organization is filled with a demo company on its first start:
 accounts, contacts, leads, deals, cases, quotes and the rest, so the dashboards
-have something to show. The demo records are handed to the first
-administrator. There is no switch in Setup for this; the build decides:
+have something to show. The demo records belong to the platform administrator,
+the first account. The organization's owner and admins do not see the demo
+accounts, leads, deals and cases unless a HotCRM permission set such as
+**System Administrator** shows them, so the platform administrator clears the
+demo out or reloads it. There is no switch in Setup for the demo; the
+build decides:
 
 - the standard build seeds the demo company into the organization;
 - the multi-organization build gives each new organization the product
@@ -41,10 +45,11 @@ Simplified Chinese demo from the marketplace, set the organization's
 install HotCRM with its sample data. Changing the language afterwards does not
 swap the demo:
 
-- **Reload sample data** after the change keeps every English record and adds
-  the Chinese records beside them, so lists show both. The Chinese products and
-  price book are refused, because they share their product codes with the
-  English ones, so the Chinese deals and quotes come without line items.
+- **Reload sample data** after the change, which only the platform
+  administrator can run, keeps every English record and adds the Chinese
+  records beside them, so lists show both. The Chinese products and price book
+  are refused, because they share their product codes with the English ones, so
+  the Chinese deals and quotes come without line items.
 - A self-hosted install started with `pnpm dev` loads the English demo on its
   first start whatever the language. Changing the language and restarting
   loads nothing new, and such an install offers no **Reload sample data**. A
@@ -65,10 +70,12 @@ they are. To show the demo
 fresh, seed a new organization (on a self-hosted install, `pnpm demo:reset`
 starts the database again).
 
-On the standard build, clear out the demo records you do not want **before**
-you import your own: an import matches rows to the records already there, so
-a real account that shares a demo account's name would update the demo record
-instead of creating yours. See [Importing Data](./crm_admin_data_import.md).
+On the standard build, have the platform administrator clear out the demo
+records you do not want **before** you import your own. Until then a real
+account that shares a demo account's name is not created: the row updates the
+demo account when the person importing can see it, and is refused with "A record
+with this Account Name already exists" when they cannot. See
+[Importing Data](./crm_admin_data_import.md).
 
 ## 2. Bring people in
 
@@ -148,8 +155,12 @@ the platform administrator can also read what a set grants, under
 - **CRM User** — HotCRM's floor for every member: their own leads, accounts,
   deals, tasks and events, and read access to products, campaigns and
   knowledge. Someone who holds no position needs at least this set to work in
-  HotCRM. It hides the account's Order to Cash totals (Invoiced, Received,
-  Unpaid, Uninvoiced): a sales, finance, marketing, service or management set
+  HotCRM. After an install from the marketplace, the platform administrator can
+  give it to everyone at once, by accepting HotCRM's one-time offer with
+  **Grant** on its **Marketplace** page. The organization's owner and admins
+  cannot accept that offer: they assign the set person by person. It hides the
+  account's Order to Cash totals (Invoiced, Received, Unpaid, Uninvoiced): a
+  sales, finance, marketing, service or management set
   shows them. A permission set of your own that reads accounts shows them only
   if it names the four fields readable. View All and Modify All on accounts no
   longer show them: since ObjectStack 19 they open every record, not every
@@ -159,8 +170,9 @@ the platform administrator can also read what a set grants, under
 
 The daily and hourly sweeps (stalled deals, expiring quotes and contracts, SLA
 breaches, renewal and task reminders) do not run until the deployment switches
-scheduled work on. Until then nothing expires and no reminder goes out. How to
-switch it on, and every schedule it starts, is in
+scheduled work on. That is a setting on the server, not in **Setup**: whoever
+runs your server makes it. Until then nothing expires and no reminder goes out.
+The setting, and every schedule it starts, is in
 [Automation](./crm_admin_automation.md).
 
 ## 6. Bring in your data

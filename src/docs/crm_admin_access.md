@@ -66,7 +66,9 @@ become its owner, and nothing else on the record changes.
 
 To add one person to a queue without giving them the position, go to
 **Setup → Routing & Approvals → Queue Members** and add a row with the queue's name
-(`case_intake` or `lead_intake`) and the person as member. The two queues ship
+(`case_intake` or `lead_intake`) and the person as member. Only the platform
+administrator has that entry in **Setup**: the organization's owner and admins
+ask them, or give the person the position. The two queues ship
 with the app, so **Setup → Routing & Approvals → Queues** does not list them.
 
 Detail objects — opportunity line items, quote line items, campaign members and
@@ -146,6 +148,9 @@ HotCRM ships as the core app plus six modules — **HotCRM Service**,
 **HotCRM Revenue**, **HotCRM Marketing**, **HotCRM Order to Cash**,
 **HotCRM Expenses** and **HotCRM Project Delivery** — and a module you do not
 use can be turned off on the **Installed Apps** page, **Setup → Apps & AI → Installed Apps**.
+Only the platform administrator can do that: the organization's owner and
+admins do not have the page and are refused, so they ask the platform
+administrator.
 HotCRM is one row there, marked with its six modules: expand the row, open the
 module and choose **Disable**. **Enable** turns it back on.
 
