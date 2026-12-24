@@ -119,6 +119,21 @@ describe('the public forms are authored as `form` items (#2843)', () => {
   });
 });
 
+/**
+ * The message box a visitor writes in is a plain multi-line one (#3108). The
+ * column behind it is a markdown field, whose default widget is the staff
+ * editor with its toolbar and its Visual / Source switch.
+ */
+describe('a visitor writes the message in a plain text box (#3108)', () => {
+  it.each(PUBLIC_FORMS.map((f) => [f.name]))('%s asks for `description` with the `textarea` widget', (name) => {
+    const forms: AnyRec[] = (stack as AnyRec).forms ?? [];
+    const entry = (forms.find((f) => f.name === name)?.sections as Rec[] | undefined ?? [])
+      .flatMap((s) => s.fields ?? [])
+      .find((f: unknown) => (f as Rec)?.field === 'description') as Rec | undefined;
+    expect(entry?.widget, `${name} shows a visitor the staff markdown editor`).toBe('textarea');
+  });
+});
+
 describe('every door the console opens them through still answers (#2843)', () => {
   let verify: VerifyStack;
   let admin: string;

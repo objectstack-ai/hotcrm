@@ -62,6 +62,8 @@ export const WebToLeadForm = defineForm({
       fields: [
         {
           field: 'description',
+          // A visitor gets a plain text box, not the staff markdown editor (#3108).
+          widget: 'textarea',
           required: true,
           placeholder: 'Briefly describe what you are looking for...',
           helpText: 'A sales representative will get back to you within one business day.',

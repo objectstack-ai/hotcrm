@@ -56,6 +56,8 @@ export const WebToCaseForm = defineForm({
         },
         {
           field: 'description',
+          // A visitor gets a plain text box, not the staff markdown editor (#3108).
+          widget: 'textarea',
           required: true,
           placeholder: 'Steps to reproduce, error messages, screenshots...',
         },
