@@ -72,8 +72,11 @@ instead of creating yours. See [Importing Data](./crm_admin_data_import.md).
 
 ## 2. Bring people in
 
-Create your colleagues under **Setup → Users & Organization → Users**, or
-invite them under **Invitations**. A new user holds no HotCRM access until the
+Invite your colleagues under **Setup → Users & Organization → Invitations**: the
+organization's owner and admins can. Only the platform administrator can also
+create an account directly, under **Users**; ask them for that when your server
+sends no mail, because an invited person needs a verified email address to
+accept. A new user holds no HotCRM access until the
 next two steps give them some; until then, HotCRM sends them to the platform's
 access page instead of an empty app.
 
@@ -131,14 +134,17 @@ managed upgrade relaxes a column its package declares nullable
 
 ## 4. Check the permission sets
 
-Positions hand out the everyday sets. Two sets are worth checking by hand: read
-them under **Studio → All Metadata Types → Permission Set**, and give one to a
-person under **Setup → Access & Sharing → Permission Set Assignment**:
+Positions hand out the everyday sets. Two sets are worth checking by hand. Give
+one to a person under **Setup → Access & Sharing → Permission Set Assignment**;
+the platform administrator can also read what a set grants, under
+**Studio → All Metadata Types → Permission Set**:
 
 - **System Administrator** — give it to the people who run HotCRM. It grants
-  list export, which the platform's own administrator access does not. It does
-  not open **Setup** or this manual: those open for the organization's owner
-  and admins, so make the person an **Admin** of the organization as well.
+  list export, which the platform's own administrator access does not. Only
+  the platform administrator can give it: the organization's owner and admins
+  are refused. It does not open **Setup** or this manual: those open for the
+  organization's owner and admins and the platform administrator, so make the
+  person an **Admin** of the organization as well.
 - **CRM User** — HotCRM's floor for every member: their own leads, accounts,
   deals, tasks and events, and read access to products, campaigns and
   knowledge. Someone who holds no position needs at least this set to work in
@@ -164,8 +170,10 @@ and the refusals you may meet are in [Importing Data](./crm_admin_data_import.md
 
 ## 7. Check it as your users
 
-**Setup → Users & Organization → Users** lets you impersonate a user from the
-row menu. Sign in as one person of each job and check that HotCRM opens where
-the [Getting Started](./crm_getting_started.md) page says it does for them, and
-that the sidebar shows what they need. An entry missing for someone is almost
+Check one person of each job: HotCRM opens where the
+[Getting Started](./crm_getting_started.md) page says it does for them, and the
+sidebar shows what they need. The platform administrator can look as that
+person, by impersonating them from the row menu under
+**Setup → Users & Organization → Users**. The organization's owner and admins
+cannot impersonate anyone: ask the person to sign in and check with them. An entry missing for someone is almost
 always a position or permission set missing from step 3 or 4.
