@@ -2,7 +2,7 @@
 
 import { describe, it, expect } from 'vitest';
 import stack, { type AnyRec } from './helpers/composed-stack';
-import { dialogFields, dialogOffers } from './helpers/record-dialog';
+import { dialogFields, dialogOffers, newRecordOf } from './helpers/record-dialog';
 
 /**
  * The New and Edit dialogs follow the fields (#2820).
@@ -153,5 +153,11 @@ describe('the knowledge article dialogs name the article before its body (#3099)
 
   it("the body's group still leads, so the record page opens on the article (#2369 row 7)", () => {
     expect(article.fieldGroups[0].key).toBe(article.fields.body.group);
+  });
+
+  it('a new article is in no language until its author picks one', () => {
+    expect(newRecordOf(article)).toEqual({ category: 'getting_started', status: 'draft', audience: 'public' });
+    // `required` is a server rule: an import that names no language must land.
+    expect(article.fields.language.required).not.toBe(true);
   });
 });

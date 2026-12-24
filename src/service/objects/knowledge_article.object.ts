@@ -231,11 +231,15 @@ export const KnowledgeArticle = ObjectSchema.create({
       ],
     }),
 
+    // No option is the default (#3099): a fixed one cannot follow the author's
+    // language, so it filed a Chinese article as English unasked. The author
+    // picks. Not `required`: that is a server rule, and it would refuse an
+    // import or an API write that names no language.
     language: Field.select({
       label: 'Language',
       group: 'basic',
       options: [
-        { label: 'English',             value: 'en', default: true },
+        { label: 'English',             value: 'en' },
         { label: 'Simplified Chinese',  value: 'zh_cn' },
         { label: 'Spanish',             value: 'es_es' },
         { label: 'Japanese',            value: 'ja_jp' },
