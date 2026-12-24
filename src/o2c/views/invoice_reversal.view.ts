@@ -8,6 +8,13 @@ import { defineView } from '@objectstack/spec/ui';
  *   • All Red Reversal Requests — every request the reader can see, newest
  *     first. Each invoice's own requests are its page's Red Reversal Requests
  *     tab (the master-detail's `relatedListColumns`).
+ *   • Reversals to Register — finance's queue (hotcrm#3075): the Approved
+ *     requests, whose red invoice finance has still to register with
+ *     Register Red Reversal on the invoice; registering one takes it off.
+ *     Oldest approval first: the request has no approval stamp of its own,
+ *     and nobody edits a request once it is made (the permission sets grant
+ *     create and read; an administrator aside), so an Approved request's last
+ *     change (`updated_at`) is the approval that made it Approved.
  *
  * The approvers decide from their Inbox, as for an invoice request. No form
  * is authored: a request is made with Request Red Reversal on the invoice,
@@ -32,5 +39,20 @@ export const InvoiceReversalViews = defineView({
     ],
     sort: [{ field: 'reversal_number', order: 'desc' }],
     pagination: { pageSize: 50 },
+  },
+
+  listViews: {
+    reversals_to_register: {
+      name: 'reversals_to_register',
+      type: 'grid',
+      label: 'Reversals to Register',
+      userActions: { editInline: true },
+      data: { provider: 'object', object: 'crm_invoice_reversal' },
+      columns: ['reversal_number', 'crm_invoice', 'crm_account', 'amount', 'reason', 'requested_by', 'submitted_at', 'updated_at'],
+      filter: [
+        { field: 'status', operator: 'equals', value: 'approved' },
+      ],
+      sort: [{ field: 'updated_at', order: 'asc' }],
+    },
   },
 });

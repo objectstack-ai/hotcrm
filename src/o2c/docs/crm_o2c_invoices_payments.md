@@ -64,7 +64,9 @@ request.
   confirmation and without the account-approval check. While it runs the
   invoice is **Red Reversal In Progress**: still invoiced, its number still
   taken, not voided and not requested again; rejected or withdrawn, it is
-  **Issued** again. Approved, finance clicks **Register Red Reversal** with
+  **Issued** again. Approved, the request waits in finance's **Reversals to
+  Register** list, oldest approval first, until it is registered. Finance
+  then clicks **Register Red Reversal** with
   the **Red Invoice Number**, the **Red Reversal Date**, the confirmation
   form's number, initiator and **Confirmation Status**, which must be **Not
   Needed** or **Confirmed** (a form unconfirmed for 72 hours is voided by the

@@ -996,6 +996,7 @@ export const jaJP: TranslationData = {
       },
       _views: {
         all_invoice_reversals: { label: 'すべての赤字訂正依頼' },
+        reversals_to_register: { label: '登録待ちの赤字訂正' },
       },
       _sections: {
         request: { label: '依頼' },
@@ -1321,6 +1322,7 @@ export const jaJP: TranslationData = {
         group_invoice_requests: { label: '請求書発行依頼' },
         nav_invoice_requests_to_invoice: { label: '発行待ち' },
         nav_billing_info_to_verify: { label: '未確認の請求先情報' },
+        nav_reversals_to_register: { label: '登録待ちの赤字訂正' },
         nav_invoice_requests: { label: 'すべての請求書発行依頼' },
         nav_my_invoice_requests: { label: '自分の請求書発行依頼' },
         nav_invoice_requests_to_approve: { label: '自分の承認待ち' },
