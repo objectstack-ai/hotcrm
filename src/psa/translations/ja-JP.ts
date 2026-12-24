@@ -454,7 +454,7 @@ export const jaJP: TranslationData = {
         },
         rate_card: {
           label: '単価表',
-          help: 'この人のこのプロジェクトでの工数を計算するコスト単価と請求単価です。',
+          help: 'この人のこのプロジェクトでの工数を計算するコスト単価と請求単価です。未入力の間に登録された工数は、コストも請求額も 0 として計算されます。',
         },
         allocation_percent: { label: 'アサイン率' },
         start_date: { label: '開始日' },
@@ -466,6 +466,13 @@ export const jaJP: TranslationData = {
       },
       _views: {
         all_project_members: { label: 'すべてのプロジェクトメンバー' },
+        no_rate_card: {
+          label: '単価表なし',
+          emptyState: {
+            title: '単価表のない人はいません',
+            message: '参照できるプロジェクトのメンバー全員に単価表が設定されています。',
+          },
+        },
       },
       _sections: {
         basic: { label: 'アサイン' },

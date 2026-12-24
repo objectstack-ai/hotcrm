@@ -454,7 +454,7 @@ export const esES: TranslationData = {
         },
         rate_card: {
           label: 'Tarifa',
-          help: 'La tarifa de coste y de venta a la que se cuentan las horas de esta persona en este proyecto.',
+          help: 'La tarifa de coste y de venta a la que se cuentan las horas de esta persona en este proyecto. Las horas registradas mientras esté vacío cuentan con coste cero y nada por facturar.',
         },
         allocation_percent: { label: 'Dedicación' },
         start_date: { label: 'Fecha de inicio' },
@@ -466,6 +466,13 @@ export const esES: TranslationData = {
       },
       _views: {
         all_project_members: { label: 'Todos los miembros de proyecto' },
+        no_rate_card: {
+          label: 'Sin tarifa',
+          emptyState: {
+            title: 'Aquí no falta ninguna tarifa',
+            message: 'Todas las personas asignadas a los proyectos que puede ver tienen una tarifa.',
+          },
+        },
       },
       _sections: {
         basic: { label: 'Asignación' },

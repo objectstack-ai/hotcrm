@@ -321,7 +321,7 @@ export const en: TranslationData = {
         },
         rate_card: {
           label: 'Rate Card',
-          help: 'The cost and bill rate this person\'s hours on this project are counted at.',
+          help: 'The cost and bill rate this person\'s hours on this project are counted at. Hours booked while this is empty count as no cost and nothing to bill.',
         },
         allocation_percent: { label: 'Allocation' },
         start_date: { label: 'Start Date' },
@@ -333,6 +333,13 @@ export const en: TranslationData = {
       },
       _views: {
         all_project_members: { label: 'All Project Members' },
+        no_rate_card: {
+          label: 'No Rate Card',
+          emptyState: {
+            title: 'Nobody here is missing a rate card',
+            message: 'Everyone staffed on the projects you can see has a rate card.',
+          },
+        },
       },
       _sections: {
         basic: { label: 'Staffing' },
