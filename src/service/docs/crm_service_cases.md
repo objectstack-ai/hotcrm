@@ -25,6 +25,9 @@ comes back with a warning.
 Setting **Escalated** by hand is a full escalation, the same as the **Escalate
 Case** button: the case gets the Escalated flag and date and Critical priority,
 and the save needs an **Escalation Reason**, or it is refused.
+When escalating raises the priority to Critical, it also recalculates the
+**SLA Due Date** to four hours from that moment, unless the date the case has is
+sooner or already past; a case already at Critical keeps the date it has.
 
 ```metadata
 type: state_machine
