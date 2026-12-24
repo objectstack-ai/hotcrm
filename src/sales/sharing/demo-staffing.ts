@@ -218,6 +218,12 @@ export type DemoStaffMember = {
    * cannot be granted anything.
    */
   readonly positions: readonly string[];
+  /**
+   * The `key` of this person's manager (`sys_user.manager_id`), who then decides
+   * what they submit. Named only where an approval routes to it: this is not an
+   * org chart (maintainer ruling 2026-12-22, hotcrm#3036 D2 a, 「都按推荐」).
+   */
+  readonly manager?: string;
   /** What staffing this person makes observable. Asserted to be non-empty. */
   readonly demonstrates: string;
   /**
@@ -235,6 +241,7 @@ export const DemoOrgStaffing: readonly DemoStaffMember[] = [
     email: 'na.rep@objectos.ai',
     password: 'demo1234',
     positions: ['crm_sales_rep', 'crm_na_sales_team'],
+    manager: 'sales_manager',
     demonstrates:
       'north_america_territory: reads the 6 US/CA/MX accounts she does not own, and neither ' +
       'the 2 EU accounts nor the 1 account in no territory.',
@@ -245,6 +252,7 @@ export const DemoOrgStaffing: readonly DemoStaffMember[] = [
     email: 'eu.rep@objectos.ai',
     password: 'demo1234',
     positions: ['crm_sales_rep', 'crm_eu_sales_team'],
+    manager: 'sales_manager',
     demonstrates:
       'europe_territory: reads the 2 UK/DE accounts he does not own, and neither the 6 NA ' +
       'accounts nor the 1 account in no territory.',
@@ -256,8 +264,9 @@ export const DemoOrgStaffing: readonly DemoStaffMember[] = [
     password: 'demo1234',
     positions: ['crm_sales_manager'],
     demonstrates:
-      "opportunity_approval's manager_review node resolves to a non-empty approver slate, and " +
-      'account_team_sharing hands her the active customer accounts.',
+      "opportunity_approval's manager_review node resolves to a non-empty approver slate, " +
+      'account_team_sharing hands her the active customer accounts, and as the two reps\' manager ' +
+      'she approves their expense reports and travel requests.',
   },
   {
     key: 'service_agent',

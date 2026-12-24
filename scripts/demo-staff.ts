@@ -12,7 +12,7 @@
 // deployment installs none of these people" structural rather than hopeful
 // (see the header of `src/sales/sharing/demo-staffing.ts`).
 //
-// Six steps, all idempotent — rerun it any time, including against a
+// Its steps are all idempotent — rerun it any time, including against a
 // half-staffed org. They start once the seed has SETTLED (#2206): a fresh
 // `pnpm dev` answers sign-in well before its seed finishes writing, and every
 // step below reads what the seed left. See `awaitSeedSettled`.
@@ -28,7 +28,9 @@
 //      account with a credential and a `sys_member` row — not a raw `sys_user`
 //      insert, which ADR-0092's write guard refuses and which would produce an
 //      un-loginable row anyway);
-//   2. assign the positions they hold (`sys_user_position`);
+//   2. assign the positions they hold (`sys_user_position`), then the manager a
+//      row names, through POST /api/v1/auth/admin/set-user-manager, the door
+//      Setup's Set Manager uses (#3038, D2 a on #3036);
 //   3. HAND THE DEMO BOOK TO THEM (#1759). The platform's seed-ownership claim
 //      hands every ownerless seeded row to the FIRST administrator — nothing
 //      else can; a seed cannot name a user and the artifact must not know these
@@ -50,6 +52,9 @@
 //      timesheet submitted as the person and approved by the project's manager
 //      through the approvals door. A seed cannot do it: a member names a person,
 //      and the seed loads before any demo person exists;
+//   3c. FILE THE DEMO EXPENSES (#3038, D3 a on #3036): expenses, reports and
+//      travel requests written, sent and decided as the people themselves
+//      (`scripts/lib/demo-expenses.ts`);
 //   4. RE-EVALUATE every active sharing rule. This step is not optional and is
 //      the reason staffing alone was never enough: `plugin-sharing` materialises
 //      grants from a record-write hook that returns early on `isSystem` writes,
@@ -68,7 +73,8 @@
 //      persona must also read at least one row of every object its row lists
 //      under `mustRead` (the finance personas: invoices and payments). It also
 //      re-reads the dev admin's resolved sets, which must name every set step 0
-//      granted. Exits non-zero if any of that fails.
+//      granted, and each person's expense lists, which must not be empty.
+//      Exits non-zero if any of that fails.
 //
 // Flags: --url (default http://localhost:4001, the port `pnpm dev` binds),
 //        --admin-email / --admin-password (default the platform's dev-admin
@@ -96,6 +102,7 @@ import { OpportunityApprovalFlow } from '../src/sales/flows/opportunity-approval
 import * as salesSeeds from '../src/sales/data/index.js';
 import * as serviceSeeds from '../src/service/data/index.js';
 import { projects, projectsZhCN, rateCards, rateCardsZhCN } from '../src/psa/data/index.js';
+import { fileDemoExpenses, verifyDemoExpenses, type DemoExpenseDeps } from './lib/demo-expenses.js';
 
 type Json = Record<string, any>;
 
@@ -413,6 +420,38 @@ async function ensurePositions(api: Api, userId: string, member: DemoStaffMember
     added.push(position);
   }
   return { added, already: member.positions.filter((p) => heldNames.has(p)) };
+}
+
+/**
+ * Give each person the manager their row names (#3038). `sys_user.manager_id`
+ * is written only by the auth surface: the data API refuses it (403, "None of
+ * the submitted fields (manager_id) are editable", measured on 19.0.0).
+ *
+ * A person who already has a manager keeps them, a different one included:
+ * somebody set it on this box since. Returns one line per manager set, and one
+ * failure per person left with none.
+ */
+async function ensureManagers(api: Api, userIdByKey: ReadonlyMap<string, string>) {
+  const set: string[] = [];
+  const failures: string[] = [];
+  for (const member of DemoOrgStaffing) {
+    if (!member.manager) continue;
+    const userId = userIdByKey.get(member.key)!;
+    const managerId = userIdByKey.get(member.manager);
+    if (!managerId) throw new Error(`${member.email} names manager "${member.manager}", who is not in DemoOrgStaffing`);
+    const readManager = async () => {
+      const row = (await api.query('sys_user', [['id', '=', userId]], ['id', 'manager_id']))[0];
+      return row && String(row.manager_id ?? '');
+    };
+    if ((await readManager()) === '') {
+      await api.postOk('/api/v1/auth/admin/set-user-manager', { userId, managerId });
+      set.push(`${member.email} → ${DemoOrgStaffing.find((m) => m.key === member.manager)!.email}`);
+    }
+    if (!(await readManager())) {
+      failures.push(`${member.email} has no manager, so what they submit goes to finance instead of ${member.manager}`);
+    }
+  }
+  return { set, failures };
 }
 
 /**
@@ -897,7 +936,7 @@ function bookingDays(now = new Date()): string[] {
 /** The names a seeded row can carry on this box: its English name and its zh-CN twin's (#2411). */
 function seedNames(english: { records: ReadonlyArray<Json> }, zh: { records: ReadonlyArray<Json> }, name: string): string[] {
   const index = english.records.findIndex((r) => r.name === name);
-  if (index === -1) throw new Error(`DemoProjectStaffing names "${name}", which no seed row carries`);
+  if (index === -1) throw new Error(`the demo names "${name}", which no seed row carries`);
   return [name, String(zh.records[index]?.name ?? name)];
 }
 
@@ -1085,6 +1124,13 @@ async function main(): Promise<number> {
     );
   }
 
+  const userIdByKey = new Map([
+    ...outcomes.map((o) => [o.member.key, o.userId] as const),
+    [DEV_ADMIN_KEY, String(admin.id)] as const,
+  ]);
+  const managers = await ensureManagers(api, userIdByKey);
+  for (const line of managers.set) console.log(`➕ manager: ${line}`);
+
   // Ownership BEFORE rule evaluation, so the evaluator reconciles against the
   // final owner rather than one this run is about to move.
   console.log('\n── Handing the demo book to the roster (#1759) ──');
@@ -1109,11 +1155,7 @@ async function main(): Promise<number> {
   }
 
   console.log('\n── Staffing the demo projects (#3023) ──');
-  const projectOutcomes = await staffProjects(
-    api,
-    base,
-    new Map([...outcomes.map((o) => [o.member.key, o.userId] as const), [DEV_ADMIN_KEY, String(admin.id)] as const]),
-  );
+  const projectOutcomes = await staffProjects(api, base, userIdByKey);
   for (const p of projectOutcomes) {
     if (!p.projectId) {
       console.log(`   ${p.project}: not on this box, so nobody was staffed on it`);
@@ -1125,6 +1167,34 @@ async function main(): Promise<number> {
     );
     for (const note of p.notes) console.log(`   ↳ ${note}`);
   }
+
+  console.log('\n── Filing the demo expenses (#3038) ──');
+  const sessions = new Map<string, Api>([[DEV_ADMIN_KEY, api]]);
+  const expenseDeps: DemoExpenseDeps = {
+    admin: api,
+    as: async (key) => {
+      const open = sessions.get(key);
+      if (open) return open;
+      const member = DemoOrgStaffing.find((m) => m.key === key);
+      if (!member) throw new Error(`the demo expenses name "${key}", who is not in DemoOrgStaffing`);
+      const session = new Api(base);
+      await session.signIn(member.email, member.password);
+      sessions.set(key, session);
+      return session;
+    },
+    idOf: (key) => {
+      const id = userIdByKey.get(key);
+      if (!id) throw new Error(`the demo expenses name "${key}", who is not in DemoOrgStaffing`);
+      return id;
+    },
+    seedNames,
+    refusal,
+  };
+  const expenses = await fileDemoExpenses(expenseDeps);
+  console.log(
+    `   filed ${expenses.filed} expense(s) and travel request(s), submitted ${expenses.submitted}, decided ${expenses.decided}`,
+  );
+  for (const note of expenses.notes) console.log(`   ↳ ${note}`);
 
   console.log('\n── Re-evaluating sharing rules ──');
   for (const r of await evaluateRules(api)) {
@@ -1152,7 +1222,10 @@ async function main(): Promise<number> {
   const accounts = await api.query('crm_account', [], ['name', 'territory', 'billing_country']);
   console.log(`\n── Verifying (sys_record_share: ${shares.length} rule-materialised grants) ──`);
   const failures = await verify(base, outcomes, accounts);
-  failures.push(...(await verifyAdminSets(api)));
+  failures.push(...(await verifyAdminSets(api)), ...managers.failures);
+
+  console.log('\n── Expense lists, read as each person ──');
+  failures.push(...(await verifyDemoExpenses(expenseDeps)));
 
   // The reading #1759 turns on: what each identity OWNS, which is what an agent
   // session can reach. Printed whether or not it passes — a census nobody can
