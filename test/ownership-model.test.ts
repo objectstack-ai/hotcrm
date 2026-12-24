@@ -123,6 +123,7 @@ describe('one ownership column, and it is `owner_id`', () => {
       ['crm_billing_milestone',     'controlled_by_parent'],
       ['crm_invoice',               'controlled_by_parent'],
       ['crm_invoice_line',          'controlled_by_parent'],
+      ['crm_invoice_reversal',      'controlled_by_parent'],
       ['crm_payment',               'controlled_by_parent'],
       ['crm_project_member',        'controlled_by_parent'],
       ['crm_project_task',          'controlled_by_parent'],

@@ -163,6 +163,8 @@ const DOCS_LEDGER: Record<string, LedgerEntry> = {
   crm_invoice_line: { page: 'order-to-cash/invoice-requests', term: 'Register Invoice' },
   crm_billing_milestone: { page: 'order-to-cash/collection-plan' },
   crm_invoice: { page: 'order-to-cash/invoices-and-payments' },
+  // hotcrm#3059 — the red reversal request on an invoice.
+  crm_invoice_reversal: { page: 'order-to-cash/invoices-and-payments', term: 'Red Reversal Request' },
   crm_payment: { page: 'order-to-cash/invoices-and-payments' },
   crm_project: { page: 'projects/projects-and-staffing' },
   crm_project_member: { page: 'projects/projects-and-staffing' },

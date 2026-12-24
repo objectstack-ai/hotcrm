@@ -172,6 +172,9 @@ const RUNTIME_TEST_FILES = [
   // #3060 — who is told (the approval's notices and `invoice_registered_notice`),
   // the account's quota, and who may enter invoices.
   'o2c-invoice-visibility-notify.test.ts',
+  // #3059 — whole-invoice red reversal: the request, its three-level
+  // approval, Register Red Reversal and the figures that follow.
+  'o2c-invoice-red-reversal.test.ts',
   // #2316 phase 1a — Project Delivery's four hooks, run as the people who use
   // them: staffing, time costing, the timesheet's stamps, the approver gates.
   'psa-objects.test.ts',

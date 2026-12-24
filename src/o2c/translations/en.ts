@@ -108,6 +108,7 @@ export const en: TranslationData = {
         invoice_e_invoice_not_voided: { message: 'A fully digital e-invoice cannot be voided. Request a red-letter reversal instead.' },
         invoice_paper_void_in_issue_month: { message: 'A paper invoice can be voided only in the month it was issued ({{ record.issue_date | date:iso }}). After that month, request a red-letter reversal instead.' },
         invoice_paper_void_copies_recovered: { message: 'Tick All Copies Recovered to void a paper invoice: every copy must be back from the customer.' },
+        invoice_red_reversal_confirmed: { message: 'A red invoice is issued only once the confirmation form needs no confirmation or is confirmed. Wait for the other party to confirm it, or start a new form if it expired.' },
       },
       fields: {
         crm_invoice_request: {
@@ -173,6 +174,8 @@ export const en: TranslationData = {
           options: {
             issued: 'Issued',
             cancelled: 'Cancelled',
+            red_reversal_in_progress: 'Red Reversal In Progress',
+            red_reversed: 'Red Reversed',
           },
         },
         amount: {
@@ -201,6 +204,39 @@ export const en: TranslationData = {
           label: 'All Copies Recovered',
           help: 'Every copy of the paper invoice is back from the customer. Required to void a paper invoice.',
         },
+        red_invoice_number: {
+          label: 'Red Invoice Number',
+          help: 'The number of the red invoice issued in the tax platform.',
+        },
+        red_issue_date: {
+          label: 'Red Reversal Date',
+          help: 'The day the red invoice was issued.',
+        },
+        red_confirmation_number: {
+          label: 'Red Confirmation Form Number',
+          help: 'The number of the red-letter invoice information confirmation form filled in the tax platform.',
+        },
+        red_initiator: {
+          label: 'Form Initiated By',
+          options: {
+            seller: 'Us (Seller)',
+            buyer: 'Buyer',
+          },
+        },
+        red_confirmation_started_at: {
+          label: 'Form Initiated At',
+          help: 'When the confirmation form was started in the tax platform. A form the other party has not confirmed within 72 hours is voided there, and a new one is started.',
+        },
+        red_confirmation_status: {
+          label: 'Confirmation Status',
+          help: "Not Needed when the buyer has neither confirmed the invoice's use nor booked it; otherwise the other party confirms. An unconfirmed form is voided after 72 hours, and a new one is started.",
+          options: {
+            not_needed: 'Not Needed',
+            awaiting: 'Awaiting the Other Party',
+            confirmed: 'Confirmed',
+            expired: 'Expired, Voided',
+          },
+        },
         invoice_file: {
           label: 'Invoice File',
         },
@@ -220,12 +256,52 @@ export const en: TranslationData = {
           label: 'Synced At',
         },
       },
+      // Red reversal on the invoice (hotcrm#3059).
+      _actions: {
+        request_red_reversal: {
+          label: 'Request Red Reversal',
+          description: 'Ask to red-reverse this whole invoice. The request goes through the same approval as an invoice request.',
+          submitText: 'Request Red Reversal',
+          successMessage: 'Red reversal request {{ result.output.reversalNumber }} submitted for approval. The invoice is Red Reversal In Progress.',
+        },
+        register_red_reversal: {
+          label: 'Register Red Reversal',
+          description: 'Record the red invoice issued in the tax platform for this invoice. The invoice is then red-reversed and no longer counts as invoiced.',
+          submitText: 'Register',
+          successMessage: 'Red reversal of invoice {{ record.invoice_number }} registered. The invoice no longer counts as invoiced.',
+          refusals: {
+            FORBIDDEN: {
+              message: 'Only finance (Accounts Receivable or Finance Controller) registers a red reversal.',
+            },
+            RECORD_NOT_FOUND: {
+              message: 'This invoice no longer exists.',
+            },
+            VALIDATION_FAILED: {
+              message: 'No red reversal was registered.',
+              reasons: {
+                not_in_progress: {
+                  message: 'A red reversal is registered only on an invoice that is Red Reversal In Progress.',
+                },
+                not_approved: {
+                  message: 'The red reversal request of this invoice is not approved yet. Register the red reversal once it is.',
+                },
+                details: {
+                  message: 'Enter the red invoice number and date, the confirmation form number, who initiated it and its confirmation status.',
+                },
+              },
+            },
+          },
+        },
+      },
       _views: {
         all_invoices: {
           label: 'All Invoices',
         },
       },
       _sections: {
+        red_reversal: {
+          label: 'Red Reversal',
+        },
         lines: {
           label: 'Lines',
         },
@@ -429,7 +505,7 @@ export const en: TranslationData = {
         },
         registered_amount: {
           label: 'Registered',
-          help: 'The issued invoices registered against this request, summed.',
+          help: 'The invoices registered against this request, summed: issued ones, and red-reversed ones, which are requested again by a new request. A cancelled invoice is not counted.',
         },
         senior_approver: {
           label: 'Senior Approver',
@@ -663,6 +739,56 @@ export const en: TranslationData = {
         },
       },
     },
+    // The red reversal request on an invoice (hotcrm#3059).
+    crm_invoice_reversal: {
+      label: 'Red Reversal Request',
+      pluralLabel: 'Red Reversal Requests',
+      description: 'A request to red-reverse a whole issued invoice, with its reason, decided by the same approval as an invoice request',
+      _validations: {
+        invoice_reversal_status_progression: {
+          message: 'This status change is not allowed. A red reversal request moves In Approval → Approved → Registered, or is rejected or withdrawn in approval; a rejected or withdrawn request stays as it is, and a new one is made on the invoice.',
+        },
+      },
+      fields: {
+        reversal_number: { label: 'Request Number' },
+        crm_invoice: { label: 'Invoice' },
+        crm_account: { label: 'Account' },
+        amount: { label: 'Amount', help: "The invoice's amount, tax included: a red reversal reverses all of it." },
+        reason: {
+          label: 'Reason',
+          options: {
+            wrong_invoice: 'Wrong Invoice',
+            goods_returned: 'Goods Returned',
+            service_stopped: 'Service Stopped',
+            sales_allowance: 'Sales Allowance',
+          },
+        },
+        description: { label: 'Description', help: 'What happened, for the approvers and for finance.' },
+        attachment: { label: 'Attachment' },
+        status: {
+          label: 'Status',
+          options: {
+            in_approval: 'In Approval',
+            approved: 'Approved',
+            registered: 'Registered',
+            rejected: 'Rejected',
+            withdrawn: 'Withdrawn',
+          },
+        },
+        requested_by: { label: 'Requested By' },
+        approver: { label: 'Approver', help: "Who decides this request now: the requester's manager, then the second level. Empty while Accounts Receivable decides." },
+        senior_approver: { label: 'Senior Approver', help: "The second approval level: the manager of the requester's manager. Empty when that level is skipped." },
+        submitted_at: { label: 'Submitted At' },
+        registered_at: { label: 'Registered At' },
+      },
+      _views: {
+        all_invoice_reversals: { label: 'All Red Reversal Requests' },
+      },
+      _sections: {
+        request: { label: 'Request' },
+        review: { label: 'Approval' },
+      },
+    },
     // The invoice's lines per tax rate (hotcrm#3057).
     crm_invoice_line: {
       label: 'Invoice Line',
@@ -747,7 +873,7 @@ export const en: TranslationData = {
         },
         invoiced_amount: {
           label: 'Invoiced',
-          help: 'The issued invoices, summed. A cancelled invoice is not counted.',
+          help: 'The issued invoices, summed, those with a red reversal in progress included. A cancelled or a red-reversed invoice is not counted.',
         },
         received_amount: {
           label: 'Received',
@@ -798,7 +924,7 @@ export const en: TranslationData = {
         },
         invoiced_amount: {
           label: 'Invoiced',
-          help: 'The issued invoices, summed. A cancelled invoice is not counted.',
+          help: 'The issued invoices, summed, those with a red reversal in progress included. A cancelled or a red-reversed invoice is not counted.',
         },
         received_amount: {
           label: 'Received',
@@ -837,7 +963,7 @@ export const en: TranslationData = {
       fields: {
         invoiced_amount: {
           label: 'Invoiced',
-          help: 'The issued invoices, summed. A cancelled invoice is not counted.',
+          help: 'The issued invoices, summed, those with a red reversal in progress included. A cancelled or a red-reversed invoice is not counted.',
         },
         received_amount: {
           label: 'Received',
@@ -884,6 +1010,14 @@ export const en: TranslationData = {
     },
   },
   flows: {
+    // The red reversal request's approval step names (hotcrm#3059).
+    invoice_reversal_approval: {
+      approvals: {
+        manager_review: { label: 'Manager Review' },
+        senior_review: { label: 'Senior Manager Review' },
+        finance_review: { label: 'Accounts Receivable Review' },
+      },
+    },
     // The step names the approval request shows (hotcrm#3057).
     invoice_request_approval: {
       approvals: {
@@ -931,6 +1065,7 @@ export const en: TranslationData = {
         nav_invoice_requests: { label: 'All Invoice Requests' },
         nav_my_invoice_requests: { label: 'My Invoice Requests' },
         nav_invoice_requests_to_approve: { label: 'Awaiting My Approval' },
+        nav_invoice_reversals: { label: 'Red Reversal Requests' },
         nav_billing_milestones: { label: 'Payment Plans' },
         nav_overdue_billing_milestones: { label: 'Overdue Payment Plans' },
         nav_planned_this_month: { label: 'Planned This Month' },

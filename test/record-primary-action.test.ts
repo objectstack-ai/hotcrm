@@ -55,6 +55,7 @@ const PRIMARY: Record<string, AnyRec> = {
   crm_project: { pinned: ['prepare_billing'] },
   crm_billing_milestone: { pinned: ['record_payment'] },
   crm_invoice_request: { pinned: ['submit_invoice_request', 'register_invoice'] },
+  crm_invoice: { pinned: ['request_red_reversal', 'register_red_reversal'] },
 };
 
 /** The objects allowed more than one button at once, and why (see the header). */
@@ -111,8 +112,8 @@ describe('each object declares its record header button', () => {
 describe('where the button follows the status, the header shows one at a time', () => {
   const chains = Object.entries(PRIMARY).filter(([name, arm]) => arm.pinned.length > 1 && !TWO_BUTTONS[name]);
 
-  it('the status-driven buttons are the quote, the order, the expense report and the invoice request', () => {
-    expect(chains.map(([name]) => name).sort()).toEqual(['crm_expense_report', 'crm_invoice_request', 'crm_quote', 'crm_sales_order']);
+  it('the status-driven buttons are the quote, the order, the expense report, the invoice request and the invoice', () => {
+    expect(chains.map(([name]) => name).sort()).toEqual(['crm_expense_report', 'crm_invoice', 'crm_invoice_request', 'crm_quote', 'crm_sales_order']);
   });
 
   it.each(chains)('%s: no status offers two of its pinned actions, and each is offered on some status', (objectName, arm) => {

@@ -70,6 +70,8 @@ export const O2cApp = App.create({
         { id: 'nav_invoice_requests', type: 'object', objectName: 'crm_invoice_request', label: 'All Invoice Requests', icon: 'file-text' },
         { id: 'nav_my_invoice_requests', type: 'object', objectName: 'crm_invoice_request', viewName: 'my_invoice_requests', label: 'My Invoice Requests', icon: 'file-user' },
         { id: 'nav_invoice_requests_to_approve', type: 'object', objectName: 'crm_invoice_request', viewName: 'invoice_requests_to_approve', label: 'Awaiting My Approval', icon: 'clipboard-check' },
+        // Red reversal requests (hotcrm#3059), made on an invoice.
+        { id: 'nav_invoice_reversals', type: 'object', objectName: 'crm_invoice_reversal', label: 'Red Reversal Requests', icon: 'undo-2' },
       ],
     },
 

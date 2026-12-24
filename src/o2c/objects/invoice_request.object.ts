@@ -177,13 +177,17 @@ export const InvoiceRequest = ObjectSchema.create({
     }),
 
     // What its issued invoices add up to (hotcrm#3057): the invoices
-    // registered against it. A cancelled invoice counts for nothing.
+    // registered against it. A cancelled invoice counts for nothing: a
+    // voided paper invoice is issued again against the same request. A
+    // red-reversed one still counts (hotcrm#3059): the request did its work,
+    // and the restored Uninvoiced is requested again by a new request
+    // (#3050: 「整张红冲 + 重新申请」), so this one holds nothing again.
     registered_amount: Field.summary({
       label: 'Registered',
       group: 'request',
       scale: 2,
       readonly: true,
-      description: 'The issued invoices registered against this request, summed.',
+      description: 'The invoices registered against this request, summed: issued ones, and red-reversed ones, which are requested again by a new request. A cancelled invoice is not counted.',
       currencyConfig: { currencyMode: 'dynamic' },
       visibleWhen: P`has(record.status) && (record.status == "to_invoice" || record.status == "partly_invoiced" || record.status == "invoiced")`,
       summaryOperations: {
@@ -191,7 +195,7 @@ export const InvoiceRequest = ObjectSchema.create({
         field: 'amount',
         function: 'sum',
         relationshipField: 'crm_invoice_request',
-        filter: { status: 'issued' },
+        filter: { status: { $in: ['issued', 'red_reversal_in_progress', 'red_reversed'] } },
       },
     }),
 

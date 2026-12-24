@@ -16,6 +16,30 @@ export const zhCN: TranslationData = {
     },
   },
   hooks: {
+    // Red reversal (hotcrm#3059): the invoice's status guard and the request's insert rule.
+    invoice_red_reversal_guard: {
+      refusals: {
+        FORBIDDEN: {
+          message: '发票红冲须通过「申请红冲」发起并经审批，发票状态随红冲申请变化。',
+          reasons: {
+            register_reversal: { message: '红冲由财务在红冲申请审批通过后，通过「登记红冲」登记。' },
+            in_progress: { message: '这张发票正在红冲中，红冲申请处理完之前不能作废或改回。' },
+            reversed: { message: '这张发票已红冲，状态不能再改。' },
+          },
+        },
+      },
+    },
+    invoice_reversal_open: {
+      refusals: {
+        VALIDATION_FAILED: {
+          message: '只有已开具的发票才能红冲，已作废的发票不能红冲。',
+          reasons: {
+            in_progress: { message: '这张发票已在红冲中。请等待审批结果，或等待财务登记红冲。' },
+            reversed: { message: '这张发票已经红冲。' },
+          },
+        },
+      },
+    },
     // Registering invoices against a request (hotcrm#3057).
     invoice_request_register: {
       refusals: {
@@ -297,6 +321,7 @@ export const zhCN: TranslationData = {
         invoice_e_invoice_not_voided: { message: '数电发票不能作废，请申请红冲' },
         invoice_paper_void_in_issue_month: { message: '纸质发票只能在开票当月（{{ record.issue_date | date:iso }}）作废。跨月后请申请红冲。' },
         invoice_paper_void_copies_recovered: { message: '作废纸质发票须勾选「全部联次已收回」：发票的每一联都须从客户处收回。' },
+        invoice_red_reversal_confirmed: { message: '红字确认单无需确认或已确认后才能开具红字发票。请等待对方确认；确认单已超时作废的，请重新发起。' },
       },
       fields: {
         crm_invoice_request: {
@@ -362,6 +387,8 @@ export const zhCN: TranslationData = {
           options: {
             issued: '已开具',
             cancelled: '已作废',
+            red_reversal_in_progress: '红冲中',
+            red_reversed: '已红冲',
           },
         },
         amount: {
@@ -390,6 +417,39 @@ export const zhCN: TranslationData = {
           label: '全部联次已收回',
           help: '纸质发票的每一联都已从客户处收回。作废纸质发票时必须勾选。',
         },
+        red_invoice_number: {
+          label: '红字发票号码',
+          help: '在税务平台开具的红字发票的号码。',
+        },
+        red_issue_date: {
+          label: '红冲日期',
+          help: '红字发票的开具日期。',
+        },
+        red_confirmation_number: {
+          label: '红字确认单编号',
+          help: '在税务平台填开的《红字发票信息确认单》的编号。',
+        },
+        red_initiator: {
+          label: '确认单发起方',
+          options: {
+            seller: '我方（销售方）',
+            buyer: '对方（购买方）',
+          },
+        },
+        red_confirmation_started_at: {
+          label: '确认单发起时间',
+          help: '在税务平台发起确认单的时间。对方 72 小时内未确认的，确认单在平台上自动作废，需重新发起。',
+        },
+        red_confirmation_status: {
+          label: '确认状态',
+          help: '购买方未做用途确认、也未入账的，无需确认；已确认用途或已入账的，需对方确认。72 小时未确认自动作废，可重新发起。',
+          options: {
+            not_needed: '无需确认',
+            awaiting: '待对方确认',
+            confirmed: '已确认',
+            expired: '已超时作废',
+          },
+        },
         invoice_file: {
           label: '发票文件',
         },
@@ -409,12 +469,52 @@ export const zhCN: TranslationData = {
           label: '同步时间',
         },
       },
+      // Red reversal on the invoice (hotcrm#3059).
+      _actions: {
+        request_red_reversal: {
+          label: '申请红冲',
+          description: '申请将整张发票红冲。红冲申请与开票申请走同样的审批。',
+          submitText: '申请红冲',
+          successMessage: '红冲申请 {{ result.output.reversalNumber }} 已提交审批，发票现为「红冲中」。',
+        },
+        register_red_reversal: {
+          label: '登记红冲',
+          description: '登记在税务平台为这张发票开具的红字发票。登记后发票为「已红冲」，不再计入已开票。',
+          submitText: '登记',
+          successMessage: '发票 {{ record.invoice_number }} 的红冲已登记，不再计入已开票。',
+          refusals: {
+            FORBIDDEN: {
+              message: '只有财务（应收会计或财务主管）可以登记红冲。',
+            },
+            RECORD_NOT_FOUND: {
+              message: '这张发票已不存在。',
+            },
+            VALIDATION_FAILED: {
+              message: '没有登记红冲。',
+              reasons: {
+                not_in_progress: {
+                  message: '只有「红冲中」的发票才能登记红冲。',
+                },
+                not_approved: {
+                  message: '这张发票的红冲申请尚未审批通过。审批通过后再登记红冲。',
+                },
+                details: {
+                  message: '请填写红字发票号码和红冲日期、红字确认单编号、发起方和确认状态。',
+                },
+              },
+            },
+          },
+        },
+      },
       _views: {
         all_invoices: {
           label: '全部发票',
         },
       },
       _sections: {
+        red_reversal: {
+          label: '红冲',
+        },
         lines: {
           label: '明细',
         },
@@ -618,7 +718,7 @@ export const zhCN: TranslationData = {
         },
         registered_amount: {
           label: '已登记',
-          help: '登记到这张申请的已开发票金额合计。',
+          help: '登记到这张申请的发票金额合计：已开具的，以及已红冲的（红冲后由新的开票申请重新申请）。已作废的发票不计入。',
         },
         senior_approver: {
           label: '上级主管',
@@ -852,6 +952,56 @@ export const zhCN: TranslationData = {
         },
       },
     },
+    // The red reversal request on an invoice (hotcrm#3059).
+    crm_invoice_reversal: {
+      label: '红冲申请',
+      pluralLabel: '红冲申请',
+      description: '申请将一张已开具的发票整张红冲，写明原因，与开票申请走同样的审批',
+      _validations: {
+        invoice_reversal_status_progression: {
+          message: '不允许这样改变状态。红冲申请按 审批中 → 已通过 → 已登记 流转，或在审批中被驳回、撤回；已驳回、已撤回的申请保持原状，需要时在发票上重新申请。',
+        },
+      },
+      fields: {
+        reversal_number: { label: '申请编号' },
+        crm_invoice: { label: '发票' },
+        crm_account: { label: '客户' },
+        amount: { label: '金额', help: '发票的含税金额：红冲冲销整张发票。' },
+        reason: {
+          label: '红冲原因',
+          options: {
+            wrong_invoice: '开票有误',
+            goods_returned: '销货退回',
+            service_stopped: '服务中止',
+            sales_allowance: '销售折让',
+          },
+        },
+        description: { label: '说明', help: '发生了什么，供审批人和财务参考。' },
+        attachment: { label: '附件' },
+        status: {
+          label: '状态',
+          options: {
+            in_approval: '审批中',
+            approved: '已通过',
+            registered: '已登记',
+            rejected: '已驳回',
+            withdrawn: '已撤回',
+          },
+        },
+        requested_by: { label: '申请人' },
+        approver: { label: '当前审批人', help: '现在由谁审批：先是申请人的直属上级，然后是第二级。应收会计审批时为空。' },
+        senior_approver: { label: '上级主管', help: '第二级审批：申请人直属上级的上级。跳过这一级时为空。' },
+        submitted_at: { label: '提交时间' },
+        registered_at: { label: '登记时间' },
+      },
+      _views: {
+        all_invoice_reversals: { label: '全部红冲申请' },
+      },
+      _sections: {
+        request: { label: '申请' },
+        review: { label: '审批' },
+      },
+    },
     // The invoice's lines per tax rate (hotcrm#3057).
     crm_invoice_line: {
       label: '发票明细',
@@ -936,7 +1086,7 @@ export const zhCN: TranslationData = {
         },
         invoiced_amount: {
           label: '已开票',
-          help: '已开具发票的金额合计，已作废的发票不计入。',
+          help: '已开具发票的金额合计，红冲中的发票也计入；已作废、已红冲的发票不计入。',
         },
         received_amount: {
           label: '已回款',
@@ -987,7 +1137,7 @@ export const zhCN: TranslationData = {
         },
         invoiced_amount: {
           label: '已开票',
-          help: '已开具发票的金额合计，已作废的发票不计入。',
+          help: '已开具发票的金额合计，红冲中的发票也计入；已作废、已红冲的发票不计入。',
         },
         received_amount: {
           label: '已回款',
@@ -1026,7 +1176,7 @@ export const zhCN: TranslationData = {
       fields: {
         invoiced_amount: {
           label: '已开票',
-          help: '已开具发票的金额合计，已作废的发票不计入。',
+          help: '已开具发票的金额合计，红冲中的发票也计入；已作废、已红冲的发票不计入。',
         },
         received_amount: {
           label: '已回款',
@@ -1075,6 +1225,21 @@ export const zhCN: TranslationData = {
   // Record Payment's screens (hotcrm#2947); the step names are in
   // `./flow-steps.ts`.
   flows: {
+    // The red reversal request's approval step names, and Request Red Reversal's refusals (hotcrm#3059).
+    invoice_reversal_approval: {
+      approvals: {
+        manager_review: { label: '直属上级审批' },
+        senior_review: { label: '上级主管审批' },
+        finance_review: { label: '应收会计审批' },
+      },
+    },
+    invoice_request_red_reversal: {
+      refusals: {
+        refuse_missing: { message: '这张发票已不存在，或你无权打开它。没有申请红冲。' },
+        refuse_in_progress: { message: '这张发票已在红冲中。没有重复申请。' },
+        refuse_not_issued: { message: '只有已开具的发票才能红冲。没有申请红冲。' },
+      },
+    },
     // The step names the approval request shows (hotcrm#3057).
     invoice_request_approval: {
       approvals: {
@@ -1159,6 +1324,7 @@ export const zhCN: TranslationData = {
         nav_invoice_requests: { label: '全部开票申请' },
         nav_my_invoice_requests: { label: '我的开票申请' },
         nav_invoice_requests_to_approve: { label: '待我审批的开票申请' },
+        nav_invoice_reversals: { label: '红冲申请' },
         nav_billing_milestones: { label: '回款计划' },
         nav_overdue_billing_milestones: { label: '逾期回款计划' },
         nav_planned_this_month: { label: '本月计划回款' },

@@ -236,8 +236,9 @@ const REGISTER_INVOICE_SOURCE = `
       if (!text(input.invoice_number) || !text(input.issue_date)) {
         throw Object.assign(new Error('register_invoice: number and date'), { code: 'VALIDATION_FAILED', reason: 'number_and_date' });
       }
-      // Per rate: what the request's lines ask for, less what its issued
-      // invoices already carry at that rate.
+      // Per rate: what the request's lines ask for, less what its registered
+      // invoices already carry at that rate: the issued ones, and the
+      // red-reversed ones, which count in its Registered (hotcrm#3059).
       const left = {};
       const add = (rate, amount, tax) => {
         const key = String(cents(num(rate)));
@@ -251,7 +252,7 @@ const REGISTER_INVOICE_SOURCE = `
       });
       for (const l of asked) add(l.tax_rate, num(l.amount), num(l.tax));
       const registered = await ctx.api.object('crm_invoice').find({
-        where: { crm_invoice_request: id, status: 'issued' }, fields: ['id'], top: 500,
+        where: { crm_invoice_request: id, status: { $in: ['issued', 'red_reversal_in_progress', 'red_reversed'] } }, fields: ['id'], top: 500,
       });
       const invoiceIds = registered.map((r) => refOf(r.id)).filter((v) => v);
       if (invoiceIds.length) {

@@ -15,3 +15,5 @@ export { default as invoiceRequestHook } from './invoice_request.hook';
 export { default as invoiceRequestLineHook } from './invoice_request_line.hook';
 /** The invoice's lines: the tax default and the registration cap (hotcrm#3057). */
 export { default as invoiceLineHook } from './invoice_line.hook';
+/** The red reversal request: the insert rule and the invoice's status following it (hotcrm#3059). */
+export { default as invoiceReversalHook } from './invoice_reversal.hook';

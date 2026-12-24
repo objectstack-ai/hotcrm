@@ -92,7 +92,31 @@ export const InvoiceImportMapping = defineMapping({
       source: 'Status',
       target: 'status',
       transform: 'map',
-      params: { valueMap: { Issued: 'issued', Cancelled: 'cancelled', Canceled: 'cancelled', Credited: 'cancelled' } },
+      // Red Reversed (hotcrm#3059): an invoice reversed at the source before
+      // it came to the CRM, entered as such; a row that would move an invoice
+      // already here to Red Reversed is refused (`invoice_red_reversal_guard`):
+      // that is Register Red Reversal, after the request's approval. Red
+      // Reversal In Progress is never imported: it needs a request.
+      params: { valueMap: { Issued: 'issued', Cancelled: 'cancelled', Canceled: 'cancelled', Credited: 'cancelled', 'Red Reversed': 'red_reversed', '已红冲': 'red_reversed' } },
+    },
+    // The red invoice of a Red Reversed row (hotcrm#3059): its number, date
+    // and confirmation status are required on it; Confirmation Status takes
+    // the English option labels and the Chinese ones.
+    { source: 'Red Invoice Number', target: 'red_invoice_number' },
+    { source: 'Red Reversal Date', target: 'red_issue_date' },
+    { source: 'Red Confirmation Form Number', target: 'red_confirmation_number' },
+    {
+      source: 'Form Initiated By',
+      target: 'red_initiator',
+      transform: 'map',
+      params: { valueMap: { 'Us (Seller)': 'seller', Seller: 'seller', Buyer: 'buyer', '我方': 'seller', '销售方': 'seller', '对方': 'buyer', '购买方': 'buyer' } },
+    },
+    { source: 'Form Initiated At', target: 'red_confirmation_started_at' },
+    {
+      source: 'Confirmation Status',
+      target: 'red_confirmation_status',
+      transform: 'map',
+      params: { valueMap: { 'Not Needed': 'not_needed', Confirmed: 'confirmed', '无需确认': 'not_needed', '已确认': 'confirmed' } },
     },
     // Voiding a paper invoice (hotcrm#3052): a Cancelled row of a paper
     // invoice names the reason and the void date and says Yes to all copies
