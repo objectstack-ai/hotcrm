@@ -12,6 +12,9 @@ const VARIABLES: TemplateVariables = {
   'crm.invoice_request_to_invoice': [{ name: 'number' }],
   'crm.invoice_request_rejected': [{ name: 'number' }],
   'crm.invoice_registered': [{ name: 'invoice' }, { name: 'number' }],
+  'crm.invoice_reversal_approved': [{ name: 'number' }, { name: 'invoice' }, { name: 'amount', type: 'number' }],
+  'crm.invoice_reversal_rejected': [{ name: 'number' }, { name: 'invoice' }, { name: 'comment' }],
+  'crm.invoice_reversal_registered': [{ name: 'number' }, { name: 'invoice' }, { name: 'red_invoice' }],
 };
 
 /**
@@ -20,7 +23,9 @@ const VARIABLES: TemplateVariables = {
  * the invoice request's approval (`invoice_request_approval`: approved, told
  * to Accounts Receivable; rejected, told to the requester) and the invoice
  * registered against a request (`invoice_registered_notice`, told to the
- * requester). `bundle()` comes along this module's edge into sales, as
+ * requester); and the red reversal request's (hotcrm#3077): approved, told
+ * to Accounts Receivable, rejected and registered, told to the requester
+ * (`invoice_reversal_approval`, `invoice_reversal_registered_notice`). `bundle()` comes along this module's edge into sales, as
  * `src/psa/email-templates/` takes it.
  */
 export const O2cEmailTemplates: EmailTemplateDefinition[] = bundle({

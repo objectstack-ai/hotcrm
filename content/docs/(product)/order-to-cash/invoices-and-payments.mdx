@@ -52,6 +52,16 @@ An issued invoice that was wrong, or whose goods came back, whose service stoppe
 
 **What counts.** An invoice **Red Reversal In Progress** still counts as invoiced. A **Red Reversed** one no longer does: the order's, the contract's and the account's **Invoiced** drop by its amount and their **Uninvoiced** is restored, ready for a new invoice request. The invoice request it was registered against stays **Invoiced**: the new request is a new one. Nobody sets the two red-reversal statuses by hand, an invoice in progress is not voided, and a red-reversed invoice stays red-reversed. An invoice reversed at the source before it came to the CRM may be entered or imported as **Red Reversed**, with its red invoice.
 
+**Who is told.** Each notice arrives in the app's inbox (the bell), with a link to the red reversal request:
+
+| When | Who is told |
+| --- | --- |
+| A red reversal request is approved | Everyone in Accounts Receivable, with the invoice and its amount: the request is in their **Reversals to Register** list |
+| A red reversal request is rejected, at any step | The requester, with the approver's comment |
+| The red invoice is registered | The requester: the original invoice is **Red Reversed** |
+
+A request the requester recalls tells nobody.
+
 ## Billing Info [#billing-info]
 
 An account's **Billing Info** tab keeps the details its invoices are issued with. An account can have several, for example one per company of a group. **Receivables → Billing Info** in the **Order to Cash** app lists every account's, where finance finds the ones still to verify.

@@ -301,6 +301,8 @@ const ROW_LABEL: Record<string, Record<'zh-Hans' | 'zh-Hant', string>> = {
   // hotcrm#3059: the zh-CN flow-step labels.
   invoice_reversal_approval: { 'zh-Hans': '红冲申请审批', 'zh-Hant': '紅沖申請審批' },
   invoice_request_red_reversal: { 'zh-Hans': '申请红冲', 'zh-Hant': '申請紅沖' },
+  // hotcrm#3077: the zh-CN flow-step label.
+  invoice_reversal_registered_notice: { 'zh-Hans': '红冲登记通知', 'zh-Hant': '紅沖登記通知' },
 };
 
 /** How each page spells the two counts. An unmapped count throws — see the header. */

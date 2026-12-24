@@ -2,7 +2,7 @@
 
 import type { EmailTemplatePack } from '../../sales/email-templates/_bundle';
 
-/** English (en-US) — Order to Cash's notification templates (`invoice_request_approval`, `invoice_registered_notice`). */
+/** English (en-US) — Order to Cash's notification templates (`invoice_request_approval`, `invoice_registered_notice`, `invoice_reversal_approval`, `invoice_reversal_registered_notice`). */
 export const en: EmailTemplatePack = {
   'crm.invoice_request_to_invoice': {
     label: 'Invoice Request To Invoice',
@@ -18,5 +18,20 @@ export const en: EmailTemplatePack = {
     label: 'Invoice Registered',
     subject: 'Invoice {{invoice}} registered for request {{number}}',
     bodyHtml: '<p>Finance registered invoice {{invoice}} against your invoice request {{number}}. The invoice now counts in the order\'s and the contract\'s Invoiced.</p>',
+  },
+  'crm.invoice_reversal_approved': {
+    label: 'Red Reversal Approved',
+    subject: 'Red reversal {{number}} of invoice {{invoice}} approved',
+    bodyHtml: '<p>Red reversal request {{number}} of invoice {{invoice}} was approved, for {{amount | number:2}}. Start the reversal in the tax platform, then register the red invoice on the invoice with Register Red Reversal. It is in Reversals to Register until you do.</p>',
+  },
+  'crm.invoice_reversal_rejected': {
+    label: 'Red Reversal Rejected',
+    subject: 'Red reversal {{number}} of invoice {{invoice}} was rejected',
+    bodyHtml: '<p>Your red reversal request {{number}} of invoice {{invoice}} was rejected. The approver\'s comment: {{comment}}</p><p>The invoice is Issued again; make a new request on it if it still needs reversing.</p>',
+  },
+  'crm.invoice_reversal_registered': {
+    label: 'Red Reversal Registered',
+    subject: 'Invoice {{invoice}} red-reversed by {{red_invoice}}',
+    bodyHtml: '<p>Finance registered red invoice {{red_invoice}} for your red reversal request {{number}}. Invoice {{invoice}} is Red Reversed and no longer counts as invoiced.</p>',
   },
 };

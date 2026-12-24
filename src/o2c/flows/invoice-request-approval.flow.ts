@@ -62,8 +62,8 @@ type FlowNode = Flow['nodes'][number];
  * Accounts Receivable holders are read in the request's own organization.
  * Registering an invoice tells the requester too: that is
  * `invoice_registered_notice`, on the invoice. These notices are this flow's
- * alone (`afterApproved` / `afterRejected`): the red reversal approval built
- * by the same function tells nobody.
+ * own (`afterApproved` / `afterRejected`); the red reversal approval built by
+ * the same function passes its own (hotcrm#3077).
  *
  * ## Entry
  *
@@ -135,8 +135,8 @@ const review = (approvers: Array<{ type: 'manager' | 'field' | 'position'; value
  *
  * `afterApproved` and `afterRejected` are nodes run in order after that
  * closing write and before the end: the invoice request's notices
- * (hotcrm#3060). A flow that names none, the red reversal's, goes from the
- * closing write straight to the end.
+ * (hotcrm#3060), the red reversal request's (hotcrm#3077). A flow that names
+ * none goes from the closing write straight to the end.
  */
 export interface ThreeLevelApproval {
   name: string;

@@ -2,7 +2,7 @@
 
 import type { EmailTemplatePack } from '../../sales/email-templates/_bundle';
 
-/** 日本語（ja-JP）— 受注から入金の通知テンプレート（`invoice_request_approval`、`invoice_registered_notice`）。 */
+/** 日本語（ja-JP）— 受注から入金の通知テンプレート（`invoice_request_approval`、`invoice_registered_notice`、`invoice_reversal_approval`、`invoice_reversal_registered_notice`）。 */
 export const jaJP: EmailTemplatePack = {
   'crm.invoice_request_to_invoice': {
     label: '請求書発行依頼の発行待ち',
@@ -18,5 +18,20 @@ export const jaJP: EmailTemplatePack = {
     label: '請求書の登録',
     subject: '請求書発行依頼 {{number}} に請求書 {{invoice}} が登録されました',
     bodyHtml: '<p>経理が請求書発行依頼 {{number}} に請求書 {{invoice}} を登録しました。この請求書は注文と契約の請求済に計上されます。</p>',
+  },
+  'crm.invoice_reversal_approved': {
+    label: '赤字訂正依頼の承認',
+    subject: '請求書 {{invoice}} の赤字訂正依頼 {{number}} が承認されました',
+    bodyHtml: '<p>請求書 {{invoice}} の赤字訂正依頼 {{number}} が承認されました（金額 {{amount | number:2}}）。税務プラットフォームで赤字訂正を開始し、請求書の「赤字訂正を登録」で赤字請求書を登録してください。登録するまで「登録待ちの赤字訂正」に表示されます。</p>',
+  },
+  'crm.invoice_reversal_rejected': {
+    label: '赤字訂正依頼の却下',
+    subject: '請求書 {{invoice}} の赤字訂正依頼 {{number}} が却下されました',
+    bodyHtml: '<p>請求書 {{invoice}} の赤字訂正依頼 {{number}} が却下されました。承認者のコメント：{{comment}}</p><p>請求書は「発行済」に戻りました。まだ訂正が必要な場合は、請求書で新しく依頼してください。</p>',
+  },
+  'crm.invoice_reversal_registered': {
+    label: '赤字訂正の登録',
+    subject: '請求書 {{invoice}} が赤字請求書 {{red_invoice}} で訂正されました',
+    bodyHtml: '<p>経理が赤字訂正依頼 {{number}} に赤字請求書 {{red_invoice}} を登録しました。請求書 {{invoice}} は「赤字訂正済み」となり、請求済に計上されなくなりました。</p>',
   },
 };
