@@ -241,7 +241,13 @@ export const esES: TranslationData = {
       _views: {
         all_expense_reports: { label: 'Todos los informes de gastos' },
         my_expense_reports: { label: 'Mis informes' },
-        expense_reports_to_approve: { label: 'Informes por aprobar' },
+        expense_reports_to_approve: {
+          label: 'Informes por aprobar',
+          emptyState: {
+            title: 'Nada pendiente de su aprobación aquí',
+            message: 'Algunas aprobaciones solo aparecen en su Bandeja de entrada, en Mi trabajo. Consúltela también.',
+          },
+        },
         expense_reports_to_pay: { label: 'Informes por pagar' },
       },
       _sections: {
@@ -317,7 +323,13 @@ export const esES: TranslationData = {
       _views: {
         all_travel_requests: { label: 'Todas las solicitudes de viaje' },
         my_travel_requests: { label: 'Mis solicitudes de viaje' },
-        travel_requests_to_approve: { label: 'Solicitudes por aprobar' },
+        travel_requests_to_approve: {
+          label: 'Solicitudes por aprobar',
+          emptyState: {
+            title: 'Nada pendiente de su aprobación aquí',
+            message: 'Algunas aprobaciones solo aparecen en su Bandeja de entrada, en Mi trabajo. Consúltela también.',
+          },
+        },
       },
       _sections: {
         trip: { label: 'Viaje' },

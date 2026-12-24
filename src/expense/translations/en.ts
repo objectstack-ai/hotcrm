@@ -130,7 +130,13 @@ export const en: TranslationData = {
       _views: {
         all_expense_reports: { label: 'All Expense Reports' },
         my_expense_reports: { label: 'My Reports' },
-        expense_reports_to_approve: { label: 'Reports to Approve' },
+        expense_reports_to_approve: {
+          label: 'Reports to Approve',
+          emptyState: {
+            title: 'Nothing waiting for your approval here',
+            message: 'Some approvals appear only in your Inbox, under My Work. Look there too.',
+          },
+        },
         expense_reports_to_pay: { label: 'Reports to Pay' },
       },
       _sections: {
@@ -200,7 +206,13 @@ export const en: TranslationData = {
       _views: {
         all_travel_requests: { label: 'All Travel Requests' },
         my_travel_requests: { label: 'My Travel Requests' },
-        travel_requests_to_approve: { label: 'Requests to Approve' },
+        travel_requests_to_approve: {
+          label: 'Requests to Approve',
+          emptyState: {
+            title: 'Nothing waiting for your approval here',
+            message: 'Some approvals appear only in your Inbox, under My Work. Look there too.',
+          },
+        },
       },
       _sections: {
         trip: { label: 'Trip' },

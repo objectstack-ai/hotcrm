@@ -241,7 +241,13 @@ export const jaJP: TranslationData = {
       _views: {
         all_expense_reports: { label: 'すべての経費精算書' },
         my_expense_reports: { label: '自分の精算書' },
-        expense_reports_to_approve: { label: '承認待ちの精算書' },
+        expense_reports_to_approve: {
+          label: '承認待ちの精算書',
+          emptyState: {
+            title: 'ここにあなたの承認を待つものはありません',
+            message: '「マイワーク」の「受信トレイ」にだけ表示される承認もあります。そちらもご確認ください。',
+          },
+        },
         expense_reports_to_pay: { label: '支払待ちの精算書' },
       },
       _sections: {
@@ -317,7 +323,13 @@ export const jaJP: TranslationData = {
       _views: {
         all_travel_requests: { label: 'すべての出張申請' },
         my_travel_requests: { label: '自分の出張申請' },
-        travel_requests_to_approve: { label: '承認待ちの出張申請' },
+        travel_requests_to_approve: {
+          label: '承認待ちの出張申請',
+          emptyState: {
+            title: 'ここにあなたの承認を待つものはありません',
+            message: '「マイワーク」の「受信トレイ」にだけ表示される承認もあります。そちらもご確認ください。',
+          },
+        },
       },
       _sections: {
         trip: { label: '出張' },
