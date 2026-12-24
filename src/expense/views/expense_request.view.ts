@@ -57,6 +57,11 @@ export const ExpenseRequestViews = defineView({
         { field: 'status', operator: 'equals', value: 'submitted' },
       ],
       sort: [{ field: 'start_date', order: 'asc' }],
+      // The Inbox can hold a decision this list does not, so the text never says all is decided.
+      emptyState: {
+        title: 'Nothing waiting for your approval here',
+        message: 'Some approvals appear only in your Inbox, under My Work. Look there too.',
+      },
     },
   },
 });
