@@ -12,3 +12,5 @@ After you choose the leads or contacts, a **Confirm Enrollment** screen says how
 The number shown is the number added: only the people counted are added. If a colleague adds one of them first, that person is not added twice and the result counts them as already a member.
 
 One run still adds up to 1,000 people, and running it again now adds the next ones; before, a second run on a larger segment could read the same people again.
+
+On a campaign that already has more than 5,000 members the number is still exact, but one run may find fewer people than are left to add, or say there is nobody to add while some remain.

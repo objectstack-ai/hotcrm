@@ -18,8 +18,9 @@ const READ_LIMIT = 5000;
  * then lets some of them through. So the people it found are looked up once
  * more among the members (`query_late_*`, at most RUN_LIMIT ids) and whoever
  * is there is taken off the list: the number on `confirm` is right whatever
- * the campaign's size. What is left is a run whose 1,000 people found are all
- * such members, which says there is nobody to add.
+ * the campaign's size. What is left above READ_LIMIT members: a run may find
+ * fewer people than remain, or say there is nobody when all RUN_LIMIT it
+ * found turn out to be members. It never counts one too many.
  */
 /**
  * Who is left out of an email campaign: the exact complement of the eligible
