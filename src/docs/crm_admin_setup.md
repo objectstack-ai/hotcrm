@@ -135,9 +135,10 @@ Positions hand out the everyday sets. Two sets are worth checking by hand: read
 them under **Studio → All Metadata Types → Permission Set**, and give one to a
 person under **Setup → Access & Sharing → Permission Set Assignment**:
 
-- **System Administrator** — give it to the people who run HotCRM. It opens
-  this manual and grants list export, which the platform's own administrator
-  access does not.
+- **System Administrator** — give it to the people who run HotCRM. It grants
+  list export, which the platform's own administrator access does not. It does
+  not open **Setup** or this manual: those open for the organization's owner
+  and admins, so make the person an **Admin** of the organization as well.
 - **CRM User** — HotCRM's floor for every member: their own leads, accounts,
   deals, tasks and events, and read access to products, campaigns and
   knowledge. Someone who holds no position needs at least this set to work in

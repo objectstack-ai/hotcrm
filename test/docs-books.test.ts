@@ -7,7 +7,6 @@ import { resolveBookClaimedDocs, resolveDocAudiences, type AudienceBook } from '
 import { REPO_ROOT } from './helpers/repo-root';
 import stack, { servedApps } from './helpers/composed-stack';
 import { packageStacks } from '../objectstack.composition';
-import { SystemAdminProfile } from '../src/sales/profiles/system-admin.profile';
 
 /**
  * The in-app manuals hold together (#2327, ADR-0046 §6).
@@ -21,8 +20,8 @@ import { SystemAdminProfile } from '../src/sales/profiles/system-admin.profile';
  *
  *  - every page is claimed by a group of some book, and has a Chinese sibling;
  *  - every book is opened by exactly one `type: 'doc'` entry under *Help*;
- *  - the administrator pages are published to the administrator's set alone,
- *    and every other page to every member — a doc's audience is the UNION over
+ *  - the administrator pages are published to whoever may open Setup and to
+ *    nobody else, and every other page to every member — a doc's audience is the UNION over
  *    the books that claim it (§6.7), so one stray group rule would widen the
  *    Admin Manual to everyone, and one stray gate would hide a user page;
  *  - the app package's pages never link to a revenue or marketing page: those
@@ -135,9 +134,9 @@ describe('the manuals file every page on a flattened install too (#2415)', () =>
 
 describe('who reads which manual (#2327, ADR-0046 §6.7)', () => {
   const audiences = resolveDocAudiences(BOOKS, RESOLVER_DOCS);
-  const ADMIN = { permissionSet: SystemAdminProfile.name };
+  const ADMIN = { systemPermission: 'setup.access' };
 
-  it('the administrator pages are published to the administrator set and nobody else', () => {
+  it('the administrator pages are published to holders of `setup.access` and nobody else', () => {
     const adminPages = PAGES.filter((p) => p.name.startsWith('crm_admin_'));
     expect(adminPages.length).toBeGreaterThan(0);
     for (const page of adminPages) expect(audiences.get(page.name), page.file).toEqual([ADMIN]);
@@ -149,9 +148,12 @@ describe('who reads which manual (#2327, ADR-0046 §6.7)', () => {
     }
   });
 
-  it('the administrator set the Admin Manual names is one this composition registers', () => {
-    const sets = ((stack as AnyRec).permissions as AnyRec[]).map((s) => s.name);
-    expect(sets).toContain(ADMIN.permissionSet);
+  // The capability is the platform's administrators' (#3105). A set of this app
+  // that carried it would open the manual, and Setup, to that set's holders.
+  it('no HotCRM permission set carries the capability the Admin Manual asks', () => {
+    const sets = (stack as AnyRec).permissions as AnyRec[];
+    expect(sets.length).toBeGreaterThan(0);
+    expect(sets.filter((s) => (s.systemPermissions ?? []).includes(ADMIN.systemPermission)).map((s) => s.name)).toEqual([]);
   });
 });
 

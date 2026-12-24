@@ -100,9 +100,12 @@ carries no export, so an administrator, the account that set the deployment up
 included, exports a list only once a set granting export is assigned to them:
 **System Administrator** grants it on Leads, Accounts, Contacts, Opportunities
 and Cases. On a local demo box, `pnpm demo:staff` assigns that set to the dev
-admin. The administrator's set is also what opens this **Admin Manual**: it is
-published to holders of **System Administrator** only (**Tenant Administrator**
-on a multi-organization deployment), and nobody else sees it under **Help**.
+admin.
+
+This **Admin Manual** needs no HotCRM set. It opens for everyone who may open
+**Setup**: the organization's owner and admins, and the platform administrator.
+Nobody else sees it under **Help**, and **System Administrator** on its own does
+not open it: that set grants HotCRM's records, not Setup.
 
 **Changing a record's owner is a right of its own**, separate from edit:
 **Change Owner** hands the record, and the access that comes with owning it,

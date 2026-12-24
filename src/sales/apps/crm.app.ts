@@ -484,9 +484,9 @@ export const CrmApp = App.create({
       // collapsed, it costs the sidebar one row.
       //
       // The entries carry no `visible`: a `doc` entry inherits the book's
-      // audience. The Admin Manual is gated on the administrator's set
-      // (`src/sales/books/crm-admin-manual.book.ts`), and the server drops the
-      // entry from the tree it serves anyone else (measured on 18.2.0). The
+      // audience. The Admin Manual is gated on `setup.access`, which
+      // administrators hold (`src/sales/books/crm-admin-manual.book.ts`), and
+      // the server drops the entry from the tree it serves anyone else. The
       // revenue module contributes its own manual here, after these two
       // (`src/revenue/index.ts`), so the anchor stays even if the module goes.
       id: 'group_help',

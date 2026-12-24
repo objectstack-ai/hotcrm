@@ -1,7 +1,6 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { defineBook } from '@objectstack/spec';
-import { SystemAdminProfile } from '../profiles/system-admin.profile';
 
 /**
  * The Admin Manual (#2327) — the go-live order, who sees whose records, where
@@ -9,19 +8,26 @@ import { SystemAdminProfile } from '../profiles/system-admin.profile';
  * *Help*, and only by an administrator. The pages order themselves by their
  * `order:` frontmatter: the go-live checklist first, data import last.
  *
- * ## The audience is the administrator's permission set
+ * ## The audience is whoever may open Setup
  *
- * `{ permissionSet }` is enforced at the REST read layer (ADR-0046 §6.7): a
- * member without the set gets 403 from `/meta/book/crm_admin_manual/tree` and
- * from `/meta/doc/crm_admin_*`, and the `type: 'doc'` entry in *Help* is not
- * served to them. One set per audience, so this names the community
- * composition's admin set, `system_admin`. The SaaS composition registers
- * `tenant_admin` INSTEAD of it, and swaps this audience the same way it swaps
- * the set (`objectstack.composition.ts`): a book gated on a set the install
- * does not register is readable by nobody, the administrator included —
- * measured on 18.2.0 with `tenant_admin` under the community composition
- * (403 for the dev admin, and a `security-book-audience-unknown-set` warning
- * from `objectstack build`).
+ * `{ systemPermission }` is enforced at the REST read layer (ADR-0046 §6.7): a
+ * member without the capability gets 403 from `/meta/book/crm_admin_manual/tree`
+ * and from `/meta/doc/crm_admin_*`, and the `type: 'doc'` entry in *Help* is not
+ * served to them.
+ *
+ * `setup.access` is the platform's "Enter the Setup app shell", the gate of the
+ * Setup app and of the platform's own Setup manual. Every administrator holds
+ * it without being assigned a HotCRM set: the platform administrator through
+ * `admin_full_access`, an organization's owner and admins through
+ * `organization_admin` or `organization_admin_no_bypass`, which the platform
+ * grants from the membership role. No HotCRM set carries it, so no position
+ * opens the manual. The steps this manual describes are taken in Setup.
+ *
+ * ⛔ Not `{ permissionSet: 'system_admin' }`, which it was until #3105: one
+ * named set opens a book to the holders of that set alone, no administrator
+ * excepted, so the owner of a marketplace install was refused the go-live
+ * checklist. Naming a platform capability also needs no swap in the SaaS
+ * composition, which registers another admin set.
  *
  * Only `crm_admin_*` pages are claimed here, and no other book claims them, so
  * their effective audience is this one alone (§6.7 union).
@@ -32,7 +38,7 @@ export const CrmAdminManual = defineBook({
   description: 'Going live, access, every automated threshold and data import — for administrators.',
   icon: 'shield-check',
   order: 2,
-  audience: { permissionSet: SystemAdminProfile.name },
+  audience: { systemPermission: 'setup.access' },
   groups: [
     { key: 'admin', label: 'Administration', order: 1, include: 'crm_admin_*' },
   ],
