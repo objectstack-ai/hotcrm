@@ -13,7 +13,7 @@
   "scripts": {
     "dev": "objectstack dev -p 4001",
     "start": "objectstack start -p 4001",
-    "build": "objectstack build",
+    "build": "objectstack build --strict-body",
     "typecheck": "tsc --noEmit",
     "validate": "objectstack validate",
     "lint": "objectstack lint --strict",
