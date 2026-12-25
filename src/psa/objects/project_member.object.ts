@@ -71,10 +71,13 @@ export const ProjectMember = ObjectSchema.create({
       options: PROJECT_RESPONSIBILITY_OPTIONS.map((o) => (o.value === 'consultant' ? { ...o, default: true } : o)),
     }),
 
+    // Optional on purpose (hotcrm#3097): a person may be staffed before finance
+    // has set the rates. The form says what an empty card does, and the No Rate
+    // Card list collects the rows without one.
     rate_card: Field.lookup('crm_rate_card', {
       label: 'Rate Card',
       group: 'basic',
-      description: 'The cost and bill rate this person\'s hours on this project are counted at.',
+      description: 'The cost and bill rate this person\'s hours on this project are counted at. Hours booked while this is empty count as no cost and nothing to bill.',
       relatedListColumns: ['crm_project', 'person', 'responsibility'],
     }),
 

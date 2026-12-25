@@ -207,6 +207,15 @@ export const zhCN: TranslationData = {
             },
           },
         },
+        confirm: {
+          title: '确认加入',
+          description: '将有 {{enrollCount}} 人新加入{{ campaignRecord.name }}，已是成员 {{alreadyCount}} 人，因拒收邮件或没有邮箱地址而跳过 {{skippedCount}} 人。目前还没有加入任何人。在此期间被别人加入的人不会被重复加入。每次运行最多加入 1000 人；要加入更多人，请再运行一次。',
+          fields: { confirmChoice: { label: '接下来', options: { enroll: '确认：把他们加入营销活动', back: '返回：修改条件' } } },
+        },
+        nobody: {
+          title: '没有可加入的人',
+          description: '没有人可以加入{{ campaignRecord.name }}：已是成员 {{alreadyCount}} 人，因拒收邮件或没有邮箱地址而跳过 {{skippedCount}} 人。点击“下一步”返回修改条件。',
+        },
         result: {
           title: '加入结果',
           description: '新加入营销活动 {{enrolledCount}} 人，已是成员 {{alreadyCount}} 人，因拒收邮件或没有邮箱地址而跳过 {{skippedCount}} 人。',

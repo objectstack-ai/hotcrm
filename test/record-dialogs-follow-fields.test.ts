@@ -131,3 +131,27 @@ describe('the lead create dialog matches what the retired form offered', () => {
     expect(offered).toEqual(expect.arrayContaining(['first_name', 'last_name', 'company', 'email', 'status', 'rating']));
   });
 });
+
+describe('the knowledge article dialogs name the article before its body (#3099)', () => {
+  const article = objects.get('crm_knowledge_article')!;
+  // The dialogs draw the groups in order, each group's fields as declared.
+  const inGroupOrder = (mode: 'create' | 'edit') => {
+    const offered = dialogFields(article, mode);
+    return ((article.fieldGroups ?? []) as AnyRec[])
+      .flatMap((g) => offered.filter((name) => article.fields[name].group === g.key));
+  };
+
+  it('New and Edit ask for title, summary, body, then the rest', () => {
+    for (const mode of ['create', 'edit'] as const) {
+      expect(inGroupOrder(mode), mode).toEqual([
+        'title', 'summary', 'body', 'related_to_case',
+        'status', 'audience', 'language',
+        'category', 'tags',
+      ]);
+    }
+  });
+
+  it("the body's group still leads, so the record page opens on the article (#2369 row 7)", () => {
+    expect(article.fieldGroups[0].key).toBe(article.fields.body.group);
+  });
+});

@@ -4,6 +4,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { PrintServicePlugin } from '@objectstack/service-print';
 import artifact from '../objectstack.config';
+import { ContractAccountExtensions } from '../src/o2c/extensions/contract-account.extension';
 import { PrintContractAction } from '../src/sales/actions/contract.actions';
 import { PrintQuoteAction } from '../src/revenue/actions/quote.actions';
 import { Contract } from '../src/sales/objects/contract.object';
@@ -76,7 +77,38 @@ describe('the contract record page and its print page (#2317, #2740)', () => {
     // link is not one of them.
     for (const f of parties) expect(Object.keys(Contract.fields), f).toContain(f);
     expect(parties).not.toContain('crm_opportunity');
-    expect((main.components as Rec[]).slice(1, 4).map((c) => c.properties.sections)).toEqual([[{ group: 'terms' }], [{ group: 'value' }], [{ group: 'renewal' }]]);
+  });
+
+  // What the customer signs, field by field. The Order to Cash module adds the
+  // seller's collection figures to the `value` group, and the renewal group
+  // holds the owner's reminder window: neither goes to the customer.
+  it('prints these fields to the customer, and no others (#3115)', () => {
+    const page = contractPages.find((p) => p.name === 'contract_print_page') as Rec;
+    const main = (page.regions as Rec[]).find((r) => r.name === 'main')!;
+    const blocks = (main.components as Rec[]).filter((c) => c.type === 'record:details').map((c) => c.properties.sections as Rec[]);
+    expect(blocks.map((sections) => sections.flatMap((s) => s.fields ?? [`group: ${s.group}`]))).toEqual([
+      ['name', 'contract_number', 'contract_type', 'crm_account', 'crm_contact', 'owner_id'],
+      ['group: terms'],
+      ['contract_value', 'billing_frequency', 'payment_terms', 'billing_address'],
+      ['auto_renewal'],
+    ]);
+    // The one group printed whole: a field added to it is decided here.
+    expect(Object.entries(Contract.fields).filter(([, f]) => (f as Rec).group === 'terms').map(([name]) => name)).toEqual([
+      'contract_term_months', 'start_date', 'end_date', 'special_terms',
+    ]);
+    // Read from the shipped modules, extensions included: none adds to it.
+    expect(
+      ContractAccountExtensions.filter((e) => e.extend === 'crm_contract')
+        .flatMap((e) => Object.values(e.fields as Rec)).filter((f) => f.group === 'terms'),
+    ).toEqual([]);
+  });
+
+  it('keeps the seller\'s figures on the contract\'s own page, in the group the page derives (#3115)', () => {
+    const added = ContractAccountExtensions.find((e) => e.extend === 'crm_contract')!.fields as Rec;
+    expect(Object.keys(added).filter((name) => added[name].group === 'value' && !added[name].hidden)).toEqual([
+      'planned_amount', 'invoiced_amount', 'received_amount', 'unpaid_amount', 'uninvoiced_amount',
+      'over_received_amount', 'over_invoiced_amount', 'requested_amount', 'available_to_request',
+    ]);
   });
 });
 

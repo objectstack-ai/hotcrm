@@ -454,7 +454,7 @@ export const jaJP: TranslationData = {
         },
         rate_card: {
           label: '単価表',
-          help: 'この人のこのプロジェクトでの工数を計算するコスト単価と請求単価です。',
+          help: 'この人のこのプロジェクトでの工数を計算するコスト単価と請求単価です。未入力の間に登録された工数は、コストも請求額も 0 として計算されます。',
         },
         allocation_percent: { label: 'アサイン率' },
         start_date: { label: '開始日' },
@@ -466,6 +466,13 @@ export const jaJP: TranslationData = {
       },
       _views: {
         all_project_members: { label: 'すべてのプロジェクトメンバー' },
+        no_rate_card: {
+          label: '単価表なし',
+          emptyState: {
+            title: '表示する単価表なしのメンバーはありません',
+            message: 'このリストには、単価表が設定されていないプロジェクトメンバーが表示されます。',
+          },
+        },
       },
       _sections: {
         basic: { label: 'アサイン' },
@@ -564,7 +571,13 @@ export const jaJP: TranslationData = {
             submit_week: { label: '提出', confirmText: '{{count}} 件のタイムシートを承認に提出しますか？それぞれのプロジェクトマネージャーに送られます。' },
           },
         },
-        timesheets_to_approve: { label: '承認待ちのタイムシート' },
+        timesheets_to_approve: {
+          label: '承認待ちのタイムシート',
+          emptyState: {
+            title: 'ここにあなたの承認を待つものはありません',
+            message: '「マイワーク」の「受信トレイ」にだけ表示される承認もあります。そちらもご確認ください。',
+          },
+        },
       },
       _sections: {
         basic: { label: 'タイムシート' },

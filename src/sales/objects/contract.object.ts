@@ -76,9 +76,10 @@ export const Contract = ObjectSchema.create({
     { key: 'value',     label: 'Contract Value',       icon: 'dollar-sign' },
     // What the orders under the contract add up to (hotcrm#2807): the Order
     // Amount, an order contract's Differs sign and a framework contract's
-    // Remaining Quota. A group of its own, not `value`, because the printed
-    // contract prints `value` whole (`contract_print_page`: every member is
-    // something the customer signs) and these are running figures.
+    // Remaining Quota. A group of its own, not `value`: these are running
+    // figures, not what the contract was signed for. No group's place decides
+    // what is printed: the printed contract names its value fields
+    // (`contract_print_page`, hotcrm#3115).
     { key: 'orders',    label: 'Order Totals',         icon: 'shopping-cart' },
     { key: 'status',    label: 'Status',               icon: 'check-circle' },
     { key: 'renewal',   label: 'Renewal',              icon: 'refresh-ccw', collapse: 'collapsed' },

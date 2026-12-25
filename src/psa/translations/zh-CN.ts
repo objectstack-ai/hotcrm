@@ -454,7 +454,7 @@ export const zhCN: TranslationData = {
         },
         rate_card: {
           label: '费率卡',
-          help: '这个人在这个项目上的工时按哪个成本单价和计费单价计算。',
+          help: '这个人在这个项目上的工时按哪个成本单价和计费单价计算。未填写期间填报的工时，成本和计费金额都按 0 计。',
         },
         allocation_percent: { label: '投入比例' },
         start_date: { label: '开始日期' },
@@ -466,6 +466,13 @@ export const zhCN: TranslationData = {
       },
       _views: {
         all_project_members: { label: '全部项目成员' },
+        no_rate_card: {
+          label: '未设费率卡',
+          emptyState: {
+            title: '没有可显示的未设费率卡人员',
+            message: '这个列表列出已安排到项目、但还没有费率卡的人员。',
+          },
+        },
       },
       _sections: {
         basic: { label: '人员安排' },
@@ -564,7 +571,13 @@ export const zhCN: TranslationData = {
             submit_week: { label: '提交', confirmText: '提交 {{count}} 张工时单审批？每张都会交给它所属项目的项目经理。' },
           },
         },
-        timesheets_to_approve: { label: '待我审批的工时单' },
+        timesheets_to_approve: {
+          label: '待我审批的工时单',
+          emptyState: {
+            title: '这里没有待你审批的内容',
+            message: '有些审批只出现在「我的工作」下的「待我审批」里，也请到那里查看。',
+          },
+        },
       },
       _sections: {
         basic: { label: '工时单' },

@@ -118,7 +118,7 @@ describe('a framework contract shows its Order Amount and Remaining Quota', () =
   });
 
   it('keeps the running totals off the printed contract', () => {
-    // The print page prints the `value` group whole; the totals are their own group.
+    // The totals are their own group, which the print page does not name.
     for (const f of ['order_amount', 'order_amount_differs', 'remaining_quota']) {
       expect((Contract.fields as Rec)[f].group, f).toBe('orders');
     }
