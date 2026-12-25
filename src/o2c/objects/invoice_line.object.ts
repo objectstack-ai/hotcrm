@@ -1,7 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { ObjectSchema, Field } from '@objectstack/spec/data';
-import { F } from '@objectstack/spec';
+import { F, P } from '@objectstack/spec';
 
 /**
  * Invoice Line — the amount and tax an invoice carries at one tax rate
@@ -15,7 +15,9 @@ import { F } from '@objectstack/spec';
  * - **Amount** is tax included, as on the request's lines. **Tax** is what
  *   the invoice prints; left empty it is Amount ÷ (1 + rate) × rate, rounded
  *   to the cent (`invoice_line_tax`, `invoice_line.hook.ts`), and finance may
- *   type the printed figure when the tax platform rounded otherwise.
+ *   type the printed figure when the tax platform rounded otherwise. A
+ *   computed Tax follows a later change of the amount or the rate; a typed
+ *   one is kept, and the save warns (`tax_differs_from_computed`, hotcrm#3137).
  * - The invoice's **Amount** follows its lines' sum once it has any, and its
  *   **Tax** is their tax summed (`invoice.object.ts`). A line that would take
  *   a registered invoice above its request's Not Yet Registered amount is
@@ -85,7 +87,7 @@ export const InvoiceLine = ObjectSchema.create({
       label: 'Tax',
       group: 'line',
       min: 0,
-      description: 'The tax printed on the invoice at this rate. Left empty, it is Amount ÷ (1 + rate) × rate, rounded to the cent.',
+      description: 'The tax printed on the invoice at this rate. Left empty, it is Amount ÷ (1 + rate) × rate, rounded to the cent, and it follows a later change of the amount or the rate unless it was typed by hand.',
     }),
   },
 
@@ -100,4 +102,21 @@ export const InvoiceLine = ObjectSchema.create({
     // `POST /api/v1/batch` (its Lines group), as the request's form does.
     apiMethods: ['get', 'list', 'create', 'update', 'delete', 'bulk'],
   },
+
+  // Predicates are TOTAL (AGENTS.md, #630): every `record.x` and
+  // `previous.x` read is `has()`-guarded.
+  validations: [
+    {
+      // A warning, never a refusal (AGENTS.md rule 8): the Tax finance typed
+      // is the printed figure and is kept by `invoice_line_tax`; when the
+      // amount or the rate then changes, the save asks for a check of it
+      // (hotcrm#3137). A computed Tax has followed them already, so it does
+      // not warn. Same formula and rounding as the hook, in cents.
+      name: 'tax_differs_from_computed',
+      type: 'script',
+      severity: 'warning',
+      message: 'Saved. The amount or the tax rate changed and the Tax was kept, because it was entered by hand. Check that the Tax is still the figure on the invoice.',
+      condition: P`previous != null && has(record.tax) && record.tax != null && has(record.amount) && record.amount != null && has(record.tax_rate) && record.tax_rate != null && ((has(previous.amount) && previous.amount != null && double(previous.amount) != double(record.amount)) || (has(previous.tax_rate) && previous.tax_rate != null && double(previous.tax_rate) != double(record.tax_rate))) && round(double(record.tax) * 100.0) != round(double(record.amount) * double(record.tax_rate) * 100.0 / (100.0 + double(record.tax_rate)))`,
+    },
+  ],
 });

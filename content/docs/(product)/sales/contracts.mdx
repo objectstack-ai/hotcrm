@@ -79,6 +79,8 @@ A framework agreement's value is the ceiling for the orders placed under it. Its
 
 The quota is the contract's current value. When **Change** gives an activated framework agreement a new value, Remaining Quota counts from the new one. Order and Other contracts have no quota: an order contract's value *is* its order's amount, and an Other contract has none.
 
+**A value of 0 means no ceiling.** A framework agreement signed before its total is agreed keeps a value of 0: no order under it warns, Order Amount still adds up its orders, and Remaining Quota stays empty, as there is no total to count down from. Once a total is agreed, set it through **Change**; Remaining Quota then counts down from it, and an order that takes the contract over warns as above.
+
 ## Changing an activated contract
 
 On an **Activated** contract, the **Contract Value**, the **End Date** and the **Payment Terms** are read-only on the form. They change only through **Change**, in the **⋯** menu of the contract's header:

@@ -7,7 +7,8 @@ import type { HookApi } from '../../sales/objects/_hook-api';
  * The lines of an invoice (hotcrm#3057), in the order they run on a save:
  *
  *   80 `invoice_line_tax` — an empty Tax is Amount ÷ (1 + rate) × rate,
- *                           rounded to the cent
+ *                           rounded to the cent; a computed Tax follows a
+ *                           later change of the amount or the rate
  *   90 `invoice_line_cap` — a line may not take an invoice registered against
  *                           a request above that request's Not Yet Registered
  *                           amount
@@ -17,24 +18,38 @@ const invoiceLineTax: Hook = {
   object: 'crm_invoice_line',
   events: ['beforeInsert', 'beforeUpdate'],
   priority: 80,
-  description: 'Fill an empty Tax from the Amount and the rate: Amount ÷ (1 + rate) × rate, rounded to the cent.',
+  description: 'Fill an empty Tax from the Amount and the rate, and recompute a computed Tax when they change: Amount ÷ (1 + rate) × rate, rounded to the cent.',
   handler: async (ctx: HookContext) => {
     const { input } = ctx;
     if (!input) return;
     const previous = (ctx.previous ?? {}) as Record<string, unknown>;
     const pick = (key: string): unknown => (key in input ? input[key] : previous[key]);
-    const tax = pick('tax');
-    // A Tax typed outright is kept; one left empty, or cleared, is computed.
-    // An edit of the amount or the rate that leaves the old tax recomputes it
-    // only when the write clears Tax too: the printed figure is finance's.
-    if (tax !== null && tax !== undefined && tax !== '') return;
+    const empty = (v: unknown): boolean => v === null || v === undefined || v === '';
     const num = (v: unknown): number => {
       const n = typeof v === 'number' ? v : Number(v ?? 0);
       return Number.isFinite(n) ? n : 0;
     };
-    const amount = num(pick('amount'));
-    const rate = num(pick('tax_rate')) / 100;
-    input.tax = Math.round((amount / (1 + rate)) * rate * 100) / 100;
+    const cents = (v: unknown): number => Math.round(num(v) * 100);
+    const computed = (amount: unknown, taxRate: unknown): number => {
+      const rate = num(taxRate) / 100;
+      return Math.round((num(amount) / (1 + rate)) * rate * 100) / 100;
+    };
+    const fill = (): void => { input.tax = computed(pick('amount'), pick('tax_rate')); };
+    const tax = pick('tax');
+    // Empty, or cleared: computed (hotcrm#3057).
+    if (empty(tax)) return fill();
+    if (ctx.event !== 'beforeUpdate') return;
+    // A Tax this save types (one that differs from the stored one) wins: the
+    // printed figure is finance's. A form that sends the stored Tax back
+    // unchanged has not typed one.
+    if ('tax' in input && cents(input.tax) !== cents(previous.tax)) return;
+    const moved = (key: string): boolean => key in input && cents(input[key]) !== cents(previous[key]);
+    if (!moved('amount') && !moved('tax_rate')) return;
+    // The amount or the rate changed and the old Tax stays (hotcrm#3137): it
+    // follows them only when it was the computed one — what the old amount and
+    // the old rate give. A Tax finance typed is kept, and
+    // `tax_differs_from_computed` (invoice_line.object.ts) asks for a check.
+    if (cents(previous.tax) === cents(computed(previous.amount, previous.tax_rate))) fill();
   },
 };
 
