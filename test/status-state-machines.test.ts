@@ -150,8 +150,13 @@ describe('the new tables agree with the automation that drives them', () => {
   });
 
   it('a contract reaches activation only through approval', () => {
+    // hotcrm#3086: the approval approves into Pending Signature, and only
+    // that status activates (the signed copy's upload).
     expect(contract.draft).not.toContain('activated');
-    expect(contract.in_approval).toContain('activated');
+    expect(contract.draft).not.toContain('pending_signature');
+    expect(contract.in_approval).not.toContain('activated');
+    expect(contract.in_approval).toContain('pending_signature');
+    expect(contract.pending_signature).toContain('activated');
   });
 
   it('only an activated contract expires', () => {

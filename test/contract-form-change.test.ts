@@ -80,11 +80,19 @@ const draftFrom = async (orderId: string): Promise<Rec> => {
   return stored('crm_contract', String(order.crm_contract));
 };
 
-/** Take `id` from draft to activated, as the manager, with the signed copy and a Billing Frequency (hotcrm#2966). */
+/**
+ * Take `id` from draft to activated, as the manager, with a Billing Frequency
+ * (hotcrm#2966) and the signed copy. The approval between is not this file's
+ * subject (`contract-approval.test.ts` drives it): its outcome, Pending
+ * Signature, is written at the driver, and the manager's upload of the signed
+ * copy activates the contract (hotcrm#3086).
+ */
 const activate = async (id: string): Promise<void> => {
-  await verify.hooks.run('crm_contract', 'update', { id, status: 'in_approval' }, as(manager));
+  await verify.hooks.run('crm_contract', 'update', { id, billing_frequency: 'monthly' }, as(manager));
+  const ql = verify.kernel.getService<Rec>('objectql');
+  await (ql.getDriverForObject('crm_contract') as Rec).update('crm_contract', id, { status: 'pending_signature' });
   await verify.hooks.run('crm_contract', 'update', {
-    id, status: 'activated', signed_copy: await committedFile(verify, manager.id), billing_frequency: 'monthly',
+    id, signed_copy: await committedFile(verify, manager.id),
   }, as(manager));
   expect((await stored('crm_contract', id)).status).toBe('activated');
 };
@@ -301,13 +309,13 @@ describe('Change on a framework contract (item 5)', () => {
 });
 
 describe('the write that activates a contract is not a Change (hotcrm#2947 item 4)', () => {
-  /** A framework contract in Internal Review, ready to activate but for the signed copy. */
+  /** A framework contract Pending Signature (hotcrm#3086), ready to activate but for the signed copy. */
   const inReview = async (): Promise<Rec> => {
     const { account, contact } = await parties();
     const [c] = await verify.seed('crm_contract', [{
       name: `Review ${k}`, crm_account: account, crm_contact: contact, contract_form: 'framework', contract_value: 9_000,
       start_date: '2026-01-01', end_date: '2027-01-01', contract_term_months: 12, payment_terms: 'net_30',
-      status: 'in_approval', owner_id: manager.id, billing_frequency: 'monthly',
+      status: 'pending_signature', owner_id: manager.id, billing_frequency: 'monthly',
     }]);
     return c!;
   };

@@ -2,7 +2,7 @@
 
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
-import { hotcrmStack, signUpPerson, predicateUpdate, flowRuns, today, committedFile, saveProbeFlow, deleteProbeFlow, type Person } from './helpers/verify-stack';
+import { hotcrmStack, signUpPerson, predicateUpdate, flowRuns, today, committedFile, saveProbeFlow, deleteProbeFlow, approveContract, type Person } from './helpers/verify-stack';
 import { BillingHandoffClosedWonFlow } from '../src/sales/flows/billing-handoff-closed-won.flow';
 import { BillingHandoffContractActivatedFlow } from '../src/sales/flows/billing-handoff-contract-activated.flow';
 import { Contract } from '../src/sales/objects/contract.object';
@@ -277,7 +277,7 @@ describe('billing hand-off — closed-won (#600)', () => {
   }, 15_000);
 });
 
-/** The rep's deal, won, with a contract drafted on it by the manager and sent for approval. */
+/** The rep's deal, won, with a contract drafted on it by the manager and approved (Pending Signature). */
 async function contractInApproval(opts: { withDeal?: boolean; billingFrequency?: string | null } = {}): Promise<Rec> {
   const { account, opp } = await deal();
   if (opts.withDeal !== false) await closeWon(opp.id);
@@ -300,7 +300,13 @@ async function contractInApproval(opts: { withDeal?: boolean; billingFrequency?:
     payment_terms: 'net_30',
     auto_renewal: true,
   }, as(manager));
-  await verify.hooks.run('crm_contract', 'update', { id: contract.id, status: 'in_approval' }, as(manager));
+  // Approved: Pending Signature, as `contract_approval` leaves it (#3086).
+  // Put on the driver, so no approval request opens and no lock is left: the
+  // approval itself is `contract-approval.test.ts`'s subject. A contract with
+  // no frequency could not be submitted any more
+  // (`in_approval_needs_billing_frequency`); the driver stores one as an
+  // earlier contract may be stored.
+  await approveContract(verify, contract.id);
   // Activated requires the signed copy (#2317). It is filed at the DRIVER, past
   // the hooks: the upload's own Signed Date fill (`contract_signed_copy_date`)
   // would otherwise date the contract here, and the cases below pin the date
@@ -350,14 +356,16 @@ describe('billing hand-off — contract activation (#600)', () => {
   });
 
   it('`activated`, not `active` — the value the card named does not exist', async () => {
-    // `crm_contract.status` options are draft / in_approval / activated /
-    // expired / terminated. A flow written against `active` would be inert
+    // `crm_contract.status` options are draft / in_approval / pending_signature /
+    // activated / expired / terminated. A flow written against `active` would be inert
     // forever — and the real engine does not even let a contract carry it: the
     // save is refused before any flow could see it.
     const contract = await contractInApproval();
+    // Since #3086 a person's status write that is no button's move is refused
+    // first, by `contract_approval_status`.
     await expect(
       verify.hooks.run('crm_contract', 'update', { id: contract.id, status: 'active' }, as(manager)),
-    ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' });
     expect(await deliveriesFor(contract.id)).toHaveLength(0);
   });
 
@@ -395,10 +403,14 @@ describe('billing hand-off — contract activation (#600)', () => {
     expect(res.status, body).toBe(400);
     expect(body).toContain('VALIDATION_FAILED');
     expect(body).toContain(ruleMessage('activated_needs_billing_frequency'));
-    expect((await verify.rows('crm_contract', { id: contract.id }))[0]!.status).toBe('in_approval');
+    expect((await verify.rows('crm_contract', { id: contract.id }))[0]!.status).toBe('pending_signature');
     expect(await deliveriesFor(contract.id), 'a refused activation handed off').toHaveLength(0);
 
-    await verify.hooks.run('crm_contract', 'update', { id: contract.id, billing_frequency: 'quarterly' }, as(manager));
+    // Pending Signature locks the terms (#3086, `readonlyWhen` drops the write
+    // from any caller): the frequency is filled in beneath the engine, as a
+    // contract that predates the submission rule is corrected.
+    await verify.kernel.getService<Rec>('objectql').getDriverForObject('crm_contract')
+      .update('crm_contract', contract.id, { billing_frequency: 'quarterly' });
     await activate(contract.id);
     const deliveries = await deliveriesFor(contract.id);
     expect(deliveries).toHaveLength(1);
@@ -415,7 +427,7 @@ describe('billing hand-off — contract activation (#600)', () => {
     expect(err, 'the bulk activation was accepted').toBeTruthy();
     expect(err!.code).toBe('VALIDATION_FAILED');
     expect(String(err!.message)).toContain(ruleMessage('activated_needs_billing_frequency'));
-    expect((await verify.rows('crm_contract', { id: contract.id }))[0]!.status).toBe('in_approval');
+    expect((await verify.rows('crm_contract', { id: contract.id }))[0]!.status).toBe('pending_signature');
     expect(await deliveriesFor(contract.id)).toHaveLength(0);
   });
 

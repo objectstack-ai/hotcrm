@@ -78,6 +78,22 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
       },
     },
   },
+  // Contract approval (hotcrm#3086).
+  contract_approval_status: {
+    refusals: {
+      FORBIDDEN: {
+        message: '合同状态不能手工设置：“提交审批”“退回草稿”和“终止”推进它，审批决定它，上传签署副本会激活它。',
+        reasons: {
+          insert: { message: '新合同从草稿开始。准备好后再提交审批。' },
+          approval: { message: '只有审批通过后，合同才会进入待签署。请提交审批。' },
+          activate: { message: '审批通过、合同处于待签署后，上传签署副本即可激活合同。' },
+          reason_field: { message: '只有管理员可以手工设置状态，需使用“设置状态”并填写原因。' },
+        },
+      },
+      VALIDATION_FAILED: { message: '请填写手工设置状态的原因。' },
+      RECORD_LOCKED: { message: '这份合同已审批通过，正在等待签署，条款已锁定。如需修改，请先退回草稿，再重新提交审批。' },
+    },
+  },
   // The contract's form, an order contract's value and Change (#2804).
   contract_form_and_change: {
     refusals: {
