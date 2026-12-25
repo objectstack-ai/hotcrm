@@ -91,6 +91,16 @@ export const InvoiceRequest = ObjectSchema.create({
   // (hotcrm#3057), where it takes the place Invoicing Complete held — the
   // daily step over the closing one. The other steps are in its ⋯ menu.
   actionLayout: { record: { pinned: ['submit_invoice_request', 'register_invoice'] } },
+  // No Edit on a cancelled request (hotcrm#3142): every field of it is locked
+  // (`REQUEST_LOCKED`) and a cancelled request is never reopened, so Edit led
+  // only to a form with nothing to change. The button only; the grants and
+  // `invoice_request_status_guard` are unchanged. Total: an absent status
+  // (the page's first render) offers Edit.
+  userActions: {
+    edit: {
+      visibleWhen: P`!(has(record.status) && record.status == "cancelled")`,
+    },
+  },
   nameField: 'request_number',
   highlightFields: ['crm_account', 'total_amount', 'status', 'billing_check', 'quota_check', 'requested_by'],
 
@@ -136,9 +146,12 @@ export const InvoiceRequest = ObjectSchema.create({
       relatedListColumns: ['request_number', 'total_amount', 'total_tax', 'status', 'requested_by'],
     }),
 
+    // The picker lists the chosen account's contracts (hotcrm#3142), as the
+    // order's does; the contract's account still fills the request's.
     crm_contract: Field.lookup('crm_contract', {
       label: 'Contract',
       group: 'request',
+      dependsOn: ['crm_account'],
       deleteBehavior: 'restrict',
       readonlyWhen: REQUEST_LOCKED,
       lookupAutofill: [{ target: 'crm_account', source: 'crm_account', overwrite: true }],
@@ -220,11 +233,18 @@ export const InvoiceRequest = ObjectSchema.create({
       description: 'Anything finance should know when issuing the invoice.',
     }),
 
+    // Offered on no New or Edit form (hotcrm#3142): a request is born Draft,
+    // and its steps move it — Submit, the approval, Cancel Request, Register
+    // Invoice and Invoicing Complete. `uiReadonly`, not `showOnCreate: false`,
+    // which the platform refuses on a required field; and not `readonly`, which
+    // would strip the steps' own writes. The API keeps it, judged by
+    // `invoice_request_status_guard` as before.
     status: Field.select({
       label: 'Status',
       group: 'review',
       required: true,
       trackHistory: true,
+      uiReadonly: true,
       options: INVOICE_REQUEST_STATUS_OPTIONS,
     }),
 

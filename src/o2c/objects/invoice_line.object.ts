@@ -1,6 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { ObjectSchema, Field } from '@objectstack/spec/data';
+import { F } from '@objectstack/spec';
 
 /**
  * Invoice Line — the amount and tax an invoice carries at one tax rate
@@ -32,7 +33,11 @@ export const InvoiceLine = ObjectSchema.create({
 
   sharingModel: 'controlled_by_parent',
   sharing: { controlledByParent: { writeRequiresMasterRead: true } },
-  nameField: 'tax_rate',
+  // Named by its rate with the percent sign, `13%` (hotcrm#3142): named by
+  // the bare `tax_rate` the save toast read 「“13”已更新」. A stored title, as
+  // `crm_forecast.display_title` is (ADR-0079): the engine writes it on every
+  // insert and update, so search and sort read a real column.
+  nameField: 'line_title',
   highlightFields: ['tax_rate', 'amount', 'tax'],
 
   fieldGroups: [
@@ -57,6 +62,15 @@ export const InvoiceLine = ObjectSchema.create({
       min: 0,
       max: 100,
       description: 'The VAT rate of this line, for example 13, 9, 6 or 3.',
+    }),
+
+    // The line's name (see `nameField`). Written by the engine from the rate;
+    // `readonly` keeps it off the forms, and a value a client sends never stands.
+    line_title: Field.text({
+      label: 'Line',
+      group: 'line',
+      readonly: true,
+      expression: F`has(record.tax_rate) && record.tax_rate != null ? string(record.tax_rate) + "%" : ""`,
     }),
 
     amount: Field.currency({

@@ -21,7 +21,7 @@ import composedStack, { servedApp, type AnyRec } from './helpers/composed-stack'
  *     purple — the palette names closest to each app's `branding.primaryColor`.
  *
  *  2. **In the Sales app sidebar, objects next to each other differ** (#2733):
- *     the sidebar lists 15 objects — its own and the ones the revenue, o2c and
+ *     the sidebar lists 16 objects — its own and the ones the revenue, o2c and
  *     service modules contribute — and with eight colours some repeat, so a
  *     repeat is never adjacent; Lead, Account, Contact and Opportunity are four
  *     different colours; and no everyday object (tasks, opportunities) is red,
@@ -85,10 +85,20 @@ describe('the Sales app sidebar never puts two objects of one colour side by sid
     return walk((servedApp('crm_enterprise').navigation ?? []) as AnyRec[]);
   })();
 
+  /**
+   * The one pair allowed to meet (AGENTS.md rule 11; the note is beside the
+   * entry in `src/o2c/index.ts`). The maintainer placed My Red Reversal
+   * Requests under My Work with My Invoice Requests (hotcrm#3142), and the
+   * o2c module contributes both, one block in one green: there is no place in
+   * that group where the two do not meet. A pair leaving this list is a
+   * sidebar decision; make it here and in the navigation together.
+   */
+  const ALLOWED_NEIGHBOURS = new Set(['crm_invoice_request | crm_invoice_reversal: green']);
+
   it('reads the sidebar with the module contributions folded in', () => {
     const distinct = new Set(ENTRIES.map((e) => e.object));
-    expect(distinct.size).toBe(15);
-    for (const contributed of ['crm_quote', 'crm_product', 'crm_price_book', 'crm_knowledge_article', 'crm_billing_milestone', 'crm_invoice_request']) {
+    expect(distinct.size).toBe(16);
+    for (const contributed of ['crm_quote', 'crm_product', 'crm_price_book', 'crm_knowledge_article', 'crm_billing_milestone', 'crm_invoice_request', 'crm_invoice_reversal']) {
       expect(distinct.has(contributed), contributed).toBe(true);
     }
   });
@@ -115,7 +125,9 @@ describe('the Sales app sidebar never puts two objects of one colour side by sid
         }
       }
     }
-    expect([...clashes]).toEqual([]);
+    expect([...clashes].filter((c) => !ALLOWED_NEIGHBOURS.has(c))).toEqual([]);
+    // The allowance is used, or it goes.
+    expect([...clashes].filter((c) => ALLOWED_NEIGHBOURS.has(c))).toEqual([...ALLOWED_NEIGHBOURS]);
   });
 
   it('draws Lead, Account, Contact and Opportunity in four different colours', () => {

@@ -875,8 +875,9 @@ export const jaJP: TranslationData = {
           successMessage: '請求書発行依頼 {{ record.request_number }} を承認に提出しました。',
         },
         cancel_invoice_request: {
-          label: '取消',
+          label: '依頼を取消',
           confirmText: 'この請求書発行依頼を取り消しますか？取り消した依頼は再開できません。',
+          cancelText: '戻る',
           successMessage: '請求書発行依頼 {{ record.request_number }} を取り消しました。',
         },
         finance_cancel_invoice_request: {
@@ -978,9 +979,10 @@ export const jaJP: TranslationData = {
             goods_returned: '返品',
             service_stopped: 'サービス中止',
             sales_allowance: '値引き',
+            other: 'その他',
           },
         },
-        description: { label: '説明', help: '何があったか。承認者と財務のために記入します。' },
+        description: { label: '説明', help: '何があったか。承認者と財務のために記入します。理由が「その他」のときは必須です。' },
         attachment: { label: '添付ファイル' },
         status: {
           label: 'ステータス',
@@ -1000,6 +1002,7 @@ export const jaJP: TranslationData = {
       },
       _views: {
         all_invoice_reversals: { label: 'すべての赤字訂正依頼' },
+        my_invoice_reversals: { label: '自分の赤字訂正依頼' },
         reversals_to_register: { label: '登録待ちの赤字訂正' },
       },
       _sections: {
@@ -1019,6 +1022,9 @@ export const jaJP: TranslationData = {
         tax_rate: {
           label: '税率 %',
           help: 'この行の付加価値税率（例：13、9、6、3）。',
+        },
+        line_title: {
+          label: '明細',
         },
         amount: {
           label: '金額（税込）',
@@ -1304,6 +1310,9 @@ export const jaJP: TranslationData = {
         },
         nav_invoice_requests_to_approve: {
           label: '自分の承認待ち',
+        },
+        nav_my_invoice_reversals: {
+          label: '自分の赤字訂正依頼',
         },
         nav_help_o2c: {
           label: '受注から入金マニュアル',

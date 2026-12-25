@@ -662,8 +662,9 @@ export const en: TranslationData = {
           successMessage: 'Invoice request {{ record.request_number }} submitted for approval.',
         },
         cancel_invoice_request: {
-          label: 'Cancel',
+          label: 'Cancel Request',
           confirmText: 'Cancel this invoice request? A cancelled request cannot be reopened.',
+          cancelText: 'Back',
           successMessage: 'Invoice request {{ record.request_number }} cancelled.',
         },
         finance_cancel_invoice_request: {
@@ -765,9 +766,10 @@ export const en: TranslationData = {
             goods_returned: 'Goods Returned',
             service_stopped: 'Service Stopped',
             sales_allowance: 'Sales Allowance',
+            other: 'Other',
           },
         },
-        description: { label: 'Description', help: 'What happened, for the approvers and for finance.' },
+        description: { label: 'Description', help: 'What happened, for the approvers and for finance. Required when the reason is Other.' },
         attachment: { label: 'Attachment' },
         status: {
           label: 'Status',
@@ -787,6 +789,7 @@ export const en: TranslationData = {
       },
       _views: {
         all_invoice_reversals: { label: 'All Red Reversal Requests' },
+        my_invoice_reversals: { label: 'My Red Reversal Requests' },
         reversals_to_register: { label: 'Reversals to Register' },
       },
       _sections: {
@@ -806,6 +809,9 @@ export const en: TranslationData = {
         tax_rate: {
           label: 'Tax Rate %',
           help: 'The VAT rate of this line, for example 13, 9, 6 or 3.',
+        },
+        line_title: {
+          label: 'Line',
         },
         amount: {
           label: 'Amount (Tax Incl.)',
@@ -1045,6 +1051,9 @@ export const en: TranslationData = {
         },
         nav_invoice_requests_to_approve: {
           label: 'Awaiting My Approval',
+        },
+        nav_my_invoice_reversals: {
+          label: 'My Red Reversal Requests',
         },
         nav_help_o2c: {
           label: 'Order to Cash Manual',

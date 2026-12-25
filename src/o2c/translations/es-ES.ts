@@ -875,8 +875,9 @@ export const esES: TranslationData = {
           successMessage: 'Solicitud de factura {{ record.request_number }} enviada a aprobación.',
         },
         cancel_invoice_request: {
-          label: 'Cancelar',
+          label: 'Cancelar solicitud',
           confirmText: '¿Cancelar esta solicitud de factura? Una solicitud cancelada no se puede reabrir.',
+          cancelText: 'Volver',
           successMessage: 'Solicitud de factura {{ record.request_number }} cancelada.',
         },
         finance_cancel_invoice_request: {
@@ -978,9 +979,10 @@ export const esES: TranslationData = {
             goods_returned: 'Devolución de mercancía',
             service_stopped: 'Servicio interrumpido',
             sales_allowance: 'Descuento sobre ventas',
+            other: 'Otro',
           },
         },
-        description: { label: 'Descripción', help: 'Qué ocurrió, para los aprobadores y para finanzas.' },
+        description: { label: 'Descripción', help: 'Qué ocurrió, para los aprobadores y para finanzas. Obligatoria cuando el motivo es Otro.' },
         attachment: { label: 'Adjunto' },
         status: {
           label: 'Estado',
@@ -1000,6 +1002,7 @@ export const esES: TranslationData = {
       },
       _views: {
         all_invoice_reversals: { label: 'Todas las solicitudes de rectificación en rojo' },
+        my_invoice_reversals: { label: 'Mis solicitudes de rectificación en rojo' },
         reversals_to_register: { label: 'Rectificaciones en rojo por registrar' },
       },
       _sections: {
@@ -1019,6 +1022,9 @@ export const esES: TranslationData = {
         tax_rate: {
           label: 'Tipo impositivo %',
           help: 'El tipo de IVA de esta línea, por ejemplo 13, 9, 6 o 3.',
+        },
+        line_title: {
+          label: 'Línea',
         },
         amount: {
           label: 'Importe (IVA incl.)',
@@ -1304,6 +1310,9 @@ export const esES: TranslationData = {
         },
         nav_invoice_requests_to_approve: {
           label: 'Pendientes de mi aprobación',
+        },
+        nav_my_invoice_reversals: {
+          label: 'Mis solicitudes de rectificación en rojo',
         },
         nav_help_o2c: {
           label: 'Manual Del pedido al cobro',
