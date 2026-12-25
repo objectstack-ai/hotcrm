@@ -840,7 +840,7 @@ export const esES: TranslationData = {
           label: 'Pendientes de mi aprobación',
           emptyState: {
             title: 'Nada pendiente de su aprobación aquí',
-            message: 'Algunas aprobaciones solo aparecen en su Bandeja de entrada, en Mi trabajo. Consúltela también.',
+            message: 'Algunas aprobaciones solo aparecen en su Bandeja de Entrada, en Mi Trabajo. Consúltela también.',
           },
         },
         invoice_requests_to_invoice: {
