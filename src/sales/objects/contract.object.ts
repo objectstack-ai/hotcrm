@@ -255,7 +255,11 @@ export const Contract = ObjectSchema.create({
       // signed copy move it, and an administrator's Set Status, with a
       // reason, is the one hand entry (`../actions/contract.actions.ts`).
       // A console lock only: the API still writes it, judged by
-      // `contract_approval_status` (`./contract.hook.ts`).
+      // `contract_approval_status` (`./contract.hook.ts`). A console create
+      // leaves Status out of its payload, so the server fills it:
+      // `defaultValue` is the spec's ask for a required `uiReadonly` field
+      // (without one a console create fails), as on the order (#2716).
+      defaultValue: 'draft',
       uiReadonly: true,
     }),
 
