@@ -33,7 +33,7 @@ All four bind `opportunity_metrics` (`src/sales/datasets/opportunity.dataset.ts`
 The eight names this section used to list are published nowhere. Two of them are real names that belong to something other than a report:
 
 - **Pipeline by Stage** is a dashboard **tile** and a chart title, not a report. The tile is the open-pipeline horizontal bar chart that **CRM Overview**, **Sales Performance** and **Executive Overview** all share (`src/sales/dashboards/shared-widgets.ts`); the chart is the bar chart on **Opportunities by Stage** above, whose title reads **Pipeline by Stage**. Searching the report library for the name finds nothing; the report you want is **Opportunities by Stage**.
-- **Stale Opportunities** is a **list view** on the opportunity — **⚠️ Stale Opportunities · Longest in Stage First**, and that is what its tab reads (`src/sales/views/opportunity.view.ts`) — and it does not apply the 14-day cut this table claimed. It lists **every** open deal, ordered by **Stage Entry Date** ascending, so the longest-parked sit on top; the 14 days belongs to the `opportunity_stagnation` flow that nudges owners, not to the view. Analytics cannot rebuild it either: **Days in Current Stage** is a formula evaluated after the query, so nothing can group, filter or sort on it, and no dataset exposes it.
+- **Stale Opportunities** is a **list view** on the opportunity — **⚠️ Stale Opportunities · Longest in Stage First**, and that is its name in the view menu (`src/sales/views/opportunity.view.ts`) — and it does not apply the 14-day cut this table claimed. It lists **every** open deal, ordered by **Stage Entry Date** ascending, so the longest-parked sit on top; the 14 days belongs to the `opportunity_stagnation` flow that nudges owners, not to the view. Analytics cannot rebuild it either: **Days in Current Stage** is a formula evaluated after the query, so nothing can group, filter or sort on it, and no dataset exposes it.
 - *Top Performing Reps* exists, under its real name: **Won Opportunities by Owner** is the bookings leaderboard, and **Opportunity Funnel by Owner** is the same ranking with each rep's stages underneath it. `opportunity_metrics` declares an **Owner** dimension — unlike `case_metrics`, which is why the service side has no agent ranking.
 
 Of the five that are simply absent, three are a custom report away and two are not:
@@ -90,7 +90,7 @@ The five other reports this section used to list are published nowhere, and most
 
 The three contract reports this section used to list are published nowhere, and none of them can be built as written, for one shared reason: **there is no contract dataset**. `crm_contract` is not one of the objects `src/*/datasets/` reads, so nothing in analytics counts, sums or groups a contract.
 
-- *Contracts Expiring* — the question is real and it is answered by a **view**, not a report: **Renewal Calendar** (the tab of that name on Contracts) plots every contract on its **End Date**, and **Contract Terms** shows the same terms as a Gantt (`src/sales/views/contract.view.ts`). Both list records; neither totals them, because there is no dataset behind them to total.
+- *Contracts Expiring* — the question is real and it is answered by a **view**, not a report: **Renewal Calendar** (the view of that name on Contracts) plots every contract on its **End Date**, and **Contract Terms** shows the same terms as a Gantt (`src/sales/views/contract.view.ts`). Both list records; neither totals them, because there is no dataset behind them to total.
 - *Active Contracts by Product* — unreachable twice over: no contract dataset, and `product_metrics` is a product-catalogue rollup that never crosses to contracts or to line items.
 - *Renewal Pipeline* — as written, *opportunities tied to renewing contracts*, it cannot be built: the link runs the other way (`crm_contract.crm_opportunity`) and no dimension exposes it. The renewal pipeline itself is buildable, though: **Deal Type** is a dimension on `opportunity_metrics`, and **Existing Customer - Renewal** is one of its values.
 
@@ -107,67 +107,43 @@ Closing the gap means adding `src/marketing/datasets/campaign.dataset.ts` — a 
 
 ## Working with reports
 
-Every report has the same basic controls:
+A report opens with the period and the filters it was built with.
 
 | Control | What it does |
 | --- | --- |
-| **Filter** | Add criteria (date range, owner, stage, etc.) |
-| **Group by** | Roll up by any field — owner, stage, product, region |
-| **Sort** | Click any column header |
-| **Summary** | Show totals, averages, min, max at group and overall level |
-| **Drill in** | Click any row to open the source record |
-| **Export** | Download as CSV or Excel |
-| **Save as** | Save your filtered/grouped version with a new name |
-| **Schedule** | Email a PDF or CSV on a recurring schedule |
-| **Subscribe** | Get notified when the report changes |
+| **A row or a figure** | Click it to open the records behind it. You can sort and filter that list, open a record, or choose **Open in list** |
+| **Export** | Downloads the table as **CSV** or **XLSX**. **Customer Churn Signals**, which is four tables in one, has no Export |
+| **Edit** | Administrators only: change the report's figures, grouping, filter or chart. A saved change is what everyone sees |
+
+A report is not emailed. To have one at hand, choose **Add to favorites** in its **…** menu in the sidebar.
 
 ## Permissions
 
-- A user only sees records they have access to — a rep running **Opportunities by Stage** sees their own deals; a manager sees the team's.
-- Admins can lock down which fields appear in reports via **Field-Level Security**.
-- Sensitive reports can be restricted to specific [profiles](/docs/administration/profiles).
+- You only see records you have access to — a rep running **Opportunities by Stage** sees their own deals; a manager sees the team's.
+- Only an administrator can change a report or build one, because a report is shared with everyone.
 
 ## Custom reports
 
-Anyone with the *Report Builder* permission can:
+An administrator builds a report in App Studio:
 
-1. Pick a **source object** (lead, opportunity, case, etc.).
-2. Pick **columns** to display.
-3. Add **filters**.
-4. Pick **grouping** and **summary fields**.
-5. Choose a **chart** to visualise.
-6. **Save and share**.
+1. Open **Setup → Installed Apps**, click **HotCRM**, then **Customize in App Studio**.
+2. Under **Report**, choose **New report**.
+3. Pick a **data source**, such as Opportunity Metrics, and a **measure**, such as the number of deals or the total amount.
+4. Add a **grouping** and a **filter** if you need them, and choose a chart: bar, line, donut, number or table.
+5. Give it a name and **Save**. It joins the **Reports** group in the sidebar.
 
-For more advanced analysis — multi-object joins, time-series, cohort analysis — use [cubes](/docs/analytics/cubes).
-
-## Subscriptions and scheduled delivery
-
-The most common way to consume reports is by **email subscription**:
-
-- **Frequency**: daily, weekly, monthly.
-- **Day & time** of delivery.
-- **Format**: PDF (formatted) or CSV (raw data).
-- **Recipients**: yourself, a team alias, or specific users (subject to their own permissions).
-
-A common pattern:
-
-- **Opportunities by Stage** → Mondays 8 AM to the sales team.
-- **SLA on Closed Cases** → daily 6 PM to the service manager.
-- **Cases Opened by Day** → Fridays 4 PM to the customer success team.
+What each data source can count is on [Cubes](/docs/analytics/cubes).
 
 ## Tips for users
 
-- ✅ Save filtered versions for the views you run weekly — don't re-filter from scratch.
-- ✅ Use **Group by Owner** on team reports to spotlight outperformers and stragglers.
-- ✅ Export to Excel only when you need to combine with external data — otherwise stay in-app for live data.
+- ✅ Click a figure that surprises you — the records behind it usually explain it.
+- ✅ Export only when you need to combine with external data — otherwise stay in-app for live data.
 
 ## Tips for managers
 
-- ✅ Schedule **Opportunity Funnel by Owner** weekly to your team — it forces follow-up discipline, rep by rep. For the stalled deals themselves, send people to the **⚠️ Stale Opportunities · Longest in Stage First** tab on Opportunities: it is a list view, so it cannot be scheduled, but it is where the parked deals are ranked.
-- ✅ There is no win/loss report to schedule, but the analysis is a custom report away — group `opportunity_metrics` by **Loss Reason** and read **Lost Deals** next to **Win Rate**. Run it monthly with sales coaches; it is the single best coaching tool.
+- ✅ Go through **Opportunity Funnel by Owner** with your team every week — it forces follow-up discipline, rep by rep. For the stalled deals themselves, send people to the **⚠️ Stale Opportunities · Longest in Stage First** view of Opportunities, which ranks the parked deals.
+- ✅ There is no win/loss report, but the analysis is a custom report away — Opportunity Metrics, with **Lost Deals** grouped by **Loss Reason**. Read it monthly with sales coaches; it is the single best coaching tool.
 
 ## Tips for admins
 
-- ✅ When users keep building the same report, **promote it** to the standard library.
-- ✅ Retire reports no one runs — keep the library curated.
-- ✅ Set up **default report folders** by team (Sales, Service, Marketing, Exec) for easy discovery.
+- ✅ When people ask for the same figures again and again, build the report once: everyone finds it in the sidebar, and it counts only the records each person can read.

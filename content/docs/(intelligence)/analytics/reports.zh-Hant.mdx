@@ -35,7 +35,7 @@ HotCRM 開箱即用地發布 **十份** 報表 —— `src/sales/reports/index.t
 本節曾經列出的八個名字哪兒都沒有發布。其中兩個是真名，但它們屬於報表以外的東西：
 
 - **Pipeline by Stage** 是儀表板**磁貼**標題和圖表標題，不是報表。磁貼是 **CRM Overview**、**Sales Performance** 與 **Executive Overview** 三個儀表板共用的未結管道橫條圖（`src/sales/dashboards/shared-widgets.ts`）；圖表則是上面 **Opportunities by Stage** 那張長條圖，它的標題就寫作 **Pipeline by Stage**。在報表庫裡按這個名字搜，一份都搜不到；你要的那份叫 **Opportunities by Stage**。
-- **Stale Opportunities** 是商機上的**清單檢視** —— **⚠️ Stale Opportunities · Longest in Stage First**，標籤頁上寫的也是這個名字（`src/sales/views/opportunity.view.ts`）—— 而且它並不施加本表所說的 14 天篩選。它列出**所有**未結交易，按 **Stage Entry Date** 升冪排，停留最久的排在最上面；那 14 天屬於負責催辦的 `opportunity_stagnation` 流程，不屬於這個檢視。分析側也重建不出來：**Days in Current Stage** 是查詢之後才求值的公式，任何東西都無法按它分組、篩選或排序，也沒有任何資料集把它暴露出來。
+- **Stale Opportunities** 是商機上的**清單檢視** —— **⚠️ Stale Opportunities · Longest in Stage First**，檢視選單裡寫的也是這個名字（`src/sales/views/opportunity.view.ts`）—— 而且它並不施加本表所說的 14 天篩選。它列出**所有**未結交易，按 **Stage Entry Date** 升冪排，停留最久的排在最上面；那 14 天屬於負責催辦的 `opportunity_stagnation` 流程，不屬於這個檢視。分析側也重建不出來：**Days in Current Stage** 是查詢之後才求值的公式，任何東西都無法按它分組、篩選或排序，也沒有任何資料集把它暴露出來。
 - *Top Performing Reps* 是存在的，只是真名不同：**Won Opportunities by Owner** 就是贏單排行榜，**Opportunity Funnel by Owner** 則是同一份排名再把每人的各階段攤開。`opportunity_metrics` 宣告了 **Owner** 維度 —— 這一點和 `case_metrics` 不同，也正是服務側沒有客服排行的原因。
 
 剩下五個只是單純不存在，其中三個自己建得出來、兩個建不出來：
@@ -92,7 +92,7 @@ HotCRM 開箱即用地發布 **十份** 報表 —— `src/sales/reports/index.t
 
 本節曾經列出的三份合約報表哪兒都沒有發布，而且按它們寫的口徑一份都建不出來，原因是同一個：**沒有合約資料集**。`crm_contract` 不在 `src/*/datasets/` 讀取的那些物件之列，所以分析側根本無法對合約計數、求和或分組。
 
-- *Contracts Expiring* —— 問題本身是真實的，回答它的是**檢視**而不是報表：**Renewal Calendar**（合約上同名的那個標籤頁）把每份合約按 **End Date** 擺在日曆上，**Contract Terms** 則把同樣的合約期畫成甘特圖（`src/sales/views/contract.view.ts`）。兩者都在列記錄，都不做合計 —— 因為它們背後沒有可供合計的資料集。
+- *Contracts Expiring* —— 問題本身是真實的，回答它的是**檢視**而不是報表：**Renewal Calendar**（合約上同名的那個檢視）把每份合約按 **End Date** 擺在日曆上，**Contract Terms** 則把同樣的合約期畫成甘特圖（`src/sales/views/contract.view.ts`）。兩者都在列記錄，都不做合計 —— 因為它們背後沒有可供合計的資料集。
 - *Active Contracts by Product* —— 兩頭都夠不著：既沒有合約資料集，`product_metrics` 又只是產品目錄的彙總，它從不跨到合約，也不跨到行項目。
 - *Renewal Pipeline* —— 按它寫的口徑（*與續約合約關聯的商機*）建不出來：這條關聯是反著走的（`crm_contract.crm_opportunity`），而且沒有任何維度把它暴露出來。不過續約管道本身建得出來：**Deal Type** 是 `opportunity_metrics` 上的維度，**Existing Customer - Renewal** 正是它的取值之一。
 
@@ -109,67 +109,43 @@ HotCRM 開箱即用地發布 **十份** 報表 —— `src/sales/reports/index.t
 
 ## 使用報表
 
-每個報表都有相同的基本控制項：
+報表開啟時，已經帶著它建立時設定的週期和篩選條件。
 
 | 控制項 | 作用 |
 | --- | --- |
-| **Filter** | 新增條件（日期範圍、擁有者、階段等） |
-| **Group by** | 按任意欄位彙總——擁有者、階段、產品、地區 |
-| **Sort** | 點擊任意欄標題 |
-| **Summary** | 在分組和整體層級顯示合計、平均值、最小值、最大值 |
-| **Drill in** | 點擊任意列以開啟來源記錄 |
-| **Export** | 下載為 CSV 或 Excel |
-| **Save as** | 用新名稱儲存你篩選/分組後的版本 |
-| **Schedule** | 按重複排程透過電子郵件傳送 PDF 或 CSV |
-| **Subscribe** | 報表變更時收到通知 |
+| **一列或一個數字** | 點擊後開啟它背後的記錄。可以在這個清單裡排序和篩選、開啟某筆記錄，或選擇 **Open in list** |
+| **Export** | 把表格下載為 **CSV** 或 **XLSX**。**Customer Churn Signals** 由四張表組成，沒有 Export |
+| **Edit** | 只有管理員有：修改報表的數字、分組、篩選或圖表。儲存後，所有人看到的都是修改後的報表 |
+
+報表不會透過郵件傳送。想隨手開啟某張報表，在側邊欄裡它的 **…** 選單中選擇 **Add to favorites**。
 
 ## 權限
 
-- 使用者只能看到他們有權存取的記錄——執行 **Opportunities by Stage** 的業務代表看到自己的交易；經理看到團隊的。
-- 管理員可以透過**欄位級安全**鎖定哪些欄位出現在報表中。
-- 敏感報表可以限制給特定的 [設定檔](/zh-Hant/docs/administration/profiles)。
+- 你只能看到自己有權存取的記錄——執行 **Opportunities by Stage** 的業務代表看到自己的交易；經理看到團隊的。
+- 只有管理員能修改或新建報表，因為報表是所有人共用的。
 
 ## 自訂報表
 
-擁有 *Report Builder* 權限的任何人都可以：
+管理員在 App Studio 裡新建報表：
 
-1. 選擇一個**來源物件**（線索、商機、工單等）。
-2. 選擇要顯示的**欄**。
-3. 新增**篩選條件**。
-4. 選擇**分組**和**彙總欄位**。
-5. 選擇一個**圖表**進行視覺化。
-6. **儲存並共享**。
+1. 開啟 **Setup → Installed Apps**，點擊 **HotCRM**，再點 **Customize in App Studio**。
+2. 在 **Report** 下點擊 **New report**。
+3. 選擇一個 **data source**（例如 Opportunity Metrics）和一個 **measure**（例如商機數量或總金額）。
+4. 需要時加上 **grouping** 和 **filter**，再選擇圖表：長條圖、折線圖、環形圖、數字或表格。
+5. 填寫名稱並 **Save**。它會出現在側邊欄的 **Reports** 分組裡。
 
-對於更進階的分析——多物件聯結、時間序列、群組分析——請使用 [多維資料集](/zh-Hant/docs/analytics/cubes)。
-
-## 訂閱與定時推送
-
-消費報表最常見的方式是**電子郵件訂閱**：
-
-- **頻率**：每日、每週、每月。
-- **推送日期與時間**。
-- **格式**：PDF（已格式化）或 CSV（原始資料）。
-- **收件人**：你自己、團隊別名，或特定使用者（受其自身權限約束）。
-
-一種常見模式：
-
-- **Opportunities by Stage** → 週一早上 8 點發給銷售團隊。
-- **SLA on Closed Cases** → 每日下午 6 點發給服務經理。
-- **Cases Opened by Day** → 週五下午 4 點發給客戶成功團隊。
+每個資料來源能統計什麼，見[多維資料集](/zh-Hant/docs/analytics/cubes)。
 
 ## 給使用者的提示
 
-- ✅ 為你每週執行的檢視儲存篩選版本——不要從頭重新篩選。
-- ✅ 在團隊報表上使用 **Group by Owner**，以突出表現優異者和落後者。
-- ✅ 僅在需要與外部資料合併時才匯出到 Excel——否則留在應用內以取得即時資料。
+- ✅ 看到意外的數字就點開它——背後的記錄通常能說明原因。
+- ✅ 僅在需要與外部資料合併時才匯出——否則留在應用內以取得即時資料。
 
 ## 給經理的提示
 
-- ✅ 每週向你的團隊安排 **Opportunity Funnel by Owner**——它能逐人強制跟進紀律。至於停滯的交易本身，請把人指到商機的 **⚠️ Stale Opportunities · Longest in Stage First** 標籤頁：它是清單檢視，定時推送不了，但停擺最久的交易就排在那兒。
-- ✅ 沒有贏單/丟單報表可以安排，但這份分析只差一份自建報表——把 `opportunity_metrics` 按 **Loss Reason** 分組，並把 **Lost Deals** 與 **Win Rate** 並排看。每月與銷售教練一起跑，它是最好的單一輔導工具。
+- ✅ 每週和團隊一起過一遍 **Opportunity Funnel by Owner**——它能逐人強制跟進紀律。至於停滯的交易本身，請把人指到商機的 **⚠️ Stale Opportunities · Longest in Stage First** 檢視，停擺最久的交易就排在那兒。
+- ✅ 沒有贏單/丟單報表，但這份分析只差一份自建報表——資料來源用 Opportunity Metrics，把 **Lost Deals** 按 **Loss Reason** 分組。每月與銷售教練一起看，它是最好的單一輔導工具。
 
 ## 給管理員的提示
 
-- ✅ 當使用者反覆建構同一份報表時，**將其提升**到標準庫。
-- ✅ 淘汰無人執行的報表——保持庫的精煉。
-- ✅ 按團隊（銷售、服務、行銷、高階主管）設定**預設報表資料夾**，以便輕鬆發現。
+- ✅ 當大家反覆要同一組數字時，把報表建一次就夠了：大家都能在側邊欄裡找到它，而它只統計每個人有權讀取的記錄。

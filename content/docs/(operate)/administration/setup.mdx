@@ -120,12 +120,12 @@ Adjust if your support promise differs — the sixteen numbers live in `src/serv
 
 - **It runs on insert only**, and only on a case that arrives with neither an owner nor a queue. It never takes a case away from an owner later. It never fires on a case an agent creates, because that agent is already the owner.
 - **A case from the anonymous web form is routed like any other.** The visitor is only told the case was received, never who it went to.
-- **With no members, the case waits in the queue.** It gets no owner and appears in the **Unassigned — triage** tab on [Cases](/docs/service/cases). Every Service Agent can open it there and click **Claim**. So staffing the queue changes behaviour: new cases stop waiting there and go straight to an agent.
+- **With no members, the case waits in the queue.** It gets no owner and appears in the **Unassigned — triage** view of [Cases](/docs/service/cases). Every Service Agent can open it there and click **Claim**. So staffing the queue changes behaviour: new cases stop waiting there and go straight to an agent.
 
 **This is not the escalation hand-off.** That is a different pool at a different moment: it runs on the change to *Escalated* and moves the case to the least-loaded holder of `crm_service_manager` (see [SLA & escalation](/docs/service/sla-and-escalation)).
 
 - [ ] Assign the `crm_service_agent` position to every agent who should receive intake, or add a row under **Setup → Routing & Approvals → Queue Members** with Queue `case_intake` and the person as Member. (Both queues ship with the app, so they are not listed under **Setup → Routing & Approvals → Queues**.) The queue's members are the routing table
-- [ ] While the queue has no members, watch the **Unassigned — triage** tab on Cases: it lists exactly the cases waiting to be claimed
+- [ ] While the queue has no members, watch the **Unassigned — triage** view of Cases: it lists exactly the cases waiting to be claimed
 - [ ] Upgrading from a version before the queue: run `pnpm exec tsx scripts/backfill-intake-queue.ts --apply` once as an administrator, so open cases and leads that nobody owns are put in their queue and agents can see them again
 
 ### 13. Approval process

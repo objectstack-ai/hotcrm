@@ -93,7 +93,7 @@ The public support form at `/forms/support` is a layout of its own: a single sec
 
 ## What happens automatically
 
-- **Owner, when a case arrives with none** — a case created with no owner (a web-to-case submission, an integration, an import) goes to the Service Agent with the fewest open cases. When nobody holds the Service Agent position it waits in the **Support Intake** queue instead, and the **Unassigned — triage** tab shows it until an agent claims it. A case you create yourself is yours. See *Claiming a case from the queue* below.
+- **Owner, when a case arrives with none** — a case created with no owner (a web-to-case submission, an integration, an import) goes to the Service Agent with the fewest open cases. When nobody holds the Service Agent position it waits in the **Support Intake** queue instead, and the **Unassigned — triage** view shows it until an agent claims it. A case you create yourself is yours. See *Claiming a case from the queue* below.
 - **First response date** (`first_response_date`) — stamped the first time an interaction that **already took place** is recorded against the case. Its single writer is the `event_activity_bubble` hook (`src/sales/objects/event.hook.ts`), which fires on any `crm_event` reaching **Held** status with the case as its related record — so **Log a Call** and **Log a Meeting** stamp it, and so does an interaction entered any other way, including straight onto the case's activity list. It reads the stored value back before writing, so a second interaction never overwrites the first. Two things are deliberately *not* a first response: a **status change** (an agent can move a case to *In Progress* and investigate for an hour while the customer hears nothing) and a meeting merely *scheduled*, which is `planned` rather than held. On a case worked entirely through comments the field stays empty.
 - **Closed flag** — set automatically when status changes to *Closed*.
 - **Closed date** — stamped to NOW when status changes to *Closed*.
@@ -139,7 +139,7 @@ See [SLA & Escalation](/docs/service/sla-and-escalation) for the full mechanics.
 
 ## Claiming a case from the queue
 
-Some cases arrive while **nobody holds the Service Agent position** — on a fresh install that is every web-to-case submission. Those cases get no owner. They wait in the **Support Intake** queue, and every Service Agent sees them in the **Unassigned — triage** tab. See [Case routing](/docs/administration/setup#12-case-routing--a-queue-and-a-rule) for how routing works.
+Some cases arrive while **nobody holds the Service Agent position** — on a fresh install that is every web-to-case submission. Those cases get no owner. They wait in the **Support Intake** queue, and every Service Agent sees them in the **Unassigned — triage** view. See [Case routing](/docs/administration/setup#12-case-routing--a-queue-and-a-rule) for how routing works.
 
 **To take one, open it and click Claim.** You can find these cases with the list's **In a queue** filter too. The **Claim** button sits in the record header. It shows only while the case has no owner and is in a queue you belong to. Clicking it makes you the Owner and changes nothing else. The status stays where it was, so you move it to *In Progress* yourself when you start. The case then leaves **Unassigned — triage** and shows up in **My Open Cases**.
 
@@ -160,7 +160,7 @@ Only one agent can claim a case. If a colleague claimed it after you opened it, 
 
 ## Standard list views
 
-`crm_case` ships **eight** views (`src/service/views/case.view.ts`), and the case list surfaces them as tabs, each labelled with the view's own name:
+`crm_case` ships **eight** views (`src/service/views/case.view.ts`), and the menu under the view's name above the case list offers them all:
 
 | View | What it shows |
 | --- | --- |
@@ -176,7 +176,7 @@ Only one agent can claim a case. If a colleague claimed it after you opened it, 
 Of the **seven** names this section used to list, only **My Open Cases** was real — it survives in the table above. The other six are not views at all:
 
 - **Critical Cases** is a metric tile, not a list. *Breached SLA* is not a name this app carries at all: the tile that counts breaches is **Open Cases Past SLA**. [Service Overview](/docs/analytics/dashboards) — the dashboard's own title is **Customer Service** — carries **Critical Cases** (open and Critical) and **Open Cases Past SLA** (open, and flagged **SLA Violated** or past its **SLA Due Date**, counted when the tile is read); no list view in this app filters on a breach. For a list you can actually work through, use **Escalated Cases** — the SLA sweep escalates every case it flags, so each breach it flags lands there.
-- **Service Board** is not this app's name for anything. The kanban is **Service Workflow**, and that is what its tab reads.
+- **Service Board** is not this app's name for anything. The kanban is **Service Workflow**, and that is the name in the view menu.
 - **Cases Due Today**, **Recently Closed** and **By Account** do not exist in any form: no view filters on today's due date or on `closed_date`, and `crm_case` has no grouped view.
 
 ## The case detail layout
@@ -227,7 +227,7 @@ If the AI agent decides the priority is *Critical*, it will also recommend immed
 ## Tips for service managers
 
 - ✅ There is no *Breached SLA* view to watch, and no red badge either — but a breach does show on *All Cases*: a case flagged **SLA Violated** is a red row, and it stays red once resolved or closed, because a late close records the breach. Work **Escalated Cases** daily, and read the **Open Cases Past SLA** tile on Service Overview for the count.
-- ✅ Use the kanban for daily standups — it is named **Service Workflow** and reaches the case list as the **Service Workflow** tab.
+- ✅ Use the kanban for daily standups — it is named **Service Workflow** and is in the view menu of the case list.
 - ✅ Coach agents whose **Resolution Time** trends up — but you will be reading it off the cases themselves. There is no agent leaderboard: `case_metrics`, the dataset behind every service report and dashboard widget, declares Status, Priority, Origin, Type, Created and Resolving Article as its only dimensions, so nothing in analytics can group cases by agent.
 
 ## Tips for admins
