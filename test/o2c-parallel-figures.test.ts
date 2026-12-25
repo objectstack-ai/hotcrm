@@ -2,7 +2,7 @@
 
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
-import { approveAccount, hotcrmStack, flowRuns, activateContract, systemInsert } from './helpers/verify-stack';
+import { approveAccount, hotcrmStack, flowRuns, activateContract, systemInsert, systemUpdate } from './helpers/verify-stack';
 import { INVOICE_KIND, voidOn } from './helpers/invoice-kind';
 
 /**
@@ -192,9 +192,12 @@ describe('Unpaid and Uninvoiced', () => {
       await update('crm_sales_order', { id: placed.id, status: 'confirmed' });
       c = await row('crm_contract', contract.id);
       expect(num(c.order_count)).toBe(1);
-      // Confirmed, the deal counts through the order: the contract's payments
-      // named no order, so the order owes all 2000.
-      expect(num((await row('crm_account', initech.id)).unpaid_amount)).toBe(2000);
+      // Confirmed, the deal counts through the order, which owes all 2000;
+      // the 39,000 and 60,000 recorded on the contract alone name no order,
+      // so the account subtracts them through the contract (hotcrm#3138):
+      // the same -37,000 and -58,000 as the contract page.
+      const a = await row('crm_account', initech.id);
+      expect([num(a.unpaid_amount), num(a.uninvoiced_amount)]).toEqual([-37000, -58000]);
       // The contract now has a confirmed order, so its own base is what was
       // ordered (2000), not its 60,000 value: 39,000 received and 60,000
       // invoiced are 37,000 and 58,000 above it (hotcrm#3053), and the hints say so.
@@ -296,6 +299,78 @@ describe('a contract with orders owes what was ordered', () => {
       // Ordered 730,000; invoiced 130,000.
       expect([num(c.order_amount), num(c.invoiced_amount), num(c.uninvoiced_amount)]).toEqual([730_000, 130_000, 600_000]);
     });
+  });
+});
+
+/**
+ * A payment or an invoice that names a contract with orders and no order sits
+ * on none of the orders (hotcrm#3138): the account subtracts it through the
+ * contract, once, as the contract page does. The card's Customer A, scaled:
+ * orders of 100 and 80 off contract, 120 and 100 under it; 110 and 30 received
+ * on the two off-contract orders and 30 on the contract alone. Unpaid is
+ * 400 − 170 = 230, not 260.
+ */
+describe('a contract with orders: what names the contract alone counts on the account once', () => {
+  let account: Rec;
+  let contract: Rec;
+  let onContract: Rec[];
+  let advance: Rec;
+
+  beforeAll(async () => {
+    account = await insert('crm_account', { name: 'Contract Only Figures Corp', type: 'customer', industry: 'technology' });
+    await approveAccount(verify, account.id);
+    const contact = await insert('crm_contact', {
+      first_name: 'Cora', last_name: `Contract ${++k}`, email: `cora${k}@o2c-parallel.test`, crm_account: account.id,
+    });
+    contract = await insert('crm_contract', {
+      name: `Framework contract-only ${k}`, crm_account: account.id, crm_contact: contact.id, contract_form: 'framework',
+      contract_value: 1000, start_date: '2026-01-01', end_date: '2027-01-01', contract_term_months: 12,
+      billing_frequency: 'monthly',
+    });
+    await activateContract(verify, contract.id, String(account.created_by));
+    const a = await order(account, 100);
+    onContract = [await order(account, 120, { crm_contract: contract.id }), await order(account, 100, { crm_contract: contract.id })];
+    const d = await order(account, 80);
+    await insert('crm_payment', { crm_sales_order: a.id, payment_date: day(0), amount: 110 });
+    await insert('crm_payment', { crm_sales_order: d.id, payment_date: day(0), amount: 30 });
+    advance = await insert('crm_payment', { crm_contract: contract.id, payment_date: day(0), amount: 30 });
+  });
+
+  it('a payment naming only the contract lowers the account\'s Unpaid: 230, not 260', async () => {
+    const c = await row('crm_contract', contract.id);
+    expect([num(c.order_count), num(c.order_amount), num(c.received_amount), num(c.unpaid_amount)]).toEqual([2, 220, 30, 190]);
+    const acc = await row('crm_account', account.id);
+    expect([num(acc.received_amount), num(acc.unpaid_amount)]).toEqual([170, 230]);
+  });
+
+  it('given an order, the payment is subtracted on the order instead, never twice', async () => {
+    await update('crm_payment', { id: advance.id, crm_sales_order: onContract[0]!.id });
+    await settle(async () => expect(num((await row('crm_sales_order', onContract[0]!.id)).unpaid_amount)).toBe(90));
+    expect(num((await row('crm_contract', contract.id)).unpaid_amount)).toBe(190);
+    expect(num((await row('crm_account', account.id)).unpaid_amount)).toBe(230);
+  });
+
+  it('a payment naming only the account still does not lower Unpaid', async () => {
+    await insert('crm_payment', { crm_account: account.id, payment_date: day(0), amount: 50 });
+    const acc = await row('crm_account', account.id);
+    expect([num(acc.received_amount), num(acc.unpaid_amount)]).toEqual([220, 230]);
+  });
+
+  it('an invoice naming only the contract lowers Uninvoiced once issued, and a void or a red reversal restores it', async () => {
+    const before = num((await row('crm_account', account.id)).uninvoiced_amount);
+    expect(before, 'nothing invoiced yet: every confirmed order').toBe(400);
+    const voided = await insert('crm_invoice', { ...INVOICE_KIND, invoice_number: `INV-CO-${++k}`, crm_contract: contract.id, issue_date: day(0), amount: 40 });
+    const reversed = await insert('crm_invoice', { ...INVOICE_KIND, invoice_number: `INV-CO-${++k}`, crm_contract: contract.id, issue_date: day(0), amount: 25 });
+    expect(num((await row('crm_contract', contract.id)).uninvoiced_amount)).toBe(155);
+    expect(num((await row('crm_account', account.id)).uninvoiced_amount)).toBe(335);
+    await update('crm_invoice', { id: voided.id, status: 'cancelled', ...voidOn(day(0)) });
+    expect(num((await row('crm_account', account.id)).uninvoiced_amount)).toBe(375);
+    // Red Reversed, as the registration writes it (`o2c-invoice-red-reversal.test.ts` walks the flow).
+    await systemUpdate(verify, 'crm_invoice', {
+      id: reversed.id, status: 'red_reversed', red_invoice_number: `RED-CO-${++k}`, red_initiator: 'buyer',
+      red_confirmation_status: 'confirmed', red_confirmation_number: `RCF-CO-${k}`, red_issue_date: day(0),
+    });
+    await settle(async () => expect(num((await row('crm_account', account.id)).uninvoiced_amount)).toBe(400));
   });
 });
 
