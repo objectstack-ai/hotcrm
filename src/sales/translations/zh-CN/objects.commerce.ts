@@ -234,6 +234,9 @@ export const commerce: Record<string, ObjectTranslationData> = {
       total_price: { label: '总计', help: '数量 × 销售单价，再减去本行折扣。保存明细行时计算。' },
       line_number: { label: '行号' },
     },
+    _views: {
+      all_sales_order_lines: { label: '全部订单行' },
+    },
     _sections: {
       basic: { label: '订单行' },
       pricing: { label: '价格' },

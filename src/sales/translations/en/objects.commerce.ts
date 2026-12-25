@@ -207,6 +207,9 @@ export const commerce: Record<string, ObjectTranslationData> = {
       total_price: { label: 'Total', help: 'Quantity × sales price, less the line discount. Computed when the line is saved.' },
       line_number: { label: 'Line #' },
     },
+    _views: {
+      all_sales_order_lines: { label: 'All Order Lines' },
+    },
     _sections: {
       basic: { label: 'Line' },
       pricing: { label: 'Pricing' },
