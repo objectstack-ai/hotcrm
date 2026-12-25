@@ -78,6 +78,49 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
       },
     },
   },
+  // Change orders (hotcrm#2809).
+  contract_change_open: {
+    refusals: {
+      VALIDATION_FAILED: {
+        message: "契約変更書は有効な契約を変更するものです。この契約は有効ではありません。",
+        reasons: {
+          open: { message: "この契約にはまだ完了していない契約変更書があります。その決定または適用を待つか、取り下げまたは無効にしてから作成してください。" },
+          nothing: { message: "契約変更書は金額、終了日または支払条件を変更します。契約と異なる新しい条件を少なくとも 1 つ指定してください。" },
+          order_value: { message: "受注契約の金額は受注の金額です。金額を入力せず「受注金額を取る」を選んでください。" },
+          not_order: { message: "「受注金額を取る」は受注契約にだけ使えます。新しい金額を入力してください。" },
+        },
+      },
+      FORBIDDEN: { message: "この契約の契約変更書を作成できるのは、契約の所有者、営業マネージャー、管理者だけです。" },
+    },
+  },
+  contract_change_progress: {
+    refusals: {
+      RECORD_LOCKED: {
+        message: "契約変更書は作成時の条件のままです。取り下げ、却下または無効にして、新しく作成してください。",
+        reasons: {
+          not_approved: { message: "補足合意書は契約変更書が承認されてからアップロードしてください。" },
+          order_moved: { message: "この契約変更書の承認後に受注の金額が変わりました。無効にして、「受注金額を取る」で新しい契約変更書を作成してください。" },
+        },
+      },
+      FORBIDDEN: {
+        message: "契約変更書のステータスは、承認、補足合意書のアップロード、無効化で進みます。",
+        reasons: {
+          void: { message: "契約変更書を無効にできるのは申請者か営業マネージャーだけです。" },
+          upload: { message: "補足合意書をアップロードできるのは、申請者、契約の所有者、営業マネージャー、管理者だけです。" },
+        },
+      },
+    },
+  },
+  contract_change_effect: {
+    refusals: {
+      VALIDATION_FAILED: {
+        message: "枠契約の契約金額は、その契約ですでに請求された額（{{invoiced}}）と進行中の請求書発行依頼が確保している額（{{requested}}）の合計を下回ることはできません。請求書または依頼を先に取消・修正するか、両者の合計以上の金額を指定してください。",
+        reasons: {
+          below_received: { message: "枠契約の契約金額は、その契約ですでに入金された額（{{received}}）を下回ることはできません。過入金を先に処理するか、その額以上の金額を指定してください。" },
+        },
+      },
+    },
+  },
   // Contract approval (hotcrm#3086).
   contract_approval_status: {
     refusals: {

@@ -37,6 +37,8 @@ export { TaskDueReminderFlow } from './task-due-reminder.flow';
 export { BillingHandoffClosedWonFlow } from './billing-handoff-closed-won.flow';
 export { ContractRenewalFlow } from './contract-renewal.flow';
 export { ContractApprovalFlow } from './contract-approval.flow';
+export { ContractChangeApprovalFlow } from './contract-change-approval.flow';
+export { ContractChangeAppliedNoticeFlow } from './contract-change-applied-notice.flow';
 export { ContractExpirationFlow } from './contract-expiration.flow';
 export { BillingHandoffContractActivatedFlow } from './billing-handoff-contract-activated.flow';
 export { ContractDraftedNoticeFlow } from './contract-drafted-notice.flow';

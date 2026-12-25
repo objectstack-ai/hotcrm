@@ -6,6 +6,7 @@ import { privateOpportunityPolicy } from './_private-opportunity';
 import { PSA_READ_ALL_OBJECTS } from './_psa-grants';
 import { SalesManagerProfile } from './sales-manager.profile';
 import { EXPENSE_READ_ALL, EXPENSE_REPORT_READ_ALL, EXPENSE_REQUEST_LINE_READ, EXPENSE_STANDARD_READ } from './_expense-grants';
+import { CONTRACT_CHANGE_READ } from './_contract-change-grants';
 
 /**
  * Sales Leadership — reads what a sales manager reads, and changes nothing a
@@ -59,6 +60,7 @@ export const SalesLeadershipProfile = {
     crm_quote:             READ_ALL,
     crm_sales_order:       READ_ALL,
     crm_contract:          READ_ALL,
+    crm_contract_change:   CONTRACT_CHANGE_READ,
     crm_product:           READ_ALL,
     crm_price_book:        READ_ALL,
     crm_price_book_entry:  READ_CHILD,

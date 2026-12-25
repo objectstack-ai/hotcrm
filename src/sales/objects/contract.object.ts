@@ -67,7 +67,7 @@ export const Contract = ObjectSchema.create({
   // Approval Center shows beside each contract approval (the first numeric
   // entry wins, objectstack#36698; hotcrm#3044 measured what a wrong first
   // number does): the amount the approval routes on.
-  highlightFields: ['contract_number', 'crm_account', 'status', 'approval_amount', 'start_date', 'end_date'],
+  highlightFields: ['contract_number', 'crm_account', 'status', 'approval_amount', 'start_date', 'end_date', 'version'],
 
   fieldGroups: [
     { key: 'basic',     label: 'Contract Information', icon: 'info' },
@@ -726,6 +726,31 @@ export const Contract = ObjectSchema.create({
       hidden: true,
       description: "Take the order's current amount as the contract value.",
       uiReadonly: true,
+    }),
+
+    // ─── Versions (hotcrm#2809) ───────────────────────────────────────────
+    // Each change order that takes effect (`crm_contract_change`, Applied)
+    // is one version of the contract: the signed contract is version 1, and
+    // the contract's Change Orders tab lists each one, before and after.
+    // Counted from the change orders, never written, so a contract that
+    // predates them reads version 1 with nothing to backfill.
+    applied_change_count: Field.summary({
+      label: 'Applied Changes',
+      group: 'status',
+      readonly: true,
+      hidden: true,
+      summaryOperations: {
+        object: 'crm_contract_change', function: 'count', relationshipField: 'crm_contract',
+        filter: { status: 'applied' },
+      },
+    }),
+
+    version: Field.formula({
+      label: 'Version',
+      group: 'status',
+      returnType: 'number',
+      expression: F`has(record.applied_change_count) && record.applied_change_count != null ? 1 + int(record.applied_change_count) : 1`,
+      description: 'The contract version: 1 as signed, plus one for each change order that took effect.',
     }),
 
     // Billing Address

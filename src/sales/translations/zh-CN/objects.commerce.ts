@@ -102,6 +102,9 @@ export const commerce: Record<string, ObjectTranslationData> = {
       change_new_end_date: { label: '新结束日期', help: '留空则保持结束日期不变。' },
       change_new_payment_terms: { label: '新付款条款', help: '留空则保持付款条款不变。' },
       change_from_order: { label: '按订单更新', help: '把订单的当前金额作为合同金额。' },
+      // Versions (hotcrm#2809).
+      applied_change_count: { label: "已生效变更数" },
+      version: { label: "版本", help: "合同版本：签署时为第 1 版，每生效一张变更单加一。" },
     },
     // Print Contract (#2317).
     _actions: {
@@ -130,6 +133,42 @@ export const commerce: Record<string, ObjectTranslationData> = {
       status: { label: '状态' },
       renewal: { label: '续约' },
       change: { label: '最近一次变更' },
+    },
+  },
+  // Change orders (hotcrm#2809).
+  crm_contract_change: {
+    label: "合同变更单",
+    pluralLabel: "合同变更单",
+    description: "对已激活合同金额、结束日期或付款条款的变更：先审批，双方签字的补充协议上传后生效",
+    fields: {
+      change_number: { label: "变更单编号" },
+      crm_contract: { label: "合同" },
+      contract_form: { label: "合同形式", options: { order: "订单合同", framework: "框架协议", other: "其他" } },
+      reason: { label: "变更原因", help: "合同为什么变更，供审批人查看并留档。" },
+      amendment: { label: "补充协议", help: "双方签字的补充协议。变更单审批通过后再上传：上传即把变更写入合同。" },
+      old_value: { label: "变更前金额" },
+      new_value: { label: "新金额", help: "留空则保持合同金额不变。订单合同改为取订单金额。" },
+      from_order: { label: "取订单金额", help: "仅限订单合同：把订单的当前金额作为合同金额。" },
+      approval_amount: { label: "变更后金额", help: "变更生效后的合同金额：填了新金额取新金额，否则为变更前金额。审批按它决定。" },
+      old_end_date: { label: "变更前结束日期" },
+      new_end_date: { label: "新结束日期", help: "留空则保持结束日期不变。" },
+      old_payment_terms: { label: "变更前付款条款" },
+      new_payment_terms: { label: "新付款条款", help: "留空则保持付款条款不变。", options: { net_15: '15 天账期', net_30: '30 天账期', net_60: '60 天账期', net_90: '90 天账期', due_on_receipt: '见票即付' } },
+      status: { label: "状态", options: { in_approval: "审批中", approved: "已通过", applied: "已生效", rejected: "已驳回", recalled: "已撤回", voided: "已作废" } },
+      submitted_by: { label: "提交人" },
+      submitted_at: { label: "提交时间" },
+      manager_approver: { label: "第一级审批人" },
+      director_approver: { label: "销售总监审批人", help: "无需销售总监审批时为空。" },
+      applied_at: { label: "生效时间" },
+      version: { label: "版本", help: "这张变更单生效后合同所处的版本。" },
+    },
+    _sections: {
+      change: { label: "变更" },
+      compare: { label: "变更前后" },
+      review: { label: "审批" },
+    },
+    _validations: {
+      contract_change_status_progression: { message: "不允许这样更改状态。变更单按 审批中 → 已通过 → 已生效 推进，审批中可被驳回或撤回，已通过的可以作废；已生效、已驳回、已撤回和已作废是最终状态，如需变更请新建一张变更单。" },
     },
   },
   // The order and its lines (REQ-0010, hotcrm#2555).

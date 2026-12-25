@@ -4,6 +4,7 @@ import { INVOICE_REQUEST_FINANCE, INVOICE_REQUEST_READ, INVOICE_REVERSAL_REQUEST
 import { BILLING_INFO_VERIFIED_EDIT } from './_billing-info-grants';
 import { O2C_FIGURE_FIELDS } from './_o2c-figures';
 import { EXPENSE_OWN_READ_ALL, EXPENSE_REPORT_OWN_READ_ALL, EXPENSE_REQUEST_LINE_EDIT, EXPENSE_STANDARD_KEEP } from './_expense-grants';
+import { CONTRACT_CHANGE_READ } from './_contract-change-grants';
 
 /**
  * Accounts Receivable — finance's set for the Order to Cash module (#2315,
@@ -69,6 +70,7 @@ export const ArAccountantProfile = {
     crm_invoice_reversal:  { ...INVOICE_REVERSAL_REQUESTER, viewAllRecords: true },
     crm_billing_milestone: { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: true, modifyAllRecords: false },
     crm_contract:          { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: true, modifyAllRecords: false },
+    crm_contract_change:   CONTRACT_CHANGE_READ,
     // Orders (REQ-0010, #2555): read, every record, beside the contracts.
     crm_sales_order:       { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: true, modifyAllRecords: false },
     crm_sales_order_line:  { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },

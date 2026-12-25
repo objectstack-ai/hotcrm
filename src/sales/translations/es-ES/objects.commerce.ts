@@ -104,6 +104,9 @@ export const commerce: Record<string, ObjectTranslationData> = {
       change_new_end_date: { label: 'Nueva Fecha de Fin', help: 'Déjela vacía para conservar la fecha de fin.' },
       change_new_payment_terms: { label: 'Nuevas Condiciones de Pago', help: 'Déjelas vacías para conservar las condiciones de pago.' },
       change_from_order: { label: 'Actualizar desde el Pedido', help: 'Toma el importe actual del pedido como valor del contrato.' },
+      // Versions (hotcrm#2809).
+      applied_change_count: { label: "Cambios aplicados" },
+      version: { label: "Versión", help: "La versión del contrato: 1 al firmarse, más una por cada orden de cambio que entró en vigor." },
     },
     // Print Contract (#2317).
     _actions: {
@@ -132,6 +135,42 @@ export const commerce: Record<string, ObjectTranslationData> = {
       status: { label: 'Estado' },
       renewal: { label: 'Renovación' },
       change: { label: 'Último Cambio' },
+    },
+  },
+  // Change orders (hotcrm#2809).
+  crm_contract_change: {
+    label: "Orden de cambio",
+    pluralLabel: "Órdenes de cambio",
+    description: "Un cambio en el valor, la fecha de fin o las condiciones de pago de un contrato activado, aprobado antes de entrar en vigor y aplicado al subir el acuerdo complementario firmado por ambas partes",
+    fields: {
+      change_number: { label: "Número de orden de cambio" },
+      crm_contract: { label: "Contrato" },
+      contract_form: { label: "Forma del contrato", options: { order: "Contrato de pedido", framework: "Acuerdo marco", other: "Otro" } },
+      reason: { label: "Motivo", help: "Por qué cambia el contrato, para los aprobadores y para el registro." },
+      amendment: { label: "Acuerdo complementario", help: "El acuerdo complementario firmado por ambas partes. Súbelo cuando la orden de cambio esté aprobada: eso aplica el cambio al contrato." },
+      old_value: { label: "Valor anterior" },
+      new_value: { label: "Nuevo valor", help: "Déjalo vacío para mantener el valor del contrato. Un contrato de pedido toma el importe de su pedido." },
+      from_order: { label: "Tomar importe del pedido", help: "Solo un contrato de pedido: toma el importe actual del pedido como valor del contrato." },
+      approval_amount: { label: "Valor tras el cambio", help: "El valor del contrato cuando se aplique el cambio: el nuevo valor, o el anterior si el cambio no lo toca. La aprobación decide sobre él." },
+      old_end_date: { label: "Fecha de fin anterior" },
+      new_end_date: { label: "Nueva fecha de fin", help: "Déjala vacía para mantener la fecha de fin." },
+      old_payment_terms: { label: "Condiciones de pago anteriores" },
+      new_payment_terms: { label: "Nuevas condiciones de pago", help: "Déjalas vacías para mantener las condiciones de pago.", options: { net_15: 'Neto 15', net_30: 'Neto 30', net_60: 'Neto 60', net_90: 'Neto 90', due_on_receipt: 'Pago a la Recepción' } },
+      status: { label: "Estado", options: { in_approval: "En aprobación", approved: "Aprobado", applied: "Aplicado", rejected: "Rechazado", recalled: "Retirado", voided: "Anulado" } },
+      submitted_by: { label: "Enviado por" },
+      submitted_at: { label: "Enviado el" },
+      manager_approver: { label: "Aprobado por (nivel 1)" },
+      director_approver: { label: "Aprobado por (director de ventas)", help: "Vacío cuando no hizo falta el nivel del director de ventas." },
+      applied_at: { label: "Aplicado el" },
+      version: { label: "Versión", help: "La versión del contrato que produjo este cambio al aplicarse." },
+    },
+    _sections: {
+      change: { label: "Cambio" },
+      compare: { label: "Antes y después" },
+      review: { label: "Aprobación" },
+    },
+    _validations: {
+      contract_change_status_progression: { message: "Este cambio de estado no está permitido. Una orden de cambio pasa de En aprobación → Aprobado → Aplicado, o se rechaza o retira en aprobación, o se anula una vez aprobada; Aplicado, Rechazado, Retirado y Anulado son finales, y se crea una nueva orden de cambio." },
     },
   },
   // The order and its lines (REQ-0010, hotcrm#2555).

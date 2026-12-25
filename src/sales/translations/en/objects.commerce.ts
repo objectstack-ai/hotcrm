@@ -90,6 +90,9 @@ export const commerce: Record<string, ObjectTranslationData> = {
       change_new_end_date: { label: 'New End Date', help: 'Leave empty to keep the end date.' },
       change_new_payment_terms: { label: 'New Payment Terms', help: 'Leave empty to keep the payment terms.' },
       change_from_order: { label: 'Update from Order', help: 'Take the order\'s current amount as the contract value.' },
+      // Versions (hotcrm#2809).
+      applied_change_count: { label: "Applied Changes" },
+      version: { label: "Version", help: "The contract version: 1 as signed, plus one for each change order that took effect." },
     },
     // Print Contract (#2317).
     _actions: {
@@ -118,6 +121,42 @@ export const commerce: Record<string, ObjectTranslationData> = {
       status: { label: 'Status' },
       renewal: { label: 'Renewal' },
       change: { label: 'Last Change' },
+    },
+  },
+  // Change orders (hotcrm#2809).
+  crm_contract_change: {
+    label: "Change Order",
+    pluralLabel: "Change Orders",
+    description: "A change to an activated contract's value, end date or payment terms, approved before it takes effect, and applied once the supplementary agreement signed by both sides is uploaded",
+    fields: {
+      change_number: { label: "Change Order Number" },
+      crm_contract: { label: "Contract" },
+      contract_form: { label: "Contract Form", options: { order: "Order Contract", framework: "Framework Agreement", other: "Other" } },
+      reason: { label: "Reason", help: "Why the contract changes, for the approvers and for the record." },
+      amendment: { label: "Supplementary Agreement", help: "The supplementary agreement signed by both sides. Upload it once the change order is approved: that applies the change to the contract." },
+      old_value: { label: "Value Before" },
+      new_value: { label: "New Value", help: "Leave empty to keep the contract value. An order contract takes its order amount instead." },
+      from_order: { label: "Take Order Amount", help: "An order contract only: take the order's current amount as the contract value." },
+      approval_amount: { label: "Value After Change", help: "The contract value once the change applies: the new value, or the value before when the change leaves it alone. The approval decides on it." },
+      old_end_date: { label: "End Date Before" },
+      new_end_date: { label: "New End Date", help: "Leave empty to keep the end date." },
+      old_payment_terms: { label: "Payment Terms Before" },
+      new_payment_terms: { label: "New Payment Terms", help: "Leave empty to keep the payment terms.", options: { net_15: 'Net 15', net_30: 'Net 30', net_60: 'Net 60', net_90: 'Net 90', due_on_receipt: 'Due on Receipt' } },
+      status: { label: "Status", options: { in_approval: "In Approval", approved: "Approved", applied: "Applied", rejected: "Rejected", recalled: "Recalled", voided: "Voided" } },
+      submitted_by: { label: "Submitted By" },
+      submitted_at: { label: "Submitted At" },
+      manager_approver: { label: "Approved By (Level 1)" },
+      director_approver: { label: "Approved By (Sales Director)", help: "Empty when the Sales Director level was not needed." },
+      applied_at: { label: "Applied At" },
+      version: { label: "Version", help: "The contract version this change produced once it was applied." },
+    },
+    _sections: {
+      change: { label: "Change" },
+      compare: { label: "Before and After" },
+      review: { label: "Approval" },
+    },
+    _validations: {
+      contract_change_status_progression: { message: "This status change is not allowed. A change order moves In Approval → Approved → Applied, or is rejected or recalled in approval, or voided once approved; Applied, Rejected, Recalled and Voided are final, and a new change order is made." },
     },
   },
   // The order and its lines (REQ-0010, hotcrm#2555).

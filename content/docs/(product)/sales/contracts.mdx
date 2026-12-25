@@ -91,6 +91,26 @@ The contract stays **Activated**, so renewal reminders and the expiration sweep 
 
 With [Order to Cash](/docs/order-to-cash/invoices-and-payments#unpaid-and-uninvoiced) in use, Change may not set a framework agreement's value below what was already received under it, or below what was invoiced plus what its [invoice requests](/docs/order-to-cash/invoice-requests#invoice-quota) in flight hold: the refusal names the amounts.
 
+## Change orders [#change-orders]
+
+A **Change Order** changes an activated contract's **Contract Value**, **End Date** or **Payment Terms** only once it is approved and the supplementary agreement is signed. The contract's **Change Orders** tab lists them.
+
+**Who makes one.** The contract's owner, a sales manager or an administrator, on an **Activated** contract. Give a **Reason** and at least one new term: a **New Value**, a **New End Date** or **New Payment Terms**. A field left empty keeps the contract's value. An order contract is offered no typed value: tick **Take Order Amount** to take its order's current amount. A contract has one open change order at a time (*In Approval* or *Approved*).
+
+**Before and after.** Making the change order copies the contract's value, end date and payment terms onto it beside the new ones (**Value Before**, **End Date Before**, **Payment Terms Before**). **Value After Change** is the new value, or the value before when the change leaves it alone. The approval decides on it and the Approval Center shows it.
+
+**Who approves.** The same two levels as [contract approval](#contract-approval): a sales manager first (a sales manager's own submission goes to their direct manager), and the **Sales Director** too when the Value After Change is over 500,000, or when a framework agreement is set to 0. Exactly 500,000 stays at the first level. Nobody approves their own change order. There is no finance level.
+
+**While it is decided** the contract keeps its old values. The submitter can recall it from the approval.
+
+**Approve first, then sign.** Once approved, the submitter is told to get the supplementary agreement signed by both sides and to upload it as the change order's **Supplementary Agreement**. That upload applies the change: the contract takes the new values, the change order becomes *Applied*, and Accounts Receivable is told. Until the upload the contract still shows its old values. The submitter, the contract's owner, a sales manager or an administrator may upload it. For an order contract, the order must still hold the amount that was approved; if it has changed since, void the change order and make a new one.
+
+**Rejected, recalled, voided.** A rejected change order tells the submitter why; a recalled one tells nobody. An approved change order whose agreement was never uploaded can be voided by its submitter or a sales manager. In each case the contract is unchanged and the change order stays on record; make a new one if the change is still needed.
+
+**Versions.** A signed contract is version 1. Each change order that takes effect is one more version: the contract's **Version** shows the current one, and each applied change order records its version, before and after, reason, approvers (**Approved By (Level 1)**, **Approved By (Sales Director)**) and the agreement.
+
+**A framework agreement's floor.** With [Order to Cash](/docs/order-to-cash/invoices-and-payments#unpaid-and-uninvoiced) in use, a change order may not set a framework agreement's value below what was invoiced plus what its invoice requests in flight hold, or below what was received. It is checked when the change order is made and again when the agreement is uploaded, since invoices can be registered while it waits; the refusal names the amounts.
+
 ## The 6 contract types
 
 | Type | Use for |
@@ -113,7 +133,7 @@ A contract record declares its fields in **eight groups**. The contract form sho
 | **Terms & Dates** | Contract Term (Months), Start Date, End Date, Special Terms |
 | **Contract Value** | Contract Value, Billing Frequency, Payment Terms, Billing Address |
 | **Order Totals** | Order Amount *(order contracts and framework agreements)*, Differs from the Order Amount *(order contracts)*, Remaining Quota *(framework agreements)* — what the orders add up to; not printed on the contract |
-| **Status** | Status, Submitted By, Approval Amount, Status Change Reason, Signed Date, Signed By, Signed Copy |
+| **Status** | Status, Submitted By, Approval Amount, Status Change Reason, Signed Date, Signed By, Signed Copy, Version |
 | **Renewal** | Auto Renewal, Renewal Notice (Days) *(your own reminder; not printed on the contract)* |
 | **Last Change** | Change Reason, Signed Amendment — written by **Change** |
 

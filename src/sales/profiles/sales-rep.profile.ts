@@ -5,6 +5,7 @@ import { BILLING_INFO_VERIFIED_LOCKED } from './_billing-info-grants';
 import { O2C_FIGURE_FIELDS } from './_o2c-figures';
 import { PSA_READ_OWN_OBJECTS } from './_psa-grants';
 import { EXPENSE_OWN, EXPENSE_REPORT_OWN, EXPENSE_REQUEST_LINE_EDIT, EXPENSE_STANDARD_READ } from './_expense-grants';
+import { CONTRACT_CHANGE_REQUESTER } from './_contract-change-grants';
 
 export const SalesRepProfile = {
   name: 'sales_rep',
@@ -78,6 +79,8 @@ export const SalesRepProfile = {
     // gate). `test/parent-derived-reach.test.ts` measures both levels.
     crm_quote:       { allowCreate: true,  allowRead: true,  allowEdit: true,  allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
     crm_contract:    { allowCreate: false, allowRead: true,  allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
+    // Change orders on the contracts the rep reads (hotcrm#2809).
+    crm_contract_change: CONTRACT_CHANGE_REQUESTER,
     // Orders (REQ-0010, #2555): what the rep holds on the quote, the order
     // being the quote's next paper. `controlled_by_parent` under the account,
     // so no readScope.
