@@ -38,7 +38,7 @@ HotCRM 開箱即用地發布 **十份** 報表 —— `src/sales/reports/index.t
 - 找停滯的交易，打開商機的 **⚠️ 停滯商機 · 按階段停留時間排序** 檢視。它列出所有未結交易，在目前階段停留最久的排在最前面。
 - 看誰的業績最好，用 **Won Opportunities by Owner**；還想看每位代表的各個階段，用 **Opportunity Funnel by Owner**。
 - 按原因分析贏單和丟單，或列出超過某個金額的贏單，管理員可以用 **Opportunity Metrics** 自建報表。對比預測與配額用 **Forecast Metrics**；請只取一個週期，因為數字會相加。
-- 銷售週期時長、按產品的銷售額和折扣審批，任何報表都給不出：報表背後的資料裡沒有它們。
+- 按產品看銷售額，或統計報價單的折扣，管理員要先[新增資料來源](#add-a-data-source)。銷售週期的時長沒有存在商機上，所以任何報表都不能對它求和或求平均。
 
 ### 🎯 線索報表
 
@@ -50,8 +50,8 @@ HotCRM 開箱即用地發布 **十份** 報表 —— `src/sales/reports/index.t
 
 想找別的內容？
 
-- 管理員可以用 **Lead Metrics**，按來源或按狀態統計線索數；由各狀態的數量可以算出轉化率。各線索來源帶來的收入用 **Opportunity Metrics**：把 **Won Revenue** 按 **Lead Source** 分組。
-- 未轉化的線索有多少，看 [Executive Overview](/zh-Hant/docs/analytics/dashboards) 儀表板上的 **Open Leads** 磁貼。
+- 管理員可以用 **Lead Metrics**，按來源或按狀態統計線索數；由各狀態的數量可以算出轉化率。各線索來源帶來的收入用 **Opportunity Metrics**：把「贏單金額」（**Won Revenue**）按「線索來源」（**Lead Source**）分組。
+- 未轉化的線索有多少，看 [Executive Overview](/zh-Hant/docs/analytics/dashboards) 儀表板上的「未轉化線索」（**Open Leads** 磁貼）。
 
 ### 🎧 服務報表
 
@@ -65,9 +65,10 @@ HotCRM 開箱即用地發布 **十份** 報表 —— `src/sales/reports/index.t
 
 想找別的內容？
 
-- 管理員可以用 **Case Metrics**，按 **Origin** 統計工單數。它還能統計什麼，見[多維資料集](/zh-Hant/docs/analytics/cubes)。
+- 管理員可以用 **Case Metrics**，按「工單來源」（**Origin**）統計工單數。它還能統計什麼，見[多維資料集](/zh-Hant/docs/analytics/cubes)。
 - **SLA on Closed Cases** 顯示違反 SLA 的工單占比。達標的占比在服務儀表板的 SLA 儀表圖上。
-- 按客服或客戶拆分工單、統計重開的工單、客戶滿意度和首次回應時間，任何報表都給不出：報表背後的資料裡沒有它們。參見 [SLA 與升級](/zh-Hant/docs/service/sla-and-escalation)。
+- 按客服或按客戶統計工單，管理員要先[新增資料來源](#add-a-data-source)。
+- 重開的工單、客戶滿意度和首次回應時長，任何報表都給不出。前兩項 HotCRM 沒有記錄；第三項，工單只存了首次回應發生的時間，沒有存用了多久。參見 [SLA 與升級](/zh-Hant/docs/service/sla-and-escalation)。
 
 ### 💰 客戶與收入報表
 
@@ -80,12 +81,12 @@ HotCRM 開箱即用地發布 **十份** 報表 —— `src/sales/reports/index.t
 
 想找別的內容？
 
-- 找即將到期的合約，打開合約的**續約日曆**檢視，或用**合約條款**檢視在甘特圖上看合約期。任何報表都不能對合約計數或合計。
-- 看管道裡的續約商機，管理員可以用 **Opportunity Metrics** 自建報表，把 **Deal Type** 篩選為 **Existing Customer - Renewal**。
+- 找即將到期的合約，打開合約的**續約日曆**檢視，或用**合約條款**檢視在甘特圖上看合約期。HotCRM 不自帶合約報表；管理員可以為合約[新增資料來源](#add-a-data-source)，再新建報表。
+- 看管道裡的續約商機，管理員可以用 **Opportunity Metrics** 自建報表，把 **Type** 篩選為「老客戶續約」（**Existing Customer - Renewal**）。
 
 ### 📣 行銷報表
 
-沒有行銷報表，管理員也建不出來：報表背後的資料裡沒有行銷活動。打開一個行銷活動就能看到它的數字：**Performance** 分區裡有回應數、線索數、商機數和回應率，**Budget & ROI** 分區裡有成本、收入和投資報酬率。見[行銷活動](/zh-Hant/docs/marketing/campaigns)。HotCRM 不記錄郵件的開啟和點擊。
+HotCRM 不自帶行銷報表。管理員可以為行銷活動[新增資料來源](#add-a-data-source)，再新建報表，例如按活動類型看 **Actual Cost**。沒有這樣的報表時，打開一個行銷活動就能看到它的數字：「效果數據」（**Performance**）分區裡有回應數、線索數、商機數和回應率，「預算與投資回報」（**Budget & ROI**）分區裡有成本、收入和投資報酬率。見[行銷活動](/zh-Hant/docs/marketing/campaigns)。HotCRM 不記錄郵件的開啟和點擊。
 
 ## 使用報表
 
@@ -109,12 +110,23 @@ HotCRM 開箱即用地發布 **十份** 報表 —— `src/sales/reports/index.t
 管理員在 App Studio 裡新建報表：
 
 1. 開啟 **Setup → Installed Apps**，點擊 **HotCRM**，再點 **Customize in App Studio**。
-2. 在 **Report** 下點擊 **New report**。
+2. 在 **Report** 下點擊 **New Report**。
 3. 選擇一個 **data source**（例如 Opportunity Metrics）和一個 **measure**（例如商機數量或總金額）。
 4. 需要時加上 **grouping** 和 **filter**，再選擇圖表：長條圖、折線圖、環形圖、數字或表格。
 5. 填寫名稱並 **Save**。所有人都會在側邊欄末尾、**Help** 下方看到它。
 
-每個資料來源能統計什麼，見[多維資料集](/zh-Hant/docs/analytics/cubes)。
+自帶的每個資料來源能統計什麼，見[多維資料集](/zh-Hant/docs/analytics/cubes)。
+
+### 新增資料來源 [#add-a-data-source]
+
+現有的資料來源裡沒有你要的內容時（例如合約或行銷活動），管理員可以新增一個：
+
+1. 在 App Studio 的 **Dataset** 下，點擊 **New Dataset**。
+2. 填寫 **Label**（例如 Contract Metrics），再選擇 **Base object**（例如 Contract）。
+3. 每個要用來分組的欄位，點一次 **Add dimension**：用小寫英文起一個名稱（例如 `status`），再選擇 **Field**。
+4. 記錄數量已經是一個現成的度量。需要合計或平均值時，點擊 **Add measure**，起一個名稱，把 **Aggregate** 設為 **sum** 或 **avg**，再選擇 **Field**（例如 **Contract Value**）。
+5. 點擊 **Run preview** 核對數字，然後 **Save**。儲存後出現的黃色提示說的是同義詞和描述，只與 AI 助手有關，不影響資料來源的使用。
+6. 按上面的步驟新建報表，新的資料來源已經在清單裡。
 
 ## 給使用者的提示
 
@@ -124,7 +136,7 @@ HotCRM 開箱即用地發布 **十份** 報表 —— `src/sales/reports/index.t
 ## 給經理的提示
 
 - ✅ 每週和團隊一起過一遍 **Opportunity Funnel by Owner**——它能逐人強制跟進紀律。至於停滯的交易本身，請把人指到商機的 **⚠️ 停滯商機 · 按階段停留時間排序** 檢視，停擺最久的交易就排在那兒。
-- ✅ 沒有贏單/丟單報表，但這份分析只差一份自建報表——資料來源用 Opportunity Metrics，把 **Lost Deals** 按 **Loss Reason** 分組。每月與銷售教練一起看，它是最好的單一輔導工具。
+- ✅ 沒有贏單/丟單報表，但這份分析只差一份自建報表——資料來源用 Opportunity Metrics，把「丟單數」（**Lost Deals**）按「丟單原因」（**Loss Reason**）分組。每月與銷售教練一起看，它是最好的單一輔導工具。
 
 ## 給管理員的提示
 

@@ -228,7 +228,7 @@ If the AI agent decides the priority is *Critical*, it will also recommend immed
 
 - ✅ There is no *Breached SLA* view to watch, and no red badge either — but a breach does show on *All Cases*: a case flagged **SLA Violated** is a red row, and it stays red once resolved or closed, because a late close records the breach. Work **Escalated Cases** daily, and read the **Open Cases Past SLA** tile on Service Overview for the count.
 - ✅ Use the kanban for daily standups — it is named **Service Workflow** and is in the view menu of the case list.
-- ✅ Coach agents whose **Resolution Time** trends up — but you will be reading it off the cases themselves. There is no agent leaderboard: `case_metrics`, the dataset behind every service report and dashboard widget, declares Status, Priority, Origin, Type, Created and Resolving Article as its only dimensions, so nothing in analytics can group cases by agent.
+- ✅ Coach agents whose **Resolution Time** trends up — but you will be reading it off the cases themselves. HotCRM ships no agent leaderboard: `case_metrics`, the dataset behind every service report and dashboard widget, declares Status, Priority, Origin, Type, Created and Resolving Article as its only dimensions, so no shipped report groups cases by agent. An administrator can [add a data source](/docs/analytics/reports#add-a-data-source) that does.
 
 ## Tips for admins
 

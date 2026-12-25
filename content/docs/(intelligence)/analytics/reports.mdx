@@ -36,7 +36,7 @@ Looking for something else?
 - For deals that have stopped moving, open the **⚠️ Stale Opportunities · Longest in Stage First** view of Opportunities. It lists every open deal, the one longest in its stage first.
 - For the best performers, use **Won Opportunities by Owner**, or **Opportunity Funnel by Owner** for each rep's stages as well.
 - An administrator can build a report of wins and losses by reason, or of won deals above an amount, from **Opportunity Metrics**. Forecast against quota comes from **Forecast Metrics**; limit it to one period, because the figures are added up.
-- No report can show the length of the sales cycle, sales by product or discount approvals: the data behind reports does not hold them.
+- For sales by product or for discounts on quotes, an administrator [adds a data source](#add-a-data-source) first. The length of the sales cycle is not stored on a deal, so no report can add it up or average it.
 
 ### 🎯 Lead reports
 
@@ -65,7 +65,8 @@ Looking for something else?
 
 - An administrator can count cases by **Origin** from **Case Metrics**. What else it can count is on [Cubes](/docs/analytics/cubes).
 - **SLA on Closed Cases** shows the share of cases that broke their SLA. The share that met it is on the Service dashboard's SLA gauge.
-- No report can break cases down by agent or account, count reopened cases, or show customer satisfaction or first response time: the data behind reports does not hold them. See [SLA & Escalation](/docs/service/sla-and-escalation).
+- For cases by agent or by account, an administrator [adds a data source](#add-a-data-source) first.
+- No report can count reopened cases, or show customer satisfaction or first response time. HotCRM does not record the first two; for the third, the case stores when the first response was made, not how long it took. See [SLA & Escalation](/docs/service/sla-and-escalation).
 
 ### 💰 Customer and revenue reports
 
@@ -78,12 +79,12 @@ Looking for something else?
 
 Looking for something else?
 
-- For contracts that end soon, open the **Renewal Calendar** view of Contracts, or **Contract Terms** to see the same terms on a Gantt. No report can count or total contracts.
-- For renewals in the pipeline, an administrator can build a report from **Opportunity Metrics**, filtered to the **Deal Type** **Existing Customer - Renewal**.
+- For contracts that end soon, open the **Renewal Calendar** view of Contracts, or **Contract Terms** to see the same terms on a Gantt. HotCRM ships no contract report; an administrator can [add a data source](#add-a-data-source) for contracts and build one.
+- For renewals in the pipeline, an administrator can build a report from **Opportunity Metrics**, filtered by **Type** to **Existing Customer - Renewal**.
 
 ### 📣 Marketing reports
 
-There is no marketing report, and an administrator cannot build one: the data behind reports holds no campaigns. Open a campaign to see its figures: responses, leads, opportunities and the response rate under **Performance**, and costs, revenue and ROI under **Budget & ROI**. See [Campaigns](/docs/marketing/campaigns). Opens and clicks are not recorded anywhere in HotCRM.
+HotCRM ships no marketing report. An administrator can [add a data source](#add-a-data-source) for campaigns and build one, such as **Actual Cost** by campaign type. Without one, open a campaign to see its figures: responses, leads, opportunities and the response rate under **Performance**, and costs, revenue and ROI under **Budget & ROI**. See [Campaigns](/docs/marketing/campaigns). Opens and clicks are not recorded anywhere in HotCRM.
 
 ## Working with reports
 
@@ -107,12 +108,23 @@ A report is not emailed. To have one at hand, choose **Add to favorites** in its
 An administrator builds a report in App Studio:
 
 1. Open **Setup → Installed Apps**, click **HotCRM**, then **Customize in App Studio**.
-2. Under **Report**, choose **New report**.
+2. Under **Report**, choose **New Report**.
 3. Pick a **data source**, such as Opportunity Metrics, and a **measure**, such as the number of deals or the total amount.
 4. Add a **grouping** and a **filter** if you need them, and choose a chart: bar, line, donut, number or table.
 5. Give it a name and **Save**. It appears for everyone at the end of the sidebar, below **Help**.
 
-What each data source can count is on [Cubes](/docs/analytics/cubes).
+What each shipped data source can count is on [Cubes](/docs/analytics/cubes).
+
+### Add a data source
+
+When no data source holds what you need, contracts or campaigns for example, an administrator adds one:
+
+1. In App Studio, under **Dataset**, choose **New Dataset**.
+2. Enter a **Label**, such as Contract Metrics, and pick the **Base object**, such as Contract.
+3. Choose **Add dimension** for each field you want to group by: give it a name in lower case, such as `status`, and pick the **Field**.
+4. The number of records is already there as a measure. For a total or an average, choose **Add measure**, give it a name, set **Aggregate** to **sum** or **avg**, and pick the **Field**, such as **Contract Value**.
+5. Check the figures with **Run preview**, then **Save**. A yellow notice about synonyms and descriptions concerns the AI assistant only; the data source works without them.
+6. Build the report as above. The new data source is in the list.
 
 ## Tips for users
 

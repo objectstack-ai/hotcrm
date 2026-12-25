@@ -228,7 +228,7 @@ Activity 标签页是工单上发生过什么的唯一可信来源。它将三�
 
 - ✅ 没有 *Breached SLA* 这个视图可看，也没有什么红色徽章——但违约在 *全部工单* 上看得见：已标记 **SLA Violated** 的工单是一行红色，解决或关闭之后依然是红的，因为逾期关闭会记下这次违约。每天看 **已升级工单**，数量则看服务概览上的 **Open Cases Past SLA** 磁贴。
 - ✅ 用看板开每日站会——它叫 **服务流转**，在工单列表的视图菜单里。
-- ✅ 辅导那些 **Resolution Time** 趋势上升的客服——但这个趋势只能从工单本身读出来。不存在什么客服排行榜：`case_metrics` 这个数据集（服务侧每一张报表和每一个仪表盘部件都建在它上面）只声明了 Status、Priority、Origin、Type、Created、Resolving Article 六个维度，所以分析层里没有任何东西能按客服分组。
+- ✅ 辅导那些 **Resolution Time** 趋势上升的客服——但这个趋势只能从工单本身读出来。HotCRM 不自带客服排行榜：`case_metrics` 这个数据集（服务侧每一张报表和每一个仪表盘部件都建在它上面）只声明了 Status、Priority、Origin、Type、Created、Resolving Article 六个维度，所以自带的报表都不按客服分组。管理员可以[添加数据来源](/zh-Hans/docs/analytics/reports#add-a-data-source)来做到这一点。
 
 ## 给管理员的提示
 

@@ -230,7 +230,7 @@ Activity 標籤頁是工單上發生過什麼的唯一可信來源。它將三�
 
 - ✅ 沒有 *Breached SLA* 這個檢視可看，也沒有什麼紅色徽章——但違約在 *全部工單* 上看得見：已標記 **SLA Violated** 的工單是一列紅色，解決或關閉之後依然是紅的，因為逾期關閉會記下這次違約。每天看 **已升級工單**，數量則看服務概覽上的 **Open Cases Past SLA** 磁貼。
 - ✅ 用看板開每日站會——它叫 **服務流轉**，在工單列表的檢視選單裡。
-- ✅ 輔導那些 **Resolution Time** 趨勢上升的客服——但這個趨勢只能從工單本身讀出來。不存在什麼客服排行榜：`case_metrics` 這個資料集（服務側每一張報表和每一個儀表板部件都建在它上面）只宣告了 Status、Priority、Origin、Type、Created、Resolving Article 六個維度，所以分析層裡沒有任何東西能按客服分組。
+- ✅ 輔導那些 **Resolution Time** 趨勢上升的客服——但這個趨勢只能從工單本身讀出來。HotCRM 不自帶客服排行榜：`case_metrics` 這個資料集（服務側每一張報表和每一個儀表板部件都建在它上面）只宣告了 Status、Priority、Origin、Type、Created、Resolving Article 六個維度，所以自帶的報表都不按客服分組。管理員可以[新增資料來源](/zh-Hant/docs/analytics/reports#add-a-data-source)來做到這一點。
 
 ## 給管理員的提示
 

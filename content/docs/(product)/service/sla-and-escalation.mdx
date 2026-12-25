@@ -54,13 +54,13 @@ Two views help with that, neither of them a timer:
 
 The **SLA on Closed Cases** report breaks its numbers down by **one** dimension: **priority**. Its `rows` are `['priority']` and nothing else (`src/service/reports/case.report.ts`). What it reports is not a compliance percentage either, but the **SLA Violation Rate** — the average of the **SLA Violated** flag — shown next to the case count and the average resolution time, and computed over **closed cases only** (`runtimeFilter: { is_closed: true }`). (The on-time percentage itself is declared: **SLA Compliance Rate**, which the Service Overview dashboard's **SLA Met (Closed Cases)** gauge plots. This report simply does not carry it.) Of the four questions this page used to promise, it answers one: *which priority bucket is leaking?*
 
-The other three are not merely missing from the report — they are unreachable in the semantic layer underneath it. The `case_metrics` dataset (`src/service/datasets/case.dataset.ts`) declares six dimensions — **Status**, **Priority**, **Origin**, **Type**, **Created** and **Resolving Article** — so:
+The other three are not merely missing from the report — they are missing from the shipped dataset underneath it. The `case_metrics` dataset (`src/service/datasets/case.dataset.ts`) declares six dimensions — **Status**, **Priority**, **Origin**, **Type**, **Created** and **Resolving Article** — so:
 
-- **Agent** — there is no owner or agent dimension. `owner_id` is a field on the case, but the dataset does not expose it, so no report and no dashboard widget can group by it.
-- **Account tier** — `crm_account.tier` exists on the account object, but `case_metrics` reads `crm_case` alone and never crosses over to the account, so tier is not selectable anywhere in analytics.
+- **Agent** — there is no owner or agent dimension. `owner_id` is a field on the case, but the dataset does not expose it, so no shipped report or dashboard widget groups by it.
+- **Account tier** — `crm_account.tier` exists on the account object, but `case_metrics` reads `crm_case` alone and never crosses over to the account, so tier cannot be picked from it.
 - **Month** — **Created** buckets by **day** (`dateGranularity: 'day'`), not by month, and the SLA on Closed Cases report does not put it in `rows` at all. The report that does use it is **Cases Opened by Day**, a matrix of priority against day.
 
-Any of the three would mean changing `case_metrics` first; no setting on the report itself can bring them back.
+No setting on the report itself adds any of the three. An administrator can [add a data source](/docs/analytics/reports#add-a-data-source) for cases, with the case owner as a dimension for example, and build a report on it.
 
 This report is the support team's most-used KPI.
 

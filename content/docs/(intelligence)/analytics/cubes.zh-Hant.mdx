@@ -23,9 +23,9 @@ description: HotCRM 分析底下的語義層——它是什麼、回答哪些業
 
 **本頁有意不再複製那份清單。** 手抄進散文的清單沒有生產者：它在寫下來的那天是對的，而在有人添一個度量的那天就悄悄變成假的——這筆帳這一帶已經付過四次。所以當你需要某個確切的名字去填進報表或磁貼時，請讀 `src/*/datasets/`：那是唯一真相來源，任何一份副本都不可能比它更新。本頁要講的是這一層的*含義*：它是什麼、今天能回答哪些業務問題、又到哪裡為止。
 
-值得帶走的事實是它的涵蓋範圍。語義層涵蓋的是 CRM 日常運轉所依賴的記錄——客戶與客戶那邊的聯絡人、線索、交易與預測、支援工單、活動與任務、產品目錄，以及項目交付的項目和工時單。而它**夠不到**的部分更要緊，因為下面大多數限制都由此而來：**沒有任何 dataset 讀行銷活動、合約、報價，也不讀交易底下的行項目。**
+值得帶走的事實是它的涵蓋範圍。語義層涵蓋的是 CRM 日常運轉所依賴的記錄——客戶與客戶那邊的聯絡人、線索、交易與預測、支援工單、活動與任務、產品目錄，以及項目交付的項目和工時單。而它**夠不到**的部分更要緊，因為下面大多數限制都由此而來：**HotCRM 自帶的 dataset 都不讀行銷活動、合約、報價，也不讀交易底下的行項目。** 本頁所說的限制都是自帶 dataset 的限制：管理員可以在 App Studio 裡為任何物件[新增資料來源](/zh-Hant/docs/analytics/reports#add-a-data-source)，按它儲存的欄位分組和合計。
 
-本頁曾經描述過四個 cube —— *Sales*、*Pipeline*、*Service*、*Marketing*。這四個名字在應用裡一個都不存在。其中三個能對應到確實存在的 dataset，只是名字不同、內容也不同；第四個則連資料來源都沒有。下面每一節分別說清楚。
+本頁曾經描述過四個 cube —— *Sales*、*Pipeline*、*Service*、*Marketing*。這四個名字在應用裡一個都不存在。其中三個能對應到確實存在的 dataset，只是名字不同、內容也不同；第四個則沒有自帶的資料來源。下面每一節分別說清楚。
 
 ## 💰 銷售與 📊 管道 —— 是一個 dataset，不是兩個
 
@@ -36,10 +36,10 @@ description: HotCRM 分析底下的語義層——它是什麼、回答哪些業
 **它到哪裡為止，以及為什麼：**
 
 - **週期時長** —— *sales cycle days*、*days in pipeline*、*days in stage*。沒有任何地方存著時長。商機上有 **Stage Entry Date** 與 **Close Date**，但沒有「已過天數」這樣的欄；而它唯一帶的時長 **Days in Current Stage** 是查詢*之後*才求值的公式（`src/sales/objects/opportunity.object.ts`），因此無法被彙總、篩選或排序，也沒有任何 dataset 把它暴露出來。
-- **Weighted pipeline（金額 × 機率）** —— 這個數字在記錄上是有的：**Expected Revenue** 就是金額乘以階段機率，由 `src/sales/objects/opportunity.hook.ts` 在每次儲存時重算，商機清單檢視也會對這一欄求和。但沒有任何度量為它而宣告，所以沒有磁貼、也沒有報表能給出它。
-- **一切住在行項目上的東西** —— *平均折扣 %*、*product*、*category*、*family*。折扣是 `crm_opportunity_line_item` 上的百分比，而沒有任何 dataset 讀行項目。產品目錄確實有自己的 dataset，但它從不聯結到交易，所以「按產品系列看平均交易額」根本沒有路徑 —— 儘管 **Family** 是產品上真實存在的欄位。
+- **Weighted pipeline（金額 × 機率）** —— 這個數字在記錄上是有的：**Expected Revenue** 就是金額乘以階段機率，由 `src/sales/objects/opportunity.hook.ts` 在每次儲存時重算，商機清單檢視也會對這一欄求和。但沒有自帶的度量為它而宣告，所以自帶的磁貼和報表都不顯示它。
+- **一切住在行項目上的東西** —— *平均折扣 %*、*product*、*category*、*family*。折扣是 `crm_opportunity_line_item` 上的百分比，而自帶的 dataset 都不讀行項目。產品目錄確實有自己的 dataset，但它從不聯結到交易，所以它答不了「按產品系列看平均交易額」。
 - **Account tier 與 account size** —— `crm_account.tier` 與 **Number of Employees** 都是真實欄位，但從一筆交易這一側夠得著的客戶切法只有它的產業。
-- **Team、region** —— 這兩者都不是交易上的欄位，也沒有任何 dataset 宣告它們。團隊與地區在本應用裡是以**職位**（`src/sales/sharing/positions.ts` 裡的 **NA Sales Team**、**EU Sales Team**）和客戶上的 **Billing Country**（territory 共享規則比對的那個扁平投影）形式存在的 —— 兩者都是存取控制的機件，沒有任何 dataset 讀它們。「按地區按季度看簽單」問不出來；最接近的、答得出來的切法是按負責人。
+- **Team、region** —— 這兩者都不是交易上的欄位，也沒有任何 dataset 宣告它們。團隊與地區在本應用裡是以**職位**（`src/sales/sharing/positions.ts` 裡的 **NA Sales Team**、**EU Sales Team**）和客戶上的 **Billing Country**（territory 共享規則比對的那個扁平投影）形式存在的 —— 兩者都是存取控制的機件，沒有任何 dataset 讀它們。自帶的 dataset 答不了「按地區按季度看簽單」；最接近的切法是按負責人。
 - **按天 / 週 / 年的週期粒度** —— 交易只按月和季度分桶。換一個粒度就意味著再加一個維度。
 - **管道歷史** —— 沒有任何東西給管道打快照，所以「今天的按階段管道 vs 30 天前」沒有歷史可比。最接近的真實存在物是 **Forecast Metrics**：一位負責人一個週期一列的結算快照 —— 配額、已成交、管道與 commit —— 它回答的是另一個問題：「按代表看覆蓋率（管道 ÷ 配額）」，前提是把週期釘死。
 
@@ -51,11 +51,11 @@ description: HotCRM 分析底下的語義層——它是什麼、回答哪些業
 
 ⚠️ SLA 是兩個數字，不是一個：一個**違約率**，一個**達標率**，互為補數。服務儀表板的儀表圖畫的是達標率。一份只說「那個 SLA 數字」而不說是哪一個的報表，等於什麼都沒說。
 
-**這裡沒有首次回應度量。** `case_metrics`（`src/service/datasets/case.dataset.ts`）沒有宣告任何一個，所以分析側根本無法對首次回應做彙總、比較或出圖。工單上的 **First Response Date** 時間戳是真的 —— 它何時被寫入見 [工單](/zh-Hant/docs/service/cases) —— 但也就到此為止：沒有任何東西度量它，也沒有任何東西為它告警。
+**這裡沒有首次回應度量。** `case_metrics`（`src/service/datasets/case.dataset.ts`）沒有宣告任何一個，另外新增資料來源也算不出平均值：工單只存了首次回應發生的時間，沒有存用了多久。工單上的 **First Response Date** 時間戳是真的 —— 它何時被寫入見 [工單](/zh-Hant/docs/service/cases) —— 但也就到此為止：沒有任何東西度量它，也沒有任何東西為它告警。
 
 **它還到哪裡為止：**
 
-- **客服（及團隊）** —— 這個 dataset **沒有負責人維度**，所以分析側無法按客服分組、排名或篩選。`owner_id` 是工單上的欄位，沒有任何維度把它暴露出來。這也是服務側各頁都沒有客服排行榜的原因，而「按客服看重開工單」更是兩頭都不成立 —— 也沒有任何東西在記錄「重開」。
+- **客服（及團隊）** —— 這個 dataset **沒有負責人維度**，所以自帶的報表和磁貼都不按客服分組或排名。`owner_id` 是工單上的欄位，沒有任何維度把它暴露出來。這也是服務側各頁都沒有客服排行榜的原因，而「按客服看重開工單」則完全無法統計 —— 沒有任何東西在記錄「重開」。
 - **客戶（及層級）** —— 它只讀 `crm_case`，從不跨到 `crm_account`。
 - **產品** —— 工單上沒有分析側讀得到的產品關聯，所以「按類別按產品看工單」沒有路徑。最接近「類別」的真實切法是工單的 **Type**（**Question / Problem / Feature Request / Bug**）。
 - **CSAT 評分** —— 沒有滿意度資料可彙總。工單物件上曾經宣告過一個*客戶滿意度*評分，但產品裡從來沒有任何環節採集它 —— 沒有介面可填，也沒有自動化會寫 —— 因此它被退役，而不是留著當一個報表可以指過來的空欄。
@@ -78,22 +78,22 @@ description: HotCRM 分析底下的語義層——它是什麼、回答哪些業
 - *「固定總價項目和按工時計費項目的毛利各是多少？」*
 - *「這個月誰的已核准工時大多不可計費？」*
 
-## 📣 行銷 —— 沒有 dataset，也就沒有 cube
+## 📣 行銷 —— 沒有自帶的 dataset
 
-**沒有行銷 dataset，也就沒有任何東西可切。** `crm_campaign` 不在 `src/*/datasets/` 讀取的那些物件之列 —— 這讓本節成為全頁唯一一處：缺的不是某個度量，而是資料來源本身。本頁曾經給出的每一個行銷數字都夠不著，而且沒有一個能從報表或 cube 介面上補出來。
+**HotCRM 不自帶行銷 dataset。** `crm_campaign` 不在 `src/*/datasets/` 讀取的那些物件之列 —— 這讓本節成為全頁唯一一處：缺的不是某個度量，而是資料來源本身。
 
 記錄本身是帶著這些數字的。`crm_campaign` 上有 **Number Sent / Number of Responses / Number of Leads / Converted Leads / Opportunities Created / Won Opportunities** 這一組計數器，還有 **Response Rate %** 公式欄位，它們都擺在行銷活動記錄的 **Performance** 分區裡；**Budgeted Cost**、**Actual Cost**、**Expected Revenue**、**Actual Revenue** 與 **ROI %** 公式則在隔壁的 **Budget & ROI** 分區。`crm_campaign_member` 每個成員只記一件事，就是回應：**Status**、**Response Date** 與 **Has Responded**，都在 **Response Tracking** 分區裡。以上每一項都是記錄級的數字，而沒有任何東西在彙總它們。開啟與點擊是另一回事：它們不是沒被彙總，而是根本沒有被記錄 —— 本應用不追蹤開啟、點擊或退信，成員上也沒有 *First Opened* 或 *First Clicked* 這樣的時間戳可供 cube 彙總。
 
 逐條來看：
 
 - *加入的成員數 / 已回應的成員數*、*轉化數量* —— 都是記錄上的單活動計數器；沒有度量，也就沒有跨活動的合計與排名。
-- *來源收入與影響收入* —— 從交易這一側同樣夠不著：`crm_opportunity.crm_campaign` 是真實的 lookup，但 `opportunity_metrics` 沒有宣告行銷活動維度，所以分析側任何地方都無法把收入歸因到某個行銷活動。
+- *來源收入與影響收入* —— 從交易這一側同樣沒有：`crm_opportunity.crm_campaign` 是真實的 lookup，但 `opportunity_metrics` 沒有宣告行銷活動維度，所以自帶的報表和磁貼都不會把收入歸因到某個行銷活動。
 - *行銷活動支出*、*每線索成本*、*每商機成本*、**ROI %** —— ROI 百分比作為公式在每筆記錄上是有的；但沒有任何東西在彙總支出、也沒有任何東西在比較活動之間的高低。
 - **行銷活動（及類型）**、**通路** —— 都是 `crm_campaign` 上真實的欄位，而在任何地方都不是維度。*週期* 則不在其列：行銷活動記錄上帶的是 **Start Date** 與 **End Date**，而沒有任何資料集讀它們。
 - **線索來源** —— 它在線索側和交易側都是維度，所以「哪些來源帶來了交易」答得出來；來源背後的那個*行銷活動*則答不出來。
 - *人物誌（職位角色）* —— 完全沒有路徑：**Title** 在聯絡人和線索上都是自由文字，而聯絡人那個 dataset 一個維度都沒有宣告。
 
-所以本節給出的那三個問題 —— 「按行銷活動類型的 ROI」「按通路的每商機成本」「按人物誌的轉化率」 —— 今天在這裡一個都答不出來。要補上這個缺口，得新增 `src/marketing/datasets/campaign.dataset.ts`：那是改原始碼加重新部署，不是一個設定項。行銷活動記錄今天能看到什麼，見 [行銷活動](/zh-Hant/docs/marketing/campaigns)。
+所以本節給出的那三個問題 —— 「按行銷活動類型的 ROI」「按通路的每商機成本」「按人物誌的轉化率」 —— HotCRM 自帶的內容都答不了。前兩個問題，管理員可以為行銷活動[新增資料來源](/zh-Hant/docs/analytics/reports#add-a-data-source)，按類型或通路並排查看，例如 **Actual Cost** 與 **Actual Revenue** 或 **Opportunities Created**；**ROI %** 公式本身不能相加。行銷活動記錄今天能看到什麼，見 [行銷活動](/zh-Hant/docs/marketing/campaigns)。
 
 ## 使用者如何與 dataset 打交道
 
