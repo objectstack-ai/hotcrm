@@ -14,7 +14,7 @@ description: 業務如何請財務開票——明細行與稅額、開票資料�
 | 欄位 | 內容 |
 | --- | --- |
 | **Account** | 這張發票開給的客戶。必填。開票申請屬於客戶：能看到客戶的人就能看到它的開票申請 |
-| **Order** / **Contract** | 這張發票開的是什麼。兩者必須選一個。選擇訂單會帶出客戶和訂單所屬的合約；另一個客戶的訂單或合約會被拒絕 |
+| **Order** / **Contract** | 這張發票開的是什麼。兩者必須選一個。選擇框只列出所選客戶的訂單和合約。選擇訂單會帶出客戶和訂單所屬的合約；另一個客戶的訂單或合約會被拒絕 |
 | **Lines** | 逐行寫明開票內容（見下文）。提交時至少要有一行 |
 | **Amount** / **Tax** | 各明細行的金額和稅額之和 |
 | **Billing Info** 和開票資料 | 發票開給誰（見下文） |
@@ -123,7 +123,7 @@ description: 業務如何請財務開票——明細行與稅額、開票資料�
 | 操作 | 誰 |
 | --- | --- |
 | 新建申請、新增明細、Copy from Order Lines | 業務代表和業務經理，在自己負責的客戶上 |
-| Submit、Recall、Cancel（Draft、Rejected、Withdrawn） | 申請人（**Requested By**） |
+| Submit、Recall、Cancel Request（Draft、Rejected、Withdrawn） | 申請人（**Requested By**） |
 | 批准或駁回 | 審批人，在 **Inbox** 中（見[審批](#approval)） |
 | Register Invoice、Cancel Request（To Invoice，需填原因）、Invoicing Complete | 財務：應收會計和財務主管 |
 | 直接錄入或修改發票（匯入、補錄）、作廢發票 | 財務：應收會計和財務主管。業務不能：業務的發票只能透過開票申請登記 |
@@ -139,5 +139,5 @@ description: 業務如何請財務開票——明細行與稅額、開票資料�
 | 誰 | 在哪裡 |
 | --- | --- |
 | 財務 | **Order to Cash** 應用的 **Invoice Requests** 群組：待開票（To Invoice 和 Partly Invoiced，最早提交的在前）、待核實開票信息（未 **Disabled**、尚未 **Verified** 的開票資訊）、待登記紅沖（**Approved**、尚未登記的紅沖申請，最早通過的在前）、全部開票申請、我的開票申請和待我審批的開票申請 |
-| 業務代表和業務經理 | **Sales** 應用 **My Work** 群組下的我的開票申請和待我審批的開票申請 |
+| 業務代表和業務經理 | **Sales** 應用 **My Work** 群組下的我的開票申請、待我審批的開票申請和我的紅沖申請 |
 | 所有人 | 客戶、訂單和合約上的 **Invoice Requests** 分頁 |

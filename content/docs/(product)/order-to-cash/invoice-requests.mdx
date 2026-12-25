@@ -12,7 +12,7 @@ An **Invoice Request** is how sales asks finance to issue an invoice. HotCRM sti
 | Field | What it is |
 | --- | --- |
 | **Account** | The customer the invoice is for. Required. The request belongs to the account: whoever can see the account sees its requests |
-| **Order** / **Contract** | What the invoice is for. One of the two is required. Choosing an order fills the account and the order's contract; another account's order or contract is refused |
+| **Order** / **Contract** | What the invoice is for. One of the two is required. The pickers list the chosen account's orders and contracts. Choosing an order fills the account and the order's contract; another account's order or contract is refused |
 | **Lines** | What is invoiced, line by line (below). At least one line is needed to submit |
 | **Amount** / **Tax** | The lines' amounts and taxes, added up |
 | **Billing Info** and the billing details | Who the invoice is issued to (below) |
@@ -121,7 +121,7 @@ An invoice can also be entered directly or imported with an **Invoice Request** 
 | Step | Who |
 | --- | --- |
 | Create a request, add lines, Copy from Order Lines | Sales reps and managers, on the accounts they work on |
-| Submit, Recall, Cancel (Draft, Rejected, Withdrawn) | The person who requested it (**Requested By**) |
+| Submit, Recall, Cancel Request (Draft, Rejected, Withdrawn) | The person who requested it (**Requested By**) |
 | Approve or reject | The approvers, from their **Inbox** ([Approval](#approval)) |
 | Register Invoice, Cancel Request (To Invoice, with a reason), Invoicing Complete | Finance: Accounts Receivable and the Finance Controller |
 | Enter or correct an invoice directly (import, catch-up), void one | Finance: Accounts Receivable and the Finance Controller. Sales cannot: their invoices come through a request |
@@ -137,5 +137,5 @@ A request cannot be created for an account that is **Pending** or **Rejected** i
 | Who | Where |
 | --- | --- |
 | Finance | The **Order to Cash** app, **Invoice Requests** group: **To Invoice** (To Invoice and Partly Invoiced, oldest first), **Billing Info to Verify** (enabled billing info not yet **Verified**), **Reversals to Register** (red reversal requests Approved and not yet registered, oldest approval first), **All Invoice Requests**, **My Invoice Requests** and **Awaiting My Approval** |
-| Sales reps and managers | **My Invoice Requests** and **Awaiting My Approval** under **My Work** in the **Sales** app |
+| Sales reps and managers | **My Invoice Requests**, **Awaiting My Approval** and **My Red Reversal Requests** under **My Work** in the **Sales** app |
 | Everyone | The **Invoice Requests** tab of an account, an order and a contract |

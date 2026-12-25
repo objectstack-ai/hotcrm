@@ -59,7 +59,8 @@ request.
   sales allowance is corrected by red-reversing the whole invoice: there is no
   partial reversal and no negative invoice. **Request Red Reversal** on an
   **Issued** invoice (sales on its own accounts' invoices, or finance) takes a
-  **Reason**, a **Description** and an **Attachment**, and starts the same
+  **Reason**, a **Description** and an **Attachment** (with the reason
+  **Other**, the Description is required), and starts the same
   three-level approval as an invoice request, without the buyer's
   confirmation and without the account-approval check. While it runs the
   invoice is **Red Reversal In Progress**: still invoiced, its number still
