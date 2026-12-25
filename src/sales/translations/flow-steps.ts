@@ -103,6 +103,7 @@ export const CrmFlowStepTranslations: TranslationBundle = {
         },
       },
       contract_activated_notice: {
+        label: '合同激活通知',
         nodes: {
           start: { label: '开始（合同已激活）' },
           get_receivables: { label: '读取应收会计' },
@@ -380,6 +381,7 @@ export const CrmFlowStepTranslations: TranslationBundle = {
         },
       },
       contract_activated_notice: {
+        label: '契約有効化の通知',
         nodes: {
           start: { label: '開始（契約が有効化）' },
           get_receivables: { label: '売掛金担当を取得' },
@@ -657,6 +659,7 @@ export const CrmFlowStepTranslations: TranslationBundle = {
         },
       },
       contract_activated_notice: {
+        label: 'Aviso de contrato activado',
         nodes: {
           start: { label: 'Inicio (contrato activado)' },
           get_receivables: { label: 'Obtener cuentas por cobrar' },
