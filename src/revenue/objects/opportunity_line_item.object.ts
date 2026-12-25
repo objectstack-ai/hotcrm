@@ -52,6 +52,21 @@ export const OpportunityLineItem = ObjectSchema.create({
   // quantity/unit_price/discount below. Master-detail children still inherit
   // the master's sharing automatically.
 
+  // No New on a closed deal's lines (#3131), as on a settled quote's
+  // (`crm_quote_line_item`): a related list's create toolbar evaluates this
+  // against the HOST record. `opportunity_line_item_freeze` refuses a user's
+  // line on a deal at these two stages, and the button only led to that
+  // refusal. A host with no `stage`, such as the product page, keeps New.
+  // Pinned beside the lock in `test/opportunity-line-freeze.test.ts`.
+  //
+  // ⛔ No `edit` / `delete` twin: a row affordance evaluates against the LINE,
+  // which carries no stage, so the predicate would hide nothing.
+  userActions: {
+    create: {
+      visibleWhen: P`!(has(record.stage) && (record.stage == "closed_won" || record.stage == "closed_lost"))`,
+    },
+  },
+
   // A line is named after the product it sells (#2086, ADR-0079 D1). With no
   // `nameField` the platform derived `description`, so a line added through the
   // Products picker, which writes no description, was named by its record id
