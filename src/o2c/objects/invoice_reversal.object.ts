@@ -152,6 +152,10 @@ export const InvoiceReversal = ObjectSchema.create({
       group: 'review',
       required: true,
       trackHistory: true,
+      // A console create leaves a `uiReadonly` field out of its payload, so
+      // the server fills it: `defaultValue` is the spec's ask for a required
+      // `uiReadonly` field, and it names the In Approval option (as `crm_sales_order`).
+      defaultValue: 'in_approval',
       uiReadonly: true,
       options: INVOICE_REVERSAL_STATUS_OPTIONS,
     }),
