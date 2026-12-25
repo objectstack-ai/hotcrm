@@ -72,6 +72,7 @@ const OFFERS: Record<string, 'on' | 'off' | 'narrowed'> = {
   crm_billing_info: 'off',
   crm_billing_milestone: 'off',
   crm_campaign_member: 'off',
+  crm_contract_change: 'off',
   crm_event_attendee: 'off',
   crm_expense_request_line: 'off',
   crm_invoice: 'off',

@@ -154,7 +154,7 @@ describe('approve first, then sign — the acceptance (#2809)', () => {
       const after = await contractRow(c.id);
       expect([num(after.contract_value), num(after.version), after.status]).toEqual([600_000, 2, 'activated']);
     });
-    // Accounts Receivable is told, once.
+    // Accounts Receivable is told, once (contract_change_applied_notice).
     await settle(async () => expect((await notificationsTo(verify, receivables.id, 'contract_change_applied')).length).toBe(1));
     expect((await flowRuns(verify, 'contract_change_approval', ch.id)).at(-1)?.status).toBe('completed');
   });
@@ -179,7 +179,7 @@ describe('approve first, then sign — the acceptance (#2809)', () => {
   });
 });
 
-describe('rejected, recalled, voided: the contract is unchanged and the change order stays', () => {
+describe('rejected, recalled, voided: the contract is unchanged and the change order stays (contract_change_progress)', () => {
   it('after a rejection the amount, end date and payment terms are all unchanged, and the submitter hears why', async () => {
     const c = await activated(400_000);
     const ch = await made(rep, c.id, { new_value: 450_000, new_end_date: '2028-06-01', new_payment_terms: 'net_60' });
@@ -263,7 +263,7 @@ describe('who makes one, and on what (contract_change_open)', () => {
   });
 });
 
-describe("a framework agreement's floor: refused at submit and again when it takes effect", () => {
+describe("a framework agreement's floor: refused at submit and again when it takes effect (contract_change_effect)", () => {
   const amt = (n: number): string => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const INVOICED = (invoiced: number, requested = 0): string =>
     `A framework agreement's Contract Value cannot go below what was already invoiced under it (${amt(invoiced)}) plus what its invoice requests in flight hold (${amt(requested)}). Cancel or correct the invoices or the requests first, or choose a value of at least the two together.`;

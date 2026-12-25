@@ -246,11 +246,16 @@ describe('every refusal names a code the platform will echo (#1075)', () => {
     // reversed, one not issued); 151 until hotcrm#3086 added contract
     // approval's three (`contract_approval_status`: a hand status move, its
     // reasons on the one FORBIDDEN call; Set Status without a reason; a locked
-    // term on Pending Signature).
+    // term on Pending Signature); 154 until hotcrm#2809 added the change
+    // order's eleven (`contract_change_open`: its VALIDATION_FAILED helper and
+    // who may make one; `contract_change_progress`: a changed term, a status
+    // move off Void, Void by someone else, an agreement before approval (twice),
+    // an upload by someone else, an order whose amount moved;
+    // `contract_change_effect`: below invoiced, below received).
     // The number is hand-maintained on purpose: a new refusal has to be a
     // deliberate edit here, so a guard that quietly stopped being swept cannot
     // hide behind a count that follows it.
-    expect(sites).toHaveLength(154);
+    expect(sites).toHaveLength(165);
   });
 
   it('uses only members of the platform ErrorCode enum', () => {
