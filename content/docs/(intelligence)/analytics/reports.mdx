@@ -5,7 +5,7 @@ description: The standard report library — the ten reports HotCRM publishes ac
 
 # Reports
 
-Reports are filterable, exportable lists with grouping and summary totals. Where dashboards show the *what*, reports answer the *why* and *which*.
+Reports are tables, most with a chart, that group your records and add them up. Where dashboards show the *what*, reports answer the *why* and *which*.
 
 ## Where to find them
 
@@ -30,19 +30,13 @@ HotCRM ships **ten** reports out of the box — the two report barrels, `src/sal
 
 All four bind `opportunity_metrics` (`src/sales/datasets/opportunity.dataset.ts`), which is what makes *pipeline* mean the same number here as on the dashboards.
 
-The eight names this section used to list are published nowhere. Two of them are real names that belong to something other than a report:
+Looking for something else?
 
-- **Pipeline by Stage** is a dashboard **tile** and a chart title, not a report. The tile is the open-pipeline horizontal bar chart that **CRM Overview**, **Sales Performance** and **Executive Overview** all share (`src/sales/dashboards/shared-widgets.ts`); the chart is the bar chart on **Opportunities by Stage** above, whose title reads **Pipeline by Stage**. Searching the report library for the name finds nothing; the report you want is **Opportunities by Stage**.
-- **Stale Opportunities** is a **list view** on the opportunity — **⚠️ Stale Opportunities · Longest in Stage First**, and that is its name in the view menu (`src/sales/views/opportunity.view.ts`) — and it does not apply the 14-day cut this table claimed. It lists **every** open deal, ordered by **Stage Entry Date** ascending, so the longest-parked sit on top; the 14 days belongs to the `opportunity_stagnation` flow that nudges owners, not to the view. Analytics cannot rebuild it either: **Days in Current Stage** is a formula evaluated after the query, so nothing can group, filter or sort on it, and no dataset exposes it.
-- *Top Performing Reps* exists, under its real name: **Won Opportunities by Owner** is the bookings leaderboard, and **Opportunity Funnel by Owner** is the same ranking with each rep's stages underneath it. `opportunity_metrics` declares an **Owner** dimension — unlike `case_metrics`, which is why the service side has no agent ranking.
-
-Of the five that are simply absent, three are a custom report away and two are not:
-
-- *Forecast vs Actual* — buildable, but not from the pipeline dataset: quota lives in `forecast_metrics` (`src/sales/datasets/forecast.dataset.ts`), which holds one settled row per owner per period and declares attainment against quota as a measure of its own. Any report over it has to pin the period — group by **Period**, or filter to a single **Period Type** + **Period Start** — because the measures are plain sums and the table holds several periods at once.
-- *Win/Loss Analysis* — buildable: **Win Reason** and **Loss Reason** are both dimensions on `opportunity_metrics`, and the won/lost side of a deal is already declared there as measures — **Win Rate** among them, published together with the deal counts that make up its two halves.
-- *Big Deals Won* — buildable: closed-won amount is **Won Revenue**, and a threshold on the deal amount is an ordinary report filter.
-- *Sales Cycle Length* — not buildable. Nothing stores a cycle duration: the opportunity carries **Stage Entry Date** and **Close Date** but no elapsed-days column, and the one duration it does carry, **Days in Current Stage**, is the post-query formula above. *By product* has no landing place either — no dataset reads `crm_opportunity_line_item`.
-- *Discount Approval Activity* — not buildable. The approvals themselves are real (`src/sales/flows/opportunity-approval.flow.ts`, and **Approval Status** on the opportunity), but no dimension exposes that field, and the discount is a percent on the line item (`crm_opportunity_line_item.discount`) that no dataset reads.
+- **Pipeline by Stage** is the bar chart on **Opportunities by Stage**, and a tile on three dashboards.
+- For deals that have stopped moving, open the **⚠️ Stale Opportunities · Longest in Stage First** view of Opportunities. It lists every open deal, the one longest in its stage first.
+- For the best performers, use **Won Opportunities by Owner**, or **Opportunity Funnel by Owner** for each rep's stages as well.
+- An administrator can build a report of wins and losses by reason, or of won deals above an amount, from **Opportunity Metrics**. Forecast against quota comes from **Forecast Metrics**; limit it to one period, because the figures are added up.
+- No report can show the length of the sales cycle, sales by product or discount approvals: the data behind reports does not hold them.
 
 ### 🎯 Lead reports
 
@@ -107,11 +101,11 @@ Closing the gap means adding `src/marketing/datasets/campaign.dataset.ts` — a 
 
 ## Working with reports
 
-A report opens with the period and the filters it was built with.
+A report opens with the period and the conditions it was built with. You cannot change them on the report itself.
 
 | Control | What it does |
 | --- | --- |
-| **A row or a figure** | Click it to open the records behind it. You can sort and filter that list, open a record, or choose **Open in list** |
+| **A figure** | Click a figure to open the records behind it; row names and totals do not open anything. In the list that opens you can sort, filter, open a record, or choose **Open in list** |
 | **Export** | Downloads the table as **CSV** or **XLSX**. **Customer Churn Signals**, which is four tables in one, has no Export |
 | **Edit** | Administrators only: change the report's figures, grouping, filter or chart. A saved change is what everyone sees |
 
@@ -130,7 +124,7 @@ An administrator builds a report in App Studio:
 2. Under **Report**, choose **New report**.
 3. Pick a **data source**, such as Opportunity Metrics, and a **measure**, such as the number of deals or the total amount.
 4. Add a **grouping** and a **filter** if you need them, and choose a chart: bar, line, donut, number or table.
-5. Give it a name and **Save**. It joins the **Reports** group in the sidebar.
+5. Give it a name and **Save**. It appears for everyone at the end of the sidebar, below **Help**.
 
 What each data source can count is on [Cubes](/docs/analytics/cubes).
 
