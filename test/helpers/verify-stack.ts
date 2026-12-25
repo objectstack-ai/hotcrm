@@ -804,7 +804,7 @@ export async function runShippedHook(
  * Move a Draft contract to Activated the way approval does (Draft → In
  * Approval → Activated), as a system write carrying the signed copy Activated
  * requires (#2317). A person may link an order only to an Activated
- * multi-order contract (hotcrm#2917), so a fixture that links one by hand
+ * framework agreement (hotcrm#2917), so a fixture that links one by hand
  * activates it first.
  */
 export const activateContract = async (stack: VerifyStack, id: string, ownerId: string): Promise<void> => {
@@ -815,7 +815,7 @@ export const activateContract = async (stack: VerifyStack, id: string, ownerId: 
 /**
  * Run Draft Contract on an order as `token`, through the flow door the action
  * uses, and answer its first screen with `contractForm` (hotcrm#2961: Order
- * Contract or Multi-Order Contract). Returns the run as it stands after the
+ * Contract or Framework Agreement). Returns the run as it stands after the
  * answer — `paused` on the result screen once drafted, `refused` with nothing
  * written — or as it stood at the start when the run did not pause on the
  * form (a refusal before the question).

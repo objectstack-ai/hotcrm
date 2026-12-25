@@ -353,7 +353,7 @@ describe('an order on the booted stack', () => {
   describe('an order carries only a contract of its own account (#2728)', () => {
     const sentence = "This contract belongs to another account. An order can only carry a contract of its own Account: choose one of this account's contracts, or clear Contract.";
     /**
-     * An Activated multi-order contract under `account`, with the contact it
+     * An Activated framework agreement under `account`, with the contact it
      * requires: the only contract a person links an order to (hotcrm#2917).
      */
     const contractOf = async (account: string): Promise<Rec> => {

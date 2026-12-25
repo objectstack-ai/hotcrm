@@ -1128,8 +1128,8 @@ export const esES: TranslationData = {
     crm_contract: {
       // The rules this package adds to the contract (hotcrm#3053).
       _validations: {
-        contract_value_below_received: { message: 'El valor de un contrato multipedido no puede quedar por debajo de lo ya cobrado en él ({{ record.received_amount | number:2 }}). Resuelva primero el cobro en exceso o elija un valor de al menos esa cantidad.' },
-        contract_value_below_invoiced: { message: 'El valor de un contrato multipedido no puede quedar por debajo de lo ya facturado en él ({{ record.invoiced_amount | number:2 }}) más lo que retienen sus solicitudes de factura en curso ({{ record.requested_amount | number:2 }}). Anule o corrija primero las facturas o las solicitudes, o elija un valor de al menos la suma de ambos.' },
+        contract_value_below_received: { message: 'El valor de un acuerdo marco no puede quedar por debajo de lo ya cobrado en él ({{ record.received_amount | number:2 }}). Resuelva primero el cobro en exceso o elija un valor de al menos esa cantidad.' },
+        contract_value_below_invoiced: { message: 'El valor de un acuerdo marco no puede quedar por debajo de lo ya facturado en él ({{ record.invoiced_amount | number:2 }}) más lo que retienen sus solicitudes de factura en curso ({{ record.requested_amount | number:2 }}). Anule o corrija primero las facturas o las solicitudes, o elija un valor de al menos la suma de ambos.' },
       },
       fields: {
         planned_amount: {

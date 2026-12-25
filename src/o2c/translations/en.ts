@@ -915,8 +915,8 @@ export const en: TranslationData = {
     crm_contract: {
       // The rules this package adds to the contract (hotcrm#3053).
       _validations: {
-        contract_value_below_received: { message: "A multi-order contract's Contract Value cannot go below what was already received under it ({{ record.received_amount | number:2 }}). Deal with the overpayment first, or choose a value of at least that." },
-        contract_value_below_invoiced: { message: "A multi-order contract's Contract Value cannot go below what was already invoiced under it ({{ record.invoiced_amount | number:2 }}) plus what its invoice requests in flight hold ({{ record.requested_amount | number:2 }}). Cancel or correct the invoices or the requests first, or choose a value of at least the two together." },
+        contract_value_below_received: { message: "A framework agreement's Contract Value cannot go below what was already received under it ({{ record.received_amount | number:2 }}). Deal with the overpayment first, or choose a value of at least that." },
+        contract_value_below_invoiced: { message: "A framework agreement's Contract Value cannot go below what was already invoiced under it ({{ record.invoiced_amount | number:2 }}) plus what its invoice requests in flight hold ({{ record.requested_amount | number:2 }}). Cancel or correct the invoices or the requests first, or choose a value of at least the two together." },
       },
       fields: {
         planned_amount: {

@@ -6,18 +6,18 @@ import { hotcrmStack, signUpPerson, committedFile, type Person } from './helpers
 import { INVOICE_KIND } from './helpers/invoice-kind';
 
 /**
- * A multi-order contract's Contract Value may not be lowered below what was
+ * A framework agreement's Contract Value may not be lowered below what was
  * already invoiced, or received, under it (hotcrm#3053, the Order to Cash
  * module's `contract_value_below_invoiced` / `contract_value_below_received`,
  * `src/o2c/extensions/contract-account.extension.ts`), on the shipped app
  * booted by `@objectstack/verify`:
  *
- *  - Change on an activated multi-order contract to a value below Invoiced or
+ *  - Change on an activated framework agreement to a value below Invoiced or
  *    Received is refused, naming the amount, and the value stays; a value
  *    equal to the figure is not below it.
- *  - A draft multi-order contract's own edit is judged the same way.
+ *  - A draft framework agreement's own edit is judged the same way.
  *  - A transition gate: a contract already below its figures saves any other
- *    edit, and Other is not judged (the design names the multi-order contract
+ *    edit, and Other is not judged (the design names the framework agreement
  *    alone; an order contract follows its order, whose re-confirm rule covers it).
  */
 
@@ -27,11 +27,11 @@ const amt = (n: number): string => n.toLocaleString('en-US', { minimumFractionDi
 // Since hotcrm#3055 the invoice-side floor is Invoiced plus Requested (the
 // invoice requests in flight), and the message names both.
 const INVOICED = (invoiced: number, requested = 0): string =>
-  `A multi-order contract's Contract Value cannot go below what was already invoiced under it (${amt(invoiced)}) plus what its invoice requests in flight hold (${amt(requested)}). Cancel or correct the invoices or the requests first, or choose a value of at least the two together.`;
+  `A framework agreement's Contract Value cannot go below what was already invoiced under it (${amt(invoiced)}) plus what its invoice requests in flight hold (${amt(requested)}). Cancel or correct the invoices or the requests first, or choose a value of at least the two together.`;
 const RECEIVED = (received: number): string =>
-  `A multi-order contract's Contract Value cannot go below what was already received under it (${amt(received)}). Deal with the overpayment first, or choose a value of at least that.`;
+  `A framework agreement's Contract Value cannot go below what was already received under it (${amt(received)}). Deal with the overpayment first, or choose a value of at least that.`;
 const INVOICED_ZH = (invoiced: number, requested = 0): string =>
-  `多订单合同的合同金额不能低于该合同下已开票的金额（${amt(invoiced)}）与开票申请占用金额（${amt(requested)}）之和。请先作废或更正发票、撤回或取消开票申请，或把合同金额设为不低于两者之和。`;
+  `框架协议的合同金额不能低于该合同下已开票的金额（${amt(invoiced)}）与开票申请占用金额（${amt(requested)}）之和。请先作废或更正发票、撤回或取消开票申请，或把合同金额设为不低于两者之和。`;
 
 let verify: VerifyStack;
 let admin: string;
@@ -106,7 +106,7 @@ const refused = (res: { status: number; body: Rec }, ...messages: string[]): voi
   );
 };
 
-describe('Change on an activated multi-order contract (hotcrm#3053)', () => {
+describe('Change on an activated framework agreement (hotcrm#3053)', () => {
   let c: Rec;
   beforeAll(async () => {
     c = await contractOf('framework', 'activated');
@@ -132,8 +132,8 @@ describe('Change on an activated multi-order contract (hotcrm#3053)', () => {
   });
 });
 
-describe('a draft multi-order contract, an Other contract, and one already below', () => {
-  it('a draft multi-order contract\'s own edit below Received is refused', async () => {
+describe('a draft framework agreement, an Other contract, and one already below', () => {
+  it('a draft framework agreement\'s own edit below Received is refused', async () => {
     const c = await contractOf('framework', 'draft');
     await record(c, 1_000, 5_000);
     refused(await edit(c, { contract_value: 4_000 }), RECEIVED(5_000));
@@ -149,7 +149,7 @@ describe('a draft multi-order contract, an Other contract, and one already below
     await settle(async () => expect(num((await stored(c.id)).uninvoiced_amount)).toBe(-1_000));
   });
 
-  it('a multi-order contract already below its figures saves an edit that leaves the value alone', async () => {
+  it('a framework agreement already below its figures saves an edit that leaves the value alone', async () => {
     const c = await contractOf('framework', 'draft');
     await record(c, 15_000, 0);
     const res = await edit(c, { description: 'Notes only' });

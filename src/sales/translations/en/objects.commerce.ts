@@ -72,13 +72,13 @@ export const commerce: Record<string, ObjectTranslationData> = {
       // The contract's form, an order contract's amount and Change (#2804).
       contract_form: {
         label: 'Contract Form',
-        help: 'Order Contract: drafted from an order, its value is the order amount. Multi-Order Contract: one contract can carry several orders, and its value, typed by hand, is the cap. Other: no amount, such as an NDA.',
-        options: { order: 'Order Contract', framework: 'Multi-Order Contract', other: 'Other' },
+        help: 'Order Contract: drafted from an order, its value is the order amount. Framework Agreement: several orders can go under one agreement, for long-term cooperation, delivery in batches or ordering in phases; its value, typed by hand, is the ceiling, and an order that takes the orders over it is saved with a warning. Other: no amount, such as an NDA.',
+        options: { order: 'Order Contract', framework: 'Framework Agreement', other: 'Other' },
       },
       crm_sales_order: { label: 'Source Order', help: 'The order this contract was drafted from.' },
       order_amount: { label: 'Order Amount', help: 'The total of the confirmed and completed orders under this contract, tax included. Draft and cancelled orders do not count.' },
       linked_order_amount: { label: 'Linked Order Amount', help: 'The total of the orders under this contract that are not cancelled, tax included. An order contract follows it while it is a draft.' },
-      order_amount_shown: { label: 'Order Amount', help: 'On an order contract, its order\'s amount. On a multi-order contract, the total of its confirmed and completed orders; draft and cancelled orders do not count. Tax included.' },
+      order_amount_shown: { label: 'Order Amount', help: 'On an order contract, its order\'s amount. On a framework agreement, the total of its confirmed and completed orders; draft and cancelled orders do not count. Tax included.' },
       order_amount_differs: { label: 'Differs from the Order Amount', help: 'The contract value no longer equals the order\'s amount. Change, with Update from Order, takes the order\'s amount.' },
       remaining_quota: { label: 'Remaining Quota', help: 'The contract value less the Order Amount (confirmed and completed orders). Below zero when the orders have gone over the contract value.' },
       change_reason: { label: 'Change Reason', help: 'Why the contract was last changed. Written by Change.' },
@@ -139,7 +139,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       },
       back_to_draft_sales_order: {
         label: 'Back to Draft',
-        confirmText: "Send this order back to Draft? Its lines and its amount can then be changed again, and its payment plan is kept as it is. Until it is confirmed again, the order is not counted in the account's Unpaid and Uninvoiced or in a multi-order contract's Order Amount.",
+        confirmText: "Send this order back to Draft? Its lines and its amount can then be changed again, and its payment plan is kept as it is. Until it is confirmed again, the order is not counted in the account's Unpaid and Uninvoiced or in a framework agreement's Order Amount.",
         successMessage: 'Order {{ record.name }} is back at Draft.',
       },
     },

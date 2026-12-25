@@ -221,7 +221,7 @@ describe('every refusal names a code the platform will echo (#1075)', () => {
     // `contract_delete_guard`'s refusal of a person's delete of an Activated
     // or Expired contract, administrators included; 116 until hotcrm#2917
     // added `sales_order_contract_link`'s refusal of a person linking an
-    // order to a contract other than an Activated multi-order contract of
+    // order to a contract other than an Activated framework agreement of
     // its account; 117 until #2944 added `opportunity_lifecycle`'s refusal of
     // a close-won above the deal's Approved Amount; 118 until its review added
     // the refusal of a bulk raise of an approved deal with no Approved Amount;
