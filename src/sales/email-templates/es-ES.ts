@@ -101,4 +101,18 @@ export const esES: EmailTemplatePack = {
     subject: 'Contrato redactado: {{contract}}',
     bodyHtml: '<p>Al aceptar la cotización se redactó el contrato {{contract}}. Su plazo y su tipo de contrato son valores iniciales: revíselos antes de activarlo.</p>',
   },
+  // Sent by `contract_approval` once the last level approves: the contract is
+  // Pending Signature (hotcrm#3088).
+  'crm.contract_signature_due': {
+    label: 'Contrato aprobado, pendiente de firma',
+    subject: 'Contrato aprobado, pendiente de firma: {{contract}}',
+    bodyHtml: '<p>El contrato {{contract}} se aprobó y está Pendiente de firma. Suba en Copia firmada el contrato firmado por ambas partes; al guardarla, el contrato se activa. Hasta entonces sus condiciones están bloqueadas: para cambiar alguna, vuelva a borrador y envíelo de nuevo.</p>',
+  },
+  // Sent by `contract_activated_notice` when a contract enters Activated
+  // (hotcrm#3088).
+  'crm.contract_activated': {
+    label: 'Contrato activado',
+    subject: 'Contrato activado: {{contract}}',
+    bodyHtml: '<p>El contrato {{contract}} está Activado. Sus pedidos y su facturación pueden seguir adelante.</p>',
+  },
 };

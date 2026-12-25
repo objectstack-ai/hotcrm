@@ -3,6 +3,7 @@
 import { P, cel, expression } from '@objectstack/spec';
 import type * as Automation from '@objectstack/spec/automation';
 import { CONTRACT_DIRECTOR_APPROVAL_AMOUNT } from '../objects/_thresholds';
+import { contractLabel } from './_contract-label';
 type Flow = Automation.Flow;
 type FlowEdge = Flow['edges'][number];
 
@@ -53,10 +54,29 @@ type FlowEdge = Flow['edges'][number];
  * restores the submitted record's prior values on a rejection (objectstack
  * `restorePriorValues`, hotcrm#3040) restores the same Draft this writes.
  *
- * ## Who is told
+ * ## Who is told (hotcrm#3088)
  *
- * The platform's own decision notices only (the submitter hears the outcome).
- * The contract's notices are hotcrm#3088.
+ * HotCRM adds a notice only where it says something the platform's does not
+ * (the #2371 row 5 ruling: one notice, and HotCRM's own is dropped when it
+ * adds nothing the platform's carries). Measured on 19.0.0, the platform's
+ * approval service already sends, in the recipient's language, by inbox and
+ * email:
+ *
+ * - **Submitted** — every approver on the open step's slate (`approval.requested`),
+ *   level 1 and, when it opens, level 2;
+ * - **Rejected** — the submitter, with the approver's comment (`approval.rejected`);
+ * - **Approved** — the submitter (`approval.approved`).
+ *
+ * So the submission and the rejection carry no notice of this flow's. The
+ * approval does: Pending Signature asks the submitter for something the
+ * platform's notice does not say, the copy signed by both sides, and opens
+ * the contract where it is uploaded (`notify_signature_due`, template
+ * `crm.contract_signature_due`, inbox only). The submitter therefore reads
+ * two inbox notices on an approval, the platform's and this one; the
+ * platform has no switch on an approval node that silences its own.
+ * A recall tells nobody: the submitter did it. Activation tells the
+ * submitter and Accounts Receivable (`contract_activated_notice`,
+ * `./contract-activated-notice.flow.ts`).
  *
  * ## Entry
  *
@@ -117,7 +137,7 @@ export const ContractApprovalFlow: Flow = {
   label: 'Contract Approval',
   // No amount here (#2706): the docs embed draws the description, and the
   // amount lives in the branch condition, which the embed draws too.
-  description: 'When a contract is submitted for approval: a sales manager approves it (a sales manager\'s own manager, when a sales manager submits), and a sales director also approves the largest contracts and framework agreements of 0. Approved, it waits for its signature; rejected or recalled, it goes back to Draft.',
+  description: 'When a contract is submitted for approval: a sales manager approves it (a sales manager\'s own manager, when a sales manager submits), and a sales director also approves the largest contracts and framework agreements of 0. Approved, it waits for its signature and the submitter is asked for the signed copy; rejected or recalled, it goes back to Draft.',
   type: 'record_change',
   status: 'active',
   // Elevated for the reasons `invoice_request_approval` gives: the gate must
@@ -203,6 +223,21 @@ export const ContractApprovalFlow: Flow = {
       config: setContract({ status: 'pending_signature' }),
     },
     {
+      // Inbox only: the platform's `approval.approved` already went by inbox
+      // and email; this one says what to do next and opens the contract.
+      id: 'notify_signature_due',
+      type: 'notify',
+      label: 'Notify Submitter — Upload the Signed Copy',
+      config: {
+        recipients: [cel`has(record.submitted_by) && record.submitted_by != null ? record.submitted_by : null`],
+        channels: ['inbox'],
+        topic: 'contract_signature_due',
+        template: 'crm.contract_signature_due',
+        templateData: { contract: contractLabel('record') },
+        actionUrl: '/crm_contract/{{record.id}}',
+      },
+    },
+    {
       id: 'back_to_draft', type: 'update_record', label: 'Back to Draft (rejected or recalled)',
       config: setContract({ status: 'draft' }),
     },
@@ -229,7 +264,8 @@ export const ContractApprovalFlow: Flow = {
       label: 'Level 1 decides', condition: expression(`!(${CONTRACT_NEEDS_DIRECTOR})`, 'cel') },
     { id: 'e_director_approve', source: 'director_review', target: 'mark_pending_signature', type: 'default', label: 'approve' },
     rejectEdge('director_review'),
-    { id: 'e_pending_end', source: 'mark_pending_signature', target: 'end', type: 'default' },
+    { id: 'e_pending_notify', source: 'mark_pending_signature', target: 'notify_signature_due', type: 'default' },
+    { id: 'e_pending_end', source: 'notify_signature_due', target: 'end', type: 'default' },
     { id: 'e_draft_end', source: 'back_to_draft', target: 'end', type: 'default' },
   ],
 };

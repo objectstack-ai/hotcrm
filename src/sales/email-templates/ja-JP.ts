@@ -101,4 +101,18 @@ export const jaJP: EmailTemplatePack = {
     subject: '契約を起草しました: {{contract}}',
     bodyHtml: '<p>見積の承諾により契約 {{contract}} を起草しました。期間と契約種別は初期値です。有効化する前に確認してください。</p>',
   },
+  // Sent by `contract_approval` once the last level approves: the contract is
+  // Pending Signature (hotcrm#3088).
+  'crm.contract_signature_due': {
+    label: '契約が承認されました（署名待ち）',
+    subject: '契約が承認されました（署名待ち）: {{contract}}',
+    bodyHtml: '<p>契約 {{contract}} は承認され、署名待ちになりました。双方が署名した契約書を「署名済みコピー」にアップロードして保存すると、契約が有効になります。それまで契約条件はロックされています。変更するには下書きに戻してから再度申請してください。</p>',
+  },
+  // Sent by `contract_activated_notice` when a contract enters Activated
+  // (hotcrm#3088).
+  'crm.contract_activated': {
+    label: '契約が有効になりました',
+    subject: '契約が有効になりました: {{contract}}',
+    bodyHtml: '<p>契約 {{contract}} が有効になりました。注文と請求を進められます。</p>',
+  },
 };
