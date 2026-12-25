@@ -1012,6 +1012,9 @@ export const esES: TranslationData = {
       label: 'Línea de factura',
       pluralLabel: 'Líneas de factura',
       description: 'El importe y el impuesto que una factura lleva a un tipo impositivo',
+      _validations: {
+        tax_differs_from_computed: { message: 'Se guardó. El importe o el tipo de impuesto cambió y el Impuesto se mantuvo, porque se escribió a mano. Compruebe que el Impuesto sigue siendo el de la factura.' },
+      },
       fields: {
         crm_invoice: {
           label: 'Factura',
@@ -1026,7 +1029,7 @@ export const esES: TranslationData = {
         },
         tax: {
           label: 'Impuesto',
-          help: 'El impuesto impreso en la factura a este tipo. Si se deja vacío, es Importe ÷ (1 + tipo) × tipo, redondeado al céntimo.',
+          help: 'El impuesto impreso en la factura a este tipo. Si se deja vacío, es Importe ÷ (1 + tipo) × tipo, redondeado al céntimo, y se recalcula cuando cambian el importe o el tipo, salvo que se haya escrito a mano.',
         },
       },
       _sections: {

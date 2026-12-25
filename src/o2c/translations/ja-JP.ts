@@ -1012,6 +1012,9 @@ export const jaJP: TranslationData = {
       label: '請求書明細',
       pluralLabel: '請求書明細',
       description: '請求書が一つの税率で計上する金額と税額',
+      _validations: {
+        tax_differs_from_computed: { message: '保存されました。金額または税率が変わりましたが、税額は手入力されたため変更していません。税額が請求書の金額のままか確認してください。' },
+      },
       fields: {
         crm_invoice: {
           label: '請求書',
@@ -1026,7 +1029,7 @@ export const jaJP: TranslationData = {
         },
         tax: {
           label: '税額',
-          help: 'この税率で請求書に印字された税額。空欄なら 金額 ÷ (1 + 税率) × 税率 を1円未満で四捨五入した値。',
+          help: 'この税率で請求書に印字された税額。空欄なら 金額 ÷ (1 + 税率) × 税率 を1円未満で四捨五入した値。手入力した税額を除き、後で金額や税率を変えると再計算されます。',
         },
       },
       _sections: {

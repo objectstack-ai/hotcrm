@@ -799,6 +799,9 @@ export const en: TranslationData = {
       label: 'Invoice Line',
       pluralLabel: 'Invoice Lines',
       description: 'The amount and tax an invoice carries at one tax rate',
+      _validations: {
+        tax_differs_from_computed: { message: 'Saved. The amount or the tax rate changed and the Tax was kept, because it was entered by hand. Check that the Tax is still the figure on the invoice.' },
+      },
       fields: {
         crm_invoice: {
           label: 'Invoice',
@@ -813,7 +816,7 @@ export const en: TranslationData = {
         },
         tax: {
           label: 'Tax',
-          help: 'The tax printed on the invoice at this rate. Left empty, it is Amount ÷ (1 + rate) × rate, rounded to the cent.',
+          help: 'The tax printed on the invoice at this rate. Left empty, it is Amount ÷ (1 + rate) × rate, rounded to the cent, and it follows a later change of the amount or the rate unless it was typed by hand.',
         },
       },
       _sections: {
