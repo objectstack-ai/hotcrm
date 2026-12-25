@@ -385,7 +385,7 @@ const contractFormAndChange: Hook = {
  * `crm_sales_director` or an administrator's — writes a contract only while
  * it is a Draft or Pending Signature (where the terms are locked above, and
  * the signed copy and Back to Draft are what is left), plus the Terminate
- * button on an Activated one. Any other write of theirs that changes a field
+ * button on an Activated one; In Approval is the approval's lock. Any other write of theirs that changes a field
  * is refused (`locked` below). A sales manager keeps Change on an Activated
  * contract until the change order replaces it (hotcrm#2809, #3093).
  */
@@ -478,7 +478,8 @@ const contractApprovalStatus: Hook = {
     // Everyone else who may edit a contract holds one of these positions.
     const KEEPERS = ['crm_sales_manager', 'crm_sales_director', ...ADMIN_IDENTITIES];
     const keeper = ((ctx.session?.positions ?? []) as string[]).some((p) => KEEPERS.includes(p));
-    if (person && !keeper && was !== 'draft' && was !== 'pending_signature'
+    // In Approval is the approval's own lock (`lockRecord`), not judged here.
+    if (person && !keeper && was !== 'draft' && was !== 'pending_signature' && was !== 'in_approval'
       && !(was === 'activated' && asked === 'terminated')) {
       // Bookkeeping the platform writes beside a person's patch is no edit.
       const BOOKKEEPING = ['id', 'created_at', 'created_by', 'updated_at', 'updated_by', 'modified_at', 'modified_by', 'organization_id'];

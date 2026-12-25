@@ -157,7 +157,7 @@ crm_na_sales_team       crm_eu_sales_team       （区域分组）
 | 联系人 | 这个客户的联系人 —— Contact 是“由父级控制”，而共享过来的客户就算作他们能看到的父记录 |
 | 商机 | 只有自己的交易；若持有 `crm_sales_director` 或 `crm_executive`，另加金额 ≥ $100,000 的未结交易，这两个岗位的 Sales Leadership 权限档案还能读取每一笔未标记为 Private 的交易 |
 | 报价 | 这个客户的报价 —— Quote 跟随客户，报价的行项也随之而来 |
-| 合同 | 这个客户的合同 —— Contract 跟随客户；能不能*编辑*某一份，由 profile 上的对象级权限决定（Sales Rep 不能） |
+| 合同 | 这个客户的合同 —— Contract 跟随客户；能不能*编辑*某一份，由 profile 上的对象级权限决定（Sales Rep 持有它，用于自己能编辑的客户下的草稿） |
 | 订单 | 这个客户的订单 —— Order 跟随客户，订单行跟随订单 |
 | 回款计划 | 这个客户的回款计划 —— Payment Plan 跟随合同，合同跟随客户 |
 | 发票 | 这个客户的发票 —— Invoice 跟随合同，合同跟随客户 |
