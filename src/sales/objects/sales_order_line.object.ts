@@ -1,7 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { ObjectSchema, Field } from '@objectstack/spec/data';
-import { P } from '@objectstack/spec';
+import { F, P } from '@objectstack/spec';
 import { LINE_AMOUNT_EXPRESSION } from './_line-amount';
 
 /**
@@ -37,10 +37,18 @@ export const SalesOrderLine = ObjectSchema.create({
 
   // No New on the lines of an order past Draft: `sales_order_workflow` refuses
   // that write, so the button would only lead to the refusal. A related list's
-  // create toolbar evaluates this against the HOST record, the order.
+  // create toolbar evaluates this against the HOST record, the order. A row's
+  // Edit and Delete (#3162) read the line itself, so they judge the same lock
+  // through `order_status`. Pinned in `test/sales-order.test.ts`.
   userActions: {
     create: {
       visibleWhen: P`!has(record.status) || record.status == "draft"`,
+    },
+    edit: {
+      visibleWhen: P`!(has(record.order_status) && (record.order_status == "confirmed" || record.order_status == "completed" || record.order_status == "cancelled"))`,
+    },
+    delete: {
+      visibleWhen: P`!(has(record.order_status) && (record.order_status == "confirmed" || record.order_status == "completed" || record.order_status == "cancelled"))`,
     },
   },
   nameField: 'product_title',
@@ -160,6 +168,17 @@ export const SalesOrderLine = ObjectSchema.create({
       group: 'basic',
       scale: 0,
       readonly: true,
+    }),
+
+    // Read by `userActions` alone: a row's Edit and Delete judge the line, and
+    // the lock follows its order. Stored nowhere. Null for a reader who cannot
+    // read the order, which leaves both on the menu for the server to judge.
+    order_status: Field.formula({
+      label: 'Order Status',
+      group: 'basic',
+      hidden: true,
+      returnType: 'text',
+      expression: F`record.crm_sales_order.status`,
     }),
   },
 
