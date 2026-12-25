@@ -53,7 +53,7 @@ describe('the order model', () => {
     expect(fields(SalesOrder).external_ref!.unique).toBe(true);
     expect(fields(SalesOrder).external_ref!.required ?? false).toBe(false);
     expect(fields(SalesOrder).payment_terms!.picklist).toBe('payment_terms');
-    expect((fields(SalesOrder).status!.options as Rec[]).map((o) => o.value)).toEqual(['draft', 'confirmed', 'completed', 'cancelled']);
+    expect((fields(SalesOrder).status!.options as Rec[]).map((o) => o.value)).toEqual(['draft', 'in_approval', 'confirmed', 'completed', 'cancelled']);
     expect((fields(SalesOrder).fulfillment_status!.options as Rec[]).map((o) => o.value)).toEqual(['not_shipped', 'partially_shipped', 'shipped']);
   });
 
