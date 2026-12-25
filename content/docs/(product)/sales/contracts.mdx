@@ -42,7 +42,12 @@ Nobody approves their own contract: the submitter is left off every level. A pos
 
 The **Approval Amount** is written when the contract is submitted: an order contract's order amount, any other contract's value. It is the figure the Inbox shows beside each contract approval, and the approval page shows the contract as submitted, with its **Contract Document** and other attachments, its amount, term, payment terms, account and order.
 
-The platform tells the submitter the outcome. HotCRM sends no contract notices of its own yet.
+**Who is told.** Each notice lands in the Inbox, in the reader's language:
+
+- **Submitted** — each approver of the level that opens, by the platform's own approval request notice (Inbox and email), which opens the approval with the contract on it.
+- **Approved** — the submitter, twice: the platform's *Request approved*, and HotCRM's *Contract approved, awaiting signature*, which opens the contract and asks for the copy signed by both sides.
+- **Rejected** — the submitter, by the platform's *Request rejected*, with the approver's comment. A **recall** tells nobody: the submitter did it.
+- **Activated** — the submitter and everyone holding the *Accounts Receivable* position, once, with a link to the contract (the **Contract Activated Notice** flow).
 
 **An administrator's one hand entry.** **Set Status**, on the contract's record page and offered only to administrators, sets the status by hand for importing historical contracts and fixing data. It asks for the new status and a **Status Change Reason**, and a hand move without a new reason is refused. **Status** and **Status Change Reason** both keep their history, so every use is recorded with who and when. The status route still holds: *Expired* and *Terminated* stay final, and nobody creates a contract *In Approval*. Anyone else creating a contract creates a *Draft*.
 
@@ -193,7 +198,7 @@ Changing a contract's status **to** *Activated* runs two writes, and only these 
 1. **Signed Date** stamped on the contract — today's date, and only when the contract has none yet. Set Signed Date in the same edit that activates the contract and your date is kept. Filing the **Signed Copy** has usually filled it already (see *Printing a contract and the signed copy* above).
 2. **Account type → Customer** — every account that is not already a *Customer* is promoted, so this catches a *Partner* or a *Former Customer* just as it catches a *Prospect*.
 
-Nothing is sent and nobody is told. Activation raises no notification for the contract owner or the account owner, and no message goes to the primary contact — there is no outbound customer email here, and no setting behind one. There is no *Customer Since* field on the account either: an account keeps no date of its own for when it became a customer, so cohort reporting has to read the contract's signed date or start date.
+Inside the CRM, the submitter and Accounts Receivable are told (see *Who is told* under *Contract approval* above); nothing else is sent. Activation raises no notification for the account owner, and no message goes to the primary contact — there is no outbound customer email here, and no setting behind one. There is no *Customer Since* field on the account either: an account keeps no date of its own for when it became a customer, so cohort reporting has to read the contract's signed date or start date.
 
 Both writes run *after* the save, with failures logged rather than raised, so the contract stays activated even if promoting the account fails. They also hang off an **update** — a contract that arrives already *Activated* (a data import, seed data, an integration that writes the record in one shot) triggers neither, and its account stays a *Prospect*.
 

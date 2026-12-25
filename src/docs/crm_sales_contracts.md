@@ -71,6 +71,13 @@ name: contract_approval
 - The approval page shows the contract as submitted: its attachments, amount,
   term, payment terms, account and order.
 
+**Who is told**, in the Inbox and in each reader's language: every approver
+when their level opens, and the submitter when the contract is rejected (with
+the approver's comment), by the approval's own notices. Once it is approved,
+the submitter is also asked to upload the copy signed by both sides, with a
+link to the contract. When it is activated, the submitter and everyone in
+Accounts Receivable are told. A recall tells nobody.
+
 **An administrator's one entry.** **Set Status**, for administrators only, sets
 the status by hand with a reason, for importing historical contracts and fixing
 data. The status and the reason keep their history, so every use is recorded,
