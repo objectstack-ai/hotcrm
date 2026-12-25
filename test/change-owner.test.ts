@@ -129,6 +129,23 @@ describe('which objects offer Change Owner', () => {
   });
 });
 
+describe('a list carries no owner change of its own (#3139)', () => {
+  it('leaves the owner of the ticked rows to Change Owner', () => {
+    // A view's own bulk update is offered to every reader of the list, while
+    // Change Owner is offered only to whoever may transfer. The accounts list
+    // carried both, and a sales rep was refused on every row.
+    const defs = ((stack as any).views as AnyRec[]).flatMap((view) =>
+      Object.entries({ list: view.list, ...(view.listViews ?? {}) } as Record<string, AnyRec | undefined>)
+        .flatMap(([key, list]) => ((list?.bulkActionDefs ?? []) as AnyRec[])
+          .map((def) => ({ where: `${list?.data?.object}.${key}.${def.name}`, def }))));
+    expect(defs.map((d) => d.where), 'CONTROL: the accounts list still has a bar').toContain('crm_account.list.update_tier');
+
+    const writesOwner = defs.filter(({ def }) =>
+      'owner_id' in (def.patch ?? {}) || ((def.params ?? []) as AnyRec[]).some((param) => param.name === 'owner_id'));
+    expect(writesOwner.map((d) => d.where)).toEqual([]);
+  });
+});
+
 describe('the per-record narrowing', () => {
   const offered = (object: string, record: AnyRec): boolean => {
     const when = objectByName.get(object)?.userActions?.transfer?.visibleWhen;
