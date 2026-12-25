@@ -1012,6 +1012,9 @@ export const zhCN: TranslationData = {
       label: '发票明细',
       pluralLabel: '发票明细',
       description: '一张发票在某一税率下的金额和税额',
+      _validations: {
+        tax_differs_from_computed: { message: '已保存。金额或税率已变动，税额是手工填写的，因此保留未改。请核对税额是否仍与发票上的一致。' },
+      },
       fields: {
         crm_invoice: {
           label: '发票',
@@ -1026,7 +1029,7 @@ export const zhCN: TranslationData = {
         },
         tax: {
           label: '税额',
-          help: '发票上该税率的税额。留空时按 金额 ÷ (1 + 税率) × 税率 计算，四舍五入到分。',
+          help: '发票上该税率的税额。留空时按 金额 ÷ (1 + 税率) × 税率 计算，四舍五入到分；之后金额或税率变动时随之重算，手工填写的税额除外。',
         },
       },
       _sections: {
