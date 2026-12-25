@@ -105,15 +105,6 @@ export const customer: Record<string, ObjectTranslationData> = {
             confirmLabel: '削除',
             confirmText: '{{count}} 件の取引先を削除しますか？削除したレコードはごみ箱に移り、管理者がそこから復元できます。',
           },
-          transfer_owner: {
-            label: '所有者の変更',
-            confirmText: '{{count}} 件の取引先の所有者を変更しますか？',
-            params: {
-              owner_id: {
-                label: '新しい所有者',
-              },
-            },
-          },
           update_tier: {
             label: '顧客ランクの更新',
             confirmText: '{{count}} 件の取引先の顧客ランクを {{tier}} に更新しますか？',

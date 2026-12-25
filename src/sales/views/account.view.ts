@@ -38,6 +38,8 @@ export const AccountViews = defineView({
     pagination: { pageSize: 50, pageSizeOptions: [25, 50, 100] },
     exportOptions: { formats: ['csv', 'xlsx'] },
     compactToolbar: true,
+    // No owner entry: handing accounts over is the platform's Change Owner,
+    // which the same bar offers to whoever holds the transfer right (#3139).
     bulkActionDefs: [
       {
         name: 'update_tier',
@@ -59,24 +61,6 @@ export const AccountViews = defineView({
           },
         ],
         confirmText: 'Update tier on {{count}} account(s) to {{tier}}?',
-      },
-      {
-        name: 'transfer_owner',
-        label: 'Transfer Owner',
-        icon: 'user-check',
-        operation: 'update',
-        params: [
-          {
-            name: 'owner_id',
-            label: 'New Owner',
-            type: 'lookup',
-            // The platform registers `sys_user` — `user` matches no object and
-            // rendered an empty picker.
-            object: 'sys_user',
-            required: true,
-          },
-        ],
-        confirmText: 'Transfer ownership of {{count}} account(s)?',
       },
       {
         name: 'delete',
