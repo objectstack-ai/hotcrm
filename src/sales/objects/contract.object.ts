@@ -579,9 +579,9 @@ export const Contract = ObjectSchema.create({
     // The countersigned copy the customer sends back (REQ-0008 phase 3,
     // #2317): Print Contract (`print_contract`) files the document that goes
     // out; this is what comes back, uploaded by a person who may edit the
-    // contract — a sales manager or an administrator. A sales rep cannot edit
-    // a contract (`sales-rep.profile.ts`, hotcrm#2947), so never the rep,
-    // even on the contract drafted from their own order. Writing it fills
+    // contract — the sales rep of its account too, since hotcrm#3087
+    // (`sales-rep.profile.ts`; until then a rep could not edit a contract,
+    // hotcrm#2947). Writing it fills
     // `signed_date` when that is empty (`contract_signed_copy_date`,
     // `contract.hook.ts`).
     //

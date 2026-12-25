@@ -19,7 +19,8 @@ import type { HookApi } from './_hook-api';
  *   itself, then promotes the account to `customer`. Renewal reminders are
  *   owned by the `contract_renewal` flow.
  * - A person never deletes an Activated or Expired contract, administrators
- *   included (`contract_delete_guard`, hotcrm#2875).
+ *   included, and anyone but an administrator deletes only a Draft never
+ *   submitted for approval (`contract_delete_guard`, hotcrm#2875, #3087).
  * - No new contract while the account is Pending or Rejected in account
  *   approval (`contract_account_approval`, hotcrm#2981).
  */
@@ -375,6 +376,18 @@ const contractFormAndChange: Hook = {
  * same write, whoever writes it, so the signed-date stamp, the account's
  * promotion, the billing hand-off and the expiry and renewal sweeps see an
  * activation exactly as before.
+ *
+ * **A sales rep writes a Draft, and a Pending Signature contract's signed
+ * copy (hotcrm#3087).** A rep holds edit on Contract (`sales-rep.profile.ts`)
+ * to draft their own contracts, and the card is plain that a contract In
+ * Approval or in effect is not edited directly. So a person who keeps none
+ * of the positions that run contracts — `crm_sales_manager`,
+ * `crm_sales_director` or an administrator's — writes a contract only while
+ * it is a Draft or Pending Signature (where the terms are locked above, and
+ * the signed copy and Back to Draft are what is left), plus the Terminate
+ * button on an Activated one. Any other write of theirs that changes a field
+ * is refused (`locked` below). A sales manager keeps Change on an Activated
+ * contract until the change order replaces it (hotcrm#2809, #3093).
  */
 const contractApprovalStatus: Hook = {
   name: 'contract_approval_status',
@@ -391,6 +404,7 @@ const contractApprovalStatus: Hook = {
         approval: { message: 'A contract moves to Pending Signature only when its approval is approved. Submit it for approval.' },
         activate: { message: 'A contract is activated by uploading its signed copy, once its approval is approved and it is Pending Signature.' },
         reason_field: { message: 'Only an administrator sets the status by hand, with Set Status and a reason.' },
+        locked: { message: 'A sales rep edits a contract while it is a Draft. Once it is submitted, its approval decides it; once it is activated, a sales manager changes it, and you can terminate it.' },
       },
     },
     VALIDATION_FAILED: {
@@ -459,6 +473,23 @@ const contractApprovalStatus: Hook = {
 
     const was = typeof prev.status === 'string' && prev.status !== '' ? prev.status : 'draft';
     const moving = asked !== '' && asked !== was;
+
+    // ── A sales rep writes a Draft or a Pending Signature contract (hotcrm#3087).
+    // Everyone else who may edit a contract holds one of these positions.
+    const KEEPERS = ['crm_sales_manager', 'crm_sales_director', ...ADMIN_IDENTITIES];
+    const keeper = ((ctx.session?.positions ?? []) as string[]).some((p) => KEEPERS.includes(p));
+    if (person && !keeper && was !== 'draft' && was !== 'pending_signature'
+      && !(was === 'activated' && asked === 'terminated')) {
+      // Bookkeeping the platform writes beside a person's patch is no edit.
+      const BOOKKEEPING = ['id', 'created_at', 'created_by', 'updated_at', 'updated_by', 'modified_at', 'modified_by', 'organization_id'];
+      const changed = Object.keys(input).some((field) => !BOOKKEEPING.includes(field) && !same(input[field], prev[field]));
+      if (changed) {
+        throw forbid(
+          'A sales rep edits a contract while it is a Draft. Once it is submitted, its approval decides it; once it is activated, a sales manager changes it, and you can terminate it.',
+          'locked',
+        );
+      }
+    }
 
     // ── A person's move: the buttons', or an administrator's with a reason.
     if (person && moving) {
@@ -695,9 +726,19 @@ const contractActivation: Hook = {
  * those orders' payment-plan steps, with no status change and no warning.
  * An Activated contract is terminated first (Activated → Terminated is on the
  * status route) and a Terminated one may then be deleted; an Expired contract
- * is final and stays on record. Draft, In Approval, Pending Signature and Terminated contracts
- * are deleted as before, by whoever holds delete on Contract (the System
- * Administrator alone today).
+ * is final and stays on record.
+ *
+ * **Everyone but an administrator deletes only a Draft never submitted
+ * (hotcrm#3087).** A sales rep and a sales manager hold delete on Contract
+ * for one case: a Draft whose Submitted By is empty — `contract_approval_status`
+ * stamps it on every submission and a rejection or a recall keeps it, so an
+ * empty one means the contract never went to approval. Once submitted, a
+ * contract is terminated, not deleted: what was submitted and decided stays on
+ * record. A Draft that was submitted and rejected is refused with that reason
+ * (`submitted`), and any other status with its own (`not_draft`). An
+ * administrator (`platform_admin`, `org_owner`, `org_admin`) deletes Draft,
+ * In Approval, Pending Signature and Terminated contracts as before, to fix
+ * data.
  *
  * The #2761 / #2862 form: a delete with no person on it (the system's own,
  * a seed) is not judged, and neither is the engine's cascade from the
@@ -710,14 +751,16 @@ const contractDeleteGuard: Hook = {
   object: 'crm_contract',
   events: ['beforeDelete'],
   priority: 100,
-  description: 'Keep an Activated or Expired contract from being deleted by hand, administrators included; an activated one is terminated first.',
+  description: 'Keep an Activated or Expired contract from being deleted by hand, administrators included; an activated one is terminated first. Anyone but an administrator deletes only a Draft never submitted for approval.',
   refusals: {
     RECORD_LOCKED: {
-      message: 'Contract {{contract}} is Activated, so it cannot be deleted. Set its Status to Terminated first.',
+      message: 'Contract {{contract}} is Activated, so it cannot be deleted. Terminate it first.',
       status: 409,
       params: ['contract'],
       reasons: {
         expired: { message: 'Contract {{contract}} is Expired, so it cannot be deleted: an expired contract stays on record.' },
+        submitted: { message: 'Contract {{contract}} was submitted for approval, so it cannot be deleted: a submitted contract stays on record. Terminate it instead.' },
+        not_draft: { message: 'Contract {{contract}} is not a Draft, so it cannot be deleted: only a Draft that was never submitted for approval is deleted.' },
       },
     },
   },
@@ -745,16 +788,28 @@ const contractDeleteGuard: Hook = {
     if (!person || ctx.referentialCascadeDelete === true) return;
     const previous = (ctx.previous ?? {}) as Record<string, unknown>;
     const was = typeof previous.status === 'string' ? previous.status : '';
-    if (was !== 'activated' && was !== 'expired') return;
+    const ADMIN_IDENTITIES = ['platform_admin', 'org_owner', 'org_admin'];
+    const admin = ((ctx.session?.positions ?? []) as string[]).some((p) => ADMIN_IDENTITIES.includes(p));
+    const submitted = previous.submitted_by !== undefined && previous.submitted_by !== null
+      && String(previous.submitted_by).trim() !== '';
+    let reason = '';
+    if (was === 'activated') reason = 'activated';
+    else if (was === 'expired') reason = 'expired';
+    else if (!admin && submitted) reason = 'submitted';
+    else if (!admin && was !== 'draft' && was !== '') reason = 'not_draft';
+    if (reason === '') return;
     // The contract's name is its title (#2746); a contract saved before the
     // name existed is called by its number.
     const named = typeof previous.name === 'string' && previous.name.trim() !== '';
     const contract = String(named ? previous.name : previous.contract_number ?? '');
-    const sentence = was === 'activated'
-      ? `Contract ${contract} is Activated, so it cannot be deleted. Set its Status to Terminated first.`
-      : `Contract ${contract} is Expired, so it cannot be deleted: an expired contract stays on record.`;
-    throw Object.assign(refuse(sentence, 'RECORD_LOCKED', 409), {
-      reason: was === 'expired' ? 'expired' : undefined,
+    const SENTENCES: Record<string, string> = {
+      activated: `Contract ${contract} is Activated, so it cannot be deleted. Terminate it first.`,
+      expired: `Contract ${contract} is Expired, so it cannot be deleted: an expired contract stays on record.`,
+      submitted: `Contract ${contract} was submitted for approval, so it cannot be deleted: a submitted contract stays on record. Terminate it instead.`,
+      not_draft: `Contract ${contract} is not a Draft, so it cannot be deleted: only a Draft that was never submitted for approval is deleted.`,
+    };
+    throw Object.assign(refuse(SENTENCES[reason]!, 'RECORD_LOCKED', 409), {
+      reason: reason === 'activated' ? undefined : reason,
       params: { contract },
     });
   },

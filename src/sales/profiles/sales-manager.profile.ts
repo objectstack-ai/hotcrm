@@ -57,11 +57,14 @@ export const SalesManagerProfile = {
     // manager edits it because they can edit its account, not because of a
     // hierarchy depth. `own_and_reports` was the app's only authored hierarchy
     // scope; `requires: ['hierarchy-security']` stays declared (#1378 ruling).
-    // `allowDelete: false` must keep holding; `modifyAllRecords: false` keeps
-    // this off the super-user bypass. `test/contract-write-depth.test.ts`.
+    // `modifyAllRecords: false` keeps this off the super-user bypass.
+    // `test/contract-write-depth.test.ts`. `allowDelete` (hotcrm#3087): a
+    // manager deletes a Draft that was never submitted for approval, and
+    // nothing else — `contract_delete_guard` (`../objects/contract.hook.ts`)
+    // refuses every other contract, so the grant is not a general delete.
     // `allowTransfer` (#2697): the manager reassigns a contract (Change Owner)
     // on the same reach as the edit.
-    crm_contract:    { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: false, viewAllRecords: true,  modifyAllRecords: false, allowTransfer: true },
+    crm_contract:    { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  viewAllRecords: true,  modifyAllRecords: false, allowTransfer: true },
     crm_product:     { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: false, viewAllRecords: true,  modifyAllRecords: false },
     // Price books (#2313): the same shape as the catalogue above. A manager
     // creates a book (a partner tier, a promotion) and edits the books they own;

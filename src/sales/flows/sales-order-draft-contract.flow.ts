@@ -25,9 +25,11 @@ type Flow = Automation.Flow;
  *
  * ## Two flows, because only the contract insert is elevated (AGENTS.md rule 9)
  *
- * A sales rep holds `crm_contract.allowCreate: false` (#2014): the draft is
- * the business's paperwork for a sale the rep may record, not the rep
- * authoring a contract. So this screen flow runs AS THE PERSON
+ * An order contract is never a person's insert (`contract_form_and_change`
+ * refuses Order to everyone, hotcrm#2804): it is the order's paperwork, and
+ * its value is the order's. A sales rep may create a framework agreement or
+ * another contract by hand since hotcrm#3087, but not this one. So this
+ * screen flow runs AS THE PERSON
  * (`runAs: 'user'`) and reads the order with their own access — an order they
  * cannot open is refused here, and nothing is written — and the one write they
  * could not make is `sales_order_draft_contract_write`, a dedicated
@@ -145,7 +147,7 @@ const FORM_OPTIONS = Contract.fields.contract_form.options!
 export const SalesOrderDraftContractFlow: Flow = {
   name: 'sales_order_draft_contract',
   label: 'Draft Contract from Order',
-  description: "Draft the order's contract — an order contract at the order's total, or a framework agreement starting at it; a 12-month subscription for a sales manager or an administrator to complete — and name it on the order.",
+  description: "Draft the order's contract — an order contract at the order's total, or a framework agreement starting at it; a 12-month subscription for the rep to complete and submit for approval — and name it on the order.",
   type: 'screen',
   status: 'active',
   runAs: 'user',
@@ -234,7 +236,7 @@ export const SalesOrderDraftContractFlow: Flow = {
       id: 'result', type: 'screen', label: 'Contract Created',
       config: {
         title: 'Contract Created',
-        description: 'A draft contract was created from order {{ orderRecord.order_number }} and named on the order. It is saved: closing this window does not undo it. The term, the dates and the type are placeholders: a sales manager or an administrator completes them on the contract.',
+        description: 'A draft contract was created from order {{ orderRecord.order_number }} and named on the order. It is saved: closing this window does not undo it. The term, the dates and the type are placeholders: complete them on the contract and submit it for approval.',
         fields: [
           { name: 'contractLink', label: 'Open Contract', type: 'record_link', reference: 'crm_contract', defaultValue: cel`drafted.contractId` },
         ],
@@ -245,7 +247,7 @@ export const SalesOrderDraftContractFlow: Flow = {
       id: 'result_framework', type: 'screen', label: 'Framework Agreement Created',
       config: {
         title: 'Framework Agreement Created',
-        description: "A draft framework agreement was created from order {{ orderRecord.order_number }}, and this order is placed under it. It is saved: closing this window does not undo it. Its value starts at this order's total. A sales manager or an administrator completes the term and the dates, sets the value to the agreed cap, and activates it; later orders of the same account can then be linked to this contract.",
+        description: "A draft framework agreement was created from order {{ orderRecord.order_number }}, and this order is placed under it. It is saved: closing this window does not undo it. Its value starts at this order's total: set it to the agreed cap. Complete it and submit it for approval; once it is activated, later orders of the same account can be linked to this contract.",
         fields: [
           { name: 'contractLink', label: 'Open Contract', type: 'record_link', reference: 'crm_contract', defaultValue: cel`drafted.contractId` },
         ],
