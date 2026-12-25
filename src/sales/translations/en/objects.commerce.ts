@@ -145,6 +145,12 @@ export const commerce: Record<string, ObjectTranslationData> = {
         confirmText: 'Cancel this order? A cancelled order is final: it cannot be reopened, and its lines can no longer change. Its payment plan is trimmed: steps with nothing received are deleted, and a partly received step is lowered to what was received.',
         successMessage: 'Order {{ record.name }} cancelled.',
       },
+      // Confirm Order on an order with no contract: submits it for approval (hotcrm#3090).
+      submit_sales_order_approval: {
+        label: 'Confirm Order',
+        confirmText: 'This order has no contract, so it is confirmed through approval. Submit it? A sales manager approves it, and a sales director too for the largest orders. Its lines and its amount are locked while it waits; once approved, it is confirmed.',
+        successMessage: 'Order {{ record.name }} submitted for approval. It is confirmed once approved.',
+      },
       back_to_draft_sales_order: {
         label: 'Back to Draft',
         confirmText: "Send this order back to Draft? Its lines and its amount can then be changed again, and its payment plan is kept as it is. Until it is confirmed again, the order is not counted in the account's Unpaid and Uninvoiced or in a framework agreement's Order Amount.",
@@ -175,7 +181,9 @@ export const commerce: Record<string, ObjectTranslationData> = {
       billing_address: { label: 'Billing Address' },
       shipping_address: { label: 'Shipping Address' },
       external_ref: { label: 'External Reference', help: "The order's number in another system. An import naming the same reference updates this order." },
-      status: { label: 'Status', options: { draft: 'Draft', confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled' } },
+      status: { label: 'Status', options: { draft: 'Draft', in_approval: 'In Approval', confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled' } },
+      submitted_by: { label: 'Submitted By' },
+      approved_amount: { label: 'Approved Amount', help: "The Total Price the order's last approval approved. Back in Draft, the order is confirmed again without approval while its Total Price is not higher." },
       fulfillment_status: { label: 'Fulfillment Status', options: { not_shipped: 'Not Shipped', partially_shipped: 'Partially Shipped', shipped: 'Shipped' } },
     },
     _views: {

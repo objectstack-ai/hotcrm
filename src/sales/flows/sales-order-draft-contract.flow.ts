@@ -53,8 +53,9 @@ type Flow = Automation.Flow;
  * — `crm_contract` requires a primary contact, which an order may leave
  * empty. Translated as `refusals.<node>.message` in the packs.
  *
- * Only Cancelled is refused by status. Draft, Confirmed and Completed orders
- * all draft, as before.
+ * Cancelled and In Approval are refused by status (`refuse_in_approval`,
+ * hotcrm#3090: the order's approval holds it locked, so the draft could not
+ * be named on it). Draft, Confirmed and Completed orders all draft, as before.
  *
  * ## An account Pending or Rejected in approval gets no contract (hotcrm#2981)
  *
@@ -104,7 +105,11 @@ type Flow = Automation.Flow;
 // sparse). `get_order` and `reread_order` both bind `orderRecord` — the row,
 // or `null` — on every path into the decisions that read these.
 const FOUND = 'has(vars.orderRecord) && vars.orderRecord != null';
-const CANCELLED = 'has(vars.orderRecord.status) && vars.orderRecord.status == "cancelled"';
+// Cancelled, or In Approval (hotcrm#3090): an order its approval holds
+// locked cannot be named on the draft. Both refused before anything is written.
+const CANCELLED_ONLY = 'has(vars.orderRecord.status) && vars.orderRecord.status == "cancelled"';
+const IN_APPROVAL = 'has(vars.orderRecord.status) && vars.orderRecord.status == "in_approval"';
+const CANCELLED = `(${CANCELLED_ONLY} || ${IN_APPROVAL})`;
 const HAS_CONTRACT = 'has(vars.orderRecord.crm_contract) && vars.orderRecord.crm_contract != null && vars.orderRecord.crm_contract != ""';
 const HAS_CONTACT = 'has(vars.orderRecord.crm_contact) && vars.orderRecord.crm_contact != null && vars.orderRecord.crm_contact != ""';
 /** The account's approval as `read_account` answers it (hotcrm#2981): `verdict` exactly; anything else passes. */
@@ -118,7 +123,8 @@ const ACCOUNT_IS = (verdict: 'pending' | 'rejected'): string =>
  */
 const REFUSE = (decision: string, prefix: string, next: string): Flow['edges'] => [
   { id: `${prefix}1`, source: decision, target: 'refuse_missing', type: 'conditional', condition: P`vars.orderRecord == null`, label: 'Not found' },
-  { id: `${prefix}2`, source: decision, target: 'refuse_cancelled', type: 'conditional', label: 'Cancelled', condition: expression(`${FOUND} && ${CANCELLED}`, 'cel') },
+  { id: `${prefix}2`, source: decision, target: 'refuse_cancelled', type: 'conditional', label: 'Cancelled', condition: expression(`${FOUND} && ${CANCELLED_ONLY}`, 'cel') },
+  { id: `${prefix}2a`, source: decision, target: 'refuse_in_approval', type: 'conditional', label: 'In Approval', condition: expression(`${FOUND} && ${IN_APPROVAL}`, 'cel') },
   {
     id: `${prefix}3`, source: decision, target: 'refuse_has_contract', type: 'conditional', label: 'Has a contract',
     condition: expression(`${FOUND} && !(${CANCELLED}) && ${HAS_CONTRACT}`, 'cel'),
@@ -172,6 +178,10 @@ export const SalesOrderDraftContractFlow: Flow = {
     {
       id: 'refuse_cancelled', type: 'end', label: 'Order Is Cancelled',
       config: { outcome: 'refused', message: 'This order is cancelled. No contract was drafted.' },
+    },
+    {
+      id: 'refuse_in_approval', type: 'end', label: 'Order Is In Approval',
+      config: { outcome: 'refused', message: 'This order is In Approval, so it is locked until its approval decides it. No contract was drafted.' },
     },
     {
       id: 'refuse_has_contract', type: 'end', label: 'Order Already Has a Contract',

@@ -156,6 +156,12 @@ export const commerce: Record<string, ObjectTranslationData> = {
         confirmText: '取消此订单？已取消的订单是最终状态：无法重新打开，其订单行也不能再更改。它的回款计划随之裁减：没有收到回款的节点会被删除，已收到部分回款的节点降为已回款金额。',
         successMessage: '订单 {{ record.name }} 已取消。',
       },
+      // Confirm Order on an order with no contract: submits it for approval (hotcrm#3090).
+      submit_sales_order_approval: {
+        label: '确认订单',
+        confirmText: '这张订单没有合同，需要审批后才能确认。现在提交审批？由销售经理审批，金额最大的订单还需销售总监审批。等待审批期间订单行和金额被锁定；审批通过后订单即确认。',
+        successMessage: '订单 {{ record.name }} 已提交审批，审批通过后即确认。',
+      },
       back_to_draft_sales_order: {
         label: '退回草稿',
         confirmText: '把此订单退回草稿？之后可以重新修改它的订单行和金额，它的回款计划保持不变。在重新确认之前，这张订单不计入客户的「未回款」和「未开票」，也不计入框架协议的「订单金额」。',
@@ -164,7 +170,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
     },
     _validations: {
       shipped_after_order: { message: '发货日期不能早于下单日期' },
-      sales_order_status_progression: { message: '不允许这样更改状态。订单按 草稿 → 已确认 → 已完成 推进；已确认可以退回草稿，草稿或已确认的订单可以取消。已完成和已取消是最终状态。' },
+      sales_order_status_progression: { message: '不允许这样更改状态。订单按 草稿 → 已确认 → 已完成 推进，需要审批的订单先经过审批中；审批中和已确认可以退回草稿，草稿或已确认的订单可以取消。已完成和已取消是最终状态。' },
       contract_same_account: { message: '关联合同必须属于本订单的所属客户。' },
       contract_same_account_check: { message: '这份合同属于另一个客户。订单只能关联其所属客户的合同：请选择该客户的合同，或清空关联合同。' },
       framework_quota_exceeded: { message: '这张订单使框架协议超出合同金额。' },
@@ -197,7 +203,9 @@ export const commerce: Record<string, ObjectTranslationData> = {
       billing_address: { label: '账单地址' },
       shipping_address: { label: '收货地址' },
       external_ref: { label: '外部编号', help: '这张订单在其他系统中的编号。导入编号相同的行会更新这张订单。' },
-      status: { label: '状态', options: { draft: '草稿', confirmed: '已确认', completed: '已完成', cancelled: '已取消' } },
+      status: { label: '状态', options: { draft: '草稿', in_approval: '审批中', confirmed: '已确认', completed: '已完成', cancelled: '已取消' } },
+      submitted_by: { label: '提交人' },
+      approved_amount: { label: '已批准金额', help: '这张订单最近一次审批批准的总金额。退回草稿后，只要总金额不高于它，订单无需审批即可再次确认。' },
       fulfillment_status: { label: '发货状态', options: { not_shipped: '未发货', partially_shipped: '部分发货', shipped: '已发货' } },
     },
     _views: {

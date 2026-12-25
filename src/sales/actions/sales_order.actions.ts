@@ -16,7 +16,9 @@ import { P } from '@objectstack/spec';
  * framework contract already names that one, and a drafted order names its
  * draft — never on a cancelled order, whose sale is off (hotcrm#2756), and
  * only to a person who may edit orders, since the draft is named on the
- * order. Draft, Confirmed and Completed orders are all offered it. The flow
+ * order. Draft, Confirmed and Completed orders are all offered it; an order
+ * In Approval is not (hotcrm#3090): its approval holds it locked, so the
+ * draft could not be named on it. The flow
  * re-judges the contract and the status, so a REST trigger past the button is
  * refused the same way. The predicate is total: a page's first render holds
  * no status, which offers nothing.
@@ -36,7 +38,7 @@ export const DraftContractAction: Action = {
   type: 'flow',
   target: 'sales_order_draft_contract',
   locations: ['record_page'],
-  visible: P`has(record.status) && record.status != "cancelled"
+  visible: P`has(record.status) && record.status != "cancelled" && record.status != "in_approval"
     && (!has(record.crm_contract) || record.crm_contract == null || record.crm_contract == "") && current_user.can("crm_sales_order", "edit")`,
   refreshAfter: true,
 };
@@ -52,6 +54,7 @@ export const DraftContractAction: Action = {
  * | action          | from               | to        |
  * |-----------------|--------------------|-----------|
  * | Confirm Order   | Draft              | Confirmed |
+ * | Confirm Order   | Draft, no contract | In Approval (hotcrm#3090) |
  * | Complete Order  | Confirmed          | Completed |
  * | Cancel Order    | Draft, Confirmed   | Cancelled |
  * | Back to Draft   | Confirmed          | Draft     |
@@ -108,6 +111,22 @@ export const DraftContractAction: Action = {
  * shipped composition, where it is on.
  */
 
+/**
+ * Confirm Order comes in two, one drawn at a time (hotcrm#3090). An order
+ * with no contract is confirmed through its approval
+ * (`../flows/sales-order-approval.flow.ts`), so on it Confirm Order is
+ * `submit_sales_order_approval`, which moves it to In Approval; the approval
+ * confirms it. An order under a contract, and one whose Total Price is not
+ * higher than the amount its last approval approved, is confirmed directly
+ * by `confirm_sales_order`. `sales_order_approval_status` judges the same
+ * line for every door, so the API cannot confirm such an order either.
+ */
+const NO_CONTRACT = '(!has(record.crm_contract) || record.crm_contract == null || record.crm_contract == "")';
+const COVERED = `(has(record.approved_amount) && record.approved_amount != null
+    && (!has(record.total_price) || record.total_price == null || record.total_price <= record.approved_amount))`;
+const EDITOR = 'current_user.can("crm_sales_order", "edit")';
+const DRAFT = 'has(record.status) && record.status == "draft"';
+
 export const ConfirmSalesOrderAction: Action = {
   name: 'confirm_sales_order',
   label: 'Confirm Order',
@@ -117,9 +136,25 @@ export const ConfirmSalesOrderAction: Action = {
   patch: { status: 'confirmed' },
   locations: ['record'],
   variant: 'primary',
-  visible: P`has(record.status) && record.status == "draft" && current_user.can("crm_sales_order", "edit")`,
+  // Built from parts, so spelled as the expression object `P` compiles to.
+  visible: { dialect: 'cel', source: `${DRAFT} && (!${NO_CONTRACT} || ${COVERED}) && ${EDITOR}` },
   confirmText: 'Confirm this order? Its lines and its amount are then locked: to change them, click Back to Draft.',
   successMessage: 'Order {{ record.name }} confirmed. Next, finance invoices it in your billing system, and its plan, invoices and payments show on the Payment Plans, Invoices and Payments tabs; click Complete Order once it is delivered.',
+  refreshAfter: true,
+};
+
+export const SubmitSalesOrderApprovalAction: Action = {
+  name: 'submit_sales_order_approval',
+  label: 'Confirm Order',
+  objectName: 'crm_sales_order',
+  icon: 'check-circle',
+  operation: 'update',
+  patch: { status: 'in_approval' },
+  locations: ['record'],
+  variant: 'primary',
+  visible: { dialect: 'cel', source: `${DRAFT} && ${NO_CONTRACT} && !${COVERED} && ${EDITOR}` },
+  confirmText: 'This order has no contract, so it is confirmed through approval. Submit it? A sales manager approves it, and a sales director too for the largest orders. Its lines and its amount are locked while it waits; once approved, it is confirmed.',
+  successMessage: 'Order {{ record.name }} submitted for approval. It is confirmed once approved.',
   refreshAfter: true,
 };
 

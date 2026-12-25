@@ -102,6 +102,20 @@ export const CrmFlowStepTranslations: TranslationBundle = {
           end: { label: '结束' },
         },
       },
+      sales_order_approval: {
+        nodes: {
+          start: { label: '开始（订单已提交审批）' },
+          get_order: { label: '读取订单' },
+          get_submitter_seat: { label: '提交人是销售经理吗？' },
+          check_submitter: { label: '由销售经理提交？' },
+          get_level1_decision: { label: '第一级由谁批准' },
+          get_level1_director_seat: { label: '该审批人是销售总监吗？' },
+          check_director: { label: '需要销售总监审批？' },
+          mark_confirmed: { label: '标记为已确认' },
+          back_to_draft: { label: '退回草稿（已驳回或已撤回）' },
+          end: { label: '结束' },
+        },
+      },
       contract_approval: {
         nodes: {
           start: { label: '开始（合同已提交审批）' },
@@ -256,6 +270,7 @@ export const CrmFlowStepTranslations: TranslationBundle = {
           start: { label: '开始' },
           refuse_missing: { label: '找不到订单' },
           refuse_cancelled: { label: '订单已取消' },
+          refuse_in_approval: { label: '订单审批中' },
           refuse_has_contract: { label: '订单已关联合同' },
           refuse_no_contact: { label: '订单没有联系人' },
           read_account: { label: '读取客户审批状态' },
@@ -367,6 +382,20 @@ export const CrmFlowStepTranslations: TranslationBundle = {
       schedule_followup: {
         nodes: {
           start: { label: '開始' },
+          end: { label: '終了' },
+        },
+      },
+      sales_order_approval: {
+        nodes: {
+          start: { label: '開始（注文の承認申請）' },
+          get_order: { label: '注文を取得' },
+          get_submitter_seat: { label: '申請者は営業マネージャーか？' },
+          check_submitter: { label: '営業マネージャーが申請？' },
+          get_level1_decision: { label: '第1段階の承認者' },
+          get_level1_director_seat: { label: 'その承認者は営業ディレクターか？' },
+          check_director: { label: '営業ディレクターの承認が必要？' },
+          mark_confirmed: { label: '確定にする' },
+          back_to_draft: { label: '下書きに戻す（却下または取り下げ）' },
           end: { label: '終了' },
         },
       },
@@ -524,6 +553,7 @@ export const CrmFlowStepTranslations: TranslationBundle = {
           start: { label: '開始' },
           refuse_missing: { label: '注文が見つからない' },
           refuse_cancelled: { label: '注文はキャンセル済み' },
+          refuse_in_approval: { label: '注文は承認中' },
           refuse_has_contract: { label: '注文には既に契約がある' },
           refuse_no_contact: { label: '注文に取引先責任者がない' },
           read_account: { label: '取引先の承認ステータスを読み取る' },
@@ -635,6 +665,20 @@ export const CrmFlowStepTranslations: TranslationBundle = {
       schedule_followup: {
         nodes: {
           start: { label: 'Inicio' },
+          end: { label: 'Fin' },
+        },
+      },
+      sales_order_approval: {
+        nodes: {
+          start: { label: 'Inicio (pedido enviado a aprobación)' },
+          get_order: { label: 'Obtener pedido' },
+          get_submitter_seat: { label: '¿El remitente es gerente de ventas?' },
+          check_submitter: { label: '¿Lo envió un gerente de ventas?' },
+          get_level1_decision: { label: 'Quién aprobó el nivel 1' },
+          get_level1_director_seat: { label: '¿Ese aprobador es director de ventas?' },
+          check_director: { label: '¿Hace falta el director de ventas?' },
+          mark_confirmed: { label: 'Marcar confirmado' },
+          back_to_draft: { label: 'Volver a borrador (rechazado o retirado)' },
           end: { label: 'Fin' },
         },
       },
@@ -792,6 +836,7 @@ export const CrmFlowStepTranslations: TranslationBundle = {
           start: { label: 'Inicio' },
           refuse_missing: { label: 'Pedido no encontrado' },
           refuse_cancelled: { label: 'El pedido está cancelado' },
+          refuse_in_approval: { label: 'El pedido está en aprobación' },
           refuse_has_contract: { label: 'El pedido ya tiene contrato' },
           refuse_no_contact: { label: 'El pedido no tiene contacto' },
           read_account: { label: 'Leer la aprobación de la cuenta' },

@@ -43,4 +43,6 @@ export {
 export {
   DraftContractAction, ConfirmSalesOrderAction, CompleteSalesOrderAction, CancelSalesOrderAction,
   BackToDraftSalesOrderAction,
+  // Confirm Order on an order with no contract: submits it for approval (hotcrm#3090).
+  SubmitSalesOrderApprovalAction,
 } from './sales_order.actions';

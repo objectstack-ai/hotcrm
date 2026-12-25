@@ -95,8 +95,9 @@ export const SalesOrder = ObjectSchema.create({
   color: 'green',
   // The record header draws one button (#2720 item 3): the step the order's
   // status moves on by. Each is offered on its own status only, so the header
-  // shows one of them at a time; every other action is in ⋯.
-  actionLayout: { record: { pinned: ['confirm_sales_order', 'complete_sales_order'] } },
+  // shows one of them at a time; every other action is in ⋯. Confirm Order
+  // is one of two actions by whether the order needs approval (hotcrm#3090).
+  actionLayout: { record: { pinned: ['confirm_sales_order', 'submit_sales_order_approval', 'complete_sales_order'] } },
   description: 'What a customer ordered, its lines and totals, and how far it has shipped',
 
   // ADR-0090 D1/D7: OWD is an authored decision. Master-detail child of
@@ -188,6 +189,9 @@ export const SalesOrder = ObjectSchema.create({
       // and Cancelled as its unsuccessful one (#2366 row 10).
       options: [
         { label: 'Draft', value: 'draft', color: '#999999', default: true, kind: 'open' },
+        // Waiting for its approval (hotcrm#3090): an order with no contract
+        // is confirmed by `sales_order_approval`, not by a person.
+        { label: 'In Approval', value: 'in_approval', color: '#F59E0B', kind: 'open' },
         { label: 'Confirmed', value: 'confirmed', color: '#4169E1', kind: 'open' },
         { label: 'Completed', value: 'completed', color: '#00AA00', kind: 'won' },
         { label: 'Cancelled', value: 'cancelled', color: '#666666', kind: 'lost' },
@@ -197,7 +201,8 @@ export const SalesOrder = ObjectSchema.create({
       trackHistory: true,
       // A person moves the order only through its actions (hotcrm#2716):
       // Confirm, Complete, Cancel Order and Back to Draft
-      // (`../actions/sales_order.actions.ts`). `uiReadonly` keeps Status off
+      // (`../actions/sales_order.actions.ts`); an order with no contract is
+      // confirmed by its approval (`sales_order_approval_status`, hotcrm#3090). `uiReadonly` keeps Status off
       // every console editing surface — the form, the record path, the
       // highlight chip, grid inline edit and the Order Board drag — while the
       // actions, the API and an import still write it, judged by
@@ -207,6 +212,27 @@ export const SalesOrder = ObjectSchema.create({
       // (without one a console create fails), and it names the Draft option.
       defaultValue: 'draft',
       uiReadonly: true,
+    }),
+
+    // Who submitted the order for approval (hotcrm#3090), stamped on the
+    // save that submits it. Level 1 is their direct manager when they hold
+    // the Sales Manager position themselves, and nobody approves their own
+    // order. Kept after the decision.
+    submitted_by: Field.lookup('sys_user', {
+      label: 'Submitted By',
+      group: 'basic',
+      readonly: true,
+    }),
+
+    // The Total Price the order's last approval approved (hotcrm#3090),
+    // written by `sales_order_approval` when it confirms the order. An order
+    // sent back to Draft and changed confirms directly while its Total Price
+    // is not higher than this; higher, it is approved again.
+    approved_amount: Field.currency({
+      label: 'Approved Amount',
+      group: 'pricing',
+      readonly: true,
+      description: 'The Total Price the order\'s last approval approved. Back in Draft, the order is confirmed again without approval while its Total Price is not higher.',
     }),
 
     order_date: Field.date({
@@ -484,14 +510,18 @@ export const SalesOrder = ObjectSchema.create({
       type: 'state_machine',
       severity: 'error',
       message:
-        'This status change is not allowed. An order moves Draft → Confirmed → Completed; Confirmed can go back to Draft, and Draft or Confirmed can be Cancelled. Completed and Cancelled are final.',
+        'This status change is not allowed. An order moves Draft → Confirmed → Completed, through In Approval when it needs approval; In Approval and Confirmed can go back to Draft, and Draft or Confirmed can be Cancelled. Completed and Cancelled are final.',
       field: 'status',
-      // Protocol 19 asks for an entry contract (`state-machine-no-initial-states`). Every state is listed: a
-      // record (an import or an integration included) may still be created in any of them, as on 18.6.
-      // Narrowing this to the first state is a product decision of its own, not part of the upgrade.
+      // Protocol 19 asks for an entry contract (`state-machine-no-initial-states`). In Approval is not
+      // one: an order is never created with an approval behind it (hotcrm#3090). The other states stay,
+      // for a system write (the seed, a system-identity import); a PERSON's create is a Draft
+      // (`sales_order_approval_status`, `sales_order.hook.ts`).
       initialStates: ['draft', 'confirmed', 'completed', 'cancelled'],
       transitions: {
-        draft: ['confirmed', 'cancelled'],
+        // Draft → In Approval is the submission; In Approval → Confirmed and
+        // → Draft are the approval's own writes (`sales_order_approval`).
+        draft: ['in_approval', 'confirmed', 'cancelled'],
+        in_approval: ['confirmed', 'draft'],
         confirmed: ['draft', 'completed', 'cancelled'],
         completed: [],
         cancelled: [],

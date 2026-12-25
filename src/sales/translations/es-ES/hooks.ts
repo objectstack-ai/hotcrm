@@ -287,6 +287,9 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           cancelled: {
             message: 'El pedido {{order}} está Cancelado, así que ya no se pueden añadir, cambiar ni quitar sus líneas.',
           },
+          in_approval: {
+            message: 'El pedido {{order}} está En aprobación, así que ya no se pueden añadir, cambiar ni quitar sus líneas. Retire su aprobación para cambiarlas.',
+          },
           amount_confirmed: {
             message: 'El pedido {{order}} está Confirmado, así que su importe ya no se puede cambiar. Pulse antes «Volver a Borrador».',
           },
@@ -296,11 +299,17 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           amount_cancelled: {
             message: 'El pedido {{order}} está Cancelado, así que su importe ya no se puede cambiar.',
           },
+          amount_in_approval: {
+            message: 'El pedido {{order}} está En aprobación, así que su importe ya no se puede cambiar. Retire primero su aprobación.',
+          },
           delete_confirmed: {
             message: 'El pedido {{order}} está Confirmado, así que no se puede eliminar. Pulse antes «Volver a Borrador» o «Cancelar pedido».',
           },
           delete_completed: {
             message: 'El pedido {{order}} está Completado, así que no se puede eliminar: un pedido completado se conserva en el registro.',
+          },
+          delete_in_approval: {
+            message: 'El pedido {{order}} está En aprobación, así que no se puede eliminar. Retire primero su aprobación.',
           },
         },
       },
@@ -335,6 +344,22 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           cancelled: {
             message: 'El pedido {{order}} está Cancelado, así que ya no se pueden añadir, cambiar ni quitar sus líneas.',
           },
+          in_approval: {
+            message: 'El pedido {{order}} está En aprobación, así que ya no se pueden añadir, cambiar ni quitar sus líneas. Retire su aprobación para cambiarlas.',
+          },
+        },
+      },
+    },
+  },
+  // An order with no contract is confirmed through its approval (hotcrm#3090).
+  sales_order_approval_status: {
+    refusals: {
+      FORBIDDEN: {
+        message: 'El pedido {{order}} no tiene contrato, así que se confirma mediante aprobación: pulse «Confirmar pedido» para enviarlo.',
+        reasons: {
+          insert: { message: 'Un pedido nuevo empieza como Borrador. Confírmelo cuando esté listo.' },
+          in_approval: { message: 'El pedido {{order}} está En aprobación: su aprobación lo confirma o lo devuelve a Borrador. Para cambiarlo ahora, retire su aprobación.' },
+          contract: { message: 'El pedido {{order}} está bajo un contrato, así que no se envía a aprobación: pulse «Confirmar pedido».' },
         },
       },
     },
