@@ -59,8 +59,8 @@ export const OpportunityLineItem = ObjectSchema.create({
   // refusal. A host with no `stage`, such as the product page, keeps New.
   // Pinned beside the lock in `test/opportunity-line-freeze.test.ts`.
   //
-  // ⛔ No `edit` / `delete` twin: a row affordance evaluates against the LINE,
-  // which carries no stage, so the predicate would hide nothing.
+  // `edit` and `delete` read the line itself, so hiding those two on a closed
+  // deal needs the deal's stage on the line.
   userActions: {
     create: {
       visibleWhen: P`!(has(record.stage) && (record.stage == "closed_won" || record.stage == "closed_lost"))`,
