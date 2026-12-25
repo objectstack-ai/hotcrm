@@ -89,7 +89,9 @@ records it here afterwards.
   request's lines ask for at that rate, less what its registered invoices
   already carry. Finance adjusts the lines to what was issued; an empty Tax is
   worked out from the amount and the rate, and the invoice's Amount and Tax
-  are the lines' sums.
+  are the lines' sums. A worked-out Tax is worked out again when the line's
+  amount or rate changes; a Tax typed by hand is kept, and the save warns you
+  to check it. A Tax typed in the same save wins.
 - **One invoice at most what is left.** An invoice registered against a
   request, or a line of it, may not take it above the request's **Not Yet
   Registered**; the message names that amount. Several invoices may be

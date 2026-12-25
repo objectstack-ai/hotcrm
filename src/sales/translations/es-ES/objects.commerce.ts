@@ -57,7 +57,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       status_change_reason: { label: 'Motivo del cambio de estado', help: 'Por qué un administrador fijó el estado a mano por última vez. Lo escribe Fijar estado.' },
       start_date: { label: 'Fecha de Inicio' },
       end_date: { label: 'Fecha de Fin' },
-      contract_value: { label: 'Valor del Contrato' },
+      contract_value: { label: 'Valor del Contrato', help: 'En un Acuerdo Marco, el tope de los pedidos que cubre; 0 significa sin tope. Cuando se acuerde un total, fíjelo con Cambiar.' },
       billing_frequency: {
         label: 'Frecuencia de Facturación',
         options: { monthly: 'Mensual', quarterly: 'Trimestral', annually: 'Anual', one_time: 'Pago Único' },
@@ -89,7 +89,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       // The contract's form, an order contract's amount and Change (#2804).
       contract_form: {
         label: 'Forma del Contrato',
-        help: 'Contrato de Pedido: redactado desde un pedido, su valor es el importe del pedido. Acuerdo Marco: un acuerdo puede cubrir varios pedidos, para colaboraciones a largo plazo, entregas por lotes o pedidos por fases; su valor, escrito a mano, es el tope, y un pedido que lo supere se guarda con un aviso. Otro: sin importe, como un NDA.',
+        help: 'Contrato de Pedido: redactado desde un pedido, su valor es el importe del pedido. Acuerdo Marco: un acuerdo puede cubrir varios pedidos, para colaboraciones a largo plazo, entregas por lotes o pedidos por fases; su valor, escrito a mano, es el tope, y un pedido que lo supere se guarda con un aviso; un valor de 0 significa sin tope, y cuando se acuerde un total se fija con Cambiar. Otro: sin importe, como un NDA.',
         options: { order: 'Contrato de Pedido', framework: 'Acuerdo Marco', other: 'Otro' },
       },
       crm_sales_order: { label: 'Pedido de Origen', help: 'El pedido desde el que se redactó este contrato.' },
@@ -97,7 +97,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       linked_order_amount: { label: 'Importe de Pedidos Vinculados', help: 'El total de los pedidos no cancelados de este contrato, impuestos incluidos. Un contrato de pedido lo sigue mientras es un borrador.' },
       order_amount_shown: { label: 'Importe del Pedido', help: 'En un contrato de pedido, el importe de su pedido. En un acuerdo marco, el total de sus pedidos confirmados y completados; los pedidos en borrador y cancelados no cuentan. Impuestos incluidos.' },
       order_amount_differs: { label: 'Difiere del Importe del Pedido', help: 'El valor del contrato ya no es igual al importe del pedido. Cambiar, con Actualizar desde el Pedido, toma el importe del pedido.' },
-      remaining_quota: { label: 'Cupo Restante', help: 'El valor del contrato menos el Importe del Pedido (pedidos confirmados y completados). Es negativo cuando los pedidos superan el valor del contrato.' },
+      remaining_quota: { label: 'Cupo Restante', help: 'El valor del contrato menos el Importe del Pedido (pedidos confirmados y completados). Es negativo cuando los pedidos superan el valor del contrato. Vacío cuando el valor del contrato es 0, que significa sin tope (ilimitado).' },
       change_reason: { label: 'Motivo del Cambio', help: 'Por qué se cambió el contrato la última vez. Lo escribe Cambiar.' },
       change_amendment: { label: 'Enmienda Firmada', help: 'La enmienda que el cliente firmó para el último cambio. La escribe Cambiar.' },
       change_new_value: { label: 'Nuevo Valor del Contrato', help: 'Déjelo vacío para conservar el valor del contrato.' },
@@ -235,6 +235,9 @@ export const commerce: Record<string, ObjectTranslationData> = {
       discount: { label: 'Descuento (%)' },
       total_price: { label: 'Total', help: 'Cantidad × precio de venta, menos el descuento de la línea. Se calcula al guardar la línea.' },
       line_number: { label: 'Nº de Línea' },
+    },
+    _views: {
+      all_sales_order_lines: { label: 'Todas las Líneas de Pedido' },
     },
     _sections: {
       basic: { label: 'Línea' },

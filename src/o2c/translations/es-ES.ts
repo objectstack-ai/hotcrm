@@ -838,6 +838,10 @@ export const esES: TranslationData = {
         },
         invoice_requests_to_approve: {
           label: 'Pendientes de mi aprobación',
+          emptyState: {
+            title: 'Nada pendiente de su aprobación aquí',
+            message: 'Algunas aprobaciones solo aparecen en su Bandeja de Entrada, en Mi Trabajo. Consúltela también.',
+          },
         },
         invoice_requests_to_invoice: {
           label: 'Por facturar',
@@ -1008,6 +1012,9 @@ export const esES: TranslationData = {
       label: 'Línea de factura',
       pluralLabel: 'Líneas de factura',
       description: 'El importe y el impuesto que una factura lleva a un tipo impositivo',
+      _validations: {
+        tax_differs_from_computed: { message: 'Se guardó. El importe o el tipo de impuesto cambió y el Impuesto se mantuvo, porque se escribió a mano. Compruebe que el Impuesto sigue siendo el de la factura.' },
+      },
       fields: {
         crm_invoice: {
           label: 'Factura',
@@ -1022,7 +1029,7 @@ export const esES: TranslationData = {
         },
         tax: {
           label: 'Impuesto',
-          help: 'El impuesto impreso en la factura a este tipo. Si se deja vacío, es Importe ÷ (1 + tipo) × tipo, redondeado al céntimo.',
+          help: 'El impuesto impreso en la factura a este tipo. Si se deja vacío, es Importe ÷ (1 + tipo) × tipo, redondeado al céntimo, y se recalcula cuando cambian el importe o el tipo, salvo que se haya escrito a mano.',
         },
       },
       _sections: {
@@ -1171,6 +1178,21 @@ export const esES: TranslationData = {
         order_count: {
           label: 'Pedidos',
         },
+        // What the contract adds to its account's figures (hotcrm#3138).
+        received_off_order: {
+          label: 'Cobrado sin pedido',
+        },
+        invoiced_off_order: {
+          label: 'Facturado sin pedido',
+        },
+        account_unpaid: {
+          label: 'Pendiente de cobro para la cuenta',
+          help: 'Lo que el contrato suma al Pendiente de cobro de su cuenta: sin pedido, su propio Pendiente de cobro; con pedidos, 0 menos lo cobrado sin nombrar pedido.',
+        },
+        account_uninvoiced: {
+          label: 'Pendiente de facturar para la cuenta',
+          help: 'Lo que el contrato suma al Pendiente de facturar de su cuenta: sin pedido, su propio Pendiente de facturar; con pedidos, 0 menos sus facturas emitidas que no nombran pedido.',
+        },
       },
     },
     crm_account: {
@@ -1185,11 +1207,11 @@ export const esES: TranslationData = {
         },
         unpaid_amount: {
           label: 'Pendiente de cobro',
-          help: 'Lo que los pedidos confirmados y completados de la cuenta, y sus contratos firmados sin pedido, aún tienen por cobrar: el importe de cada uno menos lo cobrado, sumado. Un negocio cobrado por encima de su importe cuenta por debajo de 0 y compensa a los demás; si el total queda por debajo de 0, Cobrado en exceso muestra cuánto.',
+          help: 'Lo que los pedidos confirmados y completados de la cuenta, y sus contratos firmados sin pedido, aún tienen por cobrar: el importe de cada uno menos lo cobrado, sumado, menos lo cobrado sin nombrar pedido en un contrato con pedidos. Un negocio cobrado por encima de su importe cuenta por debajo de 0 y compensa a los demás; si el total queda por debajo de 0, Cobrado en exceso muestra cuánto.',
         },
         uninvoiced_amount: {
           label: 'Pendiente de facturar',
-          help: 'Lo que los pedidos confirmados y completados de la cuenta, y sus contratos firmados sin pedido, aún tienen por facturar: el importe de cada uno menos sus facturas emitidas, sumado. Un negocio facturado por encima de su importe cuenta por debajo de 0 y compensa a los demás; si el total queda por debajo de 0, Facturado en exceso muestra cuánto.',
+          help: 'Lo que los pedidos confirmados y completados de la cuenta, y sus contratos firmados sin pedido, aún tienen por facturar: el importe de cada uno menos sus facturas emitidas, sumado, menos las facturas emitidas sin pedido de un contrato con pedidos. Un negocio facturado por encima de su importe cuenta por debajo de 0 y compensa a los demás; si el total queda por debajo de 0, Facturado en exceso muestra cuánto.',
         },
         over_received_amount: {
           label: 'Cobrado en exceso',

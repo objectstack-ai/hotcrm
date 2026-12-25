@@ -123,7 +123,7 @@ records it; nothing sets it for you.
 
 ## Planned This Month and Overdue Payment Plans
 
-**Follow-up → Planned This Month** in the **Order to Cash** app, also a tab of
+**Follow-up → Planned This Month** in the **Order to Cash** app, also a view of
 **Collection Plan → Payment Plans** in **Sales**, lists the
 milestones whose **Planned Date** falls in the current calendar month. It
 changes on the first of each month.
@@ -169,7 +169,10 @@ has signed, each deal once:
 - every **Activated** or **Expired** contract that has no order.
 
 A contract with orders counts through its orders, not its value, so a
-framework agreement's ceiling is never owed. Draft and cancelled orders, and
+framework agreement's ceiling is never owed. A payment, or an issued invoice,
+that names such a contract and no order sits on none of its orders, so the
+account subtracts it through the contract instead: each is subtracted once,
+and naming its order later moves it there without counting it twice. Draft and cancelled orders, and
 contracts not yet signed, count nothing. A deal paid or invoiced above its
 amount counts below zero and offsets what the others still owe; when the
 account's total is below zero, **Over-received** or **Over-invoiced** shows

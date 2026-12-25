@@ -53,7 +53,8 @@ as its Approved Budget.
 - **A travel request on a project** goes to the Project Manager when it is
   submitted, and to nobody after: one step, whatever the amount. A request
   with no project goes to the traveler's own manager. The project page lists
-  the project's travel requests under **Related**; they add nothing to its
+  the project's travel requests in its **Travel Requests** tab, under **More**
+  when the tabs do not all fit; they add nothing to its
   cost, which arrives with the expenses.
 - **Nobody approves their own.** A Project Manager's own timesheet, expense
   report or travel request goes to an administrator. Their own timesheet is
@@ -96,7 +97,7 @@ the account already has carry on as usual. The message names no account.
 
 Nobody types the **Approved Budget**: it is the total of the project's
 **baseline**, the budget version approved last. Plan a change as a new
-version, from the project's **Related** tab or **Budgets** under
+version, from the project's **Project Budgets** tab or **Budgets** under
 **Projects**: only one version is open at a time,
 its lines lock once it is sent, and when it is approved it becomes the
 baseline and the one before it is **Superseded**. A raise moves **Budget

@@ -67,7 +67,14 @@ export const RequestInvoiceAction: Action = {
   description: "Create a draft invoice request for this step's planned amount, with its account, order and contract, at the tax rate you enter.",
   submitText: 'Request Invoice',
   params: [
-    { name: 'taxRate', field: 'tax_rate', objectOverride: 'crm_invoice_request_line', label: 'Tax Rate %', required: true, helpText: 'The VAT rate of the invoice line, for example 13, 9, 6 or 3. You can change it on the request.' },
+    // The dialog's own number, as on Copy from Order Lines
+    // (`invoice_request.actions.ts`), never a field borrowed from
+    // `crm_invoice_request_line` (hotcrm#3136). The line's Tax Rate is a
+    // percent field, which the dialog took as a fraction (13 sent as 0.13),
+    // and an app that does not load the line, the Sales app, could not draw
+    // a borrowed field at all. The person types 13 for 13%; the flow's
+    // `judge_rate` holds it to 0 to 100.
+    { name: 'taxRate', label: 'Tax Rate %', type: 'number', required: true, helpText: 'The VAT rate of the invoice line, for example 13, 9, 6 or 3. You can change it on the request.' },
   ],
   locations: ['record_page'],
   visible: P`current_user.can("crm_invoice_request", "create")`,

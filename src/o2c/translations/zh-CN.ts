@@ -838,6 +838,10 @@ export const zhCN: TranslationData = {
         },
         invoice_requests_to_approve: {
           label: '待我审批的开票申请',
+          emptyState: {
+            title: '这里没有待你审批的内容',
+            message: '有些审批只出现在「我的工作」下的「待我审批」里，也请到那里查看。',
+          },
         },
         invoice_requests_to_invoice: {
           label: '待开票',
@@ -1008,6 +1012,9 @@ export const zhCN: TranslationData = {
       label: '发票明细',
       pluralLabel: '发票明细',
       description: '一张发票在某一税率下的金额和税额',
+      _validations: {
+        tax_differs_from_computed: { message: '已保存。金额或税率已变动，税额是手工填写的，因此保留未改。请核对税额是否仍与发票上的一致。' },
+      },
       fields: {
         crm_invoice: {
           label: '发票',
@@ -1022,7 +1029,7 @@ export const zhCN: TranslationData = {
         },
         tax: {
           label: '税额',
-          help: '发票上该税率的税额。留空时按 金额 ÷ (1 + 税率) × 税率 计算，四舍五入到分。',
+          help: '发票上该税率的税额。留空时按 金额 ÷ (1 + 税率) × 税率 计算，四舍五入到分；之后金额或税率变动时随之重算，手工填写的税额除外。',
         },
       },
       _sections: {
@@ -1171,6 +1178,21 @@ export const zhCN: TranslationData = {
         order_count: {
           label: '订单数',
         },
+        // What the contract adds to its account's figures (hotcrm#3138).
+        received_off_order: {
+          label: '未关联订单的回款',
+        },
+        invoiced_off_order: {
+          label: '未关联订单的开票',
+        },
+        account_unpaid: {
+          label: '计入客户的未回款',
+          help: '合同计入客户「未回款」的部分：没有订单时为合同自己的未回款；有订单时为 0 减去未关联订单的回款。',
+        },
+        account_uninvoiced: {
+          label: '计入客户的未开票',
+          help: '合同计入客户「未开票」的部分：没有订单时为合同自己的未开票；有订单时为 0 减去未关联订单的已开具发票。',
+        },
       },
     },
     crm_account: {
@@ -1185,11 +1207,11 @@ export const zhCN: TranslationData = {
         },
         unpaid_amount: {
           label: '未回款',
-          help: '客户已确认和已完成的订单，以及没有订单的已签合同，各自还未收回的金额（各自金额减已回款）之和。多收的单子按负数计入，抵减其他单子；合计低于 0 时，「多收」显示多收了多少。',
+          help: '客户已确认和已完成的订单，以及没有订单的已签合同，各自还未收回的金额（各自金额减已回款）之和，再减去有订单的合同上未关联订单的回款。多收的单子按负数计入，抵减其他单子；合计低于 0 时，「多收」显示多收了多少。',
         },
         uninvoiced_amount: {
           label: '未开票',
-          help: '客户已确认和已完成的订单，以及没有订单的已签合同，各自还未开票的金额（各自金额减已开具发票）之和。多开的单子按负数计入，抵减其他单子；合计低于 0 时，「多开」显示多开了多少。',
+          help: '客户已确认和已完成的订单，以及没有订单的已签合同，各自还未开票的金额（各自金额减已开具发票）之和，再减去有订单的合同上未关联订单的已开具发票。多开的单子按负数计入，抵减其他单子；合计低于 0 时，「多开」显示多开了多少。',
         },
         over_received_amount: {
           label: '多收',
