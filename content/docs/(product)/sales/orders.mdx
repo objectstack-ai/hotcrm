@@ -70,15 +70,36 @@ To keep the old behaviour, switch **Accepted Quote Drafts a Contract** on. Every
 | Status | What it means |
 | --- | --- |
 | ⚪ **Draft** | Being put together *(default for new orders)* |
+| 🟠 **In Approval** | An order with no contract, submitted and locked while it waits for its approval (see *Order approval* below) |
 | 🔵 **Confirmed** | Agreed with the customer; its lines and amount are locked |
 | 🟢 **Completed** | Delivered and done |
 | ⚫ **Cancelled** | Will not go ahead |
 
-An order moves **Draft → Confirmed → Completed**. **Confirmed** can go back to **Draft**, and **Draft** or **Confirmed** can be **Cancelled**. **Completed** and **Cancelled** are final; any other status change is refused, with a message that names the allowed moves.
+An order moves **Draft → Confirmed → Completed**, through **In Approval** when it has no contract. **In Approval** goes back to **Draft** when its approval is rejected or recalled, **Confirmed** can go back to **Draft**, and **Draft** or **Confirmed** can be **Cancelled**. **Completed** and **Cancelled** are final; any other status change is refused, with a message that names the allowed moves.
 
 Move an order from its page, or from the row menu of the Orders list: **Confirm Order** on a *Draft* order and **Complete Order** on a *Confirmed* one are the page's button, and **Cancel Order**, on either, and **Back to Draft**, on a *Confirmed* one, are in its **⋯** menu. Only the moves the order can make from its status are offered. Each button asks first and says what the move does: confirming locks the lines and the amount, and completing or cancelling is final. Once an order is confirmed, its message names the next step: finance invoices the order in your billing system, since HotCRM issues no invoices ([Boundary with Finance Software](/docs/sales/billing-handoff)), and the order's **Payment Plans**, **Invoices** and **Payments** tabs show its plan and what finance records against it; when it is delivered, click **Complete Order**. Back to Draft unlocks the lines and the amount and keeps the payment plan as it is; until the order is confirmed again it is not counted in the account's **Unpaid** and **Uninvoiced** or in a framework agreement's Order Amount. Cancelling also trims the order's payment plan: steps with nothing received are deleted, and a partly received step is lowered to what was received ([Order to Cash](/docs/order-to-cash/collection-plan#cancelled-order)). A move that is no longer allowed by the time you click (someone cancelled the order a moment ago) is refused with that message, and nothing changes.
 
 These buttons are the only way to change an order's status in the app. **Status** is read-only on the order's form, on its page, in the Orders list and on the **Order Board**, where a card cannot be dragged to another status column. Imports and integrations through the API can still set it, held to the same arrows.
+
+## Order approval [#order-approval]
+
+**An order with no contract is confirmed through approval.** On an order that names neither an order contract nor a framework agreement, **Confirm Order** asks first and then submits the order: it is *In Approval*, and the **Order Approval** flow confirms it. An order under a contract or a framework agreement is confirmed directly, as before.
+
+**Who approves.** An order goes through one or two levels:
+
+1. **A Sales Manager.** Anyone holding the *Sales Manager* position may approve; the first to decide decides. When a Sales Manager submits, their own manager (the **Manager** on their user) approves instead. A Sales Manager with no manager goes to another Sales Manager, and with no other one to an administrator.
+2. **A Sales Director**, added when the order's **Total Price** is over **500,000** (exactly 500,000 stays at the first level). When the person who approved the first level is a Sales Director, this level is skipped: the same person never approves twice in a row.
+
+Nobody approves their own order: the submitter is left off every level. A position with nobody in it, or only the submitter, goes to an administrator. The Inbox shows the order's Total Price beside each order approval.
+
+- **Approved**, the order is *Confirmed*, as Confirm Order confirmed it before: its payment plan's first step is created and it counts in the account's **Unpaid** and **Uninvoiced**. The amount approved is kept as the order's **Approved Amount**.
+- **Rejected** at either level, or **recalled** by the person who submitted it (from the approval strip on the order or from the Inbox), it goes back to *Draft*.
+- **While it is *In Approval*** the order is locked: its lines, its amount and its status cannot be changed by hand and it cannot be deleted. It has no payment plan and is not counted in **Unpaid** or **Uninvoiced**. **Draft Contract** is not offered on it.
+- **Changing an approved order.** Click **Back to Draft**, change it and click **Confirm Order**. While its **Total Price** is not higher than its **Approved Amount**, it is confirmed directly; higher, it is submitted and approved again.
+
+**Who is told.** When the order is submitted, each approver of the step gets a notice; when it is approved or rejected, the person who submitted it does, a rejection with the approver's comment. These are the platform's approval notices, one per event, in each person's language, and each opens the order's approval.
+
+**No way around it.** Nobody confirms an order with no contract without its approval, from the form or the REST API, administrators included (`403 FORBIDDEN`). A person creates an order only as a *Draft*, by hand or through the API. Imports and the system's own writes are not held by these rules.
 
 ## What an order record stores
 

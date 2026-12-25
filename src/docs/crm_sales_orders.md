@@ -134,7 +134,7 @@ An order moves through these statuses, and only along these arrows: any other
 status change is refused. **Completed** and **Cancelled** are final.
 
 Move an order with the buttons on its page: **Confirm Order** on a Draft
-order, **Complete Order** on a Confirmed one, **Cancel Order** on either, and
+order (on an order with no contract it submits the order for approval, below), **Complete Order** on a Confirmed one, **Cancel Order** on either, and
 **Back to Draft** on a Confirmed one. Only the moves the order can make are
 offered, and each button asks first. The buttons are the only way to change
 the status in the app: **Status** is read-only on the form, the page, the list
@@ -170,6 +170,48 @@ Order**, then delete it; a completed order stays on record. A
 Draft or Cancelled order is deleted with its lines and payment plan, as before.
 An order deleted together with its account, and the system's own deletes, are
 not held by this rule.
+
+## Orders with no contract are approved
+
+An order that names no contract (neither an order contract nor a framework
+agreement) is confirmed through approval. **Confirm Order** on it asks first,
+then submits it: the order is **In Approval**, and the approval confirms it.
+
+- **A Sales Manager approves.** Anyone holding the *Sales Manager* position;
+  the first to decide decides. When a Sales Manager submits, their own manager
+  approves instead; one with no manager goes to another Sales Manager.
+- **A Sales Director too, for the largest orders**, by the order's Total
+  Price: the line is the **Order Approval** flow's, below, and an order at
+  exactly the line stays with the manager. When the manager who approved is a
+  Sales Director, this level is skipped: nobody approves twice in a row.
+- **Nobody approves their own order**, and a position with nobody in it goes to
+  an administrator.
+- **Approved**, the order is **Confirmed**, exactly as Confirm Order confirmed
+  it before: its payment plan's first step appears and it counts in the
+  account's **Unpaid** and **Uninvoiced**. **Rejected** at either level, or
+  **recalled** by the person who submitted it, it goes back to **Draft**.
+- **While it is In Approval** the order is locked: its lines, its amount and
+  its status do not change by hand and it cannot be deleted. It has no payment
+  plan and counts in neither Unpaid nor Uninvoiced. To change it now, recall
+  the approval.
+- **Changing an approved order.** Back to Draft, change it, and click Confirm
+  Order. While its Total Price is not higher than the **Approved Amount** (what
+  the approval approved) it is confirmed directly; higher, it is approved again.
+
+The approver is told when the order is submitted, and the person
+who submitted it when it is approved or rejected, with the approver's comment;
+each in their own language.
+
+```metadata
+type: flow
+name: sales_order_approval
+```
+
+Nobody confirms such an order without its approval, through the API either,
+administrators included; and an order a person creates, by hand or through the
+API, is a **Draft**. Imports and the system's own writes are not held by
+these rules. An order under a contract or a framework agreement is confirmed
+as before.
 
 ## Delivery
 
