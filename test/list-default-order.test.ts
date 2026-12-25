@@ -49,3 +49,15 @@ describe('eight lists open in an order a person can read (#3103, #3113)', () => 
     expect(list.grouping).toEqual(grouping);
   });
 });
+
+/**
+ * A deal's, a quote's and an order's lines read 1, 2, 3 (#3130). The related
+ * list on the parent's page takes its row order from the child object's DEFAULT
+ * list view, so the sort has to sit on that view, not on a named one.
+ */
+describe('the lines of a deal, a quote and an order stand in line-number order (#3130)', () => {
+  it.each(['crm_opportunity_line_item', 'crm_quote_line_item', 'crm_sales_order_line'])('%s', (object) => {
+    const defaults = ((stack.views ?? []) as AnyRec[]).map((v) => v.list as AnyRec | undefined).filter((l) => l?.data?.object === object);
+    expect(defaults.map((l) => l!.sort)).toEqual([[{ field: 'line_number', order: 'asc' }]]);
+  });
+});

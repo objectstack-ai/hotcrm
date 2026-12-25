@@ -235,6 +235,9 @@ export const commerce: Record<string, ObjectTranslationData> = {
       total_price: { label: '合計', help: '数量 × 販売価格から明細の割引を差し引いた金額です。明細を保存したときに計算されます。' },
       line_number: { label: '行番号' },
     },
+    _views: {
+      all_sales_order_lines: { label: 'すべての注文明細' },
+    },
     _sections: {
       basic: { label: '明細行' },
       pricing: { label: '価格' },

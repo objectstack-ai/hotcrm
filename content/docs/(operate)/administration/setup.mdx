@@ -71,7 +71,7 @@ Every other way a lead comes in has a person behind it, and that person becomes 
 
 - [ ] Assign the `crm_sales_rep` position to every rep who should receive intake, or add a row under **Setup → Routing & Approvals → Queue Members** with Queue `lead_intake` and the person as Member. The queue's members are the routing table
 - [ ] Give every sales rep the `crm_sales_rep` position (**Sales Representative**), not only the *Sales Rep* permission set. The position is what opens the Sales app on **My Deals** for a rep. A rep without it opens on **Home**, the Executive Overview, which shows zeros for someone who owns no records yet
-- [ ] Read what happens next in the `lead_assignment` flow (a rating-based follow-up date, and an alert to the new owner) in Studio: **New in Studio** on the console home page (close the *New Package* form with **Cancel**) → **HotCRM** → **Customize** → **Automations** → **New Lead Routing & SLA**
+- [ ] Read what happens next in the `lead_assignment` flow (a rating-based follow-up date, and an alert to the new owner) in App Studio: **Setup → Installed Apps** → **HotCRM** → **Customize in App Studio** → **Flow** → **New Lead Routing & SLA**
 
 ### 9. Product catalog
 
@@ -110,7 +110,7 @@ Confirm the default [SLA matrix](/docs/service/sla-and-escalation):
 
 **Every cell is a deadline the app keeps.** The `case_sla_defaults` hook (`src/service/objects/case.hook.ts`) stamps `sla_due_date` at *now + the matching number of calendar hours* on every case, and the hourly `case_sla_monitor` sweep picks up any of them whose due date has passed. The column is chosen by the account's **Customer Tier** — so part of confirming this matrix is confirming that your accounts are actually classified. An account with a blank tier, or one the case's creator cannot read, is treated as **SMB**.
 
-**There is no first-response target to confirm.** This checklist used to carry a whole *First response* column — 1 hour at Critical through 1 business day at Low — and none of those four numbers exists anywhere in the app; the SLA page this section links to does not carry a first-response target either. What does exist is the stamp: **First Response Date** is written the first time an interaction that already took place is recorded against the case (the `event_activity_bubble` hook, `src/sales/objects/event.hook.ts`). It is never compared against anything — `case_metrics` declares no first-response measure, so no report or dashboard tile reports on it, and no flow alerts on it. Promise your customers a first response time by all means; the app records when it happened and nothing else.
+**There is no first-response target to confirm.** This checklist used to carry a whole *First response* column — 1 hour at Critical through 1 business day at Low — and none of those four numbers exists anywhere in the app; the SLA page this section links to does not carry a first-response target either. What does exist is the stamp: **First Response Date** is written the first time an interaction that already took place is recorded against the case (the `event_activity_bubble` hook, `src/sales/objects/event.hook.ts`). It is never compared against anything — `case_metrics` declares no first-response measure, so no shipped report or dashboard tile reports on it, and no flow alerts on it. Promise your customers a first response time by all means; the app records when it happened and nothing else.
 
 Adjust if your support promise differs — the sixteen numbers live in `src/service/objects/_case-sla.ts` and a matching table inside `src/service/objects/case.hook.ts`, not on a Setup screen, and both copies have to change together.
 
@@ -120,12 +120,12 @@ Adjust if your support promise differs — the sixteen numbers live in `src/serv
 
 - **It runs on insert only**, and only on a case that arrives with neither an owner nor a queue. It never takes a case away from an owner later. It never fires on a case an agent creates, because that agent is already the owner.
 - **A case from the anonymous web form is routed like any other.** The visitor is only told the case was received, never who it went to.
-- **With no members, the case waits in the queue.** It gets no owner and appears in the **Unassigned — triage** tab on [Cases](/docs/service/cases). Every Service Agent can open it there and click **Claim**. So staffing the queue changes behaviour: new cases stop waiting there and go straight to an agent.
+- **With no members, the case waits in the queue.** It gets no owner and appears in the **Unassigned — triage** view of [Cases](/docs/service/cases). Every Service Agent can open it there and click **Claim**. So staffing the queue changes behaviour: new cases stop waiting there and go straight to an agent.
 
 **This is not the escalation hand-off.** That is a different pool at a different moment: it runs on the change to *Escalated* and moves the case to the least-loaded holder of `crm_service_manager` (see [SLA & escalation](/docs/service/sla-and-escalation)).
 
 - [ ] Assign the `crm_service_agent` position to every agent who should receive intake, or add a row under **Setup → Routing & Approvals → Queue Members** with Queue `case_intake` and the person as Member. (Both queues ship with the app, so they are not listed under **Setup → Routing & Approvals → Queues**.) The queue's members are the routing table
-- [ ] While the queue has no members, watch the **Unassigned — triage** tab on Cases: it lists exactly the cases waiting to be claimed
+- [ ] While the queue has no members, watch the **Unassigned — triage** view of Cases: it lists exactly the cases waiting to be claimed
 - [ ] Upgrading from a version before the queue: run `pnpm exec tsx scripts/backfill-intake-queue.ts --apply` once as an administrator, so open cases and leads that nobody owns are put in their queue and agents can see them again
 
 ### 13. Approval process
@@ -161,7 +161,6 @@ No screen in Setup turns the Copilot on. Setup's **Apps & AI** group carries the
 
 - [ ] Pin **CRM Overview** as the home dashboard for everyone
 - [ ] Set up team-specific dashboards (sales / service / exec)
-- [ ] Schedule weekly subscription emails for managers
 - [ ] Review the [standard reports](/docs/analytics/reports) and customise filters
 
 ## ✅ Day 7 — Launch
