@@ -215,10 +215,14 @@ describe('billing hand-off — the address an administrator enters (hotcrm#3116)
     expect(served).toContain(ADDRESS);
     expect(served).not.toContain(SECRET);
 
-    await enterAddress('billing_handoff_closed_won', '');
-    const second = (await deal()).opp;
-    await closeWon(second.id);
-    expect(await deliveriesFor(second.id)).toEqual([]);
+    // Spaces only read as cleared, not as an address the sender would refuse.
+    for (const cleared of ['', '   ']) {
+      await enterAddress('billing_handoff_closed_won', cleared);
+      const { opp } = await deal();
+      await closeWon(opp.id);
+      expect(await deliveriesFor(opp.id)).toEqual([]);
+      expect((await flowRuns(verify, 'billing_handoff_closed_won', opp.id))[0]?.status).toBe('completed');
+    }
   });
 
   it('a build that sets the two variables ships them as the flows’ own values', async () => {

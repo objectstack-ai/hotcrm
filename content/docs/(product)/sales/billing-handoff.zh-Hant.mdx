@@ -138,25 +138,36 @@ HotCRM 記錄錢的**商務**一側：賣了什麼、按什麼條款、客戶預
 
 **在你填寫位址之前，交接是關閉的。** HotCRM 安裝時不帶任何位址。某個事件沒有位址時，贏單或啟用合約不會把任何東西放進佇列，也不會留下失敗的投遞。
 
-兩個事件是兩條自動化，各有自己的位址和簽章密鑰。只設定你要用的那一個，或者兩個都設。由管理員在 App Studio 裡完成，不需要重新建置或重新啟動：
+兩個事件是兩條自動化，各有自己的位址和簽章密鑰。只設定你要用的那一個，或者兩個都設。在 App Studio 裡完成，不需要重新建置或重新啟動。
+
+**誰可以設定**：只有平台管理員，也就是擁有平台 *Manage Metadata* 權限的人。HotCRM 自帶的 **System Administrator** 沒有這項權限，會被拒絕：他打不開 Setup，也打不開 App Studio。
 
 1. 打開 **Setup → Apps & AI → Installed Apps**，點 **HotCRM**，再點 **Customize in App Studio**。
 2. 點 **Flow**，打開 **Billing Hand-off: Closed Won**（打開後標題為*開票交接：贏單*）或 **Billing Hand-off: Contract Activated**（*開票交接：合同已生效*），點 **Customize**。
-3. 在 **Variables** 標籤頁，把位址填進 `billingEndpoint` 的預設值，例如 `https://billing.acme.com/hotcrm/events`。
-4. 在 **Canvas** 標籤頁，點**發送開票交接**這一步，把共享密鑰填進 **Signing Secret**。
+3. 在 **Variables** 標籤頁，把位址填進 `billingEndpoint` 的預設值，例如 `https://billing.acme.com/hotcrm/events`。請使用 `https` 位址：`http` 位址也會被接受，但資料會不加密地傳送。
+4. 在 **Canvas** 標籤頁，點**發送開票交接**這一步，把共享密鑰填進 **Signing Secret**。填寫時它以明文顯示。沒有密鑰時，事件不帶簽章傳送。
 5. 點 **Save**。下一筆贏單或下一份啟用的合約就會投遞到那裡，並帶簽章。
 
-設定之後需要知道的：
+### 檢查是否生效 [#check-that-it-works]
 
-- **要再次關閉**，清空 `billingEndpoint` 的預設值並儲存。要徹底去掉你的設定，點流程名稱旁的 **Overrides HotCRM**，再點 **Restore package original**：位址和密鑰都會被移除。兩種做法都不會取消已經在佇列裡的投遞。
-- **密鑰不會再顯示出來。** 它加密儲存，與自動化分開存放；下次打開時，無論是否設定過，**Signing Secret** 都是空的。留空就保留現有密鑰，填入新的就取代它。位址不是秘密：能讀取這條自動化的人都能看到它，所以不要把密鑰寫進位址裡。
-- **只有可以修改應用設計的管理員才能設定。** 其他人儲存時會被拒絕。
+贏下一筆測試商機，或啟用一份測試合約，然後打開 **HTTP Deliveries** 清單。它沒有選單入口：在你的站點位址後面加上 `/_console/apps/com.objectstack.setup/sys_http_delivery`。剛才的事件應當在清單裡，帶有投遞狀態；如果失敗，還有錯誤訊息。
+
+請務必檢查一次。位址填錯時，儲存不會被拒絕，流程自身的執行記錄仍顯示 *Completed*；只有這個清單能看出什麼都沒有送到。
+
+### 設定之後需要知道的 [#what-to-know-once-it-is-set]
+
+
+- **要再次關閉**，清空 `billingEndpoint` 的預設值並儲存。已經在佇列裡的投遞仍會傳送。
+- **要徹底去掉你的設定**，點流程名稱旁的 **Overrides HotCRM**，再點 **Restore package original**：你填寫的位址和密鑰都會被移除。之後該事件就是關閉的；但如果這份 HotCRM 在建置時設定了位址，它會回到那個位址，並不會關閉。
+- **關閉期間發生的事件，以後也不會補發。** 沒有填寫位址時贏下的商機、啟用的合約，系統不會為你留存。從 **Restore package original** 到重新填好之間的這段時間也一樣。
+- **升級 HotCRM 之後，你自訂的這一份仍按舊內容傳送。** 如果新版本改變了某個事件傳送的內容，你不會得到這項變化，也沒有任何提醒。唯一的跡象是點 **Overrides HotCRM** 時看到的版本號：那是你這一份取自的版本。要換到新版本，請先還原軟體包原版，再重新填寫位址和密鑰，並選在沒有商機贏單的時候做。
+- **密鑰不會再顯示出來。** 它加密儲存，與自動化分開存放；下次打開時，無論是否設定過，**Signing Secret** 都是空的。留空就保留現有密鑰，填入新的就取代它。
+- **每個登入的使用者都能看到位址。** 不要使用本身就是密鑰的位址。
 - **位址必須能從公開網路存取。** 如果計費系統在你自己的內部網路，執行伺服器的人需要先在 `OS_EGRESS_ALLOWED_TARGETS` 裡寫明它。
-- **升級 HotCRM 時，你儲存的這一份保持不變。** 如果後續版本改變了某個事件傳送的內容，請先還原軟體包原版，再重新填寫位址和密鑰，才能收到新版本的內容。
 
 ### 自行建置 HotCRM 時的設定 [#setting-it-when-you-build-hotcrm-yourself]
 
-自行建置 HotCRM 的部署仍可在**建置**時設定這兩個值，對兩個事件同時生效：
+簽章密鑰也建議在 App Studio 裡填寫：在那裡修改不需要重新建置。自行建置 HotCRM 的部署也可以在**建置**時設定這兩個值，對兩個事件同時生效，這種方式繼續受支援：
 
 ```bash
 HOTCRM_BILLING_ENDPOINT=https://billing.acme.com/hotcrm/events \
@@ -164,7 +175,7 @@ HOTCRM_BILLING_SIGNING_SECRET=…                                \
 pnpm build
 ```
 
-它們會成為 HotCRM 出廠自帶的值，管理員在 App Studio 裡儲存的內容會取代它們；那裡的密鑰留空時，繼續使用建置時設定的密鑰。這樣設定的密鑰會寫進建置產物，請妥善保管該檔案；在 App Studio 裡填寫的密鑰不會寫進去。
+它們會成為 HotCRM 出廠自帶的值，管理員在 App Studio 裡儲存的內容會取代它們；那裡的密鑰留空時，繼續使用建置時設定的密鑰。
 
 > **為什麼不用 webhook 畫面？** 在啟用了 webhook 的部署上，Setup 裡有一個 webhook 畫面。但它表達不了這兩個事件：一個 webhook 訂閱的是「物件 + 動作」（`create` / `update` / `delete`），既無法表達「僅在轉入 Closed Won 時」，也無法塑造 body。照那樣宣告，`closed_won` 會在每一次商機編輯時觸發，並送出一個既無客戶、也無行項目的裸變更信封——接收方得自己偵測真正的事件，再回呼拿走它需要的一切。
 

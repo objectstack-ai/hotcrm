@@ -136,25 +136,36 @@ Requests also carry `X-Objectstack-Event: flow:send_closed_won_handoff` / `flow:
 
 **The hand-off is off until you enter an address.** HotCRM installs with none. While an event has no address, winning a deal or activating a contract queues nothing and leaves no failed delivery behind.
 
-The two events are two automations, and each has its own address and its own signing secret. Set up only the one you act on, or both. An administrator does it in App Studio, with nothing to rebuild or restart:
+The two events are two automations, and each has its own address and its own signing secret. Set up only the one you act on, or both. It is done in App Studio, with nothing to rebuild or restart.
+
+**Who can do it:** only a platform administrator, who holds the platform's *Manage Metadata* right. HotCRM's own **System Administrator** does not hold it and is refused: that person cannot open Setup or App Studio.
 
 1. Open **Setup → Apps & AI → Installed Apps**, click **HotCRM**, then **Customize in App Studio**.
 2. Click **Flow**, open **Billing Hand-off: Closed Won** or **Billing Hand-off: Contract Activated**, and click **Customize**.
-3. On the **Variables** tab, type the address into the default value of `billingEndpoint`, for example `https://billing.acme.com/hotcrm/events`.
-4. On the **Canvas** tab, click the step **Enqueue Billing Hand-off** and type the shared secret into **Signing Secret**.
+3. On the **Variables** tab, type the address into the default value of `billingEndpoint`, for example `https://billing.acme.com/hotcrm/events`. Use an `https` address: plain `http` is accepted too, and sends the data unencrypted.
+4. On the **Canvas** tab, click the step **Enqueue Billing Hand-off** and type the shared secret into **Signing Secret**. It shows as plain text while you type it. Without a secret, the event is sent unsigned.
 5. Click **Save**. The next deal won, or contract activated, is delivered there and signed.
 
-What to know once it is set:
+### Check that it works
 
-- **To switch it off again**, empty the default value of `billingEndpoint` and save. To drop your settings altogether, click **Overrides HotCRM** beside the flow's name, then **Restore package original**: the address and the secret are both removed. Neither cancels a delivery that is already queued.
-- **The secret is never shown again.** It is stored encrypted, apart from the automation, and **Signing Secret** reads empty the next time you open it, whether or not one is set. Leave it empty to keep the secret you have, or type a new one to replace it. The address is not a secret: anyone who can read the automation can read it, so do not put a key in it.
-- **Only an administrator who may change the app's design can do this.** For everyone else the save is refused.
+Win a test deal, or activate a test contract, then open the **HTTP Deliveries** list. It has no menu entry: add `/_console/apps/com.objectstack.setup/sys_http_delivery` to your site's address. The event you just caused should be there with the status of its delivery and, if it failed, the error.
+
+Do check. A mistyped address is not refused when you save, and the automation's own run still says *Completed*; only this list shows that nothing arrived.
+
+### What to know once it is set
+
+
+- **To switch it off again**, empty the default value of `billingEndpoint` and save. A delivery that is already queued is still sent.
+- **To drop your settings altogether**, click **Overrides HotCRM** beside the flow's name, then **Restore package original**: the address and the secret you entered are both removed. The event is then off, except on a copy of HotCRM built with an address of its own: there it goes back to that address and is not switched off.
+- **What happens while it is off is never sent later.** A deal won or a contract activated with no address entered is not kept for you. That includes the time between **Restore package original** and entering the values again.
+- **After an upgrade of HotCRM, your customized copy keeps sending the old content.** If the new version changes what an event sends, you do not get the change and nothing warns you. The only sign is the version you see when you click **Overrides HotCRM**: it is the one your copy was taken from. To move to the new version, restore the package original and enter the address and the secret again, at a time when no deal is being won.
+- **The secret is never shown again.** It is stored encrypted, apart from the automation, and **Signing Secret** reads empty the next time you open it, whether or not one is set. Leave it empty to keep the secret you have, or type a new one to replace it.
+- **The address is visible to every signed-in user.** Do not use an address that is itself a key.
 - **The address must be reachable from the public internet.** For a billing system inside your own network, whoever runs the server must first name it in `OS_EGRESS_ALLOWED_TARGETS`.
-- **Your saved copy stays as it is when HotCRM is upgraded.** If a later version changes what an event sends, restore the package original and enter the address and secret again to receive the new version.
 
 ### Setting it when you build HotCRM yourself
 
-A deployment that builds its own copy of HotCRM can still set both values at **build** time, for both events at once:
+Enter the signing secret in App Studio here too: it can be changed there without a rebuild. A deployment that builds its own copy of HotCRM can also set both values at **build** time, for both events at once, and this stays supported:
 
 ```bash
 HOTCRM_BILLING_ENDPOINT=https://billing.acme.com/hotcrm/events \
@@ -162,7 +173,7 @@ HOTCRM_BILLING_SIGNING_SECRET=…                                \
 pnpm build
 ```
 
-They become the values HotCRM ships with, and what an administrator saves in App Studio replaces them; a secret left empty there keeps the built one. A secret set this way is written into the built file, so keep that file private; one entered in App Studio is not.
+They become the values HotCRM ships with, and what an administrator saves in App Studio replaces them; a secret left empty there keeps the built one.
 
 > **Why not the webhooks screen?** The platform has a webhooks screen in Setup on deployments that run it. It cannot express either of these events: a webhook subscribes to an object plus an action (`create` / `update` / `delete`), with no way to say "only on the transition into Closed Won" and no way to shape the body. Declared that way, `closed_won` would fire on every single opportunity edit and deliver a bare change envelope with no account and no line items — the receiver would have to detect the real event itself and call back for everything it needs.
 

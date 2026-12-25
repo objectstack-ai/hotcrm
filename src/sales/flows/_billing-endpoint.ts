@@ -24,9 +24,10 @@ import type * as Automation from '@objectstack/spec/automation';
  * reminder: a customer who installs the built package could not tell that
  * reminder from a fault, and had asked for neither.
  *
- * ## Where an administrator enters it, with no rebuild
+ * ## Where a platform administrator enters it, with no rebuild
  *
- * In Studio, on the flow itself. A change to an installed package's flow is
+ * In Studio, on the flow itself, with the platform's `manage_metadata` right,
+ * which this app's own `system_admin` profile does not hold. A change to an installed package's flow is
  * saved as a declared override in the package's `.custom` pair (ADR-0146) and
  * runs in the package's place from the next event on:
  *
@@ -36,12 +37,13 @@ import type * as Automation from '@objectstack/spec/automation';
  *     write-only, encrypted flow credential store (`sys_flow_credential`), so
  *     no read, export, history or run log returns it, and the `http` step reads
  *     it only to sign;
- *   - emptying the address, or removing the override, turns the event off.
+ *   - emptying the address, or removing the override, turns the event off
+ *     (removing it goes back to the built address where a build sets one).
  *
  * ⛔ Do not move either value to a field, a setting or an environment read of
  * this app's own. A flow reads a `Field.secret()` as its mask, an app package
  * cannot declare a settings page, and a flow definition is served to every
- * member who may read flows, so a secret anywhere but `signingSecret` is
+ * signed-in user, so a secret anywhere but `signingSecret` is
  * either unusable or readable. Measured on 19.0.0 (hotcrm#3116).
  *
  * ## Setting them for a deployment that builds its own copy
@@ -54,7 +56,8 @@ import type * as Automation from '@objectstack/spec/automation';
  *   HOTCRM_BILLING_SIGNING_SECRET=… \
  *   pnpm build
  *
- * The secret is deliberately NOT defaulted to a literal: a committed HMAC key
+ * Studio is the recommended place for the secret, there too: it can be changed
+ * without a rebuild. The secret is deliberately NOT defaulted to a literal: a committed HMAC key
  * in a public app is worse than an unsigned delivery, and an unsigned delivery
  * is at least visible (no `X-Objectstack-Signature` header on the request)
  * rather than silently trusted.
@@ -93,7 +96,7 @@ export const checkHandoffAddressNode = (): Automation.Flow['nodes'][number] => (
 
 /** Address entered: read and send. None: the run ends, with nothing read or queued. */
 export const handoffAddressEdges = (): Automation.Flow['edges'] => [
-  { id: 'e_address', source: 'check_handoff_address', target: 'load_account', type: 'conditional', label: 'Yes', condition: P`has(vars.billingEndpoint) && !isBlank(vars.billingEndpoint)` },
+  { id: 'e_address', source: 'check_handoff_address', target: 'load_account', type: 'conditional', label: 'Yes', condition: P`has(vars.billingEndpoint) && trim(vars.billingEndpoint) != ""` },
   { id: 'e_no_address', source: 'check_handoff_address', target: 'end', type: 'default', label: 'No', isDefault: true },
 ];
 
