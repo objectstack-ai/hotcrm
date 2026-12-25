@@ -5,10 +5,10 @@ import { defineView } from '@objectstack/spec/ui';
 /**
  * Billing Info Views (hotcrm#3052)
  *
- *   • grid — every billing info the reader can see, by account.
+ *   • grid — every billing info the reader can see, by invoice title.
  *   • Billing Info to Verify — finance's queue (hotcrm#3060, the parent's
  *     「子单 9」: 待核实开票信息): the enabled billing info finance has not
- *     ticked Verified yet, by account. An invoice request on such details is
+ *     ticked Verified yet, by invoice title. An invoice request on such details is
  *     marked Not Verified for finance (`billing_check`); ticking Verified
  *     takes the row off this list.
  *
@@ -49,7 +49,8 @@ export const BillingInfoViews = defineView({
         { field: 'verified', operator: 'equals', value: false },
         { field: 'disabled', operator: 'equals', value: false },
       ],
-      sort: [{ field: 'crm_account', order: 'asc' }],
+      // As All Billing Info. A sort on `crm_account` orders by its stored id (#3103).
+      sort: [{ field: 'invoice_title', order: 'asc' }],
     },
   },
 });
