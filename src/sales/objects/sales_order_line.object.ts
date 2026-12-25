@@ -45,10 +45,10 @@ export const SalesOrderLine = ObjectSchema.create({
       visibleWhen: P`!has(record.status) || record.status == "draft"`,
     },
     edit: {
-      visibleWhen: P`!(has(record.order_status) && (record.order_status == "confirmed" || record.order_status == "completed" || record.order_status == "cancelled"))`,
+      visibleWhen: P`!has(record.order_status) || record.order_status == null || record.order_status == "draft"`,
     },
     delete: {
-      visibleWhen: P`!(has(record.order_status) && (record.order_status == "confirmed" || record.order_status == "completed" || record.order_status == "cancelled"))`,
+      visibleWhen: P`!has(record.order_status) || record.order_status == null || record.order_status == "draft"`,
     },
   },
   nameField: 'product_title',
