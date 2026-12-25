@@ -56,11 +56,12 @@ describe('All Forecasts is a flat list of periods, newest first (#2432 rows 2 an
     expect(allForecasts.columns.filter((c) => c.summary).map((c) => c.field)).toEqual([]);
   });
 
-  it('runs newest period first, a quarter before the month that opens it', () => {
+  it('runs newest period first, a quarter before the month that opens it, then owners by name', () => {
     expect(allForecasts.sort).toEqual([
       { field: 'period_start', order: 'desc' },
       { field: 'period', order: 'desc' },
-      { field: 'owner_id', order: 'asc' },
+      // By the stored name: a sort on the `owner_id` lookup orders by its id (#3113).
+      { field: 'owner_name', order: 'asc' },
     ]);
     // `desc` puts the quarter first only because its stored value sorts after the month's.
     expect('quarter' > 'month').toBe(true);
