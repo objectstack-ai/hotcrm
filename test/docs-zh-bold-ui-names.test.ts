@@ -223,6 +223,7 @@ const HANT: Record<string, string> = {
   'objects.crm_account.fields.approval_status.label': '審批狀態',
   'objects.crm_account.fields.approval_status.options.pending': '待審批',
   'objects.crm_account.fields.tier.label': '客戶分層',
+  'objects.crm_case._views.escalated_cases.label': '已升級工單',
   'objects.crm_case._views.unassigned_triage.label': '未分派 — 待分診',
   'objects.crm_contract._views.renewal_calendar.label': '續約日曆',
   'objects.crm_event._views.my_events.label': '我的日曆',
