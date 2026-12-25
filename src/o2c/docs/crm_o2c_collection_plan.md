@@ -123,7 +123,7 @@ records it; nothing sets it for you.
 
 ## Planned This Month and Overdue Payment Plans
 
-**Follow-up → Planned This Month** in the **Order to Cash** app, also a tab of
+**Follow-up → Planned This Month** in the **Order to Cash** app, also a view of
 **Collection Plan → Payment Plans** in **Sales**, lists the
 milestones whose **Planned Date** falls in the current calendar month. It
 changes on the first of each month.

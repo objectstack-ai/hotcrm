@@ -21,8 +21,9 @@ stuck.
 
 HotCRM is three apps, one per line of work: the Sales app, the Service app and
 the Marketing app (while the marketing module is enabled). Your launcher offers
-the ones your job uses. HotCRM opens on the home page, whose *Your apps* row
-lists them; the app switcher moves you between them. Each app opens on the
+the ones your job uses. The first time you sign in, HotCRM opens on the home
+page, which lists them; after that it opens in the app you used last. To change
+apps, click the app's name at the top of the sidebar. Each app opens on the
 first entry your sidebar shows, unless it names a landing for your role:
 
 | You are | Your launcher offers | The app opens on |
@@ -58,9 +59,9 @@ Each app has a **My Work** of its own. The Sales app holds all of these but
 **My Cases**; the Service app holds **My Cases**, **Inbox**, **My Tasks** and
 **My Calendar**; the Marketing app holds **Inbox** and **My Tasks**.
 
-Each of these opens a list page whose tabs across the top offer other views of
-the same records, such as all tasks or the pipeline board. A different view is
-a tab there, not another sidebar entry.
+Each of these opens a list. Click the view's name above the list for other views
+of the same records, such as all tasks or the pipeline board. A different view
+is in that menu, not another sidebar entry.
 
 ## Approvals: the Inbox
 
