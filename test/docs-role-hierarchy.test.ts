@@ -44,10 +44,9 @@ import { REPO_ROOT } from './helpers/repo-root';
  * The rule bans the term outright instead of trying to tell a "mechanism
  * description" from a "mere mention", because after ADR-0090 D3 there is no
  * sentence about THIS app that can correctly contain it: the term names a thing
- * the app does not have. The one legitimate occurrence in the tree is not a
- * sentence at all — it is a platform list-view filter OPERATOR quoted verbatim
- * (`in role hierarchy`) in `guides/search-and-navigation`, and that is what the
- * exemption below is scoped to: the backticked token, not the page.
+ * the app does not have. It has no exemption: the one it had, for the filter
+ * operator `guides/search-and-navigation` used to quote, went with the operator,
+ * which the console does not offer (#3120).
  *
  * ## Two term groups, because the promise survives its own vocabulary
  *
@@ -76,9 +75,9 @@ import { REPO_ROOT } from './helpers/repo-root';
  *
  * ## Reverse verification (#1019)
  *
- * Predicted direction, decided before running, and three-way rather than one:
+ * Predicted direction, decided before running:
  *
- *  1. **Red before the rewrite, green after** on the mechanism pages — an
+ *  - **Red before the rewrite, green after** on the mechanism pages — an
  *     ordinary forbidden-term rule over pages that plainly contained the terms.
  *     Measured by restoring `content/docs`, `README.md`, `docs/README.md` and
  *     `AGENTS.md` from `origin/main` and re-running: **33 offending pages, 44
@@ -90,42 +89,8 @@ import { REPO_ROOT } from './helpers/repo-root';
  *     own inventory was a grep for `role hierarchy`, so it never saw that page,
  *     and a group-A-only rule would have shipped green over three locales still
  *     promising the rollup.
- *  2. **Green in BOTH directions** on the exempt page. `search-and-navigation`
- *     is untouched by this PR and appears in NEITHER run's offender list, so the
- *     exemption is excusing the operator token rather than papering over an edit
- *     — a rule that went red there would be reporting its own failure, not a
- *     docs defect.
- *  3. **The exemption does not widen to the page** — probe #4 below appends a
- *     prose claim to the exempt page's real text and requires it to be reported.
- *     A file-level exemption passes 1 and 2 and fails this one, which is the
- *     whole reason the excusal is written as a text substitution of the token.
  */
 describe('product docs do not teach a role hierarchy that drives visibility (#1019)', () => {
-  /**
-   * Occurrences allowed to survive, each with the reason.
-   *
-   * A map rather than a list, for the reason the persona rule above gives. What
-   * is exempt here is a FORM, not a file: `form` is deleted from the page text
-   * before the scan, so any OTHER occurrence on the same page is still reported.
-   * `guides/search-and-navigation` may quote the platform's filter operator; it
-   * may not start explaining what the operator does to this app's records.
-   */
-  const PLATFORM_VOCABULARY: Record<string, { form: RegExp; reason: string }> = {
-    'content/docs/(start)/guides/search-and-navigation.mdx': {
-      form: /`in role hierarchy`/g,
-      reason:
-        "the platform list-view filter operator, quoted as a token in the operator list — platform vocabulary, not a claim about this app's model",
-    },
-    'content/docs/(start)/guides/search-and-navigation.zh-Hans.mdx': {
-      form: /`in role hierarchy`/g,
-      reason: 'the same operator token, quoted untranslated (zh-Hans)',
-    },
-    'content/docs/(start)/guides/search-and-navigation.zh-Hant.mdx': {
-      form: /`in role hierarchy`/g,
-      reason: 'the same operator token, quoted untranslated (zh-Hant)',
-    },
-  };
-
   /**
    * The forbidden spellings, one regex each so a failure names what it found.
    * Group A is the term; group B is the rollup promise written without it — see
@@ -186,15 +151,9 @@ describe('product docs do not teach a role hierarchy that drives visibility (#10
    */
   const SCANNED = ['README.md', 'docs/README.md', 'AGENTS.md', ...walkPages('content/docs')];
 
-  /** The page text with its exempt form removed, so only unexcused text is scanned. */
-  const scannable = (file: string, raw: string): string => {
-    const entry = PLATFORM_VOCABULARY[file];
-    return normalise(entry ? raw.replace(entry.form, ' ') : raw);
-  };
-
   const PAGES = SCANNED.map((file) => {
     const raw = readFileSync(join(REPO_ROOT, file), 'utf8');
-    return { file, raw, scannable: scannable(file, raw) };
+    return { file, scannable: normalise(raw) };
   });
 
   /** The forbidden spellings `text` still writes. */
@@ -250,48 +209,6 @@ describe('product docs do not teach a role hierarchy that drives visibility (#10
     ).toEqual([]);
   });
 
-  it('every exemption still covers a real occurrence, so no exemption is dead', () => {
-    // Vacuity guard #3: an exemption that no longer excuses anything is a
-    // standing licence for the next author to write the term on that page,
-    // granted by nobody and reviewed by nobody. #1010/#1020 made the count
-    // guard's exemptions section-scoped for the same reason.
-    const dead = Object.entries(PLATFORM_VOCABULARY)
-      .filter(([file, entry]) => {
-        const page = PAGES.find((p) => p.file === file);
-        return !page || [...page.raw.matchAll(entry.form)].length === 0;
-      })
-      .map(([file, entry]) => `${file} (granted for: ${entry.reason})`);
-    expect(
-      dead,
-      `exemptions that no longer cover anything (the text moved, or the page is gone):\n  ${dead.join('\n  ')}\n` +
-        'Delete the entry. An exemption is granted to a specific piece of quoted platform vocabulary, ' +
-        'not to a filename in perpetuity.',
-    ).toEqual([]);
-  });
-
-  it('an exemption excuses its token, not the page around it', () => {
-    // Vacuity guard #4, and the one the ruling asked for by name: the rule has
-    // to catch a MECHANISM DESCRIPTION without tripping over the legitimate
-    // occurrence on the same page. Take the exempt page's real text and append
-    // the prose claim — the claim must still be reported.
-    const notExcused = Object.keys(PLATFORM_VOCABULARY)
-      .map((file) => {
-        const page = PAGES.find((p) => p.file === file);
-        if (!page) return `${file}: page not found`;
-        const planted = `${page.raw}\n\nManagers see their team's records via the role hierarchy.\n`;
-        return termsIn(scannable(file, planted)).includes('role hierarchy')
-          ? ''
-          : `${file}: a planted prose claim was excused along with the operator token`;
-      })
-      .filter(Boolean);
-    expect(
-      notExcused,
-      `the exemption widened from the token to the page:\n  ${notExcused.join('\n  ')}\n` +
-        'Scope `form` to the quoted operator. A page-level exemption is how a targeted whitelist ' +
-        'turns into a blanket one.',
-    ).toEqual([]);
-  });
-
   it('no product page teaches a role hierarchy, or the rollup it promised', () => {
     const offenders = PAGES.map((p) => ({ file: p.file, found: termsIn(p.scannable) }))
       .filter((p) => p.found.length > 0)
@@ -303,8 +220,7 @@ describe('product docs do not teach a role hierarchy that drives visibility (#10
         'record by sitting above its owner, and every rung that needs one is named by its own sharing ' +
         'rule (#488). Say "position" (zh-Hans 「岗位」, zh-Hant 「職位」) and keep the sentence\'s ' +
         'functional meaning — and where the sentence WAS the mechanism, write the mechanism ' +
-        'administration/sharing-and-security describes instead of renaming the old one. Quoting a ' +
-        'platform filter operator verbatim belongs in PLATFORM_VOCABULARY, with its reason.',
+        'administration/sharing-and-security describes instead of renaming the old one.',
     ).toEqual([]);
   });
 });
