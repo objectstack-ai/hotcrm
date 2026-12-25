@@ -32,11 +32,14 @@ export const commerce: Record<string, ObjectTranslationData> = {
       status: {
         label: 'Status',
         options: {
-          draft: 'Draft', in_approval: 'Internal Review', activated: 'Activated',
+          draft: 'Draft', in_approval: 'In Approval', pending_signature: 'Pending Signature', activated: 'Activated',
           expired: 'Expired', terminated: 'Terminated',
         },
       },
       contract_term_months: { label: 'Contract Term (Months)' },
+      submitted_by: { label: 'Submitted By' },
+      approval_amount: { label: 'Approval Amount', help: 'The amount the approval decides on: the order amount for an order contract, the contract value otherwise. Written when the contract is submitted.' },
+      status_change_reason: { label: 'Status Change Reason', help: 'Why an administrator last set the status by hand. Written by Set Status.' },
       start_date: { label: 'Start Date' },
       end_date: { label: 'End Date' },
       contract_value: { label: 'Contract Value', help: 'On a Framework Agreement, the ceiling for the orders under it; 0 means no ceiling. Once a total is agreed, set it through Change.' },
@@ -94,6 +97,11 @@ export const commerce: Record<string, ObjectTranslationData> = {
       // Change (#2804): one action per kind of contract.
       change_contract: { label: 'Change', description: 'Changes the contract value, the end date or the payment terms of this activated contract. Leave a field empty to keep it.', successMessage: 'Contract {{ record.name }} changed.' },
       change_order_contract: { label: 'Change', description: 'Changes the end date or the payment terms of this activated order contract, or takes the order\'s current amount. Leave a field empty to keep it.', successMessage: 'Contract {{ record.name }} changed.' },
+      // The status buttons and Set Status (hotcrm#3086).
+      submit_contract_approval: { label: 'Submit for Approval', successMessage: 'Contract {{ record.name }} submitted for approval.' },
+      contract_back_to_draft: { label: 'Back to Draft', confirmText: 'Send this contract back to Draft? Its terms can be changed again, and it must be approved again before it is signed.', successMessage: 'Contract {{ record.name }} is back in Draft.' },
+      terminate_contract: { label: 'Terminate', confirmText: 'Terminate this contract? Terminated is final: a renewal is a new contract.', successMessage: 'Contract {{ record.name }} terminated.' },
+      set_contract_status: { label: 'Set Status', description: 'Administrators only: set the status by hand, with the reason. For importing historical contracts and fixing data; every use is recorded.', successMessage: 'Contract {{ record.name }} status set.' },
     },
     _views: {
       all_contracts: { label: 'All Contracts' },

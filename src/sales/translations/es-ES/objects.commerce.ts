@@ -24,11 +24,14 @@ export const commerce: Record<string, ObjectTranslationData> = {
       end_after_start: {
         message: 'La fecha de fin debe ser posterior a la de inicio',
       },
+      in_approval_needs_billing_frequency: {
+        message: 'Elija la Frecuencia de facturación antes de enviar el contrato a aprobación.',
+      },
       activated_needs_billing_frequency: {
         message: 'Un contrato se activa con su Frecuencia de Facturación. Elija una antes de cambiar el estado a Activado.',
       },
       contract_status_progression: {
-        message: 'Este cambio de estado no está permitido. Un contrato avanza Borrador → Revisión interna → Activado → Expirado; Revisión interna puede volver a Borrador, y Borrador, Revisión interna o Activado pueden pasar a Rescindido. Expirado y Rescindido son definitivos: una renovación es un contrato nuevo.',
+        message: 'Este cambio de estado no está permitido. Un contrato avanza Borrador → En aprobación → Pendiente de firma → Activado → Expirado; En aprobación y Pendiente de firma pueden volver a Borrador, y cualquier estado anterior a Expirado puede pasar a Rescindido. Expirado y Rescindido son definitivos: una renovación es un contrato nuevo.',
       },
     },
     label: 'Contrato',
@@ -44,11 +47,14 @@ export const commerce: Record<string, ObjectTranslationData> = {
       status: {
         label: 'Estado',
         options: {
-          draft: 'Borrador', in_approval: 'Revisión interna', activated: 'Activado',
+          draft: 'Borrador', in_approval: 'En aprobación', pending_signature: 'Pendiente de firma', activated: 'Activado',
           expired: 'Expirado', terminated: 'Rescindido',
         },
       },
       contract_term_months: { label: 'Plazo del Contrato (Meses)' },
+      submitted_by: { label: 'Enviado por' },
+      approval_amount: { label: 'Importe de aprobación', help: 'El importe sobre el que decide la aprobación: el importe del pedido en un contrato de pedido, el valor del contrato en los demás. Se escribe al enviarlo a aprobación.' },
+      status_change_reason: { label: 'Motivo del cambio de estado', help: 'Por qué un administrador fijó el estado a mano por última vez. Lo escribe Fijar estado.' },
       start_date: { label: 'Fecha de Inicio' },
       end_date: { label: 'Fecha de Fin' },
       contract_value: { label: 'Valor del Contrato', help: 'En un Acuerdo Marco, el tope de los pedidos que cubre; 0 significa sin tope. Cuando se acuerde un total, fíjelo con Cambiar.' },
@@ -105,6 +111,11 @@ export const commerce: Record<string, ObjectTranslationData> = {
       // Change (#2804): one action per kind of contract.
       change_contract: { label: 'Cambiar', description: 'Cambia el valor, la fecha de fin o las condiciones de pago de este contrato activado. Deje un campo vacío para conservarlo.', successMessage: 'Contrato {{ record.name }} cambiado.' },
       change_order_contract: { label: 'Cambiar', description: 'Cambia la fecha de fin o las condiciones de pago de este contrato de pedido activado, o toma el importe actual del pedido. Deje un campo vacío para conservarlo.', successMessage: 'Contrato {{ record.name }} cambiado.' },
+      // The status buttons and Set Status (hotcrm#3086).
+      submit_contract_approval: { label: 'Enviar a aprobación', successMessage: 'Contrato {{ record.name }} enviado a aprobación.' },
+      contract_back_to_draft: { label: 'Volver a borrador', confirmText: '¿Devolver este contrato a Borrador? Sus condiciones se podrán cambiar de nuevo y deberá aprobarse otra vez antes de firmarlo.', successMessage: 'El contrato {{ record.name }} ha vuelto a Borrador.' },
+      terminate_contract: { label: 'Rescindir', confirmText: '¿Rescindir este contrato? Rescindido es definitivo: una renovación es un contrato nuevo.', successMessage: 'Contrato {{ record.name }} rescindido.' },
+      set_contract_status: { label: 'Fijar estado', description: 'Solo administradores: fija el estado a mano, con el motivo. Para importar contratos históricos y corregir datos; cada uso queda registrado.', successMessage: 'Estado del contrato {{ record.name }} fijado.' },
     },
     _views: {
       all_contracts: { label: 'Todos los Contratos' },

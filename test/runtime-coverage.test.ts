@@ -162,6 +162,10 @@ const RUNTIME_TEST_FILES = [
   // and line hooks, and the billing info's refresh of the request's check,
   // run as the rep and finance on the booted app.
   'o2c-invoice-request.test.ts',
+  // hotcrm#3086 — the contract approval (`contract_approval`: who approves at
+  // each level, rejection and recall) and `contract_approval_status`: the
+  // buttons' moves, Set Status, the locked terms and activation on the signed copy.
+  'contract-approval.test.ts',
   // #3055 — the invoice quota: the submit check, the hold and release, and
   // the Quota Check refreshed by the requests and invoices that move it.
   'o2c-invoice-quota.test.ts',

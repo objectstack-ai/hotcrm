@@ -102,6 +102,20 @@ export const CrmFlowStepTranslations: TranslationBundle = {
           end: { label: '结束' },
         },
       },
+      contract_approval: {
+        nodes: {
+          start: { label: '开始（合同已提交审批）' },
+          get_contract: { label: '读取合同' },
+          get_submitter_seat: { label: '提交人是销售经理吗？' },
+          check_submitter: { label: '由销售经理提交？' },
+          get_level1_decision: { label: '第一级由谁批准' },
+          get_level1_director_seat: { label: '该审批人是销售总监吗？' },
+          check_director: { label: '需要销售总监审批？' },
+          mark_pending_signature: { label: '标记为待签署' },
+          back_to_draft: { label: '退回草稿（已驳回或已撤回）' },
+          end: { label: '结束' },
+        },
+      },
       opportunity_approval: {
         nodes: {
           start: { label: '开始' },
@@ -356,6 +370,20 @@ export const CrmFlowStepTranslations: TranslationBundle = {
           end: { label: '終了' },
         },
       },
+      contract_approval: {
+        nodes: {
+          start: { label: '開始（契約の承認申請）' },
+          get_contract: { label: '契約を取得' },
+          get_submitter_seat: { label: '申請者は営業マネージャーか？' },
+          check_submitter: { label: '営業マネージャーが申請？' },
+          get_level1_decision: { label: '第1段階の承認者' },
+          get_level1_director_seat: { label: 'その承認者は営業ディレクターか？' },
+          check_director: { label: '営業ディレクターの承認が必要？' },
+          mark_pending_signature: { label: '署名待ちにする' },
+          back_to_draft: { label: '下書きに戻す（却下または取り下げ）' },
+          end: { label: '終了' },
+        },
+      },
       opportunity_approval: {
         nodes: {
           start: { label: '開始' },
@@ -607,6 +635,20 @@ export const CrmFlowStepTranslations: TranslationBundle = {
       schedule_followup: {
         nodes: {
           start: { label: 'Inicio' },
+          end: { label: 'Fin' },
+        },
+      },
+      contract_approval: {
+        nodes: {
+          start: { label: 'Inicio (contrato enviado a aprobación)' },
+          get_contract: { label: 'Obtener contrato' },
+          get_submitter_seat: { label: '¿El remitente es gerente de ventas?' },
+          check_submitter: { label: '¿Lo envió un gerente de ventas?' },
+          get_level1_decision: { label: 'Quién aprobó el nivel 1' },
+          get_level1_director_seat: { label: '¿Ese aprobador es director de ventas?' },
+          check_director: { label: '¿Hace falta el director de ventas?' },
+          mark_pending_signature: { label: 'Marcar pendiente de firma' },
+          back_to_draft: { label: 'Volver a borrador (rechazado o retirado)' },
           end: { label: 'Fin' },
         },
       },

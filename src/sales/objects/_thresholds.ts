@@ -123,3 +123,12 @@ export const QUOTE_DISCOUNT_APPROVAL_PERCENT = 30;
  * finance.
  */
 export const EXPENSE_FINANCE_REVIEW_AMOUNT = 2_000;
+
+/**
+ * The contract amount above which a Sales Director approves a contract too,
+ * after its first level (hotcrm#3086). Exclusive: a contract of exactly this
+ * amount is decided at the first level alone. Consumed by the `check_director`
+ * branch of `../flows/contract-approval.flow.ts`, in both polarities, on the
+ * contract's Approval Amount.
+ */
+export const CONTRACT_DIRECTOR_APPROVAL_AMOUNT = 500_000;

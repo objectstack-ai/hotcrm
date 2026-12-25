@@ -119,7 +119,7 @@ import {
   OpportunityStatusChangeApprovalFlow, OpportunityQualificationApprovalFlow,
   OpportunityStagnationFlow, OpportunityWonAlertFlow, ScheduleFollowUpFlow,
   TaskDueReminderFlow, TaskUrgentAlertFlow, BillingHandoffClosedWonFlow,
-  ContractRenewalFlow, ContractExpirationFlow, BillingHandoffContractActivatedFlow,
+  ContractRenewalFlow, ContractExpirationFlow, BillingHandoffContractActivatedFlow, ContractApprovalFlow,
   ContractDraftedNoticeFlow, SalesOrderDraftContractFlow, SalesOrderDraftContractWriteFlow, SalesOrderDraftContractAccountFlow,
 } from './src/sales/flows/index.js';
 
@@ -255,6 +255,8 @@ export const appFlows = [
   ContractRenewalFlow,
   ContractExpirationFlow,
   BillingHandoffContractActivatedFlow,
+  // The contract's approval, Draft → Pending Signature (hotcrm#3086).
+  ContractApprovalFlow,
   // Tells whoever accepted a quote that it drafted this contract (#2371 row 6).
   ContractDraftedNoticeFlow,
   // Draft Contract on an order, and its elevated half (#2558).

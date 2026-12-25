@@ -78,6 +78,22 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
       },
     },
   },
+  // Contract approval (hotcrm#3086).
+  contract_approval_status: {
+    refusals: {
+      FORBIDDEN: {
+        message: 'El estado de un contrato no se fija a mano: Enviar a aprobación, Volver a borrador y Rescindir lo mueven, su aprobación lo decide y subir la copia firmada lo activa.',
+        reasons: {
+          insert: { message: 'Un contrato nuevo empieza como Borrador. Envíelo a aprobación cuando esté listo.' },
+          approval: { message: 'Un contrato pasa a Pendiente de firma solo cuando su aprobación se aprueba. Envíelo a aprobación.' },
+          activate: { message: 'Un contrato se activa subiendo su copia firmada, una vez aprobado y en Pendiente de firma.' },
+          reason_field: { message: 'Solo un administrador fija el estado a mano, con Fijar estado y un motivo.' },
+        },
+      },
+      VALIDATION_FAILED: { message: 'Indique el motivo para fijar el estado a mano.' },
+      RECORD_LOCKED: { message: 'Este contrato está aprobado y espera la firma, así que sus condiciones están bloqueadas. Devuélvalo a Borrador para cambiarlas y vuelva a enviarlo a aprobación.' },
+    },
+  },
   // The contract's form, an order contract's value and Change (#2804).
   contract_form_and_change: {
     refusals: {

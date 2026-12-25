@@ -838,6 +838,10 @@ export const zhCN: TranslationData = {
         },
         invoice_requests_to_approve: {
           label: '待我审批的开票申请',
+          emptyState: {
+            title: '这里没有待你审批的内容',
+            message: '有些审批只出现在「我的工作」下的「待我审批」里，也请到那里查看。',
+          },
         },
         invoice_requests_to_invoice: {
           label: '待开票',
