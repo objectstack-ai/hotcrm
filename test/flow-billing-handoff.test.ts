@@ -1,18 +1,24 @@
 // Copyright (c) 2025 ObjectStack. Licensed under the Apache-2.0 license.
 
-import { describe, it, expect, beforeAll, vi } from 'vitest';
+import { createHmac } from 'node:crypto';
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { hotcrmStack, signUpPerson, predicateUpdate, flowRuns, today, committedFile, saveProbeFlow, deleteProbeFlow, approveContract, type Person } from './helpers/verify-stack';
 import { BillingHandoffClosedWonFlow } from '../src/sales/flows/billing-handoff-closed-won.flow';
 import { BillingHandoffContractActivatedFlow } from '../src/sales/flows/billing-handoff-contract-activated.flow';
 import { Contract } from '../src/sales/objects/contract.object';
 import {
-  BILLING_HANDOFF_ENDPOINT,
   BILLING_HANDOFF_EVENT,
   BILLING_HANDOFF_PAYLOAD_VERSION,
 } from '../src/sales/flows/_billing-endpoint';
 
 type Rec = Record<string, any>;
+
+/** What an administrator enters in Studio on each flow; the package ships neither (hotcrm#3116). */
+let ADDRESS: string;
+const SECRET = 'entered-by-the-administrator';
 
 /**
  * ═══ Billing hand-off: one delivery per transition, never per edit (#600) ══
@@ -35,10 +41,13 @@ type Rec = Record<string, any>;
  * (`nextRetryDelayMs`, `HttpDispatcher`, `sendOnce`'s
  * `X-Objectstack-Signature`) and are its tests to run, not this app's.
  *
- * One seam is not the platform's, and it is named here: the RECEIVER. The
- * dispatcher really does POST each row to the configured endpoint, so `fetch`
- * is stubbed to answer `503` — the receiver is down, which is the case a
- * durable delivery exists for — and no request leaves the test process.
+ * The package ships with no address, so the first cases run it untouched and
+ * the rest after an administrator has entered one (`enterAddress`), through the
+ * door Studio's Customize uses.
+ *
+ * One seam is not the platform's, and it is named here: the RECEIVER, a
+ * server on this machine that answers every request `503` — it is down, which
+ * is the case a durable delivery exists for.
  *
  * ## Reverse verification, predicted before it was run
  *
@@ -56,8 +65,22 @@ let rep: Person;
 let manager: Person;
 let products: Rec[];
 let k = 0;
+let receiver: Server;
+/** Every request the receiver got. */
+const sent: { body: string; signature: unknown }[] = [];
+afterAll(() => new Promise((resolve) => receiver.close(resolve)));
 beforeAll(async () => {
-  vi.stubGlobal('fetch', async () => new Response('receiver down', { status: 503 }));
+  // The platform sends only to public hosts, or to targets its operator names.
+  vi.stubEnv('OS_EGRESS_ALLOWED_TARGETS', '127.0.0.1');
+  receiver = createServer((req, res) => {
+    let body = '';
+    req.on('data', (chunk) => { body += chunk; }).on('end', () => {
+      sent.push({ body, signature: req.headers['x-objectstack-signature'] });
+      res.writeHead(503).end();
+    });
+  });
+  await new Promise<void>((resolve) => receiver.listen(0, '127.0.0.1', resolve));
+  ADDRESS = `http://127.0.0.1:${(receiver.address() as AddressInfo).port}/hotcrm/events`;
   verify = await hotcrmStack();
   rep = await signUpPerson(verify, 'rep@flow-billing-handoff.test', {
     name: 'Billing Rep', positions: ['crm_sales_rep'], permissionSets: ['sales_rep'],
@@ -74,6 +97,35 @@ beforeAll(async () => {
 }, 120_000);
 
 const as = (who: Person) => ({ as: who.token });
+
+const CUSTOM = 'app.objectstack.hotcrm.custom';
+
+/**
+ * What Studio's Customize saves: the served flow with the address in its
+ * `billingEndpoint` variable and, when given, the secret on its `http` step, as
+ * a declared override in the package's customization pair (ADR-0146). Waits
+ * until the automation engine runs the saved definition.
+ */
+async function enterAddress(name: string, address: string, secret?: string): Promise<void> {
+  const admin = await verify.signIn();
+  const ensured = await verify.apiAs(admin, 'POST', '/packages/app.objectstack.hotcrm/ensure-customization', {});
+  expect(ensured.ok, await ensured.clone().text()).toBe(true);
+  const { item } = await (await verify.apiAs(admin, 'GET', `/meta/flow/${name}`)).json() as Rec;
+  const flow = Object.fromEntries(Object.entries(item as Rec).filter(([key]) => !key.startsWith('_'))) as Rec;
+  flow.variables.find((v: Rec) => v.name === 'billingEndpoint').defaultValue = address;
+  if (secret !== undefined) flow.nodes.find((n: Rec) => n.type === 'http').config.signingSecret = secret;
+  flow.overrides = { package: 'app.objectstack.hotcrm', basedOn: '7.0.0' };
+  const res = await verify.apiAs(admin, 'PUT', `/meta/flow/${name}?package=${CUSTOM}`, flow);
+  expect(res.status, await res.clone().text()).toBe(200);
+  await vi.waitFor(async () => {
+    const running = await verify.kernel.getService<Rec>('automation').getFlow(name);
+    expect(running?.variables.find((v: Rec) => v.name === 'billingEndpoint')?.defaultValue).toBe(address);
+  }, 10_000);
+}
+const enterBothAddresses = async (): Promise<void> => {
+  await enterAddress('billing_handoff_closed_won', ADDRESS, SECRET);
+  await enterAddress('billing_handoff_contract_activated', ADDRESS, SECRET);
+};
 
 /**
  * The rep's deal, its account and its two line items, as they stand just
@@ -130,13 +182,67 @@ const ruleMessage = (name: string): string => {
 };
 
 async function deliveriesFor(subject: string): Promise<Rec[]> {
-  const rows = await verify.rows('sys_http_delivery', { url: BILLING_HANDOFF_ENDPOINT });
+  const rows = await verify.rows('sys_http_delivery', {});
   return rows
     .map((d) => ({ ...d, payload: JSON.parse(String(d.payload_json)) }))
     .filter((d) => d.payload.opportunity?.id === subject || d.payload.contract?.id === subject);
 }
 
+describe('billing hand-off — the address an administrator enters (hotcrm#3116)', () => {
+  it('as installed there is none: winning a deal and activating a contract queue nothing', async () => {
+    const contract = await contractInApproval();
+    await activate(contract.id);
+    for (const [flow, id] of [['billing_handoff_closed_won', contract.opp.id], ['billing_handoff_contract_activated', contract.id]] as const) {
+      const [run] = await flowRuns(verify, flow, id);
+      expect(run?.status, `${flow} did not run to its end`).toBe('completed');
+    }
+    expect(await verify.rows('sys_http_delivery', {})).toEqual([]);
+  });
+
+  it('entered, the next won deal is delivered there signed; cleared, the one after is not', async () => {
+    await enterAddress('billing_handoff_closed_won', ADDRESS, SECRET);
+    const first = (await deal()).opp;
+    await closeWon(first.id);
+    expect((await deliveriesFor(first.id)).map((d) => d.url)).toEqual([ADDRESS]);
+    const request = await vi.waitFor(() => {
+      const found = sent.find((r) => r.body.includes(first.id));
+      expect(found, 'the dispatcher sent nothing').toBeDefined();
+      return found!;
+    }, 45_000); // above the dispatcher's own 30 s idle ceiling
+    expect(request.signature).toBe(`sha256=${createHmac('sha256', SECRET).update(request.body).digest('hex')}`);
+    // The definition is served to every member who may read flows.
+    const served = await (await verify.apiAs(await verify.signIn(), 'GET', '/meta/flow/billing_handoff_closed_won')).text();
+    expect(served).toContain(ADDRESS);
+    expect(served).not.toContain(SECRET);
+
+    await enterAddress('billing_handoff_closed_won', '');
+    const second = (await deal()).opp;
+    await closeWon(second.id);
+    expect(await deliveriesFor(second.id)).toEqual([]);
+  });
+
+  it('a build that sets the two variables ships them as the flows’ own values', async () => {
+    vi.stubEnv('HOTCRM_BILLING_ENDPOINT', ` ${ADDRESS} `);
+    vi.stubEnv('HOTCRM_BILLING_SIGNING_SECRET', SECRET);
+    vi.resetModules();
+    try {
+      const built = [
+        (await import('../src/sales/flows/billing-handoff-closed-won.flow')).BillingHandoffClosedWonFlow,
+        (await import('../src/sales/flows/billing-handoff-contract-activated.flow')).BillingHandoffContractActivatedFlow,
+      ] as Rec[];
+      for (const flow of built) {
+        expect(flow.variables.find((v: Rec) => v.name === 'billingEndpoint').defaultValue).toBe(ADDRESS);
+        expect(flow.nodes.find((n: Rec) => n.type === 'http').config.signingSecret).toBe(SECRET);
+      }
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+});
+
 describe('billing hand-off — closed-won (#600)', () => {
+  beforeAll(enterBothAddresses);
+
   it('enqueues exactly one DURABLE delivery on the transition into closed_won', async () => {
     const { opp } = await deal();
     await closeWon(opp.id);
@@ -148,7 +254,7 @@ describe('billing hand-off — closed-won (#600)', () => {
     // only inside `messaging.enqueueHttp`, so seeing it here IS the proof that
     // the run took the outbox path rather than the inline-fetch fallback.
     expect(d.source).toBe('flow');
-    expect(d.url).toBe(BILLING_HANDOFF_ENDPOINT);
+    expect(d.url).toBe(ADDRESS);
     expect(d.method).toBe('POST');
     // `flow:<nodeId>` — the delivery's `X-Objectstack-Event` header downstream.
     expect(d.label).toBe('flow:send_closed_won_handoff');
@@ -264,6 +370,7 @@ describe('billing hand-off — closed-won (#600)', () => {
       dialect: 'cel',
       source: 'has(record.stage) && record.stage == "closed_won"',
     };
+    valueEquality.variables.find((v: Rec) => v.name === 'billingEndpoint').defaultValue = ADDRESS;
     const registered = await saveProbeFlow(verify, admin, valueEquality);
     expect(registered.status, await registered.clone().text()).toBe(200);
     try {
@@ -320,6 +427,8 @@ const activate = (contractId: string) =>
   verify.hooks.run('crm_contract', 'update', { id: contractId, status: 'activated', signed_date: '2026-08-31' }, as(manager));
 
 describe('billing hand-off — contract activation (#600)', () => {
+  beforeAll(enterBothAddresses);
+
   it('enqueues one delivery on the transition into `activated`', async () => {
     const contract = await contractInApproval();
     await activate(contract.id);
@@ -328,7 +437,7 @@ describe('billing hand-off — contract activation (#600)', () => {
     expect(deliveries).toHaveLength(1);
     const d = deliveries[0]!;
     expect(d.source).toBe('flow');
-    expect(d.url).toBe(BILLING_HANDOFF_ENDPOINT);
+    expect(d.url).toBe(ADDRESS);
     expect(d.label).toBe('flow:send_contract_activated_handoff');
     // The flow that sent it, by its run history on the engine.
     const [run] = await flowRuns(verify, 'billing_handoff_contract_activated', contract.id);
@@ -485,13 +594,6 @@ describe('billing hand-off — contract activation (#600)', () => {
 
 describe('billing hand-off — the declaration itself (#600)', () => {
   const http = (flow: any, id: string) => flow.nodes.find((n: any) => n.id === id);
-
-  it('both events target ONE endpoint constant, so repointing is one edit', () => {
-    const a = http(BillingHandoffClosedWonFlow, 'send_closed_won_handoff');
-    const b = http(BillingHandoffContractActivatedFlow, 'send_contract_activated_handoff');
-    expect(a.config.url).toBe(BILLING_HANDOFF_ENDPOINT);
-    expect(b.config.url).toBe(BILLING_HANDOFF_ENDPOINT);
-  });
 
   it('both deliveries are durable — this is the whole reliability claim', () => {
     // `durable: true` is what routes the call through `sys_http_delivery`

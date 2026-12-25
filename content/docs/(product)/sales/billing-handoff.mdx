@@ -134,19 +134,37 @@ Requests also carry `X-Objectstack-Event: flow:send_closed_won_handoff` / `flow:
 
 ## Pointing it at your billing system
 
-**This is a code change, not a Setup edit.** Read that sentence before you go looking for a screen: the endpoint and the signing secret live in the app's own metadata, so changing them means changing the app and redeploying it.
+**The hand-off is off until you enter an address.** HotCRM installs with none. While an event has no address, winning a deal or activating a contract queues nothing and leaves no failed delivery behind.
 
-Both values are read from one module, `src/sales/flows/_billing-endpoint.ts`, and both accept an environment override at **build** time:
+The two events are two automations, and each has its own address and its own signing secret. Set up only the one you act on, or both. An administrator does it in App Studio, with nothing to rebuild or restart:
+
+1. Open **Setup → Apps & AI → Installed Apps**, click **HotCRM**, then **Customize in App Studio**.
+2. Click **Flow**, open **Billing Hand-off: Closed Won** or **Billing Hand-off: Contract Activated**, and click **Customize**.
+3. On the **Variables** tab, type the address into the default value of `billingEndpoint`, for example `https://billing.acme.com/hotcrm/events`.
+4. On the **Canvas** tab, click the step **Enqueue Billing Hand-off** and type the shared secret into **Signing Secret**.
+5. Click **Save**. The next deal won, or contract activated, is delivered there and signed.
+
+What to know once it is set:
+
+- **To switch it off again**, empty the default value of `billingEndpoint` and save. To drop your settings altogether, click **Overrides HotCRM** beside the flow's name, then **Restore package original**: the address and the secret are both removed. Neither cancels a delivery that is already queued.
+- **The secret is never shown again.** It is stored encrypted, apart from the automation, and **Signing Secret** reads empty the next time you open it, whether or not one is set. Leave it empty to keep the secret you have, or type a new one to replace it. The address is not a secret: anyone who can read the automation can read it, so do not put a key in it.
+- **Only an administrator who may change the app's design can do this.** For everyone else the save is refused.
+- **The address must be reachable from the public internet.** For a billing system inside your own network, whoever runs the server must first name it in `OS_EGRESS_ALLOWED_TARGETS`.
+- **Your saved copy stays as it is when HotCRM is upgraded.** If a later version changes what an event sends, restore the package original and enter the address and secret again to receive the new version.
+
+### Setting it when you build HotCRM yourself
+
+A deployment that builds its own copy of HotCRM can still set both values at **build** time, for both events at once:
 
 ```bash
-HOTCRM_BILLING_ENDPOINT=https://billing.acme.internal/hotcrm/events \
-HOTCRM_BILLING_SIGNING_SECRET=…                                    \
+HOTCRM_BILLING_ENDPOINT=https://billing.acme.com/hotcrm/events \
+HOTCRM_BILLING_SIGNING_SECRET=…                                \
 pnpm build
 ```
 
-Set nothing and the endpoint stays at its example default, `https://billing.example.com/hotcrm/events`, which is not a real receiver. Deliveries will still be enqueued, retried and finally dead-lettered — visibly, in the delivery log. That is intentional: an unconfigured hand-off that is loudly failing is easier to notice than one that quietly does nothing.
+They become the values HotCRM ships with, and what an administrator saves in App Studio replaces them; a secret left empty there keeps the built one. A secret set this way is written into the built file, so keep that file private; one entered in App Studio is not.
 
-> **Why not an admin-editable webhook?** The platform does have a declarative webhook surface whose rows *are* editable in Setup. It cannot express either of these events: a webhook subscribes to an object plus an action (`create` / `update` / `delete`), with no way to say "only on the transition into Closed Won" and no way to shape the body. Declared that way, `closed_won` would fire on every single opportunity edit and deliver a bare change envelope with no account and no line items — the receiver would have to detect the real event itself and call back for everything it needs. HotCRM chose exact events with a complete payload, and pays for it with an endpoint that moves at deploy time rather than in a form. If your situation reverses that trade, the webhook surface is still there to use.
+> **Why not the webhooks screen?** The platform has a webhooks screen in Setup on deployments that run it. It cannot express either of these events: a webhook subscribes to an object plus an action (`create` / `update` / `delete`), with no way to say "only on the transition into Closed Won" and no way to shape the body. Declared that way, `closed_won` would fire on every single opportunity edit and deliver a bare change envelope with no account and no line items — the receiver would have to detect the real event itself and call back for everything it needs.
 
 ## Building the other side
 

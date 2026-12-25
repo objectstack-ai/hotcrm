@@ -74,8 +74,18 @@ closing a deal reduces no inventory.
   a receiver that is down receives it when it comes back. Every attempt is
   logged by the platform as an HTTP delivery; there is no *Billing* entry in
   HotCRM's own navigation.
-- **Where it is sent is set at deployment.** The address and the signing secret
-  are part of the app as deployed, not a Setup screen: changing them is a
-  rebuild and redeploy. Until they are set, the messages go to an example
-  address, fail, and are logged as failed, so an unconnected hand-off is
-  visible rather than silent.
+- **It is off until you enter an address.** HotCRM installs with none, and an
+  event with no address queues nothing. Go to **Setup → Apps & AI → Installed
+  Apps**, click **HotCRM**, then **Customize in App Studio**. Under **Flow**,
+  open **Billing Hand-off: Closed Won** or **Billing Hand-off: Contract
+  Activated** and click **Customize**. Type the address into the default value
+  of `billingEndpoint` on the **Variables** tab, and the shared secret into
+  **Signing Secret** of the step **Enqueue Billing Hand-off** on the
+  **Canvas** tab, then **Save**. The next event is delivered there, signed.
+- **Each event has its own address and secret.** Set the one your billing acts
+  on, or both.
+- **To switch it off,** empty the address and save. A message already queued is
+  still sent.
+- **The secret is not shown again.** **Signing Secret** reads empty when you
+  come back to it; leave it empty to keep the one you have. The address can be
+  read by anyone who can read the automation.

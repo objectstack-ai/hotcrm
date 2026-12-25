@@ -217,6 +217,8 @@ export const CrmFlowStepTranslations: TranslationBundle = {
         label: '开票交接：赢单',
         nodes: {
           start: { label: '开始（商机已更新）' },
+          check_handoff_address: { label: '已填写计费系统地址？' },
+          send_closed_won_handoff: { label: '发送开票交接' },
           end: { label: '结束' },
         },
       },
@@ -240,6 +242,8 @@ export const CrmFlowStepTranslations: TranslationBundle = {
         label: '开票交接：合同已生效',
         nodes: {
           start: { label: '开始（合同已更新）' },
+          check_handoff_address: { label: '已填写计费系统地址？' },
+          send_contract_activated_handoff: { label: '发送开票交接' },
           end: { label: '结束' },
         },
       },
@@ -485,6 +489,8 @@ export const CrmFlowStepTranslations: TranslationBundle = {
         label: '請求への引き継ぎ：受注',
         nodes: {
           start: { label: '開始（商談の更新時）' },
+          check_handoff_address: { label: '請求システムの送信先は入力済み？' },
+          send_closed_won_handoff: { label: '請求への引き継ぎを送信' },
           end: { label: '終了' },
         },
       },
@@ -508,6 +514,8 @@ export const CrmFlowStepTranslations: TranslationBundle = {
         label: '請求への引き継ぎ：契約の有効化',
         nodes: {
           start: { label: '開始（契約の更新時）' },
+          check_handoff_address: { label: '請求システムの送信先は入力済み？' },
+          send_contract_activated_handoff: { label: '請求への引き継ぎを送信' },
           end: { label: '終了' },
         },
       },
@@ -753,6 +761,8 @@ export const CrmFlowStepTranslations: TranslationBundle = {
         label: 'Traspaso a facturación: ganada',
         nodes: {
           start: { label: 'Inicio (oportunidad actualizada)' },
+          check_handoff_address: { label: '¿Dirección del sistema de facturación indicada?' },
+          send_closed_won_handoff: { label: 'Enviar traspaso a facturación' },
           end: { label: 'Fin' },
         },
       },
@@ -776,6 +786,8 @@ export const CrmFlowStepTranslations: TranslationBundle = {
         label: 'Traspaso a facturación: contrato activado',
         nodes: {
           start: { label: 'Inicio (contrato actualizado)' },
+          check_handoff_address: { label: '¿Dirección del sistema de facturación indicada?' },
+          send_contract_activated_handoff: { label: 'Enviar traspaso a facturación' },
           end: { label: 'Fin' },
         },
       },

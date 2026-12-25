@@ -5,13 +5,16 @@ import type * as Automation from '@objectstack/spec/automation';
 type Flow = Automation.Flow;
 
 import {
-  BILLING_HANDOFF_ENDPOINT,
+  BILLING_ENDPOINT_URL,
   BILLING_HANDOFF_EVENT,
   BILLING_HANDOFF_LINE_ITEM_LIMIT,
   BILLING_HANDOFF_SIGNING_SECRET,
   BILLING_HANDOFF_TIMEOUT_MS,
   LINE_ITEM_FIELDS,
+  handoffAddressEdges,
   billingBody,
+  billingEndpointVariable,
+  checkHandoffAddressNode,
   loadAccountNode,
 } from './_billing-endpoint';
 
@@ -32,7 +35,8 @@ import {
  *     (`src/sales/flows/billing-handoff-contract-activated.flow.ts`)
  *
  * Each POSTs one JSON document — the record, its account, and its line items —
- * to {@link BILLING_HANDOFF_ENDPOINT}, through the platform's **durable HTTP
+ * to the address in its `billingEndpoint` variable, and does nothing while that
+ * is blank (`_billing-endpoint.ts`), through the platform's **durable HTTP
  * outbox**: the `http` node with `durable: true` calls
  * `messaging.enqueueHttp({ source: 'flow', … })`, which persists a
  * `sys_http_delivery` row that the HTTP dispatcher drains with retry, backoff
@@ -42,21 +46,18 @@ import {
  *
  * ## ⛔ Do not re-express these as declared `webhooks`
  *
- * Measured on 17.0.0-rc.6, that surface cannot express either event:
- * `WebhookSchema` is `.strict` and rejects `condition` / `filter` / `body` /
- * `payloadFields` / `retryPolicy`; its `triggers` vocabulary is
+ * Measured on 17.0.0-rc.6 and again on 19.0.0, that surface cannot express
+ * either event: a webhook has no condition and no body; its `triggers` are
  * `create / update / delete / bulk_*` with no transition form; and the
  * auto-enqueuer matches on object + trigger alone and delivers a fixed
  * `DataEvent` envelope carrying neither the account nor the line items. A
  * `sys_webhook` row named for closed-won would fire on *every* opportunity edit
  * — a declaration that lies about itself, in the app other people copy.
- * Dispatch there is additionally gated on the `realtime` capability, which this
- * app does not require, so such a row would be visible in Setup and never fire
- * at all.
+ * The screen is also only there on a deployment that runs the `webhooks` and
+ * `realtime` capabilities, which installing this package does not turn on.
  *
- * The cost of this route is stated in `_billing-endpoint.ts` and in
- * `content/docs/(product)/sales/billing-handoff.mdx`: the endpoint and secret live in
- * flow metadata, so repointing them is a rebuild, not a Setup edit.
+ * The address and the secret are entered in Studio on this flow, with no
+ * rebuild; where each is kept is written once, in `_billing-endpoint.ts`.
  *
  * ## Exactly once per transition, not once per edit
  *
@@ -91,7 +92,7 @@ export const BillingHandoffClosedWonFlow: Flow = {
   name: 'billing_handoff_closed_won',
   label: 'Billing Hand-off: Closed Won',
   description:
-    'On the transition into closed_won: POST the deal, its account and its line items to the billing endpoint via the durable HTTP outbox.',
+    'On the transition into closed_won: POST the deal, its account and its line items to the address in the billingEndpoint variable via the durable HTTP outbox. Does nothing while that variable is blank.',
   type: 'record_change',
   status: 'active',
   // A record-change flow fired by a SYSTEM write carries no trigger user
@@ -105,6 +106,7 @@ export const BillingHandoffClosedWonFlow: Flow = {
   // under-bill the customer without failing anything.
   runAs: 'system',
   variables: [
+    billingEndpointVariable(),
     // Bound with a default so the payload key always exists. Not strictly
     // needed here (this flow always runs the read) — declared for symmetry with
     // the contract flow, where the read is conditional, so the two payloads
@@ -126,6 +128,7 @@ export const BillingHandoffClosedWonFlow: Flow = {
           && has(previous.stage) && previous.stage != "closed_won"`,
       },
     },
+    checkHandoffAddressNode(),
     loadAccountNode(),
     {
       id: 'load_line_items',
@@ -148,7 +151,7 @@ export const BillingHandoffClosedWonFlow: Flow = {
       type: 'http',
       label: 'Enqueue Billing Hand-off',
       config: {
-        url: BILLING_HANDOFF_ENDPOINT,
+        url: BILLING_ENDPOINT_URL,
         method: 'POST',
         // The whole point of this route: enqueue on `sys_http_delivery` rather
         // than call inline, so a receiver that is down gets the delivery when
@@ -167,7 +170,8 @@ export const BillingHandoffClosedWonFlow: Flow = {
     { id: 'end', type: 'end', label: 'End' },
   ],
   edges: [
-    { id: 'e1', source: 'start', target: 'load_account', type: 'default' },
+    { id: 'e1', source: 'start', target: 'check_handoff_address', type: 'default' },
+    ...handoffAddressEdges(),
     { id: 'e2', source: 'load_account', target: 'load_line_items', type: 'default' },
     { id: 'e3', source: 'load_line_items', target: 'send_closed_won_handoff', type: 'default' },
     { id: 'e4', source: 'send_closed_won_handoff', target: 'end', type: 'default' },
