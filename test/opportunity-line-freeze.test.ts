@@ -6,6 +6,7 @@ import type { VerifyStack } from '@objectstack/verify';
 import { REFUSAL_CODES } from '../src/sales/objects/_refusal';
 import stack, { hookNamed } from './helpers/composed-stack';
 import { hotcrmStack, signUpPerson, systemUpdate, runShippedHook, type Person } from './helpers/verify-stack';
+import { rowMenuAndServer } from './helpers/row-menu';
 
 /**
  * A closed deal's line items are frozen with it (#2077) — the deal-side twin of
@@ -242,6 +243,14 @@ describe('New on a deal\'s lines is offered exactly where the lock takes a line 
     }, as(rep)));
     if (refusal) expect(refusal.code).toBe(REFUSAL_CODES.locked.code);
     expect(offered({ stage })).toBe(refusal === null);
+  });
+
+  it.each(stages)('%s: the row menu and the server agree on Edit and on Delete (#3162)', async (stage) => {
+    const { deal, line } = await dealWithLine('negotiation');
+    if (stage !== 'negotiation') await systemUpdate(verify, 'crm_opportunity', { id: deal.id, stage, ...CLOSE[stage] });
+    const { menu, server } = await rowMenuAndServer(verify, rep.token, 'crm_opportunity_line_item', line.id, { quantity: 3 });
+    expect(menu).toEqual(server);
+    expect(server).toEqual({ edit: !CLOSE[stage], delete: !CLOSE[stage] });
   });
 
   it('keeps New where the host is not a deal: a product page has no stage', () => {

@@ -1,7 +1,7 @@
 // Copyright (c) 2025 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { ObjectSchema, Field } from '@objectstack/spec/data';
-import { P } from '@objectstack/spec';
+import { F, P } from '@objectstack/spec';
 import { LINE_AMOUNT_EXPRESSION } from '../../sales/objects/_line-amount';
 
 /**
@@ -59,11 +59,18 @@ export const OpportunityLineItem = ObjectSchema.create({
   // refusal. A host with no `stage`, such as the product page, keeps New.
   // Pinned beside the lock in `test/opportunity-line-freeze.test.ts`.
   //
-  // `edit` and `delete` read the line itself, so hiding those two on a closed
-  // deal needs the deal's stage on the line.
+  // `edit` and `delete` (#3162) read the line itself, so they judge the same
+  // two stages through `opportunity_stage`. An approval's lock needs no twin:
+  // the platform draws no row menu under it.
   userActions: {
     create: {
       visibleWhen: P`!(has(record.stage) && (record.stage == "closed_won" || record.stage == "closed_lost"))`,
+    },
+    edit: {
+      visibleWhen: P`!(has(record.opportunity_stage) && (record.opportunity_stage == "closed_won" || record.opportunity_stage == "closed_lost"))`,
+    },
+    delete: {
+      visibleWhen: P`!(has(record.opportunity_stage) && (record.opportunity_stage == "closed_won" || record.opportunity_stage == "closed_lost"))`,
     },
   },
 
@@ -267,6 +274,17 @@ export const OpportunityLineItem = ObjectSchema.create({
       group: 'basic',
       scale: 0,
       readonly: true,
+    }),
+
+    // Read by `userActions` alone: a row's Edit and Delete judge the line, and
+    // the lock follows its deal. Stored nowhere. Null for a reader who cannot
+    // read the deal, which leaves both on the menu for the server to judge.
+    opportunity_stage: Field.formula({
+      label: 'Opportunity Stage',
+      group: 'basic',
+      hidden: true,
+      returnType: 'text',
+      expression: F`record.crm_opportunity.stage`,
     }),
   },
 

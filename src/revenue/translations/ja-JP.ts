@@ -416,6 +416,7 @@ export const jaJP: TranslationData = {
         discount: { label: '割引率（%）' },
         total_price: { label: '合計', help: '数量 × 販売価格から明細の割引を差し引いた金額です。明細を保存したときに計算されます。' },
         line_number: { label: '行番号' },
+        opportunity_stage: { label: '商談ステージ' },
       },
       _views: {
         all_opportunity_line_items: { label: 'すべての商談商品明細' },
@@ -448,6 +449,7 @@ export const jaJP: TranslationData = {
         discount: { label: '割引率（%）' },
         total_price: { label: '合計', help: '数量 × 販売価格から明細の割引を差し引いた金額です。明細を保存したときに計算されます。' },
         line_number: { label: '行番号' },
+        quote_status: { label: '見積ステータス' },
       },
       _views: {
         all_quote_line_items: { label: 'すべての見積明細' },

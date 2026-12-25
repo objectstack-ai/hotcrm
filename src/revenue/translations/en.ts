@@ -199,6 +199,7 @@ export const en: TranslationData = {
         discount: { label: 'Discount %' },
         total_price: { label: 'Total', help: 'Quantity × sales price, less the line discount. Computed when the line is saved.' },
         line_number: { label: 'Line #' },
+        opportunity_stage: { label: 'Opportunity Stage' },
       },
       _views: {
         all_opportunity_line_items: { label: 'All Opportunity Line Items' },
@@ -223,6 +224,7 @@ export const en: TranslationData = {
         discount: { label: 'Discount %' },
         total_price: { label: 'Total', help: 'Quantity × sales price, less the line discount. Computed when the line is saved.' },
         line_number: { label: 'Line #' },
+        quote_status: { label: 'Quote Status' },
       },
       _views: {
         all_quote_line_items: { label: 'All Quote Line Items' },
