@@ -7,6 +7,7 @@ order: 3
 sources:
   - flow:contract_renewal
   - flow:contract_expiration
+  - flow:contract_approval
   - object:crm_contract
 ---
 
@@ -27,17 +28,65 @@ object: crm_contract
 name: contract_status_progression
 ```
 
-**Internal Review is not an approval.** Setting it opens no approval request
-and names no approver: it marks a contract the business is checking before it
-is signed. Whoever can edit the contract — a sales manager or an
-administrator — moves it on to **Activated** once the signed copy is there.
+## Contract approval
+
+**Nobody sets a contract's status by hand.** The buttons on the contract (in
+its **⋯** menu) and the approval move it:
+
+- **Submit for Approval**, on a **Draft**, sends it to the **Contract
+  Approval** flow and moves it to **In Approval**. Choose the **Billing
+  Frequency** first: a submission without one is refused.
+- While it is **In Approval** the contract is locked. The person who
+  submitted it can **Recall** the request from the approval strip on the
+  contract or from the Inbox.
+- **Rejected** or **recalled**, it goes back to **Draft**: change it and
+  submit it again.
+- **Approved**, it moves to **Pending Signature**, and its terms are locked:
+  the value, the dates and term, the payment terms, the billing frequency, the
+  special terms, the contract type, the account and the contact. To change
+  them, use **Back to Draft** and submit it for approval again.
+- **Uploading the signed copy** on a **Pending Signature** contract and saving
+  activates it. Nothing else activates a contract, through the form or the API.
+- **Terminate** ends a Draft, Pending Signature or Activated contract.
+
+Who approves is drawn below from the flow's live definition, with the
+condition on each branch. A Sales Manager approves every contract, and a Sales
+Director also approves a contract over the amount the flow sets, and a
+multi-order contract whose value is 0. The amount is the contract's
+**Approval Amount**, written when it is submitted: the order's amount for an
+order contract, the contract value otherwise. It is the amount the Inbox shows
+beside the request.
+
+```metadata
+type: flow
+name: contract_approval
+```
+
+- **Nobody approves their own contract.** When a Sales Manager submits, their
+  own manager approves; a Sales Manager with no manager goes to another Sales
+  Manager, and with no other one to an administrator. A position with nobody
+  in it also goes to an administrator.
+- **Nobody approves twice in a row.** When the person who approved the first
+  level is a Sales Director, the second level is skipped.
+- The approval page shows the contract as submitted: its attachments, amount,
+  term, payment terms, account and order.
+
+**An administrator's one entry.** **Set Status**, for administrators only, sets
+the status by hand with a reason, for importing historical contracts and fixing
+data. The status and the reason keep their history, so every use is recorded,
+with who and when. Expired and Terminated stay final.
+
+> **For administrators.** A manager who approves for a Sales Manager may not be
+> able to open the contract they must approve when they hold neither the Sales
+> Manager nor the Sales Director position (objectstack#44501). Until the platform
+> fixes it, give that person one of the two positions.
 
 **An activated or expired contract cannot be deleted**, by anyone,
 administrators included: it is the record of what was signed, and a multi-order
 contract's orders would lose their contract with it. To remove an activated
 contract, set its **Status** to **Terminated** first, then delete it; an
-expired contract stays on record. A Draft, Internal Review or Terminated contract
-can still be deleted by an administrator. A contract deleted together with its
+expired contract stays on record. A Draft, Pending Signature or Terminated
+contract can still be deleted by an administrator. A contract deleted together with its
 account, and the system's own deletes, are not held by this rule.
 
 ## A contract's name
@@ -68,9 +117,9 @@ When the customer sends the contract back signed, upload it to the contract's
 that save; a date that is already there is kept, so type the real signing date
 when it was another day.
 
-**A contract is activated only with its signed copy.** The save that moves a
-contract to **Activated** is refused, naming **Signed Copy**, until the file is
-there, and the file cannot be removed from an activated contract. A contract
+**A contract is activated only with its signed copy.** On a **Pending
+Signature** contract, the save that uploads the signed copy is the save that
+activates it, and the file cannot be removed from an activated contract. A contract
 that was already activated before this rule still expires or is terminated as
 before, and an import or an integration still saves its other changes. The
 **Edit** form asks for the **Signed Copy** before it saves any change to such a
@@ -78,7 +127,8 @@ contract, so upload the copy first.
 
 **A contract is activated with its Billing Frequency.** A contract starts with
 none chosen, and the save that moves it to **Activated** is refused until one
-is. A contract that was already activated without one keeps saving its other
+is. That is why a contract is submitted for approval only with one. A
+contract that was already activated without one keeps saving its other
 changes.
 
 ## Order contracts, multi-order contracts and other

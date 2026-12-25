@@ -15,6 +15,7 @@ description: 每个自动化门槛和计划时间、定义它的流程、计划�
 |---|---|---|
 | 大额商机审批（经理） | 金额 **$100,000 或以上** | `opportunity-approval.flow.ts` |
 | 大额商机审批（加总监） | 金额 **> $500,000** | `opportunity-approval.flow.ts` |
+| 合同审批（加总监） | 审批金额 **> 500,000**，或金额为 0 的多订单合同 | `contract-approval.flow.ts` |
 | 热线索跟进 SLA | **1 天**（线索评分 ≥ 4★） | `lead-assignment.flow.ts` |
 | 普通线索跟进 SLA | **3 天** | `lead-assignment.flow.ts` |
 | 客户审批提醒 | 待审批满 **2 个工作日**起提醒审批人，满 **5 个工作日**起同时通知组织的所有者和管理员，每个工作日一次，工作日 **01:00** 扫描（仅计划任务） | `account-approval-reminder.flow.ts` |

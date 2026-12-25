@@ -201,6 +201,14 @@ describe('who approves — contract_approval (#3086)', () => {
     await submit(editor, c.id);
     const snapshot = JSON.parse(String((await step(c.id)).request.payload_json));
     expect(snapshot.approval_amount).toBe(450_000);
+    // The request page draws the snapshot "as submitted": the amount, the
+    // term, the payment terms and the account the approver decides on.
+    expect(snapshot).toMatchObject({
+      contract_value: 450_000, payment_terms: 'net_30', contract_term_months: 12,
+      crm_account: c.account.id,
+    });
+    expect(String(snapshot.start_date)).toMatch(/^2027-01-01/);
+    expect(String(snapshot.end_date)).toMatch(/^2028-01-01/);
   });
 });
 

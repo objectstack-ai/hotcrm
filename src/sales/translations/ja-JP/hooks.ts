@@ -78,7 +78,6 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
       },
     },
   },
-  // The contract's form, an order contract's value and Change (#2804).
   // Contract approval (hotcrm#3086).
   contract_approval_status: {
     refusals: {
@@ -95,6 +94,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
       RECORD_LOCKED: { message: 'この契約は承認済みで署名を待っているため、条件はロックされています。変更するには下書きに戻し、もう一度承認に送ってください。' },
     },
   },
+  // The contract's form, an order contract's value and Change (#2804).
   contract_form_and_change: {
     refusals: {
       FORBIDDEN: {

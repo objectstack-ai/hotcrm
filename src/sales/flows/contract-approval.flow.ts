@@ -117,7 +117,7 @@ export const ContractApprovalFlow: Flow = {
   label: 'Contract Approval',
   // No amount here (#2706): the docs embed draws the description, and the
   // amount lives in the branch condition, which the embed draws too.
-  description: 'When a contract is submitted for approval: a sales manager approves it (a sales manager\'s own manager, when a sales manager submits), and a sales director also approves the largest contracts and framework agreements without a ceiling. Approved, it waits for its signature; rejected or recalled, it goes back to Draft.',
+  description: 'When a contract is submitted for approval: a sales manager approves it (a sales manager\'s own manager, when a sales manager submits), and a sales director also approves the largest contracts and multi-order contracts of 0. Approved, it waits for its signature; rejected or recalled, it goes back to Draft.',
   type: 'record_change',
   status: 'active',
   // Elevated for the reasons `invoice_request_approval` gives: the gate must

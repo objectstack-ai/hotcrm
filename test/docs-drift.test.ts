@@ -235,6 +235,17 @@ const RULES: Rule[] = [
     absent: moneyAny,
   },
   {
+    // hotcrm#3086. Anchored on `contractRecord.approval_amount >`: the
+    // director tier's own scope and operator (exclusive: exactly the line
+    // stays at level 1), as the opportunity rules above are.
+    label: 'contract director approval threshold',
+    extract: () => capCel('contract_approval', /contractRecord\.approval_amount > (\d+)/),
+    display: money,
+    docs: withZh(ADMIN_KNOBS),
+    pointsToFlow: withZh(SALES_CONTRACTS),
+    absent: moneyAny,
+  },
+  {
     label: 'won-deal alert threshold',
     // `>=` since #1087, for the reason spelled out on the manager rule above.
     extract: () => capCel('opportunity_won_alert', /record\.amount >= (\d+)/),

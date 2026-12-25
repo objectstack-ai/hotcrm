@@ -30,8 +30,8 @@ or its account is corrected.
 
 Only an **Activated** multi-order contract can be chosen for an order. The
 **Contract** picker lists the account's multi-order contracts that are
-Activated, and a save that names any other contract (a Draft, Internal Review,
-Expired or Terminated one, an order contract, or an *Other* contract) is
+Activated, and a save that names any other contract (a Draft, In Approval,
+Pending Signature, Expired or Terminated one, an order contract, or an *Other* contract) is
 refused with a message saying so. An order contract is linked only by
 **Draft Contract** below. This is checked only when someone changes
 **Contract**: clearing it is always allowed, and an order whose contract has
