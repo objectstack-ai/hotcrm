@@ -60,10 +60,16 @@ export const CONTRACT_CHANGE_SUBMITTED = P`has(record.status) && record.status =
 
 const SUBMITTER_IS_MANAGER = 'has(vars.submitterSeat) && vars.submitterSeat != null';
 
-/** Level 2 is due: the value after the change is over the line, or a framework agreement goes to 0. */
-const DIRECTOR_DUE = `has(record.approval_amount) && record.approval_amount != null
-  && (record.approval_amount > ${CONTRACT_DIRECTOR_APPROVAL_AMOUNT}
-    || (has(record.contract_form) && record.contract_form == "framework" && record.approval_amount <= 0))`;
+/**
+ * Level 2 is due: the value after the change is over the line, or a framework
+ * agreement goes to 0. Read off the change order as `get_change` re-reads it,
+ * so the guard holds on every shape a `get_record` output can take.
+ */
+const DIRECTOR_DUE = `has(vars.changeRecord) && vars.changeRecord != null
+  && has(vars.changeRecord.approval_amount) && vars.changeRecord.approval_amount != null
+  && (vars.changeRecord.approval_amount > ${CONTRACT_DIRECTOR_APPROVAL_AMOUNT}
+    || (has(vars.changeRecord.contract_form) && vars.changeRecord.contract_form == "framework"
+      && vars.changeRecord.approval_amount <= 0))`;
 
 const LEVEL1_IS_DIRECTOR = 'has(vars.level1DirectorSeat) && vars.level1DirectorSeat != null';
 
@@ -192,6 +198,17 @@ export const ContractChangeApprovalFlow: Flow = {
         outputVariable: 'level1DirectorSeat',
       },
     },
+    {
+      id: 'get_change',
+      type: 'get_record',
+      label: 'Get Change Order',
+      config: {
+        objectName: 'crm_contract_change',
+        filter: { id: cel`record.id`, organization_id: cel`record.organization_id` },
+        fields: ['id', 'approval_amount', 'contract_form'],
+        outputVariable: 'changeRecord',
+      },
+    },
     { id: 'check_director', type: 'decision', label: 'Sales Director Approval Needed?' },
     {
       id: 'director_review',
@@ -286,7 +303,8 @@ export const ContractChangeApprovalFlow: Flow = {
     { id: 'e_direct_manager_approve', source: 'direct_manager_review', target: 'get_level1_decision', type: 'default', label: 'approve' },
     ...rejectEdges('direct_manager_review'),
     { id: 'e_level1_decision', source: 'get_level1_decision', target: 'get_level1_director_seat', type: 'default' },
-    { id: 'e_level1_seat', source: 'get_level1_director_seat', target: 'check_director', type: 'default' },
+    { id: 'e_level1_seat', source: 'get_level1_director_seat', target: 'get_change', type: 'default' },
+    { id: 'e_change', source: 'get_change', target: 'check_director', type: 'default' },
     { id: 'e_director_due', source: 'check_director', target: 'director_review', type: 'conditional',
       label: 'Over the line, or no ceiling', condition: expression(CONTRACT_CHANGE_NEEDS_DIRECTOR, 'cel') },
     { id: 'e_director_not_due', source: 'check_director', target: 'mark_approved', type: 'conditional',
