@@ -404,4 +404,11 @@ describe('who sees and writes requests (#3054, the 权限 table on #3050)', () =
     expect(flat).toContain('invoice_requests_to_approve');
     expect(flat).toContain('invoice_requests_to_invoice');
   });
+
+  it('Awaiting My Approval, when empty, says nothing waits for approval here (#3113)', () => {
+    const list = verify.metadata.items<Rec>('view')
+      .flatMap((v) => Object.values((v.listViews ?? {}) as Rec) as Rec[])
+      .find((v) => v.name === 'invoice_requests_to_approve');
+    expect(list?.emptyState?.title).toMatch(/nothing waiting for your approval/i);
+  });
 });

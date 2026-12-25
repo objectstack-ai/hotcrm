@@ -625,6 +625,10 @@ export const en: TranslationData = {
         },
         invoice_requests_to_approve: {
           label: 'Awaiting My Approval',
+          emptyState: {
+            title: 'Nothing waiting for your approval here',
+            message: 'Some approvals appear only in your Inbox, under My Work. Look there too.',
+          },
         },
         invoice_requests_to_invoice: {
           label: 'To Invoice',
