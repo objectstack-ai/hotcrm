@@ -235,6 +235,7 @@ const HANT: Record<string, string> = {
   'objects.crm_opportunity._actions.generate_quote.label': '生成報價單',
   'objects.crm_opportunity._views.all_opportunities.label': '全部商機',
   'objects.crm_opportunity._views.pipeline_kanban.label': '銷售流水線',
+  'objects.crm_opportunity._views.stale_opportunities.label': '⚠️ 停滯商機 · 按階段停留時間排序',
   'objects.crm_opportunity._views.tender_this_quarter.label': '本季度預計招標',
   'objects.crm_opportunity.fields.forecast_category.label': '預測類別',
   'objects.crm_opportunity.fields.qualification_approval_status.label': '立項審批',
