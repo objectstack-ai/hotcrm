@@ -17,7 +17,7 @@ description: 標準報表庫——HotCRM 就商機、線索、工單與客戶發
 
 ## 標準報表
 
-HotCRM 開箱即用地發布 **十份** 報表 —— `src/sales/reports/index.ts` 和 `src/service/reports/index.ts` 這兩個 barrel 合起來就是整個報表庫。下面每一節先列出它發布的那幾份，再逐條點名本頁曾經承諾過的名字，並說明語義層能不能回答它：
+HotCRM 開箱即用地發布 **十份** 報表 —— `src/sales/reports/index.ts` 和 `src/service/reports/index.ts` 這兩個 barrel 合起來就是整個報表庫。下面每一節先列出它發布的那幾份，再說明報表沒有的內容去哪裡看：
 
 ### 📈 銷售報表
 
@@ -48,12 +48,10 @@ HotCRM 開箱即用地發布 **十份** 報表 —— `src/sales/reports/index.t
 | --- | --- |
 | **Lead Engagement by Month** | 已聯絡線索數量的矩陣 —— 橫列是線索來源，直欄是 **Last Contacted** 所在的月份。從未聯絡過的線索被排除在外：它們沒有互動月份 |
 
-本節曾經列出的三份報表，一份都沒有發布，其中兩份還用了一個並不存在的線索狀態：
+想找別的內容？
 
-- *Lead Conversion Funnel* 與 *Aged Leads* 以任何形式都不存在。兩者都依賴一個 *Working* 狀態，而 `crm_lead.status` 根本沒有這個取值 —— 真實路線是 **New → Contacted → Qualified → Unqualified → Converted**（`src/sales/objects/lead.object.ts`），其中 **Unqualified** 從任何開放狀態都能進入。*Working* 是匯入別名表（`src/sales/mappings/lead_import.mapping.ts`）裡的一行，它在記錄匯入時把這個歷史寫法對應到 **Contacted**；產品從不顯示這個詞。宣告出來的路線見 [狀態機](/zh-Hant/docs/administration/state-machines)。
-- *Lead Source ROI* 同樣不存在，而且按它寫的口徑，語義層也答不出來：`lead_metrics`（`src/sales/datasets/lead.dataset.ts`）只宣告了一個度量 —— 線索計數 —— 而且它從不跨到商機那一側。「按來源的數量」可以直接從它得到，因為 **Source** 就是它的維度之一；轉化率要你自己在按狀態分組的計數上做除法；而收入那一半無處可取。
-
-線索計數也是別處唯一會讀的線索數字：[Executive Overview](/zh-Hant/docs/analytics/dashboards) 儀表板上的 **Open Leads** 磁貼正是用同一個資料集數未轉化的線索。其餘的請自建 —— 見下文《自訂報表》。
+- 管理員可以用 **Lead Metrics**，按來源或按狀態統計線索數。各線索來源帶來的收入用 **Opportunity Metrics**：把 **Won Revenue** 按 **Lead Source** 分組。
+- 未轉化的線索有多少，看 [Executive Overview](/zh-Hant/docs/analytics/dashboards) 儀表板上的 **Open Leads** 磁貼。
 
 ### 🎧 服務報表
 
@@ -65,41 +63,29 @@ HotCRM 開箱即用地發布 **十份** 報表 —— `src/sales/reports/index.t
 | **SLA on Closed Cases** | 工單數、**SLA 違約率** 與平均解決時長，按優先順序 —— 只統計已關閉的工單 |
 | **Cases Opened by Day** | 每日新增工單的矩陣：橫列是優先順序，直欄是工單開出來的那一天 |
 
-本節曾經列出的另外五份報表哪兒都沒有發布，而且其中多數是在向語義層要它根本沒有的東西。`case_metrics`（`src/service/datasets/case.dataset.ts`）只讀 `crm_case` 一個物件 —— 不聯結、也不跨第二個物件 —— 而下面每一條都點名了卡住它的那一件事。它能答的那些問題在 [多維資料集](/zh-Hant/docs/analytics/cubes) 上；維度與度量本身則宣告在 `src/service/datasets/case.dataset.ts` 裡，那是唯一會保持最新的地方。
+想找別的內容？
 
-- *Case Volume by Origin* 是這五份裡唯一你自己建得出來的：**Origin** 是維度，所以「按 Email / Phone / Web / Chat / Portal 數工單」只差一份自建報表。它只是不在隨應用發布的那幾份裡。
-- *Case Resolution Time* *按類別和客服* —— 度量本身是真的，上面兩份彙總報表都帶著它；但 **客服** 這一維根本搆不著：`owner_id` 是工單上的欄位，沒有任何維度把它暴露出來。最接近「類別」的是 **Type**（**Question / Problem / Feature Request / Bug**）。
-- *Top Accounts by Case Volume* 同樣建不出來 —— 沒有客戶維度，這個資料集也從不跨到 `crm_account`。
-- *Reopened Cases* 數的是沒有任何東西在記的事。工單確實會重開 —— 狀態機允許 **Resolved** 與 **Closed** 回到 **In Progress** —— 但沒有任何欄位標記一張工單曾被重開，也沒有任何度量在數它。
-- *CSAT by Agent* 兩頭都不成立：根本沒有滿意度資料 —— 工單物件上的*客戶滿意度*評分因為產品裡從來沒有任何環節採集它而被退役 —— 也沒有「客服」這一維可分組。
-
-**SLA on Closed Cases 裡同樣沒有任何首次回應數字**，而且它那個 SLA 數字是 **SLA Violated** 標誌的平均值，也就是違約 *率*，不是準時率。（準時率本身是有宣告的：**SLA Compliance Rate**，服務儀表板的 SLA 儀表圖畫的就是它。只是這份報表沒有帶上它。）本應用根本不度量首次回應：**First Response Date** 只在工單上第一次記錄 *已經發生過* 的通話或會議時被蓋上，此後從不與任何目標比較；`case_metrics` 沒有宣告任何首次回應度量，所以沒有報表、也沒有儀表板磁貼能報出一個來。參見 [SLA 與升級](/zh-Hant/docs/service/sla-and-escalation)。
+- 管理員可以用 **Case Metrics**，按 **Origin** 統計工單數。它還能統計什麼，見[多維資料集](/zh-Hant/docs/analytics/cubes)。
+- **SLA on Closed Cases** 顯示違反 SLA 的工單占比。達標的占比在服務儀表板的 SLA 儀表圖上。
+- 按客服或客戶拆分工單、統計重開的工單、客戶滿意度和首次回應時間，任何報表都給不出：報表背後的資料裡沒有它們。參見 [SLA 與升級](/zh-Hant/docs/service/sla-and-escalation)。
 
 ### 💰 客戶與收入報表
 
-`src/sales/reports/account.report.ts` 與 `src/sales/reports/churn.report.ts` 發布了 **兩份** 報表，而這一節正是它們該待的地方 —— 它們從未在本頁出現過：
+`src/sales/reports/account.report.ts` 與 `src/sales/reports/churn.report.ts` 發布了 **兩份** 報表：
 
 | 報表 | 顯示內容 |
 | --- | --- |
 | **Accounts by Industry and Type** | 有效客戶的矩陣 —— 列是產業，欄是客戶類型，每格給出客戶數與 **Annual Revenue** 合計 |
 | **Customer Churn Signals** | 面向主動挽留的四塊面板：**CSM-Flagged Accounts**（**Health Score** 為 **At Risk** 或 **Churning**，按類型——唯一不帶時間窗的面板）、**At-Risk Accounts**（有效但 60 天以上無活動，按產業）、**Silent High-Value Accounts**（策略級與企業級客戶沉默 90 天以上，按類型）與 **Recently Lost Opportunities**（最近 30 天丟單，按負責人） |
 
-本節曾經列出的三份合約報表哪兒都沒有發布，而且按它們寫的口徑一份都建不出來，原因是同一個：**沒有合約資料集**。`crm_contract` 不在 `src/*/datasets/` 讀取的那些物件之列，所以分析側根本無法對合約計數、求和或分組。
+想找別的內容？
 
-- *Contracts Expiring* —— 問題本身是真實的，回答它的是**檢視**而不是報表：**續約日曆**（合約的一個檢視）把每份合約按 **End Date** 擺在日曆上，**合約條款** 則把同樣的合約期畫成甘特圖（`src/sales/views/contract.view.ts`）。兩者都在列記錄，都不做合計 —— 因為它們背後沒有可供合計的資料集。
-- *Active Contracts by Product* —— 兩頭都夠不著：既沒有合約資料集，`product_metrics` 又只是產品目錄的彙總，它從不跨到合約，也不跨到行項目。
-- *Renewal Pipeline* —— 按它寫的口徑（*與續約合約關聯的商機*）建不出來：這條關聯是反著走的（`crm_contract.crm_opportunity`），而且沒有任何維度把它暴露出來。不過續約管道本身建得出來：**Deal Type** 是 `opportunity_metrics` 上的維度，**Existing Customer - Renewal** 正是它的取值之一。
+- 找即將到期的合約，打開合約的**續約日曆**檢視，或用**合約條款**檢視在甘特圖上看合約期。任何報表都不能對合約計數或合計。
+- 看管道裡的續約商機，管理員可以用 **Opportunity Metrics** 自建報表，把 **Deal Type** 篩選為 **Existing Customer - Renewal**。
 
 ### 📣 行銷報表
 
-**`src/*/reports/` 沒有發布任何行銷報表，而且自建也建不出來** —— 全頁只有這一節缺的不是報表，而是資料來源。`src/*/datasets/` 裡沒有行銷活動資料集，所以沒有任何報表、也沒有任何儀表板磁貼能對行銷活動的數字做彙總。
-
-記錄本身是帶著這些數字的。`crm_campaign` 上有 **Number Sent / Number of Responses / Number of Leads / Converted Leads / Opportunities Created / Won Opportunities** 這一組計數器，還有 **Response Rate %** 公式欄位，它們都擺在行銷活動記錄的 **Performance** 分區裡；**Budgeted Cost**、**Actual Cost**、**Expected Revenue**、**Actual Revenue** 與 **ROI %** 公式則在隔壁的 **Budget & ROI** 分區（`src/marketing/views/campaign.view.ts`）。`crm_campaign_member` 只記成員的回應，別的什麼都不記：**Status**、**Response Date** 與 **Has Responded**，都在 **Response Tracking** 分區裡。
-
-- *Campaign ROI* —— 單個行銷活動的數字在記錄上是有的，就是上面那個 **ROI %** 公式。沒有的是任何彙總或排名的辦法：沒有行銷活動資料集，就沒有度量、沒有維度、也沒有分組。從商機那一側做歸因同樣缺一塊 —— `crm_opportunity.crm_campaign` 是真實的 lookup，但 `opportunity_metrics` 沒有宣告行銷活動維度，所以*來源*收入與*影響*收入在分析側也歸不了因。
-- *Campaign Engagement* —— 同樣的原因，只是低一層：成員是否回應、何時回應，蓋在各個成員記錄上，而沒有任何東西把它彙總起來。開啟與點擊則不是低一層，而是根本不存在 —— 應用在任何地方都不記錄開啟、點擊或退信 —— 所以即便真有一個 dataset 撐在後面，這份報表也只有「回應」這一半可報。「按行銷活動的轉化」還多一個問題：`lead_metrics` 從不跨到行銷活動。
-
-要補上這個缺口，得新增 `src/marketing/datasets/campaign.dataset.ts` —— 那是改原始碼加重新部署，不是報表建構器夠得著的事。行銷活動記錄今天能看到什麼，見 [行銷活動](/zh-Hant/docs/marketing/campaigns)。
+沒有行銷報表，管理員也建不出來：報表背後的資料裡沒有行銷活動。打開一個行銷活動就能看到它的數字：**Performance** 分區裡有回應數、線索數、商機數和回應率，**Budget & ROI** 分區裡有成本、收入和投資報酬率。見[行銷活動](/zh-Hant/docs/marketing/campaigns)。HotCRM 不記錄郵件的開啟和點擊。
 
 ## 使用報表
 
