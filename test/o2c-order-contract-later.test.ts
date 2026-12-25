@@ -86,7 +86,7 @@ describe('on the booted stack', () => {
     // Activated, with the signed copy that state requires (#2317), when the
     // admin made the account and so owns a file the admin can open; else
     // drafted, then activated by a system write. A person links an order only
-    // to an Activated multi-order contract (hotcrm#2917).
+    // to an Activated framework agreement (hotcrm#2917).
     // Each contract its own name: the history names a contract by its title (hotcrm#2746).
     const contract = async (): Promise<Rec> => {
       const c = await insert('crm_contract', {

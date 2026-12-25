@@ -36,7 +36,7 @@ type Flow = Automation.Flow;
  * node reaches it, and this parent hands it the order it just read.
  *
  * The callee also names the contract on the order, in the same elevated run —
- * for a multi-order contract too, whose order link a person could not make
+ * for a framework agreement too, whose order link a person could not make
  * while the contract is a Draft (hotcrm#2917 judges a person's link only).
  * A flow carries no transaction (ADR-0077): drafted by the system and linked
  * by the person, a person who can read the order but not edit it would leave
@@ -77,7 +77,7 @@ type Flow = Automation.Flow;
  * A first order often comes before a contract the parties already know more
  * orders will follow. So the run, once the order passes the refusals, pauses
  * on `choose_form`: Order Contract (the default, exactly the draft this flow
- * always made) or Multi-Order Contract (`contract_form: 'framework'`, the
+ * always made) or Framework Agreement (`contract_form: 'framework'`, the
  * same draft, its value this order's total as a starting cap a person may
  * change). The screen says where the amount comes from, so it replaces the
  * action's `confirmText` (hotcrm#2914): one dialog, not two. Nothing is
@@ -145,7 +145,7 @@ const FORM_OPTIONS = Contract.fields.contract_form.options!
 export const SalesOrderDraftContractFlow: Flow = {
   name: 'sales_order_draft_contract',
   label: 'Draft Contract from Order',
-  description: "Draft the order's contract — an order contract at the order's total, or a multi-order contract starting at it; a 12-month subscription for a sales manager or an administrator to complete — and name it on the order.",
+  description: "Draft the order's contract — an order contract at the order's total, or a framework agreement starting at it; a 12-month subscription for a sales manager or an administrator to complete — and name it on the order.",
   type: 'screen',
   status: 'active',
   runAs: 'user',
@@ -207,7 +207,7 @@ export const SalesOrderDraftContractFlow: Flow = {
       id: 'choose_form', type: 'screen', label: 'Choose the Contract Form',
       config: {
         title: 'Draft Contract',
-        description: "Draft a contract from order {{ orderRecord.order_number }}. Order Contract: covers this order only, and its value is the order total. Multi-Order Contract: later orders of the same account can also go under it once it is activated; its value starts at this order's total and is the cap, which can be changed.",
+        description: "Draft a contract from order {{ orderRecord.order_number }}. Order Contract: covers this order only, and its value is the order total. Framework Agreement: later orders of the same account can also go under it once it is activated; its value starts at this order's total and is the cap, which can be changed.",
         fields: [
           { name: 'contractForm', label: 'Contract Form', type: 'select', required: true, defaultValue: 'order', options: FORM_OPTIONS },
         ],
@@ -242,10 +242,10 @@ export const SalesOrderDraftContractFlow: Flow = {
     },
     {
       // Translated as `screens.result_framework` in the packs.
-      id: 'result_framework', type: 'screen', label: 'Multi-Order Contract Created',
+      id: 'result_framework', type: 'screen', label: 'Framework Agreement Created',
       config: {
-        title: 'Multi-Order Contract Created',
-        description: "A draft multi-order contract was created from order {{ orderRecord.order_number }}, and this order is placed under it. It is saved: closing this window does not undo it. Its value starts at this order's total. A sales manager or an administrator completes the term and the dates, sets the value to the agreed cap, and activates it; later orders of the same account can then be linked to this contract.",
+        title: 'Framework Agreement Created',
+        description: "A draft framework agreement was created from order {{ orderRecord.order_number }}, and this order is placed under it. It is saved: closing this window does not undo it. Its value starts at this order's total. A sales manager or an administrator completes the term and the dates, sets the value to the agreed cap, and activates it; later orders of the same account can then be linked to this contract.",
         fields: [
           { name: 'contractLink', label: 'Open Contract', type: 'record_link', reference: 'crm_contract', defaultValue: cel`drafted.contractId` },
         ],
@@ -276,7 +276,7 @@ export const SalesOrderDraftContractFlow: Flow = {
     { id: 'e7', source: 'draft', target: 'check_form', type: 'default' },
     // `contractForm` is bound by its declared default and the screen's
     // answer; anything but `framework` drafted an order contract.
-    { id: 'e8', source: 'check_form', target: 'result_framework', type: 'conditional', condition: P`vars.contractForm == "framework"`, label: 'Multi-Order Contract' },
+    { id: 'e8', source: 'check_form', target: 'result_framework', type: 'conditional', condition: P`vars.contractForm == "framework"`, label: 'Framework Agreement' },
     { id: 'e9', source: 'check_form', target: 'result', type: 'conditional', condition: P`vars.contractForm != "framework"`, label: 'Order Contract' },
     { id: 'e10', source: 'result', target: 'end', type: 'default' },
     { id: 'e11', source: 'result_framework', target: 'end', type: 'default' },
@@ -317,11 +317,11 @@ const SHARED_DRAFT = contractDraftGraph({
 
 /**
  * The order's draft is an ORDER CONTRACT (hotcrm#2804) unless the person
- * chose Multi-Order Contract (hotcrm#2961): its form says which, and either
+ * chose Framework Agreement (hotcrm#2961): its form says which, and either
  * way it names the order it came from (`crm_sales_order`, so the origin stays
  * traceable; the order page's Contracts tab lists it). An order contract's
  * value follows that order while it is a draft (`contract_form_and_change`,
- * `../objects/contract.hook.ts`); a multi-order contract's value is a typed
+ * `../objects/contract.hook.ts`); a framework agreement's value is a typed
  * cap, which only starts at the order's total, and the hook leaves it alone.
  * Added here, onto the shared draft's inserts, and not in
  * `./_contract-draft.ts`: the accepted quote's automatic draft builds the
@@ -353,7 +353,7 @@ export const SalesOrderDraftContractWriteFlow: Flow = {
     // ⛔ Only ever the order `sales_order_draft_contract` read as the person.
     { name: 'orderId', type: 'text', isInput: true, isOutput: false },
     // ⛔ Only ever the form the person chose on the parent's screen:
-    // `framework` drafts a multi-order contract, anything else an order one.
+    // `framework` drafts a framework agreement, anything else an order one.
     { name: 'contractForm', type: 'text', isInput: true, isOutput: false },
     { name: 'contractId', type: 'text', isInput: false, isOutput: true },
     // The order as the provenance sentence names it: `SO-0001 - Name`.

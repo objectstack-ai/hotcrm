@@ -545,9 +545,9 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         // worded as `crm_contract.contract_form`'s own options in this pack.
         choose_form: {
           title: 'Redactar contrato',
-          description: 'Redactar un contrato a partir del pedido {{ orderRecord.order_number }}. Contrato de Pedido: cubre solo este pedido y su valor es el total del pedido. Contrato Multipedido: una vez activado, los pedidos posteriores de la misma cuenta también pueden ir bajo él; su valor parte del total de este pedido y es el tope, que se puede cambiar.',
+          description: 'Redactar un contrato a partir del pedido {{ orderRecord.order_number }}. Contrato de Pedido: cubre solo este pedido y su valor es el total del pedido. Acuerdo Marco: una vez activado, los pedidos posteriores de la misma cuenta también pueden ir bajo él; su valor parte del total de este pedido y es el tope, que se puede cambiar.',
           fields: {
-            contractForm: { label: 'Forma del Contrato', options: { order: 'Contrato de Pedido', framework: 'Contrato Multipedido' } },
+            contractForm: { label: 'Forma del Contrato', options: { order: 'Contrato de Pedido', framework: 'Acuerdo Marco' } },
           },
         },
         result: {
@@ -556,8 +556,8 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
           fields: { contractLink: { label: 'Abrir contrato' } },
         },
         result_framework: {
-          title: 'Contrato multipedido creado',
-          description: 'Se creó un borrador de contrato multipedido a partir del pedido {{ orderRecord.order_number }} y este pedido quedó bajo él. Ya está guardado: cerrar esta ventana no lo deshace. Su valor parte del total de este pedido. Un gerente de ventas o un administrador completa el plazo y las fechas, fija el valor en el tope acordado y lo activa; después, los pedidos posteriores de la misma cuenta pueden vincularse a este contrato.',
+          title: 'Acuerdo marco creado',
+          description: 'Se creó un borrador de acuerdo marco a partir del pedido {{ orderRecord.order_number }} y este pedido quedó bajo él. Ya está guardado: cerrar esta ventana no lo deshace. Su valor parte del total de este pedido. Un gerente de ventas o un administrador completa el plazo y las fechas, fija el valor en el tope acordado y lo activa; después, los pedidos posteriores de la misma cuenta pueden vincularse a este contrato.',
           fields: { contractLink: { label: 'Abrir contrato' } },
         },
       },

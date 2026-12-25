@@ -98,7 +98,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
   contract_form_and_change: {
     refusals: {
       FORBIDDEN: {
-        message: 'Un contrato de pedido se redacta desde su pedido con Redactar contrato. Elija Contrato Multipedido u Otro.',
+        message: 'Un contrato de pedido se redacta desde su pedido con Redactar contrato. Elija Acuerdo Marco u Otro.',
       },
       RECORD_LOCKED: {
         message: 'El valor de un contrato de pedido es el importe de su pedido: cambie el pedido, y un contrato en borrador lo sigue.',
@@ -320,7 +320,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
   sales_order_contract_link: {
     refusals: {
       VALIDATION_FAILED: {
-        message: 'El contrato {{contract}} no se puede vincular a este pedido. Solo se puede elegir un Contrato Multipedido Activado de la misma cuenta: elija otro o deje Contrato vacío.',
+        message: 'El contrato {{contract}} no se puede vincular a este pedido. Solo se puede elegir un Acuerdo Marco Activado de la misma cuenta: elija otro o deje Contrato vacío.',
       },
     },
   },

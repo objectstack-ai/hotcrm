@@ -808,7 +808,7 @@ export async function runShippedHook(
  * flows, so a fixture whose subject is not the approval opens no request and
  * leaves no lock (`contract-approval.test.ts` is the suite whose subject is
  * the approval itself). A person may link an order only to an Activated
- * multi-order contract (hotcrm#2917), so a fixture that links one by hand
+ * framework agreement (hotcrm#2917), so a fixture that links one by hand
  * activates it first.
  */
 export const activateContract = async (stack: VerifyStack, id: string, ownerId: string): Promise<void> => {
@@ -825,7 +825,7 @@ export const approveContract = async (stack: VerifyStack, id: string): Promise<v
 /**
  * Run Draft Contract on an order as `token`, through the flow door the action
  * uses, and answer its first screen with `contractForm` (hotcrm#2961: Order
- * Contract or Multi-Order Contract). Returns the run as it stands after the
+ * Contract or Framework Agreement). Returns the run as it stands after the
  * answer — `paused` on the result screen once drafted, `refused` with nothing
  * written — or as it stood at the start when the run did not pause on the
  * form (a refusal before the question).

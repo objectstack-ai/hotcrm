@@ -224,7 +224,7 @@ export const SalesOrder = ObjectSchema.create({
     // none (the plan's premise). `set_null` keeps the order when its contract
     // is deleted. The panel on the contract page lists these columns.
     //
-    // The picker offers only an Activated multi-order (`framework`) contract
+    // The picker offers only an Activated framework agreement (`framework`)
     // of the order's account (hotcrm#2917): `dependsOn` scopes it to the
     // account, `lookupFilters` to the form and the status. An order contract
     // is linked by Draft Contract alone. The picker narrows the choice only;
@@ -436,7 +436,7 @@ export const SalesOrder = ObjectSchema.create({
       name: 'framework_quota_exceeded',
       type: 'conditional',
       severity: 'warning',
-      message: "This order takes its multi-order contract over the Contract Value.",
+      message: "This order takes its framework agreement over the Contract Value.",
       when: P`has(record.crm_contract) && record.crm_contract != null`,
       then: {
         name: 'framework_quota_exceeded_check',
@@ -444,7 +444,7 @@ export const SalesOrder = ObjectSchema.create({
         fields: ['crm_contract', 'total_price'],
         severity: 'warning',
         message:
-          "Counting this order, the orders under the multi-order contract total more than its Contract Value. The order is saved. Remaining Quota counts confirmed and completed orders only: it goes below zero when this order is confirmed, or already has if it is.",
+          "Counting this order, the orders under the framework agreement total more than its Contract Value. The order is saved. Remaining Quota counts confirmed and completed orders only: it goes below zero when this order is confirmed, or already has if it is.",
         condition: QUOTA_EXCEEDED,
       },
     },

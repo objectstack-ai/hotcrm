@@ -52,7 +52,7 @@ its **⋯** menu) and the approval move it:
 Who approves is drawn below from the flow's live definition, with the
 condition on each branch. A Sales Manager approves every contract, and a Sales
 Director also approves a contract over the amount the flow sets, and a
-multi-order contract whose value is 0. The amount is the contract's
+framework agreement whose value is 0. The amount is the contract's
 **Approval Amount**, written when it is submitted: the order's amount for an
 order contract, the contract value otherwise. It is the amount the Inbox shows
 beside the request.
@@ -82,8 +82,8 @@ with who and when. Expired and Terminated stay final.
 > fixes it, give that person one of the two positions.
 
 **An activated or expired contract cannot be deleted**, by anyone,
-administrators included: it is the record of what was signed, and a multi-order
-contract's orders would lose their contract with it. To remove an activated
+administrators included: it is the record of what was signed, and a framework
+agreement's orders would lose their contract with it. To remove an activated
 contract, set its **Status** to **Terminated** first, then delete it; an
 expired contract stays on record. A Draft, Pending Signature or Terminated
 contract can still be deleted by an administrator. A contract deleted together with its
@@ -131,17 +131,18 @@ is. That is why a contract is submitted for approval only with one. A
 contract that was already activated without one keeps saving its other
 changes.
 
-## Order contracts, multi-order contracts and other
+## Order contracts, framework agreements and other
 
 A contract's **Contract Form** says where its value comes from. **Draft
 Contract** on an order asks which form to draft. An **order contract**: its
 value is the order's total, tax included, and while the contract is a draft it
 follows the order — change the order and the contract's value changes with it.
-Nobody types an order contract's value. A **multi-order contract** (one
-contract can carry several orders, and its value, typed by hand, is the cap):
+Nobody types an order contract's value. A **framework agreement** (several
+orders can go under one agreement, for long-term cooperation, delivery in
+batches or ordering in phases; its value, typed by hand, is the ceiling):
 drafted from an order, its value starts at that order's total, the order is
 placed under it, and the order is its **Source Order**. A contract you create
-by hand is a multi-order contract or **Other** (no amount, such as an NDA); you
+by hand is a framework agreement or **Other** (no amount, such as an NDA); you
 choose while it is a draft.
 
 Once an order contract is activated, its value stays as signed. If the order
@@ -152,9 +153,9 @@ in account approval, by hand or with Draft Contract on an order; the message
 says why without naming the account. Its existing contracts are edited and
 activated as usual.
 
-## A multi-order contract's quota
+## A framework agreement's quota
 
-A multi-order contract's value is a ceiling for the orders placed under it. Its
+A framework agreement's value is a ceiling for the orders placed under it. Its
 **Order Totals** show how far the orders have gone: **Order Amount** is the
 total of the **Confirmed** and **Completed** orders linked to the contract,
 tax included, and **Remaining Quota** is the contract value less that
@@ -163,7 +164,7 @@ Unpaid and Uninvoiced; confirming a Draft adds it. Remaining Quota below zero
 means the orders have gone over. On an order contract, **Order Amount** is its
 order's total whatever the order's status but Cancelled.
 
-Linking an order to a multi-order contract, or raising a linked order's total,
+Linking an order to a framework agreement, or raising a linked order's total,
 so that the orders go over the contract value saves the order and shows a
 warning. A Draft order is checked as if it were confirmed, so the warning
 comes in time to change it, and confirming an order that takes the contract

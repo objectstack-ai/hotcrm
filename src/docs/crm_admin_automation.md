@@ -35,7 +35,7 @@ redeploy. These are the values an admin most often revisits:
 |---|---|---|
 | Large-deal approval (manager) | amount **$100,000 or more** | `opportunity-approval.flow.ts` |
 | Large-deal approval (+ director) | amount **> $500,000** | `opportunity-approval.flow.ts` |
-| Contract approval (+ director) | Approval Amount **> 500,000**, or a multi-order contract of 0 | `contract-approval.flow.ts` |
+| Contract approval (+ director) | Approval Amount **> 500,000**, or a framework agreement of 0 | `contract-approval.flow.ts` |
 | Hot-lead follow-up SLA | **1 day** (Lead Score ≥ 4★) | `lead-assignment.flow.ts` |
 | Standard-lead follow-up SLA | **3 days** | `lead-assignment.flow.ts` |
 | Account approval reminder | approvers reminded from **2 working days** pending, the organization's owners and admins told too from **5 working days**, once per working day, swept weekdays **01:00** (scheduled work only) | `account-approval-reminder.flow.ts` |

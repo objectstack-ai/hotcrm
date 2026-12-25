@@ -230,7 +230,7 @@ describe('a contract with orders owes what was ordered', () => {
       // Activated below, which takes a Billing Frequency (hotcrm#2966).
       billing_frequency: 'monthly',
     });
-    // Activated: a person links orders only to an Activated multi-order contract (hotcrm#2917).
+    // Activated: a person links orders only to an Activated framework agreement (hotcrm#2917).
     await activateContract(verify, contract.id, String(account.created_by));
     orders = [
       await order(account, 400_000, { crm_contract: contract.id }),
@@ -323,7 +323,7 @@ describe('Draft and Cancelled orders count nowhere on a framework contract', () 
       // Activated below, which takes a Billing Frequency (hotcrm#2966).
       billing_frequency: 'monthly',
     });
-    // Activated: a person links orders only to an Activated multi-order contract (hotcrm#2917).
+    // Activated: a person links orders only to an Activated framework agreement (hotcrm#2917).
     await activateContract(verify, contract.id, String(account.created_by));
     await order(account, 300_000, { crm_contract: contract.id });
     draft = await order(account, 200_000, { crm_contract: contract.id, status: 'draft' });
@@ -452,7 +452,7 @@ describe('a cancelled order trims its payment plan', () => {
       // Activated below, which takes a Billing Frequency (hotcrm#2966).
       billing_frequency: 'monthly',
     });
-    // Activated: a person links orders only to an Activated multi-order contract (hotcrm#2917).
+    // Activated: a person links orders only to an Activated framework agreement (hotcrm#2917).
     await activateContract(verify, contract.id, String(account.created_by));
   }, 60_000);
 

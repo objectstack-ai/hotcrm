@@ -16,9 +16,9 @@ contract, when there is one, records what the two sides agreed; an order can
 sit under a contract, and most orders have none.
 
 Find orders under **Orders** in the Sales app, and on the account's page in the
-**Orders** list. An order placed under a multi-order contract also appears on
+**Orders** list. An order placed under a framework agreement also appears on
 that contract's page, and counts against the contract's value: an order, or a
-higher total on one, that takes the orders under a multi-order contract over its
+higher total on one, that takes the orders under a framework agreement over its
 value is saved with a warning (see [Contracts](./crm_sales_contracts.md)).
 
 An order's **Contract** is always one of the order's own account. The form
@@ -28,8 +28,8 @@ for instance, is refused with the message on **Contract**. An order saved that
 way before this rule existed is refused on its next edit until its contract
 or its account is corrected.
 
-Only an **Activated** multi-order contract can be chosen for an order. The
-**Contract** picker lists the account's multi-order contracts that are
+Only an **Activated** framework agreement can be chosen for an order. The
+**Contract** picker lists the account's framework agreements that are
 Activated, and a save that names any other contract (a Draft, In Approval,
 Pending Signature, Expired or Terminated one, an order contract, or an *Other* contract) is
 refused with a message saying so. An order contract is linked only by
@@ -97,7 +97,7 @@ The question offers two forms:
   order's total and is never typed: while the contract is a draft, a change to
   the order's amount changes the contract's value too. Once the contract is
   activated it keeps the signed value.
-- **Multi-Order Contract** is for a first order when more orders will follow
+- **Framework Agreement** is for a first order when more orders will follow
   under the same agreement. Its value starts at this order's total and is the
   cap: a sales manager or an administrator changes it to the agreed amount.
   Once the contract is activated, later orders of the same account can be
@@ -113,7 +113,7 @@ it under **Open Contract**, and closing that window does not undo the
 contract.
 
 **Draft Contract** is offered only while the order names no contract: an order
-placed under a multi-order contract names that one. A **Cancelled** order is not
+placed under a framework agreement names that one. A **Cancelled** order is not
 offered it, and nothing is drafted for one. The order needs a **Contact**,
 because a contract names its primary contact; without one nothing is drafted.
 A sales rep may run it, though a rep cannot create a contract by hand.
@@ -156,7 +156,7 @@ amount, click **Back to Draft**, change them, and click **Confirm Order**
 again; the contract and the payment plan then follow the new total as they do
 for any change while the order is a draft. Back to Draft keeps the payment
 plan as it is, and a Draft order does not count towards the account's
-**Unpaid** and **Uninvoiced** or a multi-order contract's Order Amount until
+**Unpaid** and **Uninvoiced** or a framework agreement's Order Amount until
 it is confirmed again. The lines and the amount of a completed or cancelled order stay as they
 are: a difference goes on a new order. The order's other fields, such as the
 delivery fields below, can still be edited. Imports and the system's own
@@ -164,7 +164,7 @@ updates are not held by this rule.
 
 **A confirmed or completed order cannot be deleted**, by anyone,
 administrators included: its amount would leave the account's **Unpaid** and
-**Uninvoiced** and a multi-order contract's Order Amount with no change of
+**Uninvoiced** and a framework agreement's Order Amount with no change of
 status. To remove a confirmed order, click **Back to Draft** or **Cancel
 Order**, then delete it; a completed order stays on record. A
 Draft or Cancelled order is deleted with its lines and payment plan, as before.

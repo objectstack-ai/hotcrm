@@ -76,7 +76,7 @@ const contractFormAndChange: Hook = {
   description: "Hold the contract's form, keep a draft order contract's value on its order, and apply a Change to an activated contract.",
   refusals: {
     FORBIDDEN: {
-      message: 'An order contract is drafted from its order with Draft Contract. Choose Multi-Order Contract or Other.',
+      message: 'An order contract is drafted from its order with Draft Contract. Choose Framework Agreement or Other.',
       status: 403,
     },
     RECORD_LOCKED: {
@@ -152,7 +152,7 @@ const contractFormAndChange: Hook = {
     if (event === 'beforeInsert') {
       if (person && input.contract_form === 'order') {
         throw refuse(
-          'An order contract is drafted from its order with Draft Contract. Choose Multi-Order Contract or Other.',
+          'An order contract is drafted from its order with Draft Contract. Choose Framework Agreement or Other.',
           'FORBIDDEN',
           403,
         );
@@ -200,7 +200,7 @@ const contractFormAndChange: Hook = {
     if (person && !backfilled && 'contract_form' in input && !same(input.contract_form, form)) {
       if (input.contract_form === 'order') {
         throw refuse(
-          'An order contract is drafted from its order with Draft Contract. Choose Multi-Order Contract or Other.',
+          'An order contract is drafted from its order with Draft Contract. Choose Framework Agreement or Other.',
           'FORBIDDEN',
           403,
         );
@@ -764,7 +764,7 @@ const contractDeleteGuard: Hook = {
  * The account-approval gate on a NEW contract (hotcrm#2981): while the
  * contract's account is Pending or Rejected in account approval, a new
  * contract is refused — by either door: a contract made by hand (an order
- * contract or a multi-order one), and the one Draft Contract drafts from an
+ * contract or a framework agreement), and the one Draft Contract drafts from an
  * order (`sales_order_draft_contract_write`, hotcrm#2961), whose elevated
  * insert is a system write and is judged all the same. Draft Contract says it
  * first, as its own refusal before the form question (`refuse_account_pending`,
