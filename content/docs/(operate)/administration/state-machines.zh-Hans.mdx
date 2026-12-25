@@ -122,7 +122,7 @@ Prospecting / Qualification / Needs Analysis / Proposal / Negotiation ──▶ 
 
 - **状态下拉菜单不会被过滤。** 无论记录当前处于什么状态，它都列出该字段声明的全部选项。平台 *能* 算出合法的下一批状态 —— `@objectstack/objectql` 里的 `legalNextStates`，通过 `GET /objects/{name}/state/{field}?from=…` 可以取到 —— 但本应用没有任何一处调用它，也没有任何列表、表单或详情页按它收窄选项列表。
 - **在线索、商机、工单或报价上，走出转换表的移动不会报错。** 保存照样通过，记录就停在新值上；保存单条记录时，控制台会弹出「已保存，但有警告」提示，带上规则的消息。批量编辑、连同明细行一起保存、以及导入都不会弹出这条提示。无论哪种情况，服务端日志都会为每条记录记下一行 —— `WARN Validation rule 'lead_status_progression' (warning): The new status was saved, but this move is outside the usual path for a lead. Check that the status is right.`。
-- **在合同上，不被允许的转换会被拒绝。** 合同状态没有人手工填写：按钮和审批推进它，管理员的**设置状态**是唯一的手工入口。偏离路线的设置状态会被拒绝并显示规则的提示 —— *“不允许这样更改状态。合同按 草稿 → 审批中 → 待签署 → 已激活 → 已过期 推进；……”* —— 合同保持原来的状态。REST API 对同样的写入回以 `400 VALIDATION_FAILED`。
+- **在合同上，不被允许的转换会被拒绝。** 合同状态没有人手工填写：按钮和审批推进它，管理员的**设置状态**是唯一的手工入口。偏离路线的设置状态会被拒绝，**状态** 字段被标出并显示规则的提示 —— *“不允许这样更改状态。合同按 草稿 → 审批中 → 待签署 → 已激活 → 已过期 推进；……”* —— 合同保持原来的状态。REST API 对同样的写入回以 `400 VALIDATION_FAILED`。
 - 强制执行新状态的必填字段 —— 用户在保存前内联看到它们。这是另一套机制：字段上的 `requiredWhen` 谓词（例如阶段变为 *Closed Won* 时的 `win_reason`），它确实会拒绝保存。
 
 ## 状态机与 AI Copilot

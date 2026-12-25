@@ -124,7 +124,7 @@ Prospecting / Qualification / Needs Analysis / Proposal / Negotiation ──▶ 
 
 - **狀態下拉選單不會被過濾。** 無論記錄目前處於什麼狀態，它都列出該欄位宣告的全部選項。平台 *能* 算出合法的下一批狀態 —— `@objectstack/objectql` 裡的 `legalNextStates`，透過 `GET /objects/{name}/state/{field}?from=…` 可以取到 —— 但本應用沒有任何一處呼叫它，也沒有任何列表、表單或詳情頁按它收窄選項列表。
 - **在線索、商機、工單或報價上，走出轉換表的移動不會報錯。** 儲存照樣通過，記錄就停在新值上；儲存單筆記錄時，主控台會彈出 **Saved — with warnings** 提示，帶上規則的訊息。批次編輯、連同明細行一起儲存、以及匯入都不會彈出這條提示。無論哪種情況，伺服器日誌都會為每筆記錄記下一行 —— `WARN Validation rule 'lead_status_progression' (warning): The new status was saved, but this move is outside the usual path for a lead. Check that the status is right.`。
-- **在合約上，不被允許的轉換會被拒絕。** 合約狀態沒有人手動填寫：按鈕和審批推進它，管理員的 **Set Status** 是唯一的手動入口。偏離路線的 Set Status 會被拒絕並顯示規則的提示訊息：它說明允許的路線，並指出 *Expired* 與 *Terminated* 是最終狀態、續約是一份新合約。合約保持原來的狀態。REST API 對同樣的寫入回以 `400 VALIDATION_FAILED`。
+- **在合約上，不被允許的轉換會被拒絕。** 合約狀態沒有人手動填寫：按鈕和審批推進它，管理員的 **Set Status** 是唯一的手動入口。偏離路線的 Set Status 會被拒絕，**狀態** 欄位被標出並顯示規則的提示訊息：它說明允許的路線，並指出 *Expired* 與 *Terminated* 是最終狀態、續約是一份新合約。合約保持原來的狀態。REST API 對同樣的寫入回以 `400 VALIDATION_FAILED`。
 - 強制執行新狀態的必填欄位 —— 使用者在儲存前內聯看到它們。這是另一套機制：欄位上的 `requiredWhen` 述詞（例如階段變為 *Closed Won* 時的 `win_reason`），它確實會拒絕儲存。
 
 ## 狀態機與 AI Copilot
