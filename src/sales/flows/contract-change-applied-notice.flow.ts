@@ -27,6 +27,9 @@ export const ContractChangeAppliedNoticeFlow: Flow = {
   description: 'When a change order takes effect on its contract: tell Accounts Receivable which contract changed, with a link to the change order.',
   type: 'record_change',
   status: 'active',
+  // Elevated because the person who uploads the agreement does not read the
+  // position roster the recipients come from; the run reads the contract for
+  // its label and writes nothing but the notice.
   runAs: 'system',
   variables: [],
   nodes: [

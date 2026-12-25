@@ -118,6 +118,10 @@ export const ContractChangeApprovalFlow: Flow = {
   description: "When a change order is made on an activated contract: a sales manager approves it (a sales manager's own manager, when a sales manager submits), and a sales director also approves when the value after the change is over the line or a framework agreement is set to 0. Approved, the submitter is told to upload the supplementary agreement; rejected, the submitter is told why. The contract changes only once the agreement is uploaded.",
   type: 'record_change',
   status: 'active',
+  // Elevated for the reasons `contract_approval` gives: the gate must engage
+  // whoever submits, and the closing writes land on a change order the
+  // approval holds locked, which only a platform write may. The decider is
+  // still attributed (Approved By reads the approval action's actor).
   runAs: 'system',
   variables: [],
   nodes: [
