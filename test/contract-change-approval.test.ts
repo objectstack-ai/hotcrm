@@ -154,8 +154,9 @@ describe('approve first, then sign — the acceptance (#2809)', () => {
       const after = await contractRow(c.id);
       expect([num(after.contract_value), num(after.version), after.status]).toEqual([600_000, 2, 'activated']);
     });
-    // Accounts Receivable is told, once (contract_change_applied_notice).
+    // Accounts Receivable is told, once.
     await settle(async () => expect((await notificationsTo(verify, receivables.id, 'contract_change_applied')).length).toBe(1));
+    expect((await flowRuns(verify, 'contract_change_applied_notice', ch.id)).at(-1)?.status).toBe('completed');
     expect((await flowRuns(verify, 'contract_change_approval', ch.id)).at(-1)?.status).toBe('completed');
   });
 
