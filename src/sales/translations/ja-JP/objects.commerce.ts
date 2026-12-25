@@ -24,11 +24,14 @@ export const commerce: Record<string, ObjectTranslationData> = {
       end_after_start: {
         message: '終了日は開始日より後である必要があります',
       },
+      in_approval_needs_billing_frequency: {
+        message: '契約を承認に送る前に、請求サイクルを選択してください。',
+      },
       activated_needs_billing_frequency: {
         message: '契約は請求頻度を指定して有効にします。ステータスを有効にする前に請求頻度を選択してください。',
       },
       contract_status_progression: {
-        message: 'このステータス変更はできません。契約は 下書き → 社内確認中 → 有効 → 期限切れ の順に進みます。社内確認中は下書きに戻すことができ、下書き・社内確認中・有効の契約は解約にできます。期限切れと解約は最終状態です。更新は新しい契約になります。',
+        message: 'このステータス変更はできません。契約は 下書き → 承認中 → 署名待ち → 有効 → 期限切れ と進みます。承認中と署名待ちは下書きに戻せ、期限切れより前のどのステータスも解約にできます。期限切れと解約は最終状態です。更新は新しい契約です。',
       },
     },
     label: '契約',
@@ -44,11 +47,14 @@ export const commerce: Record<string, ObjectTranslationData> = {
       status: {
         label: 'ステータス',
         options: {
-          draft: '下書き', in_approval: '社内確認中', activated: '有効',
+          draft: '下書き', in_approval: '承認中', pending_signature: '署名待ち', activated: '有効',
           expired: '期限切れ', terminated: '解約',
         },
       },
       contract_term_months: { label: '契約期間（月）' },
+      submitted_by: { label: '申請者' },
+      approval_amount: { label: '承認金額', help: '承認の判断に使う金額：注文契約は注文金額、それ以外は契約金額。承認申請時に記録されます。' },
+      status_change_reason: { label: 'ステータス変更理由', help: '管理者が最後にステータスを手動で設定した理由。「ステータス設定」が記録します。' },
       start_date: { label: '開始日' },
       end_date: { label: '終了日' },
       contract_value: { label: '契約金額' },
@@ -104,6 +110,11 @@ export const commerce: Record<string, ObjectTranslationData> = {
       // Change (#2804): one action per kind of contract.
       change_contract: { label: '変更', description: '有効化済みのこの契約の金額、終了日、支払条件を変更します。空欄の項目は変わりません。', successMessage: '契約 {{ record.name }} を変更しました。' },
       change_order_contract: { label: '変更', description: '有効化済みのこの受注契約の終了日や支払条件を変更するか、受注の現在の金額を取り込みます。空欄の項目は変わりません。', successMessage: '契約 {{ record.name }} を変更しました。' },
+      // The status buttons and Set Status (hotcrm#3086).
+      submit_contract_approval: { label: '承認申請', successMessage: '契約 {{ record.name }} を承認に送りました。' },
+      contract_back_to_draft: { label: '下書きに戻す', confirmText: 'この契約を下書きに戻しますか？条件を再び変更でき、署名の前にもう一度承認が必要になります。', successMessage: '契約 {{ record.name }} を下書きに戻しました。' },
+      terminate_contract: { label: '解約', confirmText: 'この契約を解約しますか？解約は最終状態です。更新は新しい契約です。', successMessage: '契約 {{ record.name }} を解約しました。' },
+      set_contract_status: { label: 'ステータス設定', description: '管理者のみ：理由を添えてステータスを手動で設定します。過去の契約の取り込みとデータ修正用で、使用はすべて記録されます。', successMessage: '契約 {{ record.name }} のステータスを設定しました。' },
     },
     _views: {
       all_contracts: { label: '全契約' },

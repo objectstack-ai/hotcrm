@@ -801,15 +801,25 @@ export async function runShippedHook(
 }
 
 /**
- * Move a Draft contract to Activated the way approval does (Draft → In
- * Approval → Activated), as a system write carrying the signed copy Activated
- * requires (#2317). A person may link an order only to an Activated
+ * Move a Draft contract to Activated as an approved one is (#3086): Pending
+ * Signature, then the signed copy Activated requires (#2317), filed as a
+ * system write. Pending Signature is what `contract_approval` writes once
+ * the approval approves; it is put on the DRIVER here, past the hooks and the
+ * flows, so a fixture whose subject is not the approval opens no request and
+ * leaves no lock (`contract-approval.test.ts` is the suite whose subject is
+ * the approval itself). A person may link an order only to an Activated
  * framework agreement (hotcrm#2917), so a fixture that links one by hand
  * activates it first.
  */
 export const activateContract = async (stack: VerifyStack, id: string, ownerId: string): Promise<void> => {
-  await systemUpdate(stack, 'crm_contract', { id, status: 'in_approval' });
-  await systemUpdate(stack, 'crm_contract', { id, status: 'activated', signed_copy: await committedFile(stack, ownerId) });
+  await approveContract(stack, id);
+  await systemUpdate(stack, 'crm_contract', { id, signed_copy: await committedFile(stack, ownerId) });
+};
+
+/** A Draft contract as its approval leaves it (#3086): Pending Signature, on the driver. */
+export const approveContract = async (stack: VerifyStack, id: string): Promise<void> => {
+  const ql = stack.kernel.getService<Row>('objectql');
+  await (ql.getDriverForObject('crm_contract') as Row).update('crm_contract', id, { status: 'pending_signature' });
 };
 
 /**

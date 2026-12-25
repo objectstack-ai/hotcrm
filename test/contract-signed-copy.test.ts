@@ -194,7 +194,7 @@ const expectSignedCopyRefusal = (err: Rec | null) => {
 
 describe('contract_signed_copy_date — filing the signed copy dates the signature', () => {
   it('fills an empty signed_date with today on the write that files the copy', async () => {
-    const c = await contractOf({ status: 'in_approval' });
+    const c = await contractOf({ status: 'draft' });
     const file = await committedFile(verify, manager.id);
     await verify.hooks.run('crm_contract', 'update', { id: c.id, signed_copy: file }, as(manager));
     const row = await stored('crm_contract', c.id);
@@ -203,13 +203,13 @@ describe('contract_signed_copy_date — filing the signed copy dates the signatu
   });
 
   it('keeps a signed_date already on the contract', async () => {
-    const c = await contractOf({ status: 'in_approval', signed_date: '2026-03-03' });
+    const c = await contractOf({ status: 'draft', signed_date: '2026-03-03' });
     await verify.hooks.run('crm_contract', 'update', { id: c.id, signed_copy: await committedFile(verify, manager.id) }, as(manager));
     expect((await stored('crm_contract', c.id)).signed_date).toBe('2026-03-03');
   });
 
   it('keeps a signed_date typed on the same save', async () => {
-    const c = await contractOf({ status: 'in_approval' });
+    const c = await contractOf({ status: 'draft' });
     await verify.hooks.run('crm_contract', 'update', {
       id: c.id, signed_copy: await committedFile(verify, manager.id), signed_date: '2026-02-02',
     }, as(manager));
@@ -223,7 +223,7 @@ describe('contract_signed_copy_date — filing the signed copy dates the signatu
   });
 
   it('leaves the date alone when the copy is cleared off a contract that is not activated', async () => {
-    const c = await contractOf({ status: 'in_approval' });
+    const c = await contractOf({ status: 'draft' });
     await verify.hooks.run('crm_contract', 'update', { id: c.id, signed_copy: await committedFile(verify, manager.id) }, as(manager));
     await verify.hooks.run('crm_contract', 'update', { id: c.id, signed_copy: null }, as(manager));
     const row = await stored('crm_contract', c.id);
@@ -234,28 +234,27 @@ describe('contract_signed_copy_date — filing the signed copy dates the signatu
 
 describe('Activated requires the signed copy (crm_contract.signed_copy, a transition gate)', () => {
   it('refuses activation without a signed copy, on that field, and keeps the status', async () => {
-    const c = await contractOf({ status: 'in_approval' });
+    const c = await contractOf({ status: 'pending_signature' });
     expectSignedCopyRefusal(await refusal(verify.hooks.run('crm_contract', 'update', { id: c.id, status: 'activated' }, as(manager))));
-    expect((await stored('crm_contract', c.id)).status).toBe('in_approval');
+    expect((await stored('crm_contract', c.id)).status).toBe('pending_signature');
   });
 
   it('answers 400 VALIDATION_FAILED over REST, naming Signed Copy', async () => {
-    const c = await contractOf({ status: 'in_approval' });
+    const c = await contractOf({ status: 'pending_signature' });
     const res = await verify.apiAs(manager.token, 'PATCH', `/data/crm_contract/${c.id}`, { status: 'activated' });
     const body = await res.json() as Rec;
     expect(res.status).toBe(400);
     expect(JSON.stringify(body)).toContain('VALIDATION_FAILED');
     expect(JSON.stringify(body)).toContain('Signed Copy');
-    expect((await stored('crm_contract', c.id)).status).toBe('in_approval');
+    expect((await stored('crm_contract', c.id)).status).toBe('pending_signature');
   });
 
-  it('activates once the signed copy is filed, in the same save or before it', async () => {
-    const before = await contractOf({ status: 'in_approval' });
+  it('activates once the signed copy is filed, by the upload alone or with the status in the same save (#3086)', async () => {
+    const before = await contractOf({ status: 'pending_signature' });
     await verify.hooks.run('crm_contract', 'update', { id: before.id, signed_copy: await committedFile(verify, manager.id) }, as(manager));
-    await verify.hooks.run('crm_contract', 'update', { id: before.id, status: 'activated' }, as(manager));
     expect((await stored('crm_contract', before.id)).status).toBe('activated');
 
-    const same = await contractOf({ status: 'in_approval' });
+    const same = await contractOf({ status: 'pending_signature' });
     await verify.hooks.run('crm_contract', 'update', {
       id: same.id, status: 'activated', signed_copy: await committedFile(verify, manager.id),
     }, as(manager));

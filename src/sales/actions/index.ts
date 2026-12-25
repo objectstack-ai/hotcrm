@@ -33,7 +33,10 @@ export { ResubmitAccountApprovalAction } from './account.actions';
 export { CompleteTaskAction } from './task.actions';
 // Print Contract (#2317): an `api` action on the print service's door.
 // Change (#2804): declarative updates the contract hook applies.
-export { PrintContractAction, ChangeContractAction, ChangeOrderContractAction } from './contract.actions';
+export {
+  PrintContractAction, ChangeContractAction, ChangeOrderContractAction,
+  SubmitContractApprovalAction, ContractBackToDraftAction, TerminateContractAction, SetContractStatusAction,
+} from './contract.actions';
 // Draft Contract (#2558): the order's contract, drafted on demand by a flow.
 // Confirm / Complete / Cancel Order and Back to Draft (#2716): declarative
 // updates of the status, the only console way to move it (Status is uiReadonly).

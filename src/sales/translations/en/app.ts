@@ -206,6 +206,15 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       label: 'Lead Conversion Approval',
       approvals: { conversion_review: { label: 'Lead Conversion Review' } },
     },
+    // Contract approval (hotcrm#3086).
+    contract_approval: {
+      label: 'Contract Approval',
+      approvals: {
+        manager_review: { label: 'Sales Manager Review' },
+        direct_manager_review: { label: 'Direct Manager Review' },
+        director_review: { label: 'Sales Director Review' },
+      },
+    },
     opportunity_approval: {
       label: 'Large Deal Approval',
       approvals: {

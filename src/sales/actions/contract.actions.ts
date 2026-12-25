@@ -127,3 +127,91 @@ export const ChangeOrderContractAction: Action = {
   successMessage: 'Contract {{ record.name }} changed.',
   refreshAfter: true,
 };
+
+/**
+ * The contract's status buttons (hotcrm#3086). Nobody types the status
+ * (`crm_contract.status` is `uiReadonly`): these move it, the approval
+ * (`../flows/contract-approval.flow.ts`) decides it, and uploading the signed
+ * copy on a Pending Signature contract activates it. Each is a declarative
+ * update, so it writes AS THE CALLER, judged by the contract's own grants and
+ * by `contract_approval_status` (`../objects/contract.hook.ts`), which refuses
+ * any other move a person asks for, through the API as well.
+ *
+ * Recall is the platform's: the submitter withdraws the request from the
+ * approval strip on the contract, or from the Inbox, and the approval returns
+ * the contract to Draft.
+ *
+ * `visible`: the status the button moves from, for a person who may edit
+ * contracts. Every predicate is total: a page's first render holds no status,
+ * which offers nothing.
+ */
+export const SubmitContractApprovalAction: Action = {
+  name: 'submit_contract_approval',
+  label: 'Submit for Approval',
+  objectName: 'crm_contract',
+  icon: 'send',
+  operation: 'update',
+  patch: { status: 'in_approval' },
+  locations: ['record'],
+  variant: 'primary',
+  visible: P`has(record.status) && record.status == "draft" && current_user.can("crm_contract", "edit")`,
+  successMessage: 'Contract {{ record.name }} submitted for approval.',
+  refreshAfter: true,
+};
+
+/** Pending Signature → Draft: reopen the approved terms, to change them and submit again. */
+export const ContractBackToDraftAction: Action = {
+  name: 'contract_back_to_draft',
+  label: 'Back to Draft',
+  objectName: 'crm_contract',
+  icon: 'undo-2',
+  operation: 'update',
+  patch: { status: 'draft' },
+  locations: ['record'],
+  visible: P`has(record.status) && record.status == "pending_signature" && current_user.can("crm_contract", "edit")`,
+  confirmText: 'Send this contract back to Draft? Its terms can be changed again, and it must be approved again before it is signed.',
+  successMessage: 'Contract {{ record.name }} is back in Draft.',
+  refreshAfter: true,
+};
+
+/** Draft, Pending Signature or Activated → Terminated. Terminated is final. */
+export const TerminateContractAction: Action = {
+  name: 'terminate_contract',
+  label: 'Terminate',
+  objectName: 'crm_contract',
+  icon: 'circle-x',
+  operation: 'update',
+  patch: { status: 'terminated' },
+  locations: ['record'],
+  visible: P`has(record.status) && (record.status == "draft" || record.status == "pending_signature" || record.status == "activated")
+    && current_user.can("crm_contract", "edit")`,
+  confirmText: 'Terminate this contract? Terminated is final: a renewal is a new contract.',
+  successMessage: 'Contract {{ record.name }} terminated.',
+  refreshAfter: true,
+};
+
+/**
+ * Set Status — the administrator's one hand entry (hotcrm#3086), for
+ * importing historical contracts and fixing data. It asks for the new status
+ * and the reason; `contract_approval_status` refuses a move off the buttons'
+ * path without a new reason, and refuses the reason to anyone but an
+ * administrator. The status route still holds (Expired and Terminated stay
+ * final), and the status and the reason keep their history: every use is
+ * recorded, who and when.
+ */
+export const SetContractStatusAction: Action = {
+  name: 'set_contract_status',
+  label: 'Set Status',
+  objectName: 'crm_contract',
+  icon: 'shield-alert',
+  operation: 'update',
+  locations: ['record_page'],
+  visible: P`"platform_admin" in current_user.positions || "org_owner" in current_user.positions || "org_admin" in current_user.positions`,
+  description: 'Administrators only: set the status by hand, with the reason. For importing historical contracts and fixing data; every use is recorded.',
+  params: [
+    { field: 'status', required: true },
+    { field: 'status_change_reason', required: true },
+  ],
+  successMessage: 'Contract {{ record.name }} status set.',
+  refreshAfter: true,
+};

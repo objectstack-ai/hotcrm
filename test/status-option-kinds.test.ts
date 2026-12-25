@@ -91,10 +91,11 @@ const EXPECTED: Array<[string, string, Record<string, string>]> = [
     { draft: 'open', in_review: 'open', published: 'won', archived: 'lost' },
   ],
   // #2375. An Activated contract is won; an Expired or Terminated one is lost.
+  // #3086: Pending Signature is approved but not yet in force, so still open.
   [
     'crm_contract',
     'status',
-    { draft: 'open', in_approval: 'open', activated: 'won', expired: 'lost', terminated: 'lost' },
+    { draft: 'open', in_approval: 'open', pending_signature: 'open', activated: 'won', expired: 'lost', terminated: 'lost' },
   ],
 ];
 
