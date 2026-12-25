@@ -288,6 +288,5 @@ export const ContractChange = ObjectSchema.create({
     trackHistory: true,
     apiEnabled: true,
     apiMethods: ['get', 'list', 'create', 'update'],
-    files: true,
   },
 });
