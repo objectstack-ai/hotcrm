@@ -962,6 +962,21 @@ export const en: TranslationData = {
         order_count: {
           label: 'Orders',
         },
+        // What the contract adds to its account's figures (hotcrm#3138).
+        received_off_order: {
+          label: 'Received Naming No Order',
+        },
+        invoiced_off_order: {
+          label: 'Invoiced Naming No Order',
+        },
+        account_unpaid: {
+          label: 'Unpaid for the Account',
+          help: 'What the contract adds to its account\'s Unpaid: with no order, its own Unpaid; with orders, 0 less what it received naming no order.',
+        },
+        account_uninvoiced: {
+          label: 'Uninvoiced for the Account',
+          help: 'What the contract adds to its account\'s Uninvoiced: with no order, its own Uninvoiced; with orders, 0 less its issued invoices that name no order.',
+        },
       },
     },
     crm_account: {
@@ -976,11 +991,11 @@ export const en: TranslationData = {
         },
         unpaid_amount: {
           label: 'Unpaid',
-          help: 'What the account\'s confirmed and completed orders, and its signed contracts with no order, still have to receive: each one\'s amount less what it received, summed. A deal paid above its amount counts below 0 and offsets the others; below 0 in all, Over-received shows by how much.',
+          help: 'What the account\'s confirmed and completed orders, and its signed contracts with no order, still have to receive: each one\'s amount less what it received, summed, less what a contract with orders received naming no order. A deal paid above its amount counts below 0 and offsets the others; below 0 in all, Over-received shows by how much.',
         },
         uninvoiced_amount: {
           label: 'Uninvoiced',
-          help: 'What the account\'s confirmed and completed orders, and its signed contracts with no order, still have to invoice: each one\'s amount less its issued invoices, summed. A deal invoiced above its amount counts below 0 and offsets the others; below 0 in all, Over-invoiced shows by how much.',
+          help: 'What the account\'s confirmed and completed orders, and its signed contracts with no order, still have to invoice: each one\'s amount less its issued invoices, summed, less the issued invoices of a contract with orders that name no order. A deal invoiced above its amount counts below 0 and offsets the others; below 0 in all, Over-invoiced shows by how much.',
         },
         over_received_amount: {
           label: 'Over-received',
