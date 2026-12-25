@@ -92,9 +92,18 @@ export const QuotePrintPage: Page = {
         {
           // The child table. `record:related_list` is not printable;
           // `record:line_items` is, and prints every line up to its cap.
-          // Column labels are plain strings (no bundle key reaches a
-          // `record:line_items` column), so they are the line item fields' own
-          // English labels; `type: 'currency'` formats the money columns.
+          //
+          // No column declares a `label` or a `type`, on purpose (#3096): a
+          // column label is a plain string that prints as typed in every
+          // language, and a column that declares a `type` is not filled from
+          // its field. One that names only its field takes the line item
+          // field's own label, in the reader's language, and its format. (The
+          // block's `title` is translated by the packs,
+          // `pages.quote_print_page.components`.)
+          //
+          // `crm_product`, the column the quote's own line table shows, not
+          // the line's title mirror `product_title`: the heading a customer
+          // reads is "Product", not "Product Title".
           type: 'record:line_items',
           id: 'quote_print_lines',
           properties: {
@@ -102,29 +111,47 @@ export const QuotePrintPage: Page = {
             relationshipField: 'crm_quote',
             title: 'Line Items',
             columns: [
-              { name: 'product_title', label: 'Product' },
-              { name: 'quantity', label: 'Quantity', type: 'number' },
-              { name: 'unit_price', label: 'Sales Price', type: 'currency' },
-              { name: 'discount', label: 'Discount %', type: 'number' },
-              { name: 'total_price', label: 'Total', type: 'currency' },
+              { name: 'crm_product' },
+              { name: 'quantity' },
+              { name: 'unit_price' },
+              { name: 'discount' },
+              { name: 'total_price' },
             ],
             sort: [{ field: 'line_number', order: 'asc' }],
             readonly: true,
           },
         },
         {
-          // The two groups print whole: every member of `pricing` and `terms`
-          // is customer-facing, so the group reference is enough (rung 2).
-          // One block per group, not one block of two: `avoidBreakInside`
-          // keeps a block on one page, so a single block of both moved whole
-          // to sheet 2 behind a short quote and left sheet 1 a third blank
-          // (measured on 18.6.0, a 3-line seeded quote, A4: 41% of sheet 1
-          // blank as one block, 4% split; on 18.5.0's taller print face
-          // pricing does not fit sheet 1 either way).
+          // Per-field enumeration, on purpose, as in the first block (rung 3;
+          // rule 11): these are the figures that take the customer from the
+          // lines to the amount due. `{ group: 'pricing' }` printed the
+          // seller's own fields beside them (#3096): the discount approval
+          // (`discount_approval_status`, `approved_discount`,
+          // `max_line_discount`), `crm_price_book`, and `line_items_total`,
+          // which repeats Subtotal. A field added to the group is not printed
+          // until it is named here.
+          //
+          // Pricing and terms are one block each, not one block of two:
+          // `avoidBreakInside` keeps a block on one page, so a single block of
+          // both moved whole to sheet 2 behind a short quote and left sheet 1
+          // a third blank (measured on 18.6.0, a 3-line seeded quote, A4: 41%
+          // of sheet 1 blank as one block, 4% split).
           type: 'record:details',
           id: 'quote_print_pricing',
-          properties: { sections: [{ group: 'pricing' }] },
+          properties: {
+            sections: [
+              {
+                name: 'pricing',
+                label: 'Pricing',
+                icon: 'dollar-sign',
+                columns: 2,
+                fields: ['subtotal', 'discount', 'discount_amount', 'tax', 'shipping_handling', 'total_price'],
+              },
+            ],
+          },
         },
+        // The group prints whole: every member of `terms` is customer-facing,
+        // so the group reference is enough (rung 2).
         { type: 'record:details', id: 'quote_print_terms', properties: { sections: [{ group: 'terms' }] } },
       ],
     },

@@ -90,6 +90,18 @@ The search box at the top (**Ctrl+K**, or **⌘K** on a Mac) finds records,
 lists, dashboards and reports by name, and lists the records you opened
 recently.
 
+It also finds a person or a company by phone number: a contact or a lead by
+**Phone** or **Mobile**, an account by **Phone**. The number is matched as it is
+saved on the record, so how you type it matters:
+
+- **The last four digits** are the quickest: *0101* finds *+1-415-555-0101*.
+- **Groups separated by spaces** also work: *415 555 0101* finds
+  *+1-415-555-0101* and *(415) 555-0101*. You may leave out the country code.
+  Do not add one that the record does not have.
+- **Dashes and brackets** must be the same as on the record.
+- **All digits in one run** finds only a number saved that way: *4155550101* does
+  not find *+1-415-555-0101*.
+
 ## Asking the assistant
 
 Where your deployment runs the platform's assistant (ObjectOS Cloud and

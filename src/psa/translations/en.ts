@@ -321,7 +321,7 @@ export const en: TranslationData = {
         },
         rate_card: {
           label: 'Rate Card',
-          help: 'The cost and bill rate this person\'s hours on this project are counted at.',
+          help: 'The cost and bill rate this person\'s hours on this project are counted at. Hours booked while this is empty count as no cost and nothing to bill.',
         },
         allocation_percent: { label: 'Allocation' },
         start_date: { label: 'Start Date' },
@@ -333,6 +333,13 @@ export const en: TranslationData = {
       },
       _views: {
         all_project_members: { label: 'All Project Members' },
+        no_rate_card: {
+          label: 'No Rate Card',
+          emptyState: {
+            title: 'Nobody without a rate card to show',
+            message: 'This list holds the people staffed without a rate card.',
+          },
+        },
       },
       _sections: {
         basic: { label: 'Staffing' },
@@ -431,7 +438,13 @@ export const en: TranslationData = {
             submit_week: { label: 'Submit', confirmText: 'Submit {{count}} timesheet(s) for approval? Each goes to its project manager.' },
           },
         },
-        timesheets_to_approve: { label: 'Timesheets to Approve' },
+        timesheets_to_approve: {
+          label: 'Timesheets to Approve',
+          emptyState: {
+            title: 'Nothing waiting for your approval here',
+            message: 'Some approvals appear only in your Inbox, under My Work. Look there too.',
+          },
+        },
       },
       _sections: {
         basic: { label: 'Timesheet' },

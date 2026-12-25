@@ -31,6 +31,20 @@ The search bar at the top of every page searches **everything** at once: account
 
 Search reads visible records only — sharing rules and field-level security apply. You can't accidentally find records you're not allowed to see.
 
+### Finding a caller by phone number
+
+Type the number into global search or into the search of a list. A contact and a lead are found by **Phone** or **Mobile**, an account by **Phone**. The number is matched as it is saved on the record. For a contact saved with `+1-415-555-0101`:
+
+| You type | Found? |
+| --- | --- |
+| `0101` (the last four digits) | Yes |
+| `+1-415-555-0101` or `415-555-0101` | Yes: the same dashes as on the record |
+| `+1 415 555 0101` or `415 555 0101` | Yes: groups separated by spaces match any separator |
+| `4155550101` | No: digits in one run find only a number saved in one run |
+| `(415) 555-0101` | No: the record has no brackets |
+
+You may leave out the country code, but do not add one that the record does not have.
+
 ## ⌨️ Keyboard shortcuts
 
 | Shortcut | Action |

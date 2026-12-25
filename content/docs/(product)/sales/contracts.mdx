@@ -85,7 +85,7 @@ A contract record declares its fields in **eight groups**. The contract form sho
 | **Contract Value** | Contract Value, Billing Frequency, Payment Terms, Billing Address |
 | **Order Totals** | Order Amount *(order contracts and framework agreements)*, Differs from the Order Amount *(order contracts)*, Remaining Quota *(framework agreements)* — what the orders add up to; not printed on the contract |
 | **Status** | Status, Signed Date, Signed By, Signed Copy |
-| **Renewal** | Auto Renewal, Renewal Notice (Days) |
+| **Renewal** | Auto Renewal, Renewal Notice (Days) *(your own reminder; not printed on the contract)* |
 | **Last Change** | Change Reason, Signed Amendment — written by **Change** |
 
 Contract Name, Contract Form, Account, Primary Contact, Contract Term, Start Date, End Date, Contract Value and Status are all **required** — a contract cannot be saved without them. Contract Value starts at 0, so an Other contract needs no amount typed.
@@ -106,11 +106,13 @@ Three field names people go looking for and do not find:
 - **Renewal Terms.** Renewal is exactly the two fields above. Free-text renewal instructions belong in **Special Terms**, which travels with the contract.
 - **Account Exec.** Ownership is the single **Contract Owner** lookup; a contract carries no second ownership field.
 
-**Contract Document** is a **link**, not an upload — it holds a URL pointing at wherever the document lives in another system. The contract HotCRM prints goes on the record as an **attachment**, and the copy the customer signs and sends back goes in **Signed Copy**, an upload — see *Printing a contract and the signed copy* below. There is no separate *Order Form* field.
+**Contract Document** is a **link**, not an upload — it holds a URL pointing at wherever the document lives in another system. The contract HotCRM prints is downloaded by your browser and not filed on the record; the copy the customer signs and sends back goes in **Signed Copy**, an upload — see *Printing a contract and the signed copy* below. There is no separate *Order Form* field.
 
 ## Printing a contract and the signed copy
 
-**Print Contract**, on the contract's record page and in the contract list's row menu, prints the contract as a document, and your browser downloads the PDF; nothing is filed on the contract (until ObjectStack 19.0.0-next.4 the PDF was filed under its **Attachments**). The document carries the parties (contract name, number and type, account, primary contact and contract owner), the **Terms & Dates**, **Contract Value** and **Renewal** groups, and a signature block for each side; each sheet repeats the header and carries its page number. Printing changes nothing else on the contract, so a contract can be printed as often as it needs to be. The button is offered to anyone who can open the contract, a read-only user included.
+**Print Contract**, on the contract's record page and in the contract list's row menu, prints the contract as a document, and your browser downloads the PDF; nothing is filed on the contract (until ObjectStack 19.0.0-next.4 the PDF was filed under its **Attachments**). The document carries the parties (contract name, number and type, account, primary contact and contract owner), the **Terms & Dates** group, four fields of **Contract Value** (Contract Value, Billing Frequency, Payment Terms, Billing Address), **Auto Renewal**, and a signature block for each side; each sheet repeats the header and carries its page number. Printing changes nothing else on the contract, so a contract can be printed as often as it needs to be. The button is offered to anyone who can open the contract, a read-only user included.
+
+**The document carries only what the customer signs.** What was planned, invoiced and received under the contract, its status, its description and **Renewal Notice (Days)**, which is your own reminder, stay on the contract's own page and are not printed. If you agreed a notice period with the customer, write it in **Special Terms**, which is printed.
 
 What the customer signs and sends back is uploaded to **Signed Copy**, in the **Status** group (on the Edit form, the **Signing & Documents** tab). The save that files it fills **Signed Date** with today's date when Signed Date is empty; a date already on the contract, or typed in the same save, is kept.
 

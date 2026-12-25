@@ -13,8 +13,8 @@ import type { Page } from '@objectstack/spec/ui';
  *    button prints it through the browser;
  *  - `@objectstack/service-print` renders it in headless Chromium, AS the user
  *    who clicks Print Contract (`print_contract`,
- *    `../actions/contract.actions.ts`), and archives the PDF as an attachment
- *    on the contract (`enable: { files: true }` on `crm_contract`).
+ *    `../actions/contract.actions.ts`), and the browser downloads the PDF;
+ *    nothing is filed on the contract (since 19.0.0-next.4).
  *
  * ⚠️ NOT the contract's default record page, and it must not become one: a
  * contract opens on the platform's default record page, which the console
@@ -91,10 +91,11 @@ export const ContractPrintPage: Page = {
           },
         },
         {
-          // Term, value and billing, and the renewal terms: every member of
-          // these groups is something the customer signs, so the group
-          // reference is enough (rung 2).
-          // One block per group, not one block of three: `avoidBreakInside`
+          // The term prints whole: every member of `terms` is something the
+          // customer signs, so the group reference is enough (rung 2).
+          //
+          // Term, value and renewal are one block each, not one block of three:
+          // `avoidBreakInside`
           // keeps a block on one page, so a single tall block left most of
           // page 1 blank and pushed the signatures onto a page of their own
           // (measured: three pages, now two).
@@ -102,8 +103,42 @@ export const ContractPrintPage: Page = {
           id: 'contract_print_terms',
           properties: { sections: [{ group: 'terms' }] },
         },
-        { type: 'record:details', id: 'contract_print_value', properties: { sections: [{ group: 'value' }] } },
-        { type: 'record:details', id: 'contract_print_renewal', properties: { sections: [{ group: 'renewal' }] } },
+        {
+          // Per-field enumeration, on purpose, as in the first block (rung 3;
+          // rule 11): what the customer pays, when, on what terms and where the
+          // bill goes. `{ group: 'value' }` printed the seller's own collection
+          // figures beside them (#3115): the Order to Cash module adds its
+          // roll-ups to that group (`src/o2c/extensions/`), planned, invoiced,
+          // received and what is left. A field added to the group is not
+          // printed until it is named here.
+          type: 'record:details',
+          id: 'contract_print_value',
+          properties: {
+            sections: [
+              {
+                name: 'value',
+                label: 'Contract Value',
+                icon: 'dollar-sign',
+                columns: 2,
+                fields: ['contract_value', 'billing_frequency', 'payment_terms', 'billing_address'],
+              },
+            ],
+          },
+        },
+        {
+          // Enumerated for the same reason. The group's other member,
+          // `renewal_notice_days`, is not a term of the contract: it is how
+          // many days ahead the `contract_renewal` sweep reminds the owner,
+          // 30 unless someone changes it, and on a signed document it would
+          // read as a notice period the two sides agreed (#3115).
+          type: 'record:details',
+          id: 'contract_print_renewal',
+          properties: {
+            sections: [
+              { name: 'renewal', label: 'Renewal', icon: 'refresh-ccw', columns: 2, fields: ['auto_renewal'] },
+            ],
+          },
+        },
         {
           // The signature block: a line each for the customer and for the
           // seller, left blank for ink. What comes back signed is filed as the
