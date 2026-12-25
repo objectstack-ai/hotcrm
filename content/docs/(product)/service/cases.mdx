@@ -218,7 +218,7 @@ If the AI agent decides the priority is *Critical*, it will also recommend immed
 
 ## Tips for service agents
 
-- ✅ **Triage incoming cases promptly** — but know that nothing in the app is watching. There is no first-response target to breach: **First Response Date** is recorded on the case and never compared against anything, `case_metrics` carries no first-response measure so no report or dashboard tile reports on it, and no flow alerts on it. Promptness here is the team's own commitment, not a clock the app runs.
+- ✅ **Triage incoming cases promptly** — but know that nothing in the app is watching. There is no first-response target to breach: **First Response Date** is recorded on the case and never compared against anything, `case_metrics` carries no first-response measure so no shipped report or dashboard tile reports on it, and no flow alerts on it. Promptness here is the team's own commitment, not a clock the app runs.
 - ✅ **Use "Waiting on Customer"** when you're genuinely blocked — but it **does not stop the SLA clock**, in any configuration. no status change moves `sla_due_date` — only a priority raise can, and only to a sooner date — and the hourly `case_sla_monitor` sweep collects open cases whose status is neither *Resolved* nor *Closed* — *Waiting on Customer* is not on that exclusion list. A case parked on the customer runs its clock down and is flagged **SLA Violated** and escalated on schedule, at every priority.
 - ✅ **Always write a resolution** — it's mandatory, but also feeds the knowledge base for future cases.
 - ✅ **Link a task** when the case requires future follow-up (e.g., "verify fix worked in 7 days").

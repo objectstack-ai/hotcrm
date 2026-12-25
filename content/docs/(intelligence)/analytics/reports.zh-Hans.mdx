@@ -66,7 +66,8 @@ HotCRM 开箱即用地发布 **十份** 报表 —— `src/sales/reports/index.t
 - 管理员可以用工单指标，按**工单来源**统计工单数。它还能统计什么，见[多维数据集](/zh-Hans/docs/analytics/cubes)。
 - **SLA on Closed Cases** 显示违反 SLA 的工单占比。达标的占比在服务仪表盘的 SLA 仪表图上。
 - 按客服或按客户统计工单，管理员要先[添加数据来源](#add-a-data-source)。
-- 重开的工单、客户满意度和首次响应时长，任何报表都给不出。前两项 HotCRM 没有记录；第三项，工单只存了首次响应发生的时间，没有存用了多久。参见 [SLA 与升级](/zh-Hans/docs/service/sla-and-escalation)。
+- HotCRM 不自带首次响应时长报表；管理员可以在数据集的**源码**页签里添加这个度量，再新建报表。度量的写法见[多维数据集](/zh-Hans/docs/analytics/cubes)。
+- 重开的工单和客户满意度，任何报表都给不出：HotCRM 没有记录它们。参见 [SLA 与升级](/zh-Hans/docs/service/sla-and-escalation)。
 
 ### 💰 客户与收入报表
 

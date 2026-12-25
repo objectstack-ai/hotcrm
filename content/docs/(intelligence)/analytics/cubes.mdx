@@ -49,7 +49,18 @@ One dataset stands behind every case-related dashboard tile and all three case r
 
 ⚠️ The SLA figures are two numbers, not one: a **violation rate** and a **compliance rate**, complements of each other. The Service dashboard's gauge plots compliance. A report that quotes "the SLA number" without saying which one has said nothing.
 
-**There is no first-response measure.** `case_metrics` (`src/service/datasets/case.dataset.ts`) declares none, and an added data source cannot average one either: the case stores when the first response was made, not how long it took. The **First Response Date** stamp on the case is real — see [Cases](/docs/service/cases) for when it is written — but it stops there: nothing measures it, and nothing alerts on it.
+**HotCRM ships no first-response measure.** `case_metrics` (`src/service/datasets/case.dataset.ts`) declares none. The **First Response Date** stamp on the case is real — see [Cases](/docs/service/cases) for when it is written — but nothing shipped measures it, and nothing alerts on it. An administrator can report the first response time: [add a data source](/docs/analytics/reports#add-a-data-source) for cases, and on its **Source** tab add this to `measures`, because the **Properties** form does not offer it:
+
+```json
+{
+  "name": "first_response_hours",
+  "label": "First Response Time (Hours)",
+  "aggregate": "avg",
+  "duration": { "from": "created_at", "to": "first_response_date", "unit": "hours" }
+}
+```
+
+It averages the hours from the case being created to its first response, over the cases that have one.
 
 **Where else it stops:**
 

@@ -51,7 +51,18 @@ description: HotCRM 分析底下的語義層——它是什麼、回答哪些業
 
 ⚠️ SLA 是兩個數字，不是一個：一個**違約率**，一個**達標率**，互為補數。服務儀表板的儀表圖畫的是達標率。一份只說「那個 SLA 數字」而不說是哪一個的報表，等於什麼都沒說。
 
-**這裡沒有首次回應度量。** `case_metrics`（`src/service/datasets/case.dataset.ts`）沒有宣告任何一個，另外新增資料來源也算不出平均值：工單只存了首次回應發生的時間，沒有存用了多久。工單上的 **First Response Date** 時間戳是真的 —— 它何時被寫入見 [工單](/zh-Hant/docs/service/cases) —— 但也就到此為止：沒有任何東西度量它，也沒有任何東西為它告警。
+**HotCRM 不自帶首次回應度量。** `case_metrics`（`src/service/datasets/case.dataset.ts`）沒有宣告任何一個。工單上的 **First Response Date** 時間戳是真的 —— 它何時被寫入見 [工單](/zh-Hant/docs/service/cases) —— 但自帶的內容都不度量它，也沒有任何東西為它告警。管理員可以統計首次回應時長：為工單[新增資料來源](/zh-Hant/docs/analytics/reports#add-a-data-source)，在它的 **Source** 頁籤裡，把下面這段加進 `measures`，因為 **Properties** 表單裡沒有這一項：
+
+```json
+{
+  "name": "first_response_hours",
+  "label": "First Response Time (Hours)",
+  "aggregate": "avg",
+  "duration": { "from": "created_at", "to": "first_response_date", "unit": "hours" }
+}
+```
+
+它計算從工單建立到首次回應的平均小時數，只統計已有首次回應的工單。
 
 **它還到哪裡為止：**
 
