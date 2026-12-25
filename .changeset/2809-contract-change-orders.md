@@ -2,9 +2,6 @@
 "hotcrm": minor
 ---
 
-Clause-②: no
-Metadata-protocol: none
-
 Contracts: a change to an activated contract goes through a Change Order, approved before it takes effect (#2809).
 
 - **New object: Change Order** (合同变更单 · Orden de cambio · 契約変更書), under the contract, with its own **Change Orders** tab on the contract. The contract's owner, a sales manager or an administrator makes one on an Activated contract, with a reason and a new value, end date or payment terms. An order contract takes its order's amount with **Take Order Amount**; a typed value is refused. One open change order per contract at a time.
