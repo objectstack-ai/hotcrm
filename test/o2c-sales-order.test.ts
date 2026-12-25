@@ -210,7 +210,9 @@ describe('on the booted stack', () => {
     beforeAll(async () => {
       account = await insert('crm_account', { name: 'Order Only Corp', type: 'customer', industry: 'technology' });
       await approveAccount(verify, account.id);
-      order = await insert('crm_sales_order', {
+      // Confirmed, as its approval would leave it (hotcrm#3090): a person
+      // creates an order only as a Draft, so the fixture writes it as the system.
+      order = await systemInsert(verify, 'crm_sales_order', {
         name: 'Order Only Hardware', crm_account: account.id, status: 'confirmed', order_date: '2026-10-01', payment_terms: 'net_15',
       });
       accountBefore = await row('crm_account', account.id);

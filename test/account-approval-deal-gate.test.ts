@@ -302,6 +302,8 @@ describe('a pending account keeps every follow-up step, and every record it alre
 
     const edited = await rest('PATCH', `/data/crm_sales_order/${order}`, rep.token, { description: 'Edited while pending' });
     expect(edited.status, edited.text).toBe(200);
+    // Approved before (hotcrm#3090), so Confirm Order confirms it directly.
+    await systemUpdate(verify, 'crm_sales_order', { id: order, approved_amount: 1_000_000 });
     await verify.actions.run('crm_sales_order', 'confirm_sales_order', { as: rep.token, recordId: order });
     expect((await stored('crm_sales_order', order))?.status).toBe('confirmed');
     const invoice = await rest('POST', '/data/crm_invoice', admin, {

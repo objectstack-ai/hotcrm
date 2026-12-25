@@ -762,12 +762,14 @@ const salesOrderApprovalStatus: Hook = {
     if (!person) return;
     const asked = 'status' in input && !blank(input.status) ? String(input.status) : '';
     const name = String(('name' in input ? input.name : prev.name) ?? '');
-    const forbid = (message: string, reason?: string): Error =>
-      Object.assign(refuse(message, 'FORBIDDEN', 403), { params: { order: name } }, reason ? { reason } : {});
 
     if (ctx.event === 'beforeInsert') {
       if (asked !== '' && asked !== 'draft') {
-        throw forbid('A new order starts as a Draft. Confirm it when it is ready.', 'insert');
+        throw Object.assign(refuse(
+          'A new order starts as a Draft. Confirm it when it is ready.',
+          'FORBIDDEN',
+          403,
+        ), { reason: 'insert', params: { order: name } });
       }
       return;
     }
@@ -781,15 +783,20 @@ const salesOrderApprovalStatus: Hook = {
     const needsApproval = blank(contract);
 
     if (was === 'in_approval') {
-      throw forbid(
+      throw Object.assign(refuse(
         `Order ${name} is In Approval: its approval confirms it or sends it back to Draft. To change it now, recall its approval.`,
-        'in_approval',
-      );
+        'FORBIDDEN',
+        403,
+      ), { reason: 'in_approval', params: { order: name } });
     }
 
     if (was === 'draft' && asked === 'in_approval') {
       if (!needsApproval) {
-        throw forbid(`Order ${name} is under a contract, so it is not submitted for approval: click Confirm Order.`, 'contract');
+        throw Object.assign(refuse(
+          `Order ${name} is under a contract, so it is not submitted for approval: click Confirm Order.`,
+          'FORBIDDEN',
+          403,
+        ), { reason: 'contract', params: { order: name } });
       }
       input.submitted_by = userId;
       return;
@@ -802,7 +809,11 @@ const salesOrderApprovalStatus: Hook = {
       const approved = prev.approved_amount;
       const covered = !blank(approved) && Number(blank(total) ? 0 : total) <= Number(approved);
       if (!covered) {
-        throw forbid(`Order ${name} has no contract, so it is confirmed through approval: click Confirm Order to submit it.`);
+        throw Object.assign(refuse(
+          `Order ${name} has no contract, so it is confirmed through approval: click Confirm Order to submit it.`,
+          'FORBIDDEN',
+          403,
+        ), { params: { order: name } });
       }
     }
   },

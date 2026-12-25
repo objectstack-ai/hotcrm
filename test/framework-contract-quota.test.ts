@@ -134,9 +134,12 @@ describe('going over a framework contract warns, and the save goes through', () 
     at = await parties();
     id = await contractOf('framework', at);
     // Confirmed: only confirmed and completed orders count (hotcrm#2806).
-    const placed = await newOrder(at, { crm_contract: id, subtotal: 600, status: 'confirmed' });
+    // A person creates a Draft (hotcrm#3090) and confirms it: under a
+    // framework agreement it confirms directly.
+    const placed = await newOrder(at, { crm_contract: id, subtotal: 600 });
     expect(placed.status).toBe(201);
     order = String(placed.body.id);
+    expect((await save('PATCH', `/data/crm_sales_order/${order}`, { status: 'confirmed' })).status).toBe(200);
     await vi.waitFor(async () => expect(Number((await contractRow(id)).order_amount)).toBe(600), { timeout: 5_000 });
   });
 

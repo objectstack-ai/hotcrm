@@ -40,7 +40,7 @@ const PRIMARY: Record<string, AnyRec> = {
   crm_contract: { pinned: ['print_contract'] },
   crm_lead: { pinned: ['convert_lead'], more: ['qualify_lead', 'schedule_followup'] },
   crm_opportunity: { pinned: ['generate_quote'] },
-  crm_sales_order: { pinned: ['confirm_sales_order', 'complete_sales_order'] },
+  crm_sales_order: { pinned: ['confirm_sales_order', 'submit_sales_order_approval', 'complete_sales_order'] },
   crm_task: { pinned: ['complete_task'] },
   crm_case: { pinned: ['close_case'] },
   crm_knowledge_article: { pinned: ['mark_article_helpful', 'mark_article_not_helpful'] },
@@ -79,9 +79,9 @@ const ALL_GRANTS = Object.fromEntries(objects.map((o) => [o.name, {
 }]));
 const READER = { id: 'u1', positions: ['crm_finance_controller'] };
 
-const offered = (action: AnyRec, status: string): boolean => {
+const offered = (action: AnyRec, status: string, extra: AnyRec = {}): boolean => {
   const result = ExpressionEngine.evaluate<boolean>(action.visible, {
-    user: READER, record: { status, owner_id: READER.id, requested_by: READER.id }, permissions: ALL_GRANTS as never,
+    user: READER, record: { status, owner_id: READER.id, requested_by: READER.id, ...extra }, permissions: ALL_GRANTS as never,
   });
   expect(result.ok, `${action.name}.visible did not evaluate: ${JSON.stringify(result)}`).toBe(true);
   return (result as AnyRec).value === true;
@@ -109,6 +109,11 @@ describe('each object declares its record header button', () => {
   });
 });
 
+/** The record shapes, beside the status, that pick a header button (hotcrm#3090). */
+const SHAPES: Record<string, AnyRec[]> = {
+  crm_sales_order: [{}, { crm_contract: 'c1' }, { approved_amount: 100, total_price: 90 }, { approved_amount: 100, total_price: 120 }],
+};
+
 describe('where the button follows the status, the header shows one at a time', () => {
   const chains = Object.entries(PRIMARY).filter(([name, arm]) => arm.pinned.length > 1 && !TWO_BUTTONS[name]);
 
@@ -119,12 +124,18 @@ describe('where the button follows the status, the header shows one at a time', 
   it.each(chains)('%s: no status offers two of its pinned actions, and each is offered on some status', (objectName, arm) => {
     const statuses = ((objects.find((o) => o.name === objectName)!.fields.status.options) as AnyRec[]).map((o) => String(o.value));
     const pinned = (arm.pinned as string[]).map((name) => actionOf(objectName, name));
+    // Beside the status, one more fact picks the button on an order: whether
+    // it names a contract (Confirm Order submits an order with none for
+    // approval, hotcrm#3090). Every shape is judged on every status.
+    const shapes: AnyRec[] = SHAPES[objectName] ?? [{}];
     for (const status of statuses) {
-      const shown = pinned.filter((a) => offered(a, status)).map((a) => a.name);
-      expect(shown.length, `${objectName} status ${status} offers ${shown.join(', ')}`).toBeLessThanOrEqual(1);
+      for (const shape of shapes) {
+        const shown = pinned.filter((a) => offered(a, status, shape)).map((a) => a.name);
+        expect(shown.length, `${objectName} status ${status} ${JSON.stringify(shape)} offers ${shown.join(', ')}`).toBeLessThanOrEqual(1);
+      }
     }
     for (const a of pinned) {
-      expect(statuses.some((status) => offered(a, status)), `${objectName}.${a.name} is offered on no status`).toBe(true);
+      expect(statuses.some((status) => shapes.some((shape) => offered(a, status, shape))), `${objectName}.${a.name} is offered on no status`).toBe(true);
     }
   });
 });

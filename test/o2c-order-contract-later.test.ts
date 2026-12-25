@@ -6,7 +6,7 @@ import { SalesOrderContractFillFlow } from '../src/o2c/flows/sales-order-contrac
 import { o2cStack, appStack } from '../objectstack.composition';
 import { INVOICE_KIND } from './helpers/invoice-kind';
 import {
-  approveAccount, hotcrmStack, signUpPerson, committedFile, flowRuns, activateContract, draftContractFromOrder, type Person,
+  approveAccount, hotcrmStack, signUpPerson, committedFile, flowRuns, activateContract, draftContractFromOrder, insertOrderAs, type Person,
 } from './helpers/verify-stack';
 
 /**
@@ -62,7 +62,10 @@ describe('on the booted stack', () => {
   let k = 0;
   let named = 0;
 
-  const insert = (object: string, doc: Rec, as: string = admin): Promise<Rec> => verify.hooks.run(object, 'insert', doc, { as });
+  // A confirmed order is created by the person and confirmed as its approval would (hotcrm#3090).
+  const insert = (object: string, doc: Rec, as: string = admin): Promise<Rec> => object === 'crm_sales_order'
+    ? insertOrderAs(verify, doc, as)
+    : verify.hooks.run(object, 'insert', doc, { as });
   const update = (object: string, doc: Rec, as: string = admin): Promise<Rec> => verify.hooks.run(object, 'update', doc, { as });
   const row = async (object: string, id: string): Promise<Rec> => (await verify.rows(object, { id }))[0]!;
   const figures = async (object: string, id: string): Promise<number[]> => {

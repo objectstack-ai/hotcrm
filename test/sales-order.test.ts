@@ -13,7 +13,7 @@ import { salesOrders } from '../src/sales/data/sales_order.seed';
 import { salesOrdersZhCN } from '../src/sales/data/sales_order.zh-CN.seed';
 import { contracts } from '../src/sales/data/contract.seed';
 import { contractsZhCN } from '../src/sales/data/contract.zh-CN.seed';
-import { hotcrmStack, signUpPerson, committedFile, type Person } from './helpers/verify-stack';
+import { hotcrmStack, signUpPerson, committedFile, systemUpdate, type Person } from './helpers/verify-stack';
 import { packFor } from './helpers/composed-stack';
 
 /**
@@ -133,7 +133,11 @@ describe('an order on the booted stack', () => {
     const [account] = await verify.seed('crm_account', [{ name: `Order Co ${++k}`, owner_id: rep.id }]);
     const res = await call('POST', '/data/crm_sales_order', { name: `Order ${k}`, crm_account: account!.id });
     expect(res.status, JSON.stringify(res.body)).toBe(201);
-    return stored('crm_sales_order', res.body.id ?? res.body.record?.id);
+    const id = String(res.body.id ?? res.body.record?.id);
+    // Approved before (hotcrm#3090), above anything priced here, so the rep's
+    // Confirm confirms it directly: the approval is `sales-order-approval.test.ts`'s.
+    await systemUpdate(verify, 'crm_sales_order', { id, approved_amount: 1_000_000_000 });
+    return stored('crm_sales_order', id);
   };
   const addLine = (order: string, line: Rec) => call('POST', '/data/crm_sales_order_line', { crm_sales_order: order, ...line });
 
@@ -149,6 +153,8 @@ describe('an order on the booted stack', () => {
       'sales_order_contract_link',
       // Driven by `account-approval-deal-gate.test.ts` (hotcrm#2981).
       'sales_order_account_approval',
+      // Driven by `sales-order-approval.test.ts` (hotcrm#3090).
+      'sales_order_approval_status',
     ]);
   });
 
