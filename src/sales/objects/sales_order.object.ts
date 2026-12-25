@@ -75,6 +75,10 @@ const QUOTA_CEILING =
  * it already counted (only when it was confirmed or completed under the same
  * contract) is taken out first. A Cancelled order adds nothing and is never
  * judged.
+ *
+ * A framework agreement whose Contract Value is 0 has no ceiling (hotcrm#3089):
+ * the total is not agreed yet and is added later through Change, so no order
+ * under it is over and none warns.
  */
 const QUOTA_EXCEEDED = {
   // Composed from the strings above: `P` quotes an interpolated string as a CEL
@@ -84,6 +88,7 @@ const QUOTA_EXCEEDED = {
   source: `has(record.crm_contract.contract_form) && record.crm_contract.contract_form == "framework"
   && !(has(record.status) && record.status == "cancelled")
   && ((${QUOTA_NOW}) > (${QUOTA_BEFORE}) || ((${QUOTA_COUNTED_NOW}) && !(${QUOTA_COUNTED_BEFORE}) && (${QUOTA_LINKED_BEFORE})))
+  && (${QUOTA_CEILING}) > 0.0
   && (${QUOTA_ORDERED}) - (${QUOTA_BEFORE_COUNTED}) + (${QUOTA_NOW}) > (${QUOTA_CEILING})`,
 };
 

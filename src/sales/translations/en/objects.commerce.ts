@@ -39,7 +39,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       contract_term_months: { label: 'Contract Term (Months)' },
       start_date: { label: 'Start Date' },
       end_date: { label: 'End Date' },
-      contract_value: { label: 'Contract Value' },
+      contract_value: { label: 'Contract Value', help: 'On a Framework Agreement, the ceiling for the orders under it; 0 means no ceiling. Once a total is agreed, set it through Change.' },
       billing_frequency: {
         label: 'Billing Frequency',
         options: {
@@ -72,7 +72,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       // The contract's form, an order contract's amount and Change (#2804).
       contract_form: {
         label: 'Contract Form',
-        help: 'Order Contract: drafted from an order, its value is the order amount. Framework Agreement: several orders can go under one agreement, for long-term cooperation, delivery in batches or ordering in phases; its value, typed by hand, is the ceiling, and an order that takes the orders over it is saved with a warning. Other: no amount, such as an NDA.',
+        help: 'Order Contract: drafted from an order, its value is the order amount. Framework Agreement: several orders can go under one agreement, for long-term cooperation, delivery in batches or ordering in phases; its value, typed by hand, is the ceiling, and an order that takes the orders over it is saved with a warning; a value of 0 means no ceiling, and once a total is agreed it is set through Change. Other: no amount, such as an NDA.',
         options: { order: 'Order Contract', framework: 'Framework Agreement', other: 'Other' },
       },
       crm_sales_order: { label: 'Source Order', help: 'The order this contract was drafted from.' },
@@ -80,7 +80,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       linked_order_amount: { label: 'Linked Order Amount', help: 'The total of the orders under this contract that are not cancelled, tax included. An order contract follows it while it is a draft.' },
       order_amount_shown: { label: 'Order Amount', help: 'On an order contract, its order\'s amount. On a framework agreement, the total of its confirmed and completed orders; draft and cancelled orders do not count. Tax included.' },
       order_amount_differs: { label: 'Differs from the Order Amount', help: 'The contract value no longer equals the order\'s amount. Change, with Update from Order, takes the order\'s amount.' },
-      remaining_quota: { label: 'Remaining Quota', help: 'The contract value less the Order Amount (confirmed and completed orders). Below zero when the orders have gone over the contract value.' },
+      remaining_quota: { label: 'Remaining Quota', help: 'The contract value less the Order Amount (confirmed and completed orders). Below zero when the orders have gone over the contract value. Empty when the contract value is 0, which means no ceiling.' },
       change_reason: { label: 'Change Reason', help: 'Why the contract was last changed. Written by Change.' },
       change_amendment: { label: 'Signed Amendment', help: 'The amendment the customer signed for the last change. Written by Change.' },
       change_new_value: { label: 'New Contract Value', help: 'Leave empty to keep the contract value.' },

@@ -124,6 +124,12 @@ warning; the contract's Remaining Quota shows it. The quota is the contract's
 current value: once Change gives an activated contract a new value, Remaining
 Quota counts from it.
 
+A framework agreement with a value of 0 has no ceiling, for an agreement signed
+before its total is agreed. No order under it warns, Order Amount still adds
+up its orders, and Remaining Quota stays empty: there is no total to count down
+from. Once a total is agreed, set it through Change; Remaining Quota then
+counts down from it, and orders that take the contract over warn as above.
+
 ## Changing an activated contract
 
 An activated contract's **Contract Value**, **End Date** and **Payment Terms**
