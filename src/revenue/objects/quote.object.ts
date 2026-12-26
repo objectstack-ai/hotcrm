@@ -353,7 +353,8 @@ export const Quote = ObjectSchema.create({
     // stored `total_price`. Declaring it is what gives the quote's line table
     // its 合计, under the Total column and under no other.
     //
-    // It sits BESIDE `subtotal` and `quote_total_rollup`, which stay; the
+    // Its write is also how an added line reaches `subtotal` (hotcrm#3172,
+    // `quote_workflow`). It sits BESIDE `subtotal` and `quote_total_rollup`, which stay; the
     // roll-up does not replace them, for three reasons:
     //   - `subtotal` holds a figure on a quote with no lines: typed, or seeded
     //     from the deal's amount by `quote_generation`. A roll-up over no rows

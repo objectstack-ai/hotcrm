@@ -7,9 +7,16 @@ import { createLineItemNumbering, createLineItemPriceFill, createLineItemProduct
 /**
  * Quote total rollup.
  *
- * Keeps a quote's `subtotal` in sync with the sum of its line items. Fires
- * after a quote line item is inserted / updated / deleted (the console
- * surfaces these as the quote's "Line Items" related list).
+ * Keeps a quote's `subtotal` in sync with the sum of its line items when one is
+ * updated or deleted (the console surfaces these as the quote's "Line Items"
+ * related list), and refuses a person's line on a quote that settled meanwhile.
+ *
+ * An INSERTED line is only checked here (hotcrm#3172). Its amount reaches
+ * `subtotal` in the write the platform makes of its own roll-up of the lines
+ * (`quote_workflow`, `quote.hook.ts`). Summing here as well read every line
+ * again and updated the quote a second time, for each line of a new quote. The
+ * check stays here: a refusal in a hook of the line rolls the line back, one in
+ * a hook of the roll-up's write does not.
  *
  * Why this exists: `quote_generation` seeds the quote totals from the source
  * opportunity's amount at create time, but nothing kept them in step once a
@@ -99,7 +106,7 @@ const quoteTotalRollup: Hook = {
   priority: 300,
   // Blocking, and `abort` (the default) on purpose (#2503): see the header.
   onError: 'abort',
-  description: 'Recompute the parent quote subtotal from its line items, in the line write; refuse a person\'s line on a quote settled meanwhile.',
+  description: 'Recompute the parent quote subtotal when a line changes or goes, in the line write; refuse a person\'s line on a quote settled meanwhile.',
   // The line freeze's sentences, as `quote_workflow` declares them.
   refusals: {
     RECORD_LOCKED: {
@@ -178,6 +185,10 @@ const quoteTotalRollup: Hook = {
         // revised back to Draft, so its subtotal still follows its lines.
         if (status !== 'rejected') continue;
       }
+
+      // An inserted line's amount reaches the header with the platform's own
+      // roll-up (hotcrm#3172): see the header.
+      if (event === 'afterInsert') continue;
 
       const lines = await api.object('crm_quote_line_item').find({
         where: { crm_quote: quoteId },

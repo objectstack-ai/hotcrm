@@ -173,6 +173,43 @@ const quoteValidation: Hook = {
     // forbidding it. Its lines go with it, through the leg above.
     if (event === 'beforeDelete') return;
 
+    // ─── The lines' sum moved: `subtotal` follows (hotcrm#3172) ─────────
+    //
+    // `line_items_total` is the platform's roll-up of the lines, and only the
+    // platform writes it. That write brings an ADDED line to the header.
+    // `quote_total_rollup` did it before, in an update of its own: each line of
+    // a new quote had every line read again and the quote updated twice, while
+    // everyone else who saved waited. A line that is CHANGED or REMOVED still
+    // goes through that rollup, and this leg then finds the figure in place.
+    //
+    // While `subtotal` and the roll-up said the same before this write, they
+    // say the same after it. Otherwise the lines are summed from their own
+    // factors: on a quote whose subtotal was typed or came from the
+    // opportunity, and on one with a line written before #2952, which may still
+    // hold no `total_price` and which the roll-up then leaves out. The two
+    // derived figures follow below, in this same write. The rollup's own limits
+    // hold: an accepted or expired quote is left alone, and so is a quote that
+    // has no lines left.
+    if (event === 'beforeUpdate' && previous && 'line_items_total' in input
+      && previous.status !== 'accepted' && previous.status !== 'expired') {
+      const num = (v: unknown): number => (typeof v === 'number' ? v : 0);
+      const total = num(input.line_items_total);
+      if (total !== 0 && num(previous.subtotal) === num(previous.line_items_total)) {
+        input.subtotal = Math.round(total * 100) / 100;
+      } else {
+        const lines = await (ctx.api as HookApi | undefined)?.object('crm_quote_line_item').find({
+          where: { crm_quote: previous.id },
+          fields: ['quantity', 'unit_price', 'discount'],
+          top: 5000,
+        });
+        if (lines && lines.length > 0) {
+          let sum = 0;
+          for (const l of lines) sum += Math.round(num(l.quantity) * num(l.unit_price) * (1 - num(l.discount) / 100) * 100) / 100; // as `quote_total_rollup` rounds it
+          input.subtotal = Math.round(sum * 100) / 100;
+        }
+      }
+    }
+
     // ─── A quote starts unsettled (#2366 row 3) ─────────────────────────
     //
     // Measured on 18.2.0 before this: a rep's New Quote form offered
@@ -475,8 +512,9 @@ const quoteValidation: Hook = {
     // `discount`, `tax` or `shipping_handling` — measured on 18.0.0-next.1,
     // that left both figures stale until some line was written, and a quote
     // accepted then drafted its contract at the stale total —
-    // `quote_total_rollup`, which writes only `subtotal`, and a create
-    // carrying a `subtotal`, `quote_generation`'s draft above all.
+    // the lines, whose sum the leg above and `quote_total_rollup` write to
+    // `subtotal` alone, and a create carrying a `subtotal`,
+    // `quote_generation`'s draft above all.
     //
     // Both figures are `readonly` (#2110), and this is why they still land:
     // the engine drops a read-only key only when the CALLER sent it, never one
@@ -485,8 +523,8 @@ const quoteValidation: Hook = {
     // create-path strip its own copy of the two figures would be dropped
     // (measured on 18.0.0-next.3: both stored null).
     //
-    // Any writer, a user or not: the rollup's write is how lines reach the
-    // header, and seeds replay. ⛔ Never on a quote settled before this write —
+    // Any writer, a user or not: the lines' sum reaches the header in the
+    // platform's own write, and seeds replay. ⛔ Never on a quote settled before this write —
     // the freeze above is not reopened, and the rollup skips one too — nor
     // with no `subtotal` to derive from, nor on the predicate path, because
     // it reads `previous` (D3, see `forecast.hook.ts`).
