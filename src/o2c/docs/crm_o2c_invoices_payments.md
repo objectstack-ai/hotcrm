@@ -61,7 +61,8 @@ request.
   **Issued** invoice (sales on its own accounts' invoices, or finance) takes a
   **Reason**, a **Description** and an **Attachment** (with the reason
   **Other**, the Description is required), and starts the same
-  three-level approval as an invoice request, without the buyer's
+  two-level approval as an invoice request (the direct manager, then
+  Accounts Receivable), without the buyer's
   confirmation and without the account-approval check. While it runs the
   invoice is **Red Reversal In Progress**: still invoiced, its number still
   taken, not voided and not requested again; rejected or withdrawn, it is
@@ -96,9 +97,9 @@ request.
 - **Billing Info.** An account keeps several on its **Billing Info** tab, one
   of them the **Default**: marking one clears the others, and a **Disabled**
   one is never the default (disabling the default clears it). Disabled billing
-  info is not offered when an invoice is requested. Only finance (Accounts
-  Receivable, Finance Controller) ticks **Verified**; sales keeps the billing
-  info of the accounts it edits.
+  info is not offered when an invoice is requested. Sales keeps the billing
+  info of the accounts it edits; nobody ticks it as checked: Accounts
+  Receivable confirms the details on each invoice request by approving it.
 - **Checks on save.** A **Due Date** before the **Issue Date** is refused, and
   the message names both dates. An **Invoice Number** is issued once per
   account: a second **Issued** invoice with the same number on the same

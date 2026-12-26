@@ -1,7 +1,6 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { INVOICE_REQUEST_FINANCE, INVOICE_REQUEST_READ, INVOICE_REVERSAL_REQUESTER } from './_invoice-request-grants';
-import { BILLING_INFO_VERIFIED_EDIT } from './_billing-info-grants';
 import { O2C_ACCOUNT_FIGURE_FIELDS } from './_o2c-figures';
 import { PSA_BILLED_ON_FIELDS, PSA_BILLING_FIELDS, PSA_COST_FIELDS } from './_psa-grants';
 import { privateOpportunityPolicy } from './_private-opportunity';
@@ -85,7 +84,8 @@ export const FinanceControllerProfile = {
     // controller adds, corrects and removes a line while correcting it.
     crm_invoice_line:   { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  viewAllRecords: false, modifyAllRecords: false },
     crm_payment:        { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
-    // The account's billing info (hotcrm#3052, `_billing-info-grants.ts`). Edit, to tick Verified;
+    // The account's billing info (hotcrm#3052). Edit, first granted to tick
+    // Verified, which hotcrm#3144 retired; the grant itself is unchanged;
     // create (hotcrm#3060, the permissions table on #3050: every role adds billing info). ⛔ No delete.
     crm_billing_info:   { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
     // The invoice request (hotcrm#3054, `_invoice-request-grants.ts`): read and
@@ -99,7 +99,6 @@ export const FinanceControllerProfile = {
     sys_activity:       { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
   },
   fields: {
-    ...BILLING_INFO_VERIFIED_EDIT,
     // Ruling 1 A on hotcrm#2820 (comment 7239879200): the account's Order to
     // Cash totals (ruling C, hotcrm#2557, names finance a reader), and the
     // project's cost with the rate card's cost rate still edited.

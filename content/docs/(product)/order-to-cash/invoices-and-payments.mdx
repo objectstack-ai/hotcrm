@@ -46,7 +46,7 @@ The **Accounts Receivable** position enters and imports them on every account. I
 An issued invoice that was wrong, or whose goods came back, whose service stopped or that needs a sales allowance, is **red-reversed** — always the **whole invoice** (SAT announcement 2024 No. 11). There is no partial reversal and no separate negative invoice: a partial return or an allowance is a whole reversal followed by a new [invoice request](/docs/order-to-cash/invoice-requests) for the right amount.
 
 1. **Request Red Reversal** on an **Issued** invoice — sales on their own accounts' invoices, and finance on any. Choose the **Reason** (**Wrong Invoice**, **Goods Returned**, **Service Stopped**, **Sales Allowance** or **Other**), add a **Description** and an **Attachment**. With **Other**, the **Description** is required and says what happened; the request is refused without it. A **Red Reversal Request** is made and its approval starts at once; the invoice is **Red Reversal In Progress** and takes no second request. The account's approval status does not hold it back. This button is the only way a request starts: the red reversal request lists, and the invoice's **Red Reversal Requests** tab, offer no **New**. Each person finds their own requests in **My Red Reversal Requests** under **My Work** in the **Sales** app.
-2. **The same approval as an invoice request**: the requester's manager, that manager's own manager, then Accounts Receivable, with the same skipped levels. The buyer's confirmation is not waited for. **Rejected** or **Withdrawn**, the invoice is **Issued** again, and a new request may be made.
+2. **The same approval as an invoice request**: the requester's direct manager, then Accounts Receivable; with no manager, straight to Accounts Receivable. The buyer's confirmation is not waited for. **Rejected** or **Withdrawn**, the invoice is **Issued** again, and a new request may be made.
 3. **Approved**, the request waits in finance's **Reversals to Register** list in the Order to Cash app (beside **To Invoice**, and on the **Red Reversal Requests** list switcher), oldest approval first, until it is registered. Finance starts the reversal in the tax platform. While it goes on, finance may record the red confirmation form on the invoice's **Red Reversal** section: its number, who initiated it and when, and its **Confirmation Status** — **Not Needed** when the buyer has neither confirmed the invoice's use nor booked it, otherwise the other party confirms; a form left unconfirmed for 72 hours is voided in the platform (**Expired, Voided**) and a new one is started.
 4. Once the red invoice is issued, finance clicks **Register Red Reversal** and gives the **Red Invoice Number**, the **Red Reversal Date**, the form's number, who initiated it and its **Confirmation Status**, which must be **Not Needed** or **Confirmed**. The invoice is **Red Reversed** and the request **Registered**.
 
@@ -64,7 +64,7 @@ A request the requester recalls tells nobody.
 
 ## Billing Info [#billing-info]
 
-An account's **Billing Info** tab keeps the details its invoices are issued with. An account can have several, for example one per company of a group. **Receivables → Billing Info** in the **Order to Cash** app lists every account's, where finance finds the ones still to verify.
+An account's **Billing Info** tab keeps the details its invoices are issued with. An account can have several, for example one per company of a group. **Receivables → Billing Info** in the **Order to Cash** app lists every account's.
 
 | Field | What it holds |
 | --- | --- |
@@ -75,11 +75,10 @@ An account's **Billing Info** tab keeps the details its invoices are issued with
 | **Recipient**, **Mailing Address**, **Receiving Email** | Where a paper invoice is posted and an e-invoice is sent |
 | **Default** | The account's default billing info |
 | **Disabled** | Kept for the record, and not offered when an invoice is requested |
-| **Verified** | Finance checked these details |
 
 - **One default per account.** Marking one **Default** clears it on the account's others. A **Disabled** record is never the default: disabling the default clears it, and the account has no default until another is marked.
 - **Who writes it.** Whoever can see the account sees its billing info. Sales keeps the billing info of the accounts it edits; the **Accounts Receivable** position keeps every account's.
-- **Only finance ticks Verified** (the Accounts Receivable position and the finance controller). For anyone else the box is read-only.
+- **Nobody ticks it as checked.** Accounts Receivable confirms the details on each invoice request by approving it, and the request's **Billing Details Reminder** says when they are new, differ from the last invoice, or changed after the request was submitted ([Invoice requests](/docs/order-to-cash/invoice-requests#billing-details)).
 
 ## Unpaid and Uninvoiced [#unpaid-and-uninvoiced]
 

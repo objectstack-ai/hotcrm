@@ -1,7 +1,6 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { INVOICE_REQUEST_FINANCE, INVOICE_REQUEST_READ, INVOICE_REVERSAL_REQUESTER } from './_invoice-request-grants';
-import { BILLING_INFO_VERIFIED_EDIT } from './_billing-info-grants';
 import { O2C_FIGURE_FIELDS } from './_o2c-figures';
 import { EXPENSE_OWN_READ_ALL, EXPENSE_REPORT_OWN_READ_ALL, EXPENSE_REQUEST_LINE_EDIT, EXPENSE_STANDARD_KEEP } from './_expense-grants';
 import { CONTRACT_CHANGE_READ } from './_contract-change-grants';
@@ -60,7 +59,7 @@ export const ArAccountantProfile = {
     // The invoice's lines per tax rate (hotcrm#3057) follow the invoice.
     crm_invoice_line:      { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  viewAllRecords: true, modifyAllRecords: true },
     crm_payment:           { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  viewAllRecords: true, modifyAllRecords: true },
-    // The account's billing info (hotcrm#3052, `_billing-info-grants.ts`).
+    // The account's billing info (hotcrm#3052).
     crm_billing_info:      { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  viewAllRecords: true, modifyAllRecords: true },
     // The invoice request (hotcrm#3054, `_invoice-request-grants.ts`): read and
     // edit, to cancel one To Invoice and complete its invoicing; lines read.
@@ -81,7 +80,6 @@ export const ArAccountantProfile = {
   },
   // The Order to Cash figures on the contract and the account (#2416).
   fields: {
-    ...BILLING_INFO_VERIFIED_EDIT,
     ...O2C_FIGURE_FIELDS,
   },
 };

@@ -14,7 +14,7 @@ import { P } from '@objectstack/spec';
  * the guard is the gate (a REST caller has no button).
  *
  * - **Submit** (requester; Draft, Rejected, Withdrawn) → In Approval, which
- *   starts the three-level approval (hotcrm#3057).
+ *   starts the two-level approval (hotcrm#3057, #3144).
  * - **Withdraw** is the approval's own Recall (hotcrm#3057): the approval
  *   locks the request while it is In Approval, so a status write by the
  *   requester is refused `RECORD_LOCKED`; recalled, the approval writes
