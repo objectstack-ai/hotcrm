@@ -7,49 +7,77 @@ type FlowEdge = Flow['edges'][number];
 type FlowNode = Flow['nodes'][number];
 
 /**
- * Invoice request approval (hotcrm#3057, part of #3050): three levels by
- * reporting line — sales manager → senior manager → finance (the maintainer,
- * 2026-12-22), found the way an expense report finds its manager (2026-12-23,
- * option A; `src/expense/flows/expense-report-approval.flow.ts`).
+ * Invoice request approval (hotcrm#3144, part of #3050): two levels — the
+ * requester's direct manager, then Accounts Receivable (filed and dispatched
+ * by the maintainer on 2026-12-25, replacing the three levels of #3057). The
+ * manager is found the way an expense report finds its manager
+ * (`src/expense/flows/expense-report-approval.flow.ts`).
  *
  * 1. **Manager Review** — the requester's manager (`sys_user.manager_id` of
  *    Requested By), a `manager` approver on `requested_by`.
- * 2. **Senior Manager Review** — that manager's own manager. The platform's
- *    `manager` approver resolves the submitter's manager only, so the flow
- *    reads the first manager's user record, stamps their manager into the
- *    request's Senior Approver, and the step is a `field` approver on it.
- * 3. **Accounts Receivable Review** — the `crm_ar_accountant` position.
+ * 2. **Accounts Receivable Review** — the `crm_ar_accountant` position. The
+ *    accountant checks the billing details on the request while deciding:
+ *    approving confirms them, and a request with a detail wrong is rejected,
+ *    corrected by the rep and submitted again. Nobody ticks the Billing Info
+ *    any more; the request shows a **Billing Details Reminder** when the
+ *    details are used for the first time, differ from the last approved
+ *    request, or changed on the account after the submit
+ *    (`invoice_request_billing`, `../objects/invoice_request.hook.ts`).
  *
  * ## Missing people
  *
- * A level with no manager, or whose manager is the requester, is skipped
- * (the `check_manager` and `check_senior` decisions): with neither manager
- * the request goes straight to finance. With nobody in Accounts Receivable,
- * an administrator decides (`onEmptyApprovers: 'admin_rescue'`). Every step
- * sets `excludeSubmitter`, so nobody approves their own request. A manager
- * step whose slate is still empty (the manager left the organization) is
- * rescued to an administrator the same way.
+ * With no manager, or a manager who is the requester, the request goes
+ * straight to Accounts Receivable (the `check_manager` decision). With nobody
+ * in Accounts Receivable, an administrator decides (`onEmptyApprovers:
+ * 'admin_rescue'`). Every step sets `excludeSubmitter`, so nobody approves
+ * their own request. A manager step whose slate is still empty (the manager
+ * left the organization) is rescued to an administrator the same way.
+ *
+ * ## Requests already in approval at the upgrade
+ *
+ * A run waits at an approval step under that step's id, and after the
+ * upgrade the platform continues it on this definition (a code-loaded flow
+ * keeps no earlier version to resume on: `resolveResumeTarget`,
+ * `@objectstack/service-automation`; a step id it cannot find fails the run
+ * and strands the request In Approval). So the second level of the three
+ * stays here, for those requests only — **Senior Manager Review**
+ * (`senior_review`, a `field` approver on the request's Senior Approver):
+ *
+ *   - **Waiting at the second level** — stays with the senior manager who
+ *     has it in their Inbox; once they approve, Accounts Receivable decides,
+ *     as before.
+ *   - **Waiting at the first level** — the request was stamped with its
+ *     senior manager when it was submitted, so once the manager approves the
+ *     senior manager still decides (`check_senior`), then Accounts
+ *     Receivable: a request finishes the route it was submitted into.
+ *   - **Waiting at Accounts Receivable** — unchanged.
+ *
+ * A request submitted after the upgrade carries no Senior Approver (the
+ * stamp writes it empty), so it never reaches that step. The step and the
+ * field go once no request In Approval names a Senior Approver
+ * (deliberate, AGENTS.md rule 11; the upgrade notes in the changeset say so).
  *
  * ## Who decides now
  *
  * **Approver** names the person deciding: stamped with the manager before
- * Manager Review and with the senior manager before theirs, cleared for the
- * finance step (a position). Awaiting My Approval lists on it.
+ * Manager Review (and, for a request from before the upgrade, with the senior
+ * manager before theirs), cleared for the Accounts Receivable step (a
+ * position). Awaiting My Approval lists on it.
  *
  * ## The status is written here
  *
  * As the expense report's: `runAs: 'system'` (the closing writes land on a
  * record the approval holds locked), approval nodes with `lockRecord` and
  * `first_response`, and the closing writes setting the status themselves:
- * To Invoice once finance approves, Rejected on any rejection, and Withdrawn
- * when the requester recalls the request from the approval (the recall is
- * told apart from a rejection by the decision the resume lands as). A
- * Withdrawn or Rejected request is corrected and submitted again, which
+ * To Invoice once Accounts Receivable approves, Rejected on any rejection, and
+ * Withdrawn when the requester recalls the request from the approval (the
+ * recall is told apart from a rejection by the decision the resume lands as).
+ * A Withdrawn or Rejected request is corrected and submitted again, which
  * starts a new run.
  *
  * ## Who is told (hotcrm#3060, the parent's 「子单 9」)
  *
- * - **Approved** — once finance's level approves and the request is To
+ * - **Approved** — once Accounts Receivable approves and the request is To
  *   Invoice, everyone holding Accounts Receivable is told it is in their To
  *   Invoice queue (`notify_to_invoice`, template `crm.invoice_request_to_invoice`).
  * - **Rejected** — at any level, the requester is told, with the request to
@@ -84,21 +112,16 @@ export const NO_MANAGER = P`!has(vars.requesterRecord) || vars.requesterRecord =
   || (has(vars.requesterRecord.id) && vars.requesterRecord.manager_id == vars.requesterRecord.id)`;
 
 /**
- * The first manager has a manager of their own who is neither the requester
- * nor the first manager. Read off the request as stamped, so the decision and
- * the field approver read the same value.
+ * A request submitted before the upgrade to two levels (hotcrm#3144), whose
+ * run was waiting at Manager Review: the three-level approval stamped its
+ * senior manager on submit. Read off the request as stamped, so the decision
+ * and the field approver read the same value. A request submitted since
+ * carries none.
  */
 export const HAS_SENIOR = P`has(vars.requestRecord) && vars.requestRecord != null
   && has(vars.requestRecord.senior_approver) && vars.requestRecord.senior_approver != null && vars.requestRecord.senior_approver != ""`;
 export const NO_SENIOR = P`!has(vars.requestRecord) || vars.requestRecord == null
   || !has(vars.requestRecord.senior_approver) || vars.requestRecord.senior_approver == null || vars.requestRecord.senior_approver == ""`;
-
-/** The senior manager to stamp: the first manager's manager, unless that is the requester or the first manager. */
-const SENIOR = cel`has(vars.managerRecord) && vars.managerRecord != null
-  && has(vars.managerRecord.manager_id) && vars.managerRecord.manager_id != null && vars.managerRecord.manager_id != ""
-  && (!has(vars.requesterRecord.id) || vars.managerRecord.manager_id != vars.requesterRecord.id)
-  && (!has(vars.managerRecord.id) || vars.managerRecord.manager_id != vars.managerRecord.id)
-  ? vars.managerRecord.manager_id : null`;
 
 const STEPS = ['manager_review', 'senior_review', 'finance_review'] as const;
 type Step = (typeof STEPS)[number];
@@ -126,19 +149,20 @@ const review = (approvers: Array<{ type: 'manager' | 'field' | 'position'; value
 });
 
 /**
- * What differs between the two flows that run these three levels: the
- * object, its entry, and the status written once finance approves. A red
+ * What differs between the two flows that run these two levels: the
+ * object, its entry, and the status written once Accounts Receivable approves. A red
  * reversal request (hotcrm#3059, `./invoice-reversal-approval.flow.ts`) goes
  * through the same approval as an invoice request (maintainer, 2026-12-18:
  * 「红冲走同样审批」), so both are built here and cannot drift. Each object
- * carries the same `requested_by`, `approver` and `senior_approver` fields.
+ * carries the same `requested_by`, `approver` and `senior_approver` fields
+ * (the last only for the requests from before the upgrade, above).
  *
  * `afterApproved` and `afterRejected` are nodes run in order after that
  * closing write and before the end: the invoice request's notices
  * (hotcrm#3060), the red reversal request's (hotcrm#3077). A flow that names
  * none goes from the closing write straight to the end.
  */
-export interface ThreeLevelApproval {
+export interface TwoLevelApproval {
   name: string;
   label: string;
   description: string;
@@ -160,7 +184,7 @@ const chainToEnd = (head: string, tail: FlowNode[], endId: string): FlowEdge[] =
     : { id: `e_${source}_${ids[i + 1]}`, source, target: ids[i + 1]!, type: 'default' as const }));
 };
 
-export const threeLevelApprovalFlow = (o: ThreeLevelApproval): Flow => {
+export const twoLevelApprovalFlow = (o: TwoLevelApproval): Flow => {
   const setRecord = (fields: Record<string, unknown>) => ({
     objectName: o.objectName,
     filter: { id: cel`record.id` },
@@ -194,16 +218,12 @@ export const threeLevelApprovalFlow = (o: ThreeLevelApproval): Flow => {
       // The branches are on the edges, where the engine reads them.
       { id: 'check_manager', type: 'decision', label: 'Has a Manager?' },
       {
-        id: 'get_manager',
-        type: 'get_record',
-        label: 'Get Manager',
-        config: { objectName: 'sys_user', filter: { id: cel`vars.requesterRecord.manager_id` }, outputVariable: 'managerRecord' },
-      },
-      {
+        // Senior Approver written empty: a resubmitted request from before the
+        // upgrade drops the second level its first run stamped.
         id: 'stamp_approvers',
         type: 'update_record',
-        label: 'Stamp the Manager and the Senior Manager',
-        config: setRecord({ approver: cel`vars.requesterRecord.manager_id`, senior_approver: SENIOR }),
+        label: 'Stamp the Manager as Approver',
+        config: setRecord({ approver: cel`vars.requesterRecord.manager_id`, senior_approver: null }),
       },
       {
         id: 'manager_review',
@@ -217,7 +237,8 @@ export const threeLevelApprovalFlow = (o: ThreeLevelApproval): Flow => {
         label: o.getRecordLabel,
         config: { objectName: o.objectName, filter: { id: cel`record.id` }, outputVariable: 'requestRecord' },
       },
-      { id: 'check_senior', type: 'decision', label: 'Has a Senior Manager?' },
+      // The requests from before the upgrade only (above).
+      { id: 'check_senior', type: 'decision', label: 'Submitted with a Senior Manager?' },
       {
         id: 'stamp_senior',
         type: 'update_record',
@@ -227,7 +248,7 @@ export const threeLevelApprovalFlow = (o: ThreeLevelApproval): Flow => {
       {
         id: 'senior_review',
         type: 'approval',
-        label: 'Senior Manager Review',
+        label: 'Senior Manager Review (requests from before two levels)',
         config: review([{ type: 'field', value: 'senior_approver' }]),
       },
       {
@@ -269,15 +290,14 @@ export const threeLevelApprovalFlow = (o: ThreeLevelApproval): Flow => {
     edges: [
       { id: 'e_start', source: 'start', target: 'get_requester', type: 'default' },
       { id: 'e_requester', source: 'get_requester', target: 'check_manager', type: 'default' },
-      { id: 'e_has_manager', source: 'check_manager', target: 'get_manager', type: 'conditional', label: 'Has a manager', condition: HAS_MANAGER },
+      { id: 'e_has_manager', source: 'check_manager', target: 'stamp_approvers', type: 'conditional', label: 'Has a manager', condition: HAS_MANAGER },
       { id: 'e_no_manager', source: 'check_manager', target: 'clear_stamps', type: 'conditional', label: 'No manager', condition: NO_MANAGER },
-      { id: 'e_manager', source: 'get_manager', target: 'stamp_approvers', type: 'default' },
       { id: 'e_stamped', source: 'stamp_approvers', target: 'manager_review', type: 'default' },
       { id: 'e_manager_approve', source: 'manager_review', target: 'get_request', type: 'default', label: 'approve' },
       ...rejectEdges('manager_review'),
       { id: 'e_request', source: 'get_request', target: 'check_senior', type: 'default' },
-      { id: 'e_has_senior', source: 'check_senior', target: 'stamp_senior', type: 'conditional', label: 'Has a senior manager', condition: HAS_SENIOR },
-      { id: 'e_no_senior', source: 'check_senior', target: 'clear_approver', type: 'conditional', label: 'No senior manager', condition: NO_SENIOR },
+      { id: 'e_has_senior', source: 'check_senior', target: 'stamp_senior', type: 'conditional', label: 'Submitted with a senior manager', condition: HAS_SENIOR },
+      { id: 'e_no_senior', source: 'check_senior', target: 'clear_approver', type: 'conditional', label: 'Two levels', condition: NO_SENIOR },
       { id: 'e_senior_stamped', source: 'stamp_senior', target: 'senior_review', type: 'default' },
       { id: 'e_senior_approve', source: 'senior_review', target: 'clear_approver', type: 'default', label: 'approve' },
       ...rejectEdges('senior_review'),
@@ -295,10 +315,10 @@ export const threeLevelApprovalFlow = (o: ThreeLevelApproval): Flow => {
 /** The request, by its number, for the notices. */
 const NOTICE_DATA = { number: cel`has(record.request_number) ? record.request_number : ""` };
 
-export const InvoiceRequestApprovalFlow: Flow = threeLevelApprovalFlow({
+export const InvoiceRequestApprovalFlow: Flow = twoLevelApprovalFlow({
   name: 'invoice_request_approval',
   label: 'Invoice Request Approval',
-  description: "When an invoice request is submitted: the requester's manager, then that manager's manager, then Accounts Receivable decide it. A level with no manager is skipped; with nobody in Accounts Receivable an administrator decides. Once approved Accounts Receivable is told; a rejection tells the requester.",
+  description: "When an invoice request is submitted: the requester's direct manager, then Accounts Receivable decide it; Accounts Receivable confirms the billing details by approving. With no manager it goes straight to Accounts Receivable; with nobody in Accounts Receivable an administrator decides. Once approved Accounts Receivable is told; a rejection tells the requester.",
   objectName: 'crm_invoice_request',
   startLabel: 'Start (invoice request submitted)',
   triggerType: 'record-after-update',

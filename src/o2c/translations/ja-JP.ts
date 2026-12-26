@@ -600,17 +600,10 @@ export const jaJP: TranslationData = {
           label: '無効',
           help: '記録として残し、請求書の申請時には表示しません。',
         },
-        verified: {
-          label: '確認済み',
-          help: '経理がこの情報を確認しました。チェックできるのは経理だけです。',
-        },
       },
       _views: {
         all_billing_info: {
           label: 'すべての請求先情報',
-        },
-        billing_info_to_verify: {
-          label: '未確認の請求先情報',
         },
       },
       _sections: {
@@ -731,7 +724,7 @@ export const jaJP: TranslationData = {
         },
         senior_approver: {
           label: '上位承認者',
-          help: '2段階目の承認者：依頼者の上司の上司。その段階を飛ばすときは空欄。',
+          help: '承認が 2 段階になる前に提出された依頼での、依頼者の上司の上司。それ以降の依頼では空です。',
         },
         notes: {
           label: '備考',
@@ -755,7 +748,7 @@ export const jaJP: TranslationData = {
         },
         approver: {
           label: '承認者',
-          help: 'いまこの依頼を判断する人：まず依頼者の上司、次に2段階目の承認者。売掛金担当が判断する間は空欄。',
+          help: '現在この依頼を判断する人：依頼者の上司。売掛金担当が判断する間は空です。',
         },
         available_to_request: {
           label: '依頼可能額',
@@ -790,19 +783,39 @@ export const jaJP: TranslationData = {
         crm_billing_info: {
           label: '請求先情報',
         },
-        billing_check: {
-          label: '請求先情報チェック',
-          help: 'この請求先の内容が選択した請求先情報と一致しているか、また財務が確認済みか。',
+        billing_reminder: {
+          label: '請求先情報の注意',
+          help: '承認前に確認すべき請求先情報：この請求先情報の初回利用、前回承認された依頼との相違、提出後の請求先情報の変更、または全面デジタル化された電子の特別請求書で住所・電話番号・銀行・口座がないこと。注意のみで、止めることはありません。',
           options: {
-            matches: '一致',
-            differs: '請求先情報と相違',
-            not_verified: '請求先情報が未確認',
-            differs_not_verified: '相違あり・未確認',
+            first_use: '初回利用',
+            differs_from_last: '前回の請求書と相違',
+            changed_after_submit: '提出後に請求先情報が変更',
+            incomplete: '情報不足',
           },
         },
-        billing_snapshot_at: {
-          label: 'スナップショット日時',
-          help: 'この請求先の内容で依頼が提出された日時。',
+        billing_differences: {
+          label: '前回の請求書からの変更',
+          help: 'この請求先情報で前回承認された依頼と異なる購入者情報。',
+          options: {
+            invoice_title: '請求書宛名',
+            tax_id: '納税者番号',
+            billing_address: '請求先住所',
+            billing_phone: '請求先電話番号',
+            bank_name: '取引銀行',
+            bank_account: '銀行口座番号',
+          },
+        },
+        billing_missing: {
+          label: '不足している情報',
+          help: '全面デジタル化された電子の特別請求書の提出時に不足していた購入者情報。なくても発行できます。',
+          options: {
+            invoice_title: '請求書宛名',
+            tax_id: '納税者番号',
+            billing_address: '請求先住所',
+            billing_phone: '請求先電話番号',
+            bank_name: '取引銀行',
+            bank_account: '銀行口座番号',
+          },
         },
         invoice_type: {
           label: '請求書種別',
@@ -1012,8 +1025,8 @@ export const jaJP: TranslationData = {
           },
         },
         requested_by: { label: '依頼者' },
-        approver: { label: '承認者', help: '現在この依頼を判断する人：依頼者の上司、次に第 2 段階。売掛金担当が判断する間は空です。' },
-        senior_approver: { label: '上位承認者', help: '第 2 段階の承認者：依頼者の上司の上司。この段階を飛ばすときは空です。' },
+        approver: { label: '承認者', help: '現在この依頼を判断する人：依頼者の上司。売掛金担当が判断する間は空です。' },
+        senior_approver: { label: '上位承認者', help: '承認が 2 段階になる前に提出された依頼での、依頼者の上司の上司。それ以降の依頼では空です。' },
         submitted_at: { label: '提出日時' },
         registered_at: { label: '登録日時' },
       },
@@ -1275,7 +1288,7 @@ export const jaJP: TranslationData = {
     invoice_reversal_approval: {
       approvals: {
         manager_review: { label: '上司の承認' },
-        senior_review: { label: '上位承認者の承認' },
+        senior_review: { label: '上位承認者の承認（2 段階化以前の依頼）' },
         finance_review: { label: '売掛金担当の承認' },
       },
     },
@@ -1290,7 +1303,7 @@ export const jaJP: TranslationData = {
     invoice_request_approval: {
       approvals: {
         manager_review: { label: '上司の承認' },
-        senior_review: { label: '上位承認者の承認' },
+        senior_review: { label: '上位承認者の承認（2 段階化以前の依頼）' },
         finance_review: { label: '売掛金担当の承認' },
       },
     },
@@ -1369,7 +1382,6 @@ export const jaJP: TranslationData = {
         nav_billing_info: { label: '請求先情報' },
         group_invoice_requests: { label: '請求書発行依頼' },
         nav_invoice_requests_to_invoice: { label: '発行待ち' },
-        nav_billing_info_to_verify: { label: '未確認の請求先情報' },
         nav_reversals_to_register: { label: '登録待ちの赤字訂正' },
         nav_invoice_requests: { label: 'すべての請求書発行依頼' },
         nav_my_invoice_requests: { label: '自分の請求書発行依頼' },

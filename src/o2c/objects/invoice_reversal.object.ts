@@ -169,20 +169,23 @@ export const InvoiceReversal = ObjectSchema.create({
     }),
 
     // As on the invoice request: the person deciding now, stamped by the
-    // approval before each manager's step, empty while Accounts Receivable
+    // approval before the manager's step, empty while Accounts Receivable
     // decides.
     approver: Field.lookup('sys_user', {
       label: 'Approver',
       group: 'review',
       readonly: true,
-      description: 'Who decides this request now: the requester\'s manager, then the second level. Empty while Accounts Receivable decides.',
+      description: 'Who decides this request now: the requester\'s manager. Empty while Accounts Receivable decides.',
     }),
 
+    // Retired with the three levels (hotcrm#3144), as on the invoice request:
+    // hidden, and kept only for the requests from before the upgrade.
     senior_approver: Field.lookup('sys_user', {
       label: 'Senior Approver',
       group: 'review',
       readonly: true,
-      description: 'The second approval level: the manager of the requester\'s manager. Empty when that level is skipped.',
+      hidden: true,
+      description: 'The manager of the requester\'s manager, on a request submitted before the approval took two levels. Empty on every request since.',
     }),
 
     submitted_at: Field.datetime({

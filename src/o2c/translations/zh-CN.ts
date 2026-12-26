@@ -600,17 +600,10 @@ export const zhCN: TranslationData = {
           label: '已停用',
           help: '保留作记录，申请开票时不再提供。',
         },
-        verified: {
-          label: '已核验',
-          help: '财务已核对这些信息。只有财务可以勾选。',
-        },
       },
       _views: {
         all_billing_info: {
           label: '全部开票信息',
-        },
-        billing_info_to_verify: {
-          label: '待核实开票信息',
         },
       },
       _sections: {
@@ -731,7 +724,7 @@ export const zhCN: TranslationData = {
         },
         senior_approver: {
           label: '上级主管',
-          help: '第二级审批人：申请人直属上级的上级。该级跳过时为空。',
+          help: '审批改为两级之前提交的申请上，申请人直属上级的上级。此后提交的申请为空。',
         },
         notes: {
           label: '备注',
@@ -755,7 +748,7 @@ export const zhCN: TranslationData = {
         },
         approver: {
           label: '审批人',
-          help: '当前审批这张申请的人：先是申请人的直属上级，再是第二级审批人。应收会计审批时为空。',
+          help: '当前审批这张申请的人：申请人的直属上级。应收会计审批时为空。',
         },
         available_to_request: {
           label: '可申请额',
@@ -790,19 +783,39 @@ export const zhCN: TranslationData = {
         crm_billing_info: {
           label: '开票信息',
         },
-        billing_check: {
-          label: '开票信息核对',
-          help: '这些开票资料是否与所选开票信息一致，以及该开票信息是否已由财务核实。',
+        billing_reminder: {
+          label: '开票信息提醒',
+          help: '审批前需要留意的开票资料：该开票信息首次使用、与上次审批通过的申请不一致、提交后账户的开票信息被修改，或数电专票缺少地址、电话、开户行或账号。只提醒，不拦截。',
           options: {
-            matches: '一致',
-            differs: '与开票信息不一致',
-            not_verified: '开票信息未核实',
-            differs_not_verified: '不一致且未核实',
+            first_use: '首次使用',
+            differs_from_last: '与上次开票不一致',
+            changed_after_submit: '提交后开票信息已修改',
+            incomplete: '资料不全',
           },
         },
-        billing_snapshot_at: {
-          label: '快照时间',
-          help: '申请带着这些开票资料提交的时间。',
+        billing_differences: {
+          label: '与上次开票不同的项',
+          help: '与该开票信息上一次审批通过的申请相比，哪些购买方信息不同。',
+          options: {
+            invoice_title: '发票抬头',
+            tax_id: '纳税人识别号',
+            billing_address: '开票地址',
+            billing_phone: '开票电话',
+            bank_name: '开户行',
+            bank_account: '银行账号',
+          },
+        },
+        billing_missing: {
+          label: '缺少的资料',
+          help: '数电专票提交时缺少的购买方信息。缺少也可以开票。',
+          options: {
+            invoice_title: '发票抬头',
+            tax_id: '纳税人识别号',
+            billing_address: '开票地址',
+            billing_phone: '开票电话',
+            bank_name: '开户行',
+            bank_account: '银行账号',
+          },
         },
         invoice_type: {
           label: '发票类型',
@@ -1012,8 +1025,8 @@ export const zhCN: TranslationData = {
           },
         },
         requested_by: { label: '申请人' },
-        approver: { label: '当前审批人', help: '现在由谁审批：先是申请人的直属上级，然后是第二级。应收会计审批时为空。' },
-        senior_approver: { label: '上级主管', help: '第二级审批：申请人直属上级的上级。跳过这一级时为空。' },
+        approver: { label: '当前审批人', help: '当前审批这张申请的人：申请人的直属上级。应收会计审批时为空。' },
+        senior_approver: { label: '上级主管', help: '审批改为两级之前提交的申请上，申请人直属上级的上级。此后提交的申请为空。' },
         submitted_at: { label: '提交时间' },
         registered_at: { label: '登记时间' },
       },
@@ -1275,7 +1288,7 @@ export const zhCN: TranslationData = {
     invoice_reversal_approval: {
       approvals: {
         manager_review: { label: '直属上级审批' },
-        senior_review: { label: '上级主管审批' },
+        senior_review: { label: '上级主管审批（两级审批前提交的申请）' },
         finance_review: { label: '应收会计审批' },
       },
     },
@@ -1290,7 +1303,7 @@ export const zhCN: TranslationData = {
     invoice_request_approval: {
       approvals: {
         manager_review: { label: '直属上级审批' },
-        senior_review: { label: '上级主管审批' },
+        senior_review: { label: '上级主管审批（两级审批前提交的申请）' },
         finance_review: { label: '应收会计审批' },
       },
     },
@@ -1369,7 +1382,6 @@ export const zhCN: TranslationData = {
         nav_billing_info: { label: '开票信息' },
         group_invoice_requests: { label: '开票申请' },
         nav_invoice_requests_to_invoice: { label: '待开票' },
-        nav_billing_info_to_verify: { label: '待核实开票信息' },
         nav_reversals_to_register: { label: '待登记红冲' },
         nav_invoice_requests: { label: '全部开票申请' },
         nav_my_invoice_requests: { label: '我的开票申请' },

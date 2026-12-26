@@ -378,17 +378,10 @@ export const en: TranslationData = {
           label: 'Disabled',
           help: 'Kept for the record, and not offered when an invoice is requested.',
         },
-        verified: {
-          label: 'Verified',
-          help: 'Finance checked these details. Only finance can tick it.',
-        },
       },
       _views: {
         all_billing_info: {
           label: 'All Billing Info',
-        },
-        billing_info_to_verify: {
-          label: 'Billing Info to Verify',
         },
       },
       _sections: {
@@ -509,7 +502,7 @@ export const en: TranslationData = {
         },
         senior_approver: {
           label: 'Senior Approver',
-          help: 'The second approval level: the manager of the requester\'s manager. Empty when that level is skipped.',
+          help: 'The manager of the requester\'s manager, on a request submitted before the approval took two levels. Empty on every request since.',
         },
         notes: {
           label: 'Notes',
@@ -533,7 +526,7 @@ export const en: TranslationData = {
         },
         approver: {
           label: 'Approver',
-          help: 'Who decides this request now: the requester\'s manager, then the second level. Empty while Accounts Receivable decides.',
+          help: 'Who decides this request now: the requester\'s manager. Empty while Accounts Receivable decides.',
         },
         available_to_request: {
           label: 'Available to Request',
@@ -568,19 +561,39 @@ export const en: TranslationData = {
         crm_billing_info: {
           label: 'Billing Info',
         },
-        billing_check: {
-          label: 'Billing Check',
-          help: 'Whether these details match the chosen Billing Info, and whether finance verified it.',
+        billing_reminder: {
+          label: 'Billing Details Reminder',
+          help: 'What to check in these details before approving: first use of this billing info, details that differ from the last approved request, the billing info changed after the submit, or a fully digital special invoice without the address, phone, bank or account.',
           options: {
-            matches: 'Matches',
-            differs: 'Differs from Billing Info',
-            not_verified: 'Billing Info Not Verified',
-            differs_not_verified: 'Differs, and Not Verified',
+            first_use: 'First Use',
+            differs_from_last: 'Differs from the Last Invoice',
+            changed_after_submit: 'Billing Info Changed After Submit',
+            incomplete: 'Details Incomplete',
           },
         },
-        billing_snapshot_at: {
-          label: 'Snapshot Taken',
-          help: 'When the request was submitted with these billing details.',
+        billing_differences: {
+          label: 'Changed Since the Last Invoice',
+          help: 'Which buyer details differ from the last request approved on this billing info.',
+          options: {
+            invoice_title: 'Invoice Title',
+            tax_id: 'Taxpayer ID',
+            billing_address: 'Billing Address',
+            billing_phone: 'Billing Phone',
+            bank_name: 'Bank',
+            bank_account: 'Bank Account',
+          },
+        },
+        billing_missing: {
+          label: 'Missing Details',
+          help: 'The buyer details a fully digital special invoice was submitted without. It may be issued without them.',
+          options: {
+            invoice_title: 'Invoice Title',
+            tax_id: 'Taxpayer ID',
+            billing_address: 'Billing Address',
+            billing_phone: 'Billing Phone',
+            bank_name: 'Bank',
+            bank_account: 'Bank Account',
+          },
         },
         invoice_type: {
           label: 'Invoice Type',
@@ -790,8 +803,8 @@ export const en: TranslationData = {
           },
         },
         requested_by: { label: 'Requested By' },
-        approver: { label: 'Approver', help: "Who decides this request now: the requester's manager, then the second level. Empty while Accounts Receivable decides." },
-        senior_approver: { label: 'Senior Approver', help: "The second approval level: the manager of the requester's manager. Empty when that level is skipped." },
+        approver: { label: 'Approver', help: 'Who decides this request now: the requester\'s manager. Empty while Accounts Receivable decides.' },
+        senior_approver: { label: 'Senior Approver', help: 'The manager of the requester\'s manager, on a request submitted before the approval took two levels. Empty on every request since.' },
         submitted_at: { label: 'Submitted At' },
         registered_at: { label: 'Registered At' },
       },
@@ -1051,7 +1064,7 @@ export const en: TranslationData = {
     invoice_reversal_approval: {
       approvals: {
         manager_review: { label: 'Manager Review' },
-        senior_review: { label: 'Senior Manager Review' },
+        senior_review: { label: 'Senior Manager Review (requests from before two levels)' },
         finance_review: { label: 'Accounts Receivable Review' },
       },
     },
@@ -1059,7 +1072,7 @@ export const en: TranslationData = {
     invoice_request_approval: {
       approvals: {
         manager_review: { label: 'Manager Review' },
-        senior_review: { label: 'Senior Manager Review' },
+        senior_review: { label: 'Senior Manager Review (requests from before two levels)' },
         finance_review: { label: 'Accounts Receivable Review' },
       },
     },
@@ -1101,7 +1114,6 @@ export const en: TranslationData = {
         nav_billing_info: { label: 'Billing Info' },
         group_invoice_requests: { label: 'Invoice Requests' },
         nav_invoice_requests_to_invoice: { label: 'To Invoice' },
-        nav_billing_info_to_verify: { label: 'Billing Info to Verify' },
         nav_reversals_to_register: { label: 'Reversals to Register' },
         nav_invoice_requests: { label: 'All Invoice Requests' },
         nav_my_invoice_requests: { label: 'My Invoice Requests' },

@@ -3,7 +3,9 @@
 import { ObjectSchema, Field } from '@objectstack/spec/data';
 import { P, expression } from '@objectstack/spec';
 import { INVOICE_MEDIUM_OPTIONS, INVOICE_TYPE_OPTIONS } from './_invoice-kinds';
-import { BILLING_CHECK_OPTIONS, INVOICE_REQUEST_STATUS_OPTIONS, ORDER_CHECK_OPTIONS, QUOTA_CHECK_OPTIONS } from './_invoice-request-status';
+import {
+  BILLING_DETAIL_OPTIONS, BILLING_REMINDER_OPTIONS, INVOICE_REQUEST_STATUS_OPTIONS, ORDER_CHECK_OPTIONS, QUOTA_CHECK_OPTIONS,
+} from './_invoice-request-status';
 
 /**
  * What the requester writes is held from the moment the request is sent:
@@ -15,6 +17,19 @@ import { BILLING_CHECK_OPTIONS, INVOICE_REQUEST_STATUS_OPTIONS, ORDER_CHECK_OPTI
  * lock the same way (`invoice_request_line.object.ts`).
  */
 const REQUEST_LOCKED = P`has(record.status) && record.status != "draft" && record.status != "rejected" && record.status != "withdrawn"`;
+
+/**
+ * What a submit needs, by the invoice type (hotcrm#3144). Every invoice needs
+ * the buyer's name (Invoice Title). A VAT special invoice needs the taxpayer
+ * ID too — and the buyer on a fully digital one carries only those two, so
+ * its address, phone, bank and account only remind (`invoice_request_billing`
+ * names them as Details Incomplete). A paper special invoice needs all six:
+ * the submit is refused and the refusal names each one missing. A transition
+ * gate (AGENTS.md rule 7): a request already In Approval at the upgrade is
+ * not judged again.
+ */
+const SPECIAL_SUBMITTED = P`has(record.status) && record.status == "in_approval" && has(record.invoice_type) && record.invoice_type == "vat_special"`;
+const PAPER_SPECIAL_SUBMITTED = P`has(record.status) && record.status == "in_approval" && has(record.invoice_type) && record.invoice_type == "vat_special" && has(record.invoice_medium) && record.invoice_medium == "paper"`;
 
 /**
  * Invoice Request — sales asks finance to issue an invoice (hotcrm#3054, part
@@ -37,10 +52,14 @@ const REQUEST_LOCKED = P`has(record.status) && record.status != "draft" && recor
  *   Choosing one copies its details (type, medium, title, taxpayer ID,
  *   address and phone, bank and account, recipient, mailing address, email)
  *   onto the request: the **snapshot**. The snapshot may be edited while the
- *   request is open; it is stamped when the request is submitted (**Snapshot
- *   Taken**) and frozen once approved. **Billing Check** tells finance when
- *   the snapshot differs from the chosen Billing Info, or that Billing Info is
- *   not Verified (`invoice_request_billing`).
+ *   request is open, is locked from the submit on, and is what the invoice is
+ *   issued from. Accounts Receivable confirms it by approving (hotcrm#3144);
+ *   the **Billing Details Reminder** says when to look closely — first use,
+ *   differs from the last approved request, or the Billing Info changed after
+ *   the submit (`invoice_request_billing`). What the submit needs follows the
+ *   invoice type: the buyer's name on every invoice; with it the taxpayer ID
+ *   on a special invoice; and the address, phone, bank and account too on a
+ *   paper special invoice (each field's `requiredWhen`).
  * - **Lines** — the child `crm_invoice_request_line`, at least one by the time
  *   it is submitted; **Amount** and **Tax** are the lines' sums.
  * - **Statuses** — `_invoice-request-status.ts`; who moves it between them is
@@ -49,11 +68,10 @@ const REQUEST_LOCKED = P`has(record.status) && record.status != "draft" && recor
  * ## Approval and registration (hotcrm#3057)
  *
  * - **Approval.** Submit sets In Approval, and `invoice_request_approval`
- *   (`../flows/invoice-request-approval.flow.ts`) runs the three levels by
- *   reporting line: the requester's manager, that manager's manager, then
- *   Accounts Receivable. It stamps **Approver** (the person deciding now) and
- *   **Senior Approver** (the second level), and writes To Invoice, Rejected,
- *   or Withdrawn when the requester recalls it. Nothing but the approval and
+ *   (`../flows/invoice-request-approval.flow.ts`) runs the two levels
+ *   (hotcrm#3144): the requester's direct manager, then Accounts Receivable.
+ *   It stamps **Approver** (the person deciding now), and writes To Invoice,
+ *   Rejected, or Withdrawn when the requester recalls it. Nothing but the approval and
  *   an administrator writes those two (`invoice_request_status_guard`).
  * - **Quota (hotcrm#3055).** A request In Approval, To Invoice or Partly
  *   Invoiced holds its **Not Yet Registered** amount against its deal: the
@@ -102,7 +120,7 @@ export const InvoiceRequest = ObjectSchema.create({
     },
   },
   nameField: 'request_number',
-  highlightFields: ['crm_account', 'total_amount', 'status', 'billing_check', 'quota_check', 'requested_by'],
+  highlightFields: ['crm_account', 'total_amount', 'status', 'billing_reminder', 'quota_check', 'requested_by'],
 
   fieldGroups: [
     { key: 'request',  label: 'Request',       icon: 'file-text' },
@@ -262,25 +280,27 @@ export const InvoiceRequest = ObjectSchema.create({
     }),
 
     // The person deciding the request now (hotcrm#3057): the requester's
-    // manager, then the second level, stamped by the approval before each of
-    // their steps, as on the travel request; empty while Accounts Receivable
-    // decides, a position rather than a person. Awaiting My Approval lists on it.
+    // manager, stamped by the approval before their step, as on the travel
+    // request; empty while Accounts Receivable decides, a position rather
+    // than a person. Awaiting My Approval lists on it.
     approver: Field.lookup('sys_user', {
       label: 'Approver',
       group: 'review',
       readonly: true,
-      description: 'Who decides this request now: the requester\'s manager, then the second level. Empty while Accounts Receivable decides.',
+      description: 'Who decides this request now: the requester\'s manager. Empty while Accounts Receivable decides.',
     }),
 
-    // The second level (hotcrm#3057): the requester's manager's own manager,
-    // looked up and stamped by the approval when the request is submitted,
-    // and read by its second step as a field approver. Empty when the level
-    // is skipped: no such manager, or the requester themselves.
+    // The second of the three levels of hotcrm#3057, retired by hotcrm#3144:
+    // hidden, and kept only for the requests submitted before the upgrade,
+    // whose senior manager still decides (`senior_review` in
+    // `../flows/invoice-request-approval.flow.ts`). A request submitted since
+    // has it empty. Goes with that step.
     senior_approver: Field.lookup('sys_user', {
       label: 'Senior Approver',
       group: 'review',
       readonly: true,
-      description: 'The second approval level: the manager of the requester\'s manager. Empty when that level is skipped.',
+      hidden: true,
+      description: 'The manager of the requester\'s manager, on a request submitted before the approval took two levels. Empty on every request since.',
     }),
 
     // Finance's view of the quota while it decides (hotcrm#3055; the
@@ -378,20 +398,44 @@ export const InvoiceRequest = ObjectSchema.create({
       relatedList: false,
     }),
 
-    billing_check: Field.select({
-      label: 'Billing Check',
+    // What Accounts Receivable should look at while approving (hotcrm#3144):
+    // a reminder, never a block. Written by `invoice_request_billing` and
+    // `billing_info_request_check`; shown only when there is something to say.
+    billing_reminder: Field.select({
+      label: 'Billing Details Reminder',
       group: 'billing',
-      options: BILLING_CHECK_OPTIONS,
+      multiple: true,
+      options: BILLING_REMINDER_OPTIONS,
       readonly: true,
-      description: 'Whether these details match the chosen Billing Info, and whether finance verified it.',
+      description: 'What to check in these details before approving: first use of this billing info, details that differ from the last approved request, the billing info changed after the submit, or a fully digital special invoice without the address, phone, bank or account.',
+      visibleWhen: P`has(record.billing_reminder) && !isBlank(record.billing_reminder)`,
     }),
 
-    billing_snapshot_at: Field.datetime({
-      label: 'Snapshot Taken',
+    billing_differences: Field.select({
+      label: 'Changed Since the Last Invoice',
       group: 'billing',
+      multiple: true,
+      options: BILLING_DETAIL_OPTIONS,
       readonly: true,
-      description: 'When the request was submitted with these billing details.',
+      description: 'Which buyer details differ from the last request approved on this billing info.',
+      visibleWhen: P`has(record.billing_differences) && !isBlank(record.billing_differences)`,
     }),
+
+    billing_missing: Field.select({
+      label: 'Missing Details',
+      group: 'billing',
+      multiple: true,
+      options: BILLING_DETAIL_OPTIONS,
+      readonly: true,
+      description: 'The buyer details a fully digital special invoice was submitted without. It may be issued without them.',
+      visibleWhen: P`has(record.billing_missing) && !isBlank(record.billing_missing)`,
+    }),
+
+    // Billing Check and Snapshot Taken (hotcrm#3054) were retired by
+    // hotcrm#3144: finance confirms the details by approving, and the
+    // reminder above says what to look at. Their declarations are gone; the
+    // columns stay in the database with what they held (an orphaned column
+    // is never dropped without an administrator's confirmation).
 
     invoice_type: Field.select({
       label: 'Invoice Type',
@@ -422,6 +466,7 @@ export const InvoiceRequest = ObjectSchema.create({
       group: 'billing',
       maxLength: 32,
       readonlyWhen: REQUEST_LOCKED,
+      requiredWhen: SPECIAL_SUBMITTED,
     }),
 
     billing_address: Field.text({
@@ -429,12 +474,14 @@ export const InvoiceRequest = ObjectSchema.create({
       group: 'billing',
       maxLength: 255,
       readonlyWhen: REQUEST_LOCKED,
+      requiredWhen: PAPER_SPECIAL_SUBMITTED,
     }),
 
     billing_phone: Field.phone({
       label: 'Billing Phone',
       group: 'billing',
       readonlyWhen: REQUEST_LOCKED,
+      requiredWhen: PAPER_SPECIAL_SUBMITTED,
     }),
 
     bank_name: Field.text({
@@ -442,6 +489,7 @@ export const InvoiceRequest = ObjectSchema.create({
       group: 'billing',
       maxLength: 120,
       readonlyWhen: REQUEST_LOCKED,
+      requiredWhen: PAPER_SPECIAL_SUBMITTED,
     }),
 
     bank_account: Field.text({
@@ -449,6 +497,7 @@ export const InvoiceRequest = ObjectSchema.create({
       group: 'billing',
       maxLength: 64,
       readonlyWhen: REQUEST_LOCKED,
+      requiredWhen: PAPER_SPECIAL_SUBMITTED,
     }),
 
     recipient_name: Field.text({

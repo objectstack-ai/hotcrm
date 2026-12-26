@@ -600,17 +600,10 @@ export const esES: TranslationData = {
           label: 'Desactivado',
           help: 'Se conserva como registro y no se ofrece al solicitar una factura.',
         },
-        verified: {
-          label: 'Verificado',
-          help: 'Finanzas ha comprobado estos datos. Solo finanzas puede marcarlo.',
-        },
       },
       _views: {
         all_billing_info: {
           label: 'Todos los datos de facturación',
-        },
-        billing_info_to_verify: {
-          label: 'Datos de facturación por verificar',
         },
       },
       _sections: {
@@ -731,7 +724,7 @@ export const esES: TranslationData = {
         },
         senior_approver: {
           label: 'Aprobador superior',
-          help: 'El segundo nivel de aprobación: el responsable del responsable del solicitante. Vacío cuando ese nivel se omite.',
+          help: 'El responsable del responsable del solicitante, en una solicitud enviada antes de que la aprobación pasara a dos niveles. Vacío en todas las posteriores.',
         },
         notes: {
           label: 'Notas',
@@ -755,7 +748,7 @@ export const esES: TranslationData = {
         },
         approver: {
           label: 'Aprobador',
-          help: 'Quién decide ahora esta solicitud: el responsable del solicitante y después el segundo nivel. Vacío mientras decide Cuentas por cobrar.',
+          help: 'Quién decide ahora esta solicitud: el responsable del solicitante. Vacío mientras decide Cuentas por cobrar.',
         },
         available_to_request: {
           label: 'Disponible para solicitar',
@@ -790,19 +783,39 @@ export const esES: TranslationData = {
         crm_billing_info: {
           label: 'Datos de facturación',
         },
-        billing_check: {
-          label: 'Comprobación de facturación',
-          help: 'Si estos datos coinciden con los Datos de facturación elegidos y si finanzas los verificó.',
+        billing_reminder: {
+          label: 'Aviso sobre los datos de facturación',
+          help: 'Qué revisar en estos datos antes de aprobar: primer uso de estos datos de facturación, datos distintos de la última solicitud aprobada, datos de facturación modificados tras el envío, o una factura especial totalmente digital sin dirección, teléfono, banco o cuenta. Solo avisa; nunca bloquea.',
           options: {
-            matches: 'Coincide',
-            differs: 'Difiere de los Datos de facturación',
-            not_verified: 'Datos de facturación sin verificar',
-            differs_not_verified: 'Difiere y sin verificar',
+            first_use: 'Primer uso',
+            differs_from_last: 'Distinto de la última factura',
+            changed_after_submit: 'Datos de facturación modificados tras el envío',
+            incomplete: 'Datos incompletos',
           },
         },
-        billing_snapshot_at: {
-          label: 'Instantánea tomada',
-          help: 'Cuándo se envió la solicitud con estos datos de facturación.',
+        billing_differences: {
+          label: 'Cambios desde la última factura',
+          help: 'Qué datos del comprador difieren de la última solicitud aprobada con estos datos de facturación.',
+          options: {
+            invoice_title: 'Razón social',
+            tax_id: 'Identificación fiscal',
+            billing_address: 'Dirección de facturación',
+            billing_phone: 'Teléfono de facturación',
+            bank_name: 'Banco',
+            bank_account: 'Cuenta bancaria',
+          },
+        },
+        billing_missing: {
+          label: 'Datos que faltan',
+          help: 'Los datos del comprador que faltaban al enviar una factura especial totalmente digital. Puede emitirse sin ellos.',
+          options: {
+            invoice_title: 'Razón social',
+            tax_id: 'Identificación fiscal',
+            billing_address: 'Dirección de facturación',
+            billing_phone: 'Teléfono de facturación',
+            bank_name: 'Banco',
+            bank_account: 'Cuenta bancaria',
+          },
         },
         invoice_type: {
           label: 'Tipo de factura',
@@ -1012,8 +1025,8 @@ export const esES: TranslationData = {
           },
         },
         requested_by: { label: 'Solicitado por' },
-        approver: { label: 'Aprobador', help: 'Quién decide ahora esta solicitud: el responsable del solicitante y después el segundo nivel. Vacío mientras decide Cuentas por cobrar.' },
-        senior_approver: { label: 'Aprobador superior', help: 'El segundo nivel de aprobación: el responsable del responsable del solicitante. Vacío cuando se omite ese nivel.' },
+        approver: { label: 'Aprobador', help: 'Quién decide ahora esta solicitud: el responsable del solicitante. Vacío mientras decide Cuentas por cobrar.' },
+        senior_approver: { label: 'Aprobador superior', help: 'El responsable del responsable del solicitante, en una solicitud enviada antes de que la aprobación pasara a dos niveles. Vacío en todas las posteriores.' },
         submitted_at: { label: 'Enviada el' },
         registered_at: { label: 'Registrada el' },
       },
@@ -1275,7 +1288,7 @@ export const esES: TranslationData = {
     invoice_reversal_approval: {
       approvals: {
         manager_review: { label: 'Revisión del responsable' },
-        senior_review: { label: 'Revisión del aprobador superior' },
+        senior_review: { label: 'Revisión del aprobador superior (solicitudes anteriores a los dos niveles)' },
         finance_review: { label: 'Revisión de Cuentas por cobrar' },
       },
     },
@@ -1290,7 +1303,7 @@ export const esES: TranslationData = {
     invoice_request_approval: {
       approvals: {
         manager_review: { label: 'Revisión del responsable' },
-        senior_review: { label: 'Revisión del aprobador superior' },
+        senior_review: { label: 'Revisión del aprobador superior (solicitudes anteriores a los dos niveles)' },
         finance_review: { label: 'Revisión de Cuentas por cobrar' },
       },
     },
@@ -1369,7 +1382,6 @@ export const esES: TranslationData = {
         nav_billing_info: { label: 'Datos de facturación' },
         group_invoice_requests: { label: 'Solicitudes de factura' },
         nav_invoice_requests_to_invoice: { label: 'Por facturar' },
-        nav_billing_info_to_verify: { label: 'Datos de facturación por verificar' },
         nav_reversals_to_register: { label: 'Rectificaciones en rojo por registrar' },
         nav_invoice_requests: { label: 'Todas las solicitudes de factura' },
         nav_my_invoice_requests: { label: 'Mis solicitudes de factura' },

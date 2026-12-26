@@ -48,8 +48,7 @@ export const O2cApp = App.create({
         { id: 'nav_invoices', type: 'object', objectName: 'crm_invoice', label: 'Invoices', icon: 'receipt' },
         { id: 'nav_payments', type: 'object', objectName: 'crm_payment', label: 'Payments', icon: 'banknote' },
         { id: 'nav_billing_milestones', type: 'object', objectName: 'crm_billing_milestone', label: 'Payment Plans', icon: 'flag' },
-        // The accounts' billing info (hotcrm#3052): where finance finds the
-        // details still to verify.
+        // The accounts' billing info (hotcrm#3052).
         { id: 'nav_billing_info', type: 'object', objectName: 'crm_billing_info', label: 'Billing Info', icon: 'id-card' },
       ],
     },
@@ -57,9 +56,9 @@ export const O2cApp = App.create({
     {
       // Invoice requests (hotcrm#3054): finance's queues first, then the
       // reader's own and the ones awaiting their approval. Finance's queues
-      // (hotcrm#3060, the parent's 「子单 9」): the requests To Invoice, and
-      // the billing info still to verify; then the red reversals to register
-      // (hotcrm#3075).
+      // (hotcrm#3060, the parent's 「子单 9」): the requests To Invoice; then
+      // the red reversals to register (hotcrm#3075). Billing Info to Verify
+      // went with Verified (hotcrm#3144).
       id: 'group_invoice_requests',
       type: 'group',
       label: 'Invoice Requests',
@@ -67,7 +66,6 @@ export const O2cApp = App.create({
       expanded: true,
       children: [
         { id: 'nav_invoice_requests_to_invoice', type: 'object', objectName: 'crm_invoice_request', viewName: 'invoice_requests_to_invoice', label: 'To Invoice', icon: 'file-clock' },
-        { id: 'nav_billing_info_to_verify', type: 'object', objectName: 'crm_billing_info', viewName: 'billing_info_to_verify', label: 'Billing Info to Verify', icon: 'id-card' },
         // The approved red reversals whose red invoice is still to register (hotcrm#3075).
         { id: 'nav_reversals_to_register', type: 'object', objectName: 'crm_invoice_reversal', viewName: 'reversals_to_register', label: 'Reversals to Register', icon: 'undo-2' },
         { id: 'nav_invoice_requests', type: 'object', objectName: 'crm_invoice_request', label: 'All Invoice Requests', icon: 'file-text' },
