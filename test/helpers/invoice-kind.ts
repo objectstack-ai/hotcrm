@@ -12,6 +12,23 @@
  */
 export const INVOICE_KIND = { invoice_type: 'vat_special', invoice_medium: 'paper' } as const;
 
+/**
+ * Since hotcrm#3141 a void a PERSON registers is registered in the invoice's
+ * issue month (the Finance Controller also the month after), and its void date
+ * is never after today. A fixture that voids as a person, and whose subject is
+ * not those dates, issues on {@link TODAY} or {@link MONTH_START} and voids on
+ * {@link TODAY}, so it means the same thing on any day the suite runs. A system
+ * write (a seed) is not judged by when it is registered.
+ */
+export const TODAY = new Date().toISOString().slice(0, 10);
+export const MONTH_START = `${TODAY.slice(0, 7)}-01`;
+/** The first day of next month: a void date there lies outside the issue month and after today. */
+export const NEXT_MONTH_START = (() => {
+  const d = new Date(`${MONTH_START}T00:00:00.000Z`);
+  d.setUTCMonth(d.getUTCMonth() + 1);
+  return d.toISOString().slice(0, 10);
+})();
+
 export const voidOn = (issueDate: string) =>
   ({ void_reason: 'Voided in a test', void_date: issueDate.slice(0, 10), copies_recovered: true }) as const;
 

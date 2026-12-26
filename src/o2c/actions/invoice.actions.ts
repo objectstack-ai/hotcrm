@@ -157,3 +157,39 @@ export const RegisterRedReversalAction: Action = {
   successMessage: 'Red reversal of invoice {{ record.invoice_number }} registered. The invoice no longer counts as invoiced.',
   refreshAfter: true,
 };
+
+/**
+ * Void (hotcrm#3141, maintainer 2026-12-25) — register the void of an issued
+ * paper invoice, with no approval. Runs `invoice_void`
+ * (`../flows/invoice-void.flow.ts`) as the person, so the save meets the
+ * rules a typed edit or an imported row meets: the void date in the issue
+ * month, between the issue date and today, every copy recovered, and the void
+ * registered in the issue month — or, by the Finance Controller, in the month
+ * after, with the late registration reason and the tax confirmation
+ * (`invoice_void_guard`). Drawn for finance (Accounts Receivable, Finance
+ * Controller) on an Issued invoice that is not an e-invoice: an e-invoice, and
+ * an invoice in red reversal or red-reversed, show no Void.
+ */
+export const VoidInvoiceAction: Action = {
+  name: 'void_invoice',
+  label: 'Void',
+  objectName: 'crm_invoice',
+  icon: 'ban',
+  type: 'flow',
+  target: 'invoice_void',
+  description: 'Void this paper invoice once every copy is back from the customer. In the month after the issue month, only the Finance Controller registers a void, with the reason it is late.',
+  submitText: 'Void',
+  params: [
+    { name: 'void_reason', field: 'void_reason', required: true },
+    { name: 'void_date', field: 'void_date', required: true },
+    { name: 'copies_recovered', field: 'copies_recovered', required: true },
+    { name: 'void_late_reason', field: 'void_late_reason' },
+    { name: 'void_tax_confirmed', field: 'void_tax_confirmed' },
+  ],
+  locations: ['record'],
+  visible: P`has(record.status) && record.status == "issued"
+    && (!has(record.invoice_medium) || isBlank(record.invoice_medium) || record.invoice_medium != "e_invoice")
+    && ("crm_ar_accountant" in current_user.positions || "crm_finance_controller" in current_user.positions)`,
+  successMessage: 'Invoice {{ record.invoice_number }} voided. It no longer counts as invoiced.',
+  refreshAfter: true,
+};
