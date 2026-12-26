@@ -82,8 +82,11 @@ export const PrintContractAction: Action = {
  * is not re-planned.
  *
  * `visible`: activated contracts of the action's kind, for a person who may
- * edit contracts. Every predicate is total: a page's first render holds no
- * status, which offers nothing.
+ * edit contracts and holds a sales-manager, sales-director or administrator
+ * position. A sales rep may edit contracts since hotcrm#3087, but not an
+ * activated one (`contract_approval_status` refuses their write): Change is
+ * not offered to them. Every predicate is total: a page's first render holds
+ * no status, which offers nothing.
  */
 export const ChangeContractAction: Action = {
   name: 'change_contract',
@@ -93,7 +96,9 @@ export const ChangeContractAction: Action = {
   operation: 'update',
   locations: ['record_page'],
   visible: P`has(record.status) && record.status == "activated"
-    && !(has(record.contract_form) && record.contract_form == "order") && current_user.can("crm_contract", "edit")`,
+    && !(has(record.contract_form) && record.contract_form == "order") && current_user.can("crm_contract", "edit")
+    && ("crm_sales_manager" in current_user.positions || "crm_sales_director" in current_user.positions
+      || "platform_admin" in current_user.positions || "org_owner" in current_user.positions || "org_admin" in current_user.positions)`,
   description: 'Changes the contract value, the end date or the payment terms of this activated contract. Leave a field empty to keep it.',
   params: [
     { field: 'change_reason', required: true },
@@ -115,7 +120,9 @@ export const ChangeOrderContractAction: Action = {
   operation: 'update',
   locations: ['record_page'],
   visible: P`has(record.status) && record.status == "activated"
-    && has(record.contract_form) && record.contract_form == "order" && current_user.can("crm_contract", "edit")`,
+    && has(record.contract_form) && record.contract_form == "order" && current_user.can("crm_contract", "edit")
+    && ("crm_sales_manager" in current_user.positions || "crm_sales_director" in current_user.positions
+      || "platform_admin" in current_user.positions || "org_owner" in current_user.positions || "org_admin" in current_user.positions)`,
   description: "Changes the end date or the payment terms of this activated order contract, or takes the order's current amount. Leave a field empty to keep it.",
   params: [
     { field: 'change_reason', required: true },

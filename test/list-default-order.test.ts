@@ -4,7 +4,7 @@ import { describe, it, expect } from 'vitest';
 import stack, { type AnyRec } from './helpers/composed-stack';
 
 /**
- * The order seven lists open in (#3103).
+ * The order eight lists open in (#3103, and #3113 for Billing Info to Verify).
  *
  * They used to sort by a lookup, which the platform orders by the stored id:
  * the rows looked shuffled and the sort chip read "by ID". Each now sorts by
@@ -31,6 +31,8 @@ const ORDER: Record<string, { sort: AnyRec[]; grouping?: AnyRec }> = {
   all_project_members: { grouping: parentGroup('crm_project'), sort: [{ field: 'person_name', order: 'asc' }] },
   // One person per account: flat, by the person's name.
   primary_contacts: { sort: [{ field: 'full_name', order: 'asc' }] },
+  // Finance's queue: flat, by the title printed on the invoice, as All Billing Info.
+  billing_info_to_verify: { sort: [{ field: 'invoice_title', order: 'asc' }] },
 };
 
 const listNamed = (name: string): AnyRec => {
@@ -40,10 +42,22 @@ const listNamed = (name: string): AnyRec => {
   return found;
 };
 
-describe('seven lists open in an order a person can read (#3103)', () => {
+describe('eight lists open in an order a person can read (#3103, #3113)', () => {
   it.each(Object.entries(ORDER))('%s', (name, { sort, grouping }) => {
     const list = listNamed(name);
     expect(list.sort).toEqual(sort);
     expect(list.grouping).toEqual(grouping);
+  });
+});
+
+/**
+ * A deal's, a quote's and an order's lines read 1, 2, 3 (#3130). The related
+ * list on the parent's page takes its row order from the child object's DEFAULT
+ * list view, so the sort has to sit on that view, not on a named one.
+ */
+describe('the lines of a deal, a quote and an order stand in line-number order (#3130)', () => {
+  it.each(['crm_opportunity_line_item', 'crm_quote_line_item', 'crm_sales_order_line'])('%s', (object) => {
+    const defaults = ((stack.views ?? []) as AnyRec[]).map((v) => v.list as AnyRec | undefined).filter((l) => l?.data?.object === object);
+    expect(defaults.map((l) => l!.sort)).toEqual([[{ field: 'line_number', order: 'asc' }]]);
   });
 });

@@ -47,7 +47,7 @@ description: 財務如何輸入和匯入發票與回款、到期日如何確定�
 
 已開具的發票開錯了、發生銷貨退回、服務中止或需要銷售折讓時，做**紅沖**——一律**整張紅沖**（國家稅務總局公告 2024 年第 11 號）。沒有部分紅沖，也不另建負數發票：部分退貨或折讓，就是整張紅沖後重新提一張金額正確的[開票申請](/docs/order-to-cash/invoice-requests)。
 
-1. 在 **Issued** 的發票上點 **Request Red Reversal**——業務可以對自己客戶的發票申請，財務可以對任何發票申請。選擇 **Reason**（**Wrong Invoice**、**Goods Returned**、**Service Stopped**、**Sales Allowance**），填寫 **Description**、上傳 **Attachment**。隨即產生一張 **Red Reversal Request** 並開始審批；發票變為 **Red Reversal In Progress**，不能重複申請。客戶的審批狀態不影響紅沖申請。
+1. 在 **Issued** 的發票上點 **Request Red Reversal**——業務可以對自己客戶的發票申請，財務可以對任何發票申請。選擇 **Reason**（**Wrong Invoice**、**Goods Returned**、**Service Stopped**、**Sales Allowance** 或 **Other**），填寫 **Description**、上傳 **Attachment**。選擇 **Other** 時 **Description** 必填，寫明發生了什麼；不填會被拒絕。隨即產生一張 **Red Reversal Request** 並開始審批；發票變為 **Red Reversal In Progress**，不能重複申請。客戶的審批狀態不影響紅沖申請。紅沖申請只能從這個按鈕發起：紅沖申請的列表和發票上的 **Red Reversal Requests** 頁籤都不提供 **New**。每個人在 **Sales** 應用 **My Work** 群組下的我的紅沖申請裡查看自己提交的申請。
 2. **審批與開票申請相同**：申請人的直屬上級、直屬上級的上級、應收會計依次審批，跳級規則相同。不等對方確認。**Rejected** 或 **Withdrawn** 時，發票回到 **Issued**，可以重新申請。
 3. **審批通過**後，申請進入 Order to Cash 應用中財務的待登記紅沖清單（在待開票旁邊，也可在紅沖申請的清單切換中開啟），按審批通過時間從早到晚排列，登記後離開清單。財務在稅務平台發起紅沖。過程中，財務可以在發票的 **Red Reversal** 區記錄紅字確認單：編號、發起方和發起時間，以及 **Confirmation Status**——購買方未做用途確認、也未入帳的為 **Not Needed**，否則需對方確認；確認單 72 小時未確認，平台自動作廢（**Expired, Voided**），需重新發起。
 4. 紅字發票開出後，財務點 **Register Red Reversal**，填寫 **Red Invoice Number**、**Red Reversal Date**、確認單編號、發起方和 **Confirmation Status**，確認狀態須為 **Not Needed** 或 **Confirmed**。發票變為 **Red Reversed**，紅沖申請變為 **Registered**。

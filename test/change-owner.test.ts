@@ -190,7 +190,10 @@ describe('which roles may change the owner', () => {
     expect(permissionSets.find((p) => p.name === 'service_director')?.objects.crm_case?.writeScope).toBeUndefined();
     for (const [set, object] of [['marketing_user', 'crm_campaign'], ['project_manager', 'crm_project'], ['sales_manager', 'crm_contract']]) {
       const grant = permissionSets.find((p) => p.name === set)?.objects[object];
-      expect(grant?.allowDelete, `${set}.${object}`).toBe(false);
+      // `sales_manager.crm_contract` holds delete since hotcrm#3087, for a
+      // Draft never submitted alone (`contract_delete_guard`,
+      // `test/contract-rep-drafts.test.ts`); not part of #2697.
+      expect(grant?.allowDelete, `${set}.${object}`).toBe(set === 'sales_manager');
       expect(grant?.modifyAllRecords, `${set}.${object}`).toBe(false);
       expect(grant?.writeScope, `${set}.${object}`).toBeUndefined();
     }

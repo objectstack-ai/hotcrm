@@ -74,11 +74,21 @@ export const SalesRepProfile = {
     crm_opportunity: { allowCreate: true,  allowRead: true,  allowEdit: true,  allowDelete: false, viewAllRecords: false, modifyAllRecords: false, readScope: 'own' as const, allowExport: true },
     // NO readScope on quote/contract either: both are `controlled_by_parent`
     // under `crm_account` (#549), so a scope here would be inert. A rep reads
-    // the quotes and contracts of every account they can reach, edits the
-    // quotes of accounts they can edit, and never edits a contract (object
-    // gate). `test/parent-derived-reach.test.ts` measures both levels.
+    // the quotes and contracts of every account they can reach, and edits the
+    // quotes of accounts they can edit. `test/parent-derived-reach.test.ts`
+    // measures both levels.
     crm_quote:       { allowCreate: true,  allowRead: true,  allowEdit: true,  allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
-    crm_contract:    { allowCreate: false, allowRead: true,  allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
+    // Contracts (hotcrm#3087): a rep drafts a framework agreement or another
+    // contract under an account they can edit, edits it while it is a Draft,
+    // submits it, and terminates it. The grant is the object half; the
+    // contract's hooks (`../objects/contract.hook.ts`) narrow it by status:
+    // `contract_approval_status` holds every write of a person who keeps no
+    // sales-manager or administrator position to Draft and Pending Signature
+    // (Terminate aside), and `contract_delete_guard` lets them delete a Draft
+    // that was never submitted for approval, and nothing else. The write and
+    // the delete still derive from the account (`controlled_by_parent`), so
+    // the account a rep cannot edit holds no contract they can write.
+    crm_contract:    { allowCreate: true,  allowRead: true,  allowEdit: true,  allowDelete: true,  viewAllRecords: false, modifyAllRecords: false },
     // Change orders on the contracts the rep reads (hotcrm#2809).
     crm_contract_change: CONTRACT_CHANGE_REQUESTER,
     // Orders (REQ-0010, #2555): what the rep holds on the quote, the order

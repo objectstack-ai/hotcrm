@@ -57,6 +57,13 @@ const NO_PERSON_TYPES: Record<string, Record<string, string>> = {
   crm_opportunity: {
     probability: '`opportunity_lifecycle` derives it from the stage on every save (#2815)',
   },
+  // hotcrm#3142: no status on the New form; the steps move it.
+  crm_invoice_request: {
+    status: 'born Draft; Submit, the approval, Cancel Request, Register Invoice and Invoicing Complete move it',
+  },
+  crm_invoice_reversal: {
+    status: 'born In Approval; the approval and Register Red Reversal move it',
+  },
 };
 
 const NOT_ASKED_ON_NEW: Record<string, Record<string, string>> = {

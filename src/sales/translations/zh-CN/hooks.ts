@@ -131,6 +131,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           approval: { message: '只有审批通过后，合同才会进入待签署。请提交审批。' },
           activate: { message: '审批通过、合同处于待签署后，上传签署副本即可激活合同。' },
           reason_field: { message: '只有管理员可以手工设置状态，需使用“设置状态”并填写原因。' },
+          locked: { message: '销售代表只能在合同是草稿时编辑它。提交后由审批决定；激活后由销售经理变更，你可以终止它。' },
         },
       },
       VALIDATION_FAILED: { message: '请填写手工设置状态的原因。' },
@@ -175,9 +176,11 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
   contract_delete_guard: {
     refusals: {
       RECORD_LOCKED: {
-        message: '合同{{contract}}已激活，因此不能删除。请先把它的状态改为已终止。',
+        message: '合同{{contract}}已激活，因此不能删除。请先终止它。',
         reasons: {
           expired: { message: '合同{{contract}}已过期，因此不能删除：已过期的合同会保留在记录中。' },
+          submitted: { message: '合同{{contract}}已提交过审批，因此不能删除：提交过的合同会保留在记录中。请改为终止它。' },
+          not_draft: { message: '合同{{contract}}不是草稿，因此不能删除：只有从未提交审批的草稿可以删除。' },
         },
       },
     },

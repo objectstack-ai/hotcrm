@@ -617,12 +617,14 @@ describe('quote_accepted_contract_draft', () => {
     expect(contract.created_by).toBe(rep.id);
   });
 
-  it('elevates the draft, not the rep — the rep still cannot write a contract by hand', async () => {
+  it('elevates the draft, not the rep — the rep still cannot write an order contract by hand', async () => {
+    // A rep creates a framework agreement or another contract by hand since
+    // hotcrm#3087; an order contract stays the drafting automation's alone.
     const { acct, contact } = await acceptQuote();
     await expect(verify.hooks.run('crm_contract', 'insert', {
-      crm_account: acct, crm_contact: contact, status: 'draft', contract_type: 'subscription',
+      crm_account: acct, crm_contact: contact, status: 'draft', contract_type: 'subscription', contract_form: 'order',
       name: 'Fixture Contract', contract_term_months: 12, start_date: today(), end_date: daysFromNow(365), contract_value: 1,
-    }, as(rep))).rejects.toMatchObject({ code: 'PERMISSION_DENIED' });
+    }, as(rep))).rejects.toMatchObject({ code: 'FORBIDDEN', status: 403 });
   });
 
   it('uses real calendar months for end_date, not days × 30', async () => {

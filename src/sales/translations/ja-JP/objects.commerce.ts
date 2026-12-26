@@ -57,7 +57,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       status_change_reason: { label: 'ステータス変更理由', help: '管理者が最後にステータスを手動で設定した理由。「ステータス設定」が記録します。' },
       start_date: { label: '開始日' },
       end_date: { label: '終了日' },
-      contract_value: { label: '契約金額' },
+      contract_value: { label: '契約金額', help: '枠契約では、紐付く受注の上限です。0 は上限なしを意味します。総額が決まったら、「変更」で設定します。' },
       billing_frequency: {
         label: '請求頻度',
         options: { monthly: '月次', quarterly: '四半期', annually: '年次', one_time: '一括' },
@@ -88,7 +88,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       // The contract's form, an order contract's amount and Change (#2804).
       contract_form: {
         label: '契約形態',
-        help: '受注契約：受注から作成され、金額は受注金額です。枠契約：1 つの契約に複数の受注を紐付けられ、長期の取引、分割納品、段階的な発注に向いています。手入力の契約金額が上限で、上限を超える受注も保存され、警告が表示されます。その他：NDA など金額のない契約です。',
+        help: '受注契約：受注から作成され、金額は受注金額です。枠契約：1 つの契約に複数の受注を紐付けられ、長期の取引、分割納品、段階的な発注に向いています。手入力の契約金額が上限で、上限を超える受注も保存され、警告が表示されます。契約金額 0 は上限なしを意味し、総額が決まったら「変更」で設定します。その他：NDA など金額のない契約です。',
         options: { order: '受注契約', framework: '枠契約', other: 'その他' },
       },
       crm_sales_order: { label: '元の受注', help: 'この契約の作成元となった受注です。' },
@@ -96,7 +96,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       linked_order_amount: { label: '紐づく受注金額', help: 'この契約に紐づくキャンセル以外の受注の税込合計です。受注契約は下書きの間これに従います。' },
       order_amount_shown: { label: '受注金額', help: '受注契約ではその受注の金額、枠契約では確定済・完了の受注の合計です（下書きとキャンセルは含みません）。税込。' },
       order_amount_differs: { label: '受注金額と不一致', help: '契約金額が受注金額と一致しなくなっています。「変更」で「受注から更新」を選ぶと受注金額を取り込みます。' },
-      remaining_quota: { label: '残り枠', help: '契約金額から受注金額（確定済・完了の受注）を引いた額です。受注の合計が契約金額を超えるとマイナスになります。' },
+      remaining_quota: { label: '残り枠', help: '契約金額から受注金額（確定済・完了の受注）を引いた額です。受注の合計が契約金額を超えるとマイナスになります。契約金額が 0 のときは空欄で、上限なし（無制限）を意味します。' },
       change_reason: { label: '変更理由', help: '契約を最後に変更した理由です。「変更」が書き込みます。' },
       change_amendment: { label: '署名済み変更契約書', help: '最後の変更について顧客が署名した変更契約書です。「変更」が書き込みます。' },
       change_new_value: { label: '新しい契約金額', help: '空欄のままにすると契約金額は変わりません。' },
@@ -273,6 +273,10 @@ export const commerce: Record<string, ObjectTranslationData> = {
       discount: { label: '割引率（%）' },
       total_price: { label: '合計', help: '数量 × 販売価格から明細の割引を差し引いた金額です。明細を保存したときに計算されます。' },
       line_number: { label: '行番号' },
+      order_status: { label: '注文ステータス' },
+    },
+    _views: {
+      all_sales_order_lines: { label: 'すべての注文明細' },
     },
     _sections: {
       basic: { label: '明細行' },

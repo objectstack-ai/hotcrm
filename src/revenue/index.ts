@@ -25,7 +25,7 @@ import { QuotePrintPage } from './pages/index.js';
 import { RevenueTranslations } from './translations/index.js';
 import { RevenueFlowStepTranslations } from './translations/flow-steps.js';
 import { withFlowStepEnglish } from '../sales/translations/_flow-step-english.js';
-import { PriceBookViews, ProductViews, QuoteViews } from './views/index.js';
+import { OpportunityLineItemViews, PriceBookViews, ProductViews, QuoteLineItemViews, QuoteViews } from './views/index.js';
 
 /**
  * The collections of this package that the artifact-wide sweeps also read,
@@ -181,7 +181,7 @@ export const createHotCrmRevenueStack = (
   // account's and opportunity's tabs (hotcrm#2742); see each extension's note.
   objectExtensions: [...SalesOrderQuoteExtensions, ...RecordTabPlacements],
   hooks: revenueHooks,
-  views: [PriceBookViews, ProductViews, QuoteViews],
+  views: [OpportunityLineItemViews, PriceBookViews, ProductViews, QuoteViews, QuoteLineItemViews],
   // The quote's lifecycle steps (#2366 row 9), authored against `crm_quote`.
   actions: [
     SubmitQuoteForReviewAction, MarkQuotePresentedAction, AcceptQuoteAction, RejectQuoteAction, ReviseQuoteAction,

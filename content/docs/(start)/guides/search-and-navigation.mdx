@@ -1,6 +1,6 @@
 ---
 title: Search & Navigation
-description: Find anything in seconds — global search, keyboard shortcuts, saved views, and list-view filter syntax.
+description: Find records fast — search, keyboard shortcuts, list filters, saved views, favorites, and switching apps.
 ---
 
 # Search & Navigation
@@ -9,23 +9,14 @@ You'll spend more time finding records than creating them. These tools make it f
 
 ## 🔍 Global search
 
-The search bar at the top of every page searches **everything** at once: accounts, contacts, leads, opportunities, cases, products, contracts, knowledge articles, even files.
+The search box at the top of the sidebar finds records, lists, dashboards and reports of the app you are in. In **Sales** it covers leads, accounts, contacts, opportunities, contracts, orders, quotes, products and the rest of the sidebar; for cases, open **Service** first. On the **Workbench** home page it finds your own Workbench tasks and notes; open an app to find customers and deals.
 
-- Press <kbd>/</kbd> or <kbd>Ctrl</kbd>+<kbd>K</kbd> (Mac: <kbd>⌘</kbd>+<kbd>K</kbd>) to focus the search bar from anywhere.
-- Start typing — results appear after 2 characters.
-- Use <kbd>↑</kbd> <kbd>↓</kbd> to navigate, <kbd>Enter</kbd> to open.
+- Press <kbd>Ctrl</kbd>+<kbd>K</kbd> (Mac: <kbd>⌘</kbd>+<kbd>K</kbd>) to open it from anywhere.
+- Start typing — records appear after 2 characters.
+- Type one or more words, in any order and in small or capital letters. A record is found when every word matches.
+- Use <kbd>↑</kbd> <kbd>↓</kbd> to move, <kbd>Enter</kbd> to open.
 
-### Search operators
-
-| Operator | Example | Effect |
-| --- | --- | --- |
-| `"exact phrase"` | `"acme corp"` | Match the exact phrase |
-| `object:type` | `object:opportunity acme` | Restrict to one object type |
-| `owner:me` | `owner:me stale` | Only records you own |
-| `owner:@alice` | `owner:@alice` | Records owned by Alice |
-| `tag:vip` | `tag:vip status:open` | Tagged records |
-| `created:>30d` | `created:>30d closed` | Created more than 30 days ago |
-| `-keyword` | `acme -inactive` | Exclude a keyword |
+To narrow a search by owner, stage or date, use the filters of a [list view](#list-views).
 
 ### What gets searched
 
@@ -47,86 +38,70 @@ You may leave out the country code, but do not add one that the record does not 
 
 ## ⌨️ Keyboard shortcuts
 
+On a Mac, use <kbd>⌘</kbd> in place of <kbd>Ctrl</kbd>.
+
 | Shortcut | Action |
 | --- | --- |
-| <kbd>/</kbd> or <kbd>⌘K</kbd> | Open global search |
-| <kbd>G</kbd> then <kbd>H</kbd> | Go to Home dashboard |
-| <kbd>G</kbd> then <kbd>L</kbd> | Go to Leads |
-| <kbd>G</kbd> then <kbd>O</kbd> | Go to Opportunities |
-| <kbd>G</kbd> then <kbd>C</kbd> | Go to Cases |
-| <kbd>N</kbd> | New record (on a list view) |
-| <kbd>E</kbd> | Edit (on a detail page) |
-| <kbd>S</kbd> | Save |
-| <kbd>?</kbd> | Show all shortcuts |
-| <kbd>⌘</kbd>+<kbd>Enter</kbd> | Submit form |
-| <kbd>⌘</kbd>+<kbd>/</kbd> | Toggle the assistant panel, where the platform's assistant runs |
+| <kbd>Ctrl</kbd>+<kbd>K</kbd> | Open search |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd> | Back to the app's start page |
+| <kbd>Ctrl</kbd>+<kbd>B</kbd> | Show or hide the sidebar |
+| <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Save the form you are filling in |
+| <kbd>Esc</kbd> | Close the open dialog |
+| <kbd>?</kbd> | Show the list of shortcuts |
 
-## 📋 List views
+## 📋 List views [#list-views]
 
-Every object has list views (Leads, Opportunities, etc.). They share the same controls.
+Every object has list views (Leads, Opportunities, etc.). They share the same controls. Click the view's name at the top of the list to switch to another view.
 
 ### Built-in vs personal vs shared
 
-- **Built-in** views ship with the system — Opportunities opens on **Open Deals** and keeps the unfiltered **All Opportunities** one tab over; approval requests arrive with **My Pending**.
-- **Personal** views are saved for just you.
-- **Shared** views are saved for a group or the whole org (admin permission required).
+- **Built-in** views ship with the system — Opportunities opens on **Open Deals** and keeps the unfiltered **All Opportunities** in the same menu; approval requests arrive with **My Pending**.
+- **Personal** views are saved for just you, under *My views* in the menu.
+- **Shared** views are for everyone who can open the list. An administrator adds one with *Add view* and *Shared*.
 
 ### Filtering
 
-Click **Filters** to add criteria. Each row is a `field operator value` predicate, combined with AND by default.
+Click **Filter**, pick a field, then a condition and a value. The conditions follow the kind of field: *contains* or *starts with* for text, *between* for amounts and dates, *is any of* for a stage or an account.
 
-Operators include: `equals`, `not equals`, `contains`, `starts with`, `in list`, `is empty`, `>`, `<`, `between`, `in last N days`, `in role hierarchy`.
-
-You can switch the join from AND to OR with the toggle, or use *Advanced* for complex logic with parentheses.
+- With several filters, a record must match all of them. To match any one instead, open **Advanced filter** at the bottom of the field list and click **AND** to change it to **OR**.
+- The quick *contains* tells capitals apart: *contains Acme* finds Acme Corporation, *contains acme* does not. To ignore capitals, choose **Contains (ignore case)** in **Advanced filter**, or use the search icon of the list.
 
 ### Saving a view
 
-After tweaking filters / columns / sort:
+After changing filters, columns or sort:
 
-1. Click **Save as**.
-2. Name it (e.g., *"My deals closing this quarter"*).
-3. Pick visibility — private / share with group / share with org.
+1. Click **Save as my view**, and again in the menu that opens.
+2. Name it (e.g., *"My deals closing this quarter"*) and click **Save**.
 
-Your saved views appear in the dropdown next to the list-view name.
+The view is yours alone. In the view menu you can rename or delete it, and the pin icon makes any view the one the list opens on, in this browser only.
 
 ### Bulk actions on list views
 
-Tick the checkboxes (or "select all matching filter") and use:
+Tick two or more records. The box in the header ticks the whole page, and **Select all** then takes every record that matches. The bar at the bottom shows what you may do with them:
 
-- **Mass edit** — update the same field on N records.
-- **Mass delete** — admin only on most objects.
-- **Mass assign** — change owner.
-- **Add to campaign** — for leads / contacts.
-- **Export** — CSV / Excel.
-- **AI skills** — bulk-run a skill (e.g., qualify 100 leads at once).
+- **Update Stage** — on opportunities.
+- **Update Tier** — on accounts.
+- **Add to Campaign** — on leads and contacts, for marketing users and administrators.
+- **Change Owner** and **Delete** — when your permissions allow it.
 
-## 📌 Pinning, favourites, and recent
+To export, use **Import / Export** at the top of a list that offers it: it exports every record in the view, with your filters applied, not only the ticked ones. **Open Deals**, **All Accounts**, **All Contacts**, **All Leads** and **All Cases** export as CSV or XLSX, the other views as CSV or JSON. See [Import & export](/docs/guides/import-and-export).
 
-- **Pin** any record, view, or report (star icon) — shows in your left-nav favourites.
-- **Recent** — your last 20 visited records, always one click away.
-- **Following** — records you've followed for activity-feed notifications.
+## 📌 Favorites and recent [#favorites-and-recent]
+
+- **Favorites** — click the star on a record or in the view menu, or choose *Add to favorites* in the **…** menu of a dashboard, report or list in the sidebar. They appear at the top of the sidebar.
+- **Recent** — the last five things you opened, at the bottom of the sidebar. The search box also lists the records you viewed recently before you type.
 
 ## 🗂️ App launcher
 
-Click the **app launcher** (top-left grid icon) to switch apps:
+Click the app's name at the top left of the sidebar to switch apps:
 
+- **Workbench** — your home page: approvals waiting for you, your tasks and your notifications.
 - **Sales**, **Service** and **Marketing** — the daily user apps, one per line of work. Your launcher offers the ones your work needs; an app left off it still opens from its address.
-- **Admin** — for sysadmins.
-- **Custom apps** — any apps your admin built.
+- **Setup** — for administrators.
 
-You can drag apps to reorder; pin your most-used app as the default.
-
-## 🧭 Personalising your home
-
-Right-click any dashboard tile → **Pin to home**. Build a Home that fits your role:
-
-- Reps: *Today's tasks*, *My pipeline*, *Latest activity*.
-- Managers: *Team pipeline*, *Slipping deals*, *SLA risks*.
-- Execs: *Bookings vs plan*, *Top accounts*, *Renewal pipeline*.
+The [quick tour](/docs/getting-started/quick-tour) lists every app.
 
 ## Tips
 
-- ✅ Use <kbd>⌘K</kbd> as your *one* universal entry point — faster than clicking.
-- ✅ Save **three personal views** per object you use daily — *My open*, *Today*, *Stale*.
-- ✅ Pin your top dashboard so it loads on every login.
+- ✅ Use <kbd>Ctrl</kbd>+<kbd>K</kbd> as your *one* entry point — faster than clicking.
 - ✅ Don't fight the filters — if you keep refiltering, save the view.

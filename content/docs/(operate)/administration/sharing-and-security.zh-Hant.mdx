@@ -145,7 +145,7 @@ crm_na_sales_team       crm_eu_sales_team       （區域分組）
 
 到達時**沒有負責人**的工單或線索會在佇列裡等待：工單在 **Support Intake**，線索在 **Lead Intake**（參見[工單路由](/zh-Hant/docs/administration/setup#12-工單路由--一個佇列加一條規則)）。這裡不涉及任何共用規則。記錄在佇列裡等待期間，平台允許該佇列的每一位**成員**檢視和編輯它。Support Intake 的成員是所有持有 `crm_service_agent` 的人，Lead Intake 的成員是所有持有 `crm_sales_rep` 的人，另外還有管理員在 **Setup → Routing & Approvals → Queue Members** 裡加入的人。
 
-1. 一張工單沒有負責人地到達，比如沒有人擔任客服專員時提交進來的網頁工單。它在 Support Intake 裡等待，所以每一位客服都能在 **未分派 — 待分診** 頁籤裡看到它。
+1. 一張工單沒有負責人地到達，比如沒有人擔任客服專員時提交進來的網頁工單。它在 Support Intake 裡等待，所以每一位客服都能在 **未分派 — 待分診** 檢視裡看到它。
 2. 某位客服打開它並點選 **Claim**（認領）。這位客服成為**負責人**，工單上的其他內容都不變。
 3. 工單現在有負責人了，不再在佇列裡等待。其他客服看不到它了，認領的人以負責人的身分、用最普通的方式持有它。
 
@@ -160,7 +160,7 @@ crm_na_sales_team       crm_eu_sales_team       （區域分組）
 | 聯絡人 | 這個客戶的聯絡人 —— Contact 是「由父層控制」，而共用過來的客戶就算作他們能看到的父記錄 |
 | 商機 | 只有自己的交易；若持有 `crm_sales_director` 或 `crm_executive`，另加金額 ≥ $100,000 的未結交易，這兩個職位的 Sales Leadership 權限設定檔還能讀取每一筆未標記為 Private 的交易 |
 | 報價 | 這個客戶的報價 —— Quote 跟隨客戶，報價的明細也隨之而來 |
-| 合約 | 這個客戶的合約 —— Contract 跟隨客戶；能不能*編輯*某一份，由 profile 上的物件級權限決定（Sales Rep 不能） |
+| 合約 | 這個客戶的合約 —— Contract 跟隨客戶；能不能*編輯*某一份，由 profile 上的物件級權限決定（Sales Rep 持有它，用於自己能編輯的客戶底下的草稿） |
 | 訂單 | 這個客戶的訂單 —— Order 跟隨客戶，訂單行跟隨訂單 |
 | 回款計劃 | 這個客戶的回款計劃 —— Payment Plan 跟隨合約，合約跟隨客戶 |
 | 發票 | 這個客戶的發票 —— Invoice 跟隨合約，合約跟隨客戶 |

@@ -384,15 +384,14 @@ describe('#694: the parent-write gate derives from the master the same way', () 
     );
   });
 
-  it('a contract is never writable by a rep — the object gate, not the derivation', async () => {
-    // sales_rep holds allowEdit: false on crm_contract, so even the contract
-    // under the account they can EDIT (acct_US, `edit` share) is refused. The
-    // object gate refuses before the parent-write gate is consulted.
-    expect(await repWrites('crm_contract', id.contract_US, { contract_value: 2 })).toBe(
-      'denied: PermissionDeniedError',
-    );
+  it('a Draft contract is writable by a rep under the account they can edit, and no other (hotcrm#3087)', async () => {
+    // sales_rep holds allowEdit on crm_contract since #3087, so the write is
+    // the derivation's to judge: the contract under the account the rep can
+    // EDIT (acct_US, `edit` share) goes through, the one under the account
+    // they cannot reach answers as absent.
+    expect(await repWrites('crm_contract', id.contract_US, { contract_value: 2 })).toBe('allowed');
     expect(await repWrites('crm_contract', id.contract_JP, { contract_value: 2 })).toBe(
-      'denied: PermissionDeniedError',
+      'denied: RECORD_NOT_FOUND',
     );
   });
 });

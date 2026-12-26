@@ -121,7 +121,7 @@ import {
   TaskDueReminderFlow, TaskUrgentAlertFlow, BillingHandoffClosedWonFlow,
   ContractRenewalFlow, ContractExpirationFlow, BillingHandoffContractActivatedFlow, ContractApprovalFlow,
   ContractChangeApprovalFlow, ContractChangeAppliedNoticeFlow,
-  ContractDraftedNoticeFlow, SalesOrderDraftContractFlow, SalesOrderDraftContractWriteFlow, SalesOrderDraftContractAccountFlow,
+  ContractActivatedNoticeFlow, ContractDraftedNoticeFlow, SalesOrderDraftContractFlow, SalesOrderDraftContractWriteFlow, SalesOrderDraftContractAccountFlow,
 } from './src/sales/flows/index.js';
 
 // Skills — likewise.
@@ -262,6 +262,8 @@ export const appFlows = [
   // A change order's approval, and the notice once one is applied (hotcrm#2809).
   ContractChangeApprovalFlow,
   ContractChangeAppliedNoticeFlow,
+  // Tells the submitter and Accounts Receivable a contract is activated (hotcrm#3088).
+  ContractActivatedNoticeFlow,
   // Tells whoever accepted a quote that it drafted this contract (#2371 row 6).
   ContractDraftedNoticeFlow,
   // Draft Contract on an order, and its elevated half (#2558).

@@ -53,7 +53,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       status_change_reason: { label: '状态变更原因', help: '管理员最近一次手工设置状态的原因。由“设置状态”写入。' },
       start_date: { label: '开始日期' },
       end_date: { label: '结束日期' },
-      contract_value: { label: '合同金额' },
+      contract_value: { label: '合同金额', help: '框架协议下订单的上限；为 0 表示不设上限。总额谈定后，通过“变更”填入。' },
       description: { label: '描述' },
       automation_key: { label: '自动化标识', help: '起草此合同的自动化。由该自动化写入，请勿编辑。' },
       crm_contact: { label: '主要联系人' },
@@ -87,7 +87,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       // The contract's form, an order contract's amount and Change (#2804).
       contract_form: {
         label: '合同形式',
-        help: '订单合同：由订单起草，金额就是订单金额。框架协议：一份协议下可挂多张订单，适合长期合作、分批交付、分期下单；合同金额为上限，手工填写，订单超出上限时照常保存并给出提示。其他：没有金额，例如保密协议。',
+        help: '订单合同：由订单起草，金额就是订单金额。框架协议：一份协议下可挂多张订单，适合长期合作、分批交付、分期下单；合同金额为上限，手工填写，订单超出上限时照常保存并给出提示；合同金额为 0 表示不设上限，总额谈定后通过“变更”填入。其他：没有金额，例如保密协议。',
         options: { order: '订单合同', framework: '框架协议', other: '其他' },
       },
       crm_sales_order: { label: '来源订单', help: '起草这份合同的订单。' },
@@ -95,7 +95,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       linked_order_amount: { label: '关联订单金额', help: '挂在这份合同下、未取消订单的含税总额。订单合同在草稿状态时跟随它。' },
       order_amount_shown: { label: '订单金额', help: '订单合同上是它的订单金额；框架协议上是已确认和已完成订单的合计，草稿和已取消的订单不计入。含税。' },
       order_amount_differs: { label: '与订单金额不一致', help: '合同金额已不等于订单金额。用“变更”并选择“按订单更新”，可取订单的当前金额。' },
-      remaining_quota: { label: '剩余额度', help: '合同金额减去订单金额（已确认和已完成的订单）。订单总额超过合同金额时为负数。' },
+      remaining_quota: { label: '剩余额度', help: '合同金额减去订单金额（已确认和已完成的订单）。订单总额超过合同金额时为负数。合同金额为 0 时为空，表示不限。' },
       change_reason: { label: '变更原因', help: '合同最近一次变更的原因。由“变更”写入。' },
       change_amendment: { label: '签署的变更协议', help: '客户为最近一次变更签署的补充协议。由“变更”写入。' },
       change_new_value: { label: '新合同金额', help: '留空则保持合同金额不变。' },
@@ -272,6 +272,10 @@ export const commerce: Record<string, ObjectTranslationData> = {
       discount: { label: '折扣（%）' },
       total_price: { label: '总计', help: '数量 × 销售单价，再减去本行折扣。保存明细行时计算。' },
       line_number: { label: '行号' },
+      order_status: { label: '订单状态' },
+    },
+    _views: {
+      all_sales_order_lines: { label: '全部订单行' },
     },
     _sections: {
       basic: { label: '订单行' },

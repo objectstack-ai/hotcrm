@@ -74,6 +74,13 @@ name: contract_approval
 - The approval page shows the contract as submitted: its attachments, amount,
   term, payment terms, account and order.
 
+**Who is told**, in the Inbox and in each reader's language: every approver
+when their level opens, and the submitter when the contract is rejected (with
+the approver's comment), by the approval's own notices. Once it is approved,
+the submitter is also asked to upload the copy signed by both sides, with a
+link to the contract. When it is activated, the submitter and everyone in
+Accounts Receivable are told. A recall tells nobody.
+
 **An administrator's one entry.** **Set Status**, for administrators only, sets
 the status by hand with a reason, for importing historical contracts and fixing
 data. The status and the reason keep their history, so every use is recorded,
@@ -86,10 +93,20 @@ with who and when. Expired and Terminated stay final.
 
 **An activated or expired contract cannot be deleted**, by anyone,
 administrators included: it is the record of what was signed, and a framework
-agreement's orders would lose their contract with it. To remove an activated
-contract, set its **Status** to **Terminated** first, then delete it; an
-expired contract stays on record. A Draft, Pending Signature or Terminated
-contract can still be deleted by an administrator. A contract deleted together with its
+agreement's orders would lose their contract with it. An expired contract
+stays on record.
+
+**A sales rep or a sales manager deletes only a Draft never submitted for
+approval.** Once a contract has been submitted, even if it was rejected or
+recalled back to Draft, it is terminated, not deleted, and the delete says
+why. An administrator can still delete a Draft, In Approval, Pending
+Signature or Terminated contract, to fix data.
+
+**What a sales rep edits.** A rep creates a framework agreement or another
+contract on an account they own and edits it while it is a Draft. In
+Approval is held by the approval; on Pending Signature the rep uploads the
+signed copy or sends it back to Draft; an Activated contract the rep only
+terminates, and a sales manager changes it. A contract deleted together with its
 account, and the system's own deletes, are not held by this rule.
 
 ## A contract's name
@@ -176,6 +193,12 @@ it, gives no warning. An order line that takes its order over saves without the
 warning; the contract's Remaining Quota shows it. The quota is the contract's
 current value: once Change gives an activated contract a new value, Remaining
 Quota counts from it.
+
+A framework agreement with a value of 0 has no ceiling, for an agreement signed
+before its total is agreed. No order under it warns, Order Amount still adds
+up its orders, and Remaining Quota stays empty: there is no total to count down
+from. Once a total is agreed, set it through Change; Remaining Quota then
+counts down from it, and orders that take the contract over warn as above.
 
 ## Changing an activated contract
 

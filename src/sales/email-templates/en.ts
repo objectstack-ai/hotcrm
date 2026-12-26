@@ -149,4 +149,18 @@ export const en: EmailTemplatePack = {
     subject: 'Contract drafted: {{contract}}',
     bodyHtml: '<p>Accepting the quote drafted contract {{contract}}. Its term and contract type are starting values: check them before you activate it.</p>',
   },
+  // Sent by `contract_approval` once the last level approves: the contract is
+  // Pending Signature (hotcrm#3088).
+  'crm.contract_signature_due': {
+    label: 'Contract Approved — Awaiting Signature',
+    subject: 'Contract approved, awaiting signature: {{contract}}',
+    bodyHtml: '<p>Contract {{contract}} was approved and is Pending Signature. Upload the copy signed by both sides in Signed Copy, and saving it activates the contract. Its terms are locked until then: to change one, move it Back to Draft and submit it again.</p>',
+  },
+  // Sent by `contract_activated_notice` when a contract enters Activated
+  // (hotcrm#3088).
+  'crm.contract_activated': {
+    label: 'Contract Activated',
+    subject: 'Contract activated: {{contract}}',
+    bodyHtml: '<p>Contract {{contract}} is now Activated. Its orders and invoicing can go ahead.</p>',
+  },
 };

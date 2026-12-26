@@ -559,12 +559,12 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         },
         result: {
           title: '合同已创建',
-          description: '已根据订单 {{ orderRecord.order_number }} 创建一份合同草稿，并关联到这张订单。合同已保存：关闭此窗口不会撤销。期限、日期和类型是占位值，由销售经理或管理员在合同上补全。',
+          description: '已根据订单 {{ orderRecord.order_number }} 创建一份合同草稿，并关联到这张订单。合同已保存：关闭此窗口不会撤销。期限、日期和类型是占位值：请补全并提交审批。',
           fields: { contractLink: { label: '打开合同' } },
         },
         result_framework: {
           title: '框架协议已创建',
-          description: '已根据订单 {{ orderRecord.order_number }} 起草一份框架协议，并把这张订单挂在它下面。合同已保存：关闭此窗口不会撤销。合同金额先取这张订单的总额。由销售经理或管理员补全期限、日期，把金额改为约定的上限，然后激活；之后同一客户的订单可以继续关联到这份合同。',
+          description: '已根据订单 {{ orderRecord.order_number }} 起草一份框架协议，并把这张订单挂在它下面。合同已保存：关闭此窗口不会撤销。合同金额先取这张订单的总额，请把它改为约定的上限。请补全并提交审批；合同激活后，同一客户之后的订单可以继续关联到这份合同。',
           fields: { contractLink: { label: '打开合同' } },
         },
       },

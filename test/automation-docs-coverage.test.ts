@@ -249,6 +249,8 @@ const ROW_LABEL: Record<string, Record<'zh-Hans' | 'zh-Hant', string>> = {
   contract_approval: { 'zh-Hans': '合同审批', 'zh-Hant': '合約審批' },
   contract_change_approval: { 'zh-Hans': '合同变更单审批', 'zh-Hant': '合約變更單審批' },
   contract_change_applied_notice: { 'zh-Hans': '合同变更已生效通知', 'zh-Hant': '合約變更已生效通知' },
+  // hotcrm#3088; 啟用 on the zh-Hant page, as its activation prose.
+  contract_activated_notice: { 'zh-Hans': '合同激活通知', 'zh-Hant': '合約啟用通知' },
   contract_expiration: { 'zh-Hans': '合同自动到期', 'zh-Hant': '合約自動到期' },
   quote_expiration: { 'zh-Hans': '报价自动过期', 'zh-Hant': '報價自動過期' },
   won_net_amount_backfill: { 'zh-Hans': '赢单金额改为已接受报价的净额', 'zh-Hant': '贏單金額改為已接受報價的淨額' },
