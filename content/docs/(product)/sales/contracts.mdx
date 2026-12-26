@@ -118,6 +118,10 @@ A **Change Order** changes an activated contract's **Contract Value**, **End Dat
 
 **A framework agreement's floor.** With [Order to Cash](/docs/order-to-cash/invoices-and-payments#unpaid-and-uninvoiced) in use, a change order may not set a framework agreement's value below what was invoiced plus what its invoice requests in flight hold, or below what was received. It is checked when the change order is made and again when the agreement is uploaded, since invoices can be registered while it waits; the refusal names the amounts.
 
+**A framework agreement's quota on the change order.** A framework agreement's change order shows the **Ordered Amount**, what the confirmed and completed orders under it add up to now, and the **Remaining Quota After Change**, the Value After Change less that. A new value below what is ordered is allowed: the change order is saved with a warning, the orders already placed stand, and the contract's Remaining Quota goes below zero once the change applies. A Value After Change of 0 means [no ceiling](#framework-contract-quota), so the remaining quota is empty and nothing warns.
+
+**The payment plan follows the change.** With [Order to Cash](/docs/order-to-cash) in use, when the change applies and the contract's own payment plan (steps on the contract, not on one of its orders) is a single step with nothing received, that step takes the new value. Otherwise the plan is left as it is and the contract's owner is told, in the inbox, to adjust it by hand: several steps, money received, a billing-run step, or a new value of 0. An order's plan follows the order's amount, not the contract's value.
+
 ## The 6 contract types
 
 | Type | Use for |

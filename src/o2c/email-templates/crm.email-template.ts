@@ -15,6 +15,8 @@ const VARIABLES: TemplateVariables = {
   'crm.invoice_reversal_approved': [{ name: 'number' }, { name: 'invoice' }, { name: 'amount', type: 'number' }],
   'crm.invoice_reversal_rejected': [{ name: 'number' }, { name: 'invoice' }, { name: 'comment' }],
   'crm.invoice_reversal_registered': [{ name: 'number' }, { name: 'invoice' }, { name: 'red_invoice' }],
+  // hotcrm#3094: a contract's value changed and its own payment plan could not follow.
+  'crm.contract_plan_adjust': [{ name: 'contract' }, { name: 'value', type: 'number' }],
 };
 
 /**

@@ -26,3 +26,5 @@ export { InvoiceRequestRedReversalFlow } from './invoice-request-red-reversal.fl
 export { InvoiceReversalApprovalFlow } from './invoice-reversal-approval.flow';
 /** The notice to the requester when the red invoice of their red reversal request is registered (hotcrm#3077). */
 export { InvoiceReversalRegisteredNoticeFlow } from './invoice-reversal-registered-notice.flow';
+/** The contract's own payment plan follows a changed contract value, or its owner is told to adjust it (hotcrm#3094). */
+export { ContractValuePlanStepFlow } from './contract-value-plan-step.flow';

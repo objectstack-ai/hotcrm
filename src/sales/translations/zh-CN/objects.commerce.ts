@@ -150,6 +150,8 @@ export const commerce: Record<string, ObjectTranslationData> = {
       new_value: { label: "新金额", help: "留空则保持合同金额不变。订单合同改为取订单金额。" },
       from_order: { label: "取订单金额", help: "仅限订单合同：把订单的当前金额作为合同金额。" },
       approval_amount: { label: "变更后金额", help: "变更生效后的合同金额：填了新金额取新金额，否则为变更前金额。审批按它决定。" },
+      ordered_amount: { label: '已下单金额', help: '框架协议：其下已确认和已完成订单的当前合计，含税。' },
+      remaining_quota_after: { label: '变更后剩余额度', help: '框架协议：变更后金额减去已下单金额。新金额低于已下单金额时为负数。变更后金额为 0 时为空，表示不限。' },
       old_end_date: { label: "变更前结束日期" },
       new_end_date: { label: "新结束日期", help: "留空则保持结束日期不变。" },
       old_payment_terms: { label: "变更前付款条款" },
@@ -169,6 +171,8 @@ export const commerce: Record<string, ObjectTranslationData> = {
     },
     _validations: {
       contract_change_status_progression: { message: "不允许这样更改状态。变更单按 审批中 → 已通过 → 已生效 推进，审批中可被驳回或撤回，已通过的可以作废；已生效、已驳回、已撤回和已作废是最终状态，如需变更请新建一张变更单。" },
+      contract_change_below_ordered: { message: '新金额低于这份框架协议的已下单金额。' },
+      contract_change_below_ordered_check: { message: '新金额低于这份框架协议的已下单金额。变更单已保存：已下的订单不受影响，变更生效后剩余额度会变为负数。' },
     },
   },
   // The order and its lines (REQ-0010, hotcrm#2555).
