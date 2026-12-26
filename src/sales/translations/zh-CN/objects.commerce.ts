@@ -21,6 +21,8 @@ import type { ObjectTranslationData } from '@objectstack/spec/system';
 export const commerce: Record<string, ObjectTranslationData> = {
   crm_contract: {
     _validations: {
+      framework_total_equals_source_order: { message: '协议总金额与关联订单金额相同。' },
+      framework_total_equals_source_order_check: { message: '协议总金额与关联订单金额相同，请确认是否为整份框架协议的约定总额。' },
       end_after_start: {
         message: '结束日期必须晚于开始日期',
       },
@@ -50,6 +52,8 @@ export const commerce: Record<string, ObjectTranslationData> = {
       },
       submitted_by: { label: '提交人' },
       approval_amount: { label: '审批金额', help: '审批据以决定的金额：订单合同取订单金额，其他合同取合同金额。提交审批时写入。' },
+      source_order_amount: { label: '来源订单金额', help: '起草这份框架协议的订单在协议提交审批时的总金额。' },
+      source_order_discount: { label: '来源订单折扣 %', help: '来源订单在协议提交审批时相对标准价的最大折扣。有订单行没有标准价时为空。' },
       status_change_reason: { label: '状态变更原因', help: '管理员最近一次手工设置状态的原因。由“设置状态”写入。' },
       start_date: { label: '开始日期' },
       end_date: { label: '结束日期' },
@@ -182,8 +186,8 @@ export const commerce: Record<string, ObjectTranslationData> = {
       // Confirm / Complete / Cancel Order (#2716).
       confirm_sales_order: {
         label: '确认订单',
-        confirmText: '确认此订单？确认后订单行和金额将被锁定：如需修改，请点击「退回草稿」。',
-        successMessage: '订单 {{ record.name }} 已确认。下一步由财务在开票系统中开票，回款计划、发票和回款显示在「回款计划」「发票」「回款」标签页上；交付完成后请点击「完成订单」。',
+        confirmText: '确认此订单？需要审批时，将改为提交审批。确认后订单行和金额将被锁定：如需修改，请点击「退回草稿」。',
+        successMessage: '订单 {{ record.name }} 已确认，或在需要审批时已进入审批中：以状态为准。确认后由财务在开票系统中开票，回款计划、发票和回款显示在「回款计划」「发票」「回款」标签页上，交付完成后请点击「完成订单」。',
       },
       complete_sales_order: {
         label: '完成订单',
@@ -213,7 +217,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       contract_same_account: { message: '关联合同必须属于本订单的所属客户。' },
       contract_same_account_check: { message: '这份合同属于另一个客户。订单只能关联其所属客户的合同：请选择该客户的合同，或清空关联合同。' },
       framework_quota_exceeded: { message: '这张订单使框架协议超出合同金额。' },
-      framework_quota_exceeded_check: { message: '算上这张订单，框架协议下的订单总额超过合同金额。订单已保存。剩余额度只计入已确认和已完成的订单：这张订单确认后，剩余额度会变为负数；如果它已确认，剩余额度已经是负数。' },
+      framework_quota_exceeded_check: { message: '算上这张订单，框架协议下的订单总额超过合同金额。订单已保存；点击「确认订单」时将提交审批。剩余额度只计入已确认和已完成的订单：这张订单确认后，剩余额度会变为负数；如果它已确认，剩余额度已经是负数。' },
       contract_term_order_date: { message: '这张订单的下单日期不在合同期限内。' },
       contract_term_order_date_check: { message: '下单日期不在合同的开始日期到结束日期之间。订单已保存：请核对日期，或确认关联的合同是否正确。' },
     },
@@ -245,6 +249,8 @@ export const commerce: Record<string, ObjectTranslationData> = {
       status: { label: '状态', options: { draft: '草稿', in_approval: '审批中', confirmed: '已确认', completed: '已完成', cancelled: '已取消' } },
       submitted_by: { label: '提交人' },
       approved_amount: { label: '已批准金额', help: '这张订单最近一次审批批准的总金额。退回草稿后，只要总金额不高于它，订单无需审批即可再次确认。' },
+      approval_reason: { label: '审批原因', help: '这张订单需要审批的原因。提交审批时写入。', options: { no_contract: '没有合同', discount_over: '折扣超过 30%', discount_unknown: '没有标准价，无法判断折扣', large_amount: '超过 50 万', over_quota: '超出框架协议额度', no_ceiling: '框架协议未约定总额' } },
+      approval_amount: { label: '审批金额', help: '审批据以决定的金额：订单总金额；超出框架协议额度时，为协议下的订单连同这张订单的累计金额。提交审批时写入。' },
       fulfillment_status: { label: '发货状态', options: { not_shipped: '未发货', partially_shipped: '部分发货', shipped: '已发货' } },
     },
     _views: {

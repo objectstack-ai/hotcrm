@@ -357,6 +357,8 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           delete_in_approval: {
             message: '注文 {{order}} は承認中のため、削除できません。先に承認申請を取り下げてください。',
           },
+          contract_in_approval: { message: '注文 {{order}} の契約は承認中のため、注文の明細は追加・変更・削除できません。契約の承認を待つか、承認申請を取り下げてください。' },
+          amount_contract_in_approval: { message: '注文 {{order}} の契約は承認中のため、注文の金額は変更できません。契約の承認を待つか、承認申請を取り下げてください。' },
         },
       },
       VALIDATION_FAILED: {
@@ -405,9 +407,17 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
         reasons: {
           insert: { message: '新しい注文は下書きから始まります。準備ができたら確定してください。' },
           in_approval: { message: '注文 {{order}} は承認中です。承認によって確定されるか、下書きに戻されます。今すぐ変更するには承認申請を取り下げてください。' },
-          contract: { message: '注文 {{order}} は契約に紐づいているため、承認申請は不要です。「注文を確定」をクリックしてください。' },
+          contract: { message: '注文 {{order}} は契約に紐づいており、注文単独の承認は不要です。「注文を確定」をクリックしてください。' },
+          contract_pending: { message: '注文 {{order}} の注文契約はまだ承認されていません。契約が承認されてから注文を確定してください。' },
+          contract_amount: { message: '注文 {{order}} の合計金額が契約金額と一致しません。契約を下書きに戻すと注文金額が反映されるので、再度承認を申請してから注文を確定してください。' },
+          contract_change: { message: '注文 {{order}} の合計金額が有効な契約の金額と一致しません。この金額で契約変更を申請してください。変更が承認されると注文を確定できます。' },
+          contract_closed: { message: '注文 {{order}} の注文契約は期限切れまたは解約済みのため、確定できません。' },
+          agreement_pending: { message: '注文 {{order}} は、この注文から起草した枠契約と一緒に審査されますが、その契約はまだ承認されていません。契約が承認されてから注文を確定してください。' },
         },
       },
+    },
+    texts: {
+      submitted: { message: '注文 {{order}} は承認が必要なため、確定ではなく承認申請されました。理由は承認理由に記載されています。承認されると確定します。' },
     },
   },
 };

@@ -55,6 +55,7 @@ export const DraftContractAction: Action = {
  * |-----------------|--------------------|-----------|
  * | Confirm Order   | Draft              | Confirmed |
  * | Confirm Order   | Draft, no contract | In Approval (hotcrm#3090) |
+ * | Confirm Order   | Draft, a contract  | Confirmed, or In Approval when it needs it (hotcrm#3091) |
  * | Complete Order  | Confirmed          | Completed |
  * | Cancel Order    | Draft, Confirmed   | Cancelled |
  * | Back to Draft   | Confirmed          | Draft     |
@@ -116,10 +117,15 @@ export const DraftContractAction: Action = {
  * with no contract is confirmed through its approval
  * (`../flows/sales-order-approval.flow.ts`), so on it Confirm Order is
  * `submit_sales_order_approval`, which moves it to In Approval; the approval
- * confirms it. An order under a contract, and one whose Total Price is not
- * higher than the amount its last approval approved, is confirmed directly
- * by `confirm_sales_order`. `sales_order_approval_status` judges the same
- * line for every door, so the API cannot confirm such an order either.
+ * confirms it. One whose Total Price is not higher than the amount its last
+ * approval approved, and an order under a contract, is `confirm_sales_order`.
+ * Under a contract, whether the click confirms the order, is refused, or
+ * submits it for approval depends on the contract and the order's lines
+ * (hotcrm#3091), which a button's predicate cannot read, so the server
+ * decides on the click (`sales_order_approval_status`) and its notice says
+ * when it submitted the order. A record header pins three buttons at most,
+ * so there is no third Confirm Order for that case. The hook judges every
+ * door, so the API cannot skip an approval either.
  */
 const NO_CONTRACT = '(!has(record.crm_contract) || record.crm_contract == null || record.crm_contract == "")';
 const COVERED = `(has(record.approved_amount) && record.approved_amount != null
@@ -138,8 +144,11 @@ export const ConfirmSalesOrderAction: Action = {
   variant: 'primary',
   // Built from parts, so spelled as the expression object `P` compiles to.
   visible: { dialect: 'cel', source: `${DRAFT} && (!${NO_CONTRACT} || ${COVERED}) && ${EDITOR}` },
-  confirmText: 'Confirm this order? Its lines and its amount are then locked: to change them, click Back to Draft.',
-  successMessage: 'Order {{ record.name }} confirmed. Next, finance invoices it in your billing system, and its plan, invoices and payments show on the Payment Plans, Invoices and Payments tabs; click Complete Order once it is delivered.',
+  confirmText: 'Confirm this order? When it needs approval, it is submitted for approval instead. Its lines and its amount are then locked: to change them, click Back to Draft.',
+  // The title holds for both outcomes on an order under a contract
+  // (hotcrm#3091); the server's notice under it says when the order was
+  // submitted for approval instead, and why.
+  successMessage: 'Order {{ record.name }} is Confirmed, or In Approval when it needs approval first: its Status shows which. Once confirmed, finance invoices it in your billing system, its plan, invoices and payments show on the Payment Plans, Invoices and Payments tabs, and you click Complete Order once it is delivered.',
   refreshAfter: true,
 };
 

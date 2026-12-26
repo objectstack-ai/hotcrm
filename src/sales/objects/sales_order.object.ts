@@ -116,7 +116,9 @@ export const SalesOrder = ObjectSchema.create({
   // leads the highlight strip and is searchable.
   nameField: 'name',
   searchableFields: ['name', 'order_number', 'customer_po_number'],
-  highlightFields: ['order_number', 'crm_account', 'status', 'total_price', 'order_date', 'fulfillment_status'],
+  // Approval Reason (hotcrm#3091) sits after the status, so an approver
+  // reads why the order is waiting; it is empty on an order never submitted.
+  highlightFields: ['order_number', 'crm_account', 'status', 'approval_reason', 'total_price', 'order_date', 'fulfillment_status'],
 
   fieldGroups: [
     { key: 'basic',    label: 'Order Information', icon: 'info' },
@@ -238,6 +240,38 @@ export const SalesOrder = ObjectSchema.create({
       group: 'pricing',
       readonly: true,
       description: 'The Total Price the order\'s last approval approved. Back in Draft, the order is confirmed again without approval while its Total Price is not higher.',
+    }),
+
+    // Why the order went to approval (hotcrm#3091), stamped on the save that
+    // submits it, so the approver reads it on the order. One or more: an
+    // order under a framework agreement can be both deeply discounted and
+    // over 500,000. `discount_unknown` is the card's 「没有标准价，无法判断折扣」.
+    approval_reason: Field.select({
+      label: 'Approval Reason',
+      group: 'basic',
+      multiple: true,
+      readonly: true,
+      options: [
+        { label: 'No contract', value: 'no_contract' },
+        { label: 'Discount over 30%', value: 'discount_over' },
+        { label: 'No standard price, the discount cannot be judged', value: 'discount_unknown' },
+        { label: 'Over 500,000', value: 'large_amount' },
+        { label: 'Over the framework agreement\'s quota', value: 'over_quota' },
+        { label: 'Framework agreement with no agreed total', value: 'no_ceiling' },
+      ],
+      description: 'Why the order needs approval. Written when it is submitted.',
+    }),
+
+    // The amount the order's approval decides on (hotcrm#3091), stamped on
+    // the save that submits it: the Total Price, or, for an order that takes
+    // its framework agreement over its quota, what the agreement's orders
+    // total with this one. Over 500,000 adds the Sales Director
+    // (`sales_order_approval`).
+    approval_amount: Field.currency({
+      label: 'Approval Amount',
+      group: 'pricing',
+      readonly: true,
+      description: 'The amount the approval decides on: the Total Price, or, over a framework agreement\'s quota, the agreement\'s orders in total with this one. Written when the order is submitted.',
     }),
 
     order_date: Field.date({
@@ -455,6 +489,11 @@ export const SalesOrder = ObjectSchema.create({
       // no person waiting on its answer, so that warning is not shown; the
       // contract's Remaining Quota below zero is the sign that stays.
       //
+      // Since hotcrm#3091 the warning is the heads-up and the approval is the
+      // consequence: Confirm Order on such an order submits it for approval
+      // (`sales_order_approval_status`), two levels by the cumulative amount.
+      // #2807's paused block switch is no longer built separately.
+      //
       // The ruling's second half, an administrator's switch to BLOCK, is not
       // here: on 18.6.0 an installation cannot switch a packaged validation
       // rule on or off (a managed object is sealed, ADR-0131 D6), and an
@@ -475,7 +514,7 @@ export const SalesOrder = ObjectSchema.create({
         fields: ['crm_contract', 'total_price'],
         severity: 'warning',
         message:
-          "Counting this order, the orders under the framework agreement total more than its Contract Value. The order is saved. Remaining Quota counts confirmed and completed orders only: it goes below zero when this order is confirmed, or already has if it is.",
+          "Counting this order, the orders under the framework agreement total more than its Contract Value. The order is saved; Confirm Order then submits it for approval. Remaining Quota counts confirmed and completed orders only: it goes below zero when this order is confirmed, or already has if it is.",
         condition: QUOTA_EXCEEDED,
       },
     },

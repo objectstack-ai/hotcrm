@@ -63,11 +63,13 @@ export const Contract = ObjectSchema.create({
   // which shows the strip's first field under each candidate's name and as
   // the column after it (measured on 18.6.0; the quote does the same).
   //
-  // `approval_amount` is the strip's one number, so it is the figure the
+  // `approval_amount` is the strip's first number, so it is the figure the
   // Approval Center shows beside each contract approval (the first numeric
   // entry wins, objectstack#36698; hotcrm#3044 measured what a wrong first
-  // number does): the amount the approval routes on.
-  highlightFields: ['contract_number', 'crm_account', 'status', 'approval_amount', 'start_date', 'end_date', 'version'],
+  // number does): the amount the approval routes on. The source order's
+  // amount and discount follow it (hotcrm#3091), for a framework agreement
+  // drafted from an order, and are empty on every other contract.
+  highlightFields: ['contract_number', 'crm_account', 'status', 'approval_amount', 'source_order_amount', 'source_order_discount', 'start_date', 'end_date', 'version'],
 
   fieldGroups: [
     { key: 'basic',     label: 'Contract Information', icon: 'info' },
@@ -284,6 +286,29 @@ export const Contract = ObjectSchema.create({
       group: 'status',
       readonly: true,
       description: 'The amount the approval decides on: the order amount for an order contract, the contract value otherwise. Written when the contract is submitted.',
+    }),
+
+    // A framework agreement drafted from an order (hotcrm#3091) is approved
+    // together with that order: the order needs no approval of its own, so
+    // the approver reads its Total Price and its deepest discount here,
+    // stamped on the save that submits the agreement
+    // (`contract_approval_status`). The discount is each line's deal price
+    // (its own and the order's Discount %) against the product's standard
+    // price; empty when a line has none. The order confirms on the
+    // approved agreement while both still hold (`sales_order_approval_status`).
+    source_order_amount: Field.currency({
+      label: 'Source Order Amount',
+      group: 'status',
+      readonly: true,
+      description: 'The Total Price of the order this framework agreement was drafted from, when the agreement was submitted.',
+    }),
+    source_order_discount: Field.percent({
+      label: 'Source Order Discount %',
+      group: 'status',
+      scale: 2,
+      max: 100,
+      readonly: true,
+      description: 'The deepest discount on the source order against the standard price, when the agreement was submitted. Empty when a line has no standard price.',
     }),
 
     // Why an administrator set the status by hand (hotcrm#3086): Set Status
@@ -798,6 +823,32 @@ export const Contract = ObjectSchema.create({
   // AGENTS.md "Validation predicates must be TOTAL" and
   // test/object-validation-predicates.test.ts, which fails the build otherwise.
   validations: [
+    {
+      // A framework agreement drafted from an order starts at that order's
+      // Total Price (Draft Contract), which is rarely the whole agreement's
+      // agreed total (hotcrm#3091). Submitting it with the two still equal
+      // WARNS and goes through: a reminder, not a block. `conditional`
+      // because the check reads the source order through the reference, and
+      // a read through an empty reference cannot be evaluated.
+      name: 'framework_total_equals_source_order',
+      type: 'conditional',
+      severity: 'warning',
+      message: "The agreement total equals the linked order's amount.",
+      when: P`has(record.crm_sales_order) && record.crm_sales_order != null`,
+      then: {
+        name: 'framework_total_equals_source_order_check',
+        type: 'cross_field',
+        fields: ['contract_value', 'crm_sales_order'],
+        severity: 'warning',
+        message: "The agreement total equals the linked order's amount. Confirm it is the total agreed for the whole framework agreement.",
+        condition: P`has(record.contract_form) && record.contract_form == "framework"
+          && has(record.status) && record.status == "in_approval"
+          && (previous == null || !has(previous.status) || previous.status != "in_approval")
+          && has(record.contract_value) && record.contract_value != null
+          && has(record.crm_sales_order.total_price) && record.crm_sales_order.total_price != null
+          && double(record.contract_value) == double(record.crm_sales_order.total_price)`,
+      },
+    },
     {
       name: 'end_after_start',
       type: 'script',

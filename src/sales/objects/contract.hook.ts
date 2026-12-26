@@ -532,6 +532,41 @@ const contractApprovalStatus: Hook = {
       const value = 'contract_value' in input ? input.contract_value : prev.contract_value;
       const linked = prev.linked_order_amount;
       input.approval_amount = form === 'order' && !blank(linked) ? Number(linked) : (blank(value) ? 0 : Number(value));
+
+      // A framework agreement drafted from an order is approved with it
+      // (hotcrm#3091): the approver reads the order's Total Price and its
+      // deepest discount against the standard price, as
+      // `sales_order_approval_status` judges it — the deal price takes the
+      // line's and the order's Discount %, and a line without a list price,
+      // or no line at all, leaves it empty. The order confirms on the
+      // approved agreement while both still hold.
+      const sourceId = 'crm_sales_order' in input ? input.crm_sales_order : prev.crm_sales_order;
+      const api = ctx.api as HookApi | undefined;
+      if (form === 'framework' && !blank(sourceId) && api) {
+        const order = await api.object('crm_sales_order').findOne({
+          where: { id: String(sourceId) }, fields: ['id', 'total_price', 'discount'],
+        });
+        if (order) {
+          const lines = (await api.object('crm_sales_order_line').find({
+            where: { crm_sales_order: String(order.id) }, fields: ['list_price', 'unit_price', 'discount'], top: 5000,
+          })) ?? [];
+          const num = (v: unknown): number => (blank(v) || Number.isNaN(Number(v)) ? 0 : Number(v));
+          let unknown = lines.length === 0;
+          let deepest = 0;
+          for (const line of lines) {
+            const list = num(line.list_price);
+            if (list <= 0) {
+              unknown = true;
+              continue;
+            }
+            const deal = num(line.unit_price) * (1 - num(line.discount) / 100) * (1 - num(order.discount) / 100);
+            const off = Math.round((1 - deal / list) * 10000) / 100;
+            if (off > deepest) deepest = off;
+          }
+          input.source_order_amount = num(order.total_price);
+          input.source_order_discount = unknown ? null : deepest;
+        }
+      }
     }
 
     // ── The signed copy, uploaded on a Pending Signature contract, activates it.

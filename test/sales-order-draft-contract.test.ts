@@ -216,7 +216,8 @@ describe('asks for the form first, in the one dialog, and says what was drafted 
     const text = String(run.screen?.description);
     expect(text).toContain(`order ${order.order_number}.`);
     expect(text).toContain('its value is the order total');
-    expect(text).toContain("its value starts at this order's total and is the cap");
+    // The reminder of hotcrm#3091: the drafted total is this order's, not the agreement's.
+    expect(text).toContain("The agreement total defaults to this order's amount; enter the total agreed for the whole framework agreement.");
     expect(await verify.rows('crm_contract', { crm_opportunity: opportunity })).toHaveLength(0);
     expect((await verify.rows('crm_sales_order', { id: order.id }))[0]!.crm_contract ?? null).toBeNull();
   }, 60_000);

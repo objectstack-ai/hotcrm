@@ -357,6 +357,8 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           delete_in_approval: {
             message: 'El pedido {{order}} está En aprobación, así que no se puede eliminar. Retire primero su aprobación.',
           },
+          contract_in_approval: { message: 'El contrato del pedido {{order}} está En aprobación, así que las líneas del pedido ya no se pueden añadir, cambiar ni eliminar. Espere la aprobación del contrato o retírela.' },
+          amount_contract_in_approval: { message: 'El contrato del pedido {{order}} está En aprobación, así que el importe del pedido ya no se puede cambiar. Espere la aprobación del contrato o retírela.' },
         },
       },
       VALIDATION_FAILED: {
@@ -405,9 +407,17 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
         reasons: {
           insert: { message: 'Un pedido nuevo empieza como Borrador. Confírmelo cuando esté listo.' },
           in_approval: { message: 'El pedido {{order}} está En aprobación: su aprobación lo confirma o lo devuelve a Borrador. Para cambiarlo ahora, retire su aprobación.' },
-          contract: { message: 'El pedido {{order}} está bajo un contrato, así que no se envía a aprobación: pulse «Confirmar pedido».' },
+          contract: { message: 'El pedido {{order}} está bajo un contrato y no necesita aprobación propia: pulse «Confirmar pedido».' },
+          contract_pending: { message: 'El pedido {{order}} está bajo un contrato de pedido que aún no está aprobado. Espere la aprobación del contrato y luego confirme el pedido.' },
+          contract_amount: { message: 'El precio total del pedido {{order}} difiere del valor de su contrato. Devuelva el contrato a Borrador, donde toma el importe del pedido, y vuelva a enviarlo a aprobación; luego confirme el pedido.' },
+          contract_change: { message: 'El precio total del pedido {{order}} difiere del valor de su contrato activado. Envíe un cambio del contrato por este importe; el pedido se puede confirmar cuando se apruebe el cambio.' },
+          contract_closed: { message: 'El pedido {{order}} está bajo un contrato de pedido Vencido o Terminado, así que no se puede confirmar.' },
+          agreement_pending: { message: 'El pedido {{order}} se revisa con el acuerdo marco redactado a partir de él, que aún no está aprobado. Espere la aprobación del acuerdo y luego confirme el pedido.' },
         },
       },
+    },
+    texts: {
+      submitted: { message: 'El pedido {{order}} necesita aprobación, así que se envió a aprobación en lugar de confirmarse. Su Motivo de aprobación indica por qué; una vez aprobado, queda confirmado.' },
     },
   },
 };

@@ -254,7 +254,11 @@ describe('every refusal names a code the platform will echo (#1075)', () => {
     // `contract_change_effect`: below invoiced, below received); 165 until
     // hotcrm#3090 added order approval's four (`sales_order_approval_status`:
     // a person's new order not a Draft, a move out of In Approval, a submission
-    // of an order under a contract, a confirm that needs approval).
+    // of an order under a contract, a confirm that needs approval). hotcrm#3091
+    // kept it at 169: it folded that hook's four calls into two (the insert
+    // refusal keeps its own; every other reason rides one `forbid` helper's
+    // call) and added the order-contract lock's two to `sales_order_workflow`
+    // (lines and amount while the order's contract is In Approval).
     // The number is hand-maintained on purpose: a new refusal has to be a
     // deliberate edit here, so a guard that quietly stopped being swept cannot
     // hide behind a count that follows it.

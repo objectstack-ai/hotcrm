@@ -35,7 +35,10 @@ type FlowEdge = Flow['edges'][number];
  * approved level 1 holds that position: the same person never approves twice
  * in a row. Who approved is read from the approval's own trail
  * (`sys_approval_action`, the request's `approve` row), which is how the
- * platform names a request's decider.
+ * platform names a request's decider. Skipped too for an order contract
+ * drafted from an order that was approved first (hotcrm#3091), while the
+ * contract's Approval Amount is not higher than the order's Approved Amount:
+ * a sales manager alone approves it (`get_source_order`).
  *
  * ## Nobody approves their own contract; an empty position goes to an administrator
  *
@@ -105,8 +108,21 @@ const DIRECTOR_DUE = `has(vars.contractRecord) && vars.contractRecord != null
 /** Whoever approved level 1 holds the Sales Director position. */
 const LEVEL1_IS_DIRECTOR = 'has(vars.level1DirectorSeat) && vars.level1DirectorSeat != null';
 
-/** Level 2 runs: due, and level 1 was not approved by a director. */
-export const CONTRACT_NEEDS_DIRECTOR = `(${DIRECTOR_DUE}) && !(${LEVEL1_IS_DIRECTOR})`;
+/**
+ * An order contract added after its order was approved (hotcrm#3091): the
+ * contract is still approved, but by a sales manager alone while its Approval
+ * Amount is not higher than the amount the order's own approval approved
+ * (`approved_amount`, `./sales-order-approval.flow.ts`).
+ */
+const ORDER_APPROVED_COVERS = `has(vars.contractRecord) && vars.contractRecord != null
+  && has(vars.contractRecord.contract_form) && vars.contractRecord.contract_form == "order"
+  && has(vars.sourceOrder) && vars.sourceOrder != null
+  && has(vars.sourceOrder.approved_amount) && vars.sourceOrder.approved_amount != null
+  && has(vars.contractRecord.approval_amount) && vars.contractRecord.approval_amount != null
+  && vars.contractRecord.approval_amount <= vars.sourceOrder.approved_amount`;
+
+/** Level 2 runs: due, level 1 was not approved by a director, and no approved order covers it. */
+export const CONTRACT_NEEDS_DIRECTOR = `(${DIRECTOR_DUE}) && !(${LEVEL1_IS_DIRECTOR}) && !(${ORDER_APPROVED_COVERS})`;
 
 /** The request the level-1 approval opened, whichever of its two nodes ran. */
 const LEVEL1_REQUEST = cel`has(vars.manager_review) && has(vars.manager_review.requestId) ? vars.manager_review.requestId
@@ -211,6 +227,19 @@ export const ContractApprovalFlow: Flow = {
         outputVariable: 'level1DirectorSeat',
       },
     },
+    {
+      // The order an order contract was drafted from, for its Approved
+      // Amount (hotcrm#3091, `ORDER_APPROVED_COVERS`). No source order binds null.
+      id: 'get_source_order',
+      type: 'get_record',
+      label: 'Get the Source Order',
+      config: {
+        objectName: 'crm_sales_order',
+        filter: { id: cel`has(vars.contractRecord) && vars.contractRecord != null && has(vars.contractRecord.crm_sales_order) && vars.contractRecord.crm_sales_order != null ? vars.contractRecord.crm_sales_order : ""` },
+        fields: ['id', 'approved_amount'],
+        outputVariable: 'sourceOrder',
+      },
+    },
     { id: 'check_director', type: 'decision', label: 'Sales Director Approval Needed?' },
     {
       id: 'director_review',
@@ -257,7 +286,8 @@ export const ContractApprovalFlow: Flow = {
     { id: 'e_direct_manager_approve', source: 'direct_manager_review', target: 'get_level1_decision', type: 'default', label: 'approve' },
     rejectEdge('direct_manager_review'),
     { id: 'e_level1_decision', source: 'get_level1_decision', target: 'get_level1_director_seat', type: 'default' },
-    { id: 'e_level1_seat', source: 'get_level1_director_seat', target: 'check_director', type: 'default' },
+    { id: 'e_level1_seat', source: 'get_level1_director_seat', target: 'get_source_order', type: 'default' },
+    { id: 'e_source_order', source: 'get_source_order', target: 'check_director', type: 'default' },
     { id: 'e_director_due', source: 'check_director', target: 'director_review', type: 'conditional',
       label: 'Over the line, or no ceiling', condition: expression(CONTRACT_NEEDS_DIRECTOR, 'cel') },
     { id: 'e_director_not_due', source: 'check_director', target: 'mark_pending_signature', type: 'conditional',

@@ -8,9 +8,12 @@ type FlowEdge = Flow['edges'][number];
 
 /**
  * Order approval (hotcrm#3090, Contracts 9 of #3084; the contract-approval
- * plan the maintainer agreed on 2026-12-24). An order with no contract is
- * confirmed through this approval: Confirm Order submits it (Draft → In
- * Approval, `sales_order_approval_status` in `../objects/sales_order.hook.ts`),
+ * plan the maintainer agreed on 2026-12-24). An order with no contract, and
+ * one under a framework agreement that needs it (hotcrm#3091: over its quota,
+ * an agreement total of 0, a discount over 30% or not judgeable, or over
+ * 500,000), is confirmed through this approval: Confirm Order submits it
+ * (Draft → In Approval, `sales_order_approval_status` in
+ * `../objects/sales_order.hook.ts`, which decides which orders),
  * and this flow decides it in up to two levels, the contract approval's
  * (`./contract-approval.flow.ts`), step for step.
  *
@@ -26,9 +29,11 @@ type FlowEdge = Flow['edges'][number];
  *
  * ## Level 2 — a sales director
  *
- * Added when the order's Total Price is over CONTRACT_DIRECTOR_APPROVAL_AMOUNT
+ * Added when the order's Approval Amount is over CONTRACT_DIRECTOR_APPROVAL_AMOUNT
  * (500,000; exactly that amount stays at level 1): the same line as the
- * contract's, one constant. Skipped when the person who approved level 1
+ * contract's, one constant. The Approval Amount is the Total Price, except
+ * for an order over its framework agreement's quota, where it is what the
+ * agreement's orders total with this one (hotcrm#3091). Skipped when the person who approved level 1
  * holds the Sales Director position: the same person never approves twice in
  * a row. Who approved is read from the approval's own trail
  * (`sys_approval_action`).
@@ -79,10 +84,15 @@ export const ORDER_SUBMITTED_NOW = P`has(record.status) && record.status == "in_
 /** The submitter holds the Sales Manager position: their own manager decides level 1. */
 const SUBMITTER_IS_MANAGER = 'has(vars.submitterSeat) && vars.submitterSeat != null';
 
-/** Level 2 is due: the order as submitted is over the line. */
+/**
+ * Level 2 is due: the order's Approval Amount, stamped when it was submitted
+ * (`sales_order_approval_status`), is over the line — its Total Price, or,
+ * over a framework agreement's quota, the agreement's orders with this one
+ * (hotcrm#3091).
+ */
 const DIRECTOR_DUE = `has(vars.orderRecord) && vars.orderRecord != null
-  && has(vars.orderRecord.total_price) && vars.orderRecord.total_price != null
-  && vars.orderRecord.total_price > ${CONTRACT_DIRECTOR_APPROVAL_AMOUNT}`;
+  && has(vars.orderRecord.approval_amount) && vars.orderRecord.approval_amount != null
+  && vars.orderRecord.approval_amount > ${CONTRACT_DIRECTOR_APPROVAL_AMOUNT}`;
 
 /** Whoever approved level 1 holds the Sales Director position. */
 const LEVEL1_IS_DIRECTOR = 'has(vars.level1DirectorSeat) && vars.level1DirectorSeat != null';
@@ -119,7 +129,7 @@ export const SalesOrderApprovalFlow: Flow = {
   name: 'sales_order_approval',
   label: 'Order Approval',
   // No amount here (#2706): the amount lives in the branch condition.
-  description: 'When an order with no contract is confirmed: a sales manager approves it (a sales manager\'s own manager, when a sales manager submits), and a sales director also approves the largest orders. Approved, the order is confirmed; rejected or recalled, it goes back to Draft.',
+  description: 'When an order that needs approval is confirmed (no contract, or under a framework agreement over its quota, at a deep discount or a large amount): a sales manager approves it (a sales manager\'s own manager, when a sales manager submits), and a sales director also approves the largest orders. Approved, the order is confirmed; rejected or recalled, it goes back to Draft.',
   type: 'record_change',
   status: 'active',
   // Elevated for the reasons `contract_approval` gives: the gate must engage

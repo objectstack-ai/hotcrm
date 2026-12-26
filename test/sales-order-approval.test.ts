@@ -311,7 +311,7 @@ describe('no way around the approval (#3090)', () => {
     expect(await statusOf(o.id)).toBe('draft');
   });
 
-  it('an order under a framework agreement is confirmed directly, as before (its own route is #3091)', async () => {
+  it('an order under a framework agreement is judged by its own rules (#3091): with only an amount, Confirm submits it', async () => {
     const o = await draft(50_000);
     const [contact] = await verify.seed('crm_contact', [{ first_name: 'Fay', last_name: `Frame ${++k}`, crm_account: o.account.id }]);
     const [framework] = await verify.seed('crm_contract', [{
@@ -321,11 +321,12 @@ describe('no way around the approval (#3090)', () => {
     }]);
     await activateContract(verify, String(framework!.id), rep.id);
     await systemUpdate(verify, 'crm_sales_order', { id: o.id, crm_contract: framework!.id });
+    // No line, so no standard price to judge the discount by: a sales
+    // manager approves it (`test/sales-order-contract-approval.test.ts`).
     const res = await confirm(rep, o.id);
     expect(res.status, JSON.stringify(res.body)).toBe(200);
-    expect(await statusOf(o.id)).toBe('confirmed');
-    const submitted = await send(rep, 'PATCH', `data/crm_sales_order/${o.id}`, { status: 'in_approval' });
-    expect(submitted.status).toBeGreaterThanOrEqual(400);
+    expect(await statusOf(o.id)).toBe('in_approval');
+    expect((await row(o.id)).approval_reason).toEqual(['discount_unknown']);
   });
 });
 
