@@ -3,6 +3,8 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { hotcrmStack, signUpPerson, type Person } from './helpers/verify-stack';
+import { O2cApp } from '../src/o2c/apps/o2c.app';
+import * as PermissionSets from '../src/sales/profiles';
 
 /**
  * Invoicing 2 (hotcrm#3052, part of #3050), on the booted app:
@@ -253,18 +255,12 @@ describe('an account\'s billing info (#3052)', () => {
     expect(Boolean((await row('crm_billing_info', born)).is_default)).toBe(false);
   });
 
-  it('only finance ticks Verified: a rep\'s tick does not land, finance\'s and the controller\'s do', async () => {
-    const account = await accountOf(rep);
-    const id = await billing(rep, account);
-    const byRep = await send(rep, 'PATCH', `crm_billing_info/${id}`, { verified: true });
-    expect(byRep.status, JSON.stringify(byRep.body)).not.toBe(200);
-    expect(Boolean((await row('crm_billing_info', id)).verified)).toBe(false);
-    const byFinance = await send(finance, 'PATCH', `crm_billing_info/${id}`, { verified: true });
-    expect(byFinance.status, JSON.stringify(byFinance.body)).toBe(200);
-    expect((await row('crm_billing_info', id)).verified).toBe(true);
-    const byController = await send(controller, 'PATCH', `crm_billing_info/${id}`, { verified: false });
-    expect(byController.status, JSON.stringify(byController.body)).toBe(200);
-    expect(Boolean((await row('crm_billing_info', id)).verified)).toBe(false);
+  it('Verified is gone (#3144): not on the billing info, its pages or menus; finance confirms the details by approving the request', () => {
+    const object = verify.metadata.items<Rec>('object').find((o) => o.name === 'crm_billing_info')!;
+    expect(Object.keys(object.fields as Rec)).not.toContain('verified');
+    expect(JSON.stringify(verify.metadata.items('view'))).not.toContain('billing_info_to_verify');
+    expect(JSON.stringify(O2cApp.navigation)).not.toContain('billing_info_to_verify');
+    expect(JSON.stringify(Object.values(PermissionSets))).not.toContain('crm_billing_info.verified');
   });
 
   it('a rep cannot reach another rep\'s account\'s billing info', async () => {

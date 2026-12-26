@@ -8,11 +8,12 @@ import { INVOICE_KIND } from './helpers/invoice-kind';
 /**
  * Invoicing 7 (hotcrm#3057, part of #3050), on the booted app.
  *
- * **Approval** (`invoice_request_approval`): the requester's manager, that
- * manager's manager, then Accounts Receivable (the maintainer 2026-12-22,
- * by reporting line 2026-12-23 option A). A level with no manager, or whose
- * manager is the requester, is skipped; with neither, finance decides alone.
- * A rejection writes Rejected, the requester's recall Withdrawn.
+ * **Approval** (`invoice_request_approval`): two levels since hotcrm#3144 —
+ * the requester's direct manager, then Accounts Receivable. With no manager,
+ * or a manager who is the requester, Accounts Receivable decides alone. A
+ * request from before the upgrade, stamped with its senior manager, finishes
+ * the three levels it was submitted into. A rejection writes Rejected, the
+ * requester's recall Withdrawn.
  *
  * **Register Invoice** (`register_invoice`): finance records the issued
  * invoice against a request To Invoice or Partly Invoiced; its lines per tax
@@ -124,27 +125,28 @@ const decide = async (who: Person | string, id: string, action: 'approve' | 'rej
 };
 const statusOf = async (id: string): Promise<string> => String((await row('crm_invoice_request', id)).status);
 
-describe('three levels by reporting line — invoice_request_approval (#3057)', () => {
-  it('manager, senior manager, then Accounts Receivable; Approver names who decides now', async () => {
+describe('two levels: the direct manager, then Accounts Receivable — invoice_request_approval (#3144)', () => {
+  it('the manager, then straight to Accounts Receivable, then To Invoice; Approver names who decides now', async () => {
     const senior = await person('Senior Manager', { positions: ['crm_sales_manager'], permissionSets: ['sales_manager'] });
     const manager = await person('Sales Manager', { positions: ['crm_sales_manager'], permissionSets: ['sales_manager'] });
-    const rep = await person('Three Level Rep');
+    const rep = await person('Two Level Rep');
     await reportsTo(rep, manager);
+    // The manager's own manager no longer decides (#3144).
     await reportsTo(manager, senior);
     const { order } = await deal(rep, 10_000);
     const id = await submitted(rep, order.id, [[1_000, 13]]);
 
-    expect((await step(id)).slate, 'level 1: the requester\'s manager').toEqual([manager.id]);
-    expect(await row('crm_invoice_request', id)).toMatchObject({ status: 'in_approval', approver: manager.id, senior_approver: senior.id });
+    expect((await step(id)).slate, 'level 1: the requester\'s direct manager').toEqual([manager.id]);
+    const stored = await row('crm_invoice_request', id);
+    expect(stored).toMatchObject({ status: 'in_approval', approver: manager.id });
+    expect(stored.senior_approver ?? null, 'no second manager is stamped').toBeNull();
     // Locked: the requester cannot change the status under the approval.
     expect((await send(rep, 'PATCH', `data/crm_invoice_request/${id}`, { status: 'withdrawn' })).status).toBe(409);
 
     await decide(manager, id, 'approve');
-    expect((await step(id)).slate, 'level 2: the manager\'s manager').toEqual([senior.id]);
-    expect((await row('crm_invoice_request', id)).approver).toBe(senior.id);
-
-    await decide(senior, id, 'approve');
-    expect((await step(id)).slate, 'level 3: Accounts Receivable').toEqual([finance.id]);
+    const level2 = await step(id);
+    expect(level2.slate, 'level 2: Accounts Receivable, not the manager\'s manager').toEqual([finance.id]);
+    expect(level2.node).not.toBe('senior_review');
     expect((await row('crm_invoice_request', id)).approver ?? null, 'a position decides: no Approver').toBeNull();
     expect(await statusOf(id)).toBe('in_approval');
 
@@ -152,44 +154,64 @@ describe('three levels by reporting line — invoice_request_approval (#3057)', 
     await settle(async () => expect(await statusOf(id)).toBe('to_invoice'));
   });
 
-  it('a manager with no manager of their own: the second level is skipped', async () => {
-    const manager = await person('Top Manager', { positions: ['crm_sales_manager'], permissionSets: ['sales_manager'] });
-    const rep = await person('Two Level Rep');
-    await reportsTo(rep, manager);
-    const { order } = await deal(rep, 5_000);
-    const id = await submitted(rep, order.id, [[500, 6]]);
-    expect((await step(id)).slate).toEqual([manager.id]);
-    expect((await row('crm_invoice_request', id)).senior_approver ?? null).toBeNull();
-    await decide(manager, id, 'approve');
-    expect((await step(id)).slate, 'straight to Accounts Receivable').toEqual([finance.id]);
-    await decide(finance, id, 'approve');
-    await settle(async () => expect(await statusOf(id)).toBe('to_invoice'));
-  });
-
-  it('a manager whose own manager is the requester: that level is skipped', async () => {
+  it('a manager whose own manager is the requester: still the manager, then Accounts Receivable', async () => {
     const manager = await person('Loop Manager', { positions: ['crm_sales_manager'], permissionSets: ['sales_manager'] });
     const rep = await person('Loop Rep');
     await reportsTo(rep, manager);
     await reportsTo(manager, rep);
     const { order } = await deal(rep, 5_000);
     const id = await submitted(rep, order.id, [[500, 6]]);
-    expect((await row('crm_invoice_request', id)).senior_approver ?? null, 'nobody approves their own').toBeNull();
+    expect((await step(id)).slate).toEqual([manager.id]);
     await decide(manager, id, 'approve');
     expect((await step(id)).slate).toEqual([finance.id]);
   });
 
-  it('no manager, or a requester who is their own manager: finance decides alone', async () => {
+  it('no manager, or a requester who is their own manager: straight to Accounts Receivable', async () => {
     for (const self of [false, true]) {
       const rep = await person(self ? 'Self Managed Rep' : 'Unmanaged Rep');
       if (self) await reportsTo(rep, rep);
       const { order } = await deal(rep, 5_000);
       const id = await submitted(rep, order.id, [[500, 6]]);
-      expect((await step(id)).slate, self ? 'own manager: skipped' : 'no manager: skipped').toEqual([finance.id]);
+      expect((await step(id)).slate, self ? 'own manager: nobody approves their own' : 'no manager').toEqual([finance.id]);
       const stored = await row('crm_invoice_request', id);
       expect([stored.approver ?? null, stored.senior_approver ?? null]).toEqual([null, null]);
       await decide(finance, id, 'approve');
       await settle(async () => expect(await statusOf(id)).toBe('to_invoice'));
     }
+  });
+
+  it('a request from before the upgrade, stamped with a senior manager, finishes its three levels and is not stranded', async () => {
+    // A request submitted into the three levels of #3057 carries the Senior
+    // Approver that approval stamped. Written here as the old stamp wrote it,
+    // while the request waits at Manager Review.
+    const senior = await person('Old Senior Manager', { positions: ['crm_sales_manager'], permissionSets: ['sales_manager'] });
+    const manager = await person('Old Sales Manager', { positions: ['crm_sales_manager'], permissionSets: ['sales_manager'] });
+    const rep = await person('Upgrade Rep');
+    await reportsTo(rep, manager);
+    const { order } = await deal(rep, 5_000);
+    const id = await submitted(rep, order.id, [[500, 6]]);
+    expect((await step(id)).slate).toEqual([manager.id]);
+    await systemUpdate(verify, 'crm_invoice_request', { id, senior_approver: senior.id });
+
+    await decide(manager, id, 'approve');
+    const level2 = await step(id);
+    expect(level2.slate, 'the senior manager it was submitted to').toEqual([senior.id]);
+    expect((await row('crm_invoice_request', id)).approver).toBe(senior.id);
+    await decide(senior, id, 'approve');
+    expect((await step(id)).slate, 'then Accounts Receivable').toEqual([finance.id]);
+    await decide(finance, id, 'approve');
+    await settle(async () => expect(await statusOf(id)).toBe('to_invoice'));
+
+    // Rejected and sent again, an old request takes the two levels: its stamp is cleared.
+    const again = await submitted(rep, order.id, [[500, 6]]);
+    await systemUpdate(verify, 'crm_invoice_request', { id: again, senior_approver: senior.id });
+    await decide(manager, again, 'reject');
+    await settle(async () => expect(await statusOf(again)).toBe('rejected'));
+    expect((await send(rep, 'PATCH', `data/crm_invoice_request/${again}`, { status: 'in_approval' })).status).toBe(200);
+    expect((await step(again)).slate).toEqual([manager.id]);
+    await settle(async () => expect((await row('crm_invoice_request', again)).senior_approver ?? null).toBeNull());
+    await decide(manager, again, 'approve');
+    expect((await step(again)).slate, 'two levels on the resubmit').toEqual([finance.id]);
   });
 
   it('a rejection at any level writes Rejected; the requester\'s recall writes Withdrawn, and a resubmit starts again', async () => {
@@ -218,12 +240,16 @@ describe('three levels by reporting line — invoice_request_approval (#3057)', 
   it('every step excludes the submitter; Accounts Receivable unstaffed falls to an administrator', () => {
     const flow = verify.metadata.items<Rec>('flow').find((f) => f.name === 'invoice_request_approval')!;
     const steps = (flow.nodes as Rec[]).filter((n) => n.type === 'approval');
+    // `senior_review` stays for the requests submitted before the upgrade only.
     expect(steps.map((n) => [n.id, n.config.excludeSubmitter, n.config.onEmptyApprovers])).toEqual([
       ['manager_review', true, 'admin_rescue'],
       ['senior_review', true, 'admin_rescue'],
       ['finance_review', true, 'admin_rescue'],
     ]);
     expect(steps.find((n) => n.id === 'finance_review')!.config.approvers).toEqual([{ type: 'position', value: 'crm_ar_accountant' }]);
+    // A new submit never stamps a second manager.
+    const stamp = (flow.nodes as Rec[]).find((n) => n.id === 'stamp_approvers')!;
+    expect(stamp.config.fields.senior_approver).toBeNull();
     expect(adminId).toBeTruthy();
   });
 });
