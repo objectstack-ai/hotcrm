@@ -138,14 +138,14 @@ export const ContractValuePlanStepFlow: Flow = {
       condition: P`has(vars.loneStep) && vars.loneStep != null
         && (!has(vars.loneStep.received_amount) || vars.loneStep.received_amount == null || double(vars.loneStep.received_amount) == 0.0)
         && !(has(vars.loneStep.origin) && vars.loneStep.origin == "billing")
-        && has(vars.storedContract.contract_value) && vars.storedContract.contract_value != null && double(vars.storedContract.contract_value) > 0.0`,
+        && has(vars.storedContract) && has(vars.storedContract.contract_value) && vars.storedContract.contract_value != null && double(vars.storedContract.contract_value) > 0.0`,
     },
     {
       id: 'e7', source: 'get_step', target: 'notify_adjust', type: 'conditional', label: 'Something received, a billing run, or a value of 0',
       condition: P`!has(vars.loneStep) || vars.loneStep == null
         || (has(vars.loneStep.received_amount) && vars.loneStep.received_amount != null && double(vars.loneStep.received_amount) != 0.0)
         || (has(vars.loneStep.origin) && vars.loneStep.origin == "billing")
-        || !has(vars.storedContract.contract_value) || vars.storedContract.contract_value == null || double(vars.storedContract.contract_value) <= 0.0`,
+        || !has(vars.storedContract) || !has(vars.storedContract.contract_value) || vars.storedContract.contract_value == null || double(vars.storedContract.contract_value) <= 0.0`,
     },
     { id: 'e8', source: 'update_step', target: 'end', type: 'default' },
     { id: 'e9', source: 'notify_adjust', target: 'end', type: 'default' },
