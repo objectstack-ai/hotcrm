@@ -5,8 +5,8 @@ import { defineStack, type ObjectStackDefinition, type ObjectStackDefinitionInpu
 import { O2cApp } from './apps/index.js';
 import { CrmO2cManual } from './books/index.js';
 import { ContractAccountExtensions, SalesOrderExtensions } from './extensions/index.js';
-import { CancelInvoiceRequestAction, RequestInvoiceAction, CompleteInvoicingAction, CopyOrderLinesAction, FinanceCancelInvoiceRequestAction, RecordPaymentAction, RegisterInvoiceAction, RegisterRedReversalAction, RequestRedReversalAction, SubmitInvoiceRequestAction } from './actions/index.js';
-import { BillingMilestoneRecordPaymentFlow, BillingMilestoneRequestInvoiceFlow, InvoiceRegisteredNoticeFlow, InvoiceRequestApprovalFlow, InvoiceRequestRedReversalFlow, InvoiceReversalApprovalFlow, InvoiceReversalRegisteredNoticeFlow, SalesOrderAmountPlanStepFlow, SalesOrderCancelledPlanTrimFlow, SalesOrderConfirmedPlanStepFlow, SalesOrderContractFillFlow } from './flows/index.js';
+import { CancelInvoiceRequestAction, RequestInvoiceAction, CompleteInvoicingAction, CopyOrderLinesAction, FinanceCancelInvoiceRequestAction, RecordPaymentAction, RegisterInvoiceAction, RegisterRedReversalAction, RequestRedReversalAction, SubmitInvoiceRequestAction, VoidInvoiceAction } from './actions/index.js';
+import { BillingMilestoneRecordPaymentFlow, BillingMilestoneRequestInvoiceFlow, InvoiceRegisteredNoticeFlow, InvoiceRequestApprovalFlow, InvoiceRequestRedReversalFlow, InvoiceReversalApprovalFlow, InvoiceReversalRegisteredNoticeFlow, InvoiceVoidFlow, SalesOrderAmountPlanStepFlow, SalesOrderCancelledPlanTrimFlow, SalesOrderConfirmedPlanStepFlow, SalesOrderContractFillFlow } from './flows/index.js';
 import { InvoiceImportMapping, PaymentImportMapping } from './mappings/index.js';
 import { BillingInfo, BillingMilestone, Invoice, InvoiceLine, InvoiceRequest, InvoiceRequestLine, InvoiceReversal, Payment } from './objects/index.js';
 import { billingInfoHook, billingMilestoneHook, invoiceHook, invoiceLineHook, invoiceRequestHook, invoiceRequestLineHook, invoiceReversalHook, paymentHook } from './objects/hooks.js';
@@ -37,8 +37,9 @@ export const o2cHooks = [billingInfoHook, billingMilestoneHook, invoiceHook, inv
  * requester when an invoice is registered against it (hotcrm#3060). Request
  * Red Reversal and the red reversal request's approval (hotcrm#3059), and the
  * notice to its requester when the red invoice is registered (hotcrm#3077).
+ * The Void button's save on an issued paper invoice (hotcrm#3141).
  */
-export const o2cFlows = [SalesOrderContractFillFlow, SalesOrderConfirmedPlanStepFlow, SalesOrderAmountPlanStepFlow, SalesOrderCancelledPlanTrimFlow, BillingMilestoneRecordPaymentFlow, BillingMilestoneRequestInvoiceFlow, InvoiceRequestApprovalFlow, InvoiceRegisteredNoticeFlow, InvoiceRequestRedReversalFlow, InvoiceReversalApprovalFlow, InvoiceReversalRegisteredNoticeFlow];
+export const o2cFlows = [SalesOrderContractFillFlow, SalesOrderConfirmedPlanStepFlow, SalesOrderAmountPlanStepFlow, SalesOrderCancelledPlanTrimFlow, BillingMilestoneRecordPaymentFlow, BillingMilestoneRequestInvoiceFlow, InvoiceRequestApprovalFlow, InvoiceRegisteredNoticeFlow, InvoiceRequestRedReversalFlow, InvoiceReversalApprovalFlow, InvoiceReversalRegisteredNoticeFlow, InvoiceVoidFlow];
 
 /**
  * `app.objectstack.hotcrm.o2c` — the ORDER TO CASH module (「订单与回款」) of
@@ -175,6 +176,8 @@ export const createHotCrmO2cStack = (
     // Red reversal on an invoice (hotcrm#3059).
     RequestRedReversalAction,
     RegisterRedReversalAction,
+    // Void on an issued paper invoice (hotcrm#3141).
+    VoidInvoiceAction,
   ],
   views: [BillingMilestoneViews, InvoiceViews, PaymentViews, BillingInfoViews, InvoiceRequestViews, InvoiceReversalViews],
   mappings: [InvoiceImportMapping, PaymentImportMapping],

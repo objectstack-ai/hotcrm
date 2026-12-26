@@ -121,7 +121,10 @@ describe('an invoice paid more than its amount (#2513)', () => {
   });
 
   it('a cancelled invoice is open for nothing and overpaid by nothing', async () => {
-    const res = await verify.apiAs(ar.token, 'PATCH', `/data/crm_invoice/${invoice.id}`, { status: 'cancelled', ...voidOn('2026-10-01') });
+    // Voided by the administrator: the invoice was issued in an earlier month,
+    // past the month a person registers its void in (hotcrm#3141); the
+    // subject here is the figures of a cancelled invoice.
+    const res = await verify.apiAs(admin, 'PATCH', `/data/crm_invoice/${invoice.id}`, { status: 'cancelled', ...voidOn('2026-10-01') });
     expect(res.status, await res.clone().text()).toBe(200);
     const i = await row('crm_invoice', invoice.id);
     expect([num(i.open_amount), num(i.overpaid_amount)]).toEqual([0, 0]);

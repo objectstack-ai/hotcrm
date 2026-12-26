@@ -16,6 +16,23 @@ export const jaJP: TranslationData = {
     },
   },
   hooks: {
+    // Voiding a paper invoice (hotcrm#3141): when it is registered, and a voided invoice stays voided.
+    invoice_void_guard: {
+      refusals: {
+        FORBIDDEN: {
+          message: 'この請求書は取消済みです。ステータスを変更できるのは管理者だけです。',
+          reasons: {
+            controller_only: { message: '発行月の翌月に取消を登録できるのは財務管理者だけです。' },
+          },
+        },
+        VALIDATION_FAILED: {
+          message: '紙の請求書の取消は発行月のうちに登録するか、翌月に財務管理者が登録します。この請求書はもう取消できません。赤字訂正（紅冲）を申請してください。',
+          reasons: {
+            late_details: { message: '発行月の翌月に取消を登録するには、「遅延登録の理由」を入力し、「発行月に税務システムで取消済み」にチェックを入れてください。' },
+          },
+        },
+      },
+    },
     // Red reversal (hotcrm#3059): the invoice's status guard and the request's insert rule.
     invoice_red_reversal_guard: {
       refusals: {
@@ -321,6 +338,7 @@ export const jaJP: TranslationData = {
         invoice_e_invoice_not_voided: { message: '全面デジタル化電子インボイス（数電発票）は取消できません。赤字訂正（紅冲）を申請してください。' },
         invoice_paper_void_in_issue_month: { message: '紙の請求書は発行月（{{ record.issue_date | date:iso }}）のうちにのみ取消できます。翌月以降は赤字訂正（紅冲）を申請してください。' },
         invoice_paper_void_copies_recovered: { message: '紙の請求書を取消すには「全片回収済み」にチェックを入れてください。すべての片を顧客から回収する必要があります。' },
+        invoice_paper_void_date_window: { message: '取消日（{{ record.void_date | date:iso }}）は発行日（{{ record.issue_date | date:iso }}）以降、かつ今日以前の日付にしてください。' },
         invoice_red_reversal_confirmed: { message: '赤字の請求書は、確認書の確認が不要か確認済みになってから発行されます。相手方の確認を待つか、期限切れの場合は確認書を新たに起票してください。' },
       },
       fields: {
@@ -417,6 +435,14 @@ export const jaJP: TranslationData = {
           label: '全片回収済み',
           help: '紙の請求書のすべての片を顧客から回収しました。紙の請求書を取消すときは必須です。',
         },
+        void_late_reason: {
+          label: '遅延登録の理由',
+          help: '発行月の翌月に財務管理者が取消を登録する場合のみ：登録が遅れた理由。',
+        },
+        void_tax_confirmed: {
+          label: '発行月に税務システムで取消済み',
+          help: '発行月の翌月に取消を登録する場合のみ：この請求書は発行月のうちに税務システムで取消済みです。',
+        },
         red_invoice_number: {
           label: '赤字請求書番号',
           help: '税務プラットフォームで発行された赤字請求書の番号。',
@@ -471,6 +497,12 @@ export const jaJP: TranslationData = {
       },
       // Red reversal on the invoice (hotcrm#3059).
       _actions: {
+        void_invoice: {
+          label: '取消',
+          description: 'すべての片を顧客から回収したら、この紙の請求書を取消します。発行月の翌月は、財務管理者だけが遅延の理由を添えて取消を登録できます。',
+          submitText: '取消',
+          successMessage: '請求書 {{ record.invoice_number }} を取消しました。請求済には含まれなくなります。',
+        },
         request_red_reversal: {
           label: '赤字訂正を申請',
           description: 'この請求書全体の赤字訂正を申請します。依頼は請求書発行依頼と同じ承認を経ます。',
@@ -1260,6 +1292,14 @@ export const jaJP: TranslationData = {
         manager_review: { label: '上司の承認' },
         senior_review: { label: '上位承認者の承認' },
         finance_review: { label: '売掛金担当の承認' },
+      },
+    },
+    // Void's refusals (hotcrm#3141).
+    invoice_void: {
+      refusals: {
+        refuse_missing: { message: 'この請求書はもう存在しないか、開く権限がありません。取消されませんでした。' },
+        refuse_not_issued: { message: '取消できるのは発行済みの請求書だけです。取消されませんでした。' },
+        refuse_e_invoice: { message: '全面デジタル化電子インボイス（数電発票）は取消できません。赤字訂正（紅冲）を申請してください。' },
       },
     },
     invoice_request_red_reversal: {

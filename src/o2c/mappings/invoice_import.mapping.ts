@@ -46,7 +46,10 @@ import { defineMapping } from '@objectstack/spec/data';
  *   that creates an invoice. A Cancelled row follows the invoice's void rules
  *   (`../objects/invoice.object.ts`): an e-invoice cannot be Cancelled, and a
  *   paper one needs `Void Reason`, `Void Date` in its issue month and
- *   `All Copies Recovered` = `true`.
+ *   `All Copies Recovered` = `true`. The row is a void registered now
+ *   (hotcrm#3141): in the issue month, or by the Finance Controller in the
+ *   month after with `Late Registration Reason` and `Voided for Tax in the
+ *   Issue Month` = `true` (`invoice_void_guard`, `../objects/invoice.hook.ts`).
  * - **`source` is `import`** on every row, a constant — which also stamps
  *   Synced At (`../objects/_row-stamp.ts`).
  */
@@ -124,6 +127,9 @@ export const InvoiceImportMapping = defineMapping({
     { source: 'Void Reason', target: 'void_reason' },
     { source: 'Void Date', target: 'void_date' },
     { source: 'All Copies Recovered', target: 'copies_recovered' },
+    // A void registered in the month after the issue month (hotcrm#3141).
+    { source: 'Late Registration Reason', target: 'void_late_reason' },
+    { source: 'Voided for Tax in the Issue Month', target: 'void_tax_confirmed' },
     { source: 'Source', target: 'source', transform: 'constant', params: { value: 'import' } },
   ],
 });

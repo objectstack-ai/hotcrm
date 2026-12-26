@@ -3,7 +3,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { hotcrmStack, signUpPerson, type Person } from './helpers/verify-stack';
-import { INVOICE_KIND, voidOn } from './helpers/invoice-kind';
+import { INVOICE_KIND, TODAY, voidOn } from './helpers/invoice-kind';
 
 type Rec = Record<string, any>;
 
@@ -67,8 +67,8 @@ describe('invoice_number_unique', () => {
   it('lets a cancelled invoice\'s number be issued again, and another account use the number', async () => {
     const account = await accountOf();
     const number = `RT-INV-${++k}`;
-    const first = await invoice(account, number);
-    await verify.hooks.run('crm_invoice', 'update', { id: first.id, status: 'cancelled', ...voidOn('2026-11-27') }, as(finance));
+    const first = await invoice(account, number, { issue_date: TODAY });
+    await verify.hooks.run('crm_invoice', 'update', { id: first.id, status: 'cancelled', ...voidOn(TODAY) }, as(finance));
     await expect(invoice(account, number)).resolves.toBeTruthy();
     await expect(invoice(await accountOf(), number)).resolves.toBeTruthy();
   });

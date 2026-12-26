@@ -108,6 +108,7 @@ export const en: TranslationData = {
         invoice_e_invoice_not_voided: { message: 'A fully digital e-invoice cannot be voided. Request a red-letter reversal instead.' },
         invoice_paper_void_in_issue_month: { message: 'A paper invoice can be voided only in the month it was issued ({{ record.issue_date | date:iso }}). After that month, request a red-letter reversal instead.' },
         invoice_paper_void_copies_recovered: { message: 'Tick All Copies Recovered to void a paper invoice: every copy must be back from the customer.' },
+        invoice_paper_void_date_window: { message: 'The Void Date ({{ record.void_date | date:iso }}) must be on or after the Issue Date ({{ record.issue_date | date:iso }}) and no later than today.' },
         invoice_red_reversal_confirmed: { message: 'A red invoice is issued only once the confirmation form needs no confirmation or is confirmed. Wait for the other party to confirm it, or start a new form if it expired.' },
       },
       fields: {
@@ -204,6 +205,14 @@ export const en: TranslationData = {
           label: 'All Copies Recovered',
           help: 'Every copy of the paper invoice is back from the customer. Required to void a paper invoice.',
         },
+        void_late_reason: {
+          label: 'Late Registration Reason',
+          help: 'Only for a void registered in the month after the issue month, by the Finance Controller: why it is registered late.',
+        },
+        void_tax_confirmed: {
+          label: 'Voided for Tax in the Issue Month',
+          help: 'Only for a void registered in the month after the issue month: the invoice was already voided in the tax system in its issue month.',
+        },
         red_invoice_number: {
           label: 'Red Invoice Number',
           help: 'The number of the red invoice issued in the tax platform.',
@@ -258,6 +267,12 @@ export const en: TranslationData = {
       },
       // Red reversal on the invoice (hotcrm#3059).
       _actions: {
+        void_invoice: {
+          label: 'Void',
+          description: 'Void this paper invoice once every copy is back from the customer. In the month after the issue month, only the Finance Controller registers a void, with the reason it is late.',
+          submitText: 'Void',
+          successMessage: 'Invoice {{ record.invoice_number }} voided. It no longer counts as invoiced.',
+        },
         request_red_reversal: {
           label: 'Request Red Reversal',
           description: 'Ask to red-reverse this whole invoice. The request goes through the same approval as an invoice request.',

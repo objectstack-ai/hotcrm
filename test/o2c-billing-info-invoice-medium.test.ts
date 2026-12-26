@@ -3,6 +3,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { hotcrmStack, signUpPerson, type Person } from './helpers/verify-stack';
+import { MONTH_START, NEXT_MONTH_START, TODAY } from './helpers/invoice-kind';
 
 /**
  * Invoicing 2 (hotcrm#3052, part of #3050), on the booted app:
@@ -68,7 +69,7 @@ const E_INVOICE_REFUSAL_EN = 'A fully digital e-invoice cannot be voided. Reques
 /** A new invoice as finance registers it: type and medium named. */
 const invoice = async (account: Rec, extra: Rec = {}): Promise<string> => {
   const res = await send(finance, 'POST', 'crm_invoice', {
-    invoice_number: `INV-3052-${++k}`, crm_account: account.id, issue_date: '2026-12-05', amount: 100,
+    invoice_number: `INV-3052-${++k}`, crm_account: account.id, issue_date: MONTH_START, amount: 100,
     invoice_type: 'vat_special', invoice_medium: 'paper', ...extra,
   });
   expect(res.status, JSON.stringify(res.body)).toBe(201);
@@ -79,7 +80,7 @@ describe('invoice type and medium (#3052)', () => {
   it('a new invoice without them is refused, naming both fields', async () => {
     const account = await accountOf();
     const res = await send(finance, 'POST', 'crm_invoice', {
-      invoice_number: `INV-3052-${++k}`, crm_account: account.id, issue_date: '2026-12-05', amount: 100,
+      invoice_number: `INV-3052-${++k}`, crm_account: account.id, issue_date: MONTH_START, amount: 100,
     });
     expect(res.status, JSON.stringify(res.body)).toBe(400);
     expect(res.body.code).toBe('VALIDATION_FAILED');
@@ -112,7 +113,7 @@ describe('invoice type and medium (#3052)', () => {
 describe('an e-invoice cannot be voided (#3052)', () => {
   it('cancelling an e-invoice is refused with the card\'s message, in zh-CN and in English, and it stays Issued', async () => {
     const id = await invoice(await accountOf(), { invoice_medium: 'e_invoice' });
-    const doc = { status: 'cancelled', void_reason: 'Wrong amount', void_date: '2026-12-06', copies_recovered: true };
+    const doc = { status: 'cancelled', void_reason: 'Wrong amount', void_date: TODAY, copies_recovered: true };
     const zh = await send(finance, 'PATCH', `crm_invoice/${id}`, doc, 'zh-CN');
     expect(zh.status, JSON.stringify(zh.body)).toBe(400);
     expect(zh.body.code).toBe('VALIDATION_FAILED');
@@ -126,7 +127,7 @@ describe('an e-invoice cannot be voided (#3052)', () => {
   it('registering an e-invoice already cancelled is refused too', async () => {
     const account = await accountOf();
     const res = await send(finance, 'POST', 'crm_invoice', {
-      invoice_number: `INV-3052-${++k}`, crm_account: account.id, issue_date: '2026-12-05', amount: 100,
+      invoice_number: `INV-3052-${++k}`, crm_account: account.id, issue_date: MONTH_START, amount: 100,
       invoice_type: 'vat_special', invoice_medium: 'e_invoice', status: 'cancelled',
     });
     expect(res.status, JSON.stringify(res.body)).toBe(400);
@@ -135,7 +136,7 @@ describe('an e-invoice cannot be voided (#3052)', () => {
 
   it('turning a voided paper invoice into an e-invoice is refused', async () => {
     const id = await invoice(await accountOf(), {
-      status: 'cancelled', void_reason: 'Duplicate', void_date: '2026-12-08', copies_recovered: true,
+      status: 'cancelled', void_reason: 'Duplicate', void_date: TODAY, copies_recovered: true,
     });
     const res = await send(finance, 'PATCH', `crm_invoice/${id}`, { invoice_medium: 'e_invoice' });
     expect(res.status, JSON.stringify(res.body)).toBe(400);
@@ -144,7 +145,7 @@ describe('an e-invoice cannot be voided (#3052)', () => {
 });
 
 describe('a paper invoice is voided only in its issue month, with reason, date and copies (#3052)', () => {
-  const VOID = { status: 'cancelled', void_reason: 'Wrong buyer title', void_date: '2026-12-20', copies_recovered: true };
+  const VOID = { status: 'cancelled', void_reason: 'Wrong buyer title', void_date: TODAY, copies_recovered: true };
 
   it('voided in the issue month with all three: accepted', async () => {
     const id = await invoice(await accountOf());
@@ -155,12 +156,12 @@ describe('a paper invoice is voided only in its issue month, with reason, date a
 
   it('a void date in a later month is refused, and the invoice stays Issued', async () => {
     const id = await invoice(await accountOf());
-    const res = await send(finance, 'PATCH', `crm_invoice/${id}`, { ...VOID, void_date: '2027-01-03' });
+    const res = await send(finance, 'PATCH', `crm_invoice/${id}`, { ...VOID, void_date: NEXT_MONTH_START });
     expect(res.status, JSON.stringify(res.body)).toBe(400);
     expect(res.body.code).toBe('VALIDATION_FAILED');
     expect(res.body.fields?.[0], JSON.stringify(res.body)).toMatchObject({ field: 'void_date', code: 'rule_violation' });
-    const zh = await send(finance, 'PATCH', `crm_invoice/${id}`, { ...VOID, void_date: '2027-01-03' }, 'zh-CN');
-    expect(JSON.stringify(zh.body)).toContain('纸质发票只能在开票当月（2026-12-05）作废。跨月后请申请红冲。');
+    const zh = await send(finance, 'PATCH', `crm_invoice/${id}`, { ...VOID, void_date: NEXT_MONTH_START }, 'zh-CN');
+    expect(JSON.stringify(zh.body)).toContain(`纸质发票只能在开票当月（${MONTH_START}）作废。跨月后请申请红冲。`);
     expect((await row('crm_invoice', id)).status).toBe('issued');
   });
 
@@ -184,7 +185,7 @@ describe('a paper invoice is voided only in its issue month, with reason, date a
   it('an older invoice with no medium is voided under the paper rules', async () => {
     const id = await invoice(await accountOf());
     expect((await send(finance, 'PATCH', `crm_invoice/${id}`, { invoice_medium: null })).status).toBe(200);
-    expect((await send(finance, 'PATCH', `crm_invoice/${id}`, { ...VOID, void_date: '2027-02-01' })).status).toBe(400);
+    expect((await send(finance, 'PATCH', `crm_invoice/${id}`, { ...VOID, void_date: NEXT_MONTH_START })).status).toBe(400);
     expect((await send(finance, 'PATCH', `crm_invoice/${id}`, VOID)).status).toBe(200);
   });
 });
@@ -204,10 +205,10 @@ describe('the invoice import carries type, medium and the void fields (#3052)', 
     const n = ++k;
     const rows = await importCsv([
       HEADER,
-      `ERP-3052-${n}-A,INV-3052-${n}-A,${account.name},,,2026-12-05,,100,VAT Special Invoice,Fully Digital E-invoice,Issued,,,`,
-      `ERP-3052-${n}-B,INV-3052-${n}-B,${account.name},,,2026-12-05,,100,增值税普通发票,纸质发票,Cancelled,Duplicate,2026-12-09,true`,
-      `ERP-3052-${n}-C,INV-3052-${n}-C,${account.name},,,2026-12-05,,100,,,Issued,,,`,
-      `ERP-3052-${n}-D,INV-3052-${n}-D,${account.name},,,2026-12-05,,100,增值税专用发票,数电发票,Cancelled,Duplicate,2026-12-09,true`,
+      `ERP-3052-${n}-A,INV-3052-${n}-A,${account.name},,,${MONTH_START},,100,VAT Special Invoice,Fully Digital E-invoice,Issued,,,`,
+      `ERP-3052-${n}-B,INV-3052-${n}-B,${account.name},,,${MONTH_START},,100,增值税普通发票,纸质发票,Cancelled,Duplicate,${TODAY},true`,
+      `ERP-3052-${n}-C,INV-3052-${n}-C,${account.name},,,${MONTH_START},,100,,,Issued,,,`,
+      `ERP-3052-${n}-D,INV-3052-${n}-D,${account.name},,,${MONTH_START},,100,增值税专用发票,数电发票,Cancelled,Duplicate,${TODAY},true`,
     ]);
     expect(rows.map((r) => r.ok), JSON.stringify(rows)).toEqual([true, true, false, false]);
     const [a] = await verify.rows('crm_invoice', { erp_ref: `ERP-3052-${n}-A` });
