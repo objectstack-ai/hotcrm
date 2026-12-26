@@ -74,8 +74,36 @@ closing a deal reduces no inventory.
   a receiver that is down receives it when it comes back. Every attempt is
   logged by the platform as an HTTP delivery; there is no *Billing* entry in
   HotCRM's own navigation.
-- **Where it is sent is set at deployment.** The address and the signing secret
-  are part of the app as deployed, not a Setup screen: changing them is a
-  rebuild and redeploy. Until they are set, the messages go to an example
-  address, fail, and are logged as failed, so an unconnected hand-off is
-  visible rather than silent.
+- **Who can set it up.** Only a platform administrator, who holds the
+  platform's *Manage Metadata* right. HotCRM's own **System Administrator** is
+  refused, and cannot open Setup or App Studio.
+- **It is off until an address is entered.** HotCRM installs with none, and an
+  event with no address queues nothing. Go to **Setup → Apps & AI → Installed
+  Apps**, click **HotCRM**, then **Customize in App Studio**. Under **Flow**,
+  open **Billing Hand-off: Closed Won** or **Billing Hand-off: Contract
+  Activated** and click **Customize**. Type the address into the default value
+  of `billingEndpoint` on the **Variables** tab, and the shared secret into
+  **Signing Secret** of the step **Enqueue Billing Hand-off** on the
+  **Canvas** tab, then **Save**. The next event is delivered there, signed.
+  Use an `https` address: plain `http` is accepted and sends the data
+  unencrypted. Without a secret the event is sent unsigned.
+- **Each event has its own address and secret.** Set the one your billing acts
+  on, or both.
+- **Check that it works.** Win a test deal, then open the **HTTP Deliveries**
+  list. It has no menu entry: add
+  `/_console/apps/com.objectstack.setup/sys_http_delivery` to your site's
+  address. A mistyped address is not refused, and the automation's run still
+  says *Completed*; only this list shows the failure.
+- **To switch it off,** empty the address and save. A message already queued is
+  still sent. Deals won and contracts activated while it is off are never sent
+  later.
+- **After an upgrade of HotCRM your copy keeps sending the old content.**
+  Nothing warns you; the only sign is the version shown when you click
+  **Overrides HotCRM**. Click **Restore package original** there and enter the
+  values again to get the new version. What is won in between is not sent. On a
+  copy of HotCRM built with an address of its own, restoring goes back to that
+  address and does not switch the event off.
+- **The secret is not shown again.** It shows while you type it; when you come
+  back, **Signing Secret** reads empty. Leave it empty to keep the one you have.
+- **The address is visible to every signed-in user.** Do not use an address
+  that is itself a key.
