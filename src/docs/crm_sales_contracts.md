@@ -192,13 +192,16 @@ over warns again. An edit that does not add to the order's total, or lowers
 it, gives no warning. An order line that takes its order over saves without the
 warning; the contract's Remaining Quota shows it. The quota is the contract's
 current value: once Change gives an activated contract a new value, Remaining
-Quota counts from it.
+Quota counts from it. Since Contracts 10, an order that goes over is approved
+when **Confirm Order** is clicked, and orders within the quota are judged by
+their discount and amount: see [Orders](./crm_sales_orders.md).
 
 A framework agreement with a value of 0 has no ceiling, for an agreement signed
 before its total is agreed. No order under it warns, Order Amount still adds
 up its orders, and Remaining Quota stays empty: there is no total to count down
 from. Once a total is agreed, set it through Change; Remaining Quota then
 counts down from it, and orders that take the contract over warn as above.
+Every order under an agreement of 0 is approved when it is confirmed.
 
 ## Changing an activated contract
 

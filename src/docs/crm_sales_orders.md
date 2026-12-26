@@ -19,7 +19,8 @@ Find orders under **Orders** in the Sales app, and on the account's page in the
 **Orders** list. An order placed under a framework agreement also appears on
 that contract's page, and counts against the contract's value: an order, or a
 higher total on one, that takes the orders under a framework agreement over its
-value is saved with a warning (see [Contracts](./crm_sales_contracts.md)).
+value is saved with a warning, and is approved when it is confirmed (see
+[Contracts](./crm_sales_contracts.md) and *Orders under a contract* below).
 
 An order's **Contract** is always one of the order's own account. The form
 offers only that account's contracts and clears **Contract** when the account
@@ -97,8 +98,11 @@ The question offers two forms:
   the order's amount changes the contract's value too. Once the contract is
   activated it keeps the signed value.
 - **Framework Agreement** is for a first order when more orders will follow
-  under the same agreement. Its value starts at this order's total and is the
-  cap: change it to the agreed amount before you submit it.
+  under the same agreement. Its total starts at this order's amount: enter the
+  total agreed for the whole framework agreement before you submit it. When you
+  submit it with the total still equal to the order's amount, you are reminded
+  to check it; the submission goes through. This order is approved with the
+  agreement, not on its own (see below).
   Once the contract is activated, later orders of the same account can be
   linked to it under **Contract**; before that, a link chosen by a person is
   refused. This order is placed under it straight away.
@@ -211,8 +215,55 @@ name: sales_order_approval
 Nobody confirms such an order without its approval, through the API either,
 administrators included; and an order a person creates, by hand or through the
 API, is a **Draft**. Imports and the system's own writes are not held by
-these rules. An order under a contract or a framework agreement is confirmed
-as before.
+these rules.
+
+## Orders under a contract or a framework agreement
+
+**Confirm Order** on an order under a contract decides by the contract. The
+order is confirmed straight away, refused with the reason, or submitted to the
+same **Order Approval** as above, and the message under the confirmation says
+when it was submitted. The order's **Approval Reason** tells the approver why.
+
+**Under an order contract**, the contract's approval covers the order:
+
+- The contract approved (**Pending Signature** or **Activated**) and its value
+  equal to the order's Total Price: the order is confirmed. It does not wait
+  for the signed copy.
+- The contract still a **Draft** or **In Approval**: the order cannot be
+  confirmed until the contract is approved. While the contract is In Approval,
+  the order's lines and amount are locked too.
+- The order changed after the contract was activated: submit a change to the
+  contract for the new amount; the order can be confirmed again once that
+  change is approved. The order is not approved separately.
+- An order approved first and given a contract later: the contract is still
+  approved, by a Sales Manager alone while its amount is not higher than the
+  order's **Approved Amount**.
+
+**Under a framework agreement**, within its quota (the agreement's ordered
+amount with this order is not over its total):
+
+- Every line's deal price, after the line's and the order's Discount %, is
+  compared with the product's standard price. Not more than 30% below:
+  confirmed. Any line more than 30% below: a Sales Manager approves.
+- A line without a standard price (no product), or an order with only an
+  amount: a Sales Manager approves, and the order shows *No standard price, the
+  discount cannot be judged*.
+- Over 500,000 (exactly 500,000 does not count): the manager and then a Sales
+  Director, whatever the discount.
+- A discount already approved on the order's quote, with the order's Total
+  Price equal to the quote's, is not approved again.
+
+**Over the agreement's quota**, the order is always approved, with a Sales
+Director too when the ordered amount with this order is over 500,000 (this
+replaces the earlier warning, which now says so). An agreement with a **total
+of 0** has no ceiling; its orders are always approved, by this order's amount.
+
+**An agreement drafted from this order** (Draft Contract, Framework Agreement)
+is approved together with it: the agreement's approval shows the order's
+amount and discount, and once the agreement is approved the order is
+confirmed without an approval of its own. Until then it cannot be confirmed.
+Changed after the agreement was submitted, the order is decided again by the
+rules above. The decision is made again on every Confirm Order.
 
 ## Delivery
 
