@@ -875,8 +875,9 @@ export const zhCN: TranslationData = {
           successMessage: '开票申请 {{ record.request_number }} 已提交审批。',
         },
         cancel_invoice_request: {
-          label: '取消',
+          label: '取消申请',
           confirmText: '取消这张开票申请？取消后不能重新打开。',
+          cancelText: '返回',
           successMessage: '开票申请 {{ record.request_number }} 已取消。',
         },
         finance_cancel_invoice_request: {
@@ -978,9 +979,10 @@ export const zhCN: TranslationData = {
             goods_returned: '销货退回',
             service_stopped: '服务中止',
             sales_allowance: '销售折让',
+            other: '其他',
           },
         },
-        description: { label: '说明', help: '发生了什么，供审批人和财务参考。' },
+        description: { label: '说明', help: '发生了什么，供审批人和财务参考。红冲原因为「其他」时必填。' },
         attachment: { label: '附件' },
         status: {
           label: '状态',
@@ -1000,6 +1002,7 @@ export const zhCN: TranslationData = {
       },
       _views: {
         all_invoice_reversals: { label: '全部红冲申请' },
+        my_invoice_reversals: { label: '我的红冲申请' },
         reversals_to_register: { label: '待登记红冲' },
       },
       _sections: {
@@ -1022,6 +1025,9 @@ export const zhCN: TranslationData = {
         tax_rate: {
           label: '税率 %',
           help: '这一行的增值税税率，例如 13、9、6 或 3。',
+        },
+        line_title: {
+          label: '明细',
         },
         amount: {
           label: '金额（含税）',
@@ -1322,6 +1328,9 @@ export const zhCN: TranslationData = {
         },
         nav_invoice_requests_to_approve: {
           label: '待我审批的开票申请',
+        },
+        nav_my_invoice_reversals: {
+          label: '我的红冲申请',
         },
         nav_help_o2c: {
           label: '订单与回款手册',

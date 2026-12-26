@@ -15,6 +15,9 @@ import { defineView } from '@objectstack/spec/ui';
  *     and nobody edits a request once it is made (the permission sets grant
  *     create and read; an administrator aside), so an Approved request's last
  *     change (`updated_at`) is the approval that made it Approved.
+ *   • My Red Reversal Requests — the ones the reader requested (hotcrm#3142),
+ *     as My Invoice Requests lists the reader's invoice requests; under My
+ *     Work in the Sales app.
  *
  * The approvers decide from their Inbox, as for an invoice request. No form
  * is authored: a request is made with Request Red Reversal on the invoice,
@@ -42,6 +45,19 @@ export const InvoiceReversalViews = defineView({
   },
 
   listViews: {
+    my_invoice_reversals: {
+      name: 'my_invoice_reversals',
+      type: 'grid',
+      label: 'My Red Reversal Requests',
+      userActions: { editInline: true },
+      data: { provider: 'object', object: 'crm_invoice_reversal' },
+      columns: ['reversal_number', 'crm_invoice', 'crm_account', 'amount', 'reason', 'status', 'submitted_at'],
+      filter: [
+        { field: 'requested_by', operator: 'equals', value: '{current_user_id}' },
+      ],
+      sort: [{ field: 'reversal_number', order: 'desc' }],
+    },
+
     reversals_to_register: {
       name: 'reversals_to_register',
       type: 'grid',

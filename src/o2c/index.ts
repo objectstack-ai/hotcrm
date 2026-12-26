@@ -120,6 +120,12 @@ export const createHotCrmO2cStack = (
         items: [
           { id: 'nav_my_invoice_requests', type: 'object', objectName: 'crm_invoice_request', viewName: 'my_invoice_requests', label: 'My Invoice Requests', icon: 'file-text' },
           { id: 'nav_invoice_requests_to_approve', type: 'object', objectName: 'crm_invoice_request', viewName: 'invoice_requests_to_approve', label: 'Awaiting My Approval', icon: 'clipboard-check' },
+          // The reader's own red reversal requests (hotcrm#3142), as My
+          // Invoice Requests. A second object of the module's green right
+          // after the invoice requests: the maintainer placed it here, and
+          // `test/object-colours.test.ts` names the pair as its one allowed
+          // neighbour (AGENTS.md rule 11).
+          { id: 'nav_my_invoice_reversals', type: 'object', objectName: 'crm_invoice_reversal', viewName: 'my_invoice_reversals', label: 'My Red Reversal Requests', icon: 'undo-2' },
         ],
       },
       {

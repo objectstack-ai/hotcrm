@@ -66,6 +66,12 @@ export const InvoiceReversal = ObjectSchema.create({
 
   sharingModel: 'controlled_by_parent',
   sharing: { controlledByParent: { writeRequiresMasterRead: true } },
+  // No New on any list of requests, the invoice's Red Reversal Requests tab
+  // included (hotcrm#3142): a request starts only from Request Red Reversal
+  // on the invoice, which checks the invoice first. The button only; the
+  // grants are unchanged, and the button's flow creates the request as the
+  // person.
+  userActions: { create: false },
   nameField: 'reversal_number',
   highlightFields: ['crm_invoice', 'amount', 'reason', 'status', 'requested_by'],
 
@@ -116,13 +122,20 @@ export const InvoiceReversal = ObjectSchema.create({
         { label: 'Goods Returned', value: 'goods_returned' },
         { label: 'Service Stopped', value: 'service_stopped' },
         { label: 'Sales Allowance', value: 'sales_allowance' },
+        // Last, for what the four above do not name (hotcrm#3142); the
+        // Description then says what it is.
+        { label: 'Other', value: 'other' },
       ],
     }),
 
+    // Required when the reason is Other (hotcrm#3142), on every door: the
+    // Request Red Reversal dialog, whose params cannot see each other's
+    // values, is answered by this rule on the request it creates.
     description: Field.textarea({
       label: 'Description',
       group: 'request',
-      description: 'What happened, for the approvers and for finance.',
+      description: 'What happened, for the approvers and for finance. Required when the reason is Other.',
+      requiredWhen: P`has(record.reason) && record.reason == "other"`,
     }),
 
     attachment: Field.file({
@@ -130,11 +143,20 @@ export const InvoiceReversal = ObjectSchema.create({
       group: 'request',
     }),
 
+    // Offered on no New or Edit form (hotcrm#3142): a request is born In
+    // Approval, and only its approval and Register Red Reversal move it.
+    // `uiReadonly`, not `showOnCreate: false`, which the platform refuses on a
+    // required field; and not `readonly`, which would strip those writes.
     status: Field.select({
       label: 'Status',
       group: 'review',
       required: true,
       trackHistory: true,
+      // A console create leaves a `uiReadonly` field out of its payload, so
+      // the server fills it: `defaultValue` is the spec's ask for a required
+      // `uiReadonly` field, and it names the In Approval option (as `crm_sales_order`).
+      defaultValue: 'in_approval',
+      uiReadonly: true,
       options: INVOICE_REVERSAL_STATUS_OPTIONS,
     }),
 
