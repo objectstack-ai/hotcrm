@@ -175,28 +175,31 @@ const quoteValidation: Hook = {
 
     // ─── The lines' sum moved: `subtotal` follows (hotcrm#3172) ─────────
     //
-    // `line_items_total` is the platform's roll-up of the lines, and only the
-    // platform writes it. That write brings an ADDED line to the header.
+    // `line_items_total` is the platform's roll-up of the lines. The write that
+    // carries it brings a line ADDED to a Draft quote to the header.
     // `quote_total_rollup` did it before, in an update of its own: each line of
     // a new quote had every line read again and the quote updated twice, while
-    // everyone else who saved waited. A line that is CHANGED or REMOVED still
-    // goes through that rollup, and this leg then finds the figure in place.
+    // everyone else who saved waited. Every other line write still goes through
+    // that rollup, and this leg then finds the figure in place.
     //
     // While `subtotal` and the roll-up said the same before this write, they
     // say the same after it. Otherwise the lines are summed from their own
     // factors: on a quote whose subtotal was typed or came from the
     // opportunity, and on one with a line written before #2952, which may still
     // hold no `total_price` and which the roll-up then leaves out. The two
-    // derived figures follow below, in this same write. The rollup's own limits
-    // hold: an accepted or expired quote is left alone, and so is a quote that
-    // has no lines left.
-    if (event === 'beforeUpdate' && previous && 'line_items_total' in input
-      && previous.status !== 'accepted' && previous.status !== 'expired') {
+    // derived figures follow below, in this same write.
+    //
+    // Left alone: a settled quote, a quote with no lines left, a write that
+    // brings a `subtotal` of its own, and a roll-up that was empty before,
+    // which is `os migrate summary-nulls` filling it in and no line moving.
+    if (event === 'beforeUpdate' && typeof input.line_items_total === 'number' && !('subtotal' in input)
+      && typeof previous?.line_items_total === 'number'
+      && previous.status !== 'accepted' && previous.status !== 'rejected' && previous.status !== 'expired') {
       const num = (v: unknown): number => (typeof v === 'number' ? v : 0);
-      const total = num(input.line_items_total);
-      if (total !== 0 && num(previous.subtotal) === num(previous.line_items_total)) {
-        input.subtotal = Math.round(total * 100) / 100;
-      } else {
+      const total = Math.round(input.line_items_total * 100) / 100;
+      if (total !== 0 && num(previous.subtotal) === previous.line_items_total) {
+        input.subtotal = total;
+      } else if (num(previous.subtotal) !== total) {
         const lines = await (ctx.api as HookApi | undefined)?.object('crm_quote_line_item').find({
           where: { crm_quote: previous.id },
           fields: ['quantity', 'unit_price', 'discount'],
@@ -595,8 +598,8 @@ const quoteAccepted: Hook = {
   object: 'crm_quote',
   events: ['afterUpdate'],
   // Declared here and not a return in the body: each saved line updates its
-  // quote twice (the stored totals), and a body starts a sandbox to learn that
-  // it has nothing to do. A ten-line quote ran it twenty times.
+  // quote (the stored totals), and a body starts a sandbox to learn that it has
+  // nothing to do. A ten-line quote ran it twenty times (hotcrm#3165).
   // It reads declared fields only: a condition that cannot be judged fails the
   // save, whatever `onError` says.
   condition: P`previous.status != 'accepted' && record.status == 'accepted'`,

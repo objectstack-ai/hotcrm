@@ -302,9 +302,10 @@ export const Quote = ObjectSchema.create({
     // (#2110). Their one writer is `quote_workflow` (`quote.hook.ts`), which
     // derives both inside the write that changes an input: a create carrying a
     // `subtotal`, or an update of an unsettled quote carrying `subtotal`,
-    // `discount`, `tax` or `shipping_handling`. The other writers reach the two
-    // figures only through it: `quote_total_rollup` (`quote_line_item.hook.ts`)
-    // writes `subtotal` alone, and `quote_generation` writes `subtotal` and
+    // `discount`, `tax` or `shipping_handling`, or the roll-up of its lines
+    // (`line_items_total`, from which it brings `subtotal` along). The other
+    // writers reach the two figures only through it: `quote_total_rollup`
+    // (`quote_line_item.hook.ts`) writes `subtotal` alone, and `quote_generation` writes `subtotal` and
     // `discount` at create.
     //
     // Why `readonly` does not freeze them (measured on 18.0.0-next.3,
@@ -353,9 +354,10 @@ export const Quote = ObjectSchema.create({
     // stored `total_price`. Declaring it is what gives the quote's line table
     // its 合计, under the Total column and under no other.
     //
-    // Its write is also how an added line reaches `subtotal` (hotcrm#3172,
-    // `quote_workflow`). It sits BESIDE `subtotal` and `quote_total_rollup`, which stay; the
-    // roll-up does not replace them, for three reasons:
+    // Its write is also how a line added to a Draft quote reaches `subtotal`
+    // (hotcrm#3172, `quote_workflow`). It sits BESIDE `subtotal` and
+    // `quote_total_rollup`, which stay; the roll-up does not replace them, for
+    // three reasons:
     //   - `subtotal` holds a figure on a quote with no lines: typed, or seeded
     //     from the deal's amount by `quote_generation`. A roll-up over no rows
     //     holds none, and the quote's total would follow it.

@@ -290,7 +290,8 @@ describe('quote_total_rollup', () => {
     }
   });
 
-  it('a line that holds no stored total counts all the same (#2952, #3172)', async () => {
+  // The quote's roll-up as the upgrade left it, empty or already filled.
+  it.each([null, 0])('a line that holds no stored total counts all the same, the roll-up at %s (#2952, #3172)', async (rollup) => {
     const quote = await quoteOf({ status: 'draft' });
     const product = await productAt(100);
     const add = (quantity: number): Promise<Rec> => repWrites('crm_quote_line_item', 'insert', { crm_quote: quote.id, crm_product: product.id, quantity, unit_price: 100 });
@@ -299,9 +300,19 @@ describe('quote_total_rollup', () => {
     const engine = verify.kernel.getService<Rec>('objectql');
     const raw = (object: string, id: string, patch: Rec) => engine.getDriverForObject(object).update(object, id, patch);
     await raw('crm_quote_line_item', String(old.id), { total_price: null });
-    await raw('crm_quote', String(quote.id), { line_items_total: null });
+    await raw('crm_quote', String(quote.id), { line_items_total: rollup });
     await add(1);
     expect(await stored('crm_quote', quote.id)).toMatchObject({ subtotal: 500, line_items_total: 100 });
+  });
+
+  it('filling an empty roll-up in leaves a typed subtotal alone (`os migrate summary-nulls`, #3172)', async () => {
+    const quote = await quoteOf({ status: 'draft' });
+    await repWrites('crm_quote_line_item', 'insert', { crm_quote: quote.id, crm_product: (await productAt(100)).id, quantity: 4, unit_price: 100 });
+    await repWrites('crm_quote', 'update', { id: quote.id, subtotal: 25_000 });
+    const engine = verify.kernel.getService<Rec>('objectql');
+    await engine.getDriverForObject('crm_quote').update('crm_quote', quote.id, { line_items_total: null });
+    await systemUpdate(verify, 'crm_quote', { id: quote.id, line_items_total: 400 });
+    expect(await stored('crm_quote', quote.id)).toMatchObject({ subtotal: 25_000, total_price: 25_000, line_items_total: 400 });
   });
 
   it('skips accepted quotes', async () => {
