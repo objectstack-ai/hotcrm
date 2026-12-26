@@ -21,7 +21,9 @@ import { createO2cRowStamp } from './_row-stamp';
  *                                          Pending or Rejected in approval
  *
  * with `invoice_request_quota` (hotcrm#3055) at 75, between the last two:
- * Available to Request on submit (refused above it) and while In Approval.
+ * the deal's status and Available to Request on submit (refused on an order
+ * not confirmed, or a contract not active, hotcrm#3146; refused above the
+ * figure) and while In Approval.
  * After a save, `invoice_request_quota_refresh` (400): a request that takes
  * or releases a hold refreshes the quota of the requests In Approval on the
  * same order or contract.
@@ -398,6 +400,15 @@ const invoiceRequestStatusGuard: Hook = {
  *     Available to Request (`../extensions/contract-account.extension.ts`) are
  *     the same figures with this request counted; it is left out here because
  *     it is the request being judged.
+ *   - **The deal's status, on submit** (hotcrm#3146, the rule settled on
+ *     2026-12-22): a request that names an order is submitted only while the
+ *     order is Confirmed or Completed — a Draft (or In Approval) order is
+ *     refused, asking to confirm it first, and a Cancelled one is refused;
+ *     the contract's status does not count then. One that names only a
+ *     contract is submitted only while the contract is Activated, Expired or
+ *     Terminated (what was delivered may still need invoicing); every status
+ *     before Activated is refused. For everyone, administrators included; a
+ *     draft is created and edited as usual.
  *   - **On submit** (→ In Approval, from Draft, Rejected or Withdrawn — a
  *     resubmitted request holds again and is checked again): an Amount above
  *     Available to Request is refused, and the refusal names what is
@@ -410,7 +421,12 @@ const invoiceRequestStatusGuard: Hook = {
  *     Both are refreshed by a write of the check alone, empty: what
  *     `invoice_request_quota_refresh` below and `invoice_quota_refresh`
  *     (`invoice.hook.ts`) do when the deal's figures move, as
- *     `billing_info_request_check` refreshes the Billing Check.
+ *     `billing_info_request_check` refreshes the Billing Check. **Order
+ *     Check** is the same kind of reminder (hotcrm#3146): Order Not Confirmed
+ *     or Order Cancelled once the request's order went back to Draft or was
+ *     cancelled after the submit, refreshed by the same write, which
+ *     `sales_order_status_request_check` (`../flows/`) makes on the order's
+ *     requests In Approval when its status moves. The approver decides.
  *
  * `runAs: 'system'`: the deal's other requests are read whoever submits, and
  * a rep who reads the order may not read every request on it. Nothing else is
@@ -424,13 +440,16 @@ const invoiceRequestQuota: Hook = {
   events: ['beforeUpdate'],
   priority: 75,
   runAs: 'system',
-  description: 'Refuse a submit above Available to Request (Uninvoiced less what the other requests hold), and keep Available to Request and the Quota Check on a request In Approval.',
+  description: 'Refuse a submit on an order not confirmed or a contract not active, or above Available to Request (Uninvoiced less what the other requests hold), and keep Available to Request, the Quota Check and the Order Check on a request In Approval.',
   refusals: {
     VALIDATION_FAILED: {
       message: 'This request\'s Amount is above what is available to request. Lower its lines to at most what is available.',
       status: 400,
       params: ['amount', 'available'],
       reasons: {
+        order_not_confirmed: { message: 'The order is not confirmed yet, so the invoice request cannot be submitted. Confirm the order first.' },
+        order_cancelled: { message: 'The order is cancelled, so the invoice request cannot be submitted.' },
+        contract_not_active: { message: 'The contract is not active yet, so the invoice request cannot be submitted.' },
         over_order: { message: 'This request\'s Amount ({{amount}}) is above what is available to request on its order ({{available}}: the order\'s Uninvoiced less what its other invoice requests hold). Lower its lines to at most that.' },
         over_contract: { message: 'This request\'s Amount ({{amount}}) is above what is available to request on its contract ({{available}}: the contract\'s Uninvoiced less what its other invoice requests hold). Lower its lines to at most that.' },
       },
@@ -492,8 +511,27 @@ const invoiceRequestQuota: Hook = {
 
     const deal = await api.object(onOrder ? 'crm_sales_order' : 'crm_contract').findOne({
       where: { id: dealId, ...inOrg },
-      fields: ['id', 'uninvoiced_amount'],
+      fields: ['id', 'uninvoiced_amount', 'status'],
     });
+    // The deal's status (hotcrm#3146): judged on submit, a reminder after.
+    const dealStatus = String(deal?.status ?? '');
+    if (submitting && deal) {
+      if (onOrder && dealStatus === 'cancelled') {
+        throw Object.assign(refuse('The order is cancelled, so the invoice request cannot be submitted.', 'VALIDATION_FAILED', 400), {
+          reason: 'order_cancelled',
+        });
+      }
+      if (onOrder && dealStatus !== 'confirmed' && dealStatus !== 'completed') {
+        throw Object.assign(refuse('The order is not confirmed yet, so the invoice request cannot be submitted. Confirm the order first.', 'VALIDATION_FAILED', 400), {
+          reason: 'order_not_confirmed',
+        });
+      }
+      if (!onOrder && dealStatus !== 'activated' && dealStatus !== 'expired' && dealStatus !== 'terminated') {
+        throw Object.assign(refuse('The contract is not active yet, so the invoice request cannot be submitted.', 'VALIDATION_FAILED', 400), {
+          reason: 'contract_not_active',
+        });
+      }
+    }
     const holds = await api.object('crm_invoice_request').find({
       where: { [onOrder ? 'crm_sales_order' : 'crm_contract']: dealId, status: { $in: HOLDING }, ...inOrg },
       fields: ['id', 'unregistered_amount'],
@@ -521,6 +559,9 @@ const invoiceRequestQuota: Hook = {
     }
     input.available_to_request = available;
     input.quota_check = over ? 'over' : 'within';
+    input.order_check = !onOrder || !deal || dealStatus === 'confirmed' || dealStatus === 'completed'
+      ? null
+      : (dealStatus === 'cancelled' ? 'cancelled' : 'not_confirmed');
   },
 };
 

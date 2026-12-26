@@ -13,6 +13,8 @@ export { SalesOrderContractFillFlow } from './sales-order-contract-fill.flow';
 export { SalesOrderConfirmedPlanStepFlow } from './sales-order-confirmed-plan-step.flow';
 export { SalesOrderAmountPlanStepFlow } from './sales-order-amount-plan-step.flow';
 export { SalesOrderCancelledPlanTrimFlow } from './sales-order-cancelled-plan-trim.flow';
+/** An order's status move refreshes the Order Check on its invoice requests In Approval (hotcrm#3146). */
+export { SalesOrderStatusRequestCheckFlow } from './sales-order-status-request-check.flow';
 export { BillingMilestoneRecordPaymentFlow } from './billing-milestone-record-payment.flow';
 export { BillingMilestoneRequestInvoiceFlow } from './billing-milestone-request-invoice.flow';
 /** The three-level approval of an invoice request (hotcrm#3057). */
@@ -27,3 +29,5 @@ export { InvoiceVoidFlow } from './invoice-void.flow';
 export { InvoiceReversalApprovalFlow } from './invoice-reversal-approval.flow';
 /** The notice to the requester when the red invoice of their red reversal request is registered (hotcrm#3077). */
 export { InvoiceReversalRegisteredNoticeFlow } from './invoice-reversal-registered-notice.flow';
+/** The contract's own payment plan follows a changed contract value, or its owner is told to adjust it (hotcrm#3094). */
+export { ContractValuePlanStepFlow } from './contract-value-plan-step.flow';

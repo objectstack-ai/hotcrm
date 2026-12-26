@@ -66,8 +66,9 @@ const deal = async (rep: Person, total: number): Promise<{ account: Rec; order: 
     crm_account: account!.id, invoice_title: `Notify Buyer ${k} Ltd.`, tax_id: `91310000NT${k}X`,
     default_invoice_type: 'vat_special', default_invoice_medium: 'e_invoice', is_default: true,
   }]);
+  // Confirmed: a request is submitted only on a confirmed order (hotcrm#3146).
   const [order] = await verify.seed('crm_sales_order', [{
-    name: `Notify Order ${k}`, crm_account: account!.id, status: 'draft', owner_id: rep.id, subtotal: total,
+    name: `Notify Order ${k}`, crm_account: account!.id, status: 'confirmed', owner_id: rep.id, subtotal: total,
   }]);
   return { account: account!, order: order! };
 };

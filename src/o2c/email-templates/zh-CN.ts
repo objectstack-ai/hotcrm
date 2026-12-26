@@ -34,4 +34,9 @@ export const zhCN: EmailTemplatePack = {
     subject: '发票 {{invoice}} 已红冲，红字发票 {{red_invoice}}',
     bodyHtml: '<p>财务已为你的红冲申请 {{number}} 登记红字发票 {{red_invoice}}。发票 {{invoice}} 已红冲，不再计入已开票。</p>',
   },
+  'crm.contract_plan_adjust': {
+    label: '调整合同回款计划',
+    subject: '请调整 {{contract}} 的回款计划',
+    bodyHtml: '<p>合同 {{contract}} 的金额现为 {{value | number:2}}。回款计划没有随之调整，因为它有多个步骤、已有回款、含开票运行生成的步骤，或新金额为 0。请手动调整回款计划，使其与新金额一致。</p>',
+  },
 };

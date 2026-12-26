@@ -143,6 +143,15 @@ export const jaJP: TranslationData = {
             over_contract: {
               message: 'この依頼の金額（{{amount}}）が、契約の依頼可能額（{{available}}：契約の未請求から他の請求書発行依頼が確保している額を引いたもの）を超えています。明細をその額以下に減らしてください。',
             },
+            order_not_confirmed: {
+              message: '注文がまだ確定していないため、請求書発行依頼を提出できません。先に注文を確定してください。',
+            },
+            order_cancelled: {
+              message: '注文がキャンセルされているため、請求書発行依頼を提出できません。',
+            },
+            contract_not_active: {
+              message: '契約がまだ有効になっていないため、請求書発行依頼を提出できません。',
+            },
           },
         },
       },
@@ -790,6 +799,14 @@ export const jaJP: TranslationData = {
           options: {
             within: '依頼可能額内',
             over: '依頼可能額超過',
+          },
+        },
+        order_check: {
+          label: '注文チェック',
+          help: '「注文未確定」または「注文キャンセル済み」は、依頼の提出後に注文が下書きに戻されたか、キャンセルされたことを示します。却下するかは承認者が判断します。',
+          options: {
+            not_confirmed: '注文未確定',
+            cancelled: '注文キャンセル済み',
           },
         },
         submitted_at: {
