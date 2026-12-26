@@ -411,7 +411,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           contract_pending: { message: '订单{{order}}的订单合同尚未审批通过。请等待合同审批通过后再确认订单。' },
           contract_amount: { message: '订单{{order}}的总金额与合同金额不一致。请把合同退回草稿（草稿合同会取订单金额），重新提交审批，然后再确认订单。' },
           contract_change: { message: '订单{{order}}的总金额与已激活合同的金额不一致。请按这个金额提交合同变更，变更审批通过后即可确认订单。' },
-          contract_closed: { message: '订单{{order}}的订单合同已到期或已终止，不能确认。' },
+          contract_closed: { message: '订单{{order}}的订单合同已过期或已终止，不能确认。' },
           agreement_pending: { message: '订单{{order}}随由它起草的框架协议一起审批，而该协议尚未审批通过。请等待协议审批通过后再确认订单。' },
         },
       },
