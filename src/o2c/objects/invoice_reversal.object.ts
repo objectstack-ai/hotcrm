@@ -46,9 +46,9 @@ export const INVOICE_REVERSAL_STATUS_OPTIONS = [
  * - **Only an Issued invoice** takes a request; while one is In Approval or
  *   Approved the invoice is **Red Reversal In Progress** and takes no other.
  * - **The approval** is the invoice request's (maintainer, 2026-12-18:
- *   「红冲走同样审批」): the requester's manager, that manager's manager,
- *   then Accounts Receivable, with the same skipped levels
- *   (`../flows/invoice-reversal-approval.flow.ts`). The buyer's confirmation
+ *   「红冲走同样审批」): the requester's direct manager, then Accounts
+ *   Receivable (two levels since hotcrm#3144), straight to Accounts
+ *   Receivable with no manager (`../flows/invoice-reversal-approval.flow.ts`). The buyer's confirmation
  *   is not waited for. The account-approval gate does not apply.
  * - **Rejected or withdrawn**, the invoice is Issued again
  *   (`invoice_reversal_invoice_sync`).

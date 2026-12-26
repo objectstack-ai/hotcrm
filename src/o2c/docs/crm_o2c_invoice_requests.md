@@ -41,24 +41,43 @@ records it here afterwards.
   the account's Default. Only enabled Billing Info of the same account may be
   chosen. Choosing one copies its details onto the request — the snapshot.
 - **Snapshot and freeze.** The copied details may be edited while the request
-  is a draft, rejected or withdrawn; submitting needs a Billing Info, a type,
-  a medium and a title, and stamps **Snapshot Taken**. From In Approval the
-  request and its lines are locked; once approved they never change again.
-- **Billing Check.** Tells finance whether the request's details still match
-  the chosen Billing Info and whether finance verified it. It is refreshed on
-  every request that names a Billing Info whenever that Billing Info changes,
-  so an approved request shows **Differs** when the details move after it was
-  frozen.
-- **Three approval levels, by reporting line.** The requester's manager (the
-  Manager on their user record), then that manager's own manager, then
-  Accounts Receivable. **Approver** names who decides now (empty while
-  Accounts Receivable does); **Senior Approver** the second level. A level
-  with no one to ask is skipped: no manager, or a manager who is the requester
-  — with neither manager, Accounts Receivable decides alone. Nobody approves a
+  is a draft, rejected or withdrawn. From In Approval the request and its
+  lines are locked; once approved the invoice is issued from those details,
+  whatever the Billing Info later becomes.
+- **What a submit needs, by invoice type.** Every request: a Billing Info, a
+  type, a medium and the invoice title (the buyer's name). A fully digital
+  VAT special invoice also needs the taxpayer ID; a missing address, phone,
+  bank or account only reminds. A paper VAT special invoice needs the
+  taxpayer ID, address, phone, bank and account, and the refusal names each
+  one missing. An ordinary invoice needs nothing more.
+- **Accounts Receivable confirms the billing details by approving.** Nobody
+  ticks the Billing Info as checked. A detail that is wrong is rejected,
+  corrected by the requester and submitted again.
+- **Billing Details Reminder.** Shown only when there is something to check,
+  on the request and on Awaiting My Approval and To Invoice; it never blocks.
+  **First Use**: this Billing Info has no request Accounts Receivable
+  approved yet. **Differs from the Last Invoice**: the title, taxpayer ID,
+  address, phone, bank or account is not what the last approved request on
+  this Billing Info carried; **Changed Since the Last Invoice** lists which.
+  **Billing Info Changed After Submit**: the account's Billing Info changed
+  after the submit and before the request was fully invoiced; the request
+  keeps its details. **Details Incomplete**: a fully digital special invoice
+  sent without the address, phone, bank or account; **Missing Details** lists
+  which.
+- **Two approval levels.** The requester's direct manager (the Manager on
+  their user record), then Accounts Receivable; once Accounts Receivable
+  approves, the request is To Invoice. **Approver** names who decides now
+  (empty while Accounts Receivable does). With no manager, or a manager who
+  is the requester, Accounts Receivable decides alone. Nobody approves a
   request they submitted; with nobody in Accounts Receivable, an
   administrator decides. A rejection at any level makes it Rejected; the
   requester takes it back with the approval's **Recall** (Withdrawn), and a
   request sent again starts over from the first level.
+- **Requests from the three-level approval.** A request already in approval
+  when the approval became two levels is not stuck: one waiting for a senior
+  manager (the manager's manager) stays with them, and one waiting for the
+  manager still passes the senior manager it was sent with; then Accounts
+  Receivable. Sent again, it takes the two levels.
 - **Whose step.** Only the requester submits, recalls and cancels a draft,
   rejected or withdrawn request. The approvers decide; nobody sets To Invoice
   or Rejected by hand, and Partly Invoiced comes from the invoices finance
@@ -121,8 +140,6 @@ records it here afterwards.
   Invoice tells everyone in Accounts Receivable; a rejection at any level
   tells the requester; each invoice registered against a request tells the
   requester. A recall, and an invoice entered with no request, tell nobody.
-- **Billing Info to Verify.** Finance's queue in the Order to Cash app: the
-  enabled billing info not yet Verified. Ticking Verified takes it off.
 - **Invoices come through a request.** Sales cannot enter an invoice
   directly. Accounts Receivable and the Finance Controller enter, correct and
   void invoices (import, catch-up), and neither deletes one.

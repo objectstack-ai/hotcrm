@@ -31,7 +31,7 @@ import { INVOICE_KIND_OPTIONS, INVOICE_MEDIUM_OPTIONS, INVOICE_TYPE_OPTIONS } fr
  * Red reversal (hotcrm#3059, part of #3050; SAT announcement 2024 No. 11):
  * an issued invoice is reversed whole. Request Red Reversal (sales or
  * finance) makes a `crm_invoice_reversal`, decided by the invoice request's
- * three-level approval; while it is in approval or approved the invoice is
+ * two-level approval (hotcrm#3144); while it is in approval or approved the invoice is
  * **Red Reversal In Progress** and still counts as invoiced (maintainer,
  * 2026-12-23). Rejected or withdrawn, it is Issued again. Approved, finance
  * starts the reversal in the tax platform, records the red confirmation form
