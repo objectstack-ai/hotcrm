@@ -39,6 +39,8 @@ export const commerce: Record<string, ObjectTranslationData> = {
       contract_term_months: { label: 'Contract Term (Months)' },
       submitted_by: { label: 'Submitted By' },
       approval_amount: { label: 'Approval Amount', help: 'The amount the approval decides on: the order amount for an order contract, the contract value otherwise. Written when the contract is submitted.' },
+      source_order_amount: { label: 'Source Order Amount', help: 'The Total Price of the order this framework agreement was drafted from, when the agreement was submitted.' },
+      source_order_discount: { label: 'Source Order Discount %', help: 'The deepest discount on the source order against the standard price, when the agreement was submitted. Empty when a line has no standard price.' },
       status_change_reason: { label: 'Status Change Reason', help: 'Why an administrator last set the status by hand. Written by Set Status.' },
       start_date: { label: 'Start Date' },
       end_date: { label: 'End Date' },
@@ -171,8 +173,8 @@ export const commerce: Record<string, ObjectTranslationData> = {
       // Confirm / Complete / Cancel Order (#2716).
       confirm_sales_order: {
         label: 'Confirm Order',
-        confirmText: 'Confirm this order? Its lines and its amount are then locked: to change them, click Back to Draft.',
-        successMessage: 'Order {{ record.name }} confirmed. Next, finance invoices it in your billing system, and its plan, invoices and payments show on the Payment Plans, Invoices and Payments tabs; click Complete Order once it is delivered.',
+        confirmText: 'Confirm this order? When it needs approval, it is submitted for approval instead. Its lines and its amount are then locked: to change them, click Back to Draft.',
+        successMessage: 'Order {{ record.name }} is Confirmed, or In Approval when it needs approval first: its Status shows which. Once confirmed, finance invoices it in your billing system, its plan, invoices and payments show on the Payment Plans, Invoices and Payments tabs, and you click Complete Order once it is delivered.',
       },
       complete_sales_order: {
         label: 'Complete Order',
@@ -223,6 +225,8 @@ export const commerce: Record<string, ObjectTranslationData> = {
       status: { label: 'Status', options: { draft: 'Draft', in_approval: 'In Approval', confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled' } },
       submitted_by: { label: 'Submitted By' },
       approved_amount: { label: 'Approved Amount', help: "The Total Price the order's last approval approved. Back in Draft, the order is confirmed again without approval while its Total Price is not higher." },
+      approval_reason: { label: 'Approval Reason', help: 'Why the order needs approval. Written when it is submitted.', options: { no_contract: 'No contract', discount_over: 'Discount over 30%', discount_unknown: 'No standard price, the discount cannot be judged', large_amount: 'Over 500,000', over_quota: 'Over the framework agreement\'s quota', no_ceiling: 'Framework agreement with no agreed total' } },
+      approval_amount: { label: 'Approval Amount', help: 'The amount the approval decides on: the Total Price, or, over a framework agreement\'s quota, the agreement\'s orders in total with this one. Written when the order is submitted.' },
       fulfillment_status: { label: 'Fulfillment Status', options: { not_shipped: 'Not Shipped', partially_shipped: 'Partially Shipped', shipped: 'Shipped' } },
     },
     _views: {

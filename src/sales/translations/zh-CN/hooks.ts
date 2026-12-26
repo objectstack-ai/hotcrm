@@ -357,6 +357,8 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           delete_in_approval: {
             message: '订单{{order}}正在审批中，因此不能删除。请先撤回审批。',
           },
+          contract_in_approval: { message: '订单{{order}}的合同正在审批中，订单行不能再新增、修改或删除。请等待合同审批，或撤回合同审批。' },
+          amount_contract_in_approval: { message: '订单{{order}}的合同正在审批中，订单金额不能再修改。请等待合同审批，或撤回合同审批。' },
         },
       },
       VALIDATION_FAILED: {
@@ -405,9 +407,17 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
         reasons: {
           insert: { message: '新订单从草稿开始。准备好后再确认。' },
           in_approval: { message: '订单{{order}}正在审批中：审批会确认它或把它退回草稿。如需现在修改，请撤回审批。' },
-          contract: { message: '订单{{order}}挂在合同下，不提交审批：请点击「确认订单」。' },
+          contract: { message: '订单{{order}}挂在合同下，无需单独审批：请点击「确认订单」。' },
+          contract_pending: { message: '订单{{order}}的订单合同尚未审批通过。请等待合同审批通过后再确认订单。' },
+          contract_amount: { message: '订单{{order}}的总金额与合同金额不一致。请把合同退回草稿（草稿合同会取订单金额），重新提交审批，然后再确认订单。' },
+          contract_change: { message: '订单{{order}}的总金额与已激活合同的金额不一致。请按这个金额提交合同变更，变更审批通过后即可确认订单。' },
+          contract_closed: { message: '订单{{order}}的订单合同已到期或已终止，不能确认。' },
+          agreement_pending: { message: '订单{{order}}随由它起草的框架协议一起审批，而该协议尚未审批通过。请等待协议审批通过后再确认订单。' },
         },
       },
+    },
+    texts: {
+      submitted: { message: '订单{{order}}需要审批，因此已提交审批而不是直接确认。审批原因见订单；审批通过后即确认。' },
     },
   },
 };

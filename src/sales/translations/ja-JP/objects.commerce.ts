@@ -21,6 +21,8 @@ import type { ObjectTranslationData } from '@objectstack/spec/system';
 export const commerce: Record<string, ObjectTranslationData> = {
   crm_contract: {
     _validations: {
+      framework_total_equals_source_order: { message: '契約総額が関連注文の金額と同じです。' },
+      framework_total_equals_source_order_check: { message: '契約総額が関連注文の金額と同じです。枠契約全体で合意した総額であることを確認してください。' },
       end_after_start: {
         message: '終了日は開始日より後である必要があります',
       },
@@ -54,6 +56,8 @@ export const commerce: Record<string, ObjectTranslationData> = {
       contract_term_months: { label: '契約期間（月）' },
       submitted_by: { label: '申請者' },
       approval_amount: { label: '承認金額', help: '承認の判断に使う金額：注文契約は注文金額、それ以外は契約金額。承認申請時に記録されます。' },
+      source_order_amount: { label: '元注文金額', help: 'この枠契約の起草元の注文の、契約を承認申請した時点の合計金額です。' },
+      source_order_discount: { label: '元注文割引率 %', help: '元注文の、契約を承認申請した時点の標準価格に対する最大割引率です。標準価格のない明細があると空になります。' },
       status_change_reason: { label: 'ステータス変更理由', help: '管理者が最後にステータスを手動で設定した理由。「ステータス設定」が記録します。' },
       start_date: { label: '開始日' },
       end_date: { label: '終了日' },
@@ -183,8 +187,8 @@ export const commerce: Record<string, ObjectTranslationData> = {
       // Confirm / Complete / Cancel Order (#2716).
       confirm_sales_order: {
         label: '注文を確定',
-        confirmText: 'この注文を確定しますか？確定すると明細と金額はロックされます。変更するには「下書きに戻す」をクリックしてください。',
-        successMessage: '注文 {{ record.name }} を確定しました。次は経理が請求システムで請求書を発行し、入金計画・請求書・入金は「入金計画」「請求書」「入金」タブで確認でき、納品後に「注文を完了」をクリックします。',
+        confirmText: 'この注文を確定しますか？承認が必要な場合は、代わりに承認申請されます。確定すると明細と金額はロックされます。変更するには「下書きに戻す」をクリックしてください。',
+        successMessage: '注文 {{ record.name }} は確定済み、または承認が必要な場合は承認中です（ステータスで確認できます）。確定後は経理が請求システムで請求書を発行し、入金計画・請求書・入金は「入金計画」「請求書」「入金」タブで確認でき、納品後に「注文を完了」をクリックします。',
       },
       complete_sales_order: {
         label: '注文を完了',
@@ -214,7 +218,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       contract_same_account: { message: '契約はこの注文の取引先のものである必要があります。' },
       contract_same_account_check: { message: 'この契約は別の取引先のものです。注文には自身の取引先の契約しか設定できません。この取引先の契約を選択するか、契約を空にしてください。' },
       framework_quota_exceeded: { message: 'この注文により枠契約が契約金額を超えます。' },
-      framework_quota_exceeded_check: { message: 'この注文を含めると、枠契約の注文合計が契約金額を超えます。注文は保存されました。残り枠は確定済みと完了の注文だけを数えるため、この注文が確定されるとマイナスになります（確定済みならすでにマイナスです）。' },
+      framework_quota_exceeded_check: { message: 'この注文を含めると、枠契約の注文合計が契約金額を超えます。注文は保存されました。「注文を確定」をクリックすると承認申請されます。残り枠は確定済みと完了の注文だけを数えるため、この注文が確定されるとマイナスになります（確定済みならすでにマイナスです）。' },
       contract_term_order_date: { message: 'この注文の注文日が契約期間外です。' },
       contract_term_order_date_check: { message: '注文日が契約の開始日から終了日までの範囲外です。注文は保存されました。日付、または契約が正しいかを確認してください。' },
     },
@@ -246,6 +250,8 @@ export const commerce: Record<string, ObjectTranslationData> = {
       status: { label: 'ステータス', options: { draft: '下書き', in_approval: '承認中', confirmed: '確定', completed: '完了', cancelled: 'キャンセル' } },
       submitted_by: { label: '申請者' },
       approved_amount: { label: '承認済み金額', help: 'この注文の直近の承認で承認された合計金額です。下書きに戻した後、合計金額がこれを超えなければ承認なしで再び確定できます。' },
+      approval_reason: { label: '承認理由', help: 'この注文に承認が必要な理由です。承認申請時に記録されます。', options: { no_contract: '契約なし', discount_over: '割引率が 30% を超える', discount_unknown: '標準価格がなく、割引率を判断できません', large_amount: '50 万を超える', over_quota: '枠契約の枠を超える', no_ceiling: '総額未合意の枠契約' } },
+      approval_amount: { label: '承認金額', help: '承認の判断に使う金額：合計金額。枠契約の枠を超える場合は、この注文を含む枠契約の注文の累計金額。承認申請時に記録されます。' },
       fulfillment_status: { label: '出荷状況', options: { not_shipped: '未出荷', partially_shipped: '一部出荷', shipped: '出荷済み' } },
     },
     _views: {

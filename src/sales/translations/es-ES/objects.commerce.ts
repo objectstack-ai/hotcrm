@@ -21,6 +21,8 @@ import type { ObjectTranslationData } from '@objectstack/spec/system';
 export const commerce: Record<string, ObjectTranslationData> = {
   crm_contract: {
     _validations: {
+      framework_total_equals_source_order: { message: 'El total del acuerdo es igual al importe del pedido vinculado.' },
+      framework_total_equals_source_order_check: { message: 'El total del acuerdo es igual al importe del pedido vinculado. Confirme que es el total acordado para todo el acuerdo marco.' },
       end_after_start: {
         message: 'La fecha de fin debe ser posterior a la de inicio',
       },
@@ -54,6 +56,8 @@ export const commerce: Record<string, ObjectTranslationData> = {
       contract_term_months: { label: 'Plazo del Contrato (Meses)' },
       submitted_by: { label: 'Enviado por' },
       approval_amount: { label: 'Importe de aprobación', help: 'El importe sobre el que decide la aprobación: el importe del pedido en un contrato de pedido, el valor del contrato en los demás. Se escribe al enviarlo a aprobación.' },
+      source_order_amount: { label: 'Importe del pedido de origen', help: 'El precio total del pedido del que se redactó este acuerdo marco, cuando se envió el acuerdo a aprobación.' },
+      source_order_discount: { label: 'Descuento del pedido de origen %', help: 'El mayor descuento del pedido de origen frente al precio estándar, cuando se envió el acuerdo a aprobación. Vacío cuando una línea no tiene precio estándar.' },
       status_change_reason: { label: 'Motivo del cambio de estado', help: 'Por qué un administrador fijó el estado a mano por última vez. Lo escribe Fijar estado.' },
       start_date: { label: 'Fecha de Inicio' },
       end_date: { label: 'Fecha de Fin' },
@@ -184,8 +188,8 @@ export const commerce: Record<string, ObjectTranslationData> = {
       // Confirm / Complete / Cancel Order (#2716).
       confirm_sales_order: {
         label: 'Confirmar pedido',
-        confirmText: '¿Confirmar este pedido? Sus líneas y su importe quedan bloqueados: para cambiarlos, pulse «Volver a Borrador».',
-        successMessage: 'Pedido {{ record.name }} confirmado. A continuación, finanzas lo factura en su sistema de facturación, y su plan, facturas y cobros se ven en las pestañas Planes de cobro, Facturas y Cobros; pulse «Completar pedido» cuando esté entregado.',
+        confirmText: '¿Confirmar este pedido? Si necesita aprobación, se envía a aprobación en su lugar. Sus líneas y su importe quedan bloqueados: para cambiarlos, pulse «Volver a Borrador».',
+        successMessage: 'El pedido {{ record.name }} está Confirmado, o En aprobación si antes necesita aprobación: su estado indica cuál. Una vez confirmado, finanzas lo factura en su sistema de facturación, su plan, facturas y cobros se ven en las pestañas Planes de cobro, Facturas y Cobros, y pulse «Completar pedido» cuando esté entregado.',
       },
       complete_sales_order: {
         label: 'Completar pedido',
@@ -215,7 +219,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       contract_same_account: { message: 'El contrato debe pertenecer a la Cuenta de este pedido.' },
       contract_same_account_check: { message: 'Este contrato pertenece a otra cuenta. Un pedido solo puede llevar un contrato de su propia Cuenta: elija uno de los contratos de esta cuenta, o deje Contrato vacío.' },
       framework_quota_exceeded: { message: 'Este pedido hace que el acuerdo marco supere el Valor del Contrato.' },
-      framework_quota_exceeded_check: { message: 'Contando este pedido, los pedidos del acuerdo marco suman más que su Valor del Contrato. El pedido se ha guardado. El Cupo Restante solo cuenta los pedidos confirmados y completados: queda por debajo de cero cuando se confirme este pedido, o ya lo está si está confirmado.' },
+      framework_quota_exceeded_check: { message: 'Contando este pedido, los pedidos del acuerdo marco suman más que su Valor del Contrato. El pedido se ha guardado; «Confirmar pedido» lo enviará a aprobación. El Cupo Restante solo cuenta los pedidos confirmados y completados: queda por debajo de cero cuando se confirme este pedido, o ya lo está si está confirmado.' },
       contract_term_order_date: { message: 'La Fecha del Pedido de este pedido está fuera del plazo de su contrato.' },
       contract_term_order_date_check: { message: 'La Fecha del Pedido está fuera del periodo entre la Fecha de Inicio y la Fecha de Fin del contrato. El pedido se ha guardado: revise la fecha, o que este sea el contrato correcto.' },
     },
@@ -247,6 +251,8 @@ export const commerce: Record<string, ObjectTranslationData> = {
       status: { label: 'Estado', options: { draft: 'Borrador', in_approval: 'En aprobación', confirmed: 'Confirmado', completed: 'Completado', cancelled: 'Cancelado' } },
       submitted_by: { label: 'Enviado por' },
       approved_amount: { label: 'Importe Aprobado', help: 'El precio total que aprobó la última aprobación del pedido. De vuelta en Borrador, el pedido se confirma de nuevo sin aprobación mientras su precio total no sea mayor.' },
+      approval_reason: { label: 'Motivo de aprobación', help: 'Por qué el pedido necesita aprobación. Se escribe al enviarlo.', options: { no_contract: 'Sin contrato', discount_over: 'Descuento superior al 30%', discount_unknown: 'Sin precio estándar, no se puede valorar el descuento', large_amount: 'Más de 500.000', over_quota: 'Supera el cupo del acuerdo marco', no_ceiling: 'Acuerdo marco sin total acordado' } },
+      approval_amount: { label: 'Importe de aprobación', help: 'El importe sobre el que decide la aprobación: el precio total o, por encima del cupo de un acuerdo marco, el total de los pedidos del acuerdo con este. Se escribe al enviar el pedido.' },
       fulfillment_status: { label: 'Estado de Envío', options: { not_shipped: 'No Enviado', partially_shipped: 'Enviado Parcialmente', shipped: 'Enviado' } },
     },
     _views: {
