@@ -2,7 +2,7 @@
 
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
-import { flowRuns, hotcrmStack, signUpPerson, systemInsert, type Person } from './helpers/verify-stack';
+import { flowRuns, hotcrmStack, signUpPerson, systemInsert, systemUpdate, type Person } from './helpers/verify-stack';
 
 /**
  * Prepare Billing (hotcrm#2621, Project Delivery phase 3 step 3a): a
@@ -378,7 +378,8 @@ describe('the order\'s total moving leaves a billing step alone (ruling B1 on ho
   /** An order written as Confirmed (an import: no step is generated for it) at 10,000. */
   const confirmedOrder = async (): Promise<Rec> => {
     const [account] = await verify.rows('crm_account', {});
-    return asAdmin('crm_sales_order', 'insert', {
+    // An import writes as the system: a person creates an order only as a Draft (hotcrm#3090).
+    return systemInsert(verify, 'crm_sales_order', {
       name: `Billed order ${++k}`, crm_account: account!.id, status: 'confirmed', order_date: '2026-03-01', subtotal: 10_000, payment_terms: 'net_30',
     });
   };
@@ -423,6 +424,8 @@ describe('the order\'s total moving leaves a billing step alone (ruling B1 on ho
     const fresh = await asAdmin('crm_sales_order', 'insert', {
       name: `Confirmed by hand ${++k}`, crm_account: account!.id, status: 'draft', order_date: '2026-03-01', subtotal: 5_000, payment_terms: 'net_30',
     });
+    // Approved before (hotcrm#3090), so the admin's Confirm confirms it directly.
+    await systemUpdate(verify, 'crm_sales_order', { id: fresh.id, approved_amount: 1_000_000_000 });
     await asAdmin('crm_sales_order', 'update', { id: fresh.id, status: 'confirmed' });
     await settle(async () => expect(await verify.rows('crm_billing_milestone', { crm_sales_order: fresh.id })).toHaveLength(1));
     expect((await verify.rows('crm_billing_milestone', { crm_sales_order: fresh.id }))[0]!.origin).toBe('order_confirmation');

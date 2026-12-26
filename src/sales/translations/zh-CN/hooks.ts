@@ -333,6 +333,9 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           cancelled: {
             message: '订单{{order}}已取消，因此不能再添加、修改或删除它的订单行。',
           },
+          in_approval: {
+            message: '订单{{order}}正在审批中，因此不能再添加、修改或删除它的订单行。请撤回审批后再修改。',
+          },
           amount_confirmed: {
             message: '订单{{order}}已确认，因此不能再修改它的金额。请先点击「退回草稿」。',
           },
@@ -342,11 +345,17 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           amount_cancelled: {
             message: '订单{{order}}已取消，因此不能再修改它的金额。',
           },
+          amount_in_approval: {
+            message: '订单{{order}}正在审批中，因此不能再修改它的金额。请先撤回审批。',
+          },
           delete_confirmed: {
             message: '订单{{order}}已确认，因此不能删除。请先点击「退回草稿」或「取消订单」。',
           },
           delete_completed: {
             message: '订单{{order}}已完成，因此不能删除：已完成的订单会保留在记录中。',
+          },
+          delete_in_approval: {
+            message: '订单{{order}}正在审批中，因此不能删除。请先撤回审批。',
           },
         },
       },
@@ -381,6 +390,22 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           cancelled: {
             message: '订单{{order}}已取消，因此不能再添加、修改或删除它的订单行。',
           },
+          in_approval: {
+            message: '订单{{order}}正在审批中，因此不能再添加、修改或删除它的订单行。请撤回审批后再修改。',
+          },
+        },
+      },
+    },
+  },
+  // An order with no contract is confirmed through its approval (hotcrm#3090).
+  sales_order_approval_status: {
+    refusals: {
+      FORBIDDEN: {
+        message: '订单{{order}}没有合同，需要审批后才能确认：请点击「确认订单」提交审批。',
+        reasons: {
+          insert: { message: '新订单从草稿开始。准备好后再确认。' },
+          in_approval: { message: '订单{{order}}正在审批中：审批会确认它或把它退回草稿。如需现在修改，请撤回审批。' },
+          contract: { message: '订单{{order}}挂在合同下，不提交审批：请点击「确认订单」。' },
         },
       },
     },

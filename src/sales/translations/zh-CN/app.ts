@@ -541,6 +541,8 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       refusals: {
         refuse_missing: { message: '这张订单已不存在，或你无权打开它。没有起草合同。' },
         refuse_cancelled: { message: '这张订单已取消。没有起草合同。' },
+        // An order its approval holds (hotcrm#3090).
+        refuse_in_approval: { message: '这张订单正在审批中，审批决定之前已被锁定。没有起草合同。' },
         refuse_has_contract: { message: '这张订单已关联合同。没有起草合同。' },
         refuse_no_contact: { message: '合同需要主要联系人：请先为订单填写联系人。没有起草合同。' },
         // The account-approval gate's own sentences (hotcrm#2981).
@@ -609,6 +611,15 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       label: '线索转化审批',
       approvals: {
         conversion_review: { label: '线索转化审核' },
+      },
+    },
+    // Order approval (hotcrm#3090).
+    sales_order_approval: {
+      label: '订单审批',
+      approvals: {
+        manager_review: { label: '销售经理审核' },
+        direct_manager_review: { label: '直属上级审核' },
+        director_review: { label: '销售总监审核' },
       },
     },
     // Contract approval (hotcrm#3086).

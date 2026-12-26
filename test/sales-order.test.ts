@@ -54,7 +54,7 @@ describe('the order model', () => {
     expect(fields(SalesOrder).external_ref!.unique).toBe(true);
     expect(fields(SalesOrder).external_ref!.required ?? false).toBe(false);
     expect(fields(SalesOrder).payment_terms!.picklist).toBe('payment_terms');
-    expect((fields(SalesOrder).status!.options as Rec[]).map((o) => o.value)).toEqual(['draft', 'confirmed', 'completed', 'cancelled']);
+    expect((fields(SalesOrder).status!.options as Rec[]).map((o) => o.value)).toEqual(['draft', 'in_approval', 'confirmed', 'completed', 'cancelled']);
     expect((fields(SalesOrder).fulfillment_status!.options as Rec[]).map((o) => o.value)).toEqual(['not_shipped', 'partially_shipped', 'shipped']);
   });
 
@@ -135,7 +135,11 @@ describe('an order on the booted stack', () => {
     const [account] = await verify.seed('crm_account', [{ name: `Order Co ${++k}`, owner_id: rep.id }]);
     const res = await call('POST', '/data/crm_sales_order', { name: `Order ${k}`, crm_account: account!.id });
     expect(res.status, JSON.stringify(res.body)).toBe(201);
-    return stored('crm_sales_order', res.body.id ?? res.body.record?.id);
+    const id = String(res.body.id ?? res.body.record?.id);
+    // Approved before (hotcrm#3090), above anything priced here, so the rep's
+    // Confirm confirms it directly: the approval is `sales-order-approval.test.ts`'s.
+    await systemUpdate(verify, 'crm_sales_order', { id, approved_amount: 1_000_000_000 });
+    return stored('crm_sales_order', id);
   };
   const addLine = (order: string, line: Rec) => call('POST', '/data/crm_sales_order_line', { crm_sales_order: order, ...line });
 
@@ -151,6 +155,8 @@ describe('an order on the booted stack', () => {
       'sales_order_contract_link',
       // Driven by `account-approval-deal-gate.test.ts` (hotcrm#2981).
       'sales_order_account_approval',
+      // Driven by `sales-order-approval.test.ts` (hotcrm#3090).
+      'sales_order_approval_status',
     ]);
   });
 

@@ -333,6 +333,9 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           cancelled: {
             message: '注文 {{order}} はキャンセルされているため、明細の追加・変更・削除はできません。',
           },
+          in_approval: {
+            message: '注文 {{order}} は承認中のため、明細を追加・変更・削除できません。変更するには承認申請を取り下げてください。',
+          },
           amount_confirmed: {
             message: '注文 {{order}} は確定済みのため、金額は変更できません。先に「下書きに戻す」をクリックしてください。',
           },
@@ -342,11 +345,17 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           amount_cancelled: {
             message: '注文 {{order}} はキャンセルされているため、金額は変更できません。',
           },
+          amount_in_approval: {
+            message: '注文 {{order}} は承認中のため、金額を変更できません。先に承認申請を取り下げてください。',
+          },
           delete_confirmed: {
             message: '注文 {{order}} は確定済みのため、削除できません。先に「下書きに戻す」または「注文をキャンセル」をクリックしてください。',
           },
           delete_completed: {
             message: '注文 {{order}} は完了しているため、削除できません。完了した注文は記録として残ります。',
+          },
+          delete_in_approval: {
+            message: '注文 {{order}} は承認中のため、削除できません。先に承認申請を取り下げてください。',
           },
         },
       },
@@ -381,6 +390,22 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           cancelled: {
             message: '注文 {{order}} はキャンセルされているため、明細の追加・変更・削除はできません。',
           },
+          in_approval: {
+            message: '注文 {{order}} は承認中のため、明細を追加・変更・削除できません。変更するには承認申請を取り下げてください。',
+          },
+        },
+      },
+    },
+  },
+  // An order with no contract is confirmed through its approval (hotcrm#3090).
+  sales_order_approval_status: {
+    refusals: {
+      FORBIDDEN: {
+        message: '注文 {{order}} には契約がないため、承認を経て確定します。「注文を確定」をクリックして承認を申請してください。',
+        reasons: {
+          insert: { message: '新しい注文は下書きから始まります。準備ができたら確定してください。' },
+          in_approval: { message: '注文 {{order}} は承認中です。承認によって確定されるか、下書きに戻されます。今すぐ変更するには承認申請を取り下げてください。' },
+          contract: { message: '注文 {{order}} は契約に紐づいているため、承認申請は不要です。「注文を確定」をクリックしてください。' },
         },
       },
     },

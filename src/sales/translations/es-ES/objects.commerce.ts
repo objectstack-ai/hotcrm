@@ -197,6 +197,12 @@ export const commerce: Record<string, ObjectTranslationData> = {
         confirmText: '¿Cancelar este pedido? Un pedido cancelado es definitivo: no se puede reabrir y sus líneas ya no pueden cambiar. Su plan de cobro se recorta: los pasos sin nada cobrado se eliminan, y un paso cobrado en parte baja a lo cobrado.',
         successMessage: 'Pedido {{ record.name }} cancelado.',
       },
+      // Confirm Order on an order with no contract: submits it for approval (hotcrm#3090).
+      submit_sales_order_approval: {
+        label: 'Confirmar pedido',
+        confirmText: 'Este pedido no tiene contrato, así que se confirma mediante aprobación. ¿Enviarlo? Lo aprueba un gerente de ventas y, en los pedidos más grandes, también un director de ventas. Sus líneas y su importe quedan bloqueados mientras espera; una vez aprobado, queda confirmado.',
+        successMessage: 'Pedido {{ record.name }} enviado a aprobación. Se confirma una vez aprobado.',
+      },
       back_to_draft_sales_order: {
         label: 'Volver a Borrador',
         confirmText: '¿Devolver este pedido a Borrador? Sus líneas y su importe se podrán cambiar de nuevo, y su plan de cobro se mantiene tal cual. Hasta que se vuelva a confirmar, el pedido no cuenta en «Pendiente de cobro» ni en «Pendiente de facturar» de la cuenta, ni en el «Importe del Pedido» de un acuerdo marco.',
@@ -205,7 +211,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
     },
     _validations: {
       shipped_after_order: { message: 'La Fecha de Envío no puede ser anterior a la Fecha del Pedido' },
-      sales_order_status_progression: { message: 'Este cambio de estado no está permitido. Un pedido avanza Borrador → Confirmado → Completado; Confirmado puede volver a Borrador, y Borrador o Confirmado pueden pasar a Cancelado. Completado y Cancelado son definitivos.' },
+      sales_order_status_progression: { message: 'Este cambio de estado no está permitido. Un pedido avanza Borrador → Confirmado → Completado, pasando por En aprobación cuando necesita aprobación; En aprobación y Confirmado pueden volver a Borrador, y Borrador o Confirmado pueden pasar a Cancelado. Completado y Cancelado son definitivos.' },
       contract_same_account: { message: 'El contrato debe pertenecer a la Cuenta de este pedido.' },
       contract_same_account_check: { message: 'Este contrato pertenece a otra cuenta. Un pedido solo puede llevar un contrato de su propia Cuenta: elija uno de los contratos de esta cuenta, o deje Contrato vacío.' },
       framework_quota_exceeded: { message: 'Este pedido hace que el acuerdo marco supere el Valor del Contrato.' },
@@ -238,7 +244,9 @@ export const commerce: Record<string, ObjectTranslationData> = {
       billing_address: { label: 'Dirección de Facturación' },
       shipping_address: { label: 'Dirección de Envío' },
       external_ref: { label: 'Referencia Externa', help: 'El número del pedido en otro sistema. Una importación con la misma referencia actualiza este pedido.' },
-      status: { label: 'Estado', options: { draft: 'Borrador', confirmed: 'Confirmado', completed: 'Completado', cancelled: 'Cancelado' } },
+      status: { label: 'Estado', options: { draft: 'Borrador', in_approval: 'En aprobación', confirmed: 'Confirmado', completed: 'Completado', cancelled: 'Cancelado' } },
+      submitted_by: { label: 'Enviado por' },
+      approved_amount: { label: 'Importe Aprobado', help: 'El precio total que aprobó la última aprobación del pedido. De vuelta en Borrador, el pedido se confirma de nuevo sin aprobación mientras su precio total no sea mayor.' },
       fulfillment_status: { label: 'Estado de Envío', options: { not_shipped: 'No Enviado', partially_shipped: 'Enviado Parcialmente', shipped: 'Enviado' } },
     },
     _views: {

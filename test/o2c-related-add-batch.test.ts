@@ -7,7 +7,7 @@ import { BillingMilestone } from '../src/o2c/objects/billing_milestone.object';
 import { Invoice } from '../src/o2c/objects/invoice.object';
 import { Payment } from '../src/o2c/objects/payment.object';
 import { CrmPositions } from '../src/sales/sharing/positions';
-import { approveAccount, hotcrmStack, signUpPerson, type Person } from './helpers/verify-stack';
+import { approveAccount, hotcrmStack, signUpPerson, insertOrderAs, type Person } from './helpers/verify-stack';
 import { INVOICE_KIND } from './helpers/invoice-kind';
 
 type Rec = Record<string, any>;
@@ -51,7 +51,10 @@ describe('on the booted stack', () => {
   let rep: Person;
   let k = 0;
 
-  const insert = (object: string, doc: Rec, as: string = admin): Promise<Rec> => verify.hooks.run(object, 'insert', doc, { as });
+  // A confirmed order is created by the person and confirmed as its approval would (hotcrm#3090).
+  const insert = (object: string, doc: Rec, as: string = admin): Promise<Rec> => object === 'crm_sales_order'
+    ? insertOrderAs(verify, doc, as)
+    : verify.hooks.run(object, 'insert', doc, { as });
   const row = async (object: string, id: string): Promise<Rec> => (await verify.rows(object, { id }))[0]!;
   const ref = (v: unknown): string => String((v as Rec | null)?.id ?? v ?? '');
 

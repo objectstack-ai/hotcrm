@@ -22,6 +22,8 @@ import type { HookApi } from './_hook-api';
  *   the row is in (the quote's #2503 race).
  * - `sales_order_account_approval` — no new order while the account is
  *   Pending or Rejected in account approval (hotcrm#2981).
+ * - `sales_order_approval_status` — an order with no contract is confirmed
+ *   through its approval, and a person's new order is a Draft (hotcrm#3090).
  *
  * The shapes are the quote's (`src/revenue/objects/quote.hook.ts`,
  * `quote_line_item.hook.ts`, `_line-item-price-fill.ts`), restated here
@@ -48,13 +50,17 @@ const salesOrderWorkflow: Hook = {
       reasons: {
         completed: { message: 'Order {{order}} is Completed, so its lines can no longer be added, changed or removed.' },
         cancelled: { message: 'Order {{order}} is Cancelled, so its lines can no longer be added, changed or removed.' },
+        // While it waits for its approval (hotcrm#3090).
+        in_approval: { message: 'Order {{order}} is In Approval, so its lines can no longer be added, changed or removed. Recall its approval to change them.' },
         // The header amount (#2826): Subtotal, Discount %, Tax, Shipping.
         amount_confirmed: { message: 'Order {{order}} is Confirmed, so its amount can no longer be changed. Click Back to Draft first.' },
         amount_completed: { message: 'Order {{order}} is Completed, so its amount can no longer be changed.' },
         amount_cancelled: { message: 'Order {{order}} is Cancelled, so its amount can no longer be changed.' },
+        amount_in_approval: { message: 'Order {{order}} is In Approval, so its amount can no longer be changed. Recall its approval first.' },
         // A person's delete of the order itself (#2862).
         delete_confirmed: { message: 'Order {{order}} is Confirmed, so it cannot be deleted. Click Back to Draft or Cancel Order first.' },
         delete_completed: { message: 'Order {{order}} is Completed, so it cannot be deleted: a completed order stays on record.' },
+        delete_in_approval: { message: 'Order {{order}} is In Approval, so it cannot be deleted. Recall its approval first.' },
       },
     },
     VALIDATION_FAILED: {
@@ -84,7 +90,7 @@ const salesOrderWorkflow: Hook = {
       return err;
     }
     // The locked statuses by the labels the user sees (`crm_sales_order.status`).
-    const STATUS_LABELS: Record<string, string> = { confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled' };
+    const STATUS_LABELS: Record<string, string> = { in_approval: 'In Approval', confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled' };
     const { event, input, previous } = ctx;
 
     // ─── The lines of an order past Draft are locked ────────────────────
@@ -108,7 +114,7 @@ const salesOrderWorkflow: Hook = {
         if (STATUS_LABELS[status]) {
           const what = `Order ${String(order?.name)} is`;
           const rest = 'so its lines can no longer be added, changed or removed.';
-          const back = status === 'confirmed' ? ' Click Back to Draft to change them.' : '';
+          const back = status === 'confirmed' ? ' Click Back to Draft to change them.' : (status === 'in_approval' ? ' Recall its approval to change them.' : '');
           throw Object.assign(refuse(
             `${what} ${status}, ${rest}${back}`,
             'RECORD_LOCKED',
@@ -135,11 +141,15 @@ const salesOrderWorkflow: Hook = {
     if (event === 'beforeDelete') {
       const person = Boolean(ctx.user?.id) && !ctx.session?.isSystem;
       const was = typeof previous?.status === 'string' ? previous.status : '';
-      if (person && ctx.referentialCascadeDelete !== true && (was === 'confirmed' || was === 'completed')) {
+      if (person && ctx.referentialCascadeDelete !== true && (was === 'confirmed' || was === 'completed' || was === 'in_approval')) {
         const name = String(previous?.name ?? '');
-        const rest = was === 'confirmed'
-          ? 'so it cannot be deleted. Click Back to Draft or Cancel Order first.'
-          : 'so it cannot be deleted: a completed order stays on record.';
+        const REST: Record<string, string> = {
+          confirmed: 'so it cannot be deleted. Click Back to Draft or Cancel Order first.',
+          completed: 'so it cannot be deleted: a completed order stays on record.',
+          // Its approval holds it (hotcrm#3090).
+          in_approval: 'so it cannot be deleted. Recall its approval first.',
+        };
+        const rest = REST[was];
         throw Object.assign(refuse(
           `Order ${name} is ${was}, ${rest}`,
           'RECORD_LOCKED',
@@ -174,8 +184,10 @@ const salesOrderWorkflow: Hook = {
       if (edited.length > 0 && STATUS_LABELS[was]) {
         const what = `Order ${name} is`;
         const rest = 'so its amount can no longer be changed.';
-        const back = was === 'confirmed' ? ' Click Back to Draft first.' : '';
-        const REASONS: Record<string, string> = { confirmed: 'amount_confirmed', completed: 'amount_completed', cancelled: 'amount_cancelled' };
+        const back = was === 'confirmed' ? ' Click Back to Draft first.' : (was === 'in_approval' ? ' Recall its approval first.' : '');
+        const REASONS: Record<string, string> = {
+          in_approval: 'amount_in_approval', confirmed: 'amount_confirmed', completed: 'amount_completed', cancelled: 'amount_cancelled',
+        };
         throw Object.assign(refuse(
           `${what} ${was}, ${rest}${back}`,
           'RECORD_LOCKED',
@@ -390,6 +402,8 @@ const salesOrderTotalRollup: Hook = {
       reasons: {
         completed: { message: 'Order {{order}} is Completed, so its lines can no longer be added, changed or removed.' },
         cancelled: { message: 'Order {{order}} is Cancelled, so its lines can no longer be added, changed or removed.' },
+        // While it waits for its approval (hotcrm#3090).
+        in_approval: { message: 'Order {{order}} is In Approval, so its lines can no longer be added, changed or removed. Recall its approval to change them.' },
       },
     },
   },
@@ -413,7 +427,7 @@ const salesOrderTotalRollup: Hook = {
       err.userMessage = userMessage;
       return err;
     }
-    const STATUS_LABELS: Record<string, string> = { confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled' };
+    const STATUS_LABELS: Record<string, string> = { in_approval: 'In Approval', confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled' };
     const api = ctx.api as HookApi | undefined;
     if (!api) return;
     if (ctx.referentialCascadeDelete === true) return;
@@ -438,7 +452,7 @@ const salesOrderTotalRollup: Hook = {
       if (STATUS_LABELS[status] && ctx.user?.id) {
         const what = `Order ${String(order.name)} is`;
         const rest = 'so its lines can no longer be added, changed or removed.';
-        const back = status === 'confirmed' ? ' Click Back to Draft to change them.' : '';
+        const back = status === 'confirmed' ? ' Click Back to Draft to change them.' : (status === 'in_approval' ? ' Recall its approval to change them.' : '');
         throw Object.assign(refuse(
           `${what} ${status}, ${rest}${back}`,
           'RECORD_LOCKED',
@@ -669,4 +683,140 @@ const salesOrderAccountApproval: Hook = {
   },
 };
 
-export default [salesOrderWorkflow, salesOrderLineFill, salesOrderLineNumber, salesOrderTotalRollup, salesOrderContractLink, salesOrderAccountApproval];
+/**
+ * An order with no contract is confirmed through its approval (hotcrm#3090,
+ * Contracts 9 of #3084; the contract-approval plan the maintainer agreed on
+ * 2026-12-24).
+ *
+ * **Which orders.** An order that names no contract — neither an order
+ * contract nor a framework agreement — once this write is applied. An order
+ * under a contract is confirmed as before; how IT is approved is hotcrm#3091
+ * (the seam: `needsApproval` below is the one place that decides it).
+ *
+ * **A person's moves**, through the API as on the buttons:
+ *
+ *   - Draft → In Approval: the submission (Confirm Order on an order that
+ *     needs approval). It stamps Submitted By, which the approval reads
+ *     (`../flows/sales-order-approval.flow.ts`). An order under a contract
+ *     is not submitted (403 `contract`).
+ *   - Draft → Confirmed: only an order that needs no approval, or one whose
+ *     Total Price is not higher than its Approved Amount (approved before,
+ *     sent back to Draft and changed). Otherwise 403 `approval`.
+ *   - Out of In Approval: never by hand (403 `in_approval`). The approval
+ *     writes Confirmed when it is approved and Draft on a rejection or a
+ *     recall, as the platform, and those writes carry no person.
+ *
+ * **A new order is a Draft.** A person's create in any other status is
+ * refused (403 `insert`), administrators included (the card: 「手工创建只能是
+ * 草稿，API 也不能直接建成已确认」). A write with no person on it — the seed, a
+ * system-identity import, a flow — is not judged.
+ *
+ * Runs after `sales_order_workflow` (90), so the Total Price it compares is
+ * the one this write leaves: the workflow derives it in the same write.
+ */
+const salesOrderApprovalStatus: Hook = {
+  name: 'sales_order_approval_status',
+  object: 'crm_sales_order',
+  events: ['beforeInsert', 'beforeUpdate'],
+  priority: 92,
+  description: 'Confirm an order with no contract only through its approval, stamp who submitted it, and make every new order a Draft.',
+  refusals: {
+    FORBIDDEN: {
+      message: 'Order {{order}} has no contract, so it is confirmed through approval: click Confirm Order to submit it.',
+      status: 403,
+      params: ['order'],
+      reasons: {
+        insert: { message: 'A new order starts as a Draft. Confirm it when it is ready.' },
+        in_approval: { message: 'Order {{order}} is In Approval: its approval confirms it or sends it back to Draft. To change it now, recall its approval.' },
+        contract: { message: 'Order {{order}} is under a contract, so it is not submitted for approval: click Confirm Order.' },
+      },
+    },
+  },
+  handler: async (ctx: HookContext) => {
+    // The refusal envelope (#1075). Mirrored from `./_refusal.ts` because a
+    // lowered body has no module scope and `extractHookBody` THROWS on an
+    // import; `test/refusal-envelope.test.ts` pins every copy against it.
+    function refuse(
+      message: string,
+      code: string,
+      status: number,
+      userMessage: string = message,
+    ): Error {
+      const err = new Error(message) as Error & {
+        code: string;
+        status: number;
+        userMessage: string;
+      };
+      err.code = code;
+      err.status = status;
+      err.userMessage = userMessage;
+      return err;
+    }
+    function blank(v: unknown): boolean {
+      return v === undefined || v === null || (typeof v === 'string' && v.trim() === '');
+    }
+    const input = (ctx.input ?? {}) as Record<string, unknown>;
+    const prev = (ctx.previous ?? {}) as Record<string, unknown>;
+    const userId = ctx.user?.id ? String(ctx.user.id) : '';
+    const person = userId !== '' && !ctx.session?.isSystem;
+    if (!person) return;
+    const asked = 'status' in input && !blank(input.status) ? String(input.status) : '';
+    const name = String(('name' in input ? input.name : prev.name) ?? '');
+
+    if (ctx.event === 'beforeInsert') {
+      if (asked !== '' && asked !== 'draft') {
+        throw Object.assign(refuse(
+          'A new order starts as a Draft. Confirm it when it is ready.',
+          'FORBIDDEN',
+          403,
+        ), { reason: 'insert', params: { order: name } });
+      }
+      return;
+    }
+
+    const was = typeof prev.status === 'string' && prev.status !== '' ? prev.status : 'draft';
+    if (asked === '' || asked === was) return;
+
+    // ── The seam for hotcrm#3091: which orders are approved on Confirm.
+    // Today: the order names no contract once this write is applied.
+    const contract = 'crm_contract' in input ? input.crm_contract : prev.crm_contract;
+    const needsApproval = blank(contract);
+
+    if (was === 'in_approval') {
+      throw Object.assign(refuse(
+        `Order ${name} is In Approval: its approval confirms it or sends it back to Draft. To change it now, recall its approval.`,
+        'FORBIDDEN',
+        403,
+      ), { reason: 'in_approval', params: { order: name } });
+    }
+
+    if (was === 'draft' && asked === 'in_approval') {
+      if (!needsApproval) {
+        throw Object.assign(refuse(
+          `Order ${name} is under a contract, so it is not submitted for approval: click Confirm Order.`,
+          'FORBIDDEN',
+          403,
+        ), { reason: 'contract', params: { order: name } });
+      }
+      input.submitted_by = userId;
+      return;
+    }
+
+    if (was === 'draft' && asked === 'confirmed' && needsApproval) {
+      // Approved before, sent back to Draft and changed: not higher than
+      // what was approved confirms directly.
+      const total = 'total_price' in input ? input.total_price : prev.total_price;
+      const approved = prev.approved_amount;
+      const covered = !blank(approved) && Number(blank(total) ? 0 : total) <= Number(approved);
+      if (!covered) {
+        throw Object.assign(refuse(
+          `Order ${name} has no contract, so it is confirmed through approval: click Confirm Order to submit it.`,
+          'FORBIDDEN',
+          403,
+        ), { params: { order: name } });
+      }
+    }
+  },
+};
+
+export default [salesOrderWorkflow, salesOrderLineFill, salesOrderLineNumber, salesOrderTotalRollup, salesOrderContractLink, salesOrderAccountApproval, salesOrderApprovalStatus];

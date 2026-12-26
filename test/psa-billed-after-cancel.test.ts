@@ -2,7 +2,7 @@
 
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
-import { flowRuns, hotcrmStack, signUpPerson, systemInsert, type Person } from './helpers/verify-stack';
+import { flowRuns, hotcrmStack, signUpPerson, systemInsert, systemUpdate, type Person } from './helpers/verify-stack';
 
 /**
  * The project's Billed counts the work a billing run took, not what the
@@ -64,6 +64,8 @@ describe('Billed after a partial receipt and a cancelled order (hotcrm#2949)', (
     const order = await verify.hooks.run('crm_sales_order', 'insert', {
       name: `T&M order ${++k}`, crm_account: account!.id, status: 'draft', order_date: '2026-03-01', subtotal: 10_000, payment_terms: 'net_30',
     }, { as: admin });
+    // Approved before (hotcrm#3090), so the admin's Confirm confirms it directly.
+    await systemUpdate(verify, 'crm_sales_order', { id: order.id, approved_amount: 1_000_000_000 });
     await verify.hooks.run('crm_sales_order', 'update', { id: order.id, status: 'confirmed' }, { as: admin });
     await settle(async () => expect(await byOrigin(order.id)).toEqual({ order_confirmation: [10_000] }));
     const project = await verify.hooks.run('crm_project', 'insert', {

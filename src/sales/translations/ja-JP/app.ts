@@ -536,6 +536,8 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       refusals: {
         refuse_missing: { message: 'この注文は存在しないか、開く権限がありません。契約は作成されませんでした。' },
         refuse_cancelled: { message: 'この注文はキャンセルされています。契約は作成されませんでした。' },
+        // An order its approval holds (hotcrm#3090).
+        refuse_in_approval: { message: 'この注文は承認中のため、承認が決まるまでロックされています。契約は作成されませんでした。' },
         refuse_has_contract: { message: 'この注文にはすでに契約が紐づいています。契約は作成されませんでした。' },
         refuse_no_contact: { message: '契約には主担当者が必要です。先に注文に担当者を入力してください。契約は作成されませんでした。' },
         // The account-approval gate's own sentences (hotcrm#2981).
@@ -604,6 +606,15 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       label: 'リードコンバージョン承認',
       approvals: {
         conversion_review: { label: 'コンバージョンレビュー' },
+      },
+    },
+    // Order approval (hotcrm#3090).
+    sales_order_approval: {
+      label: '注文承認',
+      approvals: {
+        manager_review: { label: '営業マネージャー審査' },
+        direct_manager_review: { label: '直属上司審査' },
+        director_review: { label: '営業ディレクター審査' },
       },
     },
     // Contract approval (hotcrm#3086).

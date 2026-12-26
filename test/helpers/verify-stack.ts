@@ -508,6 +508,23 @@ export const systemUpdate = (stack: VerifyStack, object: string, doc: Row): Prom
   stack.kernel.getService<Row>('objectql').update(object, doc, { where: { id: doc.id }, context: SYSTEM });
 
 /**
+ * An order a person owns, in `doc.status` (hotcrm#3090). A person creates an
+ * order only as a Draft, and one with no contract is confirmed only through
+ * `sales_order_approval`; a fixture whose subject is what an existing order
+ * carries — its plan, invoices, payments, figures, its contract — has it
+ * written as an import writes it: as the system, in its status, owned by the
+ * person `as` names (unless `doc` names an owner). A Draft is the person's own
+ * create, as before. As before, an order written already Confirmed gets no
+ * generated plan step (that follows a move INTO Confirmed). The approval
+ * itself is `test/sales-order-approval.test.ts`'s subject. Answers the row.
+ */
+export const insertOrderAs = async (stack: VerifyStack, doc: Row, as: string): Promise<Row> => {
+  if (doc.status == null || doc.status === 'draft') return stack.hooks.run('crm_sales_order', 'insert', doc, { as }) as Promise<Row>;
+  const owner = String((await stack.contextFor(as)).userId);
+  return systemInsert(stack, 'crm_sales_order', { owner_id: owner, ...doc });
+};
+
+/**
  * Sign off an account a person created, as its approver would (hotcrm#2981).
  *
  * A person's new account is born into account approval (`account_approval`

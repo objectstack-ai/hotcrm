@@ -534,6 +534,8 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       refusals: {
         refuse_missing: { message: 'Este pedido ya no existe o no puedes abrirlo. No se redactó ningún contrato.' },
         refuse_cancelled: { message: 'Este pedido está cancelado. No se redactó ningún contrato.' },
+        // An order its approval holds (hotcrm#3090).
+        refuse_in_approval: { message: 'Este pedido está En aprobación, así que queda bloqueado hasta que se decida su aprobación. No se redactó ningún contrato.' },
         refuse_has_contract: { message: 'Este pedido ya tiene su contrato. No se redactó ningún contrato.' },
         refuse_no_contact: { message: 'Un contrato indica su contacto principal: añade primero un contacto al pedido. No se redactó ningún contrato.' },
         // The account-approval gate's own sentences (hotcrm#2981).
@@ -602,6 +604,15 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       label: 'Aprobación de Conversión del Prospecto',
       approvals: {
         conversion_review: { label: 'Revisión de la Conversión' },
+      },
+    },
+    // Order approval (hotcrm#3090).
+    sales_order_approval: {
+      label: 'Aprobación de pedidos',
+      approvals: {
+        manager_review: { label: 'Revisión del gerente de ventas' },
+        direct_manager_review: { label: 'Revisión del superior directo' },
+        director_review: { label: 'Revisión del director de ventas' },
       },
     },
     // Contract approval (hotcrm#3086).

@@ -196,6 +196,12 @@ export const commerce: Record<string, ObjectTranslationData> = {
         confirmText: 'この注文をキャンセルしますか？キャンセルした注文は最終状態です。再開できず、明細も変更できなくなります。入金計画も縮小されます。入金のないステップは削除され、一部入金済みのステップは入金済みの金額まで下げられます。',
         successMessage: '注文 {{ record.name }} をキャンセルしました。',
       },
+      // Confirm Order on an order with no contract: submits it for approval (hotcrm#3090).
+      submit_sales_order_approval: {
+        label: '注文を確定',
+        confirmText: 'この注文には契約がないため、承認を経て確定します。承認を申請しますか？営業マネージャーが承認し、最も大きな注文は営業ディレクターも承認します。承認待ちの間、明細と金額はロックされます。承認されると確定します。',
+        successMessage: '注文 {{ record.name }} の承認を申請しました。承認されると確定します。',
+      },
       back_to_draft_sales_order: {
         label: '下書きに戻す',
         confirmText: 'この注文を下書きに戻しますか？明細と金額を再び変更できるようになり、入金計画はそのまま残ります。再度確定するまで、この注文は取引先の「未入金」「未請求」にも、枠契約の「受注金額」にも含まれません。',
@@ -204,7 +210,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
     },
     _validations: {
       shipped_after_order: { message: '出荷日を注文日より前にすることはできません' },
-      sales_order_status_progression: { message: 'このステータス変更はできません。注文は 下書き → 確定 → 完了 と進みます。確定は下書きに戻せ、下書きまたは確定はキャンセルにできます。完了とキャンセルは最終状態です。' },
+      sales_order_status_progression: { message: 'このステータス変更はできません。注文は 下書き → 確定 → 完了 と進み、承認が必要な注文は承認中を経由します。承認中と確定は下書きに戻せ、下書きまたは確定はキャンセルにできます。完了とキャンセルは最終状態です。' },
       contract_same_account: { message: '契約はこの注文の取引先のものである必要があります。' },
       contract_same_account_check: { message: 'この契約は別の取引先のものです。注文には自身の取引先の契約しか設定できません。この取引先の契約を選択するか、契約を空にしてください。' },
       framework_quota_exceeded: { message: 'この注文により枠契約が契約金額を超えます。' },
@@ -237,7 +243,9 @@ export const commerce: Record<string, ObjectTranslationData> = {
       billing_address: { label: '請求先住所' },
       shipping_address: { label: '配送先住所' },
       external_ref: { label: '外部参照番号', help: '他のシステムでのこの注文の番号。同じ番号の行をインポートすると、この注文が更新されます。' },
-      status: { label: 'ステータス', options: { draft: '下書き', confirmed: '確定', completed: '完了', cancelled: 'キャンセル' } },
+      status: { label: 'ステータス', options: { draft: '下書き', in_approval: '承認中', confirmed: '確定', completed: '完了', cancelled: 'キャンセル' } },
+      submitted_by: { label: '申請者' },
+      approved_amount: { label: '承認済み金額', help: 'この注文の直近の承認で承認された合計金額です。下書きに戻した後、合計金額がこれを超えなければ承認なしで再び確定できます。' },
       fulfillment_status: { label: '出荷状況', options: { not_shipped: '未出荷', partially_shipped: '一部出荷', shipped: '出荷済み' } },
     },
     _views: {

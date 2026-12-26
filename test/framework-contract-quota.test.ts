@@ -134,9 +134,12 @@ describe('going over a framework contract warns, and the save goes through', () 
     at = await parties();
     id = await contractOf('framework', at);
     // Confirmed: only confirmed and completed orders count (hotcrm#2806).
-    const placed = await newOrder(at, { crm_contract: id, subtotal: 600, status: 'confirmed' });
+    // A person creates a Draft (hotcrm#3090) and confirms it: under a
+    // framework agreement it confirms directly.
+    const placed = await newOrder(at, { crm_contract: id, subtotal: 600 });
     expect(placed.status).toBe(201);
     order = String(placed.body.id);
+    expect((await save('PATCH', `/data/crm_sales_order/${order}`, { status: 'confirmed' })).status).toBe(200);
     await vi.waitFor(async () => expect(Number((await contractRow(id)).order_amount)).toBe(600), { timeout: 5_000 });
   });
 
@@ -219,9 +222,14 @@ describe('a framework agreement with a total of 0 has no ceiling (hotcrm#3089)',
     const confirmed = await save('PATCH', `/data/crm_sales_order/${first.body.id}`, { status: 'confirmed' });
     expect(confirmed.status).toBe(200);
     expect(quotaWarnings(confirmed)).toEqual([]);
-    const second = await newOrder(at, { crm_contract: id, subtotal: 5_000, status: 'confirmed' });
+    // A person creates a Draft (hotcrm#3090) and confirms it: under a
+    // framework agreement it confirms directly.
+    const second = await newOrder(at, { crm_contract: id, subtotal: 5_000 });
     expect(second.status).toBe(201);
     expect(quotaWarnings(second)).toEqual([]);
+    const secondConfirmed = await save('PATCH', `/data/crm_sales_order/${second.body.id}`, { status: 'confirmed' });
+    expect(secondConfirmed.status).toBe(200);
+    expect(quotaWarnings(secondConfirmed)).toEqual([]);
 
     // Ordered Amount still rolls up; Remaining Quota stays empty, never the negative total.
     await vi.waitFor(async () => expect(Number((await contractRow(id)).order_amount)).toBe(5_330), { timeout: 5_000 });

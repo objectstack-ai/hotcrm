@@ -166,6 +166,10 @@ const RUNTIME_TEST_FILES = [
   // each level, rejection and recall) and `contract_approval_status`: the
   // buttons' moves, Set Status, the locked terms and activation on the signed copy.
   'contract-approval.test.ts',
+  // hotcrm#3090 — the order approval (`sales_order_approval`: who approves at
+  // each level, rejection, recall, changing an approved order) and
+  // `sales_order_approval_status`: no confirm without it, a Draft on create.
+  'sales-order-approval.test.ts',
   // hotcrm#3088 — who is told through the contract approval: the platform's
   // request and outcome notices, `contract_signature_due` and `contract_activated_notice`.
   'contract-approval-notices.test.ts',

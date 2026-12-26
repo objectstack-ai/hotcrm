@@ -2,7 +2,7 @@
 
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
-import { hotcrmStack, signUpPerson, type Person } from './helpers/verify-stack';
+import { hotcrmStack, signUpPerson, systemUpdate, type Person } from './helpers/verify-stack';
 import { INVOICE_KIND } from './helpers/invoice-kind';
 
 /**
@@ -293,6 +293,8 @@ describe('the floors: Invoiced + Requested (#3055, extending #3053)', () => {
 
   it('confirming an order below Invoiced + Requested is refused, naming both; at the sum it confirms', async () => {
     const { order } = await deal(10_000);
+    // Approved at 10,000 before (hotcrm#3090), so a total not above it confirms without approval.
+    await systemUpdate(verify, 'crm_sales_order', { id: order.id, approved_amount: 10_000 });
     const a = await request({ crm_sales_order: order.id }, 6_000);
     await submitted(a);
     await verify.hooks.run('crm_invoice', 'insert', {

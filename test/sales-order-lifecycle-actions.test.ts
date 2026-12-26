@@ -4,7 +4,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { ExpressionEngine } from '@objectstack/formula';
 import type { VerifyStack } from '@objectstack/verify';
 import stack from './helpers/composed-stack';
-import { hotcrmStack, signUpPerson, type Person } from './helpers/verify-stack';
+import { hotcrmStack, signUpPerson, systemUpdate, type Person } from './helpers/verify-stack';
 
 /**
  * The order's lifecycle actions (#2716).
@@ -42,8 +42,16 @@ import { hotcrmStack, signUpPerson, type Person } from './helpers/verify-stack';
 
 type Rec = Record<string, any>;
 
-const ACTIONS = ['confirm_sales_order', 'complete_sales_order', 'cancel_sales_order', 'back_to_draft_sales_order'] as const;
-const STATUSES = ['draft', 'confirmed', 'completed', 'cancelled'] as const;
+const ACTIONS = ['confirm_sales_order', 'submit_sales_order_approval', 'complete_sales_order', 'cancel_sales_order', 'back_to_draft_sales_order'] as const;
+const STATUSES = ['draft', 'in_approval', 'confirmed', 'completed', 'cancelled'] as const;
+/**
+ * Confirm Order is one of two actions by whether the order needs approval
+ * (hotcrm#3090): an order with no contract is submitted (`submit_sales_order_approval`),
+ * one under a contract is confirmed. The two shapes beside the status.
+ */
+const SHAPES: Rec[] = [{}, { crm_contract: 'c1' }];
+/** The approval's own moves (`sales_order_approval`): no button makes them. */
+const FLOW_MOVES = ['in_approval→confirmed', 'in_approval→draft'];
 
 const actions: Rec[] = (stack as Rec).actions ?? [];
 const actionNamed = (name: string): Rec => {
@@ -67,11 +75,12 @@ const offered = (name: string, record: Rec, permissions: Rec = { crm_sales_order
   expect(result.ok, `${name}.visible did not evaluate: ${JSON.stringify(result)}`).toBe(true);
   return (result as Rec).value === true;
 };
-const fromStatuses = (name: string): string[] => STATUSES.filter((status) => offered(name, { status }));
+const fromStatuses = (name: string): string[] => STATUSES.filter((status) => SHAPES.some((shape) => offered(name, { status, ...shape })));
 
 describe('each status offers the moves it can make', () => {
   it.each([
-    ['draft', ['confirm_sales_order', 'cancel_sales_order']],
+    ['draft', ['submit_sales_order_approval', 'cancel_sales_order']],
+    ['in_approval', []],
     ['confirmed', ['complete_sales_order', 'cancel_sales_order', 'back_to_draft_sales_order']],
     ['completed', []],
     ['cancelled', []],
@@ -97,8 +106,8 @@ describe('each action is a declared step of the order machine', () => {
     const covered = new Set(ACTIONS.flatMap((name) => fromStatuses(name).map((from) => `${from}→${actionNamed(name).patch.status}`)));
     const declared = Object.entries(machine).flatMap(([from, tos]) => tos.map((to) => `${from}→${to}`));
     // Status is read-only by hand, so a move with no button is a move no
-    // person can make at the console.
-    expect(declared.filter((move) => !covered.has(move))).toEqual([]);
+    // person can make at the console; the approval's own two are the flow's.
+    expect(declared.filter((move) => !covered.has(move) && !FLOW_MOVES.includes(move))).toEqual([]);
   });
 
   it('Status is read-only by hand, not read-only to every writer', () => {
@@ -149,7 +158,8 @@ const permissionsOf = async (p: Person): Promise<Rec> => {
 describe('the offer follows the grant to edit an order', () => {
   it('is made to a rep, on the statuses each step leaves from', async () => {
     const permissions = await permissionsOf(rep);
-    expect(offered('confirm_sales_order', { status: 'draft' }, permissions)).toBe(true);
+    expect(offered('confirm_sales_order', { status: 'draft', crm_contract: 'c1' }, permissions)).toBe(true);
+    expect(offered('submit_sales_order_approval', { status: 'draft' }, permissions)).toBe(true);
     expect(offered('complete_sales_order', { status: 'confirmed' }, permissions)).toBe(true);
     expect(offered('cancel_sales_order', { status: 'confirmed' }, permissions)).toBe(true);
     expect(offered('back_to_draft_sales_order', { status: 'confirmed' }, permissions)).toBe(true);
@@ -158,7 +168,9 @@ describe('the offer follows the grant to edit an order', () => {
   it('is withheld from an AR accountant, who reads every order and edits none', async () => {
     const permissions = await permissionsOf(accountant);
     for (const name of ACTIONS) {
-      for (const status of STATUSES) expect(offered(name, { status }, permissions), `${name} on ${status}`).toBe(false);
+      for (const status of STATUSES) {
+        for (const shape of SHAPES) expect(offered(name, { status, ...shape }, permissions), `${name} on ${status}`).toBe(false);
+      }
     }
   });
 });
@@ -168,13 +180,22 @@ const run = (name: string, id: string, who: Person = rep): Promise<unknown> =>
   verify.actions.run('crm_sales_order', name, { as: who.token, recordId: id });
 const refusal = (p: Promise<unknown>): Promise<Rec | null> => p.then(() => null, (e: Rec) => e);
 
-/** A draft order on an account the rep owns, created as the form creates it. */
+/**
+ * A draft order on an account the rep owns, created as the form creates it.
+ * It carries an Approved Amount above anything these cases price it at, as an
+ * order approved before and sent back to Draft does, so Confirm Order
+ * confirms it directly: these cases are about the moves, and the approval an
+ * order with no contract needs otherwise is `sales-order-approval.test.ts`'s
+ * subject (hotcrm#3090).
+ */
 const draftOrder = async (): Promise<Rec> => {
   const [account] = await verify.seed('crm_account', [{ name: `Life Order Co ${++k}`, owner_id: rep.id }]);
   const res = await verify.apiAs(rep.token, 'POST', '/data/crm_sales_order', { name: `Life Order ${k}`, crm_account: account!.id });
   const body: Rec = await res.json();
   expect(res.status, JSON.stringify(body)).toBe(201);
-  return stored(body.id ?? body.record?.id);
+  const id = String(body.id ?? body.record?.id);
+  await systemUpdate(verify, 'crm_sales_order', { id, approved_amount: 1_000_000 });
+  return stored(id);
 };
 
 describe('the write is the caller’s', () => {

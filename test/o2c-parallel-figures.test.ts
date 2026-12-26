@@ -2,7 +2,7 @@
 
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
-import { approveAccount, hotcrmStack, flowRuns, activateContract, systemInsert, systemUpdate } from './helpers/verify-stack';
+import { approveAccount, hotcrmStack, flowRuns, activateContract, systemInsert, systemUpdate, insertOrderAs } from './helpers/verify-stack';
 import { INVOICE_KIND, voidOn } from './helpers/invoice-kind';
 
 /**
@@ -42,8 +42,19 @@ let verify: VerifyStack;
 let admin: string;
 let k = 0;
 
-const insert = (object: string, doc: Rec): Promise<Rec> => verify.hooks.run(object, 'insert', doc, { as: admin });
-const update = (object: string, doc: Rec): Promise<Rec> => verify.hooks.run(object, 'update', doc, { as: admin });
+// An order is confirmed through its approval when it has no contract
+// (hotcrm#3090), which is not this suite's subject: a confirmed order is
+// created by the person and confirmed as its approval would, and a person's
+// confirm finds the order approved before, so it confirms directly.
+const insert = (object: string, doc: Rec): Promise<Rec> => object === 'crm_sales_order'
+  ? insertOrderAs(verify, doc, admin)
+  : verify.hooks.run(object, 'insert', doc, { as: admin });
+const update = async (object: string, doc: Rec): Promise<Rec> => {
+  if (object === 'crm_sales_order' && doc.status === 'confirmed') {
+    await systemUpdate(verify, 'crm_sales_order', { id: doc.id, approved_amount: 1_000_000_000 });
+  }
+  return verify.hooks.run(object, 'update', doc, { as: admin });
+};
 const row = async (object: string, id: string): Promise<Rec> => (await verify.rows(object, { id }))[0]!;
 const settle = async (check: () => Promise<void>): Promise<void> => vi.waitFor(check, { timeout: 15_000, interval: 100 });
 /** The record as the API serves it, formulas computed (Over-received and Over-invoiced are formulas). */

@@ -2,7 +2,7 @@
 
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
-import { approveAccount, hotcrmStack } from './helpers/verify-stack';
+import { approveAccount, hotcrmStack, systemUpdate } from './helpers/verify-stack';
 import { INVOICE_KIND } from './helpers/invoice-kind';
 
 /**
@@ -46,7 +46,15 @@ let k = 0;
 
 const call = async (method: string, path: string, body?: Rec): Promise<{ status: number; body: Rec }> => {
   const res = await verify.apiAs(admin, method, path, body);
-  return { status: res.status, body: (await res.json().catch(() => ({}))) as Rec };
+  const answer = { status: res.status, body: (await res.json().catch(() => ({}))) as Rec };
+  // Every order here has no contract, so it is confirmed through its
+  // approval (hotcrm#3090), which is not this suite's subject: each is given
+  // an Approved Amount above anything it is priced at, as one approved
+  // before, so a confirm reaches the floors under test.
+  if (method === 'POST' && path === '/data/crm_sales_order' && answer.status === 201) {
+    await systemUpdate(verify, 'crm_sales_order', { id: answer.body.id ?? answer.body.record?.id, approved_amount: 1_000_000_000 });
+  }
+  return answer;
 };
 const patch = (id: string, body: Rec) => call('PATCH', `/data/crm_sales_order/${id}`, body);
 const stored = async (id: string): Promise<Rec> => (await verify.rows('crm_sales_order', { id }))[0]!;

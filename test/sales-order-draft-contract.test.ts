@@ -9,7 +9,7 @@ import { SalesOrderDraftContractFlow, SalesOrderDraftContractWriteFlow } from '.
 import { CONTRACT_DRAFT_NODE_IDS, DRAFT_CONTRACT_DEFAULTS } from '../src/sales/flows/_contract-draft';
 import {
   approveAccount, hotcrmStack, signUpPerson, switchFlow, notificationsTo, today, committedFile, draftContractFromOrder,
-  activateContract, type Person,
+  activateContract, systemUpdate, type Person,
 } from './helpers/verify-stack';
 
 type Rec = Record<string, any>;
@@ -100,8 +100,13 @@ const draftContract = (orderId: string, form: 'order' | 'framework' = 'order') =
   draftContractFromOrder(verify, orderId, rep.token, form) as Promise<Rec>;
 
 /** Move `orderId` one step of the order machine as the rep, through the action door the console posts to. */
-const move = (action: 'confirm_sales_order' | 'cancel_sales_order', orderId: string) =>
-  verify.actions.run('crm_sales_order', action, { as: rep.token, recordId: orderId });
+// An order with no contract is confirmed through its approval (hotcrm#3090);
+// these orders are given an Approved Amount first, as one approved before, so
+// Confirm Order confirms them directly: the approval is not this suite's subject.
+const move = async (action: 'confirm_sales_order' | 'cancel_sales_order', orderId: string) => {
+  if (action === 'confirm_sales_order') await systemUpdate(verify, 'crm_sales_order', { id: orderId, approved_amount: 1_000_000_000 });
+  return verify.actions.run('crm_sales_order', action, { as: rep.token, recordId: orderId });
+};
 
 /** The sentence a refusal node answers with, as the flow declares it. */
 const refusalOf = (node: string): string => {
@@ -368,6 +373,8 @@ describe('the same contract the automatic draft drafts', () => {
 describe('the offer follows the order\'s status', () => {
   it.each([
     ['draft', true],
+    // Its approval holds it locked (hotcrm#3090): the draft could not be named on it.
+    ['in_approval', false],
     ['confirmed', true],
     ['completed', true],
     ['cancelled', false],

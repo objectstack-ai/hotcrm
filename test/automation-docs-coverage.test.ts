@@ -247,6 +247,7 @@ const ROW_LABEL: Record<string, Record<'zh-Hans' | 'zh-Hant', string>> = {
   case_escalation: { 'zh-Hans': '工单升级流程', 'zh-Hant': '工單升級流程' },
   // hotcrm#3086: the zh-CN flow label; 合約 on the zh-Hant page, as its other contract rows.
   contract_approval: { 'zh-Hans': '合同审批', 'zh-Hant': '合約審批' },
+  sales_order_approval: { 'zh-Hans': '订单审批', 'zh-Hant': '訂單審批' },
   contract_change_approval: { 'zh-Hans': '合同变更单审批', 'zh-Hant': '合約變更單審批' },
   contract_change_applied_notice: { 'zh-Hans': '合同变更已生效通知', 'zh-Hant': '合約變更已生效通知' },
   // hotcrm#3088; 啟用 on the zh-Hant page, as its activation prose.
