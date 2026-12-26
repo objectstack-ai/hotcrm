@@ -131,7 +131,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           approval: { message: '只有审批通过后，合同才会进入待签署。请提交审批。' },
           activate: { message: '审批通过、合同处于待签署后，上传签署副本即可激活合同。' },
           reason_field: { message: '只有管理员可以手工设置状态，需使用“设置状态”并填写原因。' },
-          locked: { message: '销售代表只能在合同是草稿时编辑它。提交后由审批决定；激活后由销售经理变更，你可以终止它。' },
+          locked: { message: '销售代表只能在合同是草稿时编辑它。提交后由审批决定；激活后请用“变更”生成变更单提交审批，你也可以终止它。' },
         },
       },
       VALIDATION_FAILED: { message: '请填写手工设置状态的原因。' },
@@ -143,21 +143,24 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
     refusals: {
       FORBIDDEN: {
         message: '订单合同只能在订单上用“起草合同”生成。请选择框架协议或其他。',
+        reasons: {
+          change_order: { message: '合同的变更内容只能由已生效的变更单写入。请用“变更”生成变更单：审批通过并在变更单上上传补充协议后，合同才会改变。' },
+        },
       },
       RECORD_LOCKED: {
         message: '订单合同的金额就是订单金额：请修改订单，草稿合同会随之更新。',
         reasons: {
           form: { message: '合同形式只能在草稿时选择，订单合同始终是订单合同。' },
-          contract_value: { message: '已激活合同的合同金额只能通过“变更”修改，并需填写原因、上传签署的变更协议。' },
-          end_date: { message: '已激活合同的结束日期只能通过“变更”修改，并需填写原因、上传签署的变更协议。' },
-          payment_terms: { message: '已激活合同的付款条款只能通过“变更”修改，并需填写原因、上传签署的变更协议。' },
+          contract_value: { message: '已激活合同的合同金额只能通过变更单修改：请用“变更”生成变更单，审批通过并上传补充协议后生效。' },
+          end_date: { message: '已激活合同的结束日期只能通过变更单修改：请用“变更”生成变更单，审批通过并上传补充协议后生效。' },
+          payment_terms: { message: '已激活合同的付款条款只能通过变更单修改：请用“变更”生成变更单，审批通过并上传补充协议后生效。' },
         },
       },
       VALIDATION_FAILED: {
-        message: '变更需要填写原因，并上传新签署的变更协议。',
+        message: '变更单生效需要变更原因和新上传的补充协议。',
         reasons: {
-          not_activated: { message: '“变更”只适用于已激活的合同，这份合同目前不是“已激活”状态。' },
-          order_value: { message: '订单合同的变更不填写金额：选择“按订单更新”以取订单金额。' },
+          not_activated: { message: '变更单只适用于已激活的合同，这份合同目前不是“已激活”状态。' },
+          order_value: { message: '订单合同的变更不填写金额：选择“取订单金额”以取订单金额。' },
         },
       },
     },

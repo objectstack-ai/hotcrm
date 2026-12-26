@@ -69,7 +69,7 @@ Imports, exports and the API write and read the framework agreement as `framewor
 
 **An order contract follows its order while it is a draft.** Its **Order Amount** and its **Contract Value** are the order's total, whatever the order's status but Cancelled: change the order (or the quote it came from), and the draft contract's value changes with it. Nobody types the value of an order contract.
 
-**Once the contract is activated, its value stays as signed.** If the order's amount changes afterwards, the contract shows **Differs from the Order Amount**, and its value does not move until someone runs **Change** with **Update from Order** (below).
+**Once the contract is activated, its value stays as signed.** If the order's amount changes afterwards, the contract shows **Differs from the Order Amount**, and its value does not move until a change order with **Take Order Amount** is approved and applied (below).
 
 Contracts that existed before contract forms took one by this rule, the first time each was saved after the upgrade: a contract drafted by **Draft Contract** and named by its order is an order contract; a contract with no value is **Other**; every other contract is a framework agreement. An order contract whose value already differed from its order was left as it was, showing **Differs from the Order Amount**, for the business to check.
 
@@ -88,21 +88,23 @@ The quota is the contract's current value. When **Change** gives an activated fr
 
 ## Changing an activated contract
 
-On an **Activated** contract, the **Contract Value**, the **End Date** and the **Payment Terms** are read-only on the form. They change only through **Change**, in the **⋯** menu of the contract's header:
+On an **Activated** contract, the **Contract Value**, the **End Date** and the **Payment Terms** are read-only on the form. They change only through a [change order](#change-orders), approved before it applies. **Change**, in the **⋯** menu of the contract's header, makes one:
 
-- Give a **Change Reason** and upload the **Signed Amendment** the customer signed. Change without both does not save.
-- A framework agreement (or an Other contract) may be given a **New Contract Value**. An order contract is offered no value at all: tick **Update from Order** to take the order's current amount.
-- A **New End Date** and **New Payment Terms** are optional. A field left empty keeps its value. When the new end date takes the term out of step with **Contract Term (Months)**, the term is counted again from the dates.
+- Give a **Reason**. A framework agreement (or an Other contract) may be given a **New Value**. An order contract is offered no value at all: tick **Take Order Amount** to take the order's current amount.
+- A **New End Date** and **New Payment Terms** are optional. A field left empty keeps its value.
+- **Submit for Approval** makes the change order and sends it to its approval. Nothing on the contract changes yet: the supplementary agreement is signed after the approval and uploaded on the change order, and that upload applies the change.
 
-The contract stays **Activated**, so renewal reminders and the expiration sweep go on as before. Change creates no change order, does not change the order, and does not re-plan the payments. The contract's **History** shows each value before and after, who changed it and when, and the **Last Change** section shows the latest reason and amendment.
+Change is offered to the contract's owner, a sales manager and an administrator: the people who may make a change order. Saving the change through the API, an import or any other door instead is refused: only an applied change order changes an activated contract.
 
-With [Order to Cash](/docs/order-to-cash/invoices-and-payments#unpaid-and-uninvoiced) in use, Change may not set a framework agreement's value below what was already received under it, or below what was invoiced plus what its [invoice requests](/docs/order-to-cash/invoice-requests#invoice-quota) in flight hold: the refusal names the amounts.
+When a change order applies, the contract stays **Activated**, so renewal reminders and the expiration sweep go on as before; when the new end date takes the term out of step with **Contract Term (Months)**, the term is counted again from the dates. The order is not changed and the payments are not re-planned. The contract's **History** shows each value before and after, who changed it and when, and the **Last Change** section shows the latest reason and supplementary agreement.
+
+With [Order to Cash](/docs/order-to-cash/invoices-and-payments#unpaid-and-uninvoiced) in use, a change order may not set a framework agreement's value below what was already received under it, or below what was invoiced plus what its [invoice requests](/docs/order-to-cash/invoice-requests#invoice-quota) in flight hold: the refusal names the amounts.
 
 ## Change orders [#change-orders]
 
 A **Change Order** changes an activated contract's **Contract Value**, **End Date** or **Payment Terms** only once it is approved and the supplementary agreement is signed. The contract's **Change Orders** tab lists them.
 
-**Who makes one.** The contract's owner, a sales manager or an administrator, on an **Activated** contract. Give a **Reason** and at least one new term: a **New Value**, a **New End Date** or **New Payment Terms**. A field left empty keeps the contract's value. An order contract is offered no typed value: tick **Take Order Amount** to take its order's current amount. A contract has one open change order at a time (*In Approval* or *Approved*).
+**Who makes one.** The contract's owner, a sales manager or an administrator, on an **Activated** contract, with **Change** on the contract or **New** on its **Change Orders** tab. Give a **Reason** and at least one new term: a **New Value**, a **New End Date** or **New Payment Terms**. A field left empty keeps the contract's value. An order contract is offered no typed value: tick **Take Order Amount** to take its order's current amount. A contract has one open change order at a time (*In Approval* or *Approved*).
 
 **Before and after.** Making the change order copies the contract's value, end date and payment terms onto it beside the new ones (**Value Before**, **End Date Before**, **Payment Terms Before**). **Value After Change** is the new value, or the value before when the change leaves it alone. The approval decides on it and the Approval Center shows it.
 
@@ -142,7 +144,7 @@ A contract record declares its fields in **eight groups**. The contract form sho
 | **Order Totals** | Order Amount *(order contracts and framework agreements)*, Differs from the Order Amount *(order contracts)*, Remaining Quota *(framework agreements)* — what the orders add up to; not printed on the contract |
 | **Status** | Status, Submitted By, Approval Amount, Status Change Reason, Signed Date, Signed By, Signed Copy, Version |
 | **Renewal** | Auto Renewal, Renewal Notice (Days) *(your own reminder; not printed on the contract)* |
-| **Last Change** | Change Reason, Signed Amendment — written by **Change** |
+| **Last Change** | Change Reason, Signed Amendment — written when a change order is applied |
 
 Contract Name, Contract Form, Account, Primary Contact, Contract Term, Start Date, End Date, Contract Value and Status are all **required** — a contract cannot be saved without them. Contract Value starts at 0, so an Other contract needs no amount typed.
 
@@ -264,7 +266,7 @@ Nine rules reject a save outright:
 
 - **End date must be after start date** — a validation rule on the object.
 - **The term must match the dates** — the contract hook counts the months between **Start Date** and **End Date** and rejects anything more than **one month** away from **Contract Term (Months)**: *"Contract term (12 months) does not match date range (6 months from … to …)."* Term and dates move together, or the save bounces. An **End Date** before the **Start Date** is refused first, saying just that: *"The End Date (…) is before the Start Date (…)."*
-- **An activated contract changes only through Change** — once the contract is *Activated*, an edit to **Contract Value**, **End Date** or **Payment Terms** is refused, naming the field (*"An activated contract's End Date changes only through Change, with a reason and the signed amendment."*). See *Changing an activated contract* above.
+- **An activated contract changes only through a change order** — once the contract is *Activated*, an edit to **Contract Value**, **End Date** or **Payment Terms** is refused, naming the field (*"An activated contract's End Date changes only through a change order: choose Change, and the change applies once it is approved and the supplementary agreement is uploaded on it."*). See *Changing an activated contract* above.
 - **An order contract's value is its order's** — typing **Contract Value** on an order contract is refused, whatever its status.
 - **Activated requires a signed copy** — a save that moves a contract to *Activated*, or creates one already *Activated*, without a **Signed Copy** is refused on that field; see *Printing a contract and the signed copy* above.
 - **Nobody sets the status by hand** — a person's status change that is not one of the buttons' moves is refused, `403 FORBIDDEN`: *"A contract's status is not set by hand: Submit for Approval, Back to Draft and Terminate move it, its approval decides it, and uploading the signed copy activates it."* Setting *Pending Signature* or *Activated* outright says what to do instead. An administrator's **Set Status** without a new reason is refused, `400`. See *Contract approval* above.
@@ -289,7 +291,7 @@ Reading is one door; editing is two:
 
 ### What a sales rep does with a contract [#what-a-sales-rep-does-with-a-contract]
 
-A rep's edit follows the contract's status. On a *Draft* a rep writes anything a draft allows, and submits it. *In Approval* is held by its approval. On a *Pending Signature* contract the terms are locked for everyone; a rep uploads the signed copy, which activates it, or sends it back to *Draft*. On an *Activated* contract a rep only terminates it: **Change** is a Sales Manager's, and any other edit of the rep's is refused, `403 FORBIDDEN`: *"A sales rep edits a contract while it is a Draft. Once it is submitted, its approval decides it; once it is activated, a sales manager changes it, and you can terminate it."* *Expired* and *Terminated* are final. Which people count as a rep here is decided by position: anyone who holds none of the Sales Manager, Sales Director or administrator positions.
+A rep's edit follows the contract's status. On a *Draft* a rep writes anything a draft allows, and submits it. *In Approval* is held by its approval. On a *Pending Signature* contract the terms are locked for everyone; a rep uploads the signed copy, which activates it, or sends it back to *Draft*. On an *Activated* contract a rep terminates it, or, on a contract the rep owns, uses **Change** to make a change order for approval; any other edit of the rep's is refused, `403 FORBIDDEN`: *"A sales rep edits a contract while it is a Draft. Once it is submitted, its approval decides it; once it is activated, you change it with Change, which makes a change order for approval, and you can terminate it."* *Expired* and *Terminated* are final. Which people count as a rep here is decided by position: anyone who holds none of the Sales Manager, Sales Director or administrator positions.
 
 ### Who can edit which contract
 
