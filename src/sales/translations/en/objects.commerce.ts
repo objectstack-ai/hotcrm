@@ -138,6 +138,8 @@ export const commerce: Record<string, ObjectTranslationData> = {
       new_value: { label: "New Value", help: "Leave empty to keep the contract value. An order contract takes its order amount instead." },
       from_order: { label: "Take Order Amount", help: "An order contract only: take the order's current amount as the contract value." },
       approval_amount: { label: "Value After Change", help: "The contract value once the change applies: the new value, or the value before when the change leaves it alone. The approval decides on it." },
+      ordered_amount: { label: 'Ordered Amount', help: 'A framework agreement: the confirmed and completed orders under it now, tax included.' },
+      remaining_quota_after: { label: 'Remaining Quota After Change', help: 'A framework agreement: the Value After Change less the Ordered Amount. Below zero when the new value is under what is already ordered. Empty when the value after the change is 0, which means no ceiling.' },
       old_end_date: { label: "End Date Before" },
       new_end_date: { label: "New End Date", help: "Leave empty to keep the end date." },
       old_payment_terms: { label: "Payment Terms Before" },
@@ -157,6 +159,8 @@ export const commerce: Record<string, ObjectTranslationData> = {
     },
     _validations: {
       contract_change_status_progression: { message: "This status change is not allowed. A change order moves In Approval → Approved → Applied, or is rejected or recalled in approval, or voided once approved; Applied, Rejected, Recalled and Voided are final, and a new change order is made." },
+      contract_change_below_ordered: { message: 'The new value is below what is already ordered under this framework agreement.' },
+      contract_change_below_ordered_check: { message: 'The new value is below the Ordered Amount of this framework agreement. The change order is saved: the orders already placed stand, and Remaining Quota goes below zero once the change applies.' },
     },
   },
   // The order and its lines (REQ-0010, hotcrm#2555).

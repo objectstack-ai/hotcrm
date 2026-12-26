@@ -44,6 +44,18 @@ export const O2cFlowStepTranslations: TranslationBundle = {
           end: { label: '结束' },
         },
       },
+      contract_value_plan_step: {
+        label: '回款计划跟随合同金额',
+        nodes: {
+          start: { label: '开始（改变金额的变更单已生效）' },
+          find_steps: { label: '查找合同自身的回款计划' },
+          get_step: { label: '获取唯一的计划步骤' },
+          get_contract: { label: '获取合同' },
+          update_step: { label: '将计划步骤设为合同金额' },
+          notify_adjust: { label: '提醒负责人手动调整回款计划' },
+          end: { label: '结束' },
+        },
+      },
       sales_order_amount_plan_step: {
         label: '回款计划跟随订单金额',
         nodes: {
@@ -217,6 +229,18 @@ export const O2cFlowStepTranslations: TranslationBundle = {
           end: { label: '終了' },
         },
       },
+      contract_value_plan_step: {
+        label: '入金計画を契約金額に合わせる',
+        nodes: {
+          start: { label: '開始（金額を変える契約変更書が適用された）' },
+          find_steps: { label: '契約自体の入金計画を検索' },
+          get_step: { label: '唯一の計画ステップを取得' },
+          get_contract: { label: '契約を取得' },
+          update_step: { label: '計画ステップを契約金額に設定' },
+          notify_adjust: { label: '所有者に入金計画の手動調整を通知' },
+          end: { label: '終了' },
+        },
+      },
       sales_order_amount_plan_step: {
         label: '入金計画を注文金額に合わせる',
         nodes: {
@@ -387,6 +411,18 @@ export const O2cFlowStepTranslations: TranslationBundle = {
           find_step: { label: '¿El pedido tiene un plan de cobro?' },
           get_order: { label: 'Obtener el pedido confirmado' },
           create_step: { label: 'Crear el paso del plan de cobro' },
+          end: { label: 'Fin' },
+        },
+      },
+      contract_value_plan_step: {
+        label: 'El plan de cobro sigue el valor del contrato',
+        nodes: {
+          start: { label: 'Inicio (se aplicó una orden de cambio que mueve el valor)' },
+          find_steps: { label: 'Buscar el plan de cobro propio del contrato' },
+          get_step: { label: 'Obtener el único paso' },
+          get_contract: { label: 'Obtener el contrato' },
+          update_step: { label: 'Fijar el paso en el valor del contrato' },
+          notify_adjust: { label: 'Avisar al propietario para ajustar el plan a mano' },
           end: { label: 'Fin' },
         },
       },
