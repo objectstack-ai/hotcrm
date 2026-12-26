@@ -7,6 +7,7 @@ import type { VerifyStack } from '@objectstack/verify';
 import stack from './helpers/composed-stack';
 import { CrmSeedData, CrmSeedDataAllLocales } from '../objectstack.composition';
 import { CASE_DESK, caseDeskOf, DemoAdminPermissionSets, DemoOrgStaffing, DemoPipelineOwnership, TERRITORY_OWNER } from '../src/sales/sharing/demo-staffing';
+import { EXPENSE_FINANCE_REVIEW_AMOUNT } from '../src/sales/objects/_thresholds';
 import * as salesSeeds from '../src/sales/data';
 import * as serviceSeeds from '../src/service/data';
 import { CrmSharing as sharingBarrel } from './helpers/src-roster';
@@ -1006,6 +1007,48 @@ describe('pnpm demo:staff gives the reps leads and a demo project its team (#302
       projects.reduce((n, p) => n + Number(p.actual_cost ?? 0), 0),
       'the approved hours cost nothing, so the Project Delivery dashboard still reads zero',
     ).toBeGreaterThan(0);
+  });
+});
+
+/**
+ * The expense story (#3038; D2 a and D3 a on #3036, 「都按推荐」). The script
+ * signs in as each person and fails when one of their expense lists is empty,
+ * which 'finishes with its own verdict green' above reads. Pinned here is what
+ * its counts do not say: who manages whom, and that no status was written by
+ * hand, since every report and request sent has its approval behind it.
+ */
+describe('pnpm demo:staff files expenses through the real approvals (#3038)', () => {
+  it('gives the two reps the sales manager, and nobody else a manager', async () => {
+    const users = await verify.rows('sys_user', { id: { $in: Object.values(staffed).map((p) => p.id) } });
+    const managerOf = Object.fromEntries(
+      Object.entries(staffed).map(([key, p]) => [key, users.find((u) => String(u.id) === p.id)?.manager_id ?? null]),
+    );
+    const manager = staffed.sales_manager!.id;
+    expect(managerOf).toEqual({
+      ...Object.fromEntries(Object.keys(staffed).map((key) => [key, null])),
+      na_rep: manager,
+      eu_rep: manager,
+    });
+  });
+
+  it('reaches every status through an approval, and leaves the large report with finance', async () => {
+    const requests = await verify.rows('sys_approval_request', { object_name: { $in: ['crm_expense_report', 'crm_expense_request'] } });
+    const sent = [
+      ...(await verify.rows('crm_expense_report', {})),
+      ...(await verify.rows('crm_expense_request', { status: { $ne: 'draft' } })),
+    ];
+    expect(sent.length, `nothing was sent\n${run.output.join('\n')}`).toBeGreaterThan(0);
+    const DECIDED: Record<string, string> = { submitted: 'pending', approved: 'approved', paid: 'approved', rejected: 'rejected' };
+    for (const record of sent) {
+      const own = requests.filter((r) => String(r.record_id) === String(record.id)).map((r) => String(r.status));
+      expect(own, `${record.name} reads ${record.status}`).toContain(DECIDED[String(record.status)]);
+    }
+
+    const [large, ...others] = (await verify.rows('crm_expense_report', {}))
+      .filter((r) => Number(r.total_amount) >= EXPENSE_FINANCE_REVIEW_AMOUNT);
+    expect(others).toEqual([]);
+    const [finance] = requests.filter((r) => String(r.record_id) === String(large!.id) && r.status === 'pending');
+    expect(finance).toMatchObject({ current_step: 'finance_review', pending_approvers: staffed.finance_controller!.id });
   });
 });
 
