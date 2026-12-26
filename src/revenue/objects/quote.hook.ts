@@ -1,5 +1,6 @@
 // Copyright (c) 2025 ObjectStack. Licensed under the Apache-2.0 license.
 
+import { P } from '@objectstack/spec';
 import type { Hook, HookContext } from '@objectstack/spec/data';
 import type { HookApi } from '../../sales/objects/_hook-api';
 
@@ -555,13 +556,18 @@ const quoteAccepted: Hook = {
   name: 'quote_on_accepted',
   object: 'crm_quote',
   events: ['afterUpdate'],
+  // Declared here and not a return in the body: each saved line updates its
+  // quote twice (the stored totals), and a body starts a sandbox to learn that
+  // it has nothing to do. A ten-line quote ran it twenty times.
+  // It reads declared fields only: a condition that cannot be judged fails the
+  // save, whatever `onError` says.
+  condition: P`previous.status != 'accepted' && record.status == 'accepted'`,
   priority: 800,
   async: true,
   onError: 'log',
   description: 'Close-win the accepted quote’s opportunity at the quote’s net amount (subtotal less discount).',
   handler: async (ctx: HookContext) => {
     const { input, previous } = ctx;
-    if (input.status !== 'accepted' || previous?.status === 'accepted') return;
     const api = ctx.api as HookApi | undefined;
     // A record id or nothing — never boolean `false` (#714: `(a && x) || (b && y)`
     // is `false` when neither holds, and `false` in a lookup is a junk value).
