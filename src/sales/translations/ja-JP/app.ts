@@ -615,6 +615,15 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         director_review: { label: '営業ディレクター審査' },
       },
     },
+    // Change order approval (hotcrm#2809).
+    contract_change_approval: {
+      label: "契約変更書の承認",
+      approvals: {
+        manager_review: { label: "営業マネージャーの審査" },
+        direct_manager_review: { label: "直属上司の審査" },
+        director_review: { label: "営業ディレクターの審査" },
+      },
+    },
     opportunity_approval: {
       label: '大口商談承認',
       approvals: {

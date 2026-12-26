@@ -103,6 +103,9 @@ export const commerce: Record<string, ObjectTranslationData> = {
       change_new_end_date: { label: '新しい終了日', help: '空欄のままにすると終了日は変わりません。' },
       change_new_payment_terms: { label: '新しい支払条件', help: '空欄のままにすると支払条件は変わりません。' },
       change_from_order: { label: '受注から更新', help: '受注の現在の金額を契約金額にします。' },
+      // Versions (hotcrm#2809).
+      applied_change_count: { label: "適用済みの変更" },
+      version: { label: "バージョン", help: "契約のバージョン：署名時が 1 で、適用された契約変更書ごとに 1 つ増えます。" },
     },
     // Print Contract (#2317).
     _actions: {
@@ -131,6 +134,42 @@ export const commerce: Record<string, ObjectTranslationData> = {
       status: { label: 'ステータス' },
       renewal: { label: '更新' },
       change: { label: '直近の変更' },
+    },
+  },
+  // Change orders (hotcrm#2809).
+  crm_contract_change: {
+    label: "契約変更書",
+    pluralLabel: "契約変更書",
+    description: "有効な契約の金額・終了日・支払条件の変更。適用前に承認され、双方が署名した補足合意書のアップロードで適用されます",
+    fields: {
+      change_number: { label: "契約変更書番号" },
+      crm_contract: { label: "契約" },
+      contract_form: { label: "契約形態", options: { order: "受注契約", framework: "枠契約", other: "その他" } },
+      reason: { label: "変更理由", help: "契約を変更する理由。承認者と記録のため。" },
+      amendment: { label: "補足合意書", help: "双方が署名した補足合意書。契約変更書が承認されてからアップロードしてください。アップロードで変更が契約に適用されます。" },
+      old_value: { label: "変更前の金額" },
+      new_value: { label: "新しい金額", help: "空欄なら契約金額は変わりません。受注契約は受注金額を取ります。" },
+      from_order: { label: "受注金額を取る", help: "受注契約のみ：受注の現在の金額を契約金額にします。" },
+      approval_amount: { label: "変更後の金額", help: "変更適用後の契約金額：新しい金額、変更しない場合は変更前の金額。承認はこれで判断します。" },
+      old_end_date: { label: "変更前の終了日" },
+      new_end_date: { label: "新しい終了日", help: "空欄なら終了日は変わりません。" },
+      old_payment_terms: { label: "変更前の支払条件" },
+      new_payment_terms: { label: "新しい支払条件", help: "空欄なら支払条件は変わりません。", options: { net_15: '15 日以内払い', net_30: '30 日以内払い', net_60: '60 日以内払い', net_90: '90 日以内払い', due_on_receipt: '請求書受領時払い' } },
+      status: { label: "ステータス", options: { in_approval: "承認中", approved: "承認済み", applied: "適用済み", rejected: "却下", recalled: "取り下げ", voided: "無効" } },
+      submitted_by: { label: "申請者" },
+      submitted_at: { label: "申請日時" },
+      manager_approver: { label: "第1段階の承認者" },
+      director_approver: { label: "営業ディレクターの承認者", help: "営業ディレクターの承認が不要なときは空です。" },
+      applied_at: { label: "適用日時" },
+      version: { label: "バージョン", help: "この変更の適用で契約がなったバージョン。" },
+    },
+    _sections: {
+      change: { label: "変更" },
+      compare: { label: "変更前と変更後" },
+      review: { label: "承認" },
+    },
+    _validations: {
+      contract_change_status_progression: { message: "このステータス変更はできません。契約変更書は 承認中 → 承認済み → 適用済み と進み、承認中に却下または取り下げ、承認済みなら無効にできます。適用済み・却下・取り下げ・無効は最終状態で、新しい契約変更書を作成します。" },
     },
   },
   // The order and its lines (REQ-0010, hotcrm#2555).

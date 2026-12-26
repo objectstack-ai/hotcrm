@@ -6,6 +6,7 @@ import { O2C_FIGURE_FIELDS } from './_o2c-figures';
 import { PSA_READ_ALL_OBJECTS } from './_psa-grants';
 import { privateOpportunityPolicy } from './_private-opportunity';
 import { EXPENSE_OWN_READ_ALL, EXPENSE_REPORT_OWN_READ_ALL, EXPENSE_REQUEST_LINE_EDIT, EXPENSE_STANDARD_READ } from './_expense-grants';
+import { CONTRACT_CHANGE_REQUESTER } from './_contract-change-grants';
 
 /**
  * Sales Manager Profile
@@ -65,6 +66,7 @@ export const SalesManagerProfile = {
     // `allowTransfer` (#2697): the manager reassigns a contract (Change Owner)
     // on the same reach as the edit.
     crm_contract:    { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  viewAllRecords: true,  modifyAllRecords: false, allowTransfer: true },
+    crm_contract_change: { ...CONTRACT_CHANGE_REQUESTER, viewAllRecords: true },
     crm_product:     { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: false, viewAllRecords: true,  modifyAllRecords: false },
     // Price books (#2313): the same shape as the catalogue above. A manager
     // creates a book (a partner tier, a promotion) and edits the books they own;

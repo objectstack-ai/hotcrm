@@ -268,6 +268,10 @@ const RUNTIME_TEST_FILES = [
   // accepted quote's net once, run as the schedule runs it; a deal with two
   // accepted quotes and an open deal are left alone, and a re-run is a no-op.
   'won-net-amount.test.ts',
+  // #2809 — the change order: `contract_change_open`, `contract_change_progress`
+  // and `contract_change_effect`, the `contract_change_approval` flow and
+  // `contract_change_applied_notice`, through the REST door and the approval.
+  'contract-change-approval.test.ts',
 ];
 
 /**

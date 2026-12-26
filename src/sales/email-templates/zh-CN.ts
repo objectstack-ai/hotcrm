@@ -96,6 +96,22 @@ export const zhCN: EmailTemplatePack = {
   },
   // Sent by `contract_drafted_notice` when accepting a quote drafts its
   // contract (#2371 row 6).
+  // A change order's notices (hotcrm#2809).
+  'crm.contract_change_approved': {
+    label: '合同变更单已通过',
+    subject: '合同变更单已通过：{{number}}',
+    bodyHtml: '<p>合同 {{contract}} 的变更单 {{number}} 已审批通过。请在变更单上上传双方签字的补充协议：上传后合同才按新条款生效。</p>',
+  },
+  'crm.contract_change_rejected': {
+    label: '合同变更单已驳回',
+    subject: '合同变更单已驳回：{{number}}',
+    bodyHtml: '<p>合同 {{contract}} 的变更单 {{number}} 被驳回：{{comment}}。合同保持不变；如仍需变更，请新建变更单。</p>',
+  },
+  'crm.contract_change_applied': {
+    label: '合同变更已生效',
+    subject: '合同已变更：{{contract}}',
+    bodyHtml: '<p>变更单 {{number}} 已生效：合同 {{contract}} 现为第 {{version}} 版。请按新条款核对回款计划和发票。</p>',
+  },
   'crm.contract_drafted': {
     label: '合同已起草',
     subject: '合同已起草：{{contract}}',

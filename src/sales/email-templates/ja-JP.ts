@@ -96,6 +96,22 @@ export const jaJP: EmailTemplatePack = {
   },
   // Sent by `contract_drafted_notice` when accepting a quote drafts its
   // contract (#2371 row 6).
+  // A change order's notices (hotcrm#2809).
+  'crm.contract_change_approved': {
+    label: '契約変更書の承認',
+    subject: '契約変更書が承認されました: {{number}}',
+    bodyHtml: '<p>契約 {{contract}} の契約変更書 {{number}} が承認されました。双方が署名した補足合意書を契約変更書にアップロードしてください。アップロードすると契約が変更されます。</p>',
+  },
+  'crm.contract_change_rejected': {
+    label: '契約変更書の却下',
+    subject: '契約変更書が却下されました: {{number}}',
+    bodyHtml: '<p>契約 {{contract}} の契約変更書 {{number}} は却下されました: {{comment}}。契約は変わりません。変更がまだ必要なら、新しい契約変更書を作成してください。</p>',
+  },
+  'crm.contract_change_applied': {
+    label: '契約変更書の適用',
+    subject: '契約が変更されました: {{contract}}',
+    bodyHtml: '<p>契約変更書 {{number}} が適用されました。契約 {{contract}} はバージョン {{version}} になりました。新しい条件で入金計画と請求書を確認してください。</p>',
+  },
   'crm.contract_drafted': {
     label: '契約を起草しました',
     subject: '契約を起草しました: {{contract}}',

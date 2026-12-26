@@ -8,6 +8,9 @@ sources:
   - flow:contract_renewal
   - flow:contract_expiration
   - flow:contract_approval
+  - flow:contract_change_approval
+  - flow:contract_change_applied_notice
+  - object:crm_contract_change
   - object:crm_contract
 ---
 
@@ -205,6 +208,37 @@ amendment, or nothing is saved. On an order contract, **Update from Order**
 takes the order's current amount; no value is typed. The contract stays
 activated, and its history keeps every value before and after, with who
 changed it and when.
+
+## Change orders
+
+A **Change Order** changes an activated contract's **Contract Value**, **End
+Date** or **Payment Terms**, and only after it is approved and the
+supplementary agreement is signed. The contract's owner, a sales manager or an
+administrator makes one from the contract's **Change Orders** tab, with a
+reason and at least one new term; an order contract takes its order's amount
+with **Take Order Amount**. A contract has one open change order at a time.
+
+```metadata
+type: flow
+name: contract_change_approval
+```
+
+- **Who approves** is the contract approval's two levels, drawn above from the
+  flow: a sales manager, and a Sales Director too when the **Value After
+  Change** is over the amount the flow sets, or a framework agreement is set to
+  0. There is no finance level.
+- **While it is decided** the contract keeps its old values; the submitter can
+  recall it.
+- **Approved**, the submitter is told to upload the supplementary agreement
+  signed by both sides on the change order. **That upload applies it**: the
+  contract takes the new values and its **Version** goes up by one, and
+  Accounts Receivable is told. Until then the contract shows its old values.
+- **Rejected, recalled, or voided** (an approved change order never signed,
+  voided by its submitter or a sales manager): the contract is unchanged, and
+  the change order stays on record.
+- **A framework agreement's value** may not go below what is invoiced plus
+  requested, or below what is received: checked when the change order is made
+  and again when the agreement is uploaded.
 
 ## Renewals and expiration are watched for you
 

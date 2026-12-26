@@ -109,6 +109,13 @@ export const ProjectManagerProfile = {
     // `security-rollup-source-unreadable`, acknowledged here).
     'crm_contract.requested_amount': { readable: true, rollupSourceUnreadableReason: REQUESTED_OVER_UNREAD },
     'crm_sales_order.requested_amount': { readable: true, rollupSourceUnreadableReason: REQUESTED_OVER_UNREAD },
+    // The contract's version counts its applied change orders (hotcrm#2809),
+    // which this set does not read: a count is the version number the
+    // contract shows, nothing of any change order's content.
+    'crm_contract.applied_change_count': {
+      readable: true,
+      rollupSourceUnreadableReason: "The contract's Version counts its applied change orders; the count carries no change order's content (hotcrm#2809).",
+    },
   },
   // ADR-0058: this set reads opportunities org-wide, so it carries the
   // private-deal row filter with it (`_private-opportunity.ts`, hotcrm#2489):

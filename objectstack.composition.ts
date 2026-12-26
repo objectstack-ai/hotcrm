@@ -105,7 +105,7 @@ import { TenantAdminProfile } from './src/sales/profiles/tenant-admin.profile.js
 
 // Hooks — the sales barrel, assembled below in source-file-name order.
 import {
-  accountHook, contactHook, contractHook, eventHook, eventAttendeeHook, forecastHook, leadHook,
+  accountHook, contactHook, contractHook, contractChangeHook, eventHook, eventAttendeeHook, forecastHook, leadHook,
   leadCampaignMetricsHook, opportunityHook, opportunityCampaignMetricsHook, salesOrderHook, taskHook,
 } from './src/sales/objects/hooks.js';
 
@@ -120,6 +120,7 @@ import {
   OpportunityStagnationFlow, OpportunityWonAlertFlow, ScheduleFollowUpFlow,
   TaskDueReminderFlow, TaskUrgentAlertFlow, BillingHandoffClosedWonFlow,
   ContractRenewalFlow, ContractExpirationFlow, BillingHandoffContractActivatedFlow, ContractApprovalFlow,
+  ContractChangeApprovalFlow, ContractChangeAppliedNoticeFlow,
   ContractActivatedNoticeFlow, ContractDraftedNoticeFlow, SalesOrderDraftContractFlow, SalesOrderDraftContractWriteFlow, SalesOrderDraftContractAccountFlow,
 } from './src/sales/flows/index.js';
 
@@ -214,6 +215,7 @@ export const appHooks = [
   leadCampaignMetricsHook,
   contactHook,
   contractHook,
+  contractChangeHook,
   eventHook,
   eventAttendeeHook,
   forecastHook,
@@ -257,6 +259,9 @@ export const appFlows = [
   BillingHandoffContractActivatedFlow,
   // The contract's approval, Draft → Pending Signature (hotcrm#3086).
   ContractApprovalFlow,
+  // A change order's approval, and the notice once one is applied (hotcrm#2809).
+  ContractChangeApprovalFlow,
+  ContractChangeAppliedNoticeFlow,
   // Tells the submitter and Accounts Receivable a contract is activated (hotcrm#3088).
   ContractActivatedNoticeFlow,
   // Tells whoever accepted a quote that it drafted this contract (#2371 row 6).

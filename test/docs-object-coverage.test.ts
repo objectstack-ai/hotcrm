@@ -135,6 +135,7 @@ const DOCS_LEDGER: Record<string, LedgerEntry> = {
   crm_campaign: { page: 'marketing/campaigns' },
   crm_campaign_member: { page: 'marketing/campaign-members' },
   crm_contract: { page: 'sales/contracts' },
+  crm_contract_change: { page: 'sales/contracts', term: 'Change Order' },
   // #2555 — an order and its lines, on one page: a line is only ever edited
   // inside its order.
   crm_sales_order: { page: 'sales/orders' },

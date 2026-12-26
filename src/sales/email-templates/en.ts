@@ -128,6 +128,22 @@ export const en: EmailTemplatePack = {
   },
   // Sent by `contract_drafted_notice` when accepting a quote drafts its
   // contract (#2371 row 6).
+  // A change order's notices (hotcrm#2809).
+  'crm.contract_change_approved': {
+    label: 'Change Order Approved',
+    subject: 'Change order approved: {{number}}',
+    bodyHtml: '<p>Change order {{number}} on contract {{contract}} is approved. Upload the supplementary agreement signed by both sides on the change order: the contract changes once it is uploaded.</p>',
+  },
+  'crm.contract_change_rejected': {
+    label: 'Change Order Rejected',
+    subject: 'Change order rejected: {{number}}',
+    bodyHtml: '<p>Change order {{number}} on contract {{contract}} was rejected: {{comment}}. The contract is unchanged; make a new change order if the change is still needed.</p>',
+  },
+  'crm.contract_change_applied': {
+    label: 'Change Order Applied',
+    subject: 'Contract changed: {{contract}}',
+    bodyHtml: '<p>Change order {{number}} has taken effect: contract {{contract}} is now at version {{version}}. Check its payment plan and invoices against the new terms.</p>',
+  },
   'crm.contract_drafted': {
     label: 'Contract Drafted',
     subject: 'Contract drafted: {{contract}}',
