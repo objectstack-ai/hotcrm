@@ -58,80 +58,93 @@ export const PrintContractAction: Action = {
 };
 
 /**
- * Change — the one way an activated contract's value, end date and payment
- * terms change (hotcrm#2804, maintainer ruling 2026-11-26).
+ * Change — makes a change order (hotcrm#3093, Contracts 6 of #3084). The
+ * buttons stay where they were (hotcrm#2804); clicking one no longer changes
+ * the contract. It makes a change order (`crm_contract_change`,
+ * `../objects/contract_change.object.ts`, hotcrm#2809) with the reason and the
+ * new terms, which is born In Approval: the contract keeps its values until
+ * the change order is approved and the supplementary agreement signed by both
+ * sides is uploaded on it, and that save applies the change.
  *
- * Two actions, one per kind of contract, because the ruling gives them
- * different inputs: a framework contract (and an Other one) may be given a
- * new value; an order contract is offered no value at all, only Update from
- * Order, which takes the order's amount. Both ask for the reason and the
- * signed amendment, and may give a new end date and new payment terms; an
- * input left empty keeps the field as it is.
+ * Two actions, one per kind of contract, because a framework agreement (and
+ * an Other contract) may be given a new value, while an order contract's
+ * value is only ever its order's: it is offered Take Order Amount instead.
+ * Both ask for the reason, and may give a new end date and new payment
+ * terms; an input left empty keeps the term as it is. The amendment is not
+ * asked for here: it is signed after the approval and uploaded on the change
+ * order.
  *
- * A declarative update (`operation: 'update'`, the dialog's `params`), so it
- * writes AS THE CALLER: the contract's own grants judge it, as Edit would. It
- * cannot write the three fields itself — on an activated contract
- * `readonlyWhen` drops every caller's write to them — so it writes the reason,
- * the amendment and the `change_new_*` inputs, and
- * `contract_form_and_change` (`../objects/contract.hook.ts`) refuses a
- * change without a reason or a newly signed amendment, moves each input
- * onto its field, and clears the inputs, in the same write. The field history
- * keeps every value before and after, who and when. The status stays
- * Activated, so the renewal and expiry sweeps go on reading the contract;
- * no change order is created, the order is not changed and the payment plan
- * is not re-planned.
+ * `type: 'api'` on the data route, so the change order is made AS THE CALLER,
+ * exactly as its related list's New would make it: the change order's grants
+ * and `contract_change_open` judge it, and its approval starts on the insert.
+ * The params are the change order's own fields (`objectOverride`), each sent
+ * under its field name, and the contract is the clicked record
+ * (`recordIdParam`).
+ *
+ * The old door is closed: a person's write of the contract's change inputs
+ * is refused (`contract_form_and_change`, `../objects/contract.hook.ts`),
+ * through the API as on the form. Only the change order's apply writes them,
+ * as the system.
  *
  * `visible`: activated contracts of the action's kind, for a person who may
- * edit contracts and holds a sales-manager, sales-director or administrator
- * position. A sales rep may edit contracts since hotcrm#3087, but not an
- * activated one (`contract_approval_status` refuses their write): Change is
- * not offered to them. Every predicate is total: a page's first render holds
- * no status, which offers nothing.
+ * make change orders and who is the contract's owner, a sales manager or an
+ * administrator — the people `contract_change_open` accepts a change order
+ * from, which takes over the limit Change had by position (hotcrm#3087).
+ * Every predicate is total: a page's first render holds no status, which
+ * offers nothing.
  */
 export const ChangeContractAction: Action = {
   name: 'change_contract',
   label: 'Change',
   objectName: 'crm_contract',
   icon: 'file-diff',
-  operation: 'update',
+  type: 'api',
+  target: '/api/v1/data/crm_contract_change',
+  method: 'POST',
+  execution: 'perRecord',
+  recordIdParam: 'crm_contract',
   locations: ['record_page'],
   visible: P`has(record.status) && record.status == "activated"
-    && !(has(record.contract_form) && record.contract_form == "order") && current_user.can("crm_contract", "edit")
-    && ("crm_sales_manager" in current_user.positions || "crm_sales_director" in current_user.positions
+    && !(has(record.contract_form) && record.contract_form == "order") && current_user.can("crm_contract_change", "create")
+    && ((has(record.owner_id) && record.owner_id == current_user.id) || "crm_sales_manager" in current_user.positions
       || "platform_admin" in current_user.positions || "org_owner" in current_user.positions || "org_admin" in current_user.positions)`,
-  description: 'Changes the contract value, the end date or the payment terms of this activated contract. Leave a field empty to keep it.',
+  description: 'Makes a change order for the contract value, the end date or the payment terms, and submits it for approval. The contract keeps its values until the change order is approved and the supplementary agreement is uploaded on it. Leave a field empty to keep it.',
   params: [
-    { field: 'change_reason', required: true },
-    { field: 'change_amendment', required: true },
-    { field: 'change_new_value' },
-    { field: 'change_new_end_date' },
-    { field: 'change_new_payment_terms' },
+    { field: 'reason', objectOverride: 'crm_contract_change', required: true },
+    { field: 'new_value', objectOverride: 'crm_contract_change' },
+    { field: 'new_end_date', objectOverride: 'crm_contract_change' },
+    { field: 'new_payment_terms', objectOverride: 'crm_contract_change' },
   ],
-  successMessage: 'Contract {{ record.name }} changed.',
+  submitText: 'Submit for Approval',
+  successMessage: 'Change order submitted for approval. Contract {{ record.name }} keeps its values until it is approved and the supplementary agreement is uploaded.',
   refreshAfter: true,
 };
 
-/** Change on an order contract: as `ChangeContractAction`, with Update from Order in place of a value. */
+/** Change on an order contract: as `ChangeContractAction`, with Take Order Amount in place of a value. */
 export const ChangeOrderContractAction: Action = {
   name: 'change_order_contract',
   label: 'Change',
   objectName: 'crm_contract',
   icon: 'file-diff',
-  operation: 'update',
+  type: 'api',
+  target: '/api/v1/data/crm_contract_change',
+  method: 'POST',
+  execution: 'perRecord',
+  recordIdParam: 'crm_contract',
   locations: ['record_page'],
   visible: P`has(record.status) && record.status == "activated"
-    && has(record.contract_form) && record.contract_form == "order" && current_user.can("crm_contract", "edit")
-    && ("crm_sales_manager" in current_user.positions || "crm_sales_director" in current_user.positions
+    && has(record.contract_form) && record.contract_form == "order" && current_user.can("crm_contract_change", "create")
+    && ((has(record.owner_id) && record.owner_id == current_user.id) || "crm_sales_manager" in current_user.positions
       || "platform_admin" in current_user.positions || "org_owner" in current_user.positions || "org_admin" in current_user.positions)`,
-  description: "Changes the end date or the payment terms of this activated order contract, or takes the order's current amount. Leave a field empty to keep it.",
+  description: "Makes a change order for the end date or the payment terms of this order contract, or to take the order's current amount, and submits it for approval. The contract keeps its values until the change order is approved and the supplementary agreement is uploaded on it. Leave a field empty to keep it.",
   params: [
-    { field: 'change_reason', required: true },
-    { field: 'change_amendment', required: true },
-    { field: 'change_from_order' },
-    { field: 'change_new_end_date' },
-    { field: 'change_new_payment_terms' },
+    { field: 'reason', objectOverride: 'crm_contract_change', required: true },
+    { field: 'from_order', objectOverride: 'crm_contract_change' },
+    { field: 'new_end_date', objectOverride: 'crm_contract_change' },
+    { field: 'new_payment_terms', objectOverride: 'crm_contract_change' },
   ],
-  successMessage: 'Contract {{ record.name }} changed.',
+  submitText: 'Submit for Approval',
+  successMessage: 'Change order submitted for approval. Contract {{ record.name }} keeps its values until it is approved and the supplementary agreement is uploaded.',
   refreshAfter: true,
 };
 
