@@ -855,7 +855,11 @@ const salesOrderApprovalStatus: Hook = {
 
     if (ctx.event === 'beforeInsert') {
       if (asked !== '' && asked !== 'draft') {
-        throw forbid('A new order starts as a Draft. Confirm it when it is ready.', 'insert');
+        throw Object.assign(refuse(
+          'A new order starts as a Draft. Confirm it when it is ready.',
+          'FORBIDDEN',
+          403,
+        ), { reason: 'insert', params: { order: name } });
       }
       return;
     }

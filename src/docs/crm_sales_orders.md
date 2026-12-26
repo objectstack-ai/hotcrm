@@ -248,13 +248,14 @@ amount with this order is not over its total):
 - A line without a standard price (no product), or an order with only an
   amount: a Sales Manager approves, and the order shows *No standard price, the
   discount cannot be judged*.
-- Over 500,000 (exactly 500,000 does not count): the manager and then a Sales
-  Director, whatever the discount.
+- Over the director's line (the **Order Approval** flow's, above; exactly the
+  line does not count): the manager and then a Sales Director, whatever the
+  discount.
 - A discount already approved on the order's quote, with the order's Total
   Price equal to the quote's, is not approved again.
 
 **Over the agreement's quota**, the order is always approved, with a Sales
-Director too when the ordered amount with this order is over 500,000 (this
+Director too when the ordered amount with this order is over that line (this
 replaces the earlier warning, which now says so). An agreement with a **total
 of 0** has no ceiling; its orders are always approved, by this order's amount.
 

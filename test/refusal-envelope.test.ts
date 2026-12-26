@@ -254,11 +254,15 @@ describe('every refusal names a code the platform will echo (#1075)', () => {
     // `contract_change_effect`: below invoiced, below received); 165 until
     // hotcrm#3090 added order approval's four (`sales_order_approval_status`:
     // a person's new order not a Draft, a move out of In Approval, a submission
-    // of an order under a contract, a confirm that needs approval).
+    // of an order under a contract, a confirm that needs approval); 169 until
+    // hotcrm#3091 folded that hook's refusals into one `forbid` helper (the
+    // insert refusal kept its own call, every other reason rides the helper's
+    // one call) and added the order-contract lock's two to
+    // `sales_order_workflow` (lines and amount while the contract is In Approval).
     // The number is hand-maintained on purpose: a new refusal has to be a
     // deliberate edit here, so a guard that quietly stopped being swept cannot
     // hide behind a count that follows it.
-    expect(sites).toHaveLength(169);
+    expect(sites).toHaveLength(170);
   });
 
   it('uses only members of the platform ErrorCode enum', () => {
