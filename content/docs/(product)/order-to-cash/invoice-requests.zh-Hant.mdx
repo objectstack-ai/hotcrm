@@ -59,9 +59,11 @@ description: 業務如何請財務開票——明細行與稅額、開票資料�
 
 客戶也顯示這兩個數字，放在 **Invoiced**、**Uninvoiced**、**Unpaid** 旁邊，是客戶所有交易合在一起的數。它只是客戶整體的讀數：每張申請仍按自己的訂單或合約校驗。
 
+**提交時交易須已生效。** 選了訂單的申請，只有訂單為 **Confirmed** 或 **Completed** 時才能提交：訂單仍是 **Draft**（或還在訂單自己的審批中）時會被拒絕，提示先確認訂單；訂單已 **Cancelled** 時也會被拒絕。此時只看訂單的狀態，不看合約。只選了合約的申請，合約 **Activated** 後才能提交；**Expired**、**Terminated** 的合約仍可為已交付的部分開票，金額仍受 **Available to Request** 限制。無論交易處於什麼狀態，草稿申請都照常新建和修改；這條規則對所有人都一樣，管理員也不例外，從回款計劃發起的申請同樣校驗。
+
 **超過 Available to Request 的申請不能提交**，提示會寫出目前的可申請額：一張 10,000 的訂單上已有 6,000 的申請在審批中時，再提交 5,000 的申請會被拒絕，4,000 的可以提交。**Rejected**、**Withdrawn**、**Cancelled** 的申請立即釋放額度，**Invoicing Complete** 釋放尚未開票的部分。已駁回或已撤回的申請再次提交時，重新佔用額度並重新校驗。
 
-**審批中不會自動駁回。** 申請在 **In Approval** 時顯示 **Available to Request**（不計它自己，交易還剩給它的額度）和 **Quota Check**。如果其他申請、訂單改小或直接登記的發票已佔用了一部分，**Quota Check** 顯示紅色的 **Over Available**，在待我審批的開票申請清單中整列標紅，由審批人決定是否駁回。
+**審批中不會自動駁回。** 申請在 **In Approval** 時顯示 **Available to Request**（不計它自己，交易還剩給它的額度）和 **Quota Check**。如果其他申請、訂單改小或直接登記的發票已佔用了一部分，**Quota Check** 顯示紅色的 **Over Available**，在待我審批的開票申請清單中整列標紅，由審批人決定是否駁回。同樣，申請提交後所屬訂單退回 **Draft** 或被 **Cancelled** 時，**Order Check** 顯示 **Order Not Confirmed** 或 **Order Cancelled**；申請仍在審批中，由審批人決定。
 
 額度也約束交易金額：訂單確認時的 **Total Price**、框架協議的 **Contract Value**，都不能低於已開票加 **Requested**（見 [Unpaid 與 Uninvoiced](/zh-Hant/docs/order-to-cash/invoices-and-payments#unpaid-and-uninvoiced)）。
 

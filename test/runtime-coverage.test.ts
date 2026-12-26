@@ -280,6 +280,10 @@ const RUNTIME_TEST_FILES = [
   // `contract_value_plan_step`, the contract's own plan following an applied
   // change, through the REST door and the approval.
   'contract-change-quota.test.ts',
+  // #3146 — an invoice request submitted only on a deal that stands, and
+  // `sales_order_status_request_check` marking the Order Check when the order
+  // goes back to Draft or is cancelled, on the booted app.
+  'o2c-invoice-request-deal-status.test.ts',
 ];
 
 /**

@@ -63,3 +63,17 @@ export const QUOTA_CHECK_OPTIONS = [
   { label: 'Within Available', value: 'within', color: '#16A34A' },
   { label: 'Over Available', value: 'over', color: '#DC2626' },
 ];
+
+/**
+ * The reminder on a request In Approval whose order moved after the submit
+ * (hotcrm#3146): the submit needs the order Confirmed or Completed, and an
+ * order that then went back to Draft (or into its own approval) reads Order
+ * Not Confirmed, a cancelled one Order Cancelled. Written by
+ * `invoice_request_quota` (`invoice_request.hook.ts`) on the same refresh as
+ * the Quota Check; empty while the order stands. Nothing is rejected
+ * automatically: the approver decides.
+ */
+export const ORDER_CHECK_OPTIONS = [
+  { label: 'Order Not Confirmed', value: 'not_confirmed', color: '#D97706' },
+  { label: 'Order Cancelled', value: 'cancelled', color: '#DC2626' },
+];

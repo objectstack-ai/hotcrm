@@ -126,6 +126,15 @@ export const zhCN: TranslationData = {
             over_contract: {
               message: '本申请的金额（{{amount}}）超过了所属合同的可申请额（{{available}}，即合同未开票减去其他开票申请占用的金额）。请把明细减少到不超过该金额。',
             },
+            order_not_confirmed: {
+              message: '订单尚未确认，不能提交开票申请。请先确认订单。',
+            },
+            order_cancelled: {
+              message: '订单已取消，不能提交开票申请。',
+            },
+            contract_not_active: {
+              message: '合同尚未生效，不能提交开票申请。',
+            },
           },
         },
       },
@@ -758,6 +767,14 @@ export const zhCN: TranslationData = {
           options: {
             within: '在可申请额内',
             over: '超出可申请额',
+          },
+        },
+        order_check: {
+          label: '订单检查',
+          help: '「订单未确认」或「订单已取消」表示申请提交后，所属订单退回了草稿或被取消。由审批人决定是否驳回。',
+          options: {
+            not_confirmed: '订单未确认',
+            cancelled: '订单已取消',
           },
         },
         submitted_at: {

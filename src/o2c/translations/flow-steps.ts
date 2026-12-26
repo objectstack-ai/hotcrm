@@ -81,6 +81,16 @@ export const O2cFlowStepTranslations: TranslationBundle = {
           end: { label: '结束' },
         },
       },
+      sales_order_status_request_check: {
+        label: '订单状态变化后刷新其开票申请',
+        nodes: {
+          start: { label: '开始（订单状态已变化）' },
+          find_requests: { label: '查找订单审批中的开票申请' },
+          loop_requests: { label: '遍历每张申请' },
+          refresh_request: { label: '刷新申请的检查' },
+          end: { label: '结束' },
+        },
+      },
       invoice_request_approval: {
         label: '开票申请审批',
         nodes: {
@@ -266,6 +276,16 @@ export const O2cFlowStepTranslations: TranslationBundle = {
           end: { label: '終了' },
         },
       },
+      sales_order_status_request_check: {
+        label: '注文のステータス変更で請求書発行依頼を更新',
+        nodes: {
+          start: { label: '開始（注文のステータスが変わった時）' },
+          find_requests: { label: '注文の承認中の請求書発行依頼を検索' },
+          loop_requests: { label: '依頼ごとに' },
+          refresh_request: { label: '依頼のチェックを更新' },
+          end: { label: '終了' },
+        },
+      },
       invoice_request_approval: {
         label: '請求書発行依頼の承認',
         nodes: {
@@ -448,6 +468,16 @@ export const O2cFlowStepTranslations: TranslationBundle = {
           delete_step: { label: 'Eliminar el paso' },
           trim_step: { label: 'Bajar el paso a lo cobrado' },
           step_done: { label: 'Siguiente paso' },
+          end: { label: 'Fin' },
+        },
+      },
+      sales_order_status_request_check: {
+        label: 'El estado del pedido actualiza sus solicitudes de factura',
+        nodes: {
+          start: { label: 'Inicio (cambió el estado del pedido)' },
+          find_requests: { label: 'Buscar las solicitudes de factura del pedido En aprobación' },
+          loop_requests: { label: 'Para cada solicitud' },
+          refresh_request: { label: 'Actualizar los controles de la solicitud' },
           end: { label: 'Fin' },
         },
       },
