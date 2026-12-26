@@ -71,6 +71,13 @@ name: contract_approval
 - The approval page shows the contract as submitted: its attachments, amount,
   term, payment terms, account and order.
 
+**Who is told**, in the Inbox and in each reader's language: every approver
+when their level opens, and the submitter when the contract is rejected (with
+the approver's comment), by the approval's own notices. Once it is approved,
+the submitter is also asked to upload the copy signed by both sides, with a
+link to the contract. When it is activated, the submitter and everyone in
+Accounts Receivable are told. A recall tells nobody.
+
 **An administrator's one entry.** **Set Status**, for administrators only, sets
 the status by hand with a reason, for importing historical contracts and fixing
 data. The status and the reason keep their history, so every use is recorded,
@@ -183,6 +190,12 @@ it, gives no warning. An order line that takes its order over saves without the
 warning; the contract's Remaining Quota shows it. The quota is the contract's
 current value: once Change gives an activated contract a new value, Remaining
 Quota counts from it.
+
+A framework agreement with a value of 0 has no ceiling, for an agreement signed
+before its total is agreed. No order under it warns, Order Amount still adds
+up its orders, and Remaining Quota stays empty: there is no total to count down
+from. Once a total is agreed, set it through Change; Remaining Quota then
+counts down from it, and orders that take the contract over warn as above.
 
 ## Changing an activated contract
 

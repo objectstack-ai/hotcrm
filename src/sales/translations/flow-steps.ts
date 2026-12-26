@@ -102,6 +102,15 @@ export const CrmFlowStepTranslations: TranslationBundle = {
           end: { label: '结束' },
         },
       },
+      contract_activated_notice: {
+        label: '合同激活通知',
+        nodes: {
+          start: { label: '开始（合同已激活）' },
+          get_receivables: { label: '读取应收会计' },
+          notify_activated: { label: '通知提交人和应收会计：已激活' },
+          end: { label: '结束' },
+        },
+      },
       contract_approval: {
         nodes: {
           start: { label: '开始（合同已提交审批）' },
@@ -112,6 +121,7 @@ export const CrmFlowStepTranslations: TranslationBundle = {
           get_level1_director_seat: { label: '该审批人是销售总监吗？' },
           check_director: { label: '需要销售总监审批？' },
           mark_pending_signature: { label: '标记为待签署' },
+          notify_signature_due: { label: '通知提交人上传签署副本' },
           back_to_draft: { label: '退回草稿（已驳回或已撤回）' },
           end: { label: '结束' },
         },
@@ -370,6 +380,15 @@ export const CrmFlowStepTranslations: TranslationBundle = {
           end: { label: '終了' },
         },
       },
+      contract_activated_notice: {
+        label: '契約有効化の通知',
+        nodes: {
+          start: { label: '開始（契約が有効化）' },
+          get_receivables: { label: '売掛金担当を取得' },
+          notify_activated: { label: '申請者と売掛金担当に通知 — 有効化' },
+          end: { label: '終了' },
+        },
+      },
       contract_approval: {
         nodes: {
           start: { label: '開始（契約の承認申請）' },
@@ -380,6 +399,7 @@ export const CrmFlowStepTranslations: TranslationBundle = {
           get_level1_director_seat: { label: 'その承認者は営業ディレクターか？' },
           check_director: { label: '営業ディレクターの承認が必要？' },
           mark_pending_signature: { label: '署名待ちにする' },
+          notify_signature_due: { label: '申請者に署名済みコピーのアップロードを通知' },
           back_to_draft: { label: '下書きに戻す（却下または取り下げ）' },
           end: { label: '終了' },
         },
@@ -638,6 +658,15 @@ export const CrmFlowStepTranslations: TranslationBundle = {
           end: { label: 'Fin' },
         },
       },
+      contract_activated_notice: {
+        label: 'Aviso de contrato activado',
+        nodes: {
+          start: { label: 'Inicio (contrato activado)' },
+          get_receivables: { label: 'Obtener cuentas por cobrar' },
+          notify_activated: { label: 'Avisar al remitente y a cuentas por cobrar: activado' },
+          end: { label: 'Fin' },
+        },
+      },
       contract_approval: {
         nodes: {
           start: { label: 'Inicio (contrato enviado a aprobación)' },
@@ -648,6 +677,7 @@ export const CrmFlowStepTranslations: TranslationBundle = {
           get_level1_director_seat: { label: '¿Ese aprobador es director de ventas?' },
           check_director: { label: '¿Hace falta el director de ventas?' },
           mark_pending_signature: { label: 'Marcar pendiente de firma' },
+          notify_signature_due: { label: 'Avisar al remitente: subir la copia firmada' },
           back_to_draft: { label: 'Volver a borrador (rechazado o retirado)' },
           end: { label: 'Fin' },
         },

@@ -288,7 +288,70 @@ const sumOf = (...fields: string[]): EvaluatedExpression => expression(fields.ma
 const COUNTED_ORDER = { status: { $in: ['confirmed', 'completed'] } };
 // `order_count` empty reads as none: a contract stored before the upgrade
 // holds no count until `os migrate summary-nulls` fills it (the changeset).
-const COUNTED_CONTRACT = { status: { $in: ['activated', 'expired'] }, $or: [{ order_count: 0 }, { order_count: null }] };
+//
+// A contract with orders is summed too (hotcrm#3138), for what was received
+// or invoiced on it naming no order: such a row sits on none of the orders,
+// so the orders' own figures never subtract it. The contract's leg
+// (`account_unpaid` / `account_uninvoiced` below) is its own figure while it
+// has no order, and 0 less those rows once it has one; so each payment and
+// each invoice is subtracted once, on the order it names or else on the
+// contract. A contract with orders counts whatever its status, as its orders
+// do: the contract page subtracts the same rows from its Order Amount.
+const COUNTED_CONTRACT = {
+  $or: [
+    { status: { $in: ['activated', 'expired'] }, order_count: 0 },
+    { status: { $in: ['activated', 'expired'] }, order_count: null },
+    { order_count: { $gt: 0 } },
+  ],
+};
+
+/** The contract has confirmed or completed orders (`order_count` empty reads as none). */
+const HAS_ORDERS = '(has(record.order_count) && record.order_count != null && double(record.order_count) > 0.0)';
+
+/**
+ * The contract's rows that name no order (hotcrm#3138): its payments, and its
+ * issued invoices (Invoiced's filter), that name the contract alone. Hidden
+ * summaries, read by the contract's account legs below.
+ */
+const offOrder = (label: string, object: 'crm_invoice' | 'crm_payment', filter: Record<string, unknown>) =>
+  Field.summary({
+    label,
+    group: 'value',
+    hidden: true,
+    scale: 2,
+    readonly: true,
+    currencyConfig: { currencyMode: 'dynamic' },
+    summaryOperations: { object, field: 'amount', function: 'sum', relationshipField: 'crm_contract', filter },
+  });
+
+export const contractAccountLegs = {
+  received_off_order: offOrder('Received Naming No Order', 'crm_payment', { crm_sales_order: null }),
+  invoiced_off_order: offOrder('Invoiced Naming No Order', 'crm_invoice', {
+    status: { $in: ['issued', 'red_reversal_in_progress'] }, crm_sales_order: null,
+  }),
+  // What the contract adds to its account's Unpaid and Uninvoiced: with no
+  // order, its own figure (Contract Value less Received, or Invoiced); with
+  // orders, which the account counts on the orders, 0 less what it received,
+  // or invoiced, naming no order. Stored, so the account can total it, and
+  // read from the row's own columns only (not from `unpaid_amount`, another
+  // stored expression of the same row).
+  account_unpaid: Field.currency({
+    label: 'Unpaid for the Account',
+    description: 'What the contract adds to its account\'s Unpaid: with no order, its own Unpaid; with orders, 0 less what it received naming no order.',
+    group: 'value',
+    hidden: true,
+    readonly: true,
+    expression: expression(`${HAS_ORDERS} ? 0.0 - ${amountOf('received_off_order')} : (${amountOf('contract_value')} - ${amountOf('received_amount')})`),
+  }),
+  account_uninvoiced: Field.currency({
+    label: 'Uninvoiced for the Account',
+    description: 'What the contract adds to its account\'s Uninvoiced: with no order, its own Uninvoiced; with orders, 0 less its issued invoices that name no order.',
+    group: 'value',
+    hidden: true,
+    readonly: true,
+    expression: expression(`${HAS_ORDERS} ? 0.0 - ${amountOf('invoiced_off_order')} : (${amountOf('contract_value')} - ${amountOf('invoiced_amount')})`),
+  }),
+};
 
 const accountLeg = (label: string, object: 'crm_sales_order' | 'crm_contract', field: string, filter: Record<string, unknown>) =>
   Field.summary({
@@ -303,19 +366,19 @@ const accountLeg = (label: string, object: 'crm_sales_order' | 'crm_contract', f
 
 export const accountOutstanding = {
   unpaid_on_orders: accountLeg('Unpaid on Orders', 'crm_sales_order', 'unpaid_amount', COUNTED_ORDER),
-  unpaid_on_contracts: accountLeg('Unpaid on Contracts', 'crm_contract', 'unpaid_amount', COUNTED_CONTRACT),
+  unpaid_on_contracts: accountLeg('Unpaid on Contracts', 'crm_contract', 'account_unpaid', COUNTED_CONTRACT),
   uninvoiced_on_orders: accountLeg('Uninvoiced on Orders', 'crm_sales_order', 'uninvoiced_amount', COUNTED_ORDER),
-  uninvoiced_on_contracts: accountLeg('Uninvoiced on Contracts', 'crm_contract', 'uninvoiced_amount', COUNTED_CONTRACT),
+  uninvoiced_on_contracts: accountLeg('Uninvoiced on Contracts', 'crm_contract', 'account_uninvoiced', COUNTED_CONTRACT),
   unpaid_amount: Field.currency({
     label: 'Unpaid',
-    description: "What the account's confirmed and completed orders, and its signed contracts with no order, still have to receive: each one's amount less what it received, summed. A deal paid above its amount counts below 0 and offsets the others; below 0 in all, Over-received shows by how much.",
+    description: "What the account's confirmed and completed orders, and its signed contracts with no order, still have to receive: each one's amount less what it received, summed, less what a contract with orders received naming no order. A deal paid above its amount counts below 0 and offsets the others; below 0 in all, Over-received shows by how much.",
     group: 'financials',
     readonly: true,
     expression: sumOf('unpaid_on_orders', 'unpaid_on_contracts'),
   }),
   uninvoiced_amount: Field.currency({
     label: 'Uninvoiced',
-    description: "What the account's confirmed and completed orders, and its signed contracts with no order, still have to invoice: each one's amount less its issued invoices, summed. A deal invoiced above its amount counts below 0 and offsets the others; below 0 in all, Over-invoiced shows by how much.",
+    description: "What the account's confirmed and completed orders, and its signed contracts with no order, still have to invoice: each one's amount less its issued invoices, summed, less the issued invoices of a contract with orders that name no order. A deal invoiced above its amount counts below 0 and offsets the others; below 0 in all, Over-invoiced shows by how much.",
     group: 'financials',
     readonly: true,
     expression: sumOf('uninvoiced_on_orders', 'uninvoiced_on_contracts'),
@@ -410,6 +473,7 @@ export const ContractAccountExtensions = [
           filter: { status: { $in: ['confirmed', 'completed'] } },
         },
       }),
+      ...contractAccountLegs,
     },
   },
   {

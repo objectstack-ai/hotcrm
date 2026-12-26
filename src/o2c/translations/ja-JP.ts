@@ -875,8 +875,9 @@ export const jaJP: TranslationData = {
           successMessage: '請求書発行依頼 {{ record.request_number }} を承認に提出しました。',
         },
         cancel_invoice_request: {
-          label: '取消',
+          label: '依頼を取消',
           confirmText: 'この請求書発行依頼を取り消しますか？取り消した依頼は再開できません。',
+          cancelText: '戻る',
           successMessage: '請求書発行依頼 {{ record.request_number }} を取り消しました。',
         },
         finance_cancel_invoice_request: {
@@ -978,9 +979,10 @@ export const jaJP: TranslationData = {
             goods_returned: '返品',
             service_stopped: 'サービス中止',
             sales_allowance: '値引き',
+            other: 'その他',
           },
         },
-        description: { label: '説明', help: '何があったか。承認者と財務のために記入します。' },
+        description: { label: '説明', help: '何があったか。承認者と財務のために記入します。理由が「その他」のときは必須です。' },
         attachment: { label: '添付ファイル' },
         status: {
           label: 'ステータス',
@@ -1000,6 +1002,7 @@ export const jaJP: TranslationData = {
       },
       _views: {
         all_invoice_reversals: { label: 'すべての赤字訂正依頼' },
+        my_invoice_reversals: { label: '自分の赤字訂正依頼' },
         reversals_to_register: { label: '登録待ちの赤字訂正' },
       },
       _sections: {
@@ -1012,6 +1015,9 @@ export const jaJP: TranslationData = {
       label: '請求書明細',
       pluralLabel: '請求書明細',
       description: '請求書が一つの税率で計上する金額と税額',
+      _validations: {
+        tax_differs_from_computed: { message: '保存されました。金額または税率が変わりましたが、税額は手入力されたため変更していません。税額が請求書の金額のままか確認してください。' },
+      },
       fields: {
         crm_invoice: {
           label: '請求書',
@@ -1020,13 +1026,16 @@ export const jaJP: TranslationData = {
           label: '税率 %',
           help: 'この行の付加価値税率（例：13、9、6、3）。',
         },
+        line_title: {
+          label: '明細',
+        },
         amount: {
           label: '金額（税込）',
           help: 'この税率で請求書が計上する税込金額。',
         },
         tax: {
           label: '税額',
-          help: 'この税率で請求書に印字された税額。空欄なら 金額 ÷ (1 + 税率) × 税率 を1円未満で四捨五入した値。',
+          help: 'この税率で請求書に印字された税額。空欄なら 金額 ÷ (1 + 税率) × 税率 を1円未満で四捨五入した値。手入力した税額を除き、後で金額や税率を変えると再計算されます。',
         },
       },
       _sections: {
@@ -1175,6 +1184,21 @@ export const jaJP: TranslationData = {
         order_count: {
           label: '受注数',
         },
+        // What the contract adds to its account's figures (hotcrm#3138).
+        received_off_order: {
+          label: '受注に紐づかない入金',
+        },
+        invoiced_off_order: {
+          label: '受注に紐づかない請求',
+        },
+        account_unpaid: {
+          label: '取引先に計上する未入金',
+          help: '契約が取引先の「未入金」に加える額：受注がなければ契約自身の未入金、受注があれば 0 から受注に紐づかない入金を差し引いた額。',
+        },
+        account_uninvoiced: {
+          label: '取引先に計上する未請求',
+          help: '契約が取引先の「未請求」に加える額：受注がなければ契約自身の未請求、受注があれば 0 から受注に紐づかない発行済の請求書を差し引いた額。',
+        },
       },
     },
     crm_account: {
@@ -1189,11 +1213,11 @@ export const jaJP: TranslationData = {
         },
         unpaid_amount: {
           label: '未入金',
-          help: '取引先の確定済・完了済の受注と、受注のない締結済の契約が、それぞれまだ入金されていない額（各金額から入金済を差し引いた額）の合計。過入金の取引は負の値として他の取引と相殺され、合計が 0 未満のときは「入金超過」にその額が表示されます。',
+          help: '取引先の確定済・完了済の受注と、受注のない締結済の契約が、それぞれまだ入金されていない額（各金額から入金済を差し引いた額）の合計から、受注のある契約で受注に紐づかない入金を差し引いた額。過入金の取引は負の値として他の取引と相殺され、合計が 0 未満のときは「入金超過」にその額が表示されます。',
         },
         uninvoiced_amount: {
           label: '未請求',
-          help: '取引先の確定済・完了済の受注と、受注のない締結済の契約が、それぞれまだ請求していない額（各金額から発行済の請求書を差し引いた額）の合計。過請求の取引は負の値として他の取引と相殺され、合計が 0 未満のときは「請求超過」にその額が表示されます。',
+          help: '取引先の確定済・完了済の受注と、受注のない締結済の契約が、それぞれまだ請求していない額（各金額から発行済の請求書を差し引いた額）の合計から、受注のある契約で受注に紐づかない発行済の請求書を差し引いた額。過請求の取引は負の値として他の取引と相殺され、合計が 0 未満のときは「請求超過」にその額が表示されます。',
         },
         over_received_amount: {
           label: '入金超過',
@@ -1304,6 +1328,9 @@ export const jaJP: TranslationData = {
         },
         nav_invoice_requests_to_approve: {
           label: '自分の承認待ち',
+        },
+        nav_my_invoice_reversals: {
+          label: '自分の赤字訂正依頼',
         },
         nav_help_o2c: {
           label: '受注から入金マニュアル',

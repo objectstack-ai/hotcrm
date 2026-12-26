@@ -20,8 +20,9 @@ import { P } from '@objectstack/spec';
  *   requester is refused `RECORD_LOCKED`; recalled, the approval writes
  *   Withdrawn (`../flows/invoice-request-approval.flow.ts`), and the request is
  *   corrected and submitted again, or cancelled.
- * - **Cancel** (requester; Draft, Rejected, Withdrawn) → Cancelled.
- * - **Cancel Request** (finance; To Invoice) → Cancelled, with a reason.
+ * - **Cancel Request** (requester; Draft, Rejected, Withdrawn) → Cancelled.
+ * - **Cancel Request** (finance; To Invoice) → Cancelled, with a reason: its
+ *   own action, the requester's never seen beside it.
  * - **Invoicing Complete** (finance; To Invoice, Partly Invoiced) → Invoiced:
  *   the part not invoiced is closed.
  * - **Copy from Order Lines** (requester; open request with an order) — a
@@ -45,9 +46,12 @@ export const SubmitInvoiceRequestAction: Action = {
   refreshAfter: true,
 };
 
+// The confirm dialog's buttons read Cancel Request and Back (hotcrm#3142):
+// its confirm button is the action's label, and a dismiss button reading
+// Cancel beside a Cancel button left the person guessing which one cancels.
 export const CancelInvoiceRequestAction: Action = {
   name: 'cancel_invoice_request',
-  label: 'Cancel',
+  label: 'Cancel Request',
   objectName: 'crm_invoice_request',
   icon: 'circle-x',
   operation: 'update',
@@ -56,6 +60,7 @@ export const CancelInvoiceRequestAction: Action = {
   visible: P`has(record.status) && (record.status == "draft" || record.status == "rejected" || record.status == "withdrawn")
     && has(record.requested_by) && record.requested_by == current_user.id`,
   confirmText: 'Cancel this invoice request? A cancelled request cannot be reopened.',
+  cancelText: 'Back',
   successMessage: 'Invoice request {{ record.request_number }} cancelled.',
   refreshAfter: true,
 };

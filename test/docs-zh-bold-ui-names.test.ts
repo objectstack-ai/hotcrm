@@ -223,6 +223,10 @@ const HANT: Record<string, string> = {
   'objects.crm_account.fields.approval_status.label': '審批狀態',
   'objects.crm_account.fields.approval_status.options.pending': '待審批',
   'objects.crm_account.fields.tier.label': '客戶分層',
+  'objects.crm_case._views.escalated_cases.label': '已升級工單',
+  'objects.crm_case._views.unassigned_triage.label': '未分派 — 待分診',
+  'objects.crm_contract._views.renewal_calendar.label': '續約日曆',
+  'objects.crm_event._views.my_events.label': '我的日曆',
   'objects.crm_knowledge_article.fields.related_to_case.label': '來源工單',
   'objects.crm_knowledge_article.label': '知識文章',
   'objects.crm_lead._actions.convert_lead.label': '轉化線索',
@@ -232,6 +236,7 @@ const HANT: Record<string, string> = {
   'objects.crm_opportunity._actions.generate_quote.label': '生成報價單',
   'objects.crm_opportunity._views.all_opportunities.label': '全部商機',
   'objects.crm_opportunity._views.pipeline_kanban.label': '銷售流水線',
+  'objects.crm_opportunity._views.stale_opportunities.label': '⚠️ 停滯商機 · 按階段停留時間排序',
   'objects.crm_opportunity._views.tender_this_quarter.label': '本季度預計招標',
   'objects.crm_opportunity.fields.forecast_category.label': '預測類別',
   'objects.crm_opportunity.fields.qualification_approval_status.label': '立項審批',
@@ -240,6 +245,7 @@ const HANT: Record<string, string> = {
   'objects.crm_project.fields.crm_opportunity.label': '商機',
   'objects.crm_project.fields.crm_sales_order.label': '訂單',
   'objects.crm_quote._actions.reject_quote.label': '拒絕',
+  'objects.crm_task._views.all_tasks.label': '全部任務',
 };
 
 /**

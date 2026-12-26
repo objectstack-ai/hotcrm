@@ -18,6 +18,9 @@ const VARIABLES: TemplateVariables = {
   // The contract's number and name, composed by the flow (`contractLabel`, hotcrm#2746).
   'crm.contract_drafted': [{ name: 'contract' }],
   'crm.contract_expired': [{ name: 'contract' }],
+  // hotcrm#3088: approved into Pending Signature, and Activated.
+  'crm.contract_signature_due': [{ name: 'contract' }],
+  'crm.contract_activated': [{ name: 'contract' }],
   'crm.contract_renewal': [{ name: 'contract' }, { name: 'end_date', type: 'date' }],
   'crm.deal_stalled': [
     { name: 'name' },
@@ -39,7 +42,7 @@ const VARIABLES: TemplateVariables = {
 /**
  * Sales — every `sys_email_template` row this package's `notify` nodes name.
  *
- * Four locale packs crossed with nineteen template names: the rows a
+ * Four locale packs crossed with twenty-one template names: the rows a
  * recipient's own `sys_user.locale` is resolved against, per recipient, after
  * fan-out. Assembled here the way `translations/crm.translation.ts` assembles
  * the UI locale packs — one file per language, one file that collects them.

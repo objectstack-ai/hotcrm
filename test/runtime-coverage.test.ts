@@ -166,6 +166,9 @@ const RUNTIME_TEST_FILES = [
   // each level, rejection and recall) and `contract_approval_status`: the
   // buttons' moves, Set Status, the locked terms and activation on the signed copy.
   'contract-approval.test.ts',
+  // hotcrm#3088 — who is told through the contract approval: the platform's
+  // request and outcome notices, `contract_signature_due` and `contract_activated_notice`.
+  'contract-approval-notices.test.ts',
   // #3055 — the invoice quota: the submit check, the hold and release, and
   // the Quota Check refreshed by the requests and invoices that move it.
   'o2c-invoice-quota.test.ts',

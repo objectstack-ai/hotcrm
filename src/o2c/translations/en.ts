@@ -662,8 +662,9 @@ export const en: TranslationData = {
           successMessage: 'Invoice request {{ record.request_number }} submitted for approval.',
         },
         cancel_invoice_request: {
-          label: 'Cancel',
+          label: 'Cancel Request',
           confirmText: 'Cancel this invoice request? A cancelled request cannot be reopened.',
+          cancelText: 'Back',
           successMessage: 'Invoice request {{ record.request_number }} cancelled.',
         },
         finance_cancel_invoice_request: {
@@ -765,9 +766,10 @@ export const en: TranslationData = {
             goods_returned: 'Goods Returned',
             service_stopped: 'Service Stopped',
             sales_allowance: 'Sales Allowance',
+            other: 'Other',
           },
         },
-        description: { label: 'Description', help: 'What happened, for the approvers and for finance.' },
+        description: { label: 'Description', help: 'What happened, for the approvers and for finance. Required when the reason is Other.' },
         attachment: { label: 'Attachment' },
         status: {
           label: 'Status',
@@ -787,6 +789,7 @@ export const en: TranslationData = {
       },
       _views: {
         all_invoice_reversals: { label: 'All Red Reversal Requests' },
+        my_invoice_reversals: { label: 'My Red Reversal Requests' },
         reversals_to_register: { label: 'Reversals to Register' },
       },
       _sections: {
@@ -799,6 +802,9 @@ export const en: TranslationData = {
       label: 'Invoice Line',
       pluralLabel: 'Invoice Lines',
       description: 'The amount and tax an invoice carries at one tax rate',
+      _validations: {
+        tax_differs_from_computed: { message: 'Saved. The amount or the tax rate changed and the Tax was kept, because it was entered by hand. Check that the Tax is still the figure on the invoice.' },
+      },
       fields: {
         crm_invoice: {
           label: 'Invoice',
@@ -807,13 +813,16 @@ export const en: TranslationData = {
           label: 'Tax Rate %',
           help: 'The VAT rate of this line, for example 13, 9, 6 or 3.',
         },
+        line_title: {
+          label: 'Line',
+        },
         amount: {
           label: 'Amount (Tax Incl.)',
           help: 'What the invoice carries at this rate, tax included.',
         },
         tax: {
           label: 'Tax',
-          help: 'The tax printed on the invoice at this rate. Left empty, it is Amount ÷ (1 + rate) × rate, rounded to the cent.',
+          help: 'The tax printed on the invoice at this rate. Left empty, it is Amount ÷ (1 + rate) × rate, rounded to the cent, and it follows a later change of the amount or the rate unless it was typed by hand.',
         },
       },
       _sections: {
@@ -962,6 +971,21 @@ export const en: TranslationData = {
         order_count: {
           label: 'Orders',
         },
+        // What the contract adds to its account's figures (hotcrm#3138).
+        received_off_order: {
+          label: 'Received Naming No Order',
+        },
+        invoiced_off_order: {
+          label: 'Invoiced Naming No Order',
+        },
+        account_unpaid: {
+          label: 'Unpaid for the Account',
+          help: 'What the contract adds to its account\'s Unpaid: with no order, its own Unpaid; with orders, 0 less what it received naming no order.',
+        },
+        account_uninvoiced: {
+          label: 'Uninvoiced for the Account',
+          help: 'What the contract adds to its account\'s Uninvoiced: with no order, its own Uninvoiced; with orders, 0 less its issued invoices that name no order.',
+        },
       },
     },
     crm_account: {
@@ -976,11 +1000,11 @@ export const en: TranslationData = {
         },
         unpaid_amount: {
           label: 'Unpaid',
-          help: 'What the account\'s confirmed and completed orders, and its signed contracts with no order, still have to receive: each one\'s amount less what it received, summed. A deal paid above its amount counts below 0 and offsets the others; below 0 in all, Over-received shows by how much.',
+          help: 'What the account\'s confirmed and completed orders, and its signed contracts with no order, still have to receive: each one\'s amount less what it received, summed, less what a contract with orders received naming no order. A deal paid above its amount counts below 0 and offsets the others; below 0 in all, Over-received shows by how much.',
         },
         uninvoiced_amount: {
           label: 'Uninvoiced',
-          help: 'What the account\'s confirmed and completed orders, and its signed contracts with no order, still have to invoice: each one\'s amount less its issued invoices, summed. A deal invoiced above its amount counts below 0 and offsets the others; below 0 in all, Over-invoiced shows by how much.',
+          help: 'What the account\'s confirmed and completed orders, and its signed contracts with no order, still have to invoice: each one\'s amount less its issued invoices, summed, less the issued invoices of a contract with orders that name no order. A deal invoiced above its amount counts below 0 and offsets the others; below 0 in all, Over-invoiced shows by how much.',
         },
         over_received_amount: {
           label: 'Over-received',
@@ -1045,6 +1069,9 @@ export const en: TranslationData = {
         },
         nav_invoice_requests_to_approve: {
           label: 'Awaiting My Approval',
+        },
+        nav_my_invoice_reversals: {
+          label: 'My Red Reversal Requests',
         },
         nav_help_o2c: {
           label: 'Order to Cash Manual',

@@ -61,7 +61,7 @@ HotCRM 是六个应用（见第 2 节），每个应用打开时都落在你的�
 | --- | --- |
 | **Sales** | Leads、Accounts、Contacts、Opportunities、Sales Performance、Contracts、Orders、Quotes、Products、Price Books、Product Catalog、Knowledge |
 | **Collection Plan** | Payment Plans |
-| **My Work** | My Tasks、My Deals、My Leads、My Calendar、Inbox、My Invoice Requests、Awaiting My Approval |
+| **My Work** | My Tasks、My Deals、My Leads、My Calendar、Inbox、My Invoice Requests、Awaiting My Approval、My Red Reversal Requests |
 | **Activity** | Events、Sales Activity |
 | **Insights** | CRM Overview、Forecasts |
 | **Reports** | Opportunities by Stage、Won Opportunities by Owner、Pipeline Coverage by Quarter、Opportunity Funnel by Owner、Lead Engagement by Month、Accounts by Industry and Type、Customer Churn Signals |
@@ -73,7 +73,7 @@ HotCRM 是六个应用（见第 2 节），每个应用打开时都落在你的�
 
 建立在商机之上的条目——**Home**、**Sales Performance**、**CRM Overview**，以及 **Reports** 下的四张商机报表——不能读取商机的人在侧边栏里看不到；服务坐席与服务经理即使用地址打开 Sales 应用，也按岗位看不到它们：他们名下没有商机，**Opportunities** 与 **My Deals** 对他们总是空的，所以这两个条目也不对他们显示。其余报表对各自的数据也是同样的要求。销售代表也看不到 **Home**，所以销售代表的侧边栏从 **Sales** 开始，应用为销售代表打开的是 **My Deals**。**Sales** 最后一项 **Knowledge** 是给销售代表的：它打开已发布的文章，只对销售代表显示。其他人在 **Service** 里找到 **Knowledge**。
 
-一个去处只占一行，这是刻意的。同一个对象如果有多种查看方式，它们是该对象列表页顶部的标签页，而不是导航里另起一行——这样侧边栏才短到能一眼扫完。
+一个去处只占一行，这是刻意的。同一个对象如果有多种查看方式，它们都在点击列表顶部的视图名称后打开的菜单里，而不是导航里另起一行——这样侧边栏才短到能一眼扫完。
 
 每个对象的图标画在一块自己颜色的方块上，同一块方块也出现在它的列表页与记录页顶部。模块自己的对象都用该模块应用的颜色，所以其他每个应用各有一种色调。在 **Sales** 里，侧边栏里相邻的两个对象颜色从不相同，所以 **Leads**、**Accounts**、**Contacts** 与 **Opportunities** 一眼就能分清。
 
@@ -81,7 +81,7 @@ HotCRM 是六个应用（见第 2 节），每个应用打开时都落在你的�
 
 - *Products*（产品）不是分组。产品目录是 **Sales** 分组下的 **Products** 条目——产品是收入侧的主数据，理应放在销售里——参见 [Products](/zh-Hans/docs/sales/products)。
 - *Approvals* 现在也不是分组了。它下面唯一的条目 **Inbox** 本质上是一个「等你处理」的个人队列，因此已并入 **My Work** 分组——参见 [Approvals](/zh-Hans/docs/sales/approvals)。
-- 本页过去列出的 4 个条目名已经不在侧边栏了，但功能一个都没少——它们各自成了所属列表页上的一个标签页：*Pipeline* 是 **Opportunities** 页面上的 Sales Pipeline 标签页；*Calendar* 与 *Interaction History* 是 **Events** 页面上的 Event Calendar 与 ✅ Interaction History 标签页；*All Tasks* 则是 **My Tasks** 打开的那个页面的第一个标签页。
+- 本页过去列出的 4 个条目名已经不在侧边栏了，但功能一个都没少——它们各自成了所属列表的一个视图：*Pipeline* 是 **Opportunities** 的「销售流水线」视图；*Calendar* 与 *Interaction History* 是 **Events** 的「活动日历」与「✅ 互动历史」视图；*All Tasks* 则是「全部任务」，在 **My Tasks** 打开的那个页面的视图菜单里。
 - *Activities* 不是分组，真实的分组叫 **Activity**，而且任务不在里面。`crm_task` 在侧边栏上就是 **My Work** 分组下的 **My Tasks** 一项。
 - *Analytics* 不是分组。跨职能的仪表盘 **CRM Overview** 在 **Insights** 分组下，应用自带的每一张报表都在 **Reports** 分组下，上表已按各自的名字列出。没有任何条目叫 *Dashboards*。
 - *AI* 不是分组，也没有叫 *Copilot* 或 *Knowledge Bases* 的侧边栏条目。HotCRM 不自带助手；你的智能体通过 MCP 接入，而不是通过侧边栏条目（见下文第 8 节），知识文章则是 **Service** 里 **Service** 分组下的 **Knowledge**。
@@ -123,7 +123,7 @@ HotCRM 是六个应用（见第 2 节），每个应用打开时都落在你的�
 | **My Work** | Inbox、My Tasks |
 | **Help** | Order to Cash Manual |
 
-**Help** 在应用加载时是折叠的——**Receivables**、**Invoice Requests**、**Follow-up**、**Orders, Contracts and Accounts**、**My Work** 都会自动展开。编写回款计划的销售代表和经理在 **Sales** 的 **Collection Plan** 下找到 **Payment Plans**，在它的 **My Work** 下找到 **My Invoice Requests** 和 **Awaiting My Approval**，在它的 **Help** 下找到 **Order to Cash Manual**；两处条目打开的是同一个列表或手册。
+**Help** 在应用加载时是折叠的——**Receivables**、**Invoice Requests**、**Follow-up**、**Orders, Contracts and Accounts**、**My Work** 都会自动展开。编写回款计划的销售代表和经理在 **Sales** 的 **Collection Plan** 下找到 **Payment Plans**，在它的 **My Work** 下找到 **My Invoice Requests**、**Awaiting My Approval** 和 **My Red Reversal Requests**，在它的 **Help** 下找到 **Order to Cash Manual**；两处条目打开的是同一个列表或手册。
 
 ## 3. 你的第一条线索
 

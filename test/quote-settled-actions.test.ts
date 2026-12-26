@@ -6,6 +6,7 @@ import type { VerifyStack } from '@objectstack/verify';
 import { REFUSAL_CODES } from '../src/sales/objects/_refusal';
 import stack from './helpers/composed-stack';
 import { hotcrmStack, signUpPerson, systemUpdate, committedFile, type Person } from './helpers/verify-stack';
+import { rowMenuAndServer } from './helpers/row-menu';
 
 /**
  * A settled quote offers only what it can still take (#2366 rows 2 and 3).
@@ -194,5 +195,22 @@ describe('the guard: a Rejected quote is revised at Draft, not in place', () => 
     const { quote } = await rejectedQuote();
     await verify.hooks.run('crm_quote', 'update', { id: quote.id, internal_notes: 'Customer wants a 3-year term.' }, { as: rep.token });
     expect((await stored('crm_quote', quote.id)).internal_notes).toBe('Customer wants a 3-year term.');
+  });
+});
+
+describe('a line\'s row menu follows the freeze (#3162)', () => {
+  it.each([...OPEN, ...SETTLED])('%s: the menu and the server agree on Edit and on Delete', async (status) => {
+    const c = await customer();
+    const quote = await verify.hooks.run('crm_quote', 'insert', quoteBody(c, 'draft'), { as: rep.token });
+    const [product] = await verify.seed('crm_product', [{ name: `Settle Product ${k}`, product_code: `ST-${k}`, is_active: true, list_price: 100 }]);
+    const line = await verify.hooks.run('crm_quote_line_item', 'insert', {
+      crm_quote: quote.id, crm_product: product!.id, quantity: 2, unit_price: 100,
+    }, { as: rep.token });
+    const signed = status === 'accepted' ? { signed_copy: await committedFile(verify, rep.id) } : {};
+    if (status !== 'draft') await systemUpdate(verify, 'crm_quote', { id: quote.id, status, ...signed });
+    const { menu, server } = await rowMenuAndServer(verify, rep.token, 'crm_quote_line_item', line.id, { quantity: 3 });
+    expect(menu).toEqual(server);
+    const open = (OPEN as readonly string[]).includes(status);
+    expect(server).toEqual({ edit: open, delete: open });
   });
 });

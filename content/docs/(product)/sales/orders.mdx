@@ -56,7 +56,7 @@ Either way the contract names this order as its **Source Order**, so the order's
 
 ## Before this release: every accepted quote drafted a contract
 
-Until this release, accepting a quote drafted a contract and created no order. Now it creates the order, and the contract is drafted from the order when the sale needs one. Both automations are flows an administrator can switch, in Studio (**New in Studio** on the console home page → **HotCRM Revenue** → **Customize** → **Automations**; the steps are in [Administration › Automation](/docs/administration/automation#switching-a-packaged-flow)):
+Until this release, accepting a quote drafted a contract and created no order. Now it creates the order, and the contract is drafted from the order when the sale needs one. Both automations are flows an administrator can switch, in App Studio (**Setup → Installed Apps**, expand the 6 modules of **HotCRM**, then **HotCRM Revenue** → **Customize in App Studio** → **Flow**; the steps are in [Administration › Automation](/docs/administration/automation#switching-a-packaged-flow)):
 
 | Flow | Ships | What it does |
 | --- | --- | --- |
@@ -112,7 +112,7 @@ The subtotal is recalculated on every line you add, change or remove, and the di
 
 ## A confirmed order's lines and amount are locked
 
-Once an order leaves **Draft**, its lines cannot be added, changed or removed, and the **Order Lines** list stops offering **New**. Its **Subtotal**, **Discount %**, **Tax** and **Shipping & Handling** cannot be changed either, so its **Total Price** stays what was confirmed: the order contract, the payment plan and a framework agreement's quota all read it. To change a confirmed order's lines or amount, click **Back to Draft**, change them, and click **Confirm Order** again; the contract and the payment plan then follow the new total as they do for any change while the order is a draft. While it is back in Draft the order does not count towards a framework agreement's Order Amount. A completed or cancelled order's lines and amount stay as they are: a difference goes on a new order. The order's other fields, such as the delivery fields, stay editable. Imports and the system's own updates are not held by this rule.
+Once an order leaves **Draft**, its lines cannot be added, changed or removed, and the **Order Lines** list stops offering **New**, and a line's menu no longer has **Edit** or **Delete**. Its **Subtotal**, **Discount %**, **Tax** and **Shipping & Handling** cannot be changed either, so its **Total Price** stays what was confirmed: the order contract, the payment plan and a framework agreement's quota all read it. To change a confirmed order's lines or amount, click **Back to Draft**, change them, and click **Confirm Order** again; the contract and the payment plan then follow the new total as they do for any change while the order is a draft. While it is back in Draft the order does not count towards a framework agreement's Order Amount. A completed or cancelled order's lines and amount stay as they are: a difference goes on a new order. The order's other fields, such as the delivery fields, stay editable. Imports and the system's own updates are not held by this rule.
 
 ## A confirmed or completed order cannot be deleted
 
@@ -126,6 +126,6 @@ Nobody deletes a **Confirmed** or **Completed** order, administrators included. 
 
 | View | What it shows |
 | --- | --- |
-| **All Orders** *(the landing tab)* | Every order you may see: order number, name, account, status, order date, fulfillment status, total price with a column total, owner. Newest order date first. |
+| **All Orders** *(the landing view)* | Every order you may see: order number, name, account, status, order date, fulfillment status, total price with a column total, owner. Newest order date first. |
 | **Order Board** | The same orders as cards in one column per status. |
 | **To Ship** | Confirmed orders that have not fully shipped, oldest order date first. |
