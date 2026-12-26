@@ -171,7 +171,7 @@ Sharing rules are authored **per object**. Widening `Account` widens accounts �
 | Contacts | This account's contacts — Contact is Controlled by Parent, and the shared account counts as a parent they can see |
 | Opportunities | Their own deals only, plus open deals ≥ $100,000 if they hold `crm_sales_director` or `crm_executive`, whose Sales Leadership profile also reads every deal not flagged Private |
 | Quotes | This account's quotes — Quote follows the account, and so do the quotes' line items |
-| Contracts | This account's contracts — Contract follows the account; whether they can *edit* one is the object-level right on their profile (a Sales Rep cannot) |
+| Contracts | This account's contracts — Contract follows the account; whether they can *edit* one is the object-level right on their profile (a Sales Rep holds it, for the Drafts of the accounts they can edit) |
 | Orders | This account's orders — Order follows the account, and so do the orders' lines |
 | Payment Plans | This account's plan steps — Payment Plan follows the contract, which follows the account |
 | Invoices | This account's invoices — Invoice follows the contract, which follows the account |

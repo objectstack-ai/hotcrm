@@ -88,6 +88,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           approval: { message: '契約が署名待ちになるのは、承認が承認されたときだけです。承認に送ってください。' },
           activate: { message: '契約は、承認が承認されて署名待ちになった後、署名済みコピーをアップロードすると有効になります。' },
           reason_field: { message: 'ステータスを手動で設定できるのは管理者だけで、「ステータス設定」で理由を添えて行います。' },
+          locked: { message: '営業担当者が編集できるのは、契約が下書きの間だけです。申請後は承認が判断し、有効になった後は営業マネージャーが変更します。解約はできます。' },
         },
       },
       VALIDATION_FAILED: { message: 'ステータスを手動で設定する理由を入力してください。' },
@@ -132,9 +133,11 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
   contract_delete_guard: {
     refusals: {
       RECORD_LOCKED: {
-        message: '契約 {{contract}} は有効なため、削除できません。先にステータスを「解約」にしてください。',
+        message: '契約 {{contract}} は有効なため、削除できません。先に解約してください。',
         reasons: {
           expired: { message: '契約 {{contract}} は期限切れのため、削除できません。期限切れの契約は記録として残ります。' },
+          submitted: { message: '契約 {{contract}} は承認に申請済みのため、削除できません。申請した契約は記録として残ります。代わりに解約してください。' },
+          not_draft: { message: '契約 {{contract}} は下書きではないため、削除できません。削除できるのは、一度も承認に申請していない下書きだけです。' },
         },
       },
     },

@@ -90,10 +90,20 @@ with who and when. Expired and Terminated stay final.
 
 **An activated or expired contract cannot be deleted**, by anyone,
 administrators included: it is the record of what was signed, and a framework
-agreement's orders would lose their contract with it. To remove an activated
-contract, set its **Status** to **Terminated** first, then delete it; an
-expired contract stays on record. A Draft, Pending Signature or Terminated
-contract can still be deleted by an administrator. A contract deleted together with its
+agreement's orders would lose their contract with it. An expired contract
+stays on record.
+
+**A sales rep or a sales manager deletes only a Draft never submitted for
+approval.** Once a contract has been submitted, even if it was rejected or
+recalled back to Draft, it is terminated, not deleted, and the delete says
+why. An administrator can still delete a Draft, In Approval, Pending
+Signature or Terminated contract, to fix data.
+
+**What a sales rep edits.** A rep creates a framework agreement or another
+contract on an account they own and edits it while it is a Draft. In
+Approval is held by the approval; on Pending Signature the rep uploads the
+signed copy or sends it back to Draft; an Activated contract the rep only
+terminates, and a sales manager changes it. A contract deleted together with its
 account, and the system's own deletes, are not held by this rule.
 
 ## A contract's name

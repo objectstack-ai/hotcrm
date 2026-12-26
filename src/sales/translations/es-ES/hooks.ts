@@ -88,6 +88,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           approval: { message: 'Un contrato pasa a Pendiente de firma solo cuando su aprobación se aprueba. Envíelo a aprobación.' },
           activate: { message: 'Un contrato se activa subiendo su copia firmada, una vez aprobado y en Pendiente de firma.' },
           reason_field: { message: 'Solo un administrador fija el estado a mano, con Fijar estado y un motivo.' },
+          locked: { message: 'Un representante de ventas edita un contrato mientras es un Borrador. Una vez enviado, su aprobación lo decide; una vez activado, lo cambia un gerente de ventas, y usted puede rescindirlo.' },
         },
       },
       VALIDATION_FAILED: { message: 'Indique el motivo para fijar el estado a mano.' },
@@ -132,9 +133,11 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
   contract_delete_guard: {
     refusals: {
       RECORD_LOCKED: {
-        message: 'El contrato {{contract}} está Activado, así que no se puede eliminar. Cambie antes su estado a Rescindido.',
+        message: 'El contrato {{contract}} está Activado, así que no se puede eliminar. Rescíndalo antes.',
         reasons: {
           expired: { message: 'El contrato {{contract}} está Expirado, así que no se puede eliminar: un contrato expirado se conserva en el registro.' },
+          submitted: { message: 'El contrato {{contract}} se envió a aprobación, así que no se puede eliminar: un contrato enviado se conserva en el registro. Rescíndalo en su lugar.' },
+          not_draft: { message: 'El contrato {{contract}} no es un Borrador, así que no se puede eliminar: solo se elimina un Borrador que nunca se envió a aprobación.' },
         },
       },
     },

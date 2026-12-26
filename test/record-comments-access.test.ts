@@ -36,9 +36,9 @@ import { hotcrmStack, signUpPerson, type Person } from './helpers/verify-stack';
  * author or a person whose by-id update of the parent would be admitted
  * (objectstack-ai/objectstack#24549, in 18.1.0; until that release the bit was
  * held back, because the gate did not yet give that answer). So the fixture
- * adds a contract under the reachable account, which the rep reads and may not
- * edit (`sales_rep` holds no edit on `crm_contract`), and the delete cases
- * assert both sides.
+ * adds a case the rep owns, which they read and may not edit (`sales_rep`
+ * holds no edit on `crm_case`), and the delete cases assert both sides. (Until
+ * hotcrm#3087 that parent was a contract; a rep edits contracts now.)
  *
  * The shared boot carries `AuditPlugin`, which owns both objects and their read
  * gates (`test/helpers/verify-stack.ts`), so this file needs no boot of its own.
@@ -100,9 +100,8 @@ beforeAll(async () => {
   }
 
   // For the delete cases (#2038): a second owner comment on the reachable
-  // quote, and a contract under the reachable account with an owner comment.
-  // `crm_contract` is controlled_by_parent, so the rep reads it, and
-  // `sales_rep` holds no edit on the object.
+  // quote, and a case the rep owns with an owner comment: `sales_rep` reads
+  // its own cases and holds no edit on `crm_case`.
   const ownerComment = (threadId: string, body: string) => insert('sys_comment', {
     thread_id: threadId, author_id: id.owner, author_name: 'Another Owner', body,
   });
@@ -110,11 +109,11 @@ beforeAll(async () => {
   id.contact_US = await insert('crm_contact', {
     first_name: 'Ann', last_name: 'Comments', email: 'ann@comments.test', crm_account: id.acct_US, owner_id: id.owner,
   });
-  id.contract_US = await insert('crm_contract', {
-    crm_account: id.acct_US, crm_contact: id.contact_US, owner_id: id.owner, status: 'draft',
-    name: 'Fixture Contract', contract_term_months: 12, start_date: '2026-01-01', end_date: '2026-12-31', contract_value: 1000,
+  id.case_own = await insert('crm_case', {
+    subject: 'Comments read-only parent', description: 'The parent a rep reads and may not edit.',
+    crm_account: id.acct_US, crm_contact: id.contact_US, owner_id: rep.id, status: 'new', priority: 'medium', origin: 'web',
   });
-  id.cmt_contract_US = await ownerComment(thread(id.contract_US, 'crm_contract'), 'US contract note');
+  id.cmt_case_own = await ownerComment(thread(id.case_own, 'crm_case'), 'Own case note');
 
   // The boot backfill ran before this population existed. The sharing service
   // is a kernel service the handle does not front, so it is driven directly.
@@ -145,11 +144,11 @@ describe('the fixture discriminates (controls)', () => {
     expect(await verify.rows('crm_quote', { id: id.quote_JP }, { as: rep.token })).toHaveLength(0);
   });
 
-  it('the rep reads the US contract and may not update it', async () => {
+  it('the rep reads their case and may not update it', async () => {
     // The delete cases tell "may edit the record" from "may read it" only if
     // one parent is readable and not editable.
-    expect(await verify.rows('crm_contract', { id: id.contract_US }, { as: rep.token })).toHaveLength(1);
-    const res = await verify.apiAs(rep.token, 'PATCH', `/data/crm_contract/${id.contract_US}`, { contract_value: 2 });
+    expect(await verify.rows('crm_case', { id: id.case_own }, { as: rep.token })).toHaveLength(1);
+    const res = await verify.apiAs(rep.token, 'PATCH', `/data/crm_case/${id.case_own}`, { subject: 'Rewritten' });
     expect(res.status, await res.clone().text()).toBe(403);
   });
 
@@ -166,7 +165,7 @@ describe('a sales rep and the Discussion panel of a quote (#2029)', () => {
     const body = (await res.json()) as AnyRec;
     // Before #2029: 403 PERMISSION_DENIED, the panel's "view comments" refusal.
     expect(res.status, JSON.stringify(body)).toBe(200);
-    expect(fixtureLabels(body.records ?? [])).toEqual(['cmt_US', 'cmt_US_other', 'cmt_contract_US']);
+    expect(fixtureLabels(body.records ?? [])).toEqual(['cmt_US', 'cmt_US_other', 'cmt_case_own']);
     // Asked for the other thread by name, the answer is still nothing.
     const other = await query(rep.token, 'sys_comment', [['thread_id', '=', thread(id.quote_JP)]]);
     expect({ status: other.status, labels: other.labels }, JSON.stringify(other.body)).toEqual({ status: 200, labels: [] });
@@ -216,11 +215,11 @@ describe('a sales rep deletes comments where they can edit the record (#2038)', 
 
   it("is refused a delete of another person's comment where they cannot edit the record", async () => {
     // The rep holds delete on sys_comment, so the refusal is the platform's
-    // parent gate, not the object gate. On the contract they read: refused by
+    // parent gate, not the object gate. On the case they read: refused by
     // name. On the quote they cannot reach: the comment is not there for them.
-    const contract = await verify.apiAs(rep.token, 'DELETE', `/data/sys_comment/${id.cmt_contract_US}`);
-    const contractBody = (await contract.json()) as AnyRec;
-    expect({ status: contract.status, code: contractBody.code }, JSON.stringify(contractBody)).toEqual({
+    const parent = await verify.apiAs(rep.token, 'DELETE', `/data/sys_comment/${id.cmt_case_own}`);
+    const parentBody = (await parent.json()) as AnyRec;
+    expect({ status: parent.status, code: parentBody.code }, JSON.stringify(parentBody)).toEqual({
       status: 403, code: 'RECORD_NOT_ACCESSIBLE',
     });
     const quote = await verify.apiAs(rep.token, 'DELETE', `/data/sys_comment/${id.cmt_JP}`);
@@ -228,7 +227,7 @@ describe('a sales rep deletes comments where they can edit the record (#2038)', 
     expect({ status: quote.status, code: quoteBody.code }, JSON.stringify(quoteBody)).toEqual({
       status: 404, code: 'RECORD_NOT_FOUND',
     });
-    expect(fixtureLabels(await verify.rows('sys_comment', { id: { $in: [id.cmt_contract_US, id.cmt_JP] } })))
-      .toEqual(['cmt_JP', 'cmt_contract_US']);
+    expect(fixtureLabels(await verify.rows('sys_comment', { id: { $in: [id.cmt_case_own, id.cmt_JP] } })))
+      .toEqual(['cmt_JP', 'cmt_case_own']);
   });
 });

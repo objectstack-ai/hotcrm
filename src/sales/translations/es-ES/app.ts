@@ -552,12 +552,12 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         },
         result: {
           title: 'Contrato creado',
-          description: 'Se creó un borrador de contrato a partir del pedido {{ orderRecord.order_number }} y quedó vinculado al pedido. Ya está guardado: cerrar esta ventana no lo deshace. El plazo, las fechas y el tipo son provisionales: los completa un gerente de ventas o un administrador en el contrato.',
+          description: 'Se creó un borrador de contrato a partir del pedido {{ orderRecord.order_number }} y quedó vinculado al pedido. Ya está guardado: cerrar esta ventana no lo deshace. El plazo, las fechas y el tipo son provisionales: complételos en el contrato y envíelo a aprobación.',
           fields: { contractLink: { label: 'Abrir contrato' } },
         },
         result_framework: {
           title: 'Acuerdo marco creado',
-          description: 'Se creó un borrador de acuerdo marco a partir del pedido {{ orderRecord.order_number }} y este pedido quedó bajo él. Ya está guardado: cerrar esta ventana no lo deshace. Su valor parte del total de este pedido. Un gerente de ventas o un administrador completa el plazo y las fechas, fija el valor en el tope acordado y lo activa; después, los pedidos posteriores de la misma cuenta pueden vincularse a este contrato.',
+          description: 'Se creó un borrador de acuerdo marco a partir del pedido {{ orderRecord.order_number }} y este pedido quedó bajo él. Ya está guardado: cerrar esta ventana no lo deshace. Su valor parte del total de este pedido: fíjelo en el tope acordado. Complételo y envíelo a aprobación; una vez activado, los pedidos posteriores de la misma cuenta pueden vincularse a este contrato.',
           fields: { contractLink: { label: 'Abrir contrato' } },
         },
       },

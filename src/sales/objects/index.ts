@@ -53,8 +53,8 @@
  * the file's uploader or a person whose update of the parent would be
  * (objectstack-ai/objectstack#24549, shipped in 18.1.0). So a rep uploads to
  * the quotes of the accounts they can edit and deletes their own files, and
- * is refused (403 `ATTACHMENT_PARENT_ACCESS`) an upload to a contract they
- * only read or to a record they cannot reach.
+ * is refused (403 `ATTACHMENT_PARENT_ACCESS`) an upload to a record they
+ * only read (a case of their own) or cannot reach.
  * `test/record-attachments-access.test.ts` measures both sides. `crm_user`,
  * which every member holds, keeps the read alone (its profile says why).
  *
