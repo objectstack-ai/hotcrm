@@ -239,6 +239,16 @@ name: contract_change_approval
 - **A framework agreement's value** may not go below what is invoiced plus
   requested, or below what is received: checked when the change order is made
   and again when the agreement is uploaded.
+- **A framework agreement's quota** stands beside the change: the change order
+  shows the **Ordered Amount** under the agreement now and the **Remaining
+  Quota After Change**. A new value below what is ordered warns and still
+  saves; the orders already placed stand. A value after the change of 0 means
+  no ceiling, so the remaining quota is empty.
+- **The payment plan** follows the change when it applies, if the contract's
+  own plan (steps on the contract, not on its orders) is a single step with
+  nothing received: that step takes the new value. Otherwise the contract's
+  owner is told to adjust the plan by hand. An order's plan follows the
+  order's amount, not the contract's value.
 
 ## Renewals and expiration are watched for you
 

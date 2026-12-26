@@ -34,4 +34,9 @@ export const jaJP: EmailTemplatePack = {
     subject: '請求書 {{invoice}} が赤字請求書 {{red_invoice}} で訂正されました',
     bodyHtml: '<p>経理が赤字訂正依頼 {{number}} に赤字請求書 {{red_invoice}} を登録しました。請求書 {{invoice}} は「赤字訂正済み」となり、請求済に計上されなくなりました。</p>',
   },
+  'crm.contract_plan_adjust': {
+    label: '契約の入金計画の調整',
+    subject: '{{contract}} の入金計画を調整してください',
+    bodyHtml: '<p>契約 {{contract}} の金額は {{value | number:2}} になりました。入金計画は複数のステップがある、入金済みがある、請求実行のステップがある、または金額が 0 のため、変更されていません。新しい金額に合うよう、入金計画を手動で調整してください。</p>',
+  },
 };

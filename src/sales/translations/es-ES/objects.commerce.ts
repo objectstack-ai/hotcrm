@@ -152,6 +152,8 @@ export const commerce: Record<string, ObjectTranslationData> = {
       new_value: { label: "Nuevo valor", help: "Déjalo vacío para mantener el valor del contrato. Un contrato de pedido toma el importe de su pedido." },
       from_order: { label: "Tomar importe del pedido", help: "Solo un contrato de pedido: toma el importe actual del pedido como valor del contrato." },
       approval_amount: { label: "Valor tras el cambio", help: "El valor del contrato cuando se aplique el cambio: el nuevo valor, o el anterior si el cambio no lo toca. La aprobación decide sobre él." },
+      ordered_amount: { label: 'Importe Pedido', help: 'Un acuerdo marco: los pedidos confirmados y completados que tiene ahora, impuestos incluidos.' },
+      remaining_quota_after: { label: 'Cupo Restante tras el Cambio', help: 'Un acuerdo marco: el Valor tras el Cambio menos el Importe Pedido. Es negativo cuando el nuevo valor queda por debajo de lo ya pedido. Vacío cuando el valor tras el cambio es 0, que significa sin tope.' },
       old_end_date: { label: "Fecha de fin anterior" },
       new_end_date: { label: "Nueva fecha de fin", help: "Déjala vacía para mantener la fecha de fin." },
       old_payment_terms: { label: "Condiciones de pago anteriores" },
@@ -171,6 +173,8 @@ export const commerce: Record<string, ObjectTranslationData> = {
     },
     _validations: {
       contract_change_status_progression: { message: "Este cambio de estado no está permitido. Una orden de cambio pasa de En aprobación → Aprobado → Aplicado, o se rechaza o retira en aprobación, o se anula una vez aprobada; Aplicado, Rechazado, Retirado y Anulado son finales, y se crea una nueva orden de cambio." },
+      contract_change_below_ordered: { message: 'El nuevo valor está por debajo de lo ya pedido en este acuerdo marco.' },
+      contract_change_below_ordered_check: { message: 'El nuevo valor está por debajo del Importe Pedido de este acuerdo marco. La orden de cambio se ha guardado: los pedidos ya hechos se mantienen, y el Cupo Restante queda por debajo de cero cuando se aplique el cambio.' },
     },
   },
   // The order and its lines (REQ-0010, hotcrm#2555).
