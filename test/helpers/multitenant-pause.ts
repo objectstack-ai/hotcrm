@@ -45,7 +45,7 @@ export const MULTITENANT_PAUSE: readonly MultitenantPauseEntry[] = [
   // ── the SaaS composition ─────────────────────────────────────────────────
   {
     file: 'test/saas-composition.test.ts', case: 'HOTCRM_COMPOSITION=saas', card,
-    reason: 'the SaaS shape: its seed families, its admin set and its Admin Manual audience',
+    reason: 'the SaaS shape: its seed families and its admin set',
   },
   {
     file: 'test/saas-composition.test.ts', case: 'tenant_admin is an ORG admin, judged by the platform capability registry', card,

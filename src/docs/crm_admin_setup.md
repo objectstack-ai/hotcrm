@@ -21,8 +21,12 @@ the order to apply them in.
 
 A new HotCRM organization is filled with a demo company on its first start:
 accounts, contacts, leads, deals, cases, quotes and the rest, so the dashboards
-have something to show. The demo records are handed to the first
-administrator. There is no switch in Setup for this; the build decides:
+have something to show. The demo records belong to the platform administrator,
+the first account. The organization's owner and admins do not see the demo
+accounts, leads, deals and cases unless a HotCRM permission set such as
+**System Administrator** shows them, so the platform administrator clears the
+demo out or reloads it. There is no switch in Setup for the demo; the
+build decides:
 
 - the standard build seeds the demo company into the organization;
 - the multi-organization build gives each new organization the product
@@ -37,17 +41,18 @@ self-hosted single-organization install starts with the English demo.
 
 The language is chosen once, by the first load, so choose it first. For a
 Simplified Chinese demo from the marketplace, set the organization's
-**Default language** under **Setup → Company Settings → Language & Region** to 简体中文 before you
-install HotCRM with its sample data. Changing the language afterwards does not
+**Default language** under **Setup → Company Settings → Language & Region** to 简体中文 before
+HotCRM is installed with its sample data. The platform administrator installs it. Changing the language afterwards does not
 swap the demo:
 
-- **Reload sample data** after the change keeps every English record and adds
-  the Chinese records beside them, so lists show both. The Chinese products and
-  price book are refused, because they share their product codes with the
-  English ones, so the Chinese deals and quotes come without line items.
+- **Re-seed sample data** after the change, which only the platform
+  administrator can run, keeps every English record and adds the Chinese
+  records beside them, so lists show both. The Chinese products and price book
+  are refused, because they share their product codes with the English ones, so
+  the Chinese deals and quotes come without line items.
 - A self-hosted install started with `pnpm dev` loads the English demo on its
   first start whatever the language. Changing the language and restarting
-  loads nothing new, and such an install offers no **Reload sample data**. A
+  loads nothing new, and such an install offers no **Re-seed sample data**. A
   switch for the first start's demo language is requested from the platform
   (objectstack#39021); until it ships, a self-hosted demo is English.
 
@@ -65,15 +70,20 @@ they are. To show the demo
 fresh, seed a new organization (on a self-hosted install, `pnpm demo:reset`
 starts the database again).
 
-On the standard build, clear out the demo records you do not want **before**
-you import your own: an import matches rows to the records already there, so
-a real account that shares a demo account's name would update the demo record
-instead of creating yours. See [Importing Data](./crm_admin_data_import.md).
+On the standard build, have the platform administrator clear out the demo
+records you do not want **before** you import your own. Until then a real
+account that shares a demo account's name is not created: the row updates the
+demo account when the person importing can see it, and is refused with "A record
+with this Account Name already exists" when they cannot. See
+[Importing Data](./crm_admin_data_import.md).
 
 ## 2. Bring people in
 
-Create your colleagues under **Setup → Users & Organization → Users**, or
-invite them under **Invitations**. A new user holds no HotCRM access until the
+Invite your colleagues under **Setup → Users & Organization → Invitations**: the
+organization's owner and admins can. Only the platform administrator can also
+create an account directly, under **Users**; ask them for that when your server
+sends no mail, because an invited person needs a verified email address to
+accept. A new user holds no HotCRM access until the
 next two steps give them some; until then, HotCRM sends them to the platform's
 access page instead of an empty app.
 
@@ -112,8 +122,9 @@ held a position under its old name to the new one, in every organization, so
 there is nothing to reassign. An environment that installs the upgrade while
 running moves them at its next restart. The move covers the people who hold a
 position only: a sharing rule, queue member or record share you added here
-under an old position name keeps that name, so re-point it to the renamed
-position.
+under an old position name keeps that name, so the platform administrator
+re-points it to the renamed position: the organization's owner and admins do
+not have those three lists in **Setup**.
 
 Coming from 6.5 or earlier with Order to Cash switched on? Billing
 milestones, invoices and payments now belong to the account, and the contract
@@ -131,18 +142,26 @@ managed upgrade relaxes a column its package declares nullable
 
 ## 4. Check the permission sets
 
-Positions hand out the everyday sets. Two sets are worth checking by hand: read
-them under **Studio → All Metadata Types → Permission Set**, and give one to a
-person under **Setup → Access & Sharing → Permission Set Assignment**:
+Positions hand out the everyday sets. Two sets are worth checking by hand. Give
+one to a person under **Setup → Access & Sharing → Permission Set Assignment**;
+the platform administrator can also read what a set grants, under
+**Studio → All Metadata Types → Permission Set**:
 
-- **System Administrator** — give it to the people who run HotCRM. It opens
-  this manual and grants list export, which the platform's own administrator
-  access does not.
+- **System Administrator** — give it to the people who run HotCRM. It grants
+  list export, which the platform's own administrator access does not. Only
+  the platform administrator can give it: the organization's owner and admins
+  are refused. It does not open **Setup** or this manual: those open for the
+  organization's owner and admins and the platform administrator, so make the
+  person an **Admin** of the organization as well.
 - **CRM User** — HotCRM's floor for every member: their own leads, accounts,
   deals, tasks and events, and read access to products, campaigns and
   knowledge. Someone who holds no position needs at least this set to work in
-  HotCRM. It hides the account's Order to Cash totals (Invoiced, Received,
-  Unpaid, Uninvoiced): a sales, finance, marketing, service or management set
+  HotCRM. After an install from the marketplace, the platform administrator can
+  give it to everyone at once, by accepting HotCRM's one-time offer with
+  **Grant** on its **Marketplace** page. The organization's owner and admins
+  cannot accept that offer: they assign the set person by person. It hides the
+  account's Order to Cash totals (Invoiced, Received, Unpaid, Uninvoiced): a
+  sales, finance, marketing, service or management set
   shows them. A permission set of your own that reads accounts shows them only
   if it names the four fields readable. View All and Modify All on accounts no
   longer show them: since ObjectStack 19 they open every record, not every
@@ -152,8 +171,9 @@ person under **Setup → Access & Sharing → Permission Set Assignment**:
 
 The daily and hourly sweeps (stalled deals, expiring quotes and contracts, SLA
 breaches, renewal and task reminders) do not run until the deployment switches
-scheduled work on. Until then nothing expires and no reminder goes out. How to
-switch it on, and every schedule it starts, is in
+scheduled work on. That is a setting on the server, not in **Setup**: whoever
+runs your server makes it. Until then nothing expires and no reminder goes out.
+The setting, and every schedule it starts, is in
 [Automation](./crm_admin_automation.md).
 
 ## 6. Bring in your data
@@ -163,8 +183,10 @@ and the refusals you may meet are in [Importing Data](./crm_admin_data_import.md
 
 ## 7. Check it as your users
 
-**Setup → Users & Organization → Users** lets you impersonate a user from the
-row menu. Sign in as one person of each job and check that HotCRM opens where
-the [Getting Started](./crm_getting_started.md) page says it does for them, and
-that the sidebar shows what they need. An entry missing for someone is almost
+Check one person of each job: HotCRM opens where the
+[Getting Started](./crm_getting_started.md) page says it does for them, and the
+sidebar shows what they need. The platform administrator can look as that
+person, by impersonating them from the row menu under
+**Setup → Users & Organization → Users**. The organization's owner and admins
+cannot impersonate anyone: ask the person to sign in and check with them. An entry missing for someone is almost
 always a position or permission set missing from step 3 or 4.
