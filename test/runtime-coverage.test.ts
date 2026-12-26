@@ -276,6 +276,10 @@ const RUNTIME_TEST_FILES = [
   // and `contract_change_effect`, the `contract_change_approval` flow and
   // `contract_change_applied_notice`, through the REST door and the approval.
   'contract-change-approval.test.ts',
+  // #3141 — voiding a paper invoice: the `void_invoice` action through
+  // `invoice_void`, and `invoice_void_guard`'s month, reason and stays-voided
+  // rules, as Accounts Receivable, the Finance Controller and a rep.
+  'o2c-invoice-void.test.ts',
 ];
 
 /**
