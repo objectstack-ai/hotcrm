@@ -13,6 +13,8 @@ export { SalesOrderContractFillFlow } from './sales-order-contract-fill.flow';
 export { SalesOrderConfirmedPlanStepFlow } from './sales-order-confirmed-plan-step.flow';
 export { SalesOrderAmountPlanStepFlow } from './sales-order-amount-plan-step.flow';
 export { SalesOrderCancelledPlanTrimFlow } from './sales-order-cancelled-plan-trim.flow';
+/** An order's status move refreshes the Order Check on its invoice requests In Approval (hotcrm#3146). */
+export { SalesOrderStatusRequestCheckFlow } from './sales-order-status-request-check.flow';
 export { BillingMilestoneRecordPaymentFlow } from './billing-milestone-record-payment.flow';
 export { BillingMilestoneRequestInvoiceFlow } from './billing-milestone-request-invoice.flow';
 /** The three-level approval of an invoice request (hotcrm#3057). */

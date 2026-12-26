@@ -547,6 +547,14 @@ export const en: TranslationData = {
             over: 'Over Available',
           },
         },
+        order_check: {
+          label: 'Order Check',
+          help: 'Order Not Confirmed or Order Cancelled when the request\'s order went back to Draft or was cancelled after the request was submitted. The approver decides whether to reject.',
+          options: {
+            not_confirmed: 'Order Not Confirmed',
+            cancelled: 'Order Cancelled',
+          },
+        },
         submitted_at: {
           label: 'Submitted At',
         },
