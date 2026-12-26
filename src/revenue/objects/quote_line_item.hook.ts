@@ -8,7 +8,7 @@ import { createLineItemNumbering, createLineItemPriceFill, createLineItemProduct
  * Quote total rollup.
  *
  * Keeps a quote's `subtotal` in sync with the sum of its line items when one is
- * updated or deleted (the console surfaces these as the quote's "Line Items"
+ * added, updated or deleted (the console surfaces these as the quote's "Line Items"
  * related list), and refuses a person's line on a quote that settled meanwhile.
  *
  * A line ADDED to a Draft quote is only checked here (hotcrm#3172), unless the
@@ -110,7 +110,7 @@ const quoteTotalRollup: Hook = {
   priority: 300,
   // Blocking, and `abort` (the default) on purpose (#2503): see the header.
   onError: 'abort',
-  description: 'Recompute the parent quote subtotal when a line changes or goes, in the line write; refuse a person\'s line on a quote settled meanwhile.',
+  description: 'Recompute the parent quote subtotal in the line write, but for a line added to a Draft; refuse a person\'s line on a quote settled meanwhile.',
   // The line freeze's sentences, as `quote_workflow` declares them.
   refusals: {
     RECORD_LOCKED: {

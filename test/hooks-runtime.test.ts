@@ -255,13 +255,11 @@ describe('quote_total_rollup', () => {
   it('a quote saved with its lines holds their sum, and each line updates it once (#3172)', async () => {
     const { crm_account, crm_contact } = await quoteOf({ status: 'draft' });
     const product = await productAt(100);
-    // Every update of a quote while the save runs, by what it sets.
-    const writes: string[][] = [];
+    // Every update of a quote while the save runs.
+    let writes = 0;
     const engine = verify.kernel.getService<Rec>('objectql');
     const packageId = 'test.quote-total-once-a-line';
-    engine.registerHook('afterUpdate', (ctx: Rec) => {
-      writes.push(Object.keys(ctx.input?.data ?? ctx.input ?? {}));
-    }, { object: 'crm_quote', packageId });
+    engine.registerHook('afterUpdate', () => { writes += 1; }, { object: 'crm_quote', packageId });
     try {
       const line = (over: Rec) => ({ object: 'crm_quote_line_item', action: 'create', data: { crm_quote: { $ref: 0 }, crm_product: product.id, ...over } });
       const res = await verify.apiAs(rep.token, 'POST', '/batch', { atomic: true, operations: [
@@ -278,13 +276,14 @@ describe('quote_total_rollup', () => {
     }
     const [q] = await verify.rows('crm_quote', { name: `Q-whole-${k}` });
     expect(q).toMatchObject({ subtotal: 799.99, line_items_total: 799.99, discount_amount: 80, total_price: 769.99 });
-    expect(writes.length, `the quote was updated ${writes.length} times for three lines`).toBeLessThanOrEqual(3);
+    expect(writes, `the quote was updated ${writes} times for three lines`).toBeLessThanOrEqual(3);
   });
 
   it("a subtotal that was not the lines' sum becomes it with the first line, a free one included (#3172)", async () => {
-    // `subtotal` typed on a quote with no lines, as `quote_generation` seeds it.
-    for (const [line, subtotal] of [[{ quantity: 2, unit_price: 150 }, 300], [{ quantity: 1, unit_price: 0 }, 0]] as const) {
-      const quote = await quoteOf({ status: 'draft', subtotal: 25_000 });
+    // `subtotal` typed on a quote with no lines, as `quote_generation` seeds it, or never given.
+    const [priced, free] = [{ quantity: 2, unit_price: 150 }, { quantity: 1, unit_price: 0 }];
+    for (const [typed, line, subtotal] of [[{ subtotal: 25_000 }, priced, 300], [{ subtotal: 25_000 }, free, 0], [{}, free, 0]] as const) {
+      const quote = await quoteOf({ status: 'draft', ...typed });
       await repWrites('crm_quote_line_item', 'insert', { crm_quote: quote.id, crm_product: (await productAt(150)).id, ...line });
       expect(await stored('crm_quote', quote.id)).toMatchObject({ subtotal, total_price: subtotal });
     }

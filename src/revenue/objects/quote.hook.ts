@@ -199,7 +199,7 @@ const quoteValidation: Hook = {
       const total = Math.round(input.line_items_total * 100) / 100;
       if (total !== 0 && num(previous.subtotal) === previous.line_items_total) {
         input.subtotal = total;
-      } else if (num(previous.subtotal) !== total) {
+      } else if (previous.subtotal !== total) { // an empty one too: a free first line makes it 0
         const lines = await (ctx.api as HookApi | undefined)?.object('crm_quote_line_item').find({
           where: { crm_quote: previous.id },
           fields: ['quantity', 'unit_price', 'discount'],
