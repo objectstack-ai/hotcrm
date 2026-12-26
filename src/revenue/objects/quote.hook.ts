@@ -559,6 +559,8 @@ const quoteAccepted: Hook = {
   // Declared here and not a return in the body: each saved line updates its
   // quote twice (the stored totals), and a body starts a sandbox to learn that
   // it has nothing to do. A ten-line quote ran it twenty times.
+  // It reads declared fields only: a condition that cannot be judged fails the
+  // save, whatever `onError` says.
   condition: P`previous.status != 'accepted' && record.status == 'accepted'`,
   priority: 800,
   async: true,
