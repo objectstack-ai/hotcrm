@@ -96,9 +96,39 @@ export const zhCN: EmailTemplatePack = {
   },
   // Sent by `contract_drafted_notice` when accepting a quote drafts its
   // contract (#2371 row 6).
+  // A change order's notices (hotcrm#2809).
+  'crm.contract_change_approved': {
+    label: '合同变更单已通过',
+    subject: '合同变更单已通过：{{number}}',
+    bodyHtml: '<p>合同 {{contract}} 的变更单 {{number}} 已审批通过。请在变更单上上传双方签字的补充协议：上传后合同才按新条款生效。</p>',
+  },
+  'crm.contract_change_rejected': {
+    label: '合同变更单已驳回',
+    subject: '合同变更单已驳回：{{number}}',
+    bodyHtml: '<p>合同 {{contract}} 的变更单 {{number}} 被驳回：{{comment}}。合同保持不变；如仍需变更，请新建变更单。</p>',
+  },
+  'crm.contract_change_applied': {
+    label: '合同变更已生效',
+    subject: '合同已变更：{{contract}}',
+    bodyHtml: '<p>变更单 {{number}} 已生效：合同 {{contract}} 现为第 {{version}} 版。请按新条款核对回款计划和发票。</p>',
+  },
   'crm.contract_drafted': {
     label: '合同已起草',
     subject: '合同已起草：{{contract}}',
     bodyHtml: '<p>接受报价单后已起草合同 {{contract}}。其中的期限和合同类型只是初始值，激活前请先核对。</p>',
+  },
+  // Sent by `contract_approval` once the last level approves: the contract is
+  // Pending Signature (hotcrm#3088).
+  'crm.contract_signature_due': {
+    label: '合同已审批通过，待签署',
+    subject: '合同已审批通过，待签署：{{contract}}',
+    bodyHtml: '<p>合同 {{contract}} 已审批通过，现为「待签署」。请在「签署副本」上传双方签署的合同，保存后合同自动激活。在此之前合同条款已锁定；如需修改，请先「退回草稿」再重新提交审批。</p>',
+  },
+  // Sent by `contract_activated_notice` when a contract enters Activated
+  // (hotcrm#3088).
+  'crm.contract_activated': {
+    label: '合同已激活',
+    subject: '合同已激活：{{contract}}',
+    bodyHtml: '<p>合同 {{contract}} 已激活，可以开始下单和开票。</p>',
   },
 };

@@ -78,6 +78,49 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
       },
     },
   },
+  // Change orders (hotcrm#2809).
+  contract_change_open: {
+    refusals: {
+      VALIDATION_FAILED: {
+        message: "Una orden de cambio cambia un contrato activado. Este contrato no está activado.",
+        reasons: {
+          open: { message: "Este contrato ya tiene una orden de cambio abierta. Espera a que se decida o se aplique, o retírala o anúlala, antes de crear otra." },
+          nothing: { message: "Una orden de cambio cambia el valor, la fecha de fin o las condiciones de pago. Indica al menos una condición nueva distinta de la del contrato." },
+          order_value: { message: "El valor de un contrato de pedido es el importe de su pedido: elige Tomar importe del pedido en lugar de escribir un valor." },
+          not_order: { message: "Tomar importe del pedido solo vale para un contrato de pedido. Escribe el nuevo valor." },
+        },
+      },
+      FORBIDDEN: { message: "Solo el propietario del contrato, un gerente de ventas o un administrador puede crear una orden de cambio en él." },
+    },
+  },
+  contract_change_progress: {
+    refusals: {
+      RECORD_LOCKED: {
+        message: "Una orden de cambio conserva las condiciones con que se creó. Retírala, recházala o anúlala, y crea una nueva.",
+        reasons: {
+          not_approved: { message: "Sube el acuerdo complementario cuando la orden de cambio esté aprobada, no antes." },
+          order_moved: { message: "El importe del pedido ha cambiado desde que se aprobó esta orden de cambio. Anúlala y crea una nueva con Tomar importe del pedido." },
+        },
+      },
+      FORBIDDEN: {
+        message: "El estado de una orden de cambio lo mueven su aprobación, la subida del acuerdo complementario y Anular.",
+        reasons: {
+          void: { message: "Solo el remitente o un gerente de ventas puede anular una orden de cambio." },
+          upload: { message: "Solo el remitente, el propietario del contrato, un gerente de ventas o un administrador puede subir el acuerdo complementario." },
+        },
+      },
+    },
+  },
+  contract_change_effect: {
+    refusals: {
+      VALIDATION_FAILED: {
+        message: "El valor de un acuerdo marco no puede quedar por debajo de lo ya facturado en él ({{invoiced}}) más lo que retienen sus solicitudes de factura en curso ({{requested}}). Anule o corrija primero las facturas o las solicitudes, o elija un valor de al menos la suma de ambos.",
+        reasons: {
+          below_received: { message: "El valor de un acuerdo marco no puede quedar por debajo de lo ya cobrado en él ({{received}}). Resuelva primero el cobro en exceso o elija un valor de al menos esa cantidad." },
+        },
+      },
+    },
+  },
   // Contract approval (hotcrm#3086).
   contract_approval_status: {
     refusals: {
@@ -88,6 +131,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           approval: { message: 'Un contrato pasa a Pendiente de firma solo cuando su aprobación se aprueba. Envíelo a aprobación.' },
           activate: { message: 'Un contrato se activa subiendo su copia firmada, una vez aprobado y en Pendiente de firma.' },
           reason_field: { message: 'Solo un administrador fija el estado a mano, con Fijar estado y un motivo.' },
+          locked: { message: 'Un representante de ventas edita un contrato mientras es un Borrador. Una vez enviado, su aprobación lo decide; una vez activado, lo cambia un gerente de ventas, y usted puede rescindirlo.' },
         },
       },
       VALIDATION_FAILED: { message: 'Indique el motivo para fijar el estado a mano.' },
@@ -132,9 +176,11 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
   contract_delete_guard: {
     refusals: {
       RECORD_LOCKED: {
-        message: 'El contrato {{contract}} está Activado, así que no se puede eliminar. Cambie antes su estado a Rescindido.',
+        message: 'El contrato {{contract}} está Activado, así que no se puede eliminar. Rescíndalo antes.',
         reasons: {
           expired: { message: 'El contrato {{contract}} está Expirado, así que no se puede eliminar: un contrato expirado se conserva en el registro.' },
+          submitted: { message: 'El contrato {{contract}} se envió a aprobación, así que no se puede eliminar: un contrato enviado se conserva en el registro. Rescíndalo en su lugar.' },
+          not_draft: { message: 'El contrato {{contract}} no es un Borrador, así que no se puede eliminar: solo se elimina un Borrador que nunca se envió a aprobación.' },
         },
       },
     },

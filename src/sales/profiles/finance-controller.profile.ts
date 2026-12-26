@@ -7,6 +7,7 @@ import { PSA_BILLED_ON_FIELDS, PSA_BILLING_FIELDS, PSA_COST_FIELDS } from './_ps
 import { privateOpportunityPolicy } from './_private-opportunity';
 import { EXPENSE_OWN_READ_ALL, EXPENSE_REPORT_OWN_READ_ALL, EXPENSE_REQUEST_LINE_EDIT, EXPENSE_STANDARD_KEEP } from './_expense-grants';
 import { PRE_DISCOUNT_AMOUNT_FIELDS } from './_pre-discount-amount';
+import { CONTRACT_CHANGE_READ } from './_contract-change-grants';
 
 /**
  * Finance Controller — watches delivery cost and margin (hotcrm#2316, plan
@@ -62,6 +63,7 @@ export const FinanceControllerProfile = {
     crm_account:        { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: true, modifyAllRecords: false },
     crm_opportunity:    { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: true, modifyAllRecords: false },
     crm_contract:       { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: true, modifyAllRecords: false },
+    crm_contract_change: CONTRACT_CHANGE_READ,
     // Orders (REQ-0010, #2555): read, every record.
     crm_sales_order:      { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: true, modifyAllRecords: false },
     crm_sales_order_line: { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },

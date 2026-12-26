@@ -14,6 +14,7 @@ import { salesOrdersZhCN } from '../src/sales/data/sales_order.zh-CN.seed';
 import { contracts } from '../src/sales/data/contract.seed';
 import { contractsZhCN } from '../src/sales/data/contract.zh-CN.seed';
 import { hotcrmStack, signUpPerson, committedFile, systemUpdate, type Person } from './helpers/verify-stack';
+import { rowMenuAndServer } from './helpers/row-menu';
 import { packFor } from './helpers/composed-stack';
 
 /**
@@ -60,8 +61,9 @@ describe('the order model', () => {
   // Ten until hotcrm#2952 removed the `subtotal` formula that repeated the
   // line total on both lines; nine now, still the same nine.
   it('gives a line the quote line\'s nine fields, under the order', () => {
-    const quoteLine = Object.keys(fields(QuoteLineItem)).filter((f) => f !== 'crm_quote').sort();
-    const orderLine = Object.keys(fields(SalesOrderLine)).filter((f) => f !== 'crm_sales_order').sort();
+    // Less the hidden copy of the parent's status that the row menu reads (#3162).
+    const quoteLine = Object.keys(fields(QuoteLineItem)).filter((f) => !['crm_quote', 'quote_status'].includes(f)).sort();
+    const orderLine = Object.keys(fields(SalesOrderLine)).filter((f) => !['crm_sales_order', 'order_status'].includes(f)).sort();
     expect(orderLine).toEqual(quoteLine);
     expect(quoteLine).toHaveLength(9);
     expect(SalesOrderLine.sharingModel).toBe('controlled_by_parent');
@@ -219,6 +221,20 @@ describe('an order on the booted stack', () => {
     const after = await stored('crm_sales_order', order.id);
     expect([after.subtotal, after.total_price]).toEqual([0, 0]);
   }, 60_000);
+
+  it.each((fields(SalesOrder).status!.options as Rec[]).map((o) => o.value as string))(
+    '%s: a line\'s row menu and the server agree on Edit and on Delete (#3162)',
+    async (status) => {
+      const order = await draftOrder();
+      const added = await addLine(order.id, { product_title: 'Line A', quantity: 1, unit_price: 200 });
+      const path = status === 'completed' ? ['confirmed', 'completed'] : status === 'draft' ? [] : [status];
+      for (const step of path) await systemUpdate(verify, 'crm_sales_order', { id: order.id, status: step });
+      const { menu, server } = await rowMenuAndServer(verify, rep.token, 'crm_sales_order_line', added.body.id ?? added.body.record?.id, { quantity: 3 });
+      expect(menu).toEqual(server);
+      expect(server).toEqual({ edit: status === 'draft', delete: status === 'draft' });
+    },
+    60_000,
+  );
 
   it('Completed and Cancelled are final, and Draft does not jump to Completed', async () => {
     const order = await draftOrder();

@@ -67,7 +67,7 @@ export const Contract = ObjectSchema.create({
   // Approval Center shows beside each contract approval (the first numeric
   // entry wins, objectstack#36698; hotcrm#3044 measured what a wrong first
   // number does): the amount the approval routes on.
-  highlightFields: ['contract_number', 'crm_account', 'status', 'approval_amount', 'start_date', 'end_date'],
+  highlightFields: ['contract_number', 'crm_account', 'status', 'approval_amount', 'start_date', 'end_date', 'version'],
 
   fieldGroups: [
     { key: 'basic',     label: 'Contract Information', icon: 'info' },
@@ -174,7 +174,7 @@ export const Contract = ObjectSchema.create({
         { label: 'Other', value: 'other' },
       ],
       readonlyWhen: P`(has(record.contract_form) && record.contract_form == "order") || (has(record.status) && record.status != "draft")`,
-      description: 'Order Contract: drafted from an order, its value is the order amount. Framework Agreement: several orders can go under one agreement, for long-term cooperation, delivery in batches or ordering in phases; its value, typed by hand, is the ceiling, and an order that takes the orders over it is saved with a warning. Other: no amount, such as an NDA.',
+      description: 'Order Contract: drafted from an order, its value is the order amount. Framework Agreement: several orders can go under one agreement, for long-term cooperation, delivery in batches or ordering in phases; its value, typed by hand, is the ceiling, and an order that takes the orders over it is saved with a warning; a value of 0 means no ceiling, and once a total is agreed it is set through Change. Other: no amount, such as an NDA.',
     }),
 
     // The order an order contract was drafted from (hotcrm#2804). Written by
@@ -366,6 +366,8 @@ export const Contract = ObjectSchema.create({
       storage: { notNull: true },
       trackHistory: true,
       readonlyWhen: P`(has(record.contract_form) && record.contract_form == "order") || (has(record.status) && (record.status == "activated" || record.status == "pending_signature"))`,
+      // hotcrm#3089: on a framework agreement 0 is no ceiling, not a ceiling of 0.
+      description: 'On a Framework Agreement, the ceiling for the orders under it; 0 means no ceiling. Once a total is agreed, set it through Change.',
     }),
 
     // What was ordered under this contract (hotcrm#2804, #2807; the
@@ -486,6 +488,15 @@ export const Contract = ObjectSchema.create({
     // A contract whose orders have not been counted yet (NULL roll-up, a
     // contract that predates the field until `migrate summary-nulls`) shows
     // nothing rather than its whole value as left.
+    //
+    // A Contract Value of 0 is no ceiling (hotcrm#3089): nothing is left to
+    // count down from, so Remaining Quota is empty rather than the negative
+    // Order Amount, and the order's quota rule does not warn. Empty, not the
+    // word 「不限」 / Unlimited the card asks for: on 19.0.0 a `currency`
+    // formula holds a number or nothing, a formula's `returnType` offers no
+    // select whose option label a locale pack translates, and a field has no
+    // translatable text for an empty value. The help text in the four packs
+    // says what empty means here.
     remaining_quota: Field.formula({
       label: 'Remaining Quota',
       group: 'orders',
@@ -494,10 +505,10 @@ export const Contract = ObjectSchema.create({
       visibleWhen: P`has(record.contract_form) && record.contract_form == "framework"`,
       expression: F`has(record.contract_form) && record.contract_form == "framework"
         && has(record.order_amount) && record.order_amount != null
-        ? (has(record.contract_value) && record.contract_value != null ? double(record.contract_value) : 0.0)
-          - double(record.order_amount)
+        && has(record.contract_value) && record.contract_value != null && double(record.contract_value) > 0.0
+        ? double(record.contract_value) - double(record.order_amount)
         : null`,
-      description: 'The contract value less the Order Amount. Below zero when the orders have gone over the contract value.',
+      description: 'The contract value less the Order Amount. Below zero when the orders have gone over the contract value. Empty when the contract value is 0, which means no ceiling.',
     }),
     
     // No option default (hotcrm#2947 ruling 2): a drafted contract names no
@@ -579,9 +590,9 @@ export const Contract = ObjectSchema.create({
     // The countersigned copy the customer sends back (REQ-0008 phase 3,
     // #2317): Print Contract (`print_contract`) files the document that goes
     // out; this is what comes back, uploaded by a person who may edit the
-    // contract — a sales manager or an administrator. A sales rep cannot edit
-    // a contract (`sales-rep.profile.ts`, hotcrm#2947), so never the rep,
-    // even on the contract drafted from their own order. Writing it fills
+    // contract — the sales rep of its account too, since hotcrm#3087
+    // (`sales-rep.profile.ts`; until then a rep could not edit a contract,
+    // hotcrm#2947). Writing it fills
     // `signed_date` when that is empty (`contract_signed_copy_date`,
     // `contract.hook.ts`).
     //
@@ -726,6 +737,31 @@ export const Contract = ObjectSchema.create({
       hidden: true,
       description: "Take the order's current amount as the contract value.",
       uiReadonly: true,
+    }),
+
+    // ─── Versions (hotcrm#2809) ───────────────────────────────────────────
+    // Each change order that takes effect (`crm_contract_change`, Applied)
+    // is one version of the contract: the signed contract is version 1, and
+    // the contract's Change Orders tab lists each one, before and after.
+    // Counted from the change orders, never written, so a contract that
+    // predates them reads version 1 with nothing to backfill.
+    applied_change_count: Field.summary({
+      label: 'Applied Changes',
+      group: 'status',
+      readonly: true,
+      hidden: true,
+      summaryOperations: {
+        object: 'crm_contract_change', function: 'count', relationshipField: 'crm_contract',
+        filter: { status: 'applied' },
+      },
+    }),
+
+    version: Field.formula({
+      label: 'Version',
+      group: 'status',
+      returnType: 'number',
+      expression: F`has(record.applied_change_count) && record.applied_change_count != null ? 1 + int(record.applied_change_count) : 1`,
+      description: 'The contract version: 1 as signed, plus one for each change order that took effect.',
     }),
 
     // Billing Address

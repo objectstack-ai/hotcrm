@@ -1,7 +1,7 @@
 // Copyright (c) 2025 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { ObjectSchema, Field } from '@objectstack/spec/data';
-import { P } from '@objectstack/spec';
+import { F, P } from '@objectstack/spec';
 import { QUOTE_DISCOUNT_CEILING } from '../../sales/objects/_thresholds';
 import { LINE_AMOUNT_EXPRESSION } from '../../sales/objects/_line-amount';
 
@@ -59,13 +59,19 @@ export const QuoteLineItem = ObjectSchema.create({
   // create toolbar evaluates this against the HOST record, the quote, so the
   // predicate is `crm_quote.userActions.edit`'s, verbatim: `quote_workflow`
   // refuses a user's line added to an Accepted, Rejected or Expired quote, and
-  // the button only led to that refusal. On a list with no quote in scope the
-  // predicate cannot bind and the platform hides New (fail-closed); HotCRM
-  // ships no such list — a line is added from its quote. Pinned in
-  // `test/quote-settled-actions.test.ts`.
+  // the button only led to that refusal. A page with no quote in scope, such as
+  // *View All*, finds no status and keeps New. A row's Edit and Delete (#3162)
+  // read the line itself, so they judge the same three through `quote_status`.
+  // Pinned in `test/quote-settled-actions.test.ts`.
   userActions: {
     create: {
       visibleWhen: P`!(has(record.status) && (record.status == "accepted" || record.status == "rejected" || record.status == "expired"))`,
+    },
+    edit: {
+      visibleWhen: P`!(has(record.quote_status) && (record.quote_status == "accepted" || record.quote_status == "rejected" || record.quote_status == "expired"))`,
+    },
+    delete: {
+      visibleWhen: P`!(has(record.quote_status) && (record.quote_status == "accepted" || record.quote_status == "rejected" || record.quote_status == "expired"))`,
     },
   },
   nameField: 'product_title',
@@ -219,6 +225,17 @@ export const QuoteLineItem = ObjectSchema.create({
       group: 'basic',
       scale: 0,
       readonly: true,
+    }),
+
+    // Read by `userActions` alone: a row's Edit and Delete judge the line, and
+    // the lock follows its quote. Stored nowhere. Null for a reader who cannot
+    // read the quote, which leaves both on the menu for the server to judge.
+    quote_status: Field.formula({
+      label: 'Quote Status',
+      group: 'basic',
+      hidden: true,
+      returnType: 'text',
+      expression: F`record.crm_quote.status`,
     }),
   },
 

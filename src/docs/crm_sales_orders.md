@@ -72,7 +72,7 @@ filled in by the system and cannot be changed by hand.
 
 Accepting a quote no longer drafts a contract. Until this release it did, for
 every accepted quote. An administrator who wants that back switches the flow
-**Accepted Quote Drafts a Contract** on: **New in Studio** on the console home page (Studio opens on a *New Package* form; close it with **Cancel**) → **HotCRM Revenue** → **Customize** → **Automations** → **Accepted Quote Drafts a Contract**, then the switch beside *Switched off for this deployment*. The
+**Accepted Quote Drafts a Contract** on: **Setup → Installed Apps**, expand the 6 modules of **HotCRM**, then **HotCRM Revenue** → **Customize in App Studio** → **Flow** → **Accepted Quote Drafts a Contract**, then the switch beside *Switched off for this deployment*. The
 quote's order then names the drafted contract. The flow **Accepted Quote Creates
 an Order** can be switched off where orders are not used. Both choices are kept
 across restarts and upgrades.
@@ -85,9 +85,8 @@ takes, then drafts it: a **Draft** contract typed
 *Subscription*, on a 12-month term starting today, at the order's total, named
 as the order is, with the order's account, contact, opportunity, owner and
 payment terms. The type, the term and the dates are placeholders, not what
-was sold, and **Billing Frequency** is left empty: a sales manager or an
-administrator completes them on the contract before activating it, because a
-sales rep cannot edit a contract. The order then names the
+was sold, and **Billing Frequency** is left empty: complete them on the
+contract and submit it for approval. The order then names the
 contract under **Contract**, and you get a **Contract drafted** notice with a
 link to it.
 
@@ -99,7 +98,7 @@ The question offers two forms:
   activated it keeps the signed value.
 - **Framework Agreement** is for a first order when more orders will follow
   under the same agreement. Its value starts at this order's total and is the
-  cap: a sales manager or an administrator changes it to the agreed amount.
+  cap: change it to the agreed amount before you submit it.
   Once the contract is activated, later orders of the same account can be
   linked to it under **Contract**; before that, a link chosen by a person is
   refused. This order is placed under it straight away.
@@ -116,7 +115,9 @@ contract.
 placed under a framework agreement names that one. A **Cancelled** order is not
 offered it, and nothing is drafted for one. The order needs a **Contact**,
 because a contract names its primary contact; without one nothing is drafted.
-A sales rep may run it, though a rep cannot create a contract by hand.
+A sales rep may run it. An order contract is never created by hand, by anyone;
+a framework agreement or another contract a rep may also create by hand, on an
+account they own.
 
 ## The totals follow the lines
 

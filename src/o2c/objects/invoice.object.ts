@@ -163,6 +163,9 @@ export const Invoice = ObjectSchema.create({
     crm_contract: Field.lookup('crm_contract', {
       label: 'Contract',
       group: 'basic',
+      // The picker lists the invoice's account's contracts (hotcrm#3142), as
+      // the order's does.
+      dependsOn: ['crm_account'],
       // The order's contract moves it (`sales_order_contract_fill`, hotcrm#2724
       // ruling B): the history says from which contract to which.
       trackHistory: true,

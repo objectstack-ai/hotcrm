@@ -42,7 +42,12 @@ Nobody approves their own contract: the submitter is left off every level. A pos
 
 The **Approval Amount** is written when the contract is submitted: an order contract's order amount, any other contract's value. It is the figure the Inbox shows beside each contract approval, and the approval page shows the contract as submitted, with its **Contract Document** and other attachments, its amount, term, payment terms, account and order.
 
-The platform tells the submitter the outcome. HotCRM sends no contract notices of its own yet.
+**Who is told.** Each notice lands in the Inbox, in the reader's language:
+
+- **Submitted** — each approver of the level that opens, by the platform's own approval request notice (Inbox and email), which opens the approval with the contract on it.
+- **Approved** — the submitter, twice: the platform's *Request approved*, and HotCRM's *Contract approved, awaiting signature*, which opens the contract and asks for the copy signed by both sides.
+- **Rejected** — the submitter, by the platform's *Request rejected*, with the approver's comment. A **recall** tells nobody: the submitter did it.
+- **Activated** — the submitter and everyone holding the *Accounts Receivable* position, once, with a link to the contract (the **Contract Activated Notice** flow).
 
 **An administrator's one hand entry.** **Set Status**, on the contract's record page and offered only to administrators, sets the status by hand for importing historical contracts and fixing data. It asks for the new status and a **Status Change Reason**, and a hand move without a new reason is refused. **Status** and **Status Change Reason** both keep their history, so every use is recorded with who and when. The status route still holds: *Expired* and *Terminated* stay final, and nobody creates a contract *In Approval*. Anyone else creating a contract creates a *Draft*.
 
@@ -79,6 +84,8 @@ A framework agreement's value is the ceiling for the orders placed under it. Its
 
 The quota is the contract's current value. When **Change** gives an activated framework agreement a new value, Remaining Quota counts from the new one. Order and Other contracts have no quota: an order contract's value *is* its order's amount, and an Other contract has none.
 
+**A value of 0 means no ceiling.** A framework agreement signed before its total is agreed keeps a value of 0: no order under it warns, Order Amount still adds up its orders, and Remaining Quota stays empty, as there is no total to count down from. Once a total is agreed, set it through **Change**; Remaining Quota then counts down from it, and an order that takes the contract over warns as above.
+
 ## Changing an activated contract
 
 On an **Activated** contract, the **Contract Value**, the **End Date** and the **Payment Terms** are read-only on the form. They change only through **Change**, in the **⋯** menu of the contract's header:
@@ -90,6 +97,26 @@ On an **Activated** contract, the **Contract Value**, the **End Date** and the *
 The contract stays **Activated**, so renewal reminders and the expiration sweep go on as before. Change creates no change order, does not change the order, and does not re-plan the payments. The contract's **History** shows each value before and after, who changed it and when, and the **Last Change** section shows the latest reason and amendment.
 
 With [Order to Cash](/docs/order-to-cash/invoices-and-payments#unpaid-and-uninvoiced) in use, Change may not set a framework agreement's value below what was already received under it, or below what was invoiced plus what its [invoice requests](/docs/order-to-cash/invoice-requests#invoice-quota) in flight hold: the refusal names the amounts.
+
+## Change orders [#change-orders]
+
+A **Change Order** changes an activated contract's **Contract Value**, **End Date** or **Payment Terms** only once it is approved and the supplementary agreement is signed. The contract's **Change Orders** tab lists them.
+
+**Who makes one.** The contract's owner, a sales manager or an administrator, on an **Activated** contract. Give a **Reason** and at least one new term: a **New Value**, a **New End Date** or **New Payment Terms**. A field left empty keeps the contract's value. An order contract is offered no typed value: tick **Take Order Amount** to take its order's current amount. A contract has one open change order at a time (*In Approval* or *Approved*).
+
+**Before and after.** Making the change order copies the contract's value, end date and payment terms onto it beside the new ones (**Value Before**, **End Date Before**, **Payment Terms Before**). **Value After Change** is the new value, or the value before when the change leaves it alone. The approval decides on it and the Approval Center shows it.
+
+**Who approves.** The same two levels as [contract approval](#contract-approval): a sales manager first (a sales manager's own submission goes to their direct manager), and the **Sales Director** too when the Value After Change is over 500,000, or when a framework agreement is set to 0. Exactly 500,000 stays at the first level. Nobody approves their own change order. There is no finance level.
+
+**While it is decided** the contract keeps its old values. The submitter can recall it from the approval.
+
+**Approve first, then sign.** Once approved, the submitter is told to get the supplementary agreement signed by both sides and to upload it as the change order's **Supplementary Agreement**. That upload applies the change: the contract takes the new values, the change order becomes *Applied*, and Accounts Receivable is told. Until the upload the contract still shows its old values. The submitter, the contract's owner, a sales manager or an administrator may upload it. For an order contract, the order must still hold the amount that was approved; if it has changed since, void the change order and make a new one.
+
+**Rejected, recalled, voided.** A rejected change order tells the submitter why; a recalled one tells nobody. An approved change order whose agreement was never uploaded can be voided by its submitter or a sales manager. In each case the contract is unchanged and the change order stays on record; make a new one if the change is still needed.
+
+**Versions.** A signed contract is version 1. Each change order that takes effect is one more version: the contract's **Version** shows the current one, and each applied change order records its version, before and after, reason, approvers (**Approved By (Level 1)**, **Approved By (Sales Director)**) and the agreement.
+
+**A framework agreement's floor.** With [Order to Cash](/docs/order-to-cash/invoices-and-payments#unpaid-and-uninvoiced) in use, a change order may not set a framework agreement's value below what was invoiced plus what its invoice requests in flight hold, or below what was received. It is checked when the change order is made and again when the agreement is uploaded, since invoices can be registered while it waits; the refusal names the amounts.
 
 ## The 6 contract types
 
@@ -113,7 +140,7 @@ A contract record declares its fields in **eight groups**. The contract form sho
 | **Terms & Dates** | Contract Term (Months), Start Date, End Date, Special Terms |
 | **Contract Value** | Contract Value, Billing Frequency, Payment Terms, Billing Address |
 | **Order Totals** | Order Amount *(order contracts and framework agreements)*, Differs from the Order Amount *(order contracts)*, Remaining Quota *(framework agreements)* — what the orders add up to; not printed on the contract |
-| **Status** | Status, Submitted By, Approval Amount, Status Change Reason, Signed Date, Signed By, Signed Copy |
+| **Status** | Status, Submitted By, Approval Amount, Status Change Reason, Signed Date, Signed By, Signed Copy, Version |
 | **Renewal** | Auto Renewal, Renewal Notice (Days) *(your own reminder; not printed on the contract)* |
 | **Last Change** | Change Reason, Signed Amendment — written by **Change** |
 
@@ -193,7 +220,7 @@ Changing a contract's status **to** *Activated* runs two writes, and only these 
 1. **Signed Date** stamped on the contract — today's date, and only when the contract has none yet. Set Signed Date in the same edit that activates the contract and your date is kept. Filing the **Signed Copy** has usually filled it already (see *Printing a contract and the signed copy* above).
 2. **Account type → Customer** — every account that is not already a *Customer* is promoted, so this catches a *Partner* or a *Former Customer* just as it catches a *Prospect*.
 
-Nothing is sent and nobody is told. Activation raises no notification for the contract owner or the account owner, and no message goes to the primary contact — there is no outbound customer email here, and no setting behind one. There is no *Customer Since* field on the account either: an account keeps no date of its own for when it became a customer, so cohort reporting has to read the contract's signed date or start date.
+Inside the CRM, the submitter and Accounts Receivable are told (see *Who is told* under *Contract approval* above); nothing else is sent. Activation raises no notification for the account owner, and no message goes to the primary contact — there is no outbound customer email here, and no setting behind one. There is no *Customer Since* field on the account either: an account keeps no date of its own for when it became a customer, so cohort reporting has to read the contract's signed date or start date.
 
 Both writes run *after* the save, with failures logged rather than raised, so the contract stays activated even if promoting the account fails. They also hang off an **update** — a contract that arrives already *Activated* (a data import, seed data, an integration that writes the record in one shot) triggers neither, and its account stays a *Prospect*.
 
@@ -225,7 +252,7 @@ Two bounds worth knowing: the sweep looks 120 days ahead at most, so **Renewal N
 ### Manual termination
 Terminating a contract is **Terminate**, in the **⋯** menu, which changes its status to *Terminated*, and two things about that change are worth knowing.
 
-**Being the owner is not what qualifies you to make it.** Edit on Contract is an object-level right that ownership does not extend: **Sales Manager** and **System Administrator** hold it, **Sales Rep** does not. That gap lands on the most common case, because the contract an accepted quote drafts carries the quote's owner across with it — so the rep whose deal it was ends up owning a contract they can read and cannot touch. Terminating it is someone else's action to take — a Sales Manager's, on any edition, since a manager can edit every account and therefore every contract; see *Who can edit which contract* under Sharing below.
+**Who may make it.** Terminate is offered to whoever may edit the contract: the **Sales Rep** of its account, a **Sales Manager** and an administrator. A rep terminates their contracts at any status before *Expired* — a *Draft*, a *Pending Signature* or an *Activated* one; see *What a sales rep does with a contract* under Sharing below.
 
 **And it is final.** An edit that moves a terminated contract to any other status is refused, and the contract stays *Terminated* — see *The status progression is a gate* below; a replacement is a new contract. The rest of the contract stays editable: a change to its notes, its terms or its primary contact saves as long as the status is left as it is.
 
@@ -249,7 +276,7 @@ One more thing is often read as a rule and is not:
 
 - **Contract Value cannot be negative** — that is the field's own minimum of 0 rather than a validation rule, so NDAs at $0 are fine. **Contract Term (Months)** is bounded the same way, at a minimum of 1.
 
-And one rule about deleting: **an activated or expired contract cannot be deleted, by anyone, administrators included.** Who may delete a contract at all is decided by the profile: a **System Administrator** holds delete on Contract, while **Sales Manager** and **Sales Rep** can delete none, not even a draft. On top of that, the delete of an *Activated* or *Expired* contract is refused with a message that says why and what to do — *"Contract … is Activated, so it cannot be deleted. Set its Status to Terminated first."* — because the contract is the record of what was signed, and deleting a framework agreement would clear **Contract** on its orders. To remove an activated contract, set its **Status** to *Terminated* first, then delete it; an expired contract is final and stays on record. A *Draft*, *Pending Signature* or *Terminated* contract is deleted by an administrator as before. The system's own deletes are not held by this rule, and neither is a contract deleted together with its account. Deleting the **account** out from under its contracts is a separate check: contracts belong to their account (master-detail, so an account delete cascades them), and the account guard refuses to delete a customer account while an *Activated* contract still references it — *"Cannot delete customer account: 1 activated contract still references it. Terminate or reassign it first."* An account whose contracts are all draft, pending signature, expired or terminated is deleted, and its contracts go with it.
+And the rules about deleting. **An activated or expired contract cannot be deleted, by anyone, administrators included**: the delete is refused with a message that says why and what to do — *"Contract … is Activated, so it cannot be deleted. Terminate it first."* — because the contract is the record of what was signed, and deleting a framework agreement would clear **Contract** on its orders; an expired contract is final and stays on record. **A Sales Rep and a Sales Manager delete only a *Draft* that was never submitted for approval** (its **Submitted By** is empty; a rep, on the accounts they can edit). Once a contract has been submitted, even if it was rejected or recalled back to *Draft*, it is terminated, not deleted, and the delete says so: *"Contract … was submitted for approval, so it cannot be deleted: a submitted contract stays on record. Terminate it instead."* A **System Administrator** deletes a *Draft*, *In Approval*, *Pending Signature* or *Terminated* contract as before, to fix data. The system's own deletes are not held by this rule, and neither is a contract deleted together with its account. Deleting the **account** out from under its contracts is a separate check: contracts belong to their account (master-detail, so an account delete cascades them), and the account guard refuses to delete a customer account while an *Activated* contract still references it — *"Cannot delete customer account: 1 activated contract still references it. Terminate or reassign it first."* An account whose contracts are all draft, pending signature, expired or terminated is deleted, and its contracts go with it.
 
 ## Sharing
 
@@ -257,16 +284,20 @@ Contracts are **Controlled by Parent** under the account: you see the contracts 
 
 Reading is one door; editing is two:
 
-- **Object level first.** Edit on Contract is a right on your profile that record visibility never extends: **Sales Manager** and **System Administrator** hold it, **Sales Rep** does not. A rep reads every contract on the accounts they can see — the one drafted from their own accepted quote included — and cannot change any of them.
+- **Object level first.** Edit on Contract is a right on your profile that record visibility never extends: **Sales Rep**, **Sales Manager** and **System Administrator** hold it.
 - **Then the account.** Changing, adding or removing a contract requires **edit** access to its account, resolved the same way as reads. Ownership of the contract row itself is irrelevant.
+
+### What a sales rep does with a contract [#what-a-sales-rep-does-with-a-contract]
+
+A rep's edit follows the contract's status. On a *Draft* a rep writes anything a draft allows, and submits it. *In Approval* is held by its approval. On a *Pending Signature* contract the terms are locked for everyone; a rep uploads the signed copy, which activates it, or sends it back to *Draft*. On an *Activated* contract a rep only terminates it: **Change** is a Sales Manager's, and any other edit of the rep's is refused, `403 FORBIDDEN`: *"A sales rep edits a contract while it is a Draft. Once it is submitted, its approval decides it; once it is activated, a sales manager changes it, and you can terminate it."* *Expired* and *Terminated* are final. Which people count as a rep here is decided by position: anyone who holds none of the Sales Manager, Sales Director or administrator positions.
 
 ### Who can edit which contract
 
 | Profile | Can edit… | Why |
 | --- | --- | --- |
 | **System Administrator** | any contract | *Modify All* on Contract — the super-user bypass |
-| **Sales Manager** | any contract | holds *Modify All* on **Account**, so every account — and every contract under it — is editable; deleting a contract stays refused (no delete right on Contract) |
-| **Sales Rep** | none | no object-level edit right at all — the first door is shut |
+| **Sales Manager** | any contract | holds *Modify All* on **Account**, so every account — and every contract under it — is editable; deletes only a *Draft* never submitted for approval |
+| **Sales Rep** | the contracts of the accounts they can edit | their own accounts, and those shared to them with edit; by status, as *What a sales rep does with a contract* says |
 
 That middle row is the common case, and it holds on every edition: the contract drafted from an accepted quote's order belongs to the **rep**, and the manager changes it because they can edit its account, not because of any reporting relationship. (Earlier releases declared a hierarchy write depth here that only the Enterprise edition could resolve, so on the open edition a manager reached only their own contracts; that boundary is gone with the parent-derived model.)
 
@@ -291,9 +322,9 @@ None of the four filters anything, so **every contract you can see appears in al
 
 ## Tips for sales reps
 
-- ✅ **You never fill a contract in — the system drafts it.** Contract is read-only for a Sales Rep: you cannot create one and you cannot edit one. What you do own is the quote and its order: **Draft Contract** on the order drafts the contract — a *Draft* contract carrying the order's name, account, primary contact, related opportunity, owner, payment terms and total, on a 12-month term starting today, typed *Subscription* (see [Orders](/docs/sales/orders#drafting-the-contract-from-an-order)). The type, the term and the dates are placeholders a Sales Manager or an administrator completes before submitting it for approval. Where an administrator has switched the **Accepted Quote Drafts a Contract** flow on, marking the quote **Accepted** drafts it instead, as every acceptance did before this release.
-- ✅ **The opportunity link is copied off the quote, not pre-filled on a form you are typing into** — so there is nothing on it for you to keep or lose. Nor does the manual route pre-fill it: when a manager or an admin creates a contract by hand, the opportunity is picked by hand, and the only help the picker gives is that it lists the deals of the account already chosen on the contract. Nothing reads that link for reporting today — HotCRM ships no contract report or dashboard at all.
-- ✅ **You read the contracts of your accounts and ask for the rest.** Contracts follow the account: every account you can see — your own, and the ones a territory or team rule shares with you — shows you its contracts, renewals included. Changing a term, a date, the value or the status is somebody else's job, and so is an amendment — that is a new contract, which only they can create. Ask your **Sales Manager**: a manager can change the contract standing in your name without it being handed over first, on any edition — see *Who can edit which contract* above.
+- ✅ **You draft your contracts.** On an account you own, create a framework agreement or another contract with **New**, fill it in while it is a *Draft*, and **Submit for Approval**; an account Pending or Rejected in account approval gets no contract. An order contract is still drafted with **Draft Contract** on the order — a *Draft* contract carrying the order's name, account, primary contact, related opportunity, owner, payment terms and total, on a 12-month term starting today, typed *Subscription* (see [Orders](/docs/sales/orders#drafting-the-contract-from-an-order)); its value follows the order and is not typed. The type, the term and the dates are placeholders: complete them and submit it for approval. Where an administrator has switched the **Accepted Quote Drafts a Contract** flow on, marking the quote **Accepted** drafts it instead, as every acceptance did before this release.
+- ✅ **The opportunity link is copied off the quote, not pre-filled on a form you are typing into** — so there is nothing on it for you to keep or lose. Nor does the manual route pre-fill it: when a contract is created by hand, the opportunity is picked by hand, and the only help the picker gives is that it lists the deals of the account already chosen on the contract. Nothing reads that link for reporting today — HotCRM ships no contract report or dashboard at all.
+- ✅ **Once you submit it, the approval decides it.** Contracts follow the account: every account you can see — your own, and the ones a territory or team rule shares with you — shows you its contracts, renewals included. A submitted contract cannot be edited while it waits; once it is approved, upload the signed copy and it activates. An activated contract is changed by your **Sales Manager**, and you can terminate it. A *Draft* you never submitted you may delete; once submitted, terminate it instead.
 
 ## Tips for admins
 

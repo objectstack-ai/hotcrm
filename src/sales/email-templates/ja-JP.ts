@@ -96,9 +96,39 @@ export const jaJP: EmailTemplatePack = {
   },
   // Sent by `contract_drafted_notice` when accepting a quote drafts its
   // contract (#2371 row 6).
+  // A change order's notices (hotcrm#2809).
+  'crm.contract_change_approved': {
+    label: '契約変更書の承認',
+    subject: '契約変更書が承認されました: {{number}}',
+    bodyHtml: '<p>契約 {{contract}} の契約変更書 {{number}} が承認されました。双方が署名した補足合意書を契約変更書にアップロードしてください。アップロードすると契約が変更されます。</p>',
+  },
+  'crm.contract_change_rejected': {
+    label: '契約変更書の却下',
+    subject: '契約変更書が却下されました: {{number}}',
+    bodyHtml: '<p>契約 {{contract}} の契約変更書 {{number}} は却下されました: {{comment}}。契約は変わりません。変更がまだ必要なら、新しい契約変更書を作成してください。</p>',
+  },
+  'crm.contract_change_applied': {
+    label: '契約変更書の適用',
+    subject: '契約が変更されました: {{contract}}',
+    bodyHtml: '<p>契約変更書 {{number}} が適用されました。契約 {{contract}} はバージョン {{version}} になりました。新しい条件で入金計画と請求書を確認してください。</p>',
+  },
   'crm.contract_drafted': {
     label: '契約を起草しました',
     subject: '契約を起草しました: {{contract}}',
     bodyHtml: '<p>見積の承諾により契約 {{contract}} を起草しました。期間と契約種別は初期値です。有効化する前に確認してください。</p>',
+  },
+  // Sent by `contract_approval` once the last level approves: the contract is
+  // Pending Signature (hotcrm#3088).
+  'crm.contract_signature_due': {
+    label: '契約が承認されました（署名待ち）',
+    subject: '契約が承認されました（署名待ち）: {{contract}}',
+    bodyHtml: '<p>契約 {{contract}} は承認され、署名待ちになりました。双方が署名した契約書を「署名済みコピー」にアップロードして保存すると、契約が有効になります。それまで契約条件はロックされています。変更するには下書きに戻してから再度申請してください。</p>',
+  },
+  // Sent by `contract_activated_notice` when a contract enters Activated
+  // (hotcrm#3088).
+  'crm.contract_activated': {
+    label: '契約が有効になりました',
+    subject: '契約が有効になりました: {{contract}}',
+    bodyHtml: '<p>契約 {{contract}} が有効になりました。注文と請求を進められます。</p>',
   },
 };

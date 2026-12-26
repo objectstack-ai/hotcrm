@@ -42,7 +42,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       status_change_reason: { label: 'Status Change Reason', help: 'Why an administrator last set the status by hand. Written by Set Status.' },
       start_date: { label: 'Start Date' },
       end_date: { label: 'End Date' },
-      contract_value: { label: 'Contract Value' },
+      contract_value: { label: 'Contract Value', help: 'On a Framework Agreement, the ceiling for the orders under it; 0 means no ceiling. Once a total is agreed, set it through Change.' },
       billing_frequency: {
         label: 'Billing Frequency',
         options: {
@@ -75,7 +75,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       // The contract's form, an order contract's amount and Change (#2804).
       contract_form: {
         label: 'Contract Form',
-        help: 'Order Contract: drafted from an order, its value is the order amount. Framework Agreement: several orders can go under one agreement, for long-term cooperation, delivery in batches or ordering in phases; its value, typed by hand, is the ceiling, and an order that takes the orders over it is saved with a warning. Other: no amount, such as an NDA.',
+        help: 'Order Contract: drafted from an order, its value is the order amount. Framework Agreement: several orders can go under one agreement, for long-term cooperation, delivery in batches or ordering in phases; its value, typed by hand, is the ceiling, and an order that takes the orders over it is saved with a warning; a value of 0 means no ceiling, and once a total is agreed it is set through Change. Other: no amount, such as an NDA.',
         options: { order: 'Order Contract', framework: 'Framework Agreement', other: 'Other' },
       },
       crm_sales_order: { label: 'Source Order', help: 'The order this contract was drafted from.' },
@@ -83,13 +83,16 @@ export const commerce: Record<string, ObjectTranslationData> = {
       linked_order_amount: { label: 'Linked Order Amount', help: 'The total of the orders under this contract that are not cancelled, tax included. An order contract follows it while it is a draft.' },
       order_amount_shown: { label: 'Order Amount', help: 'On an order contract, its order\'s amount. On a framework agreement, the total of its confirmed and completed orders; draft and cancelled orders do not count. Tax included.' },
       order_amount_differs: { label: 'Differs from the Order Amount', help: 'The contract value no longer equals the order\'s amount. Change, with Update from Order, takes the order\'s amount.' },
-      remaining_quota: { label: 'Remaining Quota', help: 'The contract value less the Order Amount (confirmed and completed orders). Below zero when the orders have gone over the contract value.' },
+      remaining_quota: { label: 'Remaining Quota', help: 'The contract value less the Order Amount (confirmed and completed orders). Below zero when the orders have gone over the contract value. Empty when the contract value is 0, which means no ceiling.' },
       change_reason: { label: 'Change Reason', help: 'Why the contract was last changed. Written by Change.' },
       change_amendment: { label: 'Signed Amendment', help: 'The amendment the customer signed for the last change. Written by Change.' },
       change_new_value: { label: 'New Contract Value', help: 'Leave empty to keep the contract value.' },
       change_new_end_date: { label: 'New End Date', help: 'Leave empty to keep the end date.' },
       change_new_payment_terms: { label: 'New Payment Terms', help: 'Leave empty to keep the payment terms.' },
       change_from_order: { label: 'Update from Order', help: 'Take the order\'s current amount as the contract value.' },
+      // Versions (hotcrm#2809).
+      applied_change_count: { label: "Applied Changes" },
+      version: { label: "Version", help: "The contract version: 1 as signed, plus one for each change order that took effect." },
     },
     // Print Contract (#2317).
     _actions: {
@@ -118,6 +121,42 @@ export const commerce: Record<string, ObjectTranslationData> = {
       status: { label: 'Status' },
       renewal: { label: 'Renewal' },
       change: { label: 'Last Change' },
+    },
+  },
+  // Change orders (hotcrm#2809).
+  crm_contract_change: {
+    label: "Change Order",
+    pluralLabel: "Change Orders",
+    description: "A change to an activated contract's value, end date or payment terms, approved before it takes effect, and applied once the supplementary agreement signed by both sides is uploaded",
+    fields: {
+      change_number: { label: "Change Order Number" },
+      crm_contract: { label: "Contract" },
+      contract_form: { label: "Contract Form", options: { order: "Order Contract", framework: "Framework Agreement", other: "Other" } },
+      reason: { label: "Reason", help: "Why the contract changes, for the approvers and for the record." },
+      amendment: { label: "Supplementary Agreement", help: "The supplementary agreement signed by both sides. Upload it once the change order is approved: that applies the change to the contract." },
+      old_value: { label: "Value Before" },
+      new_value: { label: "New Value", help: "Leave empty to keep the contract value. An order contract takes its order amount instead." },
+      from_order: { label: "Take Order Amount", help: "An order contract only: take the order's current amount as the contract value." },
+      approval_amount: { label: "Value After Change", help: "The contract value once the change applies: the new value, or the value before when the change leaves it alone. The approval decides on it." },
+      old_end_date: { label: "End Date Before" },
+      new_end_date: { label: "New End Date", help: "Leave empty to keep the end date." },
+      old_payment_terms: { label: "Payment Terms Before" },
+      new_payment_terms: { label: "New Payment Terms", help: "Leave empty to keep the payment terms.", options: { net_15: 'Net 15', net_30: 'Net 30', net_60: 'Net 60', net_90: 'Net 90', due_on_receipt: 'Due on Receipt' } },
+      status: { label: "Status", options: { in_approval: "In Approval", approved: "Approved", applied: "Applied", rejected: "Rejected", recalled: "Recalled", voided: "Voided" } },
+      submitted_by: { label: "Submitted By" },
+      submitted_at: { label: "Submitted At" },
+      manager_approver: { label: "Approved By (Level 1)" },
+      director_approver: { label: "Approved By (Sales Director)", help: "Empty when the Sales Director level was not needed." },
+      applied_at: { label: "Applied At" },
+      version: { label: "Version", help: "The contract version this change produced once it was applied." },
+    },
+    _sections: {
+      change: { label: "Change" },
+      compare: { label: "Before and After" },
+      review: { label: "Approval" },
+    },
+    _validations: {
+      contract_change_status_progression: { message: "This status change is not allowed. A change order moves In Approval → Approved → Applied, or is rejected or recalled in approval, or voided once approved; Applied, Rejected, Recalled and Voided are final, and a new change order is made." },
     },
   },
   // The order and its lines (REQ-0010, hotcrm#2555).
@@ -214,6 +253,10 @@ export const commerce: Record<string, ObjectTranslationData> = {
       discount: { label: 'Discount %' },
       total_price: { label: 'Total', help: 'Quantity × sales price, less the line discount. Computed when the line is saved.' },
       line_number: { label: 'Line #' },
+      order_status: { label: 'Order Status' },
+    },
+    _views: {
+      all_sales_order_lines: { label: 'All Order Lines' },
     },
     _sections: {
       basic: { label: 'Line' },

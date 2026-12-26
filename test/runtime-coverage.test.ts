@@ -170,6 +170,9 @@ const RUNTIME_TEST_FILES = [
   // each level, rejection, recall, changing an approved order) and
   // `sales_order_approval_status`: no confirm without it, a Draft on create.
   'sales-order-approval.test.ts',
+  // hotcrm#3088 — who is told through the contract approval: the platform's
+  // request and outcome notices, `contract_signature_due` and `contract_activated_notice`.
+  'contract-approval-notices.test.ts',
   // #3055 — the invoice quota: the submit check, the hold and release, and
   // the Quota Check refreshed by the requests and invoices that move it.
   'o2c-invoice-quota.test.ts',
@@ -269,6 +272,10 @@ const RUNTIME_TEST_FILES = [
   // accepted quote's net once, run as the schedule runs it; a deal with two
   // accepted quotes and an open deal are left alone, and a re-run is a no-op.
   'won-net-amount.test.ts',
+  // #2809 — the change order: `contract_change_open`, `contract_change_progress`
+  // and `contract_change_effect`, the `contract_change_approval` flow and
+  // `contract_change_applied_notice`, through the REST door and the approval.
+  'contract-change-approval.test.ts',
 ];
 
 /**

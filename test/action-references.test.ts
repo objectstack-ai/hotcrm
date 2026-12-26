@@ -119,7 +119,11 @@ describe('navigation reaches everything the app ships', () => {
         // `_invoice_line` joined it with `crm_invoice_line` (hotcrm#3057): a
         // per-rate line is registered inside its invoice, which has its own
         // entry, and it is `controlled_by_parent` too.
-        !/_line_item$|_member$|_attendee$|_feedback$|_entry$|_budget_line$|_order_line$|_request_line$|_invoice_line$/.test(name) && !reachable.has(name));
+        // `_contract_change` joined it with `crm_contract_change` (hotcrm#2809):
+        // a change order is raised on its activated contract, read in that
+        // contract's Change Orders list, decided in the approval inbox, and it
+        // is `controlled_by_parent` too.
+        !/_line_item$|_member$|_attendee$|_feedback$|_entry$|_budget_line$|_order_line$|_request_line$|_invoice_line$|_contract_change$/.test(name) && !reachable.has(name));
     expect(stranded, `objects with no navigation entry:\n  ${stranded.join('\n  ')}`).toEqual([]);
   });
 

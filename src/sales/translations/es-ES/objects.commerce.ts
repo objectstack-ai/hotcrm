@@ -57,7 +57,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       status_change_reason: { label: 'Motivo del cambio de estado', help: 'Por qué un administrador fijó el estado a mano por última vez. Lo escribe Fijar estado.' },
       start_date: { label: 'Fecha de Inicio' },
       end_date: { label: 'Fecha de Fin' },
-      contract_value: { label: 'Valor del Contrato' },
+      contract_value: { label: 'Valor del Contrato', help: 'En un Acuerdo Marco, el tope de los pedidos que cubre; 0 significa sin tope. Cuando se acuerde un total, fíjelo con Cambiar.' },
       billing_frequency: {
         label: 'Frecuencia de Facturación',
         options: { monthly: 'Mensual', quarterly: 'Trimestral', annually: 'Anual', one_time: 'Pago Único' },
@@ -89,7 +89,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       // The contract's form, an order contract's amount and Change (#2804).
       contract_form: {
         label: 'Forma del Contrato',
-        help: 'Contrato de Pedido: redactado desde un pedido, su valor es el importe del pedido. Acuerdo Marco: un acuerdo puede cubrir varios pedidos, para colaboraciones a largo plazo, entregas por lotes o pedidos por fases; su valor, escrito a mano, es el tope, y un pedido que lo supere se guarda con un aviso. Otro: sin importe, como un NDA.',
+        help: 'Contrato de Pedido: redactado desde un pedido, su valor es el importe del pedido. Acuerdo Marco: un acuerdo puede cubrir varios pedidos, para colaboraciones a largo plazo, entregas por lotes o pedidos por fases; su valor, escrito a mano, es el tope, y un pedido que lo supere se guarda con un aviso; un valor de 0 significa sin tope, y cuando se acuerde un total se fija con Cambiar. Otro: sin importe, como un NDA.',
         options: { order: 'Contrato de Pedido', framework: 'Acuerdo Marco', other: 'Otro' },
       },
       crm_sales_order: { label: 'Pedido de Origen', help: 'El pedido desde el que se redactó este contrato.' },
@@ -97,13 +97,16 @@ export const commerce: Record<string, ObjectTranslationData> = {
       linked_order_amount: { label: 'Importe de Pedidos Vinculados', help: 'El total de los pedidos no cancelados de este contrato, impuestos incluidos. Un contrato de pedido lo sigue mientras es un borrador.' },
       order_amount_shown: { label: 'Importe del Pedido', help: 'En un contrato de pedido, el importe de su pedido. En un acuerdo marco, el total de sus pedidos confirmados y completados; los pedidos en borrador y cancelados no cuentan. Impuestos incluidos.' },
       order_amount_differs: { label: 'Difiere del Importe del Pedido', help: 'El valor del contrato ya no es igual al importe del pedido. Cambiar, con Actualizar desde el Pedido, toma el importe del pedido.' },
-      remaining_quota: { label: 'Cupo Restante', help: 'El valor del contrato menos el Importe del Pedido (pedidos confirmados y completados). Es negativo cuando los pedidos superan el valor del contrato.' },
+      remaining_quota: { label: 'Cupo Restante', help: 'El valor del contrato menos el Importe del Pedido (pedidos confirmados y completados). Es negativo cuando los pedidos superan el valor del contrato. Vacío cuando el valor del contrato es 0, que significa sin tope (ilimitado).' },
       change_reason: { label: 'Motivo del Cambio', help: 'Por qué se cambió el contrato la última vez. Lo escribe Cambiar.' },
       change_amendment: { label: 'Enmienda Firmada', help: 'La enmienda que el cliente firmó para el último cambio. La escribe Cambiar.' },
       change_new_value: { label: 'Nuevo Valor del Contrato', help: 'Déjelo vacío para conservar el valor del contrato.' },
       change_new_end_date: { label: 'Nueva Fecha de Fin', help: 'Déjela vacía para conservar la fecha de fin.' },
       change_new_payment_terms: { label: 'Nuevas Condiciones de Pago', help: 'Déjelas vacías para conservar las condiciones de pago.' },
       change_from_order: { label: 'Actualizar desde el Pedido', help: 'Toma el importe actual del pedido como valor del contrato.' },
+      // Versions (hotcrm#2809).
+      applied_change_count: { label: "Cambios aplicados" },
+      version: { label: "Versión", help: "La versión del contrato: 1 al firmarse, más una por cada orden de cambio que entró en vigor." },
     },
     // Print Contract (#2317).
     _actions: {
@@ -132,6 +135,42 @@ export const commerce: Record<string, ObjectTranslationData> = {
       status: { label: 'Estado' },
       renewal: { label: 'Renovación' },
       change: { label: 'Último Cambio' },
+    },
+  },
+  // Change orders (hotcrm#2809).
+  crm_contract_change: {
+    label: "Orden de cambio",
+    pluralLabel: "Órdenes de cambio",
+    description: "Un cambio en el valor, la fecha de fin o las condiciones de pago de un contrato activado, aprobado antes de entrar en vigor y aplicado al subir el acuerdo complementario firmado por ambas partes",
+    fields: {
+      change_number: { label: "Número de orden de cambio" },
+      crm_contract: { label: "Contrato" },
+      contract_form: { label: "Forma del contrato", options: { order: "Contrato de pedido", framework: "Acuerdo marco", other: "Otro" } },
+      reason: { label: "Motivo", help: "Por qué cambia el contrato, para los aprobadores y para el registro." },
+      amendment: { label: "Acuerdo complementario", help: "El acuerdo complementario firmado por ambas partes. Súbelo cuando la orden de cambio esté aprobada: eso aplica el cambio al contrato." },
+      old_value: { label: "Valor anterior" },
+      new_value: { label: "Nuevo valor", help: "Déjalo vacío para mantener el valor del contrato. Un contrato de pedido toma el importe de su pedido." },
+      from_order: { label: "Tomar importe del pedido", help: "Solo un contrato de pedido: toma el importe actual del pedido como valor del contrato." },
+      approval_amount: { label: "Valor tras el cambio", help: "El valor del contrato cuando se aplique el cambio: el nuevo valor, o el anterior si el cambio no lo toca. La aprobación decide sobre él." },
+      old_end_date: { label: "Fecha de fin anterior" },
+      new_end_date: { label: "Nueva fecha de fin", help: "Déjala vacía para mantener la fecha de fin." },
+      old_payment_terms: { label: "Condiciones de pago anteriores" },
+      new_payment_terms: { label: "Nuevas condiciones de pago", help: "Déjalas vacías para mantener las condiciones de pago.", options: { net_15: 'Neto 15', net_30: 'Neto 30', net_60: 'Neto 60', net_90: 'Neto 90', due_on_receipt: 'Pago a la Recepción' } },
+      status: { label: "Estado", options: { in_approval: "En aprobación", approved: "Aprobado", applied: "Aplicado", rejected: "Rechazado", recalled: "Retirado", voided: "Anulado" } },
+      submitted_by: { label: "Enviado por" },
+      submitted_at: { label: "Enviado el" },
+      manager_approver: { label: "Aprobado por (nivel 1)" },
+      director_approver: { label: "Aprobado por (director de ventas)", help: "Vacío cuando no hizo falta el nivel del director de ventas." },
+      applied_at: { label: "Aplicado el" },
+      version: { label: "Versión", help: "La versión del contrato que produjo este cambio al aplicarse." },
+    },
+    _sections: {
+      change: { label: "Cambio" },
+      compare: { label: "Antes y después" },
+      review: { label: "Aprobación" },
+    },
+    _validations: {
+      contract_change_status_progression: { message: "Este cambio de estado no está permitido. Una orden de cambio pasa de En aprobación → Aprobado → Aplicado, o se rechaza o retira en aprobación, o se anula una vez aprobada; Aplicado, Rechazado, Retirado y Anulado son finales, y se crea una nueva orden de cambio." },
     },
   },
   // The order and its lines (REQ-0010, hotcrm#2555).
@@ -243,6 +282,10 @@ export const commerce: Record<string, ObjectTranslationData> = {
       discount: { label: 'Descuento (%)' },
       total_price: { label: 'Total', help: 'Cantidad × precio de venta, menos el descuento de la línea. Se calcula al guardar la línea.' },
       line_number: { label: 'Nº de Línea' },
+      order_status: { label: 'Estado del Pedido' },
+    },
+    _views: {
+      all_sales_order_lines: { label: 'Todas las Líneas de Pedido' },
     },
     _sections: {
       basic: { label: 'Línea' },

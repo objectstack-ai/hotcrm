@@ -116,6 +116,15 @@ export const CrmFlowStepTranslations: TranslationBundle = {
           end: { label: '结束' },
         },
       },
+      contract_activated_notice: {
+        label: '合同激活通知',
+        nodes: {
+          start: { label: '开始（合同已激活）' },
+          get_receivables: { label: '读取应收会计' },
+          notify_activated: { label: '通知提交人和应收会计：已激活' },
+          end: { label: '结束' },
+        },
+      },
       contract_approval: {
         nodes: {
           start: { label: '开始（合同已提交审批）' },
@@ -126,6 +135,7 @@ export const CrmFlowStepTranslations: TranslationBundle = {
           get_level1_director_seat: { label: '该审批人是销售总监吗？' },
           check_director: { label: '需要销售总监审批？' },
           mark_pending_signature: { label: '标记为待签署' },
+          notify_signature_due: { label: '通知提交人上传签署副本' },
           back_to_draft: { label: '退回草稿（已驳回或已撤回）' },
           end: { label: '结束' },
         },
@@ -255,6 +265,36 @@ export const CrmFlowStepTranslations: TranslationBundle = {
         nodes: {
           start: { label: '开始（合同已更新）' },
           end: { label: '结束' },
+        },
+      },
+      contract_change_approval: {
+        nodes: {
+          start: { label: "开始（变更单已提交）" },
+          get_contract: { label: "读取合同" },
+          get_submitter_seat: { label: "提交人是销售经理吗？" },
+          check_submitter: { label: "由销售经理提交？" },
+          get_level1_decision: { label: "第一级由谁批准" },
+          get_level1_director_seat: { label: "该审批人是销售总监吗？" },
+          get_change: { label: "读取变更单" },
+          check_director: { label: "需要销售总监审批？" },
+          get_level2_decision: { label: "第二级由谁批准" },
+          mark_approved: { label: "标记为已通过" },
+          notify_approved: { label: "通知提交人——上传补充协议" },
+          mark_rejected: { label: "标记为已驳回" },
+          get_rejection: { label: "读取驳回意见" },
+          notify_rejected: { label: "通知提交人——已驳回" },
+          mark_recalled: { label: "标记为已撤回" },
+          end: { label: "结束" },
+        },
+      },
+      contract_change_applied_notice: {
+        label: "合同变更已生效通知",
+        nodes: {
+          start: { label: "开始（变更单已生效）" },
+          get_contract: { label: "读取合同" },
+          get_receivables: { label: "读取应收会计" },
+          notify_applied: { label: "通知应收会计——已生效" },
+          end: { label: "结束" },
         },
       },
       contract_drafted_notice: {
@@ -399,6 +439,15 @@ export const CrmFlowStepTranslations: TranslationBundle = {
           end: { label: '終了' },
         },
       },
+      contract_activated_notice: {
+        label: '契約有効化の通知',
+        nodes: {
+          start: { label: '開始（契約が有効化）' },
+          get_receivables: { label: '売掛金担当を取得' },
+          notify_activated: { label: '申請者と売掛金担当に通知 — 有効化' },
+          end: { label: '終了' },
+        },
+      },
       contract_approval: {
         nodes: {
           start: { label: '開始（契約の承認申請）' },
@@ -409,6 +458,7 @@ export const CrmFlowStepTranslations: TranslationBundle = {
           get_level1_director_seat: { label: 'その承認者は営業ディレクターか？' },
           check_director: { label: '営業ディレクターの承認が必要？' },
           mark_pending_signature: { label: '署名待ちにする' },
+          notify_signature_due: { label: '申請者に署名済みコピーのアップロードを通知' },
           back_to_draft: { label: '下書きに戻す（却下または取り下げ）' },
           end: { label: '終了' },
         },
@@ -538,6 +588,36 @@ export const CrmFlowStepTranslations: TranslationBundle = {
         nodes: {
           start: { label: '開始（契約の更新時）' },
           end: { label: '終了' },
+        },
+      },
+      contract_change_approval: {
+        nodes: {
+          start: { label: "開始（契約変更書の申請）" },
+          get_contract: { label: "契約を取得" },
+          get_submitter_seat: { label: "申請者は営業マネージャーか？" },
+          check_submitter: { label: "営業マネージャーが申請？" },
+          get_level1_decision: { label: "第1段階の承認者" },
+          get_level1_director_seat: { label: "その承認者は営業ディレクターか？" },
+          get_change: { label: "契約変更書を取得" },
+          check_director: { label: "営業ディレクターの承認が必要？" },
+          get_level2_decision: { label: "第2段階の承認者" },
+          mark_approved: { label: "承認済みにする" },
+          notify_approved: { label: "申請者に通知 — 補足合意書のアップロード" },
+          mark_rejected: { label: "却下にする" },
+          get_rejection: { label: "却下コメントを取得" },
+          notify_rejected: { label: "申請者に通知 — 却下" },
+          mark_recalled: { label: "取り下げにする" },
+          end: { label: "終了" },
+        },
+      },
+      contract_change_applied_notice: {
+        label: "契約変更書の適用通知",
+        nodes: {
+          start: { label: "開始（契約変更書の適用）" },
+          get_contract: { label: "契約を取得" },
+          get_receivables: { label: "売掛金担当者を取得" },
+          notify_applied: { label: "売掛金担当者に通知 — 適用" },
+          end: { label: "終了" },
         },
       },
       contract_drafted_notice: {
@@ -682,6 +762,15 @@ export const CrmFlowStepTranslations: TranslationBundle = {
           end: { label: 'Fin' },
         },
       },
+      contract_activated_notice: {
+        label: 'Aviso de contrato activado',
+        nodes: {
+          start: { label: 'Inicio (contrato activado)' },
+          get_receivables: { label: 'Obtener cuentas por cobrar' },
+          notify_activated: { label: 'Avisar al remitente y a cuentas por cobrar: activado' },
+          end: { label: 'Fin' },
+        },
+      },
       contract_approval: {
         nodes: {
           start: { label: 'Inicio (contrato enviado a aprobación)' },
@@ -692,6 +781,7 @@ export const CrmFlowStepTranslations: TranslationBundle = {
           get_level1_director_seat: { label: '¿Ese aprobador es director de ventas?' },
           check_director: { label: '¿Hace falta el director de ventas?' },
           mark_pending_signature: { label: 'Marcar pendiente de firma' },
+          notify_signature_due: { label: 'Avisar al remitente: subir la copia firmada' },
           back_to_draft: { label: 'Volver a borrador (rechazado o retirado)' },
           end: { label: 'Fin' },
         },
@@ -821,6 +911,36 @@ export const CrmFlowStepTranslations: TranslationBundle = {
         nodes: {
           start: { label: 'Inicio (contrato actualizado)' },
           end: { label: 'Fin' },
+        },
+      },
+      contract_change_approval: {
+        nodes: {
+          start: { label: "Inicio (orden de cambio creada)" },
+          get_contract: { label: "Obtener contrato" },
+          get_submitter_seat: { label: "¿El remitente es gerente de ventas?" },
+          check_submitter: { label: "¿La envió un gerente de ventas?" },
+          get_level1_decision: { label: "Quién aprobó el nivel 1" },
+          get_level1_director_seat: { label: "¿Ese aprobador es director de ventas?" },
+          get_change: { label: "Obtener orden de cambio" },
+          check_director: { label: "¿Hace falta el director de ventas?" },
+          get_level2_decision: { label: "Quién aprobó el nivel 2" },
+          mark_approved: { label: "Marcar aprobada" },
+          notify_approved: { label: "Avisar al remitente — subir el acuerdo" },
+          mark_rejected: { label: "Marcar rechazada" },
+          get_rejection: { label: "Obtener el rechazo" },
+          notify_rejected: { label: "Avisar al remitente — rechazada" },
+          mark_recalled: { label: "Marcar retirada" },
+          end: { label: "Fin" },
+        },
+      },
+      contract_change_applied_notice: {
+        label: "Aviso de orden de cambio aplicada",
+        nodes: {
+          start: { label: "Inicio (orden de cambio aplicada)" },
+          get_contract: { label: "Obtener contrato" },
+          get_receivables: { label: "Obtener cuentas por cobrar" },
+          notify_applied: { label: "Avisar a cuentas por cobrar — aplicada" },
+          end: { label: "Fin" },
         },
       },
       contract_drafted_notice: {

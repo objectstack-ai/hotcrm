@@ -78,6 +78,49 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
       },
     },
   },
+  // Change orders (hotcrm#2809).
+  contract_change_open: {
+    refusals: {
+      VALIDATION_FAILED: {
+        message: "变更单用于变更已激活的合同。这份合同未激活。",
+        reasons: {
+          open: { message: "这份合同已有一张未完结的变更单。请等它审批完或生效，或先撤回、作废它，再新建。" },
+          nothing: { message: "变更单要变更金额、结束日期或付款条款。请至少给出一项与合同不同的新条款。" },
+          order_value: { message: "订单合同的金额就是订单金额：请选择“取订单金额”，不要手工填写金额。" },
+          not_order: { message: "“取订单金额”只适用于订单合同。请直接填写新金额。" },
+        },
+      },
+      FORBIDDEN: { message: "只有合同负责人、销售经理或管理员可以为它新建变更单。" },
+    },
+  },
+  contract_change_progress: {
+    refusals: {
+      RECORD_LOCKED: {
+        message: "变更单保持提交时的条款不变。请撤回、驳回或作废它，再新建一张。",
+        reasons: {
+          not_approved: { message: "变更单审批通过后才能上传补充协议。" },
+          order_moved: { message: "这张变更单审批通过后，订单金额又变了。请作废它，用“取订单金额”新建一张变更单。" },
+        },
+      },
+      FORBIDDEN: {
+        message: "变更单的状态由审批、上传补充协议和作废推进。",
+        reasons: {
+          void: { message: "只有提交人或销售经理可以作废变更单。" },
+          upload: { message: "只有提交人、合同负责人、销售经理或管理员可以上传补充协议。" },
+        },
+      },
+    },
+  },
+  contract_change_effect: {
+    refusals: {
+      VALIDATION_FAILED: {
+        message: "框架协议的合同金额不能低于该合同下已开票的金额（{{invoiced}}）与开票申请占用金额（{{requested}}）之和。请先作废或更正发票、撤回或取消开票申请，或把合同金额设为不低于两者之和。",
+        reasons: {
+          below_received: { message: "框架协议的合同金额不能低于该合同下已回款的金额（{{received}}）。请先处理多收的款项，或把合同金额设为不低于该金额。" },
+        },
+      },
+    },
+  },
   // Contract approval (hotcrm#3086).
   contract_approval_status: {
     refusals: {
@@ -88,6 +131,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           approval: { message: '只有审批通过后，合同才会进入待签署。请提交审批。' },
           activate: { message: '审批通过、合同处于待签署后，上传签署副本即可激活合同。' },
           reason_field: { message: '只有管理员可以手工设置状态，需使用“设置状态”并填写原因。' },
+          locked: { message: '销售代表只能在合同是草稿时编辑它。提交后由审批决定；激活后由销售经理变更，你可以终止它。' },
         },
       },
       VALIDATION_FAILED: { message: '请填写手工设置状态的原因。' },
@@ -132,9 +176,11 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
   contract_delete_guard: {
     refusals: {
       RECORD_LOCKED: {
-        message: '合同{{contract}}已激活，因此不能删除。请先把它的状态改为已终止。',
+        message: '合同{{contract}}已激活，因此不能删除。请先终止它。',
         reasons: {
           expired: { message: '合同{{contract}}已过期，因此不能删除：已过期的合同会保留在记录中。' },
+          submitted: { message: '合同{{contract}}已提交过审批，因此不能删除：提交过的合同会保留在记录中。请改为终止它。' },
+          not_draft: { message: '合同{{contract}}不是草稿，因此不能删除：只有从未提交审批的草稿可以删除。' },
         },
       },
     },

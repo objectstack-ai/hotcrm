@@ -53,7 +53,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       status_change_reason: { label: '状态变更原因', help: '管理员最近一次手工设置状态的原因。由“设置状态”写入。' },
       start_date: { label: '开始日期' },
       end_date: { label: '结束日期' },
-      contract_value: { label: '合同金额' },
+      contract_value: { label: '合同金额', help: '框架协议下订单的上限；为 0 表示不设上限。总额谈定后，通过“变更”填入。' },
       description: { label: '描述' },
       automation_key: { label: '自动化标识', help: '起草此合同的自动化。由该自动化写入，请勿编辑。' },
       crm_contact: { label: '主要联系人' },
@@ -87,7 +87,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       // The contract's form, an order contract's amount and Change (#2804).
       contract_form: {
         label: '合同形式',
-        help: '订单合同：由订单起草，金额就是订单金额。框架协议：一份协议下可挂多张订单，适合长期合作、分批交付、分期下单；合同金额为上限，手工填写，订单超出上限时照常保存并给出提示。其他：没有金额，例如保密协议。',
+        help: '订单合同：由订单起草，金额就是订单金额。框架协议：一份协议下可挂多张订单，适合长期合作、分批交付、分期下单；合同金额为上限，手工填写，订单超出上限时照常保存并给出提示；合同金额为 0 表示不设上限，总额谈定后通过“变更”填入。其他：没有金额，例如保密协议。',
         options: { order: '订单合同', framework: '框架协议', other: '其他' },
       },
       crm_sales_order: { label: '来源订单', help: '起草这份合同的订单。' },
@@ -95,13 +95,16 @@ export const commerce: Record<string, ObjectTranslationData> = {
       linked_order_amount: { label: '关联订单金额', help: '挂在这份合同下、未取消订单的含税总额。订单合同在草稿状态时跟随它。' },
       order_amount_shown: { label: '订单金额', help: '订单合同上是它的订单金额；框架协议上是已确认和已完成订单的合计，草稿和已取消的订单不计入。含税。' },
       order_amount_differs: { label: '与订单金额不一致', help: '合同金额已不等于订单金额。用“变更”并选择“按订单更新”，可取订单的当前金额。' },
-      remaining_quota: { label: '剩余额度', help: '合同金额减去订单金额（已确认和已完成的订单）。订单总额超过合同金额时为负数。' },
+      remaining_quota: { label: '剩余额度', help: '合同金额减去订单金额（已确认和已完成的订单）。订单总额超过合同金额时为负数。合同金额为 0 时为空，表示不限。' },
       change_reason: { label: '变更原因', help: '合同最近一次变更的原因。由“变更”写入。' },
       change_amendment: { label: '签署的变更协议', help: '客户为最近一次变更签署的补充协议。由“变更”写入。' },
       change_new_value: { label: '新合同金额', help: '留空则保持合同金额不变。' },
       change_new_end_date: { label: '新结束日期', help: '留空则保持结束日期不变。' },
       change_new_payment_terms: { label: '新付款条款', help: '留空则保持付款条款不变。' },
       change_from_order: { label: '按订单更新', help: '把订单的当前金额作为合同金额。' },
+      // Versions (hotcrm#2809).
+      applied_change_count: { label: "已生效变更数" },
+      version: { label: "版本", help: "合同版本：签署时为第 1 版，每生效一张变更单加一。" },
     },
     // Print Contract (#2317).
     _actions: {
@@ -130,6 +133,42 @@ export const commerce: Record<string, ObjectTranslationData> = {
       status: { label: '状态' },
       renewal: { label: '续约' },
       change: { label: '最近一次变更' },
+    },
+  },
+  // Change orders (hotcrm#2809).
+  crm_contract_change: {
+    label: "合同变更单",
+    pluralLabel: "合同变更单",
+    description: "对已激活合同金额、结束日期或付款条款的变更：先审批，双方签字的补充协议上传后生效",
+    fields: {
+      change_number: { label: "变更单编号" },
+      crm_contract: { label: "合同" },
+      contract_form: { label: "合同形式", options: { order: "订单合同", framework: "框架协议", other: "其他" } },
+      reason: { label: "变更原因", help: "合同为什么变更，供审批人查看并留档。" },
+      amendment: { label: "补充协议", help: "双方签字的补充协议。变更单审批通过后再上传：上传即把变更写入合同。" },
+      old_value: { label: "变更前金额" },
+      new_value: { label: "新金额", help: "留空则保持合同金额不变。订单合同改为取订单金额。" },
+      from_order: { label: "取订单金额", help: "仅限订单合同：把订单的当前金额作为合同金额。" },
+      approval_amount: { label: "变更后金额", help: "变更生效后的合同金额：填了新金额取新金额，否则为变更前金额。审批按它决定。" },
+      old_end_date: { label: "变更前结束日期" },
+      new_end_date: { label: "新结束日期", help: "留空则保持结束日期不变。" },
+      old_payment_terms: { label: "变更前付款条款" },
+      new_payment_terms: { label: "新付款条款", help: "留空则保持付款条款不变。", options: { net_15: '15 天账期', net_30: '30 天账期', net_60: '60 天账期', net_90: '90 天账期', due_on_receipt: '见票即付' } },
+      status: { label: "状态", options: { in_approval: "审批中", approved: "已通过", applied: "已生效", rejected: "已驳回", recalled: "已撤回", voided: "已作废" } },
+      submitted_by: { label: "提交人" },
+      submitted_at: { label: "提交时间" },
+      manager_approver: { label: "第一级审批人" },
+      director_approver: { label: "销售总监审批人", help: "无需销售总监审批时为空。" },
+      applied_at: { label: "生效时间" },
+      version: { label: "版本", help: "这张变更单生效后合同所处的版本。" },
+    },
+    _sections: {
+      change: { label: "变更" },
+      compare: { label: "变更前后" },
+      review: { label: "审批" },
+    },
+    _validations: {
+      contract_change_status_progression: { message: "不允许这样更改状态。变更单按 审批中 → 已通过 → 已生效 推进，审批中可被驳回或撤回，已通过的可以作废；已生效、已驳回、已撤回和已作废是最终状态，如需变更请新建一张变更单。" },
     },
   },
   // The order and its lines (REQ-0010, hotcrm#2555).
@@ -241,6 +280,10 @@ export const commerce: Record<string, ObjectTranslationData> = {
       discount: { label: '折扣（%）' },
       total_price: { label: '总计', help: '数量 × 销售单价，再减去本行折扣。保存明细行时计算。' },
       line_number: { label: '行号' },
+      order_status: { label: '订单状态' },
+    },
+    _views: {
+      all_sales_order_lines: { label: '全部订单行' },
     },
     _sections: {
       basic: { label: '订单行' },

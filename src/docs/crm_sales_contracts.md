@@ -8,6 +8,9 @@ sources:
   - flow:contract_renewal
   - flow:contract_expiration
   - flow:contract_approval
+  - flow:contract_change_approval
+  - flow:contract_change_applied_notice
+  - object:crm_contract_change
   - object:crm_contract
 ---
 
@@ -71,6 +74,13 @@ name: contract_approval
 - The approval page shows the contract as submitted: its attachments, amount,
   term, payment terms, account and order.
 
+**Who is told**, in the Inbox and in each reader's language: every approver
+when their level opens, and the submitter when the contract is rejected (with
+the approver's comment), by the approval's own notices. Once it is approved,
+the submitter is also asked to upload the copy signed by both sides, with a
+link to the contract. When it is activated, the submitter and everyone in
+Accounts Receivable are told. A recall tells nobody.
+
 **An administrator's one entry.** **Set Status**, for administrators only, sets
 the status by hand with a reason, for importing historical contracts and fixing
 data. The status and the reason keep their history, so every use is recorded,
@@ -83,10 +93,20 @@ with who and when. Expired and Terminated stay final.
 
 **An activated or expired contract cannot be deleted**, by anyone,
 administrators included: it is the record of what was signed, and a framework
-agreement's orders would lose their contract with it. To remove an activated
-contract, set its **Status** to **Terminated** first, then delete it; an
-expired contract stays on record. A Draft, Pending Signature or Terminated
-contract can still be deleted by an administrator. A contract deleted together with its
+agreement's orders would lose their contract with it. An expired contract
+stays on record.
+
+**A sales rep or a sales manager deletes only a Draft never submitted for
+approval.** Once a contract has been submitted, even if it was rejected or
+recalled back to Draft, it is terminated, not deleted, and the delete says
+why. An administrator can still delete a Draft, In Approval, Pending
+Signature or Terminated contract, to fix data.
+
+**What a sales rep edits.** A rep creates a framework agreement or another
+contract on an account they own and edits it while it is a Draft. In
+Approval is held by the approval; on Pending Signature the rep uploads the
+signed copy or sends it back to Draft; an Activated contract the rep only
+terminates, and a sales manager changes it. A contract deleted together with its
 account, and the system's own deletes, are not held by this rule.
 
 ## A contract's name
@@ -174,6 +194,12 @@ warning; the contract's Remaining Quota shows it. The quota is the contract's
 current value: once Change gives an activated contract a new value, Remaining
 Quota counts from it.
 
+A framework agreement with a value of 0 has no ceiling, for an agreement signed
+before its total is agreed. No order under it warns, Order Amount still adds
+up its orders, and Remaining Quota stays empty: there is no total to count down
+from. Once a total is agreed, set it through Change; Remaining Quota then
+counts down from it, and orders that take the contract over warn as above.
+
 ## Changing an activated contract
 
 An activated contract's **Contract Value**, **End Date** and **Payment Terms**
@@ -182,6 +208,37 @@ amendment, or nothing is saved. On an order contract, **Update from Order**
 takes the order's current amount; no value is typed. The contract stays
 activated, and its history keeps every value before and after, with who
 changed it and when.
+
+## Change orders
+
+A **Change Order** changes an activated contract's **Contract Value**, **End
+Date** or **Payment Terms**, and only after it is approved and the
+supplementary agreement is signed. The contract's owner, a sales manager or an
+administrator makes one from the contract's **Change Orders** tab, with a
+reason and at least one new term; an order contract takes its order's amount
+with **Take Order Amount**. A contract has one open change order at a time.
+
+```metadata
+type: flow
+name: contract_change_approval
+```
+
+- **Who approves** is the contract approval's two levels, drawn above from the
+  flow: a sales manager, and a Sales Director too when the **Value After
+  Change** is over the amount the flow sets, or a framework agreement is set to
+  0. There is no finance level.
+- **While it is decided** the contract keeps its old values; the submitter can
+  recall it.
+- **Approved**, the submitter is told to upload the supplementary agreement
+  signed by both sides on the change order. **That upload applies it**: the
+  contract takes the new values and its **Version** goes up by one, and
+  Accounts Receivable is told. Until then the contract shows its old values.
+- **Rejected, recalled, or voided** (an approved change order never signed,
+  voided by its submitter or a sales manager): the contract is unchanged, and
+  the change order stays on record.
+- **A framework agreement's value** may not go below what is invoiced plus
+  requested, or below what is received: checked when the change order is made
+  and again when the agreement is uploaded.
 
 ## Renewals and expiration are watched for you
 

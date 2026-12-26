@@ -1,10 +1,12 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { describe, it, expect, beforeAll, vi } from 'vitest';
+import { ExpressionEngine } from '@objectstack/formula';
 import type { VerifyStack } from '@objectstack/verify';
 import { REFUSAL_CODES } from '../src/sales/objects/_refusal';
-import { hookNamed } from './helpers/composed-stack';
+import stack, { hookNamed } from './helpers/composed-stack';
 import { hotcrmStack, signUpPerson, systemUpdate, runShippedHook, type Person } from './helpers/verify-stack';
+import { rowMenuAndServer } from './helpers/row-menu';
 
 /**
  * A closed deal's line items are frozen with it (#2077) — the deal-side twin of
@@ -207,5 +209,51 @@ describe('what the freeze lets through', () => {
       event: 'beforeUpdate', input: { id: line.id, product_title: 'Renamed Product' }, previous: line, as: rep.token,
     });
     expect(input.product_title).toBe('Renamed Product');
+  });
+});
+
+/**
+ * The offer and the lock name the same stages (#3131). A related list evaluates
+ * the line's `userActions.create.visibleWhen` against the HOST deal; before
+ * #3131 there was none, so a closed deal offered a New that could only end in
+ * the refusal above. Judged stage by stage against what the server answers, so
+ * neither half can move alone.
+ */
+describe('New on a deal\'s lines is offered exactly where the lock takes a line (#3131)', () => {
+  const objects = (stack as Rec).objects as Rec[];
+  const objectNamed = (name: string): Rec => objects.find((o) => o.name === name)!;
+  const offered = (host: Rec): boolean => {
+    const when = objectNamed('crm_opportunity_line_item').userActions?.create?.visibleWhen;
+    expect(when, 'crm_opportunity_line_item.userActions.create.visibleWhen').toBeTruthy();
+    const result = ExpressionEngine.evaluate<boolean>(when as never, { record: host }) as Rec;
+    expect(result.ok, JSON.stringify(result)).toBe(true);
+    return result.value === true;
+  };
+  const stages: string[] = objectNamed('crm_opportunity').fields.stage.options.map((o: Rec) => o.value);
+
+  it('the walk reaches the two closed stages and the open ones', () => {
+    expect(stages).toEqual(expect.arrayContaining(['closed_won', 'closed_lost', 'negotiation']));
+  });
+
+  it.each(stages)('%s: the button and the server agree', async (stage) => {
+    const { deal, product } = await dealWithLine('negotiation');
+    if (stage !== 'negotiation') await systemUpdate(verify, 'crm_opportunity', { id: deal.id, stage, ...CLOSE[stage] });
+    const refusal = await refusalOf(verify.hooks.run('crm_opportunity_line_item', 'insert', {
+      crm_opportunity: deal.id, crm_product: product.id, quantity: 1, unit_price: 500,
+    }, as(rep)));
+    if (refusal) expect(refusal.code).toBe(REFUSAL_CODES.locked.code);
+    expect(offered({ stage })).toBe(refusal === null);
+  });
+
+  it.each(stages)('%s: the row menu and the server agree on Edit and on Delete (#3162)', async (stage) => {
+    const { deal, line } = await dealWithLine('negotiation');
+    if (stage !== 'negotiation') await systemUpdate(verify, 'crm_opportunity', { id: deal.id, stage, ...CLOSE[stage] });
+    const { menu, server } = await rowMenuAndServer(verify, rep.token, 'crm_opportunity_line_item', line.id, { quantity: 3 });
+    expect(menu).toEqual(server);
+    expect(server).toEqual({ edit: !CLOSE[stage], delete: !CLOSE[stage] });
+  });
+
+  it('keeps New where the host is not a deal: a product page has no stage', () => {
+    expect(offered({ name: 'Scanner', is_active: true })).toBe(true);
   });
 });
