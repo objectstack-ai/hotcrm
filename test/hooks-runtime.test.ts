@@ -252,6 +252,68 @@ describe('quote_total_rollup', () => {
     expect(rated, 'a line took a tax rate of its own').toEqual(['INVALID_FIELD', 400]);
   });
 
+  it('a quote saved with its lines holds their sum, and each line updates it once (#3172)', async () => {
+    const { crm_account, crm_contact } = await quoteOf({ status: 'draft' });
+    const product = await productAt(100);
+    // Every update of a quote while the save runs.
+    let writes = 0;
+    const engine = verify.kernel.getService<Rec>('objectql');
+    const packageId = 'test.quote-total-once-a-line';
+    engine.registerHook('afterUpdate', () => { writes += 1; }, { object: 'crm_quote', packageId });
+    try {
+      const line = (over: Rec) => ({ object: 'crm_quote_line_item', action: 'create', data: { crm_quote: { $ref: 0 }, crm_product: product.id, ...over } });
+      const res = await verify.apiAs(rep.token, 'POST', '/batch', { atomic: true, operations: [
+        { object: 'crm_quote', action: 'create', data: {
+          name: `Q-whole-${++k}`, crm_account, crm_contact, status: 'draft', discount: 10, tax: 50, quote_date: '2026-01-01', expiration_date: '2030-12-31',
+        } },
+        line({ quantity: 4, unit_price: 100 }), // 400
+        line({ quantity: 2, unit_price: 300, discount: 50 }), // 300
+        line({ quantity: 3, unit_price: 33.33 }), // 99.99
+      ] });
+      expect(res.status, await res.clone().text()).toBe(200);
+    } finally {
+      engine.unregisterHooksByPackage(packageId);
+    }
+    const [q] = await verify.rows('crm_quote', { name: `Q-whole-${k}` });
+    expect(q).toMatchObject({ subtotal: 799.99, line_items_total: 799.99, discount_amount: 80, total_price: 769.99 });
+    expect(writes, `the quote was updated ${writes} times for three lines`).toBeLessThanOrEqual(3);
+  });
+
+  it("a subtotal that was not the lines' sum becomes it with the first line, a free one included (#3172)", async () => {
+    // `subtotal` typed on a quote with no lines, as `quote_generation` seeds it, or never given.
+    const [priced, free] = [{ quantity: 2, unit_price: 150 }, { quantity: 1, unit_price: 0 }];
+    for (const [typed, line, subtotal] of [[{ subtotal: 25_000 }, priced, 300], [{ subtotal: 25_000 }, free, 0], [{}, free, 0]] as const) {
+      const quote = await quoteOf({ status: 'draft', ...typed });
+      await repWrites('crm_quote_line_item', 'insert', { crm_quote: quote.id, crm_product: (await productAt(150)).id, ...line });
+      expect(await stored('crm_quote', quote.id)).toMatchObject({ subtotal, total_price: subtotal });
+    }
+  });
+
+  // The quote's roll-up as the upgrade left it, empty or already filled.
+  it.each([null, 0])('a line that holds no stored total counts all the same, the roll-up at %s (#2952, #3172)', async (rollup) => {
+    const quote = await quoteOf({ status: 'draft' });
+    const product = await productAt(100);
+    const add = (quantity: number): Promise<Rec> => repWrites('crm_quote_line_item', 'insert', { crm_quote: quote.id, crm_product: product.id, quantity, unit_price: 100 });
+    const old = await add(4);
+    // As a line written before #2952: the column was filled by the upgrade's own command.
+    const engine = verify.kernel.getService<Rec>('objectql');
+    const raw = (object: string, id: string, patch: Rec) => engine.getDriverForObject(object).update(object, id, patch);
+    await raw('crm_quote_line_item', String(old.id), { total_price: null });
+    await raw('crm_quote', String(quote.id), { line_items_total: rollup });
+    await add(1);
+    expect(await stored('crm_quote', quote.id)).toMatchObject({ subtotal: 500, line_items_total: 100 });
+  });
+
+  it('filling an empty roll-up in leaves a typed subtotal alone (`os migrate summary-nulls`, #3172)', async () => {
+    const quote = await quoteOf({ status: 'draft' });
+    await repWrites('crm_quote_line_item', 'insert', { crm_quote: quote.id, crm_product: (await productAt(100)).id, quantity: 4, unit_price: 100 });
+    await repWrites('crm_quote', 'update', { id: quote.id, subtotal: 25_000 });
+    const engine = verify.kernel.getService<Rec>('objectql');
+    await engine.getDriverForObject('crm_quote').update('crm_quote', quote.id, { line_items_total: null });
+    await systemUpdate(verify, 'crm_quote', { id: quote.id, line_items_total: 400 });
+    expect(await stored('crm_quote', quote.id)).toMatchObject({ subtotal: 25_000, total_price: 25_000, line_items_total: 400 });
+  });
+
   it('skips accepted quotes', async () => {
     const quote = await quoteOf({ status: 'accepted', discount: 0, tax: 0, shipping_handling: 0, total_price: 111 });
     // A line landing on an accepted quote — written by the system, the writer

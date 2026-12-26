@@ -39,8 +39,9 @@ const QUOTE_LINES: Record<string, readonly LineSpec[]> = {
 
 /**
  * `subtotal` / `discount_amount` / `total_price` for a quote, derived from its
- * lines with the app's own model — `subtotal` is `quote_total_rollup`'s, the
- * other two are `quote_workflow`'s header formula (`quote.hook.ts`):
+ * lines with the app's own model — `subtotal` is the lines' sum
+ * (`quote_total_rollup`, `quote_workflow`), the other two are
+ * `quote_workflow`'s header formula (`quote.hook.ts`):
  *
  *   subtotal        = Σ line (quantity × unit_price × (1 − line_discount/100))
  *   discount_amount = subtotal × quote.discount%
