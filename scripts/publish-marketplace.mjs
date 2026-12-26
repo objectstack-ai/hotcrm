@@ -40,7 +40,7 @@
  *   PUBLISH_RETRIES      attempts before giving up (default 4)
  */
 
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { resolve, join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -197,6 +197,22 @@ async function main() {
   const distPath = join(ROOT, 'dist', 'objectstack.json');
   if (!existsSync(distPath)) die(`missing ${distPath} — did you run "pnpm build"?`);
   const artifact = await readJson(distPath);
+
+  // TEST BUILD ONLY, never merged (hotcrm#3172, objectstack#32500). Staging's
+  // platform refuses these relationship keys, which 19.0.0 still wants (#3035).
+  // They only lay out related lists, so this build drops them.
+  let dropped = 0;
+  for (const { manifest: body } of artifact.packages ?? []) {
+    for (const owner of [...(body?.objects ?? []), ...(body?.objectExtensions ?? [])]) {
+      for (const field of Object.values(owner?.fields ?? {})) {
+        for (const key of ['relatedListColumns', 'relatedList', 'inlineEdit']) {
+          if (field && key in field) { delete field[key]; dropped += 1; }
+        }
+      }
+    }
+  }
+  log(`  test build: ${dropped} related-list layout keys dropped`);
+  if (process.env.DUMP_ARTIFACT) await writeFile(process.env.DUMP_ARTIFACT, JSON.stringify(artifact));
 
   // The bundle cloud stores is the artifact as built, composed (#2059); it is
   // checked before the first request.
