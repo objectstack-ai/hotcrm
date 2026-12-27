@@ -23,7 +23,7 @@ Every opportunity moves through these stages. The system tracks where you are an
 
 Deals normally walk the funnel one stage at a time, and a deal can be lost from any open stage — but the stage path is **advice, not a gate**. A move off it still saves: you can skip ahead (say, from **Prospecting** straight to **Negotiation**) or step an open deal back to an earlier stage, and the win probability follows the new stage. Such a save comes back with a warning, *"The new stage was saved, but this move is outside the usual path for a deal. Check that the stage is right."*, which is also written to the server log, so an odd import or integration can be found afterwards; [Administration › State Machines](/docs/administration/state-machines) shows the declared path. What *is* enforced is the end of the funnel: once a deal is **Closed Won** or **Closed Lost**, its stage cannot be changed — reopening it, or switching a won deal to lost, is refused (see *Closed deals are locked* below).
 
-To move a deal, click a stage on the **status bar** at the top of its page and confirm. The click is checked exactly like an edit: closing still needs its reason, a closed deal stays locked, and a deal waiting on an approval is still held.
+To move a deal, click the button beside its title that shows the current stage, choose a stage and confirm with **Move**. The move is checked exactly like an edit: closing still needs its reason, a closed deal stays locked, and a deal waiting on an approval is still held.
 
 ## Closing a deal — the reason is required
 
@@ -187,7 +187,7 @@ Where **Closing This Quarter** reads *our* forecast, this view reads the *custom
 
 On a computer:
 
-- **At the top**: the deal's name, its stage, **Generate Quote**, **Edit** and the **⋯** menu with **Clone Opportunity**, **Log a Call**, **Log a Meeting** and **Schedule a Meeting**. **Generate Quote** runs the [Quote Generation flow](/docs/sales/quotes#generating-a-quote).
+- **At the top**: the deal's name, its stage, **Generate Quote**, **Edit** and the **⋯** menu with **Clone Opportunity**, **Log a Call**, **Log a Meeting** and **Schedule a Meeting**. **Generate Quote** runs the [Quote Generation flow](/docs/sales/quotes#generating-a-quote); a closed deal does not have it.
 - **While the deal waits for approval**, the approver has **Approve** and **Reject** at the top. The person who submitted it has **Recall**, which withdraws the request and unlocks the deal, and **Send reminder**. **Reply** is in the **⋯** menu, and so is **Generate Quote**. There is no **Edit** until the request is decided. See *Approval for large deals* above.
 - **The stage** beside the title is a button. Click it, choose the new stage and confirm with **Move**. The same rules apply as in **Edit**: *Closed Won* asks for a win reason. While approval locks the deal, the stage cannot be clicked.
 - **Below**: tabs. **Description** comes first, then **Details** with the sections described under *What an opportunity record stores* above, then **Contracts**, **Events**, **Leads**, **Orders**, **Tasks**, **Quotes**, **Projects**, **Attachments** and **Activity**. A number beside a tab's name counts its records. **Tasks** lists the open ones only, the one due soonest first.
