@@ -38,16 +38,16 @@ description: 记录、API 速率限制、AI 配额、文件大小 —— HotCRM 
 
 | 项目 | 限制 |
 | --- | --- |
-| 单文件上传 | **2 GB**（无出处） |
+| 单文件上传 | 默认 **100 MB**；在**设置 → 审计与数据 → 文件存储**里修改 |
 | 每条记录的附件 | 无限制 |
 | 总文件存储 | 按套餐（通常为每个租户 TB 级） |
 | 图片预览格式 | jpg、png、gif、webp、svg |
-| 文档预览格式 | pdf、docx、xlsx、pptx |
+| 文档预览格式 | pdf、csv、txt |
 
-*部分有出处。* HotCRM 真正在执行的文件限制是**按字段**的，不是按租户的：`Field.file()` 和 `Field.image()`
+*部分有出处。* HotCRM 自己设置的文件限制是**按字段**的，不是按租户的：`Field.file()` 和 `Field.image()`
 接受一个由服务端执行的 `maxSize`，本应用设了三处 —— 客户 logo 2 MB（`src/sales/objects/account.object.ts:358`）、
-产品素材 5 MB 与 20 MB（`src/revenue/objects/product.object.ts:157` 与 `:164`）。应用和已安装的包里都没有声明 2 GB
-的平台上限、没有分段上传阈值、也没有预览格式清单；上面的预览格式说的是你部署里跑的那个查看器。
+产品素材 5 MB 与 20 MB（`src/revenue/objects/product.object.ts:157` 与 `:164`）。应用和已安装的包里都没有声明
+分段上传阈值，也没有预览格式清单；上面的预览格式说的是你部署里跑的那个查看器。
 
 ## API 限制
 

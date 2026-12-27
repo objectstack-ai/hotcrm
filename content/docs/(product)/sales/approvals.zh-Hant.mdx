@@ -47,11 +47,11 @@ HotCRM 自帶一個內建審批：**商機審批** 流程。它對大額交易�
 - 其*審批收件匣*中的一個**應用內任務**。
 - 帶評論框的一鍵**批准** / **拒絕**。
 
-審批人也可以在休假期間委派（在其個人資料中設定）。
+即將離開的審批人可以把待審的請求交給同事：在 **⋯** 選單裡點擊 **Reassign**，選擇對方，再點擊 **Confirm**。
 
 ## 首次回應行為
 
-approval 節點使用**首次回應**（`first_response`）行為——在每個層級中，第一個回應的審批人（在有委派人或多名合格審批人的情況下）決定結果。沒有「等待所有人」投票。
+approval 節點使用**首次回應**（`first_response`）行為——在每個層級中，第一個回應的審批人（多人擔任該職位時）決定結果。沒有「等待所有人」投票。
 
 ## 任何人都不能批准自己的請求 [#nobody-approves-their-own-request]
 
@@ -181,4 +181,4 @@ HotCRM 應用裡審批只有一個入口，它掛在 **我的工作** 群組下�
 - 閾值（$100K / $500K）、層級（經理 → 總監）以及 `lockRecord` 都在 **商機審批流程** 中定義——編輯 approval 節點和決策閘即可更改。
 - 透過把 `approval` 節點放進任何流程，即可新增**更多審批**（合約審批、費用審批等）——參見 [系統管理 › 自動化](/zh-Hant/docs/administration/automation)。
 - 該流程與程式碼庫中的其他自動化放在一起（`src/sales/flows/opportunity-approval.flow.ts`）。
-- 委派審批人在使用者個人資料偏好設定中設定。參見 [系統管理 › 權限設定檔](/zh-Hant/docs/administration/profiles)。
+- 外出委派（**Setup → Routing & Approvals → Delegations (OOO)**）不會轉走這些審批：它們交給擔任該職位的人。要在有人缺席時有人審批，在 **Setup → Access & Sharing → Position Holders** 裡讓第二個人擔任這個職位。

@@ -44,16 +44,16 @@ The two unmarked rows are properties of the metadata model and are stated above.
 
 | Item | Limit |
 | --- | --- |
-| Single file upload | **2 GB** (unsourced) |
+| Single file upload | **100 MB** by default; change it in **Setup → Audit & Data → File Storage** |
 | Attachments per record | Unlimited |
 | Total file storage | Per plan (typically TB per tenant) |
 | Image preview formats | jpg, png, gif, webp, svg |
-| Document preview formats | pdf, docx, xlsx, pptx |
+| Document preview formats | pdf, csv, txt |
 
-*Partly sourced.* The file limit HotCRM really enforces is **per field**, not per tenant:
+*Partly sourced.* HotCRM itself sets a file limit **per field**, not per tenant:
 `Field.file()` and `Field.image()` take a server-enforced `maxSize`, and this app sets
 three — 2 MB on the account logo (`src/sales/objects/account.object.ts:358`), 5 MB and 20 MB on
-product media (`src/revenue/objects/product.object.ts:157` and `:164`). No 2 GB platform cap, no
+product media (`src/revenue/objects/product.object.ts:157` and `:164`). No
 multi-part chunking threshold and no preview-format list is declared in the app or in the
 installed packages; the preview formats above describe the viewer your deployment runs.
 
