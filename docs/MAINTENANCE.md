@@ -580,7 +580,7 @@ its seed for a while after that, and the script waits for the seed to finish
 That creates the non-admin demo users the table declares (`na.rep@` /
 `eu.rep@` / `sales.manager@` / `service.agent@` / `service.manager@` /
 `finance.controller@` / `ar.accountant@` / `consultant@objectos.ai`, all `demo1234`), assigns
-their positions, hands them the demo book by
+their positions and the two reps' manager, hands them the demo book by
 re-stamping `owner_id` on the routed objects (each seeded case goes to the
 service manager when it is escalated or critical, to the service agent otherwise), and re-evaluates every sharing
 rule so the already-seeded accounts materialise grants. It is idempotent,
@@ -612,6 +612,25 @@ this week, and the script submits last week's timesheet as her and approves it
 as the dev admin through the approvals door, so the project's Actual Cost,
 Approved Hours and Budget Used read above zero. The dev admin books no hours:
 on a box with one administrator nobody could approve them.
+
+The two reps have the sales manager as their manager ([#3036], D2 a), so she
+approves what they submit; nobody else has one. The script sets it through
+`POST /api/v1/auth/admin/set-user-manager`, the door Setup's *Set Manager* uses:
+the data API refuses `sys_user.manager_id`. A manager somebody set by hand stays.
+
+The Expenses app cannot be seeded either, so the script files its rows as the
+people themselves ([#3038]): expenses, itinerary lines and travel requests
+written signed in as their owner, sent with the app's submit actions, decided
+by the sales manager, the dev admin (the project's manager) or finance through
+the approvals door, and one report marked paid by the finance controller. It
+never writes a status. The story is a table in
+[`scripts/lib/demo-expenses.ts`](../scripts/lib/demo-expenses.ts). It is filed
+once, dated from the day it is filed, and a later run leaves it alone; it is in
+English, as a local boot's sample data is. The large report is sized from
+`EXPENSE_FINANCE_REVIEW_AMOUNT`, and the rejected dinner is over the sample
+client entertainment standard on purpose. The script then reads each person's
+lists signed in as them and exits non-zero if one is empty. That includes a
+list somebody emptied by using the demo: `pnpm demo:reset` gives a fresh set.
 
 Leads go to the rep whose territory holds the account the lead's company
 matches. The rest are dealt in seeded-email order to the rep with fewer leads,
@@ -657,6 +676,8 @@ Three things worth knowing before changing any of it:
 [#2821]: https://github.com/objectstack-ai/hotcrm/issues/2821
 [#3023]: https://github.com/objectstack-ai/hotcrm/issues/3023
 [#3028]: https://github.com/objectstack-ai/hotcrm/issues/3028
+[#3036]: https://github.com/objectstack-ai/hotcrm/issues/3036
+[#3038]: https://github.com/objectstack-ai/hotcrm/issues/3038
 [objectstack#16549]: https://github.com/objectstack-ai/objectstack/issues/16549
 
 ## 5. Releasing
