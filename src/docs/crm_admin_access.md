@@ -61,12 +61,17 @@ rule. HotCRM ships two: **Support Intake** (`case_intake`, members: everyone
 holding *Service Agent*) and **Lead Intake** (`lead_intake`, members: everyone
 holding *Sales Rep*). An assignment rule hands each new ownerless record to the
 member with the least open work. When the queue has no members, the record
-waits there with no owner: every member can open it and click **Claim** to
-become its owner, and nothing else on the record changes.
+waits there with no owner. A member of the queue can open it and click
+**Claim** to become its owner, and nothing else on the record changes. The
+organization's owner and admins are not members of the queue: they see a
+waiting record only with a HotCRM permission set that shows it, such as
+**System Administrator**.
 
 To add one person to a queue without giving them the position, go to
 **Setup → Routing & Approvals → Queue Members** and add a row with the queue's name
-(`case_intake` or `lead_intake`) and the person as member. The two queues ship
+(`case_intake` or `lead_intake`) and the person as member. Only the platform
+administrator has that entry in **Setup**: the organization's owner and admins
+ask them, or give the person the position. The two queues ship
 with the app, so **Setup → Routing & Approvals → Queues** does not list them.
 
 Detail objects — opportunity line items, quote line items, campaign members and
@@ -100,9 +105,12 @@ carries no export, so an administrator, the account that set the deployment up
 included, exports a list only once a set granting export is assigned to them:
 **System Administrator** grants it on Leads, Accounts, Contacts, Opportunities
 and Cases. On a local demo box, `pnpm demo:staff` assigns that set to the dev
-admin. The administrator's set is also what opens this **Admin Manual**: it is
-published to holders of **System Administrator** only (**Tenant Administrator**
-on a multi-organization deployment), and nobody else sees it under **Help**.
+admin.
+
+This **Admin Manual** needs no HotCRM set. It opens for everyone who may open
+**Setup**: the organization's owner and admins, and the platform administrator.
+Nobody else sees it under **Help**, and **System Administrator** on its own does
+not open it: that set grants HotCRM's records, not Setup.
 
 **Changing a record's owner is a right of its own**, separate from edit:
 **Change Owner** hands the record, and the access that comes with owning it,
@@ -143,6 +151,9 @@ HotCRM ships as the core app plus six modules — **HotCRM Service**,
 **HotCRM Revenue**, **HotCRM Marketing**, **HotCRM Order to Cash**,
 **HotCRM Expenses** and **HotCRM Project Delivery** — and a module you do not
 use can be turned off on the **Installed Apps** page, **Setup → Apps & AI → Installed Apps**.
+Only the platform administrator can do that: the organization's owner and
+admins do not have the page and are refused, so they ask the platform
+administrator.
 HotCRM is one row there, marked with its six modules: expand the row, open the
 module and choose **Disable**. **Enable** turns it back on.
 

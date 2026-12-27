@@ -50,18 +50,27 @@ Each saved mapping matches a row to an existing record by a business key:
 | **Invoice** | **ERP Reference** | A row carrying an invoice's ERP reference updates that invoice, so a nightly file from the ERP never doubles an invoice. Imported from **Invoices** (Order to Cash). |
 | **Payment** | **ERP Reference** | The same, for a payment. Imported from **Payments** (Order to Cash). |
 
-So re-running a corrected file updates rather than duplicates. It also means
-a row is matched to a record you did not mean: if the demo company is still
-in place, a real account that shares a demo account's name updates the demo
-record. Clear the demo records first; see the
+So re-running a corrected file updates rather than duplicates. A row updates
+only a record you, the person running the import, can see. When the match is
+one you cannot see, an account or contact row is refused, and a lead row
+creates a second lead marked **Suspected**. The organization's owner and admins
+see only their own accounts, contacts and leads until a HotCRM permission set
+shows them more.
+
+A row can also meet a record you did not mean: while the demo company is still in
+place, a real account that shares a demo account's name updates the demo
+account when you can see it, and is refused with "A record with this Account
+Name already exists" when you cannot. Have the platform administrator clear the
+demo records first; see the
 [Go-Live Checklist](./crm_admin_setup.md).
 
 ## Leads that repeat someone you know
 
 A lead is never refused for repeating an email address. An import row whose
-email matches an existing lead updates that lead, as above. When a new lead's
-email belongs to a contact instead (or, for a lead created by hand or by a web
-form, to an older lead), the lead is still created, and HotCRM sets its
+email matches an existing lead you can see updates that lead, as above. When a
+new lead's email belongs to a contact instead (or to an older lead, for a lead
+created by hand or by a web form, or imported by someone who cannot see the
+older one), the lead is still created, and HotCRM sets its
 **Duplicate Status** to **Suspected** and links it to that record: a contact
 wins over a lead, and the oldest lead over newer ones. Review them in the **Suspected Duplicates** tab on **Leads**. A person
 sets **Confirmed** after checking that the two are the same; nothing is merged
@@ -77,6 +86,12 @@ Each file can carry an owner column holding a user's email address.
 - A blank owner makes **you**, the person running the import, the owner. This
   holds for leads too: imported leads are not spread across the sales reps the
   way a web-form lead is. Reassign them after the import if they should be.
+
+Naming anyone but yourself as the owner, in the file or afterwards, needs a
+HotCRM permission set that can change owners, such as **Sales Manager** or
+**System Administrator**. Being the organization's owner or admin is not
+enough: such a row is refused. Assign yourself **Sales Manager** first, or
+leave the column out.
 
 ## Common refusals
 
