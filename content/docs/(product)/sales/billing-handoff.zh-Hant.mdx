@@ -177,6 +177,8 @@ pnpm build
 
 它們會成為 HotCRM 出廠自帶的值，管理員在 App Studio 裡儲存的內容會取代它們；那裡的密鑰留空時，繼續使用建置時設定的密鑰。
 
+**建置出的檔案要保密。** 用 `HOTCRM_BILLING_SIGNING_SECRET` 建置出的檔案以明文包含這個密鑰。
+
 > **為什麼不用 webhook 畫面？** 在啟用了 webhook 的部署上，Setup 裡有一個 webhook 畫面。但它表達不了這兩個事件：一個 webhook 訂閱的是「物件 + 動作」（`create` / `update` / `delete`），既無法表達「僅在轉入 Closed Won 時」，也無法塑造 body。照那樣宣告，`closed_won` 會在每一次商機編輯時觸發，並送出一個既無客戶、也無行項目的裸變更信封——接收方得自己偵測真正的事件，再回呼拿走它需要的一切。
 
 ## 另一端怎麼寫
