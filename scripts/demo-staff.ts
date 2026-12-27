@@ -55,6 +55,9 @@
 //   3c. FILE THE DEMO EXPENSES (#3038, D3 a on #3036): expenses, reports and
 //      travel requests written, sent and decided as the people themselves
 //      (`scripts/lib/demo-expenses.ts`);
+//   3d. VOTE ON KNOWLEDGE ARTICLES (#3039, D5 a on #3036): Helpful and Not
+//      Helpful, pressed as the people themselves
+//      (`scripts/lib/demo-article-votes.ts`);
 //   4. RE-EVALUATE every active sharing rule. This step is not optional and is
 //      the reason staffing alone was never enough: `plugin-sharing` materialises
 //      grants from a record-write hook that returns early on `isSystem` writes,
@@ -73,7 +76,8 @@
 //      persona must also read at least one row of every object its row lists
 //      under `mustRead` (the finance personas: invoices and payments). It also
 //      re-reads the dev admin's resolved sets, which must name every set step 0
-//      granted, and each person's expense lists, which must not be empty.
+//      granted, each person's expense lists, which must not be empty, and the
+//      voted articles' counts, which must equal the votes behind them.
 //      Exits non-zero if any of that fails.
 //
 // Flags: --url (default http://localhost:4001, the port `pnpm dev` binds),
@@ -102,7 +106,8 @@ import { OpportunityApprovalFlow } from '../src/sales/flows/opportunity-approval
 import * as salesSeeds from '../src/sales/data/index.js';
 import * as serviceSeeds from '../src/service/data/index.js';
 import { projects, projectsZhCN, rateCards, rateCardsZhCN } from '../src/psa/data/index.js';
-import { fileDemoExpenses, verifyDemoExpenses, type DemoExpenseDeps } from './lib/demo-expenses.js';
+import { castDemoVotes, verifyDemoVotes } from './lib/demo-article-votes.js';
+import { fileDemoExpenses, verifyDemoExpenses, type DemoStoryDeps } from './lib/demo-expenses.js';
 
 type Json = Record<string, any>;
 
@@ -933,11 +938,16 @@ function bookingDays(now = new Date()): string[] {
   return days;
 }
 
-/** The names a seeded row can carry on this box: its English name and its zh-CN twin's (#2411). */
-function seedNames(english: { records: ReadonlyArray<Json> }, zh: { records: ReadonlyArray<Json> }, name: string): string[] {
-  const index = english.records.findIndex((r) => r.name === name);
+/** The names a seeded row can carry on this box, read from `field`: its English name and its zh-CN twin's (#2411). */
+function seedNames(
+  english: { records: ReadonlyArray<Json> },
+  zh: { records: ReadonlyArray<Json> },
+  name: string,
+  field = 'name',
+): string[] {
+  const index = english.records.findIndex((r) => r[field] === name);
   if (index === -1) throw new Error(`the demo names "${name}", which no seed row carries`);
-  return [name, String(zh.records[index]?.name ?? name)];
+  return [name, String(zh.records[index]?.[field] ?? name)];
 }
 
 /**
@@ -1170,13 +1180,13 @@ async function main(): Promise<number> {
 
   console.log('\n── Filing the demo expenses (#3038) ──');
   const sessions = new Map<string, Api>([[DEV_ADMIN_KEY, api]]);
-  const expenseDeps: DemoExpenseDeps = {
+  const storyDeps: DemoStoryDeps = {
     admin: api,
     as: async (key) => {
       const open = sessions.get(key);
       if (open) return open;
       const member = DemoOrgStaffing.find((m) => m.key === key);
-      if (!member) throw new Error(`the demo expenses name "${key}", who is not in DemoOrgStaffing`);
+      if (!member) throw new Error(`the demo story names "${key}", who is not in DemoOrgStaffing`);
       const session = new Api(base);
       await session.signIn(member.email, member.password);
       sessions.set(key, session);
@@ -1184,17 +1194,22 @@ async function main(): Promise<number> {
     },
     idOf: (key) => {
       const id = userIdByKey.get(key);
-      if (!id) throw new Error(`the demo expenses name "${key}", who is not in DemoOrgStaffing`);
+      if (!id) throw new Error(`the demo story names "${key}", who is not in DemoOrgStaffing`);
       return id;
     },
     seedNames,
     refusal,
   };
-  const expenses = await fileDemoExpenses(expenseDeps);
+  const expenses = await fileDemoExpenses(storyDeps);
   console.log(
     `   filed ${expenses.filed} expense(s) and travel request(s), submitted ${expenses.submitted}, decided ${expenses.decided}`,
   );
   for (const note of expenses.notes) console.log(`   ↳ ${note}`);
+
+  console.log('\n── Voting on knowledge articles (#3039) ──');
+  const votes = await castDemoVotes(storyDeps);
+  console.log(`   cast ${votes.cast} vote(s), ${votes.already} already there`);
+  for (const note of [...votes.notes, ...votes.refused]) console.log(`   ↳ ${note}`);
 
   console.log('\n── Re-evaluating sharing rules ──');
   for (const r of await evaluateRules(api)) {
@@ -1225,7 +1240,10 @@ async function main(): Promise<number> {
   failures.push(...(await verifyAdminSets(api)), ...managers.failures);
 
   console.log('\n── Expense lists, read as each person ──');
-  failures.push(...(await verifyDemoExpenses(expenseDeps)));
+  failures.push(...(await verifyDemoExpenses(storyDeps)));
+
+  console.log('\n── Votes on knowledge articles ──');
+  failures.push(...votes.refused, ...(await verifyDemoVotes(storyDeps)));
 
   // The reading #1759 turns on: what each identity OWNS, which is what an agent
   // session can reach. Printed whether or not it passes — a census nobody can
