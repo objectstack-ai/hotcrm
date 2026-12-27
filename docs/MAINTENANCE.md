@@ -632,6 +632,16 @@ client entertainment standard on purpose. The script then reads each person's
 lists signed in as them and exits non-zero if one is empty. That includes a
 list somebody emptied by using the demo: `pnpm demo:reset` gives a fresh set.
 
+A vote on a knowledge article names its reader, so it cannot be seeded either
+([#3039]). The two reps, the service agent and the service manager vote on five
+published articles with the article's own Helpful and Not Helpful actions, and
+the app recounts each article from its votes. The votes are a table in
+[`scripts/lib/demo-article-votes.ts`](../scripts/lib/demo-article-votes.ts).
+A person who already has a vote on an article keeps it, a changed one included,
+so a second run adds none and a stopped run is finished by running it again; a
+vote somebody withdrew comes back. The script exits non-zero when the app
+refuses a vote or an article's counts are not its votes.
+
 Leads go to the rep whose territory holds the account the lead's company
 matches. The rest are dealt in seeded-email order to the rep with fewer leads,
 and every third stays with the sales manager. The deal is made once: a database
@@ -678,6 +688,7 @@ Three things worth knowing before changing any of it:
 [#3028]: https://github.com/objectstack-ai/hotcrm/issues/3028
 [#3036]: https://github.com/objectstack-ai/hotcrm/issues/3036
 [#3038]: https://github.com/objectstack-ai/hotcrm/issues/3038
+[#3039]: https://github.com/objectstack-ai/hotcrm/issues/3039
 [objectstack#16549]: https://github.com/objectstack-ai/objectstack/issues/16549
 
 ## 5. Releasing

@@ -35,15 +35,16 @@ export interface DemoSession {
   query(object: string, filters: unknown[][], fields?: string[]): Promise<Json[]>;
 }
 
-export interface DemoExpenseDeps {
+/** What a demo story needs from the script; the article votes (`demo-article-votes.ts`) use it too. */
+export interface DemoStoryDeps {
   /** The dev admin's session: every lookup, and the project manager's decision. */
   readonly admin: DemoSession;
   /** A demo person's own session, by staffing key (`DEV_ADMIN_KEY` included). */
   readonly as: (key: string) => Promise<DemoSession>;
   /** The user id of a staffing key. */
   readonly idOf: (key: string) => string;
-  /** The names a seeded row can carry on this box. */
-  readonly seedNames: (english: Seed, zh: Seed, name: string) => string[];
+  /** The names a seeded row can carry on this box, read from `field` (default `name`). */
+  readonly seedNames: (english: Seed, zh: Seed, name: string, field?: string) => string[];
   /** A refusal's one-line reason, from the server's own answer. */
   readonly refusal: (status: number, json: Json) => string;
 }
@@ -255,7 +256,7 @@ function dateOf(when: When, now = new Date()): string {
 }
 
 /** Read again until `done`, for at most ten seconds: an approval opens and closes in a flow, just after the click. */
-async function settle<T>(read: () => Promise<T>, done: (value: T) => boolean): Promise<T> {
+export async function settle<T>(read: () => Promise<T>, done: (value: T) => boolean): Promise<T> {
   let value = await read();
   for (let tries = 0; tries < 20 && !done(value); tries++) {
     await new Promise((resolve) => setTimeout(resolve, 500));
@@ -273,7 +274,7 @@ export type DemoExpenseOutcome = { filed: number; submitted: number; decided: nu
  * File the story above. Idempotent and resumable: a row already there is left
  * as it is, and a run that stopped half way is picked up where it stopped.
  */
-export async function fileDemoExpenses(deps: DemoExpenseDeps): Promise<DemoExpenseOutcome> {
+export async function fileDemoExpenses(deps: DemoStoryDeps): Promise<DemoExpenseOutcome> {
   const { admin, as, idOf, seedNames, refusal } = deps;
   const out: DemoExpenseOutcome = { filed: 0, submitted: 0, decided: 0, notes: [] };
 
@@ -456,7 +457,7 @@ export async function fileDemoExpenses(deps: DemoExpenseDeps): Promise<DemoExpen
  * What each person's own lists hold now, read signed in as them and printed
  * whether or not it passes. Returns one failure per list that is empty.
  */
-export async function verifyDemoExpenses(deps: DemoExpenseDeps): Promise<string[]> {
+export async function verifyDemoExpenses(deps: DemoStoryDeps): Promise<string[]> {
   const { admin, as, idOf, seedNames } = deps;
   const failures: string[] = [];
   const expect = (who: string, list: string, count: number, floor = 1) => {
