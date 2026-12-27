@@ -109,9 +109,8 @@ its **SLA Due Date** is marked **SLA Violated** on that save — it is not
 escalated and nobody is alerted, because the work is already done, but the SLA
 report and the compliance gauge count it.
 
-A breached case shows **SLA Violated** ticked in its **SLA & Priority**
-section, which is always open; there is no banner. The header strip keeps the
-**SLA Due Date**.
+A breached case shows **SLA Violated** as *Yes* in its **SLA & Priority**
+section, beside the **SLA Due Date**.
 
 ## Critical cases escalate instantly (automatic)
 

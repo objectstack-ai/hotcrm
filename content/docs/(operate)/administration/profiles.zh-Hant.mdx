@@ -110,10 +110,17 @@ description: 六種內建權限集，以及每一種能檢視、編輯和執行�
 
 ## 指派權限設定檔
 
-1. 進入 **Setup → Users**（平台未附繁體中文語言包，主控台介面會回退為簡體中文，因此本頁的導覽路徑一律以英文標示，以免簡繁混用）。
-2. 開啟使用者記錄。
-3. 從下拉選單中選擇 **權限設定檔**。
-4. 儲存 —— 變更立即生效。
+組織的擁有者和管理員可以指派。**System Administrator** 只有平台管理員能指派：組織的擁有者和管理員會被拒絕。
+
+1. 進入 **Setup → Access & Sharing → Permission Set Assignment**（平台未附繁體中文語言包，主控台介面會回退為簡體中文，因此本頁的導覽路徑一律以英文標示，以免簡繁混用）。
+2. 在列表中選擇權限設定檔，例如 **Sales Representative**。頁面會列出已經擁有它的人。
+3. 點擊 **Add user**，選取這個人，再點擊 **Confirm**。
+
+這個人下次開啟或重新整理 CRM 時，就有了這個權限設定檔。
+
+[崗位](/zh-Hant/docs/administration/sharing-and-security)可以自帶權限設定檔：擔任 **Sales Representative** 崗位的人，都有同名的權限設定檔。要給人崗位，進入 **Setup → Access & Sharing → Position Holders**，選擇崗位，點擊 **Add holder**，選取這個人，再點擊 **Confirm**。
+
+要看一個人有哪些權限，在 **Setup → Users & Organization → Users** 裡開啟這個人。**Permission Sets** 標籤頁列出他擁有的每個權限集及其來源。
 
 若要在使用者的基礎權限設定檔之上追加權限，請指派額外的 **權限集**（「額外的帽子」），而不要修改基礎權限設定檔 —— 權限集是疊加式的、按聯集合併。
 
@@ -161,6 +168,5 @@ description: 六種內建權限集，以及每一種能檢視、編輯和執行�
 
 如果你無法做某件你認為自己應該能做的事：
 
-1. 檢查你的權限設定檔（右上角 → 你的名字 → 權限設定檔）。
-2. 詢問管理員該權限設定檔是否授予了這個物件。
-3. 如果權限設定檔正確但缺少某條具體 *記錄*，那是[共用](/zh-Hant/docs/administration/sharing-and-security)問題，而非權限設定檔問題。
+1. 詢問管理員你有哪些權限設定檔，其中是否有一個授予了這個物件。
+2. 如果權限設定檔正確但缺少某條具體 *記錄*，那是[共用](/zh-Hant/docs/administration/sharing-and-security)問題，而非權限設定檔問題。

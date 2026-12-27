@@ -71,17 +71,15 @@ description: 客戶支援工單——主題、優先順序、狀態、解決方�
 | **Escalation** *(預設折疊)* | Escalated、Escalated Date、Escalation Reason、Escalated From |
 | **System** *(預設折疊)* | Internal Notes、Is Closed |
 
-這六列裡有五列，本頁原先寫的是另一個樣子，而且差的不是細枝末節：**Status** 與 **Case Type** 在 *Case Information* 裡，不在 *SLA & Priority*；**Closed Date** 在 *SLA & Priority* 裡，不在 *Resolution*；*System* 裝的是 **Internal Notes** 與 **Is Closed** ——工單上根本沒有名為「審計追蹤」的欄位，時間戳則待在 *SLA & Priority* 裡。六列裡只有 *Escalation* 原樣就是對的。**Priority Rank** ——把 *我的待處理工單* 排出先後的那個隱藏排序鍵——則不屬於任何一個分組。
-
 ### 詳情介面
 
-一張工單的明細就是上面這些欄位分組，順序是：*Case Information*、*Origin & Routing*、*SLA & Priority*、*Escalation*、*Resolution*、*System*。頁面上沒有逐一列出它們；一個分區裝哪些欄位，由物件決定。一個分區顯示什麼，取決於三件事：
+上面的欄位分組就是詳情介面的分區，順序相同。最下面的 *System information* 說明工單何時建立、何時最後修改。
 
-- **不重複顯示。** **Status**、**Priority**、**SLA Due Date**、**Case Owner**、**Account** 已經在頁首下方的關鍵資訊裡，**Status** 也在狀態路徑上，所以各自的分區不再列出它們。於是 *Case Information* 顯示 **Case Number**、**Subject**、**Description**、**Contact**、**Supplied Name**、**Supplied Email** 和 **Case Type**；*Origin & Routing* 只顯示 **Case Origin**；*SLA & Priority* 保留 **SLA Violated** 和三個打戳欄位：**Closed Date**、**First Response Date**、**Resolution Time (Hours)**。
-- **沒有內容的分區不畫出來。** 工單還在處理時，*Resolution* 通常不出現：它的欄位是在答覆和關閉工單時寫入的，分區裡有一個欄位有值，分區才會出現。在顯示出來的分區裡，空欄位收進**顯示 N 個空欄位**開關裡。
-- ***Escalation* 與 *System* 預設折疊。** *Escalation* 裝著 **Escalated**、**Escalated Date**、**Escalation Reason** 和 **Escalated From** ——也就是這次升級從誰手裡把工單接走的那位客服。*System* 裝著 **Internal Notes**、**Is Closed** 與 **Priority Rank**（*我的待處理工單* 背後的隱藏排序鍵）；布林欄位總有值，所以它在每張工單上都會顯示，客服也正是在這裡、在記錄上，邊處理工單邊寫 **Internal Notes**。
+- **Description** 和 **Internal Notes** 各是一個標籤頁；工單已解決或已關閉時，**Resolution** 也是。
+- *Escalation*、*System* 和 *System information* 預設折疊。*Escalation* 說明工單是否升級、何時升級、為什麼，以及從哪位客服手裡接走。*System* 顯示 **Priority Rank**（*我的待處理工單* 的排序鍵）和 **Is Closed**。
+- 分區下方的 **Show N empty fields** 和 **Hide empty fields**，用來顯示或隱藏沒有值的欄位。
 
-**Display Title** ——物件拿來作 `nameField` 的儲存標題——就是頁面標題，不在任何分區裡。
+頁面標題是工單的編號與主題。
 
 ### 表單
 
@@ -183,16 +181,14 @@ description: 客戶支援工單——主題、優先順序、狀態、解決方�
 
 ## 工單詳情佈局
 
-工單打開的是 HotCRM 每個物件共用的記錄頁：
+在電腦上：
 
-- **頁首**——標題是工單的儲存標題，即編號與主題（`CASE-00034 - Login fails`），旁邊是動作：**Close Case** 是唯一的按鈕，緊挨著 **Edit**；**Escalate Case**、**Reopen Case**、**Log a Call**、**Log a Meeting** 和 **Schedule a Meeting** 在 **⋯** 裡，各自只在適用時出現（**Reopen Case** 出現在已解決或已關閉的工單上）；在 Support Intake 佇列裡等待的工單上，控制台還會加上 **Claim**。這裡**沒有 SLA 倒數計時**：這個應用裡沒有任何東西計算剩餘時間或逾時時長，所以無從顯示。兩個 SLA 欄位實際做什麼，見 [SLA 與升級](/zh-Hant/docs/service/sla-and-escalation)。
-- **SLA 違約**——沒有提示條：違約的工單在始終展開的 *SLA & Priority* 分區裡勾選了 **SLA Violated**，它的 **SLA Due Date** 在關鍵資訊裡。
-- **關鍵資訊**——**Status**、**Priority**、**SLA Due Date**、**Case Owner** 和 **Account** 並排顯示。
-- **狀態路徑**——全部狀態：New → In Progress → Waiting on Customer → Waiting on Support → Escalated → Resolved → Closed，目前狀態被標出。點擊某個狀態，工單就移到那裡；這和編輯 **Status** 是同一次修改，規則也相同（關閉工單需要填寫解決方案）。
-- 左欄是**明細**：上文《詳情介面》裡描述的那些欄位分組分區。
-- 右欄為每類**關聯記錄**各顯示一張卡片：**Tasks**——只列本工單未完成的任務（狀態不是 *Completed*），以及工單的活動和知識庫文章；沒有記錄的列表收成一行。沒有關聯商機的列表，因為 `crm_case` 與商機之間在哪個方向上都沒有關係。下面是帶 **Upload** 按鈕的 **Attachments**，以及 **Activity**（下文詳述）。
+- **頂部**：工單的編號與主題（`CASE-00034 - Login fails`）、狀態、**Close Case**、**Edit** 和 **⋯** 選單。**⋯** 裡有 **Escalate Case**、**Reopen Case**（已解決或已關閉的工單）、**Log a Call**、**Log a Meeting** 和 **Schedule a Meeting**，各自只在適用時出現。在你所屬佇列裡等待的工單還有 **Claim**。
+- 標題旁的**狀態**是一個按鈕。點擊它，選擇新狀態，再點擊 **Move** 確認。規則和 **Edit** 時相同：關閉工單需要填寫解決方案。
+- **左側**：上文《詳情介面》裡描述的分區。**SLA Due Date** 和 **SLA Violated** 在 *SLA & Priority* 裡，它們的作用見 [SLA 與升級](/zh-Hant/docs/service/sla-and-escalation)。
+- **右側**：標籤頁。先是 **Description** 和 **Internal Notes**，然後是 **Events**、**Tasks**、**Knowledge Base**、**Attachments**（帶 **Upload** 按鈕）和 **Activity**。標籤頁名字旁的數字是記錄數。**Tasks** 只列未完成的，最先到期的在前。
 
-這一頁沒有客戶面板：帳戶在關鍵資訊裡，**主要聯絡人**是 *Case Information* 裡的一個欄位。**合約等級**和**本月未結工單數**不在工單的任何介面上：工單不關聯合約，這個應用裡也沒有按月統計客戶工單的東西。頁面上也沒有任何部分是 AI 驅動的：服務技能本身是真實存在的——見下文《智能體如何提供協助》——但要靠提問來用。
+在手機上，**Close Case** 在底部，**Edit** 在 **⋯** 選單裡，分區在 **Details** 標籤頁裡，放不下的標籤頁在 **More** 裡。
 
 ### 活動時間線
 
