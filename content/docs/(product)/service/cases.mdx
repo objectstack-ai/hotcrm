@@ -22,7 +22,7 @@ A **case** is a customer support ticket. Every customer-reported issue, question
 A typical resolved-quickly case: **New → In Progress → Resolved → Closed**.
 A typical stuck case: **New → In Progress → Waiting on Customer → In Progress → Resolved → Closed**.
 
-To move a case, click a status on the **status bar** at the top of its page and confirm. The click is checked exactly like an edit, so every rule below still applies to it.
+To move a case, click the button beside its title that shows the current status, choose a status and confirm with **Move**. The move is checked exactly like an edit, so every rule below still applies to it.
 
 ## The 4 priority levels
 
@@ -69,17 +69,15 @@ The six names below are `crm_case`'s **field groups** (`fieldGroups`), the objec
 | **Escalation** *(collapsed by default)* | Escalated, Escalated Date, Escalation Reason, Escalated From |
 | **System** *(collapsed by default)* | Internal Notes, Is Closed |
 
-Five of those six rows used to be written differently on this page, and the differences were not cosmetic: **Status** and **Case Type** are in *Case Information*, not *SLA & Priority*; **Closed Date** is in *SLA & Priority*, not *Resolution*; and *System* holds **Internal Notes** and **Is Closed** — there is no *audit trail* field on a case at all, and the timestamps sit in *SLA & Priority*. Only *Escalation* was right as it stood. **Priority Rank**, the hidden sort key that orders *My Open Cases*, is in no group at all.
-
 ### The detail screen
 
-A case's details are the field groups above, in this order: *Case Information*, *Origin & Routing*, *SLA & Priority*, *Escalation*, *Resolution*, *System*. Nothing on the page lists them; which fields a section holds comes from the object. Three things decide what a section shows:
+The field groups above are the sections of the detail screen, in that order. *System information*, below them, says when the case was created and last changed.
 
-- **Nothing is shown twice.** **Status**, **Priority**, **SLA Due Date**, **Case Owner** and **Account** are among the key facts under the header, and **Status** is on the status path too, so their sections leave them out. *Case Information* therefore shows **Case Number**, **Subject**, **Description**, **Contact**, **Supplied Name**, **Supplied Email** and **Case Type**; *Origin & Routing* shows only **Case Origin**; and *SLA & Priority* keeps **SLA Violated** and the three stamps **Closed Date**, **First Response Date** and **Resolution Time (Hours)**.
-- **A section with nothing in it is not drawn.** On a case still being worked, *Resolution* is usually absent: its fields are written as the case is answered and closed, and a section appears once one of its fields holds a value. Inside a section that does show, empty fields fold behind a **Show N empty fields** toggle.
-- ***Escalation* and *System* start collapsed.** *Escalation* holds **Escalated**, **Escalated Date**, **Escalation Reason** and **Escalated From**, the agent the escalation took the case from. *System* holds **Internal Notes**, **Is Closed** and **Priority Rank**, the hidden sort key behind *My Open Cases*; a boolean always holds a value, so it shows on every case, and it is where an agent writes **Internal Notes**, inline on the record, while working the case.
+- **Description** and **Internal Notes** are tabs of their own, and so is **Resolution** on a resolved or closed case.
+- *Escalation*, *System* and *System information* start collapsed. *Escalation* says whether and when the case was escalated, why, and which agent it was taken from. *System* shows **Priority Rank**, the sort key behind *My Open Cases*, and **Is Closed**.
+- **Show N empty fields** and **Hide empty fields**, below the sections, show and hide the fields without a value.
 
-**Display Title**, the stored title the object uses as its `nameField`, is the page title and on no section.
+The page title is the case's number and subject.
 
 ### The form
 
@@ -181,16 +179,14 @@ Of the **seven** names this section used to list, only **My Open Cases** was rea
 
 ## The case detail layout
 
-A case opens on the same record page every object in HotCRM uses:
+On a computer:
 
-- **Header** — the case's stored title, its number and subject (`CASE-00034 - Login fails`), and the actions: **Close Case** as the one button beside **Edit**, with **Escalate Case**, **Reopen Case**, **Log a Call**, **Log a Meeting** and **Schedule a Meeting** under **⋯**, each where it applies (**Reopen Case** on a resolved or closed case), and on a case waiting in the Support Intake queue the console adds **Claim**. There is **no SLA countdown**: nothing in this app computes time remaining or time over, so there is none to render. See [SLA & Escalation](/docs/service/sla-and-escalation) for what the two SLA fields do instead.
-- **A breach** — there is no banner: a breached case shows **SLA Violated** ticked in the *SLA & Priority* section, which is always open, and its **SLA Due Date** is among the key facts.
-- **Key facts** — **Status**, **Priority**, **SLA Due Date**, **Owner** and **Account**, side by side.
-- **Status path** — every status, New → In Progress → Waiting on Customer → Waiting on Support → Escalated → Resolved → Closed, the current one marked. Click a status to move the case there; it is the same change as editing **Status**, so the same rules apply (a closed case needs a resolution).
-- **The details**, in the left column: the field-group sections described under *The detail screen* above.
-- **The linked records**, one card each, in the right column: **Tasks**, the case's open ones only (status not *Completed*), and the case's events and knowledge articles; lists with nothing in them fold into one line. There is no linked-opportunity list, because `crm_case` has no opportunity relationship in either direction. Below them are **Attachments**, with an **Upload** button, and **Activity** (more on this below).
+- **At the top**: the case's number and subject (`CASE-00034 - Login fails`), its status, **Close Case**, **Edit** and the **⋯** menu. **⋯** holds **Escalate Case**, **Reopen Case** (on a resolved or closed case), **Log a Call**, **Log a Meeting** and **Schedule a Meeting**, each when it applies. A case waiting in a queue you belong to also has **Claim**.
+- **The status** beside the title is a button. Click it, choose the new status and confirm with **Move**. The same rules apply as in **Edit**: a closed case needs a resolution.
+- **On the left**: the sections described under *The detail screen* above. **SLA Due Date** and **SLA Violated** are in *SLA & Priority*. See [SLA & Escalation](/docs/service/sla-and-escalation) for what they do.
+- **On the right**: tabs. **Description** and **Internal Notes** come first, then **Events**, **Tasks**, **Knowledge Base**, **Attachments** (with an **Upload** button) and **Activity**. A number beside a tab's name counts its records. **Tasks** lists the open ones only, the one due soonest first.
 
-There is no customer panel: the account is among the key facts, and the **primary contact** is a field in *Case Information*. **Contract tier** and **open cases this month** are on no case surface: a case links to no contract, and nothing in this app counts a customer's cases by month. Nor is any part of the page AI-driven: the service skills are real — see *How an AI agent helps* below — but you reach them by asking.
+On a phone, **Close Case** is at the bottom, **Edit** is in the **⋯** menu, the sections are in the **Details** tab, and tabs that do not fit are under **More**.
 
 ### The Activity timeline
 

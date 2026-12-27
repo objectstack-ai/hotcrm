@@ -49,8 +49,9 @@ instead of adding another.
 
 After each press a message says whether your vote was recorded, changed, or was
 already that verdict, with the article's current **Helpful** and **Not
-Helpful** counts. The same two counts sit in the article's header, next to its
-category, status and audience; the article page opens on its body.
+Helpful** counts. The same two counts are in the **Engagement** section of the
+article's page: click the section to open it. On a phone it is in the
+**Details** tab. The article's text is in the **Body** tab, which opens first.
 
 > *Public* audience is still a statement of intent rather than a publication
 > channel: no customer-facing surface serves articles today, and the guest
