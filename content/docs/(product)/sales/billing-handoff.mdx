@@ -175,6 +175,8 @@ pnpm build
 
 They become the values HotCRM ships with, and what an administrator saves in App Studio replaces them; a secret left empty there keeps the built one.
 
+**Keep the built file private.** A file built with `HOTCRM_BILLING_SIGNING_SECRET` contains the secret in plain text.
+
 > **Why not the webhooks screen?** The platform has a webhooks screen in Setup on deployments that run it. It cannot express either of these events: a webhook subscribes to an object plus an action (`create` / `update` / `delete`), with no way to say "only on the transition into Closed Won" and no way to shape the body. Declared that way, `closed_won` would fire on every single opportunity edit and deliver a bare change envelope with no account and no line items — the receiver would have to detect the real event itself and call back for everything it needs.
 
 ## Building the other side
