@@ -60,8 +60,7 @@ describe('freeze refusals use the labels the user sees (#2338 item 12)', () => {
 
   it('quote_workflow: the frozen statuses and the one editable field', () => {
     const source = lowered('quote_workflow');
-    // One table for both freezes, the quote's and its lines' (item 16): a
-    // second copy would be read by neither assertion below.
+    // A second copy would be read by neither assertion below.
     expect(source.match(/STATUS_LABELS\s*=/g)).toHaveLength(1);
     const statuses = table(source, 'STATUS_LABELS');
     expect(statuses.map(([k]) => k).sort()).toEqual(['accepted', 'expired', 'rejected']);
@@ -71,8 +70,11 @@ describe('freeze refusals use the labels the user sees (#2338 item 12)', () => {
     expect(source).toContain(`only its ${fieldLabel(Quote, 'internal_notes')} can be edited`);
   });
 
-  it('quote_total_rollup: the same frozen statuses, read again after the line is in (#2503)', () => {
-    const source = lowered('quote_total_rollup');
+  it.each([
+    'quote_line_item_freeze', 'quote_line_item_freeze_update', // the lines' freeze, two hooks of their own since hotcrm#3175
+    'quote_total_rollup', 'quote_total_rollup_update', // read again after the line is in (#2503)
+  ])('%s: the same frozen statuses', (name) => {
+    const source = lowered(name);
     const statuses = table(source, 'STATUS_LABELS');
     expect(statuses).toEqual(table(lowered('quote_workflow'), 'STATUS_LABELS'));
     for (const [value, label] of statuses) expect(label, value).toBe(optionLabel(Quote, 'status', value));

@@ -154,7 +154,7 @@ describe('a user cannot change the lines of a settled quote', () => {
 
   it('refuses on the SHIPPED path too — the lowered body, in QuickJS, told which object it fired for', async () => {
     const { quote, product } = await quoteWithLine('accepted');
-    const err = await refusalOf(runShippedHook(verify, hookNamed('quote_workflow'), {
+    const err = await refusalOf(runShippedHook(verify, hookNamed('quote_line_item_freeze'), {
       event: 'beforeInsert',
       object: 'crm_quote_line_item',
       input: { crm_quote: quote.id, crm_product: product.id, quantity: 1, unit_price: 100 },
@@ -187,12 +187,12 @@ describe('a user cannot remove a line from a settled quote by hand (#2088)', () 
   it('on the SHIPPED path, refuses a hand delete and yields to the declared cascade marker, on one context', async () => {
     const { quote, line } = await quoteWithLine('accepted');
     const handDelete = { event: 'beforeDelete', object: 'crm_quote_line_item', input: { id: line.id }, previous: line, as: rep.token };
-    const err = await refusalOf(runShippedHook(verify, hookNamed('quote_workflow'), handDelete));
+    const err = await refusalOf(runShippedHook(verify, hookNamed('quote_line_item_freeze_update'), handDelete));
     expect(err?.name).toBe('SandboxError');
     expect([err!.code, err!.status]).toEqual([REFUSAL_CODES.locked.code, REFUSAL_CODES.locked.status]);
     expect(String(err!.userMessage)).toBe(userSentence(quote));
     // The same delete, with the one key the engine's cascade adds.
-    await expect(runShippedHook(verify, hookNamed('quote_workflow'), { ...handDelete, referentialCascadeDelete: true })).resolves.toBeDefined();
+    await expect(runShippedHook(verify, hookNamed('quote_line_item_freeze_update'), { ...handDelete, referentialCascadeDelete: true })).resolves.toBeDefined();
   });
 });
 
@@ -256,7 +256,7 @@ describe('what the freeze lets through', () => {
     // AS the renaming user, so this freeze sees a user; the key is what lets it
     // through. A rep never reaches it: the engine holds their readonly value back.
     const { line } = await quoteWithLine('accepted');
-    const input = await runShippedHook(verify, hookNamed('quote_workflow'), {
+    const input = await runShippedHook(verify, hookNamed('quote_line_item_freeze_update'), {
       event: 'beforeUpdate', object: 'crm_quote_line_item', input: { id: line.id, product_title: 'Renamed Product' }, previous: line, as: rep.token,
     });
     expect(input.product_title).toBe('Renamed Product');

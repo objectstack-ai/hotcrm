@@ -96,7 +96,7 @@
 | OPP-005 | 已关闭商机冻结 | 关闭后除叙述与审批字段外禁改;赢单未给关闭日时自动补今天 | `src/sales/objects/opportunity.hook.ts` |
 | OPP-006 | 赢单后置动作 | 赢单后把客户 type 升级为 customer,并创建 +3 天到期的"激活新客户"任务 | `src/sales/objects/opportunity.hook.ts`(`opportunity_promote_account`) |
 | OPP-007 | 商机行项目与金额汇总 | 明细对象(`crm_opportunity_line_item`,受父控共享、删商机级联):从原始列重算并回写商机 `amount`,已关闭商机跳过、空行集不清零 | `src/revenue/objects/opportunity_line_item.object.ts` + `.hook.ts` |
-| OPP-008 | 行项目价格填充 | 选择产品即填充 `list_price`,插入时空 `unit_price` 默认为目录价(不覆盖已谈判价);商机/报价行共用一份工厂 | `src/revenue/objects/_line-item-price-fill.ts` |
+| OPP-008 | 行项目价格填充 | 选择产品即填充 `list_price`,插入时空 `unit_price` 默认为目录价(不覆盖已谈判价);商机/报价行共用一份工厂;一次保存的多行新增由钩子一次成批处理 | `src/revenue/objects/_line-item-price-fill.ts` |
 | OPP-009 | 销售管道看板 | `pipeline_kanban`:按阶段分列、列头按金额汇总、拖拽推进、640px 抽屉,排除已关闭交易;#1259 起入口是商机列表页的 "Sales Pipeline" 标签页,侧边栏不再单列一行 | `src/sales/views/opportunity.view.ts`(`listViews.pipeline_kanban`) |
 | OPP-010 | 商机视图族 | 默认"Open Deals" + 我的/全量/关闭日日历/timeline/卡片/停滞(按阶段龄排序)/本季关单(预测类别+季度窗口)共 9 个 tab | `src/sales/views/opportunity.view.ts` |
 | OPP-011 | 批量更新阶段 | 声明式写入(`operation: 'update'`,无脚本体),每条一次调用(操作声明在 `selection` 位置,逐条派发):按调用人的权限和审批锁定逐条执行或拒绝,结果框逐条计数、逐条说明原因;只提供进行中阶段,成交/失败在记录页单条完成(#2586–#2589);对商机无编辑权的人不显示按钮 | `src/sales/actions/opportunity.actions.ts`(`mass_update_stage`) |
@@ -113,7 +113,7 @@
 | --- | --- | --- | --- |
 | QUO-001 | 报价对象 | 正式报价单(`crm_quote`):QTE-{0000} 自动编号,定价字段组(subtotal/discount/tax/shipping/total),条款与双地址,启用附件 | `src/revenue/objects/quote.object.ts` |
 | QUO-002 | 报价状态机 | `draft → in_review → presented → accepted/rejected/expired`;accepted/expired 终态,rejected 可回 draft 重报 | `src/revenue/objects/quote.object.ts`(validations) |
-| QUO-003 | 报价默认与冻结 | 未给失效日时默认 `quote_date + 30 天`(字段自身的 `defaultValue`,不由 hook 盖戳);accepted/expired 后除内部备注外禁改,明细行随之冻结 | `src/revenue/objects/quote.object.ts`(`expiration_date`)+ `src/revenue/objects/quote.hook.ts`(`quote_workflow`) |
+| QUO-003 | 报价默认与冻结 | 未给失效日时默认 `quote_date + 30 天`(字段自身的 `defaultValue`,不由 hook 盖戳);accepted/expired 后除内部备注外禁改,明细行随之冻结 | `src/revenue/objects/quote.object.ts`(`expiration_date`)+ `src/revenue/objects/quote.hook.ts`(`quote_workflow`)、`src/revenue/objects/quote_line_item.hook.ts`(`quote_line_item_freeze`、`quote_line_item_freeze_update`) |
 | QUO-004 | 从商机生成报价 | 屏幕流收集名称/有效期/折扣,把商机产品明细逐行复制为报价明细(小计由明细汇总;无明细时按商机金额),并把早期阶段商机推进到 proposal | `src/revenue/flows/quote-generation.flow.ts` + `src/sales/actions/opportunity.actions.ts`(`generate_quote`) |
 | QUO-005 | 接受报价→订单;合同按需起草 | status 变 accepted 时创建 draft 订单(复制表头与全部明细,每份报价一张,`crm_sales_order.crm_quote` 指向来源报价);不再自动起草合同:订单上的 Draft Contract 起草同一份合同(12 个日历月,合同额=订单总价)并挂到订单;两条随包流程管理员可开关:建订单默认开,自动起草合同默认关(开启即恢复旧行为);以系统身份写入,销售代表也能拿到 (#2558) | `src/revenue/flows/quote-accepted-order.flow.ts`、`src/revenue/flows/quote-accepted-contract-draft.flow.ts`、`src/sales/flows/sales-order-draft-contract.flow.ts`、`src/sales/flows/_contract-draft.ts` |
 | QUO-006 | 接受报价→商机赢单 | 与起草合同相互独立的另一个 hook,以接受者本人身份:关联商机置 closed_won、补关闭日与 `win_reason='quote_accepted'`;商机被审批锁住时接受本身即被拒绝(`quote_workflow`) | `src/revenue/objects/quote.hook.ts`(`quote_on_accepted`) |

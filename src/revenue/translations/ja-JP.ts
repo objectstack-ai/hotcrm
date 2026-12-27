@@ -37,6 +37,57 @@ export const jaJP: TranslationData = {
         },
       },
     },
+    quote_total_rollup_update: {
+      refusals: {
+        RECORD_LOCKED: {
+          message: '見積{{quote}}は承認済みのため、明細を追加・変更・削除できません。',
+          reasons: {
+            rejected: {
+              message: '見積{{quote}}は却下されているため、明細を追加・変更・削除できません。変更するには下書きに戻してください。',
+            },
+            expired: {
+              message: '見積{{quote}}は期限切れのため、明細を追加・変更・削除できません。',
+            },
+          },
+        },
+      },
+    },
+    quote_line_item_freeze: {
+      refusals: {
+        RECORD_LOCKED: {
+          message: '見積{{quote}}は承認済みのため、明細を追加・変更・削除できません。',
+          reasons: {
+            line_accepted: {
+              message: '見積{{quote}}は承認済みのため、明細を追加・変更・削除できません。',
+            },
+            line_rejected: {
+              message: '見積{{quote}}は却下されているため、明細を追加・変更・削除できません。変更するには下書きに戻してください。',
+            },
+            line_expired: {
+              message: '見積{{quote}}は期限切れのため、明細を追加・変更・削除できません。',
+            },
+          },
+        },
+      },
+    },
+    quote_line_item_freeze_update: {
+      refusals: {
+        RECORD_LOCKED: {
+          message: '見積{{quote}}は承認済みのため、明細を追加・変更・削除できません。',
+          reasons: {
+            line_accepted: {
+              message: '見積{{quote}}は承認済みのため、明細を追加・変更・削除できません。',
+            },
+            line_rejected: {
+              message: '見積{{quote}}は却下されているため、明細を追加・変更・削除できません。変更するには下書きに戻してください。',
+            },
+            line_expired: {
+              message: '見積{{quote}}は期限切れのため、明細を追加・変更・削除できません。',
+            },
+          },
+        },
+      },
+    },
     // The account-approval gate on accepting a quote (hotcrm#2981): names no account.
     quote_account_approval: {
       refusals: {
@@ -58,15 +109,6 @@ export const jaJP: TranslationData = {
             },
             held_unsent: {
               message: '見積{{quote}}を承認済みにできません。商談はまず大口商談承認が必要で、承認済みにすると商談が成立してしまいます。商談を保存して承認に回し、承認後に見積を承認済みにしてください。',
-            },
-            line_accepted: {
-              message: '見積{{quote}}は承認済みのため、明細を追加・変更・削除できません。',
-            },
-            line_rejected: {
-              message: '見積{{quote}}は却下されているため、明細を追加・変更・削除できません。変更するには下書きに戻してください。',
-            },
-            line_expired: {
-              message: '見積{{quote}}は期限切れのため、明細を追加・変更・削除できません。',
             },
             frozen_accepted: {
               message: '見積{{quote}}は承認済みです。編集できるのは内部メモのみです。',
@@ -183,7 +225,21 @@ export const jaJP: TranslationData = {
         },
       },
     },
+    quote_line_item_price_fill_update: {
+      refusals: {
+        VALIDATION_FAILED: {
+          message: '価格表{{book}}には{{product}}の有効な価格がありません。{{book}}に製品を追加するか、見積で別の価格表を選んでください。',
+        },
+      },
+    },
     opportunity_line_item_price_fill: {
+      refusals: {
+        VALIDATION_FAILED: {
+          message: '価格表{{book}}には{{product}}の有効な価格がありません。{{book}}に製品を追加するか、見積で別の価格表を選んでください。',
+        },
+      },
+    },
+    opportunity_line_item_price_fill_update: {
       refusals: {
         VALIDATION_FAILED: {
           message: '価格表{{book}}には{{product}}の有効な価格がありません。{{book}}に製品を追加するか、見積で別の価格表を選んでください。',

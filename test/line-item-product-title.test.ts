@@ -59,10 +59,11 @@ describe('the declaration', () => {
     expect(byName('crm_product').nameField).toBe('name');
   });
 
-  it.each(PAIRS)('$hook writes on insert and update, and ships body-only', ({ object, hook }) => {
+  it.each(PAIRS)('$hook writes on update (a new line gets its title from the price fill), and ships body-only', ({ object, hook }) => {
     const h = hookNamed(hook);
     expect(h.object).toBe(object);
-    expect(h.events).toEqual(['beforeInsert', 'beforeUpdate']);
+    // The price fill reads the product of a new line anyway (hotcrm#3175).
+    expect(h.events).toEqual(['beforeUpdate']);
     // After the line freezes (priority 90), so they judge the caller's own payload.
     expect(h.priority).toBeGreaterThan(90);
     expect(() => extractHookBody(h.handler, `hook '${hook}'`)).not.toThrow();

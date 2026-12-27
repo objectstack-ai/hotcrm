@@ -34,8 +34,8 @@ import type { HookApi } from './_hook-api';
 
 const salesOrderWorkflow: Hook = {
   name: 'sales_order_workflow',
-  // One lock, the order's and its lines', in one place (the `quote_workflow`
-  // shape, #2060). `test/package-ownership.test.ts` reads every name.
+  // One lock, the order's and its lines', in one place.
+  // `test/package-ownership.test.ts` reads every name.
   object: ['crm_sales_order', 'crm_sales_order_line'],
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   // Before the line fill (100, 105, 110), so the caller's own payload is what

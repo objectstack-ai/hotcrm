@@ -2,7 +2,9 @@
 
 import type { Hook, HookContext } from '@objectstack/spec/data';
 import type { HookApi } from '../../sales/objects/_hook-api';
-import { createLineItemNumbering, createLineItemPriceFill, createLineItemProductTitle } from './_line-item-price-fill';
+import {
+  createLineItemNumbering, createLineItemNumberingOnUpdate, createLineItemPriceFill, createLineItemPriceFillOnUpdate, createLineItemProductTitle,
+} from './_line-item-price-fill';
 
 /**
  * Opportunity amount rollup.
@@ -64,14 +66,22 @@ const opportunityLineItemPriceFill: Hook = createLineItemPriceFill(
   'crm_opportunity_line_item',
   'opportunity_line_item_price_fill',
 );
+const opportunityLineItemPriceFillUpdate: Hook = createLineItemPriceFillOnUpdate(
+  'crm_opportunity_line_item',
+  'opportunity_line_item_price_fill_update',
+);
 
 /** `line_number` assigner — see `_line-item-price-fill.ts` (#1828). */
 const opportunityLineItemNumbering: Hook = createLineItemNumbering(
   'crm_opportunity_line_item',
   'opportunity_line_item_line_number',
 );
+const opportunityLineItemNumberingUpdate: Hook = createLineItemNumberingOnUpdate(
+  'crm_opportunity_line_item',
+  'opportunity_line_item_line_number_update',
+);
 
-/** `product_title` writer, the line's `nameField`; see `_line-item-price-fill.ts` (#2086). */
+/** `product_title` on an update (the price fill writes a new line's), the line's `nameField`; see `_line-item-price-fill.ts` (#2086). */
 const opportunityLineItemProductTitle: Hook = createLineItemProductTitle(
   'crm_opportunity_line_item',
   'opportunity_line_item_product_title',
@@ -266,4 +276,4 @@ const opportunityAmountRollup: Hook = {
   },
 };
 
-export default [opportunityLineItemPriceFill, opportunityLineItemNumbering, opportunityLineItemProductTitle, opportunityAmountRollup, opportunityLineItemFreeze];
+export default [opportunityLineItemPriceFill, opportunityLineItemPriceFillUpdate, opportunityLineItemNumbering, opportunityLineItemNumberingUpdate, opportunityLineItemProductTitle, opportunityAmountRollup, opportunityLineItemFreeze];

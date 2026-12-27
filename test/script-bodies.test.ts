@@ -406,8 +406,8 @@ describe('send_email adds its entry through the platform door', () => {
 
 describe('the shared line-item price fill stays shippable body-only', () => {
   const HOOKS = [
-    { label: 'opportunity', object: 'crm_opportunity_line_item', parentKey: 'crm_opportunity', hook: hookNamed('opportunity_line_item_price_fill') },
-    { label: 'quote', object: 'crm_quote_line_item', parentKey: 'crm_quote', hook: hookNamed('quote_line_item_price_fill') },
+    { label: 'opportunity', object: 'crm_opportunity_line_item', parentKey: 'crm_opportunity', hook: hookNamed('opportunity_line_item_price_fill'), onUpdate: hookNamed('opportunity_line_item_price_fill_update') },
+    { label: 'quote', object: 'crm_quote_line_item', parentKey: 'crm_quote', hook: hookNamed('quote_line_item_price_fill'), onUpdate: hookNamed('quote_line_item_price_fill_update') },
   ];
 
   /**
@@ -417,8 +417,8 @@ describe('the shared line-item price fill stays shippable body-only', () => {
    * the build's own lowering pass, and it throws when the handler references an
    * identifier that will not exist at runtime, so calling it IS the check.
    */
-  it.each(HOOKS)('$label lowers to a body with no free identifiers', ({ hook }) => {
-    expect(() => extractHookBody(hook.handler, `hook '${hook.name}'`)).not.toThrow();
+  it.each(HOOKS)('$label lowers to a body with no free identifiers', ({ hook, onUpdate }) => {
+    for (const h of [hook, onUpdate]) expect(() => extractHookBody(h.handler, `hook '${h.name}'`), h.name).not.toThrow();
   });
 
   it('lowers to the same source and the same inferred capabilities on both objects', () => {

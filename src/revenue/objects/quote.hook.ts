@@ -9,9 +9,10 @@ import type { HookApi } from '../../sales/objects/_hook-api';
  *
  * - Freezes quotes once `accepted`, `rejected` or `expired` — against USER
  *   edits only: a write that is purely the engine clearing a link is let
- *   through. The freeze covers the quote's LINE ITEMS too (#2060, #2088): a
- *   user may not add a line to a settled quote, change one of its lines or
- *   remove one, while deleting the quote itself still takes its lines with it.
+ *   through. The quote's LINE ITEMS are frozen with it (#2060, #2088) by hooks
+ *   of their own (`quote_line_item_freeze`, `quote_line_item.hook.ts`,
+ *   hotcrm#3175). A quote's own delete is not frozen, settled or not: #720
+ *   keeps the records a settled quote references deletable.
  *   A rejected quote still takes its status (#2366 row 2): the rep moves it
  *   back to Draft (`revise_quote`) and revises it there.
  * - Refuses a user's create at a settled status (#2366 row 3): a quote starts
@@ -42,16 +43,10 @@ import type { HookApi } from '../../sales/objects/_hook-api';
 
 const quoteValidation: Hook = {
   name: 'quote_workflow',
-  // ⚠️ Two objects, deliberately (#2060): the freeze below is ONE freeze — the
-  // quote's and its lines' — so it lives in one place, judged by one user/system
-  // boundary and carried by one envelope, rather than a second copy of both on
-  // the line. `test/package-ownership.test.ts` reads every name in the list.
-  object: ['crm_quote', 'crm_quote_line_item'],
-  // `beforeDelete` is the line freeze's delete leg (#2088); a quote's own
-  // delete fires it too and is let through below, unjudged.
-  events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
+  object: 'crm_quote',
+  events: ['beforeInsert', 'beforeUpdate'],
   priority: 200,
-  description: 'Freeze settled quotes and their lines; refuse a settled create; derive the header totals.',
+  description: 'Freeze settled quotes; refuse a settled create; derive the header totals.',
   // `subject` and `holds` are the English the handler composes (the quote's
   // label, the deal's held fields by label and value); the other languages
   // name the quote from `quote` and leave the held fields to the English.
@@ -64,9 +59,6 @@ const quoteValidation: Hook = {
         // Ruling D on hotcrm#2958: the deal is under the line, its quote is not.
         quote_over_line: { message: '{{subject}} cannot be accepted yet: its subtotal of {{amount}} is a large deal, and its opportunity has not been approved as one. Bring the opportunity\'s amount up to the quote\'s and save it to send it for approval, then accept the quote once it is approved.' },
         held_unsent: { message: '{{subject}} cannot be accepted while its opportunity is held by an approval ({{holds}}): accepting it would close that deal as won. Save the opportunity to send it for approval, then accept the quote once it is approved.' },
-        line_accepted: { message: 'Quote {{quote}} is Accepted, so its line items can no longer be added, changed or removed.' },
-        line_rejected: { message: 'Quote {{quote}} is Rejected, so its line items can no longer be added, changed or removed. Revise it back to Draft to change them.' },
-        line_expired: { message: 'Quote {{quote}} is Expired, so its line items can no longer be added, changed or removed.' },
         frozen_accepted: { message: '{{subject}} is Accepted; only its Internal Notes can still be edited.' },
         frozen_rejected: { message: '{{subject}} is Rejected; revise it back to Draft to change it. Until then only its Internal Notes can be edited.' },
         frozen_expired: { message: '{{subject}} is Expired; only its Internal Notes can still be edited.' },
@@ -110,68 +102,6 @@ const quoteValidation: Hook = {
     // `crm_quote`. `rejected` joined the settled set with #2366 row 2.
     const STATUS_LABELS: Record<string, string> = { accepted: 'Accepted', rejected: 'Rejected', expired: 'Expired' };
     const { event, input, previous } = ctx;
-
-    // ─── A settled quote's LINES are frozen with it (#2060 item 1, B-09) ──
-    //
-    // Measured on 17.7.0 before this branch: a rep added a line to an accepted
-    // quote (200), `quote_total_rollup` rightly left the settled totals alone,
-    // and the quote's lines stopped summing to them. The doc promises the
-    // opposite (`content/docs/(product)/sales/quotes.mdx`, "the quote is frozen").
-    //
-    // The freeze's own boundary, not a second one: USER writes only (a seed or
-    // import carries no user and is let through, as below), and an update is
-    // judged by what it CHANGES, like `violating` below — `id` addresses the
-    // row, `updated_at` / `updated_by` are the engine's stamps (measured on every
-    // user update), and `line_number` is the read-only platform ordinal, which
-    // the 4.0.0 one-time back-fill touches with `{ line_number: null }` on every
-    // unnumbered line, settled quotes included. Both parents are judged, so a
-    // line moves neither onto a settled quote nor off one.
-    //
-    // A user's DELETE of one line is refused too (#2088, ruling C of #2078),
-    // and only a hand delete. Deleting the quote, or the account it cascades
-    // from, deletes its lines AS THE DELETING USER (measured: each line's
-    // `beforeDelete` sees that user), so refusing every line delete would make
-    // every settled quote with lines undeletable, against #720. The engine's
-    // cascade child delete carries the platform's declared marker
-    // `referentialCascadeDelete` (objectstack#23221, 18.0.0-next.2), at any
-    // depth, and a hand delete never does: that delete is let through. ⛔ Read
-    // nothing else to tell them apart (#1165). Measured on 18.0.0-next.3 before
-    // this leg: a rep's REST `DELETE` of an accepted quote's line answered 200.
-    if (ctx.object === 'crm_quote_line_item') {
-      // `product_title` (#2086) is a name, not a figure, and hooks are its only
-      // writers: the engine holds a caller's readonly value back from this hook.
-      // A delete removes the line, so it is a change unless the cascade issued
-      // it; its quote is the pre-image's `crm_quote`.
-      const changed = event === 'beforeDelete'
-        ? ctx.referentialCascadeDelete !== true
-        : Object.keys(input).some((k) => !['id', 'updated_at', 'updated_by', 'line_number', 'product_title'].includes(k) && input[k] !== previous?.[k]);
-      for (const id of new Set([input.crm_quote, previous?.crm_quote])) {
-        const q = changed && ctx.user?.id && typeof id === 'string' && id
-          ? await (ctx.api as HookApi | undefined)?.object('crm_quote').findOne({ where: { id }, fields: ['name', 'status'] })
-          : null;
-        if (q?.status === 'accepted' || q?.status === 'rejected' || q?.status === 'expired') {
-          // Two sentences, one per reader (#2338 item 16), as the quote's own
-          // freeze below and the closed deal's line freeze (item 15) do. A
-          // rejected quote's lines are revised once it is back at Draft. The
-          // quote is named as its title names it, by its name (#2369 row 10).
-          const what = `Quote ${String(q.name)} is`;
-          const rest = 'so its line items can no longer be added, changed or removed.';
-          const revise = q.status === 'rejected' ? ' Revise it back to Draft to change them.' : '';
-          throw Object.assign(refuse(
-            `${what} ${q.status}, ${rest}${revise}`,
-            'RECORD_LOCKED',
-            409,
-            `${what} ${STATUS_LABELS[q.status]}, ${rest}${revise}`,
-          ), { reason: q.status === 'rejected' ? 'line_rejected' : q.status === 'expired' ? 'line_expired' : 'line_accepted', params: { quote: String(q.name) } });
-        }
-      }
-      return;
-    }
-
-    // A quote's own delete is not frozen, settled or not: #720 keeps the
-    // records a settled quote references deletable, and #2078 excluded
-    // forbidding it. Its lines go with it, through the leg above.
-    if (event === 'beforeDelete') return;
 
     // ─── The lines' sum moved: `subtotal` follows (hotcrm#3172) ─────────
     //
@@ -353,7 +283,7 @@ const quoteValidation: Hook = {
           // shows uses labels — users were shown "…is accepted; only
           // internal_notes may be edited. Attempted: discount.". The full
           // reasoning is on the opportunity freeze; `STATUS_LABELS` is at the
-          // top of the handler, shared with the line freeze.
+          // top of the handler.
           const what = `${subject()} is ${previous.status as string}`;
           const rejected = previous.status === 'rejected';
           throw Object.assign(refuse(

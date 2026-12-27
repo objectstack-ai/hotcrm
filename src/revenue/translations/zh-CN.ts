@@ -37,6 +37,57 @@ export const zhCN: TranslationData = {
         },
       },
     },
+    quote_total_rollup_update: {
+      refusals: {
+        RECORD_LOCKED: {
+          message: '报价单{{quote}}已接受，因此不能再新增、修改或删除它的明细。',
+          reasons: {
+            rejected: {
+              message: '报价单{{quote}}已拒绝，因此不能再新增、修改或删除它的明细。请先把它修订回草稿再修改。',
+            },
+            expired: {
+              message: '报价单{{quote}}已过期，因此不能再新增、修改或删除它的明细。',
+            },
+          },
+        },
+      },
+    },
+    quote_line_item_freeze: {
+      refusals: {
+        RECORD_LOCKED: {
+          message: '报价单{{quote}}已接受，因此不能再新增、修改或删除它的明细。',
+          reasons: {
+            line_accepted: {
+              message: '报价单{{quote}}已接受，因此不能再新增、修改或删除它的明细。',
+            },
+            line_rejected: {
+              message: '报价单{{quote}}已拒绝，因此不能再新增、修改或删除它的明细。请先把它修订回草稿再修改。',
+            },
+            line_expired: {
+              message: '报价单{{quote}}已过期，因此不能再新增、修改或删除它的明细。',
+            },
+          },
+        },
+      },
+    },
+    quote_line_item_freeze_update: {
+      refusals: {
+        RECORD_LOCKED: {
+          message: '报价单{{quote}}已接受，因此不能再新增、修改或删除它的明细。',
+          reasons: {
+            line_accepted: {
+              message: '报价单{{quote}}已接受，因此不能再新增、修改或删除它的明细。',
+            },
+            line_rejected: {
+              message: '报价单{{quote}}已拒绝，因此不能再新增、修改或删除它的明细。请先把它修订回草稿再修改。',
+            },
+            line_expired: {
+              message: '报价单{{quote}}已过期，因此不能再新增、修改或删除它的明细。',
+            },
+          },
+        },
+      },
+    },
     // The account-approval gate on accepting a quote (hotcrm#2981): names no account.
     quote_account_approval: {
       refusals: {
@@ -58,15 +109,6 @@ export const zhCN: TranslationData = {
             },
             held_unsent: {
               message: '报价单{{quote}}不能接受：它的商机需要先通过大额商机审批，接受它会把该商机设为成交。请先保存商机以提交审批，获批后再接受报价单。',
-            },
-            line_accepted: {
-              message: '报价单{{quote}}已接受，因此不能再新增、修改或删除它的明细。',
-            },
-            line_rejected: {
-              message: '报价单{{quote}}已拒绝，因此不能再新增、修改或删除它的明细。请先把它修订回草稿再修改。',
-            },
-            line_expired: {
-              message: '报价单{{quote}}已过期，因此不能再新增、修改或删除它的明细。',
             },
             frozen_accepted: {
               message: '报价单{{quote}}已接受；只能修改它的内部备注。',
@@ -183,7 +225,21 @@ export const zhCN: TranslationData = {
         },
       },
     },
+    quote_line_item_price_fill_update: {
+      refusals: {
+        VALIDATION_FAILED: {
+          message: '价格表{{book}}中没有{{product}}的有效价格。请把这个产品加入{{book}}，或在报价单上选择其他价格表。',
+        },
+      },
+    },
     opportunity_line_item_price_fill: {
+      refusals: {
+        VALIDATION_FAILED: {
+          message: '价格表{{book}}中没有{{product}}的有效价格。请把这个产品加入{{book}}，或在报价单上选择其他价格表。',
+        },
+      },
+    },
+    opportunity_line_item_price_fill_update: {
       refusals: {
         VALIDATION_FAILED: {
           message: '价格表{{book}}中没有{{product}}的有效价格。请把这个产品加入{{book}}，或在报价单上选择其他价格表。',
