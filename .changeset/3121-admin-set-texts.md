@@ -12,4 +12,4 @@ Texts that did not match the screens (#3121). No permission changes: nobody gain
 - **Escalating a case a second time.** The service manual and the SLA page now say that a case escalated before no longer offers Escalate Case, and that setting it back to Escalated with Edit keeps its lower priority.
 - **Orders manual.** Edit and Delete leave a line's menu once the order leaves Draft.
 - **Chinese service pages use one language for screen names.** The Simplified Chinese pages use the words of the Chinese screens; the Traditional Chinese pages use the English labels.
-- **Smaller fixes.** Source Case is named as the screen names it, the Reports page links to the first response time passage and says how a new measure is listed, the claim note on Sharing & Security says who may claim, and the No Rate Card empty list reads correctly in Japanese and Spanish.
+- **Smaller fixes.** Source Case is named as the screen names it, the Reports page links to the first response time passage and says how a new measure is listed, the claim note on Sharing & Security says where the Claim button shows, and the No Rate Card empty list reads correctly in Japanese and Spanish.

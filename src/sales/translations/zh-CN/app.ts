@@ -967,7 +967,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
     },
     system_admin: {
       label: '系统管理员',
-      description: '完全控制每一条业务记录，并可导出线索、客户、联系人、商机和工单列表。不会打开系统设置：还要把这个人设为组织的管理员。',
+      description: '完全控制每一条业务记录，并可导出五个列表，但不能打开系统设置：那还需要这个人是组织的管理员。',
     },
   },
   // Doc book titles and group headings (translatable since @objectstack/spec 18.3.0).
