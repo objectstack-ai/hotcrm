@@ -962,7 +962,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
     },
     system_admin: {
       label: 'システム管理者',
-      description: '単一組織インストールの運用者：すべての業務レコードを完全に管理し、ユーザー・セキュリティモデル・設定を管理します。',
+      description: 'すべての業務レコードを完全に管理し、リード・取引先・取引先責任者・商談・ケースのリストをエクスポートできます。セットアップは開けません。その人を組織の管理者にもしてください。',
     },
   },
   // Doc book titles and group headings (translatable since @objectstack/spec 18.3.0).

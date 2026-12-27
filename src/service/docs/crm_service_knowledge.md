@@ -19,7 +19,7 @@ is the main lever for deflection and faster resolution times.
 
 A case records the article that resolved it. **Resolved by Article**, in the
 case's Resolution group, is offered on the **Close Case** screen and can be set
-on the record at any time. It is separate from **Originating Case** on the
+on the record at any time. It is separate from **Source Case** on the
 article, which points the other way — the case an article was *written from*.
 The two answer different questions, and a good article usually has one origin
 and many resolutions.

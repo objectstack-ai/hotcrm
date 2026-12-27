@@ -469,7 +469,7 @@ export const jaJP: TranslationData = {
         no_rate_card: {
           label: '単価表なし',
           emptyState: {
-            title: '表示する単価表なしのメンバーはありません',
+            title: '表示する単価表なしのメンバーはいません',
             message: 'このリストには、単価表が設定されていないプロジェクトメンバーが表示されます。',
           },
         },
