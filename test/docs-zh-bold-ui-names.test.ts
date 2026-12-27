@@ -227,7 +227,6 @@ const HANT: Record<string, string> = {
   'objects.crm_case._views.unassigned_triage.label': '未分派 — 待分診',
   'objects.crm_contract._views.renewal_calendar.label': '續約日曆',
   'objects.crm_event._views.my_events.label': '我的日曆',
-  'objects.crm_knowledge_article.fields.related_to_case.label': '來源工單',
   'objects.crm_knowledge_article.label': '知識文章',
   'objects.crm_lead._actions.convert_lead.label': '轉化線索',
   'objects.crm_lead._views.suspected_duplicates.label': '疑似重複線索',

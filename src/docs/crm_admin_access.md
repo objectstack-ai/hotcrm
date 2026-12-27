@@ -71,7 +71,9 @@ To add one person to a queue without giving them the position, go to
 **Setup → Routing & Approvals → Queue Members** and add a row with the queue's name
 (`case_intake` or `lead_intake`) and the person as member. Only the platform
 administrator has that entry in **Setup**: the organization's owner and admins
-ask them, or give the person the position. The two queues ship
+ask them, or give the person the position. The row alone is not enough for a
+case: someone who holds just **CRM User** is refused a waiting case, so assign
+them **Service Agent** as well. The two queues ship
 with the app, so **Setup → Routing & Approvals → Queues** does not list them.
 
 Detail objects — opportunity line items, quote line items, campaign members and

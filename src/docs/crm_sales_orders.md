@@ -150,7 +150,8 @@ name: sales_order_status_progression
 
 **The lines and the amount of a confirmed order cannot change.** Once an
 order leaves **Draft**, adding, changing or removing a line is refused, and the
-**New** button leaves its **Order Lines** list. A change to its **Subtotal**,
+**New** button leaves its **Order Lines** list, as do **Edit** and **Delete** in
+each line's menu. A change to its **Subtotal**,
 **Discount %**, **Tax** or **Shipping & Handling** is refused too, so its
 **Total Price** stays what was confirmed. To change a confirmed order's lines or
 amount, click **Back to Draft**, change them, and click **Confirm Order**

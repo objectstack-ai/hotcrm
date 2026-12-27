@@ -71,7 +71,10 @@ fresh, seed a new organization (on a self-hosted install, `pnpm demo:reset`
 starts the database again).
 
 On the standard build, have the platform administrator clear out the demo
-records you do not want **before** you import your own. Until then a real
+records you do not want **before** you import your own. On an install from the
+marketplace, they open **Setup → Apps & AI → Browse Marketplace**, choose
+HotCRM, and click **Purge sample data** under **More install options**. Then
+look at what is left: the **Standard** price book stays. Until then a real
 account that shares a demo account's name is not created: the row updates the
 demo account when the person importing can see it, and is refused with "A record
 with this Account Name already exists" when they cannot. See

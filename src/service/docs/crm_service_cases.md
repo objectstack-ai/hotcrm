@@ -22,12 +22,15 @@ A case moves along the arrows below, drawn from the app's status rules as they
 stand. Every open status can go straight to **Escalated** or **Closed**, and a
 closed case can be reopened. A move off the arrows still saves, and the save
 comes back with a warning.
-Setting **Escalated** by hand is a full escalation, the same as the **Escalate
-Case** button: the case gets the Escalated flag and date and Critical priority,
+On a case that was never escalated, setting **Escalated** by hand is a full
+escalation, the same as **Escalate Case**: the case gets the Escalated flag and date and Critical priority,
 and the save needs an **Escalation Reason**, or it is refused.
 When escalating raises the priority to Critical, it also recalculates the
 **SLA Due Date** to four hours from that moment, unless the date the case has is
 sooner or already past; a case already at Critical keeps the date it has.
+A case that was escalated before and reopened no longer offers **Escalate Case**.
+Set back to **Escalated** with **Edit**, it keeps the priority it has; choose
+**Critical** yourself in the same save if it needs it.
 
 ```metadata
 type: state_machine

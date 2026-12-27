@@ -962,7 +962,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
     },
     system_admin: {
       label: 'Administrador del Sistema',
-      description: 'El operador de una instalación de una sola organización: control total de todos los registros de negocio, más la administración de usuarios, del modelo de seguridad y de la configuración.',
+      description: 'Control total de todos los registros de negocio y exportación de cinco listas, pero no Configuración, que exige además que la persona sea administradora de la organización.',
     },
   },
   // Doc book titles and group headings (translatable since @objectstack/spec 18.3.0).
