@@ -170,21 +170,18 @@ export const SalesOrder = ObjectSchema.create({
       required: true,
       storage: { notNull: true },
       deleteBehavior: 'cascade',
-      relatedListColumns: ['order_number', 'name', 'status', 'order_date', 'total_price'],
     }),
 
     crm_contact: Field.lookup('crm_contact', {
       label: 'Contact',
       group: 'basic',
       dependsOn: ['crm_account'],
-      relatedListColumns: ['order_number', 'name', 'crm_account', 'status', 'total_price'],
     }),
 
     crm_opportunity: Field.lookup('crm_opportunity', {
       label: 'Opportunity',
       group: 'basic',
       dependsOn: ['crm_account'],
-      relatedListColumns: ['order_number', 'name', 'status', 'order_date', 'total_price'],
     }),
 
     status: Field.select({
@@ -271,7 +268,6 @@ export const SalesOrder = ObjectSchema.create({
       // No "Create new" in the picker: a contract created there is a Draft,
       // which the order may not take.
       allowCreate: false,
-      relatedListColumns: ['order_number', 'name', 'status', 'order_date', 'total_price'],
     }),
 
     customer_po_number: Field.text({

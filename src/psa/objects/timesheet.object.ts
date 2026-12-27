@@ -62,7 +62,6 @@ export const Timesheet = ObjectSchema.create({
       label: 'Project',
       group: 'basic',
       required: true,
-      relatedListColumns: ['name', 'owner_id', 'period_start', 'period_end', 'status', 'total_hours', 'total_cost'],
     }),
 
     period_start: Field.date({ label: 'Period Start', group: 'basic', required: true }),

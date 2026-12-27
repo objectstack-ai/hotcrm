@@ -143,7 +143,6 @@ export const Expense = ObjectSchema.create({
       label: 'Expense Report',
       group: 'basic',
       readonly: true,
-      relatedListColumns: ['name', 'expense_date', 'category', 'amount', 'paid_by', 'merchant', 'status', 'review_notes'],
     }),
 
     // Follows the report (`expense_report.hook.ts`): Submitted, Approved or

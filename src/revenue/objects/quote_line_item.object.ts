@@ -123,7 +123,6 @@ export const QuoteLineItem = ObjectSchema.create({
       // ⛔ The product is not added back to `highlightFields`: the detail page
       // hoists the first four of that strip, so a fifth entry never reaches
       // it, and the phone card's subtitle takes only three parts.
-      relatedListColumns: ['crm_product', 'quantity', 'unit_price', 'discount', 'total_price'],
       // The quote's lines are part of the quote, not a card beside it (#2382,
       // maintainer 2026-10-28: 「如果是一个报价单，明细行的子表放在右侧合适嘛？」).
       // Where they sit is the quote's layout, not this field's: the quote's

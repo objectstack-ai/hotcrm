@@ -565,7 +565,6 @@ export const Account = ObjectSchema.create({
       group: 'ownership',
       // The child-account panel's columns. Without them it falls back to
       // `highlightFields` minus this lookup, which is the header strip.
-      relatedListColumns: ['account_number', 'name', 'type', 'owner_id'],
     }),
 
     // Boolean field

@@ -223,7 +223,6 @@ export const Event = ObjectSchema.create({
       // narrow window the list shows about three columns before it scrolls
       // sideways. The row order is the event's default list view sort, which
       // the record page inherits; no key here orders it.
-      relatedListColumns: ['subject', 'start_datetime', 'status', 'type', 'owner_id'],
     }),
 
     related_to_case: Field.lookup('crm_case', {

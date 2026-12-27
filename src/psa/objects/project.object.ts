@@ -127,21 +127,18 @@ export const Project = ObjectSchema.create({
       label: 'Account',
       group: 'provenance',
       required: true,
-      relatedListColumns: ['project_number', 'name', 'kind', 'status', 'planned_end', 'project_manager'],
     }),
 
     crm_opportunity: Field.lookup('crm_opportunity', {
       label: 'Opportunity',
       group: 'provenance',
       dependsOn: ['crm_account'],
-      relatedListColumns: ['project_number', 'name', 'kind', 'status'],
     }),
 
     crm_contract: Field.lookup('crm_contract', {
       label: 'Contract',
       group: 'provenance',
       dependsOn: ['crm_account'],
-      relatedListColumns: ['project_number', 'name', 'status', 'billing_type'],
     }),
 
     // The sale the project delivers, for a project sold on an order with no
@@ -153,14 +150,12 @@ export const Project = ObjectSchema.create({
       group: 'provenance',
       description: 'The sales order this project delivers.',
       dependsOn: ['crm_account'],
-      relatedListColumns: ['project_number', 'name', 'kind', 'status', 'planned_end', 'project_manager'],
     }),
 
     source_project: Field.lookup('crm_project', {
       label: 'Won From',
       group: 'provenance',
       description: 'For a delivery project: the presales project it was won from.',
-      relatedListColumns: ['project_number', 'name', 'kind', 'status'],
     }),
 
     planned_start: Field.date({ label: 'Planned Start', group: 'plan' }),

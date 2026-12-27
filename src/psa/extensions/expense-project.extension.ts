@@ -112,7 +112,6 @@ export const ExpenseProjectExtensions = [
       crm_project: Field.lookup('crm_project', {
         label: 'Project',
         group: 'basic',
-        relatedListColumns: ['name', 'owner_id', 'expense_date', 'category', 'amount', 'status'],
         lookupFilters: [{ field: 'status', operator: 'notIn', value: ['closed', 'cancelled'] }],
       }),
       // The step it was billed on (hotcrm#2621), `./billing.extension.ts`.
@@ -126,7 +125,6 @@ export const ExpenseProjectExtensions = [
         label: 'Project',
         group: 'basic',
         readonly: true,
-        relatedListColumns: ['report_number', 'name', 'owner_id', 'total_amount', 'status'],
       }),
     },
     validations: [
@@ -156,7 +154,6 @@ export const ExpenseProjectExtensions = [
       crm_project: Field.lookup('crm_project', {
         label: 'Project',
         group: 'trip',
-        relatedListColumns: ['request_number', 'name', 'owner_id', 'destination', 'start_date', 'end_date', 'estimated_amount', 'status'],
         lookupFilters: [{ field: 'status', operator: 'notIn', value: ['closed', 'cancelled'] }],
         readonlyWhen: REQUEST_PLAN_LOCKED,
       }),

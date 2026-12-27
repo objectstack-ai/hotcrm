@@ -199,7 +199,6 @@ export const Contract = ObjectSchema.create({
       storage: { notNull: true },
       deleteBehavior: 'cascade',
       // The account's Contracts tab: the name and the number side by side.
-      relatedListColumns: ['name', 'contract_number', 'status', 'start_date', 'end_date', 'contract_value'],
     }),
     
     crm_contact: Field.lookup('crm_contact', {
@@ -211,7 +210,6 @@ export const Contract = ObjectSchema.create({
       // picker); `dependsOn` is the live cascading-lookup form — scopes contacts
       // to the contract's `crm_account` (ADR-0049).
       dependsOn: ['crm_account'],
-      relatedListColumns: ['name', 'contract_number', 'crm_account', 'status', 'end_date'],
     }),
 
     crm_opportunity: Field.lookup('crm_opportunity', {
@@ -219,7 +217,6 @@ export const Contract = ObjectSchema.create({
       group: 'parties',
       // Scope opportunities to the contract's account (was dead referenceFilters).
       dependsOn: ['crm_account'],
-      relatedListColumns: ['name', 'contract_number', 'status', 'start_date', 'end_date', 'contract_value'],
     }),
     
 

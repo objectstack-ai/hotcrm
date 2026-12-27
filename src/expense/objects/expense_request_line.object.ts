@@ -74,7 +74,6 @@ export const ExpenseRequestLine = ObjectSchema.create({
       storage: { notNull: true },
       deleteBehavior: 'cascade',
       readonlyWhen: LEG_LOCKED,
-      relatedListColumns: ['line_number', 'kind', 'origin', 'destination', 'start_date', 'end_date', 'booking_reference'],
     }),
 
     // The order the legs were added in; the page lists them by date first.

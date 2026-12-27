@@ -72,7 +72,6 @@ export const BillingMilestone = ObjectSchema.create({
       required: true,
       storage: { notNull: true },
       deleteBehavior: 'cascade',
-      relatedListColumns: ['name', 'crm_sales_order', 'crm_contract', 'planned_date', 'planned_amount', 'received_amount', 'open_amount'],
     }),
 
     // A source (hotcrm#2560): the step plans this order. Picking it fills the
@@ -97,7 +96,6 @@ export const BillingMilestone = ObjectSchema.create({
         { target: 'crm_account', source: 'crm_account', overwrite: true },
         { target: 'crm_contract', source: 'crm_contract' },
       ],
-      relatedListColumns: ['name', 'planned_date', 'planned_amount', 'received_amount', 'open_amount'],
     }),
 
     // A source, the other of the two `billing_milestone_source` accepts.
@@ -118,7 +116,6 @@ export const BillingMilestone = ObjectSchema.create({
       storage: { notNull: false },
       deleteBehavior: 'cascade',
       lookupAutofill: [{ target: 'crm_account', source: 'crm_account', overwrite: true }],
-      relatedListColumns: ['name', 'planned_date', 'planned_amount', 'received_amount', 'open_amount'],
     }),
 
     planned_amount: Field.currency({

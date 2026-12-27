@@ -111,7 +111,6 @@ export const Invoice = ObjectSchema.create({
       required: true,
       storage: { notNull: true },
       deleteBehavior: 'restrict',
-      relatedListColumns: ['invoice_number', 'crm_sales_order', 'crm_contract', 'due_date', 'amount', 'status'],
     }),
 
     // An optional source (hotcrm#2560): the order this invoice bills. Picking
@@ -138,7 +137,6 @@ export const Invoice = ObjectSchema.create({
         { target: 'crm_account', source: 'crm_account', overwrite: true },
         { target: 'crm_contract', source: 'crm_contract' },
       ],
-      relatedListColumns: ['invoice_number', 'issue_date', 'due_date', 'amount', 'status'],
     }),
 
     // The invoice request this invoice was registered against (hotcrm#3057).
@@ -152,7 +150,6 @@ export const Invoice = ObjectSchema.create({
       label: 'Invoice Request',
       group: 'basic',
       deleteBehavior: 'restrict',
-      relatedListColumns: ['invoice_number', 'invoice_kind', 'issue_date', 'amount', 'tax_amount', 'status'],
     }),
 
     // An optional source. Picking it fills the account on the form; on every
@@ -176,7 +173,6 @@ export const Invoice = ObjectSchema.create({
       storage: { notNull: false },
       deleteBehavior: 'restrict',
       lookupAutofill: [{ target: 'crm_account', source: 'crm_account', overwrite: true }],
-      relatedListColumns: ['invoice_number', 'issue_date', 'due_date', 'amount', 'status'],
     }),
 
     // An optional source. When the invoice names no contract, the step's

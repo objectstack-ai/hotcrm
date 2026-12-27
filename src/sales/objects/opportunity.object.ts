@@ -140,7 +140,6 @@ export const Opportunity = ObjectSchema.create({
       // derives them from this object's `highlightFields`, which since #2382
       // carry the deal page's strip and no `stage`; these are the columns that
       // derivation drew before, so the account's deal list is unchanged.
-      relatedListColumns: ['name', 'amount', 'stage', 'owner_id'],
     }),
 
     primary_contact: Field.lookup('crm_contact', {

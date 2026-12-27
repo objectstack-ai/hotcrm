@@ -143,7 +143,6 @@ export const CampaignMember = ObjectSchema.create({
       // the group with nothing of its own and silently vanish its heading
       // from every detail page (`field-group-shadowed`, the trap the note
       // above this object's `fieldGroups` records being rescued from).
-      relatedListColumns: ['crm_lead', 'crm_contact', 'added_date', 'status', 'response_date'],
 
       // The picker offers only the campaigns that take members, the open set
       // the two enroll flows admit (#2336). It lives on the FIELD because the

@@ -127,7 +127,6 @@ export const InvoiceRequest = ObjectSchema.create({
       storage: { notNull: true },
       deleteBehavior: 'restrict',
       readonlyWhen: REQUEST_LOCKED,
-      relatedListColumns: ['request_number', 'crm_sales_order', 'crm_contract', 'total_amount', 'status', 'requested_by'],
     }),
 
     // Picking the order fills the account and the order's contract, as on the
@@ -143,7 +142,6 @@ export const InvoiceRequest = ObjectSchema.create({
         { target: 'crm_account', source: 'crm_account', overwrite: true },
         { target: 'crm_contract', source: 'crm_contract' },
       ],
-      relatedListColumns: ['request_number', 'total_amount', 'total_tax', 'status', 'requested_by'],
     }),
 
     // The picker lists the chosen account's contracts (hotcrm#3142), as the
@@ -155,7 +153,6 @@ export const InvoiceRequest = ObjectSchema.create({
       deleteBehavior: 'restrict',
       readonlyWhen: REQUEST_LOCKED,
       lookupAutofill: [{ target: 'crm_account', source: 'crm_account', overwrite: true }],
-      relatedListColumns: ['request_number', 'crm_sales_order', 'total_amount', 'total_tax', 'status', 'requested_by'],
     }),
 
     // The lines' sums. Amount is tax included, as every line's.

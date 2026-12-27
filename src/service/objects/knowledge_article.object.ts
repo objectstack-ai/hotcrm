@@ -246,7 +246,6 @@ export const KnowledgeArticle = ObjectSchema.create({
       label: 'Originating Case',
       description: 'Case this article was authored from (optional).',
       group: 'content',
-      relatedListColumns: ['article_number', 'title', 'category', 'status', 'audience'],
     }),
 
 

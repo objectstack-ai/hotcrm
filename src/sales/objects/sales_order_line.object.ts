@@ -79,7 +79,6 @@ export const SalesOrderLine = ObjectSchema.create({
       deleteBehavior: 'cascade',
       // The lines panel on an order. The title, not the product, leads: a
       // line typed by hand has no product.
-      relatedListColumns: ['line_number', 'product_title', 'quantity', 'unit_price', 'discount', 'total_price'],
     }),
 
     // Optional (see the header). `restrict`, as the quote line's required

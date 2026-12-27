@@ -43,7 +43,6 @@ export const ExpenseBilledOnField = {
     group: 'basic',
     readonly: true,
     description: 'The payment plan step this expense was billed on, filled in by Prepare Billing on the project.',
-    relatedListColumns: ['name', 'owner_id', 'expense_date', 'category', 'amount'],
   }),
 };
 
@@ -55,7 +54,6 @@ export const BillingExtensions: ObjectExtension[] = [
         label: 'Project',
         group: 'basic',
         description: 'The project this step bills. Prepare Billing fills it on the step it makes.',
-        relatedListColumns: ['name', 'planned_date', 'planned_amount', 'received_amount', 'open_amount'],
       }),
     },
   },

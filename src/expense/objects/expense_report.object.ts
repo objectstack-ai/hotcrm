@@ -115,7 +115,6 @@ export const ExpenseReport = ObjectSchema.create({
       // A request is filed and approved on its own page first; the picker
       // offers no "Create new".
       allowCreate: false,
-      relatedListColumns: ['report_number', 'name', 'total_amount', 'status', 'submitted_date', 'payment_date'],
     }),
 
     // The request read from the report, for its approver (hotcrm#2580):

@@ -70,7 +70,6 @@ export const ProjectTask = ObjectSchema.create({
       required: true,
       storage: { notNull: true },
       deleteBehavior: 'cascade',
-      relatedListColumns: ['name', 'parent_task', 'task_owner', 'planned_start', 'planned_end', 'planned_hours', 'status', 'percent_complete'],
     }),
 
     name: Field.text({
@@ -85,7 +84,6 @@ export const ProjectTask = ObjectSchema.create({
       group: 'basic',
       dependsOn: ['crm_project'],
       description: 'The task this one is part of. A task with subtasks is a summary: its progress comes from them.',
-      relatedListColumns: ['name', 'task_owner', 'planned_start', 'planned_end', 'status', 'percent_complete'],
     }),
 
     task_owner: Field.lookup('sys_user', {

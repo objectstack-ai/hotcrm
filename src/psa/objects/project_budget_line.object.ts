@@ -44,8 +44,6 @@ export const ProjectBudgetLine = ObjectSchema.create({
       required: true,
       storage: { notNull: true },
       deleteBehavior: 'cascade',
-      inlineEdit: 'grid',
-      relatedListColumns: ['category', 'description', 'period', 'rate_card', 'hours', 'quantity', 'unit_cost', 'amount'],
     }),
 
     category: Field.select({

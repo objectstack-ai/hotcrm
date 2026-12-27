@@ -61,7 +61,6 @@ export const BillingInfo = ObjectSchema.create({
       required: true,
       storage: { notNull: true },
       deleteBehavior: 'cascade',
-      relatedListColumns: ['invoice_title', 'tax_id', 'default_invoice_type', 'default_invoice_medium', 'is_default', 'disabled', 'verified'],
     }),
 
     tax_id: Field.text({
