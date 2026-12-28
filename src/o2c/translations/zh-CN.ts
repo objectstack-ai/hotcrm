@@ -64,7 +64,7 @@ export const zhCN: TranslationData = {
           message: '只有「待开票」或「部分开票」的开票申请才能登记发票。',
           reasons: {
             over_request: {
-              message: '这张发票的金额（{{amount}}）超过了所属开票申请尚未登记的金额（{{unregistered}}）。请把它减少到不超过该金额。',
+              message: '这张发票的价税合计（{{amount}}）超过了所属开票申请尚未登记的金额（{{unregistered}}）。请把它减少到不超过该金额。',
             },
           },
         },
@@ -135,13 +135,13 @@ export const zhCN: TranslationData = {
     invoice_request_quota: {
       refusals: {
         VALIDATION_FAILED: {
-          message: '申请金额超过了可申请额。请把明细减少到不超过可申请额。',
+          message: '申请的价税合计超过了可申请额。请把明细减少到不超过可申请额。',
           reasons: {
             over_order: {
-              message: '本申请的金额（{{amount}}）超过了所属订单的可申请额（{{available}}，即订单未开票减去其他开票申请占用的金额）。请把明细减少到不超过该金额。',
+              message: '本申请的价税合计（{{amount}}）超过了所属订单的可申请额（{{available}}，即订单未开票减去其他开票申请占用的金额）。请把明细减少到不超过该金额。',
             },
             over_contract: {
-              message: '本申请的金额（{{amount}}）超过了所属合同的可申请额（{{available}}，即合同未开票减去其他开票申请占用的金额）。请把明细减少到不超过该金额。',
+              message: '本申请的价税合计（{{amount}}）超过了所属合同的可申请额（{{available}}，即合同未开票减去其他开票申请占用的金额）。请把明细减少到不超过该金额。',
             },
             order_not_confirmed: {
               message: '订单尚未确认，不能提交开票申请。请先确认订单。',
@@ -260,7 +260,7 @@ export const zhCN: TranslationData = {
           successMessage: '开票申请 {{ result.output.requestNumber }} 已生成为草稿，请核对后提交。',
           params: {
             taxRate: {
-              label: '税率 %',
+              label: '税率/征收率',
               helpText: '开票明细的增值税税率，例如 13、9、6 或 3。生成后可在开票申请上修改。',
             },
           },
@@ -355,8 +355,12 @@ export const zhCN: TranslationData = {
           label: '开票申请',
         },
         tax_amount: {
-          label: '税额',
+          label: '税额合计',
           help: '发票各明细的税额合计。',
+        },
+        amount_excl_tax: {
+          label: '金额合计（不含税）',
+          help: '价税合计减去税额合计。没有明细的发票为空。',
         },
         lines_amount: {
           label: '明细金额',
@@ -393,7 +397,7 @@ export const zhCN: TranslationData = {
           },
         },
         invoice_kind: {
-          label: '票种',
+          label: '发票名称',
           help: '发票类型与介质合起来的正式名称，保存时自动填写。',
           options: {
             e_vat_special: '电子发票（增值税专用发票）',
@@ -419,7 +423,7 @@ export const zhCN: TranslationData = {
           },
         },
         amount: {
-          label: '金额',
+          label: '价税合计',
           help: '开票金额，含税。',
         },
         paid_amount: {
@@ -503,6 +507,9 @@ export const zhCN: TranslationData = {
         synced_at: {
           label: '同步时间',
         },
+        owner_id: {
+          label: '负责人',
+        },
       },
       // Red reversal on the invoice (hotcrm#3059).
       _actions: {
@@ -577,27 +584,27 @@ export const zhCN: TranslationData = {
       description: '给客户开票所用的信息：发票抬头、纳税人识别号、开户行，以及发票寄送到哪里',
       fields: {
         invoice_title: {
-          label: '发票抬头',
+          label: '购买方名称',
           help: '购买方名称，与发票上印的完全一致。',
         },
         crm_account: {
           label: '客户',
         },
         tax_id: {
-          label: '纳税人识别号',
+          label: '购买方纳税人识别号',
           help: '购买方的统一社会信用代码或纳税人识别号。',
         },
         billing_address: {
-          label: '地址',
+          label: '购买方地址',
         },
         billing_phone: {
-          label: '电话',
+          label: '购买方电话',
         },
         bank_name: {
-          label: '开户行',
+          label: '购买方开户银行',
         },
         bank_account: {
-          label: '银行账号',
+          label: '购买方银行账号',
         },
         default_invoice_type: {
           label: '默认发票类型',
@@ -614,14 +621,17 @@ export const zhCN: TranslationData = {
           },
         },
         recipient_name: {
-          label: '收件人',
+          label: '收票人',
+        },
+        recipient_mobile: {
+          label: '收票手机',
         },
         mailing_address: {
           label: '邮寄地址',
           help: '纸质发票寄到这里。',
         },
         receiving_email: {
-          label: '接收邮箱',
+          label: '收票邮箱',
           help: '数电发票发到这里。',
         },
         is_default: {
@@ -632,6 +642,9 @@ export const zhCN: TranslationData = {
           label: '已停用',
           help: '保留作记录，申请开票时不再提供。',
         },
+        owner_id: {
+          label: '负责人',
+        },
       },
       _views: {
         all_billing_info: {
@@ -639,11 +652,11 @@ export const zhCN: TranslationData = {
         },
       },
       _sections: {
-        title: {
-          label: '发票抬头',
+        buyer: {
+          label: '购买方信息',
         },
-        delivery: {
-          label: '寄送',
+        recipient: {
+          label: '收票信息',
         },
         status: {
           label: '状态',
@@ -739,19 +752,27 @@ export const zhCN: TranslationData = {
           label: '合同',
         },
         total_amount: {
-          label: '金额',
-          help: '各明细行的含税金额之和。',
+          label: '价税合计',
+          help: '各明细行的价税合计之和。',
+        },
+        total_amount_excl_tax: {
+          label: '金额合计（不含税）',
+          help: '价税合计减去税额合计，即各明细行不含税金额之和。',
         },
         total_tax: {
-          label: '税额',
+          label: '税额合计',
           help: '各明细行税额（逐行四舍五入到分）之和。',
         },
         unregistered_amount: {
           label: '未登记金额',
-          help: '金额中尚未登记为发票的部分。申请处于审批中、待开票或部分开票时，计入订单和合同的「申请中」。',
+          help: '价税合计中尚未登记为发票的部分。申请处于审批中、待开票或部分开票时，计入订单和合同的「申请中」。',
+        },
+        invoice_remarks: {
+          label: '发票备注',
+          help: '打印在发票备注栏的内容。',
         },
         registered_amount: {
-          label: '已登记',
+          label: '已登记发票金额',
           help: '登记到这张申请的发票金额合计：已开具的，以及已红冲的（红冲后由新的开票申请重新申请）。已作废的发票不计入。',
         },
         senior_approver: {
@@ -759,7 +780,7 @@ export const zhCN: TranslationData = {
           help: '审批改为两级之前提交的申请上，申请人直属上级的上级。此后提交的申请为空。',
         },
         notes: {
-          label: '备注',
+          label: '申请备注',
           help: '财务开票时需要知道的事项。',
         },
         status: {
@@ -779,7 +800,7 @@ export const zhCN: TranslationData = {
           label: '申请人',
         },
         approver: {
-          label: '审批人',
+          label: '当前审批人',
           help: '当前审批这张申请的人：申请人的直属上级。应收会计审批时为空。',
         },
         available_to_request: {
@@ -788,7 +809,7 @@ export const zhCN: TranslationData = {
         },
         quota_check: {
           label: '额度检查',
-          help: '「超出可申请额」表示申请金额已高于可申请额：其他申请、订单改小或直接登记的发票占用了一部分。由财务决定是否驳回。',
+          help: '「超出可申请额」表示申请的价税合计已高于可申请额：其他申请、订单改小或直接登记的发票占用了一部分。由财务决定是否驳回。',
           options: {
             within: '在可申请额内',
             over: '超出可申请额',
@@ -816,7 +837,7 @@ export const zhCN: TranslationData = {
           label: '开票信息',
         },
         billing_reminder: {
-          label: '开票信息提醒',
+          label: '开票资料提醒',
           help: '审批前需要留意的开票资料：该开票信息首次使用、与上次审批通过的申请不一致、提交后账户的开票信息被修改，或数电专票缺少地址、电话、开户行或账号。只提醒，不拦截。',
           options: {
             first_use: '首次使用',
@@ -829,24 +850,24 @@ export const zhCN: TranslationData = {
           label: '与上次开票不同的项',
           help: '与该开票信息上一次审批通过的申请相比，哪些购买方信息不同。',
           options: {
-            invoice_title: '发票抬头',
-            tax_id: '纳税人识别号',
-            billing_address: '开票地址',
-            billing_phone: '开票电话',
-            bank_name: '开户行',
-            bank_account: '银行账号',
+            invoice_title: '购买方名称',
+            tax_id: '购买方纳税人识别号',
+            billing_address: '购买方地址',
+            billing_phone: '购买方电话',
+            bank_name: '购买方开户银行',
+            bank_account: '购买方银行账号',
           },
         },
         billing_missing: {
           label: '缺少的资料',
           help: '数电专票提交时缺少的购买方信息。缺少也可以开票。',
           options: {
-            invoice_title: '发票抬头',
-            tax_id: '纳税人识别号',
-            billing_address: '开票地址',
-            billing_phone: '开票电话',
-            bank_name: '开户行',
-            bank_account: '银行账号',
+            invoice_title: '购买方名称',
+            tax_id: '购买方纳税人识别号',
+            billing_address: '购买方地址',
+            billing_phone: '购买方电话',
+            bank_name: '购买方开户银行',
+            bank_account: '购买方银行账号',
           },
         },
         invoice_type: {
@@ -864,31 +885,37 @@ export const zhCN: TranslationData = {
           },
         },
         invoice_title: {
-          label: '发票抬头',
+          label: '购买方名称',
         },
         tax_id: {
-          label: '纳税人识别号',
+          label: '购买方纳税人识别号',
         },
         billing_address: {
-          label: '开票地址',
+          label: '购买方地址',
         },
         billing_phone: {
-          label: '开票电话',
+          label: '购买方电话',
         },
         bank_name: {
-          label: '开户行',
+          label: '购买方开户银行',
         },
         bank_account: {
-          label: '银行账号',
+          label: '购买方银行账号',
         },
         recipient_name: {
           label: '收票人',
+        },
+        recipient_mobile: {
+          label: '收票手机',
         },
         mailing_address: {
           label: '邮寄地址',
         },
         receiving_email: {
-          label: '接收邮箱',
+          label: '收票邮箱',
+        },
+        owner_id: {
+          label: '负责人',
         },
       },
       _views: {
@@ -911,13 +938,19 @@ export const zhCN: TranslationData = {
       },
       _sections: {
         request: {
-          label: '申请',
+          label: '通用',
+        },
+        buyer: {
+          label: '购买方信息',
+        },
+        invoice: {
+          label: '发票信息',
         },
         lines: {
           label: '明细行',
         },
-        billing: {
-          label: '开票资料',
+        recipient: {
+          label: '收票信息',
         },
         review: {
           label: '审批',
@@ -982,12 +1015,12 @@ export const zhCN: TranslationData = {
         },
         copy_order_lines: {
           label: '从订单明细带入',
-          description: '为订单的每一行明细添加一行，带入品名、数量和单价，税率按你填写的。',
+          description: '为订单的每一行明细添加一行，带入项目名称、数量和单价（含税），税率按你填写的。',
           submitText: '带入',
           successMessage: '订单明细已带入开票申请 {{ record.request_number }}。',
           params: {
             tax_rate: {
-              label: '税率 %',
+              label: '税率/征收率',
               helpText: '带入的每一行都使用这个税率；有不同税率的行，带入后再逐行修改。',
             },
           },
@@ -1033,7 +1066,7 @@ export const zhCN: TranslationData = {
         reversal_number: { label: '申请编号' },
         crm_invoice: { label: '发票' },
         crm_account: { label: '客户' },
-        amount: { label: '金额', help: '发票的含税金额：红冲冲销整张发票。' },
+        amount: { label: '价税合计', help: '发票的含税金额：红冲冲销整张发票。' },
         reason: {
           label: '红冲原因',
           options: {
@@ -1061,6 +1094,9 @@ export const zhCN: TranslationData = {
         senior_approver: { label: '上级主管', help: '审批改为两级之前提交的申请上，申请人直属上级的上级。此后提交的申请为空。' },
         submitted_at: { label: '提交时间' },
         registered_at: { label: '登记时间' },
+        owner_id: {
+          label: '负责人',
+        },
       },
       _views: {
         all_invoice_reversals: { label: '全部红冲申请' },
@@ -1085,19 +1121,26 @@ export const zhCN: TranslationData = {
           label: '发票',
         },
         tax_rate: {
-          label: '税率 %',
+          label: '税率/征收率',
           help: '这一行的增值税税率，例如 13、9、6 或 3。',
         },
         line_title: {
           label: '明细',
         },
         amount: {
-          label: '金额（含税）',
-          help: '这张发票在该税率下的含税金额。',
+          label: '价税合计',
+          help: '这张发票在该税率下的价税合计。',
+        },
+        amount_excl_tax: {
+          label: '金额（不含税）',
+          help: '价税合计减去税额。',
         },
         tax: {
           label: '税额',
-          help: '发票上该税率的税额。留空时按 金额 ÷ (1 + 税率) × 税率 计算，四舍五入到分；之后金额或税率变动时随之重算，手工填写的税额除外。',
+          help: '发票上该税率的税额。留空时按 价税合计 ÷ (1 + 税率) × 税率 计算，四舍五入到分；之后价税合计或税率变动时随之重算，手工填写的税额除外。',
+        },
+        owner_id: {
+          label: '负责人',
         },
       },
       _sections: {
@@ -1118,29 +1161,40 @@ export const zhCN: TranslationData = {
           label: '行号',
         },
         item_name: {
-          label: '品名',
+          label: '项目名称',
           help: '发票该行上打印的名称。',
         },
         specification: {
-          label: '规格',
+          label: '规格型号',
+        },
+        unit: {
+          label: '单位',
+          help: '发票该行上打印的单位，例如套、个、月。',
         },
         quantity: {
           label: '数量',
         },
         unit_price: {
-          label: '含税单价',
+          label: '单价（含税）',
+        },
+        amount_excl_tax: {
+          label: '金额（不含税）',
+          help: '价税合计减去税额。',
         },
         tax_rate: {
-          label: '税率 %',
+          label: '税率/征收率',
           help: '这一行的增值税税率，例如 13、9、6 或 3。',
         },
         amount: {
-          label: '金额（含税）',
-          help: '数量 × 含税单价，四舍五入到分。保存时计算。',
+          label: '价税合计',
+          help: '数量 × 单价（含税），四舍五入到分。保存时计算。',
         },
         tax: {
           label: '税额',
-          help: '金额 ÷ (1 + 税率) × 税率，四舍五入到分。保存时计算。',
+          help: '价税合计 ÷ (1 + 税率) × 税率，四舍五入到分。保存时计算。',
+        },
+        owner_id: {
+          label: '负责人',
         },
       },
       _sections: {

@@ -84,7 +84,7 @@ red-reversed. A rep's invoice comes through an invoice request.
   invoice registered, the requester is told the original invoice is **Red
   Reversed**. A request the requester recalls tells nobody.
 - **Type and medium.** A new invoice needs its **Invoice Type** and
-  **Invoice Medium**; **Invoice Kind**, the official name of the two together,
+  **Invoice Medium**; **Invoice Name**, the official name of the two together,
   is filled in on save. An invoice saved before the two existed may stay
   without them, and counts as paper.
 - **Voiding.** A fully digital e-invoice is never voided, only red-reversed:
@@ -94,7 +94,7 @@ red-reversed. A rep's invoice comes through an invoice request.
   the month it was issued: the save that cancels it needs a **Void Reason**, a
   **Void Date** in the issue month and **All Copies Recovered** ticked; a void
   date in a later month, before the issue date or after today is refused.
-  **Void** (under **More** on an Issued paper invoice, for Accounts
+  **Void** (in the **⋯** menu of an Issued paper invoice, for Accounts
   Receivable and the Finance Controller, no approval) asks for them in one
   dialog.
 - **When a void is registered.** In the issue month. The one exception is the

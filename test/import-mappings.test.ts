@@ -249,9 +249,19 @@ describe('import mappings — transforms the import path can execute', () => {
 });
 
 describe('import mappings — a template CSV imports without hand-mapping', () => {
+  /**
+   * A column's former header, still read so that a file made before still
+   * imports, and left out of the template, which carries the current name
+   * alone (a `join` over both would run two cells together). Each entry is
+   * written down twice (AGENTS.md rule 11): here and beside the mapping entry.
+   * - `Amount` → `Total (Tax Incl.)`, the invoice face's 价税合计 (hotcrm#3145).
+   */
+  const FORMER_HEADERS: Record<string, string[]> = { crm_invoice_import: ['Amount'] };
+
   it.each(ALL_EXPECTED)('$template headers match $name exactly', ({ name, template }) => {
     const m = mappingByName(name);
-    const declared = columnSources(m).sort();
+    const former = FORMER_HEADERS[name] ?? [];
+    const declared = columnSources(m).filter((c) => !former.includes(c)).sort();
     const headers = templateHeaders(template).sort();
     // Both directions: a header with no mapping entry is a column the customer
     // fills in that silently goes nowhere; a mapping entry with no header is a

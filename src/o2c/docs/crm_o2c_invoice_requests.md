@@ -25,10 +25,14 @@ records it here afterwards.
   refused.
 - **Accounts in approval.** No request is created for an account that is
   Pending or Rejected in account approval.
-- **Tax, line by line.** Amount = quantity × unit price (tax included), and
-  Tax = amount ÷ (1 + rate) × rate, each rounded to the cent on its own line.
-  The request's Amount and Tax add up the lines, so nothing is rounded twice.
-  **Copy from Order Lines** takes item, quantity and unit price from the
+- **Tax, line by line.** Total (Tax Incl.) = quantity × unit price (tax
+  included), and Tax = total ÷ (1 + rate) × rate, each rounded to the cent on
+  its own line; Amount (Tax Excl.) = total less tax, the amount the invoice
+  face prints. The request's Total (Tax Incl.), Total Tax and Total Amount
+  (Tax Excl.) add up the lines, so nothing is rounded twice, and the request
+  carries no rate. The amounts before tax are worked out on every read, so
+  requests and invoices made before they existed show them too; an invoice
+  with no lines shows none. **Copy from Order Lines** takes item name, quantity and unit price from the
   order; the rate you enter goes on every copied line (a discounted order line
   copies its total over its quantity).
 - **Request Invoice on a payment plan step.** Creates a Draft request with
@@ -45,7 +49,7 @@ records it here afterwards.
   lines are locked; once approved the invoice is issued from those details,
   whatever the Billing Info later becomes.
 - **What a submit needs, by invoice type.** Every request: a Billing Info, a
-  type, a medium and the invoice title (the buyer's name). A fully digital
+  type, a medium and the Buyer Name. A fully digital
   VAT special invoice also needs the taxpayer ID; a missing address, phone,
   bank or account only reminds. A paper VAT special invoice needs the
   taxpayer ID, address, phone, bank and account, and the refusal names each
@@ -56,7 +60,7 @@ records it here afterwards.
 - **Billing Details Reminder.** Shown only when there is something to check,
   on the request and on Awaiting My Approval and To Invoice; it never blocks.
   **First Use**: this Billing Info has no request Accounts Receivable
-  approved yet. **Differs from the Last Invoice**: the title, taxpayer ID,
+  approved yet. **Differs from the Last Invoice**: the buyer's name, taxpayer ID,
   address, phone, bank or account is not what the last approved request on
   this Billing Info carried; **Changed Since the Last Invoice** lists which.
   **Billing Info Changed After Submit**: the account's Billing Info changed
@@ -66,7 +70,7 @@ records it here afterwards.
   which.
 - **Two approval levels.** The requester's direct manager (the Manager on
   their user record), then Accounts Receivable; once Accounts Receivable
-  approves, the request is To Invoice. **Approver** names who decides now
+  approves, the request is To Invoice. **Current Approver** names who decides now
   (empty while Accounts Receivable does). With no manager, or a manager who
   is the requester, Accounts Receivable decides alone. Nobody approves a
   request they submitted; with nobody in Accounts Receivable, an
@@ -116,18 +120,19 @@ records it here afterwards.
   and contract, and one line per tax rate filled from the request: what the
   request's lines ask for at that rate, less what its registered invoices
   already carry. Finance adjusts the lines to what was issued; an empty Tax is
-  worked out from the amount and the rate, and the invoice's Amount and Tax
-  are the lines' sums. A worked-out Tax is worked out again when the line's
+  worked out from the amount and the rate, and the invoice's Total (Tax Incl.) and
+  Total Tax are the lines' sums. A worked-out Tax is worked out again when the line's
   amount or rate changes; a Tax typed by hand is kept, and the save warns you
   to check it. A Tax typed in the same save wins.
 - **One invoice at most what is left.** An invoice registered against a
   request, or a line of it, may not take it above the request's **Not Yet
   Registered**; the message names that amount. Several invoices may be
   registered on one request.
-- **The status follows the registrations.** **Registered** adds up the
-  request's issued invoices; Partly Invoiced while part of the Amount is
+- **The status follows the registrations.** **Registered Invoice Amount**
+  adds up the request's issued invoices; Partly Invoiced while part of the
+  Total (Tax Incl.) is
   registered, Invoiced once all of it is, and back when a registered paper
-  invoice is voided. A red-reversed invoice stays in **Registered**, so its
+  invoice is voided. A red-reversed invoice stays in **Registered Invoice Amount**, so its
   request stays Invoiced: the order's Uninvoiced it restores is requested on
   a new request. A request closed by Invoicing Complete stays Invoiced.
   A registered invoice counts in the order's, the contract's and the

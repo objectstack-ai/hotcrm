@@ -1,7 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { ObjectSchema, Field } from '@objectstack/spec/data';
-import { P, expression } from '@objectstack/spec';
+import { F, P, expression } from '@objectstack/spec';
 import { INVOICE_MEDIUM_OPTIONS, INVOICE_TYPE_OPTIONS } from './_invoice-kinds';
 import {
   BILLING_DETAIL_OPTIONS, BILLING_REMINDER_OPTIONS, INVOICE_REQUEST_STATUS_OPTIONS, ORDER_CHECK_OPTIONS, QUOTA_CHECK_OPTIONS,
@@ -61,7 +61,9 @@ const PAPER_SPECIAL_SUBMITTED = P`has(record.status) && record.status == "in_app
  *   on a special invoice; and the address, phone, bank and account too on a
  *   paper special invoice (each field's `requiredWhen`).
  * - **Lines** — the child `crm_invoice_request_line`, at least one by the time
- *   it is submitted; **Amount** and **Tax** are the lines' sums.
+ *   it is submitted; **Total (Tax Incl.)** and **Total Tax** are the lines'
+ *   sums, and **Total Amount (Tax Excl.)** is the one less the other (the
+ *   names follow the invoice face, hotcrm#3145).
  * - **Statuses** — `_invoice-request-status.ts`; who moves it between them is
  *   `invoice_request_status_guard` (`invoice_request.hook.ts`).
  *
@@ -70,7 +72,7 @@ const PAPER_SPECIAL_SUBMITTED = P`has(record.status) && record.status == "in_app
  * - **Approval.** Submit sets In Approval, and `invoice_request_approval`
  *   (`../flows/invoice-request-approval.flow.ts`) runs the two levels
  *   (hotcrm#3144): the requester's direct manager, then Accounts Receivable.
- *   It stamps **Approver** (the person deciding now), and writes To Invoice,
+ *   It stamps **Current Approver** (the person deciding now), and writes To Invoice,
  *   Rejected, or Withdrawn when the requester recalls it. Nothing but the approval and
  *   an administrator writes those two (`invoice_request_status_guard`).
  * - **Quota (hotcrm#3055).** A request In Approval, To Invoice or Partly
@@ -84,8 +86,8 @@ const PAPER_SPECIAL_SUBMITTED = P`has(record.status) && record.status == "in_app
  *   and Cancelled release the hold; Invoicing Complete releases the rest.
  * - **Registering invoices.** Finance's Register Invoice creates a
  *   `crm_invoice` that names the request, with its lines per tax rate.
- *   **Registered** sums the request's issued invoices, **Not Yet Registered**
- *   is the Amount less that, and the status follows it: To Invoice with none,
+ *   **Registered Invoice Amount** sums the request's issued invoices, **Not
+ *   Yet Registered** is the Total (Tax Incl.) less that, and the status follows it: To Invoice with none,
  *   Partly Invoiced with some, Invoiced once it is all registered
  *   (`invoice_request_registration`). One invoice is at most the request's Not
  *   Yet Registered amount (`invoice_request_register`, `invoice.hook.ts`, and
@@ -122,16 +124,33 @@ export const InvoiceRequest = ObjectSchema.create({
   nameField: 'request_number',
   highlightFields: ['crm_account', 'total_amount', 'status', 'billing_reminder', 'quota_check', 'requested_by'],
 
+  // The groups follow the invoice face (hotcrm#3145): the request itself,
+  // the buyer as printed, the invoice's kind and totals, its lines, where the
+  // invoice is sent, then the approval.
   fieldGroups: [
-    { key: 'request',  label: 'Request',       icon: 'file-text' },
+    { key: 'request',   label: 'General',   icon: 'file-text' },
+    { key: 'buyer',     label: 'Buyer',     icon: 'id-card' },
+    { key: 'invoice',   label: 'Invoice',   icon: 'receipt' },
     // The lines are entered inline on the request's form and drawn on its
     // record page, as a quote's line items are.
-    { key: 'lines',    label: 'Lines',         icon: 'list', relatedList: 'crm_invoice_request_line' },
-    { key: 'billing',  label: 'Billing Details', icon: 'id-card' },
-    { key: 'review',   label: 'Approval',      icon: 'clipboard-check' },
+    { key: 'lines',     label: 'Lines',     icon: 'list', relatedList: 'crm_invoice_request_line' },
+    { key: 'recipient', label: 'Recipient', icon: 'send' },
+    { key: 'review',    label: 'Approval',  icon: 'clipboard-check' },
   ],
 
   fields: {
+    // The platform's owner (whoever created the request) is kept, and shown
+    // on no page (hotcrm#3145): Requested By says whose request it is, and
+    // with no group the owner stood alone in an Other section. Declared only
+    // for `hidden`; the column, its stamping and the access it drives are
+    // the platform's, unchanged.
+    owner_id: Field.lookup('sys_user', {
+      label: 'Owner',
+      system: true,
+      readonly: false,
+      hidden: true,
+    }),
+
     request_number: Field.autonumber({
       label: 'Request Number',
       group: 'request',
@@ -176,13 +195,157 @@ export const InvoiceRequest = ObjectSchema.create({
       relatedListColumns: ['request_number', 'crm_sales_order', 'total_amount', 'total_tax', 'status', 'requested_by'],
     }),
 
-    // The lines' sums. Amount is tax included, as every line's.
-    total_amount: Field.summary({
-      label: 'Amount',
+    notes: Field.textarea({
+      label: 'Request Notes',
       group: 'request',
+      readonlyWhen: REQUEST_LOCKED,
+      description: 'Anything finance should know when issuing the invoice.',
+    }),
+
+    // ── The billing details: the chosen Billing Info and its snapshot ──
+
+    // Only the account's enabled Billing Info is offered; the account's
+    // Default is filled on save when none is chosen, and choosing one copies
+    // its details below (here on the form, and on every save by
+    // `invoice_request_billing`). A disabled one, or another account's, is
+    // refused on save.
+    crm_billing_info: Field.lookup('crm_billing_info', {
+      label: 'Billing Info',
+      group: 'buyer',
+      readonlyWhen: REQUEST_LOCKED,
+      requiredWhen: P`has(record.status) && record.status == "in_approval"`,
+      lookupFilters: [
+        { field: 'crm_account', operator: 'eq', value: { $record: 'crm_account' } },
+        { field: 'disabled', operator: 'ne', value: true },
+      ],
+      lookupAutofill: [
+        { target: 'invoice_type', source: 'default_invoice_type', overwrite: true },
+        { target: 'invoice_medium', source: 'default_invoice_medium', overwrite: true },
+        { target: 'invoice_title', source: 'invoice_title', overwrite: true },
+        { target: 'tax_id', source: 'tax_id', overwrite: true },
+        { target: 'billing_address', source: 'billing_address', overwrite: true },
+        { target: 'billing_phone', source: 'billing_phone', overwrite: true },
+        { target: 'bank_name', source: 'bank_name', overwrite: true },
+        { target: 'bank_account', source: 'bank_account', overwrite: true },
+        { target: 'recipient_name', source: 'recipient_name', overwrite: true },
+        { target: 'recipient_mobile', source: 'recipient_mobile', overwrite: true },
+        { target: 'mailing_address', source: 'mailing_address', overwrite: true },
+        { target: 'receiving_email', source: 'receiving_email', overwrite: true },
+      ],
+      // The requests are read from the account, order and contract; the
+      // Billing Info page lists none.
+      relatedList: false,
+    }),
+
+    invoice_title: Field.text({
+      label: 'Buyer Name',
+      group: 'buyer',
+      maxLength: 200,
+      readonlyWhen: REQUEST_LOCKED,
+      requiredWhen: P`has(record.status) && record.status == "in_approval"`,
+    }),
+
+    tax_id: Field.text({
+      label: 'Buyer Taxpayer ID',
+      group: 'buyer',
+      maxLength: 32,
+      readonlyWhen: REQUEST_LOCKED,
+      requiredWhen: SPECIAL_SUBMITTED,
+    }),
+
+    billing_address: Field.text({
+      label: 'Buyer Address',
+      group: 'buyer',
+      maxLength: 255,
+      readonlyWhen: REQUEST_LOCKED,
+      requiredWhen: PAPER_SPECIAL_SUBMITTED,
+    }),
+
+    billing_phone: Field.phone({
+      label: 'Buyer Phone',
+      group: 'buyer',
+      readonlyWhen: REQUEST_LOCKED,
+      requiredWhen: PAPER_SPECIAL_SUBMITTED,
+    }),
+
+    bank_name: Field.text({
+      label: 'Buyer Bank',
+      group: 'buyer',
+      maxLength: 120,
+      readonlyWhen: REQUEST_LOCKED,
+      requiredWhen: PAPER_SPECIAL_SUBMITTED,
+    }),
+
+    bank_account: Field.text({
+      label: 'Buyer Bank Account',
+      group: 'buyer',
+      maxLength: 64,
+      readonlyWhen: REQUEST_LOCKED,
+      requiredWhen: PAPER_SPECIAL_SUBMITTED,
+    }),
+
+    // What Accounts Receivable should look at while approving (hotcrm#3144):
+    // a reminder, never a block. Written by `invoice_request_billing` and
+    // `billing_info_request_check`; shown only when there is something to say.
+    billing_reminder: Field.select({
+      label: 'Billing Details Reminder',
+      group: 'buyer',
+      multiple: true,
+      options: BILLING_REMINDER_OPTIONS,
+      readonly: true,
+      description: 'What to check in these details before approving: first use of this billing info, details that differ from the last approved request, the billing info changed after the submit, or a fully digital special invoice without the address, phone, bank or account.',
+      visibleWhen: P`has(record.billing_reminder) && !isBlank(record.billing_reminder)`,
+    }),
+
+    billing_differences: Field.select({
+      label: 'Changed Since the Last Invoice',
+      group: 'buyer',
+      multiple: true,
+      options: BILLING_DETAIL_OPTIONS,
+      readonly: true,
+      description: 'Which buyer details differ from the last request approved on this billing info.',
+      visibleWhen: P`has(record.billing_differences) && !isBlank(record.billing_differences)`,
+    }),
+
+    billing_missing: Field.select({
+      label: 'Missing Details',
+      group: 'buyer',
+      multiple: true,
+      options: BILLING_DETAIL_OPTIONS,
+      readonly: true,
+      description: 'The buyer details a fully digital special invoice was submitted without. It may be issued without them.',
+      visibleWhen: P`has(record.billing_missing) && !isBlank(record.billing_missing)`,
+    }),
+
+    // Billing Check and Snapshot Taken (hotcrm#3054) were retired by
+    // hotcrm#3144: finance confirms the details by approving, and the
+    // reminder above says what to look at. Their declarations are gone; the
+    // columns stay in the database with what they held (an orphaned column
+    // is never dropped without an administrator's confirmation).
+
+    invoice_type: Field.select({
+      label: 'Invoice Type',
+      group: 'invoice',
+      options: INVOICE_TYPE_OPTIONS,
+      readonlyWhen: REQUEST_LOCKED,
+      requiredWhen: P`has(record.status) && record.status == "in_approval"`,
+    }),
+
+    invoice_medium: Field.select({
+      label: 'Invoice Medium',
+      group: 'invoice',
+      options: INVOICE_MEDIUM_OPTIONS,
+      readonlyWhen: REQUEST_LOCKED,
+      requiredWhen: P`has(record.status) && record.status == "in_approval"`,
+    }),
+
+    // The lines' sums. Total (Tax Incl.) is tax included, as every line's.
+    total_amount: Field.summary({
+      label: 'Total (Tax Incl.)',
+      group: 'invoice',
       scale: 2,
       readonly: true,
-      description: 'The lines\' amounts, tax included, summed.',
+      description: 'The lines\' totals, tax included, summed.',
       currencyConfig: { currencyMode: 'dynamic' },
       summaryOperations: {
         object: 'crm_invoice_request_line',
@@ -192,9 +355,22 @@ export const InvoiceRequest = ObjectSchema.create({
       },
     }),
 
+    // Total (Tax Incl.) less Total Tax (hotcrm#3145), the 金额合计 the
+    // invoice face prints. A formula over the two sums, never stored: a
+    // request saved before it shows it too, and it always equals the lines'
+    // Amount (Tax Excl.) summed, since both totals are the lines' sums.
+    total_amount_excl_tax: Field.formula({
+      label: 'Total Amount (Tax Excl.)',
+      group: 'invoice',
+      returnType: 'currency',
+      scale: 2,
+      description: 'Total (Tax Incl.) less Total Tax: the lines\' amounts before tax, summed.',
+      expression: F`double(round(((has(record.total_amount) && record.total_amount != null ? double(record.total_amount) : 0.0) - (has(record.total_tax) && record.total_tax != null ? double(record.total_tax) : 0.0)) * 100.0)) / 100.0`,
+    }),
+
     total_tax: Field.summary({
-      label: 'Tax',
-      group: 'request',
+      label: 'Total Tax',
+      group: 'invoice',
       scale: 2,
       readonly: true,
       description: 'The lines\' tax, each rounded to the cent, summed.',
@@ -214,8 +390,8 @@ export const InvoiceRequest = ObjectSchema.create({
     // and the restored Uninvoiced is requested again by a new request
     // (#3050: 「整张红冲 + 重新申请」), so this one holds nothing again.
     registered_amount: Field.summary({
-      label: 'Registered',
-      group: 'request',
+      label: 'Registered Invoice Amount',
+      group: 'invoice',
       scale: 2,
       readonly: true,
       description: 'The invoices registered against this request, summed: issued ones, and red-reversed ones, which are requested again by a new request. A cancelled invoice is not counted.',
@@ -237,18 +413,46 @@ export const InvoiceRequest = ObjectSchema.create({
     // order's and the contract's Requested can sum it.
     unregistered_amount: Field.currency({
       label: 'Not Yet Registered',
-      group: 'request',
+      group: 'invoice',
       readonly: true,
-      description: 'The part of the Amount not yet registered as invoices. While the request is In Approval, To Invoice or Partly Invoiced it counts in the order\'s and the contract\'s Requested.',
+      description: 'The part of the Total (Tax Incl.) not yet registered as invoices. While the request is In Approval, To Invoice or Partly Invoiced it counts in the order\'s and the contract\'s Requested.',
       expression: expression('max(0.0, (has(record.total_amount) && record.total_amount != null ? double(record.total_amount) : 0.0) - (has(record.registered_amount) && record.registered_amount != null ? double(record.registered_amount) : 0.0))'),
       visibleWhen: P`has(record.status) && (record.status == "to_invoice" || record.status == "partly_invoiced")`,
     }),
 
-    notes: Field.textarea({
-      label: 'Notes',
-      group: 'request',
+    // What finance prints in the invoice's remark box (hotcrm#3145); the
+    // Request Notes are for finance only.
+    invoice_remarks: Field.textarea({
+      label: 'Invoice Remarks',
+      group: 'invoice',
       readonlyWhen: REQUEST_LOCKED,
-      description: 'Anything finance should know when issuing the invoice.',
+      description: 'Printed in the remark box of the invoice.',
+    }),
+
+    recipient_name: Field.text({
+      label: 'Recipient',
+      group: 'recipient',
+      maxLength: 120,
+      readonlyWhen: REQUEST_LOCKED,
+    }),
+
+    // Carried from the Billing Info with the other details (hotcrm#3145).
+    recipient_mobile: Field.phone({
+      label: 'Recipient Mobile',
+      group: 'recipient',
+      readonlyWhen: REQUEST_LOCKED,
+    }),
+
+    receiving_email: Field.email({
+      label: 'Recipient Email',
+      group: 'recipient',
+      readonlyWhen: REQUEST_LOCKED,
+    }),
+
+    mailing_address: Field.textarea({
+      label: 'Mailing Address',
+      group: 'recipient',
+      readonlyWhen: REQUEST_LOCKED,
     }),
 
     // Offered on no New or Edit form (hotcrm#3142): a request is born Draft,
@@ -284,7 +488,7 @@ export const InvoiceRequest = ObjectSchema.create({
     // request; empty while Accounts Receivable decides, a position rather
     // than a person. Awaiting My Approval lists on it.
     approver: Field.lookup('sys_user', {
-      label: 'Approver',
+      label: 'Current Approver',
       group: 'review',
       readonly: true,
       description: 'Who decides this request now: the requester\'s manager. Empty while Accounts Receivable decides.',
@@ -322,7 +526,7 @@ export const InvoiceRequest = ObjectSchema.create({
       group: 'review',
       options: QUOTA_CHECK_OPTIONS,
       readonly: true,
-      description: 'Over Available when the Amount is now above Available to Request: another request, a lowered order or an invoice registered directly took part of it. Finance decides whether to reject.',
+      description: 'Over Available when the Total (Tax Incl.) is now above Available to Request: another request, a lowered order or an invoice registered directly took part of it. Finance decides whether to reject.',
       visibleWhen: P`has(record.status) && record.status == "in_approval"`,
     }),
 
@@ -362,161 +566,6 @@ export const InvoiceRequest = ObjectSchema.create({
       group: 'review',
       readonly: true,
       visibleWhen: P`has(record.invoicing_completed_at) && record.invoicing_completed_at != null`,
-    }),
-
-    // ── The billing details: the chosen Billing Info and its snapshot ──
-
-    // Only the account's enabled Billing Info is offered; the account's
-    // Default is filled on save when none is chosen, and choosing one copies
-    // its details below (here on the form, and on every save by
-    // `invoice_request_billing`). A disabled one, or another account's, is
-    // refused on save.
-    crm_billing_info: Field.lookup('crm_billing_info', {
-      label: 'Billing Info',
-      group: 'billing',
-      readonlyWhen: REQUEST_LOCKED,
-      requiredWhen: P`has(record.status) && record.status == "in_approval"`,
-      lookupFilters: [
-        { field: 'crm_account', operator: 'eq', value: { $record: 'crm_account' } },
-        { field: 'disabled', operator: 'ne', value: true },
-      ],
-      lookupAutofill: [
-        { target: 'invoice_type', source: 'default_invoice_type', overwrite: true },
-        { target: 'invoice_medium', source: 'default_invoice_medium', overwrite: true },
-        { target: 'invoice_title', source: 'invoice_title', overwrite: true },
-        { target: 'tax_id', source: 'tax_id', overwrite: true },
-        { target: 'billing_address', source: 'billing_address', overwrite: true },
-        { target: 'billing_phone', source: 'billing_phone', overwrite: true },
-        { target: 'bank_name', source: 'bank_name', overwrite: true },
-        { target: 'bank_account', source: 'bank_account', overwrite: true },
-        { target: 'recipient_name', source: 'recipient_name', overwrite: true },
-        { target: 'mailing_address', source: 'mailing_address', overwrite: true },
-        { target: 'receiving_email', source: 'receiving_email', overwrite: true },
-      ],
-      // The requests are read from the account, order and contract; the
-      // Billing Info page lists none.
-      relatedList: false,
-    }),
-
-    // What Accounts Receivable should look at while approving (hotcrm#3144):
-    // a reminder, never a block. Written by `invoice_request_billing` and
-    // `billing_info_request_check`; shown only when there is something to say.
-    billing_reminder: Field.select({
-      label: 'Billing Details Reminder',
-      group: 'billing',
-      multiple: true,
-      options: BILLING_REMINDER_OPTIONS,
-      readonly: true,
-      description: 'What to check in these details before approving: first use of this billing info, details that differ from the last approved request, the billing info changed after the submit, or a fully digital special invoice without the address, phone, bank or account.',
-      visibleWhen: P`has(record.billing_reminder) && !isBlank(record.billing_reminder)`,
-    }),
-
-    billing_differences: Field.select({
-      label: 'Changed Since the Last Invoice',
-      group: 'billing',
-      multiple: true,
-      options: BILLING_DETAIL_OPTIONS,
-      readonly: true,
-      description: 'Which buyer details differ from the last request approved on this billing info.',
-      visibleWhen: P`has(record.billing_differences) && !isBlank(record.billing_differences)`,
-    }),
-
-    billing_missing: Field.select({
-      label: 'Missing Details',
-      group: 'billing',
-      multiple: true,
-      options: BILLING_DETAIL_OPTIONS,
-      readonly: true,
-      description: 'The buyer details a fully digital special invoice was submitted without. It may be issued without them.',
-      visibleWhen: P`has(record.billing_missing) && !isBlank(record.billing_missing)`,
-    }),
-
-    // Billing Check and Snapshot Taken (hotcrm#3054) were retired by
-    // hotcrm#3144: finance confirms the details by approving, and the
-    // reminder above says what to look at. Their declarations are gone; the
-    // columns stay in the database with what they held (an orphaned column
-    // is never dropped without an administrator's confirmation).
-
-    invoice_type: Field.select({
-      label: 'Invoice Type',
-      group: 'billing',
-      options: INVOICE_TYPE_OPTIONS,
-      readonlyWhen: REQUEST_LOCKED,
-      requiredWhen: P`has(record.status) && record.status == "in_approval"`,
-    }),
-
-    invoice_medium: Field.select({
-      label: 'Invoice Medium',
-      group: 'billing',
-      options: INVOICE_MEDIUM_OPTIONS,
-      readonlyWhen: REQUEST_LOCKED,
-      requiredWhen: P`has(record.status) && record.status == "in_approval"`,
-    }),
-
-    invoice_title: Field.text({
-      label: 'Invoice Title',
-      group: 'billing',
-      maxLength: 200,
-      readonlyWhen: REQUEST_LOCKED,
-      requiredWhen: P`has(record.status) && record.status == "in_approval"`,
-    }),
-
-    tax_id: Field.text({
-      label: 'Taxpayer ID',
-      group: 'billing',
-      maxLength: 32,
-      readonlyWhen: REQUEST_LOCKED,
-      requiredWhen: SPECIAL_SUBMITTED,
-    }),
-
-    billing_address: Field.text({
-      label: 'Billing Address',
-      group: 'billing',
-      maxLength: 255,
-      readonlyWhen: REQUEST_LOCKED,
-      requiredWhen: PAPER_SPECIAL_SUBMITTED,
-    }),
-
-    billing_phone: Field.phone({
-      label: 'Billing Phone',
-      group: 'billing',
-      readonlyWhen: REQUEST_LOCKED,
-      requiredWhen: PAPER_SPECIAL_SUBMITTED,
-    }),
-
-    bank_name: Field.text({
-      label: 'Bank',
-      group: 'billing',
-      maxLength: 120,
-      readonlyWhen: REQUEST_LOCKED,
-      requiredWhen: PAPER_SPECIAL_SUBMITTED,
-    }),
-
-    bank_account: Field.text({
-      label: 'Bank Account',
-      group: 'billing',
-      maxLength: 64,
-      readonlyWhen: REQUEST_LOCKED,
-      requiredWhen: PAPER_SPECIAL_SUBMITTED,
-    }),
-
-    recipient_name: Field.text({
-      label: 'Recipient',
-      group: 'billing',
-      maxLength: 120,
-      readonlyWhen: REQUEST_LOCKED,
-    }),
-
-    mailing_address: Field.textarea({
-      label: 'Mailing Address',
-      group: 'billing',
-      readonlyWhen: REQUEST_LOCKED,
-    }),
-
-    receiving_email: Field.email({
-      label: 'Receiving Email',
-      group: 'billing',
-      readonlyWhen: REQUEST_LOCKED,
     }),
   },
 

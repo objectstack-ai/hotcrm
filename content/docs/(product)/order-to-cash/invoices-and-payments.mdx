@@ -21,20 +21,23 @@ The **Accounts Receivable** position enters and imports them on every account. I
 | **Contract** | The contract it was issued against, if any |
 | **Issue Date** | The day it was issued |
 | **Due Date** | The day payment is due (see below) |
-| **Amount** | As issued, tax included |
+| **Total (Tax Incl.)** | As issued, tax included |
+| **Total Tax**, **Total Amount (Tax Excl.)** | The tax on the invoice's lines, and the total less it. An invoice with no lines (typed or imported with its total alone) shows neither |
 | **Invoice Type** | **VAT Special Invoice** or **VAT Ordinary Invoice**. Required on a new invoice |
 | **Invoice Medium** | **Fully Digital E-invoice** or **Paper**. Required on a new invoice; an older invoice with none counts as paper |
-| **Invoice Kind** | The official name of the two together, filled in on save: **E-invoice (VAT Special Invoice)**, **E-invoice (Ordinary Invoice)**, **VAT Special Invoice (Paper)** or **VAT Ordinary Invoice (Paper)** |
+| **Invoice Name** | The official name of the two together, filled in on save: **E-invoice (VAT Special Invoice)**, **E-invoice (Ordinary Invoice)**, **VAT Special Invoice (Paper)** or **VAT Ordinary Invoice (Paper)** |
 | **Status** | **Issued**, **Cancelled**, **Red Reversal In Progress** or **Red Reversed** (see [Red reversal](#red-reversal)) |
 | **Void Reason**, **Void Date**, **All Copies Recovered** | Shown on a cancelled invoice: why and when a paper invoice was voided, and that every copy is back |
 | **Late Registration Reason**, **Voided for Tax in the Issue Month** | Shown on a cancelled invoice: filled only when the Finance Controller registered the void in the month after the issue month |
 | **Invoice File** | The invoice document, if you attach one |
 
+An invoice's lines, one per tax rate, carry the **Tax Rate / Levy Rate**, the **Amount (Tax Excl.)**, the **Tax** and the **Total (Tax Incl.)**, as the invoice face prints them. The amounts before tax are worked out whenever the invoice is shown, so invoices registered before they were added show them too.
+
 **The due date.** Leave **Due Date** empty and it is set when you save: the **Issue Date** plus the contract's **Payment Terms**, or the order's when there is no contract or it has none (Net 15, 30, 60 or 90 days; Due on Receipt is the issue date itself). Enter a date and it is kept as entered. An invoice with neither an order nor a contract has no payment terms to read, so type its due date.
 
 **Cancelled invoices.** An invoice cancelled or fully credited at the source is set to **Cancelled** here. It then leaves every figure: the order's, the contract's and the account's **Invoiced** stop counting it, and their **Uninvoiced** rises by its amount.
 
-**Void.** On an **Issued** paper invoice, Accounts Receivable and the Finance Controller find **Void** under the record page's **More**. Its dialog takes the **Void Reason**, the **Void Date** and **All Copies Recovered**, and, in the month after the issue month, the **Late Registration Reason** and **Voided for Tax in the Issue Month**. There is no approval: once saved, the invoice is **Cancelled**. An e-invoice, and an invoice in red reversal or red-reversed, offers no **Void**.
+**Void.** On an **Issued** paper invoice, Accounts Receivable and the Finance Controller find **Void** in the invoice's **⋯** menu. Its dialog takes the **Void Reason**, the **Void Date** and **All Copies Recovered**, and, in the month after the issue month, the **Late Registration Reason** and **Voided for Tax in the Issue Month**. There is no approval: once saved, the invoice is **Cancelled**. An e-invoice, and an invoice in red reversal or red-reversed, offers no **Void**.
 
 **Which invoices can be voided.** The rules follow the tax authority's, and apply to a typed edit and an imported row alike:
 
@@ -73,11 +76,11 @@ An account's **Billing Info** tab keeps the details its invoices are issued with
 
 | Field | What it holds |
 | --- | --- |
-| **Invoice Title** | The buyer's name exactly as it is printed on the invoice |
-| **Taxpayer ID** | The buyer's unified social credit code or taxpayer identification number |
-| **Billing Address**, **Billing Phone**, **Bank**, **Bank Account** | As printed on a VAT special invoice |
+| **Buyer Name** | The buyer's name exactly as it is printed on the invoice |
+| **Buyer Taxpayer ID** | The buyer's unified social credit code or taxpayer identification number |
+| **Buyer Address**, **Buyer Phone**, **Buyer Bank**, **Buyer Bank Account** | As printed on a VAT special invoice |
 | **Default Invoice Type**, **Default Invoice Medium** | What an invoice to these details is usually issued as |
-| **Recipient**, **Mailing Address**, **Receiving Email** | Where a paper invoice is posted and an e-invoice is sent |
+| **Recipient**, **Recipient Mobile**, **Recipient Email**, **Mailing Address** | Who receives the invoice: where a paper invoice is posted and an e-invoice is sent |
 | **Default** | The account's default billing info |
 | **Disabled** | Kept for the record, and not offered when an invoice is requested |
 
@@ -100,7 +103,7 @@ Both may go below zero. A payment or an invoice above what is owed is accepted, 
 
 **A framework agreement's value never goes below its figures either.** A change order on an activated framework agreement (made with **Change**, refused when it is made and again when it applies), or an edit of a draft one, that would set its **Contract Value** below its **Received**, or below its **Invoiced** plus its **Requested**, is refused, naming the amounts: with 9,000 invoiced and nothing requested, a new value of 8,000 is refused and 9,000 is accepted. An edit that leaves the value alone always saves. An order contract follows its order, which the check above covers; an **Other** contract is not checked.
 
-Order amounts are tax-inclusive: an order's **Total Price** is its Subtotal less the discount, plus **Tax** and **Shipping & Handling**, and an invoice's **Amount** is as issued, tax included, so the two are compared like for like.
+Order amounts are tax-inclusive: an order's **Total Price** is its Subtotal less the discount, plus **Tax** and **Shipping & Handling**, and an invoice's **Total (Tax Incl.)** is as issued, tax included, so the two are compared like for like.
 
 **What is overdue** is a plan step past its **Planned Date** with an amount still open: **Follow-up → Overdue Payment Plans** in the **Order to Cash** app. See [The Collection Plan](./collection-plan).
 
@@ -142,7 +145,7 @@ Finance can load invoices and payments from a spreadsheet, an accounting package
 | Invoice Request | ✓ the request number, such as IR-00001; optional. The row is registered against it, under the [same rules](/docs/order-to-cash/invoice-requests#registering-invoices) | — |
 | Invoice Number | ✓ | — |
 | Billing Milestone | — | ✓ the step's name |
-| Issue Date, Due Date, Amount, Status | ✓ | — |
+| Issue Date, Due Date, Total (Tax Incl.), Status | ✓ the total tax included; a file made before, whose column is named Amount, imports the same | — |
 | Invoice Type, Invoice Medium | ✓ the English names, or the Chinese ones such as 增值税专用发票 and 数电发票; required on a row that adds an invoice | — |
 | Red Invoice Number, Red Reversal Date, Red Confirmation Form Number, Form Initiated By, Form Initiated At, Confirmation Status | ✓ for an invoice red-reversed before it reached the CRM, with **Status** `Red Reversed` or `已红冲`; **Form Initiated By** reads `Seller` or `Buyer`, **Confirmation Status** `Not Needed` or `Confirmed` (or 我方/对方, 无需确认/已确认) | — |
 | Void Reason, Void Date, All Copies Recovered | ✓ for a **Cancelled** paper invoice; **All Copies Recovered** reads `true` | — |
