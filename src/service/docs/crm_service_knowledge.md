@@ -22,7 +22,8 @@ A new article has no language until its author chooses one. A draft may leave
 a published article from its share link. The rule is the same in the form, on an
 import and through an integration: a row imported as **Published** with no
 language is refused, and the other rows are not affected. An article that was
-already published without a language keeps working and can still be edited.
+already published without a language keeps working and can still be edited; if
+it is archived, publishing it again needs a language.
 
 ## Which article resolved a case
 
