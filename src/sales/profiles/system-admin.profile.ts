@@ -25,7 +25,7 @@ export const SystemAdminProfile = {
   name: 'system_admin',
   label: 'System Administrator',
   description:
-    'The operator of a single-organization install: full control of every business record, plus user, security model and setup administration.',
+    'Full control of every business record and export of five lists, but not Setup, which also needs the person to be an Admin of the organization.',
   objects: {
     // `allowTransfer` on every object — canonical note in `src/sales/profiles/index.ts`.
     // The admin is the persona that reassigns ownership when someone leaves.

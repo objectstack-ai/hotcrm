@@ -55,6 +55,14 @@ import { INVOICE_KIND_OPTIONS, INVOICE_MEDIUM_OPTIONS, INVOICE_TYPE_OPTIONS } fr
  * e-invoice is never voided, only red-reversed (announcement 2024 No. 11); a
  * paper invoice is voided only in its issue month, with a reason, a void date
  * and all copies recovered (国税发〔2006〕156号). See the validations below.
+ *
+ * Voiding it (hotcrm#3141, maintainer 2026-12-25): finance's Void button
+ * (`void_invoice`), no approval; the void date never before the issue date
+ * nor after today; the void registered in the issue month, or by the Finance
+ * Controller in the month after with a late registration reason and the tax
+ * confirmation; a voided invoice set back only by an administrator
+ * (`invoice_void_guard`, `invoice.hook.ts`). Nobody in finance deletes an
+ * invoice (the `ar_accountant` permission set).
  */
 export const Invoice = ObjectSchema.create({
   name: 'crm_invoice',
@@ -76,7 +84,10 @@ export const Invoice = ObjectSchema.create({
   nameField: 'invoice_number',
   // One header button per status (hotcrm#3059): Request Red Reversal on an
   // Issued invoice, Register Red Reversal (finance) once it is In Progress.
-  actionLayout: { record: { pinned: ['request_red_reversal', 'register_red_reversal'] } },
+  // Void (finance, hotcrm#3141) is offered on an Issued paper invoice too, so
+  // it sits under More rather than as a second button on the same status
+  // (`test/record-primary-action.test.ts`: one button at a time).
+  actionLayout: { record: { pinned: ['request_red_reversal', 'register_red_reversal'], more: ['void_invoice'] } },
   // The amount sits in the strip: with Paid, Open and Overpaid hidden
   // (hotcrm#2806) an Amounts section would hold nothing else.
   highlightFields: ['amount', 'tax_amount', 'invoice_kind', 'issue_date', 'due_date', 'status'],
@@ -412,6 +423,26 @@ export const Invoice = ObjectSchema.create({
       description: 'Every copy of the paper invoice is back from the customer.',
     }),
 
+    // Registering a void in the month after the issue month (hotcrm#3141,
+    // maintainer 2026-12-25): only the Finance Controller, with the reason it
+    // is registered late and the confirmation that the invoice was already
+    // voided for tax in its issue month (`invoice_void_guard`,
+    // `invoice.hook.ts`). Empty on a void registered in the issue month.
+    void_late_reason: Field.textarea({
+      label: 'Late Registration Reason',
+      group: 'void',
+      visibleWhen: P`has(record.status) && record.status == "cancelled"`,
+      description: 'Only for a void registered in the month after the issue month, by the Finance Controller: why it is registered late.',
+    }),
+
+    void_tax_confirmed: Field.boolean({
+      label: 'Voided for Tax in the Issue Month',
+      group: 'void',
+      defaultValue: false,
+      visibleWhen: P`has(record.status) && record.status == "cancelled"`,
+      description: 'Only for a void registered in the month after the issue month: the invoice was already voided in the tax system in its issue month.',
+    }),
+
     invoice_file: Field.file({
       label: 'Invoice File',
       group: 'basic',
@@ -571,6 +602,23 @@ export const Invoice = ObjectSchema.create({
         && (previous == null || !has(previous.status) || previous.status != "cancelled")
         && has(record.void_date) && record.void_date != null && !isBlank(record.void_date) && has(record.issue_date) && record.issue_date != null && !isBlank(record.issue_date)
         && isoDate(date(record.void_date)).substring(0, 7) != isoDate(date(record.issue_date)).substring(0, 7)`,
+    },
+    {
+      // The Void Date is a real day of the void (hotcrm#3141, maintainer
+      // 2026-12-25): never before the invoice was issued and never after
+      // today. The same transition gate as the month rule. Without it a
+      // back-dated void date reads as "voided in the issue month"; when the
+      // void is REGISTERED is `invoice_void_guard`'s (`invoice.hook.ts`).
+      name: 'invoice_paper_void_date_window',
+      type: 'cross_field',
+      severity: 'error',
+      fields: ['void_date', 'issue_date'],
+      message: 'The Void Date ({{ record.void_date | date:iso }}) must be on or after the Issue Date ({{ record.issue_date | date:iso }}) and no later than today.',
+      condition: P`has(record.status) && record.status == "cancelled"
+        && (!has(record.invoice_medium) || isBlank(record.invoice_medium) || record.invoice_medium == "paper")
+        && (previous == null || !has(previous.status) || previous.status != "cancelled")
+        && has(record.void_date) && record.void_date != null && !isBlank(record.void_date) && has(record.issue_date) && record.issue_date != null && !isBlank(record.issue_date)
+        && (record.void_date < record.issue_date || record.void_date > today())`,
     },
     {
       // Voiding a paper invoice needs every copy back (hotcrm#3052). The same

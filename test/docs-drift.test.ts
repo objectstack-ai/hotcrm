@@ -250,7 +250,7 @@ const RULES: Rule[] = [
     // hotcrm#3090: the order's director tier, the same constant as the
     // contract's, read off the order as submitted (exclusive).
     label: 'order director approval threshold',
-    extract: () => capCel('sales_order_approval', /orderRecord\.total_price > (\d+)/),
+    extract: () => capCel('sales_order_approval', /orderRecord\.approval_amount > (\d+)/),
     display: money,
     docs: withZh(ADMIN_KNOBS),
     pointsToFlow: withZh(SALES_ORDERS),

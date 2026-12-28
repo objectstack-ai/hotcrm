@@ -343,6 +343,113 @@ const invoiceRedReversalGuard: Hook = {
 };
 
 /**
+ * Voiding a paper invoice (hotcrm#3141, the rules the maintainer agreed on
+ * 2026-12-25), on every door a person writes through: the Void button
+ * (`void_invoice`, which runs `invoice_void` as the person), a typed edit and
+ * an imported row.
+ *
+ *   - **When it is registered.** A void is registered in the invoice's issue
+ *     month. The one exception is the month after: the **Finance Controller**
+ *     may register it then, giving the **Late Registration Reason** and
+ *     ticking **Voided for Tax in the Issue Month**. Accounts Receivable is
+ *     refused then, and everyone is refused later still: after that the
+ *     invoice is only red-reversed. The **Void Date** itself stays in the
+ *     issue month, between the issue date and today — the object's
+ *     validations (`invoice_paper_void_in_issue_month`,
+ *     `invoice_paper_void_date_window`), which hold for every write.
+ *   - **A voided invoice stays voided.** Nobody but an administrator moves a
+ *     Cancelled invoice to another status.
+ *
+ * "This month" is the server's day, as every other date this app stamps
+ * (`new Date().toISOString()`). An e-invoice is never voided
+ * (`invoice_e_invoice_not_voided`), so only paper is judged here, and an
+ * invoice with no medium counts as paper. A save that keeps an invoice
+ * Cancelled is not a new void and is not judged. A system write (a seed, a
+ * script) is not judged; an administrator (`platform_admin`, `org_owner`,
+ * `org_admin`) is not either, to repair an invoice.
+ */
+const invoiceVoidGuard: Hook = {
+  name: 'invoice_void_guard',
+  object: 'crm_invoice',
+  events: ['beforeInsert', 'beforeUpdate'],
+  priority: 41,
+  description: 'Register a paper invoice\'s void in its issue month (the Finance Controller also the month after, with a reason and the tax confirmation), and keep a voided invoice voided.',
+  refusals: {
+    FORBIDDEN: {
+      message: 'This invoice is voided. Only an administrator can change its status.',
+      status: 403,
+      reasons: {
+        controller_only: { message: 'In the month after the issue month, only the Finance Controller registers a void.' },
+      },
+    },
+    VALIDATION_FAILED: {
+      message: 'A paper invoice\'s void is registered in its issue month, or by the Finance Controller in the month after. This one can no longer be voided: request a red-letter reversal instead.',
+      status: 400,
+      reasons: {
+        late_details: { message: 'To register a void in the month after the issue month, enter the Late Registration Reason and tick Voided for Tax in the Issue Month.' },
+      },
+    },
+  },
+  handler: async (ctx: HookContext) => {
+    // The refusal envelope (#1075). Mirrored from `src/sales/objects/_refusal.ts` because a
+    // lowered body has no module scope and `extractHookBody` THROWS on an
+    // import; `test/refusal-envelope.test.ts` pins every copy against it.
+    function refuse(
+      message: string,
+      code: string,
+      status: number,
+      userMessage: string = message,
+    ): Error {
+      const err = new Error(message) as Error & {
+        code: string;
+        status: number;
+        userMessage: string;
+      };
+      err.code = code;
+      err.status = status;
+      err.userMessage = userMessage;
+      return err;
+    }
+    const { input } = ctx;
+    if (!input || !('status' in input)) return;
+    const userId = ctx.user?.id ? String(ctx.user.id) : '';
+    if (userId === '' || ctx.session?.isSystem) return;
+    const positions = (ctx.session?.positions ?? []) as string[];
+    const ADMIN_IDENTITIES = ['platform_admin', 'org_owner', 'org_admin'];
+    if (positions.some((p) => ADMIN_IDENTITIES.includes(p))) return;
+    const previous = (ctx.previous ?? {}) as Record<string, unknown>;
+    const next = String(input.status ?? '');
+    const prior = ctx.event === 'beforeInsert' ? '' : String(previous.status ?? 'issued');
+    if (next === prior) return;
+    if (prior === 'cancelled') {
+      throw refuse('This invoice is voided. Only an administrator can change its status.', 'FORBIDDEN', 403);
+    }
+    if (next !== 'cancelled') return;
+    const read = (key: string): unknown => (key in input ? input[key] : previous[key]);
+    const medium = String(read('invoice_medium') ?? '');
+    if (medium !== '' && medium !== 'paper') return;
+    const issued = String(read('issue_date') ?? '').slice(0, 7);
+    if (!/^\d{4}-\d{2}$/.test(issued)) return;
+    const thisMonth = new Date().toISOString().slice(0, 7);
+    if (thisMonth <= issued) return;
+    const year = Number(issued.slice(0, 4));
+    const month = Number(issued.slice(5, 7));
+    const following = month === 12 ? `${year + 1}-01` : `${year}-${String(month + 1).padStart(2, '0')}`;
+    if (thisMonth !== following) {
+      throw refuse('A paper invoice\'s void is registered in its issue month, or by the Finance Controller in the month after. This one can no longer be voided: request a red-letter reversal instead.', 'VALIDATION_FAILED', 400);
+    }
+    if (!positions.includes('crm_finance_controller')) {
+      throw Object.assign(refuse('In the month after the issue month, only the Finance Controller registers a void.', 'FORBIDDEN', 403), { reason: 'controller_only' });
+    }
+    const lateReason = String(read('void_late_reason') ?? '').trim();
+    const taxConfirmed = read('void_tax_confirmed');
+    if (lateReason === '' || !(taxConfirmed === true || taxConfirmed === 1)) {
+      throw Object.assign(refuse('To register a void in the month after the issue month, enter the Late Registration Reason and tick Voided for Tax in the Issue Month.', 'VALIDATION_FAILED', 400), { reason: 'late_details' });
+    }
+  },
+};
+
+/**
  * Invoice Kind — the official combined name of the type and the medium
  * (hotcrm#3052, SAT announcement 2024 No. 11), e.g. 「电子发票（增值税专用发票）」
  * or 「增值税专用发票（纸质）」, written on every save that sets either. An
@@ -568,4 +675,4 @@ const invoiceRequestRegister: Hook = {
   },
 };
 
-export default [invoiceRedReversalGuard, invoiceRequestRegister, invoiceRowStamp, invoicePlanStepGuard, invoiceNumberUnique, invoiceFigures, invoiceKind, invoiceQuotaRefresh];
+export default [invoiceRedReversalGuard, invoiceVoidGuard, invoiceRequestRegister, invoiceRowStamp, invoicePlanStepGuard, invoiceNumberUnique, invoiceFigures, invoiceKind, invoiceQuotaRefresh];

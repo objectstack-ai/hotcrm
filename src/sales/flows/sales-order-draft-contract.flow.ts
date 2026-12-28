@@ -219,7 +219,7 @@ export const SalesOrderDraftContractFlow: Flow = {
       id: 'choose_form', type: 'screen', label: 'Choose the Contract Form',
       config: {
         title: 'Draft Contract',
-        description: "Draft a contract from order {{ orderRecord.order_number }}. Order Contract: covers this order only, and its value is the order total. Framework Agreement: later orders of the same account can also go under it once it is activated; its value starts at this order's total and is the cap, which can be changed.",
+        description: "Draft a contract from order {{ orderRecord.order_number }}. Order Contract: covers this order only, and its value is the order total. Framework Agreement: later orders of the same account can also go under it once it is activated, and this order is approved with it. The agreement total defaults to this order's amount; enter the total agreed for the whole framework agreement.",
         fields: [
           { name: 'contractForm', label: 'Contract Form', type: 'select', required: true, defaultValue: 'order', options: FORM_OPTIONS },
         ],
@@ -257,7 +257,7 @@ export const SalesOrderDraftContractFlow: Flow = {
       id: 'result_framework', type: 'screen', label: 'Framework Agreement Created',
       config: {
         title: 'Framework Agreement Created',
-        description: "A draft framework agreement was created from order {{ orderRecord.order_number }}, and this order is placed under it. It is saved: closing this window does not undo it. Its value starts at this order's total: set it to the agreed cap. Complete it and submit it for approval; once it is activated, later orders of the same account can be linked to this contract.",
+        description: "A draft framework agreement was created from order {{ orderRecord.order_number }}, and this order is placed under it. It is saved: closing this window does not undo it. The agreement total defaults to this order's amount; enter the total agreed for the whole framework agreement. Complete it and submit it for approval: this order is approved with it and can then be confirmed; once it is activated, later orders of the same account can be linked to this contract.",
         fields: [
           { name: 'contractLink', label: 'Open Contract', type: 'record_link', reference: 'crm_contract', defaultValue: cel`drafted.contractId` },
         ],

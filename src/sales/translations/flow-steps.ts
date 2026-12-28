@@ -133,6 +133,7 @@ export const CrmFlowStepTranslations: TranslationBundle = {
           check_submitter: { label: '由销售经理提交？' },
           get_level1_decision: { label: '第一级由谁批准' },
           get_level1_director_seat: { label: '该审批人是销售总监吗？' },
+          get_source_order: { label: '读取来源订单' },
           check_director: { label: '需要销售总监审批？' },
           mark_pending_signature: { label: '标记为待签署' },
           notify_signature_due: { label: '通知提交人上传签署副本' },
@@ -241,6 +242,8 @@ export const CrmFlowStepTranslations: TranslationBundle = {
         label: '开票交接：赢单',
         nodes: {
           start: { label: '开始（商机已更新）' },
+          check_handoff_address: { label: '已填写计费系统地址？' },
+          send_closed_won_handoff: { label: '发送开票交接' },
           end: { label: '结束' },
         },
       },
@@ -264,6 +267,8 @@ export const CrmFlowStepTranslations: TranslationBundle = {
         label: '开票交接：合同已生效',
         nodes: {
           start: { label: '开始（合同已更新）' },
+          check_handoff_address: { label: '已填写计费系统地址？' },
+          send_contract_activated_handoff: { label: '发送开票交接' },
           end: { label: '结束' },
         },
       },
@@ -456,6 +461,7 @@ export const CrmFlowStepTranslations: TranslationBundle = {
           check_submitter: { label: '営業マネージャーが申請？' },
           get_level1_decision: { label: '第1段階の承認者' },
           get_level1_director_seat: { label: 'その承認者は営業ディレクターか？' },
+          get_source_order: { label: '元注文を取得' },
           check_director: { label: '営業ディレクターの承認が必要？' },
           mark_pending_signature: { label: '署名待ちにする' },
           notify_signature_due: { label: '申請者に署名済みコピーのアップロードを通知' },
@@ -564,6 +570,8 @@ export const CrmFlowStepTranslations: TranslationBundle = {
         label: '請求への引き継ぎ：受注',
         nodes: {
           start: { label: '開始（商談の更新時）' },
+          check_handoff_address: { label: '請求システムの送信先は入力済み？' },
+          send_closed_won_handoff: { label: '請求への引き継ぎを送信' },
           end: { label: '終了' },
         },
       },
@@ -587,6 +595,8 @@ export const CrmFlowStepTranslations: TranslationBundle = {
         label: '請求への引き継ぎ：契約の有効化',
         nodes: {
           start: { label: '開始（契約の更新時）' },
+          check_handoff_address: { label: '請求システムの送信先は入力済み？' },
+          send_contract_activated_handoff: { label: '請求への引き継ぎを送信' },
           end: { label: '終了' },
         },
       },
@@ -779,6 +789,7 @@ export const CrmFlowStepTranslations: TranslationBundle = {
           check_submitter: { label: '¿Lo envió un gerente de ventas?' },
           get_level1_decision: { label: 'Quién aprobó el nivel 1' },
           get_level1_director_seat: { label: '¿Ese aprobador es director de ventas?' },
+          get_source_order: { label: 'Obtener el pedido de origen' },
           check_director: { label: '¿Hace falta el director de ventas?' },
           mark_pending_signature: { label: 'Marcar pendiente de firma' },
           notify_signature_due: { label: 'Avisar al remitente: subir la copia firmada' },
@@ -887,6 +898,8 @@ export const CrmFlowStepTranslations: TranslationBundle = {
         label: 'Traspaso a facturación: ganada',
         nodes: {
           start: { label: 'Inicio (oportunidad actualizada)' },
+          check_handoff_address: { label: '¿Dirección del sistema de facturación indicada?' },
+          send_closed_won_handoff: { label: 'Enviar traspaso a facturación' },
           end: { label: 'Fin' },
         },
       },
@@ -910,6 +923,8 @@ export const CrmFlowStepTranslations: TranslationBundle = {
         label: 'Traspaso a facturación: contrato activado',
         nodes: {
           start: { label: 'Inicio (contrato actualizado)' },
+          check_handoff_address: { label: '¿Dirección del sistema de facturación indicada?' },
+          send_contract_activated_handoff: { label: 'Enviar traspaso a facturación' },
           end: { label: 'Fin' },
         },
       },

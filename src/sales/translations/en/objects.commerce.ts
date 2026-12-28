@@ -39,6 +39,8 @@ export const commerce: Record<string, ObjectTranslationData> = {
       contract_term_months: { label: 'Contract Term (Months)' },
       submitted_by: { label: 'Submitted By' },
       approval_amount: { label: 'Approval Amount', help: 'The amount the approval decides on: the order amount for an order contract, the contract value otherwise. Written when the contract is submitted.' },
+      source_order_amount: { label: 'Source Order Amount', help: 'The Total Price of the order this framework agreement was drafted from, when the agreement was submitted.' },
+      source_order_discount: { label: 'Source Order Discount %', help: 'The deepest discount on the source order against the standard price, when the agreement was submitted. Empty when a line has no standard price.' },
       status_change_reason: { label: 'Status Change Reason', help: 'Why an administrator last set the status by hand. Written by Set Status.' },
       start_date: { label: 'Start Date' },
       end_date: { label: 'End Date' },
@@ -82,10 +84,10 @@ export const commerce: Record<string, ObjectTranslationData> = {
       order_amount: { label: 'Order Amount', help: 'The total of the confirmed and completed orders under this contract, tax included. Draft and cancelled orders do not count.' },
       linked_order_amount: { label: 'Linked Order Amount', help: 'The total of the orders under this contract that are not cancelled, tax included. An order contract follows it while it is a draft.' },
       order_amount_shown: { label: 'Order Amount', help: 'On an order contract, its order\'s amount. On a framework agreement, the total of its confirmed and completed orders; draft and cancelled orders do not count. Tax included.' },
-      order_amount_differs: { label: 'Differs from the Order Amount', help: 'The contract value no longer equals the order\'s amount. Change, with Update from Order, takes the order\'s amount.' },
+      order_amount_differs: { label: 'Differs from the Order Amount', help: 'The contract value no longer equals the order\'s amount. Change, with Take Order Amount, makes a change order that takes the order\'s amount once it is approved and applied.' },
       remaining_quota: { label: 'Remaining Quota', help: 'The contract value less the Order Amount (confirmed and completed orders). Below zero when the orders have gone over the contract value. Empty when the contract value is 0, which means no ceiling.' },
-      change_reason: { label: 'Change Reason', help: 'Why the contract was last changed. Written by Change.' },
-      change_amendment: { label: 'Signed Amendment', help: 'The amendment the customer signed for the last change. Written by Change.' },
+      change_reason: { label: 'Change Reason', help: 'Why the contract was last changed. Written when a change order is applied.' },
+      change_amendment: { label: 'Signed Amendment', help: 'The supplementary agreement signed for the last change. Written when a change order is applied.' },
       change_new_value: { label: 'New Contract Value', help: 'Leave empty to keep the contract value.' },
       change_new_end_date: { label: 'New End Date', help: 'Leave empty to keep the end date.' },
       change_new_payment_terms: { label: 'New Payment Terms', help: 'Leave empty to keep the payment terms.' },
@@ -98,8 +100,8 @@ export const commerce: Record<string, ObjectTranslationData> = {
     _actions: {
       print_contract: { label: 'Print Contract', successMessage: 'Contract PDF downloaded.' },
       // Change (#2804): one action per kind of contract.
-      change_contract: { label: 'Change', description: 'Changes the contract value, the end date or the payment terms of this activated contract. Leave a field empty to keep it.', successMessage: 'Contract {{ record.name }} changed.' },
-      change_order_contract: { label: 'Change', description: 'Changes the end date or the payment terms of this activated order contract, or takes the order\'s current amount. Leave a field empty to keep it.', successMessage: 'Contract {{ record.name }} changed.' },
+      change_contract: { label: 'Change', description: 'Makes a change order for the contract value, the end date or the payment terms, and submits it for approval. The contract keeps its values until the change order is approved and the supplementary agreement is uploaded on it. Leave a field empty to keep it.', submitText: 'Submit for Approval', successMessage: 'Change order submitted for approval. Contract {{ record.name }} keeps its values until it is approved and the supplementary agreement is uploaded.' },
+      change_order_contract: { label: 'Change', description: 'Makes a change order for the end date or the payment terms of this order contract, or to take the order\'s current amount, and submits it for approval. The contract keeps its values until the change order is approved and the supplementary agreement is uploaded on it. Leave a field empty to keep it.', submitText: 'Submit for Approval', successMessage: 'Change order submitted for approval. Contract {{ record.name }} keeps its values until it is approved and the supplementary agreement is uploaded.' },
       // The status buttons and Set Status (hotcrm#3086).
       submit_contract_approval: { label: 'Submit for Approval', successMessage: 'Contract {{ record.name }} submitted for approval.' },
       contract_back_to_draft: { label: 'Back to Draft', confirmText: 'Send this contract back to Draft? Its terms can be changed again, and it must be approved again before it is signed.', successMessage: 'Contract {{ record.name }} is back in Draft.' },
@@ -175,8 +177,8 @@ export const commerce: Record<string, ObjectTranslationData> = {
       // Confirm / Complete / Cancel Order (#2716).
       confirm_sales_order: {
         label: 'Confirm Order',
-        confirmText: 'Confirm this order? Its lines and its amount are then locked: to change them, click Back to Draft.',
-        successMessage: 'Order {{ record.name }} confirmed. Next, finance invoices it in your billing system, and its plan, invoices and payments show on the Payment Plans, Invoices and Payments tabs; click Complete Order once it is delivered.',
+        confirmText: 'Confirm this order? When it needs approval, it is submitted for approval instead. Its lines and its amount are then locked: to change them, click Back to Draft.',
+        successMessage: 'Order {{ record.name }} is Confirmed, or In Approval when it needs approval first: its Status shows which. Once confirmed, finance invoices it in your billing system, its plan, invoices and payments show on the Payment Plans, Invoices and Payments tabs, and you click Complete Order once it is delivered.',
       },
       complete_sales_order: {
         label: 'Complete Order',
@@ -227,6 +229,8 @@ export const commerce: Record<string, ObjectTranslationData> = {
       status: { label: 'Status', options: { draft: 'Draft', in_approval: 'In Approval', confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled' } },
       submitted_by: { label: 'Submitted By' },
       approved_amount: { label: 'Approved Amount', help: "The Total Price the order's last approval approved. Back in Draft, the order is confirmed again without approval while its Total Price is not higher." },
+      approval_reason: { label: 'Approval Reason', help: 'Why the order needs approval. Written when it is submitted.', options: { no_contract: 'No contract', discount_over: 'Discount over 30%', discount_unknown: 'No standard price, the discount cannot be judged', large_amount: 'Over 500,000', over_quota: 'Over the framework agreement\'s quota', no_ceiling: 'Framework agreement with no agreed total' } },
+      approval_amount: { label: 'Approval Amount', help: 'The amount the approval decides on: the Total Price, or, over a framework agreement\'s quota, the agreement\'s orders in total with this one. Written when the order is submitted.' },
       fulfillment_status: { label: 'Fulfillment Status', options: { not_shipped: 'Not Shipped', partially_shipped: 'Partially Shipped', shipped: 'Shipped' } },
     },
     _views: {

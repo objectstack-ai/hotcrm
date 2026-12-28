@@ -470,7 +470,7 @@ export const esES: TranslationData = {
           label: 'Sin tarifa',
           emptyState: {
             title: 'Nadie sin tarifa que mostrar',
-            message: 'Esta lista reúne a las personas asignadas a un proyecto sin tarifa.',
+            message: 'Esta lista reúne a las personas sin tarifa asignadas a un proyecto.',
           },
         },
       },

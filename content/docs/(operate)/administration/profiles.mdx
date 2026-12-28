@@ -30,7 +30,8 @@ Besides the six profiles above, HotCRM ships one more permission set, **CRM User
 
 - Full create/read/edit/delete on **every** object in the CRM
 - **View All** and **Modify All** on every object — bypasses record-level sharing
-- Configures the system: objects, fields, profiles, sharing, automation, AI skills
+- Covers HotCRM's records, not the system: it does not open **Setup** or App Studio. To open **Setup**, make the person an **Admin** of the organization as well
+- Only the platform administrator can assign it; the organization's owner and admins are refused
 - **Exports** the **Leads**, **Accounts**, **Contacts**, **Opportunities** and **Cases** lists. Export is granted by this profile, not implied by administrator standing: the platform's own administrator access carries no export, so an administrator, the account that set the deployment up included, exports nothing until System Administrator is assigned to them (see *Assigning a profile* below)
 
 ⚠️ **Use sparingly** — typically 2–3 people per organisation.
@@ -107,10 +108,17 @@ A masked field is blank everywhere — list views, reports, the API and the AI C
 
 ## Assigning a profile
 
-1. Go to **Setup → Users**.
-2. Open the user record.
-3. Select the **Profile** from the dropdown.
-4. Save — the change takes effect immediately.
+The organization's owner and admins can do this. Only the platform administrator can assign **System Administrator**: owners and admins are refused.
+
+1. Go to **Setup → Access & Sharing → Permission Set Assignment**.
+2. Pick the profile in the list, such as **Sales Representative**. The page shows who already has it.
+3. Click **Add user**, select the person and click **Confirm**.
+
+The person has the profile when they next open or reload the CRM.
+
+A [position](/docs/administration/sharing-and-security) can bring its profile with it: everyone with the **Sales Representative** position has the profile of that name. To give one, open **Setup → Access & Sharing → Position Holders**, pick the position, click **Add holder**, select the person and click **Confirm**.
+
+To see what a person has, open them under **Setup → Users & Organization → Users**. The **Permission Sets** tab lists every set they have and where it comes from.
 
 To grant extra permissions on top of a user's base profile, assign an additional **permission set** ("extra hat") rather than editing the base one — sets are additive and union-merged.
 
@@ -158,6 +166,5 @@ See [Sharing & security](/docs/administration/sharing-and-security) for the posi
 
 If you can't do something you think you should be able to do:
 
-1. Check your profile (top right → your name → Profile).
-2. Ask your admin whether that profile grants the object at all.
-3. If the profile is right but a specific *record* is missing, it's a [sharing](/docs/administration/sharing-and-security) question, not a profile one.
+1. Ask your admin which profiles you have, and whether one of them grants the object at all.
+2. If the profile is right but a specific *record* is missing, it's a [sharing](/docs/administration/sharing-and-security) question, not a profile one.

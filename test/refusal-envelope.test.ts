@@ -255,12 +255,23 @@ describe('every refusal names a code the platform will echo (#1075)', () => {
     // hotcrm#3090 added order approval's four (`sales_order_approval_status`:
     // a person's new order not a Draft, a move out of In Approval, a submission
     // of an order under a contract, a confirm that needs approval); 169 until
+    // hotcrm#3093 closed the old Change door (`contract_form_and_change`: a
+    // person's write of the change inputs, which only an applied change order
+    // writes); 170 until
     // hotcrm#3146 added `invoice_request_quota`'s three on submit (an order not
-    // confirmed, an order cancelled, a contract not active).
+    // confirmed, an order cancelled, a contract not active); 173 until
+    // hotcrm#3141 added the paper void's four (`invoice_void_guard`: a voided
+    // invoice set back, a void too late, a late void not by the Finance
+    // Controller, a late void without its reason and tax confirmation). hotcrm#3091
+    // kept it at 177: it folded `sales_order_approval_status`'s four calls into
+    // two (the insert refusal keeps its own; every other reason rides one
+    // `forbid` helper's call) and added the order-contract lock's two to
+    // `sales_order_workflow` (lines and amount while the order's contract is In
+    // Approval).
     // The number is hand-maintained on purpose: a new refusal has to be a
     // deliberate edit here, so a guard that quietly stopped being swept cannot
     // hide behind a count that follows it.
-    expect(sites).toHaveLength(172);
+    expect(sites).toHaveLength(177);
   });
 
   it('uses only members of the platform ErrorCode enum', () => {
