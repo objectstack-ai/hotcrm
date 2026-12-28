@@ -68,6 +68,11 @@ export const Event = ObjectSchema.create({
     { key: 'outcome',  label: 'Outcome',           icon: 'clipboard-check', collapse: 'collapsed' },
   ],
 
+  relatedLists: [
+    { list: 'crm_event_attendee', columns: ['crm_contact', 'crm_lead', 'sys_user', 'external_name', 'attendee_type', 'response', 'is_organizer'] },
+    '*',
+  ],
+
   fields: {
     // Platform ownership anchor — canonical note in `account.object.ts` (#548).
     owner_id: Field.lookup('sys_user', {
@@ -223,7 +228,6 @@ export const Event = ObjectSchema.create({
       // narrow window the list shows about three columns before it scrolls
       // sideways. The row order is the event's default list view sort, which
       // the record page inherits; no key here orders it.
-      relatedListColumns: ['subject', 'start_datetime', 'status', 'type', 'owner_id'],
     }),
 
     related_to_case: Field.lookup('crm_case', {

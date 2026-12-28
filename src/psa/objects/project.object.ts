@@ -73,6 +73,20 @@ export const Project = ObjectSchema.create({
     { key: 'team',       label: 'Team',        icon: 'users', collapse: 'collapsed' },
   ],
 
+  relatedLists: [
+    { list: 'crm_expense.crm_project', columns: ['name', 'owner_id', 'expense_date', 'category', 'amount', 'status'] },
+    { list: 'crm_expense_report.crm_project', columns: ['report_number', 'name', 'owner_id', 'total_amount', 'status'] },
+    { list: 'crm_expense_request.crm_project', columns: ['request_number', 'name', 'owner_id', 'destination', 'start_date', 'end_date', 'estimated_amount', 'status'] },
+    { list: 'crm_billing_milestone.crm_project', columns: ['name', 'planned_date', 'planned_amount', 'received_amount', 'open_amount'] },
+    { list: 'crm_project', columns: ['project_number', 'name', 'kind', 'status'] },
+    { list: 'crm_project_budget', columns: ['name', 'version', 'status', 'is_baseline', 'total_cost', 'reason'] },
+    { list: 'crm_project_member', columns: ['person', 'responsibility', 'rate_card', 'allocation_percent', 'start_date', 'end_date', 'is_billable'] },
+    { list: 'crm_project_task', columns: ['name', 'parent_task', 'task_owner', 'planned_start', 'planned_end', 'planned_hours', 'status', 'percent_complete'] },
+    { list: 'crm_timesheet', columns: ['name', 'owner_id', 'period_start', 'period_end', 'status', 'total_hours', 'total_cost'] },
+    { list: 'crm_time_entry', columns: ['entry_date', 'crm_project_task', 'hours', 'is_billable', 'notes'] },
+    '*',
+  ],
+
   fields: {
     // Platform ownership anchor — canonical note in `src/sales/objects/account.object.ts`.
     owner_id: Field.lookup('sys_user', {
@@ -127,21 +141,18 @@ export const Project = ObjectSchema.create({
       label: 'Account',
       group: 'provenance',
       required: true,
-      relatedListColumns: ['project_number', 'name', 'kind', 'status', 'planned_end', 'project_manager'],
     }),
 
     crm_opportunity: Field.lookup('crm_opportunity', {
       label: 'Opportunity',
       group: 'provenance',
       dependsOn: ['crm_account'],
-      relatedListColumns: ['project_number', 'name', 'kind', 'status'],
     }),
 
     crm_contract: Field.lookup('crm_contract', {
       label: 'Contract',
       group: 'provenance',
       dependsOn: ['crm_account'],
-      relatedListColumns: ['project_number', 'name', 'status', 'billing_type'],
     }),
 
     // The sale the project delivers, for a project sold on an order with no
@@ -153,14 +164,12 @@ export const Project = ObjectSchema.create({
       group: 'provenance',
       description: 'The sales order this project delivers.',
       dependsOn: ['crm_account'],
-      relatedListColumns: ['project_number', 'name', 'kind', 'status', 'planned_end', 'project_manager'],
     }),
 
     source_project: Field.lookup('crm_project', {
       label: 'Won From',
       group: 'provenance',
       description: 'For a delivery project: the presales project it was won from.',
-      relatedListColumns: ['project_number', 'name', 'kind', 'status'],
     }),
 
     planned_start: Field.date({ label: 'Planned Start', group: 'plan' }),

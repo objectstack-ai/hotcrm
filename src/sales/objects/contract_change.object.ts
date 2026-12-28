@@ -114,7 +114,6 @@ export const ContractChange = ObjectSchema.create({
       storage: { notNull: true },
       deleteBehavior: 'restrict',
       // The contract's Change Orders tab: each version, before and after.
-      relatedListColumns: ['change_number', 'status', 'version', 'old_value', 'approval_amount', 'old_end_date', 'new_end_date', 'applied_at'],
     }),
 
     // Copied from the contract when the change order is made, for the

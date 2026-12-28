@@ -132,7 +132,7 @@ export const SalesOrder = ObjectSchema.create({
   // `account.object.ts`. The order's payment plans, invoices and payments
   // (o2c) and its projects (psa) are placed by those modules.
   relatedLists: [
-    'crm_sales_order_line',
+    { list: 'crm_sales_order_line', columns: ['line_number', 'product_title', 'quantity', 'unit_price', 'discount', 'total_price'] },
     'crm_contract',
     'sys_attachment',
     'sys_approval_request',
@@ -172,21 +172,18 @@ export const SalesOrder = ObjectSchema.create({
       required: true,
       storage: { notNull: true },
       deleteBehavior: 'cascade',
-      relatedListColumns: ['order_number', 'name', 'status', 'order_date', 'total_price'],
     }),
 
     crm_contact: Field.lookup('crm_contact', {
       label: 'Contact',
       group: 'basic',
       dependsOn: ['crm_account'],
-      relatedListColumns: ['order_number', 'name', 'crm_account', 'status', 'total_price'],
     }),
 
     crm_opportunity: Field.lookup('crm_opportunity', {
       label: 'Opportunity',
       group: 'basic',
       dependsOn: ['crm_account'],
-      relatedListColumns: ['order_number', 'name', 'status', 'order_date', 'total_price'],
     }),
 
     status: Field.select({
@@ -305,7 +302,6 @@ export const SalesOrder = ObjectSchema.create({
       // No "Create new" in the picker: a contract created there is a Draft,
       // which the order may not take.
       allowCreate: false,
-      relatedListColumns: ['order_number', 'name', 'status', 'order_date', 'total_price'],
     }),
 
     customer_po_number: Field.text({
@@ -473,7 +469,17 @@ export const SalesOrder = ObjectSchema.create({
         severity: 'error',
         message:
           "This contract belongs to another account. An order can only carry a contract of its own Account: choose one of this account's contracts, or clear Contract.",
-        condition: P`has(record.crm_account) && record.crm_account != null && record.crm_contract.crm_account != record.crm_account`,
+        //
+        // The contract's account is read behind `has()` of the same path. When
+        // a delete clears one of the order's references (its owner, contact,
+        // opportunity, submitter or quote), the platform judges the order's
+        // rules with no related record (spec 19.1, lint rule
+        // `cleared-reference-rule-reads`); an unguarded read then cannot be
+        // evaluated and the delete of the user, contact, opportunity or quote
+        // is refused. Behind `has()` the rule is judged as if the contract's
+        // account were missing on that write only; every save by a person
+        // still reads it.
+        condition: P`has(record.crm_account) && record.crm_account != null && has(record.crm_contract.crm_account) && record.crm_contract.crm_account != record.crm_account`,
       },
     },
     {

@@ -38,6 +38,12 @@ export const RateCard = ObjectSchema.create({
     { key: 'rates', label: 'Rates', icon: 'dollar-sign' },
   ],
 
+  relatedLists: [
+    'crm_project_budget_line',
+    { list: 'crm_project_member', columns: ['crm_project', 'person', 'responsibility'] },
+    '*',
+  ],
+
   fields: {
     owner_id: Field.lookup('sys_user', {
       label: 'Owner',

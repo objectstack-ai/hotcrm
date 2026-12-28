@@ -40,6 +40,12 @@ export const Product = ObjectSchema.create({
     { key: 'metadata', label: 'Resources',           icon: 'link', collapse: 'collapsed' },
   ],
 
+  relatedLists: [
+    { list: 'crm_opportunity_line_item', columns: ['crm_opportunity', 'quantity', 'unit_price', 'total_price'] },
+    { list: 'crm_price_book_entry', columns: ['crm_price_book', 'list_price', 'is_active'] },
+    '*',
+  ],
+
   fields: {
     // AutoNumber field - Unique product identifier
     product_code: Field.autonumber({

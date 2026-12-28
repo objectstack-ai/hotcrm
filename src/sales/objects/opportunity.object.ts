@@ -83,7 +83,7 @@ export const Opportunity = ObjectSchema.create({
     // placed here by the spec's `fieldGroups[].relatedList`
     // (objectstack#27069). This group holds no fields. Notes are in
     // `quote.object.ts`.
-    { key: 'line_items',  label: 'Opportunity Line Items', icon: 'list', relatedList: 'crm_opportunity_line_item' },
+    { key: 'line_items',  label: 'Opportunity Line Items', icon: 'list', relatedList: 'crm_opportunity_line_item', amountField: 'unit_price' },
     { key: 'financials',  label: 'Financials',          icon: 'trending-up' },
     { key: 'sales_process', label: 'Sales Process',     icon: 'target' },
     { key: 'qualification', label: 'Qualification',     icon: 'filter' },
@@ -98,10 +98,10 @@ export const Opportunity = ObjectSchema.create({
   // `account.object.ts`. The product lines are not a tab: they are the
   // `line_items` group's body table above.
   relatedLists: [
-    'crm_contract',
+    { list: 'crm_contract', columns: ['name', 'contract_number', 'status', 'start_date', 'end_date', 'contract_value'] },
     'crm_event',
     'crm_lead',
-    'crm_sales_order',
+    { list: 'crm_sales_order', columns: ['order_number', 'name', 'status', 'order_date', 'total_price'] },
     'crm_task',
     'sys_attachment',
     'sys_approval_request',
@@ -140,7 +140,6 @@ export const Opportunity = ObjectSchema.create({
       // derives them from this object's `highlightFields`, which since #2382
       // carry the deal page's strip and no `stage`; these are the columns that
       // derivation drew before, so the account's deal list is unchanged.
-      relatedListColumns: ['name', 'amount', 'stage', 'owner_id'],
     }),
 
     primary_contact: Field.lookup('crm_contact', {

@@ -69,12 +69,12 @@ export const Account = ObjectSchema.create({
   // down.
   relatedLists: [
     'crm_contact',
-    'crm_contract',
-    'crm_sales_order',
-    'crm_account',
+    { list: 'crm_contract', columns: ['name', 'contract_number', 'status', 'start_date', 'end_date', 'contract_value'] },
+    { list: 'crm_sales_order', columns: ['order_number', 'name', 'status', 'order_date', 'total_price'] },
+    { list: 'crm_account', columns: ['account_number', 'name', 'type', 'owner_id'] },
     'crm_event',
     'crm_lead',
-    'crm_opportunity',
+    { list: 'crm_opportunity', columns: ['name', 'amount', 'stage', 'owner_id'] },
     'crm_task',
     'sys_attachment',
     'sys_approval_request',
@@ -565,7 +565,6 @@ export const Account = ObjectSchema.create({
       group: 'ownership',
       // The child-account panel's columns. Without them it falls back to
       // `highlightFields` minus this lookup, which is the header strip.
-      relatedListColumns: ['account_number', 'name', 'type', 'owner_id'],
     }),
 
     // Boolean field

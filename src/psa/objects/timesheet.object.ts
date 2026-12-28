@@ -39,6 +39,11 @@ export const Timesheet = ObjectSchema.create({
     { key: 'totals', label: 'Totals',    icon: 'sigma' },
   ],
 
+  relatedLists: [
+    { list: 'crm_time_entry', columns: ['entry_date', 'crm_project_task', 'hours', 'is_billable', 'notes', 'cost_amount'] },
+    '*',
+  ],
+
   fields: {
     // The person whose hours these are — canonical owner note in
     // `src/sales/objects/account.object.ts`.
@@ -62,7 +67,6 @@ export const Timesheet = ObjectSchema.create({
       label: 'Project',
       group: 'basic',
       required: true,
-      relatedListColumns: ['name', 'owner_id', 'period_start', 'period_end', 'status', 'total_hours', 'total_cost'],
     }),
 
     period_start: Field.date({ label: 'Period Start', group: 'basic', required: true }),

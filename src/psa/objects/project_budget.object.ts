@@ -64,8 +64,13 @@ export const ProjectBudget = ObjectSchema.create({
     // line grid in the New / Edit Budget form. From objectstack#35889 on, the
     // platform inlines a master-detail child only where a group of the parent
     // names it; the line FK's `inlineEdit: 'grid'` only picks the grid.
-    { key: 'lines', label: 'Budget Lines', icon: 'list', relatedList: 'crm_project_budget_line' },
+    { key: 'lines', label: 'Budget Lines', icon: 'list', relatedList: 'crm_project_budget_line', inlineEdit: 'grid', amountField: 'unit_cost' },
     { key: 'totals', label: 'Totals', icon: 'sigma' },
+  ],
+
+  relatedLists: [
+    { list: 'crm_project_budget_line', columns: ['category', 'description', 'period', 'rate_card', 'hours', 'quantity', 'unit_cost', 'amount'] },
+    '*',
   ],
 
   fields: {
@@ -75,7 +80,6 @@ export const ProjectBudget = ObjectSchema.create({
       required: true,
       storage: { notNull: true },
       deleteBehavior: 'cascade',
-      relatedListColumns: ['name', 'version', 'status', 'is_baseline', 'total_cost', 'reason'],
     }),
 
     // Filled on save from the project and the version (`project_budget.hook.ts`).

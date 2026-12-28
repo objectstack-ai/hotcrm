@@ -155,7 +155,6 @@ export const ArticleFeedback = ObjectSchema.create({
       //
       // ⛔ Deliberately NOT solved by adding `comment` to `highlightFields` —
       // see the note above that list (`field-group-shadowed`).
-      relatedListColumns: ['verdict', 'owner_id', 'comment'],
     }),
 
     verdict: Field.select({

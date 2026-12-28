@@ -50,7 +50,7 @@ export const Quote = ObjectSchema.create({
     // declares no `relatedList`, which this group makes its body table.
     // Declared rather than left to the default, which places a body table by
     // its own rule and changes it between releases.
-    { key: 'line_items', label: 'Quote Line Items', icon: 'list', relatedList: 'crm_quote_line_item' },
+    { key: 'line_items', label: 'Quote Line Items', icon: 'list', relatedList: 'crm_quote_line_item', tableColumns: ['crm_product', 'quantity', 'unit_price', 'discount', 'total_price'], amountField: 'unit_price' },
     { key: 'pricing',   label: 'Pricing',           icon: 'dollar-sign' },
     { key: 'terms',     label: 'Terms & Validity',  icon: 'calendar' },
     { key: 'address',   label: 'Addresses',         icon: 'map-pin', collapse: 'collapsed' },
@@ -62,7 +62,7 @@ export const Quote = ObjectSchema.create({
   // here through this module's own extension of the order. The quote lines
   // are not a tab: they are the `line_items` group's body table above.
   relatedLists: [
-    'crm_sales_order',
+    { list: 'crm_sales_order', columns: ['order_number', 'name', 'status', 'order_date', 'total_price'] },
     'sys_attachment',
     'sys_approval_request',
     'sys_activity',
@@ -102,13 +102,11 @@ export const Quote = ObjectSchema.create({
       required: true,
       storage: { notNull: true },
       deleteBehavior: 'cascade',
-      relatedListColumns: ['quote_number', 'name', 'status', 'total_price'],
     }),
     
     crm_contact: Field.lookup('crm_contact', {
       label: 'Contact',
       group: 'basic',
-      relatedListColumns: ['quote_number', 'name', 'crm_account', 'status', 'total_price'],
       // A TRANSITION GATE, not an invariant (#1017, narrowed by #2161; AGENTS.md
       // Metadata semantics rule 7). Optional at draft time. Required on the
       // write that takes the quote INTO `presented` or `accepted`, and on every
@@ -203,7 +201,6 @@ export const Quote = ObjectSchema.create({
       // (hotcrm#2598). Only an empty Contact is filled: a contact the rep
       // typed first stays.
       lookupAutofill: [{ target: 'crm_contact', source: 'primary_contact' }],
-      relatedListColumns: ['quote_number', 'name', 'crm_account', 'status', 'total_price'],
     }),
 
 
@@ -340,7 +337,6 @@ export const Quote = ObjectSchema.create({
       // The picker offers the books a quote can price from. A hook refuses an
       // inactive one written past the picker (`quote_price_book`).
       lookupFilters: [{ field: 'is_active', operator: 'eq', value: true }],
-      relatedListColumns: ['quote_number', 'name', 'crm_account', 'status', 'total_price'],
       description: "The price book this quote's line items take their List Price from. Left empty on a new quote, it is the standard price book.",
     }),
 

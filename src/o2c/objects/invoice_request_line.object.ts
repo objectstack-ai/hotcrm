@@ -77,7 +77,6 @@ export const InvoiceRequestLine = ObjectSchema.create({
       storage: { notNull: true },
       deleteBehavior: 'cascade',
       readonlyWhen: LINE_LOCKED,
-      relatedListColumns: ['line_number', 'item_name', 'specification', 'unit', 'quantity', 'unit_price', 'amount_excl_tax', 'tax_rate', 'tax', 'amount'],
     }),
 
     line_number: Field.number({

@@ -132,6 +132,11 @@ export const KnowledgeArticle = ObjectSchema.create({
     { key: 'metrics',   label: 'Engagement',          icon: 'activity', collapse: 'collapsed' },
   ],
 
+  relatedLists: [
+    { list: 'crm_article_feedback', columns: ['verdict', 'owner_id', 'comment'] },
+    '*',
+  ],
+
   fields: {
     // Platform ownership anchor — canonical note in `account.object.ts` (#548).
     owner_id: Field.lookup('sys_user', {
@@ -246,7 +251,6 @@ export const KnowledgeArticle = ObjectSchema.create({
       label: 'Originating Case',
       description: 'Case this article was authored from (optional).',
       group: 'content',
-      relatedListColumns: ['article_number', 'title', 'category', 'status', 'audience'],
     }),
 
 
