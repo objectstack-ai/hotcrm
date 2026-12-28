@@ -25,7 +25,7 @@ Activation is the key transition — it triggers the account to be promoted to *
 **Nobody sets a contract's status by hand.** **Status** is read-only on the form, and the API refuses a status change a person writes unless it is one of these moves:
 
 - **Submit for Approval**, on a *Draft*, moves it to *In Approval* and starts the **Contract Approval** flow. The **Billing Frequency** must be chosen first: the submission is refused without one, because an approved contract could not be activated without it.
-- While it is *In Approval* the contract is locked. The person who submitted it can **Recall** the request, from the approval strip on the contract or from the Inbox.
+- While it is *In Approval* the contract is locked. The person who submitted it can **Recall** the request, with the button at the top of the contract (at the bottom on a phone) or from the Inbox.
 - **Rejected** at any level, or **recalled**, it goes back to *Draft*: change it and submit it again, which opens a new approval.
 - **Approved**, it moves to *Pending Signature*, and its terms are locked: **Contract Value**, **Start Date**, **End Date**, **Contract Term (Months)**, **Payment Terms**, **Billing Frequency**, **Special Terms**, **Contract Type**, **Account** and **Primary Contact**. To change them, **Back to Draft** returns it to *Draft*, and it is approved again.
 - **Uploading the signed copy** on a *Pending Signature* contract and saving moves it to *Activated* in that same save, so the signed date, the account's promotion, the billing hand-off and the renewal and expiry sweeps run exactly as on any activation. Nothing else activates a contract, from the form or the REST API.
@@ -40,7 +40,7 @@ These buttons are in the **⋯** menu of the contract's header; each is offered 
 
 Nobody approves their own contract: the submitter is left off every level. A position with nobody in it, or only the submitter, goes to an administrator.
 
-The **Approval Amount** is written when the contract is submitted: an order contract's order amount, any other contract's value. It is the figure the Inbox shows beside each contract approval, and the approval page shows the contract as submitted, with its **Contract Document** and other attachments, its amount, term, payment terms, account and order.
+The **Approval Amount** is written when the contract is submitted: an order contract's order amount, any other contract's value. It is the figure the Inbox shows beside each contract approval, and the approval page shows the contract as submitted, with its **Contract Document**, amount, term, payment terms, account and order. Its attachments are on the contract: click **Open record**.
 
 **Who is told.** Each notice lands in the Inbox, in the reader's language:
 
@@ -96,7 +96,7 @@ On an **Activated** contract, the **Contract Value**, the **End Date** and the *
 
 Change is offered to the contract's owner, a sales manager and an administrator: the people who may make a change order. Saving the change through the API, an import or any other door instead is refused: only an applied change order changes an activated contract.
 
-When a change order applies, the contract stays **Activated**, so renewal reminders and the expiration sweep go on as before; when the new end date takes the term out of step with **Contract Term (Months)**, the term is counted again from the dates. The order is not changed and the payments are not re-planned. The contract's **History** shows each value before and after, who changed it and when, and the **Last Change** section shows the latest reason and supplementary agreement.
+When a change order applies, the contract stays **Activated**, so renewal reminders and the expiration sweep go on as before; when the new end date takes the term out of step with **Contract Term (Months)**, the term is counted again from the dates. The order is not changed and the payments are not re-planned. The contract's **Activity** tab shows each value before and after, who changed it and when, and the **Last Change** section shows the latest reason and supplementary agreement.
 
 With [Order to Cash](/docs/order-to-cash/invoices-and-payments#unpaid-and-uninvoiced) in use, a change order may not set a framework agreement's value below what was already received under it, or below what was invoiced plus what its [invoice requests](/docs/order-to-cash/invoice-requests#invoice-quota) in flight hold: the refusal names the amounts.
 
@@ -137,7 +137,7 @@ A **Change Order** changes an activated contract's **Contract Value**, **End Dat
 
 ## What a contract record stores
 
-A contract record declares its fields in **eight groups**. The contract form shows a curated subset of them across its tabs, so read this as the full inventory of what a contract carries rather than a screen-by-screen map:
+A contract record declares its fields in **eight groups**. The contract form shows a curated subset of them, so read this as the full inventory of what a contract carries rather than a screen-by-screen map:
 
 | Group | What's in it |
 | --- | --- |
@@ -156,7 +156,7 @@ Contract Name, Contract Form, Account, Primary Contact, Contract Term, Start Dat
 
 A contract's **Contract Name** is what people call it — *Annual Service 2027*, *Phase 2 Implementation* — and it is the contract's title. The record header, the first column of the **All Contracts** list, the **Contracts** tab on an account, an opportunity or a contact, approvals and notices all show it, so two contracts of one customer read apart. The new-contract form asks for it first.
 
-The **Contract Number** stays: the system numbers every contract (`CTR-0001`) and never reuses a number. It stands beside the name — in the list's second column and first in the record header's strip — and wherever you pick a contract (on a plan step, an invoice or a payment) each candidate shows its number under its name. Search finds a contract by either. The contract notices name it by both: *Contract drafted: CTR-0006 · Annual Service 2027*.
+The **Contract Number** stays: the system numbers every contract (`CTR-0001`) and never reuses a number. It is the list's second column and the first field of **Contract Information** on the contract's page (on a phone, in the **Details** tab). When you pick a contract (on a plan step, an invoice or a payment), the number stands beside the name if there is room; **Browse all records** shows it for every contract. Search finds a contract by either. The contract notices name it by both: *Contract drafted: CTR-0006 · Annual Service 2027*.
 
 A drafted contract takes its source's name, which you can change like any other field: **Draft Contract** on an order uses the order's name, which an order created from an accepted quote carries over from the quote; the **Accepted Quote Drafts a Contract** flow, when switched on, uses the quote's name, or the opportunity's when the quote has none.
 
@@ -176,7 +176,7 @@ Three field names people go looking for and do not find:
 
 **The document carries only what the customer signs.** What was planned, invoiced and received under the contract, its status, its description and **Renewal Notice (Days)**, which is your own reminder, stay on the contract's own page and are not printed. If you agreed a notice period with the customer, write it in **Special Terms**, which is printed.
 
-What the customer signs and sends back is uploaded to **Signed Copy**, in the **Status** group (on the Edit form, the **Signing & Documents** tab). The save that files it fills **Signed Date** with today's date when Signed Date is empty; a date already on the contract, or typed in the same save, is kept.
+What the customer signs and sends back is uploaded to **Signed Copy**, in the **Status** group of the Edit form. The save that files it fills **Signed Date** with today's date when Signed Date is empty; a date already on the contract, or typed in the same save, is kept.
 
 **Uploading the signed copy activates an approved contract.** On a *Pending Signature* contract, the save that files the **Signed Copy** moves it to *Activated* (see *Contract approval* above).
 
@@ -251,7 +251,7 @@ So the renewal deal is never something you click for. With *Auto Renewal* on it 
 
 The task is also what keeps the sweep from repeating itself: the same contract matches every morning of its notice window, and an open *Renewal due* task for it means the day is already handled — no second task, no second notification, no second deal. Complete that task and the next morning's sweep files a fresh one, for as long as the contract is still inside its window.
 
-On a deployment without scheduled work none of this happens: no renewal task, no notification and no renewal deal. What still shows a renewal coming is the contract itself, through the **Renewal Calendar** tab and the **End Date** order of All Contracts (see *Standard list views* below).
+On a deployment without scheduled work none of this happens: no renewal task, no notification and no renewal deal. What still shows a renewal coming is the contract itself, through the **Renewal Calendar** view and the **End Date** order of All Contracts (see *Standard list views* below).
 
 Two bounds worth knowing: the sweep looks 120 days ahead at most, so **Renewal Notice (Days)** accepts at most 120 and a save asking for more is refused (a contract that already held a longer window keeps it, and is reminded at 120 days out); and it takes at most 500 contracts per run.
 
@@ -309,16 +309,16 @@ That middle row is the common case, and it holds on every edition: the contract 
 
 ## Standard list views
 
-Contracts saves **one** list — **All Contracts**, every contract you may see, with no filter on it — and the tab row along the top of that list changes how the same records are *drawn*, not which records are in them. Four tabs, and nothing else:
+Contracts saves **one** list — **All Contracts**, every contract you may see, with no filter on it — and the menu that opens when you click the view's name at the top of the list changes how the same records are *drawn*, not which records are in them. Four views, and nothing else:
 
-| Tab | How it draws the same contracts |
+| View | How it draws the same contracts |
 | --- | --- |
-| **All Contracts** *(the landing tab)* | The grid: contract name (pinned left, and the link into the record), contract number, account, related opportunity, status, contract value with a column total, term in months, start and end date, auto-renewal and owner. Ordered by **End Date**, soonest first, so whatever expires next is on top. 25 rows a page. |
+| **All Contracts** *(the landing view)* | The grid: contract name (pinned left, and the link into the record), contract number, account, related opportunity, status, contract value with a column total, term in months, start and end date, auto-renewal and owner. Ordered by **End Date**, soonest first, so whatever expires next is on top. 25 rows a page. |
 | **Renewal Calendar** | The same contracts on a month calendar, each placed on its **End Date**, titled by contract name and coloured by status. |
 | **Contract Terms** | One gantt bar per contract, from start date to end date, so overlapping terms line up against one another. |
 | **Contract Timeline** | The same start-to-end spans on a quarter scale, grouped by account and coloured by status. |
 
-None of the four filters anything, so **every contract you can see appears in all four** and switching tabs only redraws them. There is no saved *My Active Contracts*, *Expiring in 60 Days*, *Up for Renewal*, *Expired This Month* or *Pending Activation* — to narrow the list to your own contracts or to one status, sort and filter the grid columns yourself. What watches renewal dates for you, where scheduled work runs, is the daily renewal reminder described above, not a list view.
+None of the four filters anything, so **every contract you can see appears in all four** and switching views only redraws them. There is no saved *My Active Contracts*, *Expiring in 60 Days*, *Up for Renewal*, *Expired This Month* or *Pending Activation* — to narrow the list to your own contracts or to one status, sort and filter the grid columns yourself. What watches renewal dates for you, where scheduled work runs, is the daily renewal reminder described above, not a list view.
 
 ## Tips for contract owners
 
