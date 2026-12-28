@@ -84,7 +84,7 @@ red-reversed. A rep's invoice comes through an invoice request.
   invoice registered, the requester is told the original invoice is **Red
   Reversed**. A request the requester recalls tells nobody.
 - **Type and medium.** A new invoice needs its **Invoice Type** and
-  **Invoice Medium**; **Invoice Kind**, the official name of the two together,
+  **Invoice Medium**; **Invoice Name**, the official name of the two together,
   is filled in on save. An invoice saved before the two existed may stay
   without them, and counts as paper.
 - **Voiding.** A fully digital e-invoice is never voided, only red-reversed:

@@ -81,6 +81,15 @@ export const InvoiceReversal = ObjectSchema.create({
   ],
 
   fields: {
+    // The platform's owner, kept and shown on no page (hotcrm#3145), as on
+    // the invoice request (`invoice_request.object.ts`).
+    owner_id: Field.lookup('sys_user', {
+      label: 'Owner',
+      system: true,
+      readonly: false,
+      hidden: true,
+    }),
+
     reversal_number: Field.autonumber({
       label: 'Request Number',
       group: 'request',
@@ -107,7 +116,7 @@ export const InvoiceReversal = ObjectSchema.create({
     }),
 
     amount: Field.currency({
-      label: 'Amount',
+      label: 'Total (Tax Incl.)',
       group: 'request',
       readonly: true,
       description: 'The invoice\'s amount, tax included: a red reversal reverses all of it.',
