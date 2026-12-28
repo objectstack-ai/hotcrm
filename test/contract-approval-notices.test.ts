@@ -137,7 +137,12 @@ describe('who is told — contract_approval and contract_activated_notice (#3088
     expect(told[0]!.action_url).toBe(`/crm_contract/${c.id}`);
     expect(String(told[0]!.title)).toContain('待签署');
     expect(String(told[0]!.title)).toContain(String((await verify.rows('crm_contract', { id: c.id }))[0]!.contract_number));
-    // Beside it, the platform's own outcome notice; nobody else hears of the signature.
+    // Beside it, the platform's own outcome notice, delivered on its own
+    // schedule (it can land after HotCRM's: measured once in a full shard run
+    // on the 19.1 snapshot), so it is waited for too; then nothing more comes,
+    // and nobody else hears of the signature.
+    await settle(async () => expect(topics(await inboxOf(submitter, c.id))).toEqual(['approval.approved', 'contract_signature_due']));
+    await quiet();
     expect(topics(await inboxOf(submitter, c.id))).toEqual(['approval.approved', 'contract_signature_due']);
     expect((await inboxOf(managerA, c.id)).filter((r) => r.topic === 'contract_signature_due')).toEqual([]);
   });
