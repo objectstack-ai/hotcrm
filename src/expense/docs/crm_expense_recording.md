@@ -95,7 +95,9 @@ nobody can decide it: recall it from your Inbox, and submit it again once they
 have been added.
 
 The approver is written into the report's **Approver**, and the report
-appears under their **Reports to Approve**; they can open each expense on it.
+appears in their **Inbox**, under **My Work**; they can open each expense on
+it. A report that goes to the Finance Controllers leaves **Approver** blank
+and is in the Inbox of each of them.
 When an administrator reassigns that step from the Inbox, or the approver
 hands it on, the person it goes to becomes the **Approver** of the report and
 of each expense on it, and can open them whether or not they manage you.

@@ -329,13 +329,11 @@ export const en: TranslationData = {
         group_expenses: { label: 'Expenses' },
         nav_my_expenses: { label: 'My Expenses' },
         nav_my_expense_reports: { label: 'My Reports' },
-        nav_expense_reports_to_approve: { label: 'Reports to Approve' },
         nav_expense_reports_to_pay: { label: 'Reports to Pay' },
         nav_all_expenses: { label: 'All Expenses' },
         nav_expense_standards: { label: 'Expense Standards' },
         group_travel_requests: { label: 'Travel Requests' },
         nav_my_travel_requests: { label: 'My Travel Requests' },
-        nav_travel_requests_to_approve: { label: 'Requests to Approve' },
         nav_all_travel_requests: { label: 'All Travel Requests' },
         group_work: { label: 'My Work' },
         nav_approval_requests: { label: 'Inbox' },
@@ -343,11 +341,10 @@ export const en: TranslationData = {
         nav_help_expense: { label: 'Expenses Manual' },
       },
     },
-    // My Expenses, Reports to Approve and My Travel Requests, contributed into the Project Delivery app.
+    // My Expenses and My Travel Requests, contributed into the Project Delivery app.
     crm_psa: {
       navigation: {
         nav_my_expenses: { label: 'My Expenses' },
-        nav_expense_reports_to_approve: { label: 'Reports to Approve' },
         nav_my_travel_requests: { label: 'My Travel Requests' },
       },
     },

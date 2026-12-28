@@ -81,12 +81,13 @@ describe('the travel request is the expense module\'s, travel only (hotcrm#2578)
 
   it('appears in the Expenses app under Travel Requests, and as My Travel Requests in Project Delivery only', () => {
     const items = walk(servedApp('crm_expenses').navigation as Rec[]).filter((i) => i.objectName === 'crm_expense_request');
-    expect(items.map((i) => i.id)).toEqual(['nav_my_travel_requests', 'nav_travel_requests_to_approve', 'nav_all_travel_requests']);
+    // Requests to Approve left the menus by option G (hotcrm#3024): approvers work from the Inbox.
+    expect(items.map((i) => i.id)).toEqual(['nav_my_travel_requests', 'nav_all_travel_requests']);
     // Contributed beside My Expenses (hotcrm#2581); the app's own navigation never names it (R3).
     const psa = walk(servedApp('crm_psa').navigation as Rec[]);
     expect(psa.filter((i) => i.objectName === 'crm_expense_request').map((i) => i.id)).toEqual(['nav_my_travel_requests']);
     const ids = psa.map((i) => i.id);
-    expect(ids.indexOf('nav_my_travel_requests')).toBe(ids.indexOf('nav_expense_reports_to_approve') + 1);
+    expect(ids.indexOf('nav_my_travel_requests')).toBe(ids.indexOf('nav_my_expenses') + 1);
     for (const app of ['crm_enterprise', 'crm_service', 'crm_marketing', 'crm_o2c']) {
       const named = walk(servedApp(app).navigation as Rec[]).filter((i) => i.objectName === 'crm_expense_request');
       expect(named, app).toEqual([]);

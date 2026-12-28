@@ -150,7 +150,7 @@ const DEMO_TRIPS: readonly DemoTrip[] = [
     decision: { by: 'sales_manager', verdict: 'approve', comment: 'Approved. Please bring the renewal scope back in writing.' },
   },
   {
-    // A request waiting in her manager's Inbox and Requests to Approve.
+    // A request waiting in her manager's Inbox.
     owner: 'na_rep',
     name: 'Site visit to the Globex Industries plant',
     destination: 'Chicago',
@@ -226,7 +226,7 @@ const DEMO_REPORTS: readonly DemoReport[] = [
     decision: { by: 'sales_manager', verdict: 'approve', comment: 'Approved, matches the travel request.' },
   },
   {
-    // A report waiting in her manager's Inbox and Reports to Approve.
+    // A report waiting in her manager's Inbox.
     owner: 'na_rep',
     expenses: [
       { name: 'Ride to Palo Alto for the Wayne Enterprises review', category: 'travel', amount: 64.8, date: on(-1, 2), merchant: 'Peninsula Car Service', receipt: 'PCS-20933' },

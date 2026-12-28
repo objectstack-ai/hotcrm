@@ -118,8 +118,8 @@ export const createHotCrmExpenseStack = (
     dependencies: { 'app.objectstack.hotcrm': '^7.1.0' },
 
     /**
-     * Project staff keep My Expenses and Reports to Approve, and their own
-     * travel requests (hotcrm#2581), inside the Project Delivery app (rule
+     * Project staff keep My Expenses, and their own travel requests
+     * (hotcrm#2581), inside the Project Delivery app (rule
      * R2): the app's own navigation may not name this package's objects (R3),
      * so this module contributes them into its *Time and Expenses* group.
      * With Project Delivery disabled the target app is gone and the entries
@@ -132,7 +132,6 @@ export const createHotCrmExpenseStack = (
         priority: 50,
         items: [
           { id: 'nav_my_expenses', type: 'object', objectName: 'crm_expense', viewName: 'my_expenses', label: 'My Expenses', icon: 'receipt' },
-          { id: 'nav_expense_reports_to_approve', type: 'object', objectName: 'crm_expense_report', viewName: 'expense_reports_to_approve', label: 'Reports to Approve', icon: 'clipboard-check' },
           { id: 'nav_my_travel_requests', type: 'object', objectName: 'crm_expense_request', viewName: 'my_travel_requests', label: 'My Travel Requests', icon: 'plane' },
         ],
       },
