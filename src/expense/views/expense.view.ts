@@ -11,8 +11,7 @@ import { defineView } from '@objectstack/spec/ui';
  *     for Reimbursement (hotcrm#2559).
  *
  * Expenses to Approve retired with per-expense approval (hotcrm#2559): an
- * approver decides a report, from Reports to Approve
- * (`./expense_report.view.ts`).
+ * approver decides a report, from the Inbox (hotcrm#3024).
  *
  * The Project column is Project Delivery's field (`src/psa/extensions/`),
  * named here because a view of a foreign object may not live in that package

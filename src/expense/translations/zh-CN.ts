@@ -446,13 +446,11 @@ export const zhCN: TranslationData = {
         group_expenses: { label: '费用' },
         nav_my_expenses: { label: '我的费用' },
         nav_my_expense_reports: { label: '我的报销单' },
-        nav_expense_reports_to_approve: { label: '待我审批的报销单' },
         nav_expense_reports_to_pay: { label: '待付款的报销单' },
         nav_all_expenses: { label: '全部费用' },
         nav_expense_standards: { label: '费用标准' },
         group_travel_requests: { label: '出差申请' },
         nav_my_travel_requests: { label: '我的出差申请' },
-        nav_travel_requests_to_approve: { label: '待我审批的出差申请' },
         nav_all_travel_requests: { label: '全部出差申请' },
         group_work: { label: '我的工作' },
         nav_approval_requests: { label: '待我审批' },
@@ -460,11 +458,10 @@ export const zhCN: TranslationData = {
         nav_help_expense: { label: '费用报销手册' },
       },
     },
-    // My Expenses, Reports to Approve and My Travel Requests, contributed into the Project Delivery app.
+    // My Expenses and My Travel Requests, contributed into the Project Delivery app.
     crm_psa: {
       navigation: {
         nav_my_expenses: { label: '我的费用' },
-        nav_expense_reports_to_approve: { label: '待我审批的报销单' },
         nav_my_travel_requests: { label: '我的出差申请' },
       },
     },

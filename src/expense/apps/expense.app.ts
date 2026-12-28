@@ -22,8 +22,14 @@ import { HOTCRM_ICON } from '../../sales/apps/crm.app';
  * Reports to Pay is finance's list, shown to the Finance Controller and AR
  * Accountant positions only.
  *
- * Project staff also find My Expenses and Reports to Approve inside the
+ * Project staff also find My Expenses and My Travel Requests inside the
  * Project Delivery app, contributed by this module (`../index.ts`).
+ *
+ * No menu carries Reports to Approve or Requests to Approve (hotcrm#3024,
+ * the maintainer's option G, 2026-12-28): an approver finds and decides
+ * what waits on them in the Inbox, under My Work, which also lists a step
+ * that waits on the Finance Controller position and leaves Approver blank.
+ * The two views stay, in the view menu of their object's list.
  * Travel requests (hotcrm#2578) and Expense Standards (hotcrm#2616) are
  * listed here only.
  */
@@ -51,7 +57,6 @@ export const ExpenseApp = App.create({
       children: [
         { id: 'nav_my_expenses', type: 'object', objectName: 'crm_expense', viewName: 'my_expenses', label: 'My Expenses', icon: 'receipt' },
         { id: 'nav_my_expense_reports', type: 'object', objectName: 'crm_expense_report', viewName: 'my_expense_reports', label: 'My Reports', icon: 'wallet' },
-        { id: 'nav_expense_reports_to_approve', type: 'object', objectName: 'crm_expense_report', viewName: 'expense_reports_to_approve', label: 'Reports to Approve', icon: 'clipboard-check' },
         {
           id: 'nav_expense_reports_to_pay',
           type: 'object',
@@ -80,7 +85,6 @@ export const ExpenseApp = App.create({
       expanded: true,
       children: [
         { id: 'nav_my_travel_requests', type: 'object', objectName: 'crm_expense_request', viewName: 'my_travel_requests', label: 'My Travel Requests', icon: 'plane' },
-        { id: 'nav_travel_requests_to_approve', type: 'object', objectName: 'crm_expense_request', viewName: 'travel_requests_to_approve', label: 'Requests to Approve', icon: 'clipboard-check' },
         { id: 'nav_all_travel_requests', type: 'object', objectName: 'crm_expense_request', label: 'All Travel Requests', icon: 'list' },
       ],
     },

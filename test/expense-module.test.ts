@@ -144,10 +144,10 @@ describe('the expense module ships inside the HotCRM artifact (hotcrm#2556, hotc
     expect(extensions[1].fields.crm_project, 'the report\'s project is the one its expenses were grouped by').toMatchObject({ type: 'lookup', reference: 'crm_project', readonly: true });
   });
 
-  it('project staff keep My Expenses and Reports to Approve in the Project Delivery app, by contribution', () => {
+  it('project staff keep My Expenses in the Project Delivery app, by contribution; reports are approved from the Inbox', () => {
     const items = walk(servedApp('crm_psa').navigation as Rec[]);
     expect(items.find((i) => i.id === 'nav_my_expenses')).toMatchObject({ type: 'object', objectName: 'crm_expense' });
-    expect(items.find((i) => i.id === 'nav_expense_reports_to_approve')).toMatchObject({ type: 'object', objectName: 'crm_expense_report' });
+    expect(items.find((i) => i.id === 'nav_expense_reports_to_approve'), 'out of the menus, option G (hotcrm#3024)').toBeUndefined();
     expect(items.find((i) => i.id === 'nav_expenses_to_approve'), 'per-expense approval retired').toBeUndefined();
     const own = walk(stackOf(PSA_ID).apps[0].navigation as Rec[]).map((i) => i.objectName);
     expect(own, 'the app\'s own navigation names neither (R3)').not.toContain('crm_expense');
@@ -764,7 +764,7 @@ describe('disabling either module leaves the other usable (hotcrm#2556, hotcrm#2
       expect((await verify.apiAs(admin, 'GET', '/meta/app/crm_psa')).status).toBe(200);
       const ids = await navIds('crm_psa');
       expect(ids).not.toContain('nav_my_expenses');
-      expect(ids).not.toContain('nav_expense_reports_to_approve');
+      expect(ids).not.toContain('nav_my_travel_requests');
       expect(ids).toContain('nav_my_timesheets');
       const fields = await fieldsOf('crm_project');
       expect(fields, 'the cost summaries stay on the project').toContain('actual_expense_cost');

@@ -128,11 +128,11 @@ describe('Project Delivery is its own app (#2316)', () => {
       'crm_project', 'crm_project/my_projects', 'crm_project_member', 'crm_project_budget',
       'crm_project_task/project_plan', 'crm_project_task/my_project_tasks',
       'crm_time_entry/my_week_time', 'crm_timesheet/my_week_timesheets',
-      // The two expense lists are the expense module's contribution since
-      // hotcrm#2556, and My Travel Requests since hotcrm#2581, so they follow
-      // the group's own timesheet entries; the approver's list is the
-      // report's since hotcrm#2559.
-      'crm_timesheet/my_timesheets', 'crm_timesheet/timesheets_to_approve', 'crm_expense/my_expenses', 'crm_expense_report/expense_reports_to_approve',
+      // My Expenses is the expense module's contribution since hotcrm#2556,
+      // and My Travel Requests since hotcrm#2581, so they follow the group's
+      // own timesheet entries; Reports to Approve left the menus by option G
+      // (hotcrm#3024), approvers work from the Inbox.
+      'crm_timesheet/my_timesheets', 'crm_timesheet/timesheets_to_approve', 'crm_expense/my_expenses',
       'crm_expense_request/my_travel_requests',
       'crm_rate_card',
       'crm_account', 'crm_opportunity', 'crm_contract', 'crm_task/my_open_tasks',

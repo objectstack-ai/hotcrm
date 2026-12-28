@@ -446,13 +446,11 @@ export const jaJP: TranslationData = {
         group_expenses: { label: '経費' },
         nav_my_expenses: { label: '自分の経費' },
         nav_my_expense_reports: { label: '自分の精算書' },
-        nav_expense_reports_to_approve: { label: '承認待ちの精算書' },
         nav_expense_reports_to_pay: { label: '支払待ちの精算書' },
         nav_all_expenses: { label: 'すべての経費' },
         nav_expense_standards: { label: '経費基準' },
         group_travel_requests: { label: '出張申請' },
         nav_my_travel_requests: { label: '自分の出張申請' },
-        nav_travel_requests_to_approve: { label: '承認待ちの出張申請' },
         nav_all_travel_requests: { label: 'すべての出張申請' },
         group_work: { label: 'マイワーク' },
         nav_approval_requests: { label: '受信トレイ' },
@@ -460,11 +458,10 @@ export const jaJP: TranslationData = {
         nav_help_expense: { label: '経費精算マニュアル' },
       },
     },
-    // My Expenses, Reports to Approve and My Travel Requests, contributed into the Project Delivery app.
+    // My Expenses and My Travel Requests, contributed into the Project Delivery app.
     crm_psa: {
       navigation: {
         nav_my_expenses: { label: '自分の経費' },
-        nav_expense_reports_to_approve: { label: '承認待ちの精算書' },
         nav_my_travel_requests: { label: '自分の出張申請' },
       },
     },

@@ -8,6 +8,8 @@ import { defineView } from '@objectstack/spec/ui';
  *   • All Expense Reports — every report the reader may see, newest first.
  *   • My Reports — the reader's own, with what each comes to and where it is.
  *   • Reports to Approve — submitted reports the reader is the approver of.
+ *     In no menu since hotcrm#3024 (option G): approvers work from the
+ *     Inbox; the view stays in this list's view menu.
  *   • Reports to Pay — approved reports waiting for finance to mark them paid.
  *
  * The Project column is Project Delivery's field (`src/psa/extensions/`),

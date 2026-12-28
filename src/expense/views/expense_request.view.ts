@@ -9,6 +9,8 @@ import { defineView } from '@objectstack/spec/ui';
  *     first (finance, and the sets that read every expense, read them all).
  *   • My Travel Requests — the reader's own.
  *   • Requests to Approve — submitted ones stamped with the reader as approver.
+ *     In no menu since hotcrm#3024 (option G): approvers work from the
+ *     Inbox; the view stays in this list's view menu.
  */
 export const ExpenseRequestViews = defineView({
   list: {
