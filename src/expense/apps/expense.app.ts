@@ -29,7 +29,7 @@ import { HOTCRM_ICON } from '../../sales/apps/crm.app';
  * the maintainer's option G, 2026-12-28): an approver finds and decides
  * what waits on them in the Inbox, under My Work, which also lists a step
  * that waits on the Finance Controller position and leaves Approver blank.
- * The two views stay, in the view menu of their object's list.
+ * The two views stay and still open from their address.
  * Travel requests (hotcrm#2578) and Expense Standards (hotcrm#2616) are
  * listed here only.
  */

@@ -10,7 +10,7 @@ import { defineView } from '@objectstack/spec/ui';
  *   • My Travel Requests — the reader's own.
  *   • Requests to Approve — submitted ones stamped with the reader as approver.
  *     In no menu since hotcrm#3024 (option G): approvers work from the
- *     Inbox; the view stays in this list's view menu.
+ *     Inbox; the view stays and still opens from its address.
  */
 export const ExpenseRequestViews = defineView({
   list: {

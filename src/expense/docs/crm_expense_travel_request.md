@@ -67,7 +67,8 @@ step only: finance does not approve a travel request, it checks the money on
 the expenses afterwards.
 
 The approver is written into **Approver** when you submit, and the request
-appears under their **Requests to Approve**. When the step is reassigned to
+appears in their **Inbox**, under **My Work**; one sent to the Finance
+Controllers leaves **Approver** blank and is in the Inbox of each of them. When the step is reassigned to
 someone else, that person becomes the **Approver** and can open the request. Nobody approves their own, and
 nobody sets **Approved** or **Rejected** by hand.
 
