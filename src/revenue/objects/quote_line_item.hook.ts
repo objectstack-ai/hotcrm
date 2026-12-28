@@ -7,9 +7,17 @@ import { createLineItemNumbering, createLineItemPriceFill, createLineItemProduct
 /**
  * Quote total rollup.
  *
- * Keeps a quote's `subtotal` in sync with the sum of its line items. Fires
- * after a quote line item is inserted / updated / deleted (the console
- * surfaces these as the quote's "Line Items" related list).
+ * Keeps a quote's `subtotal` in sync with the sum of its line items when one is
+ * added, updated or deleted (the console surfaces these as the quote's "Line Items"
+ * related list), and refuses a person's line on a quote that settled meanwhile.
+ *
+ * A line ADDED to a Draft quote is only checked here (hotcrm#3172), unless the
+ * quote's roll-up is still empty. Its amount reaches
+ * `subtotal` in the write the platform makes of its own roll-up of the lines
+ * (`quote_workflow`, `quote.hook.ts`). Summing here as well read every line
+ * again and updated the quote a second time, for each line of a new quote. The
+ * check stays here: a refusal in a hook of the line rolls the line back, one in
+ * a hook of the roll-up's write does not.
  *
  * Why this exists: `quote_generation` seeds the quote totals from the source
  * opportunity's amount at create time, but nothing kept them in step once a
@@ -69,7 +77,10 @@ import { createLineItemNumbering, createLineItemPriceFill, createLineItemProduct
  *   quote it would recompute is the row being deleted.
  * - The write is the caller's, not system context: `ctx.api` carries the person,
  *   so `quote_workflow` judges the subtotal write too. That second check reads
- *   the quote's prior row inside the rollup's own update.
+ *   the quote's prior row inside the rollup's own update. A line added to a
+ *   Draft quote makes no such write (#3172): this hook's look at the quote is
+ *   then the one check after the row is in. A Draft's usual path leads to
+ *   In Review or Expired, not to an acceptance.
  */
 /**
  * Line-item price fill — one implementation shared with the opportunity line
@@ -99,7 +110,7 @@ const quoteTotalRollup: Hook = {
   priority: 300,
   // Blocking, and `abort` (the default) on purpose (#2503): see the header.
   onError: 'abort',
-  description: 'Recompute the parent quote subtotal from its line items, in the line write; refuse a person\'s line on a quote settled meanwhile.',
+  description: 'Recompute the parent quote subtotal in the line write, but for a line added to a Draft; refuse a person\'s line on a quote settled meanwhile.',
   // The line freeze's sentences, as `quote_workflow` declares them.
   refusals: {
     RECORD_LOCKED: {
@@ -156,7 +167,7 @@ const quoteTotalRollup: Hook = {
     for (const quoteId of quoteIds) {
       const quote = await api.object('crm_quote').findOne({
         where: { id: quoteId },
-        fields: ['id', 'name', 'status'],
+        fields: ['id', 'name', 'status', 'line_items_total'],
       });
       if (!quote) continue;
       const status = typeof quote.status === 'string' ? quote.status : undefined;
@@ -178,6 +189,10 @@ const quoteTotalRollup: Hook = {
         // revised back to Draft, so its subtotal still follows its lines.
         if (status !== 'rejected') continue;
       }
+
+      // A line added to a Draft quote reaches the header with the platform's
+      // own roll-up (hotcrm#3172): see the header.
+      if (event === 'afterInsert' && status === 'draft' && typeof quote.line_items_total === 'number') continue;
 
       const lines = await api.object('crm_quote_line_item').find({
         where: { crm_quote: quoteId },

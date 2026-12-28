@@ -331,14 +331,14 @@ describe('contract_validation', () => {
     await expect(managerContract({ start_date: '2026-01-01', end_date: '2026-12-15', contract_term_months: 12 })).resolves.toBeTruthy();
   });
 
-  // An activated contract's End Date moves only through Change (#2804): the
+  // An activated contract's End Date moves only through a change order (#2804, #3093): the
   // earlier shrink-only rule is gone, and a direct edit in either direction is
   // refused by contract_form_and_change, naming the field.
   it('refuses moving End Date earlier after activation, naming the field by its label', async () => {
     const contract = await contractOf({ status: 'activated', start_date: '2026-01-01', end_date: '2027-01-01', contract_term_months: 12 });
     const err = await verify.hooks.run('crm_contract', 'update', { id: contract.id, end_date: '2026-12-15' }, as(manager)).catch((e) => e);
     expect([err?.code, err?.status ?? err?.statusCode]).toEqual(['RECORD_LOCKED', 409]);
-    expect(String(err?.message)).toMatch(/End Date changes only through Change/);
+    expect(String(err?.message)).toMatch(/End Date changes only through a change order/);
     expect((await stored('crm_contract', contract.id)).end_date).toBe('2027-01-01');
   });
 

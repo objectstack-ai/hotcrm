@@ -4,7 +4,6 @@ import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { Contract } from '../src/sales/objects/contract.object';
 import { CONTRACT_DIRECTOR_APPROVAL_AMOUNT } from '../src/sales/objects/_thresholds';
-import { BILLING_HANDOFF_ENDPOINT } from '../src/sales/flows/_billing-endpoint';
 import {
   hotcrmStack, signUpPerson, systemUpdate, committedFile, flowRuns, today, type Person,
 } from './helpers/verify-stack';
@@ -307,9 +306,8 @@ describe('the signed copy activates it (#3086)', () => {
     expect(stored.signed_date).toBe(today());
 
     await settle(async () => {
-      const deliveries = (await verify.rows('sys_http_delivery', { url: BILLING_HANDOFF_ENDPOINT }))
-        .filter((d) => JSON.parse(String(d.payload_json)).contract?.id === c.id);
-      expect(deliveries).toHaveLength(1);
+      // What it sends once an address is entered: `flow-billing-handoff.test.ts`.
+      expect(await flowRuns(verify, 'billing_handoff_contract_activated', c.id)).toHaveLength(1);
     });
     await settle(async () => expect((await verify.rows('crm_account', { id: c.crm_account }))[0]!.type).toBe('customer'));
     // The expiry sweep reads Activated contracts (`contract_expiration`), and

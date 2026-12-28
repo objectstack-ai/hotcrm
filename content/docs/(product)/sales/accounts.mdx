@@ -63,22 +63,22 @@ If your organisation does not want to sign accounts off, an admin sets the defau
 
 ## What each account record stores
 
-The account detail screen is organised into 8 sections:
+The account detail screen has 7 sections, and a tab for the description:
 
 | Section | Fields |
 | --- | --- |
-| **Basic Information** | Account number, registration number, name, type, commercial capability, industry |
-| **Contact Information** | Phone, website, billing address, office location (with map) |
-| **Ownership & Status** | Owner, parent account, active flag, approval status |
-| **Financials** | Annual revenue, number of employees, child account revenue |
+| **Basic Information** | Account number, registration number, type, commercial capability, industry |
+| **Contact Information** | Phone, website, billing address, billing country, territory, office location |
+| **Ownership & Status** | Owner, parent account, active flag, approval status, customer tier, segment, health score |
+| **Financials** | Annual revenue, child account revenue, number of employees, and what is invoiced, received, unpaid, uninvoiced, requested and available to request |
 | **Business Profile** | Incumbent vendor, annual purchasing budget, payment cycle |
-| **Description** | The free-form account narrative. It comes after the short fields, so a long narrative no longer pushes them down the page. |
+| **Description** | The free-form account narrative, in its own tab |
 | **Branding** | Brand color (used as the avatar accent), company logo (uploaded image — PNG, JPEG, SVG or WebP, up to 2 MB). The logo is shown beside the title at the top of the account's detail page; an account without one shows no picture there, and no placeholder. |
-| **System** | Timestamps, audit trail |
+| **System** | Last activity date. *System information*, below it, says when the account was created and last changed |
 
 Two of those need a word of explanation.
 
-**Registration Number** is the counterparty's registered identity as issued by *its own* government registry — whichever registry that is. It is deliberately not named after any one country's scheme, because the right answer differs by where the company is registered, and the field has to hold all of them. It is what invoicing, credit checks and matching duplicate companies key on, and it is searchable, so you can find an account by it from global search and from any account picker. It is **not** the **Account Number**, which is the sequence *we* issue and which shows in the summary strip under the record title and under each name in an account picker.
+**Registration Number** is the counterparty's registered identity as issued by *its own* government registry — whichever registry that is. It is deliberately not named after any one country's scheme, because the right answer differs by where the company is registered, and the field has to hold all of them. It is what invoicing, credit checks and matching duplicate companies key on, and it is searchable, so you can find an account by it from global search and from any account picker. It is **not** the **Account Number**, which is the sequence *we* issue and which is the first field of **Basic Information** on the account's page (on a phone, in the **Details** tab) and shows under each name in an account picker.
 
 **Business Profile** is sales intelligence about how this account buys: who currently holds it (**Incumbent Vendor**), how much it plans to spend with suppliers this year (**Annual Purchasing Budget**), and how it pays (**Payment Cycle**). None of that is the same as **Annual Revenue**, which is what the account *earns* — the budget is what it will *spend*.
 
@@ -118,14 +118,13 @@ Two things the hierarchy deliberately does **not** do. It does **not** cascade s
 
 ## Account detail layout
 
-An account opens on the same record page every object in HotCRM uses:
+On a computer:
 
-- **The header** carries the account's name and **Log a Call** as its one button beside **Edit**, with **Log a Meeting** and **Schedule a Meeting** in the **⋯** menu.
-- **Key facts** — Account Number, Customer Tier, Health Score, Annual Revenue and Account Owner.
-- **The details**, in the left column, in the sections described above.
-- **The linked records**, one card each, in the right column: its contacts, contracts, orders, quotes, events, opportunities, tasks and the rest, each showing how many records it holds, with the lists that have nothing in them folded into one line. Below them are **Attachments**, the **Approvals** card on an account that has been through [approval](#account-approval), and **Activity**: comments, the calls and meetings logged on the account, and changes to its tracked fields, newest first.
+- **At the top**: the account's name, **Log a Call**, **Edit** and the **⋯** menu with **Log a Meeting** and **Schedule a Meeting**. While the account waits for [approval](#account-approval), the approver has **Approve** and **Reject** there, the person who submitted it has **Recall** and **Send reminder**, and **Log a Call** and **Edit** are in the **⋯** menu.
+- **On the left**: the sections described above.
+- **On the right**: tabs. **Description** comes first, then **Contacts**, **Contracts**, **Orders**, **Quotes**, **Payment Plans**, **Invoices** and the other linked records, **Attachments** and **Activity**. Tabs that do not fit are under **More**. A number beside a tab's name counts its records. **Tasks** lists finished tasks too. After an account is sent for approval, an **Approvals** tab shows the request.
 
-The tabs across the top open each list on its own, with a **New** button when you may create that kind of record.
+On a phone, **Log a Call** is at the bottom, **Edit** is in the **⋯** menu, and the sections are in the **Details** tab.
 
 ## Sharing — who can see which account
 
@@ -170,7 +169,7 @@ Accounts opens on **All Accounts**, and the switcher along the top of the list c
 
 | View | What it shows |
 | --- | --- |
-| **All Accounts** *(the landing view)* | Every account whatever its type, highest **Annual Revenue** first. Annual Revenue carries a column total and **Employees** a column average, so the header line is the whole book at a glance. Rows are tinted by the **Active** flag — the grey rows are the inactive ones (`is_active = false`), which is where retired accounts stay visible instead of needing a list of their own. 50 rows a page, export to CSV or XLSX, and with rows selected: **Update Tier**, **Transfer Owner**, **Delete**. |
+| **All Accounts** *(the landing view)* | Every account whatever its type, highest **Annual Revenue** first. Annual Revenue and **Employees** each carry a column average, shown under the rows. Rows are tinted by the **Active** flag — the grey rows are the inactive ones (`is_active = false`), which is where retired accounts stay visible instead of needing a list of their own. 50 rows a page, export to CSV or XLSX, and with rows selected: **Update Tier**, plus **Change Owner** and **Delete** for the roles that hold those rights (see [Ownership and transfers](/docs/administration/sharing-and-security#ownership-and-transfers)). |
 | **Account Cards** | The same accounts as branded cards, each one headed by the account's **Company Logo** — industry, annual revenue, employees, phone, website and owner under the account name. An account with no logo uploaded keeps the card, without the image. |
 | **Accounts by Location** | Accounts plotted on a map. The pin comes from **Office Location**, not from the billing address, so an account that has a billing address but no office location is missing from this view — and only from this view. |
 | **Enterprise Accounts** | Accounts with **Annual Revenue of $10M or more**, biggest first, with quick-filter dropdowns for **Industry** (with a count per value), **Type** and **Owner** above the grid. This is a revenue cut, not the **Customer Tier** field: an account you tiered *Enterprise* at $5M of revenue is not here. |

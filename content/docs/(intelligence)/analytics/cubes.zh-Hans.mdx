@@ -49,20 +49,7 @@ description: HotCRM 分析底下的语义层——它是什么、回答哪些业
 
 ⚠️ SLA 是两个数字，不是一个：一个**违约率**，一个**达标率**，互为补数。服务仪表盘的仪表盘图画的是达标率。一份只说「那个 SLA 数字」而不说是哪一个的报表，等于什么都没说。
 
-**HotCRM 不自带首次响应度量。** `case_metrics`（`src/service/datasets/case.dataset.ts`）没有声明任何一个。工单上的 **First Response Date** 时间戳是真的 —— 它何时被写入见 [工单](/zh-Hans/docs/service/cases) —— 但自带的内容都不度量它，也没有任何东西为它告警。管理员可以统计首次响应时长：为工单[添加数据来源](/zh-Hans/docs/analytics/reports#add-a-data-source)，在它的**源码**页签里，把下面这段加进 `measures`，因为**属性**表单里没有这一项：
-
-```json
-{
-  "name": "first_response_hours",
-  "label": "First Response Time (Hours)",
-  "aggregate": "avg",
-  "duration": { "from": "created_at", "to": "first_response_date", "unit": "hours" }
-}
-```
-
-它计算从工单创建到首次响应的平均小时数，只统计已有首次响应的工单。
-
-**它还到哪里为止：**
+**它到哪里为止：**
 
 - **客服（及团队）** —— 这个 dataset **没有负责人维度**，所以自带的报表和磁贴都不按客服分组或排名。`owner_id` 是工单上的字段，没有任何维度把它暴露出来。这也是服务侧各页都没有客服排行榜的原因，而「按客服看重开工单」则完全无法统计 —— 没有任何东西在记录「重开」。
 - **客户（及层级）** —— 它只读 `crm_case`，从不跨到 `crm_account`。
@@ -75,6 +62,21 @@ description: HotCRM 分析底下的语义层——它是什么、回答哪些业
 - *"按优先级的 SLA 违约率。"*
 - *"按来源的工单量——负荷是从哪儿进来的？"*
 - *"按类型的平均解决时长。"*
+
+### 首次响应时长 [#first-response-time]
+
+**HotCRM 不自带首次响应度量。** `case_metrics`（`src/service/datasets/case.dataset.ts`）没有声明任何一个。工单上的 **First Response Date** 时间戳是真的 —— 它何时被写入见 [工单](/zh-Hans/docs/service/cases) —— 但自带的内容都不度量它，也没有任何东西为它告警。管理员可以统计首次响应时长：为工单[添加数据来源](/zh-Hans/docs/analytics/reports#add-a-data-source)，在它的**源码**页签里，把下面这段加进 `measures`，因为**属性**表单里没有这一项：
+
+```json
+{
+  "name": "first_response_hours",
+  "label": "First Response Time (Hours)",
+  "aggregate": "avg",
+  "duration": { "from": "created_at", "to": "first_response_date", "unit": "hours" }
+}
+```
+
+它计算从工单创建到首次响应的平均小时数，只统计已有首次响应的工单。
 
 ## 📋 项目交付 —— 项目与已批准工时
 

@@ -23,9 +23,11 @@ type Rec = Record<string, any>;
  *     while it is a draft it follows the order.
  *  2. Once activated the value, the end date and the payment terms are locked:
  *     a direct write is refused by name, the order's later change only shows
- *     Differs from the Order Amount, and Change — with a reason and a newly
- *     signed amendment — is the one way to move them, recorded in the history.
- *  3. On an order contract Change offers no value, only Update from Order; a
+ *     Differs from the Order Amount, and Change makes a change order
+ *     (hotcrm#3093) — approved, then applied with its supplementary agreement
+ *     (`contract-change-approval.test.ts`), as the system, recorded in the
+ *     history. A person's write of the change inputs, the old door, is refused.
+ *  3. On an order contract Change offers no value, only Take Order Amount; a
  *     framework contract may be given a new value. The status stays Activated.
  *  4. A contract saved before the form existed takes its form by the backfill
  *     rule on its next write, and keeps its value.
@@ -109,8 +111,19 @@ const activeFramework = async (): Promise<Rec> => {
 };
 
 /** Run Change on `id` as the manager, through the action door the console posts to. */
-const change = (action: string, id: string, params: Rec) =>
-  verify.actions.run('crm_contract', action, { as: manager.token, recordId: id, params });
+const change = (action: string, id: string, params: Rec, who: Person = manager) =>
+  verify.actions.run('crm_contract', action, { as: who.token, recordId: id, params });
+
+/** The change orders under contract `id`. */
+const changeOrders = (id: string): Promise<Rec[]> => verify.rows('crm_contract_change', { crm_contract: id });
+
+/**
+ * What an applied change order writes on its contract (`contract_change_effect`,
+ * `runAs: 'system'`): its reason, its agreement and the change inputs, as the
+ * system. The approval before it is `contract-change-approval.test.ts`'s
+ * subject; this file pins what `contract_form_and_change` does with the write.
+ */
+const applied = (doc: Rec) => systemUpdate(verify, 'crm_contract', doc);
 
 /** Each field's latest tracked change on `id`: { old, new } from the history. */
 const lastTracked = async (id: string, field: string): Promise<{ old: unknown; new: unknown } | undefined> => {
@@ -194,35 +207,38 @@ describe('contract_form_and_change — an activated order contract: locked, a si
     expectRefused(await refusal(verify.hooks.run('crm_contract', 'update', { id: contract.id, payment_terms: 'net_60' }, as(manager))), 'RECORD_LOCKED', 409);
   });
 
-  it('refuses a change without the signed amendment, at the dialog\'s door and at the record, and changes nothing', async () => {
-    // The action door holds the param contract: a required param missing.
-    const door = await refusal(change('change_order_contract', contract.id, { change_reason: 'New price list', change_from_order: true }));
-    expectRefused(door, 'VALIDATION_ERROR', 400);
-    expect(String(door!.message ?? '')).toMatch(/amendment/i);
-    // A write past the dialog meets the hook.
-    expectRefused(await refusal(verify.hooks.run('crm_contract', 'update', {
-      id: contract.id, change_reason: 'New price list', change_from_order: true,
-    }, as(manager))), 'VALIDATION_FAILED', 400);
+  it('refuses a person who writes the change inputs, the old door, and changes nothing (hotcrm#3093)', async () => {
+    const err = await refusal(verify.hooks.run('crm_contract', 'update', {
+      id: contract.id, change_reason: 'New price list', change_amendment: await committedFile(verify, manager.id), change_from_order: true,
+    }, as(manager)));
+    expectRefused(err, 'FORBIDDEN', 403);
+    expect(String(err!.message)).toMatch(/A contract's change inputs are written only by an applied change order\./);
     expect(Number((await stored('crm_contract', contract.id)).contract_value)).toBe(1_100);
   });
 
   it('refuses a typed value on an order contract', async () => {
     // Not one of the order contract's params at all …
-    expectRefused(await refusal(change('change_order_contract', contract.id, {
-      change_reason: 'Typed', change_amendment: await committedFile(verify, manager.id), change_new_value: 9,
-    })), 'VALIDATION_ERROR', 400);
-    // … and refused on the record when written past the dialog.
-    const err = await refusal(verify.hooks.run('crm_contract', 'update', {
-      id: contract.id, change_reason: 'Typed', change_amendment: await committedFile(verify, manager.id), change_new_value: 9,
-    }, as(manager)));
-    expectRefused(err, 'VALIDATION_FAILED', 400);
-    expect(Number((await stored('crm_contract', contract.id)).contract_value)).toBe(1_100);
+    expectRefused(await refusal(change('change_order_contract', contract.id, { reason: 'Typed', new_value: 9 })), 'VALIDATION_ERROR', 400);
+    // … and refused on the change order when written past the dialog.
+    expectRefused(await refusal(verify.hooks.run('crm_contract_change', 'insert', {
+      crm_contract: contract.id, reason: 'Typed', new_value: 9,
+    }, as(manager))), 'VALIDATION_FAILED', 400);
+    expect(await changeOrders(contract.id)).toEqual([]);
   });
 
-  it('takes the order\'s amount on Update from Order, stays Activated, and records before and after', async () => {
-    await change('change_order_contract', contract.id, {
-      change_reason: 'Order re-quoted', change_amendment: await committedFile(verify, manager.id), change_from_order: true,
-    });
+  it('makes a change order taking the order\'s amount on Take Order Amount, and the contract keeps its value', async () => {
+    await change('change_order_contract', contract.id, { reason: 'Order re-quoted', from_order: true });
+    const [order] = await changeOrders(contract.id);
+    expect(order, 'Change made no change order').toBeTruthy();
+    expect(order).toMatchObject({ status: 'in_approval', from_order: true, contract_form: 'order', submitted_by: manager.id, reason: 'Order re-quoted' });
+    expect([Number(order!.old_value), Number(order!.new_value)]).toEqual([1_100, 1_300]);
+    const c = await stored('crm_contract', contract.id);
+    expect(Number(c.contract_value)).toBe(1_100);
+    expect(c.status).toBe('activated');
+  });
+
+  it('takes the order\'s amount when the change order is applied, stays Activated, and records before and after', async () => {
+    await applied({ id: contract.id, change_reason: 'Order re-quoted', change_amendment: await committedFile(verify, manager.id), change_from_order: true });
     const c = await stored('crm_contract', contract.id);
     expect(Number(c.contract_value)).toBe(1_300);
     expect(c.status).toBe('activated');
@@ -234,11 +250,57 @@ describe('contract_form_and_change — an activated order contract: locked, a si
   });
 });
 
-describe('Change on a framework contract (item 5)', () => {
-  it('moves the value, the end date and the payment terms, re-counts the term, and clears its inputs', async () => {
+describe('Change on a framework contract (item 5, hotcrm#3093)', () => {
+  it('makes a change order In Approval as the person who clicks it, and the contract keeps its values', async () => {
     const c = await activeFramework();
-    await change('change_contract', c.id, {
-      change_reason: 'Scope extended', change_amendment: await committedFile(verify, manager.id),
+    await change('change_contract', c.id, { reason: 'Scope extended', new_value: 18_000, new_end_date: '2027-07-01', new_payment_terms: 'net_60' });
+    const [order] = await changeOrders(c.id);
+    expect(order, 'Change made no change order').toBeTruthy();
+    expect(order).toMatchObject({
+      status: 'in_approval', submitted_by: manager.id, contract_form: 'framework', reason: 'Scope extended',
+      old_end_date: '2027-01-01', new_end_date: '2027-07-01', old_payment_terms: 'net_30', new_payment_terms: 'net_60',
+    });
+    expect([Number(order!.old_value), Number(order!.new_value), Number(order!.approval_amount)]).toEqual([12_000, 18_000, 18_000]);
+    const row = await stored('crm_contract', c.id);
+    expect({ value: Number(row.contract_value), end: row.end_date, terms: row.payment_terms, status: row.status })
+      .toEqual({ value: 12_000, end: '2027-01-01', terms: 'net_30', status: 'activated' });
+  });
+
+  it('is offered to the owning rep, whose change order it makes (it takes over the position limit of hotcrm#3087)', async () => {
+    const c = await activeFramework();
+    await systemUpdate(verify, 'crm_contract', { id: c.id, owner_id: rep.id });
+    await change('change_contract', c.id, { reason: 'Rep asks', new_payment_terms: 'net_60' }, rep);
+    const [order] = await changeOrders(c.id);
+    expect(order).toMatchObject({ status: 'in_approval', submitted_by: rep.id });
+    expect((await stored('crm_contract', c.id)).payment_terms).toBe('net_30');
+  });
+
+  it('refuses a person who writes the change inputs, administrators included, and moves nothing', async () => {
+    const c = await activeFramework();
+    const admin = await verify.signIn();
+    // The administrator's write carries no agreement: a file is referenced
+    // only by a person who may open it, which the manager's upload is not.
+    for (const [token, doc] of [
+      [manager.token, { change_amendment: await committedFile(verify, manager.id) }],
+      [admin, {}],
+    ] as const) {
+      const err = await refusal(verify.hooks.run('crm_contract', 'update', {
+        id: c.id, change_reason: 'Scope extended', change_new_value: 18_000, ...doc,
+      }, { as: token }));
+      expectRefused(err, 'FORBIDDEN', 403);
+      expect(String(err!.message)).toMatch(/A contract's change inputs are written only by an applied change order\./);
+    }
+    // An input alone, with no reason, is the same door.
+    expectRefused(await refusal(verify.hooks.run('crm_contract', 'update', { id: c.id, change_new_end_date: '2030-01-01' }, as(manager))), 'FORBIDDEN', 403);
+    const row = await stored('crm_contract', c.id);
+    expect({ value: Number(row.contract_value), end: row.end_date }).toEqual({ value: 12_000, end: '2027-01-01' });
+    expect(await changeOrders(c.id)).toEqual([]);
+  });
+
+  it('moves the value, the end date and the payment terms when applied, re-counts the term, and clears its inputs', async () => {
+    const c = await activeFramework();
+    await applied({
+      id: c.id, change_reason: 'Scope extended', change_amendment: await committedFile(verify, manager.id),
       change_new_value: 18_000, change_new_end_date: '2027-07-01', change_new_payment_terms: 'net_60',
     });
     const row = await stored('crm_contract', c.id);
@@ -253,45 +315,43 @@ describe('Change on a framework contract (item 5)', () => {
     expect((await lastTracked(c.id, 'end_date'))?.old).toBe('2027-01-01');
   });
 
-  it('refuses a change without a reason', async () => {
+  it('refuses a change without a reason, at the dialog\'s door and on the apply', async () => {
     const c = await activeFramework();
-    expectRefused(await refusal(change('change_contract', c.id, {
-      change_amendment: await committedFile(verify, manager.id), change_new_value: 1,
-    })), 'VALIDATION_ERROR', 400);
-    expectRefused(await refusal(verify.hooks.run('crm_contract', 'update', {
+    expectRefused(await refusal(change('change_contract', c.id, { new_value: 1 })), 'VALIDATION_ERROR', 400);
+    expectRefused(await refusal(applied({
       id: c.id, change_amendment: await committedFile(verify, manager.id), change_new_value: 1,
-    }, as(manager))), 'VALIDATION_FAILED', 400);
+    })), 'VALIDATION_FAILED', 400);
     expect(Number((await stored('crm_contract', c.id)).contract_value)).toBe(12_000);
+    expect(await changeOrders(c.id)).toEqual([]);
   });
 
-  // The two inputs are `uiReadonly` (#2820, kept by the maintainer's ruling
-  // of 2026-11-28, comment 7241041044): no Edit dialog or inline edit offers
-  // them. `uiReadonly` locks the console's editing surfaces only, so the
-  // action, which names them as its required params, still takes them and
-  // the record keeps what it wrote.
-  it('takes the reason and the amendment as its params although no editing surface offers them, and writes both', async () => {
+  // The reason and the agreement are `uiReadonly` (#2820, kept by the
+  // maintainer's ruling of 2026-11-28, comment 7241041044): no Edit dialog or
+  // inline edit offers them. `uiReadonly` locks the console's editing surfaces
+  // only, so the apply's system write still lands and the record keeps it.
+  it('keeps the reason and the agreement off every editing surface, and records what the apply writes', async () => {
     for (const f of ['change_reason', 'change_amendment']) {
       const def = (Contract.fields as Rec)[f];
       expect(def.uiReadonly, `${f} is offered for typing again`).toBe(true);
-      expect(def.readonly, `${f}: readonly would strip the action's write`).not.toBe(true);
+      expect(def.readonly, `${f}: readonly would strip the apply's write`).not.toBe(true);
       expect(dialogOffers(f, def, 'edit')).toBe(false);
     }
     const c = await activeFramework();
     const amendment = await committedFile(verify, manager.id);
-    await change('change_contract', c.id, { change_reason: 'Price indexation', change_amendment: amendment, change_new_value: 12_600 });
+    await applied({ id: c.id, change_reason: 'Price indexation', change_amendment: amendment, change_new_value: 12_600 });
     const row = await stored('crm_contract', c.id);
     expect(Number(row.contract_value)).toBe(12_600);
     expect(row.change_reason).toBe('Price indexation');
-    expect(JSON.stringify(row.change_amendment), 'the amendment the action took').toContain(amendment);
+    expect(JSON.stringify(row.change_amendment), 'the agreement the apply wrote').toContain(amendment);
     expect((await lastTracked(c.id, 'change_reason'))?.new).toBe('Price indexation');
   });
 
   // hotcrm#2831 item 3: a new End Date before the Start Date is refused by
   // that fact, not by the term count's negative months, and nothing moves.
-  it('refuses a new End Date before the Start Date, saying so', async () => {
+  it('refuses a new End Date before the Start Date when applied, saying so', async () => {
     const c = await activeFramework();
-    const err = await refusal(change('change_contract', c.id, {
-      change_reason: 'Shortened', change_amendment: await committedFile(verify, manager.id), change_new_end_date: '2025-12-31',
+    const err = await refusal(applied({
+      id: c.id, change_reason: 'Shortened', change_amendment: await committedFile(verify, manager.id), change_new_end_date: '2025-12-31',
     }));
     expect(err, 'the change was accepted').toBeTruthy();
     expect(String(err!.message)).toContain('The End Date (2025-12-31) is before the Start Date (2026-01-01).');
@@ -299,12 +359,14 @@ describe('Change on a framework contract (item 5)', () => {
     expect((await stored('crm_contract', c.id)).end_date).toBe('2027-01-01');
   });
 
-  it('refuses Change on a contract that is not activated', async () => {
+  it('refuses the apply on a contract that is not activated', async () => {
     const c = await activeFramework();
     await systemUpdate(verify, 'crm_contract', { id: c.id, status: 'terminated' });
-    expectRefused(await refusal(verify.hooks.run('crm_contract', 'update', {
+    const err = await refusal(applied({
       id: c.id, change_reason: 'Late', change_amendment: await committedFile(verify, manager.id), change_new_value: 1,
-    }, as(manager))), 'VALIDATION_FAILED', 400);
+    }));
+    expectRefused(err, 'VALIDATION_FAILED', 400);
+    expect(String(err!.message)).toMatch(/A change order applies only to an activated contract/);
   });
 });
 
@@ -350,15 +412,15 @@ describe('the write that activates a contract is not a Change (hotcrm#2947 item 
     }).toEqual({ value: null, end: null, terms: null, reason: 'Stored reason', amendment: null });
   });
 
-  it('still refuses change inputs on a save that does not activate, and a real change on an activated contract still needs its reason', async () => {
+  it('still refuses a person\'s change inputs on a save that does not activate, and on an activated contract', async () => {
     const c = await inReview();
     expectRefused(await refusal(verify.hooks.run('crm_contract', 'update', {
       id: c.id, change_new_value: 1, change_reason: 'Early', change_amendment: await committedFile(verify, manager.id),
-    }, as(manager))), 'VALIDATION_FAILED', 400);
+    }, as(manager))), 'FORBIDDEN', 403);
     const active = await activeFramework();
     expectRefused(await refusal(verify.hooks.run('crm_contract', 'update', {
       id: active.id, change_new_value: 15_000,
-    }, as(manager))), 'VALIDATION_FAILED', 400);
+    }, as(manager))), 'FORBIDDEN', 403);
     expect(Number((await stored('crm_contract', active.id)).contract_value)).toBe(12_000);
   });
 
@@ -434,10 +496,13 @@ describe('the backfill rule (item 7)', () => {
 });
 
 describe('the metadata', () => {
-  const offered = (action: Rec, record: Rec): boolean => {
+  const offered = (action: Rec, record: Rec, positions: string[] = ['crm_sales_manager'], creates = true): boolean => {
     const result = ExpressionEngine.evaluate<boolean>(action.visible as never, {
-      record, user: { id: manager.id, positions: ['crm_sales_manager'] },
-      permissions: { crm_contract: { allowRead: true, allowEdit: true } } as never,
+      record, user: { id: manager.id, positions },
+      permissions: {
+        crm_contract: { allowRead: true, allowEdit: true },
+        crm_contract_change: { allowRead: true, allowCreate: creates, allowEdit: creates },
+      } as never,
     } as never);
     expect(result.ok, JSON.stringify(result)).toBe(true);
     return (result as Rec).value === true;
@@ -452,13 +517,30 @@ describe('the metadata', () => {
     expect(offered(ChangeContractAction, {})).toBe(false);
   });
 
-  it('gives the order contract no value input, only Update from Order', () => {
+  // The people `contract_change_open` accepts a change order from (hotcrm#3093,
+  // taking over the position limit of hotcrm#3087).
+  it('offers Change to the owner, a sales manager or an administrator who may make change orders', () => {
+    const mine = { status: 'activated', contract_form: 'framework', owner_id: manager.id };
+    const theirs = { status: 'activated', contract_form: 'framework', owner_id: 'someone-else' };
+    expect(offered(ChangeContractAction, mine, ['crm_sales_rep'])).toBe(true);
+    expect(offered(ChangeContractAction, theirs, ['crm_sales_rep'])).toBe(false);
+    expect(offered(ChangeContractAction, theirs, ['crm_sales_director'])).toBe(false);
+    expect(offered(ChangeContractAction, theirs, ['crm_sales_manager'])).toBe(true);
+    expect(offered(ChangeContractAction, theirs, ['org_admin'])).toBe(true);
+    expect(offered(ChangeContractAction, mine, ['crm_sales_manager'], false)).toBe(false);
+  });
+
+  it('asks for the change order\'s own fields, and gives the order contract no value input, only Take Order Amount', () => {
     const names = (a: Rec) => (a.params as Rec[]).map((p) => p.field);
-    expect(names(ChangeOrderContractAction)).toContain('change_from_order');
-    expect(names(ChangeOrderContractAction)).not.toContain('change_new_value');
-    expect(names(ChangeContractAction)).toContain('change_new_value');
+    expect(names(ChangeOrderContractAction)).toContain('from_order');
+    expect(names(ChangeOrderContractAction)).not.toContain('new_value');
+    expect(names(ChangeContractAction)).toContain('new_value');
+    expect(names(ChangeContractAction)).not.toContain('from_order');
     for (const a of [ChangeContractAction, ChangeOrderContractAction]) {
-      expect((a.params as Rec[]).filter((p) => p.required).map((p) => p.field)).toEqual(['change_reason', 'change_amendment']);
+      expect((a.params as Rec[]).every((p) => p.objectOverride === 'crm_contract_change'), a.name).toBe(true);
+      expect((a.params as Rec[]).filter((p) => p.required).map((p) => p.field)).toEqual(['reason']);
+      expect(a).toMatchObject({ type: 'api', method: 'POST', target: '/api/v1/data/crm_contract_change', recordIdParam: 'crm_contract' });
+      expect(a.operation, `${a.name} writes the contract again`).toBeUndefined();
     }
   });
 
