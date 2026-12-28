@@ -156,6 +156,19 @@ export const O2cFlowStepTranslations: TranslationBundle = {
           end: { label: '结束' },
         },
       },
+      invoice_void: {
+        label: '作废发票',
+        nodes: {
+          start: { label: '开始' },
+          get_invoice: { label: '读取发票' },
+          check_invoice: { label: '已开具的纸质发票？' },
+          refuse_missing: { label: '发票不存在' },
+          refuse_not_issued: { label: '发票未开具' },
+          refuse_e_invoice: { label: '数电发票' },
+          void_invoice: { label: '作废发票' },
+          end: { label: '结束' },
+        },
+      },
       invoice_request_red_reversal: {
         label: '申请红冲',
         nodes: {
@@ -351,6 +364,19 @@ export const O2cFlowStepTranslations: TranslationBundle = {
           end: { label: '終了' },
         },
       },
+      invoice_void: {
+        label: '請求書を取消',
+        nodes: {
+          start: { label: '開始' },
+          get_invoice: { label: '請求書を取得' },
+          check_invoice: { label: '発行済みの紙の請求書？' },
+          refuse_missing: { label: '請求書が見つからない' },
+          refuse_not_issued: { label: '請求書が発行済みでない' },
+          refuse_e_invoice: { label: '電子インボイス' },
+          void_invoice: { label: '請求書を取消' },
+          end: { label: '終了' },
+        },
+      },
       invoice_request_red_reversal: {
         label: '赤字訂正を申請',
         nodes: {
@@ -543,6 +569,19 @@ export const O2cFlowStepTranslations: TranslationBundle = {
           start: { label: 'Inicio (rectificación en rojo registrada)' },
           get_invoice: { label: 'Obtener factura' },
           notify_requester: { label: 'Avisar al solicitante — Rectificación registrada' },
+          end: { label: 'Fin' },
+        },
+      },
+      invoice_void: {
+        label: 'Anular factura',
+        nodes: {
+          start: { label: 'Inicio' },
+          get_invoice: { label: 'Obtener factura' },
+          check_invoice: { label: '¿Factura en papel emitida?' },
+          refuse_missing: { label: 'Factura no encontrada' },
+          refuse_not_issued: { label: 'Factura no emitida' },
+          refuse_e_invoice: { label: 'Factura electrónica' },
+          void_invoice: { label: 'Anular la factura' },
           end: { label: 'Fin' },
         },
       },

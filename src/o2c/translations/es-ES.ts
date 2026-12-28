@@ -16,6 +16,23 @@ export const esES: TranslationData = {
     },
   },
   hooks: {
+    // Voiding a paper invoice (hotcrm#3141): when it is registered, and a voided invoice stays voided.
+    invoice_void_guard: {
+      refusals: {
+        FORBIDDEN: {
+          message: 'Esta factura está anulada. Solo un administrador puede cambiar su estado.',
+          reasons: {
+            controller_only: { message: 'En el mes siguiente al de emisión, solo Control financiero registra una anulación.' },
+          },
+        },
+        VALIDATION_FAILED: {
+          message: 'La anulación de una factura en papel se registra en su mes de emisión, o por Control financiero en el mes siguiente. Esta ya no se puede anular: solicite una rectificación en rojo.',
+          reasons: {
+            late_details: { message: 'Para registrar una anulación en el mes siguiente al de emisión, introduzca el Motivo del registro tardío y marque Anulada ante Hacienda en el mes de emisión.' },
+          },
+        },
+      },
+    },
     // Red reversal (hotcrm#3059): the invoice's status guard and the request's insert rule.
     invoice_red_reversal_guard: {
       refusals: {
@@ -330,6 +347,7 @@ export const esES: TranslationData = {
         invoice_e_invoice_not_voided: { message: 'Una factura electrónica totalmente digital no se puede anular. Solicite una rectificación en rojo.' },
         invoice_paper_void_in_issue_month: { message: 'Una factura en papel solo se puede anular en el mes en que se emitió ({{ record.issue_date | date:iso }}). Pasado ese mes, solicite una rectificación en rojo.' },
         invoice_paper_void_copies_recovered: { message: 'Marque Todas las copias recuperadas para anular una factura en papel: todas las copias deben haberse recuperado del cliente.' },
+        invoice_paper_void_date_window: { message: 'La fecha de anulación ({{ record.void_date | date:iso }}) debe ser igual o posterior a la fecha de emisión ({{ record.issue_date | date:iso }}) y no posterior a hoy.' },
         invoice_red_reversal_confirmed: { message: 'La factura en rojo se emite solo cuando el formulario de confirmación no necesita confirmación o está confirmado. Espere a que la otra parte lo confirme, o inicie uno nuevo si caducó.' },
       },
       fields: {
@@ -426,6 +444,14 @@ export const esES: TranslationData = {
           label: 'Todas las copias recuperadas',
           help: 'Todas las copias de la factura en papel se han recuperado del cliente. Obligatorio para anular una factura en papel.',
         },
+        void_late_reason: {
+          label: 'Motivo del registro tardío',
+          help: 'Solo para una anulación registrada en el mes siguiente al de emisión, por Control financiero: por qué se registra tarde.',
+        },
+        void_tax_confirmed: {
+          label: 'Anulada ante Hacienda en el mes de emisión',
+          help: 'Solo para una anulación registrada en el mes siguiente al de emisión: la factura ya se anuló en el sistema tributario en su mes de emisión.',
+        },
         red_invoice_number: {
           label: 'Número de la factura en rojo',
           help: 'El número de la factura en rojo emitida en la plataforma tributaria.',
@@ -480,6 +506,12 @@ export const esES: TranslationData = {
       },
       // Red reversal on the invoice (hotcrm#3059).
       _actions: {
+        void_invoice: {
+          label: 'Anular',
+          description: 'Anule esta factura en papel cuando todas las copias se hayan recuperado del cliente. En el mes siguiente al de emisión, solo Control financiero registra una anulación, con el motivo del retraso.',
+          submitText: 'Anular',
+          successMessage: 'Factura {{ record.invoice_number }} anulada. Deja de contar como facturada.',
+        },
         request_red_reversal: {
           label: 'Solicitar rectificación en rojo',
           description: 'Pida rectificar en rojo esta factura completa. La solicitud pasa por la misma aprobación que una solicitud de factura.',
@@ -1277,6 +1309,14 @@ export const esES: TranslationData = {
         manager_review: { label: 'Revisión del responsable' },
         senior_review: { label: 'Revisión del aprobador superior' },
         finance_review: { label: 'Revisión de Cuentas por cobrar' },
+      },
+    },
+    // Void's refusals (hotcrm#3141).
+    invoice_void: {
+      refusals: {
+        refuse_missing: { message: 'Esta factura ya no existe, o no puede abrirla. No se anuló nada.' },
+        refuse_not_issued: { message: 'Solo una factura emitida se puede anular. No se anuló nada.' },
+        refuse_e_invoice: { message: 'Una factura electrónica totalmente digital no se puede anular. Solicite una rectificación en rojo.' },
       },
     },
     invoice_request_red_reversal: {

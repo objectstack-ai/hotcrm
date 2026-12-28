@@ -284,6 +284,10 @@ const RUNTIME_TEST_FILES = [
   // `sales_order_status_request_check` marking the Order Check when the order
   // goes back to Draft or is cancelled, on the booted app.
   'o2c-invoice-request-deal-status.test.ts',
+  // #3141 — voiding a paper invoice: the `void_invoice` action through
+  // `invoice_void`, and `invoice_void_guard`'s month, reason and stays-voided
+  // rules, as Accounts Receivable, the Finance Controller and a rep.
+  'o2c-invoice-void.test.ts',
 ];
 
 /**

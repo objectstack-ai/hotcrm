@@ -21,13 +21,20 @@ import { CONTRACT_CHANGE_READ } from './_contract-change-grants';
  * payments, by entry on the record page or by the module's import mappings.
  *
  *   - `crm_invoice`, `crm_payment` — full grants with Modify All: finance
- *     books every customer's invoices and receipts. ⛔ No transfer: the rows
+ *     books every customer's invoices and receipts (the invoice without
+ *     delete, and so without Modify All, below). ⛔ No transfer: the rows
  *     are not owned by anyone who could lose them. Both are
  *     `controlled_by_parent` under the contract and declare
  *     `writeRequiresMasterRead` (objectstack#33250, #2462): finance's read on
  *     every contract is enough to write them. Without the opt-in the platform
  *     asks EDIT on the master and Modify All on the child does not lift it
  *     (the plan's *Phase 1a readings*). ⛔ No edit grant on the contract.
+ *     ⛔ No delete on `crm_invoice` (hotcrm#3141, maintainer 2026-12-25; the
+ *     manual's 「都不能删除」): a wrong invoice is voided or red-reversed,
+ *     never removed. Modify All grants delete (ADR-0049), so the invoice
+ *     row holds none: finance still edits every invoice, because the
+ *     invoice is `controlled_by_parent` with `writeRequiresMasterRead` and
+ *     finance reads every account — the Finance Controller's reach too.
  *   - `crm_billing_milestone` — read: the plan is sales'. Finance links a
  *     payment to a step, which is a write on the payment, never on the step;
  *     the step's Record Payment button (hotcrm#2947) opens that payment form
@@ -56,7 +63,10 @@ export const ArAccountantProfile = {
     crm_expense_request: EXPENSE_OWN_READ_ALL,
     crm_expense_request_line: EXPENSE_REQUEST_LINE_EDIT,
     crm_expense_standard: EXPENSE_STANDARD_KEEP, // finance keeps the standards (hotcrm#2616)
-    crm_invoice:           { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  viewAllRecords: true, modifyAllRecords: true },
+    // ⛔ No delete (hotcrm#3141): an invoice is voided or red-reversed, never
+    // removed. So not Modify All, which grants delete (ADR-0049); the edit
+    // reach is the account read, as for the Finance Controller (see above).
+    crm_invoice:           { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: false, viewAllRecords: true, modifyAllRecords: false },
     // The invoice's lines per tax rate (hotcrm#3057) follow the invoice.
     crm_invoice_line:      { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  viewAllRecords: true, modifyAllRecords: true },
     crm_payment:           { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  viewAllRecords: true, modifyAllRecords: true },

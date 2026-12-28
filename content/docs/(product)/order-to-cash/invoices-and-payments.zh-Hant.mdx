@@ -11,7 +11,7 @@ description: 財務如何輸入和匯入發票與回款、到期日如何確定�
 
 兩者都屬於**客戶**，而且**並行**：回款不填發票。發票填它開給的訂單或合約；回款填它收的回款計劃，或它付的訂單或合約。一張發票對應多個訂單，或暫時對應不上任何東西的預收款，只需填客戶。客戶還欠多少看訂單、合約和客戶上的 **Unpaid**，什麼逾期看回款計劃，不逐張看發票。
 
-**應收會計**職位在所有客戶上輸入和匯入它們。這個職位能查看所有客戶，但不能編輯任何客戶：能查看客戶，就足以寫入它的發票和回款。**財務主管**也能輸入、修改和作廢發票，但不能刪除。業務從不直接輸入發票：業務的發票透過[開票申請](/docs/order-to-cash/invoice-requests)登記。
+**應收會計**職位在所有客戶上輸入和匯入它們。這個職位能查看所有客戶，但不能編輯任何客戶：能查看客戶，就足以寫入它的發票和回款。**財務主管**也能輸入、修改和作廢發票。財務都不能刪除發票：開錯的發票作廢或紅沖。業務從不直接輸入發票：業務的發票透過[開票申請](/docs/order-to-cash/invoice-requests)登記。
 
 ## 發票 [#invoices]
 
@@ -29,16 +29,21 @@ description: 財務如何輸入和匯入發票與回款、到期日如何確定�
 | **Invoice Kind** | 兩者合起來的正式名稱，儲存時自動填寫：**E-invoice (VAT Special Invoice)**、**E-invoice (Ordinary Invoice)**、**VAT Special Invoice (Paper)** 或 **VAT Ordinary Invoice (Paper)** |
 | **Status** | **Issued**、**Cancelled**、**Red Reversal In Progress** 或 **Red Reversed**（見[紅沖](#red-reversal)） |
 | **Void Reason**、**Void Date**、**All Copies Recovered** | 作廢的發票上顯示：紙本發票為什麼、在哪天作廢，以及每一聯都已收回 |
+| **Late Registration Reason**、**Voided for Tax in the Issue Month** | 作廢的發票上顯示：僅在財務主管於開票次月補登作廢時填寫 |
 | **Invoice File** | 發票檔案（如已附上） |
 
 **到期日。** **Due Date** 留空時，儲存時會自動填寫：**Issue Date** 加上合約的 **Payment Terms**；沒有合約或合約沒填時，取訂單的 **Payment Terms**（Net 15、30、60 或 90 天；Due on Receipt 即開票當天）。填寫了日期則按填寫的儲存。既沒有訂單也沒有合約的發票沒有 **Payment Terms** 可用，請手動填寫到期日。
 
 **已作廢的發票。** 在源頭作廢或全額折讓的發票，在這裡設為 **Cancelled**。它隨即退出所有統計：訂單、合約和客戶的 **Invoiced** 不再計入它，**Uninvoiced** 相應增加。
 
+**作廢。** 在 **Issued** 的紙本發票上，應收會計和財務主管在記錄頁的 **More** 中點 **Void**。對話框填寫 **Void Reason**、**Void Date** 和 **All Copies Recovered**；開票次月補登時，還要填寫 **Late Registration Reason** 並勾選 **Voided for Tax in the Issue Month**。不需要審批：儲存後發票即為 **Cancelled**。數電發票、紅沖中和已紅沖的發票不提供 **Void**。
+
 **哪些發票可以作廢。** 規則依稅務機關的規定，手動儲存和匯入的列都適用：
 
 - **數電發票不能作廢**，只能紅沖（國家稅務總局公告 2024 年第 11 號）。數電發票上不提供 **Cancelled**，儲存為作廢會被拒絕：*數電發票不能作廢，請申請紅沖*。
-- **紙本發票只能在開票當月作廢。** 作廢時須填寫 **Void Reason**、**Void Date**，並勾選 **All Copies Recovered**。**Void Date** 跨月會被拒絕：跨月後紙本發票只能紅沖。
+- **紙本發票只能在開票當月作廢。** 作廢時須填寫 **Void Reason**、**Void Date**，並勾選 **All Copies Recovered**。**Void Date** 須在開票當月，不能早於 **Issue Date**，也不能晚於今天；跨月會被拒絕：跨月後紙本發票只能紅沖。
+- **作廢在開票當月登記。** 應收會計只能在開票當月登記作廢。唯一的例外是開票次月：**財務主管**仍可補登，須填寫 **Late Registration Reason** 並勾選 **Voided for Tax in the Issue Month**，**Void Date** 仍須在開票當月。再往後，誰都不能作廢。
+- **作廢後不能改回。** 只有管理員可以把已作廢的發票改回 **Issued**。
 - **類型和介質上線之前儲存的發票**可以不填這兩項，按紙本發票處理。已經作廢的發票，之後的編輯不受影響。
 
 **儲存時的檢查。** **Due Date** 早於 **Issue Date** 會被拒絕，提示會寫明這兩個日期。同一客戶下，一個 **Invoice Number** 只開一次：再儲存一張相同號碼的 **Issued** 發票會被拒絕，並寫明號碼和客戶。**Red Reversal In Progress** 的發票仍佔用它的號碼；**Cancelled**、**Red Reversed** 發票的號碼可以重新開立，其他客戶也可以用相同的號碼。匯入的行按同樣的規則檢查，失敗時給出同樣的提示。
@@ -144,10 +149,11 @@ description: 財務如何輸入和匯入發票與回款、到期日如何確定�
 | Invoice Type、Invoice Medium | ✓ 英文名稱，或簡體中文名稱，例如 增值税专用发票、数电发票；新增發票的列必填 | — |
 | Red Invoice Number、Red Reversal Date、Red Confirmation Form Number、Form Initiated By、Form Initiated At、Confirmation Status | ✓ 進入 CRM 之前已紅沖的發票，**Status** 填 `Red Reversed` 或 `已红冲`；**Form Initiated By** 填 `Seller`/`Buyer`（或 我方/对方），**Confirmation Status** 填 `Not Needed`/`Confirmed`（或 无需确认/已确认） | — |
 | Void Reason、Void Date、All Copies Recovered | ✓ 作廢的紙本發票填寫；**All Copies Recovered** 填 `true` | — |
+| Late Registration Reason、Voided for Tax in the Issue Month | ✓ 財務主管在開票次月匯入作廢的紙本發票時填寫；後者填 `true` | — |
 | Payment Date、Amount、Method | — | ✓ |
 
 - **ERP Reference 是唯一鍵。** 匯入一行時，如果它的 **ERP Reference** 已在某張發票上，就更新這張發票，而不會再新增一張。因此財務修改檔案後可以再次匯入。ERP 透過介面寫入時使用同一個編號。
-- **作廢規則同樣適用。** 數電發票的作廢列匯入失敗；紙本發票的作廢列缺 Void Reason、Void Date 不在開票當月，或 **All Copies Recovered** 不是 `true`，也匯入失敗。
+- **作廢規則同樣適用。** 數電發票的作廢列匯入失敗；紙本發票的作廢列缺 Void Reason、Void Date 不在開票當月，或 **All Copies Recovered** 不是 `true`，也匯入失敗。作廢列按匯入的時刻、由匯入的人登記作廢：須在開票當月，或由財務主管在次月補登並填寫兩欄補登資訊。
 - **每一筆匯入的紀錄都有標記。** 它的 **Source** 為 **Import**，**Synced At** 為匯入的時刻，讀者可以看出數字從哪裡來、有多新。手動輸入的紀錄，**Source** 為 **Manual entry**。
 - **參照按名稱比對。** 客戶名稱、訂單編號或外部編號、合約編號或節點名稱比對不到任何紀錄時，該行匯入失敗，匯入報告會寫明原因。客戶、訂單和合約都沒填（回款還可以是節點）的行同樣失敗：客戶是必填的。
 - **多份合約上有同名節點時，該行匯入失敗。** 節點常常同名（「預付 30%」「第二年」），而匯入會在所有合約裡查找這個名稱，不只在該行的合約裡查找，所以匯入報告會寫「比對到多筆紀錄」。這時在 **Payment Plan** 欄填寫節點的紀錄 ID，它在節點頁面網址的末尾。兩個客戶同名時，**Account** 欄也會這樣失敗。

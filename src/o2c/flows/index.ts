@@ -23,6 +23,9 @@ export { InvoiceRequestApprovalFlow } from './invoice-request-approval.flow';
 export { InvoiceRegisteredNoticeFlow } from './invoice-registered-notice.flow';
 /** Red reversal (hotcrm#3059): Request Red Reversal on an invoice, and the request's approval, the same three levels. */
 export { InvoiceRequestRedReversalFlow } from './invoice-request-red-reversal.flow';
+
+/** Void: the Void button's save on an issued paper invoice (hotcrm#3141). */
+export { InvoiceVoidFlow } from './invoice-void.flow';
 export { InvoiceReversalApprovalFlow } from './invoice-reversal-approval.flow';
 /** The notice to the requester when the red invoice of their red reversal request is registered (hotcrm#3077). */
 export { InvoiceReversalRegisteredNoticeFlow } from './invoice-reversal-registered-notice.flow';
