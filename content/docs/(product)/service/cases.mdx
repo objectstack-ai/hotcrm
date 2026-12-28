@@ -73,7 +73,8 @@ The six names below are `crm_case`'s **field groups** (`fieldGroups`), the objec
 
 The field groups above are the sections of the detail screen, in that order. *System information*, below them, says when the case was created and last changed.
 
-- **Description** and **Internal Notes** are tabs of their own, and so is **Resolution** on a resolved or closed case.
+- **Description** is in *Case Information*. It is plain text: it shows what was typed, line breaks included, so a pasted log or error message reads as it was sent. It has no formatting.
+- **Internal Notes** is a tab of its own, and so is **Resolution** on a resolved or closed case.
 - *Escalation*, *System* and *System information* start collapsed. *Escalation* says whether and when the case was escalated, why, and which agent it was taken from. *System* shows **Priority Rank**, the sort key behind *My Open Cases*, and **Is Closed**.
 - **Show N empty fields** and **Hide empty fields**, below the sections, show and hide the fields without a value.
 
@@ -184,7 +185,7 @@ On a computer:
 - **At the top**: the case's number and subject (`CASE-00034 - Login fails`), its status, **Close Case**, **Edit** and the **⋯** menu. **⋯** holds **Escalate Case**, **Reopen Case** (on a resolved or closed case), **Log a Call**, **Log a Meeting** and **Schedule a Meeting**, each when it applies. A case waiting in a queue you belong to also has **Claim**.
 - **The status** beside the title is a button. Click it, choose the new status and confirm with **Move**. The same rules apply as in **Edit**: a closed case needs a resolution.
 - **On the left**: the sections described under *The detail screen* above. **SLA Due Date** and **SLA Violated** are in *SLA & Priority*. See [SLA & Escalation](/docs/service/sla-and-escalation) for what they do.
-- **On the right**: tabs. **Description** and **Internal Notes** come first, then **Events**, **Tasks**, **Knowledge Base**, **Attachments** (with an **Upload** button) and **Activity**. A number beside a tab's name counts its records. **Tasks** lists the open ones only, the one due soonest first.
+- **On the right**: tabs. **Internal Notes** comes first, then **Events**, **Tasks**, **Knowledge Base**, **Attachments** (with an **Upload** button) and **Activity**. A number beside a tab's name counts its records. **Tasks** lists the open ones only, the one due soonest first.
 
 On a phone, **Close Case** is at the bottom, **Edit** is in the **⋯** menu, the sections are in the **Details** tab, and tabs that do not fit are under **More**.
 

@@ -120,17 +120,30 @@ describe('the public forms are authored as `form` items (#2843)', () => {
 });
 
 /**
- * The message box a visitor writes in is a plain multi-line one (#3108). The
- * column behind it is a markdown field, whose default widget is the staff
- * editor with its toolbar and its Visual / Source switch.
+ * What a visitor writes is plain text, typed and shown (#3108, ruled A
+ * 2026-12-28): the column is a plain multi-line one, so the form gives a text
+ * box without the staff editor's toolbar, and the record shows the text as
+ * typed. A box over a markdown column is not enough: the record page then
+ * joins the lines and drops pasted HTML.
  */
-describe('a visitor writes the message in a plain text box (#3108)', () => {
-  it.each(PUBLIC_FORMS.map((f) => [f.name]))('%s asks for `description` with the `textarea` widget', (name) => {
+describe('a visitor writes plain text, and staff read it as typed (#3108)', () => {
+  const objects: AnyRec[] = (stack as AnyRec).objects ?? [];
+
+  it.each(PUBLIC_FORMS)('$name: `description` is a plain multi-line field', ({ name, object }) => {
+    expect(objects.find((o) => o.name === object)?.fields?.description?.type).toBe('textarea');
     const forms: AnyRec[] = (stack as AnyRec).forms ?? [];
-    const entry = (forms.find((f) => f.name === name)?.sections as Rec[] | undefined ?? [])
+    const entry = (forms.find((f) => f.name === name)?.sections as Rec[])
       .flatMap((s) => s.fields ?? [])
       .find((f: unknown) => (f as Rec)?.field === 'description') as Rec | undefined;
-    expect(entry?.widget, `${name} shows a visitor the staff markdown editor`).toBe('textarea');
+    expect(entry, `${name} does not ask for the message`).toBeDefined();
+    expect(entry!.widget, `${name} swaps the plain box for another editor`).toBeUndefined();
+  });
+
+  it.each(PUBLIC_FORMS)('$object: the message sits in a section that is open from the start', ({ object }) => {
+    const o = objects.find((x) => x.name === object)!;
+    const group = (o.fieldGroups as Rec[]).find((g) => g.key === o.fields.description.group);
+    expect(group, `${object}.description is in no field group`).toBeDefined();
+    expect(group!.collapse, `staff open "${group!.label}" to find the message`).not.toBe('collapsed');
   });
 });
 

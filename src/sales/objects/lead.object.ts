@@ -538,9 +538,12 @@ export const Lead = ObjectSchema.create({
       scale: 0,
     }),
 
-    description: Field.markdown({
+    // Plain text (#3108, ruled A 2026-12-28): a web visitor types into it, and
+    // it shows as typed. In the open Qualification group, not the collapsed
+    // Additional Info, so a rep reads a visitor's message without opening one.
+    description: Field.textarea({
       label: 'Description',
-      group: 'additional',
+      group: 'qualification',
     }),
 
     // Custom notes with rich text formatting
