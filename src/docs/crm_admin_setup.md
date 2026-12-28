@@ -93,8 +93,8 @@ access page instead of an empty app.
 ## 3. Give each person a position
 
 Positions decide most of what a person can do, and they drive the automation
-too. Open **Setup → Access & Sharing → Position Holders**, pick a
-position, and add its holders. A person may hold more than one. Holding a position gives its
+too. Open **Setup → Access & Sharing → Positions**, open a
+position, and add its holders on its **Members** tab. A person may hold more than one. Holding a position gives its
 permission sets to the holder; a position with no permission set only widens
 which records a holder can see.
 
@@ -146,7 +146,7 @@ managed upgrade relaxes a column its package declares nullable
 ## 4. Check the permission sets
 
 Positions hand out the everyday sets. Two sets are worth checking by hand. Give
-one to a person under **Setup → Access & Sharing → Permission Set Assignment**;
+one to a person on its **Usage** tab under **Setup → Access & Sharing → Permission Sets** (with an end date and a reason);
 the platform administrator can also read what a set grants, under
 **Studio → All Metadata Types → Permission Set**:
 

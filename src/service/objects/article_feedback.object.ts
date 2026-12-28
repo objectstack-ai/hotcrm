@@ -94,8 +94,8 @@ export const ArticleFeedback = ObjectSchema.create({
   //    (`field-group-shadowed`, the same trap `crm_campaign_member`'s `basic`
   //    group and `crm_task`'s `assignment` group each had to be rescued from).
   //    So the comment is the group's own content on the row's detail page,
-  //    and reaches the panel through `relatedListColumns` on the article
-  //    lookup below instead (#1199).
+  //    and reaches the panel through the article's `relatedLists` entry
+  //    for this list instead (#1199).
   highlightFields: ['crm_knowledge_article', 'verdict', 'owner_id'],
 
   fieldGroups: [
@@ -146,7 +146,7 @@ export const ArticleFeedback = ObjectSchema.create({
 
       // Curates the feedback panel on the article's detail page — the surface
       // the article's AUTHOR reads (#1199). A related list reads
-      // `relatedListColumns` on the child's lookup before it falls back to
+      // the parent's `relatedLists` entry for it before it falls back to
       // `highlightFields` minus that lookup (#944), so this is a SUPERSET of
       // the fallback (Verdict / Reader) plus `comment`: the note a reader
       // types to explain a verdict was stored and shown on no list, and the
@@ -155,6 +155,7 @@ export const ArticleFeedback = ObjectSchema.create({
       //
       // ⛔ Deliberately NOT solved by adding `comment` to `highlightFields` —
       // see the note above that list (`field-group-shadowed`).
+      // Since spec 19.1 these columns are written on the parent, where it places this list (hotcrm#3035).
     }),
 
     verdict: Field.select({

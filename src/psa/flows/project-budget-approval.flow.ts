@@ -64,6 +64,10 @@ export const ProjectBudgetApprovalFlow: Flow = {
       type: 'approval',
       label: 'Project Director Review',
       config: {
+        // hotcrm#3040 ruling A: no restore of the prior values on reject or recall.
+        // The restore would put Draft back first, and the state machine then
+        // refuses the Rejected status this flow writes (key since spec 19.1).
+        restorePriorValues: false,
         approvers: [
           { type: 'position', value: 'crm_project_director' },
           { type: 'position', value: 'crm_pmo' },
@@ -92,6 +96,10 @@ export const ProjectBudgetApprovalFlow: Flow = {
       type: 'approval',
       label: 'Finance Controller Review',
       config: {
+        // hotcrm#3040 ruling A: no restore of the prior values on reject or recall.
+        // The restore would put Draft back first, and the state machine then
+        // refuses the Rejected status this flow writes (key since spec 19.1).
+        restorePriorValues: false,
         approvers: [{ type: 'position', value: 'crm_finance_controller' }],
         excludeSubmitter: true,
         onEmptyApprovers: 'admin_rescue',

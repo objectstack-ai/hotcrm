@@ -207,6 +207,7 @@ export const Contract = ObjectSchema.create({
       storage: { notNull: true },
       deleteBehavior: 'cascade',
       // The account's Contracts tab: the name and the number side by side.
+      // Since spec 19.1 these columns are written on the parent, where it places this list (hotcrm#3035).
     }),
     
     crm_contact: Field.lookup('crm_contact', {

@@ -324,7 +324,7 @@ describe('a top-up (project_budget_approval, project_budget_baseline)', () => {
 
 describe('the New and Edit forms save a version with its lines in one batch (hotcrm#2565)', () => {
   // The version's lines are an inline grid on its form (`inlineEdit: 'grid'`
-  // on the line's master-detail), so the console saves the version and its
+  // on the budget's `lines` group since spec 19.1), so the console saves the version and its
   // lines together through the cross-object `POST /batch`, which asks for
   // the `bulk` API method on every object it writes.
   const batch = async (operations: Rec[], as: string): Promise<{ status: number; body: Rec }> => {

@@ -37,7 +37,7 @@ export const Quote = ObjectSchema.create({
   // The record header's strip (#2369 rows 5 and 10): what the title, the name
   // alone, does not say, the number first. The quote panels
   // on an account, a contact and an opportunity keep their old columns through
-  // `relatedListColumns` on the three lookups below.
+  // the module's list placements on those three parents.
   highlightFields: ['quote_number', 'crm_account', 'crm_opportunity', 'status', 'total_price', 'expiration_date'],
 
   fieldGroups: [

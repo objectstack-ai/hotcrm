@@ -1,0 +1,15 @@
+---
+"hotcrm": minor
+---
+
+Clause-②: no
+Metadata-protocol: none
+
+Platform: HotCRM moves to ObjectStack 19.1 (#3035). Prepared on the daily `next` snapshot `0.0.0-next-20261228021641`; the pin moves to the published 19.1.0 before release.
+
+- **Related lists keep their columns.** FROM: each list's columns sat on the child's link (`relatedListColumns`), which spec 19.1 removed. TO: they sit on the parent's `relatedLists` entry, on the placing field group (`tableColumns`) or on the module's list placement of the parent. Every tab and body table shows the columns it showed before, in the same order.
+- **Budget lines are still edited in a grid.** The New / Edit Budget form's line grid is now declared on the budget's Budget Lines group (`inlineEdit: 'grid'`), not on the line's link. The five line grids (quote, deal, invoice, invoice request, budget) keep the total they drew on 19.0 (`amountField`).
+- **A rejected expense report, travel request, timesheet, project or budget top-up shows Rejected again** (#3040, ruling A): their approval steps declare `restorePriorValues: false`, so the platform no longer puts Draft back before the flow writes Rejected, which the record's status rules refused.
+- **Deleting a user, contact, deal or quote is not refused by an order's contract check.** The order's same-account rule reads the contract's account only when it can (19.1 judges a delete's reference clear with no related record).
+- **Docs.** Setup's Access & Sharing menu is Positions, Permission Sets and Sharing Details in 19.1: the guides and in-app manuals name the position's Members tab and the set's Usage tab, where a permission set given to one person has an end date and a reason. A posted comment now shows its formatting, as its preview does.
+- **Demo staffing.** `scripts/demo-staff.ts` gives the dev admin its demo permission sets for a year, with a reason, as 19.1 requires of a direct grant.

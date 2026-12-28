@@ -17,8 +17,8 @@
 export const RecordTabPlacements = [
   { extend: 'crm_opportunity', place: [{ list: 'crm_project', before: 'sys_attachment', columns: ['project_number', 'name', 'kind', 'status'] }] },
   { extend: 'crm_sales_order', place: [{ list: 'crm_project', before: 'sys_attachment', columns: ['project_number', 'name', 'kind', 'status', 'planned_end', 'project_manager'] }] },
-  // The account's and the contract's projects keep the columns the project's
-  // links named before spec 19.1 moved a related list's columns onto the parent.
-  { extend: 'crm_account', place: [{ list: 'crm_project', columns: ['project_number', 'name', 'kind', 'status', 'planned_end', 'project_manager'] }] },
+  // The contract's projects keep the columns the project's link named before
+  // spec 19.1 moved a related list's columns onto the parent. (The account
+  // draws no Projects tab: its declared `relatedLists` leaves the list out.)
   { extend: 'crm_contract', place: [{ list: 'crm_project', columns: ['project_number', 'name', 'status', 'billing_type'] }] },
 ];

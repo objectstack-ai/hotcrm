@@ -114,6 +114,7 @@ export const ContractChange = ObjectSchema.create({
       storage: { notNull: true },
       deleteBehavior: 'restrict',
       // The contract's Change Orders tab: each version, before and after.
+      // Since spec 19.1 these columns are written on the parent, where it places this list (hotcrm#3035).
     }),
 
     // Copied from the contract when the change order is made, for the

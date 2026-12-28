@@ -9,8 +9,9 @@ import stack, { type AnyRec } from './helpers/composed-stack';
  *
  * After that platform change, a master-detail child is inlined in its
  * parent's form, and drawn in the record page's body, only where a field
- * group of the parent names it; the link's `inlineEdit: 'grid'` then only
- * picks the form factor. The budget therefore names its lines in a `lines`
+ * group of the parent names it. The form factor is the group's too: since spec
+ * 19.1 `inlineEdit: 'grid'` sits on the `lines` group, not on the line's link
+ * (conversion `field-inline-grid-keys-to-placing-group`, hotcrm#3035). The budget therefore names its lines in a `lines`
  * group between the version (`basic`) and its `totals`, so the New / Edit
  * Budget form keeps its line grid and the record page keeps the lines' table
  * where a planner reads it: under the version, above what it adds up to.
@@ -47,5 +48,28 @@ describe('crm_project_budget places its lines between the version and the totals
       .filter(([, f]) => (f as AnyRec).group === 'lines')
       .map(([name]) => name);
     expect(members).toEqual([]);
+  });
+});
+
+describe('the New / Edit Budget form edits its lines in a grid (hotcrm#3035)', () => {
+  const budget = object('crm_project_budget');
+  const lines = (budget.fieldGroups as AnyRec[]).find((g) => g.key === 'lines')!;
+  const link = (object('crm_project_budget_line').fields as AnyRec).crm_project_budget as AnyRec;
+
+  it('the lines group picks the grid and keeps the total 19.0 drew under it', () => {
+    expect(lines).toMatchObject({ relatedList: 'crm_project_budget_line', inlineEdit: 'grid', amountField: 'unit_cost' });
+  });
+
+  it('the line link carries none of the three grid keys spec 19.1 removed from a field', () => {
+    for (const key of ['inlineEdit', 'inlineColumns', 'inlineAmountField', 'relatedListColumns']) {
+      expect(link, key).not.toHaveProperty(key);
+    }
+  });
+
+  it('the budget record page lists the lines with the columns the link named before 19.1', () => {
+    const entry = (budget.relatedLists as unknown[]).find(
+      (e) => typeof e === 'object' && (e as AnyRec).list === 'crm_project_budget_line',
+    ) as AnyRec | undefined;
+    expect(entry?.columns).toEqual(['category', 'description', 'period', 'rate_card', 'hours', 'quantity', 'unit_cost', 'amount']);
   });
 });

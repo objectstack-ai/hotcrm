@@ -305,7 +305,7 @@ Stage. They are listed here because 6.5.0's notes left them out; an environment 
 that installs the upgrade while it is running moves its position holders at its next restart, so
 restart it after the upgrade (carrying holders on a live install is a platform change, tracked as
 [objectstack#33238](https://github.com/objectstack-ai/objectstack/issues/33238)). Then open
-**Setup → Access & Sharing → Position Holders** and see the people under the `crm_` names, and
+**Setup → Access & Sharing → Positions** and see the people under the `crm_` names, and
 sign in as a sales manager and see the accounts, deals and forecasts they saw before. A sharing
 rule, queue member or record share you added in Setup under an old position name keeps that name:
 re-point it to the renamed position. Coming from 6.1.2 or earlier, the checks under "What 6.2.0
@@ -344,7 +344,7 @@ and on PostgreSQL or MySQL run `os migrate apply` with it. Install 6.2.1 rather 
 first boot moves every position holder to the `crm_` name, in every organization, with nothing to
 run. The move happens at boot, so an environment that installs the upgrade while running moves
 them at its next restart; until then the old assignments grant nothing. Afterwards **Setup →
-Access & Sharing → Position Holders** lists the people under the new names. A sharing rule,
+Access & Sharing → Positions** lists the people under the new names. A sharing rule,
 queue member or record share you added in Setup under an old position name keeps that name:
 re-point it to the renamed position. Then sign in as a sales
 rep and see the Sales app on the launcher, and as an administrator see all three apps. Coming from

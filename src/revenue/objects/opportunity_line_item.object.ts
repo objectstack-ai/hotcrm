@@ -158,6 +158,7 @@ export const OpportunityLineItem = ObjectSchema.create({
       // the deal's layout: its `line_items` field group names this object,
       // which makes this master_detail link (no `relatedList` of its own) that
       // group's body table. The note is on `crm_quote_line_item.crm_quote`.
+      // Since spec 19.1 these columns are written on the parent, where it places this list (hotcrm#3035).
     }),
 
     // Deliberately left on the default, which the same escalation turns into
@@ -172,6 +173,7 @@ export const OpportunityLineItem = ObjectSchema.create({
       // The product page's list of these lines (#2599). Without columns it
       // drew each line's title, which is the product's own name, so every row
       // read the same; the deal, quantity, price and total tell them apart.
+      // Since spec 19.1 these columns are written on the parent, where it places this list (hotcrm#3035).
       // Only an active product can be put on a deal (#2382). The retired deal
       // page's Products card added lines through a picker scoped to active
       // products; the line is now added through New on the deal's line table,

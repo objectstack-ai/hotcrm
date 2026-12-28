@@ -168,7 +168,7 @@ describe('who is told — contract_approval and contract_activated_notice (#3088
     expect(topics(await inboxOf(submitter, c.id))).toEqual(['approval.rejected']);
   });
 
-  it('recalled by the submitter: nobody is told', async () => {
+  it('recalled by the submitter: the approver it waited on is told, the submitter is not', async () => {
     const c = await draft(40_000);
     await submit(c.id);
     await settle(async () => expect(topics(await inboxOf(managerA, c.id))).toEqual(['approval.requested']));
@@ -176,7 +176,9 @@ describe('who is told — contract_approval and contract_activated_notice (#3088
     await settle(async () => expect(await statusOf(c.id)).toBe('draft'));
     await quiet();
     expect(await inboxOf(submitter, c.id)).toEqual([]);
-    expect(topics(await inboxOf(managerA, c.id))).toEqual(['approval.requested']);
+    // Since spec 19.1 the platform tells each approver a recall withdrew the
+    // request from (`approval.recalled`, plugin-approvals), hotcrm#3035.
+    expect(topics(await inboxOf(managerA, c.id)).sort()).toEqual(['approval.recalled', 'approval.requested']);
   });
 
   it('activated: the submitter and everyone in Accounts Receivable are told once, linked to the contract', async () => {

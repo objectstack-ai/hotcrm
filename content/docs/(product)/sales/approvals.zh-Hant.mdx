@@ -181,4 +181,4 @@ HotCRM 應用裡審批只有一個入口，它掛在 **我的工作** 群組下�
 - 閾值（$100K / $500K）、層級（經理 → 總監）以及 `lockRecord` 都在 **商機審批流程** 中定義——編輯 approval 節點和決策閘即可更改。
 - 透過把 `approval` 節點放進任何流程，即可新增**更多審批**（合約審批、費用審批等）——參見 [系統管理 › 自動化](/zh-Hant/docs/administration/automation)。
 - 該流程與程式碼庫中的其他自動化放在一起（`src/sales/flows/opportunity-approval.flow.ts`）。
-- 外出委派不會轉走這些審批：它們交給擔任該職位的人。（只有平台管理員的選單裡有 **Setup → Routing & Approvals → Delegations (OOO)**，而且每個人只能為自己建立委派。）要在有人缺席時有人審批，在 **Setup → Access & Sharing → Position Holders** 裡讓第二個人擔任這個職位。
+- 外出委派不會轉走這些審批：它們交給擔任該職位的人。（只有平台管理員的選單裡有 **Setup → Routing & Approvals → Delegations (OOO)**，而且每個人只能為自己建立委派。）要在有人缺席時有人審批，在 **Setup → Access & Sharing → Positions** 裡讓第二個人擔任這個職位。

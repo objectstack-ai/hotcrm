@@ -54,6 +54,7 @@ export const PriceBookEntry = ObjectSchema.create({
       deleteBehavior: 'cascade',
       // The entries panel on a book's detail page reads these first (the note
       // on `crm_campaign_member.crm_campaign`).
+      // Since spec 19.1 these columns are written on the parent, where it places this list (hotcrm#3035).
     }),
 
     // Cascade, not the default: a REQUIRED lookup left on `set_null` is
@@ -68,6 +69,7 @@ export const PriceBookEntry = ObjectSchema.create({
       deleteBehavior: 'cascade',
       // The entries panel on a product's detail page (#2318): which book
       // prices it, and at what.
+      // Since spec 19.1 these columns are written on the parent, where it places this list (hotcrm#3035).
     }),
 
     list_price: Field.currency({

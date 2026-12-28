@@ -45,7 +45,7 @@ Besides the six profiles above, HotCRM ships one more permission set, **CRM User
 - **Forecasts**: reads every rep's snapshot and adjusts the committed number — the forecast is the manager's own deliverable. A manager edits any rep's forecast but deletes none; deleting a forecast is an admin action
 - Cannot see a deal another user flagged **Private** (see [Sharing & security](/docs/administration/sharing-and-security))
 
-The **crm_executive** and **crm_sales_director** positions give their holders **Sales Leadership** (`sales_leadership`), the read-only twin of this profile: every account, contact, deal, quote, contract, forecast and case a sales manager reads, a deal flagged **Private** still hidden, and no create, edit, delete or export beyond the [default set](#default-set) floor, which lets a holder create and edit their own deals, amount included. Adding someone to either position in **Setup → Position Holders** is enough; there is no profile to assign by hand.
+The **crm_executive** and **crm_sales_director** positions give their holders **Sales Leadership** (`sales_leadership`), the read-only twin of this profile: every account, contact, deal, quote, contract, forecast and case a sales manager reads, a deal flagged **Private** still hidden, and no create, edit, delete or export beyond the [default set](#default-set) floor, which lets a holder create and edit their own deals, amount included. Adding someone to either position in **Setup → Access & Sharing → Positions** is enough; there is no profile to assign by hand.
 
 ### 💼 Sales Representative
 
@@ -76,7 +76,7 @@ The **crm_service_director** position gives its holders **Service Director** (`s
 - Read **knowledge articles**
 - Cannot delete records
 
-The **crm_marketing_manager** and **crm_marketing_director** positions give this profile to everyone who holds them, so the people who lead marketing can do everything a marketer does, editing any campaign and enrolling members included. Adding someone to either position in **Setup → Position Holders** is enough; there is no profile to assign by hand.
+The **crm_marketing_manager** and **crm_marketing_director** positions give this profile to everyone who holds them, so the people who lead marketing can do everything a marketer does, editing any campaign and enrolling members included. Adding someone to either position in **Setup → Access & Sharing → Positions** is enough; there is no profile to assign by hand.
 
 ### 🌐 Guest (Public Forms)
 
@@ -110,13 +110,13 @@ A masked field is blank everywhere — list views, reports, the API and the AI C
 
 The organization's owner and admins can do this. Only the platform administrator can assign **System Administrator**: owners and admins are refused.
 
-1. Go to **Setup → Access & Sharing → Permission Set Assignment**.
-2. Pick the profile in the list, such as **Sales Representative**. The page shows who already has it.
-3. Click **Add user**, select the person and click **Confirm**.
+1. Go to **Setup → Access & Sharing → Permission Sets**.
+2. Open the profile in the list, such as **Sales Representative**. Its **Usage** tab shows who already has it.
+3. Click **Give it to one person**, select the person, choose when it ends and say why, then click **Add**. A profile given to one person always has an end date and a reason; for a lasting need, give the person the matching position instead.
 
 The person has the profile when they next open or reload the CRM.
 
-A [position](/docs/administration/sharing-and-security) can bring its profile with it: everyone with the **Sales Representative** position has the profile of that name. To give one, open **Setup → Access & Sharing → Position Holders**, pick the position, click **Add holder**, select the person and click **Confirm**.
+A [position](/docs/administration/sharing-and-security) can bring its profile with it: everyone with the **Sales Representative** position has the profile of that name. To give one, open **Setup → Access & Sharing → Positions**, open the position, and on its **Members** tab click **Add members** and select the person.
 
 To see what a person has, open them under **Setup → Users & Organization → Users**. The **Permission Sets** tab lists every set they have and where it comes from.
 
@@ -130,7 +130,7 @@ If a built-in profile is *almost* right but needs tweaking:
 2. Open the permission set and click **New similar**.
 3. Rename (e.g. *"Senior Sales Rep"*).
 4. Adjust permissions.
-5. Save, then assign it to users in **Setup → Permission Set Assignment**.
+5. Save, then give it through a position, or to one person on its **Usage** tab under **Setup → Access & Sharing → Permission Sets**.
 
 ⚠️ **Do not modify built-in profiles** — clone them. Updates to HotCRM may reset built-in profile settings.
 

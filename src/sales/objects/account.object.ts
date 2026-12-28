@@ -32,7 +32,7 @@ export const Account = ObjectSchema.create({
   // `{industry} · {type}` subtitle, retired to the default page in #2382), so
   // the strip carries the number, the tier, the health, the revenue and the
   // owner. The child-account panel keeps its old columns through
-  // `relatedListColumns` on `parent_account`.
+  // the `crm_account` entry of `relatedLists` below.
   highlightFields: ['account_number', 'tier', 'health_score', 'annual_revenue', 'owner_id'],
   // The record's picture (#1199): the record chrome draws the logo beside the
   // title in every account page header. No logo, no picture: the platform
@@ -565,6 +565,7 @@ export const Account = ObjectSchema.create({
       group: 'ownership',
       // The child-account panel's columns. Without them it falls back to
       // `highlightFields` minus this lookup, which is the header strip.
+      // Since spec 19.1 these columns are written on the parent, where it places this list (hotcrm#3035).
     }),
 
     // Boolean field
