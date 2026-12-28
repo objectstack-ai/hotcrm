@@ -257,11 +257,13 @@ describe('every refusal names a code the platform will echo (#1075)', () => {
     // of an order under a contract, a confirm that needs approval); 169 until
     // hotcrm#3093 closed the old Change door (`contract_form_and_change`: a
     // person's write of the change inputs, which only an applied change order
-    // writes).
+    // writes); 170 until
+    // hotcrm#3146 added `invoice_request_quota`'s three on submit (an order not
+    // confirmed, an order cancelled, a contract not active).
     // The number is hand-maintained on purpose: a new refusal has to be a
     // deliberate edit here, so a guard that quietly stopped being swept cannot
     // hide behind a count that follows it.
-    expect(sites).toHaveLength(170);
+    expect(sites).toHaveLength(173);
   });
 
   it('uses only members of the platform ErrorCode enum', () => {

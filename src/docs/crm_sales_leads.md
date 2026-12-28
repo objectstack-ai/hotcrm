@@ -79,11 +79,11 @@ name: lead_status_progression
 - **Qualified needs a reason.** Use **Qualify Lead** on the lead's page: it
   asks for the **Need Type** and the **Estimated Amount**, and both are
   required. A value the lead already has is filled in for you: keep it or
-  change it. Setting Qualified any other way (the edit form, the status bar,
-  an import or the API) is refused while either is empty. The amount is what
+  change it. Setting Qualified any other way (the edit form, the status
+  button, an import or the API) is refused while either is empty. The amount is what
   conversion offers as the opportunity's amount.
-- **Click the status bar to move a lead.** Click a status, confirm, and the
-  lead moves. The click is checked like an edit: Qualified still needs both
+- **The status beside the title moves a lead.** Click it, choose a status and
+  confirm with **Move**. The move is checked like an edit: Qualified still needs both
   values, and Converted is still set only by **Convert**. The opportunity and
   case pages work the same way.
 

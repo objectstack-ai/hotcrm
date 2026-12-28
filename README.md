@@ -100,7 +100,7 @@ pnpm install
 pnpm dev
 ```
 
-Open <http://localhost:4001/_console/> and sign in as `admin@objectos.ai` / `admin123`, the administrator a development server creates on an empty database. The sample data loads on the first start; `pnpm demo:staff`, in a second terminal, adds the demo team: sales reps with leads of their own, a service desk, finance, and a consultant whose approved week of hours gives Project Delivery its first figures. A database staffed by an earlier version keeps its old lead owners; run `pnpm demo:reset` and start again to see the new split.
+Open <http://localhost:4001/_console/> and sign in as `admin@objectos.ai` / `admin123`, the administrator a development server creates on an empty database. The sample data loads on the first start; `pnpm demo:staff`, in a second terminal, adds the demo team: sales reps with leads of their own, a service desk, finance, and a consultant whose approved week of hours gives Project Delivery its first figures. It also files expenses, expense reports and travel requests as these people and sends them through the real approvals, so the Expenses app opens with work in progress: drafts, a report and a trip waiting for the sales manager, a large report waiting for the finance controller, and reports approved, paid and rejected. The reps and the service desk also vote on five knowledge articles, so the Knowledge list opens with **Helpful** and **Not Helpful** counts. A database staffed by an earlier version keeps its old lead owners; run `pnpm demo:reset` and start again to see the new split.
 
 Scheduled work is off on a development server: the platform runs the app's time-triggered flows only when `OS_AUTOMATION_SCHEDULED_WORK_ENABLED` is `true`, and the start log lists them as not bound until it is. Without it the clock-driven parts of the demo stand still: a case past its SLA is not flagged as violated, a quote past its expiry date is not marked expired, no renewal task opens for a contract nearing its end, and no task reminder goes out. To turn it on, add the line `OS_AUTOMATION_SCHEDULED_WORK_ENABLED=true` to a `.env` file in the repository root (git ignores it) and restart `pnpm dev`.
 
@@ -111,7 +111,7 @@ Until the platform can be told which language to seed (objectstack#39021), the f
 
 The definition is the app. Objects and fields, rules, screens, flows, permissions and translations are typed metadata under `src/`: change a field there and the table, the API and the screens follow, with no second application to keep in step. An AI coding agent such as Claude Code writes that change in your copy of the repository, and `pnpm validate` checks it against the platform's schema before it ships.
 
-Today the definition holds **44 business objects**, **74 actions**, **68 flows**, **7 dashboards**, **11 datasets** and **18 positions**, in **4 languages** (en, zh-CN, es-ES, ja-JP).
+Today the definition holds **44 business objects**, **74 actions**, **70 flows**, **7 dashboards**, **11 datasets** and **18 positions**, in **4 languages** (en, zh-CN, es-ES, ja-JP).
 
 HotCRM is built on [ObjectStack](https://github.com/objectstack-ai/objectstack), the open-source platform that runs one business definition as the database, the API, the screens and the agent tools at once. [Customize and extend](https://hotcrm.com/docs/developers/customize-and-extend) walks through a change.
 

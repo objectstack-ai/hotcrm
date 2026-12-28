@@ -665,6 +665,19 @@ describe('quote_on_accepted', () => {
     expect((await stored('crm_opportunity', opp.id)).stage).toBe('closed_lost');
     expect(oppUpdates.filter((w) => 'stage' in (w.args[1] as Rec)), 'the hook wrote a stage on a closed deal').toHaveLength(0);
   });
+
+  it('runs on the acceptance alone: a later edit of the accepted quote leaves a reopened deal open', async () => {
+    const { opp, quote } = await acceptQuote('negotiation');
+    expect((await stored('crm_opportunity', opp.id)).stage).toBe('closed_won');
+    await systemUpdate(verify, 'crm_opportunity', { id: opp.id, stage: 'negotiation' });
+    await verify.hooks.run('crm_quote', 'update', { id: quote, internal_notes: 'countersigned' }, as(rep));
+    await new Promise((r) => setTimeout(r, 300));
+    expect((await stored('crm_opportunity', opp.id)).stage).toBe('negotiation');
+  });
+
+  it('declares when it runs, so that a save of the quote or its lines starts no sandbox for it', () => {
+    expect(hookNamed('quote_on_accepted').condition).toMatchObject({ source: "previous.status != 'accepted' && record.status == 'accepted'" });
+  });
 });
 
 describe('quote_line_item_price_fill', () => {

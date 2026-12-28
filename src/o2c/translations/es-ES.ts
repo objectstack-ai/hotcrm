@@ -126,6 +126,15 @@ export const esES: TranslationData = {
             over_contract: {
               message: 'El Importe de esta solicitud ({{amount}}) supera lo disponible para solicitar en su contrato ({{available}}: el Pendiente de facturar del contrato menos lo que retienen sus otras solicitudes de factura). Reduzca sus líneas a esa cantidad como máximo.',
             },
+            order_not_confirmed: {
+              message: 'El pedido aún no está confirmado, así que la solicitud de factura no se puede enviar. Confirme primero el pedido.',
+            },
+            order_cancelled: {
+              message: 'El pedido está cancelado, así que la solicitud de factura no se puede enviar.',
+            },
+            contract_not_active: {
+              message: 'El contrato aún no está activo, así que la solicitud de factura no se puede enviar.',
+            },
           },
         },
       },
@@ -758,6 +767,14 @@ export const esES: TranslationData = {
           options: {
             within: 'Dentro de lo disponible',
             over: 'Supera lo disponible',
+          },
+        },
+        order_check: {
+          label: 'Control del pedido',
+          help: 'Pedido no confirmado o Pedido cancelado cuando el pedido de la solicitud volvió a Borrador o se canceló después de enviarla. El aprobador decide si rechazarla.',
+          options: {
+            not_confirmed: 'Pedido no confirmado',
+            cancelled: 'Pedido cancelado',
           },
         },
         submitted_at: {

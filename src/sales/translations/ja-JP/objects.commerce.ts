@@ -151,6 +151,8 @@ export const commerce: Record<string, ObjectTranslationData> = {
       new_value: { label: "新しい金額", help: "空欄なら契約金額は変わりません。受注契約は受注金額を取ります。" },
       from_order: { label: "受注金額を取る", help: "受注契約のみ：受注の現在の金額を契約金額にします。" },
       approval_amount: { label: "変更後の金額", help: "変更適用後の契約金額：新しい金額、変更しない場合は変更前の金額。承認はこれで判断します。" },
+      ordered_amount: { label: '発注済金額', help: '枠契約：その下の確定済・完了の受注の現在の合計です。税込。' },
+      remaining_quota_after: { label: '変更後の残り枠', help: '枠契約：変更後の金額から発注済金額を引いた額です。新しい金額が発注済金額を下回るとマイナスになります。変更後の金額が 0 のときは空欄で、上限なし（無制限）を意味します。' },
       old_end_date: { label: "変更前の終了日" },
       new_end_date: { label: "新しい終了日", help: "空欄なら終了日は変わりません。" },
       old_payment_terms: { label: "変更前の支払条件" },
@@ -170,6 +172,8 @@ export const commerce: Record<string, ObjectTranslationData> = {
     },
     _validations: {
       contract_change_status_progression: { message: "このステータス変更はできません。契約変更書は 承認中 → 承認済み → 適用済み と進み、承認中に却下または取り下げ、承認済みなら無効にできます。適用済み・却下・取り下げ・無効は最終状態で、新しい契約変更書を作成します。" },
+      contract_change_below_ordered: { message: '新しい金額がこの枠契約の発注済金額を下回っています。' },
+      contract_change_below_ordered_check: { message: '新しい金額がこの枠契約の発注済金額を下回っています。契約変更書は保存されました。既存の受注はそのままで、変更が適用されると残り枠はマイナスになります。' },
     },
   },
   // The order and its lines (REQ-0010, hotcrm#2555).

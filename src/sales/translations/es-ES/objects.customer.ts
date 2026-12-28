@@ -115,15 +115,6 @@ export const customer: Record<string, ObjectTranslationData> = {
             confirmLabel: 'Eliminar',
             confirmText: '¿Eliminar {{count}} cuenta(s)? Irán a la papelera, donde un administrador puede restaurarlas.',
           },
-          transfer_owner: {
-            label: 'Transferir propietario',
-            confirmText: '¿Transferir la propiedad de {{count}} cuenta(s)?',
-            params: {
-              owner_id: {
-                label: 'Nuevo propietario',
-              },
-            },
-          },
           update_tier: {
             label: 'Actualizar nivel',
             confirmText: '¿Actualizar el nivel de {{count}} cuenta(s) a {{tier}}?',

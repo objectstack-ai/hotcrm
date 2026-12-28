@@ -115,8 +115,9 @@ const issued = async (rep: Person, amount = 1_130, total = 10_000): Promise<{ ac
     crm_account: account!.id, invoice_title: `Red Reversal Buyer ${k} Ltd.`, tax_id: `91310000RR${k}X`,
     default_invoice_type: 'vat_special', default_invoice_medium: 'e_invoice', is_default: true,
   }]);
+  // Confirmed: a request is submitted only on a confirmed order (hotcrm#3146).
   const [order] = await verify.seed('crm_sales_order', [{
-    name: `Red Reversal Order ${k}`, crm_account: account!.id, status: 'draft', owner_id: rep.id, subtotal: total,
+    name: `Red Reversal Order ${k}`, crm_account: account!.id, status: 'confirmed', owner_id: rep.id, subtotal: total,
   }]);
   const created = await send(rep, 'POST', 'data/crm_invoice_request', { crm_sales_order: order!.id });
   expect(created.status, JSON.stringify(created.body)).toBe(201);

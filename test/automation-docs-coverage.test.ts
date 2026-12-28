@@ -269,12 +269,11 @@ const ROW_LABEL: Record<string, Record<'zh-Hans' | 'zh-Hant', string>> = {
   contract_renewal: { 'zh-Hans': '合同续约提醒', 'zh-Hant': '合約續約提醒' },
   case_sla_monitor: { 'zh-Hans': '工单 SLA 监控', 'zh-Hant': '工單 SLA 監控' },
   task_due_reminder: { 'zh-Hans': '任务到期提醒', 'zh-Hant': '任務到期提醒' },
-  // 计费/計費, not 账单/帳單: the pages call the outbound target 「计费端点」 and the
-  // boundary page is 「计费交接」, so the flow labels follow that one word (#600).
-  billing_handoff_closed_won: { 'zh-Hans': '计费交接：赢单', 'zh-Hant': '計費交接：贏單' },
+  // 开票交接, the zh-CN pack's own label for both flows (#3116).
+  billing_handoff_closed_won: { 'zh-Hans': '开票交接：赢单', 'zh-Hant': '開票交接：贏單' },
   billing_handoff_contract_activated: {
-    'zh-Hans': '计费交接：合同激活',
-    'zh-Hant': '計費交接：合約啟用',
+    'zh-Hans': '开票交接：合同已生效',
+    'zh-Hant': '開票交接：合同已生效',
   },
   quote_discount_approval: { 'zh-Hans': '报价单折扣审批', 'zh-Hant': '報價單折扣審批' },
   // #2435: 负责人, the zh-CN pack's word for a forecast's `owner_id`.
@@ -297,8 +296,10 @@ const ROW_LABEL: Record<string, Record<'zh-Hans' | 'zh-Hant', string>> = {
   sales_order_contract_fill: { 'zh-Hans': '订单合同同步到回款记录', 'zh-Hant': '訂單合約同步到回款紀錄' },
   sales_order_confirmed_plan_step: { 'zh-Hans': '确认的订单生成回款计划', 'zh-Hant': '確認的訂單產生回款計劃' },
   sales_order_amount_plan_step: { 'zh-Hans': '回款计划跟随订单金额', 'zh-Hant': '回款計劃跟隨訂單金額' },
+  contract_value_plan_step: { 'zh-Hans': '回款计划跟随合同金额', 'zh-Hant': '回款計劃跟隨合約金額' },
   // hotcrm#2829: 已取消, the zh-CN pack's word for a cancelled order.
   sales_order_cancelled_plan_trim: { 'zh-Hans': '取消的订单裁减回款计划', 'zh-Hant': '取消的訂單裁減回款計劃' },
+  sales_order_status_request_check: { 'zh-Hans': '订单状态变化后刷新其开票申请', 'zh-Hant': '訂單狀態變化後刷新其開票申請' },
   // hotcrm#2947: the zh-CN flow-step label; 合約 on the zh-Hant page, as its other contract rows.
   billing_milestone_record_payment: { 'zh-Hans': '从回款计划登记回款', 'zh-Hant': '從回款計劃登記回款' },
   // hotcrm#3056: the zh-CN flow-step label.

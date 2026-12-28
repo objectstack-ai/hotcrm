@@ -2,7 +2,7 @@
 
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
-import { hotcrmStack, signUpPerson, systemUpdate, type Person } from './helpers/verify-stack';
+import { committedFile, hotcrmStack, signUpPerson, systemUpdate, type Person } from './helpers/verify-stack';
 import { INVOICE_KIND } from './helpers/invoice-kind';
 
 /**
@@ -73,7 +73,10 @@ const quotaOf = async (object: 'crm_sales_order' | 'crm_contract', id: string): 
   return [num(r.uninvoiced_amount), num(r.requested_amount), num(r.available_to_request)];
 };
 
-/** The rep's account, and an order of `total` on it (Draft: its amount is still open). */
+/**
+ * The rep's account, and an order of `total` on it, Confirmed: a request is
+ * submitted only on a confirmed order (hotcrm#3146).
+ */
 const deal = async (total: number): Promise<{ account: Rec; order: Rec }> => {
   const [account] = await verify.seed('crm_account', [{
     name: `Quota Account ${++k}`, type: 'customer', industry: 'technology', owner_id: rep.id,
@@ -83,14 +86,18 @@ const deal = async (total: number): Promise<{ account: Rec; order: Rec }> => {
     default_invoice_type: 'vat_special', default_invoice_medium: 'e_invoice', is_default: true,
   }]);
   const [order] = await verify.seed('crm_sales_order', [{
-    name: `Quota Order ${k}`, crm_account: account!.id, status: 'draft', owner_id: rep.id, subtotal: total,
+    name: `Quota Order ${k}`, crm_account: account!.id, status: 'confirmed', owner_id: rep.id, subtotal: total,
   }]);
   expect(num((await row('crm_sales_order', order!.id)).total_price), 'fixture: the total is the subtotal').toBe(total);
   return { account: account!, order: order! };
 };
 
-/** A Draft framework agreement of `value` on a new account of the rep's, with its Billing Info. */
-const contractOf = async (value: number): Promise<Rec> => {
+/**
+ * An Activated framework agreement of `value` on a new account of the rep's,
+ * with its Billing Info: a request naming only a contract is submitted only
+ * on an active one (hotcrm#3146).
+ */
+const contractOf = async (value: number, status: 'activated' | 'draft' = 'activated'): Promise<Rec> => {
   const [account] = await verify.seed('crm_account', [{ name: `Quota Contract Co ${++k}`, type: 'customer', owner_id: rep.id }]);
   await verify.seed('crm_billing_info', [{
     crm_account: account!.id, invoice_title: `Quota Contract Buyer ${k}`, default_invoice_type: 'vat_ordinary',
@@ -102,7 +109,7 @@ const contractOf = async (value: number): Promise<Rec> => {
   const [c] = await verify.seed('crm_contract', [{
     name: `Quota contract ${k}`, crm_account: account!.id, crm_contact: contact!.id, contract_form: 'framework', contract_value: value,
     start_date: '2026-01-01', end_date: '2027-01-01', contract_term_months: 12, payment_terms: 'net_30',
-    status: 'draft', owner_id: rep.id,
+    status, ...(status === 'activated' ? { signed_copy: await committedFile(verify, rep.id) } : {}), owner_id: rep.id,
   }]);
   return c!;
 };
@@ -247,7 +254,7 @@ describe('the contract level (#3055)', () => {
   it("a request on an order under the contract counts in the contract's Requested too", async () => {
     const c = await contractOf(50_000);
     const [order] = await verify.seed('crm_sales_order', [{
-      name: `Quota contract order ${k}`, crm_account: c.crm_account, crm_contract: c.id, status: 'draft', owner_id: rep.id, subtotal: 8_000,
+      name: `Quota contract order ${k}`, crm_account: c.crm_account, crm_contract: c.id, status: 'confirmed', owner_id: rep.id, subtotal: 8_000,
     }]);
     const a = await request({ crm_sales_order: order!.id }, 3_000);
     expect((await row('crm_invoice_request', a)).crm_contract).toBe(c.id);
@@ -297,6 +304,8 @@ describe('the floors: Invoiced + Requested (#3055, extending #3053)', () => {
     await systemUpdate(verify, 'crm_sales_order', { id: order.id, approved_amount: 10_000 });
     const a = await request({ crm_sales_order: order.id }, 6_000);
     await submitted(a);
+    // Back to Draft after the submit (the request stays In Approval, hotcrm#3146), so its amount is open again.
+    await systemUpdate(verify, 'crm_sales_order', { id: order.id, status: 'draft' });
     await verify.hooks.run('crm_invoice', 'insert', {
       ...INVOICE_KIND, invoice_number: `INV-QUOTA-${++k}`, crm_sales_order: order.id, issue_date: '2026-12-01', amount: 3_000,
     }, { as: admin });
@@ -318,8 +327,14 @@ describe('the floors: Invoiced + Requested (#3055, extending #3053)', () => {
   });
 
   it("a framework agreement's value below Invoiced + Requested is refused, naming both", async () => {
-    const c: Rec | undefined = await contractOf(12_000);
-    const a = await request({ crm_contract: c!.id }, 7_000);
+    // A Draft agreement (an Activated one's value changes only through Change), so the
+    // request in flight is on a confirmed order under it (hotcrm#3146: a request naming
+    // only a contract is submitted only once it is active).
+    const c: Rec | undefined = await contractOf(12_000, 'draft');
+    const [order] = await verify.seed('crm_sales_order', [{
+      name: `Quota floor order ${k}`, crm_account: c!.crm_account, crm_contract: c!.id, status: 'confirmed', owner_id: rep.id, subtotal: 8_000,
+    }]);
+    const a = await request({ crm_sales_order: order!.id }, 7_000);
     await submitted(a);
     await settle(async () => expect((await quotaOf('crm_contract', c!.id))[1]).toBe(7_000));
     const res = await verify.apiAs(admin, 'PATCH', `/data/crm_contract/${c!.id}`, { contract_value: 6_000 });

@@ -74,8 +74,9 @@ const fixture = async (opts: { owner?: Person; billing?: Rec | null } = {}) => {
   }]);
   // A total well above every request below, so the quota (hotcrm#3055,
   // `test/o2c-invoice-quota.test.ts`) never decides a case here.
+  // Confirmed: a request is submitted only on a confirmed order (hotcrm#3146).
   const [order] = await verify.seed('crm_sales_order', [{
-    name: `Request Order ${k}`, crm_account: account!.id, status: 'draft', owner_id: owner.id, subtotal: 1_000_000,
+    name: `Request Order ${k}`, crm_account: account!.id, status: 'confirmed', owner_id: owner.id, subtotal: 1_000_000,
   }]);
   let billing: Rec | undefined;
   if (opts.billing !== null) {

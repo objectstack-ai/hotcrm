@@ -7,6 +7,7 @@ import type { VerifyStack } from '@objectstack/verify';
 import stack from './helpers/composed-stack';
 import { CrmSeedData, CrmSeedDataAllLocales } from '../objectstack.composition';
 import { CASE_DESK, caseDeskOf, DemoAdminPermissionSets, DemoOrgStaffing, DemoPipelineOwnership, TERRITORY_OWNER } from '../src/sales/sharing/demo-staffing';
+import { EXPENSE_FINANCE_REVIEW_AMOUNT } from '../src/sales/objects/_thresholds';
 import * as salesSeeds from '../src/sales/data';
 import * as serviceSeeds from '../src/service/data';
 import { CrmSharing as sharingBarrel } from './helpers/src-roster';
@@ -81,7 +82,7 @@ type ScriptRun = { exit: unknown; output: string[] };
  * script receives the id the way `create-user` returns it. Every later
  * request, the persona sign-ins included, is the app's.
  */
-async function runDemoStaff(on: VerifyStack): Promise<ScriptRun> {
+async function runDemoStaff(on: VerifyStack, nth = 1): Promise<ScriptRun> {
   const origin = 'http://localhost:3000';
   const realFetch = globalThis.fetch;
   vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) => {
@@ -106,7 +107,8 @@ async function runDemoStaff(on: VerifyStack): Promise<ScriptRun> {
   const argv = process.argv;
   process.argv = [argv[0]!, 'demo-staffing.test', '--url', origin];
   try {
-    await import(pathToFileURL(join(REPO_ROOT, 'scripts', 'demo-staff.ts')).href);
+    // A later run needs its own copy of the module: `main()` runs on import.
+    await import(`${pathToFileURL(join(REPO_ROOT, 'scripts', 'demo-staff.ts')).href}${nth > 1 ? `?run=${nth}` : ''}`);
     await vi.waitFor(() => {
       if (exit.mock.calls.length === 0) throw new Error('scripts/demo-staff.ts has not exited yet');
     }, { timeout: 150_000, interval: 50 });
@@ -1007,6 +1009,90 @@ describe('pnpm demo:staff gives the reps leads and a demo project its team (#302
       'the approved hours cost nothing, so the Project Delivery dashboard still reads zero',
     ).toBeGreaterThan(0);
   });
+});
+
+/**
+ * The expense story (#3038; D2 a and D3 a on #3036, 「都按推荐」). The script
+ * signs in as each person and fails when one of their expense lists is empty,
+ * which 'finishes with its own verdict green' above reads. Pinned here is what
+ * its counts do not say: who manages whom, and that no status was written by
+ * hand, since every report and request sent has its approval behind it.
+ */
+describe('pnpm demo:staff files expenses through the real approvals (#3038)', () => {
+  it('gives the two reps the sales manager, and nobody else a manager', async () => {
+    const users = await verify.rows('sys_user', { id: { $in: Object.values(staffed).map((p) => p.id) } });
+    const managerOf = Object.fromEntries(
+      Object.entries(staffed).map(([key, p]) => [key, users.find((u) => String(u.id) === p.id)?.manager_id ?? null]),
+    );
+    const manager = staffed.sales_manager!.id;
+    expect(managerOf).toEqual({
+      ...Object.fromEntries(Object.keys(staffed).map((key) => [key, null])),
+      na_rep: manager,
+      eu_rep: manager,
+    });
+  });
+
+  it('reaches every status through an approval, and leaves the large report with finance', async () => {
+    const requests = await verify.rows('sys_approval_request', { object_name: { $in: ['crm_expense_report', 'crm_expense_request'] } });
+    const sent = [
+      ...(await verify.rows('crm_expense_report', {})),
+      ...(await verify.rows('crm_expense_request', { status: { $ne: 'draft' } })),
+    ];
+    expect(sent.length, `nothing was sent\n${run.output.join('\n')}`).toBeGreaterThan(0);
+    const DECIDED: Record<string, string> = { submitted: 'pending', approved: 'approved', paid: 'approved', rejected: 'rejected' };
+    for (const record of sent) {
+      const own = requests.filter((r) => String(r.record_id) === String(record.id)).map((r) => String(r.status));
+      expect(own, `${record.name} reads ${record.status}`).toContain(DECIDED[String(record.status)]);
+    }
+
+    const [large, ...others] = (await verify.rows('crm_expense_report', {}))
+      .filter((r) => Number(r.total_amount) >= EXPENSE_FINANCE_REVIEW_AMOUNT);
+    expect(others).toEqual([]);
+    const [finance] = requests.filter((r) => String(r.record_id) === String(large!.id) && r.status === 'pending');
+    expect(finance).toMatchObject({ current_step: 'finance_review', pending_approvers: staffed.finance_controller!.id });
+  });
+});
+
+/**
+ * The article votes (#3039; D5 a on #3036, 「都按推荐」). The script fails when an
+ * article's counts are not its votes, which its verdict above reads. Pinned here:
+ * the counts a demo opens on, who votes, and that running again only fills gaps.
+ */
+describe('pnpm demo:staff has the demo people vote on knowledge articles (#3039)', () => {
+  const votes = async () => (await verify.rows('crm_article_feedback', {}))
+    .map((v) => ({ id: String(v.id), article: String(v.crm_knowledge_article), voter: String(v.owner_id), verdict: String(v.verdict) }));
+  const key = (v: { article: string; voter: string; verdict: string }) => `${v.article} ${v.voter} ${v.verdict}`;
+
+  it('shows Helpful on at least four published articles and Not Helpful on at least one, a vote per reader', async () => {
+    const articles = await verify.rows('crm_knowledge_article', {});
+    const helpful = articles.filter((a) => Number(a.helpful_count) > 0);
+    const notHelpful = articles.filter((a) => Number(a.not_helpful_count) > 0);
+    expect(helpful.length, run.output.join('\n')).toBeGreaterThanOrEqual(4);
+    expect(notHelpful.length).toBeGreaterThanOrEqual(1);
+    expect([...helpful, ...notHelpful].filter((a) => a.status !== 'published')).toEqual([]);
+
+    const cast = await votes();
+    expect(new Set(cast.map((v) => `${v.article} ${v.voter}`)).size).toBe(cast.length);
+    // The service desk and the reps: the finance people and the consultant hold no grant on the votes.
+    const voters = Object.keys(staffed).filter((k) => cast.some((v) => v.voter === staffed[k]!.id));
+    expect(voters.sort()).toEqual(['eu_rep', 'na_rep', 'service_agent', 'service_manager']);
+  });
+
+  it('casts only the missing vote when run again, and leaves a changed one alone', async () => {
+    const before = await votes();
+    const missing = before.find((v) => v.voter === staffed.service_agent!.id && v.verdict === 'helpful')!;
+    const changed = before.find((v) => v.voter === staffed.na_rep!.id && v.verdict === 'helpful')!;
+    await verify.hooks.run('crm_article_feedback', 'delete', { id: missing.id }, { as: admin });
+    await verify.actions.run('crm_knowledge_article', 'mark_article_not_helpful', { as: staffed.na_rep!.token, recordId: changed.article });
+
+    const again = await runDemoStaff(verify, 2);
+    expect(again.exit, again.output.join('\n')).toBe(0);
+    const expected = before.map((v) => (v.id === changed.id ? { ...v, verdict: 'not_helpful' } : v));
+    const after = await votes();
+    expect(after.map(key).sort()).toEqual(expected.map(key).sort());
+    const kept = new Set(after.map((v) => v.id));
+    expect(before.filter((v) => !kept.has(v.id))).toEqual([missing]);
+  }, 180_000);
 });
 
 describe('the published artifact cannot create these people (#640 hard constraint)', () => {

@@ -201,7 +201,7 @@ description: CRM 與平台術語 —— 按字母排序，讓你在會議中不�
 
 **`sys_audit_log`** —— 平台欄位歷史儲存。物件上任何宣告為 `trackHistory: true` 的欄位（每個 CRM 物件的預設設定）在變更時都會生成一筆 `sys_audit_log` 記錄。可在 Activity 選項卡和面向管理員的稽核報表中查看。
 
-**`sys_comment`** —— 平台提供的執行緒式討論 / 動態儲存。發布在任何記錄（工單、商機、客戶……）上的評論都存放於此。Activity 選項卡會將它們與 `sys_activity`、`sys_email` 和稽核歷史一起拉取。
+**`sys_comment`** —— 平台提供的執行緒式討論 / 動態儲存。發布在任何記錄（工單、商機、客戶……）上的評論都存放於此。它們顯示在記錄的 **Comments** 面板裡，不在 **Activity** 標籤頁上。
 
 **`sys_email`** —— 平台提供的出站郵件佇列。「Send Email」操作在此處排入佇列；郵件服務工作處理程序負責投遞、重試和狀態（queued / sent / bounced / failed）。
 

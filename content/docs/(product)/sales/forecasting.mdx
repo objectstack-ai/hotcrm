@@ -17,7 +17,7 @@ This page is about the **forecast object** that stores those snapshots. For the 
 | **Amounts** | Quota, pipeline amount, best-case amount, commit amount, closed amount — and **Expected**, **Attainment %** and **Coverage Ratio**, formula fields computed per row from those numbers. Nobody types these three in. |
 | **Source** *(collapsed by default)* | **Snapshot Date**, the day the snapshot was captured. **Source**: `scheduled` (nightly job), `ai` (reserved for an agent or integration of your own — nothing in HotCRM writes it), `manual` (manager entry). Not only a label: on the current quarter, an `ai` or `manual` row **stands the nightly job down** for that owner and period — see *How forecasts get created* below. And **Notes**: optional commentary — what changed, what's at risk, what to ask in the next 1:1. |
 
-Those are the record's three sections. The strip at the top of the record carries **Owner**, **Period**, **Period Start**, **Commit** and **Closed Won**, so the sections under it do not repeat them. The New and Edit form arranges the same fields its own way: *Snapshot* (with **Snapshot Date** and **Source** in it), *Amounts*, and *Notes*.
+Those are the record's three sections. The New and Edit form arranges the same fields its own way: *Snapshot* (with **Snapshot Date** and **Source** in it), *Amounts*, and *Notes*.
 
 Pipeline, best case and commit are **nested**, not independent — each is a subset of the one above it, so you read them as a ladder of confidence rather than as slices of a pie:
 
