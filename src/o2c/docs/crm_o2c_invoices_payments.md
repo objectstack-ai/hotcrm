@@ -94,7 +94,7 @@ red-reversed. A rep's invoice comes through an invoice request.
   the month it was issued: the save that cancels it needs a **Void Reason**, a
   **Void Date** in the issue month and **All Copies Recovered** ticked; a void
   date in a later month, before the issue date or after today is refused.
-  **Void** (under **More** on an Issued paper invoice, for Accounts
+  **Void** (in the **⋯** menu of an Issued paper invoice, for Accounts
   Receivable and the Finance Controller, no approval) asks for them in one
   dialog.
 - **When a void is registered.** In the issue month. The one exception is the

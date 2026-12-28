@@ -40,8 +40,8 @@ its **⋯** menu) and the approval move it:
   Approval** flow and moves it to **In Approval**. Choose the **Billing
   Frequency** first: a submission without one is refused.
 - While it is **In Approval** the contract is locked. The person who
-  submitted it can **Recall** the request from the approval strip on the
-  contract or from the Inbox.
+  submitted it can **Recall** the request with the button at the top of the
+  contract (at the bottom on a phone) or from the Inbox.
 - **Rejected** or **recalled**, it goes back to **Draft**: change it and
   submit it again.
 - **Approved**, it moves to **Pending Signature**, and its terms are locked:
@@ -71,8 +71,9 @@ name: contract_approval
   in it also goes to an administrator.
 - **Nobody approves twice in a row.** When the person who approved the first
   level is a Sales Director, the second level is skipped.
-- The approval page shows the contract as submitted: its attachments, amount,
-  term, payment terms, account and order.
+- The approval page shows the contract as submitted: its amount, term, payment
+  terms, account and order. Its attachments are on the contract: click **Open
+  record**.
 
 **Who is told**, in the Inbox and in each reader's language: every approver
 when their level opens, and the submitter when the contract is rejected (with
@@ -113,8 +114,9 @@ account, and the system's own deletes, are not held by this rule.
 ## A contract's name
 
 Every contract has a **Contract Name**, and it is the contract's title in
-lists, pickers, approvals and notices; its **Contract Number** stands beside
-it, and a picker shows the number under each name. A contract drafted from an
+lists, pickers, approvals and notices; its **Contract Number** is the
+first field of **Contract Information** (on a phone, in the **Details** tab), and
+a picker shows it beside the name if there is room. A contract drafted from an
 order is named as the order is, so one drafted from an accepted quote's order
 carries the quote's name. Change it to whatever the customer calls the
 agreement.
@@ -214,7 +216,7 @@ supplementary agreement is uploaded on it. On an order contract, **Take Order
 Amount** takes the order's current amount; no value is typed. Change is
 offered to the contract's owner, a sales manager and an administrator; a
 change saved any other way, the API included, is refused. The contract stays
-activated, and its history keeps every value before and after, with who
+activated, and its **Activity** tab shows every value before and after, with who
 changed it and when.
 
 ## Change orders
