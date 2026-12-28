@@ -2,6 +2,7 @@
 
 import { describe, it, expect, beforeAll } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
+import { ExpressionEngine } from '@objectstack/formula';
 import { PrintServicePlugin } from '@objectstack/service-print';
 import artifact from '../objectstack.config';
 import { ContractAccountExtensions } from '../src/o2c/extensions/contract-account.extension';
@@ -66,12 +67,12 @@ describe('the contract record page and its print page (#2317, #2740)', () => {
     expect(page.apps).toBeUndefined();
   });
 
-  it('prints the parties, term, value, billing, renewal and a signature block', () => {
+  it('prints the parties, term, value, billing and a signature block', () => {
     const page = contractPages.find((p) => p.name === 'contract_print_page') as Rec;
     expect(page.print).toMatchObject({ pageNumbers: true, repeatHeader: true });
     const main = (page.regions as Rec[]).find((r) => r.name === 'main')!;
     const ids = (main.components as Rec[]).map((c) => c.id);
-    expect(ids).toEqual(['contract_print_parties', 'contract_print_terms', 'contract_print_value', 'contract_print_renewal', 'contract_print_signatures']);
+    expect(ids).toEqual(['contract_print_parties', 'contract_print_terms', 'contract_print_value', 'contract_print_billing', 'contract_print_signatures']);
     const parties = (main.components as Rec[])[0]!.properties.sections[0].fields as string[];
     // Every field it names is a field of the contract, and the internal deal
     // link is not one of them.
@@ -81,7 +82,7 @@ describe('the contract record page and its print page (#2317, #2740)', () => {
 
   // What the customer signs, field by field. The Order to Cash module adds the
   // seller's collection figures to the `value` group, and the renewal group
-  // holds the owner's reminder window: neither goes to the customer.
+  // holds the seller's own renewal settings (#3123): neither goes to the customer.
   it('prints these fields to the customer, and no others (#3115)', () => {
     const page = contractPages.find((p) => p.name === 'contract_print_page') as Rec;
     const main = (page.regions as Rec[]).find((r) => r.name === 'main')!;
@@ -90,7 +91,7 @@ describe('the contract record page and its print page (#2317, #2740)', () => {
       ['name', 'contract_number', 'contract_type', 'crm_account', 'crm_contact', 'owner_id'],
       ['group: terms'],
       ['contract_value', 'billing_frequency', 'payment_terms', 'billing_address'],
-      ['auto_renewal'],
+      ['billing_frequency', 'payment_terms', 'billing_address'],
     ]);
     // The one group printed whole: a field added to it is decided here.
     expect(Object.entries(Contract.fields).filter(([, f]) => (f as Rec).group === 'terms').map(([name]) => name)).toEqual([
@@ -101,6 +102,27 @@ describe('the contract record page and its print page (#2317, #2740)', () => {
       ContractAccountExtensions.filter((e) => e.extend === 'crm_contract')
         .flatMap((e) => Object.values(e.fields as Rec)).filter((f) => f.group === 'terms'),
     ).toEqual([]);
+  });
+
+  // 0 is "no amount" on an Other contract and "no ceiling" on a framework
+  // agreement; neither prints as a value of 0.00.
+  it.each([
+    ['order', 12000, ['contract_print_value']],
+    ['order', 0, ['contract_print_value']],
+    ['framework', 100000, ['contract_print_value']],
+    ['framework', 0, ['contract_print_billing']],
+    ['other', 5000, ['contract_print_value']],
+    ['other', 0, []],
+  ])('a contract of the form %s with value %s prints %j (#3123)', (contract_form, contract_value, printed) => {
+    const page = contractPages.find((p) => p.name === 'contract_print_page') as Rec;
+    const main = (page.regions as Rec[]).find((r) => r.name === 'main')!;
+    const shown = (main.components as Rec[]).filter((c) => {
+      if (!c.visibleWhen) return false;
+      const result = ExpressionEngine.evaluate<boolean>(c.visibleWhen as never, { record: { contract_form, contract_value } } as never) as Rec;
+      expect(result.ok, JSON.stringify(result)).toBe(true);
+      return result.value === true;
+    });
+    expect(shown.map((c) => c.id)).toEqual(printed);
   });
 
   it('keeps the seller\'s figures on the contract\'s own page, in the group the page derives (#3115)', () => {
