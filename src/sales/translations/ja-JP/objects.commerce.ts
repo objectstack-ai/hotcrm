@@ -95,10 +95,10 @@ export const commerce: Record<string, ObjectTranslationData> = {
       order_amount: { label: '受注金額', help: 'この契約に紐づく確定済・完了の受注の税込合計です。下書きとキャンセルの受注は含みません。' },
       linked_order_amount: { label: '紐づく受注金額', help: 'この契約に紐づくキャンセル以外の受注の税込合計です。受注契約は下書きの間これに従います。' },
       order_amount_shown: { label: '受注金額', help: '受注契約ではその受注の金額、枠契約では確定済・完了の受注の合計です（下書きとキャンセルは含みません）。税込。' },
-      order_amount_differs: { label: '受注金額と不一致', help: '契約金額が受注金額と一致しなくなっています。「変更」で「受注から更新」を選ぶと受注金額を取り込みます。' },
+      order_amount_differs: { label: '受注金額と不一致', help: '契約金額が受注金額と一致しなくなっています。「変更」で「受注金額を取る」を選ぶと契約変更書が作成され、承認・適用後に受注金額を取り込みます。' },
       remaining_quota: { label: '残り枠', help: '契約金額から受注金額（確定済・完了の受注）を引いた額です。受注の合計が契約金額を超えるとマイナスになります。契約金額が 0 のときは空欄で、上限なし（無制限）を意味します。' },
-      change_reason: { label: '変更理由', help: '契約を最後に変更した理由です。「変更」が書き込みます。' },
-      change_amendment: { label: '署名済み変更契約書', help: '最後の変更について顧客が署名した変更契約書です。「変更」が書き込みます。' },
+      change_reason: { label: '変更理由', help: '契約を最後に変更した理由です。契約変更書の適用時に書き込まれます。' },
+      change_amendment: { label: '署名済み変更契約書', help: '最後の変更について署名された補足合意書です。契約変更書の適用時に書き込まれます。' },
       change_new_value: { label: '新しい契約金額', help: '空欄のままにすると契約金額は変わりません。' },
       change_new_end_date: { label: '新しい終了日', help: '空欄のままにすると終了日は変わりません。' },
       change_new_payment_terms: { label: '新しい支払条件', help: '空欄のままにすると支払条件は変わりません。' },
@@ -111,8 +111,8 @@ export const commerce: Record<string, ObjectTranslationData> = {
     _actions: {
       print_contract: { label: '契約書を印刷', successMessage: '契約書の PDF をダウンロードしました。' },
       // Change (#2804): one action per kind of contract.
-      change_contract: { label: '変更', description: '有効化済みのこの契約の金額、終了日、支払条件を変更します。空欄の項目は変わりません。', successMessage: '契約 {{ record.name }} を変更しました。' },
-      change_order_contract: { label: '変更', description: '有効化済みのこの受注契約の終了日や支払条件を変更するか、受注の現在の金額を取り込みます。空欄の項目は変わりません。', successMessage: '契約 {{ record.name }} を変更しました。' },
+      change_contract: { label: '変更', description: '契約金額、終了日、支払条件の契約変更書を作成し、承認に送ります。契約変更書が承認され、補足合意書がアップロードされるまで、契約は元の値のままです。空欄の項目は変わりません。', submitText: '承認申請', successMessage: '契約変更書を承認に送りました。承認され補足合意書がアップロードされるまで、契約 {{ record.name }} は元の値のままです。' },
+      change_order_contract: { label: '変更', description: 'この受注契約の終了日、支払条件、または受注の現在の金額の取り込みについて契約変更書を作成し、承認に送ります。契約変更書が承認され、補足合意書がアップロードされるまで、契約は元の値のままです。空欄の項目は変わりません。', submitText: '承認申請', successMessage: '契約変更書を承認に送りました。承認され補足合意書がアップロードされるまで、契約 {{ record.name }} は元の値のままです。' },
       // The status buttons and Set Status (hotcrm#3086).
       submit_contract_approval: { label: '承認申請', successMessage: '契約 {{ record.name }} を承認に送りました。' },
       contract_back_to_draft: { label: '下書きに戻す', confirmText: 'この契約を下書きに戻しますか？条件を再び変更でき、署名の前にもう一度承認が必要になります。', successMessage: '契約 {{ record.name }} を下書きに戻しました。' },
