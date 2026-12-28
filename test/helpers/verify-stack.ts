@@ -724,6 +724,31 @@ export function recordEngineWrites(
   };
 }
 
+/**
+ * Resolve once the engine has received no write to `objects` for `quietMs`:
+ * the `async: true` hooks still running from earlier writes have finished.
+ * For a suite that must open a recorder on a clean window, when no single row
+ * says the earlier async work is done. Rejects after `timeoutMs`.
+ */
+export async function writesQuietOn(stack: VerifyStack, objects: string[], quietMs = 1_000, timeoutMs = 15_000): Promise<void> {
+  const recorder = recordEngineWrites(stack);
+  try {
+    const started = Date.now();
+    let seen = -1;
+    let since = started;
+    for (;;) {
+      const n = recorder.writes.filter((w) => objects.includes(w.object)).length;
+      if (n !== seen) { seen = n; since = Date.now(); }
+      if (Date.now() - since >= quietMs) break;
+      if (Date.now() - started > timeoutMs) throw new Error(`${objects.join(', ')} still written after ${timeoutMs} ms`);
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    await Promise.all(recorder.writes.map((w) => w.settled));
+  } finally {
+    recorder.restore();
+  }
+}
+
 /** Today as `YYYY-MM-DD`, on the UTC calendar — matching what the hooks stamp. */
 export const today = (): string => new Date().toISOString().slice(0, 10);
 
