@@ -549,7 +549,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         // worded as `crm_contract.contract_form`'s own options in this pack.
         choose_form: {
           title: '契約を作成',
-          description: '注文 {{ orderRecord.order_number }} から契約を作成します。受注契約：この注文だけを対象とし、契約金額は注文の合計金額です。枠契約：有効化後は、同じ取引先の以降の注文もこの契約に紐づけられます。契約金額はこの注文の合計金額から始まる上限で、変更できます。',
+          description: '注文 {{ orderRecord.order_number }} から契約を起草します。注文契約：この注文だけを対象とし、契約金額は注文合計です。枠契約：有効になると同じ取引先の以降の注文も紐づけられ、この注文は枠契約と一緒に承認されます。契約総額は既定でこの注文の金額になります。枠契約全体で合意した総額を入力してください。',
           fields: {
             contractForm: { label: '契約形態', options: { order: '受注契約', framework: '枠契約' } },
           },
@@ -561,7 +561,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         },
         result_framework: {
           title: '枠契約を作成しました',
-          description: '注文 {{ orderRecord.order_number }} から枠契約の下書きを作成し、この注文をその契約に紐づけました。保存済みのため、このウィンドウを閉じても取り消されません。契約金額はまずこの注文の合計金額です。合意した上限に変更してください。入力を済ませて承認に申請し、契約が有効になると、同じ取引先の以降の注文もこの契約に紐づけられます。',
+          description: '注文 {{ orderRecord.order_number }} から枠契約の下書きを作成し、この注文を紐づけました。保存済みです。このウィンドウを閉じても取り消されません。契約総額は既定でこの注文の金額になります。枠契約全体で合意した総額を入力してください。内容を補って承認を申請してください。この注文は枠契約と一緒に承認され、その後確定できます。有効になると、同じ取引先の以降の注文をこの契約に紐づけられます。',
           fields: { contractLink: { label: '契約を開く' } },
         },
       },

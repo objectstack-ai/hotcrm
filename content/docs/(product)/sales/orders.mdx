@@ -45,7 +45,7 @@ A subscription or a project usually needs a contract; a product sale usually doe
 The question offers two forms, and is the only window before anything is drafted: **Cancel** there drafts nothing.
 
 - **Order Contract** (the default) covers this order only: its value is the order's total, and follows the order while the contract is a draft.
-- **Framework Agreement** is for a first order when more orders will follow under the same agreement. Its value starts at this order's total and is the cap, which you change to the agreed amount before you submit it. This order is placed under it straight away; once the contract is **Activated**, later orders of the same account can be linked to it under **Contract** (before that, a link someone chooses is refused). Its quota counts the linked orders as for any [framework agreement](/docs/sales/contracts#framework-contract-quota).
+- **Framework Agreement** is for a first order when more orders will follow under the same agreement. Its total starts at this order's amount: enter the total agreed for the whole framework agreement before you submit it. This order is approved with it ([below](#orders-under-a-contract)). This order is placed under it straight away; once the contract is **Activated**, later orders of the same account can be linked to it under **Contract** (before that, a link someone chooses is refused). Its quota counts the linked orders as for any [framework agreement](/docs/sales/contracts#framework-contract-quota).
 
 Either way the contract names this order as its **Source Order**, so the order's **Contracts** tab lists it too, and the window after the draft says which form was drafted.
 
@@ -83,7 +83,7 @@ These buttons are the only way to change an order's status in the app. **Status*
 
 ## Order approval [#order-approval]
 
-**An order with no contract is confirmed through approval.** On an order that names neither an order contract nor a framework agreement, **Confirm Order** asks first and then submits the order: it is *In Approval*, and the **Order Approval** flow confirms it. An order under a contract or a framework agreement is confirmed directly, as before.
+**An order with no contract is confirmed through approval.** On an order that names neither an order contract nor a framework agreement, **Confirm Order** asks first and then submits the order: it is *In Approval*, and the **Order Approval** flow confirms it. An order under a contract or a framework agreement is decided by its contract (see [Orders under a contract or a framework agreement](#orders-under-a-contract) below).
 
 **Who approves.** An order goes through one or two levels:
 
@@ -100,6 +100,30 @@ Nobody approves their own order: the submitter is left off every level. A positi
 **Who is told.** When the order is submitted, each approver of the step gets a notice; when it is approved or rejected, the person who submitted it does, a rejection with the approver's comment. These are the platform's approval notices, one per event, in each person's language, and each opens the order's approval.
 
 **No way around it.** Nobody confirms an order with no contract without its approval, from the form or the REST API, administrators included (`403 FORBIDDEN`). A person creates an order only as a *Draft*, by hand or through the API. Imports and the system's own writes are not held by these rules.
+
+## Orders under a contract or a framework agreement [#orders-under-a-contract]
+
+**Confirm Order** on an order under a contract decides by the contract: the order is confirmed straight away, refused with the reason, or submitted to the same **Order Approval** as above, and the message after the click says when it was submitted. The order's **Approval Reason** tells the approver why it needs approval.
+
+**Under an order contract**, the contract's approval covers the order:
+
+- The contract approved (**Pending Signature** or **Activated**) and its **Contract Value** equal to the order's **Total Price**: the order is confirmed, without waiting for the signed copy.
+- The contract still a **Draft** or **In Approval** (a rejected contract goes back to Draft): the order cannot be confirmed until the contract is approved. While the contract is In Approval, the order's lines and amount are locked too.
+- The order's amount changed after the contract was activated: change the order first, then submit a change to the contract for the new amount. The order can be confirmed again once that change is approved; the order is not approved separately.
+- An order approved first and given an order contract later: the contract is still approved, by a Sales Manager alone while its amount is not higher than the order's **Approved Amount**.
+
+**Under a framework agreement, within its quota** (what the agreement has ordered, with this order, is not over its total):
+
+- Each line's deal price, after the line's and the order's **Discount %**, is compared with the product's standard price. No line more than 30% below it: confirmed. Any line more than 30% below: a Sales Manager approves.
+- A line without a standard price (no product), or an order with only an amount: a Sales Manager approves, and the order's Approval Reason reads *No standard price, the discount cannot be judged*.
+- Over 500,000 (exactly 500,000 does not count): the manager and then a Sales Director, whatever the discount.
+- A discount already approved on the order's quote, with the order's Total Price equal to the quote's, is not approved again.
+
+**Over the agreement's quota**, the order is always approved, and a Sales Director approves too when what the agreement has ordered, with this order, is over 500,000. This replaces the earlier warning-only behaviour; the warning on save now says the order will be approved. An agreement whose **total is 0** has no ceiling: its orders are always approved, the levels by the order's own amount.
+
+**A framework agreement drafted from the order** (Draft Contract, *Framework Agreement*) is approved together with it. The agreement's total starts at the order's amount: enter the total agreed for the whole agreement, and when you submit it with the two still equal you are reminded to check it (the submission goes through). The agreement's approval shows the order's amount and discount. Until the agreement is approved the order cannot be confirmed; once it is, the order is confirmed without an approval of its own and without waiting for the signed copy. Changed after the agreement was submitted, the order is decided again by the rules above. An order confirmed long before keeps its confirmation; only the agreement is approved.
+
+The decision is made again on every **Confirm Order**.
 
 ## What an order record stores
 

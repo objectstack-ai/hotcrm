@@ -262,7 +262,12 @@ describe('every refusal names a code the platform will echo (#1075)', () => {
     // confirmed, an order cancelled, a contract not active); 173 until
     // hotcrm#3141 added the paper void's four (`invoice_void_guard`: a voided
     // invoice set back, a void too late, a late void not by the Finance
-    // Controller, a late void without its reason and tax confirmation).
+    // Controller, a late void without its reason and tax confirmation). hotcrm#3091
+    // kept it at 177: it folded `sales_order_approval_status`'s four calls into
+    // two (the insert refusal keeps its own; every other reason rides one
+    // `forbid` helper's call) and added the order-contract lock's two to
+    // `sales_order_workflow` (lines and amount while the order's contract is In
+    // Approval).
     // The number is hand-maintained on purpose: a new refusal has to be a
     // deliberate edit here, so a guard that quietly stopped being swept cannot
     // hide behind a count that follows it.

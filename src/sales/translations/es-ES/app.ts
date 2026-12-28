@@ -547,7 +547,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         // worded as `crm_contract.contract_form`'s own options in this pack.
         choose_form: {
           title: 'Redactar contrato',
-          description: 'Redactar un contrato a partir del pedido {{ orderRecord.order_number }}. Contrato de Pedido: cubre solo este pedido y su valor es el total del pedido. Acuerdo Marco: una vez activado, los pedidos posteriores de la misma cuenta también pueden ir bajo él; su valor parte del total de este pedido y es el tope, que se puede cambiar.',
+          description: 'Redactar un contrato a partir del pedido {{ orderRecord.order_number }}. Contrato de pedido: cubre solo este pedido, y su valor es el total del pedido. Acuerdo marco: una vez activado, los pedidos posteriores de la misma cuenta también pueden ir bajo él, y este pedido se aprueba con él. El total del acuerdo toma por defecto el importe de este pedido; introduzca el total acordado para todo el acuerdo marco.',
           fields: {
             contractForm: { label: 'Forma del Contrato', options: { order: 'Contrato de Pedido', framework: 'Acuerdo Marco' } },
           },
@@ -559,7 +559,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         },
         result_framework: {
           title: 'Acuerdo marco creado',
-          description: 'Se creó un borrador de acuerdo marco a partir del pedido {{ orderRecord.order_number }} y este pedido quedó bajo él. Ya está guardado: cerrar esta ventana no lo deshace. Su valor parte del total de este pedido: fíjelo en el tope acordado. Complételo y envíelo a aprobación; una vez activado, los pedidos posteriores de la misma cuenta pueden vincularse a este contrato.',
+          description: 'Se redactó un acuerdo marco a partir del pedido {{ orderRecord.order_number }}, y este pedido queda bajo él. Está guardado: cerrar esta ventana no lo deshace. El total del acuerdo toma por defecto el importe de este pedido; introduzca el total acordado para todo el acuerdo marco. Complételo y envíelo a aprobación: este pedido se aprueba con él y luego se puede confirmar; una vez activado, los pedidos posteriores de la misma cuenta se pueden vincular a este contrato.',
           fields: { contractLink: { label: 'Abrir contrato' } },
         },
       },
