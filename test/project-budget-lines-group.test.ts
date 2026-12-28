@@ -56,8 +56,8 @@ describe('the New / Edit Budget form edits its lines in a grid (hotcrm#3035)', (
   const lines = (budget.fieldGroups as AnyRec[]).find((g) => g.key === 'lines')!;
   const link = (object('crm_project_budget_line').fields as AnyRec).crm_project_budget as AnyRec;
 
-  it('the lines group picks the grid and keeps the total 19.0 drew under it', () => {
-    expect(lines).toMatchObject({ relatedList: 'crm_project_budget_line', inlineEdit: 'grid', amountField: 'unit_cost' });
+  it('the lines group picks the grid, and its total adds up the lines\' Amount', () => {
+    expect(lines).toMatchObject({ relatedList: 'crm_project_budget_line', inlineEdit: 'grid', amountField: 'amount' });
   });
 
   it('the line link carries none of the three grid keys spec 19.1 removed from a field', () => {

@@ -49,8 +49,10 @@ export const Quote = ObjectSchema.create({
     // only: `crm_quote_line_item.crm_quote` is a master_detail link that
     // declares no `relatedList`, which this group makes its body table.
     // Declared rather than left to the default, which places a body table by
-    // its own rule and changes it between releases.
-    { key: 'line_items', label: 'Quote Line Items', icon: 'list', relatedList: 'crm_quote_line_item', tableColumns: ['crm_product', 'quantity', 'unit_price', 'discount', 'total_price'], amountField: 'unit_price' },
+    // its own rule and changes it between releases. `amountField` names the
+    // column the grid's total adds up: the lines' Total Price (hotcrm#3035;
+    // spec 19.1 no longer guesses it, and 19.0's guess summed unit prices).
+    { key: 'line_items', label: 'Quote Line Items', icon: 'list', relatedList: 'crm_quote_line_item', tableColumns: ['crm_product', 'quantity', 'unit_price', 'discount', 'total_price'], amountField: 'total_price' },
     { key: 'pricing',   label: 'Pricing',           icon: 'dollar-sign' },
     { key: 'terms',     label: 'Terms & Validity',  icon: 'calendar' },
     { key: 'address',   label: 'Addresses',         icon: 'map-pin', collapse: 'collapsed' },

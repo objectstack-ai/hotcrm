@@ -83,7 +83,7 @@ export const Opportunity = ObjectSchema.create({
     // placed here by the spec's `fieldGroups[].relatedList`
     // (objectstack#27069). This group holds no fields. Notes are in
     // `quote.object.ts`.
-    { key: 'line_items',  label: 'Opportunity Line Items', icon: 'list', relatedList: 'crm_opportunity_line_item', tableColumns: ['crm_product', 'quantity', 'unit_price', 'total_price'], amountField: 'unit_price' },
+    { key: 'line_items',  label: 'Opportunity Line Items', icon: 'list', relatedList: 'crm_opportunity_line_item', tableColumns: ['crm_product', 'quantity', 'unit_price', 'total_price'], amountField: 'total_price' },
     { key: 'financials',  label: 'Financials',          icon: 'trending-up' },
     { key: 'sales_process', label: 'Sales Process',     icon: 'target' },
     { key: 'qualification', label: 'Qualification',     icon: 'filter' },

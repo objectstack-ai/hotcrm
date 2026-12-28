@@ -132,8 +132,9 @@ export const InvoiceRequest = ObjectSchema.create({
     { key: 'buyer',     label: 'Buyer',     icon: 'id-card' },
     { key: 'invoice',   label: 'Invoice',   icon: 'receipt' },
     // The lines are entered inline on the request's form and drawn on its
-    // record page, as a quote's line items are.
-    { key: 'lines',     label: 'Lines',     icon: 'list', relatedList: 'crm_invoice_request_line', amountField: 'unit_price' },
+    // record page, as a quote's line items are. The grid's total adds up the
+    // lines' Total (Tax Incl.), `amount`, as the invoice's does (hotcrm#3035).
+    { key: 'lines',     label: 'Lines',     icon: 'list', relatedList: 'crm_invoice_request_line', amountField: 'amount' },
     { key: 'recipient', label: 'Recipient', icon: 'send' },
     { key: 'review',    label: 'Approval',  icon: 'clipboard-check' },
   ],
