@@ -1,6 +1,6 @@
 ---
 title: Invoice Requests
-description: How sales asks finance for an invoice — the lines and their tax, the billing details and their snapshot, the invoice quota, the three-level approval, registering the issued invoices, the statuses, and who may take each step.
+description: How sales asks finance for an invoice — the lines and their tax, the billing details and their reminder, the invoice quota, the two-level approval, registering the issued invoices, the statuses, and who may take each step.
 ---
 
 # Invoice Requests
@@ -36,17 +36,35 @@ Each line has an **Item**, a **Specification**, a **Quantity**, a **Unit Price (
 
 **Copy from Order Lines** adds a line for each line of the request's order, with its item, quantity and unit price; you enter the tax rate once and every copied line takes it, and you can change any line's rate afterwards. A discounted order line is copied with its total divided by its quantity as the unit price.
 
-## Billing details and the snapshot [#billing-details]
+## Billing details and the reminder [#billing-details]
 
-When a request is saved without a **Billing Info**, it takes the account's **Default** Billing Info. You may choose any other Billing Info of the same account that is not **Disabled**; a disabled one, or another account's, is refused.
+When a request is saved without a **Billing Info**, it takes the account's **Default** Billing Info. You may choose any other Billing Info of the same account that is not **Disabled**; a disabled one, or another account's, is refused. Sales keeps the details on the account's Billing Info; nobody ticks it as checked.
 
 Choosing a Billing Info copies its details onto the request: invoice type and medium, invoice title, taxpayer ID, billing address and phone, bank and account, recipient, mailing address and receiving email. This copy is the request's **snapshot**:
 
-- You may still edit the copied details while the request is a draft, rejected or withdrawn. To submit, the request needs a Billing Info, an invoice type, a medium and an invoice title.
-- **Snapshot Taken** records when the request was submitted with these details.
-- From **In Approval** on, the details are locked; once the request is approved they are frozen, whatever happens to the Billing Info later.
+- You may still edit the copied details while the request is a draft, rejected or withdrawn.
+- From **In Approval** on, the details are locked; once the request is approved the invoice is issued from them, whatever happens to the Billing Info later.
 
-**Billing Check** is finance's highlight. It reads **Matches**, **Differs from Billing Info** (a detail on the request is not what the chosen Billing Info holds), **Billing Info Not Verified** (finance has not ticked **Verified** on it yet), or **Differs, and Not Verified**. It follows the Billing Info: when finance verifies it, or someone changes it, the check on every request that names it is refreshed. On the **To Invoice** list, a request that differs is shown in red, and one not verified in amber.
+**What a submit needs follows the invoice type.** Every request needs a Billing Info, an invoice type, a medium and the invoice title (the buyer's name). On top of that:
+
+| Invoice | Also needed to submit |
+| --- | --- |
+| VAT special invoice, fully digital | The taxpayer ID. The buyer on a fully digital special invoice carries only the name and taxpayer ID, so a missing address, phone, bank or account does not stop the submit: the reminder names what is missing |
+| VAT special invoice, paper | The taxpayer ID, the billing address and phone, the bank and the bank account. The refusal names each one missing |
+| VAT ordinary invoice | Nothing more |
+
+**Accounts Receivable confirms the details by approving.** The accountant checks the details on the request while deciding it: approving it means they are confirmed. If something is wrong, the accountant rejects it, and the requester corrects the details and submits again.
+
+**Billing Details Reminder** tells the accountant when to look closely. It appears on the request, and on the **Awaiting My Approval** and **To Invoice** lists, only in these cases; otherwise nothing shows:
+
+| Reminder | When it appears |
+| --- | --- |
+| **First Use** | This Billing Info has not yet been used on a request Accounts Receivable approved |
+| **Differs from the Last Invoice** | The invoice title, taxpayer ID, billing address, phone, bank or account differs from the last approved request on this Billing Info. **Changed Since the Last Invoice** lists which |
+| **Billing Info Changed After Submit** | The account's Billing Info was changed after the request was submitted and before it was fully invoiced. The request keeps the details it was submitted with |
+| **Details Incomplete** | A fully digital special invoice was submitted without the address, phone, bank or account. **Missing Details** lists which |
+
+The reminder only reminds; it never stops a request.
 
 ## The invoice quota [#invoice-quota]
 
@@ -67,17 +85,20 @@ The quota also holds the deal's amount: an order cannot be confirmed, and a fram
 
 ## Approval [#approval]
 
-A submitted request is approved in three steps, by reporting line:
+A submitted request is approved in two steps:
 
-1. **Manager Review** — the requester's manager (the **Manager** on their user record).
-2. **Senior Manager Review** — that manager's own manager.
-3. **Accounts Receivable Review** — Accounts Receivable.
+1. **Manager Review** — the requester's direct manager (the **Manager** on their user record).
+2. **Accounts Receivable Review** — Accounts Receivable, who confirms the billing details by approving ([Billing details](#billing-details)).
 
-**Approver** on the request names who decides it now: the manager, then the senior manager; it is empty while Accounts Receivable decides. **Senior Approver** names the second level. **Awaiting My Approval** lists the requests whose Approver is you; every approver also finds the request in their **Inbox**.
+Once Accounts Receivable approves, the request is **To Invoice**.
 
-A level with no one to ask is skipped. A requester with no manager, or who is their own manager, goes straight to Accounts Receivable; a manager with no manager of their own, or whose manager is the requester, skips the second step. Nobody approves a request they submitted. With nobody in Accounts Receivable, an administrator decides.
+**Approver** on the request names who decides it now: the manager; it is empty while Accounts Receivable decides. **Awaiting My Approval** lists the requests whose Approver is you; every approver also finds the request in their **Inbox**.
+
+A requester with no manager, or who is their own manager, goes straight to Accounts Receivable. Nobody approves a request they submitted. With nobody in Accounts Receivable, an administrator decides.
 
 A rejection at any step makes the request **Rejected**. While it is **In Approval** the request is locked, and the requester takes it back with the approval's **Recall**, which makes it **Withdrawn**. A rejected or withdrawn request is corrected and submitted again, and the approval starts over from the first step.
+
+**Requests already in approval when the approval became two steps** are not stuck. One waiting for Accounts Receivable is unchanged. One waiting for a senior manager (the manager's manager, the second of the earlier three steps) stays with that person, and once they approve it goes to Accounts Receivable. One waiting for the manager was sent with its senior manager already named, so it also passes that person before Accounts Receivable. Sent again after a rejection or a recall, any request takes the two steps.
 
 ## Who is told [#who-is-told]
 
@@ -127,7 +148,7 @@ An invoice can also be entered directly or imported with an **Invoice Request** 
 | Approve or reject | The approvers, from their **Inbox** ([Approval](#approval)) |
 | Register Invoice, Cancel Request (To Invoice, with a reason), Invoicing Complete | Finance: Accounts Receivable and the Finance Controller |
 | Enter or correct an invoice directly (import, catch-up), void one | Finance: Accounts Receivable and the Finance Controller. Sales cannot: their invoices come through a request |
-| Add billing info | Sales reps and managers, Accounts Receivable and the Finance Controller; only finance ticks **Verified** |
+| Add billing info | Sales reps and managers, Accounts Receivable and the Finance Controller |
 | See a request | Whoever can see its account; finance sees every request |
 
 Finance does not create requests. An approver who cannot see the account sees the request only in their **Inbox**, where they decide it. A request is never deleted: one that is not wanted is cancelled and stays on record.
@@ -138,6 +159,6 @@ A request cannot be created for an account that is **Pending** or **Rejected** i
 
 | Who | Where |
 | --- | --- |
-| Finance | The **Order to Cash** app, **Invoice Requests** group: **To Invoice** (To Invoice and Partly Invoiced, oldest first), **Billing Info to Verify** (enabled billing info not yet **Verified**), **Reversals to Register** (red reversal requests Approved and not yet registered, oldest approval first), **All Invoice Requests**, **My Invoice Requests** and **Awaiting My Approval** |
+| Finance | The **Order to Cash** app, **Invoice Requests** group: **To Invoice** (To Invoice and Partly Invoiced, oldest first), **Reversals to Register** (red reversal requests Approved and not yet registered, oldest approval first), **All Invoice Requests**, **My Invoice Requests** and **Awaiting My Approval** |
 | Sales reps and managers | **My Invoice Requests**, **Awaiting My Approval** and **My Red Reversal Requests** under **My Work** in the **Sales** app |
 | Everyone | The **Invoice Requests** tab of an account, an order and a contract |

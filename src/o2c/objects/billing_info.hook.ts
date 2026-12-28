@@ -75,18 +75,22 @@ const billingInfoDefaultPerAccount: Hook = {
 };
 
 /**
- * The invoice requests that name a Billing Info re-read it when it changes
- * (hotcrm#3054): each open or approved request (every status but Invoiced and
- * Cancelled) gets its **Billing Check** written empty, and the request's own
- * `invoice_request_billing` (`invoice_request.hook.ts`) decides the value on
- * that write — so finance sees the request turn to "Differs" or "Not
- * Verified" when the details or the Verified tick move, and the comparison
- * stays in one place. The snapshot itself is never touched: what was approved
- * stays as approved.
+ * A request already submitted keeps the details it was submitted with, and
+ * says so when its Billing Info changes (hotcrm#3144): when a write changes
+ * any detail a request copies (type, medium, title, taxpayer ID, address,
+ * phone, bank, account, recipient, mailing address, email), every request
+ * naming this Billing Info that is In Approval, To Invoice or Partly
+ * Invoiced — submitted, and not yet all invoiced — gains **Billing Info
+ * Changed After Submit** in its Billing Details Reminder. Its details do not
+ * follow: what Accounts Receivable approves, or approved, is what the invoice
+ * is issued from. A Draft, Rejected or Withdrawn request is not touched; it
+ * is reminded against the last approved request when it is next saved
+ * (`invoice_request_billing`, `invoice_request.hook.ts`). Marking the Default
+ * or Disabled changes no detail and marks nothing.
  *
- * `runAs: 'system'`: Billing Check is read-only to people, and the writer of
- * a Billing Info (finance ticking Verified, say) edits no request. Rule 10:
- * the read is pinned to this record's id and organization.
+ * `runAs: 'system'`: the reminder is read-only to people, and the writer of a
+ * Billing Info edits no request. Rule 10: the read is pinned to this record's
+ * id and organization.
  */
 const billingInfoRequestCheck: Hook = {
   name: 'billing_info_request_check',
@@ -94,24 +98,47 @@ const billingInfoRequestCheck: Hook = {
   events: ['afterUpdate'],
   priority: 400,
   runAs: 'system',
-  description: "Refresh the Billing Check on the invoice requests that name this billing info when it changes.",
+  description: 'Remind the submitted invoice requests that name this billing info when its details change after their submit.',
   handler: async (ctx: HookContext) => {
     const api = ctx.api as HookApi | undefined;
     const row = ctx.result as Record<string, unknown> | undefined;
     if (!api || !row || typeof row.id !== 'string') return;
+    const previous = (ctx.previous ?? {}) as Record<string, unknown>;
+    const DETAILS = [
+      'default_invoice_type', 'default_invoice_medium', 'invoice_title', 'tax_id', 'billing_address', 'billing_phone',
+      'bank_name', 'bank_account', 'recipient_name', 'mailing_address', 'receiving_email',
+    ];
+    const norm = (v: unknown): string => (v === null || v === undefined ? '' : String(v).trim());
+    if (!DETAILS.some((f) => f in row && norm(row[f]) !== norm(previous[f]))) return;
+    const list = (v: unknown): string[] => {
+      if (Array.isArray(v)) return v.map(String);
+      if (typeof v !== 'string' || v.trim() === '') return [];
+      try {
+        const parsed: unknown = JSON.parse(v);
+        if (Array.isArray(parsed)) return parsed.map(String);
+      } catch {
+        // A comma list, as some drivers store a multiple select.
+      }
+      return v.split(',').map((x) => x.trim()).filter(Boolean);
+    };
     const org = row.organization_id;
     const requests = await api.object('crm_invoice_request').find({
       where: {
         crm_billing_info: row.id,
-        status: { $in: ['draft', 'in_approval', 'rejected', 'withdrawn', 'to_invoice', 'partly_invoiced'] },
+        status: { $in: ['in_approval', 'to_invoice', 'partly_invoiced'] },
         ...(typeof org === 'string' && org ? { organization_id: org } : {}),
       },
-      fields: ['id'],
+      fields: ['id', 'billing_reminder'],
       top: 500,
     });
     for (const request of requests) {
       if (typeof request.id !== 'string') continue;
-      await api.object('crm_invoice_request').update({ id: request.id, billing_check: null }, { where: { id: request.id } });
+      const reminder = list(request.billing_reminder);
+      if (reminder.includes('changed_after_submit')) continue;
+      await api.object('crm_invoice_request').update(
+        { id: request.id, billing_reminder: [...reminder, 'changed_after_submit'] },
+        { where: { id: request.id } },
+      );
     }
   },
 };

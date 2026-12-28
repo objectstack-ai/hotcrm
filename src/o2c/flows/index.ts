@@ -17,11 +17,11 @@ export { SalesOrderCancelledPlanTrimFlow } from './sales-order-cancelled-plan-tr
 export { SalesOrderStatusRequestCheckFlow } from './sales-order-status-request-check.flow';
 export { BillingMilestoneRecordPaymentFlow } from './billing-milestone-record-payment.flow';
 export { BillingMilestoneRequestInvoiceFlow } from './billing-milestone-request-invoice.flow';
-/** The three-level approval of an invoice request (hotcrm#3057). */
+/** The two-level approval of an invoice request (hotcrm#3057, #3144). */
 export { InvoiceRequestApprovalFlow } from './invoice-request-approval.flow';
 /** The notice to the requester when an invoice is registered against their request (hotcrm#3060). */
 export { InvoiceRegisteredNoticeFlow } from './invoice-registered-notice.flow';
-/** Red reversal (hotcrm#3059): Request Red Reversal on an invoice, and the request's approval, the same three levels. */
+/** Red reversal (hotcrm#3059): Request Red Reversal on an invoice, and the request's approval, the same two levels. */
 export { InvoiceRequestRedReversalFlow } from './invoice-request-red-reversal.flow';
 
 /** Void: the Void button's save on an issued paper invoice (hotcrm#3141). */

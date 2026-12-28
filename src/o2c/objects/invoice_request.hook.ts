@@ -11,7 +11,8 @@ import { createO2cRowStamp } from './_row-stamp';
  *   50 `invoice_request_row_stamp`      — account and contract from the order,
  *                                          account from the contract (`_row-stamp.ts`)
  *   60 `invoice_request_billing`         — the account's Default Billing Info,
- *                                          the snapshot, the Billing Check
+ *                                          the snapshot, the Billing Details
+ *                                          Reminder
  *   65 `invoice_request_registration`    — To Invoice, Partly Invoiced or
  *                                          Invoiced, from what is registered
  *   70 `invoice_request_status_guard`    — the requester stamp, who may move
@@ -33,7 +34,7 @@ import { createO2cRowStamp } from './_row-stamp';
 const invoiceRequestRowStamp: Hook = createO2cRowStamp('crm_invoice_request', 'invoice_request_row_stamp');
 
 /**
- * The billing details of a request (hotcrm#3054), on every save:
+ * The billing details of a request (hotcrm#3054; the reminder hotcrm#3144):
  *
  *   - **The Default.** A request that names no Billing Info while it is open
  *     (Draft, Rejected, Withdrawn) takes its account's Default, when that one
@@ -47,26 +48,35 @@ const invoiceRequestRowStamp: Hook = createO2cRowStamp('crm_invoice_request', 'i
  *     account, recipient, mailing address and email onto the request,
  *     overwriting what was there — the form's `lookupAutofill` does the same
  *     on the pick. The copied details stay editable while the request is open;
- *     the request's `readonlyWhen` holds them from In Approval on, so once it
- *     is approved they are frozen whatever the Billing Info later becomes.
- *   - **Billing Check** — finance's highlight: Matches; Differs from Billing
- *     Info (a snapshot value is not the chosen record's); Billing Info Not
- *     Verified; or both. Written whenever a save touches the account, the
- *     choice, a snapshot value or the check itself — which is how
- *     `billing_info_request_check` (`billing_info.hook.ts`) refreshes it on
- *     the requests that name a Billing Info just changed: it writes the check
- *     empty, and this hook decides the value, so the comparison lives here
- *     alone. Empty when no Billing Info is chosen.
+ *     the request's `readonlyWhen` holds them from In Approval on, so the
+ *     invoice is issued from the details Accounts Receivable approved,
+ *     whatever the Billing Info later becomes.
+ *   - **The Billing Details Reminder** — what Accounts Receivable should look
+ *     at while approving, since approving is what confirms the details
+ *     (hotcrm#3144). Written while the request is open and on its submit,
+ *     against the last request approved (To Invoice, Partly Invoiced or
+ *     Invoiced; the latest submitted) on the same Billing Info:
+ *       · **First Use** when there is none;
+ *       · **Differs from the Last Invoice** when its buyer's name, taxpayer
+ *         ID, address, phone, bank or account is not this request's, the
+ *         ones that differ listed in **Changed Since the Last Invoice**;
+ *       · **Details Incomplete** on a fully digital special invoice without
+ *         the address, phone, bank or account, listed in **Missing Details**
+ *         (a paper special invoice cannot be submitted without them: the
+ *         fields' `requiredWhen`).
+ *     Empty when none applies. From the submit on it is left as written, but
+ *     for **Billing Info Changed After Submit**, which
+ *     `billing_info_request_check` (`billing_info.hook.ts`) adds.
  *
  * Reads run as the writer: whoever writes a request reads its account, and so
- * its Billing Info (`controlled_by_parent`).
+ * its Billing Info and its other requests (`controlled_by_parent`).
  */
 const invoiceRequestBilling: Hook = {
   name: 'invoice_request_billing',
   object: 'crm_invoice_request',
   events: ['beforeInsert', 'beforeUpdate'],
   priority: 60,
-  description: "Fill the account's Default Billing Info, refuse another account's or a disabled one, copy the chosen one's details onto the request, and write the Billing Check.",
+  description: "Fill the account's Default Billing Info, refuse another account's or a disabled one, copy the chosen one's details onto the request, and write the Billing Details Reminder.",
   refusals: {
     VALIDATION_FAILED: {
       message: 'This billing info belongs to another account. Choose a billing info of this request\'s account.',
@@ -122,81 +132,109 @@ const invoiceRequestBilling: Hook = {
       mailing_address: 'mailing_address',
       receiving_email: 'receiving_email',
     };
-    const touched = ctx.event === 'beforeInsert'
-      || ['crm_account', 'crm_billing_info', 'billing_check', ...Object.keys(SNAPSHOT)].some((k) => k in input);
+    // The buyer's details printed on an invoice, which the reminder compares
+    // (`BILLING_DETAIL_OPTIONS`, `_invoice-request-status.ts`).
+    const BUYER = ['invoice_title', 'tax_id', 'billing_address', 'billing_phone', 'bank_name', 'bank_account'];
+    // What a fully digital special invoice may go without (hotcrm#3144).
+    const OPTIONAL_ON_DIGITAL_SPECIAL = ['billing_address', 'billing_phone', 'bank_name', 'bank_account'];
+    const submitting = ctx.event === 'beforeUpdate' && 'status' in input && input.status === 'in_approval'
+      && previous.status !== 'in_approval';
+    const touched = ctx.event === 'beforeInsert' || submitting
+      || ['crm_account', 'crm_billing_info', ...Object.keys(SNAPSHOT)].some((k) => k in input);
     if (!touched) return;
 
     // Open: the status the request had before this save (a new one is a draft).
     const before = ctx.event === 'beforeInsert' ? String(input.status ?? 'draft') : String(previous.status ?? 'draft');
     const open = before === 'draft' || before === 'rejected' || before === 'withdrawn';
+    // Locked from the submit on: the snapshot and its reminder stay as written.
+    if (!open) return;
     const accountId = refId(pick('crm_account'));
     const accountMoved = ctx.event === 'beforeUpdate' && 'crm_account' in input && refId(input.crm_account) !== refId(previous.crm_account);
     const named = refId(pick('crm_billing_info'));
     const chosen = 'crm_billing_info' in input && named !== '' && (ctx.event === 'beforeInsert' || named !== refId(previous.crm_billing_info));
-    const INFO_FIELDS = ['id', 'crm_account', 'disabled', 'verified', ...Object.values(SNAPSHOT)];
+    const INFO_FIELDS = ['id', 'crm_account', 'disabled', ...Object.values(SNAPSHOT)];
 
     let info: Record<string, unknown> | null = null;
     let infoId = named;
     let copy = false;
-    if (open) {
-      if (infoId && (chosen || accountMoved)) {
-        info = await api.object('crm_billing_info').findOne({ where: { id: infoId }, fields: INFO_FIELDS });
-        const ofAccount = !info || !accountId || refId(info.crm_account) === accountId;
-        if (!ofAccount && !chosen) {
-          // The account moved under the old account's Billing Info: start
-          // again from the new account's Default.
-          info = null;
-          infoId = '';
-          input.crm_billing_info = null;
-        } else if (!ofAccount) {
-          throw refuse(
-            'This billing info belongs to another account. Choose a billing info of this request\'s account.',
-            'VALIDATION_FAILED',
-            400,
-          );
-        } else if (chosen && info?.disabled === true) {
-          throw Object.assign(refuse(
-            'This billing info is disabled. Choose an enabled billing info of this request\'s account.',
-            'VALIDATION_FAILED',
-            400,
-          ), { reason: 'billing_info_disabled' });
-        }
-        if (info && chosen) copy = true;
+    if (infoId && (chosen || accountMoved)) {
+      info = await api.object('crm_billing_info').findOne({ where: { id: infoId }, fields: INFO_FIELDS });
+      const ofAccount = !info || !accountId || refId(info.crm_account) === accountId;
+      if (!ofAccount && !chosen) {
+        // The account moved under the old account's Billing Info: start
+        // again from the new account's Default.
+        info = null;
+        infoId = '';
+        input.crm_billing_info = null;
+      } else if (!ofAccount) {
+        throw refuse(
+          'This billing info belongs to another account. Choose a billing info of this request\'s account.',
+          'VALIDATION_FAILED',
+          400,
+        );
+      } else if (chosen && info?.disabled === true) {
+        throw Object.assign(refuse(
+          'This billing info is disabled. Choose an enabled billing info of this request\'s account.',
+          'VALIDATION_FAILED',
+          400,
+        ), { reason: 'billing_info_disabled' });
       }
-      if (!infoId && accountId) {
-        const defaults = await api.object('crm_billing_info').find({
-          where: { crm_account: accountId, is_default: true },
-          fields: INFO_FIELDS,
-          top: 5,
-        });
-        const found = defaults.find((r) => r.disabled !== true);
-        if (found && typeof found.id === 'string') {
-          info = found;
-          infoId = found.id;
-          input.crm_billing_info = found.id;
-          copy = true;
-        }
+      if (info && chosen) copy = true;
+    }
+    if (!infoId && accountId) {
+      const defaults = await api.object('crm_billing_info').find({
+        where: { crm_account: accountId, is_default: true },
+        fields: INFO_FIELDS,
+        top: 5,
+      });
+      const found = defaults.find((r) => r.disabled !== true);
+      if (found && typeof found.id === 'string') {
+        info = found;
+        infoId = found.id;
+        input.crm_billing_info = found.id;
+        copy = true;
       }
-      if (copy && info) {
-        for (const [mine, theirs] of Object.entries(SNAPSHOT)) {
-          const v = info[theirs];
-          input[mine] = v === undefined || v === '' ? null : v;
-        }
+    }
+    if (copy && info) {
+      for (const [mine, theirs] of Object.entries(SNAPSHOT)) {
+        const v = info[theirs];
+        input[mine] = v === undefined || v === '' ? null : v;
       }
     }
 
+    // The reminder.
     if (!infoId) {
-      input.billing_check = null;
+      input.billing_reminder = null;
+      input.billing_differences = null;
+      input.billing_missing = null;
       return;
     }
-    if (!info) info = await api.object('crm_billing_info').findOne({ where: { id: infoId }, fields: INFO_FIELDS });
-    if (!info) return;
     const norm = (v: unknown): string => (v === null || v === undefined ? '' : String(v).trim());
-    const differs = Object.entries(SNAPSHOT).some(([mine, theirs]) => norm(pick(mine)) !== norm(info![theirs]));
-    const verified = info.verified === true;
-    input.billing_check = differs
-      ? (verified ? 'differs' : 'differs_not_verified')
-      : (verified ? 'matches' : 'not_verified');
+    const self = ctx.event === 'beforeInsert' ? '' : refId(previous.id);
+    const approved = await api.object('crm_invoice_request').find({
+      where: { crm_billing_info: infoId, status: { $in: ['to_invoice', 'partly_invoiced', 'invoiced'] } },
+      fields: ['id', 'submitted_at', ...BUYER],
+      top: 500,
+    });
+    const when = (v: unknown): number => {
+      const t = v instanceof Date ? v.getTime() : typeof v === 'number' ? v : Date.parse(norm(v));
+      return Number.isFinite(t) ? t : 0;
+    };
+    let last: Record<string, unknown> | null = null;
+    for (const r of approved) {
+      if (self && refId(r.id) === self) continue;
+      if (!last || when(r.submitted_at) > when(last.submitted_at)) last = r;
+    }
+    const reminder: string[] = [];
+    const differences = last ? BUYER.filter((f) => norm(pick(f)) !== norm(last![f])) : [];
+    if (!last) reminder.push('first_use');
+    else if (differences.length) reminder.push('differs_from_last');
+    const digitalSpecial = pick('invoice_type') === 'vat_special' && pick('invoice_medium') === 'e_invoice';
+    const missing = digitalSpecial ? OPTIONAL_ON_DIGITAL_SPECIAL.filter((f) => norm(pick(f)) === '') : [];
+    if (missing.length) reminder.push('incomplete');
+    input.billing_reminder = reminder.length ? reminder : null;
+    input.billing_differences = differences.length ? differences : null;
+    input.billing_missing = missing.length ? missing : null;
   },
 };
 
@@ -267,8 +305,10 @@ const invoiceRequestRegistration: Hook = {
  * move the state machine allows, to repair a request.
  *
  * Entering In Approval, by anyone, needs at least one line, and stamps
- * Submitted At and Snapshot Taken: the billing details the request carries
- * then are the snapshot the approvers read. The Available to Request check
+ * Submitted At: the billing details the request carries then are the
+ * snapshot the approvers read and the invoice is issued from. What else the
+ * submit needs by the invoice type is the fields' `requiredWhen`
+ * (hotcrm#3144, `invoice_request.object.ts`). The Available to Request check
  * (hotcrm#3055) runs right after this hook, in `invoice_request_quota`: it
  * reads the deal's other requests elevated, which this hook, run as the
  * writer, does not (AGENTS.md rule 9: only the read that needs it is elevated).
@@ -380,9 +420,7 @@ const invoiceRequestStatusGuard: Hook = {
         }
       }
       // The Available to Request check: `invoice_request_quota`, next (#3055).
-      const now = new Date().toISOString();
-      input.submitted_at = now;
-      input.billing_snapshot_at = now;
+      input.submitted_at = new Date().toISOString();
     }
   },
 };

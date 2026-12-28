@@ -4,7 +4,8 @@ import { describe, it, expect } from 'vitest';
 import stack, { type AnyRec } from './helpers/composed-stack';
 
 /**
- * The order eight lists open in (#3103, and #3113 for Billing Info to Verify).
+ * The order seven lists open in (#3103; #3113 added Billing Info to Verify, which
+ * went with Verified in #3144).
  *
  * They used to sort by a lookup, which the platform orders by the stored id:
  * the rows looked shuffled and the sort chip read "by ID". Each now sorts by
@@ -31,8 +32,6 @@ const ORDER: Record<string, { sort: AnyRec[]; grouping?: AnyRec }> = {
   all_project_members: { grouping: parentGroup('crm_project'), sort: [{ field: 'person_name', order: 'asc' }] },
   // One person per account: flat, by the person's name.
   primary_contacts: { sort: [{ field: 'full_name', order: 'asc' }] },
-  // Finance's queue: flat, by the title printed on the invoice, as All Billing Info.
-  billing_info_to_verify: { sort: [{ field: 'invoice_title', order: 'asc' }] },
 };
 
 const listNamed = (name: string): AnyRec => {
@@ -42,7 +41,7 @@ const listNamed = (name: string): AnyRec => {
   return found;
 };
 
-describe('eight lists open in an order a person can read (#3103, #3113)', () => {
+describe('seven lists open in an order a person can read (#3103, #3113)', () => {
   it.each(Object.entries(ORDER))('%s', (name, { sort, grouping }) => {
     const list = listNamed(name);
     expect(list.sort).toEqual(sort);

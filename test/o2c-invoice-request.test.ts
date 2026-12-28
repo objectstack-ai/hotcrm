@@ -16,9 +16,11 @@ import { hotcrmStack, signUpPerson, systemUpdate, type Person } from './helpers/
  * - **Account approval**: no new request for an account Pending or Rejected.
  * - **Billing Info**: the account's Default is filled and copied (the
  *   snapshot); another enabled one of the same account may be chosen; a
- *   disabled one or another account's is refused; the Billing Check tells
- *   finance when the snapshot differs or the Billing Info is not Verified, and
- *   follows the Billing Info when it changes.
+ *   disabled one or another account's is refused. The Billing Details
+ *   Reminder (hotcrm#3144) tells Accounts Receivable, who confirms the details
+ *   by approving, when they are used for the first time, differ from the last
+ *   approved request, or changed on the account after the submit; what a
+ *   submit needs follows the invoice type.
  * - **Statuses** and whose step each is: the requester submits (with a line),
  *   withdraws and cancels; the approval (#3057) decides; finance cancels a
  *   request To Invoice with a reason and completes its invoicing; the lines
@@ -82,6 +84,7 @@ const fixture = async (opts: { owner?: Person; billing?: Rec | null } = {}) => {
   if (opts.billing !== null) {
     [billing] = await verify.seed('crm_billing_info', [{
       crm_account: account!.id, invoice_title: `Buyer ${k} Ltd.`, tax_id: `91310000MA${k}X`,
+      billing_address: `${k} Buyer Road`, billing_phone: `021-${k}`,
       bank_name: 'Bank of Somewhere', bank_account: `6222${k}`, default_invoice_type: 'vat_special',
       default_invoice_medium: 'e_invoice', receiving_email: `ap${k}@buyer.test`, is_default: true, ...(opts.billing ?? {}),
     }]);
@@ -219,8 +222,33 @@ describe('account approval gate — invoice_request_account_approval (#3054, as 
   });
 });
 
-describe('billing info: default, choice, snapshot, check — invoice_request_billing, billing_info_request_check (#3054)', () => {
-  it('the account\'s Default is filled and its details copied; not yet Verified', async () => {
+/** The request's reminder, its differences and what it is missing, as lists. */
+const listOf = (v: unknown): string[] => {
+  if (Array.isArray(v)) return v.map(String);
+  if (typeof v !== 'string' || v.trim() === '') return [];
+  try {
+    const parsed: unknown = JSON.parse(v);
+    if (Array.isArray(parsed)) return parsed.map(String);
+  } catch { /* a comma list */ }
+  return v.split(',').map((x) => x.trim()).filter(Boolean);
+};
+const reminderOf = async (id: string): Promise<{ reminder: string[]; differences: string[]; missing: string[] }> => {
+  const r = await row('crm_invoice_request', id);
+  return { reminder: listOf(r.billing_reminder), differences: listOf(r.billing_differences), missing: listOf(r.billing_missing) };
+};
+/** A request of the rep's on `order`, with one line, submitted and approved by Accounts Receivable. */
+const approveOne = async (orderId: string): Promise<string> => {
+  const id = await newRequest(rep, { crm_sales_order: orderId });
+  expect((await addLine(rep, id, {})).status).toBe(201);
+  const sub = await setStatus(rep, id, 'in_approval');
+  expect(sub.status, JSON.stringify(sub.body)).toBe(200);
+  await decide(finance, id, 'approve');
+  await settledStatus(id, 'to_invoice');
+  return id;
+};
+
+describe('billing info: default, choice, snapshot — invoice_request_billing (#3054)', () => {
+  it('the account\'s Default is filled and its details copied', async () => {
     const f = await fixture();
     const id = await newRequest(rep, { crm_sales_order: f.order.id });
     const r = await row('crm_invoice_request', id);
@@ -228,7 +256,6 @@ describe('billing info: default, choice, snapshot, check — invoice_request_bil
     expect(r).toMatchObject({
       invoice_title: f.billing!.invoice_title, tax_id: f.billing!.tax_id, bank_account: f.billing!.bank_account,
       invoice_type: 'vat_special', invoice_medium: 'e_invoice', receiving_email: f.billing!.receiving_email,
-      billing_check: 'not_verified',
     });
   });
 
@@ -236,7 +263,7 @@ describe('billing info: default, choice, snapshot, check — invoice_request_bil
     const f = await fixture();
     const [second] = await verify.seed('crm_billing_info', [{
       crm_account: f.account.id, invoice_title: 'Second Title', tax_id: 'TAX-2', default_invoice_type: 'vat_ordinary',
-      default_invoice_medium: 'paper', mailing_address: 'Mail Road 1', verified: true,
+      default_invoice_medium: 'paper', mailing_address: 'Mail Road 1',
     }]);
     const id = await newRequest(rep, { crm_sales_order: f.order.id });
     const res = await send(rep, 'PATCH', `crm_invoice_request/${id}`, { crm_billing_info: second!.id });
@@ -244,7 +271,7 @@ describe('billing info: default, choice, snapshot, check — invoice_request_bil
     const r = await row('crm_invoice_request', id);
     expect(r).toMatchObject({
       invoice_title: 'Second Title', tax_id: 'TAX-2', invoice_type: 'vat_ordinary', invoice_medium: 'paper',
-      mailing_address: 'Mail Road 1', billing_check: 'matches',
+      mailing_address: 'Mail Road 1',
     });
     expect(r.receiving_email ?? null).toBeNull();
   });
@@ -263,28 +290,118 @@ describe('billing info: default, choice, snapshot, check — invoice_request_bil
     expect(ref((await row('crm_invoice_request', id)).crm_billing_info)).toBe(f.billing!.id);
   });
 
-  it('an edited snapshot reads Differs; finance verifying the billing info moves the check on the request', async () => {
+  it('once approved the snapshot is frozen: a changed billing info leaves it as approved', async () => {
     const f = await fixture();
-    const id = await newRequest(rep, { crm_sales_order: f.order.id });
-    expect((await send(rep, 'PATCH', `crm_invoice_request/${id}`, { tax_id: 'TYPO-123' })).status).toBe(200);
-    expect((await row('crm_invoice_request', id)).billing_check).toBe('differs_not_verified');
-    expect((await send(finance, 'PATCH', `crm_billing_info/${f.billing!.id}`, { verified: true })).status).toBe(200);
-    expect((await row('crm_invoice_request', id)).billing_check).toBe('differs');
-    expect((await send(rep, 'PATCH', `crm_invoice_request/${id}`, { tax_id: f.billing!.tax_id })).status).toBe(200);
-    expect((await row('crm_invoice_request', id)).billing_check).toBe('matches');
-  });
-
-  it('once approved the snapshot is frozen: a changed billing info leaves it and the check reads Differs', async () => {
-    const id = await approvedRequest();
+    const id = await approveOne(f.order.id);
     const before = await row('crm_invoice_request', id);
     expect((await send(rep, 'PATCH', `crm_billing_info/${ref(before.crm_billing_info)}`, { invoice_title: 'Renamed Ltd.' })).status).toBe(200);
-    const after = await row('crm_invoice_request', id);
-    expect(after.invoice_title).toBe(before.invoice_title);
-    expect(after.billing_check).toBe('differs_not_verified');
+    expect((await row('crm_invoice_request', id)).invoice_title).toBe(before.invoice_title);
     // A rep's write to the snapshot of an approved request does not land.
     await send(rep, 'PATCH', `crm_invoice_request/${id}`, { invoice_title: 'Changed by rep' });
     expect((await row('crm_invoice_request', id)).invoice_title).toBe(before.invoice_title);
-    expect(before.billing_snapshot_at).toBeTruthy();
+  });
+});
+
+describe('the Billing Details Reminder — invoice_request_billing, billing_info_request_check (#3144)', () => {
+  it('a new account\'s first request shows First Use; once approved, a request with the same details shows none', async () => {
+    const f = await fixture();
+    const first = await newRequest(rep, { crm_sales_order: f.order.id });
+    expect(await reminderOf(first)).toEqual({ reminder: ['first_use'], differences: [], missing: [] });
+    expect((await addLine(rep, first, {})).status).toBe(201);
+    expect((await setStatus(rep, first, 'in_approval')).status).toBe(200);
+    expect((await reminderOf(first)).reminder, 'kept for Accounts Receivable while it decides').toEqual(['first_use']);
+    await decide(finance, first, 'approve');
+    await settledStatus(first, 'to_invoice');
+
+    const second = await newRequest(rep, { crm_sales_order: f.order.id });
+    expect(await reminderOf(second)).toEqual({ reminder: [], differences: [], missing: [] });
+  });
+
+  it('a changed bank account reads Differs from the Last Invoice, naming it; a typo on the request names that too', async () => {
+    const f = await fixture();
+    await approveOne(f.order.id);
+    expect((await send(rep, 'PATCH', `crm_billing_info/${f.billing!.id}`, { bank_account: '6222-NEW' })).status).toBe(200);
+    const id = await newRequest(rep, { crm_sales_order: f.order.id });
+    expect(await reminderOf(id)).toEqual({ reminder: ['differs_from_last'], differences: ['bank_account'], missing: [] });
+    expect((await send(rep, 'PATCH', `crm_invoice_request/${id}`, { tax_id: 'TYPO-123' })).status).toBe(200);
+    expect((await reminderOf(id)).differences).toEqual(['tax_id', 'bank_account']);
+    // Back to what was last invoiced: nothing to remind.
+    expect((await send(rep, 'PATCH', `crm_invoice_request/${id}`, { tax_id: f.billing!.tax_id, bank_account: f.billing!.bank_account })).status).toBe(200);
+    expect((await reminderOf(id)).reminder).toEqual([]);
+  });
+
+  it('the account\'s billing info changed after the submit: the request says so and keeps its details, to invoicing', async () => {
+    const f = await fixture();
+    const id = await newRequest(rep, { crm_sales_order: f.order.id });
+    expect((await addLine(rep, id, {})).status).toBe(201);
+    expect((await setStatus(rep, id, 'in_approval')).status).toBe(200);
+    const draft = await newRequest(rep, { crm_sales_order: f.order.id });
+    // Marking the Default changes no detail, and marks nothing.
+    expect((await send(rep, 'PATCH', `crm_billing_info/${f.billing!.id}`, { is_default: true })).status).toBe(200);
+    expect((await reminderOf(id)).reminder).toEqual(['first_use']);
+
+    expect((await send(rep, 'PATCH', `crm_billing_info/${f.billing!.id}`, { bank_name: 'Another Bank' })).status).toBe(200);
+    expect((await reminderOf(id)).reminder).toEqual(['first_use', 'changed_after_submit']);
+    expect((await row('crm_invoice_request', id)).bank_name, 'the request\'s details do not follow').toBe(f.billing!.bank_name);
+    expect((await reminderOf(draft)).reminder, 'a draft is not submitted').not.toContain('changed_after_submit');
+
+    await decide(finance, id, 'approve');
+    await settledStatus(id, 'to_invoice');
+    expect((await reminderOf(id)).reminder).toEqual(['first_use', 'changed_after_submit']);
+  });
+
+  it('shows on the request\'s page and on Awaiting My Approval and To Invoice', () => {
+    const object = verify.metadata.items<Rec>('object').find((o) => o.name === 'crm_invoice_request')!;
+    const fields = object.fields as Rec;
+    expect(fields.billing_reminder).toMatchObject({ group: 'billing', readonly: true, multiple: true });
+    expect(String(fields.billing_reminder.visibleWhen?.source ?? fields.billing_reminder.visibleWhen)).toContain('billing_reminder');
+    for (const gone of ['billing_check', 'billing_snapshot_at']) expect(Object.keys(fields)).not.toContain(gone);
+    expect(fields.senior_approver?.hidden).toBe(true);
+    const lists = verify.metadata.items<Rec>('view')
+      .flatMap((v) => [v.list, ...Object.values((v.listViews ?? {}) as Rec)] as Rec[])
+      .filter((v) => v && ['invoice_requests_to_approve', 'invoice_requests_to_invoice'].includes(v.name));
+    expect(lists).toHaveLength(2);
+    for (const list of lists) expect(JSON.stringify(list.columns)).toContain('billing_reminder');
+  });
+});
+
+describe('what a submit needs by the invoice type (#3144)', () => {
+  const submitWith = async (billing: Rec): Promise<{ id: string; res: { status: number; body: Rec } }> => {
+    const f = await fixture({ billing });
+    const id = await newRequest(rep, { crm_sales_order: f.order.id });
+    expect((await addLine(rep, id, {})).status).toBe(201);
+    return { id, res: await setStatus(rep, id, 'in_approval') };
+  };
+  const refusedFields = (body: Rec): string[] => (body.fields ?? []).filter((x: Rec) => x.code === 'required').map((x: Rec) => String(x.field)).sort();
+
+  it('a fully digital special invoice needs the taxpayer ID; without the bank it is submitted, and the reminder names what is missing', async () => {
+    const noTax = await submitWith({ tax_id: null });
+    expect(noTax.res.status, JSON.stringify(noTax.res.body)).toBe(400);
+    expect(refusedFields(noTax.res.body)).toEqual(['tax_id']);
+
+    const noBank = await submitWith({ bank_name: null, bank_account: null, billing_phone: null });
+    expect(noBank.res.status, JSON.stringify(noBank.res.body)).toBe(200);
+    expect(await reminderOf(noBank.id)).toEqual({
+      reminder: ['first_use', 'incomplete'], differences: [], missing: ['billing_phone', 'bank_name', 'bank_account'],
+    });
+  });
+
+  it('a paper special invoice needs all six: the refusal names each one missing', async () => {
+    const noBank = await submitWith({ default_invoice_medium: 'paper', bank_name: null, bank_account: null, billing_address: null, billing_phone: null });
+    expect(noBank.res.status, JSON.stringify(noBank.res.body)).toBe(400);
+    expect(refusedFields(noBank.res.body)).toEqual(['bank_account', 'bank_name', 'billing_address', 'billing_phone']);
+    const noTax = await submitWith({ default_invoice_medium: 'paper', tax_id: null });
+    expect(noTax.res.status, JSON.stringify(noTax.res.body)).toBe(400);
+    expect(refusedFields(noTax.res.body)).toEqual(['tax_id']);
+    const whole = await submitWith({ default_invoice_medium: 'paper' });
+    expect(whole.res.status, JSON.stringify(whole.res.body)).toBe(200);
+    expect((await reminderOf(whole.id)).missing).toEqual([]);
+  });
+
+  it('an ordinary invoice still needs only the buyer\'s name', async () => {
+    const ordinary = await submitWith({ default_invoice_type: 'vat_ordinary', default_invoice_medium: 'paper', tax_id: null, bank_name: null, bank_account: null });
+    expect(ordinary.res.status, JSON.stringify(ordinary.res.body)).toBe(200);
+    expect((await reminderOf(ordinary.id)).missing).toEqual([]);
   });
 });
 
@@ -301,7 +418,6 @@ describe('statuses and whose step each is — invoice_request_status_guard, invo
     const r = await row('crm_invoice_request', id);
     expect(r.status).toBe('in_approval');
     expect(r.submitted_at).toBeTruthy();
-    expect(r.billing_snapshot_at).toBeTruthy();
   });
 
   it('submit needs the billing details', async () => {

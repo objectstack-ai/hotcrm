@@ -1,7 +1,6 @@
 // Copyright (c) 2025 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { INVOICE_REQUEST_LINE_REQUESTER, INVOICE_REQUEST_REQUESTER, INVOICE_REVERSAL_REQUESTER } from './_invoice-request-grants';
-import { BILLING_INFO_VERIFIED_LOCKED } from './_billing-info-grants';
 import { O2C_FIGURE_FIELDS } from './_o2c-figures';
 import { PSA_READ_ALL_OBJECTS } from './_psa-grants';
 import { privateOpportunityPolicy } from './_private-opportunity';
@@ -131,7 +130,7 @@ export const SalesManagerProfile = {
     // The invoice's lines per tax rate (hotcrm#3057) follow the invoice.
     crm_invoice_line:      { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
     crm_payment:           { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
-    // The account's billing info (hotcrm#3052, `_billing-info-grants.ts`).
+    // The account's billing info (hotcrm#3052).
     crm_billing_info:      { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  viewAllRecords: false, modifyAllRecords: false },
     // The invoice request and its lines (hotcrm#3054, `_invoice-request-grants.ts`).
     crm_invoice_request:   INVOICE_REQUEST_REQUESTER,
@@ -168,7 +167,6 @@ export const SalesManagerProfile = {
     sys_activity: { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
   },
   fields: {
-    ...BILLING_INFO_VERIFIED_LOCKED,
     // The Order to Cash figures on the contract (#2416) and the account. Until
     // protocol 19 the account's were read through Modify All on
     // `crm_account`; since 19 Modify All casts no field vote, so they are rows

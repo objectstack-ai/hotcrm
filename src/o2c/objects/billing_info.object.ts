@@ -15,16 +15,16 @@ import { INVOICE_MEDIUM_OPTIONS, INVOICE_TYPE_OPTIONS } from './_invoice-kinds';
  *     Disabled record is never the Default (`billing_info_disabled_not_default`).
  *   - **Disabled** — kept for the record and not offered on an invoice request
  *     (the request is a later sub-card of #3050).
- *   - **Verified** — finance's tick that the details were checked. Only finance
- *     (`ar_accountant`, `finance_controller`) edits it: every other set that
- *     writes billing info carries a locking field row
- *     (`src/sales/profiles/`), and a set's silence on a field follows the
- *     object grant, so the lock is written out, set by set.
+ *   - **Verified** — retired by hotcrm#3144: finance no longer ticks the
+ *     details here; the Accounts Receivable accountant confirms them on each
+ *     invoice request by approving it, and the request's Billing Details
+ *     Reminder says when to look closely. The declaration is gone; the
+ *     column stays in the database with what it held.
  *
  * A child of the account (master-detail): whoever reads the account reads its
  * billing info (ADR-0055); who may write it is the permission sets' to say.
  * `writeRequiresMasterRead` (objectstack#33250), as on the invoice: finance
- * reads every account and edits none, and still ticks Verified. Deleting the
+ * reads every account and edits none, and still keeps its billing info. Deleting the
  * account takes its billing info with it.
  */
 export const BillingInfo = ObjectSchema.create({
@@ -38,7 +38,7 @@ export const BillingInfo = ObjectSchema.create({
   sharingModel: 'controlled_by_parent',
   sharing: { controlledByParent: { writeRequiresMasterRead: true } },
   nameField: 'invoice_title',
-  highlightFields: ['tax_id', 'default_invoice_type', 'default_invoice_medium', 'is_default', 'verified'],
+  highlightFields: ['tax_id', 'default_invoice_type', 'default_invoice_medium', 'is_default'],
 
   fieldGroups: [
     { key: 'title',     label: 'Invoice Title', icon: 'id-card' },
@@ -61,7 +61,7 @@ export const BillingInfo = ObjectSchema.create({
       required: true,
       storage: { notNull: true },
       deleteBehavior: 'cascade',
-      relatedListColumns: ['invoice_title', 'tax_id', 'default_invoice_type', 'default_invoice_medium', 'is_default', 'disabled', 'verified'],
+      relatedListColumns: ['invoice_title', 'tax_id', 'default_invoice_type', 'default_invoice_medium', 'is_default', 'disabled'],
     }),
 
     tax_id: Field.text({
@@ -138,13 +138,6 @@ export const BillingInfo = ObjectSchema.create({
       description: 'Kept for the record, and not offered when an invoice is requested.',
     }),
 
-    verified: Field.boolean({
-      label: 'Verified',
-      group: 'status',
-      defaultValue: false,
-      trackHistory: true,
-      description: 'Finance checked these details. Only finance can tick it.',
-    }),
   },
 
   indexes: [

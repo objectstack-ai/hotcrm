@@ -46,9 +46,9 @@ export const INVOICE_REVERSAL_STATUS_OPTIONS = [
  * - **Only an Issued invoice** takes a request; while one is In Approval or
  *   Approved the invoice is **Red Reversal In Progress** and takes no other.
  * - **The approval** is the invoice request's (maintainer, 2026-12-18:
- *   「红冲走同样审批」): the requester's manager, that manager's manager,
- *   then Accounts Receivable, with the same skipped levels
- *   (`../flows/invoice-reversal-approval.flow.ts`). The buyer's confirmation
+ *   「红冲走同样审批」): the requester's direct manager, then Accounts
+ *   Receivable (two levels since hotcrm#3144), straight to Accounts
+ *   Receivable with no manager (`../flows/invoice-reversal-approval.flow.ts`). The buyer's confirmation
  *   is not waited for. The account-approval gate does not apply.
  * - **Rejected or withdrawn**, the invoice is Issued again
  *   (`invoice_reversal_invoice_sync`).
@@ -169,20 +169,23 @@ export const InvoiceReversal = ObjectSchema.create({
     }),
 
     // As on the invoice request: the person deciding now, stamped by the
-    // approval before each manager's step, empty while Accounts Receivable
+    // approval before the manager's step, empty while Accounts Receivable
     // decides.
     approver: Field.lookup('sys_user', {
       label: 'Approver',
       group: 'review',
       readonly: true,
-      description: 'Who decides this request now: the requester\'s manager, then the second level. Empty while Accounts Receivable decides.',
+      description: 'Who decides this request now: the requester\'s manager. Empty while Accounts Receivable decides.',
     }),
 
+    // Retired with the three levels (hotcrm#3144), as on the invoice request:
+    // hidden, and kept only for the requests from before the upgrade.
     senior_approver: Field.lookup('sys_user', {
       label: 'Senior Approver',
       group: 'review',
       readonly: true,
-      description: 'The second approval level: the manager of the requester\'s manager. Empty when that level is skipped.',
+      hidden: true,
+      description: 'The manager of the requester\'s manager, on a request submitted before the approval took two levels. Empty on every request since.',
     }),
 
     submitted_at: Field.datetime({
