@@ -81,7 +81,8 @@ export const InvoiceImportMapping = defineMapping({
     // made before still names the column `Amount` and imports as it did:
     // `join` reads whichever of the two the file carries (a file carries one;
     // with both, they would run together, so the template carries only the
-    // new name).
+    // new name; `test/import-mappings.test.ts` lists `Amount` as a former
+    // header for that reason).
     { source: ['Total (Tax Incl.)', 'Amount'], target: 'amount', transform: 'join', params: { separator: '' } },
     // Type and medium (hotcrm#3052): required on a new invoice, so a row that
     // creates one names both; a row updating an older invoice may leave them

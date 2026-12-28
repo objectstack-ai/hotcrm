@@ -175,8 +175,8 @@ describe('Requested and Available to Request on the order; the submit check — 
     refused(await submit(b), ORDER_OVER(5_000, 4_000));
     // From the module's own packs.
     refused(await submit(b, 'zh-CN'), '本申请的价税合计（5,000.00）超过了所属订单的可申请额（4,000.00，');
-    refused(await submit(b, 'ja-JP'), 'この依頼の金額（5,000.00）が、受注の依頼可能額（4,000.00：');
-    refused(await submit(b, 'es-ES'), 'El Importe de esta solicitud (5,000.00) supera lo disponible para solicitar en su pedido (4,000.00:');
+    refused(await submit(b, 'ja-JP'), 'この依頼の税込合計（5,000.00）が、受注の依頼可能額（4,000.00：');
+    refused(await submit(b, 'es-ES'), 'El Total (IVA incl.) de esta solicitud (5,000.00) supera lo disponible para solicitar en su pedido (4,000.00:');
     expect((await row('crm_invoice_request', b)).status).toBe('draft');
 
     // Exactly what is available passes, and nothing is left.
