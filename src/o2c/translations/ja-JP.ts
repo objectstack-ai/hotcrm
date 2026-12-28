@@ -16,6 +16,23 @@ export const jaJP: TranslationData = {
     },
   },
   hooks: {
+    // Voiding a paper invoice (hotcrm#3141): when it is registered, and a voided invoice stays voided.
+    invoice_void_guard: {
+      refusals: {
+        FORBIDDEN: {
+          message: 'この請求書は取消済みです。ステータスを変更できるのは管理者だけです。',
+          reasons: {
+            controller_only: { message: '発行月の翌月に取消を登録できるのは財務管理者だけです。' },
+          },
+        },
+        VALIDATION_FAILED: {
+          message: '紙の請求書の取消は発行月のうちに登録するか、翌月に財務管理者が登録します。この請求書はもう取消できません。赤字訂正（紅冲）を申請してください。',
+          reasons: {
+            late_details: { message: '発行月の翌月に取消を登録するには、「遅延登録の理由」を入力し、「発行月に税務システムで取消済み」にチェックを入れてください。' },
+          },
+        },
+      },
+    },
     // Red reversal (hotcrm#3059): the invoice's status guard and the request's insert rule.
     invoice_red_reversal_guard: {
       refusals: {
@@ -47,7 +64,7 @@ export const jaJP: TranslationData = {
           message: '請求書は「発行待ち」または「一部発行済み」の請求書発行依頼にのみ登録できます。',
           reasons: {
             over_request: {
-              message: 'この請求書の金額（{{amount}}）が、請求書発行依頼の未登録額（{{unregistered}}）を超えています。それ以下にしてください。',
+              message: 'この請求書の税込合計（{{amount}}）が、請求書発行依頼の未登録額（{{unregistered}}）を超えています。それ以下にしてください。',
             },
           },
         },
@@ -118,13 +135,13 @@ export const jaJP: TranslationData = {
     invoice_request_quota: {
       refusals: {
         VALIDATION_FAILED: {
-          message: 'この依頼の金額が依頼可能額を超えています。明細を依頼可能額以下に減らしてください。',
+          message: 'この依頼の税込合計が依頼可能額を超えています。明細を依頼可能額以下に減らしてください。',
           reasons: {
             over_order: {
-              message: 'この依頼の金額（{{amount}}）が、受注の依頼可能額（{{available}}：受注の未請求から他の請求書発行依頼が確保している額を引いたもの）を超えています。明細をその額以下に減らしてください。',
+              message: 'この依頼の税込合計（{{amount}}）が、受注の依頼可能額（{{available}}：受注の未請求から他の請求書発行依頼が確保している額を引いたもの）を超えています。明細をその額以下に減らしてください。',
             },
             over_contract: {
-              message: 'この依頼の金額（{{amount}}）が、契約の依頼可能額（{{available}}：契約の未請求から他の請求書発行依頼が確保している額を引いたもの）を超えています。明細をその額以下に減らしてください。',
+              message: 'この依頼の税込合計（{{amount}}）が、契約の依頼可能額（{{available}}：契約の未請求から他の請求書発行依頼が確保している額を引いたもの）を超えています。明細をその額以下に減らしてください。',
             },
             order_not_confirmed: {
               message: '注文がまだ確定していないため、請求書発行依頼を提出できません。先に注文を確定してください。',
@@ -243,7 +260,7 @@ export const jaJP: TranslationData = {
           successMessage: '請求書発行依頼 {{ result.output.requestNumber }} を下書きとして作成しました。内容を確認して提出してください。',
           params: {
             taxRate: {
-              label: '税率 %',
+              label: '税率／徴収率',
               helpText: '請求明細の付加価値税率（例：13、9、6、3）。作成後に依頼上で変更できます。',
             },
           },
@@ -330,6 +347,7 @@ export const jaJP: TranslationData = {
         invoice_e_invoice_not_voided: { message: '全面デジタル化電子インボイス（数電発票）は取消できません。赤字訂正（紅冲）を申請してください。' },
         invoice_paper_void_in_issue_month: { message: '紙の請求書は発行月（{{ record.issue_date | date:iso }}）のうちにのみ取消できます。翌月以降は赤字訂正（紅冲）を申請してください。' },
         invoice_paper_void_copies_recovered: { message: '紙の請求書を取消すには「全片回収済み」にチェックを入れてください。すべての片を顧客から回収する必要があります。' },
+        invoice_paper_void_date_window: { message: '取消日（{{ record.void_date | date:iso }}）は発行日（{{ record.issue_date | date:iso }}）以降、かつ今日以前の日付にしてください。' },
         invoice_red_reversal_confirmed: { message: '赤字の請求書は、確認書の確認が不要か確認済みになってから発行されます。相手方の確認を待つか、期限切れの場合は確認書を新たに起票してください。' },
       },
       fields: {
@@ -337,8 +355,12 @@ export const jaJP: TranslationData = {
           label: '請求書発行依頼',
         },
         tax_amount: {
-          label: '税額',
+          label: '税額合計',
           help: '請求書の明細の税額の合計。',
+        },
+        amount_excl_tax: {
+          label: '税抜金額合計',
+          help: '税込合計から税額合計を差し引いた額。明細のない請求書では空欄。',
         },
         lines_amount: {
           label: '明細金額',
@@ -375,7 +397,7 @@ export const jaJP: TranslationData = {
           },
         },
         invoice_kind: {
-          label: '票種',
+          label: '請求書名称',
           help: '種別と媒体を合わせた正式名称。保存時に自動で入力されます。',
           options: {
             e_vat_special: '電子発票（増値税専用発票）',
@@ -401,7 +423,7 @@ export const jaJP: TranslationData = {
           },
         },
         amount: {
-          label: '金額',
+          label: '税込合計',
           help: '発行額（税込）。',
         },
         paid_amount: {
@@ -425,6 +447,14 @@ export const jaJP: TranslationData = {
         copies_recovered: {
           label: '全片回収済み',
           help: '紙の請求書のすべての片を顧客から回収しました。紙の請求書を取消すときは必須です。',
+        },
+        void_late_reason: {
+          label: '遅延登録の理由',
+          help: '発行月の翌月に財務管理者が取消を登録する場合のみ：登録が遅れた理由。',
+        },
+        void_tax_confirmed: {
+          label: '発行月に税務システムで取消済み',
+          help: '発行月の翌月に取消を登録する場合のみ：この請求書は発行月のうちに税務システムで取消済みです。',
         },
         red_invoice_number: {
           label: '赤字請求書番号',
@@ -477,9 +507,18 @@ export const jaJP: TranslationData = {
         synced_at: {
           label: '同期日時',
         },
+        owner_id: {
+          label: '所有者',
+        },
       },
       // Red reversal on the invoice (hotcrm#3059).
       _actions: {
+        void_invoice: {
+          label: '取消',
+          description: 'すべての片を顧客から回収したら、この紙の請求書を取消します。発行月の翌月は、財務管理者だけが遅延の理由を添えて取消を登録できます。',
+          submitText: '取消',
+          successMessage: '請求書 {{ record.invoice_number }} を取消しました。請求済には含まれなくなります。',
+        },
         request_red_reversal: {
           label: '赤字訂正を申請',
           description: 'この請求書全体の赤字訂正を申請します。依頼は請求書発行依頼と同じ承認を経ます。',
@@ -545,27 +584,27 @@ export const jaJP: TranslationData = {
       description: '取引先に請求書を発行するための情報：請求書宛名、納税者番号、銀行、送付先',
       fields: {
         invoice_title: {
-          label: '請求書宛名',
+          label: '購入者名称',
           help: '請求書に印字される購入者名と完全に同じもの。',
         },
         crm_account: {
           label: '取引先',
         },
         tax_id: {
-          label: '納税者番号',
+          label: '購入者納税者番号',
           help: '購入者の統一社会信用コードまたは納税者識別番号。',
         },
         billing_address: {
-          label: '請求先住所',
+          label: '購入者住所',
         },
         billing_phone: {
-          label: '請求先電話番号',
+          label: '購入者電話番号',
         },
         bank_name: {
-          label: '取引銀行',
+          label: '購入者取引銀行',
         },
         bank_account: {
-          label: '銀行口座番号',
+          label: '購入者銀行口座番号',
         },
         default_invoice_type: {
           label: '既定の請求書種別',
@@ -584,12 +623,15 @@ export const jaJP: TranslationData = {
         recipient_name: {
           label: '受取人',
         },
+        recipient_mobile: {
+          label: '受取人携帯電話',
+        },
         mailing_address: {
           label: '郵送先住所',
           help: '紙の請求書の郵送先。',
         },
         receiving_email: {
-          label: '受信メールアドレス',
+          label: '受取メールアドレス',
           help: '電子インボイスの送信先。',
         },
         is_default: {
@@ -600,25 +642,21 @@ export const jaJP: TranslationData = {
           label: '無効',
           help: '記録として残し、請求書の申請時には表示しません。',
         },
-        verified: {
-          label: '確認済み',
-          help: '経理がこの情報を確認しました。チェックできるのは経理だけです。',
+        owner_id: {
+          label: '所有者',
         },
       },
       _views: {
         all_billing_info: {
           label: 'すべての請求先情報',
         },
-        billing_info_to_verify: {
-          label: '未確認の請求先情報',
-        },
       },
       _sections: {
-        title: {
-          label: '請求書宛名',
+        buyer: {
+          label: '購入者情報',
         },
-        delivery: {
-          label: '送付先',
+        recipient: {
+          label: '受取情報',
         },
         status: {
           label: '状態',
@@ -714,27 +752,35 @@ export const jaJP: TranslationData = {
           label: '契約',
         },
         total_amount: {
-          label: '金額',
-          help: '各明細行の税込金額の合計。',
+          label: '税込合計',
+          help: '各明細行の税込合計の合計。',
+        },
+        total_amount_excl_tax: {
+          label: '税抜金額合計',
+          help: '税込合計から税額合計を差し引いた額：各明細行の税抜金額の合計。',
         },
         total_tax: {
-          label: '税額',
+          label: '税額合計',
           help: '各明細行の税額（行ごとに1銭単位で丸め）の合計。',
         },
         unregistered_amount: {
           label: '未登録額',
           help: '金額のうち、まだ請求書として登録されていない部分。依頼が承認中・発行待ち・一部発行済みの間は、受注と契約の「依頼中」に計上されます。',
         },
+        invoice_remarks: {
+          label: '請求書備考',
+          help: '請求書の備考欄に印字される内容。',
+        },
         registered_amount: {
-          label: '登録済み',
+          label: '登録済み請求書金額',
           help: 'この依頼に登録された請求書の合計：発行済みのものと、赤字訂正済みのもの（赤字訂正後は新しい依頼で改めて依頼します）。取消済みの請求書は含みません。',
         },
         senior_approver: {
           label: '上位承認者',
-          help: '2段階目の承認者：依頼者の上司の上司。その段階を飛ばすときは空欄。',
+          help: '承認が 2 段階になる前に提出された依頼での、依頼者の上司の上司。それ以降の依頼では空です。',
         },
         notes: {
-          label: '備考',
+          label: '依頼メモ',
           help: '財務が請求書を発行する際に知っておくべきこと。',
         },
         status: {
@@ -754,8 +800,8 @@ export const jaJP: TranslationData = {
           label: '依頼者',
         },
         approver: {
-          label: '承認者',
-          help: 'いまこの依頼を判断する人：まず依頼者の上司、次に2段階目の承認者。売掛金担当が判断する間は空欄。',
+          label: '現在の承認者',
+          help: '現在この依頼を判断する人：依頼者の上司。売掛金担当が判断する間は空です。',
         },
         available_to_request: {
           label: '依頼可能額',
@@ -790,19 +836,39 @@ export const jaJP: TranslationData = {
         crm_billing_info: {
           label: '請求先情報',
         },
-        billing_check: {
-          label: '請求先情報チェック',
-          help: 'この請求先の内容が選択した請求先情報と一致しているか、また財務が確認済みか。',
+        billing_reminder: {
+          label: '請求先情報の注意',
+          help: '承認前に確認すべき請求先情報：この請求先情報の初回利用、前回承認された依頼との相違、提出後の請求先情報の変更、または全面デジタル化された電子の特別請求書で住所・電話番号・銀行・口座がないこと。注意のみで、止めることはありません。',
           options: {
-            matches: '一致',
-            differs: '請求先情報と相違',
-            not_verified: '請求先情報が未確認',
-            differs_not_verified: '相違あり・未確認',
+            first_use: '初回利用',
+            differs_from_last: '前回の請求書と相違',
+            changed_after_submit: '提出後に請求先情報が変更',
+            incomplete: '情報不足',
           },
         },
-        billing_snapshot_at: {
-          label: 'スナップショット日時',
-          help: 'この請求先の内容で依頼が提出された日時。',
+        billing_differences: {
+          label: '前回の請求書からの変更',
+          help: 'この請求先情報で前回承認された依頼と異なる購入者情報。',
+          options: {
+            invoice_title: '購入者名称',
+            tax_id: '購入者納税者番号',
+            billing_address: '購入者住所',
+            billing_phone: '購入者電話番号',
+            bank_name: '購入者取引銀行',
+            bank_account: '購入者銀行口座番号',
+          },
+        },
+        billing_missing: {
+          label: '不足している情報',
+          help: '全面デジタル化された電子の特別請求書の提出時に不足していた購入者情報。なくても発行できます。',
+          options: {
+            invoice_title: '購入者名称',
+            tax_id: '購入者納税者番号',
+            billing_address: '購入者住所',
+            billing_phone: '購入者電話番号',
+            bank_name: '購入者取引銀行',
+            bank_account: '購入者銀行口座番号',
+          },
         },
         invoice_type: {
           label: '請求書種別',
@@ -819,31 +885,37 @@ export const jaJP: TranslationData = {
           },
         },
         invoice_title: {
-          label: '請求書宛名',
+          label: '購入者名称',
         },
         tax_id: {
-          label: '納税者番号',
+          label: '購入者納税者番号',
         },
         billing_address: {
-          label: '請求先住所',
+          label: '購入者住所',
         },
         billing_phone: {
-          label: '請求先電話番号',
+          label: '購入者電話番号',
         },
         bank_name: {
-          label: '取引銀行',
+          label: '購入者取引銀行',
         },
         bank_account: {
-          label: '銀行口座番号',
+          label: '購入者銀行口座番号',
         },
         recipient_name: {
           label: '受取人',
+        },
+        recipient_mobile: {
+          label: '受取人携帯電話',
         },
         mailing_address: {
           label: '郵送先住所',
         },
         receiving_email: {
-          label: '受信メールアドレス',
+          label: '受取メールアドレス',
+        },
+        owner_id: {
+          label: '所有者',
         },
       },
       _views: {
@@ -866,13 +938,19 @@ export const jaJP: TranslationData = {
       },
       _sections: {
         request: {
-          label: '依頼',
+          label: '一般',
+        },
+        buyer: {
+          label: '購入者情報',
+        },
+        invoice: {
+          label: '発票情報',
         },
         lines: {
           label: '明細行',
         },
-        billing: {
-          label: '請求先の内容',
+        recipient: {
+          label: '受取情報',
         },
         review: {
           label: '承認',
@@ -937,12 +1015,12 @@ export const jaJP: TranslationData = {
         },
         copy_order_lines: {
           label: '受注明細からコピー',
-          description: '受注の各明細行について、品名・数量・単価を入力した税率で1行ずつ追加します。',
+          description: '受注の各明細行について、品目名・数量・単価を入力した税率で1行ずつ追加します。',
           submitText: 'コピー',
           successMessage: '受注の明細を請求書発行依頼 {{ record.request_number }} にコピーしました。',
           params: {
             tax_rate: {
-              label: '税率 %',
+              label: '税率／徴収率',
               helpText: 'コピーするすべての行に適用されます。税率が異なる行は、コピー後に行ごとに変更してください。',
             },
           },
@@ -988,7 +1066,7 @@ export const jaJP: TranslationData = {
         reversal_number: { label: '依頼番号' },
         crm_invoice: { label: '請求書' },
         crm_account: { label: '取引先' },
-        amount: { label: '金額', help: '請求書の税込金額：赤字訂正は全額を取り消します。' },
+        amount: { label: '税込合計', help: '請求書の税込金額：赤字訂正は全額を取り消します。' },
         reason: {
           label: '理由',
           options: {
@@ -1012,10 +1090,13 @@ export const jaJP: TranslationData = {
           },
         },
         requested_by: { label: '依頼者' },
-        approver: { label: '承認者', help: '現在この依頼を判断する人：依頼者の上司、次に第 2 段階。売掛金担当が判断する間は空です。' },
-        senior_approver: { label: '上位承認者', help: '第 2 段階の承認者：依頼者の上司の上司。この段階を飛ばすときは空です。' },
+        approver: { label: '承認者', help: '現在この依頼を判断する人：依頼者の上司。売掛金担当が判断する間は空です。' },
+        senior_approver: { label: '上位承認者', help: '承認が 2 段階になる前に提出された依頼での、依頼者の上司の上司。それ以降の依頼では空です。' },
         submitted_at: { label: '提出日時' },
         registered_at: { label: '登録日時' },
+        owner_id: {
+          label: '所有者',
+        },
       },
       _views: {
         all_invoice_reversals: { label: 'すべての赤字訂正依頼' },
@@ -1040,19 +1121,26 @@ export const jaJP: TranslationData = {
           label: '請求書',
         },
         tax_rate: {
-          label: '税率 %',
+          label: '税率／徴収率',
           help: 'この行の付加価値税率（例：13、9、6、3）。',
         },
         line_title: {
           label: '明細',
         },
         amount: {
-          label: '金額（税込）',
+          label: '税込合計',
           help: 'この税率で請求書が計上する税込金額。',
+        },
+        amount_excl_tax: {
+          label: '税抜金額',
+          help: '税込合計から税額を差し引いた額。',
         },
         tax: {
           label: '税額',
           help: 'この税率で請求書に印字された税額。空欄なら 金額 ÷ (1 + 税率) × 税率 を1円未満で四捨五入した値。手入力した税額を除き、後で金額や税率を変えると再計算されます。',
+        },
+        owner_id: {
+          label: '所有者',
         },
       },
       _sections: {
@@ -1073,11 +1161,15 @@ export const jaJP: TranslationData = {
           label: '行番号',
         },
         item_name: {
-          label: '品名',
+          label: '品目名',
           help: '請求書の行に印字される名称。',
         },
         specification: {
-          label: '規格',
+          label: '規格・型番',
+        },
+        unit: {
+          label: '単位',
+          help: '請求書の明細行に印字される単位（例：セット、個、月）。',
         },
         quantity: {
           label: '数量',
@@ -1085,17 +1177,24 @@ export const jaJP: TranslationData = {
         unit_price: {
           label: '税込単価',
         },
+        amount_excl_tax: {
+          label: '税抜金額',
+          help: '税込合計から税額を差し引いた額。',
+        },
         tax_rate: {
-          label: '税率 %',
+          label: '税率／徴収率',
           help: 'この行の増値税率。例：13、9、6、3。',
         },
         amount: {
-          label: '金額（税込）',
+          label: '税込合計',
           help: '数量 × 税込単価を1銭単位で丸めたもの。保存時に計算されます。',
         },
         tax: {
           label: '税額',
-          help: '金額 ÷ (1 + 税率) × 税率を1銭単位で丸めたもの。保存時に計算されます。',
+          help: '税込合計 ÷ (1 + 税率) × 税率、1 セント（分）単位で四捨五入。保存時に計算。',
+        },
+        owner_id: {
+          label: '所有者',
         },
       },
       _sections: {
@@ -1275,8 +1374,16 @@ export const jaJP: TranslationData = {
     invoice_reversal_approval: {
       approvals: {
         manager_review: { label: '上司の承認' },
-        senior_review: { label: '上位承認者の承認' },
+        senior_review: { label: '上位承認者の承認（2 段階化以前の依頼）' },
         finance_review: { label: '売掛金担当の承認' },
+      },
+    },
+    // Void's refusals (hotcrm#3141).
+    invoice_void: {
+      refusals: {
+        refuse_missing: { message: 'この請求書はもう存在しないか、開く権限がありません。取消されませんでした。' },
+        refuse_not_issued: { message: '取消できるのは発行済みの請求書だけです。取消されませんでした。' },
+        refuse_e_invoice: { message: '全面デジタル化電子インボイス（数電発票）は取消できません。赤字訂正（紅冲）を申請してください。' },
       },
     },
     invoice_request_red_reversal: {
@@ -1290,7 +1397,7 @@ export const jaJP: TranslationData = {
     invoice_request_approval: {
       approvals: {
         manager_review: { label: '上司の承認' },
-        senior_review: { label: '上位承認者の承認' },
+        senior_review: { label: '上位承認者の承認（2 段階化以前の依頼）' },
         finance_review: { label: '売掛金担当の承認' },
       },
     },
@@ -1369,7 +1476,6 @@ export const jaJP: TranslationData = {
         nav_billing_info: { label: '請求先情報' },
         group_invoice_requests: { label: '請求書発行依頼' },
         nav_invoice_requests_to_invoice: { label: '発行待ち' },
-        nav_billing_info_to_verify: { label: '未確認の請求先情報' },
         nav_reversals_to_register: { label: '登録待ちの赤字訂正' },
         nav_invoice_requests: { label: 'すべての請求書発行依頼' },
         nav_my_invoice_requests: { label: '自分の請求書発行依頼' },

@@ -1,0 +1,17 @@
+---
+"hotcrm": minor
+---
+
+Clause-②: no
+Metadata-protocol: none
+
+Invoicing (#3144, part of #3050): invoice requests and red reversal requests are approved in **two levels**, and Accounts Receivable confirms the billing details by approving.
+
+- **Approval.** First the requester's direct manager, then Accounts Receivable; once Accounts Receivable approves, the request is **To Invoice** (a red reversal request, **Approved**). A requester with no manager, or who is their own manager, goes straight to Accounts Receivable. Nobody approves their own request, as before. The manager's manager no longer decides.
+- **Confirming the billing details.** Sales keeps the details on the account's **Billing Info**, and a new request brings in the Default, as before. The Accounts Receivable accountant checks the details on the request while approving: approving confirms them, and a wrong detail is rejected, corrected and submitted again. The invoice is issued from the details on the request.
+- **Billing Details Reminder**, on the request and on **Awaiting My Approval** and **To Invoice**, shown only when there is something to check, and never blocking: **First Use** (this Billing Info has no approved request yet); **Differs from the Last Invoice** (title, taxpayer ID, address, phone, bank or account differs from the last approved request on this Billing Info, listed in **Changed Since the Last Invoice**); **Billing Info Changed After Submit** (the account's Billing Info changed after the submit and before the request was fully invoiced; the request keeps its details); **Details Incomplete** (a fully digital special invoice sent without the address, phone, bank or account, listed in **Missing Details**).
+- **What a submit needs, by invoice type.** Fully digital VAT special invoice: the buyer's name and taxpayer ID; the other four only remind. Paper VAT special invoice: all six (name, taxpayer ID, address, phone, bank, account); the refusal names each one missing. Ordinary invoice: still only the buyer's name.
+- **Removed.** **Verified** on Billing Info and the permission to change it; the **Billing Info to Verify** list and its menu entry; **Billing Check** and **Snapshot Taken** on the request. Their declarations are gone and their database columns keep what they held (an orphaned column is never dropped without an administrator's confirmation). **Senior Approver** on the invoice request and the red reversal request is hidden and kept for the upgrade below.
+- **Permissions.** Accounts Receivable and the Finance Controller can no longer tick Verified (the field is gone); nobody else could before. Every object grant on Billing Info, the invoice request and the red reversal request is unchanged.
+
+**Upgrading: requests already in approval are not stranded.** A run waits at an approval step by that step's id and continues on the new definition, so the second level of the three stays in the flow for those requests only (**Senior Manager Review**). One waiting for Accounts Receivable is unchanged. One waiting for a senior manager stays with that person, then goes to Accounts Receivable. One waiting for the manager was submitted with its senior manager named, so it also passes that person, then Accounts Receivable. Sent again after a rejection or a recall, every request takes the two levels. The step and Senior Approver can be removed once no request In Approval names a Senior Approver.

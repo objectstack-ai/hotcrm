@@ -178,7 +178,7 @@ describe('Reversals to Register — finance\'s queue of approved red reversals (
   it('is placed in Order to Cash beside the invoice request queues', () => {
     const group = (O2cApp.navigation as Rec[]).find((g) => g.id === 'group_invoice_requests')!;
     const children = (group.children as Rec[]).map((c) => c.id);
-    expect(children.slice(0, 3)).toEqual(['nav_invoice_requests_to_invoice', 'nav_billing_info_to_verify', 'nav_reversals_to_register']);
+    expect(children.slice(0, 2)).toEqual(['nav_invoice_requests_to_invoice', 'nav_reversals_to_register']);
     expect((group.children as Rec[]).find((c) => c.id === 'nav_reversals_to_register'))
       .toMatchObject({ objectName: 'crm_invoice_reversal', viewName: 'reversals_to_register' });
   });

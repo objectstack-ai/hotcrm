@@ -36,7 +36,7 @@ OWD is the *most restrictive* setting for each object. Everything else widens it
 | Payment Plan | Controlled by Parent (Contract) | A step of the contract's collection plan; it follows the contract, so the account |
 | Invoice | Controlled by Parent (Contract) | Finance's record of an invoice issued against the contract; it follows the contract |
 | Payment | Controlled by Parent (Contract) | Finance's record of money received on the contract; it follows the contract |
-| Billing Info | Controlled by Parent (Account) | The details the account's invoices are issued with; it follows the account. Only finance ticks **Verified** |
+| Billing Info | Controlled by Parent (Account) | The details the account's invoices are issued with; it follows the account |
 | Invoice Request | Controlled by Parent (Account) | Sales asks finance to issue an invoice; it follows the account. Who submits, withdraws, cancels or completes one is decided by the request's own rules, not by sharing |
 | Invoice Request Line | Controlled by Parent (Invoice Request) | A line is part of the request |
 | Invoice Line | Controlled by Parent (Invoice) | One tax rate's line of the invoice; it follows the invoice |
@@ -157,11 +157,11 @@ A case or lead that arrives with **no owner** waits in a queue: **Support Intake
 3. The case now has an owner, so it no longer waits in the queue. The other agents stop seeing it, and the claimant holds it the ordinary way, as its owner.
 
 > **A claim needs no transfer permission.** Service Agent may reassign tasks
-> only (see *Ownership and transfers* below). Claim is the one Owner write the
-> platform admits without that permission: it writes the caller's own name, onto
-> a record that has no owner and sits in a queue the caller belongs to. Claiming
-> for somebody else, or claiming a record somebody already owns, is refused. If
-> two members claim the same record at once, one wins and the other is refused.
+> only (see *Ownership and transfers* below). A member of a queue may edit what
+> waits in it. The **Claim** button shows only on a record that waits in a
+> queue. Claiming for somebody else, or claiming a record somebody already
+> owns, is refused. If two members claim the same record at once, one wins and
+> the other is refused.
 
 ### A rule widens one object, not the records underneath it
 

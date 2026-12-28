@@ -18,10 +18,13 @@ const LINE_LOCKED = P`has(parent.status) && parent.status != "draft" && parent.s
  * rate. One request may carry several rates; finance issues one invoice line
  * per request line.
  *
- * - **Amount** = quantity × unit price, tax included, rounded to the cent.
+ * - **Total (Tax Incl.)** (`amount`) = quantity × unit price, tax included,
+ *   rounded to the cent.
  * - **Tax** = amount ÷ (1 + rate) × rate, rounded to the cent on each line.
- *   The request's Amount and Tax are the lines' sums, so a header never
- *   rounds again.
+ *   The request's Total (Tax Incl.) and Total Tax are the lines' sums, so a
+ *   header never rounds again.
+ * - **Amount (Tax Excl.)** = Total (Tax Incl.) less Tax, a formula
+ *   (hotcrm#3145): the names follow the invoice face.
  *
  * Both are STORED: the engine computes the expression on every insert and
  * update, as the order line's Total. Tax spells the amount out again: an `F`
@@ -51,13 +54,22 @@ export const InvoiceRequestLine = ObjectSchema.create({
     },
   },
   nameField: 'item_name',
-  highlightFields: ['quantity', 'unit_price', 'tax_rate', 'amount', 'tax'],
+  highlightFields: ['quantity', 'unit_price', 'tax_rate', 'tax', 'amount'],
 
   fieldGroups: [
     { key: 'line', label: 'Line', icon: 'list' },
   ],
 
   fields: {
+    // The platform's owner, kept and shown on no page (hotcrm#3145), as on
+    // the request (`invoice_request.object.ts`).
+    owner_id: Field.lookup('sys_user', {
+      label: 'Owner',
+      system: true,
+      readonly: false,
+      hidden: true,
+    }),
+
     crm_invoice_request: Field.masterDetail('crm_invoice_request', {
       label: 'Invoice Request',
       group: 'line',
@@ -75,7 +87,7 @@ export const InvoiceRequestLine = ObjectSchema.create({
     }),
 
     item_name: Field.text({
-      label: 'Item',
+      label: 'Item Name',
       group: 'line',
       required: true,
       maxLength: 300,
@@ -84,9 +96,18 @@ export const InvoiceRequestLine = ObjectSchema.create({
     }),
 
     specification: Field.text({
-      label: 'Specification',
+      label: 'Specification / Model',
       group: 'line',
       maxLength: 200,
+      readonlyWhen: LINE_LOCKED,
+    }),
+
+    // The unit printed on the invoice line, as 套, 个 or 月 (hotcrm#3145).
+    unit: Field.text({
+      label: 'Unit',
+      group: 'line',
+      maxLength: 20,
+      description: 'The unit printed on the invoice line, for example set, piece or month.',
       readonlyWhen: LINE_LOCKED,
     }),
 
@@ -108,8 +129,20 @@ export const InvoiceRequestLine = ObjectSchema.create({
       readonlyWhen: LINE_LOCKED,
     }),
 
+    // Total (Tax Incl.) less Tax (hotcrm#3145), the 金额 the invoice face
+    // prints. A formula, never stored, so a line saved before it shows it
+    // too. Entry stays the tax-inclusive unit price.
+    amount_excl_tax: Field.formula({
+      label: 'Amount (Tax Excl.)',
+      group: 'line',
+      returnType: 'currency',
+      scale: 2,
+      description: 'Total (Tax Incl.) less Tax.',
+      expression: F`double(round(((has(record.amount) && record.amount != null ? double(record.amount) : 0.0) - (has(record.tax) && record.tax != null ? double(record.tax) : 0.0)) * 100.0)) / 100.0`,
+    }),
+
     tax_rate: Field.percent({
-      label: 'Tax Rate %',
+      label: 'Tax Rate / Levy Rate',
       group: 'line',
       required: true,
       scale: 2,
@@ -119,20 +152,20 @@ export const InvoiceRequestLine = ObjectSchema.create({
       description: 'The VAT rate of this line, for example 13, 9, 6 or 3.',
     }),
 
-    amount: Field.currency({
-      label: 'Amount (Tax Incl.)',
-      group: 'line',
-      readonly: true,
-      description: 'Quantity × unit price, rounded to the cent. Computed when the line is saved.',
-      expression: F`double(round((has(record.quantity) && record.quantity != null ? double(record.quantity) : 0.0) * (has(record.unit_price) && record.unit_price != null ? double(record.unit_price) : 0.0) * 100.0)) / 100.0`,
-    }),
-
     tax: Field.currency({
       label: 'Tax',
       group: 'line',
       readonly: true,
-      description: 'Amount ÷ (1 + tax rate) × tax rate, rounded to the cent. Computed when the line is saved.',
+      description: 'Total (Tax Incl.) ÷ (1 + tax rate) × tax rate, rounded to the cent. Computed when the line is saved.',
       expression: F`double(round(((double(round((has(record.quantity) && record.quantity != null ? double(record.quantity) : 0.0) * (has(record.unit_price) && record.unit_price != null ? double(record.unit_price) : 0.0) * 100.0)) / 100.0) / (1.0 + (has(record.tax_rate) && record.tax_rate != null ? double(record.tax_rate) : 0.0) / 100.0) * ((has(record.tax_rate) && record.tax_rate != null ? double(record.tax_rate) : 0.0) / 100.0)) * 100.0)) / 100.0`,
+    }),
+
+    amount: Field.currency({
+      label: 'Total (Tax Incl.)',
+      group: 'line',
+      readonly: true,
+      description: 'Quantity × unit price, rounded to the cent. Computed when the line is saved.',
+      expression: F`double(round((has(record.quantity) && record.quantity != null ? double(record.quantity) : 0.0) * (has(record.unit_price) && record.unit_price != null ? double(record.unit_price) : 0.0) * 100.0)) / 100.0`,
     }),
   },
 

@@ -104,11 +104,11 @@ name: opportunity_approval
 ```
 
 While an approval is pending, the opportunity is **locked** and its
-**Approval Status** shows the live state. The approval strip above the title
-says where the request stands: an approver sees **Awaiting your approval**, the
-step (for example **Sales Manager Review**) and who submitted it, with
-**Approve** and **Reject**; the submitter sees **Recall** and **Reply**, and the
-**Approvals** card on the page names who the request is waiting on. On full approval it is stamped
+**Approval Status** shows the live state. At the top of
+the page the approver has **Approve** and **Reject**, and the person who
+submitted it has **Recall** and **Send reminder**. Both also have an
+**Approvals** tab, which names the step (for example **Sales Manager Review**),
+who submitted it and who it is waiting on. On full approval it is stamped
 **Approved** (with date). On rejection it is stamped **Rejected** — the deal
 is unlocked; revise it and save to resubmit. Either way you hear the outcome
 once in the app — **Request approved** or **Request rejected**, with the

@@ -1,6 +1,5 @@
 // Copyright (c) 2025 ObjectStack. Licensed under the Apache-2.0 license.
 
-import { BILLING_INFO_VERIFIED_LOCKED } from './_billing-info-grants';
 import { O2C_ACCOUNT_FIGURE_FIELDS } from './_o2c-figures';
 import { PSA_BILLED_ON_FIELDS, PSA_BILLING_FIELDS, PSA_COST_FIELDS } from './_psa-grants';
 
@@ -26,7 +25,7 @@ export const SystemAdminProfile = {
   name: 'system_admin',
   label: 'System Administrator',
   description:
-    'The operator of a single-organization install: full control of every business record, plus user, security model and setup administration.',
+    'Full control of every business record and export of five lists, but not Setup, which also needs the person to be an Admin of the organization.',
   objects: {
     // `allowTransfer` on every object — canonical note in `src/sales/profiles/index.ts`.
     // The admin is the persona that reassigns ownership when someone leaves.
@@ -71,7 +70,7 @@ export const SystemAdminProfile = {
     // The invoice's lines per tax rate (hotcrm#3057) follow the invoice.
     crm_invoice_line:          { allowCreate: true, allowRead: true, allowEdit: true, allowDelete: true, viewAllRecords: true, modifyAllRecords: true, allowTransfer: true },
     crm_payment:               { allowCreate: true, allowRead: true, allowEdit: true, allowDelete: true, viewAllRecords: true, modifyAllRecords: true, allowTransfer: true },
-    // The account's billing info (hotcrm#3052, `_billing-info-grants.ts`).
+    // The account's billing info (hotcrm#3052).
     crm_billing_info:          { allowCreate: true, allowRead: true, allowEdit: true, allowDelete: true, viewAllRecords: true, modifyAllRecords: true, allowTransfer: true },
     // The invoice request and its lines (hotcrm#3054).
     crm_invoice_request:       { allowCreate: true, allowRead: true, allowEdit: true, allowDelete: true, viewAllRecords: true, modifyAllRecords: true, allowTransfer: true },
@@ -103,7 +102,6 @@ export const SystemAdminProfile = {
     sys_activity: { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
   },
   fields: {
-    ...BILLING_INFO_VERIFIED_LOCKED,
     ...O2C_ACCOUNT_FIGURE_FIELDS,
     ...PSA_COST_FIELDS,
     // The project's billing block, under the same two-role rule (hotcrm#2622).

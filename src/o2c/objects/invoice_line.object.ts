@@ -12,14 +12,15 @@ import { F, P } from '@objectstack/spec';
  *   them from the request: per rate, what the request's lines ask for less
  *   what the invoices already registered against it carry at that rate.
  *   Finance then adjusts them to what was actually issued.
- * - **Amount** is tax included, as on the request's lines. **Tax** is what
+ * - **Total (Tax Incl.)** (`amount`) is tax included, as on the request's
+ *   lines, and **Amount (Tax Excl.)** is it less the Tax (hotcrm#3145). **Tax** is what
  *   the invoice prints; left empty it is Amount ÷ (1 + rate) × rate, rounded
  *   to the cent (`invoice_line_tax`, `invoice_line.hook.ts`), and finance may
  *   type the printed figure when the tax platform rounded otherwise. A
  *   computed Tax follows a later change of the amount or the rate; a typed
  *   one is kept, and the save warns (`tax_differs_from_computed`, hotcrm#3137).
- * - The invoice's **Amount** follows its lines' sum once it has any, and its
- *   **Tax** is their tax summed (`invoice.object.ts`). A line that would take
+ * - The invoice's **Total (Tax Incl.)** follows its lines' sum once it has
+ *   any, and its **Total Tax** is their tax summed (`invoice.object.ts`). A line that would take
  *   a registered invoice above its request's Not Yet Registered amount is
  *   refused (`invoice_line_cap`).
  *
@@ -40,13 +41,22 @@ export const InvoiceLine = ObjectSchema.create({
   // `crm_forecast.display_title` is (ADR-0079): the engine writes it on every
   // insert and update, so search and sort read a real column.
   nameField: 'line_title',
-  highlightFields: ['tax_rate', 'amount', 'tax'],
+  highlightFields: ['tax_rate', 'amount_excl_tax', 'tax', 'amount'],
 
   fieldGroups: [
     { key: 'line', label: 'Line', icon: 'list' },
   ],
 
   fields: {
+    // The platform's owner, kept and shown on no page (hotcrm#3145), as on
+    // the invoice request (`invoice_request.object.ts`).
+    owner_id: Field.lookup('sys_user', {
+      label: 'Owner',
+      system: true,
+      readonly: false,
+      hidden: true,
+    }),
+
     crm_invoice: Field.masterDetail('crm_invoice', {
       label: 'Invoice',
       group: 'line',
@@ -56,7 +66,7 @@ export const InvoiceLine = ObjectSchema.create({
     }),
 
     tax_rate: Field.percent({
-      label: 'Tax Rate %',
+      label: 'Tax Rate / Levy Rate',
       group: 'line',
       required: true,
       scale: 2,
@@ -74,19 +84,31 @@ export const InvoiceLine = ObjectSchema.create({
       expression: F`has(record.tax_rate) && record.tax_rate != null ? string(record.tax_rate) + "%" : ""`,
     }),
 
-    amount: Field.currency({
-      label: 'Amount (Tax Incl.)',
+    // Total (Tax Incl.) less Tax (hotcrm#3145), the 金额 the invoice face
+    // prints at this rate. A formula, never stored, so a line saved before
+    // it shows it too.
+    amount_excl_tax: Field.formula({
+      label: 'Amount (Tax Excl.)',
       group: 'line',
-      required: true,
-      min: 0,
-      description: 'What the invoice carries at this rate, tax included.',
+      returnType: 'currency',
+      scale: 2,
+      description: 'Total (Tax Incl.) less Tax.',
+      expression: F`double(round(((has(record.amount) && record.amount != null ? double(record.amount) : 0.0) - (has(record.tax) && record.tax != null ? double(record.tax) : 0.0)) * 100.0)) / 100.0`,
     }),
 
     tax: Field.currency({
       label: 'Tax',
       group: 'line',
       min: 0,
-      description: 'The tax printed on the invoice at this rate. Left empty, it is Amount ÷ (1 + rate) × rate, rounded to the cent, and it follows a later change of the amount or the rate unless it was typed by hand.',
+      description: 'The tax printed on the invoice at this rate. Left empty, it is Total (Tax Incl.) ÷ (1 + rate) × rate, rounded to the cent, and it follows a later change of the amount or the rate unless it was typed by hand.',
+    }),
+
+    amount: Field.currency({
+      label: 'Total (Tax Incl.)',
+      group: 'line',
+      required: true,
+      min: 0,
+      description: 'What the invoice carries at this rate, tax included.',
     }),
   },
 

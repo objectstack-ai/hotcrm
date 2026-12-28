@@ -46,7 +46,13 @@ import { defineMapping } from '@objectstack/spec/data';
  *   that creates an invoice. A Cancelled row follows the invoice's void rules
  *   (`../objects/invoice.object.ts`): an e-invoice cannot be Cancelled, and a
  *   paper one needs `Void Reason`, `Void Date` in its issue month and
- *   `All Copies Recovered` = `true`.
+ *   `All Copies Recovered` = `true`. The row is a void registered now
+ *   (hotcrm#3141): in the issue month, or by the Finance Controller in the
+ *   month after with `Late Registration Reason` and `Voided for Tax in the
+ *   Issue Month` = `true` (`invoice_void_guard`, `../objects/invoice.hook.ts`).
+ * - **Total (Tax Incl.)** (hotcrm#3145) is the invoice's total, tax included,
+ *   the 价税合计 on its face. The column was named `Amount` before; a file
+ *   that still names it so imports unchanged.
  * - **`source` is `import`** on every row, a constant — which also stamps
  *   Synced At (`../objects/_row-stamp.ts`).
  */
@@ -71,7 +77,13 @@ export const InvoiceImportMapping = defineMapping({
     { source: 'Invoice Request', target: 'crm_invoice_request', transform: 'lookup' },
     { source: 'Issue Date', target: 'issue_date' },
     { source: 'Due Date', target: 'due_date' },
-    { source: 'Amount', target: 'amount' },
+    // The total as the invoice face names it, 价税合计 (hotcrm#3145). A file
+    // made before still names the column `Amount` and imports as it did:
+    // `join` reads whichever of the two the file carries (a file carries one;
+    // with both, they would run together, so the template carries only the
+    // new name; `test/import-mappings.test.ts` lists `Amount` as a former
+    // header for that reason).
+    { source: ['Total (Tax Incl.)', 'Amount'], target: 'amount', transform: 'join', params: { separator: '' } },
     // Type and medium (hotcrm#3052): required on a new invoice, so a row that
     // creates one names both; a row updating an older invoice may leave them
     // empty. The English option labels and the Chinese official names are
@@ -124,6 +136,9 @@ export const InvoiceImportMapping = defineMapping({
     { source: 'Void Reason', target: 'void_reason' },
     { source: 'Void Date', target: 'void_date' },
     { source: 'All Copies Recovered', target: 'copies_recovered' },
+    // A void registered in the month after the issue month (hotcrm#3141).
+    { source: 'Late Registration Reason', target: 'void_late_reason' },
+    { source: 'Voided for Tax in the Issue Month', target: 'void_tax_confirmed' },
     { source: 'Source', target: 'source', transform: 'constant', params: { value: 'import' } },
   ],
 });

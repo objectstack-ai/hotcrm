@@ -15,8 +15,9 @@ import { InvoiceRequestRedReversalFlow } from '../src/o2c/flows/invoice-request-
  *   and still counts as invoiced (maintainer, 2026-12-23), and takes no
  *   second request. Only an Issued invoice takes one; the account-approval
  *   gate does not apply.
- * - **The same approval** as an invoice request: manager, senior manager,
- *   Accounts Receivable, with the same skipped levels. Rejected or
+ * - **The same approval** as an invoice request: the direct manager, then
+ *   Accounts Receivable (two levels since hotcrm#3144), straight to Accounts
+ *   Receivable with no manager. Rejected or
  *   withdrawn, the invoice is Issued again.
  * - **Register Red Reversal** (finance; the request approved) records the red
  *   invoice and its confirmation form; the invoice is **Red Reversed**, no
@@ -29,7 +30,7 @@ import { InvoiceRequestRedReversalFlow } from '../src/o2c/flows/invoice-request-
  * `invoice_reversal_open` (the request's stamps and its refusals) and
  * `invoice_reversal_invoice_sync` (the invoice following its request), and
  * the flows `invoice_request_red_reversal` (the button) and
- * `invoice_reversal_approval` (the three levels).
+ * `invoice_reversal_approval` (the two levels).
  *
  * Every person's write is a REST call as that person.
  */
@@ -278,22 +279,23 @@ describe('Request Red Reversal → approval → Register Red Reversal — invoic
   });
 });
 
-describe('the same three levels as an invoice request — invoice_reversal_approval (#3059)', () => {
-  it('manager, senior manager, then Accounts Receivable; Approver names who decides now', async () => {
+describe('the same two levels as an invoice request — invoice_reversal_approval (#3059, #3144)', () => {
+  it('the direct manager, then Accounts Receivable; Approver names who decides now', async () => {
     const senior = await person('Reversal Senior', { positions: ['crm_sales_manager'], permissionSets: ['sales_manager'] });
     const manager = await person('Reversal Manager', { positions: ['crm_sales_manager'], permissionSets: ['sales_manager'] });
-    const rep = await person('Three Level Reversal Rep');
+    const rep = await person('Two Level Reversal Rep');
     const f = await issued(rep);
     await reportsTo(rep, manager);
+    // The manager's own manager no longer decides (#3144).
     await reportsTo(manager, senior);
     expect((await requestReversal(rep, f.invoice.id, { reason: 'goods_returned' })).status).toBe(200);
     const [r] = await reversalsOf(f.invoice.id);
     expect((await step('crm_invoice_reversal', r!.id)).slate).toEqual([manager.id]);
-    expect(await row('crm_invoice_reversal', r!.id)).toMatchObject({ approver: manager.id, senior_approver: senior.id });
+    const stored = await row('crm_invoice_reversal', r!.id);
+    expect(stored).toMatchObject({ approver: manager.id });
+    expect(stored.senior_approver ?? null).toBeNull();
     await decide(manager, 'crm_invoice_reversal', r!.id, 'approve');
-    expect((await step('crm_invoice_reversal', r!.id)).slate).toEqual([senior.id]);
-    await decide(senior, 'crm_invoice_reversal', r!.id, 'approve');
-    expect((await step('crm_invoice_reversal', r!.id)).slate).toEqual([finance.id]);
+    expect((await step('crm_invoice_reversal', r!.id)).slate, 'straight to Accounts Receivable').toEqual([finance.id]);
     expect((await row('crm_invoice_reversal', r!.id)).approver ?? null).toBeNull();
     await decide(finance, 'crm_invoice_reversal', r!.id, 'approve');
     await settle(async () => expect((await row('crm_invoice_reversal', r!.id)).status).toBe('approved'));

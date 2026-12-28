@@ -91,7 +91,8 @@ Naming anyone but yourself as the owner, in the file or afterwards, needs a
 HotCRM permission set that can change owners, such as **Sales Manager** or
 **System Administrator**. Being the organization's owner or admin is not
 enough: such a row is refused. Assign yourself **Sales Manager** first, or
-leave the column out.
+leave the column out. The set also shows you everyone's records, and you can
+take it off again after the import.
 
 ## Common refusals
 

@@ -42,16 +42,16 @@ let verify: VerifyStack;
 let admin: string;
 let k = 0;
 
-// An order is confirmed through its approval when it has no contract
-// (hotcrm#3090), which is not this suite's subject: a confirmed order is
-// created by the person and confirmed as its approval would, and a person's
-// confirm finds the order approved before, so it confirms directly.
+// An order is confirmed through its approval when it needs one (hotcrm#3090,
+// and by its contract's rules under a contract, hotcrm#3091), which is not
+// this suite's subject: a confirmed order is created by the person and
+// confirmed as its approval would leave it, a write of the system's.
 const insert = (object: string, doc: Rec): Promise<Rec> => object === 'crm_sales_order'
   ? insertOrderAs(verify, doc, admin)
   : verify.hooks.run(object, 'insert', doc, { as: admin });
 const update = async (object: string, doc: Rec): Promise<Rec> => {
   if (object === 'crm_sales_order' && doc.status === 'confirmed') {
-    await systemUpdate(verify, 'crm_sales_order', { id: doc.id, approved_amount: 1_000_000_000 });
+    return systemUpdate(verify, 'crm_sales_order', doc);
   }
   return verify.hooks.run(object, 'update', doc, { as: admin });
 };

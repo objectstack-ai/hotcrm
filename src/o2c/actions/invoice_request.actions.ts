@@ -14,7 +14,7 @@ import { P } from '@objectstack/spec';
  * the guard is the gate (a REST caller has no button).
  *
  * - **Submit** (requester; Draft, Rejected, Withdrawn) → In Approval, which
- *   starts the three-level approval (hotcrm#3057).
+ *   starts the two-level approval (hotcrm#3057, #3144).
  * - **Withdraw** is the approval's own Recall (hotcrm#3057): the approval
  *   locks the request while it is In Approval, so a status write by the
  *   requester is refused `RECORD_LOCKED`; recalled, the approval writes
@@ -170,7 +170,7 @@ export const CopyOrderLinesAction: Action = {
   objectName: 'crm_invoice_request',
   icon: 'copy',
   type: 'script',
-  description: "Add a line for each of the order's lines, with its item, quantity and unit price, at the tax rate you enter.",
+  description: "Add a line for each of the order's lines, with its item name, quantity and unit price, at the tax rate you enter.",
   submitText: 'Copy',
   body: {
     language: 'js',
@@ -199,7 +199,7 @@ export const CopyOrderLinesAction: Action = {
     },
   },
   params: [
-    { name: 'tax_rate', label: 'Tax Rate %', type: 'number', required: true, helpText: 'Given to every copied line; change a line\'s rate afterwards if it differs.' },
+    { name: 'tax_rate', label: 'Tax Rate / Levy Rate', type: 'number', required: true, helpText: 'Given to every copied line; change a line\'s rate afterwards if it differs.' },
   ],
   locations: ['record'],
   visible: P`has(record.status) && (record.status == "draft" || record.status == "rejected" || record.status == "withdrawn")

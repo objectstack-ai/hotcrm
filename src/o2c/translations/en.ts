@@ -21,7 +21,7 @@ export const en: TranslationData = {
           successMessage: 'Invoice request {{ result.output.requestNumber }} created as a draft. Check it and submit it.',
           params: {
             taxRate: {
-              label: 'Tax Rate %',
+              label: 'Tax Rate / Levy Rate',
               helpText: 'The VAT rate of the invoice line, for example 13, 9, 6 or 3. You can change it on the request.',
             },
           },
@@ -108,6 +108,7 @@ export const en: TranslationData = {
         invoice_e_invoice_not_voided: { message: 'A fully digital e-invoice cannot be voided. Request a red-letter reversal instead.' },
         invoice_paper_void_in_issue_month: { message: 'A paper invoice can be voided only in the month it was issued ({{ record.issue_date | date:iso }}). After that month, request a red-letter reversal instead.' },
         invoice_paper_void_copies_recovered: { message: 'Tick All Copies Recovered to void a paper invoice: every copy must be back from the customer.' },
+        invoice_paper_void_date_window: { message: 'The Void Date ({{ record.void_date | date:iso }}) must be on or after the Issue Date ({{ record.issue_date | date:iso }}) and no later than today.' },
         invoice_red_reversal_confirmed: { message: 'A red invoice is issued only once the confirmation form needs no confirmation or is confirmed. Wait for the other party to confirm it, or start a new form if it expired.' },
       },
       fields: {
@@ -115,8 +116,12 @@ export const en: TranslationData = {
           label: 'Invoice Request',
         },
         tax_amount: {
-          label: 'Tax',
+          label: 'Total Tax',
           help: 'The tax on the invoice\'s lines, summed.',
+        },
+        amount_excl_tax: {
+          label: 'Total Amount (Tax Excl.)',
+          help: 'Total (Tax Incl.) less Total Tax. Empty on an invoice with no lines.',
         },
         lines_amount: {
           label: 'Lines Amount',
@@ -153,7 +158,7 @@ export const en: TranslationData = {
           },
         },
         invoice_kind: {
-          label: 'Invoice Kind',
+          label: 'Invoice Name',
           help: 'The official name of the type and the medium together, filled in on save.',
           options: {
             e_vat_special: 'E-invoice (VAT Special Invoice)',
@@ -179,7 +184,7 @@ export const en: TranslationData = {
           },
         },
         amount: {
-          label: 'Amount',
+          label: 'Total (Tax Incl.)',
           help: 'As issued, tax included.',
         },
         paid_amount: {
@@ -203,6 +208,14 @@ export const en: TranslationData = {
         copies_recovered: {
           label: 'All Copies Recovered',
           help: 'Every copy of the paper invoice is back from the customer. Required to void a paper invoice.',
+        },
+        void_late_reason: {
+          label: 'Late Registration Reason',
+          help: 'Only for a void registered in the month after the issue month, by the Finance Controller: why it is registered late.',
+        },
+        void_tax_confirmed: {
+          label: 'Voided for Tax in the Issue Month',
+          help: 'Only for a void registered in the month after the issue month: the invoice was already voided in the tax system in its issue month.',
         },
         red_invoice_number: {
           label: 'Red Invoice Number',
@@ -255,9 +268,18 @@ export const en: TranslationData = {
         synced_at: {
           label: 'Synced At',
         },
+        owner_id: {
+          label: 'Owner',
+        },
       },
       // Red reversal on the invoice (hotcrm#3059).
       _actions: {
+        void_invoice: {
+          label: 'Void',
+          description: 'Void this paper invoice once every copy is back from the customer. In the month after the issue month, only the Finance Controller registers a void, with the reason it is late.',
+          submitText: 'Void',
+          successMessage: 'Invoice {{ record.invoice_number }} voided. It no longer counts as invoiced.',
+        },
         request_red_reversal: {
           label: 'Request Red Reversal',
           description: 'Ask to red-reverse this whole invoice. The request goes through the same approval as an invoice request.',
@@ -323,27 +345,27 @@ export const en: TranslationData = {
       description: 'The details an invoice to an account is issued with: title, taxpayer ID, bank, and where the invoice is sent',
       fields: {
         invoice_title: {
-          label: 'Invoice Title',
+          label: 'Buyer Name',
           help: 'The buyer\'s name exactly as it is printed on the invoice.',
         },
         crm_account: {
           label: 'Account',
         },
         tax_id: {
-          label: 'Taxpayer ID',
+          label: 'Buyer Taxpayer ID',
           help: 'The buyer\'s unified social credit code or taxpayer identification number.',
         },
         billing_address: {
-          label: 'Billing Address',
+          label: 'Buyer Address',
         },
         billing_phone: {
-          label: 'Billing Phone',
+          label: 'Buyer Phone',
         },
         bank_name: {
-          label: 'Bank',
+          label: 'Buyer Bank',
         },
         bank_account: {
-          label: 'Bank Account',
+          label: 'Buyer Bank Account',
         },
         default_invoice_type: {
           label: 'Default Invoice Type',
@@ -362,12 +384,15 @@ export const en: TranslationData = {
         recipient_name: {
           label: 'Recipient',
         },
+        recipient_mobile: {
+          label: 'Recipient Mobile',
+        },
         mailing_address: {
           label: 'Mailing Address',
           help: 'Where a paper invoice is posted.',
         },
         receiving_email: {
-          label: 'Receiving Email',
+          label: 'Recipient Email',
           help: 'Where an e-invoice is sent.',
         },
         is_default: {
@@ -378,25 +403,21 @@ export const en: TranslationData = {
           label: 'Disabled',
           help: 'Kept for the record, and not offered when an invoice is requested.',
         },
-        verified: {
-          label: 'Verified',
-          help: 'Finance checked these details. Only finance can tick it.',
+        owner_id: {
+          label: 'Owner',
         },
       },
       _views: {
         all_billing_info: {
           label: 'All Billing Info',
         },
-        billing_info_to_verify: {
-          label: 'Billing Info to Verify',
-        },
       },
       _sections: {
-        title: {
-          label: 'Invoice Title',
+        buyer: {
+          label: 'Buyer',
         },
-        delivery: {
-          label: 'Delivery',
+        recipient: {
+          label: 'Recipient',
         },
         status: {
           label: 'Status',
@@ -492,27 +513,35 @@ export const en: TranslationData = {
           label: 'Contract',
         },
         total_amount: {
-          label: 'Amount',
-          help: 'The lines\' amounts, tax included, summed.',
+          label: 'Total (Tax Incl.)',
+          help: 'The lines\' totals, tax included, summed.',
+        },
+        total_amount_excl_tax: {
+          label: 'Total Amount (Tax Excl.)',
+          help: 'Total (Tax Incl.) less Total Tax: the lines\' amounts before tax, summed.',
         },
         total_tax: {
-          label: 'Tax',
+          label: 'Total Tax',
           help: 'The lines\' tax, each rounded to the cent, summed.',
         },
         unregistered_amount: {
           label: 'Not Yet Registered',
-          help: "The part of the Amount not yet registered as invoices. While the request is In Approval, To Invoice or Partly Invoiced it counts in the order's and the contract's Requested.",
+          help: "The part of the Total (Tax Incl.) not yet registered as invoices. While the request is In Approval, To Invoice or Partly Invoiced it counts in the order's and the contract's Requested.",
+        },
+        invoice_remarks: {
+          label: 'Invoice Remarks',
+          help: 'Printed in the remark box of the invoice.',
         },
         registered_amount: {
-          label: 'Registered',
+          label: 'Registered Invoice Amount',
           help: 'The invoices registered against this request, summed: issued ones, and red-reversed ones, which are requested again by a new request. A cancelled invoice is not counted.',
         },
         senior_approver: {
           label: 'Senior Approver',
-          help: 'The second approval level: the manager of the requester\'s manager. Empty when that level is skipped.',
+          help: 'The manager of the requester\'s manager, on a request submitted before the approval took two levels. Empty on every request since.',
         },
         notes: {
-          label: 'Notes',
+          label: 'Request Notes',
           help: 'Anything finance should know when issuing the invoice.',
         },
         status: {
@@ -532,8 +561,8 @@ export const en: TranslationData = {
           label: 'Requested By',
         },
         approver: {
-          label: 'Approver',
-          help: 'Who decides this request now: the requester\'s manager, then the second level. Empty while Accounts Receivable decides.',
+          label: 'Current Approver',
+          help: 'Who decides this request now: the requester\'s manager. Empty while Accounts Receivable decides.',
         },
         available_to_request: {
           label: 'Available to Request',
@@ -541,7 +570,7 @@ export const en: TranslationData = {
         },
         quota_check: {
           label: 'Quota Check',
-          help: 'Over Available when the Amount is now above Available to Request: another request, a lowered order or an invoice registered directly took part of it. Finance decides whether to reject.',
+          help: 'Over Available when the Total (Tax Incl.) is now above Available to Request: another request, a lowered order or an invoice registered directly took part of it. Finance decides whether to reject.',
           options: {
             within: 'Within Available',
             over: 'Over Available',
@@ -568,19 +597,39 @@ export const en: TranslationData = {
         crm_billing_info: {
           label: 'Billing Info',
         },
-        billing_check: {
-          label: 'Billing Check',
-          help: 'Whether these details match the chosen Billing Info, and whether finance verified it.',
+        billing_reminder: {
+          label: 'Billing Details Reminder',
+          help: 'What to check in these details before approving: first use of this billing info, details that differ from the last approved request, the billing info changed after the submit, or a fully digital special invoice without the address, phone, bank or account.',
           options: {
-            matches: 'Matches',
-            differs: 'Differs from Billing Info',
-            not_verified: 'Billing Info Not Verified',
-            differs_not_verified: 'Differs, and Not Verified',
+            first_use: 'First Use',
+            differs_from_last: 'Differs from the Last Invoice',
+            changed_after_submit: 'Billing Info Changed After Submit',
+            incomplete: 'Details Incomplete',
           },
         },
-        billing_snapshot_at: {
-          label: 'Snapshot Taken',
-          help: 'When the request was submitted with these billing details.',
+        billing_differences: {
+          label: 'Changed Since the Last Invoice',
+          help: 'Which buyer details differ from the last request approved on this billing info.',
+          options: {
+            invoice_title: 'Buyer Name',
+            tax_id: 'Buyer Taxpayer ID',
+            billing_address: 'Buyer Address',
+            billing_phone: 'Buyer Phone',
+            bank_name: 'Buyer Bank',
+            bank_account: 'Buyer Bank Account',
+          },
+        },
+        billing_missing: {
+          label: 'Missing Details',
+          help: 'The buyer details a fully digital special invoice was submitted without. It may be issued without them.',
+          options: {
+            invoice_title: 'Buyer Name',
+            tax_id: 'Buyer Taxpayer ID',
+            billing_address: 'Buyer Address',
+            billing_phone: 'Buyer Phone',
+            bank_name: 'Buyer Bank',
+            bank_account: 'Buyer Bank Account',
+          },
         },
         invoice_type: {
           label: 'Invoice Type',
@@ -597,31 +646,37 @@ export const en: TranslationData = {
           },
         },
         invoice_title: {
-          label: 'Invoice Title',
+          label: 'Buyer Name',
         },
         tax_id: {
-          label: 'Taxpayer ID',
+          label: 'Buyer Taxpayer ID',
         },
         billing_address: {
-          label: 'Billing Address',
+          label: 'Buyer Address',
         },
         billing_phone: {
-          label: 'Billing Phone',
+          label: 'Buyer Phone',
         },
         bank_name: {
-          label: 'Bank',
+          label: 'Buyer Bank',
         },
         bank_account: {
-          label: 'Bank Account',
+          label: 'Buyer Bank Account',
         },
         recipient_name: {
           label: 'Recipient',
+        },
+        recipient_mobile: {
+          label: 'Recipient Mobile',
         },
         mailing_address: {
           label: 'Mailing Address',
         },
         receiving_email: {
-          label: 'Receiving Email',
+          label: 'Recipient Email',
+        },
+        owner_id: {
+          label: 'Owner',
         },
       },
       _views: {
@@ -644,13 +699,19 @@ export const en: TranslationData = {
       },
       _sections: {
         request: {
-          label: 'Request',
+          label: 'General',
+        },
+        buyer: {
+          label: 'Buyer',
+        },
+        invoice: {
+          label: 'Invoice',
         },
         lines: {
           label: 'Lines',
         },
-        billing: {
-          label: 'Billing Details',
+        recipient: {
+          label: 'Recipient',
         },
         review: {
           label: 'Approval',
@@ -715,12 +776,12 @@ export const en: TranslationData = {
         },
         copy_order_lines: {
           label: 'Copy from Order Lines',
-          description: 'Add a line for each of the order\'s lines, with its item, quantity and unit price, at the tax rate you enter.',
+          description: 'Add a line for each of the order\'s lines, with its item name, quantity and unit price, at the tax rate you enter.',
           submitText: 'Copy',
           successMessage: 'The order\'s lines were copied onto invoice request {{ record.request_number }}.',
           params: {
             tax_rate: {
-              label: 'Tax Rate %',
+              label: 'Tax Rate / Levy Rate',
               helpText: 'Given to every copied line; change a line\'s rate afterwards if it differs.',
             },
           },
@@ -766,7 +827,7 @@ export const en: TranslationData = {
         reversal_number: { label: 'Request Number' },
         crm_invoice: { label: 'Invoice' },
         crm_account: { label: 'Account' },
-        amount: { label: 'Amount', help: "The invoice's amount, tax included: a red reversal reverses all of it." },
+        amount: { label: 'Total (Tax Incl.)', help: "The invoice's amount, tax included: a red reversal reverses all of it." },
         reason: {
           label: 'Reason',
           options: {
@@ -790,10 +851,13 @@ export const en: TranslationData = {
           },
         },
         requested_by: { label: 'Requested By' },
-        approver: { label: 'Approver', help: "Who decides this request now: the requester's manager, then the second level. Empty while Accounts Receivable decides." },
-        senior_approver: { label: 'Senior Approver', help: "The second approval level: the manager of the requester's manager. Empty when that level is skipped." },
+        approver: { label: 'Approver', help: 'Who decides this request now: the requester\'s manager. Empty while Accounts Receivable decides.' },
+        senior_approver: { label: 'Senior Approver', help: 'The manager of the requester\'s manager, on a request submitted before the approval took two levels. Empty on every request since.' },
         submitted_at: { label: 'Submitted At' },
         registered_at: { label: 'Registered At' },
+        owner_id: {
+          label: 'Owner',
+        },
       },
       _views: {
         all_invoice_reversals: { label: 'All Red Reversal Requests' },
@@ -818,19 +882,26 @@ export const en: TranslationData = {
           label: 'Invoice',
         },
         tax_rate: {
-          label: 'Tax Rate %',
+          label: 'Tax Rate / Levy Rate',
           help: 'The VAT rate of this line, for example 13, 9, 6 or 3.',
         },
         line_title: {
           label: 'Line',
         },
         amount: {
-          label: 'Amount (Tax Incl.)',
+          label: 'Total (Tax Incl.)',
           help: 'What the invoice carries at this rate, tax included.',
+        },
+        amount_excl_tax: {
+          label: 'Amount (Tax Excl.)',
+          help: 'Total (Tax Incl.) less Tax.',
         },
         tax: {
           label: 'Tax',
-          help: 'The tax printed on the invoice at this rate. Left empty, it is Amount ÷ (1 + rate) × rate, rounded to the cent, and it follows a later change of the amount or the rate unless it was typed by hand.',
+          help: 'The tax printed on the invoice at this rate. Left empty, it is Total (Tax Incl.) ÷ (1 + rate) × rate, rounded to the cent, and it follows a later change of the amount or the rate unless it was typed by hand.',
+        },
+        owner_id: {
+          label: 'Owner',
         },
       },
       _sections: {
@@ -851,11 +922,15 @@ export const en: TranslationData = {
           label: 'Line #',
         },
         item_name: {
-          label: 'Item',
+          label: 'Item Name',
           help: 'The name printed on the invoice line.',
         },
         specification: {
-          label: 'Specification',
+          label: 'Specification / Model',
+        },
+        unit: {
+          label: 'Unit',
+          help: 'The unit printed on the invoice line, for example set, piece or month.',
         },
         quantity: {
           label: 'Quantity',
@@ -863,17 +938,24 @@ export const en: TranslationData = {
         unit_price: {
           label: 'Unit Price (Tax Incl.)',
         },
+        amount_excl_tax: {
+          label: 'Amount (Tax Excl.)',
+          help: 'Total (Tax Incl.) less Tax.',
+        },
         tax_rate: {
-          label: 'Tax Rate %',
+          label: 'Tax Rate / Levy Rate',
           help: 'The VAT rate of this line, for example 13, 9, 6 or 3.',
         },
         amount: {
-          label: 'Amount (Tax Incl.)',
+          label: 'Total (Tax Incl.)',
           help: 'Quantity × unit price, rounded to the cent. Computed when the line is saved.',
         },
         tax: {
           label: 'Tax',
-          help: 'Amount ÷ (1 + tax rate) × tax rate, rounded to the cent. Computed when the line is saved.',
+          help: 'Total (Tax Incl.) ÷ (1 + tax rate) × tax rate, rounded to the cent. Computed when the line is saved.',
+        },
+        owner_id: {
+          label: 'Owner',
         },
       },
       _sections: {
@@ -1051,7 +1133,7 @@ export const en: TranslationData = {
     invoice_reversal_approval: {
       approvals: {
         manager_review: { label: 'Manager Review' },
-        senior_review: { label: 'Senior Manager Review' },
+        senior_review: { label: 'Senior Manager Review (requests from before two levels)' },
         finance_review: { label: 'Accounts Receivable Review' },
       },
     },
@@ -1059,7 +1141,7 @@ export const en: TranslationData = {
     invoice_request_approval: {
       approvals: {
         manager_review: { label: 'Manager Review' },
-        senior_review: { label: 'Senior Manager Review' },
+        senior_review: { label: 'Senior Manager Review (requests from before two levels)' },
         finance_review: { label: 'Accounts Receivable Review' },
       },
     },
@@ -1101,7 +1183,6 @@ export const en: TranslationData = {
         nav_billing_info: { label: 'Billing Info' },
         group_invoice_requests: { label: 'Invoice Requests' },
         nav_invoice_requests_to_invoice: { label: 'To Invoice' },
-        nav_billing_info_to_verify: { label: 'Billing Info to Verify' },
         nav_reversals_to_register: { label: 'Reversals to Register' },
         nav_invoice_requests: { label: 'All Invoice Requests' },
         nav_my_invoice_requests: { label: 'My Invoice Requests' },

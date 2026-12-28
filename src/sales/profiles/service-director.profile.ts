@@ -62,7 +62,7 @@ export const ServiceDirectorProfile = {
     // The invoice's lines per tax rate (hotcrm#3057) follow the invoice.
     crm_invoice_line: READ,
     crm_payment:  READ,
-    // The account's billing info (hotcrm#3052, `_billing-info-grants.ts`).
+    // The account's billing info (hotcrm#3052).
     crm_billing_info: READ,
     sys_attachment: READ,
     sys_comment:    READ,
