@@ -105,8 +105,9 @@ Signature or Terminated contract, to fix data.
 **What a sales rep edits.** A rep creates a framework agreement or another
 contract on an account they own and edits it while it is a Draft. In
 Approval is held by the approval; on Pending Signature the rep uploads the
-signed copy or sends it back to Draft; an Activated contract the rep only
-terminates, and a sales manager changes it. A contract deleted together with its
+signed copy or sends it back to Draft; an Activated contract the rep
+terminates, or, on a contract the rep owns, changes with **Change**, which
+makes a change order for approval. A contract deleted together with its
 account, and the system's own deletes, are not held by this rule.
 
 ## A contract's name
@@ -206,9 +207,13 @@ Every order under an agreement of 0 is approved when it is confirmed.
 ## Changing an activated contract
 
 An activated contract's **Contract Value**, **End Date** and **Payment Terms**
-change only through **Change**: give the reason and upload the signed
-amendment, or nothing is saved. On an order contract, **Update from Order**
-takes the order's current amount; no value is typed. The contract stays
+change only through a change order (below). **Change** on the contract makes
+one: give the reason and the new terms, and **Submit for Approval**. The
+contract keeps its values until the change order is approved and the
+supplementary agreement is uploaded on it. On an order contract, **Take Order
+Amount** takes the order's current amount; no value is typed. Change is
+offered to the contract's owner, a sales manager and an administrator; a
+change saved any other way, the API included, is refused. The contract stays
 activated, and its history keeps every value before and after, with who
 changed it and when.
 
@@ -217,7 +222,8 @@ changed it and when.
 A **Change Order** changes an activated contract's **Contract Value**, **End
 Date** or **Payment Terms**, and only after it is approved and the
 supplementary agreement is signed. The contract's owner, a sales manager or an
-administrator makes one from the contract's **Change Orders** tab, with a
+administrator makes one with **Change** or from the contract's **Change
+Orders** tab, with a
 reason and at least one new term; an order contract takes its order's amount
 with **Take Order Amount**. A contract has one open change order at a time.
 
@@ -242,6 +248,16 @@ name: contract_change_approval
 - **A framework agreement's value** may not go below what is invoiced plus
   requested, or below what is received: checked when the change order is made
   and again when the agreement is uploaded.
+- **A framework agreement's quota** stands beside the change: the change order
+  shows the **Ordered Amount** under the agreement now and the **Remaining
+  Quota After Change**. A new value below what is ordered warns and still
+  saves; the orders already placed stand. A value after the change of 0 means
+  no ceiling, so the remaining quota is empty.
+- **The payment plan** follows the change when it applies, if the contract's
+  own plan (steps on the contract, not on its orders) is a single step with
+  nothing received: that step takes the new value. Otherwise the contract's
+  owner is told to adjust the plan by hand. An order's plan follows the
+  order's amount, not the contract's value.
 
 ## Renewals and expiration are watched for you
 

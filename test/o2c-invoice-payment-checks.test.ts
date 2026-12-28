@@ -3,7 +3,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { hotcrmStack, signUpPerson, type Person } from './helpers/verify-stack';
-import { INVOICE_KIND, voidOn, KIND_HEADER, KIND_CELLS } from './helpers/invoice-kind';
+import { INVOICE_KIND, TODAY, voidOn, KIND_HEADER, KIND_CELLS } from './helpers/invoice-kind';
 
 /**
  * Three input checks on finance's records (hotcrm#2830, the maintainer's
@@ -104,12 +104,15 @@ describe('an Invoice Number is issued once per account (#2830)', () => {
   it('a cancelled invoice\'s number may be issued again; setting the cancelled one back to Issued is then refused', async () => {
     const account = await accountOf();
     const number = `INV-DUP-${++k}`;
-    const doc = { ...INVOICE_KIND, invoice_number: number, crm_account: account.id, issue_date: '2026-11-27', amount: 100 };
+    const doc = { ...INVOICE_KIND, invoice_number: number, crm_account: account.id, issue_date: TODAY, amount: 100 };
     const first = await post('crm_invoice', doc);
     expect(first.status).toBe(201);
-    expect((await patch('crm_invoice', idOf(first.body), { status: 'cancelled', ...voidOn('2026-11-27') })).status).toBe(200);
+    expect((await patch('crm_invoice', idOf(first.body), { status: 'cancelled', ...voidOn(TODAY) })).status).toBe(200);
     expect((await post('crm_invoice', doc)).status).toBe(201);
-    const back = await patch('crm_invoice', idOf(first.body), { status: 'issued' });
+    // Only an administrator sets a voided invoice back (hotcrm#3141); even
+    // they are refused while its number is issued again.
+    const back = await verify.apiAs(await verify.signIn(), 'PATCH', `/data/crm_invoice/${idOf(first.body)}`, { status: 'issued' })
+      .then(async (res) => ({ status: res.status, body: (await res.json()) as Rec }));
     expect(back.status, JSON.stringify(back.body)).toBe(409);
     expect(back.body.code).toBe('DUPLICATE_VALUE');
     expect((await verify.rows('crm_invoice', { id: idOf(first.body) }))[0]!.status).toBe('cancelled');
@@ -118,9 +121,9 @@ describe('an Invoice Number is issued once per account (#2830)', () => {
   it('a new invoice may carry a cancelled invoice\'s number while cancelled itself', async () => {
     const account = await accountOf();
     const number = `INV-DUP-${++k}`;
-    const doc = { ...INVOICE_KIND, invoice_number: number, crm_account: account.id, issue_date: '2026-11-27', amount: 100 };
+    const doc = { ...INVOICE_KIND, invoice_number: number, crm_account: account.id, issue_date: TODAY, amount: 100 };
     expect((await post('crm_invoice', doc)).status).toBe(201);
-    expect((await post('crm_invoice', { ...doc, status: 'cancelled', ...voidOn('2026-11-27') })).status).toBe(201);
+    expect((await post('crm_invoice', { ...doc, status: 'cancelled', ...voidOn(TODAY) })).status).toBe(201);
   });
 
   it('an edit of an invoice keeps its own number; renumbering onto an issued one is refused', async () => {

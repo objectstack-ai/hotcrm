@@ -12,8 +12,9 @@ thread is where the deal is — not in someone's mailbox.
 
 ## 📎 Attachments
 
-Open any account, contact, opportunity, quote, contract or case and you'll find
-an **Attachments** panel below the record details.
+Every account, contact, opportunity, quote, contract and case has an
+**Attachments** tab. If you do not see it, it is under **More**; on a phone it
+usually is.
 
 | Object | Typical attachments |
 | --- | --- |
@@ -26,11 +27,24 @@ an **Attachments** panel below the record details.
 
 ### Uploading
 
-1. Open the record.
-2. Click **Upload** in the Attachments panel (or drop a file onto it).
-3. The file appears in the list with its name, size and type.
+1. Open the record and its **Attachments** tab.
+2. Click **Upload** and choose one or more files, or drop them onto the tab.
+3. Each file appears in the list with its size, who added it and the date. A
+   phone shows the name and the date.
 
-Each row has a **download** and a **delete** action.
+A file can be up to 100 MB. A larger one is refused with *This file is over the
+size limit.* Only the platform administrator can change the limit, in **Setup →
+Audit & Data → File Storage**, under **Max upload size (MB)**.
+
+### Opening, renaming and deleting
+
+- **Click a file's name** to preview it. Pictures, PDFs and text files open on
+  the page. A Word, Excel or PowerPoint file has no preview and offers
+  **Download** instead.
+- The **⋮** menu beside a file has **Download**, **Rename** on the files you
+  added, and usually **Delete attachment**. If you can only read the record and
+  did not add the file, the delete is refused. **Download** opens a picture or a text file in a new browser tab; save it
+  from there.
 
 ### Who can see and do what
 
@@ -38,19 +52,18 @@ Attachments have no permissions of their own — **they inherit the record's**.
 That single rule answers every question:
 
 - **Uploading** requires *edit* access to the record. If you cannot edit the
-  opportunity, you cannot attach to it.
+  opportunity, the upload is refused with *You don't have access to attach
+  files to this record.*
 - **Seeing and downloading** requires *read* access to the record. A colleague
-  who can open the deal sees its files; someone who cannot, does not — the
-  file list comes back empty for them rather than teasing a locked row.
+  who can open the deal sees its files; someone who cannot, does not.
 - **Deleting** is limited to the person who uploaded the file and anyone who
   can edit the record.
 - **Anonymous visitors get nothing.** Someone filling in a public web-to-lead
-  or web-to-case form is never handed a file, even with a direct link.
+  or web-to-case form is not shown any file.
 
-Uploading and deleting also take one of HotCRM's profiles. A member who holds
-only the [default CRM User set](/docs/administration/profiles#default-set) sees
-and downloads the files of the records they can open, but uploads and deletes
-none.
+A member who holds only the
+[default CRM User set](/docs/administration/profiles#default-set) can upload to
+the records they can edit, but deletes only the files they added themselves.
 
 Because access follows the record, sharing a record — by territory, by account
 team, or by changing the owner — carries its attachments along automatically.
@@ -65,32 +78,48 @@ attach to leads before qualification, ask your admin — it is one flag.
 
 > A file **field** on a record (like a product datasheet) is a different thing
 > from an attachment: the field holds exactly one file and is part of the
-> record's data, while the Attachments panel holds as many as you like
+> record's data, while the **Attachments** tab holds as many as you like
 > alongside it.
 
 ## 💬 Comments
 
-Every record carries a **Discussion** feed: a comment box plus the record's
-activity, newest at the bottom.
+Every record has a **Comments** panel. Click the comment button at the top right
+of the page to open it; the number beside the button counts the comments.
 
-- Write in the box and press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (Mac:
-  <kbd>⌘</kbd>+<kbd>Enter</kbd>) to post.
-- Basic formatting is available — **bold**, *italic*, lists and code.
-- Type <kbd>@</kbd> to mention a colleague; they get a notification.
-- React to a comment with an emoji, or reply to start a thread.
+- Write in the box at the bottom, then press <kbd>Ctrl</kbd>+<kbd>Enter</kbd>
+  (Mac: <kbd>⌘</kbd>+<kbd>Enter</kbd>) or click the send button. On a phone, tap
+  the send button.
+- Type <kbd>@</kbd> and pick a colleague to mention them. They get a
+  notification in their **Inbox**, if they can open the record.
+- The buttons above the box add marks for bold, italic, a list and code. The
+  preview (on a computer) shows them formatted; the posted comment shows the
+  marks as typed.
+- Point at a comment to see its buttons: **Reply**, **Add reaction**, **Mark
+  resolved** and **⋯**. On a phone, tap the comment to reply, and press and hold
+  it for the rest. A reply goes in the **Reply…** box that opens for that
+  comment, not in the **Write a comment…** box.
+- **⋯** has **Edit** on your own comments. An edited comment is marked
+  *(edited)*.
 - **Deleting** a comment is open to its author and to anyone who can edit the
-  record.
+  record. A member who holds only the default CRM User set deletes only their
+  own.
+- **A resolved comment** leaves the list. To see it again, click **Filter
+  comments** and choose **Show resolved**.
 
-System entries (a stage change, an owner change) appear in the same feed, so
-the conversation and the record's history read as one story.
+### Who is told
+
+- The colleague you mention.
+- For a reply: the author of the comment, and the others in that thread.
+- Nobody else, the record's owner included. Mention the people who should know.
+
+Changes to the record, such as a new stage or a new owner, are not in this
+panel. They are on the **Activity** tab, which does not show comments.
 
 ### What to put in a comment
 
 - ✅ *"Procurement wants net-60; approved by finance, see attached MSA."*
 - ✅ *"Champion left the company — new contact is Dana, re-qualifying."*
-- ❌ Anything you would not want the whole revenue team to read. Comments are
-  visible to your colleagues; treat them as internal notes on shared work,
-  not as private messages.
+- ❌ Anything private. Everyone who can open the record can read its comments.
 
 ## Tips
 

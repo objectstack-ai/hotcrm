@@ -209,7 +209,7 @@ describe('what the delete leg lets through', () => {
     expect(await stored('crm_quote_line_item', line.id)).toBeUndefined();
   });
 
-  it.each(['accepted', 'expired'])('a manager can still delete an %s quote that carries lines, through the REST door', async (status) => {
+  it.each(['accepted', 'expired', 'rejected'])('a manager can still delete an %s quote that carries lines, through the REST door', async (status) => {
     const { quote, line } = await quoteWithLine(status);
     const res = await verify.apiAs(manager.token, 'DELETE', `/data/crm_quote/${quote.id}`);
     expect(res.status, await res.clone().text()).toBe(200);

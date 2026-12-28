@@ -42,8 +42,8 @@ const ADVANCE = `has(vars.oppRecord) && has(vars.oppRecord.stage)
  * Price from the quote's price book (the field is `readonly`, so the flow does
  * not send one), `quote_line_item_product_title` names the line,
  * `quote_line_item_line_number` numbers it in the order the lines are read, and
- * `quote_total_rollup` rolls the quote's Subtotal up from the lines, from which
- * `quote_workflow` derives the header discount entered on the screen. A deal
+ * `quote_workflow` brings the quote's Subtotal to the lines' sum and derives from
+ * it the header discount entered on the screen. A deal
  * with no lines leaves the loop empty, so its quote is the header alone, priced
  * from the deal's amount as before.
  *
@@ -216,7 +216,7 @@ export const QuoteGenerationFlow: Flow = {
           // copies `crm_opportunity.amount` as stored and does no arithmetic,
           // so it adds no floating-point tail of its own. It is the price of a
           // deal with no lines; once `copy_lines` adds the first line,
-          // `quote_total_rollup` replaces it with the sum of the quote's lines.
+          // `quote_workflow` replaces it with the sum of the quote's lines.
           // `discount` is an optional screen answer: a resume may leave it
           // unbound, which the template wrote as nothing and the guard writes
           // as null (the quote field has no default, so the two agree).

@@ -3,7 +3,7 @@
 import { ObjectSchema, Field } from '@objectstack/spec/data';
 import { P, expression } from '@objectstack/spec';
 import { INVOICE_MEDIUM_OPTIONS, INVOICE_TYPE_OPTIONS } from './_invoice-kinds';
-import { BILLING_CHECK_OPTIONS, INVOICE_REQUEST_STATUS_OPTIONS, QUOTA_CHECK_OPTIONS } from './_invoice-request-status';
+import { BILLING_CHECK_OPTIONS, INVOICE_REQUEST_STATUS_OPTIONS, ORDER_CHECK_OPTIONS, QUOTA_CHECK_OPTIONS } from './_invoice-request-status';
 
 /**
  * What the requester writes is held from the moment the request is sent:
@@ -304,6 +304,19 @@ export const InvoiceRequest = ObjectSchema.create({
       readonly: true,
       description: 'Over Available when the Amount is now above Available to Request: another request, a lowered order or an invoice registered directly took part of it. Finance decides whether to reject.',
       visibleWhen: P`has(record.status) && record.status == "in_approval"`,
+    }),
+
+    // The reminder when the request's order went back to Draft or was
+    // cancelled after the submit (hotcrm#3146): the request is not rejected
+    // automatically, the approver decides. Written by `invoice_request_quota`
+    // with the Quota Check; shown only In Approval, and only when set.
+    order_check: Field.select({
+      label: 'Order Check',
+      group: 'review',
+      options: ORDER_CHECK_OPTIONS,
+      readonly: true,
+      description: 'Order Not Confirmed or Order Cancelled when the request\'s order went back to Draft or was cancelled after the request was submitted. The approver decides whether to reject.',
+      visibleWhen: P`has(record.status) && record.status == "in_approval" && has(record.order_check) && !isBlank(record.order_check)`,
     }),
 
     submitted_at: Field.datetime({

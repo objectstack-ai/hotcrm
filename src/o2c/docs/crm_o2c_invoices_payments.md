@@ -26,8 +26,8 @@ that matches nothing yet, names only the account.
 The Accounts Receivable position enters and imports them on every account. It
 reads every account and edits none: reading the account is enough to write its
 invoices and payments. The Finance Controller enters, corrects and voids
-invoices too, and deletes none; a rep's invoice comes through an invoice
-request.
+invoices too. Nobody in finance deletes an invoice: a wrong one is voided or
+red-reversed. A rep's invoice comes through an invoice request.
 
 ## Rules the screens do not show
 
@@ -92,7 +92,17 @@ request.
   Request a red-letter reversal instead."). A paper invoice is voided only in
   the month it was issued: the save that cancels it needs a **Void Reason**, a
   **Void Date** in the issue month and **All Copies Recovered** ticked; a void
-  date in a later month is refused.
+  date in a later month, before the issue date or after today is refused.
+  **Void** (under **More** on an Issued paper invoice, for Accounts
+  Receivable and the Finance Controller, no approval) asks for them in one
+  dialog.
+- **When a void is registered.** In the issue month. The one exception is the
+  month after: the Finance Controller may still register it, with a **Late
+  Registration Reason** and **Voided for Tax in the Issue Month** ticked, the
+  void date still in the issue month; Accounts Receivable is refused then.
+  Later still, nobody voids it: it is red-reversed. A typed edit and an
+  imported row are held to the same rule as the button. A voided invoice
+  stays voided: only an administrator sets it back to **Issued**.
 - **Billing Info.** An account keeps several on its **Billing Info** tab, one
   of them the **Default**: marking one clears the others, and a **Disabled**
   one is never the default (disabling the default clears it). Disabled billing
@@ -149,7 +159,10 @@ request.
 Finance imports with **Invoice Import (CSV)** and **Payment Import (CSV)**.
 An invoice row names its **Invoice Type** and **Invoice Medium** (the English
 names or the Chinese ones); a **Cancelled** paper row also names the **Void
-Reason**, the **Void Date** and `true` under **All Copies Recovered**.
+Reason**, the **Void Date** and `true` under **All Copies Recovered**; the
+Finance Controller's row in the month after the issue month also names the
+**Late Registration Reason** and `true` under **Voided for Tax in the Issue
+Month**.
 The **ERP Reference** column is the key: a row whose reference is already on a
 record updates that record instead of adding one. Every imported row reads
 **Source: Import** and carries **Synced At**, the time of the import. Accounts

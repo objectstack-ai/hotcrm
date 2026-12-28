@@ -66,7 +66,7 @@ Looking for something else?
 - An administrator can count cases by **Origin** from **Case Metrics**. What else it can count is on [Cubes](/docs/analytics/cubes).
 - **SLA on Closed Cases** shows the share of cases that broke their SLA. The share that met it is on the Service dashboard's SLA gauge.
 - For cases by agent or by account, an administrator [adds a data source](#add-a-data-source) first.
-- HotCRM ships no first response time report; an administrator can add one, using the dataset's **Source** tab. The measure is on [Cubes](/docs/analytics/cubes).
+- HotCRM ships no first response time report; an administrator can add one, using the dataset's **Source** tab. The measure is under [First response time](/docs/analytics/cubes#first-response-time).
 - No report can count reopened cases or show customer satisfaction: HotCRM does not record them. See [SLA & Escalation](/docs/service/sla-and-escalation).
 
 ### 💰 Customer and revenue reports
@@ -120,10 +120,10 @@ What each shipped data source can count is on [Cubes](/docs/analytics/cubes).
 
 When no data source holds what you need, contracts or campaigns for example, an administrator adds one:
 
-1. In App Studio, under **Dataset**, choose **New Dataset**.
+1. Open App Studio as in step 1 of *Custom reports* above. Under **Dataset**, choose **New Dataset**.
 2. Enter a **Label**, such as Contract Metrics, and pick the **Base object**, such as Contract.
 3. Choose **Add dimension** for each field you want to group by: give it a name in lower case, such as `status`, and pick the **Field**.
-4. The number of records is already there as a measure. For a total or an average, choose **Add measure**, give it a name, set **Aggregate** to **sum** or **avg**, and pick the **Field**, such as **Contract Value**.
+4. The number of records is already there as a measure. For a total or an average, choose **Add measure**, give it a name, set **Aggregate** to **sum** or **avg**, and pick the **Field**, such as **Contract Value**. The report builder lists such a measure by its field's label; to show another name, open **Advanced** and fill in **Label (optional)**.
 5. Check the figures with **Run preview**, then **Save**. A yellow notice about synonyms and descriptions concerns the AI assistant only; the data source works without them.
 6. Build the report as above. The new data source is in the list.
 

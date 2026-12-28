@@ -16,6 +16,23 @@ export const zhCN: TranslationData = {
     },
   },
   hooks: {
+    // Voiding a paper invoice (hotcrm#3141): when it is registered, and a voided invoice stays voided.
+    invoice_void_guard: {
+      refusals: {
+        FORBIDDEN: {
+          message: '这张发票已作废，只有管理员可以修改它的状态。',
+          reasons: {
+            controller_only: { message: '开票次月只有财务主管可以补登作废。' },
+          },
+        },
+        VALIDATION_FAILED: {
+          message: '纸质发票须在开票当月登记作废，或由财务主管在次月补登。这张发票已不能作废，请申请红冲。',
+          reasons: {
+            late_details: { message: '开票次月补登作废，请填写补登原因，并勾选「已于开票当月在税务系统作废」。' },
+          },
+        },
+      },
+    },
     // Red reversal (hotcrm#3059): the invoice's status guard and the request's insert rule.
     invoice_red_reversal_guard: {
       refusals: {
@@ -125,6 +142,15 @@ export const zhCN: TranslationData = {
             },
             over_contract: {
               message: '本申请的金额（{{amount}}）超过了所属合同的可申请额（{{available}}，即合同未开票减去其他开票申请占用的金额）。请把明细减少到不超过该金额。',
+            },
+            order_not_confirmed: {
+              message: '订单尚未确认，不能提交开票申请。请先确认订单。',
+            },
+            order_cancelled: {
+              message: '订单已取消，不能提交开票申请。',
+            },
+            contract_not_active: {
+              message: '合同尚未生效，不能提交开票申请。',
             },
           },
         },
@@ -321,6 +347,7 @@ export const zhCN: TranslationData = {
         invoice_e_invoice_not_voided: { message: '数电发票不能作废，请申请红冲' },
         invoice_paper_void_in_issue_month: { message: '纸质发票只能在开票当月（{{ record.issue_date | date:iso }}）作废。跨月后请申请红冲。' },
         invoice_paper_void_copies_recovered: { message: '作废纸质发票须勾选「全部联次已收回」：发票的每一联都须从客户处收回。' },
+        invoice_paper_void_date_window: { message: '作废日期（{{ record.void_date | date:iso }}）不能早于开票日期（{{ record.issue_date | date:iso }}），也不能晚于今天。' },
         invoice_red_reversal_confirmed: { message: '红字确认单无需确认或已确认后才能开具红字发票。请等待对方确认；确认单已超时作废的，请重新发起。' },
       },
       fields: {
@@ -417,6 +444,14 @@ export const zhCN: TranslationData = {
           label: '全部联次已收回',
           help: '纸质发票的每一联都已从客户处收回。作废纸质发票时必须勾选。',
         },
+        void_late_reason: {
+          label: '补登原因',
+          help: '仅在开票次月由财务主管补登作废时填写：为什么晚于开票当月登记。',
+        },
+        void_tax_confirmed: {
+          label: '已于开票当月在税务系统作废',
+          help: '仅在开票次月补登作废时勾选：这张发票已在开票当月于税务系统作废。',
+        },
         red_invoice_number: {
           label: '红字发票号码',
           help: '在税务平台开具的红字发票的号码。',
@@ -471,6 +506,12 @@ export const zhCN: TranslationData = {
       },
       // Red reversal on the invoice (hotcrm#3059).
       _actions: {
+        void_invoice: {
+          label: '作废',
+          description: '发票各联全部收回后作废这张纸质发票。开票次月只有财务主管可以补登作废，并须填写补登原因。',
+          submitText: '作废',
+          successMessage: '发票 {{ record.invoice_number }} 已作废，不再计入已开票。',
+        },
         request_red_reversal: {
           label: '申请红冲',
           description: '申请将整张发票红冲。红冲申请与开票申请走同样的审批。',
@@ -758,6 +799,14 @@ export const zhCN: TranslationData = {
           options: {
             within: '在可申请额内',
             over: '超出可申请额',
+          },
+        },
+        order_check: {
+          label: '订单检查',
+          help: '「订单未确认」或「订单已取消」表示申请提交后，所属订单退回了草稿或被取消。由审批人决定是否驳回。',
+          options: {
+            not_confirmed: '订单未确认',
+            cancelled: '订单已取消',
           },
         },
         submitted_at: {
@@ -1260,6 +1309,14 @@ export const zhCN: TranslationData = {
         manager_review: { label: '直属上级审批' },
         senior_review: { label: '上级主管审批' },
         finance_review: { label: '应收会计审批' },
+      },
+    },
+    // Void's refusals (hotcrm#3141).
+    invoice_void: {
+      refusals: {
+        refuse_missing: { message: '这张发票已不存在，或你无权打开它。没有作废。' },
+        refuse_not_issued: { message: '只有已开具的发票才能作废。没有作废。' },
+        refuse_e_invoice: { message: '数电发票不能作废，请申请红冲' },
       },
     },
     invoice_request_red_reversal: {

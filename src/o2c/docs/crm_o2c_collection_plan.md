@@ -72,6 +72,19 @@ generated plan (Prepare Billing refuses a project whose order is **Cancelled**, 
 no billing plan to it: link the project to its current order, and the next run
 bills onto that order).
 
+## The plan of a contract whose value changes
+
+When a change order takes effect and moves a contract's **Contract Value**,
+the contract's own plan follows it as far as it safely can (Change on the
+contract itself leaves the plan alone). The
+contract's own plan is its steps that name no order; an order's steps follow
+the order's total, above. When the contract has exactly one such step and
+nothing has been received on it, that step takes the new value. Otherwise the
+plan stays as it is, and the contract's owner is told in the inbox to adjust
+it by hand: when there are several steps, money has been received, the step
+was made by a billing run, or the new value is 0 (on a framework agreement, no
+ceiling). A contract with no plan of its own is left alone.
+
 ## The plan of a cancelled order
 
 When an order becomes **Cancelled**, HotCRM takes its plan off the books:

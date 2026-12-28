@@ -71,6 +71,12 @@ records it here afterwards.
   Invoiced — each by the part not yet registered as invoices — and
   **Available to Request** is Uninvoiced less Requested, never below 0. A
   contract's Requested includes the requests on its orders.
+- **Submitting needs a deal that stands.** With an order, only a Confirmed or
+  Completed order submits: a draft order (or one in its own approval) is
+  refused, asking to confirm it first, and a cancelled one is refused; the
+  contract's status does not count then. With only a contract, it must be
+  Activated, Expired or Terminated. Drafts are created and edited as usual;
+  the rule is the same for everyone, administrators included.
 - **Submitting above what is available is refused**, and the message names
   the amount available. Rejected, Withdrawn and Cancelled give the amount back
   at once; Invoicing Complete gives back what was not invoiced. A rejected or
@@ -80,6 +86,9 @@ records it here afterwards.
   lowered order or an invoice registered directly has since taken part of
   the amount, Quota Check reads **Over Available** in red, also on Awaiting
   My Approval, and finance decides whether to reject it.
+  If the order goes back to draft or is cancelled after the submit, **Order
+  Check** reads Order Not Confirmed or Order Cancelled; the request stays In
+  Approval and the approver decides.
 - **Order and contract amounts.** Confirming an order, or changing a
   framework agreement's value, below what was invoiced plus what is
   Requested is refused; the message names both amounts.

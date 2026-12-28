@@ -1,7 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { ObjectSchema, Field } from '@objectstack/spec/data';
-import { P } from '@objectstack/spec';
+import { F, P } from '@objectstack/spec';
 import { PaymentTermsPicklist } from '../picklists/payment_terms.picklist';
 
 /**
@@ -60,6 +60,13 @@ export const CONTRACT_CHANGE_OPEN_STATUSES = ['in_approval', 'approved'] as cons
  *   requested, or below what is received, is refused, when the change order
  *   is made and again when it is applied (the Order to Cash module's
  *   `contract_value_below_invoiced` / `contract_value_below_received`).
+ * - **A framework agreement's quota** (hotcrm#3094, Contracts 7): the change
+ *   order shows the Ordered Amount and the Remaining Quota After Change, and a
+ *   new value below what is ordered warns and saves
+ *   (`contract_change_below_ordered`). The contract's own payment plan
+ *   follows the applied change when it is one step with nothing received,
+ *   and its owner is told to adjust it otherwise: the Order to Cash module's
+ *   `contract_value_plan_step`, a tenant without the module has no plan.
  *
  * The terms of a change order never change once it is made: a wrong one is
  * recalled, rejected or voided, and a new one made.
@@ -171,6 +178,47 @@ export const ContractChange = ObjectSchema.create({
       description: 'The contract value once the change applies: the new value, or the value before when the change leaves it alone. The approval decides on it.',
     }),
 
+    // A framework agreement's quota beside the change (hotcrm#3094, Contracts
+    // 7 of #3084): what is already ordered under it, and what would be left
+    // of the Value After Change. Both read the contract as it stands now, not
+    // as it stood when the change order was made, because orders can be
+    // confirmed while the change waits for approval: the approvers see the
+    // figure they decide against. The Order Amount is the contract's own
+    // (`crm_contract.order_amount`, confirmed and completed orders, tax
+    // included). Empty on an order contract or an Other contract, which carry
+    // no quota, so the record page folds them away.
+    ordered_amount: Field.formula({
+      label: 'Ordered Amount',
+      group: 'compare',
+      returnType: 'currency',
+      scale: 2,
+      visibleWhen: P`has(record.contract_form) && record.contract_form == "framework"`,
+      expression: F`has(record.contract_form) && record.contract_form == "framework"
+        && has(record.crm_contract.order_amount) && record.crm_contract.order_amount != null
+        ? dyn(double(record.crm_contract.order_amount))
+        : dyn(null)`,
+      description: "A framework agreement: the confirmed and completed orders under it now, tax included.",
+    }),
+
+    // The Value After Change less the Ordered Amount: below zero when the
+    // change takes the agreement under what is ordered, which warns and saves
+    // (`contract_change_below_ordered` below). A Value After Change of 0 is
+    // no ceiling (hotcrm#3089), so nothing is left to count down from and the
+    // field is empty, as the contract's own Remaining Quota is.
+    remaining_quota_after: Field.formula({
+      label: 'Remaining Quota After Change',
+      group: 'compare',
+      returnType: 'currency',
+      scale: 2,
+      visibleWhen: P`has(record.contract_form) && record.contract_form == "framework"`,
+      expression: F`has(record.contract_form) && record.contract_form == "framework"
+        && has(record.approval_amount) && record.approval_amount != null && double(record.approval_amount) > 0.0
+        && has(record.crm_contract.order_amount) && record.crm_contract.order_amount != null
+        ? dyn(double(record.approval_amount) - double(record.crm_contract.order_amount))
+        : dyn(null)`,
+      description: 'A framework agreement: the Value After Change less the Ordered Amount. Below zero when the new value is under what is already ordered. Empty when the value after the change is 0, which means no ceiling.',
+    }),
+
     old_end_date: Field.date({
       label: 'End Date Before',
       group: 'compare',
@@ -274,6 +322,37 @@ export const ContractChange = ObjectSchema.create({
         rejected: [],
         recalled: [],
         voided: [],
+      },
+    },
+    {
+      // Below what is already ordered WARNS and saves (hotcrm#3094, the
+      // maintainer's rule of 2026-12-24T10:05Z): orders already placed stay
+      // valid, and the agreement simply has no quota left. Below what is
+      // invoiced plus requested, or below what is received, is refused, which
+      // is `contract_change_effect`'s (`./contract_change.hook.ts`), not
+      // this. Judged when the change order is made, the only write that
+      // carries a new value (its terms never change afterwards). A new value
+      // of 0 is no ceiling (hotcrm#3089), so it never warns.
+      //
+      // `conditional` because the check reads through the contract, and a
+      // read through an empty reference cannot be evaluated.
+      name: 'contract_change_below_ordered',
+      type: 'conditional',
+      severity: 'warning',
+      events: ['insert'],
+      message: 'The new value is below what is already ordered under this framework agreement.',
+      when: P`has(record.crm_contract) && record.crm_contract != null`,
+      then: {
+        name: 'contract_change_below_ordered_check',
+        type: 'cross_field',
+        fields: ['new_value', 'crm_contract'],
+        severity: 'warning',
+        message:
+          'The new value is below the Ordered Amount of this framework agreement. The change order is saved: the orders already placed stand, and Remaining Quota goes below zero once the change applies.',
+        condition: P`has(record.new_value) && record.new_value != null && double(record.new_value) > 0.0
+          && has(record.crm_contract.contract_form) && record.crm_contract.contract_form == "framework"
+          && has(record.crm_contract.order_amount) && record.crm_contract.order_amount != null
+          && double(record.new_value) < double(record.crm_contract.order_amount)`,
       },
     },
   ],

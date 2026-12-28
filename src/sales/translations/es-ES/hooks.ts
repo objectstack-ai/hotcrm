@@ -131,7 +131,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           approval: { message: 'Un contrato pasa a Pendiente de firma solo cuando su aprobación se aprueba. Envíelo a aprobación.' },
           activate: { message: 'Un contrato se activa subiendo su copia firmada, una vez aprobado y en Pendiente de firma.' },
           reason_field: { message: 'Solo un administrador fija el estado a mano, con Fijar estado y un motivo.' },
-          locked: { message: 'Un representante de ventas edita un contrato mientras es un Borrador. Una vez enviado, su aprobación lo decide; una vez activado, lo cambia un gerente de ventas, y usted puede rescindirlo.' },
+          locked: { message: 'Un representante de ventas edita un contrato mientras es un Borrador. Una vez enviado, su aprobación lo decide; una vez activado, se cambia con Cambiar, que crea una orden de cambio para aprobar, y usted puede rescindirlo.' },
         },
       },
       VALIDATION_FAILED: { message: 'Indique el motivo para fijar el estado a mano.' },
@@ -143,21 +143,24 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
     refusals: {
       FORBIDDEN: {
         message: 'Un contrato de pedido se redacta desde su pedido con Redactar contrato. Elija Acuerdo Marco u Otro.',
+        reasons: {
+          change_order: { message: 'Los datos de cambio de un contrato solo los escribe una orden de cambio aplicada. Elija Cambiar para crear una: el contrato cambia cuando se aprueba y se sube en ella el acuerdo complementario.' },
+        },
       },
       RECORD_LOCKED: {
         message: 'El valor de un contrato de pedido es el importe de su pedido: cambie el pedido, y un contrato en borrador lo sigue.',
         reasons: {
           form: { message: 'La forma de un contrato se elige mientras es un borrador, y un contrato de pedido sigue siéndolo.' },
-          contract_value: { message: 'El Valor del Contrato de un contrato activado solo cambia con Cambiar, con un motivo y la enmienda firmada.' },
-          end_date: { message: 'La Fecha de Fin de un contrato activado solo cambia con Cambiar, con un motivo y la enmienda firmada.' },
-          payment_terms: { message: 'Las Condiciones de Pago de un contrato activado solo cambian con Cambiar, con un motivo y la enmienda firmada.' },
+          contract_value: { message: 'El Valor del Contrato de un contrato activado solo cambia con una orden de cambio: elija Cambiar, y el cambio se aplica cuando se aprueba y se sube en ella el acuerdo complementario.' },
+          end_date: { message: 'La Fecha de Fin de un contrato activado solo cambia con una orden de cambio: elija Cambiar, y el cambio se aplica cuando se aprueba y se sube en ella el acuerdo complementario.' },
+          payment_terms: { message: 'Las Condiciones de Pago de un contrato activado solo cambian con una orden de cambio: elija Cambiar, y el cambio se aplica cuando se aprueba y se sube en ella el acuerdo complementario.' },
         },
       },
       VALIDATION_FAILED: {
-        message: 'Un cambio necesita un motivo y la enmienda recién firmada.',
+        message: 'Una orden de cambio se aplica con su motivo y el acuerdo complementario recién subido.',
         reasons: {
-          not_activated: { message: 'Cambiar solo se aplica a un contrato activado, y este contrato no está activado.' },
-          order_value: { message: 'En un cambio no se escribe el valor de un contrato de pedido: elija Actualizar desde el Pedido para tomar el importe del pedido.' },
+          not_activated: { message: 'Una orden de cambio solo se aplica a un contrato activado, y este contrato no está activado.' },
+          order_value: { message: 'En un cambio no se escribe el valor de un contrato de pedido: elija Tomar importe del pedido para tomar el importe del pedido.' },
         },
       },
     },

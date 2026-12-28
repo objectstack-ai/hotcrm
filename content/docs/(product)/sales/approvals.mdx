@@ -45,11 +45,11 @@ Each approver receives:
 - An **in-app task** in their *Approval Inbox*.
 - A one-click **Approve** / **Reject** with a comment box.
 
-Approvers can also delegate during PTO (configured in their profile).
+An approver who will be away can hand a waiting request to a colleague: **Reassign** in the **⋯** menu, then pick the person and click **Confirm**.
 
 ## First-response behavior
 
-The process uses **first-response** behavior — the first approver to respond at each step (in case of delegates or multiple eligible approvers) decides the outcome. No "wait for all" voting.
+The process uses **first-response** behavior — the first approver to respond at each step (when several people hold the position) decides the outcome. No "wait for all" voting.
 
 ## Nobody approves their own request
 
@@ -179,4 +179,4 @@ The three names this page used to list — *Pending My Approval*, *Submitted by 
 - The thresholds ($100K / $500K), the tiers (manager → director), and `lockRecord` are all defined in the **Opportunity Approval flow** — edit the approval nodes and the decision gate to change them.
 - Add **more approvals** by dropping `approval` nodes into any flow (contract approval, expense approval, etc.) — see [Administration › Automation](/docs/administration/automation).
 - The flow lives alongside other automation in the codebase (`src/sales/flows/opportunity-approval.flow.ts`).
-- Delegated approvers are set in user profile preferences. See [Administration › Profiles](/docs/administration/profiles).
+- An out-of-office delegation does not move these approvals: they go to whoever holds the position. (Only the platform administrator has **Setup → Routing & Approvals → Delegations (OOO)** in the menu, and a person can create a delegation only for themselves.) To cover an absence, give a second person the position in **Setup → Access & Sharing → Position Holders**.

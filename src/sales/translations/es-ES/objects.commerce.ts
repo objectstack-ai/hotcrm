@@ -100,10 +100,10 @@ export const commerce: Record<string, ObjectTranslationData> = {
       order_amount: { label: 'Importe del Pedido', help: 'El total de los pedidos confirmados y completados de este contrato, impuestos incluidos. Los pedidos en borrador y cancelados no cuentan.' },
       linked_order_amount: { label: 'Importe de Pedidos Vinculados', help: 'El total de los pedidos no cancelados de este contrato, impuestos incluidos. Un contrato de pedido lo sigue mientras es un borrador.' },
       order_amount_shown: { label: 'Importe del Pedido', help: 'En un contrato de pedido, el importe de su pedido. En un acuerdo marco, el total de sus pedidos confirmados y completados; los pedidos en borrador y cancelados no cuentan. Impuestos incluidos.' },
-      order_amount_differs: { label: 'Difiere del Importe del Pedido', help: 'El valor del contrato ya no es igual al importe del pedido. Cambiar, con Actualizar desde el Pedido, toma el importe del pedido.' },
+      order_amount_differs: { label: 'Difiere del Importe del Pedido', help: 'El valor del contrato ya no es igual al importe del pedido. Cambiar, con Tomar importe del pedido, crea una orden de cambio que toma el importe del pedido cuando se aprueba y se aplica.' },
       remaining_quota: { label: 'Cupo Restante', help: 'El valor del contrato menos el Importe del Pedido (pedidos confirmados y completados). Es negativo cuando los pedidos superan el valor del contrato. Vacío cuando el valor del contrato es 0, que significa sin tope (ilimitado).' },
-      change_reason: { label: 'Motivo del Cambio', help: 'Por qué se cambió el contrato la última vez. Lo escribe Cambiar.' },
-      change_amendment: { label: 'Enmienda Firmada', help: 'La enmienda que el cliente firmó para el último cambio. La escribe Cambiar.' },
+      change_reason: { label: 'Motivo del Cambio', help: 'Por qué se cambió el contrato la última vez. Se escribe al aplicarse una orden de cambio.' },
+      change_amendment: { label: 'Enmienda Firmada', help: 'El acuerdo complementario firmado para el último cambio. Se escribe al aplicarse una orden de cambio.' },
       change_new_value: { label: 'Nuevo Valor del Contrato', help: 'Déjelo vacío para conservar el valor del contrato.' },
       change_new_end_date: { label: 'Nueva Fecha de Fin', help: 'Déjela vacía para conservar la fecha de fin.' },
       change_new_payment_terms: { label: 'Nuevas Condiciones de Pago', help: 'Déjelas vacías para conservar las condiciones de pago.' },
@@ -116,8 +116,8 @@ export const commerce: Record<string, ObjectTranslationData> = {
     _actions: {
       print_contract: { label: 'Imprimir Contrato', successMessage: 'PDF del contrato descargado.' },
       // Change (#2804): one action per kind of contract.
-      change_contract: { label: 'Cambiar', description: 'Cambia el valor, la fecha de fin o las condiciones de pago de este contrato activado. Deje un campo vacío para conservarlo.', successMessage: 'Contrato {{ record.name }} cambiado.' },
-      change_order_contract: { label: 'Cambiar', description: 'Cambia la fecha de fin o las condiciones de pago de este contrato de pedido activado, o toma el importe actual del pedido. Deje un campo vacío para conservarlo.', successMessage: 'Contrato {{ record.name }} cambiado.' },
+      change_contract: { label: 'Cambiar', description: 'Crea una orden de cambio del valor, la fecha de fin o las condiciones de pago y la envía a aprobación. El contrato conserva sus valores hasta que la orden de cambio se aprueba y se sube en ella el acuerdo complementario. Deje un campo vacío para conservarlo.', submitText: 'Enviar a aprobación', successMessage: 'Orden de cambio enviada a aprobación. El contrato {{ record.name }} conserva sus valores hasta que se aprueba y se sube el acuerdo complementario.' },
+      change_order_contract: { label: 'Cambiar', description: 'Crea una orden de cambio de la fecha de fin o las condiciones de pago de este contrato de pedido, o para tomar el importe actual del pedido, y la envía a aprobación. El contrato conserva sus valores hasta que la orden de cambio se aprueba y se sube en ella el acuerdo complementario. Deje un campo vacío para conservarlo.', submitText: 'Enviar a aprobación', successMessage: 'Orden de cambio enviada a aprobación. El contrato {{ record.name }} conserva sus valores hasta que se aprueba y se sube el acuerdo complementario.' },
       // The status buttons and Set Status (hotcrm#3086).
       submit_contract_approval: { label: 'Enviar a aprobación', successMessage: 'Contrato {{ record.name }} enviado a aprobación.' },
       contract_back_to_draft: { label: 'Volver a borrador', confirmText: '¿Devolver este contrato a Borrador? Sus condiciones se podrán cambiar de nuevo y deberá aprobarse otra vez antes de firmarlo.', successMessage: 'El contrato {{ record.name }} ha vuelto a Borrador.' },
@@ -156,6 +156,8 @@ export const commerce: Record<string, ObjectTranslationData> = {
       new_value: { label: "Nuevo valor", help: "Déjalo vacío para mantener el valor del contrato. Un contrato de pedido toma el importe de su pedido." },
       from_order: { label: "Tomar importe del pedido", help: "Solo un contrato de pedido: toma el importe actual del pedido como valor del contrato." },
       approval_amount: { label: "Valor tras el cambio", help: "El valor del contrato cuando se aplique el cambio: el nuevo valor, o el anterior si el cambio no lo toca. La aprobación decide sobre él." },
+      ordered_amount: { label: 'Importe Pedido', help: 'Un acuerdo marco: los pedidos confirmados y completados que tiene ahora, impuestos incluidos.' },
+      remaining_quota_after: { label: 'Cupo Restante tras el Cambio', help: 'Un acuerdo marco: el Valor tras el Cambio menos el Importe Pedido. Es negativo cuando el nuevo valor queda por debajo de lo ya pedido. Vacío cuando el valor tras el cambio es 0, que significa sin tope.' },
       old_end_date: { label: "Fecha de fin anterior" },
       new_end_date: { label: "Nueva fecha de fin", help: "Déjala vacía para mantener la fecha de fin." },
       old_payment_terms: { label: "Condiciones de pago anteriores" },
@@ -175,6 +177,8 @@ export const commerce: Record<string, ObjectTranslationData> = {
     },
     _validations: {
       contract_change_status_progression: { message: "Este cambio de estado no está permitido. Una orden de cambio pasa de En aprobación → Aprobado → Aplicado, o se rechaza o retira en aprobación, o se anula una vez aprobada; Aplicado, Rechazado, Retirado y Anulado son finales, y se crea una nueva orden de cambio." },
+      contract_change_below_ordered: { message: 'El nuevo valor está por debajo de lo ya pedido en este acuerdo marco.' },
+      contract_change_below_ordered_check: { message: 'El nuevo valor está por debajo del Importe Pedido de este acuerdo marco. La orden de cambio se ha guardado: los pedidos ya hechos se mantienen, y el Cupo Restante queda por debajo de cero cuando se aplique el cambio.' },
     },
   },
   // The order and its lines (REQ-0010, hotcrm#2555).

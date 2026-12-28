@@ -98,10 +98,10 @@ export const commerce: Record<string, ObjectTranslationData> = {
       order_amount: { label: '订单金额', help: '挂在这份合同下、已确认和已完成订单的含税总额。草稿和已取消的订单不计入。' },
       linked_order_amount: { label: '关联订单金额', help: '挂在这份合同下、未取消订单的含税总额。订单合同在草稿状态时跟随它。' },
       order_amount_shown: { label: '订单金额', help: '订单合同上是它的订单金额；框架协议上是已确认和已完成订单的合计，草稿和已取消的订单不计入。含税。' },
-      order_amount_differs: { label: '与订单金额不一致', help: '合同金额已不等于订单金额。用“变更”并选择“按订单更新”，可取订单的当前金额。' },
+      order_amount_differs: { label: '与订单金额不一致', help: '合同金额已不等于订单金额。用“变更”并选择“取订单金额”，会生成一张变更单，审批通过并生效后取订单的当前金额。' },
       remaining_quota: { label: '剩余额度', help: '合同金额减去订单金额（已确认和已完成的订单）。订单总额超过合同金额时为负数。合同金额为 0 时为空，表示不限。' },
-      change_reason: { label: '变更原因', help: '合同最近一次变更的原因。由“变更”写入。' },
-      change_amendment: { label: '签署的变更协议', help: '客户为最近一次变更签署的补充协议。由“变更”写入。' },
+      change_reason: { label: '变更原因', help: '合同最近一次变更的原因。变更单生效时写入。' },
+      change_amendment: { label: '签署的变更协议', help: '最近一次变更签署的补充协议。变更单生效时写入。' },
       change_new_value: { label: '新合同金额', help: '留空则保持合同金额不变。' },
       change_new_end_date: { label: '新结束日期', help: '留空则保持结束日期不变。' },
       change_new_payment_terms: { label: '新付款条款', help: '留空则保持付款条款不变。' },
@@ -114,8 +114,8 @@ export const commerce: Record<string, ObjectTranslationData> = {
     _actions: {
       print_contract: { label: '打印合同', successMessage: '合同 PDF 已下载。' },
       // Change (#2804): one action per kind of contract.
-      change_contract: { label: '变更', description: '变更这份已激活合同的金额、结束日期或付款条款。留空的项保持不变。', successMessage: '合同 {{ record.name }} 已变更。' },
-      change_order_contract: { label: '变更', description: '变更这份已激活订单合同的结束日期或付款条款，或取订单的当前金额。留空的项保持不变。', successMessage: '合同 {{ record.name }} 已变更。' },
+      change_contract: { label: '变更', description: '为合同金额、结束日期或付款条款生成一张变更单并提交审批。变更单审批通过、上传补充协议之前，合同保持原值。留空的项保持不变。', submitText: '提交审批', successMessage: '变更单已提交审批。审批通过并上传补充协议之前，合同 {{ record.name }} 保持原值。' },
+      change_order_contract: { label: '变更', description: '为这份订单合同的结束日期、付款条款或取订单的当前金额生成一张变更单并提交审批。变更单审批通过、上传补充协议之前，合同保持原值。留空的项保持不变。', submitText: '提交审批', successMessage: '变更单已提交审批。审批通过并上传补充协议之前，合同 {{ record.name }} 保持原值。' },
       // The status buttons and Set Status (hotcrm#3086).
       submit_contract_approval: { label: '提交审批', successMessage: '合同 {{ record.name }} 已提交审批。' },
       contract_back_to_draft: { label: '退回草稿', confirmText: '把这份合同退回草稿？退回后可以再修改条款，签署前必须重新审批。', successMessage: '合同 {{ record.name }} 已退回草稿。' },
@@ -154,6 +154,8 @@ export const commerce: Record<string, ObjectTranslationData> = {
       new_value: { label: "新金额", help: "留空则保持合同金额不变。订单合同改为取订单金额。" },
       from_order: { label: "取订单金额", help: "仅限订单合同：把订单的当前金额作为合同金额。" },
       approval_amount: { label: "变更后金额", help: "变更生效后的合同金额：填了新金额取新金额，否则为变更前金额。审批按它决定。" },
+      ordered_amount: { label: '已下单金额', help: '框架协议：其下已确认和已完成订单的当前合计，含税。' },
+      remaining_quota_after: { label: '变更后剩余额度', help: '框架协议：变更后金额减去已下单金额。新金额低于已下单金额时为负数。变更后金额为 0 时为空，表示不限。' },
       old_end_date: { label: "变更前结束日期" },
       new_end_date: { label: "新结束日期", help: "留空则保持结束日期不变。" },
       old_payment_terms: { label: "变更前付款条款" },
@@ -173,6 +175,8 @@ export const commerce: Record<string, ObjectTranslationData> = {
     },
     _validations: {
       contract_change_status_progression: { message: "不允许这样更改状态。变更单按 审批中 → 已通过 → 已生效 推进，审批中可被驳回或撤回，已通过的可以作废；已生效、已驳回、已撤回和已作废是最终状态，如需变更请新建一张变更单。" },
+      contract_change_below_ordered: { message: '新金额低于这份框架协议的已下单金额。' },
+      contract_change_below_ordered_check: { message: '新金额低于这份框架协议的已下单金额。变更单已保存：已下的订单不受影响，变更生效后剩余额度会变为负数。' },
     },
   },
   // The order and its lines (REQ-0010, hotcrm#2555).

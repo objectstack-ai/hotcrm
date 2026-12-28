@@ -55,7 +55,7 @@ const PRIMARY: Record<string, AnyRec> = {
   crm_project: { pinned: ['prepare_billing'] },
   crm_billing_milestone: { pinned: ['record_payment'] },
   crm_invoice_request: { pinned: ['submit_invoice_request', 'register_invoice'] },
-  crm_invoice: { pinned: ['request_red_reversal', 'register_red_reversal'] },
+  crm_invoice: { pinned: ['request_red_reversal', 'register_red_reversal'], more: ['void_invoice'] },
 };
 
 /** The objects allowed more than one button at once, and why (see the header). */
