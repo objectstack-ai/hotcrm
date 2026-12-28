@@ -129,6 +129,7 @@ const invoiceRequestBilling: Hook = {
       bank_name: 'bank_name',
       bank_account: 'bank_account',
       recipient_name: 'recipient_name',
+      recipient_mobile: 'recipient_mobile',
       mailing_address: 'mailing_address',
       receiving_email: 'receiving_email',
     };

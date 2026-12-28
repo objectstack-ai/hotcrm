@@ -40,16 +40,27 @@ export const BillingInfo = ObjectSchema.create({
   nameField: 'invoice_title',
   highlightFields: ['tax_id', 'default_invoice_type', 'default_invoice_medium', 'is_default'],
 
+  // Named as on the invoice face and the invoice request (hotcrm#3145): the
+  // buyer as printed, then where the invoice is sent.
   fieldGroups: [
-    { key: 'title',     label: 'Invoice Title', icon: 'id-card' },
-    { key: 'delivery',  label: 'Delivery',      icon: 'send' },
-    { key: 'status',    label: 'Status',        icon: 'badge-check' },
+    { key: 'buyer',     label: 'Buyer',     icon: 'id-card' },
+    { key: 'recipient', label: 'Recipient', icon: 'send' },
+    { key: 'status',    label: 'Status',    icon: 'badge-check' },
   ],
 
   fields: {
+    // The platform's owner, kept and shown on no page (hotcrm#3145), as on
+    // the invoice request (`invoice_request.object.ts`).
+    owner_id: Field.lookup('sys_user', {
+      label: 'Owner',
+      system: true,
+      readonly: false,
+      hidden: true,
+    }),
+
     invoice_title: Field.text({
-      label: 'Invoice Title',
-      group: 'title',
+      label: 'Buyer Name',
+      group: 'buyer',
       required: true,
       maxLength: 200,
       description: 'The buyer\'s name exactly as it is printed on the invoice.',
@@ -57,7 +68,7 @@ export const BillingInfo = ObjectSchema.create({
 
     crm_account: Field.masterDetail('crm_account', {
       label: 'Account',
-      group: 'title',
+      group: 'buyer',
       required: true,
       storage: { notNull: true },
       deleteBehavior: 'cascade',
@@ -65,63 +76,69 @@ export const BillingInfo = ObjectSchema.create({
     }),
 
     tax_id: Field.text({
-      label: 'Taxpayer ID',
-      group: 'title',
+      label: 'Buyer Taxpayer ID',
+      group: 'buyer',
       maxLength: 32,
       description: 'The buyer\'s unified social credit code or taxpayer identification number.',
     }),
 
     billing_address: Field.text({
-      label: 'Billing Address',
-      group: 'title',
+      label: 'Buyer Address',
+      group: 'buyer',
       maxLength: 255,
     }),
 
     billing_phone: Field.phone({
-      label: 'Billing Phone',
-      group: 'title',
+      label: 'Buyer Phone',
+      group: 'buyer',
     }),
 
     bank_name: Field.text({
-      label: 'Bank',
-      group: 'title',
+      label: 'Buyer Bank',
+      group: 'buyer',
       maxLength: 120,
     }),
 
     bank_account: Field.text({
-      label: 'Bank Account',
-      group: 'title',
+      label: 'Buyer Bank Account',
+      group: 'buyer',
       maxLength: 64,
     }),
 
     default_invoice_type: Field.select({
       label: 'Default Invoice Type',
-      group: 'title',
+      group: 'buyer',
       options: INVOICE_TYPE_OPTIONS,
     }),
 
     default_invoice_medium: Field.select({
       label: 'Default Invoice Medium',
-      group: 'title',
+      group: 'buyer',
       options: INVOICE_MEDIUM_OPTIONS,
     }),
 
     recipient_name: Field.text({
       label: 'Recipient',
-      group: 'delivery',
+      group: 'recipient',
       maxLength: 120,
+    }),
+
+    // Copied onto the invoice request with the other details (hotcrm#3145).
+    recipient_mobile: Field.phone({
+      label: 'Recipient Mobile',
+      group: 'recipient',
+    }),
+
+    receiving_email: Field.email({
+      label: 'Recipient Email',
+      group: 'recipient',
+      description: 'Where an e-invoice is sent.',
     }),
 
     mailing_address: Field.textarea({
       label: 'Mailing Address',
-      group: 'delivery',
+      group: 'recipient',
       description: 'Where a paper invoice is posted.',
-    }),
-
-    receiving_email: Field.email({
-      label: 'Receiving Email',
-      group: 'delivery',
-      description: 'Where an e-invoice is sent.',
     }),
 
     is_default: Field.boolean({
@@ -137,7 +154,6 @@ export const BillingInfo = ObjectSchema.create({
       defaultValue: false,
       description: 'Kept for the record, and not offered when an invoice is requested.',
     }),
-
   },
 
   indexes: [

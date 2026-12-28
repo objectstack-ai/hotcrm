@@ -97,10 +97,10 @@ export const BILLING_REMINDER_OPTIONS = [
  * of the request, its label the field's.
  */
 export const BILLING_DETAIL_OPTIONS = [
-  { label: 'Invoice Title', value: 'invoice_title' },
-  { label: 'Taxpayer ID', value: 'tax_id' },
-  { label: 'Billing Address', value: 'billing_address' },
-  { label: 'Billing Phone', value: 'billing_phone' },
-  { label: 'Bank', value: 'bank_name' },
-  { label: 'Bank Account', value: 'bank_account' },
+  { label: 'Buyer Name', value: 'invoice_title' },
+  { label: 'Buyer Taxpayer ID', value: 'tax_id' },
+  { label: 'Buyer Address', value: 'billing_address' },
+  { label: 'Buyer Phone', value: 'billing_phone' },
+  { label: 'Buyer Bank', value: 'bank_name' },
+  { label: 'Buyer Bank Account', value: 'bank_account' },
 ];
