@@ -125,15 +125,21 @@ agreement.
 
 **Print Contract**, on the contract and in the contract list's row menu, prints
 the contract as a document — the parties, the term, the value and billing,
-**Auto Renewal** and a signature block for each side — and your browser downloads
+and a signature block for each side — and your browser downloads
 the PDF; nothing is filed on the contract. Anyone who can open the contract can
 print it. Printing changes nothing else on the contract,
 so print it as often as you need.
 
 The document carries only what the customer signs. What was planned, invoiced
-and received under the contract, its **Status**, its **Description** and its
-**Renewal Notice (Days)**, which is your own reminder, are not printed. If you agreed a notice period with
-the customer, write it in **Special Terms**, which is printed.
+and received under the contract, its **Status**, its **Description**, and
+**Auto Renewal** and **Renewal Notice (Days)**, which are your own renewal settings, are not printed. If you agreed
+renewal terms or a notice period with the customer, write them in **Special Terms**, which is printed.
+
+A **Contract Value** of 0 is not printed as an amount on two forms. An
+**Other** contract without a value, such as an NDA, prints no value and billing
+at all; if you did agree a payment term on one, write it in **Special Terms**. A
+**Framework Agreement** without a ceiling prints its **Billing Frequency**,
+**Payment Terms** and **Billing Address** under **Billing**, without a value.
 
 When the customer sends the contract back signed, upload it to the contract's
 **Signed Copy**. If **Signed Date** is empty, it is filled with today's date on
