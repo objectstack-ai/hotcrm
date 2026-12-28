@@ -149,6 +149,31 @@ export const ChangeOrderContractAction: Action = {
 };
 
 /**
+ * Void on a change order (hotcrm#3187): Approved → Voided, for one whose
+ * supplementary agreement was never uploaded. The patch is written AS THE
+ * CALLER, so `contract_change_progress`
+ * (`../objects/contract_change.hook.ts`) judges it: its submitter or a sales
+ * manager. `visible` draws it for the same people. An administrator who is
+ * neither is refused by the rule, so is not offered it. Uploading the
+ * agreement makes the change order Applied, so an Approved one is always
+ * unsigned.
+ */
+export const VoidContractChangeAction: Action = {
+  name: 'void_contract_change',
+  label: 'Void',
+  objectName: 'crm_contract_change',
+  icon: 'ban',
+  operation: 'update',
+  patch: { status: 'voided' },
+  locations: ['record'],
+  visible: P`has(record.status) && record.status == "approved" && current_user.can("crm_contract_change", "edit")
+    && ((has(record.submitted_by) && record.submitted_by == current_user.id) || "crm_sales_manager" in current_user.positions)`,
+  confirmText: 'Void this change order? Its change is not made, and the contract stays as it is. Voided is final: a new change order can then be made.',
+  successMessage: 'Change order {{ record.change_number }} voided. The contract stays as it is.',
+  refreshAfter: true,
+};
+
+/**
  * The contract's status buttons (hotcrm#3086). Nobody types the status
  * (`crm_contract.status` is `uiReadonly`): these move it, the approval
  * (`../flows/contract-approval.flow.ts`) decides it, and uploading the signed

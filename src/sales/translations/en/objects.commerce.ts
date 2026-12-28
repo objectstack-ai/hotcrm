@@ -154,6 +154,9 @@ export const commerce: Record<string, ObjectTranslationData> = {
       applied_at: { label: "Applied At" },
       version: { label: "Version", help: "The contract version this change produced once it was applied." },
     },
+    _actions: {
+      void_contract_change: { label: 'Void', confirmText: 'Void this change order? Its change is not made, and the contract stays as it is. Voided is final: a new change order can then be made.', successMessage: 'Change order {{ record.change_number }} voided. The contract stays as it is.' },
+    },
     _sections: {
       change: { label: "Change" },
       compare: { label: "Before and After" },

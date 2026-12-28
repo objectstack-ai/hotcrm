@@ -168,6 +168,9 @@ export const commerce: Record<string, ObjectTranslationData> = {
       applied_at: { label: "生效时间" },
       version: { label: "版本", help: "这张变更单生效后合同所处的版本。" },
     },
+    _actions: {
+      void_contract_change: { label: '作废', confirmText: '作废这张变更单？变更不会执行，合同保持原样。已作废是最终状态：之后可以新建一张变更单。', successMessage: '变更单 {{ record.change_number }} 已作废，合同保持原样。' },
+    },
     _sections: {
       change: { label: "变更" },
       compare: { label: "变更前后" },

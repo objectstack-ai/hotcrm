@@ -89,6 +89,10 @@ export const ContractChange = ObjectSchema.create({
   // Approval Center shows beside each change order (objectstack#36698,
   // hotcrm#3044): the amount the approval routes on.
   highlightFields: ['crm_contract', 'status', 'approval_amount', 'submitted_by'],
+  // Void sits in the header's ⋯, as Void on an invoice and Terminate on a
+  // contract do (hotcrm#3187): the next step of an approved change order is
+  // uploading its agreement.
+  actionLayout: { record: { pinned: [], more: ['void_contract_change'] } },
 
   fieldGroups: [
     { key: 'change',  label: 'Change',           icon: 'file-diff' },
