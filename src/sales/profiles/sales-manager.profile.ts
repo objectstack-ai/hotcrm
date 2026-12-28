@@ -1,11 +1,11 @@
 // Copyright (c) 2025 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { INVOICE_REQUEST_LINE_REQUESTER, INVOICE_REQUEST_REQUESTER, INVOICE_REVERSAL_REQUESTER } from './_invoice-request-grants';
-import { BILLING_INFO_VERIFIED_LOCKED } from './_billing-info-grants';
 import { O2C_FIGURE_FIELDS } from './_o2c-figures';
 import { PSA_READ_ALL_OBJECTS } from './_psa-grants';
 import { privateOpportunityPolicy } from './_private-opportunity';
 import { EXPENSE_OWN_READ_ALL, EXPENSE_REPORT_OWN_READ_ALL, EXPENSE_REQUEST_LINE_EDIT, EXPENSE_STANDARD_READ } from './_expense-grants';
+import { CONTRACT_CHANGE_REQUESTER } from './_contract-change-grants';
 
 /**
  * Sales Manager Profile
@@ -57,11 +57,15 @@ export const SalesManagerProfile = {
     // manager edits it because they can edit its account, not because of a
     // hierarchy depth. `own_and_reports` was the app's only authored hierarchy
     // scope; `requires: ['hierarchy-security']` stays declared (#1378 ruling).
-    // `allowDelete: false` must keep holding; `modifyAllRecords: false` keeps
-    // this off the super-user bypass. `test/contract-write-depth.test.ts`.
+    // `modifyAllRecords: false` keeps this off the super-user bypass.
+    // `test/contract-write-depth.test.ts`. `allowDelete` (hotcrm#3087): a
+    // manager deletes a Draft that was never submitted for approval, and
+    // nothing else — `contract_delete_guard` (`../objects/contract.hook.ts`)
+    // refuses every other contract, so the grant is not a general delete.
     // `allowTransfer` (#2697): the manager reassigns a contract (Change Owner)
     // on the same reach as the edit.
-    crm_contract:    { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: false, viewAllRecords: true,  modifyAllRecords: false, allowTransfer: true },
+    crm_contract:    { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  viewAllRecords: true,  modifyAllRecords: false, allowTransfer: true },
+    crm_contract_change: { ...CONTRACT_CHANGE_REQUESTER, viewAllRecords: true },
     crm_product:     { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: false, viewAllRecords: true,  modifyAllRecords: false },
     // Price books (#2313): the same shape as the catalogue above. A manager
     // creates a book (a partner tier, a promotion) and edits the books they own;
@@ -126,7 +130,7 @@ export const SalesManagerProfile = {
     // The invoice's lines per tax rate (hotcrm#3057) follow the invoice.
     crm_invoice_line:      { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
     crm_payment:           { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
-    // The account's billing info (hotcrm#3052, `_billing-info-grants.ts`).
+    // The account's billing info (hotcrm#3052).
     crm_billing_info:      { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  viewAllRecords: false, modifyAllRecords: false },
     // The invoice request and its lines (hotcrm#3054, `_invoice-request-grants.ts`).
     crm_invoice_request:   INVOICE_REQUEST_REQUESTER,
@@ -163,7 +167,6 @@ export const SalesManagerProfile = {
     sys_activity: { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
   },
   fields: {
-    ...BILLING_INFO_VERIFIED_LOCKED,
     // The Order to Cash figures on the contract (#2416) and the account. Until
     // protocol 19 the account's were read through Modify All on
     // `crm_account`; since 19 Modify All casts no field vote, so they are rows

@@ -34,4 +34,9 @@ export const esES: EmailTemplatePack = {
     subject: 'Factura {{invoice}} rectificada en rojo con {{red_invoice}}',
     bodyHtml: '<p>Finanzas registró la factura rectificativa {{red_invoice}} de tu solicitud de rectificación en rojo {{number}}. La factura {{invoice}} está Rectificada en rojo y ya no cuenta como facturada.</p>',
   },
+  'crm.contract_plan_adjust': {
+    label: 'Ajustar el plan de cobro del contrato',
+    subject: 'Ajuste el plan de cobro de {{contract}}',
+    bodyHtml: '<p>El valor del contrato {{contract}} es ahora {{value | number:2}}. Su plan de cobro no se ha cambiado, porque tiene varios pasos, cobros recibidos, un paso de una facturación o un valor de 0. Ajuste el plan a mano para que coincida con el nuevo valor.</p>',
+  },
 };

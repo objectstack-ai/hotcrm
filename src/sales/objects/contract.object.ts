@@ -35,6 +35,9 @@ export const Contract = ObjectSchema.create({
   // The record header draws one button (#2720 item 3): Print Contract, the copy
   // that goes out for signature. Every other action of the contract is in the
   // header's ⋯ menu.
+  // The status buttons of hotcrm#3086 (Submit for Approval, Back to Draft,
+  // Terminate) are in ⋯ too: Print Contract is pinned on every status, and the
+  // header draws one button.
   actionLayout: { record: { pinned: ['print_contract'] } },
   description: 'Legal contracts and agreements',
 
@@ -59,7 +62,14 @@ export const Contract = ObjectSchema.create({
   // the name alone is the title: the record header, and the lookup picker,
   // which shows the strip's first field under each candidate's name and as
   // the column after it (measured on 18.6.0; the quote does the same).
-  highlightFields: ['contract_number', 'crm_account', 'status', 'start_date', 'end_date'],
+  //
+  // `approval_amount` is the strip's first number, so it is the figure the
+  // Approval Center shows beside each contract approval (the first numeric
+  // entry wins, objectstack#36698; hotcrm#3044 measured what a wrong first
+  // number does): the amount the approval routes on. The source order's
+  // amount and discount follow it (hotcrm#3091), for a framework agreement
+  // drafted from an order, and are empty on every other contract.
+  highlightFields: ['contract_number', 'crm_account', 'status', 'approval_amount', 'source_order_amount', 'source_order_discount', 'start_date', 'end_date', 'version'],
 
   fieldGroups: [
     { key: 'basic',     label: 'Contract Information', icon: 'info' },
@@ -68,9 +78,10 @@ export const Contract = ObjectSchema.create({
     { key: 'value',     label: 'Contract Value',       icon: 'dollar-sign' },
     // What the orders under the contract add up to (hotcrm#2807): the Order
     // Amount, an order contract's Differs sign and a framework contract's
-    // Remaining Quota. A group of its own, not `value`, because the printed
-    // contract prints `value` whole (`contract_print_page`: every member is
-    // something the customer signs) and these are running figures.
+    // Remaining Quota. A group of its own, not `value`: these are running
+    // figures, not what the contract was signed for. No group's place decides
+    // what is printed: the printed contract names its value fields
+    // (`contract_print_page`, hotcrm#3115).
     { key: 'orders',    label: 'Order Totals',         icon: 'shopping-cart' },
     { key: 'status',    label: 'Status',               icon: 'check-circle' },
     { key: 'renewal',   label: 'Renewal',              icon: 'refresh-ccw', collapse: 'collapsed' },
@@ -132,7 +143,7 @@ export const Contract = ObjectSchema.create({
     //     by hand. The default for a contract a person creates.
     //   - `other`: carries no amount (an NDA, say); the value is not required.
     //
-    // A person chooses between Multi-Order (`framework`) and Other while the contract is a
+    // A person chooses between Framework Agreement (`framework`) and Other while the contract is a
     // draft. Order is not offered (the option shows only on a contract that
     // already is one), and `contract_form_and_change` (`./contract.hook.ts`)
     // refuses a person who writes it, or who moves an order contract to
@@ -154,18 +165,18 @@ export const Contract = ObjectSchema.create({
           label: 'Order Contract', value: 'order',
           visibleWhen: P`has(record.contract_form) && record.contract_form == "order"`,
         },
-        // Shown as "Multi-Order Contract" (hotcrm#2916): the value stays
-        // `framework`, so stored rows and API callers are unchanged. Its
-        // description ("one contract can carry several orders; the contract
-        // value is the cap") rides in the field's `description` below, not
+        // Shown as "Framework Agreement" (hotcrm#3085, after hotcrm#2916's
+        // "Multi-Order Contract"): the value stays `framework`, so stored rows
+        // and API callers are unchanged. Its description ("several orders under
+        // one agreement; the value is the ceiling") rides in the field's `description` below, not
         // on the option: on 19.0.0-next.3 the form's picker does not render
         // an option's `description`, and a locale pack cannot translate one
         // (`options` there maps a value to its label only).
-        { label: 'Multi-Order Contract', value: 'framework', default: true },
+        { label: 'Framework Agreement', value: 'framework', default: true },
         { label: 'Other', value: 'other' },
       ],
       readonlyWhen: P`(has(record.contract_form) && record.contract_form == "order") || (has(record.status) && record.status != "draft")`,
-      description: 'Order Contract: drafted from an order, its value is the order amount. Multi-Order Contract: one contract can carry several orders, and its value, typed by hand, is the cap. Other: no amount, such as an NDA.',
+      description: 'Order Contract: drafted from an order, its value is the order amount. Framework Agreement: several orders can go under one agreement, for long-term cooperation, delivery in batches or ordering in phases; its value, typed by hand, is the ceiling, and an order that takes the orders over it is saved with a warning; a value of 0 means no ceiling, and once a total is agreed it is set through Change. Other: no amount, such as an NDA.',
     }),
 
     // The order an order contract was drafted from (hotcrm#2804). Written by
@@ -224,12 +235,16 @@ export const Contract = ObjectSchema.create({
       // value's spelling.
       options: [
         { label: 'Draft', value: 'draft', color: '#999999', kind: 'open', default: true },
-        // Internal Review (hotcrm#2947 ruling 3): the stored value stays
-        // `in_approval`, but no approval is attached to it — no request is
-        // opened and no approver decides — so the label says what it is: the
-        // business's own check before signing. A real contract approval is
-        // hotcrm#2809.
-        { label: 'Internal Review', value: 'in_approval', color: '#FFA500', kind: 'open' },
+        // In Approval (hotcrm#3086): the contract's approval
+        // (`../flows/contract-approval.flow.ts`) is deciding it, and holds it
+        // locked. Until #3086 the same stored value was "Internal Review", a
+        // status a person set by hand with no approval behind it; a contract
+        // still there at the upgrade goes back to Draft
+        // (`scripts/backfill-contract-in-approval.ts`).
+        { label: 'In Approval', value: 'in_approval', color: '#FFA500', kind: 'open' },
+        // Approved, and waiting for the customer's signature (hotcrm#3086).
+        // The terms are locked; uploading the signed copy activates it.
+        { label: 'Pending Signature', value: 'pending_signature', color: '#3B82F6', kind: 'open' },
         { label: 'Activated', value: 'activated', color: '#00AA00', kind: 'won' },
         { label: 'Expired', value: 'expired', color: '#FF0000', kind: 'lost' },
         { label: 'Terminated', value: 'terminated', color: '#666666', kind: 'lost' },
@@ -237,6 +252,75 @@ export const Contract = ObjectSchema.create({
       required: true,
       storage: { notNull: true },
       trackHistory: true,
+      // Nobody types the status (hotcrm#3086): the buttons (Submit for
+      // Approval, Back to Draft, Terminate), the approval's outcome and the
+      // signed copy move it, and an administrator's Set Status, with a
+      // reason, is the one hand entry (`../actions/contract.actions.ts`).
+      // A console lock only: the API still writes it, judged by
+      // `contract_approval_status` (`./contract.hook.ts`). A console create
+      // leaves Status out of its payload, so the server fills it:
+      // `defaultValue` is the spec's ask for a required `uiReadonly` field
+      // (without one a console create fails), as on the order (#2716).
+      defaultValue: 'draft',
+      uiReadonly: true,
+    }),
+
+    // Who sent the contract for approval, stamped on the save that submits
+    // it (`contract_approval_status`). Level 1 reads it: a sales manager's
+    // submission goes to their own manager.
+    submitted_by: Field.lookup('sys_user', {
+      label: 'Submitted By',
+      group: 'status',
+      readonly: true,
+    }),
+
+    // The amount the approval decides on (hotcrm#3086), stamped on the save
+    // that submits the contract: an order contract's order amount, any other
+    // contract's value. The approval routes on it (over
+    // CONTRACT_DIRECTOR_APPROVAL_AMOUNT adds the Sales Director) and the
+    // Approval Center shows it beside each request: it is the first number in
+    // `highlightFields` (hotcrm#3044), and the request's snapshot carries it
+    // because it rides on the submitting write itself.
+    approval_amount: Field.currency({
+      label: 'Approval Amount',
+      group: 'status',
+      readonly: true,
+      description: 'The amount the approval decides on: the order amount for an order contract, the contract value otherwise. Written when the contract is submitted.',
+    }),
+
+    // A framework agreement drafted from an order (hotcrm#3091) is approved
+    // together with that order: the order needs no approval of its own, so
+    // the approver reads its Total Price and its deepest discount here,
+    // stamped on the save that submits the agreement
+    // (`contract_approval_status`). The discount is each line's deal price
+    // (its own and the order's Discount %) against the product's standard
+    // price; empty when a line has none. The order confirms on the
+    // approved agreement while both still hold (`sales_order_approval_status`).
+    source_order_amount: Field.currency({
+      label: 'Source Order Amount',
+      group: 'status',
+      readonly: true,
+      description: 'The Total Price of the order this framework agreement was drafted from, when the agreement was submitted.',
+    }),
+    source_order_discount: Field.percent({
+      label: 'Source Order Discount %',
+      group: 'status',
+      scale: 2,
+      max: 100,
+      readonly: true,
+      description: 'The deepest discount on the source order against the standard price, when the agreement was submitted. Empty when a line has no standard price.',
+    }),
+
+    // Why an administrator set the status by hand (hotcrm#3086): Set Status
+    // asks for it, and every use is in this field's and the status's
+    // history, who and when.
+    status_change_reason: Field.textarea({
+      label: 'Status Change Reason',
+      group: 'status',
+      maxLength: 2000,
+      trackHistory: true,
+      uiReadonly: true,
+      description: 'Why an administrator last set the status by hand. Written by Set Status.',
     }),
     
     // Contract Terms
@@ -246,6 +330,8 @@ export const Contract = ObjectSchema.create({
       required: true,
       storage: { notNull: true },
       min: 1,
+      // Locked once approved (hotcrm#3086), like the other terms below.
+      readonlyWhen: P`has(record.status) && record.status == "pending_signature"`,
     }),
     
     // Dated with the year, never "Yesterday" (#2317): the term's two dates are
@@ -258,11 +344,12 @@ export const Contract = ObjectSchema.create({
     // The term's dates, the value and the payment terms keep their history
     // (hotcrm#2804): the record's History shows each change before and after,
     // who made it and when. On an activated contract the end date, the value
-    // and the payment terms change only through Change
-    // (`../actions/contract.actions.ts`): `readonlyWhen` holds them read-only
-    // on the form and drops a direct write from any caller, and
-    // `contract_form_and_change` refuses a person's direct write by name and
-    // writes the values a Change carries. The start date is not one of the
+    // and the payment terms change only through an applied change order
+    // (Change, `../actions/contract.actions.ts`, makes one; hotcrm#3093):
+    // `readonlyWhen` holds them read-only on the form and drops a direct
+    // write from any caller, and `contract_form_and_change` refuses a
+    // person's direct write by name and writes the values an applied change
+    // order carries. The start date is not one of the
     // three: the ruling names the end date.
     start_date: Field.date({
       label: 'Start Date',
@@ -271,6 +358,7 @@ export const Contract = ObjectSchema.create({
       required: true,
       storage: { notNull: true },
       trackHistory: true,
+      readonlyWhen: P`has(record.status) && record.status == "pending_signature"`,
     }),
     
     end_date: Field.date({
@@ -280,7 +368,7 @@ export const Contract = ObjectSchema.create({
       required: true,
       storage: { notNull: true },
       trackHistory: true,
-      readonlyWhen: P`has(record.status) && record.status == "activated"`,
+      readonlyWhen: P`has(record.status) && (record.status == "activated" || record.status == "pending_signature")`,
     }),
     
     // Financial
@@ -288,7 +376,7 @@ export const Contract = ObjectSchema.create({
     // An order contract's value is its order's amount (hotcrm#2804): never
     // typed, so read-only on the form whatever the status, and written by
     // `contract_form_and_change` from `order_amount` while the contract is a
-    // draft, and by a Change's "Update from Order" once it is activated.
+    // draft, and by a change order's Take Order Amount once it is activated.
     //
     // An Other contract carries no amount, and nobody has to type one: the
     // value defaults to 0, the backfill rule's "no amount". It stays
@@ -303,7 +391,9 @@ export const Contract = ObjectSchema.create({
       defaultValue: 0,
       storage: { notNull: true },
       trackHistory: true,
-      readonlyWhen: P`(has(record.contract_form) && record.contract_form == "order") || (has(record.status) && record.status == "activated")`,
+      readonlyWhen: P`(has(record.contract_form) && record.contract_form == "order") || (has(record.status) && (record.status == "activated" || record.status == "pending_signature"))`,
+      // hotcrm#3089: on a framework agreement 0 is no ceiling, not a ceiling of 0.
+      description: 'On a Framework Agreement, the ceiling for the orders under it; 0 means no ceiling. Once a total is agreed, set it through Change.',
     }),
 
     // What was ordered under this contract (hotcrm#2804, #2807; the
@@ -342,8 +432,8 @@ export const Contract = ObjectSchema.create({
     // from its order, usually a Draft, and its value follows that order while
     // the contract is a draft. The platform rewrites this roll-up whenever an
     // order under the contract changes, and that rewrite is what the draft
-    // follow, Differs from the Order Amount and Change's Update from Order
-    // read (`contract_form_and_change`). Hidden; shown through
+    // follow, Differs from the Order Amount and a change order's Take Order
+    // Amount read (`contract_form_and_change`). Hidden; shown through
     // `order_amount_shown`.
     linked_order_amount: Field.summary({
       label: 'Linked Order Amount',
@@ -381,7 +471,7 @@ export const Contract = ObjectSchema.create({
           && has(record.order_amount) && record.order_amount != null
           ? dyn(double(record.order_amount))
           : dyn(null)`,
-      description: "An order contract: its order's amount. A multi-order contract: the confirmed and completed orders under it. Tax included.",
+      description: "An order contract: its order's amount. A framework agreement: the confirmed and completed orders under it. Tax included.",
     }),
 
     // The sign the ruling asks for (hotcrm#2804): an order contract whose
@@ -410,7 +500,7 @@ export const Contract = ObjectSchema.create({
         && double(record.linked_order_amount)
           != (has(record.contract_value) && record.contract_value != null ? double(record.contract_value) : 0.0)
         ? true : null`,
-      description: "The contract value no longer equals the order's amount. Change, with Update from Order, takes the order's amount.",
+      description: "The contract value no longer equals the order's amount. Change, with Take Order Amount, makes a change order that takes the order's amount once it is approved and applied.",
     }),
 
     // A framework contract's quota left (hotcrm#2807): its value, the
@@ -424,6 +514,15 @@ export const Contract = ObjectSchema.create({
     // A contract whose orders have not been counted yet (NULL roll-up, a
     // contract that predates the field until `migrate summary-nulls`) shows
     // nothing rather than its whole value as left.
+    //
+    // A Contract Value of 0 is no ceiling (hotcrm#3089): nothing is left to
+    // count down from, so Remaining Quota is empty rather than the negative
+    // Order Amount, and the order's quota rule does not warn. Empty, not the
+    // word 「不限」 / Unlimited the card asks for: on 19.0.0 a `currency`
+    // formula holds a number or nothing, a formula's `returnType` offers no
+    // select whose option label a locale pack translates, and a field has no
+    // translatable text for an empty value. The help text in the four packs
+    // says what empty means here.
     remaining_quota: Field.formula({
       label: 'Remaining Quota',
       group: 'orders',
@@ -432,10 +531,10 @@ export const Contract = ObjectSchema.create({
       visibleWhen: P`has(record.contract_form) && record.contract_form == "framework"`,
       expression: F`has(record.contract_form) && record.contract_form == "framework"
         && has(record.order_amount) && record.order_amount != null
-        ? (has(record.contract_value) && record.contract_value != null ? double(record.contract_value) : 0.0)
-          - double(record.order_amount)
+        && has(record.contract_value) && record.contract_value != null && double(record.contract_value) > 0.0
+        ? double(record.contract_value) - double(record.order_amount)
         : null`,
-      description: 'The contract value less the Order Amount. Below zero when the orders have gone over the contract value.',
+      description: 'The contract value less the Order Amount. Below zero when the orders have gone over the contract value. Empty when the contract value is 0, which means no ceiling.',
     }),
     
     // No option default (hotcrm#2947 ruling 2): a drafted contract names no
@@ -452,7 +551,8 @@ export const Contract = ObjectSchema.create({
         { label: 'Quarterly', value: 'quarterly' },
         { label: 'Annually', value: 'annually' },
         { label: 'One-time', value: 'one_time' },
-      ]
+      ],
+      readonlyWhen: P`has(record.status) && record.status == "pending_signature"`,
     }),
     
     payment_terms: Field.select({
@@ -465,10 +565,10 @@ export const Contract = ObjectSchema.create({
       // list's `net_30` option default applies only when the quote itself
       // carried no term, which is the intended fall-through, not a gap.
       picklist: 'payment_terms',
-      // Changed only through Change once activated (hotcrm#2804; see the
-      // dates above).
+      // Changed only through an applied change order once activated
+      // (hotcrm#2804, #3093; see the dates above).
       trackHistory: true,
-      readonlyWhen: P`has(record.status) && record.status == "activated"`,
+      readonlyWhen: P`has(record.status) && (record.status == "activated" || record.status == "pending_signature")`,
     }),
     
     // Renewal
@@ -498,7 +598,8 @@ export const Contract = ObjectSchema.create({
         { label: 'Partnership', value: 'partnership' },
         { label: 'NDA', value: 'nda' },
         { label: 'MSA', value: 'msa' },
-      ]
+      ],
+      readonlyWhen: P`has(record.status) && record.status == "pending_signature"`,
     }),
     
     signed_date: Field.date({
@@ -515,9 +616,9 @@ export const Contract = ObjectSchema.create({
     // The countersigned copy the customer sends back (REQ-0008 phase 3,
     // #2317): Print Contract (`print_contract`) files the document that goes
     // out; this is what comes back, uploaded by a person who may edit the
-    // contract — a sales manager or an administrator. A sales rep cannot edit
-    // a contract (`sales-rep.profile.ts`, hotcrm#2947), so never the rep,
-    // even on the contract drafted from their own order. Writing it fills
+    // contract — the sales rep of its account too, since hotcrm#3087
+    // (`sales-rep.profile.ts`; until then a rep could not edit a contract,
+    // hotcrm#2947). Writing it fills
     // `signed_date` when that is empty (`contract_signed_copy_date`,
     // `contract.hook.ts`).
     //
@@ -532,6 +633,10 @@ export const Contract = ObjectSchema.create({
     // requirement, and neither end state is inside it.
     //
     // The read is guarded (#630): `has(record.status)` first.
+    //
+    // On a Pending Signature contract, the save that uploads it is the one
+    // that activates the contract (hotcrm#3086, `contract_approval_status`):
+    // nobody sets Activated by hand.
     signed_copy: Field.file({
       label: 'Signed Copy',
       group: 'status',
@@ -548,6 +653,7 @@ export const Contract = ObjectSchema.create({
     special_terms: Field.markdown({
       label: 'Special Terms',
       group: 'terms',
+      readonlyWhen: P`has(record.status) && record.status == "pending_signature"`,
     }),
     
     description: Field.markdown({
@@ -583,24 +689,27 @@ export const Contract = ObjectSchema.create({
       maxLength: 100,
     }),
     
-    // ─── Change (hotcrm#2804) ─────────────────────────────────────────────
+    // ─── Change (hotcrm#2804, #3093) ───────────────────────────────────────
     // An activated contract changes its value, end date and payment terms
-    // only through Change (`../actions/contract.actions.ts`), with a reason
-    // and the signed amendment. The status stays Activated, so renewal and
-    // expiry go on as before; no change order is created, the order is not
-    // changed and the payment plan is not re-planned.
+    // only through a change order (`crm_contract_change`, hotcrm#2809):
+    // Change (`../actions/contract.actions.ts`) makes one, and once it is
+    // approved and its supplementary agreement is uploaded, its apply writes
+    // these fields AS THE SYSTEM. The status stays Activated, so renewal and
+    // expiry go on as before; the order is not changed and the payment plan
+    // is not re-planned.
     //
-    // The reason and the amendment are what Change records: the last one
-    // here, every one in the field history with who and when. Neither is
-    // offered on a console editing surface (`uiReadonly`, #2820; until 19 the
-    // internal edit form left them out); a write that carries them IS a
-    // change, and `contract_form_and_change` holds it to the rules.
+    // The reason and the agreement are what the last applied change order
+    // recorded: the last one here, every one in the field history with who
+    // and when, and on the change orders themselves. Neither is offered on a
+    // console editing surface (`uiReadonly`, #2820; until 19 the internal
+    // edit form left them out); a person's write that carries them is
+    // refused by `contract_form_and_change` (hotcrm#3093).
     change_reason: Field.textarea({
       label: 'Change Reason',
       group: 'change',
       maxLength: 2000,
       trackHistory: true,
-      description: 'Why the contract was last changed. Written by Change.',
+      description: 'Why the contract was last changed. Written when a change order is applied.',
       uiReadonly: true,
     }),
 
@@ -608,21 +717,22 @@ export const Contract = ObjectSchema.create({
       label: 'Signed Amendment',
       group: 'change',
       trackHistory: true,
-      description: 'The amendment the customer signed for the last change. Written by Change.',
+      description: 'The supplementary agreement signed for the last change. Written when a change order is applied.',
       uiReadonly: true,
     }),
 
-    // What one Change asks for: the dialog's inputs, which the hook moves
-    // onto the three locked fields and then clears, in the same write.
-    // `readonlyWhen` drops a CALLER's write to a locked field, so a Change
+    // What an applied change order carries: the inputs the hook moves onto
+    // the three locked fields and then clears, in the same write.
+    // `readonlyWhen` drops a CALLER's write to a locked field, so the apply
     // cannot write them itself; a value the hook derives is not a caller's
     // write and is kept (the platform's sanctioned path for a conditionally
-    // locked field). `hidden`: they hold nothing between Changes.
+    // locked field). `hidden`: they hold nothing between changes.
     // `uiReadonly` as well (hotcrm#2947): a console lock only, like the reason
-    // and the amendment above, so no editing surface — the Edit dialog's
+    // and the agreement above, so no editing surface — the Edit dialog's
     // whole-record fallback included — sends them back with an ordinary save.
-    // The Change dialogs still take them as params, and the API still writes
-    // them, judged by `contract_form_and_change`.
+    // Only the change order's apply (`contract_change_effect`, as the system)
+    // writes them; a person's write is refused by `contract_form_and_change`
+    // (hotcrm#3093).
     change_new_value: Field.currency({
       label: 'New Contract Value',
       group: 'change',
@@ -657,6 +767,31 @@ export const Contract = ObjectSchema.create({
       hidden: true,
       description: "Take the order's current amount as the contract value.",
       uiReadonly: true,
+    }),
+
+    // ─── Versions (hotcrm#2809) ───────────────────────────────────────────
+    // Each change order that takes effect (`crm_contract_change`, Applied)
+    // is one version of the contract: the signed contract is version 1, and
+    // the contract's Change Orders tab lists each one, before and after.
+    // Counted from the change orders, never written, so a contract that
+    // predates them reads version 1 with nothing to backfill.
+    applied_change_count: Field.summary({
+      label: 'Applied Changes',
+      group: 'status',
+      readonly: true,
+      hidden: true,
+      summaryOperations: {
+        object: 'crm_contract_change', function: 'count', relationshipField: 'crm_contract',
+        filter: { status: 'applied' },
+      },
+    }),
+
+    version: Field.formula({
+      label: 'Version',
+      group: 'status',
+      returnType: 'number',
+      expression: F`has(record.applied_change_count) && record.applied_change_count != null ? 1 + int(record.applied_change_count) : 1`,
+      description: 'The contract version: 1 as signed, plus one for each change order that took effect.',
     }),
 
     // Billing Address
@@ -694,6 +829,32 @@ export const Contract = ObjectSchema.create({
   // test/object-validation-predicates.test.ts, which fails the build otherwise.
   validations: [
     {
+      // A framework agreement drafted from an order starts at that order's
+      // Total Price (Draft Contract), which is rarely the whole agreement's
+      // agreed total (hotcrm#3091). Submitting it with the two still equal
+      // WARNS and goes through: a reminder, not a block. `conditional`
+      // because the check reads the source order through the reference, and
+      // a read through an empty reference cannot be evaluated.
+      name: 'framework_total_equals_source_order',
+      type: 'conditional',
+      severity: 'warning',
+      message: "The agreement total equals the linked order's amount.",
+      when: P`has(record.crm_sales_order) && record.crm_sales_order != null`,
+      then: {
+        name: 'framework_total_equals_source_order_check',
+        type: 'cross_field',
+        fields: ['contract_value', 'crm_sales_order'],
+        severity: 'warning',
+        message: "The agreement total equals the linked order's amount. Confirm it is the total agreed for the whole framework agreement.",
+        condition: P`has(record.contract_form) && record.contract_form == "framework"
+          && has(record.status) && record.status == "in_approval"
+          && (previous == null || !has(previous.status) || previous.status != "in_approval")
+          && has(record.contract_value) && record.contract_value != null
+          && has(record.crm_sales_order.total_price) && record.crm_sales_order.total_price != null
+          && double(record.contract_value) == double(record.crm_sales_order.total_price)`,
+      },
+    },
+    {
       name: 'end_after_start',
       type: 'script',
       severity: 'error',
@@ -725,6 +886,20 @@ export const Contract = ObjectSchema.create({
       message: 'A contract is activated with its Billing Frequency. Choose one before you set the status to Activated.',
       condition: P`has(record.status) && record.status == "activated" && (!has(record.billing_frequency) || isBlank(record.billing_frequency)) && previous != null && (!has(previous.status) || previous.status != "activated")`,
     },
+    {
+      // hotcrm#3086: the billing frequency is chosen before the contract goes
+      // for approval. Approval locks the terms, the frequency among them, and
+      // the signed copy's upload activates the contract, which
+      // `activated_needs_billing_frequency` above refuses without one: a
+      // contract approved without it could only go back to Draft. A
+      // TRANSITION GATE, in the same `previous` shape: only the save that
+      // submits is refused.
+      name: 'in_approval_needs_billing_frequency',
+      type: 'script',
+      severity: 'error',
+      message: 'Choose the Billing Frequency before you submit the contract for approval.',
+      condition: P`has(record.status) && record.status == "in_approval" && (!has(record.billing_frequency) || isBlank(record.billing_frequency)) && previous != null && (!has(previous.status) || previous.status != "in_approval")`,
+    },
     // NOTE: the `valid_contract_term` warning (months-between term check) was
     // dropped in the 9.8.0 upgrade — its CEL predicate used `monthsBetween()`,
     // which 9.8.0's aligned CEL stdlib (ADR-0032) no longer provides. It was a
@@ -751,16 +926,25 @@ export const Contract = ObjectSchema.create({
       type: 'state_machine',
       severity: 'error',
       message:
-        'This status change is not allowed. A contract moves Draft → Internal Review → Activated → Expired; Internal Review can go back to Draft, and Draft, Internal Review or Activated can be Terminated. Expired and Terminated are final: a renewal is a new contract.',
+        'This status change is not allowed. A contract moves Draft → In Approval → Pending Signature → Activated → Expired; In Approval and Pending Signature can go back to Draft, and any status before Expired can be Terminated. Expired and Terminated are final: a renewal is a new contract.',
       field: 'status',
       // Protocol 19 asks for an entry contract (`state-machine-no-initial-states`). Every state is listed: a
       // record (an import or an integration included) may still be created in any of them, as on 18.6.
       // Narrowing this to the first state is a product decision of its own, not part of the upgrade.
-      initialStates: ['draft', 'in_approval', 'activated', 'expired', 'terminated'],
+      //
+      // `in_approval` is not an initial state (hotcrm#3086): it stands for an
+      // open approval request, which only the save that submits a draft opens,
+      // so a contract created In Approval would wait on nobody. Who may create
+      // a contract in which state is `contract_approval_status`'s to judge.
+      initialStates: ['draft', 'pending_signature', 'activated', 'expired', 'terminated'],
       transitions: {
         draft: ['in_approval', 'terminated'],
-        // Internal Review either lands (`activated`) or sends the paperwork back.
-        in_approval: ['draft', 'activated', 'terminated'],
+        // The approval approves (`pending_signature`) or sends it back: a
+        // rejection or a recall returns it to Draft (hotcrm#3086).
+        in_approval: ['draft', 'pending_signature', 'terminated'],
+        // Uploading the signed copy activates it; Back to Draft reopens the
+        // terms for a new approval.
+        pending_signature: ['draft', 'activated', 'terminated'],
         // `→ expired` is the contract_expiration flow, whose own sweep filter
         // is `status: 'activated'` — nothing else ages out.
         activated: ['expired', 'terminated'],

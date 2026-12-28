@@ -112,10 +112,11 @@ describe('an Activated or Expired contract is not deleted by hand (#2875)', () =
     expect(await stored(contract.id)).toBeUndefined();
   }, 60_000);
 
-  it('the Sales Manager still holds no delete on Contract: the profile answers before the rule', async () => {
+  it('the Sales Manager holds delete on Contract since hotcrm#3087, and the rule still refuses an Activated one', async () => {
     const contract = await contractAt('activated');
     const res = await remove(contract.id, manager.token);
-    expect(res.status, res.text).toBe(403);
+    expect(res.status, res.text).toBe(409);
+    expect(res.text).toContain('RECORD_LOCKED');
     expect((await stored(contract.id))?.status).toBe('activated');
   }, 60_000);
 

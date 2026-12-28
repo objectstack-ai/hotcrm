@@ -617,12 +617,14 @@ describe('quote_accepted_contract_draft', () => {
     expect(contract.created_by).toBe(rep.id);
   });
 
-  it('elevates the draft, not the rep — the rep still cannot write a contract by hand', async () => {
+  it('elevates the draft, not the rep — the rep still cannot write an order contract by hand', async () => {
+    // A rep creates a framework agreement or another contract by hand since
+    // hotcrm#3087; an order contract stays the drafting automation's alone.
     const { acct, contact } = await acceptQuote();
     await expect(verify.hooks.run('crm_contract', 'insert', {
-      crm_account: acct, crm_contact: contact, status: 'draft', contract_type: 'subscription',
+      crm_account: acct, crm_contact: contact, status: 'draft', contract_type: 'subscription', contract_form: 'order',
       name: 'Fixture Contract', contract_term_months: 12, start_date: today(), end_date: daysFromNow(365), contract_value: 1,
-    }, as(rep))).rejects.toMatchObject({ code: 'PERMISSION_DENIED' });
+    }, as(rep))).rejects.toMatchObject({ code: 'FORBIDDEN', status: 403 });
   });
 
   it('uses real calendar months for end_date, not days × 30', async () => {
@@ -662,6 +664,19 @@ describe('quote_on_accepted', () => {
     const { opp, oppUpdates } = await acceptQuote('closed_lost');
     expect((await stored('crm_opportunity', opp.id)).stage).toBe('closed_lost');
     expect(oppUpdates.filter((w) => 'stage' in (w.args[1] as Rec)), 'the hook wrote a stage on a closed deal').toHaveLength(0);
+  });
+
+  it('runs on the acceptance alone: a later edit of the accepted quote leaves a reopened deal open', async () => {
+    const { opp, quote } = await acceptQuote('negotiation');
+    expect((await stored('crm_opportunity', opp.id)).stage).toBe('closed_won');
+    await systemUpdate(verify, 'crm_opportunity', { id: opp.id, stage: 'negotiation' });
+    await verify.hooks.run('crm_quote', 'update', { id: quote, internal_notes: 'countersigned' }, as(rep));
+    await new Promise((r) => setTimeout(r, 300));
+    expect((await stored('crm_opportunity', opp.id)).stage).toBe('negotiation');
+  });
+
+  it('declares when it runs, so that a save of the quote or its lines starts no sandbox for it', () => {
+    expect(hookNamed('quote_on_accepted').condition).toMatchObject({ source: "previous.status != 'accepted' && record.status == 'accepted'" });
   });
 });
 

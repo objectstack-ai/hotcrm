@@ -1065,6 +1065,8 @@ describe('the two defects, reproduced end-to-end', () => {
         variables: { memberSource: 'leads', leadStatus: 'new', contactDepartment: 'executive' },
       });
       expect(done.error ?? null).toBeNull();
+      const confirmed = await b.engine.resume(started.runId, { variables: { confirmChoice: 'enroll' } });
+      expect(confirmed.error ?? null).toBeNull();
       const members = await api.object('crm_campaign_member').find({ where: { crm_campaign: camp.id } });
       expect(members.length, 'the guard suppressed a legitimate enrolment').toBe(1);
     } finally {

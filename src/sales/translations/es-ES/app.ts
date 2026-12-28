@@ -534,6 +534,8 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       refusals: {
         refuse_missing: { message: 'Este pedido ya no existe o no puedes abrirlo. No se redactó ningún contrato.' },
         refuse_cancelled: { message: 'Este pedido está cancelado. No se redactó ningún contrato.' },
+        // An order its approval holds (hotcrm#3090).
+        refuse_in_approval: { message: 'Este pedido está En aprobación, así que queda bloqueado hasta que se decida su aprobación. No se redactó ningún contrato.' },
         refuse_has_contract: { message: 'Este pedido ya tiene su contrato. No se redactó ningún contrato.' },
         refuse_no_contact: { message: 'Un contrato indica su contacto principal: añade primero un contacto al pedido. No se redactó ningún contrato.' },
         // The account-approval gate's own sentences (hotcrm#2981).
@@ -545,19 +547,19 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         // worded as `crm_contract.contract_form`'s own options in this pack.
         choose_form: {
           title: 'Redactar contrato',
-          description: 'Redactar un contrato a partir del pedido {{ orderRecord.order_number }}. Contrato de Pedido: cubre solo este pedido y su valor es el total del pedido. Contrato Multipedido: una vez activado, los pedidos posteriores de la misma cuenta también pueden ir bajo él; su valor parte del total de este pedido y es el tope, que se puede cambiar.',
+          description: 'Redactar un contrato a partir del pedido {{ orderRecord.order_number }}. Contrato de pedido: cubre solo este pedido, y su valor es el total del pedido. Acuerdo marco: una vez activado, los pedidos posteriores de la misma cuenta también pueden ir bajo él, y este pedido se aprueba con él. El total del acuerdo toma por defecto el importe de este pedido; introduzca el total acordado para todo el acuerdo marco.',
           fields: {
-            contractForm: { label: 'Forma del Contrato', options: { order: 'Contrato de Pedido', framework: 'Contrato Multipedido' } },
+            contractForm: { label: 'Forma del Contrato', options: { order: 'Contrato de Pedido', framework: 'Acuerdo Marco' } },
           },
         },
         result: {
           title: 'Contrato creado',
-          description: 'Se creó un borrador de contrato a partir del pedido {{ orderRecord.order_number }} y quedó vinculado al pedido. Ya está guardado: cerrar esta ventana no lo deshace. El plazo, las fechas y el tipo son provisionales: los completa un gerente de ventas o un administrador en el contrato.',
+          description: 'Se creó un borrador de contrato a partir del pedido {{ orderRecord.order_number }} y quedó vinculado al pedido. Ya está guardado: cerrar esta ventana no lo deshace. El plazo, las fechas y el tipo son provisionales: complételos en el contrato y envíelo a aprobación.',
           fields: { contractLink: { label: 'Abrir contrato' } },
         },
         result_framework: {
-          title: 'Contrato multipedido creado',
-          description: 'Se creó un borrador de contrato multipedido a partir del pedido {{ orderRecord.order_number }} y este pedido quedó bajo él. Ya está guardado: cerrar esta ventana no lo deshace. Su valor parte del total de este pedido. Un gerente de ventas o un administrador completa el plazo y las fechas, fija el valor en el tope acordado y lo activa; después, los pedidos posteriores de la misma cuenta pueden vincularse a este contrato.',
+          title: 'Acuerdo marco creado',
+          description: 'Se redactó un acuerdo marco a partir del pedido {{ orderRecord.order_number }}, y este pedido queda bajo él. Está guardado: cerrar esta ventana no lo deshace. El total del acuerdo toma por defecto el importe de este pedido; introduzca el total acordado para todo el acuerdo marco. Complételo y envíelo a aprobación: este pedido se aprueba con él y luego se puede confirmar; una vez activado, los pedidos posteriores de la misma cuenta se pueden vincular a este contrato.',
           fields: { contractLink: { label: 'Abrir contrato' } },
         },
       },
@@ -602,6 +604,33 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       label: 'Aprobación de Conversión del Prospecto',
       approvals: {
         conversion_review: { label: 'Revisión de la Conversión' },
+      },
+    },
+    // Order approval (hotcrm#3090).
+    sales_order_approval: {
+      label: 'Aprobación de pedidos',
+      approvals: {
+        manager_review: { label: 'Revisión del gerente de ventas' },
+        direct_manager_review: { label: 'Revisión del superior directo' },
+        director_review: { label: 'Revisión del director de ventas' },
+      },
+    },
+    // Contract approval (hotcrm#3086).
+    contract_approval: {
+      label: 'Aprobación de contratos',
+      approvals: {
+        manager_review: { label: 'Revisión del gerente de ventas' },
+        direct_manager_review: { label: 'Revisión del superior directo' },
+        director_review: { label: 'Revisión del director de ventas' },
+      },
+    },
+    // Change order approval (hotcrm#2809).
+    contract_change_approval: {
+      label: "Aprobación de órdenes de cambio",
+      approvals: {
+        manager_review: { label: "Revisión del gerente de ventas" },
+        direct_manager_review: { label: "Revisión del superior directo" },
+        director_review: { label: "Revisión del director de ventas" },
       },
     },
     opportunity_approval: {
@@ -933,7 +962,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
     },
     system_admin: {
       label: 'Administrador del Sistema',
-      description: 'El operador de una instalación de una sola organización: control total de todos los registros de negocio, más la administración de usuarios, del modelo de seguridad y de la configuración.',
+      description: 'Control total de todos los registros de negocio y exportación de cinco listas, pero no Configuración, que exige además que la persona sea administradora de la organización.',
     },
   },
   // Doc book titles and group headings (translatable since @objectstack/spec 18.3.0).

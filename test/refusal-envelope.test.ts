@@ -221,7 +221,7 @@ describe('every refusal names a code the platform will echo (#1075)', () => {
     // `contract_delete_guard`'s refusal of a person's delete of an Activated
     // or Expired contract, administrators included; 116 until hotcrm#2917
     // added `sales_order_contract_link`'s refusal of a person linking an
-    // order to a contract other than an Activated multi-order contract of
+    // order to a contract other than an Activated framework agreement of
     // its account; 117 until #2944 added `opportunity_lifecycle`'s refusal of
     // a close-won above the deal's Approved Amount; 118 until its review added
     // the refusal of a bulk raise of an approved deal with no Approved Amount;
@@ -243,11 +243,35 @@ describe('every refusal names a code the platform will echo (#1075)', () => {
     // reversal's seven (`invoice_red_reversal_guard`: a reversed invoice, one
     // in progress, a hand-set In Progress, a hand-set Red Reversed;
     // `invoice_reversal_open`: an invoice the writer cannot read, one already
-    // reversed, one not issued).
+    // reversed, one not issued); 151 until hotcrm#3086 added contract
+    // approval's three (`contract_approval_status`: a hand status move, its
+    // reasons on the one FORBIDDEN call; Set Status without a reason; a locked
+    // term on Pending Signature); 154 until hotcrm#2809 added the change
+    // order's eleven (`contract_change_open`: its VALIDATION_FAILED helper and
+    // who may make one; `contract_change_progress`: a changed term, a status
+    // move off Void, Void by someone else, an agreement before approval (twice),
+    // an upload by someone else, an order whose amount moved;
+    // `contract_change_effect`: below invoiced, below received); 165 until
+    // hotcrm#3090 added order approval's four (`sales_order_approval_status`:
+    // a person's new order not a Draft, a move out of In Approval, a submission
+    // of an order under a contract, a confirm that needs approval); 169 until
+    // hotcrm#3093 closed the old Change door (`contract_form_and_change`: a
+    // person's write of the change inputs, which only an applied change order
+    // writes); 170 until
+    // hotcrm#3146 added `invoice_request_quota`'s three on submit (an order not
+    // confirmed, an order cancelled, a contract not active); 173 until
+    // hotcrm#3141 added the paper void's four (`invoice_void_guard`: a voided
+    // invoice set back, a void too late, a late void not by the Finance
+    // Controller, a late void without its reason and tax confirmation). hotcrm#3091
+    // kept it at 177: it folded `sales_order_approval_status`'s four calls into
+    // two (the insert refusal keeps its own; every other reason rides one
+    // `forbid` helper's call) and added the order-contract lock's two to
+    // `sales_order_workflow` (lines and amount while the order's contract is In
+    // Approval).
     // The number is hand-maintained on purpose: a new refusal has to be a
     // deliberate edit here, so a guard that quietly stopped being swept cannot
     // hide behind a count that follows it.
-    expect(sites).toHaveLength(151);
+    expect(sites).toHaveLength(177);
   });
 
   it('uses only members of the platform ErrorCode enum', () => {

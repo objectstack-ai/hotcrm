@@ -5,12 +5,17 @@ import { defineView } from '@objectstack/spec/ui';
 /**
  * Project Budget views (hotcrm#2547, PSA phase 2c).
  *
- *   • All Budget Versions — every version the reader may see, by project and
- *     version number.
+ *   • All Budget Versions — every version the reader may see, grouped by
+ *     project, latest version first.
  *   • Baselines — the one approved version per project that the Approved
  *     Budget is summed from.
  *   • Open Versions — versions being planned or decided: Draft, In Approval
  *     and Rejected.
+ *
+ * Baselines and Open Versions hold at most one version per project, so they
+ * are one flat list by the budget's name, which starts with its project's
+ * name unless a planner types another; a group heading over every single row
+ * would say it twice.
  *
  * A project's own versions are on its record page, as a related list the
  * master-detail field gives.
@@ -32,7 +37,10 @@ export const ProjectBudgetViews = defineView({
       { field: 'labor_hours', width: 120, align: 'right' },
       { field: 'reason', width: 260 },
     ],
-    sort: [{ field: 'crm_project', order: 'asc' }, { field: 'version', order: 'desc' }],
+    // The heading keeps a project's versions together and is ordered by the
+    // project's name; a sort on `crm_project` orders by its stored id (#3103).
+    grouping: { fields: [{ field: 'crm_project', order: 'asc', collapsed: false }] },
+    sort: [{ field: 'version', order: 'desc' }],
     pagination: { pageSize: 50 },
   },
 
@@ -45,7 +53,7 @@ export const ProjectBudgetViews = defineView({
       data: { provider: 'object', object: 'crm_project_budget' },
       columns: ['name', 'crm_project', 'version', 'total_cost', 'labor_cost', 'labor_hours'],
       filter: [{ field: 'is_baseline', operator: 'equals', value: true }],
-      sort: [{ field: 'crm_project', order: 'asc' }],
+      sort: [{ field: 'name', order: 'asc' }],
     },
     open_budgets: {
       name: 'open_budgets',
@@ -55,7 +63,7 @@ export const ProjectBudgetViews = defineView({
       data: { provider: 'object', object: 'crm_project_budget' },
       columns: ['name', 'crm_project', 'version', 'status', 'total_cost', 'reason'],
       filter: [{ field: 'status', operator: 'in', value: ['draft', 'in_approval', 'rejected'] }],
-      sort: [{ field: 'crm_project', order: 'asc' }],
+      sort: [{ field: 'name', order: 'asc' }],
     },
   },
 });
@@ -63,7 +71,7 @@ export const ProjectBudgetViews = defineView({
 /**
  * Budget Line views (hotcrm#2547). Lines are planned on their version's
  * record page, in the grid the master-detail field gives; this list reads
- * them across versions.
+ * them across versions, one group per version, month by month.
  */
 export const ProjectBudgetLineViews = defineView({
   list: {
@@ -83,7 +91,8 @@ export const ProjectBudgetLineViews = defineView({
       { field: 'unit_cost', width: 120, align: 'right' },
       { field: 'amount', width: 130, align: 'right' },
     ],
-    sort: [{ field: 'crm_project_budget', order: 'asc' }, { field: 'period', order: 'asc' }],
+    grouping: { fields: [{ field: 'crm_project_budget', order: 'asc', collapsed: false }] },
+    sort: [{ field: 'period', order: 'asc' }, { field: 'description', order: 'asc' }],
     pagination: { pageSize: 50 },
   },
 });

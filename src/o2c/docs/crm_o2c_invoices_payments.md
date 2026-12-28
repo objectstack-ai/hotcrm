@@ -26,8 +26,8 @@ that matches nothing yet, names only the account.
 The Accounts Receivable position enters and imports them on every account. It
 reads every account and edits none: reading the account is enough to write its
 invoices and payments. The Finance Controller enters, corrects and voids
-invoices too, and deletes none; a rep's invoice comes through an invoice
-request.
+invoices too. Nobody in finance deletes an invoice: a wrong one is voided or
+red-reversed. A rep's invoice comes through an invoice request.
 
 ## Rules the screens do not show
 
@@ -59,8 +59,10 @@ request.
   sales allowance is corrected by red-reversing the whole invoice: there is no
   partial reversal and no negative invoice. **Request Red Reversal** on an
   **Issued** invoice (sales on its own accounts' invoices, or finance) takes a
-  **Reason**, a **Description** and an **Attachment**, and starts the same
-  three-level approval as an invoice request, without the buyer's
+  **Reason**, a **Description** and an **Attachment** (with the reason
+  **Other**, the Description is required), and starts the same
+  two-level approval as an invoice request (the direct manager, then
+  Accounts Receivable), without the buyer's
   confirmation and without the account-approval check. While it runs the
   invoice is **Red Reversal In Progress**: still invoiced, its number still
   taken, not voided and not requested again; rejected or withdrawn, it is
@@ -82,7 +84,7 @@ request.
   invoice registered, the requester is told the original invoice is **Red
   Reversed**. A request the requester recalls tells nobody.
 - **Type and medium.** A new invoice needs its **Invoice Type** and
-  **Invoice Medium**; **Invoice Kind**, the official name of the two together,
+  **Invoice Medium**; **Invoice Name**, the official name of the two together,
   is filled in on save. An invoice saved before the two existed may stay
   without them, and counts as paper.
 - **Voiding.** A fully digital e-invoice is never voided, only red-reversed:
@@ -91,13 +93,23 @@ request.
   Request a red-letter reversal instead."). A paper invoice is voided only in
   the month it was issued: the save that cancels it needs a **Void Reason**, a
   **Void Date** in the issue month and **All Copies Recovered** ticked; a void
-  date in a later month is refused.
+  date in a later month, before the issue date or after today is refused.
+  **Void** (in the **⋯** menu of an Issued paper invoice, for Accounts
+  Receivable and the Finance Controller, no approval) asks for them in one
+  dialog.
+- **When a void is registered.** In the issue month. The one exception is the
+  month after: the Finance Controller may still register it, with a **Late
+  Registration Reason** and **Voided for Tax in the Issue Month** ticked, the
+  void date still in the issue month; Accounts Receivable is refused then.
+  Later still, nobody voids it: it is red-reversed. A typed edit and an
+  imported row are held to the same rule as the button. A voided invoice
+  stays voided: only an administrator sets it back to **Issued**.
 - **Billing Info.** An account keeps several on its **Billing Info** tab, one
   of them the **Default**: marking one clears the others, and a **Disabled**
   one is never the default (disabling the default clears it). Disabled billing
-  info is not offered when an invoice is requested. Only finance (Accounts
-  Receivable, Finance Controller) ticks **Verified**; sales keeps the billing
-  info of the accounts it edits.
+  info is not offered when an invoice is requested. Sales keeps the billing
+  info of the accounts it edits; nobody ticks it as checked: Accounts
+  Receivable confirms the details on each invoice request by approving it.
 - **Checks on save.** A **Due Date** before the **Issue Date** is refused, and
   the message names both dates. An **Invoice Number** is issued once per
   account: a second **Issued** invoice with the same number on the same
@@ -127,8 +139,8 @@ request.
   **Confirmed** is checked, a first confirm included: an order with nothing
   invoiced or received passes. Edits of an order already confirmed are not
   checked.
-- **A multi-order contract's value never goes below its figures either.**
-  **Change** on an activated multi-order contract, or an edit of a draft one,
+- **A framework agreement's value never goes below its figures either.**
+  **Change** on an activated framework agreement, or an edit of a draft one,
   that would set its **Contract Value** below its **Invoiced** or its
   **Received** is refused, naming the amount. A value equal to the figure is
   accepted, and an edit that leaves the value alone always saves. An order
@@ -148,7 +160,10 @@ request.
 Finance imports with **Invoice Import (CSV)** and **Payment Import (CSV)**.
 An invoice row names its **Invoice Type** and **Invoice Medium** (the English
 names or the Chinese ones); a **Cancelled** paper row also names the **Void
-Reason**, the **Void Date** and `true` under **All Copies Recovered**.
+Reason**, the **Void Date** and `true` under **All Copies Recovered**; the
+Finance Controller's row in the month after the issue month also names the
+**Late Registration Reason** and `true` under **Voided for Tax in the Issue
+Month**.
 The **ERP Reference** column is the key: a row whose reference is already on a
 record updates that record instead of adding one. Every imported row reads
 **Source: Import** and carries **Synced At**, the time of the import. Accounts

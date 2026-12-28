@@ -78,26 +78,89 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
       },
     },
   },
+  // Change orders (hotcrm#2809).
+  contract_change_open: {
+    refusals: {
+      VALIDATION_FAILED: {
+        message: "Una orden de cambio cambia un contrato activado. Este contrato no está activado.",
+        reasons: {
+          open: { message: "Este contrato ya tiene una orden de cambio abierta. Espera a que se decida o se aplique, o retírala o anúlala, antes de crear otra." },
+          nothing: { message: "Una orden de cambio cambia el valor, la fecha de fin o las condiciones de pago. Indica al menos una condición nueva distinta de la del contrato." },
+          order_value: { message: "El valor de un contrato de pedido es el importe de su pedido: elige Tomar importe del pedido en lugar de escribir un valor." },
+          not_order: { message: "Tomar importe del pedido solo vale para un contrato de pedido. Escribe el nuevo valor." },
+        },
+      },
+      FORBIDDEN: { message: "Solo el propietario del contrato, un gerente de ventas o un administrador puede crear una orden de cambio en él." },
+    },
+  },
+  contract_change_progress: {
+    refusals: {
+      RECORD_LOCKED: {
+        message: "Una orden de cambio conserva las condiciones con que se creó. Retírala, recházala o anúlala, y crea una nueva.",
+        reasons: {
+          not_approved: { message: "Sube el acuerdo complementario cuando la orden de cambio esté aprobada, no antes." },
+          order_moved: { message: "El importe del pedido ha cambiado desde que se aprobó esta orden de cambio. Anúlala y crea una nueva con Tomar importe del pedido." },
+        },
+      },
+      FORBIDDEN: {
+        message: "El estado de una orden de cambio lo mueven su aprobación, la subida del acuerdo complementario y Anular.",
+        reasons: {
+          void: { message: "Solo el remitente o un gerente de ventas puede anular una orden de cambio." },
+          upload: { message: "Solo el remitente, el propietario del contrato, un gerente de ventas o un administrador puede subir el acuerdo complementario." },
+        },
+      },
+    },
+  },
+  contract_change_effect: {
+    refusals: {
+      VALIDATION_FAILED: {
+        message: "El valor de un acuerdo marco no puede quedar por debajo de lo ya facturado en él ({{invoiced}}) más lo que retienen sus solicitudes de factura en curso ({{requested}}). Anule o corrija primero las facturas o las solicitudes, o elija un valor de al menos la suma de ambos.",
+        reasons: {
+          below_received: { message: "El valor de un acuerdo marco no puede quedar por debajo de lo ya cobrado en él ({{received}}). Resuelva primero el cobro en exceso o elija un valor de al menos esa cantidad." },
+        },
+      },
+    },
+  },
+  // Contract approval (hotcrm#3086).
+  contract_approval_status: {
+    refusals: {
+      FORBIDDEN: {
+        message: 'El estado de un contrato no se fija a mano: Enviar a aprobación, Volver a borrador y Rescindir lo mueven, su aprobación lo decide y subir la copia firmada lo activa.',
+        reasons: {
+          insert: { message: 'Un contrato nuevo empieza como Borrador. Envíelo a aprobación cuando esté listo.' },
+          approval: { message: 'Un contrato pasa a Pendiente de firma solo cuando su aprobación se aprueba. Envíelo a aprobación.' },
+          activate: { message: 'Un contrato se activa subiendo su copia firmada, una vez aprobado y en Pendiente de firma.' },
+          reason_field: { message: 'Solo un administrador fija el estado a mano, con Fijar estado y un motivo.' },
+          locked: { message: 'Un representante de ventas edita un contrato mientras es un Borrador. Una vez enviado, su aprobación lo decide; una vez activado, se cambia con Cambiar, que crea una orden de cambio para aprobar, y usted puede rescindirlo.' },
+        },
+      },
+      VALIDATION_FAILED: { message: 'Indique el motivo para fijar el estado a mano.' },
+      RECORD_LOCKED: { message: 'Este contrato está aprobado y espera la firma, así que sus condiciones están bloqueadas. Devuélvalo a Borrador para cambiarlas y vuelva a enviarlo a aprobación.' },
+    },
+  },
   // The contract's form, an order contract's value and Change (#2804).
   contract_form_and_change: {
     refusals: {
       FORBIDDEN: {
-        message: 'Un contrato de pedido se redacta desde su pedido con Redactar contrato. Elija Contrato Multipedido u Otro.',
+        message: 'Un contrato de pedido se redacta desde su pedido con Redactar contrato. Elija Acuerdo Marco u Otro.',
+        reasons: {
+          change_order: { message: 'Los datos de cambio de un contrato solo los escribe una orden de cambio aplicada. Elija Cambiar para crear una: el contrato cambia cuando se aprueba y se sube en ella el acuerdo complementario.' },
+        },
       },
       RECORD_LOCKED: {
         message: 'El valor de un contrato de pedido es el importe de su pedido: cambie el pedido, y un contrato en borrador lo sigue.',
         reasons: {
           form: { message: 'La forma de un contrato se elige mientras es un borrador, y un contrato de pedido sigue siéndolo.' },
-          contract_value: { message: 'El Valor del Contrato de un contrato activado solo cambia con Cambiar, con un motivo y la enmienda firmada.' },
-          end_date: { message: 'La Fecha de Fin de un contrato activado solo cambia con Cambiar, con un motivo y la enmienda firmada.' },
-          payment_terms: { message: 'Las Condiciones de Pago de un contrato activado solo cambian con Cambiar, con un motivo y la enmienda firmada.' },
+          contract_value: { message: 'El Valor del Contrato de un contrato activado solo cambia con una orden de cambio: elija Cambiar, y el cambio se aplica cuando se aprueba y se sube en ella el acuerdo complementario.' },
+          end_date: { message: 'La Fecha de Fin de un contrato activado solo cambia con una orden de cambio: elija Cambiar, y el cambio se aplica cuando se aprueba y se sube en ella el acuerdo complementario.' },
+          payment_terms: { message: 'Las Condiciones de Pago de un contrato activado solo cambian con una orden de cambio: elija Cambiar, y el cambio se aplica cuando se aprueba y se sube en ella el acuerdo complementario.' },
         },
       },
       VALIDATION_FAILED: {
-        message: 'Un cambio necesita un motivo y la enmienda recién firmada.',
+        message: 'Una orden de cambio se aplica con su motivo y el acuerdo complementario recién subido.',
         reasons: {
-          not_activated: { message: 'Cambiar solo se aplica a un contrato activado, y este contrato no está activado.' },
-          order_value: { message: 'En un cambio no se escribe el valor de un contrato de pedido: elija Actualizar desde el Pedido para tomar el importe del pedido.' },
+          not_activated: { message: 'Una orden de cambio solo se aplica a un contrato activado, y este contrato no está activado.' },
+          order_value: { message: 'En un cambio no se escribe el valor de un contrato de pedido: elija Tomar importe del pedido para tomar el importe del pedido.' },
         },
       },
     },
@@ -116,9 +179,11 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
   contract_delete_guard: {
     refusals: {
       RECORD_LOCKED: {
-        message: 'El contrato {{contract}} está Activado, así que no se puede eliminar. Cambie antes su estado a Rescindido.',
+        message: 'El contrato {{contract}} está Activado, así que no se puede eliminar. Rescíndalo antes.',
         reasons: {
           expired: { message: 'El contrato {{contract}} está Expirado, así que no se puede eliminar: un contrato expirado se conserva en el registro.' },
+          submitted: { message: 'El contrato {{contract}} se envió a aprobación, así que no se puede eliminar: un contrato enviado se conserva en el registro. Rescíndalo en su lugar.' },
+          not_draft: { message: 'El contrato {{contract}} no es un Borrador, así que no se puede eliminar: solo se elimina un Borrador que nunca se envió a aprobación.' },
         },
       },
     },
@@ -271,6 +336,9 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           cancelled: {
             message: 'El pedido {{order}} está Cancelado, así que ya no se pueden añadir, cambiar ni quitar sus líneas.',
           },
+          in_approval: {
+            message: 'El pedido {{order}} está En aprobación, así que ya no se pueden añadir, cambiar ni quitar sus líneas. Retire su aprobación para cambiarlas.',
+          },
           amount_confirmed: {
             message: 'El pedido {{order}} está Confirmado, así que su importe ya no se puede cambiar. Pulse antes «Volver a Borrador».',
           },
@@ -280,12 +348,20 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           amount_cancelled: {
             message: 'El pedido {{order}} está Cancelado, así que su importe ya no se puede cambiar.',
           },
+          amount_in_approval: {
+            message: 'El pedido {{order}} está En aprobación, así que su importe ya no se puede cambiar. Retire primero su aprobación.',
+          },
           delete_confirmed: {
             message: 'El pedido {{order}} está Confirmado, así que no se puede eliminar. Pulse antes «Volver a Borrador» o «Cancelar pedido».',
           },
           delete_completed: {
             message: 'El pedido {{order}} está Completado, así que no se puede eliminar: un pedido completado se conserva en el registro.',
           },
+          delete_in_approval: {
+            message: 'El pedido {{order}} está En aprobación, así que no se puede eliminar. Retire primero su aprobación.',
+          },
+          contract_in_approval: { message: 'El contrato del pedido {{order}} está En aprobación, así que las líneas del pedido ya no se pueden añadir, cambiar ni eliminar. Espere la aprobación del contrato o retírela.' },
+          amount_contract_in_approval: { message: 'El contrato del pedido {{order}} está En aprobación, así que el importe del pedido ya no se puede cambiar. Espere la aprobación del contrato o retírela.' },
         },
       },
       VALIDATION_FAILED: {
@@ -304,7 +380,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
   sales_order_contract_link: {
     refusals: {
       VALIDATION_FAILED: {
-        message: 'El contrato {{contract}} no se puede vincular a este pedido. Solo se puede elegir un Contrato Multipedido Activado de la misma cuenta: elija otro o deje Contrato vacío.',
+        message: 'El contrato {{contract}} no se puede vincular a este pedido. Solo se puede elegir un Acuerdo Marco Activado de la misma cuenta: elija otro o deje Contrato vacío.',
       },
     },
   },
@@ -319,8 +395,32 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           cancelled: {
             message: 'El pedido {{order}} está Cancelado, así que ya no se pueden añadir, cambiar ni quitar sus líneas.',
           },
+          in_approval: {
+            message: 'El pedido {{order}} está En aprobación, así que ya no se pueden añadir, cambiar ni quitar sus líneas. Retire su aprobación para cambiarlas.',
+          },
         },
       },
+    },
+  },
+  // An order with no contract is confirmed through its approval (hotcrm#3090).
+  sales_order_approval_status: {
+    refusals: {
+      FORBIDDEN: {
+        message: 'El pedido {{order}} no tiene contrato, así que se confirma mediante aprobación: pulse «Confirmar pedido» para enviarlo.',
+        reasons: {
+          insert: { message: 'Un pedido nuevo empieza como Borrador. Confírmelo cuando esté listo.' },
+          in_approval: { message: 'El pedido {{order}} está En aprobación: su aprobación lo confirma o lo devuelve a Borrador. Para cambiarlo ahora, retire su aprobación.' },
+          contract: { message: 'El pedido {{order}} está bajo un contrato y no necesita aprobación propia: pulse «Confirmar pedido».' },
+          contract_pending: { message: 'El pedido {{order}} está bajo un contrato de pedido que aún no está aprobado. Espere la aprobación del contrato y luego confirme el pedido.' },
+          contract_amount: { message: 'El precio total del pedido {{order}} difiere del valor de su contrato. Devuelva el contrato a Borrador, donde toma el importe del pedido, y vuelva a enviarlo a aprobación; luego confirme el pedido.' },
+          contract_change: { message: 'El precio total del pedido {{order}} difiere del valor de su contrato activado. Envíe un cambio del contrato por este importe; el pedido se puede confirmar cuando se apruebe el cambio.' },
+          contract_closed: { message: 'El pedido {{order}} está bajo un contrato de pedido Vencido o Terminado, así que no se puede confirmar.' },
+          agreement_pending: { message: 'El pedido {{order}} se revisa con el acuerdo marco redactado a partir de él, que aún no está aprobado. Espere la aprobación del acuerdo y luego confirme el pedido.' },
+        },
+      },
+    },
+    texts: {
+      submitted: { message: 'El pedido {{order}} necesita aprobación, así que se envió a aprobación en lugar de confirmarse. Su Motivo de aprobación indica por qué; una vez aprobado, queda confirmado.' },
     },
   },
 };

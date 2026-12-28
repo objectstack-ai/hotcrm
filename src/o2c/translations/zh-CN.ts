@@ -16,6 +16,23 @@ export const zhCN: TranslationData = {
     },
   },
   hooks: {
+    // Voiding a paper invoice (hotcrm#3141): when it is registered, and a voided invoice stays voided.
+    invoice_void_guard: {
+      refusals: {
+        FORBIDDEN: {
+          message: '这张发票已作废，只有管理员可以修改它的状态。',
+          reasons: {
+            controller_only: { message: '开票次月只有财务主管可以补登作废。' },
+          },
+        },
+        VALIDATION_FAILED: {
+          message: '纸质发票须在开票当月登记作废，或由财务主管在次月补登。这张发票已不能作废，请申请红冲。',
+          reasons: {
+            late_details: { message: '开票次月补登作废，请填写补登原因，并勾选「已于开票当月在税务系统作废」。' },
+          },
+        },
+      },
+    },
     // Red reversal (hotcrm#3059): the invoice's status guard and the request's insert rule.
     invoice_red_reversal_guard: {
       refusals: {
@@ -47,7 +64,7 @@ export const zhCN: TranslationData = {
           message: '只有「待开票」或「部分开票」的开票申请才能登记发票。',
           reasons: {
             over_request: {
-              message: '这张发票的金额（{{amount}}）超过了所属开票申请尚未登记的金额（{{unregistered}}）。请把它减少到不超过该金额。',
+              message: '这张发票的价税合计（{{amount}}）超过了所属开票申请尚未登记的金额（{{unregistered}}）。请把它减少到不超过该金额。',
             },
           },
         },
@@ -118,13 +135,22 @@ export const zhCN: TranslationData = {
     invoice_request_quota: {
       refusals: {
         VALIDATION_FAILED: {
-          message: '申请金额超过了可申请额。请把明细减少到不超过可申请额。',
+          message: '申请的价税合计超过了可申请额。请把明细减少到不超过可申请额。',
           reasons: {
             over_order: {
-              message: '本申请的金额（{{amount}}）超过了所属订单的可申请额（{{available}}，即订单未开票减去其他开票申请占用的金额）。请把明细减少到不超过该金额。',
+              message: '本申请的价税合计（{{amount}}）超过了所属订单的可申请额（{{available}}，即订单未开票减去其他开票申请占用的金额）。请把明细减少到不超过该金额。',
             },
             over_contract: {
-              message: '本申请的金额（{{amount}}）超过了所属合同的可申请额（{{available}}，即合同未开票减去其他开票申请占用的金额）。请把明细减少到不超过该金额。',
+              message: '本申请的价税合计（{{amount}}）超过了所属合同的可申请额（{{available}}，即合同未开票减去其他开票申请占用的金额）。请把明细减少到不超过该金额。',
+            },
+            order_not_confirmed: {
+              message: '订单尚未确认，不能提交开票申请。请先确认订单。',
+            },
+            order_cancelled: {
+              message: '订单已取消，不能提交开票申请。',
+            },
+            contract_not_active: {
+              message: '合同尚未生效，不能提交开票申请。',
             },
           },
         },
@@ -234,7 +260,7 @@ export const zhCN: TranslationData = {
           successMessage: '开票申请 {{ result.output.requestNumber }} 已生成为草稿，请核对后提交。',
           params: {
             taxRate: {
-              label: '税率 %',
+              label: '税率/征收率',
               helpText: '开票明细的增值税税率，例如 13、9、6 或 3。生成后可在开票申请上修改。',
             },
           },
@@ -321,6 +347,7 @@ export const zhCN: TranslationData = {
         invoice_e_invoice_not_voided: { message: '数电发票不能作废，请申请红冲' },
         invoice_paper_void_in_issue_month: { message: '纸质发票只能在开票当月（{{ record.issue_date | date:iso }}）作废。跨月后请申请红冲。' },
         invoice_paper_void_copies_recovered: { message: '作废纸质发票须勾选「全部联次已收回」：发票的每一联都须从客户处收回。' },
+        invoice_paper_void_date_window: { message: '作废日期（{{ record.void_date | date:iso }}）不能早于开票日期（{{ record.issue_date | date:iso }}），也不能晚于今天。' },
         invoice_red_reversal_confirmed: { message: '红字确认单无需确认或已确认后才能开具红字发票。请等待对方确认；确认单已超时作废的，请重新发起。' },
       },
       fields: {
@@ -328,8 +355,12 @@ export const zhCN: TranslationData = {
           label: '开票申请',
         },
         tax_amount: {
-          label: '税额',
+          label: '税额合计',
           help: '发票各明细的税额合计。',
+        },
+        amount_excl_tax: {
+          label: '金额合计（不含税）',
+          help: '价税合计减去税额合计。没有明细的发票为空。',
         },
         lines_amount: {
           label: '明细金额',
@@ -366,7 +397,7 @@ export const zhCN: TranslationData = {
           },
         },
         invoice_kind: {
-          label: '票种',
+          label: '发票名称',
           help: '发票类型与介质合起来的正式名称，保存时自动填写。',
           options: {
             e_vat_special: '电子发票（增值税专用发票）',
@@ -392,7 +423,7 @@ export const zhCN: TranslationData = {
           },
         },
         amount: {
-          label: '金额',
+          label: '价税合计',
           help: '开票金额，含税。',
         },
         paid_amount: {
@@ -416,6 +447,14 @@ export const zhCN: TranslationData = {
         copies_recovered: {
           label: '全部联次已收回',
           help: '纸质发票的每一联都已从客户处收回。作废纸质发票时必须勾选。',
+        },
+        void_late_reason: {
+          label: '补登原因',
+          help: '仅在开票次月由财务主管补登作废时填写：为什么晚于开票当月登记。',
+        },
+        void_tax_confirmed: {
+          label: '已于开票当月在税务系统作废',
+          help: '仅在开票次月补登作废时勾选：这张发票已在开票当月于税务系统作废。',
         },
         red_invoice_number: {
           label: '红字发票号码',
@@ -468,9 +507,18 @@ export const zhCN: TranslationData = {
         synced_at: {
           label: '同步时间',
         },
+        owner_id: {
+          label: '负责人',
+        },
       },
       // Red reversal on the invoice (hotcrm#3059).
       _actions: {
+        void_invoice: {
+          label: '作废',
+          description: '发票各联全部收回后作废这张纸质发票。开票次月只有财务主管可以补登作废，并须填写补登原因。',
+          submitText: '作废',
+          successMessage: '发票 {{ record.invoice_number }} 已作废，不再计入已开票。',
+        },
         request_red_reversal: {
           label: '申请红冲',
           description: '申请将整张发票红冲。红冲申请与开票申请走同样的审批。',
@@ -536,27 +584,27 @@ export const zhCN: TranslationData = {
       description: '给客户开票所用的信息：发票抬头、纳税人识别号、开户行，以及发票寄送到哪里',
       fields: {
         invoice_title: {
-          label: '发票抬头',
+          label: '购买方名称',
           help: '购买方名称，与发票上印的完全一致。',
         },
         crm_account: {
           label: '客户',
         },
         tax_id: {
-          label: '纳税人识别号',
+          label: '购买方纳税人识别号',
           help: '购买方的统一社会信用代码或纳税人识别号。',
         },
         billing_address: {
-          label: '地址',
+          label: '购买方地址',
         },
         billing_phone: {
-          label: '电话',
+          label: '购买方电话',
         },
         bank_name: {
-          label: '开户行',
+          label: '购买方开户银行',
         },
         bank_account: {
-          label: '银行账号',
+          label: '购买方银行账号',
         },
         default_invoice_type: {
           label: '默认发票类型',
@@ -573,14 +621,17 @@ export const zhCN: TranslationData = {
           },
         },
         recipient_name: {
-          label: '收件人',
+          label: '收票人',
+        },
+        recipient_mobile: {
+          label: '收票手机',
         },
         mailing_address: {
           label: '邮寄地址',
           help: '纸质发票寄到这里。',
         },
         receiving_email: {
-          label: '接收邮箱',
+          label: '收票邮箱',
           help: '数电发票发到这里。',
         },
         is_default: {
@@ -591,25 +642,21 @@ export const zhCN: TranslationData = {
           label: '已停用',
           help: '保留作记录，申请开票时不再提供。',
         },
-        verified: {
-          label: '已核验',
-          help: '财务已核对这些信息。只有财务可以勾选。',
+        owner_id: {
+          label: '负责人',
         },
       },
       _views: {
         all_billing_info: {
           label: '全部开票信息',
         },
-        billing_info_to_verify: {
-          label: '待核实开票信息',
-        },
       },
       _sections: {
-        title: {
-          label: '发票抬头',
+        buyer: {
+          label: '购买方信息',
         },
-        delivery: {
-          label: '寄送',
+        recipient: {
+          label: '收票信息',
         },
         status: {
           label: '状态',
@@ -705,27 +752,35 @@ export const zhCN: TranslationData = {
           label: '合同',
         },
         total_amount: {
-          label: '金额',
-          help: '各明细行的含税金额之和。',
+          label: '价税合计',
+          help: '各明细行的价税合计之和。',
+        },
+        total_amount_excl_tax: {
+          label: '金额合计（不含税）',
+          help: '价税合计减去税额合计，即各明细行不含税金额之和。',
         },
         total_tax: {
-          label: '税额',
+          label: '税额合计',
           help: '各明细行税额（逐行四舍五入到分）之和。',
         },
         unregistered_amount: {
           label: '未登记金额',
-          help: '金额中尚未登记为发票的部分。申请处于审批中、待开票或部分开票时，计入订单和合同的「申请中」。',
+          help: '价税合计中尚未登记为发票的部分。申请处于审批中、待开票或部分开票时，计入订单和合同的「申请中」。',
+        },
+        invoice_remarks: {
+          label: '发票备注',
+          help: '打印在发票备注栏的内容。',
         },
         registered_amount: {
-          label: '已登记',
+          label: '已登记发票金额',
           help: '登记到这张申请的发票金额合计：已开具的，以及已红冲的（红冲后由新的开票申请重新申请）。已作废的发票不计入。',
         },
         senior_approver: {
           label: '上级主管',
-          help: '第二级审批人：申请人直属上级的上级。该级跳过时为空。',
+          help: '审批改为两级之前提交的申请上，申请人直属上级的上级。此后提交的申请为空。',
         },
         notes: {
-          label: '备注',
+          label: '申请备注',
           help: '财务开票时需要知道的事项。',
         },
         status: {
@@ -745,8 +800,8 @@ export const zhCN: TranslationData = {
           label: '申请人',
         },
         approver: {
-          label: '审批人',
-          help: '当前审批这张申请的人：先是申请人的直属上级，再是第二级审批人。应收会计审批时为空。',
+          label: '当前审批人',
+          help: '当前审批这张申请的人：申请人的直属上级。应收会计审批时为空。',
         },
         available_to_request: {
           label: '可申请额',
@@ -754,10 +809,18 @@ export const zhCN: TranslationData = {
         },
         quota_check: {
           label: '额度检查',
-          help: '「超出可申请额」表示申请金额已高于可申请额：其他申请、订单改小或直接登记的发票占用了一部分。由财务决定是否驳回。',
+          help: '「超出可申请额」表示申请的价税合计已高于可申请额：其他申请、订单改小或直接登记的发票占用了一部分。由财务决定是否驳回。',
           options: {
             within: '在可申请额内',
             over: '超出可申请额',
+          },
+        },
+        order_check: {
+          label: '订单检查',
+          help: '「订单未确认」或「订单已取消」表示申请提交后，所属订单退回了草稿或被取消。由审批人决定是否驳回。',
+          options: {
+            not_confirmed: '订单未确认',
+            cancelled: '订单已取消',
           },
         },
         submitted_at: {
@@ -773,19 +836,39 @@ export const zhCN: TranslationData = {
         crm_billing_info: {
           label: '开票信息',
         },
-        billing_check: {
-          label: '开票信息核对',
-          help: '这些开票资料是否与所选开票信息一致，以及该开票信息是否已由财务核实。',
+        billing_reminder: {
+          label: '开票资料提醒',
+          help: '审批前需要留意的开票资料：该开票信息首次使用、与上次审批通过的申请不一致、提交后账户的开票信息被修改，或数电专票缺少地址、电话、开户行或账号。只提醒，不拦截。',
           options: {
-            matches: '一致',
-            differs: '与开票信息不一致',
-            not_verified: '开票信息未核实',
-            differs_not_verified: '不一致且未核实',
+            first_use: '首次使用',
+            differs_from_last: '与上次开票不一致',
+            changed_after_submit: '提交后开票信息已修改',
+            incomplete: '资料不全',
           },
         },
-        billing_snapshot_at: {
-          label: '快照时间',
-          help: '申请带着这些开票资料提交的时间。',
+        billing_differences: {
+          label: '与上次开票不同的项',
+          help: '与该开票信息上一次审批通过的申请相比，哪些购买方信息不同。',
+          options: {
+            invoice_title: '购买方名称',
+            tax_id: '购买方纳税人识别号',
+            billing_address: '购买方地址',
+            billing_phone: '购买方电话',
+            bank_name: '购买方开户银行',
+            bank_account: '购买方银行账号',
+          },
+        },
+        billing_missing: {
+          label: '缺少的资料',
+          help: '数电专票提交时缺少的购买方信息。缺少也可以开票。',
+          options: {
+            invoice_title: '购买方名称',
+            tax_id: '购买方纳税人识别号',
+            billing_address: '购买方地址',
+            billing_phone: '购买方电话',
+            bank_name: '购买方开户银行',
+            bank_account: '购买方银行账号',
+          },
         },
         invoice_type: {
           label: '发票类型',
@@ -802,31 +885,37 @@ export const zhCN: TranslationData = {
           },
         },
         invoice_title: {
-          label: '发票抬头',
+          label: '购买方名称',
         },
         tax_id: {
-          label: '纳税人识别号',
+          label: '购买方纳税人识别号',
         },
         billing_address: {
-          label: '开票地址',
+          label: '购买方地址',
         },
         billing_phone: {
-          label: '开票电话',
+          label: '购买方电话',
         },
         bank_name: {
-          label: '开户行',
+          label: '购买方开户银行',
         },
         bank_account: {
-          label: '银行账号',
+          label: '购买方银行账号',
         },
         recipient_name: {
           label: '收票人',
+        },
+        recipient_mobile: {
+          label: '收票手机',
         },
         mailing_address: {
           label: '邮寄地址',
         },
         receiving_email: {
-          label: '接收邮箱',
+          label: '收票邮箱',
+        },
+        owner_id: {
+          label: '负责人',
         },
       },
       _views: {
@@ -838,6 +927,10 @@ export const zhCN: TranslationData = {
         },
         invoice_requests_to_approve: {
           label: '待我审批的开票申请',
+          emptyState: {
+            title: '这里没有待你审批的内容',
+            message: '有些审批只出现在「我的工作」下的「待我审批」里，也请到那里查看。',
+          },
         },
         invoice_requests_to_invoice: {
           label: '待开票',
@@ -845,13 +938,19 @@ export const zhCN: TranslationData = {
       },
       _sections: {
         request: {
-          label: '申请',
+          label: '通用',
+        },
+        buyer: {
+          label: '购买方信息',
+        },
+        invoice: {
+          label: '发票信息',
         },
         lines: {
           label: '明细行',
         },
-        billing: {
-          label: '开票资料',
+        recipient: {
+          label: '收票信息',
         },
         review: {
           label: '审批',
@@ -871,8 +970,9 @@ export const zhCN: TranslationData = {
           successMessage: '开票申请 {{ record.request_number }} 已提交审批。',
         },
         cancel_invoice_request: {
-          label: '取消',
+          label: '取消申请',
           confirmText: '取消这张开票申请？取消后不能重新打开。',
+          cancelText: '返回',
           successMessage: '开票申请 {{ record.request_number }} 已取消。',
         },
         finance_cancel_invoice_request: {
@@ -915,12 +1015,12 @@ export const zhCN: TranslationData = {
         },
         copy_order_lines: {
           label: '从订单明细带入',
-          description: '为订单的每一行明细添加一行，带入品名、数量和单价，税率按你填写的。',
+          description: '为订单的每一行明细添加一行，带入项目名称、数量和单价（含税），税率按你填写的。',
           submitText: '带入',
           successMessage: '订单明细已带入开票申请 {{ record.request_number }}。',
           params: {
             tax_rate: {
-              label: '税率 %',
+              label: '税率/征收率',
               helpText: '带入的每一行都使用这个税率；有不同税率的行，带入后再逐行修改。',
             },
           },
@@ -966,7 +1066,7 @@ export const zhCN: TranslationData = {
         reversal_number: { label: '申请编号' },
         crm_invoice: { label: '发票' },
         crm_account: { label: '客户' },
-        amount: { label: '金额', help: '发票的含税金额：红冲冲销整张发票。' },
+        amount: { label: '价税合计', help: '发票的含税金额：红冲冲销整张发票。' },
         reason: {
           label: '红冲原因',
           options: {
@@ -974,9 +1074,10 @@ export const zhCN: TranslationData = {
             goods_returned: '销货退回',
             service_stopped: '服务中止',
             sales_allowance: '销售折让',
+            other: '其他',
           },
         },
-        description: { label: '说明', help: '发生了什么，供审批人和财务参考。' },
+        description: { label: '说明', help: '发生了什么，供审批人和财务参考。红冲原因为「其他」时必填。' },
         attachment: { label: '附件' },
         status: {
           label: '状态',
@@ -989,13 +1090,17 @@ export const zhCN: TranslationData = {
           },
         },
         requested_by: { label: '申请人' },
-        approver: { label: '当前审批人', help: '现在由谁审批：先是申请人的直属上级，然后是第二级。应收会计审批时为空。' },
-        senior_approver: { label: '上级主管', help: '第二级审批：申请人直属上级的上级。跳过这一级时为空。' },
+        approver: { label: '当前审批人', help: '当前审批这张申请的人：申请人的直属上级。应收会计审批时为空。' },
+        senior_approver: { label: '上级主管', help: '审批改为两级之前提交的申请上，申请人直属上级的上级。此后提交的申请为空。' },
         submitted_at: { label: '提交时间' },
         registered_at: { label: '登记时间' },
+        owner_id: {
+          label: '负责人',
+        },
       },
       _views: {
         all_invoice_reversals: { label: '全部红冲申请' },
+        my_invoice_reversals: { label: '我的红冲申请' },
         reversals_to_register: { label: '待登记红冲' },
       },
       _sections: {
@@ -1008,21 +1113,34 @@ export const zhCN: TranslationData = {
       label: '发票明细',
       pluralLabel: '发票明细',
       description: '一张发票在某一税率下的金额和税额',
+      _validations: {
+        tax_differs_from_computed: { message: '已保存。金额或税率已变动，税额是手工填写的，因此保留未改。请核对税额是否仍与发票上的一致。' },
+      },
       fields: {
         crm_invoice: {
           label: '发票',
         },
         tax_rate: {
-          label: '税率 %',
+          label: '税率/征收率',
           help: '这一行的增值税税率，例如 13、9、6 或 3。',
         },
+        line_title: {
+          label: '明细',
+        },
         amount: {
-          label: '金额（含税）',
-          help: '这张发票在该税率下的含税金额。',
+          label: '价税合计',
+          help: '这张发票在该税率下的价税合计。',
+        },
+        amount_excl_tax: {
+          label: '金额（不含税）',
+          help: '价税合计减去税额。',
         },
         tax: {
           label: '税额',
-          help: '发票上该税率的税额。留空时按 金额 ÷ (1 + 税率) × 税率 计算，四舍五入到分。',
+          help: '发票上该税率的税额。留空时按 价税合计 ÷ (1 + 税率) × 税率 计算，四舍五入到分；之后价税合计或税率变动时随之重算，手工填写的税额除外。',
+        },
+        owner_id: {
+          label: '负责人',
         },
       },
       _sections: {
@@ -1043,29 +1161,40 @@ export const zhCN: TranslationData = {
           label: '行号',
         },
         item_name: {
-          label: '品名',
+          label: '项目名称',
           help: '发票该行上打印的名称。',
         },
         specification: {
-          label: '规格',
+          label: '规格型号',
+        },
+        unit: {
+          label: '单位',
+          help: '发票该行上打印的单位，例如套、个、月。',
         },
         quantity: {
           label: '数量',
         },
         unit_price: {
-          label: '含税单价',
+          label: '单价（含税）',
+        },
+        amount_excl_tax: {
+          label: '金额（不含税）',
+          help: '价税合计减去税额。',
         },
         tax_rate: {
-          label: '税率 %',
+          label: '税率/征收率',
           help: '这一行的增值税税率，例如 13、9、6 或 3。',
         },
         amount: {
-          label: '金额（含税）',
-          help: '数量 × 含税单价，四舍五入到分。保存时计算。',
+          label: '价税合计',
+          help: '数量 × 单价（含税），四舍五入到分。保存时计算。',
         },
         tax: {
           label: '税额',
-          help: '金额 ÷ (1 + 税率) × 税率，四舍五入到分。保存时计算。',
+          help: '价税合计 ÷ (1 + 税率) × 税率，四舍五入到分。保存时计算。',
+        },
+        owner_id: {
+          label: '负责人',
         },
       },
       _sections: {
@@ -1128,8 +1257,8 @@ export const zhCN: TranslationData = {
     crm_contract: {
       // The rules this package adds to the contract (hotcrm#3053).
       _validations: {
-        contract_value_below_received: { message: '多订单合同的合同金额不能低于该合同下已回款的金额（{{ record.received_amount | number:2 }}）。请先处理多收的款项，或把合同金额设为不低于该金额。' },
-        contract_value_below_invoiced: { message: '多订单合同的合同金额不能低于该合同下已开票的金额（{{ record.invoiced_amount | number:2 }}）与开票申请占用金额（{{ record.requested_amount | number:2 }}）之和。请先作废或更正发票、撤回或取消开票申请，或把合同金额设为不低于两者之和。' },
+        contract_value_below_received: { message: '框架协议的合同金额不能低于该合同下已回款的金额（{{ record.received_amount | number:2 }}）。请先处理多收的款项，或把合同金额设为不低于该金额。' },
+        contract_value_below_invoiced: { message: '框架协议的合同金额不能低于该合同下已开票的金额（{{ record.invoiced_amount | number:2 }}）与开票申请占用金额（{{ record.requested_amount | number:2 }}）之和。请先作废或更正发票、撤回或取消开票申请，或把合同金额设为不低于两者之和。' },
       },
       fields: {
         planned_amount: {
@@ -1171,6 +1300,21 @@ export const zhCN: TranslationData = {
         order_count: {
           label: '订单数',
         },
+        // What the contract adds to its account's figures (hotcrm#3138).
+        received_off_order: {
+          label: '未关联订单的回款',
+        },
+        invoiced_off_order: {
+          label: '未关联订单的开票',
+        },
+        account_unpaid: {
+          label: '计入客户的未回款',
+          help: '合同计入客户「未回款」的部分：没有订单时为合同自己的未回款；有订单时为 0 减去未关联订单的回款。',
+        },
+        account_uninvoiced: {
+          label: '计入客户的未开票',
+          help: '合同计入客户「未开票」的部分：没有订单时为合同自己的未开票；有订单时为 0 减去未关联订单的已开具发票。',
+        },
       },
     },
     crm_account: {
@@ -1185,11 +1329,11 @@ export const zhCN: TranslationData = {
         },
         unpaid_amount: {
           label: '未回款',
-          help: '客户已确认和已完成的订单，以及没有订单的已签合同，各自还未收回的金额（各自金额减已回款）之和。多收的单子按负数计入，抵减其他单子；合计低于 0 时，「多收」显示多收了多少。',
+          help: '客户已确认和已完成的订单，以及没有订单的已签合同，各自还未收回的金额（各自金额减已回款）之和，再减去有订单的合同上未关联订单的回款。多收的单子按负数计入，抵减其他单子；合计低于 0 时，「多收」显示多收了多少。',
         },
         uninvoiced_amount: {
           label: '未开票',
-          help: '客户已确认和已完成的订单，以及没有订单的已签合同，各自还未开票的金额（各自金额减已开具发票）之和。多开的单子按负数计入，抵减其他单子；合计低于 0 时，「多开」显示多开了多少。',
+          help: '客户已确认和已完成的订单，以及没有订单的已签合同，各自还未开票的金额（各自金额减已开具发票）之和，再减去有订单的合同上未关联订单的已开具发票。多开的单子按负数计入，抵减其他单子；合计低于 0 时，「多开」显示多开了多少。',
         },
         over_received_amount: {
           label: '多收',
@@ -1230,8 +1374,16 @@ export const zhCN: TranslationData = {
     invoice_reversal_approval: {
       approvals: {
         manager_review: { label: '直属上级审批' },
-        senior_review: { label: '上级主管审批' },
+        senior_review: { label: '上级主管审批（两级审批前提交的申请）' },
         finance_review: { label: '应收会计审批' },
+      },
+    },
+    // Void's refusals (hotcrm#3141).
+    invoice_void: {
+      refusals: {
+        refuse_missing: { message: '这张发票已不存在，或你无权打开它。没有作废。' },
+        refuse_not_issued: { message: '只有已开具的发票才能作废。没有作废。' },
+        refuse_e_invoice: { message: '数电发票不能作废，请申请红冲' },
       },
     },
     invoice_request_red_reversal: {
@@ -1245,7 +1397,7 @@ export const zhCN: TranslationData = {
     invoice_request_approval: {
       approvals: {
         manager_review: { label: '直属上级审批' },
-        senior_review: { label: '上级主管审批' },
+        senior_review: { label: '上级主管审批（两级审批前提交的申请）' },
         finance_review: { label: '应收会计审批' },
       },
     },
@@ -1301,6 +1453,9 @@ export const zhCN: TranslationData = {
         nav_invoice_requests_to_approve: {
           label: '待我审批的开票申请',
         },
+        nav_my_invoice_reversals: {
+          label: '我的红冲申请',
+        },
         nav_help_o2c: {
           label: '订单与回款手册',
         },
@@ -1321,7 +1476,6 @@ export const zhCN: TranslationData = {
         nav_billing_info: { label: '开票信息' },
         group_invoice_requests: { label: '开票申请' },
         nav_invoice_requests_to_invoice: { label: '待开票' },
-        nav_billing_info_to_verify: { label: '待核实开票信息' },
         nav_reversals_to_register: { label: '待登记红冲' },
         nav_invoice_requests: { label: '全部开票申请' },
         nav_my_invoice_requests: { label: '我的开票申请' },

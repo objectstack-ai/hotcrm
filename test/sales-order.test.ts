@@ -13,7 +13,8 @@ import { salesOrders } from '../src/sales/data/sales_order.seed';
 import { salesOrdersZhCN } from '../src/sales/data/sales_order.zh-CN.seed';
 import { contracts } from '../src/sales/data/contract.seed';
 import { contractsZhCN } from '../src/sales/data/contract.zh-CN.seed';
-import { hotcrmStack, signUpPerson, committedFile, type Person } from './helpers/verify-stack';
+import { hotcrmStack, signUpPerson, committedFile, systemUpdate, type Person } from './helpers/verify-stack';
+import { rowMenuAndServer } from './helpers/row-menu';
 import { packFor } from './helpers/composed-stack';
 
 /**
@@ -53,15 +54,16 @@ describe('the order model', () => {
     expect(fields(SalesOrder).external_ref!.unique).toBe(true);
     expect(fields(SalesOrder).external_ref!.required ?? false).toBe(false);
     expect(fields(SalesOrder).payment_terms!.picklist).toBe('payment_terms');
-    expect((fields(SalesOrder).status!.options as Rec[]).map((o) => o.value)).toEqual(['draft', 'confirmed', 'completed', 'cancelled']);
+    expect((fields(SalesOrder).status!.options as Rec[]).map((o) => o.value)).toEqual(['draft', 'in_approval', 'confirmed', 'completed', 'cancelled']);
     expect((fields(SalesOrder).fulfillment_status!.options as Rec[]).map((o) => o.value)).toEqual(['not_shipped', 'partially_shipped', 'shipped']);
   });
 
   // Ten until hotcrm#2952 removed the `subtotal` formula that repeated the
   // line total on both lines; nine now, still the same nine.
   it('gives a line the quote line\'s nine fields, under the order', () => {
-    const quoteLine = Object.keys(fields(QuoteLineItem)).filter((f) => f !== 'crm_quote').sort();
-    const orderLine = Object.keys(fields(SalesOrderLine)).filter((f) => f !== 'crm_sales_order').sort();
+    // Less the hidden copy of the parent's status that the row menu reads (#3162).
+    const quoteLine = Object.keys(fields(QuoteLineItem)).filter((f) => !['crm_quote', 'quote_status'].includes(f)).sort();
+    const orderLine = Object.keys(fields(SalesOrderLine)).filter((f) => !['crm_sales_order', 'order_status'].includes(f)).sort();
     expect(orderLine).toEqual(quoteLine);
     expect(quoteLine).toHaveLength(9);
     expect(SalesOrderLine.sharingModel).toBe('controlled_by_parent');
@@ -133,7 +135,11 @@ describe('an order on the booted stack', () => {
     const [account] = await verify.seed('crm_account', [{ name: `Order Co ${++k}`, owner_id: rep.id }]);
     const res = await call('POST', '/data/crm_sales_order', { name: `Order ${k}`, crm_account: account!.id });
     expect(res.status, JSON.stringify(res.body)).toBe(201);
-    return stored('crm_sales_order', res.body.id ?? res.body.record?.id);
+    const id = String(res.body.id ?? res.body.record?.id);
+    // Approved before (hotcrm#3090), above anything priced here, so the rep's
+    // Confirm confirms it directly: the approval is `sales-order-approval.test.ts`'s.
+    await systemUpdate(verify, 'crm_sales_order', { id, approved_amount: 1_000_000_000 });
+    return stored('crm_sales_order', id);
   };
   const addLine = (order: string, line: Rec) => call('POST', '/data/crm_sales_order_line', { crm_sales_order: order, ...line });
 
@@ -149,6 +155,8 @@ describe('an order on the booted stack', () => {
       'sales_order_contract_link',
       // Driven by `account-approval-deal-gate.test.ts` (hotcrm#2981).
       'sales_order_account_approval',
+      // Driven by `sales-order-approval.test.ts` (hotcrm#3090).
+      'sales_order_approval_status',
     ]);
   });
 
@@ -213,6 +221,20 @@ describe('an order on the booted stack', () => {
     const after = await stored('crm_sales_order', order.id);
     expect([after.subtotal, after.total_price]).toEqual([0, 0]);
   }, 60_000);
+
+  it.each((fields(SalesOrder).status!.options as Rec[]).map((o) => o.value as string))(
+    '%s: a line\'s row menu and the server agree on Edit and on Delete (#3162)',
+    async (status) => {
+      const order = await draftOrder();
+      const added = await addLine(order.id, { product_title: 'Line A', quantity: 1, unit_price: 200 });
+      const path = status === 'completed' ? ['confirmed', 'completed'] : status === 'draft' ? [] : [status];
+      for (const step of path) await systemUpdate(verify, 'crm_sales_order', { id: order.id, status: step });
+      const { menu, server } = await rowMenuAndServer(verify, rep.token, 'crm_sales_order_line', added.body.id ?? added.body.record?.id, { quantity: 3 });
+      expect(menu).toEqual(server);
+      expect(server).toEqual({ edit: status === 'draft', delete: status === 'draft' });
+    },
+    60_000,
+  );
 
   it('Completed and Cancelled are final, and Draft does not jump to Completed', async () => {
     const order = await draftOrder();
@@ -353,7 +375,7 @@ describe('an order on the booted stack', () => {
   describe('an order carries only a contract of its own account (#2728)', () => {
     const sentence = "This contract belongs to another account. An order can only carry a contract of its own Account: choose one of this account's contracts, or clear Contract.";
     /**
-     * An Activated multi-order contract under `account`, with the contact it
+     * An Activated framework agreement under `account`, with the contact it
      * requires: the only contract a person links an order to (hotcrm#2917).
      */
     const contractOf = async (account: string): Promise<Rec> => {

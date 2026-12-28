@@ -24,9 +24,9 @@ export const Account = ObjectSchema.create({
   // so an import cell matches an account by its name.
   nameField: 'name',
   // Explicit search targets (ADR-0061): the real columns the lookup picker
-  // and global search match, so a number or a registration number finds the
-  // account as well as its name.
-  searchableFields: ['name', 'account_number', 'registration_number'],
+  // and global search match, so a number, a registration number or the phone
+  // number (#3106) finds the account as well as its name.
+  searchableFields: ['name', 'account_number', 'registration_number', 'phone'],
   // The record header's strip (#2369 row 5): what the title does not say. The
   // page header shows the name (the account's authored page, with its
   // `{industry} · {type}` subtitle, retired to the default page in #2382), so

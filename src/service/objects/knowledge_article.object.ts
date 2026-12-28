@@ -121,7 +121,10 @@ export const KnowledgeArticle = ObjectSchema.create({
   highlightFields: ['article_number', 'category', 'status', 'audience', 'helpful_count', 'not_helpful_count'],
 
   // `content` leads (#2369 row 7): the record page draws the groups in this
-  // order, and a reader opens an article for its body, not its metadata.
+  // order, and a reader opens an article for its body, not its metadata. The
+  // New and Edit dialogs draw the same groups (there is no separate form since
+  // #2820), so `title` and `summary` sit in this group, above `body`: an
+  // author names the article before writing it (#3099).
   fieldGroups: [
     { key: 'content',   label: 'Content',             icon: 'file-text' },
     { key: 'basic',     label: 'Article Information', icon: 'info' },
@@ -151,7 +154,7 @@ export const KnowledgeArticle = ObjectSchema.create({
       storage: { notNull: true },
       searchable: true,
       maxLength: 255,
-      group: 'basic',
+      group: 'content',
     }),
 
     summary: Field.text({
@@ -159,7 +162,7 @@ export const KnowledgeArticle = ObjectSchema.create({
       description: 'One-paragraph TL;DR shown in search results and AI citations.',
       maxLength: 500,
       searchable: true,
-      group: 'basic',
+      group: 'content',
     }),
 
     body: Field.markdown({

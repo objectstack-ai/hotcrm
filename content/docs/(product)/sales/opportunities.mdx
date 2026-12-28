@@ -23,7 +23,7 @@ Every opportunity moves through these stages. The system tracks where you are an
 
 Deals normally walk the funnel one stage at a time, and a deal can be lost from any open stage — but the stage path is **advice, not a gate**. A move off it still saves: you can skip ahead (say, from **Prospecting** straight to **Negotiation**) or step an open deal back to an earlier stage, and the win probability follows the new stage. Such a save comes back with a warning, *"The new stage was saved, but this move is outside the usual path for a deal. Check that the stage is right."*, which is also written to the server log, so an odd import or integration can be found afterwards; [Administration › State Machines](/docs/administration/state-machines) shows the declared path. What *is* enforced is the end of the funnel: once a deal is **Closed Won** or **Closed Lost**, its stage cannot be changed — reopening it, or switching a won deal to lost, is refused (see *Closed deals are locked* below).
 
-To move a deal, click a stage on the **status bar** at the top of its page and confirm. The click is checked exactly like an edit: closing still needs its reason, a closed deal stays locked, and a deal waiting on an approval is still held.
+To move a deal, click the button beside its title that shows the current stage, choose a stage and confirm with **Move**. The move is checked exactly like an edit: closing still needs its reason, a closed deal stays locked, and a deal waiting on an approval is still held.
 
 ## Closing a deal — the reason is required
 
@@ -66,13 +66,11 @@ The nine names below are `crm_opportunity`'s **field groups** (`fieldGroups` in 
 | **Notes & Next Steps** | Description, Next Steps |
 | **Forecast & Metrics** *(collapsed by default)* | Days in Current Stage, Private, Forecast Category |
 
-Four of the original seven rows used to be written differently on this page, and the differences were not cosmetic: **Probability (%)** is in *Sales Process*, not *Financials*; *Sales Process* also holds **Approval Status** and **Approved Date**, and an opportunity has no *created date* field at all; the campaign field's label is **Campaign**, not *Source campaign*; and *Forecast & Metrics* holds **Days in Current Stage**, **Private** and **Forecast Category** — not *line item totals*, which is **Pre-Discount Amount** in *Financials*, and not **Approval Status**, which is one row further up.
-
 ### The detail screen
 
-A deal's details are its field groups above — **Basic Information**, **Financials**, **Classification**, **Campaigns**, **Sales Process**, **Qualification**, **Deal Narrative**, **Forecast & Metrics**, **Notes & Next Steps** — each with that group's name, fields and collapsed state, with the deal's product-line table placed right after **Basic Information**. Nothing on the page lists them, so a field added to a group reaches the screen by itself.
+The **Details** tab shows the field groups above as sections, in that order, with the **Opportunity Line Items** table right after **Basic Information**. *Campaigns*, *Forecast & Metrics* and *System information* start collapsed. **Description** is a tab of its own.
 
-The sections are shorter than that list suggests, and that is deliberate. **Amount**, **Close Date**, **Probability (%)**, **Opportunity Owner** and **Account** are among the key facts under the header, **Opportunity Name** is the page title and **Stage** is on the sales path, so no section repeats them: *Financials* shows **Expected Revenue**, and *Basic Information*, left with the primary contact alone, appears once that is set. A section whose fields are all empty is not drawn, and inside one that is, empty fields fold behind a **Show N empty fields** toggle. *Forecast & Metrics* starts collapsed.
+**Show N empty fields** and **Hide empty fields**, below the sections, show and hide the fields without a value.
 
 ### The form
 
@@ -117,11 +115,11 @@ The sum of all line items rolls up into the opportunity **Amount**, and into **P
 
 **Until then, a quote's lines stay on the quote.** A quote's line items and subtotal are not copied back to the deal, so an open deal's Amount is the figure you typed or the sum of its own lines, whatever its quotes say. To accept a quote whose subtotal is $100K or more, first raise the deal's **Amount** to that subtotal, if it is lower, and save the deal: that save sends it for Large Deal Approval (see *Approval for large deals* below).
 
-A closed deal's line items are locked with it: once the deal is *Closed Won* or *Closed Lost*, a line can no longer be added, changed or removed. Deleting the whole deal is not affected, and its lines go with it.
+A closed deal's line items are locked with it: once the deal is *Closed Won* or *Closed Lost*, a line can no longer be added, changed or removed, and the line table on the deal's page stops offering **New**, and a line's menu no longer has **Edit** or **Delete**. Deleting the whole deal is not affected, and its lines go with it.
 
 The same holds while an approval locks the deal (see *Approval for large deals* below): its lines wait for the approver's decision. A line is saved together with the amount it makes, so a line that takes the deal to $100K or more sends it for approval in the same save, and the next line you add is refused until the approver decides. The amount the approver sees is always the sum of the deal's lines, however quickly lines arrive, from the deal's line table, an import or the API.
 
-The deal's lines are a table in the body of its page, under the first section: product, quantity, sales price and total, a page at a time, with **New** above it while the deal is open. **New** opens the line form already linked to the deal. Its **Product** picker offers **active** products only, so a retired product cannot be sold onto a new deal, and the line arrives complete and priced — quantity 1, the product's list price as the unit price, no discount — for you to adjust from there. The picker reads the way the catalog names a product, by its name, *Widget*, with the product code under it. There is no line-item entry in the sidebar: `crm_opportunity_line_item` has no list view of its own, and an import or the API still writes these rows. If itemising is not how your team works, type the **Amount** by hand: that is a supported route, not a workaround.
+The deal's lines are a table in the body of its page, under the first section: product, quantity, sales price and total, a page at a time, with **New** above it while the deal is open. **New** opens the line form already linked to the deal. Its **Product** picker offers **active** products only, so a retired product cannot be sold onto a new deal, and the line arrives complete and priced — quantity 1, the product's list price as the unit price, no discount — for you to adjust from there. The picker reads the way the catalog names a product, by its name, *Widget*, with the product code under it. There is no line-item entry in the sidebar, and an import or the API still writes these rows. If itemising is not how your team works, type the **Amount** by hand: that is a supported route, not a workaround.
 
 ## Approval for large deals
 
@@ -135,7 +133,7 @@ Saving an open deal whose **amount is $100K or more** routes it into the **Large
 
 A deal already *Closed Won* or *Closed Lost* never enters approval.
 
-While a step is pending, the approval strip above the deal's title says where the request stands, and the **Approvals** card on the page names who it is waiting on (see *The opportunity detail layout* below). See [Revenue › Approvals](/docs/sales/approvals) for the full process.
+While a step is pending, the top of the page says the deal is in approval. The person who submitted it and the approver also have an **Approvals** tab, which names the step and who it is waiting on. See [Revenue › Approvals](/docs/sales/approvals) for the full process.
 
 ## Sharing — who can see which deal
 
@@ -154,7 +152,7 @@ Opportunities opens on **Open Deals**, and the switcher along the top of the lis
 | --- | --- |
 | **Open Deals** *(the landing view)* | Every deal that is not Closed Won or Closed Lost, soonest close date first. **Amount** and **Expected Revenue** carry column totals. |
 | **My Open Deals** | The same open-deal filter, narrowed to the deals you own. |
-| **Sales Pipeline** | The kanban board — one column per stage, open deals only, drag a card to move the deal. It has no sidebar entry of its own: this tab is the way in. |
+| **Sales Pipeline** | The kanban board — one column per stage, open deals only, drag a card to move the deal. It has no sidebar entry of its own: this view is the way in. |
 | **All Opportunities** | The unfiltered book *including* closed business, latest close date first. Where win/loss reviews and audits start. |
 | **Forecast Calendar** | Every deal placed on a month calendar by its close date, coloured by stage. |
 | **Deal Timeline** | One entry per deal, on its close date, grouped by owner on a month scale. |
@@ -187,17 +185,14 @@ Where **Closing This Quarter** reads *our* forecast, this view reads the *custom
 
 ## The opportunity detail layout
 
-A deal opens on the same record page every object in HotCRM uses:
+On a computer:
 
-- **Header** — the deal's **Opportunity Name** as the title, and the deal's actions: **Generate Quote** as the one button beside **Edit**, with **Log a Call**, **Log a Meeting**, **Schedule a Meeting** and **Clone Opportunity** in the **⋯** menu. **Generate Quote** is the CPQ entry point. While a deal waits on approval, a strip above the title says where the request stands. The approver reads **Awaiting your approval**, the step (for example **Sales Manager Review**) and who submitted it, with **Approve** and **Reject** beside it. The submitter gets **Recall**, which withdraws the request and unlocks the deal, and **Reply**; the **Approvals** card in the right column names who the request is waiting on, with **Send reminder**. See *Approval for large deals* above.
-- **Key facts** — **Amount**, **Close Date**, **Probability (%)**, **Opportunity Owner** and **Account**, side by side. **Expected Revenue** is the amount times the probability; it stays in the **Financials** section.
-- **Sales Path** — all seven stages in funnel order, the current one marked and the ones already passed ticked. Click a stage to move the deal there. It is the same change as editing **Stage**, so the transition rules in *The 7 sales stages* above, the close reasons and an approval lock all apply; a reader who may not edit the deal sees the path without the click.
-- **The details**, in the left column: **Basic Information**, then the deal's product lines as a table (see *Line items* above), then the rest of the object's field groups, described under *What an opportunity record stores* above. The fields already among the key facts are not repeated there, so on a deal with no primary contact *Basic Information* is not drawn and the product lines come first.
-- **The linked records**, one card each, in the right column: **Events**, **Tasks** (open ones only, the one due soonest first) and **Quotes**, then the lists with nothing in them folded into one line. Below them are **Attachments**, the **Approvals** card while there is a request, and **Activity**: comments, the calls and meetings logged with **Log a Call** / **Log a Meeting**, and changes to the deal's tracked fields (stage, amount, close date, owner), newest first. No email reaches it, because **Send Email** is a contact action and the opportunity has none.
+- **At the top**: the deal's name, its stage, **Generate Quote**, **Edit** and the **⋯** menu with **Clone Opportunity**, **Log a Call**, **Log a Meeting** and **Schedule a Meeting**. **Generate Quote** runs the [Quote Generation flow](/docs/sales/quotes#generating-a-quote); a closed deal does not have it.
+- **While the deal waits for approval**, the approver has **Approve** and **Reject** at the top. The person who submitted it has **Recall**, which withdraws the request and unlocks the deal, and **Send reminder**. **Reply** is in the **⋯** menu, and so is **Generate Quote**. There is no **Edit** until the request is decided. See *Approval for large deals* above.
+- **The stage** beside the title is a button. Click it, choose the new stage and confirm with **Move**. The same rules apply as in **Edit**: *Closed Won* asks for a win reason. While approval locks the deal, the stage cannot be clicked.
+- **Below**: tabs. **Description** comes first, then **Details** with the sections described under *What an opportunity record stores* above, then **Contracts**, **Events**, **Leads**, **Orders**, **Tasks**, **Quotes**, **Projects**, **Attachments** and **Activity**. A number beside a tab's name counts its records. **Tasks** lists the open ones only, the one due soonest first.
 
-The tabs across the top open each list on its own. The **Generate Quote** button that runs the [Quote Generation flow](/docs/sales/quotes#generating-a-quote) is in the header, not on the Quotes list.
-
-There is no competitors panel: the only competitor signal the app records is the *Lost to Competitor* closed-lost reason, with the free-text **Loss/Win Details** beside it. And no part of the page is AI-driven: Customer 360, a revenue forecast or a deal's risks are reached by asking — see *How an AI agent helps* below.
+On a phone, **Generate Quote** is at the bottom, **Edit** is in the **⋯** menu, and tabs that do not fit are under **More**.
 
 ## How an AI agent helps
 

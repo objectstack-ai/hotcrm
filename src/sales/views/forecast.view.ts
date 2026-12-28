@@ -47,11 +47,13 @@ export const ForecastViews = defineView({
     // columns stay groupable from the list's own grouping control. A quarter
     // and the month that opens it share `period_start`; the second key puts
     // the quarter first (`quarter` sorts after `month`), and the `period`
-    // column tells the two apart.
+    // column tells the two apart. Within one period and kind, owners run by
+    // name: `owner_name` is the stored copy, and a sort on the `owner_id`
+    // lookup orders by its stored id (#3103).
     sort: [
       { field: 'period_start', order: 'desc' },
       { field: 'period',       order: 'desc' },
-      { field: 'owner_id',     order: 'asc' },
+      { field: 'owner_name',   order: 'asc' },
     ],
     pagination: { pageSize: 50 },
     appearance: { allowedVisualizations: ['grid'] },

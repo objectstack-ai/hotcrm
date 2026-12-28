@@ -207,6 +207,15 @@ export const jaJP: TranslationData = {
             },
           },
         },
+        confirm: {
+          title: '登録の確認',
+          description: '{{ campaignRecord.name }}に新規追加される人 {{enrollCount}} 人、既にメンバー {{alreadyCount}} 人、メール配信停止またはメールアドレスなしでスキップ {{skippedCount}} 人。まだ誰も追加されていません。その間に他の人が追加した人は、二重には追加されません。1 回の実行で追加できるのは 1000 人までです。さらに追加するには、もう一度実行してください。',
+          fields: { confirmChoice: { label: '次の操作', options: { enroll: '確認：キャンペーンに追加する', back: '戻る：条件を変更する' } } },
+        },
+        nobody: {
+          title: '登録できる人がいません',
+          description: '{{ campaignRecord.name }}に追加できる人がいません：既にメンバー {{alreadyCount}} 人、メール配信停止またはメールアドレスなしでスキップ {{skippedCount}} 人。「次へ」を押すと、条件の変更に戻ります。',
+        },
         result: {
           title: '登録結果',
           description: 'キャンペーンに新規追加 {{enrolledCount}} 人、既にメンバー {{alreadyCount}} 人、メール配信停止またはメールアドレスなしでスキップ {{skippedCount}} 人。',

@@ -5,6 +5,7 @@ import type { VerifyStack } from '@objectstack/verify';
 import {
   hotcrmStack, signUpPerson, systemInsert, daysFromNow, type Person,
 } from './helpers/verify-stack';
+import { submitAndConfirm } from './helpers/enroll-members';
 
 type Rec = Record<string, any>;
 
@@ -153,7 +154,7 @@ describe('the campaign counters converge after a bulk enrolment (#2816)', () => 
     const { counted } = await raced(campaign.id, async () => {
       const run = await verify.flows.run('campaign_enrollment', { recordId: campaign.id }, { as: marketer.token });
       expect(run.status, 'campaign_enrollment did not pause on its screen').toBe('paused');
-      await verify.flows.resume(run, { memberSource: 'leads', leadStatus: 'new', contactDepartment: 'engineering' }, { as: marketer.token });
+      await submitAndConfirm(verify, run, { memberSource: 'leads', leadStatus: 'new', contactDepartment: 'engineering' }, marketer.token);
     });
 
     // Every lead this marketer sees in status New joins, the 11 above among them.

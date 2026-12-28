@@ -418,6 +418,10 @@ export const esES: TranslationData = {
         discount: { label: 'Descuento (%)' },
         total_price: { label: 'Total', help: 'Cantidad × precio de venta, menos el descuento de la línea. Se calcula al guardar la línea.' },
         line_number: { label: 'Nº de Línea' },
+        opportunity_stage: { label: 'Etapa de la Oportunidad' },
+      },
+      _views: {
+        all_opportunity_line_items: { label: 'Todas las Líneas de Oportunidad' },
       },
       _sections: {
         basic: { label: 'Línea' },
@@ -447,6 +451,10 @@ export const esES: TranslationData = {
         discount: { label: 'Descuento (%)' },
         total_price: { label: 'Total', help: 'Cantidad × precio de venta, menos el descuento de la línea. Se calcula al guardar la línea.' },
         line_number: { label: 'Nº de Línea' },
+        quote_status: { label: 'Estado de la Cotización' },
+      },
+      _views: {
+        all_quote_line_items: { label: 'Todas las Líneas de Cotización' },
       },
       _sections: {
         basic: { label: 'Línea' },

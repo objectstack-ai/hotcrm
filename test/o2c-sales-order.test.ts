@@ -12,7 +12,7 @@ import { SalesOrder } from '../src/sales/objects/sales_order.object';
 import { ConfirmSalesOrderAction } from '../src/sales/actions/sales_order.actions';
 import { localePacks, packFor } from './helpers/composed-stack';
 import { approveAccount, hotcrmStack, signUpPerson, systemInsert, type Person } from './helpers/verify-stack';
-import { INVOICE_KIND, voidOn, KIND_HEADER, KIND_CELLS } from './helpers/invoice-kind';
+import { INVOICE_KIND, TODAY, voidOn, KIND_HEADER, KIND_CELLS } from './helpers/invoice-kind';
 
 /**
  * Order to Cash step B3 (REQ-0010 rules 4–5, hotcrm#2560): plan steps,
@@ -210,7 +210,9 @@ describe('on the booted stack', () => {
     beforeAll(async () => {
       account = await insert('crm_account', { name: 'Order Only Corp', type: 'customer', industry: 'technology' });
       await approveAccount(verify, account.id);
-      order = await insert('crm_sales_order', {
+      // Confirmed, as its approval would leave it (hotcrm#3090): a person
+      // creates an order only as a Draft, so the fixture writes it as the system.
+      order = await systemInsert(verify, 'crm_sales_order', {
         name: 'Order Only Hardware', crm_account: account.id, status: 'confirmed', order_date: '2026-10-01', payment_terms: 'net_15',
       });
       accountBefore = await row('crm_account', account.id);
@@ -221,7 +223,8 @@ describe('on the booted stack', () => {
         ...INVOICE_KIND, invoice_number: `INV-SO-${++k}`, crm_sales_order: order.id, crm_billing_milestone: step.id, issue_date: '2026-10-05', amount: 4000,
       }, finance.token);
       await insert('crm_invoice', {
-        ...INVOICE_KIND, invoice_number: `INV-SO-${++k}`, crm_sales_order: order.id, issue_date: '2026-10-05', due_date: '2026-10-20', amount: 700, status: 'cancelled', ...voidOn('2026-10-05'),
+        // Registered as voided now (hotcrm#3141: a person registers a void in the issue month).
+        ...INVOICE_KIND, invoice_number: `INV-SO-${++k}`, crm_sales_order: order.id, issue_date: TODAY, due_date: TODAY, amount: 700, status: 'cancelled', ...voidOn(TODAY),
       }, finance.token);
       pay = await insert('crm_payment', { crm_invoice: inv.id, payment_date: '2026-10-10', amount: 2500 }, finance.token);
       // An advance on the order itself, set against no invoice yet.

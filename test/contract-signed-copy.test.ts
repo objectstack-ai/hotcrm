@@ -4,6 +4,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { PrintServicePlugin } from '@objectstack/service-print';
 import artifact from '../objectstack.config';
+import { ContractAccountExtensions } from '../src/o2c/extensions/contract-account.extension';
 import { PrintContractAction } from '../src/sales/actions/contract.actions';
 import { PrintQuoteAction } from '../src/revenue/actions/quote.actions';
 import { Contract } from '../src/sales/objects/contract.object';
@@ -76,7 +77,38 @@ describe('the contract record page and its print page (#2317, #2740)', () => {
     // link is not one of them.
     for (const f of parties) expect(Object.keys(Contract.fields), f).toContain(f);
     expect(parties).not.toContain('crm_opportunity');
-    expect((main.components as Rec[]).slice(1, 4).map((c) => c.properties.sections)).toEqual([[{ group: 'terms' }], [{ group: 'value' }], [{ group: 'renewal' }]]);
+  });
+
+  // What the customer signs, field by field. The Order to Cash module adds the
+  // seller's collection figures to the `value` group, and the renewal group
+  // holds the owner's reminder window: neither goes to the customer.
+  it('prints these fields to the customer, and no others (#3115)', () => {
+    const page = contractPages.find((p) => p.name === 'contract_print_page') as Rec;
+    const main = (page.regions as Rec[]).find((r) => r.name === 'main')!;
+    const blocks = (main.components as Rec[]).filter((c) => c.type === 'record:details').map((c) => c.properties.sections as Rec[]);
+    expect(blocks.map((sections) => sections.flatMap((s) => s.fields ?? [`group: ${s.group}`]))).toEqual([
+      ['name', 'contract_number', 'contract_type', 'crm_account', 'crm_contact', 'owner_id'],
+      ['group: terms'],
+      ['contract_value', 'billing_frequency', 'payment_terms', 'billing_address'],
+      ['auto_renewal'],
+    ]);
+    // The one group printed whole: a field added to it is decided here.
+    expect(Object.entries(Contract.fields).filter(([, f]) => (f as Rec).group === 'terms').map(([name]) => name)).toEqual([
+      'contract_term_months', 'start_date', 'end_date', 'special_terms',
+    ]);
+    // Read from the shipped modules, extensions included: none adds to it.
+    expect(
+      ContractAccountExtensions.filter((e) => e.extend === 'crm_contract')
+        .flatMap((e) => Object.values(e.fields as Rec)).filter((f) => f.group === 'terms'),
+    ).toEqual([]);
+  });
+
+  it('keeps the seller\'s figures on the contract\'s own page, in the group the page derives (#3115)', () => {
+    const added = ContractAccountExtensions.find((e) => e.extend === 'crm_contract')!.fields as Rec;
+    expect(Object.keys(added).filter((name) => added[name].group === 'value' && !added[name].hidden)).toEqual([
+      'planned_amount', 'invoiced_amount', 'received_amount', 'unpaid_amount', 'uninvoiced_amount',
+      'over_received_amount', 'over_invoiced_amount', 'requested_amount', 'available_to_request',
+    ]);
   });
 });
 
@@ -162,7 +194,7 @@ const expectSignedCopyRefusal = (err: Rec | null) => {
 
 describe('contract_signed_copy_date — filing the signed copy dates the signature', () => {
   it('fills an empty signed_date with today on the write that files the copy', async () => {
-    const c = await contractOf({ status: 'in_approval' });
+    const c = await contractOf({ status: 'draft' });
     const file = await committedFile(verify, manager.id);
     await verify.hooks.run('crm_contract', 'update', { id: c.id, signed_copy: file }, as(manager));
     const row = await stored('crm_contract', c.id);
@@ -171,13 +203,13 @@ describe('contract_signed_copy_date — filing the signed copy dates the signatu
   });
 
   it('keeps a signed_date already on the contract', async () => {
-    const c = await contractOf({ status: 'in_approval', signed_date: '2026-03-03' });
+    const c = await contractOf({ status: 'draft', signed_date: '2026-03-03' });
     await verify.hooks.run('crm_contract', 'update', { id: c.id, signed_copy: await committedFile(verify, manager.id) }, as(manager));
     expect((await stored('crm_contract', c.id)).signed_date).toBe('2026-03-03');
   });
 
   it('keeps a signed_date typed on the same save', async () => {
-    const c = await contractOf({ status: 'in_approval' });
+    const c = await contractOf({ status: 'draft' });
     await verify.hooks.run('crm_contract', 'update', {
       id: c.id, signed_copy: await committedFile(verify, manager.id), signed_date: '2026-02-02',
     }, as(manager));
@@ -191,7 +223,7 @@ describe('contract_signed_copy_date — filing the signed copy dates the signatu
   });
 
   it('leaves the date alone when the copy is cleared off a contract that is not activated', async () => {
-    const c = await contractOf({ status: 'in_approval' });
+    const c = await contractOf({ status: 'draft' });
     await verify.hooks.run('crm_contract', 'update', { id: c.id, signed_copy: await committedFile(verify, manager.id) }, as(manager));
     await verify.hooks.run('crm_contract', 'update', { id: c.id, signed_copy: null }, as(manager));
     const row = await stored('crm_contract', c.id);
@@ -202,28 +234,27 @@ describe('contract_signed_copy_date — filing the signed copy dates the signatu
 
 describe('Activated requires the signed copy (crm_contract.signed_copy, a transition gate)', () => {
   it('refuses activation without a signed copy, on that field, and keeps the status', async () => {
-    const c = await contractOf({ status: 'in_approval' });
+    const c = await contractOf({ status: 'pending_signature' });
     expectSignedCopyRefusal(await refusal(verify.hooks.run('crm_contract', 'update', { id: c.id, status: 'activated' }, as(manager))));
-    expect((await stored('crm_contract', c.id)).status).toBe('in_approval');
+    expect((await stored('crm_contract', c.id)).status).toBe('pending_signature');
   });
 
   it('answers 400 VALIDATION_FAILED over REST, naming Signed Copy', async () => {
-    const c = await contractOf({ status: 'in_approval' });
+    const c = await contractOf({ status: 'pending_signature' });
     const res = await verify.apiAs(manager.token, 'PATCH', `/data/crm_contract/${c.id}`, { status: 'activated' });
     const body = await res.json() as Rec;
     expect(res.status).toBe(400);
     expect(JSON.stringify(body)).toContain('VALIDATION_FAILED');
     expect(JSON.stringify(body)).toContain('Signed Copy');
-    expect((await stored('crm_contract', c.id)).status).toBe('in_approval');
+    expect((await stored('crm_contract', c.id)).status).toBe('pending_signature');
   });
 
-  it('activates once the signed copy is filed, in the same save or before it', async () => {
-    const before = await contractOf({ status: 'in_approval' });
+  it('activates once the signed copy is filed, by the upload alone or with the status in the same save (#3086)', async () => {
+    const before = await contractOf({ status: 'pending_signature' });
     await verify.hooks.run('crm_contract', 'update', { id: before.id, signed_copy: await committedFile(verify, manager.id) }, as(manager));
-    await verify.hooks.run('crm_contract', 'update', { id: before.id, status: 'activated' }, as(manager));
     expect((await stored('crm_contract', before.id)).status).toBe('activated');
 
-    const same = await contractOf({ status: 'in_approval' });
+    const same = await contractOf({ status: 'pending_signature' });
     await verify.hooks.run('crm_contract', 'update', {
       id: same.id, status: 'activated', signed_copy: await committedFile(verify, manager.id),
     }, as(manager));

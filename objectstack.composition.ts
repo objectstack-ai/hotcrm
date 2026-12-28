@@ -98,14 +98,13 @@ import * as salesBooks from './src/sales/books/index.js';
 // Ownership queues and the assignment rules that route intake into them (ADR-0142).
 import * as salesQueues from './src/sales/queues/index.js';
 import * as salesAssignmentRules from './src/sales/assignment-rules/index.js';
-import { CrmAdminManual } from './src/sales/books/index.js';
 
 import { SystemAdminProfile } from './src/sales/profiles/index.js';
 import { TenantAdminProfile } from './src/sales/profiles/tenant-admin.profile.js';
 
 // Hooks — the sales barrel, assembled below in source-file-name order.
 import {
-  accountHook, contactHook, contractHook, eventHook, eventAttendeeHook, forecastHook, leadHook,
+  accountHook, contactHook, contractHook, contractChangeHook, eventHook, eventAttendeeHook, forecastHook, leadHook,
   leadCampaignMetricsHook, opportunityHook, opportunityCampaignMetricsHook, salesOrderHook, taskHook,
 } from './src/sales/objects/hooks.js';
 
@@ -119,8 +118,10 @@ import {
   OpportunityStatusChangeApprovalFlow, OpportunityQualificationApprovalFlow,
   OpportunityStagnationFlow, OpportunityWonAlertFlow, ScheduleFollowUpFlow,
   TaskDueReminderFlow, TaskUrgentAlertFlow, BillingHandoffClosedWonFlow,
-  ContractRenewalFlow, ContractExpirationFlow, BillingHandoffContractActivatedFlow,
-  ContractDraftedNoticeFlow, SalesOrderDraftContractFlow, SalesOrderDraftContractWriteFlow, SalesOrderDraftContractAccountFlow,
+  ContractRenewalFlow, ContractExpirationFlow, BillingHandoffContractActivatedFlow, ContractApprovalFlow,
+  ContractChangeApprovalFlow, ContractChangeAppliedNoticeFlow,
+  ContractActivatedNoticeFlow, ContractDraftedNoticeFlow, SalesOrderDraftContractFlow, SalesOrderDraftContractWriteFlow, SalesOrderDraftContractAccountFlow,
+  SalesOrderApprovalFlow,
 } from './src/sales/flows/index.js';
 
 // Skills — likewise.
@@ -214,6 +215,7 @@ export const appHooks = [
   leadCampaignMetricsHook,
   contactHook,
   contractHook,
+  contractChangeHook,
   eventHook,
   eventAttendeeHook,
   forecastHook,
@@ -255,6 +257,15 @@ export const appFlows = [
   ContractRenewalFlow,
   ContractExpirationFlow,
   BillingHandoffContractActivatedFlow,
+  // The contract's approval, Draft → Pending Signature (hotcrm#3086).
+  ContractApprovalFlow,
+  // The order's approval, In Approval → Confirmed (hotcrm#3090).
+  SalesOrderApprovalFlow,
+  // A change order's approval, and the notice once one is applied (hotcrm#2809).
+  ContractChangeApprovalFlow,
+  ContractChangeAppliedNoticeFlow,
+  // Tells the submitter and Accounts Receivable a contract is activated (hotcrm#3088).
+  ContractActivatedNoticeFlow,
   // Tells whoever accepted a quote that it drafted this contract (#2371 row 6).
   ContractDraftedNoticeFlow,
   // Draft Contract on an order, and its elevated half (#2558).
@@ -321,9 +332,7 @@ export const appApps = byExportName({ ...apps });
 /**
  * Its doc books (ADR-0046 §6, #2327): the User Manual and the Admin Manual,
  * over `src/docs/*.md` and the service module's `src/service/docs/*.md`. The
- * revenue module registers its own manual. Under the SaaS composition the
- * Admin Manual's audience follows the admin set swap below
- * ({@link compositionBooks}).
+ * revenue module registers its own manual.
  */
 export const appBooks = byExportName({ ...salesBooks });
 
@@ -701,7 +710,7 @@ export const seedDataFor = (composition: HotCrmComposition): PackageSeedData =>
 // but it has no per-family or per-tenant selection and none is chartered — so
 // WHAT gets replayed is decided once, here, for every tenant alike.
 //
-// Three things change, and nothing else. There is no runtime branch anywhere in
+// Two things change, and nothing else. There is no runtime branch anywhere in
 // `src/`, and no enterprise package is imported: an artifact built either way
 // runs on the community runtime. Both shapes register the same flows: the one
 // flow the SaaS shape used to drop, the `demo_bootstrap` ownership sweep, is
@@ -716,10 +725,6 @@ export const seedDataFor = (composition: HotCrmComposition): PackageSeedData =>
 //     org-scoped `manage_org_users` instead of platform-scope `manage_users`.
 //     Read `src/sales/profiles/tenant-admin.profile.ts` for the full audit, including
 //     what `view_all_data` / `modify_all_data` mean under the wall.
-//  3. `books` — the Admin Manual's audience follows (2): it names `tenant_admin`.
-//     A book gated on a set the install does not register is readable by
-//     nobody, the administrator included (measured on 18.2.0, #2327), so the
-//     audience moves with the set or the manual goes dark.
 const composition = resolveComposition();
 const isSaas = composition === 'saas';
 const seedData = seedDataFor(composition);
@@ -731,16 +736,6 @@ const seedData = seedDataFor(composition);
 const compositionPermissions = isSaas
   ? [...Object.values(allProfiles).filter((set) => set !== SystemAdminProfile), TenantAdminProfile]
   : Object.values(allProfiles);
-
-/**
- * Doc books this composition registers: the Admin Manual is gated on the
- * administrator's set, so its audience is swapped exactly where the set is.
- * Matched by IDENTITY, as the sets are above.
- */
-const compositionBooks = isSaas
-  ? appBooks.map((book) =>
-      book === CrmAdminManual ? { ...book, audience: { permissionSet: TenantAdminProfile.name } } : book)
-  : appBooks;
 
 /* ─── The seven package stacks `objectstack.config.ts` composes ─────────── */
 
@@ -808,7 +803,7 @@ export const appStack = createHotCrmAppStack(
     permissions: compositionPermissions,
     apps: appApps,
     // The User Manual and the Admin Manual, opened from *Help* (#2327).
-    books: compositionBooks,
+    books: appBooks,
     views: appViews,
     forms: appForms,
     pages: appPages,

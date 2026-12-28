@@ -5,7 +5,8 @@ import { defineView } from '@objectstack/spec/ui';
 /**
  * Project Task views (hotcrm#2545, PSA phase 2a).
  *
- *   • All Project Tasks — every task the reader may see, by project and start.
+ *   • All Project Tasks — every task the reader may see, grouped by
+ *     project, in planned start order.
  *   • Project Plan — the same tasks on a Gantt: predecessors as links,
  *     milestones as diamonds, filtered by project. It names `parent_task` as
  *     its `parentField`; see the Task Tree note for why it does not nest yet.
@@ -34,7 +35,10 @@ export const ProjectTaskViews = defineView({
       { field: 'actual_hours', width: 120, align: 'right' },
       { field: 'percent_complete', width: 120, align: 'right' },
     ],
-    sort: [{ field: 'crm_project', order: 'asc' }, { field: 'planned_start', order: 'asc' }],
+    // Ordered by the project's name; a sort on `crm_project` orders by its
+    // stored id (#3103).
+    grouping: { fields: [{ field: 'crm_project', order: 'asc', collapsed: false }] },
+    sort: [{ field: 'planned_start', order: 'asc' }],
     pagination: { pageSize: 50 },
   },
 

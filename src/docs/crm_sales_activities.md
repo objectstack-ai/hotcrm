@@ -28,7 +28,7 @@ Leads, contacts, accounts, opportunities and cases each carry three actions:
   attendees. You are added as the organizer, and the contact or lead you start
   from is added for you, so **Contact Attendees** is only for anyone else.
 - **Schedule a Meeting** books one in the future. It is saved as **planned**
-  and appears in **My Calendar**, and on the **📅 Upcoming · Soonest First** tab
+  and appears in **My Calendar**, and on the **📅 Upcoming · Soonest First** view
   of **Events** until its start time passes. A planned meeting whose time has passed leaves
   that list but stays **planned**: nothing marks it held for you, so log what
   happened by setting it to **held** (or **cancelled**).
@@ -70,7 +70,7 @@ silent customer look busy. See [Metrics](./crm_analytics_metrics.md).
 **Schedule Follow-up** on a lead asks for the next step, a due date, and
 optionally the activity type, priority and notes. It creates the task, owned by
 you and linked to the lead, and sets the lead's **Next Follow-up Date** to the
-same day, so the **🔥 Hot Leads** tab on **Leads**, which sorts by that date,
+same day, so the **🔥 Hot Leads** view of **Leads**, which sorts by that date,
 reflects the commitment you actually made.
 
 ## Tasks

@@ -536,6 +536,8 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       refusals: {
         refuse_missing: { message: 'この注文は存在しないか、開く権限がありません。契約は作成されませんでした。' },
         refuse_cancelled: { message: 'この注文はキャンセルされています。契約は作成されませんでした。' },
+        // An order its approval holds (hotcrm#3090).
+        refuse_in_approval: { message: 'この注文は承認中のため、承認が決まるまでロックされています。契約は作成されませんでした。' },
         refuse_has_contract: { message: 'この注文にはすでに契約が紐づいています。契約は作成されませんでした。' },
         refuse_no_contact: { message: '契約には主担当者が必要です。先に注文に担当者を入力してください。契約は作成されませんでした。' },
         // The account-approval gate's own sentences (hotcrm#2981).
@@ -547,19 +549,19 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         // worded as `crm_contract.contract_form`'s own options in this pack.
         choose_form: {
           title: '契約を作成',
-          description: '注文 {{ orderRecord.order_number }} から契約を作成します。受注契約：この注文だけを対象とし、契約金額は注文の合計金額です。複数受注契約：有効化後は、同じ取引先の以降の注文もこの契約に紐づけられます。契約金額はこの注文の合計金額から始まる上限で、変更できます。',
+          description: '注文 {{ orderRecord.order_number }} から契約を起草します。注文契約：この注文だけを対象とし、契約金額は注文合計です。枠契約：有効になると同じ取引先の以降の注文も紐づけられ、この注文は枠契約と一緒に承認されます。契約総額は既定でこの注文の金額になります。枠契約全体で合意した総額を入力してください。',
           fields: {
-            contractForm: { label: '契約形態', options: { order: '受注契約', framework: '複数受注契約' } },
+            contractForm: { label: '契約形態', options: { order: '受注契約', framework: '枠契約' } },
           },
         },
         result: {
           title: '契約を作成しました',
-          description: '注文 {{ orderRecord.order_number }} から契約の下書きを作成し、この注文に紐づけました。保存済みのため、このウィンドウを閉じても取り消されません。期間・日付・種別は仮の値です。営業マネージャーまたは管理者が契約で入力します。',
+          description: '注文 {{ orderRecord.order_number }} から契約の下書きを作成し、この注文に紐づけました。保存済みのため、このウィンドウを閉じても取り消されません。期間・日付・種別は仮の値です。契約で入力して、承認に申請してください。',
           fields: { contractLink: { label: '契約を開く' } },
         },
         result_framework: {
-          title: '複数受注契約を作成しました',
-          description: '注文 {{ orderRecord.order_number }} から複数受注契約の下書きを作成し、この注文をその契約に紐づけました。保存済みのため、このウィンドウを閉じても取り消されません。契約金額はまずこの注文の合計金額です。営業マネージャーまたは管理者が期間と日付を入力し、金額を合意した上限に変更してから有効化すると、同じ取引先の以降の注文もこの契約に紐づけられます。',
+          title: '枠契約を作成しました',
+          description: '注文 {{ orderRecord.order_number }} から枠契約の下書きを作成し、この注文を紐づけました。保存済みです。このウィンドウを閉じても取り消されません。契約総額は既定でこの注文の金額になります。枠契約全体で合意した総額を入力してください。内容を補って承認を申請してください。この注文は枠契約と一緒に承認され、その後確定できます。有効になると、同じ取引先の以降の注文をこの契約に紐づけられます。',
           fields: { contractLink: { label: '契約を開く' } },
         },
       },
@@ -604,6 +606,33 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       label: 'リードコンバージョン承認',
       approvals: {
         conversion_review: { label: 'コンバージョンレビュー' },
+      },
+    },
+    // Order approval (hotcrm#3090).
+    sales_order_approval: {
+      label: '注文承認',
+      approvals: {
+        manager_review: { label: '営業マネージャー審査' },
+        direct_manager_review: { label: '直属上司審査' },
+        director_review: { label: '営業ディレクター審査' },
+      },
+    },
+    // Contract approval (hotcrm#3086).
+    contract_approval: {
+      label: '契約承認',
+      approvals: {
+        manager_review: { label: '営業マネージャー審査' },
+        direct_manager_review: { label: '直属上司審査' },
+        director_review: { label: '営業ディレクター審査' },
+      },
+    },
+    // Change order approval (hotcrm#2809).
+    contract_change_approval: {
+      label: "契約変更書の承認",
+      approvals: {
+        manager_review: { label: "営業マネージャーの審査" },
+        direct_manager_review: { label: "直属上司の審査" },
+        director_review: { label: "営業ディレクターの審査" },
       },
     },
     opportunity_approval: {
@@ -933,7 +962,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
     },
     system_admin: {
       label: 'システム管理者',
-      description: '単一組織インストールの運用者：すべての業務レコードを完全に管理し、ユーザー・セキュリティモデル・設定を管理します。',
+      description: 'すべての業務レコードを完全に管理し、5 つのリストをエクスポートできますが、セットアップは開けません（組織の管理者であることも必要です）。',
     },
   },
   // Doc book titles and group headings (translatable since @objectstack/spec 18.3.0).

@@ -104,6 +104,8 @@ const orderedProject = async (amount: number) => {
   const order = await verify.hooks.run('crm_sales_order', 'insert', {
     name: `T&M order ${++k}`, crm_account: account!.id, status: 'draft', order_date: '2026-03-01', subtotal: amount, payment_terms: 'net_30',
   }, { as: admin });
+  // Approved before (hotcrm#3090), so the admin's Confirm confirms it directly.
+  await systemUpdate(verify, 'crm_sales_order', { id: order.id, approved_amount: 1_000_000_000 });
   await verify.hooks.run('crm_sales_order', 'update', { id: order.id, status: 'confirmed' }, { as: admin });
   await settle(async () => expect(await byOrigin(order.id)).toEqual({ order_confirmation: [amount] }));
   const project = await verify.hooks.run('crm_project', 'insert', {

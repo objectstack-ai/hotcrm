@@ -4,6 +4,7 @@ import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import stack from './helpers/composed-stack';
 import { hotcrmStack, signUpPerson, daysFromNow, type Person } from './helpers/verify-stack';
+import { submitAndConfirm } from './helpers/enroll-members';
 
 type Rec = Record<string, any>;
 
@@ -173,7 +174,7 @@ describe('Enroll Members counts an opted-out person as skipped, not refused (#23
     const optedIn = await leadOf({ status });
     const optedOut = await leadOf({ status, email_opt_out: true });
     const run = await verify.flows.run('campaign_enrollment', { recordId: campaign.id }, { as: marketer.token });
-    const paused = await verify.flows.resume(run, { memberSource: 'leads', leadStatus: status, contactDepartment: 'engineering' }, { as: marketer.token }) as Rec;
+    const paused = await submitAndConfirm(verify, run, { memberSource: 'leads', leadStatus: status, contactDepartment: 'engineering' }, marketer.token);
     expect(paused.status, 'a skipped person ended the run refused').not.toBe('refused');
     // The result screen names the three counts (#2371 row 1). Every lead in
     // the segment is either added, already a member or skipped: the counts

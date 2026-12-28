@@ -541,6 +541,8 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       refusals: {
         refuse_missing: { message: '这张订单已不存在，或你无权打开它。没有起草合同。' },
         refuse_cancelled: { message: '这张订单已取消。没有起草合同。' },
+        // An order its approval holds (hotcrm#3090).
+        refuse_in_approval: { message: '这张订单正在审批中，审批决定之前已被锁定。没有起草合同。' },
         refuse_has_contract: { message: '这张订单已关联合同。没有起草合同。' },
         refuse_no_contact: { message: '合同需要主要联系人：请先为订单填写联系人。没有起草合同。' },
         // The account-approval gate's own sentences (hotcrm#2981).
@@ -552,19 +554,19 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         // worded as `crm_contract.contract_form`'s own options in this pack.
         choose_form: {
           title: '起草合同',
-          description: '根据订单 {{ orderRecord.order_number }} 起草合同。订单合同：只覆盖这张订单，合同金额就是订单总额。多订单合同：激活后，同一客户之后的订单也可以挂在它下面；合同金额从这张订单的总额起，是上限，可以修改。',
+          description: '根据订单 {{ orderRecord.order_number }} 起草合同。订单合同：只覆盖这张订单，合同金额就是订单总额。框架协议：激活后，同一客户之后的订单也可以挂在它下面，这张订单随协议一起审批。协议总金额默认取自本订单金额，请按整份框架协议的约定总额填写。',
           fields: {
-            contractForm: { label: '合同形式', options: { order: '订单合同', framework: '多订单合同' } },
+            contractForm: { label: '合同形式', options: { order: '订单合同', framework: '框架协议' } },
           },
         },
         result: {
           title: '合同已创建',
-          description: '已根据订单 {{ orderRecord.order_number }} 创建一份合同草稿，并关联到这张订单。合同已保存：关闭此窗口不会撤销。期限、日期和类型是占位值，由销售经理或管理员在合同上补全。',
+          description: '已根据订单 {{ orderRecord.order_number }} 创建一份合同草稿，并关联到这张订单。合同已保存：关闭此窗口不会撤销。期限、日期和类型是占位值：请补全并提交审批。',
           fields: { contractLink: { label: '打开合同' } },
         },
         result_framework: {
-          title: '多订单合同已创建',
-          description: '已根据订单 {{ orderRecord.order_number }} 起草一份多订单合同，并把这张订单挂在它下面。合同已保存：关闭此窗口不会撤销。合同金额先取这张订单的总额。由销售经理或管理员补全期限、日期，把金额改为约定的上限，然后激活；之后同一客户的订单可以继续关联到这份合同。',
+          title: '框架协议已创建',
+          description: '已根据订单 {{ orderRecord.order_number }} 起草一份框架协议，并把这张订单挂在它下面。合同已保存：关闭此窗口不会撤销。协议总金额默认取自本订单金额，请按整份框架协议的约定总额填写。请补全并提交审批：这张订单随协议一起审批，通过后即可确认；合同激活后，同一客户之后的订单可以继续关联到这份合同。',
           fields: { contractLink: { label: '打开合同' } },
         },
       },
@@ -609,6 +611,33 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       label: '线索转化审批',
       approvals: {
         conversion_review: { label: '线索转化审核' },
+      },
+    },
+    // Order approval (hotcrm#3090).
+    sales_order_approval: {
+      label: '订单审批',
+      approvals: {
+        manager_review: { label: '销售经理审核' },
+        direct_manager_review: { label: '直属上级审核' },
+        director_review: { label: '销售总监审核' },
+      },
+    },
+    // Contract approval (hotcrm#3086).
+    contract_approval: {
+      label: '合同审批',
+      approvals: {
+        manager_review: { label: '销售经理审核' },
+        direct_manager_review: { label: '直属上级审核' },
+        director_review: { label: '销售总监审核' },
+      },
+    },
+    // Change order approval (hotcrm#2809).
+    contract_change_approval: {
+      label: "合同变更单审批",
+      approvals: {
+        manager_review: { label: "销售经理审核" },
+        direct_manager_review: { label: "直属上级审核" },
+        director_review: { label: "销售总监审核" },
       },
     },
     opportunity_approval: {
@@ -938,7 +967,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
     },
     system_admin: {
       label: '系统管理员',
-      description: '单组织部署的运营者：完全控制每一条业务记录，并负责用户、安全模型和系统设置的管理。',
+      description: '完全控制每一条业务记录，并可导出五个列表，但不能打开系统设置：那还需要这个人是组织的管理员。',
     },
   },
   // Doc book titles and group headings (translatable since @objectstack/spec 18.3.0).

@@ -78,26 +78,89 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
       },
     },
   },
+  // Change orders (hotcrm#2809).
+  contract_change_open: {
+    refusals: {
+      VALIDATION_FAILED: {
+        message: "契約変更書は有効な契約を変更するものです。この契約は有効ではありません。",
+        reasons: {
+          open: { message: "この契約にはまだ完了していない契約変更書があります。その決定または適用を待つか、取り下げまたは無効にしてから作成してください。" },
+          nothing: { message: "契約変更書は金額、終了日または支払条件を変更します。契約と異なる新しい条件を少なくとも 1 つ指定してください。" },
+          order_value: { message: "受注契約の金額は受注の金額です。金額を入力せず「受注金額を取る」を選んでください。" },
+          not_order: { message: "「受注金額を取る」は受注契約にだけ使えます。新しい金額を入力してください。" },
+        },
+      },
+      FORBIDDEN: { message: "この契約の契約変更書を作成できるのは、契約の所有者、営業マネージャー、管理者だけです。" },
+    },
+  },
+  contract_change_progress: {
+    refusals: {
+      RECORD_LOCKED: {
+        message: "契約変更書は作成時の条件のままです。取り下げ、却下または無効にして、新しく作成してください。",
+        reasons: {
+          not_approved: { message: "補足合意書は契約変更書が承認されてからアップロードしてください。" },
+          order_moved: { message: "この契約変更書の承認後に受注の金額が変わりました。無効にして、「受注金額を取る」で新しい契約変更書を作成してください。" },
+        },
+      },
+      FORBIDDEN: {
+        message: "契約変更書のステータスは、承認、補足合意書のアップロード、無効化で進みます。",
+        reasons: {
+          void: { message: "契約変更書を無効にできるのは申請者か営業マネージャーだけです。" },
+          upload: { message: "補足合意書をアップロードできるのは、申請者、契約の所有者、営業マネージャー、管理者だけです。" },
+        },
+      },
+    },
+  },
+  contract_change_effect: {
+    refusals: {
+      VALIDATION_FAILED: {
+        message: "枠契約の契約金額は、その契約ですでに請求された額（{{invoiced}}）と進行中の請求書発行依頼が確保している額（{{requested}}）の合計を下回ることはできません。請求書または依頼を先に取消・修正するか、両者の合計以上の金額を指定してください。",
+        reasons: {
+          below_received: { message: "枠契約の契約金額は、その契約ですでに入金された額（{{received}}）を下回ることはできません。過入金を先に処理するか、その額以上の金額を指定してください。" },
+        },
+      },
+    },
+  },
+  // Contract approval (hotcrm#3086).
+  contract_approval_status: {
+    refusals: {
+      FORBIDDEN: {
+        message: '契約のステータスは手動では設定できません。「承認申請」「下書きに戻す」「解約」で進め、承認が判断し、署名済みコピーのアップロードで有効になります。',
+        reasons: {
+          insert: { message: '新しい契約は下書きから始まります。準備ができたら承認に送ってください。' },
+          approval: { message: '契約が署名待ちになるのは、承認が承認されたときだけです。承認に送ってください。' },
+          activate: { message: '契約は、承認が承認されて署名待ちになった後、署名済みコピーをアップロードすると有効になります。' },
+          reason_field: { message: 'ステータスを手動で設定できるのは管理者だけで、「ステータス設定」で理由を添えて行います。' },
+          locked: { message: '営業担当者が編集できるのは、契約が下書きの間だけです。申請後は承認が判断し、有効になった後は「変更」で契約変更書を作成して承認に送ります。解約はできます。' },
+        },
+      },
+      VALIDATION_FAILED: { message: 'ステータスを手動で設定する理由を入力してください。' },
+      RECORD_LOCKED: { message: 'この契約は承認済みで署名を待っているため、条件はロックされています。変更するには下書きに戻し、もう一度承認に送ってください。' },
+    },
+  },
   // The contract's form, an order contract's value and Change (#2804).
   contract_form_and_change: {
     refusals: {
       FORBIDDEN: {
-        message: '受注契約は受注の「契約を作成」からのみ作成されます。複数受注契約またはその他を選択してください。',
+        message: '受注契約は受注の「契約を作成」からのみ作成されます。枠契約またはその他を選択してください。',
+        reasons: {
+          change_order: { message: '契約の変更内容は、適用された契約変更書だけが書き込みます。「変更」で契約変更書を作成してください。承認され、補足合意書がアップロードされると契約が変わります。' },
+        },
       },
       RECORD_LOCKED: {
         message: '受注契約の金額は受注金額です。受注を変更してください。下書きの契約はそれに従います。',
         reasons: {
           form: { message: '契約形態は下書きの間に選択します。受注契約は受注契約のままです。' },
-          contract_value: { message: '有効化済みの契約の契約金額は、理由と署名済みの変更契約書を添えて「変更」でのみ変更できます。' },
-          end_date: { message: '有効化済みの契約の終了日は、理由と署名済みの変更契約書を添えて「変更」でのみ変更できます。' },
-          payment_terms: { message: '有効化済みの契約の支払条件は、理由と署名済みの変更契約書を添えて「変更」でのみ変更できます。' },
+          contract_value: { message: '有効化済みの契約の契約金額は、契約変更書でのみ変更できます。「変更」で作成し、承認後に補足合意書をアップロードすると適用されます。' },
+          end_date: { message: '有効化済みの契約の終了日は、契約変更書でのみ変更できます。「変更」で作成し、承認後に補足合意書をアップロードすると適用されます。' },
+          payment_terms: { message: '有効化済みの契約の支払条件は、契約変更書でのみ変更できます。「変更」で作成し、承認後に補足合意書をアップロードすると適用されます。' },
         },
       },
       VALIDATION_FAILED: {
-        message: '変更には理由と、新たに署名された変更契約書が必要です。',
+        message: '契約変更書の適用には、変更理由と新たにアップロードされた補足合意書が必要です。',
         reasons: {
-          not_activated: { message: '「変更」は有効化済みの契約にのみ使えます。この契約は有効化されていません。' },
-          order_value: { message: '受注契約の変更では金額を入力しません。「受注から更新」を選んで受注金額を取り込んでください。' },
+          not_activated: { message: '契約変更書は有効化済みの契約にのみ適用されます。この契約は有効化されていません。' },
+          order_value: { message: '受注契約の変更では金額を入力しません。「受注金額を取る」を選んで受注金額を取り込んでください。' },
         },
       },
     },
@@ -116,9 +179,11 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
   contract_delete_guard: {
     refusals: {
       RECORD_LOCKED: {
-        message: '契約 {{contract}} は有効なため、削除できません。先にステータスを「解約」にしてください。',
+        message: '契約 {{contract}} は有効なため、削除できません。先に解約してください。',
         reasons: {
           expired: { message: '契約 {{contract}} は期限切れのため、削除できません。期限切れの契約は記録として残ります。' },
+          submitted: { message: '契約 {{contract}} は承認に申請済みのため、削除できません。申請した契約は記録として残ります。代わりに解約してください。' },
+          not_draft: { message: '契約 {{contract}} は下書きではないため、削除できません。削除できるのは、一度も承認に申請していない下書きだけです。' },
         },
       },
     },
@@ -271,6 +336,9 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           cancelled: {
             message: '注文 {{order}} はキャンセルされているため、明細の追加・変更・削除はできません。',
           },
+          in_approval: {
+            message: '注文 {{order}} は承認中のため、明細を追加・変更・削除できません。変更するには承認申請を取り下げてください。',
+          },
           amount_confirmed: {
             message: '注文 {{order}} は確定済みのため、金額は変更できません。先に「下書きに戻す」をクリックしてください。',
           },
@@ -280,12 +348,20 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           amount_cancelled: {
             message: '注文 {{order}} はキャンセルされているため、金額は変更できません。',
           },
+          amount_in_approval: {
+            message: '注文 {{order}} は承認中のため、金額を変更できません。先に承認申請を取り下げてください。',
+          },
           delete_confirmed: {
             message: '注文 {{order}} は確定済みのため、削除できません。先に「下書きに戻す」または「注文をキャンセル」をクリックしてください。',
           },
           delete_completed: {
             message: '注文 {{order}} は完了しているため、削除できません。完了した注文は記録として残ります。',
           },
+          delete_in_approval: {
+            message: '注文 {{order}} は承認中のため、削除できません。先に承認申請を取り下げてください。',
+          },
+          contract_in_approval: { message: '注文 {{order}} の契約は承認中のため、注文の明細は追加・変更・削除できません。契約の承認を待つか、承認申請を取り下げてください。' },
+          amount_contract_in_approval: { message: '注文 {{order}} の契約は承認中のため、注文の金額は変更できません。契約の承認を待つか、承認申請を取り下げてください。' },
         },
       },
       VALIDATION_FAILED: {
@@ -304,7 +380,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
   sales_order_contract_link: {
     refusals: {
       VALIDATION_FAILED: {
-        message: '契約 {{contract}} はこの注文に設定できません。選択できるのは、同じ取引先の有効な複数受注契約だけです。別の契約を選ぶか、契約を空にしてください。',
+        message: '契約 {{contract}} はこの注文に設定できません。選択できるのは、同じ取引先の有効な枠契約だけです。別の契約を選ぶか、契約を空にしてください。',
       },
     },
   },
@@ -319,8 +395,32 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           cancelled: {
             message: '注文 {{order}} はキャンセルされているため、明細の追加・変更・削除はできません。',
           },
+          in_approval: {
+            message: '注文 {{order}} は承認中のため、明細を追加・変更・削除できません。変更するには承認申請を取り下げてください。',
+          },
         },
       },
+    },
+  },
+  // An order with no contract is confirmed through its approval (hotcrm#3090).
+  sales_order_approval_status: {
+    refusals: {
+      FORBIDDEN: {
+        message: '注文 {{order}} には契約がないため、承認を経て確定します。「注文を確定」をクリックして承認を申請してください。',
+        reasons: {
+          insert: { message: '新しい注文は下書きから始まります。準備ができたら確定してください。' },
+          in_approval: { message: '注文 {{order}} は承認中です。承認によって確定されるか、下書きに戻されます。今すぐ変更するには承認申請を取り下げてください。' },
+          contract: { message: '注文 {{order}} は契約に紐づいており、注文単独の承認は不要です。「注文を確定」をクリックしてください。' },
+          contract_pending: { message: '注文 {{order}} の注文契約はまだ承認されていません。契約が承認されてから注文を確定してください。' },
+          contract_amount: { message: '注文 {{order}} の合計金額が契約金額と一致しません。契約を下書きに戻すと注文金額が反映されるので、再度承認を申請してから注文を確定してください。' },
+          contract_change: { message: '注文 {{order}} の合計金額が有効な契約の金額と一致しません。この金額で契約変更を申請してください。変更が承認されると注文を確定できます。' },
+          contract_closed: { message: '注文 {{order}} の注文契約は期限切れまたは解約済みのため、確定できません。' },
+          agreement_pending: { message: '注文 {{order}} は、この注文から起草した枠契約と一緒に審査されますが、その契約はまだ承認されていません。契約が承認されてから注文を確定してください。' },
+        },
+      },
+    },
+    texts: {
+      submitted: { message: '注文 {{order}} は承認が必要なため、確定ではなく承認申請されました。理由は承認理由に記載されています。承認されると確定します。' },
     },
   },
 };

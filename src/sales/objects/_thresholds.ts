@@ -56,7 +56,7 @@ export const HIGH_VALUE_DEAL_AMOUNT = 500_000;
  * `crm_quote_line_item.discount_within_ceiling` both interpolate this constant.
  * The second is not a copy for symmetry's sake: the quote-level percentage and
  * the per-line percentage are INDEPENDENT inputs to the same total
- * (`quote_total_rollup` discounts each line and sums, then `quote_workflow`
+ * (the lines are discounted each and summed, then `quote_workflow`
  * applies the quote's percentage to the sum), so a quote at `discount: 0`
  * with every line at 90% clears the quote-level rule outright and still
  * prices 90% below list.
@@ -123,3 +123,12 @@ export const QUOTE_DISCOUNT_APPROVAL_PERCENT = 30;
  * finance.
  */
 export const EXPENSE_FINANCE_REVIEW_AMOUNT = 2_000;
+
+/**
+ * The contract amount above which a Sales Director approves a contract too,
+ * after its first level (hotcrm#3086). Exclusive: a contract of exactly this
+ * amount is decided at the first level alone. Consumed by the `check_director`
+ * branch of `../flows/contract-approval.flow.ts`, in both polarities, on the
+ * contract's Approval Amount.
+ */
+export const CONTRACT_DIRECTOR_APPROVAL_AMOUNT = 500_000;

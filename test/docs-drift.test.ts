@@ -98,6 +98,7 @@ const withZh = (...pages: string[]): string[] => pages.flatMap((p) => [p, p.repl
 const SALES_OPPS = 'docs/crm_sales_opportunities.md';
 const SALES_LEADS = 'docs/crm_sales_leads.md';
 const SALES_CONTRACTS = 'docs/crm_sales_contracts.md';
+const SALES_ORDERS = 'docs/crm_sales_orders.md';
 const ADMIN_KNOBS = 'docs/crm_admin_automation.md';
 const QUOTES = 'revenue/docs/crm_revenue_quotes.md';
 const CASES = 'service/docs/crm_service_cases.md';
@@ -232,6 +233,27 @@ const RULES: Rule[] = [
     display: money,
     docs: withZh(ADMIN_KNOBS),
     pointsToFlow: withZh(SALES_OPPS),
+    absent: moneyAny,
+  },
+  {
+    // hotcrm#3086. Anchored on `contractRecord.approval_amount >`: the
+    // director tier's own scope and operator (exclusive: exactly the line
+    // stays at level 1), as the opportunity rules above are.
+    label: 'contract director approval threshold',
+    extract: () => capCel('contract_approval', /contractRecord\.approval_amount > (\d+)/),
+    display: money,
+    docs: withZh(ADMIN_KNOBS),
+    pointsToFlow: withZh(SALES_CONTRACTS),
+    absent: moneyAny,
+  },
+  {
+    // hotcrm#3090: the order's director tier, the same constant as the
+    // contract's, read off the order as submitted (exclusive).
+    label: 'order director approval threshold',
+    extract: () => capCel('sales_order_approval', /orderRecord\.approval_amount > (\d+)/),
+    display: money,
+    docs: withZh(ADMIN_KNOBS),
+    pointsToFlow: withZh(SALES_ORDERS),
     absent: moneyAny,
   },
   {

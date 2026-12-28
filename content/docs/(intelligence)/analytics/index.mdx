@@ -19,7 +19,7 @@ HotCRM Analytics turns your CRM activity into **decisions**. Three layers work t
 | [**Reports**](/docs/analytics/reports) | **Ten** standard reports — four on deals, three on cases, one each on leads, accounts and churn |
 | [**Cubes**](/docs/analytics/cubes) | **Eleven** datasets in `src/sales/datasets/`, `src/service/datasets/`, `src/revenue/datasets/` and `src/psa/datasets/` — the layer both of the above bind by name |
 
-Two counts on that table used to read differently, and the difference is worth knowing before you go looking. **There is no contract report** — and none can be built, because those datasets read eleven objects and `crm_contract` is not one of them, so nothing in analytics counts, sums or groups a contract. And **no cube is named** *Sales*, *Pipeline*, *Service* or *Marketing* — those four names exist nowhere in the app. [Cubes](/docs/analytics/cubes) says which datasets answer the first three and why the fourth has no data source at all.
+Two counts on that table used to read differently, and the difference is worth knowing before you go looking. **There is no contract report** among the ten: the shipped datasets read eleven objects, and `crm_contract` is not one of them. An administrator can [add a data source](/docs/analytics/reports#add-a-data-source) for contracts and build one. And **no cube is named** *Sales*, *Pipeline*, *Service* or *Marketing* — those four names exist nowhere in the app. [Cubes](/docs/analytics/cubes) says which datasets answer the first three and why the app ships no data source for the fourth.
 
 ## What you get out of the box
 
@@ -28,8 +28,7 @@ The moment you have data in HotCRM, you have analytics. No setup required.
 - ✅ **Live dashboards** updated in near real-time.
 - ✅ **Drill-down everywhere** — click a chart segment, see the records behind it.
 - ✅ **Role-aware totals** — reps see their own numbers, managers see team rollups, execs see company-wide.
-- ✅ **Export to Excel / CSV** from any report.
-- ✅ **Subscribe to schedule** — get a dashboard PDF in your inbox every Monday morning.
+- ✅ **Export to Excel / CSV** from every report except **Customer Churn Signals**.
 
 ## How sharing applies to analytics
 
@@ -58,7 +57,7 @@ There is no *Analytics* group, and nothing in the sidebar is called *Dashboards*
 
 **On this app's side, nothing connects the Copilot to a dataset.** The eight skills under `src/sales/skills/`, `src/service/skills/` and `src/expense/skills/` name no dataset, no cube and no measure. The one that answers data questions, **Live Data Access**, is wired to the platform's object tools and is instructed to re-read the object's schema and aggregate over records — so a Copilot answer is computed from the objects, not read off a compiled cube.
 
-That also sets what it can be asked. *"What's driving the gap between commit and forecast?"* has data behind it: **Commit**, **Quota**, **Closed Won** and **Pipeline** are all real figures on the forecast record, published as **Commit**, **Quota**, **Closed** and **Pipeline** on the **Forecast Metrics** dataset. *"Why did East close 3 fewer deals than West last quarter?"* and *"Show me which products correlate with longer sales cycles"* do not — no region is stored on a deal, no dataset reads line items, and the one duration the opportunity carries (**Days in Current Stage**) is a formula evaluated after the query, so nothing can aggregate it. [Cubes](/docs/analytics/cubes) explains where those limits come from.
+That also sets what it can be asked. *"What's driving the gap between commit and forecast?"* has data behind it: **Commit**, **Quota**, **Closed Won** and **Pipeline** are all real figures on the forecast record, published as **Commit**, **Quota**, **Closed** and **Pipeline** on the **Forecast Metrics** dataset. *"Why did East close 3 fewer deals than West last quarter?"* and *"Show me which products correlate with longer sales cycles"* do not — no region is stored on a deal, no shipped dataset reads line items, and the one duration the opportunity carries (**Days in Current Stage**) is a formula evaluated after the query, so nothing can aggregate it. [Cubes](/docs/analytics/cubes) explains where those limits come from.
 
 Whether the platform's own agent additionally reads the compiled cubes is a question about the runtime rather than about this app, so this page makes no claim about it in either direction; check it against your deployment. See [Sales Skills](/docs/ai-copilot/sales-copilot) for what the sales-side skills do.
 

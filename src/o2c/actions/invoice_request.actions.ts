@@ -14,14 +14,15 @@ import { P } from '@objectstack/spec';
  * the guard is the gate (a REST caller has no button).
  *
  * - **Submit** (requester; Draft, Rejected, Withdrawn) → In Approval, which
- *   starts the three-level approval (hotcrm#3057).
+ *   starts the two-level approval (hotcrm#3057, #3144).
  * - **Withdraw** is the approval's own Recall (hotcrm#3057): the approval
  *   locks the request while it is In Approval, so a status write by the
  *   requester is refused `RECORD_LOCKED`; recalled, the approval writes
  *   Withdrawn (`../flows/invoice-request-approval.flow.ts`), and the request is
  *   corrected and submitted again, or cancelled.
- * - **Cancel** (requester; Draft, Rejected, Withdrawn) → Cancelled.
- * - **Cancel Request** (finance; To Invoice) → Cancelled, with a reason.
+ * - **Cancel Request** (requester; Draft, Rejected, Withdrawn) → Cancelled.
+ * - **Cancel Request** (finance; To Invoice) → Cancelled, with a reason: its
+ *   own action, the requester's never seen beside it.
  * - **Invoicing Complete** (finance; To Invoice, Partly Invoiced) → Invoiced:
  *   the part not invoiced is closed.
  * - **Copy from Order Lines** (requester; open request with an order) — a
@@ -45,9 +46,12 @@ export const SubmitInvoiceRequestAction: Action = {
   refreshAfter: true,
 };
 
+// The confirm dialog's buttons read Cancel Request and Back (hotcrm#3142):
+// its confirm button is the action's label, and a dismiss button reading
+// Cancel beside a Cancel button left the person guessing which one cancels.
 export const CancelInvoiceRequestAction: Action = {
   name: 'cancel_invoice_request',
-  label: 'Cancel',
+  label: 'Cancel Request',
   objectName: 'crm_invoice_request',
   icon: 'circle-x',
   operation: 'update',
@@ -56,6 +60,7 @@ export const CancelInvoiceRequestAction: Action = {
   visible: P`has(record.status) && (record.status == "draft" || record.status == "rejected" || record.status == "withdrawn")
     && has(record.requested_by) && record.requested_by == current_user.id`,
   confirmText: 'Cancel this invoice request? A cancelled request cannot be reopened.',
+  cancelText: 'Back',
   successMessage: 'Invoice request {{ record.request_number }} cancelled.',
   refreshAfter: true,
 };
@@ -165,7 +170,7 @@ export const CopyOrderLinesAction: Action = {
   objectName: 'crm_invoice_request',
   icon: 'copy',
   type: 'script',
-  description: "Add a line for each of the order's lines, with its item, quantity and unit price, at the tax rate you enter.",
+  description: "Add a line for each of the order's lines, with its item name, quantity and unit price, at the tax rate you enter.",
   submitText: 'Copy',
   body: {
     language: 'js',
@@ -194,7 +199,7 @@ export const CopyOrderLinesAction: Action = {
     },
   },
   params: [
-    { name: 'tax_rate', label: 'Tax Rate %', type: 'number', required: true, helpText: 'Given to every copied line; change a line\'s rate afterwards if it differs.' },
+    { name: 'tax_rate', label: 'Tax Rate / Levy Rate', type: 'number', required: true, helpText: 'Given to every copied line; change a line\'s rate afterwards if it differs.' },
   ],
   locations: ['record'],
   visible: P`has(record.status) && (record.status == "draft" || record.status == "rejected" || record.status == "withdrawn")

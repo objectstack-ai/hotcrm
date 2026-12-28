@@ -53,7 +53,7 @@ the project's **Percent Complete** is worked out from them.
 - **Where:** **Project Plan** in the app shows every task you can read, with
   the predecessors as arrows and milestones as diamonds. Pick a project in its
   **Project** filter to see that project's plan alone; the project's own page
-  lists its tasks in the Related tab and draws no Gantt. Subtasks are listed
+  lists its tasks in the **Project Tasks** tab and draws no Gantt. Subtasks are listed
   beside their summary task rather than under it; **Task Tree** shows the tree.
 - **Dragging a bar** changes the task's planned dates, and dragging its
   progress handle changes its Percent Complete. Both save at once.

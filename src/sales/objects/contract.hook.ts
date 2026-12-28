@@ -6,8 +6,12 @@ import type { HookApi } from './_hook-api';
 /**
  * Contract lifecycle hook.
  *
- * - The contract's form, its order contract's value and Change
- *   (`contract_form_and_change`, hotcrm#2804).
+ * - The status moves by the buttons and the approval only; submitting stamps
+ *   what the approval reads; Pending Signature locks the terms; uploading
+ *   the signed copy activates it (`contract_approval_status`, hotcrm#3086).
+ * - The contract's form, its order contract's value, and the change inputs
+ *   only an applied change order writes (`contract_form_and_change`,
+ *   hotcrm#2804, #3093).
  * - Refuses an `end_date` before `start_date` as such, then validates
  *   `end_date` ≈ `start_date + contract_term_months`.
  * - On a write that files the signed copy (`signed_copy`): fills
@@ -16,7 +20,8 @@ import type { HookApi } from './_hook-api';
  *   itself, then promotes the account to `customer`. Renewal reminders are
  *   owned by the `contract_renewal` flow.
  * - A person never deletes an Activated or Expired contract, administrators
- *   included (`contract_delete_guard`, hotcrm#2875).
+ *   included, and anyone but an administrator deletes only a Draft never
+ *   submitted for approval (`contract_delete_guard`, hotcrm#2875, #3087).
  * - No new contract while the account is Pending or Rejected in account
  *   approval (`contract_account_approval`, hotcrm#2981).
  */
@@ -51,15 +56,21 @@ import type { HookApi } from './_hook-api';
  * summed; a system write after any order under the contract changes), the
  * value takes it. A person never types it; their direct write is refused.
  * Once activated it stays as signed: a later order change shows Differs from
- * the Order Amount, and Change with Update from Order takes the new amount.
+ * the Order Amount, and a change order with Take Order Amount takes the new
+ * amount.
  *
- * **Change.** On an activated contract the value, the end date and the
- * payment terms are locked (`readonlyWhen`, every caller). A person's direct
- * write to one is refused here, by name. Change (`../actions/contract.actions.ts`)
- * writes, as the person, a reason, the signed amendment and the
- * `change_new_*` inputs; this hook requires the reason and a NEW amendment,
- * moves each input given onto its field, takes the order's amount on Update
- * from Order (an order contract is offered no amount), re-counts the term's
+ * **Change, through a change order (hotcrm#3093).** On an activated contract
+ * the value, the end date and the payment terms are locked (`readonlyWhen`,
+ * every caller). A person's direct write to one is refused here, by name.
+ * Change (`../actions/contract.actions.ts`) makes a change order
+ * (`crm_contract_change`); once it is approved and its supplementary
+ * agreement is uploaded, `contract_change_effect` writes, AS THE SYSTEM, a
+ * reason, the agreement and the `change_new_*` inputs. A person's write of
+ * those inputs is refused (`FORBIDDEN`, reason `change_order`): that was the
+ * old door, which changed the contract on save with no approval. On the
+ * system's write this hook requires the reason and a NEW agreement, moves
+ * each input given onto its field, takes the order's amount on Take Order
+ * Amount (an order contract is offered no amount), re-counts the term's
  * months when the new end date leaves them out of step, and clears the
  * inputs. The fields' history records each value before and after, who and
  * when. A value written here is derived, not the caller's, so the lock keeps
@@ -70,28 +81,31 @@ const contractFormAndChange: Hook = {
   object: 'crm_contract',
   events: ['beforeInsert', 'beforeUpdate'],
   priority: 150,
-  description: "Hold the contract's form, keep a draft order contract's value on its order, and apply a Change to an activated contract.",
+  description: "Hold the contract's form, keep a draft order contract's value on its order, refuse a person's write of the change inputs, and apply an applied change order to an activated contract.",
   refusals: {
     FORBIDDEN: {
-      message: 'An order contract is drafted from its order with Draft Contract. Choose Multi-Order Contract or Other.',
+      message: 'An order contract is drafted from its order with Draft Contract. Choose Framework Agreement or Other.',
       status: 403,
+      reasons: {
+        change_order: { message: "A contract's change inputs are written only by an applied change order. Choose Change to make one: the contract changes once it is approved and the supplementary agreement is uploaded on it." },
+      },
     },
     RECORD_LOCKED: {
       message: "An order contract's value is its order's amount: change the order, and a draft contract follows it.",
       status: 409,
       reasons: {
         form: { message: "A contract's form is chosen while it is a draft, and an order contract stays an order contract." },
-        contract_value: { message: "An activated contract's Contract Value changes only through Change, with a reason and the signed amendment." },
-        end_date: { message: "An activated contract's End Date changes only through Change, with a reason and the signed amendment." },
-        payment_terms: { message: "An activated contract's Payment Terms change only through Change, with a reason and the signed amendment." },
+        contract_value: { message: "An activated contract's Contract Value changes only through a change order: choose Change, and the change applies once it is approved and the supplementary agreement is uploaded on it." },
+        end_date: { message: "An activated contract's End Date changes only through a change order: choose Change, and the change applies once it is approved and the supplementary agreement is uploaded on it." },
+        payment_terms: { message: "An activated contract's Payment Terms change only through a change order: choose Change, and the change applies once it is approved and the supplementary agreement is uploaded on it." },
       },
     },
     VALIDATION_FAILED: {
-      message: 'A change needs a reason and the newly signed amendment.',
+      message: 'A change order applies with its reason and its newly uploaded supplementary agreement.',
       status: 400,
       reasons: {
-        not_activated: { message: 'Change applies only to an activated contract, and this contract is not activated.' },
-        order_value: { message: "An order contract's value is not typed in a change: choose Update from Order to take the order's amount." },
+        not_activated: { message: 'A change order applies only to an activated contract, and this contract is not activated.' },
+        order_value: { message: "An order contract's value is not typed in a change: choose Take Order Amount to take the order's amount." },
       },
     },
   },
@@ -149,7 +163,7 @@ const contractFormAndChange: Hook = {
     if (event === 'beforeInsert') {
       if (person && input.contract_form === 'order') {
         throw refuse(
-          'An order contract is drafted from its order with Draft Contract. Choose Multi-Order Contract or Other.',
+          'An order contract is drafted from its order with Draft Contract. Choose Framework Agreement or Other.',
           'FORBIDDEN',
           403,
         );
@@ -197,7 +211,7 @@ const contractFormAndChange: Hook = {
     if (person && !backfilled && 'contract_form' in input && !same(input.contract_form, form)) {
       if (input.contract_form === 'order') {
         throw refuse(
-          'An order contract is drafted from its order with Draft Contract. Choose Multi-Order Contract or Other.',
+          'An order contract is drafted from its order with Draft Contract. Choose Framework Agreement or Other.',
           'FORBIDDEN',
           403,
         );
@@ -215,9 +229,9 @@ const contractFormAndChange: Hook = {
     // item 12; `test/refusal-labels.test.ts`).
     if (person && status === 'activated') {
       const LOCKED: Array<[string, string]> = [
-        ['contract_value', "An activated contract's Contract Value changes only through Change, with a reason and the signed amendment."],
-        ['end_date', "An activated contract's End Date changes only through Change, with a reason and the signed amendment."],
-        ['payment_terms', "An activated contract's Payment Terms change only through Change, with a reason and the signed amendment."],
+        ['contract_value', "An activated contract's Contract Value changes only through a change order: choose Change, and the change applies once it is approved and the supplementary agreement is uploaded on it."],
+        ['end_date', "An activated contract's End Date changes only through a change order: choose Change, and the change applies once it is approved and the supplementary agreement is uploaded on it."],
+        ['payment_terms', "An activated contract's Payment Terms change only through a change order: choose Change, and the change applies once it is approved and the supplementary agreement is uploaded on it."],
       ];
       for (const [field, sentence] of LOCKED) {
         if (field in input && !same(input[field], prev[field])) {
@@ -273,19 +287,32 @@ const contractFormAndChange: Hook = {
       || ('change_amendment' in input && !same(input.change_amendment, prev.change_amendment));
     if (!staged && !recorded) return;
 
+    // The old door is closed (hotcrm#3093): the change inputs are the change
+    // order's apply step, written as the system (`contract_change_effect`,
+    // `./contract_change.hook.ts`). A person's write of them — the API, an
+    // import, a whole-record save — is refused, whatever the contract's
+    // status, so no change reaches an activated contract without approval.
+    if (person) {
+      throw Object.assign(refuse(
+        "A contract's change inputs are written only by an applied change order. Choose Change to make one: the contract changes once it is approved and the supplementary agreement is uploaded on it.",
+        'FORBIDDEN',
+        403,
+      ), { reason: 'change_order' });
+    }
+
     if (status !== 'activated' || ('status' in input && input.status !== 'activated')) {
       throw Object.assign(refuse(
-        'Change applies only to an activated contract, and this contract is not activated.',
+        'A change order applies only to an activated contract, and this contract is not activated.',
         'VALIDATION_FAILED',
         400,
       ), { reason: 'not_activated' });
     }
     if (blank(input.change_reason) || blank(input.change_amendment) || same(input.change_amendment, prev.change_amendment)) {
-      throw refuse('A change needs a reason and the newly signed amendment.', 'VALIDATION_FAILED', 400);
+      throw refuse('A change order applies with its reason and its newly uploaded supplementary agreement.', 'VALIDATION_FAILED', 400);
     }
     if (form === 'order' && !blank(input.change_new_value)) {
       throw Object.assign(refuse(
-        "An order contract's value is not typed in a change: choose Update from Order to take the order's amount.",
+        "An order contract's value is not typed in a change: choose Take Order Amount to take the order's amount.",
         'VALIDATION_FAILED',
         400,
       ), { reason: 'order_value' });
@@ -315,6 +342,261 @@ const contractFormAndChange: Hook = {
     input.change_new_end_date = null;
     input.change_new_payment_terms = null;
     input.change_from_order = false;
+  },
+};
+
+/**
+ * The contract's status moves by its buttons and its approval (hotcrm#3086,
+ * the contract-approval plan of 2026-12-24). Runs before
+ * `contract_form_and_change` (150), so the activation it derives is the one
+ * the rest of the chain sees.
+ *
+ * **Nobody sets the status by hand.** A person's status change is one of the
+ * buttons' moves or it is refused:
+ *
+ *   - Submit for Approval: Draft → In Approval, which starts
+ *     `contract_approval` (`../flows/contract-approval.flow.ts`);
+ *   - Back to Draft: Pending Signature → Draft, to change the terms and
+ *     submit again;
+ *   - Terminate: Draft, Pending Signature or Activated → Terminated;
+ *   - Pending Signature → Activated, which is what uploading the signed copy
+ *     does (below); a write that says so outright, with the copy, is the
+ *     same move.
+ *
+ * The approval writes Pending Signature, and Draft on a rejection or a
+ * recall, as the platform: those writes carry no person and are not judged
+ * here. Every other move a person asks for — into Pending Signature or
+ * Activated before approval above all — is refused, through the API as on
+ * the form. In Approval itself is held by the approval's lock.
+ *
+ * **The administrator's one entry.** An administrator (`platform_admin`,
+ * `org_owner`, `org_admin`) may make any other move the status route
+ * allows, with Set Status (`set_contract_status`), which asks for the reason
+ * in `status_change_reason`: a move off the buttons' path without a NEW
+ * reason is refused. Both fields keep their history, so every use is
+ * recorded with who and when. It is for importing historical contracts and
+ * fixing data. Nobody else writes the reason.
+ *
+ * **A new contract starts as a Draft**, except an administrator's import:
+ * a person who is not an administrator creating a contract in any other
+ * status is refused (the status route already refuses In Approval to
+ * everyone, it has no request behind it).
+ *
+ * **Submitting stamps the approval's inputs** on the submitting write itself,
+ * so the request's snapshot carries them: Submitted By (the person) and the
+ * Approval Amount — an order contract's order amount (`linked_order_amount`,
+ * its value when that has never been counted), any other contract's value.
+ *
+ * **Pending Signature locks the terms.** A person's write that changes the
+ * value, the dates, the term, the payment terms, the billing frequency, the
+ * special terms, the contract type, the account or the primary contact of a
+ * Pending Signature contract is refused (administrators included: the way is
+ * Back to Draft and a new approval). `readonlyWhen` holds the same fields
+ * read-only on the form.
+ *
+ * **Uploading the signed copy activates it.** A write that files a new
+ * signed copy on a Pending Signature contract moves it to Activated in the
+ * same write, whoever writes it, so the signed-date stamp, the account's
+ * promotion, the billing hand-off and the expiry and renewal sweeps see an
+ * activation exactly as before.
+ *
+ * **A sales rep writes a Draft, and a Pending Signature contract's signed
+ * copy (hotcrm#3087).** A rep holds edit on Contract (`sales-rep.profile.ts`)
+ * to draft their own contracts, and the card is plain that a contract In
+ * Approval or in effect is not edited directly. So a person who keeps none
+ * of the positions that run contracts — `crm_sales_manager`,
+ * `crm_sales_director` or an administrator's — writes a contract only while
+ * it is a Draft or Pending Signature (where the terms are locked above, and
+ * the signed copy and Back to Draft are what is left), plus the Terminate
+ * button on an Activated one; In Approval is the approval's lock. Any other write of theirs that changes a field
+ * is refused (`locked` below). A sales manager keeps Change on an Activated
+ * contract until the change order replaces it (hotcrm#2809, #3093).
+ */
+const contractApprovalStatus: Hook = {
+  name: 'contract_approval_status',
+  object: 'crm_contract',
+  events: ['beforeInsert', 'beforeUpdate'],
+  priority: 140,
+  description: "Move a contract's status only by its buttons and its approval, stamp what the approval reads when it is submitted, lock the terms while it waits for signature, and activate it when its signed copy is uploaded.",
+  refusals: {
+    FORBIDDEN: {
+      message: "A contract's status is not set by hand: Submit for Approval, Back to Draft and Terminate move it, its approval decides it, and uploading the signed copy activates it.",
+      status: 403,
+      reasons: {
+        insert: { message: 'A new contract starts as a Draft. Submit it for approval when it is ready.' },
+        approval: { message: 'A contract moves to Pending Signature only when its approval is approved. Submit it for approval.' },
+        activate: { message: 'A contract is activated by uploading its signed copy, once its approval is approved and it is Pending Signature.' },
+        reason_field: { message: 'Only an administrator sets the status by hand, with Set Status and a reason.' },
+        locked: { message: 'A sales rep edits a contract while it is a Draft. Once it is submitted, its approval decides it; once it is activated, you change it with Change, which makes a change order for approval, and you can terminate it.' },
+      },
+    },
+    VALIDATION_FAILED: {
+      message: 'Give the reason for setting the status by hand.',
+      status: 400,
+    },
+    RECORD_LOCKED: {
+      message: 'This contract is approved and waiting for signature, so its terms are locked. Send it back to Draft to change them, then submit it for approval again.',
+      status: 409,
+    },
+  },
+  handler: async (ctx: HookContext) => {
+    // The refusal envelope (#1075). Mirrored from `src/sales/objects/_refusal.ts` because a
+    // lowered body has no module scope and `extractHookBody` THROWS on an
+    // import; `test/refusal-envelope.test.ts` pins every copy against it.
+    function refuse(
+      message: string,
+      code: string,
+      status: number,
+      userMessage: string = message,
+    ): Error {
+      const err = new Error(message) as Error & {
+        code: string;
+        status: number;
+        userMessage: string;
+      };
+      err.code = code;
+      err.status = status;
+      err.userMessage = userMessage;
+      return err;
+    }
+    function blank(v: unknown): boolean {
+      return v === undefined || v === null || (typeof v === 'string' && v.trim() === '');
+    }
+    // As `contract_form_and_change` compares stored values.
+    function same(a: unknown, b: unknown): boolean {
+      if (blank(a) && blank(b)) return true;
+      if (blank(a) || blank(b)) return false;
+      if (typeof a === 'number' || typeof b === 'number') return Number(a) === Number(b);
+      if (typeof a === 'string' && typeof b === 'string') return a.slice(0, 10) === b.slice(0, 10) || a === b;
+      return JSON.stringify(a) === JSON.stringify(b);
+    }
+    const forbid = (message: string, reason?: string): Error =>
+      Object.assign(refuse(message, 'FORBIDDEN', 403), reason ? { reason } : {});
+
+    const input = (ctx.input ?? {}) as Record<string, unknown>;
+    const prev = (ctx.previous ?? {}) as Record<string, unknown>;
+    const userId = ctx.user?.id ? String(ctx.user.id) : '';
+    const person = userId !== '' && !ctx.session?.isSystem;
+    const ADMIN_IDENTITIES = ['platform_admin', 'org_owner', 'org_admin'];
+    const admin = ((ctx.session?.positions ?? []) as string[]).some((p) => ADMIN_IDENTITIES.includes(p));
+    const asked = 'status' in input && !blank(input.status) ? String(input.status) : '';
+    const reasonGiven = 'status_change_reason' in input && !blank(input.status_change_reason)
+      && !same(input.status_change_reason, prev.status_change_reason);
+
+    if (person && !admin && reasonGiven) {
+      throw forbid('Only an administrator sets the status by hand, with Set Status and a reason.', 'reason_field');
+    }
+
+    if (ctx.event === 'beforeInsert') {
+      if (person && !admin && asked !== '' && asked !== 'draft') {
+        throw forbid('A new contract starts as a Draft. Submit it for approval when it is ready.', 'insert');
+      }
+      return;
+    }
+
+    const was = typeof prev.status === 'string' && prev.status !== '' ? prev.status : 'draft';
+    const moving = asked !== '' && asked !== was;
+
+    // ── A sales rep writes a Draft or a Pending Signature contract (hotcrm#3087).
+    // Everyone else who may edit a contract holds one of these positions.
+    const KEEPERS = ['crm_sales_manager', 'crm_sales_director', ...ADMIN_IDENTITIES];
+    const keeper = ((ctx.session?.positions ?? []) as string[]).some((p) => KEEPERS.includes(p));
+    // In Approval is the approval's own lock (`lockRecord`), not judged here.
+    if (person && !keeper && was !== 'draft' && was !== 'pending_signature' && was !== 'in_approval'
+      && !(was === 'activated' && asked === 'terminated')) {
+      // Bookkeeping the platform writes beside a person's patch is no edit.
+      const BOOKKEEPING = ['id', 'created_at', 'created_by', 'updated_at', 'updated_by', 'modified_at', 'modified_by', 'organization_id'];
+      const changed = Object.keys(input).some((field) => !BOOKKEEPING.includes(field) && !same(input[field], prev[field]));
+      if (changed) {
+        throw forbid(
+          'A sales rep edits a contract while it is a Draft. Once it is submitted, its approval decides it; once it is activated, you change it with Change, which makes a change order for approval, and you can terminate it.',
+          'locked',
+        );
+      }
+    }
+
+    // ── A person's move: the buttons', or an administrator's with a reason.
+    if (person && moving) {
+      const button = (was === 'draft' && asked === 'in_approval')
+        || (was === 'pending_signature' && (asked === 'draft' || asked === 'activated'))
+        || (asked === 'terminated' && (was === 'draft' || was === 'pending_signature' || was === 'activated'));
+      if (!button) {
+        if (admin) {
+          if (!reasonGiven) throw refuse('Give the reason for setting the status by hand.', 'VALIDATION_FAILED', 400);
+        } else if (asked === 'pending_signature') {
+          throw forbid('A contract moves to Pending Signature only when its approval is approved. Submit it for approval.', 'approval');
+        } else if (asked === 'activated') {
+          throw forbid('A contract is activated by uploading its signed copy, once its approval is approved and it is Pending Signature.', 'activate');
+        } else {
+          throw forbid("A contract's status is not set by hand: Submit for Approval, Back to Draft and Terminate move it, its approval decides it, and uploading the signed copy activates it.");
+        }
+      }
+    }
+
+    // ── Pending Signature: the terms the approval decided are locked.
+    if (person && was === 'pending_signature') {
+      const TERMS = ['contract_value', 'start_date', 'end_date', 'contract_term_months', 'payment_terms',
+        'billing_frequency', 'special_terms', 'contract_type', 'crm_account', 'crm_contact'];
+      for (const field of TERMS) {
+        if (field in input && !same(input[field], prev[field])) {
+          throw refuse(
+            'This contract is approved and waiting for signature, so its terms are locked. Send it back to Draft to change them, then submit it for approval again.',
+            'RECORD_LOCKED',
+            409,
+          );
+        }
+      }
+    }
+
+    // ── Submitting: what the approval reads, on this very write.
+    if (was === 'draft' && asked === 'in_approval') {
+      if (person) input.submitted_by = userId;
+      const form = 'contract_form' in input ? input.contract_form : prev.contract_form;
+      const value = 'contract_value' in input ? input.contract_value : prev.contract_value;
+      const linked = prev.linked_order_amount;
+      input.approval_amount = form === 'order' && !blank(linked) ? Number(linked) : (blank(value) ? 0 : Number(value));
+
+      // A framework agreement drafted from an order is approved with it
+      // (hotcrm#3091): the approver reads the order's Total Price and its
+      // deepest discount against the standard price, as
+      // `sales_order_approval_status` judges it — the deal price takes the
+      // line's and the order's Discount %, and a line without a list price,
+      // or no line at all, leaves it empty. The order confirms on the
+      // approved agreement while both still hold.
+      const sourceId = 'crm_sales_order' in input ? input.crm_sales_order : prev.crm_sales_order;
+      const api = ctx.api as HookApi | undefined;
+      if (form === 'framework' && !blank(sourceId) && api) {
+        const order = await api.object('crm_sales_order').findOne({
+          where: { id: String(sourceId) }, fields: ['id', 'total_price', 'discount'],
+        });
+        if (order) {
+          const lines = (await api.object('crm_sales_order_line').find({
+            where: { crm_sales_order: String(order.id) }, fields: ['list_price', 'unit_price', 'discount'], top: 5000,
+          })) ?? [];
+          const num = (v: unknown): number => (blank(v) || Number.isNaN(Number(v)) ? 0 : Number(v));
+          let unknown = lines.length === 0;
+          let deepest = 0;
+          for (const line of lines) {
+            const list = num(line.list_price);
+            if (list <= 0) {
+              unknown = true;
+              continue;
+            }
+            const deal = num(line.unit_price) * (1 - num(line.discount) / 100) * (1 - num(order.discount) / 100);
+            const off = Math.round((1 - deal / list) * 10000) / 100;
+            if (off > deepest) deepest = off;
+          }
+          input.source_order_amount = num(order.total_price);
+          input.source_order_discount = unknown ? null : deepest;
+        }
+      }
+    }
+
+    // ── The signed copy, uploaded on a Pending Signature contract, activates it.
+    if (was === 'pending_signature' && (asked === '' || asked === 'pending_signature')
+      && 'signed_copy' in input && !blank(input.signed_copy) && !same(input.signed_copy, prev.signed_copy)) {
+      input.status = 'activated';
+    }
   },
 };
 
@@ -408,8 +690,8 @@ const contractValidation: Hook = {
     }
 
     // An activated contract's End Date no longer has a rule of its own here:
-    // it changes only through Change, which may move it either way
-    // (`contract_form_and_change`, which runs first, hotcrm#2804).
+    // it changes only through an applied change order, which may move it
+    // either way (`contract_form_and_change`, which runs first, hotcrm#2804, #3093).
   },
 };
 
@@ -503,9 +785,19 @@ const contractActivation: Hook = {
  * those orders' payment-plan steps, with no status change and no warning.
  * An Activated contract is terminated first (Activated → Terminated is on the
  * status route) and a Terminated one may then be deleted; an Expired contract
- * is final and stays on record. Draft, Internal Review and Terminated contracts
- * are deleted as before, by whoever holds delete on Contract (the System
- * Administrator alone today).
+ * is final and stays on record.
+ *
+ * **Everyone but an administrator deletes only a Draft never submitted
+ * (hotcrm#3087).** A sales rep and a sales manager hold delete on Contract
+ * for one case: a Draft whose Submitted By is empty — `contract_approval_status`
+ * stamps it on every submission and a rejection or a recall keeps it, so an
+ * empty one means the contract never went to approval. Once submitted, a
+ * contract is terminated, not deleted: what was submitted and decided stays on
+ * record. A Draft that was submitted and rejected is refused with that reason
+ * (`submitted`), and any other status with its own (`not_draft`). An
+ * administrator (`platform_admin`, `org_owner`, `org_admin`) deletes Draft,
+ * In Approval, Pending Signature and Terminated contracts as before, to fix
+ * data.
  *
  * The #2761 / #2862 form: a delete with no person on it (the system's own,
  * a seed) is not judged, and neither is the engine's cascade from the
@@ -518,14 +810,16 @@ const contractDeleteGuard: Hook = {
   object: 'crm_contract',
   events: ['beforeDelete'],
   priority: 100,
-  description: 'Keep an Activated or Expired contract from being deleted by hand, administrators included; an activated one is terminated first.',
+  description: 'Keep an Activated or Expired contract from being deleted by hand, administrators included; an activated one is terminated first. Anyone but an administrator deletes only a Draft never submitted for approval.',
   refusals: {
     RECORD_LOCKED: {
-      message: 'Contract {{contract}} is Activated, so it cannot be deleted. Set its Status to Terminated first.',
+      message: 'Contract {{contract}} is Activated, so it cannot be deleted. Terminate it first.',
       status: 409,
       params: ['contract'],
       reasons: {
         expired: { message: 'Contract {{contract}} is Expired, so it cannot be deleted: an expired contract stays on record.' },
+        submitted: { message: 'Contract {{contract}} was submitted for approval, so it cannot be deleted: a submitted contract stays on record. Terminate it instead.' },
+        not_draft: { message: 'Contract {{contract}} is not a Draft, so it cannot be deleted: only a Draft that was never submitted for approval is deleted.' },
       },
     },
   },
@@ -553,16 +847,28 @@ const contractDeleteGuard: Hook = {
     if (!person || ctx.referentialCascadeDelete === true) return;
     const previous = (ctx.previous ?? {}) as Record<string, unknown>;
     const was = typeof previous.status === 'string' ? previous.status : '';
-    if (was !== 'activated' && was !== 'expired') return;
+    const ADMIN_IDENTITIES = ['platform_admin', 'org_owner', 'org_admin'];
+    const admin = ((ctx.session?.positions ?? []) as string[]).some((p) => ADMIN_IDENTITIES.includes(p));
+    const submitted = previous.submitted_by !== undefined && previous.submitted_by !== null
+      && String(previous.submitted_by).trim() !== '';
+    let reason = '';
+    if (was === 'activated') reason = 'activated';
+    else if (was === 'expired') reason = 'expired';
+    else if (!admin && submitted) reason = 'submitted';
+    else if (!admin && was !== 'draft' && was !== '') reason = 'not_draft';
+    if (reason === '') return;
     // The contract's name is its title (#2746); a contract saved before the
     // name existed is called by its number.
     const named = typeof previous.name === 'string' && previous.name.trim() !== '';
     const contract = String(named ? previous.name : previous.contract_number ?? '');
-    const sentence = was === 'activated'
-      ? `Contract ${contract} is Activated, so it cannot be deleted. Set its Status to Terminated first.`
-      : `Contract ${contract} is Expired, so it cannot be deleted: an expired contract stays on record.`;
-    throw Object.assign(refuse(sentence, 'RECORD_LOCKED', 409), {
-      reason: was === 'expired' ? 'expired' : undefined,
+    const SENTENCES: Record<string, string> = {
+      activated: `Contract ${contract} is Activated, so it cannot be deleted. Terminate it first.`,
+      expired: `Contract ${contract} is Expired, so it cannot be deleted: an expired contract stays on record.`,
+      submitted: `Contract ${contract} was submitted for approval, so it cannot be deleted: a submitted contract stays on record. Terminate it instead.`,
+      not_draft: `Contract ${contract} is not a Draft, so it cannot be deleted: only a Draft that was never submitted for approval is deleted.`,
+    };
+    throw Object.assign(refuse(SENTENCES[reason]!, 'RECORD_LOCKED', 409), {
+      reason: reason === 'activated' ? undefined : reason,
       params: { contract },
     });
   },
@@ -572,7 +878,7 @@ const contractDeleteGuard: Hook = {
  * The account-approval gate on a NEW contract (hotcrm#2981): while the
  * contract's account is Pending or Rejected in account approval, a new
  * contract is refused — by either door: a contract made by hand (an order
- * contract or a multi-order one), and the one Draft Contract drafts from an
+ * contract or a framework agreement), and the one Draft Contract drafts from an
  * order (`sales_order_draft_contract_write`, hotcrm#2961), whose elevated
  * insert is a system write and is judged all the same. Draft Contract says it
  * first, as its own refusal before the form question (`refuse_account_pending`,
@@ -648,4 +954,4 @@ const contractAccountApproval: Hook = {
   },
 };
 
-export default [contractFormAndChange, contractValidation, contractSignedCopyDate, contractSignedDateStamp, contractActivation, contractDeleteGuard, contractAccountApproval];
+export default [contractApprovalStatus, contractFormAndChange, contractValidation, contractSignedCopyDate, contractSignedDateStamp, contractActivation, contractDeleteGuard, contractAccountApproval];

@@ -416,6 +416,10 @@ export const zhCN: TranslationData = {
         discount: { label: '折扣（%）' },
         total_price: { label: '总计', help: '数量 × 销售单价，再减去本行折扣。保存明细行时计算。' },
         line_number: { label: '行号' },
+        opportunity_stage: { label: '商机阶段' },
+      },
+      _views: {
+        all_opportunity_line_items: { label: '全部商机产品明细' },
       },
       _sections: {
         basic: { label: '明细行' },
@@ -445,6 +449,10 @@ export const zhCN: TranslationData = {
         discount: { label: '折扣（%）' },
         total_price: { label: '总计', help: '数量 × 销售单价，再减去本行折扣。保存明细行时计算。' },
         line_number: { label: '行号' },
+        quote_status: { label: '报价单状态' },
+      },
+      _views: {
+        all_quote_line_items: { label: '全部报价单明细' },
       },
       _sections: {
         basic: { label: '明细行' },

@@ -119,7 +119,9 @@ describe('the declaration (#880 → #549)', () => {
     // Not the super-user bypass — the bypass would also skip RLS, reach
     // ownerless rows and widen DELETE.
     expect(salesManager?.objects?.crm_contract?.modifyAllRecords).toBe(false);
-    expect(salesManager?.objects?.crm_contract?.allowDelete).toBe(false);
+    // Delete since hotcrm#3087, for a Draft never submitted alone: the hook
+    // narrows it (`contract_delete_guard`), measured in the last block below.
+    expect(salesManager?.objects?.crm_contract?.allowDelete).toBe(true);
     // The door the write now goes through.
     expect(salesManager?.objects?.crm_account?.modifyAllRecords).toBe(true);
   });
@@ -318,36 +320,45 @@ describe('open edition: a Sales Manager edits a REP-owned contract through the a
     expect(r).toEqual({ ok: true });
   });
 
-  it('the rep still cannot edit the contract they own — the object gate, unchanged', async () => {
-    // `allowEdit: false` on crm_contract for sales_rep. The rep can EDIT the
-    // account (they own it), so this refusal is the object gate and nothing
-    // else — the parent-derived write gate never gets a say.
-    const r = await attempt('crm_contract', { id: id.repContract, contract_value: 9999 }, rep);
-    expect(r.ok, 'a rep edited a contract').toBe(false);
-    // The ENVELOPE is the contract (ADR-0112): code + status, then the
-    // structured facts naming WHICH verb was refused on WHICH object.
-    expect(r.code).toBe('PERMISSION_DENIED');
+  it('the rep edits a Draft contract under the account they own — the object gate opened by hotcrm#3087', async () => {
+    // `allowEdit: true` on crm_contract for sales_rep since #3087. The rep
+    // can EDIT the account (they own it), so the parent-derived write gate
+    // lets the Draft through; whose name the contract row stands in is
+    // irrelevant, as for the manager.
+    const r = await attempt('crm_contract', { id: id.mgrContract, contract_value: 1800 }, rep);
+    expect(r, `the rep was refused on a Draft of their own account: ${JSON.stringify(r)}`).toEqual({ ok: true });
+  });
+
+  it('the rep is refused a contract that is no longer a Draft — the hook, not the object gate', async () => {
+    // `repContract` was terminated above. `contract_approval_status` holds a
+    // rep's writes to Draft and Pending Signature (hotcrm#3087).
+    const r = await attempt('crm_contract', { id: id.repContract, description: 'Rewritten by the rep' }, rep);
+    expect(r.ok, 'a rep edited a terminated contract').toBe(false);
+    expect(r.code).toBe('FORBIDDEN');
     expect(r.status).toBe(403);
-    expect(r.details).toMatchObject({ operation: 'update', object: 'crm_contract' });
-    expect(String(r.developerMessage)).toContain(
-      "operation 'update' on object 'crm_contract' is not permitted",
-    );
   });
 });
 
 describe('what the grant deliberately does NOT convey', () => {
-  it('DELETE stays refused — the account door is not the Modify All Data bypass', async () => {
-    // `allowDelete: false` is the object gate; deriving from the account widens
-    // which ROWS the caller reaches, never which verbs they hold.
+  it('DELETE stays refused on a contract that is no longer a Draft — the hook, not the Modify All Data bypass', async () => {
+    // `allowDelete: true` since hotcrm#3087 is for a Draft never submitted;
+    // `contract_delete_guard` refuses the rest to everyone but an
+    // administrator. Deriving from the account widens which ROWS the caller
+    // reaches, never past that rule.
     let refused = false;
     try {
-      await verify.hooks.run('crm_contract', 'delete', { id: id.mgrContract }, { as: mgr.token });
+      await verify.hooks.run('crm_contract', 'delete', { id: id.repContract }, { as: mgr.token });
     } catch {
       refused = true;
     }
-    expect(refused, 'a Sales Manager must not be able to delete a contract').toBe(true);
-    const rows = await verify.rows('crm_contract', { id: id.mgrContract });
+    expect(refused, 'a Sales Manager must not be able to delete a terminated contract').toBe(true);
+    const rows = await verify.rows('crm_contract', { id: id.repContract });
     expect(rows.length, 'the contract must still exist').toBe(1);
+  });
+
+  it('and a Draft never submitted is deleted (positive control, hotcrm#3087)', async () => {
+    await verify.hooks.run('crm_contract', 'delete', { id: id.mgrContract }, { as: mgr.token });
+    expect(await verify.rows('crm_contract', { id: id.mgrContract })).toEqual([]);
   });
 
   it('does not leak to another object — crm_case is still read-only for the manager', async () => {

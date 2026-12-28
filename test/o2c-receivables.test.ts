@@ -140,8 +140,10 @@ describe('the figures follow the module\'s rows', () => {
     expect(num(c.uninvoiced_amount)).toBe(num(c.contract_value) - num(c.invoiced_amount));
   });
 
-  it('the account reads the same rows through the stamp; a contract still in approval is not owed yet', async () => {
-    expect(contract.status, 'fixture: Wayne\'s contract is in approval').toBe('in_approval');
+  it('the account reads the same rows through the stamp; a contract not yet signed is not owed yet', async () => {
+    // Pending Signature since hotcrm#3086 (approved, not activated): the
+    // account counts Activated and Expired contracts only.
+    expect(contract.status, 'fixture: Wayne\'s contract is not yet signed').toBe('pending_signature');
     const a = await row('crm_account', account.id);
     expect(num(a.invoiced_amount) - num(before.a.invoiced_amount)).toBe(120000);
     expect(num(a.received_amount) - num(before.a.received_amount)).toBe(80000);

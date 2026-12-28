@@ -162,6 +162,17 @@ const RUNTIME_TEST_FILES = [
   // and line hooks, and the billing info's refresh of the request's check,
   // run as the rep and finance on the booted app.
   'o2c-invoice-request.test.ts',
+  // hotcrm#3086 — the contract approval (`contract_approval`: who approves at
+  // each level, rejection and recall) and `contract_approval_status`: the
+  // buttons' moves, Set Status, the locked terms and activation on the signed copy.
+  'contract-approval.test.ts',
+  // hotcrm#3090 — the order approval (`sales_order_approval`: who approves at
+  // each level, rejection, recall, changing an approved order) and
+  // `sales_order_approval_status`: no confirm without it, a Draft on create.
+  'sales-order-approval.test.ts',
+  // hotcrm#3088 — who is told through the contract approval: the platform's
+  // request and outcome notices, `contract_signature_due` and `contract_activated_notice`.
+  'contract-approval-notices.test.ts',
   // #3055 — the invoice quota: the submit check, the hold and release, and
   // the Quota Check refreshed by the requests and invoices that move it.
   'o2c-invoice-quota.test.ts',
@@ -261,6 +272,22 @@ const RUNTIME_TEST_FILES = [
   // accepted quote's net once, run as the schedule runs it; a deal with two
   // accepted quotes and an open deal are left alone, and a re-run is a no-op.
   'won-net-amount.test.ts',
+  // #2809 — the change order: `contract_change_open`, `contract_change_progress`
+  // and `contract_change_effect`, the `contract_change_approval` flow and
+  // `contract_change_applied_notice`, through the REST door and the approval.
+  'contract-change-approval.test.ts',
+  // #3094 — the change order's quota and `contract_change_below_ordered`, and
+  // `contract_value_plan_step`, the contract's own plan following an applied
+  // change, through the REST door and the approval.
+  'contract-change-quota.test.ts',
+  // #3146 — an invoice request submitted only on a deal that stands, and
+  // `sales_order_status_request_check` marking the Order Check when the order
+  // goes back to Draft or is cancelled, on the booted app.
+  'o2c-invoice-request-deal-status.test.ts',
+  // #3141 — voiding a paper invoice: the `void_invoice` action through
+  // `invoice_void`, and `invoice_void_guard`'s month, reason and stays-voided
+  // rules, as Accounts Receivable, the Finance Controller and a rep.
+  'o2c-invoice-void.test.ts',
 ];
 
 /**
