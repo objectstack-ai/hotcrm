@@ -149,9 +149,9 @@ const decide = async (who: Person, id: string, action: 'approve' | 'reject' | 'r
 };
 
 const ORDER_OVER = (amount: number, available: number): string =>
-  `This request's Amount (${amt(amount)}) is above what is available to request on its order (${amt(available)}: the order's Uninvoiced less what its other invoice requests hold). Lower its lines to at most that.`;
+  `This request's Total (Tax Incl.) (${amt(amount)}) is above what is available to request on its order (${amt(available)}: the order's Uninvoiced less what its other invoice requests hold). Lower its lines to at most that.`;
 const CONTRACT_OVER = (amount: number, available: number): string =>
-  `This request's Amount (${amt(amount)}) is above what is available to request on its contract (${amt(available)}: the contract's Uninvoiced less what its other invoice requests hold). Lower its lines to at most that.`;
+  `This request's Total (Tax Incl.) (${amt(amount)}) is above what is available to request on its contract (${amt(available)}: the contract's Uninvoiced less what its other invoice requests hold). Lower its lines to at most that.`;
 /** The ADR-0112 envelope and the refusal's own sentence. */
 const refused = (res: { status: number; body: Rec }, message: string): void => {
   expect(res.status, JSON.stringify(res.body)).toBe(400);
@@ -174,9 +174,9 @@ describe('Requested and Available to Request on the order; the submit check — 
     const b = await request({ crm_sales_order: order.id }, 5_000);
     refused(await submit(b), ORDER_OVER(5_000, 4_000));
     // From the module's own packs.
-    refused(await submit(b, 'zh-CN'), '本申请的金额（5,000.00）超过了所属订单的可申请额（4,000.00，');
-    refused(await submit(b, 'ja-JP'), 'この依頼の金額（5,000.00）が、受注の依頼可能額（4,000.00：');
-    refused(await submit(b, 'es-ES'), 'El Importe de esta solicitud (5,000.00) supera lo disponible para solicitar en su pedido (4,000.00:');
+    refused(await submit(b, 'zh-CN'), '本申请的价税合计（5,000.00）超过了所属订单的可申请额（4,000.00，');
+    refused(await submit(b, 'ja-JP'), 'この依頼の税込合計（5,000.00）が、受注の依頼可能額（4,000.00：');
+    refused(await submit(b, 'es-ES'), 'El Total (IVA incl.) de esta solicitud (5,000.00) supera lo disponible para solicitar en su pedido (4,000.00:');
     expect((await row('crm_invoice_request', b)).status).toBe('draft');
 
     // Exactly what is available passes, and nothing is left.
@@ -245,7 +245,7 @@ describe('the contract level (#3055)', () => {
     expect(await quotaOf('crm_contract', c.id)).toEqual([5_000, 0, 5_000]);
     const a = await request({ crm_contract: c.id }, 6_000);
     refused(await submit(a), CONTRACT_OVER(6_000, 5_000));
-    refused(await submit(a, 'zh-CN'), '本申请的金额（6,000.00）超过了所属合同的可申请额（5,000.00，');
+    refused(await submit(a, 'zh-CN'), '本申请的价税合计（6,000.00）超过了所属合同的可申请额（5,000.00，');
     const b = await request({ crm_contract: c.id }, 5_000);
     await submitted(b);
     await settle(async () => expect(await quotaOf('crm_contract', c.id)).toEqual([5_000, 5_000, 0]));

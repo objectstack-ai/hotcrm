@@ -106,7 +106,7 @@ const billingInfoRequestCheck: Hook = {
     const previous = (ctx.previous ?? {}) as Record<string, unknown>;
     const DETAILS = [
       'default_invoice_type', 'default_invoice_medium', 'invoice_title', 'tax_id', 'billing_address', 'billing_phone',
-      'bank_name', 'bank_account', 'recipient_name', 'mailing_address', 'receiving_email',
+      'bank_name', 'bank_account', 'recipient_name', 'recipient_mobile', 'mailing_address', 'receiving_email',
     ];
     const norm = (v: unknown): string => (v === null || v === undefined ? '' : String(v).trim());
     if (!DETAILS.some((f) => f in row && norm(row[f]) !== norm(previous[f]))) return;

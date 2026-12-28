@@ -1,7 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { ObjectSchema, Field } from '@objectstack/spec/data';
-import { P } from '@objectstack/spec';
+import { F, P } from '@objectstack/spec';
 import { INVOICE_KIND_OPTIONS, INVOICE_MEDIUM_OPTIONS, INVOICE_TYPE_OPTIONS } from './_invoice-kinds';
 
 /**
@@ -49,7 +49,7 @@ import { INVOICE_KIND_OPTIONS, INVOICE_MEDIUM_OPTIONS, INVOICE_TYPE_OPTIONS } fr
  *
  * Its type and medium (hotcrm#3052, part of #3050): a VAT special or ordinary
  * invoice, a fully digital e-invoice or paper, shown together as the official
- * combined name (Invoice Kind, derived by `invoice_kind` in `invoice.hook.ts`).
+ * combined name (Invoice Name, derived by `invoice_kind` in `invoice.hook.ts`).
  * Both are required on a new invoice and optional on one stored before them;
  * an invoice with no medium counts as paper (maintainer, 2026-12-23). An
  * e-invoice is never voided, only red-reversed (announcement 2024 No. 11); a
@@ -90,7 +90,7 @@ export const Invoice = ObjectSchema.create({
   actionLayout: { record: { pinned: ['request_red_reversal', 'register_red_reversal'], more: ['void_invoice'] } },
   // The amount sits in the strip: with Paid, Open and Overpaid hidden
   // (hotcrm#2806) an Amounts section would hold nothing else.
-  highlightFields: ['amount', 'tax_amount', 'invoice_kind', 'issue_date', 'due_date', 'status'],
+  highlightFields: ['amount', 'amount_excl_tax', 'tax_amount', 'invoice_kind', 'issue_date', 'due_date', 'status'],
 
   fieldGroups: [
     { key: 'basic',   label: 'Invoice',        icon: 'receipt' },
@@ -105,6 +105,15 @@ export const Invoice = ObjectSchema.create({
   ],
 
   fields: {
+    // The platform's owner, kept and shown on no page (hotcrm#3145), as on
+    // the invoice request (`invoice_request.object.ts`).
+    owner_id: Field.lookup('sys_user', {
+      label: 'Owner',
+      system: true,
+      readonly: false,
+      hidden: true,
+    }),
+
     // Issued once per account (`invoice_number_unique`, hotcrm#2830).
     invoice_number: Field.text({
       label: 'Invoice Number',
@@ -253,7 +262,7 @@ export const Invoice = ObjectSchema.create({
     // that sets either; empty while the type is. A select, so each locale
     // reads it in its own language.
     invoice_kind: Field.select({
-      label: 'Invoice Kind',
+      label: 'Invoice Name',
       group: 'basic',
       options: INVOICE_KIND_OPTIONS,
       readonly: true,
@@ -311,7 +320,7 @@ export const Invoice = ObjectSchema.create({
     }),
 
     amount: Field.currency({
-      label: 'Amount',
+      label: 'Total (Tax Incl.)',
       group: 'basic',
       required: true,
       min: 0,
@@ -322,7 +331,7 @@ export const Invoice = ObjectSchema.create({
     // as its Amount (`invoice_request_register`, `invoice.hook.ts`); one with
     // none keeps the Amount typed or imported, and no Tax.
     tax_amount: Field.summary({
-      label: 'Tax',
+      label: 'Total Tax',
       group: 'basic',
       scale: 2,
       readonly: true,
@@ -334,6 +343,19 @@ export const Invoice = ObjectSchema.create({
         function: 'sum',
         relationshipField: 'crm_invoice',
       },
+    }),
+
+    // Total (Tax Incl.) less Total Tax (hotcrm#3145), the 金额合计 the
+    // invoice face prints. A formula, never stored, so an invoice registered
+    // before it shows it too. Empty on an invoice with no lines (typed or
+    // imported with its total alone): its tax is not known here.
+    amount_excl_tax: Field.formula({
+      label: 'Total Amount (Tax Excl.)',
+      group: 'basic',
+      returnType: 'currency',
+      scale: 2,
+      description: 'Total (Tax Incl.) less Total Tax. Empty on an invoice with no lines.',
+      expression: F`has(record.lines_amount) && record.lines_amount != null && double(record.lines_amount) != 0.0 ? double(round(((has(record.amount) && record.amount != null ? double(record.amount) : 0.0) - (has(record.tax_amount) && record.tax_amount != null ? double(record.tax_amount) : 0.0)) * 100.0)) / 100.0 : null`,
     }),
 
     lines_amount: Field.summary({

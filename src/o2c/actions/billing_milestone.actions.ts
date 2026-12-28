@@ -74,7 +74,7 @@ export const RequestInvoiceAction: Action = {
     // and an app that does not load the line, the Sales app, could not draw
     // a borrowed field at all. The person types 13 for 13%; the flow's
     // `judge_rate` holds it to 0 to 100.
-    { name: 'taxRate', label: 'Tax Rate %', type: 'number', required: true, helpText: 'The VAT rate of the invoice line, for example 13, 9, 6 or 3. You can change it on the request.' },
+    { name: 'taxRate', label: 'Tax Rate / Levy Rate', type: 'number', required: true, helpText: 'The VAT rate of the invoice line, for example 13, 9, 6 or 3. You can change it on the request.' },
   ],
   locations: ['record_page'],
   visible: P`current_user.can("crm_invoice_request", "create")`,

@@ -353,7 +353,7 @@ describe('the Billing Details Reminder — invoice_request_billing, billing_info
   it('shows on the request\'s page and on Awaiting My Approval and To Invoice', () => {
     const object = verify.metadata.items<Rec>('object').find((o) => o.name === 'crm_invoice_request')!;
     const fields = object.fields as Rec;
-    expect(fields.billing_reminder).toMatchObject({ group: 'billing', readonly: true, multiple: true });
+    expect(fields.billing_reminder).toMatchObject({ group: 'buyer', readonly: true, multiple: true });
     expect(String(fields.billing_reminder.visibleWhen?.source ?? fields.billing_reminder.visibleWhen)).toContain('billing_reminder');
     for (const gone of ['billing_check', 'billing_snapshot_at']) expect(Object.keys(fields)).not.toContain(gone);
     expect(fields.senior_approver?.hidden).toBe(true);
