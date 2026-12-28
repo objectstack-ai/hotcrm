@@ -37,6 +37,8 @@ export {
   PrintContractAction, ChangeContractAction, ChangeOrderContractAction,
   SubmitContractApprovalAction, ContractBackToDraftAction, TerminateContractAction, SetContractStatusAction,
 } from './contract.actions';
+// Void on an approved change order (hotcrm#3187).
+export { VoidContractChangeAction } from './contract.actions';
 // Draft Contract (#2558): the order's contract, drafted on demand by a flow.
 // Confirm / Complete / Cancel Order and Back to Draft (#2716): declarative
 // updates of the status, the only console way to move it (Status is uiReadonly).

@@ -38,6 +38,7 @@ const PRIMARY: Record<string, AnyRec> = {
   crm_account: { pinned: ['log_call'] },
   crm_contact: { pinned: ['send_email'] },
   crm_contract: { pinned: ['print_contract'] },
+  crm_contract_change: { pinned: [], more: ['void_contract_change'] },
   crm_lead: { pinned: ['convert_lead'], more: ['qualify_lead', 'schedule_followup'] },
   crm_opportunity: { pinned: ['generate_quote'] },
   crm_sales_order: { pinned: ['confirm_sales_order', 'submit_sales_order_approval', 'complete_sales_order'] },

@@ -245,8 +245,8 @@ name: contract_change_approval
   contract takes the new values and its **Version** goes up by one, and
   Accounts Receivable is told. Until then the contract shows its old values.
 - **Rejected, recalled, or voided** (an approved change order never signed,
-  voided by its submitter or a sales manager): the contract is unchanged, and
-  the change order stays on record.
+  voided by its submitter or a sales manager with **Void** in its **⋯** menu):
+  the contract is unchanged, and the change order stays on record.
 - **A framework agreement's value** may not go below what is invoiced plus
   requested, or below what is received: checked when the change order is made
   and again when the agreement is uploaded.

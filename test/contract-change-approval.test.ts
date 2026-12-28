@@ -1,7 +1,9 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { describe, it, expect, beforeAll, vi } from 'vitest';
+import { ExpressionEngine } from '@objectstack/formula';
 import type { VerifyStack } from '@objectstack/verify';
+import stack from './helpers/composed-stack';
 import { CONTRACT_DIRECTOR_APPROVAL_AMOUNT } from '../src/sales/objects/_thresholds';
 import { INVOICE_KIND } from './helpers/invoice-kind';
 import {
@@ -213,6 +215,66 @@ describe('rejected, recalled, voided: the contract is unchanged and the change o
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     expect(await statusOf(ch.id)).toBe('voided');
     expect(num((await contractRow(c.id)).contract_value)).toBe(300_000);
+  });
+});
+
+/**
+ * Void on the page (hotcrm#3187): the same write, from a button drawn for the
+ * people `contract_change_progress` lets void, on an Approved change order.
+ */
+describe('Void — void_contract_change (#3187)', () => {
+  const action = (): Rec => {
+    const found = (((stack as Rec).actions ?? []) as Rec[]).find((a) => a.objectName === 'crm_contract_change' && a.name === 'void_contract_change');
+    expect(found, 'a Void action on the change order').toBeTruthy();
+    return found!;
+  };
+  const voidIt = (who: Person, changeId: string) =>
+    send(who, 'POST', 'actions/crm_contract_change/void_contract_change', { recordId: changeId });
+  const offered = (record: Rec, positions: string[], edits = true): boolean => {
+    const result = ExpressionEngine.evaluate<boolean>(action().visible as never, {
+      record, user: { id: 'me', positions },
+      permissions: { crm_contract_change: { allowRead: true, allowEdit: edits } } as never,
+    } as never);
+    expect(result.ok, JSON.stringify(result)).toBe(true);
+    return (result as Rec).value === true;
+  };
+
+  it('is offered to the submitter and to a sales manager, and to nobody else', () => {
+    const mine = { status: 'approved', submitted_by: 'me' };
+    const theirs = { status: 'approved', submitted_by: 'someone-else' };
+    expect(offered(mine, ['crm_sales_rep'])).toBe(true);
+    expect(offered(theirs, ['crm_sales_manager'])).toBe(true);
+    for (const position of ['crm_sales_rep', 'crm_sales_director', 'crm_ar_accountant', 'crm_finance_controller', 'platform_admin', 'org_owner', 'org_admin']) {
+      expect(offered(theirs, [position]), position).toBe(false);
+    }
+    expect(offered(theirs, ['crm_sales_manager'], false)).toBe(false);
+  });
+
+  it('is offered on an Approved change order only', () => {
+    for (const status of ['in_approval', 'applied', 'rejected', 'recalled', 'voided']) {
+      expect(offered({ status, submitted_by: 'me' }, ['crm_sales_manager']), status).toBe(false);
+    }
+    expect(offered({}, ['crm_sales_manager'])).toBe(false);
+  });
+
+  it.each([['its submitter', () => rep], ['a sales manager', () => managerB]])('voided by %s, the contract is as it was and a new change order can be made', async (_who, who) => {
+    const c = await activated(300_000);
+    const ch = await made(rep, c.id, { new_value: 310_000, new_end_date: '2028-06-01' });
+    await decide(managerA, ch.id, 'approve');
+    await settle(async () => expect(await statusOf(ch.id)).toBe('approved'));
+    expect((await make(rep, c.id, { new_value: 320_000 })).status).toBe(400);
+
+    const refused = await voidIt(otherRep, ch.id);
+    expect(refused.status, JSON.stringify(refused.body)).not.toBe(200);
+    expect(await statusOf(ch.id)).toBe('approved');
+
+    const res = await voidIt(who(), ch.id);
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(await statusOf(ch.id)).toBe('voided');
+    const after = await contractRow(c.id);
+    expect([num(after.contract_value), String(after.end_date).slice(0, 10), after.payment_terms, num(after.version), after.status])
+      .toEqual([300_000, '2028-01-01', 'net_30', 1, 'activated']);
+    expect((await make(rep, c.id, { new_value: 320_000 })).status).toBe(201);
   });
 });
 

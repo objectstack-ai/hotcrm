@@ -169,6 +169,9 @@ export const commerce: Record<string, ObjectTranslationData> = {
       applied_at: { label: "適用日時" },
       version: { label: "バージョン", help: "この変更の適用で契約がなったバージョン。" },
     },
+    _actions: {
+      void_contract_change: { label: '無効にする', confirmText: 'この契約変更書を無効にしますか？変更は適用されず、契約はそのままです。無効は最終状態です。その後、新しい契約変更書を作成できます。', successMessage: '契約変更書 {{ record.change_number }} を無効にしました。契約はそのままです。' },
+    },
     _sections: {
       change: { label: "変更" },
       compare: { label: "変更前と変更後" },

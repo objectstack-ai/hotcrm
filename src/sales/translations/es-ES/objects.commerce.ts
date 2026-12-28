@@ -170,6 +170,9 @@ export const commerce: Record<string, ObjectTranslationData> = {
       applied_at: { label: "Aplicado el" },
       version: { label: "Versión", help: "La versión del contrato que produjo este cambio al aplicarse." },
     },
+    _actions: {
+      void_contract_change: { label: 'Anular', confirmText: '¿Anular esta orden de cambio? Su cambio no se aplica y el contrato queda como está. Anulado es definitivo: después se puede crear una nueva orden de cambio.', successMessage: 'Orden de cambio {{ record.change_number }} anulada. El contrato queda como está.' },
+    },
     _sections: {
       change: { label: "Cambio" },
       compare: { label: "Antes y después" },
