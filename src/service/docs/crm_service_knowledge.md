@@ -15,6 +15,15 @@ searchable library of solutions — for agents to reference while resolving a
 case and for customers to self-serve. Keeping articles current and well-titled
 is the main lever for deflection and faster resolution times.
 
+## The language is chosen before publishing
+
+A new article has no language until its author chooses one. A draft may leave
+**Language** empty; publishing needs it, because readers see it when they open
+a published article from its share link. The rule is the same in the form, on an
+import and through an integration: a row imported as **Published** with no
+language is refused, and the other rows are not affected. An article that was
+already published without a language keeps working and can still be edited.
+
 ## Which article resolved a case
 
 A case records the article that resolved it. **Resolved by Article**, in the
