@@ -766,10 +766,42 @@ describe('campaign_lead_conversion_refresh', () => {
     await settlesOn('crm_campaign', s.cmp1.id, (c) => expect(c.num_responses).toBe(1));
   });
 
+  /**
+   * Wait until nothing writes `objects` for `quietMs`: the async refreshes
+   * still running from earlier writes have finished. A member's status is
+   * not that signal: the conversion promotes its members BEFORE it recomputes
+   * their campaigns, and each seeded member's own insert refresh
+   * (`campaign_member_metrics_refresh`) converges in the background too, so a
+   * recorder opened on the member's status catches their campaign writes
+   * (measured on the 19.1 snapshot: 2 to 4 campaign writes, every one before
+   * or beside the re-save and none of them its own).
+   */
+  const quietOn = async (objects: string[], quietMs = 1_000, timeoutMs = 15_000) => {
+    const recorder = recordEngineWrites(desk.verify);
+    try {
+      const started = Date.now();
+      let seen = -1;
+      let since = Date.now();
+      for (;;) {
+        const n = recorder.writes.filter((w) => objects.includes(w.object)).length;
+        if (n !== seen) { seen = n; since = Date.now(); }
+        if (Date.now() - since >= quietMs) break;
+        if (Date.now() - started > timeoutMs) throw new Error(`${objects.join(', ')} still written after ${timeoutMs} ms`);
+        await new Promise((r) => setTimeout(r, 50));
+      }
+      await Promise.all(recorder.writes.map((w) => w.settled));
+    } finally {
+      recorder.restore();
+    }
+  };
+
   it('does nothing when is_converted did not just flip', async () => {
     const s = await store();
     await convert(s.l1.id);
     await settlesOn('crm_campaign_member', s.m1.id, (m) => expect(m.status).toBe('converted'));
+    await settlesOn('crm_campaign', s.cmp1.id, (c) => expect(c.num_converted_leads).toBe(1));
+    await settlesOn('crm_campaign', s.cmp2.id, (c) => expect(c.num_converted_leads).toBe(1));
+    await quietOn(['crm_campaign', 'crm_campaign_member']);
     const recorder = recordEngineWrites(desk.verify);
     try {
       await desk.verify.hooks.run('crm_lead', 'update', { id: s.l1.id, is_converted: true, description: 'Re-saved.' }, { as: desk.admin });
@@ -809,11 +841,15 @@ describe('campaign_lead_conversion_refresh', () => {
   it('on SQL, a converted lead’s memberships are promoted', async () => {
     const s = await store('sent', verify);
     await verify.hooks.run('crm_lead', 'update', { id: s.l1.id, is_converted: true, ...(await conversionRecords()) }, as(admin));
-    // The handler promotes the members before it refreshes their campaigns, so
-    // once the campaign has counted the conversion the members are settled.
+    // Wait on the members, which only this handler writes. The campaign's
+    // count is no such signal: each seeded member's own insert refresh
+    // (`campaign_member_metrics_refresh`) is still converging when the lead
+    // converts, and it can count the conversion before the promotion lands
+    // (measured on the 19.1 snapshot: the campaign read 1 with the member
+    // still `responded`).
+    await settles('crm_campaign_member', s.m1.id, (m) => expect(m.status, 'a responded member converts').toBe('converted'));
+    await settles('crm_campaign_member', s.m2.id, (m) => expect(m.status, 'a sent member converts too').toBe('converted'));
     await settles('crm_campaign', s.cmp1.id, (c) => expect(c.num_converted_leads).toBe(1));
-    expect((await stored('crm_campaign_member', s.m1.id)).status, 'a responded member converts').toBe('converted');
-    expect((await stored('crm_campaign_member', s.m2.id)).status, 'a sent member converts too').toBe('converted');
     expect((await stored('crm_campaign_member', s.m3.id)).status, "another lead's membership is untouched").toBe('sent');
   });
 });
