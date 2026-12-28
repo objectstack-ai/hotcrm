@@ -145,6 +145,12 @@ describe('a visitor writes plain text, and staff read it as typed (#3108)', () =
     expect(group, `${object}.description is in no field group`).toBeDefined();
     expect(group!.collapse, `staff open "${group!.label}" to find the message`).not.toBe('collapsed');
   });
+
+  it('a lead shows the message before the other Qualification fields', () => {
+    const fields = objects.find((x) => x.name === 'crm_lead')!.fields as Rec;
+    const drawn = Object.keys(fields).filter((f) => fields[f].group === 'qualification');
+    expect(drawn[0]).toBe('description');
+  });
 });
 
 describe('every door the console opens them through still answers (#2843)', () => {

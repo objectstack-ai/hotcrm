@@ -50,7 +50,7 @@ A lead record declares its fields in **10 groups**. The lead's own record page c
 | **Duplicate Management** | Duplicate Of (which object the surviving record lives on), Duplicate Of Lead, Duplicate Of Contact, Duplicate Status — the fields behind *Duplicate leads* below |
 | **Company Information** | Company, job title, industry — plus a hidden normalised copy of the company name, which is what conversion and duplicate checks match on |
 | **Contact Information** | Email, phone, mobile, website |
-| **Qualification** | Status, Lead Score (a 1-5 star rating), lead source, description, next follow-up date, last contacted, disqualification reason |
+| **Qualification** | Description, status, Lead Score (a 1-5 star rating), lead source, next follow-up date, last contacted, disqualification reason |
 | **Assignment** | Owner |
 | **Address** | A single structured address field |
 | **Additional Info** | Annual revenue, number of employees, notes |
@@ -173,12 +173,12 @@ On a computer:
 
 - **At the top**: the lead's name and company, its status, **Convert Lead**, **Edit** and the **⋯** menu. **⋯** holds **Qualify Lead**, **Schedule Follow-up**, **Log a Call**, **Log a Meeting** and **Schedule a Meeting**. A qualified lead has no **Qualify Lead**. A converted one has no **Convert Lead** and no **Edit**.
 - **The status** beside the title is a button. Click it, choose the new status and confirm with **Move**. The same rules apply as in **Edit**: *Qualified* needs a Need Type and an Estimated Amount.
-- **On the left**: the lead's fields, section by section. **Description** is in **Qualification**, which is open from the start; for an enquiry from the public web form it holds the visitor's message. It is plain text: it shows what was typed, line breaks included, and has no formatting. On a suspected or confirmed duplicate, **Duplicate Management** comes second and shows the **Duplicate Status** and a link to the record the lead repeats (see *Duplicate leads* above). **Conversion** starts collapsed; on a converted lead it links the account, the contact and the opportunity, and shows the conversion date.
+- **On the left**: the lead's fields, section by section. **Description** is the first field of **Qualification**; for an enquiry from the public web form it holds the visitor's message. The section is open from the start, but the name, company and contact details come before it, so you may have to scroll down to it. It is plain text: it shows what was typed, line breaks included, and has no formatting. On a suspected or confirmed duplicate, **Duplicate Management** comes second and shows the **Duplicate Status** and a link to the record the lead repeats (see *Duplicate leads* above). **Conversion** starts collapsed; on a converted lead it links the account, the contact and the opportunity, and shows the conversion date.
 - **On the right**: tabs. **Notes** comes first, then **Leads**, **Accounts**, **Events**, **Event Attendees**, **Tasks**, **Campaign Members** and **Activity**. A number beside a tab's name counts its records. **Tasks** lists the open ones only, the one due soonest first; **Events** lists the latest first.
 
 To book an event from here, open **Events**, click **Add** and then **New**: the new event is linked to the lead. Adding a lead to a campaign is a marketing task, so sales reps see no **Add** on **Campaign Members**.
 
-On a phone, **Convert Lead** is at the bottom, **Edit** is in the **⋯** menu, the fields are in the **Details** tab, and tabs that do not fit are under **More**.
+On a phone, **Convert Lead** is at the bottom, **Edit** is in the **⋯** menu, the fields are in the **Details** tab, and tabs that do not fit are under **More**. The page opens on **Notes**, even when it is empty: to read a visitor's message, tap **Details** and scroll down to **Description**.
 
 ## How an AI agent helps
 
