@@ -585,7 +585,7 @@ const invoiceRequestRegister: Hook = {
       status: 400,
       params: ['amount', 'unregistered'],
       reasons: {
-        over_request: { message: "This invoice's Amount ({{amount}}) is above what its invoice request has not registered yet ({{unregistered}}). Lower it to at most that." },
+        over_request: { message: "This invoice's Total (Tax Incl.) ({{amount}}) is above what its invoice request has not registered yet ({{unregistered}}). Lower it to at most that." },
       },
     },
   },
@@ -668,7 +668,7 @@ const invoiceRequestRegister: Hook = {
     if (amount <= unregistered) return;
     const fmt = (n: number): string => n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
     throw Object.assign(refuse(
-      `This invoice's Amount (${fmt(amount)}) is above what its invoice request has not registered yet (${fmt(unregistered)}). Lower it to at most that.`,
+      `This invoice's Total (Tax Incl.) (${fmt(amount)}) is above what its invoice request has not registered yet (${fmt(unregistered)}). Lower it to at most that.`,
       'VALIDATION_FAILED',
       400,
     ), { reason: 'over_request', params: { amount: fmt(amount), unregistered: fmt(unregistered) } });

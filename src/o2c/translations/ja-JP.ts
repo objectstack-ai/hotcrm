@@ -64,7 +64,7 @@ export const jaJP: TranslationData = {
           message: '請求書は「発行待ち」または「一部発行済み」の請求書発行依頼にのみ登録できます。',
           reasons: {
             over_request: {
-              message: 'この請求書の金額（{{amount}}）が、請求書発行依頼の未登録額（{{unregistered}}）を超えています。それ以下にしてください。',
+              message: 'この請求書の税込合計（{{amount}}）が、請求書発行依頼の未登録額（{{unregistered}}）を超えています。それ以下にしてください。',
             },
           },
         },
@@ -135,13 +135,13 @@ export const jaJP: TranslationData = {
     invoice_request_quota: {
       refusals: {
         VALIDATION_FAILED: {
-          message: 'この依頼の金額が依頼可能額を超えています。明細を依頼可能額以下に減らしてください。',
+          message: 'この依頼の税込合計が依頼可能額を超えています。明細を依頼可能額以下に減らしてください。',
           reasons: {
             over_order: {
-              message: 'この依頼の金額（{{amount}}）が、受注の依頼可能額（{{available}}：受注の未請求から他の請求書発行依頼が確保している額を引いたもの）を超えています。明細をその額以下に減らしてください。',
+              message: 'この依頼の税込合計（{{amount}}）が、受注の依頼可能額（{{available}}：受注の未請求から他の請求書発行依頼が確保している額を引いたもの）を超えています。明細をその額以下に減らしてください。',
             },
             over_contract: {
-              message: 'この依頼の金額（{{amount}}）が、契約の依頼可能額（{{available}}：契約の未請求から他の請求書発行依頼が確保している額を引いたもの）を超えています。明細をその額以下に減らしてください。',
+              message: 'この依頼の税込合計（{{amount}}）が、契約の依頼可能額（{{available}}：契約の未請求から他の請求書発行依頼が確保している額を引いたもの）を超えています。明細をその額以下に減らしてください。',
             },
             order_not_confirmed: {
               message: '注文がまだ確定していないため、請求書発行依頼を提出できません。先に注文を確定してください。',
@@ -260,7 +260,7 @@ export const jaJP: TranslationData = {
           successMessage: '請求書発行依頼 {{ result.output.requestNumber }} を下書きとして作成しました。内容を確認して提出してください。',
           params: {
             taxRate: {
-              label: '税率 %',
+              label: '税率／徴収率',
               helpText: '請求明細の付加価値税率（例：13、9、6、3）。作成後に依頼上で変更できます。',
             },
           },
@@ -1015,12 +1015,12 @@ export const jaJP: TranslationData = {
         },
         copy_order_lines: {
           label: '受注明細からコピー',
-          description: '受注の各明細行について、品名・数量・単価を入力した税率で1行ずつ追加します。',
+          description: '受注の各明細行について、品目名・数量・単価を入力した税率で1行ずつ追加します。',
           submitText: 'コピー',
           successMessage: '受注の明細を請求書発行依頼 {{ record.request_number }} にコピーしました。',
           params: {
             tax_rate: {
-              label: '税率 %',
+              label: '税率／徴収率',
               helpText: 'コピーするすべての行に適用されます。税率が異なる行は、コピー後に行ごとに変更してください。',
             },
           },

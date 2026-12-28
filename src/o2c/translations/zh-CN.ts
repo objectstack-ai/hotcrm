@@ -64,7 +64,7 @@ export const zhCN: TranslationData = {
           message: '只有「待开票」或「部分开票」的开票申请才能登记发票。',
           reasons: {
             over_request: {
-              message: '这张发票的金额（{{amount}}）超过了所属开票申请尚未登记的金额（{{unregistered}}）。请把它减少到不超过该金额。',
+              message: '这张发票的价税合计（{{amount}}）超过了所属开票申请尚未登记的金额（{{unregistered}}）。请把它减少到不超过该金额。',
             },
           },
         },
@@ -135,13 +135,13 @@ export const zhCN: TranslationData = {
     invoice_request_quota: {
       refusals: {
         VALIDATION_FAILED: {
-          message: '申请金额超过了可申请额。请把明细减少到不超过可申请额。',
+          message: '申请的价税合计超过了可申请额。请把明细减少到不超过可申请额。',
           reasons: {
             over_order: {
-              message: '本申请的金额（{{amount}}）超过了所属订单的可申请额（{{available}}，即订单未开票减去其他开票申请占用的金额）。请把明细减少到不超过该金额。',
+              message: '本申请的价税合计（{{amount}}）超过了所属订单的可申请额（{{available}}，即订单未开票减去其他开票申请占用的金额）。请把明细减少到不超过该金额。',
             },
             over_contract: {
-              message: '本申请的金额（{{amount}}）超过了所属合同的可申请额（{{available}}，即合同未开票减去其他开票申请占用的金额）。请把明细减少到不超过该金额。',
+              message: '本申请的价税合计（{{amount}}）超过了所属合同的可申请额（{{available}}，即合同未开票减去其他开票申请占用的金额）。请把明细减少到不超过该金额。',
             },
             order_not_confirmed: {
               message: '订单尚未确认，不能提交开票申请。请先确认订单。',
@@ -260,7 +260,7 @@ export const zhCN: TranslationData = {
           successMessage: '开票申请 {{ result.output.requestNumber }} 已生成为草稿，请核对后提交。',
           params: {
             taxRate: {
-              label: '税率 %',
+              label: '税率/征收率',
               helpText: '开票明细的增值税税率，例如 13、9、6 或 3。生成后可在开票申请上修改。',
             },
           },
@@ -1015,12 +1015,12 @@ export const zhCN: TranslationData = {
         },
         copy_order_lines: {
           label: '从订单明细带入',
-          description: '为订单的每一行明细添加一行，带入品名、数量和单价，税率按你填写的。',
+          description: '为订单的每一行明细添加一行，带入项目名称、数量和单价（含税），税率按你填写的。',
           submitText: '带入',
           successMessage: '订单明细已带入开票申请 {{ record.request_number }}。',
           params: {
             tax_rate: {
-              label: '税率 %',
+              label: '税率/征收率',
               helpText: '带入的每一行都使用这个税率；有不同税率的行，带入后再逐行修改。',
             },
           },

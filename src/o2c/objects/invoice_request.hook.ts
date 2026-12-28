@@ -482,15 +482,15 @@ const invoiceRequestQuota: Hook = {
   description: 'Refuse a submit on an order not confirmed or a contract not active, or above Available to Request (Uninvoiced less what the other requests hold), and keep Available to Request, the Quota Check and the Order Check on a request In Approval.',
   refusals: {
     VALIDATION_FAILED: {
-      message: 'This request\'s Amount is above what is available to request. Lower its lines to at most what is available.',
+      message: 'This request\'s Total (Tax Incl.) is above what is available to request. Lower its lines to at most what is available.',
       status: 400,
       params: ['amount', 'available'],
       reasons: {
         order_not_confirmed: { message: 'The order is not confirmed yet, so the invoice request cannot be submitted. Confirm the order first.' },
         order_cancelled: { message: 'The order is cancelled, so the invoice request cannot be submitted.' },
         contract_not_active: { message: 'The contract is not active yet, so the invoice request cannot be submitted.' },
-        over_order: { message: 'This request\'s Amount ({{amount}}) is above what is available to request on its order ({{available}}: the order\'s Uninvoiced less what its other invoice requests hold). Lower its lines to at most that.' },
-        over_contract: { message: 'This request\'s Amount ({{amount}}) is above what is available to request on its contract ({{available}}: the contract\'s Uninvoiced less what its other invoice requests hold). Lower its lines to at most that.' },
+        over_order: { message: 'This request\'s Total (Tax Incl.) ({{amount}}) is above what is available to request on its order ({{available}}: the order\'s Uninvoiced less what its other invoice requests hold). Lower its lines to at most that.' },
+        over_contract: { message: 'This request\'s Total (Tax Incl.) ({{amount}}) is above what is available to request on its contract ({{available}}: the contract\'s Uninvoiced less what its other invoice requests hold). Lower its lines to at most that.' },
       },
     },
   },

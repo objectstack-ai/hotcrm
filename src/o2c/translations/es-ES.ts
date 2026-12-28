@@ -64,7 +64,7 @@ export const esES: TranslationData = {
           message: 'Una factura solo se registra contra una solicitud de factura Por facturar o Facturada en parte.',
           reasons: {
             over_request: {
-              message: 'El Importe de esta factura ({{amount}}) supera lo que su solicitud de factura aún no ha registrado ({{unregistered}}). Redúzcalo como máximo a eso.',
+              message: 'El Total (IVA incl.) de esta factura ({{amount}}) supera lo que su solicitud de factura aún no ha registrado ({{unregistered}}). Redúzcalo como máximo a eso.',
             },
           },
         },
@@ -135,13 +135,13 @@ export const esES: TranslationData = {
     invoice_request_quota: {
       refusals: {
         VALIDATION_FAILED: {
-          message: 'El Importe de esta solicitud supera lo disponible para solicitar. Reduzca sus líneas a lo disponible como máximo.',
+          message: 'El Total (IVA incl.) de esta solicitud supera lo disponible para solicitar. Reduzca sus líneas a lo disponible como máximo.',
           reasons: {
             over_order: {
-              message: 'El Importe de esta solicitud ({{amount}}) supera lo disponible para solicitar en su pedido ({{available}}: el Pendiente de facturar del pedido menos lo que retienen sus otras solicitudes de factura). Reduzca sus líneas a esa cantidad como máximo.',
+              message: 'El Total (IVA incl.) de esta solicitud ({{amount}}) supera lo disponible para solicitar en su pedido ({{available}}: el Pendiente de facturar del pedido menos lo que retienen sus otras solicitudes de factura). Reduzca sus líneas a esa cantidad como máximo.',
             },
             over_contract: {
-              message: 'El Importe de esta solicitud ({{amount}}) supera lo disponible para solicitar en su contrato ({{available}}: el Pendiente de facturar del contrato menos lo que retienen sus otras solicitudes de factura). Reduzca sus líneas a esa cantidad como máximo.',
+              message: 'El Total (IVA incl.) de esta solicitud ({{amount}}) supera lo disponible para solicitar en su contrato ({{available}}: el Pendiente de facturar del contrato menos lo que retienen sus otras solicitudes de factura). Reduzca sus líneas a esa cantidad como máximo.',
             },
             order_not_confirmed: {
               message: 'El pedido aún no está confirmado, así que la solicitud de factura no se puede enviar. Confirme primero el pedido.',
@@ -260,7 +260,7 @@ export const esES: TranslationData = {
           successMessage: 'Solicitud de factura {{ result.output.requestNumber }} creada como borrador. Revísala y envíala.',
           params: {
             taxRate: {
-              label: 'Tipo de IVA %',
+              label: 'Tipo impositivo / tasa de recaudación',
               helpText: 'El tipo de IVA de la línea de factura, por ejemplo 13, 9, 6 o 3. Puedes cambiarlo en la solicitud.',
             },
           },
@@ -1020,7 +1020,7 @@ export const esES: TranslationData = {
           successMessage: 'Las líneas del pedido se copiaron en la solicitud de factura {{ record.request_number }}.',
           params: {
             tax_rate: {
-              label: 'Tipo impositivo %',
+              label: 'Tipo impositivo / tasa de recaudación',
               helpText: 'Se aplica a cada línea copiada; cambie después el tipo de una línea si es distinto.',
             },
           },

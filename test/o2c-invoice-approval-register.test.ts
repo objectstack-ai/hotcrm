@@ -334,7 +334,7 @@ describe('Register Invoice — register_invoice, invoice_request_register, invoi
       ...INVOICE_KIND, invoice_number: `CAP-${++k}`, crm_invoice_request: id, issue_date: '2026-12-21', amount: 400.5,
     });
     expect(direct.status, JSON.stringify(direct.body)).toBe(400);
-    expect(JSON.stringify(direct.body)).toContain("This invoice's Amount (400.50) is above what its invoice request has not registered yet (400.00).");
+    expect(JSON.stringify(direct.body)).toContain("This invoice's Total (Tax Incl.) (400.50) is above what its invoice request has not registered yet (400.00).");
     const fits = await send(finance, 'POST', 'data/crm_invoice', {
       ...INVOICE_KIND, invoice_number: `CAP-${++k}`, crm_invoice_request: id, issue_date: '2026-12-21', amount: 400,
     });

@@ -21,7 +21,7 @@ export const en: TranslationData = {
           successMessage: 'Invoice request {{ result.output.requestNumber }} created as a draft. Check it and submit it.',
           params: {
             taxRate: {
-              label: 'Tax Rate %',
+              label: 'Tax Rate / Levy Rate',
               helpText: 'The VAT rate of the invoice line, for example 13, 9, 6 or 3. You can change it on the request.',
             },
           },
@@ -776,12 +776,12 @@ export const en: TranslationData = {
         },
         copy_order_lines: {
           label: 'Copy from Order Lines',
-          description: 'Add a line for each of the order\'s lines, with its item, quantity and unit price, at the tax rate you enter.',
+          description: 'Add a line for each of the order\'s lines, with its item name, quantity and unit price, at the tax rate you enter.',
           submitText: 'Copy',
           successMessage: 'The order\'s lines were copied onto invoice request {{ record.request_number }}.',
           params: {
             tax_rate: {
-              label: 'Tax Rate %',
+              label: 'Tax Rate / Levy Rate',
               helpText: 'Given to every copied line; change a line\'s rate afterwards if it differs.',
             },
           },
