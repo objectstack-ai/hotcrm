@@ -119,6 +119,11 @@ back to **Draft**, where its fields and lines can be edited again.
 as a document, and your browser downloads the PDF, named after the quote.
 Nothing is filed on the quote. Anyone who can open the quote can print it.
 
+The header names the company that sells, with its tax number. In a group of
+companies that is the quote's **Seller Company**, which you can change in Edit;
+it does not change who can see the quote. When the quote is **Accepted**, the
+seller's legal name and tax number are copied onto it and no longer change.
+
 The document carries only what the customer should read. The discount approval,
 the **Price Book**, the quote's **Status** and its **Internal Notes** are not
 printed.

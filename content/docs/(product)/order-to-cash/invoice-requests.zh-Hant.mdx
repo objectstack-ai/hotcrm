@@ -15,7 +15,7 @@ description: 業務如何請財務開票——明細行與稅額、開票資料�
 
 | 分組 | 內容 |
 | --- | --- |
-| **General** | **Account**（必填；能看到客戶的人就能看到它的開票申請）、**Order** 或 **Contract**（兩者必須選一個；選擇框只列出所選客戶的，選擇訂單會帶出客戶和訂單所屬的合約，另一個客戶的會被拒絕），以及 **Request Notes**——財務需要知道的事項 |
+| **General** | **Account**（必填；能看到客戶的人就能看到它的開票申請）、**Order** 或 **Contract**（兩者必須選一個；選擇框只列出所選客戶的，選擇訂單會帶出客戶和訂單所屬的合約，另一個客戶的會被拒絕）、多家公司的集團裡開票的 **Seller Company**（取自訂單或合約，見[賣方公司](/zh-Hant/docs/sales/contracts#the-seller-company)），以及 **Request Notes**——財務需要知道的事項 |
 | **Buyer** | **Billing Info**，以及發票上印的購買方：**Buyer Name**、**Buyer Taxpayer ID**、**Buyer Address**、**Buyer Phone**、**Buyer Bank**、**Buyer Bank Account**，還有 **Billing Details Reminder**（見下文） |
 | **Invoice** | **Invoice Type** 和 **Invoice Medium**；三個合計——**Total (Tax Incl.)**、**Total Amount (Tax Excl.)** 和 **Total Tax**；審批通過後的 **Registered Invoice Amount** 和 **Not Yet Registered**；以及 **Invoice Remarks**，即財務列印在發票備註欄的內容 |
 | **Lines** | 逐行寫明開票內容（見下文）。提交時至少要有一行 |

@@ -130,6 +130,14 @@ the PDF; nothing is filed on the contract. Anyone who can open the contract can
 print it. Printing changes nothing else on the contract,
 so print it as often as you need.
 
+The header names the company that sells: its **Legal Name** and **Tax Number**
+from **Setup → Users & Organization → Business Units**, or the unit's name when
+it has no legal name. In a group of companies the contract also shows **Seller
+Company**: the company the contract belongs to, which you can change in Edit
+while the contract is a **Draft**. It does not change who can see the contract.
+When the contract becomes **Activated**, the seller's legal name and tax number
+are copied onto it, so a company renamed later still prints its old name there.
+
 The document carries only what the customer signs. What was planned, invoiced
 and received under the contract, its **Status**, its **Description**, and
 **Auto Renewal** and **Renewal Notice (Days)**, which are your own renewal settings, are not printed. If you agreed

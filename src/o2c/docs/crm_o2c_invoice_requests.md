@@ -23,6 +23,10 @@ records it here afterwards.
 - **An order or a contract.** Every request names one of them. The order fills
   the account and its contract; another account's order or contract is
   refused.
+- **The seller, in a group of companies.** Seller Company is taken from the
+  order, or without an order from the contract, and taken again when the
+  request moves to another one. It can be changed until the request is
+  submitted. The invoice registered from the request takes the request's.
 - **Accounts in approval.** No request is created for an account that is
   Pending or Rejected in account approval.
 - **Tax, line by line.** Total (Tax Incl.) = quantity × unit price (tax
