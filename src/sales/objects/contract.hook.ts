@@ -2,6 +2,7 @@
 
 import type { Hook, HookContext } from '@objectstack/spec/data';
 import type { HookApi } from './_hook-api';
+import { createSellerCompanyHook } from './_seller-company';
 
 /**
  * Contract lifecycle hook.
@@ -954,4 +955,7 @@ const contractAccountApproval: Hook = {
   },
 };
 
-export default [contractApprovalStatus, contractFormAndChange, contractValidation, contractSignedCopyDate, contractSignedDateStamp, contractActivation, contractDeleteGuard, contractAccountApproval];
+/** Fill Seller Company, and copy the seller onto the contract when it is activated (hotcrm#3066). */
+const contractSellerCompany = createSellerCompanyHook('crm_contract', 'contract_seller_company');
+
+export default [contractApprovalStatus, contractFormAndChange, contractValidation, contractSignedCopyDate, contractSignedDateStamp, contractActivation, contractDeleteGuard, contractAccountApproval, contractSellerCompany];

@@ -343,6 +343,8 @@ export const jaJP: TranslationData = {
       pluralLabel: '請求書',
       description: '経理が取引先に発行した請求書（受注または契約にひも付く）',
       _validations: {
+        seller_is_company: { message: '販売会社には、種別が「会社」のビジネスユニットを指定してください。' },
+        seller_is_company_check: { message: '販売会社には、種別が「会社」のビジネスユニットを指定してください。' },
         invoice_due_not_before_issue: { message: '支払期日（{{ record.due_date | date:iso }}）が発行日（{{ record.issue_date | date:iso }}）より前です。発行日以降の支払期日を入力してください。' },
         invoice_e_invoice_not_voided: { message: '全面デジタル化電子インボイス（数電発票）は取消できません。赤字訂正（紅冲）を申請してください。' },
         invoice_paper_void_in_issue_month: { message: '紙の請求書は発行月（{{ record.issue_date | date:iso }}）のうちにのみ取消できます。翌月以降は赤字訂正（紅冲）を申請してください。' },
@@ -510,6 +512,7 @@ export const jaJP: TranslationData = {
         owner_id: {
           label: '所有者',
         },
+        seller_company: { label: '販売会社', help: '販売し、売主として記載される会社。このレコードが属する会社、または作成元の書類の売主が自動で入ります。変更しても、レコードを閲覧・編集できる人は変わりません。' },
       },
       // Red reversal on the invoice (hotcrm#3059).
       _actions: {
@@ -917,6 +920,7 @@ export const jaJP: TranslationData = {
         owner_id: {
           label: '所有者',
         },
+        seller_company: { label: '販売会社', help: '販売し、売主として記載される会社。このレコードが属する会社、または作成元の書類の売主が自動で入ります。変更しても、レコードを閲覧・編集できる人は変わりません。' },
       },
       _views: {
         all_invoice_requests: {
@@ -957,6 +961,8 @@ export const jaJP: TranslationData = {
         },
       },
       _validations: {
+        seller_is_company: { message: '販売会社には、種別が「会社」のビジネスユニットを指定してください。' },
+        seller_is_company_check: { message: '販売会社には、種別が「会社」のビジネスユニットを指定してください。' },
         invoice_request_order_or_contract: {
           message: 'この請求書の対象となる受注または契約を選択してください。',
         },

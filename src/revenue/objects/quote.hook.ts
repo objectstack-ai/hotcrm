@@ -3,6 +3,7 @@
 import { P } from '@objectstack/spec';
 import type { Hook, HookContext } from '@objectstack/spec/data';
 import type { HookApi } from '../../sales/objects/_hook-api';
+import { createSellerCompanyHook } from '../../sales/objects/_seller-company';
 
 /**
  * Quote workflow hook.
@@ -874,4 +875,7 @@ const quoteAccountApproval: Hook = {
   },
 };
 
-export default [quoteValidation, quotePriceBook, quoteAccepted, quoteAccountApproval];
+/** Fill Seller Company, and copy the seller onto the quote when it is accepted (hotcrm#3066). */
+const quoteSellerCompany = createSellerCompanyHook('crm_quote', 'quote_seller_company');
+
+export default [quoteValidation, quotePriceBook, quoteAccepted, quoteAccountApproval, quoteSellerCompany];

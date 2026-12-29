@@ -2,6 +2,7 @@
 
 import { ObjectSchema, Field } from '@objectstack/spec/data';
 import { F, P, expression } from '@objectstack/spec';
+import { sellerCompanyField, sellerIsCompany } from '../../sales/objects/_seller-company';
 import { INVOICE_MEDIUM_OPTIONS, INVOICE_TYPE_OPTIONS } from './_invoice-kinds';
 import {
   BILLING_DETAIL_OPTIONS, BILLING_REMINDER_OPTIONS, INVOICE_REQUEST_STATUS_OPTIONS, ORDER_CHECK_OPTIONS, QUOTA_CHECK_OPTIONS,
@@ -198,6 +199,11 @@ export const InvoiceRequest = ObjectSchema.create({
       readonlyWhen: REQUEST_LOCKED,
       lookupAutofill: [{ target: 'crm_account', source: 'crm_account', overwrite: true }],
     }),
+
+    // The company that issues the invoice (hotcrm#3066): the seller of the
+    // order or the contract, which the requester may change until the request is
+    // sent. Shown in a group of companies only (`_seller-company.ts`).
+    seller_company: sellerCompanyField('request', REQUEST_LOCKED),
 
     notes: Field.textarea({
       label: 'Request Notes',
@@ -574,6 +580,7 @@ export const InvoiceRequest = ObjectSchema.create({
   },
 
   validations: [
+    sellerIsCompany,
     {
       // An invariant (AGENTS.md rule 7): every request bills an order or a
       // contract (maintainer, 2026-12-23). No request predates the rule.

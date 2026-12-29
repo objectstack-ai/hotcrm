@@ -208,6 +208,8 @@ export const zhCN: TranslationData = {
     },
     crm_quote: {
       _validations: {
+        seller_is_company: { message: '卖方公司必须是类型为“公司”的业务单元。' },
+        seller_is_company_check: { message: '卖方公司必须是类型为“公司”的业务单元。' },
         discount_within_ceiling: {
           message: '折扣不能超过 60%',
         },
@@ -269,6 +271,11 @@ export const zhCN: TranslationData = {
         billing_address: { label: '账单地址' },
         shipping_address: { label: '收货地址' },
         internal_notes: { label: '内部备注' },
+        seller_company: { label: '卖方公司', help: '签约和开票的卖方是哪家公司。自动填入本记录所属的公司，或取自来源单据的卖方。改动它不影响谁能查看或编辑这条记录。' },
+        seller_signed_name: { label: '签约时的卖方名称', help: '单据签约时卖方的全称，之后不再变化。' },
+        seller_signed_tax_id: { label: '签约时的卖方税号', help: '单据签约时卖方的税号，之后不再变化。' },
+        seller_name: { label: '卖方', help: '打印单据上的卖方。' },
+        seller_tax_id: { label: '卖方税号', help: '打印单据上卖方的税号。' },
       },
       _views: {
         all_quotes: { label: '全部报价单' },

@@ -2,6 +2,7 @@
 
 import { ObjectSchema, Field } from '@objectstack/spec/data';
 import { F, P } from '@objectstack/spec';
+import { sellerCompanyField, sellerIsCompany } from '../../sales/objects/_seller-company';
 import { INVOICE_KIND_OPTIONS, INVOICE_MEDIUM_OPTIONS, INVOICE_TYPE_OPTIONS } from './_invoice-kinds';
 
 /**
@@ -200,6 +201,12 @@ export const Invoice = ObjectSchema.create({
       deleteBehavior: 'restrict',
       lookupAutofill: [{ target: 'crm_account', source: 'crm_account', overwrite: true }],
     }),
+
+    // The company whose tax number issued the invoice (hotcrm#3066): the seller
+    // of the invoice request, the order or the contract it comes from, which
+    // finance may correct. Shown in a group of companies only
+    // (`_seller-company.ts`).
+    seller_company: sellerCompanyField('basic'),
 
     // An optional source. When the invoice names no contract, the step's
     // contract is filled in (`_row-stamp.ts`), so the contract's figures and
@@ -574,6 +581,7 @@ export const Invoice = ObjectSchema.create({
   },
 
   validations: [
+    sellerIsCompany,
     {
       // An invariant (AGENTS.md rule 7, hotcrm#2830): an invoice is never due
       // before it is issued. A row stored with the dates the wrong way round

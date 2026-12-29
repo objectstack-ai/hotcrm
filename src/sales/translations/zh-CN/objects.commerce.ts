@@ -21,6 +21,8 @@ import type { ObjectTranslationData } from '@objectstack/spec/system';
 export const commerce: Record<string, ObjectTranslationData> = {
   crm_contract: {
     _validations: {
+      seller_is_company: { message: '卖方公司必须是类型为“公司”的业务单元。' },
+      seller_is_company_check: { message: '卖方公司必须是类型为“公司”的业务单元。' },
       framework_total_equals_source_order: { message: '协议总金额与关联订单金额相同。' },
       framework_total_equals_source_order_check: { message: '协议总金额与关联订单金额相同，请确认是否为整份框架协议的约定总额。' },
       end_after_start: {
@@ -109,6 +111,11 @@ export const commerce: Record<string, ObjectTranslationData> = {
       // Versions (hotcrm#2809).
       applied_change_count: { label: "已生效变更数" },
       version: { label: "版本", help: "合同版本：签署时为第 1 版，每生效一张变更单加一。" },
+      seller_company: { label: '卖方公司', help: '签约和开票的卖方是哪家公司。自动填入本记录所属的公司，或取自来源单据的卖方。改动它不影响谁能查看或编辑这条记录。' },
+      seller_signed_name: { label: '签约时的卖方名称', help: '单据签约时卖方的全称，之后不再变化。' },
+      seller_signed_tax_id: { label: '签约时的卖方税号', help: '单据签约时卖方的税号，之后不再变化。' },
+      seller_name: { label: '卖方', help: '打印单据上的卖方。' },
+      seller_tax_id: { label: '卖方税号', help: '打印单据上卖方的税号。' },
     },
     // Print Contract (#2317).
     _actions: {
@@ -219,6 +226,8 @@ export const commerce: Record<string, ObjectTranslationData> = {
       },
     },
     _validations: {
+      seller_is_company: { message: '卖方公司必须是类型为“公司”的业务单元。' },
+      seller_is_company_check: { message: '卖方公司必须是类型为“公司”的业务单元。' },
       shipped_after_order: { message: '发货日期不能早于下单日期' },
       sales_order_status_progression: { message: '不允许这样更改状态。订单按 草稿 → 已确认 → 已完成 推进，需要审批的订单先经过审批中；审批中和已确认可以退回草稿，草稿或已确认的订单可以取消。已完成和已取消是最终状态。' },
       contract_same_account: { message: '关联合同必须属于本订单的所属客户。' },
@@ -259,6 +268,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       approval_reason: { label: '审批原因', help: '这张订单需要审批的原因。提交审批时写入。', options: { no_contract: '没有合同', discount_over: '折扣超过 30%', discount_unknown: '没有标准价，无法判断折扣', large_amount: '超过 50 万', over_quota: '超出框架协议额度', no_ceiling: '框架协议未约定总额' } },
       approval_amount: { label: '审批金额', help: '审批据以决定的金额：订单总金额；超出框架协议额度时，为协议下的订单连同这张订单的累计金额。提交审批时写入。' },
       fulfillment_status: { label: '发货状态', options: { not_shipped: '未发货', partially_shipped: '部分发货', shipped: '已发货' } },
+      seller_company: { label: '卖方公司', help: '签约和开票的卖方是哪家公司。自动填入本记录所属的公司，或取自来源单据的卖方。改动它不影响谁能查看或编辑这条记录。' },
     },
     _views: {
       all_sales_orders: { label: '全部订单' },

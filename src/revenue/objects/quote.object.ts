@@ -3,6 +3,7 @@
 import { ObjectSchema, Field } from '@objectstack/spec/data';
 import { P, cel } from '@objectstack/spec';
 import { QUOTE_DISCOUNT_APPROVAL_PERCENT, QUOTE_DISCOUNT_CEILING } from '../../sales/objects/_thresholds';
+import { sellerCompanyField, sellerIsCompany, sellerPrintFields } from '../../sales/objects/_seller-company';
 
 /**
  * Quote Object
@@ -204,6 +205,12 @@ export const Quote = ObjectSchema.create({
       // typed first stays.
       lookupAutofill: [{ target: 'crm_contact', source: 'primary_contact' }],
     }),
+
+    // The company that sells (hotcrm#3066), and what the document prints about
+    // it. Shown in a group of companies only; `_seller-company.ts` says when it
+    // is filled and what is kept at the signature, which is Accepted here.
+    seller_company: sellerCompanyField('basic'),
+    ...sellerPrintFields('basic'),
 
 
     // Status
@@ -553,6 +560,7 @@ export const Quote = ObjectSchema.create({
   // AGENTS.md "Validation predicates must be TOTAL" and
   // test/object-validation-predicates.test.ts, which fails the build otherwise.
   validations: [
+    sellerIsCompany,
     {
       name: 'expiration_after_quote',
       type: 'script',

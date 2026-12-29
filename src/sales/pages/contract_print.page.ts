@@ -2,6 +2,7 @@
 
 import type { Page } from '@objectstack/spec/ui';
 import { P } from '@objectstack/spec';
+import { sellerHeaderLines } from './_seller-lines';
 
 /**
  * Contract Print Page — the contract as a document (REQ-0008 phase 2, #2317).
@@ -58,11 +59,11 @@ export const ContractPrintPage: Page = {
 
   regions: [
     {
-      // The seller line, as on the quote's document: the product name, which
-      // reads the same in every locale.
+      // The company that sells: its legal name and tax number, as on the
+      // quote's document (hotcrm#3066).
       name: 'header',
       components: [
-        { type: 'element:text', id: 'contract_print_seller', properties: { content: 'HotCRM' } },
+        ...sellerHeaderLines('contract_print'),
         { type: 'element:divider', id: 'contract_print_rule' },
       ],
     },
@@ -75,7 +76,7 @@ export const ContractPrintPage: Page = {
           // CUSTOMER reads, and `{ group: 'parties' }` would print
           // `crm_opportunity`, the internal deal the contract came from, with
           // it; `{ group: 'basic' }` would print the `description` and the
-          // external DMS link. The seller is the header's line and the
+          // external DMS link. The seller is the header's lines and the
           // contract's owner, the person who answers for it. The section key is
           // `parties` so its label is the one the packs carry for the group.
           type: 'record:details',
@@ -197,8 +198,15 @@ export const ContractPrintPage: Page = {
                 id: 'contract_print_sign_seller',
                 properties: {
                   variant: 'h4',
-                  content: { en: 'For HotCRM', 'zh-CN': 'HotCRM 方', 'ja-JP': 'HotCRM', 'es-ES': 'Por HotCRM' },
+                  content: { en: 'For the seller', 'zh-CN': '卖方', 'ja-JP': '売主', 'es-ES': 'Por el vendedor' },
                 },
+              },
+              {
+                // The company that signs (hotcrm#3066), as in the header.
+                type: 'element:text',
+                id: 'contract_print_sign_seller_name',
+                visibleWhen: P`has(record.seller_name) && !isBlank(record.seller_name)`,
+                properties: { content: '${record.seller_name}' },
               },
               {
                 type: 'element:text',

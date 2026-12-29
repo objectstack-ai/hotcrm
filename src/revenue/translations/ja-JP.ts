@@ -305,6 +305,8 @@ export const jaJP: TranslationData = {
     },
     crm_quote: {
       _validations: {
+        seller_is_company: { message: '販売会社には、種別が「会社」のビジネスユニットを指定してください。' },
+        seller_is_company_check: { message: '販売会社には、種別が「会社」のビジネスユニットを指定してください。' },
         discount_within_ceiling: {
           message: '割引率は 60% を超えられません',
         },
@@ -366,6 +368,11 @@ export const jaJP: TranslationData = {
         shipping_address: { label: '配送先住所' },
         description: { label: '説明' },
         internal_notes: { label: '内部メモ' },
+        seller_company: { label: '販売会社', help: '販売し、売主として記載される会社。このレコードが属する会社、または作成元の書類の売主が自動で入ります。変更しても、レコードを閲覧・編集できる人は変わりません。' },
+        seller_signed_name: { label: '署名時の売主名', help: '書類に署名した時点の売主の正式名称。その後は変わりません。' },
+        seller_signed_tax_id: { label: '署名時の売主税務番号', help: '書類に署名した時点の売主の税務番号。その後は変わりません。' },
+        seller_name: { label: '売主', help: '印刷される書類に記載される売主。' },
+        seller_tax_id: { label: '売主税務番号', help: '印刷される書類に記載される売主の税務番号。' },
       },
       _views: {
         all_quotes: { label: '全見積' },

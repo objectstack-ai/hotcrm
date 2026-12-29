@@ -2,6 +2,7 @@
 
 import type { Hook, HookContext } from '@objectstack/spec/data';
 import type { HookApi, HookTextContext } from './_hook-api';
+import { createSellerCompanyHook } from './_seller-company';
 
 /**
  * Sales order hooks (REQ-0010, hotcrm#2555): the order and its lines.
@@ -1024,4 +1025,7 @@ const salesOrderApprovalStatus: Hook = {
   },
 };
 
-export default [salesOrderWorkflow, salesOrderLineFill, salesOrderLineNumber, salesOrderTotalRollup, salesOrderContractLink, salesOrderAccountApproval, salesOrderApprovalStatus];
+/** Fill Seller Company (hotcrm#3066). */
+const salesOrderSellerCompany = createSellerCompanyHook('crm_sales_order', 'sales_order_seller_company');
+
+export default [salesOrderWorkflow, salesOrderLineFill, salesOrderLineNumber, salesOrderTotalRollup, salesOrderContractLink, salesOrderAccountApproval, salesOrderApprovalStatus, salesOrderSellerCompany];

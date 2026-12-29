@@ -343,6 +343,8 @@ export const zhCN: TranslationData = {
       pluralLabel: '发票',
       description: '财务开给客户的发票，挂在订单或合同上',
       _validations: {
+        seller_is_company: { message: '卖方公司必须是类型为“公司”的业务单元。' },
+        seller_is_company_check: { message: '卖方公司必须是类型为“公司”的业务单元。' },
         invoice_due_not_before_issue: { message: '到期日（{{ record.due_date | date:iso }}）早于开票日期（{{ record.issue_date | date:iso }}）。请填写开票日期当天或之后的到期日。' },
         invoice_e_invoice_not_voided: { message: '数电发票不能作废，请申请红冲' },
         invoice_paper_void_in_issue_month: { message: '纸质发票只能在开票当月（{{ record.issue_date | date:iso }}）作废。跨月后请申请红冲。' },
@@ -510,6 +512,7 @@ export const zhCN: TranslationData = {
         owner_id: {
           label: '负责人',
         },
+        seller_company: { label: '卖方公司', help: '签约和开票的卖方是哪家公司。自动填入本记录所属的公司，或取自来源单据的卖方。改动它不影响谁能查看或编辑这条记录。' },
       },
       // Red reversal on the invoice (hotcrm#3059).
       _actions: {
@@ -917,6 +920,7 @@ export const zhCN: TranslationData = {
         owner_id: {
           label: '负责人',
         },
+        seller_company: { label: '卖方公司', help: '签约和开票的卖方是哪家公司。自动填入本记录所属的公司，或取自来源单据的卖方。改动它不影响谁能查看或编辑这条记录。' },
       },
       _views: {
         all_invoice_requests: {
@@ -957,6 +961,8 @@ export const zhCN: TranslationData = {
         },
       },
       _validations: {
+        seller_is_company: { message: '卖方公司必须是类型为“公司”的业务单元。' },
+        seller_is_company_check: { message: '卖方公司必须是类型为“公司”的业务单元。' },
         invoice_request_order_or_contract: {
           message: '请选择这张发票所对应的订单或合同。',
         },
