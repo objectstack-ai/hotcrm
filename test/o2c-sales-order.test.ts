@@ -31,8 +31,8 @@ import { listColumns } from './helpers/list-columns';
  *   its own figures and the contract the total under it; the invoice's due
  *   date reads the contract's terms, else the order's, else stays typed; a
  *   mismatch of account or contract is refused, envelope asserted; an import
- *   names the order by its number or its external reference; and with the
- *   module disabled the order is served without the figures and still works.
+ *   names the order by its number; and with the module disabled the order is
+ *   served without the figures and still works.
  */
 
 type Rec = Record<string, any>;
@@ -348,7 +348,7 @@ describe('on the booted stack', () => {
   describe('importing', () => {
     const csv = (lines: string[]): string => `${lines.join('\n')}\n`;
 
-    it('the Order column takes the order number or the order\'s external reference', async () => {
+    it('the Order column takes the order number, and an external reference fails its row', async () => {
       await verify.hooks.run('crm_sales_order', 'update', { id: globex.id, external_ref: 'SHOP-GLX-9' }, { as: admin });
       const res = await verify.apiAs(finance.token, 'POST', '/data/crm_invoice/import', {
         mappingName: 'crm_invoice_import',
@@ -360,13 +360,15 @@ describe('on the booted stack', () => {
         ]),
       });
       expect(res.status, await res.clone().text()).toBeLessThan(300);
-      for (const ref of ['ERP-SO-1', 'ERP-SO-2']) {
-        const [i] = await verify.rows('crm_invoice', { erp_ref: ref });
-        expect(i, ref).toBeTruthy();
-        expect(i!.crm_sales_order, ref).toBe(globex.id);
-        expect(i!.crm_account, ref).toBe(globex.crm_account);
-      }
       const [first] = await verify.rows('crm_invoice', { erp_ref: 'ERP-SO-1' });
+      expect([first?.crm_sales_order, first?.crm_account]).toEqual([globex.id, globex.crm_account]);
+      // External Reference is one per company (hotcrm#3067): two companies may
+      // hold one value, so the platform finds no order by it. The row fails
+      // and says so; it is never written without its order.
+      const body = (await res.json()) as Rec;
+      const results = (body.results ?? body.data?.results) as Rec[];
+      expect([results[1]!.ok, results[1]!.code, results[1]!.field], JSON.stringify(results[1])).toEqual([false, 'reference_not_found', 'crm_sales_order']);
+      expect(await verify.rows('crm_invoice', { erp_ref: 'ERP-SO-2' })).toEqual([]);
       expect(String(first!.due_date).slice(0, 10), 'the order\'s Net 60').toBe('2026-11-30');
     });
   });
