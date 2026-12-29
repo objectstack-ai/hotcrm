@@ -31,7 +31,11 @@ When the order sits under a contract (a framework agreement or a subscription co
 a milestone of the order takes that contract too. The order's page then shows
 its own plan, and the contract's page totals the plans of all its orders. A
 milestone that names an order and a different contract is refused, and so is
-one whose order and contract belong to different accounts.
+one whose order and contract belong to different accounts. A milestone whose
+order is under no contract cannot be put under a contract either, from the
+contract's **Add** or the form: put the order under the contract first, and its
+milestones follow (below). A contract's **Add** lists only its account's
+milestones that are under no contract yet.
 
 An order that gets its contract only after its milestones were saved (with
 **Draft Contract**, or by choosing the order's **Contract**) passes it to the
