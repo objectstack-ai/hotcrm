@@ -124,6 +124,12 @@ const present = (root: string, field: string): string =>
  * - `owner_id` is the source's owner; a source with none is left to the
  *   engine, which stamps an elevated run's insert with the person whose act
  *   ran it (`stampSystemInsertOwner`), as the hook wrote `ctx.user.id`.
+ * - `owning_company_id` is the source's company (hotcrm#3067): the quote's or
+ *   the order's own, which a deal moved to another company since, or a company
+ *   the seller chose on the quote, no longer agrees with. The contract names no
+ *   quote, so its own list of sources (`../objects/contract.object.ts`) could
+ *   ask only the deal. A source of no company writes `null`, which the engine
+ *   takes as unnamed: that list, then the owner, decide.
  * - `payment_terms` carries the term the customer negotiated (#873): the list
  *   is shared by quote, order and contract (`../picklists/payment_terms.picklist.ts`).
  * - `automation_key` is the mark of a drafted contract, which
@@ -157,6 +163,7 @@ const fieldsOf = (source: ContractDraftSource, variant: (typeof CONTRACT_DRAFT_V
     crm_contact: cel(`has(${r}.crm_contact) ? ${r}.crm_contact : null`),
     ...(variant.opportunity ? { crm_opportunity: cel(`${r}.crm_opportunity`) } : {}),
     owner_id: cel(`${ownerSet} ? ${r}.owner_id : null`),
+    owning_company_id: cel(`${present(r, 'owning_company_id')} ? ${r}.owning_company_id : null`),
     ...(variant.terms ? { payment_terms: cel(`${r}.payment_terms`) } : {}),
   };
 };

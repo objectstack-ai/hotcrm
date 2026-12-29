@@ -1,6 +1,6 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
-import { describe, it, expect, beforeAll, vi } from 'vitest';
+import { describe, it, expect, afterAll, beforeAll, vi } from 'vitest';
 import { bootStackOnce, type VerifyStack } from '@objectstack/verify';
 import artifact from '../objectstack.config';
 import { bootOptions, committedFile, seedClaimSettled, signUpPerson, switchFlow, type Person } from './helpers/verify-stack';
@@ -190,6 +190,46 @@ describe('a document belongs to the company of the document it is made from', ()
     } finally {
       await switchFlow(verify, 'quote_accepted_contract_draft', false);
     }
+  });
+});
+
+describe('the contract an accepted quote drafts is of the quote\'s company, not of the deal\'s', () => {
+  beforeAll(() => switchFlow(verify, 'quote_accepted_contract_draft', true));
+  afterAll(() => switchFlow(verify, 'quote_accepted_contract_draft', false));
+
+  /** `who` accepts `quote`; the company of the order and of the contract, once the order names the contract. */
+  const accept = async (who: Person, quote: Rec): Promise<{ order: unknown; contract: unknown }> => {
+    const accepted = await send(who, 'PATCH', `data/crm_quote/${quote.id}`, { status: 'accepted', signed_copy: await committedFile(verify, who.id) });
+    expect(accepted.status, JSON.stringify(accepted.body)).toBe(200);
+    const made = await settle(async () => {
+      const [o] = await verify.rows('crm_sales_order', { crm_quote: quote.id });
+      expect(o?.crm_contract, 'the order names the drafted contract').toBeTruthy();
+      return o as Rec;
+    });
+    return { order: company(made), contract: company(await row('crm_contract', made.crm_contract)) };
+  };
+  const quoteOn = (who: Person, opportunity: Rec, extra: Rec = {}): Promise<Rec> => create(who, 'crm_quote', {
+    name: `Quote ${++k}`, crm_account: customer.id, crm_contact: contact.id, crm_opportunity: opportunity.id,
+    subtotal: 1_000, status: 'draft', expiration_date: '2027-12-31', ...extra,
+  });
+
+  it('when the deal moved to East after South quoted it', async () => {
+    const opportunity = await deal(sam);
+    const quote = await quoteOn(sam, opportunity);
+    await verify.hooks.run('crm_opportunity', 'update', { id: opportunity.id, owning_company_id: EAST }, { system: true });
+    expect([company(quote), company(await row('crm_opportunity', opportunity.id))]).toEqual([SOUTH, EAST]);
+    expect(await accept(sam, quote)).toEqual({ order: SOUTH, contract: SOUTH });
+  });
+
+  it('when a seller of both companies chose South on a quote of an East deal', async () => {
+    const seller = await signUpPerson(verify, 'seller@company-documents.test', { name: 'seller', positions: ['crm_sales_manager'], permissionSets: ['sales_manager'] });
+    await verify.seed('sys_business_unit_member', [
+      { user_id: seller.id, business_unit_id: EAST, is_primary: true }, { user_id: seller.id, business_unit_id: SOUTH, is_primary: false },
+    ]);
+    const opportunity = await deal(seller);
+    const quote = await quoteOn(seller, opportunity, { owning_company_id: SOUTH });
+    expect([company(opportunity), company(quote)]).toEqual([EAST, SOUTH]);
+    expect(await accept(seller, quote)).toEqual({ order: SOUTH, contract: SOUTH });
   });
 });
 
