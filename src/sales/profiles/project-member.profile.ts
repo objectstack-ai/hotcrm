@@ -1,6 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { EXPENSE_OWN, EXPENSE_REPORT_OWN, EXPENSE_REQUEST_LINE_EDIT, EXPENSE_STANDARD_READ } from './_expense-grants';
+import { READS_COMPANY } from './_company-scope';
 
 /**
  * Project Member — a consultant staffed on projects (hotcrm#2316, plan
@@ -30,7 +31,8 @@ import { EXPENSE_OWN, EXPENSE_REPORT_OWN, EXPENSE_REQUEST_LINE_EDIT, EXPENSE_STA
  *     casts no field vote, so a person holding this set beside a set that
  *     should read the cost reads it through that set's own rows
  *     (`PSA_COST_FIELDS`, `_psa-grants.ts`).
- *   - `crm_account` — read, View All (ruling D on #2316, 2026-11-15): a
+ *   - `crm_account` — read, every customer of the company (ruling D on #2316,
+ *     2026-11-15, View All until hotcrm#3069; `_company-scope.ts`): a
  *     member delivers for the customer and needs its name on the
  *     project page, WITHOUT the account's Order to Cash totals (hotcrm#2481,
  *     the field rows below). `crm_opportunity` stays closed (no grant): pipeline value
@@ -51,10 +53,10 @@ export const ProjectMemberProfile = {
     crm_project:        { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false, readScope: 'own' as const },
     crm_project_member: { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
     crm_project_task:   { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
-    crm_account:        { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: true,  modifyAllRecords: false },
+    crm_account:        { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, ...READS_COMPANY },
     // Order to Cash: NO read on invoices and payments. Since hotcrm#2557 both
     // are `controlled_by_parent` under the ACCOUNT, and this set reads every
-    // account (View All above), so a read grant here would open the rows of
+    // account (the record scope above), so a read grant here would open the rows of
     // every account. Irene ruled 2026-11-17 05:08Z 「保持现在的范围」: sales
     // (own accounts) and finance read the rows; consultants read neither the
     // rows nor the totals (the `crm_account` field rows below, hotcrm#2481),

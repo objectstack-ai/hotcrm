@@ -27,8 +27,10 @@ import stack from './helpers/composed-stack';
  * `crm_opportunity.readScope` of `own_and_reports`. It was measured **inert**
  * and the ruling was amended on 2026-09-08: `PermissionEvaluator.getEffectiveScope`
  * answers `'org'` on `viewAllRecords || modifyAllRecords` before it reads
- * `readScope`, and `sales_manager` holds `viewAllRecords: true` there. The case
- * `a hierarchy readScope beside viewAllRecords: true …` measures it. So the
+ * `readScope`, and `sales_manager` held `viewAllRecords: true` there. Since
+ * hotcrm#3069 it holds the record scope `company` instead, which is not a
+ * hierarchy depth and reads wider than one. The case `a hierarchy readScope
+ * beside viewAllRecords: true …` measures the first half. So the
  * grants below are **throwaway permission sets created inside this test**. No
  * profile is touched by this file, and none may be to satisfy it.
  *
@@ -137,10 +139,13 @@ describe('the app authors no hierarchy read scope (#1378)', () => {
     // :1998), so on the grant the earlier ruling named the key is inert: stored,
     // counted by a capability census as coverage, never once read.
     const evaluator = new PermissionEvaluator() as AnyRec;
-    const salesManager = ((stack as AnyRec).permissions as AnyRec[])
+    const authored = ((stack as AnyRec).permissions as AnyRec[])
       .find((p) => p.name === 'sales_manager') as AnyRec;
-    expect(salesManager?.objects?.crm_opportunity?.viewAllRecords, 'the premise of this case')
-      .toBe(true);
+    // The grant the ruling was measured on. Since hotcrm#3069 the profile holds
+    // the record scope `company` here, so View All is spliced back in.
+    expect(authored?.objects?.crm_opportunity?.readScope).toBe('company');
+    const { readScope: _read, writeScope: _write, ...rest } = authored.objects.crm_opportunity as AnyRec;
+    const salesManager = { ...authored, objects: { ...authored.objects, crm_opportunity: { ...rest, viewAllRecords: true } } };
 
     const today = evaluator.getEffectiveScope(
       'read', 'crm_opportunity', [salesManager], { isPrivate: true },

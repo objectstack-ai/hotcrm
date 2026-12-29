@@ -63,7 +63,7 @@ import { ExpenseBilledOnField } from './billing.extension';
  *
  * Its related list puts a project's travel requests on the project page. A
  * request is private, so each reader sees there the ones they own, approve or
- * read through View All; ⛔ no summary on the project: a request is a plan,
+ * read for their company; ⛔ no summary on the project: a request is a plan,
  * not a cost (the cost arrives with the expenses).
  */
 const REQUEST_PLAN_LOCKED = P`has(record.status) && (record.status == "approved" || record.status == "cancelled" || record.status == "closed")`;

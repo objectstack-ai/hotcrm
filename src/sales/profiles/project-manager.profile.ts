@@ -5,6 +5,7 @@ import { privateOpportunityPolicy } from './_private-opportunity';
 import { PSA_BILLED_ON_FIELDS, PSA_BILLING_FIELDS } from './_psa-grants';
 import { EXPENSE_OWN, EXPENSE_REPORT_OWN, EXPENSE_REQUEST_LINE_EDIT, EXPENSE_STANDARD_READ } from './_expense-grants';
 import { PRE_DISCOUNT_AMOUNT_FIELDS } from './_pre-discount-amount';
+import { READS_COMPANY } from './_company-scope';
 
 /**
  * Project Manager — runs projects in the Project Delivery module (hotcrm#2316,
@@ -32,8 +33,10 @@ import { PRE_DISCOUNT_AMOUNT_FIELDS } from './_pre-discount-amount';
  *     own time and expenses, and edits the ones they approve (the
  *     `*_approver_edit` rules).
  *   - `crm_rate_card` — read, cost included: a manager staffs at a rate.
- *   - `crm_account`, `crm_opportunity`, `crm_contract` — read, every record:
- *     a project is opened for any customer, from any deal or contract. The
+ *   - `crm_account`, `crm_opportunity` — read, the record scope Own Company
+ *     (`_company-scope.ts`, hotcrm#3069), and the contracts with their
+ *     account: a project is opened for any customer of the company, from any
+ *     of its deals or contracts. The
  *     account's Order to Cash totals, which `crm_user` hides, are field rows
  *     of this set: since protocol 19 View All casts no field vote
  *     (hotcrm#2820, ruling 1 A).
@@ -68,8 +71,8 @@ export const ProjectManagerProfile = {
     crm_expense_request: EXPENSE_OWN,
     crm_expense_request_line: EXPENSE_REQUEST_LINE_EDIT,
     crm_expense_standard: EXPENSE_STANDARD_READ, // every standard, read (hotcrm#2616)
-    crm_account:        { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: true,  modifyAllRecords: false },
-    crm_opportunity:    { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: true,  modifyAllRecords: false },
+    crm_account:        { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, ...READS_COMPANY },
+    crm_opportunity:    { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, ...READS_COMPANY },
     crm_contract:       { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: true,  modifyAllRecords: false },
     crm_sales_order:      { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: true,  modifyAllRecords: false },
     crm_sales_order_line: { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
@@ -117,7 +120,7 @@ export const ProjectManagerProfile = {
       rollupSourceUnreadableReason: "The contract's Version counts its applied change orders; the count carries no change order's content (hotcrm#2809).",
     },
   },
-  // ADR-0058: this set reads opportunities org-wide, so it carries the
+  // ADR-0058: this set reads other people's opportunities, so it carries the
   // private-deal row filter with it (`_private-opportunity.ts`, hotcrm#2489):
   // a deal its owner flagged Private stays the owner's.
   rowLevelSecurity: [privateOpportunityPolicy('opportunity_private_owner_only_project_manager')],

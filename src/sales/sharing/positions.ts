@@ -177,13 +177,13 @@ export const CrmPositions = [
   {
     name: 'crm_project_director',
     label: 'Project Director',
-    description: 'Leads project delivery: runs projects and reads every project, timesheet and expense with its cost and margin.',
+    description: 'Leads project delivery: runs projects and reads the projects, timesheets and expenses of the company with their cost and margin.',
     permissionSets: ['project_manager', 'finance_controller'],
   },
   {
     name: 'crm_pmo',
     label: 'PMO',
-    description: 'The project management office: reads every project with its cost and margin, keeps the rate cards and runs projects.',
+    description: 'The project management office: reads the projects of the company with their cost and margin, keeps the rate cards and runs projects.',
     permissionSets: ['project_manager', 'finance_controller'],
   },
   {

@@ -48,7 +48,7 @@ import { BUDGET_STATUS_OPTIONS, PROJECT_BILLING_TYPE_OPTIONS, PROJECT_KIND_OPTIO
  * `private`: the owner, the people staffed on it (`team_members`, kept by
  * `project_member.hook.ts`) and its project manager reach it through the two
  * record-relative rules in `../sharing/project.sharing.ts`; the delivery
- * leadership sets read every project.
+ * leadership sets read every project of their company.
  */
 export const Project = ObjectSchema.create({
   name: 'crm_project',

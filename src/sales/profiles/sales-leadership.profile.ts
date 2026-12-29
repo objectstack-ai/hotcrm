@@ -3,10 +3,11 @@
 import { INVOICE_REQUEST_READ } from './_invoice-request-grants';
 import { O2C_FIGURE_FIELDS } from './_o2c-figures';
 import { privateOpportunityPolicy } from './_private-opportunity';
-import { PSA_READ_ALL_OBJECTS } from './_psa-grants';
+import { PSA_READ_COMPANY_OBJECTS } from './_psa-grants';
 import { SalesManagerProfile } from './sales-manager.profile';
-import { EXPENSE_READ_ALL, EXPENSE_REPORT_READ_ALL, EXPENSE_REQUEST_LINE_READ, EXPENSE_STANDARD_READ } from './_expense-grants';
+import { EXPENSE_READ_COMPANY, EXPENSE_REPORT_READ_COMPANY, EXPENSE_REQUEST_LINE_READ, EXPENSE_STANDARD_READ } from './_expense-grants';
 import { CONTRACT_CHANGE_READ } from './_contract-change-grants';
+import { READS_COMPANY } from './_company-scope';
 
 /**
  * Sales Leadership — reads what a sales manager reads, and changes nothing a
@@ -18,11 +19,13 @@ import { CONTRACT_CHANGE_READ } from './_contract-change-grants';
  * deals and nothing else — 0 accounts, 403 on cases, contracts, quotes and
  * forecasts, and an Executive Overview of zeros.
  *
- *   - Read reach: every object `sales_manager` reads, at the same depth (View
- *     All where that set has View All or Modify All, child rows where it
- *     reads children), written out below rather than derived so a read the
- *     manager gains later is a decision here too.
- *   - `crm_opportunity` View All carries the private-deal row filter
+ *   - Read reach: every object `sales_manager` reads, at the same depth (the
+ *     record scope Own Company where that set has it, View All where that set
+ *     has View All or Modify All, child rows where it reads children), written
+ *     out below rather than derived so a read the manager gains later is a
+ *     decision here too. The leaders of a group hold the position at the top
+ *     unit and read every company (`_company-scope.ts`, hotcrm#3069).
+ *   - `crm_opportunity` carries the private-deal row filter
  *     (ADR-0058, the shared `privateOpportunityPolicy`): a deal flagged
  *     Private stays its owner's.
  *   - ⛔ No object-level create, edit, delete, transfer or export anywhere:
@@ -37,6 +40,7 @@ import { CONTRACT_CHANGE_READ } from './_contract-change-grants';
  *   - App visibility as `sales_manager`'s: all five apps.
  */
 const READ_ALL = { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: true, modifyAllRecords: false } as const;
+const READ_COMPANY = { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, ...READS_COMPANY } as const;
 const READ_CHILD = { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false } as const;
 
 export const SalesLeadershipProfile = {
@@ -46,17 +50,17 @@ export const SalesLeadershipProfile = {
     'Executives and sales directors: read what a sales manager reads, change nothing they do not own, and create and edit their own deals with the amount.',
   tabPermissions: SalesManagerProfile.tabPermissions,
   objects: {
-    // Every expense read, nothing written (#2492 A); their own come through
+    // The company's expenses read, nothing written (#2492 A); their own come through
     // `crm_user` (hotcrm#2556, `_expense-grants.ts`).
-    crm_expense: EXPENSE_READ_ALL,
-    crm_expense_report: EXPENSE_REPORT_READ_ALL,
-    crm_expense_request: EXPENSE_READ_ALL,
+    crm_expense: EXPENSE_READ_COMPANY,
+    crm_expense_report: EXPENSE_REPORT_READ_COMPANY,
+    crm_expense_request: EXPENSE_READ_COMPANY,
     crm_expense_request_line: EXPENSE_REQUEST_LINE_READ,
     crm_expense_standard: EXPENSE_STANDARD_READ, // every standard, read (hotcrm#2616)
-    crm_lead:              READ_ALL,
-    crm_account:           READ_ALL,
-    crm_contact:           READ_ALL,
-    crm_opportunity:       READ_ALL,
+    crm_lead:              READ_COMPANY,
+    crm_account:           READ_COMPANY,
+    crm_contact:           READ_CHILD,
+    crm_opportunity:       READ_COMPANY,
     crm_quote:             READ_ALL,
     crm_sales_order:       READ_ALL,
     crm_contract:          READ_ALL,
@@ -64,14 +68,14 @@ export const SalesLeadershipProfile = {
     crm_product:           READ_ALL,
     crm_price_book:        READ_ALL,
     crm_price_book_entry:  READ_CHILD,
-    crm_campaign:          READ_ALL,
+    crm_campaign:          READ_COMPANY,
     crm_campaign_member:   READ_CHILD,
-    crm_case:              READ_ALL,
-    crm_task:              READ_ALL,
-    crm_event:             READ_ALL,
+    crm_case:              READ_COMPANY,
+    crm_task:              READ_COMPANY,
+    crm_event:             READ_COMPANY,
     crm_event_attendee:    READ_CHILD,
-    crm_forecast:          READ_ALL,
-    crm_article_feedback:  READ_ALL,
+    crm_forecast:          READ_COMPANY,
+    crm_article_feedback:  READ_CHILD,
     crm_knowledge_article: READ_ALL,
     crm_billing_milestone: READ_CHILD,
     crm_invoice:           READ_CHILD,
@@ -88,7 +92,7 @@ export const SalesLeadershipProfile = {
     crm_opportunity_line_item: READ_CHILD,
     crm_quote_line_item:   READ_CHILD,
     crm_sales_order_line:  READ_CHILD,
-    ...PSA_READ_ALL_OBJECTS,
+    ...PSA_READ_COMPANY_OBJECTS,
     sys_attachment:        READ_CHILD,
     sys_comment:           READ_CHILD,
     sys_activity:          READ_CHILD,
@@ -106,7 +110,7 @@ export const SalesLeadershipProfile = {
     'crm_quote.internal_notes': { readable: true, editable: false },
     'crm_case.internal_notes':  { readable: true, editable: false },
   },
-  // ADR-0058: org-wide opportunity readers are exactly who the Private flag
+  // ADR-0058: readers of other people's opportunities are exactly who the Private flag
   // has to hold back, so this set carries the shared private-deal row filter
   // (`_private-opportunity.ts`, hotcrm#2489) under a policy name of its own.
   rowLevelSecurity: [privateOpportunityPolicy('opportunity_private_owner_only_leadership')],

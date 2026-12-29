@@ -188,12 +188,12 @@ import type { Territory } from '../objects/_territory';
  * object at all.
  *
  * The falsifiable part, and the reason `test/demo-staffing.test.ts` pins it: a
- * set bound to a position a territory rep holds MUST NOT grant `viewAllRecords`
- * on `crm_account`. That would widen the depth to all-rows and the rep would
+ * set bound to a position a territory rep holds MUST NOT grant `viewAllRecords`,
+ * or a record scope wider than `own`, on `crm_account`. That would widen the depth to all-rows and the rep would
  * read all nine accounts, so the territory grant would stop proving anything
  * while still looking staffed. This is not hypothetical — it is exactly what
- * the sales manager does: `SalesManagerProfile` declares `viewAllRecords: true`
- * and she reads all 9 (measured), which is correct for a manager and would be
+ * the sales manager does: `SalesManagerProfile` reads accounts with the record
+ * scope `company`, and she reads all 9 (measured), which is correct for a manager and would be
  * silent death for a territory demo.
  */
 

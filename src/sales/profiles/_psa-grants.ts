@@ -1,5 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
+import { READS_COMPANY } from './_company-scope';
+
 /**
  * Project Delivery grant rows shared by the sets that only READ the module's
  * objects (hotcrm#2316 phase 1). Three sets carry the delivery work itself —
@@ -21,7 +23,7 @@
 const READ_OWN = { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false, readScope: 'own' as const };
 // A `controlled_by_parent` child: whoever reads the timesheet reads its entries.
 const READ_CHILD = { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false };
-const READ_ALL = { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: true, modifyAllRecords: false };
+const READ_COMPANY = { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, ...READS_COMPANY };
 
 /** A rep: the projects shared to them, and the rows behind their figures. */
 export const PSA_READ_OWN_OBJECTS = {
@@ -32,10 +34,10 @@ export const PSA_READ_OWN_OBJECTS = {
   crm_project_budget_line: READ_CHILD,
 };
 
-/** A sales manager: every project, and every row behind its figures. */
-export const PSA_READ_ALL_OBJECTS = {
-  crm_project: READ_ALL,
-  crm_timesheet: READ_ALL,
+/** A sales manager: the company's projects (`_company-scope.ts`), and every row behind their figures. */
+export const PSA_READ_COMPANY_OBJECTS = {
+  crm_project: READ_COMPANY,
+  crm_timesheet: READ_COMPANY,
   crm_time_entry: READ_CHILD,
   crm_project_budget: READ_CHILD,
   crm_project_budget_line: READ_CHILD,
