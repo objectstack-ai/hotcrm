@@ -167,15 +167,21 @@ Month**.
 The **ERP Reference** column is the key: a row whose reference is already on a
 record updates that record instead of adding one. Every imported row reads
 **Source: Import** and carries **Synced At**, the time of the import. Accounts
-are named by their name, orders by their number (SO-0001) or their
-**External Reference**, contracts by their number (CTR-0001) and payment
-plans by their name. A row needs an account, an order or a contract: the
+are named by their name, orders by their number (SO-0001), contracts by
+their number (CTR-0001) and payment plans by their name. A row needs an account, an order or a contract: the
 **Account** column may stay empty when the order or the contract (or, for a
 payment, the payment plan) fills it. The payment file has no **Invoice**
 column and the invoice file no **Billing Milestone** column. One receipt
 split across two orders is two payment rows, each with its own **ERP
 Reference**: agree the reference rule with whoever exports the file (for
 example the receipt's key plus the order number).
+
+**In a group with several companies, the ERP Reference is one per company.**
+Two companies may each have an INV-001, and a row updates the one of its own
+company: the company of the invoice request, the order or the contract it
+names (for a payment, of the payment plan, the order or the contract), else
+that of the person who imports. The optional **Owning Company** column names
+another one, and only one that person may write for.
 
 **A milestone name used on more than one contract fails the row** ("matches
 more than one record"): the import looks the name up across every contract.

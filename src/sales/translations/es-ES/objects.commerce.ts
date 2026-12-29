@@ -254,7 +254,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       shipped_date: { label: 'Fecha de Envío' },
       billing_address: { label: 'Dirección de Facturación' },
       shipping_address: { label: 'Dirección de Envío' },
-      external_ref: { label: 'Referencia Externa', help: 'El número del pedido en otro sistema. Una importación con la misma referencia actualiza este pedido.' },
+      external_ref: { label: 'Referencia Externa', help: 'El número del pedido en otro sistema. Una importación de la misma empresa con la misma referencia actualiza este pedido.' },
       status: { label: 'Estado', options: { draft: 'Borrador', in_approval: 'En aprobación', confirmed: 'Confirmado', completed: 'Completado', cancelled: 'Cancelado' } },
       submitted_by: { label: 'Enviado por' },
       approved_amount: { label: 'Importe Aprobado', help: 'El precio total que aprobó la última aprobación del pedido. De vuelta en Borrador, el pedido se confirma de nuevo sin aprobación mientras su precio total no sea mayor.' },

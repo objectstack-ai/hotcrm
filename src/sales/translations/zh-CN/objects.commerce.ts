@@ -252,7 +252,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       shipped_date: { label: '发货日期' },
       billing_address: { label: '账单地址' },
       shipping_address: { label: '收货地址' },
-      external_ref: { label: '外部编号', help: '这张订单在其他系统中的编号。导入编号相同的行会更新这张订单。' },
+      external_ref: { label: '外部编号', help: '这张订单在其他系统中的编号。导入同一公司、同一编号的行会更新这张订单。' },
       status: { label: '状态', options: { draft: '草稿', in_approval: '审批中', confirmed: '已确认', completed: '已完成', cancelled: '已取消' } },
       submitted_by: { label: '提交人' },
       approved_amount: { label: '已批准金额', help: '这张订单最近一次审批批准的总金额。退回草稿后，只要总金额不高于它，订单无需审批即可再次确认。' },

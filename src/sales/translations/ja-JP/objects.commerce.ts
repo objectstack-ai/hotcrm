@@ -253,7 +253,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       shipped_date: { label: '出荷日' },
       billing_address: { label: '請求先住所' },
       shipping_address: { label: '配送先住所' },
-      external_ref: { label: '外部参照番号', help: '他のシステムでのこの注文の番号。同じ番号の行をインポートすると、この注文が更新されます。' },
+      external_ref: { label: '外部参照番号', help: '他のシステムでのこの注文の番号。同じ会社の同じ番号の行をインポートすると、この注文が更新されます。' },
       status: { label: 'ステータス', options: { draft: '下書き', in_approval: '承認中', confirmed: '確定', completed: '完了', cancelled: 'キャンセル' } },
       submitted_by: { label: '申請者' },
       approved_amount: { label: '承認済み金額', help: 'この注文の直近の承認で承認された合計金額です。下書きに戻した後、合計金額がこれを超えなければ承認なしで再び確定できます。' },

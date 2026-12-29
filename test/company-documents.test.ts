@@ -217,6 +217,27 @@ describe('an ERP number is one per company', () => {
     expect(await held('crm_invoice', 'INV-001')).toEqual([`${EAST}: 100`, `${SOUTH}: 250`]);
   });
 
+  it('an order file matched by External Reference updates the order of its own company', async () => {
+    // HotCRM ships no order mapping: the general import, matched by the reference.
+    const load = (who: Person, subtotal: number) => send(who, 'POST', 'data/crm_sales_order/import', {
+      format: 'json', writeMode: 'upsert', matchFields: ['external_ref'],
+      rows: [{ external_ref: 'WEB-1', name: 'Web order', crm_account: 'Shared Customer', order_date: '2026-12-01', subtotal }],
+    });
+    const first = await load(ed, 100);
+    expect(outcome(first), JSON.stringify(first.body)).toEqual(['created']);
+    expect(outcome(await load(sam, 200))).toEqual(['created']);
+    expect(outcome(await load(sam, 250))).toEqual(['updated']);
+    const stored = await verify.rows('crm_sales_order', { external_ref: 'WEB-1' });
+    expect(stored.map((r) => [company(r), Number(r.subtotal)]).sort()).toEqual([[EAST, 100], [SOUTH, 250]]);
+  });
+
+  it('the tax Invoice Number stays one per customer, whichever company issues it', async () => {
+    const number = `TAX-${++k}`;
+    expect(company(await create(eva, 'crm_invoice', invoiceDoc({ invoice_number: number })))).toBe(EAST);
+    const second = await send(sofia, 'POST', 'data/crm_invoice', invoiceDoc({ invoice_number: number }));
+    expect([second.status, second.body.code], JSON.stringify(second.body)).toEqual([409, 'DUPLICATE_VALUE']);
+  });
+
   it('the head office imports one file for both: each row goes to the company of its order', async () => {
     const east = await order(ed);
     const south = await order(sam);
