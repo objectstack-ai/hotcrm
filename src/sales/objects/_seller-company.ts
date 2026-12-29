@@ -41,7 +41,12 @@ import type { HookApi } from './_hook-api';
  * document follows its account, its owner and `owning_company_id`.
  */
 const SELLER_HELD = P`previous != null && has(previous.seller_company) && !isBlank(previous.seller_company)`;
-const SELLER_SHOWN = P`(has(record.seller_company) && !isBlank(record.seller_company)) || (previous != null && has(previous.seller_company) && !isBlank(previous.seller_company))`;
+// Shown while it holds a company, and after a person empties it in Edit, so the
+// refusal has a field to stand beside. ⚠️ `has(record.id)` comes first: a New form
+// binds no `previous`, a condition that reads it there cannot be evaluated, and
+// the form then SHOWS the field, with one company too (seen in the console).
+const SELLER_SHOWN = P`(has(record.seller_company) && !isBlank(record.seller_company))
+  || (has(record.id) && previous != null && has(previous.seller_company) && !isBlank(previous.seller_company))`;
 
 /**
  * The lookup. `group` is the object's field group it sits in; `lock` is the

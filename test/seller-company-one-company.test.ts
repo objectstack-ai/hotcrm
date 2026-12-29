@@ -49,8 +49,9 @@ const seller = async (id: string): Promise<Rec> => {
   const r = await call('GET', `crm_contract/${id}`);
   return { company: r.seller_company ?? null, name: r.seller_name ?? null, tax: r.seller_tax_id ?? null };
 };
-const holds = (condition: unknown, record: Rec, previous: Rec | null): boolean => {
-  const result = ExpressionEngine.evaluate<boolean>(condition as never, { record, previous } as never) as Rec;
+/** `previous: undefined` leaves it unbound, as the console's New form does. */
+const holds = (condition: unknown, record: Rec, previous?: Rec | null): boolean => {
+  const result = ExpressionEngine.evaluate<boolean>(condition as never, { record, ...(previous === undefined ? {} : { previous }) } as never) as Rec;
   expect(result.ok, JSON.stringify(result)).toBe(true);
   return result.value === true;
 };
@@ -58,12 +59,17 @@ const holds = (condition: unknown, record: Rec, previous: Rec | null): boolean =
 describe('one company, or none', () => {
   it.each(OBJECTS)('%s: Seller Company is on no form and asked of nobody while it is empty', (object) => {
     const field = verify.metadata.object(object)!.fields.seller_company as Rec;
-    for (const [record, previous] of [[{}, null], [{ seller_company: null }, null], [{ seller_company: null }, { seller_company: null }], [{}, {}]] as const) {
+    // The New form: a condition it cannot evaluate would show the field.
+    expect(holds(field.visibleWhen, {})).toBe(false);
+    expect(holds(field.visibleWhen, { seller_company: null })).toBe(false);
+    for (const [record, previous] of [[{}, null], [{ seller_company: null }, null], [{ id: 'r', seller_company: null }, { id: 'r', seller_company: null }], [{ id: 'r' }, { id: 'r' }]] as const) {
       expect(holds(field.visibleWhen, record, previous)).toBe(false);
       expect(holds(field.requiredWhen, record, previous)).toBe(false);
     }
     expect(holds(field.visibleWhen, { seller_company: 'bu_1' }, { seller_company: 'bu_1' })).toBe(true);
-    expect(holds(field.requiredWhen, { seller_company: null }, { seller_company: 'bu_1' })).toBe(true);
+    // Emptied in Edit: it stays in view, marked required.
+    expect(holds(field.visibleWhen, { id: 'r', seller_company: null }, { id: 'r', seller_company: 'bu_1' })).toBe(true);
+    expect(holds(field.requiredWhen, { id: 'r', seller_company: null }, { id: 'r', seller_company: 'bu_1' })).toBe(true);
   });
 
   it('prints the organization before there is a company, then the company, then its legal name; the signature keeps it', async () => {
