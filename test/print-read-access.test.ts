@@ -3,7 +3,8 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { PrintQuoteAction } from '../src/revenue/actions/quote.actions';
-import { PrintContractAction } from '../src/sales/actions/contract.actions';
+import { ExpressionEngine } from '@objectstack/formula';
+import { PrintContractAction, PrintContractInMenuAction } from '../src/sales/actions/contract.actions';
 import { hotcrmStack, signUpPerson, type Person } from './helpers/verify-stack';
 
 /**
@@ -11,9 +12,11 @@ import { hotcrmStack, signUpPerson, type Person } from './helpers/verify-stack';
  * PR #2948, 2026-12-05, 「只有查看权限的人能不能打印 B」; hotcrm#2943).
  *
  * Since 19.0.0-next.4 (objectstack#39076) the print door needs read access to
- * the record and nothing else, so the two print actions carry no `visible`
- * gate of their own: the button is drawn wherever the record is, and the door
- * judges the reader.
+ * the record and nothing else, so no print action gates on the reader: the
+ * button is drawn wherever the record is, and the door judges the reader.
+ * Print Contract is two actions since hotcrm#3198, split by status only so the
+ * header can pin the contract's next step: exactly one of them is offered on
+ * every status, and neither predicate reads the reader.
  *
  * The door is driven for real. No print engine runs in a test, so the boot is
  * given one that cannot start (`OS_PRINT_CHROMIUM_PATH` names no file). The
@@ -50,6 +53,7 @@ type Rec = Record<string, any>;
 const PRINTS = [
   { action: PrintQuoteAction, recordId: () => quoteId },
   { action: PrintContractAction, recordId: () => contractId },
+  { action: PrintContractInMenuAction, recordId: () => contractId },
 ] as const;
 
 const print = async (who: Person, action: typeof PrintQuoteAction, recordId: string) => {
@@ -57,9 +61,30 @@ const print = async (who: Person, action: typeof PrintQuoteAction, recordId: str
   return { status: res.status, code: ((await res.json()) as Rec).error?.code };
 };
 
-describe('print_quote and print_contract: read access is the whole permission (#2943)', () => {
-  it.each(PRINTS.map((p) => [p.action.name, p] as const))('%s carries no visible gate of its own', (_name, p) => {
-    expect(p.action.visible).toBeUndefined();
+describe('print_quote and both print_contract actions: read access is the whole permission (#2943)', () => {
+  it('print_quote carries no visible gate of its own', () => {
+    expect(PrintQuoteAction.visible).toBeUndefined();
+  });
+
+  it('print_contract and print_contract_in_menu read the status, never the reader, and one of them is on every status', () => {
+    const pair = [PrintContractAction, PrintContractInMenuAction];
+    for (const a of pair) expect(String(a.visible)).not.toMatch(/current_user|permissions/);
+    const statuses = [undefined, 'draft', 'in_approval', 'pending_signature', 'activated', 'expired', 'terminated'];
+    for (const status of statuses) {
+      const record = status === undefined ? {} : { status };
+      const shown = pair.filter((a) => {
+        const result = ExpressionEngine.evaluate<boolean>(a.visible as never, { record, user: { id: 'u', positions: [] } } as never) as Rec;
+        expect(result.ok, JSON.stringify(result)).toBe(true);
+        return result.value === true;
+      });
+      expect(shown, `status ${status}`).toHaveLength(1);
+    }
+  });
+
+  it('print_contract_in_menu is print_contract in every field but its name and its status', () => {
+    const { name: _a, visible: _b, ...menu } = PrintContractInMenuAction;
+    const { name: _c, visible: _d, ...button } = PrintContractAction;
+    expect(menu).toEqual(button);
   });
 
   it.each(PRINTS.map((p) => [p.action.name, p] as const))('%s: a reader who cannot edit passes the door\'s read check', async (_name, p) => {
