@@ -3,7 +3,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { bootStack, type VerifyStack } from '@objectstack/verify';
 import { signUpPerson, type Person } from './helpers/verify-stack';
-import { defineStack, PLATFORM_CAPABILITY_PROVIDERS } from '@objectstack/spec';
 import artifact from '../objectstack.config';
 import stack from './helpers/composed-stack';
 
@@ -26,9 +25,10 @@ import stack from './helpers/composed-stack';
  * under the **rep** who closed the deal.
  *
  * #880 answered with `writeScope: 'own_and_reports'`, an ADR-0057 HIERARCHY
- * scope that only the enterprise `hierarchy-scope-resolver` resolves — so on
- * the open edition (this suite) the manager was still refused, and this file
- * pinned that 403 as an edition boundary.
+ * scope that through 19.0 only the enterprise edition resolved — so on the open
+ * edition the manager was still refused, and this file pinned that 403 as an
+ * edition boundary. Since 19.1 the open platform resolves it (objectstack#46337);
+ * the app no longer needs it here.
  *
  * ### What this file pins now (#549)
  *
@@ -41,7 +41,8 @@ import stack from './helpers/composed-stack';
  * (`test/authorization-coverage.test.ts` refuses an authored scope on a
  * parent-derived object) and is no longer declared. `requires:
  * ['hierarchy-security']` stays declared — the 2026-08-31 #1378 refusal to
- * remove it stands, pinned by `test/hierarchy-read-depth.test.ts`.
+ * remove it stands, pinned by `test/hierarchy-read-depth.test.ts` — although
+ * 19.1 asks for it no longer.
  *
  * ### How to read a failure here
  *
@@ -59,7 +60,7 @@ type AnyRec = Record<string, any>;
 process.env.OS_REGISTRY_LOG ??= 'silent';
 
 
-/** ADR-0057 hierarchy scopes — the values that need the enterprise resolver. */
+/** ADR-0057 hierarchy scopes. */
 const HIERARCHY_SCOPES = new Set(['unit', 'unit_and_below', 'own_and_reports']);
 
 let verify: VerifyStack;
@@ -141,64 +142,9 @@ describe('the declaration (#880 → #549)', () => {
     expect(authored).toEqual([]);
     expect((stack as AnyRec).requires).toContain('hierarchy-security');
   });
-
-  it('hierarchy-security is an ENTERPRISE capability in the platform vocabulary', () => {
-    const provider = (PLATFORM_CAPABILITY_PROVIDERS as AnyRec)['hierarchy-security'];
-    expect(provider?.edition).toBe('enterprise');
-    expect(provider?.package).toBe('@objectstack/security-enterprise');
-  });
 });
 
-describe('the spec gate accepts the pair and refuses the half (#880)', () => {
-  // `defineStack` THROWS on a hierarchy scope with no capability declared. Both
-  // directions are still asserted, on a probe stack: this is what the
-  // `requires` line protects the day a hierarchy scope is authored again.
-  const minimal = (requires: string[]) => ({
-    manifest: {
-      id: 'app.objectstack.hierarchy-gate-probe',
-      namespace: 'probe',
-      version: '1.0.0',
-      type: 'app' as const,
-      name: 'Hierarchy Gate Probe',
-      engines: { protocol: '^17.0.0-rc.6' },
-    },
-    requires,
-    objects: [],
-    permissions: [
-      {
-        name: 'probe_manager',
-        label: 'Probe Manager',
-        objects: {
-          crm_contract: {
-            allowCreate: true, allowRead: true, allowEdit: true, allowDelete: false,
-            viewAllRecords: true, modifyAllRecords: false,
-            writeScope: 'own_and_reports' as const,
-          },
-        },
-      },
-    ],
-  });
-
-  it('accepts own_and_reports when hierarchy-security is declared', () => {
-    expect(() => defineStack(minimal(['hierarchy-security']) as never)).not.toThrow();
-  });
-
-  it('refuses own_and_reports when it is not — naming the enterprise package', () => {
-    let thrown: Error | undefined;
-    try {
-      defineStack(minimal([]) as never);
-    } catch (err) {
-      thrown = err as Error;
-    }
-    expect(thrown, 'the gate must refuse an undeclared hierarchy scope').toBeDefined();
-    expect(thrown?.message).toContain('hierarchy-scope capability validation failed');
-    expect(thrown?.message).toContain("writeScope='own_and_reports'");
-    expect(thrown?.message).toContain('@objectstack/security-enterprise');
-    expect(thrown?.message).toContain('fail closed to owner-only');
-  });
-});
-
-// ── what it resolves to on THIS edition ─────────────────────────────────
+// ── what the manager can do, on the booted app ──────────────────────────
 
 beforeAll(async () => {
   // The platform's boot: `@objectstack/verify`'s `bootStack` over the shipped
@@ -207,10 +153,6 @@ beforeAll(async () => {
   // `driver-memory`, which on 18.0.0-next.0 refuses every tenant-scoped call
   // once the boot creates the Default Organization (ADR-0131 D3; `@objectstack/verify`
   // 34dba5a moves such a leg to the SQL driver).
-  //
-  // NB: no `hierarchy-scope-resolver` is registered — that service ships in
-  // `@objectstack/security-enterprise`, which this repo does not depend on.
-  // The manager's edit below must succeed WITHOUT it.
   verify = await bootStack(artifact);
 
   // Fresh sign-ups are plain members (the stack's first user is its own
@@ -279,25 +221,13 @@ describe('the harness enforces (negative controls)', () => {
     expect(String(rows[0]?.owner_id)).not.toBe(id.mgr);
   });
 
-  it('no hierarchy-scope resolver is registered — this IS the open edition', () => {
-    // The premise of the block below: the manager's edit must not depend on
-    // the enterprise resolver.
-    let resolver: unknown = null;
-    try {
-      resolver = verify.kernel.getService('hierarchy-scope-resolver');
-    } catch {
-      resolver = null;
-    }
-    expect(resolver ?? null).toBeNull();
-  });
-
   it('the account is shared to nobody — the manager reaches it by modifyAllRecords alone', async () => {
     const shares = await verify.rows('sys_record_share', { object_name: 'crm_account', record_id: id.account });
     expect(shares).toEqual([]);
   });
 });
 
-describe('open edition: a Sales Manager edits a REP-owned contract through the account (#880 closed by #549)', () => {
+describe('a Sales Manager edits a REP-owned contract through the account (#880 closed by #549)', () => {
   it('the manager changes the value of a contract standing in a rep’s name', async () => {
     // Before #549 this was refused (`own_and_reports` with no resolver fails
     // closed to owner-only). Now the parent-derived write gate asks whether
