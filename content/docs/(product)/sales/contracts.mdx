@@ -304,7 +304,7 @@ A rep's edit follows the contract's status. On a *Draft* a rep writes anything a
 | Profile | Can edit… | Why |
 | --- | --- | --- |
 | **System Administrator** | any contract | *Modify All* on Contract — the super-user bypass |
-| **Sales Manager** | any contract | holds *Modify All* on **Account**, so every account — and every contract under it — is editable; deletes only a *Draft* never submitted for approval |
+| **Sales Manager** | any contract | edits every **Account** of their company, and so every contract under it; deletes only a *Draft* never submitted for approval |
 | **Sales Rep** | the contracts of the accounts they can edit | their own accounts, and those shared to them with edit; by status, as *What a sales rep does with a contract* says |
 
 That middle row is the common case, and it holds on every edition: the contract drafted from an accepted quote's order belongs to the **rep**, and the manager changes it because they can edit its account, not because of any reporting relationship. (Earlier releases declared a hierarchy write depth here that only the Enterprise edition could resolve, so on the open edition a manager reached only their own contracts; that boundary is gone with the parent-derived model.)

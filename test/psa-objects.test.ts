@@ -131,7 +131,7 @@ describe('staffing (project_team_sync)', () => {
   });
 
   it('lets a team member read the account but not the opportunity (ruling D)', async () => {
-    expect(await row('crm_account', account.id, consultant.token), 'View All read on accounts').toBeTruthy();
+    expect(await row('crm_account', account.id, consultant.token), 'reads the accounts of the company').toBeTruthy();
     const [opp] = await verify.rows('crm_opportunity', {});
     expect(opp, 'fixture: the seed holds an opportunity').toBeTruthy();
     expect(await row('crm_opportunity', opp.id, consultant.token)).toBeUndefined();

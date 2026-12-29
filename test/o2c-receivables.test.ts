@@ -69,7 +69,7 @@ const TOTALS_READERS: ReadonlyArray<readonly [set: string, reads: boolean, throu
   ['ar_accountant',      true,  'its own readable: true rows'],
   ['finance_controller', true,  'its own readable: true rows (View All until protocol 19)'],
   ['project_manager',    true,  'its own readable: true rows (View All until protocol 19)'],
-  ['project_member',     false, 'its own readable: false rows bind its View All (hotcrm#2481)'],
+  ['project_member',     false, 'its own readable: false rows bind (hotcrm#2481)'],
   ['marketing_user',     true,  'its own readable: true rows'],
   ['service_agent',      true,  'its own readable: true rows'],
   ['service_director',   true,  'its own readable: true rows'],
