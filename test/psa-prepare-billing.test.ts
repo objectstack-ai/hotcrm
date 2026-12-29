@@ -447,17 +447,27 @@ describe('deleting a billing step (hotcrm#2621, objectstack#34899)', () => {
     expect((await stepsOf(project.id)).map((s) => s.planned_amount)).toEqual([160]);
   });
 
-  it('a sales manager, who deletes an ordinary plan step, cannot delete one that billed time: the step and its rows stay as they were', async () => {
+  it('a sales manager deletes a step that billed time: Billed On is cleared on its time and expenses, and the next run bills them again', async () => {
     const { project, approved } = await billableProject();
     const e = await entry(approved, '2026-03-02', 1);
+    const x = await expense(project.id, '2026-03-03', 10);
     await prepare(project.id, '2026-03-08', pm.token);
     const [step] = await stepsOf(project.id);
-    // The engine clears the billed rows as the person deleting (the set-null
-    // walk), and a sales manager may not write time entries.
+    expect([step!.planned_amount, (await row('crm_time_entry', e.id)).crm_billing_milestone], 'fixture: the step billed the hour and the expense').toEqual([160, step!.id]);
+    // Ruling A on hotcrm#3035 (2026-12-29): on 19.1 the platform clears the
+    // billed rows' Billed On by the reference's set-null (objectstack#12597),
+    // so a sales manager, who deletes plan steps, deletes this one too.
     const deleted = await verify.apiAs(manager.token, 'DELETE', `/data/crm_billing_milestone/${step!.id}`);
-    expect(deleted.status).toBe(403);
-    expect(await stepsOf(project.id)).toHaveLength(1);
-    expect((await row('crm_time_entry', e.id)).crm_billing_milestone).toBe(step!.id);
+    expect(deleted.status, await deleted.clone().text()).toBe(200);
+    expect(await stepsOf(project.id), 'the step is gone').toEqual([]);
+    expect((await row('crm_time_entry', e.id)).crm_billing_milestone ?? null, 'the hour is no longer billed').toBeNull();
+    expect((await row('crm_expense', x.id)).crm_billing_milestone ?? null, 'the expense is no longer billed').toBeNull();
+    const rerun = await prepare(project.id, '2026-03-08', pm.token);
+    expect(rerun.status, JSON.stringify(rerun.body)).toBe(200);
+    const [again] = await stepsOf(project.id);
+    expect(again!.planned_amount, 'the next run takes the hour and the expense again').toBe(160);
+    expect((await row('crm_time_entry', e.id)).crm_billing_milestone).toBe(again!.id);
+    expect((await row('crm_expense', x.id)).crm_billing_milestone).toBe(again!.id);
   });
 });
 
