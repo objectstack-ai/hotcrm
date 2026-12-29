@@ -2,10 +2,14 @@
 
 import type { Hook, HookContext } from '@objectstack/spec/data';
 import type { HookApi } from '../../sales/objects/_hook-api';
+import { createOwnerFromSource } from './_owner-from-source';
 import { createO2cRowStamp } from './_row-stamp';
 
 /** The account stamp and Synced At — see `_row-stamp.ts`. */
 const invoiceRowStamp: Hook = createO2cRowStamp('crm_invoice', 'invoice_row_stamp');
+
+/** Whose the invoice is: the owner of its order, contract or customer — see `_owner-from-source.ts`. */
+const invoiceOwnerFromSource: Hook = createOwnerFromSource('crm_invoice', 'invoice_owner_from_source');
 
 /**
  * An invoice's own derived figures, on every save:
@@ -675,4 +679,4 @@ const invoiceRequestRegister: Hook = {
   },
 };
 
-export default [invoiceRedReversalGuard, invoiceVoidGuard, invoiceRequestRegister, invoiceRowStamp, invoicePlanStepGuard, invoiceNumberUnique, invoiceFigures, invoiceKind, invoiceQuotaRefresh];
+export default [invoiceRedReversalGuard, invoiceVoidGuard, invoiceRequestRegister, invoiceRowStamp, invoicePlanStepGuard, invoiceNumberUnique, invoiceFigures, invoiceKind, invoiceOwnerFromSource, invoiceQuotaRefresh];

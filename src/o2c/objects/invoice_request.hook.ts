@@ -2,6 +2,7 @@
 
 import type { Hook, HookContext } from '@objectstack/spec/data';
 import type { HookApi } from '../../sales/objects/_hook-api';
+import { createOwnerFromSource } from './_owner-from-source';
 import { createO2cRowStamp } from './_row-stamp';
 
 /**
@@ -32,6 +33,9 @@ import { createO2cRowStamp } from './_row-stamp';
 
 /** The account stamp — see `_row-stamp.ts`. A request carries no source, so Synced At never applies. */
 const invoiceRequestRowStamp: Hook = createO2cRowStamp('crm_invoice_request', 'invoice_request_row_stamp');
+
+/** Whose the request is: the owner of its order or contract, never the person who files it — see `_owner-from-source.ts`. */
+const invoiceRequestOwnerFromSource: Hook = createOwnerFromSource('crm_invoice_request', 'invoice_request_owner_from_source');
 
 /**
  * The billing details of a request (hotcrm#3054; the reminder hotcrm#3144):
@@ -748,4 +752,4 @@ const invoiceRequestAccountApproval: Hook = {
   },
 };
 
-export default [invoiceRequestRowStamp, invoiceRequestBilling, invoiceRequestRegistration, invoiceRequestStatusGuard, invoiceRequestQuota, invoiceRequestAccountApproval, invoiceRequestQuotaRefresh];
+export default [invoiceRequestRowStamp, invoiceRequestBilling, invoiceRequestRegistration, invoiceRequestStatusGuard, invoiceRequestQuota, invoiceRequestAccountApproval, invoiceRequestOwnerFromSource, invoiceRequestQuotaRefresh];

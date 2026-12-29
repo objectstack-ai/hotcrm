@@ -2,10 +2,14 @@
 
 import type { Hook, HookContext } from '@objectstack/spec/data';
 import type { HookApi, HookLogContext } from '../../sales/objects/_hook-api';
+import { createOwnerFromSource } from './_owner-from-source';
 import { createO2cRowStamp } from './_row-stamp';
 
 /** The account stamp, from the step's contract — see `_row-stamp.ts`. */
 const billingMilestoneRowStamp: Hook = createO2cRowStamp('crm_billing_milestone', 'billing_milestone_row_stamp');
+
+/** Whose the step is: the owner of its order or contract — see `_owner-from-source.ts`. */
+const billingMilestoneOwnerFromSource: Hook = createOwnerFromSource('crm_billing_milestone', 'billing_milestone_owner_from_source');
 
 /**
  * A deleted billing step re-derives the order's generated step (hotcrm#2939).
@@ -98,4 +102,4 @@ const billingStepDeriveRemainder: Hook = {
   },
 };
 
-export default [billingMilestoneRowStamp, billingStepDeriveRemainder];
+export default [billingMilestoneRowStamp, billingMilestoneOwnerFromSource, billingStepDeriveRemainder];

@@ -273,6 +273,9 @@ export const esES: TranslationData = {
         billing_milestone_source: { message: 'Elija el pedido o el contrato al que pertenece este hito.' },
       },
       fields: {
+        owner_id: {
+          label: 'Propietario',
+        },
         name: {
           label: 'Hito',
           help: 'El paso tal como lo nombra el contrato: «Anticipo 30 %», «Puesta en marcha», «Año 2».',
@@ -671,6 +674,9 @@ export const esES: TranslationData = {
         payment_amount_above_zero: { message: 'El importe de un pago debe ser mayor que 0.' },
       },
       fields: {
+        owner_id: {
+          label: 'Propietario',
+        },
         payment_number: {
           label: 'Número de cobro',
         },

@@ -34,6 +34,9 @@ export const en: TranslationData = {
         billing_milestone_source: { message: 'Choose the order or the contract this step belongs to.' },
       },
       fields: {
+        owner_id: {
+          label: 'Owner',
+        },
         name: {
           label: 'Milestone',
           help: 'What the step is, as the contract says it: "Advance 30%", "Go-live", "Year 2".',
@@ -432,6 +435,9 @@ export const en: TranslationData = {
         payment_amount_above_zero: { message: 'A payment\'s Amount must be more than 0.' },
       },
       fields: {
+        owner_id: {
+          label: 'Owner',
+        },
         payment_number: {
           label: 'Payment Number',
         },

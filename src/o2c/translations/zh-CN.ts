@@ -273,6 +273,9 @@ export const zhCN: TranslationData = {
         billing_milestone_source: { message: '请选择这个节点所属的订单或合同。' },
       },
       fields: {
+        owner_id: {
+          label: '负责人',
+        },
         name: {
           label: '节点名称',
           help: '合同里这一步的说法，例如「预付款 30%」「上线」「第二年」。',
@@ -671,6 +674,9 @@ export const zhCN: TranslationData = {
         payment_amount_above_zero: { message: '回款的金额必须大于 0。' },
       },
       fields: {
+        owner_id: {
+          label: '负责人',
+        },
         payment_number: {
           label: '回款编号',
         },

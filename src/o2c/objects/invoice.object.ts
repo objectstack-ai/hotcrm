@@ -85,6 +85,10 @@ export const Invoice = ObjectSchema.create({
   // the company that sold. Never the customer's.
   owningCompany: { inheritFrom: ['crm_invoice_request', 'crm_sales_order', 'crm_contract'] },
   sharing: { controlledByParent: { writeRequiresMasterRead: true } },
+  // Change Owner is off (hotcrm#3069): the owner is that of the order, the contract or the customer,
+  // given and kept by `_owner-from-source.ts` and
+  // `../flows/owner-follows-source.flow.ts`. Change the owner there.
+  userActions: { transfer: false },
   nameField: 'invoice_number',
   // One header button per status (hotcrm#3059): Request Red Reversal on an
   // Issued invoice, Register Red Reversal (finance) once it is In Progress.
@@ -115,12 +119,13 @@ export const Invoice = ObjectSchema.create({
   ],
 
   fields: {
-    // The platform's owner, kept and shown on no page (hotcrm#3145), as on
-    // the invoice request (`invoice_request.object.ts`).
+    // The owner of its order, else of its contract, else of the customer
+    // (`_owner-from-source.ts`, hotcrm#3069). `readonly`: nobody writes it by
+    // an edit. Shown on no page (hotcrm#3145), as on the invoice request.
     owner_id: Field.lookup('sys_user', {
       label: 'Owner',
       system: true,
-      readonly: false,
+      readonly: true,
       hidden: true,
     }),
 

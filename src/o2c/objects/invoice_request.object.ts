@@ -119,7 +119,11 @@ export const InvoiceRequest = ObjectSchema.create({
   // only to a form with nothing to change. The button only; the grants and
   // `invoice_request_status_guard` are unchanged. Total: an absent status
   // (the page's first render) offers Edit.
+  // Change Owner is off (hotcrm#3069): the owner is that of the order or the
+  // contract, given and kept by `_owner-from-source.ts` and
+  // `../flows/owner-follows-source.flow.ts`. Change the owner there.
   userActions: {
+    transfer: false,
     edit: {
       visibleWhen: P`!(has(record.status) && record.status == "cancelled")`,
     },
@@ -149,15 +153,14 @@ export const InvoiceRequest = ObjectSchema.create({
   ],
 
   fields: {
-    // The platform's owner (whoever created the request) is kept, and shown
-    // on no page (hotcrm#3145): Requested By says whose request it is, and
-    // with no group the owner stood alone in an Other section. Declared only
-    // for `hidden`; the column, its stamping and the access it drives are
-    // the platform's, unchanged.
+    // The owner of its order, else of its contract (`_owner-from-source.ts`,
+    // hotcrm#3069), not of whoever filed it. `readonly`: nobody writes it by an
+    // edit. Shown on no page (hotcrm#3145): Requested By says who asked, and
+    // with no group the owner stood alone in an Other section.
     owner_id: Field.lookup('sys_user', {
       label: 'Owner',
       system: true,
-      readonly: false,
+      readonly: true,
       hidden: true,
     }),
 

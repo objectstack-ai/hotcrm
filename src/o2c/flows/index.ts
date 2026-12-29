@@ -31,3 +31,5 @@ export { InvoiceReversalApprovalFlow } from './invoice-reversal-approval.flow';
 export { InvoiceReversalRegisteredNoticeFlow } from './invoice-reversal-registered-notice.flow';
 /** The contract's own payment plan follows a changed contract value, or its owner is told to adjust it (hotcrm#3094). */
 export { ContractValuePlanStepFlow } from './contract-value-plan-step.flow';
+/** The rows of an order, a contract and a customer follow its owner (hotcrm#3069). */
+export { SalesOrderOwnerFollowFlow, ContractOwnerFollowFlow, AccountOwnerFollowFlow } from './owner-follows-source.flow';
