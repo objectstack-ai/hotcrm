@@ -40,11 +40,14 @@ import type { HookApi } from './_hook-api';
  * No permission set, sharing rule or record scope reads the seller. Who sees a
  * document follows its account, its owner and `owning_company_id`.
  */
+const SELLER_HELD = P`previous != null && has(previous.seller_company) && !isBlank(previous.seller_company)`;
 const SELLER_SHOWN = P`(has(record.seller_company) && !isBlank(record.seller_company)) || (previous != null && has(previous.seller_company) && !isBlank(previous.seller_company))`;
 
 /**
- * The lookup. `group` is the object's field group it sits in; `readonlyWhen` is
- * the object's own lock, where it has one.
+ * The lookup. `group` is the object's field group it sits in; `lock` is the
+ * object's own lock, where it has one. It locks a seller that is there: an empty
+ * one is still filled, on a contract imported as Activated, say, since the
+ * platform holds the hook's own second write to the same rule.
  *
  * - The picker offers the units of kind Company; `sellerIsCompany` refuses a
  *   unit of another kind on save.
@@ -52,7 +55,7 @@ const SELLER_SHOWN = P`(has(record.seller_company) && !isBlank(record.seller_com
  *   be renamed and switched off.
  * - `relatedList: false`: the unit's page in Setup gains no list.
  */
-export const sellerCompanyField = (group: string, readonlyWhen?: ReturnType<typeof P>) => Field.lookup('sys_business_unit', {
+export const sellerCompanyField = (group: string, lock?: ReturnType<typeof P>) => Field.lookup('sys_business_unit', {
   label: 'Seller Company',
   group,
   deleteBehavior: 'restrict',
@@ -61,8 +64,8 @@ export const sellerCompanyField = (group: string, readonlyWhen?: ReturnType<type
   trackHistory: true,
   lookupFilters: [{ field: 'kind', operator: 'eq', value: 'company' }],
   visibleWhen: SELLER_SHOWN,
-  requiredWhen: P`previous != null && has(previous.seller_company) && !isBlank(previous.seller_company)`,
-  ...(readonlyWhen ? { readonlyWhen } : {}),
+  requiredWhen: SELLER_HELD,
+  ...(lock ? { readonlyWhen: { dialect: 'cel' as const, source: `${SELLER_HELD.source} && (${lock.source})` } } : {}),
   description: 'The company that sells and is named as the seller. Filled with the company this record belongs to, or with the seller of the document it is made from. It does not change who can see or edit the record.',
 });
 
