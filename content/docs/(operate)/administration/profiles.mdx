@@ -38,7 +38,7 @@ Besides the six profiles above, HotCRM ships one more permission set, **CRM User
 
 ### 📈 Sales Manager
 
-- Org-wide read **and** write on **leads**, **accounts**, **contacts**, **opportunities**, **quotes** and **tasks** — a manager works any rep's record, not just their own
+- Org-wide read **and** write on **leads**, **accounts**, **contacts**, **opportunities**, **quotes**, **tasks** and **events** — a manager works any rep's record, not just their own. A record without an owner is the exception: the manager edits a lead nobody owns, and an administrator gives any other such record an owner
 - Create and edit **contracts**, **products** and **campaigns** (deleting them is an admin action)
 - Full control of **opportunity and quote line items**, so pricing on any rep's deal can be fixed
 - Read **cases**, **knowledge articles** and **campaign members** — enrolling people in a campaign, and recording their responses, is marketing's, so a manager is not offered **Enroll Members**, **Add to Campaign** or **Mark Responded**
@@ -85,9 +85,11 @@ The **crm_marketing_manager** and **crm_marketing_director** positions give this
 
 ### Why "org-wide" describes reading, not writing
 
-A profile's object grant says what a user **may** do. Whether a save actually lands is decided a second time, per record, by the platform — and today that second gate is narrow: a user updates a record only when they are both its **owner** and its **creator**. Org-wide read (**View All**) does not widen it; it is a read scope and never grants a write. This is why the bullets above say, per object, whether editing reaches *any* record or only your own.
+A profile's object grant says what a user **may** do. Whether a save actually lands is decided a second time, per record, by the platform — and today that second gate is narrow: a user updates a record only when they are both its **owner** and its **creator**. Org-wide read does not widen it; it is a read scope and never grants a write. The Sales Manager profile carries a scope for changes as well. This is why the bullets above say, per object, whether editing reaches *any* record or only your own.
 
 The exception is authored deliberately, one object at a time: a **row-level rule** on the object can open updates to every holder of a profile. This app ships two, both on the Marketing User set — **campaigns** and **campaign members** — because enrolling and tracking members is teamwork: a marketer records responses on members a colleague enrolled. Anywhere no such rule exists, "edit" means the records you own and created, whatever the read scope says.
+
+**With several companies in the organization, "org-wide" on this page means the company the person holds the position in.** These profiles read, and the Sales Manager changes, with the record scope **Own company**: with one company that is every record, and a position held at the group's top unit covers all of them. See [Several companies in one organization](/docs/administration/sharing-and-security#several-companies).
 
 ## Field-level security
 
@@ -139,7 +141,7 @@ If a built-in profile is *almost* right but needs tweaking:
 | Permission area | Controls |
 | --- | --- |
 | **Object permissions** | Create, Read, Edit, Delete per object |
-| **Record scope** | How wide "read" reaches: own records only, or org-wide (*View All* / *Modify All*) |
+| **Record scope** | How wide "read" and "edit" reach: own records only, the records of the person's company (*Own company*), or org-wide (*View All* / *Modify All*) |
 | **Field-level security** | Read and edit per field |
 | **System permissions** | Setup access, user management, View All / Modify All Data, sharing administration |
 | **Row-level rules** | Extra record filters, e.g. hiding opportunities flagged *Private* from org-wide readers |
