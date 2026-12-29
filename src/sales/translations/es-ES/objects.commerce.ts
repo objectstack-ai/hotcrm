@@ -115,6 +115,8 @@ export const commerce: Record<string, ObjectTranslationData> = {
     // Print Contract (#2317).
     _actions: {
       print_contract: { label: 'Imprimir Contrato', successMessage: 'PDF del contrato descargado.' },
+      // The same print, in ⋯ on Draft and In Approval (hotcrm#3198).
+      print_contract_in_menu: { label: 'Imprimir Contrato', successMessage: 'PDF del contrato descargado.' },
       // Change (#2804): one action per kind of contract.
       change_contract: { label: 'Cambiar', description: 'Crea una orden de cambio del valor, la fecha de fin o las condiciones de pago y la envía a aprobación. El contrato conserva sus valores hasta que la orden de cambio se aprueba y se sube en ella el acuerdo complementario. Deje un campo vacío para conservarlo.', submitText: 'Enviar a aprobación', successMessage: 'Orden de cambio enviada a aprobación. El contrato {{ record.name }} conserva sus valores hasta que se aprueba y se sube el acuerdo complementario.' },
       change_order_contract: { label: 'Cambiar', description: 'Crea una orden de cambio de la fecha de fin o las condiciones de pago de este contrato de pedido, o para tomar el importe actual del pedido, y la envía a aprobación. El contrato conserva sus valores hasta que la orden de cambio se aprueba y se sube en ella el acuerdo complementario. Deje un campo vacío para conservarlo.', submitText: 'Enviar a aprobación', successMessage: 'Orden de cambio enviada a aprobación. El contrato {{ record.name }} conserva sus valores hasta que se aprueba y se sube el acuerdo complementario.' },

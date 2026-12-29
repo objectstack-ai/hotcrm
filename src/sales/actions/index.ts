@@ -31,10 +31,11 @@ export { ResubmitAccountApprovalAction } from './account.actions';
 // A declarative update (`operation: 'update'`): no body, the platform writes
 // its `patch` as the caller.
 export { CompleteTaskAction } from './task.actions';
-// Print Contract (#2317): an `api` action on the print service's door.
+// Print Contract (#2317): an `api` action on the print service's door, as two
+// actions by status so the header pins the next step (hotcrm#3198).
 // Change (#2804): declarative updates the contract hook applies.
 export {
-  PrintContractAction, ChangeContractAction, ChangeOrderContractAction,
+  PrintContractAction, PrintContractInMenuAction, ChangeContractAction, ChangeOrderContractAction,
   SubmitContractApprovalAction, ContractBackToDraftAction, TerminateContractAction, SetContractStatusAction,
 } from './contract.actions';
 // Void on an approved change order (hotcrm#3187).

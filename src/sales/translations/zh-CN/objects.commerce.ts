@@ -113,6 +113,8 @@ export const commerce: Record<string, ObjectTranslationData> = {
     // Print Contract (#2317).
     _actions: {
       print_contract: { label: '打印合同', successMessage: '合同 PDF 已下载。' },
+      // The same print, in ⋯ on Draft and In Approval (hotcrm#3198).
+      print_contract_in_menu: { label: '打印合同', successMessage: '合同 PDF 已下载。' },
       // Change (#2804): one action per kind of contract.
       change_contract: { label: '变更', description: '为合同金额、结束日期或付款条款生成一张变更单并提交审批。变更单审批通过、上传补充协议之前，合同保持原值。留空的项保持不变。', submitText: '提交审批', successMessage: '变更单已提交审批。审批通过并上传补充协议之前，合同 {{ record.name }} 保持原值。' },
       change_order_contract: { label: '变更', description: '为这份订单合同的结束日期、付款条款或取订单的当前金额生成一张变更单并提交审批。变更单审批通过、上传补充协议之前，合同保持原值。留空的项保持不变。', submitText: '提交审批', successMessage: '变更单已提交审批。审批通过并上传补充协议之前，合同 {{ record.name }} 保持原值。' },

@@ -114,6 +114,8 @@ export const commerce: Record<string, ObjectTranslationData> = {
     // Print Contract (#2317).
     _actions: {
       print_contract: { label: '契約書を印刷', successMessage: '契約書の PDF をダウンロードしました。' },
+      // The same print, in ⋯ on Draft and In Approval (hotcrm#3198).
+      print_contract_in_menu: { label: '契約書を印刷', successMessage: '契約書の PDF をダウンロードしました。' },
       // Change (#2804): one action per kind of contract.
       change_contract: { label: '変更', description: '契約金額、終了日、支払条件の契約変更書を作成し、承認に送ります。契約変更書が承認され、補足合意書がアップロードされるまで、契約は元の値のままです。空欄の項目は変わりません。', submitText: '承認申請', successMessage: '契約変更書を承認に送りました。承認され補足合意書がアップロードされるまで、契約 {{ record.name }} は元の値のままです。' },
       change_order_contract: { label: '変更', description: 'この受注契約の終了日、支払条件、または受注の現在の金額の取り込みについて契約変更書を作成し、承認に送ります。契約変更書が承認され、補足合意書がアップロードされるまで、契約は元の値のままです。空欄の項目は変わりません。', submitText: '承認申請', successMessage: '契約変更書を承認に送りました。承認され補足合意書がアップロードされるまで、契約 {{ record.name }} は元の値のままです。' },

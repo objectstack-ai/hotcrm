@@ -31,7 +31,7 @@ Activation is the key transition — it triggers the account to be promoted to *
 - **Uploading the signed copy** on a *Pending Signature* contract and saving moves it to *Activated* in that same save, so the signed date, the account's promotion, the billing hand-off and the renewal and expiry sweeps run exactly as on any activation. Nothing else activates a contract, from the form or the REST API.
 - **Terminate** ends a *Draft*, *Pending Signature* or *Activated* contract.
 
-These buttons are in the **⋯** menu of the contract's header; each is offered on the status it moves from, to whoever may edit the contract.
+Each button is offered on the status it moves from, to whoever may edit the contract. **Submit for Approval** is the button at the top of a *Draft* contract, beside **Edit**; **Back to Draft** and **Terminate** are in the **⋯** menu of the contract's header.
 
 **Who approves.** A contract goes through one or two levels:
 
@@ -172,7 +172,7 @@ Three field names people go looking for and do not find:
 
 ## Printing a contract and the signed copy
 
-**Print Contract**, on the contract's record page and in the contract list's row menu, prints the contract as a document, and your browser downloads the PDF; nothing is filed on the contract (until ObjectStack 19.0.0-next.4 the PDF was filed under its **Attachments**). The document carries the parties (contract name, number and type, account, primary contact and contract owner), the **Terms & Dates** group, four fields of **Contract Value** (Contract Value, Billing Frequency, Payment Terms, Billing Address), and a signature block for each side; each sheet repeats the header and carries its page number. Printing changes nothing else on the contract, so a contract can be printed as often as it needs to be. The button is offered to anyone who can open the contract, a read-only user included.
+**Print Contract**, on the contract's record page and in the contract list's row menu (the button at the top of the contract from *Pending Signature* on; in the **⋯** menu while it is *Draft* or *In Approval*, where the button is the next step), prints the contract as a document, and your browser downloads the PDF; nothing is filed on the contract (until ObjectStack 19.0.0-next.4 the PDF was filed under its **Attachments**). The document carries the parties (contract name, number and type, account, primary contact and contract owner), the **Terms & Dates** group, four fields of **Contract Value** (Contract Value, Billing Frequency, Payment Terms, Billing Address), and a signature block for each side; each sheet repeats the header and carries its page number. Printing changes nothing else on the contract, so a contract can be printed as often as it needs to be. The button is offered to anyone who can open the contract, a read-only user included.
 
 **The document carries only what the customer signs.** What was planned, invoiced and received under the contract, its status, its description, and **Auto Renewal** and **Renewal Notice (Days)**, which are your own renewal settings, stay on the contract's own page and are not printed. If you agreed renewal terms or a notice period with the customer, write them in **Special Terms**, which is printed.
 

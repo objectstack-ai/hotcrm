@@ -29,7 +29,7 @@ import { P } from '@objectstack/spec';
  * what comes back is the Signed Copy (`signed_copy`), which the user uploads
  * and which Activated requires (`contract.object.ts`).
  *
- * No `visible` gate, as on Print Quote: whoever can read the contract may
+ * No permission gate, as on Print Quote: whoever can read the contract may
  * print it (maintainer, PR #2948). Since 19.0.0-next.4 the door needs read
  * access alone, and it judges every print — an impersonation session, a record
  * the caller cannot read, a print engine that is not configured
@@ -37,8 +37,21 @@ import { P } from '@objectstack/spec';
  * `OS_PRINT_CONSOLE_URL`, with its `/_console` base) each reach the user as
  * the action's error.
  *
- * `record` draws it beside Edit on the contract's record page and puts it
- * in the contract list's row menu.
+ * `record` draws it on the contract's record page and puts it in the contract
+ * list's row menu.
+ *
+ * TWO ACTIONS, ONE PRINT (hotcrm#3198). The header's button follows the
+ * status: Submit for Approval on a Draft, Print Contract once the contract is
+ * approved. `actionLayout.record.pinned` names actions, not statuses, so one
+ * pinned Print would sit beside Submit for Approval on a Draft (the console
+ * draws every pinned action its `visible` offers). Print is therefore split by
+ * status: `print_contract`, pinned, on every status from Pending Signature on
+ * (and on a record that holds no status yet, as before), and
+ * `print_contract_in_menu`, the same print, in ⋯ on Draft and In Approval.
+ * Exactly one of the two is offered on every status, so Print Contract is
+ * still on every contract, for every reader: each `visible` reads the status
+ * alone, never the reader (a deliberate deviation, AGENTS.md rule 11, guarded
+ * in `test/record-primary-action.test.ts` and `test/print-read-access.test.ts`).
  */
 export const PrintContractAction: Action = {
   name: 'print_contract',
@@ -54,7 +67,20 @@ export const PrintContractAction: Action = {
   bodyExtra: { app: 'app.objectstack.hotcrm', object: 'crm_contract', page: 'contract_print_page' },
   successMessage: 'Contract PDF downloaded.',
   locations: ['record'],
+  visible: P`!has(record.status) || (record.status != "draft" && record.status != "in_approval")`,
   refreshAfter: true,
+};
+
+/**
+ * Print Contract in ⋯ (hotcrm#3198): the same print as `print_contract`,
+ * offered on the statuses where the header's button is the next step instead
+ * — Submit for Approval on a Draft, the approval's Recall while it is In
+ * Approval. Not pinned, so the console draws it in the header's ⋯ menu.
+ */
+export const PrintContractInMenuAction: Action = {
+  ...PrintContractAction,
+  name: 'print_contract_in_menu',
+  visible: P`has(record.status) && (record.status == "draft" || record.status == "in_approval")`,
 };
 
 /**
