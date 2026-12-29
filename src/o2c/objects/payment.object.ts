@@ -30,6 +30,9 @@ export const Payment = ObjectSchema.create({
   // Whoever reads the account reads its payments; finance writes them, with
   // read on the account as the master-side question (see `crm_invoice`).
   sharingModel: 'controlled_by_parent',
+  // The company the money belongs to is that of the invoice, the plan step,
+  // the order or the contract it pays (hotcrm#3067), never of the customer.
+  owningCompany: { inheritFrom: ['crm_invoice', 'crm_billing_milestone', 'crm_sales_order', 'crm_contract'] },
   sharing: { controlledByParent: { writeRequiresMasterRead: true } },
   nameField: 'payment_number',
   highlightFields: ['payment_date', 'amount', 'method', 'crm_billing_milestone'],
@@ -180,8 +183,9 @@ export const Payment = ObjectSchema.create({
       label: 'ERP Reference',
       group: 'source',
       maxLength: 120,
-      unique: true,
-      description: 'The receipt\'s key in finance\'s own system. Importing a row with the same reference updates this payment.',
+      // Each company's ERP numbers its own (hotcrm#3067), as on the invoice.
+      unique: 'company',
+      description: 'The receipt\'s key in finance\'s own system. Importing a row with the same reference updates this payment of the same company.',
     }),
 
     synced_at: Field.datetime({

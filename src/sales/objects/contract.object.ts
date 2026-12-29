@@ -45,6 +45,11 @@ export const Contract = ObjectSchema.create({
   // crm_account — a contract IS account data: reachable by whoever can reach
   // the account, editable by whoever can edit it (#549, ruling 2026-08-31).
   sharingModel: 'controlled_by_parent',
+  // The company of the order the contract was drafted from, else of the deal
+  // (hotcrm#3067), never of the customer the group shares. An order names a
+  // contract too; the company is read once, at create, so the two never wait
+  // for each other.
+  owningCompany: { inheritFrom: ['crm_sales_order', 'crm_opportunity'] },
   // Change Owner is offered (#2697), against the `controlled_by_parent` default
   // of off: a contract has a real owner, the rep who manages it.
   userActions: { transfer: true },

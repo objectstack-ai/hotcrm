@@ -26,6 +26,11 @@ export const Quote = ObjectSchema.create({
   // crm_account — a quote is reachable by whoever can reach its account, and
   // its line items derive one level further (#549, ruling 2026-08-31).
   sharingModel: 'controlled_by_parent',
+  // The company a quote belongs to is the deal's (hotcrm#3067): a customer the
+  // whole group shares keeps the company that entered it, so the customer
+  // cannot say which company quotes. Read once, at create; with no deal, or a
+  // deal of no company, it is the quote owner's company.
+  owningCompany: { inheritFrom: ['crm_opportunity'] },
   // The record title is the name alone (#2369 row 10, ruling A): `quote_number`
   // is a list column and leads `highlightFields`, so the lookup picker shows
   // it under the name. Names may repeat, so an import cell that must name one

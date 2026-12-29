@@ -103,6 +103,9 @@ export const InvoiceRequest = ObjectSchema.create({
   description: 'Sales asks finance to issue an invoice for an order or a contract, with its lines and the billing details',
 
   sharingModel: 'controlled_by_parent',
+  // The company of the order or contract it invoices (hotcrm#3067), not of
+  // the customer.
+  owningCompany: { inheritFrom: ['crm_sales_order', 'crm_contract'] },
   // Finance reads every account and edits none, and still cancels a request
   // or completes its invoicing (objectstack#33250, as on the invoice).
   sharing: { controlledByParent: { writeRequiresMasterRead: true } },

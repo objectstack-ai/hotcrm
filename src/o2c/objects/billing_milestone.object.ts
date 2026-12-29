@@ -42,6 +42,9 @@ export const BillingMilestone = ObjectSchema.create({
   // #2462): a rep who reads the account keeps its plan, as far as the rep's
   // own grants here allow.
   sharingModel: 'controlled_by_parent',
+  // The company of the order or contract the step bills (hotcrm#3067), not of
+  // the customer.
+  owningCompany: { inheritFrom: ['crm_sales_order', 'crm_contract'] },
   sharing: { controlledByParent: { writeRequiresMasterRead: true } },
   nameField: 'name',
   highlightFields: ['planned_amount', 'planned_date', 'open_amount'],

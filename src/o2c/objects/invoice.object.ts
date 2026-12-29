@@ -80,6 +80,10 @@ export const Invoice = ObjectSchema.create({
   // #2462), so finance, who reads every account and edits none, enters
   // invoices.
   sharingModel: 'controlled_by_parent',
+  // The company that invoices is the request's, the order's or the contract's
+  // (hotcrm#3067), whoever types the invoice in: a head office enters it for
+  // the company that sold. Never the customer's.
+  owningCompany: { inheritFrom: ['crm_invoice_request', 'crm_sales_order', 'crm_contract'] },
   sharing: { controlledByParent: { writeRequiresMasterRead: true } },
   nameField: 'invoice_number',
   // One header button per status (hotcrm#3059): Request Red Reversal on an
@@ -562,8 +566,10 @@ export const Invoice = ObjectSchema.create({
       label: 'ERP Reference',
       group: 'source',
       maxLength: 120,
-      unique: true,
-      description: 'The invoice\'s key in finance\'s own system. Importing a row with the same reference updates this invoice.',
+      // Each company's ERP numbers its own (hotcrm#3067). With no companies it
+      // is one number in the organization, as before.
+      unique: 'company',
+      description: 'The invoice\'s key in finance\'s own system. Importing a row with the same reference updates this invoice of the same company.',
     }),
 
     synced_at: Field.datetime({
