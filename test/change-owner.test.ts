@@ -67,7 +67,10 @@ const OFFERS: Record<string, 'on' | 'off' | 'narrowed'> = {
   crm_product: 'off',
   crm_rate_card: 'off',
   crm_expense_standard: 'off',
-  // The details: off by the `controlled_by_parent` default, nothing declared.
+  // The details: off by the `controlled_by_parent` default. Four also say so
+  // themselves, since their owner is that of their order or contract
+  // (hotcrm#3069): the payment plan, the invoice request, the invoice and the
+  // payment.
   crm_article_feedback: 'off',
   crm_billing_info: 'off',
   crm_billing_milestone: 'off',

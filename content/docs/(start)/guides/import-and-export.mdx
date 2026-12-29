@@ -33,7 +33,7 @@ A job takes up to **50,000 rows**; split a bigger file. Undo has a tighter ceili
 
 ### Field mapping tips
 
-- **Owners** — give the user's email address; it resolves against the user record. An address matching no user **fails that row** with `reference_not_found`; nothing is guessed. Leave the cell blank and the record is owned by whoever ran the import.
+- **Owners** — give the user's email address; it resolves against the user record. An address matching no user **fails that row** with `reference_not_found`; nothing is guessed. Leave the cell blank and the record is owned by whoever ran the import. Invoices and payments are the exception: they belong to [the owner of their order, contract or account](/docs/order-to-cash#whose-a-record-is), whatever the file says.
 - **Lookups** — give the referenced record's id, or the text its object is identified by (its display field, then `name` / `title` / `label` / `full_name` / `email` / `username`). A parent named later in the same file still resolves.
 - **Picklists** — matched against the field's option labels *and* values, case-insensitively, so *Technology* and *technology* both land. The shipped mappings additionally translate the vocabulary other systems export — *SaaS*, *Trade Show*, *Client*. Anything still unrecognised fails its row with `invalid_option` rather than being dropped quietly.
 - **Dates** — `YYYY-MM-DD` is safest.

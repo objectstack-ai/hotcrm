@@ -48,6 +48,13 @@ red-reversed. A rep's invoice comes through an invoice request.
   where it is. This happens whoever edits the order: a sales rep's order edit
   changes the **Contract** of finance's invoices and payments, and nothing
   else on them. Each record's history shows the change.
+- **Whose they are.** An invoice and a payment belong to the owner of their
+  order; without an order, of their contract; with neither, of the account.
+  So do an invoice request and a payment plan. Whoever enters or imports them
+  makes no difference, and nobody changes the owner on the record itself. When
+  the order, the contract or the account gets a new owner, they follow. One
+  saved before HotCRM worked this way keeps its owner until then. The owner
+  does not decide who opens the record: the account's sharing does.
 - **Due Date.** Left empty, it is filled on save: the **Issue Date** plus the
   **Payment Terms** of the contract, or of the order when there is no contract
   or it has no terms: the number of days the chosen term names (Due on Receipt

@@ -149,7 +149,7 @@ const follow = (opts: {
 
 export const SalesOrderOwnerFollowFlow: Flow = follow({
   name: 'sales_order_owner_follow',
-  label: 'Order Owner Follows to Its Rows',
+  label: 'Update Owner from Order',
   description: "When an order gets a new owner, its payment plans, invoice requests, invoices and payments get the same owner.",
   document: 'crm_sales_order',
   documentLabel: 'Order',
@@ -159,7 +159,7 @@ export const SalesOrderOwnerFollowFlow: Flow = follow({
 
 export const ContractOwnerFollowFlow: Flow = follow({
   name: 'contract_owner_follow',
-  label: 'Contract Owner Follows to Its Rows',
+  label: 'Update Owner from Contract',
   description: "When a contract gets a new owner, the payment plans, invoice requests, invoices and payments that name it and no order get the same owner. Those of an order under the contract stay with the order's owner.",
   document: 'crm_contract',
   documentLabel: 'Contract',
@@ -169,7 +169,7 @@ export const ContractOwnerFollowFlow: Flow = follow({
 
 export const AccountOwnerFollowFlow: Flow = follow({
   name: 'account_owner_follow',
-  label: 'Account Owner Follows to Invoices and Payments',
+  label: 'Update Owner from Account',
   description: 'When an account gets a new owner, its invoices and payments that name neither an order nor a contract get the same owner.',
   document: 'crm_account',
   documentLabel: 'Account',
