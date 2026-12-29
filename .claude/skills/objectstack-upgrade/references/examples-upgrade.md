@@ -1,7 +1,5 @@
 # Upgrade — the layers in detail, worked examples and templates
 
-What `SKILL.md` does not hold, in the order of a run.
-
 ## 0 · Preflight
 
 ### Establish the FROM major — do not guess it
@@ -12,17 +10,21 @@ Three sources, in order of authority:
    checked by the boot handshake. Every scaffold and example writes the caret
    form (`engines: { protocol: '^19' }`), and an exact `'16.0.0'` is only a
    range of one.
-2. **The last `@objectstack/spec` major the project ever installed** — read the
+2. **The last `@objectstack/spec` release the project installed** — read the
    lockfile history (`git log -p pnpm-lock.yaml | grep -m5 '@objectstack/spec'`)
-   when the manifest is absent or stale.
+   when the manifest is absent, stale, or names no minor.
 3. **Ask.** A manifest that says 16 on a project last touched two years ago is a
    claim, not a measurement. The lower major is never the default because a
    default flip ([3.3](#33-validate)) stamps its constraint onto a source
    already past that major.
 
-Arriving several majors late is the designed-for case: `os migrate meta --from 16`
-replays every step in order, with no requirement to upgrade one major at a time —
-down to the chain's support floor, 16 today.
+`--from` takes `N`, `N.m` or `N.m.p`. A bare `N` reads as N's latest release
+and skips step N. `N.m` also replays the step-N entries first shipped after
+that release, then every later step: an app on 18.2 passes `--from 18.2`.
+A bare-major run that
+skipped such entries counts them in one line, `… first shipped after 18.0
+may have been missed`, and names the rerun: run it unless the app was on the
+latest 18.x. `--json` omits the line.
 
 ### Make the work reviewable before you change anything
 
@@ -30,10 +32,6 @@ down to the chain's support floor, 16 today.
 git checkout -b upgrade/protocol-19
 mkdir -p .upgrade
 ```
-
-The `.upgrade/` directory is the deliverable's workspace: the machine outputs
-and the human output (`REPORT.md`). Keeping them in the repo for the review and
-deleting them on merge is usual; decide it with the owner.
 
 ### Re-install the skills from the moved catalog
 
@@ -57,15 +55,8 @@ npx skills@1.7.2 experimental_sync --agent claude-code --copy -y
 
 It loads the stack config, normalizes it **without** applying the load-time
 conversion pass, replays each major's conversions as a chain hop, and then
-parses the result against the current schema to prove the output is valid. What
-it prints:
-
-- **`Applied N mechanical change(s)`** — one line per rewritten site.
-- **`N manual change(s) require your judgment`** — the chain's semantic entries
-  for the majors you crossed, each with a `why` and a `verify` line: Layer
-  2's input.
-- **`Migrated stack is schema-valid`** — or the warning that it is not yet,
-  which means a residue item is still blocking the parse.
+parses the result against the current schema to prove the output is valid. Its
+`manual change(s)` lines, each with a `why` and a `verify`, are Layer 2's input.
 
 ### The 18 → 19 run, as it ships
 
@@ -91,7 +82,7 @@ it prints:
   beside View All and Modify All, so a project that commits
   `access-matrix.json` stops on "Access matrix drift". Run
   `os build --update-access-matrix`; the owner reviews and commits the matrix
-  diff, the review of who can do what.
+  diff.
 - **`os migrate apply --yes`**, per deployment, after `os migrate plan`:
   without `--yes` a non-interactive shell applies nothing and exits `1`.
 - **`os migrate protocol --to 19`**, per deployment: a preview, then
@@ -113,22 +104,29 @@ metadata loader and the ObjectQL plugin pass each stored row through
 `applyConversionsToStoredItem`, which replays every conversion the release still
 carries, **including entries retired from the load path**.
 
-The rows on disk keep their old shape. The stored pass is read-only by default:
-
-```bash
-os migrate meta --stored                     # preview, writes nothing
-os migrate meta --stored --type view --type object   # narrow the pass
-os migrate meta --stored --apply --yes       # rewrite the rows
-```
+The rows on disk keep their old shape. The stored pass is read-only by
+default; `--type view --type object` narrows it.
 
 `--stored` takes no `--from`: a stored row carries its own history, so the
 pass replays the whole chain.
 
-### Data migrations are not metadata migrations
+### A withdrawn field
 
-The run ends by naming each per-deployment data gate, what staying un-run
-costs, and that `--apply` is the only writing mode: read that output, do not
-re-derive it. Each runs against a deployment's own database.
+The stored pass lists each place in a stored row rule, view or flow that names
+a system field the platform no longer adds (`owning_business_unit_id`) on an
+object without it (`--json`: `retiredFieldReferences`), and exits `1` while one
+is left. No run rewrites them, and which field each meant is the owner's call:
+
+- **Row rules first**: one matches no record, so its people see none of
+  theirs. Say who, and ask: the unit field the app declares, or this field
+  declared on the object.
+- **`NOT judged`, object not served**: red until the row is edited or deleted.
+- **A flow expression on a record whose object the flow does not name** is
+  listed, never red: check it.
+
+Edit a row in Studio (a row rule: the permission set's Record Scope Rules)
+or with a `PUT /api/v1/meta/{type}/{name}`; for a row listed as `draft`,
+add `?mode=draft`.
 
 ## 2 · Semantic residue
 
@@ -137,8 +135,7 @@ declared block. It cannot make a decision. Everything it cannot do lands here.
 
 ### 2.1 Harvest the instruction sources — all of them ship
 
-The prescriptions ship inside the installed package, offline. **Measured**
-against the published `@objectstack/spec` file list:
+The prescriptions ship inside the installed package, offline:
 
 | Source | Where, in a consumer project | Carries |
 |:--|:--|:--|
@@ -201,11 +198,11 @@ The chain deletes the key (`field-mapping-transform-removed`), then all of
 `fieldMappings` (`connector-sync-keys-removed`), whose tombstone *is* the
 prescription: **nothing ever ran any connector field mapping**.
 
-The prescription names one live target; the rest is the business decision:
+The prescription names one live target; the rest is a business decision:
 
 | If the intent was… | The v17 home is… |
 |:--|:--|
-| per-row value shaping on an import | **Import mapping** `mapping.fieldMapping[].transform` — a string enum, settings in `params`; the REST import path runs `none`/`constant`/`map`/`split`/`join`, passes `lookup` to reference resolution, rejects `javascript` (400). |
+| per-row value shaping on import | **Import mapping** `mapping.fieldMapping[].transform`: string enum, settings in `params`; REST import runs `none`/`constant`/`map`/`split`/`join`/`trim`/`uppercase`/`lowercase`, resolves `lookup` references, rejects `javascript` (400). |
 | multi-source, multi-stage transformation | **nothing** — the L2 ETL layer retired at 17, unexecuted. Do it where it runs: warehouse ELT, a `flow`, a job. |
 | nothing — the value was already correct | delete the key and record that the transformation never ran. |
 
@@ -250,8 +247,6 @@ Then sweep the project's `*.md` (READMEs, ADRs), comments, seed fixtures, and
 its AI conventions file, which the next agent loads before it writes anything.
 
 ## 3 · Acceptance
-
-Four artifacts. Three are machine-checked; the fourth is the one a human reads.
 
 ### 3.1 Typed
 
@@ -426,5 +421,6 @@ export const SupportBot = defineAgent({
 | `MigrationFloorError` | `--from` is older than the chain's support floor. | Upgrade to the floor by an older route first; the floor is a release-policy boundary, not an oversight. |
 
 Every `--json` failure above carries a stable `error` code to branch on:
-`stored_only_flag`, `missing_from_major`, `unsupported_from_major`,
-`confirmation_required`, `database_busy`.
+`stored_only_flag`, `missing_from_major`, `invalid_from` (a `--from` such as
+`^18` or `18.x`), `unsupported_from_major`, `confirmation_required`,
+`database_busy`.

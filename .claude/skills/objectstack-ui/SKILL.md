@@ -47,8 +47,8 @@ Two more: [List Views](#list-views), [Actions](#actions).
    beside `required: true`): [Forms](./rules/list-views.md#forms).
 2. **A record entered with its line items is a parent field group naming the
    child** (`fieldGroups: [{ key: 'lines', label: 'Lines', relatedList:
-   'invoice_line' }]`), before any custom page; without it nothing changes:
-   the child is a tab and the form has no lines, whatever `inlineEdit` says.
+   'invoice_line' }]`), before any custom page; without it the child is a tab
+   and the form has no lines. `inlineEdit` is the group's, never the child's.
    Its grid needs no "Add line" button. A parent or child declaring
    `enable.apiMethods` must list `'bulk'`, or the save is refused `405`
    ([Master-Detail Forms](./rules/list-views.md#master-detail-forms-parent--child-line-items)).
@@ -67,7 +67,9 @@ Two more: [List Views](#list-views), [Actions](#actions).
    filter are flags on the object and its fields, not a page file; how a record
    opens from an object's list is not authored (the name opens the page, its
    hover icon the drawer), and the reader's own display choices are never
-   metadata ([Record Page](./rules/record-page.md)).
+   metadata ([Record Page](./rules/record-page.md)). A group's
+   `columns: 2` sets its section to at most two (a narrow surface draws one, a
+   wide field takes the row); forms ignore it; refused beside `relatedList`.
 
 ## Where to go
 
@@ -111,25 +113,24 @@ type's keys: [Navigation](./rules/navigation.md).
 
 | Type | Purpose |
 |:--|:--|
-| `group` | Collapsible group of items |
+| `group` | Collapsible group |
 | `object` | An object list, a named view, a record deep-link, or a `filters` slice |
 | `dashboard` | A dashboard |
 | `report` | A report |
-| `page` | A custom Page |
-| `url` | External or custom URL |
-| `action` | Run an action instead of navigating |
-| `component` | Built-in platform component |
+| `page` | A page |
+| `url` | `http(s)://`, `mailto:` or an in-app path from one `/`; else refused |
+| `action` | Run an action, no navigation |
+| `component` | Platform component |
 | `doc` | Package docs |
-| `separator` | Visual separator |
+| `separator` | Separator |
 
 ## Actions
 
 **An operation is an `action`, never a view, and a write button must write.**
 "Mark as done", "approve", "set status to X" is an action (`defineAction` in
 TypeScript) with `objectName` and `locations`; with neither `locations` nor a view naming it,
-it renders nowhere. `ctx.record` is a read-only snapshot and the body's return
-value is applied to nothing: a body that returns or assigns the new values
-reports success and changes nothing. Call the API, with the option `value`,
+it renders nowhere. `ctx.record` is a read-only snapshot: a body that returns or
+assigns the new values reports success and changes nothing. Call the API, with the option `value`,
 never its label ([Actions](./rules/actions.md)):
 
 ```json
@@ -142,10 +143,10 @@ never its label ([Actions](./rules/actions.md)):
 
 | `type` | Purpose |
 |:--|:--|
-| `script` | Run an inline L2 hook body (sandboxed JS) on the server: `body`, or `target` naming a registered function |
-| `url` | Navigate to an internal route or external URL |
+| `script` | Sandboxed server JS: `body`, `logic/` `handler` + `capabilities` (objectstack-data → Record hooks), or `target` naming a registered function |
+| `url` | Open an in-app route or external URL |
 | `modal` | Open the page named by `target`; a `body` runs only on `script` |
-| `flow` | Launch a screen/auto-launched flow by name; a multi-step operation is this, with a flow you also author |
+| `flow` | Launch a flow by name; a multi-step operation is this, with a flow you also author |
 | `api` | Call a registered API endpoint |
 | `form` | Open the `form` item `target` names (`OBJECT.KEY`) on its own page |
 
@@ -153,12 +154,11 @@ Every type but `script` requires `target`.
 
 ## Report Types
 
-| Type | When to Use |
+| Type | Use |
 |:--|:--|
-| `tabular` | Flat data table with columns and filters |
-| `summary` | Grouped data with subtotals (e.g., revenue by region) |
-| `matrix` | Cross-tab / pivot table (`rows` down × `columns` across) |
-| `joined` | Multi-block analytic surface (combines several sub-reports) |
+| `tabular` | Flat table |
+| `summary` | Grouped, with subtotals |
+| `matrix` | Cross-tab / pivot (`rows` down × `columns` across) |
+| `joined` | Several sub-report blocks |
 
-There is no `chart` report type — a report *visualizes* via its embedded
-`chart:` config.
+No `chart` report type: a report charts through its `chart:` config.

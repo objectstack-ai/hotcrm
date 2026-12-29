@@ -3,98 +3,124 @@
 - [Available Rule Types](#available-rule-types) · [Expression Syntax](#expression-syntax) · [Script Validation](#script-validation)
 - [Uniqueness — Use Unique Indexes](#uniqueness--use-unique-indexes) · [State Machine Validation](#state-machine-validation)
 - [Format](#format-validation) · [Cross-Field](#cross-field-validation) · [JSON Schema](#json-schema-validation) · [Conditional](#conditional-validation)
-- [External / Custom Validation → Lifecycle Hooks](#external--custom-validation--lifecycle-hooks) · [Messages](#messages--record-values-in-holes) · [Validation Properties](#validation-properties)
-
-Unmarked blocks are fragments; `check:skill-examples` skips them.
+- [External / Custom Validation → Lifecycle Hooks](#external--custom-validation--lifecycle-hooks) · [Messages](#messages--record-values-in-holes) · [Validation Properties](#validation-properties) · [Closing a Record](#closing-a-record)
 
 ## Available Rule Types
 
 The **complete** set of `type` discriminators accepted by `ValidationRuleSchema`:
 
 | Type | Purpose | When Validation Fails | Judged against |
-|:-----|:--------|:---------------------|:---------------|
+|:-|:-|:-|:-|
 | `script` | CEL predicate over the record | When predicate evaluates to `true` | Merged record — prior row plus this write |
 | `state_machine` | Legal state transitions | When transition not allowed | Written value vs the prior row's, only when the write sets the field (insert: `initialStates`) |
 | `format` | Regex or built-in format | When format doesn't match | Write payload only — an omitted field is never judged |
-| `cross_field` | CEL predicate comparing fields | When predicate evaluates to `true` | Merged record — prior row plus this write |
-| `json_schema` | Validate JSON field | When JSON doesn't match schema | Write payload only — an omitted field is never judged |
+| `cross_field` | CEL predicate comparing fields | When predicate evaluates to `true` | As `script` |
+| `json_schema` | Validate JSON field | When JSON doesn't match schema | As `format` |
 | `conditional` | Apply nested rule when a predicate holds | When nested rule fails | Its `when` on the merged record; the nested rule as its own type |
 
-There is no other type. In particular:
-
-- **No `unique` type** — enforce uniqueness with a **unique index**
-  ([see below](#uniqueness--use-unique-indexes)).
+- **No `unique` type** — use a **unique index**
+  ([below](#uniqueness--use-unique-indexes)).
 - **No `async` / `custom` type** — see [External / Custom Validation](#external--custom-validation--lifecycle-hooks).
 
 ## Expression Syntax
 
-`condition` / `when` are **CEL predicates** (ADR-0032). Author them with the
-`P` tag from `@objectstack/spec`; a plain string is also accepted and parsed
-as CEL. Record fields are addressed as `record.<field>`; on update the prior
-row is available as `previous.<field>`. CEL operator and null-handling rules:
-see **objectstack-formula**.
+`condition` / `when` are **CEL predicates**. Author them with the
+`P` tag from `@objectstack/spec`; a plain string is parsed as CEL too. Fields
+read as `record.<field>`; on update the prior row is `previous.<field>`. On
+insert `previous` is null, so build and publish refuse a `previous.<field>`
+read in a rule that runs on insert (the default): guard it
+(`previous != null && record.stage != previous.stage`; `previous.stage != null`
+is no guard) or run it update-only (`events: ['update']`). CEL
+operator and null-handling rules: see **objectstack-formula**.
 An ordering or arithmetic operator on a field with no `required: true` /
-`defaultValue` is refused at publish unless a `!= null` test guards it.
+`defaultValue`, the referenced record's included, is refused at publish
+unless a `!= null` test guards it (`has(...)` is no guard):
+`record.invoice.amount != null && record.amount > record.invoice.amount`.
+So is a read through a reference with no `required: true` / `defaultValue`
+(`record.invoice.amount`, `record.owner_id.name`), and no test in the same
+predicate guards the reference: make the rule the `then` of a
+[`conditional`](#conditional-validation) whose `when` is
+`record.invoice != null`, or make a reference you declare `required: true`
+(an injected one such as `owner_id`: the `conditional` only).
 
 **⚠️ CRITICAL:** For `script` **and** `cross_field`, the predicate expresses
 the **failure** condition — validation **fails** when it evaluates to `true`.
 
+### Option Values
+
+Every condition compares a choice field with its option `value`
+(`record.status == 'approved'`); its label (`== 'Approved'`) never matches.
+`os validate` and publish refuse the label in:
+
+- a validation `condition` / `when` (`validation-condition-option-label`). A
+  stored rule that compares a label blocks the object's next publish: write the
+  value, or switch the rule off with `active: false`.
+- a field's `visibleWhen`, `requiredWhen`, `readonlyWhen` and an option's
+  `visibleWhen`, a line's header (`parent.F`) too (`field-rule-option-label`).
+- `uiReadonlyWhen` (in a field's, a line's header, `parent.F`, too),
+  `settledWhen`, a field group's `visibleWhen`, `userActions` `edit` /
+  `delete` / `transfer` `visibleWhen` / `disabledWhen`, and the
+  `formColumns` (an entry column's `readonlyWhen` / `requiredWhen`) of a parent field group
+  placing a child (`fieldGroups[].relatedList`), a typed column judged by its
+  own `options`; a `form`'s section and field `visibleWhen`; a page
+  component's `visibleWhen` on a page with one row object (a record page's
+  `object`, an app page's `record`); an `object-form` block's
+  `customFields` `visibleWhen` / `readonlyWhen` / `requiredWhen`
+  (`display-rule-option-label`).
+- a list view's `conditionalFormatting`, in a view or an `object-grid`,
+  `object-kanban` or `list-view` page block
+  (`conditional-formatting-option-label`), but not over rows handed to it
+  (a `value` provider, `staticData`, a board's `data`).
+
+Accepted, silently unmatched: `userActions` `create` / `import`, an untyped
+column's own `options`; `parent.F`
+in an object's `uiReadonlyWhen`, or a field's with no single header (two, or
+none placed); on a form or page, `parent.F`, a field the form re-declares
+(`options` or `type`) or a `customFields` member, a page with no row object,
+components under a block binding its own row (`dataSource`,
+`parentDataSource`), an `object-form` with no object, a bare `views[]` form.
+
 ## Script Validation
 
-**Tool choice — this is the invariant tool.** `script` and `cross_field`
-are judged against the *merged* record on every write, with no pre-state
-exemption, so a row that already violates the rule is refused on any edit until
-a repairing write lands (frozen, not bricked). A condition that must hold only
-from a transition onward is not this tool: use `requiredWhen` or a field bound
-(`min` / `max` / `minLength` / `maxLength`), which judge the write, not the
-stored row (`SKILL.md` § Conditional Field Rules).
+**The invariant tool.** `script` and `cross_field` are judged against the
+*merged* record on every write, with no pre-state exemption, so a row that
+already violates the rule is refused on any edit until a repairing write lands.
+A condition that must hold only from a transition onward is not this tool: use
+`requiredWhen` or a field bound (`min` / `max` / `minLength` / `maxLength`),
+which judge the write, not the stored row (`SKILL.md` § Conditional Field
+Rules).
 
 <!-- os:check -->
-```typescript
+```ts
 import { P } from '@objectstack/spec';
 
 const validations = [
   {
     name: 'prevent_past_dates',
     type: 'script',
-    condition: P`record.due_date != null && record.due_date < today()`,  // ❌ Fails when this is TRUE
+    condition: P`record.due_date != null && record.due_date < today()`,
     message: 'Due date cannot be in the past',
-    severity: 'error',
-    events: ['insert', 'update'],
   },
 ];
 ```
 
 ### Common Script Patterns
 
-```typescript
-// Prevent negative values
-condition: P`record.amount != null && record.amount < 0`
-
-// Require field when another field has value
+```ts
 condition: P`record.status == 'approved' && isBlank(record.approver_id)`
 ```
 
 > On **insert**, an optional field omitted from the payload reads as `null`
-> in the predicate — `record.due_date == null` matches an omitted field the
-> same as an explicit `null`. Use `isBlank(v)` to catch `null` and
-> empty strings together.
+> in the predicate. `isBlank(v)` catches `null` and empty strings alike.
 
 ## Uniqueness — Use Unique Indexes
 
-Uniqueness — including composite
-uniqueness — is declared as a unique **index** on the object:
+A unique **index** on the object:
+`indexes: [{ fields: ['email'], unique: 'organization' }]` (one per
+organization; composite: `fields: ['department', 'email']`) or
+`unique: 'global'` (one across the installation).
 
-```typescript
-indexes: [
-  { fields: ['email'], unique: 'organization' },              // one per organization
-  { fields: ['department', 'email'], unique: 'organization' }, // composite, per organization
-  { fields: ['hostname'], unique: 'global' },                 // one across the installation
-]
-```
-
-The database enforces the constraint; duplicate writes are rejected at the
-driver layer. See [indexing.md](./indexing.md) for index options.
+The database rejects duplicates. Index options: [indexing.md](./indexing.md).
 
 ## State Machine Validation
 
@@ -122,98 +148,68 @@ values are option `value`s, never labels:
 
 ## Format Validation
 
-```typescript
-validations: [
-  // Built-in formats
-  {
-    name: 'email_format',
-    type: 'format',
-    field: 'email',
-    format: 'email',  // Built-in: email, url, phone, json
-    message: 'Invalid email format',
-  },
-
-  // Custom regex — the key is `regex`, not `pattern`
-  {
-    name: 'sku_format',
-    type: 'format',
-    field: 'sku',
-    regex: '^[A-Z]{3}-\\d{4}$',  // e.g., ABC-1234
-    message: 'SKU must be format: XXX-0000',
-  },
-]
+```ts
+{
+  name: 'email_format',
+  type: 'format',
+  field: 'email',
+  format: 'email', // Built-in: email, url, phone, json
+  message: 'Invalid email format',
+},
+// Custom regex — the key is `regex`, not `pattern`
+{
+  name: 'sku_format',
+  type: 'format',
+  field: 'sku',
+  regex: '^[A-Z]{3}-\\d{4}$',
+  message: 'SKU must be format: XXX-0000',
+},
 ```
 
 ## Cross-Field Validation
 
-`fields` lists the fields involved (used for error targeting).
+`fields` names the fields the error targets.
 
-```typescript
-validations: [
-  {
-    name: 'date_range',
-    type: 'cross_field',
-    condition: P`record.start_date != null && record.end_date != null && record.end_date <= record.start_date`,  // ❌ TRUE = invalid
-    message: 'End date must be after start date',
-    fields: ['start_date', 'end_date'],
-  },
-  {
-    name: 'discount_limit',
-    type: 'cross_field',
-    condition: P`record.discount_amount != null && record.subtotal != null && record.discount_amount > record.subtotal * 0.5`,
-    message: 'Discount cannot exceed 50% of subtotal',
-    fields: ['discount_amount', 'subtotal'],
-  },
-]
+```ts
+{
+  name: 'date_range',
+  type: 'cross_field',
+  condition: P`record.start_date != null && record.end_date != null && record.end_date <= record.start_date`,
+  message: 'End date must be after start date',
+  fields: ['start_date', 'end_date'],
+}
 ```
 
 ## JSON Schema Validation
 
-```typescript
-validations: [
-  {
-    name: 'config_schema',
-    type: 'json_schema',
-    field: 'config',
-    schema: {
-      type: 'object',
-      properties: {
-        timeout: { type: 'number', minimum: 0 },
-        retries: { type: 'integer', minimum: 1, maximum: 5 },
-        enabled: { type: 'boolean' },
-      },
-      required: ['timeout', 'enabled'],
-      additionalProperties: false,
-    },
-    message: 'Invalid configuration format',
-  },
-]
+```ts
+{
+  name: 'config_schema',
+  type: 'json_schema',
+  field: 'config',
+  schema: { type: 'object', properties: { timeout: { type: 'number', minimum: 0 } }, required: ['timeout'] },
+  message: 'Invalid configuration format',
+}
 ```
 
 ## Conditional Validation
 
-Shape is `when` / `then` / `otherwise` — `when` is a CEL predicate, `then`
-is a **single** nested rule applied when it holds, `otherwise` (optional) a
-single rule applied when it doesn't. There is no `validations: []` array —
-compose multiple checks as multiple top-level rules or nested conditionals.
+`when` is a CEL predicate, `then` a **single** nested rule applied when it
+holds, `otherwise` (optional) one applied when it doesn't. No
+`validations: []` array: compose several checks as top-level rules or nested
+conditionals.
 
-```typescript
+```ts
 {
   name: 'payment_validation',
   type: 'conditional',
-  when: P`record.order_total != null && record.order_total > 10000`,
-  message: 'Order validation',
+  when: P`record.invoice != null`,
+  message: 'Payment validation',
   then: {
-    name: 'manager_approval_required',
+    name: 'payment_within_invoice',
     type: 'script',
-    condition: P`isBlank(record.manager_approval_id)`,
-    message: 'Orders over $10,000 require manager approval',
-  },
-  otherwise: {
-    name: 'payment_method_required',
-    type: 'script',
-    condition: P`isBlank(record.payment_method)`,
-    message: 'Payment method is required',
+    condition: P`record.amount != null && record.invoice.amount != null && record.amount > record.invoice.amount`,
+    message: 'A payment cannot exceed its invoice',
   },
 }
 ```
@@ -221,13 +217,13 @@ compose multiple checks as multiple top-level rules or nested conditionals.
 ## External / Custom Validation → Lifecycle Hooks
 
 Hitting another object or running arbitrary code is **not** a validation type.
-Implement it as a `beforeInsert` / `beforeUpdate` lifecycle hook whose `body`
+Use a `beforeInsert` / `beforeUpdate` lifecycle hook whose `body`
 throws a [declared code](../references/data-hooks.md#declared-refusals-refusals).
 A `body` has no outbound HTTP: an external-API check goes through a Connector
 recipe ([data-hooks.md](../references/data-hooks.md#capabilities--the-complete-list)).
 
 <!-- os:check -->
-```typescript
+```ts
 import { defineHook } from '@objectstack/spec/data';
 
 const taxIdCheck = defineHook({
@@ -253,7 +249,7 @@ const taxIdCheck = defineHook({
 one segment deep, under `record` (the record the rule judged) or `previous`
 (the stored row before an update; empty on insert), with at most one formatter.
 
-```typescript
+```ts
 message: 'Total {{ record.total_price | currency }} is below what was received ({{ record.received_amount | currency }}).'
 ```
 
@@ -277,46 +273,43 @@ message: 'Total {{ record.total_price | currency }} is below what was received (
 
 ### Severity Levels
 
-```typescript
-severity: 'error'    // Blocks save (default)
-severity: 'warning'  // Allows save, shows warning
-severity: 'info'     // Informational only
-```
+`severity: 'error'` blocks the save (default); `'warning'` allows the save and
+shows a warning; `'info'` is informational only.
 
 **Blocking rests on a human judgement.** A machine-inferred signal — a score, a
 duplicate guess, anything the system decided — may `warning`, never `error`.
 Only a value a person wrote may block a save. Do not add an override flag to
-soften a block either: an escape hatch around a rule is evidence the rule should
-have been a warning.
+soften a block either: a rule that needs an escape hatch should have been a
+warning.
 
 ### Events
 
-```typescript
-events: ['insert']              // Only on create
-events: ['update']              // Only on update
-events: ['insert', 'update']    // On create and update (default)
-```
+`events` defaults to `['insert', 'update']`; either alone is legal.
 
-> Validation rules run only on the insert/update write path — there is no `'delete'`
-> event (a delete carries no record payload to validate). To block or guard a deletion,
-> use a `beforeDelete` lifecycle hook instead (see `references/data-hooks.md`).
+> There is no `'delete'` event: guard a deletion with a `beforeDelete`
+> lifecycle hook (`references/data-hooks.md`).
 
 ### Priority
 
-```typescript
-priority: 0      // System validations (run first)
-priority: 100    // Application validations (default)
-priority: 1000   // User validations (run last)
-```
+`priority` (default `100`): lower runs first; `0` system, `1000` user.
+
+### Rule Names on an Installed Package's Object
+
+A rule a `.custom` package adds to an installed package's object ends in
+`__c`, like its fields (`require_reason__c`), and never takes a package rule's
+name: pick another `NAME__c`, and the package's rule keeps running. Save and
+publish refuse either (`400 VALIDATION_ERROR`); `os validate` and `os build`
+fail on it.
+The pair: [Object Extension Model](../references/examples-objects.md#object-extension-model).
 
 ## Conditional Field Rules
 
-A rule that belongs to the data model goes on the **field definition** and
-applies everywhere the field is edited:
-New and Edit, named and public forms, inline master-detail grids, API writes.
+A data-model rule goes on the **field definition** and applies everywhere
+the field is edited: New and Edit, named and public forms, inline
+master-detail grids, API writes.
 
 <!-- os:check -->
-```typescript
+```ts
 import { P } from '@objectstack/spec';
 import { ObjectSchema, Field } from '@objectstack/spec/data';
 
@@ -324,14 +317,7 @@ export const Invoice = ObjectSchema.create({
   name: 'invoice',
   sharingModel: 'public_read_write',
   fields: {
-    status: Field.select({
-      options: [
-        { label: 'Draft', value: 'draft' },
-        { label: 'Sent', value: 'sent' },
-        { label: 'Paid', value: 'paid' },
-        { label: 'Void', value: 'void' },
-      ],
-    }),
+    status: Field.select(['draft', 'sent', 'paid', 'void']),
     paid_at: Field.datetime({
       visibleWhen: P`record.status == 'paid'`,
       requiredWhen: P`record.status == 'paid'`,
@@ -347,18 +333,13 @@ export const Invoice = ObjectSchema.create({
   record page and lists keep it. Refused beside `required: true`.
 - `readonly`, `readonlyWhen` and the console-only lock:
   [Locking a Field](#locking-a-field).
-- Use `requiredWhen` for conditional requiredness; the ObjectQL validator
-  enforces it on submit. The removed `conditionalRequired` alias is a parse
+- `requiredWhen`: conditional requiredness, enforced on submit by the
+  ObjectQL validator. The removed `conditionalRequired` alias is a parse
   error.
-- **Choose by intent — invariant or transition gate**
-  ([Script Validation](#script-validation), Tool choice). "Required when X"
-  reads like an invariant and is not one; an invariant written as a gate never
-  enforces itself.
-- For inline `master_detail` grids, predicates are evaluated row-by-row against
-  the child row's `record`, so line-item rules should live on child fields.
-- For complex predicates, load **objectstack-formula** and emit CEL via
-  `P\`...\``; do not use Salesforce-style `AND`, `IN (...)`, or `{field}`
-  syntax.
+- Inline `master_detail` grids evaluate predicates per row against the child
+  row's `record`: put line-item rules on child fields.
+- Predicates are CEL, never brace-wrapped (`{field}`) or Salesforce (`AND`,
+  `IN (...)`); complex ones: **objectstack-formula**.
 
 `os validate` catches a bare field ref (`done` for `record.done`) in any of
 these predicates. Unchecked, it faults at run time: an `error` validation rule
@@ -372,12 +353,12 @@ editable and the save succeeds without its change (logged); a formula reads
 Two questions pick the key: who is kept out, and when.
 
 | | Every write | Only a person at the console |
-|:--|:--|:--|
+|:-|:-|:-|
 | Always | `readonly: true` (system writes pass) | `uiReadonly: true` |
 | While a `record.*` predicate is TRUE | `readonlyWhen` | `uiReadonlyWhen` |
 
 <!-- os:check -->
-```typescript
+```ts
 import { P } from '@objectstack/spec';
 import { ObjectSchema, Field } from '@objectstack/spec/data';
 
@@ -419,3 +400,48 @@ export const SalesOrder = ObjectSchema.create({
   `uiReadonly: false` does not.
 - `uiReadonly` beside `readonly: true` is refused. Only read-only has a `ui`
   twin: there is no `uiVisibleWhen`.
+
+## Closing a Record
+
+A finished document (a paid invoice, an approved order) is closed by
+`closedStates` on its object, never by hooks guarding it and its lines:
+
+<!-- os:check -->
+```ts
+import { ObjectSchema, Field } from '@objectstack/spec/data';
+
+// `invoice_line`, its `master_detail` line, declares nothing
+export const Invoice = ObjectSchema.create({
+  name: 'invoice',
+  sharingModel: 'private',
+  closedStates: { status: ['paid'] }, // state field → the values that close
+  fields: { status: Field.select(['draft', 'paid']) },
+});
+```
+
+Every caller's update or delete of a closed record, the state field included,
+and every create, update, delete or move of a `master_detail` line under it,
+is refused with `409 RECORD_LOCKED` whatever the caller's grants; the sentence
+to show is the error's `userMessage`.
+
+- Each key is a stored, single-value `select` with inline `options` (no
+  `picklist`), each value one of its options. Any one key closes the record.
+- Lines close with their master, one level deep; `lookup` rows stay open. A
+  line object may declare `closedStates` of its own.
+- No tie to a `state_machine`: that rule says which moves are legal,
+  `closedStates` when a caller's writes stop.
+- **A system context still writes**, and is the way to reopen: a
+  `type: 'script'` action, or a flow or hook declared `runAs: 'system'`. The
+  action's body skips the caller's rights: declare who may run it in its
+  `requiredPermissions`. A
+  declarative `operation: 'update'` action, and a flow or hook acting as the
+  caller (their default), are refused: set the field in the closing write (a
+  `beforeUpdate` hook), or run as system.
+- Line edits go before the closing write; a caller creates the document
+  open, adds its lines and closes it last.
+- Publishing a declaration closes at once every stored record already in a
+  listed state.
+- The lock read (`GET /api/v1/data/:object/:id/lock`) tells every reader that
+  a record is closed: do not list a state field some readers must not learn.
+
+Guide: https://objectstack.ai/docs/data-modeling/closed-states
