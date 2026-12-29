@@ -2,6 +2,11 @@
 
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
+import invoiceHooks from '../src/o2c/objects/invoice.hook';
+import invoiceRequestHooks from '../src/o2c/objects/invoice_request.hook';
+import quoteHooks from '../src/revenue/objects/quote.hook';
+import contractHooks from '../src/sales/objects/contract.hook';
+import salesOrderHooks from '../src/sales/objects/sales_order.hook';
 import { EAST_PROFILE, SOUTH_PROFILE, groupStack, joinUnit, type Group } from './helpers/group-stack';
 import { approveContract, committedFile, signUpPerson, systemInsert, systemUpdate, type Person } from './helpers/verify-stack';
 
@@ -93,6 +98,19 @@ const renamed = async (unit: Rec, profile: Rec, act: () => Promise<void>): Promi
   await systemUpdate(verify, 'sys_business_unit', { id: unit.id, ...profile });
   try { await act(); } finally { await systemUpdate(verify, 'sys_business_unit', { id: unit.id, ...before }); }
 };
+
+describe('the hooks', () => {
+  it('the five objects carry one each, after every guard of the object', () => {
+    for (const [hooks, name] of [
+      [quoteHooks, 'quote_seller_company'], [salesOrderHooks, 'sales_order_seller_company'], [contractHooks, 'contract_seller_company'],
+      [invoiceRequestHooks, 'invoice_request_seller_company'], [invoiceHooks, 'invoice_seller_company'],
+    ] as const) {
+      const own = (hooks as Rec[]).find((h) => h.name === name)!;
+      const others = (hooks as Rec[]).filter((h) => h.object === own.object && h.name !== name && (h.events as string[]).some((e) => e.startsWith('before')));
+      expect(own.priority, name).toBeGreaterThan(Math.max(...others.map((h) => h.priority ?? 100)));
+    }
+  });
+});
 
 describe('the default: the company the record belongs to', () => {
   it('a new quote, order and contract of an East rep carry East', async () => {
@@ -257,6 +275,9 @@ describe('the signature keeps the seller', () => {
     await renamed(group.south, RENAMED, async () => {
       expect(await printed(rep, 'crm_quote', id)).toEqual(SOUTH);
     });
+    // An accepted quote is frozen, its seller included.
+    expect((await send(rep, 'PATCH', `crm_quote/${id}`, { seller_company: group.east.id })).status).toBeGreaterThanOrEqual(400);
+    expect(await sellerOf('crm_quote', id)).toBe(group.south.id);
   });
 });
 

@@ -170,6 +170,7 @@ const RUNTIME_TEST_FILES = [
   // each level, rejection, recall, changing an approved order) and
   // `sales_order_approval_status`: no confirm without it, a Draft on create.
   'sales-order-approval.test.ts',
+  'seller-company.test.ts',
   // hotcrm#3088 — who is told through the contract approval: the platform's
   // request and outcome notices, `contract_signature_due` and `contract_activated_notice`.
   'contract-approval-notices.test.ts',
