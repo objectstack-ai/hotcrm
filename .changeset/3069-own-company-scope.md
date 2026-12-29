@@ -17,7 +17,7 @@ TO: the record scope **Own company** on leads, accounts, opportunities, tasks, e
 
 What changes with one company:
 
-- **A record without an owner.** A sales manager could change and delete one through Modify All; the scope changes only records that have an owner. A lead in the queue stays workable: the new sharing rule **Leads Without an Owner — Sales Manager Edit** lets every sales manager edit it, take it or give it to a rep, and delete it once it has an owner. An account, opportunity, task or event without an owner is read, and an administrator gives it one; no screen or import of HotCRM makes such a record.
+- **A record without an owner.** A sales manager could change and delete one through Modify All; the scope changes only records that have an owner. A lead in the queue stays workable: the new sharing rule **Leads Without an Owner — Sales Manager Edit** lets every sales manager edit it, take it or give it to a rep, and delete it once it has an owner. An account, opportunity, task or event without an owner is read, and an administrator gives it one; until then the manager starts no quote on such an account. No screen or import of HotCRM makes such a record.
 - **The owner of an invoice line or of billing info** can no longer be changed by Accounts Receivable through the API. No screen offered it.
 
 Upgrading: nothing to run with one company. An organization that already has several companies runs `os migrate owning-companies` first, if it has not, and gives each position it assigned a unit: a record without a company is reached only from the top unit and by its owner. A permission set of your own keeps what it grants. A clone of one of these sets still holds View All or Modify All: change it by hand if it should follow the company.
