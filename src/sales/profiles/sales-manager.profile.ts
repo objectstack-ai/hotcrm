@@ -18,7 +18,7 @@ export const SalesManagerProfile = {
   name: 'sales_manager',
   label: 'Sales Manager',
   description:
-    "Sales managers: read, edit, reassign and delete the leads, accounts, opportunities, quotes and activities of every rep of their company, without system administration.",
+    "Sales managers: read, edit, reassign and delete the leads, accounts, deals, quotes and activities of every rep of their company, without system administration.",
   // Which HotCRM apps the holder's launcher offers (#2417). Visibility, not
   // access: a hidden app still opens from its address, and records link
   // across apps. Sets merge most-visible-wins, and every member also holds
