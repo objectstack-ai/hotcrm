@@ -295,8 +295,8 @@ const ROW_LABEL: Record<string, Record<'zh-Hans' | 'zh-Hant', string>> = {
   // hotcrm#2724: 回款记录 as the Order to Cash pages say it; 合約 on the zh-Hant page, as its other contract rows.
   sales_order_contract_fill: { 'zh-Hans': '订单合同同步到回款记录', 'zh-Hant': '訂單合約同步到回款紀錄' },
   // hotcrm#3069: 负责人, the zh-CN pack's Owner.
-  sales_order_owner_follow: { 'zh-Hans': '订单负责人同步到其下属记录', 'zh-Hant': '訂單負責人同步到其下屬紀錄' },
-  contract_owner_follow: { 'zh-Hans': '合同负责人同步到其下属记录', 'zh-Hant': '合約負責人同步到其下屬紀錄' },
+  sales_order_owner_follow: { 'zh-Hans': '订单负责人同步到相关记录', 'zh-Hant': '訂單負責人同步到相關紀錄' },
+  contract_owner_follow: { 'zh-Hans': '合同负责人同步到相关记录', 'zh-Hant': '合約負責人同步到相關紀錄' },
   account_owner_follow: { 'zh-Hans': '客户负责人同步到发票和回款', 'zh-Hant': '客戶負責人同步到發票和回款' },
   sales_order_confirmed_plan_step: { 'zh-Hans': '确认的订单生成回款计划', 'zh-Hant': '確認的訂單產生回款計劃' },
   sales_order_amount_plan_step: { 'zh-Hans': '回款计划跟随订单金额', 'zh-Hant': '回款計劃跟隨訂單金額' },

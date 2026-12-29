@@ -18,7 +18,7 @@ export const O2cFlowStepTranslations: TranslationBundle = {
   'zh-CN': {
     flows: {
       sales_order_owner_follow: {
-        label: '订单负责人同步到其下属记录',
+        label: '订单负责人同步到相关记录',
         nodes: {
           start: { label: '开始（订单换了负责人）' },
           get_document: { label: '重新读取订单' },
@@ -30,7 +30,7 @@ export const O2cFlowStepTranslations: TranslationBundle = {
         },
       },
       contract_owner_follow: {
-        label: '合同负责人同步到其下属记录',
+        label: '合同负责人同步到相关记录',
         nodes: {
           start: { label: '开始（合同换了负责人）' },
           get_document: { label: '重新读取合同' },
