@@ -162,6 +162,13 @@ describe('what a person may write', () => {
       expect(res.body.error?.code ?? res.body.code, path).toBe('VALIDATION_FAILED');
       expect(JSON.stringify(res.body), path).toContain('seller_company');
     }
+    const invoice = await send(finance, 'POST', 'crm_invoice', {
+      invoice_number: `WRONG-${++k}`, invoice_type: 'vat_ordinary', invoice_medium: 'e_invoice',
+      crm_account: ref((await row('crm_sales_order', order)).crm_account), crm_sales_order: order,
+      issue_date: '2026-12-21', amount: 113, seller_company: department!.id,
+    });
+    expect(invoice.status, JSON.stringify(invoice.body)).toBe(400);
+    expect(JSON.stringify(invoice.body)).toContain('seller_company');
   });
 
   it('a filled seller is changed, never cleared', async () => {
