@@ -287,10 +287,18 @@ describe('who can read a case they do not own', () => {
     // Across the WHOLE stack, not just crm_case: a rule keying off
     // `owner_id == null` would be a second answer to "who sees unowned work",
     // beside the platform's queue membership.
+    //
+    // One rostered exception (AGENTS.md rule 11), hotcrm#3069 part B. The
+    // sales manager held Modify All, which worked a lead in the queue; the
+    // record scope that replaced it changes no record without an owner. The
+    // manager cannot join the queue instead: its members are also the pool new
+    // leads are assigned from. `test/own-company-scope.test.ts` holds what the
+    // rule opens and that it ends when the lead is taken.
+    const EXCEPT = ['lead_unowned_manager_sharing→crm_sales_manager:edit'];
     const ownerless = sharingRules
       .filter((r) => /record\.owner_id\s*==\s*null/.test(r.condition?.source ?? ''))
-      .map((r) => r.name as string);
-    expect(ownerless, 'a sharing rule grants sight of unowned records again').toEqual([]);
+      .map((r) => `${r.name}→${r.sharedWith?.value}:${r.accessLevel}`);
+    expect(ownerless, 'a sharing rule grants sight of unowned records again').toEqual(EXCEPT);
   });
 
   it('no rule widens crm_case to service_agent — agents reach unowned cases through the queue', () => {

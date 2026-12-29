@@ -123,7 +123,7 @@ describe('the declaration (#880 → #549)', () => {
     // narrows it (`contract_delete_guard`), measured in the last block below.
     expect(salesManager?.objects?.crm_contract?.allowDelete).toBe(true);
     // The door the write now goes through.
-    expect(salesManager?.objects?.crm_account?.modifyAllRecords).toBe(true);
+    expect(salesManager?.objects?.crm_account?.writeScope).toBe('company');
   });
 
   it('the app authors no hierarchy scope anywhere, and still declares the capability', () => {
