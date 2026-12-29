@@ -33,11 +33,12 @@ type FlowNode = Flow['nodes'][number];
  *   edit. It writes one column, on rows found by the document inside its
  *   organization (rule 10). It runs after the new owner of the document is
  *   saved, so nothing about an invoice can refuse the hand-over.
- * - One statement per object (`multi: true`), so an order's rows of one object
- *   move together or not at all, however many there are: 500 invoices are one
- *   write, and the platform's ceiling is 10,000 rows a statement. Past it, or
- *   refused for another reason, that object's rows keep their owner, the other
- *   objects still follow, and the run history names the step.
+ * - One statement per object (`multi: true`), however many rows there are: 500
+ *   invoices are one write. A stored row that breaks a rule of today refuses
+ *   any update, and would hold back every other row of the statement with it;
+ *   so a refused statement is done again row by row, and only the refused rows
+ *   keep their owner. The run history names them. A statement of more than the
+ *   platform's 10,000 rows is refused too, and then the first 10,000 move.
  * - The document is read back, so of two changes in a row the later one wins.
  *   A document that LOSES its owner moves nothing: its rows keep their last
  *   owner until it gets a new one.
@@ -64,23 +65,39 @@ const follow = (opts: {
 }): Flow => {
   const moves = opts.objects.map((object): FlowNode => {
     const { key, label } = OBJECTS[object];
-    const [node] = guarded(key, {
-      nodes: [{
-        id: `move_${key}`,
-        type: 'update_record',
-        label: `Move ${label}`,
-        config: {
-          objectName: object,
-          // The organization pin (rule 10): the document's own organization.
-          filter: { ...opts.rows, organization_id: cel`record.organization_id` },
-          multi: true,
-          // ⛔ One column. Anything else written here would be written with
-          // the elevated context.
-          fields: { owner_id: cel`vars.storedDocument.owner_id` },
+    // The organization pin (rule 10): the document's own organization.
+    const filter = { ...opts.rows, organization_id: cel`record.organization_id` };
+    // ⛔ One column. Anything else written here would be written with the
+    // elevated context.
+    const fields = { owner_id: cel`vars.storedDocument.owner_id` };
+    return {
+      id: `guard_${key}`,
+      type: 'try_catch',
+      label: `${label} Follow`,
+      config: {
+        try: {
+          nodes: [{ id: `move_${key}`, type: 'update_record', label: `Move ${label}`, config: { objectName: object, filter, multi: true, fields } }],
         },
-      }],
-    }).nodes;
-    return { ...(node as FlowNode), label: `${label} Follow` };
+        catch: {
+          nodes: [
+            { id: `find_${key}`, type: 'get_record', label: `Find the ${label}`, config: { objectName: object, filter, fields: ['id'], limit: 10_000, outputVariable: 'followerRows' } },
+            {
+              id: `loop_${key}`,
+              type: 'loop',
+              label: `For Each of the ${label}`,
+              config: {
+                collection: cel`vars.followerRows`,
+                iteratorVariable: 'followerRow',
+                body: guarded(`${key}_row`, {
+                  nodes: [{ id: `move_${key}_row`, type: 'update_record', label: 'Move One', config: { objectName: object, filter: { id: cel`followerRow.id` }, fields } }],
+                }),
+              },
+            },
+          ],
+          edges: [{ id: `f_${key}`, source: `find_${key}`, target: `loop_${key}`, type: 'default' }],
+        },
+      },
+    };
   });
   const HAS_OWNER = P`has(vars.storedDocument) && vars.storedDocument != null && has(vars.storedDocument.owner_id) && vars.storedDocument.owner_id != null && vars.storedDocument.owner_id != ""`;
   const NO_OWNER = P`!has(vars.storedDocument) || vars.storedDocument == null || !has(vars.storedDocument.owner_id) || vars.storedDocument.owner_id == null || vars.storedDocument.owner_id == ""`;

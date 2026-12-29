@@ -8,7 +8,7 @@ import { KIND_CELLS, KIND_HEADER } from './helpers/invoice-kind';
 
 /**
  * Which company a document belongs to, and whose ERP number it carries, in a
- * group of two companies (hotcrm#3067).
+ * group of two companies (hotcrm#3067), and that a new owner does not move it (hotcrm#3069).
  *
  *   Group (division, top)
  *   ├─ East (company)      ed, eva (finance)
@@ -190,6 +190,63 @@ describe('a document belongs to the company of the document it is made from', ()
     } finally {
       await switchFlow(verify, 'quote_accepted_contract_draft', false);
     }
+  });
+});
+
+/**
+ * hotcrm#3069: the owner is the owner of the order, the contract or, with
+ * neither, the customer. Another owner is not another company.
+ */
+describe('a new owner of the document does not move the company of its rows', () => {
+  const both = async (object: string, id: unknown): Promise<unknown[]> => {
+    const r = await row(object, id);
+    return [company(r), r.owner_id];
+  };
+  const changeOwner = async (object: string, id: string, to: Person): Promise<void> => {
+    const res = await verify.apiAs(admin, 'POST', `/data/${object}/${id}/change-owner`, { ownerId: to.id });
+    expect(res.status, await res.clone().text()).toBe(200);
+  };
+
+  it('an order and a contract of South go to a person of East: their rows follow, and stay South\'s', async () => {
+    const sold = await order(sam);
+    const [contract] = await verify.seed('crm_contract', [{
+      name: 'Follow', crm_account: customer.id, crm_contact: contact.id, owner_id: sam.id, status: 'draft',
+      contract_term_months: 12, start_date: '2027-01-01', end_date: '2027-12-31', contract_value: 1_000,
+    }]);
+    const made: [string, unknown][] = [];
+    for (const source of [{ crm_sales_order: sold.id }, { crm_contract: contract!.id }]) {
+      made.push(
+        ['crm_billing_milestone', (await create(ed, 'crm_billing_milestone', { name: 'F', crm_account: customer.id, planned_amount: 1, planned_date: '2027-01-31', ...source })).id],
+        ['crm_invoice_request', (await create(ed, 'crm_invoice_request', { crm_account: customer.id, ...source })).id],
+        ['crm_invoice', (await create(hank, 'crm_invoice', invoiceDoc(source))).id],
+        ['crm_payment', (await create(hank, 'crm_payment', { crm_account: customer.id, payment_date: '2026-12-02', amount: 1, method: 'bank_transfer', ...source })).id],
+      );
+    }
+    const now = () => Promise.all(made.map(([object, id]) => both(object, id)));
+    expect(await now()).toEqual(made.map(() => [SOUTH, sam.id]));
+    await changeOwner('crm_sales_order', sold.id, ed);
+    await changeOwner('crm_contract', String(contract!.id), ed);
+    await settle(async () => expect(await now()).toEqual(made.map(() => [SOUTH, ed.id])));
+  });
+
+  it('a deposit with no document: the salesperson of the customer has it, in the company of the person who entered it', async () => {
+    const shared = await create(ed, 'crm_account', { name: 'Deposit Customer', type: 'prospect', billing_address: { country: 'JP' } });
+    const deposit = await create(sofia, 'crm_payment', { crm_account: shared.id, payment_date: '2026-12-02', amount: 1, method: 'bank_transfer' });
+    expect(await both('crm_payment', deposit.id)).toEqual([SOUTH, ed.id]);
+    await changeOwner('crm_account', shared.id, sam);
+    await settle(async () => expect(await both('crm_payment', deposit.id)).toEqual([SOUTH, sam.id]));
+    const east = await create(eva, 'crm_payment', { crm_account: shared.id, payment_date: '2026-12-02', amount: 1, method: 'bank_transfer' });
+    expect(await both('crm_payment', east.id)).toEqual([EAST, sam.id]);
+  });
+
+  it('a payment of one order on a plan step of another: the company of the step, the owner of its own order', async () => {
+    const [east, south] = [await order(ed), await order(sam)];
+    const step = await create(sam, 'crm_billing_milestone', { name: 'S', crm_account: customer.id, crm_sales_order: south.id, planned_amount: 1, planned_date: '2027-01-31' });
+    const mixed = await send(hank, 'POST', 'data/crm_payment', {
+      crm_account: customer.id, crm_sales_order: east.id, crm_billing_milestone: step.id, payment_date: '2026-12-02', amount: 1, method: 'bank_transfer',
+    });
+    expect(mixed.status, JSON.stringify(mixed.body)).toBe(201);
+    expect(await both('crm_payment', mixed.body.id ?? mixed.body.record?.id)).toEqual([SOUTH, ed.id]);
   });
 });
 

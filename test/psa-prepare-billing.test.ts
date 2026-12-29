@@ -156,6 +156,8 @@ describe('a project manager runs Prepare Billing (hotcrm#2621)', () => {
     const step = steps[0]!;
     expect(step.planned_amount, '8 h + 4 h at 150, plus the one approved billable expense').toBe(2030.5);
     expect([step.crm_sales_order, step.crm_account]).toEqual([order!.id, order!.crm_account]);
+    expect(step.owner_id, "the order owner's, not of the person who billed").toBe(order!.owner_id);
+    expect(order!.owner_id, 'fixture: two people').not.toBe(pm.id);
     expect(step.name).toBe(`${project.project_number} 2026-03-02 – 2026-03-15`);
 
     for (const r of [e1, e2]) expect((await row('crm_time_entry', r.id)).crm_billing_milestone, 'billed').toBe(step.id);
@@ -194,6 +196,7 @@ describe('a project manager runs Prepare Billing (hotcrm#2621)', () => {
     expect((await prepare(onContract.project.id, '2026-03-08', pm.token)).status).toBe(200);
     const [step] = await stepsOf(onContract.project.id);
     expect([step!.crm_contract, step!.crm_sales_order ?? null]).toEqual([onContract.contract!.id, null]);
+    expect(step!.owner_id, "the contract owner's").toBe(onContract.contract!.owner_id);
 
     const loose = await billableProject({ source: 'none' });
     await entry(loose.approved, '2026-03-02', 1);
