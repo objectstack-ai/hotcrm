@@ -108,8 +108,16 @@ beforeAll(async () => {
   finance = await person('fay', 'finance', 'crm_ar_accountant', 'ar_accountant');
 }, 240_000);
 
+/** The four hooks that give the owner at each save. */
+const HOOKS: Record<string, string> = {
+  crm_billing_milestone: 'billing_milestone_owner_from_source',
+  crm_invoice_request: 'invoice_request_owner_from_source',
+  crm_invoice: 'invoice_owner_from_source',
+  crm_payment: 'payment_owner_from_source',
+};
+
 describe('created: the owner of the order, else of the contract, else of the customer', () => {
-  it.each(OBJECTS)('%s, from the form, by a person who is none of them', async (object) => {
+  it.each(Object.entries(HOOKS))('%s (%s), from the form, by a person who is none of them', async (object) => {
     const d = await deal();
     const made = async (source: Rec): Promise<string> =>
       ownerOf(object, await create(writerOf(object), object, { ...REST_OF[object]!(), crm_account: d.account, ...source }));
