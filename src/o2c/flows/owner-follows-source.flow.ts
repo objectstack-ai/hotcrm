@@ -12,9 +12,8 @@ type FlowNode = Flow['nodes'][number];
  *
  * `../objects/_owner-from-source.ts` gives a row the owner of its order, else
  * of its contract, else of the customer, when the row is saved. This file is
- * the other half: the document itself gets a new owner, by Change Owner on it,
- * by handing its customer over with the documents ticked, or by any other
- * write. Three flows, one per document, each moving only the rows that
+ * the other half: the document itself gets a new owner, by Change Owner on it
+ * or by any other write. Three flows, one per document, each moving only the rows that
  * document decides for:
  *
  * - **the order**: every row that names it;

@@ -11,7 +11,7 @@ FROM: these records belonged to whoever created them: an invoice and a payment t
 
 TO:
 - **Owner.** The owner of the order; with no order, of the contract; with neither, of the account. The same however the record is made: on a form, with a button, by an import, by an automation or through the API. An owner named in the file or the call is not taken.
-- **It follows.** When the order, the contract or the account gets a new owner, with **Change Owner**, in the hand-over of an account or by an edit, the records it decides for get the same owner, whether or not the person handing over may edit invoices. A record moved to another order, contract or account takes that one's owner.
+- **It follows.** When the order, the contract or the account gets a new owner, with **Change Owner** or by an edit, the records it decides for get the same owner, whether or not the person handing over may edit invoices. A record moved to another order, contract or account takes that one's owner.
 - **Change Owner** is not offered on the four, and the owner is read only on them.
 - **Company.** Unchanged by a new owner. An invoice or a payment that names no document belongs to the company of the person who enters it, as before; its owner is the account's.
 - Three new automations do the following: **Update Owner from Order**, **Update Owner from Contract** and **Update Owner from Account**. Switched off, the records keep their owner when the document gets a new one.
