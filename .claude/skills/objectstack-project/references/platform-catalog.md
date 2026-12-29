@@ -5,7 +5,7 @@
 > (not runnable in an installed app). Names come from `@objectstack/spec`.
 
 Read this before adding an object, a field or a flow. `list_objects` over MCP
-hides system objects, so look here.
+hides most system objects.
 
 ## Platform objects an app would otherwise build
 
@@ -39,8 +39,8 @@ a seed) without declaring it.
 
 | Object | Mounted by | What you would otherwise build | How the app reaches it |
 |:--|:--|:--|:--|
-| `sys_task` | every boot | a task or to-do object | a `type: 'object'` navigation entry with `objectName` and `requiresObject` both `sys_task`. Title, status, due time, assignee, platform-written `completed_at`. Neither it nor `sys_note` links to another record. Views `assigned_to_me`, `created_by_me`, `all`. Private: creator and assignee open a task; `member_default` grants read, create and edit, not delete, without widening that; data API |
-| `sys_note` | every boot | a notes object | as `sys_task`, naming `sys_note`. Title and rich-text body. Views `mine`, `all`. Private to its creator, under the same `member_default` grant; data API |
+| `sys_task` | every boot | a task or to-do object | a `type: 'object'` navigation entry with `objectName` = `requiresObject` = `sys_task`. Platform-set `completed_at`. Optional pointer `object_name` + `record_id`, both or none. Views `by_due_date` (default), `assigned_to_me`, `created_by_me`, `all`. Private to creator, assignee and readers of the pointed record; `member_default` grants read, create, edit; owner deletes `DELETE /api/v1/work/tasks/ID`; data API. The AI read tools (list, describe, query, get, aggregate) serve it under the caller's own access; the raw pointer never resolves past the caller's read. An agent writes through actions declared `ai.exposed` |
+| `sys_note` | every boot | a notes object | as `sys_task` for `sys_note`, AI reads included: title, rich-text body. Views `mine`, `all`. Private to its creator and readers of the pointed record; the creator deletes `DELETE /api/v1/work/notes/ID`; data API |
 
 ### Notifications and mail
 
@@ -58,6 +58,7 @@ a seed) without declaring it.
 |:--|:--|:--|:--|
 | `sys_exchange_rate` | every boot | an exchange-rate table | `currencyConfig.homeAmount` converts at write; Setup edits rates; data API |
 | `sys_unit` | every boot | a unit table or picklist | `unitConfig` on a `number` field (`unitMode: 'fixed'` with `unit`, `'record'` with `unitField`) or a `text` field (`'code'`); a stored code is standard (UN/ECE Rec 20: `KGM`, `H87`) or a row added here in Setup; data API, no delete |
+| `sys_standard_unit_setting` | every boot | a decimal-places setting per unit | Setup sets a standard code's display `decimal_places`, one row per code an organization sets; delete the row to clear it; data API |
 | `sys_work_calendar` | every boot | a business-hours calendar | kept per organization in Setup; an approval's `escalation.clock: 'working_time'` and `addWorkingDays()`, `workingDaysBetween()`, `addWorkingHours()` read it; data API |
 | `sys_work_calendar_exception` | every boot | a holiday table | a calendar's holidays and make-up workdays; data API |
 | `sys_import_job` | every boot | a bulk-import job table | `POST /api/v1/data/OBJECT/import/jobs`; data API read |
@@ -100,8 +101,8 @@ second column without the domain is an `os lint` warning.
 
 ## Capability switches: `requires` on the stack
 
-Each token mounts a service plugin; a token marked "every boot" is mounted
-whether or not the stack lists it. Declare what the app uses
+A token mounts a service plugin: "every boot" listed or not, "never" not at
+all. Declare what the app uses
 (objectstack-platform teaches the switch).
 
 | Token | Mounts | Edition | Boot |
@@ -135,7 +136,8 @@ whether or not the stack lists it. Declare what the app uses
 | `webhooks` | outbound webhooks | open | on `requires` |
 | `record-context` | get_record_context over MCP | open | on `requires` |
 | `knowledge` | knowledge search and its vector store | open | on `requires`, or a shipped `knowledgeSources` item |
-| `hierarchy-security` | hierarchy-relative permission scopes | enterprise | on `requires` |
+| `print` | record print to PDF | open | every boot |
+| `hierarchy-security` | `sharing` applies `unit`, `unit_and_below`, `own_and_reports` | open | never |
 | `ai-seat` | the AI-seat tier | cloud | on `requires` |
 | `governance` | the governance tier | cloud | on `requires` |
 | `audit-compliance` | the audit-compliance tier | cloud | on `requires` |
@@ -158,4 +160,4 @@ meanwhile, marked `// PLATFORM-CANDIDATE:` with the link.
 
 | Concept | State | Contract |
 |:--|:--|:--|
-| Unit display, totals and conversion | **not available** (contract accepted; a quantity shows and sums as a bare number) | https://github.com/objectstack-ai/objectstack/blob/main/docs/adr/0158-units-of-measure-standard-unit-table-org-units-quantity-unit-declaration-base-quantity.md |
+| Unit totals and conversion | **not available** (contract accepted; a quantity sums as a bare number) | https://github.com/objectstack-ai/objectstack/blob/main/docs/adr/0158-units-of-measure-standard-unit-table-org-units-quantity-unit-declaration-base-quantity.md |
