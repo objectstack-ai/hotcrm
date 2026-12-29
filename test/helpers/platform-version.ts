@@ -18,10 +18,14 @@ import { PROTOCOL_VERSION } from '@objectstack/spec/kernel';
  * every runtime suite passed, and four guards failed only because they read
  * major `0` out of the pin, or asked the docs to name a version no release
  * notes describe.
+ *
+ * Since 2026-12-29 a snapshot is named after the release it leads to and the
+ * day it was cut, `19.1.0-next.20261229.1`. The eight-digit date tells it from
+ * a numbered prerelease (`19.0.0-next.5`), which the docs name as a release.
  */
-export const NEXT_SNAPSHOT = /^0\.0\.0-next-\d{14}$/;
+export const NEXT_SNAPSHOT = /^(?:0\.0\.0-next-\d{14}|\d+\.\d+\.\d+-next\.\d{8}\.\d+)$/;
 
-/** True for a `next` snapshot version or range (`0.0.0-next-20261115100430`, `^0.0.0-next-…`). */
+/** True for a `next` snapshot version or range (`0.0.0-next-20261115100430`, `^19.1.0-next.20261229.1`). */
 export const isNextSnapshot = (version: string | undefined): boolean =>
   NEXT_SNAPSHOT.test((version ?? '').replace(/^[\^~>=<\s]+/, ''));
 

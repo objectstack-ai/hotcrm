@@ -96,14 +96,11 @@ two decisions are the architecture, so this section states them instead:
   declaring it would hard-abort `objectstack start`/`dev` for this open-edition app. The
   AI metadata is unaffected: the skills still validate, build into the artifact, and run
   wherever a runtime provides the `ai` tier.
-- **`hierarchy-security` is deliberately present** — the one enterprise-edition
-  capability this app declares. `sales_manager` authors `writeScope: 'own_and_reports'`
-  on `crm_contract`, an ADR-0057 hierarchy scope resolved by a service that ships only in
-  `@objectstack/security-enterprise`, and `defineStack` refuses that grant outright
-  without the capability, so the scope and the declaration move together or not at all.
-  Unlike `ai` it is **safe** on an open-edition boot and does not fail fast: nothing
-  aborts, the resolver is simply absent, and the scope fails *closed* to owner-only — a
-  Sales Manager still cannot edit a rep's contract there.
+- **`hierarchy-security` is deliberately present.** It was declared for a hierarchy scope
+  (`own_and_reports`) that through ObjectStack 19.0 only the enterprise edition resolved.
+  The app authors no such scope any more, and since 19.1 the open platform resolves them
+  itself, so the token asks for nothing. It stays by the maintainer's ruling of 2026-08-31
+  (#1378): nothing is removed from `requires`. Unlike `ai` it never fails a boot fast.
 
 The comments in `src/sales/index.ts` carry the full rationale for both.
 *Supersedes the seven-name roster transcribed here, which named seven of the eight
