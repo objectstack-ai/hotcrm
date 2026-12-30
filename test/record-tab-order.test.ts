@@ -19,9 +19,9 @@ import { hotcrmStack } from './helpers/verify-stack';
  *
  * The order is the automatic one these objects showed before they declared it
  * (read in the console on 19.0.0-next.3, hotcrm#2742's PR), written down.
- * Two moved with spec 19.1 (hotcrm#3035): the contact's quotes and the
- * account's projects are placed to keep their columns, so they now come
- * before the lists nobody places.
+ * One moved with spec 19.1 (hotcrm#3035): the contact's quotes are placed to
+ * keep their columns, so they now come before the lists nobody places. (The
+ * account's projects, placed the same way, left with Project Delivery, #3214.)
  */
 
 const TAB_ORDER: Record<string, string[]> = {
@@ -41,7 +41,6 @@ const TAB_ORDER: Record<string, string[]> = {
     'crm_opportunity',
     'crm_task',
     'sys_attachment',
-    'crm_project', // psa: placed for its columns (hotcrm#3035)
     'sys_approval_request',
     'sys_activity',
   ],
