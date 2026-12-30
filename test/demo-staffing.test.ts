@@ -713,15 +713,14 @@ describe('the case-routing pools actually route (what this staffing lights)', ()
  * Who asks for the large-deal approvals (#2129) — read off the run in
  * `beforeAll`, not re-enacted.
  *
- * `opportunity_approval` fires on ANY update of an open deal at or above the
- * large-deal line that is not yet in approval, and the request names the
- * writer as submitter. A seeded deal opens none (the seed loader writes with
- * `skipTriggers`), so whoever makes the first write after the seed is the one
- * who asked, and that write is the script's hand-over, a PATCH of `owner_id`
- * as the dev admin with every control in force. So the request on each of the
- * two seeded open deals over the line names the DEV ADMIN as submitter, waits
- * on the sales manager, and the deal belongs to the rep its territory routes
- * it to.
+ * Since hotcrm#3206 `opportunity_approval` fires when Submit for Approval is
+ * pressed on an open deal at or above the large-deal line, and the request
+ * names the presser as submitter. A seeded deal opens none, and neither does
+ * the script's hand-over (a PATCH of `owner_id`): a save sends nothing. The
+ * script then presses the button as the dev admin (`submitLargeDeals`). So
+ * the request on each of the two seeded open deals over the line names the
+ * DEV ADMIN as submitter, waits on the sales manager, and the deal belongs to
+ * the rep its territory routes it to.
  *
  * Through 18.0.0-next.3 the script handed these deals over through the import
  * door with `runAutomations: false` and had each owner save their deal, so the
@@ -793,7 +792,7 @@ describe('the finance personas read the Order to Cash surfaces (hotcrm#2821)', (
   });
 });
 
-describe('pnpm demo:staff on the shipped app: the hand-over opens each large-deal approval, as the dev admin (#2129)', () => {
+describe('pnpm demo:staff on the shipped app: each large deal is submitted for approval, as the dev admin (#2129, hotcrm#3206)', () => {
   /** The two open deals the seed prices over the line, by name (`test/seed-consistency.test.ts` pins them). */
   const LARGE_OPEN_DEALS = ['Acme Platform Upgrade', 'Wayne Enterprise License'];
 
@@ -801,7 +800,7 @@ describe('pnpm demo:staff on the shipped app: the hand-over opens each large-dea
     expect(run.exit, `scripts/demo-staff.ts did not connect:\n${run.output.join('\n')}`).toBe(0);
   });
 
-  it("opens each large deal's request on the hand-over, waiting on the sales manager", async () => {
+  it("opens each large deal's request after the hand-over, waiting on the sales manager", async () => {
     const adminId = String((await verify.contextFor(admin)).userId);
     const personaIds = new Set(Object.values(staffed).map((p) => p.id));
     const manager = staffed[holdersOf('crm_sales_manager')[0]!.key]!.id;

@@ -500,9 +500,9 @@ const quoteValidation: Hook = {
               : `${label} is ${VALUE_LABELS[deal[f] as string] ?? VALUE_LABELS.not_required}`))
           : [];
         // A large deal no request holds (`not_required`, unset) is waiting on
-        // nothing: what moves it on is a save of the deal, which sends it for
-        // approval — so the sentence says that instead of "once granted".
-        // A deal raised above its Approved Amount is waiting on the same save.
+        // nothing: what moves it on is Submit for Approval on the deal
+        // (hotcrm#3206) — so the sentence says that instead of "once granted".
+        // A deal raised above its Approved Amount is waiting on the same press.
         const unsent = !!deal && ((large && (deal.approval_status == null || deal.approval_status === 'not_required')) || aboveGranted);
         // Ruling D, with #2944's Approved Amount: a quote priced over the line
         // is accepted only when the deal's approval covers the quote's
@@ -510,8 +510,8 @@ const quoteValidation: Hook = {
         // unset (approved before the field existed), the deal's amount as it
         // stands, as the hold above reads it. A deal not approved and itself
         // over the line is the hold's to refuse; one under the line, or one
-        // approved for less than the quote, is refused here, and saving the
-        // deal as it stands would send nothing for approval, so the sentence
+        // approved for less than the quote, is refused here, and submitting the
+        // deal as it stands would not cover the quote, so the sentence
         // says to bring the deal's amount up to the quote's first.
         const covered = deal?.approval_status === 'approved'
           ? (typeof deal.approved_amount === 'number' ? deal.approved_amount : dealAmount)
