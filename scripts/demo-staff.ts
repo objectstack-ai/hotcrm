@@ -41,10 +41,11 @@
 //      agent about the pipeline got 0 opportunities and 0 tasks. This step
 //      re-stamps `owner_id` per the routes in `src/sales/sharing/demo-staffing.ts`;
 //      `crm_account` is deliberately NOT among them (see step 5), every row goes
-//      over through the same write with every control in force — so on a large
-//      open deal it opens `opportunity_approval`, submitted by the dev admin —
-//      and a row a pending approval locks is held where it is (see
-//      `handBookToRoster`);
+//      over through the same write with every control in force, and a row a
+//      pending approval holds is left where it is (see `handBookToRoster`).
+//      Then the dev admin presses Submit for Approval on each large open deal
+//      (hotcrm#3206: a save no longer sends one), so `opportunity_approval`
+//      opens, submitted by the dev admin (see `submitLargeDeals`);
 //   3b. STAFF THE DEMO PROJECTS (#3023, ruling 7903867312 on #3028): the
 //      members `DemoProjectStaffing` names, as `crm_project_member` rows; the
 //      hours its rows book, as `crm_time_entry` lines written signed in as that
@@ -103,6 +104,7 @@ import {
 } from '../src/sales/sharing/demo-staffing.js';
 import { TERRITORY, type Territory } from '../src/sales/objects/_territory.js';
 import { OpportunityApprovalFlow } from '../src/sales/flows/opportunity-approval.flow.js';
+import { LARGE_DEAL_AMOUNT } from '../src/sales/objects/_thresholds.js';
 import * as salesSeeds from '../src/sales/data/index.js';
 import * as serviceSeeds from '../src/service/data/index.js';
 import { projects, projectsZhCN, rateCards, rateCardsZhCN } from '../src/psa/data/index.js';
@@ -112,15 +114,13 @@ import { fileDemoExpenses, verifyDemoExpenses, type DemoStoryDeps } from './lib/
 type Json = Record<string, any>;
 
 /**
- * The routed object whose SAVE can open an approval (#2129), read off
+ * The routed object whose approval this run opens (#2129), read off
  * `opportunity_approval`'s own start node rather than spelled again here.
  *
- * That flow fires on ANY update of an open deal at or above the large-deal
- * line that is not yet in approval, and the request it opens names the WRITER
- * as its submitter. So for this one object, the first write after the seed
- * decides who asked for the approval, and that write is step 3's hand-over:
- * the requests it opens name the dev admin (see `handBookToRoster`). The
- * closing banner reads them back.
+ * Since hotcrm#3206 that flow fires when Submit for Approval is pressed on an
+ * open deal at or above the large-deal line, and the request it opens names
+ * the presser as its submitter. Step 3 presses it as the dev admin, after the
+ * hand-over (see `submitLargeDeals`). The closing banner reads them back.
  */
 const APPROVAL_GATED_OBJECT = String(
   (OpportunityApprovalFlow.nodes.find((n) => n.type === 'start')?.config as { objectName?: unknown } | undefined)
@@ -597,17 +597,18 @@ function dealUnmatched(
  * resulting tasks to the service manager, and re-routing those by territory
  * would overwrite the app demonstrating itself.
  *
- * ### Every row goes over with its controls on, so the dev admin submits the large deals
+ * ### Every row goes over with its controls on, then the dev admin submits the large deals
  *
  * The seed prices exactly two open deals over the large-deal line on purpose
  * (`Acme Platform Upgrade`, `Wayne Enterprise License`, see
  * `src/sales/data/sales.seed.ts`). A seeded row opens no approval: the seed
  * loader writes with `skipTriggers`, so a fresh box has 0
- * `sys_approval_request` rows when this runs. `opportunity_approval` then
- * fires on the FIRST later update of such a deal, whatever it changes, and
- * the request it opens names the writer as submitter. This step's PATCH is
- * that write, so each of the two requests names the dev admin as submitter,
- * waits on the sales manager at `manager_review`, and locks the deal.
+ * `sys_approval_request` rows when this runs. Before hotcrm#3206
+ * `opportunity_approval` fired on the first later update of such a deal, and
+ * this step's PATCH was that write. Since hotcrm#3206 no save sends a deal for
+ * approval: `submitLargeDeals` presses Submit for Approval on each, so each of
+ * the two requests names the dev admin as submitter and waits on the sales
+ * manager at `manager_review`. The deal is not locked while it waits.
  *
  * Until 18.0.0-next.3 these deals went over through the import door with
  * `runAutomations: false`, and each new owner then saved their deal, so the
@@ -622,11 +623,13 @@ function dealUnmatched(
  * rule shares it with a rep), and reps hold no `allowTransfer`.
  *
  * A row under a PENDING APPROVAL is left where it is, and reported as held
- * rather than routed (#2029). On a rerun before the request is decided, the
- * approval node's `lockRecord: true` makes the platform refuse every edit to
- * the record, the dev admin's ownership write included (409, "locked while an
- * approval is in progress"). Decide the approval and run the script again to
- * hand the row over.
+ * rather than routed (#2029). On a rerun before the request is decided, an
+ * approval node with `lockRecord: true` makes the platform refuse every edit
+ * to the record, the dev admin's ownership write included (409, "locked while
+ * an approval is in progress"); the Large Deal Approval no longer locks
+ * (hotcrm#3206), and its rows are held all the same, so the request's deal
+ * keeps the owner it was submitted under. Decide the approval and run the
+ * script again to hand the row over.
  *
  * That also makes the run idempotent and order-independent: correct whether
  * that claim has already run or has not run yet, and a
@@ -721,9 +724,30 @@ async function handBookToRoster(
 }
 
 /**
+ * Press Submit for Approval, as the dev admin, on each open deal at or above
+ * the large-deal line that is neither pending nor approved (hotcrm#3206).
+ * Through the action door, as the record page's button does, so the request
+ * names the dev admin as submitter. A deal the button refuses is reported, not
+ * retried; a rerun finds the requests already pending and presses nothing.
+ */
+async function submitLargeDeals(api: Api): Promise<{ submitted: string[]; refused: string[] }> {
+  const deals = await api.query(APPROVAL_GATED_OBJECT, [['amount', '>=', LARGE_DEAL_AMOUNT]], ['id', 'name', 'stage', 'approval_status']);
+  const submitted: string[] = [];
+  const refused: string[] = [];
+  for (const deal of deals) {
+    if (String(deal.stage).startsWith('closed_')) continue;
+    if (deal.approval_status === 'pending' || deal.approval_status === 'approved') continue;
+    const { status, json } = await api.post(`/api/v1/actions/${APPROVAL_GATED_OBJECT}/submit_opportunity_approval`, { recordId: String(deal.id) });
+    if (status >= 200 && status < 300) submitted.push(String(deal.name));
+    else refused.push(`${String(deal.name)}: ${status} ${json?.error?.message ?? json?.message ?? ''}`.trim());
+  }
+  return { submitted, refused };
+}
+
+/**
  * The PENDING approval requests on {@link APPROVAL_GATED_OBJECT}, re-read from
- * the server for the closing banner: this run's (step 3's hand-over opened
- * them) and an earlier run's alike. Nothing here approves or rejects one.
+ * the server for the closing banner: this run's (step 3 submitted them) and
+ * an earlier run's alike. Nothing here approves or rejects one.
  */
 async function readPendingApprovals(api: Api): Promise<Json[]> {
   return api.query(
@@ -1167,10 +1191,13 @@ async function main(): Promise<number> {
   const heldTotal = ownership.reduce((n, o) => n + o.held.size, 0);
   if (heldTotal > 0) {
     console.log(
-      `   ↳ ${heldTotal} row(s) stay with their current owner: a pending approval locks each one ` +
-      `against every edit, ownership included. Decide the approval, then run demo:staff again.`,
+      `   ↳ ${heldTotal} row(s) stay with their current owner: each is under a pending approval. ` +
+      `Decide the approval, then run demo:staff again.`,
     );
   }
+  const largeDeals = await submitLargeDeals(api);
+  console.log(`   submitted ${largeDeals.submitted.length} large deal(s) for approval (hotcrm#3206)`);
+  for (const note of largeDeals.refused) console.log(`   ↳ Submit for Approval refused: ${note}`);
 
   console.log('\n── Staffing the demo projects (#3023) ──');
   const projectOutcomes = await staffProjects(api, base, userIdByKey);
@@ -1227,7 +1254,7 @@ async function main(): Promise<number> {
     );
   }
 
-  // What the hand-over opened (#2129): re-read, never inferred from the writes.
+  // What step 3 submitted (#2129, hotcrm#3206): re-read, never inferred from the writes.
   console.log(`\n── Pending ${APPROVAL_GATED_OBJECT} approval requests ──`);
   const waiting = await readPendingApprovals(api);
   const emailOf = (userId: string) =>

@@ -159,10 +159,15 @@ const draftQuote = async (): Promise<Rec> => {
   const [contact] = await verify.seed('crm_contact', [{
     first_name: 'Lia', last_name: `Life ${k}`, email: `lia${k}@quote-lifecycle.test`, crm_account: account!.id, owner_id: rep.id,
   }]);
-  return verify.hooks.run('crm_quote', 'insert', {
+  const quote = await verify.hooks.run('crm_quote', 'insert', {
     name: `Life Quote ${k}`, crm_account: account!.id, crm_contact: contact!.id, status: 'draft',
     quote_date: '2026-01-01', expiration_date: '2030-12-31', discount: 0, tax: 0, shipping_handling: 0,
-  }, { as: rep.token });
+  }, { as: rep.token }) as Rec;
+  // One line at its list price: a quote that needs no approval (hotcrm#3207,
+  // #3208), so the walk below is the actions' and no approval's.
+  const [product] = await verify.seed('crm_product', [{ name: `Life Product ${k}`, product_code: `LIFE-${k}`, is_active: true, list_price: 1_000 }]);
+  await verify.seed('crm_quote_line_item', [{ crm_quote: quote.id, crm_product: product!.id, quantity: 1, unit_price: 1_000 }]);
+  return quote;
 };
 
 describe('the write is the caller’s', () => {

@@ -2,7 +2,7 @@
 
 import { P, expression, cel } from '@objectstack/spec';
 import type * as Automation from '@objectstack/spec/automation';
-import { QUOTE_DISCOUNT_CEILING } from '../../sales/objects/_thresholds';
+import { LARGE_DEAL_AMOUNT, QUOTE_DISCOUNT_CEILING } from '../../sales/objects/_thresholds';
 import { guarded } from '../../sales/flows/_guarded-iteration';
 type Flow = Automation.Flow;
 
@@ -20,10 +20,17 @@ const fromLine = (field: string) => expression(`has(oppLine.${field}) ? oppLine.
  * string and cannot splice one: edge `e4b` is its exact negation,
  * spliced as `!(…)`, so the two branches partition by construction rather
  * than by a hand-kept De Morgan copy (the rationale is on the edges).
+ *
+ * A deal at or over the large-deal line advances only once its Large Deal
+ * Approval is `approved` (hotcrm#3206): before that its quote is a draft, and
+ * the deal's stage does not change. `opportunity_approved_advance` moves it to
+ * Proposal when the approval lands.
  */
 const ADVANCE = `has(vars.oppRecord) && has(vars.oppRecord.stage)
   && (vars.oppRecord.stage == "prospecting" || vars.oppRecord.stage == "qualification" || vars.oppRecord.stage == "needs_analysis")
-  && (!has(vars.oppRecord.approval_status) || vars.oppRecord.approval_status != "pending")`;
+  && (!has(vars.oppRecord.approval_status) || vars.oppRecord.approval_status != "pending")
+  && ((has(vars.oppRecord.approval_status) && vars.oppRecord.approval_status == "approved")
+    || !has(vars.oppRecord.amount) || vars.oppRecord.amount == null || vars.oppRecord.amount < ${LARGE_DEAL_AMOUNT})`;
 
 /**
  * Quote Generation — screen flow to create a quote from an opportunity.

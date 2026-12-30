@@ -7,7 +7,7 @@ import { DRAFT_CONTRACT_DEFAULTS } from '../src/sales/flows/_contract-draft';
 import { Contract } from '../src/sales/objects/contract.object';
 import { Quote } from '../src/revenue/objects/quote.object';
 import {
-  approveAccount, hotcrmStack, signUpPerson, switchFlow, recordEngineWrites, today, committedFile, type Person,
+  approveAccount, hotcrmStack, signUpPerson, switchFlow, recordEngineWrites, today, committedFile, type Person, grantQuoteApproval,
 } from './helpers/verify-stack';
 
 /**
@@ -121,6 +121,7 @@ const draftFor = async (quote: Rec = {}, stored: Rec = {}): Promise<Rec> => {
     signed_copy: await committedFile(verify, rep.id), // what Accepted requires (#2317)
     ...stored,
   });
+  await grantQuoteApproval(verify, id); // its quote has no lines (hotcrm#3208 rule 4)
   for (const status of ['in_review', 'presented']) {
     await verify.hooks.run('crm_quote', 'update', { id, status }, { as: rep.token });
   }

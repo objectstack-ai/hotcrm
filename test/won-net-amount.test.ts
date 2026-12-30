@@ -6,7 +6,7 @@ import {
   committedFile, conditionHolds, flowRuns, hotcrmStack, landedFlowRuns, recordEngineWrites, runScheduledFlow, signUpPerson, switchFlow, systemUpdate, type Person,
 } from './helpers/verify-stack';
 import { WON_NET_SWEEP_LIMIT } from '../src/revenue/flows/won-net-amount-backfill.flow';
-import quoteHooks from '../src/revenue/objects/quote.hook';
+import quoteApprovalHooks from '../src/revenue/objects/quote.approval.hook';
 
 /**
  * A deal won by accepting a quote is won at the quote's net amount (hotcrm#2945;
@@ -124,12 +124,13 @@ describe('accepting a quote wins the deal at its net amount (hotcrm#2945)', () =
   });
 });
 
-describe('a quote priced over the large-deal line needs the deal approved first (ruling D on hotcrm#2958)', () => {
+describe('a quote priced over what its deal was approved for is approved on the quote (hotcrm#3207, adjusting ruling D on hotcrm#2958)', () => {
   /**
    * The deal reads 25,000 (typed, no lines) and needed no approval; its quote
    * is priced at 120,000. Accepting would win it at 120,000, a large deal no one
-   * approved, so the acceptance is judged on the larger of the two figures,
-   * both before the quote's discount (ruling 「2958 选 D」, 2026-12-06).
+   * approved. Ruling D (「2958 选 D」, 2026-12-06) refused that until the deal
+   * was raised and approved; hotcrm#3207 approves the excess on the QUOTE
+   * (`quote_approval_status`), and the deal is not approved again.
    */
   const underLineDeal = async (dealFields: Rec = { amount: 25_000 }, quotePrice = 120_000, discount = 0) => {
     const [account] = await verify.seed('crm_account', [{ name: `Under Line Co ${++k}`, owner_id: rep.id }]);
@@ -155,44 +156,46 @@ describe('a quote priced over the large-deal line needs the deal approved first 
     const err = await verify.hooks.run('crm_quote', 'update', { id: quote.id, status: 'accepted' }, { as: rep.token })
       .then(() => null, (e: unknown) => e as Rec);
     expect(err).toMatchObject({ code: 'RECORD_LOCKED', status: 409 });
-    // The quote-over-the-line sentence, not the held-by-an-approval one.
-    expect(String(err?.message)).toContain('its subtotal of 120,000 is a large deal');
+    // The quote's own approval refuses it, not a hold on the deal.
+    expect(String(err?.userMessage)).toContain('must be approved before it can be presented');
     expect((await stored('crm_quote', quote.id)).status).toBe('presented');
     await settle();
     const d = await stored('crm_opportunity', deal.id);
     expect([d.stage, Number(d.amount)]).toEqual(['negotiation', 25_000]);
   });
 
-  it('a deal approved at 150,000 does not accept a quote of 600,000 until it is raised and approved again (#2944\'s Approved Amount)', async () => {
+  it('a deal approved at 150,000 accepts a quote of 600,000 once the quote is approved, without approving the deal again', async () => {
     const { deal, quote } = await underLineDeal({ amount: 150_000, approval_status: 'approved', approved_amount: 150_000 }, 600_000, 10);
     const err = await verify.hooks.run('crm_quote', 'update', { id: quote.id, status: 'accepted' }, { as: rep.token })
       .then(() => null, (e: unknown) => e as Rec);
     expect(err).toMatchObject({ code: 'RECORD_LOCKED', status: 409 });
-    expect(String(err?.message)).toContain('its subtotal of 600,000 is a large deal');
+    expect(String(err?.userMessage)).toContain('must be approved before it can be presented');
     expect((await stored('crm_quote', quote.id)).status).toBe('presented');
-    // Raised to the quote's figure and approved again, at that amount.
-    await systemUpdate(verify, 'crm_opportunity', { id: deal.id, amount: 600_000, approval_status: 'approved', approved_amount: 600_000 });
+    // The quote's approval granted (the approval node's mirror write): it
+    // stamps the 600,000 it approved, and the deal stays approved at 150,000.
+    await systemUpdate(verify, 'crm_quote', { id: quote.id, discount_approval_status: 'approved' });
+    expect(Number((await stored('crm_quote', quote.id)).approved_subtotal)).toBe(600_000);
     const won = await accept(quote.id, deal.id);
     expect(Number(won.amount)).toBe(540_000); // 600,000 less 10%
+    expect(Number(won.approved_amount)).toBe(150_000);
   });
 
-  it('a deal whose Amount reads back absent is judged at 0, as a null one, never let through (hotcrm#2960)', async () => {
-    // Approved under the line, with no Approved Amount: the approval covers
-    // the deal's Amount as it stands. Read back absent (a field the caller
-    // cannot read), that Amount was NaN, and 120,000 > NaN is false. The
-    // handler is driven directly, its read answering without `amount`.
-    const gate = quoteHooks.find((h) => h.name === 'quote_workflow')!;
+  it('a deal whose Amount reads back absent is judged at an approved amount of 0, never let through (hotcrm#2960)', async () => {
+    // Approved with no Approved Amount: the approval covers the deal's Amount
+    // as it stands. Read back absent (a field the caller cannot read), that
+    // Amount must count as 0, not NaN (120,000 > NaN is false). The handler is
+    // driven directly, its read answering without `amount`.
+    const gate = quoteApprovalHooks.find((h) => h.name === 'quote_approval_status')!;
     const accept = (deal: Rec) => (gate.handler as (ctx: never) => Promise<unknown>)({
       event: 'beforeUpdate',
       object: 'crm_quote',
       user: { id: 'rep' },
       input: { id: 'q1', status: 'accepted' },
-      previous: { id: 'q1', name: 'Absent Amount Quote', status: 'presented', crm_opportunity: 'd1', subtotal: 120_000, discount: 0, tax: 0, shipping_handling: 0 },
-      api: { object: () => ({ findOne: async () => deal, find: async () => [] }) },
+      previous: { id: 'q1', name: 'Absent Amount Quote', status: 'presented', crm_opportunity: 'd1', subtotal: 120_000, discount: 0, discount_approval_status: 'not_required' },
+      api: { object: () => ({ findOne: async () => deal, find: async () => [{ list_price: 120_000, unit_price: 120_000, discount: 0 }] }) },
     } as never).then(() => null, (e: unknown) => e as Rec);
     const absent = await accept({ id: 'd1', stage: 'negotiation', approval_status: 'approved' });
     expect(absent).toMatchObject({ code: 'RECORD_LOCKED', status: 409 });
-    expect(String(absent?.message)).toContain('its subtotal of 120,000 is a large deal');
     // Control: the same approval with its Amount present at the quote's
     // 120,000 covers the quote, so the gate admits it. The pair separates the
     // guard from no guard: without it the absent Amount is admitted as well.

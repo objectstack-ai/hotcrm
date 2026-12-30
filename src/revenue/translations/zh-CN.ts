@@ -48,16 +48,31 @@ export const zhCN: TranslationData = {
         },
       },
     },
+    // Quote approval (hotcrm#3207, #3208): the card's four sentences.
+    quote_approval_status: {
+      refusals: {
+        RECORD_LOCKED: {
+          message: '该报价单需审批通过后才能提交给客户。',
+          reasons: {
+            over_approved: { message: '报价单的金额或折扣已超过批准范围，请重新提交审核。' },
+          },
+        },
+      },
+      texts: {
+        submitted: { message: '报价单已提交审批，审批期间不能修改。' },
+        no_approval: { message: '报价单无需审批，发给客户后请标记为已提交。' },
+      },
+    },
     quote_workflow: {
       refusals: {
         RECORD_LOCKED: {
           message: '报价单{{quote}}不能接受：它的商机正被审批锁定，接受它会把该商机设为成交。请在审批通过后再接受。',
           reasons: {
-            quote_over_line: {
-              message: '报价单{{quote}}暂不能接受：它的小计 {{amount}} 已达到大额商机标准，而它的商机尚未作为大额商机获批。请先把商机金额调到报价单的金额并保存，以提交审批，获批后再接受报价单。',
-            },
             held_unsent: {
-              message: '报价单{{quote}}不能接受：它的商机需要先通过大额商机审批，接受它会把该商机设为成交。请先保存商机以提交审批，获批后再接受报价单。',
+              message: '报价单{{quote}}不能接受：它的商机需要先通过大额商机审批，接受它会把该商机设为成交。请先提交商机审批，获批后再接受报价单。',
+            },
+            deal_unapproved: {
+              message: '报价单所属的商机需审批通过后才能提交审核。',
             },
             line_accepted: {
               message: '报价单{{quote}}已接受，因此不能再新增、修改或删除它的明细。',
@@ -203,7 +218,7 @@ export const zhCN: TranslationData = {
     // `objectExtensions` (hotcrm#2952).
     crm_opportunity: {
       fields: {
-        pre_discount_amount: { label: '折前金额', help: '本商机各产品行总计之和，未扣报价单的整单折扣。报价单的明细和「小计」只留在报价单上，不会回写本商机。接受报价单时，「金额」改为该报价单的「小计」减去「折扣金额」。要接受「小计」达到 100,000 的报价单，须先把本商机的「金额」提高到该小计（如低于该小计）并保存：这次保存会把本商机提交「大额商机审批」。' },
+        pre_discount_amount: { label: '折前金额', help: '本商机各产品行总计之和，未扣报价单的整单折扣。报价单的明细和「小计」只留在报价单上，不会回写本商机。接受报价单时，「金额」改为该报价单的「小计」减去「折扣金额」。报价单超出本商机批准金额的部分，在报价单上审批。' },
       },
     },
     crm_quote: {
@@ -214,11 +229,8 @@ export const zhCN: TranslationData = {
         expiration_after_quote: {
           message: '失效日期必须晚于报价日期',
         },
-        discount_approval_before_presented: {
-          message: `折扣超过 ${QUOTE_DISCOUNT_APPROVAL_PERCENT}% 的报价单须经销售经理审批后才能标记为已提交。请点「提交审核」送审；已在审核中的报价单请先「修订」退回草稿，再重新提交审核。`,
-        },
         quote_status_progression: {
-          message: '这次状态变更不在报价单的常规路径上：草稿 → 审核中 → 已提交 → 已接受。审核中也可以退回草稿或变为已拒绝，已提交可以变为已拒绝，已拒绝的报价单回到草稿。草稿、审核中或已提交可以变为已过期。已接受和已过期是最终状态。',
+          message: '这次状态变更不在报价单的常规路径上：草稿 → 审核中 → 已提交 → 已接受。审核中也可以退回草稿或变为已拒绝，已提交可以退回草稿或变为已拒绝，已拒绝的报价单回到草稿。草稿、审核中或已提交可以变为已过期。已接受和已过期是最终状态。',
         },
       },
       label: '报价单',
@@ -261,7 +273,17 @@ export const zhCN: TranslationData = {
           label: '折扣审批',
           options: { not_required: '无需审批', pending: '待审批', approved: '已批准', rejected: '已驳回' },
         },
-        approved_discount: { label: '已批准折扣 (%)', help: '销售经理在本报价单上批准的最深折扣。折扣再加深需要重新审批。' },
+        approved_discount: { label: '已批准折扣 (%)', help: '上一次审批批准的、相对标准价的最深折扣。折扣再加深需要重新审批。' },
+        approval_reason: {
+          label: '审批原因',
+          help: '这张报价单需要审批的原因。提交审核时写入；无需审批时为空。',
+          options: { discount_over: '折扣超过 30%', discount_unknown: '没有标准价，无法判断折扣', over_approved_amount: '小计超过商机的批准金额' },
+        },
+        approval_amount: { label: '审批金额', help: '报价单提交审批时的小计。无需审批时为空。' },
+        approval_discount: { label: '实际折扣 (%)', help: '提交审核时，各明细行相对标准价的最深折扣（计入行折扣和整单折扣）。有明细行没有标准价或没有明细行时为空。' },
+        opportunity_approved_amount: { label: '商机批准金额', help: '提交审核时商机的批准金额；商机未获批时为 0。' },
+        approved_subtotal: { label: '已批准小计', help: '上一次审批批准的小计。小计更高需要重新审批。' },
+        submitted_by: { label: '提交人', help: '提交这张报价单审批的人。' },
         tax: { label: '税额' },
         shipping_handling: { label: '运费及手续费' },
         payment_terms: { label: '付款条款' },
@@ -286,11 +308,11 @@ export const zhCN: TranslationData = {
         quote: { label: '报价单' },
       },
       _actions: {
-        submit_quote_for_review: { label: '提交审核', successMessage: `报价单 {{ record.name }} 已提交审核。只有折扣高于 ${QUOTE_DISCOUNT_APPROVAL_PERCENT}% 时才会交给销售经理审批；不高于这一线时没有其他人审核，发给客户时请点击“标记为已提交”。` },
+        submit_quote_for_review: { label: '提交审核', successMessage: `报价单 {{ record.name }} 已提交审核。相对标准价的折扣高于 ${QUOTE_DISCOUNT_APPROVAL_PERCENT}%、无法判断折扣，或小计超过商机的批准金额时，交给销售经理审批；否则没有其他人审核，发给客户时请点击“标记为已提交”。` },
         mark_quote_presented: { label: '标记为已提交', successMessage: '报价单 {{ record.name }} 已标记为已提交。' },
         accept_quote: {
           label: '接受',
-          confirmText: '接受此报价？接受后无法撤回：商机关闭为赢单，并生成销售订单。请先把客户签回的报价上传到「签署副本」。大额交易须经「大额商机审批」按不低于本报价单小计的金额批准商机（「审批状态」为「已批准」）。商机上还有其他审批中或已驳回的审批时，也不能接受。',
+          confirmText: '接受此报价？接受后无法撤回：商机关闭为赢单，并生成销售订单。请先把客户签回的报价上传到「签署副本」。需要审批的报价单须先审批通过（「折扣审批」为「已批准」）。大额交易的商机须已通过「大额商机审批」（「审批状态」为「已批准」）。商机上还有其他审批中或已驳回的审批时，也不能接受。',
           successMessage: '报价单 {{ record.name }} 已接受，已生成销售订单，可在本报价单的「订单」中查看。',
         },
         reject_quote: { label: '拒绝', successMessage: '报价单 {{ record.name }} 已拒绝。修订后可重新报价。' },
@@ -496,9 +518,11 @@ export const zhCN: TranslationData = {
   flows: {
     // The discount approval a quote over the line is sent to (#2751).
     quote_discount_approval: {
-      label: '报价单折扣审批',
+      label: '报价单审批',
       approvals: {
         manager_review: { label: '销售经理审核' },
+        direct_manager_review: { label: '直属上级审核' },
+        director_review: { label: '销售总监审核' },
       },
     },
     // An accepted quote's two automations (hotcrm#2558). The drafted

@@ -210,6 +210,7 @@ const ROW_LABEL: Record<string, Record<'zh-Hans' | 'zh-Hant', string>> = {
   account_approval_reminder: { 'zh-Hans': '客户审批提醒', 'zh-Hant': '客戶審批提醒' },
   lead_conversion_approval: { 'zh-Hans': '线索转化审批', 'zh-Hant': '線索轉化審批' },
   quote_generation: { 'zh-Hans': '由商机生成报价', 'zh-Hant': '由商機產生報價' },
+  opportunity_approved_advance: { 'zh-Hans': '已获批且有报价单的商机进入提案', 'zh-Hant': '已獲批且有報價單的商機進入提案' },
   // The zh-CN pack's flow label (#2318); 新增 in zh-Hant, the Traditional
   // pages' word for adding a record.
   price_book_add_products: { 'zh-Hans': '向价格表添加产品', 'zh-Hant': '向價格表新增產品' },
@@ -275,7 +276,7 @@ const ROW_LABEL: Record<string, Record<'zh-Hans' | 'zh-Hant', string>> = {
     'zh-Hans': '开票交接：合同已生效',
     'zh-Hant': '開票交接：合同已生效',
   },
-  quote_discount_approval: { 'zh-Hans': '报价单折扣审批', 'zh-Hant': '報價單折扣審批' },
+  quote_discount_approval: { 'zh-Hans': '报价单审批', 'zh-Hant': '報價單審批' },
   // #2435: 负责人, the zh-CN pack's word for a forecast's `owner_id`.
   forecast_owner_rename: { 'zh-Hans': '预测负责人改名', 'zh-Hant': '預測負責人改名' },
   // Project Delivery (#2316 phase 1b): 立项, the zh-CN pack's word for initiation.

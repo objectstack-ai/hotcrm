@@ -294,6 +294,9 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       },
       approved_date: { label: '承認日' },
       approved_amount: { label: '承認金額' },
+      approval_requested: { label: '承認申請済み' },
+      submitted_by: { label: '申請者' },
+      approval_amount: { label: '承認申請金額', help: 'この商談を承認に申請したときの金額です。承認されるのはこの金額で、承認待ちの間に金額を変えても変わりません。' },
       // #593 — 商談クローズ時に必須。失注理由は営業ダッシュボードの
       // 内訳ウィジェットにも出るため、保存値がそのまま画面に出てはいけない。
       win_reason: {
@@ -409,6 +412,12 @@ export const pipeline: Record<string, ObjectTranslationData> = {
             options: { ...openStageOptions },
           },
         },
+      },
+      submit_opportunity_approval: {
+        label: '承認申請',
+        description: '金額が 100,000 以上の商談は承認が必要です。見積を提出する前に承認を申請してください。',
+        confirmText: '現在の金額で承認を申請しますか？承認待ちの間も商談は編集できます。承認は申請時の金額で行われます。',
+        successMessage: '商談 {{ record.name }} を承認に申請しました。',
       },
       generate_quote: {
         label: '見積を作成',

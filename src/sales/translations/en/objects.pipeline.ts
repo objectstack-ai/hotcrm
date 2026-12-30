@@ -227,6 +227,9 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       },
       approved_date: { label: 'Approved Date' },
       approved_amount: { label: 'Approved Amount' },
+      approval_requested: { label: 'Approval Requested' },
+      submitted_by: { label: 'Submitted By' },
+      approval_amount: { label: 'Approval Amount', help: 'The Amount this deal was submitted for approval at. An approval approves this figure, even if the Amount changes while it is pending.' },
       win_reason: {
         label: 'Win Reason',
         help: 'Why this deal was won. Required to close an opportunity as Won.',
@@ -340,6 +343,12 @@ export const pipeline: Record<string, ObjectTranslationData> = {
         params: {
           stage: { label: 'New Stage' },
         },
+      },
+      submit_opportunity_approval: {
+        label: 'Submit for Approval',
+        description: 'An opportunity of 100,000 or more needs approval. Submit it for approval before you submit its quote.',
+        confirmText: 'Submit for approval at the current amount? You can keep editing the opportunity while it is pending; the approval decides the amount at submission.',
+        successMessage: 'Opportunity {{ record.name }} submitted for approval.',
       },
       generate_quote: {
         label: 'Generate Quote',

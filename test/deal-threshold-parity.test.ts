@@ -377,6 +377,9 @@ describe('nothing else in the app re-states a large-deal amount', () => {
     // `quote_workflow`: refuses the acceptance that close-won would follow,
     // in the same states.
     'src/revenue/objects/quote.hook.ts': 'the acceptance mirror of that refusal',
+    // `quote_approval_status` (hotcrm#3207): a quote subtotal at or over the
+    // line, above the opportunity's approved amount, is approved on the quote.
+    'src/revenue/objects/quote.approval.hook.ts': 'the quote approval of the excess',
   };
 
   const walk = (dir: string): string[] =>

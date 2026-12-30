@@ -4,7 +4,7 @@ import { describe, it, expect, beforeAll, vi } from 'vitest';
 import { bootStack, type VerifyStack } from '@objectstack/verify';
 import {
   hotcrmStack, buildArtifactAgain, armedLeadGate, bootOptions, signUpPerson, flowRuns, notificationsTo,
-  settleNotificationDeliveries, type Person,
+  settleNotificationDeliveries, submitDealForApproval, type Person,
 } from './helpers/verify-stack';
 
 type Rec = Record<string, any>;
@@ -97,7 +97,7 @@ describe('opportunity_approval: a recall ends the run without the rejected notic
     accountId = String(account!.id);
   }, 180_000);
 
-  /** A rep's deal raised across the line by the rep: the request is theirs, pending. */
+  /** A rep's deal raised across the line and submitted by the rep (hotcrm#3206): the request is theirs, pending. */
   const dealInApproval = async (amount: number): Promise<string> => {
     const [deal] = await verify.seed('crm_opportunity', [{
       name: `Recall Deal ${++k}`, stage: 'proposal', amount: 42_000, close_date: '2030-06-30',
@@ -105,6 +105,7 @@ describe('opportunity_approval: a recall ends the run without the rejected notic
     }]);
     const id = String(deal!.id);
     await verify.hooks.run('crm_opportunity', 'update', { id, amount }, { as: who.rep.token });
+    await submitDealForApproval(verify, id, who.rep.token);
     return id;
   };
 
