@@ -58,7 +58,7 @@ The nine names below are `crm_opportunity`'s **field groups** (`fieldGroups` in 
 | --- | --- |
 | **Basic Information** | Opportunity Owner, Opportunity Name, Account, Primary Contact |
 | **Financials** | Amount, Pre-Discount Amount, Expected Revenue |
-| **Sales Process** | Stage, Probability (%), Close Date, Stage Entry Date, Customer Initiation Date, Expected Tender Date, Expected Signing Date, Expected Tender Amount, Expected Signing Amount, Approval Status, Approved Date, Requested Status, Status Change Approval, Win Reason, Loss Reason |
+| **Sales Process** | Stage, Probability (%), Close Date, Stage Entry Date, Customer Initiation Date, Expected Tender Date, Expected Signing Date, Expected Tender Amount, Expected Signing Amount, Approval Status, Approved Date, Submitted By, Approval Amount, Approved Amount, Requested Status, Status Change Approval, Win Reason, Loss Reason |
 | **Qualification** | Will Bid, Controllability, Priority, Deal Level, Involves Subcontracting, Subcontracting Note, Request Qualification Approval, Qualification Approval |
 | **Deal Narrative** | Customer Background, Project Background, Risk Analysis, Payment Terms |
 | **Classification** | Opportunity Type, Business Line, Lead Source, Loss/Win Details |
@@ -97,7 +97,7 @@ You don't have to remember any of this — the system does it for you:
 - **Expected revenue** = amount × probability ÷ 100, recalculated whenever amount or probability changes.
 - **Stage entry date** is stamped the moment a deal is created and re-stamped every time you move it to a new stage. **Days in current stage** counts from it, so it is always up to date — that is what surfaces stagnant deals.
 - When you mark a deal **Closed Won and the amount is $100K or more**, the deal owner gets an email — the owner alone, not their manager. The amount is the one the deal is won at: a deal won by accepting a quote is won at the quote's net amount (see *Line items* below), so a deal a discount brings under $100K sends no email.
-- When an open deal's amount is **$100K or more**, it enters the [Large Deal Approval](/docs/sales/approvals) flow automatically — see *Approval for large deals* below.
+- When an open deal's amount is **$100K or more**, it needs [Large Deal Approval](/docs/sales/approvals), which you send with **Submit for Approval** — see *Approval for large deals* below.
 
 ## Line items — what's actually being sold
 
@@ -113,27 +113,29 @@ The sum of all line items rolls up into the opportunity **Amount**, and into **P
 
 **Once a deal is won through a quote, Amount is what it was won at.** Accepting a quote sets **Amount** to the quote's subtotal less its discount, tax and shipping left out, and closes the deal. **Pre-Discount Amount** still shows the sum of the lines, so the discount given stays visible, and every won figure (dashboards, forecasts, campaign revenue) reads Amount. The large-deal approval is decided before the deal is won, on the amount before any quote discount. A deal closed by hand keeps the amount it had.
 
-**Until then, a quote's lines stay on the quote.** A quote's line items and subtotal are not copied back to the deal, so an open deal's Amount is the figure you typed or the sum of its own lines, whatever its quotes say. To accept a quote whose subtotal is $100K or more, first raise the deal's **Amount** to that subtotal, if it is lower, and save the deal: that save sends it for Large Deal Approval (see *Approval for large deals* below).
+**Until then, a quote's lines stay on the quote.** A quote's line items and subtotal are not copied back to the deal, so an open deal's Amount is the figure you typed or the sum of its own lines, whatever its quotes say. A quote whose subtotal is $100K or more and above the deal's approved amount is approved on the quote (see [Quote approval](/docs/sales/quotes#quote-approval)), without raising the deal's **Amount**; once it is approved, accepting it wins the deal at the quote's net amount.
 
 A closed deal's line items are locked with it: once the deal is *Closed Won* or *Closed Lost*, a line can no longer be added, changed or removed, and the line table on the deal's page stops offering **New**, and a line's menu no longer has **Edit** or **Delete**. Deleting the whole deal is not affected, and its lines go with it.
 
-The same holds while an approval locks the deal (see *Approval for large deals* below): its lines wait for the approver's decision. A line is saved together with the amount it makes, so a line that takes the deal to $100K or more sends it for approval in the same save, and the next line you add is refused until the approver decides. The amount the approver sees is always the sum of the deal's lines, however quickly lines arrive, from the deal's line table, an import or the API.
+A pending Large Deal Approval does not lock the lines (see *Approval for large deals* below): you keep adding and changing them while it waits, and the approver decides the amount you submitted. A request opened before the approval became manual still locks its deal, and its lines, until it is decided.
 
 The deal's lines are a table in the body of its page, under the first section: product, quantity, sales price and total, a page at a time, with **New** above it while the deal is open. **New** opens the line form already linked to the deal. Its **Product** picker offers **active** products only, so a retired product cannot be sold onto a new deal, and the line arrives complete and priced — quantity 1, the product's list price as the unit price, no discount — for you to adjust from there. The picker reads the way the catalog names a product, by its name, *Widget*, with the product code under it. There is no line-item entry in the sidebar, and an import or the API still writes these rows. If itemising is not how your team works, type the **Amount** by hand: that is a supported route, not a workaround.
 
 ## Approval for large deals
 
-Saving an open deal whose **amount is $100K or more** routes it into the **Large Deal Approval** flow automatically — there is no submit button, and a deal at exactly $100,000 is on the approval side of the line. The save that sends it says so: beside the save's own confirmation, you read that the deal was sent for approval and stays locked until the approval is decided.
+An open deal whose **amount is $100K or more** needs the **Large Deal Approval**, and a deal at exactly $100,000 is on the approval side of the line. Reaching the line sends nothing: the deal shows **Submit for Approval**, and you press it when the deal is ready, at any open stage. Before it is sent you confirm the amount, because what is approved is the amount at submission.
 
-1. The opportunity is **locked** while a step is pending — edits wait until the approver decides.
-2. A **Sales Manager** reviews it first. For a deal up to $500K, that review is the whole approval.
-3. A deal **above $500K** goes on to a **Sales Director** for sign-off once the manager approves.
-4. On final approval, **Approval Status** becomes *Approved*, **Approved Date** is stamped and the owner is notified. The stage does not move: the deal stays where it was, and the rep closes it as usual.
-5. If either approver rejects it, the run ends there: **Approval Status** becomes *Rejected* and the owner is notified.
+1. The opportunity is **not locked** while a step is pending: you keep adding products, changing the amount and working the deal.
+2. A **Sales Manager** reviews it first; when a Sales Manager submits their own deal, their direct manager reviews it. For a deal submitted at up to $500K, that review is the whole approval.
+3. A deal submitted **above $500K** goes on to a **Sales Director** once the first level approves, unless a Sales Director approved that level.
+4. On final approval, **Approval Status** becomes *Approved*, **Approved Date** is stamped, **Approved Amount** is the amount the deal was submitted at, and the owner is notified. A deal that already has a quote moves to *Proposal*; one without keeps its stage.
+5. If either approver rejects it, the run ends there: **Approval Status** becomes *Rejected* and the owner is notified. Revise the deal and press **Submit for Approval** again; saving never sends it.
 
-A deal already *Closed Won* or *Closed Lost* never enters approval.
+**Until it is approved**, the deal stays at *Prospecting*, *Qualification* or *Needs Analysis* (one already at *Proposal* or *Negotiation* keeps its stage), cannot be *Closed Won*, and its quotes stay drafts: **Generate Quote** does not move the stage, and a quote cannot be submitted for review. *Closed Lost* needs no approval. A deal already *Closed Won* or *Closed Lost* cannot be submitted.
 
-While a step is pending, the top of the page says the deal is in approval. The person who submitted it and the approver also have an **Approvals** tab, which names the step and who it is waiting on. See [Revenue › Approvals](/docs/sales/approvals) for the full process.
+**Above the Approved Amount**, nothing is sent again and the deal is worked as approved. Closing it won without a quote is refused until it is submitted and approved again.
+
+While a step is pending, the platform's approval strip at the top of the page says the deal is in approval. The person who submitted it and the approver also have an **Approvals** tab, which names the step and who it is waiting on. See [Revenue › Approvals](/docs/sales/approvals) for the full process.
 
 ## Sharing — who can see which deal
 
@@ -163,7 +165,7 @@ Opportunities opens on **Open Deals**, and the switcher along the top of the lis
 
 ### Moving several deals at once
 
-Tick deals in a list and choose **Update Stage** on the bar that appears. Each ticked deal is moved on its own, exactly as if you had edited it: a deal you may not edit, or one locked while an approval is in progress, stays where it was, and the result lists each one with its reason beside the ones that moved. Only the open stages are offered. A deal is closed **Won** or **Lost** on its own record, where the reason is entered (see *Closing a deal* above). The button is not shown to anyone who cannot edit opportunities at all.
+Tick deals in a list and choose **Update Stage** on the bar that appears. Each ticked deal is moved on its own, exactly as if you had edited it: a deal you may not edit, or a large deal not yet approved moved to *Proposal* or *Negotiation*, stays where it was, and the result lists each one with its reason beside the ones that moved. Only the open stages are offered. A deal is closed **Won** or **Lost** on its own record, where the reason is entered (see *Closing a deal* above). The button is not shown to anyone who cannot edit opportunities at all.
 
 ### Closing This Quarter
 
@@ -188,8 +190,8 @@ Where **Closing This Quarter** reads *our* forecast, this view reads the *custom
 On a computer:
 
 - **At the top**: the deal's name, its stage, **Generate Quote**, **Edit** and the **⋯** menu with **Clone Opportunity**, **Log a Call**, **Log a Meeting** and **Schedule a Meeting**. **Generate Quote** runs the [Quote Generation flow](/docs/sales/quotes#generating-a-quote); a closed deal does not have it.
-- **While the deal waits for approval**, the approver has **Approve** and **Reject** at the top. The person who submitted it has **Recall**, which withdraws the request and unlocks the deal, and **Send reminder**. **Reply** is in the **⋯** menu, and so is **Generate Quote**. There is no **Edit** until the request is decided. See *Approval for large deals* above.
-- **The stage** beside the title is a button. Click it, choose the new stage and confirm with **Move**. The same rules apply as in **Edit**: *Closed Won* asks for a win reason. While approval locks the deal, the stage cannot be clicked.
+- **On a deal of $100K or more not yet approved**, **Submit for Approval** is at the top. **While the deal waits for approval**, the approver has **Approve** and **Reject** at the top, and the person who submitted it has **Recall**, which withdraws the request, and **Send reminder**. **Edit** stays. See *Approval for large deals* above.
+- **The stage** beside the title is a button. Click it, choose the new stage and confirm with **Move**. The same rules apply as in **Edit**: *Closed Won* asks for a win reason. Before a large deal is approved, *Proposal*, *Negotiation* and *Closed Won* are refused.
 - **Below**: tabs. **Details** comes first, with the sections described under *What an opportunity record stores* above, then **Contracts**, **Events**, **Leads**, **Orders**, **Tasks**, **Quotes**, **Projects**, **Attachments** and **Activity**. A number beside a tab's name counts its records. **Tasks** lists the open ones only, the one due soonest first.
 
 On a phone, **Generate Quote** is at the bottom, **Edit** is in the **⋯** menu, and tabs that do not fit are under **More**.

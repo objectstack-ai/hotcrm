@@ -22,9 +22,9 @@ metadata:
   tags: ask, question, metric, dataset, mcp, list_datasets, query_dataset, 问数, 指标
 ---
 
-# Answering a business question
+# Answering a business question over an ObjectStack environment
 
-Work these steps in order. Never skip step 1: a governed
+Work these steps in order for every question. Never skip step 1: a governed
 metric (a dataset measure whose owner wrote its business definition) outranks a
 number you work out yourself.
 
@@ -57,7 +57,7 @@ number you work out yourself.
 | What the answer shows | What you do |
 |:--|:--|
 | Each word for a thing measured matches exactly one measure | Compute: step 3. Two words with one measure each ("营收和赢单率") are two metrics, not a choice: compute both, with one `query_dataset` per dataset. |
-| One word matches several measures, in one dataset or in two | Ask the user which one they mean. List each candidate's label, its dataset's label and its description as written, one bullet each. |
+| One word matches several measures, in one dataset or in two | Ask the user which one they mean. List each candidate's label, its dataset's label and its description as written, one bullet each. Do not pick one. |
 | A word with a measure among its `candidates` | Ask the same way; with one candidate, ask whether it is the one meant. |
 | Such a word in a breakdown or ranking, when `nextStep.note` lists its readings' groupings and no dataset there carries all it is split or ranked by (a date one keeps its calendar buckets) | Do not ask: step 4, naming each reading as a declared metric and the grouping its dataset lacks. |
 | A word that names the field a filtered measure aggregates (`nextStep.note` names the field) | Do not ask about that measure: answer from the field (step 4) and mention the measure as a narrower declared metric. Ask first about another measure candidate left for the word; the field then answers only if the question settles nothing. |
@@ -84,35 +84,28 @@ Use an option only once the user picks it: compute it by its exact name
 - `query_dataset({ datasetName, selection })`. `selection.measures` and
   `selection.dimensions` take the names `list_datasets` gave;
   `selection.runtimeFilter` filters; `selection.dateGranularity` buckets a date
-  that you list in `selection.dimensions` for a trend; `selection.order` and
-  `selection.limit` rank.
+  dimension for a trend; `selection.order` and `selection.limit` rank.
 - Cite the answer's `sourceLine` as given; without one, build the source from
   `provenance` (the dataset's label and each measure's label, as in
-  「指标：营收（数据集：销售分析）」).
+  「指标：营收（数据集：销售分析）」), not from memory.
 - Use the measure's `description` to say what the number includes and excludes.
 - A `warning` on the answer narrows what you were allowed to read: repeat it.
-- Here and in step 4, filter a field with `options` by the option's stored
-  `value`, never its label. `notAnOption` on an answer: do as `ifNotAnOption`
-  says before you report any figure from it.
 
 ## 4. Fallback: object queries
 
 - The question names a kind of record (trip requests, invoices) and no listed
   object or dataset is that kind: say you cannot see those records here (they
   may be hidden from you) and stop. Never answer from a different object that
-  merely links to it, nor from a `sys_` object that records another thing
-  (accounts are not `sys_user`).
+  merely links to it.
 - `list_objects`, then `describe_object({ objectName })` on the object you will
-  read. A field the question names (a medical note) that is not among its
-  fields: step 5, never a field that records another fact (a reason).
-- Tasks and notes, any owner: `sys_task`/`sys_note`, unless the app lists a
-  task or note object of its own.
+  read. Read its fields before you filter: a field with `options` is filtered
+  by the option's `value`, never its label.
 - Use `aggregate_records` for a count, sum, average or breakdown. Never page
   through `query_records` to add numbers up yourself. For a top or bottom N,
   pass `orderBy` (an aggregation alias or a group key) and `limit: N`.
-- `withheldFields` on a `query_records`, `get_record` or `aggregate_records`
-  answer names fields that exist but are hidden from you: say they are not
-  visible to you, never that they are empty, and put no other field in their place.
+- `withheldFields` on a `query_records` or `get_record` answer names fields
+  that exist but are hidden from you: say they are not visible to you, never
+  that they are empty.
 - Open the answer with one line saying it is not from a governed metric
   (非指标口径), and name the object and fields you computed it from.
 - When that object is a listed dataset's `object`, add one line naming the
@@ -121,9 +114,8 @@ Use an option only once the user picks it: compute it by its exact name
 ## 5. When the data cannot answer
 
 - No metric, object or field records what the question needs: say the data you
-  can read does not record it (it may be hidden from you), name what is
-  missing (such as a shipment's weight), and offer the computation if the user
-  supplies it.
+  can read does not record it, name what is missing (such as a shipment's
+  weight), and offer the computation if the user supplies it.
 - Never fill the gap with an assumed value, and never draw a conclusion from
   one.
 

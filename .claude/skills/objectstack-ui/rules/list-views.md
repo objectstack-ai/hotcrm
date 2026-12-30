@@ -13,7 +13,7 @@
 
 Views ship **inside a `defineView` container** — one per object, aggregating
 the default `list` and named `listViews`. The loader
-expands it into `<object>.<key>` view items.
+expands it into `<object>.<key>` view items that power the view switcher.
 
 <!-- os:check -->
 ```typescript
@@ -25,7 +25,7 @@ export const CaseViews = defineView({
   list: { label: 'All Cases', type: 'grid', data, columns: ['subject', 'status'] },
   listViews: {
     open: { label: 'Open', type: 'grid', data, columns: ['subject', 'status'],
-      filter: [{ field: 'status', operator: 'equals', value: 'open' }] },
+            filter: [{ field: 'status', operator: 'equals', value: 'open' }] },
   },
 });
 ```
@@ -40,28 +40,29 @@ data: { provider: 'object', object: 'support_case' }
 data: { provider: 'value', items: [...] }
 ```
 
-> A view never calls an API: an API read is a page element's `dataSource` binding.
+> Use `provider: 'object'` for an ObjectStack-managed object. A view never calls an API: an API read is a
+> page element's `dataSource` binding.
 
 ### Columns
 
 ```typescript
+// Field names only
+columns: ['subject', 'status', 'priority', 'owner_id', 'due_date']
+
+// Per-column settings
 columns: [
   { field: 'subject', link: true, width: 300 },
-  { field: 'due_date', sortable: true, summary: 'min' },
-  { field: 'account.industry' },
+  { field: 'status',  width: 120, align: 'center' },
+  { field: 'priority' },
+  { field: 'owner_id' },
+  { field: 'due_date', sortable: true, summary: 'min' },  // plain enum value
 ]
 ```
-
-Only a grid draws a dotted column; a board or a gallery card shows nothing for it. It is read-only:
-one field of the record a single-valued `lookup` or `master_detail` points at, one hop, never a
-user's field or another reference. It takes no `sortable`, `summary` or `link`; `sort` and
-`rowColor` take no dotted name. Its package sets `manifest.engines.protocol` to `'^19.1.0'`; install
-compares majors only, so a 19.0 platform installs it and the list fails: upgrade the platform first.
 
 ### Column Features
 
 | Property | Purpose |
-|:--|:--|
+|:---------|:--------|
 | `field` | Field name (snake_case) — **required** |
 | `label` | Display label override |
 | `width` | Pixel width |
@@ -70,7 +71,7 @@ compares majors only, so a 19.0 platform installs it and the list fails: upgrade
 | `pinned` | Freeze column: `left` / `right` |
 | `sortable` | Allow sorting |
 | `resizable` | Allow resizing |
-| `link` | The primary navigation link |
+| `link` | Make this the primary navigation link |
 | `summary` | Footer aggregation: `count`, `sum`, `avg`, `min`, `max`, etc. |
 
 6–8 visible columns is plenty (`hidden` the rest); the name/subject column
@@ -81,22 +82,23 @@ color: 'green' }`): `gray`, `red`, `orange`, `yellow`, `green`, `blue`, `indigo`
 or a `#` hex. Any other option renders neutral.
 
 **Inline editing is on by default**, under the permission gate: a user who may
-`update` the object edits a cell in place. A list read-only by nature (a log, an audit trail, a history, a report
-roll-up) declares
+`update` the object edits a cell in place. A list whose records are read-only
+by nature — a log, an audit trail, a history, a report roll-up — declares
 `userActions: { editInline: false }`.
 
 ### Filtering
 
 `filter` is a list whose elements must **all** match. An element is a rule
-`{ field, operator, value }` or an any-of group `{ or: [rule, ...] }`:
+`{ field, operator, value }` or an any-of group `{ or: [rule, ...] }` that
+matches when **any** of its rules does:
 
 ```typescript
 filter: [
-  { or: [
+  { or: [  // open, OR urgent …
     { field: 'status', operator: 'equals', value: 'open' },
     { field: 'priority', operator: 'equals', value: 'urgent' },
   ] },
-  { field: 'owner_id', operator: 'equals', value: '{current_user_id}' },  // the record owner (objectstack-data § Relationship Patterns)
+  { field: 'owner_id', operator: 'equals', value: '{current_user_id}' },   // … AND mine: the record owner (objectstack-data § Relationship Patterns)
 ]
 ```
 
@@ -105,25 +107,11 @@ Operators (no others): `equals`, `not_equals`, `contains`,
 `greater_than_or_equal`, `less_than_or_equal`, `in`, `not_in` (list values),
 `is_empty`, `is_not_empty`, `is_null`, `is_not_null`, `before`, `after`, `between` (`[min, max]`).
 
-A rule compares two stored fields of the record:
-`{ field: 'left_to_deliver', operator: 'greater_than', value: { $field: 'on_order' } }`, with
-`equals`, `not_equals`, the four orderings, `before` or `after`. Both are the list's own
-object's and of one kind (a date and a datetime are two); a formula, a list, a file or a
-related record's field is refused at validate. Nothing is converted: compare home amounts,
-or base quantities. An ordering never matches where either field is empty.
-
-A group holds flat rules only and never `or: []`; `$or`,
+A group holds flat rules only (no group in a group) and never `or: []`; `$or`,
 `any` / `anyOf`, `logic` / `conditions` on a rule are refused naming this shape.
 The Console builder saves its OR toggle as one group and edits a filter that is
 exactly one group; a group beside other elements applies, but the builder shows
 it read-only.
-
-A rule may name one field of a related record, `{ field: 'account.industry', operator: 'in',
-value: ['technology'] }`, as a dotted column does (§ Columns: one hop, same platform
-version), and the view need not be a grid. Refused (`list-view-field-dotted`): a formula field
-of the related object; a related object the data API does not list (`enable`); a `calendar`
-view; a view of `sys_audit_log`; `userFilters`; a view a page names outside a `list-view`
-block (another block's `dataSource`, a `parentDataSource`, the page's `record`).
 
 ### End-User Quick Filters (`userFilters`, ADR-0047)
 
@@ -132,9 +120,9 @@ user combines at runtime:
 
 ```typescript
 userFilters: {
-  element: 'dropdown',  // 'dropdown' | 'tabs' ('toggle' is deprecated)
+  element: 'dropdown',              // 'dropdown' | 'tabs' ('toggle' is deprecated)
   fields: [
-    { field: 'status' },  // options/labels inferred from field def
+    { field: 'status' },            // options/labels inferred from field def
     { field: 'priority', showCount: true },
   ],
 },
@@ -144,79 +132,109 @@ appearance: { allowedVisualizations: ['grid', 'kanban', 'gallery'] },  // one en
 
 - Every `field` MUST exist on the source object — reference diagnostics
   (`_diagnostics`) flag unknown fields; treat `valid: false` as a failed write.
-- **A list view has no `tabs` key** — it was removed (a parse error). Each named preset is a `listViews`
+- **A list view has no `tabs` key** — it was removed (a parse error that
+  names the fix). Each named preset is a `listViews`
   entry, rendered as a tab in the object's saved-view switcher.
 - **On an object list view (`*.view.ts` `list` / `listViews`), only
-  `element: 'dropdown'` (value chips) is allowed — `tabs` is page-only**, a
-  parse error.
-- **Omit `userFilters` when unsure: a clean toolbar.**
-- `userFilters: { element: 'dropdown' }` (no `fields`) is shorthand:
+  `element: 'dropdown'` (value chips) is allowed — `tabs` is page-only**
+  (ADR-0047 amendment): the saved-view switcher owns the tab bar, so
+  `ObjectUserFiltersSchema` **rejects** `tabs` at parse (not dropped).
+- **Omit `userFilters` when unsure — omission means a clean toolbar.** Nothing
+  is auto-derived.
+- `userFilters: { element: 'dropdown' }` (no `fields`) is valid shorthand:
   the renderer fills the field list from the object's select/boolean fields.
 
 ### Toolbar Search (`searchableFields`, ADR-0061)
 
 The toolbar's search box scans a set the **object** owns. A list view's
-`searchableFields` **narrows** that set for this one list.
+`searchableFields` **narrows** that set for this one list — never widens it.
 
+<!-- os:check -->
 ```typescript
-searchableFields: ['case_number', 'subject'],
+import { defineView } from '@objectstack/spec';
+
+const data = { provider: 'object' as const, object: 'support_case' };
+
+export const CaseViews = defineView({
+  list: { label: 'All Cases', type: 'grid', data, columns: ['subject', 'status'] },
+  listViews: {
+    triage: {
+      label: 'Triage', type: 'grid', data,
+      columns: ['case_number', 'subject', 'status'],
+      searchableFields: ['case_number', 'subject'],
+    },
+  },
+});
 ```
 
-The allowed set is the object's `searchableFields`, verbatim, or its auto-default
-without one: **objectstack-data → Search Fields**. Query side: **objectstack-query → Full-Text Search**.
+**What the object allows**, resolved server-side:
+
+| The object … | The allowed set is |
+|:-------------|:-------------------|
+| declares `searchableFields` | **that list, verbatim** — any stored field type |
+| declares nothing | the auto-default: the name field + the text-like columns (`text` / `email` / `phone` / `url` / `autonumber` / `textarea` / `markdown` / `select`) + every field marked `searchable: true`, of any type except `secret` / `password` / `vector` or a virtual `formula` |
+
+`searchable: false`, the default, removes nothing the type default scans.
+
+Modelling side: **objectstack-data → Search Fields**. Query side
+(`search.fields` over the API): **objectstack-query → Full-Text Search**.
 
 #### ⛔ One bad entry 400s EVERY search on that list
 
+The client sends this list verbatim as the `$searchFields` override and the
+ingress gate refuses any entry outside the allowed set before the engine runs.
+
 | What you write on the view | `os validate` | Toolbar search at runtime |
-|:--|:--|:--|
+|:---------------------------|:--------------|:--------------------------|
 | a subset of the allowed set | clean | scans exactly those columns |
 | key omitted | clean | scans the object's full allowed set |
-| `searchableFields: []` | clean | **identical to omitting it** |
+| `searchableFields: []` | clean | **identical to omitting it** — empty is *absent*, so it scans MORE than `["subject"]` would |
 | a renamed / mistyped column, or a dotted path (`account_id.name`) | `searchable-field-unknown` | `400 INVALID_FIELD` |
 | a real column outside the allowed set, or a virtual `formula` column | `searchable-field-unsearchable` | `400 INVALID_FIELD` |
 
-To remove the search box: `userActions: { search: false }` on the list.
+Both fail `os validate`.
+
+To remove the search box instead: `userActions: { search: false }` on the list.
+
+**Searching by a related record's title:** mirror it into a **stored** field
+and narrow to that.
 
 ### Sorting
 
 ```typescript
-sort: [{ field: 'priority', order: 'desc' }]  // `order` is required
+// `order` is required.
+sort: [
+  { field: 'priority', order: 'desc' },
+  { field: 'created_at', order: 'asc' },
+]
 ```
-
-A single-value `select` / `radio` field sorts in its declared option order, so
-declare stages in pipeline order; `desc` reverses it. Values no option lists,
-then empty ones, come last either way. A multi-value field sorts by what it
-stores.
 
 ### Grouping
 
 `grouping.fields[]` nests levels, outermost first. A `select` level keeps its
-option order; others sort by label.
+option order (declare stages in pipeline order); others sort by label.
 `orderBy` orders a level's groups by a number, date or boolean field of the
 same object instead — text or a select is refused
 (`list-view-group-order-unorderable`). On a grid (the default `type`) a
 level's `field` is a stored single-valued field of the object: a
 multi-valued (`multiselect`, `checkboxes`, `tags`, `multiple: true`),
 JSON-stored (`json`, `address`, …) or `formula` field is refused at validate and
-publish (`list-view-group-field-ungroupable`; show it as a column).
-A dotted path (`account.name`) is refused there, at a gallery's levels and at
-a kanban's first level, its swimlane (`list-view-field-dotted`): group by the
-lookup `account` itself, a group per related record under its title.
-A level's `label` is its heading in this view (default: the field's label),
-`nullLabel` the empty group's (default: the console's empty word): I18nLabels
-(string or inline locale map), display only (same groups and counts), drawn
-by the grid view:
+publish (`list-view-group-field-ungroupable`; show it as a column),
+and so is a dotted path (`account.name`: `list-view-field-dotted`; group by
+the lookup `account` itself):
 
 ```typescript
 grouping: { fields: [
-  { field: 'period_label', orderBy: 'period_start', order: 'desc' },
-  { field: 'account', label: 'Customer', nullLabel: 'No customer' },
+  { field: 'stage' },
+  { field: 'period_label', orderBy: 'period_start', order: 'desc' },  // newest first
 ] },
 ```
 
+---
+
 ## Configuring Kanban Views
 
-Board settings nest under `kanban:` — there is **no
+Board settings nest under `kanban:` (`KanbanConfigSchema`) — there is **no
 top-level `groupBy`**; the top-level `columns` stays required.
 
 <!-- os:check -->
@@ -231,11 +249,12 @@ const board: ListView = {
     groupByField: 'status',
     lanes: ['todo', 'in_progress', 'review'],
     summary: { type: 'sum', field: 'estimate_hours' },  // each lane's foot statistic
-    showFieldLabels: false,  // default true: cards name each field
-    hideEmptyFields: false,  // default true: cards drop an empty field
-    columns: ['title', 'owner_id', 'priority'],  // fields shown on each card
+    showFieldLabels: false,  // optional, default true: cards name each field
+    hideEmptyFields: false,  // optional, default true: cards drop an empty field
+    columns: ['title', 'owner_id', 'priority'],   // fields shown on each card
     cardFooter: { comments: true, attachments: true },
   },
+  sort: [{ field: 'priority', order: 'desc' }],
 };
 ```
 
@@ -256,28 +275,33 @@ const board: ListView = {
 ### Adding a board, calendar, gallery or gantt beside the list
 
 "Add a kanban (calendar / gallery / gantt) view" means a NEW `listViews` entry
-— its key encodes the kind or purpose (`status_kanban`, `timeline_gantt`: the
-key a nav item's `viewName` names). Never satisfy an add by retyping `list`
-(or an existing named view) to `type: 'kanban'`: nothing refuses it and the
-original is gone. Change a view's kind in place only when the request says to
-convert or replace THAT view.
+that coexists with the views the object has — its key encodes the kind or
+purpose (`status_kanban`, `timeline_gantt`: the key a nav item's `viewName`
+names, registered as `OBJECT.status_kanban`). Never satisfy an add by retyping `list` (or an existing named
+view) to `type: 'kanban'`: nothing refuses it, the view is converted in place
+and the original is gone. Change a view's kind in place only when the request
+says to convert or replace THAT view.
 
 **A board over a field added in the same change opens empty.** Adding a field
 writes nothing into existing rows, so when `kanban.groupByField` is a `select`
-created in this change every existing record lands in the trailing
-`Uncategorized` lane: one empty lane per option, under a non-zero record
-count. That is the renderer's fallback, not lost data, and the
-hand-over says so, not "the board is ready": (a) old rows
-are all in the last `Uncategorized` lane, scroll right; (b) dragging a card
-out of it onto a real lane writes the field, or edit them from the list; (c) a
-runtime-token (`current_user`) or CEL `defaultValue` is applied on INSERT, but
-on a SQL datasource a LITERAL `defaultValue` becomes the added column's
-DEFAULT, so the existing rows read it and land in its lane. The same is
-owed when an existing list is converted into a board over a just-added field.
+created in this change every pre-existing record lands in the trailing
+`Uncategorized` lane: one empty lane per option, the populated lane last,
+under a non-zero record count. That
+is the renderer's correct fallback, not lost data, and the hand-over says so
+instead of "the board is ready": (a) the existing records are all in the last
+`Uncategorized` lane, scroll right; (b) dragging a card out of it onto a real
+lane writes the field, or edit them from the list; (c) a runtime-token
+(`current_user`) or CEL `defaultValue` is applied on INSERT and changes no
+existing row, but on a SQL datasource a LITERAL `defaultValue` becomes the
+added column's DEFAULT, so there the existing rows read it and land in its
+lane. The same is owed when an existing list is converted into a board over a
+just-added field.
+
+---
 
 ## Configuring Gantt Views
 
-Timeline settings nest under `gantt:`;
+Timeline settings nest under `gantt:` (`GanttConfigSchema`);
 `startDateField` / `endDateField` / `titleField` are required in it.
 
 <!-- os:check -->
@@ -287,7 +311,7 @@ import type { ListView } from '@objectstack/spec/ui';
 const timeline: ListView = {
   type: 'gantt',
   data: { provider: 'object', object: 'project_task' },
-  columns: ['name', 'owner_id', 'status'],  // left-pane tree columns
+  columns: ['name', 'owner_id', 'status'],   // left-pane tree columns
   gantt: {
     startDateField: 'start_date',
     endDateField: 'end_date',
@@ -301,6 +325,8 @@ const timeline: ListView = {
 
 Rows with children (or `type: 'summary'`) are **summary bars**: dragged as a
 group, **no resize handles**. Leaf tasks resize unless `locked: true`.
+
+---
 
 ## Forms
 
@@ -320,8 +346,8 @@ following each field's rules (`visibleWhen`, `readonlyWhen`,
   [Record Presentation](./navigation.md#record-presentation--surface-width--columns-are-auto-derived).
 
 **A form is a `form` item in the stack's `forms:`** (`defineForm`,
-`*.form.ts`). Something opens it: a
-`sharing.publicLink`, or an action of `type: 'form'` whose
+`*.form.ts`); `views:` holds lists only. Something opens it: a
+`sharing.publicLink` (a public form), or an action of `type: 'form'` whose
 `target` is its name. With neither, `os validate` warns `form-consumer-less`.
 
 <!-- os:check -->
@@ -346,46 +372,37 @@ export const WebToLead = defineForm({
   both (`form-public-address-taken`; a save answers `409 FORM_ADDRESS_TAKEN`).
   A form holds its address while `publicLink` names it, switched on or off:
   clear the retired form's link.
-- A field the object requires with no default must not sit under a
-  `visibleWhen` that reads the user (`current_user`, `user`, `ctx`, `os`), on
-  its section or its own `{ field, visibleWhen }` entry: a user it hides from
-  cannot create the record, so it is refused
-  (`form-required-in-gated-section`). Move it where neither gates it, drop the
-  predicate (field-level security withholds data), fill it (`defaultValue`,
-  the form's `defaults`) or drop `required`; `requiredWhen` cannot read the user.
 - Translate under `forms.NAME`: `.label`, `.title`, `.description`,
   `.submitBehavior.*`, `.sections.SECTION.*`; a section with no key there
   reads `objects.OBJECT._sections.SECTION`.
 - ⛔ Never author a form inside a view (a container's `form:` or `formViews`,
   a `viewKind: 'form'` item). Move one an action opens, or with a `publicLink`
-  or `overrides`, to `forms:`; delete only the rest.
+  or `overrides`, to `forms:`; delete only the rest: New and Edit never loaded it.
 
 ## Master-Detail Forms (parent + child line items)
 
-To enter a record **with its child line items** and save them
-**atomically**, prefer, in order:
+To let users enter a record **together with its child line items** (invoice +
+lines, project + tasks) and save them **atomically**, prefer, in order:
 
-1. **A parent field group naming the child.** In the DATA
-   MODEL: `fieldGroups: [{ key: 'lines', label: 'Lines',
-   relatedList: 'invoice_line' }]` (`initialRows: N`: New opens on N blank
-   lines, grid only). The parent's standard New/Edit forms then draw the children
-   there and save them in one `/api/v1/batch`. A parent or child declaring
-   `enable.apiMethods` must list `'bulk'`, or that save is refused; a child
-   without it also gets no Add and no bulk delete on its related tab, batch
-   writes too. The group's `inlineEdit` (`'grid'`, the default, or `'form'`), `formColumns`
-   and `tableColumns`:
+1. **A parent field group naming the child (zero view config).** In the DATA
+   MODEL, the parent declares `fieldGroups: [{ key: 'lines', label: 'Lines',
+   relatedList: 'invoice_line' }]`. Its standard New/Edit forms (modal,
+   drawer, full-page) then draw the children there and save parent + children
+   in one atomic `/api/v1/batch`. A parent or child
+   declaring `enable.apiMethods` must list `'bulk'`, or that save is refused
+   `405 OBJECT_API_METHOD_NOT_ALLOWED`. `inlineEdit` only picks how rows are
+   edited, `'grid'` / `'form'` or left out:
    **objectstack-data → Relationships → Inline Editing**.
 
-2. **`object-master-detail-form` page block.** Only for
-   free-form layouts: `details: [{ childObject }]`.
+2. **`object-master-detail-form` page block (bespoke layout).** Use a page only
+   for free-form layouts: `details: [{ childObject }]`.
 
-**Line-item grid behaviors (`grid` mode).** Computed columns, catalog
-typeahead auto-fill and persisted drag-reorder are derived from the DATA
-MODEL (Inline Editing, above). A totals line and the Subtotal → Tax → Total
-stack are drawn only where declared, never derived: the placing group's
-`amountField`, or that page block entry's `amountField`. Authored
-on this side: a trailing **ghost** row always exists, so never add an
-"Add line" button (typing in the ghost materialises a row; an
+**Line-item grid behaviors (`grid` mode).** Every behaviour of the editable
+grid is derived from the DATA MODEL — computed columns, catalog
+typeahead auto-fill, persisted drag-reorder, and the live Subtotal → Tax → Total
+stack (Inline Editing, above). Three things are
+authored on this side: a trailing **ghost** row always exists, so never add an
+"Add line" button to the grid (typing in the ghost materialises a row; an
 untouched one is never persisted; a record-header action that inserts a priced
 line is [Actions](./actions.md)); `autofill: false` opts one column out of the typeahead copy;
 and that page block's `taxRateField` overrides which parent field drives the totals.

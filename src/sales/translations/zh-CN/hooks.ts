@@ -240,23 +240,16 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
             message: '这个商机需要先通过立项审批：请勾选“申请立项审批”。获批后才能修改阶段和申请变更状态。',
           },
           large_create: {
-            message: '金额达到 {{amount}} 及以上的商机需要通过大额商机审批才能设为成交。请在未结阶段创建以提交审批，获批后即可设为成交。只有管理员可以直接创建已成交的商机。',
+            message: '金额达到 {{amount}} 的商机需审批通过后才能成交。请在未结阶段创建并提交审批。只有管理员可以直接创建已成交的商机。',
           },
-          large_pending: {
-            message: '金额达到 {{amount}} 及以上的商机需要通过大额商机审批才能设为成交，而它的审批状态是“审批中”。请求获批后即可设为成交。',
-          },
-          large_rejected: {
-            message: '金额达到 {{amount}} 及以上的商机需要通过大额商机审批才能设为成交，而它的审批状态是“已驳回”。请修改商机并保存以重新提交审批，获批后即可设为成交。',
-          },
-          large_unsent: {
-            message: '金额达到 {{amount}} 及以上的商机需要通过大额商机审批才能设为成交，而它的审批状态是“无需审批”。请先保存商机（不要关闭）以提交审批，获批后即可设为成交。',
-          },
+          large_pending: { message: '金额达到 {{amount}} 的商机需审批通过后才能成交。' },
+          large_rejected: { message: '金额达到 {{amount}} 的商机需审批通过后才能成交。' },
+          large_unsent: { message: '金额达到 {{amount}} 的商机需审批通过后才能成交。' },
           bulk_raise_unrecorded: {
-            message: '这笔已批准商机的批准金额尚未记录，不能通过批量更新提高它的金额（{{value}}）。请在商机本身上修改；更高的金额会提交审批。',
+            message: '这笔已批准商机的批准金额尚未记录，不能通过批量更新提高它的金额（{{value}}）。请在商机本身上修改。',
           },
-          large_above_approved: {
-            message: '这笔商机按 {{approved}} 获批，现在金额是 {{value}}，所以需要再次通过大额商机审批才能设为成交。请先保存商机（不要关闭），把新金额提交审批，获批后即可设为成交。',
-          },
+          large_above_approved: { message: '商机金额已超过批准金额，请重新提交审批。' },
+          large_stage: { message: '该商机需审批通过后才能进入此阶段。' },
           closed_won: {
             message: '商机{{name}}已关闭（成交）；只能修改它的描述和下一步。',
           },
@@ -267,6 +260,13 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
       },
       VALIDATION_FAILED: {
         message: '成交概率 (%) 随阶段而定，不能单独设置。请不要填写它，或把商机移到相符的阶段。',
+        reasons: {
+          submit_closed: { message: '已关闭的商机不能提交审批。' },
+          submit_under_line: { message: '金额低于 {{amount}} 的商机无需审批。' },
+          submit_pending: { message: '该商机已在审批中。' },
+          submit_approved: { message: '该商机已按 {{approved}} 获批，当前金额未超过批准金额。' },
+          submit_other_pending: { message: '该商机有立项审批或状态变更审批正在进行，请在该审批有结果后再提交审批。' },
+        },
       },
     },
   },

@@ -2,7 +2,7 @@
 
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
-import { hotcrmStack, signUpPerson, type Person } from './helpers/verify-stack';
+import { hotcrmStack, signUpPerson, submitDealForApproval, type Person } from './helpers/verify-stack';
 
 /**
  * Nobody approves a request they submitted (hotcrm#2944, ruling Q2 = A,
@@ -95,6 +95,10 @@ describe('a Sales Manager\'s own large deal (opportunity_approval)', () => {
     }]);
     const id = String(deal!.id);
     await verify.hooks.run('crm_opportunity', 'update', { id, amount: 150_000 }, { as: rep.token });
+    // A save sends nothing (hotcrm#3206): the rep presses Submit for Approval.
+    // A sales manager's deal goes to their own manager, and with none to
+    // another sales manager; with none of those, to the administrator.
+    await submitDealForApproval(verify, id, rep.token);
     const request = await vi.waitFor(async () => {
       const open = await pending(id);
       expect(open).toHaveLength(1);

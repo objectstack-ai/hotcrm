@@ -100,8 +100,8 @@ them.
   the cancellation left it, and nothing works it out again. Prepare Billing
   adds nothing to a cancelled order: it refuses the project (**A Cancelled
   order**, above).
-- **Undoing a run.** An administrator or a sales manager deletes its payment
-  plan: the order's automatic payment plan, while it is still there, again
+- **Undoing a run.** An administrator, a sales manager, or a sales rep
+  who can open the account deletes its payment plan: the order's automatic payment plan, while it is still there, again
   holds the rest of the order, and the run's hours and expenses are no longer
   billed, so they return to Not Yet Billed and the next run takes them again.
 

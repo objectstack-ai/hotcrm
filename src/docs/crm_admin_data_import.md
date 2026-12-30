@@ -70,12 +70,14 @@ This section applies from the first business unit of the kind **Company**.
 Without one, an ERP reference is one in the whole organization, and nothing
 here applies.
 
-A record gets its company when it is created, and an edit does not change it.
+A record gets its company when it is created, and **Edit** does not change it.
 The **ERP Reference** of an invoice and of a payment, and the **External
 Reference** of an order, are unique within a company, and an import matches
 inside the company of the row. **It does not find a record of no company**: a
 payment is then entered a second time, and an invoice row fails, because its
-**Invoice Number** is already used. So:
+**Invoice Number** is already used. The other way round is the same: the import
+of someone outside the company, such as an integration's nightly file, does not
+find the company's record, unless the row names a document of the company. So:
 
 - **Mark the records you already have.** Those entered before the organization
   had a company, or before HotCRM recorded one, name none. Before the next
@@ -89,16 +91,31 @@ payment is then entered a second time, and an invoice row fails, because its
   an integration's own user too. What a person outside it creates has no
   company, unless it names a document that has one.
 - **A deposit that gets its order later** can be entered twice. Imported with
-  the account alone, it has the company of the person who imports it; imported
-  again with the order of another company, it is a second payment. Fill in
-  **Owning Company** in both files, with the company the first row went to. If
-  a person of no company imported the first row, no column finds it: delete
-  that payment, then import the row with its order.
+  the account alone, it has the company of the person who imports it, or none
+  when that person is in no company; imported again with the order of another
+  company, it is a second payment. So move the first payment before the second
+  import: in the **⋯** menu on its page, the accountant chooses **Move to
+  Another Company** and the order's company. The row with the order then updates
+  that payment. For a payment that is to stay with the first company, fill in
+  **Owning Company** in both files with that company instead: the payment then
+  stays there, although the order belongs to another one.
+- **An invoice that gets its order later** is not doubled: the row with the
+  order of another company fails, because its **Invoice Number** is already
+  used. A system administrator moves the invoice to the order's company in the
+  same way, then the row is imported again. The accountant cannot move an
+  invoice.
+- **With only one company, the menu does not show Move to Another Company.**
+  There, delete a payment of no company, then import the row with its order.
+  For an invoice of no company, fill in the order by hand, then run
+  `os migrate owning-companies --apply`, which fills in only a company that is
+  missing.
 
 ## In a group with several companies
 
 This section is for an organization with several business units of the kind
-**Company**. With one company, or none, nothing in this section applies.
+**Company**. With one company only the table matters: what a person outside it
+creates takes the company of the document it names. Without a company, nothing in
+this section applies.
 
 **A document belongs to the company of the document it is made from**, not to
 the company of its customer, because a customer may be shared by the whole

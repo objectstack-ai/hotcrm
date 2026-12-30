@@ -3,7 +3,7 @@
 import { describe, it, expect, afterAll, beforeAll, vi } from 'vitest';
 import { bootStackOnce, type VerifyStack } from '@objectstack/verify';
 import artifact from '../objectstack.config';
-import { bootOptions, committedFile, seedClaimSettled, signUpPerson, switchFlow, type Person } from './helpers/verify-stack';
+import { bootOptions, committedFile, grantQuoteApproval, seedClaimSettled, signUpPerson, switchFlow, type Person } from './helpers/verify-stack';
 import { KIND_CELLS, KIND_HEADER } from './helpers/invoice-kind';
 
 /**
@@ -167,6 +167,7 @@ describe('a document belongs to the company of the document it is made from', ()
       expect(company(quote)).toBe(SOUTH);
       // Handed to East before it is accepted: the owner no longer says South.
       await verify.hooks.run('crm_quote', 'update', { id: quote.id, owner_id: ed.id }, { system: true });
+      await grantQuoteApproval(verify, String(quote.id)); // no lines, so its discount cannot be judged
       const accepted = await send(ed, 'PATCH', `data/crm_quote/${quote.id}`, { status: 'accepted', signed_copy: await committedFile(verify, ed.id) });
       expect(accepted.status, JSON.stringify(accepted.body)).toBe(200);
       const made = await settle(async () => {
@@ -201,6 +202,7 @@ describe('the contract an accepted quote drafts is of the quote\'s company, not 
 
   /** `who` accepts `quote`; the company of the order and of the contract, once the order names the contract. */
   const accept = async (who: Person, quote: Rec): Promise<{ order: unknown; contract: unknown }> => {
+    await grantQuoteApproval(verify, String(quote.id));
     const accepted = await send(who, 'PATCH', `data/crm_quote/${quote.id}`, { status: 'accepted', signed_copy: await committedFile(verify, who.id) });
     expect(accepted.status, JSON.stringify(accepted.body)).toBe(200);
     const made = await settle(async () => {
@@ -380,23 +382,49 @@ describe('an ERP number is one per company', () => {
     expect(await held('crm_payment', 'RCPT-3')).toEqual([`${EAST}: 40`, `${SOUTH}: 35`]);
   });
 
-  it('a deposit that gets the order of another company later is a second payment, unless the file names the first one\'s company', async () => {
+  it('a deposit that gets the order of another company later is a second payment, unless it is moved there first or the file names the first one\'s company', async () => {
     const south = await order(sam);
     const deposit = (ref: string, to = '', order_number = '') => `${ref},${to},Shared Customer,${order_number},2026-12-05,500,Bank Transfer`;
     // The company is written at create; the row with the order looks in South.
     expect(outcome(await payments(eva, [deposit('DEP-1')]))).toEqual(['created']);
     expect(outcome(await payments(eva, [deposit('DEP-1', '', south.order_number)]))).toEqual(['created']);
     expect(await held('crm_payment', 'DEP-1')).toEqual([`${EAST}: 500`, `${SOUTH}: 500`]);
-    // The guide's way out: Owning Company, with the company the first row went to.
+    // A deposit that stays with East: Owning Company, in both files.
     expect(outcome(await payments(eva, [deposit('DEP-2')]))).toEqual(['created']);
     expect(outcome(await payments(eva, [deposit('DEP-2', 'East', south.order_number)]))).toEqual(['updated']);
     expect(await held('crm_payment', 'DEP-2')).toEqual([`${EAST}: 500`]);
-    // Hank is of no company, and so is his deposit, which no column names: he deletes it.
+    // Hank is of no company, and so is his deposit. Without a move he deletes it, and the number goes with it.
     expect(outcome(await payments(hank, [deposit('DEP-3')]))).toEqual(['created']);
     const [first] = await verify.rows('crm_payment', { erp_ref: 'DEP-3' });
     expect([company(first), (await verify.apiAs(hank.token, 'DELETE', `/data/crm_payment/${first!.id}`)).status]).toEqual([null, 200]);
     expect(outcome(await payments(hank, [deposit('DEP-3', '', south.order_number)]))).toEqual(['created']);
     expect(outcome(await payments(hank, [deposit('DEP-3', '', south.order_number)]))).toEqual(['updated']);
     expect(await held('crm_payment', 'DEP-3')).toEqual([`${SOUTH}: 500`]);
+  });
+
+  it('Move to Another Company first, then the import with the order: the same record, now of the order\'s company', async () => {
+    const south = await order(sam);
+    const move = async (token: string, object: string, id: unknown): Promise<number> =>
+      (await verify.apiAs(token, 'POST', `/data/${object}/move-company`, { ids: [String(id)], companyId: SOUTH })).status;
+    // The accountant moves a payment: Hank's of no company, Eva's of East.
+    const deposit = (ref: string, order_number = '') => `${ref},,Shared Customer,${order_number},2026-12-05,500,Bank Transfer`;
+    for (const [ref, who, from] of [['DEP-4', hank, null], ['DEP-5', eva, EAST]] as const) {
+      expect(outcome(await payments(who, [deposit(ref)]))).toEqual(['created']);
+      const [first] = await verify.rows('crm_payment', { erp_ref: ref });
+      expect([company(first), await move(who.token, 'crm_payment', first!.id)], ref).toEqual([from, 200]);
+      expect(outcome(await payments(who, [deposit(ref, south.order_number)])), ref).toEqual(['updated']);
+      const after = await verify.rows('crm_payment', { erp_ref: ref });
+      expect(after.map((r) => [r.id, company(r), r.crm_sales_order]), ref).toEqual([[first!.id, SOUTH, south.id]]);
+    }
+    // An invoice is refused until the administrator moves it; the accountant may not.
+    const line = (order_number = '') => `INV-MOVE,,MOVE-1,Shared Customer,${order_number},2026-12-01,100,Issued,${KIND_CELLS}`;
+    expect(outcome(await invoices(eva, [line()]))).toEqual(['created']);
+    expect(outcome(await invoices(eva, [line(south.order_number)]))).toEqual(['DUPLICATE_VALUE']);
+    const [invoice] = await verify.rows('crm_invoice', { erp_ref: 'INV-MOVE' });
+    expect(await move(eva.token, 'crm_invoice', invoice!.id)).toBe(400);
+    expect(await held('crm_invoice', 'INV-MOVE')).toEqual([`${EAST}: 100`]);
+    expect(await move(admin, 'crm_invoice', invoice!.id)).toBe(200);
+    expect(outcome(await invoices(eva, [line(south.order_number)]))).toEqual(['updated']);
+    expect(await held('crm_invoice', 'INV-MOVE')).toEqual([`${SOUTH}: 100`]);
   });
 });

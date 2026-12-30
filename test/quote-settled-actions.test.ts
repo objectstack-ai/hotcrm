@@ -132,10 +132,21 @@ describe('the guard: a user cannot create a quote at a settled status', () => {
     expect(await verify.rows('crm_quote', { name: body.name })).toHaveLength(0);
   });
 
-  it.each(OPEN)('CONTROL — a rep still creates a quote as %s', async (status) => {
+  it.each(['draft', 'in_review'])('CONTROL — a rep still creates a quote as %s', async (status) => {
     const c = await customer();
     const created = await verify.hooks.run('crm_quote', 'insert', quoteBody(c, status), { as: rep.token });
     expect((await stored('crm_quote', created.id)).status).toBe(status);
+  });
+
+  // hotcrm#3207: a new quote has no lines, and a quote with no lines is
+  // presented only once a sales manager approved it (hotcrm#3208 rule 4), so
+  // a rep's create at Presented is refused by the quote approval, not by this
+  // guard.
+  it('CONTROL — a rep\'s create as presented meets the quote approval, not the settled-create refusal', async () => {
+    const c = await customer();
+    const err = await verify.hooks.run('crm_quote', 'insert', quoteBody(c, 'presented'), { as: rep.token }).then(() => null, (e: Record<string, any>) => e);
+    expect(err?.code, JSON.stringify(err)).toBe('RECORD_LOCKED');
+    expect(JSON.stringify(err)).toContain('must be approved before it can be presented');
   });
 
   it('CONTROL — a system write still stores a settled quote (the seed carries settled history)', async () => {

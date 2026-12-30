@@ -12,7 +12,7 @@ import {
   renamed, rep, row, sellerOf, send, siblingOrder, signedCopy, southRep, storedAs, verify, type Rec,
 } from './helpers/seller-company';
 import {
-  approveContract, committedFile, predicateUpdate, runShippedHook, signUpPerson, systemInsert, systemUpdate, type Person,
+  approveContract, committedFile, grantQuoteApproval, predicateUpdate, runShippedHook, signUpPerson, systemInsert, systemUpdate, type Person,
 } from './helpers/verify-stack';
 
 /**
@@ -206,10 +206,13 @@ describe('one update over several records (ADR-0058 Addendum II D3)', () => {
   it('signs none of them: each keeps the name of its own seller', async () => {
     const ids = [await newQuote({ seller_company: group.south.id }), await newQuote()];
     for (const id of ids) await systemUpdate(verify, 'crm_quote', { id, signed_copy: await signedCopy() });
+    // Approved (#3207), so what refuses the rep below is the signature and not the approval.
+    for (const id of ids) await grantQuoteApproval(verify, id);
     const doc = { status: 'accepted' };
+    const refused = { code: 'RECORD_LOCKED', status: 409, message: expect.stringContaining('cannot sign several') };
     const system = verify.kernel.getService<Rec>('objectql').update('crm_quote', doc, { where: { id: { $in: ids } }, multi: true, context: { isSystem: true } });
-    await expect(system).rejects.toMatchObject({ code: 'RECORD_LOCKED', status: 409 });
-    await expect(predicateUpdate(verify, 'crm_quote', doc, { id: { $in: ids } }, rep.token)).rejects.toMatchObject({ code: 'RECORD_LOCKED', status: 409 });
+    await expect(system).rejects.toMatchObject(refused);
+    await expect(predicateUpdate(verify, 'crm_quote', doc, { id: { $in: ids } }, rep.token)).rejects.toMatchObject(refused);
     for (const id of ids) {
       const stored = await row('crm_quote', id);
       expect(stored.status).not.toBe('accepted');
@@ -425,6 +428,21 @@ describe('the signature keeps the seller', () => {
     // An accepted quote is frozen, its seller included.
     expect((await send(rep, 'PATCH', `crm_quote/${id}`, { seller_company: group.east.id })).status).toBeGreaterThanOrEqual(400);
     expect(await sellerOf('crm_quote', id)).toBe(group.south.id);
+  });
+
+  it('one that needs an approval (#3207) signs with its own seller once a person may accept it, and not before', async () => {
+    for (const [extra, seller] of [[{}, EAST], [{ seller_company: group.south.id }, SOUTH]] as const) {
+      // No lines, so a sales manager approves it first.
+      const id = await newQuote(extra);
+      const accept = { status: 'accepted', signed_copy: await signedCopy() };
+      const early = await send(rep, 'PATCH', `crm_quote/${id}`, accept);
+      expect([early.status, early.body.error?.code ?? early.body.code], JSON.stringify(early.body)).toEqual([409, 'RECORD_LOCKED']);
+      expect((await row('crm_quote', id)).seller_signed_name ?? null).toBeNull();
+      await grantQuoteApproval(verify, id);
+      await ok(rep, 'PATCH', `crm_quote/${id}`, { status: 'presented' });
+      await ok(rep, 'PATCH', `crm_quote/${id}`, accept);
+      expect(await row('crm_quote', id)).toMatchObject({ status: 'accepted', seller_signed_name: seller.name, seller_signed_tax_id: seller.tax });
+    }
   });
 });
 

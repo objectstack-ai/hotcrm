@@ -18,7 +18,7 @@ import { QUOTE_DISCOUNT_APPROVAL_PERCENT } from '../../sales/objects/_thresholds
  * | Mark Presented       | In Review            | Presented   |
  * | Accept               | Presented            | Accepted    |
  * | Reject               | In Review, Presented | Rejected    |
- * | Revise               | In Review, Rejected  | Draft       |
+ * | Revise               | In Review, Presented, Rejected | Draft |
  *
  * Expired has no action: the `quote_expiration` sweep is its writer. Each
  * `visible` is the machine's own row for that move, read the other way round,
@@ -43,18 +43,18 @@ import { QUOTE_DISCOUNT_APPROVAL_PERCENT } from '../../sales/objects/_thresholds
  * the grant. Every predicate is total: a page's first render holds no status,
  * which offers nothing.
  *
- * # While a discount approval is pending (#2751, #2850)
+ * # While a quote approval is pending (#2751, #2850, hotcrm#3207)
  *
- * A quote over the discount line that is submitted for review waits for a
- * sales manager (`quote_discount_approval`), and the approval locks it, so
+ * A quote that needs approval (`quote_approval_status`, `../objects/quote.approval.hook.ts`)
+ * waits for a sales manager when it is submitted for review
+ * (`quote_discount_approval`), and the approval locks it, so
  * every write of its status is refused `RECORD_LOCKED` until the request is
  * decided. Mark Presented, Reject and Revise are therefore not offered while
  * Discount Approval reads Pending (each `visible`'s last term): the
  * submitter takes a quote back with the approval's own Recall, which returns
  * it to Draft. ⛔ Hiding them is the courtesy half, never the control: the
- * lock refuses the same writes at every door, and
- * `discount_approval_before_presented` (`quote.object.ts`) refuses to present
- * an over-the-line quote no manager approved. An absent verdict (a quote
+ * lock refuses the same writes at every door, and `quote_approval_status`
+ * refuses to present a quote that needs an approval it does not have. An absent verdict (a quote
  * saved before the field existed) reads as not pending, so those quotes keep
  * their buttons.
  *
@@ -98,8 +98,12 @@ export const SubmitQuoteForReviewAction: Action = {
   locations: ['record'],
   variant: 'primary',
   visible: P`has(record.status) && record.status == "draft" && current_user.can("crm_quote", "edit")`,
-  // Says who reviews (#2946 item 7): below the approval line nobody else does.
-  successMessage: `Quote {{ record.name }} submitted for review. Only a discount above ${QUOTE_DISCOUNT_APPROVAL_PERCENT}% goes to a sales manager for approval; at or below it nobody else reviews the quote, so click Mark Presented when you send it.`,
+  // Says who reviews (#2946 item 7). Whether THIS quote went for approval is
+  // the server's to say (hotcrm#3207): `quote_approval_status` judges the
+  // lines against their list price and the subtotal against the opportunity,
+  // which no predicate here can read, and its notice under this toast gives
+  // the card's sentence for the outcome.
+  successMessage: `Quote {{ record.name }} submitted for review. A discount above ${QUOTE_DISCOUNT_APPROVAL_PERCENT}% against the list price, a discount that cannot be judged, or a subtotal above the opportunity's approved amount goes to a sales manager for approval; otherwise nobody else reviews the quote, so click Mark Presented when you send it.`,
   refreshAfter: true,
 };
 
@@ -129,7 +133,7 @@ export const AcceptQuoteAction: Action = {
   variant: 'primary',
   visible: P`has(record.status) && record.status == "presented" && current_user.can("crm_quote", "edit")`,
   confirmText:
-    'Accept this quote? It cannot be undone: its opportunity is closed as won and an order is created. Upload the customer\'s signed copy to Signed Copy first. On a large deal, the Large Deal Approval must have approved the opportunity for at least this quote\'s subtotal (Approval Status: Approved). Another approval still pending or rejected on the opportunity also blocks Accept.',
+    'Accept this quote? It cannot be undone: its opportunity is closed as won and an order is created. Upload the customer\'s signed copy to Signed Copy first. A quote that needs approval must be approved first (Discount Approval: Approved). On a large deal, the opportunity must have passed its Large Deal Approval (Approval Status: Approved). Another approval still pending or rejected on the opportunity also blocks Accept.',
   successMessage: 'Quote {{ record.name }} accepted. Its order has been created: find it under Orders on this quote.',
   refreshAfter: true,
 };
@@ -156,7 +160,9 @@ export const ReviseQuoteAction: Action = {
   operation: 'update',
   patch: { status: 'draft' },
   locations: ['record'],
-  visible: P`has(record.status) && (record.status == "in_review" || record.status == "rejected") && current_user.can("crm_quote", "edit")
+  // Presented too (hotcrm#3207 rule 7): the customer counters, the quote goes
+  // back to Draft, is changed and submitted again.
+  visible: P`has(record.status) && (record.status == "in_review" || record.status == "presented" || record.status == "rejected") && current_user.can("crm_quote", "edit")
     && (!has(record.discount_approval_status) || record.discount_approval_status != "pending")`,
   successMessage: 'Quote {{ record.name }} is back at Draft.',
   refreshAfter: true,

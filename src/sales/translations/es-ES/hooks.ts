@@ -240,23 +240,16 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
             message: 'Esta oportunidad necesita primero la aprobación de calificación: marque Solicitar Aprobación de Calificación. La Etapa y el Estado Solicitado podrán cambiar una vez aprobada.',
           },
           large_create: {
-            message: 'Una oportunidad de {{amount}} o más necesita la Aprobación de Grandes Oportunidades antes de poder marcarse como Cerrada Ganada. Créela en una etapa abierta para enviarla a aprobación; podrá marcarse como Cerrada Ganada una vez aprobada. Solo un administrador puede crearla ya ganada.',
+            message: 'Una oportunidad de {{amount}} o más debe aprobarse antes de poder marcarse como Cerrada Ganada. Créela en una etapa abierta y envíela a aprobación. Solo un administrador puede crearla ya ganada.',
           },
-          large_pending: {
-            message: 'Una oportunidad de {{amount}} o más necesita la Aprobación de Grandes Oportunidades antes de poder marcarse como Cerrada Ganada, y su Estado de Aprobación es Pendiente. Podrá marcarse como Cerrada Ganada una vez aprobada la solicitud.',
-          },
-          large_rejected: {
-            message: 'Una oportunidad de {{amount}} o más necesita la Aprobación de Grandes Oportunidades antes de poder marcarse como Cerrada Ganada, y su Estado de Aprobación es Rechazada. Revise la oportunidad y guárdela para enviarla de nuevo a aprobación; podrá marcarse como Cerrada Ganada una vez aprobada.',
-          },
-          large_unsent: {
-            message: 'Una oportunidad de {{amount}} o más necesita la Aprobación de Grandes Oportunidades antes de poder marcarse como Cerrada Ganada, y su Estado de Aprobación es No Requerida. Guarde la oportunidad sin cerrarla para enviarla a aprobación; podrá marcarse como Cerrada Ganada una vez aprobada.',
-          },
+          large_pending: { message: 'Una oportunidad de {{amount}} o más debe aprobarse antes de poder marcarse como Cerrada Ganada.' },
+          large_rejected: { message: 'Una oportunidad de {{amount}} o más debe aprobarse antes de poder marcarse como Cerrada Ganada.' },
+          large_unsent: { message: 'Una oportunidad de {{amount}} o más debe aprobarse antes de poder marcarse como Cerrada Ganada.' },
           bulk_raise_unrecorded: {
-            message: 'El Monto de esta oportunidad aprobada ({{value}}) no puede aumentarse con una actualización masiva antes de que se registre su Monto Aprobado. Cámbielo en la propia oportunidad; un monto mayor se envía a aprobación.',
+            message: 'El Monto de esta oportunidad aprobada ({{value}}) no puede aumentarse con una actualización masiva antes de que se registre su Monto Aprobado. Cámbielo en la propia oportunidad.',
           },
-          large_above_approved: {
-            message: 'Esta oportunidad se aprobó por {{approved}} y su Monto es ahora {{value}}, así que necesita de nuevo la Aprobación de Grandes Oportunidades antes de poder marcarse como Cerrada Ganada. Guarde la oportunidad sin cerrarla para enviar el nuevo monto a aprobación; podrá marcarse como Cerrada Ganada una vez aprobada.',
-          },
+          large_above_approved: { message: 'El Monto de la oportunidad supera su Monto Aprobado. Envíela de nuevo a aprobación.' },
+          large_stage: { message: 'Esta oportunidad debe aprobarse antes de pasar a esta etapa.' },
           closed_won: {
             message: 'La oportunidad {{name}} está cerrada (Cerrada Ganada); solo se pueden editar su Descripción y su Próximo Paso.',
           },
@@ -267,6 +260,13 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
       },
       VALIDATION_FAILED: {
         message: 'La Probabilidad (%) sigue a la etapa y no se puede fijar por separado. Omítala o mueva la oportunidad a la etapa que corresponda.',
+        reasons: {
+          submit_closed: { message: 'Una oportunidad cerrada no se puede enviar a aprobación.' },
+          submit_under_line: { message: 'Una oportunidad de menos de {{amount}} no necesita aprobación.' },
+          submit_pending: { message: 'Esta oportunidad ya está pendiente de aprobación.' },
+          submit_approved: { message: 'Esta oportunidad ya está aprobada por {{approved}}; su Monto no lo supera.' },
+          submit_other_pending: { message: 'Esta oportunidad tiene pendiente una aprobación de calificación o de cambio de estado. Envíela a aprobación cuando esa aprobación se resuelva.' },
+        },
       },
     },
   },

@@ -61,50 +61,68 @@ name: quote_status_progression
 Each arrow you take by hand has a button on the quote, shown only on the
 statuses it leaves from: **Submit for Review** on a Draft, **Mark Presented** on
 a quote In Review, **Accept** on a Presented quote, **Reject** on a quote In
-Review or Presented, and **Revise** (back to Draft) on a quote In Review or
-Rejected. **Accept** needs the quote's signed copy and its opportunity's approvals (below); it asks first and names them, because it cannot be walked back from the
+Review or Presented, and **Revise** (back to Draft) on a quote In Review,
+Presented or Rejected. **Accept** needs the quote's signed copy and its opportunity's approvals (below); it asks first and names them, because it cannot be walked back from the
 quote: it freezes the quote, closes its opportunity as won and creates its
 order. The buttons are offered to whoever may edit the quote. The move to
 **Expired** has no button; the daily job below makes it. A quote is presented
 with **Mark Presented** only, so a **Draft** goes through **Submit for Review**
 first; printing never changes the status. **In Review** names a step, not a
-reviewer: only a quote discounted above the approval line goes to a sales
-manager (see the discount approval below). At or below it nobody else reviews
-the quote, and the rep clicks **Mark Presented** when sending it.
+reviewer: only a quote that needs approval goes to a sales manager (see Quote
+approval below). Otherwise nobody else reviews the quote, and the rep clicks
+**Mark Presented** when sending it.
 
 A new quote starts as **Draft**, **In Review** or **Presented**. The New form
 does not offer Accepted, Rejected or Expired, and a save that creates a quote at
 one of them is refused.
 
-### Discount approval
+### Quote approval
 
-**A quote discounted above the approval line needs a sales manager's approval
-before it is presented.** The line is set by an administrator on the **Quote
-Discount Approval** flow. Above it counts on the quote's own **Discount %** or
-on any one line's; a discount exactly at the line needs no approval. The
-drawing below is made from the flow's live definition, so it always shows the
-steps your deployment runs.
+**A quote needs a sales manager's approval before it is presented when** any
+of these is true:
+
+- **Discount over 30%**: its deepest discount, measured against the product's
+  **List Price**, is above 30%. Each line is judged on the price the customer
+  pays (its **Unit Price**, less the line's discount and the quote's own
+  **Discount %**) against its list price, so a lowered unit price counts as
+  discount too. Exactly 30% needs no approval.
+- **No standard price, the discount cannot be judged**: the quote has no lines,
+  or a line's product has no list price (a list price of 0).
+- **Subtotal above the opportunity's approved amount**: the quote's
+  **Subtotal** is a large deal and above what the opportunity was approved
+  for (nothing, when the opportunity has no approved **Large Deal Approval**).
+
+**Submit for Review** judges the quote and fills in **Approval Reason**,
+**Approval Amount** (the subtotal sent for approval), **Effective Discount %**
+and **Opportunity Approved Amount**. When nothing needs approval the quote says
+so: **Discount Approval** reads **Not Required**, and you click **Mark
+Presented** once you send it. Otherwise the **Quote Approval** flow sends it to
+the **Sales Managers** (a sales manager's own quote goes to their manager), and
+on a very large quote a sales director approves after them. The drawing below is made from the flow's
+live definition, so it always shows the steps your deployment runs.
 
 ```metadata
 type: flow
 name: quote_discount_approval
 ```
 
-- **Submit for Review** sends it to the **Sales Managers**, in their approvals
-  Inbox, and **Discount Approval** reads **Pending**. The submitter never
+- **Discount Approval** reads **Pending** while it waits. The submitter never
   approves their own quote.
 - **While it waits, the quote and its lines are locked**: its discount, prices,
   lines and status cannot change, and **Mark Presented**, **Reject** and
   **Revise** are not shown, and are refused if called, through the API for
   instance. The submitter takes it back with **Recall** on the approval, which
   returns it to **Draft**.
-- **Approved**: **Approved Discount %** records the discount the manager
-  approved, and the quote can be presented. **Rejected**: it goes back to
+- **Approved**: **Approved Discount %** and **Approved Subtotal** record what
+  was approved, and the quote can be presented. **Rejected**: it goes back to
   **Draft**.
 
-The check is on the move to **Presented**, however it is made: **Mark
-Presented**, **Edit** or the API. A discount deepened after the
-approval needs a new one: **Revise** the quote and submit it again.
+The check is on the move to **Presented** and to **Accepted**, however it is
+made: the buttons, **Edit** or the API. A quote whose amount or discount rises
+above what was approved, even while it is Presented, is refused: **Revise** it
+and submit it again. Approving the quote's subtotal also covers the
+opportunity's excess: accepting it closes the opportunity as won without a new
+Large Deal Approval.
 
 ### Settled quotes
 
@@ -134,8 +152,8 @@ Printing does not present the quote and changes nothing on it, so print it as
 often as you need. Once you have sent it, click **Mark Presented** (a
 **Draft** goes through **Submit for Review** first). That is the one way a
 quote is presented: it is refused for a quote with no **Contact**, for a quote
-above the discount line that no manager approved, and for one whose approval
-is still pending (see Discount approval above).
+that needs approval and was not approved, and for one whose approval is still
+pending (see Quote approval above).
 
 ## Filing the signed copy
 
@@ -157,14 +175,13 @@ revenue and are left out, so it is not the quote's **Total Price**. The
 opportunity's **Pre-Discount Amount** keeps the sum of its lines before the
 quote's discount. An opportunity that was already closed keeps its amount.
 
-**A quote priced as a large deal needs its opportunity approved as one.**
-Accepting is judged on the larger of the opportunity's **Amount** and the
-quote's **Subtotal**, both before the quote's discount. When that reaches the
-large-deal line (the amount set on the **Large Deal Approval** flow) and the
-opportunity is not approved for it (not approved, or approved for an amount
-below the quote's Subtotal), **Accept** is refused: bring the opportunity's
-amount up to the quote's and save it, which sends it for approval, then accept
-the quote once it is approved.
+**A large deal needs its approval before the quote is accepted.** When the
+opportunity's **Amount** reaches the large-deal line (the amount set on the
+**Large Deal Approval** flow), **Accept** is refused until the opportunity is
+approved. A quote whose subtotal is above the opportunity's approved amount, or
+a large quote on an opportunity under the line, is approved on the quote (see
+Quote approval above), not by raising the opportunity: once the quote is
+approved, accepting it closes the opportunity as won at the quote's amount.
 
 **No contract is drafted by itself any more.** Until this release, accepting a
 quote also drafted a contract. When the sale needs one, open the order and

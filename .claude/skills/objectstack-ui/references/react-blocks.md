@@ -38,7 +38,7 @@ Server-connected create/edit/view form for one object. Config props come from th
 | `showCancel` | `boolean` | binding |  | Show the cancel button. |
 | `showReset` | `boolean` | binding |  | Show the reset button. |
 | `successMessage` | `string` | binding |  | Toast shown after a successful submit. Ignored when `submitBehavior` is set. |
-| `resetOnSuccess` | `boolean` | binding |  | `true` clears a create form after a save, for another entry, when it has no `onSuccess`, `submitHandler` or `submitBehavior`. Left out, a `mode="create"` form with none of those three clears as well and shows a line naming the new record. `false` keeps the saved values. `formType` 'drawer' and 'modal' do not read it, and a form with `subforms` clears after every create, whatever it says. |
+| `resetOnSuccess` | `boolean` | binding |  | Clear the form after a successful submit instead of keeping the saved values. |
 | `mode` | `'create' \| 'edit' \| 'view'` | controlled |  | Create a new record, or edit/view an existing one — drive from React state. |
 | `recordId` | `string \| number` | controlled |  | Which record to load (edit/view). The hook for master/detail. |
 | `onSuccess` | `(record) => void` | callback |  | Called after a successful save with the saved record (e.g. close a panel + reload). |
@@ -77,19 +77,14 @@ Server-connected object table with toolbar and switchable visualizations (grid/k
 
 ## `<ObjectChart>` — `object-chart`
 
-Chart over aggregated data. Each binding has its own props: objectName + aggregate, where the axes name the aggregate’s RESULT COLUMNS (see chartAggregateResultKeys); dataset + dimensions + values; or inline data.
-
-**Needs one of:** `objectName`, `dataset`, `data`.
+Chart over an object’s aggregated data. Bind objectName + aggregate; the axes name the aggregate’s RESULT COLUMNS (see chartAggregateResultKeys).
 
 | prop | type | kind | required | description |
 |------|------|------|:--------:|-------------|
-| `objectName` | `string` | binding |  | The object `aggregate` runs against (server-connected). |
-| `dataset` | `string` | binding |  | A dataset to chart, by name, in place of objectName + aggregate, so the chart's numbers match every other surface on that dataset. Select from it with `dimensions` and `values`: the category and the series come from that selection. Needs no `objectName`. |
-| `dimensions` | `string[]` | binding |  | With `dataset`: the names of the dimensions to group by. A chart with a category axis needs at least one. The first is the category; with exactly one value, a second one splits the series. |
-| `values` | `string[]` | binding |  | With `dataset`: the names of the measures to plot, at least one, one series each. |
+| `objectName` | `string` | binding | ✓ | The object this block binds to (server-connected). |
 | `aggregate` | `{ field?: string; function: 'count' \| 'sum' \| 'avg' \| 'min' \| 'max'; groupBy: string \| { field: string; dateGranularity?: 'day' \| 'week' \| 'month' \| 'quarter' \| 'year' } }` | binding |  | Aggregation run against objectName. Result rows are keyed by the RAW FIELD NAMES: one column named after groupBy (the category) and one named after field (the value; the literal "count" for a fieldless count). Bind xAxis.field / yAxis[].field / series[].name to those names. |
-| `data` | `any[]` | binding |  | Static/precomputed rows to chart directly, in place of objectName + aggregate or a dataset. |
-| `drillDown` | `{ enabled?: boolean; filter?: Record<string, unknown>; title?: string; target?: 'drawer' \| 'dialog' \| 'navigate'; columns?: string[]; maxRows?: number }` | binding |  | Click a segment to open the underlying records, filtered by the clicked category (and series, on a dataset chart split by a second dimension), in a drawer (or 'dialog', or 'navigate' to open the object's full list page instead — that arm needs host drill navigation and falls back to the drawer without it). Present = on; {} is enough. Omit `filter` to derive it from the chart's grouping. An authored `filter` or `title` reads ${event.*}. In a `filter` on a chart over an object, or on a split chart, `event.category` is the stored value, `event.categoryLabel` the name on screen. On a split chart `event.series` / `event.seriesLabel` are that pair for the second dimension, and a group with no value gives `{ $null: true }`: `{ buyer: '${event.series}' }` works there, `{ buyer: { $in: ['${event.series}'] } }` does not. A date grouped by a period longer than a day gives the bucket key, such as `2026-04`, not a date: on a dataset chart leave `filter` out for it. Declared by ChartDrillDownSchema — NOT a dashboard widget key (a dataset-bound widget drills through the semantic layer instead), and not ReportSchema.drilldown (that is lowercase, boolean, report-only). |
+| `data` | `any[]` | binding |  | Static/precomputed data to chart directly instead of binding via objectName + aggregate. |
+| `drillDown` | `{ enabled?: boolean; filter?: Record<string, unknown>; title?: string; target?: 'drawer' \| 'dialog' \| 'navigate'; columns?: string[]; maxRows?: number }` | binding |  | Click a segment to open the underlying records, filtered by the clicked category, in a drawer (or 'dialog', or 'navigate' to open the object's full list page instead — that arm needs host drill navigation and falls back to the drawer without it). Present = on; {} is enough. `filter`/`title` support ${event.*} interpolation; omit `filter` to derive it from aggregate.groupBy. Declared by ChartDrillDownSchema — NOT a dashboard widget key (a dataset-bound widget drills through the semantic layer instead), and not ReportSchema.drilldown (that is lowercase, boolean, report-only). |
 | `filter` | `FilterArray` | controlled |  | ObjectQL filter scoping the data; drive from React state. |
 | `type` | `'bar' \| 'horizontal-bar' \| 'column' \| 'line' \| 'area' \| 'pie' \| 'donut' \| 'funnel' \| 'scatter' \| 'treemap' \| 'sankey' \| 'combo' \| 'gauge' \| 'solid-gauge' \| 'metric' \| 'kpi' \| 'bullet' \| 'radar' \| 'table' \| 'pivot'` | data | ✓ |  |
 | `title` | `string \| object` | data |  | Chart title |
@@ -115,4 +110,4 @@ Escape hatch — render any registered component by type. <Block type="object-ka
 
 ## Injected scope (closure variables, reference directly — not props)
 
-`React` · `useAdapter` · `useDataInvalidation` · `recordContext` · `data` · `variables` · `page`. Kanban/calendar/gantt/timeline/map of an object = `<ListView navigation={…} />` with the matching visualization, or `<Block type="object-kanban" …/>`.
+`React` · `useAdapter` · `useDataInvalidation` · `data` · `variables` · `page`. Kanban/calendar/gantt/timeline/map of an object = `<ListView navigation={…} />` with the matching visualization, or `<Block type="object-kanban" …/>`.

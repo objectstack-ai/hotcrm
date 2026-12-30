@@ -2,7 +2,7 @@
 
 import { describe, it, expect, beforeAll } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
-import { hotcrmStack, signUpPerson, systemUpdate, type Person } from './helpers/verify-stack';
+import { hotcrmStack, signUpPerson, submitDealForApproval, systemUpdate, type Person } from './helpers/verify-stack';
 
 type Rec = Record<string, any>;
 
@@ -67,7 +67,8 @@ async function runQuote(oppId: string, screen: Rec): Promise<Rec[]> {
 
 describe('quote_generation flow — runtime', () => {
   it('prices the quote from the opportunity and advances the stage to proposal', async () => {
-    const opp = await opportunity({ name: 'Globex Deal', amount: 200000 });
+    // Approved: since hotcrm#3206 a large deal not yet approved keeps its stage.
+    const opp = await opportunity({ name: 'Globex Deal', amount: 200000, approval_status: 'approved' });
     const quotes = await runQuote(opp.id, { quoteName: 'Q-1', expirationDays: 30, discount: 10 });
 
     expect(quotes.length, 'one quote created').toBe(1);
@@ -171,8 +172,10 @@ describe('quote_generation flow — a deal awaiting approval (#2015)', () => {
       name: `Locked Deal ${n}`, amount: 200000, stage: 'qualification', close_date: '2030-06-30',
       crm_account: account.id, primary_contact: contact.id,
     }, as);
+    // Since hotcrm#3206 the rep sends it with Submit for Approval.
+    await submitDealForApproval(verify, String(deal.id), rep.token);
     const [before] = await verify.rows('crm_opportunity', { id: deal.id });
-    expect(before!.approval_status, 'fixture: the rep-created deal is under approval').toBe('pending');
+    expect(before!.approval_status, 'fixture: the rep-submitted deal is under approval').toBe('pending');
 
     const run = await verify.flows.run('quote_generation', { recordId: deal.id }, as);
     const done = await verify.flows.resume(run, { quoteName: 'Q-LOCKED', expirationDays: 30, discount: 10 }, as);
@@ -185,6 +188,15 @@ describe('quote_generation flow — a deal awaiting approval (#2015)', () => {
     const [after] = await verify.rows('crm_opportunity', { id: deal.id });
     expect(after!.stage, 'a deal under review keeps its stage').toBe('qualification');
     expect(after!.approval_status, 'the approval still holds the deal').toBe('pending');
+  });
+
+  it('drafts the quote and keeps the stage of a large deal not yet submitted (hotcrm#3206)', async () => {
+    const opp = await opportunity({ name: 'Unsubmitted Deal', amount: 200000 });
+    expect(opp.approval_status ?? 'not_required').toBe('not_required');
+    const quotes = await runQuote(opp.id, { quoteName: 'Q-UNSUBMITTED', expirationDays: 30, discount: 0 });
+    expect(quotes.length, 'one quote created').toBe(1);
+    expect(quotes[0]!.status).toBe('draft');
+    expect((await verify.rows('crm_opportunity', { id: opp.id }))[0]!.stage).toBe('qualification');
   });
 
   it('still advances a deal whose approval has been decided', async () => {
