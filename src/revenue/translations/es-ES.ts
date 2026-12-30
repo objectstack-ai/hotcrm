@@ -5,7 +5,7 @@ import { CONTRACT_DRAFT_NODE_IDS } from '../../sales/flows/_contract-draft';
 
 // The discount ceiling is interpolated, never retyped: the number lives in
 // `_thresholds.ts` alone (#1711).
-import { QUOTE_DISCOUNT_APPROVAL_PERCENT, QUOTE_DISCOUNT_CEILING } from '../../sales/objects/_thresholds';
+import { QUOTE_DISCOUNT_CEILING } from '../../sales/objects/_thresholds';
 import { WON_NET_SWEEP_LIMIT } from '../flows/won-net-amount-backfill.flow';
 
 /**
@@ -48,14 +48,26 @@ export const esES: TranslationData = {
         },
       },
     },
+    // Quote approval (hotcrm#3207, #3208).
+    quote_approval_status: {
+      refusals: {
+        RECORD_LOCKED: {
+          message: 'Esta cotización debe aprobarse antes de presentarse al cliente.',
+          reasons: {
+            over_approved: { message: 'El importe o el descuento de la cotización supera lo aprobado. Envíela de nuevo a revisión.' },
+          },
+        },
+      },
+      texts: {
+        submitted: { message: 'La cotización se ha enviado a aprobación y no se puede modificar mientras esté pendiente.' },
+        no_approval: { message: 'Esta cotización no necesita aprobación. Cuando la envíe al cliente, márquela como Presentada.' },
+      },
+    },
     quote_workflow: {
       refusals: {
         RECORD_LOCKED: {
           message: 'La cotización {{quote}} no se puede aceptar mientras una aprobación retiene su oportunidad: aceptarla cerraría esa oportunidad como ganada. Acéptela cuando se conceda la aprobación.',
           reasons: {
-            quote_over_line: {
-              message: 'La cotización {{quote}} todavía no se puede aceptar: su subtotal de {{amount}} es una oportunidad grande, y su oportunidad no ha sido aprobada como tal. Suba el importe de la oportunidad al de la cotización y envíela a aprobación; acepte la cotización cuando esté aprobada.',
-            },
             held_unsent: {
               message: 'La cotización {{quote}} no se puede aceptar mientras una aprobación retiene su oportunidad: aceptarla cerraría esa oportunidad como ganada. Envíe la oportunidad a aprobación y acepte la cotización una vez aprobada.',
             },
@@ -206,7 +218,7 @@ export const esES: TranslationData = {
     // `objectExtensions` (hotcrm#2952).
     crm_opportunity: {
       fields: {
-        pre_discount_amount: { label: 'Importe antes del descuento', help: 'La suma de los totales de las líneas de producto de esta oportunidad, antes del descuento que su cotización aplica al conjunto. Las líneas y el Subtotal de una cotización se quedan en la cotización: no se copian a esta oportunidad. Al aceptar una cotización, el Monto pasa a ser el Subtotal de la cotización menos su Monto de Descuento. Para aceptar una cotización con un Subtotal de 100.000 o más, suba antes el Monto hasta ese Subtotal, si es menor, y envíe esta oportunidad a la Aprobación de Grandes Oportunidades.' },
+        pre_discount_amount: { label: 'Importe antes del descuento', help: 'La suma de los totales de las líneas de producto de esta oportunidad, antes del descuento que su cotización aplica al conjunto. Las líneas y el Subtotal de una cotización se quedan en la cotización: no se copian a esta oportunidad. Al aceptar una cotización, el Monto pasa a ser el Subtotal de la cotización menos su Monto de Descuento. Lo que una cotización supere el importe aprobado de esta oportunidad se aprueba en la cotización.' },
       },
     },
     crm_product: {
@@ -314,11 +326,8 @@ export const esES: TranslationData = {
         expiration_after_quote: {
           message: 'La fecha de vencimiento debe ser posterior a la de la cotización',
         },
-        discount_approval_before_presented: {
-          message: `Una cotización con un descuento superior al ${QUOTE_DISCOUNT_APPROVAL_PERCENT} % necesita la aprobación de un gerente de ventas antes de presentarse. Use «Enviar a Revisión» para pedir la aprobación; una cotización que ya está En Revisión vuelve a Borrador con «Revisar» y se envía de nuevo.`,
-        },
         quote_status_progression: {
-          message: 'Este cambio de estado se sale del recorrido habitual de la cotización: Borrador → En Revisión → Presentada → Aceptada. En Revisión también puede volver a Borrador o pasar a Rechazada, una Presentada puede pasar a Rechazada y una Rechazada vuelve a Borrador. Borrador, En Revisión o Presentada pueden pasar a Expirada. Aceptada y Expirada son definitivos.',
+          message: 'Este cambio de estado se sale del recorrido habitual de la cotización: Borrador → En Revisión → Presentada → Aceptada. En Revisión también puede volver a Borrador o pasar a Rechazada, una Presentada puede volver a Borrador o pasar a Rechazada y una Rechazada vuelve a Borrador. Borrador, En Revisión o Presentada pueden pasar a Expirada. Aceptada y Expirada son definitivos.',
         },
       },
       label: 'Cotización',
@@ -359,7 +368,17 @@ export const esES: TranslationData = {
           label: 'Aprobación de Descuento',
           options: { not_required: 'No Requerida', pending: 'Pendiente', approved: 'Aprobada', rejected: 'Rechazada' },
         },
-        approved_discount: { label: 'Descuento Aprobado %', help: 'El descuento más profundo que un gerente de ventas aprobó en esta cotización. Uno más profundo necesita una nueva aprobación.' },
+        approved_discount: { label: 'Descuento Aprobado %', help: 'El descuento más profundo frente al precio de lista que aprobó la última aprobación. Uno más profundo necesita una nueva aprobación.' },
+        approval_reason: {
+          label: 'Motivo de aprobación',
+          help: 'Por qué la cotización necesita aprobación. Se escribe al enviarla a revisión; vacío si no la necesita.',
+          options: { discount_over: 'Descuento superior al 30%', discount_unknown: 'Sin precio estándar, no se puede valorar el descuento', over_approved_amount: 'Subtotal superior al importe aprobado de la oportunidad' },
+        },
+        approval_amount: { label: 'Importe de aprobación', help: 'El subtotal con el que la cotización se envió a aprobación. Vacío si no la necesitó.' },
+        approval_discount: { label: 'Descuento efectivo %', help: 'El descuento más profundo de una línea frente a su precio de lista, con el descuento de la línea y el de la cotización, al enviarla a revisión. Vacío si una línea no tiene precio de lista o la cotización no tiene líneas.' },
+        opportunity_approved_amount: { label: 'Importe aprobado de la oportunidad', help: 'El importe aprobado de la oportunidad al enviar la cotización a revisión: 0 si la oportunidad no estaba aprobada.' },
+        approved_subtotal: { label: 'Subtotal aprobado', help: 'El subtotal que aprobó la última aprobación. Uno mayor necesita una nueva aprobación.' },
+        submitted_by: { label: 'Enviado por', help: 'Quién envió la cotización a aprobación.' },
         tax: { label: 'Impuesto' },
         shipping_handling: { label: 'Envío y Manipulación' },
         total_price: { label: 'Precio Total' },
@@ -387,12 +406,11 @@ export const esES: TranslationData = {
         quote: { label: 'Cotización' },
       },
       _actions: {
-        submit_quote_for_review: { label: 'Enviar a Revisión', successMessage: `Cotización {{ record.name }} enviada a revisión. Solo un descuento superior al ${QUOTE_DISCOUNT_APPROVAL_PERCENT} % pasa a la aprobación de un gerente de ventas; por debajo nadie más la revisa, así que pulse «Marcar como Presentada» cuando la envíe.` },
+        submit_quote_for_review: { label: 'Enviar a Revisión', successMessage: 'Cotización {{ record.name }} enviada a revisión.' },
         mark_quote_presented: { label: 'Marcar como Presentada', successMessage: 'Cotización {{ record.name }} marcada como presentada.' },
         accept_quote: {
           label: 'Aceptar',
-          confirmText:
-            '¿Aceptar esta cotización? No se puede deshacer: su oportunidad se cierra como ganada y se crea un pedido. Suba antes la copia firmada por el cliente en Copia firmada. En una gran venta, la Aprobación de Grandes Oportunidades debe haber aprobado la oportunidad por al menos el subtotal de esta cotización (Estado de Aprobación: Aprobada). Otra aprobación pendiente o rechazada en la oportunidad también impide aceptar.',
+          confirmText: '¿Aceptar esta cotización? No se puede deshacer: su oportunidad se cierra como ganada y se crea un pedido. Suba antes la copia firmada por el cliente en Copia firmada. Una cotización que necesita aprobación debe estar aprobada (Aprobación de descuento: Aprobada), y una gran oportunidad debe estar aprobada (Estado de Aprobación: Aprobada). Otra aprobación pendiente o rechazada en la oportunidad también impide aceptar.',
           successMessage: 'Cotización {{ record.name }} aceptada. Se ha creado su pedido: lo encontrará en Pedidos de esta cotización.',
         },
         reject_quote: { label: 'Rechazar', successMessage: 'Cotización {{ record.name }} rechazada. Revísela para hacer una nueva oferta.' },
@@ -501,9 +519,11 @@ export const esES: TranslationData = {
   flows: {
     // The discount approval a quote over the line is sent to (#2751).
     quote_discount_approval: {
-      label: 'Aprobación de descuento de cotización',
+      label: 'Aprobación de cotización',
       approvals: {
         manager_review: { label: 'Revisión del gerente de ventas' },
+        direct_manager_review: { label: 'Revisión del superior directo' },
+        director_review: { label: 'Revisión del director de ventas' },
       },
     },
     // An accepted quote's two automations (hotcrm#2558). The drafted

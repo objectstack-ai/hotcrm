@@ -40,8 +40,13 @@ export const RevenueFlowStepTranslations: TranslationBundle = {
       },
       quote_discount_approval: {
         nodes: {
-          start: { label: '开始（折扣超线的报价单提交审核）' },
-          stamp_approved_discount: { label: '记录已批准折扣' },
+          start: { label: '开始（需要审批的报价单提交审核）' },
+          get_submitter_seat: { label: '提交人是销售经理吗？' },
+          check_submitter: { label: '由销售经理提交？' },
+          get_quote: { label: '读取报价单' },
+          get_level1_decision: { label: '第一级由谁批准' },
+          get_level1_director_seat: { label: '该审批人是销售总监吗？' },
+          check_director: { label: '需要销售总监审批？' },
           back_to_draft: { label: '退回草稿' },
           end: { label: '结束' },
         },
@@ -121,8 +126,13 @@ export const RevenueFlowStepTranslations: TranslationBundle = {
       },
       quote_discount_approval: {
         nodes: {
-          start: { label: '開始（割引が基準を超える見積のレビュー提出時）' },
-          stamp_approved_discount: { label: '承認された割引率を記録' },
+          start: { label: '開始（承認が必要な見積のレビュー提出時）' },
+          get_submitter_seat: { label: '申請者は営業マネージャーか？' },
+          check_submitter: { label: '営業マネージャーが申請？' },
+          get_quote: { label: '見積を取得' },
+          get_level1_decision: { label: '第1段階の承認者' },
+          get_level1_director_seat: { label: 'その承認者は営業ディレクターか？' },
+          check_director: { label: '営業ディレクターの承認が必要？' },
           back_to_draft: { label: '下書きに戻す' },
           end: { label: '終了' },
         },
@@ -202,8 +212,13 @@ export const RevenueFlowStepTranslations: TranslationBundle = {
       },
       quote_discount_approval: {
         nodes: {
-          start: { label: 'Inicio (cotización con descuento sobre el límite enviada a revisión)' },
-          stamp_approved_discount: { label: 'Registrar el descuento aprobado' },
+          start: { label: 'Inicio (cotización que necesita aprobación enviada a revisión)' },
+          get_submitter_seat: { label: '¿El remitente es gerente de ventas?' },
+          check_submitter: { label: '¿Lo envió un gerente de ventas?' },
+          get_quote: { label: 'Obtener cotización' },
+          get_level1_decision: { label: 'Quién aprobó el nivel 1' },
+          get_level1_director_seat: { label: '¿Ese aprobador es director de ventas?' },
+          check_director: { label: '¿Hace falta el director de ventas?' },
           back_to_draft: { label: 'Volver a Borrador' },
           end: { label: 'Fin' },
         },

@@ -475,7 +475,27 @@ const opportunityValidationHook: Hook = {
         && dealAmount >= LARGE_DEAL_AMOUNT;
       const winning = input.stage === 'closed_won' && (creating || input.stage !== prior.stage);
       const positions = (ctx.session?.positions ?? []) as string[];
-      const exempt = creating && positions.some((p) => ADMIN_IDENTITIES.includes(p));
+      let exempt = creating && positions.some((p) => ADMIN_IDENTITIES.includes(p));
+      // hotcrm#3207 rule 11: a deal won by accepting its quote is not approved
+      // again. The excess over the approved amount (or, on a deal under the
+      // line never approved, the whole quote) was approved on the QUOTE
+      // (`quote_approval_status`, revenue module), which refuses the
+      // acceptance until then, and `quote_on_accepted` closes the deal at
+      // the quote's net. So a close-won whose amount an ACCEPTED quote of this
+      // deal covers (its subtotal less its discount amount, to the cent) is
+      // not refused below. Only on an update, and only when one of the two
+      // refusals would fire. ⛔ No marker on the write is read: an accepted
+      // quote is the evidence, and a person cannot create one (`quote_workflow`).
+      // The read fails soft (the revenue module may be absent): no quote, no
+      // exemption.
+      if (!creating && winning && (aboveGranted || (verdict !== 'approved' && dealAmount >= LARGE_DEAL_AMOUNT))
+        && verdict !== 'pending' && typeof previous?.id === 'string') {
+        const accepted = await (ctx.api as HookApi | undefined)?.object('crm_quote').find({
+          where: { crm_opportunity: previous.id, status: 'accepted' }, fields: ['subtotal', 'discount_amount'], top: 50,
+        }).catch(() => []) ?? [];
+        exempt = accepted.some((q) => typeof q.subtotal === 'number'
+          && q.subtotal - (typeof q.discount_amount === 'number' ? q.discount_amount : 0) >= dealAmount - 0.005);
+      }
       if (winning && !exempt && aboveGranted) {
         const fmt = (n: number): string => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
         throw Object.assign(refuse(
