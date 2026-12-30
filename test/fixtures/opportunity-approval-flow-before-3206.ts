@@ -1,7 +1,8 @@
+// Copyright (c) 2025 ObjectStack. Licensed under the Apache-2.0 license.
+
 // The Large Deal Approval flow exactly as it shipped before hotcrm#3206 (hotcrm main 8962d0fc6),
 // kept only so `test/opportunity-approval-in-flight-upgrade.test.ts` can open a request on it
 // and decide it after an upgrade to the shipped flow. Not registered by any package.
-// Copyright (c) 2025 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { P, cel } from '@objectstack/spec';
 import type * as Automation from '@objectstack/spec/automation';
