@@ -190,13 +190,27 @@ another one, and only one that person may write for.
 
 **Once the organization has a company, one is enough, an import does not find
 a record of no company.** A payment is then entered a second time; an invoice
-row fails, because its **Invoice Number** is already used. Everyone who
-imports, and every owner of documents, belongs to a company, an integration's
-own user too. The company is written when the record is created, so **a deposit
-imported with the account alone, and again with the order of another company,**
-is a second payment: fill in **Owning Company** in both files, with the company
-the first row went to. If a person of no company imported the first row, delete
-that payment, then import the row with its order.
+row fails, because its **Invoice Number** is already used. The other way round
+is the same: the import of someone outside the company, such as an integration's
+nightly file, does not find the company's record, unless the row names a
+document of the company. Everyone who imports, and every owner of documents, belongs to a company, an integration's
+own user too.
+
+**A deposit imported with the account alone, and again with the order of another
+company, is a second payment**, because the company is written when the record is
+created. Before the second import, move the first payment to the order's company:
+**Move to Another Company** in the **⋯** menu on its page, which the accountant
+can use. The row with the order then updates that payment. For a payment that is
+to stay with the first company, fill in **Owning Company** in both files with
+that company instead: the payment then stays there, although the order belongs
+to another one. An invoice row with the order of another company fails, because
+its **Invoice Number** is already used: a system administrator moves the invoice
+in the same way (the accountant cannot), then the row is imported again.
+
+**With only one company, the menu does not show Move to Another Company.** There,
+delete a payment of no company, then import the row with its order. For an
+invoice of no company, fill in the order by hand, then the administrator who runs
+the server writes the company with `os migrate owning-companies --apply`.
 
 **A milestone name used on more than one contract fails the row** ("matches
 more than one record"): the import looks the name up across every contract.
