@@ -390,7 +390,8 @@ const contractFormAndChange: Hook = {
  *
  * **Pending Signature locks the terms.** A person's write that changes the
  * value, the dates, the term, the payment terms, the billing frequency, the
- * special terms, the contract type, the account or the primary contact of a
+ * special terms, the contract type, the account, the primary contact or the
+ * seller company (hotcrm#3066) of a
  * Pending Signature contract is refused (administrators included: the way is
  * Back to Draft and a new approval). `readonlyWhen` holds the same fields
  * read-only on the form.
@@ -537,7 +538,7 @@ const contractApprovalStatus: Hook = {
     // ── Pending Signature: the terms the approval decided are locked.
     if (person && was === 'pending_signature') {
       const TERMS = ['contract_value', 'start_date', 'end_date', 'contract_term_months', 'payment_terms',
-        'billing_frequency', 'special_terms', 'contract_type', 'crm_account', 'crm_contact'];
+        'billing_frequency', 'special_terms', 'contract_type', 'crm_account', 'crm_contact', 'seller_company'];
       for (const field of TERMS) {
         if (field in input && !same(input[field], prev[field])) {
           throw refuse(

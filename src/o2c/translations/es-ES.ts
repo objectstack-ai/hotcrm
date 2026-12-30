@@ -1,6 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import type { TranslationData } from '@objectstack/spec/system';
+import { sellerCompanyRefusals } from '../../sales/translations/es-ES/seller-company';
 
 /**
  * Español (es-ES) — the Order to Cash module's own translations: every row whose
@@ -82,6 +83,9 @@ export const esES: TranslationData = {
         },
       },
     },
+    // Which company may be named as the seller (hotcrm#3066).
+    invoice_request_seller_company: sellerCompanyRefusals,
+    invoice_seller_company: sellerCompanyRefusals,
     // The invoice request's refusals (hotcrm#3054); the row stamp's are the invoice's own sentences.
     invoice_request_row_stamp: {
       refusals: {

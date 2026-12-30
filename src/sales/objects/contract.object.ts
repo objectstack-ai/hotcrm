@@ -233,8 +233,9 @@ export const Contract = ObjectSchema.create({
     // it. Shown in a group of companies only; `_seller-company.ts` says when it
     // is filled and what is kept at the signature, which is Activated here. One
     // of the terms the approval decides, so it is chosen while the contract is
-    // a Draft.
-    seller_company: sellerCompanyField('parties', P`has(record.status) && record.status != "draft"`),
+    // a Draft; `contract_approval_status` refuses a person's change of it while
+    // the contract waits for its signature, as of the other terms.
+    seller_company: sellerCompanyField('parties', P`has(previous.status) && previous.status != "draft"`),
     ...sellerPrintFields('parties'),
     
 

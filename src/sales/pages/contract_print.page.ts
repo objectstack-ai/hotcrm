@@ -198,7 +198,7 @@ export const ContractPrintPage: Page = {
                 id: 'contract_print_sign_seller',
                 properties: {
                   variant: 'h4',
-                  content: { en: 'For the seller', 'zh-CN': '卖方', 'ja-JP': '売主', 'es-ES': 'Por el vendedor' },
+                  content: { en: 'For the seller', 'zh-CN': '卖方', 'ja-JP': '売主', 'es-ES': 'Por la empresa vendedora' },
                 },
               },
               {

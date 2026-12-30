@@ -285,8 +285,9 @@ const quoteValidation: Hook = {
           (k) => !allowed.has(k) && !SYSTEM_FIELDS.has(k) && input[k] !== previous[k],
         );
         if (violating.length > 0) {
-          // Every lookup on `crm_quote` a referential clear can attack.
-          const REFERENCE_FIELDS = new Set(['crm_account', 'crm_contact', 'crm_opportunity', 'crm_price_book', 'seller_company']);
+          // Every lookup on `crm_quote` a referential clear can attack. Not
+          // `seller_company`: its delete is restricted, so no clear comes of it.
+          const REFERENCE_FIELDS = new Set(['crm_account', 'crm_contact', 'crm_opportunity', 'crm_price_book']);
           // ───────────────────────────────────── the reference-cleanup yield ──
           // #720. The engine implements `deleteBehavior: 'set_null'` by UPDATING
           // the row that HOLDS the lookup, so deleting the opportunity (or the

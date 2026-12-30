@@ -208,8 +208,10 @@ export const Quote = ObjectSchema.create({
 
     // The company that sells (hotcrm#3066), and what the document prints about
     // it. Shown in a group of companies only; `_seller-company.ts` says when it
-    // is filled and what is kept at the signature, which is Accepted here.
-    seller_company: sellerCompanyField('basic'),
+    // is filled and what is kept at the signature, which is Accepted here. An
+    // accepted quote is frozen for people (`quote_workflow`); the lock holds the
+    // seller against every other writer too, beside the name that was signed.
+    seller_company: sellerCompanyField('basic', P`has(previous.status) && previous.status == "accepted"`),
     ...sellerPrintFields('basic'),
 
 

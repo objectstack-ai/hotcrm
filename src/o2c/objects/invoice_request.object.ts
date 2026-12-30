@@ -18,6 +18,8 @@ import {
  * lock the same way (`invoice_request_line.object.ts`).
  */
 const REQUEST_LOCKED = P`has(record.status) && record.status != "draft" && record.status != "rejected" && record.status != "withdrawn"`;
+/** The same lock for the seller, by the state the request was in (`sellerCompanyField`). */
+const SELLER_LOCKED = P`has(previous.status) && previous.status != "draft" && previous.status != "rejected" && previous.status != "withdrawn"`;
 
 /**
  * What a submit needs, by the invoice type (hotcrm#3144). Every invoice needs
@@ -203,7 +205,7 @@ export const InvoiceRequest = ObjectSchema.create({
     // The company that issues the invoice (hotcrm#3066): the seller of the
     // order or the contract, which the requester may change until the request is
     // sent. Shown in a group of companies only (`_seller-company.ts`).
-    seller_company: sellerCompanyField('request', REQUEST_LOCKED),
+    seller_company: sellerCompanyField('request', SELLER_LOCKED),
 
     notes: Field.textarea({
       label: 'Request Notes',

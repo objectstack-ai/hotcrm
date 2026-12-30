@@ -1,6 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import type { TranslationData } from '@objectstack/spec/system';
+import { sellerCompanyRefusals } from './seller-company';
 
 /**
  * 简体中文 (zh-CN) — the Sales hooks' refusal sentences (#2496).
@@ -351,6 +352,10 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           amount_in_approval: {
             message: '订单{{order}}正在审批中，因此不能再修改它的金额。请先撤回审批。',
           },
+          seller_confirmed: { message: '订单{{order}}已确认，因此不能再修改它的卖方公司。请先点击「退回草稿」。' },
+          seller_completed: { message: '订单{{order}}已完成，因此不能再修改它的卖方公司。' },
+          seller_cancelled: { message: '订单{{order}}已取消，因此不能再修改它的卖方公司。' },
+          seller_in_approval: { message: '订单{{order}}正在审批中，因此不能再修改它的卖方公司。请先撤回审批。' },
           delete_confirmed: {
             message: '订单{{order}}已确认，因此不能删除。请先点击「退回草稿」或「取消订单」。',
           },
@@ -362,6 +367,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           },
           contract_in_approval: { message: '订单{{order}}的合同正在审批中，订单行不能再新增、修改或删除。请等待合同审批，或撤回合同审批。' },
           amount_contract_in_approval: { message: '订单{{order}}的合同正在审批中，订单金额不能再修改。请等待合同审批，或撤回合同审批。' },
+          seller_contract_in_approval: { message: '订单{{order}}的合同正在审批中，订单的卖方公司不能再修改。请等待合同审批，或撤回合同审批。' },
         },
       },
       VALIDATION_FAILED: {
@@ -376,6 +382,9 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
       },
     },
   },
+  // Which company may be named as the seller (hotcrm#3066).
+  sales_order_seller_company: sellerCompanyRefusals,
+  contract_seller_company: sellerCompanyRefusals,
   // Which contract a person may link an order to (hotcrm#2917).
   sales_order_contract_link: {
     refusals: {

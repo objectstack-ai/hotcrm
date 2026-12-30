@@ -1,6 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import type { TranslationData } from '@objectstack/spec/system';
+import { sellerCompanyRefusals } from '../../sales/translations/zh-CN/seller-company';
 import { CONTRACT_DRAFT_NODE_IDS } from '../../sales/flows/_contract-draft';
 
 // The discount ceiling is interpolated, never retyped: the number lives in
@@ -48,6 +49,8 @@ export const zhCN: TranslationData = {
         },
       },
     },
+    // Which company may be named as the seller (hotcrm#3066).
+    quote_seller_company: sellerCompanyRefusals,
     quote_workflow: {
       refusals: {
         RECORD_LOCKED: {
