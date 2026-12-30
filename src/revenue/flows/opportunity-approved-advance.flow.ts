@@ -37,6 +37,10 @@ export const OpportunityApprovedAdvanceFlow: Flow = {
   description: 'When a large opportunity is approved while still before Proposal, and it already has a quote, move it to Proposal.',
   type: 'record_change',
   status: 'active',
+  // System, because the trigger is the approval's verdict write, landed by
+  // the approvals service or by `opportunity_approval` (itself `runAs:
+  // 'system'`), so the run may carry no user to read the quotes or move the
+  // stage under (#684). It writes one field, `stage`, on the record that fired it.
   runAs: 'system',
   variables: [],
   nodes: [
