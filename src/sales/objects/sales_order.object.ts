@@ -453,6 +453,13 @@ export const SalesOrder = ObjectSchema.create({
       // rule 7): an order already saved with another account's contract is
       // refused on its next edit until its contract or account is corrected.
       //
+      // The contract's account is read behind its own `has()` (#3107): when
+      // the quote, opportunity or contact an order came from is deleted, the
+      // platform empties the order's link and judges its rules with no
+      // related record, so an unguarded read refused the delete. A write that
+      // sets or keeps a contract resolves it first, so the guard lets no
+      // other account's contract through.
+      //
       // The message is fixed text: 18.6.0 interpolates no record values into
       // a rule's message, so it names the fields, not the two accounts.
       name: 'contract_same_account',

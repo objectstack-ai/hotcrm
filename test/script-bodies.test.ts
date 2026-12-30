@@ -80,7 +80,7 @@ beforeAll(async () => {
     subject: 'Script body case', description: 'Raised for the activity bodies.', crm_account: record.crm_account.id,
   }, agent);
   const [article] = await verify.seed('crm_knowledge_article', [{
-    title: 'Reset your password', status: 'published', audience: 'public',
+    title: 'Reset your password', status: 'published', audience: 'public', language: 'en',
     body: 'Open Settings › Security and choose Reset password.', summary: 'How to reset a password.',
   }]);
   record.crm_knowledge_article = article!;

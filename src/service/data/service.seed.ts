@@ -211,9 +211,9 @@ export const cases = defineSeed(Case, {
       subject: 'Login issues after platform upgrade',
       description: `Users in the EMEA office report intermittent 401 errors when logging in after the v4.2 upgrade rolled out Wednesday night. Pattern: only affects users authenticating via SAML through Okta, only between 09:00–10:30 UTC. NA and APAC users are unaffected.
 
-**Customer impact:** ~40 users blocked at peak, costing ~3 productive hours per affected user.
+Customer impact: ~40 users blocked at peak, costing ~3 productive hours per affected user.
 
-**Initial triage:** Suspect a clock-skew issue on the EMEA SSO relay added during the upgrade window. Engineering is reproducing in staging.`,
+Initial triage: Suspect a clock-skew issue on the EMEA SSO relay added during the upgrade window. Engineering is reproducing in staging.`,
       crm_account: 'Acme Corporation',
       crm_contact: 'john.smith@acme.example.com',
       status: 'in_progress',
@@ -311,9 +311,9 @@ export const cases = defineSeed(Case, {
       subject: 'Billing discrepancy on last invoice',
       description: `Customer (Lisa Kim, Procurement) flagged that the May invoice shows 15 active seats but Acme is only using 12. Two of the seats were de-provisioned in early April when two engineers left the company.
 
-**Root cause:** the de-provisioning happened in our admin console but the seat-count metric in billing only refreshes monthly, so the May invoice picked up the pre-change count.
+Root cause: the de-provisioning happened in our admin console but the seat-count metric in billing only refreshes monthly, so the May invoice picked up the pre-change count.
 
-**Resolution path:** issue a $1,200 credit memo and switch Acme to the new real-time seat-billing pipeline so this can't recur. Waiting on Lisa to confirm she's good with the credit-memo treatment vs a refund.`,
+Resolution path: issue a $1,200 credit memo and switch Acme to the new real-time seat-billing pipeline so this can't recur. Waiting on Lisa to confirm she's good with the credit-memo treatment vs a refund.`,
       crm_account: 'Acme Corporation',
       crm_contact: 'john.smith@acme.example.com',
       status: 'waiting_customer',
