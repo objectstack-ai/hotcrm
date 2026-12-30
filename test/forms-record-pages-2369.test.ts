@@ -91,10 +91,11 @@ describe('rows 4 and 5: the record header and pickers lead with what people scan
   it('keeps related-list columns that the highlights used to supply', () => {
     // Without columns of its own a related list shows the child's
     // highlightFields, so each list the new highlights changed pins its own
-    // (on the parent since spec 19.1, hotcrm#3035). The contact draws no
-    // Quotes tab: its declared `relatedLists` leaves the list out.
+    // (on the parent since spec 19.1, hotcrm#3035).
     expect(listColumns('crm_account', 'crm_account')).toEqual(['account_number', 'name', 'type', 'owner_id']);
     expect(listColumns('crm_account', 'crm_quote')).toEqual(['quote_number', 'name', 'status', 'total_price']);
+    expect(listColumns('crm_contact', 'crm_quote')).toEqual(['quote_number', 'name', 'crm_account', 'status', 'total_price']);
+    expect(listColumns('crm_account', 'crm_project')).toEqual(['project_number', 'name', 'kind', 'status', 'planned_end', 'project_manager']);
     expect(listColumns('crm_opportunity', 'crm_quote')).toEqual(['quote_number', 'name', 'crm_account', 'status', 'total_price']);
     expect(listColumns('crm_case', 'crm_knowledge_article')).toEqual(['article_number', 'title', 'category', 'status', 'audience']);
   });
