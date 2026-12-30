@@ -2,6 +2,9 @@
 "hotcrm": minor
 ---
 
+Clause-②: no
+Metadata-protocol: none
+
 Quotes, orders, contracts, invoice requests and invoices carry the company that sells, and the printed quote and contract name it (#3066).
 
 - **The printed quote and contract name the seller.** FROM: both printed the fixed text "HotCRM", and the contract's signature block read "For HotCRM". TO: the header prints the company's legal name and tax number, and the signature block prints its name under "For the seller". They are read from the company's record in **Setup → Users & Organization → Business Units** (Legal Name, Tax Number). A company with no legal name prints its unit's name, one with no tax number prints no tax line, and a document of no company prints the organization's name: every document while there is no company unit, and in a group what people of the head office create, unless from a document of a company, until it is given one.
