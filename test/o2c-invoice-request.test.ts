@@ -449,6 +449,23 @@ describe('statuses and whose step each is — invoice_request_status_guard, invo
     expect((await setStatus(rep, id, 'in_approval')).status).toBe(200);
   });
 
+  // hotcrm#3035: 19.1 restores the values from before the submitting save
+  // unless the step says not to. A resubmit then went back to Withdrawn or
+  // Rejected first, and the flow's own status write was refused.
+  it.each([['recall', 'withdrawn', 'reject', 'rejected'], ['reject', 'rejected', 'recall', 'withdrawn']] as const)(
+    'after a %s and a resubmit, a second decision still lands', async (first, afterFirst, second, afterSecond) => {
+      const f = await fixture();
+      const id = await newRequest(rep, { crm_sales_order: f.order.id });
+      expect((await addLine(rep, id, {})).status).toBe(201);
+      expect((await setStatus(rep, id, 'in_approval')).status).toBe(200);
+      await decide(first === 'recall' ? rep : finance, id, first);
+      await settledStatus(id, afterFirst);
+      expect((await setStatus(rep, id, 'in_approval')).status).toBe(200);
+      await decide(second === 'recall' ? rep : finance, id, second);
+      await settledStatus(id, afterSecond);
+    },
+  );
+
   it('nobody decides by hand: To Invoice, Rejected and Partly Invoiced are refused to people', async () => {
     const f = await fixture();
     const id = await newRequest(rep, { crm_sales_order: f.order.id });

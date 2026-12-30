@@ -3,7 +3,7 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { OpportunityApprovalFlow } from '../src/sales/flows/opportunity-approval.flow';
-import { hotcrmStack, signUpPerson, settleNotificationDeliveries, type Person } from './helpers/verify-stack';
+import { hotcrmStack, signUpPerson, settleNotificationDeliveries, submitDealForApproval, type Person } from './helpers/verify-stack';
 
 type Rec = Record<string, any>;
 
@@ -67,6 +67,7 @@ describe('the approval flow notifies the owner once per decision (#2371 row 5)',
     const id = String(deal!.id);
     await settleNotificationDeliveries(verify, async () => {
       await verify.hooks.run('crm_opportunity', 'update', { id, amount: 150_000 }, { as: by.token });
+      await submitDealForApproval(verify, id, by.token);
     });
     return id;
   };

@@ -38,7 +38,9 @@ as its Approved Budget.
   with a rate card and hours, every other line with a quantity. Version 1 goes
   with the project. Any **Project Director** or **PMO** holder decides, and
   the first to decide decides for all. A version 1 of **100,000** or more then
-  goes to the **Finance Controllers** too.
+  goes to the **Finance Controllers** too. The amount beside a project in the
+  Inbox is its **Planned Revenue**, not the budget; a project without one shows
+  no amount.
 - **A budget top-up** (version 2 or later, with its **Reason**) is sent by
   setting the version **In Approval**. A Project Director or PMO holder
   decides, then the **Finance Controllers** too when it raises the Approved

@@ -294,6 +294,9 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       },
       approved_date: { label: 'Fecha de Aprobación' },
       approved_amount: { label: 'Monto Aprobado' },
+      approval_requested: { label: 'Aprobación solicitada' },
+      submitted_by: { label: 'Enviado por' },
+      approval_amount: { label: 'Monto de aprobación', help: 'El Monto con el que esta oportunidad se envió a aprobación. La aprobación aprueba esta cifra, aunque el Monto cambie mientras está pendiente.' },
       // #593 — obligatorias al cerrar la oportunidad, y el desglose de
       // motivos de pérdida las muestra en el panel de ventas, así que el
       // valor almacenado nunca debe llegar crudo al selector.
@@ -434,6 +437,12 @@ export const pipeline: Record<string, ObjectTranslationData> = {
             },
           },
         },
+      },
+      submit_opportunity_approval: {
+        label: 'Enviar a aprobación',
+        description: 'Una oportunidad de 100.000 o más necesita aprobación. Envíela a aprobación antes de enviar su cotización.',
+        confirmText: '¿Enviar a aprobación con el monto actual? Puede seguir editando la oportunidad mientras está pendiente; la aprobación se basa en el monto del envío.',
+        successMessage: 'Oportunidad {{ record.name }} enviada a aprobación.',
       },
       generate_quote: {
         label: 'Generar Cotización',

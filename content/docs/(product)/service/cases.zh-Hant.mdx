@@ -75,8 +75,9 @@ description: 客戶支援工單——主題、優先順序、狀態、解決方�
 
 上面的欄位分組就是詳情介面的分區，順序相同。最下面的 *System information* 說明工單何時建立、何時最後修改。
 
-- **Description** 和 **Internal Notes** 各是一個標籤頁；工單已解決或已關閉時，**Resolution** 也是。
-- *Escalation*、*System* 和 *System information* 預設折疊。*Escalation* 說明工單是否升級、何時升級、為什麼，以及從哪位客服手裡接走。*System* 顯示 **Priority Rank**（*我的待處理工單* 的排序鍵）和 **Is Closed**。
+- **Description** 在 *Case Information* 裡。它是純文字：寫了什麼就顯示什麼，換行也保留，所以貼上的日誌或錯誤訊息和發來時一樣。它不支援格式排版。
+- **Internal Notes** 在 *System* 裡；工單已解決或已關閉時，**Resolution** 在 *Resolution* 裡。
+- *Escalation*、*System* 和 *System information* 預設折疊。*Escalation* 說明工單是否升級、何時升級、為什麼，以及從哪位客服手裡接走。*System* 顯示 **Priority Rank**（*我的待處理工單* 的排序鍵）、**Internal Notes** 和 **Is Closed**。
 - 分區下方的 **Show N empty fields** 和 **Hide empty fields**，用來顯示或隱藏沒有值的欄位。
 
 頁面標題是工單的編號與主題。
@@ -186,9 +187,9 @@ description: 客戶支援工單——主題、優先順序、狀態、解決方�
 - **頂部**：工單的編號與主題（`CASE-00034 - Login fails`）、狀態、**Close Case**、**Edit** 和 **⋯** 選單。**⋯** 裡有 **Escalate Case**、**Reopen Case**（已解決或已關閉的工單）、**Log a Call**、**Log a Meeting** 和 **Schedule a Meeting**，各自只在適用時出現。在你所屬佇列裡等待的工單還有 **Claim**。
 - 標題旁的**狀態**是一個按鈕。點擊它，選擇新狀態，再點擊 **Move** 確認。規則和 **Edit** 時相同：關閉工單需要填寫解決方案。
 - **左側**：上文《詳情介面》裡描述的分區。**SLA Due Date** 和 **SLA Violated** 在 *SLA & Priority* 裡，它們的作用見 [SLA 與升級](/zh-Hant/docs/service/sla-and-escalation)。
-- **右側**：標籤頁。先是 **Description** 和 **Internal Notes**，然後是 **Events**、**Tasks**、**Knowledge Base**、**Attachments**（帶 **Upload** 按鈕）和 **Activity**。標籤頁名字旁的數字是記錄數。**Tasks** 只列未完成的，最先到期的在前。
+- **右側**：標籤頁。先是 **Knowledge Base**，然後是 **Events**、**Tasks**、**Attachments**（帶 **Upload** 按鈕）和 **Activity**。標籤頁名字旁的數字是記錄數。**Tasks** 只列未完成的，最先到期的在前。
 
-在手機上，**Close Case** 在底部，**Edit** 在 **⋯** 選單裡，分區在 **Details** 標籤頁裡，放不下的標籤頁在 **More** 裡。
+在手機上，**Close Case** 在底部，**Edit** 在 **⋯** 選單裡，分區在 **Details** 標籤頁裡，放不下的標籤頁在 **More** 裡。頁面打開時停在 **Details**，客戶寫的內容在 **Description** 裡。
 
 ### 活動時間線
 

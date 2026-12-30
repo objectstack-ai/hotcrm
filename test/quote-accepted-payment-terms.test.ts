@@ -6,7 +6,7 @@ import { Contract } from '../src/sales/objects/contract.object';
 import { Quote } from '../src/revenue/objects/quote.object';
 import { PaymentTermsPicklist } from '../src/sales/picklists/payment_terms.picklist';
 import {
-  approveAccount, hotcrmStack, signUpPerson, switchFlow, recordEngineWrites, today, committedFile, type Person,
+  approveAccount, hotcrmStack, signUpPerson, switchFlow, recordEngineWrites, today, committedFile, type Person, grantQuoteApproval,
 } from './helpers/verify-stack';
 
 /**
@@ -126,6 +126,7 @@ const accepted = async (quote: Rec, stored: Rec = {}): Promise<{ doc: Rec; row: 
     ...storedRest, ...(cleared || storedTerms === undefined ? {} : { payment_terms: storedTerms }),
   });
   if (cleared) await verify.hooks.run('crm_quote', 'update', { id, payment_terms: storedTerms }, { as: rep.token });
+  await grantQuoteApproval(verify, id); // its quote has no lines (hotcrm#3208 rule 4)
   for (const status of ['in_review', 'presented']) {
     await verify.hooks.run('crm_quote', 'update', { id, status }, { as: rep.token });
   }

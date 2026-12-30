@@ -72,6 +72,7 @@ export const esES: TranslationData = {
         },
         language: {
           label: 'Idioma',
+          help: 'Idioma en el que está escrito el artículo. Obligatorio para publicarlo.',
           options: { en: 'Inglés', zh_cn: 'Chino simplificado', es_es: 'Español', ja_jp: 'Japonés' },
         },
         owner_id: { label: 'Propietario' },
