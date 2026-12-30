@@ -9,10 +9,11 @@
  * handler and make sure it returns nothing of the field to a caller who may not
  * read it. It lets in the project's own manager, a project director, the PMO and
  * an administrator, and refuses everyone else, a plain project member included,
- * with `403 FORBIDDEN` before any billing work; the answer never names the order.
- * `test/psa-prepare-billing.test.ts` pins both. (Somebody who holds only
- * `project_member` and is staffed as the project's manager is let in, as the
- * project's manager, and gets the billed amount back.) The platform has no key that
+ * with `403 FORBIDDEN` before any billing work; the answer names no order.
+ * `test/psa-prepare-billing.test.ts` pins the refusal. (Somebody who holds only
+ * `project_member` and is staffed as the project's manager is let in as that
+ * manager, and gets back the billed amount and what is left on the order's
+ * automatic payment plan.) The platform has no key that
  * records that check, so `objectstack lint --strict` would stay red for good.
  *
  * SCOPE. Exactly one finding, matched on severity, rule and the whole message,

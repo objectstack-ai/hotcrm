@@ -122,8 +122,8 @@ export const LeadConversionApprovalFlow: Flow = {
         // open: the verdict column is `readonly: true`, so the only field this
         // node's decision touches is one no user may write anyway.
         // hotcrm#3040 ruling A, on every approval of this app: a reject or a recall
-        // does not put back the values from before the submitting save. The flow
-        // writes the outcome itself, and what was submitted stays, as on 19.0.
+        // does not put back the values from before the submitting save. The
+        // verdict is mirrored below, and what was submitted stays, as on 19.0.
         restorePriorValues: false,
         lockRecord: false,
         // The mirror writes the decision itself, `approved` or `rejected`, as

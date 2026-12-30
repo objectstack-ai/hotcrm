@@ -149,8 +149,8 @@ export const AccountApprovalFlow: Flow = {
         // `readonly: true`, so the only field this decision touches is one no
         // user may write anyway.
         // hotcrm#3040 ruling A, on every approval of this app: a reject or a recall
-        // does not put back the values from before the submitting save. The flow
-        // writes the outcome itself, and what was submitted stays, as on 19.0.
+        // does not put back the values from before the submitting save. The
+        // verdict is mirrored below, and what was submitted stays, as on 19.0.
         restorePriorValues: false,
         lockRecord: false,
         // The mirror writes the whole verdict: `pending` when the request
