@@ -112,6 +112,10 @@ const review = (approvers: Array<{ type: 'manager' | 'position'; value: string }
     ? { onEmptyApprovers: 'fallback' as const, fallbackApprovers: [{ type: 'position' as const, value: fallback }] }
     : { onEmptyApprovers: 'admin_rescue' as const }),
   behavior: 'first_response' as const,
+  // hotcrm#3040 ruling A, on every approval of this app: a reject or a recall
+  // does not put back the values from before the submitting save. The flow
+  // writes the outcome itself, and what was submitted stays, as on 19.0.
+  restorePriorValues: false,
   lockRecord: true,
 });
 

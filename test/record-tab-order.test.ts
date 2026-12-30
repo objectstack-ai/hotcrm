@@ -12,13 +12,16 @@ import { hotcrmStack } from './helpers/verify-stack';
  * registry merge splices those into the object's list. Pinned here is the list
  * the booted app serves to the record page, after that merge: the business
  * fact is "which tab comes after which". A list a module brings and does not
- * place (the account's cases and expense reports; the contact's
- * cases, quotes and campaign members; the opportunity's line items, a body
+ * place (the account's cases and expense reports; the contact's cases and
+ * campaign members; the opportunity's line items, a body
  * table) is not in the served list: the page draws it after the lists the
  * object names, by the platform's rule.
  *
  * The order is the automatic one these objects showed before they declared it
  * (read in the console on 19.0.0-next.3, hotcrm#2742's PR), written down.
+ * Two moved with spec 19.1 (hotcrm#3035): the contact's quotes and the
+ * account's projects are placed to keep their columns, so they now come
+ * before the lists nobody places.
  */
 
 const TAB_ORDER: Record<string, string[]> = {
@@ -38,6 +41,7 @@ const TAB_ORDER: Record<string, string[]> = {
     'crm_opportunity',
     'crm_task',
     'sys_attachment',
+    'crm_project', // psa: placed for its columns (hotcrm#3035)
     'sys_approval_request',
     'sys_activity',
   ],
@@ -51,6 +55,7 @@ const TAB_ORDER: Record<string, string[]> = {
     'crm_sales_order',
     'crm_task',
     'sys_attachment',
+    'crm_quote', // revenue: placed for its columns (hotcrm#3035)
     'sys_approval_request',
     'sys_activity',
   ],

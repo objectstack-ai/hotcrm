@@ -16,7 +16,7 @@
     "build": "objectstack build --strict-body",
     "typecheck": "tsc --noEmit",
     "validate": "objectstack validate",
-    "lint": "objectstack lint --strict",
+    "lint": "node scripts/lint.mjs",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",

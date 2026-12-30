@@ -142,6 +142,10 @@ export const OpportunityStatusChangeApprovalFlow: Flow = {
         // awaiting a won/lost verdict must not keep moving underneath the
         // approver. Its narrative fields are what the freeze hook leaves open
         // anyway.
+        // hotcrm#3040 ruling A, on every approval of this app: a reject or a recall
+        // does not put back the values from before the submitting save. The flow
+        // writes the outcome itself, and what was submitted stays, as on 19.0.
+        restorePriorValues: false,
         lockRecord: true,
         approvalStatusField: 'status_change_approval_status',
       },

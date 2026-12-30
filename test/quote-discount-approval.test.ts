@@ -271,6 +271,18 @@ describe('self-release: only a sales manager who is not the submitter lets the q
     expect((await stored(id)).status).toBe('in_review');
   });
 
+  it('a rejection keeps what the submitting save changed (#3035)', async () => {
+    const id = await draftQuote(OVER);
+    await verify.hooks.run('crm_quote', 'update', { id, status: 'in_review', discount: OVER + 5, description: 'Typed with the submit' }, as(rep));
+    const request = await vi.waitFor(async () => {
+      const [open] = await requestsOf(id);
+      expect(open).toBeTruthy();
+      return open!;
+    }, { timeout: 15_000, interval: 100 });
+    const quote = await decided(id, request, 'reject');
+    expect([quote.status, quote.discount, quote.description]).toEqual(['draft', OVER + 5, 'Typed with the submit']);
+  });
+
   it('a rejection sends the quote back to Draft, and it is not presented', async () => {
     const id = await draftQuote(OVER);
     const request = await submitted(id);
