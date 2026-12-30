@@ -1,5 +1,7 @@
 # Aggregation Rules
 
+A block pairing ❌ with ✅ is left out of `check:skill-examples`: its ❌ half is wrong on purpose.
+
 Answering a user's question over MCP (`aggregate_records`), not writing a query in code: see **objectstack-ask**.
 
 ## Aggregation Functions
@@ -219,15 +221,55 @@ app code.
 
 ### ❌ Wrong: Aggregation without alias
 
-`{ function: 'count' }` — `alias` is required: `{ function: 'count', alias: 'total' }`.
+```typescript
+// ❌ alias is required
+{
+  aggregations: [
+    { function: 'count' }
+  ]
+}
+
+// ✅ Always provide alias
+{
+  aggregations: [
+    { function: 'count', alias: 'total' }
+  ]
+}
+```
 
 ### ❌ Wrong: Using where to filter aggregated results
 
-`where: { order_count: { $gt: 5 } }` filters BEFORE aggregation, when the alias
-`order_count` doesn't exist yet. `having` references the alias, after grouping
-(*HAVING Clause* above).
+```typescript
+// ❌ where filters BEFORE aggregation
+{
+  object: 'order',
+  where: { order_count: { $gt: 5 } },  // order_count doesn't exist yet!
+  aggregations: [{ function: 'count', alias: 'order_count' }],
+  groupBy: ['customer_id']
+}
+
+// ✅ Right: `having` references the aggregation ALIAS, after grouping
+const rows = await engine.aggregate('order', {
+  groupBy: ['customer_id'],
+  aggregations: [{ function: 'count', alias: 'order_count' }],
+  having: { order_count: { $gt: 5 } },
+});
+```
 
 ### ❌ Wrong: sum/avg on non-numeric fields
 
-`{ function: 'sum', field: 'name', alias: 'total' }` cannot sum a string field:
-`sum` / `avg` only work on numeric fields.
+```typescript
+// ❌ Cannot sum a string field
+{
+  aggregations: [
+    { function: 'sum', field: 'name', alias: 'total' }
+  ]
+}
+
+// ✅ sum/avg only work on numeric fields
+{
+  aggregations: [
+    { function: 'sum', field: 'amount', alias: 'total' }
+  ]
+}
+```

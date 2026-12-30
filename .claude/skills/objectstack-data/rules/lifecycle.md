@@ -27,7 +27,7 @@ expired rows under a system context, and reclaims driver space.
 ## Syntax
 
 <!-- os:check -->
-```ts
+```typescript
 import { ObjectSchema, Field } from '@objectstack/spec/data';
 
 // ✅ Telemetry stream: bounded by a rotation window
@@ -68,11 +68,16 @@ Duration literals: `<n>` + `h` / `d` / `w` / `y`.
 
 ## Validation Rules (rejected at parse time)
 
-- ❌ Non-record class with no bounding policy: `lifecycle: { class: 'telemetry' }`
-- ❌ `archive.after` must equal `retention.maxAge`:
-  `lifecycle: { class: 'audit', retention: { maxAge: '90d' }, archive: { after: '30d', to: 'archive' } }`
-- ❌ `onlyWhen` beside rotation `storage` or `archive` (both act on age alone, destroying/moving rows the filter protects):
-  `lifecycle: { class: 'telemetry', retention: { maxAge: '14d', onlyWhen: { status: 'done' } }, storage: { strategy: 'rotation', shards: 14, unit: 'day' } }`
+```typescript
+// ❌ Non-record class with no bounding policy
+lifecycle: { class: 'telemetry' }
+
+// ❌ archive.after must equal retention.maxAge
+lifecycle: { class: 'audit', retention: { maxAge: '90d' }, archive: { after: '30d', to: 'archive' } }
+
+// ❌ onlyWhen + rotation/archive: both act on age alone, destroying/moving rows the filter protects
+lifecycle: { class: 'telemetry', retention: { maxAge: '14d', onlyWhen: { status: 'done' } }, storage: { strategy: 'rotation', shards: 14, unit: 'day' } }
+```
 
 ## Safety Semantics
 
@@ -103,7 +108,7 @@ or lookup column holding the organization id, e.g. the injected
 `organization_id`. Fixed once checkpoints exist: a change reads `listed_twice`.
 
 <!-- os:check -->
-```ts
+```typescript
 import { ObjectSchema, Field } from '@objectstack/spec/data';
 
 // ✅ The sealer needs declared `id` and `tenant_id` (stamped on insert)
@@ -143,22 +148,22 @@ runtime) the sweeper still deletes sealed rows, which then read as missing.
 ## Save Notice
 
 A create/update hook calls `ctx.notice('Sent to your manager for approval')`
-(sandboxed `body` or the deprecated inline `handler`, no capability). The
-answer carries it as `notice`, shown on the console's save toast. **Info
-severity**: an outcome, never a problem, not validation `warnings`. A
-`record:alert` banner is page metadata shown while the record's state says
-so; the notice is for what *this* save started.
+— a sandboxed `body` or the deprecated inline `handler`, no capability. The
+answer carries it as `notice`; the console shows it on the save toast. **Info
+severity**: an outcome, never a problem — distinct from validation
+`warnings`. A `record:alert` banner is page metadata shown whenever the
+record's state says so; the notice is for what *this* save started.
 
 - One message per write, **the last call wins**; never stored.
-- Insert/update dispatches only. `POST /api/v1/batch` answers each
-  operation's in `notices`; per-object bulk routes, seed, import and a
-  nested write set nothing.
+- Insert/update dispatches only. A write nobody waits on (batch, seed,
+  import, a nested write) sets nothing.
 - Not a non-empty string ⇒ the write refuses; a refused write answers its
   error, no notice.
+- A hook's message is untranslated.
 - A flow a record create/update trigger starts sets it with a `save_notice`
-  node (`config.message`, `{{ }}` renders); refused in any other flow, after
-  an `approval`/`wait`, and by name in a `subflow`/`map` child; after one
-  whose child can pause, the flow is not armed
-  (`unboundCause: 'notice_after_suspending_subflow'`). Its message translates
-  under `flows.<flow>.notices.<node_id>.message` in the saver's locale; a
-  hook's does not.
+  node (`config.message`, `{{ }}` renders); refused in any other flow, and
+  after an `approval` / `wait`.
+  Its message translates under `flows.<flow>.notices.<node_id>.message`
+  in the saver's locale.
+  Refused by name in a `subflow` / `map` child; after one whose child can
+  pause, the flow is not armed (`unboundCause: 'notice_after_suspending_subflow'`).

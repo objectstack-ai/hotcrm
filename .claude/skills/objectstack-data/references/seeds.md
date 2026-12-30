@@ -1,7 +1,5 @@
 ## Seed Data & Fixtures (`defineSeed()`)
 
-`check:skill-examples` skips every `defineSeed` block here: each seeds an object imported from the app's object files.
-
 > The factory is `defineSeed` — **not** `defineDataset`, the unrelated
 > analytics semantic layer (`@objectstack/spec/ui`).
 
@@ -11,25 +9,35 @@
 
 ### Quick start
 
-```ts
+```typescript
 import { defineSeed } from '@objectstack/spec/data';
 import { Status } from '../objects/status.object';
+import { Category } from '../objects/category.object';
 
 export const statusSeed = defineSeed(Status, {
   externalId: 'code',
   mode: 'upsert',
   records: [
     { code: 'active',   label: 'Active' },
+    { code: 'inactive', label: 'Inactive' },
   ],
 });
 
-export const SeedData = [statusSeed];
+export const categorySeed = defineSeed(Category, {
+  externalId: 'slug',
+  env: ['dev', 'test'],
+  records: [
+    { slug: 'electronics', name: 'Electronics' },
+  ],
+});
+
+export const SeedData = [statusSeed, categorySeed];
 ```
 
 ### `Seed` fields
 
 | Field | Default | Purpose |
-|:-|:-|:-|
+|:------|:--------|:--------|
 | `object` | derived | Auto-set from `objectDef.name` |
 | `externalId` | `'name'` | Stable business key (or field list) every mode matches on (below) |
 | `mode` | `'ignore'` | Import strategy (below) |
@@ -40,6 +48,8 @@ export const SeedData = [statusSeed];
 | `dependsOn` | — | Objects it loads after when no lookup links them (below) |
 | `records` | — | `Partial<Record<keyof object.fields, unknown>>[]` |
 
+Full Zod shape: `node_modules/@objectstack/spec/src/data/seed.zod.ts`.
+
 A `seed` saved at runtime names its `object` itself. One that resolves to
 nothing is refused: `422 INVALID_METADATA` at `object`, "which is not defined".
 Correct the name to the object's full name (`crm_lead`, not `lead`) or create
@@ -49,20 +59,14 @@ it published.
 ### Import modes
 
 | Mode | Behavior | Use for |
-|:-|:-|:-|
-| `ignore` (default) | Insert a missing row, leave a matched row as is. | Data the customer owns |
+|:-----|:---------|:--------|
+| `ignore` (default) | Create-only: insert a missing row, leave a matched row as is. | Data the customer owns |
 | `upsert` | Insert if missing; every replay writes declared columns back. | Reference data kept current |
-| `update` | Update only existing rows. | Patching existing config |
+| `update` | Update only existing rows; never create. | Patching existing config |
 
 `insert` / `replace` are refused (every replay re-inserted each record). With
 no single natural key, keep the default mode and set a composite `externalId`
 (`['team', 'project']`), or `'id'` when the records carry their own ids.
-
-An `update` patch may set columns the seeding dataset leaves unset, or run over
-an `ignore` dataset's rows. A column an `upsert` or another `update` dataset
-also sets on that key: set it in one only, or (not `secret` / `password`) to one
-value in both, else the load refuses the later record where it compares them
-(`seed-record-key-repeated`).
 
 A seed replays on each boot, install and re-publish. AppPlugin's boot and organization
 replays (not a publish or package install) do not re-insert a keyed row a
@@ -71,37 +75,50 @@ person deleted; `seed-replayer` with `{ reseed: true }` restores it.
 ### Columns the app owns — `columns.FIELD.applyOn`
 
 For a column a job or an admin advances after the first load, declare
-`columns: { status: { applyOn: 'create' } }`: written when the seed creates the row, left as the row
+`applyOn: 'create'`: written when the seed creates the row, left as the row
 holds it on every replay (`update` never writes it).
 Each key must be a field of the object or an injected system column —
 `defineSeed` refuses one that is not. Same values and meaning as an import
 mapping entry's `applyOn` (objectstack-api).
+
+```typescript
+defineSeed(Invoice, {
+  externalId: 'number',
+  mode: 'upsert',
+  columns: { status: { applyOn: 'create' } },
+  records: [{ number: 'INV-001', status: 'draft', amount: 1200 }],
+});
+```
 
 ### `externalId` selection
 
 **Never use `id`** for generated UUIDs — they
 differ across environments.
 
-Every record carries a value for each `externalId` field. One left blank (no
-value, `null` or `''`; whitespace is a value) fails `os validate` / `os build`
-and is refused at load in every mode: the result names the object, record
-index, field and fix, and the other records still load.
+Every record carries a value for each `externalId` field (each field of a
+list). One left blank (no value, `null` or
+`''`; whitespace is a value) fails `os validate` / `os build` and is refused
+at load in every mode: the result names
+the object, record index, field and fix, and the other records still load.
 
-Externally sourced rows key on `'external_id'`.
+| Scenario | Key |
+|:---------|:----|
+| Named entities (country, currency) | `'code'` / `'slug'` |
+| Users / contacts | `'email'` |
+| Externally sourced | `'external_id'` |
 
 ### Relationship references
 
-For a reference field (`lookup`, `master_detail`, `user`, `tree`), supply the
-target record's **natural key**. The loader resolves it, and a reference to
-another object orders the load: a child loads after its parent however the
-array lists them (array order only breaks ties). A `tree` parent is a row of
-the same dataset and may come after its child.
+For `lookup` fields, supply the target record's **natural key**. The
+loader resolves it, and lookups order the load:
+a child loads after its parent however the array lists them (array order
+only breaks ties).
 
 > If a lookup value matches no natural key, the loader falls back to
 > resolving it as the target's `id`. Rely on it only for records you didn't
 > seed.
 
-```ts
+```typescript
 const contacts = defineSeed(Contact, {
   externalId: 'email',
   records: [{
@@ -132,25 +149,27 @@ never stored (a warning per dataset); the child rows compute it.
 ### Dynamic values (CEL)
 
 Any field value may be a CEL expression evaluated at install time against
-a single per-load pinned `now`. Never `new Date()`: it ships the author's
-clock to every customer.
+a single per-load pinned `now`. The **only** correct way to author time-based
+or identity-derived values: `new Date()` ships the author's clock to every
+customer.
 
-```ts
+```typescript
 import { cel } from '@objectstack/spec';
 
 defineSeed(Opportunity, {
   records: [{
-    name: 'Acme Q3 Renewal',
-    close_date: cel`daysFromNow(45)`,
-    created_at: cel`now()`,
-    owner_id: cel`os.user.id`,   // installer
+    name:            'Acme Q3 Renewal',
+    close_date:      cel`daysFromNow(45)`,
+    created_at:      cel`now()`,
+    owner_id:        cel`os.user.id`,   // installer
     organization_id: cel`os.org.id`,
   }],
 });
 ```
 
-Scope: `os.user`, `os.org`, `os.env`. Functions and contract:
-**objectstack-formula**.
+Stdlib in seed context: `now()`, `today()`, `daysFromNow(n)`, `daysAgo(n)`,
+`isBlank(v)`, `coalesce(v, fallback)`. Scope: `os.user`, `os.org`, `os.env`.
+See **objectstack-formula** for the full contract.
 
 **Determinism gate:** two `os build` runs with no source change must
 produce byte-identical `dist/objectstack.json`.
@@ -168,36 +187,3 @@ So never mask or placeholder a sample value: no `138****4207`,
 `https://example.com/a` for a `url`; a `select` value is an option `value`,
 never its label. Never downgrade a field type (an `address` to `text`) to make a
 seed load.
-
-### A file that keeps arriving: a named import mapping
-
-<!-- os:check -->
-```ts
-import { defineMapping } from '@objectstack/spec/data';
-
-defineMapping({
-  name: 'purchase_order_file', targetObject: 'purchase_order',
-  mode: 'upsert', upsertKey: ['order_no'],
-  fieldMapping: [{ source: 'Order No.', target: 'order_no' }],
-  children: [{
-    targetObject: 'purchase_order_line', absentLines: 'delete',
-    fieldMapping: [{ source: 'Product', target: 'product' }],
-  }],
-});
-```
-
-Register it in `defineStack({ mappings })`. `POST /api/v1/data/:object/import` applies it
-with `mappingName` and writes only the columns it maps.
-
-- `children` (one): each file row is one line; a row that fills no document column, or
-  repeats its key, belongs to the document above. The lines' object has a `master_detail`
-  to the document. A document is written with its lines or not at all.
-- `absentLines: 'delete'`: required with `upsert` and `update`, refused with `insert`. The
-  file's lines replace the stored ones (a document with no line in the file keeps its own),
-  so the lines' object is `sharingModel: 'controlled_by_parent'`.
-- `blankKeyFields: ['customer']`: a row blank in that `upsertKey` field matches only a
-  record blank there (the price for everybody); without it an upsert creates the row again
-  at every import. ⛔ Not a field the object fills itself on create (a default, an
-  `autonumber`, `owner_id`): that upsert is refused.
-- An `upsertKey` that is `unique: 'company'` on the object is matched among the
-  records of the row's own company.

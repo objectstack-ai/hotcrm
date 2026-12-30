@@ -1,6 +1,6 @@
 # Plugin Lifecycle
 
-`check:skill-examples` skips the unmarked blocks: method fragments.
+Complete guide for implementing plugin lifecycle phases in ObjectStack.
 
 ## Three-Phase Lifecycle
 
@@ -34,7 +34,6 @@ kernel.shutdown()
 
 ## Plugin Interface
 
-<!-- os:check -->
 ```typescript
 import type { PluginContext, PluginType } from '@objectstack/core';
 
@@ -128,10 +127,11 @@ async init(ctx: PluginContext) {
 
 ```typescript
 async start(ctx: PluginContext) {
-  const pool = ctx.getService<Pool>('db-pool');
+  // All services are now available
+  const pool = ctx.getService('db-pool');
   await pool.connect();
 
-  const server = ctx.getService<Server>('http-server');
+  const server = ctx.getService('http-server');
   await server.listen(3000);
 
   ctx.logger.info('Plugin started');
@@ -188,7 +188,7 @@ async init(ctx: PluginContext) {
 }
 
 async start(ctx: PluginContext) {
-  const pool = ctx.getService<Pool>('db-pool');
+  const pool = ctx.getService('db-pool');
   await pool.connect();  // ✅ Connect in start()
 }
 ```

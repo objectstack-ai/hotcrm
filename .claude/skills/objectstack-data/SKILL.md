@@ -28,12 +28,12 @@ metadata:
    no second status field, owner field or look-alike object.
 3. **Read the type's contract.** [references/_index.md](./references/_index.md)
    points at each type's Zod source in `node_modules/@objectstack/spec/src/`.
-   `Read` it for exact keys, defaults and enum members. A running environment serves the parsed shape as JSON Schema
+   `Read` it for exact keys, defaults and enum members, never from memory. A running environment serves the parsed shape as JSON Schema
    (`GET /api/v1/meta/types`, `entries[].schema`): a defaulted key reads as
    required and a bare-string predicate as `{}`.
 4. **Verify before reporting done.** `os validate` (`npm run validate` in a
    scaffolded project), then `os lint`
-   ([its rules](./references/lint-rules.md)).
+   ([its rules](./references/lint-rules.md)). Most traps below pass both.
 
 **Nothing to read yet?** Say so in a line, then still give the whole
 definition as code.
@@ -42,7 +42,8 @@ definition as code.
 
 1. **A changed field does not reach a database that already has rows.** The
    sync only adds: a column is never altered or dropped, and the column wins
-   at write time. Rename with `renamedFrom: ['old_key']`
+   at write time. Rename with `renamedFrom: ['old_key']`; `required` is the
+   write contract, never `NOT NULL`
    ([Field Types](./rules/field-types.md#changing-a-field-that-has-data)).
 2. **Search reads only this object's own stored columns.** To search by a
    related record's title, mirror it into a stored text field in
@@ -53,22 +54,23 @@ definition as code.
    `defineObjectExtension`, relabelling the owner's fields through
    `fieldPatches` (redeclared in `fields`, a field is taken over and cut off
    from the owner's upgrades). An installed package's object is extended from
-   its paired `.custom` package, added fields and validation rules ending in `__c`; a kernel object (scope `system`/`cloud`) is not at runtime, `400`, except `sys_user`/`sys_organization` from one package: look it up from your object ([Object Extension Model](./references/examples-objects.md#object-extension-model)).
+   its paired `.custom` package, each added field ending in `__c`
+   ([Object Extension Model](./references/examples-objects.md#object-extension-model)).
 
 ## Where to go
 
 | Authoring | Open first |
 |:--|:--|
-| A starter object, field groups, `protection` | [examples-objects.md](./references/examples-objects.md) |
+| A starter object, field groups, `protection`, an extension | [examples-objects.md](./references/examples-objects.md) |
 | A field's type and config, a default, exchange rates (`sys_exchange_rate`), a unit of measure or `uom` (`unitConfig`, never free text), changing a field that has data | [Field Types](./rules/field-types.md) |
 | Names; labels in the request's language | [Naming](./rules/naming.md) |
 | `lookup` or `master_detail`, junctions, delete behaviour, roll-ups, line items | [Relationships](./rules/relationships.md) |
-| Validation rules, state machines, closing a record (`closedStates`) | [Validation](./rules/validation.md) |
+| Validation rules, state machines | [Validation](./rules/validation.md) |
 | `indexes`, unique scope | [Indexing](./rules/indexing.md) |
-| Record hooks: the sandboxed `body`, `ctx.api`, refusals; one run for all lines of a document | [data-hooks.md](./references/data-hooks.md), [batch-hooks.md](./references/batch-hooks.md) |
+| Record hooks: the sandboxed `body`, `ctx.api`, refusals, transactions | [data-hooks.md](./references/data-hooks.md) |
 | Permission sets, RLS, field permissions, `secret`, tenancy, ownership queues | [Security](./rules/security.md) |
 | Retention, append-only and audit objects, the save notice | [Lifecycle](./rules/lifecycle.md) |
-| Seed/demo data: `defineSeed()` modes, `externalId`, references, CEL; import mappings (`defineMapping`) | [seeds.md](./references/seeds.md) |
+| Seed and demo data: `defineSeed()`, import modes, `externalId`, relationship references, CEL values | [seeds.md](./references/seeds.md) |
 | External databases, federated objects | [Datasources](./rules/datasources.md) |
 
 ## Conditional Field Rules
@@ -76,9 +78,9 @@ definition as code.
 `visibleWhen`, `requiredWhen` and `readonlyWhen` go on the **field**, as CEL
 over `record.*`, so every form and API write honours them.
 
-- **Any condition compares a `select` by option `value`, never label**,
-  `parent.F` too: ❌ `== 'Paid'` is refused or silently unmatched
-  [by position](./rules/validation.md#option-values).
+- **A `select` is compared with its option `value`, never its label**:
+  ✅ `P\`record.status == 'paid'\`` ❌ `== 'Paid'` is refused
+  (`field-rule-option-label`).
 - **`readonlyWhen` and `readonly: true` drop the value; they do not refuse the
   write**, a declarative action's included. A field that only actions, imports
   and the API change is `uiReadonly`
@@ -96,25 +98,24 @@ As JSON (in TypeScript the same literal goes inside `ObjectSchema.create({...})`
 
 ```json
 { "name": "crm_account", "label": "Account", "pluralLabel": "Accounts", "icon": "building",
-  "sharingModel": "public_read_write",
+  "color": "blue", "sharingModel": "public_read_write",
   "fields": { "name": { "type": "text", "label": "Name", "required": true } } }
 ```
 
 - `name` and field keys are immutable `snake_case`; a module prefix goes in
   `name` (`namespace` is not a key).
-- **Author `sharingModel` on every object**: a publish without it is refused
-  (`security-owd-unset`). Choose it from the request. `public_read_write`: a
-  business object a team shares. `private`: personal or sensitive data only
-  its owner should see (HR reviews, pay). `public_read`: reference
+- **Author `sharingModel` on every object**: Zod marks it optional, but a
+  publish without it is refused (`security-owd-unset`). Choose it from the
+  request. `public_read_write`: a business object a team shares
+  (`private` would hide every colleague's records). `private`: personal or
+  sensitive data only its owner should see (HR reviews, pay), widened by
+  sharing rules or `readScope`/`writeScope`. `public_read`: reference
   data everyone reads and the owner maintains (price lists, policies).
-  `controlled_by_parent`: a `master_detail` child. In a group of companies:
-  `public_read_company_write` (all read, the record's company updates:
-  customers), `company_read` (its company reads, the owner updates: quotes),
-  `company_read_write`.
+  `controlled_by_parent`: a `master_detail` child, inherited from its master.
 - Author `pluralLabel` and `icon` beside `label`. The record title is
   `nameField`: one stored text or email field, never a text formula.
 
-Every other key, and whose company: [examples-objects.md](./references/examples-objects.md).
+Every other key: [examples-objects.md](./references/examples-objects.md#object-keys).
 
 ### Field Type Selection
 
@@ -127,8 +128,8 @@ TypeScript; **objectstack-formula**).
 - A yes/no flag is `{ type: 'boolean', defaultValue: false }`. `required` on
   it refuses only `null`, so it never means "must be checked": that is a
   `validations[]` rule.
-- A dynamic default (`defaultValue: 'current_user'`) fills a field
-  SAVED empty on create.
+- A dynamic default (`defaultValue: 'current_user'`) resolves when
+  the record is SAVED with the field empty, not as a pre-filled form.
 
 More: [Field Types](./rules/field-types.md#choosing-a-type).
 
@@ -139,24 +140,26 @@ More: [Field Types](./rules/field-types.md#choosing-a-type).
 | Many-to-many | multi-value `lookup` (`multiple: true`), an **array of ids**; with attributes, a junction object with two `lookup` fields |
 | Record status / lifecycle | a `select` on the business object (plus a `state_machine` validation), never a separate status / stage / step table |
 | Approval, review, routing, audit trail | not objects: an approval is a flow node (**objectstack-automation**) and its trail is platform history; model only the people, as `user` fields |
-| Record owner | the platform's `owner_id`, also when the request says assignee, 负责人 or 处理人; never a hand-added owner field, which owner-scoped visibility and "My records" views never read |
+| Record owner | the platform's `owner_id` (`ownership: 'user'`, the default), also when the request says assignee, 负责人 or 处理人; never a hand-added owner field, which owner-scoped visibility and "My records" views never read |
 
 The rest, and a handler named apart from the owner:
 [Relationships](./rules/relationships.md).
 
 ### Validation Patterns
 
-**⚠️ Script validation is inverted:** it **fails** on `true`.
+**⚠️ Script validation is inverted:** it **fails** when the expression is
+`true`.
 
-A `state_machine` rule that runs on insert declares `initialStates`, or
-publish refuses it. **There is NO `unique` validation type**:
+A `state_machine` rule that runs on insert declares `initialStates` (entry
+states only), or publish refuses it: a record could be created already
+`approved`. **There is NO `unique` validation type**:
 uniqueness is a unique index with its scope
 ([Validation](./rules/validation.md#uniqueness--use-unique-indexes)).
 
 ### Access depth (scope-depth) — the ERP "see my unit / my unit and below" axis
 
-Grants take `readScope` and `writeScope`, beyond what `sharingModel`
-opens: `own` (default),
-`own_and_reports`, `unit`, `unit_and_below`, `company` (the post's),
-`org`. The three after `own` follow managers and business units;
-declare nothing: [Security](./rules/security.md).
+On a `private` object a permission-set grant may carry `readScope` /
+`writeScope`: `own` (default) · `own_and_reports` · `unit` · `unit_and_below` ·
+`org`. Only `own` and `org` work in open source: the other three need the paid
+`@objectstack/security-enterprise` plugin, **fail closed to `own`** without
+it, and need `requires: ['hierarchy-security']` on the stack.
