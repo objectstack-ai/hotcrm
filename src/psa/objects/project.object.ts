@@ -63,7 +63,12 @@ export const Project = ObjectSchema.create({
 
   sharingModel: 'private',
   nameField: 'name',
-  highlightFields: ['crm_account', 'kind', 'status', 'project_manager', 'gross_margin'],
+  // The approval inbox shows the first NUMERIC entry beside each request
+  // (objectstack#36698), and nothing when it is empty. Planned Revenue stands
+  // ahead of Gross Margin: before any cost is booked the margin is the same
+  // number under the wrong name, and 0 on a project with no revenue
+  // (hotcrm#3044).
+  highlightFields: ['crm_account', 'kind', 'status', 'project_manager', 'planned_revenue', 'gross_margin'],
 
   fieldGroups: [
     { key: 'identity',   label: 'Project',     icon: 'briefcase' },

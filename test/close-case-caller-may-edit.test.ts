@@ -172,7 +172,7 @@ describe('Close Case changes a case only for a caller who may edit it', () => {
     it.each(cases)('%s', { timeout: WAIT_BUDGET_MS }, async (_label, who, fixture) => {
       const id = await fixture();
       const [article] = await verify.seed('crm_knowledge_article', [{
-        title: `Replace the fuser unit #${++k}`, status: 'published',
+        title: `Replace the fuser unit #${++k}`, status: 'published', language: 'en',
         body: 'Power down, open the rear panel and swap the fuser.', summary: 'Fuser replacement.',
       }]);
       const refusal = await closeCase(who(), id, { resolution: 'Replaced the faulty unit', resolved_by_article: article!.id });
