@@ -221,6 +221,12 @@ describe('import mappings — transforms the import path can execute', () => {
     const REFERENCE_TYPES = new Set(['lookup', 'master_detail', 'user']);
     for (const entry of m.fieldMapping as AnyRec[]) {
       const target = first(entry.target);
+      // The record's company (hotcrm#3067) is the platform's own field, a
+      // lookup to a business unit that no object of this app declares.
+      if (target === 'owning_company_id') {
+        expect(entry.transform).toBe('lookup');
+        continue;
+      }
       const type = fields[target]?.type;
       if (entry.transform === 'lookup') {
         expect(REFERENCE_TYPES.has(type), `${target} is transform:'lookup' but is a ${type} field`).toBe(true);

@@ -18,6 +18,9 @@ import { Field } from '@objectstack/spec/data';
  * order be created for the same quote. `set_null`: deleting the quote keeps the
  * order (#720 keeps the records a settled quote references deletable). Its
  * related list puts the order on the quote's page.
+ *
+ * In a group of companies the order belongs to the quote's company first
+ * (hotcrm#3067): the lookup goes in front of the two the order declares.
  */
 export const SalesOrderQuoteExtensions = [
   {
@@ -30,5 +33,6 @@ export const SalesOrderQuoteExtensions = [
         deleteBehavior: 'set_null',
       }),
     },
+    owningCompany: { inheritFrom: [{ field: 'crm_quote', before: 'crm_contract' }] },
   },
 ];

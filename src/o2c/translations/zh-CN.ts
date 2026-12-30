@@ -506,7 +506,7 @@ export const zhCN: TranslationData = {
         },
         erp_ref: {
           label: 'ERP 编号',
-          help: '这张发票在财务系统中的编号。导入同一编号的行会更新这张发票。',
+          help: '这张发票在财务系统中的编号。导入同一公司、同一编号的行会更新这张发票。',
         },
         synced_at: {
           label: '同步时间',
@@ -715,7 +715,7 @@ export const zhCN: TranslationData = {
         },
         erp_ref: {
           label: 'ERP 编号',
-          help: '这笔回款在财务系统中的编号。导入同一编号的行会更新这笔回款。',
+          help: '这笔回款在财务系统中的编号。导入同一公司、同一编号的行会更新这笔回款。',
         },
         synced_at: {
           label: '同步时间',
