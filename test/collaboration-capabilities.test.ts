@@ -1,6 +1,5 @@
 // Copyright (c) 2025 ObjectStack. Licensed under the Apache-2.0 license.
 
-import { namesAsBuilt } from './helpers/psa-composition';
 import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -73,14 +72,12 @@ const businessObjects = objects
  * are the catalog/derived objects, whose files would belong to a product or a
  * report, not to a row.
  */
-// Project Delivery's only where the build carries it (hotcrm#3214).
-const FILES_ENABLED = namesAsBuilt([
+const FILES_ENABLED = [
   'crm_account',
   'crm_case',
   'crm_contact',
   'crm_contract',
-  // #2316: an expense carries its receipt, and a project its statement of
-  // work, plans and sign-offs.
+  // #2316: an expense carries its receipt.
   'crm_expense',
   // #2559: a report carries what the spender adds for the approver, and
   // finance's proof of payment.
@@ -88,11 +85,10 @@ const FILES_ENABLED = namesAsBuilt([
   // #2578: a travel request carries the invitation, the agenda, the booking confirmations.
   'crm_expense_request',
   'crm_opportunity',
-  'crm_project',
   'crm_quote',
   // #2555: an order carries the customer's purchase order and delivery papers.
   'crm_sales_order',
-]);
+] as const;
 
 /**
  * The package's default set (`isDefault`, held by every member). The

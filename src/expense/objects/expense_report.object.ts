@@ -15,18 +15,13 @@ const CITES_A_REQUEST = P`has(record.crm_expense_request) && record.crm_expense_
  *
  * A report is made by **Submit for Reimbursement** on one or several of the
  * person's expenses (`../actions/expense.actions.ts`), which also submits it:
- * reporting a single expense takes no extra step. Project Delivery adds the
- * report's Project through `objectExtensions`
- * (`src/psa/extensions/expense-project.extension.ts`); Submit puts the
- * expenses of each project on a report of their own, so each project manager
- * decides only their project's spend.
+ * reporting a single expense takes no extra step.
  *
- * Two approvals, never both, as the expense had before: a report with no
- * project goes to the submitter's manager
- * (`../flows/expense-report-approval.flow.ts`), one on a project to its
- * Project Manager (`src/psa/flows/expense-report-project-approval.flow.ts`), and
- * either one from EXPENSE_FINANCE_REVIEW_AMOUNT (on the report's total) to a
- * Finance Controller as well.
+ * Every report goes to the submitter's manager
+ * (`../flows/expense-report-approval.flow.ts`), and from
+ * EXPENSE_FINANCE_REVIEW_AMOUNT (on the report's total) to a Finance
+ * Controller as well. The project path left with Project Delivery
+ * (hotcrm#3214).
  *
  * **Mark as Paid** records that the employee was paid back: a date and a
  * reference. It moves no money and posts nothing.
@@ -195,8 +190,8 @@ export const ExpenseReport = ObjectSchema.create({
       options: EXPENSE_REPORT_STATUS_OPTIONS.map((o) => (o.value === 'draft' ? { ...o, default: true } : o)),
     }),
 
-    // Stamped by the approval when the report is submitted: the project's
-    // Project Manager on a project, otherwise the submitter's manager.
+    // Stamped by the approval when the report is submitted: the submitter's
+    // manager.
     approver: Field.lookup('sys_user', {
       label: 'Approver',
       group: 'basic',

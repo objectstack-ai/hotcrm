@@ -607,7 +607,7 @@ const salesOrderContractLink: Hook = {
  * sits on the quote's acceptance (`quote_account_approval`,
  * `src/revenue/objects/quote.hook.ts`), the contract
  * (`contract_account_approval`, `./contract.hook.ts`) and the delivery
- * project (`project_account_approval`, `src/psa/objects/project.hook.ts`);
+ * project (`project_account_approval`, `parked/project-delivery/src/psa/objects/project.hook.ts`);
  * `test/account-approval-deal-gate.test.ts` drives every door on the booted app.
  *
  *  - **`beforeInsert` only: a transition gate, not an invariant** (AGENTS.md

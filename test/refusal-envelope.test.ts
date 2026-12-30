@@ -8,7 +8,6 @@ import { allHooks } from '../objectstack.composition';
 import { REFUSAL_CODES, REFUSE_HELPER } from '../src/sales/objects/_refusal';
 import { hookNamed } from './helpers/composed-stack';
 import { hotcrmStack, signUpPerson, systemUpdate, runShippedHook, today, type Person } from './helpers/verify-stack';
-import { PSA_ON } from './helpers/psa-composition';
 
 /**
  * The refusal envelope, pinned where it actually ships (#1075 + #1167).
@@ -271,11 +270,13 @@ describe('every refusal names a code the platform will echo (#1075)', () => {
     // Approval). 177 until hotcrm#3200 added the row stamp's `order_outside`
     // (a plan step or a payment under a contract its order is not under),
     // one call in the body each of the four objects the stamp serves lowers.
+    // 181 until hotcrm#3214 took Project Delivery out of the package: its
+    // hooks' refusals went with it, and so did `expense_line_lock`'s refusal of
+    // an expense's project changed while it is on a report.
     // The number is hand-maintained on purpose: a new refusal has to be a
     // deliberate edit here, so a guard that quietly stopped being swept cannot
-    // hide behind a count that follows it. A build without Project Delivery
-    // (hotcrm#3214) sweeps 29 fewer: its hooks' refusals are not lowered.
-    expect(sites).toHaveLength(PSA_ON ? 181 : 181 - 29);
+    // hide behind a count that follows it.
+    expect(sites).toHaveLength(0);
   });
 
   it('uses only members of the platform ErrorCode enum', () => {

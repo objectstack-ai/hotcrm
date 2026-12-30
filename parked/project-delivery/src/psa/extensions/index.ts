@@ -8,6 +8,3 @@ export { RecordTabPlacements } from './record-tabs.extension';
 
 /** What billing a project through Order to Cash adds to the step and the expense (hotcrm#2621). */
 export { BillingExtensions } from './billing.extension';
-
-/** The Project column and the no-project entry of the expense module's approvals, as data its stack takes (hotcrm#3214). */
-export { EXPENSE_NO_PROJECT_CONDITION, PsaExpenseAddOns } from './expense-add-ons';

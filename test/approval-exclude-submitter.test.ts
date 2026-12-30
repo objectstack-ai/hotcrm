@@ -3,7 +3,6 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { hotcrmStack, signUpPerson, type Person } from './helpers/verify-stack';
-import { PSA_ON } from './helpers/psa-composition';
 
 /**
  * Nobody approves a request they submitted (hotcrm#2944, ruling Q2 = A,
@@ -27,19 +26,18 @@ import { PSA_ON } from './helpers/psa-composition';
 
 type Rec = Record<string, any>;
 
-/** The ten steps the ruling named, by flow and node. */
-const RULED_STEPS: ReadonlyArray<readonly [string, string]> = ([
+/**
+ * The steps the ruling named, by flow and node: ten, less the four of project
+ * budget and project initiation, which left with Project Delivery (hotcrm#3214).
+ */
+const RULED_STEPS: ReadonlyArray<readonly [string, string]> = [
   ['opportunity_approval', 'manager_review'],
   ['opportunity_approval', 'director_signoff'],
   ['opportunity_qualification_approval', 'qualification_review'],
   ['opportunity_status_change_approval', 'status_review'],
   ['account_approval', 'account_review'],
   ['lead_conversion_approval', 'conversion_review'],
-  ['project_budget_approval', 'leadership_review'],
-  ['project_budget_approval', 'finance_review'],
-  ['project_initiation_approval', 'leadership_review'],
-  ['project_initiation_approval', 'finance_review'],
-] as const).filter(([flow]) => PSA_ON || !flow.startsWith('project_'));
+];
 
 let verify: VerifyStack;
 let admin: string;
@@ -120,38 +118,3 @@ describe('a Sales Manager\'s own large deal (opportunity_approval)', () => {
   });
 });
 
-/**
- * An unstaffed position in an organization with another administrator.
- * `admin_rescue` hands the empty step to the organization's administrators,
- * the submitter excluded (`@objectstack/plugin-approvals`): it waits on the
- * position itself only when no administrator but the submitter exists, the
- * one-person case in `test/solo-organization-approval.test.ts`. Runs last in
- * this file, because the second administrator it adds would also join the
- * rescue slate of the case above.
- */
-// Project Delivery's initiation flow is the fixture: the `on` leg runs it (hotcrm#3214).
-describe.runIf(PSA_ON)('an unstaffed position, and an administrator other than the submitter', () => {
-  it('a project the administrator sends for initiation goes to the other administrator, not to the position', async () => {
-    const token = await verify.signUp('second.admin@approval-exclude-submitter.test', undefined, 'Second Admin');
-    const secondId = String((await verify.contextFor(token)).userId);
-    const [member] = await verify.rows('sys_member', { user_id: secondId });
-    const promoted = await verify.apiAs(admin, 'POST', '/auth/organization/update-member-role', { memberId: member!.id, role: 'admin' });
-    expect(promoted.status, 'fixture: the dev admin promotes the member').toBe(200);
-    expect(await verify.rows('sys_user_position', { position: 'crm_project_director' }), 'fixture: nobody is Project Director').toEqual([]);
-    expect(await verify.rows('sys_user_position', { position: 'crm_pmo' }), 'fixture: nobody is PMO').toEqual([]);
-
-    const insert = (object: string, doc: Rec): Promise<Rec> => verify.hooks.run(object, 'insert', doc, { as: admin });
-    const project = await insert('crm_project', { name: 'Rescued Initiation', crm_account: accountId, kind: 'delivery' });
-    const version = await insert('crm_project_budget', { crm_project: project.id });
-    await insert('crm_project_budget_line', { crm_project_budget: version.id, category: 'other', description: 'Delivery', quantity: 1, unit_cost: 10_000 });
-    await verify.hooks.run('crm_project', 'update', { id: project.id, status: 'in_approval' }, { as: admin });
-
-    const request = await vi.waitFor(async () => {
-      const open = (await verify.rows('sys_approval_request', { record_id: project.id })).filter((r) => r.status === 'pending');
-      expect(open).toHaveLength(1);
-      return open[0]!;
-    }, { timeout: 15_000, interval: 100 });
-    expect(request.submitter_id).toBe(adminId);
-    expect(slate(request), 'rescued to the other administrator; never the submitter, never left on the position').toEqual([secondId]);
-  }, 60_000);
-});

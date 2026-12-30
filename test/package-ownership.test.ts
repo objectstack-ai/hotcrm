@@ -1,7 +1,6 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { describe, it, expect } from 'vitest';
-import { PSA_ON } from './helpers/psa-composition';
 import artifact from '../objectstack.config';
 import composed from './helpers/composed-stack';
 
@@ -34,12 +33,12 @@ const SERVICE_ID = 'app.objectstack.hotcrm.service';
 const REVENUE_ID = 'app.objectstack.hotcrm.revenue';
 const MARKETING_ID = 'app.objectstack.hotcrm.marketing';
 const O2C_ID = 'app.objectstack.hotcrm.o2c';
-// PSA (#2316): joined in phase 0 owning no object; phase 1a brings its six.
-const PSA_ID = 'app.objectstack.hotcrm.psa';
 // Expenses (#2556): `crm_expense` left Project Delivery for its own module.
 const EXPENSE_ID = 'app.objectstack.hotcrm.expense';
-// Project Delivery only in a build that carries it (hotcrm#3214).
-const MODULE_IDS = [SERVICE_ID, REVENUE_ID, MARKETING_ID, O2C_ID, EXPENSE_ID, ...(PSA_ON ? [PSA_ID] : [])];
+// Project Delivery (#2316) is no longer packaged (hotcrm#3214); its code is
+// parked under `parked/project-delivery/`, and no package carries its id.
+const PSA_ID = 'app.objectstack.hotcrm.psa';
+const MODULE_IDS = [SERVICE_ID, REVENUE_ID, MARKETING_ID, O2C_ID, EXPENSE_ID];
 
 /**
  * Each module's objects — `module-split-plan.md` decision 5, amended by item 11
@@ -58,7 +57,7 @@ const PSA_OBJECTS = [
   'crm_project', 'crm_project_budget', 'crm_project_budget_line', 'crm_project_member', 'crm_project_task',
   'crm_rate_card', 'crm_time_entry', 'crm_timesheet',
 ];
-const MODULE_OBJECTS = [...SERVICE_OBJECTS, ...REVENUE_OBJECTS, ...MARKETING_OBJECTS, ...O2C_OBJECTS, ...EXPENSE_OBJECTS, ...(PSA_ON ? PSA_OBJECTS : [])];
+const MODULE_OBJECTS = [...SERVICE_OBJECTS, ...REVENUE_OBJECTS, ...MARKETING_OBJECTS, ...O2C_OBJECTS, ...EXPENSE_OBJECTS];
 
 /**
  * The assignment rule's roster of deliberate exceptions (AGENTS.md rule 11) —
@@ -80,8 +79,8 @@ const body = (id: string): AnyRec => {
 const namesOf = (items: unknown): string[] =>
   ((Array.isArray(items) ? items : []) as AnyRec[]).map((item) => String(item?.name)).sort();
 
-describe(`one artifact, ${PSA_ON ? 'seven' : 'six'} packages`, () => {
-  it(`carries exactly the ${PSA_ON ? 'six' : 'five'} modules and the app package, the app last`, () => {
+describe('one artifact, six packages', () => {
+  it('carries exactly the five modules and the app package, the app last', () => {
     expect(bodies.map((b) => b.id)).toEqual([...MODULE_IDS, APP_ID]);
     expect(body(APP_ID).type).toBe('app');
     for (const id of MODULE_IDS) expect(body(id).type, id).toBe('module');
@@ -96,19 +95,13 @@ describe(`one artifact, ${PSA_ON ? 'seven' : 'six'} packages`, () => {
   });
 
   it('shares one namespace, so no object is renamed (ADR-0130 D1)', () => {
-    expect(bodies.map((b) => b.namespace)).toEqual([...MODULE_IDS, APP_ID].map(() => 'crm'));
+    expect(bodies.map((b) => b.namespace)).toEqual(['crm', 'crm', 'crm', 'crm', 'crm', 'crm']);
   });
 
-  it('declares the edges: every module depends on the app package, and Project Delivery on Expenses (item 18) and on Order to Cash (item 21) too', () => {
-    for (const id of MODULE_IDS.filter((m) => m !== PSA_ID)) expect(Object.keys(body(id).dependencies ?? {}), id).toEqual([APP_ID]);
-    // The two module-to-module edges the maintainer allowed: expense
-    // (2026-11-16, REQ-0011) and Order to Cash (2026-11-17, hotcrm#2621: one
-    // billing run is one plan step).
-    if (PSA_ON) expect(Object.keys(body(PSA_ID).dependencies ?? {})).toEqual([APP_ID, EXPENSE_ID, O2C_ID]);
-  });
-
-  it.skipIf(PSA_ON)('carries no Project Delivery package in the default build (hotcrm#3214)', () => {
-    expect(bodies.map((b) => b.id)).not.toContain(PSA_ID);
+  it('declares the edges: every module depends on the app package and nothing else', () => {
+    // The two module-to-module edges the maintainer allowed were Project
+    // Delivery's (on Expenses and Order to Cash); they left with it (hotcrm#3214).
+    for (const id of MODULE_IDS) expect(Object.keys(body(id).dependencies ?? {}), id).toEqual([APP_ID]);
   });
 });
 
@@ -133,12 +126,14 @@ describe('every object has exactly one owner', () => {
     expect(namesOf(body(EXPENSE_ID).objects)).toEqual(EXPENSE_OBJECTS);
   });
 
-  it.runIf(PSA_ON)('the Project Delivery module owns the project, staffing, task, rate card and time objects (#2316, #2545)', () => {
-    expect(namesOf(body(PSA_ID).objects)).toEqual(PSA_OBJECTS);
+  it('no package carries Project Delivery or any of its objects (hotcrm#3214)', () => {
+    expect(bodies.map((b) => b.id)).not.toContain(PSA_ID);
+    const carried = bodies.flatMap((b) => namesOf(b.objects));
+    for (const name of PSA_OBJECTS) expect(carried, name).not.toContain(name);
   });
 
   it('the app package owns the contract — one dependency level (`module-split-plan.md` items 10, 11)', () => {
-    // O2C and PSA hang off the contract; owned by revenue, it would put a
+    // O2C hangs off the contract (Project Delivery did too); owned by revenue, it would put a
     // second level under both. Its references all point at app-package
     // objects, so the move adds no edge back into a module.
     expect(namesOf(body(APP_ID).objects)).toContain('crm_contract');
@@ -259,9 +254,7 @@ describe('every object has exactly one owner', () => {
     expect(grantingOn(REVENUE_OBJECTS).length, 'no app-owned set grants on a revenue object').toBeGreaterThan(0);
     expect(grantingOn(MARKETING_OBJECTS).length, 'no app-owned set grants on a marketing object').toBeGreaterThan(0);
     expect(grantingOn(O2C_OBJECTS).length, 'no app-owned set grants on an Order to Cash object').toBeGreaterThan(0);
-    // Without Project Delivery no set grants on its objects (hotcrm#3214).
-    if (PSA_ON) expect(grantingOn(PSA_OBJECTS).length, 'no app-owned set grants on a Project Delivery object').toBeGreaterThan(0);
-    else expect(grantingOn(PSA_OBJECTS).map((set) => set.name), 'a set grants on a Project Delivery object the build does not carry').toEqual([]);
+    expect(grantingOn(PSA_OBJECTS).map((set) => set.name), 'a set grants on a Project Delivery object no package carries').toEqual([]);
   });
 });
 

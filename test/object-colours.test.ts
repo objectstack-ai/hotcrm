@@ -2,7 +2,7 @@
 
 import { describe, it, expect } from 'vitest';
 import { OBJECT_COLORS } from '@objectstack/spec/data';
-import { packageStacks, psaStack } from '../objectstack.composition';
+import { packageStacks } from '../objectstack.composition';
 import composedStack, { servedApp, type AnyRec } from './helpers/composed-stack';
 
 /**
@@ -17,8 +17,7 @@ import composedStack, { servedApp, type AnyRec } from './helpers/composed-stack'
  *
  *  1. **A module app's objects take its app's colour family** (#2748): an
  *     object's tile matches the app a user found it in. Service blue,
- *     Marketing pink, Order to Cash green, Project Delivery teal, Expenses
- *     purple — the palette names closest to each app's `branding.primaryColor`.
+ *     Marketing pink, Order to Cash green, Expenses purple — the palette names closest to each app's `branding.primaryColor`.
  *
  *  2. **In the Sales app sidebar, objects next to each other differ** (#2733):
  *     the sidebar lists 16 objects — its own and the ones the revenue, o2c and
@@ -58,13 +57,11 @@ describe('every HotCRM object declares a palette colour (#2748)', () => {
     'app.objectstack.hotcrm.service': 'blue',
     'app.objectstack.hotcrm.marketing': 'pink',
     'app.objectstack.hotcrm.o2c': 'green',
-    'app.objectstack.hotcrm.psa': 'teal',
     'app.objectstack.hotcrm.expense': 'purple',
   };
 
   it.each(Object.entries(FAMILY))('draws every object of %s in its app colour, %s', (packageId, family) => {
-    // Project Delivery's own stack is built in either build (hotcrm#3214).
-    const stack = ([...packageStacks, psaStack] as AnyRec[]).find((s) => s.manifest?.id === packageId);
+    const stack = (packageStacks as AnyRec[]).find((s) => s.manifest?.id === packageId);
     expect(stack, `no package ${packageId}`).toBeDefined();
     const own = ((stack!.objects ?? []) as AnyRec[]).map((o) => ({ object: o.name, color: o.color }));
     expect(own.length).toBeGreaterThan(0);

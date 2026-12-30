@@ -6,9 +6,6 @@ import { join } from 'node:path';
 import type { VerifyStack } from '@objectstack/verify';
 import artifact from '../objectstack.config';
 import { allFlows, packageStacks } from '../objectstack.composition';
-import { expenseFlows } from '../src/expense';
-import { PsaExpenseAddOns } from '../src/psa';
-import { PSA_ON } from './helpers/psa-composition';
 import { EXPENSE_FINANCE_REVIEW_AMOUNT } from '../src/sales/objects/_thresholds';
 import expenseHooks from '../src/expense/objects/expense.hook';
 import { packFor, servedApp } from './helpers/composed-stack';
@@ -18,28 +15,20 @@ import { conditionHolds, flowRuns, hotcrmStack, signUpPerson, systemUpdate, type
 type Rec = Record<string, any>;
 
 /**
- * ═══ Expenses are their own module; Project Delivery adds the project (hotcrm#2556) ═══
+ * ═══ Expenses are their own module (hotcrm#2556) ═══
  * ═══ Expenses are sent, approved and paid back on a report (hotcrm#2559) ═══
  *
  * `app.objectstack.hotcrm.expense` (`src/expense/index.ts`, REQ-0011,
  * `docs/architecture/expense-module-plan.md`) owns `crm_expense`, which moved
  * out of Project Delivery under the same name, and `crm_expense_report`.
- * Project Delivery depends on it and contributes the Project field on both.
- * Submit for Reimbursement puts the selected expenses on a report (one per
- * project) and submits it; each expense follows its report. Two approvals,
- * never both, on the report:
- *
- * - no project: the submitter's manager (`sys_user.manager_id`), the Finance
- *   Controllers when there is none, then finance from the threshold on the
- *   report's total;
- * - a project: its Project Manager, then finance from the threshold (pinned,
- *   with the project cost, the grouping by project and the over or locked
- *   turn-back, in `test/psa-approvals.test.ts`).
+ * Submit for Reimbursement puts the selected expenses on one report and
+ * submits it; each expense follows its report. The report goes to the
+ * submitter's manager (`sys_user.manager_id`), the Finance Controllers when
+ * there is none, then finance from the threshold on the report's total.
+ * Project Delivery, which added a Project field and a second approval path for
+ * a report on a project, left the package at hotcrm#3214.
  *
  * Finance marks an approved report paid; it records only.
- *
- * Disabling either module leaves the other usable; both directions are
- * driven here on the shipped app booted by `@objectstack/verify`.
  */
 
 const EXPENSE_ID = 'app.objectstack.hotcrm.expense';
@@ -48,29 +37,19 @@ const APP_ID = 'app.objectstack.hotcrm';
 
 const bodies: Rec[] = (((artifact as Rec).packages ?? []) as Rec[]).map((entry) => (entry?.manifest ?? {}) as Rec);
 const stackOf = (id: string): Rec => (packageStacks as Rec[]).find((s) => s.manifest?.id === id)!;
-/** A flow as the build registers it: the expense module's with Project Delivery's guard, in a build carrying it (hotcrm#3214). */
-const flowNamed = (name: string): Rec => (packageStacks as Rec[]).flatMap((s) => (s.flows ?? []) as Rec[]).find((f) => f.name === name)!;
+const flowNamed = (name: string): Rec => (allFlows as Rec[]).find((f) => f.name === name)!;
 const startCondition = (name: string): unknown => (flowNamed(name).nodes as Rec[]).find((n) => n.type === 'start')!.config.condition;
 const walk = (nodes: Rec[]): Rec[] => nodes.flatMap((n) => (n.type === 'group' ? walk((n.children ?? []) as Rec[]) : [n]));
 
 describe('the expense module ships inside the HotCRM artifact (hotcrm#2556, hotcrm#2559)', () => {
   const expense = bodies.find((b) => b.id === EXPENSE_ID);
-  const psa = bodies.find((b) => b.id === PSA_ID);
 
-  it('is a module of the crm namespace, registered before Project Delivery, which depends on it', () => {
+  it('is a module of the crm namespace, on the app package alone; no Project Delivery package beside it (hotcrm#3214)', () => {
     expect(expense, `packages[] carries no ${EXPENSE_ID}`).toBeDefined();
     expect(expense!.type).toBe('module');
     expect(expense!.namespace).toBe('crm');
     expect(Object.keys(expense!.dependencies ?? {}), 'the app package, and nothing else').toEqual([APP_ID]);
-    // Project Delivery is in the build only with `HOTCRM_PSA=on` (hotcrm#3214).
-    if (!PSA_ON) {
-      expect(psa, 'the default build ships no Project Delivery package').toBeUndefined();
-      return;
-    }
-    const ids = bodies.map((b) => b.id);
-    expect(ids.indexOf(EXPENSE_ID)).toBeLessThan(ids.indexOf(PSA_ID));
-    // And on Order to Cash since phase 3 (hotcrm#2621, `module-split-plan.md` item 21).
-    expect(Object.keys(psa!.dependencies ?? {}).sort()).toEqual([APP_ID, EXPENSE_ID, 'app.objectstack.hotcrm.o2c'].sort());
+    expect(bodies.find((b) => b.id === PSA_ID), 'Project Delivery is not packaged').toBeUndefined();
   });
 
   it('owns the expense and the expense report, their rules, approvals, actions, sharing, app and manual; no project field of its own', () => {
@@ -86,7 +65,6 @@ describe('the expense module ships inside the HotCRM artifact (hotcrm#2556, hotc
     ]);
     expect(((stack.apps ?? []) as Rec[]).map((a) => a.name)).toEqual(['crm_expenses']);
     expect(((stack.books ?? []) as Rec[]).map((b) => b.name)).toEqual(['crm_expense_manual']);
-    // The project paths are Project Delivery's (hotcrm#2575), pinned in `test/psa-module-package.test.ts`.
     expect(((stack.flows ?? []) as Rec[]).map((f) => f.name).sort(), 'per-expense approval retired').toEqual([
       'expense_approver_reassign',
       'expense_report_approval',
@@ -100,7 +78,7 @@ describe('the expense module ships inside the HotCRM artifact (hotcrm#2556, hotc
     expect(((stack.data ?? []) as Rec[]).map((d) => d.object), 'an expense, a report and a request name a person, so the module seeds none')
       .toEqual(['crm_expense_standard', 'crm_expense_standard']);
     for (const object of stack.objects as Rec[]) {
-      expect((object.fields as Rec).crm_project, `${object.name}: the project field is Project Delivery's contribution`).toBeUndefined();
+      expect((object.fields as Rec).crm_project, `${object.name}: no project field`).toBeUndefined();
     }
   });
 
@@ -138,86 +116,26 @@ describe('the expense module ships inside the HotCRM artifact (hotcrm#2556, hotc
     for (const name of ['approver', 'submitted_date', 'approved_date']) expect(fields[name].readonly, name).toBe(true);
     for (const name of ['review_notes', 'payment_date', 'payment_reference', 'description']) expect(fields[name], name).toBeDefined();
   });
-
-  it.runIf(PSA_ON)('Project Delivery contributes the Project field on both; the expense picker offers no Closed or Cancelled project', () => {
-    // The entries that only place the projects' tabs (hotcrm#2742) carry no
-    // fields; `test/record-tab-order.test.ts` pins them.
-    const extensions = ((stackOf(PSA_ID).objectExtensions ?? []) as Rec[]).filter((e) => e.fields);
-    // The travel request's project (hotcrm#2581) is pinned in `test/expense-request.test.ts`.
-    // The plan step's Project (hotcrm#2621) is Order to Cash's object, pinned in `test/psa-module-package.test.ts`.
-    expect(extensions.map((e) => e.extend)).toEqual(['crm_expense', 'crm_expense_report', 'crm_expense_request', 'crm_billing_milestone']);
-    const field = extensions[0].fields.crm_project as Rec;
-    expect(field).toMatchObject({ type: 'lookup', reference: 'crm_project' });
-    expect(field.required).toBeFalsy();
-    expect(field.lookupFilters).toEqual([{ field: 'status', operator: 'notIn', value: ['closed', 'cancelled'] }]);
-    expect(extensions[1].fields.crm_project, 'the report\'s project is the one its expenses were grouped by').toMatchObject({ type: 'lookup', reference: 'crm_project', readonly: true });
-  });
-
-  it.runIf(PSA_ON)('project staff keep My Expenses in the Project Delivery app, by contribution; reports are approved from the Inbox', () => {
-    const items = walk(servedApp('crm_psa').navigation as Rec[]);
-    expect(items.find((i) => i.id === 'nav_my_expenses')).toMatchObject({ type: 'object', objectName: 'crm_expense' });
-    expect(items.find((i) => i.id === 'nav_expense_reports_to_approve'), 'out of the menus, option G (hotcrm#3024)').toBeUndefined();
-    expect(items.find((i) => i.id === 'nav_expenses_to_approve'), 'per-expense approval retired').toBeUndefined();
-    const own = walk(stackOf(PSA_ID).apps[0].navigation as Rec[]).map((i) => i.objectName);
-    expect(own, 'the app\'s own navigation names neither (R3)').not.toContain('crm_expense');
-    expect(own).not.toContain('crm_expense_report');
-  });
 });
 
 /**
- * The expense module knows nothing of projects (hotcrm#2575). Its project path,
- * the approval of a report or a travel request on a project and the report's two
- * turn-back notices, is Project Delivery's (`src/psa/flows/`,
- * `src/psa/email-templates/`). It sat here from hotcrm#2556 until 18.6.0 linted
- * a flow's trigger object against the package's dependencies (objectstack#34616).
- *
- * Since hotcrm#3214 the module's source spells no `crm_project` at all. The
- * no-project half of each manager path's entry condition is Project Delivery's
- * (`src/psa/extensions/expense-add-ons.ts`), which the composition hands the
- * module in a build carrying it: the registered approvals then carry that guard
- * and nothing else of a project, and the default build's carry none. The guard
- * is what keeps the two paths exclusive (pinned below and in
- * `test/expense-request.test.ts`).
- * The grouping by project inside Submit for Reimbursement is the action's, not a
- * flow's, and stays as well (`src/expense/actions/expense.actions.ts`).
+ * The expense module knows nothing of projects (hotcrm#2575): its project path
+ * moved to Project Delivery then, and since hotcrm#3214, when that module left
+ * the package, the module's flows spell no `crm_project` at all, not even the
+ * no-project half of an entry condition they carried until then.
  */
-describe('the expense module names no project in its flows, conditions, notices or manual (hotcrm#2575)', () => {
-  /** The no-project entry guard, the one `crm_project` spelling a manager path keeps. */
-  const NO_PROJECT_GUARD = '(!has(record.crm_project) || record.crm_project == null || record.crm_project == "")';
-
-  it('the module\'s own flows spell no project at all (hotcrm#3214)', () => {
-    expect(expenseFlows.length, 'anti-phantom: the module authors flows').toBeGreaterThan(0);
-    for (const flow of expenseFlows as Rec[]) expect(JSON.stringify(flow).includes('crm_project'), `${flow.name as string}`).toBe(false);
-    expect(String(PsaExpenseAddOns.entryGuards.expense_report_approval.source)).toBe(NO_PROJECT_GUARD);
-  });
-
-  it('no flow the module registers reads, routes on or triggers on a project', () => {
+describe('the expense module names no project in its flows, conditions, notices or manual (hotcrm#2575, hotcrm#3214)', () => {
+  it('no flow of the module reads, routes on, triggers on or spells a project', () => {
     const flows = (stackOf(EXPENSE_ID).flows ?? []) as Rec[];
     expect(flows.length, 'anti-phantom: the module registers flows').toBeGreaterThan(0);
     expect(flows.filter((f) => walk((f.nodes ?? []) as Rec[]).some((n) => n.type === 'approval')).length, 'anti-phantom: the two manager paths').toBe(2);
     for (const flow of flows) {
-      const nodes = walk((flow.nodes ?? []) as Rec[]);
-      expect(nodes.filter((n) => n.config?.objectName === 'crm_project').map((n) => n.id), `${flow.name}: reads no project record`).toEqual([]);
-      // An approval here is a manager path and starts only with no project. The
-      // reassign write-back (hotcrm#2972) is no approval: it serves the project
-      // paths' first step too, and names no project at all (checked below).
-      const start = nodes.find((n) => n.type === 'start')!;
-      if (nodes.some((n) => n.type === 'approval')) {
-        const condition = String(start.config.condition?.source ?? start.config.condition);
-        if (PSA_ON) expect(condition, `${flow.name}: starts only on a record with no project`).toContain(NO_PROJECT_GUARD);
-        else expect(condition, `${flow.name}: no project in a build without Project Delivery`).not.toContain('crm_project');
-      }
-      // The guard as `JSON.stringify(flow)` spells it: the same encoder, its quotes stripped.
-      const rest = JSON.stringify(flow).split(JSON.stringify(NO_PROJECT_GUARD).slice(1, -1)).join('');
-      expect(rest.includes('crm_project'), `${flow.name}: crm_project outside the no-project guard`).toBe(false);
+      expect(JSON.stringify(flow).includes('crm_project'), `${flow.name as string}: spells crm_project`).toBe(false);
     }
   });
 
-  it('it sends no notice: the turn-back templates are Project Delivery\'s', () => {
+  it('it sends no notice', () => {
     expect(stackOf(EXPENSE_ID).emailTemplates ?? []).toEqual([]);
-    if (!PSA_ON) return;
-    const psaTemplates = ((stackOf(PSA_ID).emailTemplates ?? []) as Rec[]).map((t) => t.name);
-    expect(psaTemplates).toEqual(expect.arrayContaining(['crm.expense_report_project_over', 'crm.expense_report_project_locked']));
   });
 
   it('its translations and manual name no project object or project flow', () => {
@@ -240,47 +158,34 @@ describe('the expense module names no project in its flows, conditions, notices 
   });
 });
 
-// Two paths exist only in a build carrying Project Delivery (hotcrm#3214).
-describe.runIf(PSA_ON)('two approvals on the report, never both (hotcrm#2559)', () => {
+describe('every submitted report starts the manager path (hotcrm#2559, hotcrm#3214)', () => {
   let verify: VerifyStack;
   beforeAll(async () => {
     verify = await hotcrmStack();
   }, 120_000);
 
-  const shapes: [string, Rec][] = [
-    ['a project', { crm_project: 'prj_1' }],
-    ['a null project', { crm_project: null }],
-    ['an empty project', { crm_project: '' }],
-    ['no project key (the field absent, Project Delivery disabled)', {}],
-  ];
-
-  it.each(shapes)('a report submitted with %s starts exactly one of them', (_label, shape) => {
-    const vars = { record: { status: 'submitted', ...shape }, previous: { status: 'draft', ...shape } };
-    const manager = conditionHolds(verify, startCondition('expense_report_approval'), vars);
-    const project = conditionHolds(verify, startCondition('expense_report_project_approval'), vars);
-    expect(manager !== project, `manager path ${manager}, project path ${project}`).toBe(true);
-    expect(project).toBe(shape.crm_project === 'prj_1');
+  it('a report moved to Submitted starts expense_report_approval; one staying a draft does not', () => {
+    const submitted = { record: { status: 'submitted' }, previous: { status: 'draft' } };
+    const draft = { record: { status: 'draft' }, previous: { status: 'draft' } };
+    expect(conditionHolds(verify, startCondition('expense_report_approval'), submitted)).toBe(true);
+    expect(conditionHolds(verify, startCondition('expense_report_approval'), draft)).toBe(false);
   });
 
-  it('neither starts while the report stays a draft', () => {
-    for (const [, shape] of shapes) {
-      const vars = { record: { status: 'draft', ...shape }, previous: { status: 'draft', ...shape } };
-      expect(conditionHolds(verify, startCondition('expense_report_approval'), vars)).toBe(false);
-      expect(conditionHolds(verify, startCondition('expense_report_project_approval'), vars)).toBe(false);
-    }
+  it('a report that still stores a project from before the upgrade starts it all the same', () => {
+    const vars = { record: { status: 'submitted', crm_project: 'prj_1' }, previous: { status: 'draft', crm_project: 'prj_1' } };
+    expect(conditionHolds(verify, startCondition('expense_report_approval'), vars)).toBe(true);
   });
 
-  it('both trigger on the report, never on the expense', () => {
-    for (const name of ['expense_report_approval', 'expense_report_project_approval']) {
-      const start = (flowNamed(name).nodes as Rec[]).find((n) => n.type === 'start')!;
-      expect(start.config.objectName, name).toBe('crm_expense_report');
-    }
+  it('it triggers on the report, never on the expense, and no project path is registered', () => {
+    const start = (flowNamed('expense_report_approval').nodes as Rec[]).find((n) => n.type === 'start')!;
+    expect(start.config.objectName).toBe('crm_expense_report');
     const onExpense = (allFlows as Rec[]).filter((f) => ((f.nodes ?? []) as Rec[]).some((n) => n.type === 'start' && n.config?.objectName === 'crm_expense'));
     expect(onExpense.map((f) => f.name), 'no flow approves a single expense any more').toEqual([]);
+    expect((allFlows as Rec[]).map((f) => f.name)).not.toContain('expense_report_project_approval');
   });
 });
 
-describe('a report with no project goes to the submitter\'s manager (expense_report_approval)', () => {
+describe('a report goes to the submitter\'s manager (expense_report_approval)', () => {
   let verify: VerifyStack;
   let spender: Person;
   let loner: Person;
@@ -361,7 +266,7 @@ describe('a report with no project goes to the submitter\'s manager (expense_rep
     const b = await insert(taxi(50, { paid_by: 'company', merchant: 'Rail Co' }), spender.token);
     const c = await insert(taxi(20), spender.token);
     const reports = await submit([a.id, b.id, c.id], spender.token);
-    expect(reports, 'no project anywhere, so one report').toHaveLength(1);
+    expect(reports, 'one selection, one report').toHaveLength(1);
     expect(await report(reports[0]!)).toMatchObject({ total_amount: 100, reimbursable_amount: 50 });
     expect((await linesOf(reports[0]!)).map((l) => l.status)).toEqual(['submitted', 'submitted', 'submitted']);
   });
@@ -671,14 +576,14 @@ describe('a report with no project goes to the submitter\'s manager (expense_rep
     expect((await linesOf(reportId!)).map((l) => l.id)).toEqual([exp.id]);
   });
 
-  it('so a report\'s Expenses list offers no New, whatever its status; a project\'s list keeps it', async () => {
+  it('so a report\'s Expenses list offers no New, whatever its status; another record\'s list keeps it', async () => {
     const create = (stackOf(EXPENSE_ID).objects[0].userActions as Rec).create as Rec;
     const exp = await insert(taxi(), spender.token);
     const [reportId] = await submit([exp.id], spender.token);
     const sent = await report(reportId!);
     expect(conditionHolds(verify, create.visibleWhen, { record: sent }), 'a submitted report').toBe(false);
     expect(conditionHolds(verify, create.visibleWhen, { record: { ...sent, status: 'draft' } }), 'a draft report').toBe(false);
-    expect(conditionHolds(verify, create.visibleWhen, { record: { id: 'prj_1', name: 'Pilot', status: 'active' } }), 'a project').toBe(true);
+    expect(conditionHolds(verify, create.visibleWhen, { record: { id: 'req_1', name: 'Pilot', status: 'approved' } }), 'a record with no report number').toBe(true);
   });
 
   it('finance reads every report; another rep reads none of the spender\'s', async () => {
@@ -692,115 +597,4 @@ describe('a report with no project goes to the submitter\'s manager (expense_rep
     expect((await verify.apiAs(other.token, 'GET', `/data/crm_expense_report/${reportId}`)).status).not.toBe(200);
     expect((await verify.apiAs(other.token, 'GET', `/data/crm_expense/${exp.id}`)).status).not.toBe(200);
   });
-});
-
-/**
- * Each module disabled in turn, the other still usable — `module-split-plan.md`
- * item 15, and the card's acceptance. Measured on the shipped app booted by
- * `@objectstack/verify`, through the platform's package disable.
- */
-// Both switches are a build carrying Project Delivery's (hotcrm#3214).
-describe.runIf(PSA_ON)('disabling either module leaves the other usable (hotcrm#2556, hotcrm#2559)', () => {
-  let verify: VerifyStack;
-  let admin: string;
-  let spender: Person;
-  let manager: Person;
-  let pm: Person;
-  let k = 0;
-  const pkg = (id: string): string => `/packages/${id}`;
-
-  beforeAll(async () => {
-    verify = await hotcrmStack();
-    admin = await verify.signIn();
-    manager = await signUpPerson(verify, 'manager@expense-disable.test', {
-      name: 'Disable Manager', positions: ['crm_sales_manager'], permissionSets: ['sales_manager'],
-    });
-    spender = await signUpPerson(verify, 'spender@expense-disable.test', {
-      name: 'Disable Spender', positions: ['crm_project_member'], permissionSets: ['project_member'],
-    });
-    pm = await signUpPerson(verify, 'pm@expense-disable.test', {
-      name: 'Disable PM', positions: ['crm_project_manager'], permissionSets: ['project_manager'],
-    });
-    await systemUpdate(verify, 'sys_user', { id: spender.id, manager_id: manager.id });
-  }, 120_000);
-
-  afterAll(async () => {
-    await verify?.apiAs(admin, 'PATCH', `${pkg(EXPENSE_ID)}/enable`);
-    await verify?.apiAs(admin, 'PATCH', `${pkg(PSA_ID)}/enable`);
-  });
-
-  const fieldsOf = async (object: string): Promise<string[]> => {
-    const res = await verify.apiAs(admin, 'GET', `/meta/object/${object}`);
-    const body = (await res.json()) as Rec;
-    return Object.keys(((body.item ?? body.data ?? body).fields ?? {}) as Rec);
-  };
-  const navIds = async (app: string): Promise<string[]> => {
-    const res = await verify.apiAs(admin, 'GET', `/meta/app/${app}`);
-    const body = (await res.json()) as Rec;
-    return walk(((body.item ?? body.data ?? body).navigation ?? []) as Rec[]).map((i) => String(i.id));
-  };
-
-  // A package switch re-registers metadata; past the 5 s default under the full suite (hotcrm#2623).
-  it('with Project Delivery off, neither the expense nor the report has a Project field; a selection makes one report, approved by the manager', async () => {
-    expect(await fieldsOf('crm_expense')).toContain('crm_project');
-    expect(await fieldsOf('crm_expense_report')).toContain('crm_project');
-    expect((await verify.apiAs(admin, 'PATCH', `${pkg(PSA_ID)}/disable`)).status).toBe(200);
-    try {
-      expect(await fieldsOf('crm_expense')).not.toContain('crm_project');
-      expect(await fieldsOf('crm_expense_report')).not.toContain('crm_project');
-      expect((await verify.apiAs(admin, 'GET', '/meta/app/crm_expenses')).status).toBe(200);
-      const ids: string[] = [];
-      for (const amount of [25, 15]) {
-        const exp = await verify.hooks.run('crm_expense', 'insert', {
-          name: `Lunch ${++k}`, expense_date: '2026-11-03', category: 'meals', amount,
-        }, { as: spender.token });
-        ids.push(exp.id);
-      }
-      const result = (await verify.actions.run('crm_expense', 'submit_for_reimbursement', { as: spender.token, params: { _selectedIds: ids } })) as Rec;
-      expect(result.reports, 'no project to group by, so one report').toHaveLength(1);
-      const reportId = result.reports[0] as string;
-      const [request] = await verify.rows('sys_approval_request', { record_id: reportId, status: 'pending' });
-      expect(request, 'the manager path runs').toBeTruthy();
-      expect((await verify.apiAs(manager.token, 'POST', `/approvals/requests/${request!.id}/approve`, { comment: 'ok' })).status).toBe(200);
-      expect((await verify.rows('crm_expense_report', { id: reportId }))[0]!.status).toBe('approved');
-      expect((await verify.rows('crm_expense', { id: ids[0] }))[0]!.status).toBe('approved');
-      // Measured at runtime: the project path never starts, so nothing reads
-      // the absent project, and the manager path's run ends clean.
-      expect(await flowRuns(verify, 'expense_report_project_approval', reportId)).toEqual([]);
-      const runs = await flowRuns(verify, 'expense_report_approval', reportId);
-      expect(runs.length).toBeGreaterThan(0);
-      for (const run of runs) expect(run.error ?? null, `run ${run.id}`).toBeNull();
-    } finally {
-      expect((await verify.apiAs(admin, 'PATCH', `${pkg(PSA_ID)}/enable`)).status).toBe(200);
-    }
-    expect(await fieldsOf('crm_expense'), 'the field returns on enable').toContain('crm_project');
-  }, 60_000);
-
-  // A package switch re-registers metadata; past the 5 s default under the full suite (hotcrm#2623).
-  it('with the expense module off, projects and timesheets work, and the expense entries leave the Project Delivery app', async () => {
-    expect(await navIds('crm_psa')).toContain('nav_my_expenses');
-    expect((await verify.apiAs(admin, 'PATCH', `${pkg(EXPENSE_ID)}/disable`)).status).toBe(200);
-    try {
-      expect((await verify.apiAs(admin, 'GET', '/meta/object/crm_expense')).status).toBe(404);
-      expect((await verify.apiAs(admin, 'GET', '/meta/object/crm_expense_report')).status).toBe(404);
-      expect((await verify.apiAs(admin, 'GET', '/meta/app/crm_expenses')).status).toBe(404);
-      expect((await verify.apiAs(admin, 'GET', '/meta/app/crm_psa')).status).toBe(200);
-      const ids = await navIds('crm_psa');
-      expect(ids).not.toContain('nav_my_expenses');
-      expect(ids).not.toContain('nav_my_travel_requests');
-      expect(ids).toContain('nav_my_timesheets');
-      const fields = await fieldsOf('crm_project');
-      expect(fields, 'the cost summaries stay on the project').toContain('actual_expense_cost');
-      const [account] = await verify.rows('crm_account', {});
-      const project = await verify.hooks.run('crm_project', 'insert', {
-        name: `Disabled Expenses ${++k}`, crm_account: account!.id, kind: 'delivery',
-      }, { as: pm.token });
-      expect((await verify.apiAs(pm.token, 'GET', `/data/crm_project/${project.id}`)).status).toBe(200);
-      await verify.hooks.run('crm_project', 'update', { id: project.id, description: 'Edited with expenses off.' }, { as: pm.token });
-      expect((await verify.rows('crm_project', { id: project.id }))[0]!.description).toBe('Edited with expenses off.');
-    } finally {
-      expect((await verify.apiAs(admin, 'PATCH', `${pkg(EXPENSE_ID)}/enable`)).status).toBe(200);
-    }
-    expect(await navIds('crm_psa')).toContain('nav_my_expenses');
-  }, 60_000);
 });

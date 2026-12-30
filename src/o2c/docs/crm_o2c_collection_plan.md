@@ -72,9 +72,7 @@ received on it and the amount invoiced against it (the invoices naming it; a
 cancelled invoice counts for nothing), and one with money received or an invoice naming it is never deleted: when that
 floor holds it up, the order shows **Payment Plan Differs**. An order with more
 than one generated plan is left as it is, and so is a cancelled order's
-generated plan (Prepare Billing refuses a project whose order is **Cancelled**, so it adds
-no billing plan to it: link the project to its current order, and the next run
-bills onto that order).
+generated plan.
 
 ## The plan of a contract whose value changes
 
@@ -201,6 +199,6 @@ On the contract the totals sit in the **Contract Value** section, and on the
 account in **Financials**. They move whenever a milestone, an invoice, a
 payment, an order or a contract is saved, and nobody edits them. Everyone who
 reads a contract reads its totals; the account's take a role that works with
-the customer's money (sales, finance, marketing, service, project managers,
-administrators). Someone who holds only CRM User, the set every member gets,
-or a consultant reads the account without them.
+the customer's money (sales, finance, marketing, service, administrators).
+Someone who holds only CRM User, the set every member gets, reads the account
+without them.

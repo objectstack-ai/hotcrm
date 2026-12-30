@@ -1,20 +1,8 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
-import { defineStack, P, type ObjectStackDefinition, type ObjectStackDefinitionInput } from '@objectstack/spec';
+import { defineStack, type ObjectStackDefinition, type ObjectStackDefinitionInput } from '@objectstack/spec';
 import { PrintServicePlugin } from '@objectstack/service-print';
 import { READS_ACCOUNTS, READS_LEADS } from './apps/crm.app.js';
-
-/**
- * The Opportunities entry in the Project Delivery app, held back from someone
- * staffed only as a project team member (hotcrm#2316 ruling D: a member sees
- * the customer, not the deal). Every member reads their OWN opportunities
- * through `crm_user`, so object read alone keeps the entry, and a consultant
- * met it as an empty list. Visibility only: what a member may read is still
- * the permission sets'. A member who also holds a position that works with
- * deals (delivery management, finance, sales, marketing) keeps it. The Sales
- * app's own entries are untouched: there it is every member's own book.
- */
-const NOT_PLAIN_PROJECT_MEMBER_DEALS = P`current_user.can("crm_opportunity", "read") && (!("crm_project_member" in current_user.positions) || "crm_project_manager" in current_user.positions || "crm_project_director" in current_user.positions || "crm_pmo" in current_user.positions || "crm_finance_controller" in current_user.positions || "crm_executive" in current_user.positions || "crm_sales_director" in current_user.positions || "crm_sales_manager" in current_user.positions || "crm_sales_rep" in current_user.positions || "crm_marketing_director" in current_user.positions || "crm_marketing_manager" in current_user.positions || "crm_marketing_user" in current_user.positions)`;
 
 /**
  * Everything the app package REGISTERS, as opposed to what it IS.
@@ -129,12 +117,12 @@ export const createHotCrmAppStack = (
       engines: { protocol: '^19.0.0' },
 
       /**
-       * The app package's entries in the four module apps (#2417, #2465,
-       * #2316, ADR-0029 D7).
+       * The app package's entries in the three module apps (#2417, #2465,
+       * ADR-0029 D7).
        *
-       * the Service, Marketing, Order to Cash and Project Delivery apps are
+       * the Service, Marketing and Order to Cash apps are
        * declared by their modules (`src/service/apps/`, `src/marketing/apps/`,
-       * `src/o2c/apps/`, `src/psa/apps/`), and an app's own
+       * `src/o2c/apps/`), and an app's own
        * `navigation` may not name another package's object (ADR-0130). So
        * each module app declares ANCHOR groups and this package fills them
        * with the customers, the member's own work and the reports that cross
@@ -213,26 +201,6 @@ export const createHotCrmAppStack = (
         },
         {
           app: 'crm_o2c',
-          group: 'group_work',
-          priority: 10,
-          items: [
-            { id: 'nav_my_tasks', type: 'object', objectName: 'crm_task', viewName: 'my_open_tasks', label: 'My Tasks', icon: 'circle-check' },
-          ],
-        },
-        {
-          // A project belongs to an account, is won on an opportunity and
-          // delivers a contract (#2316, `psa-module-plan.md`).
-          app: 'crm_psa',
-          group: 'group_customers',
-          priority: 10,
-          items: [
-            { id: 'nav_account', type: 'object', objectName: 'crm_account', label: 'Accounts', icon: 'building' },
-            { id: 'nav_opportunity', type: 'object', objectName: 'crm_opportunity', label: 'Opportunities', icon: 'target', visible: NOT_PLAIN_PROJECT_MEMBER_DEALS },
-            { id: 'nav_contract', type: 'object', objectName: 'crm_contract', label: 'Contracts', icon: 'file-signature' },
-          ],
-        },
-        {
-          app: 'crm_psa',
           group: 'group_work',
           priority: 10,
           items: [

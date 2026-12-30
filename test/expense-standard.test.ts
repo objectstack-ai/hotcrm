@@ -7,7 +7,6 @@ import { servedApp } from './helpers/composed-stack';
 import { hotcrmStack, signUpPerson, systemUpdate, type Person } from './helpers/verify-stack';
 import * as profiles from '../src/sales/profiles';
 import { listColumns } from './helpers/list-columns';
-import { PSA_ON } from './helpers/psa-composition';
 
 type Rec = Record<string, any>;
 
@@ -25,7 +24,6 @@ type Rec = Record<string, any>;
  */
 
 const EXPENSE_ID = 'app.objectstack.hotcrm.expense';
-const PSA_ID = 'app.objectstack.hotcrm.psa';
 
 const stackOf = (id: string): Rec => (packageStacks as Rec[]).find((s) => s.manifest?.id === id)!;
 const objectOf = (name: string): Rec => (stackOf(EXPENSE_ID).objects as Rec[]).find((o) => o.name === name)!;
@@ -87,14 +85,10 @@ describe('the expense standard is a table of advisory rows in the expense module
   it('appears in the Expenses app once, as Expense Standards, and in no other app', () => {
     const items = walk(servedApp('crm_expenses').navigation as Rec[]).filter((i) => i.objectName === 'crm_expense_standard');
     expect(items.map((i) => i.id)).toEqual(['nav_expense_standards']);
-    for (const app of ['crm_enterprise', 'crm_service', 'crm_marketing', 'crm_o2c', ...(PSA_ON ? ['crm_psa'] : [])]) {
+    for (const app of ['crm_enterprise', 'crm_service', 'crm_marketing', 'crm_o2c']) {
       const named = walk(servedApp(app).navigation as Rec[]).filter((i) => i.objectName === 'crm_expense_standard');
       expect(named, app).toEqual([]);
     }
-    // Project Delivery is in the build only with `HOTCRM_PSA=on` (hotcrm#3214).
-    if (PSA_ON) expect(stackOf(PSA_ID).manifest.navigationContributions ?? []).not.toEqual(
-      expect.arrayContaining([expect.objectContaining({ items: expect.arrayContaining([expect.objectContaining({ objectName: 'crm_expense_standard' })]) })]),
-    );
   });
 
   it('is read by every set that records expenses and kept by finance and administrators', () => {
@@ -155,10 +149,6 @@ describe('standards on the booted app: finance keeps them, an expense above one 
     await systemUpdate(verify, 'sys_user', { id: spender.id, manager_id: manager.id });
   }, 120_000);
 
-  afterAll(async () => {
-    if (PSA_ON) await verify?.apiAs(admin, 'PATCH', `${pkg(PSA_ID)}/enable`);
-  });
-
   const standard = async (doc: Rec): Promise<Response> => verify.apiAs(finance.token, 'POST', '/data/crm_expense_standard', doc);
 
   it('finance adds a standard; an employee reads it and cannot change or delete it', async () => {
@@ -212,15 +202,4 @@ describe('standards on the booted app: finance keeps them, an expense above one 
   };
 
   it('an expense above a standard saves and is submitted as before; the approver reads its Review Notes', aboveStandard);
-
-  // A package switch re-registers metadata; past the 5 s default under the full suite (hotcrm#2623).
-  it.runIf(PSA_ON)('works the same with Project Delivery disabled', async () => {
-    expect((await verify.apiAs(admin, 'PATCH', `${pkg(PSA_ID)}/disable`)).status).toBe(200);
-    try {
-      expect((await verify.apiAs(admin, 'GET', '/meta/object/crm_expense_standard')).status).toBe(200);
-      await aboveStandard();
-    } finally {
-      expect((await verify.apiAs(admin, 'PATCH', `${pkg(PSA_ID)}/enable`)).status).toBe(200);
-    }
-  }, 60_000);
 });

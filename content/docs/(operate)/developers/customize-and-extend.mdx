@@ -71,7 +71,7 @@ git remote add origin git@github.com:<you>/<my-app>.git
 
 ### 2. Give it its own identity
 
-HotCRM builds one artifact that carries seven packages: the app package in `src/sales/` and six modules. Each declares its own manifest. Edit the app package's in `src/sales/index.ts`; it is also the artifact's identity:
+HotCRM builds one artifact that carries six packages: the app package in `src/sales/` and five modules. Each declares its own manifest. Edit the app package's in `src/sales/index.ts`; it is also the artifact's identity:
 
 ```diff
  manifest: {
@@ -85,13 +85,13 @@ HotCRM builds one artifact that carries seven packages: the app package in `src/
  },
 ```
 
-Then give each module you keep an `id` under yours (`app.acme.myapp.service`, say) and point its `dependencies` at your new app `id`. Project delivery depends on expenses too: its `dependencies` name both. `objectstack.config.ts` composes the packages and needs no edit.
+Then give each module you keep an `id` under yours (`app.acme.myapp.service`, say) and point its `dependencies` at your new app `id`. `objectstack.config.ts` composes the packages and needs no edit.
 
 **Keep the `crm_` prefix.** Every object, position and translation key spells it out, in hundreds of files, and HotCRM's own upgrades assume it. A fork that renames it can no longer merge from upstream. A new object of yours takes the same prefix.
 
 ### 3. Cut what you do not need
 
-Each module is a directory under `src/`: `service`, `revenue`, `marketing`, `o2c`, `expense`, `psa`. To drop one, remove its directory, its imports, stack and seed families from `objectstack.composition.ts`, and its pages under `content/docs/`. Project delivery needs expenses: drop both, or keep expenses. Accounts, contacts, leads, opportunities, contracts, orders and tasks live in `src/sales/` and are the core every module builds on. `pnpm typecheck` flags the references that are left.
+Each module is a directory under `src/`: `service`, `revenue`, `marketing`, `o2c`, `expense`. To drop one, remove its directory, its imports, stack and seed families from `objectstack.composition.ts`, and its pages under `content/docs/`. Accounts, contacts, leads, opportunities, contracts, orders and tasks live in `src/sales/` and are the core every module builds on. `pnpm typecheck` flags the references that are left.
 
 ### 4. Add what you do need
 

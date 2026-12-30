@@ -1,6 +1,5 @@
 // Copyright (c) 2025 ObjectStack. Licensed under the Apache-2.0 license.
 
-import { PSA_ON } from './helpers/psa-composition';
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import stack from './helpers/composed-stack';
@@ -89,17 +88,6 @@ const INTENDED_BUCKET: Record<string, Granularity> = {
   // objectstack#3912 and objectstack#3777 are both released as of 17.0.0 GA
   // (see the Activity dashboard's header note, which now says the same).
   'event_metrics.start_datetime': 'week',
-  // #2316 phase 1c, Project Delivery. Projects by the month they are planned
-  // to start, and approved hours by the week (or month) they were worked
-  // (#2483): the Projects Overview carries no date range, because windowing a
-  // project by one date cuts a running project out of its own figures, so the
-  // bucket on the axis is the only time cut.
-  // Only where the build carries Project Delivery (hotcrm#3214).
-  ...(PSA_ON ? {
-    'project_financials.planned_start': 'month',
-    'time_utilization.period_week': 'week',
-    'time_utilization.period_month': 'month',
-  } as const : {}),
 };
 
 /** Matrix report → the bucket its date axis must carry on @objectstack 17+. */

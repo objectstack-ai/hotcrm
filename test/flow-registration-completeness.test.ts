@@ -10,8 +10,6 @@ import * as revenueFlows from '../src/revenue/flows';
 import * as marketingFlows from '../src/marketing/flows';
 import * as o2cFlows from '../src/o2c/flows';
 import * as expenseFlows from '../src/expense/flows';
-import * as psaFlows from '../src/psa/flows';
-import { PSA_ON } from './helpers/psa-composition';
 
 /**
  * Flow registration completeness — the barrel is only HALF the path (#1930).
@@ -75,7 +73,6 @@ const BARRELS: Record<string, Record<string, unknown>> = {
   marketing: marketingFlows,
   o2c: o2cFlows,
   expense: expenseFlows,
-  psa: psaFlows,
 };
 
 /** `[package, export name, exported value]` for every flow barrel export. */
@@ -140,9 +137,7 @@ describe('flow registration completeness', () => {
 
   it('every flow a package barrel exports is registered in allFlows', () => {
     const registered = new Set<unknown>(allFlows);
-    // Project Delivery's are registered only where the build carries it (hotcrm#3214).
     const unregistered = barrelExports()
-      .filter(([pkg]) => PSA_ON || pkg !== 'psa')
       .filter(([, , value]) => !registered.has(value))
       .map(([pkg, name]) => `${name} (${barrelIndex(pkg)})`);
     expect(
@@ -154,13 +149,6 @@ describe('flow registration completeness', () => {
           "src/service/index.ts, the app package's `appFlows` in objectstack.composition.ts " +
           '(allFlows is their union).',
     ).toEqual([]);
-  });
-
-  it.skipIf(PSA_ON)('without Project Delivery, none of its flows is registered (hotcrm#3214)', () => {
-    const registered = new Set<unknown>(allFlows);
-    const leaked = barrelExports().filter(([pkg, , value]) => pkg === 'psa' && registered.has(value)).map(([, name]) => name);
-    expect(Object.keys(psaFlows).length).toBeGreaterThan(0);
-    expect(leaked).toEqual([]);
   });
 
   it('every flow registered in allFlows comes from a package barrel', () => {

@@ -4,7 +4,6 @@ import { describe, it, expect } from 'vitest';
 import { ExpressionEngine } from '@objectstack/formula';
 import { resolveUserActionTransfer } from '@objectstack/spec/data';
 import stack from './helpers/composed-stack';
-import { asBuilt } from './helpers/psa-composition';
 
 /**
  * Change Owner — which objects offer it, and which roles may use it (#2697).
@@ -40,15 +39,13 @@ const businessObjects = objects
  *   - `off`: offered on none;
  *   - `narrowed`: on, with a per-record `visibleWhen` (pinned further down).
  */
-// Project Delivery's rows only where the build carries it (hotcrm#3214).
-const OFFERS: Record<string, 'on' | 'off' | 'narrowed'> = asBuilt({
+const OFFERS: Record<string, 'on' | 'off' | 'narrowed'> = {
   // On by default, no declaration.
   crm_account: 'on',
   crm_opportunity: 'on',
   crm_task: 'on',
   crm_case: 'on',
   crm_campaign: 'on',
-  crm_project: 'on',
   crm_price_book: 'on',
   crm_knowledge_article: 'on',
   // On, narrowed by state.
@@ -61,13 +58,11 @@ const OFFERS: Record<string, 'on' | 'off' | 'narrowed'> = asBuilt({
   crm_sales_order: 'on',
   // The owner is the actor by rule: opted out.
   crm_forecast: 'off',
-  crm_timesheet: 'off',
   crm_expense: 'off',
   crm_expense_report: 'off',
   crm_expense_request: 'off',
   // Reference data: opted out.
   crm_product: 'off',
-  crm_rate_card: 'off',
   crm_expense_standard: 'off',
   // The details: off by the `controlled_by_parent` default, nothing declared.
   crm_article_feedback: 'off',
@@ -85,20 +80,15 @@ const OFFERS: Record<string, 'on' | 'off' | 'narrowed'> = asBuilt({
   crm_opportunity_line_item: 'off',
   crm_payment: 'off',
   crm_price_book_entry: 'off',
-  crm_project_budget: 'off',
-  crm_project_budget_line: 'off',
-  crm_project_member: 'off',
-  crm_project_task: 'off',
   crm_quote_line_item: 'off',
   crm_sales_order_line: 'off',
-  crm_time_entry: 'off',
-});
+};
 
 /**
  * Who may change the owner, per role: the objects each permission set holds
  * `allowTransfer` on. A set not listed holds it nowhere.
  */
-const TRANSFERS: Record<string, string[] | 'every business object'> = asBuilt({
+const TRANSFERS: Record<string, string[] | 'every business object'> = {
   system_admin: 'every business object',
   sales_manager: [
     'crm_account', 'crm_contact', 'crm_contract', 'crm_event', 'crm_forecast', 'crm_lead',
@@ -110,8 +100,7 @@ const TRANSFERS: Record<string, string[] | 'every business object'> = asBuilt({
   // #2697: the role that owns the reassignment.
   service_director: ['crm_case'],
   marketing_user: ['crm_campaign'],
-  project_manager: ['crm_project'],
-});
+};
 
 const transfersIn = (set: AnyRec): string[] =>
   Object.entries((set.objects ?? {}) as Record<string, AnyRec>)
@@ -207,7 +196,7 @@ describe('which roles may change the owner', () => {
     });
     // No write scope: the edit reaches the director's own cases, not every case it reads.
     expect(permissionSets.find((p) => p.name === 'service_director')?.objects.crm_case?.writeScope).toBeUndefined();
-    for (const [set, object] of [['marketing_user', 'crm_campaign'], ['project_manager', 'crm_project'], ['sales_manager', 'crm_contract']].filter(([set]) => set! in TRANSFERS)) {
+    for (const [set, object] of [['marketing_user', 'crm_campaign'], ['sales_manager', 'crm_contract']]) {
       const grant = permissionSets.find((p) => p.name === set)?.objects[object];
       // `sales_manager.crm_contract` holds delete since hotcrm#3087, for a
       // Draft never submitted alone (`contract_delete_guard`,

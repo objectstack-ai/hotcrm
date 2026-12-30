@@ -171,7 +171,7 @@ export interface HookUpdateOptions {
  * shape: a write whose `where` names the row's `id` AND the value the hook
  * read, so it lands only while the row still holds that value. A by-id update
  * cannot do that: the engine resolves the row from `doc.id` and does not test
- * the rest of `where` (the reason `src/psa/actions/billing.actions.ts` stamps
+ * the rest of `where` (the reason `parked/project-delivery/src/psa/actions/billing.actions.ts` stamps
  * through the predicate path too).
  *
  * Measured on 19.0.0-next.3 and held on 19.0.0-next.5, through the sandbox facade a lowered

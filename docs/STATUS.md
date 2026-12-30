@@ -10,7 +10,7 @@
 
 ## Summary
 
-HotCRM is a single ObjectStack marketplace app at version `7.2.0`, shipped as one release artifact carrying seven packages in the namespace `crm` (ADR-0130 D4). The app manifest — id `app.objectstack.hotcrm`, the artifact's own identity — is defined in [`src/sales/index.ts`](../src/sales/index.ts); the six modules in [`src/service/index.ts`](../src/service/index.ts), [`src/revenue/index.ts`](../src/revenue/index.ts), [`src/marketing/index.ts`](../src/marketing/index.ts), [`src/o2c/index.ts`](../src/o2c/index.ts) (Order to Cash), [`src/expense/index.ts`](../src/expense/index.ts) (Expenses) and [`src/psa/index.ts`](../src/psa/index.ts) (Project Delivery); [`objectstack.config.ts`](../objectstack.config.ts) composes the seven.
+HotCRM is a single ObjectStack marketplace app at version `7.2.0`, shipped as one release artifact carrying six packages in the namespace `crm` (ADR-0130 D4). The app manifest — id `app.objectstack.hotcrm`, the artifact's own identity — is defined in [`src/sales/index.ts`](../src/sales/index.ts); the five modules in [`src/service/index.ts`](../src/service/index.ts), [`src/revenue/index.ts`](../src/revenue/index.ts), [`src/marketing/index.ts`](../src/marketing/index.ts), [`src/o2c/index.ts`](../src/o2c/index.ts) (Order to Cash) and [`src/expense/index.ts`](../src/expense/index.ts) (Expenses); [`objectstack.config.ts`](../objectstack.config.ts) composes the six. Project Delivery is not packaged since hotcrm#3214: its code is kept outside the build in [`parked/project-delivery/`](../parked/project-delivery/README.md).
 
 ## ObjectStack Validation
 
@@ -19,10 +19,10 @@ loader registers:
 
 ```text
 HotCRM v7.2.0
-Data: 44 Objects  790 Fields
-UI: 6 Apps  38 Views  2 Pages  7 Dashboards  10 Reports  77 Actions
-Logic: 71 Flows
-Security: 18 Positions  13 Permissions
+Data: 36 Objects  677 Fields
+UI: 5 Apps  30 Views  2 Pages  6 Dashboards  10 Reports  75 Actions
+Logic: 64 Flows
+Security: 14 Positions  11 Permissions
 ```
 
 Validation command:
@@ -31,7 +31,7 @@ Validation command:
 pnpm validate
 ```
 
-> **`77 Actions` is the REGISTRATION count, not a count of distinct action
+> **`75 Actions` is the REGISTRATION count, not a count of distinct action
 > definitions.** One action bound to five objects registers five times, so the
 > source tree's `*.actions.ts` files and this figure answer different
 > questions. The registration count is the calibre this repo states to readers

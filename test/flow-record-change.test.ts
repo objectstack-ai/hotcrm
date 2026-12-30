@@ -6,16 +6,13 @@ import { CaseEscalationFlow } from '../src/service/flows/case-escalation.flow';
 import { ContactWelcomeFlow } from '../src/sales/flows/contact-welcome.flow';
 import { LeadAssignmentFlow } from '../src/sales/flows/lead-assignment.flow';
 import { OpportunityApprovalFlow } from '../src/sales/flows/opportunity-approval.flow';
-import { TimesheetApprovalFlow } from '../src/psa/flows/submission-approval.flow';
 import { ExpenseRequestApprovalFlow } from '../src/expense/flows/expense-request-approval.flow';
-import { ExpenseRequestProjectApprovalFlow } from '../src/psa/flows/expense-request-project-approval.flow';
 import { allFlows } from '../objectstack.composition';
 import {
   hotcrmStack, signUpPerson, guestInsert, systemUpdate, flowRuns, notificationsTo, runRecordFlow, conditionHolds,
   saveProbeFlow, deleteProbeFlow,
   type Person,
 } from './helpers/verify-stack';
-import { PSA_ON } from './helpers/psa-composition';
 
 type Rec = Record<string, any>;
 
@@ -656,8 +653,9 @@ describe('opportunity_approval — start condition', () => {
  */
 describe('record-after-write: one flow covers the insert and the update', () => {
   const MERGED = [
-    CaseEscalationFlow, OpportunityApprovalFlow, TimesheetApprovalFlow,
-    ExpenseRequestApprovalFlow, ExpenseRequestProjectApprovalFlow,
+    // The timesheet and the travel request's project paths left with Project
+    // Delivery (hotcrm#3214).
+    CaseEscalationFlow, OpportunityApprovalFlow, ExpenseRequestApprovalFlow,
   ] as unknown as Rec[];
   const startOf = (f: Rec) => (f.nodes as Rec[]).find((n) => n.id === 'start')!;
 
@@ -667,13 +665,7 @@ describe('record-after-write: one flow covers the insert and the update', () => 
 
   it('no insert-time twin of them is registered any more', () => {
     const names = (allFlows as unknown as Rec[]).map((f) => f.name as string);
-    // Project Delivery's two are registered only in a build carrying it (hotcrm#3214).
-    const PSA_FLOWS: unknown[] = [TimesheetApprovalFlow, ExpenseRequestProjectApprovalFlow];
     for (const flow of MERGED) {
-      if (!PSA_ON && PSA_FLOWS.includes(flow)) {
-        expect(names, `${flow.name} without Project Delivery`).not.toContain(flow.name);
-        continue;
-      }
       expect(names, `${flow.name} is not registered`).toContain(flow.name);
       expect(names, `${flow.name}_on_create is back`).not.toContain(`${flow.name}_on_create`);
     }

@@ -28,17 +28,11 @@ type Flow = Automation.Flow;
  * themselves, since nobody approves their own) is approved by the Finance
  * Controllers instead (`onEmptyApprovers: 'fallback'`), as an expense is.
  *
- * ## Two paths, never both
+ * ## Every request
  *
- * As authored, this flow starts on every submitted request: this package
- * knows nothing of projects, and the default build carries no Project
- * Delivery (hotcrm#3214). A build that carries it (`HOTCRM_PSA=on`) sends a
- * request on a project to that project's Project Manager instead
- * (`expense_request_project_approval`, hotcrm#2581,
- * `src/psa/flows/expense-request-project-approval.flow.ts`), and narrows this
- * flow's entry to a request with no project through the guard Project
- * Delivery supplies (`withEntryGuard`, `../index.ts`); the two entry
- * conditions are then exact complements, pinned by `test/expense-request.test.ts`.
+ * This flow starts on every submitted request. Until hotcrm#3214 a request
+ * on a project went to that project's Project Manager instead (hotcrm#2581);
+ * Project Delivery left the package with that card, and so did the branch.
  *
  * ## Born submitted
  *
@@ -83,8 +77,6 @@ export const ExpenseRequestApprovalFlow: Flow = {
       id: 'start',
       type: 'start',
       label: 'Start (travel request submitted)',
-      // Every submission; narrowed to a request with no project in a build
-      // that carries Project Delivery (`withEntryGuard`, hotcrm#3214).
       config: {
         objectName: 'crm_expense_request',
         triggerType: 'record-after-write',

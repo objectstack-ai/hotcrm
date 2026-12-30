@@ -3,7 +3,6 @@
 import { describe, it, expect } from 'vitest';
 import { ExpressionEngine } from '@objectstack/formula';
 import stack, { type AnyRec } from './helpers/composed-stack';
-import { asBuilt } from './helpers/psa-composition';
 
 /**
  * One primary action per object, the rest in ⋯ (#2720 item 3).
@@ -35,7 +34,7 @@ const objects = (stack.objects ?? []) as AnyRec[];
 const actions = ((stack as AnyRec).actions ?? []) as AnyRec[];
 
 /** Each object's record-scope arrangement, as declared. */
-const PRIMARY: Record<string, AnyRec> = asBuilt<AnyRec>({
+const PRIMARY: Record<string, AnyRec> = {
   crm_account: { pinned: ['log_call'] },
   crm_contact: { pinned: ['send_email'] },
   crm_contract: { pinned: ['submit_contract_approval', 'print_contract'] },
@@ -53,12 +52,10 @@ const PRIMARY: Record<string, AnyRec> = asBuilt<AnyRec>({
   crm_expense: { pinned: ['submit_for_reimbursement'] },
   crm_expense_report: { pinned: ['submit_expense_report', 'mark_expense_report_paid'] },
   crm_expense_request: { pinned: ['submit_expense_request'] },
-  crm_timesheet: { pinned: ['submit_timesheet'] },
-  crm_project: { pinned: ['prepare_billing'] },
   crm_billing_milestone: { pinned: ['record_payment'] },
   crm_invoice_request: { pinned: ['submit_invoice_request', 'register_invoice'] },
   crm_invoice: { pinned: ['request_red_reversal', 'register_red_reversal'], more: ['void_invoice'] },
-});
+};
 
 /** The objects allowed more than one button at once, and why (see the header). */
 const TWO_BUTTONS: Record<string, string> = {

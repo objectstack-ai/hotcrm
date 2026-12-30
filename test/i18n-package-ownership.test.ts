@@ -1,8 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { describe, it, expect } from 'vitest';
-import { packageStacks, psaStack } from '../objectstack.composition';
-import { PSA_ON } from './helpers/psa-composition';
+import { packageStacks } from '../objectstack.composition';
 
 /**
  * Each package's locale packs translate the items THAT package registers (#2352).
@@ -85,8 +84,7 @@ const extensionFieldsOf = (stack: AnyRec, objectName: string): Set<string> =>
 
 /**
  * The validation rules a package contributes to another package's object the
- * same way (Order to Cash's re-confirm floor on `crm_sales_order`, #2827;
- * Project Delivery's refusals of a submission on `crm_expense_report`, #2764).
+ * same way (Order to Cash's re-confirm floor on `crm_sales_order`, #2827).
  * A `conditional` rule carries a second rule in `then` / `otherwise`, and the
  * message shown is that inner rule's, so both names count. Their
  * messages belong in the contributing module's pack for the reason the field
@@ -122,10 +120,9 @@ const translatesOnlyOwnContributions = (stack: AnyRec, key: string, row: AnyRec 
 };
 
 describe('locale packs: each package translates only what it registers (#2352)', () => {
-  it('reads every module the build carries and the app, and every module with objects registers a bundle in the app\'s four locales', () => {
-    // Project Delivery only where the build carries it (hotcrm#3214).
+  it('reads five modules and the app, and every module with objects registers a bundle in the app\'s four locales', () => {
     expect(modules.map(idOf).sort()).toEqual([
-      'app.objectstack.hotcrm.expense', 'app.objectstack.hotcrm.marketing', 'app.objectstack.hotcrm.o2c', ...(PSA_ON ? ['app.objectstack.hotcrm.psa'] : []),
+      'app.objectstack.hotcrm.expense', 'app.objectstack.hotcrm.marketing', 'app.objectstack.hotcrm.o2c',
       'app.objectstack.hotcrm.revenue', 'app.objectstack.hotcrm.service',
     ]);
     const appLocales = Object.keys(Object.assign({}, ...((appStack.translations ?? []) as AnyRec[]))).sort();
@@ -163,27 +160,6 @@ describe('locale packs: each package translates only what it registers (#2352)',
         // And the messages of the rules it contributes there (#2827).
         expect(Object.keys(row?._validations ?? {}).sort(), `${locale} ${objectName} _validations`)
           .toEqual([...extensionRulesOf(o2c, objectName)].sort());
-      }
-    }
-  });
-
-  it('a module words the rules it contributes to another package\'s object, in every locale', () => {
-    // The positive control for the extension-rule allowance below: Project
-    // Delivery's three refusals on the expense module's report (#2764), each
-    // under its own name and under the name of the rule inside it.
-    // Read off the module's own stack, built in either build (hotcrm#3214).
-    const psa = psaStack as unknown as (typeof modules)[number];
-    const contributed = [...extensionRulesOf(psa, 'crm_expense_report')].sort();
-    expect(contributed).toEqual([
-      'expense_report_project_cancelled', 'expense_report_project_cancelled_check',
-      'expense_report_project_closed', 'expense_report_project_closed_check',
-      'expense_report_project_locked', 'expense_report_project_locked_check',
-    ]);
-    for (const locale of ['en', 'zh-CN', 'es-ES', 'ja-JP']) {
-      const row = rowsOf(psa).find((r) => r.locale === locale && r.key === 'objects:crm_expense_report')?.row;
-      expect(Object.keys(row?._validations ?? {}).sort(), locale).toEqual(contributed);
-      for (const name of contributed) {
-        expect(String(row?._validations?.[name]?.message ?? '').length, `${locale} ${name}`).toBeGreaterThan(0);
       }
     }
   });

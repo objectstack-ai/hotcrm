@@ -104,15 +104,6 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         nav_my_tasks: { label: 'Mis Tareas' },
       },
     },
-    crm_psa: {
-      // The ids this package contributes into the Project Delivery app (#2316).
-      navigation: {
-        nav_account: { label: 'Cuentas' },
-        nav_opportunity: { label: 'Oportunidades' },
-        nav_contract: { label: 'Contratos' },
-        nav_my_tasks: { label: 'Mis Tareas' },
-      },
-    },
   },
   messages: {
     'common.save': 'Guardar',
@@ -442,7 +433,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         },
         won_amount: {
           label: 'Ingresos ganados',
-          description: 'El Monto de los tratos en Cerrada Ganada: ingreso de tratos ya firmados. Excluye los abiertos y perdidos, y no es el ingreso anual de una cuenta ni el previsto de un proyecto.',
+          description: 'El Monto de los tratos en Cerrada Ganada: ingreso de tratos ya firmados. Excluye los abiertos y perdidos, y no es el ingreso anual de una cuenta.',
         },
         won_count: {
           label: 'Negocios ganados',
@@ -881,25 +872,9 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       label: 'Cuentas por cobrar',
       description: 'Finanzas: registra e importa las facturas y los cobros que ventas ve en cada contrato.',
     },
-    crm_project_director: {
-      label: 'Director de proyectos',
-      description: 'Dirige la entrega de proyectos: gestiona proyectos y consulta cada proyecto, parte de horas y gasto con su coste y margen.',
-    },
-    crm_pmo: {
-      label: 'PMO',
-      description: 'La oficina de gestión de proyectos: consulta el coste y margen de cada proyecto, mantiene las tarifas y gestiona proyectos.',
-    },
-    crm_project_manager: {
-      label: 'Jefe de proyecto',
-      description: 'Abre y gestiona proyectos, asigna personal según una tarifa y aprueba los partes de horas y gastos del equipo.',
-    },
-    crm_project_member: {
-      label: 'Miembro del equipo de proyecto',
-      description: 'Un consultor asignado a proyectos: registra horas y gastos en los proyectos en los que participa.',
-    },
     crm_finance_controller: {
       label: 'Controller financiero',
-      description: 'Finanzas: consulta todos los gastos, mantiene las normas de gastos y registra facturas; con Entrega de proyectos, también vigila el coste y margen de los proyectos.',
+      description: 'Finanzas: consulta todas las cuentas, contratos y pedidos, registra y corrige facturas y mantiene las normas de gastos.',
     },
     crm_na_sales_team: {
       label: 'Equipo de Ventas de Norteamérica',
@@ -914,15 +889,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
   permissions: {
     finance_controller: {
       label: 'Controller financiero',
-      description: 'Finanzas: consulta todos los gastos e informes, mantiene las normas de gastos y registra facturas; con Entrega de proyectos, también presupuestos y tarifas.',
-    },
-    project_manager: {
-      label: 'Jefe de proyecto',
-      description: 'Entrega: abre y gestiona proyectos, asigna personal según una tarifa, registra horas y gastos, y consulta cada cuenta, oportunidad y contrato.',
-    },
-    project_member: {
-      label: 'Miembro del proyecto',
-      description: 'Entrega: consulta los proyectos en los que participa y registra sus propios partes de horas y gastos, sin ver las tarifas de coste.',
+      description: 'Finanzas: consulta todas las cuentas, contratos y pedidos, registra y corrige facturas y mantiene las normas de gastos.',
     },
     ar_accountant: {
       label: 'Cuentas por cobrar',

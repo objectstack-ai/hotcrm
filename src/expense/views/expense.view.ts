@@ -13,17 +13,13 @@ import { defineView } from '@objectstack/spec/ui';
  * Expenses to Approve retired with per-expense approval (hotcrm#2559): an
  * approver decides a report, from the Inbox (hotcrm#3024).
  *
- * No Project column is authored here: the field is Project Delivery's
- * (`src/psa/extensions/`), and since 19.x `pnpm validate` refuses a column
- * naming a field the object lacks (`list-view-field-unknown`), which is what
- * the default build, without Project Delivery, would carry (hotcrm#3214). A
- * build that carries it adds the column, where it always stood, through the
- * add-ons Project Delivery supplies (`../_add-ons.ts`).
+ * The Project column left with Project Delivery (hotcrm#3214), whose field
+ * it showed.
  */
 
 /**
  * The selection bar of My Expenses: one Submit for Reimbursement for the
- * whole selection (`execution: 'aggregate'`, one report per project), its
+ * whole selection (`execution: 'aggregate'`, one report), its
  * Submit for a Trip twin, and
  * Delete, which any authored bar entry would otherwise hide.
  */

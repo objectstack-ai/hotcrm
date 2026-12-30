@@ -5,8 +5,6 @@ import { compileCelToFilter } from '@objectstack/formula';
 import { ObjectQL } from '@objectstack/objectql';
 import { SqliteWasmDriver } from '@objectstack/driver-sqlite-wasm';
 import stack from './helpers/composed-stack';
-import { psaSharingRules } from '../src/psa';
-import { PSA_ON } from './helpers/psa-composition';
 import { COUNTRY_TERRITORY, TERRITORY_OPTIONS, territoryFor } from '../src/sales/objects/_territory';
 
 /**
@@ -428,7 +426,7 @@ function columnsFor(rule: AnyRec, names: string[]): AnyRec {
  * fresh in-memory SQLite database (`filename: ':memory:'`), so no row carries
  * between runs.
  */
-const AUTHORED_WITNESSES: Record<string, { reaches: AnyRec; misses: AnyRec[] }> = {
+const RULE_WITNESSES: Record<string, { reaches: AnyRec; misses: AnyRec[] }> = {
   account_team_sharing: {
     reaches: { type: 'customer', is_active: true },
     misses: [{ type: 'prospect', is_active: true }, { type: 'customer', is_active: false }],
@@ -482,24 +480,15 @@ const AUTHORED_WITNESSES: Record<string, { reaches: AnyRec; misses: AnyRec[] }> 
     reaches: { period: 'quarter' },
     misses: [],
   },
-  // Project Delivery (#2316 phase 1a). Each matches every row by design: the
-  // recipient column (`team_members`, `project_manager`, `approver`) or the
-  // position is what narrows the rule, so, as for the forecast rule above,
-  // the witness is that the `record.id != ""` condition reaches a row at all.
-  project_team_read: { reaches: { name: 'Rollout' }, misses: [] },
-  project_manager_edit: { reaches: { name: 'Rollout' }, misses: [] },
-  project_finance_edit_finance_controller: { reaches: { name: 'Rollout' }, misses: [] },
-  project_finance_edit_project_director: { reaches: { name: 'Rollout' }, misses: [] },
-  project_finance_edit_pmo: { reaches: { name: 'Rollout' }, misses: [] },
-  timesheet_approver_edit: { reaches: { name: 'Rollout · 2026-11-02' }, misses: [] },
+  // The approver rules each match every row by design: the stamped
+  // `approver` column is what narrows the rule, so, as for the forecast rule
+  // above, the witness is that the `record.id != ""` condition reaches a row
+  // at all.
   expense_approver_edit: { reaches: { name: 'Flight' }, misses: [] },
   expense_report_approver_edit: { reaches: { name: '2026-11-09 – 2026-11-10' }, misses: [] },
   // #2578, the same shape: the stamped `approver` column narrows it.
   expense_request_approver_edit: { reaches: { name: 'Customer visit' }, misses: [] },
 };
-/** Project Delivery's rules seed only in a build carrying it (hotcrm#3214). */
-const PSA_RULES = new Set((psaSharingRules as AnyRec[]).map((rule) => String(rule.name)));
-const RULE_WITNESSES = Object.fromEntries(Object.entries(AUTHORED_WITNESSES).filter(([name]) => PSA_ON || !PSA_RULES.has(name)));
 
 describe('every seeded rule EXECUTES on the configured driver, not merely compiles', () => {
   it('every seeded rule has a witness, and no witness is stale', () => {

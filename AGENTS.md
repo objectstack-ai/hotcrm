@@ -58,9 +58,9 @@ features, the grades, the five-answer first touch and which document is written 
 
 ## 🏗️ Project Architecture
 
-HotCRM is **one ObjectStack release artifact carrying seven packages** (ADR-0130 D4): `app.objectstack.hotcrm`, the `type: app` package
-(`src/sales/index.ts`), and six `type: module` packages — `app.objectstack.hotcrm.service`, `.revenue`, `.marketing`, `.o2c`,
-`.expense` and `.psa` (`src/<dir>/index.ts`) — one `defineStack` each, composed by `objectstack.config.ts` with `composeStacks(…, { manifest: 'preserve' })`.
+HotCRM is **one ObjectStack release artifact carrying six packages** (ADR-0130 D4): `app.objectstack.hotcrm`, the `type: app` package
+(`src/sales/index.ts`), and five `type: module` packages — `app.objectstack.hotcrm.service`, `.revenue`, `.marketing`, `.o2c`
+and `.expense` (`src/<dir>/index.ts`) — one `defineStack` each, composed by `objectstack.config.ts` with `composeStacks(…, { manifest: 'preserve' })`.
 One `package.json`, one `tsconfig.json`, one build — on the `@objectstack/runtime` dependency, ⛔ never built, patched or
 worked around here.
 
@@ -78,9 +78,9 @@ hotcrm/
 │   ├── marketing/          # The marketing module — campaign, campaign_member
 │   ├── o2c/                # The Order to Cash module — billing_milestone, invoice, payment
 │   ├── expense/            # The expense module — expense, expense_report, expense_request, expense_request_line, expense_standard
-│   ├── psa/                # The Project Delivery module — project, project_budget, project_budget_line, project_member, project_task, rate_card, time_entry, timesheet
 │   └── docs/               # In-product package docs (ADR-0046) — see the note below
 ├── content/docs/           # Product documentation site (Fumadocs): en, zh-Hans, zh-Hant
+├── parked/project-delivery/ # Project Delivery, not packaged (hotcrm#3214): kept code, outside build, lint, typecheck and tests; its README lists what to re-wire
 └── docs/                   # Internal maintainer documentation (docs/README.md is the full map)
 ```
 
@@ -101,7 +101,7 @@ src/sales/
 └── data/          # Seed data (defineDataset)
 ```
 
-`src/` itself is the roster of what this app authors — open it rather than trust a list. The seven packages, and which objects each owns,
+`src/` itself is the roster of what this app authors — open it rather than trust a list. The six packages, and which objects each owns,
 are recorded in `docs/architecture/module-split-plan.md`; ⛔ do not restate that table in prose.
 
 A package of the artifact has one `index.ts` that calls `defineStack` with its manifest. Two seams cross between packages, both

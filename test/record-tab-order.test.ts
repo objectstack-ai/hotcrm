@@ -3,17 +3,16 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { hotcrmStack } from './helpers/verify-stack';
-import { PSA_ON } from './helpers/psa-composition';
 
 /**
  * The record-page tab order of the five main objects (hotcrm#2742).
  *
- * Each object declares its tabs in `relatedLists`; the o2c, revenue and psa
+ * Each object declares its tabs in `relatedLists`; the o2c and revenue
  * modules place the lists they bring with their extensions' `place`, and the
  * registry merge splices those into the object's list. Pinned here is the list
  * the booted app serves to the record page, after that merge: the business
  * fact is "which tab comes after which". A list a module brings and does not
- * place (the account's cases, expense reports and projects; the contact's
+ * place (the account's cases and expense reports; the contact's
  * cases, quotes and campaign members; the opportunity's line items, a body
  * table) is not in the served list: the page draws it after the lists the
  * object names, by the platform's rule.
@@ -62,7 +61,6 @@ const TAB_ORDER: Record<string, string[]> = {
     'crm_sales_order',
     'crm_task',
     'crm_quote', // revenue: after the tasks
-    ...(PSA_ON ? ['crm_project'] : []), // psa: before the attachments
     'sys_attachment',
     'sys_approval_request',
     'sys_activity',
@@ -80,7 +78,6 @@ const TAB_ORDER: Record<string, string[]> = {
     'crm_invoice',
     'crm_payment',
     'crm_invoice_request', // o2c: after the payments (hotcrm#3054)
-    ...(PSA_ON ? ['crm_project'] : []), // psa: before the attachments
     'sys_attachment',
     'sys_approval_request',
     'sys_activity',

@@ -6,7 +6,6 @@ import { SqliteWasmDriver } from '@objectstack/driver-sqlite-wasm';
 import { AutomationEngine, installBuiltinNodes } from '@objectstack/service-automation';
 import { RecordChangeTrigger } from '@objectstack/trigger-record-change';
 import stack from './helpers/composed-stack';
-import { PSA_ON } from './helpers/psa-composition';
 import { LARGE_DEAL_AMOUNT } from '../src/sales/objects/_thresholds';
 
 /**
@@ -699,25 +698,19 @@ describe('record-after-write: the create leg (previous null) admits what the ret
 
   const L = LARGE_DEAL_AMOUNT;
   const SUBMITTED = `has(record.status) && record.status == "submitted"`;
-  const NO_PROJECT = `(!has(record.crm_project) || record.crm_project == null || record.crm_project == "")`;
-  const HAS_PROJECT = `has(record.crm_project) && record.crm_project != null && record.crm_project != ""`;
-  // Project Delivery's two flows, and the no-project guard it hands the
-  // expense module, are in the build only with `HOTCRM_PSA=on` (hotcrm#3214):
-  // without it the manager path's twin is the submission alone.
-  const AUTHORED_TWIN: Record<string, string> = {
+  // `timesheet_approval` and `expense_request_project_approval` left with
+  // Project Delivery (hotcrm#3214), and the no-project half of the manager
+  // path's entry with them.
+  const RETIRED_INSERT_TWIN: Record<string, string> = {
     case_escalation: `has(record.priority) && record.priority == "critical"
       && (!has(record.escalated_date) || record.escalated_date == null)
       && (!has(record.status)
         || (record.status != "escalated" && record.status != "resolved" && record.status != "closed"))`,
-    timesheet_approval: SUBMITTED,
-    expense_request_approval: PSA_ON ? `(${SUBMITTED}) && (${NO_PROJECT})` : SUBMITTED,
-    expense_request_project_approval: `(${SUBMITTED}) && (${HAS_PROJECT})`,
+    expense_request_approval: SUBMITTED,
     opportunity_approval: `has(record.amount) && record.amount != null && record.amount >= ${L}
       && (!has(record.approval_status) || record.approval_status == "not_required" || record.approval_status == null)
       && (!has(record.stage) || (record.stage != "closed_won" && record.stage != "closed_lost"))`,
   };
-  const PSA_FLOWS = ['timesheet_approval', 'expense_request_project_approval'];
-  const RETIRED_INSERT_TWIN = Object.fromEntries(Object.entries(AUTHORED_TWIN).filter(([name]) => PSA_ON || !PSA_FLOWS.includes(name)));
 
   /** A field absent from the record, as a sparse driver hands it. */
   const ABSENT = Symbol('absent');
@@ -728,9 +721,7 @@ describe('record-after-write: the create leg (previous null) admits what the ret
       escalated_date: [ABSENT, null, '2026-11-01T09:00:00.000Z'],
       status: [ABSENT, null, 'new', 'in_progress', 'escalated', 'resolved', 'closed'],
     },
-    timesheet_approval: { status: STATUS },
-    expense_request_approval: { status: STATUS, crm_project: [ABSENT, null, '', 'prj_1'] },
-    expense_request_project_approval: { status: STATUS, crm_project: [ABSENT, null, '', 'prj_1'] },
+    expense_request_approval: { status: STATUS },
     opportunity_approval: {
       amount: [ABSENT, null, 0, L - 1, L, L + 1, 750_000],
       approval_status: [ABSENT, null, 'not_required', 'pending', 'approved', 'rejected'],

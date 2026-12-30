@@ -8,7 +8,6 @@ import { COMPOSITION_ENV_VAR } from '../src/sales/data/index';
 import { pauseGate } from './helpers/multitenant-pause-gate';
 import { O2C_ACCOUNT_FIGURE_FIELDS } from '../src/sales/profiles/_o2c-figures';
 import { TenantAdminProfile } from '../src/sales/profiles/tenant-admin.profile';
-import { namesAsBuilt } from './helpers/psa-composition';
 
 // The #2700 pause (single-database multi-tenant): test/helpers/multitenant-pause.ts.
 const pause = pauseGate(import.meta.url);
@@ -62,20 +61,18 @@ const TOTALS = ['invoiced_amount', 'received_amount', 'unpaid_amount', 'uninvoic
  * and through what. `tenant_admin` is the SaaS composition's and is measured
  * on that boot below.
  */
-const TOTALS_READERS: ReadonlyArray<readonly [set: string, reads: boolean, through: string]> = ([
+const TOTALS_READERS: ReadonlyArray<readonly [set: string, reads: boolean, through: string]> = [
   ['crm_user',           false, 'its own readable: false rows, and nothing votes for them'],
   ['sales_rep',          true,  'its own readable: true rows'],
   ['sales_manager',      true,  'its own readable: true rows (Modify All until protocol 19)'],
   ['sales_leadership',   true,  'its own readable: true rows'],
   ['ar_accountant',      true,  'its own readable: true rows'],
   ['finance_controller', true,  'its own readable: true rows (View All until protocol 19)'],
-  ['project_manager',    true,  'its own readable: true rows (View All until protocol 19)'],
-  ['project_member',     false, 'its own readable: false rows bind its View All (hotcrm#2481)'],
   ['marketing_user',     true,  'its own readable: true rows'],
   ['service_agent',      true,  'its own readable: true rows'],
   ['service_director',   true,  'its own readable: true rows'],
   ['system_admin',       true,  'its own readable: true rows (Modify All until protocol 19)'],
-] as const).filter(([set]) => namesAsBuilt([set]).length > 0);
+];
 
 /**
  * An account the person owns (so an own-scope set reaches it), with an issued
@@ -182,7 +179,7 @@ describe('who reads them', () => {
     expect(TOTALS.map((f) => f in record), `what ${set} reads of the four`).toEqual([reads, reads, reads, reads]);
   });
 
-  // crm_user, marketing_user, service_agent and project_member read accounts
+  // crm_user, marketing_user and service_agent read accounts
   // and not contracts. Before hotcrm#2557 they held an inert read on
   // crm_invoice and crm_payment (inert because the rows hung off the
   // contract). With the account as the master that grant would open every
@@ -190,7 +187,7 @@ describe('who reads them', () => {
   // and is refused the rows. Strict lint reports the totals over an unreadable
   // child; marketing_user and service_agent acknowledge the pair on the three
   // account figures (`rollupSourceUnreadableReason`, @objectstack 18.6.0).
-  it.each(namesAsBuilt(['crm_user', 'marketing_user', 'service_agent', 'project_member']))('a holder of %s alone reads no invoice and no payment', async (set) => {
+  it.each(['crm_user', 'marketing_user', 'service_agent'])('a holder of %s alone reads no invoice and no payment', async (set) => {
     const holder = await signUpPerson(verify, `${set}@o2c-receivables.test`, { name: `Inert ${set}`, permissionSets: [set] });
     expect((await verify.rows('crm_invoice', {})).length, 'fixture: invoices exist').toBeGreaterThan(0);
     expect((await verify.rows('crm_payment', {})).length, 'fixture: payments exist').toBeGreaterThan(0);

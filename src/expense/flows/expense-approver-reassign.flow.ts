@@ -10,8 +10,7 @@ type Flow = Automation.Flow;
  * Every approval of an expense report or a travel request writes the person
  * its first step waits on into the record's `approver` before the request
  * opens: the submitter's manager (`./expense-report-approval.flow.ts`,
- * `./expense-request-approval.flow.ts`) or the project's Project Manager
- * (Project Delivery's two project flows). All four name that step
+ * `./expense-request-approval.flow.ts`). Both name that step
  * `approver_review`. `expense_report_approver_edit`,
  * `expense_request_approver_edit` and, through the report's hook,
  * `expense_approver_edit` share the record and its expenses to that field.

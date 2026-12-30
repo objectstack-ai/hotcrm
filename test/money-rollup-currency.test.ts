@@ -1,6 +1,5 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
-import { namesAsBuilt, PSA_ON } from './helpers/psa-composition';
 import { describe, it, expect } from 'vitest';
 import { isTenantCurrencyAmount, percentScaleOf } from '@objectstack/spec/data';
 import stack from './helpers/composed-stack';
@@ -25,8 +24,9 @@ type AnyRec = Record<string, any>;
  * the change. A dataset measure over a total gets no currency either
  * (objectstack#39069); nothing here can pin that.
  *
- * Budget Used % and Gross Margin % are `percent` formulas in percentage points
- * (maintainer ruling B on hotcrm#2910): the expression keeps `* 100`, and a
+ * A share is a `percent` formula in percentage points (maintainer ruling B on
+ * hotcrm#2910, first ruled for Project Delivery's two shares, which left the
+ * package with that module in hotcrm#3214): the expression keeps `* 100`, and a
  * `max` above 1 is the platform's statement that the value is points, so the
  * API reads 14.5 and the console `14.5%`.
  */
@@ -70,24 +70,19 @@ const TOTAL_OF_MONEY = (r: Rollup): boolean =>
   r.child?.type === 'summary' && r.child.currencyConfig?.currencyMode === 'dynamic';
 
 /** Known platform exceptions: totals of totals, refused `dynamic` until objectstack#39070 ships. */
-const AWAITING_PLATFORM = namesAsBuilt([
+const AWAITING_PLATFORM = [
   'crm_expense_request.reported_amount',
-  'crm_project.actual_labor_cost',
-  'crm_project.approved_budget',
-  'crm_project.billable_labor_amount',
-]);
+];
 
 describe('a total of amounts reads as money in the tenant currency (hotcrm#2569)', () => {
   it('finds the totals of amounts across the packages', () => {
     const paths = MONEY.map((r) => r.path);
-    for (const anchor of namesAsBuilt([
-      'crm_timesheet.total_cost',
-      'crm_project.actual_expense_cost',
+    for (const anchor of [
       'crm_billing_milestone.received_amount',
       'crm_expense_report.total_amount',
       'crm_account.invoiced_amount',
       'crm_contract.order_amount',
-    ])) expect(paths, anchor).toContain(anchor);
+    ]) expect(paths, anchor).toContain(anchor);
   });
 
   it.each(MONEY.map((r) => [r.path, r] as const))('%s declares the tenant currency', (_path, r) => {
@@ -102,22 +97,8 @@ describe('a total of amounts reads as money in the tenant currency (hotcrm#2569)
 
   it('a total of hours, of a percentage or a count of rows stays a number', () => {
     const others = rollups.filter((r) => !MONEY.includes(r) && !TOTAL_OF_MONEY(r));
-    if (PSA_ON) expect(others.map((r) => r.path)).toContain('crm_timesheet.total_hours');
     expect(others.map((r) => r.path)).toContain('crm_contract.order_count');
     for (const r of others) expect(r.def.currencyConfig, r.path).toBeUndefined();
-  });
-});
-
-describe.runIf(PSA_ON)('a project\'s two shares read as percentages, in percentage points (hotcrm#2569)', () => {
-  it.each(['crm_project.budget_consumed_percent', 'crm_project.gross_margin_percent'])('%s', (path) => {
-    const def = field(path);
-    expect(def.returnType).toBe('percent');
-    expect(percentScaleOf({ type: 'percent', max: def.max }), 'points, not a fraction').toBe('whole');
-    expect(String(def.expression?.source)).toMatch(/\*\s*100\s*\//);
-  });
-
-  it('Gross Margin % is a rate, shown without a progress bar', () => {
-    expect(field('crm_project.gross_margin_percent').percentDisplay).toBe('plain');
   });
 });
 
@@ -140,11 +121,10 @@ describe('the campaign and forecast shares read as percentages, in percentage po
         .filter(([, def]) => def?.type === 'formula' && def.returnType === 'percent')
         .map(([name, def]) => [`${object}.${name}`, def] as const),
     );
-    expect(percents.map(([p]) => p)).toEqual(expect.arrayContaining(namesAsBuilt([
-      'crm_project.budget_consumed_percent',
+    expect(percents.map(([p]) => p)).toEqual(expect.arrayContaining([
       'crm_campaign.response_rate',
       'crm_forecast.attainment_pct',
-    ])));
+    ]));
     for (const [p, def] of percents) expect(percentScaleOf({ type: 'percent', max: def.max }), p).toBe('whole');
   });
 });

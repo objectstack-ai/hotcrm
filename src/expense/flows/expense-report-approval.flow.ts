@@ -7,26 +7,20 @@ type Flow = Automation.Flow;
 type FlowEdge = Flow['edges'][number];
 
 /**
- * Expense report approval for a report with NO project (REQ-0011,
+ * Expense report approval (REQ-0011,
  * hotcrm#2559; it replaces the per-expense approval hotcrm#2556 shipped).
  * Submitting a report opens an approval request for the submitter's manager
  * (`sys_user.manager_id` of the report's owner), who decides from the
  * approvals Inbox. A report totalling EXPENSE_FINANCE_REVIEW_AMOUNT or more
- * then goes to a Finance Controller as well, the line the project path uses
- * too. Each expense on the report follows its status
+ * then goes to a Finance Controller as well. Each expense on the report follows its status
  * (`../objects/expense_report.hook.ts`).
  *
- * ## Two paths, never both
+ * ## Every report
  *
- * As authored, every submitted report comes here: this package knows nothing
- * of projects, and the default build carries no Project Delivery
- * (hotcrm#3214). A build that carries it (`HOTCRM_PSA=on`) sends a report on
- * a project to the project's Project Manager
- * (`expense_report_project_approval`,
- * `src/psa/flows/expense-report-project-approval.flow.ts`) and narrows this
- * flow's entry to a report with no project through the guard Project
- * Delivery supplies (`withEntryGuard`, `../index.ts`); the two entry
- * conditions are then exact complements, pinned by `test/expense-module.test.ts`.
+ * Every submitted report comes here. Until hotcrm#3214 a report on a project
+ * went to the project's Project Manager instead, and this flow started only
+ * on a report with no project; Project Delivery left the package with that
+ * card, and so did the project branch.
  *
  * ## No manager
  *
@@ -68,12 +62,6 @@ type FlowEdge = Flow['edges'][number];
 export const EXPENSE_REPORT_SUBMITTED_NOW = P`has(record.status) && record.status == "submitted"
   && (!has(previous.status) || previous.status != "submitted")`;
 
-/**
- * Both predicates at once. Spelled out rather than interpolated: the `P` tag
- * quotes an interpolated value as a CEL literal, not as an expression.
- */
-const both = (a: { source: string }, b: { source: string }) => ({ dialect: 'cel' as const, source: `(${a.source}) && (${b.source})` });
-
 const RECALLED = {
   approver_review: P`has(vars.approver_review) && has(vars.approver_review.decision) && vars.approver_review.decision == "recall"`,
   finance_review: P`has(vars.finance_review) && has(vars.finance_review.decision) && vars.finance_review.decision == "recall"`,
@@ -111,9 +99,6 @@ export const ExpenseReportApprovalFlow: Flow = {
       id: 'start',
       type: 'start',
       label: 'Start (report submitted)',
-      // Every submission, as this package knows nothing of projects. A
-      // build that carries Project Delivery narrows it to a report with no
-      // project (`withEntryGuard`, `../index.ts`; hotcrm#3214).
       config: { objectName: 'crm_expense_report', triggerType: 'record-after-update', condition: EXPENSE_REPORT_SUBMITTED_NOW },
     },
     {

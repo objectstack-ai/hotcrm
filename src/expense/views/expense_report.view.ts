@@ -12,8 +12,7 @@ import { defineView } from '@objectstack/spec/ui';
  *     Inbox; the view stays and still opens from its address.
  *   • Reports to Pay — approved reports waiting for finance to mark them paid.
  *
- * No Project column is authored here, for the reason the expense views give:
- * a build that carries Project Delivery adds it (`../_add-ons.ts`, hotcrm#3214).
+ * The Project column left with Project Delivery (hotcrm#3214).
  */
 export const ExpenseReportViews = defineView({
   list: {

@@ -2,7 +2,6 @@
 
 import { INVOICE_REQUEST_LINE_REQUESTER, INVOICE_REQUEST_REQUESTER, INVOICE_REVERSAL_REQUESTER } from './_invoice-request-grants';
 import { O2C_FIGURE_FIELDS } from './_o2c-figures';
-import { PSA_READ_ALL_OBJECTS } from './_psa-grants';
 import { privateOpportunityPolicy } from './_private-opportunity';
 import { EXPENSE_OWN_READ_ALL, EXPENSE_REPORT_OWN_READ_ALL, EXPENSE_REQUEST_LINE_EDIT, EXPENSE_STANDARD_READ } from './_expense-grants';
 import { CONTRACT_CHANGE_REQUESTER } from './_contract-change-grants';
@@ -24,9 +23,8 @@ export const SalesManagerProfile = {
   // `crm_user`, which says nothing here, so silence never re-shows an app.
   // A manager sees the four working apps, stated rather than left silent so
   // a manager who also holds a set that hides one keeps it (most-visible-
-  // wins). Project Delivery too since it carries projects (#2316 phase 1a):
-  // a manager reads every project of the deals the team sells.
-  tabPermissions: { crm_enterprise: 'visible' as const, crm_service: 'visible' as const, crm_marketing: 'visible' as const, crm_o2c: 'visible' as const, crm_expenses: 'visible' as const, crm_psa: 'visible' as const },
+  // wins).
+  tabPermissions: { crm_enterprise: 'visible' as const, crm_service: 'visible' as const, crm_marketing: 'visible' as const, crm_o2c: 'visible' as const, crm_expenses: 'visible' as const },
   objects: {
     // Their own expenses and travel requests, as every internal set (hotcrm#2556, hotcrm#2578, `_expense-grants.ts`).
     crm_expense: EXPENSE_OWN_READ_ALL,
@@ -137,9 +135,6 @@ export const SalesManagerProfile = {
     crm_invoice_request_line: INVOICE_REQUEST_LINE_REQUESTER,
     // Red reversal requests on their accounts' invoices (hotcrm#3059).
     crm_invoice_reversal:  INVOICE_REVERSAL_REQUESTER,
-    // Project Delivery (#2316 phase 1a): read, every project, with the rows
-    // its cost figures sum (`_psa-grants.ts`). Delivery is delivery's.
-    ...PSA_READ_ALL_OBJECTS,
     // Line items: full CRUD so a manager can fix pricing on any rep's deal or
     // quote. Both objects are `controlled_by_parent`, so there is no scope to
     // author — but that derivation does not narrow these rows to the deals and

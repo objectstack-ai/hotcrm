@@ -89,42 +89,6 @@ export function resolveComposition(
   );
 }
 
-// ──────────────────────── whether Project Delivery ships (hotcrm#3214) ──
-
-/** The environment variable {@link resolvePsaEnabled} reads. */
-export const PSA_ENV_VAR = 'HOTCRM_PSA';
-
-/** Every value {@link resolvePsaEnabled} accepts, for diagnostics and tests. */
-export const HOTCRM_PSA_VALUES: readonly string[] = ['off', 'on'];
-
-/**
- * Whether the build carries the Project Delivery module
- * (`app.objectstack.hotcrm.psa`, `src/psa/`) — and REFUSE anything but `on`
- * or `off`.
- *
- * Off by default since hotcrm#3214: the default package ships without
- * Project Delivery, and the source stays in the repository. `HOTCRM_PSA=on`
- * assembles the package again, with everything it carried: its app, objects,
- * flows, seed rows, manual, the two delivery roles and positions, and every
- * other role's grants on its objects. Unset and empty both mean `off`, so
- * `pnpm build`, `pnpm dev` and the marketplace publish all ship without it.
- *
- * A typo throws at config-load time for the same reason
- * {@link resolveComposition} does: `HOTCRM_PSA=yes` silently building the
- * package-less artifact would be found only after it shipped.
- */
-export function resolvePsaEnabled(
-  raw: string | undefined = process.env[PSA_ENV_VAR],
-): boolean {
-  const value = (raw ?? '').trim();
-  if (value === '' || value === 'off') return false;
-  if (value === 'on') return true;
-  throw new Error(
-    `${PSA_ENV_VAR}="${value}" is not a Project Delivery switch value. ` +
-      `Expected one of: ${HOTCRM_PSA_VALUES.join(', ')} (or leave it unset for 'off').`,
-  );
-}
-
 // ─────────────────────────────── the demo, once per language market (#2411) ──
 export { SEED_EN_LOCALES, SEED_ZH_CN_LOCALES, zhCNTwin } from './_locale';
 export { accountsZhCN, contactsZhCN, leadsZhCN, opportunitiesZhCN } from './sales.zh-CN.seed';

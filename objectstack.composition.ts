@@ -1,7 +1,7 @@
 // Copyright (c) 2025 ObjectStack. Licensed under the Apache-2.0 license.
 
 /**
- * The seven packages, built into the seven package stacks this artifact carries.
+ * The six packages, built into the six package stacks this artifact carries.
  *
  * A directory under `src/` IS a package (ADR-0130, `module-split-plan.md`
  * items 4–9), and each is a package of the ARTIFACT too:
@@ -11,13 +11,13 @@
  *     `src/sales/index.ts`, and this file hands it its collections, assembled
  *     from the sales barrels.
  *   - `src/service/`, `src/revenue/`, `src/marketing/`, `src/o2c/`,
- *     `src/expense/`, `src/psa/` — the six `type: 'module'` packages
+ *     `src/expense/` — the five `type: 'module'` packages
  *     (`app.objectstack.hotcrm.service`, `.revenue`, `.marketing`, `.o2c`,
- *     `.expense`, `.psa`). Each `defineStack` is that directory's `index.ts`, which
+ *     `.expense`). Each `defineStack` is that directory's `index.ts`, which
  *     assembles its own collections from its own barrels; this file hands each
  *     only the seed rows the composition knob selects.
  *
- * `objectstack.config.ts` composes the seven into ONE release artifact. This
+ * `objectstack.config.ts` composes the six into ONE release artifact. This
  * file builds them, because it is the one place that may see every package AND
  * carry named exports.
  *
@@ -37,10 +37,10 @@
  *     upstream of `defineStack()`, which is the only side of that call where
  *     `CrmSeedData` and the stack's `data` are distinguishable at all (see the
  *     note in `test/saas-composition.test.ts`);
- *   - the seven BUILT package stacks — a multi-package artifact carries every
+ *   - the six BUILT package stacks — a multi-package artifact carries every
  *     collection once, inside its package's body in `packages[]`, and no longer
  *     beside them at the top level (ADR-0130 D4, 2026-09-22 addendum), so a
- *     suite that reads "every object of the app" composes these seven itself.
+ *     suite that reads "every object of the app" composes these six itself.
  *
  * ## Order
  *
@@ -65,10 +65,7 @@ import {
   createHotCrmMarketingStack, marketingHooks, marketingFlows, marketingSharingRules,
 } from './src/marketing/index.js';
 import { createHotCrmO2cStack, o2cFlows, o2cHooks } from './src/o2c/index.js';
-import {
-  createHotCrmExpenseStack, expenseFlows, expenseHooks, expenseSharingRules, expenseSkills, type ExpenseAddOns,
-} from './src/expense/index.js';
-import { createHotCrmPsaStack, psaFlows, psaHooks, psaSharingRules, PsaExpenseAddOns } from './src/psa/index.js';
+import { createHotCrmExpenseStack, expenseFlows, expenseHooks, expenseSharingRules, expenseSkills } from './src/expense/index.js';
 
 import * as salesObjects from './src/sales/objects/index.js';
 
@@ -101,7 +98,7 @@ import * as salesBooks from './src/sales/books/index.js';
 import * as salesQueues from './src/sales/queues/index.js';
 import * as salesAssignmentRules from './src/sales/assignment-rules/index.js';
 
-import { ProjectManagerProfile, ProjectMemberProfile, SystemAdminProfile } from './src/sales/profiles/index.js';
+import { SystemAdminProfile } from './src/sales/profiles/index.js';
 import { TenantAdminProfile } from './src/sales/profiles/tenant-admin.profile.js';
 
 // Hooks — the sales barrel, assembled below in source-file-name order.
@@ -140,12 +137,11 @@ import {
 } from './src/sales/sharing/index.js';
 
 import type { EmailTemplateDefinition } from '@objectstack/spec/system';
-import type { ObjectStackDefinition } from '@objectstack/spec';
 
 // Seed rows — the replay order lives in `CrmSeedData` below.
 import type { HotCrmComposition } from './src/sales/data/index.js';
 import {
-  resolveComposition, resolvePsaEnabled,
+  resolveComposition,
   accounts, contacts, leads, opportunities,
   tasks, events, eventAttendeesFromContacts, eventAttendeesFromLeads, leadInteractionPointers, forecasts,
   contracts, salesOrders, salesOrderLines,
@@ -163,10 +159,6 @@ import {
   campaigns, campaignMembersFromLeads, campaignMembersFromContacts,
   campaignsZhCN, campaignMembersFromLeadsZhCN, campaignMembersFromContactsZhCN,
 } from './src/marketing/data/index.js';
-import {
-  projectBudgetLines, projectBudgets, projects, projectTasks, rateCards,
-  projectBudgetLinesZhCN, projectBudgetsZhCN, projectsZhCN, projectTasksZhCN, rateCardsZhCN,
-} from './src/psa/data/index.js';
 import { expenseStandards, expenseStandardsZhCN } from './src/expense/data/index.js';
 import {
   billingMilestones, invoices, payments, billingMilestonesZhCN, invoicesZhCN, paymentsZhCN,
@@ -193,67 +185,6 @@ import {
  * could not happen while the exports shared one namespace either, and it is a
  * compile error the day two packages export the same name.
  */
-/**
- * Whether this build carries Project Delivery (`HOTCRM_PSA`, hotcrm#3214) —
- * off unless `HOTCRM_PSA=on`. Resolved once, here, beside the composition
- * knob; see {@link resolvePsaEnabled} and the audit at {@link moduleStacks}.
- */
-export const psaEnabled = resolvePsaEnabled();
-
-/**
- * What Project Delivery adds to the expense module beyond its Project field:
- * the Project column in the expense lists and the no-project entry of the two
- * expense approvals (`src/expense/_add-ons.ts`). Nothing without the module.
- * Typed here, where both packages are visible, so a shape the expense module
- * no longer takes is a compile error.
- */
-const expenseAddOns: ExpenseAddOns = psaEnabled ? PsaExpenseAddOns : {};
-
-/**
- * The two permission sets that exist only for Project Delivery. With the
- * package off they are not registered at all, and neither are the four
- * positions that distribute them (see {@link compositionPositions}).
- */
-const PSA_ONLY_SETS: readonly { readonly name: string }[] = [ProjectManagerProfile, ProjectMemberProfile];
-
-/**
- * The positions this build registers. With Project Delivery off, a position
- * that hands out one of the two delivery sets (Project Director, PMO,
- * Project Manager, Project Team Member) is dropped; Finance Controller stays,
- * since its set also keeps the expense standards and works invoices.
- */
-export const compositionPositions = psaEnabled
-  ? CrmPositions
-  : CrmPositions.filter((position) =>
-    !(position.permissionSets ?? []).some((name) => PSA_ONLY_SETS.some((set) => set.name === name)));
-
-/**
- * The names of what the switch drops from the app package when Project
- * Delivery is off: the two delivery sets and the positions that hand them
- * out. Their rows in the app's locale packs leave with them
- * ({@link withoutDroppedRoleRows}); a label keyed to a set or position no
- * package declares is refused by `pnpm validate`.
- */
-const droppedSetNames = new Set(psaEnabled ? [] : PSA_ONLY_SETS.map((set) => set.name));
-const droppedPositionNames = new Set(CrmPositions.filter((position) => !compositionPositions.includes(position)).map((position) => position.name));
-
-type LocalePack = Record<string, unknown> & { positions?: Record<string, unknown>; permissions?: Record<string, unknown> };
-
-/** A locale bundle without the rows of the dropped sets and positions; the bundle itself when nothing is dropped. */
-const withoutDroppedRoleRows = <T extends Record<string, unknown>>(bundle: T): T => {
-  if (droppedSetNames.size === 0 && droppedPositionNames.size === 0) return bundle;
-  const drop = (rows: Record<string, unknown> | undefined, names: Set<string>) =>
-    rows && Object.fromEntries(Object.entries(rows).filter(([key]) => !names.has(key)));
-  return Object.fromEntries(Object.entries(bundle).map(([locale, data]) => {
-    const pack = data as LocalePack;
-    return [locale, {
-      ...pack,
-      ...(pack.positions ? { positions: drop(pack.positions, droppedPositionNames) } : {}),
-      ...(pack.permissions ? { permissions: drop(pack.permissions, droppedSetNames) } : {}),
-    }];
-  })) as T;
-};
-
 const byExportName = <T>(merged: Record<string, T>): T[] =>
   Object.entries(merged)
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
@@ -411,7 +342,7 @@ export const appTranslations = byExportName({
   ...translations,
   // Its flow-step bundle gains its `en` pack from the flows themselves (`_flow-step-english.ts`).
   CrmFlowStepTranslations: withFlowStepEnglish(translations.CrmFlowStepTranslations, appFlows),
-}).map(withoutDroppedRoleRows);
+});
 
 /**
  * Every `sys_email_template` row the app package registers — the localizable
@@ -470,22 +401,16 @@ export { CrmPositions };
  * assembled here from each package's own. That every hook still lowers is
  * `pnpm lint`'s to say (`hook-body/not-lowerable`), over the built stack.
  */
-export const allHooks = [...appHooks, ...revenueHooks, ...marketingHooks, ...serviceHooks, ...o2cHooks, ...expenseHooks, ...(psaEnabled ? psaHooks : [])];
+export const allHooks = [...appHooks, ...revenueHooks, ...marketingHooks, ...serviceHooks, ...o2cHooks, ...expenseHooks];
 
-/**
- * Every flow in the artifact, every package — same reason as {@link allHooks}.
- * The expense module's are its AUTHORED flows: a build that carries Project
- * Delivery registers copies whose start condition its guard narrows
- * (`expenseFlowsWith`), so a suite reading the registered condition reads it
- * off the stack, and a suite matching a barrel export by identity reads it here.
- */
-export const allFlows = [...appFlows, ...revenueFlows, ...marketingFlows, ...serviceFlows, ...o2cFlows, ...expenseFlows, ...(psaEnabled ? psaFlows : [])];
+/** Every flow in the artifact, every package — same reason as {@link allHooks}. */
+export const allFlows = [...appFlows, ...revenueFlows, ...marketingFlows, ...serviceFlows, ...o2cFlows, ...expenseFlows];
 
 /** Every skill in the artifact — same reason as {@link allHooks}. Revenue and marketing author none. */
 export const allSkills = [...appSkills, ...serviceSkills, ...expenseSkills];
 
 /** Every sharing rule in the artifact, every package — same reason as {@link allHooks}. */
-export const CrmSharingRules = [...appSharingRules, ...marketingSharingRules, ...serviceSharingRules, ...expenseSharingRules, ...(psaEnabled ? psaSharingRules : [])];
+export const CrmSharingRules = [...appSharingRules, ...marketingSharingRules, ...serviceSharingRules, ...expenseSharingRules];
 
 
 /**
@@ -570,11 +495,6 @@ export const CrmSeedData = [
   salesOrderQuoteLinks,
   forecasts,
   knowledgeArticles,
-  // Project Delivery (#2316): rate cards, then projects, which point at the
-  // accounts and opportunities above, then the projects' tasks (#2545), then
-  // their budget versions and lines, which name the rate cards (#2547).
-  // Only in a build that carries the module (`HOTCRM_PSA=on`, hotcrm#3214).
-  ...(psaEnabled ? [rateCards, projects, projectTasks, projectBudgets, projectBudgetLines] : []),
   // Expenses (#3037): the sample standards, which reference nothing.
   expenseStandards,
 ];
@@ -623,7 +543,6 @@ export const CrmSeedDataZhCN = [
   salesOrderQuoteLinksZhCN,
   forecastsZhCN,
   knowledgeArticlesZhCN,
-  ...(psaEnabled ? [rateCardsZhCN, projectsZhCN, projectTasksZhCN, projectBudgetsZhCN, projectBudgetLinesZhCN] : []),
   expenseStandardsZhCN,
 ];
 
@@ -706,13 +625,6 @@ export const MarketingSeedData = CrmSeedDataAllLocales.filter((family) =>
     campaignsZhCN, campaignMembersFromLeadsZhCN, campaignMembersFromContactsZhCN,
   ].includes(family));
 
-/** The PROJECT DELIVERY package's families — the rate cards, projects, their tasks and budgets (#2316, #2545, #2547). */
-export const PsaSeedData = CrmSeedDataAllLocales.filter((family) =>
-  [
-    rateCards, projects, projectTasks, projectBudgets, projectBudgetLines,
-    rateCardsZhCN, projectsZhCN, projectTasksZhCN, projectBudgetsZhCN, projectBudgetLinesZhCN,
-  ].includes(family));
-
 /** The ORDER TO CASH package's families — the collection plan, invoices and payments (#2529). */
 export const O2cSeedData = CrmSeedDataAllLocales.filter((family) =>
   [billingMilestones, invoices, payments, billingMilestonesZhCN, invoicesZhCN, paymentsZhCN].includes(family));
@@ -722,16 +634,16 @@ export const O2cSeedData = CrmSeedDataAllLocales.filter((family) =>
  * nothing else. A standard is reference data that names no person. An expense,
  * an expense report and a travel request each name the person who spent the
  * money, and a seed cannot name a user (see the ownership note above), so
- * those three ship no demo rows, as Project Delivery ships no timesheets.
+ * those three ship no demo rows.
  */
 export const ExpenseSeedData = CrmSeedDataAllLocales.filter((family) =>
   [expenseStandards, expenseStandardsZhCN].includes(family));
 
 /** Everything else — the app package's own families, in {@link CrmSeedDataAllLocales} order. */
 export const AppSeedData = CrmSeedDataAllLocales.filter((family) =>
-  ![...ServiceSeedData, ...RevenueSeedData, ...MarketingSeedData, ...PsaSeedData, ...O2cSeedData, ...ExpenseSeedData].includes(family));
+  ![...ServiceSeedData, ...RevenueSeedData, ...MarketingSeedData, ...O2cSeedData, ...ExpenseSeedData].includes(family));
 
-type PackageSeedData = Record<'app' | 'service' | 'revenue' | 'marketing' | 'psa' | 'o2c' | 'expense', typeof CrmSeedDataAllLocales>;
+type PackageSeedData = Record<'app' | 'service' | 'revenue' | 'marketing' | 'o2c' | 'expense', typeof CrmSeedDataAllLocales>;
 
 /**
  * The seed datasets each package registers under a composition.
@@ -743,10 +655,10 @@ type PackageSeedData = Record<'app' | 'service' | 'revenue' | 'marketing' | 'psa
  */
 export const seedDataFor = (composition: HotCrmComposition): PackageSeedData =>
   composition === 'saas'
-    ? { app: [], service: [], revenue: SaasTenantSeedData, marketing: [], psa: [], o2c: [], expense: [] }
+    ? { app: [], service: [], revenue: SaasTenantSeedData, marketing: [], o2c: [], expense: [] }
     : {
       app: AppSeedData, service: ServiceSeedData, revenue: RevenueSeedData,
-      marketing: MarketingSeedData, psa: PsaSeedData, o2c: O2cSeedData, expense: ExpenseSeedData,
+      marketing: MarketingSeedData, o2c: O2cSeedData, expense: ExpenseSeedData,
     };
 
 // ─── Which SHAPE of HotCRM this build assembles (#1361) ───────────────────
@@ -796,55 +708,11 @@ const seedData = seedDataFor(composition);
  * Permission sets this composition registers. Filtered by IDENTITY, not by name
  * string, so a rename cannot silently turn the substitution into a no-op.
  */
-const compositionSets = isSaas
+const compositionPermissions = isSaas
   ? [...Object.values(allProfiles).filter((set) => set !== SystemAdminProfile), TenantAdminProfile]
   : Object.values(allProfiles);
 
-/* ─── Project Delivery off: what leaves with the package (hotcrm#3214) ───── */
-
-/** A permission set as this file reads it — only the keys the strip touches. */
-type GrantRows = {
-  readonly name: string;
-  readonly objects?: Record<string, unknown>;
-  readonly fields?: Record<string, unknown>;
-  readonly tabPermissions?: Record<string, unknown>;
-};
-
-/** Every name Project Delivery brings: its objects, its apps, and the fields it adds to other packages' objects. */
-const psaOwned = (stack: ObjectStackDefinition) => ({
-  objects: new Set((stack.objects ?? []).map((object) => object.name)),
-  apps: new Set((stack.apps ?? []).map((app) => app.name)),
-  fieldKeys: new Set((stack.objectExtensions ?? []).flatMap((extension) =>
-    Object.keys(extension.fields ?? {}).map((field) => `${extension.extend}.${field}`))),
-});
-
-/**
- * A set with every row that names something Project Delivery brings taken
- * out: an object grant on one of its objects, a field row on one of its
- * objects or on a field it adds to another package's object (the expense's
- * Billed On), and a tab row on its app. Derived from the package itself, not
- * from a hand list, so a grant added to a set later leaves with the package
- * without anyone remembering to list it. Returns the set unchanged, by
- * identity, when it names none of them.
- */
-export const withoutPsaGrants = <T extends GrantRows>(set: T, psa: ObjectStackDefinition): T => {
-  const owned = psaOwned(psa);
-  const keepField = (key: string) => !owned.fieldKeys.has(key) && !owned.objects.has(key.split('.')[0]);
-  const prune = (rows: Record<string, unknown> | undefined, keep: (key: string) => boolean) =>
-    rows && Object.fromEntries(Object.entries(rows).filter(([key]) => keep(key)));
-  const touches = Object.keys(set.objects ?? {}).some((key) => owned.objects.has(key))
-    || Object.keys(set.fields ?? {}).some((key) => !keepField(key))
-    || Object.keys(set.tabPermissions ?? {}).some((key) => owned.apps.has(key));
-  if (!touches) return set;
-  return {
-    ...set,
-    ...(set.objects ? { objects: prune(set.objects, (key) => !owned.objects.has(key)) } : {}),
-    ...(set.fields ? { fields: prune(set.fields, keepField) } : {}),
-    ...(set.tabPermissions ? { tabPermissions: prune(set.tabPermissions, (key) => !owned.apps.has(key)) } : {}),
-  };
-};
-
-/* ─── The seven package stacks `objectstack.config.ts` composes ─────────── */
+/* ─── The six package stacks `objectstack.config.ts` composes ─────────── */
 
 /** `app.objectstack.hotcrm.service` — see `src/service/index.ts`. */
 export const serviceStack = createHotCrmServiceStack({ data: seedData.service });
@@ -863,39 +731,18 @@ export const marketingStack = createHotCrmMarketingStack({ data: seedData.market
 export const o2cStack = createHotCrmO2cStack({ data: seedData.o2c });
 
 /**
- * `app.objectstack.hotcrm.psa` — see `src/psa/index.ts`. Phase 0 ships no
- * seed row, so it is handed nothing.
- */
-export const psaStack = createHotCrmPsaStack({ data: seedData.psa });
-
-/**
- * The permission sets this build registers. With Project Delivery off
- * (hotcrm#3214) the two delivery sets are dropped and every other set loses
- * its rows on the package's objects, app and added fields
- * ({@link withoutPsaGrants}); with it on they are exactly the authored sets.
- */
-const compositionPermissions = psaEnabled
-  ? compositionSets
-  : compositionSets.filter((set) => !PSA_ONLY_SETS.includes(set)).map((set) => withoutPsaGrants(set, psaStack));
-
-
-/**
  * `app.objectstack.hotcrm.expense` — see `src/expense/index.ts` (hotcrm#2556).
  * Its seed rows are the sample standards ({@link ExpenseSeedData}).
  */
-export const expenseStack = createHotCrmExpenseStack({ data: seedData.expense }, expenseAddOns);
+export const expenseStack = createHotCrmExpenseStack({ data: seedData.expense });
 
 /**
- * The six module stacks, in the order the artifact lists them. Expense comes
- * before Project Delivery, which depends on it and extends its `crm_expense`
- * (hotcrm#2556): the extension needs its target registered first (measured
- * on 18.5.0 before filing).
+ * The five module stacks, in the order the artifact lists them. Project
+ * Delivery (`app.objectstack.hotcrm.psa`) is not packaged since hotcrm#3214:
+ * its source is parked under `parked/project-delivery/`, whose README lists
+ * what restoring it re-wires here.
  */
-export const moduleStacks = [
-  serviceStack, revenueStack, marketingStack, o2cStack, expenseStack,
-  // Off by default (hotcrm#3214); `HOTCRM_PSA=on` puts it back.
-  ...(psaEnabled ? [psaStack] : []),
-];
+export const moduleStacks = [serviceStack, revenueStack, marketingStack, o2cStack, expenseStack];
 
 /**
  * `app.objectstack.hotcrm` — see `src/sales/index.ts`, including why it is
@@ -957,7 +804,7 @@ export const appStack = createHotCrmAppStack(
     // ADR-0090 D3: positions are flat capability-distribution groups — the v1
     // role hierarchy's parent links are gone (hierarchy belongs to the
     // business-unit tree, which this app does not model).
-    positions: compositionPositions,
+    positions: CrmPositions,
   },
   {
     artifactObjects: moduleStacks.flatMap((stack) => (stack.objects ?? []).map((object) => object.name)),
@@ -965,5 +812,5 @@ export const appStack = createHotCrmAppStack(
   },
 );
 
-/** All seven package stacks, the app last — what `objectstack.config.ts` composes. */
+/** All six package stacks, the app last — what `objectstack.config.ts` composes. */
 export const packageStacks = [...moduleStacks, appStack];

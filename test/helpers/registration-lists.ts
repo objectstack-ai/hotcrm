@@ -49,7 +49,7 @@ import { REPO_ROOT } from './repo-root';
  *    every export as an unclassifiable stranger.
  *
  * The package roster is read off disk rather than taken from a hand-kept list,
- * so a fifth package (`src/psa/`, per `module-split-plan.md`) landing with a
+ * so a new package landing with a
  * barrel of its own fails HERE instead of going quietly unguarded.
  */
 export type RegistrationSpec = {

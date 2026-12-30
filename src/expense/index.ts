@@ -23,9 +23,6 @@ import { ExpenseTranslations } from './translations/index.js';
 import { ExpenseFlowStepTranslations } from './translations/flow-steps.js';
 import { withFlowStepEnglish } from '../sales/translations/_flow-step-english.js';
 import { ExpenseReportViews, ExpenseRequestLineViews, ExpenseRequestViews, ExpenseStandardViews, ExpenseViews } from './views/index.js';
-import { type ExpenseAddOns, withColumns, withEntryGuards } from './_add-ons.js';
-
-export type { ExpenseAddOns, ExpenseColumnAddOn } from './_add-ons.js';
 
 /**
  * This package's hooks, for the artifact-wide sweeps (`allHooks` in
@@ -36,25 +33,16 @@ export type { ExpenseAddOns, ExpenseColumnAddOn } from './_add-ons.js';
 export const expenseHooks = [expenseHook, expenseReportHook, expenseRequestHook, expenseRequestLineHook].flat();
 
 /**
- * This package's flows, as authored: the approval of a submitted expense
- * report and of a submitted travel request (hotcrm#2578), and the reassign of
- * the first step of either, which writes the new approver back to the record
- * (hotcrm#2972). A build that carries Project Delivery narrows the two
- * approvals to a record with no project ({@link expenseFlowsWith}); a record
- * on a project then goes to its Project Manager through that module's own
- * flows (`src/psa/flows/`, hotcrm#2575).
+ * This package's flows: the approval of an expense report and of a travel
+ * request (hotcrm#2578), each by the submitter's manager. A reassign of the
+ * first step of either writes the new approver back to the record
+ * (hotcrm#2972).
  */
 export const expenseFlows = [
   ExpenseReportApprovalFlow,
   ExpenseRequestApprovalFlow,
   ExpenseApproverReassignFlow,
 ];
-
-/** This package's flows with a dependent module's entry guards applied (`./_add-ons.ts`, hotcrm#3214). */
-export const expenseFlowsWith = (addOns: ExpenseAddOns = {}) => withEntryGuards(expenseFlows, addOns.entryGuards);
-
-/** This package's list views, as authored. */
-export const expenseViews = [ExpenseViews, ExpenseReportViews, ExpenseRequestViews, ExpenseRequestLineViews, ExpenseStandardViews];
 
 /** This package's actions — see {@link expenseHooks}. */
 export const expenseActions = [
@@ -88,7 +76,7 @@ export type HotCrmExpenseCollections = Pick<ObjectStackDefinitionInput, 'data'>;
  * 应该是一个单独的软件包吧，很多系统还是单独的产品呢」, and the adopted card
  * option 「单独的报销包」): every employee records expenses, not only project
  * staff. A `type: 'module'` package shipped inside the one HotCRM artifact,
- * as `src/o2c/` and `src/psa/` are, with its own app, and switched on or off
+ * as `src/o2c/` is, with its own app, and switched on or off
  * per tenant through the platform's package disable (`module-split-plan.md`
  * item 15).
  *
@@ -99,12 +87,10 @@ export type HotCrmExpenseCollections = Pick<ObjectStackDefinitionInput, 'data'>;
  * `crm_expense_standard`, the company's spending standards, which finance keeps
  * and people and assistants read; nothing in the product compares an expense
  * with one (hotcrm#2616).
- * Project Delivery depends on this package — the one add-on → add-on edge
- * item 18 allows — and contributes the Project field on all three (the
- * travel request's at hotcrm#2581), the project cost summaries, and the
- * approval of an expense report or a travel request on a project
- * (`src/psa/flows/`, moved there by hotcrm#2575). This package depends on
- * the app package only, and sends no notice of its own.
+ * Until hotcrm#3214 Project Delivery depended on this package and added a
+ * Project field, project cost summaries and a project approval path; it left
+ * the package with that card. This package depends on the app package only,
+ * and sends no notice of its own.
  *
  * Packaged exactly as `src/service/index.ts` is; that file carries the
  * reasoning for `namespace`, `dependencies`, the absent `i18n` and the
@@ -112,7 +98,6 @@ export type HotCrmExpenseCollections = Pick<ObjectStackDefinitionInput, 'data'>;
  */
 export const createHotCrmExpenseStack = (
   collections: HotCrmExpenseCollections = {},
-  addOns: ExpenseAddOns = {},
 ): ObjectStackDefinition => defineStack({
   manifest: {
     id: 'app.objectstack.hotcrm.expense',
@@ -127,27 +112,6 @@ export const createHotCrmExpenseStack = (
     engines: { protocol: '^19.0.0' },
     // The App package this module extends, and nothing else.
     dependencies: { 'app.objectstack.hotcrm': '^7.2.0' },
-
-    /**
-     * Project staff keep My Expenses, and their own travel requests
-     * (hotcrm#2581), inside the Project Delivery app (rule
-     * R2): the app's own navigation may not name this package's objects (R3),
-     * so this module contributes them into its *Time and Expenses* group.
-     * Without Project Delivery (the default build, hotcrm#3214) the target
-     * app is gone and the entries with it; `pnpm validate` and the boot
-     * accept a contribution into an app no package declares.
-     */
-    navigationContributions: [
-      {
-        app: 'crm_psa',
-        group: 'group_time_expenses',
-        priority: 50,
-        items: [
-          { id: 'nav_my_expenses', type: 'object', objectName: 'crm_expense', viewName: 'my_expenses', label: 'My Expenses', icon: 'receipt' },
-          { id: 'nav_my_travel_requests', type: 'object', objectName: 'crm_expense_request', viewName: 'my_travel_requests', label: 'My Travel Requests', icon: 'plane' },
-        ],
-      },
-    ],
   },
 
   // What THIS package's metadata needs (see `requires` in
@@ -159,15 +123,14 @@ export const createHotCrmExpenseStack = (
   apps: [ExpenseApp],
   objects: [Expense, ExpenseReport, ExpenseRequest, ExpenseRequestLine, ExpenseStandard],
   hooks: expenseHooks,
-  // Project Delivery's Project column, in a build that carries it (hotcrm#3214).
-  views: withColumns(expenseViews, addOns.columns),
+  views: [ExpenseViews, ExpenseReportViews, ExpenseRequestViews, ExpenseRequestLineViews, ExpenseStandardViews],
   actions: expenseActions,
   sharingRules: expenseSharingRules,
-  flows: expenseFlowsWith(addOns),
+  flows: expenseFlows,
   // Its manual, over `src/expense/docs/`. See the book's own note.
   books: [CrmExpenseManual],
   // The assistant's two skills (hotcrm#2617).
   skills: expenseSkills,
   data: collections.data,
-  translations: [ExpenseTranslations, withFlowStepEnglish(ExpenseFlowStepTranslations, expenseFlowsWith(addOns))],
+  translations: [ExpenseTranslations, withFlowStepEnglish(ExpenseFlowStepTranslations, expenseFlows)],
 });

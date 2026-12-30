@@ -5,7 +5,6 @@ import type { VerifyStack } from '@objectstack/verify';
 import quoteHooks from '../src/revenue/objects/quote.hook';
 import salesOrderHooks from '../src/sales/objects/sales_order.hook';
 import contractHooks from '../src/sales/objects/contract.hook';
-import projectHooks from '../src/psa/objects/project.hook';
 import { packFor } from './helpers/composed-stack';
 import { SalesOrderDraftContractFlow, SalesOrderDraftContractAccountFlow } from '../src/sales/flows/sales-order-draft-contract.flow';
 import { INVOICE_KIND } from './helpers/invoice-kind';
@@ -13,7 +12,6 @@ import {
   approveAccount, hotcrmStack, signUpPerson, systemInsert, systemUpdate, committedFile, today, draftContractFromOrder,
   type Person,
 } from './helpers/verify-stack';
-import { PSA_ON } from './helpers/psa-composition';
 
 type Rec = Record<string, any>;
 
@@ -24,9 +22,9 @@ type Rec = Record<string, any>;
  *
  * Refused while the account is Pending or Rejected: accepting a quote, a new
  * order, a new contract (by hand, an order contract or a framework agreement, and
- * Draft Contract from an order, hotcrm#2961) and a new Delivery project.
- * Unchanged: opportunities, quotes, activities, presales and internal
- * projects, invoices and payments, and every record the account already has.
+ * Draft Contract from an order, hotcrm#2961). A new Delivery project was
+ * refused too until Project Delivery left the package (hotcrm#3214).
+ * Unchanged: opportunities, quotes, activities, invoices and payments, and every record the account already has.
  * An Approved account and one with no approval status (older accounts, Convert
  * Lead's, #2285) pass. A system write is judged too.
  *
@@ -40,7 +38,6 @@ type Rec = Record<string, any>;
 let verify: VerifyStack;
 let rep: Person;
 let manager: Person;
-let pm: Person;
 let admin: string;
 let k = 0;
 
@@ -53,12 +50,6 @@ beforeAll(async () => {
   manager = await signUpPerson(verify, 'manager@account-approval-deal-gate.test', {
     name: 'Gate Manager', positions: ['crm_sales_manager'], permissionSets: ['sales_manager'],
   });
-  // The projects' door is Project Delivery's: the `on` leg drives it (hotcrm#3214).
-  if (PSA_ON) {
-    pm = await signUpPerson(verify, 'pm@account-approval-deal-gate.test', {
-      name: 'Gate PM', positions: ['crm_project_manager'], permissionSets: ['project_manager'],
-    });
-  }
 }, 120_000);
 
 type Verdict = 'pending' | 'rejected' | 'approved' | 'empty';
@@ -111,7 +102,6 @@ const HOOKS: Record<string, { list: Rec[]; name: string }> = {
   quote: { list: quoteHooks as Rec[], name: 'quote_account_approval' },
   order: { list: salesOrderHooks as Rec[], name: 'sales_order_account_approval' },
   contract: { list: contractHooks as Rec[], name: 'contract_account_approval' },
-  project: { list: projectHooks as Rec[], name: 'project_account_approval' },
 };
 const hookOf = (door: keyof typeof HOOKS): Rec => {
   const hook = HOOKS[door]!.list.find((h) => h.name === HOOKS[door]!.name);
@@ -179,13 +169,8 @@ const contractDoc = (account: string, contact: string, form: 'framework' | 'othe
   contract_term_months: 12, start_date: '2030-01-01', end_date: '2031-01-01',
 });
 
-const projectDoc = (account: string, kind?: string): Rec => ({
-  name: `Gate project ${++k}`, crm_account: account, ...(kind ? { kind } : {}),
-});
-
 const ordersOf = (account: string) => verify.rows('crm_sales_order', { crm_account: account });
 const contractsOf = (account: string) => verify.rows('crm_contract', { crm_account: account });
-const projectsOf = (account: string) => verify.rows('crm_project', { crm_account: account });
 
 // ─── Refused while Pending or Rejected ────────────────────────────────────
 
@@ -265,19 +250,12 @@ describe.each(['pending', 'rejected'] as const)('a %s account gets no new deal s
     expect((await stored('crm_sales_order', order))?.crm_contract ?? null).toBeNull();
   }, 60_000);
 
-  it.runIf(PSA_ON)('a new Delivery project is refused, and so is one that names no kind (Delivery is the default)', async () => {
-    const { account, name } = await accountAt(verdict);
-    expectRefused(await rest('POST', '/data/crm_project', pm.token, projectDoc(account, 'delivery')), 'project', verdict, name);
-    expectRefused(await rest('POST', '/data/crm_project', pm.token, projectDoc(account, 'delivery'), 'zh-CN'), 'project', verdict, name, 'zh-CN');
-    expectRefused(await rest('POST', '/data/crm_project', pm.token, projectDoc(account)), 'project', verdict, name);
-    expect(await projectsOf(account)).toEqual([]);
-  }, 60_000);
 });
 
 // ─── Unchanged while Pending ──────────────────────────────────────────────
 
 describe('a pending account keeps every follow-up step, and every record it already has', () => {
-  it('opportunities, quotes, activities, presales and internal projects are still created', async () => {
+  it('opportunities, quotes and activities are still created', async () => {
     const { account, contact } = await accountAt('pending');
     const deal = await rest('POST', '/data/crm_opportunity', rep.token, {
       name: `Gate follow-up ${++k}`, crm_account: account, stage: 'prospecting', amount: 5_000, close_date: '2030-06-30',
@@ -290,20 +268,12 @@ describe('a pending account keeps every follow-up step, and every record it alre
       subject: `Call Gale ${++k}`, status: 'not_started', related_to_type: 'crm_account', related_to_account: account,
     });
     expect(task.status, task.text).toBe(201);
-    if (PSA_ON) {
-      for (const kind of ['presales', 'internal']) {
-        const res = await rest('POST', '/data/crm_project', pm.token, projectDoc(account, kind));
-        expect(res.status, `${kind}: ${res.text}`).toBe(201);
-      }
-      expect((await projectsOf(account)).map((p) => p.kind).sort()).toEqual(['internal', 'presales']);
-    }
   }, 60_000);
 
-  it('an existing order is edited, confirmed, invoiced and collected; an existing contract and delivery project are edited', async () => {
+  it('an existing order is edited, confirmed, invoiced and collected; an existing contract is edited', async () => {
     const { account, contact } = await accountAt('approved');
     const order = String((await verify.hooks.run('crm_sales_order', 'insert', { ...orderDoc(account, contact), subtotal: 1_000 }, { as: rep.token })).id);
     const contract = String((await verify.hooks.run('crm_contract', 'insert', contractDoc(account, contact, 'framework'), { as: manager.token })).id);
-    const project = PSA_ON ? String((await verify.hooks.run('crm_project', 'insert', projectDoc(account, 'delivery'), { as: pm.token })).id) : undefined;
     await setVerdict(account, 'pending');
 
     const edited = await rest('PATCH', `/data/crm_sales_order/${order}`, rep.token, { description: 'Edited while pending' });
@@ -323,17 +293,13 @@ describe('a pending account keeps every follow-up step, and every record it alre
 
     const contractEdit = await rest('PATCH', `/data/crm_contract/${contract}`, manager.token, { description: 'Edited while pending' });
     expect(contractEdit.status, contractEdit.text).toBe(200);
-    if (PSA_ON) {
-      const projectEdit = await rest('PATCH', `/data/crm_project/${project}`, pm.token, { description: 'Edited while pending' });
-      expect(projectEdit.status, projectEdit.text).toBe(200);
-    }
   }, 60_000);
 });
 
 // ─── Approved and empty pass ──────────────────────────────────────────────
 
 describe.each(['approved', 'empty'] as const)('an %s account: everything works as before', (verdict) => {
-  it('accepts a quote (creating its order), and takes a new order, hand-made contracts and a delivery project', async () => {
+  it('accepts a quote (creating its order), and takes a new order and hand-made contracts', async () => {
     const { account, contact } = await accountAt(verdict);
     const quote = await presentedQuote(account, contact);
     const accepted = await rest('PATCH', `/data/crm_quote/${quote}`, rep.token, { status: 'accepted' });
@@ -346,10 +312,6 @@ describe.each(['approved', 'empty'] as const)('an %s account: everything works a
     for (const form of ['framework', 'other'] as const) {
       const res = await rest('POST', '/data/crm_contract', manager.token, contractDoc(account, contact, form));
       expect(res.status, `${form}: ${res.text}`).toBe(201);
-    }
-    if (PSA_ON) {
-      const project = await rest('POST', '/data/crm_project', pm.token, projectDoc(account, 'delivery'));
-      expect(project.status, project.text).toBe(201);
     }
   }, 60_000);
 });
@@ -376,8 +338,7 @@ describe('the gate is a transition gate, read as the system', () => {
   });
 
   it('the four locales carry each sentence, and none names the account', () => {
-    // The project's sentence is Project Delivery's pack, in a build carrying it (hotcrm#3214).
-    const doors = (Object.keys(HOOKS) as (keyof typeof HOOKS)[]).filter((door) => PSA_ON || door !== 'project');
+    const doors = Object.keys(HOOKS) as (keyof typeof HOOKS)[];
     for (const door of doors) {
       for (const locale of ['zh-CN', 'ja-JP', 'es-ES']) {
         for (const verdict of ['pending', 'rejected'] as const) {
@@ -390,7 +351,6 @@ describe('the gate is a transition gate, read as the system', () => {
     expect(sentence('order', 'pending', 'zh-CN')).toBe('该客户尚未通过客户审批，暂不能创建订单。请联系审批人在审批中心处理后再试。');
     expect(sentence('quote', 'pending', 'zh-CN')).toBe('该客户尚未通过客户审批，暂不能接受报价。请联系审批人在审批中心处理后再试。');
     expect(sentence('contract', 'pending', 'zh-CN')).toBe('该客户尚未通过客户审批，暂不能创建合同。请联系审批人在审批中心处理后再试。');
-    if (PSA_ON) expect(sentence('project', 'pending', 'zh-CN')).toBe('该客户尚未通过客户审批，暂不能创建交付项目。请联系审批人在审批中心处理后再试。');
     for (const door of doors) {
       expect(sentence(door, 'rejected', 'zh-CN')).toBe('该客户的审批已被驳回，请修改客户信息后重新提交审批。');
     }

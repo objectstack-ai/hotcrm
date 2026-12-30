@@ -9,7 +9,6 @@ import {
   CrmPositions,
 } from '../objectstack.composition';
 import stack from './helpers/composed-stack';
-import { PSA_ON } from './helpers/psa-composition';
 import {
   barrelPath,
   barrelExports,
@@ -29,7 +28,6 @@ import * as revenueHooks from '../src/revenue/objects/hooks';
 import * as marketingHooks from '../src/marketing/objects/hooks';
 import * as o2cHooks from '../src/o2c/objects/hooks';
 import * as expenseHooks from '../src/expense/objects/hooks';
-import * as psaHooks from '../src/psa/objects/hooks';
 
 import * as salesSkills from '../src/sales/skills';
 import * as serviceSkills from '../src/service/skills';
@@ -39,13 +37,11 @@ import * as salesSharing from '../src/sales/sharing';
 import * as serviceSharing from '../src/service/sharing';
 import * as marketingSharing from '../src/marketing/sharing';
 import * as expenseSharing from '../src/expense/sharing';
-import * as psaSharing from '../src/psa/sharing';
 
 import * as salesData from '../src/sales/data';
 import * as serviceData from '../src/service/data';
 import * as revenueData from '../src/revenue/data';
 import * as marketingData from '../src/marketing/data';
-import * as psaData from '../src/psa/data';
 import * as expenseData from '../src/expense/data';
 import * as o2cData from '../src/o2c/data';
 
@@ -176,10 +172,6 @@ const SEED_EXEMPTIONS: Record<string, string> = {
   HOTCRM_COMPOSITIONS: 'the accepted composition values, exported for diagnostics and tests.',
   resolveComposition:
     'the resolver objectstack.composition.ts calls to choose WHICH seed families the package stacks register. It selects seeds; it is not one.',
-  PSA_ENV_VAR: 'the environment variable name resolvePsaEnabled() reads — a string (hotcrm#3214).',
-  HOTCRM_PSA_VALUES: 'the accepted Project Delivery switch values, exported for diagnostics and tests.',
-  resolvePsaEnabled:
-    'the resolver objectstack.composition.ts calls to choose WHETHER Project Delivery and its seed families are in the build. It selects seeds; it is not one.',
   OPPORTUNITY_LINES:
     'the line table sales.seed.ts prices its deals from. The rows it feeds are crm_opportunity_line_item, seeded by the revenue package from this table along the revenue -> sales edge.',
   celDaysAgo: 'seed authoring helper — a CEL date expression builder shared by the family modules.',
@@ -208,7 +200,6 @@ const SPECS: Spec[] = [
       marketing: marketingHooks,
       o2c: o2cHooks,
       expense: expenseHooks,
-      psa: psaHooks,
     },
     list: allHooks,
     isEntry: isHook,
@@ -239,7 +230,7 @@ const SPECS: Spec[] = [
     listName: 'CrmSharingRules',
     kind: 'sharing',
     barrelFile: 'index.ts',
-    barrels: { sales: salesSharing, service: serviceSharing, marketing: marketingSharing, expense: expenseSharing, psa: psaSharing },
+    barrels: { sales: salesSharing, service: serviceSharing, marketing: marketingSharing, expense: expenseSharing },
     list: CrmSharingRules,
     isEntry: isSharingRule,
     grouped: true,
@@ -263,7 +254,6 @@ const SPECS: Spec[] = [
       service: serviceData,
       revenue: revenueData,
       marketing: marketingData,
-      psa: psaData,
       expense: expenseData,
       o2c: o2cData,
     },
@@ -276,17 +266,6 @@ const SPECS: Spec[] = [
       'the family never replays — the org comes up without those rows, and every later family that resolves a lookup against them by natural key seeds broken',
   },
 ];
-
-/**
- * The spec as the build registers it: without Project Delivery (the default,
- * hotcrm#3214) its barrel exports what no list carries, by design, so the
- * gap rules below read the other packages, and the block after them holds
- * that none of Project Delivery's entries is registered.
- */
-const asBuilt = (spec: RegistrationSpec): RegistrationSpec =>
-  PSA_ON || !('psa' in spec.barrels)
-    ? spec
-    : { ...spec, barrels: Object.fromEntries(Object.entries(spec.barrels).filter(([pkg]) => pkg !== 'psa')) };
 
 for (const spec of SPECS) {
   describe(`${spec.listName} registration completeness`, () => {
@@ -328,7 +307,7 @@ for (const spec of SPECS) {
     });
 
     it(`every export of a ${spec.kind} barrel is a ${spec.noun}, or an exemption with a reason`, () => {
-      const unclassified = strangers(asBuilt(spec));
+      const unclassified = strangers(spec);
       expect(
         unclassified,
         `exported from a ${spec.kind} barrel but not recognised as a ${spec.noun}, and not ` +
@@ -337,7 +316,7 @@ for (const spec of SPECS) {
           'and belongs in this spec\'s exemptions with the reason written down.',
       ).toEqual([]);
 
-      const misfiled = misfiledExemptions(asBuilt(spec));
+      const misfiled = misfiledExemptions(spec);
       expect(
         misfiled,
         `exempted from ${spec.listName}, but it IS a ${spec.noun} — an exemption cannot excuse a ` +
@@ -353,7 +332,7 @@ for (const spec of SPECS) {
     });
 
     it(`every ${spec.noun} a package barrel exports is registered in ${spec.listName}`, () => {
-      const missing = unregistered(asBuilt(spec));
+      const missing = unregistered(spec);
       expect(
         missing,
         `exported from a package barrel but missing from \`${spec.listName}\` — registered by ` +
@@ -365,7 +344,7 @@ for (const spec of SPECS) {
     });
 
     it(`every ${spec.noun} registered in ${spec.listName} comes from a package barrel`, () => {
-      const orphans = offBarrel(asBuilt(spec));
+      const orphans = offBarrel(spec);
       expect(
         orphans,
         `registered in \`${spec.listName}\` but re-exported by no package barrel — the app runs ` +
@@ -374,16 +353,6 @@ for (const spec of SPECS) {
           `Re-export each one from its package's ${spec.kind} barrel.`,
       ).toEqual([]);
     });
-
-    if ('psa' in spec.barrels && !PSA_ON) {
-      it(`without Project Delivery, none of its ${spec.nouns} is registered in ${spec.listName} (hotcrm#3214)`, () => {
-        const own = registrableEntries({ ...spec, barrels: { psa: spec.barrels.psa! } });
-        expect(own.length, `src/psa exports no ${spec.noun} — the barrel stopped resolving`).toBeGreaterThan(0);
-        const registered = new Set<unknown>(spec.list);
-        const leaked = own.filter(({ entry }) => registered.has(entry)).map(({ name }) => name);
-        expect(leaked, `Project Delivery's ${spec.nouns} registered in a build without it`).toEqual([]);
-      });
-    }
   });
 }
 
@@ -401,18 +370,13 @@ for (const spec of SPECS) {
  * `defineStack()` parses and returns a copy, so both halves are read by NAME
  * off the stack definition the app actually ships.
  */
-/** The positions a build without Project Delivery leaves out (hotcrm#3214). */
-const PSA_POSITIONS = ['crm_project_director', 'crm_pmo', 'crm_project_manager', 'crm_project_member'];
-
 describe('the CrmPositions exemption is a different registration, not a missing one', () => {
   const positionNames = CrmPositions.map((position) => String(position.name));
 
   it('every position the sharing barrel exports reaches the stack under `positions`', () => {
     expect(positionNames.length, 'CrmPositions is empty — the barrel stopped resolving').toBeGreaterThan(0);
     const registered = (stack.positions ?? []).map((position) => String(position.name));
-    // Without Project Delivery (hotcrm#3214) the four positions that hand out
-    // its two sets are left out on purpose: `test/psa-optional.test.ts` pins them.
-    const missing = positionNames.filter((name) => !registered.includes(name) && (PSA_ON || !PSA_POSITIONS.includes(name)));
+    const missing = positionNames.filter((name) => !registered.includes(name));
     expect(
       missing,
       'exempted from CrmSharingRules because it is positions metadata, but the stack does not ' +

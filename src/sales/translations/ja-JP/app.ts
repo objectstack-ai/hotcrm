@@ -104,15 +104,6 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         nav_my_tasks: { label: '私のタスク' },
       },
     },
-    crm_psa: {
-      // The ids this package contributes into the Project Delivery app (#2316).
-      navigation: {
-        nav_account: { label: '取引先' },
-        nav_opportunity: { label: '商談' },
-        nav_contract: { label: '契約' },
-        nav_my_tasks: { label: '私のタスク' },
-      },
-    },
   },
   messages: {
     'common.save': '保存',
@@ -444,7 +435,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         },
         won_amount: {
           label: '受注金額',
-          description: '成立ステージにある商談の金額の合計（受注額）。未完了・不成立の商談は含まず、取引先の年間売上やプロジェクトの予定売上でもありません。',
+          description: '成立ステージにある商談の金額の合計（受注額）。未完了・不成立の商談は含まず、取引先の年間売上でもありません。',
         },
         won_count: {
           label: '受注件数',
@@ -881,25 +872,9 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       label: '売掛金担当',
       description: '経理：営業が各契約で見る請求書と入金を入力・インポートします。',
     },
-    crm_project_director: {
-      label: 'プロジェクトディレクター',
-      description: 'プロジェクト納品を統括します。プロジェクトを運営し、すべてのプロジェクト、タイムシート、経費とそのコスト・粗利を閲覧します。',
-    },
-    crm_pmo: {
-      label: 'PMO',
-      description: 'プロジェクトマネジメントオフィス。すべてのプロジェクトのコストと粗利を閲覧し、単価表を管理し、プロジェクトを運営します。',
-    },
-    crm_project_manager: {
-      label: 'プロジェクトマネージャー',
-      description: 'プロジェクトを立ち上げて運営し、単価表に沿って要員をアサインし、チームのタイムシートと経費を承認します。',
-    },
-    crm_project_member: {
-      label: 'プロジェクトメンバー',
-      description: 'プロジェクトにアサインされたコンサルタント。担当プロジェクトの工数と経費を登録します。',
-    },
     crm_finance_controller: {
       label: '財務コントローラー',
-      description: '財務。すべての経費を閲覧し、経費基準を管理し、請求書を入力します。プロジェクト納品を導入している場合は、プロジェクトのコストと粗利も監視します。',
+      description: '財務。すべての取引先、契約、注文を閲覧し、請求書を入力・訂正し、経費基準を管理します。',
     },
     crm_na_sales_team: {
       label: '北米営業チーム',
@@ -914,15 +889,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
   permissions: {
     finance_controller: {
       label: '財務コントローラー',
-      description: '財務。すべての経費と精算書を閲覧し、経費基準を管理し、請求書を入力します。プロジェクト納品を導入している場合は、プロジェクト予算と単価表も管理します。',
-    },
-    project_manager: {
-      label: 'プロジェクトマネージャー',
-      description: 'デリバリー。プロジェクトを立ち上げて運営し、単価表に沿ってアサインし、工数と経費を登録し、すべての取引先・商談・契約を閲覧します。',
-    },
-    project_member: {
-      label: 'プロジェクトメンバー',
-      description: 'デリバリー。担当プロジェクトを閲覧し、自分のタイムシートと経費を登録します。コスト単価は表示されません。',
+      description: '財務。すべての取引先、契約、注文を閲覧し、請求書を入力・訂正し、経費基準を管理します。',
     },
     ar_accountant: {
       label: '売掛金担当',
