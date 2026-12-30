@@ -105,6 +105,12 @@ export const Lead = ObjectSchema.create({
     { key: 'conversion',   label: 'Conversion',         icon: 'check-circle', collapse: 'collapsed' },
   ],
 
+  relatedLists: [
+    'crm_account',
+    { list: 'crm_event', columns: ['subject', 'start_datetime', 'status', 'type', 'owner_id'] },
+    '*',
+  ],
+
   fields: {
     // Platform ownership anchor — canonical note in `account.object.ts` (#548).
     owner_id: Field.lookup('sys_user', {

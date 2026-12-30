@@ -18,10 +18,16 @@ import { PROTOCOL_VERSION } from '@objectstack/spec/kernel';
  * every runtime suite passed, and four guards failed only because they read
  * major `0` out of the pin, or asked the docs to name a version no release
  * notes describe.
+ *
+ * Since 2026-12-28 a snapshot is versioned `X.Y.Z-next.YYYYMMDD.N` (ADR-0125,
+ * amendment of 2026-12-28, objectstack#46435): `X.Y.Z` is the stable release
+ * the pending changesets add up to, which no release notes describe yet, and
+ * the snapshot's `PROTOCOL_VERSION` still names the current line
+ * (`19.1.0-next.20261229.1` carries `19.0.0`). Both forms are snapshots here.
  */
-export const NEXT_SNAPSHOT = /^0\.0\.0-next-\d{14}$/;
+export const NEXT_SNAPSHOT = /^(?:0\.0\.0-next-\d{14}|\d+\.\d+\.\d+-next\.\d{8}\.\d+)$/;
 
-/** True for a `next` snapshot version or range (`0.0.0-next-20261115100430`, `^0.0.0-next-…`). */
+/** True for a `next` snapshot version or range (`0.0.0-next-20261115100430`, `^19.1.0-next.20261229.1`, …). */
 export const isNextSnapshot = (version: string | undefined): boolean =>
   NEXT_SNAPSHOT.test((version ?? '').replace(/^[\^~>=<\s]+/, ''));
 

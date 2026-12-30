@@ -23,7 +23,7 @@ visible by clicking around: **who can see whose data**, and why.
 
 ## Positions
 
-Positions are the groups that distribute record access. **Setup → Access & Sharing → Position Holders** lists them, with who holds each: a director, a manager and a front-line rung for each of sales,
+Positions are the groups that distribute record access. **Setup → Access & Sharing → Positions** lists them, with who holds each on a position's **Members** tab: a director, a manager and a front-line rung for each of sales,
 service and marketing, an **Executive** position, and two territory
 groupings (**NA Sales Team** and **EU Sales Team**).
 

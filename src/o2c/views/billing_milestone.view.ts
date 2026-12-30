@@ -23,9 +23,9 @@ import { defineView } from '@objectstack/spec/ui';
  *
  * No form is authored: the form and the record page derive from the object's
  * `fieldGroups` (AGENTS.md, escape hatches). An account's steps are listed on
- * its record page through the master-detail's `relatedListColumns`, a
- * contract's through its lookup's (hotcrm#2557), and an order's through its
- * own (hotcrm#2560).
+ * its record page through the master-detail, a contract's through its lookup
+ * (hotcrm#2557), and an order's through its own (hotcrm#2560); the columns of
+ * each are the module's list placement on that parent (spec 19.1).
  */
 export const BillingMilestoneViews = defineView({
   list: {

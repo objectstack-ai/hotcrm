@@ -50,7 +50,6 @@ export const TimeEntry = ObjectSchema.create({
       label: 'Project',
       group: 'basic',
       description: 'The project the hours are for. On a new line, the timesheet for this project and week is found or created for you.',
-      relatedListColumns: ['entry_date', 'crm_project_task', 'hours', 'is_billable', 'notes'],
     }),
 
     entry_date: Field.date({
@@ -72,7 +71,6 @@ export const TimeEntry = ObjectSchema.create({
       storage: { notNull: true },
       deleteBehavior: 'cascade',
       description: 'Filled in for you from the project and the date. Pick one only to book onto a timesheet with another period.',
-      relatedListColumns: ['entry_date', 'crm_project_task', 'hours', 'is_billable', 'notes', 'cost_amount'],
     }),
 
     hours: Field.number({
@@ -98,7 +96,6 @@ export const TimeEntry = ObjectSchema.create({
       group: 'basic',
       dependsOn: ['crm_project'],
       description: 'The task of this project the hours were spent on.',
-      relatedListColumns: ['entry_date', 'hours', 'is_billable', 'notes'],
     }),
 
     notes: Field.textarea({ label: 'Notes', group: 'basic' }),
@@ -141,7 +138,6 @@ export const TimeEntry = ObjectSchema.create({
       group: 'rates',
       readonly: true,
       description: 'The payment plan step these hours were billed on, filled in by Prepare Billing on the project.',
-      relatedListColumns: ['entry_date', 'owner_id', 'hours', 'bill_rate', 'bill_amount'],
     }),
   },
 

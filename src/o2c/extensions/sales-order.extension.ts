@@ -104,11 +104,11 @@ export const SalesOrderExtensions = [
     // after its contracts (hotcrm#2742; the order's tab list is `relatedLists`
     // in `sales_order.object.ts`).
     place: [
-      { list: 'crm_billing_milestone', after: 'crm_contract' },
-      { list: 'crm_invoice', after: 'crm_billing_milestone' },
-      { list: 'crm_payment', after: 'crm_invoice' },
+      { list: 'crm_billing_milestone', after: 'crm_contract', columns: ['name', 'planned_date', 'planned_amount', 'received_amount', 'open_amount'] },
+      { list: 'crm_invoice', after: 'crm_billing_milestone', columns: ['invoice_number', 'issue_date', 'due_date', 'amount', 'status'] },
+      { list: 'crm_payment', after: 'crm_invoice', columns: ['payment_number', 'payment_date', 'amount', 'method', 'crm_billing_milestone'] },
       // The order's invoice requests (hotcrm#3054), after its payments.
-      { list: 'crm_invoice_request', after: 'crm_payment' },
+      { list: 'crm_invoice_request', after: 'crm_payment', columns: ['request_number', 'total_amount', 'total_tax', 'status', 'requested_by'] },
     ],
     validations: [
       {

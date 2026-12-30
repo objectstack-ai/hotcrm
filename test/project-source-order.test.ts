@@ -6,6 +6,7 @@ import { Project } from '../src/psa/objects/project.object';
 import { ProjectViews } from '../src/psa/views/project.view';
 import * as Profiles from '../src/sales/profiles';
 import { hotcrmStack, signUpPerson, type Person } from './helpers/verify-stack';
+import { listColumns } from './helpers/list-columns';
 
 /**
  * A project names the sales order it delivers; the order page lists its
@@ -41,7 +42,7 @@ describe('the shape', () => {
     expect(field.required ?? false).toBe(false);
     expect(field.group).toBe((Project.fields.crm_contract as Rec).group);
     expect(field.dependsOn).toEqual(['crm_account']);
-    expect(field.relatedListColumns, 'the Projects list on the order page').toBeDefined();
+    expect(listColumns('crm_sales_order', 'crm_project', 'crm_sales_order'), 'the Projects list on the order page').toBeDefined();
     const columns = ProjectViews.list!.columns as Array<{ field: string }>;
     expect(columns.map((c) => c.field)).toContain('crm_sales_order');
   });

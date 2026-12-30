@@ -282,12 +282,14 @@ export const createHotCrmAppStack = (
     // A local open-edition boot simply omits the AI service and hides its console
     // surface. To run AI locally, declare `@objectstack/service-ai` (cloud) in
     // package.json — its mere presence best-effort auto-loads it.
-    // `hierarchy-security` is the ONE enterprise-edition capability this app
-    // declares. It was introduced for #880 — `sales_manager` authored
+    // `hierarchy-security` was, through 19.0, the ONE enterprise-edition
+    // capability this app declares; since 19.1 (objectstack 0dd1b6e) record
+    // sharing brings the hierarchy resolver on the community edition, and
+    // `defineStack` no longer asks for the token. It was introduced for #880 — `sales_manager` authored
     // `writeScope: 'own_and_reports'` on `crm_contract`, an ADR-0057 HIERARCHY
-    // scope resolved by the `hierarchy-scope-resolver` service that ships only
-    // in `@objectstack/security-enterprise`, and `defineStack` refuses such a
-    // grant unless the capability is declared. Since #549 `crm_contract` is
+    // scope resolved by the `hierarchy-scope-resolver` service that then shipped
+    // only in `@objectstack/security-enterprise`, and `defineStack` refused such a
+    // grant unless the capability was declared. Since #549 `crm_contract` is
     // `controlled_by_parent` under the account, that scope is inert and is no
     // longer authored; the app currently authors NO hierarchy scope at all.
     //

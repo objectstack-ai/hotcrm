@@ -16,6 +16,7 @@ import { contractsZhCN } from '../src/sales/data/contract.zh-CN.seed';
 import { hotcrmStack, signUpPerson, committedFile, systemUpdate, type Person } from './helpers/verify-stack';
 import { rowMenuAndServer } from './helpers/row-menu';
 import { packFor } from './helpers/composed-stack';
+import { listColumns } from './helpers/list-columns';
 
 /**
  * The sales order and its lines (REQ-0010, hotcrm#2555).
@@ -37,8 +38,8 @@ describe('the order model', () => {
     const account = fields(SalesOrder).crm_account!;
     expect(account.type).toBe('master_detail');
     expect(account.reference).toBe('crm_account');
-    expect(account.relatedListColumns, 'the Orders list on the account page').toBeDefined();
-    expect(fields(SalesOrder).crm_contract!.relatedListColumns, 'the Orders list on the contract page').toBeDefined();
+    expect(listColumns('crm_account', 'crm_sales_order'), 'the Orders list on the account page').toBeDefined();
+    expect(listColumns('crm_contract', 'crm_sales_order'), 'the Orders list on the contract page').toBeDefined();
     expect(fields(SalesOrder).crm_contract!.required ?? false, 'the contract is optional').toBe(false);
   });
 

@@ -6,6 +6,7 @@ import { SqliteWasmDriver } from '@objectstack/driver-sqlite-wasm';
 import stack, { type AnyRec, walk } from './helpers/composed-stack';
 import { products } from '../src/revenue/data/catalog.seed';
 import { registerStackPicklists } from './helpers/stack-picklists';
+import { listColumns } from './helpers/list-columns';
 
 /**
  * The organization every write here carries: since 18.1.0 the driver creates
@@ -103,7 +104,7 @@ describe('the deal\'s line table adds a line through the product lookup', () => 
     expect(link.type).toBe('master_detail');
     expect(link.reference).toBe('crm_opportunity');
     expect(link.relatedList).toBeUndefined();
-    expect(link.relatedListColumns).toEqual(['crm_product', 'quantity', 'unit_price', 'total_price']);
+    expect(listColumns('crm_opportunity', 'crm_opportunity_line_item', 'crm_opportunity')).toEqual(['crm_product', 'quantity', 'unit_price', 'total_price']);
   });
 
   it('links and labels the product through fields that exist', () => {

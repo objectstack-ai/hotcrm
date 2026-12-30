@@ -7,7 +7,7 @@ import { defineView } from '@objectstack/spec/ui';
  * deal. A related list takes its row order from the child's default view, so
  * this sort is what makes a deal's lines read 1, 2, 3; with no view the rows
  * came back by their random id. The related list takes nothing else from here:
- * its columns stay the link's `relatedListColumns`.
+ * its columns are the parent's (`tableColumns` / `relatedLists`).
  *
  * The columns are the ones the object's own page derived while it had no view
  * (the title, then `highlightFields`), so that page shows what it showed.

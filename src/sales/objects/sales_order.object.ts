@@ -132,7 +132,7 @@ export const SalesOrder = ObjectSchema.create({
   // `account.object.ts`. The order's payment plans, invoices and payments
   // (o2c) and its projects (psa) are placed by those modules.
   relatedLists: [
-    'crm_sales_order_line',
+    { list: 'crm_sales_order_line', columns: ['line_number', 'product_title', 'quantity', 'unit_price', 'discount', 'total_price'] },
     'crm_contract',
     'sys_attachment',
     'sys_approval_request',
@@ -172,21 +172,18 @@ export const SalesOrder = ObjectSchema.create({
       required: true,
       storage: { notNull: true },
       deleteBehavior: 'cascade',
-      relatedListColumns: ['order_number', 'name', 'status', 'order_date', 'total_price'],
     }),
 
     crm_contact: Field.lookup('crm_contact', {
       label: 'Contact',
       group: 'basic',
       dependsOn: ['crm_account'],
-      relatedListColumns: ['order_number', 'name', 'crm_account', 'status', 'total_price'],
     }),
 
     crm_opportunity: Field.lookup('crm_opportunity', {
       label: 'Opportunity',
       group: 'basic',
       dependsOn: ['crm_account'],
-      relatedListColumns: ['order_number', 'name', 'status', 'order_date', 'total_price'],
     }),
 
     status: Field.select({
@@ -305,7 +302,6 @@ export const SalesOrder = ObjectSchema.create({
       // No "Create new" in the picker: a contract created there is a Draft,
       // which the order may not take.
       allowCreate: false,
-      relatedListColumns: ['order_number', 'name', 'status', 'order_date', 'total_price'],
     }),
 
     customer_po_number: Field.text({

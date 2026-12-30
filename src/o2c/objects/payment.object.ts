@@ -54,7 +54,6 @@ export const Payment = ObjectSchema.create({
       required: true,
       storage: { notNull: true },
       deleteBehavior: 'restrict',
-      relatedListColumns: ['payment_number', 'crm_sales_order', 'crm_contract', 'payment_date', 'amount', 'method'],
     }),
 
     // An optional source (hotcrm#2560): the order the money was received for.
@@ -80,7 +79,6 @@ export const Payment = ObjectSchema.create({
         { target: 'crm_account', source: 'crm_account', overwrite: true },
         { target: 'crm_contract', source: 'crm_contract' },
       ],
-      relatedListColumns: ['payment_number', 'payment_date', 'amount', 'method', 'crm_billing_milestone'],
     }),
 
     // An optional source, filled from the plan step when the payment names
@@ -108,7 +106,6 @@ export const Payment = ObjectSchema.create({
       dependsOn: ['crm_account'],
       deleteBehavior: 'restrict',
       lookupAutofill: [{ target: 'crm_account', source: 'crm_account', overwrite: true }],
-      relatedListColumns: ['payment_number', 'payment_date', 'amount', 'method', 'crm_billing_milestone'],
     }),
 
     // Hidden, not deleted (the 2026-11-26 ruling, hotcrm#2806): a payment
@@ -142,7 +139,6 @@ export const Payment = ObjectSchema.create({
       // saved. The pick still fills the account.
       dependsOn: ['crm_account'],
       lookupAutofill: [{ target: 'crm_account', source: 'crm_account', overwrite: true }],
-      relatedListColumns: ['payment_number', 'payment_date', 'amount', 'method'],
     }),
 
     payment_date: Field.date({

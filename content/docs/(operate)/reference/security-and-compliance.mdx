@@ -91,7 +91,7 @@ The full layered model is in [Sharing & Security](/docs/administration/sharing-a
 | **Org-wide default** | Baseline record visibility per object |
 | **Positions** | Flat access groups a sharing rule can name — nothing rolls up between them |
 | **Sharing rules** | Exceptions to OWD |
-| **Record shares** | Per-record sharing — `sys_record_share`, at **Setup → Record Shares** |
+| **Record shares** | Per-record sharing — `sys_record_share`, at **Setup → Access & Sharing → Sharing Details** |
 | **Field-level security** | Per-field read/edit — see [Encryption](#field-level-controls) below |
 
 That sixth row used to read *Account teams*. **There is no account-team object and no per-record team feature** — the Salesforce name was describing the platform's per-record grant table, `sys_record_share`. HotCRM does ship a sharing rule *named* `account_team_sharing` (`src/sales/sharing/account.sharing.ts`), and that is a rule granting a position access to a set of accounts, not a team you add people to on one record.

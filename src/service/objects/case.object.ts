@@ -26,6 +26,11 @@ export const Case = ObjectSchema.create({
     { key: 'system',      label: 'System',           icon: 'database',       collapse: 'collapsed' },
   ],
 
+  relatedLists: [
+    { list: 'crm_knowledge_article', columns: ['article_number', 'title', 'category', 'status', 'audience'] },
+    '*',
+  ],
+
   fields: {
     // Platform ownership anchor — canonical note in `account.object.ts` (#548).
     owner_id: Field.lookup('sys_user', {

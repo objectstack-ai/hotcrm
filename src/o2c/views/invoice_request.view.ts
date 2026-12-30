@@ -21,7 +21,7 @@ import { defineView } from '@objectstack/spec/ui';
  * Check, and its row colour, of hotcrm#3054.
  *
  * The lines are the request page's Lines tab, whose columns are the
- * master-detail's `relatedListColumns`. No form is authored: the form and the
+ * request's `relatedLists` entry for them. No form is authored: the form and the
  * record page derive from the object's `fieldGroups`.
  */
 export const InvoiceRequestViews = defineView({

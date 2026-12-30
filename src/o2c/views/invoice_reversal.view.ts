@@ -7,7 +7,7 @@ import { defineView } from '@objectstack/spec/ui';
  *
  *   • All Red Reversal Requests — every request the reader can see, newest
  *     first. Each invoice's own requests are its page's Red Reversal Requests
- *     tab (the master-detail's `relatedListColumns`).
+ *     tab (columns: the invoice's `relatedLists` entry).
  *   • Reversals to Register — finance's queue (hotcrm#3075): the Approved
  *     requests, whose red invoice finance has still to register with
  *     Register Red Reversal on the invoice; registering one takes it off.

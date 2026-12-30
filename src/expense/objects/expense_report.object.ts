@@ -64,6 +64,11 @@ export const ExpenseReport = ObjectSchema.create({
     { key: 'payment', label: 'Payment', icon: 'banknote' },
   ],
 
+  relatedLists: [
+    { list: 'crm_expense', columns: ['name', 'expense_date', 'category', 'amount', 'paid_by', 'merchant', 'status', 'review_notes'] },
+    '*',
+  ],
+
   fields: {
     owner_id: Field.lookup('sys_user', {
       label: 'Submitted By',
@@ -115,7 +120,6 @@ export const ExpenseReport = ObjectSchema.create({
       // A request is filed and approved on its own page first; the picker
       // offers no "Create new".
       allowCreate: false,
-      relatedListColumns: ['report_number', 'name', 'total_amount', 'status', 'submitted_date', 'payment_date'],
     }),
 
     // The request read from the report, for its approver (hotcrm#2580):

@@ -63,9 +63,17 @@ export const ProjectBudget = ObjectSchema.create({
     // between the version and its totals on the record page, and keeps the
     // line grid in the New / Edit Budget form. From objectstack#35889 on, the
     // platform inlines a master-detail child only where a group of the parent
-    // names it; the line FK's `inlineEdit: 'grid'` only picks the grid.
-    { key: 'lines', label: 'Budget Lines', icon: 'list', relatedList: 'crm_project_budget_line' },
+    // names it; `inlineEdit: 'grid'` picks the grid (on this group since spec
+    // 19.1, on the line FK before it), and `amountField` makes the grid's
+    // total add up the lines' Amount (hotcrm#3035; 19.0's guess summed unit
+    // costs).
+    { key: 'lines', label: 'Budget Lines', icon: 'list', relatedList: 'crm_project_budget_line', inlineEdit: 'grid', amountField: 'amount' },
     { key: 'totals', label: 'Totals', icon: 'sigma' },
+  ],
+
+  relatedLists: [
+    { list: 'crm_project_budget_line', columns: ['category', 'description', 'period', 'rate_card', 'hours', 'quantity', 'unit_cost', 'amount'] },
+    '*',
   ],
 
   fields: {
@@ -75,7 +83,6 @@ export const ProjectBudget = ObjectSchema.create({
       required: true,
       storage: { notNull: true },
       deleteBehavior: 'cascade',
-      relatedListColumns: ['name', 'version', 'status', 'is_baseline', 'total_cost', 'reason'],
     }),
 
     // Filled on save from the project and the version (`project_budget.hook.ts`).

@@ -108,6 +108,10 @@ export const QuoteDiscountApprovalFlow: Flow = {
         // depends on when the bench is empty (or holds only the submitter).
         onEmptyApprovers: 'admin_rescue',
         behavior: 'first_response',
+        // hotcrm#3040 ruling A, on every approval of this app: a reject or a recall
+        // does not put back the values from before the submitting save. The flow
+        // writes the outcome itself, and what was submitted stays, as on 19.0.
+        restorePriorValues: false,
         lockRecord: true,
         approvalStatusField: 'discount_approval_status',
       },

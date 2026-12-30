@@ -214,6 +214,11 @@ export const OpportunityApprovalFlow: Flow = {
         // `{ type: 'org_membership_level', value: 'owner' }` entry overshoots:
         // with `behavior: 'first_response'` it makes an org owner a routine
         // approver for every deal, not a rescue when the bench is empty.
+        //
+        // hotcrm#3040 ruling A, extended to this flow: no restore of the
+        // prior values on reject or recall. The rejection's own writes stand,
+        // as on 19.0, and a deal sent back keeps the figures it was sent with.
+        restorePriorValues: false,
         approvers: [{ type: 'position', value: 'crm_sales_manager' }],
         excludeSubmitter: true,
         // Explicit even though `admin_rescue` is the schema default — this is
@@ -243,6 +248,7 @@ export const OpportunityApprovalFlow: Flow = {
       label: 'Sales Director Sign-off',
       config: {
         // Same node policy as manager_review — see the note there.
+        restorePriorValues: false,
         approvers: [{ type: 'position', value: 'crm_sales_director' }],
         excludeSubmitter: true,
         onEmptyApprovers: 'admin_rescue',
