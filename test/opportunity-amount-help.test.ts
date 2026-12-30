@@ -6,7 +6,7 @@ import { Opportunity } from '../src/sales/objects/opportunity.object';
 import { OpportunityLineTotalFields } from '../src/revenue/extensions/opportunity-line-total.extension';
 import { LARGE_DEAL_AMOUNT } from '../src/sales/objects/_thresholds';
 import { packFor } from './helpers/composed-stack';
-import { committedFile, hotcrmStack, signUpPerson, systemUpdate, type Person } from './helpers/verify-stack';
+import { committedFile, hotcrmStack, signUpPerson, submitDealForApproval, systemUpdate, type Person } from './helpers/verify-stack';
 
 /**
  * What the deal's Amount and Pre-Discount Amount say about who sets Amount is
@@ -54,10 +54,10 @@ const digits = (s: string): number[] => (s.match(/\d[\d.,]*/g) ?? []).map((n) =>
  * written here, so a relabel moves the help with it or turns this red.
  */
 const WORDS: Record<Locale, { typed: RegExp; ownLines: RegExp; notBack: RegExp; accepting: RegExp; save: RegExp }> = {
-  en: { typed: /Typed here/, ownLines: /product lines of its own, the sum of those lines/, notBack: /stay on the quote: they are not copied back/, accepting: /Accepting a quote sets Amount to/, save: /save this opportunity: that save sends it for/ },
-  'zh-CN': { typed: /在此手工填写/, ownLines: /自己的产品行之后，为这些产品行之和/, notBack: /只留在报价单上，不会回写本商机/, accepting: /接受报价单时，「金额」改为/, save: /并保存：这次保存会把本商机提交/ },
-  'es-ES': { typed: /Se escribe aquí/, ownLines: /sus propias líneas de producto, es la suma de esas líneas/, notBack: /se quedan en la cotización: no se copian/, accepting: /Al aceptar una cotización, el Monto pasa a ser/, save: /guarde esta oportunidad: ese guardado la envía a/ },
-  'ja-JP': { typed: /ここに手入力します/, ownLines: /独自の商品明細があるときは、その明細の合計/, notBack: /見積に残り、この商談には書き戻されません/, accepting: /見積で受注を確定すると、「金額」は/, save: /保存してください。この保存で商談が/ },
+  en: { typed: /Typed here/, ownLines: /product lines of its own, the sum of those lines/, notBack: /stay on the quote: they are not copied back/, accepting: /Accepting a quote sets Amount to/, save: /and submit this opportunity for/ },
+  'zh-CN': { typed: /在此手工填写/, ownLines: /自己的产品行之后，为这些产品行之和/, notBack: /只留在报价单上，不会回写本商机/, accepting: /接受报价单时，「金额」改为/, save: /并把本商机提交/ },
+  'es-ES': { typed: /Se escribe aquí/, ownLines: /sus propias líneas de producto, es la suma de esas líneas/, notBack: /se quedan en la cotización: no se copian/, accepting: /Al aceptar una cotización, el Monto pasa a ser/, save: /y envíe esta oportunidad a/ },
+  'ja-JP': { typed: /ここに手入力します/, ownLines: /独自の商品明細があるときは、その明細の合計/, notBack: /見積に残り、この商談には書き戻されません/, accepting: /見積で受注を確定すると、「金額」は/, save: /商談を「[^」]+」に申請してください/ },
 };
 
 describe('the help says the four facts, in all four packs (hotcrm#3027)', () => {
@@ -94,7 +94,7 @@ describe('the help says the four facts, in all four packs (hotcrm#3027)', () => 
         }
       });
 
-      it('fact 4: at or over the large-deal line, raise Amount and save, which sends the deal to the Large Deal Approval', () => {
+      it('fact 4: at or over the large-deal line, raise Amount and submit the deal for the Large Deal Approval (hotcrm#3206)', () => {
         const help = preDiscountHelp(locale);
         expect(digits(help)).toEqual([LARGE_DEAL_AMOUNT]);
         expect(help).toMatch(w.save);
@@ -163,7 +163,7 @@ describe('each fact is what the deal does (hotcrm#3027)', () => {
     expect(Number((await stored('crm_opportunity', id)).amount)).toBe(36_000);
   });
 
-  it('facts 2 to 4: a 120,000 quote on a 25,000 deal stays on the quote, needs Amount raised and saved for approval, and is won at its net', async () => {
+  it('facts 2 to 4: a 120,000 quote on a 25,000 deal stays on the quote, needs Amount raised and submitted for approval, and is won at its net', async () => {
     const id = await deal(25_000);
     const [q] = await verify.seed('crm_quote', [{
       name: `Amount Help Quote ${k}`, crm_account: accountId, crm_contact: contactId, crm_opportunity: id, owner_id: rep.id,
@@ -189,8 +189,9 @@ describe('each fact is what the deal does (hotcrm#3027)', () => {
     expect(String(refused?.message)).toContain('its subtotal of 120,000 is a large deal');
     expect(120_000).toBeGreaterThanOrEqual(LARGE_DEAL_AMOUNT);
 
-    // ... to the quote's Subtotal and saved, and that save sends the deal for approval.
+    // ... to the quote's Subtotal, and the deal submitted for approval (hotcrm#3206).
     await verify.hooks.run('crm_opportunity', 'update', { id, amount: 120_000 }, { as: rep.token });
+    await submitDealForApproval(verify, id, rep.token);
     const request = await vi.waitFor(async () => {
       const open = (await verify.rows('sys_approval_request', { object_name: 'crm_opportunity', record_id: id }))
         .filter((r) => r.status === 'pending');

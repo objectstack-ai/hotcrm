@@ -270,10 +270,14 @@ describe('every refusal names a code the platform will echo (#1075)', () => {
     // Approval). 177 until hotcrm#3200 added the row stamp's `order_outside`
     // (a plan step or a payment under a contract its order is not under),
     // one call in the body each of the four objects the stamp serves lowers.
+    // 181 until hotcrm#3206 added three: the Submit for Approval check in
+    // `opportunity_lifecycle` (one `forbid` call for its five reasons), the
+    // large deal's stage gate beside it, and `quote_workflow`'s review of a
+    // quote whose large deal is not approved.
     // The number is hand-maintained on purpose: a new refusal has to be a
     // deliberate edit here, so a guard that quietly stopped being swept cannot
     // hide behind a count that follows it.
-    expect(sites).toHaveLength(181);
+    expect(sites).toHaveLength(184);
   });
 
   it('uses only members of the platform ErrorCode enum', () => {
@@ -468,7 +472,8 @@ describe('every refusal class survives the QuickJS boundary (#1167)', () => {
     expectEnvelope(
       err, 'locked', 'opportunity_lifecycle',
       /moves to closed_won only once approval_status is approved; amount is 150000, approval_status is not_required\.$/,
-      /^A deal of 100,000 or more needs Large Deal Approval before it can be Closed Won, and its Approval Status is Not Required\. Save the deal without closing it to send it for approval;/,
+      // hotcrm#3206: the card's sentence.
+      /^An opportunity of 100,000 or more must be approved before it can be Closed Won\.$/,
     );
   });
 
@@ -634,7 +639,7 @@ describe('the same envelope on the in-process path (#1075)', () => {
       await inProcess('crm_opportunity', 'update', { id: opp!.id, stage: 'closed_won', win_reason: 'better_price' }),
       'locked',
       /approval_status is not_required\.$/,
-      /and its Approval Status is Not Required\. Save the deal without closing it to send it for approval;/,
+      /^An opportunity of 100,000 or more must be approved before it can be Closed Won\.$/,
     );
   });
 

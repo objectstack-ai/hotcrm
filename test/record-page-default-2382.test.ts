@@ -74,7 +74,8 @@ describe('the four record pages are the default page, with nothing authored', ()
 describe('the highlight strip is the object\'s declared list, never the record title', () => {
   it.each([
     ['crm_lead', ['status', 'rating', 'lead_source', 'email', 'phone']],
-    ['crm_opportunity', ['amount', 'close_date', 'probability', 'owner_id', 'crm_account']],
+    // approval_amount: the Amount the Large Deal Approval was submitted at (hotcrm#3206).
+    ['crm_opportunity', ['amount', 'approval_amount', 'close_date', 'probability', 'owner_id', 'crm_account']],
     ['crm_case', ['status', 'priority', 'sla_due_date', 'owner_id', 'crm_account']],
   ])('%s highlights %j', (object, expected) => {
     const served = verify.metadata.object(object) as Rec;

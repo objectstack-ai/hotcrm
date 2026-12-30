@@ -4,7 +4,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import stack from './helpers/composed-stack';
 import { Opportunity } from '../src/sales/objects/opportunity.object';
-import { hotcrmStack, signUpPerson, type Person } from './helpers/verify-stack';
+import { hotcrmStack, signUpPerson, submitDealForApproval, type Person } from './helpers/verify-stack';
 
 /**
  * Update Stage on the opportunity list (#2586, #2587, #2588, #2589).
@@ -99,11 +99,14 @@ describe('through the action door, as the caller (#2586)', () => {
     expect(await stageOf(id)).toBe('prospecting');
   });
 
-  it('refuses a deal an approval has locked, and leaves it where it was', async () => {
-    // Raising a deal across the large-deal line opens `opportunity_approval`,
-    // whose review node locks the record (`lockRecord: true`).
+  it('refuses a large deal its approval has not granted, and leaves it where it was', async () => {
+    // Since hotcrm#3206 the Large Deal Approval does not lock the deal; the
+    // stage gate holds a large deal out of Negotiation until it is approved,
+    // with the same RECORD_LOCKED envelope, through this door as through the
+    // record page.
     const id = await deal({ stage: 'proposal', amount: 42_000 });
     await verify.hooks.run('crm_opportunity', 'update', { id, amount: 120_000 }, { as: rep.token });
+    await submitDealForApproval(verify, id, rep.token);
     const pending = (await verify.rows('sys_approval_request', { record_id: id })).filter((r) => r.status === 'pending');
     expect(pending, 'the large-deal approval did not open').toHaveLength(1);
     const err = await refusal(run(rep, id, 'negotiation'));
