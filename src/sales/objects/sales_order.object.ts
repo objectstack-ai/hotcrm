@@ -484,16 +484,6 @@ export const SalesOrder = ObjectSchema.create({
         severity: 'error',
         message:
           "This contract belongs to another account. An order can only carry a contract of its own Account: choose one of this account's contracts, or clear Contract.",
-        //
-        // The contract's account is read behind `has()` of the same path. When
-        // a delete clears one of the order's references (its owner, contact,
-        // opportunity, submitter or quote), the platform judges the order's
-        // rules with no related record (spec 19.1, lint rule
-        // `cleared-reference-rule-reads`); an unguarded read then cannot be
-        // evaluated and the delete of the user, contact, opportunity or quote
-        // is refused. Behind `has()` the rule is judged as if the contract's
-        // account were missing on that write only; every save by a person
-        // still reads it.
         condition: P`has(record.crm_account) && record.crm_account != null && has(record.crm_contract.crm_account) && record.crm_contract.crm_account != record.crm_account`,
       },
     },
