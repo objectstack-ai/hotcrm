@@ -46,8 +46,9 @@ its **⋯** menu) and the approval move it:
   submit it again.
 - **Approved**, it moves to **Pending Signature**, and its terms are locked:
   the value, the dates and term, the payment terms, the billing frequency, the
-  special terms, the contract type, the account and the contact. To change
-  them, use **Back to Draft** and submit it for approval again.
+  special terms, the contract type, the account, the contact and, in a group of
+  companies, the seller company. To change them, use **Back to Draft** and
+  submit it for approval again.
 - **Uploading the signed copy** on a **Pending Signature** contract and saving
   activates it. Nothing else activates a contract, through the form or the API.
 - **Terminate** ends a Draft, Pending Signature or Activated contract.
@@ -135,8 +136,13 @@ from **Setup → Users & Organization → Business Units**, or the unit's name w
 it has no legal name. In a group of companies the contract also shows **Seller
 Company**: the company the contract belongs to, which you can change in Edit
 while the contract is a **Draft**. It does not change who can see the contract.
+A contract of somebody at the head office belongs to no company: it shows no
+Seller Company and prints the organization's name, without a tax number.
+**Move to Another Company** on the contract gives it one; save it once more and
+the seller is filled.
 When the contract becomes **Activated**, the seller's legal name and tax number
-are copied onto it, so a company renamed later still prints its old name there.
+are copied onto it (the organization's name, for a contract of no company), so
+a company renamed later still prints its old name there.
 
 The document carries only what the customer signs. What was planned, invoiced
 and received under the contract, its **Status**, its **Description**, and
