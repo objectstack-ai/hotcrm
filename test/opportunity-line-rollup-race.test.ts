@@ -25,8 +25,10 @@ import { hotcrmStack, signUpPerson, systemUpdate, type Person } from './helpers/
  * The in-process app `@objectstack/verify` boots answers one request at a time
  * and settles an `async` hook before the next, so back-to-back requests do not
  * open the window here (the first case passes on main too, as the scenario's
- * record). The second case opens it on purpose: the freeze reads the deal's
- * `approval_status`, the engine's lock is the pending approval request, and a
+ * record). The second case opens it on purpose, on the status-change approval
+ * (the Large Deal Approval stopped locking with hotcrm#3206): the freeze reads
+ * the deal's `status_change_approval_status`, the engine's lock is the pending
+ * approval request, and a
  * system write that sets the flag back while the request stays pending is
  * exactly the instant the third line met — a lock the freeze did not see. That
  * case fails on main (201, the deal at 114,000 beside lines of 162,000).
@@ -81,29 +83,33 @@ describe('the rollup rides the line write (#2493)', () => {
 });
 
 describe('three lines added back to back across the large-deal line (#2493)', () => {
-  it('the second opens the approval on the lines it sums, the third is refused, and the amount equals the lines', async () => {
+  it('since hotcrm#3206 crossing the line opens nothing: every line lands and the amount equals the lines', async () => {
     const { deal, product } = await repDeal();
     const statuses: number[] = [];
     for (const price of [70_000, 44_000, 48_000]) statuses.push((await addLine(deal, product, price)).status);
     await settle();
     const after = (await stored('crm_opportunity', deal.id))!;
-    expect(statuses).toEqual([201, 201, 409]);
-    expect(after.approval_status).toBe('pending');
-    expect(after.amount).toBe(114_000);
+    expect(statuses).toEqual([201, 201, 201]);
+    expect(after.approval_status, 'a line never sends the deal for approval').toBe('not_required');
+    expect(after.amount).toBe(162_000);
     expect(await lineSum(deal.id), 'the deal amount no longer equals its lines').toBe(after.amount);
   });
 
-  it('a lock the freeze did not see refuses the third line, which is not stored, and the amount still equals the lines', async () => {
+  it('a lock the freeze did not see refuses the next line, which is not stored, and the amount still equals the lines', async () => {
+    // The one approval on a deal that still locks it is the status change
+    // (REQ-0006), armed here by a system write; the rep's request opens it.
     const { deal, product } = await repDeal();
+    await systemUpdate(verify, 'crm_opportunity', { id: deal.id, status_change_approval_status: 'pending' });
     for (const price of [70_000, 44_000]) {
       const res = await addLine(deal, product, price);
       expect(res.status, await res.clone().text()).toBe(201);
     }
+    await verify.hooks.run('crm_opportunity', 'update', { id: deal.id, requested_status: 'closed_lost', loss_reason: 'price' }, { as: rep.token });
     await vi.waitFor(async () => expect(await verify.rows('sys_approval_request', {
       object_name: 'crm_opportunity', record_id: deal.id, status: 'pending',
     })).toHaveLength(1), { timeout: 15_000, interval: 100 });
     // The flag the freeze reads, set back; the engine's lock (the pending request) stays.
-    await systemUpdate(verify, 'crm_opportunity', { id: deal.id, approval_status: 'not_required' });
+    await systemUpdate(verify, 'crm_opportunity', { id: deal.id, status_change_approval_status: 'not_required' });
     const res = await addLine(deal, product, 48_000);
     const body = (await res.clone().json()) as Rec;
     expect(res.status, JSON.stringify(body)).toBe(409);
