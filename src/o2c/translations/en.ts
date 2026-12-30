@@ -265,7 +265,7 @@ export const en: TranslationData = {
         },
         erp_ref: {
           label: 'ERP Reference',
-          help: 'The invoice\'s key in finance\'s own system. Importing a row with the same reference updates this invoice.',
+          help: 'The invoice\'s key in finance\'s own system. Importing a row with the same reference updates this invoice of the same company.',
         },
         synced_at: {
           label: 'Synced At',
@@ -475,7 +475,7 @@ export const en: TranslationData = {
         },
         erp_ref: {
           label: 'ERP Reference',
-          help: 'The receipt\'s key in finance\'s own system. Importing a row with the same reference updates this payment.',
+          help: 'The receipt\'s key in finance\'s own system. Importing a row with the same reference updates this payment of the same company.',
         },
         synced_at: {
           label: 'Synced At',

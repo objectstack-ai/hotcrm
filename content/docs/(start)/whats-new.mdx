@@ -5,15 +5,18 @@ description: Recent releases, new capabilities, and what's coming next.
 
 # What's New
 
-## v7.1.0 — Latest release
+## v7.2.0 — Latest release
 
-**HotCRM 7.1.0** runs on **ObjectStack 19.0.0-next.3**, as 7.0.1 did, and also loads on hosts at a
-later ObjectStack, which refused 7.0.1 and left HotCRM out of the menu. **HotCRM 7.0.1** ran on
+**HotCRM 7.2.0** runs on **ObjectStack 19.0.0**, the GA release of the 19 line, and declares the
+`^19.0.0` protocol range, which no 19.0.0-next prerelease satisfies: **move the host to ObjectStack
+19.0.0 or later before installing it**, or the host refuses the release and HotCRM is missing from the
+menu (#2943, #2970, #2986). **HotCRM 7.1.0** ran on **ObjectStack 19.0.0-next.3**, as 7.0.1 did, and
+also loaded on hosts at a later ObjectStack, which refused 7.0.1 and left HotCRM out of the menu. **HotCRM 7.0.1** ran on
 ObjectStack 19.0.0-next.3 across every `@objectstack/*` package, and
-its manifest still declares the `^19.0.0-next.2` protocol range, as 7.0.0's did; 7.0.0 ran on
+its manifest still declared the `^19.0.0-next.2` protocol range, as 7.0.0's did; 7.0.0 ran on
 ObjectStack 19.0.0-next.2. **Upgrade the host and HotCRM together:** an
 ObjectStack 19 host refuses HotCRM 6.7.0 and earlier, which declare `^18.6.0`, and loads none of their
-objects or apps, so on such a host HotCRM is missing from the menu until 7.0.0 is installed; an
+objects or apps, so on such a host HotCRM is missing from the menu until 7.0.0 or later is installed; an
 ObjectStack 18.x host refuses 7.0.0 the same way. 6.7.0 and 6.6.0 ran on ObjectStack 18.6.0; 6.5.0, as it was published on
 2026-11-18, already required ObjectStack 18.6.0, though its notes said 18.5.0; 6.4.0 shipped on
 ObjectStack 18.5.0; 6.3.0, 6.2.1 and 6.2.0 on
@@ -21,18 +24,12 @@ ObjectStack 18.4.0; 6.1.2, 6.1.1 and 6.1.0 on
 ObjectStack 18.3.0 and 6.0.0 on ObjectStack
 18.0.0.
 
-**Coming in the next release:** HotCRM moves to ObjectStack 19.0.0 and declares the
-`^19.0.0` protocol range, so the host must run ObjectStack 19.0.0 or later before it is
-installed (#2943, #2970, #2986). **Print Quote** and **Print Contract** download the PDF instead of filing it, anyone who can
-open the record may print it, and printing no longer marks a quote *Presented*: **Mark Presented** does (#2943).
-Nobody approves their own request in any approval, so a deal, account, lead conversion, project or budget sent by
-its only possible approver goes to an administrator; in a one-person organization it waits until a colleague is added
-(see [Approvals](/docs/sales/approvals#nobody-approves-their-own-request), #2944).
-An approved large deal records its **Approved Amount**, and a rise above it sends the deal for approval again on the new
-amount, director tier included; until then it cannot be won or have a quote accepted (see
-[Approvals](/docs/sales/approvals#when-the-amount-changes-after-approval), #2944).
+**Coming in the next release:** HotCRM moves to ObjectStack 19.1, on the prerelease
+`19.1.0-next.20261229.1`, ahead of the 19.1.0 release. The protocol range stays `^19.0.0`, but an
+ObjectStack 19.0.0 host refuses the release, because its metadata is written in forms only 19.1
+reads: **move the host to the same ObjectStack 19.1 build or later before installing it** (#3035).
 
-**An environment on 7.0.1 reads "What 7.1.0 changes" alone.** An environment on 7.0.0 also reads "What 7.0.1 changes". An environment on 6.7.0 also reads "What 7.0.0 changes". An environment on 6.6.0 also reads "What 6.7.0 changes". An environment on 6.5.0 also reads
+**An environment on 7.1.0 reads "What 7.2.0 changes" alone.** An environment on 7.0.1 also reads "What 7.1.0 changes". An environment on 7.0.0 also reads "What 7.0.1 changes". An environment on 6.7.0 also reads "What 7.0.0 changes". An environment on 6.6.0 also reads "What 6.7.0 changes". An environment on 6.5.0 also reads
 "What 6.6.0 changes", and one on 6.4.0 reads "What 6.5.0 changes" as well. 6.4.0 was the first
 version published since 6.2.0; 6.2.1 and 6.3.0 were cut
 in the repository but never published, so an environment still on 6.2.0 also reads "What 6.4.0
@@ -42,6 +39,30 @@ changes", "What 6.3.0 changes" and "What 6.2.1 changes" below, and their checks.
 > release and the v1.0 launch included, is [`CHANGELOG.md`](https://github.com/objectstack-ai/hotcrm/blob/main/CHANGELOG.md) in the
 > repository, compiled from the `.changeset/` entry every pull request adds. That file is the
 > record; this page summarises the recent releases for a reader deciding whether to upgrade.
+
+### What 7.2.0 changes
+
+- **Contracts are approved before they are signed.** A contract goes Draft → In Approval → Pending
+  Signature, and uploading the signed copy activates it; nobody sets the status by hand. A change to an
+  activated contract is a change order, approved before it takes effect. "Multi-Order Contract" is now
+  "Framework Agreement".
+- **Orders are confirmed through approval.** An order with no contract is approved by a sales manager; an
+  order under a contract follows its contract's rules. An order's status moves only through its buttons.
+- **Invoicing.** Sales asks finance for an invoice with an Invoice Request, approved by the requester's
+  manager and then Accounts Receivable; accounts keep their billing info, requests draw on an invoice quota,
+  issued invoices are registered and red-reversed, and paper invoices can be voided.
+- **Nobody approves their own request**, in any approval, and an approved large deal raised above its
+  Approved Amount goes back for approval (see [Approvals](/docs/sales/approvals#nobody-approves-their-own-request)).
+- **Sales.** Line totals are stored, a deal won by accepting a quote is won at the quote's net amount, a
+  contact needs no email and one name part is enough, Enroll Members asks first, and search finds people by
+  phone. **Print Quote** and **Print Contract** download the PDF, and **Mark Presented** presents a quote.
+
+**Upgrading:** every row is kept, but this release has ten upgrade steps, among them platform commands
+that fill line totals and account figures, a script that returns contracts left in Internal Review to
+Draft, and a check of invoice requests' tax rates. They are numbered, in the order they are run, at the
+top of the 7.2.0 section of the changelog.
+
+The full list is the 7.2.0 section of [`CHANGELOG.md`](https://github.com/objectstack-ai/hotcrm/blob/main/CHANGELOG.md).
 
 ### What 7.1.0 changes
 

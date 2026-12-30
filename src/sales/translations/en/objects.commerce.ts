@@ -108,6 +108,8 @@ export const commerce: Record<string, ObjectTranslationData> = {
     // Print Contract (#2317).
     _actions: {
       print_contract: { label: 'Print Contract', successMessage: 'Contract PDF downloaded.' },
+      // The same print, in ⋯ on Draft and In Approval (hotcrm#3198).
+      print_contract_in_menu: { label: 'Print Contract', successMessage: 'Contract PDF downloaded.' },
       // Change (#2804): one action per kind of contract.
       change_contract: { label: 'Change', description: 'Makes a change order for the contract value, the end date or the payment terms, and submits it for approval. The contract keeps its values until the change order is approved and the supplementary agreement is uploaded on it. Leave a field empty to keep it.', submitText: 'Submit for Approval', successMessage: 'Change order submitted for approval. Contract {{ record.name }} keeps its values until it is approved and the supplementary agreement is uploaded.' },
       change_order_contract: { label: 'Change', description: 'Makes a change order for the end date or the payment terms of this order contract, or to take the order\'s current amount, and submits it for approval. The contract keeps its values until the change order is approved and the supplementary agreement is uploaded on it. Leave a field empty to keep it.', submitText: 'Submit for Approval', successMessage: 'Change order submitted for approval. Contract {{ record.name }} keeps its values until it is approved and the supplementary agreement is uploaded.' },
@@ -241,7 +243,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       shipped_date: { label: 'Shipped Date' },
       billing_address: { label: 'Billing Address' },
       shipping_address: { label: 'Shipping Address' },
-      external_ref: { label: 'External Reference', help: "The order's number in another system. An import naming the same reference updates this order." },
+      external_ref: { label: 'External Reference', help: "The order's number in another system. An import naming the same reference updates this order of the same company." },
       status: { label: 'Status', options: { draft: 'Draft', in_approval: 'In Approval', confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled' } },
       submitted_by: { label: 'Submitted By' },
       approved_amount: { label: 'Approved Amount', help: "The Total Price the order's last approval approved. Back in Draft, the order is confirmed again without approval while its Total Price is not higher." },

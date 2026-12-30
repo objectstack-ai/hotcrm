@@ -42,6 +42,9 @@ export const BillingMilestone = ObjectSchema.create({
   // #2462): a rep who reads the account keeps its plan, as far as the rep's
   // own grants here allow.
   sharingModel: 'controlled_by_parent',
+  // The company of the order or contract the step bills (hotcrm#3067), not of
+  // the customer.
+  owningCompany: { inheritFrom: ['crm_sales_order', 'crm_contract'] },
   sharing: { controlledByParent: { writeRequiresMasterRead: true } },
   nameField: 'name',
   highlightFields: ['planned_amount', 'planned_date', 'open_amount'],
@@ -119,6 +122,13 @@ export const BillingMilestone = ObjectSchema.create({
       // package says it is nullable (a managed upgrade's
       // `relaxInstallDeclaredNotNull`; hotcrm#2557, ruling A on #2583).
       storage: { notNull: false },
+      // Scoped to the account (hotcrm#3200), as the order lookup is: the
+      // contract page's Add lists only that account's rows with no contract,
+      // where it listed every account's. The contract page's New seeds the
+      // account with the contract (objectstack#37283), so the prefilled
+      // contract is kept. A row whose order is under no contract is still
+      // refused this contract on save (`_row-stamp.ts`, `order_outside`).
+      dependsOn: ['crm_account'],
       deleteBehavior: 'cascade',
       lookupAutofill: [{ target: 'crm_account', source: 'crm_account', overwrite: true }],
     }),

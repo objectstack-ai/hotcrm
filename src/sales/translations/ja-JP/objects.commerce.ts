@@ -121,6 +121,8 @@ export const commerce: Record<string, ObjectTranslationData> = {
     // Print Contract (#2317).
     _actions: {
       print_contract: { label: '契約書を印刷', successMessage: '契約書の PDF をダウンロードしました。' },
+      // The same print, in ⋯ on Draft and In Approval (hotcrm#3198).
+      print_contract_in_menu: { label: '契約書を印刷', successMessage: '契約書の PDF をダウンロードしました。' },
       // Change (#2804): one action per kind of contract.
       change_contract: { label: '変更', description: '契約金額、終了日、支払条件の契約変更書を作成し、承認に送ります。契約変更書が承認され、補足合意書がアップロードされるまで、契約は元の値のままです。空欄の項目は変わりません。', submitText: '承認申請', successMessage: '契約変更書を承認に送りました。承認され補足合意書がアップロードされるまで、契約 {{ record.name }} は元の値のままです。' },
       change_order_contract: { label: '変更', description: 'この受注契約の終了日、支払条件、または受注の現在の金額の取り込みについて契約変更書を作成し、承認に送ります。契約変更書が承認され、補足合意書がアップロードされるまで、契約は元の値のままです。空欄の項目は変わりません。', submitText: '承認申請', successMessage: '契約変更書を承認に送りました。承認され補足合意書がアップロードされるまで、契約 {{ record.name }} は元の値のままです。' },
@@ -262,7 +264,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       shipped_date: { label: '出荷日' },
       billing_address: { label: '請求先住所' },
       shipping_address: { label: '配送先住所' },
-      external_ref: { label: '外部参照番号', help: '他のシステムでのこの注文の番号。同じ番号の行をインポートすると、この注文が更新されます。' },
+      external_ref: { label: '外部参照番号', help: '他のシステムでのこの注文の番号。同じ会社の同じ番号の行をインポートすると、この注文が更新されます。' },
       status: { label: 'ステータス', options: { draft: '下書き', in_approval: '承認中', confirmed: '確定', completed: '完了', cancelled: 'キャンセル' } },
       submitted_by: { label: '申請者' },
       approved_amount: { label: '承認済み金額', help: 'この注文の直近の承認で承認された合計金額です。下書きに戻した後、合計金額がこれを超えなければ承認なしで再び確定できます。' },

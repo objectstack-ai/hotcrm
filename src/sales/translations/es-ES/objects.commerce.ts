@@ -122,6 +122,8 @@ export const commerce: Record<string, ObjectTranslationData> = {
     // Print Contract (#2317).
     _actions: {
       print_contract: { label: 'Imprimir Contrato', successMessage: 'PDF del contrato descargado.' },
+      // The same print, in ⋯ on Draft and In Approval (hotcrm#3198).
+      print_contract_in_menu: { label: 'Imprimir Contrato', successMessage: 'PDF del contrato descargado.' },
       // Change (#2804): one action per kind of contract.
       change_contract: { label: 'Cambiar', description: 'Crea una orden de cambio del valor, la fecha de fin o las condiciones de pago y la envía a aprobación. El contrato conserva sus valores hasta que la orden de cambio se aprueba y se sube en ella el acuerdo complementario. Deje un campo vacío para conservarlo.', submitText: 'Enviar a aprobación', successMessage: 'Orden de cambio enviada a aprobación. El contrato {{ record.name }} conserva sus valores hasta que se aprueba y se sube el acuerdo complementario.' },
       change_order_contract: { label: 'Cambiar', description: 'Crea una orden de cambio de la fecha de fin o las condiciones de pago de este contrato de pedido, o para tomar el importe actual del pedido, y la envía a aprobación. El contrato conserva sus valores hasta que la orden de cambio se aprueba y se sube en ella el acuerdo complementario. Deje un campo vacío para conservarlo.', submitText: 'Enviar a aprobación', successMessage: 'Orden de cambio enviada a aprobación. El contrato {{ record.name }} conserva sus valores hasta que se aprueba y se sube el acuerdo complementario.' },
@@ -263,7 +265,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       shipped_date: { label: 'Fecha de Envío' },
       billing_address: { label: 'Dirección de Facturación' },
       shipping_address: { label: 'Dirección de Envío' },
-      external_ref: { label: 'Referencia Externa', help: 'El número del pedido en otro sistema. Una importación con la misma referencia actualiza este pedido.' },
+      external_ref: { label: 'Referencia Externa', help: 'El número del pedido en otro sistema. Una importación de la misma empresa con la misma referencia actualiza este pedido.' },
       status: { label: 'Estado', options: { draft: 'Borrador', in_approval: 'En aprobación', confirmed: 'Confirmado', completed: 'Completado', cancelled: 'Cancelado' } },
       submitted_by: { label: 'Enviado por' },
       approved_amount: { label: 'Importe Aprobado', help: 'El precio total que aprobó la última aprobación del pedido. De vuelta en Borrador, el pedido se confirma de nuevo sin aprobación mientras su precio total no sea mayor.' },

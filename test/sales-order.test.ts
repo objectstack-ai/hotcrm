@@ -52,7 +52,7 @@ describe('the order model', () => {
       'fulfillment_status', 'shipped_date', 'description',
     ]) expect(names, f).toContain(f);
     expect(names.filter((n) => /currency/.test(n))).toEqual([]);
-    expect(fields(SalesOrder).external_ref!.unique).toBe(true);
+    expect(fields(SalesOrder).external_ref!.unique, 'one per company (hotcrm#3067)').toBe('company');
     expect(fields(SalesOrder).external_ref!.required ?? false).toBe(false);
     expect(fields(SalesOrder).payment_terms!.picklist).toBe('payment_terms');
     expect((fields(SalesOrder).status!.options as Rec[]).map((o) => o.value)).toEqual(['draft', 'in_approval', 'confirmed', 'completed', 'cancelled']);

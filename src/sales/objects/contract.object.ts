@@ -33,19 +33,25 @@ export const Contract = ObjectSchema.create({
   pluralLabel: 'Contracts',
   icon: 'file-pen-line',
   color: 'purple',
-  // The record header draws one button (#2720 item 3): Print Contract, the copy
-  // that goes out for signature. Every other action of the contract is in the
-  // header's ⋯ menu.
-  // The status buttons of hotcrm#3086 (Submit for Approval, Back to Draft,
-  // Terminate) are in ⋯ too: Print Contract is pinned on every status, and the
-  // header draws one button.
-  actionLayout: { record: { pinned: ['print_contract'] } },
+  // The record header draws one button (#2720 item 3), the contract's next
+  // step by status (hotcrm#3198): Submit for Approval on a Draft, and Print
+  // Contract, the copy that goes out for signature, from Pending Signature on.
+  // In Approval pins neither: the approval draws Recall. Each is offered on its
+  // own statuses only, so the header shows one at a time; on Draft and In
+  // Approval the same print is `print_contract_in_menu`, in ⋯ with every
+  // other action (Back to Draft, Change, Terminate).
+  actionLayout: { record: { pinned: ['submit_contract_approval', 'print_contract'] } },
   description: 'Legal contracts and agreements',
 
   // ADR-0090 D1/D7: OWD is an authored decision. Master-detail child of
   // crm_account — a contract IS account data: reachable by whoever can reach
   // the account, editable by whoever can edit it (#549, ruling 2026-08-31).
   sharingModel: 'controlled_by_parent',
+  // The company of the order the contract was drafted from, else of the deal
+  // (hotcrm#3067), never of the customer the group shares. An order names a
+  // contract too; the company is read once, at create, so the two never wait
+  // for each other.
+  owningCompany: { inheritFrom: ['crm_sales_order', 'crm_opportunity'] },
   // Change Owner is offered (#2697), against the `controlled_by_parent` default
   // of off: a contract has a real owner, the rep who manages it.
   userActions: { transfer: true },

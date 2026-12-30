@@ -5,7 +5,7 @@
 Clause-②: no
 Metadata-protocol: none
 
-Platform: HotCRM moves to ObjectStack 19.1 (#3035). Prepared on the daily `next` snapshot `19.1.0-next.20261229.1`; the pin moves to the published 19.1.0 before release.
+Platform: HotCRM moves to ObjectStack 19.1 (#3035). Every `@objectstack/*` package moves from 19.0.0 to the 19.1 prerelease `19.1.0-next.20261229.1` (the `next` dist-tag), ahead of the 19.1.0 release, by the maintainer's order. The manifests keep `engines.protocol: '^19.0.0'`: 19.1 is still protocol 19.
 
 - **Related lists keep their columns.** FROM: each list's columns sat on the child's link (`relatedListColumns`), which spec 19.1 removed. TO: they sit on the parent's `relatedLists` entry, on the placing field group (`tableColumns`) or on the module's list placement of the parent. Every tab and body table shows the columns it showed before, in the same order.
 - **Budget lines are still edited in a grid.** The New / Edit Budget form's line grid is now declared on the budget's Budget Lines group (`inlineEdit: 'grid'`), not on the line's link. The total under each line grid now adds up the lines' total: Total Price on quote and deal lines, Total (Tax Incl.) on invoice and invoice request lines, Amount on budget lines (`amountField`). FROM: 19.0 guessed the column, and on quote, deal, invoice request and budget lines it summed the unit price or unit cost. TO: 19.1 needs it named, and it names the line total.

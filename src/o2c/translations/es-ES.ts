@@ -96,6 +96,7 @@ export const esES: TranslationData = {
           order_named: { message: '{{order}} pertenece a otra cuenta. Elija un pedido de esta cuenta, o deje la cuenta vacía para que la rellene el pedido.' },
           order_contract: { message: '{{order}} está bajo otro contrato. Deje el contrato vacío para que lo rellene el pedido, o elija el contrato del propio pedido.' },
           apart: { message: '{{order}} y {{contract}} pertenecen a cuentas distintas. Elija un pedido y un contrato de la misma cuenta.' },
+          order_outside: { message: '{{order}} no está bajo {{contract}}. Ponga primero el pedido bajo este contrato y su plan de pagos y sus pagos lo seguirán; o deje el contrato vacío.' },
           },
         },
       },
@@ -205,6 +206,7 @@ export const esES: TranslationData = {
           order_named: { message: '{{order}} pertenece a otra cuenta. Elija un pedido de esta cuenta, o deje la cuenta vacía para que la rellene el pedido.' },
           order_contract: { message: '{{order}} está bajo otro contrato. Deje el contrato vacío para que lo rellene el pedido, o elija el contrato del propio pedido.' },
           apart: { message: '{{order}} y {{contract}} pertenecen a cuentas distintas. Elija un pedido y un contrato de la misma cuenta.' },
+          order_outside: { message: '{{order}} no está bajo {{contract}}. Ponga primero el pedido bajo este contrato y su plan de pagos y sus pagos lo seguirán; o deje el contrato vacío.' },
           },
         },
       },
@@ -218,6 +220,7 @@ export const esES: TranslationData = {
           order_named: { message: '{{order}} pertenece a otra cuenta. Elija un pedido de esta cuenta, o deje la cuenta vacía para que la rellene el pedido.' },
           order_contract: { message: '{{order}} está bajo otro contrato. Deje el contrato vacío para que lo rellene el pedido, o elija el contrato del propio pedido.' },
           apart: { message: '{{order}} y {{contract}} pertenecen a cuentas distintas. Elija un pedido y un contrato de la misma cuenta.' },
+          order_outside: { message: '{{order}} no está bajo {{contract}}. Ponga primero el pedido bajo este contrato y su plan de pagos y sus pagos lo seguirán; o deje el contrato vacío.' },
           },
         },
       },
@@ -246,6 +249,7 @@ export const esES: TranslationData = {
           order_named: { message: '{{order}} pertenece a otra cuenta. Elija un pedido de esta cuenta, o deje la cuenta vacía para que la rellene el pedido.' },
           order_contract: { message: '{{order}} está bajo otro contrato. Deje el contrato vacío para que lo rellene el pedido, o elija el contrato del propio pedido.' },
           apart: { message: '{{order}} y {{contract}} pertenecen a cuentas distintas. Elija un pedido y un contrato de la misma cuenta.' },
+          order_outside: { message: '{{order}} no está bajo {{contract}}. Ponga primero el pedido bajo este contrato y su plan de pagos y sus pagos lo seguirán; o deje el contrato vacío.' },
           },
         },
       },
@@ -508,7 +512,7 @@ export const esES: TranslationData = {
         },
         erp_ref: {
           label: 'Referencia ERP',
-          help: 'La clave de la factura en el sistema de finanzas. Importar una fila con la misma referencia actualiza esta factura.',
+          help: 'La clave de la factura en el sistema de finanzas. Importar una fila de la misma empresa con la misma referencia actualiza esta factura.',
         },
         synced_at: {
           label: 'Sincronizado el',
@@ -718,7 +722,7 @@ export const esES: TranslationData = {
         },
         erp_ref: {
           label: 'Referencia ERP',
-          help: 'La clave del cobro en el sistema de finanzas. Importar una fila con la misma referencia actualiza este cobro.',
+          help: 'La clave del cobro en el sistema de finanzas. Importar una fila de la misma empresa con la misma referencia actualiza este cobro.',
         },
         synced_at: {
           label: 'Sincronizado el',

@@ -47,7 +47,7 @@ Each saved mapping matches a row to an existing record by a business key:
 | **Account** | **Account Name** | A row naming an account that already exists updates it. Account names are unique within your organization. |
 | **Contact** | **Email** | A row whose email already belongs to a contact updates that contact, including the account it sits under. One email address belongs to one contact in your organization. Email is optional: a row without one is matched to nothing and always creates a contact. |
 | **Lead** | **Email** | A row whose email already belongs to a lead updates that lead. |
-| **Invoice** | **ERP Reference** | A row carrying an invoice's ERP reference updates that invoice, so a nightly file from the ERP never doubles an invoice. Imported from **Invoices** (Order to Cash). |
+| **Invoice** | **ERP Reference** | A row carrying an invoice's ERP reference updates that invoice, so a nightly file from the ERP never doubles an invoice. With several companies, the reference is one per company: see below. Imported from **Invoices** (Order to Cash). |
 | **Payment** | **ERP Reference** | The same, for a payment. Imported from **Payments** (Order to Cash). |
 
 So re-running a corrected file updates rather than duplicates. A row updates
@@ -63,6 +63,44 @@ account when you can see it, and is refused with "A record with this Account
 Name already exists" when you cannot. Have the platform administrator clear the
 demo records first; see the
 [Go-Live Checklist](./crm_admin_setup.md).
+
+## In a group with several companies
+
+This section is for an organization with several business units of the kind
+**Company**. With one company, or none, nothing here applies.
+
+**A document belongs to the company of the document it is made from**, not to
+the company of its customer, because a customer may be shared by the whole
+group. The first of these that is filled and has a company decides, once, when
+the record is created:
+
+| Record | Takes the company of its |
+|---|---|
+| **Quote** | opportunity |
+| **Order** | quote, contract, opportunity |
+| **Contract** | order, opportunity |
+| **Payment Plan** and **Invoice Request** | order, contract |
+| **Invoice** | invoice request, order, contract |
+| **Payment** | invoice, payment plan, order, contract |
+| **Project** | order, contract, opportunity |
+
+With none of them it belongs to the company of its owner. Accounts, leads and
+opportunities always do. A contact, billing info and the lines of a document
+belong to the company of the record they stand under. The company is recorded
+on the document; it does not by itself change who can see it, which permission
+sets and sharing decide as before.
+
+**Numbers from an ERP are one per company:** the **ERP Reference** of an
+invoice and of a payment, and the **External Reference** of an order. An import
+matches inside the company of the row. Account names and contact emails stay
+unique in the whole organization, so two companies do not enter the same
+customer twice.
+
+**Records entered before the organization had a company, or before HotCRM
+recorded one, name no company**, and an import of a company does not find them.
+Before the next import, whoever runs the server first marks them with
+`os migrate owning-companies --apply`, then lets a second company use the same
+numbers with `os migrate apply`.
 
 ## Leads that repeat someone you know
 

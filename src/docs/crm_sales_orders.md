@@ -279,7 +279,8 @@ an import fill them; nothing else in HotCRM changes them. The **To Ship** list
 shows the confirmed orders that have not fully shipped, oldest first.
 
 **External Reference**, under **System**, is the order's number in another
-system, such as the order system it came from. No two orders share one.
+system, such as the order system it came from. No two orders of one company
+share one.
 
 ---
 

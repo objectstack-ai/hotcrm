@@ -96,6 +96,7 @@ export const zhCN: TranslationData = {
           order_named: { message: '{{order}}属于另一个客户。请选择这个客户的订单，或不填客户、由订单带出。' },
           order_contract: { message: '{{order}}归在另一份合同下。请不填合同、由订单带出，或选择订单自己的合同。' },
           apart: { message: '{{order}}和{{contract}}属于不同的客户。请选择同一客户的订单和合同。' },
+          order_outside: { message: '{{order}}没有归在{{contract}}下。请先把订单归到这份合同下，它的回款计划和回款会随之带入；或不填合同。' },
           },
         },
       },
@@ -205,6 +206,7 @@ export const zhCN: TranslationData = {
           order_named: { message: '{{order}}属于另一个客户。请选择这个客户的订单，或不填客户、由订单带出。' },
           order_contract: { message: '{{order}}归在另一份合同下。请不填合同、由订单带出，或选择订单自己的合同。' },
           apart: { message: '{{order}}和{{contract}}属于不同的客户。请选择同一客户的订单和合同。' },
+          order_outside: { message: '{{order}}没有归在{{contract}}下。请先把订单归到这份合同下，它的回款计划和回款会随之带入；或不填合同。' },
           },
         },
       },
@@ -218,6 +220,7 @@ export const zhCN: TranslationData = {
           order_named: { message: '{{order}}属于另一个客户。请选择这个客户的订单，或不填客户、由订单带出。' },
           order_contract: { message: '{{order}}归在另一份合同下。请不填合同、由订单带出，或选择订单自己的合同。' },
           apart: { message: '{{order}}和{{contract}}属于不同的客户。请选择同一客户的订单和合同。' },
+          order_outside: { message: '{{order}}没有归在{{contract}}下。请先把订单归到这份合同下，它的回款计划和回款会随之带入；或不填合同。' },
           },
         },
       },
@@ -246,6 +249,7 @@ export const zhCN: TranslationData = {
           order_named: { message: '{{order}}属于另一个客户。请选择这个客户的订单，或不填客户、由订单带出。' },
           order_contract: { message: '{{order}}归在另一份合同下。请不填合同、由订单带出，或选择订单自己的合同。' },
           apart: { message: '{{order}}和{{contract}}属于不同的客户。请选择同一客户的订单和合同。' },
+          order_outside: { message: '{{order}}没有归在{{contract}}下。请先把订单归到这份合同下，它的回款计划和回款会随之带入；或不填合同。' },
           },
         },
       },
@@ -508,7 +512,7 @@ export const zhCN: TranslationData = {
         },
         erp_ref: {
           label: 'ERP 编号',
-          help: '这张发票在财务系统中的编号。导入同一编号的行会更新这张发票。',
+          help: '这张发票在财务系统中的编号。导入同一公司、同一编号的行会更新这张发票。',
         },
         synced_at: {
           label: '同步时间',
@@ -718,7 +722,7 @@ export const zhCN: TranslationData = {
         },
         erp_ref: {
           label: 'ERP 编号',
-          help: '这笔回款在财务系统中的编号。导入同一编号的行会更新这笔回款。',
+          help: '这笔回款在财务系统中的编号。导入同一公司、同一编号的行会更新这笔回款。',
         },
         synced_at: {
           label: '同步时间',

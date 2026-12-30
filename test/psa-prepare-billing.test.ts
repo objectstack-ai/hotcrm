@@ -1,7 +1,9 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
+import { ExpressionEngine } from '@objectstack/formula';
 import type { VerifyStack } from '@objectstack/verify';
+import { PrepareBillingAction } from '../src/psa/actions/billing.actions';
 import { flowRuns, hotcrmStack, signUpPerson, systemInsert, systemUpdate, type Person } from './helpers/verify-stack';
 
 /**
@@ -214,17 +216,44 @@ describe('a project manager runs Prepare Billing (hotcrm#2621)', () => {
   });
 });
 
+/**
+ * Whether the button is offered on `project` to `who`: the action's `visible`,
+ * through the platform's own evaluator, over the object permissions the server
+ * publishes to that person, as the console evaluates it.
+ */
+const offered = async (who: Person, positions: string[], project: Rec): Promise<boolean> => {
+  const res = await verify.apiAs(who.token, 'GET', '/auth/me/permissions');
+  expect(res.status, await res.clone().text()).toBe(200);
+  const body = (await res.json()) as Rec;
+  const permissions = (body.data ?? body).objects as Rec;
+  expect(permissions, 'the permissions answer carries no objects map').toBeTruthy();
+  const result = ExpressionEngine.evaluate<boolean>(PrepareBillingAction.visible as never, {
+    user: { id: who.id, positions }, record: project, permissions: permissions as never,
+  });
+  expect(result.ok, `prepare_billing.visible did not evaluate: ${JSON.stringify(result)}`).toBe(true);
+  return (result as Rec).value === true;
+};
+
 describe('who may bill, and who sees what was billed (hotcrm#2621)', () => {
-  it('a project member cannot run the action, and does not see the billed-on field', async () => {
-    const { project, approved } = await billableProject();
+  it('a project member is not offered the action and cannot run it: the body refuses them before anything is written, and they do not see the billed-on field', async () => {
+    const { project, approved, order } = await billableProject();
+    expect(await offered(pm, ['crm_project_manager'], project), 'control: offered to the manager').toBe(true);
+    expect(await offered(member, ['crm_project_member'], project)).toBe(false);
     const e = await entry(approved, '2026-03-02', 1);
-    // Through 19.0 the platform withheld the action from a member, because its
-    // handler names a field the member's set hides, and a run answered 404.
-    // Since 19.1 (objectstack#46075) a handler's code withholds nothing, so the
-    // refusal is the body's own, before anything is written; the button stays
-    // away from a member by the action's `visible`.
+    // Since 19.1 (objectstack 26b7542, ADR-0106 amendment "an action's
+    // handler") a field named only in a script action's handler no longer
+    // withholds the action, so the member's `/meta/action` serves it, where
+    // 19.0 withheld it and the run door answered 404. Whether `/meta` lists
+    // it is the platform's to decide and is not pinned here. What this app
+    // decides is pinned: the button's `visible` asks for read on plan steps,
+    // which the member's set does not grant, and the body judges the caller
+    // before it reads anything else, so a member's run is refused 403 with the
+    // app's own sentence, writes nothing, and carries no value of the
+    // project's order (a field the member's set hides).
     const refused = await prepare(project.id, '2026-03-08', member.token);
     expect([refused.status, refused.code], JSON.stringify(refused.body)).toEqual([403, 'FORBIDDEN']);
+    expect(refused.message).toBe('Only the project\'s manager, a project director, the PMO or an administrator prepares billing.');
+    expect(JSON.stringify(refused.body)).not.toContain(String(order!.id));
     expect(await stepsOf(project.id)).toEqual([]);
 
     expect((await prepare(project.id, '2026-03-08', pm.token)).status).toBe(200);

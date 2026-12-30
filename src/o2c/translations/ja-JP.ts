@@ -96,6 +96,7 @@ export const jaJP: TranslationData = {
           order_named: { message: '{{order}}は別の取引先のものです。この取引先の注文を選ぶか、取引先を空欄にして注文から設定してください。' },
           order_contract: { message: '{{order}}は別の契約に属しています。契約を空欄にして注文から設定するか、注文自身の契約を選んでください。' },
           apart: { message: '{{order}}と{{contract}}は別の取引先のものです。同じ取引先の注文と契約を選んでください。' },
+          order_outside: { message: '{{order}}は{{contract}}に属していません。先に注文をこの契約に紐付けてください。支払計画と入金も一緒に移ります。または契約を空欄にしてください。' },
           },
         },
       },
@@ -205,6 +206,7 @@ export const jaJP: TranslationData = {
           order_named: { message: '{{order}}は別の取引先のものです。この取引先の注文を選ぶか、取引先を空欄にして注文から設定してください。' },
           order_contract: { message: '{{order}}は別の契約に属しています。契約を空欄にして注文から設定するか、注文自身の契約を選んでください。' },
           apart: { message: '{{order}}と{{contract}}は別の取引先のものです。同じ取引先の注文と契約を選んでください。' },
+          order_outside: { message: '{{order}}は{{contract}}に属していません。先に注文をこの契約に紐付けてください。支払計画と入金も一緒に移ります。または契約を空欄にしてください。' },
           },
         },
       },
@@ -218,6 +220,7 @@ export const jaJP: TranslationData = {
           order_named: { message: '{{order}}は別の取引先のものです。この取引先の注文を選ぶか、取引先を空欄にして注文から設定してください。' },
           order_contract: { message: '{{order}}は別の契約に属しています。契約を空欄にして注文から設定するか、注文自身の契約を選んでください。' },
           apart: { message: '{{order}}と{{contract}}は別の取引先のものです。同じ取引先の注文と契約を選んでください。' },
+          order_outside: { message: '{{order}}は{{contract}}に属していません。先に注文をこの契約に紐付けてください。支払計画と入金も一緒に移ります。または契約を空欄にしてください。' },
           },
         },
       },
@@ -246,6 +249,7 @@ export const jaJP: TranslationData = {
           order_named: { message: '{{order}}は別の取引先のものです。この取引先の注文を選ぶか、取引先を空欄にして注文から設定してください。' },
           order_contract: { message: '{{order}}は別の契約に属しています。契約を空欄にして注文から設定するか、注文自身の契約を選んでください。' },
           apart: { message: '{{order}}と{{contract}}は別の取引先のものです。同じ取引先の注文と契約を選んでください。' },
+          order_outside: { message: '{{order}}は{{contract}}に属していません。先に注文をこの契約に紐付けてください。支払計画と入金も一緒に移ります。または契約を空欄にしてください。' },
           },
         },
       },
@@ -508,7 +512,7 @@ export const jaJP: TranslationData = {
         },
         erp_ref: {
           label: 'ERP 参照番号',
-          help: '経理システムでのこの請求書のキー。同じ参照番号の行をインポートすると、この請求書が更新されます。',
+          help: '経理システムでのこの請求書のキー。同じ会社の同じ参照番号の行をインポートすると、この請求書が更新されます。',
         },
         synced_at: {
           label: '同期日時',
@@ -718,7 +722,7 @@ export const jaJP: TranslationData = {
         },
         erp_ref: {
           label: 'ERP 参照番号',
-          help: '経理システムでのこの入金のキー。同じ参照番号の行をインポートすると、この入金が更新されます。',
+          help: '経理システムでのこの入金のキー。同じ会社の同じ参照番号の行をインポートすると、この入金が更新されます。',
         },
         synced_at: {
           label: '同期日時',

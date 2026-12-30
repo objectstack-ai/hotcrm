@@ -33,8 +33,9 @@ name: contract_status_progression
 
 ## Contract approval
 
-**Nobody sets a contract's status by hand.** The buttons on the contract (in
-its **⋯** menu) and the approval move it:
+**Nobody sets a contract's status by hand.** The buttons on the contract and
+the approval move it. **Submit for Approval** is the button at the top of a
+**Draft** contract; the others are in its **⋯** menu:
 
 - **Submit for Approval**, on a **Draft**, sends it to the **Contract
   Approval** flow and moves it to **In Approval**. Choose the **Billing
@@ -129,7 +130,9 @@ the contract as a document — the parties, the term, the value and billing,
 and a signature block for each side — and your browser downloads
 the PDF; nothing is filed on the contract. Anyone who can open the contract can
 print it. Printing changes nothing else on the contract,
-so print it as often as you need.
+so print it as often as you need. It is the button at the top of the contract
+once the contract is approved; on a **Draft** or **In Approval** contract it is
+in the **⋯** menu.
 
 The header names the company that sells: its **Legal Name** and **Tax Number**
 from **Setup → Users & Organization → Business Units**, or the unit's name when
