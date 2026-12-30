@@ -39,7 +39,7 @@ Writing an `emptyState` on every tile, or hand-tuning tile placement to dodge a 
 Project kind: product
 
 HotCRM is a **product** (maintainer, 2026-11-18: 「hotcrm 早期是样板，实际已经是产品。」): a card is judged by what it does for the
-people who use the six apps. [`docs/PRIORITIES.md`](docs/PRIORITIES.md) is the one home for the four `area:*` areas, their core
+people who use the five apps. [`docs/PRIORITIES.md`](docs/PRIORITIES.md) is the one home for the four `area:*` areas, their core
 features, the grades, the five-answer first touch and which document is written at which stage — ⛔ not restated here.
 
 - **Tests pin this repo's business facts** (a discount ceiling, an approval route, an invoice amount), through `@objectstack/verify`
@@ -69,8 +69,8 @@ exactly the packages, plus `docs/` (see the note below the tree).
 
 ```
 hotcrm/
-├── objectstack.config.ts      # composeStacks() over the seven package stacks — the artifact, nothing else
-├── objectstack.composition.ts # The seven package stacks built; the composition knob
+├── objectstack.config.ts      # composeStacks() over the six package stacks — the artifact, nothing else
+├── objectstack.composition.ts # The six package stacks built; the composition knob
 ├── src/
 │   ├── sales/              # The `type: app` package — account, contact, contract, lead, opportunity, forecast, task, event, event_attendee, sales_order, sales_order_line
 │   ├── service/            # The service module — case, knowledge_article, article_feedback

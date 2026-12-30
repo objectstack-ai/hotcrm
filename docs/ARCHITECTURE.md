@@ -37,7 +37,7 @@ flowchart TD
   Config --> Runtime["@objectstack/runtime"]
 ```
 
-The diagram sketches the assembly path — seven directories, seven package stacks, one
+The diagram sketches the assembly path — six directories, six package stacks, one
 artifact whose `packages[]` carries each package's metadata once, in that package's body.
 It is deliberately not a roster of metadata:
 [Metadata Areas](#metadata-areas) below is the complete directory-to-key map, and each
