@@ -156,8 +156,8 @@ quote's **Subtotal**, both before the quote's discount. When that reaches the
 large-deal line (the amount set on the **Large Deal Approval** flow) and the
 opportunity is not approved for it (not approved, or approved for an amount
 below the quote's Subtotal), **Accept** is refused: bring the opportunity's
-amount up to the quote's and save it, which sends it for approval, then accept
-the quote once it is approved.
+amount up to the quote's and submit it for approval, then accept the quote
+once it is approved.
 
 **No contract is drafted by itself any more.** Until this release, accepting a
 quote also drafted a contract. When the sale needs one, open the order and
