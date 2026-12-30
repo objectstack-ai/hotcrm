@@ -348,7 +348,7 @@ describe('on the booted stack', () => {
   describe('importing', () => {
     const csv = (lines: string[]): string => `${lines.join('\n')}\n`;
 
-    it('the Order column takes the order number, and an external reference fails its row', async () => {
+    it('the Order column takes the order number or the order\'s record id, and an external reference fails its row', async () => {
       await verify.hooks.run('crm_sales_order', 'update', { id: globex.id, external_ref: 'SHOP-GLX-9' }, { as: admin });
       const res = await verify.apiAs(finance.token, 'POST', '/data/crm_invoice/import', {
         mappingName: 'crm_invoice_import',
@@ -357,11 +357,13 @@ describe('on the booted stack', () => {
           `ERP Reference,Invoice Number,Account,Order,Contract,Billing Milestone,Issue Date,Due Date,Amount,Status,${KIND_HEADER}`,
           `ERP-SO-1,INV-IMP-SO-1,,${globex.order_number},,,2026-10-01,,100,Issued,${KIND_CELLS}`,
           `ERP-SO-2,INV-IMP-SO-2,,SHOP-GLX-9,,,2026-10-01,2026-10-31,200,Issued,${KIND_CELLS}`,
+          `ERP-SO-3,INV-IMP-SO-3,,${globex.id},,,2026-10-01,2026-10-31,300,Issued,${KIND_CELLS}`,
         ]),
       });
       expect(res.status, await res.clone().text()).toBeLessThan(300);
       const [first] = await verify.rows('crm_invoice', { erp_ref: 'ERP-SO-1' });
       expect([first?.crm_sales_order, first?.crm_account]).toEqual([globex.id, globex.crm_account]);
+      expect((await verify.rows('crm_invoice', { erp_ref: 'ERP-SO-3' }))[0]?.crm_sales_order, 'by record id').toBe(globex.id);
       // External Reference is one per company (hotcrm#3067): two companies may
       // hold one value, so the platform finds no order by it. The row fails
       // and says so; it is never written without its order.

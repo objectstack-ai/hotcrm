@@ -11,7 +11,9 @@ import { defineMapping } from '@objectstack/spec/data';
  * name), `source` written as the constant `import`. The account is
  * required and is filled from the order or the contract, else from the step,
  * when the row leaves it empty (hotcrm#2557); a deposit that matches no order
- * names the account alone.
+ * names the account alone. Its company is then its importer's, and the match
+ * looks in the company of the row: the same deposit with the order of another
+ * company is a second payment, unless `Owning Company` names the first's.
  *
  * No `Invoice` column (the 2026-11-26 ruling, hotcrm#2806): invoices and
  * payments run in parallel, and a payment names no invoice. One receipt
