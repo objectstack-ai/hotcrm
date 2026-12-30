@@ -147,8 +147,10 @@ const present = (root: string, field: string): string =>
 const fieldsOf = (source: ContractDraftSource, variant: (typeof CONTRACT_DRAFT_VARIANTS)[number]): Record<string, unknown> => {
   const r = source.root;
   const cel = (src: string) => expression(src, 'cel');
-  // The source has an owner — a CEL test, built outside the template below.
+  // The source has an owner, and a company: CEL tests, built outside the
+  // templates below.
   const ownerSet = present(r, 'owner_id');
+  const companySet = present(r, 'owning_company_id');
   return {
     name: cel(source.name),
     contract_term_months: DRAFT_CONTRACT_DEFAULTS.contract_term_months,
@@ -163,7 +165,7 @@ const fieldsOf = (source: ContractDraftSource, variant: (typeof CONTRACT_DRAFT_V
     crm_contact: cel(`has(${r}.crm_contact) ? ${r}.crm_contact : null`),
     ...(variant.opportunity ? { crm_opportunity: cel(`${r}.crm_opportunity`) } : {}),
     owner_id: cel(`${ownerSet} ? ${r}.owner_id : null`),
-    owning_company_id: cel(`${present(r, 'owning_company_id')} ? ${r}.owning_company_id : null`),
+    owning_company_id: cel(`${companySet} ? ${r}.owning_company_id : null`),
     ...(variant.terms ? { payment_terms: cel(`${r}.payment_terms`) } : {}),
   };
 };
