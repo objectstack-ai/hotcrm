@@ -15,6 +15,6 @@ Quotes, orders, contracts, invoice requests and invoices carry the company that 
 
 **Upgrade note.**
 
-1. If the organization has a business unit of kind Company, one or several, run `os migrate owning-companies --apply`. Records from before the upgrade name no company, and until it has run they print the organization's name, saved again or not.
+1. If the organization has a business unit of kind Company, one or several, run `os migrate owning-companies --apply`. Records from before the upgrade name no company, and until it has run they print the organization's name, saved again or not. Run it before the next quote is accepted or contract is activated: one that is signed while it names no company copies the organization's name and keeps it for good.
 2. Enter each company's Legal Name and Tax Number in Setup before printing: until then a document prints the unit's name.
 3. Existing records of a group are filled on a person's next save, and until then print the company they belong to. A quote accepted or a contract activated before this release is not filled and has no copy of its seller, so it prints the company's present name and tax number.

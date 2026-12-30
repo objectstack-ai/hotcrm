@@ -216,7 +216,7 @@ export const Quote = ObjectSchema.create({
     // is filled and what is kept at the signature, which is Accepted here. An
     // accepted quote is frozen for people (`quote_workflow`); the lock holds the
     // seller against every other writer too, beside the name that was signed.
-    seller_company: sellerCompanyField('basic', P`has(previous.status) && previous.status == "accepted"`),
+    seller_company: sellerCompanyField('basic', P`has(previous.status) && previous.status == "accepted"`, true),
     ...sellerPrintFields('basic'),
 
 

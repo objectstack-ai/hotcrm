@@ -11,7 +11,9 @@ import {
   EAST, SOUTH, accountOf, bootSellerSuite, create, customer, finance, group, newContract, newOrder, newQuote, newRequest, next, ok, printed, ref,
   renamed, rep, row, sellerOf, send, siblingOrder, signedCopy, southRep, storedAs, verify, type Rec,
 } from './helpers/seller-company';
-import { approveContract, committedFile, predicateUpdate, runShippedHook, signUpPerson, systemInsert, systemUpdate } from './helpers/verify-stack';
+import {
+  approveContract, committedFile, predicateUpdate, runShippedHook, signUpPerson, systemInsert, systemUpdate, type Person,
+} from './helpers/verify-stack';
 
 /**
  * The seller company in a group of two companies (hotcrm#3066): who sells is
@@ -111,6 +113,11 @@ describe('a document of the head office', () => {
     await ok(head, 'PATCH', `crm_quote/${id}`, { description: 'Saved again.' });
     expect(await sellerOf('crm_quote', id)).toBe(group.east.id);
     expect(await printed(head, 'crm_quote', id)).toEqual(EAST);
+
+    // One that has a seller keeps it when it is moved again, and after a save too.
+    expect((await verify.apiAs(await verify.signIn(), 'POST', '/data/crm_quote/move-company', { ids: [id], companyId: group.south.id })).status).toBe(200);
+    await ok({ token: await verify.signIn() } as Person, 'PATCH', `crm_quote/${id}`, { description: 'Saved in the south.' });
+    expect(await row('crm_quote', id)).toMatchObject({ owning_company_id: group.south.id, seller_company: group.east.id });
   });
 });
 

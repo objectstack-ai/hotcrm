@@ -23,6 +23,22 @@ beforeAll(async () => {
 
 const refusal = (body: Rec): unknown => body.error?.code ?? body.code;
 
+/** Save a flow that runs as the system and writes `fields` on the records `filter` finds, and run it. */
+const systemFlow = async (name: string, objectName: string, filter: Rec, fields: Rec): Promise<void> => {
+  const res = await saveProbeFlow(verify, admin.token, {
+    name, label: 'Probe', type: 'autolaunched', status: 'active', runAs: 'system',
+    nodes: [
+      { id: 'start', type: 'start', label: 'Start' },
+      { id: 'write', type: 'update_record', label: 'Write', config: { objectName, filter, fields } },
+      { id: 'end', type: 'end', label: 'End' },
+    ],
+    edges: [{ id: 'e1', source: 'start', target: 'write' }, { id: 'e2', source: 'write', target: 'end' }],
+  } as never);
+  expect(res.status, await res.clone().text()).toBe(200);
+  const run = await verify.kernel.getService<Rec>('automation').execute(name, { params: {} }) as Rec;
+  expect(run.success, JSON.stringify(run)).toBe(true);
+};
+
 describe('a contract past Draft', () => {
   it('waiting for its signature: a change is refused as of its other terms, beside the signed copy too', async () => {
     for (const who of [rep, admin]) {
@@ -53,7 +69,8 @@ describe('a contract past Draft', () => {
     await approveContract(verify, id);
     await ok(rep, 'PATCH', `crm_contract/${id}`, { signed_copy: await signedCopy() });
     await send(admin, 'PATCH', `crm_contract/${id}`, { seller_company: group.south.id });
-    await systemUpdate(verify, 'crm_contract', { id, seller_company: group.south.id });
+    // The top unit too: it is dropped with the write, not refused as a choice.
+    for (const seller_company of [group.south.id, group.top.id]) await systemUpdate(verify, 'crm_contract', { id, seller_company });
     expect(await sellerOf('crm_contract', id)).toBe(group.east.id);
     expect(await printed(rep, 'crm_contract', id)).toEqual(EAST);
   });
@@ -145,20 +162,44 @@ describe('an accepted quote', () => {
     await systemUpdate(verify, 'crm_quote', { id, seller_company: group.east.id });
     expect(await sellerOf('crm_quote', id)).toBe(group.south.id);
 
-    const res = await saveProbeFlow(verify, admin.token, {
-      name: 'probe_reseller', label: 'Probe', type: 'autolaunched', status: 'active', runAs: 'system',
-      nodes: [
-        { id: 'start', type: 'start', label: 'Start' },
-        { id: 'write', type: 'update_record', label: 'Write', config: { objectName: 'crm_quote', filter: { id }, fields: { seller_company: group.east.id } } },
-        { id: 'end', type: 'end', label: 'End' },
-      ],
-      edges: [{ id: 'e1', source: 'start', target: 'write' }, { id: 'e2', source: 'write', target: 'end' }],
-    } as never);
-    expect(res.status, await res.clone().text()).toBe(200);
-    const run = await verify.kernel.getService<Rec>('automation').execute('probe_reseller', { params: {} }) as Rec;
-    expect(run.success, JSON.stringify(run)).toBe(true);
+    await systemFlow('probe_reseller', 'crm_quote', { id }, { seller_company: group.east.id });
     expect(await sellerOf('crm_quote', id)).toBe(group.south.id);
     expect(await printed(rep, 'crm_quote', id)).toEqual(SOUTH);
+  });
+});
+
+describe('a document of no company, signed by the organization', () => {
+  // A quote and a contract of the head office, each signed by the write that signs it.
+  const signed = async (object: 'crm_quote' | 'crm_contract'): Promise<string> => {
+    const id = object === 'crm_quote' ? await newQuote() : await newContract();
+    await storedAs(object, id, { owning_company_id: null, seller_company: null });
+    if (object === 'crm_contract') await approveContract(verify, id);
+    await systemUpdate(verify, object, { id, signed_copy: await signedCopy(), ...(object === 'crm_quote' ? { status: 'accepted' } : {}) });
+    return id;
+  };
+
+  it.each(['crm_contract', 'crm_quote'] as const)('⛔ %s: takes no seller, from the system, a flow, one update by filter or an administrator', async (object) => {
+    const name = (await verify.rows('sys_organization', { id: group.organizationId }))[0]!.name;
+    const id = await signed(object);
+    const unsold = async (writer: string): Promise<void> => {
+      expect(await row(object, id), writer).toMatchObject({
+        status: object === 'crm_quote' ? 'accepted' : 'activated', seller_company: null, seller_signed_name: name, seller_signed_tax_id: null,
+      });
+    };
+    await unsold('signed');
+    const seller_company = group.south.id;
+    // The top unit too: it is dropped with the write, not refused as a choice.
+    for (const unit of [seller_company, group.top.id]) await systemUpdate(verify, object, { id, seller_company: unit });
+    await unsold('the system');
+    await systemFlow(`probe_unsold_${object}`, object, { id }, { seller_company });
+    await unsold('a flow');
+    await verify.kernel.getService<Rec>('objectql').update(object, { seller_company }, {
+      where: { id: { $in: [id, await signed(object)] } }, multi: true, context: { isSystem: true },
+    });
+    await unsold('one update by filter');
+    await send(admin, 'PATCH', `${object}/${id}`, { seller_company });
+    await unsold('an administrator');
+    expect(await printed(admin, object, id)).toEqual({ name, tax: null });
   });
 });
 
@@ -220,6 +261,8 @@ describe('an import that updates records', () => {
     await storedAs('crm_sales_order', open, { status: 'confirmed' });
     const contract = await newContract();
     await approveContract(verify, contract);
+    // An order's amount is held against an import as its seller is.
+    expect(await imported('crm_sales_order', open, { subtotal: 99 })).toMatchObject({ ok: false });
     for (const [object, id] of [['crm_sales_order', open], ['crm_contract', contract]] as const) {
       const before = await sellerOf(object, id);
       const other = before === group.south.id ? group.east.id : group.south.id;

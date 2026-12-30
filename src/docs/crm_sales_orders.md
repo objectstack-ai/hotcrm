@@ -169,8 +169,8 @@ plan as it is, and a Draft order does not count towards the account's
 **Unpaid** and **Uninvoiced** or a framework agreement's Order Amount until
 it is confirmed again. The lines and the amount of a completed or cancelled order stay as they
 are: a difference goes on a new order. The order's other fields, such as the
-delivery fields below, can still be edited. Imports and the system's own
-updates are not held by this rule.
+delivery fields below, can still be edited. An import is held to this
+rule as a person is; the system's own updates are not.
 
 **A confirmed or completed order cannot be deleted**, by anyone,
 administrators included: its amount would leave the account's **Unpaid** and

@@ -56,14 +56,19 @@ const SELLER_HELD = P`previous != null && has(previous.seller_company) && !isBla
 const SELLER_SHOWN = P`(has(record.seller_company) && !isBlank(record.seller_company))
   || (has(record.id) && previous != null && has(previous.seller_company) && !isBlank(previous.seller_company))`;
 
+// Signed: the copy is there. Only the quote and the contract have the field.
+const SIGNED_COPY = P`previous != null && has(previous.seller_signed_name) && !isBlank(previous.seller_signed_name)`;
+
 /**
  * The lookup. `group` is the object's field group it sits in; `lock` is the
  * object's own lock, where it has one, read off `previous`: the state the record
  * WAS in decides, so the save that submits a contract may still name its seller.
- * It locks a seller that is there: an empty one is still filled, on a contract
- * imported as Activated, say, since the platform holds the hook's own second
- * write to the same rule. ⚠️ The hook states the same locks (`LOCKED`): it runs
- * before the platform drops a locked value, so it would otherwise act on one.
+ * It locks a seller that is there and, where the object `signs`, an empty one
+ * beside a signed copy (a document of no company names the organization for
+ * good). Any other empty one is still filled, on a contract imported as
+ * Activated, say, since the platform holds the hook's own second write to the
+ * same rule. ⚠️ The hook states the same locks (`LOCKED`): it runs before the
+ * platform drops a locked value, so it would otherwise act on one.
  *
  * - The picker offers the active companies that stand below another unit, so
  *   neither the group's top unit nor a company that was switched off.
@@ -75,7 +80,7 @@ const SELLER_SHOWN = P`(has(record.seller_company) && !isBlank(record.seller_com
  *   be renamed and switched off.
  * - `relatedList: false`: the unit's page in Setup gains no list.
  */
-export const sellerCompanyField = (group: string, lock?: ReturnType<typeof P>) => Field.lookup('sys_business_unit', {
+export const sellerCompanyField = (group: string, lock?: ReturnType<typeof P>, signs = false) => Field.lookup('sys_business_unit', {
   label: 'Seller Company',
   group,
   deleteBehavior: 'restrict',
@@ -89,7 +94,7 @@ export const sellerCompanyField = (group: string, lock?: ReturnType<typeof P>) =
   ],
   visibleWhen: SELLER_SHOWN,
   requiredWhen: SELLER_HELD,
-  ...(lock ? { readonlyWhen: { dialect: 'cel' as const, source: `${SELLER_HELD.source} && (${lock.source})` } } : {}),
+  ...(lock ? { readonlyWhen: { dialect: 'cel' as const, source: `(${signs ? `(${SELLER_HELD.source}) || (${SIGNED_COPY.source})` : SELLER_HELD.source}) && (${lock.source})` } } : {}),
   description: 'The company that sells and is named as the seller. Filled with the company this record belongs to, or with the seller of the document it is made from. It does not change who can see or edit the record.',
 });
 
@@ -110,6 +115,11 @@ export const sellerCompanyField = (group: string, lock?: ReturnType<typeof P>) =
  * tax number is always the one of the company that is printed.
  *
  * All four are hidden: the page prints them, and no form or record page changes.
+ * The two signed values are off the timeline too (`fieldHistory: false`), where
+ * every reader of the document would meet a field that no page shows. ⚠️ A write
+ * that changes nothing else is still told there by the label: the second write
+ * of a document that is created as signed (an import), when no seller is filled
+ * with it. The platform has no switch for that.
  * The page's blocks are `sellerHeaderLines` (`../pages/_seller-lines.ts`).
  */
 export const sellerPrintFields = (group: string) => ({
@@ -119,6 +129,7 @@ export const sellerPrintFields = (group: string) => ({
     maxLength: 255,
     readonly: true,
     hidden: true,
+    fieldHistory: false,
     description: "The seller's legal name when the document was signed. It does not change afterwards.",
   }),
   seller_signed_tax_id: Field.text({
@@ -127,6 +138,7 @@ export const sellerPrintFields = (group: string) => ({
     maxLength: 80,
     readonly: true,
     hidden: true,
+    fieldHistory: false,
     description: "The seller's tax number when the document was signed. It does not change afterwards.",
   }),
   seller_name: Field.formula({
@@ -357,12 +369,13 @@ export function createSellerCompanyHook(objectName: string, hookName: string): H
       const named = refId(input.seller_company);
       let chosen = 'seller_company' in input && named !== held;
       // A locked record takes none. The platform drops one that replaces a seller;
-      // where there is none yet (a record older than the field), a person's is
-      // dropped here. The exception is a document signed before this release: it
-      // has no copy of its seller, and whoever may still edit it may name one.
+      // where there is none, one is dropped here: anybody's on a document signed
+      // without a company, whose copy names the organization, and a person's on a
+      // record that is locked and not signed. A document signed before this
+      // release has no copy, and whoever may still edit it may name its seller.
       if (chosen && locked && !bulk) {
         if (held) chosen = false;
-        else if (person && !(pastSignature && !text(previous.seller_signed_name))) {
+        else if (pastSignature ? text(previous.seller_signed_name) !== '' : person) {
           chosen = false;
           input.seller_company = null;
         }

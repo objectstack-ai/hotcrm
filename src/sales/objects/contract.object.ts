@@ -241,7 +241,7 @@ export const Contract = ObjectSchema.create({
     // of the terms the approval decides, so it is chosen while the contract is
     // a Draft; `contract_approval_status` refuses a person's change of it while
     // the contract waits for its signature, as of the other terms.
-    seller_company: sellerCompanyField('parties', P`has(previous.status) && previous.status != "draft"`),
+    seller_company: sellerCompanyField('parties', P`has(previous.status) && previous.status != "draft"`, true),
     ...sellerPrintFields('parties'),
     
 

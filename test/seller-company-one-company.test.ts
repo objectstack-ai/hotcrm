@@ -82,6 +82,12 @@ describe('one company, or none', () => {
       start_date: '2026-01-01', end_date: '2027-01-01', contract_term_months: 12, owner_id: rep.id, organization_id: organization.id,
       status: 'activated', signed_copy: await committedFile(verify, rep.id),
     });
+    // The timeline tells of the signing, and shows no value of a hidden field.
+    const told = async (record: unknown): Promise<string> => (await verify.rows('sys_activity', { object_name: 'crm_contract', record_id: record }, { as: rep.token }))
+      .map((a) => String(a.summary)).join('\n');
+    expect(await told(id)).toMatch(/^Status: Pending Signature → Activated/m);
+    expect(await told(id)).not.toMatch(/seller/i);
+    for (const record of [id, imported.id]) expect(await told(record)).not.toContain(organization.name);
     await systemUpdate(verify, 'sys_organization', { id: organization.id, name: 'Renamed Organization' });
     try {
       for (const signed of [id, String(imported.id)]) expect(await seller(signed)).toEqual({ company: null, name: organization.name, tax: null });
