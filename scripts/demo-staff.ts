@@ -463,8 +463,8 @@ async function ensureManagers(api: Api, userIdByKey: ReadonlyMap<string, string>
  * Step 0 (#2061): grant the dev admin every set `DemoAdminPermissionSets`
  * names, skipping ones it already holds.
  *
- * The row names the set and the user, nothing else: the server stamps the
- * writer's organization on it, as it does on the platform's own admin grants.
+ * The row names the set, the user, an end date and a reason: the server stamps
+ * the writer's organization on it, as it does on the platform's own admin grants.
  */
 async function ensureAdminPermissionSets(api: Api, adminId: string) {
   const held = await api.query('sys_user_permission_set', [['user_id', '=', adminId]], ['id', 'permission_set']);
@@ -473,7 +473,15 @@ async function ensureAdminPermissionSets(api: Api, adminId: string) {
   const added: string[] = [];
   for (const permissionSet of wanted) {
     if (heldNames.has(permissionSet)) continue;
-    await api.postOk('/api/v1/data/sys_user_permission_set', { user_id: adminId, permission_set: permissionSet });
+    // A permission set given to a person directly states its end and its
+    // reason (plugin-security `grant-exception-terms`, spec 19.1): the demo
+    // grant lasts a year, which outlives any demo database.
+    await api.postOk('/api/v1/data/sys_user_permission_set', {
+      user_id: adminId,
+      permission_set: permissionSet,
+      valid_until: new Date(Date.now() + 365 * 24 * 3_600_000).toISOString(),
+      reason: 'Demo staffing (scripts/demo-staff.ts, #2061): the dev admin acts as every demo role.',
+    });
     added.push(permissionSet);
   }
   return { added, already: wanted.filter((p) => heldNames.has(p)) };

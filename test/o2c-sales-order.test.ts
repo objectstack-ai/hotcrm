@@ -13,6 +13,7 @@ import { ConfirmSalesOrderAction } from '../src/sales/actions/sales_order.action
 import { localePacks, packFor } from './helpers/composed-stack';
 import { approveAccount, hotcrmStack, signUpPerson, systemInsert, type Person } from './helpers/verify-stack';
 import { INVOICE_KIND, TODAY, voidOn, KIND_HEADER, KIND_CELLS } from './helpers/invoice-kind';
+import { listColumns } from './helpers/list-columns';
 
 /**
  * Order to Cash step B3 (REQ-0010 rules 4–5, hotcrm#2560): plan steps,
@@ -55,7 +56,7 @@ describe('the shape', () => {
     expect(field.lookupAutofill).toContainEqual({ target: 'crm_account', source: 'crm_account', overwrite: true });
     expect(field.deleteBehavior, 'as the contract lookup on the same object').toBe((object.fields.crm_contract as Rec).deleteBehavior);
     expect(field.deleteBehavior).toBe(onDelete);
-    expect(field.relatedListColumns, 'the tab on the order page').toBeDefined();
+    expect(listColumns('crm_sales_order', _name, 'crm_sales_order'), 'the tab on the order page').toBeDefined();
   });
 
   // hotcrm#2753: the order page's Add on the Payment Plans and Invoices tabs

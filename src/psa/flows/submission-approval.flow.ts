@@ -92,6 +92,10 @@ const approverReview = (label: string): FlowNode => ({
   type: 'approval',
   label,
   config: {
+    // hotcrm#3040 ruling A: no restore of the prior values on reject or recall.
+    // The restore would put Draft back first, and the state machine then
+    // refuses the Rejected status this flow writes (key since spec 19.1).
+    restorePriorValues: false,
     approvers: [{ type: 'field', value: 'approver' }],
     excludeSubmitter: true,
     onEmptyApprovers: 'admin_rescue',

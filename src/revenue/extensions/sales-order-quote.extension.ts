@@ -28,7 +28,6 @@ export const SalesOrderQuoteExtensions = [
         group: 'basic',
         readonly: true,
         deleteBehavior: 'set_null',
-        relatedListColumns: ['order_number', 'name', 'status', 'order_date', 'total_price'],
       }),
     },
   },

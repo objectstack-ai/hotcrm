@@ -72,6 +72,7 @@ export const jaJP: TranslationData = {
         },
         language: {
           label: '言語',
+          help: '記事を書いた言語。公開するには必須です。',
           options: { en: '英語', zh_cn: '簡体字中国語', es_es: 'スペイン語', ja_jp: '日本語' },
         },
         owner_id: { label: '所有者' },

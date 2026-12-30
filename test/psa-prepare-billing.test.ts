@@ -215,25 +215,23 @@ describe('a project manager runs Prepare Billing (hotcrm#2621)', () => {
 });
 
 describe('who may bill, and who sees what was billed (hotcrm#2621)', () => {
-  it('a project member is not shown the action and cannot run it, and does not see the billed-on field', async () => {
-    const { project, approved } = await billableProject();
+  it('a project member cannot run the action: the body refuses them before anything is written, and they do not see the billed-on field', async () => {
+    const { project, approved, order } = await billableProject();
     const e = await entry(approved, '2026-03-02', 1);
-    // Measured: `/meta/action` does not serve the action to a member. An
-    // action the `/meta` projection does not show a caller is one that caller
-    // cannot run, and every run door answers it as an unknown name, 404
-    // (objectstack `packages/runtime/src/action-run-visibility.ts`, the rule
-    // it cites as ADR-0106 D1). Which of the action's references the member's
-    // projection drops is the platform's to decide, so it is not pinned here.
-    const listed = async (token: string): Promise<boolean> => {
-      const body = (await (await verify.apiAs(token, 'GET', '/meta/action')).json()) as Rec;
-      const data = (body.data ?? body) as Rec;
-      const items = (Array.isArray(data) ? data : (data.items ?? data.actions ?? [])) as Rec[];
-      return items.some((a) => a.objectName === 'crm_project' && a.name === 'prepare_billing');
-    };
-    expect(await listed(pm.token), 'control: listed for the manager').toBe(true);
-    expect(await listed(member.token)).toBe(false);
+    // Since 19.1 (objectstack 26b7542, ADR-0106 amendment "an action's
+    // handler") a field named only in a script action's handler no longer
+    // withholds the action, so the member's `/meta/action` serves it, where
+    // 19.0 withheld it and the run door answered 404. Whether `/meta` lists
+    // it is the platform's to decide and is not pinned here. What this app
+    // decides is pinned: the button's `visible` asks for read on plan steps,
+    // which the member's set does not grant, and the body judges the caller
+    // before it reads anything else, so a member's run is refused 403 with the
+    // app's own sentence, writes nothing, and carries no value of the
+    // project's order (a field the member's set hides).
     const refused = await prepare(project.id, '2026-03-08', member.token);
-    expect(refused.status, JSON.stringify(refused.body)).toBe(404);
+    expect([refused.status, refused.code], JSON.stringify(refused.body)).toEqual([403, 'FORBIDDEN']);
+    expect(refused.message).toBe('Only the project\'s manager, a project director, the PMO or an administrator prepares billing.');
+    expect(JSON.stringify(refused.body)).not.toContain(String(order!.id));
     expect(await stepsOf(project.id)).toEqual([]);
 
     expect((await prepare(project.id, '2026-03-08', pm.token)).status).toBe(200);
@@ -447,17 +445,27 @@ describe('deleting a billing step (hotcrm#2621, objectstack#34899)', () => {
     expect((await stepsOf(project.id)).map((s) => s.planned_amount)).toEqual([160]);
   });
 
-  it('a sales manager, who deletes an ordinary plan step, cannot delete one that billed time: the step and its rows stay as they were', async () => {
+  it('a sales manager deletes a step that billed time: Billed On is cleared on its time and expenses, and the next run bills them again', async () => {
     const { project, approved } = await billableProject();
     const e = await entry(approved, '2026-03-02', 1);
+    const x = await expense(project.id, '2026-03-03', 10);
     await prepare(project.id, '2026-03-08', pm.token);
     const [step] = await stepsOf(project.id);
-    // The engine clears the billed rows as the person deleting (the set-null
-    // walk), and a sales manager may not write time entries.
+    expect([step!.planned_amount, (await row('crm_time_entry', e.id)).crm_billing_milestone], 'fixture: the step billed the hour and the expense').toEqual([160, step!.id]);
+    // Ruling A on hotcrm#3035 (2026-12-29): on 19.1 the platform clears the
+    // billed rows' Billed On by the reference's set-null (objectstack#12597),
+    // so a sales manager, who deletes plan steps, deletes this one too.
     const deleted = await verify.apiAs(manager.token, 'DELETE', `/data/crm_billing_milestone/${step!.id}`);
-    expect(deleted.status).toBe(403);
-    expect(await stepsOf(project.id)).toHaveLength(1);
-    expect((await row('crm_time_entry', e.id)).crm_billing_milestone).toBe(step!.id);
+    expect(deleted.status, await deleted.clone().text()).toBe(200);
+    expect(await stepsOf(project.id), 'the step is gone').toEqual([]);
+    expect((await row('crm_time_entry', e.id)).crm_billing_milestone ?? null, 'the hour is no longer billed').toBeNull();
+    expect((await row('crm_expense', x.id)).crm_billing_milestone ?? null, 'the expense is no longer billed').toBeNull();
+    const rerun = await prepare(project.id, '2026-03-08', pm.token);
+    expect(rerun.status, JSON.stringify(rerun.body)).toBe(200);
+    const [again] = await stepsOf(project.id);
+    expect(again!.planned_amount, 'the next run takes the hour and the expense again').toBe(160);
+    expect((await row('crm_time_entry', e.id)).crm_billing_milestone).toBe(again!.id);
+    expect((await row('crm_expense', x.id)).crm_billing_milestone).toBe(again!.id);
   });
 });
 

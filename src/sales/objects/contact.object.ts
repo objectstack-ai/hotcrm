@@ -35,13 +35,13 @@ export const Contact = ObjectSchema.create({
   // `account.object.ts`. A lead points here twice, so each list is named by
   // its field.
   relatedLists: [
-    'crm_contract',
+    { list: 'crm_contract', columns: ['name', 'contract_number', 'crm_account', 'status', 'end_date'] },
     'crm_event',
     'crm_event_attendee',
     'crm_lead.converted_contact',
     'crm_lead.duplicate_of_contact',
     'crm_opportunity',
-    'crm_sales_order',
+    { list: 'crm_sales_order', columns: ['order_number', 'name', 'crm_account', 'status', 'total_price'] },
     'crm_task',
     'sys_attachment',
     'sys_approval_request',

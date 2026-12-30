@@ -63,7 +63,6 @@ export const InvoiceLine = ObjectSchema.create({
       required: true,
       storage: { notNull: true },
       deleteBehavior: 'cascade',
-      relatedListColumns: ['tax_rate', 'amount_excl_tax', 'tax', 'amount'],
     }),
 
     tax_rate: Field.percent({

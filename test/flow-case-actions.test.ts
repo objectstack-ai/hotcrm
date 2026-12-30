@@ -1,6 +1,6 @@
 // Copyright (c) 2025 ObjectStack. Licensed under the Apache-2.0 license.
 
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, vi, beforeAll } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { CloseCaseFlow, EscalateCaseFlow } from '../src/service/flows/case-actions.flow';
 import { CaseEscalationStampFlow } from '../src/service/flows/case-escalation-stamp.flow';
@@ -156,8 +156,11 @@ describe('case_escalation_complete — Status Escalated set by Edit is the same 
     const edited = shape(await stored(byEdit.id));
     expect(edited).toEqual({ status: 'escalated', is_escalated: true, priority: 'critical', escalation_reason: 'Customer down', dated: true });
     expect(edited, 'the Edit door and the action door agree').toEqual(shape(await stored(byAction.id)));
-    expect(await escalationTasks(byEdit.id)).toHaveLength(1);
-    expect(await escalationTasks(byAction.id)).toHaveLength(1);
+    // The follow-up task is the write of an async hook on the case
+    // (`case_status_side_effects`), so it can land after the write returns:
+    // missed once in a full shard run on the 19.1 snapshot. Wait for it.
+    await vi.waitFor(async () => expect(await escalationTasks(byEdit.id)).toHaveLength(1), { timeout: 15_000, interval: 100 });
+    await vi.waitFor(async () => expect(await escalationTasks(byAction.id)).toHaveLength(1), { timeout: 15_000, interval: 100 });
   });
 
   it('never re-stamps a case escalated before: a reopened case moved back to Escalated keeps its first date and reason', async () => {

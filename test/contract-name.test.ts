@@ -16,6 +16,7 @@ import {
 } from './helpers/verify-stack';
 import { dialogOffers } from './helpers/record-dialog';
 import { KIND_HEADER, KIND_CELLS } from './helpers/invoice-kind';
+import { listColumns } from './helpers/list-columns';
 
 type Rec = Record<string, any>;
 
@@ -57,7 +58,7 @@ describe('the contract is titled by its name', () => {
     const columns = (ContractViews.list!.columns as Rec[]).map((c) => c.field);
     expect(columns.slice(0, 2)).toEqual(['name', 'contract_number']);
     expect((ContractViews.list!.columns as Rec[])[0]).toMatchObject({ link: true });
-    const tab = fields.crm_account.relatedListColumns as string[];
+    const tab = listColumns('crm_account', 'crm_contract') as string[];
     expect(tab.slice(0, 2)).toEqual(['name', 'contract_number']);
   });
 

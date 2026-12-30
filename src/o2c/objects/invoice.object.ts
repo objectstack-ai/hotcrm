@@ -96,12 +96,18 @@ export const Invoice = ObjectSchema.create({
     { key: 'basic',   label: 'Invoice',        icon: 'receipt' },
     // The amount and tax at each rate (hotcrm#3057), entered inline on the
     // invoice's form and drawn on its record page, as a request's lines are.
-    { key: 'lines',   label: 'Lines',          icon: 'list', relatedList: 'crm_invoice_line' },
+    { key: 'lines',   label: 'Lines',          icon: 'list', relatedList: 'crm_invoice_line', amountField: 'amount' },
     // Shown only on a cancelled invoice (the three fields' `visibleWhen`).
     { key: 'void',    label: 'Void',           icon: 'ban' },
     // Shown only once a red reversal is under way (hotcrm#3059).
     { key: 'red_reversal', label: 'Red Reversal', icon: 'undo-2' },
     { key: 'source',  label: 'Source',         icon: 'refresh-ccw', collapse: 'collapsed' },
+  ],
+
+  relatedLists: [
+    { list: 'crm_invoice_line', columns: ['tax_rate', 'amount_excl_tax', 'tax', 'amount'] },
+    { list: 'crm_invoice_reversal', columns: ['reversal_number', 'reason', 'status', 'requested_by', 'submitted_at'] },
+    '*',
   ],
 
   fields: {
@@ -131,7 +137,6 @@ export const Invoice = ObjectSchema.create({
       required: true,
       storage: { notNull: true },
       deleteBehavior: 'restrict',
-      relatedListColumns: ['invoice_number', 'crm_sales_order', 'crm_contract', 'due_date', 'amount', 'status'],
     }),
 
     // An optional source (hotcrm#2560): the order this invoice bills. Picking
@@ -158,7 +163,6 @@ export const Invoice = ObjectSchema.create({
         { target: 'crm_account', source: 'crm_account', overwrite: true },
         { target: 'crm_contract', source: 'crm_contract' },
       ],
-      relatedListColumns: ['invoice_number', 'issue_date', 'due_date', 'amount', 'status'],
     }),
 
     // The invoice request this invoice was registered against (hotcrm#3057).
@@ -172,7 +176,6 @@ export const Invoice = ObjectSchema.create({
       label: 'Invoice Request',
       group: 'basic',
       deleteBehavior: 'restrict',
-      relatedListColumns: ['invoice_number', 'invoice_kind', 'issue_date', 'amount', 'tax_amount', 'status'],
     }),
 
     // An optional source. Picking it fills the account on the form; on every
@@ -196,7 +199,6 @@ export const Invoice = ObjectSchema.create({
       storage: { notNull: false },
       deleteBehavior: 'restrict',
       lookupAutofill: [{ target: 'crm_account', source: 'crm_account', overwrite: true }],
-      relatedListColumns: ['invoice_number', 'issue_date', 'due_date', 'amount', 'status'],
     }),
 
     // An optional source. When the invoice names no contract, the step's

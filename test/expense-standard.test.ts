@@ -6,6 +6,7 @@ import { packageStacks } from '../objectstack.composition';
 import { servedApp } from './helpers/composed-stack';
 import { hotcrmStack, signUpPerson, systemUpdate, type Person } from './helpers/verify-stack';
 import * as profiles from '../src/sales/profiles';
+import { listColumns } from './helpers/list-columns';
 
 type Rec = Record<string, any>;
 
@@ -120,7 +121,7 @@ describe('Review Notes on each expense (hotcrm#2616)', () => {
     expect(expense.fields.review_notes).toMatchObject({ type: 'textarea', label: 'Review Notes' });
     expect(expense.fields.review_notes.required ?? false).toBe(false);
     expect(expense.fields.review_notes.description).toBe(report.fields.review_notes.description);
-    expect(expense.fields.crm_expense_report.relatedListColumns).toContain('review_notes');
+    expect(listColumns('crm_expense_report', 'crm_expense')).toContain('review_notes');
   });
 
   it('indexes the receipt number, so a duplicate check is one indexed query', () => {

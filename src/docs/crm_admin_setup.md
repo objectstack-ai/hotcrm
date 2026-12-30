@@ -47,9 +47,11 @@ swap the demo:
 
 - **Re-seed sample data** after the change, which only the platform
   administrator can run, keeps every English record and adds the Chinese
-  records beside them, so lists show both. The Chinese products and price book
-  are refused, because they share their product codes with the English ones, so
-  the Chinese deals and quotes come without line items.
+  records beside them, so lists show both. The Chinese price book is refused,
+  because there is only one Standard price book. The Chinese products are not
+  added: they share their SKUs with the English ones, so the Chinese deals and
+  quotes get their line items on the English products, under their English
+  names.
 - A self-hosted install started with `pnpm dev` loads the English demo on its
   first start whatever the language. Changing the language and restarting
   loads nothing new, and such an install offers no **Re-seed sample data**. A
@@ -93,8 +95,8 @@ access page instead of an empty app.
 ## 3. Give each person a position
 
 Positions decide most of what a person can do, and they drive the automation
-too. Open **Setup → Access & Sharing → Position Holders**, pick a
-position, and add its holders. A person may hold more than one. Holding a position gives its
+too. Open **Setup → Access & Sharing → Positions**, open a
+position, and add its holders on its **Members** tab. A person may hold more than one. Holding a position gives its
 permission sets to the holder; a position with no permission set only widens
 which records a holder can see.
 
@@ -146,7 +148,7 @@ managed upgrade relaxes a column its package declares nullable
 ## 4. Check the permission sets
 
 Positions hand out the everyday sets. Two sets are worth checking by hand. Give
-one to a person under **Setup → Access & Sharing → Permission Set Assignment**;
+one to a person on its **Usage** tab under **Setup → Access & Sharing → Permission Sets** (with an end date and a reason);
 the platform administrator can also read what a set grants, under
 **Studio → All Metadata Types → Permission Set**:
 

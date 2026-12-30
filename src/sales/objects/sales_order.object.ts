@@ -132,7 +132,7 @@ export const SalesOrder = ObjectSchema.create({
   // `account.object.ts`. The order's payment plans, invoices and payments
   // (o2c) and its projects (psa) are placed by those modules.
   relatedLists: [
-    'crm_sales_order_line',
+    { list: 'crm_sales_order_line', columns: ['line_number', 'product_title', 'quantity', 'unit_price', 'discount', 'total_price'] },
     'crm_contract',
     'sys_attachment',
     'sys_approval_request',
@@ -172,21 +172,18 @@ export const SalesOrder = ObjectSchema.create({
       required: true,
       storage: { notNull: true },
       deleteBehavior: 'cascade',
-      relatedListColumns: ['order_number', 'name', 'status', 'order_date', 'total_price'],
     }),
 
     crm_contact: Field.lookup('crm_contact', {
       label: 'Contact',
       group: 'basic',
       dependsOn: ['crm_account'],
-      relatedListColumns: ['order_number', 'name', 'crm_account', 'status', 'total_price'],
     }),
 
     crm_opportunity: Field.lookup('crm_opportunity', {
       label: 'Opportunity',
       group: 'basic',
       dependsOn: ['crm_account'],
-      relatedListColumns: ['order_number', 'name', 'status', 'order_date', 'total_price'],
     }),
 
     status: Field.select({
@@ -305,7 +302,6 @@ export const SalesOrder = ObjectSchema.create({
       // No "Create new" in the picker: a contract created there is a Draft,
       // which the order may not take.
       allowCreate: false,
-      relatedListColumns: ['order_number', 'name', 'status', 'order_date', 'total_price'],
     }),
 
     customer_po_number: Field.text({
@@ -457,6 +453,13 @@ export const SalesOrder = ObjectSchema.create({
       // rule 7): an order already saved with another account's contract is
       // refused on its next edit until its contract or account is corrected.
       //
+      // The contract's account is read behind its own `has()` (#3107): when
+      // the quote, opportunity or contact an order came from is deleted, the
+      // platform empties the order's link and judges its rules with no
+      // related record, so an unguarded read refused the delete. A write that
+      // sets or keeps a contract resolves it first, so the guard lets no
+      // other account's contract through.
+      //
       // The message is fixed text: 18.6.0 interpolates no record values into
       // a rule's message, so it names the fields, not the two accounts.
       name: 'contract_same_account',
@@ -473,7 +476,7 @@ export const SalesOrder = ObjectSchema.create({
         severity: 'error',
         message:
           "This contract belongs to another account. An order can only carry a contract of its own Account: choose one of this account's contracts, or clear Contract.",
-        condition: P`has(record.crm_account) && record.crm_account != null && record.crm_contract.crm_account != record.crm_account`,
+        condition: P`has(record.crm_account) && record.crm_account != null && has(record.crm_contract.crm_account) && record.crm_contract.crm_account != record.crm_account`,
       },
     },
     {

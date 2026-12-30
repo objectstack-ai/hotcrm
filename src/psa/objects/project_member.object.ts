@@ -40,7 +40,6 @@ export const ProjectMember = ObjectSchema.create({
       required: true,
       storage: { notNull: true },
       deleteBehavior: 'cascade',
-      relatedListColumns: ['person', 'responsibility', 'rate_card', 'allocation_percent', 'start_date', 'end_date', 'is_billable'],
     }),
 
     person: Field.lookup('sys_user', {
@@ -78,7 +77,6 @@ export const ProjectMember = ObjectSchema.create({
       label: 'Rate Card',
       group: 'basic',
       description: 'The cost and bill rate this person\'s hours on this project are counted at. Hours booked while this is empty count as no cost and nothing to bill.',
-      relatedListColumns: ['crm_project', 'person', 'responsibility'],
     }),
 
     allocation_percent: Field.percent({

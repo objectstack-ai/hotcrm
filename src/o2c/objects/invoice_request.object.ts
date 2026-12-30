@@ -132,10 +132,17 @@ export const InvoiceRequest = ObjectSchema.create({
     { key: 'buyer',     label: 'Buyer',     icon: 'id-card' },
     { key: 'invoice',   label: 'Invoice',   icon: 'receipt' },
     // The lines are entered inline on the request's form and drawn on its
-    // record page, as a quote's line items are.
-    { key: 'lines',     label: 'Lines',     icon: 'list', relatedList: 'crm_invoice_request_line' },
+    // record page, as a quote's line items are. The grid's total adds up the
+    // lines' Total (Tax Incl.), `amount`, as the invoice's does (hotcrm#3035).
+    { key: 'lines',     label: 'Lines',     icon: 'list', relatedList: 'crm_invoice_request_line', amountField: 'amount' },
     { key: 'recipient', label: 'Recipient', icon: 'send' },
     { key: 'review',    label: 'Approval',  icon: 'clipboard-check' },
+  ],
+
+  relatedLists: [
+    { list: 'crm_invoice_request_line', columns: ['line_number', 'item_name', 'specification', 'unit', 'quantity', 'unit_price', 'amount_excl_tax', 'tax_rate', 'tax', 'amount'] },
+    { list: 'crm_invoice', columns: ['invoice_number', 'invoice_kind', 'issue_date', 'amount', 'tax_amount', 'status'] },
+    '*',
   ],
 
   fields: {
@@ -164,7 +171,6 @@ export const InvoiceRequest = ObjectSchema.create({
       storage: { notNull: true },
       deleteBehavior: 'restrict',
       readonlyWhen: REQUEST_LOCKED,
-      relatedListColumns: ['request_number', 'crm_sales_order', 'crm_contract', 'total_amount', 'status', 'requested_by'],
     }),
 
     // Picking the order fills the account and the order's contract, as on the
@@ -180,7 +186,6 @@ export const InvoiceRequest = ObjectSchema.create({
         { target: 'crm_account', source: 'crm_account', overwrite: true },
         { target: 'crm_contract', source: 'crm_contract' },
       ],
-      relatedListColumns: ['request_number', 'total_amount', 'total_tax', 'status', 'requested_by'],
     }),
 
     // The picker lists the chosen account's contracts (hotcrm#3142), as the
@@ -192,7 +197,6 @@ export const InvoiceRequest = ObjectSchema.create({
       deleteBehavior: 'restrict',
       readonlyWhen: REQUEST_LOCKED,
       lookupAutofill: [{ target: 'crm_account', source: 'crm_account', overwrite: true }],
-      relatedListColumns: ['request_number', 'crm_sales_order', 'total_amount', 'total_tax', 'status', 'requested_by'],
     }),
 
     notes: Field.textarea({

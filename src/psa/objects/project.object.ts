@@ -63,7 +63,12 @@ export const Project = ObjectSchema.create({
 
   sharingModel: 'private',
   nameField: 'name',
-  highlightFields: ['crm_account', 'kind', 'status', 'project_manager', 'gross_margin'],
+  // The approval inbox shows the first NUMERIC entry beside each request
+  // (objectstack#36698), and nothing when it is empty. Planned Revenue stands
+  // ahead of Gross Margin: before any cost is booked the margin is the same
+  // number under the wrong name, and 0 on a project with no revenue
+  // (hotcrm#3044).
+  highlightFields: ['crm_account', 'kind', 'status', 'project_manager', 'planned_revenue', 'gross_margin'],
 
   fieldGroups: [
     { key: 'identity',   label: 'Project',     icon: 'briefcase' },
@@ -71,6 +76,20 @@ export const Project = ObjectSchema.create({
     { key: 'plan',       label: 'Plan',        icon: 'calendar' },
     { key: 'financials', label: 'Financials',  icon: 'dollar-sign' },
     { key: 'team',       label: 'Team',        icon: 'users', collapse: 'collapsed' },
+  ],
+
+  relatedLists: [
+    { list: 'crm_expense.crm_project', columns: ['name', 'owner_id', 'expense_date', 'category', 'amount', 'status'] },
+    { list: 'crm_expense_report.crm_project', columns: ['report_number', 'name', 'owner_id', 'total_amount', 'status'] },
+    { list: 'crm_expense_request.crm_project', columns: ['request_number', 'name', 'owner_id', 'destination', 'start_date', 'end_date', 'estimated_amount', 'status'] },
+    { list: 'crm_billing_milestone.crm_project', columns: ['name', 'planned_date', 'planned_amount', 'received_amount', 'open_amount'] },
+    { list: 'crm_project', columns: ['project_number', 'name', 'kind', 'status'] },
+    { list: 'crm_project_budget', columns: ['name', 'version', 'status', 'is_baseline', 'total_cost', 'reason'] },
+    { list: 'crm_project_member', columns: ['person', 'responsibility', 'rate_card', 'allocation_percent', 'start_date', 'end_date', 'is_billable'] },
+    { list: 'crm_project_task', columns: ['name', 'parent_task', 'task_owner', 'planned_start', 'planned_end', 'planned_hours', 'status', 'percent_complete'] },
+    { list: 'crm_timesheet', columns: ['name', 'owner_id', 'period_start', 'period_end', 'status', 'total_hours', 'total_cost'] },
+    { list: 'crm_time_entry', columns: ['entry_date', 'crm_project_task', 'hours', 'is_billable', 'notes'] },
+    '*',
   ],
 
   fields: {
@@ -127,21 +146,18 @@ export const Project = ObjectSchema.create({
       label: 'Account',
       group: 'provenance',
       required: true,
-      relatedListColumns: ['project_number', 'name', 'kind', 'status', 'planned_end', 'project_manager'],
     }),
 
     crm_opportunity: Field.lookup('crm_opportunity', {
       label: 'Opportunity',
       group: 'provenance',
       dependsOn: ['crm_account'],
-      relatedListColumns: ['project_number', 'name', 'kind', 'status'],
     }),
 
     crm_contract: Field.lookup('crm_contract', {
       label: 'Contract',
       group: 'provenance',
       dependsOn: ['crm_account'],
-      relatedListColumns: ['project_number', 'name', 'status', 'billing_type'],
     }),
 
     // The sale the project delivers, for a project sold on an order with no
@@ -153,14 +169,12 @@ export const Project = ObjectSchema.create({
       group: 'provenance',
       description: 'The sales order this project delivers.',
       dependsOn: ['crm_account'],
-      relatedListColumns: ['project_number', 'name', 'kind', 'status', 'planned_end', 'project_manager'],
     }),
 
     source_project: Field.lookup('crm_project', {
       label: 'Won From',
       group: 'provenance',
       description: 'For a delivery project: the presales project it was won from.',
-      relatedListColumns: ['project_number', 'name', 'kind', 'status'],
     }),
 
     planned_start: Field.date({ label: 'Planned Start', group: 'plan' }),

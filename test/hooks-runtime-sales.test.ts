@@ -722,9 +722,17 @@ describe('quote_line_item_price_fill', () => {
 const repAccount = (doc: Rec) => verify.hooks.run('crm_account', 'insert', { name: `Account ${++k}`, ...doc }, as(rep));
 
 describe('account_protection', () => {
-  it.each(['example.com', 'ftp://example.com', 'www.example.com'])(
+  it.each(['ftp://example.com'])(
     'rejects the malformed website %s', async (website) => {
       await expect(repAccount({ website })).rejects.toThrow(/must start with http/);
+    },
+  );
+
+  // Since spec 19.1 a `url` field stores a bare domain with `https://` before
+  // any hook reads it (objectql `normalizeUrlFieldValue`), hotcrm#3035.
+  it.each([['example.com', 'https://example.com'], ['www.example.com', 'https://www.example.com']])(
+    'stores the bare domain %s as %s', async (website, stored) => {
+      expect((await repAccount({ website })).website).toBe(stored);
     },
   );
 

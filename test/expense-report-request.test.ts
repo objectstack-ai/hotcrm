@@ -217,7 +217,11 @@ describe('a trip\'s reports against its estimate (hotcrm#2580)', { timeout: TRIP
     const draft = await approvedRequest(500, traveler, false);
     await expect(submit([await expense(50)], draft)).rejects.toThrow(/is not approved yet/);
     const theirs = await approvedRequest(500, other);
-    await expect(submit([await expense(50)], theirs)).rejects.toThrow(/not yours, or no longer exists/);
+    // Since spec 19.1 the action door reads a reference param as the caller
+    // first (runtime `checkAsCaller`): someone else's request, which the
+    // traveler cannot read, is refused there as not found, before the body's
+    // own `request_unavailable` check (hotcrm#3035).
+    await expect(submit([await expense(50)], theirs)).rejects.toMatchObject({ code: 'RECORD_NOT_FOUND' });
   });
 
   it('a report with no request behaves as before: one click, no trip amounts, and approval as usual', async () => {

@@ -135,6 +135,10 @@ const review = (approvers: Array<{ type: 'manager' | 'position'; value: string }
     // `admin_rescue` is the rescue when the position is empty.
     : { onEmptyApprovers: 'admin_rescue' as const }),
   behavior: 'first_response' as const,
+  // hotcrm#3040 ruling A, extended to this flow: no restore of the prior
+  // values on reject or recall. The rejection's own writes stand, as on 19.0,
+  // and a deal sent back keeps the figures it was sent with.
+  restorePriorValues: false,
   // hotcrm#3206: the deal is worked while its approval is pending.
   lockRecord: false,
   approvalStatusField: 'approval_status',

@@ -12,7 +12,7 @@ import { defineView } from '@objectstack/spec/ui';
  * request by approving it.
  *
  * Sales and finance mostly work on the account's Billing Info tab, whose
- * columns are the master-detail's `relatedListColumns`. No form is authored:
+ * columns are the module's list placement on the account. No form is authored:
  * the form and the record page derive from the object's `fieldGroups`.
  */
 export const BillingInfoViews = defineView({

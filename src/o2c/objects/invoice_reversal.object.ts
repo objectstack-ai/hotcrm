@@ -102,7 +102,6 @@ export const InvoiceReversal = ObjectSchema.create({
       required: true,
       storage: { notNull: true },
       deleteBehavior: 'restrict',
-      relatedListColumns: ['reversal_number', 'reason', 'status', 'requested_by', 'submitted_at'],
     }),
 
     // Copied from the invoice when the request is made, for the lists and

@@ -443,6 +443,12 @@ export const CONTRACT_VALUE_FLOOR_RULES = [
 export const ContractAccountExtensions = [
   {
     extend: 'crm_contract',
+    place: [
+      { list: 'crm_billing_milestone', columns: ['name', 'planned_date', 'planned_amount', 'received_amount', 'open_amount'] },
+      { list: 'crm_invoice', columns: ['invoice_number', 'issue_date', 'due_date', 'amount', 'status'] },
+      { list: 'crm_payment', columns: ['payment_number', 'payment_date', 'amount', 'method', 'crm_billing_milestone'] },
+      { list: 'crm_invoice_request', columns: ['request_number', 'crm_sales_order', 'total_amount', 'total_tax', 'status', 'requested_by'] },
+    ],
     validations: CONTRACT_VALUE_FLOOR_RULES,
     fields: {
       ...planned('crm_contract', 'value'),
@@ -496,13 +502,13 @@ export const ContractAccountExtensions = [
     // account's tab list is `relatedLists` in `account.object.ts`). Anchored on
     // the app's own tab, so they stay there with or without the quote module.
     place: [
-      { list: 'crm_billing_milestone', before: 'crm_account' },
-      { list: 'crm_invoice', after: 'crm_billing_milestone' },
-      { list: 'crm_payment', after: 'crm_invoice' },
+      { list: 'crm_billing_milestone', before: 'crm_account', columns: ['name', 'crm_sales_order', 'crm_contract', 'planned_date', 'planned_amount', 'received_amount', 'open_amount'] },
+      { list: 'crm_invoice', after: 'crm_billing_milestone', columns: ['invoice_number', 'crm_sales_order', 'crm_contract', 'due_date', 'amount', 'status'] },
+      { list: 'crm_payment', after: 'crm_invoice', columns: ['payment_number', 'crm_sales_order', 'crm_contract', 'payment_date', 'amount', 'method'] },
       // The account's billing info (hotcrm#3052), after its payments.
-      { list: 'crm_billing_info', after: 'crm_payment' },
+      { list: 'crm_billing_info', after: 'crm_payment', columns: ['invoice_title', 'tax_id', 'default_invoice_type', 'default_invoice_medium', 'is_default', 'disabled'] },
       // The account's invoice requests (hotcrm#3054), after its billing info.
-      { list: 'crm_invoice_request', after: 'crm_billing_info' },
+      { list: 'crm_invoice_request', after: 'crm_billing_info', columns: ['request_number', 'crm_sales_order', 'crm_contract', 'total_amount', 'status', 'requested_by'] },
     ],
   },
 ];

@@ -53,9 +53,10 @@ type FlowEdge = Flow['edges'][number];
  * the closing writes setting the status: Pending Signature once the last
  * level approves, Draft on a rejection or a recall at any level, so the
  * contract can be corrected and submitted again (a new run). A recall and a
- * rejection land the same, so they are not told apart here. A platform that
- * restores the submitted record's prior values on a rejection (objectstack
- * `restorePriorValues`, hotcrm#3040) restores the same Draft this writes.
+ * rejection land the same, so they are not told apart here. Every review node
+ * sets `restorePriorValues: false` (hotcrm#3040 ruling A): the platform does
+ * not put the submitted record's prior values back, and Draft is this flow's
+ * own write.
  *
  * ## Who is told (hotcrm#3088)
  *
@@ -129,6 +130,11 @@ const LEVEL1_REQUEST = cel`has(vars.manager_review) && has(vars.manager_review.r
   : (has(vars.direct_manager_review) && has(vars.direct_manager_review.requestId) ? vars.direct_manager_review.requestId : "")`;
 
 const review = (approvers: Array<{ type: 'manager' | 'position'; value: string }>, fallback?: string) => ({
+  // hotcrm#3040 ruling A, extended to this flow: no restore of the prior
+  // values on reject or recall. `back_to_draft` writes the Draft itself, as it
+  // did on 19.0; a restore would put back what the contract held before the
+  // submitting save instead.
+  restorePriorValues: false,
   approvers,
   excludeSubmitter: true,
   ...(fallback

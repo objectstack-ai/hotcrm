@@ -119,6 +119,40 @@ describe('the public forms are authored as `form` items (#2843)', () => {
   });
 });
 
+/**
+ * What a visitor writes is plain text, typed and shown (#3108, ruled A
+ * 2026-12-28): the column is a plain multi-line one, so the form gives a text
+ * box without the staff editor's toolbar, and the record shows the text as
+ * typed. A box over a markdown column is not enough: the record page then
+ * joins the lines and drops pasted HTML.
+ */
+describe('a visitor writes plain text, and staff read it as typed (#3108)', () => {
+  const objects: AnyRec[] = (stack as AnyRec).objects ?? [];
+
+  it.each(PUBLIC_FORMS)('$name: `description` is a plain multi-line field', ({ name, object }) => {
+    expect(objects.find((o) => o.name === object)?.fields?.description?.type).toBe('textarea');
+    const forms: AnyRec[] = (stack as AnyRec).forms ?? [];
+    const entry = (forms.find((f) => f.name === name)?.sections as Rec[])
+      .flatMap((s) => s.fields ?? [])
+      .find((f: unknown) => (f as Rec)?.field === 'description') as Rec | undefined;
+    expect(entry, `${name} does not ask for the message`).toBeDefined();
+    expect(entry!.widget, `${name} swaps the plain box for another editor`).toBeUndefined();
+  });
+
+  it.each(PUBLIC_FORMS)('$object: the message sits in a section that is open from the start', ({ object }) => {
+    const o = objects.find((x) => x.name === object)!;
+    const group = (o.fieldGroups as Rec[]).find((g) => g.key === o.fields.description.group);
+    expect(group, `${object}.description is in no field group`).toBeDefined();
+    expect(group!.collapse, `staff open "${group!.label}" to find the message`).not.toBe('collapsed');
+  });
+
+  it('a lead shows the message before the other Qualification fields', () => {
+    const fields = objects.find((x) => x.name === 'crm_lead')!.fields as Rec;
+    const drawn = Object.keys(fields).filter((f) => fields[f].group === 'qualification');
+    expect(drawn[0]).toBe('description');
+  });
+});
+
 describe('every door the console opens them through still answers (#2843)', () => {
   let verify: VerifyStack;
   let admin: string;

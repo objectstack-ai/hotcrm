@@ -6,6 +6,7 @@ import { hotcrmStack, signUpPerson, type Person } from './helpers/verify-stack';
 import { zhCN } from '../src/o2c/translations/zh-CN';
 import { InvoiceRequest } from '../src/o2c/objects/invoice_request.object';
 import { InvoiceRequestLine } from '../src/o2c/objects/invoice_request_line.object';
+import { listColumns } from './helpers/list-columns';
 
 /**
  * Invoice requests and invoices name their fields as the invoice face does
@@ -289,7 +290,7 @@ describe('the names and groups of the invoice face, in zh-CN (hotcrm#3145)', () 
     ]);
     // The lines group is the line table, in the face's column order.
     const line = (zhCN.objects as Rec).crm_invoice_request_line.fields as Rec;
-    const columns = ((InvoiceRequestLine.fields as Rec).crm_invoice_request.relatedListColumns as string[]).map((f) => line[f].label);
+    const columns = (listColumns('crm_invoice_request', 'crm_invoice_request_line') as string[]).map((f) => line[f].label);
     expect(columns).toEqual(['行号', '项目名称', '规格型号', '单位', '数量', '单价（含税）', '金额（不含税）', '税率/征收率', '税额', '价税合计']);
   });
 });

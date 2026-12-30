@@ -122,7 +122,8 @@ export const CampaignMember = ObjectSchema.create({
       // Curates the members panel on a campaign — and it is the ONE mechanism
       // that actually reaches that panel. Measured in #944 and restated in
       // `test/view-references.test.ts`: a detail-page related list reads
-      // `relatedListColumns` on the CHILD's lookup first, and only without it
+      // the parent's `relatedLists` entry first (the CHILD's lookup before
+      // spec 19.1), and only without it
       // falls back to the child's `highlightFields` minus this lookup. The
       // child's `list` view is never consulted, which is why authoring one
       // here would not have shown anything.
@@ -143,7 +144,7 @@ export const CampaignMember = ObjectSchema.create({
       // the group with nothing of its own and silently vanish its heading
       // from every detail page (`field-group-shadowed`, the trap the note
       // above this object's `fieldGroups` records being rescued from).
-      relatedListColumns: ['crm_lead', 'crm_contact', 'added_date', 'status', 'response_date'],
+      // Since spec 19.1 these columns are written on the parent, where it places this list (hotcrm#3035).
 
       // The picker offers only the campaigns that take members, the open set
       // the two enroll flows admit (#2336). It lives on the FIELD because the
