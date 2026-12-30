@@ -91,7 +91,11 @@ file it touched, and `git diff d5f0be270 <that merge> -- <path>` shows each remo
    `docs/DEPLOYMENT.md` (the version bump list).
 10. **Tests**: the suites under `test/` here, and the Project Delivery cases cut from mixed suites
     (the removal diff shows each: role tables, list orders, refusal counts, seed and sharing
-    witnesses, registration barrels, tab orders, primary actions).
+    witnesses, registration barrels, tab orders, primary actions). One came in after the move:
+    hotcrm#3067 gave the project a company inherited from its order, contract or deal
+    (`owningCompany` in `src/psa/objects/project.object.ts` here); its cases in
+    `test/company-documents.test.ts` and its row in the company table of the data import manual
+    (`src/docs/crm_admin_data_import.md`, `.zh.md`) were cut and come back with it.
 11. **Upgrade**: an install upgraded through 7.3.0 still holds the eight tables, their rows and
     the expense's `crm_project` column (`test/project-delivery-upgrade.test.ts`), so a restored
     module finds them; its people keep their position rows but hold no set until the sets are back.
