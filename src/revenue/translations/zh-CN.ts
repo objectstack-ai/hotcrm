@@ -5,7 +5,7 @@ import { CONTRACT_DRAFT_NODE_IDS } from '../../sales/flows/_contract-draft';
 
 // The discount ceiling is interpolated, never retyped: the number lives in
 // `_thresholds.ts` alone (#1711).
-import { QUOTE_DISCOUNT_CEILING } from '../../sales/objects/_thresholds';
+import { QUOTE_DISCOUNT_APPROVAL_PERCENT, QUOTE_DISCOUNT_CEILING } from '../../sales/objects/_thresholds';
 import { WON_NET_SWEEP_LIMIT } from '../flows/won-net-amount-backfill.flow';
 
 /**
@@ -308,11 +308,11 @@ export const zhCN: TranslationData = {
         quote: { label: '报价单' },
       },
       _actions: {
-        submit_quote_for_review: { label: '提交审核', successMessage: '报价单 {{ record.name }} 已提交审核。' },
+        submit_quote_for_review: { label: '提交审核', successMessage: `报价单 {{ record.name }} 已提交审核。相对标准价的折扣高于 ${QUOTE_DISCOUNT_APPROVAL_PERCENT}%、无法判断折扣，或小计超过商机的批准金额时，交给销售经理审批；否则没有其他人审核，发给客户时请点击“标记为已提交”。` },
         mark_quote_presented: { label: '标记为已提交', successMessage: '报价单 {{ record.name }} 已标记为已提交。' },
         accept_quote: {
           label: '接受',
-          confirmText: '接受此报价？接受后无法撤回：商机关闭为赢单，并生成销售订单。请先把客户签回的报价上传到「签署副本」。需要审批的报价单须先审批通过（「折扣审批」为「已批准」），大额商机须已获批（「审批状态」为「已批准」）。商机上还有其他审批中或已驳回的审批时，也不能接受。',
+          confirmText: '接受此报价？接受后无法撤回：商机关闭为赢单，并生成销售订单。请先把客户签回的报价上传到「签署副本」。需要审批的报价单须先审批通过（「折扣审批」为「已批准」）。大额交易的商机须已通过「大额商机审批」（「审批状态」为「已批准」）。商机上还有其他审批中或已驳回的审批时，也不能接受。',
           successMessage: '报价单 {{ record.name }} 已接受，已生成销售订单，可在本报价单的「订单」中查看。',
         },
         reject_quote: { label: '拒绝', successMessage: '报价单 {{ record.name }} 已拒绝。修订后可重新报价。' },

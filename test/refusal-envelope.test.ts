@@ -274,10 +274,14 @@ describe('every refusal names a code the platform will echo (#1075)', () => {
     // `opportunity_lifecycle` (one `forbid` call for its five reasons), the
     // large deal's stage gate beside it, and `quote_workflow`'s review of a
     // quote whose large deal is not approved.
+    // 184 until hotcrm#3207 added two in `quote_approval_status` (a quote
+    // presented, accepted or repriced without the approval it needs, and
+    // beyond what was approved) and retired one, `quote_workflow`'s
+    // `quote_over_line` (the excess is now approved on the quote).
     // The number is hand-maintained on purpose: a new refusal has to be a
     // deliberate edit here, so a guard that quietly stopped being swept cannot
     // hide behind a count that follows it.
-    expect(sites).toHaveLength(184);
+    expect(sites).toHaveLength(185);
   });
 
   it('uses only members of the platform ErrorCode enum', () => {

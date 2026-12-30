@@ -61,7 +61,9 @@ import type { HookApi, HookTextContext } from '../../sales/objects/_hook-api';
  *
  * And, for any writer: **the approval granted** (the approval node's mirror
  * writing Approved to Discount Approval) stamps Approved Subtotal and Approved
- * Discount from the quote as it stands, with the same algorithm (card rule 5).
+ * Discount from the quote as it stands, with the same algorithm (card rule 5);
+ * when the discount cannot be judged, the Approved Discount is the quote's own
+ * Discount %, the one discount the approver could read.
  * The quote was locked while it waited, so that is the quote as submitted, and
  * a request opened before this card is stamped the same way when it is decided.
  *
@@ -143,8 +145,8 @@ const quoteApprovalStatus: Hook = {
       return lines.length === 0 || lines.some((line) => num(line.list_price) <= 0);
     }
 
-    const LARGE_DEAL_LINE = 100000; // LARGE_DEAL_AMOUNT
-    const DISCOUNT_LINE = 30; // QUOTE_DISCOUNT_APPROVAL_PERCENT
+    const LARGE_DEAL_AMOUNT = 100000;
+    const DISCOUNT_LINE = 30;
 
     const { event } = ctx;
     const input = (ctx.input ?? {}) as Record<string, unknown>;
@@ -174,9 +176,13 @@ const quoteApprovalStatus: Hook = {
     }
 
     // ─── The approval granted: stamp what was approved (card rule 5) ─────
+    // When the discount could not be judged, the one discount the approver
+    // could read, the quote's own Discount %, is what was approved: a deeper
+    // one later is approved again.
     if (event === 'beforeUpdate' && input.discount_approval_status === 'approved' && prev.discount_approval_status !== 'approved') {
+      const judged = await deepestDiscount();
       input.approved_subtotal = num(now('subtotal'));
-      input.approved_discount = await deepestDiscount();
+      input.approved_discount = judged === null ? num(now('discount')) : judged;
       return;
     }
 
@@ -214,7 +220,7 @@ const quoteApprovalStatus: Hook = {
     const reasons: string[] = [];
     if (deepest === null) reasons.push('discount_unknown');
     else if (deepest > DISCOUNT_LINE) reasons.push('discount_over');
-    if (subtotal >= LARGE_DEAL_LINE && subtotal > dealApproved) reasons.push('over_approved_amount');
+    if (subtotal >= LARGE_DEAL_AMOUNT && subtotal > dealApproved) reasons.push('over_approved_amount');
 
     const approved = prev.discount_approval_status === 'approved';
     const approvedSubtotal = prev.approved_subtotal;
@@ -222,10 +228,10 @@ const quoteApprovalStatus: Hook = {
     const covers = (reason: string): boolean => {
       if (!approved) return false;
       if (reason === 'over_approved_amount') return !blank(approvedSubtotal) && subtotal <= num(approvedSubtotal) + 0.005;
-      // A discount approved while it could not be judged covers one that
-      // still cannot; a judged one covers a discount as deep or shallower.
-      if (deepest === null) return blank(approvedDiscount) && !blank(approvedSubtotal);
-      return !blank(approvedDiscount) && deepest <= num(approvedDiscount) + 0.005;
+      // The Approved Discount % covers a discount as deep or shallower: the
+      // deepest line's, or, while it cannot be judged, the quote's own.
+      if (blank(approvedDiscount)) return false;
+      return (deepest === null ? num(now('discount')) : deepest) <= num(approvedDiscount) + 0.005;
     };
     const uncovered = reasons.filter((r) => !covers(r));
 

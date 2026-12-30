@@ -56,6 +56,10 @@ const RUNTIME_TEST_FILES = [
   // quote moving to Proposal (`opportunity_approved_advance`), driven through
   // the action door and the approvals door.
   'opportunity-manual-approval.test.ts',
+  // hotcrm#3207, #3208 — the quote approval by discount against the list
+  // price and by the excess over the opportunity's approved amount
+  // (`quote_approval_status`), driven through the data door and the approvals door.
+  'quote-approval.test.ts',
   // #2558 — an accepted quote's order (`quote_accepted_order`), the switchable
   // contract draft (`quote_accepted_contract_draft`) and the order's Draft
   // Contract (`sales_order_draft_contract` and its system callee), each driven

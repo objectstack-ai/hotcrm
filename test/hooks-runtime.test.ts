@@ -4,7 +4,7 @@ import { describe, it, expect, beforeAll, vi } from 'vitest';
 import { bootStack, type VerifyStack } from '@objectstack/verify';
 import {
   hotcrmStack, bootOptions, buildArtifactAgain, signUpPerson, switchFlow, guestInsert, systemUpdate, recordEngineWrites, today, committedFile,
-  type Person,
+  type Person, QUOTE_APPROVED,
 } from './helpers/verify-stack';
 import { pauseGate } from './helpers/multitenant-pause-gate';
 
@@ -349,7 +349,8 @@ describe('quote_total_rollup', () => {
     });
 
     it('drafts the contract at the re-derived total when the rep accepts right after an edit', async () => {
-      const quote = await quoteOf({ status: 'presented', ...priced });
+      // Approved (hotcrm#3207): the repricing of a Presented quote stays within it.
+      const quote = await quoteOf({ status: 'presented', ...priced, ...QUOTE_APPROVED });
       await repWrites('crm_quote', 'update', { id: quote.id, discount: 10 });
       await repWrites('crm_quote', 'update', { id: quote.id, status: 'accepted' });
       const contract = await vi.waitFor(async () => {

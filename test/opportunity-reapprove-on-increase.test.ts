@@ -2,7 +2,7 @@
 
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
-import { hotcrmStack, signUpPerson, submitDealForApproval, committedFile, predicateUpdate, systemInsert, type Person } from './helpers/verify-stack';
+import { hotcrmStack, signUpPerson, submitDealForApproval, committedFile, QUOTE_APPROVED, predicateUpdate, systemInsert, type Person } from './helpers/verify-stack';
 
 /**
  * An approved deal raised above its approved amount goes back for approval
@@ -294,7 +294,7 @@ describe('quotes on a deal raised above its approved amount', () => {
     expect(await quoteStatus(quote)).toBe('presented');
   }, CASE_BUDGET);
 
-  it('approved but above the approved amount (no request open): the acceptance is refused as the close-won is', async () => {
+  it('approved but above the approved amount (no request open): the close-won is refused, and a quote is refused until the quote is approved', async () => {
     // Since hotcrm#3206 every raise leaves the deal in this state: no request
     // opens, and both gates still hold until it is submitted again.
     const id = await approvedAt260k();
@@ -305,8 +305,9 @@ describe('quotes on a deal raised above its approved amount', () => {
     const quote = await presentedOn(id);
     const refusal = await refusalOf(accept(quote));
     expectLocked(refusal);
-    expect(String(refusal!.message)).toContain('Amount is above the Approved Amount');
-    expect(String(refusal!.message)).toContain('Submit the opportunity for approval');
+    // hotcrm#3207: the excess is approved on the QUOTE, so what refuses this
+    // never-approved quote is its own approval, not a hold on the deal.
+    expect(String((refusal as { userMessage?: unknown }).userMessage)).toContain('must be approved before it can be presented');
     expect(await quoteStatus(quote)).toBe('presented');
   }, CASE_BUDGET);
 });
@@ -331,7 +332,7 @@ describe('under the large-deal line, and on the bulk path (review of #2956)', ()
     expect((await stored(id)).stage).toBe('closed_won');
   }, CASE_BUDGET);
 
-  it('…and a quote on such a deal is accepted', async () => {
+  it('…and an approved quote on such a deal is accepted', async () => {
     const id = await legacy(80_000);
     await verify.hooks.run('crm_opportunity', 'update', { id, amount: 95_000 }, as(rep));
     await settle();
@@ -339,7 +340,7 @@ describe('under the large-deal line, and on the bulk path (review of #2956)', ()
       first_name: 'Una', last_name: `Under ${++k}`, email: `una${k}@opportunity-reapprove-on-increase.test`, crm_account: accountId, owner_id: rep.id,
     }]);
     const [quote] = await verify.seed('crm_quote', [{
-      name: `Under Q-${k}`, status: 'presented', crm_account: accountId, crm_contact: contact!.id, crm_opportunity: id,
+      ...QUOTE_APPROVED, name: `Under Q-${k}`, status: 'presented', crm_account: accountId, crm_contact: contact!.id, crm_opportunity: id,
       quote_date: '2026-12-01', expiration_date: '2030-12-31', owner_id: rep.id, signed_copy: await committedFile(verify, rep.id),
     }]);
     expect(await refusalOf(verify.hooks.run('crm_quote', 'update', { id: quote!.id, status: 'accepted' }, as(rep)))).toBeNull();

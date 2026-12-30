@@ -6,7 +6,7 @@ import { Opportunity } from '../src/sales/objects/opportunity.object';
 import { OpportunityLineTotalFields } from '../src/revenue/extensions/opportunity-line-total.extension';
 import { LARGE_DEAL_AMOUNT } from '../src/sales/objects/_thresholds';
 import { packFor } from './helpers/composed-stack';
-import { committedFile, hotcrmStack, signUpPerson, submitDealForApproval, systemUpdate, type Person } from './helpers/verify-stack';
+import { committedFile, hotcrmStack, signUpPerson, systemUpdate, type Person } from './helpers/verify-stack';
 
 /**
  * What the deal's Amount and Pre-Discount Amount say about who sets Amount is
@@ -22,8 +22,9 @@ import { committedFile, hotcrmStack, signUpPerson, submitDealForApproval, system
  *     quote-and-product module disabled, so it names no quote);
  *  2. a quote's lines and subtotal stay on the quote;
  *  3. accepting a quote sets Amount to the quote's subtotal less its discount;
- *  4. a quote at or over the large-deal line needs Amount raised to its
- *     subtotal and saved, and that save sends the deal for approval.
+ *  4. what a quote is above the deal's approved amount is approved on the
+ *     quote, not by raising Amount (hotcrm#3207, which replaced "raise
+ *     Amount to the quote's subtotal and submit the deal").
  *
  * Facts 2 to 4 ride the revenue module's own field, Pre-Discount Amount, so
  * they leave with the module. Each sentence is held here twice: to its words in
@@ -53,11 +54,11 @@ const digits = (s: string): number[] => (s.match(/\d[\d.,]*/g) ?? []).map((n) =>
  * Each fact's words, per pack. The labels are read from the pack rather than
  * written here, so a relabel moves the help with it or turns this red.
  */
-const WORDS: Record<Locale, { typed: RegExp; ownLines: RegExp; notBack: RegExp; accepting: RegExp; save: RegExp }> = {
-  en: { typed: /Typed here/, ownLines: /product lines of its own, the sum of those lines/, notBack: /stay on the quote: they are not copied back/, accepting: /Accepting a quote sets Amount to/, save: /and submit this opportunity for/ },
-  'zh-CN': { typed: /在此手工填写/, ownLines: /自己的产品行之后，为这些产品行之和/, notBack: /只留在报价单上，不会回写本商机/, accepting: /接受报价单时，「金额」改为/, save: /并把本商机提交/ },
-  'es-ES': { typed: /Se escribe aquí/, ownLines: /sus propias líneas de producto, es la suma de esas líneas/, notBack: /se quedan en la cotización: no se copian/, accepting: /Al aceptar una cotización, el Monto pasa a ser/, save: /y envíe esta oportunidad a/ },
-  'ja-JP': { typed: /ここに手入力します/, ownLines: /独自の商品明細があるときは、その明細の合計/, notBack: /見積に残り、この商談には書き戻されません/, accepting: /見積で受注を確定すると、「金額」は/, save: /商談を「[^」]+」に申請してください/ },
+const WORDS: Record<Locale, { typed: RegExp; ownLines: RegExp; notBack: RegExp; accepting: RegExp; excess: RegExp }> = {
+  en: { typed: /Typed here/, ownLines: /product lines of its own, the sum of those lines/, notBack: /stay on the quote: they are not copied back/, accepting: /Accepting a quote sets Amount to/, excess: /What a quote is above this opportunity's approved amount is approved on the quote/ },
+  'zh-CN': { typed: /在此手工填写/, ownLines: /自己的产品行之后，为这些产品行之和/, notBack: /只留在报价单上，不会回写本商机/, accepting: /接受报价单时，「金额」改为/, excess: /报价单超出本商机批准金额的部分，在报价单上审批/ },
+  'es-ES': { typed: /Se escribe aquí/, ownLines: /sus propias líneas de producto, es la suma de esas líneas/, notBack: /se quedan en la cotización: no se copian/, accepting: /Al aceptar una cotización, el Monto pasa a ser/, excess: /Lo que una cotización supere el importe aprobado de esta oportunidad se aprueba en la cotización/ },
+  'ja-JP': { typed: /ここに手入力します/, ownLines: /独自の商品明細があるときは、その明細の合計/, notBack: /見積に残り、この商談には書き戻されません/, accepting: /見積で受注を確定すると、「金額」は/, excess: /この商談で認められた金額を超える見積は、見積の側で審査されます/ },
 };
 
 describe('the help says the four facts, in all four packs (hotcrm#3027)', () => {
@@ -94,12 +95,13 @@ describe('the help says the four facts, in all four packs (hotcrm#3027)', () => 
         }
       });
 
-      it('fact 4: at or over the large-deal line, raise Amount and submit the deal for the Large Deal Approval (hotcrm#3206)', () => {
+      it('fact 4: what a quote is above the approved amount is approved on the quote (hotcrm#3207)', () => {
         const help = preDiscountHelp(locale);
-        expect(digits(help)).toEqual([LARGE_DEAL_AMOUNT]);
-        expect(help).toMatch(w.save);
+        expect(help).toMatch(w.excess);
+        // It no longer tells the rep to raise Amount and submit the deal.
+        expect(digits(help)).toEqual([]);
         expect(flowLabel(locale)).not.toBe('');
-        expect(help).toContain(flowLabel(locale));
+        expect(help).not.toContain(flowLabel(locale));
       });
     });
   }
@@ -107,8 +109,7 @@ describe('the help says the four facts, in all four packs (hotcrm#3027)', () => 
   it('ja-JP calls accepting a quote 受注, never 承認 (the pack\'s Accept dialog, #3025)', () => {
     const help = preDiscountHelp('ja-JP');
     expect(help).toContain('受注');
-    // 承認 appears once, in the flow's own label, and nowhere else.
-    expect(help.replace(flowLabel('ja-JP'), '')).not.toContain('承認');
+    expect(help).not.toContain('承認');
   });
 });
 
@@ -163,7 +164,7 @@ describe('each fact is what the deal does (hotcrm#3027)', () => {
     expect(Number((await stored('crm_opportunity', id)).amount)).toBe(36_000);
   });
 
-  it('facts 2 to 4: a 120,000 quote on a 25,000 deal stays on the quote, needs Amount raised and submitted for approval, and is won at its net', async () => {
+  it('facts 2 to 4: a 120,000 quote on a 25,000 deal stays on the quote, is approved on the quote, not by raising Amount, and is won at its net', async () => {
     const id = await deal(25_000);
     const [q] = await verify.seed('crm_quote', [{
       name: `Amount Help Quote ${k}`, crm_account: accountId, crm_contact: contactId, crm_opportunity: id, owner_id: rep.id,
@@ -180,30 +181,34 @@ describe('each fact is what the deal does (hotcrm#3027)', () => {
     expect(await verify.rows('crm_opportunity_line_item', { crm_opportunity: id })).toHaveLength(0);
     expect(Number((await stored('crm_opportunity', id)).amount)).toBe(25_000);
 
-    // Fact 4: over the line, Accept is refused until Amount is raised ...
+    // Fact 4: the 120,000 is above what the deal was approved for (nothing),
+    // so Accept is refused until the QUOTE is approved (hotcrm#3207) ...
     const accept = (): Promise<Rec | null> => verify.hooks
       .run('crm_quote', 'update', { id: quoteId, status: 'accepted' }, { as: rep.token })
       .then(() => null, (e: unknown) => e as Rec);
     const refused = await accept();
     expect(refused).toMatchObject({ code: 'RECORD_LOCKED', status: 409 });
-    expect(String(refused?.message)).toContain('its subtotal of 120,000 is a large deal');
+    expect(String(refused?.userMessage)).toContain('must be approved before it can be presented');
     expect(120_000).toBeGreaterThanOrEqual(LARGE_DEAL_AMOUNT);
 
-    // ... to the quote's Subtotal, and the deal submitted for approval (hotcrm#3206).
-    await verify.hooks.run('crm_opportunity', 'update', { id, amount: 120_000 }, { as: rep.token });
-    await submitDealForApproval(verify, id, rep.token);
+    // ... on the quote: revised, submitted, approved by a manager. Amount is
+    // not raised and the deal is not submitted.
+    await verify.hooks.run('crm_quote', 'update', { id: quoteId, status: 'draft' }, { as: rep.token });
+    await verify.hooks.run('crm_quote', 'update', { id: quoteId, status: 'in_review' }, { as: rep.token });
     const request = await vi.waitFor(async () => {
-      const open = (await verify.rows('sys_approval_request', { object_name: 'crm_opportunity', record_id: id }))
+      const open = (await verify.rows('sys_approval_request', { object_name: 'crm_quote', record_id: quoteId }))
         .filter((r) => r.status === 'pending');
       expect(open, 'one pending request').toHaveLength(1);
-      expect((await stored('crm_opportunity', id)).approval_status).toBe('pending');
       return open[0]!;
     }, { timeout: 15_000, interval: 100 });
     const res = await verify.apiAs(manager.token, 'POST', `/approvals/requests/${request.id}/approve`, { comment: 'approve by test.' });
     expect(res.status, await res.clone().text()).toBe(200);
     await vi.waitFor(async () => {
-      expect((await stored('crm_opportunity', id)).approval_status).toBe('approved');
+      expect((await stored('crm_quote', quoteId)).discount_approval_status).toBe('approved');
     }, { timeout: 15_000, interval: 100 });
+    await verify.hooks.run('crm_quote', 'update', { id: quoteId, status: 'presented' }, { as: rep.token });
+    expect(Number((await stored('crm_opportunity', id)).amount)).toBe(25_000);
+    expect((await stored('crm_opportunity', id)).approval_status ?? 'not_required').not.toBe('approved');
 
     // Fact 3: accepting sets Amount to the Subtotal less the Discount Amount.
     expect(await accept()).toBeNull();

@@ -433,8 +433,8 @@ export const Quote = ObjectSchema.create({
     // The deepest discount the approval approved, stamped by
     // `quote_approval_status` when the approval is granted (hotcrm#3208 rule
     // 5): the deepest effective discount of the quote's lines against their
-    // list price, the quote's own Discount % included; empty when it could not
-    // be judged. The approval covers that discount and no deeper one, so a
+    // list price, the quote's own Discount % included; when it could not be
+    // judged, the quote's own Discount %. The approval covers that discount and no deeper one, so a
     // quote whose discount grows after it is approved is not presented on the
     // old approval.
     //

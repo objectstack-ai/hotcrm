@@ -2,6 +2,7 @@
 
 import type { Action } from '@objectstack/spec/ui';
 import { P } from '@objectstack/spec';
+import { QUOTE_DISCOUNT_APPROVAL_PERCENT } from '../../sales/objects/_thresholds';
 
 /**
  * Quote lifecycle actions (#2366 row 9).
@@ -97,11 +98,12 @@ export const SubmitQuoteForReviewAction: Action = {
   locations: ['record'],
   variant: 'primary',
   visible: P`has(record.status) && record.status == "draft" && current_user.can("crm_quote", "edit")`,
-  // Whether the quote went for approval is the server's to say (hotcrm#3207):
-  // `quote_approval_status` judges the lines against their list price and the
-  // subtotal against the opportunity, which no predicate here can read, and
-  // its notice under this title gives the card's sentence for the outcome.
-  successMessage: 'Quote {{ record.name }} submitted for review.',
+  // Says who reviews (#2946 item 7). Whether THIS quote went for approval is
+  // the server's to say (hotcrm#3207): `quote_approval_status` judges the
+  // lines against their list price and the subtotal against the opportunity,
+  // which no predicate here can read, and its notice under this toast gives
+  // the card's sentence for the outcome.
+  successMessage: `Quote {{ record.name }} submitted for review. A discount above ${QUOTE_DISCOUNT_APPROVAL_PERCENT}% against the list price, a discount that cannot be judged, or a subtotal above the opportunity's approved amount goes to a sales manager for approval; otherwise nobody else reviews the quote, so click Mark Presented when you send it.`,
   refreshAfter: true,
 };
 
@@ -131,7 +133,7 @@ export const AcceptQuoteAction: Action = {
   variant: 'primary',
   visible: P`has(record.status) && record.status == "presented" && current_user.can("crm_quote", "edit")`,
   confirmText:
-    'Accept this quote? It cannot be undone: its opportunity is closed as won and an order is created. Upload the customer\'s signed copy to Signed Copy first. A quote that needs approval must be approved first (Discount Approval: Approved), and a large opportunity must be approved (Approval Status: Approved). Another approval still pending or rejected on the opportunity also blocks Accept.',
+    'Accept this quote? It cannot be undone: its opportunity is closed as won and an order is created. Upload the customer\'s signed copy to Signed Copy first. A quote that needs approval must be approved first (Discount Approval: Approved). On a large deal, the opportunity must have passed its Large Deal Approval (Approval Status: Approved). Another approval still pending or rejected on the opportunity also blocks Accept.',
   successMessage: 'Quote {{ record.name }} accepted. Its order has been created: find it under Orders on this quote.',
   refreshAfter: true,
 };

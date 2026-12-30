@@ -9,7 +9,7 @@ import { RevenueTranslations } from '../src/revenue/translations';
 import {
   approveAccount, bootOptions, signUpPerson, switchFlow, systemUpdate, runScheduledFlow, settleNotificationDeliveries, committedFile, notificationsTo,
   draftContractFromOrder,
-  type Person,
+  type Person, grantQuoteApproval,
 } from './helpers/verify-stack';
 
 type Rec = Record<string, any>;
@@ -348,6 +348,7 @@ describe.each([
         name: quoteName, crm_account: acct, crm_contact: contact, crm_opportunity: opportunity,
         quote_date: day(0), expiration_date: '2030-12-31',
       });
+      await grantQuoteApproval(verify, id); // its quote has no lines (hotcrm#3208 rule 4)
       for (const status of ['in_review', 'presented', 'accepted']) {
         const signed = status === 'accepted' ? { signed_copy: await committedFile(verify, rep.id) } : {};
         await verify.hooks.run('crm_quote', 'update', { id, status, ...signed }, { as: rep.token });
@@ -378,6 +379,7 @@ describe.each([
       // The shipped default: the order flow on, the automatic draft off.
       await switchFlow(verify, 'quote_accepted_contract_draft', false);
       try {
+        await grantQuoteApproval(verify, id); // its quote has no lines (hotcrm#3208 rule 4)
         for (const status of ['in_review', 'presented', 'accepted']) {
           const signed = status === 'accepted' ? { signed_copy: await committedFile(verify, rep.id) } : {};
           await verify.hooks.run('crm_quote', 'update', { id, status, ...signed }, { as: rep.token });

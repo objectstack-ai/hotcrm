@@ -3,7 +3,7 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import {
-  approveAccount, hotcrmStack, signUpPerson, switchFlow, systemUpdate, recordEngineWrites, runShippedHook, today, daysFromNow, committedFile, submitDealForApproval, type Person,
+  approveAccount, hotcrmStack, signUpPerson, switchFlow, systemUpdate, recordEngineWrites, runShippedHook, today, daysFromNow, committedFile, submitDealForApproval, type Person, grantQuoteApproval, QUOTE_APPROVED,
 } from './helpers/verify-stack';
 import { hookNamed } from './helpers/composed-stack';
 import { Product } from '../src/revenue/objects/product.object';
@@ -398,7 +398,7 @@ describe('quote_workflow refuses an acceptance the deal’s approval holds (#201
     }]);
     return (await verify.seed('crm_quote', [{
       name: `Held Q-${k}`, status: 'presented', crm_account: deal.crm_account, crm_contact: contact!.id, crm_opportunity: deal.id,
-      quote_date: today(), expiration_date: '2030-12-31', owner_id: rep.id,
+      quote_date: today(), expiration_date: '2030-12-31', owner_id: rep.id, ...QUOTE_APPROVED,
       // Filed, so an acceptance is judged by the deal's hold alone (#2317).
       signed_copy: await committedFile(verify, rep.id),
     }]))[0]!;
@@ -572,6 +572,7 @@ const acceptQuote = async (stage = 'proposal') => {
   const [product] = await verify.seed('crm_product', [{ name: `Accepted Product ${k}`, product_code: `ACC-${k}`, list_price: 120_000, is_active: true }]);
   await verify.hooks.run('crm_quote_line_item', 'insert', { crm_quote: quote, crm_product: product!.id, quantity: 1, unit_price: 120_000 }, as(rep));
   await vi.waitFor(async () => expect((await stored('crm_quote', quote)).total_price).toBe(120_000), { timeout: 10_000, interval: 50 });
+  await grantQuoteApproval(verify, quote); // its quote has no lines (hotcrm#3208 rule 4)
   for (const status of ['in_review', 'presented']) {
     await verify.hooks.run('crm_quote', 'update', { id: quote, status }, as(rep));
   }

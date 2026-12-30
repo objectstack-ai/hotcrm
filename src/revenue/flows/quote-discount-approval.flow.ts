@@ -119,6 +119,11 @@ export const QuoteDiscountApprovalFlow: Flow = {
   description: "When a quote that needs approval is submitted for review (a discount against the list price over the approval line or not judgeable, or a subtotal above the opportunity's approved amount): a sales manager approves it (a sales manager's own manager, when a sales manager submits), and a sales director also approves the largest quotes. Rejected or recalled, it goes back to Draft.",
   type: 'record_change',
   status: 'active',
+  // Elevated for the reasons `sales_order_approval` gives: the gate must
+  // engage whoever submits, and the closing write (Back to Draft) lands on a
+  // quote the approval holds locked, which only a platform write may. The
+  // approval nodes still record the person whose save started the run as the
+  // submitter, so `excludeSubmitter` judges the person, not the platform.
   runAs: 'system',
   variables: [],
   nodes: [

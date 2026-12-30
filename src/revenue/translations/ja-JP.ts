@@ -5,7 +5,7 @@ import { CONTRACT_DRAFT_NODE_IDS } from '../../sales/flows/_contract-draft';
 
 // The discount ceiling is interpolated, never retyped: the number lives in
 // `_thresholds.ts` alone (#1711).
-import { QUOTE_DISCOUNT_CEILING } from '../../sales/objects/_thresholds';
+import { QUOTE_DISCOUNT_APPROVAL_PERCENT, QUOTE_DISCOUNT_CEILING } from '../../sales/objects/_thresholds';
 import { WON_NET_SWEEP_LIMIT } from '../flows/won-net-amount-backfill.flow';
 
 /**
@@ -218,7 +218,7 @@ export const jaJP: TranslationData = {
     // `objectExtensions` (hotcrm#2952).
     crm_opportunity: {
       fields: {
-        pre_discount_amount: { label: '値引前金額', help: 'この商談の商品明細の合計の和です。見積全体にかかる割引を差し引く前の金額です。見積の明細と「小計」は見積に残り、この商談には書き戻されません。見積で受注を確定すると、「金額」はその見積の「小計」から「割引額」を差し引いた額になります。見積がこの商談の承認金額を超える分は、見積で承認されます。' },
+        pre_discount_amount: { label: '値引前金額', help: 'この商談の商品明細の合計の和です。見積全体にかかる割引を差し引く前の金額です。見積の明細と「小計」は見積に残り、この商談には書き戻されません。見積で受注を確定すると、「金額」はその見積の「小計」から「割引額」を差し引いた額になります。この商談で認められた金額を超える見積は、見積の側で審査されます。' },
       },
     },
     crm_product: {
@@ -405,11 +405,11 @@ export const jaJP: TranslationData = {
         quote: { label: '見積書' },
       },
       _actions: {
-        submit_quote_for_review: { label: 'レビューに提出', successMessage: '見積 {{ record.name }} をレビューに提出しました。' },
+        submit_quote_for_review: { label: 'レビューに提出', successMessage: `見積 {{ record.name }} をレビューに提出しました。標準価格に対する割引が ${QUOTE_DISCOUNT_APPROVAL_PERCENT}% を超える場合、割引率を判断できない場合、または小計が商談の承認金額を超える場合は営業マネージャーの承認に回ります。それ以外はほかに誰もレビューしないため、お客様に送るときに「提示済みにする」をクリックしてください。` },
         mark_quote_presented: { label: '提示済みにする', successMessage: '見積 {{ record.name }} を提示済みにしました。' },
         accept_quote: {
           label: '承認',
-          confirmText: 'この見積で受注を確定しますか？取り消すことはできません。商談は受注でクローズされ、注文が作成されます。先にお客様が署名した見積書を「署名済みコピー」にアップロードしてください。承認が必要な見積は先に承認されている必要があり（「割引承認」が「承認済み」）、大口の商談は承認されている必要があります（「承認ステータス」が「承認済み」）。商談にほかの承認が承認待ちまたは却下のまま残っている場合も、受注は確定できません。',
+          confirmText: 'この見積で受注を確定しますか？取り消すことはできません。商談は受注でクローズされ、注文が作成されます。先にお客様が署名した見積書を「署名済みコピー」にアップロードしてください。承認が必要な見積は先に承認されている必要があります（「割引承認」が「承認済み」）。大口の取引では、商談が「大口商談承認」で承認されている必要があります（「承認ステータス」が「承認済み」）。商談にほかの承認が承認待ちまたは却下のまま残っている場合も、受注は確定できません。',
           successMessage: '見積 {{ record.name }} を承認しました。注文が作成されました。この見積の「注文」で確認できます。',
         },
         reject_quote: { label: '却下', successMessage: '見積 {{ record.name }} を却下しました。改訂して新しい提案ができます。' },

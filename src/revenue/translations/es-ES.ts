@@ -5,7 +5,7 @@ import { CONTRACT_DRAFT_NODE_IDS } from '../../sales/flows/_contract-draft';
 
 // The discount ceiling is interpolated, never retyped: the number lives in
 // `_thresholds.ts` alone (#1711).
-import { QUOTE_DISCOUNT_CEILING } from '../../sales/objects/_thresholds';
+import { QUOTE_DISCOUNT_APPROVAL_PERCENT, QUOTE_DISCOUNT_CEILING } from '../../sales/objects/_thresholds';
 import { WON_NET_SWEEP_LIMIT } from '../flows/won-net-amount-backfill.flow';
 
 /**
@@ -406,11 +406,11 @@ export const esES: TranslationData = {
         quote: { label: 'Cotización' },
       },
       _actions: {
-        submit_quote_for_review: { label: 'Enviar a Revisión', successMessage: 'Cotización {{ record.name }} enviada a revisión.' },
+        submit_quote_for_review: { label: 'Enviar a Revisión', successMessage: `Cotización {{ record.name }} enviada a revisión. Un descuento superior al ${QUOTE_DISCOUNT_APPROVAL_PERCENT} % frente al precio de lista, un descuento que no se puede valorar o un subtotal superior al importe aprobado de la oportunidad pasa a la aprobación de un gerente de ventas; si no, nadie más la revisa, así que pulse «Marcar como Presentada» cuando la envíe.` },
         mark_quote_presented: { label: 'Marcar como Presentada', successMessage: 'Cotización {{ record.name }} marcada como presentada.' },
         accept_quote: {
           label: 'Aceptar',
-          confirmText: '¿Aceptar esta cotización? No se puede deshacer: su oportunidad se cierra como ganada y se crea un pedido. Suba antes la copia firmada por el cliente en Copia firmada. Una cotización que necesita aprobación debe estar aprobada (Aprobación de descuento: Aprobada), y una gran oportunidad debe estar aprobada (Estado de Aprobación: Aprobada). Otra aprobación pendiente o rechazada en la oportunidad también impide aceptar.',
+          confirmText: '¿Aceptar esta cotización? No se puede deshacer: su oportunidad se cierra como ganada y se crea un pedido. Suba antes la copia firmada por el cliente en Copia firmada. Una cotización que necesita aprobación debe estar aprobada antes (Aprobación de Descuento: Aprobada). En una gran venta, la oportunidad debe haber pasado la Aprobación de Grandes Oportunidades (Estado de Aprobación: Aprobada). Otra aprobación pendiente o rechazada en la oportunidad también impide aceptar.',
           successMessage: 'Cotización {{ record.name }} aceptada. Se ha creado su pedido: lo encontrará en Pedidos de esta cotización.',
         },
         reject_quote: { label: 'Rechazar', successMessage: 'Cotización {{ record.name }} rechazada. Revísela para hacer una nueva oferta.' },

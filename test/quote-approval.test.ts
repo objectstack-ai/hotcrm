@@ -144,12 +144,12 @@ describe('the two numbers the hook body states as literals', () => {
   it('match LARGE_DEAL_AMOUNT and QUOTE_DISCOUNT_APPROVAL_PERCENT', () => {
     const body = String((approvalHooks as Rec[])[0]!.handler);
     const literal = (name: string): number => Number(new RegExp(`${name} = ([^;\\n]+)`).exec(body)?.[1]);
-    expect(literal('LARGE_DEAL_LINE')).toBe(LARGE_DEAL_AMOUNT);
+    expect(literal('LARGE_DEAL_AMOUNT')).toBe(LARGE_DEAL_AMOUNT);
     expect(literal('DISCOUNT_LINE')).toBe(QUOTE_DISCOUNT_APPROVAL_PERCENT);
   });
 });
 
-describe('hotcrm#3207: which quotes are approved', CASE, () => {
+describe('hotcrm#3207: which quotes are approved (quote_approval_status)', CASE, () => {
   it('opportunity approved at 300,000; quote 300,000 at 10%: no approval, and it is presented', async () => {
     const q = await draftQuote(await openDeal(300_000, 300_000), 10, [{ quantity: 300 }]);
     await noApproval(q);
@@ -305,8 +305,11 @@ describe('hotcrm#3208: the discount against the list price', CASE, () => {
     expect(slate(open)).toContain(manager.id);
     await decide(manager, q);
     await settle(async () => expect((await stored(q)).discount_approval_status).toBe('approved'));
-    expect((await stored(q)).approved_discount ?? null).toBeNull();
+    // Not judged: what was approved is the quote's own Discount % (0 here).
+    expect((await stored(q)).approved_discount).toBe(0);
     expect((await present(q)).status).toBe(200);
+    // …so a deeper Discount % on it is beyond what was approved.
+    expectRefused(await patch(rep, q, { discount: 10 }), EXCEEDED);
 
     const empty = await draftQuote(await openDeal(50_000), 0, []);
     expect((await sentForApproval(empty)).approval_reason).toEqual(['discount_unknown']);
