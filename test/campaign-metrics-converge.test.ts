@@ -113,10 +113,10 @@ const countedFrom = async (campaignId: string) => {
  * Stage the race on `campaignId` around `batch`, and return the counters the
  * campaign ends on next to what its member rows add up to.
  */
-async function raced(campaignId: string, batch: () => Promise<unknown>) {
+async function raced(campaignId: string, batch: (held: Promise<Rec>) => Promise<unknown>) {
   const hold = holdFirstMetricWrite(campaignId);
   try {
-    await batch();
+    await batch(hold.held);
     const stale = await hold.held;
     const counted = await countedFrom(campaignId);
     // Every other refresh has written: the newest reading is stored.
@@ -136,7 +136,17 @@ describe('the campaign counters converge after a bulk enrolment (#2816)', () => 
     await settlesAt(campaign.id, { num_sent: 2, num_leads: 2 });
     const batch = await leads(11);
 
-    const { counted } = await raced(campaign.id, () => Promise.all(batch.map((lead) => enroll(campaign, lead))));
+    // The first member's refresh is held at its write before the other ten are
+    // enrolled at once. Launching all eleven together left it to timing whether
+    // that refresh read before the last insert landed: when it read after, the
+    // held write was not stale and the case staged nothing (measured on the
+    // hotcrm#3214 branch: 4 of 9 runs). The deal case below stages it the same way.
+    const [first, ...rest] = batch;
+    const { counted } = await raced(campaign.id, async (held) => {
+      await enroll(campaign, first!);
+      await held;
+      await Promise.all(rest.map((lead) => enroll(campaign, lead)));
+    });
 
     expect(counted).toMatchObject({ num_sent: 13, num_leads: 13 });
     await settlesAt(campaign.id, counted);
