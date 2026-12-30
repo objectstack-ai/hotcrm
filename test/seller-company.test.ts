@@ -73,6 +73,26 @@ describe('the default: the company the record belongs to', () => {
   });
 });
 
+describe('who sells to a customer the group shares (with hotcrm#3067)', () => {
+  it('a South rep\'s contract for a customer of East prints South; one made from a deal of East prints East', async () => {
+    const [account] = await verify.seed('crm_account', [{ name: `Shared ${next()}`, type: 'customer', owner_id: southRep.id, owning_company_id: group.east.id }]);
+    const crm_account = account!.id;
+    const [contact] = await verify.seed('crm_contact', [{ first_name: 'Sh', last_name: 'Ared', email: 'shared@seller.test', crm_account, owner_id: southRep.id }]);
+    const [deal] = await verify.seed('crm_opportunity', [{
+      name: `Deal ${next()}`, crm_account, stage: 'proposal', amount: 1_000, close_date: '2027-06-30', owner_id: southRep.id, owning_company_id: group.east.id,
+    }]);
+    expect(ref((await row('crm_account', String(crm_account))).owning_company_id)).toBe(group.east.id);
+    for (const [extra, company, seller] of [[{}, group.south, SOUTH], [{ crm_opportunity: deal!.id }, group.east, EAST]] as const) {
+      const id = await create(southRep, 'crm_contract', {
+        name: `Shared contract ${next()}`, crm_account, crm_contact: contact!.id, contract_type: 'subscription', contract_value: 1_000,
+        billing_frequency: 'monthly', start_date: '2026-01-01', end_date: '2027-01-01', contract_term_months: 12, ...extra,
+      });
+      expect(await sellerOf('crm_contract', id)).toBe(company.id);
+      expect(await printed(southRep, 'crm_contract', id)).toEqual(seller);
+    }
+  });
+});
+
 describe('a document of the head office', () => {
   it('belongs to no company and prints the organization; moved to a company, the next save fills its seller', async () => {
     const head = await signUpPerson(verify, 'head@seller-company.test', { name: 'Head Rep', positions: ['crm_sales_rep'], permissionSets: ['sales_rep'] });

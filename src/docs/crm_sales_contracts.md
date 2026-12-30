@@ -139,10 +139,10 @@ from **Setup → Users & Organization → Business Units**, or the unit's name w
 it has no legal name. In a group of companies the contract also shows **Seller
 Company**: the company the contract belongs to, which you can change in Edit
 while the contract is a **Draft**. It does not change who can see the contract.
-A contract of somebody at the head office belongs to no company: it shows no
-Seller Company and prints the organization's name, without a tax number.
-**Move to Another Company** on the contract gives it one; save it once more and
-the seller is filled.
+A contract of somebody at the head office, not made from a company's order or
+opportunity, belongs to no company: it shows no Seller Company and prints the
+organization's name, without a tax number. **Move to Another Company** on the
+contract gives it one; save it once more and the seller is filled.
 When the contract becomes **Activated**, the seller's legal name and tax number
 are copied onto it (the organization's name, for a contract of no company), so
 a company renamed later still prints its old name there.

@@ -38,9 +38,10 @@ import type { HookApi } from './_hook-api';
  *   - two companies with no unit above them do not: each document prints its
  *     own company;
  *   - a document of no company does not either. The people of the head office
- *     stand at the top unit, which is no company, so what they create belongs
- *     to none and prints the organization's name without a tax number. Once the
- *     document is given its company, the next save fills the seller.
+ *     stand at the top unit, which is no company, so what they create, unless
+ *     from a document of a company (hotcrm#3067), belongs to none and prints
+ *     the organization's name without a tax number. Once the document is given
+ *     its company, the next save fills the seller.
  *
  * ## No effect on access (D5 of objectstack#43915)
  *
