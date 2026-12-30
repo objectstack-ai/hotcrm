@@ -3,7 +3,7 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import {
-  approveAccount, hotcrmStack, signUpPerson, switchFlow, systemUpdate, recordEngineWrites, runShippedHook, today, daysFromNow, committedFile, type Person,
+  approveAccount, hotcrmStack, signUpPerson, switchFlow, systemUpdate, recordEngineWrites, runShippedHook, today, daysFromNow, committedFile, submitDealForApproval, type Person,
 } from './helpers/verify-stack';
 import { hookNamed } from './helpers/composed-stack';
 import { Product } from '../src/revenue/objects/product.object';
@@ -412,13 +412,14 @@ describe('quote_workflow refuses an acceptance the deal’s approval holds (#201
   const refusalOf = (write: Promise<unknown>): Promise<Rec | null> => write.then(() => null, (e: Rec) => e);
 
   it('refuses a sales rep’s acceptance while the deal waits on its Large Deal Approval — and nothing moves', async () => {
-    // The real approval: the rep opens a deal over the threshold, the
-    // `opportunity_approval` flow opens the request, and its approval
-    // node locks the deal.
+    // The real approval: the rep opens a deal over the threshold and submits
+    // it (hotcrm#3206: Submit for Approval, the deal is not locked), and the
+    // `opportunity_approval` flow opens the request.
     const acct = await accountOf();
     const deal = await verify.hooks.run('crm_opportunity', 'insert', {
-      name: `Large Deal ${++k}`, amount: 150_000, stage: 'proposal', close_date: '2030-06-30', crm_account: acct.id,
+      name: `Large Deal ${++k}`, amount: 150_000, stage: 'needs_analysis', close_date: '2030-06-30', crm_account: acct.id,
     }, as(rep));
+    await submitDealForApproval(verify, String(deal.id), rep.token);
     await vi.waitFor(async () => expect((await verify.rows('sys_approval_request', { record_id: deal.id, status: 'pending' })).length)
       .toBeGreaterThan(0), { timeout: 15_000, interval: 100 });
     const quote = await presentedOn(deal);
@@ -446,7 +447,7 @@ describe('quote_workflow refuses an acceptance the deal’s approval holds (#201
     // manager, and no contract was drafted.
     expect((await stored('crm_quote', quote.id)).status).toBe('presented');
     const after = await stored('crm_opportunity', deal.id);
-    expect(after.stage).toBe('proposal');
+    expect(after.stage).toBe('needs_analysis');
     expect(after.approval_status).toBe('pending');
     expect(await verify.rows('crm_contract', { crm_opportunity: deal.id })).toHaveLength(0);
     expect(engine.of('crm_contract', 'insert'), 'a contract was drafted for a refused acceptance').toHaveLength(0);
@@ -524,8 +525,8 @@ describe('quote_workflow refuses an acceptance the deal’s approval holds (#201
     const refusal = await refusalOf(repUpdates('crm_quote', quote.id, { status: 'accepted' }));
     expect(refusal, 'a quote on an unapproved large deal was accepted').toMatchObject({ code: 'RECORD_LOCKED', status: 409 });
     expect(String(refusal!.message)).toContain('Approval Status is Not Required');
-    // Nothing is pending, so the way on is a save of the deal, not a wait.
-    expect(String(refusal!.message)).toContain('Save the opportunity to send it for approval');
+    // Nothing is pending, so the way on is Submit for Approval on the deal, not a wait (hotcrm#3206).
+    expect(String(refusal!.message)).toContain('Submit the opportunity for approval');
     await new Promise((r) => setTimeout(r, 400));
     expect((await stored('crm_quote', quote.id)).status).toBe('presented');
     expect((await stored('crm_opportunity', deal.id)).stage).toBe('negotiation');
