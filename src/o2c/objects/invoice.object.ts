@@ -699,11 +699,12 @@ export const Invoice = ObjectSchema.create({
     // ObjectStack 19.0.0 the console hides that Add instead. It also turns on
     // the tab's multi-select Delete, and opens the per-object batch routes
     // (`/data/OBJECT/batch`, `createMany`, `updateMany`, `deleteMany`) to API
-    // callers, which write rows by record id: a batch upsert there matches on
-    // `id` only, never on `erp_ref` (19.0.0 `batchData`), so an ERP keyed on
-    // `erp_ref` still goes through the import mapping. It grants nothing: every
-    // row in a batch is still written as the caller, through the same permission
-    // set, sharing rule, validation and hook as a single save.
+    // callers. A batch upsert there matches on `id`, or on a field declared
+    // unique; `erp_ref` is unique within a company only (hotcrm#3067), which it
+    // answers 400, so an ERP keyed on `erp_ref` goes through the import mapping.
+    // It grants nothing: every row in a batch is still written as the caller,
+    // through the same permission set, sharing rule, validation and hook as a
+    // single save.
     apiMethods: ['get', 'list', 'create', 'update', 'delete', 'bulk'],
   },
 });

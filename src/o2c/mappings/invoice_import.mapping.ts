@@ -17,8 +17,10 @@ import { defineMapping } from '@objectstack/spec/data';
  *   that company's invoice rather than adding a second one. The platform looks
  *   for it in the company a new invoice of the row would get
  *   (`owningCompany` on the object), so two companies' INV-001 are two
- *   invoices, in one file too. An organization without companies has one set
- *   of references, as before.
+ *   invoices, in one file too. A record of no company is in none of them, also
+ *   where there is one company: a member's file does not find what a person
+ *   outside it entered. An organization without a company has one set of
+ *   references.
  * - **References resolve by their titles.** `Account` takes the account's
  *   name, `Contract` the contract number (`CTR-0001`, unique, which the
  *   pipeline also tries, as for `Order` below) or the contract's name (its
@@ -29,7 +31,7 @@ import { defineMapping } from '@objectstack/spec/data';
  *   number (`SO-0001`), which the pipeline tries as a unique field of the
  *   target. Not the order's External Reference: that is unique inside a
  *   company only (hotcrm#3067), two companies may hold one value, and the
- *   pipeline never finds a record by such a field.
+ *   pipeline never finds a record by such a field. The order's record id works.
  * - **The account is what an invoice belongs to** (hotcrm#2557). A row names
  *   it, or names an order or a contract and the account is filled
  *   from it (`../objects/_row-stamp.ts`); a row naming an account is refused

@@ -170,8 +170,10 @@ Month**.
 The **ERP Reference** column is the key: a row whose reference is already on a
 record updates that record instead of adding one. Every imported row reads
 **Source: Import** and carries **Synced At**, the time of the import. Accounts
-are named by their name, orders by their number (SO-0001), contracts by
-their number (CTR-0001) and payment plans by their name. A row needs an account, an order or a contract: the
+are named by their name, orders by their number (SO-0001) or their
+record ID, contracts by their number (CTR-0001) and payment plans by their
+name. An order's **External Reference** is unique only within a company, so
+the **Order** column does not take it. A row needs an account, an order or a contract: the
 **Account** column may stay empty when the order or the contract (or, for a
 payment, the payment plan) fills it. The payment file has no **Invoice**
 column and the invoice file no **Billing Milestone** column. One receipt
@@ -185,6 +187,16 @@ company: the company of the invoice request, the order or the contract it
 names (for a payment, of the payment plan, the order or the contract), else
 that of the person who imports. The optional **Owning Company** column names
 another one, and only one that person may write for.
+
+**Once the organization has a company, one is enough, an import does not find
+a record of no company.** A payment is then entered a second time; an invoice
+row fails, because its **Invoice Number** is already used. Everyone who
+imports, and every owner of documents, belongs to a company, an integration's
+own user too. The company is written when the record is created, so **a deposit
+imported with the account alone, and again with the order of another company,**
+is a second payment: fill in **Owning Company** in both files, with the company
+the first row went to. If a person of no company imported the first row, delete
+that payment, then import the row with its order.
 
 **A milestone name used on more than one contract fails the row** ("matches
 more than one record"): the import looks the name up across every contract.
