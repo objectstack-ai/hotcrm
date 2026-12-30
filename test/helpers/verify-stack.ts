@@ -905,3 +905,11 @@ export async function saveProbeFlow(stack: VerifyStack, admin: string, flow: { n
 /** Remove a flow {@link saveProbeFlow} saved; the door's response. */
 export const deleteProbeFlow = (stack: VerifyStack, admin: string, name: string): Promise<Response> =>
   stack.apiAs(admin, 'DELETE', `/meta/flow/${name}?package=${PROBE_PACKAGE}`);
+
+/**
+ * Submit a deal for Large Deal Approval the way a rep does (hotcrm#3206):
+ * the Submit for Approval button, through the real action door, as `token`.
+ * A save no longer sends a deal for approval.
+ */
+export const submitDealForApproval = (stack: VerifyStack, id: string, token: string): Promise<unknown> =>
+  stack.actions.run('crm_opportunity', 'submit_opportunity_approval', { as: token, recordId: id, params: {} });

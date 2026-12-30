@@ -97,12 +97,23 @@ const SUBMITTER_IS_MANAGER = 'has(vars.submitterSeat) && vars.submitterSeat != n
 /** Whoever approved level 1 holds the Sales Director position. */
 const LEVEL1_IS_DIRECTOR = 'has(vars.level1DirectorSeat) && vars.level1DirectorSeat != null';
 
+/** The deal carries the amount it was submitted at (every request opened since #3206). */
+const SUBMITTED_SET = 'has(vars.oppRecord) && vars.oppRecord != null && has(vars.oppRecord.approval_amount) && vars.oppRecord.approval_amount != null';
+
 /**
- * Level 2 is due: the submitted amount is over the director line, and level 1
- * was not approved by a director. An unreadable amount lands on
- * `mark_approved`: the manager has already approved it.
+ * Level 2 is due: the amount submitted is over the director line, and level 1
+ * was not approved by a director. A request opened before #3206 carries no
+ * submitted amount, and its deal was locked since, so its Amount is that
+ * figure. The two edges are written in opposite polarity and partition every
+ * run (`test/deal-threshold-parity.test.ts` holds the pair); an unreadable
+ * amount lands on `mark_approved`: the manager has already approved it.
  */
-export const OPPORTUNITY_NEEDS_DIRECTOR = `${SUBMITTED_AMOUNT} != null && ${SUBMITTED_AMOUNT} > ${HIGH_VALUE_DEAL_AMOUNT} && !(${LEVEL1_IS_DIRECTOR})`;
+export const OPPORTUNITY_NEEDS_DIRECTOR = `!(${LEVEL1_IS_DIRECTOR}) && (((${SUBMITTED_SET}) && vars.oppRecord.approval_amount > ${HIGH_VALUE_DEAL_AMOUNT})
+  || (!(${SUBMITTED_SET}) && has(vars.oppRecord) && vars.oppRecord != null && has(vars.oppRecord.amount) && vars.oppRecord.amount != null
+    && vars.oppRecord.amount > ${HIGH_VALUE_DEAL_AMOUNT}))`;
+export const OPPORTUNITY_LEVEL1_DECIDES = `(${LEVEL1_IS_DIRECTOR}) || ((${SUBMITTED_SET}) && vars.oppRecord.approval_amount <= ${HIGH_VALUE_DEAL_AMOUNT})
+  || (!(${SUBMITTED_SET}) && (!has(vars.oppRecord) || vars.oppRecord == null || !has(vars.oppRecord.amount) || vars.oppRecord.amount == null
+    || vars.oppRecord.amount <= ${HIGH_VALUE_DEAL_AMOUNT}))`;
 
 /** The request the level-1 approval opened, whichever of its two nodes ran. */
 const LEVEL1_REQUEST = cel`has(vars.manager_review) && has(vars.manager_review.requestId) ? vars.manager_review.requestId
@@ -345,7 +356,7 @@ export const OpportunityApprovalFlow: Flow = {
     { id: 'e5', source: 'check_high_value', target: 'director_signoff', type: 'conditional',
       condition: expression(OPPORTUNITY_NEEDS_DIRECTOR, 'cel'), label: 'Over the threshold' },
     { id: 'e6', source: 'check_high_value', target: 'mark_approved', type: 'conditional',
-      condition: expression(`!(${OPPORTUNITY_NEEDS_DIRECTOR})`, 'cel'), label: 'Standard' },
+      condition: expression(OPPORTUNITY_LEVEL1_DECIDES, 'cel'), label: 'Standard' },
 
     // Director decision. A recall here ends the run the same way.
     { id: 'e7', source: 'director_signoff', target: 'mark_approved', type: 'default', label: 'approve' },

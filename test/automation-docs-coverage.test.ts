@@ -210,6 +210,7 @@ const ROW_LABEL: Record<string, Record<'zh-Hans' | 'zh-Hant', string>> = {
   account_approval_reminder: { 'zh-Hans': '客户审批提醒', 'zh-Hant': '客戶審批提醒' },
   lead_conversion_approval: { 'zh-Hans': '线索转化审批', 'zh-Hant': '線索轉化審批' },
   quote_generation: { 'zh-Hans': '由商机生成报价', 'zh-Hant': '由商機產生報價' },
+  opportunity_approved_advance: { 'zh-Hans': '已获批且有报价单的商机进入提案', 'zh-Hant': '已獲批且有報價單的商機進入提案' },
   // The zh-CN pack's flow label (#2318); 新增 in zh-Hant, the Traditional
   // pages' word for adding a record.
   price_book_add_products: { 'zh-Hans': '向价格表添加产品', 'zh-Hant': '向價格表新增產品' },
