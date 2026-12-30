@@ -52,6 +52,10 @@ const RUNTIME_TEST_FILES = [
   // through the action door and the approvals door. Named here once the
   // retired print flow's suite, which also named it, left (#2943).
   'quote-discount-approval.test.ts',
+  // hotcrm#3206 — the manual Large Deal Approval and the approved deal with a
+  // quote moving to Proposal (`opportunity_approved_advance`), driven through
+  // the action door and the approvals door.
+  'opportunity-manual-approval.test.ts',
   // #2558 — an accepted quote's order (`quote_accepted_order`), the switchable
   // contract draft (`quote_accepted_contract_draft`) and the order's Draft
   // Contract (`sales_order_draft_contract` and its system callee), each driven

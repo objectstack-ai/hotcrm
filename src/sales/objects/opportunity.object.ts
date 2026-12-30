@@ -39,8 +39,11 @@ export const Opportunity = ObjectSchema.create({
   pluralLabel: 'Opportunities',
   icon: 'dollar-sign',
   color: 'orange',
-  // The record header draws one button (#2720 item 3): Generate Quote, the CPQ
-  // entry point. Every other action of the deal is in the header's ⋯ menu.
+  // The record header (#2720 item 3): Generate Quote, the CPQ entry point, and
+  // Submit for Approval, which shows only while a large deal is not approved
+  // for its Amount (hotcrm#3206). Both may show at once: a draft quote can be
+  // made while the deal waits, so this is a listed exception in
+  // test/record-primary-action.test.ts. Every other action is in the ⋯ menu.
   actionLayout: { record: { pinned: ['submit_opportunity_approval', 'generate_quote'] } },
   description: 'Sales opportunities and deals in the pipeline',
 

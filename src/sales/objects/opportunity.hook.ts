@@ -535,7 +535,7 @@ const opportunityValidationHook: Hook = {
         );
         if (violating.length > 0) {
           // Every lookup on `crm_opportunity` a referential clear can attack.
-          const REFERENCE_FIELDS = new Set(['crm_account', 'primary_contact', 'crm_campaign']);
+          const REFERENCE_FIELDS = new Set(['crm_account', 'primary_contact', 'crm_campaign', 'submitted_by']);
           // ───────────────────────────────────── the reference-cleanup yield ──
           // #720. The engine implements `deleteBehavior: 'set_null'` by UPDATING
           // the row that HOLDS the lookup, so deleting a contact or a campaign a

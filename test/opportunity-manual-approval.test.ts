@@ -3,6 +3,7 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { hotcrmStack, signUpPerson, systemUpdate, type Person } from './helpers/verify-stack';
+import { OpportunityApprovedAdvanceFlow } from '../src/revenue/flows/opportunity-approved-advance.flow';
 
 /**
  * Large Deal Approval is submitted by the rep with Submit for Approval, and
@@ -17,7 +18,8 @@ import { hotcrmStack, signUpPerson, systemUpdate, type Person } from './helpers/
  *    is the amount at submission;
  *  - before approval a quote draft is generated and the stage stays; the deal
  *    cannot move to Proposal or close won, and its quote cannot go to review;
- *  - approved, a deal with a quote moves to Proposal by itself;
+ *  - approved, a deal with a quote moves to Proposal by itself
+ *    (`opportunity_approved_advance`);
  *  - a deal with no quote closes won after approval, and above its Approved
  *    Amount it is refused;
  *  - a sales manager's deal goes to their direct manager.
@@ -235,6 +237,17 @@ describe('quotes before and after the approval', () => {
     await decide(id, manager, 'approve');
     await vi.waitFor(async () => expect(await stored(id)).toMatchObject({ approval_status: 'approved', stage: 'proposal' }), { timeout: 15_000, interval: 100 });
     expect(await refusalOf(verify.hooks.run('crm_quote', 'update', { id: quote, status: 'in_review' }, as(rep)))).toBeNull();
+  }, CASE_BUDGET);
+
+  it('approved with no quote yet: the deal keeps its stage', async () => {
+    expect(OpportunityApprovedAdvanceFlow.name).toBe('opportunity_approved_advance');
+    const id = await deal(300_000, { stage: 'needs_analysis' });
+    await submit(id);
+    await pendingRequest(id);
+    await decide(id, manager, 'approve');
+    await vi.waitFor(async () => expect((await stored(id)).approval_status).toBe('approved'), { timeout: 15_000, interval: 100 });
+    await new Promise((r) => setTimeout(r, 750));
+    expect((await stored(id)).stage).toBe('needs_analysis');
   }, CASE_BUDGET);
 
   it('a deal under the line: its quote goes to review as before', async () => {
