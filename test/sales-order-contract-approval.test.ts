@@ -393,3 +393,55 @@ describe('an order contract added after the order was approved (#3091)', () => {
     await settle(async () => expect((await row('crm_contract', c)).status).toBe('pending_signature'));
   });
 });
+
+describe('deleting the quote, opportunity or contact an order under a contract came from (#3107)', () => {
+  // The links are `set_null` and the maintainer ruled the delete works in every
+  // state (the ruling on #720 for contacts): the order stays, its link empties.
+  const SOURCES = ['crm_quote', 'crm_opportunity', 'crm_contact'] as const;
+  /** An order under an Activated framework agreement, which names another contact, with its three sources. */
+  const sourced = async (): Promise<{ id: string; contract: string } & Record<(typeof SOURCES)[number], string>> => {
+    const acc = await account();
+    const contract = await contractOn(acc, 'framework', 5_000_000);
+    await activateContract(verify, contract, rep.id);
+    const under = { crm_account: acc.id, owner_id: rep.id };
+    const [contact] = await verify.seed('crm_contact', [{ first_name: 'Gone', last_name: `Frame ${++k}`, ...under }]);
+    const [opportunity] = await verify.seed('crm_opportunity', [{ name: `Frame deal ${k}`, stage: 'prospecting', close_date: '2030-01-01', amount: 1_000, ...under }]);
+    const [quote] = await verify.seed('crm_quote', [{
+      name: `Frame quote ${k}`, crm_contact: acc.contact, quote_date: '2027-01-01', expiration_date: '2030-12-31', payment_terms: 'net_30', ...under,
+    }]);
+    const links = { crm_quote: String(quote!.id), crm_opportunity: String(opportunity!.id), crm_contact: String(contact!.id) };
+    return { id: await draftOrder(acc, { crm_contract: contract, subtotal: 1_000, ...links }), contract, ...links };
+  };
+  const remove = (who: Person, object: string, id: string) => verify.apiAs(who.token, 'DELETE', `/data/${object}/${id}`);
+
+  it.each([
+    ['Draft', []],
+    ['Confirmed', ['confirmed']],
+    ['Completed', ['confirmed', 'completed']],
+    ['Cancelled', ['cancelled']],
+  ] as const)('%s: a sales manager deletes each, and the order stays with the link empty', async (_status, moves) => {
+    const o = await sourced();
+    for (const status of moves) await systemUpdate(verify, 'crm_sales_order', { id: o.id, status });
+    for (const source of SOURCES) {
+      const res = await remove(manager, source, o[source]);
+      expect(res.status, `${source}: ${await res.text()}`).toBe(200);
+    }
+    expect(await order(o.id)).toMatchObject({
+      status: moves.at(-1) ?? 'draft', crm_contract: o.contract, crm_quote: null, crm_opportunity: null, crm_contact: null,
+    });
+  });
+
+  it('In Approval: the order is locked, so each delete is refused and the links stay', async () => {
+    const o = await sourced();
+    // An order with no lines has no standard price to judge, so Confirm submits it.
+    expect((await confirm(o.id)).status).toBe(200);
+    await step('crm_sales_order', o.id);
+    for (const source of SOURCES) {
+      const res = await remove(manager, source, o[source]);
+      const text = await res.text();
+      expect(res.status, `${source}: ${text}`).toBe(409);
+      expect(JSON.parse(text).code).toBe('RECORD_LOCKED');
+    }
+    expect(await order(o.id)).toMatchObject({ status: 'in_approval', crm_quote: o.crm_quote, crm_opportunity: o.crm_opportunity, crm_contact: o.crm_contact });
+  });
+});
