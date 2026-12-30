@@ -2,7 +2,7 @@
 "hotcrm": minor
 ---
 
-Clause-②: yes (narrowing)
+Clause-②: no (narrowing)
 Metadata-protocol: none
 
 Project Delivery leaves the package (#3214). HotCRM installs the Sales app and five modules: Service, Products and Quotes, Marketing, Order to Cash and Expenses.

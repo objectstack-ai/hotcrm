@@ -20,7 +20,7 @@ const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite') as {
  * ═══ An install that ran Project Delivery takes the package without it (hotcrm#3214) ═══
  *
  * 7.1.0 shipped Project Delivery (`app.objectstack.hotcrm.psa`) in the
- * package; 7.3.0 does not (maintainer, 2026-12-30: taken out of the package,
+ * package; 7.2.0 does not (maintainer, 2026-12-30: taken out of the package,
  * no switch to put it back; its code is parked in `parked/project-delivery/`).
  * The upgrade an existing install takes is measured on one SQLite file,
  * booted twice, as a restart on a new package does it:
@@ -29,7 +29,7 @@ const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite') as {
  *     composed onto it, with its app, its eight tables, the expense's Project
  *     field, the `project_manager` set and the Project Manager position, and a
  *     project manager who has a project and an expense on it;
- *  2. the 7.3.0 package on the same file: it boots clean, serves no Project
+ *  2. the 7.2.0 package on the same file: it boots clean, serves no Project
  *     Delivery package, app or object, and offers the manager the launcher of
  *     a member with no role; the eight tables, their rows and the expense's
  *     stored project stay in the file, unread. Nothing is dropped.
@@ -237,8 +237,8 @@ describe('an install that ran Project Delivery upgrades to the package without i
     }
   });
 
-  it('7.3.0 on the same file: a clean boot, no Project Delivery anywhere, and every row still stored', async () => {
-    const stack = await boot(atVersion(await buildArtifactAgain() as Rec, '7.3.0'));
+  it('7.2.0 on the same file: a clean boot, no Project Delivery anywhere, and every row still stored', async () => {
+    const stack = await boot(atVersion(await buildArtifactAgain() as Rec, '7.2.0'));
     expect(await packageIds(stack), 'the packages the upgrade installs').not.toContain(PSA_ID);
     const admin = await stack.signIn();
     expect((await stack.apiAs(admin, 'GET', '/meta/app/crm_psa')).status, 'the app is not served').toBe(404);
