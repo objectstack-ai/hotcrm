@@ -54,10 +54,13 @@ export const esES: TranslationData = {
           message: 'La cotización {{quote}} no se puede aceptar mientras una aprobación retiene su oportunidad: aceptarla cerraría esa oportunidad como ganada. Acéptela cuando se conceda la aprobación.',
           reasons: {
             quote_over_line: {
-              message: 'La cotización {{quote}} todavía no se puede aceptar: su subtotal de {{amount}} es una oportunidad grande, y su oportunidad no ha sido aprobada como tal. Suba el importe de la oportunidad al de la cotización y guárdela para enviarla a aprobación; acepte la cotización cuando esté aprobada.',
+              message: 'La cotización {{quote}} todavía no se puede aceptar: su subtotal de {{amount}} es una oportunidad grande, y su oportunidad no ha sido aprobada como tal. Suba el importe de la oportunidad al de la cotización y envíela a aprobación; acepte la cotización cuando esté aprobada.',
             },
             held_unsent: {
-              message: 'La cotización {{quote}} no se puede aceptar mientras una aprobación retiene su oportunidad: aceptarla cerraría esa oportunidad como ganada. Guarde la oportunidad para enviarla a aprobación y acepte la cotización una vez aprobada.',
+              message: 'La cotización {{quote}} no se puede aceptar mientras una aprobación retiene su oportunidad: aceptarla cerraría esa oportunidad como ganada. Envíe la oportunidad a aprobación y acepte la cotización una vez aprobada.',
+            },
+            deal_unapproved: {
+              message: 'La oportunidad de esta cotización debe aprobarse antes de enviar la cotización a revisión.',
             },
             line_accepted: {
               message: 'La cotización {{quote}} está Aceptada, por lo que ya no se pueden añadir, cambiar ni eliminar sus líneas.',
@@ -203,7 +206,7 @@ export const esES: TranslationData = {
     // `objectExtensions` (hotcrm#2952).
     crm_opportunity: {
       fields: {
-        pre_discount_amount: { label: 'Importe antes del descuento', help: 'La suma de los totales de las líneas de producto de esta oportunidad, antes del descuento que su cotización aplica al conjunto. Las líneas y el Subtotal de una cotización se quedan en la cotización: no se copian a esta oportunidad. Al aceptar una cotización, el Monto pasa a ser el Subtotal de la cotización menos su Monto de Descuento. Para aceptar una cotización con un Subtotal de 100.000 o más, suba antes el Monto hasta ese Subtotal, si es menor, y guarde esta oportunidad: ese guardado la envía a la Aprobación de Grandes Oportunidades.' },
+        pre_discount_amount: { label: 'Importe antes del descuento', help: 'La suma de los totales de las líneas de producto de esta oportunidad, antes del descuento que su cotización aplica al conjunto. Las líneas y el Subtotal de una cotización se quedan en la cotización: no se copian a esta oportunidad. Al aceptar una cotización, el Monto pasa a ser el Subtotal de la cotización menos su Monto de Descuento. Para aceptar una cotización con un Subtotal de 100.000 o más, suba antes el Monto hasta ese Subtotal, si es menor, y envíe esta oportunidad a la Aprobación de Grandes Oportunidades.' },
       },
     },
     crm_product: {

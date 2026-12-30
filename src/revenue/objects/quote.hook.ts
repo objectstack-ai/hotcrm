@@ -62,8 +62,10 @@ const quoteValidation: Hook = {
       params: ['subject', 'quote', 'holds', 'amount'],
       reasons: {
         // Ruling D on hotcrm#2958: the deal is under the line, its quote is not.
-        quote_over_line: { message: '{{subject}} cannot be accepted yet: its subtotal of {{amount}} is a large deal, and its opportunity has not been approved as one. Bring the opportunity\'s amount up to the quote\'s and save it to send it for approval, then accept the quote once it is approved.' },
-        held_unsent: { message: '{{subject}} cannot be accepted while its opportunity is held by an approval ({{holds}}): accepting it would close that deal as won. Save the opportunity to send it for approval, then accept the quote once it is approved.' },
+        quote_over_line: { message: '{{subject}} cannot be accepted yet: its subtotal of {{amount}} is a large deal, and its opportunity has not been approved as one. Bring the opportunity\'s amount up to the quote\'s and submit it for approval, then accept the quote once it is approved.' },
+        held_unsent: { message: '{{subject}} cannot be accepted while its opportunity is held by an approval ({{holds}}): accepting it would close that deal as won. Submit the opportunity for approval, then accept the quote once it is approved.' },
+        // hotcrm#3206: In Review and Presented wait for a large deal's approval.
+        deal_unapproved: { message: 'The opportunity this quote belongs to must be approved before the quote can be submitted for review.' },
         line_accepted: { message: 'Quote {{quote}} is Accepted, so its line items can no longer be added, changed or removed.' },
         line_rejected: { message: 'Quote {{quote}} is Rejected, so its line items can no longer be added, changed or removed. Revise it back to Draft to change them.' },
         line_expired: { message: 'Quote {{quote}} is Expired, so its line items can no longer be added, changed or removed.' },
@@ -243,6 +245,42 @@ const quoteValidation: Hook = {
     function subject(): string {
       const label = typeof previous?.name === 'string' ? previous.name.trim() : '';
       return label ? `Quote ${label}` : 'Quote';
+    }
+
+    // ─── A large deal's quote waits for the deal's approval (hotcrm#3206) ─
+    //
+    // While the quote's opportunity is at or over the large-deal line and its
+    // Large Deal Approval is not `approved`, the quote can be drafted and
+    // edited, but a USER write that takes it INTO In Review or Presented (a
+    // create at either included) is refused: the approval decides whether the
+    // deal is pursued before a price goes out. `approved` releases it whatever
+    // the deal's Amount has done since (the excess is the quote approval's to
+    // judge, hotcrm#3207). A closed deal holds nothing here. Read as the
+    // CALLER, as the acceptance gate below reads it: a deal the caller cannot
+    // read, or a read that fails, stands down. The line is a COPY of
+    // `LARGE_DEAL_AMOUNT`, held to it by `test/deal-threshold-parity.test.ts`.
+    const nextStatus = input.status as string | undefined;
+    const entering = (nextStatus === 'in_review' || nextStatus === 'presented')
+      && (event === 'beforeInsert' || (event === 'beforeUpdate' && !!previous && previous.status !== nextStatus));
+    if (entering && ctx.user?.id) {
+      const LARGE_DEAL_LINE = 100000;
+      const dealRef = [input.crm_opportunity, previous?.crm_opportunity].find((v) => typeof v === 'string' && v);
+      const parent = dealRef
+        ? await (ctx.api as HookApi | undefined)?.object('crm_opportunity').findOne({
+          where: { id: dealRef },
+          fields: ['stage', 'amount', 'approval_status'],
+        }).catch(() => null)
+        : null;
+      const open = !!parent && !String(parent.stage).startsWith('closed_');
+      if (open && Number(parent!.amount ?? 0) >= LARGE_DEAL_LINE && parent!.approval_status !== 'approved') {
+        const named = typeof (previous?.name ?? input.name) === 'string' ? String(previous?.name ?? input.name).trim() : '';
+        throw Object.assign(refuse(
+          `Quote ${named || '(new)'} cannot move to ${nextStatus}: its opportunity (amount ${String(parent!.amount)}, approval_status ${String(parent!.approval_status ?? 'unset')}) is at or over LARGE_DEAL_AMOUNT (${LARGE_DEAL_LINE}) and not approved.`,
+          'RECORD_LOCKED',
+          409,
+          'The opportunity this quote belongs to must be approved before the quote can be submitted for review.',
+        ), { reason: 'deal_unapproved', params: { subject: named ? `Quote ${named}` : 'Quote', quote: named } });
+      }
     }
 
     // `expiration_date`'s 30-day default is the field's own `defaultValue`
@@ -485,7 +523,7 @@ const quoteValidation: Hook = {
         if (byQuote && !String(deal?.stage).startsWith('closed_')) {
           const amount = String(Math.round(quoteSubtotal * 100) / 100).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
           throw Object.assign(refuse(
-            `${subject()} cannot be accepted yet: its subtotal of ${amount} is a large deal, and its opportunity has not been approved as one. Bring the opportunity's amount up to the quote's and save it to send it for approval, then accept the quote once it is approved.`,
+            `${subject()} cannot be accepted yet: its subtotal of ${amount} is a large deal, and its opportunity has not been approved as one. Bring the opportunity's amount up to the quote's and submit it for approval, then accept the quote once it is approved.`,
             'RECORD_LOCKED',
             409,
           ), {
@@ -496,7 +534,7 @@ const quoteValidation: Hook = {
         if (held.length > 0) {
           const what = `${subject()} cannot be accepted while its opportunity is held by an approval`;
           const next = unsent
-            ? 'Save the opportunity to send it for approval, then accept the quote once it is approved.'
+            ? 'Submit the opportunity for approval, then accept the quote once it is approved.'
             : 'Accept it once the approval is granted.';
           throw Object.assign(refuse(`${what} (${held.join('; ')}): accepting it would close that deal as won. ${next}`, 'RECORD_LOCKED', 409), {
             reason: unsent ? 'held_unsent' : undefined,

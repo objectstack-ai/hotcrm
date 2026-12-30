@@ -17,6 +17,16 @@ import type { TranslationBundle } from '@objectstack/spec/system';
 export const RevenueFlowStepTranslations: TranslationBundle = {
   'zh-CN': {
     flows: {
+      opportunity_approved_advance: {
+        label: '已获批且有报价单的商机进入提案',
+        nodes: {
+          start: { label: '开始（商机已获批）' },
+          find_quote: { label: '商机有报价单吗？' },
+          check_quote: { label: '找到报价单？' },
+          move_to_proposal: { label: '进入提案' },
+          end: { label: '结束' },
+        },
+      },
       price_book_add_products: {
         nodes: {
           start: { label: '开始' },
@@ -88,6 +98,16 @@ export const RevenueFlowStepTranslations: TranslationBundle = {
   },
   'ja-JP': {
     flows: {
+      opportunity_approved_advance: {
+        label: '承認済みで見積がある商談を提案へ',
+        nodes: {
+          start: { label: '開始（商談が承認済み）' },
+          find_quote: { label: '商談に見積があるか？' },
+          check_quote: { label: '見積あり？' },
+          move_to_proposal: { label: '提案に進める' },
+          end: { label: '終了' },
+        },
+      },
       price_book_add_products: {
         nodes: {
           start: { label: '開始' },
@@ -159,6 +179,16 @@ export const RevenueFlowStepTranslations: TranslationBundle = {
   },
   'es-ES': {
     flows: {
+      opportunity_approved_advance: {
+        label: 'Una oportunidad aprobada con cotización pasa a Propuesta',
+        nodes: {
+          start: { label: 'Inicio (oportunidad aprobada)' },
+          find_quote: { label: '¿La oportunidad tiene una cotización?' },
+          check_quote: { label: '¿Cotización encontrada?' },
+          move_to_proposal: { label: 'Pasar a Propuesta' },
+          end: { label: 'Fin' },
+        },
+      },
       price_book_add_products: {
         nodes: {
           start: { label: 'Inicio' },
