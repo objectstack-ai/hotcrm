@@ -27,6 +27,10 @@ import type { HookApi } from '../../sales/objects/_hook-api';
  *     each row is one row). A row naming a different contract is refused: it
  *     would count toward one contract while its order sits under another.
  *     Then the order's account, refusing a different one the write names.
+ *     A plan step or a payment whose order is under no contract is refused a
+ *     contract the write names (hotcrm#3200, `order_outside`): the order goes
+ *     under the contract first, and `sales_order_contract_fill` brings its
+ *     rows along.
  *   - `crm_account` — copied from the row's contract whenever a write sets the
  *     contract or the account, so a row entered from a contract (on the form,
  *     where the pick fills the account too, or by an import or API write that
@@ -59,6 +63,9 @@ export function createO2cRowStamp(objectName: string, hookName: string): Hook {
           order_named: { message: '{{order}} belongs to another account. Choose an order of this account, or leave the account for the order to fill.' },
           order_contract: { message: '{{order}} is placed under another contract. Leave the contract empty for the order to fill it, or choose the order\'s own contract.' },
           apart: { message: '{{order}} and {{contract}} belong to different accounts. Choose an order and a contract of the same account.' },
+          // Thrown on plan steps and payments only (hotcrm#3200); declared on
+          // every object the stamp serves because the body is one body.
+          order_outside: { message: '{{order}} is not placed under {{contract}}. Put the order under this contract first, and its payment plan and payments follow it; or leave the contract empty.' },
         },
       },
     },
@@ -96,6 +103,10 @@ export function createO2cRowStamp(objectName: string, hookName: string): Hook {
       if (!input) return;
       const previous = (ctx.previous ?? {}) as Record<string, unknown>;
       const held = (key: string): string => refId(key in input ? input[key] : previous[key]);
+      // What the write itself names, before this stamp fills anything.
+      const writeNames = (key: string): boolean => key in input;
+      const namesPair = writeNames('crm_sales_order') || writeNames('crm_contract');
+      const contractNamed = writeNames('crm_contract');
 
       // The order and the contract, each from the source the write names when
       // the row has none; and the account too, when the row ends up with
@@ -158,6 +169,7 @@ export function createO2cRowStamp(objectName: string, hookName: string): Hook {
       // (refusing another).
       let orderNumber = '';
       let accountFromOrder = '';
+      let outside = false;
       const orderId = held('crm_sales_order');
       if (api && orderId && ('crm_sales_order' in input || 'crm_contract' in input || 'crm_account' in input)) {
         const order = await api.object('crm_sales_order').findOne({
@@ -173,6 +185,11 @@ export function createO2cRowStamp(objectName: string, hookName: string): Hook {
             400,
           ), { reason: 'order_contract', params: { order: orderNumber } });
         }
+        // Judged after the contract's account below, so a contract of another
+        // account is refused by that sentence first.
+        outside = !orderContract && contractNow !== '' && namesPair
+          && (contractNamed || refId(previous.crm_contract) === contractNow)
+          && (ctx.object === 'crm_billing_milestone' || ctx.object === 'crm_payment');
         if (orderContract && !contractNow) input.crm_contract = orderContract;
         const orderAccount = refId(order?.crm_account);
         const named = 'crm_account' in input ? refId(input.crm_account) : '';
@@ -214,6 +231,24 @@ export function createO2cRowStamp(objectName: string, hookName: string): Hook {
           ), number ? { reason: 'named', params: { contract: number } } : {});
         }
         if (accountId) input.crm_account = accountId;
+      }
+
+      // A plan step or a payment under a contract its order is not under
+      // (hotcrm#3200): the contract would count a row whose order counts
+      // toward no contract. Judged only when the write names the order or the
+      // contract, so an edit of anything else passes on a row saved before
+      // this rule, and only on a contract the write or the row holds, not one
+      // this stamp just took from the step or the invoice. The order put under
+      // a contract later fills its rows with that same contract
+      // (`sales_order_contract_fill`), which this lets through.
+      if (api && outside) {
+        const named = await api.object('crm_contract').findOne({ where: { id: held('crm_contract') }, fields: ['id', 'contract_number'] });
+        const contractName = typeof named?.contract_number === 'string' && named.contract_number !== '' ? named.contract_number : 'this contract';
+        throw Object.assign(refuse(
+          `${orderNumber} is not placed under ${contractName}. Put the order under this contract first, and its payment plan and payments follow it; or leave the contract empty.`,
+          'VALIDATION_FAILED',
+          400,
+        ), { reason: 'order_outside', params: { order: orderNumber, contract: contractName } });
       }
 
       if (ctx.object !== 'crm_billing_milestone' && input.source === 'import') {
