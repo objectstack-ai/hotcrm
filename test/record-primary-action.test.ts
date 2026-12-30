@@ -24,10 +24,12 @@ import stack, { type AnyRec } from './helpers/composed-stack';
  *    and no status offers two of them. Each action's own `visible` is
  *    evaluated over every option of the object's status, for a reader holding
  *    every grant, so a predicate that starts to overlap another turns this red;
- *  - the ONE EXCEPTION, written down here and beside its declaration
- *    (`src/service/objects/knowledge_article.object.ts`): Helpful and Not
- *    Helpful answer one question, and both stay buttons so neither answer is
- *    one click further away than the other.
+ *  - the LISTED EXCEPTIONS, written down here and beside their declarations:
+ *    Helpful and Not Helpful (`src/service/objects/knowledge_article.object.ts`)
+ *    answer one question, and both stay buttons so neither answer is one click
+ *    further away than the other; a large deal's Submit for Approval beside
+ *    Generate Quote (`src/sales/objects/opportunity.object.ts`, hotcrm#3206),
+ *    because a draft quote may be made while the deal waits.
  */
 
 const objects = (stack.objects ?? []) as AnyRec[];
@@ -40,7 +42,8 @@ const PRIMARY: Record<string, AnyRec> = {
   crm_contract: { pinned: ['submit_contract_approval', 'print_contract'] },
   crm_contract_change: { pinned: [], more: ['void_contract_change'] },
   crm_lead: { pinned: ['convert_lead'], more: ['qualify_lead', 'schedule_followup'] },
-  crm_opportunity: { pinned: ['generate_quote'] },
+  // Submit for Approval first: the deal's next step once it reaches the large-deal line (hotcrm#3206).
+  crm_opportunity: { pinned: ['submit_opportunity_approval', 'generate_quote'] },
   crm_sales_order: { pinned: ['confirm_sales_order', 'submit_sales_order_approval', 'complete_sales_order'] },
   crm_task: { pinned: ['complete_task'] },
   crm_case: { pinned: ['close_case'] },
@@ -60,6 +63,10 @@ const PRIMARY: Record<string, AnyRec> = {
 /** The objects allowed more than one button at once, and why (see the header). */
 const TWO_BUTTONS: Record<string, string> = {
   crm_knowledge_article: 'Helpful and Not Helpful answer one question',
+  // hotcrm#3206: Submit for Approval shows only on a large deal not yet
+  // approved for its Amount; Generate Quote stays beside it, because a draft
+  // quote may be made while the deal waits (its review waits for the approval).
+  crm_opportunity: 'Submit for Approval shows only while a large deal waits for it; a draft quote may still be made',
 };
 
 /** An action the record page draws: placed at `record` or `record_page`. */

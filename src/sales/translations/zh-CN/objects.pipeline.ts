@@ -285,6 +285,9 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       },
       approved_date: { label: '批准时间' },
       approved_amount: { label: '批准金额' },
+      approval_requested: { label: '已申请审批' },
+      submitted_by: { label: '提交人' },
+      approval_amount: { label: '审批金额', help: '本商机提交审批时的金额。审批批准的就是这个金额，审批期间修改金额不影响它。' },
       win_reason: {
         help: '赢单原因。将商机关闭为"成交"时必填。',
         label: '赢单原因',
@@ -383,6 +386,12 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       clone_opportunity: {
         label: '克隆商机',
         successMessage: '已创建「{{ result.name }}」，当前页面就是这份副本。',
+      },
+      submit_opportunity_approval: {
+        label: '提交审批',
+        description: '金额达到 100,000 的商机需审批，请在提交报价单前提交审批。',
+        confirmText: '确认按当前金额提交审批？审批期间可以继续修改商机，审批以提交时的金额为准。',
+        successMessage: '商机 {{ record.name }} 已提交审批。',
       },
       generate_quote: {
         label: '生成报价单',

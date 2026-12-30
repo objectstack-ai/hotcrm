@@ -239,23 +239,16 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
             message: 'この商談はまず案件化承認が必要です。「案件化承認を申請」にチェックを入れてください。承認後にステージと申請ステータスを変更できます。',
           },
           large_create: {
-            message: '{{amount}}以上の商談は、成立にする前に大口商談承認が必要です。未完了のステージで作成して承認に回してください。承認後に成立にできます。成立済みで作成できるのは管理者だけです。',
+            message: '金額が {{amount}} 以上の商談は、承認されるまで成立にできません。未完了のステージで作成して承認を申請してください。成立済みで作成できるのは管理者だけです。',
           },
-          large_pending: {
-            message: '{{amount}}以上の商談は、成立にする前に大口商談承認が必要です。承認ステータスは「承認待ち」です。リクエストが承認されると成立にできます。',
-          },
-          large_rejected: {
-            message: '{{amount}}以上の商談は、成立にする前に大口商談承認が必要です。承認ステータスは「却下」です。商談を修正して保存し、再度承認に回してください。承認後に成立にできます。',
-          },
-          large_unsent: {
-            message: '{{amount}}以上の商談は、成立にする前に大口商談承認が必要です。承認ステータスは「承認不要」です。クローズせずに商談を保存して承認に回してください。承認後に成立にできます。',
-          },
+          large_pending: { message: '金額が {{amount}} 以上の商談は、承認されるまで成立にできません。' },
+          large_rejected: { message: '金額が {{amount}} 以上の商談は、承認されるまで成立にできません。' },
+          large_unsent: { message: '金額が {{amount}} 以上の商談は、承認されるまで成立にできません。' },
           bulk_raise_unrecorded: {
-            message: 'この承認済み商談の金額（{{value}}）は、承認金額が記録される前に一括更新で引き上げることはできません。商談そのもので変更してください。引き上げた金額は承認に回されます。',
+            message: 'この承認済み商談の金額（{{value}}）は、承認金額が記録される前に一括更新で引き上げることはできません。商談そのもので変更してください。',
           },
-          large_above_approved: {
-            message: 'この商談は{{approved}}で承認されましたが、現在の金額は{{value}}です。成立にする前に、大口商談承認を再度受ける必要があります。クローズせずに商談を保存して新しい金額を承認に回してください。承認後に成立にできます。',
-          },
+          large_above_approved: { message: '商談の金額が承認金額を超えています。もう一度承認を申請してください。' },
+          large_stage: { message: 'この商談は承認されるまでこのステージに進めません。' },
           closed_won: {
             message: '商談{{name}}はクローズ済み（成立）です。説明と次のステップのみ編集できます。',
           },
@@ -266,6 +259,13 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
       },
       VALIDATION_FAILED: {
         message: '確度 (%) はステージに従って決まるため、単独では設定できません。この項目を省くか、商談を該当するステージに移してください。',
+        reasons: {
+          submit_closed: { message: 'クローズ済みの商談は承認に申請できません。' },
+          submit_under_line: { message: '金額が {{amount}} 未満の商談は承認不要です。' },
+          submit_pending: { message: 'この商談はすでに承認待ちです。' },
+          submit_approved: { message: 'この商談は {{approved}} で承認済みで、金額はそれを超えていません。' },
+          submit_other_pending: { message: 'この商談は案件化承認または状態変更承認が承認待ちです。その承認の結果が出てから申請してください。' },
+        },
       },
     },
   },

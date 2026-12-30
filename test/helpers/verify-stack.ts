@@ -931,3 +931,36 @@ export async function saveProbeFlow(stack: VerifyStack, admin: string, flow: { n
 /** Remove a flow {@link saveProbeFlow} saved; the door's response. */
 export const deleteProbeFlow = (stack: VerifyStack, admin: string, name: string): Promise<Response> =>
   stack.apiAs(admin, 'DELETE', `/meta/flow/${name}?package=${PROBE_PACKAGE}`);
+
+/**
+ * Submit a deal for Large Deal Approval the way a rep does (hotcrm#3206):
+ * the Submit for Approval button, through the real action door, as `token`.
+ * A save no longer sends a deal for approval.
+ */
+export const submitDealForApproval = (stack: VerifyStack, id: string, token: string): Promise<unknown> =>
+  stack.actions.run('crm_opportunity', 'submit_opportunity_approval', { as: token, recordId: id, params: {} });
+
+/**
+ * A quote whose approval is already granted (hotcrm#3207, #3208), for a suite
+ * whose subject is not the quote approval: its fixture quote has no lines, and
+ * a quote with no lines needs a sales manager's approval
+ * (`quote_approval_status`, `src/revenue/objects/quote.approval.hook.ts`)
+ * before a person submits, presents or accepts it.
+ *
+ * Two system writes, in the order the approval makes them: the verdict first
+ * (the hook stamps what was approved from the quote as it stands, an empty
+ * discount on a quote with no lines), then an Approved Subtotal no fixture
+ * reaches, so a later price change in the suite stays within it.
+ */
+export const grantQuoteApproval = async (stack: VerifyStack, id: string): Promise<void> => {
+  await systemUpdate(stack, 'crm_quote', { id, discount_approval_status: 'approved' });
+  await systemUpdate(stack, 'crm_quote', { id, approved_subtotal: 1_000_000_000 });
+};
+
+/**
+ * The same, as the columns of a quote written already approved by a seed: a
+ * fixture quote created Presented for a suite whose subject is not the quote
+ * approval. The Approved Discount % of 100 and the Approved Subtotal cover any
+ * price the suite writes.
+ */
+export const QUOTE_APPROVED = { discount_approval_status: 'approved', approved_subtotal: 1_000_000_000, approved_discount: 100 } as const;

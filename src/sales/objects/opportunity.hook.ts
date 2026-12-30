@@ -30,27 +30,26 @@ const opportunityValidationHook: Hook = {
     RECORD_LOCKED: {
       message: "This deal's status change needs approval: set Requested Status (and the win/loss reason) instead. The stage takes effect when the request is approved.",
       status: 409,
-      params: ['amount', 'status', 'subject', 'name', 'editable', 'approved', 'value'],
+      params: ['amount', 'status', 'subject', 'name', 'editable', 'approved', 'value', 'stage'],
       reasons: {
         qualification_stage: { message: 'This deal needs qualification approval first: tick Request Qualification Approval. Stage can change once it is approved.' },
         qualification_requested_status: { message: 'This deal needs qualification approval first: tick Request Qualification Approval. Requested Status can change once it is approved.' },
         qualification_both: { message: 'This deal needs qualification approval first: tick Request Qualification Approval. Stage and Requested Status can change once it is approved.' },
         large_create: {
-          message: 'A deal of {{amount}} or more needs Large Deal Approval before it can be Closed Won, and its Approval Status is {{status}}. Create it at an open stage to send it for approval; it can be Closed Won once approved. Only an administrator can create it already won.',
+          message: 'An opportunity of {{amount}} or more must be approved before it can be Closed Won. Create it at an open stage and submit it for approval. Only an administrator can create it already won.',
         },
-        large_pending: { message: 'A deal of {{amount}} or more needs Large Deal Approval before it can be Closed Won, and its Approval Status is {{status}}. It can be Closed Won once the request is approved.' },
-        large_rejected: {
-          message: 'A deal of {{amount}} or more needs Large Deal Approval before it can be Closed Won, and its Approval Status is {{status}}. Revise the deal and save it to send it for approval again; it can be Closed Won once approved.',
-        },
-        large_unsent: {
-          message: 'A deal of {{amount}} or more needs Large Deal Approval before it can be Closed Won, and its Approval Status is {{status}}. Save the deal without closing it to send it for approval; it can be Closed Won once approved.',
-        },
+        // hotcrm#3206: one sentence for every unapproved verdict, the card's.
+        large_pending: { message: 'An opportunity of {{amount}} or more must be approved before it can be Closed Won.' },
+        large_rejected: { message: 'An opportunity of {{amount}} or more must be approved before it can be Closed Won.' },
+        large_unsent: { message: 'An opportunity of {{amount}} or more must be approved before it can be Closed Won.' },
         bulk_raise_unrecorded: {
-          message: "This approved deal's Amount ({{value}}) cannot be raised by a bulk update before its Approved Amount is recorded. Change it on the deal itself; a higher amount is sent for approval.",
+          message: "This approved deal's Amount ({{value}}) cannot be raised by a bulk update before its Approved Amount is recorded. Change it on the deal itself.",
         },
         large_above_approved: {
-          message: 'This deal was approved for {{approved}} and its Amount is now {{value}}, so it needs Large Deal Approval again before it can be Closed Won. Save the deal without closing it to send the new amount for approval; it can be Closed Won once approved.',
+          message: "The opportunity's Amount is above its Approved Amount. Submit it for approval again.",
         },
+        // hotcrm#3206: Proposal and Negotiation wait for the approval.
+        large_stage: { message: 'This opportunity must be approved before it can move to this stage.' },
         closed_won: { message: '{{subject}} is closed (Closed Won); only its {{editable}} can still be edited.' },
         closed_lost: { message: '{{subject}} is closed (Closed Lost); only its {{editable}} can still be edited.' },
       },
@@ -58,6 +57,15 @@ const opportunityValidationHook: Hook = {
     VALIDATION_FAILED: {
       message: 'Probability (%) follows the stage and cannot be set on its own. Leave it out, or move the deal to the stage that fits.',
       status: 400,
+      params: ['amount', 'approved'],
+      reasons: {
+        // Submit for Approval (hotcrm#3206), refused before any request opens.
+        submit_closed: { message: 'A closed opportunity cannot be submitted for approval.' },
+        submit_under_line: { message: 'An opportunity under {{amount}} needs no approval.' },
+        submit_pending: { message: 'This opportunity is already pending approval.' },
+        submit_approved: { message: 'This opportunity is already approved for {{approved}}; its Amount is not above that.' },
+        submit_other_pending: { message: 'This opportunity has a Qualification or Status Change approval pending. Submit it for approval once that approval is decided.' },
+      },
     },
   },
   handler: async (ctx: HookContext) => {
@@ -150,6 +158,9 @@ const opportunityValidationHook: Hook = {
       'approval_status', 'approved_date', 'approved_amount',
       'status_change_approval_status', 'requested_status',
       'qualification_approval_status', 'qualification_requested',
+      // hotcrm#3206: the submission's flag and stamps. The flow clears the
+      // flag on a deal that may have closed (Closed Lost) since the click.
+      'approval_requested', 'submitted_by', 'approval_amount',
     ]);
     // Stage → forecast category.
     const STAGE_FORECAST: Record<string, string> = {
@@ -164,6 +175,85 @@ const opportunityValidationHook: Hook = {
 
     const { event, input } = ctx;
     const previous = ctx.previous;
+
+    // ─── Submit for Approval (hotcrm#3206) ─────────────────────────────
+    //
+    // The button writes `approval_requested: true` as the rep, and this is
+    // the judgement the platform cannot make for it: `opportunity_approval`
+    // opens the request AFTER the write, so a submission that cannot be
+    // decided is refused here, with a sentence, before it lands. Refused:
+    //   • a closed deal;
+    //   • a deal under the large-deal line, which needs no approval;
+    //   • a deal already pending its Large Deal Approval;
+    //   • a deal already approved for at least its Amount (a deal approved
+    //     for less, raised since, may be submitted again: its close-won is
+    //     refused above the Approved Amount);
+    //   • a deal with a Qualification or Status Change approval pending: the
+    //     platform holds one pending approval per record, and the request
+    //     would fail to open after the write had answered.
+    // Admitted, the write is stamped with who submitted and the amount
+    // submitted, which is what the approval routes on and approves. A hook
+    // write survives the readonly strip; a typed value of either is stripped.
+    // USER writes only, the boundary every guard here draws. The line is a
+    // COPY of `LARGE_DEAL_AMOUNT` (a lowered body cannot import it), held to the
+    // constant by `test/deal-threshold-parity.test.ts`.
+    const LINE = 100000;
+    const fmtAmount = (n: number): string => String(Math.round(n * 100) / 100).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    if (event === 'beforeUpdate' && previous && ctx.user?.id && input.approval_requested === true && previous.approval_requested !== true) {
+      const stageNow = (input.stage ?? previous.stage) as string | undefined;
+      const amountNow = Number(input.amount ?? previous.amount ?? 0);
+      const verdictNow = (input.approval_status ?? previous.approval_status) as string | undefined;
+      const grantedNow = typeof previous.approved_amount === 'number' ? previous.approved_amount as number : undefined;
+      const otherPending = previous.qualification_approval_status === 'pending' || previous.status_change_approval_status === 'pending';
+      const refusal = (reason: string, message: string, params: Record<string, string> = {}): Error =>
+        Object.assign(refuse(message, 'VALIDATION_FAILED', 400), { reason, params });
+      if (stageNow === 'closed_won' || stageNow === 'closed_lost') {
+        throw refusal('submit_closed', 'A closed opportunity cannot be submitted for approval.');
+      }
+      if (!(amountNow >= LINE)) {
+        throw refusal('submit_under_line', `An opportunity under ${fmtAmount(LINE)} needs no approval.`, { amount: fmtAmount(LINE) });
+      }
+      if (verdictNow === 'pending') {
+        throw refusal('submit_pending', 'This opportunity is already pending approval.');
+      }
+      if (verdictNow === 'approved' && (grantedNow === undefined || amountNow <= grantedNow)) {
+        const approved = fmtAmount(grantedNow ?? amountNow);
+        throw refusal('submit_approved', `This opportunity is already approved for ${approved}; its Amount is not above that.`, { approved });
+      }
+      if (otherPending) {
+        throw refusal('submit_other_pending', 'This opportunity has a Qualification or Status Change approval pending. Submit it for approval once that approval is decided.');
+      }
+      input.submitted_by = ctx.user.id;
+      input.approval_amount = amountNow;
+    }
+
+    // ─── No Proposal or Negotiation before the approval (hotcrm#3206) ──
+    //
+    // A deal at or over the line that is not approved stays at Prospecting,
+    // Qualification or Needs Analysis: a USER write that moves it INTO
+    // Proposal or Negotiation, or creates it there, is refused. A TRANSITION
+    // GATE (metadata semantics rule 7): a large deal already at Proposal or
+    // Negotiation keeps its stage, and every other edit stays open, so a rep
+    // raising an amount at Proposal is not moved back. Amount and verdict are
+    // read INPUT-FIRST, like the close-won gate below. `approved` is approved
+    // whatever the Amount has done since: a rise above the Approved Amount
+    // holds only the close-won. The revenue module's advance on approval
+    // (`opportunity_approved_advance`) writes the stage after the verdict.
+    if ((event === 'beforeInsert' || (event === 'beforeUpdate' && previous)) && ctx.user?.id) {
+      const prior = (previous ?? {}) as Record<string, unknown>;
+      const nextStage = input.stage as string | undefined;
+      const moving = (nextStage === 'proposal' || nextStage === 'negotiation') && (event === 'beforeInsert' || nextStage !== prior.stage);
+      const verdictNow = (input.approval_status ?? prior.approval_status) as string | undefined;
+      const amountNow = Number(input.amount ?? prior.amount ?? 0);
+      if (moving && amountNow >= LINE && verdictNow !== 'approved') {
+        throw Object.assign(refuse(
+          `A deal of ${LINE} or more moves to ${nextStage} only once approval_status is approved; amount is ${amountNow}, approval_status is ${verdictNow ?? 'unset'}.`,
+          'RECORD_LOCKED',
+          409,
+          'This opportunity must be approved before it can move to this stage.',
+        ), { reason: 'large_stage', params: { stage: String(nextStage) } });
+      }
+    }
 
     // ─── 立项 (qualification) gate (REQ-0006 step 11) ───────────────────
     //
@@ -292,7 +382,7 @@ const opportunityValidationHook: Hook = {
           `A bulk (multi: true) update may not raise the amount of an approved deal that has no approved_amount yet; amount ${previous!.amount} → ${input.amount}. Update the deal by its id.`,
           'RECORD_LOCKED',
           409,
-          `This approved deal's Amount (${fmt(previous!.amount as number)}) cannot be raised by a bulk update before its Approved Amount is recorded. Change it on the deal itself; a higher amount is sent for approval.`,
+          `This approved deal's Amount (${fmt(previous!.amount as number)}) cannot be raised by a bulk update before its Approved Amount is recorded. Change it on the deal itself.`,
         ), { reason: 'bulk_raise_unrecorded', params: { value: fmt(previous!.amount as number) } });
       }
     } else if (carryEmpty) {
@@ -314,9 +404,8 @@ const opportunityValidationHook: Hook = {
     //     `not_required`, and one write that sets the amount over the line and
     //     the stage to Closed Won opens no request.
     // So `not_required`, an unset verdict, `pending` and `rejected` all
-    // refuse. From any of them the way forward is a save that leaves the stage
-    // open: the flow's start condition sends the deal for approval (from
-    // `rejected` too, #2334) — never a direct close.
+    // refuse. From any of them the way forward is Submit for Approval
+    // (hotcrm#3206; a save no longer submits) — never a direct close.
     //   • `closed_won` only: losing a deal needs no approval;
     //   • at or over the line, read INPUT-FIRST like the verdict: a deal
     //     revised under the line in the same write needs none. A
@@ -373,8 +462,8 @@ const opportunityValidationHook: Hook = {
       const dealAmount = Number(input.amount ?? prior.amount);
       // #2944 (ruling Q1 = A): `approved` covers the amount it was granted
       // for, and no more. An amount above the Approved Amount is refused as
-      // a deal never sent is: the save that leaves the stage open sends it
-      // for approval on the new amount. An unset Approved Amount is the
+      // a deal never sent is: the rep submits it for approval again
+      // (hotcrm#3206). An unset Approved Amount is the
       // ruling's backfill (the amount as it stands), carried in above.
       const grantedRaw = 'approved_amount' in input ? input.approved_amount : prior.approved_amount;
       const granted = typeof grantedRaw === 'number' ? grantedRaw : undefined;
@@ -386,14 +475,34 @@ const opportunityValidationHook: Hook = {
         && dealAmount >= LARGE_DEAL_AMOUNT;
       const winning = input.stage === 'closed_won' && (creating || input.stage !== prior.stage);
       const positions = (ctx.session?.positions ?? []) as string[];
-      const exempt = creating && positions.some((p) => ADMIN_IDENTITIES.includes(p));
+      let exempt = creating && positions.some((p) => ADMIN_IDENTITIES.includes(p));
+      // hotcrm#3207 rule 11: a deal won by accepting its quote is not approved
+      // again. The excess over the approved amount (or, on a deal under the
+      // line never approved, the whole quote) was approved on the QUOTE
+      // (`quote_approval_status`, revenue module), which refuses the
+      // acceptance until then, and `quote_on_accepted` closes the deal at
+      // the quote's net. So a close-won whose amount an ACCEPTED quote of this
+      // deal covers (its subtotal less its discount amount, to the cent) is
+      // not refused below. Only on an update, and only when one of the two
+      // refusals would fire. ⛔ No marker on the write is read: an accepted
+      // quote is the evidence, and a person cannot create one (`quote_workflow`).
+      // The read fails soft (the revenue module may be absent): no quote, no
+      // exemption.
+      if (!creating && winning && (aboveGranted || (verdict !== 'approved' && dealAmount >= LARGE_DEAL_AMOUNT))
+        && verdict !== 'pending' && typeof previous?.id === 'string') {
+        const accepted = await (ctx.api as HookApi | undefined)?.object('crm_quote').find({
+          where: { crm_opportunity: previous.id, status: 'accepted' }, fields: ['subtotal', 'discount_amount'], top: 50,
+        }).catch(() => []) ?? [];
+        exempt = accepted.some((q) => typeof q.subtotal === 'number'
+          && q.subtotal - (typeof q.discount_amount === 'number' ? q.discount_amount : 0) >= dealAmount - 0.005);
+      }
       if (winning && !exempt && aboveGranted) {
         const fmt = (n: number): string => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
         throw Object.assign(refuse(
           `A deal moves to closed_won only at or under its approved_amount; amount is ${dealAmount}, approved_amount is ${granted}, approval_status is approved.`,
           'RECORD_LOCKED',
           409,
-          `This deal was approved for ${fmt(granted as number)} and its Amount is now ${fmt(dealAmount)}, so it needs Large Deal Approval again before it can be Closed Won. Save the deal without closing it to send the new amount for approval; it can be Closed Won once approved.`,
+          "The opportunity's Amount is above its Approved Amount. Submit it for approval again.",
         ), {
           reason: 'large_above_approved',
           params: { approved: fmt(granted as number), value: fmt(dealAmount) },
@@ -408,20 +517,17 @@ const opportunityValidationHook: Hook = {
         const VERDICT_LABELS: Record<string, string> = { not_required: 'Not Required', pending: 'Pending', rejected: 'Rejected' };
         const line = String(LARGE_DEAL_AMOUNT).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
         const shown = VERDICT_LABELS[verdict as string] ?? VERDICT_LABELS.not_required;
-        const next = creating
-          ? 'Create it at an open stage to send it for approval; it can be Closed Won once approved. Only an administrator can create it already won.'
-          : verdict === 'pending'
-            ? 'It can be Closed Won once the request is approved.'
-            : verdict === 'rejected'
-              ? 'Revise the deal and save it to send it for approval again; it can be Closed Won once approved.'
-              : 'Save the deal without closing it to send it for approval; it can be Closed Won once approved.';
+        // hotcrm#3206: the card's one sentence, whatever the verdict; a save
+        // no longer submits, so no sentence says to save.
         throw Object.assign(refuse(
           creating
             ? `A deal of LARGE_DEAL_AMOUNT (${LARGE_DEAL_AMOUNT}) or more is created at closed_won only by an administrator (position platform_admin, org_owner or org_admin); amount is ${dealAmount}, approval_status is ${verdict ?? 'unset'}.`
             : `A deal of LARGE_DEAL_AMOUNT (${LARGE_DEAL_AMOUNT}) or more moves to closed_won only once approval_status is approved; amount is ${dealAmount}, approval_status is ${verdict ?? 'unset'}.`,
           'RECORD_LOCKED',
           409,
-          `A deal of ${line} or more needs Large Deal Approval before it can be Closed Won, and its Approval Status is ${shown}. ${next}`,
+          creating
+            ? `An opportunity of ${line} or more must be approved before it can be Closed Won. Create it at an open stage and submit it for approval. Only an administrator can create it already won.`
+            : `An opportunity of ${line} or more must be approved before it can be Closed Won.`,
         ), {
           reason: creating ? 'large_create' : verdict === 'pending' ? 'large_pending' : verdict === 'rejected' ? 'large_rejected' : 'large_unsent',
           params: { amount: line, status: shown },
@@ -449,7 +555,7 @@ const opportunityValidationHook: Hook = {
         );
         if (violating.length > 0) {
           // Every lookup on `crm_opportunity` a referential clear can attack.
-          const REFERENCE_FIELDS = new Set(['crm_account', 'primary_contact', 'crm_campaign']);
+          const REFERENCE_FIELDS = new Set(['crm_account', 'primary_contact', 'crm_campaign', 'submitted_by']);
           // ───────────────────────────────────── the reference-cleanup yield ──
           // #720. The engine implements `deleteBehavior: 'set_null'` by UPDATING
           // the row that HOLDS the lookup, so deleting a contact or a campaign a

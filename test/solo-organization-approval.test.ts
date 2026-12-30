@@ -2,7 +2,7 @@
 
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
-import { hotcrmStack, landedFlowRuns, notificationsTo, signUpPerson } from './helpers/verify-stack';
+import { hotcrmStack, landedFlowRuns, notificationsTo, signUpPerson, submitDealForApproval } from './helpers/verify-stack';
 
 type Rec = Record<string, any>;
 
@@ -183,10 +183,12 @@ describe('a one-person organization cannot approve its own large deal (hotcrm#29
     return request;
   };
 
-  it('a large deal (opportunity_approval): it stays locked until someone else decides it, or it is withdrawn', async () => {
+  it('a large deal (opportunity_approval): it stays pending until someone else decides it, or it is withdrawn', async () => {
+    // hotcrm#3206: created before Proposal and sent with Submit for Approval.
     const deal = await insert('crm_opportunity', {
-      name: `Solo Deal ${++k}`, stage: 'proposal', amount: 150_000, close_date: '2030-06-30', crm_account: accountId,
+      name: `Solo Deal ${++k}`, stage: 'needs_analysis', amount: 150_000, close_date: '2030-06-30', crm_account: accountId,
     });
+    await submitDealForApproval(verify, String(deal.id), admin);
     const request = await expectPendingOnPosition('opportunity_approval', deal.id, ['crm_sales_manager']);
     expect((await row('crm_opportunity', deal.id)).approval_status).toBe('pending');
     // Withdrawing is the submitter's own way out, and it is not refused.

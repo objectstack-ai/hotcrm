@@ -10,7 +10,7 @@ import { ExpenseRequestApprovalFlow } from '../src/expense/flows/expense-request
 import { allFlows } from '../objectstack.composition';
 import {
   hotcrmStack, signUpPerson, guestInsert, systemUpdate, flowRuns, notificationsTo, runRecordFlow, conditionHolds,
-  saveProbeFlow, deleteProbeFlow,
+  saveProbeFlow, deleteProbeFlow, submitDealForApproval,
   type Person,
 } from './helpers/verify-stack';
 
@@ -584,20 +584,23 @@ describe('opportunity_approval — start condition', () => {
     // while still running"). A large deal the rep creates enters approval on
     // insert, and the pending stamp that write lands must not open a second
     // request through the update half.
+    // Since hotcrm#3206 the deal enters approval when the rep presses Submit
+    // for Approval, not on the insert.
     const opp = await verify.hooks.run('crm_opportunity', 'insert', {
-      name: `Pending Deal ${++k}`, amount: 750_000, stage: 'negotiation', close_date: '2030-06-30',
+      name: `Pending Deal ${++k}`, amount: 750_000, stage: 'needs_analysis', close_date: '2030-06-30',
       crm_account: accountId,
     }, as(rep));
+    await submitDealForApproval(verify, String(opp.id), rep.token);
     const [stored] = await verify.rows('crm_opportunity', { id: opp.id });
     expect(stored!.approval_status).toBe('pending');
-    expect(await flowRuns(verify, 'opportunity_approval', opp.id), 'one run: the insert, and no re-entry').toHaveLength(1);
+    expect(await flowRuns(verify, 'opportunity_approval', opp.id), 'one run: the submission, and no re-entry').toHaveLength(1);
     // Since hotcrm#2842 the write-back re-fires the SAME flow while its run is
     // still open, where the engine's own re-entry guard would also swallow it.
     // So the run count alone no longer shows the CONDITION refused it: the
     // update half's verdict on that write is asserted directly.
     expect(conditionHolds(verify, startCondition, {
-      record: { ...stored, approval_status: 'pending' },
-      previous: { ...stored, approval_status: 'not_required' },
+      record: { ...stored, approval_requested: true, approval_status: 'pending' },
+      previous: { ...stored, approval_requested: true, approval_status: 'not_required' },
     }), 'the pending stamp satisfies the start condition').toBe(false);
   });
 
@@ -607,7 +610,17 @@ describe('opportunity_approval — start condition', () => {
     // string; this asserts what that operator DOES, on both halves of the one
     // `record-after-write` flow — a deal born at exactly $100,000 has to enter
     // approval for the same reason one edited up to it does.
-    /** A rep's open deal at `amount`: edited up to it (update run) or born at it (insert run). */
+    /**
+     * A rep's open deal at `amount`, edited up to it (update run) or born at
+     * it (insert run), then submitted with Submit for Approval (hotcrm#3206).
+     * Under the line the button refuses (`submit_under_line`), so nothing runs.
+     */
+    const submitted = async (id: string): Promise<string> => {
+      await submitDealForApproval(verify, id, rep.token).catch((e: Rec) => {
+        expect(e.code, 'only the under-the-line refusal is expected').toBe('VALIDATION_FAILED');
+      });
+      return id;
+    };
     const GATES = [
       ['update run', 'opportunity_approval', async (amount: number) => {
         const [opp] = await verify.seed('crm_opportunity', [{
@@ -615,13 +628,13 @@ describe('opportunity_approval — start condition', () => {
           crm_account: accountId, owner_id: rep.id,
         }]);
         await verify.hooks.run('crm_opportunity', 'update', { id: opp!.id, amount }, as(rep));
-        return String(opp!.id);
+        return submitted(String(opp!.id));
       }],
-      ['insert run', 'opportunity_approval', async (amount: number) => String((
+      ['insert run', 'opportunity_approval', async (amount: number) => submitted(String((
         await verify.hooks.run('crm_opportunity', 'insert', {
-          name: `Born Deal ${++k}`, amount, stage: 'negotiation', close_date: '2030-06-30', crm_account: accountId,
+          name: `Born Deal ${++k}`, amount, stage: 'needs_analysis', close_date: '2030-06-30', crm_account: accountId,
         }, as(rep))
-      ).id)],
+      ).id))],
     ] as const;
 
     // No `$` in these titles: vitest reads `$name` in an `it.each` template as
@@ -652,15 +665,24 @@ describe('opportunity_approval — start condition', () => {
  * is held to the retired twin's in `test/flow-condition-totality.test.ts`.
  */
 describe('record-after-write: one flow covers the insert and the update', () => {
+  // opportunity_approval left the list in hotcrm#3206: it starts on the press
+  // of Submit for Approval, an update, and binds record-after-update.
   const MERGED = [
     // The timesheet and the travel request's project paths left with Project
     // Delivery (hotcrm#3214).
-    CaseEscalationFlow, OpportunityApprovalFlow, ExpenseRequestApprovalFlow,
+    CaseEscalationFlow, ExpenseRequestApprovalFlow,
   ] as unknown as Rec[];
   const startOf = (f: Rec) => (f.nodes as Rec[]).find((n) => n.id === 'start')!;
 
   it.each(MERGED.map((f) => [f.name as string, f] as const))('%s binds record-after-write', (_name, flow) => {
     expect(startOf(flow).config.triggerType).toBe('record-after-write');
+  });
+
+  it('opportunity_approval binds record-after-update, with no insert-time twin (hotcrm#3206)', () => {
+    expect(startOf(OpportunityApprovalFlow as unknown as Rec).config.triggerType).toBe('record-after-update');
+    const names = (allFlows as unknown as Rec[]).map((f) => f.name as string);
+    expect(names).toContain('opportunity_approval');
+    expect(names).not.toContain('opportunity_approval_on_create');
   });
 
   it('no insert-time twin of them is registered any more', () => {
@@ -779,7 +801,11 @@ describe('record-change flows under a user-less trigger (#684)', () => {
       name: `Acme Renewal ${++k}`, amount: 50_000, stage: 'negotiation', close_date: '2030-06-30',
       approval_status: 'not_required', crm_account: accountId, owner_id: rep.id,
     }]);
+    // Since hotcrm#3206 a raise opens nothing; the submission does. A system
+    // write of the request flag is that submission with no user on it.
     await systemUpdate(verify, 'crm_opportunity', { id: deal!.id, amount: 150_000 });
+    expect(await flowRuns(verify, 'opportunity_approval', deal!.id), 'a raise opened the approval').toHaveLength(0);
+    await systemUpdate(verify, 'crm_opportunity', { id: deal!.id, approval_requested: true });
 
     const [run] = await flowRuns(verify, 'opportunity_approval', deal!.id);
     expect(String(run?.error ?? ''), 'the deal is bypassing approval again').not.toContain('[runAs]');

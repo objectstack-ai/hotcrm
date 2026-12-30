@@ -270,13 +270,21 @@ describe('every refusal names a code the platform will echo (#1075)', () => {
     // Approval). 177 until hotcrm#3200 added the row stamp's `order_outside`
     // (a plan step or a payment under a contract its order is not under),
     // one call in the body each of the four objects the stamp serves lowers.
-    // 181 until hotcrm#3214 took Project Delivery out of the package: its
+    // 181 until hotcrm#3206 added three: the Submit for Approval check in
+    // `opportunity_lifecycle` (one `forbid` call for its five reasons), the
+    // large deal's stage gate beside it, and `quote_workflow`'s review of a
+    // quote whose large deal is not approved.
+    // 184 until hotcrm#3207 added two in `quote_approval_status` (a quote
+    // presented, accepted or repriced without the approval it needs, and
+    // beyond what was approved) and retired one, `quote_workflow`'s
+    // `quote_over_line` (the excess is now approved on the quote).
+    // 185 until hotcrm#3214 took Project Delivery out of the package: its
     // hooks' refusals went with it, and so did `expense_line_lock`'s refusal of
-    // an expense's project changed while it is on a report: 151.
+    // an expense's project changed while it is on a report: 155.
     // The number is hand-maintained on purpose: a new refusal has to be a
     // deliberate edit here, so a guard that quietly stopped being swept cannot
     // hide behind a count that follows it.
-    expect(sites).toHaveLength(151);
+    expect(sites).toHaveLength(155);
   });
 
   it('uses only members of the platform ErrorCode enum', () => {
@@ -471,7 +479,8 @@ describe('every refusal class survives the QuickJS boundary (#1167)', () => {
     expectEnvelope(
       err, 'locked', 'opportunity_lifecycle',
       /moves to closed_won only once approval_status is approved; amount is 150000, approval_status is not_required\.$/,
-      /^A deal of 100,000 or more needs Large Deal Approval before it can be Closed Won, and its Approval Status is Not Required\. Save the deal without closing it to send it for approval;/,
+      // hotcrm#3206: the card's sentence.
+      /^An opportunity of 100,000 or more must be approved before it can be Closed Won\.$/,
     );
   });
 
@@ -637,7 +646,7 @@ describe('the same envelope on the in-process path (#1075)', () => {
       await inProcess('crm_opportunity', 'update', { id: opp!.id, stage: 'closed_won', win_reason: 'better_price' }),
       'locked',
       /approval_status is not_required\.$/,
-      /and its Approval Status is Not Required\. Save the deal without closing it to send it for approval;/,
+      /^An opportunity of 100,000 or more must be approved before it can be Closed Won\.$/,
     );
   });
 

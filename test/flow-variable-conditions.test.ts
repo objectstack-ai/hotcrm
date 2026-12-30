@@ -1262,6 +1262,8 @@ describe('the two defects, reproduced end-to-end', () => {
       const account = await api.object('crm_account').insert({ name: 'Acme Corp' });
       const opp = await api.object('crm_opportunity').insert({
         name: 'Big Deal', amount: 750_000, stage: 'prospecting',
+        // Approved: since hotcrm#3206 a large deal not yet approved keeps its stage.
+        approval_status: 'approved',
         close_date: '2026-12-31', crm_account: account.id,
       });
       const started = await b.engine.execute('quote_generation', asUser({ recordId: opp.id }));
@@ -1287,8 +1289,11 @@ describe('the two defects, reproduced end-to-end', () => {
           close_date: '2026-12-31', crm_account: account.id,
         });
         const fresh = await api.object('crm_opportunity').findOne({ where: { id: opp.id } });
+        // The press of Submit for Approval (hotcrm#3206): the request flag
+        // turns true on an update.
         const res = await b.engine.execute('opportunity_approval', {
-          record: fresh, previous: null, userId: 'u1', user: { id: 'u1' }, params: {},
+          record: { ...fresh, approval_requested: true, submitted_by: 'u1', approval_amount: amount },
+          previous: { ...fresh, approval_requested: false }, userId: 'u1', user: { id: 'u1' }, params: {},
         });
         return { res, id: opp.id };
       };

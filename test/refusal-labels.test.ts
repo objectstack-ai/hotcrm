@@ -116,7 +116,9 @@ describe('the large-deal close-won refusal uses the labels the user sees (#2350)
     // Every verdict but `approved` refuses, so the table names exactly those.
     expect(verdicts.map(([k]) => k).sort()).toEqual(['not_required', 'pending', 'rejected']);
     for (const [value, label] of verdicts) expect(label, value).toBe(optionLabel(Opportunity, 'approval_status', value));
-    expect(source).toContain(`and its ${fieldLabel(Opportunity, 'approval_status')} is \${shown}`);
+    // hotcrm#3206: the sentence is the card's and names no verdict; the verdict
+    // label rides the refusal's params for the packs and the log.
+    expect(source).toMatch(/status:\s*shown/);
     expect(source).toContain(`before it can be ${optionLabel(Opportunity, 'stage', 'closed_won')}`);
   });
 

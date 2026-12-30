@@ -10,7 +10,7 @@ import { PrintContractAction } from '../src/sales/actions/contract.actions';
 import { PrintQuoteAction } from '../src/revenue/actions/quote.actions';
 import { Contract } from '../src/sales/objects/contract.object';
 import { Quote } from '../src/revenue/objects/quote.object';
-import { hotcrmStack, signUpPerson, committedFile, today, type Person } from './helpers/verify-stack';
+import { hotcrmStack, signUpPerson, committedFile, today, type Person, QUOTE_APPROVED } from './helpers/verify-stack';
 import { dialogOffers } from './helpers/record-dialog';
 
 type Rec = Record<string, any>;
@@ -313,7 +313,7 @@ describe('Accepted requires the signed copy (crm_quote.signed_copy, a transition
     const { account, contact } = await parties();
     return (await verify.seed('crm_quote', [{
       name: `Signed Quote ${++k}`, crm_account: account.id, crm_contact: contact.id, owner_id: rep.id, status: 'presented',
-      quote_date: '2030-01-01', expiration_date: '2030-02-01', ...doc,
+      quote_date: '2030-01-01', expiration_date: '2030-02-01', ...QUOTE_APPROVED, ...doc,
     }]))[0]!;
   };
   const accept = (id: string) => verify.actions.run('crm_quote', 'accept_quote', { as: rep.token, recordId: id });

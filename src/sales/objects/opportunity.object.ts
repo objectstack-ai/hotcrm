@@ -39,9 +39,12 @@ export const Opportunity = ObjectSchema.create({
   pluralLabel: 'Opportunities',
   icon: 'dollar-sign',
   color: 'orange',
-  // The record header draws one button (#2720 item 3): Generate Quote, the CPQ
-  // entry point. Every other action of the deal is in the header's ⋯ menu.
-  actionLayout: { record: { pinned: ['generate_quote'] } },
+  // The record header (#2720 item 3): Generate Quote, the CPQ entry point, and
+  // Submit for Approval, which shows only while a large deal is not approved
+  // for its Amount (hotcrm#3206). Both may show at once: a draft quote can be
+  // made while the deal waits, so this is a listed exception in
+  // test/record-primary-action.test.ts. Every other action is in the ⋯ menu.
+  actionLayout: { record: { pinned: ['submit_opportunity_approval', 'generate_quote'] } },
   description: 'Sales opportunities and deals in the pipeline',
 
   // ADR-0090 D1/D7: OWD is an authored decision. Owner + high-value management sharing rule.
@@ -73,7 +76,12 @@ export const Opportunity = ObjectSchema.create({
   // which the strip shows, and it stays in the Financials section. An
   // account's list of its deals keeps its own columns (the account's
   // `relatedLists` entry for it), so the stage still shows there.
-  highlightFields: ['amount', 'close_date', 'probability', 'owner_id', 'crm_account'],
+  // `approval_amount` (hotcrm#3206): the amount a Large Deal Approval was
+  // submitted at. The Approval Center draws a request from its record's
+  // highlight fields as they stood on the submitting write, so the approver
+  // reads the submitted amount beside the deal's live one, which can still
+  // change while the request is pending (the deal is not locked).
+  highlightFields: ['amount', 'approval_amount', 'close_date', 'probability', 'owner_id', 'crm_account'],
 
   fieldGroups: [
     { key: 'basic',       label: 'Basic Information',   icon: 'dollar-sign' },
@@ -595,13 +603,56 @@ export const Opportunity = ObjectSchema.create({
       readonly: true,
     }),
 
-    // The amount the Large Deal Approval granted (#2944, ruling Q1 = A). Written
-    // by `opportunity_approval`'s `mark_approved` with the amount the request
-    // was decided on. An approved deal whose amount rises ABOVE it goes back
-    // for approval on the new amount (the flow's start condition), and until
-    // then neither its close-won (`opportunity_lifecycle`) nor a quote's
-    // acceptance (`quote_workflow`) is admitted. A decrease leaves it as the
-    // ceiling, so a later rise back up to it needs no new approval.
+    // ─── Submit for Approval (hotcrm#3206) ────────────────────────────
+    //
+    // A Large Deal Approval is the rep's own act: the Submit for Approval
+    // button (`submit_opportunity_approval`) writes `approval_requested: true`
+    // AS THE CALLER, `opportunity_lifecycle` judges that write (an open deal at
+    // or over the line, no request already open) and stamps the two fields
+    // below on it, and `opportunity_approval` opens the request on it and
+    // clears the flag again as its first write. A save never submits.
+    //
+    // `uiReadonly`, ⛔ not `readonly`: the button's write is a user write, and
+    // `readonly` would strip it in silence. `hidden`: nobody reads the flag,
+    // it is true only for the instant between the click and the flow's reset.
+    approval_requested: Field.boolean({
+      label: 'Approval Requested',
+      group: 'sales_process',
+      uiReadonly: true,
+      hidden: true,
+      defaultValue: false,
+    }),
+
+    // Who pressed Submit for Approval, stamped by `opportunity_lifecycle` on
+    // that write. A sales manager's submission goes to their own manager
+    // (`opportunity_approval`'s `direct_manager_review`), as a contract's does.
+    // `readonly`: a hook-written key is never stripped, a typed one is.
+    submitted_by: Field.lookup('sys_user', {
+      label: 'Submitted By',
+      group: 'sales_process',
+      readonly: true,
+    }),
+
+    // The amount the approval decides on, stamped with the submission. The
+    // deal is not locked while the request is pending, so its Amount can
+    // still move; the approval routes on this figure (over the director line
+    // adds the Sales Director) and, approved, writes it to `approved_amount`.
+    approval_amount: Field.currency({
+      label: 'Approval Amount',
+      group: 'sales_process',
+      readonly: true,
+      description: 'The Amount this deal was submitted for approval at. An approval approves this figure, even if the Amount changes while it is pending.',
+    }),
+
+    // The amount the Large Deal Approval granted (#2944). Written by
+    // `opportunity_approval`'s `mark_approved` with the amount the request was
+    // submitted at (`approval_amount`, hotcrm#3206), not the amount at the
+    // moment of the decision. A later rise above it sends nothing for approval
+    // by itself (hotcrm#3206 supersedes #2944's automatic re-approval): the
+    // deal is still worked as approved, but neither its close-won
+    // (`opportunity_lifecycle`) nor a quote's acceptance (`quote_workflow`) is
+    // admitted above it until the rep submits the deal again. A decrease
+    // leaves it as the ceiling, so a later rise back up to it needs nothing.
     // `readonly` on the same audited grounds as `approval_status`: its writers
     // are the elevated flow and `opportunity_lifecycle`'s before-write carry
     // (a deal approved before this field existed takes its amount as it stood,

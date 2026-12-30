@@ -143,8 +143,13 @@ export const CrmFlowStepTranslations: TranslationBundle = {
       },
       opportunity_approval: {
         nodes: {
-          start: { label: '开始' },
-          notice_sent_for_approval: { label: '告知保存人：已提交审批' },
+          start: { label: '开始（商机已提交审批）' },
+          get_opportunity: { label: '读取商机' },
+          clear_request: { label: '清除提交标记' },
+          get_submitter_seat: { label: '提交人是销售经理吗？' },
+          check_submitter: { label: '由销售经理提交？' },
+          get_level1_decision: { label: '第一级由谁批准' },
+          get_level1_director_seat: { label: '该审批人是销售总监吗？' },
           check_high_value: { label: '是否超过总监签批门槛？' },
           notify_approved: { label: '邮件通知负责人：已批准' },
           notify_rejected: { label: '邮件通知负责人：已拒绝' },
@@ -471,8 +476,13 @@ export const CrmFlowStepTranslations: TranslationBundle = {
       },
       opportunity_approval: {
         nodes: {
-          start: { label: '開始' },
-          notice_sent_for_approval: { label: '保存者に通知：承認に回しました' },
+          start: { label: '開始（商談の承認申請）' },
+          get_opportunity: { label: '商談を取得' },
+          clear_request: { label: '申請フラグをクリア' },
+          get_submitter_seat: { label: '申請者は営業マネージャーか？' },
+          check_submitter: { label: '営業マネージャーが申請？' },
+          get_level1_decision: { label: '第1段階の承認者' },
+          get_level1_director_seat: { label: 'その承認者は営業ディレクターか？' },
           check_high_value: { label: 'ディレクター承認の基準額を超えるか？' },
           notify_approved: { label: '所有者にメール：承認済み' },
           notify_rejected: { label: '所有者にメール：却下' },
@@ -799,8 +809,13 @@ export const CrmFlowStepTranslations: TranslationBundle = {
       },
       opportunity_approval: {
         nodes: {
-          start: { label: 'Inicio' },
-          notice_sent_for_approval: { label: 'Avisar a quien guardó: enviado a aprobación' },
+          start: { label: 'Inicio (oportunidad enviada a aprobación)' },
+          get_opportunity: { label: 'Obtener la oportunidad' },
+          clear_request: { label: 'Borrar la marca de envío' },
+          get_submitter_seat: { label: '¿El solicitante es gerente de ventas?' },
+          check_submitter: { label: '¿Lo envió un gerente de ventas?' },
+          get_level1_decision: { label: 'Quién aprobó el primer nivel' },
+          get_level1_director_seat: { label: '¿Ese aprobador es director de ventas?' },
           check_high_value: { label: '¿Supera el umbral del visto bueno del director?' },
           notify_approved: { label: 'Enviar correo al propietario: aprobado' },
           notify_rejected: { label: 'Enviar correo al propietario: rechazado' },
