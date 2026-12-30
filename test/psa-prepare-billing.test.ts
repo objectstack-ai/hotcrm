@@ -215,25 +215,23 @@ describe('a project manager runs Prepare Billing (hotcrm#2621)', () => {
 });
 
 describe('who may bill, and who sees what was billed (hotcrm#2621)', () => {
-  it('a project member is not shown the action and cannot run it, and does not see the billed-on field', async () => {
-    const { project, approved } = await billableProject();
+  it('a project member cannot run the action: the body refuses them before anything is written, and they do not see the billed-on field', async () => {
+    const { project, approved, order } = await billableProject();
     const e = await entry(approved, '2026-03-02', 1);
-    // Measured: `/meta/action` does not serve the action to a member. An
-    // action the `/meta` projection does not show a caller is one that caller
-    // cannot run, and every run door answers it as an unknown name, 404
-    // (objectstack `packages/runtime/src/action-run-visibility.ts`, the rule
-    // it cites as ADR-0106 D1). Which of the action's references the member's
-    // projection drops is the platform's to decide, so it is not pinned here.
-    const listed = async (token: string): Promise<boolean> => {
-      const body = (await (await verify.apiAs(token, 'GET', '/meta/action')).json()) as Rec;
-      const data = (body.data ?? body) as Rec;
-      const items = (Array.isArray(data) ? data : (data.items ?? data.actions ?? [])) as Rec[];
-      return items.some((a) => a.objectName === 'crm_project' && a.name === 'prepare_billing');
-    };
-    expect(await listed(pm.token), 'control: listed for the manager').toBe(true);
-    expect(await listed(member.token)).toBe(false);
+    // Since 19.1 (objectstack 26b7542, ADR-0106 amendment "an action's
+    // handler") a field named only in a script action's handler no longer
+    // withholds the action, so the member's `/meta/action` serves it, where
+    // 19.0 withheld it and the run door answered 404. Whether `/meta` lists
+    // it is the platform's to decide and is not pinned here. What this app
+    // decides is pinned: the button's `visible` asks for read on plan steps,
+    // which the member's set does not grant, and the body judges the caller
+    // before it reads anything else, so a member's run is refused 403 with the
+    // app's own sentence, writes nothing, and carries no value of the
+    // project's order (a field the member's set hides).
     const refused = await prepare(project.id, '2026-03-08', member.token);
-    expect(refused.status, JSON.stringify(refused.body)).toBe(404);
+    expect([refused.status, refused.code], JSON.stringify(refused.body)).toEqual([403, 'FORBIDDEN']);
+    expect(refused.message).toBe('Only the project\'s manager, a project director, the PMO or an administrator prepares billing.');
+    expect(JSON.stringify(refused.body)).not.toContain(String(order!.id));
     expect(await stepsOf(project.id)).toEqual([]);
 
     expect((await prepare(project.id, '2026-03-08', pm.token)).status).toBe(200);
