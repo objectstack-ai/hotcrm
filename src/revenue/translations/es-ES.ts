@@ -378,6 +378,12 @@ export const esES: TranslationData = {
         approval_discount: { label: 'Descuento efectivo %', help: 'El descuento más profundo de una línea frente a su precio de lista, con el descuento de la línea y el de la cotización, al enviarla a revisión. Vacío si una línea no tiene precio de lista o la cotización no tiene líneas.' },
         opportunity_approved_amount: { label: 'Importe aprobado de la oportunidad', help: 'El importe aprobado de la oportunidad al enviar la cotización a revisión: 0 si la oportunidad no estaba aprobada.' },
         approved_subtotal: { label: 'Subtotal aprobado', help: 'El subtotal que aprobó la última aprobación. Uno mayor necesita una nueva aprobación.' },
+        print_status: {
+          label: 'Estado de impresión',
+          help: 'Si se ofrece Imprimir cotización en esta cotización. Una cotización cuya oportunidad necesita su Aprobación de Grandes Oportunidades, o que necesita una aprobación que no tiene, se imprime cuando se concede esa aprobación.',
+          options: { printable: 'Se puede imprimir', opportunity_unapproved: 'La oportunidad de esta cotización debe aprobarse antes de poder imprimir la cotización.', quote_unapproved: 'Esta cotización debe aprobarse antes de poder imprimirse.' },
+        },
+        opportunity_needs_approval: { label: 'Oportunidad pendiente de aprobación', help: 'Sí mientras la oportunidad de la cotización necesita su Aprobación de Grandes Oportunidades y aún no la tiene.' },
         submitted_by: { label: 'Enviado por', help: 'Quién envió la cotización a aprobación.' },
         tax: { label: 'Impuesto' },
         shipping_handling: { label: 'Envío y Manipulación' },

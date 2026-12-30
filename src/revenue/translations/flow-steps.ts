@@ -17,6 +17,16 @@ import type { TranslationBundle } from '@objectstack/spec/system';
 export const RevenueFlowStepTranslations: TranslationBundle = {
   'zh-CN': {
     flows: {
+      quote_print_status_sync: {
+        label: '报价单随商机审批更新可否打印',
+        nodes: {
+          start: { label: '开始（商机审批变化）' },
+          find_quotes: { label: '查找它的未结报价单' },
+          loop_quotes: { label: '遍历每张未结报价单' },
+          judge_quote: { label: '重新判断可否打印' },
+          end: { label: '结束' },
+        },
+      },
       opportunity_approved_advance: {
         label: '已获批且有报价单的商机进入提案',
         nodes: {
@@ -103,6 +113,16 @@ export const RevenueFlowStepTranslations: TranslationBundle = {
   },
   'ja-JP': {
     flows: {
+      quote_print_status_sync: {
+        label: '見積の印刷可否を商談の承認に合わせる',
+        nodes: {
+          start: { label: '開始（商談の承認が変化）' },
+          find_quotes: { label: '未完了の見積を探す' },
+          loop_quotes: { label: '未完了の見積ごとに' },
+          judge_quote: { label: '印刷可否を判定し直す' },
+          end: { label: '終了' },
+        },
+      },
       opportunity_approved_advance: {
         label: '承認済みで見積がある商談を提案へ',
         nodes: {
@@ -189,6 +209,16 @@ export const RevenueFlowStepTranslations: TranslationBundle = {
   },
   'es-ES': {
     flows: {
+      quote_print_status_sync: {
+        label: 'Las cotizaciones siguen la aprobación de su oportunidad para imprimirse',
+        nodes: {
+          start: { label: 'Inicio (cambió la aprobación de la oportunidad)' },
+          find_quotes: { label: 'Buscar sus cotizaciones abiertas' },
+          loop_quotes: { label: 'Para cada cotización abierta' },
+          judge_quote: { label: 'Volver a decidir si se puede imprimir' },
+          end: { label: 'Fin' },
+        },
+      },
       opportunity_approved_advance: {
         label: 'Una oportunidad aprobada con cotización pasa a Propuesta',
         nodes: {

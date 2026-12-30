@@ -150,6 +150,12 @@ export const en: TranslationData = {
         approval_discount: { label: 'Effective Discount %', help: "The deepest discount of any line against its list price, taking the line's and the quote's discount, when the quote was submitted. Empty when a line has no list price or the quote has no lines." },
         opportunity_approved_amount: { label: 'Opportunity Approved Amount', help: "The opportunity's approved amount when the quote was submitted: 0 when the opportunity was not approved." },
         approved_subtotal: { label: 'Approved Subtotal', help: 'The subtotal the last approval approved. A higher subtotal needs a new approval.' },
+        print_status: {
+          label: 'Print Status',
+          help: 'Whether Print Quote is offered on this quote. A quote whose opportunity needs its Large Deal Approval, or that needs a quote approval it does not have, is printed once that approval is granted.',
+          options: { printable: 'Can be printed', opportunity_unapproved: 'The opportunity this quote belongs to must be approved before the quote can be printed.', quote_unapproved: 'This quote must be approved before it can be printed.' },
+        },
+        opportunity_needs_approval: { label: 'Opportunity Awaiting Approval', help: "Yes while the quote's opportunity needs its Large Deal Approval and does not have it yet." },
         submitted_by: { label: 'Submitted By', help: 'Who submitted the quote for approval.' },
         tax: { label: 'Tax' },
         shipping_handling: { label: 'Shipping & Handling' },

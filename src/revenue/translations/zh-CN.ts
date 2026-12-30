@@ -283,6 +283,12 @@ export const zhCN: TranslationData = {
         approval_discount: { label: '实际折扣 (%)', help: '提交审核时，各明细行相对标准价的最深折扣（计入行折扣和整单折扣）。有明细行没有标准价或没有明细行时为空。' },
         opportunity_approved_amount: { label: '商机批准金额', help: '提交审核时商机的批准金额；商机未获批时为 0。' },
         approved_subtotal: { label: '已批准小计', help: '上一次审批批准的小计。小计更高需要重新审批。' },
+        print_status: {
+          label: '打印状态',
+          help: '这张报价单是否提供「打印报价单」。所属商机需要大额商机审批而尚未通过，或报价单需要审批而尚未通过时，审批通过后才能打印。',
+          options: { printable: '可以打印', opportunity_unapproved: '报价单所属的商机需审批通过后才能打印。', quote_unapproved: '该报价单需审批通过后才能打印。' },
+        },
+        opportunity_needs_approval: { label: '商机待审批', help: '报价单所属的商机需要大额商机审批且尚未通过时为“是”。' },
         submitted_by: { label: '提交人', help: '提交这张报价单审批的人。' },
         tax: { label: '税额' },
         shipping_handling: { label: '运费及手续费' },
