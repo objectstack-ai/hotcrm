@@ -25,7 +25,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
   packages: {
     'app.objectstack.hotcrm': {
       name: 'HotCRM',
-      description: 'リード、注文、プロジェクト、入金、経費を一つのオープンソース業務システムで。6つのアプリ：セールス、サービス、マーケティング、受注から入金、プロジェクト納品、経費精算。受注から入金は注文・請求書・入金を追跡するもので、会計元帳ではありません。業務が変われば AI で変更できます。自社の AI エージェントが各ユーザーの権限で作業できます。',
+      description: 'リード、注文、入金、経費を一つのオープンソース業務システムで。5つのアプリ：セールス、サービス、マーケティング、受注から入金、経費精算。受注から入金は注文・請求書・入金を追跡するもので、会計元帳ではありません。業務が変われば AI で変更できます。自社の AI エージェントが各ユーザーの権限で作業できます。',
     },
   },
   apps: {
@@ -899,7 +899,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
     },
     crm_finance_controller: {
       label: '財務コントローラー',
-      description: '財務。プロジェクトのコストと粗利を監視し、予算を設定し、単価表を管理します。',
+      description: '財務。すべての経費を閲覧し、経費基準を管理し、請求書を入力します。プロジェクト納品を導入している場合は、プロジェクトのコストと粗利も監視します。',
     },
     crm_na_sales_team: {
       label: '北米営業チーム',
@@ -914,7 +914,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
   permissions: {
     finance_controller: {
       label: '財務コントローラー',
-      description: '財務。すべてのプロジェクトとその要員、工数、経費を閲覧し、プロジェクト予算を編集し、単価表を管理します。',
+      description: '財務。すべての経費と精算書を閲覧し、経費基準を管理し、請求書を入力します。プロジェクト納品を導入している場合は、プロジェクト予算と単価表も管理します。',
     },
     project_manager: {
       label: 'プロジェクトマネージャー',

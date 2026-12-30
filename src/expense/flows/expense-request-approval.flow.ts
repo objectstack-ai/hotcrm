@@ -30,12 +30,15 @@ type Flow = Automation.Flow;
  *
  * ## Two paths, never both
  *
- * A request on a project goes to that project's Project Manager instead
- * (`expense_request_project_approval`, hotcrm#2581, Project Delivery's,
- * `src/psa/flows/expense-request-project-approval.flow.ts`). This flow starts only when
- * the request names no project, including when Project Delivery is disabled
- * and the field is gone; the two entry conditions are exact complements,
- * pinned by `test/expense-request.test.ts`.
+ * As authored, this flow starts on every submitted request: this package
+ * knows nothing of projects, and the default build carries no Project
+ * Delivery (hotcrm#3214). A build that carries it (`HOTCRM_PSA=on`) sends a
+ * request on a project to that project's Project Manager instead
+ * (`expense_request_project_approval`, hotcrm#2581,
+ * `src/psa/flows/expense-request-project-approval.flow.ts`), and narrows this
+ * flow's entry to a request with no project through the guard Project
+ * Delivery supplies (`withEntryGuard`, `../index.ts`); the two entry
+ * conditions are then exact complements, pinned by `test/expense-request.test.ts`.
  *
  * ## Born submitted
  *
@@ -54,11 +57,6 @@ type Flow = Automation.Flow;
 export const EXPENSE_REQUEST_SUBMITTED_NOW = P`has(record.status) && record.status == "submitted"
   && (!has(previous.status) || previous.status != "submitted")`;
 
-/** No project on the request: the exact complement of `expense_request_project_approval`'s entry. */
-export const EXPENSE_REQUEST_NO_PROJECT_CONDITION = P`(!has(record.crm_project) || record.crm_project == null || record.crm_project == "")`;
-
-const both = (a: { source: string }, b: { source: string }) => ({ dialect: 'cel' as const, source: `(${a.source}) && (${b.source})` });
-
 const RECALLED = P`has(vars.approver_review) && has(vars.approver_review.decision) && vars.approver_review.decision == "recall"`;
 const NOT_RECALLED = P`!has(vars.approver_review) || !has(vars.approver_review.decision) || vars.approver_review.decision != "recall"`;
 
@@ -71,7 +69,7 @@ const NO_MANAGER = P`!has(vars.ownerRecord) || vars.ownerRecord == null
 export const ExpenseRequestApprovalFlow: Flow = {
   name: 'expense_request_approval',
   label: 'Travel Request Approval',
-  description: 'When a travel request with no project is submitted: the traveler\'s manager approves or rejects it (the Finance Controllers when there is none). One tier only.',
+  description: 'When a travel request is submitted: the traveler\'s manager approves or rejects it (the Finance Controllers when there is none). One tier only.',
   type: 'record_change',
   status: 'active',
   // Elevated for the reasons `expense_report_approval` gives: the gate must engage
@@ -84,11 +82,13 @@ export const ExpenseRequestApprovalFlow: Flow = {
     {
       id: 'start',
       type: 'start',
-      label: 'Start (travel request with no project submitted)',
+      label: 'Start (travel request submitted)',
+      // Every submission; narrowed to a request with no project in a build
+      // that carries Project Delivery (`withEntryGuard`, hotcrm#3214).
       config: {
         objectName: 'crm_expense_request',
         triggerType: 'record-after-write',
-        condition: both(EXPENSE_REQUEST_SUBMITTED_NOW, EXPENSE_REQUEST_NO_PROJECT_CONDITION),
+        condition: EXPENSE_REQUEST_SUBMITTED_NOW,
       },
     },
     {

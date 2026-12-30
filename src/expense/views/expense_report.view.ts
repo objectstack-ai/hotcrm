@@ -12,8 +12,8 @@ import { defineView } from '@objectstack/spec/ui';
  *     Inbox; the view stays and still opens from its address.
  *   • Reports to Pay — approved reports waiting for finance to mark them paid.
  *
- * The Project column is Project Delivery's field (`src/psa/extensions/`),
- * for the reason the expense views give.
+ * No Project column is authored here, for the reason the expense views give:
+ * a build that carries Project Delivery adds it (`../_add-ons.ts`, hotcrm#3214).
  */
 export const ExpenseReportViews = defineView({
   list: {
@@ -26,7 +26,6 @@ export const ExpenseReportViews = defineView({
       { field: 'report_number', width: 120, link: true, pinned: 'left' },
       { field: 'name', width: 240, link: true },
       { field: 'owner_id', width: 160 },
-      { field: 'crm_project', width: 220 },
       { field: 'total_amount', width: 130, align: 'right' },
       { field: 'reimbursable_amount', width: 130, align: 'right' },
       { field: 'status', width: 110 },
@@ -44,7 +43,7 @@ export const ExpenseReportViews = defineView({
       label: 'My Reports',
       data: { provider: 'object', object: 'crm_expense_report' },
       userActions: { editInline: true },
-      columns: ['report_number', 'name', 'crm_project', 'total_amount', 'reimbursable_amount', 'status', 'approver', 'payment_date'],
+      columns: ['report_number', 'name', 'total_amount', 'reimbursable_amount', 'status', 'approver', 'payment_date'],
       filter: [
         { field: 'owner_id', operator: 'equals', value: '{current_user_id}' },
       ],
@@ -57,7 +56,7 @@ export const ExpenseReportViews = defineView({
       label: 'Reports to Approve',
       data: { provider: 'object', object: 'crm_expense_report' },
       userActions: { editInline: true },
-      columns: ['report_number', 'name', 'owner_id', 'crm_project', 'total_amount', 'submitted_date', 'review_notes'],
+      columns: ['report_number', 'name', 'owner_id', 'total_amount', 'submitted_date', 'review_notes'],
       filter: [
         { field: 'approver', operator: 'equals', value: '{current_user_id}' },
         { field: 'status', operator: 'equals', value: 'submitted' },

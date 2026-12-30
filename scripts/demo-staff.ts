@@ -96,6 +96,7 @@ import {
   DemoProjectStaffing,
   DEV_ADMIN_KEY,
   LEAD_ACCOUNT_MATCH,
+  PROJECT_DELIVERY_PACKAGE,
   LEAD_MANAGER_EVERY,
   TERRITORY_OWNER,
   type DemoOwnershipRoute,
@@ -439,7 +440,7 @@ async function ensurePositions(api: Api, userId: string, member: DemoStaffMember
 async function ensureManagers(api: Api, userIdByKey: ReadonlyMap<string, string>) {
   const set: string[] = [];
   const failures: string[] = [];
-  for (const member of DemoOrgStaffing) {
+  for (const member of roster) {
     if (!member.manager) continue;
     const userId = userIdByKey.get(member.key)!;
     const managerId = userIdByKey.get(member.manager);
@@ -450,7 +451,7 @@ async function ensureManagers(api: Api, userIdByKey: ReadonlyMap<string, string>
     };
     if ((await readManager()) === '') {
       await api.postOk('/api/v1/auth/admin/set-user-manager', { userId, managerId });
-      set.push(`${member.email} → ${DemoOrgStaffing.find((m) => m.key === member.manager)!.email}`);
+      set.push(`${member.email} → ${roster.find((m) => m.key === member.manager)!.email}`);
     }
     if (!(await readManager())) {
       failures.push(`${member.email} has no manager, so what they submit goes to finance instead of ${member.manager}`);
@@ -1031,7 +1032,7 @@ async function staffProjects(api: Api, base: URL, userIdByKey: Map<string, strin
       });
     }
     for (const row of rows.filter((r) => r.hoursPerWeekday > 0)) {
-      const member = DemoOrgStaffing.find((m) => m.key === row.person);
+      const member = roster.find((m) => m.key === row.person);
       if (!member) throw new Error(`DemoProjectStaffing books hours for "${row.person}", who is not in DemoOrgStaffing`);
       const person = userIdByKey.get(row.person)!;
       const asPerson = new Api(base);
@@ -1100,6 +1101,22 @@ async function staffProjects(api: Api, base: URL, userIdByKey: Map<string, strin
   return outcomes;
 }
 
+/**
+ * The people this run staffs: `DemoOrgStaffing`, less anyone who exists only
+ * for a package this box does not carry (`requiresPackage`). The default
+ * build ships without Project Delivery (hotcrm#3214), so its consultant, her
+ * project and her project expense are skipped there; set in {@link main}.
+ */
+let roster: readonly DemoStaffMember[] = DemoOrgStaffing;
+
+/** The ids of the packages the box serves, off the packages door. */
+async function installedPackages(api: Api): Promise<Set<string>> {
+  const { status, json } = await api.get('/api/v1/packages');
+  if (status !== 200) throw new Error(`GET /api/v1/packages answered ${status}`);
+  const packages = ((json as Json).data as Json | undefined)?.packages as Json[] | undefined;
+  return new Set((packages ?? []).map((p) => String((p.manifest as Json | undefined)?.id ?? '')));
+}
+
 async function main(): Promise<number> {
   const base = assertLocal(arg('url', 'OS_DEMO_URL', DEFAULT_URL));
   if (!APPROVAL_GATED_OBJECT) {
@@ -1124,6 +1141,11 @@ async function main(): Promise<number> {
 
   await awaitSeedSettled(api, Number(arg('seed-wait', 'OS_DEMO_SEED_WAIT', String(DEFAULT_SEED_WAIT_SECONDS))));
 
+  const installed = await installedPackages(api);
+  roster = DemoOrgStaffing.filter((m) => !m.requiresPackage || installed.has(m.requiresPackage));
+  const withProjects = installed.has(PROJECT_DELIVERY_PACKAGE);
+  if (!withProjects) console.log('ℹ️  Project Delivery is not installed on this box: no project is staffed, and nobody is staffed for it\n');
+
   const adminSets = await ensureAdminPermissionSets(api, String(admin.id));
   console.log(
     `${adminSets.added.length ? '➕' : '✓ '} ${'the dev admin'.padEnd(26)} ` +
@@ -1132,7 +1154,7 @@ async function main(): Promise<number> {
   );
 
   const outcomes: StaffOutcome[] = [];
-  for (const member of DemoOrgStaffing) {
+  for (const member of roster) {
     const { userId, created } = await ensureUser(api, member);
     const { added, already } = await ensurePositions(api, userId, member, organizationId);
     outcomes.push({ member, userId, created, positionsAdded: added, positionsAlready: already });
@@ -1173,7 +1195,8 @@ async function main(): Promise<number> {
   }
 
   console.log('\n── Staffing the demo projects (#3023) ──');
-  const projectOutcomes = await staffProjects(api, base, userIdByKey);
+  const projectOutcomes = withProjects ? await staffProjects(api, base, userIdByKey) : [];
+  if (!withProjects) console.log('   skipped: Project Delivery is not installed');
   for (const p of projectOutcomes) {
     if (!p.projectId) {
       console.log(`   ${p.project}: not on this box, so nobody was staffed on it`);
@@ -1193,7 +1216,7 @@ async function main(): Promise<number> {
     as: async (key) => {
       const open = sessions.get(key);
       if (open) return open;
-      const member = DemoOrgStaffing.find((m) => m.key === key);
+      const member = roster.find((m) => m.key === key);
       if (!member) throw new Error(`the demo story names "${key}", who is not in DemoOrgStaffing`);
       const session = new Api(base);
       await session.signIn(member.email, member.password);
@@ -1207,6 +1230,7 @@ async function main(): Promise<number> {
     },
     seedNames,
     refusal,
+    withProjects,
   };
   const expenses = await fileDemoExpenses(storyDeps);
   console.log(
@@ -1299,11 +1323,11 @@ async function main(): Promise<number> {
   // snippets, and "echo the credential you just used" is the one shape this
   // reference app should not be teaching. (CodeQL says the same thing:
   // js/clear-text-logging of sensitive information.)
-  const manager = DemoOrgStaffing.find((m) => m.positions.includes('crm_sales_manager'))?.email;
+  const manager = roster.find((m) => m.positions.includes('crm_sales_manager'))?.email;
   const listOf = (ids: string[]) => [...new Set(ids)].map(emailOf).join(' · ') || 'nobody';
   console.log(
     `\n🎉 demo org staffed. Sign in as any of: ` +
-    `${DemoOrgStaffing.map((m) => m.email).join(' · ')}\n` +
+    `${roster.map((m) => m.email).join(' · ')}\n` +
     `   Passwords are declared in src/sales/sharing/demo-staffing.ts.\n` +
     (waiting.length
       ? `   ${waiting.length} ${APPROVAL_GATED_OBJECT} approval request(s) pending, submitted by ` +

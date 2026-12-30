@@ -9,6 +9,8 @@ import { ProjectsOverviewDashboard } from './dashboards/index.js';
 import { ProjectFinancialsDataset, TimeUtilizationDataset } from './datasets/index.js';
 import { PsaEmailTemplates } from './email-templates/index.js';
 import { BillingExtensions, ExpenseProjectExtensions, RecordTabPlacements } from './extensions/index.js';
+
+export { EXPENSE_NO_PROJECT_CONDITION, PsaExpenseAddOns } from './extensions/index.js';
 import {
   ExpenseReportProjectApprovalFlow, ExpenseRequestProjectApprovalFlow,
   ProjectBudgetAlertFlow, ProjectBudgetApprovalFlow,

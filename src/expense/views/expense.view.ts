@@ -13,11 +13,12 @@ import { defineView } from '@objectstack/spec/ui';
  * Expenses to Approve retired with per-expense approval (hotcrm#2559): an
  * approver decides a report, from the Inbox (hotcrm#3024).
  *
- * The Project column is Project Delivery's field (`src/psa/extensions/`),
- * named here because a view of a foreign object may not live in that package
- * (ADR-0130 R3) and these views are the ones project staff open too. With
- * Project Delivery disabled the field leaves the object, and so does the
- * column (measured on 18.5.0 before filing, hotcrm#2556).
+ * No Project column is authored here: the field is Project Delivery's
+ * (`src/psa/extensions/`), and since 19.x `pnpm validate` refuses a column
+ * naming a field the object lacks (`list-view-field-unknown`), which is what
+ * the default build, without Project Delivery, would carry (hotcrm#3214). A
+ * build that carries it adds the column, where it always stood, through the
+ * add-ons Project Delivery supplies (`../_add-ons.ts`).
  */
 
 /**
@@ -52,7 +53,6 @@ export const ExpenseViews = defineView({
     columns: [
       { field: 'name', width: 240, link: true, pinned: 'left' },
       { field: 'owner_id', width: 160 },
-      { field: 'crm_project', width: 220 },
       { field: 'expense_date', width: 120, sortable: true },
       { field: 'category', width: 120 },
       { field: 'amount', width: 130, align: 'right' },
@@ -73,7 +73,7 @@ export const ExpenseViews = defineView({
       bulkActionDefs: [...MY_EXPENSES_BAR],
       userActions: { editInline: true },
       data: { provider: 'object', object: 'crm_expense' },
-      columns: ['name', 'crm_project', 'expense_date', 'category', 'amount', 'paid_by', 'status', 'crm_expense_report'],
+      columns: ['name', 'expense_date', 'category', 'amount', 'paid_by', 'status', 'crm_expense_report'],
       filter: [
         { field: 'owner_id', operator: 'equals', value: '{current_user_id}' },
       ],

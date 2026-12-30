@@ -35,13 +35,6 @@
         "en": "Expenses",
         "zh-CN": "费用报销"
       }
-    },
-    {
-      "name": "crm_psa",
-      "label": {
-        "en": "Project Delivery",
-        "zh-CN": "项目交付"
-      }
     }
   ]
 }

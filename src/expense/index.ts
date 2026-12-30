@@ -23,6 +23,9 @@ import { ExpenseTranslations } from './translations/index.js';
 import { ExpenseFlowStepTranslations } from './translations/flow-steps.js';
 import { withFlowStepEnglish } from '../sales/translations/_flow-step-english.js';
 import { ExpenseReportViews, ExpenseRequestLineViews, ExpenseRequestViews, ExpenseStandardViews, ExpenseViews } from './views/index.js';
+import { type ExpenseAddOns, withColumns, withEntryGuards } from './_add-ons.js';
+
+export type { ExpenseAddOns, ExpenseColumnAddOn } from './_add-ons.js';
 
 /**
  * This package's hooks, for the artifact-wide sweeps (`allHooks` in
@@ -33,18 +36,25 @@ import { ExpenseReportViews, ExpenseRequestLineViews, ExpenseRequestViews, Expen
 export const expenseHooks = [expenseHook, expenseReportHook, expenseRequestHook, expenseRequestLineHook].flat();
 
 /**
- * This package's flows: the approval of an expense report with no project
- * and of a travel request with no project (hotcrm#2578). A report or a request on a project goes to its
- * Project Manager through Project Delivery's flows (`src/psa/flows/`,
- * hotcrm#2575); each approval here starts only when the record names no project.
- * A reassign of the first step of either path writes the new approver back to
- * the record (hotcrm#2972).
+ * This package's flows, as authored: the approval of a submitted expense
+ * report and of a submitted travel request (hotcrm#2578), and the reassign of
+ * the first step of either, which writes the new approver back to the record
+ * (hotcrm#2972). A build that carries Project Delivery narrows the two
+ * approvals to a record with no project ({@link expenseFlowsWith}); a record
+ * on a project then goes to its Project Manager through that module's own
+ * flows (`src/psa/flows/`, hotcrm#2575).
  */
 export const expenseFlows = [
   ExpenseReportApprovalFlow,
   ExpenseRequestApprovalFlow,
   ExpenseApproverReassignFlow,
 ];
+
+/** This package's flows with a dependent module's entry guards applied (`./_add-ons.ts`, hotcrm#3214). */
+export const expenseFlowsWith = (addOns: ExpenseAddOns = {}) => withEntryGuards(expenseFlows, addOns.entryGuards);
+
+/** This package's list views, as authored. */
+export const expenseViews = [ExpenseViews, ExpenseReportViews, ExpenseRequestViews, ExpenseRequestLineViews, ExpenseStandardViews];
 
 /** This package's actions — see {@link expenseHooks}. */
 export const expenseActions = [
@@ -102,6 +112,7 @@ export type HotCrmExpenseCollections = Pick<ObjectStackDefinitionInput, 'data'>;
  */
 export const createHotCrmExpenseStack = (
   collections: HotCrmExpenseCollections = {},
+  addOns: ExpenseAddOns = {},
 ): ObjectStackDefinition => defineStack({
   manifest: {
     id: 'app.objectstack.hotcrm.expense',
@@ -122,8 +133,9 @@ export const createHotCrmExpenseStack = (
      * (hotcrm#2581), inside the Project Delivery app (rule
      * R2): the app's own navigation may not name this package's objects (R3),
      * so this module contributes them into its *Time and Expenses* group.
-     * With Project Delivery disabled the target app is gone and the entries
-     * with it.
+     * Without Project Delivery (the default build, hotcrm#3214) the target
+     * app is gone and the entries with it; `pnpm validate` and the boot
+     * accept a contribution into an app no package declares.
      */
     navigationContributions: [
       {
@@ -147,14 +159,15 @@ export const createHotCrmExpenseStack = (
   apps: [ExpenseApp],
   objects: [Expense, ExpenseReport, ExpenseRequest, ExpenseRequestLine, ExpenseStandard],
   hooks: expenseHooks,
-  views: [ExpenseViews, ExpenseReportViews, ExpenseRequestViews, ExpenseRequestLineViews, ExpenseStandardViews],
+  // Project Delivery's Project column, in a build that carries it (hotcrm#3214).
+  views: withColumns(expenseViews, addOns.columns),
   actions: expenseActions,
   sharingRules: expenseSharingRules,
-  flows: expenseFlows,
+  flows: expenseFlowsWith(addOns),
   // Its manual, over `src/expense/docs/`. See the book's own note.
   books: [CrmExpenseManual],
   // The assistant's two skills (hotcrm#2617).
   skills: expenseSkills,
   data: collections.data,
-  translations: [ExpenseTranslations, withFlowStepEnglish(ExpenseFlowStepTranslations, expenseFlows)],
+  translations: [ExpenseTranslations, withFlowStepEnglish(ExpenseFlowStepTranslations, expenseFlowsWith(addOns))],
 });

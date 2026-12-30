@@ -47,6 +47,12 @@ export interface DemoStoryDeps {
   readonly seedNames: (english: Seed, zh: Seed, name: string, field?: string) => string[];
   /** A refusal's one-line reason, from the server's own answer. */
   readonly refusal: (status: number, json: Json) => string;
+  /**
+   * Whether the box carries Project Delivery. Without it (the default build,
+   * hotcrm#3214) the report on a project, its consultant's, is not filed and
+   * not verified. Absent means it does.
+   */
+  readonly withProjects?: boolean;
 }
 
 // ───────────────────────── the story ─────────────────────────
@@ -246,6 +252,9 @@ const DEMO_REPORTS: readonly DemoReport[] = [
 
 // ───────────────────────── filing it ─────────────────────────
 
+/** The reports this box files: every one, less those on a project where Project Delivery is not installed. */
+const reportsFor = (deps: DemoStoryDeps) => DEMO_REPORTS.filter((r) => deps.withProjects !== false || !r.project);
+
 const DAY_MS = 86_400_000;
 
 function dateOf(when: When, now = new Date()): string {
@@ -392,7 +401,7 @@ export async function fileDemoExpenses(deps: DemoStoryDeps): Promise<DemoExpense
     if (trip.decision) await decide('crm_expense_request', id, `the request "${trip.name}"`, trip.decision);
   }
 
-  for (const report of DEMO_REPORTS) {
+  for (const report of reportsFor(deps)) {
     const label = `the report with "${report.expenses[0]!.name}"`;
     let projectId: string | undefined;
     if (report.project) {
@@ -508,7 +517,7 @@ export async function verifyDemoExpenses(deps: DemoStoryDeps): Promise<string[]>
     (await inbox('finance_controller')).filter((r) => r.object_name === 'crm_expense_report' && r.current_step === 'finance_review').length,
   );
 
-  for (const name of new Set(DEMO_REPORTS.flatMap((r) => r.project ?? []))) {
+  for (const name of new Set(reportsFor(deps).flatMap((r) => r.project ?? []))) {
     const names = seedNames(projects, projectsZhCN, name);
     // The project's summary settles a beat after the approval. No project on this box: nothing to wait for.
     const project = await settle(

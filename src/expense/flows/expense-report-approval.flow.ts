@@ -18,12 +18,15 @@ type FlowEdge = Flow['edges'][number];
  *
  * ## Two paths, never both
  *
- * A report on a project goes to the project's Project Manager
- * (`expense_report_project_approval`, Project Delivery's,
- * `src/psa/flows/expense-report-project-approval.flow.ts`). This flow starts
- * only when the report names no project, and that one only when it does; the two entry conditions are exact complements, pinned by
- * `test/expense-module.test.ts`. With Project Delivery disabled the project
- * field leaves the report, so every report comes here.
+ * As authored, every submitted report comes here: this package knows nothing
+ * of projects, and the default build carries no Project Delivery
+ * (hotcrm#3214). A build that carries it (`HOTCRM_PSA=on`) sends a report on
+ * a project to the project's Project Manager
+ * (`expense_report_project_approval`,
+ * `src/psa/flows/expense-report-project-approval.flow.ts`) and narrows this
+ * flow's entry to a report with no project through the guard Project
+ * Delivery supplies (`withEntryGuard`, `../index.ts`); the two entry
+ * conditions are then exact complements, pinned by `test/expense-module.test.ts`.
  *
  * ## No manager
  *
@@ -57,9 +60,6 @@ type FlowEdge = Flow['edges'][number];
  * (it has no expenses yet), so this flow has no insert twin.
  */
 
-/** No project on the record: the field is absent (Project Delivery off), null, or empty. */
-const NO_PROJECT = P`(!has(record.crm_project) || record.crm_project == null || record.crm_project == "")`;
-
 /**
  * Entry: a save that moves the report to Submitted. `previous.status` keeps
  * a write that does not change the status (a recall's restore, a re-save)
@@ -67,9 +67,6 @@ const NO_PROJECT = P`(!has(record.crm_project) || record.crm_project == null || 
  */
 export const EXPENSE_REPORT_SUBMITTED_NOW = P`has(record.status) && record.status == "submitted"
   && (!has(previous.status) || previous.status != "submitted")`;
-
-/** The entry conditions of this flow, exported so the test can hold them against Project Delivery's. */
-export const EXPENSE_REPORT_NO_PROJECT_CONDITION = NO_PROJECT;
 
 /**
  * Both predicates at once. Spelled out rather than interpolated: the `P` tag
@@ -100,7 +97,7 @@ const NO_MANAGER = P`!has(vars.ownerRecord) || vars.ownerRecord == null
 export const ExpenseReportApprovalFlow: Flow = {
   name: 'expense_report_approval',
   label: 'Expense Report Approval',
-  description: `When an expense report with no project is submitted: the submitter's manager decides (the Finance Controllers when there is none), and a report totalling ${EXPENSE_FINANCE_REVIEW_AMOUNT} or more then goes to a Finance Controller.`,
+  description: `When an expense report is submitted: the submitter's manager decides (the Finance Controllers when there is none), and a report totalling ${EXPENSE_FINANCE_REVIEW_AMOUNT} or more then goes to a Finance Controller.`,
   type: 'record_change',
   status: 'active',
   // Elevated for the reasons `opportunity_approval` gives: the gate must
@@ -113,8 +110,11 @@ export const ExpenseReportApprovalFlow: Flow = {
     {
       id: 'start',
       type: 'start',
-      label: 'Start (report with no project submitted)',
-      config: { objectName: 'crm_expense_report', triggerType: 'record-after-update', condition: both(EXPENSE_REPORT_SUBMITTED_NOW, NO_PROJECT) },
+      label: 'Start (report submitted)',
+      // Every submission, as this package knows nothing of projects. A
+      // build that carries Project Delivery narrows it to a report with no
+      // project (`withEntryGuard`, `../index.ts`; hotcrm#3214).
+      config: { objectName: 'crm_expense_report', triggerType: 'record-after-update', condition: EXPENSE_REPORT_SUBMITTED_NOW },
     },
     {
       id: 'get_owner',

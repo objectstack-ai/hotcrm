@@ -25,7 +25,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
   packages: {
     'app.objectstack.hotcrm': {
       name: 'HotCRM',
-      description: 'Clientes potenciales, pedidos, proyectos, cobros y gastos en un único sistema de gestión de código abierto. Seis aplicaciones: Ventas, Servicio, Marketing, Del pedido al cobro, Entrega de proyectos y Gastos. Del pedido al cobro sigue pedidos, facturas y cobros, y no es un libro contable. Cámbielo con IA cuando cambie su negocio. Deje que sus propios agentes de IA trabajen en él con los permisos de cada usuario.',
+      description: 'Clientes potenciales, pedidos, cobros y gastos en un único sistema de gestión de código abierto. Cinco aplicaciones: Ventas, Servicio, Marketing, Del pedido al cobro y Gastos. Del pedido al cobro sigue pedidos, facturas y cobros, y no es un libro contable. Cámbielo con IA cuando cambie su negocio. Deje que sus propios agentes de IA trabajen en él con los permisos de cada usuario.',
     },
   },
   apps: {
@@ -899,7 +899,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
     },
     crm_finance_controller: {
       label: 'Controller financiero',
-      description: 'Finanzas: vigila el coste y margen de los proyectos, fija sus presupuestos y mantiene las tarifas.',
+      description: 'Finanzas: consulta todos los gastos, mantiene las normas de gastos y registra facturas; con Entrega de proyectos, también vigila el coste y margen de los proyectos.',
     },
     crm_na_sales_team: {
       label: 'Equipo de Ventas de Norteamérica',
@@ -914,7 +914,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
   permissions: {
     finance_controller: {
       label: 'Controller financiero',
-      description: 'Finanzas: consulta cada proyecto, su personal, horas y gastos, edita los presupuestos de proyecto y mantiene las tarifas.',
+      description: 'Finanzas: consulta todos los gastos e informes, mantiene las normas de gastos y registra facturas; con Entrega de proyectos, también presupuestos y tarifas.',
     },
     project_manager: {
       label: 'Jefe de proyecto',

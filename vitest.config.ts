@@ -2,6 +2,7 @@
 
 import { defineConfig } from 'vitest/config';
 import { MULTITENANT_PAUSED_FILES } from './test/helpers/multitenant-pause';
+import { PSA_ON, PSA_ONLY_FILES } from './test/helpers/psa-composition';
 
 /**
  * Floors sit just under the measured numbers, so they lock in the
@@ -38,7 +39,9 @@ export default defineConfig({
     // The whole files the single-database multi-tenant pause holds (#2700) —
     // the list lives in `test/helpers/multitenant-pause.ts`, and
     // `test/multitenant-pause.test.ts` names each one in the run's output.
-    exclude: ['e2e/**', 'node_modules/**', 'dist/**', ...MULTITENANT_PAUSED_FILES],
+    // A build without Project Delivery (the default, hotcrm#3214) leaves out
+    // the files that need it; `HOTCRM_PSA=on` runs them (`test/helpers/psa-composition.ts`).
+    exclude: ['e2e/**', 'node_modules/**', 'dist/**', ...MULTITENANT_PAUSED_FILES, ...(PSA_ON ? [] : PSA_ONLY_FILES)],
     // Many tests boot a runtime and walk a whole approval, which takes 4 to
     // 5.3 s on a CI runner: vitest's own 5 s default fails them on a slow one
     // (#3079). 60 s is the limit tests of this kind most often state for
@@ -69,6 +72,9 @@ export default defineConfig({
        * below. Same trap for every `src/` + `*` + `/` path in a block comment.
        */
       include: ['src/*/objects/*.hook.ts'],
+      // Project Delivery's hooks run only in a build that carries it, so the
+      // default leg's coverage leaves them out and the `on` leg's counts them.
+      exclude: PSA_ON ? [] : ['src/psa/**'],
       thresholds: isShardRun ? undefined : COVERAGE_THRESHOLDS,
     },
   },

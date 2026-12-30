@@ -232,7 +232,17 @@ export type DemoStaffMember = {
    * set stops reaching the surface it exists to show fails the run.
    */
   readonly mustRead?: readonly string[];
+  /**
+   * The package this person exists for, when they exist for one alone.
+   * `pnpm demo:staff` skips them on a box that does not carry it: the default
+   * build ships without Project Delivery (hotcrm#3214), and its consultant's
+   * position is not there to hold.
+   */
+  readonly requiresPackage?: typeof PROJECT_DELIVERY_PACKAGE;
 };
+
+/** Project Delivery's package id, which the default build leaves out (hotcrm#3214). */
+export const PROJECT_DELIVERY_PACKAGE = 'app.objectstack.hotcrm.psa';
 
 export const DemoOrgStaffing: readonly DemoStaffMember[] = [
   {
@@ -330,6 +340,7 @@ export const DemoOrgStaffing: readonly DemoStaffMember[] = [
     email: 'consultant@objectos.ai',
     password: 'demo1234',
     positions: ['crm_project_member'],
+    requiresPackage: PROJECT_DELIVERY_PACKAGE,
     demonstrates:
       'the project_member set: books hours on the project she is staffed on, in her weekly ' +
       "timesheet, and sends it to the project's manager for approval.",

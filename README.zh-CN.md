@@ -6,7 +6,7 @@
 
 <!-- shared:headline -->
 
-**线索、订单、项目、回款、报销，一套开源的业务系统**
+**线索、订单、回款、报销，一套开源的业务系统**
 
 业务变了，让 AI 帮你改系统；你的 AI 助手用你的权限替你办事。
 
@@ -35,9 +35,9 @@
 
 <!-- shared:chain -->
 
-[线索](https://hotcrm.com/zh-Hans/docs/sales/leads) → [商机](https://hotcrm.com/zh-Hans/docs/sales/opportunities) → [报价](https://hotcrm.com/zh-Hans/docs/sales/quotes) → [订单](https://hotcrm.com/zh-Hans/docs/sales/orders) → [合同或项目](https://hotcrm.com/zh-Hans/docs/sales/contracts) → [发票与回款](https://hotcrm.com/zh-Hans/docs/order-to-cash/invoices-and-payments)
+[线索](https://hotcrm.com/zh-Hans/docs/sales/leads) → [商机](https://hotcrm.com/zh-Hans/docs/sales/opportunities) → [报价](https://hotcrm.com/zh-Hans/docs/sales/quotes) → [订单](https://hotcrm.com/zh-Hans/docs/sales/orders) → [合同](https://hotcrm.com/zh-Hans/docs/sales/contracts) → [发票与回款](https://hotcrm.com/zh-Hans/docs/order-to-cash/invoices-and-payments)
 
-[项目上已批准的工时、差旅和费用计入项目成本，毛利按客户实际支付的金额来衡量。](https://hotcrm.com/zh-Hans/docs/projects/time-and-expenses)
+[每位员工的费用和差旅在费用报销应用里审批并报销。](https://hotcrm.com/zh-Hans/docs/expenses)
 
 <!-- /shared:chain -->
 
@@ -48,7 +48,7 @@
 
 <!-- shared:apps -->
 
-每个人打开与自己工作对应的应用。销售始终都在；其他五个管理员可以停用。
+每个人打开与自己工作对应的应用。销售始终都在；其他四个管理员可以停用。
 
 | 应用 | 适用于 | 做什么 |
 | --- | --- | --- |
@@ -56,7 +56,6 @@
 | [服务](https://hotcrm.com/zh-Hans/docs/service) | 客服人员和客服经理 | 带 SLA 和升级的工单，以及知识库。 |
 | [营销](https://hotcrm.com/zh-Hans/docs/marketing) | 市场人员 | 营销活动，以及它们触达的线索和联系人。 |
 | [订单与回款](https://hotcrm.com/zh-Hans/docs/order-to-cash) | 财务 | 每个客户的回款计划，以及发票和回款，有没有合同都可以。 |
-| [项目交付](https://hotcrm.com/zh-Hans/docs/projects) | 项目经理、顾问和财务 | 项目、人员安排、计划、工时单和预算，以及成本和毛利。 |
 | [费用报销](https://hotcrm.com/zh-Hans/docs/expenses) | 每一位员工 | 带票据的费用、报销单、出差申请及其审批。 |
 
 <!-- /shared:apps -->

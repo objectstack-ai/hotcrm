@@ -201,7 +201,7 @@ export const CrmPositions = [
   {
     name: 'crm_finance_controller',
     label: 'Finance Controller',
-    description: 'Finance: watches project cost and margin, sets project budgets and keeps the rate cards.',
+    description: 'Finance: reads every expense, keeps the expense standards and enters invoices; with Project Delivery, also watches project cost and margin.',
     permissionSets: ['finance_controller'],
   },
   // Territory groupings referenced by the account sharing rules.

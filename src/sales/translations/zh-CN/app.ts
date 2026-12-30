@@ -25,7 +25,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
   packages: {
     'app.objectstack.hotcrm': {
       name: 'HotCRM',
-      description: '线索、订单、项目、回款和费用，集中在一个开源业务系统里。六个应用：销售、服务、营销、订单与回款、项目交付和费用报销。订单与回款跟踪订单、发票和回款，不是会计总账。业务变了，用 AI 来改它。让你自己的 AI 智能体按每位用户的权限在其中工作。',
+      description: '线索、订单、回款和费用，集中在一个开源业务系统里。五个应用：销售、服务、营销、订单与回款和费用报销。订单与回款跟踪订单、发票和回款，不是会计总账。业务变了，用 AI 来改它。让你自己的 AI 智能体按每位用户的权限在其中工作。',
     },
   },
   apps: {
@@ -904,7 +904,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
     },
     crm_finance_controller: {
       label: '财务控制',
-      description: '财务：关注项目成本与毛利，设定项目预算，维护费率卡。',
+      description: '财务：查看所有费用，维护费用标准，录入发票；安装了项目交付时，还关注项目成本与毛利。',
     },
     crm_na_sales_team: {
       label: '北美销售团队',
@@ -919,7 +919,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
   permissions: {
     finance_controller: {
       label: '财务控制',
-      description: '财务：查看每个项目及其人员、工时和费用，编辑项目预算，维护费率卡。',
+      description: '财务：查看所有费用和报销单，维护费用标准，录入发票；安装了项目交付时，还编辑项目预算，维护费率卡。',
     },
     project_manager: {
       label: '项目经理',

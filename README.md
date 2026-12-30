@@ -6,7 +6,7 @@
 
 <!-- shared:headline -->
 
-**Leads, orders, projects, cash and expenses in one open-source business system.**
+**Leads, orders, cash and expenses in one open-source business system.**
 
 Change it with AI when your business changes. Let your own AI agents work in it with each user's permissions.
 
@@ -35,9 +35,9 @@ Companies that sell products, project services or subscriptions, and want sales,
 
 <!-- shared:chain -->
 
-[Lead](https://hotcrm.com/docs/sales/leads) → [Opportunity](https://hotcrm.com/docs/sales/opportunities) → [Quote](https://hotcrm.com/docs/sales/quotes) → [Order](https://hotcrm.com/docs/sales/orders) → [Contract or project](https://hotcrm.com/docs/sales/contracts) → [Invoice and payment](https://hotcrm.com/docs/order-to-cash/invoices-and-payments)
+[Lead](https://hotcrm.com/docs/sales/leads) → [Opportunity](https://hotcrm.com/docs/sales/opportunities) → [Quote](https://hotcrm.com/docs/sales/quotes) → [Order](https://hotcrm.com/docs/sales/orders) → [Contract](https://hotcrm.com/docs/sales/contracts) → [Invoice and payment](https://hotcrm.com/docs/order-to-cash/invoices-and-payments)
 
-[Approved hours, travel and expenses on a project count in its cost, so the margin is measured against what the customer pays.](https://hotcrm.com/docs/projects/time-and-expenses)
+[Each employee's expenses and travel are approved and paid back in the Expenses app.](https://hotcrm.com/docs/expenses)
 
 <!-- /shared:chain -->
 
@@ -48,7 +48,7 @@ It is one data set from the first lead to the last payment: nothing is exported 
 
 <!-- shared:apps -->
 
-Everyone opens the app for their job. Sales is always there; an administrator can switch the other five off.
+Everyone opens the app for their job. Sales is always there; an administrator can switch the other four off.
 
 | App | For | What it does |
 | --- | --- | --- |
@@ -56,7 +56,6 @@ Everyone opens the app for their job. Sales is always there; an administrator ca
 | [Service](https://hotcrm.com/docs/service) | Service agents and managers | Cases with SLAs and escalation, and the knowledge base. |
 | [Marketing](https://hotcrm.com/docs/marketing) | Marketers | Campaigns, and the leads and contacts they reach. |
 | [Order to Cash](https://hotcrm.com/docs/order-to-cash) | Finance | Each account's collection plan, and its invoices and payments with or without a contract. |
-| [Project Delivery](https://hotcrm.com/docs/projects) | Project managers, consultants and finance | Projects, staffing, plans, timesheets and budgets, with cost and margin. |
 | [Expenses](https://hotcrm.com/docs/expenses) | Every employee | Expenses with their receipts, expense reports, travel requests and their approval. |
 
 <!-- /shared:apps -->

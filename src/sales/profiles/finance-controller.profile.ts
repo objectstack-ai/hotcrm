@@ -41,7 +41,7 @@ export const FinanceControllerProfile = {
   name: 'finance_controller',
   label: 'Finance Controller',
   description:
-    'Finance: reads every project, its staffing, time and expenses, edits project budgets, and keeps the rate cards.',
+    'Finance: reads every expense and report, keeps the expense standards and enters invoices; with Project Delivery, also project budgets and rate cards.',
   // Project Delivery, Sales and Order to Cash.
   tabPermissions: { crm_service: 'hidden' as const, crm_marketing: 'hidden' as const },
   objects: {
