@@ -506,7 +506,7 @@ export const esES: TranslationData = {
         },
         erp_ref: {
           label: 'Referencia ERP',
-          help: 'La clave de la factura en el sistema de finanzas. Importar una fila con la misma referencia actualiza esta factura.',
+          help: 'La clave de la factura en el sistema de finanzas. Importar una fila de la misma empresa con la misma referencia actualiza esta factura.',
         },
         synced_at: {
           label: 'Sincronizado el',
@@ -715,7 +715,7 @@ export const esES: TranslationData = {
         },
         erp_ref: {
           label: 'Referencia ERP',
-          help: 'La clave del cobro en el sistema de finanzas. Importar una fila con la misma referencia actualiza este cobro.',
+          help: 'La clave del cobro en el sistema de finanzas. Importar una fila de la misma empresa con la misma referencia actualiza este cobro.',
         },
         synced_at: {
           label: 'Sincronizado el',

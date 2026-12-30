@@ -485,6 +485,10 @@ export const Project = ObjectSchema.create({
     },
   ],
 
+  // The company that delivers is the one of the order, the contract or the
+  // deal the project comes from (hotcrm#3067); with none, the project owner's.
+  owningCompany: { inheritFrom: ['crm_sales_order', 'crm_contract', 'crm_opportunity'] },
+
   indexes: [
     { fields: ['owner_id'] },
     { fields: ['crm_account'] },

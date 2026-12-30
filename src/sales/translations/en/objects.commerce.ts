@@ -230,7 +230,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       shipped_date: { label: 'Shipped Date' },
       billing_address: { label: 'Billing Address' },
       shipping_address: { label: 'Shipping Address' },
-      external_ref: { label: 'External Reference', help: "The order's number in another system. An import naming the same reference updates this order." },
+      external_ref: { label: 'External Reference', help: "The order's number in another system. An import naming the same reference updates this order of the same company." },
       status: { label: 'Status', options: { draft: 'Draft', in_approval: 'In Approval', confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled' } },
       submitted_by: { label: 'Submitted By' },
       approved_amount: { label: 'Approved Amount', help: "The Total Price the order's last approval approved. Back in Draft, the order is confirmed again without approval while its Total Price is not higher." },

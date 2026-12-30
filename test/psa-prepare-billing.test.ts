@@ -1,7 +1,9 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
+import { ExpressionEngine } from '@objectstack/formula';
 import type { VerifyStack } from '@objectstack/verify';
+import { PrepareBillingAction } from '../src/psa/actions/billing.actions';
 import { flowRuns, hotcrmStack, signUpPerson, systemInsert, systemUpdate, type Person } from './helpers/verify-stack';
 
 /**
@@ -214,9 +216,29 @@ describe('a project manager runs Prepare Billing (hotcrm#2621)', () => {
   });
 });
 
+/**
+ * Whether the button is offered on `project` to `who`: the action's `visible`,
+ * through the platform's own evaluator, over the object permissions the server
+ * publishes to that person, as the console evaluates it.
+ */
+const offered = async (who: Person, positions: string[], project: Rec): Promise<boolean> => {
+  const res = await verify.apiAs(who.token, 'GET', '/auth/me/permissions');
+  expect(res.status, await res.clone().text()).toBe(200);
+  const body = (await res.json()) as Rec;
+  const permissions = (body.data ?? body).objects as Rec;
+  expect(permissions, 'the permissions answer carries no objects map').toBeTruthy();
+  const result = ExpressionEngine.evaluate<boolean>(PrepareBillingAction.visible as never, {
+    user: { id: who.id, positions }, record: project, permissions: permissions as never,
+  });
+  expect(result.ok, `prepare_billing.visible did not evaluate: ${JSON.stringify(result)}`).toBe(true);
+  return (result as Rec).value === true;
+};
+
 describe('who may bill, and who sees what was billed (hotcrm#2621)', () => {
-  it('a project member cannot run the action: the body refuses them before anything is written, and they do not see the billed-on field', async () => {
+  it('a project member is not offered the action and cannot run it: the body refuses them before anything is written, and they do not see the billed-on field', async () => {
     const { project, approved, order } = await billableProject();
+    expect(await offered(pm, ['crm_project_manager'], project), 'control: offered to the manager').toBe(true);
+    expect(await offered(member, ['crm_project_member'], project)).toBe(false);
     const e = await entry(approved, '2026-03-02', 1);
     // Since 19.1 (objectstack 26b7542, ADR-0106 amendment "an action's
     // handler") a field named only in a script action's handler no longer
