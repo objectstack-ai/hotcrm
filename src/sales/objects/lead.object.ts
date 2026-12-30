@@ -276,6 +276,15 @@ export const Lead = ObjectSchema.create({
     }),
 
     // Lead Qualification
+    // Plain text (#3108, ruled A 2026-12-28): a web visitor types into it, and
+    // it shows as typed. In the open Qualification group, not the collapsed
+    // Additional Info, and first in it: a section draws its fields in the order
+    // they are declared, so a visitor's message stands above the status rows.
+    description: Field.textarea({
+      label: 'Description',
+      group: 'qualification',
+    }),
+
     status: Field.select({
       label: 'Lead Status',
       required: true,
@@ -536,11 +545,6 @@ export const Lead = ObjectSchema.create({
       group: 'additional',
       min: 0,
       scale: 0,
-    }),
-
-    description: Field.markdown({
-      label: 'Description',
-      group: 'additional',
     }),
 
     // Custom notes with rich text formatting

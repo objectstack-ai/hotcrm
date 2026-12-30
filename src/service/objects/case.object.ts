@@ -93,7 +93,9 @@ export const Case = ObjectSchema.create({
       expression: F`record.case_number + " - " + record.subject`,
     }),
 
-    description: Field.markdown({
+    // Plain text (#3108, ruled A 2026-12-28): a web visitor types into it, and
+    // logs and error messages show as typed.
+    description: Field.textarea({
       label: 'Description',
       group: 'basic',
       required: true,
