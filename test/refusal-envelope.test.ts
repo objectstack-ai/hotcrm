@@ -270,10 +270,14 @@ describe('every refusal names a code the platform will echo (#1075)', () => {
     // Approval). 177 until hotcrm#3200 added the row stamp's `order_outside`
     // (a plan step or a payment under a contract its order is not under),
     // one call in the body each of the four objects the stamp serves lowers.
+    // 181 until hotcrm#3066 added the seller company's three (the group's top
+    // unit, a company that is switched off, one update signing several
+    // documents), in the body each of its five objects lowers, and the order's
+    // seller lock in `sales_order_workflow`.
     // The number is hand-maintained on purpose: a new refusal has to be a
     // deliberate edit here, so a guard that quietly stopped being swept cannot
     // hide behind a count that follows it.
-    expect(sites).toHaveLength(181);
+    expect(sites).toHaveLength(197);
   });
 
   it('uses only members of the platform ErrorCode enum', () => {
