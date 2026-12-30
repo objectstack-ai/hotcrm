@@ -201,3 +201,40 @@ describe('an order past Draft', () => {
     expect([res.status, refusal(res.body)], JSON.stringify(res.body)).toEqual([409, 'RECORD_LOCKED']);
   });
 });
+
+describe('an import that updates records', () => {
+  const imported = async (object: string, id: string, doc: Rec): Promise<Rec> => {
+    const res = await verify.apiAs(admin.token, 'POST', `/data/${object}/import`, {
+      format: 'json', writeMode: 'update', matchFields: ['id'], rows: [{ id, ...doc }],
+    });
+    const body = (await res.json()) as Rec;
+    expect(res.status, JSON.stringify(body)).toBe(200);
+    return (body.results as Rec[])[0]!;
+  };
+
+  it('changes an open seller and none that is locked', async () => {
+    const open = await newOrder();
+    expect(await imported('crm_sales_order', open, { seller_company: group.south.id })).toMatchObject({ ok: true });
+    expect(await sellerOf('crm_sales_order', open)).toBe(group.south.id);
+
+    await storedAs('crm_sales_order', open, { status: 'confirmed' });
+    const contract = await newContract();
+    await approveContract(verify, contract);
+    for (const [object, id] of [['crm_sales_order', open], ['crm_contract', contract]] as const) {
+      const before = await sellerOf(object, id);
+      const other = before === group.south.id ? group.east.id : group.south.id;
+      expect(await imported(object, id, { seller_company: other }), object).toMatchObject({ ok: false });
+      expect(await sellerOf(object, id), object).toBe(before);
+    }
+
+    // A signed document and a submitted request drop the change instead.
+    await ok(rep, 'PATCH', `crm_contract/${contract}`, { signed_copy: await signedCopy() });
+    await imported('crm_contract', contract, { seller_company: group.south.id });
+    expect(await printed(rep, 'crm_contract', contract)).toEqual(EAST);
+    expect(await sellerOf('crm_contract', contract)).toBe(group.east.id);
+    const request = await newRequest({ crm_sales_order: open });
+    await storedAs('crm_invoice_request', request, { status: 'to_invoice' });
+    await imported('crm_invoice_request', request, { seller_company: group.east.id });
+    expect(await sellerOf('crm_invoice_request', request)).toBe(group.south.id);
+  });
+});

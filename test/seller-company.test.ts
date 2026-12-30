@@ -73,6 +73,27 @@ describe('the default: the company the record belongs to', () => {
   });
 });
 
+describe('a document of the head office', () => {
+  it('belongs to no company and prints the organization; moved to a company, the next save fills its seller', async () => {
+    const head = await signUpPerson(verify, 'head@seller-company.test', { name: 'Head Rep', positions: ['crm_sales_rep'], permissionSets: ['sales_rep'] });
+    await joinUnit(group, head.id, group.top);
+    const [account] = await verify.seed('crm_account', [{ name: `Head Buyer ${next()}`, type: 'customer', owner_id: head.id }]);
+    const [contact] = await verify.seed('crm_contact', [{ first_name: 'Hu', last_name: 'Buyer', email: 'hu@head.test', crm_account: account!.id, owner_id: head.id }]);
+    const id = await create(head, 'crm_quote', {
+      name: 'Head quote', crm_account: account!.id, crm_contact: contact!.id, quote_date: '2026-12-01', expiration_date: '2027-06-01',
+    });
+    expect(await row('crm_quote', id)).toMatchObject({ owning_company_id: null, seller_company: null });
+    const organization = (await verify.rows('sys_organization', { id: group.organizationId }))[0]!.name;
+    expect(await printed(head, 'crm_quote', id)).toEqual({ name: organization, tax: null });
+
+    const moved = await verify.apiAs(await verify.signIn(), 'POST', '/data/crm_quote/move-company', { ids: [id], companyId: group.east.id });
+    expect(moved.status, await moved.text()).toBe(200);
+    await ok(head, 'PATCH', `crm_quote/${id}`, { description: 'Saved again.' });
+    expect(await sellerOf('crm_quote', id)).toBe(group.east.id);
+    expect(await printed(head, 'crm_quote', id)).toEqual(EAST);
+  });
+});
+
 describe('what a person may write', () => {
   it('a unit that is no company is refused, on the five objects', async () => {
     const [department] = await verify.seed('sys_business_unit', [{
