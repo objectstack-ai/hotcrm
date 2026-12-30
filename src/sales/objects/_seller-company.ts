@@ -147,8 +147,9 @@ export const sellerPrintFields = (group: string) => ({
     returnType: 'text',
     hidden: true,
     expression: F`has(record.seller_signed_name) && !isBlank(record.seller_signed_name) ? (has(record.seller_signed_tax_id) ? record.seller_signed_tax_id : null)
-      : !isBlank(record.seller_company.?name.orValue(null)) ? record.seller_company.?tax_id.orValue(null)
-      : record.owning_company_id.?tax_id.orValue(null)`,
+      : !isBlank(record.seller_company.?name.orValue(null))
+        ? (isBlank(trim(record.seller_company.?tax_id.orValue(null))) ? null : trim(record.seller_company.?tax_id.orValue(null)))
+      : isBlank(trim(record.owning_company_id.?tax_id.orValue(null))) ? null : trim(record.owning_company_id.?tax_id.orValue(null))`,
     description: "The tax number of the seller the printed document names.",
   }),
 });

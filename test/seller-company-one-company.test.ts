@@ -6,7 +6,7 @@ import type { VerifyStack } from '@objectstack/verify';
 import artifact from '../objectstack.config';
 import { QuotePrintPage } from '../src/revenue/pages/quote_print.page';
 import { ContractPrintPage } from '../src/sales/pages/contract_print.page';
-import { approveContract, committedFile, hotcrmStack, signUpPerson, systemUpdate, type Person } from './helpers/verify-stack';
+import { approveContract, committedFile, hotcrmStack, signUpPerson, systemInsert, systemUpdate, type Person } from './helpers/verify-stack';
 
 /**
  * The seller company where there is one company, or none (hotcrm#3066): what
@@ -72,6 +72,25 @@ describe('one company, or none', () => {
     expect(holds(field.requiredWhen, { id: 'r', seller_company: null }, { id: 'r', seller_company: 'bu_1' })).toBe(true);
   });
 
+  it('a contract signed by an organization with no company keeps the organization\'s name', async () => {
+    const id = await newContract();
+    await approveContract(verify, id);
+    await call('PATCH', `crm_contract/${id}`, { signed_copy: await committedFile(verify, rep.id) });
+    const { crm_account, crm_contact } = (await verify.rows('crm_contract', { id }))[0]!;
+    const imported = await systemInsert(verify, 'crm_contract', {
+      name: 'Imported', crm_account, crm_contact, billing_frequency: 'monthly', contract_type: 'subscription', contract_value: 1,
+      start_date: '2026-01-01', end_date: '2027-01-01', contract_term_months: 12, owner_id: rep.id, organization_id: organization.id,
+      status: 'activated', signed_copy: await committedFile(verify, rep.id),
+    });
+    await systemUpdate(verify, 'sys_organization', { id: organization.id, name: 'Renamed Organization' });
+    try {
+      for (const signed of [id, String(imported.id)]) expect(await seller(signed)).toEqual({ company: null, name: organization.name, tax: null });
+      expect((await seller(await newContract())).name, 'a draft prints the new one').toBe('Renamed Organization');
+    } finally {
+      await systemUpdate(verify, 'sys_organization', { id: organization.id, name: organization.name });
+    }
+  });
+
   it('prints the organization before there is a company, then the company, then its legal name; the signature keeps it', async () => {
     const id = await newContract();
     expect(await seller(id)).toEqual({ company: null, name: organization.name, tax: null });
@@ -106,6 +125,10 @@ describe('the printed quote and contract', () => {
     expect(named).toHaveLength(times);
     const taxed = blocks.filter((b) => JSON.stringify(b.properties.content).includes('record.seller_tax_id'));
     expect(taxed).toHaveLength(1);
+    // The number stands in the header under the name, labelled in each language.
+    const header = texts((page.regions as Rec[]).find((r) => r.name === 'header')).map((b) => b.id);
+    expect(header).toEqual([`${_name}_print_seller`, `${_name}_print_seller_tax`]);
+    for (const locale of ['en', 'zh-CN', 'ja-JP', 'es-ES']) expect(taxed[0]!.properties.content[locale], locale).toMatch(/^.+[:：] ?\$\{record\.seller_tax_id\}$/);
     // Without a value the line is left out, not printed empty.
     for (const [block, field] of [...named.map((b) => [b, 'seller_name'] as const), [taxed[0]!, 'seller_tax_id'] as const]) {
       for (const value of [undefined, null, '']) expect(holds(block.visibleWhen, value === undefined ? {} : { [field]: value }, null)).toBe(false);

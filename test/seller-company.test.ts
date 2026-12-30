@@ -1,14 +1,17 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { describe, it, expect, beforeAll, vi } from 'vitest';
-import type { VerifyStack } from '@objectstack/verify';
 import invoiceHooks from '../src/o2c/objects/invoice.hook';
 import invoiceRequestHooks from '../src/o2c/objects/invoice_request.hook';
 import quoteHooks from '../src/revenue/objects/quote.hook';
 import contractHooks from '../src/sales/objects/contract.hook';
 import salesOrderHooks from '../src/sales/objects/sales_order.hook';
-import { EAST_PROFILE, SOUTH_PROFILE, groupStack, joinUnit, type Group } from './helpers/group-stack';
-import { approveContract, committedFile, signUpPerson, systemInsert, systemUpdate, type Person } from './helpers/verify-stack';
+import { joinUnit } from './helpers/group-stack';
+import {
+  EAST, SOUTH, accountOf, bootSellerSuite, create, customer, finance, group, newContract, newOrder, newQuote, newRequest, next, ok, printed, ref,
+  renamed, rep, row, sellerOf, send, siblingOrder, signedCopy, southRep, storedAs, verify, type Rec,
+} from './helpers/seller-company';
+import { approveContract, committedFile, predicateUpdate, runShippedHook, signUpPerson, systemInsert, systemUpdate } from './helpers/verify-stack';
 
 /**
  * The seller company in a group of two companies (hotcrm#3066): who sells is
@@ -17,87 +20,11 @@ import { approveContract, committedFile, signUpPerson, systemInsert, systemUpdat
  * that company's profile, and the signature keeps a copy.
  *
  * Every write that a person makes is a REST call as that person. One company
- * alone is `test/seller-company-one-company.test.ts`.
+ * alone is `test/seller-company-one-company.test.ts`, and a record whose seller
+ * is locked `test/seller-company-locked.test.ts`.
  */
 
-type Rec = Record<string, any>;
-let group: Group;
-let verify: VerifyStack;
-let rep: Person;
-let southRep: Person;
-let finance: Person;
-let k = 0;
-
-beforeAll(async () => {
-  group = await groupStack();
-  verify = group.verify;
-  rep = await signUpPerson(verify, 'east@seller-company.test', { name: 'East Rep', positions: ['crm_sales_rep'], permissionSets: ['sales_rep'] });
-  southRep = await signUpPerson(verify, 'south@seller-company.test', { name: 'South Rep', positions: ['crm_sales_rep'], permissionSets: ['sales_rep'] });
-  finance = await signUpPerson(verify, 'fin@seller-company.test', { name: 'Finance', positions: ['crm_ar_accountant'], permissionSets: ['ar_accountant'] });
-  await joinUnit(group, rep.id, group.east);
-  await joinUnit(group, southRep.id, group.south);
-  // Shared finance sits at the head of the group: an approval step of a company
-  // that has no accountant of its own goes there.
-  await joinUnit(group, finance.id, group.top);
-}, 180_000);
-
-const send = async (who: Person, method: string, path: string, doc?: Rec): Promise<{ status: number; body: Rec }> => {
-  const res = await verify.apiAs(who.token, method, `/data/${path}`, doc);
-  const text = await res.text();
-  return { status: res.status, body: (text ? JSON.parse(text) : {}) as Rec };
-};
-const ok = async (who: Person, method: string, path: string, doc?: Rec): Promise<Rec> => {
-  const { status, body } = await send(who, method, path, doc);
-  expect(status, JSON.stringify(body)).toBeLessThan(300);
-  return (body.record ?? body) as Rec;
-};
-const create = async (who: Person, object: string, doc: Rec): Promise<string> => String((await ok(who, 'POST', object, doc)).id);
-const ref = (v: unknown): unknown => (v && typeof v === 'object' ? (v as Rec).id : v ?? null);
-const row = async (object: string, id: string): Promise<Rec> => (await verify.rows(object, { id }))[0]!;
-const sellerOf = async (object: string, id: string): Promise<unknown> => ref((await row(object, id)).seller_company);
-/** What the printed page reads, as `who` reads the record. */
-const printed = async (who: Person, object: string, id: string): Promise<{ name: unknown; tax: unknown }> => {
-  const r = await ok(who, 'GET', `${object}/${id}`);
-  return { name: r.seller_name ?? null, tax: r.seller_tax_id ?? null };
-};
-const EAST = { name: EAST_PROFILE.legal_name, tax: EAST_PROFILE.tax_id };
-const SOUTH = { name: SOUTH_PROFILE.legal_name, tax: SOUTH_PROFILE.tax_id };
-
-/** An account of the East rep's with its contact and Default Billing Info. */
-const customer = async (): Promise<{ account: string; contact: string }> => {
-  const [account] = await verify.seed('crm_account', [{ name: `Seller Buyer ${++k}`, type: 'customer', industry: 'technology', owner_id: rep.id }]);
-  const [contact] = await verify.seed('crm_contact', [{
-    first_name: 'Bo', last_name: `Buyer ${k}`, email: `bo${k}@seller-company.test`, crm_account: account!.id, owner_id: rep.id,
-  }]);
-  await verify.seed('crm_billing_info', [{
-    crm_account: account!.id, invoice_title: `Seller Buyer ${k} Ltd.`, tax_id: `91310000SC${k}X`,
-    default_invoice_type: 'vat_special', default_invoice_medium: 'e_invoice', is_default: true,
-  }]);
-  return { account: String(account!.id), contact: String(contact!.id) };
-};
-const newContract = async (extra: Rec = {}): Promise<string> => {
-  const { account, contact } = await customer();
-  return create(rep, 'crm_contract', {
-    name: `Contract ${k}`, crm_account: account, crm_contact: contact, contract_type: 'subscription', contract_value: 12_000,
-    billing_frequency: 'monthly', start_date: '2026-01-01', end_date: '2027-01-01', contract_term_months: 12, ...extra,
-  });
-};
-const newQuote = async (extra: Rec = {}): Promise<string> => {
-  const { account, contact } = await customer();
-  return create(rep, 'crm_quote', {
-    name: `Quote ${k}`, crm_account: account, crm_contact: contact, quote_date: '2026-12-01', expiration_date: '2027-06-01', ...extra,
-  });
-};
-const newOrder = async (extra: Rec = {}): Promise<string> => {
-  const { account } = await customer();
-  return create(rep, 'crm_sales_order', { name: `Order ${k}`, crm_account: account, ...extra });
-};
-/** Give the unit a new profile for one case, and put the old one back. */
-const renamed = async (unit: Rec, profile: Rec, act: () => Promise<void>): Promise<void> => {
-  const before = { legal_name: unit.legal_name ?? null, tax_id: unit.tax_id ?? null, name: unit.name };
-  await systemUpdate(verify, 'sys_business_unit', { id: unit.id, ...profile });
-  try { await act(); } finally { await systemUpdate(verify, 'sys_business_unit', { id: unit.id, ...before }); }
-};
+beforeAll(() => bootSellerSuite('seller-company.test'), 180_000);
 
 describe('the hooks', () => {
   it('the five objects carry one each, after every guard of the object', () => {
@@ -128,8 +55,7 @@ describe('the default: the company the record belongs to', () => {
 
   it('a record saved before the field existed is filled on a person\'s next save', async () => {
     const id = await newOrder();
-    const driver = verify.kernel.getService<Rec>('objectql').getDriverForObject('crm_sales_order') as Rec;
-    await driver.update('crm_sales_order', id, { seller_company: null });
+    await storedAs('crm_sales_order', id, { seller_company: null });
     await ok(rep, 'PATCH', `crm_sales_order/${id}`, { description: 'Saved again.' });
     expect(await sellerOf('crm_sales_order', id)).toBe(group.east.id);
   });
@@ -137,7 +63,7 @@ describe('the default: the company the record belongs to', () => {
   it('a contract imported past Draft is filled as well', async () => {
     const { account, contact } = await customer();
     const contract = await systemInsert(verify, 'crm_contract', {
-      name: `Imported ${k}`, crm_account: account, crm_contact: contact, contract_type: 'subscription', contract_value: 1_000,
+      name: `Imported ${next()}`, crm_account: account, crm_contact: contact, contract_type: 'subscription', contract_value: 1_000,
       billing_frequency: 'monthly', start_date: '2026-01-01', end_date: '2027-01-01', contract_term_months: 12,
       owner_id: rep.id, owning_company_id: group.south.id, status: 'activated', signed_copy: await committedFile(verify, rep.id),
     });
@@ -163,7 +89,7 @@ describe('what a person may write', () => {
       expect(JSON.stringify(res.body), path).toContain('seller_company');
     }
     const invoice = await send(finance, 'POST', 'crm_invoice', {
-      invoice_number: `WRONG-${++k}`, invoice_type: 'vat_ordinary', invoice_medium: 'e_invoice',
+      invoice_number: `WRONG-${next()}`, invoice_type: 'vat_ordinary', invoice_medium: 'e_invoice',
       crm_account: ref((await row('crm_sales_order', order)).crm_account), crm_sales_order: order,
       issue_date: '2026-12-21', amount: 113, seller_company: department!.id,
     });
@@ -180,24 +106,114 @@ describe('what a person may write', () => {
     expect(await sellerOf('crm_sales_order', id)).toBe(group.south.id);
   });
 
-  it('a contract past Draft keeps its seller', async () => {
+  it('the group\'s top unit and a company that was switched off are refused, and the picker offers neither', async () => {
+    const closed = { name: '华西公司', kind: 'company', parent_business_unit_id: group.top.id, organization_id: group.organizationId };
+    const [off] = await verify.seed('sys_business_unit', [{ ...closed, active: false }]);
+    // A company with a department between it and its top unit.
+    const [holding] = await verify.seed('sys_business_unit', [{ name: '海辰控股', kind: 'company', active: true, organization_id: group.organizationId }]);
+    const [region] = await verify.seed('sys_business_unit', [{ name: '北区', kind: 'division', active: true, parent_business_unit_id: holding!.id, organization_id: group.organizationId }]);
+    await verify.seed('sys_business_unit', [{ name: '北区公司', kind: 'company', active: true, parent_business_unit_id: region!.id, organization_id: group.organizationId }]);
     const id = await newContract();
-    await approveContract(verify, id);
-    await send(rep, 'PATCH', `crm_contract/${id}`, { seller_company: group.south.id });
+    for (const [unit, reason] of [[group.top.id, undefined], [holding!.id, undefined], [off!.id, 'switched_off']] as const) {
+      for (const [method, path, doc] of [
+        ['PATCH', `crm_contract/${id}`, {}],
+        ['POST', 'crm_sales_order', { name: `Order ${next()}`, crm_account: ref((await row('crm_contract', id)).crm_account) }],
+      ] as const) {
+        const res = await send(rep, method, path, { ...doc, seller_company: unit });
+        expect(res.status, JSON.stringify(res.body)).toBe(400);
+        expect(res.body.error?.code ?? res.body.code).toBe('VALIDATION_FAILED');
+        if (reason) expect(JSON.stringify(res.body)).toContain('switched off');
+        else expect(JSON.stringify(res.body)).toContain('top unit');
+      }
+    }
     expect(await sellerOf('crm_contract', id)).toBe(group.east.id);
+    // No code path writes the top unit, the system's included; an old document
+    // may still be imported with the closed company that sold it.
+    await expect(systemUpdate(verify, 'crm_contract', { id, seller_company: group.top.id })).rejects.toMatchObject({ code: 'VALIDATION_FAILED', status: 400 });
+    await systemUpdate(verify, 'crm_contract', { id, seller_company: off!.id });
+    expect(await sellerOf('crm_contract', id)).toBe(off!.id);
+
+    const OPERATORS: Rec = { eq: (v: unknown) => v, ne: (v: unknown) => ({ $ne: v }) };
+    const filters = verify.metadata.object('crm_contract')!.fields.seller_company.lookupFilters as Rec[];
+    const where = Object.fromEntries(filters.map((f) => [f.field, OPERATORS[f.operator](f.value)]));
+    const res = await verify.apiAs(rep.token, 'GET', `/data/sys_business_unit?limit=100&filter=${encodeURIComponent(JSON.stringify(where))}`);
+    const names = (((await res.json()) as Rec).records as Rec[]).map((u) => u.name);
+    expect(names).toEqual(expect.arrayContaining(['华东公司', '华南公司', '北区公司']));
+    for (const name of ['海辰集团', '海辰控股', '华西公司', '北区']) expect(names).not.toContain(name);
+  });
+
+  it('a unit that a document names as its seller is not deleted', async () => {
+    const [unit] = await verify.seed('sys_business_unit', [{
+      name: '华中公司', kind: 'company', active: true, parent_business_unit_id: group.top.id, organization_id: group.organizationId,
+    }]);
+    const id = await newOrder({ seller_company: unit!.id });
+    const res = await verify.apiAs(await verify.signIn(), 'DELETE', `/data/sys_business_unit/${unit!.id}`);
+    expect(res.status).toBe(409);
+    expect((await verify.rows('sys_business_unit', { id: unit!.id })).length).toBe(1);
+    expect(await sellerOf('crm_sales_order', id)).toBe(unit!.id);
+  });
+});
+
+describe('one update over several records (ADR-0058 Addendum II D3)', () => {
+  it('signs none of them: each keeps the name of its own seller', async () => {
+    const ids = [await newQuote({ seller_company: group.south.id }), await newQuote()];
+    for (const id of ids) await systemUpdate(verify, 'crm_quote', { id, signed_copy: await signedCopy() });
+    const doc = { status: 'accepted' };
+    const system = verify.kernel.getService<Rec>('objectql').update('crm_quote', doc, { where: { id: { $in: ids } }, multi: true, context: { isSystem: true } });
+    await expect(system).rejects.toMatchObject({ code: 'RECORD_LOCKED', status: 409 });
+    await expect(predicateUpdate(verify, 'crm_quote', doc, { id: { $in: ids } }, rep.token)).rejects.toMatchObject({ code: 'RECORD_LOCKED', status: 409 });
+    for (const id of ids) {
+      const stored = await row('crm_quote', id);
+      expect(stored.status).not.toBe('accepted');
+      expect(stored.seller_signed_name ?? null).toBeNull();
+    }
+    for (const id of ids) await systemUpdate(verify, 'crm_quote', { id, ...doc });
+    expect((await Promise.all(ids.map((id) => row('crm_quote', id)))).map((q) => q.seller_signed_name)).toEqual([SOUTH.name, EAST.name]);
+  });
+
+  it('fills none of them, and is not refused for one that is empty', async () => {
+    const ids = [await newOrder({ seller_company: group.south.id }), await newOrder()];
+    await storedAs('crm_sales_order', ids[1]!, { seller_company: null });
+    await predicateUpdate(verify, 'crm_sales_order', { description: 'Both.' }, { id: { $in: ids } }, rep.token);
+    expect((await Promise.all(ids.map((id) => row('crm_sales_order', id)))).map((o) => [o.description, ref(o.seller_company)]))
+      .toEqual([['Both.', group.south.id], ['Both.', null]]);
+  });
+});
+
+describe('the answer to a create', () => {
+  it('carries the seller and the version that are stored, so the next change is not a conflict', async () => {
+    const { account } = await customer();
+    const created = await ok(rep, 'POST', 'crm_sales_order', { name: `Order ${next()}`, crm_account: account });
+    const stored = await row('crm_sales_order', created.id);
+    expect(ref(created.seller_company)).toBe(group.east.id);
+    expect(created.updated_at).toBe(stored.updated_at);
+    const res = await send(rep, 'PATCH', `crm_sales_order/${created.id}`, { description: 'Next.', expectedVersion: created.updated_at });
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    // The version is judged: the one of the create is out of date now.
+    expect((await send(rep, 'PATCH', `crm_sales_order/${created.id}`, { description: 'Late.', expectedVersion: created.updated_at })).status).toBe(409);
+  });
+
+  it('is shaped by the lowered body too, the form a served app runs', async () => {
+    const id = await newOrder();
+    const stored = await row('crm_sales_order', id);
+    await storedAs('crm_sales_order', id, { seller_company: null });
+    const result = { ...stored, seller_company: null, updated_at: '2020-01-01T00:00:00.000Z' };
+    const hook = (salesOrderHooks as Rec[]).find((h) => h.name === 'sales_order_seller_company')!;
+    await runShippedHook(verify, hook, { event: 'afterInsert', input: {}, result, as: rep.token });
+    expect(await sellerOf('crm_sales_order', id)).toBe(group.east.id);
+    expect(ref(result.seller_company)).toBe(group.east.id);
+    expect(result.updated_at).toBe((await row('crm_sales_order', id)).updated_at);
   });
 });
 
 describe('invoice request and invoice take the seller of what they come from', () => {
-  const request = (doc: Rec): Promise<string> => create(rep, 'crm_invoice_request', doc);
-
   it('an order sold by 华南: its request and the invoice registered from it carry 华南', async () => {
     const { account } = await customer();
     const order = await systemInsert(verify, 'crm_sales_order', {
-      name: `Order ${k}`, crm_account: account, status: 'confirmed', owner_id: rep.id, subtotal: 100_000,
+      name: `Order ${next()}`, crm_account: account, status: 'confirmed', owner_id: rep.id, subtotal: 100_000,
       owning_company_id: group.east.id, seller_company: group.south.id,
     });
-    const id = await request({ crm_sales_order: order.id });
+    const id = await newRequest({ crm_sales_order: order.id });
     expect(await sellerOf('crm_invoice_request', id)).toBe(group.south.id);
 
     await create(rep, 'crm_invoice_request_line', { crm_invoice_request: id, item_name: 'Licence', quantity: 1, unit_price: 1_130, tax_rate: 13 });
@@ -211,7 +227,7 @@ describe('invoice request and invoice take the seller of what they come from', (
     await vi.waitFor(async () => expect((await row('crm_invoice_request', id)).status).toBe('to_invoice'), { timeout: 15_000, interval: 100 });
 
     await verify.actions.run('crm_invoice_request', 'register_invoice', {
-      as: finance.token, recordId: id, params: { invoice_number: `SELLER-${++k}`, issue_date: '2026-12-21', invoice_type: 'vat_special', invoice_medium: 'e_invoice' },
+      as: finance.token, recordId: id, params: { invoice_number: `SELLER-${next()}`, issue_date: '2026-12-21', invoice_type: 'vat_special', invoice_medium: 'e_invoice' },
     } as never);
     const [invoice] = await verify.rows('crm_invoice', { crm_invoice_request: id });
     expect(ref(invoice!.seller_company)).toBe(group.south.id);
@@ -219,7 +235,7 @@ describe('invoice request and invoice take the seller of what they come from', (
 
   it('a request made from a contract takes the contract\'s seller; another source changes it, and it can be changed', async () => {
     const contract = await newContract({ seller_company: group.south.id });
-    const id = await request({ crm_contract: contract });
+    const id = await newRequest({ crm_contract: contract });
     expect(await sellerOf('crm_invoice_request', id)).toBe(group.south.id);
     await ok(rep, 'PATCH', `crm_invoice_request/${id}`, { seller_company: group.east.id });
     expect(await sellerOf('crm_invoice_request', id)).toBe(group.east.id);
@@ -228,11 +244,57 @@ describe('invoice request and invoice take the seller of what they come from', (
     expect(await sellerOf('crm_invoice_request', id)).toBe(group.east.id);
   });
 
+  it('a request moved to another order takes that order\'s seller, also from one that names none', async () => {
+    const south = await newOrder({ seller_company: group.south.id });
+    const east = await siblingOrder(south);
+    const id = await newRequest({ crm_sales_order: south });
+    expect(await sellerOf('crm_invoice_request', id)).toBe(group.south.id);
+    // The form sends the stored seller back beside the new order: no choice of a person's.
+    await ok(rep, 'PATCH', `crm_invoice_request/${id}`, { crm_sales_order: east, seller_company: group.south.id });
+    expect(await sellerOf('crm_invoice_request', id)).toBe(group.east.id);
+
+    await ok(rep, 'PATCH', `crm_invoice_request/${id}`, { crm_sales_order: south });
+    expect(await sellerOf('crm_invoice_request', id)).toBe(group.south.id);
+    await storedAs('crm_sales_order', east, { seller_company: null });
+    await ok(rep, 'PATCH', `crm_invoice_request/${id}`, { crm_sales_order: east });
+    expect(await sellerOf('crm_invoice_request', id), 'the company the order belongs to').toBe(group.east.id);
+    // As the request made new from that order has it.
+    expect(await sellerOf('crm_invoice_request', await newRequest({ crm_sales_order: east }))).toBe(group.east.id);
+
+    // A seller named in the same save as the move is the person's choice.
+    await ok(rep, 'PATCH', `crm_invoice_request/${id}`, { crm_sales_order: south, seller_company: group.south.id });
+    await ok(rep, 'PATCH', `crm_invoice_request/${id}`, { crm_sales_order: east, seller_company: group.east.id });
+    await ok(rep, 'PATCH', `crm_invoice_request/${id}`, { crm_sales_order: south, seller_company: group.east.id });
+    expect(await sellerOf('crm_invoice_request', id)).toBe(group.south.id);
+  });
+
+  it('a request takes the order before the contract, and an invoice the request before both, then the contract', async () => {
+    const contract = await newContract({ seller_company: group.east.id });
+    const crm_account = ref((await row('crm_contract', contract)).crm_account);
+    const order = await systemInsert(verify, 'crm_sales_order', {
+      name: `Order ${next()}`, crm_account, crm_contract: contract, owner_id: rep.id, owning_company_id: group.east.id, seller_company: group.south.id,
+    });
+    const request = await newRequest({ crm_sales_order: order.id, crm_contract: contract });
+    expect(await sellerOf('crm_invoice_request', request)).toBe(group.south.id);
+    await ok(rep, 'PATCH', `crm_invoice_request/${request}`, { seller_company: group.east.id });
+    await create(rep, 'crm_invoice_request_line', { crm_invoice_request: request, item_name: 'Licence', quantity: 1, unit_price: 1_130, tax_rate: 13 });
+    await storedAs('crm_invoice_request', request, { status: 'to_invoice' });
+
+    const invoice = (doc: Rec): Promise<Rec> => systemInsert(verify, 'crm_invoice', {
+      invoice_number: `SOURCE-${next()}`, invoice_type: 'vat_ordinary', invoice_medium: 'e_invoice', crm_account, issue_date: '2026-12-21', amount: 113, ...doc,
+    });
+    const fromRequest = await invoice({ crm_invoice_request: request, crm_sales_order: order.id, crm_contract: contract });
+    expect(await sellerOf('crm_invoice', String(fromRequest.id)), 'the request, changed to East').toBe(group.east.id);
+    const southern = await newContract({ seller_company: group.south.id });
+    const fromContract = await invoice({ crm_account: ref((await row('crm_contract', southern)).crm_account), crm_contract: southern });
+    expect(await sellerOf('crm_invoice', String(fromContract.id)), 'the contract').toBe(group.south.id);
+  });
+
   it('an invoice entered by hand on an order takes the order\'s seller, and finance corrects it', async () => {
     const order = await newOrder({ seller_company: group.south.id });
     const { crm_account } = await row('crm_sales_order', order);
     const id = await create(finance, 'crm_invoice', {
-      invoice_number: `HAND-${++k}`, invoice_type: 'vat_ordinary', invoice_medium: 'e_invoice', crm_account: ref(crm_account),
+      invoice_number: `HAND-${next()}`, invoice_type: 'vat_ordinary', invoice_medium: 'e_invoice', crm_account: ref(crm_account),
       crm_sales_order: order, issue_date: '2026-12-21', amount: 113, tax_amount: 13,
     });
     expect(await sellerOf('crm_invoice', id)).toBe(group.south.id);
@@ -273,6 +335,29 @@ describe('the signature keeps the seller', () => {
       await send(rep, 'PATCH', `crm_contract/${signed}`, { description: 'Filed.', seller_signed_name: 'Forged' });
       expect(await printed(rep, 'crm_contract', signed)).toEqual(SOUTH);
     });
+  });
+
+  it('a company with no legal name, or one of spaces only, signs with its unit\'s name, and prints it before', async () => {
+    const [bare] = await verify.seed('sys_business_unit', [{
+      name: '华北公司二', legal_name: '   ', tax_id: '  ', kind: 'company', active: true, parent_business_unit_id: group.top.id, organization_id: group.organizationId,
+    }]);
+    const id = await newContract({ seller_company: bare!.id });
+    expect(await printed(rep, 'crm_contract', id)).toEqual({ name: '华北公司二', tax: null });
+    await approveContract(verify, id);
+    await ok(rep, 'PATCH', `crm_contract/${id}`, { signed_copy: await signedCopy() });
+    expect(await row('crm_contract', id)).toMatchObject({ status: 'activated', seller_signed_name: '华北公司二', seller_signed_tax_id: null });
+    expect(await printed(rep, 'crm_contract', id)).toEqual({ name: '华北公司二', tax: null });
+  });
+
+  it('a unit of another organization never signs', async () => {
+    const [foreign] = await verify.seed('sys_business_unit', [{ name: 'Foreign Co', legal_name: 'Foreign Limited', kind: 'company', active: true, organization_id: 'org_elsewhere' }]);
+    const id = await newContract();
+    await approveContract(verify, id);
+    await storedAs('crm_contract', id, { seller_company: foreign!.id });
+    await systemUpdate(verify, 'crm_contract', { id, signed_copy: await signedCopy() });
+    const stored = await row('crm_contract', id);
+    expect(stored.status).toBe('activated');
+    expect(String(stored.seller_signed_name)).not.toContain('Foreign');
   });
 
   it('a quote is signed when it is accepted', async () => {
