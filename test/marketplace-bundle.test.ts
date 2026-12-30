@@ -1,6 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { describe, it, expect } from 'vitest';
+import { PSA_ON } from './helpers/psa-composition';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ArtifactPackageSchema, ObjectStackDefinitionSchema } from '@objectstack/spec';
@@ -95,7 +96,8 @@ describe('the composition HotCRM builds', () => {
       crm_marketing: 'app.objectstack.hotcrm.marketing',
       crm_o2c: 'app.objectstack.hotcrm.o2c',
       crm_expenses: 'app.objectstack.hotcrm.expense',
-      crm_psa: 'app.objectstack.hotcrm.psa',
+      // Only in a build that carries Project Delivery (hotcrm#3214).
+      ...(PSA_ON ? { crm_psa: 'app.objectstack.hotcrm.psa' } : {}),
     });
     expect(describePackages(body.bundle)).toHaveLength(ids.length);
     expect(() => assertArtifactCarriesObjects(body.bundle)).not.toThrow();

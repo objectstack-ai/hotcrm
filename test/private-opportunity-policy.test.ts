@@ -1,5 +1,6 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
+import { namesAsBuilt } from './helpers/psa-composition';
 import { describe, it, expect, beforeAll } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import stack from './helpers/composed-stack';
@@ -43,7 +44,7 @@ const carriesThePolicy = (ps: AnyRec): boolean =>
 describe('every org-wide opportunity reader carries the private-deal filter', () => {
   it('names each set that reads every opportunity, so the guard is guarding', () => {
     expect(permissionSets.filter(readsEveryOpportunity).map((ps) => ps.name).sort())
-      .toEqual(['finance_controller', 'marketing_user', 'project_manager', 'sales_leadership', 'sales_manager', 'system_admin']);
+      .toEqual(namesAsBuilt(['finance_controller', 'marketing_user', 'project_manager', 'sales_leadership', 'sales_manager', 'system_admin']));
   });
 
   it('holds for every one of them but the administrator', () => {
@@ -61,10 +62,11 @@ describe('every org-wide opportunity reader carries the private-deal filter', ()
  * and by its owner.
  */
 describe('a private deal, read through the data API', () => {
-  const POSITIONS = [
+  // The three project positions only where the build carries Project Delivery (hotcrm#3214).
+  const POSITIONS = namesAsBuilt([
     'crm_finance_controller', 'crm_project_manager', 'crm_project_director', 'crm_pmo',
     'crm_sales_manager', 'crm_sales_rep', 'crm_executive', 'crm_sales_director', 'crm_marketing_user', 'crm_ar_accountant',
-  ];
+  ]);
   let verify: VerifyStack;
   let owner: Person;
   const readers = new Map<string, Person>();
@@ -104,15 +106,12 @@ describe('a private deal, read through the data API', () => {
     expect(await rowsNamed(owner, NAME)).toHaveLength(1);
   });
 
-  it.each([
-    'crm_finance_controller', 'crm_project_manager', 'crm_project_director', 'crm_pmo',
-    'crm_sales_manager', 'crm_sales_rep', 'crm_executive', 'crm_sales_director', 'crm_marketing_user', 'crm_ar_accountant',
-  ])('a holder of %s does not', async (position) => {
+  it.each(POSITIONS)('a holder of %s does not', async (position) => {
     expect(await rowsNamed(readers.get(position)!, NAME)).toEqual([]);
   });
 
   it('the org-wide readers still read the same owner\'s deal that is not private', async () => {
-    for (const position of ['crm_finance_controller', 'crm_project_manager', 'crm_sales_manager', 'crm_executive', 'crm_sales_director', 'crm_marketing_user']) {
+    for (const position of namesAsBuilt(['crm_finance_controller', 'crm_project_manager', 'crm_sales_manager', 'crm_executive', 'crm_sales_director', 'crm_marketing_user'])) {
       expect(await rowsNamed(readers.get(position)!, OPEN), position).toHaveLength(1);
     }
   });

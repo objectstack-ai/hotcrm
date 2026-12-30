@@ -2,7 +2,7 @@
 
 import { describe, it, expect } from 'vitest';
 import { OBJECT_COLORS } from '@objectstack/spec/data';
-import { packageStacks } from '../objectstack.composition';
+import { packageStacks, psaStack } from '../objectstack.composition';
 import composedStack, { servedApp, type AnyRec } from './helpers/composed-stack';
 
 /**
@@ -63,7 +63,8 @@ describe('every HotCRM object declares a palette colour (#2748)', () => {
   };
 
   it.each(Object.entries(FAMILY))('draws every object of %s in its app colour, %s', (packageId, family) => {
-    const stack = (packageStacks as AnyRec[]).find((s) => s.manifest?.id === packageId);
+    // Project Delivery's own stack is built in either build (hotcrm#3214).
+    const stack = ([...packageStacks, psaStack] as AnyRec[]).find((s) => s.manifest?.id === packageId);
     expect(stack, `no package ${packageId}`).toBeDefined();
     const own = ((stack!.objects ?? []) as AnyRec[]).map((o) => ({ object: o.name, color: o.color }));
     expect(own.length).toBeGreaterThan(0);

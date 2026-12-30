@@ -12,6 +12,7 @@ import { SystemAdminProfile } from '../src/sales/profiles/system-admin.profile';
 import { TenantAdminProfile } from '../src/sales/profiles/tenant-admin.profile';
 import { DemoOrgStaffing } from '../src/sales/sharing/demo-staffing';
 import { pauseGate } from './helpers/multitenant-pause-gate';
+import { PSA_ON } from './helpers/psa-composition';
 
 // The #2700 pause (single-database multi-tenant): test/helpers/multitenant-pause.ts.
 const pause = pauseGate(import.meta.url);
@@ -139,10 +140,11 @@ describe('the default composition is the community app, untouched', () => {
       'crm_campaign', 'crm_campaign_member', 'crm_campaign_member',
     ]);
     expect(objectsOf(psaStack.data)).toEqual(objectsOf(PsaSeedData));
-    expect(objectsOf(psaStack.data)).toEqual([
+    // Project Delivery's families are seeded only in a build carrying it (hotcrm#3214).
+    expect(objectsOf(psaStack.data)).toEqual(PSA_ON ? [
       'crm_rate_card', 'crm_project', 'crm_project_task', 'crm_project_budget', 'crm_project_budget_line',
       'crm_rate_card', 'crm_project', 'crm_project_task', 'crm_project_budget', 'crm_project_budget_line',
-    ]);
+    ] : []);
     expect(objectsOf(o2cStack.data)).toEqual(objectsOf(O2cSeedData));
     // Order to Cash (#2529): the plan, its invoices, their payments.
     expect(objectsOf(o2cStack.data)).toEqual([

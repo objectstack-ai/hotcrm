@@ -3,6 +3,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { hotcrmStack } from './helpers/verify-stack';
+import { PSA_ON } from './helpers/psa-composition';
 
 /**
  * The record-page tab order of the five main objects (hotcrm#2742).
@@ -61,7 +62,7 @@ const TAB_ORDER: Record<string, string[]> = {
     'crm_sales_order',
     'crm_task',
     'crm_quote', // revenue: after the tasks
-    'crm_project', // psa: before the attachments
+    ...(PSA_ON ? ['crm_project'] : []), // psa: before the attachments
     'sys_attachment',
     'sys_approval_request',
     'sys_activity',
@@ -79,7 +80,7 @@ const TAB_ORDER: Record<string, string[]> = {
     'crm_invoice',
     'crm_payment',
     'crm_invoice_request', // o2c: after the payments (hotcrm#3054)
-    'crm_project', // psa: before the attachments
+    ...(PSA_ON ? ['crm_project'] : []), // psa: before the attachments
     'sys_attachment',
     'sys_approval_request',
     'sys_activity',

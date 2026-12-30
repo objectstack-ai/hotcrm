@@ -10,6 +10,7 @@ import { CrmUserProfile } from '../src/sales/profiles/crm-user.profile';
 import { CrmPositions } from '../src/sales/sharing/positions';
 import { DemoOrgStaffing } from '../src/sales/sharing/demo-staffing';
 import composedStack, { servedApp, localePacks } from './helpers/composed-stack';
+import { namesAsBuilt } from './helpers/psa-composition';
 
 /** The sets a persona's position declares (`permissionSets`, #2200): what a holder of it is granted. */
 const SETS: Record<string, AnyRec> = Object.fromEntries(
@@ -251,7 +252,7 @@ describe('every shipped report has one entry, under Reports, gated on reading wh
   // Three apps since #2417, four since #2465: a report may have an entry in
   // more than one of them (Customer Churn Signals in Sales and Service, Lead
   // Engagement in Sales and Marketing), never two in the same app.
-  const APPS = ['crm_enterprise', 'crm_service', 'crm_marketing', 'crm_o2c', 'crm_psa'];
+  const APPS = namesAsBuilt(['crm_enterprise', 'crm_service', 'crm_marketing', 'crm_o2c', 'crm_psa']);
   const walk = (nodes: AnyRec[], group?: string): Array<{ n: AnyRec; group?: string }> =>
     nodes.flatMap((n) =>
       n.type === 'group' ? walk((n.children ?? []) as AnyRec[], n.id as string) : [{ n, group }],
@@ -324,7 +325,7 @@ describe('every shipped report has one entry, under Reports, gated on reading wh
     // Order to Cash (#2465) and Project Delivery (#2316) ship no report yet,
     // so they declare no Reports group: an empty group is not drawn, and it
     // would only be an anchor.
-    expect(ENTRIES_BY_APP.filter(({ entries }) => entries.length === 0).map(({ app }) => app)).toEqual(['crm_o2c', 'crm_psa']);
+    expect(ENTRIES_BY_APP.filter(({ entries }) => entries.length === 0).map(({ app }) => app)).toEqual(namesAsBuilt(['crm_o2c', 'crm_psa']));
     for (const { app } of ENTRIES_BY_APP.filter(({ entries }) => entries.length > 0)) {
       const declared = ((servedApp(app).navigation ?? []) as AnyRec[]).find((n) => n.id === 'group_reports');
       expect(declared, app).toMatchObject({ type: 'group', label: 'Reports', expanded: false });

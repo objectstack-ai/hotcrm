@@ -1,5 +1,6 @@
 // Copyright (c) 2025 ObjectStack. Licensed under the Apache-2.0 license.
 
+import { PSA_ON } from './helpers/psa-composition';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { ObjectQL } from '@objectstack/objectql';
 import { SqliteWasmDriver } from '@objectstack/driver-sqlite-wasm';
@@ -126,11 +127,14 @@ describe('one ownership column, and it is `owner_id`', () => {
       ['crm_invoice_reversal',      'controlled_by_parent'],
       ['crm_contract_change',       'controlled_by_parent'],
       ['crm_payment',               'controlled_by_parent'],
-      ['crm_project_member',        'controlled_by_parent'],
-      ['crm_project_task',          'controlled_by_parent'],
-      ['crm_time_entry',            'controlled_by_parent'],
-      ['crm_project_budget',        'controlled_by_parent'],
-      ['crm_project_budget_line',   'controlled_by_parent'],
+      // Project Delivery's, only where the build carries it (hotcrm#3214).
+      ...(PSA_ON ? [
+        ['crm_project_member',        'controlled_by_parent'],
+        ['crm_project_task',          'controlled_by_parent'],
+        ['crm_time_entry',            'controlled_by_parent'],
+        ['crm_project_budget',        'controlled_by_parent'],
+        ['crm_project_budget_line',   'controlled_by_parent'],
+      ] as const : []),
       ['crm_expense_request_line',  'controlled_by_parent'],
       // A shared catalog. It never had an app-level owner either — "who added
       // this SKU" is not a permission boundary, and the dashboards that group

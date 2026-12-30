@@ -7,6 +7,14 @@ import type { VerifyStack } from '@objectstack/verify';
 import stack from './helpers/composed-stack';
 import { CrmSeedData, CrmSeedDataAllLocales } from '../objectstack.composition';
 import { CASE_DESK, caseDeskOf, DemoAdminPermissionSets, DemoOrgStaffing, DemoPipelineOwnership, TERRITORY_OWNER } from '../src/sales/sharing/demo-staffing';
+import { PSA_ON, isPsaName } from './helpers/psa-composition';
+
+/**
+ * The roster `pnpm demo:staff` staffs on this build: a person whose package is
+ * not installed (the Project Delivery consultant, without `HOTCRM_PSA=on`,
+ * hotcrm#3214) is left out, as the script leaves them out.
+ */
+const STAFFING = DemoOrgStaffing.filter((m) => PSA_ON || m.requiresPackage === undefined);
 import { EXPENSE_FINANCE_REVIEW_AMOUNT } from '../src/sales/objects/_thresholds';
 import * as salesSeeds from '../src/sales/data';
 import * as serviceSeeds from '../src/service/data';
@@ -154,7 +162,7 @@ beforeAll(async () => {
     admin = await verify.signIn();
     adminExportBefore = await exportAnswer(admin, 'crm_account');
     run = await runDemoStaff(verify);
-    for (const m of DemoOrgStaffing) {
+    for (const m of STAFFING) {
       const token = await verify.signIn(m.email, m.password).catch((err: unknown) => {
         throw new Error(`${m.email} cannot sign in after scripts/demo-staff.ts ran (exit ${String(run.exit)}): ${String(err)}\n${run.output.join('\n')}`);
       });
@@ -185,8 +193,8 @@ const shippedSetNames = new Set(permissionSets.map((p) => String(p.name)));
 /** The permission sets a position's own definition declares (`permissionSets`, ADR-0131 D3/D4): the only binding (#2200). */
 const declaredSets = (position: string): string[] =>
   ((positions.find((p) => String(p.name) === position)?.permissionSets ?? []) as unknown[]).map(String);
-const staffedPositions = new Set(DemoOrgStaffing.flatMap((m) => m.positions));
-const holdersOf = (position: string) => DemoOrgStaffing.filter((m) => m.positions.includes(position));
+const staffedPositions = new Set(STAFFING.flatMap((m) => m.positions));
+const holdersOf = (position: string) => STAFFING.filter((m) => m.positions.includes(position));
 
 /** Someone whose visible rows are supposed to be bounded by a territory rule. */
 const territorial = (m: { positions: readonly string[] }) =>
@@ -212,14 +220,14 @@ describe('the staffing table is well-formed', () => {
     // Guard the guard: an empty table would make every assertion below vacuous.
     // Five since the 2026-08-31 ruling added the two case-routing pools; seven
     // since the two finance personas (hotcrm#2821).
-    expect(DemoOrgStaffing.length).toBeGreaterThanOrEqual(7);
+    expect(STAFFING.length).toBeGreaterThanOrEqual(7);
   });
 
   it('gives every row a unique key, a unique email, a login and a reason', () => {
     const problems: string[] = [];
     const keys = new Set<string>();
     const emails = new Set<string>();
-    for (const m of DemoOrgStaffing) {
+    for (const m of STAFFING) {
       if (keys.has(m.key)) problems.push(`duplicate key "${m.key}"`);
       keys.add(m.key);
       if (emails.has(m.email)) problems.push(`duplicate email "${m.email}"`);
@@ -327,7 +335,7 @@ describe('the staffing table encodes the #640 decision, not an org chart', () =>
     // the share — i.e. the demo would show a generic org member who happens to
     // see two records, not a sales rep.
     const bad: string[] = [];
-    for (const m of DemoOrgStaffing) {
+    for (const m of STAFFING) {
       if (!territorial(m)) continue;
       // A position grants the sets it declares, each one this app ships.
       if (!m.positions.some((p) => declaredSets(p).some((s) => shippedSetNames.has(s)))) {
@@ -355,7 +363,7 @@ describe('the staffing table encodes the #640 decision, not an org chart', () =>
     // coincidence, and a profile edit could switch it off in silence.
     const setByName = new Map(permissionSets.map((p) => [String(p.name), p]));
     const bad: string[] = [];
-    for (const m of DemoOrgStaffing) {
+    for (const m of STAFFING) {
       if (!territorial(m)) continue;
       for (const position of m.positions) {
         for (const set of declaredSets(position)) {
@@ -462,11 +470,11 @@ describe('staffing lines up with the rules that grant, and the nodes that route'
  * Delivery positions, staffed by nobody, are held by the roster pin alone.
  */
 describe('each position names the sets it distributes, and none is reached by the name fold (#2200)', () => {
-  it('declares the sixteen bindings, each to a set the app ships', () => {
+  it(`declares the ${PSA_ON ? 'sixteen' : 'twelve'} bindings, each to a set the app ships`, () => {
     const declared = Object.fromEntries(
       [...positionNames].filter((p) => declaredSets(p).length > 0).map((p) => [p, declaredSets(p)]),
     );
-    expect(declared).toEqual({
+    expect(declared).toEqual(Object.fromEntries(Object.entries({
       crm_sales_manager: ['sales_manager'],
       crm_sales_rep: ['sales_rep'],
       // The #1779 ruling: the escalation pool works tickets with the agent's grants.
@@ -493,13 +501,14 @@ describe('each position names the sets it distributes, and none is reached by th
       crm_project_manager: ['project_manager'],
       crm_project_member: ['project_member'],
       crm_finance_controller: ['finance_controller'],
-    });
+      // Project Delivery's four only in a build carrying it (hotcrm#3214).
+    }).filter(([position]) => PSA_ON || !isPsaName(position))));
     expect(Object.values(declared).flat().filter((s) => !shippedSetNames.has(s)), 'a binding names a set the app does not ship').toEqual([]);
   });
 
   it('each staffed person resolves every set their positions declare', async () => {
     const missing: string[] = [];
-    for (const m of DemoOrgStaffing) {
+    for (const m of STAFFING) {
       const res = await verify.apiAs(staffed[m.key]!.token, 'GET', '/auth/me/permissions');
       expect(res.status, await res.clone().text()).toBe(200);
       const body = (await res.json()) as AnyRec;
@@ -742,7 +751,7 @@ describe('the case-routing pools actually route (what this staffing lights)', ()
 describe('the finance personas read the Order to Cash surfaces (hotcrm#2821)', () => {
   const FINANCE = ['finance_controller', 'ar_accountant'] as const;
   const ACCOUNT_FIGURES = ['invoiced_amount', 'received_amount', 'unpaid_amount', 'uninvoiced_amount'];
-  const member = (key: string) => DemoOrgStaffing.find((m) => m.key === key)!;
+  const member = (key: string) => STAFFING.find((m) => m.key === key)!;
 
   /** `POST /data/OBJECT/query` as `token`: the REST door the console reads through, field-level security applied. */
   const query = async (token: string, object: string, fields: string[]) => {
@@ -988,7 +997,7 @@ describe('pnpm demo:staff gives the reps leads and a demo project its team (#302
   });
 
   it('lets each rep read their leads, signed in as the rep', async () => {
-    for (const m of DemoOrgStaffing.filter(territorial)) {
+    for (const m of STAFFING.filter(territorial)) {
       const res = await verify.apiAs(staffed[m.key]!.token, 'GET', '/data/crm_lead');
       expect(res.status, await res.clone().text()).toBe(200);
       const records = ((await res.json()).records ?? []) as AnyRec[];
@@ -996,7 +1005,8 @@ describe('pnpm demo:staff gives the reps leads and a demo project its team (#302
     }
   });
 
-  it("staffs a demo project, and the consultant's approved week reaches its Actual Cost", async () => {
+  // Project Delivery's, in a build carrying it (hotcrm#3214).
+  it.runIf(PSA_ON)("staffs a demo project, and the consultant's approved week reaches its Actual Cost", async () => {
     const members = await verify.rows('crm_project_member', {});
     const staffedProjects = [...new Set(members.map((m) => String(m.crm_project)))];
     expect(staffedProjects, `no demo project has a member\n${run.output.join('\n')}`).not.toEqual([]);

@@ -1,7 +1,8 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { describe, it, expect } from 'vitest';
-import { packageStacks } from '../objectstack.composition';
+import { packageStacks, psaStack } from '../objectstack.composition';
+import { PSA_ON } from './helpers/psa-composition';
 
 /**
  * Each package's locale packs translate the items THAT package registers (#2352).
@@ -121,9 +122,10 @@ const translatesOnlyOwnContributions = (stack: AnyRec, key: string, row: AnyRec 
 };
 
 describe('locale packs: each package translates only what it registers (#2352)', () => {
-  it('reads six modules and the app, and every module with objects registers a bundle in the app\'s four locales', () => {
+  it('reads every module the build carries and the app, and every module with objects registers a bundle in the app\'s four locales', () => {
+    // Project Delivery only where the build carries it (hotcrm#3214).
     expect(modules.map(idOf).sort()).toEqual([
-      'app.objectstack.hotcrm.expense', 'app.objectstack.hotcrm.marketing', 'app.objectstack.hotcrm.o2c', 'app.objectstack.hotcrm.psa',
+      'app.objectstack.hotcrm.expense', 'app.objectstack.hotcrm.marketing', 'app.objectstack.hotcrm.o2c', ...(PSA_ON ? ['app.objectstack.hotcrm.psa'] : []),
       'app.objectstack.hotcrm.revenue', 'app.objectstack.hotcrm.service',
     ]);
     const appLocales = Object.keys(Object.assign({}, ...((appStack.translations ?? []) as AnyRec[]))).sort();
@@ -169,7 +171,8 @@ describe('locale packs: each package translates only what it registers (#2352)',
     // The positive control for the extension-rule allowance below: Project
     // Delivery's three refusals on the expense module's report (#2764), each
     // under its own name and under the name of the rule inside it.
-    const psa = modules.find((s) => idOf(s) === 'app.objectstack.hotcrm.psa')!;
+    // Read off the module's own stack, built in either build (hotcrm#3214).
+    const psa = psaStack as unknown as (typeof modules)[number];
     const contributed = [...extensionRulesOf(psa, 'crm_expense_report')].sort();
     expect(contributed).toEqual([
       'expense_report_project_cancelled', 'expense_report_project_cancelled_check',

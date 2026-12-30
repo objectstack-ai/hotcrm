@@ -1,5 +1,6 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
+import { namesAsBuilt, PSA_ON } from './helpers/psa-composition';
 import { describe, it, expect } from 'vitest';
 import { isTenantCurrencyAmount, percentScaleOf } from '@objectstack/spec/data';
 import stack from './helpers/composed-stack';
@@ -69,24 +70,24 @@ const TOTAL_OF_MONEY = (r: Rollup): boolean =>
   r.child?.type === 'summary' && r.child.currencyConfig?.currencyMode === 'dynamic';
 
 /** Known platform exceptions: totals of totals, refused `dynamic` until objectstack#39070 ships. */
-const AWAITING_PLATFORM = [
+const AWAITING_PLATFORM = namesAsBuilt([
   'crm_expense_request.reported_amount',
   'crm_project.actual_labor_cost',
   'crm_project.approved_budget',
   'crm_project.billable_labor_amount',
-];
+]);
 
 describe('a total of amounts reads as money in the tenant currency (hotcrm#2569)', () => {
   it('finds the totals of amounts across the packages', () => {
     const paths = MONEY.map((r) => r.path);
-    for (const anchor of [
+    for (const anchor of namesAsBuilt([
       'crm_timesheet.total_cost',
       'crm_project.actual_expense_cost',
       'crm_billing_milestone.received_amount',
       'crm_expense_report.total_amount',
       'crm_account.invoiced_amount',
       'crm_contract.order_amount',
-    ]) expect(paths, anchor).toContain(anchor);
+    ])) expect(paths, anchor).toContain(anchor);
   });
 
   it.each(MONEY.map((r) => [r.path, r] as const))('%s declares the tenant currency', (_path, r) => {
@@ -101,13 +102,13 @@ describe('a total of amounts reads as money in the tenant currency (hotcrm#2569)
 
   it('a total of hours, of a percentage or a count of rows stays a number', () => {
     const others = rollups.filter((r) => !MONEY.includes(r) && !TOTAL_OF_MONEY(r));
-    expect(others.map((r) => r.path)).toContain('crm_timesheet.total_hours');
+    if (PSA_ON) expect(others.map((r) => r.path)).toContain('crm_timesheet.total_hours');
     expect(others.map((r) => r.path)).toContain('crm_contract.order_count');
     for (const r of others) expect(r.def.currencyConfig, r.path).toBeUndefined();
   });
 });
 
-describe('a project\'s two shares read as percentages, in percentage points (hotcrm#2569)', () => {
+describe.runIf(PSA_ON)('a project\'s two shares read as percentages, in percentage points (hotcrm#2569)', () => {
   it.each(['crm_project.budget_consumed_percent', 'crm_project.gross_margin_percent'])('%s', (path) => {
     const def = field(path);
     expect(def.returnType).toBe('percent');
@@ -139,11 +140,11 @@ describe('the campaign and forecast shares read as percentages, in percentage po
         .filter(([, def]) => def?.type === 'formula' && def.returnType === 'percent')
         .map(([name, def]) => [`${object}.${name}`, def] as const),
     );
-    expect(percents.map(([p]) => p)).toEqual(expect.arrayContaining([
+    expect(percents.map(([p]) => p)).toEqual(expect.arrayContaining(namesAsBuilt([
       'crm_project.budget_consumed_percent',
       'crm_campaign.response_rate',
       'crm_forecast.attainment_pct',
-    ]));
+    ])));
     for (const [p, def] of percents) expect(percentScaleOf({ type: 'percent', max: def.max }), p).toBe('whole');
   });
 });

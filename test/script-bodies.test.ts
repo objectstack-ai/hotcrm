@@ -1,6 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { describe, it, expect, beforeAll, vi } from 'vitest';
+import { PSA_ON } from './helpers/psa-composition';
 import { extractHookBody } from '@objectstack/cli/hook-body';
 import type { VerifyStack } from '@objectstack/verify';
 import stack, { hookNamed } from './helpers/composed-stack';
@@ -106,24 +107,28 @@ beforeAll(async () => {
   }]);
   record.crm_expense_request = trip!;
   // A billable project (hotcrm#2621): on a seed order, the rep staffed at a
-  // rate card, one approved timesheet with one hour on it.
-  const [order] = await verify.rows('crm_sales_order', {});
-  director = await signUpPerson(verify, 'director@script-bodies.test', {
-    name: 'Dana Director', positions: ['crm_project_director'], permissionSets: ['project_manager', 'finance_controller'],
-  });
-  const admin = await verify.signIn();
-  const card = await verify.hooks.run('crm_rate_card', 'insert', {
-    name: 'Script body rate', seniority: 'senior', unit: 'hour', cost_rate: 50, bill_rate: 100,
-  }, { as: admin });
-  const [project] = await verify.seed('crm_project', [{
-    name: 'Script body project', kind: 'delivery', status: 'active', crm_account: order!.crm_account, crm_sales_order: order!.id,
-  }]);
-  record.crm_project = project!;
-  await verify.seed('crm_project_member', [{ crm_project: project!.id, person: rep.id, responsibility: 'consultant', rate_card: card.id }]);
-  const [sheet] = await verify.seed('crm_timesheet', [{
-    owner_id: rep.id, crm_project: project!.id, period_start: '2026-03-02', period_end: '2026-03-08', status: 'approved',
-  }]);
-  await verify.seed('crm_time_entry', [{ crm_timesheet: sheet!.id, entry_date: '2026-03-02', hours: 1, is_billable: true }]);
+  // rate card, one approved timesheet with one hour on it. Only in a build
+  // that carries Project Delivery (hotcrm#3214); without it Prepare Billing
+  // is not an action of the stack, so nothing below asks for the project.
+  if (PSA_ON) {
+    const [order] = await verify.rows('crm_sales_order', {});
+    director = await signUpPerson(verify, 'director@script-bodies.test', {
+      name: 'Dana Director', positions: ['crm_project_director'], permissionSets: ['project_manager', 'finance_controller'],
+    });
+    const admin = await verify.signIn();
+    const card = await verify.hooks.run('crm_rate_card', 'insert', {
+      name: 'Script body rate', seniority: 'senior', unit: 'hour', cost_rate: 50, bill_rate: 100,
+    }, { as: admin });
+    const [project] = await verify.seed('crm_project', [{
+      name: 'Script body project', kind: 'delivery', status: 'active', crm_account: order!.crm_account, crm_sales_order: order!.id,
+    }]);
+    record.crm_project = project!;
+    await verify.seed('crm_project_member', [{ crm_project: project!.id, person: rep.id, responsibility: 'consultant', rate_card: card.id }]);
+    const [sheet] = await verify.seed('crm_timesheet', [{
+      owner_id: rep.id, crm_project: project!.id, period_start: '2026-03-02', period_end: '2026-03-08', status: 'approved',
+    }]);
+    await verify.seed('crm_time_entry', [{ crm_timesheet: sheet!.id, entry_date: '2026-03-02', hours: 1, is_billable: true }]);
+  }
   // An invoice request of the rep's (hotcrm#3054) on an order of the rep's
   // account with one line, for Copy from Order Lines. The account is seeded:
   // one the rep creates waits for account approval, which refuses an order.
@@ -192,7 +197,8 @@ describe('every script action body executes under QuickJS', () => {
     // Prepare Billing (hotcrm#2621), by an administrator on a project with an
     // order and one approved billable hour; its business facts are
     // `test/psa-prepare-billing.test.ts`'s.
-    'crm_project:prepare_billing': () => ({ through_date: '2026-03-08' }),
+    // Only where Project Delivery is in the build (hotcrm#3214).
+    ...(PSA_ON ? { 'crm_project:prepare_billing': () => ({ through_date: '2026-03-08' }) } : {}),
     // Copy from Order Lines (hotcrm#3054): the one rate every copied line takes.
     'crm_invoice_request:copy_order_lines': () => ({ tax_rate: 13 }),
     // Register Invoice (hotcrm#3057), by finance on the approved request: the

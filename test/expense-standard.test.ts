@@ -7,6 +7,7 @@ import { servedApp } from './helpers/composed-stack';
 import { hotcrmStack, signUpPerson, systemUpdate, type Person } from './helpers/verify-stack';
 import * as profiles from '../src/sales/profiles';
 import { listColumns } from './helpers/list-columns';
+import { PSA_ON } from './helpers/psa-composition';
 
 type Rec = Record<string, any>;
 
@@ -86,11 +87,12 @@ describe('the expense standard is a table of advisory rows in the expense module
   it('appears in the Expenses app once, as Expense Standards, and in no other app', () => {
     const items = walk(servedApp('crm_expenses').navigation as Rec[]).filter((i) => i.objectName === 'crm_expense_standard');
     expect(items.map((i) => i.id)).toEqual(['nav_expense_standards']);
-    for (const app of ['crm_enterprise', 'crm_service', 'crm_marketing', 'crm_o2c', 'crm_psa']) {
+    for (const app of ['crm_enterprise', 'crm_service', 'crm_marketing', 'crm_o2c', ...(PSA_ON ? ['crm_psa'] : [])]) {
       const named = walk(servedApp(app).navigation as Rec[]).filter((i) => i.objectName === 'crm_expense_standard');
       expect(named, app).toEqual([]);
     }
-    expect(stackOf(PSA_ID).manifest.navigationContributions ?? []).not.toEqual(
+    // Project Delivery is in the build only with `HOTCRM_PSA=on` (hotcrm#3214).
+    if (PSA_ON) expect(stackOf(PSA_ID).manifest.navigationContributions ?? []).not.toEqual(
       expect.arrayContaining([expect.objectContaining({ items: expect.arrayContaining([expect.objectContaining({ objectName: 'crm_expense_standard' })]) })]),
     );
   });
@@ -154,7 +156,7 @@ describe('standards on the booted app: finance keeps them, an expense above one 
   }, 120_000);
 
   afterAll(async () => {
-    await verify?.apiAs(admin, 'PATCH', `${pkg(PSA_ID)}/enable`);
+    if (PSA_ON) await verify?.apiAs(admin, 'PATCH', `${pkg(PSA_ID)}/enable`);
   });
 
   const standard = async (doc: Rec): Promise<Response> => verify.apiAs(finance.token, 'POST', '/data/crm_expense_standard', doc);
@@ -212,7 +214,7 @@ describe('standards on the booted app: finance keeps them, an expense above one 
   it('an expense above a standard saves and is submitted as before; the approver reads its Review Notes', aboveStandard);
 
   // A package switch re-registers metadata; past the 5 s default under the full suite (hotcrm#2623).
-  it('works the same with Project Delivery disabled', async () => {
+  it.runIf(PSA_ON)('works the same with Project Delivery disabled', async () => {
     expect((await verify.apiAs(admin, 'PATCH', `${pkg(PSA_ID)}/disable`)).status).toBe(200);
     try {
       expect((await verify.apiAs(admin, 'GET', '/meta/object/crm_expense_standard')).status).toBe(200);

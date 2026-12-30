@@ -66,7 +66,7 @@ import {
 } from './src/marketing/index.js';
 import { createHotCrmO2cStack, o2cFlows, o2cHooks } from './src/o2c/index.js';
 import {
-  createHotCrmExpenseStack, expenseFlowsWith, expenseHooks, expenseSharingRules, expenseSkills, type ExpenseAddOns,
+  createHotCrmExpenseStack, expenseFlows, expenseHooks, expenseSharingRules, expenseSkills, type ExpenseAddOns,
 } from './src/expense/index.js';
 import { createHotCrmPsaStack, psaFlows, psaHooks, psaSharingRules, PsaExpenseAddOns } from './src/psa/index.js';
 
@@ -472,8 +472,14 @@ export { CrmPositions };
  */
 export const allHooks = [...appHooks, ...revenueHooks, ...marketingHooks, ...serviceHooks, ...o2cHooks, ...expenseHooks, ...(psaEnabled ? psaHooks : [])];
 
-/** Every flow in the artifact, every package — same reason as {@link allHooks}. */
-export const allFlows = [...appFlows, ...revenueFlows, ...marketingFlows, ...serviceFlows, ...o2cFlows, ...expenseFlowsWith(expenseAddOns), ...(psaEnabled ? psaFlows : [])];
+/**
+ * Every flow in the artifact, every package — same reason as {@link allHooks}.
+ * The expense module's are its AUTHORED flows: a build that carries Project
+ * Delivery registers copies whose start condition its guard narrows
+ * (`expenseFlowsWith`), so a suite reading the registered condition reads it
+ * off the stack, and a suite matching a barrel export by identity reads it here.
+ */
+export const allFlows = [...appFlows, ...revenueFlows, ...marketingFlows, ...serviceFlows, ...o2cFlows, ...expenseFlows, ...(psaEnabled ? psaFlows : [])];
 
 /** Every skill in the artifact — same reason as {@link allHooks}. Revenue and marketing author none. */
 export const allSkills = [...appSkills, ...serviceSkills, ...expenseSkills];

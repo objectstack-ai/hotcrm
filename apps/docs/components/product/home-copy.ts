@@ -23,11 +23,10 @@ const en: HomeCopy = {
   run: 'Run it locally in three commands',
   github: 'GitHub',
   scenarios: {
-    title: 'Three sample scenarios',
+    title: 'Two sample scenarios',
     intro: 'Each walks one kind of business end to end, and marks plainly what is not shipped.',
     items: [
       { title: 'A product sale', text: 'Lead, opportunity, quote, order, contract, invoice and payment.', href: '/docs/getting-started/scenario-product-sale' },
-      { title: 'Project services', text: 'The contract and its collection plan, then the project with its budget, timesheets and expenses.', href: '/docs/getting-started/scenario-project-services' },
       { title: 'A subscription', text: 'A contract with its terms and renewal, one collection step per period, and the renewal deal.', href: '/docs/getting-started/scenario-subscription' },
     ],
   },
@@ -83,11 +82,10 @@ const zhHans: HomeCopy = {
   run: '三条命令在本地运行',
   github: 'GitHub',
   scenarios: {
-    title: '三个示例场景',
+    title: '两个示例场景',
     intro: '每个场景从头到尾走一种业务，并明确标出哪些还没有提供。',
     items: [
       { title: '一次产品销售', text: '线索、商机、报价、订单、合同、发票和回款。', href: '/docs/getting-started/scenario-product-sale' },
-      { title: '项目服务', text: '合同及其回款计划，然后是带预算、工时单和费用的项目。', href: '/docs/getting-started/scenario-project-services' },
       { title: '一份订阅', text: '带条款和续约的合同、每个周期一步的回款计划，以及续约商机。', href: '/docs/getting-started/scenario-subscription' },
     ],
   },
@@ -143,11 +141,10 @@ const zhHant: HomeCopy = {
   run: '三條命令在本機執行',
   github: 'GitHub',
   scenarios: {
-    title: '三個示例情境',
+    title: '兩個示例情境',
     intro: '每個情境從頭到尾走一種業務，並明確標出哪些還沒有提供。',
     items: [
       { title: '一次產品銷售', text: '線索、商機、報價、訂單、合約、發票和回款。', href: '/docs/getting-started/scenario-product-sale' },
-      { title: '項目服務', text: '合約及其回款計劃，然後是帶預算、工時單和費用的項目。', href: '/docs/getting-started/scenario-project-services' },
       { title: '一份訂閱', text: '帶條款和續約的合約、每個週期一步的回款計劃，以及續約商機。', href: '/docs/getting-started/scenario-subscription' },
     ],
   },

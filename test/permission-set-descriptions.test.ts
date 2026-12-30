@@ -6,6 +6,7 @@ import stack from './helpers/composed-stack';
 import { allProfiles } from '../objectstack.composition';
 import { TenantAdminProfile } from '../src/sales/profiles/tenant-admin.profile';
 import { pauseGate } from './helpers/multitenant-pause-gate';
+import { namesAsBuilt } from './helpers/psa-composition';
 
 // The #2700 pause (single-database multi-tenant): test/helpers/multitenant-pause.ts.
 const pause = pauseGate(import.meta.url);
@@ -59,7 +60,7 @@ const hasOneSentenceDescription = (set: AnyRec): void => {
 describe('permission set descriptions (#2294)', () => {
   it('the community app serves every set the profiles barrel declares', () => {
     expect(served.map((p) => p.name).sort()).toEqual(
-      Object.values(allProfiles).map((p) => (p as AnyRec).name).sort(),
+      namesAsBuilt(Object.values(allProfiles).map((p) => (p as AnyRec).name as string)).sort(),
     );
   });
 

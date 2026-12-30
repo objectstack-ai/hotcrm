@@ -3,6 +3,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { hotcrmStack, signUpPerson, systemUpdate, type Person } from './helpers/verify-stack';
+import { PSA_ON } from './helpers/psa-composition';
 
 type Rec = Record<string, any>;
 
@@ -72,9 +73,10 @@ beforeAll(async () => {
   manager = await signUpPerson(verify, 'manager@expense-out-of-menu.test', {
     name: 'Menu Manager', positions: ['crm_sales_manager'], permissionSets: ['sales_manager'],
   });
-  spender = await signUpPerson(verify, 'spender@expense-out-of-menu.test', {
-    name: 'Menu Spender', positions: ['crm_project_member'], permissionSets: ['project_member'],
-  });
+  // A project member with Project Delivery in the build, a sales rep without it (hotcrm#3214).
+  spender = await signUpPerson(verify, 'spender@expense-out-of-menu.test', PSA_ON
+    ? { name: 'Menu Spender', positions: ['crm_project_member'], permissionSets: ['project_member'] }
+    : { name: 'Menu Spender', positions: ['crm_sales_rep'], permissionSets: ['sales_rep'] });
   loner = await signUpPerson(verify, 'loner@expense-out-of-menu.test', {
     name: 'Menu Loner', positions: ['crm_marketing_user'], permissionSets: ['marketing_user'],
   });
@@ -92,7 +94,7 @@ describe('the two to-approve lists are in no menu; the Inbox is (hotcrm#3024, op
     },
   );
 
-  it('the Project Delivery app keeps My Expenses and the Inbox, and no longer carries Reports to Approve', async () => {
+  it.runIf(PSA_ON)('the Project Delivery app keeps My Expenses and the Inbox, and no longer carries Reports to Approve', async () => {
     const ids = await navIds('crm_psa', finance);
     expect(ids).toEqual(expect.arrayContaining([INBOX, 'nav_my_expenses', 'nav_my_travel_requests']));
     for (const id of GONE) expect(ids, id).not.toContain(id);

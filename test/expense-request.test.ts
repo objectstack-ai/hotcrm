@@ -4,6 +4,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { allFlows, packageStacks } from '../objectstack.composition';
 import { servedApp } from './helpers/composed-stack';
+import { PSA_ON } from './helpers/psa-composition';
 import { conditionHolds, flowRuns, hotcrmStack, signUpPerson, systemUpdate, type Person } from './helpers/verify-stack';
 
 type Rec = Record<string, any>;
@@ -24,7 +25,8 @@ const PSA_ID = 'app.objectstack.hotcrm.psa';
 
 const stackOf = (id: string): Rec => (packageStacks as Rec[]).find((s) => s.manifest?.id === id)!;
 const requestObject = (): Rec => (stackOf(EXPENSE_ID).objects as Rec[]).find((o) => o.name === 'crm_expense_request')!;
-const flowNamed = (name: string): Rec => (allFlows as Rec[]).find((f) => f.name === name)!;
+/** A flow as the build registers it: the expense module's with Project Delivery's guard, in a build carrying it (hotcrm#3214). */
+const flowNamed = (name: string): Rec => (packageStacks as Rec[]).flatMap((s) => (s.flows ?? []) as Rec[]).find((f) => f.name === name)!;
 const walk = (nodes: Rec[]): Rec[] => nodes.flatMap((n) => (n.type === 'group' ? walk((n.children ?? []) as Rec[]) : [n]));
 
 describe('the travel request is the expense module\'s, travel only (hotcrm#2578)', () => {
@@ -84,10 +86,13 @@ describe('the travel request is the expense module\'s, travel only (hotcrm#2578)
     // Requests to Approve left the menus by option G (hotcrm#3024): approvers work from the Inbox.
     expect(items.map((i) => i.id)).toEqual(['nav_my_travel_requests', 'nav_all_travel_requests']);
     // Contributed beside My Expenses (hotcrm#2581); the app's own navigation never names it (R3).
-    const psa = walk(servedApp('crm_psa').navigation as Rec[]);
-    expect(psa.filter((i) => i.objectName === 'crm_expense_request').map((i) => i.id)).toEqual(['nav_my_travel_requests']);
-    const ids = psa.map((i) => i.id);
-    expect(ids.indexOf('nav_my_travel_requests')).toBe(ids.indexOf('nav_my_expenses') + 1);
+    // Project Delivery is in the build only with `HOTCRM_PSA=on` (hotcrm#3214).
+    if (PSA_ON) {
+      const psa = walk(servedApp('crm_psa').navigation as Rec[]);
+      expect(psa.filter((i) => i.objectName === 'crm_expense_request').map((i) => i.id)).toEqual(['nav_my_travel_requests']);
+      const ids = psa.map((i) => i.id);
+      expect(ids.indexOf('nav_my_travel_requests')).toBe(ids.indexOf('nav_my_expenses') + 1);
+    }
     for (const app of ['crm_enterprise', 'crm_service', 'crm_marketing', 'crm_o2c']) {
       const named = walk(servedApp(app).navigation as Rec[]).filter((i) => i.objectName === 'crm_expense_request');
       expect(named, app).toEqual([]);
@@ -264,15 +269,16 @@ describe('the travel request and the module switches (hotcrm#2578)', () => {
     manager = await signUpPerson(verify, 'manager@request-disable.test', {
       name: 'Switch Manager', positions: ['crm_sales_manager'], permissionSets: ['sales_manager'],
     });
-    traveler = await signUpPerson(verify, 'traveler@request-disable.test', {
-      name: 'Switch Traveler', positions: ['crm_project_member'], permissionSets: ['project_member'],
-    });
+    // A project member with Project Delivery in the build, a sales rep without it (hotcrm#3214).
+    traveler = await signUpPerson(verify, 'traveler@request-disable.test', PSA_ON
+      ? { name: 'Switch Traveler', positions: ['crm_project_member'], permissionSets: ['project_member'] }
+      : { name: 'Switch Traveler', positions: ['crm_sales_rep'], permissionSets: ['sales_rep'] });
     await systemUpdate(verify, 'sys_user', { id: traveler.id, manager_id: manager.id });
   }, 120_000);
 
   afterAll(async () => {
     await verify?.apiAs(admin, 'PATCH', `${pkg(EXPENSE_ID)}/enable`);
-    await verify?.apiAs(admin, 'PATCH', `${pkg(PSA_ID)}/enable`);
+    if (PSA_ON) await verify?.apiAs(admin, 'PATCH', `${pkg(PSA_ID)}/enable`);
   });
 
   const fileAndApprove = async (): Promise<string> => {
@@ -293,7 +299,7 @@ describe('the travel request and the module switches (hotcrm#2578)', () => {
   // full suite's load that runs past the 5 s default (merge-queue run
   // 44135337244), though about 2 s alone. Each switch case here takes the
   // explicit timeout of the repo's other multi-step stack cases.
-  it('works the same with Project Delivery enabled and disabled', async () => {
+  it.runIf(PSA_ON)('works the same with Project Delivery enabled and disabled', async () => {
     await fileAndApprove();
     expect((await verify.apiAs(admin, 'PATCH', `${pkg(PSA_ID)}/disable`)).status).toBe(200);
     try {
@@ -309,7 +315,7 @@ describe('the travel request and the module switches (hotcrm#2578)', () => {
     try {
       expect((await verify.apiAs(admin, 'GET', '/meta/object/crm_expense_request')).status).toBe(404);
       expect((await verify.apiAs(admin, 'GET', '/meta/app/crm_expenses')).status).toBe(404);
-      for (const app of ['crm_enterprise', 'crm_psa']) {
+      for (const app of ['crm_enterprise', ...(PSA_ON ? ['crm_psa'] : [])]) {
         expect((await verify.apiAs(admin, 'GET', `/meta/app/${app}`)).status, app).toBe(200);
       }
       const [account] = await verify.rows('crm_account', {});
@@ -350,7 +356,7 @@ describe('the start conditions open one request per submission (hotcrm#2578)', (
  * (`src/psa/flows/expense-request-project-approval.flow.ts`, moved back from
  * the expense module by hotcrm#2575).
  */
-describe('Project Delivery contributes the request\'s project (hotcrm#2581)', () => {
+describe.runIf(PSA_ON)('Project Delivery contributes the request\'s project (hotcrm#2581)', () => {
   const extension = (): Rec => ((stackOf(PSA_ID).objectExtensions ?? []) as Rec[]).find((e) => e.extend === 'crm_expense_request')!;
 
   it('an optional Project, with the expense\'s picker rule, locked with the plan once approved', () => {
@@ -386,7 +392,7 @@ describe('Project Delivery contributes the request\'s project (hotcrm#2581)', ()
   });
 });
 
-describe('two approvals for a travel request, never both (hotcrm#2581)', () => {
+describe.runIf(PSA_ON)('two approvals for a travel request, never both (hotcrm#2581)', () => {
   let verify: VerifyStack;
   beforeAll(async () => {
     verify = await hotcrmStack();
@@ -425,7 +431,7 @@ describe('two approvals for a travel request, never both (hotcrm#2581)', () => {
   });
 });
 
-describe('a travel request on a project goes to its Project Manager (expense_request_project_approval)', () => {
+describe.runIf(PSA_ON)('a travel request on a project goes to its Project Manager (expense_request_project_approval)', () => {
   let verify: VerifyStack;
   let admin: string;
   let consultant: Person;
@@ -552,7 +558,7 @@ describe('a travel request on a project goes to its Project Manager (expense_req
  * leaves the request and the request is filed, submitted and approved by the
  * line manager; the expense module off, projects still read, list and edit.
  */
-describe('the request\'s project and the module switches (hotcrm#2581)', () => {
+describe.runIf(PSA_ON)('the request\'s project and the module switches (hotcrm#2581)', () => {
   let verify: VerifyStack;
   let admin: string;
   let traveler: Person;

@@ -2,6 +2,7 @@
 
 import { describe, it, expect } from 'vitest';
 import stack, { type AnyRec } from './helpers/composed-stack';
+import { PSA_ON } from './helpers/psa-composition';
 
 /**
  * The order seven lists open in (#3103; #3113 added Billing Info to Verify, which
@@ -15,7 +16,7 @@ import stack, { type AnyRec } from './helpers/composed-stack';
  */
 const parentGroup = (field: string) => ({ fields: [{ field, order: 'asc', collapsed: false }] });
 
-const ORDER: Record<string, { sort: AnyRec[]; grouping?: AnyRec }> = {
+const AUTHORED: Record<string, { sort: AnyRec[]; grouping?: AnyRec }> = {
   // A project's versions side by side, the latest first.
   all_project_budgets: { grouping: parentGroup('crm_project'), sort: [{ field: 'version', order: 'desc' }] },
   // One version per project: flat, by the budget's name.
@@ -33,6 +34,10 @@ const ORDER: Record<string, { sort: AnyRec[]; grouping?: AnyRec }> = {
   // One person per account: flat, by the person's name.
   primary_contacts: { sort: [{ field: 'full_name', order: 'asc' }] },
 };
+
+/** Project Delivery's six lists, served only by a build carrying it (hotcrm#3214). */
+const PSA_LISTS = ['all_project_budgets', 'baseline_budgets', 'open_budgets', 'all_project_budget_lines', 'all_project_tasks', 'all_project_members'];
+const ORDER = Object.fromEntries(Object.entries(AUTHORED).filter(([name]) => PSA_ON || !PSA_LISTS.includes(name)));
 
 const listNamed = (name: string): AnyRec => {
   const lists = ((stack.views ?? []) as AnyRec[]).flatMap((v) => [v.list, ...Object.values(v.listViews ?? {})] as AnyRec[]);

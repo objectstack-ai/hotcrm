@@ -5,6 +5,7 @@ import { bootStack, type VerifyStack } from '@objectstack/verify';
 import { CrmSeedData, CrmSeedDataZhCN } from '../objectstack.composition';
 import artifact from '../objectstack.config';
 import { bootOptions } from './helpers/verify-stack';
+import { namesAsBuilt } from './helpers/psa-composition';
 
 type Rec = Record<string, any>;
 
@@ -73,7 +74,7 @@ describe('reloading the demo after the organization switches to zh-CN (#2824)', 
 
   it('the reload keeps every English row and writes the Chinese story beside it', async () => {
     expect(replay.inserted).toBeGreaterThan(0);
-    for (const object of ['crm_account', 'crm_opportunity', 'crm_campaign', 'crm_project']) {
+    for (const object of namesAsBuilt(['crm_account', 'crm_opportunity', 'crm_campaign', 'crm_project'])) {
       const names = (await stack!.rows(object)).map((r) => String(r.name));
       const english = namesOf(CrmSeedData as Rec[], object);
       const chinese = namesOf(CrmSeedDataZhCN as Rec[], object);

@@ -6,6 +6,9 @@ import { join } from 'node:path';
 import type { VerifyStack } from '@objectstack/verify';
 import artifact from '../objectstack.config';
 import { allFlows, packageStacks } from '../objectstack.composition';
+import { expenseFlows } from '../src/expense';
+import { PsaExpenseAddOns } from '../src/psa';
+import { PSA_ON } from './helpers/psa-composition';
 import { EXPENSE_FINANCE_REVIEW_AMOUNT } from '../src/sales/objects/_thresholds';
 import expenseHooks from '../src/expense/objects/expense.hook';
 import { packFor, servedApp } from './helpers/composed-stack';
@@ -45,7 +48,8 @@ const APP_ID = 'app.objectstack.hotcrm';
 
 const bodies: Rec[] = (((artifact as Rec).packages ?? []) as Rec[]).map((entry) => (entry?.manifest ?? {}) as Rec);
 const stackOf = (id: string): Rec => (packageStacks as Rec[]).find((s) => s.manifest?.id === id)!;
-const flowNamed = (name: string): Rec => (allFlows as Rec[]).find((f) => f.name === name)!;
+/** A flow as the build registers it: the expense module's with Project Delivery's guard, in a build carrying it (hotcrm#3214). */
+const flowNamed = (name: string): Rec => (packageStacks as Rec[]).flatMap((s) => (s.flows ?? []) as Rec[]).find((f) => f.name === name)!;
 const startCondition = (name: string): unknown => (flowNamed(name).nodes as Rec[]).find((n) => n.type === 'start')!.config.condition;
 const walk = (nodes: Rec[]): Rec[] => nodes.flatMap((n) => (n.type === 'group' ? walk((n.children ?? []) as Rec[]) : [n]));
 
@@ -57,9 +61,14 @@ describe('the expense module ships inside the HotCRM artifact (hotcrm#2556, hotc
     expect(expense, `packages[] carries no ${EXPENSE_ID}`).toBeDefined();
     expect(expense!.type).toBe('module');
     expect(expense!.namespace).toBe('crm');
+    expect(Object.keys(expense!.dependencies ?? {}), 'the app package, and nothing else').toEqual([APP_ID]);
+    // Project Delivery is in the build only with `HOTCRM_PSA=on` (hotcrm#3214).
+    if (!PSA_ON) {
+      expect(psa, 'the default build ships no Project Delivery package').toBeUndefined();
+      return;
+    }
     const ids = bodies.map((b) => b.id);
     expect(ids.indexOf(EXPENSE_ID)).toBeLessThan(ids.indexOf(PSA_ID));
-    expect(Object.keys(expense!.dependencies ?? {}), 'the app package, and nothing else').toEqual([APP_ID]);
     // And on Order to Cash since phase 3 (hotcrm#2621, `module-split-plan.md` item 21).
     expect(Object.keys(psa!.dependencies ?? {}).sort()).toEqual([APP_ID, EXPENSE_ID, 'app.objectstack.hotcrm.o2c'].sort());
   });
@@ -130,7 +139,7 @@ describe('the expense module ships inside the HotCRM artifact (hotcrm#2556, hotc
     for (const name of ['review_notes', 'payment_date', 'payment_reference', 'description']) expect(fields[name], name).toBeDefined();
   });
 
-  it('Project Delivery contributes the Project field on both; the expense picker offers no Closed or Cancelled project', () => {
+  it.runIf(PSA_ON)('Project Delivery contributes the Project field on both; the expense picker offers no Closed or Cancelled project', () => {
     // The entries that only place the projects' tabs (hotcrm#2742) carry no
     // fields; `test/record-tab-order.test.ts` pins them.
     const extensions = ((stackOf(PSA_ID).objectExtensions ?? []) as Rec[]).filter((e) => e.fields);
@@ -144,7 +153,7 @@ describe('the expense module ships inside the HotCRM artifact (hotcrm#2556, hotc
     expect(extensions[1].fields.crm_project, 'the report\'s project is the one its expenses were grouped by').toMatchObject({ type: 'lookup', reference: 'crm_project', readonly: true });
   });
 
-  it('project staff keep My Expenses in the Project Delivery app, by contribution; reports are approved from the Inbox', () => {
+  it.runIf(PSA_ON)('project staff keep My Expenses in the Project Delivery app, by contribution; reports are approved from the Inbox', () => {
     const items = walk(servedApp('crm_psa').navigation as Rec[]);
     expect(items.find((i) => i.id === 'nav_my_expenses')).toMatchObject({ type: 'object', objectName: 'crm_expense' });
     expect(items.find((i) => i.id === 'nav_expense_reports_to_approve'), 'out of the menus, option G (hotcrm#3024)').toBeUndefined();
@@ -162,10 +171,13 @@ describe('the expense module ships inside the HotCRM artifact (hotcrm#2556, hotc
  * `src/psa/email-templates/`). It sat here from hotcrm#2556 until 18.6.0 linted
  * a flow's trigger object against the package's dependencies (objectstack#34616).
  *
- * One spelling of `crm_project` stays in this package's flows, by design: the
- * no-project half of each manager path's entry condition, which reads the key
- * Project Delivery contributes and holds while it is absent. That guard is what
- * keeps the two paths exclusive (pinned below and in `test/expense-request.test.ts`).
+ * Since hotcrm#3214 the module's source spells no `crm_project` at all. The
+ * no-project half of each manager path's entry condition is Project Delivery's
+ * (`src/psa/extensions/expense-add-ons.ts`), which the composition hands the
+ * module in a build carrying it: the registered approvals then carry that guard
+ * and nothing else of a project, and the default build's carry none. The guard
+ * is what keeps the two paths exclusive (pinned below and in
+ * `test/expense-request.test.ts`).
  * The grouping by project inside Submit for Reimbursement is the action's, not a
  * flow's, and stays as well (`src/expense/actions/expense.actions.ts`).
  */
@@ -173,7 +185,13 @@ describe('the expense module names no project in its flows, conditions, notices 
   /** The no-project entry guard, the one `crm_project` spelling a manager path keeps. */
   const NO_PROJECT_GUARD = '(!has(record.crm_project) || record.crm_project == null || record.crm_project == "")';
 
-  it('no flow of the module reads, routes on or triggers on a project', () => {
+  it('the module\'s own flows spell no project at all (hotcrm#3214)', () => {
+    expect(expenseFlows.length, 'anti-phantom: the module authors flows').toBeGreaterThan(0);
+    for (const flow of expenseFlows as Rec[]) expect(JSON.stringify(flow).includes('crm_project'), `${flow.name as string}`).toBe(false);
+    expect(String(PsaExpenseAddOns.entryGuards.expense_report_approval.source)).toBe(NO_PROJECT_GUARD);
+  });
+
+  it('no flow the module registers reads, routes on or triggers on a project', () => {
     const flows = (stackOf(EXPENSE_ID).flows ?? []) as Rec[];
     expect(flows.length, 'anti-phantom: the module registers flows').toBeGreaterThan(0);
     expect(flows.filter((f) => walk((f.nodes ?? []) as Rec[]).some((n) => n.type === 'approval')).length, 'anti-phantom: the two manager paths').toBe(2);
@@ -185,7 +203,9 @@ describe('the expense module names no project in its flows, conditions, notices 
       // paths' first step too, and names no project at all (checked below).
       const start = nodes.find((n) => n.type === 'start')!;
       if (nodes.some((n) => n.type === 'approval')) {
-        expect(String(start.config.condition?.source ?? start.config.condition), `${flow.name}: starts only on a record with no project`).toContain(NO_PROJECT_GUARD);
+        const condition = String(start.config.condition?.source ?? start.config.condition);
+        if (PSA_ON) expect(condition, `${flow.name}: starts only on a record with no project`).toContain(NO_PROJECT_GUARD);
+        else expect(condition, `${flow.name}: no project in a build without Project Delivery`).not.toContain('crm_project');
       }
       // The guard as `JSON.stringify(flow)` spells it: the same encoder, its quotes stripped.
       const rest = JSON.stringify(flow).split(JSON.stringify(NO_PROJECT_GUARD).slice(1, -1)).join('');
@@ -195,6 +215,7 @@ describe('the expense module names no project in its flows, conditions, notices 
 
   it('it sends no notice: the turn-back templates are Project Delivery\'s', () => {
     expect(stackOf(EXPENSE_ID).emailTemplates ?? []).toEqual([]);
+    if (!PSA_ON) return;
     const psaTemplates = ((stackOf(PSA_ID).emailTemplates ?? []) as Rec[]).map((t) => t.name);
     expect(psaTemplates).toEqual(expect.arrayContaining(['crm.expense_report_project_over', 'crm.expense_report_project_locked']));
   });
@@ -219,7 +240,8 @@ describe('the expense module names no project in its flows, conditions, notices 
   });
 });
 
-describe('two approvals on the report, never both (hotcrm#2559)', () => {
+// Two paths exist only in a build carrying Project Delivery (hotcrm#3214).
+describe.runIf(PSA_ON)('two approvals on the report, never both (hotcrm#2559)', () => {
   let verify: VerifyStack;
   beforeAll(async () => {
     verify = await hotcrmStack();
@@ -677,7 +699,8 @@ describe('a report with no project goes to the submitter\'s manager (expense_rep
  * item 15, and the card's acceptance. Measured on the shipped app booted by
  * `@objectstack/verify`, through the platform's package disable.
  */
-describe('disabling either module leaves the other usable (hotcrm#2556, hotcrm#2559)', () => {
+// Both switches are a build carrying Project Delivery's (hotcrm#3214).
+describe.runIf(PSA_ON)('disabling either module leaves the other usable (hotcrm#2556, hotcrm#2559)', () => {
   let verify: VerifyStack;
   let admin: string;
   let spender: Person;

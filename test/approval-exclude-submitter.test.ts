@@ -3,6 +3,7 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { hotcrmStack, signUpPerson, type Person } from './helpers/verify-stack';
+import { PSA_ON } from './helpers/psa-composition';
 
 /**
  * Nobody approves a request they submitted (hotcrm#2944, ruling Q2 = A,
@@ -27,7 +28,7 @@ import { hotcrmStack, signUpPerson, type Person } from './helpers/verify-stack';
 type Rec = Record<string, any>;
 
 /** The ten steps the ruling named, by flow and node. */
-const RULED_STEPS: ReadonlyArray<readonly [string, string]> = [
+const RULED_STEPS: ReadonlyArray<readonly [string, string]> = ([
   ['opportunity_approval', 'manager_review'],
   ['opportunity_approval', 'director_signoff'],
   ['opportunity_qualification_approval', 'qualification_review'],
@@ -38,7 +39,7 @@ const RULED_STEPS: ReadonlyArray<readonly [string, string]> = [
   ['project_budget_approval', 'finance_review'],
   ['project_initiation_approval', 'leadership_review'],
   ['project_initiation_approval', 'finance_review'],
-];
+] as const).filter(([flow]) => PSA_ON || !flow.startsWith('project_'));
 
 let verify: VerifyStack;
 let admin: string;
@@ -128,7 +129,8 @@ describe('a Sales Manager\'s own large deal (opportunity_approval)', () => {
  * this file, because the second administrator it adds would also join the
  * rescue slate of the case above.
  */
-describe('an unstaffed position, and an administrator other than the submitter', () => {
+// Project Delivery's initiation flow is the fixture: the `on` leg runs it (hotcrm#3214).
+describe.runIf(PSA_ON)('an unstaffed position, and an administrator other than the submitter', () => {
   it('a project the administrator sends for initiation goes to the other administrator, not to the position', async () => {
     const token = await verify.signUp('second.admin@approval-exclude-submitter.test', undefined, 'Second Admin');
     const secondId = String((await verify.contextFor(token)).userId);

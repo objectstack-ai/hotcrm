@@ -9,6 +9,7 @@ import { SEED_EN_LOCALES, SEED_ZH_CN_LOCALES } from '../src/sales/data/index';
 import artifact from '../objectstack.config';
 import { bootOptions } from './helpers/verify-stack';
 import { pauseGate } from './helpers/multitenant-pause-gate';
+import { PSA_ON, namesAsBuilt } from './helpers/psa-composition';
 
 // The #2700 pause (single-database multi-tenant): test/helpers/multitenant-pause.ts.
 const pause = pauseGate(import.meta.url);
@@ -179,7 +180,7 @@ const expectedCounts = (story: Rec[]): Map<string, number> => {
 };
 
 /** Every column of a story's rows that names another of its rows, and must resolve. */
-const LOOKUPS: Array<[object: string, field: string]> = [
+const AUTHORED_LOOKUPS: Array<[object: string, field: string]> = [
   ['crm_contact', 'crm_account'],
   ['crm_opportunity', 'crm_account'],
   ['crm_opportunity_line_item', 'crm_opportunity'],
@@ -207,6 +208,8 @@ const LOOKUPS: Array<[object: string, field: string]> = [
   // Project Delivery's plans (#2545).
   ['crm_project_task', 'crm_project'],
 ];
+/** As the build seeds them: Project Delivery's only with `HOTCRM_PSA=on` (hotcrm#3214). */
+const LOOKUPS = AUTHORED_LOOKUPS.filter(([object]) => namesAsBuilt([object]).length > 0);
 
 describe.each([
   { locale: 'zh-CN', story: CrmSeedDataZhCN as Rec[], other: CrmSeedData as Rec[], chinese: true },
@@ -292,7 +295,7 @@ describe.each([
     expect(linked.map((o) => [o.name, o.crm_quote]), 'every order with a Source Quote').toEqual([[links[0]!.name, quote!.id]]);
   });
 
-  it('the projects\' Percent Complete is told by their tasks (#2545)', async () => {
+  it.runIf(PSA_ON)('the projects\' Percent Complete is told by their tasks (#2545)', async () => {
     const tasks = await stack!.rows('crm_project_task');
     const ids = new Set(tasks.map((t) => t.id));
     // The tree and the links reference rows of the same story.

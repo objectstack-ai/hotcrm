@@ -8,6 +8,7 @@ import { COMPOSITION_ENV_VAR } from '../src/sales/data/index';
 import { pauseGate } from './helpers/multitenant-pause-gate';
 import { O2C_ACCOUNT_FIGURE_FIELDS } from '../src/sales/profiles/_o2c-figures';
 import { TenantAdminProfile } from '../src/sales/profiles/tenant-admin.profile';
+import { namesAsBuilt } from './helpers/psa-composition';
 
 // The #2700 pause (single-database multi-tenant): test/helpers/multitenant-pause.ts.
 const pause = pauseGate(import.meta.url);
@@ -61,7 +62,7 @@ const TOTALS = ['invoiced_amount', 'received_amount', 'unpaid_amount', 'uninvoic
  * and through what. `tenant_admin` is the SaaS composition's and is measured
  * on that boot below.
  */
-const TOTALS_READERS: ReadonlyArray<readonly [set: string, reads: boolean, through: string]> = [
+const TOTALS_READERS: ReadonlyArray<readonly [set: string, reads: boolean, through: string]> = ([
   ['crm_user',           false, 'its own readable: false rows, and nothing votes for them'],
   ['sales_rep',          true,  'its own readable: true rows'],
   ['sales_manager',      true,  'its own readable: true rows (Modify All until protocol 19)'],
@@ -74,7 +75,7 @@ const TOTALS_READERS: ReadonlyArray<readonly [set: string, reads: boolean, throu
   ['service_agent',      true,  'its own readable: true rows'],
   ['service_director',   true,  'its own readable: true rows'],
   ['system_admin',       true,  'its own readable: true rows (Modify All until protocol 19)'],
-];
+] as const).filter(([set]) => namesAsBuilt([set]).length > 0);
 
 /**
  * An account the person owns (so an own-scope set reaches it), with an issued
@@ -189,7 +190,7 @@ describe('who reads them', () => {
   // and is refused the rows. Strict lint reports the totals over an unreadable
   // child; marketing_user and service_agent acknowledge the pair on the three
   // account figures (`rollupSourceUnreadableReason`, @objectstack 18.6.0).
-  it.each(['crm_user', 'marketing_user', 'service_agent', 'project_member'])('a holder of %s alone reads no invoice and no payment', async (set) => {
+  it.each(namesAsBuilt(['crm_user', 'marketing_user', 'service_agent', 'project_member']))('a holder of %s alone reads no invoice and no payment', async (set) => {
     const holder = await signUpPerson(verify, `${set}@o2c-receivables.test`, { name: `Inert ${set}`, permissionSets: [set] });
     expect((await verify.rows('crm_invoice', {})).length, 'fixture: invoices exist').toBeGreaterThan(0);
     expect((await verify.rows('crm_payment', {})).length, 'fixture: payments exist').toBeGreaterThan(0);

@@ -15,6 +15,7 @@ import {
   saveProbeFlow, deleteProbeFlow,
   type Person,
 } from './helpers/verify-stack';
+import { PSA_ON } from './helpers/psa-composition';
 
 type Rec = Record<string, any>;
 
@@ -666,7 +667,13 @@ describe('record-after-write: one flow covers the insert and the update', () => 
 
   it('no insert-time twin of them is registered any more', () => {
     const names = (allFlows as unknown as Rec[]).map((f) => f.name as string);
+    // Project Delivery's two are registered only in a build carrying it (hotcrm#3214).
+    const PSA_FLOWS: unknown[] = [TimesheetApprovalFlow, ExpenseRequestProjectApprovalFlow];
     for (const flow of MERGED) {
+      if (!PSA_ON && PSA_FLOWS.includes(flow)) {
+        expect(names, `${flow.name} without Project Delivery`).not.toContain(flow.name);
+        continue;
+      }
       expect(names, `${flow.name} is not registered`).toContain(flow.name);
       expect(names, `${flow.name}_on_create is back`).not.toContain(`${flow.name}_on_create`);
     }

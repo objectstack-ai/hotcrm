@@ -12,6 +12,7 @@ import {
 import { localePacks, packFor, servedApp } from './helpers/composed-stack';
 import { CrmApp } from '../src/sales/apps';
 import { REPO_ROOT } from './helpers/repo-root';
+import { namesAsBuilt } from './helpers/psa-composition';
 
 /**
  * Console navigation names cited in the docs, pinned to what the platform
@@ -400,7 +401,7 @@ const crmPairKey = (group: string, child: string): string => `${group} → ${chi
  * fourth, Order to Cash; since #2316 a fifth, Project Delivery. A pair is
  * real when any of them ships it, each resolved against its own locale rows.
  */
-const CRM_SERVED_APPS: AnyRec[] = [CRM_APP_ID, 'crm_service', 'crm_marketing', 'crm_o2c', 'crm_psa'].map((name) => servedApp(name));
+const CRM_SERVED_APPS: AnyRec[] = namesAsBuilt([CRM_APP_ID, 'crm_service', 'crm_marketing', 'crm_o2c', 'crm_psa']).map((name) => servedApp(name));
 
 const { CRM_GROUP_LABELS, CRM_PAIRS, CRM_LABELS } = (() => {
   const groups = new Set<string>();

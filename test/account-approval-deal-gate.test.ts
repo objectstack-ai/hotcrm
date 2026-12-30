@@ -13,6 +13,7 @@ import {
   approveAccount, hotcrmStack, signUpPerson, systemInsert, systemUpdate, committedFile, today, draftContractFromOrder,
   type Person,
 } from './helpers/verify-stack';
+import { PSA_ON } from './helpers/psa-composition';
 
 type Rec = Record<string, any>;
 
@@ -52,9 +53,12 @@ beforeAll(async () => {
   manager = await signUpPerson(verify, 'manager@account-approval-deal-gate.test', {
     name: 'Gate Manager', positions: ['crm_sales_manager'], permissionSets: ['sales_manager'],
   });
-  pm = await signUpPerson(verify, 'pm@account-approval-deal-gate.test', {
-    name: 'Gate PM', positions: ['crm_project_manager'], permissionSets: ['project_manager'],
-  });
+  // The projects' door is Project Delivery's: the `on` leg drives it (hotcrm#3214).
+  if (PSA_ON) {
+    pm = await signUpPerson(verify, 'pm@account-approval-deal-gate.test', {
+      name: 'Gate PM', positions: ['crm_project_manager'], permissionSets: ['project_manager'],
+    });
+  }
 }, 120_000);
 
 type Verdict = 'pending' | 'rejected' | 'approved' | 'empty';
@@ -261,7 +265,7 @@ describe.each(['pending', 'rejected'] as const)('a %s account gets no new deal s
     expect((await stored('crm_sales_order', order))?.crm_contract ?? null).toBeNull();
   }, 60_000);
 
-  it('a new Delivery project is refused, and so is one that names no kind (Delivery is the default)', async () => {
+  it.runIf(PSA_ON)('a new Delivery project is refused, and so is one that names no kind (Delivery is the default)', async () => {
     const { account, name } = await accountAt(verdict);
     expectRefused(await rest('POST', '/data/crm_project', pm.token, projectDoc(account, 'delivery')), 'project', verdict, name);
     expectRefused(await rest('POST', '/data/crm_project', pm.token, projectDoc(account, 'delivery'), 'zh-CN'), 'project', verdict, name, 'zh-CN');
@@ -286,18 +290,20 @@ describe('a pending account keeps every follow-up step, and every record it alre
       subject: `Call Gale ${++k}`, status: 'not_started', related_to_type: 'crm_account', related_to_account: account,
     });
     expect(task.status, task.text).toBe(201);
-    for (const kind of ['presales', 'internal']) {
-      const res = await rest('POST', '/data/crm_project', pm.token, projectDoc(account, kind));
-      expect(res.status, `${kind}: ${res.text}`).toBe(201);
+    if (PSA_ON) {
+      for (const kind of ['presales', 'internal']) {
+        const res = await rest('POST', '/data/crm_project', pm.token, projectDoc(account, kind));
+        expect(res.status, `${kind}: ${res.text}`).toBe(201);
+      }
+      expect((await projectsOf(account)).map((p) => p.kind).sort()).toEqual(['internal', 'presales']);
     }
-    expect((await projectsOf(account)).map((p) => p.kind).sort()).toEqual(['internal', 'presales']);
   }, 60_000);
 
   it('an existing order is edited, confirmed, invoiced and collected; an existing contract and delivery project are edited', async () => {
     const { account, contact } = await accountAt('approved');
     const order = String((await verify.hooks.run('crm_sales_order', 'insert', { ...orderDoc(account, contact), subtotal: 1_000 }, { as: rep.token })).id);
     const contract = String((await verify.hooks.run('crm_contract', 'insert', contractDoc(account, contact, 'framework'), { as: manager.token })).id);
-    const project = String((await verify.hooks.run('crm_project', 'insert', projectDoc(account, 'delivery'), { as: pm.token })).id);
+    const project = PSA_ON ? String((await verify.hooks.run('crm_project', 'insert', projectDoc(account, 'delivery'), { as: pm.token })).id) : undefined;
     await setVerdict(account, 'pending');
 
     const edited = await rest('PATCH', `/data/crm_sales_order/${order}`, rep.token, { description: 'Edited while pending' });
@@ -317,8 +323,10 @@ describe('a pending account keeps every follow-up step, and every record it alre
 
     const contractEdit = await rest('PATCH', `/data/crm_contract/${contract}`, manager.token, { description: 'Edited while pending' });
     expect(contractEdit.status, contractEdit.text).toBe(200);
-    const projectEdit = await rest('PATCH', `/data/crm_project/${project}`, pm.token, { description: 'Edited while pending' });
-    expect(projectEdit.status, projectEdit.text).toBe(200);
+    if (PSA_ON) {
+      const projectEdit = await rest('PATCH', `/data/crm_project/${project}`, pm.token, { description: 'Edited while pending' });
+      expect(projectEdit.status, projectEdit.text).toBe(200);
+    }
   }, 60_000);
 });
 
@@ -339,8 +347,10 @@ describe.each(['approved', 'empty'] as const)('an %s account: everything works a
       const res = await rest('POST', '/data/crm_contract', manager.token, contractDoc(account, contact, form));
       expect(res.status, `${form}: ${res.text}`).toBe(201);
     }
-    const project = await rest('POST', '/data/crm_project', pm.token, projectDoc(account, 'delivery'));
-    expect(project.status, project.text).toBe(201);
+    if (PSA_ON) {
+      const project = await rest('POST', '/data/crm_project', pm.token, projectDoc(account, 'delivery'));
+      expect(project.status, project.text).toBe(201);
+    }
   }, 60_000);
 });
 
@@ -366,7 +376,9 @@ describe('the gate is a transition gate, read as the system', () => {
   });
 
   it('the four locales carry each sentence, and none names the account', () => {
-    for (const door of Object.keys(HOOKS) as (keyof typeof HOOKS)[]) {
+    // The project's sentence is Project Delivery's pack, in a build carrying it (hotcrm#3214).
+    const doors = (Object.keys(HOOKS) as (keyof typeof HOOKS)[]).filter((door) => PSA_ON || door !== 'project');
+    for (const door of doors) {
       for (const locale of ['zh-CN', 'ja-JP', 'es-ES']) {
         for (const verdict of ['pending', 'rejected'] as const) {
           expect(sentence(door, verdict, locale), `${door} ${verdict} ${locale}`).toBeTruthy();
@@ -378,8 +390,8 @@ describe('the gate is a transition gate, read as the system', () => {
     expect(sentence('order', 'pending', 'zh-CN')).toBe('该客户尚未通过客户审批，暂不能创建订单。请联系审批人在审批中心处理后再试。');
     expect(sentence('quote', 'pending', 'zh-CN')).toBe('该客户尚未通过客户审批，暂不能接受报价。请联系审批人在审批中心处理后再试。');
     expect(sentence('contract', 'pending', 'zh-CN')).toBe('该客户尚未通过客户审批，暂不能创建合同。请联系审批人在审批中心处理后再试。');
-    expect(sentence('project', 'pending', 'zh-CN')).toBe('该客户尚未通过客户审批，暂不能创建交付项目。请联系审批人在审批中心处理后再试。');
-    for (const door of Object.keys(HOOKS) as (keyof typeof HOOKS)[]) {
+    if (PSA_ON) expect(sentence('project', 'pending', 'zh-CN')).toBe('该客户尚未通过客户审批，暂不能创建交付项目。请联系审批人在审批中心处理后再试。');
+    for (const door of doors) {
       expect(sentence(door, 'rejected', 'zh-CN')).toBe('该客户的审批已被驳回，请修改客户信息后重新提交审批。');
     }
   });
