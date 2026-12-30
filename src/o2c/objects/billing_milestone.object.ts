@@ -119,6 +119,13 @@ export const BillingMilestone = ObjectSchema.create({
       // package says it is nullable (a managed upgrade's
       // `relaxInstallDeclaredNotNull`; hotcrm#2557, ruling A on #2583).
       storage: { notNull: false },
+      // Scoped to the account (hotcrm#3200), as the order lookup is: the
+      // contract page's Add lists only that account's rows with no contract,
+      // where it listed every account's. The contract page's New seeds the
+      // account with the contract (objectstack#37283), so the prefilled
+      // contract is kept. A row whose order is under no contract is still
+      // refused this contract on save (`_row-stamp.ts`, `order_outside`).
+      dependsOn: ['crm_account'],
       deleteBehavior: 'cascade',
       lookupAutofill: [{ target: 'crm_account', source: 'crm_account', overwrite: true }],
     }),

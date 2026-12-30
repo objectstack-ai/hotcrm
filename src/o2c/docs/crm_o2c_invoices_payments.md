@@ -35,7 +35,10 @@ red-reversed. A rep's invoice comes through an invoice request.
   its account; on a payment, so does choosing a payment plan. An order or a
   contract of another account is refused, naming it. An order under a
   contract brings its contract: one that names a different contract is
-  refused, and so is an order and a contract of two different accounts. When a payment names a payment plan but no order or
+  refused, and so is an order and a contract of two different accounts. A
+  payment whose order is under no contract cannot be put under a contract
+  (from the contract's **Add**, the form or an import): put the order under
+  the contract first, and its payments follow. When a payment names a payment plan but no order or
   contract, they are filled in from the plan, so the order's and the
   contract's totals count the same payments the plan does.
 - **The order's contract carries to its invoices and payments.** When an order
