@@ -47,6 +47,7 @@ export const en: TranslationData = {
         },
         language: {
           label: 'Language',
+          help: 'The language the article is written in. Required to publish it.',
           options: { en: 'English', zh_cn: 'Simplified Chinese', es_es: 'Spanish', ja_jp: 'Japanese' },
         },
         owner_id: { label: 'Owner' },
