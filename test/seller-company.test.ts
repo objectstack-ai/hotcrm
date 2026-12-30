@@ -299,6 +299,13 @@ describe('invoice request and invoice take the seller of what they come from', (
     await storedAs('crm_sales_order', east, { seller_company: null });
     await ok(rep, 'PATCH', `crm_invoice_request/${id}`, { crm_sales_order: east });
     expect(await sellerOf('crm_invoice_request', id), 'the company the order belongs to').toBe(group.east.id);
+    // The order's company, not the request's own: this order belongs to South.
+    const third = await siblingOrder(south);
+    await storedAs('crm_sales_order', third, { seller_company: null, owning_company_id: group.south.id });
+    await ok(rep, 'PATCH', `crm_invoice_request/${id}`, { crm_sales_order: third });
+    expect(ref((await row('crm_invoice_request', id)).owning_company_id)).toBe(group.east.id);
+    expect(await sellerOf('crm_invoice_request', id)).toBe(group.south.id);
+    await ok(rep, 'PATCH', `crm_invoice_request/${id}`, { crm_sales_order: east });
     // As the request made new from that order has it.
     expect(await sellerOf('crm_invoice_request', await newRequest({ crm_sales_order: east }))).toBe(group.east.id);
 
