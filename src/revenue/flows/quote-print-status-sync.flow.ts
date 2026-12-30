@@ -53,8 +53,11 @@ export const QuotePrintStatusSyncFlow: Flow = {
   description: "When an opportunity's Large Deal Approval, Approved Amount, Amount against the large-deal line or open/closed state changes, judge again whether each of its open quotes can be printed.",
   type: 'record_change',
   status: 'active',
-  // System, for the reason in the header: the trigger may carry no user.
-  // It writes one field, on the deal's own open quotes, found by id.
+  // System, because the trigger is often the approval's verdict write, landed
+  // by the approvals service or by `opportunity_approval` (itself `runAs:
+  // 'system'`), so the run may carry no user to read the quotes under (#684).
+  // It writes one field, on the deal's own open quotes, found by id in the
+  // deal's organization.
   runAs: 'system',
   variables: [],
   nodes: [

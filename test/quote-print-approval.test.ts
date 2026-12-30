@@ -4,6 +4,7 @@ import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { ExpressionEngine } from '@objectstack/formula';
 import { PrintQuoteAction } from '../src/revenue/actions/quote.actions';
+import { QuotePrintStatusSyncFlow } from '../src/revenue/flows/quote-print-status-sync.flow';
 import { hotcrmStack, signUpPerson, systemUpdate, type Person } from './helpers/verify-stack';
 
 /**
@@ -170,6 +171,9 @@ describe('hotcrm#3209: the rules, on the booted app', CASE, () => {
   });
 
   it('the opportunity needs approval (300,000, 10%): not printable until the opportunity is approved, then printable', async () => {
+    // The opportunity's approval reaches the quote through this flow (its
+    // ablation, a start condition that never holds, turns this case red).
+    expect(QuotePrintStatusSyncFlow.name).toBe('quote_print_status_sync');
     const d = await openDeal(300_000);
     const q = await draftQuote(d, 10, [{ quantity: 300 }]);
     await settle(async () => expect(await printable(q)).toEqual({ status: 'opportunity_unapproved', offered: false }));
