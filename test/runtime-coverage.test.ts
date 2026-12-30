@@ -183,6 +183,10 @@ const RUNTIME_TEST_FILES = [
   'o2c-reversal-notices.test.ts',
   // hotcrm#2556 — the expense module's guard and its two approvals, run as
   // the spender, the manager and finance, and with each module disabled.
+  // hotcrm#2939, hotcrm#3214 — a deleted billing-run step derives the
+  // order's generated step again (`billing_step_derive_remainder`), on the
+  // steps an install that billed with Project Delivery still holds.
+  'o2c-billing-step-delete.test.ts',
   'expense-module.test.ts',
   // hotcrm#2580 — a report read against its travel request: the amounts on
   // both, and the last paid report closing the request.

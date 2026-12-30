@@ -272,11 +272,11 @@ describe('every refusal names a code the platform will echo (#1075)', () => {
     // one call in the body each of the four objects the stamp serves lowers.
     // 181 until hotcrm#3214 took Project Delivery out of the package: its
     // hooks' refusals went with it, and so did `expense_line_lock`'s refusal of
-    // an expense's project changed while it is on a report.
+    // an expense's project changed while it is on a report: 151.
     // The number is hand-maintained on purpose: a new refusal has to be a
     // deliberate edit here, so a guard that quietly stopped being swept cannot
     // hide behind a count that follows it.
-    expect(sites).toHaveLength(0);
+    expect(sites).toHaveLength(151);
   });
 
   it('uses only members of the platform ErrorCode enum', () => {

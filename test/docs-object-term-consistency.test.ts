@@ -201,28 +201,11 @@ const TERMS: Record<string, Term> = {
       },
     },
   },
-  // #2699: the three rows below follow drifts #2611 found on the docs and
-  // could not retire while the zh-CN pack's own dataset descriptions and help
-  // still carried the old words. Their Traditional twins joined in #2691,
-  // once the last zh-Hant line carrying each read the pack word.
-  crm_time_entry: {
-    hant: '工時明細',
-    minPages: 5,
-    retired: [
-      '\u5de5\u65f6\u8bb0\u5f55', // 工时记录 — the time dataset's descriptions and analytics/cubes.zh-Hans (#2699); whats-new on both faces (#2611)
-      '\u5de5\u6642\u8a18\u9304', // 工時記錄 — its Traditional twin: analytics/cubes.zh-Hant (#2691)
-    ],
-    pins: {},
-  },
-  crm_timesheet: {
-    hant: '工時單',
-    minPages: 10,
-    retired: [
-      '\u5de5\u65f6\u8868', // 工时表 — both PSA datasets' member descriptions (#2699)
-      '\u5de5\u6642\u8868', // 工時表 — its Traditional twin (never shipped; banned anyway)
-    ],
-    pins: {},
-  },
+  // #2699: the row below follows a drift #2611 found on the docs and could
+  // not retire while the zh-CN pack's own help still carried the old word (the
+  // time entry's and the timesheet's rows left with Project Delivery,
+  // hotcrm#3214). Its Traditional twin joined in #2691, once the last zh-Hant
+  // line carrying it read the pack word.
   crm_contract: {
     hant: '合約',
     minPages: 30,
@@ -250,16 +233,6 @@ const TERMS: Record<string, Term> = {
       // pack's own word for that account type, so HOMONYMS excuses its lawful
       // sites, on the zh-Hans pages and in the pack, by the same pack path.
       '\u6f5c\u5728\u5ba2\u6237',
-    ],
-    pins: {},
-  },
-  crm_project: {
-    hant: '項目',
-    // Measured after #2691's sweep: 36 zh-Hans / 42 zh-Hant pages say it.
-    minPages: 30,
-    retired: [
-      '\u5c08\u6848', // 專案 — 81 zh-Hant sites (#2691), beside the 616 that already wrote 項目
-      '\u4e13\u6848', // 专案 — its Simplified twin (never shipped; banned anyway)
     ],
     pins: {},
   },
@@ -711,11 +684,6 @@ describe.each(Object.entries(TERMS))('%s is one Chinese word everywhere (#837)',
         // `status-state-machines.test.ts` joined once #2709 swept the zh-Hans
         // state-machines page and its Simplified cell moved to 线索.
         crm_lead: ['test/sharing-coverage.test.ts', 'test/status-state-machines.test.ts'],
-        crm_project: ['test/sharing-coverage.test.ts'],
-        // Measured on b6ee3c5f (#2699): the suites that write each object's
-        // Simplified name as a row of their own.
-        crm_time_entry: ['test/sharing-coverage.test.ts'],
-        crm_timesheet: ['test/sharing-coverage.test.ts', 'test/automation-docs-coverage.test.ts'],
         crm_contract: [
           'test/sharing-coverage.test.ts',
           'test/status-state-machines.test.ts',
@@ -883,7 +851,7 @@ describe('the pack surface the rules scan (#2352)', () => {
     // out of every pack rule above without turning any of them red.
     expect(MODULE_PACKS).toEqual([
       'src/expense/translations/zh-CN.ts',
-      'src/marketing/translations/zh-CN.ts', 'src/o2c/translations/zh-CN.ts', 'src/psa/translations/zh-CN.ts',
+      'src/marketing/translations/zh-CN.ts', 'src/o2c/translations/zh-CN.ts',
       'src/revenue/translations/zh-CN.ts', 'src/service/translations/zh-CN.ts',
     ]);
   });

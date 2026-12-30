@@ -100,7 +100,7 @@ describe('the expense standard is a table of advisory rows in the expense module
     // Every set holding an expense row reads every standard and writes none.
     const readers = sets.filter((s) => s.objects?.crm_expense && !['finance_controller', 'ar_accountant', 'system_admin', 'tenant_admin'].includes(s.name));
     expect(readers.map((s) => s.name).sort()).toEqual(
-      ['crm_user', 'marketing_user', 'project_manager', 'project_member', 'sales_leadership', 'sales_manager', 'sales_rep', 'service_agent'],
+      ['crm_user', 'marketing_user', 'sales_leadership', 'sales_manager', 'sales_rep', 'service_agent'],
     );
     for (const set of readers) {
       expect(set.objects.crm_expense_standard, set.name).toMatchObject({ allowRead: true, allowCreate: false, allowEdit: false, allowDelete: false });
