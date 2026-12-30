@@ -6,7 +6,7 @@ import { SalesOrderContractFillFlow } from '../src/o2c/flows/sales-order-contrac
 import { o2cStack, appStack } from '../objectstack.composition';
 import { INVOICE_KIND } from './helpers/invoice-kind';
 import {
-  approveAccount, hotcrmStack, signUpPerson, committedFile, flowRuns, activateContract, draftContractFromOrder, insertOrderAs, type Person,
+  approveAccount, hotcrmStack, signUpPerson, switchFlow, committedFile, flowRuns, activateContract, draftContractFromOrder, insertOrderAs, type Person,
 } from './helpers/verify-stack';
 
 /**
@@ -107,6 +107,28 @@ describe('on the booted stack', () => {
     return { account, order, contract };
   };
 
+  /**
+   * A step of `orderId`, a 700 on `contractId` while the order is under no
+   * contract: the state a step saved before hotcrm#3200 can be in, which a
+   * save now refuses (`order_outside`). Made the way it came about: saved
+   * while the order was under that contract, the order's contract then
+   * cleared with this flow switched off, so the step stayed where it was.
+   */
+  const earlierStep = async (name: string, orderId: string, contractId: string): Promise<Rec> => {
+    await switchFlow(verify, FLOW, false);
+    try {
+      await update('crm_sales_order', { id: orderId, crm_contract: contractId });
+      const step = await insert('crm_billing_milestone', {
+        name, crm_sales_order: orderId, planned_amount: 700, planned_date: '2026-11-01',
+      });
+      await update('crm_sales_order', { id: orderId, crm_contract: null });
+      expect(await contractOf('crm_billing_milestone', step.id), 'fixture: the step stayed on the contract').toBe(contractId);
+      return step;
+    } finally {
+      await switchFlow(verify, FLOW, true);
+    }
+  };
+
   /** A plan step, an issued invoice on it, and a payment on the invoice, all on `orderId`. */
   const rowsOn = async (orderId: string): Promise<{ step: Rec; inv: Rec; pay: Rec }> => {
     const step = await insert('crm_billing_milestone', {
@@ -148,9 +170,7 @@ describe('on the booted stack', () => {
       framework = await f.contract();
       other = await f.contract();
       // A step on the order that already names a contract of the account: it keeps it.
-      kept = await insert('crm_billing_milestone', {
-        name: `Kept ${++k}`, crm_sales_order: f.order.id, crm_contract: other.id, planned_amount: 700, planned_date: '2026-11-01',
-      });
+      kept = await earlierStep(`Kept ${++k}`, f.order.id, other.id);
       // Another order of the account, with a step and no contract: not touched.
       const second = await insert('crm_sales_order', {
         name: `Later Second ${++k}`, crm_account: f.account.id, status: 'confirmed', order_date: '2026-10-01',
@@ -244,9 +264,7 @@ describe('on the booted stack', () => {
         rows = await rowsOn(f.order.id);
         [a, b, c] = [await f.contract(), await f.contract(), await f.contract()];
         // Named while the order had no contract: a step on a third contract.
-        third = await insert('crm_billing_milestone', {
-          name: `Third ${++k}`, crm_sales_order: f.order.id, crm_contract: c.id, planned_amount: 700, planned_date: '2026-11-01',
-        });
+        third = await earlierStep(`Third ${++k}`, f.order.id, c.id);
         await setContract(f.order.id, a.id, 1);
         cBefore = await figures('crm_contract', c.id);
         await setContract(f.order.id, b.id, 2);
