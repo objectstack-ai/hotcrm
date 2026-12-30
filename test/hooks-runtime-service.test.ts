@@ -917,7 +917,7 @@ describe('knowledge_article_publish_timestamps', () => {
   /** An article in `doc`'s stored state, written as the system. */
   const articleOf = async (doc: Rec): Promise<Rec> =>
     (await verify.seed('crm_knowledge_article', [{
-      title: `How to reset ${++k}`, body: 'Open Settings › Security.', summary: 'Password reset.', audience: 'public',
+      title: `How to reset ${++k}`, body: 'Open Settings › Security.', summary: 'Password reset.', audience: 'public', language: 'en',
       owner_id: agent.id, ...doc,
     }]))[0]!;
   /** The agent's edit of an article, read back. */
@@ -1041,7 +1041,7 @@ describe('knowledge_article_publish_timestamps', () => {
     const before = Date.now();
     const written = await verify.hooks.run('crm_knowledge_article', 'insert', {
       title: `Backdated ${++k}`, body: 'Open Settings › Security.', summary: 'Password reset.',
-      status: 'published', audience: 'public', last_reviewed_at: ORIGINAL_REVIEW,
+      status: 'published', audience: 'public', language: 'en', last_reviewed_at: ORIGINAL_REVIEW,
     }, as(agent));
     expect(new Date((await stored('crm_knowledge_article', written.id)).last_reviewed_at).getTime(), 'insert')
       .toBeGreaterThanOrEqual(before - 1000);
