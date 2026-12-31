@@ -37,6 +37,17 @@ export const INVOICE_REQUEST_STATUS_OPTIONS = [
 export const INVOICE_REQUEST_HOLDING_STATUSES = ['in_approval', 'to_invoice', 'partly_invoiced'] as const;
 
 /**
+ * The order statuses an invoice request may be submitted on (hotcrm#3146, the
+ * rule settled on 2026-12-22): Confirmed and Completed. The request's Order
+ * picker lists only these (hotcrm#3224), so a rep is not offered an order the
+ * submit then refuses. `invoice_request_quota` (`invoice_request.hook.ts`)
+ * spells the same two inside its sandboxed body;
+ * `test/o2c-invoice-request-order-picker.test.ts` pins what the picker admits
+ * equal to what the submit accepts, status by status.
+ */
+export const INVOICEABLE_ORDER_STATUSES = ['confirmed', 'completed'] as const;
+
+/**
  * Whether a request In Approval still fits its deal's Available to Request
  * (hotcrm#3055, the maintainer 2026-12-23: no automatic rejection; finance's
  * page shows the figure and marks it when it is exceeded). Written by
