@@ -73,7 +73,7 @@ describe('reloading the demo after the organization switches to zh-CN (#2824)', 
 
   it('the reload keeps every English row and writes the Chinese story beside it', async () => {
     expect(replay.inserted).toBeGreaterThan(0);
-    for (const object of ['crm_account', 'crm_opportunity', 'crm_campaign', 'crm_project']) {
+    for (const object of ['crm_account', 'crm_opportunity', 'crm_campaign']) {
       const names = (await stack!.rows(object)).map((r) => String(r.name));
       const english = namesOf(CrmSeedData as Rec[], object);
       const chinese = namesOf(CrmSeedDataZhCN as Rec[], object);

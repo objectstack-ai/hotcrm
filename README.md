@@ -6,7 +6,7 @@
 
 <!-- shared:headline -->
 
-**Leads, orders, projects, cash and expenses in one open-source business system.**
+**Leads, orders, cash and expenses in one open-source business system.**
 
 Change it with AI when your business changes. Let your own AI agents work in it with each user's permissions.
 
@@ -24,10 +24,9 @@ Change it with AI when your business changes. Let your own AI agents work in it 
 <!-- section:who -->
 ## Who it is for
 
-Companies that sell products, project services or subscriptions, and want sales, service, delivery and finance on one system. Three sample scenarios walk the whole chain:
+Companies that sell products or subscriptions, and want sales, service and finance on one system. Two sample scenarios walk the whole chain:
 
 - [A product sale](https://hotcrm.com/docs/getting-started/scenario-product-sale): lead, opportunity, quote, order, contract, invoice and payment, and where each step hands over.
-- [Project services](https://hotcrm.com/docs/getting-started/scenario-project-services): the deal, the contract and its collection plan, the project with its plan, budget, timesheets and expenses, and the invoices finance records.
 - [A subscription](https://hotcrm.com/docs/getting-started/scenario-subscription): the contract with its terms and renewal, one collection step per period, the invoices, and the renewal deal.
 
 <!-- section:chain -->
@@ -35,20 +34,20 @@ Companies that sell products, project services or subscriptions, and want sales,
 
 <!-- shared:chain -->
 
-[Lead](https://hotcrm.com/docs/sales/leads) → [Opportunity](https://hotcrm.com/docs/sales/opportunities) → [Quote](https://hotcrm.com/docs/sales/quotes) → [Order](https://hotcrm.com/docs/sales/orders) → [Contract or project](https://hotcrm.com/docs/sales/contracts) → [Invoice and payment](https://hotcrm.com/docs/order-to-cash/invoices-and-payments)
+[Lead](https://hotcrm.com/docs/sales/leads) → [Opportunity](https://hotcrm.com/docs/sales/opportunities) → [Quote](https://hotcrm.com/docs/sales/quotes) → [Order](https://hotcrm.com/docs/sales/orders) → [Contract](https://hotcrm.com/docs/sales/contracts) → [Invoice and payment](https://hotcrm.com/docs/order-to-cash/invoices-and-payments)
 
-[Approved hours, travel and expenses on a project count in its cost, so the margin is measured against what the customer pays.](https://hotcrm.com/docs/projects/time-and-expenses)
+[Each employee's expenses and travel are approved and paid back in the Expenses app.](https://hotcrm.com/docs/expenses)
 
 <!-- /shared:chain -->
 
 It is one data set from the first lead to the last payment: nothing is exported from one system and imported into the next.
 
 <!-- section:apps -->
-## Six apps
+## Five apps
 
 <!-- shared:apps -->
 
-Everyone opens the app for their job. Sales is always there; an administrator can switch the other five off.
+Everyone opens the app for their job. Sales is always there; an administrator can switch the other four off.
 
 | App | For | What it does |
 | --- | --- | --- |
@@ -56,7 +55,6 @@ Everyone opens the app for their job. Sales is always there; an administrator ca
 | [Service](https://hotcrm.com/docs/service) | Service agents and managers | Cases with SLAs and escalation, and the knowledge base. |
 | [Marketing](https://hotcrm.com/docs/marketing) | Marketers | Campaigns, and the leads and contacts they reach. |
 | [Order to Cash](https://hotcrm.com/docs/order-to-cash) | Finance | Each account's collection plan, and its invoices and payments with or without a contract. |
-| [Project Delivery](https://hotcrm.com/docs/projects) | Project managers, consultants and finance | Projects, staffing, plans, timesheets and budgets, with cost and margin. |
 | [Expenses](https://hotcrm.com/docs/expenses) | Every employee | Expenses with their receipts, expense reports, travel requests and their approval. |
 
 <!-- /shared:apps -->
@@ -74,9 +72,9 @@ One screen from each app, captured on ObjectStack 18.5.0 (Order to Cash on 19.0.
 | --- | --- |
 | ![A campaign record with lifecycle stage, schedule, budget, revenue, and ROI.](https://raw.githubusercontent.com/objectstack-ai/hotcrm/main/assets/screenshots/hotcrm/campaign-detail/en.png) | ![An issued invoice with its account, the contract it bills, issue date, due date, status and amount, beside its activity history.](https://raw.githubusercontent.com/objectstack-ai/hotcrm/main/assets/screenshots/hotcrm/invoice-payments/en.png) |
 
-| Project Delivery: project plan on a Gantt | Expenses: expense report with its expenses |
-| --- | --- |
-| ![The Stark Medical pilot's seven tasks on a Gantt, with start and end dates, predecessor links, progress by status and today's marker.](https://raw.githubusercontent.com/objectstack-ai/hotcrm/main/assets/screenshots/hotcrm/project-plan/en.png) | ![A submitted expense report with its total and amount to pay back, its approval path, and the Expenses tab listing four expenses by date, category, amount, who paid and merchant.](https://raw.githubusercontent.com/objectstack-ai/hotcrm/main/assets/screenshots/hotcrm/expense-report/en.png) |
+| Expenses: expense report with its expenses |
+| --- |
+| ![A submitted expense report with its total and amount to pay back, its approval path, and the Expenses tab listing four expenses by date, category, amount, who paid and merchant.](https://raw.githubusercontent.com/objectstack-ai/hotcrm/main/assets/screenshots/hotcrm/expense-report/en.png) |
 
 <!-- section:ai -->
 ## AI and agents
@@ -111,18 +109,18 @@ Until the platform can be told which language to seed (objectstack#39021), the f
 
 The definition is the app. Objects and fields, rules, screens, flows, permissions and translations are typed metadata under `src/`: change a field there and the table, the API and the screens follow, with no second application to keep in step. An AI coding agent such as Claude Code writes that change in your copy of the repository, and `pnpm validate` checks it against the platform's schema before it ships.
 
-Today the definition holds **44 business objects**, **78 actions**, **72 flows**, **7 dashboards**, **11 datasets** and **18 positions**, in **4 languages** (en, zh-CN, es-ES, ja-JP).
+Today the definition holds **36 business objects**, **76 actions**, **65 flows**, **6 dashboards**, **9 datasets** and **14 positions**, in **4 languages** (en, zh-CN, es-ES, ja-JP).
 
 HotCRM is built on [ObjectStack](https://github.com/objectstack-ai/objectstack), the open-source platform that runs one business definition as the database, the API, the screens and the agent tools at once. [Customize and extend](https://hotcrm.com/docs/developers/customize-and-extend) walks through a change.
 
 <!-- section:developers -->
 ## Developers
 
-HotCRM is one artifact of seven packages: the Sales app and six modules an administrator can switch off ([Enable and disable modules](https://hotcrm.com/docs/administration/modules)).
+HotCRM is one artifact of six packages: the Sales app and five modules an administrator can switch off ([Enable and disable modules](https://hotcrm.com/docs/administration/modules)).
 
 ```
 hotcrm/
-├── objectstack.config.ts         # composeStacks(): the one artifact, carrying the seven package stacks
+├── objectstack.config.ts         # composeStacks(): the one artifact, carrying the six package stacks
 ├── objectstack.composition.ts    # the package stacks, built
 ├── src/
 │   ├── sales/                    # the app package: accounts, contacts, leads, opportunities, orders, contracts, activities
@@ -130,10 +128,10 @@ hotcrm/
 │   ├── revenue/                  # module: products, price books, quotes (shown inside Sales)
 │   ├── marketing/                # module: campaigns and their members
 │   ├── o2c/                      # module: collection plans, invoices, payments (Order to Cash)
-│   ├── psa/                      # module: projects, staffing, plans, timesheets, budgets (Project Delivery)
 │   ├── expense/                  # module: expenses, expense reports, travel requests
 │   └── docs/                     # the in-app manuals, shipped inside the artifact
 ├── apps/docs/                    # the docs site, published at https://hotcrm.com/docs
+├── parked/project-delivery/      # Project Delivery, not packaged: kept code and the note on restoring it
 └── content/docs/                 # the docs content, in en, zh-Hans and zh-Hant
 ```
 

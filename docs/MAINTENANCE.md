@@ -18,7 +18,7 @@ management surface. Know which file owns which fact:
 | --- | --- |
 | Conventions for humans + AI agents | [`AGENTS.md`](../AGENTS.md) |
 | Customer requirements → product disposition | [`docs/requirements/`](requirements/README.md) |
-| App identity (id, namespace, version) | the seven package manifests — [`src/sales/index.ts`](../src/sales/index.ts) (the app, the artifact's identity) and one `src/<module>/index.ts` per module (`service`, `revenue`, `marketing`, `o2c`, `expense`, `psa`), listed in [`objectstack.config.ts`](../objectstack.config.ts) — + [`objectstack.manifest.json`](../objectstack.manifest.json) |
+| App identity (id, namespace, version) | the six package manifests — [`src/sales/index.ts`](../src/sales/index.ts) (the app, the artifact's identity) and one `src/<module>/index.ts` per module (`service`, `revenue`, `marketing`, `o2c`, `expense`), listed in [`objectstack.config.ts`](../objectstack.config.ts) — + [`objectstack.manifest.json`](../objectstack.manifest.json) |
 | What metadata exists (live counts) | [`docs/STATUS.md`](STATUS.md) — regenerated from `pnpm validate` |
 | How it ships | [`docs/RELEASE_STRATEGY.md`](RELEASE_STRATEGY.md) |
 | What changed, per release | [`CHANGELOG.md`](../CHANGELOG.md) + `.changeset/` |
@@ -57,14 +57,13 @@ can silently invalidate existing metadata or **seed data** (see §4). Treat ever
 2. Update `engines.protocol` in [`objectstack.manifest.json`](../objectstack.manifest.json)
    to match the installed `@objectstack/spec` (e.g. `^19.0.0`; the template manifest
    carries no `specVersion` since 18.4.0, ADR-0049), and the same
-   range declared in all seven package manifests
+   range declared in all six package manifests
    ([`src/sales/index.ts`](../src/sales/index.ts),
    [`src/service/index.ts`](../src/service/index.ts),
    [`src/revenue/index.ts`](../src/revenue/index.ts),
    [`src/marketing/index.ts`](../src/marketing/index.ts),
    [`src/o2c/index.ts`](../src/o2c/index.ts),
-   [`src/expense/index.ts`](../src/expense/index.ts),
-   [`src/psa/index.ts`](../src/psa/index.ts); the list of packages is
+   [`src/expense/index.ts`](../src/expense/index.ts); the list of packages is
    [`objectstack.config.ts`](../objectstack.config.ts)) and the manifest to the
    new protocol major (ADR-0087; the runtime refuses to load the app under a
    protocol major outside this range).
@@ -122,7 +121,7 @@ both before strict validation is safe to enable.
 roll-up `count` / `sum` columns left `NULL` on rows saved before the column
 existed or before the create-time fix. **It applies to HotCRM**: the app
 declares platform roll-up fields (`Field.summary(`) over child objects in
-the sales, revenue, Order to Cash, Expenses and Project Delivery packages, and
+the sales, revenue, Order to Cash and Expenses packages, and
 `master_detail` relationships beside them — `git grep -n "Field.summary(" -- src`
 lists the roll-ups, `git grep -n "Field.masterDetail(" -- src` the relationships.
 The platform computes a roll-up when a child row is written, so a roll-up
@@ -604,14 +603,8 @@ and the account's Order to Cash figures, and the script checks, signed in as
 each, that invoices and payments answer them with rows. Neither owns any seeded
 record — finance does not own the routed book ([#2821]).
 
-The consultant (Project Team Member) is there so Project Delivery has figures
-([#3023], ruling 7903867312 on [#3028]). The script staffs the Wayne Operations
-Module Rollout project with the dev admin as its project manager, the consultant
-and the finance controller. The consultant books her hours for last week and
-this week, and the script submits last week's timesheet as her and approves it
-as the dev admin through the approvals door, so the project's Actual Cost,
-Approved Hours and Budget Used read above zero. The dev admin books no hours:
-on a box with one administrator nobody could approve them.
+The consultant (Project Team Member) and the project staffing ([#3023], [#3028])
+left with Project Delivery (hotcrm#3214); they are kept in `parked/project-delivery/`.
 
 The two reps have the sales manager as their manager ([#3036], D2 a), so she
 approves what they submit; nobody else has one. The script sets it through
@@ -694,11 +687,11 @@ Three things worth knowing before changing any of it:
 ## 5. Releasing
 
 HotCRM ships as **one** release artifact (`hotcrm` / `app.objectstack.hotcrm`)
-carrying seven packages: the app package and six modules. `changeset version` writes
-`package.json` and `CHANGELOG.md`; the seven package manifests' `version`
+carrying six packages: the app package and five modules. `changeset version` writes
+`package.json` and `CHANGELOG.md`; the six package manifests' `version`
 (`src/sales/index.ts`, `src/service/index.ts`, `src/revenue/index.ts`,
-`src/marketing/index.ts`, `src/o2c/index.ts`, `src/expense/index.ts`,
-`src/psa/index.ts`) and the marketplace publish note
+`src/marketing/index.ts`, `src/o2c/index.ts`, `src/expense/index.ts`)
+and the marketplace publish note
 are matched to it by hand, and `pnpm verify` fails if a manifest drifts from
 `package.json`.
 

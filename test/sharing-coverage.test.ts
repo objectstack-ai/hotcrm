@@ -139,10 +139,6 @@ const ACCOUNT_CHILD_COVERAGE: Record<string, 'derived' | 'own_only' | 'partial'>
   // hotcrm#3054: the invoice request, its master the account.
   crm_invoice_request: 'derived',
   crm_payment: 'derived',
-  // #2316: a project is private and reached through its own rules — the team
-  // and the project manager named on the row, and finance by position — never
-  // through the account. A shared account does not carry its projects.
-  crm_project: 'partial',
   // #2559: an expense report is private and reached through its approver
   // rule; its optional Account says whose spend it was, and a shared account
   // does not carry its reports.
@@ -609,15 +605,6 @@ const ROW_LABEL: Record<string, Record<Locale, string>> = {
   crm_invoice_line: { en: 'Invoice Line', 'zh-Hans': '发票明细', 'zh-Hant': '發票明細' },
   // hotcrm#3059 — the red reversal request on an invoice.
   crm_invoice_reversal: { en: 'Red Reversal Request', 'zh-Hans': '红冲申请', 'zh-Hant': '紅沖申請' },
-  // #2316 — Project Delivery.
-  crm_project: { en: 'Project', 'zh-Hans': '项目', 'zh-Hant': '項目' },
-  crm_project_member: { en: 'Project Member', 'zh-Hans': '项目成员', 'zh-Hant': '項目成員' },
-  crm_project_task: { en: 'Project Task', 'zh-Hans': '项目任务', 'zh-Hant': '項目任務' },
-  crm_project_budget: { en: 'Project Budget', 'zh-Hans': '项目预算', 'zh-Hant': '項目預算' },
-  crm_project_budget_line: { en: 'Budget Line', 'zh-Hans': '预算明细', 'zh-Hant': '預算明細' },
-  crm_rate_card: { en: 'Rate Card', 'zh-Hans': '费率卡', 'zh-Hant': '費率卡' },
-  crm_timesheet: { en: 'Timesheet', 'zh-Hans': '工时单', 'zh-Hant': '工時單' },
-  crm_time_entry: { en: 'Time Entry', 'zh-Hans': '工时明细', 'zh-Hant': '工時明細' },
   crm_expense: { en: 'Expense', 'zh-Hans': '费用', 'zh-Hant': '費用' },
   crm_expense_report: { en: 'Expense Report', 'zh-Hans': '报销单', 'zh-Hant': '報銷單' },
   // #2578 — the travel request, labelled 出差申请 in the zh-CN pack.

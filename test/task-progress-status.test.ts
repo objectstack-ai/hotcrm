@@ -12,7 +12,8 @@ type Rec = Record<string, any>;
  * as the rep who owns the task: a Completed task reads 100 and a Not Started
  * one 0, whichever field the save names; in between the rep's own figure
  * stands; reopening a Completed task gives up the 100 (hotcrm#2768, ruling
- * (a)). The same rule on project tasks is pinned in `psa-project-tasks.test.ts`.
+ * (a)). The same rule on project tasks was pinned in `psa-project-tasks.test.ts`,
+ * parked with Project Delivery (`parked/project-delivery/test/`, hotcrm#3214).
  *
  * A file of its own: `hooks-runtime-service.test.ts`, which pins the rest of
  * `task_completion`, is at the source-size cap's edge.

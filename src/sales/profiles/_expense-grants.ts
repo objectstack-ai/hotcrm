@@ -26,9 +26,11 @@
  *     (`describeAnchorForbiddenBits`, `test/default-permission-set.test.ts`).
  *   - {@link EXPENSE_OWN_READ_ALL} — the sets that read every expense: finance
  *     (`finance_controller`, `ar_accountant`), and the sales managers and
- *     manager, who reads every project's figures and so every row behind
- *     them (`os lint` `security-rollup-source-unreadable`, as before
- *     hotcrm#2556). View All reads; it edits nothing that is not theirs.
+ *     manager, granted while it read every project's figures and so every
+ *     row behind them (`os lint` `security-rollup-source-unreadable`, as
+ *     before hotcrm#2556). Project Delivery left the package at hotcrm#3214
+ *     and the grant stayed as it was. View All reads; it edits nothing that
+ *     is not theirs.
  *   - {@link EXPENSE_READ_ALL} — `sales_leadership`, read-only by ruling
  *     (#2492 A): every expense read, nothing written. Its holders record their
  *     own through `crm_user`, as every member does.

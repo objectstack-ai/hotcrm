@@ -72,8 +72,9 @@ beforeAll(async () => {
   manager = await signUpPerson(verify, 'manager@expense-out-of-menu.test', {
     name: 'Menu Manager', positions: ['crm_sales_manager'], permissionSets: ['sales_manager'],
   });
+  // A sales rep: the project member who spent here left with Project Delivery (hotcrm#3214).
   spender = await signUpPerson(verify, 'spender@expense-out-of-menu.test', {
-    name: 'Menu Spender', positions: ['crm_project_member'], permissionSets: ['project_member'],
+    name: 'Menu Spender', positions: ['crm_sales_rep'], permissionSets: ['sales_rep'],
   });
   loner = await signUpPerson(verify, 'loner@expense-out-of-menu.test', {
     name: 'Menu Loner', positions: ['crm_marketing_user'], permissionSets: ['marketing_user'],
@@ -91,12 +92,6 @@ describe('the two to-approve lists are in no menu; the Inbox is (hotcrm#3024, op
       expect(ids, 'the other entries stay').toEqual(expect.arrayContaining(['nav_my_expenses', 'nav_my_expense_reports', 'nav_my_travel_requests']));
     },
   );
-
-  it('the Project Delivery app keeps My Expenses and the Inbox, and no longer carries Reports to Approve', async () => {
-    const ids = await navIds('crm_psa', finance);
-    expect(ids).toEqual(expect.arrayContaining([INBOX, 'nav_my_expenses', 'nav_my_travel_requests']));
-    for (const id of GONE) expect(ids, id).not.toContain(id);
-  });
 
   it('the two views stay in the booted app', () => {
     const names = verify.metadata.items<Rec>('view')

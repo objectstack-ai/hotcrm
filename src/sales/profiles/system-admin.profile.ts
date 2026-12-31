@@ -1,7 +1,6 @@
 // Copyright (c) 2025 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { O2C_ACCOUNT_FIGURE_FIELDS } from './_o2c-figures';
-import { PSA_BILLED_ON_FIELDS, PSA_BILLING_FIELDS, PSA_COST_FIELDS } from './_psa-grants';
 
 /**
  * System Administrator Profile
@@ -17,8 +16,8 @@ import { PSA_BILLED_ON_FIELDS, PSA_BILLING_FIELDS, PSA_COST_FIELDS } from './_ps
  * another set names, so the admin read through any set's hiding row. Since 19
  * it casts no field vote, and ⛔ no `viewAllFields` stands in for it here
  * (hotcrm#2820, ruling 1 A): the admin carries a row for each field another
- * set hides — the account's Order to Cash totals (`crm_user`), the project's
- * cost (`project_member`) and the case's internal notes (`sales_rep`) — and
+ * set hides — the account's Order to Cash totals (`crm_user`) and the case's
+ * internal notes (`sales_rep`) — and
  * the row edits wherever the admin edited the field on 18.6.
  */
 export const SystemAdminProfile = {
@@ -76,15 +75,6 @@ export const SystemAdminProfile = {
     crm_invoice_request:       { allowCreate: true, allowRead: true, allowEdit: true, allowDelete: true, viewAllRecords: true, modifyAllRecords: true, allowTransfer: true },
     crm_invoice_request_line:  { allowCreate: true, allowRead: true, allowEdit: true, allowDelete: true, viewAllRecords: true, modifyAllRecords: true, allowTransfer: true },
     crm_invoice_reversal:      { allowCreate: true, allowRead: true, allowEdit: true, allowDelete: true, viewAllRecords: true, modifyAllRecords: true, allowTransfer: true },
-    // Project Delivery (#2316 phase 1a).
-    crm_project:               { allowCreate: true, allowRead: true, allowEdit: true, allowDelete: true, viewAllRecords: true, modifyAllRecords: true, allowTransfer: true },
-    crm_project_member:        { allowCreate: true, allowRead: true, allowEdit: true, allowDelete: true, viewAllRecords: true, modifyAllRecords: true, allowTransfer: true },
-    crm_project_task:          { allowCreate: true, allowRead: true, allowEdit: true, allowDelete: true, viewAllRecords: true, modifyAllRecords: true, allowTransfer: true },
-    crm_project_budget:        { allowCreate: true, allowRead: true, allowEdit: true, allowDelete: true, viewAllRecords: true, modifyAllRecords: true, allowTransfer: true },
-    crm_project_budget_line:   { allowCreate: true, allowRead: true, allowEdit: true, allowDelete: true, viewAllRecords: true, modifyAllRecords: true, allowTransfer: true },
-    crm_rate_card:             { allowCreate: true, allowRead: true, allowEdit: true, allowDelete: true, viewAllRecords: true, modifyAllRecords: true, allowTransfer: true },
-    crm_timesheet:             { allowCreate: true, allowRead: true, allowEdit: true, allowDelete: true, viewAllRecords: true, modifyAllRecords: true, allowTransfer: true },
-    crm_time_entry:            { allowCreate: true, allowRead: true, allowEdit: true, allowDelete: true, viewAllRecords: true, modifyAllRecords: true, allowTransfer: true },
     crm_expense:               { allowCreate: true, allowRead: true, allowEdit: true, allowDelete: true, viewAllRecords: true, modifyAllRecords: true, allowTransfer: true },
     crm_expense_report:        { allowCreate: true, allowRead: true, allowEdit: true, allowDelete: true, viewAllRecords: true, modifyAllRecords: true, allowTransfer: true },
     crm_expense_request:       { allowCreate: true, allowRead: true, allowEdit: true, allowDelete: true, viewAllRecords: true, modifyAllRecords: true, allowTransfer: true },
@@ -103,11 +93,6 @@ export const SystemAdminProfile = {
   },
   fields: {
     ...O2C_ACCOUNT_FIGURE_FIELDS,
-    ...PSA_COST_FIELDS,
-    // The project's billing block, under the same two-role rule (hotcrm#2622).
-    ...PSA_BILLING_FIELDS,
-    // Billed On on the time entry and the expense, the same rule (hotcrm#2941).
-    ...PSA_BILLED_ON_FIELDS,
     'crm_case.internal_notes': { readable: true, editable: true },
   },
   systemPermissions: [

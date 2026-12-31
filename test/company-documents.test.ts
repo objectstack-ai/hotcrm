@@ -136,17 +136,16 @@ describe('a document belongs to the company of the document it is made from', ()
     }]);
     const [step] = await verify.seed('crm_billing_milestone', [{ name: 'S', crm_sales_order: sold.id, crm_account: customer.id, planned_amount: 1_000, planned_date: '2027-01-31' }]);
     const [request] = await verify.seed('crm_invoice_request', [{ crm_sales_order: sold.id, crm_account: customer.id, owner_id: ed.id, requested_by: ed.id }]);
-    const [project] = await verify.seed('crm_project', [{ name: 'P', crm_account: customer.id, crm_sales_order: sold.id, owner_id: ed.id, status: 'draft' }]);
     // The head office registers the invoice and the payment.
     const invoice = await create(hank, 'crm_invoice', invoiceDoc({ crm_sales_order: sold.id }));
     const payment = await create(hank, 'crm_payment', { crm_account: customer.id, crm_invoice: invoice.id, payment_date: '2026-12-02', amount: 50, method: 'bank_transfer' });
     const stored = {
       quote, order: sold, invoice, payment,
       contract: await row('crm_contract', contract!.id), step: await row('crm_billing_milestone', step!.id),
-      request: await row('crm_invoice_request', request!.id), project: await row('crm_project', project!.id),
+      request: await row('crm_invoice_request', request!.id),
     };
     expect(Object.fromEntries(Object.entries(stored).map(([name, r]) => [name, company(r)]))).toEqual({
-      quote: SOUTH, order: SOUTH, invoice: SOUTH, payment: SOUTH, contract: SOUTH, step: SOUTH, request: SOUTH, project: SOUTH,
+      quote: SOUTH, order: SOUTH, invoice: SOUTH, payment: SOUTH, contract: SOUTH, step: SOUTH, request: SOUTH,
     });
   });
 
@@ -251,7 +250,6 @@ const SOURCES: Record<string, string[]> = {
   crm_invoice_request: ['crm_sales_order', 'crm_contract'],
   crm_invoice: ['crm_invoice_request', 'crm_sales_order', 'crm_contract'],
   crm_payment: ['crm_invoice', 'crm_billing_milestone', 'crm_sales_order', 'crm_contract'],
-  crm_project: ['crm_sales_order', 'crm_contract', 'crm_opportunity'],
 };
 
 /**
@@ -273,7 +271,6 @@ describe('which document decides, when the sources belong to different companies
     crm_invoice_request: { requested_by: hank.id, status: 'to_invoice', total_amount: 500 },
     crm_invoice: { invoice_number: `CO-${++k}`, issue_date: '2026-12-01', amount: 100, invoice_type: 'vat_special', invoice_medium: 'paper' },
     crm_payment: { payment_date: '2026-12-02', amount: 10, method: 'bank_transfer' },
-    crm_project: { name: `Source ${++k}`, status: 'draft' },
   })[object] as Rec;
   const write = async (object: string, links: Rec): Promise<Rec> => {
     const [made] = await verify.seed(object, [{ crm_account: customer.id, owner_id: hank.id, ...filled(object), ...links }]);

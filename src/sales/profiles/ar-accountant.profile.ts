@@ -54,7 +54,7 @@ export const ArAccountantProfile = {
   // Which HotCRM apps the holder's launcher offers (#2417, #2465): finance
   // works in the Order to Cash app alone, which carries the contracts and
   // accounts the invoices hang off. Visibility, not access, as on `sales_rep`.
-  tabPermissions: { crm_enterprise: 'hidden' as const, crm_service: 'hidden' as const, crm_marketing: 'hidden' as const, crm_psa: 'hidden' as const },
+  tabPermissions: { crm_enterprise: 'hidden' as const, crm_service: 'hidden' as const, crm_marketing: 'hidden' as const },
   objects: {
     // Their own expenses and travel requests, as every internal set (hotcrm#2556, hotcrm#2578, `_expense-grants.ts`).
     crm_expense: EXPENSE_OWN_READ_ALL,

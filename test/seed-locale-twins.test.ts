@@ -204,8 +204,6 @@ const LOOKUPS: Array<[object: string, field: string]> = [
   ['crm_payment', 'crm_contract'],
   ['crm_payment', 'crm_billing_milestone'],
   ['crm_payment', 'crm_account'],
-  // Project Delivery's plans (#2545).
-  ['crm_project_task', 'crm_project'],
 ];
 
 describe.each([
@@ -290,24 +288,6 @@ describe.each([
     expect(naming.map((o) => o.name), 'orders naming the accepted quote').toEqual([links[0]!.name]);
     const linked = (await stack!.rows('crm_sales_order')).filter((o) => o.crm_quote);
     expect(linked.map((o) => [o.name, o.crm_quote]), 'every order with a Source Quote').toEqual([[links[0]!.name, quote!.id]]);
-  });
-
-  it('the projects\' Percent Complete is told by their tasks (#2545)', async () => {
-    const tasks = await stack!.rows('crm_project_task');
-    const ids = new Set(tasks.map((t) => t.id));
-    // The tree and the links reference rows of the same story.
-    const children = tasks.filter((t) => t.parent_task);
-    expect(children.length, 'subtasks under a summary').toBe(7);
-    expect(children.every((t) => ids.has(t.parent_task)), 'every parent resolved').toBe(true);
-    const linked = tasks.filter((t) => Array.isArray(t.predecessors) && t.predecessors.length > 0);
-    expect(linked.length, 'tasks waiting on a predecessor').toBe(16);
-    expect(linked.every((t) => (t.predecessors as string[]).every((id) => ids.has(id))), 'every predecessor resolved').toBe(true);
-    expect(tasks.filter((t) => t.schedule_type === 'milestone').length, 'milestones').toBe(4);
-    // Weighted by planned hours, summaries counted through their subtasks.
-    const figures = (await stack!.rows('crm_project'))
-      .map((p) => (p.percent_complete == null ? null : Number(p.percent_complete)))
-      .sort((a, b) => (a ?? -1) - (b ?? -1));
-    expect(figures).toEqual([null, 0, 36.2, 44.3, 57.5, 100]);
   });
 
   it('every natural-key reference resolved to a row of the same story', async () => {

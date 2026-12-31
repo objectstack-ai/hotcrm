@@ -7,7 +7,7 @@ import { hotcrmStack } from './helpers/verify-stack';
 /**
  * The record-page tab order of the five main objects (hotcrm#2742).
  *
- * Each object declares its tabs in `relatedLists`; the o2c, revenue and psa
+ * Each object declares its tabs in `relatedLists`; the o2c and revenue
  * modules place the lists they bring with their extensions' `place`, and the
  * registry merge splices those into the object's list. Pinned here is the list
  * the booted app serves to the record page, after that merge: the business
@@ -19,9 +19,9 @@ import { hotcrmStack } from './helpers/verify-stack';
  *
  * The order is the automatic one these objects showed before they declared it
  * (read in the console on 19.0.0-next.3, hotcrm#2742's PR), written down.
- * Two moved with spec 19.1 (hotcrm#3035): the contact's quotes and the
- * account's projects are placed to keep their columns, so they now come
- * before the lists nobody places.
+ * One moved with spec 19.1 (hotcrm#3035): the contact's quotes are placed to
+ * keep their columns, so they now come before the lists nobody places. (The
+ * account's projects, placed the same way, left with Project Delivery, #3214.)
  */
 
 const TAB_ORDER: Record<string, string[]> = {
@@ -41,7 +41,6 @@ const TAB_ORDER: Record<string, string[]> = {
     'crm_opportunity',
     'crm_task',
     'sys_attachment',
-    'crm_project', // psa: placed for its columns (hotcrm#3035)
     'sys_approval_request',
     'sys_activity',
   ],
@@ -66,7 +65,6 @@ const TAB_ORDER: Record<string, string[]> = {
     'crm_sales_order',
     'crm_task',
     'crm_quote', // revenue: after the tasks
-    'crm_project', // psa: before the attachments
     'sys_attachment',
     'sys_approval_request',
     'sys_activity',
@@ -84,7 +82,6 @@ const TAB_ORDER: Record<string, string[]> = {
     'crm_invoice',
     'crm_payment',
     'crm_invoice_request', // o2c: after the payments (hotcrm#3054)
-    'crm_project', // psa: before the attachments
     'sys_attachment',
     'sys_approval_request',
     'sys_activity',

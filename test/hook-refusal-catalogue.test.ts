@@ -3,8 +3,6 @@
 import { describe, it, expect } from 'vitest';
 import { extractHookBody } from '@objectstack/cli/hook-body';
 import type { TranslationBundle } from '@objectstack/spec/system';
-import { psaHooks } from '../src/psa';
-import { PsaTranslations } from '../src/psa/translations';
 import { o2cHooks } from '../src/o2c';
 import { O2cTranslations } from '../src/o2c/translations';
 import { marketingHooks } from '../src/marketing';
@@ -41,7 +39,6 @@ type AnyRec = Record<string, any>;
  */
 
 const PACKAGES: Array<{ name: string; hooks: AnyRec[]; bundle: TranslationBundle }> = [
-  { name: 'psa', hooks: psaHooks as AnyRec[], bundle: PsaTranslations },
   { name: 'o2c', hooks: o2cHooks as AnyRec[], bundle: O2cTranslations },
   { name: 'marketing', hooks: marketingHooks as AnyRec[], bundle: MarketingTranslations },
   { name: 'sales', hooks: Object.values(salesHookModules).flat() as AnyRec[], bundle: CrmTranslations },

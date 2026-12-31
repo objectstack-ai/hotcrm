@@ -25,7 +25,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
   packages: {
     'app.objectstack.hotcrm': {
       name: 'HotCRM',
-      description: '线索、订单、项目、回款和费用，集中在一个开源业务系统里。六个应用：销售、服务、营销、订单与回款、项目交付和费用报销。订单与回款跟踪订单、发票和回款，不是会计总账。业务变了，用 AI 来改它。让你自己的 AI 智能体按每位用户的权限在其中工作。',
+      description: '线索、订单、回款和费用，集中在一个开源业务系统里。五个应用：销售、服务、营销、订单与回款和费用报销。订单与回款跟踪订单、发票和回款，不是会计总账。业务变了，用 AI 来改它。让你自己的 AI 智能体按每位用户的权限在其中工作。',
     },
   },
   apps: {
@@ -106,15 +106,6 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         nav_contract: { label: '合同' },
         nav_sales_order: { label: '订单' },
         nav_account: { label: '客户' },
-        nav_my_tasks: { label: '我的任务' },
-      },
-    },
-    crm_psa: {
-      // The ids this package contributes into the Project Delivery app (#2316).
-      navigation: {
-        nav_account: { label: '客户' },
-        nav_opportunity: { label: '商机' },
-        nav_contract: { label: '合同' },
         nav_my_tasks: { label: '我的任务' },
       },
     },
@@ -449,7 +440,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         },
         won_amount: {
           label: '赢单金额',
-          description: '处于成交阶段的商机的金额之和，即已签下的商机金额；不含未结和失败的商机，也不是客户的年营收或项目的计划收入。',
+          description: '处于成交阶段的商机的金额之和，即已签下的商机金额；不含未结和失败的商机，也不是客户的年营收。',
         },
         won_count: {
           label: '赢单数',
@@ -883,25 +874,9 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       label: '应收会计',
       description: '财务：录入和导入销售在每份合同上看到的发票与回款。',
     },
-    crm_project_director: {
-      label: '项目总监',
-      description: '领导项目交付：负责项目，并可查看每个项目、工时单和费用及其成本与毛利。',
-    },
-    crm_pmo: {
-      label: '项目管理办公室',
-      description: '项目管理办公室：查看每个项目的成本与毛利，维护费率卡，并负责项目。',
-    },
-    crm_project_manager: {
-      label: '项目经理',
-      description: '立项并负责项目，按费率卡安排人员，审批团队的工时单和费用。',
-    },
-    crm_project_member: {
-      label: '项目成员',
-      description: '投入项目的顾问：在自己参与的项目上填报工时和费用。',
-    },
     crm_finance_controller: {
       label: '财务控制',
-      description: '财务：关注项目成本与毛利，设定项目预算，维护费率卡。',
+      description: '财务：查看所有客户、合同和订单，录入和更正发票，维护费用标准。',
     },
     crm_na_sales_team: {
       label: '北美销售团队',
@@ -916,15 +891,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
   permissions: {
     finance_controller: {
       label: '财务控制',
-      description: '财务：查看每个项目及其人员、工时和费用，编辑项目预算，维护费率卡。',
-    },
-    project_manager: {
-      label: '项目经理',
-      description: '交付：立项并负责项目，按费率卡安排人员，填报工时和费用，可查看每个客户、商机和合同。',
-    },
-    project_member: {
-      label: '项目成员',
-      description: '交付：查看自己参与的项目，填报自己的工时单和费用，看不到成本单价。',
+      description: '财务：查看所有客户、合同和订单，录入和更正发票，维护费用标准。',
     },
     ar_accountant: {
       label: '应收会计',

@@ -3,7 +3,6 @@
 import { INVOICE_REQUEST_READ } from './_invoice-request-grants';
 import { O2C_FIGURE_FIELDS } from './_o2c-figures';
 import { privateOpportunityPolicy } from './_private-opportunity';
-import { PSA_READ_ALL_OBJECTS } from './_psa-grants';
 import { SalesManagerProfile } from './sales-manager.profile';
 import { EXPENSE_READ_ALL, EXPENSE_REPORT_READ_ALL, EXPENSE_REQUEST_LINE_READ, EXPENSE_STANDARD_READ } from './_expense-grants';
 import { CONTRACT_CHANGE_READ } from './_contract-change-grants';
@@ -88,7 +87,6 @@ export const SalesLeadershipProfile = {
     crm_opportunity_line_item: READ_CHILD,
     crm_quote_line_item:   READ_CHILD,
     crm_sales_order_line:  READ_CHILD,
-    ...PSA_READ_ALL_OBJECTS,
     sys_attachment:        READ_CHILD,
     sys_comment:           READ_CHILD,
     sys_activity:          READ_CHILD,

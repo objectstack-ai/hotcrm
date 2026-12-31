@@ -28,7 +28,7 @@ const VARIABLES: TemplateVariables = {
  * requester); and the red reversal request's (hotcrm#3077): approved, told
  * to Accounts Receivable, rejected and registered, told to the requester
  * (`invoice_reversal_approval`, `invoice_reversal_registered_notice`). `bundle()` comes along this module's edge into sales, as
- * `src/psa/email-templates/` takes it.
+ * `parked/project-delivery/src/psa/email-templates/` takes it.
  */
 export const O2cEmailTemplates: EmailTemplateDefinition[] = bundle({
   'en-US': en,

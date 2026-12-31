@@ -692,16 +692,15 @@ describe('record-after-write: the create leg (previous null) admits what the ret
 
   const L = LARGE_DEAL_AMOUNT;
   const SUBMITTED = `has(record.status) && record.status == "submitted"`;
-  const NO_PROJECT = `(!has(record.crm_project) || record.crm_project == null || record.crm_project == "")`;
-  const HAS_PROJECT = `has(record.crm_project) && record.crm_project != null && record.crm_project != ""`;
+  // `timesheet_approval` and `expense_request_project_approval` left with
+  // Project Delivery (hotcrm#3214), and the no-project half of the manager
+  // path's entry with them.
   const RETIRED_INSERT_TWIN: Record<string, string> = {
     case_escalation: `has(record.priority) && record.priority == "critical"
       && (!has(record.escalated_date) || record.escalated_date == null)
       && (!has(record.status)
         || (record.status != "escalated" && record.status != "resolved" && record.status != "closed"))`,
-    timesheet_approval: SUBMITTED,
-    expense_request_approval: `(${SUBMITTED}) && (${NO_PROJECT})`,
-    expense_request_project_approval: `(${SUBMITTED}) && (${HAS_PROJECT})`,
+    expense_request_approval: SUBMITTED,
     // opportunity_approval left in hotcrm#3206: it binds record-after-update
     // (Submit for Approval), and its totality is pinned below on its own.
   };
@@ -715,9 +714,7 @@ describe('record-after-write: the create leg (previous null) admits what the ret
       escalated_date: [ABSENT, null, '2026-11-01T09:00:00.000Z'],
       status: [ABSENT, null, 'new', 'in_progress', 'escalated', 'resolved', 'closed'],
     },
-    timesheet_approval: { status: STATUS },
-    expense_request_approval: { status: STATUS, crm_project: [ABSENT, null, '', 'prj_1'] },
-    expense_request_project_approval: { status: STATUS, crm_project: [ABSENT, null, '', 'prj_1'] },
+    expense_request_approval: { status: STATUS },
   };
 
   const recordsOf = (grid: Record<string, unknown[]>): AnyRec[] =>

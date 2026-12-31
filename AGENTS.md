@@ -39,7 +39,7 @@ Writing an `emptyState` on every tile, or hand-tuning tile placement to dodge a 
 Project kind: product
 
 HotCRM is a **product** (maintainer, 2026-11-18: 「hotcrm 早期是样板，实际已经是产品。」): a card is judged by what it does for the
-people who use the six apps. [`docs/PRIORITIES.md`](docs/PRIORITIES.md) is the one home for the four `area:*` areas, their core
+people who use the five apps. [`docs/PRIORITIES.md`](docs/PRIORITIES.md) is the one home for the four `area:*` areas, their core
 features, the grades, the five-answer first touch and which document is written at which stage — ⛔ not restated here.
 
 - **Tests pin this repo's business facts** (a discount ceiling, an approval route, an invoice amount), through `@objectstack/verify`
@@ -58,9 +58,9 @@ features, the grades, the five-answer first touch and which document is written 
 
 ## 🏗️ Project Architecture
 
-HotCRM is **one ObjectStack release artifact carrying seven packages** (ADR-0130 D4): `app.objectstack.hotcrm`, the `type: app` package
-(`src/sales/index.ts`), and six `type: module` packages — `app.objectstack.hotcrm.service`, `.revenue`, `.marketing`, `.o2c`,
-`.expense` and `.psa` (`src/<dir>/index.ts`) — one `defineStack` each, composed by `objectstack.config.ts` with `composeStacks(…, { manifest: 'preserve' })`.
+HotCRM is **one ObjectStack release artifact carrying six packages** (ADR-0130 D4): `app.objectstack.hotcrm`, the `type: app` package
+(`src/sales/index.ts`), and five `type: module` packages — `app.objectstack.hotcrm.service`, `.revenue`, `.marketing`, `.o2c`
+and `.expense` (`src/<dir>/index.ts`) — one `defineStack` each, composed by `objectstack.config.ts` with `composeStacks(…, { manifest: 'preserve' })`.
 One `package.json`, one `tsconfig.json`, one build — on the `@objectstack/runtime` dependency, ⛔ never built, patched or
 worked around here.
 
@@ -69,8 +69,8 @@ exactly the packages, plus `docs/` (see the note below the tree).
 
 ```
 hotcrm/
-├── objectstack.config.ts      # composeStacks() over the seven package stacks — the artifact, nothing else
-├── objectstack.composition.ts # The seven package stacks built; the composition knob
+├── objectstack.config.ts      # composeStacks() over the six package stacks — the artifact, nothing else
+├── objectstack.composition.ts # The six package stacks built; the composition knob
 ├── src/
 │   ├── sales/              # The `type: app` package — account, contact, contract, lead, opportunity, forecast, task, event, event_attendee, sales_order, sales_order_line
 │   ├── service/            # The service module — case, knowledge_article, article_feedback
@@ -78,9 +78,9 @@ hotcrm/
 │   ├── marketing/          # The marketing module — campaign, campaign_member
 │   ├── o2c/                # The Order to Cash module — billing_milestone, invoice, payment
 │   ├── expense/            # The expense module — expense, expense_report, expense_request, expense_request_line, expense_standard
-│   ├── psa/                # The Project Delivery module — project, project_budget, project_budget_line, project_member, project_task, rate_card, time_entry, timesheet
 │   └── docs/               # In-product package docs (ADR-0046) — see the note below
 ├── content/docs/           # Product documentation site (Fumadocs): en, zh-Hans, zh-Hant
+├── parked/project-delivery/ # Project Delivery, not packaged (hotcrm#3214): kept code, outside build, lint, typecheck and tests; its README lists what to re-wire
 └── docs/                   # Internal maintainer documentation (docs/README.md is the full map)
 ```
 
@@ -101,7 +101,7 @@ src/sales/
 └── data/          # Seed data (defineDataset)
 ```
 
-`src/` itself is the roster of what this app authors — open it rather than trust a list. The seven packages, and which objects each owns,
+`src/` itself is the roster of what this app authors — open it rather than trust a list. The six packages, and which objects each owns,
 are recorded in `docs/architecture/module-split-plan.md`; ⛔ do not restate that table in prose.
 
 A package of the artifact has one `index.ts` that calls `defineStack` with its manifest. Two seams cross between packages, both

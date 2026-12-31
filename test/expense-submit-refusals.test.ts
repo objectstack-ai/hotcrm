@@ -23,8 +23,9 @@ import { hotcrmStack, signUpPerson, systemUpdate, type Person } from './helpers/
  * closes with the code's own sentence. Same status, same code and the same
  * English sentences as before, now one per line where they were joined by
  * spaces. The refusal of a report its own rules turn down after the reports
- * are written (hotcrm#2764) is the catalogue's second code; its cases live in
- * `test/psa-approvals.test.ts`, where Project Delivery's rules make it.
+ * are written (hotcrm#2764) is the catalogue's second code; its cases were
+ * Project Delivery's rules, parked with that module (hotcrm#3214) in
+ * `parked/project-delivery/test/psa-approvals.test.ts`.
  * On the shipped app booted by `@objectstack/verify`.
  */
 

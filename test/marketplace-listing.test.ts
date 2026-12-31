@@ -174,9 +174,10 @@ describe('the marketplace classification', () => {
   it('the manifest declares businessFunctions, primary first, and no category', () => {
     const mp = manifest();
     expect(mp).not.toHaveProperty('category');
-    // Sales, finance, project (#2689): the name "HotCRM" already files it
-    // under sales; the two other slots go to what the name does not say.
-    expect(mp.businessFunctions).toEqual(['sales', 'finance', 'project']);
+    // Sales, finance (#2689): the name "HotCRM" already files it under
+    // sales; the other slot goes to what the name does not say. `project`
+    // left with Project Delivery (hotcrm#3214).
+    expect(mp.businessFunctions).toEqual(['sales', 'finance']);
     const parsed = MarketplaceBusinessFunctionsSchema.safeParse(mp.businessFunctions);
     expect(parsed.success, JSON.stringify(parsed.error?.issues)).toBe(true);
   });

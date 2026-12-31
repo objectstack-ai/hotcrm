@@ -21,7 +21,6 @@ export const screenshots = [
   { id: 'sales-order' },
   { id: 'case-detail' },
   { id: 'invoice-payments' },
-  { id: 'project-plan' },
   { id: 'expense-report' },
 ];
 export const locales = ['en', 'zh-Hans'];

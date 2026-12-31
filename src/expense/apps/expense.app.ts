@@ -8,7 +8,7 @@ import { HOTCRM_ICON } from '../../sales/apps/crm.app';
  * the Expenses app (「费用报销」, REQ-0011, hotcrm#2556) — where every employee
  * records what they spent and sends it to be paid back on a report, their
  * manager approves the report, and finance marks it paid (hotcrm#2559), declared by the
- * expense module as the Order to Cash and Project Delivery apps are declared
+ * expense module as the Order to Cash app is declared
  * by theirs (an app package may declare one app only, ADR-0019 D3). The
  * maintainer ruled reimbursement its own package on 2026-11-16 (the adopted
  * option 「单独的报销包」). Disabling the module takes the whole app off the
@@ -21,9 +21,6 @@ import { HOTCRM_ICON } from '../../sales/apps/crm.app';
  *
  * Reports to Pay is finance's list, shown to the Finance Controller and AR
  * Accountant positions only.
- *
- * Project staff also find My Expenses and My Travel Requests inside the
- * Project Delivery app, contributed by this module (`../index.ts`).
  *
  * No menu carries Reports to Approve or Requests to Approve (hotcrm#3024,
  * the maintainer's option G, 2026-12-28): an approver finds and decides
@@ -74,8 +71,7 @@ export const ExpenseApp = App.create({
       ],
     },
 
-    // Asking before a trip (hotcrm#2578). Here, and My Travel Requests in the
-    // Project Delivery app by this module's contribution (hotcrm#2581); no
+    // Asking before a trip (hotcrm#2578). Only here; no
     // other app carries a travel request menu (REQ-0010 usability rule 3).
     {
       id: 'group_travel_requests',
