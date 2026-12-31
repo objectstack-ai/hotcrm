@@ -68,8 +68,8 @@ to `false` before upgrading to keep them off. The times above are what runs
 while the switch is on.
 
 A deployment that runs several servers also needs a cluster driver they share,
-or the variable set to `false` on every server but one; otherwise each server
-runs every sweep and sends every notification once of its own. Where a host
+or the variable set to `false` on every server but one; otherwise every sweep
+and notification runs once per server. Where a host
 composes its own kernel, as a hosted environment does, the host's
 scheduled-work policy outranks the variable, and a tenant administrator has no
 server variable to set: ask your host whether scheduled work is on. `os doctor`
