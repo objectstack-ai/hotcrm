@@ -12,7 +12,7 @@ export const zhCN: EmailTemplatePack = {
   'crm.invoice_request_rejected': {
     label: '开票申请已驳回',
     subject: '开票申请 {{number}} 已驳回',
-    bodyHtml: '<p>你的开票申请 {{number}} 已被驳回。请在申请上查看审批意见，修改后重新提交，或取消申请。</p>',
+    bodyHtml: '<p>你的开票申请 {{number}} 已被驳回。审批意见：{{comment}}</p><p>请修改申请后重新提交，或取消申请。</p>',
   },
   'crm.invoice_registered': {
     label: '发票已登记',

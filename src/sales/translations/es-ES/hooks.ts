@@ -179,11 +179,11 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
   contract_delete_guard: {
     refusals: {
       RECORD_LOCKED: {
-        message: 'El contrato {{contract}} está Activado, así que no se puede eliminar. Rescíndalo antes.',
+        message: 'El contrato «{{contract}}» está Activado, así que no se puede eliminar. Rescíndalo antes.',
         reasons: {
-          expired: { message: 'El contrato {{contract}} está Expirado, así que no se puede eliminar: un contrato expirado se conserva en el registro.' },
-          submitted: { message: 'El contrato {{contract}} se envió a aprobación, así que no se puede eliminar: un contrato enviado se conserva en el registro. Rescíndalo en su lugar.' },
-          not_draft: { message: 'El contrato {{contract}} no es un Borrador, así que no se puede eliminar: solo se elimina un Borrador que nunca se envió a aprobación.' },
+          expired: { message: 'El contrato «{{contract}}» está Expirado, así que no se puede eliminar: un contrato expirado se conserva en el registro.' },
+          submitted: { message: 'El contrato «{{contract}}» se envió a aprobación, así que no se puede eliminar: un contrato enviado se conserva en el registro. Rescíndalo en su lugar.' },
+          not_draft: { message: 'El contrato «{{contract}}» no es un Borrador, así que no se puede eliminar: solo se elimina un Borrador que nunca se envió a aprobación.' },
         },
       },
     },

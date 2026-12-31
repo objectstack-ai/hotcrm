@@ -10,7 +10,7 @@ import { esES } from './es-ES';
 /** What each template reads, once for all four locales (`TemplateVariables`, hotcrm#2451). */
 const VARIABLES: TemplateVariables = {
   'crm.invoice_request_to_invoice': [{ name: 'number' }],
-  'crm.invoice_request_rejected': [{ name: 'number' }],
+  'crm.invoice_request_rejected': [{ name: 'number' }, { name: 'comment' }],
   'crm.invoice_registered': [{ name: 'invoice' }, { name: 'number' }],
   'crm.invoice_reversal_approved': [{ name: 'number' }, { name: 'invoice' }, { name: 'amount', type: 'number' }],
   'crm.invoice_reversal_rejected': [{ name: 'number' }, { name: 'invoice' }, { name: 'comment' }],

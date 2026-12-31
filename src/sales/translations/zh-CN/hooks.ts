@@ -179,11 +179,11 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
   contract_delete_guard: {
     refusals: {
       RECORD_LOCKED: {
-        message: '合同{{contract}}已激活，因此不能删除。请先终止它。',
+        message: '合同“{{contract}}”已激活，因此不能删除。请先终止它。',
         reasons: {
-          expired: { message: '合同{{contract}}已过期，因此不能删除：已过期的合同会保留在记录中。' },
-          submitted: { message: '合同{{contract}}已提交过审批，因此不能删除：提交过的合同会保留在记录中。请改为终止它。' },
-          not_draft: { message: '合同{{contract}}不是草稿，因此不能删除：只有从未提交审批的草稿可以删除。' },
+          expired: { message: '合同“{{contract}}”已过期，因此不能删除：已过期的合同会保留在记录中。' },
+          submitted: { message: '合同“{{contract}}”已提交过审批，因此不能删除：提交过的合同会保留在记录中。请改为终止它。' },
+          not_draft: { message: '合同“{{contract}}”不是草稿，因此不能删除：只有从未提交审批的草稿可以删除。' },
         },
       },
     },
