@@ -89,6 +89,12 @@ type FlowNode = Flow['nodes'][number];
  * - **Recalled** — nobody: the requester withdrew it themselves, as on the
  *   account and the opportunity approvals.
  *
+ * The requester hears of each outcome once (hotcrm#3228). A rejection is this
+ * flow's notice alone: every step says `outcomeNotice: 'flow_on_reject'`, so
+ * the platform sends no "request rejected" notice of its own. An approval is
+ * the platform's "request approved" notice alone, since this flow tells
+ * Accounts Receivable, not the requester.
+ *
  * Inbox only, as the account's and the opportunity's approval results. The
  * Accounts Receivable holders are read in the request's own organization.
  * Registering an invoice tells the requester too: that is
@@ -153,6 +159,14 @@ const review = (approvers: Array<{ type: 'manager' | 'field' | 'position'; value
   // writes the outcome itself, and what was submitted stays, as on 19.0.
   restorePriorValues: false,
   lockRecord: true,
+  // hotcrm#3228: a rejection is told to the requester by this flow's own
+  // `notify_rejected` (with the approver's comment and what to do next), so
+  // the platform's generic "request rejected" notice would be a second notice
+  // about the same event. An approval is still told by the platform: the
+  // flow's approved notice goes to Accounts Receivable, not to the requester,
+  // so the platform's is the requester's one notice then. Read on the step
+  // whose decision ends the approval, which for a rejection is any of the three.
+  outcomeNotice: 'flow_on_reject' as const,
 });
 
 /**
