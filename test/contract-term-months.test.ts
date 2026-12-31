@@ -79,6 +79,16 @@ const RANGES: Array<[string, string, number]> = [
   ['2026-02-01', '2026-02-28', 1],
   ['2028-02-01', '2028-02-29', 1],
   ['2026-12-01', '2027-11-30', 12],
+  // The month-end completion past the first month: without it each of these
+  // counts one month fewer, which the change order's floor of one month does
+  // not hide.
+  ['2025-12-31', '2026-02-27', 2],
+  ['2025-12-31', '2026-02-26', 1],
+  ['2026-01-31', '2027-02-27', 13],
+  ['2028-02-29', '2029-02-27', 12],
+  // A start on Feb 29 in a month that has it.
+  ['2028-02-29', '2028-03-28', 1],
+  ['2028-02-29', '2028-03-27', 0],
 ];
 
 describe('the contract term in months, End Date inclusive (hotcrm#3221)', () => {
@@ -86,6 +96,13 @@ describe('the contract term in months, End Date inclusive (hotcrm#3221)', () => 
     expect(await validationCount(start, end)).toBe(months);
     // The change order's re-count keeps a term of at least one month.
     expect(await changeOrderCount(start, end)).toBe(Math.max(1, months));
+  });
+
+  it('a range that ends the day it starts counts 0 months, and a change order to it keeps the term', async () => {
+    expect(await validationCount('2026-03-15', '2026-03-15')).toBe(0);
+    // The re-count runs only for an End Date after the Start Date, so the
+    // patch carries no term of its own.
+    expect(await changeOrderCount('2026-03-15', '2026-03-15')).toBeNaN();
   });
 });
 
@@ -109,5 +126,23 @@ describe('a Draft contract saved with its term (hotcrm#3221)', () => {
     const err = await draft({ start_date: '2026-12-24', end_date: '2027-12-23', contract_term_months: 10 }).catch((e) => e);
     expect([err?.code, err?.status ?? err?.statusCode]).toEqual(['VALIDATION_FAILED', 400]);
     expect(String(err?.message)).toContain('(12 months from 2026-12-24 to 2027-12-23)');
+  });
+});
+
+describe('a stored contract whose term the new count refuses (hotcrm#3221)', () => {
+  // The save reads the stored term and dates when the patch leaves them out,
+  // so a contract stored with 10 months on a range that now counts 12 is
+  // refused on any save until its term is corrected.
+  const previous = { id: 'c1', status: 'draft', start_date: '2026-12-24', end_date: '2027-12-23', contract_term_months: 10 };
+  const save = (input: Rec): Promise<unknown> =>
+    runShippedHook(verify, hookNamed('contract_validation'), { event: 'beforeUpdate', input: { id: 'c1', ...input }, previous });
+
+  it('refuses a save that touches neither the term nor its dates', async () => {
+    const err: Rec = await save({ description: 'Renewal call booked' }).then(() => ({}), (e: Rec) => e);
+    expect([err.code, err.status]).toEqual(['VALIDATION_FAILED', 400]);
+  });
+
+  it('saves once the term is within a month of the count', async () => {
+    await save({ contract_term_months: 11 });
   });
 });
