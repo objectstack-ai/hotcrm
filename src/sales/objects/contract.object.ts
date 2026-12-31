@@ -221,16 +221,18 @@ export const Contract = ObjectSchema.create({
     // master-detail so the master is not decided by declaration order against
     // the required `crm_contact` lookup below (objectstack#14747).
     //
-    // The account is one of the parties to the signed contract: read-only on
-    // the form once the contract is activated or expired (hotcrm#3220). See `signed_copy`
-    // below for why that lock is `uiReadonlyWhen` and not `readonlyWhen`.
+    // The account is one of the parties to the signed contract: read-only
+    // once the contract is activated or expired (hotcrm#3220), like the terms
+    // below. Unlike the signing fields (see `signed_copy`) nothing writes the
+    // account on the save that activates the contract, so its lock is
+    // `readonlyWhen`, the server's tier.
     crm_account: Field.masterDetail('crm_account', {
       label: 'Account',
       group: 'parties',
       required: true,
       storage: { notNull: true },
       deleteBehavior: 'cascade',
-      uiReadonlyWhen: P`has(record.status) && (record.status == "activated" || record.status == "expired")`,
+      readonlyWhen: P`has(record.status) && (record.status == "activated" || record.status == "expired")`,
       // The account's Contracts tab: the name and the number side by side.
       // Since spec 19.1 these columns are written on the parent, where it places this list (hotcrm#3035).
     }),
@@ -693,7 +695,7 @@ export const Contract = ObjectSchema.create({
     // that uploads this file is the one whose hook moves the status to
     // Activated, so `readonlyWhen` would drop the very upload that activates
     // the contract (and a Signed Date or Signed By typed on that save). So
-    // here, and on `signed_date`, `signed_by` and `crm_account`, the form's
+    // here, and on `signed_date` and `signed_by`, the form's
     // lock is `uiReadonlyWhen` (the stored record is Activated or Expired),
     // and the server's is `contract_form_and_change`, which refuses a
     // person's change when the stored contract is already Activated or

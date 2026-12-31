@@ -83,10 +83,19 @@ describe('the Edit form of an Activated contract (hotcrm#3220)', () => {
   // the signing fields are open while it waits for signature: their lock is
   // the console's, judged on the stored status (see `signed_copy`).
   it('keeps the signed copy, the signing facts and the account open on a Pending Signature form', () => {
-    for (const name of ['signed_copy', 'signed_date', 'signed_by', 'crm_account']) {
+    for (const name of ['signed_copy', 'signed_date', 'signed_by']) {
       expect(fields[name]!.readonlyWhen, name).toBeUndefined();
+    }
+    for (const name of ['signed_copy', 'signed_date', 'signed_by', 'crm_account']) {
       expect(formLocks(name, { status: 'pending_signature' }), name).toBe(false);
     }
+  });
+
+  // Nothing writes the account on the activating save, so it takes the
+  // server's tier like the terms (hotcrm#3220).
+  it('locks the account by `readonlyWhen`, the server tier', () => {
+    expect(fields.crm_account!.uiReadonlyWhen).toBeUndefined();
+    expect(fields.crm_account!.readonlyWhen).toBeDefined();
   });
 });
 
@@ -139,6 +148,14 @@ const changed = async (): Promise<Record<string, unknown>> => ({
   signed_copy: await committedFile(verify, manager.id),
 });
 
+// A change that keeps the stored value's first ten characters (and more): the
+// stored Signed By is 'Ada Customer', the stored Special Terms `LONG_TERMS`.
+const LONG_TERMS = 'Ten per cent off on renewal.';
+const SAME_PREFIX: Array<[string, string]> = [
+  ['signed_by', 'Ada Customer Jr.'],
+  ['special_terms', 'Ten per cent off on renewal, twice.'],
+];
+
 const lockSentence = (field: string, locale?: string): string => {
   const hook = (contractHooks as Rec[]).find((h) => h.name === 'contract_form_and_change')!;
   const reasons = locale
@@ -188,6 +205,33 @@ describe('saving an Activated contract (hotcrm#3220)', () => {
     expect(JSON.stringify((await stored(c.id))[field])).toBe(JSON.stringify(before[field]));
   });
 
+  // Only a date is compared by its day: a text that keeps its first ten
+  // characters is still a change (hotcrm#3220 review).
+  it.each(SAME_PREFIX)('refuses a change of %s that keeps its first characters', async (field, value) => {
+    const c = await contractIn('activated', { signed_copy: await committedFile(verify, manager.id), special_terms: LONG_TERMS });
+    const before = await stored(c.id);
+    const err = await refusal(verify.hooks.run('crm_contract', 'update', { id: c.id, [field]: value }, as(manager)));
+    expect(err, `the change of ${field} was accepted`).toBeTruthy();
+    expect(err!.code).toBe('RECORD_LOCKED');
+    expect(err!.status ?? err!.statusCode).toBe(409);
+    expect((await stored(c.id))[field]).toBe(before[field]);
+  });
+
+  // The read shape `{ id, name, size, mimeType, url }` sent back unchanged is
+  // the same file: the lock compares the file by its id and lets it by. The
+  // engine's file validation then refuses the object shape on its own (the
+  // platform half of the Signed Copy save error, hotcrm#3220): what this pins
+  // is that the refusal, whichever it is, is not the lock.
+  it('does not take the signed copy in its read shape, unchanged, for a change', async () => {
+    const c = await activated();
+    const row = await stored(c.id);
+    const fileId = typeof row.signed_copy === 'object' ? row.signed_copy.id : row.signed_copy;
+    const shape = { id: fileId, name: 'signed.pdf', size: 1234, mimeType: 'application/pdf', url: `/api/v1/files/${fileId}` };
+    const err = await refusal(verify.hooks.run('crm_contract', 'update', { id: c.id, description: 'Echoed.', signed_copy: shape }, as(manager)));
+    expect(err?.code, String(err?.message)).not.toBe('RECORD_LOCKED');
+    expect(String(err?.message ?? '')).not.toContain(lockSentence('signed_copy'));
+  });
+
   it('refuses a person who clears the signed copy, by the same lock', async () => {
     const c = await activated();
     const err = await refusal(verify.hooks.run('crm_contract', 'update', { id: c.id, signed_copy: null }, as(manager)));
@@ -232,6 +276,19 @@ describe('what the lock leaves alone (hotcrm#3220)', () => {
     expect(row.signed_copy).toBeTruthy();
   });
 
+  // The account's lock is `readonlyWhen`, judged on the record after the
+  // write too: the activating save that sends it back unchanged still lands.
+  it('the upload that activates the contract lands with the account sent back unchanged', async () => {
+    const c = await contractIn('pending_signature', { signed_date: null });
+    await verify.hooks.run('crm_contract', 'update', {
+      id: c.id, signed_copy: await committedFile(verify, manager.id), crm_account: c.crm_account,
+    }, as(manager));
+    const row = await stored(c.id);
+    expect(row.status).toBe('activated');
+    expect(row.crm_account).toBe(c.crm_account);
+    expect(row.signed_copy).toBeTruthy();
+  });
+
   it('the upload alone still stamps today as the Signed Date', async () => {
     const c = await contractIn('pending_signature', { signed_date: null });
     await verify.hooks.run('crm_contract', 'update', { id: c.id, signed_copy: await committedFile(verify, manager.id) }, as(manager));
@@ -269,6 +326,26 @@ describe('an Expired contract keeps the locks; a Terminated one does not (hotcrm
     expect(err!.status ?? err!.statusCode).toBe(409);
     expect(String(err!.message)).toContain(EXPIRED_SENTENCE());
     expect(JSON.stringify((await stored(c.id))[field])).toBe(JSON.stringify(before[field]));
+  });
+
+  it.each(SAME_PREFIX)('refuses a change of %s on an Expired contract that keeps its first characters', async (field, value) => {
+    const c = await contractIn('expired', { signed_copy: await committedFile(verify, manager.id), special_terms: LONG_TERMS });
+    const before = await stored(c.id);
+    const err = await refusal(verify.hooks.run('crm_contract', 'update', { id: c.id, [field]: value }, as(manager)));
+    expect(err, `the change of ${field} was accepted`).toBeTruthy();
+    expect(err!.code).toBe('RECORD_LOCKED');
+    expect(err!.status ?? err!.statusCode).toBe(409);
+    expect((await stored(c.id))[field]).toBe(before[field]);
+  });
+
+  it('does not take the signed copy of an Expired contract in its read shape, unchanged, for a change', async () => {
+    const c = await expired();
+    const row = await stored(c.id);
+    const fileId = typeof row.signed_copy === 'object' ? row.signed_copy.id : row.signed_copy;
+    const shape = { id: fileId, name: 'signed.pdf', size: 1234, mimeType: 'application/pdf', url: `/api/v1/files/${fileId}` };
+    const err = await refusal(verify.hooks.run('crm_contract', 'update', { id: c.id, description: 'Echoed.', signed_copy: shape }, as(manager)));
+    expect(err?.code, String(err?.message)).not.toBe('RECORD_LOCKED');
+    expect(String(err?.message ?? '')).not.toContain(EXPIRED_SENTENCE());
   });
 
   it.each(['en', 'zh-CN'])('answers 409 over REST in %s on an Expired contract', async (locale) => {

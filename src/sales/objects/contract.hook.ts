@@ -155,6 +155,29 @@ const contractFormAndChange: Hook = {
       if (typeof a === 'string' && typeof b === 'string') return a.slice(0, 10) === b.slice(0, 10) || a === b;
       return JSON.stringify(a) === JSON.stringify(b);
     }
+    // A locked field's new value against its stored one (hotcrm#3220), each
+    // by what it is: a date by its day (a stored date may come back as a
+    // timestamp), the signed copy and the account by their id (the read shape
+    // `{ id, name, ... }` sent back unchanged is the same file, the same
+    // account), a number by its number, and any other text exactly, so a
+    // Signed By or Special Terms that keeps its first characters is still a
+    // change.
+    const LOCKED_DATES = new Set(['start_date', 'end_date', 'signed_date']);
+    const idOf = (v: unknown): unknown =>
+      v !== null && typeof v === 'object' && 'id' in (v as Record<string, unknown>) ? (v as Record<string, unknown>).id : v;
+    function sameLocked(field: string, a: unknown, b: unknown): boolean {
+      if (blank(a) && blank(b)) return true;
+      if (blank(a) || blank(b)) return false;
+      if (field === 'signed_copy' || field === 'crm_account') {
+        const [x, y] = [idOf(a), idOf(b)];
+        return typeof x !== 'object' && typeof y !== 'object' ? String(x) === String(y) : JSON.stringify(x) === JSON.stringify(y);
+      }
+      if (typeof a === 'number' || typeof b === 'number') return Number(a) === Number(b);
+      if (typeof a === 'string' && typeof b === 'string') {
+        return LOCKED_DATES.has(field) ? a.slice(0, 10) === b.slice(0, 10) : a === b;
+      }
+      return JSON.stringify(a) === JSON.stringify(b);
+    }
     // As `contract_validation` counts them: whole months on the UTC calendar.
     function monthsBetween(startISO: string, endISO: string): number {
       const s = new Date(startISO);
@@ -260,7 +283,7 @@ const contractFormAndChange: Hook = {
         ['signed_copy', "An activated contract's Signed Copy is the contract as signed and is not replaced: a supplementary agreement goes on a change order. Choose Change, and the change takes effect once it is approved and the supplementary agreement is uploaded on it."],
       ];
       for (const [field, sentence] of LOCKED) {
-        if (field in input && !same(input[field], prev[field])) {
+        if (field in input && !sameLocked(field, input[field], prev[field])) {
           throw Object.assign(refuse(sentence, 'RECORD_LOCKED', 409), { reason: field });
         }
       }
@@ -276,7 +299,7 @@ const contractFormAndChange: Hook = {
         'contract_type', 'special_terms', 'crm_account', 'signed_date', 'signed_by', 'signed_copy',
       ];
       for (const field of LOCKED_EXPIRED) {
-        if (field in input && !same(input[field], prev[field])) {
+        if (field in input && !sameLocked(field, input[field], prev[field])) {
           throw Object.assign(refuse(
             "An expired contract stays on record as it was signed: its terms, its account and the facts of its signing are not edited. A renewal is a new contract.",
             'RECORD_LOCKED',
