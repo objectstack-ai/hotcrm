@@ -125,6 +125,16 @@ export const InvoiceRequest = ObjectSchema.create({
       visibleWhen: P`!(has(record.status) && record.status == "cancelled")`,
     },
   },
+  // A cancelled request is closed (hotcrm#3227): the state machine has no move
+  // out of Cancelled, its fields are locked and it offers no Edit (#3142).
+  // Declared so, its header shows its status alone: the console draws no
+  // Rejected approval badge on a record in a closed state, so a request
+  // rejected and then cancelled no longer reads Cancelled and Rejected side
+  // by side. The approval history stays on the Approval tab. A closed record
+  // is refused every write but the platform's own (ADR-0162, 409
+  // RECORD_LOCKED), an administrator's included. Not Invoiced: voiding a
+  // registered paper invoice takes an Invoiced request back.
+  closedStates: { status: ['cancelled'] },
   nameField: 'request_number',
   highlightFields: ['crm_account', 'total_amount', 'status', 'billing_reminder', 'quota_check', 'requested_by'],
 

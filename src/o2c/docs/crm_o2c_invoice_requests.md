@@ -89,7 +89,10 @@ records it here afterwards.
   or Rejected by hand, and Partly Invoiced comes from the invoices finance
   registers. Only finance cancels a request that is To Invoice, with a reason,
   and marks **Invoicing Complete**, which closes what is not invoiced yet.
-  Finance creates no request, and no request is deleted.
+  Finance creates no request, and no request is deleted. A cancelled request
+  is closed: nobody changes or deletes it, an administrator included, and its
+  header shows Cancelled alone, even after a rejection; the approval history
+  stays on the Approval tab.
 - **The invoice quota.** A request that names an order draws on the order; one
   that names only a contract draws on the contract. **Requested** on the order
   and the contract adds up the requests In Approval, To Invoice and Partly
