@@ -540,7 +540,16 @@ const invoiceQuotaRefresh: Hook = {
         const rid = refId(r.id);
         if (!rid || done.includes(rid)) continue;
         done.push(rid);
-        await api.object('crm_invoice_request').update({ id: rid, quota_check: null }, { where: { id: rid } });
+        // Held between an approval decision and its judgement (hotcrm#3227):
+        // the platform refuses this write RECORD_LOCKED. Skip that request and
+        // go on, as `sales_order_status_request_check` does (`guarded`), so one
+        // held request does not leave the others unrefreshed. Anything else
+        // still throws.
+        try {
+          await api.object('crm_invoice_request').update({ id: rid, quota_check: null }, { where: { id: rid } });
+        } catch (err) {
+          if ((err as { code?: unknown } | null)?.code !== 'RECORD_LOCKED') throw err;
+        }
       }
     }
   },
