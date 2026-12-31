@@ -85,7 +85,9 @@ red-reversed. A rep's invoice comes through an invoice request.
   Receivable is told in the inbox, with the invoice and its amount; rejected
   at any step, the requester is told, with the approver's comment; the red
   invoice registered, the requester is told the original invoice is **Red
-  Reversed**. A request the requester recalls tells nobody.
+  Reversed**. The requester gets one notice per decision: approved, the
+  approval's own **Request approved**; rejected, only the rejection notice.
+  A request the requester recalls tells nobody.
 - **Type and medium.** A new invoice needs its **Invoice Type** and
   **Invoice Medium**; **Invoice Name**, the official name of the two together,
   is filled in on save. An invoice saved before the two existed may stay

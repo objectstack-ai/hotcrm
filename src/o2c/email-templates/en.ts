@@ -12,7 +12,7 @@ export const en: EmailTemplatePack = {
   'crm.invoice_request_rejected': {
     label: 'Invoice Request Rejected',
     subject: 'Invoice request {{number}} was rejected',
-    bodyHtml: '<p>Your invoice request {{number}} was rejected. Read the approver\'s comment on the request, then correct it and submit it again, or cancel it.</p>',
+    bodyHtml: '<p>Your invoice request {{number}} was rejected. The approver\'s comment: {{comment}}</p><p>Correct the request and submit it again, or cancel it.</p>',
   },
   'crm.invoice_registered': {
     label: 'Invoice Registered',
