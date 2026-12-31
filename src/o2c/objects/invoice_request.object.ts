@@ -138,7 +138,10 @@ export const InvoiceRequest = ObjectSchema.create({
   // approval's judgement of it, an automation write on the request is
   // refused, which the hooks that refresh requests In Approval skip
   // (`billing_info_request_check`, `invoice_quota_refresh`,
-  // `invoice_request_quota_refresh`). Not Invoiced: voiding a registered paper
+  // `invoice_request_quota_refresh`); the approval's hand-off to the next step
+  // decides the Quota Check again (`invoice_request_approval`, `handOff`). A
+  // Billing Info Changed After Submit reminder skipped while held waits for
+  // the next edit of the Billing Info. Not Invoiced: voiding a registered paper
   // invoice takes an Invoiced request back.
   closedStates: { status: ['cancelled'] },
   nameField: 'request_number',
