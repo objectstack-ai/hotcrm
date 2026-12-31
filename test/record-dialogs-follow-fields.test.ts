@@ -66,7 +66,7 @@ const NO_PERSON_TYPES: Record<string, Record<string, string>> = {
   },
   // hotcrm#3223: no status on the invoice's New or Edit form.
   crm_invoice: {
-    status: 'born Issued; Void, Request Red Reversal and Register Red Reversal move it',
+    status: 'born Issued, or as an import brings it in; Void, Request Red Reversal and Register Red Reversal move it',
   },
 };
 
