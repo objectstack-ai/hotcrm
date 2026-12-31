@@ -323,6 +323,16 @@ export const Invoice = ObjectSchema.create({
       ],
       required: true,
       trackHistory: true,
+      // Nobody types the status (hotcrm#3223): Void and Request Red Reversal
+      // move it, with their reason, and an import may bring an invoice in as
+      // it stands. A console lock only: REST, import and the actions still
+      // write it, judged by `invoice_void_guard` and
+      // `invoice_red_reversal_guard` (`./invoice.hook.ts`). A console create
+      // leaves Status out of its payload, so the server fills it:
+      // `defaultValue` is the spec's ask for a required `uiReadonly` field,
+      // as on the invoice request (hotcrm#3142).
+      defaultValue: 'issued',
+      uiReadonly: true,
     }),
 
     amount: Field.currency({

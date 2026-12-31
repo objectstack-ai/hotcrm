@@ -64,6 +64,10 @@ const NO_PERSON_TYPES: Record<string, Record<string, string>> = {
   crm_invoice_reversal: {
     status: 'born In Approval; the approval and Register Red Reversal move it',
   },
+  // hotcrm#3223: no status on the invoice's New or Edit form.
+  crm_invoice: {
+    status: 'born Issued; Void, Request Red Reversal and Register Red Reversal move it',
+  },
 };
 
 const NOT_ASKED_ON_NEW: Record<string, Record<string, string>> = {
