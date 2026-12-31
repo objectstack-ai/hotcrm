@@ -130,19 +130,75 @@ describe('a Draft contract saved with its term (hotcrm#3221)', () => {
 });
 
 describe('a stored contract whose term the new count refuses (hotcrm#3221)', () => {
-  // The save reads the stored term and dates when the patch leaves them out,
-  // so a contract stored with 10 months on a range that now counts 12 is
-  // refused on any save until its term is corrected.
-  const previous = { id: 'c1', status: 'draft', start_date: '2026-12-24', end_date: '2027-12-23', contract_term_months: 10 };
-  const save = (input: Rec): Promise<unknown> =>
-    runShippedHook(verify, hookNamed('contract_validation'), { event: 'beforeUpdate', input: { id: 'c1', ...input }, previous });
+  // A contract stored with 10 months on 2026-12-24 to 2027-12-23 was within a
+  // month of the old count (11) and is two months from the new one (12). Only a
+  // write that carries the term or a date is judged, so a save that touches
+  // neither (Back to Draft, Terminate, a note) still saves, and the stored term
+  // is corrected on the next edit that touches the term or the dates.
+  const range = { start_date: '2026-12-24', end_date: '2027-12-23' };
+  const previous = { id: 'c1', status: 'pending_signature', ...range, contract_term_months: 10 };
+  const save = (input: Rec, event = 'beforeUpdate', prev: Rec | undefined = previous): Promise<unknown> =>
+    runShippedHook(verify, hookNamed('contract_validation'), { event, input: { id: 'c1', ...input }, ...(prev ? { previous: prev } : {}) });
+  const refusal = (p: Promise<unknown>): Promise<Rec> => p.then(() => ({}), (e: Rec) => e);
 
-  it('refuses a save that touches neither the term nor its dates', async () => {
-    const err: Rec = await save({ description: 'Renewal call booked' }).then(() => ({}), (e: Rec) => e);
+  it('Back to Draft on it is not judged', async () => {
+    await expect(save({ status: 'draft' })).resolves.toBeTruthy();
+  });
+
+  it('an edit on the Draft that touches neither the term nor the dates is not judged', async () => {
+    await expect(save({ description: 'Renewal call booked' }, 'beforeUpdate', { ...previous, status: 'draft' })).resolves.toBeTruthy();
+  });
+
+  it('an edit that carries the term or a date is judged, on the stored values it leaves', async () => {
+    const draft = { ...previous, status: 'draft' };
+    for (const input of [{ contract_term_months: 10 }, { contract_term_months: 15 }, { end_date: '2027-12-23' }, { start_date: '2026-12-24' }]) {
+      const err = await refusal(save(input, 'beforeUpdate', draft));
+      expect([err.code, err.status], JSON.stringify(input)).toEqual(['VALIDATION_FAILED', 400]);
+      expect(String(err.message)).toContain('(12 months from 2026-12-24 to 2027-12-23)');
+    }
+    for (const months of [11, 12, 13]) await expect(save({ contract_term_months: months }, 'beforeUpdate', draft)).resolves.toBeTruthy();
+  });
+
+  it('an End Date before the Start Date is still refused on a write that carries neither', async () => {
+    const err = await refusal(save({ status: 'draft' }, 'beforeUpdate', { ...previous, end_date: '2026-12-01' }));
+    expect([err.code, err.status]).toEqual(['VALIDATION_FAILED', 400]);
+    // The dates-in-order refusal, not the term count: it names the End Date.
+    expect(String(err.message)).toContain('The End Date (2026-12-01) is before the Start Date (2026-12-24)');
+  });
+
+  it('an insert is judged on everything it carries', async () => {
+    const err = await refusal(save({ ...range, contract_term_months: 10, status: 'draft' }, 'beforeInsert', undefined));
     expect([err.code, err.status]).toEqual(['VALIDATION_FAILED', 400]);
   });
 
-  it('saves once the term is within a month of the count', async () => {
-    await save({ contract_term_months: 11 });
+  describe('through the record, as a sales manager', () => {
+    const stuck = async (): Promise<Rec> => {
+      const [account] = await verify.seed('crm_account', [{ name: `Term Months Co ${++k}`, owner_id: manager.id, type: 'customer' }]);
+      const [contact] = await verify.seed('crm_contact', [{
+        first_name: 'Tess', last_name: `Term ${++k}`, email: `tess${k}@contract-term-months.test`, crm_account: account!.id, owner_id: manager.id,
+      }]);
+      const row = (await verify.seed('crm_contract', [{
+        name: 'Stuck Contract', crm_account: account!.id, crm_contact: contact!.id, owner_id: manager.id, contract_type: 'subscription',
+        contract_value: 12_000, billing_frequency: 'monthly', payment_terms: 'net_30', status: 'draft', ...range, contract_term_months: 12,
+      }]))[0]!;
+      // As the store holds one saved before the count changed: beneath the engine.
+      const ql = verify.kernel.getService<Rec>('objectql');
+      await ql.getDriverForObject('crm_contract').update('crm_contract', row.id, { status: 'pending_signature', contract_term_months: 10 });
+      return row;
+    };
+    const update = (input: Rec): Promise<Rec> => verify.hooks.run('crm_contract', 'update', input, { as: manager.token })
+      .then(() => ({}), (e: Rec) => e);
+    const stored = async (id: string): Promise<Rec> => (await verify.rows('crm_contract', { id }))[0]!;
+
+    it('Back to Draft saves; then a bad term is refused and a term of 11 to 13 saves', async () => {
+      const c = await stuck();
+      expect(await update({ id: c.id, status: 'draft' })).toEqual({});
+      expect((await stored(c.id)).status).toBe('draft');
+      expect(await update({ id: c.id, special_terms: 'Countersigned copy to legal.' })).toEqual({});
+      const err = await update({ id: c.id, contract_term_months: 9 });
+      expect([err.code, err.status ?? err.statusCode]).toEqual(['VALIDATION_FAILED', 400]);
+      expect(await update({ id: c.id, contract_term_months: 12 })).toEqual({});
+      expect((await stored(c.id)).contract_term_months).toBe(12);
+    });
   });
 });

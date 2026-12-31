@@ -690,7 +690,16 @@ const contractValidation: Hook = {
       ), { reason: 'end_before_start', params: { start, end } });
     }
 
-    if (startDate && endDate && term) {
+    // An update is judged only when it writes the term or a date (hotcrm#3221).
+    // A save that touches none of them (Back to Draft, Terminate, the signed
+    // copy, Set Status, a note) leaves them as stored, and re-judging those
+    // would hold the contract hostage to a term stored under an older count:
+    // at Pending Signature the term is locked, so nobody could correct it. A
+    // wrong stored term is judged on the next edit of the term or the dates.
+    const judged = ctx.event !== 'beforeUpdate'
+      || 'contract_term_months' in input || 'start_date' in input || 'end_date' in input;
+
+    if (judged && startDate && endDate && term) {
       const calc = monthsBetween(startDate, endDate);
       if (Math.abs(calc - term) > 1) {
         throw Object.assign(refuse(

@@ -119,7 +119,9 @@ month of the months its dates span. The **End Date** is the term's last day
 and counts in it: a 12-month term from 2026-12-24 ends on 2027-12-23, the day
 before the anniversary. When the start falls on a day the end's month does not
 have, that month's last day completes it: one month from 2026-01-31 ends on
-2026-02-27. When a change order moves the End Date and the term no longer fits
+2026-02-27. Only a save that changes the term or a date is checked: Back to
+Draft, Terminate or an edit of another field is not, so a term stored under an
+older count is corrected on the next edit of the term or the dates. When a change order moves the End Date and the term no longer fits
 it, the term is counted again from the dates the same way.
 
 ## A contract's name
