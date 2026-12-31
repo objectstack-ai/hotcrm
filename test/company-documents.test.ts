@@ -359,6 +359,43 @@ describe('an ERP number is one per company', () => {
     expect(await held('crm_payment', 'RCPT-1')).toEqual([`${EAST}: 3`, `${SOUTH}: 4`]);
   });
 
+  // ObjectStack 19.1.0 looks a number that is unique inside a company up in
+  // the company of the row. Where the Order cell would itself decide that
+  // company, the importer's company applies, and a readable order of another
+  // company with the number refuses the row.
+  it('the invoice import\'s Order column finds an External Reference where the company is known, never across companies, and refuses a row whose company is unclear', async () => {
+    const shared = await order(ed, { external_ref: 'SHOP-7' });
+    await order(sam, { external_ref: 'SHOP-7' });
+    const eastOnly = await order(ed, { external_ref: 'SHOP-E8' });
+    await order(sam, { external_ref: 'SHOP-S8' });
+    const line = (erp: string, ref: string, to = '') => `${erp},${to},${erp},,${ref},2026-12-01,10,Issued,${KIND_CELLS}`;
+    const answers = (res: { status: number; body: Rec }): unknown[] =>
+      ((res.body.results ?? res.body.data?.results ?? []) as Rec[]).map((r) => [r.ok, r.code ?? r.action, r.field ?? null]);
+    const NOT_FOUND = [[false, 'reference_not_found', 'crm_sales_order']];
+    const stored = async (erp: string): Promise<unknown[]> =>
+      (await verify.rows('crm_invoice', { erp_ref: erp })).map((r) => [r.crm_sales_order, company(r)]);
+
+    // Eva's company holds the only SHOP-E8.
+    const own = await invoices(eva, [line('INV-REF-1', 'SHOP-E8')]);
+    expect(answers(own), JSON.stringify(own.body)).toEqual([[true, 'created', null]]);
+    expect(await stored('INV-REF-1')).toEqual([[eastOnly.id, EAST]]);
+    // Both companies hold SHOP-7: the row names its company, and finds East's.
+    const named = await invoices(eva, [line('INV-REF-2', 'SHOP-7', 'East')]);
+    expect(answers(named), JSON.stringify(named.body)).toEqual([[true, 'created', null]]);
+    expect(await stored('INV-REF-2')).toEqual([[shared.id, EAST]]);
+
+    for (const [who, erp, ref, why] of [
+      [eva, 'INV-REF-3', 'SHOP-S8', 'only South holds it: never crossed to'],
+      [eva, 'INV-REF-4', 'SHOP-7', 'both hold it and the row names no company'],
+      [sofia, 'INV-REF-5', 'SHOP-7', 'the same, from South'],
+      [hank, 'INV-REF-6', 'SHOP-E8', 'Hank is of no company'],
+    ] as const) {
+      const res = await invoices(who, [line(erp, ref)]);
+      expect(answers(res), `${why}: ${JSON.stringify(res.body)}`).toEqual(NOT_FOUND);
+      expect(await stored(erp), why).toEqual([]);
+    }
+  });
+
   it('the Owning Company column names it, for a person who reaches that company', async () => {
     const line = (to: string) => `INV-003,${to},N-003,Shared Customer,,2026-12-01,30,Issued,${KIND_CELLS}`;
     // Hank is of no company and may name none.
