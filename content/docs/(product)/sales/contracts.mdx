@@ -90,6 +90,8 @@ The quota is the contract's current value. When **Change** gives an activated fr
 
 On an **Activated** contract, the **Contract Value**, the **End Date** and the **Payment Terms** are read-only on the form. They change only through a [change order](#change-orders), approved before it applies. **Change**, in the **⋯** menu of the contract's header, makes one:
 
+**The terms lock on activation.** A contract takes effect when it is activated, so what binds either side is read-only on its form from then on: besides the three above, the **Account**, **Start Date**, **Contract Term (Months)**, **Billing Frequency**, **Contract Type**, **Special Terms**, **Signed Date**, **Signed By** and the **Signed Copy** (a supplementary agreement goes on the change order). A direct change to one, through the API or an import, is refused and names the field. What is for running the contract stays editable: **Contract Name**, **Description**, **Contract Document**, **Primary Contact**, **Related Opportunity**, **Billing Address**, the owner, **Auto Renewal** and **Renewal Notice (Days)**.
+
 - Give a **Reason**. A framework agreement (or an Other contract) may be given a **New Value**. An order contract is offered no value at all: tick **Take Order Amount** to take the order's current amount.
 - A **New End Date** and **New Payment Terms** are optional. A field left empty keeps its value.
 - **Submit for Approval** makes the change order and sends it to its approval. Nothing on the contract changes yet: the supplementary agreement is signed after the approval and uploaded on the change order, and that upload applies the change.

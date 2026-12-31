@@ -206,12 +206,17 @@ export const Contract = ObjectSchema.create({
     // Relationships — the master the OWD derives from. Authored as
     // master-detail so the master is not decided by declaration order against
     // the required `crm_contact` lookup below (objectstack#14747).
+    //
+    // The account is one of the parties to the signed contract: read-only on
+    // the form once the contract is activated (hotcrm#3220). See `signed_copy`
+    // below for why that lock is `uiReadonlyWhen` and not `readonlyWhen`.
     crm_account: Field.masterDetail('crm_account', {
       label: 'Account',
       group: 'parties',
       required: true,
       storage: { notNull: true },
       deleteBehavior: 'cascade',
+      uiReadonlyWhen: P`has(record.status) && record.status == "activated"`,
       // The account's Contracts tab: the name and the number side by side.
       // Since spec 19.1 these columns are written on the parent, where it places this list (hotcrm#3035).
     }),
@@ -340,8 +345,9 @@ export const Contract = ObjectSchema.create({
       required: true,
       storage: { notNull: true },
       min: 1,
-      // Locked once approved (hotcrm#3086), like the other terms below.
-      readonlyWhen: P`has(record.status) && record.status == "pending_signature"`,
+      // Locked once approved (hotcrm#3086), like the other terms below, and
+      // still once activated (hotcrm#3220): the terms lock on activation.
+      readonlyWhen: P`has(record.status) && (record.status == "activated" || record.status == "pending_signature")`,
     }),
     
     // Dated with the year, never "Yesterday" (#2317): the term's two dates are
@@ -359,8 +365,15 @@ export const Contract = ObjectSchema.create({
     // `readonlyWhen` holds them read-only on the form and drops a direct
     // write from any caller, and `contract_form_and_change` refuses a
     // person's direct write by name and writes the values an applied change
-    // order carries. The start date is not one of the
-    // three: the ruling names the end date.
+    // order carries.
+    //
+    // The terms lock on activation (the maintainer's rule of 2026-12-31,
+    // hotcrm#3220): the start date, the term's months, the billing frequency,
+    // the contract type and the special terms stay read-only once the
+    // contract is activated, as they already were while it waited for
+    // signature, and a person's direct write is refused by name, pointing to
+    // Change. No change order carries them yet: they are set by the signed
+    // contract.
     start_date: Field.date({
       label: 'Start Date',
       group: 'terms',
@@ -368,7 +381,7 @@ export const Contract = ObjectSchema.create({
       required: true,
       storage: { notNull: true },
       trackHistory: true,
-      readonlyWhen: P`has(record.status) && record.status == "pending_signature"`,
+      readonlyWhen: P`has(record.status) && (record.status == "activated" || record.status == "pending_signature")`,
     }),
     
     end_date: Field.date({
@@ -562,7 +575,7 @@ export const Contract = ObjectSchema.create({
         { label: 'Annually', value: 'annually' },
         { label: 'One-time', value: 'one_time' },
       ],
-      readonlyWhen: P`has(record.status) && record.status == "pending_signature"`,
+      readonlyWhen: P`has(record.status) && (record.status == "activated" || record.status == "pending_signature")`,
     }),
     
     payment_terms: Field.select({
@@ -609,18 +622,22 @@ export const Contract = ObjectSchema.create({
         { label: 'NDA', value: 'nda' },
         { label: 'MSA', value: 'msa' },
       ],
-      readonlyWhen: P`has(record.status) && record.status == "pending_signature"`,
+      readonlyWhen: P`has(record.status) && (record.status == "activated" || record.status == "pending_signature")`,
     }),
     
+    // The facts of the signing: read-only on the form once the contract is
+    // activated (hotcrm#3220), like the signed copy below and for its reason.
     signed_date: Field.date({
       label: 'Signed Date',
       group: 'status',
+      uiReadonlyWhen: P`has(record.status) && record.status == "activated"`,
     }),
     
     signed_by: Field.text({
       label: 'Signed By',
       group: 'status',
       maxLength: 255,
+      uiReadonlyWhen: P`has(record.status) && record.status == "activated"`,
     }),
 
     // The countersigned copy the customer sends back (REQ-0008 phase 3,
@@ -647,10 +664,25 @@ export const Contract = ObjectSchema.create({
     // On a Pending Signature contract, the save that uploads it is the one
     // that activates the contract (hotcrm#3086, `contract_approval_status`):
     // nobody sets Activated by hand.
+    //
+    // Once the contract is activated the copy is not replaced (hotcrm#3220,
+    // the maintainer's rule that the terms lock on activation): a
+    // supplementary agreement goes on a change order. A DELIBERATE departure
+    // from the `readonlyWhen` the terms use (AGENTS.md Metadata semantics rule
+    // 11; pinned by `test/contract-activated-locks.test.ts`): the engine
+    // judges `readonlyWhen` on the record AFTER the write too, and the save
+    // that uploads this file is the one whose hook moves the status to
+    // Activated, so `readonlyWhen` would drop the very upload that activates
+    // the contract (and a Signed Date or Signed By typed on that save). So
+    // here, and on `signed_date`, `signed_by` and `crm_account`, the form's
+    // lock is `uiReadonlyWhen` (the stored record is Activated), and the
+    // server's is `contract_form_and_change`, which refuses a person's
+    // change by name when the stored contract is already Activated.
     signed_copy: Field.file({
       label: 'Signed Copy',
       group: 'status',
       requiredWhen: P`has(record.status) && record.status == "activated"`,
+      uiReadonlyWhen: P`has(record.status) && record.status == "activated"`,
       description: 'The contract as the customer signed it. Required to activate the contract; uploading it fills Signed Date when that is empty.',
     }),
     
@@ -663,7 +695,7 @@ export const Contract = ObjectSchema.create({
     special_terms: Field.markdown({
       label: 'Special Terms',
       group: 'terms',
-      readonlyWhen: P`has(record.status) && record.status == "pending_signature"`,
+      readonlyWhen: P`has(record.status) && (record.status == "activated" || record.status == "pending_signature")`,
     }),
     
     description: Field.markdown({

@@ -98,6 +98,15 @@ const contractFormAndChange: Hook = {
         contract_value: { message: "An activated contract's Contract Value changes only through a change order: choose Change, and the change applies once it is approved and the supplementary agreement is uploaded on it." },
         end_date: { message: "An activated contract's End Date changes only through a change order: choose Change, and the change applies once it is approved and the supplementary agreement is uploaded on it." },
         payment_terms: { message: "An activated contract's Payment Terms change only through a change order: choose Change, and the change applies once it is approved and the supplementary agreement is uploaded on it." },
+        start_date: { message: "An activated contract's Start Date is set by the signed contract and is not edited directly: it changes only through a change order. Choose Change, and the change takes effect once it is approved and the supplementary agreement is uploaded on it." },
+        contract_term_months: { message: "An activated contract's Contract Term (Months) is set by the signed contract and is not edited directly: it changes only through a change order. Choose Change, and the change takes effect once it is approved and the supplementary agreement is uploaded on it." },
+        billing_frequency: { message: "An activated contract's Billing Frequency is set by the signed contract and is not edited directly: it changes only through a change order. Choose Change, and the change takes effect once it is approved and the supplementary agreement is uploaded on it." },
+        contract_type: { message: "An activated contract's Contract Type is set by the signed contract and is not edited directly: it changes only through a change order. Choose Change, and the change takes effect once it is approved and the supplementary agreement is uploaded on it." },
+        special_terms: { message: "An activated contract's Special Terms are set by the signed contract and are not edited directly: they change only through a change order. Choose Change, and the change takes effect once it is approved and the supplementary agreement is uploaded on it." },
+        crm_account: { message: "An activated contract's Account is set by the signed contract and is not edited directly: it changes only through a change order. Choose Change, and the change takes effect once it is approved and the supplementary agreement is uploaded on it." },
+        signed_date: { message: "An activated contract's Signed Date is set by the signed contract and is not edited directly: it changes only through a change order. Choose Change, and the change takes effect once it is approved and the supplementary agreement is uploaded on it." },
+        signed_by: { message: "An activated contract's Signed By is set by the signed contract and is not edited directly: it changes only through a change order. Choose Change, and the change takes effect once it is approved and the supplementary agreement is uploaded on it." },
+        signed_copy: { message: "An activated contract's Signed Copy is the contract as signed and is not replaced: a supplementary agreement goes on a change order. Choose Change, and the change takes effect once it is approved and the supplementary agreement is uploaded on it." },
       },
     },
     VALIDATION_FAILED: {
@@ -226,12 +235,27 @@ const contractFormAndChange: Hook = {
     }
 
     // ── A person's direct write to a locked field. Each by its label (#2338
-    // item 12; `test/refusal-labels.test.ts`).
+    // item 12; `test/refusal-labels.test.ts`). Judged on the STORED status:
+    // the save that uploads the signed copy, and so activates the contract,
+    // is not a write to an activated contract (hotcrm#3220).
     if (person && status === 'activated') {
       const LOCKED: Array<[string, string]> = [
         ['contract_value', "An activated contract's Contract Value changes only through a change order: choose Change, and the change applies once it is approved and the supplementary agreement is uploaded on it."],
         ['end_date', "An activated contract's End Date changes only through a change order: choose Change, and the change applies once it is approved and the supplementary agreement is uploaded on it."],
         ['payment_terms', "An activated contract's Payment Terms change only through a change order: choose Change, and the change applies once it is approved and the supplementary agreement is uploaded on it."],
+        // The terms lock on activation (hotcrm#3220): the other terms, the
+        // account and the facts of the signing are set by the signed
+        // contract. No change order carries them, so the refusal says the
+        // change goes through one, the supplementary agreement included.
+        ['start_date', "An activated contract's Start Date is set by the signed contract and is not edited directly: it changes only through a change order. Choose Change, and the change takes effect once it is approved and the supplementary agreement is uploaded on it."],
+        ['contract_term_months', "An activated contract's Contract Term (Months) is set by the signed contract and is not edited directly: it changes only through a change order. Choose Change, and the change takes effect once it is approved and the supplementary agreement is uploaded on it."],
+        ['billing_frequency', "An activated contract's Billing Frequency is set by the signed contract and is not edited directly: it changes only through a change order. Choose Change, and the change takes effect once it is approved and the supplementary agreement is uploaded on it."],
+        ['contract_type', "An activated contract's Contract Type is set by the signed contract and is not edited directly: it changes only through a change order. Choose Change, and the change takes effect once it is approved and the supplementary agreement is uploaded on it."],
+        ['special_terms', "An activated contract's Special Terms are set by the signed contract and are not edited directly: they change only through a change order. Choose Change, and the change takes effect once it is approved and the supplementary agreement is uploaded on it."],
+        ['crm_account', "An activated contract's Account is set by the signed contract and is not edited directly: it changes only through a change order. Choose Change, and the change takes effect once it is approved and the supplementary agreement is uploaded on it."],
+        ['signed_date', "An activated contract's Signed Date is set by the signed contract and is not edited directly: it changes only through a change order. Choose Change, and the change takes effect once it is approved and the supplementary agreement is uploaded on it."],
+        ['signed_by', "An activated contract's Signed By is set by the signed contract and is not edited directly: it changes only through a change order. Choose Change, and the change takes effect once it is approved and the supplementary agreement is uploaded on it."],
+        ['signed_copy', "An activated contract's Signed Copy is the contract as signed and is not replaced: a supplementary agreement goes on a change order. Choose Change, and the change takes effect once it is approved and the supplementary agreement is uploaded on it."],
       ];
       for (const [field, sentence] of LOCKED) {
         if (field in input && !same(input[field], prev[field])) {

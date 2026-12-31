@@ -83,6 +83,11 @@ describe('freeze refusals use the labels the user sees (#2338 item 12)', () => {
     for (const field of ['contract_value', 'end_date', 'payment_terms']) {
       expect(source, field).toContain(`An activated contract's ${fieldLabel(Contract, field)} change`);
     }
+    // The terms lock on activation (hotcrm#3220).
+    for (const field of ['start_date', 'contract_term_months', 'billing_frequency', 'contract_type', 'special_terms',
+      'crm_account', 'signed_date', 'signed_by', 'signed_copy']) {
+      expect(source, field).toContain(`An activated contract's ${fieldLabel(Contract, field)} `);
+    }
   });
 });
 

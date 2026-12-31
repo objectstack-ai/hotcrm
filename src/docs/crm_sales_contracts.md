@@ -228,6 +228,14 @@ change saved any other way, the API included, is refused. The contract stays
 activated, and its **Activity** tab shows every value before and after, with who
 changed it and when.
 
+The terms lock on activation: from then on the **Account**, **Start Date**,
+**Contract Term (Months)**, **Billing Frequency**, **Contract Type**, **Special
+Terms**, **Signed Date**, **Signed By** and **Signed Copy** are read-only too,
+and a direct change to one is refused by name. A supplementary agreement goes on
+the change order. The fields for running the contract (name, description,
+document, primary contact, opportunity, billing address, owner and renewal
+settings) stay editable.
+
 ## Change orders
 
 A **Change Order** changes an activated contract's **Contract Value**, **End
