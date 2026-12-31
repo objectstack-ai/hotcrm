@@ -67,6 +67,15 @@ sweeps start after the upgrade and write records and send notifications: set it
 to `false` before upgrading to keep them off. The times above are what runs
 while the switch is on.
 
+A deployment that runs several servers also needs a cluster driver they share,
+or the variable set to `false` on every server but one; otherwise each server
+runs every sweep and sends every notification once of its own. Where a host
+composes its own kernel, as a hosted environment does, the host's
+scheduled-work policy outranks the variable, and a tenant administrator has no
+server variable to set: ask your host whether scheduled work is on. `os doctor`
+reads the variable alone, so there the startup summary is what says whether
+these flows are bound.
+
 > Object names, fields, and relationships are visible directly in **Studio**,
 > which opens for the platform administrator, and on each record's detail page,
 > which opens for anyone who can see the record — they are intentionally **not** duplicated here.

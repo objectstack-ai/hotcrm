@@ -487,8 +487,8 @@ Take Their Accepted Quote's Net Amount** (`won_net_amount_backfill`), shipped
 switched off:
 
 1. Scheduled work must be on for the deployment (the default since
-   ObjectStack 19.1.0: `OS_AUTOMATION_SCHEDULED_WORK_ENABLED` unset or `true`,
-   not `false`; see
+   ObjectStack 19.1.0: `OS_AUTOMATION_SCHEDULED_WORK_ENABLED` unset or
+   `true`/`1`/`on`/`yes`, not `false`/`0`/`off`/`no`; see
    `content/docs/(operate)/administration/automation.mdx`).
 2. Switch the flow on (Administration › Automation, *Switching a packaged
    flow*). It runs on the hour.

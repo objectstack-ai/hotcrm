@@ -336,7 +336,7 @@ description: 与客户签署的协议——条款、价值、续约，以及自�
 
 ## 给管理员的提示
 
-- 合同激活是一个**对象 hook**（`src/sales/objects/contract.hook.ts`），不是 flow——盖签署日期和提升账户都写在那里，流程列表里找不到它。到期扫描和续约提醒**才是**定时 flow，所以只有部署方开启了计划类工作，它们才会运行。参见 [系统管理 › 自动化](/zh-Hans/docs/administration/automation#scheduled-automation)。
+- 合同激活是一个**对象 hook**（`src/sales/objects/contract.hook.ts`），不是 flow——盖签署日期和提升账户都写在那里，流程列表里找不到它。到期扫描和续约提醒**才是**定时 flow，所以除非管理员为部署关闭了计划类工作，它们都会运行。参见 [系统管理 › 自动化](/zh-Hans/docs/administration/automation#scheduled-automation)。
 - **Contract Approval** 流程决定由谁审批以及销售总监那一级的金额线（`src/sales/flows/contract-approval.flow.ts`；金额是 `CONTRACT_DIRECTOR_APPROVAL_AMOUNT`）。请给 *Sales Manager* 和 *Sales Director* 岗位安排人员：岗位空着，每份合同都会交给管理员。
 - 替销售经理审批的上级，如果既不担任 *Sales Manager* 也不担任 *Sales Director* 岗位，可能打不开他要审批的合同（objectstack#44501）。平台修复之前，请给这个人安排这两个岗位之一。
 - 合同类型和计费周期选项列表是可扩展的。

@@ -87,7 +87,7 @@ A quote's lines are a table in the body of its page, right after **Quote Informa
 Two things readers often expect at this point happen **later, when someone activates the contract**, not when the quote is accepted:
 
 - **The account is promoted at activation, not at acceptance.** Moving an account from *Prospect* to *Customer* is a write that runs on contract activation, and a contract starts as a *Draft*, whether it is drafted from the order or by the switched-on flow. Until a Sales Manager or an admin activates that contract, the account is still a *Prospect*.
-- **The renewal reminder is not scheduled here, and it is not a 60-day one.** Renewal reminders come from the daily renewal sweep, a scheduled flow that runs only where scheduled work is switched on. It reads *Activated* contracts only and uses each contract's own **Renewal Notice (Days)** — **30** by default, and set per contract. A contract still sitting in *Draft* is invisible to that sweep, so it has no reminder at all.
+- **The renewal reminder is not scheduled here, and it is not a 60-day one.** Renewal reminders come from the daily renewal sweep, a scheduled flow that runs unless an administrator has turned scheduled work off. It reads *Activated* contracts only and uses each contract's own **Renewal Notice (Days)** — **30** by default, and set per contract. A contract still sitting in *Draft* is invisible to that sweep, so it has no reminder at all.
 
 Both are described in full on the [Contracts](/docs/sales/contracts) page.
 
