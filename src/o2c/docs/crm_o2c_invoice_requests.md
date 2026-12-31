@@ -146,7 +146,9 @@ records it here afterwards.
 - **Who is told.** In the app's inbox, with a link: a request approved to To
   Invoice tells everyone in Accounts Receivable; a rejection at any level
   tells the requester, with the approver's comment; each invoice registered against a request tells the
-  requester. A recall, and an invoice entered with no request, tell nobody.
+  requester. The requester gets one notice per decision: approved, the
+  approval's own **Request approved**; rejected, only the rejection notice.
+  A recall, and an invoice entered with no request, tell nobody.
 - **Invoices come through a request.** Sales cannot enter an invoice
   directly. Accounts Receivable and the Finance Controller enter, correct and
   void invoices (import, catch-up), and neither deletes one.
