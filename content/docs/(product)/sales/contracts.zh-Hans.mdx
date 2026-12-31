@@ -284,7 +284,7 @@ description: 与客户签署的协议——条款、价值、续约，以及自�
 
 - **合同金额不能为负**——那是字段自己的最小值 0，不是校验规则，所以 $0 的保密协议照样能存。**合同期限（月）**同理，最小值是 1。
 
-还有几条关于删除的规则。**已激活或已过期的合同任何人都不能删除，管理员也不例外**：删除会被拒绝，并说明原因和出路——*“Contract … is Activated, so it cannot be deleted. Terminate it first.”*——因为合同是签署内容的记录，删除框架协议还会清空它名下订单的 **关联合同** 字段；已过期的合同是最终状态，保留在记录中。**Sales Rep 和 Sales Manager 只能删除从未提交审批的「草稿」**（它的**提交人**为空；代表只限自己能编辑的客户）。合同一旦提交过审批，即使被驳回或撤回成「草稿」，也只能终止、不能删除，删除时会说明：*“Contract … was submitted for approval, so it cannot be deleted: a submitted contract stays on record. Terminate it instead.”* **System Administrator** 仍可照常删除「草稿」「审批中」「待签署」或「已终止」的合同，用于修正数据。系统自身的删除不受这条规则限制，随客户一起删除的合同也不受限制。把合同底下的 **客户** 删掉是另一道检查：合同属于它的客户（主从关系，删除客户会级联删除它的合同），而客户守卫在仍有 *已激活* 合同引用某个客户类账户时拒绝删除——*“Cannot delete customer account: 1 activated contract still references it. Terminate or reassign it first.”* 合同全是草稿、待签署、已过期或已终止的客户可以删除，它的合同随之删除。
+还有几条关于删除的规则。**已激活或已过期的合同任何人都不能删除，管理员也不例外**：记录的 ⋯ 菜单和列表行的菜单都不提供**删除**；仍然到达服务器的删除（导入、集成或 REST API）会被拒绝，并点名这份合同、说明原因和出路——*“Contract "…" is Activated, so it cannot be deleted. Terminate it first.”*——因为合同是签署内容的记录，删除框架协议还会清空它名下订单的 **关联合同** 字段；已过期的合同是最终状态，保留在记录中。**Sales Rep 和 Sales Manager 只能删除从未提交审批的「草稿」**（它的**提交人**为空；代表只限自己能编辑的客户）。合同一旦提交过审批，即使被驳回或撤回成「草稿」，也只能终止、不能删除，删除时会说明：*“Contract "…" was submitted for approval, so it cannot be deleted: a submitted contract stays on record. Terminate it instead.”* **System Administrator** 仍可照常删除「草稿」「审批中」「待签署」或「已终止」的合同，用于修正数据。系统自身的删除不受这条规则限制，随客户一起删除的合同也不受限制。把合同底下的 **客户** 删掉是另一道检查：合同属于它的客户（主从关系，删除客户会级联删除它的合同），而客户守卫在仍有 *已激活* 合同引用某个客户类账户时拒绝删除——*“Cannot delete customer account: 1 activated contract still references it. Terminate or reassign it first.”* 合同全是草稿、待签署、已过期或已终止的客户可以删除，它的合同随之删除。
 
 ## 共享
 
