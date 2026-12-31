@@ -90,9 +90,9 @@ records it here afterwards.
   registers. Only finance cancels a request that is To Invoice, with a reason,
   and marks **Invoicing Complete**, which closes what is not invoiced yet.
   Finance creates no request, and no request is deleted. A cancelled request
-  is closed: nobody changes or deletes it, an administrator included, and its
-  header shows Cancelled alone, even after a rejection; the approval history
-  stays on the Approval tab.
+  is closed: nobody changes or deletes it, an administrator included. Its
+  header shows Cancelled with a Locked mark beside it, and no Rejected badge,
+  even after a rejection; the approval history stays on the Approvals tab.
 - **The invoice quota.** A request that names an order draws on the order; one
   that names only a contract draws on the contract. **Requested** on the order
   and the contract adds up the requests In Approval, To Invoice and Partly

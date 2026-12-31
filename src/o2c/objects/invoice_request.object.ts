@@ -127,13 +127,19 @@ export const InvoiceRequest = ObjectSchema.create({
   },
   // A cancelled request is closed (hotcrm#3227): the state machine has no move
   // out of Cancelled, its fields are locked and it offers no Edit (#3142).
-  // Declared so, its header shows its status alone: the console draws no
-  // Rejected approval badge on a record in a closed state, so a request
-  // rejected and then cancelled no longer reads Cancelled and Rejected side
-  // by side. The approval history stays on the Approval tab. A closed record
-  // is refused every write but the platform's own (ADR-0162, 409
-  // RECORD_LOCKED), an administrator's included. Not Invoiced: voiding a
-  // registered paper invoice takes an Invoiced request back.
+  // Declared so, the console draws no Rejected approval badge on it: a
+  // request rejected and then cancelled reads Cancelled with a Locked mark
+  // beside it, no longer Cancelled and Rejected side by side. The approval
+  // history stays on the Approvals tab. A closed record is refused every
+  // person's write, an administrator's included (ADR-0162, 409
+  // RECORD_LOCKED); a system-context write passes (the platform's own, and
+  // this app's `runAs: 'system'` hooks, flows and action scripts). Declared,
+  // it also turns on the approval's passage hold: between a decision and the
+  // approval's judgement of it, an automation write on the request is
+  // refused, which the hooks that refresh requests In Approval skip
+  // (`billing_info_request_check`, `invoice_quota_refresh`,
+  // `invoice_request_quota_refresh`). Not Invoiced: voiding a registered paper
+  // invoice takes an Invoiced request back.
   closedStates: { status: ['cancelled'] },
   nameField: 'request_number',
   highlightFields: ['crm_account', 'total_amount', 'status', 'billing_reminder', 'quota_check', 'requested_by'],

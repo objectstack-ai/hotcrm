@@ -19,8 +19,10 @@ import { hotcrmStack, signUpPerson, type Person } from './helpers/verify-stack';
  *   - the declaration as the registry serves it: Cancelled is closed, and no
  *     status a request is decided or worked in is;
  *   - rejected then cancelled: the latest approval request still reads
- *     rejected (the Approval tab keeps the history) and the request's status
- *     is a closed one, so the header shows Cancelled alone;
+ *     rejected (the Approvals tab keeps the history) and the request's status
+ *     is a closed one, so the header shows Cancelled with the console's
+ *     Locked mark beside it and no Rejected badge (seen in a browser on the
+ *     booted app, 2026-12-31);
  *   - a request In Approval keeps its pending approval request, and its
  *     status is not closed: it still shows In Approval;
  *   - the lock that comes with a closed state: a cancelled request is refused
@@ -117,7 +119,7 @@ describe('invoice request header: one badge (hotcrm#3227)', () => {
     expect(request.status).toBe('cancelled');
     expect(closedNow(request), 'a closed status: the console draws no Rejected badge beside it').toBe(true);
     const history = await approvalsOf(id);
-    expect(history.map((r) => r.status), 'the Approval tab keeps the rejection').toContain('rejected');
+    expect(history.map((r) => r.status), 'the Approvals tab keeps the rejection').toContain('rejected');
   }, 60_000);
 
   it('a request In Approval is not closed and keeps its pending step', async () => {
