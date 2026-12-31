@@ -109,8 +109,8 @@ red-reversed. A rep's invoice comes through an invoice request.
   Later still, nobody voids it: it is red-reversed. An API write and an
   imported row are held to the same rule as the button. A voided invoice
   stays voided: only an administrator sets it back to **Issued**, through the
-  API. An import matches an invoice on its **ERP Reference** only, so an
-  administrator's import can do it only for an invoice that has one.
+  API. An import matches an invoice on its **ERP Reference**, unless the
+  import request names other match fields, such as the **Invoice Number**.
 - **Billing Info.** An account keeps several on its **Billing Info** tab, one
   of them the **Default**: marking one clears the others, and a **Disabled**
   one is never the default (disabling the default clears it). Disabled billing

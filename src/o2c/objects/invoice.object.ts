@@ -295,9 +295,11 @@ export const Invoice = ObjectSchema.create({
       group: 'basic',
       options: [
         { label: 'Issued', value: 'issued', color: '#2563EB', default: true },
-        // Hidden from the picker on an e-invoice, and refused there on save
-        // (`invoice_e_invoice_not_voided` below): an e-invoice is only
-        // red-reversed (hotcrm#3052). An invoice with no medium counts as
+        // Refused on an e-invoice on save (`invoice_e_invoice_not_voided`
+        // below): an e-invoice is only red-reversed (hotcrm#3052). No form
+        // offers a Status picker (`uiReadonly` below, hotcrm#3223); the
+        // `visibleWhen` only keeps the option off an e-invoice wherever the
+        // options are listed. An invoice with no medium counts as
         // paper and keeps it.
         {
           label: 'Cancelled',
