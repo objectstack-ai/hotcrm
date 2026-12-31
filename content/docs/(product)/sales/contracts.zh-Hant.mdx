@@ -288,7 +288,7 @@ description: 與客戶簽署的協議——條款、價值、續約，以及自�
 
 - **合約金額不能為負**——那是欄位自己的最小值 0，不是驗證規則，所以 $0 的保密協議照樣能存。**合約期限（月）**同理，最小值是 1。
 
-還有幾條關於刪除的規則。**已啟用或已過期的合約任何人都不能刪除，管理員也不例外**：刪除會被拒絕，並說明原因和出路——*「Contract … is Activated, so it cannot be deleted. Terminate it first.」*——因為合約是簽署內容的記錄，刪除框架協議還會清空它名下訂單的 **Contract** 欄位；已過期的合約是最終狀態，保留在記錄中。**Sales Rep 和 Sales Manager 只能刪除從未提交審批的「草稿」**（它的 **Submitted By** 為空；代表只限自己能編輯的客戶）。合約一旦提交過審批，即使被駁回或撤回成「草稿」，也只能終止、不能刪除，刪除時會說明：*「Contract … was submitted for approval, so it cannot be deleted: a submitted contract stays on record. Terminate it instead.」* **System Administrator** 仍可照常刪除「草稿」「審批中」「待簽署」或「已終止」的合約，用於修正資料。系統自身的刪除不受這條規則限制，隨客戶一起刪除的合約也不受限制。把合約底下的 **客戶** 刪掉是另一道檢查：合約屬於它的客戶（主從關係，刪除客戶會連帶刪除它的合約），而客戶守衛在仍有 *已啟用* 合約引用某個客戶類帳戶時拒絕刪除——*「Cannot delete customer account: 1 activated contract still references it. Terminate or reassign it first.」* 合約全是草稿、待簽署、已過期或已終止的客戶可以刪除，它的合約隨之刪除。
+還有幾條關於刪除的規則。**已啟用或已過期的合約任何人都不能刪除，管理員也不例外**：記錄的 ⋯ 選單和列表列的選單都不提供 **Delete**；仍然到達伺服器的刪除（匯入、整合或 REST API）會被拒絕，並點名這份合約、說明原因和出路——*「Contract "…" is Activated, so it cannot be deleted. Terminate it first.」*——因為合約是簽署內容的記錄，刪除框架協議還會清空它名下訂單的 **Contract** 欄位；已過期的合約是最終狀態，保留在記錄中。**Sales Rep 和 Sales Manager 只能刪除從未提交審批的「草稿」**（它的 **Submitted By** 為空；代表只限自己能編輯的客戶）。合約一旦提交過審批，即使被駁回或撤回成「草稿」，也只能終止、不能刪除，刪除時會說明：*「Contract "…" was submitted for approval, so it cannot be deleted: a submitted contract stays on record. Terminate it instead.」* **System Administrator** 仍可照常刪除「草稿」「審批中」「待簽署」或「已終止」的合約，用於修正資料。系統自身的刪除不受這條規則限制，隨客戶一起刪除的合約也不受限制。把合約底下的 **客戶** 刪掉是另一道檢查：合約屬於它的客戶（主從關係，刪除客戶會連帶刪除它的合約），而客戶守衛在仍有 *已啟用* 合約引用某個客戶類帳戶時拒絕刪除——*「Cannot delete customer account: 1 activated contract still references it. Terminate or reassign it first.」* 合約全是草稿、待簽署、已過期或已終止的客戶可以刪除，它的合約隨之刪除。
 
 ## 共享
 

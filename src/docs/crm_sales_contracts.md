@@ -96,7 +96,7 @@ with who and when. Expired and Terminated stay final.
 **An activated or expired contract cannot be deleted**, by anyone,
 administrators included: it is the record of what was signed, and a framework
 agreement's orders would lose their contract with it. An expired contract
-stays on record.
+stays on record. Its menu offers no Delete, on the record and in a list row.
 
 **A sales rep or a sales manager deletes only a Draft never submitted for
 approval.** Once a contract has been submitted, even if it was rejected or

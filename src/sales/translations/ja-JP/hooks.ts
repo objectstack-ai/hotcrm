@@ -189,11 +189,11 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
   contract_delete_guard: {
     refusals: {
       RECORD_LOCKED: {
-        message: '契約 {{contract}} は有効なため、削除できません。先に解約してください。',
+        message: '契約「{{contract}}」は有効なため、削除できません。先に解約してください。',
         reasons: {
-          expired: { message: '契約 {{contract}} は期限切れのため、削除できません。期限切れの契約は記録として残ります。' },
-          submitted: { message: '契約 {{contract}} は承認に申請済みのため、削除できません。申請した契約は記録として残ります。代わりに解約してください。' },
-          not_draft: { message: '契約 {{contract}} は下書きではないため、削除できません。削除できるのは、一度も承認に申請していない下書きだけです。' },
+          expired: { message: '契約「{{contract}}」は期限切れのため、削除できません。期限切れの契約は記録として残ります。' },
+          submitted: { message: '契約「{{contract}}」は承認に申請済みのため、削除できません。申請した契約は記録として残ります。代わりに解約してください。' },
+          not_draft: { message: '契約「{{contract}}」は下書きではないため、削除できません。削除できるのは、一度も承認に申請していない下書きだけです。' },
         },
       },
     },

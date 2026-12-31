@@ -44,6 +44,11 @@ type Flow = Automation.Flow;
  *
  * Inbox only, as the invoice request's. Registering the red invoice tells the
  * requester too: that is `invoice_reversal_registered_notice`.
+ *
+ * The requester hears of each outcome once (hotcrm#3228): a rejection by this
+ * flow's `notify_rejected` alone, as the steps say `outcomeNotice:
+ * 'flow_on_reject'` (set in `twoLevelApprovalFlow`); an approval by the
+ * platform's "request approved" notice alone.
  */
 
 /** Entry: a red reversal request made, In Approval. */
