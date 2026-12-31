@@ -825,13 +825,13 @@ const contractDeleteGuard: Hook = {
   description: 'Keep an Activated or Expired contract from being deleted by hand, administrators included; an activated one is terminated first. Anyone but an administrator deletes only a Draft never submitted for approval.',
   refusals: {
     RECORD_LOCKED: {
-      message: 'Contract {{contract}} is Activated, so it cannot be deleted. Terminate it first.',
+      message: 'Contract "{{contract}}" is Activated, so it cannot be deleted. Terminate it first.',
       status: 409,
       params: ['contract'],
       reasons: {
-        expired: { message: 'Contract {{contract}} is Expired, so it cannot be deleted: an expired contract stays on record.' },
-        submitted: { message: 'Contract {{contract}} was submitted for approval, so it cannot be deleted: a submitted contract stays on record. Terminate it instead.' },
-        not_draft: { message: 'Contract {{contract}} is not a Draft, so it cannot be deleted: only a Draft that was never submitted for approval is deleted.' },
+        expired: { message: 'Contract "{{contract}}" is Expired, so it cannot be deleted: an expired contract stays on record.' },
+        submitted: { message: 'Contract "{{contract}}" was submitted for approval, so it cannot be deleted: a submitted contract stays on record. Terminate it instead.' },
+        not_draft: { message: 'Contract "{{contract}}" is not a Draft, so it cannot be deleted: only a Draft that was never submitted for approval is deleted.' },
       },
     },
   },
@@ -874,10 +874,10 @@ const contractDeleteGuard: Hook = {
     const named = typeof previous.name === 'string' && previous.name.trim() !== '';
     const contract = String(named ? previous.name : previous.contract_number ?? '');
     const SENTENCES: Record<string, string> = {
-      activated: `Contract ${contract} is Activated, so it cannot be deleted. Terminate it first.`,
-      expired: `Contract ${contract} is Expired, so it cannot be deleted: an expired contract stays on record.`,
-      submitted: `Contract ${contract} was submitted for approval, so it cannot be deleted: a submitted contract stays on record. Terminate it instead.`,
-      not_draft: `Contract ${contract} is not a Draft, so it cannot be deleted: only a Draft that was never submitted for approval is deleted.`,
+      activated: `Contract "${contract}" is Activated, so it cannot be deleted. Terminate it first.`,
+      expired: `Contract "${contract}" is Expired, so it cannot be deleted: an expired contract stays on record.`,
+      submitted: `Contract "${contract}" was submitted for approval, so it cannot be deleted: a submitted contract stays on record. Terminate it instead.`,
+      not_draft: `Contract "${contract}" is not a Draft, so it cannot be deleted: only a Draft that was never submitted for approval is deleted.`,
     };
     throw Object.assign(refuse(SENTENCES[reason]!, 'RECORD_LOCKED', 409), {
       reason: reason === 'activated' ? undefined : reason,
