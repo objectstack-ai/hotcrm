@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { REPO_ROOT } from './helpers/repo-root';
 import stack from './helpers/composed-stack';
 import artifact from '../objectstack.config';
-import { isNextSnapshot, isReleaseVersion, platformMajorOf, PROTOCOL_MAJOR } from './helpers/platform-version';
+import { INSTALLED_PROTOCOL_VERSION, isNextSnapshot, isReleaseVersion, platformMajorOf, PROTOCOL_MAJOR } from './helpers/platform-version';
 
 /*
  * The versions this app declares, and the pages that state them — the app
@@ -460,12 +460,17 @@ describe('one protocol version, declared in three files (#728)', () => {
       ).toBe(true);
       return;
     }
+    // A release pin: the declared range is the protocol that spec release
+    // speaks, its handshake constant `PROTOCOL_VERSION`. Through 19.0.0 that
+    // was the spec version itself; a minor release keeps its line's constant
+    // (`@objectstack/spec` 19.1.0 carries `19.0.0`), and the platform's 19.1.0
+    // upgrade notes say to leave `engines.protocol` as it is.
     expect(
       bare(template.engines?.protocol),
       `${TEMPLATE} declares ${template.engines?.protocol} but package.json installs ` +
-        `@objectstack/spec ${installedSpec}. The app claims to be authored against a spec ` +
-        'version it does not depend on (AGENTS.md §Constraint Checklist → Dependencies).',
-    ).toBe(bare(installedSpec));
+        `@objectstack/spec ${installedSpec}, which speaks protocol ${INSTALLED_PROTOCOL_VERSION}. The app ` +
+        'claims a protocol the spec it depends on does not speak (AGENTS.md §Constraint Checklist → Dependencies).',
+    ).toBe(INSTALLED_PROTOCOL_VERSION);
   });
 });
 
