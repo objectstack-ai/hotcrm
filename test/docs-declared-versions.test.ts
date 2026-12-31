@@ -441,9 +441,10 @@ describe('one protocol version, declared in three files (#728)', () => {
     }
   });
 
-  it('the declared protocol is the @objectstack/spec version package.json installs', () => {
+  it('the declared protocol is the one the installed @objectstack/spec speaks (its PROTOCOL_VERSION)', () => {
     // AGENTS.md §Constraint Checklist → Dependencies: keep the template
-    // manifest's `engines.protocol` aligned with the installed `@objectstack/spec`.
+    // manifest's `engines.protocol` aligned with the installed `@objectstack/spec`:
+    // the protocol it speaks, its handshake constant, not its package version.
     // This is the half that catches an upgrade moving the dependency line and
     // forgetting the metadata — the shape of #728 on both the rc.2 and rc.3 bumps.
     if (isNextSnapshot(installedSpec)) {
