@@ -163,6 +163,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           signed_date: { message: 'La Fecha de Firma de un contrato activado está fijada por el contrato firmado y no se edita directamente: solo cambia con una orden de cambio. Elija Cambiar, y el cambio se aplica cuando se aprueba y se sube en ella el acuerdo complementario.' },
           signed_by: { message: 'El campo Firmado Por de un contrato activado está fijado por el contrato firmado y no se edita directamente: solo cambia con una orden de cambio. Elija Cambiar, y el cambio se aplica cuando se aprueba y se sube en ella el acuerdo complementario.' },
           signed_copy: { message: 'La Copia firmada de un contrato activado es el contrato tal como se firmó y no se reemplaza: un acuerdo complementario va en una orden de cambio. Elija Cambiar, y el cambio se aplica cuando se aprueba y se sube en ella el acuerdo complementario.' },
+          expired: { message: 'Un contrato expirado se conserva en el registro tal como se firmó: sus condiciones, su cuenta y los datos de la firma no se editan. Una renovación es un contrato nuevo.' },
         },
       },
       VALIDATION_FAILED: {

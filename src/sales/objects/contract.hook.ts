@@ -11,7 +11,8 @@ import type { HookApi } from './_hook-api';
  *   the signed copy activates it (`contract_approval_status`, hotcrm#3086).
  * - The contract's form, its order contract's value, and the change inputs
  *   only an applied change order writes (`contract_form_and_change`,
- *   hotcrm#2804, #3093).
+ *   hotcrm#2804, #3093). A person's direct change of the signed terms of an
+ *   Activated or Expired contract is refused there too (hotcrm#3220).
  * - Refuses an `end_date` before `start_date` as such, then validates
  *   `end_date` ≈ `start_date + contract_term_months`.
  * - On a write that files the signed copy (`signed_copy`): fills
@@ -107,6 +108,7 @@ const contractFormAndChange: Hook = {
         signed_date: { message: "An activated contract's Signed Date is set by the signed contract and is not edited directly: it changes only through a change order. Choose Change, and the change takes effect once it is approved and the supplementary agreement is uploaded on it." },
         signed_by: { message: "An activated contract's Signed By is set by the signed contract and is not edited directly: it changes only through a change order. Choose Change, and the change takes effect once it is approved and the supplementary agreement is uploaded on it." },
         signed_copy: { message: "An activated contract's Signed Copy is the contract as signed and is not replaced: a supplementary agreement goes on a change order. Choose Change, and the change takes effect once it is approved and the supplementary agreement is uploaded on it." },
+        expired: { message: "An expired contract stays on record as it was signed: its terms, its account and the facts of its signing are not edited. A renewal is a new contract." },
       },
     },
     VALIDATION_FAILED: {
@@ -260,6 +262,26 @@ const contractFormAndChange: Hook = {
       for (const [field, sentence] of LOCKED) {
         if (field in input && !same(input[field], prev[field])) {
           throw Object.assign(refuse(sentence, 'RECORD_LOCKED', 409), { reason: field });
+        }
+      }
+    }
+    // An Expired contract keeps the same fields locked (hotcrm#3220, an
+    // interim choice of the coordinator's pending the maintainer's approval).
+    // No change order applies to it, so the refusal says what it is: the
+    // contract as signed, and a renewal is a new contract. Terminated is not
+    // locked here: a Draft can be terminated too.
+    if (person && status === 'expired') {
+      const LOCKED_EXPIRED = [
+        'contract_value', 'end_date', 'payment_terms', 'start_date', 'contract_term_months', 'billing_frequency',
+        'contract_type', 'special_terms', 'crm_account', 'signed_date', 'signed_by', 'signed_copy',
+      ];
+      for (const field of LOCKED_EXPIRED) {
+        if (field in input && !same(input[field], prev[field])) {
+          throw Object.assign(refuse(
+            "An expired contract stays on record as it was signed: its terms, its account and the facts of its signing are not edited. A renewal is a new contract.",
+            'RECORD_LOCKED',
+            409,
+          ), { reason: 'expired' });
         }
       }
     }

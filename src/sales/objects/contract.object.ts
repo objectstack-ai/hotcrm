@@ -208,7 +208,7 @@ export const Contract = ObjectSchema.create({
     // the required `crm_contact` lookup below (objectstack#14747).
     //
     // The account is one of the parties to the signed contract: read-only on
-    // the form once the contract is activated (hotcrm#3220). See `signed_copy`
+    // the form once the contract is activated or expired (hotcrm#3220). See `signed_copy`
     // below for why that lock is `uiReadonlyWhen` and not `readonlyWhen`.
     crm_account: Field.masterDetail('crm_account', {
       label: 'Account',
@@ -216,7 +216,7 @@ export const Contract = ObjectSchema.create({
       required: true,
       storage: { notNull: true },
       deleteBehavior: 'cascade',
-      uiReadonlyWhen: P`has(record.status) && record.status == "activated"`,
+      uiReadonlyWhen: P`has(record.status) && (record.status == "activated" || record.status == "expired")`,
       // The account's Contracts tab: the name and the number side by side.
       // Since spec 19.1 these columns are written on the parent, where it places this list (hotcrm#3035).
     }),
@@ -347,7 +347,7 @@ export const Contract = ObjectSchema.create({
       min: 1,
       // Locked once approved (hotcrm#3086), like the other terms below, and
       // still once activated (hotcrm#3220): the terms lock on activation.
-      readonlyWhen: P`has(record.status) && (record.status == "activated" || record.status == "pending_signature")`,
+      readonlyWhen: P`has(record.status) && (record.status == "activated" || record.status == "expired" || record.status == "pending_signature")`,
     }),
     
     // Dated with the year, never "Yesterday" (#2317): the term's two dates are
@@ -374,6 +374,11 @@ export const Contract = ObjectSchema.create({
     // signature, and a person's direct write is refused by name, pointing to
     // Change. No change order carries them yet: they are set by the signed
     // contract.
+    //
+    // An Expired contract keeps the same locks (hotcrm#3220, an interim
+    // choice of the coordinator's pending the maintainer's approval): it
+    // stays on record as signed, and a renewal is a new contract. Terminated
+    // does not, because a Draft can be terminated too.
     start_date: Field.date({
       label: 'Start Date',
       group: 'terms',
@@ -381,7 +386,7 @@ export const Contract = ObjectSchema.create({
       required: true,
       storage: { notNull: true },
       trackHistory: true,
-      readonlyWhen: P`has(record.status) && (record.status == "activated" || record.status == "pending_signature")`,
+      readonlyWhen: P`has(record.status) && (record.status == "activated" || record.status == "expired" || record.status == "pending_signature")`,
     }),
     
     end_date: Field.date({
@@ -391,7 +396,7 @@ export const Contract = ObjectSchema.create({
       required: true,
       storage: { notNull: true },
       trackHistory: true,
-      readonlyWhen: P`has(record.status) && (record.status == "activated" || record.status == "pending_signature")`,
+      readonlyWhen: P`has(record.status) && (record.status == "activated" || record.status == "expired" || record.status == "pending_signature")`,
     }),
     
     // Financial
@@ -414,7 +419,7 @@ export const Contract = ObjectSchema.create({
       defaultValue: 0,
       storage: { notNull: true },
       trackHistory: true,
-      readonlyWhen: P`(has(record.contract_form) && record.contract_form == "order") || (has(record.status) && (record.status == "activated" || record.status == "pending_signature"))`,
+      readonlyWhen: P`(has(record.contract_form) && record.contract_form == "order") || (has(record.status) && (record.status == "activated" || record.status == "expired" || record.status == "pending_signature"))`,
       // hotcrm#3089: on a framework agreement 0 is no ceiling, not a ceiling of 0.
       description: 'On a Framework Agreement, the ceiling for the orders under it; 0 means no ceiling. Once a total is agreed, set it through Change.',
     }),
@@ -575,7 +580,7 @@ export const Contract = ObjectSchema.create({
         { label: 'Annually', value: 'annually' },
         { label: 'One-time', value: 'one_time' },
       ],
-      readonlyWhen: P`has(record.status) && (record.status == "activated" || record.status == "pending_signature")`,
+      readonlyWhen: P`has(record.status) && (record.status == "activated" || record.status == "expired" || record.status == "pending_signature")`,
     }),
     
     payment_terms: Field.select({
@@ -591,7 +596,7 @@ export const Contract = ObjectSchema.create({
       // Changed only through an applied change order once activated
       // (hotcrm#2804, #3093; see the dates above).
       trackHistory: true,
-      readonlyWhen: P`has(record.status) && (record.status == "activated" || record.status == "pending_signature")`,
+      readonlyWhen: P`has(record.status) && (record.status == "activated" || record.status == "expired" || record.status == "pending_signature")`,
     }),
     
     // Renewal
@@ -622,22 +627,22 @@ export const Contract = ObjectSchema.create({
         { label: 'NDA', value: 'nda' },
         { label: 'MSA', value: 'msa' },
       ],
-      readonlyWhen: P`has(record.status) && (record.status == "activated" || record.status == "pending_signature")`,
+      readonlyWhen: P`has(record.status) && (record.status == "activated" || record.status == "expired" || record.status == "pending_signature")`,
     }),
     
     // The facts of the signing: read-only on the form once the contract is
-    // activated (hotcrm#3220), like the signed copy below and for its reason.
+    // activated or expired (hotcrm#3220), like the signed copy below and for its reason.
     signed_date: Field.date({
       label: 'Signed Date',
       group: 'status',
-      uiReadonlyWhen: P`has(record.status) && record.status == "activated"`,
+      uiReadonlyWhen: P`has(record.status) && (record.status == "activated" || record.status == "expired")`,
     }),
     
     signed_by: Field.text({
       label: 'Signed By',
       group: 'status',
       maxLength: 255,
-      uiReadonlyWhen: P`has(record.status) && record.status == "activated"`,
+      uiReadonlyWhen: P`has(record.status) && (record.status == "activated" || record.status == "expired")`,
     }),
 
     // The countersigned copy the customer sends back (REQ-0008 phase 3,
@@ -675,14 +680,15 @@ export const Contract = ObjectSchema.create({
     // Activated, so `readonlyWhen` would drop the very upload that activates
     // the contract (and a Signed Date or Signed By typed on that save). So
     // here, and on `signed_date`, `signed_by` and `crm_account`, the form's
-    // lock is `uiReadonlyWhen` (the stored record is Activated), and the
-    // server's is `contract_form_and_change`, which refuses a person's
-    // change by name when the stored contract is already Activated.
+    // lock is `uiReadonlyWhen` (the stored record is Activated or Expired),
+    // and the server's is `contract_form_and_change`, which refuses a
+    // person's change when the stored contract is already Activated or
+    // Expired.
     signed_copy: Field.file({
       label: 'Signed Copy',
       group: 'status',
       requiredWhen: P`has(record.status) && record.status == "activated"`,
-      uiReadonlyWhen: P`has(record.status) && record.status == "activated"`,
+      uiReadonlyWhen: P`has(record.status) && (record.status == "activated" || record.status == "expired")`,
       description: 'The contract as the customer signed it. Required to activate the contract; uploading it fills Signed Date when that is empty.',
     }),
     
@@ -695,7 +701,7 @@ export const Contract = ObjectSchema.create({
     special_terms: Field.markdown({
       label: 'Special Terms',
       group: 'terms',
-      readonlyWhen: P`has(record.status) && (record.status == "activated" || record.status == "pending_signature")`,
+      readonlyWhen: P`has(record.status) && (record.status == "activated" || record.status == "expired" || record.status == "pending_signature")`,
     }),
     
     description: Field.markdown({

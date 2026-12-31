@@ -26,6 +26,10 @@ type Rec = Record<string, any>;
  *  3. The system paths are untouched: the upload that activates the contract
  *     keeps a Signed Date and Signed By typed on the same save, and an
  *     applied change order still re-counts the term's months.
+ *  4. An Expired contract keeps the same locks, on the form and on the
+ *     server, and the expiry sweep's write still lands; a Terminated one is
+ *     not locked, because a Draft can be terminated too (an interim choice
+ *     of the coordinator's, pending the maintainer's approval).
  */
 
 const fields = Contract.fields as Record<string, Rec>;
@@ -61,7 +65,15 @@ describe('the Edit form of an Activated contract (hotcrm#3220)', () => {
     expect(formLocks(name, { status: 'activated', contract_form: 'framework' })).toBe(false);
   });
 
-  it.each(['draft', 'in_approval'])('a %s contract is unaffected: none of these is locked by its status', (status) => {
+  it.each([...LOCKED_BEFORE, ...LOCKED_NOW])('%s is read-only on an Expired contract', (name) => {
+    expect(formLocks(name, { status: 'expired' })).toBe(true);
+  });
+
+  it.each(EDITABLE)('%s stays editable on an Expired contract', (name) => {
+    expect(formLocks(name, { status: 'expired', contract_form: 'framework' })).toBe(false);
+  });
+
+  it.each(['draft', 'in_approval', 'terminated'])('a %s contract is unaffected: none of these is locked by its status', (status) => {
     for (const name of [...LOCKED_BEFORE, ...LOCKED_NOW]) {
       expect(formLocks(name, { status, contract_form: 'framework' }), name).toBe(false);
     }
@@ -234,5 +246,78 @@ describe('what the lock leaves alone (hotcrm#3220)', () => {
     const row = await stored(c.id);
     expect(row.end_date).toBe('2027-07-01');
     expect(Number(row.contract_term_months)).toBe(18);
+  });
+});
+
+// ───────────────────────────────────────────── Expired and Terminated ──
+
+describe('an Expired contract keeps the locks; a Terminated one does not (hotcrm#3220)', () => {
+  const expired = async (): Promise<Rec> =>
+    contractIn('expired', { signed_copy: await committedFile(verify, manager.id) });
+  const EXPIRED_SENTENCE = (): string => lockSentence('expired');
+
+  /** A new value for each of the three fields Change carries, other than the fixture's. */
+  const changedBefore: Record<string, unknown> = { contract_value: 15_000, end_date: '2027-03-01', payment_terms: 'net_60' };
+
+  it.each([...LOCKED_BEFORE, ...LOCKED_NOW])('refuses a person who changes %s on an Expired contract, and keeps the value', async (field) => {
+    const c = await expired();
+    const before = await stored(c.id);
+    const value = field in changedBefore ? changedBefore[field] : (await changed())[field];
+    const err = await refusal(verify.hooks.run('crm_contract', 'update', { id: c.id, [field]: value }, as(manager)));
+    expect(err, `the change of ${field} was accepted`).toBeTruthy();
+    expect(err!.code).toBe('RECORD_LOCKED');
+    expect(err!.status ?? err!.statusCode).toBe(409);
+    expect(String(err!.message)).toContain(EXPIRED_SENTENCE());
+    expect(JSON.stringify((await stored(c.id))[field])).toBe(JSON.stringify(before[field]));
+  });
+
+  it.each(['en', 'zh-CN'])('answers 409 over REST in %s on an Expired contract', async (locale) => {
+    const c = await expired();
+    const res = await verify.raw(`/api/v1/data/crm_contract/${c.id}`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${manager.token}`, 'accept-language': locale },
+      body: JSON.stringify({ start_date: '2025-06-01' }),
+    });
+    const body = await res.json() as Rec;
+    expect(res.status).toBe(409);
+    expect(body.code).toBe('RECORD_LOCKED');
+    expect(String(body.error)).toBe(lockSentence('expired', locale === 'en' ? undefined : locale));
+    expect((await stored(c.id)).start_date).toBe('2026-01-01');
+  });
+
+  it('saves a Description edit on an Expired contract', async () => {
+    const c = await expired();
+    await verify.hooks.run('crm_contract', 'update', { id: c.id, description: 'Closed out.' }, as(manager));
+    expect(await stored(c.id)).toMatchObject({ description: 'Closed out.', status: 'expired', contract_type: 'subscription' });
+  });
+
+  it('the expiry sweep still moves an Activated contract to Expired, its terms as signed', async () => {
+    const c = await activated();
+    const before = await stored(c.id);
+    await systemUpdate(verify, 'crm_contract', { id: c.id, status: 'expired' });
+    const row = await stored(c.id);
+    expect(row.status).toBe('expired');
+    for (const field of [...LOCKED_BEFORE, ...LOCKED_NOW]) {
+      expect(JSON.stringify(row[field]), field).toBe(JSON.stringify(before[field]));
+    }
+  });
+
+  it('a Terminated contract still takes each of these fields from a person', async () => {
+    const c = await contractIn('terminated');
+    const values: Record<string, unknown> = { ...(await changed()), ...changedBefore };
+    delete values.signed_copy; // filed on its own below
+    // The term's dates and months move together (`contract_validation`).
+    values.start_date = '2025-03-01';
+    values.contract_term_months = 24;
+    await verify.hooks.run('crm_contract', 'update', { id: c.id, ...values }, as(manager));
+    const row = await stored(c.id);
+    for (const [field, value] of Object.entries(values)) {
+      if (field === 'contract_value') expect(Number(row[field]), field).toBe(value);
+      else expect(row[field], field).toBe(value);
+    }
+
+    const file = await committedFile(verify, manager.id);
+    await verify.hooks.run('crm_contract', 'update', { id: c.id, signed_copy: file }, as(manager));
+    expect((await stored(c.id)).signed_copy).toBeTruthy();
   });
 });
