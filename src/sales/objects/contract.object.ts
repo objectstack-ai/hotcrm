@@ -226,6 +226,11 @@ export const Contract = ObjectSchema.create({
     // below. Unlike the signing fields (see `signed_copy`) nothing writes the
     // account on the save that activates the contract, so its lock is
     // `readonlyWhen`, the server's tier.
+    //
+    // ⚠ `readonlyWhen` drops EVERY caller's write, the system's included: a
+    // future account merge (or any automation that re-points contracts to
+    // another account) will silently leave an Activated or Expired contract
+    // on the old account. Such a write needs its own route past this lock.
     crm_account: Field.masterDetail('crm_account', {
       label: 'Account',
       group: 'parties',

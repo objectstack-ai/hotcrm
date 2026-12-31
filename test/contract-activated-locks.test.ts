@@ -218,10 +218,15 @@ describe('saving an Activated contract (hotcrm#3220)', () => {
   });
 
   // The read shape `{ id, name, size, mimeType, url }` sent back unchanged is
-  // the same file: the lock compares the file by its id and lets it by. The
-  // engine's file validation then refuses the object shape on its own (the
+  // the same file: the lock compares the file by its id and lets it by, and
+  // the hook drops the unchanged key (the test below). Without that drop the
+  // engine's file validation refuses the object shape on its own (the
   // platform half of the Signed Copy save error, hotcrm#3220): what this pins
-  // is that the refusal, whichever it is, is not the lock.
+  // is that a refusal, if any, is not the lock.
+  //
+  // ⛔ Deliberately loose: this and its Expired twin assert only "not
+  // RECORD_LOCKED". Tighten both to a 200 (a save that lands) once the
+  // platform accepts its own read shape for a file field.
   it('does not take the signed copy in its read shape, unchanged, for a change', async () => {
     const c = await activated();
     const row = await stored(c.id);
@@ -230,6 +235,21 @@ describe('saving an Activated contract (hotcrm#3220)', () => {
     const err = await refusal(verify.hooks.run('crm_contract', 'update', { id: c.id, description: 'Echoed.', signed_copy: shape }, as(manager)));
     expect(err?.code, String(err?.message)).not.toBe('RECORD_LOCKED');
     expect(String(err?.message ?? '')).not.toContain(lockSentence('signed_copy'));
+  });
+
+  // The lock compares a file or an account by its id only, so an object that
+  // keeps the stored id and changes the rest passes it. The hook then drops
+  // the unchanged key, so nothing but the stored value can be written
+  // (hotcrm#3220 review).
+  it.each(['signed_copy', 'crm_account'])('writes nothing but the stored %s when it comes back with its id and another name', async (field) => {
+    const c = await activated();
+    const before = await stored(c.id);
+    const id = typeof before[field] === 'object' ? before[field].id : before[field];
+    const input: Rec = { id: c.id, description: 'Renamed object.', [field]: { id, name: 'Not the signed one', url: '/elsewhere' } };
+    await verify.hooks.run('crm_contract', 'update', input, as(manager));
+    const row = await stored(c.id);
+    expect(row.description).toBe('Renamed object.');
+    expect(JSON.stringify(row[field])).toBe(JSON.stringify(before[field]));
   });
 
   it('refuses a person who clears the signed copy, by the same lock', async () => {
@@ -338,6 +358,8 @@ describe('an Expired contract keeps the locks; a Terminated one does not (hotcrm
     expect((await stored(c.id))[field]).toBe(before[field]);
   });
 
+  // Loose on purpose, like its Activated twin: tighten to a 200 once the
+  // platform accepts its own read shape for a file field.
   it('does not take the signed copy of an Expired contract in its read shape, unchanged, for a change', async () => {
     const c = await expired();
     const row = await stored(c.id);
@@ -360,6 +382,18 @@ describe('an Expired contract keeps the locks; a Terminated one does not (hotcrm
     expect(body.code).toBe('RECORD_LOCKED');
     expect(String(body.error)).toBe(lockSentence('expired', locale === 'en' ? undefined : locale));
     expect((await stored(c.id)).start_date).toBe('2026-01-01');
+  });
+
+  it('writes nothing but the stored signed copy of an Expired contract when it comes back with its id and another name', async () => {
+    const c = await expired();
+    const before = await stored(c.id);
+    const id = typeof before.signed_copy === 'object' ? before.signed_copy.id : before.signed_copy;
+    await verify.hooks.run('crm_contract', 'update', {
+      id: c.id, description: 'Renamed object.', signed_copy: { id, name: 'Not the signed one', url: '/elsewhere' },
+    }, as(manager));
+    const row = await stored(c.id);
+    expect(row.description).toBe('Renamed object.');
+    expect(JSON.stringify(row.signed_copy)).toBe(JSON.stringify(before.signed_copy));
   });
 
   it('saves a Description edit on an Expired contract', async () => {

@@ -283,9 +283,14 @@ const contractFormAndChange: Hook = {
         ['signed_copy', "An activated contract's Signed Copy is the contract as signed and is not replaced: a supplementary agreement goes on a change order. Choose Change, and the change takes effect once it is approved and the supplementary agreement is uploaded on it."],
       ];
       for (const [field, sentence] of LOCKED) {
-        if (field in input && !sameLocked(field, input[field], prev[field])) {
+        if (!(field in input)) continue;
+        if (!sameLocked(field, input[field], prev[field])) {
           throw Object.assign(refuse(sentence, 'RECORD_LOCKED', 409), { reason: field });
         }
+        // Unchanged, so not written: `sameLocked` reads only the id of a file
+        // or an account, and `{ id: <stored id>, name: <another> }` must not
+        // reach storage. Only the stored value stays (hotcrm#3220 review).
+        delete input[field];
       }
     }
     // An Expired contract keeps the same fields locked (hotcrm#3220, an
@@ -299,13 +304,15 @@ const contractFormAndChange: Hook = {
         'contract_type', 'special_terms', 'crm_account', 'signed_date', 'signed_by', 'signed_copy',
       ];
       for (const field of LOCKED_EXPIRED) {
-        if (field in input && !sameLocked(field, input[field], prev[field])) {
+        if (!(field in input)) continue;
+        if (!sameLocked(field, input[field], prev[field])) {
           throw Object.assign(refuse(
             "An expired contract stays on record as it was signed: its terms, its account and the facts of its signing are not edited. A renewal is a new contract.",
             'RECORD_LOCKED',
             409,
           ), { reason: 'expired' });
         }
+        delete input[field]; // unchanged, so not written: as on an Activated contract above
       }
     }
     if (person && form === 'order' && 'contract_value' in input && !same(input.contract_value, prev.contract_value)) {
