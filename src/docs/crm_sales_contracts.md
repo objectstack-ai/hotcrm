@@ -234,7 +234,9 @@ Terms**, **Signed Date**, **Signed By** and **Signed Copy** are read-only too,
 and a direct change to one is refused by name. A supplementary agreement goes on
 the change order. The fields for running the contract (name, description,
 document, primary contact, opportunity, billing address, owner and renewal
-settings) stay editable.
+settings) stay editable. An **Expired** contract keeps the same locks: it stays
+on record as it was signed, and a renewal is a new contract. A **Terminated**
+contract is not locked, because a draft can be terminated too.
 
 ## Change orders
 
