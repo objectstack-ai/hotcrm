@@ -144,14 +144,18 @@ const contractFormAndChange: Hook = {
       if (typeof a === 'string' && typeof b === 'string') return a.slice(0, 10) === b.slice(0, 10) || a === b;
       return JSON.stringify(a) === JSON.stringify(b);
     }
-    // As `contract_validation` counts them: whole months on the UTC calendar.
+    // As `contract_validation` counts them, and spelled the same: whole months
+    // on the UTC calendar, the End Date inclusive (hotcrm#3221).
+    // `test/contract-term-months.test.ts` pins the two copies to one answer.
     function monthsBetween(startISO: string, endISO: string): number {
       const s = new Date(startISO);
       const e = new Date(endISO);
+      e.setUTCDate(e.getUTCDate() + 1);
+      const monthEnd = new Date(Date.UTC(e.getUTCFullYear(), e.getUTCMonth() + 1, 0)).getUTCDate();
       return (
         (e.getUTCFullYear() - s.getUTCFullYear()) * 12 +
         (e.getUTCMonth() - s.getUTCMonth()) +
-        (e.getUTCDate() >= s.getUTCDate() ? 0 : -1)
+        (e.getUTCDate() >= Math.min(s.getUTCDate(), monthEnd) ? 0 : -1)
       );
     }
 
@@ -646,15 +650,23 @@ const contractValidation: Hook = {
     // tolerance does not absorb at the boundary: a legal contract spanning
     // `term + 1` months measured `term + 2` and the save was rejected, quoting a
     // month count its own dates do not have.
+    //
+    // The End Date is the term's last day, inclusive (hotcrm#3221): a 12-month
+    // term from 2026-12-24 ends 2027-12-23, the day before the anniversary. So
+    // the count runs to the day after the End Date, and a month is complete
+    // once that day reaches the start's day-of-month, or its own month's last
+    // day when the month is shorter (2026-01-31 to 2026-02-27 is one month).
+    // `contract_form_and_change` carries the same copy;
+    // `test/contract-term-months.test.ts` pins the two to one answer.
     function monthsBetween(startISO: string, endISO: string): number {
       const s = new Date(startISO);
       const e = new Date(endISO);
+      e.setUTCDate(e.getUTCDate() + 1);
+      const monthEnd = new Date(Date.UTC(e.getUTCFullYear(), e.getUTCMonth() + 1, 0)).getUTCDate();
       return (
         (e.getUTCFullYear() - s.getUTCFullYear()) * 12 +
         (e.getUTCMonth() - s.getUTCMonth()) +
-        // Unchanged intent: has the end day-of-month reached the start's yet?
-        // If not, the last month is not complete and does not count.
-        (e.getUTCDate() >= s.getUTCDate() ? 0 : -1)
+        (e.getUTCDate() >= Math.min(s.getUTCDate(), monthEnd) ? 0 : -1)
       );
     }
 

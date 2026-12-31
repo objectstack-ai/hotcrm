@@ -1,0 +1,113 @@
+// Copyright (c) 2025 ObjectStack. Licensed under the Apache-2.0 license.
+
+import { describe, it, expect, beforeAll } from 'vitest';
+import type { VerifyStack } from '@objectstack/verify';
+import { hotcrmStack, signUpPerson, runShippedHook, type Person } from './helpers/verify-stack';
+import { hookNamed } from './helpers/composed-stack';
+
+type Rec = Record<string, any>;
+
+/**
+ * A contract's term in months, counted from its Start Date to its End Date
+ * (hotcrm#3221). The End Date is the term's last day, inclusive: a 12-month
+ * term from 2026-12-24 ends 2027-12-23, the day before the anniversary.
+ *
+ * Two hooks count it, each with its own copy of `monthsBetween` (a lowered
+ * hook body has no module scope): `contract_validation` refuses a Contract
+ * Term that disagrees with the dates by more than a month, and
+ * `contract_form_and_change` counts the term again when an applied change
+ * order moves the End Date. Both are run here as the artifact ships them
+ * (the lowered body, in the QuickJS sandbox), over one table of ranges, and
+ * must give the table's answer.
+ */
+
+let verify: VerifyStack;
+let manager: Person;
+let k = 0;
+beforeAll(async () => {
+  verify = await hotcrmStack();
+  await verify.signIn();
+  manager = await signUpPerson(verify, 'manager@contract-term-months.test', {
+    name: 'Sales Manager', positions: ['crm_sales_manager'], permissionSets: ['sales_manager'],
+  });
+}, 120_000);
+
+/** `contract_validation`'s count: the refusal of a term no range has names it. */
+const validationCount = async (start: string, end: string): Promise<number> => {
+  const err: Rec = await runShippedHook(verify, hookNamed('contract_validation'), {
+    event: 'beforeInsert', input: { start_date: start, end_date: end, contract_term_months: 1000 },
+  }).then(() => ({}), (e: Rec) => e);
+  expect([err.code, err.status], `${start} to ${end}`).toEqual(['VALIDATION_FAILED', 400]);
+  const counted = /\((-?\d+) months from /.exec(String(err.message))?.[1];
+  return Number(counted);
+};
+
+/** `contract_form_and_change`'s count: the term an applied change order re-counts. */
+const changeOrderCount = async (start: string, end: string): Promise<number> => {
+  const input = await runShippedHook(verify, hookNamed('contract_form_and_change'), {
+    event: 'beforeUpdate',
+    input: { id: 'c1', change_new_end_date: end, change_reason: 'Extended', change_amendment: 'file-new-amendment' },
+    previous: {
+      id: 'c1', contract_form: 'framework', status: 'activated', start_date: start,
+      contract_term_months: 1000, change_amendment: 'old-amendment-file',
+    },
+  });
+  return Number(input.contract_term_months);
+};
+
+// [start, end, months]
+const RANGES: Array<[string, string, number]> = [
+  // The card's two ranges: the day before the anniversary is a whole term.
+  ['2026-12-24', '2027-12-23', 12],
+  ['2026-01-01', '2026-12-31', 12],
+  // The anniversary itself is the term and one day; a day short of the
+  // day before it is a month short.
+  ['2026-01-01', '2027-01-01', 12],
+  ['2026-12-24', '2027-12-22', 11],
+  ['2026-03-15', '2026-04-14', 1],
+  ['2026-03-15', '2026-04-13', 0],
+  // Month ends. A start on a day the end's month does not have completes the
+  // month on that month's last day: one month from 2026-01-31 ends 2026-02-27.
+  ['2026-01-31', '2026-02-27', 1],
+  ['2026-01-31', '2026-02-26', 0],
+  ['2026-01-31', '2026-02-28', 1],
+  ['2026-01-31', '2026-03-30', 2],
+  ['2026-01-30', '2026-02-27', 1],
+  ['2028-01-31', '2028-02-28', 1],
+  ['2028-01-31', '2028-02-27', 0],
+  ['2026-02-28', '2026-03-27', 1],
+  ['2026-02-01', '2026-02-28', 1],
+  ['2028-02-01', '2028-02-29', 1],
+  ['2026-12-01', '2027-11-30', 12],
+];
+
+describe('the contract term in months, End Date inclusive (hotcrm#3221)', () => {
+  it.each(RANGES)('%s to %s counts %i months in both hooks', async (start, end, months) => {
+    expect(await validationCount(start, end)).toBe(months);
+    // The change order's re-count keeps a term of at least one month.
+    expect(await changeOrderCount(start, end)).toBe(Math.max(1, months));
+  });
+});
+
+describe('a Draft contract saved with its term (hotcrm#3221)', () => {
+  const draft = async (doc: Rec): Promise<Rec> => {
+    const [account] = await verify.seed('crm_account', [{ name: `Term Months Co ${++k}`, owner_id: manager.id, type: 'customer' }]);
+    const [contact] = await verify.seed('crm_contact', [{
+      first_name: 'Tess', last_name: `Term ${++k}`, email: `tess${k}@contract-term-months.test`, crm_account: account!.id, owner_id: manager.id,
+    }]);
+    return verify.hooks.run('crm_contract', 'insert', {
+      name: 'Term Contract', crm_account: account!.id, crm_contact: contact!.id, contract_type: 'subscription', contract_value: 12_000,
+      billing_frequency: 'monthly', payment_terms: 'net_30', status: 'draft', ...doc,
+    }, { as: manager.token });
+  };
+
+  it('saves a 13-month term on 2026-12-24 to 2027-12-23, a month from its 12', async () => {
+    await expect(draft({ start_date: '2026-12-24', end_date: '2027-12-23', contract_term_months: 13 })).resolves.toBeTruthy();
+  });
+
+  it('refuses a 10-month term on 2026-12-24 to 2027-12-23, counting the range as 12 months', async () => {
+    const err = await draft({ start_date: '2026-12-24', end_date: '2027-12-23', contract_term_months: 10 }).catch((e) => e);
+    expect([err?.code, err?.status ?? err?.statusCode]).toEqual(['VALIDATION_FAILED', 400]);
+    expect(String(err?.message)).toContain('(12 months from 2026-12-24 to 2027-12-23)');
+  });
+});
