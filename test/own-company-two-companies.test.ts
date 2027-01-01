@@ -1,6 +1,6 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
 import { bootStackOnce, type VerifyStack } from '@objectstack/verify';
 import artifact from '../objectstack.config';
 import { bootOptions, seedClaimSettled, signUpPerson, type Person } from './helpers/verify-stack';
@@ -128,7 +128,7 @@ describe.each(COLLEAGUE_POSITIONS.map((position, i) => [position, i] as const))(
 
 describe('what two sales reps enter themselves', () => {
   const doc = (tag: string): Record<'crm_lead' | 'crm_account' | 'crm_opportunity', Rec> => ({
-    crm_lead: { first_name: 'Typed', last_name: tag, company: `Typed Lead ${tag}`, email: `typed-${tag}@two-companies.test`, status: 'new' },
+    crm_lead: { first_name: 'Typed', last_name: tag, company: `Typed Lead ${tag}`, email: `typed-${tag.replaceAll(' ', '-')}@two-companies.test`, status: 'new' },
     crm_account: { name: `Typed Account ${tag}`, type: 'prospect' },
     crm_opportunity: { name: `Typed Deal ${tag}`, stage: 'prospecting', amount: 1_000, close_date: '2030-06-30' },
   });
@@ -145,7 +145,10 @@ describe('what two sales reps enter themselves', () => {
   };
 
   it('a list shows the company of the position, and the head office both', async () => {
-    const typed = { [EAST]: await enter(eastRep, 'East'), [SOUTH]: await enter(southRep, 'South') };
+    // Everyone is in place first: a new account asks the sales managers of its
+    // company to approve it, and whoever is asked reads it (the next case).
+    for (const unit of [EAST, SOUTH, 'co_group', 'co_office']) await holds('crm_sales_manager', unit);
+    const typed: Record<string, Record<string, string>> = { [EAST]: await enter(eastRep, 'East'), [SOUTH]: await enter(southRep, 'South') };
     const listed = async (who: Person, object: string): Promise<string[]> => {
       const res = await verify.apiAs(who.token, 'GET', `/data/${object}?top=500`);
       const body = (await res.json()) as Rec;
@@ -168,6 +171,28 @@ describe('what two sales reps enter themselves', () => {
     for (const object of ['crm_lead', 'crm_account', 'crm_opportunity']) {
       expect([await listed(eastRep, object), await listed(southRep, object)], `the reps, ${object}`).toEqual([[EAST], [SOUTH]]);
     }
+  }, 60_000);
+
+  it('a company with no sales manager asks the head office, which reads the account until it has decided', async () => {
+    // The platform's rule for a position approver: the record's company, then
+    // the companies above it, then the top and the departments of no company.
+    await verify.seed('sys_business_unit', [{ id: 'co_north', name: 'North', kind: 'company', active: true, organization_id, parent_business_unit_id: 'co_group' }]);
+    const northRep = await signUpPerson(verify, 'rep-north@two-companies.test', { name: 'North Rep' });
+    await verify.seed('sys_business_unit_member', [{ user_id: northRep.id, business_unit_id: 'co_north', is_primary: true }]);
+    const office = await holds('crm_sales_manager', 'co_office');
+    const eastManager = await holds('crm_sales_manager', EAST);
+    const { crm_account: id } = await enter(northRep, 'North');
+    expect((await row('crm_account', id!)).owning_company_id).toBe('co_north');
+    const reads = async (who: Person): Promise<number> => (await verify.apiAs(who.token, 'GET', `/data/crm_account/${id}`)).status;
+    const request = async (): Promise<Rec> => (await verify.rows('sys_approval_request', { record_id: id }))[0] as Rec;
+    await vi.waitFor(async () => expect((await request())?.status).toBe('pending'), { timeout: 10_000, interval: 100 });
+    expect(String((await request()).pending_approvers).split(','), 'who is asked').toContain(office.id);
+    expect([await reads(office), await reads(eastManager)], 'while it waits').toEqual([200, 404]);
+    const edit = await verify.apiAs(office.token, 'PATCH', `/data/crm_account/${id}`, { description: 'x' });
+    expect([403, 404], 'reading is all it gives').toContain(edit.status);
+    const decided = await verify.apiAs(office.token, 'POST', `/approvals/requests/${(await request()).id}/approve`, { comment: 'ok' });
+    expect(decided.status, await decided.text()).toBe(200);
+    await vi.waitFor(async () => expect(await reads(office), 'decided').toBe(404), { timeout: 10_000, interval: 100 });
   }, 60_000);
 
   it('a manager changes and deletes nothing of the other company', async () => {

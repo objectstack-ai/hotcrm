@@ -13,7 +13,7 @@ TO: the record scope **Own company** on leads, accounts, opportunities, tasks, e
 
 - **Head office.** Hold the position at the group's top unit, and it covers every company. Held in a head-office department that is in no company, it covers none. No extra permission set.
 - **Unchanged:** View All on the shared catalogues (products, price books, expense standards, knowledge articles), and on quotes, orders, contracts, invoices, payments, invoice requests and payment plans, which still follow the customer. System Administrator is unchanged.
-- **Still across companies:** the sharing rules that name a position (active customers, forecasts, large deals, critical cases, territories), campaigns, and the recycle bin. The companies are not walled off from each other.
+- **Still across companies:** the sharing rules that name a position (active customers, forecasts, large deals, critical cases, territories), campaigns, the recycle bin, and a record that waits for the approval of somebody in the head office. The companies are not walled off from each other.
 
 What changes with one company:
 

@@ -119,7 +119,10 @@ The scope does not wall the companies off. The sharing rules above name a
 position and no company, so an active customer still reaches every Sales
 Manager, and a forecast too. Campaigns are open to everyone. A lead without an
 owner has no company. The **recycle bin** shows whoever may restore an object's records the
-deleted records of every company.
+deleted records of every company. An approval by a position asks the holders in
+the record's company, and when there are none, the company above, and last the
+top unit and the head-office departments; whoever is asked reads the record
+until the request ends.
 
 A person sells only to a customer they can open: when one company sells to a
 customer of another, share the account with the people who need it. Before you
