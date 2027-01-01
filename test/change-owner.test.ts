@@ -206,7 +206,10 @@ describe('which roles may change the owner', () => {
       // `test/contract-rep-drafts.test.ts`); not part of #2697.
       expect(grant?.allowDelete, `${set}.${object}`).toBe(set === 'sales_manager');
       expect(grant?.modifyAllRecords, `${set}.${object}`).toBe(false);
-      expect(grant?.writeScope, `${set}.${object}`).toBeUndefined();
+      // A manager changes the contracts of their own company by this scope since
+      // each contract is its own owner's (hotcrm#3069 part C); before, by the
+      // edit right on the account the contract followed.
+      expect(grant?.writeScope, `${set}.${object}`).toBe(set === 'sales_manager' ? 'company' : undefined);
     }
   });
 });
