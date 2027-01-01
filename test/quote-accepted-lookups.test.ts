@@ -69,6 +69,8 @@ const LOOKUPS = ['crm_account', 'crm_contact', 'crm_opportunity', 'owner_id'] as
 
 let verify: VerifyStack;
 let rep: Person;
+/** Works the quotes nobody owns (hotcrm#3069 part C). */
+let manager: Person;
 beforeAll(async () => {
   verify = await hotcrmStack();
   // A sales REP accepts — the ordinary CPQ path. A rep holds
@@ -76,6 +78,9 @@ beforeAll(async () => {
   // (`runAs: 'system'`, #2014), not the rep's.
   rep = await signUpPerson(verify, 'rep@quote-accepted-lookups.test', {
     name: 'Lookup Rep', positions: ['crm_sales_rep'], permissionSets: ['sales_rep'],
+  });
+  manager = await signUpPerson(verify, 'manager@quote-accepted-lookups.test', {
+    name: 'Lookup Manager', positions: ['crm_sales_manager'],
   });
   // The draft is a packaged flow shipped switched off since hotcrm#2558; this
   // file pins its behaviour switched on.
@@ -117,15 +122,15 @@ const presentedQuote = async (links: { contact?: boolean; opportunity?: boolean;
 };
 
 /**
- * Accept `q` as the rep, with `fault` staging an engine refusal, and wait
+ * Accept `q` as the rep (or `by`), with `fault` staging an engine refusal, and wait
  * for the two `async` hooks to finish their legs. Returns what the engine received.
  */
-const accept = async (q: QuoteFixture, fault?: Parameters<typeof recordEngineWrites>[1]) => {
+const accept = async (q: QuoteFixture, fault?: Parameters<typeof recordEngineWrites>[1], by: Person = rep) => {
   const engine = recordEngineWrites(verify, fault);
   const logger = (verify.kernel as AnyRec).logger as AnyRec;
   const reports = vi.spyOn(logger, 'error');
   try {
-    await verify.hooks.run('crm_quote', 'update', { id: q.id, status: 'accepted' }, { as: rep.token });
+    await verify.hooks.run('crm_quote', 'update', { id: q.id, status: 'accepted' }, { as: by.token });
     // The close-won hook is `async: true` and the draft a record-change flow:
     // they are done once the contract leg has settled and — when the quote has
     // an opportunity — the close-won leg has too.
@@ -202,7 +207,10 @@ describe('an absent link is an absent key, never a boolean', () => {
     ['no opportunity', { opportunity: false }],
     ['no opportunity, and no owner either', { opportunity: false, owner: false }],
   ] as const)('every lookup it DOES write is a record id — quote with %s', async (_label, links) => {
-    const { doc } = await accept(await presentedQuote(links));
+    const q = await presentedQuote(links);
+    const by = 'owner' in links ? manager : rep;
+    await vi.waitFor(async () => expect(await verify.rows('crm_quote', { id: q.id }, { as: by.token })).toHaveLength(1), { timeout: 10_000, interval: 100 });
+    const { doc } = await accept(q, undefined, by);
     for (const field of LOOKUPS) {
       if (!Object.prototype.hasOwnProperty.call(doc, field)) continue;
       expect(
