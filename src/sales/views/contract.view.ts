@@ -10,8 +10,8 @@ import { sellerNotOwningCompanyView } from './_seller-not-owning-company';
  *   • calendar — start/end dates
  *   • gantt    — contract terms timeline
  *   • timeline — chronological contract stream
+ *   • grid     — ended in the last 90 days, to follow up (hotcrm#3259)
  *   • grid     — contracts whose seller is not their owning company
- *   • Ended, to follow up — ended in the last 90 days (hotcrm#3259)
  */
 export const ContractViews = defineView({
   list: {
@@ -84,6 +84,23 @@ export const ContractViews = defineView({
       },
     },
 
+    /** Chronological timeline */
+    contract_timeline: {
+      name: 'contract_timeline',
+      type: 'timeline',
+      label: 'Contract Timeline',
+      data: { provider: 'object', object: 'crm_contract' },
+      columns: ['name', 'contract_number', 'crm_account'],
+      timeline: {
+        startDateField: 'start_date',
+        endDateField: 'end_date',
+        titleField: 'name',
+        groupByField: 'crm_account',
+        colorField: 'status',
+        scale: 'quarter',
+      },
+    },
+
     /**
      * Ended, to follow up (hotcrm#3259): contracts that ended in the last 90
      * days, for a renewal or a close-out. Activated AND Expired, not Activated
@@ -110,23 +127,6 @@ export const ContractViews = defineView({
         { field: 'end_date', operator: 'greater_than_or_equal', value: '{90_days_ago}' },
       ],
       sort: [{ field: 'end_date', order: 'desc' }],
-    },
-
-    /** Chronological timeline */
-    contract_timeline: {
-      name: 'contract_timeline',
-      type: 'timeline',
-      label: 'Contract Timeline',
-      data: { provider: 'object', object: 'crm_contract' },
-      columns: ['name', 'contract_number', 'crm_account'],
-      timeline: {
-        startDateField: 'start_date',
-        endDateField: 'end_date',
-        titleField: 'name',
-        groupByField: 'crm_account',
-        colorField: 'status',
-        scale: 'quarter',
-      },
     },
 
     /** Documents to check in a group of companies (hotcrm#3068) */

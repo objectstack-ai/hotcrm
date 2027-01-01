@@ -612,8 +612,8 @@ describe('a docs list-view roster names the views the app ships (#1194)', () => 
       all_contracts: '全部合約',
       renewal_calendar: '續約日曆',
       contract_gantt: '合約條款',
-      ended_to_follow_up: '已結束待跟進',
       contract_timeline: '合約時間線',
+      ended_to_follow_up: '已結束待跟進',
       seller_not_owning_company: '賣方與歸屬公司不一致',
     },
     crm_sales_order: {
