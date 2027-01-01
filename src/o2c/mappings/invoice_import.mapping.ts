@@ -29,9 +29,10 @@ import { defineMapping } from '@objectstack/spec/data';
  *   resolves a reference cell against the target's title, and a cell that
  *   matches nothing fails its row. `Order` (hotcrm#2560) takes the order
  *   number (`SO-0001`), which the pipeline tries as a unique field of the
- *   target. Not the order's External Reference: that is unique inside a
- *   company only (hotcrm#3067), two companies may hold one value, and the
- *   pipeline never finds a record by such a field. The order's record id works.
+ *   target, or the order's record id. The order's External Reference is
+ *   unique inside a company only (hotcrm#3067); since ObjectStack 19.1.0 the
+ *   pipeline looks it up in the company of the row, never in another, and
+ *   refuses the row with `reference_not_found` where that company is unclear.
  * - **The account is what an invoice belongs to** (hotcrm#2557). A row names
  *   it, or names an order or a contract and the account is filled
  *   from it (`../objects/_row-stamp.ts`); a row naming an account is refused

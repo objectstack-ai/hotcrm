@@ -55,7 +55,9 @@ can silently invalidate existing metadata or **seed data** (see §4). Treat ever
 1. Bump all `@objectstack/*` deps in [`package.json`](../package.json) together —
    they are released in lockstep, so keep them on one version line.
 2. Update `engines.protocol` in [`objectstack.manifest.json`](../objectstack.manifest.json)
-   to match the installed `@objectstack/spec` (e.g. `^19.0.0`; the template manifest
+   to the protocol the installed `@objectstack/spec` speaks — its handshake constant
+   `PROTOCOL_VERSION` (`@objectstack/spec/kernel`), not the package version: spec
+   19.1.0 still speaks `19.0.0`, so the range stays `^19.0.0` (the template manifest
    carries no `specVersion` since 18.4.0, ADR-0049), and the same
    range declared in all six package manifests
    ([`src/sales/index.ts`](../src/sales/index.ts),
@@ -484,8 +486,9 @@ the line total, so nothing is lost). The writer is the packaged flow **Won Deals
 Take Their Accepted Quote's Net Amount** (`won_net_amount_backfill`), shipped
 switched off:
 
-1. Scheduled work must be on for the deployment
-   (`OS_AUTOMATION_SCHEDULED_WORK_ENABLED=true`, see
+1. Scheduled work must be on for the deployment (the default since
+   ObjectStack 19.1.0: `OS_AUTOMATION_SCHEDULED_WORK_ENABLED` unset or
+   `true`/`1`/`on`/`yes`, not `false`/`0`/`off`/`no`; see
    `content/docs/(operate)/administration/automation.mdx`).
 2. Switch the flow on (Administration › Automation, *Switching a packaged
    flow*). It runs on the hour.

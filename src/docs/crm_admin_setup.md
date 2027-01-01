@@ -172,14 +172,14 @@ the platform administrator can also read what a set grants, under
   longer show them: since ObjectStack 19 they open every record, not every
   field.
 
-## 5. Switch on scheduled work
+## 5. Decide on scheduled work
 
 The daily and hourly sweeps (stalled deals, expiring quotes and contracts, SLA
-breaches, renewal and task reminders) do not run until the deployment switches
-scheduled work on. That is a setting on the server, not in **Setup**: whoever
-runs your server makes it. Until then nothing expires and no reminder goes out.
-The setting, and every schedule it starts, is in
-[Automation](./crm_admin_automation.md).
+breaches, renewal and task reminders) run by default: since ObjectStack 19.1.0
+a deployment runs scheduled work unless it is switched off. That is a setting
+on the server, not in **Setup**: whoever runs your server makes it. While it is
+off nothing expires and no reminder goes out. The setting, and every schedule
+it starts, is in [Automation](./crm_admin_automation.md).
 
 ## 6. Bring in your data
 
