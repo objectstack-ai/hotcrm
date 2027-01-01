@@ -288,8 +288,11 @@ describe('who makes one, and on what (contract_change_open)', () => {
   });
 
   it('a rep who does not own the contract cannot make one; a sales manager can', async () => {
-    // The other rep owns the account, so reads the contract, but does not own it.
+    // The other rep owns the account, which opens no contract (hotcrm#3069
+    // part C), and is given the contract to edit, but does not own it.
     const c = await activated(200_000, {}, otherRep);
+    const shared = await send(managerA, 'POST', `data/crm_contract/${c.id}/shares`, { recipientType: 'user', recipientId: otherRep.id, accessLevel: 'edit' });
+    expect(shared.status, JSON.stringify(shared.body)).toBe(201);
     const refused = await make(otherRep, c.id, { new_value: 210_000 });
     expect([refused.status, refused.body.code], JSON.stringify(refused.body)).toEqual([403, 'FORBIDDEN']);
     expect((await make(managerA, c.id, { new_value: 210_000 })).status).toBe(201);
