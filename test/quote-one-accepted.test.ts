@@ -77,7 +77,7 @@ const orderOf = (quote: string): Promise<Rec> => vi.waitFor(async () => {
   return orders[0]!;
 }, { timeout: 15_000, interval: 50 });
 
-const catalogue = (quoteHooks as Rec[]).find((h) => h.name === 'quote_one_accepted')!.refusals.VALIDATION_FAILED;
+const catalogue = (): Rec => (quoteHooks as Rec[]).find((h) => h.name === 'quote_one_accepted')?.refusals.VALIDATION_FAILED ?? {};
 const packSentence = (locale: string, reason?: string): string => {
   const entry = (RevenueTranslations as Rec)[locale].hooks.quote_one_accepted.refusals.VALIDATION_FAILED;
   return String(reason ? entry.reasons[reason].message : entry.message);
@@ -128,7 +128,7 @@ describe('a Closed Lost opportunity takes no acceptance until it is reopened', (
     const q = await presented(d, `Lost Quote ${n}`, 20_000);
     const res = await accept(q);
     expect({ status: res.status, code: res.code }, res.text).toEqual({ status: 400, code: 'VALIDATION_FAILED' });
-    expect(res.message).toBe(String(catalogue.reasons.opportunity_closed_lost.message).replace('{{subject}}', `Quote Lost Quote ${n}`));
+    expect(res.message).toBe(String(catalogue().reasons?.opportunity_closed_lost?.message).replace('{{subject}}', `Quote Lost Quote ${n}`));
     expect(await statusOf(q)).toBe('presented');
     await systemUpdate(verify, 'crm_opportunity', { id: d.opportunity, stage: 'negotiation', loss_reason: null });
     const again = await accept(q);
