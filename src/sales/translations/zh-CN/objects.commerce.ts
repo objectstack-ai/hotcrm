@@ -136,6 +136,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       renewal_calendar: { label: '续约日历' },
       contract_gantt: { label: '合同条款' },
       contract_timeline: { label: '合同时间线' },
+      ended_to_follow_up: { label: '已结束待跟进' },
       seller_not_owning_company: { label: '卖方与归属公司不一致' },
     },
     _sections: {
