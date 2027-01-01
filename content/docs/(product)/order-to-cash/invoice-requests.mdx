@@ -20,7 +20,7 @@ The request's page is laid out as the invoice face is, and its fields carry the 
 | **Recipient** | Where the invoice is sent: **Recipient**, **Recipient Mobile**, **Recipient Email** and **Mailing Address** |
 | **Approval** | The status, the requester, the **Current Approver** and the approval's figures |
 
-The record's owner is not shown: it is [the owner of the order or the contract](/docs/order-to-cash#whose-a-record-is). **Requested By** says who asked for the invoice, and the approval goes by that person.
+The record's owner is not shown: it is [the owner of the order or the contract](/docs/order-to-cash#whose-a-record-is). **Requested By** says who asked for the invoice, and the approval goes by that person. When the owner submits a request somebody else made, the owner becomes **Requested By**.
 
 A request does not name a payment plan step: invoices and payments run in parallel.
 
@@ -102,7 +102,7 @@ Once Accounts Receivable approves, the request is **To Invoice**.
 
 A requester with no manager, or who is their own manager, goes straight to Accounts Receivable. Nobody approves a request they submitted. With nobody in Accounts Receivable, an administrator decides.
 
-A rejection at any step makes the request **Rejected**. While it is **In Approval** the request is locked, and the requester takes it back with the approval's **Recall**, which makes it **Withdrawn**. A rejected or withdrawn request is corrected and submitted again, and the approval starts over from the first step.
+A rejection at any step makes the request **Rejected**. While it is **In Approval** the request is locked, and the requester takes it back with the approval's **Recall**, which makes it **Withdrawn**. So can everyone who may change the request: its owner, the sales managers and finance. A rejected or withdrawn request is corrected and submitted again, and the approval starts over from the first step.
 
 **Requests already in approval when the approval became two steps** are not stuck. One waiting for Accounts Receivable is unchanged. One waiting for a senior manager (the manager's manager, the second of the earlier three steps) stays with that person, and once they approve it goes to Accounts Receivable. One waiting for the manager was sent with its senior manager already named, so it also passes that person before Accounts Receivable. Sent again after a rejection or a recall, any request takes the two steps.
 
@@ -113,8 +113,8 @@ Each notice arrives in the app's inbox (the bell), with a link to the record:
 | When | Who is told |
 | --- | --- |
 | A request is approved and becomes **To Invoice** | Everyone in Accounts Receivable: the request is in their **To Invoice** queue; and the requester, by the approval's own **Request approved** notice |
-| A request is rejected, at any step | The requester, with the approver's comment, to correct it and submit it again, or cancel it |
-| An invoice is registered against a request | The requester, once for each invoice |
+| A request is rejected, at any step | The requester, with the approver's comment, to correct it and submit it again, or cancel it; and the owner, if that is somebody else |
+| An invoice is registered against a request | The requester, once for each invoice; and the owner, if that is somebody else |
 
 The requester gets one notice for each decision: **Request approved** when it is approved, and only the rejection notice above when it is rejected. A request the requester recalls tells nobody. An invoice entered without a request tells nobody.
 
@@ -135,7 +135,7 @@ An invoice can also be entered directly or imported with an **Invoice Request** 
 
 | Status | What it means | What happens next |
 | --- | --- | --- |
-| **Draft** | Being prepared | The requester **Submit**s it, or **Cancel**s it |
+| **Draft** | Being prepared | The requester or the owner **Submit**s it, or **Cancel**s it |
 | **In Approval** | Waiting for the approvers. The request and its lines are locked | The approvers approve (**To Invoice**) or reject (**Rejected**); the requester may recall it (**Withdrawn**) |
 | **Rejected** / **Withdrawn** | Back with the requester | Corrected and submitted again, or cancelled |
 | **To Invoice** | Approved; the billing details are frozen | Finance issues the invoice and registers it. Finance may **Cancel Request**, with a reason |
@@ -150,14 +150,14 @@ An invoice can also be entered directly or imported with an **Invoice Request** 
 | Step | Who |
 | --- | --- |
 | Create a request, add lines, Copy from Order Lines | Sales reps and managers, on the accounts they work on |
-| Submit, Recall, Cancel Request (Draft, Rejected, Withdrawn) | The person who requested it (**Requested By**) |
+| Submit, Recall, Cancel Request (Draft, Rejected, Withdrawn) | The person who requested it (**Requested By**), or its owner. Recall: also the sales managers and finance |
 | Approve or reject | The approvers, from their **Inbox** ([Approval](#approval)) |
 | Register Invoice, Cancel Request (To Invoice, with a reason), Invoicing Complete | Finance: Accounts Receivable and the Finance Controller |
 | Enter or correct an invoice directly (import, catch-up), void one | Finance: Accounts Receivable and the Finance Controller. Sales cannot: their invoices come through a request |
 | Add billing info | Sales reps and managers, Accounts Receivable and the Finance Controller |
 | See a request | The owner of its order or contract, sales managers, sales leadership and finance |
 
-**Before an order changes hands**, submit, recall or cancel its open requests. They follow the order to its new owner, and the steps stay with the person in **Requested By**, who no longer opens them. The new owner and the managers see such a request and cannot submit, recall or cancel it; the new owner creates a new one.
+**When an order changes hands**, its requests go to the new owner, who submits, recalls and cancels them; the earlier owner no longer opens them. The one who submits becomes **Requested By**, so the approval starts with their own manager. A request that is **In Approval** at that moment stays with the approvers it has: they decide it, or the new owner recalls it and submits it again.
 
 Finance does not create requests. An approver who cannot see the account sees the request only in their **Inbox**, where they decide it. A request is never deleted: one that is not wanted is cancelled and stays on record.
 

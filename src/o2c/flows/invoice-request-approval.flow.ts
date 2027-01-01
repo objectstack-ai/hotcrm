@@ -350,11 +350,11 @@ export const twoLevelApprovalFlow = (o: TwoLevelApproval): Flow => {
 };
 
 /**
- * Who hears of a request: Requested By and its owner (hotcrm#3069), once when
- * they are the same person. `requestRecord` holds the request as it is now.
+ * Who hears of a request: Requested By and its owner (hotcrm#3069); the
+ * platform tells a person named twice once. `requestRecord` holds the request as it is now.
  */
 export const REQUESTER_AND_OWNER = cel`!has(vars.requestRecord) || vars.requestRecord == null ? []
-  : !has(vars.requestRecord.owner_id) || vars.requestRecord.owner_id == null || vars.requestRecord.owner_id == "" || vars.requestRecord.owner_id == vars.requestRecord.requested_by ? [vars.requestRecord.requested_by]
+  : !has(vars.requestRecord.owner_id) || vars.requestRecord.owner_id == null || vars.requestRecord.owner_id == "" ? [vars.requestRecord.requested_by]
   : !has(vars.requestRecord.requested_by) || vars.requestRecord.requested_by == null || vars.requestRecord.requested_by == "" ? [vars.requestRecord.owner_id]
   : [vars.requestRecord.requested_by, vars.requestRecord.owner_id]`;
 

@@ -21,7 +21,17 @@ TO:
 
 With one company: managers, finance, leadership and the service director open everything they open today. What changes is the above for reps and for anyone who received an account through sharing, and one thing for everybody: **a record without an owner is read only**, for as long as it has none. Finance can no longer correct an invoice or a payment nobody owns, nor a manager change a payment plan step or an invoice request, and no rep sees it. Two kinds have no owner: a record whose order, contract and account have none and that no person entered (an integration wrote it, for example), and a payment plan step that HotCRM 7.2 or earlier created when an order was confirmed, even if the order has an owner. A step created by this version has the order's owner.
 
-**Before you hand over an order**, submit, recall or cancel its open invoice requests. They follow the order to its new owner, and only the person in **Requested By** may take these steps, who no longer opens them. For a request left open, the new owner creates a new one.
+**A rule changes: who submits, recalls and cancels an invoice request.**
+
+FROM: only the person in **Requested By**.
+
+TO:
+- The **owner** of the request, who is the owner of its order or contract, submits and cancels it beside that person, and copies the order's lines. So when an order changes hands, the new owner carries its open requests on; the earlier owner no longer opens them.
+- The owner who submits becomes **Requested By**, and the approval starts with their own manager. An administrator who submits for somebody does not.
+- **Recall** of a request In Approval is open to whoever may change the request: besides those two, the sales managers and finance. A request submitted before this update can still be recalled only by the person who submitted it, or an administrator.
+- A request handed over while In Approval stays with the approvers it has. The new owner can recall it and submit it again.
+- The notices of a rejection and of a registered invoice go to the owner too, when that is not the person in Requested By.
+- Cancelling a request that is To Invoice stays with finance.
 
 The totals on the account itself, such as Invoiced and Unpaid, still count the documents of every company that sells to it.
 
