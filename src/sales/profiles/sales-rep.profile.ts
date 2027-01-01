@@ -132,14 +132,12 @@ export const SalesRepProfile = {
     // Which campaign sourced a lead — read-only context, derived from the
     // campaign (controlled_by_parent). Enrollment belongs to marketing_user.
     crm_campaign_member:       { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
-    // Order to Cash (#2315, plan *Permissions and sharing*). All three are
-    // `controlled_by_parent` under the contract, so no readScope: a rep reaches
-    // the plan, invoices and payments of the contracts they can read. The rep
-    // keeps the collection plan without edit on the contract (#549): the three
-    // objects declare `writeRequiresMasterRead` (objectstack#33250, #2462), so
-    // read on the contract is the contract-side question for the write;
-    // invoices and payments are finance's figures, read only here, so a figure
-    // a rep sees is never one a rep typed.
+    // Order to Cash (#2315, plan *Permissions and sharing*). Each row belongs
+    // to the owner of its order (`src/o2c/objects/_owner-from-source.ts`), so
+    // `own` is the plan, invoices and payments of what the rep sold, also on a
+    // colleague's account (hotcrm#3069 part C). Invoices and payments are
+    // finance's figures, read only here, so a figure a rep sees is never one a
+    // rep typed.
     crm_billing_milestone:     { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true, viewAllRecords: false, modifyAllRecords: false, readScope: 'own' as const },
     crm_invoice:               { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false, readScope: 'own' as const },
     // The invoice's lines per tax rate (hotcrm#3057) follow the invoice.
@@ -151,7 +149,7 @@ export const SalesRepProfile = {
     // The invoice request and its lines (hotcrm#3054, `_invoice-request-grants.ts`).
     crm_invoice_request:       { ...INVOICE_REQUEST_REQUESTER, readScope: 'own' as const },
     crm_invoice_request_line:  INVOICE_REQUEST_LINE_REQUESTER,
-    // Red reversal requests on their accounts' invoices (hotcrm#3059).
+    // Red reversal requests on their own invoices (hotcrm#3059).
     crm_invoice_reversal:      INVOICE_REVERSAL_REQUESTER,
     // The record Attachments panel: canonical note on `enable.files` in
     // `src/sales/objects/index.ts` (#2029, #2038). Which attachments it lists,

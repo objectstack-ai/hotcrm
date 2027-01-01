@@ -20,24 +20,18 @@ import { CHANGES_COMPANY, READS_COMPANY, WRITES_COMPANY } from './_company-scope
  * What finance does here is write the figures sales reads: invoices and
  * payments, by entry on the record page or by the module's import mappings.
  *
- *   - `crm_invoice`, `crm_payment` — full grants with Modify All: finance
- *     books every customer's invoices and receipts (the invoice without
- *     delete, and so without Modify All, below). ⛔ No transfer: the rows
- *     are not owned by anyone who could lose them. Both are
- *     `controlled_by_parent` under the contract and declare
- *     `writeRequiresMasterRead` (objectstack#33250, #2462): finance's read on
- *     every contract is enough to write them. Without the opt-in the platform
- *     asks EDIT on the master and Modify All on the child does not lift it
- *     (the plan's *Phase 1a readings*). ⛔ No edit grant on the contract.
+ *   - `crm_invoice`, `crm_payment` — read and written in the record scope Own
+ *     Company (`_company-scope.ts`): finance books the invoices and receipts
+ *     of its company, whoever owns them (the owner of the order they bill,
+ *     `src/o2c/objects/_owner-from-source.ts`). One that nobody owns is read
+ *     and not changed. Transfer on the payment is what the Modify All it
+ *     held implied; nobody writes the owner of these rows by hand all the
+ *     same. ⛔ No edit grant on the contract.
  *     ⛔ No delete on `crm_invoice` (hotcrm#3141, maintainer 2026-12-25; the
  *     manual's 「都不能删除」): a wrong invoice is voided or red-reversed,
- *     never removed. Modify All grants delete (ADR-0049), so the invoice
- *     row holds none: finance still edits every invoice, because the
- *     invoice is `controlled_by_parent` with `writeRequiresMasterRead` and
- *     finance reads every account of its company — the Finance Controller's
- *     reach too. The same reach edits and deletes an invoice's lines and an
- *     account's billing info, so neither holds Modify All (hotcrm#3069); the
- *     recycle bin it implied is written out.
+ *     never removed. An invoice's lines follow the invoice and the account's
+ *     billing info the account, so neither holds Modify All (hotcrm#3069);
+ *     the recycle bin it implied is written out.
  *   - `crm_billing_milestone` — read: the plan is sales'. Finance links a
  *     payment to a step, which is a write on the payment, never on the step;
  *     the step's Record Payment button (hotcrm#2947) opens that payment form
@@ -56,7 +50,7 @@ export const ArAccountantProfile = {
   name: 'ar_accountant',
   label: 'Accounts Receivable',
   description:
-    'Finance: enters and imports the invoices and payments of every contract, and reads the contracts, accounts and collection plans behind them.',
+    'Finance: enters and imports the invoices and payments of their company, and reads the contracts, accounts and collection plans behind them.',
   // Which HotCRM apps the holder's launcher offers (#2417, #2465): finance
   // works in the Order to Cash app alone, which carries the contracts and
   // accounts the invoices hang off. Visibility, not access, as on `sales_rep`.
@@ -69,8 +63,7 @@ export const ArAccountantProfile = {
     crm_expense_request_line: EXPENSE_REQUEST_LINE_EDIT,
     crm_expense_standard: EXPENSE_STANDARD_KEEP, // finance keeps the standards (hotcrm#2616)
     // ⛔ No delete (hotcrm#3141): an invoice is voided or red-reversed, never
-    // removed. So not Modify All, which grants delete (ADR-0049); the edit
-    // reach is the account read, as for the Finance Controller (see above).
+    // removed. So not Modify All, which grants delete (ADR-0049).
     crm_invoice:           { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: false, ...WRITES_COMPANY },
     // The invoice's lines per tax rate (hotcrm#3057) follow the invoice.
     crm_invoice_line:      { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  viewAllRecords: false, modifyAllRecords: false, manageRecycleBin: true },

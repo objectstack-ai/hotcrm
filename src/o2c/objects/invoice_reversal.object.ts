@@ -38,7 +38,7 @@ export const INVOICE_REVERSAL_STATUS_OPTIONS = [
  *   separate negative invoice: a partial return or a sales allowance is a
  *   whole reversal and a new invoice request.
  * - **The invoice** — required, the master (master-detail): whoever reads the
- *   invoice reads its reversal requests, and so whoever reads the account. An
+ *   invoice reads its reversal requests. An
  *   invoice with reversal requests cannot be deleted (`restrict`). The
  *   account and the amount are copied from the invoice when the request is
  *   made (`invoice_reversal_open`, `invoice_reversal.hook.ts`), so the

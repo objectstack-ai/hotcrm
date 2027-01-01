@@ -3,6 +3,7 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import { bootStackOnce, type VerifyStack } from '@objectstack/verify';
 import artifact from '../objectstack.config';
+import { INVOICE_KIND } from './helpers/invoice-kind';
 import { bootOptions, seedClaimSettled, signUpPerson, type Person } from './helpers/verify-stack';
 import { BILLING, billed, billingDocuments, type BillingSet } from './helpers/billing-documents';
 import type { Rec } from './helpers/sales-documents';
@@ -263,6 +264,34 @@ describe('a rule that counts what the writer cannot open, and names none of it',
       await one('crm_invoice_request_line', { crm_invoice_request: request, item_name: 'x', quantity: 1, unit_price: 99_999, tax_rate: 13 });
       const submit = { status: 'in_approval', invoice_type: 'vat_ordinary', invoice_medium: 'e_invoice', invoice_title: 'T', tax_id: 'X', receiving_email: 'a@b.test' };
       await same(southRep, 'PATCH', `/data/crm_invoice_request/${request}`, (id) => ({ ...submit, crm_sales_order: id }), east.order);
+    }, 60_000);
+  });
+
+  describe('the script buttons answer on a record of East as on one that does not exist', () => {
+    const press = (who: Person, action: string, recordId: string, params: Rec) => send(who, 'POST', `/actions/${action}`, { recordId, params });
+
+    it('Register Invoice', async () => {
+      const request = await one('crm_invoice_request', { crm_account: customer, crm_sales_order: east.order });
+      await one('crm_invoice_request_line', { crm_invoice_request: request, item_name: 'x', quantity: 1, unit_price: 10, tax_rate: 13 });
+      await force('crm_invoice_request', request, { status: 'to_invoice' });
+      const params = { invoice_number: 'B3069-SCRIPT', issue_date: '2026-12-01', ...INVOICE_KIND };
+      const answer = await press(finance, 'crm_invoice_request/register_invoice', request, params);
+      expect(refusal(answer), JSON.stringify(answer.body)).toEqual([404, 'RECORD_NOT_FOUND']);
+      expect((await press(await holds('crm_ar_accountant', EAST), 'crm_invoice_request/register_invoice', request, params)).status).toBe(200);
+    }, 60_000);
+
+    it('Register Red Reversal', async () => {
+      const invoice = await one('crm_invoice', { ...billed('crm_invoice'), crm_account: customer, crm_sales_order: east.order });
+      const answer = await press(finance, 'crm_invoice/register_red_reversal', invoice, {});
+      expect(refusal(answer), JSON.stringify(answer.body)).toEqual([404, 'RECORD_NOT_FOUND']);
+    }, 60_000);
+
+    it('Copy from Order Lines, by a requester whose order is now East\'s', async () => {
+      const request = idOf(await send(southRep, 'POST', '/data/crm_invoice_request', { crm_sales_order: south.order }));
+      await force('crm_invoice_request', request, { crm_sales_order: east.order, owner_id: eastRep.id, owning_company_id: EAST });
+      expect(await letters(southRep, 'crm_invoice_request', request, 'R')).toBe('-');
+      const answer = await press(southRep, 'crm_invoice_request/copy_order_lines', request, { tax_rate: 13 });
+      expect(refusal(answer), JSON.stringify(answer.body)).toEqual([404, 'RECORD_NOT_FOUND']);
     }, 60_000);
   });
 });

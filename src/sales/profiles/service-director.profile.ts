@@ -28,12 +28,11 @@ import { READS_COMPANY } from './_company-scope';
  *     has it (`_company-scope.ts`), so the case page shows the customer behind
  *     it: the object is private, so a plain read would open only the member's
  *     own. `crm_contact` follows the account.
- *   - `crm_invoice`, `crm_payment` — read, child rows: the account's Order to
- *     Cash figures sum them, and a set that reads a roll-up reads its source
- *     (`os lint` `security-rollup-source-unreadable`). Both are
- *     `controlled_by_parent` under the contract, which this set does not read,
- *     so the grant opens no invoice by itself (the same shape as
- *     `service_agent`).
+ *   - `crm_invoice`, `crm_payment` — read, the record scope Own Company: the
+ *     account's Order to Cash figures sum them, and a set that reads a
+ *     roll-up reads its source (`os lint`
+ *     `security-rollup-source-unreadable`). They opened with the account
+ *     until hotcrm#3069 part C; the scope keeps them, in the company.
  *   - The record panels read only: attachments, discussion and activity.
  *
  * ⛔ No create, delete or export anywhere in this set, and no edit or transfer

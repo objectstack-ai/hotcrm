@@ -33,11 +33,11 @@ OWD is the *most restrictive* setting for each object. Everything else widens it
 | Change Order | Controlled by Parent (Contract) | A change to an activated contract, approved before it applies; it follows the contract |
 | Order | Private | An order is its owner's, like the quote it came from |
 | Order Line | Controlled by Parent (Order) | A line is part of the order |
-| Payment Plan | Controlled by Parent (Account) | A step of the collection plan; it follows the account |
-| Invoice | Controlled by Parent (Account) | Finance's record of an issued invoice; it follows the account |
-| Payment | Controlled by Parent (Account) | Finance's record of money received; it follows the account |
+| Payment Plan | Private | A step of the collection plan belongs to the owner of its order, else of its contract. Sharing the account does not open it |
+| Invoice | Private | Finance's record of an issued invoice belongs to the owner of the order it bills, so the rep who sold sees it |
+| Payment | Private | Finance's record of money received belongs to the owner of the order it pays, as the invoice |
 | Billing Info | Controlled by Parent (Account) | The details the account's invoices are issued with; it follows the account |
-| Invoice Request | Controlled by Parent (Account) | Sales asks finance to issue an invoice; it follows the account. Who submits, withdraws, cancels or completes one is decided by the request's own rules, not by sharing |
+| Invoice Request | Private | Sales asks finance to issue an invoice; it belongs to the owner of its order. Who submits, withdraws, cancels or completes one is decided by the request's own rules, not by sharing |
 | Invoice Request Line | Controlled by Parent (Invoice Request) | A line is part of the request |
 | Invoice Line | Controlled by Parent (Invoice) | One tax rate's line of the invoice; it follows the invoice |
 | Red Reversal Request | Controlled by Parent (Invoice) | A request to red-reverse the whole invoice; it follows the invoice |
@@ -63,10 +63,10 @@ OWD is the *most restrictive* setting for each object. Everything else widens it
 
 ### Controlled by Parent, in practice
 
-For the eighteen parent-derived objects above, there is nothing to configure per user: access is *computed*.
+For the fourteen parent-derived objects above, there is nothing to configure per user: access is *computed*.
 
 - **Read** — you see the rows whose parent you can see, and "can see" means every route that would let you open the parent directly: you own it, a sharing rule granted it, or someone shared it with you by hand. Measured against the shipped stack (platform 17.0.0-rc.4): a rep who can read exactly one account reads **that** account's contacts and no others, and reads the line items of exactly the quotes they can read. A chain of several levels is resolved level by level (platform 17.4.0, objectstack-ai/objectstack#11082). The account reaching that rep only through a territory rule is the point — a parent held by a share counts as a parent you can see.
-- **Write** — adding, changing or removing a row requires **edit** access to the parent, resolved the same way as reads. A row under a parent you cannot edit is refused, naming the parent that stopped it. Payment Plan, Invoice and Payment are the exception: they ask only **read** access to the account, so a rep keeps the payment plan of an account they read and finance enters invoices and payments on accounts it does not edit, each as far as their own permission set allows (#2462). Billing Info and Invoice Request, with its lines, ask only **read** access to the account in the same way, so finance, who reads every account and edits none, ticks Verified and cancels or completes an invoice request.
+- **Write** — adding, changing or removing a row requires **edit** access to the parent, resolved the same way as reads. A row under a parent you cannot edit is refused, naming the parent that stopped it. Billing Info, Invoice Line, Invoice Request Line, Red Reversal Request and Change Order are the exception: they ask only **read** access to the parent, so finance keeps the billing info of accounts it does not edit, and a rep requests the red reversal of an invoice finance keeps, each as far as their own permission set allows (#2462).
 
 > **This changed in platform 17.0.0-rc.4.** Through 17.0.0-rc.3 the computed answer was org-wide rather than parent-scoped: the derivation resolved accessible parents from the parent object's *row-level security policies* alone, and HotCRM authors almost none, so a Controlled by Parent object was readable — and writable — by every user whose profile granted the object at all. If you are running an earlier release, that is the behaviour you have, and quote and opportunity line pricing is visible org-wide. The repo test `test/parent-derived-reach.test.ts` pins the current reach in both directions (#549, #694; upstream fix objectstack-ai/objectstack#5386).
 
@@ -159,7 +159,7 @@ A case or lead that arrives with **no owner** waits in a queue: **Support Intake
 
 ### A rule widens one object, not the records underneath it
 
-Sharing rules are authored **per object**. Widening `Account` widens accounts — the records hanging off a shared account keep their own baseline, except the ones derived from it (Contact, Billing Info, Payment Plan, Invoice, Payment and Invoice Request):
+Sharing rules are authored **per object**. Widening `Account` widens accounts — the records hanging off a shared account keep their own baseline, except the ones derived from it (Contact and Billing Info):
 
 | Related list on a shared account | What the recipient sees |
 | --- | --- |
@@ -168,29 +168,31 @@ Sharing rules are authored **per object**. Widening `Account` widens accounts �
 | Quotes | Their own only, plus quotes nobody owns if they hold `crm_sales_manager`, whose profile also reads every quote of their company |
 | Contracts | Their own only, plus contracts nobody owns if they hold `crm_sales_manager`, as for quotes |
 | Orders | Their own only, plus orders nobody owns if they hold `crm_sales_manager`, as for quotes |
-| Payment Plans | This account's plan steps — Payment Plan follows the account |
-| Invoices | This account's invoices — Invoice follows the account |
-| Payments | This account's payments — Payment follows the account |
+| Payment Plans | The steps of their own orders and contracts only |
+| Invoices | The invoices of their own orders and contracts only |
+| Payments | The payments of their own orders and contracts only |
 | Billing Info | This account's billing info — Billing Info follows the account |
-| Invoice Requests | This account's invoice requests — Invoice Request follows the account, and its lines follow it |
+| Invoice Requests | The requests of their own orders and contracts only, with their lines |
 | Cases | Their own only, plus open critical cases if they hold `crm_service_manager` or `crm_service_director` |
 | Tasks | Their own only, plus tasks nobody owns if they hold `crm_sales_manager` |
 | Events | Their own only, plus events nobody owns if they hold `crm_sales_manager` |
 | Expense Reports | The reports they submitted, plus the ones whose `approver` field names them — a report does not follow its account |
 
-So a territory rule hands over the account record with its contacts and its billing records; the deals, quotes, orders, contracts, cases, tasks and meetings underneath stay with their owners, and those related lists can look empty or partial on an account the user can otherwise read in full.
+So a territory rule hands over the account record with its contacts and its billing info; the deals, quotes, orders, contracts, payment plans, invoice requests, invoices, payments, cases, tasks and meetings underneath stay with their owners, and those related lists can look empty or partial on an account the user can otherwise read in full.
 
-Making a child object follow the account is a deliberate widening, not a config detail. A sharing rule on the child object with criteria matching the account rules opens that object for **every** holder of it, not only for the territory recipients. Setting the child's OWD to Controlled by Parent is the narrower instrument: it grants the child exactly to whoever can reach the parent (see *Controlled by Parent, in practice* above). That is what HotCRM ships for Contact and Billing Info. Quotes, orders and contracts followed the account the same way until they got an owner's reach of their own, so that two companies can sell to one account and keep their documents apart (#3069).
+Making a child object follow the account is a deliberate widening, not a config detail. A sharing rule on the child object with criteria matching the account rules opens that object for **every** holder of it, not only for the territory recipients. Setting the child's OWD to Controlled by Parent is the narrower instrument: it grants the child exactly to whoever can reach the parent (see *Controlled by Parent, in practice* above). That is what HotCRM ships for Contact and Billing Info. Quotes, orders, contracts and their billing records followed the account the same way until they got an owner's reach of their own, so that two companies can sell to one account and keep their documents apart (#3069).
 
 ### Working on a shared account
 
 Whoever can open an account can create a quote, an order or a contract on it, without the right to edit the account itself. The document belongs to the person who created it, and nobody else sees it because they can see the account: not the account's owner, and not the next person the account is shared with. Their sales managers, sales leadership and finance reach it through their own profiles.
 
-To let a colleague work on one document, share that document, or change its owner. A sales rep cannot place an order under a framework agreement they cannot open, so share the agreement with the reps who order under it.
+The payment plan, the invoice requests, the invoices and the payments of an order or a contract belong to its owner, whoever enters them. A rep who sells on a colleague's account sees the invoices and the payments of their own orders there, and the colleague does not.
+
+To let a colleague work on one document, share that document, or change its owner. A shared order does not bring its invoices and payments: change the owner, or share them too. A sales rep cannot place an order under a framework agreement they cannot open, so share the agreement with the reps who order under it.
 
 ## Layer 4 — Manual shares
 
-A **manual share** grants one user or group **Read** or **Read/Write** on a single record, on top of everything above. Shares live per record. Since platform 17.0.0-rc.4 a manual share also carries the parent-derived children of that record: sharing an account hands over its contacts and its billing records, and none of its quotes, orders and contracts, because the derivation resolves the parent through share grants like any other route (see *Controlled by Parent, in practice*).
+A **manual share** grants one user or group **Read** or **Read/Write** on a single record, on top of everything above. Shares live per record. Since platform 17.0.0-rc.4 a manual share also carries the parent-derived children of that record: sharing an account hands over its contacts and its billing info, and none of its quotes, orders, contracts, payment plans, invoice requests, invoices and payments, because the derivation resolves the parent through share grants like any other route (see *Controlled by Parent, in practice*).
 
 HotCRM ships **no account-team object** — there is no team roster on the account and no Team tab. The rule named *Account Team Sharing* in the table above is an ordinary criteria rule: it gives every `crm_sales_manager` edit on active customer accounts, not a per-record pod. An org that sells in pods models the pod as a position with its own sharing rule, or as manual shares on the account.
 
@@ -217,15 +219,15 @@ A group can keep several companies in one organization, each a business unit of 
 
 | Profile | On which records |
 | --- | --- |
-| Sales Manager | Reads, edits, reassigns and deletes leads, accounts, opportunities, quotes, orders, contracts, tasks and events; reads cases, forecasts, campaigns, expenses, expense reports and travel requests |
+| Sales Manager | Reads, edits, reassigns and deletes leads, accounts, opportunities, quotes, orders, contracts, tasks and events; keeps payment plans and invoice requests; reads invoices, payments, cases, forecasts, campaigns, expenses, expense reports and travel requests |
 | Sales Leadership | Reads the same records |
-| Finance Controller | Reads accounts, opportunities, orders, contracts, expenses, expense reports and travel requests |
-| AR Accountant | Reads accounts, orders, contracts, expenses, expense reports and travel requests |
+| Finance Controller | Enters and corrects invoices; cancels and completes invoice requests; reads payment plans, payments, accounts, opportunities, orders, contracts, expenses, expense reports and travel requests |
+| AR Accountant | Enters and corrects invoices and payments; cancels and completes invoice requests; reads payment plans, accounts, orders, contracts, expenses, expense reports and travel requests |
 | Marketing User | Reads leads, accounts, opportunities and campaigns |
 | Service Agent | Reads leads and accounts |
-| Service Director | Reads accounts |
+| Service Director | Reads accounts, invoices and payments |
 
-Whatever follows one of these records (a contact its account, a quote's lines the quote, a payment plan, invoice, payment or invoice request the account) is reached with it. Products, price books, expense standards and knowledge articles are one catalogue for the whole group.
+Whatever follows one of these records (a contact its account, a quote's lines the quote, an invoice's lines the invoice) is reached with it. Products, price books, expense standards and knowledge articles are one catalogue for the whole group.
 
 ### Which company: where the position is held
 
@@ -244,7 +246,7 @@ One set of profiles serves every company. What differs is the unit you choose wh
 
 The scope decides what these profiles give. It does not wall the companies off, and other grants still open a record of another company:
 
-- **Active customers** reach every Sales Manager through *Account Team Sharing*, with the contacts, payment plans, invoices, payments and invoice requests that follow them, and without their quotes, orders and contracts. The two territory rules do the same for their teams.
+- **Active customers** reach every Sales Manager through *Account Team Sharing*, with the contacts and billing info that follow them, and without their quotes, orders, contracts, payment plans, invoice requests, invoices and payments. The two territory rules do the same for their teams.
 - **Every forecast** reaches every Sales Manager through its sharing rule. The rules on large deals and critical cases name a position too, in no company.
 - **Campaigns** are open to everyone, and marketing edits any of them.
 - **A new lead that arrives without an owner**, from the web form or an integration, belongs to no company. Every sales rep can work it while it waits in the queue, and so can a Sales Manager at the top unit. A Sales Manager of one company cannot. It stays without a company after a rep has it, so that rep and the top unit reach it. Until it is converted, the sales managers, sales directors, marketing and service agents of the rep's own company do not. To give it a company, a Sales Manager at the top unit or a system administrator uses **Move to Another Company** on the lead, or the person who runs your server runs `os migrate owning-companies --apply` again.
@@ -257,7 +259,13 @@ A record whose owner is emptied keeps its company: the Sales Managers of that co
 
 To sell to a customer, a person must be able to open it. When South sells to a customer of East, share the account with South's people. **Read** is enough, for those who quote and order as for finance: whoever can open an account can create a quote, an order or a contract on it, and only **Read/Write** lets them change the account itself.
 
-South's quotes, orders and contracts on that account belong to South. South's people do not see East's, and East's do not see South's.
+South's quotes, orders and contracts on that account belong to South. South's people do not see East's, and East's do not see South's. The payment plan, the invoice requests, the invoices and the payments of a document belong to the document's company in the same way.
+
+A deposit or an invoice that names no order and no contract belongs to the company of the person who enters it, and its owner is the account's. Entered at the top unit, by someone who is in no company, it takes the account's company. It stays there: naming an order later does not move it to another company.
+
+### Invoices and payments that belong to nobody
+
+A payment plan step, an invoice request, an invoice or a payment has no owner when its order, its contract and its account have none. The people of the company still read it, and finance cannot change it, nor a sales manager its payment plan. Give the order, the contract or the account an owner and the record follows.
 
 An account that carries documents of another company cannot be deleted by a manager of one of the two: the deletion would take the other company's documents with it, and it is refused. A system administrator, or a manager at the top unit, can delete it.
 

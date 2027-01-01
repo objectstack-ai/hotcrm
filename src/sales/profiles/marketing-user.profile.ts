@@ -31,9 +31,7 @@ export const MarketingUserProfile = {
     crm_lead:        { allowCreate: true,  allowRead: true,  allowEdit: true,  allowDelete: false, ...READS_COMPANY, allowExport: true },
     // Create/edit `false` is overridden by the `crm_user` floor for OWN accounts (#2231).
     crm_account:     { allowCreate: false, allowRead: true,  allowEdit: false, allowDelete: false, ...READS_COMPANY, allowExport: true },
-    // Order to Cash: NO read on invoices and payments. Since hotcrm#2557 both
-    // are `controlled_by_parent` under the ACCOUNT, so a read grant here would
-    // open the rows of every account this set reads. Irene ruled 2026-11-17
+    // Order to Cash: NO read on invoices and payments. Irene ruled 2026-11-17
     // 05:08Z 「保持现在的范围」: sales (own accounts) and finance read the rows;
     // this set reads the account's totals only. The totals then sum a child
     // the set cannot read, which `os lint --strict` reports as

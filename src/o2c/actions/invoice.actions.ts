@@ -7,8 +7,8 @@ import { P } from '@objectstack/spec';
  * Red reversal on an invoice (hotcrm#3059, part of #3050, section 「子单 8」),
  * the two steps the invoice's header offers, one at a time:
  *
- * - **Request Red Reversal** (sales on their accounts' invoices, finance; an
- *   Issued invoice) — the reason, a description and an attachment; a red
+ * - **Request Red Reversal** (sales and finance, on the invoices they read;
+ *   an Issued invoice) — the reason, a description and an attachment; a red
  *   reversal request is made and its approval starts.
  * - **Register Red Reversal** (finance; Red Reversal In Progress, its request
  *   approved) — the red invoice and its confirmation form, recorded once the

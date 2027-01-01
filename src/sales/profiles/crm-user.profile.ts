@@ -97,9 +97,7 @@ export const CrmUserProfile = {
     // ─── The sales book, own scope ────────────────────────────────────
     crm_lead:        { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: false, viewAllRecords: false, modifyAllRecords: false, readScope: 'own' as const },
     crm_account:     { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: false, viewAllRecords: false, modifyAllRecords: false, readScope: 'own' as const },
-    // Order to Cash: NO read on invoices and payments. Since hotcrm#2557 both
-    // are `controlled_by_parent` under the ACCOUNT, so a read grant here would
-    // open the rows of every account this set reads. Irene ruled 2026-11-17
+    // Order to Cash: NO read on invoices and payments. Irene ruled 2026-11-17
     // 05:08Z 「保持现在的范围」: sales (own accounts) and finance read the rows.
     // The account's totals over them are hidden by the `fields` rows below
     // (ruling C, hotcrm#2557), so this set sums no row it cannot read.

@@ -20,7 +20,7 @@ type Flow = Automation.Flow;
  * ## As the person, nothing elevated (AGENTS.md rule 9)
  *
  * `runAs: 'user'`: the invoice is read and the request created with the
- * person's own grants, so a rep reaches only the invoices of the accounts
+ * person's own grants, so a rep reaches only the invoices
  * they read, and a person without the create grant is refused by their
  * permission set. The request's own insert rule (`invoice_reversal_open`)
  * still refuses an invoice that is not Issued, on every door.

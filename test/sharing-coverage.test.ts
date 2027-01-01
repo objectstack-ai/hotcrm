@@ -127,17 +127,14 @@ const ACCOUNT_CHILD_COVERAGE: Record<string, 'derived' | 'own_only' | 'partial'>
   crm_quote: 'partial',
   crm_contract: 'partial',
   crm_sales_order: 'partial',
-  // #2315: Order to Cash's three derived from the CONTRACT, which derives from
-  // the account; since hotcrm#2557 they derive from the account itself (their
-  // master), with the contract an optional source, until the second half of
-  // hotcrm#3069 part C.
-  crm_billing_milestone: 'derived',
-  crm_invoice: 'derived',
+  // #2315, hotcrm#3069 part C: private, each the owner's of its order. No rule
+  // of their own; one nobody owns waits for its order to get an owner.
+  crm_billing_milestone: 'own_only',
+  crm_invoice: 'own_only',
   // hotcrm#3052: the account's billing info, its master.
   crm_billing_info: 'derived',
-  // hotcrm#3054: the invoice request, its master the account.
-  crm_invoice_request: 'derived',
-  crm_payment: 'derived',
+  crm_invoice_request: 'own_only',
+  crm_payment: 'own_only',
   // #2559: an expense report is private and reached through its approver
   // rule; its optional Account says whose spend it was, and a shared account
   // does not carry its reports.

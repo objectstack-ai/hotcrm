@@ -117,10 +117,9 @@ export const SalesManagerProfile = {
     // anyway — so the intended derivation would return the same rows. See
     // `campaign_member.object.ts` and objectstack-ai/objectstack#5386 (#694).
     crm_campaign_member:   { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
-    // Order to Cash (#2315): the rep's shape — see `sales-rep.profile.ts`. All
-    // three are `controlled_by_parent` under the contract, whose write gate asks
-    // for edit on the account, which this set holds for its companies, so a manager keeps
-    // any team contract's plan; invoices and payments stay finance's.
+    // Order to Cash (#2315): the rep's shape — see `sales-rep.profile.ts` —
+    // over the company: a manager keeps any plan of it; invoices and payments
+    // stay finance's.
     crm_billing_milestone: { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true, ...WRITES_COMPANY },
     crm_invoice:           { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, ...READS_COMPANY },
     // The invoice's lines per tax rate (hotcrm#3057) follow the invoice.
@@ -131,7 +130,7 @@ export const SalesManagerProfile = {
     // The invoice request and its lines (hotcrm#3054, `_invoice-request-grants.ts`).
     crm_invoice_request:   { ...INVOICE_REQUEST_REQUESTER, ...WRITES_COMPANY },
     crm_invoice_request_line: INVOICE_REQUEST_LINE_REQUESTER,
-    // Red reversal requests on their accounts' invoices (hotcrm#3059).
+    // Red reversal requests on the invoices they read (hotcrm#3059).
     crm_invoice_reversal:  INVOICE_REVERSAL_REQUESTER,
     // Line items: full CRUD so a manager can fix pricing on any rep's deal or
     // quote. Both objects are `controlled_by_parent`, so there is no scope to

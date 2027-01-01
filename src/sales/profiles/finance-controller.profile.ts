@@ -49,17 +49,14 @@ export const FinanceControllerProfile = {
     crm_sales_order_line: { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
     // The contract's and the account's Order to Cash figures sum these, and a
     // set that reads a roll-up reads its source (`os lint`
-    // `security-rollup-source-unreadable`). All three are children of the
-    // contract this set reads.
+    // `security-rollup-source-unreadable`).
     crm_billing_milestone: { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, ...READS_COMPANY },
     // The invoice (hotcrm#3060, the permissions table on #3050, maintainer
     // 2026-12-23): the controller enters and corrects invoices as Accounts
     // Receivable does — create and edit, so also void one and adjust its
     // lines. ⛔ No delete on the invoice and not Modify All (which would grant
     // it): an invoice that should not count is voided or reversed, and stays
-    // on record. The invoice is `controlled_by_parent` with
-    // `writeRequiresMasterRead`, so this set's read on the company's accounts
-    // is enough to write it, as for `ar_accountant`.
+    // on record. The company's invoices, as for `ar_accountant`.
     crm_invoice:        { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: false, ...WRITES_COMPANY },
     // The invoice's lines per tax rate (hotcrm#3057) follow the invoice: the
     // controller adds, corrects and removes a line while correcting it.

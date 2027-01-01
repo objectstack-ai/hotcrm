@@ -24,7 +24,7 @@ import { F, P } from '@objectstack/spec';
  *   a registered invoice above its request's Not Yet Registered amount is
  *   refused (`invoice_line_cap`).
  *
- * Access follows the invoice (`controlled_by_parent`), and so the account.
+ * Access follows the invoice (`controlled_by_parent`).
  */
 export const InvoiceLine = ObjectSchema.create({
   name: 'crm_invoice_line',
