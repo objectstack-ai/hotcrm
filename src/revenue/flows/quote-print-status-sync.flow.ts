@@ -30,10 +30,11 @@ export const QUOTE_PRINT_SYNC_LIMIT = 200;
  *
  * - One write per quote, by id: a predicate update hands every row one
  *   payload (ADR-0058 Addendum II D3), and each quote's answer is its own.
- * - Guarded: a quote that cannot take the write (one whose quote approval is
- *   pending is locked by that approval) is skipped, and the next one is
- *   written. A locked quote waits for its own approval, which already holds
- *   it from printing, and is judged again when that approval is decided.
+ * - Guarded: a quote whose quote approval is pending is locked by that
+ *   approval, so its write is either written or skipped, and the next quote
+ *   is written either way. Either way it stays held: its pending approval
+ *   already holds it from printing, and it is judged again when that
+ *   approval is decided.
  * - Here and not in the app package, as `opportunity_approved_advance`: it
  *   writes quotes, which this module ships.
  * - Elevated, because the trigger is often the approval's verdict write, made
