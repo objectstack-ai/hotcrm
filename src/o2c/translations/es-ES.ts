@@ -230,6 +230,21 @@ export const esES: TranslationData = {
         DUPLICATE_VALUE: { message: 'La factura {{ number }} ya está emitida a {{ account }}. Abra esa factura, o anúlela antes de volver a emitir su número.' },
       },
     },
+    invoice_number_unique_unseen: {
+      refusals: {
+        DUPLICATE_VALUE: { message: 'El número de factura {{ number }} ya figura en una factura de este cliente que usted no puede abrir. Compruebe el número o consulte a un administrador.' },
+      },
+    },
+    invoice_source_unseen: {
+      refusals: {
+        VALIDATION_FAILED: { message: 'Este registro cuenta para una factura o un plan de cobro de su cuenta actual que usted no puede abrir, por lo que no se puede pasar a otra cuenta. Consulte a un administrador.' },
+      },
+    },
+    payment_source_unseen: {
+      refusals: {
+        VALIDATION_FAILED: { message: 'Este registro cuenta para una factura o un plan de cobro de su cuenta actual que usted no puede abrir, por lo que no se puede pasar a otra cuenta. Consulte a un administrador.' },
+      },
+    },
     invoice_plan_step_guard: {
       refusals: {
         VALIDATION_FAILED: {

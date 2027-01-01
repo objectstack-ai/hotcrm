@@ -230,6 +230,21 @@ export const zhCN: TranslationData = {
         DUPLICATE_VALUE: { message: '发票 {{ number }} 已开给 {{ account }}。请打开那张发票；要重新使用这个号码，先把它作废。' },
       },
     },
+    invoice_number_unique_unseen: {
+      refusals: {
+        DUPLICATE_VALUE: { message: '发票号码 {{ number }} 已用在这个客户的另一张发票上，而那张发票你无法打开。请核对号码，或联系管理员。' },
+      },
+    },
+    invoice_source_unseen: {
+      refusals: {
+        VALIDATION_FAILED: { message: '这条记录计入了当前客户的一张发票或一个回款计划，而它你无法打开，因此不能改到另一个客户。请联系管理员。' },
+      },
+    },
+    payment_source_unseen: {
+      refusals: {
+        VALIDATION_FAILED: { message: '这条记录计入了当前客户的一张发票或一个回款计划，而它你无法打开，因此不能改到另一个客户。请联系管理员。' },
+      },
+    },
     invoice_plan_step_guard: {
       refusals: {
         VALIDATION_FAILED: {

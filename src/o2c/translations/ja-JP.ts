@@ -230,6 +230,21 @@ export const jaJP: TranslationData = {
         DUPLICATE_VALUE: { message: '請求書 {{ number }} はすでに {{ account }} に発行されています。その請求書を開くか、番号を再発行する前に取り消してください。' },
       },
     },
+    invoice_number_unique_unseen: {
+      refusals: {
+        DUPLICATE_VALUE: { message: '請求書番号 {{ number }} は、この取引先の、あなたが開けない請求書ですでに使われています。番号を確認するか、管理者に問い合わせてください。' },
+      },
+    },
+    invoice_source_unseen: {
+      refusals: {
+        VALIDATION_FAILED: { message: 'このレコードは、現在の取引先の、あなたが開けない請求書または入金計画に計上されているため、別の取引先には変更できません。管理者に問い合わせてください。' },
+      },
+    },
+    payment_source_unseen: {
+      refusals: {
+        VALIDATION_FAILED: { message: 'このレコードは、現在の取引先の、あなたが開けない請求書または入金計画に計上されているため、別の取引先には変更できません。管理者に問い合わせてください。' },
+      },
+    },
     invoice_plan_step_guard: {
       refusals: {
         VALIDATION_FAILED: {
