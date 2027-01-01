@@ -51,6 +51,11 @@ red-reversed. A rep's invoice comes through an invoice request.
   where it is. This happens whoever edits the order: a sales rep's order edit
   changes the **Contract** of finance's invoices and payments, and nothing
   else on them. Each record's history shows the change.
+- **The seller, in a group of companies.** **Seller Company** is the company
+  whose tax number issues the invoice. It is filled when the invoice is first
+  saved: from its invoice request, else its order, else its contract, else with
+  the company the invoice belongs to. Finance may change it. It is not taken
+  again when the invoice moves to another order, contract or request.
 - **Due Date.** Left empty, it is filled on save: the **Issue Date** plus the
   **Payment Terms** of the contract, or of the order when there is no contract
   or it has no terms: the number of days the chosen term names (Due on Receipt

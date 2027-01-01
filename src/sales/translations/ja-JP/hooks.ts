@@ -1,6 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import type { TranslationData } from '@objectstack/spec/system';
+import { sellerCompanyRefusals } from './seller-company';
 
 /**
  * 日本語 (ja-JP) — the Sales hooks' refusal sentences (#2496).
@@ -351,6 +352,10 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           amount_in_approval: {
             message: '注文 {{order}} は承認中のため、金額を変更できません。先に承認申請を取り下げてください。',
           },
+          seller_confirmed: { message: '注文 {{order}} は確定済みのため、販売会社は変更できません。先に「下書きに戻す」をクリックしてください。' },
+          seller_completed: { message: '注文 {{order}} は完了しているため、販売会社は変更できません。' },
+          seller_cancelled: { message: '注文 {{order}} はキャンセルされているため、販売会社は変更できません。' },
+          seller_in_approval: { message: '注文 {{order}} は承認中のため、販売会社を変更できません。先に承認申請を取り下げてください。' },
           delete_confirmed: {
             message: '注文 {{order}} は確定済みのため、削除できません。先に「下書きに戻す」または「注文をキャンセル」をクリックしてください。',
           },
@@ -362,6 +367,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           },
           contract_in_approval: { message: '注文 {{order}} の契約は承認中のため、注文の明細は追加・変更・削除できません。契約の承認を待つか、承認申請を取り下げてください。' },
           amount_contract_in_approval: { message: '注文 {{order}} の契約は承認中のため、注文の金額は変更できません。契約の承認を待つか、承認申請を取り下げてください。' },
+          seller_contract_in_approval: { message: '注文 {{order}} の契約は承認中のため、注文の販売会社は変更できません。契約の承認を待つか、承認申請を取り下げてください。' },
         },
       },
       VALIDATION_FAILED: {
@@ -376,6 +382,9 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
       },
     },
   },
+  // Which company may be named as the seller (hotcrm#3066).
+  sales_order_seller_company: sellerCompanyRefusals,
+  contract_seller_company: sellerCompanyRefusals,
   // Which contract a person may link an order to (hotcrm#2917).
   sales_order_contract_link: {
     refusals: {

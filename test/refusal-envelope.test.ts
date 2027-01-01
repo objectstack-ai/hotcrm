@@ -281,10 +281,14 @@ describe('every refusal names a code the platform will echo (#1075)', () => {
     // 185 until hotcrm#3214 took Project Delivery out of the package: its
     // hooks' refusals went with it, and so did `expense_line_lock`'s refusal of
     // an expense's project changed while it is on a report: 155.
+    // 155 until hotcrm#3066 added the seller company's three (the group's top
+    // unit, a company that is switched off, one update signing several
+    // documents), in the body each of its five objects lowers, and the order's
+    // seller lock in `sales_order_workflow`.
     // The number is hand-maintained on purpose: a new refusal has to be a
     // deliberate edit here, so a guard that quietly stopped being swept cannot
     // hide behind a count that follows it.
-    expect(sites).toHaveLength(155);
+    expect(sites).toHaveLength(171);
   });
 
   it('uses only members of the platform ErrorCode enum', () => {

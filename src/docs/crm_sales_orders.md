@@ -51,7 +51,11 @@ renewal is still being signed is often dated before the new contract starts.
 order form. An order needs a name and an account; it starts as **Draft** and
 its order date is today unless you change it. The **Customer PO Number** is
 the number on the customer's own purchase order, so you can find the order
-the way they will quote it.
+the way they will quote it. In a group of companies the order also shows
+**Seller Company**, the company that sells: it is filled with the company the
+order belongs to, you can change it in Edit while the order is a **Draft**, and
+the order's invoice requests and invoices take it. It locks with the order's
+lines and amount. It does not change who can see the order.
 
 Add the lines in the order's **Order Lines** list. Choose a product and the line
 takes its name and list price, and the sales price starts at the list price
@@ -165,8 +169,8 @@ plan as it is, and a Draft order does not count towards the account's
 **Unpaid** and **Uninvoiced** or a framework agreement's Order Amount until
 it is confirmed again. The lines and the amount of a completed or cancelled order stay as they
 are: a difference goes on a new order. The order's other fields, such as the
-delivery fields below, can still be edited. Imports and the system's own
-updates are not held by this rule.
+delivery fields below, can still be edited. An import is held to this
+rule as a person is; the system's own updates are not.
 
 **A confirmed or completed order cannot be deleted**, by anyone,
 administrators included: its amount would leave the account's **Unpaid** and

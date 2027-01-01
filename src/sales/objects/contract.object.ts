@@ -2,6 +2,7 @@
 
 import { ObjectSchema, Field } from '@objectstack/spec/data';
 import { P, F } from '@objectstack/spec';
+import { sellerCompanyField, sellerIsCompany, sellerPrintFields } from './_seller-company';
 
 /**
  * How far ahead, in days, the daily `contract_renewal` sweep looks for
@@ -247,6 +248,15 @@ export const Contract = ObjectSchema.create({
       // Scope opportunities to the contract's account (was dead referenceFilters).
       dependsOn: ['crm_account'],
     }),
+
+    // The company that sells (hotcrm#3066), and what the document prints about
+    // it. Shown in a group of companies only; `_seller-company.ts` says when it
+    // is filled and what is kept at the signature, which is Activated here. One
+    // of the terms the approval decides, so it is chosen while the contract is
+    // a Draft; `contract_approval_status` refuses a person's change of it while
+    // the contract waits for its signature, as of the other terms.
+    seller_company: sellerCompanyField('parties', P`has(previous.status) && previous.status != "draft"`, true),
+    ...sellerPrintFields('parties'),
     
 
     // Status
@@ -852,6 +862,7 @@ export const Contract = ObjectSchema.create({
   // AGENTS.md "Validation predicates must be TOTAL" and
   // test/object-validation-predicates.test.ts, which fails the build otherwise.
   validations: [
+    sellerIsCompany,
     {
       // A framework agreement drafted from an order starts at that order's
       // Total Price (Draft Contract), which is rarely the whole agreement's

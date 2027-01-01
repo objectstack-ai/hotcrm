@@ -158,6 +158,8 @@ describe('an order on the booted stack', () => {
       'sales_order_account_approval',
       // Driven by `sales-order-approval.test.ts` (hotcrm#3090).
       'sales_order_approval_status',
+      // Driven by `seller-company.test.ts` (hotcrm#3066).
+      'sales_order_seller_company',
     ]);
   });
 
