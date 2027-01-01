@@ -588,13 +588,14 @@ describe('an ERP number is one per company', () => {
     const south = await order(sam);
     const move = async (token: string, object: string, id: unknown): Promise<number> =>
       (await verify.apiAs(token, 'POST', `/data/${object}/move-company`, { ids: [String(id)], companyId: SOUTH })).status;
-    // The accountant moves a payment: Hank's has the customer's company, Eva's her own: East. The
-    // file with South's order is Hank's: Eva opens no order of South.
+    // The head office's accountant moves a payment: Hank's has the customer's company, Eva's her
+    // own: East. Eva writes for East alone, so she moves none to South and opens no order of South.
     const deposit = (ref: string, order_number = '') => `${ref},,Shared Customer,${order_number},2026-12-05,500,Bank Transfer`;
     for (const [ref, who, from] of [['DEP-4', hank, EAST], ['DEP-5', eva, EAST]] as const) {
       expect(outcome(await payments(who, [deposit(ref)]))).toEqual(['created']);
       const [first] = await verify.rows('crm_payment', { erp_ref: ref });
-      expect([company(first), await move(who.token, 'crm_payment', first!.id)], ref).toEqual([from, 200]);
+      expect([company(first), await move(eva.token, 'crm_payment', first!.id)], ref).toEqual([from, 400]);
+      expect(await move(hank.token, 'crm_payment', first!.id), ref).toBe(200);
       expect(outcome(await payments(hank, [deposit(ref, south.order_number)])), ref).toEqual(['updated']);
       const after = await verify.rows('crm_payment', { erp_ref: ref });
       expect(after.map((r) => [r.id, company(r), r.crm_sales_order]), ref).toEqual([[first!.id, SOUTH, south.id]]);

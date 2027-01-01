@@ -196,7 +196,7 @@ describe('a rule that counts what the writer cannot open, and names none of it',
     expect([...refusal(again), JSON.stringify(again.body).includes(`already issued to ${name}`)]).toEqual([409, 'DUPLICATE_VALUE', true]);
   }, 60_000);
 
-  it.each(['crm_invoice', 'crm_payment'] as const)('%s on a plan step of East the head office linked is not moved to another account (source_unseen)', async (object) => {
+  it.each(['crm_invoice', 'crm_payment'] as const)('%s on a plan step of East the head office linked is not moved to another account (invoice_source_unseen, payment_source_unseen)', async (object) => {
     const id = await one(object, { ...billed(object), crm_account: customer, crm_sales_order: south.order });
     await force(object, id, { crm_sales_order: null, crm_billing_milestone: east.set.crm_billing_milestone });
     const elsewhere = await account(southRep);
@@ -229,7 +229,7 @@ describe('a rule that counts what the writer cannot open, and names none of it',
     expect(JSON.stringify(made.body)).not.toContain('Bank Before');
   }, 60_000);
 
-  describe('named_source_open: naming a record of East is answered as one that does not exist', () => {
+  describe('invoice_named_source_open, invoice_request_named_source_open: naming a record of East is answered as one that does not exist', () => {
     const same = async (who: Person, method: string, path: string, body: (id: string) => Rec, hidden: string): Promise<void> => {
       const nowhere = await send(who, method, path, body('nowhere'));
       const answer = await send(who, method, path, body(hidden));
@@ -282,7 +282,9 @@ describe('a rule that counts what the writer cannot open, and names none of it',
 
     it('Register Red Reversal', async () => {
       const invoice = await one('crm_invoice', { ...billed('crm_invoice'), crm_account: customer, crm_sales_order: east.order });
-      const answer = await press(finance, 'crm_invoice/register_red_reversal', invoice, {});
+      const answer = await press(finance, 'crm_invoice/register_red_reversal', invoice, {
+        red_invoice_number: 'R-1', red_issue_date: '2026-12-02', red_confirmation_number: 'C-1', red_initiator: 'seller', red_confirmation_status: 'not_needed',
+      });
       expect(refusal(answer), JSON.stringify(answer.body)).toEqual([404, 'RECORD_NOT_FOUND']);
     }, 60_000);
 

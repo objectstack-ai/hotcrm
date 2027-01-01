@@ -226,8 +226,8 @@ own user too.
 company, is a second payment**, because the company is written when the record is
 created: that of the person who imports, or the account's when that person is in
 no company. Before the second import, move the first payment to the order's company:
-**Move to Another Company** in the **⋯** menu on its page, which the accountant
-can use. The row with the order then updates that payment. For a payment that is
+**Move to Another Company** in the **⋯** menu on its page, which an accountant
+at the top unit can use, and one of a single company cannot. The row with the order then updates that payment. For a payment that is
 to stay with the first company, fill in **Owning Company** in both files with
 that company instead: the payment then stays there, although the order belongs
 to another one. An invoice row with the order of another company fails, because
