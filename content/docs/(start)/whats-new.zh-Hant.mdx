@@ -9,7 +9,7 @@ description: 近期發行、新能力，以及即將推出的內容。
 
 ## v7.2.0 —— 最新發行
 
-**HotCRM 7.2.0** 執行在 19 系列的正式版 **ObjectStack 19.0.0** 上，協定區間宣告為 `^19.0.0`，任何 19.0.0-next 預發行版本都不滿足這個區間：**安裝前先把宿主升到 ObjectStack 19.0.0 或更新版本**，否則宿主會拒絕這個版本，HotCRM 會從選單中消失（#2943，#2970，#2986）。**HotCRM 7.1.0** 和 7.0.1 一樣執行在 **ObjectStack 19.0.0-next.3** 上，並且也能在更新版本 ObjectStack 的宿主上載入；這類宿主會拒絕 7.0.1，讓 HotCRM 從選單中消失。**HotCRM 7.0.1** 的全線 `@objectstack/*` 套件執行在 **ObjectStack 19.0.0-next.3** 上，應用清單仍和 7.0.0 一樣宣告 `^19.0.0-next.2` 協定區間；7.0.0 執行在 ObjectStack 19.0.0-next.2 上。**宿主和 HotCRM 要一起升級：**
+**HotCRM 7.2.0** 執行在 **ObjectStack 19.1.0** 上。清單仍宣告 `^19.0.0` 協定區間，但 ObjectStack 19.0 的宿主會以 `INVALID_ARTIFACT_PACKAGE_ENTRY` 拒絕這個版本，因為它的中繼資料用了只有 19.1 才能讀取的寫法：**安裝前先把宿主升到 ObjectStack 19.1.0 或更新版本**，否則它的套件一個都裝不上，HotCRM 會從選單中消失（#3035）。**HotCRM 7.1.0** 和 7.0.1 一樣執行在 **ObjectStack 19.0.0-next.3** 上，並且也能在更新版本 ObjectStack 的宿主上載入；這類宿主會拒絕 7.0.1，讓 HotCRM 從選單中消失。**HotCRM 7.0.1** 的全線 `@objectstack/*` 套件執行在 **ObjectStack 19.0.0-next.3** 上，應用清單仍和 7.0.0 一樣宣告 `^19.0.0-next.2` 協定區間；7.0.0 執行在 ObjectStack 19.0.0-next.2 上。**宿主和 HotCRM 要一起升級：**
 ObjectStack 19 的宿主會拒絕宣告 `^18.6.0` 的 HotCRM 6.7.0 及更早版本，不載入其中任何物件和應用，所以在這樣的宿主上，裝上 7.0.0 或更新版本之前 HotCRM 會從選單中消失；
 ObjectStack 18.x 的宿主也會同樣拒絕 7.0.0。6.7.0 和 6.6.0 執行在 ObjectStack 18.6.0 上；2026-11-18 發行的 6.5.0 實際上已經要求 ObjectStack 18.6.0，儘管它的說明寫的是 18.5.0；
 6.4.0 執行在 ObjectStack 18.5.0 上；6.3.0、6.2.1 與 6.2.0 執行在
@@ -17,11 +17,9 @@ ObjectStack 18.4.0 上；6.1.2、6.1.1 與 6.1.0 執行在
 ObjectStack 18.3.0 上，6.0.0 執行在
 ObjectStack 18.0.0 上。
 
-**下一個版本的變化：** HotCRM 升到 ObjectStack 19.1，使用 19.1.0 正式版。協定區間仍是 `^19.0.0`，但 ObjectStack 19.0.0 的宿主會拒絕這個版本，因為它的中繼資料用了只有 19.1 才能讀取的寫法：**安裝前先把宿主升到 ObjectStack 19.1.0 或更新版本**（#3035）。
+**排程工作預設執行。** 在 ObjectStack 19.1.0 上，只要沒有設定 `OS_AUTOMATION_SCHEDULED_WORK_ENABLED`，部署就會執行 HotCRM 的排程類流程；以前不設定等於關閉。從未設定過這個變數的部署，升級後 SLA 掃描、報價單與合約到期、續約任務、各類提醒、預測快照和行銷活動自動完成都會開始執行，並會寫記錄、發通知。想讓它們保持關閉，請在升級之前設定 `OS_AUTOMATION_SCHEDULED_WORK_ENABLED=false`。執行多台伺服器的部署需要一個共用的叢集驅動，或者除一台以外都把這個變數設為 `false`。參見[排程類自動化](/zh-Hant/docs/administration/automation#scheduled-automation)。
 
-**下一個版本還有：排程工作預設執行。** 在 ObjectStack 19.1.0 上，只要沒有設定 `OS_AUTOMATION_SCHEDULED_WORK_ENABLED`，部署就會執行 HotCRM 的排程類流程；以前不設定等於關閉。從未設定過這個變數的部署，升級後 SLA 掃描、報價單與合約到期、續約任務、各類提醒、預測快照和行銷活動自動完成都會開始執行，並會寫記錄、發通知。想讓它們保持關閉，請在升級之前設定 `OS_AUTOMATION_SCHEDULED_WORK_ENABLED=false`。執行多台伺服器的部署需要一個共用的叢集驅動，或者除一台以外都把這個變數設為 `false`。參見[排程類自動化](/zh-Hant/docs/administration/automation#scheduled-automation)。
-
-**下一個版本還有：項目交付移出套件。** HotCRM 安裝後是核心加五個模組。執行過項目交付的環境，資料庫裡的項目、工時單和預算全部保留，不會被刪除，也沒有人讀取；只擔任 Project Director、PMO、Project Manager 或 Project Team Member 職位的人仍能登入，但在管理員給他分配角色之前沒有任何角色。費用提交時不帶項目，交給報銷人的上級審批。參見[啟用和停用模組](/zh-Hant/docs/administration/modules)（#3214）。
+**項目交付移出套件。** HotCRM 安裝後是核心加五個模組。執行過項目交付的環境，資料庫裡的項目、工時單和預算全部保留，不會被刪除，也沒有人讀取；只擔任 Project Director、PMO、Project Manager 或 Project Team Member 職位的人仍能登入，但在管理員給他分配角色之前沒有任何角色。費用提交時不帶項目，交給報銷人的上級審批。參見[啟用和停用模組](/zh-Hant/docs/administration/modules)（#3214）。
 
 **停在 7.1.0 的環境只需閱讀「7.2.0 改變了什麼」。** 停在 7.0.1 的環境還要閱讀「7.1.0 改變了什麼」。 停在 7.0.0 的環境還要閱讀「7.0.1 改變了什麼」。 停在 6.7.0 的環境還要閱讀「7.0.0 改變了什麼」。 停在 6.6.0 的環境還要閱讀「6.7.0 改變了什麼」。 停在 6.5.0 的環境還要閱讀「6.6.0 改變了什麼」，停在 6.4.0 的環境再加上「6.5.0 改變了什麼」。6.4.0 是 6.2.0 之後第一個發行的版本；6.2.1 和 6.3.0 在儲存庫裡切出了版本，但沒有發行，
 所以仍停在 6.2.0 的環境還要閱讀下面的「6.4.0 改變了什麼」「6.3.0 改變了什麼」和「6.2.1 改變了什麼」，以及它們要檢查的事項。
@@ -35,10 +33,12 @@ ObjectStack 18.0.0 上。
 - **合約先審批，再簽署。** 合約從 Draft 進入 In Approval，再到 Pending Signature，上傳雙方簽署的合約副本後生效；沒有人能手動設定狀態。對 Activated 合約的變更走 Change Order，審批通過後才生效。合約類型「Multi-Order Contract」改名為「Framework Agreement」。
 - **訂單經審批後確認。** 沒有關聯合約的訂單由 Sales Manager 審批；關聯合約或 Framework Agreement 的訂單依合約的規則審批。訂單狀態只能透過訂單上的按鈕改變。
 - **開票。** 業務用 Invoice Request 向財務申請開票，先由申請人的直屬主管審批，再由 Accounts Receivable 審批；客戶保存自己的 Billing Info，開票申請佔用開票額度，已開發票登記入帳、可以紅沖，紙本發票可以作廢。
-- **任何審批都不能由提交人自己核准**；已核准的大額商機，金額超過 Approved Amount 時會重新送審（見[審批](/zh-Hant/docs/sales/approvals#nobody-approves-their-own-request)）。
+- **任何審批都不能由提交人自己核准**（見[審批](/zh-Hant/docs/sales/approvals#nobody-approves-their-own-request)）。大額商機改為由業務手動送審，待審期間仍可編輯；報價單依相對產品標價的折扣，以及超出商機已核准金額的部分判斷是否需要審批。
+- **Activated 合約的條款鎖定。** 條款唯讀，只能透過 Change Order 修改；已取消的 Invoice Request 對所有人鎖定。
+- **集團多公司。** 報價單、訂單、合約和發票帶有賣方公司，列印時印出公司的法定名稱和稅號；ERP 編號改為在公司內唯一。
 - **銷售。** 明細行金額儲存下來；接受報價而成交的商機，依報價的折後淨額成交；聯絡人可以不填電子郵件，姓名只填一項也可以；Enroll Members 會先確認；搜尋可以依電話號碼找到人。Print Quote 和 Print Contract 改為下載 PDF，報價要點 Mark Presented 才算已提交。
 
-**升級：** 所有記錄都會保留，但這個版本有十個升級步驟，其中包括填充明細行合計和客戶金額的平台指令、把停在 Internal Review 的合約退回 Draft 的腳本，以及核對 Invoice Request 的稅率。這些步驟依執行順序編號，列在變更日誌 7.2.0 一節的開頭。
+**升級：** 所有記錄都會保留，但這個版本有十二個升級步驟，其中包括：先把宿主升到 ObjectStack 19.1.0，決定排程工作是否保持關閉，組織設有公司類業務單元時（只有一家也算）先執行 `os migrate owning-companies` 再執行 `os migrate apply`，填充明細行合計和客戶金額的平台指令，把停在 Internal Review 的合約退回 Draft 的腳本，以及核對 Invoice Request 的稅率。這些步驟依執行順序編號，列在變更日誌 7.2.0 一節的開頭。
 
 完整清單見 [`CHANGELOG.md`](https://github.com/objectstack-ai/hotcrm/blob/main/CHANGELOG.md) 的 7.2.0 一節。
 
