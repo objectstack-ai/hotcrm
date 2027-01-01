@@ -31,6 +31,9 @@ export const NEXT_SNAPSHOT = /^(?:0\.0\.0-next-\d{14}|\d+\.\d+\.\d+-next\.\d{8}\
 export const isNextSnapshot = (version: string | undefined): boolean =>
   NEXT_SNAPSHOT.test((version ?? '').replace(/^[\^~>=<\s]+/, ''));
 
+/** The installed `@objectstack/spec`'s handshake constant: the protocol a host of it says it speaks. */
+export const INSTALLED_PROTOCOL_VERSION: string = String(PROTOCOL_VERSION);
+
 /** The major of the line the installed `@objectstack/spec` belongs to, read from its handshake constant. */
 export const PROTOCOL_MAJOR: number = Number.parseInt(String(PROTOCOL_VERSION).split('.')[0] ?? '', 10);
 

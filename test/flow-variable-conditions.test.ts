@@ -2,6 +2,7 @@
 
 import { describe, it, expect } from 'vitest';
 import { cel } from '@objectstack/spec';
+import { suppliedBy } from '@objectstack/core';
 import { ObjectQL } from '@objectstack/objectql';
 import { SqliteWasmDriver } from '@objectstack/driver-sqlite-wasm';
 import { AutomationEngine, installBuiltinNodes } from '@objectstack/service-automation';
@@ -993,6 +994,29 @@ describe('the two defects, reproduced end-to-end', () => {
     // `lead_conversion_account_revenue` that way. Answer as the host does for
     // a signed-in person who holds no extra grants — what `asUser` carries.
     (engine as unknown as AnyRec).setUserGrantsResolver(() => ({ positions: [], permissions: [] }));
+
+    // Since 19.1.0 (objectstack c0a96ed) a `subflow` step hands on a row's id
+    // only once the rows are read in the scope of whoever supplied the run's
+    // values, and a bare engine has no such read until the host wires one.
+    // Wired as the automation plugin wires it: the same ObjectQL, in the
+    // supplier's scope; this database holds no `sys_user`, so every account is
+    // open, as the plugin answers on such an engine.
+    engine.setItemRecordReader({
+      read: async (object, ids, scope) => {
+        const rows = await ql.find(object, { where: { id: { $in: [...ids] } }, limit: ids.length, context: scope });
+        return Array.isArray(rows) ? rows : [];
+      },
+      accountIsOpen: async () => true,
+    });
+    // A resume says who supplied its values, as the console's resume door
+    // does (`@objectstack/runtime` withSuppliedRecordAdmission): a signal
+    // with values is supplied by the signed-in person `asUser` names, an
+    // empty one is left as it is.
+    const resume = engine.resume.bind(engine);
+    engine.resume = (runId, signal) =>
+      [signal?.variables, signal?.output].every((bag) => Object.keys(bag ?? {}).length === 0)
+        ? resume(runId, signal)
+        : resume(runId, suppliedBy(signal ?? {}, [{ kind: 'person', userId: 'u1', tenantId: ORG }]));
 
     for (const name of flowNames) {
       const flow = flows.find((f) => f.name === name);

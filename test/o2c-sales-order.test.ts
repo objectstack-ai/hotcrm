@@ -348,7 +348,7 @@ describe('on the booted stack', () => {
   describe('importing', () => {
     const csv = (lines: string[]): string => `${lines.join('\n')}\n`;
 
-    it('the Order column takes the order number or the order\'s record id, and an external reference fails its row', async () => {
+    it('the Order column takes the order number, the order\'s record id, or its External Reference where the company is known', async () => {
       await verify.hooks.run('crm_sales_order', 'update', { id: globex.id, external_ref: 'SHOP-GLX-9' }, { as: admin });
       const res = await verify.apiAs(finance.token, 'POST', '/data/crm_invoice/import', {
         mappingName: 'crm_invoice_import',
@@ -364,13 +364,16 @@ describe('on the booted stack', () => {
       const [first] = await verify.rows('crm_invoice', { erp_ref: 'ERP-SO-1' });
       expect([first?.crm_sales_order, first?.crm_account]).toEqual([globex.id, globex.crm_account]);
       expect((await verify.rows('crm_invoice', { erp_ref: 'ERP-SO-3' }))[0]?.crm_sales_order, 'by record id').toBe(globex.id);
-      // External Reference is one per company (hotcrm#3067): two companies may
-      // hold one value, so the platform finds no order by it. The row fails
-      // and says so; it is never written without its order.
+      // External Reference is one per company (hotcrm#3067). Since ObjectStack
+      // 19.1.0 an import looks such a number up in the company of the row; an
+      // organization of fewer than two companies finds it as an organization-wide
+      // number. Two companies, and a row whose company is unclear, are
+      // company-documents.test.ts.
       const body = (await res.json()) as Rec;
       const results = (body.results ?? body.data?.results) as Rec[];
-      expect([results[1]!.ok, results[1]!.code, results[1]!.field], JSON.stringify(results[1])).toEqual([false, 'reference_not_found', 'crm_sales_order']);
-      expect(await verify.rows('crm_invoice', { erp_ref: 'ERP-SO-2' })).toEqual([]);
+      expect(results.map((r) => r.ok), JSON.stringify(results)).toEqual([true, true, true]);
+      const [byRef] = await verify.rows('crm_invoice', { erp_ref: 'ERP-SO-2' });
+      expect([byRef?.crm_sales_order, byRef?.crm_account], 'by External Reference').toEqual([globex.id, globex.crm_account]);
       expect(String(first!.due_date).slice(0, 10), 'the order\'s Net 60').toBe('2026-11-30');
     });
   });

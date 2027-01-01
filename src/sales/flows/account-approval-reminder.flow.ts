@@ -55,8 +55,9 @@ type Flow = Automation.Flow;
  *
  * The two thresholds below, the cron on `start` (01:00 UTC is 09:00 in
  * China), and who counts as an administrator (`get_admins`). Like every sweep
- * here it runs only once the deployment switches scheduled work on
- * (`OS_AUTOMATION_SCHEDULED_WORK_ENABLED`, `src/docs/crm_admin_automation.md`).
+ * here it runs unless the deployment switches scheduled work off (on by default
+ * since ObjectStack 19.1.0; `OS_AUTOMATION_SCHEDULED_WORK_ENABLED=false` turns
+ * it off, `src/docs/crm_admin_automation.md`).
  */
 export const REMIND_AFTER_WORKING_DAYS = 2;
 export const ESCALATE_AFTER_WORKING_DAYS = 5;

@@ -1,6 +1,7 @@
 // Copyright (c) 2025 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { suppliedBy } from '@objectstack/core';
 import { ObjectQL } from '@objectstack/objectql';
 import { SqliteWasmDriver } from '@objectstack/driver-sqlite-wasm';
 import { AutomationEngine, installBuiltinNodes } from '@objectstack/service-automation';
@@ -231,6 +232,19 @@ function automation(flows: Record<string, Flow>) {
   // starts no `runAs: 'system'` child. Answer as the host does for a
   // signed-in person who holds no extra grants — what `user_1` is here.
   engine.setUserGrantsResolver(() => ({ positions: [], permissions: [] }));
+  // Since 19.1.0 (objectstack c0a96ed) a `subflow` step hands on a row's id
+  // only once the rows are read in the scope of whoever supplied the run's
+  // values, and a bare engine has no such read until the host wires one. Wire
+  // it as the automation plugin does: the same ObjectQL, in the supplier's
+  // scope. This harness holds no `sys_user`, so every account is open, as the
+  // plugin answers on such an engine.
+  engine.setItemRecordReader({
+    read: async (object, ids, scope) => {
+      const rows = await ql.find(object, { where: { id: { $in: [...ids] } }, limit: ids.length, context: scope });
+      return Array.isArray(rows) ? rows : [];
+    },
+    accountIsOpen: async () => true,
+  });
   for (const [n, f] of Object.entries(flows)) engine.registerFlow(n, f);
   return engine;
 }
@@ -629,7 +643,10 @@ async function runPair(childRunAs: 'system' | 'user', tag: string): Promise<AnyR
     params: { rowId: id }, userId: 'user_1', event: 'manual',
   } as never);
   const runId = started?.runId ?? started?.run?.id;
-  if (runId) await engine.resume(runId, { variables: { confirm: 'yes' } } as never);
+  // Since 19.1.0 (objectstack c0a96ed) a resume says who supplied its values;
+  // one that names nobody hands on no row's id to the subflow. The person who
+  // started the run answers the screen.
+  if (runId) await engine.resume(runId, suppliedBy({ variables: { confirm: 'yes' } }, [{ kind: 'person', userId: 'user_1' }]));
   return await readBack(id);
 }
 
