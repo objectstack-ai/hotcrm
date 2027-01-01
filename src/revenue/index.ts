@@ -122,16 +122,17 @@ export const createHotCrmRevenueStack = (
     dependencies: { 'app.objectstack.hotcrm': '^7.2.0' },
 
     /**
-     * The three entries this module puts into the app's Sales group, and its
-     * manual under Help (below).
+     * This module's entries in the Sales app: Quotes in its Sales group, the
+     * catalogue in its Products group (#3260), and its manual under Help
+     * (below).
      *
      * Rule R3: the app's own `navigation` may not name this package's objects,
-     * so the group stays the app's and this module fills it. A contributed item
-     * lands after the group's own children, so Quotes, Products and Price
-     * Books follow Sales Performance and Contracts (#2270) — the same rule that
-     * put My Cases last in *My Work* (#1907). Contracts is the app's own entry since
-     * `crm_contract` moved there (`module-split-plan.md` item 11). ⛔ No
-     * per-item `order` to restore the old position: see the navigation note in
+     * so the groups stay the app's and this module fills them. A contributed
+     * item lands after the group's own children, so Quotes follows Orders and
+     * Contracts (#2270) — the same rule that put My Cases last in *My Work*
+     * (#1907). Contracts is the app's own entry since `crm_contract` moved
+     * there (`module-split-plan.md` item 11). ⛔ No per-item `order` to
+     * restore the old position: see the navigation note in
      * `src/service/index.ts`.
      */
     navigationContributions: [
@@ -141,8 +142,16 @@ export const createHotCrmRevenueStack = (
         priority: 40,
         items: [
           { id: 'nav_quote',    type: 'object', objectName: 'crm_quote',    label: 'Quotes',    icon: 'receipt' },
-          // In Sales, not Marketing (#1259): products are the revenue master
-          // data every quote line and opportunity line item points at.
+        ],
+      },
+      {
+        // The catalogue, in the app's closed Products group (#3260). In
+        // Sales, not Marketing (#1259): products are the revenue master data
+        // every quote line and opportunity line item points at.
+        app: 'crm_enterprise',
+        group: 'group_products',
+        priority: 40,
+        items: [
           { id: 'nav_product',  type: 'object', objectName: 'crm_product',  label: 'Products',  icon: 'package' },
           // The catalogue's prices, beside it (#2313). Its entries are reached
           // through their book, as a line item is through its quote.

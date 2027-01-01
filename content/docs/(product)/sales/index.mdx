@@ -68,20 +68,24 @@ Ask it: *"qualify this lead"*, *"draft a follow-up email"*, *"what's at risk thi
 
 ## Where to find things
 
-The Sales app sidebar groups everything under **Sales**, and that group carries twelve entries — nine object entries plus three that open something other than an object list:
+The Sales app sidebar opens two groups when it loads, **Sales** and **My Work**; every other group starts closed, one click away. **Sales** carries seven entries, each an object list:
 
-- Leads · Accounts · Contacts · Opportunities · Contracts · Orders · Quotes · Products · Price Books
-- **Sales Performance** — your daily KPIs, from the `sales_dashboard` dashboard. No sidebar item is called *Sales Dashboard*.
-- **Product Catalog** — the catalogue's list prices by category, from the revenue module's `product_catalog_dashboard` dashboard. It follows **Price Books**, and leaves with the revenue module.
-- **Knowledge** — for sales reps only: the published knowledge articles, so a rep finds them here and through the search box. Everyone else finds **Knowledge** under **Service**, in the Service app, which a rep's launcher does not offer.
+- Leads · Accounts · Contacts · Opportunities · Orders · Contracts · Quotes
 
-**Products** joined this group rather than **Marketing**: the catalogue is the master data every quote line and opportunity line item points at, so it is revenue data that happened to be filed next to campaigns — see [Products](/docs/sales/products).
+**Quotes** comes last: it ships in HotCRM's revenue module, and a module's entries follow the entries the app itself places in a group.
 
-In the sidebar, **Contracts** and **Orders** follow **Sales Performance**, and **Quotes**, **Products**, **Price Books** and **Product Catalog** follow them: they ship in HotCRM's revenue module, and a module's entries follow the entries the app itself places in a group. A rep's **Knowledge** comes last, from the service module.
+Your own work waits under **My Work**: **My Tasks**, **My Deals**, **My Calendar** and the **Inbox**. A sales rep opens the app on **My Deals**. Large-deal approvals wait for you there too:
 
-Large-deal approvals wait for you under **My Work**:
+- **Inbox** — opens the platform's **approval centre**, where the approvals waiting on you are approved or rejected, invoice requests included. **Inbox** is the label you see in the sidebar; nothing in the app is called *Approval Requests*. See [Approvals](/docs/sales/approvals).
 
-- **Inbox** — opens the platform's **approval centre**, where the approvals waiting on you are approved or rejected. **Inbox** is the label you see in the sidebar; nothing in the app is called *Approval Requests*. See [Approvals](/docs/sales/approvals).
+The closed groups:
+
+- **Products** — **Products**, **Price Books** and **Product Catalog**, the catalogue's list prices by category. The catalogue is the master data every quote line and opportunity line item points at; see [Products](/docs/sales/products). The group comes with the revenue module.
+- **Invoicing and Collection** — **Payment Plans**, **My Invoice Requests**, **Awaiting My Approval** and **My Red Reversal Requests**. The group comes with the order-to-cash module.
+- **Analytics** — **Sales Performance**, your daily KPIs (no sidebar item is called *Sales Dashboard*), **CRM Overview**, **Forecasts** and **Sales Activity**.
+- **Reports** and **Help** — the sales reports, and the manuals. A sales rep also finds the published **Knowledge** articles under **Help**; everyone else finds **Knowledge** in the Service app, which a rep's launcher does not offer.
+
+Your own leads and your events have no sidebar entry of their own: *My Leads* is a view of the **Leads** list, and every event is one view away on the **My Calendar** list.
 
 There is no *Pipeline* entry in the sidebar. The kanban board is a view of the **Opportunities** list, in the menu under the view's name with the other ways of reading the same deals; the view carries its own label, **Sales Pipeline** (`pipeline_kanban`).
 

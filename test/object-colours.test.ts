@@ -84,14 +84,24 @@ describe('the Sales app sidebar never puts two objects of one colour side by sid
   })();
 
   /**
-   * The one pair allowed to meet (AGENTS.md rule 11; the note is beside the
-   * entry in `src/o2c/index.ts`). The maintainer placed My Red Reversal
-   * Requests under My Work with My Invoice Requests (hotcrm#3142), and the
-   * o2c module contributes both, one block in one green: there is no place in
-   * that group where the two do not meet. A pair leaving this list is a
-   * sidebar decision; make it here and in the navigation together.
+   * The pairs allowed to meet (AGENTS.md rule 11; the notes are beside the
+   * entries in `src/o2c/index.ts`). The o2c module contributes one block in
+   * one green, and there is no order of it in which two of its objects do not
+   * meet:
+   *
+   *  - My Red Reversal Requests beside My Invoice Requests — the
+   *    maintainer's placement (hotcrm#3142);
+   *  - Payment Plans beside My Invoice Requests — the Invoicing and
+   *    Collection group of the stage-1 design (hotcrm#3260), which gathers
+   *    the module's entries in one closed group.
+   *
+   * A pair joining or leaving this list is a sidebar decision; make it here
+   * and in the navigation together.
    */
-  const ALLOWED_NEIGHBOURS = new Set(['crm_invoice_request | crm_invoice_reversal: green']);
+  const ALLOWED_NEIGHBOURS = new Set([
+    'crm_invoice_request | crm_invoice_reversal: green',
+    'crm_billing_milestone | crm_invoice_request: green',
+  ]);
 
   it('reads the sidebar with the module contributions folded in', () => {
     const distinct = new Set(ENTRIES.map((e) => e.object));
@@ -105,8 +115,8 @@ describe('the Sales app sidebar never puts two objects of one colour side by sid
    * Adjacent object entries of one sidebar, as a persona sees it. An entry
    * behind a `visible` gate is shown to some personas and not others, so its
    * neighbours meet when it is hidden: every combination of hidden gated
-   * entries is checked. Two entries on the same object (Events under My Work
-   * and under Activity) are the same tile and are not a clash. Non-object
+   * entries is checked. Two entries on the same object (My Invoice Requests
+   * and Awaiting My Approval) are the same tile and are not a clash. Non-object
    * entries (dashboards, reports, the Inbox) draw no object tile and are skipped.
    */
   it('gives neighbouring objects different colours, for every persona gate', () => {

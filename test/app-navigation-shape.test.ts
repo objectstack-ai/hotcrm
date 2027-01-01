@@ -384,6 +384,61 @@ describe('every shipped report has one entry, under Reports, gated on reading wh
   });
 });
 
+describe('the Sales menu: Sales and My Work open, the rest grouped and closed (#3260)', () => {
+  // The stage-1 design's item 7, read AS SERVED, each module's entries folded
+  // into the group it fills. A disabled module leaves its anchor empty, and
+  // the console shows no empty group (#2315).
+  const SERVED = (servedApp((CrmApp as AnyRec).name).navigation ?? []) as AnyRec[];
+  const ids = (n: AnyRec): string[] => ((n.children ?? []) as AnyRec[]).map((c) => String(c.id));
+
+  it('Home, then two open groups, then five closed ones', () => {
+    expect(SERVED.map((n) => [n.id, n.type === 'group' ? n.expanded : 'entry'])).toEqual([
+      ['nav_home', 'entry'],
+      ['group_sales', true],
+      ['group_work', true],
+      ['group_products', false],
+      ['group_collection_plan', false],
+      ['group_insights', false],
+      ['group_reports', false],
+      ['group_help', false],
+    ]);
+    expect(SERVED.filter((n) => n.type === 'group').map((n) => n.label)).toEqual([
+      'Sales', 'My Work', 'Products', 'Invoicing and Collection', 'Analytics', 'Reports', 'Help',
+    ]);
+  });
+
+  it('each group holds the entries the design names', () => {
+    const group = (id: string): AnyRec => SERVED.find((n) => n.id === id)!;
+    expect(ids(group('group_sales'))).toEqual([
+      'nav_lead', 'nav_account', 'nav_contact', 'nav_opportunity', 'nav_sales_order', 'nav_contract', 'nav_quote',
+    ]);
+    // My Deals stays for the rep's landing: a landing names an entry of the
+    // app's own navigation (`checkAppLandingItems`), so it cannot open the
+    // Opportunities list on that view without one.
+    expect(ids(group('group_work'))).toEqual(['nav_my_tasks', 'nav_my_deals', 'nav_my_calendar', 'nav_approval_requests']);
+    expect(ids(group('group_products'))).toEqual(['nav_product', 'nav_price_book', 'nav_product_catalog_dashboard']);
+    expect(ids(group('group_collection_plan'))).toEqual([
+      'nav_billing_milestones', 'nav_my_invoice_requests', 'nav_invoice_requests_to_approve', 'nav_my_invoice_reversals',
+    ]);
+    expect(ids(group('group_insights'))).toEqual(['nav_sales_dashboard', 'nav_crm_dashboard', 'nav_forecast', 'nav_activity_dashboard']);
+    expect(ids(group('group_help')).at(-1)).toBe('nav_knowledge_published');
+  });
+
+  it('My Leads and Events leave the menu, and stay views of their lists', () => {
+    const all = (nodes: AnyRec[]): string[] => nodes.flatMap((n) => [String(n.id), ...all((n.children ?? []) as AnyRec[])]);
+    expect(all(SERVED)).not.toContain('nav_my_leads');
+    expect(all(SERVED)).not.toContain('nav_event');
+    expect(all(SERVED)).not.toContain('group_activity');
+    // The list views on each object, read off the registered view descriptors.
+    const views = (object: string): string[] => ((composedStack as AnyRec).views as AnyRec[])
+      .flatMap((v) => Object.values((v.listViews ?? {}) as AnyRec) as AnyRec[])
+      .filter((lv) => lv.data?.object === object)
+      .map((lv) => String(lv.name));
+    expect(views('crm_lead')).toContain('my_leads');
+    expect(views('crm_event')).toContain('my_events');
+  });
+});
+
 describe("each persona's landing is its home (#2060 item 5, #2740)", () => {
   // The console opens an app on the first entry of its `landing` that holds
   // for the member, and otherwise on the first entry the member is SHOWN
