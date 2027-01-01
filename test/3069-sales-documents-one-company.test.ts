@@ -103,6 +103,10 @@ describe('what an account no longer carries', () => {
       await vi.waitFor(async () => expect(await letters(bob, object, set[object], 'RE'), object).toBe('RE'), { timeout: 10_000, interval: 100 });
     }
     expect(await letters(bob, 'crm_account', customer, 'R')).toBe('-');
+    const theirs = await documents(customer, ann);
+    const shared = [];
+    for (const who of [bob, manager]) for (const object of DOCUMENTS) shared.push((await share(object, theirs[object], who, bob, 'read')).status < 300);
+    expect(shared, 'the sales manager shares one too, a rep who cannot open it does not').toEqual([false, false, false, true, true, true]);
   }, 60_000);
 });
 

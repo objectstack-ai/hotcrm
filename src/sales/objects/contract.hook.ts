@@ -871,6 +871,16 @@ const contractSignedCopyDate: Hook = {
   },
 };
 
+/**
+ * On activation: promote the account to `customer`.
+ *
+ * `runAs: 'system'` (AGENTS.md rule 9), as its sibling
+ * `opportunity_promote_account` (`./opportunity.hook.ts`): whoever can read an
+ * account may sign a contract on it (hotcrm#3069), and need not be able to
+ * change it. As the writer the update was refused into the log, and the account
+ * stayed a prospect. That it has a contract in effect is the account's fact.
+ * Pinned to the contract's organization (rule 10).
+ */
 const contractActivation: Hook = {
   name: 'contract_on_activation',
   object: 'crm_contract',
@@ -878,6 +888,7 @@ const contractActivation: Hook = {
   priority: 800,
   async: true,
   onError: 'log',
+  runAs: 'system',
   description: 'On activation: promote account.',
   handler: async (ctx: HookContext) => {
     const { input, previous } = ctx;
@@ -888,7 +899,10 @@ const contractActivation: Hook = {
     const accountId = [input.crm_account, previous?.crm_account].find((v): v is string => typeof v === 'string' && v !== '');
 
     if (accountId) {
-      const account = await api.object('crm_account').findOne({ where: { id: accountId } });
+      const org = previous?.organization_id ?? input.organization_id;
+      const account = await api.object('crm_account').findOne({
+        where: { id: accountId, ...(typeof org === 'string' && org ? { organization_id: org } : {}) }, fields: ['id', 'type'],
+      });
       if (account && account.type !== 'customer') {
         await api.object('crm_account').update(
           { id: accountId, type: 'customer' },

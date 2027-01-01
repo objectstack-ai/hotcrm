@@ -54,7 +54,8 @@ red-reversed. A rep's invoice comes through an invoice request.
   whose tax number issues the invoice. It is filled when the invoice is first
   saved: from its invoice request, else its order, else its contract, else with
   the company the invoice belongs to. Finance may change it. It is not taken
-  again when the invoice moves to another order, contract or request.
+  again when the invoice moves to another order, contract or request. The list
+  **Seller Is Not the Owning Company** shows the invoices to check.
 - **Whose they are.** An invoice and a payment belong to the owner of their
   order; without an order, of their contract; with neither, of the account.
   So do an invoice request and a payment plan. Whoever enters or imports them

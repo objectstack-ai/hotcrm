@@ -16,6 +16,7 @@ import {
   billingEndpointVariable,
   checkHandoffAddressNode,
   loadAccountNode,
+  loadCompanyNode,
 } from './_billing-endpoint';
 
 /**
@@ -92,14 +93,14 @@ export const BillingHandoffClosedWonFlow: Flow = {
   name: 'billing_handoff_closed_won',
   label: 'Billing Hand-off: Closed Won',
   description:
-    'On the transition into closed_won: POST the deal, its account and its line items to the address in the billingEndpoint variable via the durable HTTP outbox. Does nothing while that variable is blank.',
+    'On the transition into closed_won: POST the deal, its owning company, its account and its line items to the address in the billingEndpoint variable via the durable HTTP outbox. Does nothing while that variable is blank.',
   type: 'record_change',
   status: 'active',
   // A record-change flow fired by a SYSTEM write carries no trigger user
   // (ADR-0049), and opportunities reach `closed_won` through
   // machinery as well as a rep's own save — `lead_conversion` writes them, and
-  // the `contract_renewal` sweep is itself `runAs: 'system'`. This flow has two
-  // data nodes, so under the default `runAs: 'user'` those reads would be
+  // the `contract_renewal` sweep is itself `runAs: 'system'`. This flow reads
+  // records, so under the default `runAs: 'user'` those reads would be
   // REFUSED on exactly those runs and the hand-off would vanish silently. The
   // hand-off must also see the WHOLE deal, not the slice the closing rep may
   // read: an RLS-scoped line-item query that returns three of five rows would
@@ -130,6 +131,7 @@ export const BillingHandoffClosedWonFlow: Flow = {
     },
     checkHandoffAddressNode(),
     loadAccountNode(),
+    loadCompanyNode('owning_company'),
     {
       id: 'load_line_items',
       type: 'get_record',
@@ -164,7 +166,7 @@ export const BillingHandoffClosedWonFlow: Flow = {
         // stays a number and the line items an array.
         body: billingBody(BILLING_HANDOFF_EVENT.opportunityClosedWon, 'opportunity', [
           'id', 'name', 'amount', 'close_date', 'stage', 'type', ['account_id', 'crm_account'], 'owner_id',
-        ]),
+        ], ['owning_company']),
       },
     },
     { id: 'end', type: 'end', label: 'End' },
@@ -172,7 +174,8 @@ export const BillingHandoffClosedWonFlow: Flow = {
   edges: [
     { id: 'e1', source: 'start', target: 'check_handoff_address', type: 'default' },
     ...handoffAddressEdges(),
-    { id: 'e2', source: 'load_account', target: 'load_line_items', type: 'default' },
+    { id: 'e_company', source: 'load_account', target: 'load_owning_company', type: 'default' },
+    { id: 'e2', source: 'load_owning_company', target: 'load_line_items', type: 'default' },
     { id: 'e3', source: 'load_line_items', target: 'send_closed_won_handoff', type: 'default' },
     { id: 'e4', source: 'send_closed_won_handoff', target: 'end', type: 'default' },
   ],

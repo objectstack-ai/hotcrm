@@ -3,7 +3,7 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import { bootStackOnce, type VerifyStack } from '@objectstack/verify';
 import artifact from '../objectstack.config';
-import { bootOptions, seedClaimSettled, signUpPerson, type Person } from './helpers/verify-stack';
+import { bootOptions, committedFile, seedClaimSettled, signUpPerson, type Person } from './helpers/verify-stack';
 import { DOCUMENTS, salesDocuments, typed, type DocumentSet, type Rec } from './helpers/sales-documents';
 
 /**
@@ -90,6 +90,17 @@ describe('a sales rep of South on the customer East shares for reading', () => {
       const stored = await row(object, String(made.body.id ?? made.body.record?.id ?? made.body.data?.id));
       expect([stored?.owner_id, stored?.owning_company_id], object).toEqual([southRep.id, SOUTH]);
     }
+  }, 60_000);
+
+  it('makes it a customer by activating their contract there', async () => {
+    const shared = await account(eastRep);
+    await shareForReading(shared, southRep);
+    const contract = await document('crm_contract', shared, southRep, { payment_terms: 'net_30', billing_frequency: 'monthly' });
+    await force('crm_contract', contract, { status: 'pending_signature' });
+    const signed = await send(southRep, 'PATCH', `/data/crm_contract/${contract}`, { signed_copy: await committedFile(verify, southRep.id) });
+    expect([signed.status, (await row('crm_contract', contract))?.status], JSON.stringify(signed.body)).toEqual([200, 'activated']);
+    await vi.waitFor(async () => expect((await row('crm_account', shared))?.type).toBe('customer'), { timeout: 10_000, interval: 100 });
+    expect(await letters(southRep, 'crm_account', shared, 'RE', { description: 'x' }), 'the person still only reads it').toBe('R-');
   }, 60_000);
 
   it('reaches no document of East, and East\'s rep none of South', async () => {

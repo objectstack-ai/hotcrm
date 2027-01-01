@@ -597,6 +597,7 @@ export const esES: TranslationData = {
         all_invoices: {
           label: 'Todas las facturas',
         },
+        seller_not_owning_company: { label: 'La vendedora no es la empresa propietaria' },
       },
       _sections: {
         red_reversal: {
@@ -978,6 +979,7 @@ export const esES: TranslationData = {
         invoice_requests_to_invoice: {
           label: 'Por facturar',
         },
+        seller_not_owning_company: { label: 'La vendedora no es la empresa propietaria' },
       },
       _sections: {
         request: {

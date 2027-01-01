@@ -313,6 +313,9 @@ describe('billing hand-off — closed-won (#600)', () => {
       website: 'https://northwind.example.com',
     });
     expect(body.account).not.toHaveProperty('annual_revenue');
+    // No company here. A seller is no part of this event (hotcrm#3068).
+    expect(body.owning_company).toBeNull();
+    expect(body).not.toHaveProperty('seller_company');
 
     // An ARRAY, not a stringified one — `get_record`'s `limit > 1` is what makes
     // the node `find` instead of `findOne`.
@@ -497,6 +500,7 @@ describe('billing hand-off — contract activation (#600)', () => {
     const body = deliveries[0]!.payload;
     expect(body.line_items).toEqual([]);
     expect(body.contract.id).toBe(direct.id);
+    expect([body.owning_company, body.seller_company], 'no company here').toEqual([null, null]);
   });
 
   it('refuses to activate a contract with no frequency chosen, so the hand-off is never sent `billing_frequency: null` (hotcrm#2966)', async () => {
@@ -596,6 +600,28 @@ describe('billing hand-off — contract activation (#600)', () => {
     const deliveries = await deliveriesFor(contract.id);
     expect(deliveries).toHaveLength(1);
     expect(deliveries[0]!.payload.contract.signed_date).toBe('2026-08-31');
+  });
+});
+
+/** Two companies, and what arrives: `test/seller-not-owning-company.test.ts`. */
+describe('billing hand-off — an organization of one company (hotcrm#3068)', () => {
+  beforeAll(enterBothAddresses);
+
+  it('names that company as the owning company, and no seller', async () => {
+    const { tenantId } = await verify.contextFor(rep.token);
+    const [company] = await verify.seed('sys_business_unit', [{ name: 'Only Co', kind: 'company', active: true, organization_id: tenantId }]);
+    for (const who of [rep, manager]) {
+      await verify.seed('sys_business_unit_member', [{ business_unit_id: company!.id, user_id: who.id, is_primary: true }]);
+    }
+    // Its company profile is not filled in yet.
+    const only = { id: company!.id, name: 'Only Co', legal_name: null, tax_id: null };
+    const contract = await contractInApproval();
+    await activate(contract.id);
+    const [won] = await deliveriesFor(contract.opp.id);
+    const [activated] = await deliveriesFor(contract.id);
+    expect(won!.payload.owning_company).toEqual(only);
+    expect(won!.payload).not.toHaveProperty('seller_company');
+    expect([activated!.payload.owning_company, activated!.payload.seller_company]).toEqual([only, null]);
   });
 });
 
