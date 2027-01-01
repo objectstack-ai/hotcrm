@@ -60,6 +60,14 @@ export const zhCN: TranslationData = {
         },
       },
     },
+    // A quote whose deal the person cannot edit is not accepted (hotcrm#3069): names no deal and no owner.
+    quote_on_accepted: {
+      refusals: {
+        FORBIDDEN: {
+          message: '接受这张报价单会把它的商机关闭为赢单，而你不能编辑这个商机。请让商机的负责人或销售经理来接受这张报价单，或请他们把商机共享给你编辑。',
+        },
+      },
+    },
     // Quote approval (hotcrm#3207, #3208): the card's four sentences.
     quote_approval_status: {
       refusals: {

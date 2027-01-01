@@ -89,7 +89,8 @@ const DRAFT = contractDraftGraph({
  * (the hook) keeps that write the caller's, and the two stay independent legs
  * (#714): a contract that will not draft does not decide whether the deal is
  * won. A record-change flow's failure is recorded on its run and never
- * refuses the accepting write, as the hook's `onError: 'log'` never did.
+ * refuses the accepting write; the hook refuses it only for a person who
+ * cannot edit the deal (hotcrm#3069).
  *
  * Organization (AGENTS.md rule 10): its one read is the triggering quote by
  * id, so there is no scan to pin; its writes are inserts built from that
