@@ -111,7 +111,11 @@ crm_na_sales_team       crm_eu_sales_team       （區域分組）
 | Account Team Sharing | 客戶 | 編輯 | `crm_sales_manager` —— 活躍的客戶型客戶 |
 | North America Territory | 客戶 | 編輯 | `crm_na_sales_team` —— 銷售區域為 `na` 的客戶 |
 | Europe Territory | 客戶 | 編輯 | `crm_eu_sales_team` —— 銷售區域為 `emea` 的客戶 |
-| Leads Without an Owner — Sales Manager Edit | 線索 | 編輯 | `crm_sales_manager` —— 沒有負責人的線索，直到有人接手 |
+| Leads Without an Owner — Sales Manager Edit | 線索 | 編輯 | `crm_sales_manager` —— 沒有負責人的線索，直到有了負責人。集團有幾家公司時，只給線索所屬公司和頂層單元的經理 |
+| Accounts Without an Owner — Sales Manager Edit | 客戶 | 編輯 | `crm_sales_manager` —— 客戶同樣處理 |
+| Opportunities Without an Owner — Sales Manager Edit | 商機 | 編輯 | `crm_sales_manager` —— 商機同樣處理；標記為 Private 的交易仍然不開放 |
+| Tasks Without an Owner — Sales Manager Edit | 任務 | 編輯 | `crm_sales_manager` —— 任務同樣處理 |
+| Events Without an Owner — Sales Manager Edit | 活動 | 編輯 | `crm_sales_manager` —— 活動同樣處理 |
 | Forecasts — Sales Manager Edit | 預測 | 編輯 | `crm_sales_manager` —— 每一份預測（可以編輯，從不能刪除） |
 | Opportunity Sales Team Sharing | 商機 | 讀取 | `crm_sales_director` —— 金額 ≥ $100,000 的進行中交易 |
 | Large Open Deals — Executive | 商機 | 讀取 | `crm_executive` —— 同一批交易，上一層級 |
@@ -130,7 +134,7 @@ crm_na_sales_team       crm_eu_sales_team       （區域分組）
 
 ### 在佇列裡等待的工單和線索
 
-到達時**沒有負責人**的工單或線索會在佇列裡等待：工單在 **Support Intake**，線索在 **Lead Intake**（參見[工單路由](/zh-Hant/docs/administration/setup#12-工單路由--一個佇列加一條規則)）。記錄在佇列裡等待期間，平台允許該佇列的每一位**成員**檢視和編輯它。Support Intake 的成員是所有持有 `crm_service_agent` 的人，Lead Intake 的成員是所有持有 `crm_sales_rep` 的人，另外還有管理員在 **Setup → Routing & Approvals → Queue Members** 裡加入的人。銷售經理不在 Lead Intake 裡，否則新線索會分給他們；共用規則 **Leads Without an Owner — Sales Manager Edit** 讓他們可以編輯等待中的線索、自己接手或交給某位代表。線索有了負責人之後，他們才能刪除它。
+到達時**沒有負責人**的工單或線索會在佇列裡等待：工單在 **Support Intake**，線索在 **Lead Intake**（參見[工單路由](/zh-Hant/docs/administration/setup#12-工單路由--一個佇列加一條規則)）。記錄在佇列裡等待期間，平台允許該佇列的每一位**成員**檢視和編輯它。Support Intake 的成員是所有持有 `crm_service_agent` 的人，Lead Intake 的成員是所有持有 `crm_sales_rep` 的人，另外還有管理員在 **Setup → Routing & Approvals → Queue Members** 裡加入的人。銷售經理不在 Lead Intake 裡，否則新線索會分給他們；共用規則 **Leads Without an Owner — Sales Manager Edit** 讓他們可以編輯等待中的線索、自己接手或交給某位代表。線索有了負責人之後，他們才能刪除它。客戶、商機、任務和活動各有一條同樣的規則，用於負責人被API 清空的記錄，或整合寫入時沒有負責人的記錄。
 
 1. 一張工單沒有負責人地到達，比如沒有人擔任客服專員時提交進來的網頁工單。它在 Support Intake 裡等待，所以每一位客服都能在 **未分派 — 待分診** 檢視裡看到它。
 2. 某位客服打開它並點選 **Claim**（認領）。這位客服成為**負責人**，工單上的其他內容都不變。
@@ -155,8 +159,8 @@ crm_na_sales_team       crm_eu_sales_team       （區域分組）
 | 開票信息 | 這個客戶的開票資訊 —— Billing Info 跟隨客戶 |
 | 開票申請 | 這個客戶的開票申請 —— Invoice Request 跟隨客戶，明細跟隨開票申請 |
 | 工單 | 只有自己的；若持有 `crm_service_manager` 或 `crm_service_director`，另加未關閉的嚴重工單 |
-| 任務 | 只有自己的 |
-| 活動 | 只有自己的 |
+| 任務 | 只有自己的；若持有 `crm_sales_manager`，另加沒有負責人的任務 |
+| 活動 | 只有自己的；若持有 `crm_sales_manager`，另加沒有負責人的活動 |
 | 報銷單 | 自己提交的報銷單，另加 `approver` 欄位寫著自己的報銷單。客戶被共用並不會帶上它的報銷單 |
 
 也就是說，區域規則交出的是客戶記錄，連同它的聯絡人、報價和合約；底下的交易、工單、任務與會議歷史仍歸各自的所有人，使用者明明能完整讀取這個客戶，這些相關清單卻可能是空的或殘缺的。
@@ -222,9 +226,11 @@ HotCRM **不提供客戶團隊物件** —— 客戶上沒有團隊名單，也�
 - **活躍客戶**透過 *Account Team Sharing* 到達每一位銷售經理，跟隨客戶的報價、訂單、合約、發票和回款也一起到達。兩條區域規則對各自的團隊也是如此。
 - **每一份預測**透過共用規則到達每一位銷售經理。大額商機和緊急工單的規則也只寫職位，不分公司。
 - **行銷活動**對所有人開放，行銷部可以編輯任何一個。
-- **沒有負責人的線索**不屬於任何公司：每一位銷售代表和每一位銷售經理都可以接手。
+- **新到的、沒有負責人的線索**（來自網頁表單或整合）不屬於任何公司。它在佇列裡等待時，每一位銷售代表都可以處理，頂層單元的銷售經理也可以，單家公司的銷售經理不可以。代表接手之後它仍然沒有公司，所以只有這位代表和頂層單元能看到，代表自己公司的經理看不到。
 - **Recycle Bin** 不分公司。能恢復某個物件記錄的人，會看到每一家公司被刪除的記錄。
 - **等待審批的記錄**，被請求審批的人可以檢視。由職位審批時，先找記錄所屬公司裡擔任該職位的人；這家公司沒有人擔任，就找上級公司，最後找頂層單元和總部部門。所以總部的銷售經理在審批結束前，能看到這樣一家公司新建的客戶。
+
+負責人被清空的記錄保留原來的公司：由這家公司的銷售經理和頂層單元的銷售經理處理，其他公司的看不到。
 
 ### 另一家公司的客戶
 

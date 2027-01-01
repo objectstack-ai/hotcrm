@@ -37,6 +37,7 @@ let eastRep: Person;
 let southRep: Person;
 let east: Record<ColleagueObject, string>;
 let south: Record<ColleagueObject, string>;
+let waitingLead: string;
 
 const row = async (object: string, id: string): Promise<Rec> => (await verify.rows(object, { id }))[0] as Rec;
 const people = new Map<string, Person>();
@@ -81,6 +82,8 @@ beforeAll(async () => {
   await verify.seed('sys_business_unit_member', [{ user_id: southRep.id, business_unit_id: SOUTH, is_primary: true }]);
   east = await recordsOf(verify, eastRep, 'east');
   south = await recordsOf(verify, southRep, 'south');
+  // Before anybody holds Sales Representative: the intake would hand it to one.
+  waitingLead = String((await verify.seed('crm_lead', [{ first_name: 'Web', last_name: 'Form', company: 'Web Form Co', email: 'waiting@two-companies.test', status: 'new' }]))[0]!.id);
 }, 240_000);
 
 it('the records belong to the company of their owner', async () => {
@@ -207,6 +210,80 @@ describe('what two sales reps enter themselves', () => {
       expect(got.every((status) => status === 403 || status === 404), `${object} ${got}`).toBe(true);
       expect((await row(object, id)).owner_id, object).toBe(southRep.id);
     }
+  }, 60_000);
+});
+
+/**
+ * What the scope changes for nobody, five sharing rules give the sales
+ * managers, each within the company of the record. Without
+ * `withinRecordCompany` on one of them, South's manager and the office's read
+ * and change East's record here, and the record of no company.
+ */
+describe('a record nobody owns', () => {
+  const UNOWNED = {
+    crm_lead: { first_name: 'No', last_name: 'Owner', company: 'No Owner Co', status: 'new' },
+    crm_account: { name: 'No Owner', type: 'prospect' },
+    crm_opportunity: { name: 'No Owner', stage: 'prospecting', amount: 1, close_date: '2030-06-30' },
+    crm_task: { subject: 'No Owner', status: 'not_started', priority: 'normal', type: 'other' },
+    crm_event: { subject: 'No Owner', type: 'meeting', status: 'planned', start_datetime: '2030-01-01T10:00:00Z' },
+  } as const;
+  const UNITS = [EAST, SOUTH, 'co_group', 'co_office'];
+  const NOT_FOUND = [404, 404];
+  const WORKS = [200, 200];
+  const objects = Object.keys(UNOWNED) as (keyof typeof UNOWNED)[];
+  const make = async (object: keyof typeof UNOWNED, tag: string, owner?: Person): Promise<string> => {
+    const doc: Rec = { ...UNOWNED[object], ...(owner ? { owner_id: owner.id } : {}) };
+    if (object === 'crm_lead') doc.email = `${tag}@two-companies.test`;
+    if (object === 'crm_account') doc.name = `No Owner ${tag}`;
+    if (object === 'crm_opportunity') doc.crm_account = east.crm_account;
+    return String((await verify.seed(object, [doc]))[0]!.id);
+  };
+  /** The status `who` gets for reading the record, and for changing it. */
+  const works = async (who: Person, object: string, id: string): Promise<number[]> => {
+    const at = `/data/${object}/${id}`;
+    return [
+      (await verify.apiAs(who.token, 'GET', at)).status,
+      (await verify.apiAs(who.token, 'PATCH', at, { description: `from ${who.id}` })).status,
+    ];
+  };
+  const managers = async (object: string, id: string): Promise<number[][]> => {
+    const got = [];
+    for (const unit of UNITS) got.push(await works(await holds('crm_sales_manager', unit), object, id));
+    return got;
+  };
+
+  it.each(objects)('%s, its owner emptied: the managers of its company and of the top unit work it, nobody else', async (object) => {
+    const id = await make(object, 'emptied', eastRep);
+    const manager = await holds('crm_sales_manager', EAST);
+    const emptied = await verify.apiAs(manager.token, 'PATCH', `/data/${object}/${id}`, { owner_id: null });
+    expect(emptied.status, await emptied.text()).toBe(200);
+    const now = await row(object, id);
+    expect([now.owner_id ?? null, now.owning_company_id], 'it keeps its company').toEqual([null, EAST]);
+    await vi.waitFor(async () => expect(await managers(object, id)).toEqual([WORKS, NOT_FOUND, WORKS, NOT_FOUND]), { timeout: 20_000, interval: 200 });
+    const given = await verify.apiAs(manager.token, 'PATCH', `/data/${object}/${id}`, { owner_id: eastRep.id });
+    expect(given.status, await given.text()).toBe(200);
+  }, 60_000);
+
+  it.each(objects.filter((object) => object !== 'crm_lead'))('%s of no company: the managers at the top unit alone', async (object) => {
+    const id = await make(object, 'nowhere');
+    const now = await row(object, id);
+    expect([now.owner_id ?? null, now.owning_company_id ?? null], 'the premise').toEqual([null, null]);
+    await vi.waitFor(async () => expect(await managers(object, id)).toEqual([NOT_FOUND, NOT_FOUND, WORKS, NOT_FOUND]), { timeout: 20_000, interval: 200 });
+  }, 60_000);
+
+  it('a new lead without an owner has no company: every sales rep works it in the queue, and the managers at the top unit', async () => {
+    const lead = waitingLead;
+    const now = await row('crm_lead', lead);
+    expect([now.owner_id ?? null, now.owning_company_id ?? null, now.queue], 'the premise').toEqual([null, null, 'lead_intake']);
+    const reps = [await holds('crm_sales_rep', EAST), await holds('crm_sales_rep', SOUTH)] as const;
+    for (const rep of reps) expect(await works(rep, 'crm_lead', lead)).toEqual(WORKS);
+    await vi.waitFor(async () => expect(await managers('crm_lead', lead)).toEqual([NOT_FOUND, NOT_FOUND, WORKS, NOT_FOUND]), { timeout: 20_000, interval: 200 });
+    // Taking it gives it an owner and no company, so the manager of that rep does not reach it.
+    const taken = await verify.apiAs(reps[1].token, 'PATCH', `/data/crm_lead/${lead}`, { owner_id: reps[1].id });
+    expect(taken.status, await taken.text()).toBe(200);
+    expect((await row('crm_lead', lead)).owning_company_id ?? null).toBeNull();
+    expect(await managers('crm_lead', lead)).toEqual([NOT_FOUND, NOT_FOUND, WORKS, NOT_FOUND]);
+    expect(await works(reps[0], 'crm_lead', lead)).toEqual(NOT_FOUND);
   }, 60_000);
 });
 

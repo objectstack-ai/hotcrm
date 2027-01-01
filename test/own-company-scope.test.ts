@@ -151,26 +151,61 @@ describe('a record nobody owns, with one company', () => {
   });
 
   /**
-   * The difference with one company: Modify All changed these, a scope does
-   * not. A write without a user makes one, and so does a manager or an
-   * administrator who empties the Owner through the API.
+   * Modify All changed these, the scope does not, and a sharing rule on each
+   * gives it back. A write without a user makes one, and so does a manager or
+   * an administrator who empties the Owner through the API. Delete waits for
+   * an owner: an edit share never opens it.
    */
   it.each([
     ['crm_account', { name: 'Unowned account', type: 'prospect' }, { description: 'x' }],
     ['crm_opportunity', { name: 'Unowned deal', stage: 'prospecting', amount: 1, close_date: '2030-01-01' }, { next_step: 'x' }],
     ['crm_task', { subject: 'Unowned task', status: 'not_started', priority: 'normal', type: 'other' }, { subject: 'x' }],
     ['crm_event', { subject: 'Unowned event', type: 'meeting', status: 'planned', start_datetime: '2030-01-01T10:00:00Z' }, { subject: 'x' }],
-  ] as [string, Rec, Rec][])('%s: the manager reads it, and an administrator gives it an owner', async (object, doc, edit) => {
+  ] as [string, Rec, Rec][])('%s: the manager reads and edits it, takes it, gives it to a rep, and then deletes it', async (object, doc, edit) => {
     const account = object === 'crm_opportunity' ? { crm_account: (await verify.seed('crm_account', [{ name: 'Deal account', type: 'prospect', owner_id: rep.id }]))[0]!.id } : {};
     const id = await unowned(object, { ...doc, ...account });
-    const manager = holder.crm_sales_manager!.token;
+    const manager = holder.crm_sales_manager!;
     const at = `/data/${object}/${id}`;
-    expect((await send(manager, 'GET', at)).status, 'read').toBe(200);
-    expect((await send(manager, 'PATCH', at, edit)).status, 'edit').toBe(403);
-    expect((await send(manager, 'DELETE', at)).status, 'delete').toBe(403);
-    expect((await send(admin, 'PATCH', at, { owner_id: rep.id })).status).toBe(200);
-    expect((await send(manager, 'PATCH', at, edit)).status, 'owned: edit').toBe(200);
-  });
+    const shares = async () => (await verify.rows('sys_record_share', { object_name: object, record_id: id })).length;
+    await vi.waitFor(async () => expect(await shares(), 'the rule reaches it').toBeGreaterThan(0), { timeout: 10_000, interval: 100 });
+    const change = async (body: Rec, what: string) => {
+      const res = await send(manager.token, 'PATCH', at, body);
+      expect(res.status, `${what}: ${JSON.stringify(res.body)}`).toBe(200);
+    };
+    expect((await send(manager.token, 'GET', at)).status, 'read').toBe(200);
+    await change(edit, 'edit');
+    expect((await send(manager.token, 'DELETE', at)).status, 'delete before it has an owner').toBe(403);
+    await change({ owner_id: manager.id }, 'take');
+    expect((await row(object, id))?.owner_id).toBe(manager.id);
+    await change({ owner_id: null }, 'empty the owner');
+    await vi.waitFor(async () => expect(await shares(), 'the rule reaches it again').toBeGreaterThan(0), { timeout: 10_000, interval: 100 });
+    await change({ owner_id: rep.id }, 'give');
+    expect((await row(object, id))?.owner_id).toBe(rep.id);
+    await vi.waitFor(async () => expect(await shares(), 'the rule no longer matches').toBe(0), { timeout: 10_000, interval: 100 });
+    expect((await send(manager.token, 'DELETE', at)).status, 'owned: delete').toBe(200);
+  }, 60_000);
+
+  it('an account nobody owns takes a new contact and a new quote from the manager, and its contacts change', async () => {
+    const account = await unowned('crm_account', { name: 'Unowned parent', type: 'prospect' });
+    const manager = holder.crm_sales_manager!.token;
+    await vi.waitFor(async () => expect((await send(manager, 'PATCH', `/data/crm_account/${account}`, { description: 'x' })).status).toBe(200), { timeout: 10_000, interval: 100 });
+    const contact = await send(manager, 'POST', '/data/crm_contact', { first_name: 'Con', last_name: 'Tact', email: 'contact@own-company.test', crm_account: account });
+    expect(contact.status, JSON.stringify(contact.body)).toBe(201);
+    const id = contact.body.id ?? contact.body.record?.id;
+    const changed = await send(manager, 'PATCH', `/data/crm_contact/${id}`, { title: 'Buyer' });
+    expect(changed.status, JSON.stringify(changed.body)).toBe(200);
+    const quote = await send(manager, 'POST', '/data/crm_quote', { name: 'Quote', crm_account: account });
+    expect(quote.status, JSON.stringify(quote.body)).toBe(201);
+  }, 60_000);
+
+  it('a private deal nobody owns stays closed to the manager', async () => {
+    const [account] = await verify.seed('crm_account', [{ name: 'Private deal account', type: 'prospect', owner_id: rep.id }]);
+    const deal = await unowned('crm_opportunity', { name: 'Private deal', stage: 'prospecting', amount: 1, close_date: '2030-01-01', crm_account: account!.id, is_private: true });
+    const at = `/data/crm_opportunity/${deal}`;
+    await vi.waitFor(async () => expect((await verify.rows('sys_record_share', { object_name: 'crm_opportunity', record_id: deal })).length).toBeGreaterThan(0), { timeout: 10_000, interval: 100 });
+    expect((await send(holder.crm_sales_manager!.token, 'GET', at)).status).toBe(404);
+    expect((await send(holder.crm_sales_manager!.token, 'PATCH', at, { next_step: 'x' })).status).not.toBe(200);
+  }, 60_000);
 });
 
 describe('the dashboards and reports a manager opens still count everything', () => {

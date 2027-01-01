@@ -476,6 +476,10 @@ const RULE_WITNESSES: Record<string, { reaches: AnyRec; misses: AnyRec[] }> = {
     reaches: { company: 'Queue Co' },
     misses: [{ company: 'Queue Co', owner_id: 'usr_rep' }],
   },
+  account_unowned_manager_sharing: { reaches: { name: 'A' }, misses: [{ name: 'A', owner_id: 'usr_rep' }] },
+  opportunity_unowned_manager_sharing: { reaches: { name: 'O' }, misses: [{ name: 'O', owner_id: 'usr_rep' }] },
+  task_unowned_manager_sharing: { reaches: { subject: 'T' }, misses: [{ subject: 'T', owner_id: 'usr_rep' }] },
+  event_unowned_manager_sharing: { reaches: { subject: 'E' }, misses: [{ subject: 'E', owner_id: 'usr_rep' }] },
   forecast_manager_sharing: {
     // Match-every-row by design (#2277): the edit half of the manager's
     // org-wide forecast grant. There is no row it may miss, so the witness is

@@ -339,6 +339,7 @@ describe('a new owner of the document does not move the company of its rows', ()
 
   it('a deposit with no document: the salesperson of the customer has it, in the company of the person who entered it', async () => {
     const shared = await create(ed, 'crm_account', { name: 'Deposit Customer', type: 'prospect', billing_address: { country: 'JP' } });
+    await share(ed, 'crm_account', shared, sofia, 'read');
     const deposit = await create(sofia, 'crm_payment', { crm_account: shared.id, payment_date: '2026-12-02', amount: 1, method: 'bank_transfer' });
     expect(await both('crm_payment', deposit.id)).toEqual([SOUTH, ed.id]);
     await changeOwner('crm_account', shared.id, sam);

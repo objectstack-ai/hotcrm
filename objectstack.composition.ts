@@ -132,7 +132,7 @@ import {
 import {
   AccountTeamSharingRule, TerritorySharingRules,
   OpportunitySalesSharingRule, OpportunityExecutiveSharingRule,
-  LeadUnownedSharingRule, ForecastManagerSharingRule,
+  UnownedSharingRules, ForecastManagerSharingRule,
   CrmPositions,
 } from './src/sales/sharing/index.js';
 
@@ -384,7 +384,7 @@ export const appSharingRules = [
   OpportunitySalesSharingRule,
   OpportunityExecutiveSharingRule,
   ...TerritorySharingRules,
-  LeadUnownedSharingRule,
+  ...UnownedSharingRules,
   ForecastManagerSharingRule,
 ];
 

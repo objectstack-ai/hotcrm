@@ -53,7 +53,7 @@ Ownership-based access is widened by these rules:
 | Escalated Cases — Service Director | Case | **Read** | Service Director sees what the manager is paged about. |
 | Escalated Cases — Previous Owner | Case | **Read** | The agent an escalation took the case from keeps sight of it until it is closed. |
 | Live Campaigns — Marketing Manager / Director | Campaign | **Edit** | Marketing leadership works any live campaign. |
-| Leads Without an Owner — Sales Manager Edit | Lead | **Edit** | Sales Managers edit a lead that waits in the queue, take it or give it to a rep. It ends when the lead has an owner; before that they cannot delete it. |
+| Leads / Accounts / Opportunities / Tasks / Events Without an Owner — Sales Manager Edit | Lead, Account, Opportunity, Task, Event | **Edit** | Sales Managers edit a record nobody owns, take it or give it to a rep. It ends when the record has an owner; before that they cannot delete it. With several companies: the managers of the record's company and those at the top unit. |
 | Forecasts — Sales Manager Edit | Forecast | **Edit** | Sales Managers adjust any rep's forecast. An edit share never grants delete, so forecasts stay undeletable for them. |
 
 ## Queues — records nobody owns yet
@@ -115,10 +115,11 @@ accountant who keeps the books of every company, the group's sales director:
 add each to the same position as in the companies, with the top unit. They need
 no permission set of their own.
 
-The scope does not wall the companies off. The sharing rules above name a
+The scope does not wall the companies off. Most sharing rules above name a
 position and no company, so an active customer still reaches every Sales
-Manager, and a forecast too. Campaigns are open to everyone. A lead without an
-owner has no company. The **recycle bin** shows whoever may restore an object's records the
+Manager, and a forecast too. Campaigns are open to everyone. A new lead
+that arrives without an owner has no company, also after a rep takes it: the reps
+work it in the queue, and of the managers only those at the top unit reach it. The **recycle bin** shows whoever may restore an object's records the
 deleted records of every company. An approval by a position asks the holders in
 the record's company, and when there are none, the company above, and last the
 top unit and the head-office departments; whoever is asked reads the record

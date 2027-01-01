@@ -23,9 +23,8 @@
  * What a scope does not do, and the sets therefore write out:
  *
  *   - It changes no record without an OWNER; Modify All changed those too.
- *     Leads are the records that lose their owner in ordinary work, so a
- *     sharing rule gives them to the sales managers
- *     (`src/sales/sharing/lead.sharing.ts`).
+ *     Five sharing rules give those back to the sales managers, within the
+ *     company of the record (`src/sales/sharing/unowned.sharing.ts`).
  *   - It implies nothing. Modify All implied delete, transfer and the recycle
  *     bin; a set that keeps them names them.
  *
