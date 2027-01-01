@@ -122,6 +122,36 @@ describe('a second acceptance on one opportunity is refused, naming the accepted
   }, 30_000);
 });
 
+describe('an Accepted quote the rep cannot read still counts', () => {
+  // A quote is `controlled_by_parent` its ACCOUNT (a private object), not its
+  // opportunity: quote A sits on another person's account while linked to the
+  // rep's deal, so the rep cannot read it. The hook's system read finds it.
+  it('B is refused naming A, which lives on an account of another owner', async () => {
+    const other = await signUpPerson(verify, 'other@quote-one-accepted.test', {
+      name: 'Other Owner', positions: ['crm_sales_rep'], permissionSets: ['sales_rep'],
+    });
+    const d = await deal();
+    const [foreign] = await verify.seed('crm_account', [{ name: `Foreign Co ${n}`, owner_id: other.id }]);
+    const [contact] = await verify.seed('crm_contact', [{
+      first_name: 'Fay', last_name: `Foreign ${n}`, email: `fay${n}@quote-one-accepted.test`, crm_account: foreign!.id, owner_id: other.id,
+    }]);
+    const [hidden] = await verify.seed('crm_quote', [{
+      name: `Hidden A ${n}`, status: 'accepted', crm_account: foreign!.id, crm_contact: contact!.id, crm_opportunity: d.opportunity,
+      quote_date: '2026-01-01', expiration_date: '2030-12-31', subtotal: 50_000, owner_id: other.id,
+      signed_copy: await committedFile(verify, other.id), ...QUOTE_APPROVED,
+    }]);
+    const unreadable = await verify.raw(`/api/v1/data/crm_quote/${String(hidden!.id)}`, {
+      headers: { authorization: `Bearer ${rep.token}` },
+    });
+    expect(unreadable.status, 'the rep can read quote A, so this case proves nothing').not.toBe(200);
+    const b = await presented(d, `Visible B ${n}`, 40_000);
+    const res = await accept(b);
+    expect({ status: res.status, code: res.code }, res.text).toEqual({ status: 400, code: 'VALIDATION_FAILED' });
+    expect(res.message).toContain(`quote Hidden A ${n} of the same opportunity is already Accepted`);
+    expect(await statusOf(b)).toBe('presented');
+  }, 60_000);
+});
+
 describe('a Closed Lost opportunity takes no acceptance until it is reopened', () => {
   it('refused with the reopen sentence; reopened, the same quote is accepted', async () => {
     const d = await deal('closed_lost', { loss_reason: 'price' });

@@ -886,8 +886,19 @@ const quoteAccountApproval: Hook = {
  * by hand still takes its first acceptance. Existing double acceptances are
  * left as they are: only the write that MAKES a quote Accepted is judged.
  *
- * `runAs: 'system'` so a quote the caller cannot read still counts; the reads
- * are pinned to the quote's organization and opportunity (AGENTS.md rules 9, 10).
+ * `runAs: 'system'` so a quote the caller cannot read still counts: a quote is
+ * `controlled_by_parent` its ACCOUNT, not its opportunity, so an Accepted quote
+ * of the caller's deal can sit on an account the caller cannot reach, and the
+ * refusal then names a quote the caller may not be able to read. The reads are
+ * pinned to the organization (the caller's, else the quote's) and to the
+ * opportunity (AGENTS.md rules 9, 10).
+ *
+ * ⚠️ BOUNDARIES, recorded rather than hidden. The judgement is a read before
+ * the write, so two acceptances of two quotes of one opportunity that run at
+ * the same moment can both pass it. No index closes that: one Accepted quote
+ * per opportunity is a partial unique index, and partial indexes were retired
+ * at protocol 17, so the metadata cannot express it. The gap is upstream's,
+ * not this hook's.
  */
 const quoteOneAccepted: Hook = {
   name: 'quote_one_accepted',
@@ -933,19 +944,22 @@ const quoteOneAccepted: Hook = {
     const pick = (key: string): unknown => (key in input ? input[key] : previous[key]);
     const dealId = pick('crm_opportunity');
     if (typeof dealId !== 'string' || !dealId) return;
-    const org = [input.organization_id, previous.organization_id].find((v): v is string => typeof v === 'string' && v !== '');
+    const org = [ctx.user?.organizationId, input.organization_id, previous.organization_id]
+      .find((v): v is string => typeof v === 'string' && v !== '');
     const inOrg = org ? { organization_id: org } : {};
     const label = (q: Record<string, unknown>): string => (typeof q.name === 'string' && q.name.trim())
-      || (typeof q.quote_number === 'string' ? q.quote_number : '');
+      || (typeof q.quote_number === 'string' ? q.quote_number.trim() : '');
     const name = label(previous);
     const subject = name ? `Quote ${name}` : 'Quote';
     const others = (await api.object('crm_quote').find({
       where: { crm_opportunity: dealId, status: 'accepted', ...inOrg },
       fields: ['id', 'name', 'quote_number'],
-      top: 2,
+      // One is enough: the quote being accepted is not Accepted in storage (the
+      // guard above), so it is never among the rows.
+      top: 1,
     })).filter((q) => q.id !== previous.id);
     if (others.length > 0) {
-      const other = label(others[0]!);
+      const other = label(others[0]!) || 'untitled';
       throw Object.assign(refuse(
         `${subject} cannot be accepted: quote ${other} of the same opportunity is already Accepted, and an opportunity has one accepted quote. If the customer is buying more, or the first order was cancelled, create a new opportunity for it.`,
         'VALIDATION_FAILED',
