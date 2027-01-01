@@ -99,6 +99,7 @@ export const ContractViews = defineView({
       name: 'ended_to_follow_up',
       type: 'grid',
       label: 'Ended, to follow up',
+      userActions: { editInline: true },
       data: { provider: 'object', object: 'crm_contract' },
       columns: ['name', 'contract_number', 'crm_account', 'status', 'contract_value', 'end_date', 'auto_renewal', 'owner_id'],
       filter: [
