@@ -87,8 +87,8 @@ type FlowNode = Flow['nodes'][number];
  *   rejected request is sent again, so the request carries one `reject`
  *   action per run: the one read (`get_rejection`) is on the approval step
  *   of this run that rejected (`REJECTING_STEP_REQUEST`).
- * - **Recalled** — nobody: the requester withdrew it themselves, as on the
- *   account and the opportunity approvals.
+ * - **Recalled** — nobody by this flow. The platform tells the approver it
+ *   waited on, and the submitter when somebody else recalled it (hotcrm#3069).
  *
  * The requester hears of each outcome once (hotcrm#3228). A rejection is this
  * flow's notice alone: every step says `outcomeNotice: 'flow_on_reject'`, so

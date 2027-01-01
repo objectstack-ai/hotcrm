@@ -180,6 +180,21 @@ it('the buttons show to the requester and the owner, and to nobody else', () => 
   }
 });
 
+it('the earlier rep, still Requested By, gets the answer of a request that does not exist from Copy from Order Lines', async () => {
+  const { order, id } = await requested();
+  await one('crm_sales_order_line', { crm_sales_order: order, product_title: 'Ordered', quantity: 1, unit_price: 50 });
+  await handOver(order, id, ben);
+  expect((await row('crm_invoice_request', id))?.requested_by).toBe(ann.id);
+  const copy = async (of: string): Promise<string> => {
+    const answer = await send(ann, 'POST', `/actions/crm_invoice_request/copy_order_lines/${of}`, { params: { tax_rate: 6 } });
+    return `${answer.status} ${JSON.stringify(answer.body).replaceAll(of, 'ID')}`;
+  };
+  const answered = await copy(id);
+  expect(answered).toMatch(/^404 /);
+  expect(answered).toBe(await copy('no-such-request'));
+  expect(await verify.rows('crm_invoice_request_line', { crm_invoice_request: id })).toHaveLength(1);
+}, 60_000);
+
 describe('handed over while In Approval', () => {
   it('it goes to the new owner at once, and the approval stays where it is', async () => {
     const { order, id } = await requested();
@@ -204,10 +219,25 @@ describe('handed over while In Approval', () => {
     expect(recalled.status, JSON.stringify(recalled.body)).toBe(200);
     await status(id, 'withdrawn');
     expect((await row('sys_approval_request', step))?.status).toBe('recalled');
+    // The platform tells who submitted it and whoever it waited on.
+    const notices = async (): Promise<string[]> => {
+      const rows = await verify.rows('sys_inbox_message', { topic: 'approval.recalled' });
+      return rows.filter((r) => JSON.stringify(r).includes(id) || JSON.stringify(r).includes(step)).map((r) => String(r.user_id)).sort();
+    };
+    await settle(async () => expect(await notices()).toEqual([ann.id, annsManager.id].sort()));
     expect(await open(id)).toBeUndefined();
     expect((await to(ben, id, 'in_approval')).status).toBe(200);
     expect(await stands(id)).toEqual(['in_approval', ben.id]);
     await waitsOn(id, bensManager);
+  }, 60_000);
+
+  it('handed to the manager it waits for: they still decide it', async () => {
+    const { order, id } = await requested();
+    expect((await to(ann, id, 'in_approval')).status).toBe(200);
+    const step = await waitsOn(id, annsManager);
+    await handOver(order, id, annsManager);
+    expect((await decide(annsManager, step, 'approve')).status).toBe(200);
+    await waitsOn(id, receivables);
   }, 60_000);
 
   it('rejected, then another approved and invoiced: both are told, once each', async () => {
@@ -242,8 +272,13 @@ describe('handed over while In Approval', () => {
 it.each([
   ['the sales manager', () => bensManager],
   ['Accounts Receivable', () => receivables],
+  ['a colleague it is shared with to edit', () => colleague],
 ])('recall is open to whoever may change the request: %s too', async (_who, who) => {
   const { id } = await requested();
+  if (who() === colleague) {
+    expect((await share('crm_invoice_request', id, ann, colleague, 'edit')).status).toBe(201);
+    await settle(async () => expect(await letters(colleague, 'crm_invoice_request', id, 'R')).toBe('R'));
+  }
   expect((await to(ann, id, 'in_approval')).status).toBe(200);
   expect((await decide(who(), await waitsOn(id, annsManager), 'recall')).status).toBe(200);
   await status(id, 'withdrawn');

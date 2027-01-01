@@ -28,9 +28,9 @@ FROM: only the person in **Requested By**.
 TO:
 - The **owner** of the request, who is the owner of its order or contract, submits and cancels it beside that person, and copies the order's lines. So when an order changes hands, the new owner carries its open requests on; the earlier owner no longer opens them.
 - The owner who submits becomes **Requested By**, and the approval starts with their own manager. An administrator who submits for somebody does not.
-- **Recall** of a request In Approval is open to whoever may change the request: besides those two, the sales managers and finance. A request submitted before this update can still be recalled only by the person who submitted it, or an administrator.
-- A request handed over while In Approval stays with the approvers it has. The new owner can recall it and submit it again.
-- The notices of a rejection and of a registered invoice go to the owner too, when that is not the person in Requested By.
+- **Recall** of a request In Approval is open to whoever may change the request: besides those two, the sales managers, finance, and anyone the request is shared with to edit. Sales managers and finance could only reject it at their own step before. A request submitted before this update can still be recalled only by the person who submitted it, or an administrator.
+- A request handed over while In Approval stays with the approvers it has. The new owner can recall it and submit it again. If the order goes to the very person whose decision the request waits for, that person still decides it: have it decided or recall it first.
+- The notices of a rejection and of a registered invoice go to the owner too, when that is not the person in Requested By. The approval's own notices, Request approved and Approval request recalled, go to the person who submitted the request, not to the new owner.
 - Cancelling a request that is To Invoice stays with finance.
 
 The totals on the account itself, such as Invoiced and Unpaid, still count the documents of every company that sells to it.
