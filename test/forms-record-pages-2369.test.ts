@@ -77,7 +77,9 @@ describe('rows 4 and 5: the record header and pickers lead with what people scan
     ['crm_account', Account, ['account_number', 'tier', 'health_score', 'annual_revenue', 'owner_id']],
     // Row 10 (ruling A): the title is the name alone, so the number leads the
     // strip and is the lookup picker's subtitle under the name.
-    ['crm_quote', Quote, ['quote_number', 'crm_account', 'crm_opportunity', 'status', 'total_price', 'expiration_date']],
+    // hotcrm#3207: why the quote was sent for approval and the subtotal it was
+    // sent at, for the approver (the Approval Center draws these).
+    ['crm_quote', Quote, ['quote_number', 'crm_account', 'crm_opportunity', 'status', 'approval_reason', 'approval_amount', 'total_price', 'expiration_date']],
     // The product picker's table is [name, ...highlightFields] up to four
     // columns: List Price still shows while picking a product for a quote line
     // (row 4), after the code (row 10).
@@ -91,10 +93,10 @@ describe('rows 4 and 5: the record header and pickers lead with what people scan
   it('keeps related-list columns that the highlights used to supply', () => {
     // Without columns of its own a related list shows the child's
     // highlightFields, so each list the new highlights changed pins its own
-    // (on the parent since spec 19.1, hotcrm#3035). The contact draws no
-    // Quotes tab: its declared `relatedLists` leaves the list out.
+    // (on the parent since spec 19.1, hotcrm#3035).
     expect(listColumns('crm_account', 'crm_account')).toEqual(['account_number', 'name', 'type', 'owner_id']);
     expect(listColumns('crm_account', 'crm_quote')).toEqual(['quote_number', 'name', 'status', 'total_price']);
+    expect(listColumns('crm_contact', 'crm_quote')).toEqual(['quote_number', 'name', 'crm_account', 'status', 'total_price']);
     expect(listColumns('crm_opportunity', 'crm_quote')).toEqual(['quote_number', 'name', 'crm_account', 'status', 'total_price']);
     expect(listColumns('crm_case', 'crm_knowledge_article')).toEqual(['article_number', 'title', 'category', 'status', 'audience']);
   });

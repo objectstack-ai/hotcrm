@@ -139,7 +139,7 @@ const taskValidation: Hook = {
     // ruling (a)): a percentage given in the same save is kept, the stored 100
     // a form posts back unchanged is not a percentage given, and a completed
     // task stored at another figure keeps it. The percentage never moves the
-    // status. Same rule as `project_task_rules` (`src/psa/objects/project_task.hook.ts`).
+    // status. Same rule as `project_task_rules` (`parked/project-delivery/src/psa/objects/project_task.hook.ts`).
     const figure = (v: unknown): number | null => (v == null || v === '' ? null : Number(v));
     const storedProgress = figure(previous?.progress_percent);
     const effProgress = 'progress_percent' in input ? figure(input.progress_percent) : storedProgress;

@@ -74,8 +74,9 @@ e-invoicing provider's system, or finance.
 | Import | finance, through the module's import mappings, keyed on `erp_ref` within the row's company — from a spreadsheet, an accounting package's export or an ERP's |
 
 An ERP with an interface sends its rows to the platform's import endpoint with the same mapping, as a
-user holding finance's permission set (since 19.1 the REST batch upsert matches a record by its id
-only); a separate integration identity is a *Later* item. Every
+user holding finance's permission set. The REST batch upsert cannot match on `erp_ref`: it takes a
+field declared unique, and `unique: 'company'` is not enough for it (400), for an organization
+without a company too. A separate integration identity is a *Later* item. Every
 invoice and payment row carries `source` (`import` · `manual` — an ERP's upsert counts as an import)
 and `synced_at`, so a reader knows
 where a figure came from and how old it is.

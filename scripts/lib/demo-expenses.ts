@@ -20,9 +20,7 @@
 // Chinese name.
 
 import { EXPENSE_FINANCE_REVIEW_AMOUNT } from '../../src/sales/objects/_thresholds.js';
-import { DEV_ADMIN_KEY } from '../../src/sales/sharing/demo-staffing.js';
 import { accounts, accountsZhCN } from '../../src/sales/data/index.js';
-import { projects, projectsZhCN } from '../../src/psa/data/index.js';
 
 type Json = Record<string, any>;
 type Seed = { records: ReadonlyArray<Json> };
@@ -37,7 +35,7 @@ export interface DemoSession {
 
 /** What a demo story needs from the script; the article votes (`demo-article-votes.ts`) use it too. */
 export interface DemoStoryDeps {
-  /** The dev admin's session: every lookup, and the project manager's decision. */
+  /** The dev admin's session: every lookup. */
   readonly admin: DemoSession;
   /** A demo person's own session, by staffing key (`DEV_ADMIN_KEY` included). */
   readonly as: (key: string) => Promise<DemoSession>;
@@ -73,8 +71,6 @@ type DemoReport = {
   readonly expenses: readonly DemoExpense[];
   /** The travel request (by `name`) it is filed against: sent with Submit for a Trip. */
   readonly trip?: string;
-  /** The seeded project its expenses are on. */
-  readonly project?: string;
   /** Its first approver's decision; absent, the report is left waiting. */
   readonly decision?: Decision;
   /** What the approver writes in Review Notes with a rejection. */
@@ -233,15 +229,6 @@ const DEMO_REPORTS: readonly DemoReport[] = [
       { name: 'Working lunch with Wayne Enterprises', category: 'meals', amount: 92.4, date: on(-1, 2), merchant: 'Hanover Deli', receipt: '5567', notes: 'Three people: two from Wayne Enterprises and me.' },
     ],
   },
-  {
-    // A project expense in the project's cost.
-    owner: 'project_consultant',
-    project: 'Wayne Operations Module Rollout',
-    expenses: [
-      { name: 'Hotel for the south hub deployment, two nights', category: 'lodging', amount: 420, date: on(-1, 3), merchant: 'Southgate Inn', receipt: 'SG-11840' },
-    ],
-    decision: { by: DEV_ADMIN_KEY, verdict: 'approve', comment: 'Approved for the south hub deployment.' },
-  },
 ];
 
 // ───────────────────────── filing it ─────────────────────────
@@ -284,7 +271,7 @@ export async function fileDemoExpenses(deps: DemoStoryDeps): Promise<DemoExpense
     (await admin.query(object, [['id', '=', id]], fields))[0];
 
   /** The id of `owner`'s expense, filed now when it is not there. */
-  const ensureExpense = async (owner: string, e: DemoExpense, projectId?: string): Promise<Json | undefined> => {
+  const ensureExpense = async (owner: string, e: DemoExpense): Promise<Json | undefined> => {
     const fields = ['id', 'crm_expense_report'];
     const found = await admin.query('crm_expense', [['owner_id', '=', idOf(owner)], ['name', '=', e.name]], fields);
     if (found.length > 0) return found[0];
@@ -297,7 +284,6 @@ export async function fileDemoExpenses(deps: DemoStoryDeps): Promise<DemoExpense
       paid_by: e.paidBy ?? 'employee',
       ...(e.receipt ? { receipt_number: e.receipt } : {}),
       ...(e.notes ? { notes: e.notes } : {}),
-      ...(projectId ? { crm_project: projectId, is_billable: true } : {}),
     });
     if (!ok(status)) {
       out.notes.push(`${owner} could not file "${e.name}": ${refusal(status, json)}`);
@@ -394,18 +380,9 @@ export async function fileDemoExpenses(deps: DemoStoryDeps): Promise<DemoExpense
 
   for (const report of DEMO_REPORTS) {
     const label = `the report with "${report.expenses[0]!.name}"`;
-    let projectId: string | undefined;
-    if (report.project) {
-      const project = (await admin.query('crm_project', [['name', 'in', seedNames(projects, projectsZhCN, report.project)]], ['id']))[0];
-      if (!project) {
-        out.notes.push(`${report.project} is not on this box, so ${label} was not filed`);
-        continue;
-      }
-      projectId = String(project.id);
-    }
     const expenses: Json[] = [];
     for (const e of report.expenses) {
-      const filed = await ensureExpense(report.owner, e, projectId);
+      const filed = await ensureExpense(report.owner, e);
       if (filed) expenses.push(filed);
     }
     if (expenses.length < report.expenses.length) continue;
@@ -458,7 +435,7 @@ export async function fileDemoExpenses(deps: DemoStoryDeps): Promise<DemoExpense
  * whether or not it passes. Returns one failure per list that is empty.
  */
 export async function verifyDemoExpenses(deps: DemoStoryDeps): Promise<string[]> {
-  const { admin, as, idOf, seedNames } = deps;
+  const { admin, as, idOf } = deps;
   const failures: string[] = [];
   const expect = (who: string, list: string, count: number, floor = 1) => {
     console.log(`   ${who.padEnd(20)} ${list.padEnd(50)} ${count}`);
@@ -508,15 +485,6 @@ export async function verifyDemoExpenses(deps: DemoStoryDeps): Promise<string[]>
     (await inbox('finance_controller')).filter((r) => r.object_name === 'crm_expense_report' && r.current_step === 'finance_review').length,
   );
 
-  for (const name of new Set(DEMO_REPORTS.flatMap((r) => r.project ?? []))) {
-    const names = seedNames(projects, projectsZhCN, name);
-    // The project's summary settles a beat after the approval. No project on this box: nothing to wait for.
-    const project = await settle(
-      async () => (await admin.query('crm_project', [['name', 'in', names]], ['actual_expense_cost']))[0],
-      (row) => !row || Number(row.actual_expense_cost ?? 0) > 0,
-    );
-    expect('project_consultant', `Expense Cost of ${name}`, Number(project?.actual_expense_cost ?? 0));
-  }
   if (failures.length > 0) {
     failures.push(
       'two likely causes: somebody has since decided or changed the demo expenses by hand, or a rep already had another manager ' +

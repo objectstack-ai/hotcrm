@@ -12,7 +12,7 @@ import { commerce as zhCN } from '../src/sales/translations/zh-CN/objects.commer
 import { commerce as esES } from '../src/sales/translations/es-ES/objects.commerce';
 import { commerce as jaJP } from '../src/sales/translations/ja-JP/objects.commerce';
 import {
-  approveAccount, hotcrmStack, signUpPerson, switchFlow, committedFile, today, type Person,
+  approveAccount, hotcrmStack, signUpPerson, switchFlow, committedFile, today, type Person, grantQuoteApproval,
 } from './helpers/verify-stack';
 import { dialogOffers } from './helpers/record-dialog';
 import { KIND_HEADER, KIND_CELLS } from './helpers/invoice-kind';
@@ -211,6 +211,7 @@ describe('on the booted stack', () => {
         name: `Annual Service ${n}`, crm_account: account, crm_contact: contact, crm_opportunity: opportunity,
         quote_date: today(), expiration_date: '2030-12-31', signed_copy: await committedFile(verify, rep.id),
       });
+      await grantQuoteApproval(verify, id); // its quote has no lines (hotcrm#3208 rule 4)
       for (const status of ['in_review', 'presented']) {
         await verify.hooks.run('crm_quote', 'update', { id, status }, { as: rep.token });
       }

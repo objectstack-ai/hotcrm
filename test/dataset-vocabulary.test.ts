@@ -23,7 +23,7 @@ import stack from './helpers/composed-stack';
  *  - NO_METRIC: words that honestly fit several numbers, or none, must hit no
  *    member at all, so the agent asks which one is meant (offering each
  *    candidate's description) instead of picking one. `revenue` and `收入` fit
- *    won deals, an account's Annual Revenue and a project's Planned Revenue;
+ *    won deals and an account's Annual Revenue;
  *    `SLA` fits five SLA figures; `sales` / `销售额` fit won and open amounts;
  *    `销售漏斗` fits the forecast's Pipeline and the deals' Total Amount; and no
  *    measure counts open cases, so `open cases` / `未结工单` have none to hit.
@@ -64,18 +64,13 @@ const ONE_METRIC: Record<string, string> = {
   // Service.
   工单数: 'case_metrics.measures.case_count',
   平均解决时长: 'case_metrics.measures.avg_resolution',
-  // Project delivery.
-  工时: 'time_utilization.measures.total_hours',
-  hours: 'time_utilization.measures.total_hours',
-  毛利: 'project_financials.measures.gross_margin_sum',
-  项目数: 'project_financials.measures.project_count',
 };
 
 const NO_METRIC = ['revenue', '收入', 'SLA', 'sales', '销售额', '销售漏斗', 'open cases', '未结工单'];
 
 describe('dataset vocabulary: a word in the user\'s language finds the governed metric (#2593)', () => {
   it('reads the datasets the artifact ships', () => {
-    expect(DATASETS.map((d) => d.name)).toEqual(expect.arrayContaining(['opportunity_metrics', 'case_metrics', 'project_financials']));
+    expect(DATASETS.map((d) => d.name)).toEqual(expect.arrayContaining(['opportunity_metrics', 'case_metrics', 'product_metrics']));
   });
 
   it.each(Object.entries(ONE_METRIC))('「%s」 matches exactly %s', (word, member) => {

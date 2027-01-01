@@ -893,6 +893,9 @@ describe('the reference-cleanup predicate is one block in three places', () => {
       // system column, so it never reaches the predicate.
       .map(([name]) => name)
       .filter((name) => name !== 'owner_id')
+      // The seller company is `restrict`, so the engine never clears it, and a
+      // person's clear of it is no reference cleanup (hotcrm#3066).
+      .filter((name) => name !== 'seller_company')
       .sort();
 
     expect(listed).toEqual(declared);

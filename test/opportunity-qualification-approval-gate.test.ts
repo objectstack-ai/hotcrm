@@ -143,7 +143,8 @@ describe('the gate ships OFF — the field default is the switch', () => {
     const siblings = [OpportunityApprovalFlow, OpportunityStatusChangeApprovalFlow]
       .flatMap((f) => (f.nodes as Rec[]).filter((n) => n.type === 'approval'))
       .map((n) => n.config?.approvalStatusField);
-    expect(siblings).toEqual(['approval_status', 'approval_status', 'status_change_approval_status']);
+    // Three Large Deal Approval steps since hotcrm#3206 (manager, direct manager, director).
+    expect(siblings).toEqual(['approval_status', 'approval_status', 'approval_status', 'status_change_approval_status']);
   });
 });
 

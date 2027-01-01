@@ -1,6 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import type { TranslationData } from '@objectstack/spec/system';
+import { sellerCompanyRefusals } from '../../sales/translations/zh-CN/seller-company';
 
 /**
  * 简体中文 (zh-CN) — the Order to Cash module's own translations: every row whose
@@ -82,6 +83,9 @@ export const zhCN: TranslationData = {
         },
       },
     },
+    // Which company may be named as the seller (hotcrm#3066).
+    invoice_request_seller_company: sellerCompanyRefusals,
+    invoice_seller_company: sellerCompanyRefusals,
     // The invoice request's refusals (hotcrm#3054); the row stamp's are the invoice's own sentences.
     invoice_request_row_stamp: {
       refusals: {
@@ -92,6 +96,7 @@ export const zhCN: TranslationData = {
           order_named: { message: '{{order}}属于另一个客户。请选择这个客户的订单，或不填客户、由订单带出。' },
           order_contract: { message: '{{order}}归在另一份合同下。请不填合同、由订单带出，或选择订单自己的合同。' },
           apart: { message: '{{order}}和{{contract}}属于不同的客户。请选择同一客户的订单和合同。' },
+          order_outside: { message: '{{order}}没有归在{{contract}}下。请先把订单归到这份合同下，它的回款计划和回款会随之带入；或不填合同。' },
           },
         },
       },
@@ -201,6 +206,7 @@ export const zhCN: TranslationData = {
           order_named: { message: '{{order}}属于另一个客户。请选择这个客户的订单，或不填客户、由订单带出。' },
           order_contract: { message: '{{order}}归在另一份合同下。请不填合同、由订单带出，或选择订单自己的合同。' },
           apart: { message: '{{order}}和{{contract}}属于不同的客户。请选择同一客户的订单和合同。' },
+          order_outside: { message: '{{order}}没有归在{{contract}}下。请先把订单归到这份合同下，它的回款计划和回款会随之带入；或不填合同。' },
           },
         },
       },
@@ -214,6 +220,7 @@ export const zhCN: TranslationData = {
           order_named: { message: '{{order}}属于另一个客户。请选择这个客户的订单，或不填客户、由订单带出。' },
           order_contract: { message: '{{order}}归在另一份合同下。请不填合同、由订单带出，或选择订单自己的合同。' },
           apart: { message: '{{order}}和{{contract}}属于不同的客户。请选择同一客户的订单和合同。' },
+          order_outside: { message: '{{order}}没有归在{{contract}}下。请先把订单归到这份合同下，它的回款计划和回款会随之带入；或不填合同。' },
           },
         },
       },
@@ -242,6 +249,7 @@ export const zhCN: TranslationData = {
           order_named: { message: '{{order}}属于另一个客户。请选择这个客户的订单，或不填客户、由订单带出。' },
           order_contract: { message: '{{order}}归在另一份合同下。请不填合同、由订单带出，或选择订单自己的合同。' },
           apart: { message: '{{order}}和{{contract}}属于不同的客户。请选择同一客户的订单和合同。' },
+          order_outside: { message: '{{order}}没有归在{{contract}}下。请先把订单归到这份合同下，它的回款计划和回款会随之带入；或不填合同。' },
           },
         },
       },
@@ -346,6 +354,8 @@ export const zhCN: TranslationData = {
       pluralLabel: '发票',
       description: '财务开给客户的发票，挂在订单或合同上',
       _validations: {
+        seller_is_company: { message: '卖方公司必须是类型为“公司”的业务单元。' },
+        seller_is_company_check: { message: '卖方公司必须是类型为“公司”的业务单元。' },
         invoice_due_not_before_issue: { message: '到期日（{{ record.due_date | date:iso }}）早于开票日期（{{ record.issue_date | date:iso }}）。请填写开票日期当天或之后的到期日。' },
         invoice_e_invoice_not_voided: { message: '数电发票不能作废，请申请红冲' },
         invoice_paper_void_in_issue_month: { message: '纸质发票只能在开票当月（{{ record.issue_date | date:iso }}）作废。跨月后请申请红冲。' },
@@ -513,6 +523,7 @@ export const zhCN: TranslationData = {
         owner_id: {
           label: '负责人',
         },
+        seller_company: { label: '卖方公司', help: '签约和开票的卖方是哪家公司。自动填入本记录所属的公司，或取自来源单据的卖方。改动它不影响谁能查看或编辑这条记录。' },
       },
       // Red reversal on the invoice (hotcrm#3059).
       _actions: {
@@ -923,6 +934,7 @@ export const zhCN: TranslationData = {
         owner_id: {
           label: '负责人',
         },
+        seller_company: { label: '卖方公司', help: '签约和开票的卖方是哪家公司。自动填入本记录所属的公司，或取自来源单据的卖方。改动它不影响谁能查看或编辑这条记录。' },
       },
       _views: {
         all_invoice_requests: {
@@ -963,6 +975,8 @@ export const zhCN: TranslationData = {
         },
       },
       _validations: {
+        seller_is_company: { message: '卖方公司必须是类型为“公司”的业务单元。' },
+        seller_is_company_check: { message: '卖方公司必须是类型为“公司”的业务单元。' },
         invoice_request_order_or_contract: {
           message: '请选择这张发票所对应的订单或合同。',
         },

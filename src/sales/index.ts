@@ -1,20 +1,8 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
-import { defineStack, P, type ObjectStackDefinition, type ObjectStackDefinitionInput } from '@objectstack/spec';
+import { defineStack, type ObjectStackDefinition, type ObjectStackDefinitionInput } from '@objectstack/spec';
 import { PrintServicePlugin } from '@objectstack/service-print';
 import { READS_ACCOUNTS, READS_LEADS } from './apps/crm.app.js';
-
-/**
- * The Opportunities entry in the Project Delivery app, held back from someone
- * staffed only as a project team member (hotcrm#2316 ruling D: a member sees
- * the customer, not the deal). Every member reads their OWN opportunities
- * through `crm_user`, so object read alone keeps the entry, and a consultant
- * met it as an empty list. Visibility only: what a member may read is still
- * the permission sets'. A member who also holds a position that works with
- * deals (delivery management, finance, sales, marketing) keeps it. The Sales
- * app's own entries are untouched: there it is every member's own book.
- */
-const NOT_PLAIN_PROJECT_MEMBER_DEALS = P`current_user.can("crm_opportunity", "read") && (!("crm_project_member" in current_user.positions) || "crm_project_manager" in current_user.positions || "crm_project_director" in current_user.positions || "crm_pmo" in current_user.positions || "crm_finance_controller" in current_user.positions || "crm_executive" in current_user.positions || "crm_sales_director" in current_user.positions || "crm_sales_manager" in current_user.positions || "crm_sales_rep" in current_user.positions || "crm_marketing_director" in current_user.positions || "crm_marketing_manager" in current_user.positions || "crm_marketing_user" in current_user.positions)`;
 
 /**
  * Everything the app package REGISTERS, as opposed to what it IS.
@@ -107,7 +95,7 @@ export const createHotCrmAppStack = (
       version: '7.2.0',
       type: 'app',
       name: 'HotCRM',
-      description: 'Leads, orders, projects, cash and expenses in one open-source business system. Six apps: Sales, Service, Marketing, Order to Cash, Project Delivery and Expenses. Order to Cash tracks orders, invoices and payments, and is not an accounting ledger. Change it with AI when your business changes. Let your own AI agents work in it with each user\'s permissions.',
+      description: 'Leads, orders, cash and expenses in one open-source business system. Five apps: Sales, Service, Marketing, Order to Cash and Expenses. Order to Cash tracks orders, invoices and payments, and is not an accounting ledger. Change it with AI when your business changes. Let your own AI agents work in it with each user\'s permissions.',
       // ADR-0087 protocol handshake (ADR-0025 §3.2): the metadata/runtime
       // protocol major this app's metadata is authored against. Only the major
       // participates in the check — a runtime on a different major refuses the
@@ -129,12 +117,12 @@ export const createHotCrmAppStack = (
       engines: { protocol: '^19.0.0' },
 
       /**
-       * The app package's entries in the four module apps (#2417, #2465,
-       * #2316, ADR-0029 D7).
+       * The app package's entries in the three module apps (#2417, #2465,
+       * ADR-0029 D7).
        *
-       * the Service, Marketing, Order to Cash and Project Delivery apps are
+       * the Service, Marketing and Order to Cash apps are
        * declared by their modules (`src/service/apps/`, `src/marketing/apps/`,
-       * `src/o2c/apps/`, `src/psa/apps/`), and an app's own
+       * `src/o2c/apps/`), and an app's own
        * `navigation` may not name another package's object (ADR-0130). So
        * each module app declares ANCHOR groups and this package fills them
        * with the customers, the member's own work and the reports that cross
@@ -219,26 +207,6 @@ export const createHotCrmAppStack = (
             { id: 'nav_my_tasks', type: 'object', objectName: 'crm_task', viewName: 'my_open_tasks', label: 'My Tasks', icon: 'circle-check' },
           ],
         },
-        {
-          // A project belongs to an account, is won on an opportunity and
-          // delivers a contract (#2316, `psa-module-plan.md`).
-          app: 'crm_psa',
-          group: 'group_customers',
-          priority: 10,
-          items: [
-            { id: 'nav_account', type: 'object', objectName: 'crm_account', label: 'Accounts', icon: 'building' },
-            { id: 'nav_opportunity', type: 'object', objectName: 'crm_opportunity', label: 'Opportunities', icon: 'target', visible: NOT_PLAIN_PROJECT_MEMBER_DEALS },
-            { id: 'nav_contract', type: 'object', objectName: 'crm_contract', label: 'Contracts', icon: 'file-signature' },
-          ],
-        },
-        {
-          app: 'crm_psa',
-          group: 'group_work',
-          priority: 10,
-          items: [
-            { id: 'nav_my_tasks', type: 'object', objectName: 'crm_task', viewName: 'my_open_tasks', label: 'My Tasks', icon: 'circle-check' },
-          ],
-        },
       ],
     },
 
@@ -282,15 +250,16 @@ export const createHotCrmAppStack = (
     // A local open-edition boot simply omits the AI service and hides its console
     // surface. To run AI locally, declare `@objectstack/service-ai` (cloud) in
     // package.json — its mere presence best-effort auto-loads it.
-    // `hierarchy-security` was introduced for #880 — `sales_manager` authored
+    // `hierarchy-security` was, through 19.0, the ONE enterprise-edition
+    // capability this app declares; since 19.1 (objectstack 0dd1b6e) record
+    // sharing brings the hierarchy resolver on the community edition, and
+    // `defineStack` no longer asks for the token. It was introduced for #880 — `sales_manager` authored
     // `writeScope: 'own_and_reports'` on `crm_contract`, an ADR-0057 HIERARCHY
-    // scope that through 19.0 only the enterprise edition resolved, and
-    // `defineStack` refused such a grant unless the capability was declared.
-    // Since #549 `crm_contract` is `controlled_by_parent` under the account,
-    // that scope is inert and is no longer authored; the app currently authors
-    // NO hierarchy scope at all. Since 19.1 the open platform resolves the
-    // hierarchy scopes itself and asks for no declaration (objectstack#46337,
-    // #46470), so the token asks for nothing.
+    // scope resolved by the `hierarchy-scope-resolver` service that then shipped
+    // only in `@objectstack/security-enterprise`, and `defineStack` refused such a
+    // grant unless the capability was declared. Since #549 `crm_contract` is
+    // `controlled_by_parent` under the account, that scope is inert and is no
+    // longer authored; the app currently authors NO hierarchy scope at all.
     //
     // The declaration STAYS. Maintainer ruling 2026-08-31 (#1378, pinned by
     // `test/hierarchy-read-depth.test.ts`): nothing is removed from `requires[]`.
@@ -298,6 +267,17 @@ export const createHotCrmAppStack = (
     // 具备企业版相关的能力，不重复开发。」 The app states what it MEANS and the
     // edition supplies the capability, rather than approximating it with a broader
     // open-edition value.
+    //
+    // UNLIKE `ai` above, this is SAFE to declare on an open-edition boot and does
+    // NOT fail fast. Verified against `@objectstack/cli`'s serve command: the
+    // capability resolver looks the token up in `CAPABILITY_PROVIDERS`, finds no
+    // entry, and because `hierarchy-security` IS in the known
+    // `PLATFORM_CAPABILITY_TOKENS` vocabulary it takes the deliberate "stay quiet"
+    // branch — no warning, no abort — since the capability arrives via an explicit
+    // enterprise plugin in `plugins[]`. Only tier-gated tokens (ai / ai-studio /
+    // i18n / ui / auth) have the dedicated hard-abort blocks the note above
+    // describes. `objectstack validate` does print one informational line naming
+    // the package to install; that is expected output, not a defect to silence.
     requires: ['automation', 'triggers', 'analytics', 'auth', 'ui', 'approvals', 'sharing', 'hierarchy-security'],
 
     // The locale configuration is the ARTIFACT's, and `i18n` is a

@@ -21,6 +21,8 @@ import type { ObjectTranslationData } from '@objectstack/spec/system';
 export const commerce: Record<string, ObjectTranslationData> = {
   crm_contract: {
     _validations: {
+      seller_is_company: { message: '販売会社には、種別が「会社」のビジネスユニットを指定してください。' },
+      seller_is_company_check: { message: '販売会社には、種別が「会社」のビジネスユニットを指定してください。' },
       framework_total_equals_source_order: { message: '契約総額が関連注文の金額と同じです。' },
       framework_total_equals_source_order_check: { message: '契約総額が関連注文の金額と同じです。枠契約全体で合意した総額であることを確認してください。' },
       end_after_start: {
@@ -110,6 +112,11 @@ export const commerce: Record<string, ObjectTranslationData> = {
       // Versions (hotcrm#2809).
       applied_change_count: { label: "適用済みの変更" },
       version: { label: "バージョン", help: "契約のバージョン：署名時が 1 で、適用された契約変更書ごとに 1 つ増えます。" },
+      seller_company: { label: '販売会社', help: '販売し、売主として記載される会社。このレコードが属する会社、または作成元の書類の売主が自動で入ります。変更しても、レコードを閲覧・編集できる人は変わりません。' },
+      seller_signed_name: { label: '署名時の売主名', help: '書類に署名した時点の売主の正式名称。その後は変わりません。' },
+      seller_signed_tax_id: { label: '署名時の売主税務番号', help: '書類に署名した時点の売主の税務番号。その後は変わりません。' },
+      seller_name: { label: '売主', help: '印刷される書類に記載される売主。' },
+      seller_tax_id: { label: '売主税務番号', help: '印刷される書類に記載される売主の税務番号。' },
     },
     // Print Contract (#2317).
     _actions: {
@@ -222,6 +229,8 @@ export const commerce: Record<string, ObjectTranslationData> = {
       },
     },
     _validations: {
+      seller_is_company: { message: '販売会社には、種別が「会社」のビジネスユニットを指定してください。' },
+      seller_is_company_check: { message: '販売会社には、種別が「会社」のビジネスユニットを指定してください。' },
       shipped_after_order: { message: '出荷日を注文日より前にすることはできません' },
       sales_order_status_progression: { message: 'このステータス変更はできません。注文は 下書き → 確定 → 完了 と進み、承認が必要な注文は承認中を経由します。承認中と確定は下書きに戻せ、下書きまたは確定はキャンセルにできます。完了とキャンセルは最終状態です。' },
       contract_same_account: { message: '契約はこの注文の取引先のものである必要があります。' },
@@ -262,6 +271,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       approval_reason: { label: '承認理由', help: 'この注文に承認が必要な理由です。承認申請時に記録されます。', options: { no_contract: '契約なし', discount_over: '割引率が 30% を超える', discount_unknown: '標準価格がなく、割引率を判断できません', large_amount: '50 万を超える', over_quota: '枠契約の枠を超える', no_ceiling: '総額未合意の枠契約' } },
       approval_amount: { label: '承認金額', help: '承認の判断に使う金額：合計金額。枠契約の枠を超える場合は、この注文を含む枠契約の注文の累計金額。承認申請時に記録されます。' },
       fulfillment_status: { label: '出荷状況', options: { not_shipped: '未出荷', partially_shipped: '一部出荷', shipped: '出荷済み' } },
+      seller_company: { label: '販売会社', help: '販売し、売主として記載される会社。このレコードが属する会社、または作成元の書類の売主が自動で入ります。変更しても、レコードを閲覧・編集できる人は変わりません。' },
     },
     _views: {
       all_sales_orders: { label: 'すべての注文' },

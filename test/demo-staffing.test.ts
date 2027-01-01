@@ -457,12 +457,11 @@ describe('staffing lines up with the rules that grant, and the nodes that route'
  * `sales_rep`, `sales_manager`, `service_agent` and `service_manager`, and Setup
  * showed no set on those positions and nobody on each set's Assigned Users panel.
  * The warning is read only for the positions a staffed person holds, the ones
- * this boot resolves (`crm_project_member` among them since the consultant,
- * #3028); `marketing_user`, `crm_ar_accountant` and the four other Project
- * Delivery positions, staffed by nobody, are held by the roster pin alone.
+ * this boot resolves; `marketing_user` and `crm_ar_accountant`, staffed by
+ * nobody, are held by the roster pin alone.
  */
 describe('each position names the sets it distributes, and none is reached by the name fold (#2200)', () => {
-  it('declares the sixteen bindings, each to a set the app ships', () => {
+  it('declares the twelve bindings, each to a set the app ships', () => {
     const declared = Object.fromEntries(
       [...positionNames].filter((p) => declaredSets(p).length > 0).map((p) => [p, declaredSets(p)]),
     );
@@ -485,13 +484,6 @@ describe('each position names the sets it distributes, and none is reached by th
       crm_marketing_user: ['marketing_user'],
       // Finance's Order to Cash set (#2315); staffed by nobody in the demo.
       crm_ar_accountant: ['ar_accountant'],
-      // Project Delivery (#2316 phase 1a). Only crm_project_member is staffed in
-      // the demo, by the consultant (#3028 ruling 7903867312); the two
-      // leadership rungs run projects and read every project's money.
-      crm_project_director: ['project_manager', 'finance_controller'],
-      crm_pmo: ['project_manager', 'finance_controller'],
-      crm_project_manager: ['project_manager'],
-      crm_project_member: ['project_member'],
       crm_finance_controller: ['finance_controller'],
     });
     expect(Object.values(declared).flat().filter((s) => !shippedSetNames.has(s)), 'a binding names a set the app does not ship').toEqual([]);
@@ -713,15 +705,14 @@ describe('the case-routing pools actually route (what this staffing lights)', ()
  * Who asks for the large-deal approvals (#2129) — read off the run in
  * `beforeAll`, not re-enacted.
  *
- * `opportunity_approval` fires on ANY update of an open deal at or above the
- * large-deal line that is not yet in approval, and the request names the
- * writer as submitter. A seeded deal opens none (the seed loader writes with
- * `skipTriggers`), so whoever makes the first write after the seed is the one
- * who asked, and that write is the script's hand-over, a PATCH of `owner_id`
- * as the dev admin with every control in force. So the request on each of the
- * two seeded open deals over the line names the DEV ADMIN as submitter, waits
- * on the sales manager, and the deal belongs to the rep its territory routes
- * it to.
+ * Since hotcrm#3206 `opportunity_approval` fires when Submit for Approval is
+ * pressed on an open deal at or above the large-deal line, and the request
+ * names the presser as submitter. A seeded deal opens none, and neither does
+ * the script's hand-over (a PATCH of `owner_id`): a save sends nothing. The
+ * script then presses the button as the dev admin (`submitLargeDeals`). So
+ * the request on each of the two seeded open deals over the line names the
+ * DEV ADMIN as submitter, waits on the sales manager, and the deal belongs to
+ * the rep its territory routes it to.
  *
  * Through 18.0.0-next.3 the script handed these deals over through the import
  * door with `runAutomations: false` and had each owner save their deal, so the
@@ -793,7 +784,7 @@ describe('the finance personas read the Order to Cash surfaces (hotcrm#2821)', (
   });
 });
 
-describe('pnpm demo:staff on the shipped app: the hand-over opens each large-deal approval, as the dev admin (#2129)', () => {
+describe('pnpm demo:staff on the shipped app: each large deal is submitted for approval, as the dev admin (#2129, hotcrm#3206)', () => {
   /** The two open deals the seed prices over the line, by name (`test/seed-consistency.test.ts` pins them). */
   const LARGE_OPEN_DEALS = ['Acme Platform Upgrade', 'Wayne Enterprise License'];
 
@@ -801,7 +792,7 @@ describe('pnpm demo:staff on the shipped app: the hand-over opens each large-dea
     expect(run.exit, `scripts/demo-staff.ts did not connect:\n${run.output.join('\n')}`).toBe(0);
   });
 
-  it("opens each large deal's request on the hand-over, waiting on the sales manager", async () => {
+  it("opens each large deal's request after the hand-over, waiting on the sales manager", async () => {
     const adminId = String((await verify.contextFor(admin)).userId);
     const personaIds = new Set(Object.values(staffed).map((p) => p.id));
     const manager = staffed[holdersOf('crm_sales_manager')[0]!.key]!.id;
@@ -959,13 +950,12 @@ describe('pnpm demo:staff gives the dev admin export, and only where system_admi
 });
 
 /**
- * The reps have leads of their own, and a demo project has a team whose hours
- * are approved (#3023; ruling 7903867312 on #3028, 「都按推荐」). Before it every
- * seeded lead went to the sales manager, so a rep signed in to an empty Leads
- * list, and no project had a member, so nobody could book time and Project
- * Delivery read zero cost everywhere.
+ * The reps have leads of their own (#3023; ruling 7903867312 on #3028,
+ * 「都按推荐」). Before it every seeded lead went to the sales manager, so a rep
+ * signed in to an empty Leads list. The demo project's team, the other half of
+ * that card, left with Project Delivery (hotcrm#3214).
  */
-describe('pnpm demo:staff gives the reps leads and a demo project its team (#3023)', () => {
+describe('pnpm demo:staff gives the reps leads (#3023)', () => {
   const seededLeadEmails = (CrmSeedData as ReadonlyArray<AnyRec>)
     .filter((d) => d.object === 'crm_lead')
     .flatMap((d) => (d.records ?? []) as AnyRec[])
@@ -994,20 +984,6 @@ describe('pnpm demo:staff gives the reps leads and a demo project its team (#302
       const records = ((await res.json()).records ?? []) as AnyRec[];
       expect(records.length, `${m.email} owns leads but their Leads list is empty`).toBeGreaterThan(0);
     }
-  });
-
-  it("staffs a demo project, and the consultant's approved week reaches its Actual Cost", async () => {
-    const members = await verify.rows('crm_project_member', {});
-    const staffedProjects = [...new Set(members.map((m) => String(m.crm_project)))];
-    expect(staffedProjects, `no demo project has a member\n${run.output.join('\n')}`).not.toEqual([]);
-    const approved = await verify.rows('crm_timesheet', { crm_project: { $in: staffedProjects }, status: 'approved' });
-    expect(approved.length, `no timesheet on a staffed project is approved\n${run.output.join('\n')}`).toBeGreaterThan(0);
-    expect(approved.every((t) => String(t.owner_id) === staffed.project_consultant!.id), 'an approved timesheet is not the consultant\'s').toBe(true);
-    const projects = await verify.rows('crm_project', { id: { $in: staffedProjects } });
-    expect(
-      projects.reduce((n, p) => n + Number(p.actual_cost ?? 0), 0),
-      'the approved hours cost nothing, so the Project Delivery dashboard still reads zero',
-    ).toBeGreaterThan(0);
   });
 });
 
@@ -1073,7 +1049,7 @@ describe('pnpm demo:staff has the demo people vote on knowledge articles (#3039)
 
     const cast = await votes();
     expect(new Set(cast.map((v) => `${v.article} ${v.voter}`)).size).toBe(cast.length);
-    // The service desk and the reps: the finance people and the consultant hold no grant on the votes.
+    // The service desk and the reps: the finance people hold no grant on the votes.
     const voters = Object.keys(staffed).filter((k) => cast.some((v) => v.voter === staffed[k]!.id));
     expect(voters.sort()).toEqual(['eu_rep', 'na_rep', 'service_agent', 'service_manager']);
   });

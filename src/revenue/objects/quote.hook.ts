@@ -3,6 +3,7 @@
 import { P } from '@objectstack/spec';
 import type { Hook, HookContext } from '@objectstack/spec/data';
 import type { HookApi } from '../../sales/objects/_hook-api';
+import { createSellerCompanyHook } from '../../sales/objects/_seller-company';
 
 /**
  * Quote workflow hook.
@@ -59,11 +60,11 @@ const quoteValidation: Hook = {
     RECORD_LOCKED: {
       message: '{{subject}} cannot be accepted while its opportunity is held by an approval ({{holds}}): accepting it would close that deal as won. Accept it once the approval is granted.',
       status: 409,
-      params: ['subject', 'quote', 'holds', 'amount'],
+      params: ['subject', 'quote', 'holds'],
       reasons: {
-        // Ruling D on hotcrm#2958: the deal is under the line, its quote is not.
-        quote_over_line: { message: '{{subject}} cannot be accepted yet: its subtotal of {{amount}} is a large deal, and its opportunity has not been approved as one. Bring the opportunity\'s amount up to the quote\'s and save it to send it for approval, then accept the quote once it is approved.' },
-        held_unsent: { message: '{{subject}} cannot be accepted while its opportunity is held by an approval ({{holds}}): accepting it would close that deal as won. Save the opportunity to send it for approval, then accept the quote once it is approved.' },
+        held_unsent: { message: '{{subject}} cannot be accepted while its opportunity is held by an approval ({{holds}}): accepting it would close that deal as won. Submit the opportunity for approval, then accept the quote once it is approved.' },
+        // hotcrm#3206: In Review and Presented wait for a large deal's approval.
+        deal_unapproved: { message: 'The opportunity this quote belongs to must be approved before the quote can be submitted for review.' },
         line_accepted: { message: 'Quote {{quote}} is Accepted, so its line items can no longer be added, changed or removed.' },
         line_rejected: { message: 'Quote {{quote}} is Rejected, so its line items can no longer be added, changed or removed. Revise it back to Draft to change them.' },
         line_expired: { message: 'Quote {{quote}} is Expired, so its line items can no longer be added, changed or removed.' },
@@ -245,6 +246,42 @@ const quoteValidation: Hook = {
       return label ? `Quote ${label}` : 'Quote';
     }
 
+    // ─── A large deal's quote waits for the deal's approval (hotcrm#3206) ─
+    //
+    // While the quote's opportunity is at or over the large-deal line and its
+    // Large Deal Approval is not `approved`, the quote can be drafted and
+    // edited, but a USER write that takes it INTO In Review or Presented (a
+    // create at either included) is refused: the approval decides whether the
+    // deal is pursued before a price goes out. `approved` releases it whatever
+    // the deal's Amount has done since (the excess is the quote approval's to
+    // judge, hotcrm#3207). A closed deal holds nothing here. Read as the
+    // CALLER, as the acceptance gate below reads it: a deal the caller cannot
+    // read, or a read that fails, stands down. The line is a COPY of
+    // `LARGE_DEAL_AMOUNT`, held to it by `test/deal-threshold-parity.test.ts`.
+    const nextStatus = input.status as string | undefined;
+    const entering = (nextStatus === 'in_review' || nextStatus === 'presented')
+      && (event === 'beforeInsert' || (event === 'beforeUpdate' && !!previous && previous.status !== nextStatus));
+    if (entering && ctx.user?.id) {
+      const LARGE_DEAL_LINE = 100000;
+      const dealRef = [input.crm_opportunity, previous?.crm_opportunity].find((v) => typeof v === 'string' && v);
+      const parent = dealRef
+        ? await (ctx.api as HookApi | undefined)?.object('crm_opportunity').findOne({
+          where: { id: dealRef },
+          fields: ['stage', 'amount', 'approval_status'],
+        }).catch(() => null)
+        : null;
+      const open = !!parent && !String(parent.stage).startsWith('closed_');
+      if (open && Number(parent!.amount ?? 0) >= LARGE_DEAL_LINE && parent!.approval_status !== 'approved') {
+        const named = typeof (previous?.name ?? input.name) === 'string' ? String(previous?.name ?? input.name).trim() : '';
+        throw Object.assign(refuse(
+          `Quote ${named || '(new)'} cannot move to ${nextStatus}: its opportunity (amount ${String(parent!.amount)}, approval_status ${String(parent!.approval_status ?? 'unset')}) is at or over LARGE_DEAL_AMOUNT (${LARGE_DEAL_LINE}) and not approved.`,
+          'RECORD_LOCKED',
+          409,
+          'The opportunity this quote belongs to must be approved before the quote can be submitted for review.',
+        ), { reason: 'deal_unapproved', params: { subject: named ? `Quote ${named}` : 'Quote', quote: named } });
+      }
+    }
+
     // `expiration_date`'s 30-day default is the field's own `defaultValue`
     // (`quote.object.ts`, #2060 item 7), which the engine applies before this
     // hook runs, so this hook no longer stamps it.
@@ -284,8 +321,9 @@ const quoteValidation: Hook = {
           (k) => !allowed.has(k) && !SYSTEM_FIELDS.has(k) && input[k] !== previous[k],
         );
         if (violating.length > 0) {
-          // Every lookup on `crm_quote` a referential clear can attack.
-          const REFERENCE_FIELDS = new Set(['crm_account', 'crm_contact', 'crm_opportunity', 'crm_price_book']);
+          // Every lookup on `crm_quote` a referential clear can attack. Not
+          // `seller_company`: its delete is restricted, so no clear comes of it.
+          const REFERENCE_FIELDS = new Set(['crm_account', 'crm_contact', 'crm_opportunity', 'crm_price_book', 'submitted_by']);
           // ───────────────────────────────────── the reference-cleanup yield ──
           // #720. The engine implements `deleteBehavior: 'set_null'` by UPDATING
           // the row that HOLDS the lookup, so deleting the opportunity (or the
@@ -419,7 +457,7 @@ const quoteValidation: Hook = {
         const deal = dealId
           ? await (ctx.api as HookApi | undefined)?.object('crm_opportunity').findOne({
             where: { id: dealId },
-            fields: ['stage', 'amount', 'approved_amount', 'approval_status', 'status_change_approval_status', 'qualification_approval_status'],
+            fields: ['stage', 'amount', 'approval_status', 'status_change_approval_status', 'qualification_approval_status'],
           }).catch(() => null)
           : null;
         // Each hold is named by the field label and value the rep sees on the
@@ -427,76 +465,36 @@ const quoteValidation: Hook = {
         // line, the Large Deal Approval holds every verdict but `approved`
         // (#2334, #2350); under it, only a `pending` one (the lock).
         const LARGE_DEAL_AMOUNT = 100000;
-        // The line is judged on the larger of the deal's amount and the
-        // quote's subtotal (the maintainer's ruling D on hotcrm#2958,
-        // 2026-12-06: 「2958 选 D」). Accepting wins the deal at the quote's net
-        // (`quote_on_accepted`), so a deal judged under the line whose quote is
-        // priced over it would be won large without the approval a large deal
-        // needs. Both figures are before the quote's discount: the threshold
-        // stays on the pre-discount amount, as ruled on hotcrm#2945 (Q2).
-        const quoteSubtotal = Number(input.subtotal ?? previous.subtotal);
+        // hotcrm#3207 adjusts ruling D on hotcrm#2958: a quote priced above
+        // what the deal was approved for (or over the line on a deal under
+        // it) is now approved on the QUOTE (`quote_approval_status`,
+        // `quote.approval.hook.ts`, which refuses its acceptance until then),
+        // and the deal is not approved again. So the line is judged on the
+        // deal's amount alone here, and a deal approved for less than it now
+        // stands is not a hold: the excess is the quote's approval
+        // (hotcrm#3206, "the amount rises after approval, with a quote").
         // An absent Amount reads 0, as a null one does: `Number(undefined)` is
         // NaN, every comparison with which is false, so the gates below would
         // pass it (hotcrm#2960). A field the caller cannot read comes back absent.
         const dealAmount = Number(deal?.amount ?? 0);
-        const dealLarge = deal ? dealAmount >= LARGE_DEAL_AMOUNT : false;
-        const quoteLarge = !!deal && Number.isFinite(quoteSubtotal) && quoteSubtotal >= LARGE_DEAL_AMOUNT;
-        const large = dealLarge || quoteLarge;
+        const large = deal ? dealAmount >= LARGE_DEAL_AMOUNT : false;
         const VALUE_LABELS: Record<string, string> = { not_required: 'Not Required', pending: 'Pending', rejected: 'Rejected' };
-        // #2944 (ruling Q1 = A): `approved` holds too once the amount is above
-        // the Approved Amount, as `opportunity_lifecycle` refuses that close-won.
-        // An unset Approved Amount is a deal approved before the field existed,
-        // whose approval covers the amount as it stands (the ruling's backfill).
-        // Only at or over the line (`large`), as the close-won gate: under it
-        // no approval can be sent, so nothing would release the hold.
-        const aboveGranted = !!deal && large && deal.approval_status === 'approved'
-          && typeof deal.approved_amount === 'number' && dealAmount > deal.approved_amount;
         const holds = (d: Record<string, unknown>, f: string): boolean => f === 'approval_status'
-          ? d[f] === 'pending' || (large && d[f] !== 'approved') || aboveGranted
+          ? d[f] === 'pending' || (large && d[f] !== 'approved')
           : d[f] === 'pending' || d[f] === 'rejected';
         const held = deal && !String(deal.stage).startsWith('closed_')
           ? [['approval_status', 'Approval Status'], ['status_change_approval_status', 'Status Change Approval'], ['qualification_approval_status', 'Qualification Approval']]
             .filter(([f]) => holds(deal, f))
-            .map(([f, label]) => (f === 'approval_status' && aboveGranted
-              ? 'Amount is above the Approved Amount'
-              : `${label} is ${VALUE_LABELS[deal[f] as string] ?? VALUE_LABELS.not_required}`))
+            .map(([f, label]) => `${label} is ${VALUE_LABELS[deal[f] as string] ?? VALUE_LABELS.not_required}`)
           : [];
         // A large deal no request holds (`not_required`, unset) is waiting on
-        // nothing: what moves it on is a save of the deal, which sends it for
-        // approval — so the sentence says that instead of "once granted".
-        // A deal raised above its Approved Amount is waiting on the same save.
-        const unsent = !!deal && ((large && (deal.approval_status == null || deal.approval_status === 'not_required')) || aboveGranted);
-        // Ruling D, with #2944's Approved Amount: a quote priced over the line
-        // is accepted only when the deal's approval covers the quote's
-        // subtotal. An approval covers its Approved Amount, or, when that is
-        // unset (approved before the field existed), the deal's amount as it
-        // stands, as the hold above reads it. A deal not approved and itself
-        // over the line is the hold's to refuse; one under the line, or one
-        // approved for less than the quote, is refused here, and saving the
-        // deal as it stands would send nothing for approval, so the sentence
-        // says to bring the deal's amount up to the quote's first.
-        const covered = deal?.approval_status === 'approved'
-          ? (typeof deal.approved_amount === 'number' ? deal.approved_amount : dealAmount)
-          : null;
-        const byQuote = quoteLarge && quoteSubtotal > dealAmount
-          && (covered === null ? !dealLarge : quoteSubtotal > covered);
-        // The quote has exactly one opportunity, so "its opportunity" names the
-        // deal unambiguously — and ⛔ never by its record id.
-        if (byQuote && !String(deal?.stage).startsWith('closed_')) {
-          const amount = String(Math.round(quoteSubtotal * 100) / 100).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-          throw Object.assign(refuse(
-            `${subject()} cannot be accepted yet: its subtotal of ${amount} is a large deal, and its opportunity has not been approved as one. Bring the opportunity's amount up to the quote's and save it to send it for approval, then accept the quote once it is approved.`,
-            'RECORD_LOCKED',
-            409,
-          ), {
-            reason: 'quote_over_line',
-            params: { subject: subject(), quote: typeof previous.name === 'string' ? previous.name.trim() : '', amount },
-          });
-        }
+        // nothing: what moves it on is Submit for Approval on the deal
+        // (hotcrm#3206) — so the sentence says that instead of "once granted".
+        const unsent = !!deal && large && (deal.approval_status == null || deal.approval_status === 'not_required');
         if (held.length > 0) {
           const what = `${subject()} cannot be accepted while its opportunity is held by an approval`;
           const next = unsent
-            ? 'Save the opportunity to send it for approval, then accept the quote once it is approved.'
+            ? 'Submit the opportunity for approval, then accept the quote once it is approved.'
             : 'Accept it once the approval is granted.';
           throw Object.assign(refuse(`${what} (${held.join('; ')}): accepting it would close that deal as won. ${next}`, 'RECORD_LOCKED', 409), {
             reason: unsent ? 'held_unsent' : undefined,
@@ -874,4 +872,7 @@ const quoteAccountApproval: Hook = {
   },
 };
 
-export default [quoteValidation, quotePriceBook, quoteAccepted, quoteAccountApproval];
+/** Fill Seller Company, and copy the seller onto the quote when it is accepted (hotcrm#3066). */
+const quoteSellerCompany = createSellerCompanyHook('crm_quote', 'quote_seller_company');
+
+export default [quoteValidation, quotePriceBook, quoteAccepted, quoteAccountApproval, quoteSellerCompany];

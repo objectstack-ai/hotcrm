@@ -107,6 +107,8 @@ export const en: TranslationData = {
       pluralLabel: 'Invoices',
       description: 'An invoice finance issued to an account, against its order or contract',
       _validations: {
+        seller_is_company: { message: 'Seller Company must be a business unit of kind Company.' },
+        seller_is_company_check: { message: 'Seller Company must be a business unit of kind Company.' },
         invoice_due_not_before_issue: { message: 'The Due Date ({{ record.due_date | date:iso }}) is before the Issue Date ({{ record.issue_date | date:iso }}). Enter a due date on or after the issue date.' },
         invoice_e_invoice_not_voided: { message: 'A fully digital e-invoice cannot be voided. Request a red-letter reversal instead.' },
         invoice_paper_void_in_issue_month: { message: 'A paper invoice can be voided only in the month it was issued ({{ record.issue_date | date:iso }}). After that month, request a red-letter reversal instead.' },
@@ -274,6 +276,7 @@ export const en: TranslationData = {
         owner_id: {
           label: 'Owner',
         },
+        seller_company: { label: 'Seller Company', help: 'The company that sells and is named as the seller. Filled with the company this record belongs to, or with the seller of the document it is made from. It does not change who can see or edit the record.' },
       },
       // Red reversal on the invoice (hotcrm#3059).
       _actions: {
@@ -684,6 +687,7 @@ export const en: TranslationData = {
         owner_id: {
           label: 'Owner',
         },
+        seller_company: { label: 'Seller Company', help: 'The company that sells and is named as the seller. Filled with the company this record belongs to, or with the seller of the document it is made from. It does not change who can see or edit the record.' },
       },
       _views: {
         all_invoice_requests: {
@@ -724,6 +728,8 @@ export const en: TranslationData = {
         },
       },
       _validations: {
+        seller_is_company: { message: 'Seller Company must be a business unit of kind Company.' },
+        seller_is_company_check: { message: 'Seller Company must be a business unit of kind Company.' },
         invoice_request_order_or_contract: {
           message: 'Choose the order or the contract this invoice is requested for.',
         },

@@ -2,6 +2,7 @@
 
 import { ObjectSchema, Field } from '@objectstack/spec/data';
 import { F, P } from '@objectstack/spec';
+import { sellerCompanyField, sellerIsCompany } from '../../sales/objects/_seller-company';
 import { INVOICE_KIND_OPTIONS, INVOICE_MEDIUM_OPTIONS, INVOICE_TYPE_OPTIONS } from './_invoice-kinds';
 
 /**
@@ -210,6 +211,12 @@ export const Invoice = ObjectSchema.create({
       lookupAutofill: [{ target: 'crm_account', source: 'crm_account', overwrite: true }],
     }),
 
+    // The company whose tax number issued the invoice (hotcrm#3066): the seller
+    // of the invoice request, the order or the contract it comes from, which
+    // finance may correct. Shown in a group of companies only
+    // (`_seller-company.ts`).
+    seller_company: sellerCompanyField('basic'),
+
     // An optional source. When the invoice names no contract, the step's
     // contract is filled in (`_row-stamp.ts`), so the contract's figures and
     // the step's count the same invoices. Deleting the step leaves the
@@ -300,9 +307,11 @@ export const Invoice = ObjectSchema.create({
       group: 'basic',
       options: [
         { label: 'Issued', value: 'issued', color: '#2563EB', default: true },
-        // Hidden from the picker on an e-invoice, and refused there on save
-        // (`invoice_e_invoice_not_voided` below): an e-invoice is only
-        // red-reversed (hotcrm#3052). An invoice with no medium counts as
+        // Refused on an e-invoice on save (`invoice_e_invoice_not_voided`
+        // below): an e-invoice is only red-reversed (hotcrm#3052). No form
+        // offers a Status picker (`uiReadonly` below, hotcrm#3223); the
+        // `visibleWhen` only keeps the option off an e-invoice wherever the
+        // options are listed. An invoice with no medium counts as
         // paper and keeps it.
         {
           label: 'Cancelled',
@@ -328,6 +337,16 @@ export const Invoice = ObjectSchema.create({
       ],
       required: true,
       trackHistory: true,
+      // Nobody types the status (hotcrm#3223): Void and Request Red Reversal
+      // move it, with their reason, and an import may bring an invoice in as
+      // it stands. A console lock only: REST, import and the actions still
+      // write it, judged by `invoice_void_guard` and
+      // `invoice_red_reversal_guard` (`./invoice.hook.ts`). A console create
+      // leaves Status out of its payload, so the server fills it:
+      // `defaultValue` is the spec's ask for a required `uiReadonly` field,
+      // as on the invoice request (hotcrm#3142).
+      defaultValue: 'issued',
+      uiReadonly: true,
     }),
 
     amount: Field.currency({
@@ -585,6 +604,7 @@ export const Invoice = ObjectSchema.create({
   },
 
   validations: [
+    sellerIsCompany,
     {
       // An invariant (AGENTS.md rule 7, hotcrm#2830): an invoice is never due
       // before it is issued. A row stored with the dates the wrong way round
@@ -704,11 +724,12 @@ export const Invoice = ObjectSchema.create({
     // ObjectStack 19.0.0 the console hides that Add instead. It also turns on
     // the tab's multi-select Delete, and opens the per-object batch routes
     // (`/data/OBJECT/batch`, `createMany`, `updateMany`, `deleteMany`) to API
-    // callers, which write rows by record id: a batch upsert there matches on
-    // `id` only, never on `erp_ref` (19.0.0 `batchData`), so an ERP keyed on
-    // `erp_ref` still goes through the import mapping. It grants nothing: every
-    // row in a batch is still written as the caller, through the same permission
-    // set, sharing rule, validation and hook as a single save.
+    // callers. A batch upsert there matches on `id`, or on a field declared
+    // unique; `erp_ref` is unique within a company only (hotcrm#3067), which it
+    // answers 400, so an ERP keyed on `erp_ref` goes through the import mapping.
+    // It grants nothing: every row in a batch is still written as the caller,
+    // through the same permission set, sharing rule, validation and hook as a
+    // single save.
     apiMethods: ['get', 'list', 'create', 'update', 'delete', 'bulk'],
   },
 });

@@ -1,6 +1,7 @@
 // Copyright (c) 2025 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { describe, it, expect, beforeAll, vi } from 'vitest';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { cel } from '@objectstack/spec';
 import stack, { hookNamed } from './helpers/composed-stack';
 import { REFUSAL_CODES } from '../src/sales/objects/_refusal';
@@ -319,15 +320,28 @@ describe('an unflagged person is unaffected', () => {
   it('allows a Call task parented to a non-person (an account), reading nothing', async () => {
     // `do_not_call` lives on people only; an account parent must not cost a
     // read of either person object. Observed on the real engine's own `find`.
+    //
+    // The engine is the whole kernel's, so a spy on it also sees reads this
+    // write did not cause: work still settling from the boot or from an
+    // earlier case (CI shard 8 caught one `crm_contact` read landing in this
+    // window, on 19.1.0 and on main). Only the reads made inside this write's
+    // own async context are counted: the write runs under a marker, and a
+    // read counts when the marker is in scope where the engine is called.
     const ql = verify.kernel.getService<Rec>('objectql');
-    const finds = vi.spyOn(ql, 'find');
+    const thisWrite = new AsyncLocalStorage<true>();
+    const ours: Array<[unknown, ...unknown[]]> = [];
+    const original = ql.find;
+    const finds = vi.spyOn(ql, 'find').mockImplementation(function (this: unknown, ...args: any[]) {
+      if (thisWrite.getStore()) ours.push(args as [unknown, ...unknown[]]);
+      return original.apply(this, args);
+    });
     try {
       await expect(
-        runTask({ type: 'call', status: 'not_started', related_to_account: 'account' }),
+        thisWrite.run(true, () => runTask({ type: 'call', status: 'not_started', related_to_account: 'account' })),
       ).resolves.toBeTruthy();
-      const personReads = finds.mock.calls.filter(([object]) => object === 'crm_lead' || object === 'crm_contact');
+      const personReads = ours.filter(([object]) => object === 'crm_lead' || object === 'crm_contact');
       expect(personReads, 'the guard read a person for a task that names none').toHaveLength(0);
-      expect(finds, 'the spy saw no engine read at all — it is not watching the engine').toHaveBeenCalled();
+      expect(ours.length, 'the spy saw no engine read caused by the write — it is not watching the write').toBeGreaterThan(0);
     } finally {
       finds.mockRestore();
     }

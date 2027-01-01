@@ -4,6 +4,7 @@ import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { CONTRACT_DIRECTOR_APPROVAL_AMOUNT } from '../src/sales/objects/_thresholds';
 import { SalesOrder } from '../src/sales/objects/sales_order.object';
+import { CrmTranslations } from '../src/sales/translations';
 import {
   hotcrmStack, signUpPerson, systemUpdate, flowRuns, settleNotificationDeliveries, activateContract, type Person,
 } from './helpers/verify-stack';
@@ -45,11 +46,11 @@ beforeAll(async () => {
 }, 180_000);
 
 const settle = <T>(check: () => Promise<T>): Promise<T> => vi.waitFor(check, { timeout: 15_000, interval: 100 });
-const send = async (who: Person | string, method: 'POST' | 'PATCH' | 'DELETE', path: string, doc?: Rec): Promise<{ status: number; body: Rec }> => {
+const send = async (who: Person | string, method: 'POST' | 'PATCH' | 'DELETE', path: string, doc?: Rec, locale?: string): Promise<{ status: number; body: Rec }> => {
   const token = typeof who === 'string' ? who : who.token;
   const res = await verify.raw(`/api/v1/${path}`, {
     method,
-    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}`, ...(locale ? { 'accept-language': locale } : {}) },
     ...(doc ? { body: JSON.stringify(doc) } : {}),
   });
   const text = await res.text();
@@ -77,7 +78,7 @@ const submit = async (who: Person | string, id: string): Promise<void> => {
   const res = await send(who, 'PATCH', `data/crm_sales_order/${id}`, { status: 'in_approval' });
   expect(res.status, JSON.stringify(res.body)).toBe(200);
 };
-const confirm = (who: Person | string, id: string) => send(who, 'PATCH', `data/crm_sales_order/${id}`, { status: 'confirmed' });
+const confirm = (who: Person | string, id: string, locale?: string) => send(who, 'PATCH', `data/crm_sales_order/${id}`, { status: 'confirmed' }, locale);
 const backToDraft = async (id: string): Promise<void> => {
   const res = await send(rep, 'PATCH', `data/crm_sales_order/${id}`, { status: 'draft' });
   expect(res.status, JSON.stringify(res.body)).toBe(200);
@@ -311,8 +312,9 @@ describe('no way around the approval (#3090)', () => {
     expect(await statusOf(o.id)).toBe('draft');
   });
 
-  it('an order under a framework agreement is judged by its own rules (#3091): with only an amount, Confirm submits it', async () => {
-    const o = await draft(50_000);
+  /** A Draft order under an activated framework agreement, which Confirm submits for approval. */
+  const underFramework = async (amount: number): Promise<Rec> => {
+    const o = await draft(amount);
     const [contact] = await verify.seed('crm_contact', [{ first_name: 'Fay', last_name: `Frame ${++k}`, crm_account: o.account.id }]);
     const [framework] = await verify.seed('crm_contract', [{
       name: `Frame ${k}`, crm_account: o.account.id, crm_contact: contact!.id, status: 'draft', contract_form: 'framework',
@@ -321,12 +323,32 @@ describe('no way around the approval (#3090)', () => {
     }]);
     await activateContract(verify, String(framework!.id), rep.id);
     await systemUpdate(verify, 'crm_sales_order', { id: o.id, crm_contract: framework!.id });
+    return o;
+  };
+
+  it('an order under a framework agreement is judged by its own rules (#3091): with only an amount, Confirm submits it', async () => {
+    const o = await underFramework(50_000);
     // No line, so no standard price to judge the discount by: a sales
     // manager approves it (`test/sales-order-contract-approval.test.ts`).
     const res = await confirm(rep, o.id);
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     expect(await statusOf(o.id)).toBe('in_approval');
     expect((await row(o.id)).approval_reason).toEqual(['discount_unknown']);
+  });
+
+  // The notice is shown to the person who clicked Confirm Order and stored
+  // nowhere, so it reads in THEIR language (`locale: 'caller'`,
+  // objectstack#47157): measured before #3225, a zh-CN rep read it in English.
+  it.each(['en', 'zh-CN', 'ja-JP', 'es-ES'] as const)('the "submitted for approval" notice reads in the confirming person\'s language: %s (#3225)', async (locale) => {
+    const o = await underFramework(1_000);
+    const res = await confirm(rep, o.id, locale);
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(await statusOf(o.id)).toBe('in_approval');
+    // `en` carries no hook pack: it reads the hook's declared source sentence.
+    const template: string = locale === 'en'
+      ? 'Order {{order}} needs approval, so it was submitted for approval instead of being confirmed. Its Approval Reason says why; once approved, it is confirmed.'
+      : (CrmTranslations as Rec)[locale].hooks.sales_order_approval_status.texts.submitted.message;
+    expect(res.body.notice, JSON.stringify(res.body)).toBe(template.replace(/\{\{\s*order\s*\}\}/g, String(o.name)));
   });
 });
 

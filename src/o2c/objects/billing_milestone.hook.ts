@@ -15,7 +15,7 @@ const billingMilestoneOwnerFromSource: Hook = createOwnerFromSource('crm_billing
  * A deleted billing step re-derives the order's generated step (hotcrm#2939).
  * The step the order's confirmation generated (`origin = order_confirmation`)
  * is the plan's remainder: the order's Total Price less every other step of
- * the order. A billing run (Prepare Billing, `src/psa/actions/billing.actions.ts`)
+ * the order. A billing run (Prepare Billing, `parked/project-delivery/src/psa/actions/billing.actions.ts`)
  * sets it so in its own transaction; deleting the billing step takes that
  * step out of the sum, so the remainder grows back by it. It replaces the
  * give-back of hotcrm#2934, which added the deleted step's amount back and

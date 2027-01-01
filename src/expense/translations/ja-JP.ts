@@ -5,8 +5,7 @@ import type { TranslationData } from '@objectstack/spec/system';
 /**
  * 日本語 (ja-JP) — the expense module's own translations (hotcrm#2556, hotcrm#2559): every
  * row whose target this package registers. The object's rows moved here from
- * Project Delivery with the object; the Project field's label stays in that
- * module's pack, which contributes the field. Why per package: `./index.ts`.
+ * Project Delivery with the object. Why per package: `./index.ts`.
  */
 /**
  * The refusals of Submit for Reimbursement and Submit for a Trip (hotcrm#2759):
@@ -55,7 +54,6 @@ export const jaJP: TranslationData = {
             in_review: { message: '経費 {{name}} は経費精算書 {{report}} に含まれており、承認待ちです。変更するには精算書を取り消してください。' },
             rejected: { message: '経費 {{name}} は経費精算書 {{report}} に含まれており、却下されました。修正するには精算書を下書きに戻してください。' },
             decided: { message: '経費 {{name}} は経費精算書 {{report}} に含まれており、承認済みのため変更できません。' },
-            project: { message: '経費 {{name}} は経費精算書 {{report}} に含まれており、精算書はプロジェクトの承認者に送られます。プロジェクトを変更するには、下書きの精算書を削除して経費を解放し、もう一度提出してください。' },
           },
         },
       },
@@ -458,18 +456,11 @@ export const jaJP: TranslationData = {
         nav_help_expense: { label: '経費精算マニュアル' },
       },
     },
-    // My Expenses and My Travel Requests, contributed into the Project Delivery app.
-    crm_psa: {
-      navigation: {
-        nav_my_expenses: { label: '自分の経費' },
-        nav_my_travel_requests: { label: '自分の出張申請' },
-      },
-    },
   },
   books: {
     crm_expense_manual: {
       label: 'HotCRM 経費精算マニュアル',
-      description: '領収書付きの経費の登録、出張前の申請、精算書での提出、承認者、払い戻し、プロジェクトに計上されるもの、アシスタントができること。',
+      description: '領収書付きの経費の登録、出張前の申請、精算書での提出、承認者、払い戻し、アシスタントができること。',
       groups: { expense: { label: '経費精算' } },
     },
   },

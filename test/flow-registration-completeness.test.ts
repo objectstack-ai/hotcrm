@@ -10,7 +10,6 @@ import * as revenueFlows from '../src/revenue/flows';
 import * as marketingFlows from '../src/marketing/flows';
 import * as o2cFlows from '../src/o2c/flows';
 import * as expenseFlows from '../src/expense/flows';
-import * as psaFlows from '../src/psa/flows';
 
 /**
  * Flow registration completeness — the barrel is only HALF the path (#1930).
@@ -74,7 +73,6 @@ const BARRELS: Record<string, Record<string, unknown>> = {
   marketing: marketingFlows,
   o2c: o2cFlows,
   expense: expenseFlows,
-  psa: psaFlows,
 };
 
 /** `[package, export name, exported value]` for every flow barrel export. */

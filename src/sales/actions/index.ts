@@ -25,7 +25,7 @@ export {
   OpportunityLogCallAction, OpportunityLogMeetingAction, OpportunityScheduleMeetingAction,
 } from './activity-actions';
 export { ConvertLeadAction, CreateCampaignAction, QualifyLeadAction, ScheduleFollowUpAction } from './lead.actions';
-export { CloneOpportunityAction, MassUpdateStageAction, GenerateQuoteAction } from './opportunity.actions';
+export { CloneOpportunityAction, MassUpdateStageAction, GenerateQuoteAction, SubmitOpportunityApprovalAction } from './opportunity.actions';
 // Resubmit for Approval (#2979): a rejected account's way back into review.
 export { ResubmitAccountApprovalAction } from './account.actions';
 // A declarative update (`operation: 'update'`): no body, the platform writes

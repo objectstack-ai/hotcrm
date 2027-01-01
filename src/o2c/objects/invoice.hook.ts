@@ -4,6 +4,7 @@ import type { Hook, HookContext } from '@objectstack/spec/data';
 import type { HookApi } from '../../sales/objects/_hook-api';
 import { createOwnerFromSource } from './_owner-from-source';
 import { createO2cRowStamp } from './_row-stamp';
+import { createSellerCompanyHook } from '../../sales/objects/_seller-company';
 
 /** The account stamp and Synced At — see `_row-stamp.ts`. */
 const invoiceRowStamp: Hook = createO2cRowStamp('crm_invoice', 'invoice_row_stamp');
@@ -544,7 +545,16 @@ const invoiceQuotaRefresh: Hook = {
         const rid = refId(r.id);
         if (!rid || done.includes(rid)) continue;
         done.push(rid);
-        await api.object('crm_invoice_request').update({ id: rid, quota_check: null }, { where: { id: rid } });
+        // Held between an approval decision and its judgement (hotcrm#3227):
+        // the platform refuses this write RECORD_LOCKED. Skip that request and
+        // go on, as `sales_order_status_request_check` does (`guarded`), so one
+        // held request does not leave the others unrefreshed. Anything else
+        // still throws.
+        try {
+          await api.object('crm_invoice_request').update({ id: rid, quota_check: null }, { where: { id: rid } });
+        } catch (err) {
+          if ((err as { code?: unknown } | null)?.code !== 'RECORD_LOCKED') throw err;
+        }
       }
     }
   },
@@ -679,4 +689,7 @@ const invoiceRequestRegister: Hook = {
   },
 };
 
-export default [invoiceRedReversalGuard, invoiceVoidGuard, invoiceRequestRegister, invoiceRowStamp, invoicePlanStepGuard, invoiceNumberUnique, invoiceFigures, invoiceKind, invoiceOwnerFromSource, invoiceQuotaRefresh];
+/** Take the seller of the invoice request, the order or the contract the invoice comes from (hotcrm#3066). */
+const invoiceSellerCompany = createSellerCompanyHook('crm_invoice', 'invoice_seller_company');
+
+export default [invoiceRedReversalGuard, invoiceVoidGuard, invoiceRequestRegister, invoiceRowStamp, invoicePlanStepGuard, invoiceNumberUnique, invoiceFigures, invoiceKind, invoiceOwnerFromSource, invoiceQuotaRefresh, invoiceSellerCompany];

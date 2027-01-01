@@ -104,7 +104,6 @@ const QUOTES = 'revenue/docs/crm_revenue_quotes.md';
 const CASES = 'service/docs/crm_service_cases.md';
 const BILLING = 'revenue/docs/crm_revenue_billing_handoff.md';
 const CAMPAIGN_FLOWS = 'marketing/docs/crm_marketing_automation.md';
-const PSA_APPROVALS = 'psa/docs/crm_psa_approvals_budget.md';
 const COLLECTION_PLAN = 'o2c/docs/crm_o2c_collection_plan.md';
 const INVOICES = 'o2c/docs/crm_o2c_invoices_payments.md';
 
@@ -321,22 +320,16 @@ const RULES: Rule[] = [
     pointsToFlow: withZh(SALES_LEADS),
   },
   {
-    // #2913: the quote manual embeds the flow and names the line, so it may
-    // state neither spelling of the percentage the start condition cuts at.
-    label: 'quote discount-approval line (%)',
-    extract: () => capCel('quote_discount_approval', /record\.discount > (\d+)/),
-    display: (v) => [`${v}%`, `${v} %`],
-    docs: [],
+    // hotcrm#3207: the quote approval's director tier, read off the quote as
+    // submitted (exclusive), as the order's. Which quotes need approval at
+    // all is `quote_approval_status`'s (a hook, not a flow, since #3208 reads
+    // each line's list price), so its 30% and 100,000 are not a flow's to hold.
+    label: 'quote director approval threshold',
+    extract: () => capCel('quote_discount_approval', /quoteRecord\.approval_amount > (\d+)/),
+    display: money,
+    docs: withZh(ADMIN_KNOBS),
     pointsToFlow: withZh(QUOTES),
-  },
-  {
-    // #2913: the share a top-up must raise the baseline by to go to finance,
-    // read from the branch condition the PSA manual's embed draws.
-    label: 'budget top-up finance-review share (%)',
-    extract: () => capCel('project_budget_approval', /\* 100 >= (\d+) \* vars\.projectRecord\.approved_budget/),
-    display: (v) => [`${v}%`, `${v} %`],
-    docs: [],
-    pointsToFlow: withZh(PSA_APPROVALS),
+    absent: moneyAny,
   },
   {
     // #2913: the payment-term day counts the confirmed order's plan is dated

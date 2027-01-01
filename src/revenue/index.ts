@@ -13,13 +13,13 @@ import { ProductCatalogDashboard } from './dashboards/index.js';
 import { ProductDataset } from './datasets/index.js';
 import {
   PriceBookAddProductsFlow, QuoteAcceptedContractDraftFlow, QuoteAcceptedOrderFlow, QuoteDiscountApprovalFlow,
-  QuoteExpirationFlow, QuoteGenerationFlow, WonNetAmountBackfillFlow,
+  QuoteExpirationFlow, QuoteGenerationFlow, WonNetAmountBackfillFlow, OpportunityApprovedAdvanceFlow,
 } from './flows/index.js';
 import {
   OpportunityLineItem, PriceBook, PriceBookEntry, Product, Quote, QuoteLineItem,
 } from './objects/index.js';
 import {
-  opportunityLineItemHook, priceBookEntryHook, priceBookHook, productHook, quoteHook, quoteLineItemHook,
+  opportunityLineItemHook, priceBookEntryHook, priceBookHook, productHook, quoteHook, quoteApprovalHook, quoteLineItemHook,
 } from './objects/hooks.js';
 import { QuotePrintPage } from './pages/index.js';
 import { RevenueTranslations } from './translations/index.js';
@@ -36,7 +36,7 @@ import { OpportunityLineItemViews, PriceBookViews, ProductViews, QuoteLineItemVi
  * `*.hook.ts` may default-export an ARRAY of hooks.
  */
 export const revenueHooks = [
-  opportunityLineItemHook, priceBookHook, priceBookEntryHook, productHook, quoteHook, quoteLineItemHook,
+  opportunityLineItemHook, priceBookHook, priceBookEntryHook, productHook, quoteHook, quoteApprovalHook, quoteLineItemHook,
 ].flat();
 
 /**
@@ -53,6 +53,8 @@ export const revenueFlows = [
   // An accepted quote's two automations (hotcrm#2558), each an administrator's
   // switch: the order ships on, the contract draft ships off. See each flow.
   QuoteAcceptedOrderFlow, QuoteAcceptedContractDraftFlow,
+  // An approved large deal with a quote moves to Proposal (hotcrm#3206).
+  OpportunityApprovedAdvanceFlow,
 ];
 
 /**

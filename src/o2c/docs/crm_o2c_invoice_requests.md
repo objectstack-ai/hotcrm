@@ -22,7 +22,13 @@ records it here afterwards.
 
 - **An order or a contract.** Every request names one of them. The order fills
   the account and its contract; another account's order or contract is
-  refused.
+  refused. The Order picker lists only the account's Confirmed and Completed
+  orders, the ones a request can be submitted on; a request whose order later
+  goes back to draft or is cancelled keeps it.
+- **The seller, in a group of companies.** Seller Company is taken from the
+  order, or without an order from the contract, and taken again when the
+  request moves to another one. It can be changed until the request is
+  submitted. The invoice registered from the request takes the request's.
 - **Accounts in approval.** No request is created for an account that is
   Pending or Rejected in account approval.
 - **Tax, line by line.** Total (Tax Incl.) = quantity × unit price (tax
@@ -87,7 +93,10 @@ records it here afterwards.
   or Rejected by hand, and Partly Invoiced comes from the invoices finance
   registers. Only finance cancels a request that is To Invoice, with a reason,
   and marks **Invoicing Complete**, which closes what is not invoiced yet.
-  Finance creates no request, and no request is deleted.
+  Finance creates no request, and no request is deleted. A cancelled request
+  is closed: nobody changes or deletes it, an administrator included. Its
+  header shows Cancelled with a Locked mark beside it, and no Rejected badge,
+  even after a rejection; the approval history stays on the Approvals tab.
 - **The invoice quota.** A request that names an order draws on the order; one
   that names only a contract draws on the contract. **Requested** on the order
   and the contract adds up the requests In Approval, To Invoice and Partly
@@ -143,8 +152,10 @@ records it here afterwards.
   order or contract.
 - **Who is told.** In the app's inbox, with a link: a request approved to To
   Invoice tells everyone in Accounts Receivable; a rejection at any level
-  tells the requester; each invoice registered against a request tells the
-  requester. A recall, and an invoice entered with no request, tell nobody.
+  tells the requester, with the approver's comment; each invoice registered against a request tells the
+  requester. The requester gets one notice per decision: approved, the
+  approval's own **Request approved**; rejected, only the rejection notice.
+  A recall, and an invoice entered with no request, tell nobody.
 - **Invoices come through a request.** Sales cannot enter an invoice
   directly. Accounts Receivable and the Finance Controller enter, correct and
   void invoices (import, catch-up), and neither deletes one.

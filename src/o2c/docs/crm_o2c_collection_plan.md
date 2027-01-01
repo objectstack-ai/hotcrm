@@ -31,7 +31,11 @@ When the order sits under a contract (a framework agreement or a subscription co
 a milestone of the order takes that contract too. The order's page then shows
 its own plan, and the contract's page totals the plans of all its orders. A
 milestone that names an order and a different contract is refused, and so is
-one whose order and contract belong to different accounts.
+one whose order and contract belong to different accounts. A milestone whose
+order is under no contract cannot be put under a contract either, from the
+contract's **Add** or the form: put the order under the contract first, and its
+milestones follow (below). A contract's **Add** lists only its account's
+milestones that are under no contract yet.
 
 An order that gets its contract only after its milestones were saved (with
 **Draft Contract**, or by choosing the order's **Contract**) passes it to the
@@ -68,9 +72,7 @@ received on it and the amount invoiced against it (the invoices naming it; a
 cancelled invoice counts for nothing), and one with money received or an invoice naming it is never deleted: when that
 floor holds it up, the order shows **Payment Plan Differs**. An order with more
 than one generated plan is left as it is, and so is a cancelled order's
-generated plan (Prepare Billing refuses a project whose order is **Cancelled**, so it adds
-no billing plan to it: link the project to its current order, and the next run
-bills onto that order).
+generated plan.
 
 ## The plan of a contract whose value changes
 
@@ -197,6 +199,6 @@ On the contract the totals sit in the **Contract Value** section, and on the
 account in **Financials**. They move whenever a milestone, an invoice, a
 payment, an order or a contract is saved, and nobody edits them. Everyone who
 reads a contract reads its totals; the account's take a role that works with
-the customer's money (sales, finance, marketing, service, project managers,
-administrators). Someone who holds only CRM User, the set every member gets,
-or a consultant reads the account without them.
+the customer's money (sales, finance, marketing, service, administrators).
+Someone who holds only CRM User, the set every member gets, reads the account
+without them.

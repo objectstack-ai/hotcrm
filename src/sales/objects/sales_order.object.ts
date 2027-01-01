@@ -2,6 +2,7 @@
 
 import { ObjectSchema, Field } from '@objectstack/spec/data';
 import { P, cel } from '@objectstack/spec';
+import { sellerCompanyField, sellerIsCompany } from './_seller-company';
 
 /**
  * Sales Order (REQ-0010, hotcrm#2555).
@@ -309,6 +310,13 @@ export const SalesOrder = ObjectSchema.create({
       allowCreate: false,
     }),
 
+    // The company that sells (hotcrm#3066), which the order's invoice requests
+    // and invoices take. Shown in a group of companies only
+    // (`_seller-company.ts`). Locked for people past Draft with the order's
+    // amount and lines, in `sales_order_workflow`, not `readonlyWhen`: the note
+    // on Subtotal below.
+    seller_company: sellerCompanyField('basic'),
+
     customer_po_number: Field.text({
       label: 'Customer PO Number',
       group: 'basic',
@@ -439,6 +447,7 @@ export const SalesOrder = ObjectSchema.create({
   // Predicates below are TOTAL: every `record.x` read is `has()`-guarded
   // (AGENTS.md; test/object-validation-predicates.test.ts).
   validations: [
+    sellerIsCompany,
     {
       name: 'shipped_after_order',
       type: 'script',
@@ -461,6 +470,13 @@ export const SalesOrder = ObjectSchema.create({
       // rule 7): an order already saved with another account's contract is
       // refused on its next edit until its contract or account is corrected.
       //
+      // The contract's account is read behind its own `has()` (#3107): when
+      // the quote, opportunity or contact an order came from is deleted, the
+      // platform empties the order's link and judges its rules with no
+      // related record, so an unguarded read refused the delete. A write that
+      // sets or keeps a contract resolves it first, so the guard lets no
+      // other account's contract through.
+      //
       // The message is fixed text: 18.6.0 interpolates no record values into
       // a rule's message, so it names the fields, not the two accounts.
       name: 'contract_same_account',
@@ -477,16 +493,6 @@ export const SalesOrder = ObjectSchema.create({
         severity: 'error',
         message:
           "This contract belongs to another account. An order can only carry a contract of its own Account: choose one of this account's contracts, or clear Contract.",
-        //
-        // The contract's account is read behind `has()` of the same path. When
-        // a delete clears one of the order's references (its owner, contact,
-        // opportunity, submitter or quote), the platform judges the order's
-        // rules with no related record (spec 19.1, lint rule
-        // `cleared-reference-rule-reads`); an unguarded read then cannot be
-        // evaluated and the delete of the user, contact, opportunity or quote
-        // is refused. Behind `has()` the rule is judged as if the contract's
-        // account were missing on that write only; every save by a person
-        // still reads it.
         condition: P`has(record.crm_account) && record.crm_account != null && has(record.crm_contract.crm_account) && record.crm_contract.crm_account != record.crm_account`,
       },
     },

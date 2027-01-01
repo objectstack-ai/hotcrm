@@ -80,11 +80,20 @@ type FlowNode = Flow['nodes'][number];
  * - **Approved** — once Accounts Receivable approves and the request is To
  *   Invoice, everyone holding Accounts Receivable is told it is in their To
  *   Invoice queue (`notify_to_invoice`, template `crm.invoice_request_to_invoice`).
- * - **Rejected** — at any level, the requester is told, with the request to
- *   correct and send again or cancel (`notify_rejected`,
- *   `crm.invoice_request_rejected`).
+ * - **Rejected** — at any level, the requester is told, with the comment the
+ *   approver gave and the request to correct and send again or cancel
+ *   (`notify_rejected`, `crm.invoice_request_rejected`; hotcrm#3229). A
+ *   rejected request is sent again, so the request carries one `reject`
+ *   action per run: the one read (`get_rejection`) is on the approval step
+ *   of this run that rejected (`REJECTING_STEP_REQUEST`).
  * - **Recalled** — nobody: the requester withdrew it themselves, as on the
  *   account and the opportunity approvals.
+ *
+ * The requester hears of each outcome once (hotcrm#3228). A rejection is this
+ * flow's notice alone: every step says `outcomeNotice: 'flow_on_reject'`, so
+ * the platform sends no "request rejected" notice of its own. An approval is
+ * the platform's "request approved" notice alone, since this flow tells
+ * Accounts Receivable, not the requester.
  *
  * Inbox only, as the account's and the opportunity's approval results. The
  * Accounts Receivable holders are read in the request's own organization.
@@ -145,7 +154,19 @@ const review = (approvers: Array<{ type: 'manager' | 'field' | 'position'; value
   excludeSubmitter: true,
   onEmptyApprovers: 'admin_rescue' as const,
   behavior: 'first_response' as const,
+  // hotcrm#3040 ruling A, on every approval of this app: a reject or a recall
+  // does not put back the values from before the submitting save. The flow
+  // writes the outcome itself, and what was submitted stays, as on 19.0.
+  restorePriorValues: false,
   lockRecord: true,
+  // hotcrm#3228: a rejection is told to the requester by this flow's own
+  // `notify_rejected` (with the approver's comment and what to do next), so
+  // the platform's generic "request rejected" notice would be a second notice
+  // about the same event. An approval is still told by the platform: the
+  // flow's approved notice goes to Accounts Receivable, not to the requester,
+  // so the platform's is the requester's one notice then. Read on the step
+  // whose decision ends the approval, which for a rejection is any of the three.
+  outcomeNotice: 'flow_on_reject' as const,
 });
 
 /**
@@ -161,6 +182,12 @@ const review = (approvers: Array<{ type: 'manager' | 'field' | 'position'; value
  * closing write and before the end: the invoice request's notices
  * (hotcrm#3060), the red reversal request's (hotcrm#3077). A flow that names
  * none goes from the closing write straight to the end.
+ *
+ * `handOff` is written with the Approver as the approval goes from one step
+ * to the next (`stamp_senior`, `clear_approver`). The invoice request writes
+ * its Quota Check empty there (hotcrm#3227), so `invoice_request_quota`
+ * decides it again: between a decision and the approval's judgement of it the
+ * request is held, and a quota refresh that came then skipped it.
  */
 export interface TwoLevelApproval {
   name: string;
@@ -174,6 +201,7 @@ export interface TwoLevelApproval {
   approved: { id: string; label: string; status: string };
   afterApproved?: FlowNode[];
   afterRejected?: FlowNode[];
+  handOff?: Record<string, unknown>;
 }
 
 /** `head` → each of `tail` in order → `end`; the last edge keeps `endId`. */
@@ -243,7 +271,7 @@ export const twoLevelApprovalFlow = (o: TwoLevelApproval): Flow => {
         id: 'stamp_senior',
         type: 'update_record',
         label: 'Stamp the Senior Manager as Approver',
-        config: setRecord({ approver: cel`vars.requestRecord.senior_approver` }),
+        config: setRecord({ approver: cel`vars.requestRecord.senior_approver`, ...o.handOff }),
       },
       {
         id: 'senior_review',
@@ -263,7 +291,7 @@ export const twoLevelApprovalFlow = (o: TwoLevelApproval): Flow => {
         id: 'clear_approver',
         type: 'update_record',
         label: 'Hand to Accounts Receivable',
-        config: setRecord({ approver: null }),
+        config: setRecord({ approver: null, ...o.handOff }),
       },
       {
         id: 'finance_review',
@@ -315,6 +343,17 @@ export const twoLevelApprovalFlow = (o: TwoLevelApproval): Flow => {
 /** The request, by its number, for the notices. */
 const NOTICE_DATA = { number: cel`has(record.request_number) ? record.request_number : ""` };
 
+/**
+ * The approval request of the step that rejected, in this run: the first
+ * rejection ends the run, so exactly one step of it decided `reject`. A step
+ * that approved before it carries `approve`, and a run before it (the request
+ * sent again) is another run's variables, so neither is picked.
+ */
+export const REJECTING_STEP_REQUEST = cel`has(vars.finance_review) && has(vars.finance_review.decision) && vars.finance_review.decision == "reject" && has(vars.finance_review.requestId) ? vars.finance_review.requestId
+  : has(vars.senior_review) && has(vars.senior_review.decision) && vars.senior_review.decision == "reject" && has(vars.senior_review.requestId) ? vars.senior_review.requestId
+  : has(vars.manager_review) && has(vars.manager_review.decision) && vars.manager_review.decision == "reject" && has(vars.manager_review.requestId) ? vars.manager_review.requestId
+  : ""`;
+
 export const InvoiceRequestApprovalFlow: Flow = twoLevelApprovalFlow({
   name: 'invoice_request_approval',
   label: 'Invoice Request Approval',
@@ -325,6 +364,9 @@ export const InvoiceRequestApprovalFlow: Flow = twoLevelApprovalFlow({
   condition: INVOICE_REQUEST_SUBMITTED_NOW,
   getRecordLabel: 'Get Request',
   approved: { id: 'mark_to_invoice', label: 'Mark To Invoice', status: 'to_invoice' },
+  // A quota refresh that came while the request was held skipped it
+  // (hotcrm#3227); the hand-off to the next step decides the check again.
+  handOff: { quota_check: null },
   afterApproved: [
     {
       id: 'get_receivables',
@@ -354,6 +396,17 @@ export const InvoiceRequestApprovalFlow: Flow = twoLevelApprovalFlow({
   ],
   afterRejected: [
     {
+      id: 'get_rejection',
+      type: 'get_record',
+      label: 'Get the Rejection',
+      config: {
+        objectName: 'sys_approval_action',
+        filter: { request_id: REJECTING_STEP_REQUEST, action: 'reject', organization_id: cel`record.organization_id` },
+        fields: ['id', 'comment'],
+        outputVariable: 'rejectionRecord',
+      },
+    },
+    {
       id: 'notify_rejected',
       type: 'notify',
       label: 'Notify Requester — Rejected',
@@ -363,7 +416,10 @@ export const InvoiceRequestApprovalFlow: Flow = twoLevelApprovalFlow({
         severity: 'warning',
         topic: 'invoice_request_rejected',
         template: 'crm.invoice_request_rejected',
-        templateData: NOTICE_DATA,
+        templateData: {
+          ...NOTICE_DATA,
+          comment: cel`has(vars.rejectionRecord) && vars.rejectionRecord != null && has(vars.rejectionRecord.comment) && vars.rejectionRecord.comment != null && vars.rejectionRecord.comment != "" ? vars.rejectionRecord.comment : "-"`,
+        },
         actionUrl: '/crm_invoice_request/{{record.id}}',
       },
     },

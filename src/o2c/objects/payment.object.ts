@@ -113,6 +113,13 @@ export const Payment = ObjectSchema.create({
       // package says it is nullable (a managed upgrade's
       // `relaxInstallDeclaredNotNull`; hotcrm#2557, ruling A on #2583).
       storage: { notNull: false },
+      // Scoped to the account (hotcrm#3200), as the order lookup is: the
+      // contract page's Add lists only that account's rows with no contract,
+      // where it listed every account's. The contract page's New seeds the
+      // account with the contract (objectstack#37283), so the prefilled
+      // contract is kept. A row whose order is under no contract is still
+      // refused this contract on save (`_row-stamp.ts`, `order_outside`).
+      dependsOn: ['crm_account'],
       deleteBehavior: 'restrict',
       lookupAutofill: [{ target: 'crm_account', source: 'crm_account', overwrite: true }],
     }),
@@ -239,11 +246,12 @@ export const Payment = ObjectSchema.create({
     // ObjectStack 19.0.0 the console hides that Add instead. It also turns on
     // the tab's multi-select Delete, and opens the per-object batch routes
     // (`/data/OBJECT/batch`, `createMany`, `updateMany`, `deleteMany`) to API
-    // callers, which write rows by record id: a batch upsert there matches on
-    // `id` only, never on `erp_ref` (19.0.0 `batchData`), so an ERP keyed on
-    // `erp_ref` still goes through the import mapping. It grants nothing: every
-    // row in a batch is still written as the caller, through the same permission
-    // set, sharing rule, validation and hook as a single save.
+    // callers. A batch upsert there matches on `id`, or on a field declared
+    // unique; `erp_ref` is unique within a company only (hotcrm#3067), which it
+    // answers 400, so an ERP keyed on `erp_ref` goes through the import mapping.
+    // It grants nothing: every row in a batch is still written as the caller,
+    // through the same permission set, sharing rule, validation and hook as a
+    // single save.
     apiMethods: ['get', 'list', 'create', 'update', 'delete', 'bulk'],
   },
 });

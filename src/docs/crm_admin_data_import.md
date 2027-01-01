@@ -47,7 +47,7 @@ Each saved mapping matches a row to an existing record by a business key:
 | **Account** | **Account Name** | A row naming an account that already exists updates it. Account names are unique within your organization. |
 | **Contact** | **Email** | A row whose email already belongs to a contact updates that contact, including the account it sits under. One email address belongs to one contact in your organization. Email is optional: a row without one is matched to nothing and always creates a contact. |
 | **Lead** | **Email** | A row whose email already belongs to a lead updates that lead. |
-| **Invoice** | **ERP Reference** | A row carrying an invoice's ERP reference updates that invoice, so a nightly file from the ERP never doubles an invoice. With several companies, the reference is one per company: see below. Imported from **Invoices** (Order to Cash). |
+| **Invoice** | **ERP Reference** | A row carrying an invoice's ERP reference updates that invoice, so a nightly file from the ERP never doubles an invoice. Once the organization has a company, the reference is one per company: see below. Imported from **Invoices** (Order to Cash). |
 | **Payment** | **ERP Reference** | The same, for a payment. Imported from **Payments** (Order to Cash). |
 
 So re-running a corrected file updates rather than duplicates. A row updates
@@ -64,10 +64,58 @@ Name already exists" when you cannot. Have the platform administrator clear the
 demo records first; see the
 [Go-Live Checklist](./crm_admin_setup.md).
 
+## Once the organization has a company
+
+This section applies from the first business unit of the kind **Company**.
+Without one, an ERP reference is one in the whole organization, and nothing
+here applies.
+
+A record gets its company when it is created, and **Edit** does not change it.
+The **ERP Reference** of an invoice and of a payment, and the **External
+Reference** of an order, are unique within a company, and an import matches
+inside the company of the row. **It does not find a record of no company**: a
+payment is then entered a second time, and an invoice row fails, because its
+**Invoice Number** is already used. The other way round is the same: the import
+of someone outside the company, such as an integration's nightly file, does not
+find the company's record, unless the row names a document of the company. So:
+
+- **Mark the records you already have.** Those entered before the organization
+  had a company, or before HotCRM recorded one, name none. Before the next
+  import, whoever runs the server first marks them with
+  `os migrate owning-companies --apply`, then replaces the old
+  organization-wide rule with `os migrate apply`. A record whose company cannot
+  be decided, because neither its documents nor its owner has one, stays
+  unmarked, and the next import doubles it. The command counts these: put their
+  owners in the company, then run it again.
+- **Put everyone who imports, and every owner of documents, in the company**,
+  an integration's own user too. What a person outside it creates has no
+  company, unless it names a document that has one.
+- **A deposit that gets its order later** can be entered twice. Imported with
+  the account alone, it has the company of the person who imports it, or none
+  when that person is in no company; imported again with the order of another
+  company, it is a second payment. So move the first payment before the second
+  import: in the **⋯** menu on its page, the accountant chooses **Move to
+  Another Company** and the order's company. The row with the order then updates
+  that payment. For a payment that is to stay with the first company, fill in
+  **Owning Company** in both files with that company instead: the payment then
+  stays there, although the order belongs to another one.
+- **An invoice that gets its order later** is not doubled: the row with the
+  order of another company fails, because its **Invoice Number** is already
+  used. A system administrator moves the invoice to the order's company in the
+  same way, then the row is imported again. The accountant cannot move an
+  invoice.
+- **With only one company, the menu does not show Move to Another Company.**
+  There, delete a payment of no company, then import the row with its order.
+  For an invoice of no company, fill in the order by hand, then run
+  `os migrate owning-companies --apply`, which fills in only a company that is
+  missing.
+
 ## In a group with several companies
 
 This section is for an organization with several business units of the kind
-**Company**. With one company, or none, nothing here applies.
+**Company**. With one company only the table matters: what a person outside it
+creates takes the company of the document it names. Without a company, nothing in
+this section applies.
 
 **A document belongs to the company of the document it is made from**, not to
 the company of its customer, because a customer may be shared by the whole
@@ -82,7 +130,6 @@ the record is created:
 | **Payment Plan** and **Invoice Request** | order, contract |
 | **Invoice** | invoice request, order, contract |
 | **Payment** | invoice, payment plan, order, contract |
-| **Project** | order, contract, opportunity |
 
 With none of them it belongs to the company of its owner, as accounts, leads
 and opportunities always do. An invoice or a payment with none belongs to the
@@ -91,17 +138,9 @@ belong to the company of the record they stand under. The company is recorded
 on the document; it does not by itself change who can see it, which permission
 sets and sharing decide as before.
 
-**Numbers from an ERP are one per company:** the **ERP Reference** of an
-invoice and of a payment, and the **External Reference** of an order. An import
-matches inside the company of the row. Account names and contact emails stay
-unique in the whole organization, so two companies do not enter the same
-customer twice.
-
-**Records entered before the organization had a company, or before HotCRM
-recorded one, name no company**, and an import of a company does not find them.
-Before the next import, whoever runs the server first marks them with
-`os migrate owning-companies --apply`, then lets a second company use the same
-numbers with `os migrate apply`.
+**Two companies may use the same ERP number**, each for its own record: see
+the section above. Account names and contact emails stay unique in the whole
+organization, so two companies do not enter the same customer twice.
 
 ## Leads that repeat someone you know
 

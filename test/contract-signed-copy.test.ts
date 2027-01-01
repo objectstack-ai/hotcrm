@@ -10,7 +10,7 @@ import { PrintContractAction } from '../src/sales/actions/contract.actions';
 import { PrintQuoteAction } from '../src/revenue/actions/quote.actions';
 import { Contract } from '../src/sales/objects/contract.object';
 import { Quote } from '../src/revenue/objects/quote.object';
-import { hotcrmStack, signUpPerson, committedFile, today, type Person } from './helpers/verify-stack';
+import { hotcrmStack, signUpPerson, committedFile, systemUpdate, today, type Person, QUOTE_APPROVED } from './helpers/verify-stack';
 import { dialogOffers } from './helpers/record-dialog';
 
 type Rec = Record<string, any>;
@@ -292,16 +292,23 @@ describe('Activated requires the signed copy (crm_contract.signed_copy, a transi
     }])));
   });
 
-  it('refuses clearing the signed copy off an activated contract', async () => {
+  // A person never gets this far: the terms lock on activation, and a
+  // person's change of the signed copy is refused by name first (hotcrm#3220,
+  // `contract-activated-locks.test.ts`). The gate is what holds every other
+  // writer, the system included.
+  it('refuses clearing the signed copy off an activated contract, a system write included', async () => {
     const c = await contractOf({ status: 'activated', signed_copy: await committedFile(verify, manager.id) });
-    expectSignedCopyRefusal(await refusal(verify.hooks.run('crm_contract', 'update', { id: c.id, signed_copy: null }, as(manager))));
+    expectSignedCopyRefusal(await refusal(systemUpdate(verify, 'crm_contract', { id: c.id, signed_copy: null })));
+    const byHand = await refusal(verify.hooks.run('crm_contract', 'update', { id: c.id, signed_copy: null }, as(manager)));
+    expect(byHand?.code).toBe('RECORD_LOCKED');
   });
 
   it('leaves a contract activated before the rule alone: other edits save, and it still ends', async () => {
     const c = await contractOf({ status: 'activated', signed_copy: await committedFile(verify, manager.id) });
     await predating('crm_contract', c.id);
-    await verify.hooks.run('crm_contract', 'update', { id: c.id, special_terms: 'Renewal at list.' }, as(manager));
-    expect((await stored('crm_contract', c.id)).special_terms).toBe('Renewal at list.');
+    // Description, as Special Terms lock on activation (hotcrm#3220).
+    await verify.hooks.run('crm_contract', 'update', { id: c.id, description: 'Renewal at list.' }, as(manager));
+    expect((await stored('crm_contract', c.id)).description).toBe('Renewal at list.');
     await verify.hooks.run('crm_contract', 'update', { id: c.id, status: 'terminated' }, as(manager));
     expect((await stored('crm_contract', c.id)).status).toBe('terminated');
   });
@@ -313,7 +320,7 @@ describe('Accepted requires the signed copy (crm_quote.signed_copy, a transition
     const { account, contact } = await parties();
     return (await verify.seed('crm_quote', [{
       name: `Signed Quote ${++k}`, crm_account: account.id, crm_contact: contact.id, owner_id: rep.id, status: 'presented',
-      quote_date: '2030-01-01', expiration_date: '2030-02-01', ...doc,
+      quote_date: '2030-01-01', expiration_date: '2030-02-01', ...QUOTE_APPROVED, ...doc,
     }]))[0]!;
   };
   const accept = (id: string) => verify.actions.run('crm_quote', 'accept_quote', { as: rep.token, recordId: id });

@@ -1,9 +1,10 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { describe, it, expect, beforeAll } from 'vitest';
+import { ExpressionEngine } from '@objectstack/formula';
 import type { VerifyStack } from '@objectstack/verify';
 import contractHooks from '../src/sales/objects/contract.hook';
-import { packFor } from './helpers/composed-stack';
+import stack, { packFor } from './helpers/composed-stack';
 import { hotcrmStack, signUpPerson, committedFile, runShippedHook, type Person } from './helpers/verify-stack';
 
 /**
@@ -88,6 +89,16 @@ describe('an Activated or Expired contract is not deleted by hand (#2875)', () =
     expect((await stored(contract.id))?.status).toBe('activated');
   }, 60_000);
 
+  it.each(['en', 'zh-CN', 'es-ES', 'ja-JP'])('the refusal quotes the contract\'s name, in %s (#3226)', async (locale) => {
+    const contract = await contractAt('activated');
+    const res = await remove(contract.id, admin.token, locale);
+    expect({ status: res.status, code: res.code }, res.text).toEqual({ status: 409, code: 'RECORD_LOCKED' });
+    expect(res.message).toBe(reason('activated', contract.name, locale === 'en' ? undefined : locale));
+    const QUOTES: Record<string, [string, string]> = { en: ['"', '"'], 'zh-CN': ['\u201c', '\u201d'], 'es-ES': ['\u00ab', '\u00bb'], 'ja-JP': ['\u300c', '\u300d'] };
+    const [open, close] = QUOTES[locale]!;
+    expect(res.message).toContain(`${open}${contract.name}${close}`);
+  }, 60_000);
+
   it('an Expired contract: the administrator is refused, with no way back, and it stays', async () => {
     const contract = await contractAt('expired');
     const res = await remove(contract.id, admin.token);
@@ -155,4 +166,49 @@ describe('an Activated or Expired contract is not deleted by hand (#2875)', () =
     expect(String(err!.userMessage)).toBe(reason('expired', contract.name));
     await expect(runShippedHook(verify, guard, { ...handDelete, referentialCascadeDelete: true })).resolves.toBeDefined();
   }, 60_000);
+});
+
+/**
+ * No Delete on an Activated or Expired contract (hotcrm#3226). Measured on
+ * 2026-12-31 (hotcrm 0f523a1): the record's menu offered Delete on an
+ * Activated contract, and the guard above refused it only after the confirm
+ * dialog. `crm_contract.userActions.delete.visibleWhen` is judged here on the
+ * platform's CEL engine against the row the REST door returns (what the
+ * console binds), beside the administrator's real delete of the same row: the
+ * menu offers Delete exactly where the guard lets the one role that may delete
+ * in every other status through. Its per-person cases (a submitted Draft,
+ * another status for a rep or manager) stay with the guard.
+ */
+describe('the menu offers no Delete where the guard refuses everyone (#3226)', () => {
+  const deleteWhen = (): unknown =>
+    (((stack as Rec).objects as Rec[]).find((o) => o.name === 'crm_contract')!).userActions?.delete?.visibleWhen;
+  const offered = (record: Rec): boolean => {
+    const result = ExpressionEngine.evaluate<boolean>(deleteWhen() as never, { record }) as Rec;
+    expect(result.ok, `predicate did not evaluate on ${JSON.stringify(record)}: ${JSON.stringify(result)}`).toBe(true);
+    return result.value === true;
+  };
+
+  it('declares the predicate', () => {
+    expect(deleteWhen(), 'crm_contract.userActions.delete.visibleWhen').toBeTruthy();
+  });
+
+  it.each(['activated', 'expired', 'draft', 'in_approval', 'pending_signature', 'terminated'])(
+    'a %s contract: Delete is offered exactly when the administrator\'s delete goes through',
+    async (status) => {
+      const contract = await contractAt(status);
+      const read = await verify.apiAs(admin.token, 'GET', `/data/crm_contract/${contract.id}`);
+      const body = (await read.json()) as Rec;
+      expect(read.status, JSON.stringify(body)).toBe(200);
+      const menu = offered(body.record);
+      const res = await remove(contract.id, admin.token);
+      if (res.status !== 200) expect({ status: res.status, code: res.code }, res.text).toEqual({ status: 409, code: 'RECORD_LOCKED' });
+      expect(menu, `menu vs server on ${status}`).toBe(res.status === 200);
+      expect(menu).toBe(status !== 'activated' && status !== 'expired');
+    },
+    60_000,
+  );
+
+  it('is total: a record with no status yet offers Delete', () => {
+    expect(offered({})).toBe(true);
+  });
 });
