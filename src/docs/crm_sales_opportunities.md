@@ -67,7 +67,7 @@ where the reason is entered.
 
 ## Stalled-deal nudge (automatic)
 
-Where the deployment has switched scheduled work on (an administrator setting),
+Unless the deployment has turned scheduled work off (an administrator setting),
 a daily sweep finds any open opportunity that has sat in its current stage
 longer than the stalled-deal window. The time of day it runs and the length of
 the window are set on the **Stalled Deal Alert** flow. The owner is notified — the owner alone, not

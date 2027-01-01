@@ -1138,15 +1138,16 @@ async function main(): Promise<number> {
         `${listOf(waiting.map((r) => String(r.submitter_id ?? '')))}, in the Approvals inbox of ` +
         `${listOf(waiting.flatMap(approversOf))}.\n`
       : `   Save an open opportunity of $100K or more as its owner to see manager_review route to ${manager}.\n`) +
-    // #3023: the platform runs no scheduled flow on a development server unless
-    // it is told to, and nothing else on the demo box says so. The script
-    // cannot read the server's environment, so it always says it.
-    `\n   Scheduled work is OFF by default: it runs only when the server was started with\n` +
-    `   OS_AUTOMATION_SCHEDULED_WORK_ENABLED=true. Without it, the clock-driven parts of the\n` +
-    `   demo stand still: no case is flagged as past its SLA, no quote past its expiry date is\n` +
-    `   marked expired, no renewal task opens for a contract nearing its end, and no task\n` +
-    `   reminder goes out. To turn it on, add that line to a .env file in the repository root\n` +
-    `   and restart pnpm dev.\n`,
+    // #3023: whether the platform runs scheduled flows on a development server
+    // depends on one variable, and nothing else on the demo box says so. Since
+    // ObjectStack 19.1.0 unset means on. The script cannot read the server's
+    // environment, so it always says it.
+    `\n   Scheduled work is ON by default: it runs unless the server was started with\n` +
+    `   OS_AUTOMATION_SCHEDULED_WORK_ENABLED=false. With it on, the clock-driven parts of the\n` +
+    `   demo move on their own: a case past its SLA is flagged, a quote past its expiry date is\n` +
+    `   marked expired, a renewal task opens for a contract nearing its end, and task\n` +
+    `   reminders go out. To keep them still, add that line to a .env file in the repository\n` +
+    `   root and restart pnpm dev.\n`,
   );
   return 0;
 }
