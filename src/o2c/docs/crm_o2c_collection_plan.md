@@ -102,10 +102,10 @@ never reopened, so nothing brings the deleted milestones back; the
 
 ## Who may change the plan
 
-Reps, sales managers and administrators add, change and remove the milestones
-of any account they can read; editing the account or the contract is not
-needed. Everyone who can read an account reads its
-milestones. Finance reads them and never changes them.
+Reps add, change and remove the milestones of their own orders and contracts,
+sales managers and administrators every milestone; editing the account or the
+contract is not needed. Seeing the account does not show its milestones.
+Finance reads them and never changes them.
 
 **Record Payment** on a milestone is finance's shortcut: it is shown only to
 those who may record payments (the Accounts Receivable position and

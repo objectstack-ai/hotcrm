@@ -85,7 +85,8 @@ is what widens them. Writing one requires edit access to that parent.
 
 **A rule widens one object, not the records under it.** The account rules above
 hand over the account and — through `controlled_by_parent` — its contacts and
-its billing records. Quotes, orders, contracts and tasks on that account are
+its billing info. Quotes, orders, contracts, payment plans, invoice requests,
+invoices, payments and tasks on that account are
 `private`, each its own owner's, and opportunities only widen for the ≥ $100k
 leadership rules, so those related lists stay own-only for a territory
 recipient, and for the account's owner too: a colleague's quote on their
@@ -141,8 +142,9 @@ until the request ends.
 
 A person sells only to a customer they can open: when one company sells to a
 customer of another, share the account with the people who need it. Read is
-enough to quote, to order and to see the billing. Each company's quotes, orders
-and contracts on it stay its own. Before you
+enough to quote and to order. Each company's quotes, orders and contracts on
+it, with their payment plans, invoice requests, invoices and payments, stay its
+own. Before you
 add the second company, choose the unit on every position you assigned and have
 the company written on existing records; until then a record without one is
 reached only from the top unit and by its owner.

@@ -23,9 +23,8 @@ contract it bills; a payment names the **payment plan** it collects, or the
 order or the contract it pays. One invoice for several orders, or an advance
 that matches nothing yet, names only the account.
 
-The Accounts Receivable position enters and imports them on every account. It
-reads every account and edits none: reading the account is enough to write its
-invoices and payments. The Finance Controller enters, corrects and voids
+The Accounts Receivable position enters and imports them, in a group of several
+companies for its own company. It reads the accounts and edits none. The Finance Controller enters, corrects and voids
 invoices too. Nobody in finance deletes an invoice: a wrong one is voided or
 red-reversed. A rep's invoice comes through an invoice request.
 
@@ -62,8 +61,11 @@ red-reversed. A rep's invoice comes through an invoice request.
   makes no difference, and nobody changes the owner on the record itself. When
   the order, the contract or the account gets a new owner, they follow. One
   saved before HotCRM worked this way keeps its owner until then, and one
-  restored from the recycle bin has the owner it was deleted with. The owner
-  does not decide who opens the record: the account's sharing does.
+  restored from the recycle bin has the owner it was deleted with. A rep
+  opens the invoices and payments they own, also on a colleague's account, and
+  not those of a colleague. When the order, the contract and the account have
+  no owner, finance reads the record and cannot change it: give one of them an
+  owner.
 - **Due Date.** Left empty, it is filled on save: the **Issue Date** plus the
   **Payment Terms** of the contract, or of the order when there is no contract
   or it has no terms: the number of days the chosen term names (Due on Receipt
@@ -74,7 +76,7 @@ red-reversed. A rep's invoice comes through an invoice request.
 - **Red reversal.** A wrong invoice, returned goods, a stopped service or a
   sales allowance is corrected by red-reversing the whole invoice: there is no
   partial reversal and no negative invoice. **Request Red Reversal** on an
-  **Issued** invoice (sales on its own accounts' invoices, or finance) takes a
+  **Issued** invoice (sales on the invoices it can open, or finance) takes a
   **Reason**, a **Description** and an **Attachment** (with the reason
   **Other**, the Description is required), and starts the same
   two-level approval as an invoice request (the direct manager, then
@@ -222,7 +224,8 @@ own user too.
 
 **A deposit imported with the account alone, and again with the order of another
 company, is a second payment**, because the company is written when the record is
-created. Before the second import, move the first payment to the order's company:
+created: that of the person who imports, or the account's when that person is in
+no company. Before the second import, move the first payment to the order's company:
 **Move to Another Company** in the **⋯** menu on its page, which the accountant
 can use. The row with the order then updates that payment. For a payment that is
 to stay with the first company, fill in **Owning Company** in both files with

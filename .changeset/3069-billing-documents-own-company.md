@@ -1,0 +1,23 @@
+---
+"hotcrm": minor
+---
+
+Clause-②: no
+Metadata-protocol: none
+
+An invoice, a payment, an invoice request and a payment plan step are opened by the people of the order they belong to, not by whoever can open the customer (#3069). A rep sees the invoices and payments of their own orders, also on a colleague's account.
+
+FROM: everyone who could open an account opened all its invoices, payments, invoice requests and payment plan steps, as far as their role reads those records.
+
+TO:
+- **Sales reps** read the invoices and payments of the orders and contracts they own, and read and change their payment plans and invoice requests. Those of a colleague on the rep's account are no longer shown.
+- **Sales Managers** read the invoices, payments, invoice requests and payment plans of their own company, and change its payment plans and its invoice requests.
+- **Finance Controller** and **Accounts Receivable** read those of their own company, and write there what they write today. **Sales Director**, **Executive** and **Service Director** read there what they read today. Administrators are unchanged.
+- **Sharing an account** opens its contacts and its billing info. It no longer opens its payment plans, invoice requests, invoices and payments. Sharing an order does not open them either: share the record, or change the order's owner.
+- **Lines and red reversal requests** still follow their invoice or request.
+- **An invoice or a payment with the account alone** belongs to the company of the person who enters it. Entered by someone in no company, such as the head office, it now takes the account's company. It stays there when it gets its order later. An import that is to update it names that company under **Owning Company**.
+- **Naming a record.** An invoice or an invoice request that names an order, a contract, an account or a request the writer cannot open is refused, with the same message as a record that does not exist. An invoice number used in another company on the same account is still refused, without naming the other invoice.
+
+With one company: managers, finance, leadership and the service director open everything they open today. What changes is the above for reps and for anyone who received an account through sharing, and one thing for everybody: **a record without an owner is read only**. Finance can no longer correct an invoice or a payment nobody owns, nor a manager its payment plan. Only records whose order, contract and account have no owner are affected.
+
+To do before the update: look for orders, contracts and accounts without an owner and give them one; their invoices, payments, invoice requests and payment plan steps follow. Records keep the owner they have, and nothing is rewritten: an invoice, a payment or a step saved before its owner followed the order may still belong to the finance person who entered it. The rep does not see such a record until the order, the contract or the account gets a new owner; list the old ones with **Invoices** and **Payments**, filtered by owner. A permission set or sharing rule you added that relied on the account opening these records needs its own grant on them.

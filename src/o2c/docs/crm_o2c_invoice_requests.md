@@ -159,9 +159,9 @@ records it here afterwards.
 - **Invoices come through a request.** Sales cannot enter an invoice
   directly. Accounts Receivable and the Finance Controller enter, correct and
   void invoices (import, catch-up), and neither deletes one.
-- **Who sees a request.** Whoever can see its account; finance sees all. An
-  approver who cannot see the account sees the request only in their
-  approval Inbox, where they decide it.
+- **Who sees a request.** The owner of its order or contract, their
+  sales managers, sales leadership and finance. An approver who is none of
+  them sees the request only in their approval Inbox, where they decide it.
 
 ```metadata
 type: state_machine

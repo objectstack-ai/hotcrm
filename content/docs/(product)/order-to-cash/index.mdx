@@ -45,14 +45,14 @@ A launcher decides what is offered, not what may be opened: an app left off it s
 
 | Person | Collection plan | Invoices and payments |
 | --- | --- | --- |
-| Sales rep | Create, edit and delete the steps of the accounts they can read | Read |
-| Sales manager | Create, edit and delete the steps of the accounts they can read | Read |
-| Accounts Receivable (finance) | Read | Enter, edit, delete and import, on every account |
+| Sales rep | Create, edit and delete the steps of their own orders and contracts | Read, those of their own orders and contracts |
+| Sales manager | Create, edit and delete every step | Read |
+| Accounts Receivable (finance) | Read | Enter, edit and import both; delete a payment, never an invoice |
 | Administrator | Everything | Everything |
 
-Reading an account is enough to write its plan, invoices and payments, as far as the table above allows: a rep keeps the plan without editing the account or the contract, and finance enters invoices and payments on accounts it only reads. Someone who cannot read an account writes none of the three.
+A rep keeps the plan without editing the account or the contract, and finance enters invoices and payments on accounts it only reads. An order, a contract, an invoice request or an account can be named only by someone who can open it. In a group of several companies, managers and finance work on the records of their own company.
 
-Everyone else who can read an account reads its plan, invoices and payments with it, as far as their role reads those records at all: the three records follow the account's sharing. Finance gets its access from the **Accounts Receivable** position; an administrator assigns it under **Setup → Access & Sharing → Positions**.
+Being able to open an account does not open its plan, invoice requests, invoices or payments: these belong to the people who sold, as below. Leadership and the service director read them all, as far as their role reads those records. Finance gets its access from the **Accounts Receivable** position; an administrator assigns it under **Setup → Access & Sharing → Positions**.
 
 Sales never records a payment. A figure a rep sees is always one finance wrote, so a commission plan built on collections never reads a number the rep typed.
 
@@ -62,7 +62,7 @@ A payment plan, an invoice request, an invoice and a payment belong to the **own
 
 When the order gets a new owner, all of these records get the same one, and the same goes for the contract and the account. Nobody changes the owner on the record itself. A record saved before HotCRM worked this way keeps its owner until its order, contract or account gets a new one.
 
-The owner says who is responsible. It does not decide who can open the record: that is still the account's sharing, as above. In a group of several companies, the record also stays with its company when its owner changes.
+A rep opens the records they own, so a rep who sells on a colleague's account sees the invoices and payments of their own orders, and the colleague does not. To show a colleague one record, share it. When the order, the contract and the account have no owner, neither has the record: finance and the managers read it and cannot change it until one of them gets an owner. In a group of several companies, the record also stays with its company when its owner changes.
 
 ## Not every customer uses it
 

@@ -12,9 +12,9 @@ FROM: everyone who could open an account opened all its quotes, orders and contr
 TO:
 - **Sales reps** read and edit the quotes, orders and contracts they own. A colleague's document on their account is no longer theirs to open.
 - **Creating.** Whoever can read an account can create a quote, an order or a contract on it. Before, it took the right to edit the account.
-- **Sharing an account** opens its contacts, invoice requests, payment plan, invoices and payments, as before. It no longer opens its quotes, orders and contracts. Share the document itself.
+- **Sharing an account** opens its contacts and billing info, as before. It no longer opens its quotes, orders and contracts. Share the document itself.
 - **Sales Managers** read and change all quotes, orders and contracts of their own company, and those without an owner. To delete one without an owner, give it an owner first. **Sales Director**, **Executive**, **Finance Controller** and **Accounts Receivable** read those of their own company, finance without quotes as before. Administrators are unchanged.
-- **Lines** and a contract's **change orders** still follow their document. Invoices, payments, invoice requests and payment plan steps still follow the account.
+- **Lines** and a contract's **change orders** still follow their document. Invoices, payments, invoice requests and payment plan steps have a note of their own.
 - **Change Owner** on an account offers its quotes, orders and contracts under **Also move related records**, not ticked. Ticked, the previous owner's documents move with the account, and their invoices and payments take the new owner too. Not ticked, they stay with the previous owner, and the new account owner does not see them; move them later with **Change Owner** in each list.
 - **A framework agreement** can be named on an order, an invoice request or a payment step only by someone who can open it. To let a colleague order under yours, share the contract.
 - **Deleting a contact** is still refused while an open opportunity, an open quote or an activated contract uses it, also when you cannot see that record; the message gives the number.
