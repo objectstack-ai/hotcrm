@@ -1,6 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { defineView } from '@objectstack/spec/ui';
+import { sellerNotOwningCompanyView } from '../../sales/views/_seller-not-owning-company';
 
 /**
  * Invoice Request views (hotcrm#3054):
@@ -15,6 +16,8 @@ import { defineView } from '@objectstack/spec/ui';
  *     that is Over Available is red (hotcrm#3055): the approver decides.
  *   • To Invoice — finance's queue: To Invoice and Partly Invoiced, oldest
  *     submission first.
+ *   • Seller Is Not the Owning Company — the requests to check in a group of
+ *     companies, before an invoice is issued from them (hotcrm#3068).
  *
  * Both queues, and All Invoice Requests, show the Billing Details Reminder
  * (hotcrm#3144): empty when there is nothing to check. It replaces the Billing
@@ -92,5 +95,8 @@ export const InvoiceRequestViews = defineView({
       ],
       sort: [{ field: 'submitted_at', order: 'asc' }],
     },
+
+    /** Documents to check in a group of companies (hotcrm#3068) */
+    seller_not_owning_company: sellerNotOwningCompanyView('crm_invoice_request', { number: 'request_number', amount: 'total_amount' }),
   },
 });

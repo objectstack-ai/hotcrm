@@ -404,6 +404,7 @@ export const esES: TranslationData = {
         all_quotes: { label: 'Todas las Cotizaciones' },
         quote_pipeline: { label: 'Pipeline de Cotizaciones' },
         quote_calendar: { label: 'Calendario de Cotizaciones' },
+        seller_not_owning_company: { label: 'La vendedora no es la empresa propietaria' },
       },
       _sections: {
         basic: { label: 'Información de la Cotización' },
