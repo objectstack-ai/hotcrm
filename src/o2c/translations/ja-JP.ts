@@ -281,6 +281,9 @@ export const jaJP: TranslationData = {
         billing_milestone_source: { message: 'このステップが属する注文または契約を選択してください。' },
       },
       fields: {
+        owner_id: {
+          label: '所有者',
+        },
         name: {
           label: 'マイルストーン',
           help: '契約上のこのステップの呼び名。例：「前払い 30%」「稼働開始」「2 年目」。',
@@ -682,6 +685,9 @@ export const jaJP: TranslationData = {
         payment_amount_above_zero: { message: '入金の金額は 0 より大きくしてください。' },
       },
       fields: {
+        owner_id: {
+          label: '所有者',
+        },
         payment_number: {
           label: '入金番号',
         },

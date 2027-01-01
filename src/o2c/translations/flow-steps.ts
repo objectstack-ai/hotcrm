@@ -17,6 +17,40 @@ import type { TranslationBundle } from '@objectstack/spec/system';
 export const O2cFlowStepTranslations: TranslationBundle = {
   'zh-CN': {
     flows: {
+      sales_order_owner_follow: {
+        label: '订单负责人同步到相关记录',
+        nodes: {
+          start: { label: '开始（订单换了负责人）' },
+          get_document: { label: '重新读取订单' },
+          guard_steps: { label: '回款计划随之变更' },
+          guard_requests: { label: '开票申请随之变更' },
+          guard_invoices: { label: '发票随之变更' },
+          guard_payments: { label: '回款随之变更' },
+          end: { label: '结束' },
+        },
+      },
+      contract_owner_follow: {
+        label: '合同负责人同步到相关记录',
+        nodes: {
+          start: { label: '开始（合同换了负责人）' },
+          get_document: { label: '重新读取合同' },
+          guard_steps: { label: '回款计划随之变更' },
+          guard_requests: { label: '开票申请随之变更' },
+          guard_invoices: { label: '发票随之变更' },
+          guard_payments: { label: '回款随之变更' },
+          end: { label: '结束' },
+        },
+      },
+      account_owner_follow: {
+        label: '客户负责人同步到发票和回款',
+        nodes: {
+          start: { label: '开始（客户换了负责人）' },
+          get_document: { label: '重新读取客户' },
+          guard_invoices: { label: '发票随之变更' },
+          guard_payments: { label: '回款随之变更' },
+          end: { label: '结束' },
+        },
+      },
       sales_order_contract_fill: {
         label: '订单合同同步到其下属记录',
         nodes: {
@@ -224,6 +258,40 @@ export const O2cFlowStepTranslations: TranslationBundle = {
   },
   'ja-JP': {
     flows: {
+      sales_order_owner_follow: {
+        label: '注文の所有者を関連レコードに反映',
+        nodes: {
+          start: { label: '開始（注文の所有者が変わった）' },
+          get_document: { label: '注文を読み直す' },
+          guard_steps: { label: '入金計画を追従' },
+          guard_requests: { label: '請求書発行依頼を追従' },
+          guard_invoices: { label: '請求書を追従' },
+          guard_payments: { label: '入金を追従' },
+          end: { label: '終了' },
+        },
+      },
+      contract_owner_follow: {
+        label: '契約の所有者を関連レコードに反映',
+        nodes: {
+          start: { label: '開始（契約の所有者が変わった）' },
+          get_document: { label: '契約を読み直す' },
+          guard_steps: { label: '入金計画を追従' },
+          guard_requests: { label: '請求書発行依頼を追従' },
+          guard_invoices: { label: '請求書を追従' },
+          guard_payments: { label: '入金を追従' },
+          end: { label: '終了' },
+        },
+      },
+      account_owner_follow: {
+        label: '取引先の所有者を請求書と入金に反映',
+        nodes: {
+          start: { label: '開始（取引先の所有者が変わった）' },
+          get_document: { label: '取引先を読み直す' },
+          guard_invoices: { label: '請求書を追従' },
+          guard_payments: { label: '入金を追従' },
+          end: { label: '終了' },
+        },
+      },
       sales_order_contract_fill: {
         label: '注文の契約を関連レコードに反映',
         nodes: {
@@ -431,6 +499,40 @@ export const O2cFlowStepTranslations: TranslationBundle = {
   },
   'es-ES': {
     flows: {
+      sales_order_owner_follow: {
+        label: 'El propietario del pedido pasa a sus registros',
+        nodes: {
+          start: { label: 'Inicio (el pedido tiene un nuevo propietario)' },
+          get_document: { label: 'Volver a leer el pedido' },
+          guard_steps: { label: 'Los planes de cobro cambian de propietario' },
+          guard_requests: { label: 'Las solicitudes de factura cambian de propietario' },
+          guard_invoices: { label: 'Las facturas cambian de propietario' },
+          guard_payments: { label: 'Los cobros cambian de propietario' },
+          end: { label: 'Fin' },
+        },
+      },
+      contract_owner_follow: {
+        label: 'El propietario del contrato pasa a sus registros',
+        nodes: {
+          start: { label: 'Inicio (el contrato tiene un nuevo propietario)' },
+          get_document: { label: 'Volver a leer el contrato' },
+          guard_steps: { label: 'Los planes de cobro cambian de propietario' },
+          guard_requests: { label: 'Las solicitudes de factura cambian de propietario' },
+          guard_invoices: { label: 'Las facturas cambian de propietario' },
+          guard_payments: { label: 'Los cobros cambian de propietario' },
+          end: { label: 'Fin' },
+        },
+      },
+      account_owner_follow: {
+        label: 'El propietario de la cuenta pasa a facturas y cobros',
+        nodes: {
+          start: { label: 'Inicio (la cuenta tiene un nuevo propietario)' },
+          get_document: { label: 'Volver a leer la cuenta' },
+          guard_invoices: { label: 'Las facturas cambian de propietario' },
+          guard_payments: { label: 'Los cobros cambian de propietario' },
+          end: { label: 'Fin' },
+        },
+      },
       sales_order_contract_fill: {
         label: 'El contrato del pedido pasa a sus registros',
         nodes: {
