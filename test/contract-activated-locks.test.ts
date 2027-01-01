@@ -246,7 +246,15 @@ describe('saving an Activated contract (hotcrm#3220)', () => {
     const before = await stored(c.id);
     const id = typeof before[field] === 'object' ? before[field].id : before[field];
     const input: Rec = { id: c.id, description: 'Renamed object.', [field]: { id, name: 'Not the signed one', url: '/elsewhere' } };
-    await verify.hooks.run('crm_contract', 'update', input, as(manager));
+    // The account as an object is refused to whoever holds no Modify All on
+    // accounts, before the hook: the platform looks the object up as the
+    // contract's master and finds none. Since hotcrm#3069 that is the sales
+    // manager too, so an administrator shows what the hook does.
+    if (field === 'crm_account') {
+      expect((await refusal(verify.hooks.run('crm_contract', 'update', { ...input }, as(manager))))?.code).toBe('PERMISSION_DENIED');
+    }
+    const who = field === 'crm_account' ? { as: await verify.signIn() } : as(manager);
+    await verify.hooks.run('crm_contract', 'update', input, who);
     const row = await stored(c.id);
     expect(row.description).toBe('Renamed object.');
     expect(JSON.stringify(row[field])).toBe(JSON.stringify(before[field]));

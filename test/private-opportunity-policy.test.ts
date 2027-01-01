@@ -13,8 +13,9 @@ type AnyRec = Record<string, any>;
  * A deal flagged Private stays its owner's, for every org-wide reader
  * (ADR-0058, hotcrm#2489).
  *
- * The rule is "the set that grants `viewAllRecords` on opportunities also
- * carries the private-deal row filter". It lived in `sales_manager` and was
+ * The rule is "the set that reads opportunities beyond its holder's own also
+ * carries the private-deal row filter", whether it reads them by View All or
+ * by the record scope Own Company (hotcrm#3069). It lived in `sales_manager` and was
  * copied into `marketing_user`; `finance_controller` and Project Delivery's
  * `project_manager` (#2316, no longer packaged since hotcrm#3214) were added
  * without it, and every finance, PMO, project-director and project-manager
@@ -32,9 +33,10 @@ const permissionSets: AnyRec[] = (stack as any).permissions ?? [];
  */
 const EXEMPT = new Set(['system_admin']);
 
+/** Reads other people's deals: a bypass bit, or any record scope wider than `own`. */
 const readsEveryOpportunity = (ps: AnyRec): boolean => {
   const grant = (ps.objects ?? {}).crm_opportunity ?? {};
-  return grant.viewAllRecords === true || grant.modifyAllRecords === true;
+  return grant.viewAllRecords === true || grant.modifyAllRecords === true || (grant.readScope ?? 'own') !== 'own';
 };
 
 const carriesThePolicy = (ps: AnyRec): boolean =>
