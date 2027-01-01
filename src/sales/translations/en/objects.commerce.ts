@@ -22,6 +22,10 @@ export const commerce: Record<string, ObjectTranslationData> = {
   crm_contract: {
     label: 'Contract',
     pluralLabel: 'Contracts',
+    _validations: {
+      seller_is_company: { message: 'Seller Company must be a business unit of kind Company.' },
+      seller_is_company_check: { message: 'Seller Company must be a business unit of kind Company.' },
+    },
     fields: {
       contract_number: { label: 'Contract Number' },
       name: { label: 'Contract Name' },
@@ -95,6 +99,11 @@ export const commerce: Record<string, ObjectTranslationData> = {
       // Versions (hotcrm#2809).
       applied_change_count: { label: "Applied Changes" },
       version: { label: "Version", help: "The contract version: 1 as signed, plus one for each change order that took effect." },
+      seller_company: { label: 'Seller Company', help: 'The company that sells and is named as the seller. Filled with the company this record belongs to, or with the seller of the document it is made from. It does not change who can see or edit the record.' },
+      seller_signed_name: { label: 'Seller Name as Signed', help: "The seller's legal name when the document was signed. It does not change afterwards." },
+      seller_signed_tax_id: { label: 'Seller Tax Number as Signed', help: "The seller's tax number when the document was signed. It does not change afterwards." },
+      seller_name: { label: 'Seller', help: 'The seller the printed document names.' },
+      seller_tax_id: { label: 'Seller Tax Number', help: 'The tax number of the seller the printed document names.' },
     },
     // Print Contract (#2317).
     _actions: {
@@ -209,6 +218,10 @@ export const commerce: Record<string, ObjectTranslationData> = {
     },
     label: 'Order',
     pluralLabel: 'Orders',
+    _validations: {
+      seller_is_company: { message: 'Seller Company must be a business unit of kind Company.' },
+      seller_is_company_check: { message: 'Seller Company must be a business unit of kind Company.' },
+    },
     fields: {
       owner_id: { label: 'Order Owner' },
       order_number: { label: 'Order Number' },
@@ -237,6 +250,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       approval_reason: { label: 'Approval Reason', help: 'Why the order needs approval. Written when it is submitted.', options: { no_contract: 'No contract', discount_over: 'Discount over 30%', discount_unknown: 'No standard price, the discount cannot be judged', large_amount: 'Over 500,000', over_quota: 'Over the framework agreement\'s quota', no_ceiling: 'Framework agreement with no agreed total' } },
       approval_amount: { label: 'Approval Amount', help: 'The amount the approval decides on: the Total Price, or, over a framework agreement\'s quota, the agreement\'s orders in total with this one. Written when the order is submitted.' },
       fulfillment_status: { label: 'Fulfillment Status', options: { not_shipped: 'Not Shipped', partially_shipped: 'Partially Shipped', shipped: 'Shipped' } },
+      seller_company: { label: 'Seller Company', help: 'The company that sells and is named as the seller. Filled with the company this record belongs to, or with the seller of the document it is made from. It does not change who can see or edit the record.' },
     },
     _views: {
       all_sales_orders: { label: 'All Orders' },

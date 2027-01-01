@@ -25,6 +25,10 @@ records it here afterwards.
   refused. The Order picker lists only the account's Confirmed and Completed
   orders, the ones a request can be submitted on; a request whose order later
   goes back to draft or is cancelled keeps it.
+- **The seller, in a group of companies.** Seller Company is taken from the
+  order, or without an order from the contract, and taken again when the
+  request moves to another one. It can be changed until the request is
+  submitted. The invoice registered from the request takes the request's.
 - **Accounts in approval.** No request is created for an account that is
   Pending or Rejected in account approval.
 - **Tax, line by line.** Total (Tax Incl.) = quantity × unit price (tax

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import type { TranslationData } from '@objectstack/spec/system';
+import { sellerCompanyRefusals } from '../../sales/translations/es-ES/seller-company';
 
 /**
  * Español (es-ES) — the Order to Cash module's own translations: every row whose
@@ -82,6 +83,9 @@ export const esES: TranslationData = {
         },
       },
     },
+    // Which company may be named as the seller (hotcrm#3066).
+    invoice_request_seller_company: sellerCompanyRefusals,
+    invoice_seller_company: sellerCompanyRefusals,
     // The invoice request's refusals (hotcrm#3054); the row stamp's are the invoice's own sentences.
     invoice_request_row_stamp: {
       refusals: {
@@ -347,6 +351,8 @@ export const esES: TranslationData = {
       pluralLabel: 'Facturas',
       description: 'Una factura que finanzas emitió a una cuenta, sobre su pedido o contrato',
       _validations: {
+        seller_is_company: { message: 'La empresa vendedora debe ser una unidad de negocio de tipo Empresa.' },
+        seller_is_company_check: { message: 'La empresa vendedora debe ser una unidad de negocio de tipo Empresa.' },
         invoice_due_not_before_issue: { message: 'La fecha de vencimiento ({{ record.due_date | date:iso }}) es anterior a la fecha de emisión ({{ record.issue_date | date:iso }}). Introduzca una fecha de vencimiento igual o posterior a la de emisión.' },
         invoice_e_invoice_not_voided: { message: 'Una factura electrónica totalmente digital no se puede anular. Solicite una rectificación en rojo.' },
         invoice_paper_void_in_issue_month: { message: 'Una factura en papel solo se puede anular en el mes en que se emitió ({{ record.issue_date | date:iso }}). Pasado ese mes, solicite una rectificación en rojo.' },
@@ -514,6 +520,7 @@ export const esES: TranslationData = {
         owner_id: {
           label: 'Propietario',
         },
+        seller_company: { label: 'Empresa vendedora', help: 'La empresa que vende y figura como vendedora. Se rellena con la empresa a la que pertenece este registro o con la vendedora del documento del que procede. No cambia quién puede ver o editar el registro.' },
       },
       // Red reversal on the invoice (hotcrm#3059).
       _actions: {
@@ -921,6 +928,7 @@ export const esES: TranslationData = {
         owner_id: {
           label: 'Propietario',
         },
+        seller_company: { label: 'Empresa vendedora', help: 'La empresa que vende y figura como vendedora. Se rellena con la empresa a la que pertenece este registro o con la vendedora del documento del que procede. No cambia quién puede ver o editar el registro.' },
       },
       _views: {
         all_invoice_requests: {
@@ -961,6 +969,8 @@ export const esES: TranslationData = {
         },
       },
       _validations: {
+        seller_is_company: { message: 'La empresa vendedora debe ser una unidad de negocio de tipo Empresa.' },
+        seller_is_company_check: { message: 'La empresa vendedora debe ser una unidad de negocio de tipo Empresa.' },
         invoice_request_order_or_contract: {
           message: 'Elija el pedido o el contrato para el que se solicita esta factura.',
         },
