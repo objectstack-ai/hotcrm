@@ -1,0 +1,99 @@
+// Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
+
+import { describe, it, expect, beforeAll } from 'vitest';
+import type { VerifyStack } from '@objectstack/verify';
+import { hotcrmStack, signUpPerson, type Person } from './helpers/verify-stack';
+import { salesDocuments, type Rec } from './helpers/sales-documents';
+
+/**
+ * A rule about one document that looks at another keeps its answer when the
+ * writer cannot open the other one (hotcrm#3069 part C). Each hook below reads
+ * as the system, pinned to the organization; read as the writer, the step goes
+ * through or the value stays empty, and the case is red.
+ */
+
+let verify: VerifyStack;
+let ann: Person;
+let bob: Person;
+let receivable: Person;
+const { one, row, send, account, contact, document, force } = salesDocuments(() => verify);
+const FRAMEWORK = { contract_form: 'framework', payment_terms: 'net_30' };
+
+beforeAll(async () => {
+  verify = await hotcrmStack();
+  ann = await signUpPerson(verify, 'ann@unseen.test', { name: 'ann', positions: ['crm_sales_rep'] });
+  bob = await signUpPerson(verify, 'bob@unseen.test', { name: 'bob', positions: ['crm_sales_rep'] });
+  receivable = await signUpPerson(verify, 'receivable@unseen.test', { name: 'receivable', positions: ['crm_ar_accountant'] });
+}, 240_000);
+
+/** Ann's account, and on it Bob's activated framework agreement. */
+const underBobsAgreement = async (): Promise<{ customer: string; agreement: string }> => {
+  const customer = await account(ann);
+  const agreement = await document('crm_contract', customer, bob, FRAMEWORK);
+  await force('crm_contract', agreement, { status: 'activated' });
+  expect((await send(ann, 'GET', `/data/crm_contract/${agreement}`)).status, 'the premise').toBe(404);
+  return { customer, agreement };
+};
+
+describe('an order under a contract its owner cannot open', () => {
+  it('over the agreement\'s quota, confirming it asks for approval', async () => {
+    const { customer, agreement } = await underBobsAgreement();
+    const order = await document('crm_sales_order', customer, ann, { crm_contract: agreement, subtotal: 600_000 });
+    expect((await send(ann, 'PATCH', `/data/crm_sales_order/${order}`, { status: 'confirmed' })).status).toBe(200);
+    expect((await row('crm_sales_order', order))?.status).toBe('in_approval');
+  }, 60_000);
+
+  it('the amount and the lines are locked while its order contract is in approval', async () => {
+    const customer = await account(ann);
+    const contract = await document('crm_contract', customer, bob, { contract_form: 'order' });
+    const order = await document('crm_sales_order', customer, ann, { crm_contract: contract });
+    await force('crm_contract', contract, { status: 'in_approval', contract_form: 'order' });
+    const amount = await send(ann, 'PATCH', `/data/crm_sales_order/${order}`, { subtotal: 5 });
+    const line = await send(ann, 'POST', '/data/crm_sales_order_line', { crm_sales_order: order, product_title: 'X', quantity: 1, unit_price: 3 });
+    expect([amount.status, line.status]).toEqual([409, 409]);
+  }, 60_000);
+
+  it('the owner plans, requests and is invoiced on it as before', async () => {
+    const { customer, agreement } = await underBobsAgreement();
+    const order = await document('crm_sales_order', customer, ann, { crm_contract: agreement });
+    await force('crm_sales_order', order, { status: 'confirmed' });
+    const step = await send(ann, 'POST', '/data/crm_billing_milestone', { name: 'Step', crm_account: customer, crm_sales_order: order, planned_amount: 1, planned_date: '2027-01-01' });
+    const request = await send(ann, 'POST', '/data/crm_invoice_request', { crm_account: customer, crm_sales_order: order });
+    const invoice = await send(receivable, 'POST', '/data/crm_invoice', {
+      invoice_number: 'UN-1', crm_account: customer, crm_sales_order: order, issue_date: '2026-12-01', amount: 1, invoice_type: 'vat_special', invoice_medium: 'paper',
+    });
+    expect([step.status, request.status, invoice.status], JSON.stringify([step.body, request.body, invoice.body])).toEqual([201, 201, 201]);
+    const id = (made: Rec): string => String(made.id ?? made.record?.id ?? made.data?.id);
+    for (const [object, made] of [['crm_billing_milestone', step], ['crm_invoice_request', request], ['crm_invoice', invoice]] as const) {
+      const stored = await row(object, id(made.body));
+      expect([stored?.crm_contract, stored?.owner_id], object).toEqual([agreement, ann.id]);
+    }
+  }, 60_000);
+
+  it('an order, a step or a request cannot name a document its writer cannot open', async () => {
+    const { customer, agreement } = await underBobsAgreement();
+    const theirs = await document('crm_sales_order', customer, bob);
+    const own = await document('crm_sales_order', customer, ann);
+    const got = [
+      await send(ann, 'PATCH', `/data/crm_sales_order/${own}`, { crm_contract: agreement }),
+      await send(ann, 'POST', '/data/crm_billing_milestone', { name: 'Step', crm_account: customer, crm_sales_order: theirs, planned_amount: 1, planned_date: '2027-01-01' }),
+      await send(ann, 'POST', '/data/crm_invoice_request', { crm_account: customer, crm_sales_order: theirs }),
+    ];
+    expect(got.map((answer) => answer.status)).toEqual([400, 400, 400]);
+    const names = [String((await row('crm_contract', agreement))?.name), String((await row('crm_sales_order', theirs))?.name)];
+    for (const answer of got) for (const name of names) expect(JSON.stringify(answer.body)).not.toContain(name);
+  }, 60_000);
+});
+
+describe('a deal a colleague quoted', () => {
+  it('a large deal is won on a colleague\'s accepted quote, without an approval', async () => {
+    const customer = await account(ann);
+    const deal = await one('crm_opportunity', { name: 'Large', crm_account: customer, stage: 'proposal', amount: 150_000, close_date: '2027-06-30', owner_id: ann.id });
+    const won = (): ReturnType<typeof send> => send(ann, 'PATCH', `/data/crm_opportunity/${deal}`, { stage: 'closed_won', win_reason: 'better_price' });
+    expect((await won()).status, 'the premise: without a quote it is refused').toBeGreaterThanOrEqual(400);
+    const quote = await document('crm_quote', customer, bob, { crm_opportunity: deal, subtotal: 150_000 });
+    await force('crm_quote', quote, { status: 'accepted' });
+    const answer = await won();
+    expect(answer.status, JSON.stringify(answer.body)).toBe(200);
+  }, 60_000);
+});
