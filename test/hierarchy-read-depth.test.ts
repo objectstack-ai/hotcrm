@@ -33,17 +33,12 @@ import stack from './helpers/composed-stack';
  *
  * The 2026-08-31 ruling on #1378 named an action: give `sales_manager` a
  * `crm_opportunity.readScope` of `own_and_reports`. It was measured **inert**
- * and the ruling was amended on 2026-09-08. The mechanism is asserted in
- * `a hierarchy readScope beside viewAllRecords: true is never consulted` below,
- * and it is this: `PermissionEvaluator.getEffectiveScope` short-circuits to
- * `'org'` on `viewAllRecords || modifyAllRecords` (`@objectstack/plugin-security`
- * 17.3.0, `dist/index.mjs:1996`) one line BEFORE it reads `op.readScope`
- * (`dist/index.mjs:1998`) — and that line 1998 is the only runtime read of
- * `op.readScope` in any installed `@objectstack` package. `sales_manager` holds
- * `viewAllRecords: true` on `crm_opportunity`, so a `readScope` written there
- * would be stored, reported by a capability census as coverage, and never once
- * consulted. The platform accepts it with no diagnostic; that trap is filed
- * upstream as objectstack-ai/objectstack#16870 and is not compensated for here.
+ * and the ruling was amended on 2026-09-08: `PermissionEvaluator.getEffectiveScope`
+ * answers `'org'` on `viewAllRecords || modifyAllRecords` before it reads
+ * `readScope`, and `sales_manager` held `viewAllRecords: true` there. Since
+ * hotcrm#3069 it holds the record scope `company` instead, which is not a
+ * hierarchy depth and reads wider than one. The case `a hierarchy readScope
+ * beside viewAllRecords: true …` measures the first half.
  *
  * ### ⭐ What would make this test WRONG — it is built to be falsifiable
  *
@@ -207,10 +202,13 @@ describe('the hierarchy READ capability in the platform vocabulary (#1378)', () 
     // :1998), so on the grant the earlier ruling named the key is inert: stored,
     // counted by a capability census as coverage, never once read.
     const evaluator = new PermissionEvaluator() as AnyRec;
-    const salesManager = ((stack as AnyRec).permissions as AnyRec[])
+    const authored = ((stack as AnyRec).permissions as AnyRec[])
       .find((p) => p.name === 'sales_manager') as AnyRec;
-    expect(salesManager?.objects?.crm_opportunity?.viewAllRecords, 'the premise of this case')
-      .toBe(true);
+    // The grant the ruling was measured on. Since hotcrm#3069 the profile holds
+    // the record scope `company` here, so View All is spliced back in.
+    expect(authored?.objects?.crm_opportunity?.readScope).toBe('company');
+    const { readScope: _read, writeScope: _write, ...rest } = authored.objects.crm_opportunity as AnyRec;
+    const salesManager = { ...authored, objects: { ...authored.objects, crm_opportunity: { ...rest, viewAllRecords: true } } };
 
     const today = evaluator.getEffectiveScope(
       'read', 'crm_opportunity', [salesManager], { isPrivate: true },

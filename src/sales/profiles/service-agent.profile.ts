@@ -2,6 +2,7 @@
 
 import { o2cAccountFiguresOverUnreadRows } from './_o2c-figures';
 import { EXPENSE_OWN, EXPENSE_REPORT_OWN, EXPENSE_REQUEST_LINE_EDIT, EXPENSE_STANDARD_READ } from './_expense-grants';
+import { READS_COMPANY } from './_company-scope';
 
 /**
  * Two positions distribute this set: `service_agent` (the intake pool) and
@@ -30,7 +31,7 @@ export const ServiceAgentProfile = {
     crm_expense_standard: EXPENSE_STANDARD_READ, // every standard, read (hotcrm#2616)
     // Reference context an agent needs to work ANY ticket — a customer's cases
     // are meaningless without seeing the account/contact behind them, so these
-    // are org-visible reads (viewAllRecords: true), NOT own-only. This was the
+    // read the company's (`_company-scope.ts`), NOT own-only. This was the
     // security-private-no-readscope warning's real signal: allowRead on a
     // private object with no scope had silently locked agents out of every
     // account they didn't personally own.
@@ -38,9 +39,9 @@ export const ServiceAgentProfile = {
     // `src/sales/profiles/index.ts`. `crm_opportunity` carries no export bit: this
     // set has no read on it at all, and the axis never widens read.
     // Create/edit `false` is overridden by the `crm_user` floor for OWN leads (#2231).
-    crm_lead:        { allowCreate: false, allowRead: true,  allowEdit: false, allowDelete: false, viewAllRecords: true,  modifyAllRecords: false, allowExport: true },
+    crm_lead:        { allowCreate: false, allowRead: true,  allowEdit: false, allowDelete: false, ...READS_COMPANY, allowExport: true },
     // Create/edit `false` is overridden by the `crm_user` floor for OWN accounts (#2231).
-    crm_account:     { allowCreate: false, allowRead: true,  allowEdit: false, allowDelete: false, viewAllRecords: true,  modifyAllRecords: false, allowExport: true },
+    crm_account:     { allowCreate: false, allowRead: true,  allowEdit: false, allowDelete: false, ...READS_COMPANY, allowExport: true },
     // Order to Cash: NO read on invoices and payments. Since hotcrm#2557 both
     // are `controlled_by_parent` under the ACCOUNT, so a read grant here would
     // open the rows of every account this set reads. Irene ruled 2026-11-17
@@ -51,13 +52,13 @@ export const ServiceAgentProfile = {
     // the three account figures in `fields` below, so lint reports it as a
     // note quoting the reason (`o2cAccountFiguresOverUnreadRows`).
     // Create `false` is overridden by the `crm_user` floor under OWN accounts (#2231).
-    crm_contact:     { allowCreate: false, allowRead: true,  allowEdit: true,  allowDelete: false, viewAllRecords: true,  modifyAllRecords: false, allowExport: true },
+    crm_contact:     { allowCreate: false, allowRead: true,  allowEdit: true,  allowDelete: false, viewAllRecords: false, modifyAllRecords: false, allowExport: true },
     // Create/read/edit `false` is overridden by the `crm_user` floor for OWN opportunities (#2231).
     crm_opportunity: { allowCreate: false, allowRead: false, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
     // Cases + tasks: an agent's own queue by default (readScope: 'own').
     // Cross-agent visibility exists for CASES only — the escalation rules widen
     // open critical cases to service_manager / service_director. `crm_task` has
-    // no sharing rule at all, so an agent reading an account org-wide still
+    // no sharing rule at all, so an agent reading every account still
     // sees only their own tasks on it (#549).
     crm_case:        { allowCreate: true,  allowRead: true,  allowEdit: true,  allowDelete: false, viewAllRecords: false, modifyAllRecords: false, readScope: 'own' as const, allowExport: true },
     // `allowTransfer` on `crm_task` ONLY — canonical note in
@@ -97,7 +98,7 @@ export const ServiceAgentProfile = {
     // their OWN row (`modifyAllRecords: false` keeps them off everyone else's
     // vote); no delete — a withdrawn opinion is a changed verdict, not an
     // erased one.
-    crm_article_feedback: { allowCreate: true, allowRead: true, allowEdit: true, allowDelete: false, viewAllRecords: true, modifyAllRecords: false },
+    crm_article_feedback: { allowCreate: true, allowRead: true, allowEdit: true, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
     crm_knowledge_article: { allowCreate: true, allowRead: true, allowEdit: true, allowDelete: false, viewAllRecords: true, modifyAllRecords: false },
     // The record Attachments panel: canonical note on `enable.files` in
     // `src/sales/objects/index.ts` (#2029, #2038). Which attachments it lists,

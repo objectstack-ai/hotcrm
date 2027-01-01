@@ -4,6 +4,7 @@ import { INVOICE_REQUEST_LINE_REQUESTER, INVOICE_REQUEST_REQUESTER, INVOICE_REVE
 import { O2C_FIGURE_FIELDS } from './_o2c-figures';
 import { EXPENSE_OWN, EXPENSE_REPORT_OWN, EXPENSE_REQUEST_LINE_EDIT, EXPENSE_STANDARD_READ } from './_expense-grants';
 import { CONTRACT_CHANGE_REQUESTER } from './_contract-change-grants';
+import { READS_COMPANY } from './_company-scope';
 
 export const SalesRepProfile = {
   name: 'sales_rep',
@@ -99,7 +100,7 @@ export const SalesRepProfile = {
     // is `public_read`.
     crm_price_book:  { allowCreate: false, allowRead: true,  allowEdit: false, allowDelete: false, viewAllRecords: true,  modifyAllRecords: false },
     crm_price_book_entry: { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
-    crm_campaign:    { allowCreate: false, allowRead: true,  allowEdit: false, allowDelete: false, viewAllRecords: true,  modifyAllRecords: false },
+    crm_campaign:    { allowCreate: false, allowRead: true,  allowEdit: false, allowDelete: false, ...READS_COMPANY },
     crm_case:        { allowCreate: false, allowRead: true,  allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false, readScope: 'own' as const, allowExport: true },
     crm_task:        { allowCreate: true,  allowRead: true,  allowEdit: true,  allowDelete: true,  viewAllRecords: false, modifyAllRecords: false, readScope: 'own' as const },
 
@@ -117,7 +118,7 @@ export const SalesRepProfile = {
     // Reference catalog (public_read OWD): reps read knowledge articles, which
     // are authored by service.
     // Reads the KB and may rate it; cannot author articles (#601).
-    crm_article_feedback: { allowCreate: true, allowRead: true, allowEdit: true, allowDelete: false, viewAllRecords: true, modifyAllRecords: false },
+    crm_article_feedback: { allowCreate: true, allowRead: true, allowEdit: true, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
     crm_knowledge_article: { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: true,  modifyAllRecords: false },
     // Forecast snapshots are written by the nightly `forecast.hook` job and the
     // `revenue_forecasting` skill, never by hand — read-only, and only the rep's

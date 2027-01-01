@@ -88,6 +88,8 @@ HotCRM 以智能体为先。它提供对象、动作和技能；识别票据、�
 <!-- section:install -->
 ## 试用与安装
 
+**需要 ObjectStack 19.1.0 或更高版本。** 更早的版本会拒绝安装，系统不会有任何改动，但提示里不会说明是版本的原因：请先升级 ObjectStack，再安装或更新 HotCRM。
+
 **从应用市场安装。** 在 [cloud.objectos.ai](https://cloud.objectos.ai) 登录，在应用市场中打开 HotCRM，安装到你的环境。第一次使用 ObjectStack？先用 Starter 模板创建一个环境。
 
 **在本机运行，三条命令**（Node.js 22 或更高版本，以及 pnpm 10）：
