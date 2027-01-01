@@ -121,8 +121,11 @@ before the anniversary. When the start falls on a day the end's month does not
 have, that month's last day completes it: one month from 2026-01-31 ends on
 2026-02-27. Only a save that changes the term or a date is checked: Back to
 Draft, Terminate or an edit of another field is not, so a term stored under an
-older count is corrected on the next edit of the term or the dates. When a change order moves the End Date and the term no longer fits
-it, the term is counted again from the dates the same way.
+older count is corrected on the next edit that changes the term or the
+dates. The edit form sends every field again, and a field sent with the value
+it already has is not a change. When a change order moves the End Date and
+the term no longer fits it, the term is counted again from the dates the same
+way.
 
 ## A contract's name
 

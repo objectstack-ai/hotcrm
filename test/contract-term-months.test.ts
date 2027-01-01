@@ -132,9 +132,10 @@ describe('a Draft contract saved with its term (hotcrm#3221)', () => {
 describe('a stored contract whose term the new count refuses (hotcrm#3221)', () => {
   // A contract stored with 10 months on 2026-12-24 to 2027-12-23 was within a
   // month of the old count (11) and is two months from the new one (12). Only a
-  // write that carries the term or a date is judged, so a save that touches
-  // neither (Back to Draft, Terminate, a note) still saves, and the stored term
-  // is corrected on the next edit that touches the term or the dates.
+  // write that changes the term or a date is judged, so a save that changes
+  // neither (Back to Draft, Terminate, a note, the edit form re-sending every
+  // field with its stored value) still saves, and the stored term is corrected
+  // on the next edit that changes the term or the dates.
   const range = { start_date: '2026-12-24', end_date: '2027-12-23' };
   const previous = { id: 'c1', status: 'pending_signature', ...range, contract_term_months: 10 };
   const save = (input: Rec, event = 'beforeUpdate', prev: Rec | undefined = previous): Promise<unknown> =>
@@ -149,14 +150,31 @@ describe('a stored contract whose term the new count refuses (hotcrm#3221)', () 
     await expect(save({ description: 'Renewal call booked' }, 'beforeUpdate', { ...previous, status: 'draft' })).resolves.toBeTruthy();
   });
 
-  it('an edit that carries the term or a date is judged, on the stored values it leaves', async () => {
+  it('an edit that carries the term or a date with its stored value is not judged', async () => {
     const draft = { ...previous, status: 'draft' };
-    for (const input of [{ contract_term_months: 10 }, { contract_term_months: 15 }, { end_date: '2027-12-23' }, { start_date: '2026-12-24' }]) {
+    for (const input of [
+      { contract_term_months: 10 }, { end_date: '2027-12-23' }, { start_date: '2026-12-24' },
+      // The same day sent as a timestamp, or the term as a string, is no change.
+      { end_date: '2027-12-23T00:00:00.000Z' }, { contract_term_months: '10' },
+    ]) {
+      await expect(save(input, 'beforeUpdate', draft), JSON.stringify(input)).resolves.toBeTruthy();
+    }
+  });
+
+  it('an edit that changes the term or a date is judged, on the stored values it leaves', async () => {
+    const draft = { ...previous, status: 'draft' };
+    // A changed date with the stored term of 10: 2026-12-24 to 2027-12-24 and
+    // 2026-12-01 to 2027-11-30 both count 12 months.
+    for (const input of [{ contract_term_months: 15 }, { end_date: '2027-12-24' }, { start_date: '2026-12-01', end_date: '2027-11-30' }]) {
       const err = await refusal(save(input, 'beforeUpdate', draft));
       expect([err.code, err.status], JSON.stringify(input)).toEqual(['VALIDATION_FAILED', 400]);
-      expect(String(err.message)).toContain('(12 months from 2026-12-24 to 2027-12-23)');
+      expect(String(err.message)).toMatch(/\(12 months from 2026-12-(24|01) to 2027-1[12]-(23|24|30)\)/);
     }
     for (const months of [11, 12, 13]) await expect(save({ contract_term_months: months }, 'beforeUpdate', draft)).resolves.toBeTruthy();
+  });
+
+  it('a system write of the status alone, as the expiry sweep makes, is not judged', async () => {
+    await expect(save({ status: 'expired' }, 'beforeUpdate', { ...previous, status: 'activated' })).resolves.toBeTruthy();
   });
 
   it('an End Date before the Start Date is still refused on a write that carries neither', async () => {
@@ -189,6 +207,9 @@ describe('a stored contract whose term the new count refuses (hotcrm#3221)', () 
     const update = (input: Rec): Promise<Rec> => verify.hooks.run('crm_contract', 'update', input, { as: manager.token })
       .then(() => ({}), (e: Rec) => e);
     const stored = async (id: string): Promise<Rec> => (await verify.rows('crm_contract', { id }))[0]!;
+    // What the edit form does not send: the system-kept columns, the read-only
+    // rollups, and the hidden change inputs only a change order writes.
+    const ROLLED_UP = /^(created_|updated_|space$|tenant_id$|organization_id$|_|change_)|_amount$|^available_to_request$/;
 
     it('Back to Draft saves; then a bad term is refused and a term of 11 to 13 saves', async () => {
       const c = await stuck();
@@ -199,6 +220,19 @@ describe('a stored contract whose term the new count refuses (hotcrm#3221)', () 
       expect([err.code, err.status ?? err.statusCode]).toEqual(['VALIDATION_FAILED', 400]);
       expect(await update({ id: c.id, contract_term_months: 12 })).toEqual({});
       expect((await stored(c.id)).contract_term_months).toBe(12);
+    });
+
+    it('an edit form save, re-sending every field with one other field changed, saves', async () => {
+      const c = await stuck();
+      expect(await update({ id: c.id, status: 'draft' })).toEqual({});
+      // The console's edit form sends every field it shows back, as stored: the
+      // term and the dates ride along unchanged, only the special terms move.
+      const row = await stored(c.id);
+      const whole = Object.fromEntries(Object.entries(row).filter(([key]) => !ROLLED_UP.test(key)));
+      expect(whole.contract_term_months).toBe(10);
+      expect(await update({ ...whole, special_terms: 'Countersigned copy to legal.' })).toEqual({});
+      const after = await stored(c.id);
+      expect([after.special_terms, after.contract_term_months]).toEqual(['Countersigned copy to legal.', 10]);
     });
   });
 });

@@ -690,14 +690,33 @@ const contractValidation: Hook = {
       ), { reason: 'end_before_start', params: { start, end } });
     }
 
-    // An update is judged only when it writes the term or a date (hotcrm#3221).
-    // A save that touches none of them (Back to Draft, Terminate, the signed
-    // copy, Set Status, a note) leaves them as stored, and re-judging those
-    // would hold the contract hostage to a term stored under an older count:
-    // at Pending Signature the term is locked, so nobody could correct it. A
-    // wrong stored term is judged on the next edit of the term or the dates.
+    // Two stored values are the same value, as `contract_form_and_change`
+    // compares them: blanks are one value, numbers by number, dates by their
+    // day. A Date is read as its ISO string first, so a `YYYY-MM-DD` stored
+    // value and a Date or ISO timestamp sent for the same day agree.
+    function same(a: unknown, b: unknown): boolean {
+      const blank = (v: unknown): boolean =>
+        v === undefined || v === null || (typeof v === 'string' && v.trim() === '');
+      const x = a instanceof Date ? a.toISOString() : a;
+      const y = b instanceof Date ? b.toISOString() : b;
+      if (blank(x) && blank(y)) return true;
+      if (blank(x) || blank(y)) return false;
+      if (typeof x === 'number' || typeof y === 'number') return Number(x) === Number(y);
+      if (typeof x === 'string' && typeof y === 'string') return x.slice(0, 10) === y.slice(0, 10) || x === y;
+      return JSON.stringify(x) === JSON.stringify(y);
+    }
+
+    // An update is judged only when it changes the term or a date
+    // (hotcrm#3221). A save that changes none of them (Back to Draft,
+    // Terminate, the signed copy, Set Status, a note) leaves them as stored,
+    // and re-judging those would hold the contract hostage to a term stored
+    // under an older count: at Pending Signature the term is locked, so nobody
+    // could correct it. The console's edit form re-sends every field, so a key
+    // carried with its stored value is not a change. A wrong stored term is
+    // judged on the next change of the term or the dates.
     const judged = ctx.event !== 'beforeUpdate'
-      || 'contract_term_months' in input || 'start_date' in input || 'end_date' in input;
+      || (['contract_term_months', 'start_date', 'end_date'] as const)
+        .some((field) => field in input && !same(input[field], previous?.[field]));
 
     if (judged && startDate && endDate && term) {
       const calc = monthsBetween(startDate, endDate);
