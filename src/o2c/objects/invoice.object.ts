@@ -73,19 +73,16 @@ export const Invoice = ObjectSchema.create({
   color: 'green',
   description: 'An invoice finance issued to an account, against its order or contract',
 
-  // Whoever reads the account reads its invoices (ADR-0055; through the
-  // contract before hotcrm#2557, which derives from the account, so the
-  // readers are the same). Who may write one is the permission sets' to say:
-  // finance (`ar_accountant`) holds Modify All here, reps read only. Read on
-  // the account is the master-side question for a write (objectstack#33250,
-  // #2462), so finance, who reads every account and edits none, enters
-  // invoices.
-  sharingModel: 'controlled_by_parent',
+  // An invoice has the owner of its order, contract or customer, and does not
+  // follow the account (hotcrm#3069 part C): the rep who sold reads it, also on
+  // a colleague's customer, and the account's readers do not by that. Who may
+  // write one is the permission sets' to say: finance, in its own company. Its
+  // lines and its red reversal requests follow the invoice.
+  sharingModel: 'private',
   // The company that invoices is the request's, the order's or the contract's
   // (hotcrm#3067), whoever types the invoice in: a head office enters it for
   // the company that sold. Never the customer's.
   owningCompany: { inheritFrom: ['crm_invoice_request', 'crm_sales_order', 'crm_contract'] },
-  sharing: { controlledByParent: { writeRequiresMasterRead: true } },
   // Change Owner is off (hotcrm#3069): the owner is that of the order, the contract or the customer,
   // given and kept by `_owner-from-source.ts` and
   // `../flows/owner-follows-source.flow.ts`. Change the owner there.

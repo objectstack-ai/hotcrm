@@ -140,16 +140,16 @@ export const SalesRepProfile = {
     // read on the contract is the contract-side question for the write;
     // invoices and payments are finance's figures, read only here, so a figure
     // a rep sees is never one a rep typed.
-    crm_billing_milestone:     { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  viewAllRecords: false, modifyAllRecords: false },
-    crm_invoice:               { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
+    crm_billing_milestone:     { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true, viewAllRecords: false, modifyAllRecords: false, readScope: 'own' as const },
+    crm_invoice:               { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false, readScope: 'own' as const },
     // The invoice's lines per tax rate (hotcrm#3057) follow the invoice.
     crm_invoice_line:          { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
-    crm_payment:               { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
+    crm_payment:               { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false, readScope: 'own' as const },
     // The account's billing info (hotcrm#3052). The rep keeps the
     // details of the accounts they edit; no delete, as on every customer record.
     crm_billing_info:          { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
     // The invoice request and its lines (hotcrm#3054, `_invoice-request-grants.ts`).
-    crm_invoice_request:       INVOICE_REQUEST_REQUESTER,
+    crm_invoice_request:       { ...INVOICE_REQUEST_REQUESTER, readScope: 'own' as const },
     crm_invoice_request_line:  INVOICE_REQUEST_LINE_REQUESTER,
     // Red reversal requests on their accounts' invoices (hotcrm#3059).
     crm_invoice_reversal:      INVOICE_REVERSAL_REQUESTER,

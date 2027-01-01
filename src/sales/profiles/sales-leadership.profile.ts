@@ -76,15 +76,15 @@ export const SalesLeadershipProfile = {
     crm_forecast:          READ_COMPANY,
     crm_article_feedback:  READ_CHILD,
     crm_knowledge_article: READ_ALL,
-    crm_billing_milestone: READ_CHILD,
-    crm_invoice:           READ_CHILD,
+    crm_billing_milestone: READ_COMPANY,
+    crm_invoice:           READ_COMPANY,
     // The invoice's lines per tax rate (hotcrm#3057) follow the invoice.
     crm_invoice_line:      READ_CHILD,
-    crm_payment:           READ_CHILD,
+    crm_payment:           READ_COMPANY,
     // The account's billing info (hotcrm#3052).
     crm_billing_info:      READ_CHILD,
     // The invoice request and its lines (hotcrm#3054), read.
-    crm_invoice_request:   INVOICE_REQUEST_READ,
+    crm_invoice_request:   READ_COMPANY,
     crm_invoice_request_line: INVOICE_REQUEST_READ,
     // Red reversal requests (hotcrm#3059): read, as the invoice requests.
     crm_invoice_reversal:  INVOICE_REQUEST_READ,

@@ -27,13 +27,12 @@ export const Payment = ObjectSchema.create({
   color: 'green',
   description: 'Money an account paid: against a payment plan, an order, a contract, or none of them yet',
 
-  // Whoever reads the account reads its payments; finance writes them, with
-  // read on the account as the master-side question (see `crm_invoice`).
-  sharingModel: 'controlled_by_parent',
+  // A payment has the owner of its order, contract or customer, and does not
+  // follow the account (hotcrm#3069 part C; see `crm_invoice`).
+  sharingModel: 'private',
   // The company the money belongs to is that of the invoice, the plan step,
   // the order or the contract it pays (hotcrm#3067), never of the customer.
   owningCompany: { inheritFrom: ['crm_invoice', 'crm_billing_milestone', 'crm_sales_order', 'crm_contract'] },
-  sharing: { controlledByParent: { writeRequiresMasterRead: true } },
   // Change Owner is off (hotcrm#3069): the owner is that of the order, the contract or the customer,
   // given and kept by `_owner-from-source.ts` and
   // `../flows/owner-follows-source.flow.ts`. Change the owner there.

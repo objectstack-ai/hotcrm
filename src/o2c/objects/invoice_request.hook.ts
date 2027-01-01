@@ -15,6 +15,7 @@ import { createSellerCompanyHook } from '../../sales/objects/_seller-company';
  *   60 `invoice_request_billing`         — the account's Default Billing Info,
  *                                          the snapshot, the Billing Details
  *                                          Reminder
+ *   62 `invoice_request_billing_reminder` — what differs from the last invoice
  *   65 `invoice_request_registration`    — To Invoice, Partly Invoiced or
  *                                          Invoiced, from what is registered
  *   70 `invoice_request_status_guard`    — the requester stamp, who may move
@@ -73,15 +74,15 @@ const invoiceRequestOwnerFromSource: Hook = createOwnerFromSource('crm_invoice_r
  *     for **Billing Info Changed After Submit**, which
  *     `billing_info_request_check` (`billing_info.hook.ts`) adds.
  *
- * Reads run as the writer: whoever writes a request reads its account, and so
- * its Billing Info and its other requests (`controlled_by_parent`).
+ * The Billing Info is read as the writer: it follows the account. The reminder
+ * is `invoice_request_billing_reminder`, below.
  */
 const invoiceRequestBilling: Hook = {
   name: 'invoice_request_billing',
   object: 'crm_invoice_request',
   events: ['beforeInsert', 'beforeUpdate'],
   priority: 60,
-  description: "Fill the account's Default Billing Info, refuse another account's or a disabled one, copy the chosen one's details onto the request, and write the Billing Details Reminder.",
+  description: "Fill the account's Default Billing Info, refuse another account's or a disabled one, and copy the chosen one's details onto the request.",
   refusals: {
     VALIDATION_FAILED: {
       message: 'This billing info belongs to another account. Choose a billing info of this request\'s account.',
@@ -138,11 +139,6 @@ const invoiceRequestBilling: Hook = {
       mailing_address: 'mailing_address',
       receiving_email: 'receiving_email',
     };
-    // The buyer's details printed on an invoice, which the reminder compares
-    // (`BILLING_DETAIL_OPTIONS`, `_invoice-request-status.ts`).
-    const BUYER = ['invoice_title', 'tax_id', 'billing_address', 'billing_phone', 'bank_name', 'bank_account'];
-    // What a fully digital special invoice may go without (hotcrm#3144).
-    const OPTIONAL_ON_DIGITAL_SPECIAL = ['billing_address', 'billing_phone', 'bank_name', 'bank_account'];
     const submitting = ctx.event === 'beforeUpdate' && 'status' in input && input.status === 'in_approval'
       && previous.status !== 'in_approval';
     const touched = ctx.event === 'beforeInsert' || submitting
@@ -207,18 +203,65 @@ const invoiceRequestBilling: Hook = {
         input[mine] = v === undefined || v === '' ? null : v;
       }
     }
+  },
+};
 
-    // The reminder.
+/**
+ * The Billing Details Reminder described above, on the same saves, after
+ * `invoice_request_billing` has settled the Billing Info and its copied
+ * details. A hook of its own for the one read that is not the writer's: the
+ * last request approved on the same Billing Info can be a colleague's or
+ * another company's (hotcrm#3069 part C), and read as the writer the details
+ * would be **First Use** every time. `runAs: 'system'`, pinned to the request's
+ * organization (rules 9 and 10). It writes which fields differ, and neither
+ * their old values nor the other request.
+ */
+const invoiceRequestBillingReminder: Hook = {
+  name: 'invoice_request_billing_reminder',
+  object: 'crm_invoice_request',
+  events: ['beforeInsert', 'beforeUpdate'],
+  priority: 62,
+  runAs: 'system',
+  description: 'Write the Billing Details Reminder: first use, different from the last invoice, or incomplete.',
+  handler: async (ctx: HookContext) => {
+    function refId(value: unknown): string {
+      if (typeof value === 'string') return value;
+      if (value && typeof value === 'object' && typeof (value as Record<string, unknown>).id === 'string') {
+        return String((value as Record<string, unknown>).id);
+      }
+      return '';
+    }
+    const { input } = ctx;
+    const api = ctx.api as HookApi | undefined;
+    if (!input || !api) return;
+    const previous = (ctx.previous ?? {}) as Record<string, unknown>;
+    const pick = (key: string): unknown => (key in input ? input[key] : previous[key]);
+    // The buyer's details printed on an invoice, which the reminder compares
+    // (`BILLING_DETAIL_OPTIONS`, `_invoice-request-status.ts`).
+    const BUYER = ['invoice_title', 'tax_id', 'billing_address', 'billing_phone', 'bank_name', 'bank_account'];
+    // What a fully digital special invoice may go without (hotcrm#3144).
+    const OPTIONAL_ON_DIGITAL_SPECIAL = ['billing_address', 'billing_phone', 'bank_name', 'bank_account'];
+    // When: as `invoice_request_billing`, whose snapshot fields these are.
+    const SNAPSHOT = ['invoice_type', 'invoice_medium', ...BUYER, 'recipient_name', 'recipient_mobile', 'mailing_address', 'receiving_email'];
+    const submitting = ctx.event === 'beforeUpdate' && 'status' in input && input.status === 'in_approval'
+      && previous.status !== 'in_approval';
+    const touched = ctx.event === 'beforeInsert' || submitting
+      || ['crm_account', 'crm_billing_info', ...SNAPSHOT].some((k) => k in input);
+    if (!touched) return;
+    const before = ctx.event === 'beforeInsert' ? String(input.status ?? 'draft') : String(previous.status ?? 'draft');
+    if (before !== 'draft' && before !== 'rejected' && before !== 'withdrawn') return;
+    const infoId = refId(pick('crm_billing_info'));
     if (!infoId) {
       input.billing_reminder = null;
       input.billing_differences = null;
       input.billing_missing = null;
       return;
     }
+    const org = pick('organization_id') ?? ctx.session?.organizationId;
     const norm = (v: unknown): string => (v === null || v === undefined ? '' : String(v).trim());
     const self = ctx.event === 'beforeInsert' ? '' : refId(previous.id);
     const approved = await api.object('crm_invoice_request').find({
-      where: { crm_billing_info: infoId, status: { $in: ['to_invoice', 'partly_invoiced', 'invoiced'] } },
+      where: { crm_billing_info: infoId, status: { $in: ['to_invoice', 'partly_invoiced', 'invoiced'] }, ...(typeof org === 'string' && org ? { organization_id: org } : {}) },
       fields: ['id', 'submitted_at', ...BUYER],
       top: 500,
     });
@@ -765,4 +808,4 @@ const invoiceRequestAccountApproval: Hook = {
 /** Take the seller of the order or the contract the request is made from (hotcrm#3066). */
 const invoiceRequestSellerCompany = createSellerCompanyHook('crm_invoice_request', 'invoice_request_seller_company');
 
-export default [invoiceRequestRowStamp, invoiceRequestBilling, invoiceRequestRegistration, invoiceRequestStatusGuard, invoiceRequestQuota, invoiceRequestAccountApproval, invoiceRequestOwnerFromSource, invoiceRequestQuotaRefresh, invoiceRequestSellerCompany];
+export default [invoiceRequestRowStamp, invoiceRequestBilling, invoiceRequestBillingReminder, invoiceRequestRegistration, invoiceRequestStatusGuard, invoiceRequestQuota, invoiceRequestAccountApproval, invoiceRequestOwnerFromSource, invoiceRequestQuotaRefresh, invoiceRequestSellerCompany];

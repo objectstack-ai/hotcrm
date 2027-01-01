@@ -4,10 +4,14 @@ import type { Hook, HookContext } from '@objectstack/spec/data';
 import type { HookApi } from '../../sales/objects/_hook-api';
 import { createOwnerFromSource } from './_owner-from-source';
 import { createO2cRowStamp } from './_row-stamp';
+import { createSourceUnseen } from './_source-unseen';
 import { createSellerCompanyHook } from '../../sales/objects/_seller-company';
 
 /** The account stamp and Synced At — see `_row-stamp.ts`. */
 const invoiceRowStamp: Hook = createO2cRowStamp('crm_invoice', 'invoice_row_stamp');
+
+/** A plan step of another account the writer cannot open — see `_source-unseen.ts`. */
+const invoiceSourceUnseen: Hook = createSourceUnseen('crm_invoice', 'invoice_source_unseen');
 
 /** Whose the invoice is: the owner of its order, contract or customer — see `_owner-from-source.ts`. */
 const invoiceOwnerFromSource: Hook = createOwnerFromSource('crm_invoice', 'invoice_owner_from_source');
@@ -32,12 +36,17 @@ const invoiceOwnerFromSource: Hook = createOwnerFromSource('crm_invoice', 'invoi
  *     invoice when a payment is written, so that update passes through here
  *     too and both figures follow the payment. A cancelled or a red-reversed
  *     invoice is open for nothing and overpaid by nothing.
+ *
+ * `runAs: 'system'` for the two reads of the terms, pinned to the invoice's
+ * organization (rules 9 and 10): the contract of an order finance reads can be
+ * another company's (hotcrm#3069 part C), and the due date would stay empty.
  */
 const invoiceFigures: Hook = {
   name: 'invoice_figures',
   object: 'crm_invoice',
   events: ['beforeInsert', 'beforeUpdate'],
   priority: 100,
+  runAs: 'system',
   description: 'Fill an empty Due Date from the payment terms of the contract, or else the order, and keep Open = Amount − Paid (never below 0) and Overpaid = the excess.',
   handler: async (ctx: HookContext) => {
     function refId(value: unknown): string {
@@ -61,14 +70,16 @@ const invoiceFigures: Hook = {
       const termDays: Record<string, number> = { net_15: 15, net_30: 30, net_60: 60, net_90: 90, due_on_receipt: 0 };
       const termsOf = (row: Record<string, unknown> | null | undefined): string =>
         typeof row?.payment_terms === 'string' && row.payment_terms in termDays ? row.payment_terms : '';
+      const org = pick('organization_id');
+      const inOrg = typeof org === 'string' && org ? { organization_id: org } : {};
       const contractId = refId(pick('crm_contract'));
       const contract = contractId
-        ? await api.object('crm_contract').findOne({ where: { id: contractId }, fields: ['id', 'payment_terms'] })
+        ? await api.object('crm_contract').findOne({ where: { id: contractId, ...inOrg }, fields: ['id', 'payment_terms'] })
         : null;
       let terms = termsOf(contract);
       const orderId = refId(pick('crm_sales_order'));
       if (!terms && orderId) {
-        terms = termsOf(await api.object('crm_sales_order').findOne({ where: { id: orderId }, fields: ['id', 'payment_terms'] }));
+        terms = termsOf(await api.object('crm_sales_order').findOne({ where: { id: orderId, ...inOrg }, fields: ['id', 'payment_terms'] }));
       }
       if (terms) {
         const day = new Date(`${issueDate.slice(0, 10)}T00:00:00.000Z`);
@@ -103,7 +114,8 @@ const invoiceFigures: Hook = {
  * It judges a write that sets the step, or that moves the account under a step
  * the invoice keeps, and reads the account as `invoice_row_stamp` (priority
  * 50, before this hook) left it: stamped from the order or the contract when
- * there is one. The refusal names the step, which is what the user chose.
+ * there is one. The refusal names the step, which is what the user chose. It
+ * reads as the writer; a step they cannot open is `invoice_source_unseen`'s.
  */
 const invoicePlanStepGuard: Hook = {
   name: 'invoice_plan_step_guard',
@@ -203,6 +215,9 @@ const invoicePlanStepGuard: Hook = {
  * new duplicate is refused. It reads the account as `invoice_row_stamp`
  * (priority 50, before this hook) left it, stamped from the order or the
  * contract when the write names one.
+ *
+ * It reads as the writer, and names an invoice they can go and open. One they
+ * cannot is `invoice_number_unique_unseen`'s, below.
  */
 const invoiceNumberUnique: Hook = {
   name: 'invoice_number_unique',
@@ -259,6 +274,76 @@ const invoiceNumberUnique: Hook = {
     };
     err.code = 'DUPLICATE_VALUE';
     err.params = { number, account: name };
+    throw err;
+  },
+};
+
+/**
+ * The same rule for an invoice the writer cannot open (hotcrm#3069 part C): the
+ * number is one per customer whichever company issues it, and on a customer two
+ * companies share, the other company's invoice is out of the writer's reach.
+ *
+ * `invoice_number_unique` (95) has let the write through, so a twin found here,
+ * as the system and pinned to the invoice's organization (rules 9 and 10), is
+ * one the writer cannot open: the sentence repeats the number they typed and
+ * says neither whose it is nor which.
+ */
+const invoiceNumberUniqueUnseen: Hook = {
+  name: 'invoice_number_unique_unseen',
+  object: 'crm_invoice',
+  events: ['beforeInsert', 'beforeUpdate'],
+  priority: 96,
+  runAs: 'system',
+  description: 'Refuse a second live invoice with the same Invoice Number on the same account when the first is one the writer cannot open.',
+  refusals: {
+    DUPLICATE_VALUE: {
+      message: 'Invoice Number {{ number }} is already used on an invoice of this customer that you cannot open. Check the number, or ask an administrator.',
+      status: 409,
+      params: ['number'],
+    },
+  },
+  handler: async (ctx: HookContext) => {
+    function refId(value: unknown): string {
+      if (typeof value === 'string') return value;
+      if (value && typeof value === 'object' && typeof (value as Record<string, unknown>).id === 'string') {
+        return String((value as Record<string, unknown>).id);
+      }
+      return '';
+    }
+    const api = ctx.api as HookApi | undefined;
+    const input = ctx.input;
+    if (!api || !input) return;
+    const previous = (ctx.previous ?? {}) as Record<string, unknown>;
+    const text = (value: unknown): string => (typeof value === 'string' ? value : '');
+    // When it is judged, and what is live: as in `invoice_number_unique`.
+    if (ctx.event === 'beforeUpdate') {
+      const moves = ('invoice_number' in input && text(input.invoice_number) !== text(previous.invoice_number))
+        || ('crm_account' in input && refId(input.crm_account) !== refId(previous.crm_account))
+        || ('status' in input && input.status !== previous.status);
+      if (!moves) return;
+    }
+    const pick = (key: string): unknown => (key in input ? input[key] : previous[key]);
+    const LIVE = ['issued', 'red_reversal_in_progress'];
+    const number = text(pick('invoice_number'));
+    const accountId = refId(pick('crm_account'));
+    if (!LIVE.includes(String(pick('status') ?? 'issued')) || !number || !accountId) return;
+    const org = pick('organization_id') ?? ctx.session?.organizationId;
+    const selfId = refId(previous.id ?? input.id);
+    const twins = (await api.object('crm_invoice').find({
+      where: {
+        crm_account: accountId, invoice_number: number, status: { $in: LIVE },
+        ...(typeof org === 'string' && org ? { organization_id: org } : {}),
+      },
+      fields: ['id'],
+      top: 2,
+    })).filter((row) => refId(row.id) !== selfId);
+    if (twins.length === 0) return;
+    const err = new Error(`Invoice Number ${number} is already used on an invoice of this customer that you cannot open. Check the number, or ask an administrator.`) as Error & {
+      code: string;
+      params: Record<string, string>;
+    };
+    err.code = 'DUPLICATE_VALUE';
+    err.params = { number };
     throw err;
   },
 };
@@ -692,4 +777,4 @@ const invoiceRequestRegister: Hook = {
 /** Take the seller of the invoice request, the order or the contract the invoice comes from (hotcrm#3066). */
 const invoiceSellerCompany = createSellerCompanyHook('crm_invoice', 'invoice_seller_company');
 
-export default [invoiceRedReversalGuard, invoiceVoidGuard, invoiceRequestRegister, invoiceRowStamp, invoicePlanStepGuard, invoiceNumberUnique, invoiceFigures, invoiceKind, invoiceOwnerFromSource, invoiceQuotaRefresh, invoiceSellerCompany];
+export default [invoiceRedReversalGuard, invoiceVoidGuard, invoiceRequestRegister, invoiceRowStamp, invoicePlanStepGuard, invoiceSourceUnseen, invoiceNumberUnique, invoiceNumberUniqueUnseen, invoiceFigures, invoiceKind, invoiceOwnerFromSource, invoiceQuotaRefresh, invoiceSellerCompany];

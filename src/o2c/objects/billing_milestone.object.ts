@@ -34,18 +34,13 @@ export const BillingMilestone = ObjectSchema.create({
   color: 'green',
   description: 'One step of an account\'s collection plan, planned from an order or a contract: what is due, when, and how much of it is received',
 
-  // Plan steps are account data (hotcrm#2557): whoever reads the account reads
-  // its plan (ADR-0055 derivation, the same shape as `crm_contract` under
-  // `crm_account`). Before #2557 they derived from the contract, which itself
-  // derives from the account, so who reads them did not change. Read on the
-  // account is also the master-side question for a write (objectstack#33250,
-  // #2462): a rep who reads the account keeps its plan, as far as the rep's
-  // own grants here allow.
-  sharingModel: 'controlled_by_parent',
+  // A plan step has the owner of its order or contract, and does not follow
+  // the account (hotcrm#3069 part C): who reads the account reads none of its
+  // plan by that.
+  sharingModel: 'private',
   // The company of the order or contract the step bills (hotcrm#3067), not of
   // the customer.
   owningCompany: { inheritFrom: ['crm_sales_order', 'crm_contract'] },
-  sharing: { controlledByParent: { writeRequiresMasterRead: true } },
   // Change Owner is off (hotcrm#3069): the owner is that of the order or the contract,
   // given and kept by `_owner-from-source.ts` and
   // `../flows/owner-follows-source.flow.ts`. Change the owner there.

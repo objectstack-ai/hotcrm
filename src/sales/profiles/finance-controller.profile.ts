@@ -6,7 +6,7 @@ import { privateOpportunityPolicy } from './_private-opportunity';
 import { EXPENSE_OWN_READ_COMPANY, EXPENSE_REPORT_OWN_READ_COMPANY, EXPENSE_REQUEST_LINE_EDIT, EXPENSE_STANDARD_KEEP } from './_expense-grants';
 import { PRE_DISCOUNT_AMOUNT_FIELDS } from './_pre-discount-amount';
 import { CONTRACT_CHANGE_READ } from './_contract-change-grants';
-import { READS_COMPANY } from './_company-scope';
+import { READS_COMPANY, WRITES_COMPANY } from './_company-scope';
 
 /**
  * Finance Controller — finance's reader of the customer and order record and
@@ -51,7 +51,7 @@ export const FinanceControllerProfile = {
     // set that reads a roll-up reads its source (`os lint`
     // `security-rollup-source-unreadable`). All three are children of the
     // contract this set reads.
-    crm_billing_milestone: { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
+    crm_billing_milestone: { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, ...READS_COMPANY },
     // The invoice (hotcrm#3060, the permissions table on #3050, maintainer
     // 2026-12-23): the controller enters and corrects invoices as Accounts
     // Receivable does — create and edit, so also void one and adjust its
@@ -60,18 +60,18 @@ export const FinanceControllerProfile = {
     // on record. The invoice is `controlled_by_parent` with
     // `writeRequiresMasterRead`, so this set's read on the company's accounts
     // is enough to write it, as for `ar_accountant`.
-    crm_invoice:        { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
+    crm_invoice:        { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: false, ...WRITES_COMPANY },
     // The invoice's lines per tax rate (hotcrm#3057) follow the invoice: the
     // controller adds, corrects and removes a line while correcting it.
     crm_invoice_line:   { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  viewAllRecords: false, modifyAllRecords: false },
-    crm_payment:        { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
+    crm_payment:        { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, ...READS_COMPANY },
     // The account's billing info (hotcrm#3052). Edit, first granted to tick
     // Verified, which hotcrm#3144 retired; the grant itself is unchanged;
     // create (hotcrm#3060, the permissions table on #3050: every role adds billing info). ⛔ No delete.
     crm_billing_info:   { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
     // The invoice request (hotcrm#3054, `_invoice-request-grants.ts`): read and
     // edit, to cancel one To Invoice and complete its invoicing; lines read.
-    crm_invoice_request:   INVOICE_REQUEST_FINANCE,
+    crm_invoice_request:   { ...INVOICE_REQUEST_FINANCE, ...WRITES_COMPANY },
     crm_invoice_request_line: INVOICE_REQUEST_READ,
     // Red reversal requests (hotcrm#3059).
     crm_invoice_reversal: INVOICE_REVERSAL_REQUESTER,

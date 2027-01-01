@@ -45,6 +45,11 @@ import type { HookApi } from '../../sales/objects/_hook-api';
  *   setting the owner first would book what one company collects on a shared
  *   customer as the customer's company's, and an import could not find the row
  *   again by its ERP Reference (it looks in the company of whoever imports).
+ * - **Its company is the recorder's, and is never moved here.** Only a row
+ *   that has none, recorded at the top unit of a group or by no one, takes the
+ *   customer's company in that same second write, once (hotcrm#3069, record
+ *   8284547557: otherwise only the top unit would reach it). A row with a
+ *   company keeps it, also when it gets a document later.
  * - **On an edit**, only when the document that decides changes: another order,
  *   an order added to a row that had only a contract, the order cleared. Any
  *   other edit leaves the owner, so a row stored before this rule keeps the
@@ -99,11 +104,13 @@ export function createOwnerFromSource(objectName: string, hookName: string): Hoo
       const org = ctx.event === 'afterInsert' ? stored.organization_id : input.organization_id ?? previous.organization_id ?? ctx.session?.organizationId;
       const inOrg = typeof org === 'string' && org ? { organization_id: org } : {};
       // The document that decides, and its owner.
+      const read = (object: string, id: string): Promise<Row | null> =>
+        api.object(object).findOne({ where: { id, ...inOrg }, fields: ['id', 'owner_id', 'owning_company_id'] });
       const decide = async (held: (key: string) => string): Promise<{ id: string; owner: string } | null> => {
         for (const object of DOCUMENTS) {
           const id = held(object);
           if (!id) continue;
-          const document = await api.object(object).findOne({ where: { id, ...inOrg }, fields: ['id', 'owner_id'] });
+          const document = await read(object, id);
           const owner = refId(document?.owner_id);
           if (owner) return { id, owner };
         }
@@ -113,13 +120,19 @@ export function createOwnerFromSource(objectName: string, hookName: string): Hoo
       const named = after('crm_sales_order') !== '' || after('crm_contract') !== '';
       if (ctx.event === 'afterInsert') {
         if (named || typeof stored.id !== 'string') return;
-        const now = await decide(after);
-        if (!now || now.owner === refId(stored.owner_id)) return;
-        const saved = await api.object(ctx.object).update({ id: stored.id, owner_id: now.owner }, { where: { id: stored.id } });
+        const customer = after('crm_account') ? await read('crm_account', after('crm_account')) : null;
+        const owner = refId(customer?.owner_id);
+        const company = refId(stored.owning_company_id) ? '' : refId(customer?.owning_company_id);
+        const values = {
+          ...(owner && owner !== refId(stored.owner_id) ? { owner_id: owner } : {}),
+          ...(company ? { owning_company_id: company } : {}),
+        };
+        if (Object.keys(values).length === 0) return;
+        const saved = await api.object(ctx.object).update({ id: stored.id, ...values }, { where: { id: stored.id } });
         // The create answers with this row: without the second write's values it
-        // names the old owner, and a change sent with its `updated_at` is refused
+        // names the old owner and company, and a change sent with its `updated_at` is refused
         // as somebody else's (409 CONCURRENT_UPDATE; `_seller-company.ts`).
-        stored.owner_id = now.owner;
+        Object.assign(stored, values);
         const at = (saved as Row | null | undefined)?.updated_at;
         if (at) stored.updated_at = at;
         return;

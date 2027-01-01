@@ -36,16 +36,20 @@
  *   - The catalogues the group shares (products, price books, expense
  *     standards, knowledge articles): View All stays, they belong to
  *     no company.
- *   - `crm_invoice`, `crm_payment`, `crm_invoice_request`,
- *     `crm_billing_milestone`: they follow the account until the second half
- *     of hotcrm#3069 part C, and their rows change there.
  *
- * The sales documents, `crm_quote`, `crm_sales_order` and `crm_contract`, have
- * an owner and a company each and carry the scope themselves (part C): whoever
- * reads a customer the group shares reads none of its documents by that. Their
- * lines and the contract's change orders follow the document. A sales rep
- * reaches their own; an account handed over offers its documents along
- * (`transferBehavior` on the three account fields), unticked.
+ * The documents of a customer have an owner and a company each and carry the
+ * scope themselves (part C): whoever reads a customer the group shares reads
+ * none of its documents by that. Their lines, the contract's change orders and
+ * the invoice's red reversal requests follow the document.
+ *
+ *   - `crm_quote`, `crm_sales_order`, `crm_contract`: a sales rep reaches
+ *     their own; an account handed over offers them along (`transferBehavior`
+ *     on the three account fields), unticked.
+ *   - `crm_invoice`, `crm_payment`, `crm_invoice_request`,
+ *     `crm_billing_milestone`: their owner is that of the order or contract
+ *     (`src/o2c/objects/_owner-from-source.ts`), so a rep reaches those of
+ *     their own orders, also on a colleague's customer. Nobody hands them over
+ *     by themselves.
  *
  * `test/own-company-scope.test.ts` compares every changed cell with the answer
  * before the change, and `test/own-company-two-companies.test.ts` holds the
@@ -55,7 +59,8 @@ export const READS_COMPANY = {
   viewAllRecords: false, modifyAllRecords: false, readScope: 'company',
 } as const;
 
-/** Reads them and changes them, with the recycle bin Modify All implied. */
-export const CHANGES_COMPANY = {
-  ...READS_COMPANY, writeScope: 'company', manageRecycleBin: true,
-} as const;
+/** Reads them and writes them as far as the row's create, edit and delete say. */
+export const WRITES_COMPANY = { ...READS_COMPANY, writeScope: 'company' } as const;
+
+/** The same, with the recycle bin Modify All implied. */
+export const CHANGES_COMPANY = { ...WRITES_COMPANY, manageRecycleBin: true } as const;

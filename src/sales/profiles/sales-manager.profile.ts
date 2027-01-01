@@ -5,7 +5,7 @@ import { O2C_FIGURE_FIELDS } from './_o2c-figures';
 import { privateOpportunityPolicy } from './_private-opportunity';
 import { EXPENSE_OWN_READ_COMPANY, EXPENSE_REPORT_OWN_READ_COMPANY, EXPENSE_REQUEST_LINE_EDIT, EXPENSE_STANDARD_READ } from './_expense-grants';
 import { CONTRACT_CHANGE_REQUESTER } from './_contract-change-grants';
-import { CHANGES_COMPANY, READS_COMPANY } from './_company-scope';
+import { CHANGES_COMPANY, READS_COMPANY, WRITES_COMPANY } from './_company-scope';
 
 /**
  * Sales Manager Profile
@@ -121,15 +121,15 @@ export const SalesManagerProfile = {
     // three are `controlled_by_parent` under the contract, whose write gate asks
     // for edit on the account, which this set holds for its companies, so a manager keeps
     // any team contract's plan; invoices and payments stay finance's.
-    crm_billing_milestone: { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  viewAllRecords: false, modifyAllRecords: false },
-    crm_invoice:           { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
+    crm_billing_milestone: { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true, ...WRITES_COMPANY },
+    crm_invoice:           { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, ...READS_COMPANY },
     // The invoice's lines per tax rate (hotcrm#3057) follow the invoice.
     crm_invoice_line:      { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
-    crm_payment:           { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
+    crm_payment:           { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, ...READS_COMPANY },
     // The account's billing info (hotcrm#3052).
     crm_billing_info:      { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  viewAllRecords: false, modifyAllRecords: false },
     // The invoice request and its lines (hotcrm#3054, `_invoice-request-grants.ts`).
-    crm_invoice_request:   INVOICE_REQUEST_REQUESTER,
+    crm_invoice_request:   { ...INVOICE_REQUEST_REQUESTER, ...WRITES_COMPANY },
     crm_invoice_request_line: INVOICE_REQUEST_LINE_REQUESTER,
     // Red reversal requests on their accounts' invoices (hotcrm#3059).
     crm_invoice_reversal:  INVOICE_REVERSAL_REQUESTER,

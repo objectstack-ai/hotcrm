@@ -4,9 +4,13 @@ import type { Hook, HookContext } from '@objectstack/spec/data';
 import type { HookApi } from '../../sales/objects/_hook-api';
 import { createOwnerFromSource } from './_owner-from-source';
 import { createO2cRowStamp } from './_row-stamp';
+import { createSourceUnseen } from './_source-unseen';
 
 /** The account stamp and Synced At — see `_row-stamp.ts`. */
 const paymentRowStamp: Hook = createO2cRowStamp('crm_payment', 'payment_row_stamp');
+
+/** An invoice or a plan step of another account the writer cannot open — see `_source-unseen.ts`. */
+const paymentSourceUnseen: Hook = createSourceUnseen('crm_payment', 'payment_source_unseen');
 
 /** Whose the payment is: the owner of its order, contract or customer — see `_owner-from-source.ts`. */
 const paymentOwnerFromSource: Hook = createOwnerFromSource('crm_payment', 'payment_owner_from_source');
@@ -26,7 +30,8 @@ const paymentOwnerFromSource: Hook = createOwnerFromSource('crm_payment', 'payme
  * or an API write can name any step, so this is the rule that keeps them
  * apart. The invoice is hidden since hotcrm#2806, so only an API write
  * names one now. Each is judged when the write sets it, and both when the
- * write moves the payment to another account.
+ * write moves the payment to another account. It reads as the writer; one they
+ * cannot open is `payment_source_unseen`'s.
  */
 const paymentPlanStepStamp: Hook = {
   name: 'payment_plan_step_stamp',
@@ -143,4 +148,4 @@ const paymentPlanStepStamp: Hook = {
   },
 };
 
-export default [paymentRowStamp, paymentPlanStepStamp, paymentOwnerFromSource];
+export default [paymentRowStamp, paymentPlanStepStamp, paymentSourceUnseen, paymentOwnerFromSource];

@@ -59,10 +59,10 @@ export const ServiceDirectorProfile = {
     crm_case:     { ...READ, allowEdit: true, allowTransfer: true, readScope: 'own' as const },
     crm_account:  READ_COMPANY,
     crm_contact:  READ,
-    crm_invoice:  READ,
+    crm_invoice:  READ_COMPANY,
     // The invoice's lines per tax rate (hotcrm#3057) follow the invoice.
     crm_invoice_line: READ,
-    crm_payment:  READ,
+    crm_payment:  READ_COMPANY,
     // The account's billing info (hotcrm#3052).
     crm_billing_info: READ,
     sys_attachment: READ,

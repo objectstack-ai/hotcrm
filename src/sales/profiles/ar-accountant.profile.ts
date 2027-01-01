@@ -4,7 +4,7 @@ import { INVOICE_REQUEST_FINANCE, INVOICE_REQUEST_READ, INVOICE_REVERSAL_REQUEST
 import { O2C_FIGURE_FIELDS } from './_o2c-figures';
 import { EXPENSE_OWN_READ_COMPANY, EXPENSE_REPORT_OWN_READ_COMPANY, EXPENSE_REQUEST_LINE_EDIT, EXPENSE_STANDARD_KEEP } from './_expense-grants';
 import { CONTRACT_CHANGE_READ } from './_contract-change-grants';
-import { READS_COMPANY } from './_company-scope';
+import { CHANGES_COMPANY, READS_COMPANY, WRITES_COMPANY } from './_company-scope';
 
 /**
  * Accounts Receivable — finance's set for the Order to Cash module (#2315,
@@ -71,19 +71,19 @@ export const ArAccountantProfile = {
     // ⛔ No delete (hotcrm#3141): an invoice is voided or red-reversed, never
     // removed. So not Modify All, which grants delete (ADR-0049); the edit
     // reach is the account read, as for the Finance Controller (see above).
-    crm_invoice:           { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: false, viewAllRecords: true, modifyAllRecords: false },
+    crm_invoice:           { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: false, ...WRITES_COMPANY },
     // The invoice's lines per tax rate (hotcrm#3057) follow the invoice.
     crm_invoice_line:      { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  viewAllRecords: false, modifyAllRecords: false, manageRecycleBin: true },
-    crm_payment:           { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  viewAllRecords: true, modifyAllRecords: true },
+    crm_payment:           { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true, ...CHANGES_COMPANY, allowTransfer: true },
     // The account's billing info (hotcrm#3052).
     crm_billing_info:      { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  viewAllRecords: false, modifyAllRecords: false, manageRecycleBin: true },
     // The invoice request (hotcrm#3054, `_invoice-request-grants.ts`): read and
     // edit, to cancel one To Invoice and complete its invoicing; lines read.
-    crm_invoice_request:   { ...INVOICE_REQUEST_FINANCE, viewAllRecords: true },
+    crm_invoice_request:   { ...INVOICE_REQUEST_FINANCE, ...WRITES_COMPANY },
     crm_invoice_request_line: INVOICE_REQUEST_READ,
     // Red reversal requests (hotcrm#3059): finance requests them too, and reads every one.
     crm_invoice_reversal:  INVOICE_REVERSAL_REQUESTER,
-    crm_billing_milestone: { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: true, modifyAllRecords: false },
+    crm_billing_milestone: { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, ...READS_COMPANY },
     crm_contract:          { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, ...READS_COMPANY },
     crm_contract_change:   CONTRACT_CHANGE_READ,
     // Orders (REQ-0010, #2555): read, beside the contracts.
