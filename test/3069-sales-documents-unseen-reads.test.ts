@@ -1,8 +1,8 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
-import { hotcrmStack, signUpPerson, type Person } from './helpers/verify-stack';
+import { committedFile, hotcrmStack, signUpPerson, type Person } from './helpers/verify-stack';
 import { salesDocuments, type Rec } from './helpers/sales-documents';
 
 /**
@@ -16,7 +16,7 @@ let verify: VerifyStack;
 let ann: Person;
 let bob: Person;
 let receivable: Person;
-const { one, row, send, account, contact, document, force } = salesDocuments(() => verify);
+const { one, row, send, account, contact, document, force, letters, share } = salesDocuments(() => verify);
 const FRAMEWORK = { contract_form: 'framework', payment_terms: 'net_30' };
 
 beforeAll(async () => {
@@ -88,6 +88,59 @@ describe('an order under a contract its owner cannot open', () => {
     got.push(beside);
     const names = [String((await row('crm_contract', agreement))?.name), String((await row('crm_sales_order', theirs))?.name)];
     for (const answer of got) for (const name of names) expect(JSON.stringify(answer.body)).not.toContain(name);
+  }, 60_000);
+});
+
+describe('a contract its writer cannot open, named on their draft order', () => {
+  /** The answer, with the order's own name and the id that was sent taken out. */
+  const answered = async (customer: string, contract: unknown, body: Rec): Promise<string> => {
+    const order = await document('crm_sales_order', customer, ann, { name: 'Mine' });
+    const answer = await send(ann, 'PATCH', `/data/crm_sales_order/${order}`, { ...body, crm_contract: contract });
+    expect((await row('crm_sales_order', order))?.status, 'nothing is saved').toBe('draft');
+    const sent = Array.isArray(contract) ? String(contract[0]) : String(contract);
+    return `${answer.status} ${JSON.stringify(answer.body).replaceAll(sent, 'ID')}`;
+  };
+
+  it('answers as an id that does not exist, whatever its form, state and value', async () => {
+    const customer = await account(ann);
+    const states: [Rec, Rec][] = [
+      [{ contract_form: 'order' }, { status: 'draft' }],
+      [{ contract_form: 'order' }, { status: 'activated' }],
+      [{ contract_form: 'order', contract_value: 100 }, { status: 'activated', contract_value: 100 }],
+      [{ contract_form: 'order' }, { status: 'expired' }],
+      [FRAMEWORK, { status: 'activated' }],
+      [{ contract_form: 'other' }, { status: 'activated' }],
+    ];
+    const hidden: string[] = [];
+    for (const [made, state] of states) {
+      const contract = await document('crm_contract', customer, bob, made);
+      await force('crm_contract', contract, { ...state, contract_form: made.contract_form });
+      hidden.push(contract);
+    }
+    for (const status of ['confirmed', 'in_approval']) {
+      const nowhere = await answered(customer, 'nowhere', { status });
+      expect(nowhere).toMatch(/^400 .*cannot be linked/);
+      for (const [i, contract] of hidden.entries()) {
+        expect(await answered(customer, contract, { status }), `${status} ${JSON.stringify(states[i])}`).toBe(nowhere);
+      }
+      const listed = await answered(customer, ['nowhere'], { status });
+      expect(listed).toMatch(/^400 /);
+      for (const contract of hidden) expect(await answered(customer, [contract], { status })).toBe(listed);
+    }
+  }, 120_000);
+});
+
+describe('a contract signed on an account its owner only reads', () => {
+  it('uploading the signed copy makes the account a customer', async () => {
+    const customer = await account(bob);
+    expect((await share('crm_account', customer, bob, ann, 'read')).status).toBe(201);
+    await vi.waitFor(async () => expect(await letters(ann, 'crm_account', customer, 'RE', { description: 'x' })).toBe('R-'), { timeout: 10_000, interval: 100 });
+    const contract = await document('crm_contract', customer, ann, { ...FRAMEWORK, billing_frequency: 'monthly' });
+    await force('crm_contract', contract, { status: 'pending_signature' });
+    const signed = await send(ann, 'PATCH', `/data/crm_contract/${contract}`, { signed_copy: await committedFile(verify, ann.id) });
+    expect(signed.status, JSON.stringify(signed.body)).toBe(200);
+    expect((await row('crm_contract', contract))?.status).toBe('activated');
+    await vi.waitFor(async () => expect((await row('crm_account', customer))?.type).toBe('customer'), { timeout: 10_000, interval: 100 });
   }, 60_000);
 });
 

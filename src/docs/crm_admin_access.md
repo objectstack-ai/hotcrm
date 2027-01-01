@@ -98,7 +98,9 @@ it, tick them in the same window under **Also move related records**; they are
 not ticked when it opens. Forgotten: open **Quotes**, **Orders** and
 **Contracts**, filter by the account, select the previous owner's rows and use
 **Change Owner** there. The documents stay with the previous owner until then,
-and the Sales Managers see them.
+and the Sales Managers see them. A document waiting for approval stays with its
+owner even when it is ticked: have the approval decided or recall it first, then
+move the document.
 
 ## Several companies in one organization
 

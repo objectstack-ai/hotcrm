@@ -112,12 +112,15 @@ const salesOrderWorkflow: Hook = {
     // The locked statuses by the labels the user sees (`crm_sales_order.status`).
     const STATUS_LABELS: Record<string, string> = { in_approval: 'In Approval', confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled' };
     const { event, input, previous } = ctx;
+    // Every read below is elevated, so each is pinned to the organization of
+    // the row being written (AGENTS.md rule 10).
+    const org = previous?.organization_id ?? input.organization_id;
+    const inOrg = typeof org === 'string' && org ? { organization_id: org } : {};
     // The order's contract is an order contract In Approval (hotcrm#3091).
     async function contractInApproval(contractId: unknown): Promise<boolean> {
       if (typeof contractId !== 'string' || contractId === '') return false;
-      const org = previous?.organization_id ?? input.organization_id;
       const contract = await (ctx.api as HookApi | undefined)?.object('crm_contract').findOne({
-        where: { id: contractId, ...(typeof org === 'string' && org ? { organization_id: org } : {}) }, fields: ['contract_form', 'status'],
+        where: { id: contractId, ...inOrg }, fields: ['contract_form', 'status'],
       });
       return contract?.contract_form === 'order' && contract?.status === 'in_approval';
     }
@@ -137,7 +140,7 @@ const salesOrderWorkflow: Hook = {
         : Object.keys(input).some((k) => !['id', 'updated_at', 'updated_by', 'line_number'].includes(k) && input[k] !== previous?.[k]);
       for (const id of new Set([input.crm_sales_order, previous?.crm_sales_order])) {
         const order = changed && ctx.user?.id && typeof id === 'string' && id
-          ? await (ctx.api as HookApi | undefined)?.object('crm_sales_order').findOne({ where: { id }, fields: ['name', 'status', 'crm_contract'] })
+          ? await (ctx.api as HookApi | undefined)?.object('crm_sales_order').findOne({ where: { id, ...inOrg }, fields: ['name', 'status', 'crm_contract'] })
           : null;
         const status = typeof order?.status === 'string' ? order.status : '';
         // A Draft whose order contract is In Approval (hotcrm#3091): the
@@ -256,7 +259,7 @@ const salesOrderWorkflow: Hook = {
         const api = ctx.api as HookApi | undefined;
         const lines = api
           ? await api.object('crm_sales_order_line').find({
-            where: { crm_sales_order: orderId }, fields: ['quantity', 'unit_price', 'discount'], top: 5000,
+            where: { crm_sales_order: orderId, ...inOrg }, fields: ['quantity', 'unit_price', 'discount'], top: 5000,
           })
           : [];
         if ((lines ?? []).length > 0) {
@@ -561,13 +564,19 @@ const salesOrderTotalRollup: Hook = {
  * API, an import and a form left open while the contract changed.
  *
  * The contract is read with the person's own access: one they cannot read is
- * refused like an ineligible one, as the picker would not have offered it.
+ * refused like an ineligible one, as the picker would not have offered it, and
+ * in the words of a contract that does not exist.
+ *
+ * ⚠️ Priority 91, before `sales_order_approval_status` (92): that hook reads
+ * the order's contract as the system and answers with its state and its value,
+ * so a contract named in the same write as Confirm is judged here first
+ * (hotcrm#3069). One the order already holds is not judged, and goes on.
  */
 const salesOrderContractLink: Hook = {
   name: 'sales_order_contract_link',
   object: 'crm_sales_order',
   events: ['beforeInsert', 'beforeUpdate'],
-  priority: 95,
+  priority: 91,
   description: 'Let a person link an order only to an Activated framework agreement of its own account.',
   refusals: {
     VALIDATION_FAILED: {
@@ -811,7 +820,10 @@ const salesOrderAccountApproval: Hook = {
  * pins both to the constants.
  *
  * Runs after `sales_order_workflow` (90), so the Total Price it reads is the
- * one this write leaves.
+ * one this write leaves, and after `sales_order_contract_link` (91), which
+ * judges as the person whether they may name the contract this hook then reads
+ * as the system. The quote needs no such check: Source Quote is read-only, so
+ * the platform drops a person's value before any hook runs.
  */
 const salesOrderApprovalStatus: Hook = {
   name: 'sales_order_approval_status',
@@ -936,12 +948,16 @@ const salesOrderApprovalStatus: Hook = {
       return;
     }
 
+    // A list or an object in place of an id passes the link check unjudged:
+    // nothing is read for it here, and the platform refuses its shape.
+    if (typeof contractId !== 'string') return;
+
     const api = ctx.api as HookApi | undefined;
     if (!api) return;
     const org = prev.organization_id ?? input.organization_id;
     const inOrg = typeof org === 'string' && org ? { organization_id: org } : {};
     const contract = await api.object('crm_contract').findOne({
-      where: { id: String(contractId), ...inOrg },
+      where: { id: contractId, ...inOrg },
       fields: ['id', 'contract_form', 'status', 'contract_value', 'order_amount', 'crm_sales_order', 'source_order_amount', 'source_order_discount'],
     });
     if (!contract) return;
