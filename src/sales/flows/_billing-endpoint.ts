@@ -115,8 +115,12 @@ export const BILLING_HANDOFF_EVENT = {
   contractActivated: 'crm.contract.activated',
 } as const;
 
-/** Payload contract version — bumped when the body shape changes shape. */
-export const BILLING_HANDOFF_PAYLOAD_VERSION = 1;
+/**
+ * Payload contract version — bumped when the body shape changes shape.
+ * 2 (hotcrm#3068): `owning_company` in both events, `seller_company` in
+ * `contract_activated`. Nothing that 1 carried was changed or removed.
+ */
+export const BILLING_HANDOFF_PAYLOAD_VERSION = 2;
 
 /** Line items read per hand-off. Deals in this app top out well below it. */
 export const BILLING_HANDOFF_LINE_ITEM_LIMIT = 200;
@@ -183,13 +187,64 @@ export const ACCOUNT_BLOCK =
   `'billing_address': ${accountField('billing_address')}, 'billing_country': ${accountField('billing_country')}, ` +
   `'phone': ${accountField('phone')}, 'website': ${accountField('website')}}`;
 
+/** What each event says of a company: its unit and that unit's company profile (objectstack#44078). */
+export const COMPANY_FIELDS = ['id', 'name', 'legal_name', 'tax_id'];
+
+/**
+ * The company references a hand-off carries, by payload key. A contract has
+ * both. ⛔ An opportunity has no seller, and the payload does not guess one.
+ */
+const COMPANIES = {
+  owning_company: { field: 'owning_company_id', variable: 'billingOwningCompany', label: 'Load Owning Company' },
+  seller_company: { field: 'seller_company', variable: 'billingSellerCompany', label: 'Load Seller Company' },
+} as const;
+export type BillingCompany = keyof typeof COMPANIES;
+
+/** A reference of the record, or a blank that matches nothing. */
+const orBlank = (field: string) => `has(record.${field}) && record.${field} != null ? record.${field} : ""`;
+
+/**
+ * Read one company of the triggering record. Both references are optional (one
+ * company, or none, fills no seller), and a null operand makes `get_record`
+ * refuse the step, so an empty one is sent as a blank: nothing matches, and the
+ * message goes out with that company `null`. The flows run as system, so the
+ * read is pinned to the record's organization (AGENTS.md rule 10).
+ */
+export const loadCompanyNode = (company: BillingCompany): Automation.FlowNode => ({
+  id: `load_${company}`,
+  type: 'get_record',
+  label: COMPANIES[company].label,
+  config: {
+    objectName: 'sys_business_unit',
+    filter: {
+      id: expression(orBlank(COMPANIES[company].field)),
+      organization_id: expression(orBlank('organization_id')),
+    },
+    fields: COMPANY_FIELDS,
+    outputVariable: COMPANIES[company].variable,
+  },
+});
+
+/**
+ * One company block: `null` where {@link loadCompanyNode} found none. `name` is
+ * required on a unit; the two others are guarded as {@link accountField} is.
+ * ⚠️ Keep it short: an expression holds 256 nodes at most, and a longer body
+ * is refused at boot, where the flow then never runs.
+ */
+const companyBlock = (company: BillingCompany): string => {
+  const row = COMPANIES[company].variable;
+  const optional = ['legal_name', 'tax_id'].map((name) => `'${name}': has(${row}.${name}) ? ${row}.${name} : null`);
+  return `${row} == null ? dyn(null) : dyn({'id': ${row}.id, 'name': ${row}.name, ${optional.join(', ')}})`;
+};
+
 /**
  * The http `body` of both hand-offs: ONE CEL value envelope building the whole
  * payload. `key` names the record's own block, and `fields` lists what it
  * carries, read straight off the triggering `record`: a field under its own
  * name, or `[key, field]` where the payload names it differently. `record` is
  * the record-change trigger's, which hands the run every declared field (null
- * where unset), so these reads take no guard.
+ * where unset), so these reads take no guard. `companies` are the
+ * {@link loadCompanyNode} reads the flow makes first.
  *
  * Since 18.0.0-next.0 an http body is one value, evaluated once before the
  * call, so the durable outbox enqueues exactly what an inline call would send.
@@ -199,11 +254,12 @@ export const ACCOUNT_BLOCK =
  * map's values to one type, so each literal and each nested map is wrapped in
  * `dyn()`. `billingLineItems` is a variable read and already dynamic.
  */
-export const billingBody = (event: string, key: string, fields: (string | [string, string])[]) =>
+export const billingBody = (event: string, key: string, fields: (string | [string, string])[], companies: BillingCompany[]) =>
   expression(
     `{'event': dyn('${event}'), 'version': dyn(${BILLING_HANDOFF_PAYLOAD_VERSION}), ` +
       `'occurred_at': dyn(isoDatetime(now())), ` +
       `'${key}': dyn({${fields.map((f) => (typeof f === 'string' ? [f, f] : f)).map(([k, f]) => `'${k}': record.${f}`).join(', ')}}), ` +
+      `${companies.map((company) => `'${company}': ${companyBlock(company)}, `).join('')}` +
       `'account': dyn(${ACCOUNT_BLOCK}), 'line_items': billingLineItems}`,
   );
 

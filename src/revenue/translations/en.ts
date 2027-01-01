@@ -174,6 +174,7 @@ export const en: TranslationData = {
         all_quotes: { label: 'All Quotes' },
         quote_pipeline: { label: 'Quote Pipeline' },
         quote_calendar: { label: 'Quote Calendar' },
+        seller_not_owning_company: { label: 'Seller Is Not the Owning Company' },
       },
       _sections: {
         basic: { label: 'Quote Information' },

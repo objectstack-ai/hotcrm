@@ -325,6 +325,7 @@ export const en: TranslationData = {
         all_invoices: {
           label: 'All Invoices',
         },
+        seller_not_owning_company: { label: 'Seller Is Not the Owning Company' },
       },
       _sections: {
         red_reversal: {
@@ -706,6 +707,7 @@ export const en: TranslationData = {
         invoice_requests_to_invoice: {
           label: 'To Invoice',
         },
+        seller_not_owning_company: { label: 'Seller Is Not the Owning Company' },
       },
       _sections: {
         request: {
