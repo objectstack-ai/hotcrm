@@ -279,7 +279,7 @@ describe('the drafted contract explains itself with the quote number', () => {
     // The name half cannot reach the hook: `crm_quote.name` is required, so the
     // `QTE-… ` alone and `an accepted quote` branches defend a pre-image no
     // write can produce. Pinned as that refusal, for the reason given above.
-    const [account] = await verify.seed('crm_account', [{ name: `Unnamed Quote Co ${++n}` }]);
+    const [account] = await verify.seed('crm_account', [{ name: `Unnamed Quote Co ${++n}`, owner_id: manager.id }]);
     await expect(create('crm_quote', {
       name: '  ', crm_account: account.id, quote_date: today(), expiration_date: '2030-12-31',
     }, manager)).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });

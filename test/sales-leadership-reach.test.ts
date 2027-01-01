@@ -114,6 +114,7 @@ describe('the set is read only, at the manager\'s reach (#2492 ruling A)', () =>
       expect(leadership[object]?.allowRead, `${object}: the manager reads it`).toBe(true);
       expect(leadership[object]?.viewAllRecords, `${object}: View All as the manager's`)
         .toBe(Boolean(grant.viewAllRecords || grant.modifyAllRecords));
+      expect(leadership[object]?.readScope, `${object}: the manager's record scope`).toBe(grant.readScope);
     }
     expect(Object.keys(leadership).filter((o) => !managerReads.some(([m]) => m === o)), 'reads the manager does not').toEqual([]);
   });

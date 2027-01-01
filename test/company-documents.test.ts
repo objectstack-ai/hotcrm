@@ -13,10 +13,11 @@ import { KIND_CELLS, KIND_HEADER } from './helpers/invoice-kind';
  *   Group (division, top)
  *   ├─ East (company)      ed, eva (finance)
  *   ├─ South (company)     sam, sofia (finance)
- *   └─ Finance (department)  hank — the head office, of no company
+ *   └─ hank (finance)      the head office, of no company
  *
- * The customer belongs to East, whose rep entered it, and the whole group
- * sells to it. A document of the customer belongs to the company of the
+ * The customer belongs to East, whose manager entered it. South sells to it
+ * too, so East shares it with South's manager and South's finance: a position
+ * held in South reaches South's records alone (hotcrm#3069). A document of the customer belongs to the company of the
  * document it is made from, whoever writes it, and an ERP number is one per
  * company.
  *
@@ -54,6 +55,11 @@ const create = async (who: Person, object: string, doc: Rec): Promise<Rec> => {
   const res = await send(who, 'POST', `data/${object}`, doc);
   expect(res.status, `${object}: ${JSON.stringify(res.body)}`).toBe(201);
   return row(object, res.body.id ?? res.body.data?.id ?? res.body.record?.id);
+};
+/** Another company's record reaches a person when somebody who reaches it shares it. */
+const share = async (who: Person, object: string, record: Rec, to: Person, accessLevel: 'read' | 'edit'): Promise<void> => {
+  const res = await send(who, 'POST', `data/${object}/${record.id}/shares`, { recipientType: 'user', recipientId: to.id, accessLevel });
+  expect(res.status, JSON.stringify(res.body)).toBe(201);
 };
 const company = (r: Rec | undefined): unknown => r?.owning_company_id ?? null;
 
@@ -98,12 +104,13 @@ beforeAll(async () => {
   await unit('co_group', 'Group', 'division');
   await unit(EAST, 'East', 'company', 'co_group');
   await unit(SOUTH, 'South', 'company', 'co_group');
-  await unit('co_finance', 'Finance', 'department', 'co_group');
-  for (const [who, to] of [[ed, EAST], [eva, EAST], [sam, SOUTH], [sofia, SOUTH], [hank, 'co_finance']] as const) {
+  for (const [who, to] of [[ed, EAST], [eva, EAST], [sam, SOUTH], [sofia, SOUTH], [hank, 'co_group']] as const) {
     await verify.seed('sys_business_unit_member', [{ user_id: who.id, business_unit_id: to, is_primary: true }]);
   }
 
   customer = await create(ed, 'crm_account', { name: 'Shared Customer', type: 'prospect', billing_address: { country: 'JP' } });
+  await share(ed, 'crm_account', customer, sam, 'edit');
+  await share(ed, 'crm_account', customer, sofia, 'read');
   contact = await create(ed, 'crm_contact', { first_name: 'Cho', last_name: 'Shared', email: 'cho@company-documents.test', crm_account: customer.id });
   // The account's own approval is another suite's subject.
   await verify.hooks.run('crm_account', 'update', { id: customer.id, approval_status: 'approved' }, { system: true });
@@ -128,6 +135,7 @@ describe('a document belongs to the company of the document it is made from', ()
     const opportunity = await deal(sam);
     expect(company(opportunity)).toBe(SOUTH);
     // Written by East's manager, so none of these is the writer's company.
+    await share(sam, 'crm_opportunity', opportunity, ed, 'read');
     const quote = await create(ed, 'crm_quote', { name: 'Q', crm_account: customer.id, crm_opportunity: opportunity.id, expiration_date: '2027-12-31' });
     const sold = await order(ed, { crm_opportunity: opportunity.id });
     const [contract] = await verify.seed('crm_contract', [{
@@ -331,6 +339,7 @@ describe('a new owner of the document does not move the company of its rows', ()
 
   it('a deposit with no document: the salesperson of the customer has it, in the company of the person who entered it', async () => {
     const shared = await create(ed, 'crm_account', { name: 'Deposit Customer', type: 'prospect', billing_address: { country: 'JP' } });
+    await share(ed, 'crm_account', shared, sofia, 'read');
     const deposit = await create(sofia, 'crm_payment', { crm_account: shared.id, payment_date: '2026-12-02', amount: 1, method: 'bank_transfer' });
     expect(await both('crm_payment', deposit.id)).toEqual([SOUTH, ed.id]);
     await changeOwner('crm_account', shared.id, sam);
@@ -520,8 +529,8 @@ describe('an ERP number is one per company', () => {
 
   it('the Owning Company column names it, for a person who reaches that company', async () => {
     const line = (to: string) => `INV-003,${to},N-003,Shared Customer,,2026-12-01,30,Issued,${KIND_CELLS}`;
-    // Hank is of no company and may name none.
-    const refused = await invoices(hank, [line('South')]);
+    // Sofia reads the customer and holds her position in South alone.
+    const refused = await invoices(sofia, [line('East')]);
     expect(outcome(refused), JSON.stringify(refused.body)).toEqual(['PERMISSION_DENIED']);
     expect(await held('crm_invoice', 'INV-003')).toEqual([]);
     // A member of both companies names either.
