@@ -43,17 +43,17 @@ export const Contract = ObjectSchema.create({
   actionLayout: { record: { pinned: ['submit_contract_approval', 'print_contract'] } },
   description: 'Legal contracts and agreements',
 
-  // ADR-0090 D1/D7: OWD is an authored decision. Master-detail child of
-  // crm_account — a contract IS account data: reachable by whoever can reach
-  // the account, editable by whoever can edit it (#549, ruling 2026-08-31).
-  sharingModel: 'controlled_by_parent',
+  // A contract has an owner of its own, like the quote and the order, and does
+  // not follow the account (hotcrm#3069 part C, which replaces the #549
+  // ruling). Its change orders follow the contract.
+  sharingModel: 'private',
   // The company of the order the contract was drafted from, else of the deal
   // (hotcrm#3067), never of the customer the group shares. An order names a
   // contract too; the company is read once, at create, so the two never wait
   // for each other.
   owningCompany: { inheritFrom: ['crm_sales_order', 'crm_opportunity'] },
-  // Change Owner is offered (#2697), against the `controlled_by_parent` default
-  // of off: a contract has a real owner, the rep who manages it.
+  // Change Owner is offered (#2697): a contract has a real owner, the rep who
+  // manages it.
   //
   // No Delete on an Activated or Expired contract (hotcrm#3226), in the
   // record's ⋯ menu or a list row's: `contract_delete_guard`
@@ -238,6 +238,9 @@ export const Contract = ObjectSchema.create({
       required: true,
       storage: { notNull: true },
       deleteBehavior: 'cascade',
+      // A new owner of the account is offered its contracts, unticked
+      // (hotcrm#3069 part C).
+      transferBehavior: 'cascade',
       readonlyWhen: P`has(record.status) && (record.status == "activated" || record.status == "expired")`,
       // The account's Contracts tab: the name and the number side by side.
       // Since spec 19.1 these columns are written on the parent, where it places this list (hotcrm#3035).

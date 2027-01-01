@@ -29,10 +29,9 @@ export const SalesRepProfile = {
   // account-team rules are authored on `crm_account` ONLY, and a sharing rule
   // widens the object it names — not the records hanging off it. So a rep who
   // receives an account through a territory rule reads that account, while the
-  // tasks on it stay own-only and opportunities widen only through the
-  // >= $100k leadership rules. Quotes and contracts are the exception since
-  // #549 (ruling 2026-08-31): both are `controlled_by_parent` under the
-  // account, so they arrive with it — the same derivation as contacts.
+  // tasks, quotes, orders and contracts on it stay own-only (hotcrm#3069
+  // part C) and opportunities widen only through the >= $100k leadership
+  // rules. Contacts arrive with it: they are `controlled_by_parent`.
   //
   // The `controlled_by_parent` grants below read as narrow, and as of
   // 17.0.0-rc.4 they ARE. MEASURED and pinned by
@@ -71,29 +70,24 @@ export const SalesRepProfile = {
     // top of this file, #694).
     crm_contact:     { allowCreate: true,  allowRead: true,  allowEdit: true,  allowDelete: false, viewAllRecords: false, modifyAllRecords: false, allowExport: true },
     crm_opportunity: { allowCreate: true,  allowRead: true,  allowEdit: true,  allowDelete: false, viewAllRecords: false, modifyAllRecords: false, readScope: 'own' as const, allowExport: true },
-    // NO readScope on quote/contract either: both are `controlled_by_parent`
-    // under `crm_account` (#549), so a scope here would be inert. A rep reads
-    // the quotes and contracts of every account they can reach, and edits the
-    // quotes of accounts they can edit. `test/parent-derived-reach.test.ts`
-    // measures both levels.
-    crm_quote:       { allowCreate: true,  allowRead: true,  allowEdit: true,  allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
+    // Quotes, orders and contracts: the rep's own (hotcrm#3069 part C). They
+    // do not follow the account, so an account shared with a rep, or handed
+    // to them without its documents, opens none.
+    crm_quote:       { allowCreate: true,  allowRead: true,  allowEdit: true,  allowDelete: false, viewAllRecords: false, modifyAllRecords: false, readScope: 'own' as const },
     // Contracts (hotcrm#3087): a rep drafts a framework agreement or another
-    // contract under an account they can edit, edits it while it is a Draft,
+    // contract under an account they can read, edits it while it is a Draft,
     // submits it, and terminates it. The grant is the object half; the
     // contract's hooks (`../objects/contract.hook.ts`) narrow it by status:
     // `contract_approval_status` holds every write of a person who keeps no
     // sales-manager or administrator position to Draft and Pending Signature
     // (Terminate aside), and `contract_delete_guard` lets them delete a Draft
-    // that was never submitted for approval, and nothing else. The write and
-    // the delete still derive from the account (`controlled_by_parent`), so
-    // the account a rep cannot edit holds no contract they can write.
-    crm_contract:    { allowCreate: true,  allowRead: true,  allowEdit: true,  allowDelete: true,  viewAllRecords: false, modifyAllRecords: false },
+    // that was never submitted for approval, and nothing else.
+    crm_contract:    { allowCreate: true,  allowRead: true,  allowEdit: true,  allowDelete: true,  viewAllRecords: false, modifyAllRecords: false, readScope: 'own' as const },
     // Change orders on the contracts the rep reads (hotcrm#2809).
     crm_contract_change: CONTRACT_CHANGE_REQUESTER,
     // Orders (REQ-0010, #2555): what the rep holds on the quote, the order
-    // being the quote's next paper. `controlled_by_parent` under the account,
-    // so no readScope.
-    crm_sales_order: { allowCreate: true,  allowRead: true,  allowEdit: true,  allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
+    // being the quote's next paper.
+    crm_sales_order: { allowCreate: true,  allowRead: true,  allowEdit: true,  allowDelete: false, viewAllRecords: false, modifyAllRecords: false, readScope: 'own' as const },
     crm_product:     { allowCreate: false, allowRead: true,  allowEdit: false, allowDelete: false, viewAllRecords: true,  modifyAllRecords: false },
     // Price books (#2313): a rep quotes from them and edits none. Entries are
     // `controlled_by_parent`, so they read as far as the books do: every book

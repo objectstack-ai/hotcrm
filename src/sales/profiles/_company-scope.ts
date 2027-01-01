@@ -23,7 +23,7 @@
  * What a scope does not do, and the sets therefore write out:
  *
  *   - It changes no record without an OWNER; Modify All changed those too.
- *     Five sharing rules give those back to the sales managers, within the
+ *     Eight sharing rules give those back to the sales managers, within the
  *     company of the record (`src/sales/sharing/unowned.sharing.ts`).
  *   - It implies nothing. Modify All implied delete, transfer and the recycle
  *     bin; a set that keeps them names them.
@@ -36,10 +36,16 @@
  *   - The catalogues the group shares (products, price books, expense
  *     standards, knowledge articles): View All stays, they belong to
  *     no company.
- *   - `crm_quote`, `crm_sales_order`, `crm_contract`, `crm_invoice`,
- *     `crm_payment`, `crm_invoice_request`, `crm_billing_milestone`: they
- *     follow the account until hotcrm#3069 part C gives them a company of
- *     their own, and their rows change there.
+ *   - `crm_invoice`, `crm_payment`, `crm_invoice_request`,
+ *     `crm_billing_milestone`: they follow the account until the second half
+ *     of hotcrm#3069 part C, and their rows change there.
+ *
+ * The sales documents, `crm_quote`, `crm_sales_order` and `crm_contract`, have
+ * an owner and a company each and carry the scope themselves (part C): whoever
+ * reads a customer the group shares reads none of its documents by that. Their
+ * lines and the contract's change orders follow the document. A sales rep
+ * reaches their own; an account handed over offers its documents along
+ * (`transferBehavior` on the three account fields), unticked.
  *
  * `test/own-company-scope.test.ts` compares every changed cell with the answer
  * before the change, and `test/own-company-two-companies.test.ts` holds the

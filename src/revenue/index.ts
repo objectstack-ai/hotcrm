@@ -22,6 +22,7 @@ import {
   opportunityLineItemHook, priceBookEntryHook, priceBookHook, productHook, quoteHook, quoteApprovalHook, quoteLineItemHook,
 } from './objects/hooks.js';
 import { QuotePrintPage } from './pages/index.js';
+import { QuoteUnownedSharingRule } from './sharing/index.js';
 import { RevenueTranslations } from './translations/index.js';
 import { RevenueFlowStepTranslations } from './translations/flow-steps.js';
 import { withFlowStepEnglish } from '../sales/translations/_flow-step-english.js';
@@ -56,6 +57,9 @@ export const revenueFlows = [
   // An approved large deal with a quote moves to Proposal (hotcrm#3206).
   OpportunityApprovedAdvanceFlow,
 ];
+
+/** This package's sharing rules — see {@link revenueHooks}. */
+export const revenueSharingRules = [QuoteUnownedSharingRule];
 
 /**
  * What this package registers but does not assemble: its seed rows, which the
@@ -175,8 +179,9 @@ export const createHotCrmRevenueStack = (
   // `analytics` for `product_metrics`, as `src/service/index.ts` declares it
   // for `case_metrics`. Nothing refuses that one when deleted (measured on
   // 18.2.0: validate, lint and build all exit 0 without it); it is declared
-  // because the dataset needs it, not because a gate asks.
-  requires: ['automation', 'triggers', 'analytics'],
+  // because the dataset needs it, not because a gate asks. `sharing` for the
+  // quote's own sharing rule (hotcrm#3069).
+  requires: ['automation', 'triggers', 'analytics', 'sharing'],
 
   objects: [OpportunityLineItem, PriceBook, PriceBookEntry, Product, Quote, QuoteLineItem],
   // The order's Source Quote (hotcrm#2558), and where the quotes sit among the
@@ -197,6 +202,7 @@ export const createHotCrmRevenueStack = (
   dashboards: [ProductCatalogDashboard],
   emailTemplates: RevenueEmailTemplates,
   // Its manual (#2327), over `src/revenue/docs/`. See the book's own note.
+  sharingRules: revenueSharingRules,
   books: [CrmRevenueManual],
   translations: [RevenueTranslations, withFlowStepEnglish(RevenueFlowStepTranslations, revenueFlows)],
   // The quote's print page (#2312), its only authored page: a quote opens on

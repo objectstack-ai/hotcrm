@@ -60,7 +60,7 @@ import { createHotCrmAppStack } from './src/sales/index.js';
 import {
   createHotCrmServiceStack, serviceHooks, serviceFlows, serviceSkills, serviceSharingRules,
 } from './src/service/index.js';
-import { createHotCrmRevenueStack, revenueHooks, revenueFlows } from './src/revenue/index.js';
+import { createHotCrmRevenueStack, revenueHooks, revenueFlows, revenueSharingRules } from './src/revenue/index.js';
 import {
   createHotCrmMarketingStack, marketingHooks, marketingFlows, marketingSharingRules,
 } from './src/marketing/index.js';
@@ -411,7 +411,7 @@ export const allFlows = [...appFlows, ...revenueFlows, ...marketingFlows, ...ser
 export const allSkills = [...appSkills, ...serviceSkills, ...expenseSkills];
 
 /** Every sharing rule in the artifact, every package — same reason as {@link allHooks}. */
-export const CrmSharingRules = [...appSharingRules, ...marketingSharingRules, ...serviceSharingRules, ...expenseSharingRules];
+export const CrmSharingRules = [...appSharingRules, ...revenueSharingRules, ...marketingSharingRules, ...serviceSharingRules, ...expenseSharingRules];
 
 
 /**

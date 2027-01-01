@@ -44,10 +44,10 @@ import { READS_COMPANY } from './_company-scope';
  *     with the step filled in. An invoice names no step (hotcrm#2803,
  *     hotcrm#2806): invoices and payments run in parallel.
  *   - `crm_account` — read, the record scope Own Company
- *     (`_company-scope.ts`): finance sees every customer it may invoice, and
- *     through them the contracts, which follow the account. A group whose
- *     head office keeps the books for every company holds the position at the
- *     top unit. ⛔ No edit on either.
+ *     (`_company-scope.ts`): finance sees every customer it may invoice.
+ *     `crm_contract` and `crm_sales_order` — the same. A group whose head
+ *     office keeps the books for every company holds the position at the top
+ *     unit. ⛔ No edit on any of them.
  *
  * The record Attachments and Discussion panels take the same shape as in every
  * other set (`src/sales/objects/index.ts`, `enable.files` and `enable.feeds`).
@@ -84,10 +84,10 @@ export const ArAccountantProfile = {
     // Red reversal requests (hotcrm#3059): finance requests them too, and reads every one.
     crm_invoice_reversal:  INVOICE_REVERSAL_REQUESTER,
     crm_billing_milestone: { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: true, modifyAllRecords: false },
-    crm_contract:          { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: true, modifyAllRecords: false },
+    crm_contract:          { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, ...READS_COMPANY },
     crm_contract_change:   CONTRACT_CHANGE_READ,
-    // Orders (REQ-0010, #2555): read, every record, beside the contracts.
-    crm_sales_order:       { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: true, modifyAllRecords: false },
+    // Orders (REQ-0010, #2555): read, beside the contracts.
+    crm_sales_order:       { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, ...READS_COMPANY },
     crm_sales_order_line:  { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
     crm_account:           { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, ...READS_COMPANY },
     sys_attachment:        { allowCreate: true,  allowRead: true, allowEdit: false, allowDelete: true,  viewAllRecords: false, modifyAllRecords: false },

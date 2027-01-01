@@ -15,9 +15,8 @@ import { READS_COMPANY } from './_company-scope';
  * rate cards, time) left with that module (hotcrm#3214); they are parked with
  * it under `parked/project-delivery/`.
  *
- *   - `crm_account`, `crm_opportunity` — read, the record scope Own Company
- *     (`_company-scope.ts`, hotcrm#3069); `crm_contract` and `crm_sales_order`
- *     follow the account they hang under.
+ *   - `crm_account`, `crm_opportunity`, `crm_contract`, `crm_sales_order` —
+ *     read, the record scope Own Company (`_company-scope.ts`, hotcrm#3069).
  *   - `crm_invoice` and its lines — create and edit, ⛔ no delete
  *     (hotcrm#3060, the permissions table on #3050): the controller enters,
  *     corrects and voids invoices as Accounts Receivable does. Invoices are
@@ -43,10 +42,10 @@ export const FinanceControllerProfile = {
     crm_expense_standard: EXPENSE_STANDARD_KEEP, // finance keeps the standards (hotcrm#2616)
     crm_account:        { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, ...READS_COMPANY },
     crm_opportunity:    { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, ...READS_COMPANY },
-    crm_contract:       { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: true, modifyAllRecords: false },
+    crm_contract:       { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, ...READS_COMPANY },
     crm_contract_change: CONTRACT_CHANGE_READ,
-    // Orders (REQ-0010, #2555): read, every record.
-    crm_sales_order:      { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: true, modifyAllRecords: false },
+    // Orders (REQ-0010, #2555): read, as the contracts.
+    crm_sales_order:      { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, ...READS_COMPANY },
     crm_sales_order_line: { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
     // The contract's and the account's Order to Cash figures sum these, and a
     // set that reads a roll-up reads its source (`os lint`

@@ -106,17 +106,16 @@ export const SalesOrder = ObjectSchema.create({
   actionLayout: { record: { pinned: ['confirm_sales_order', 'submit_sales_order_approval', 'complete_sales_order'] } },
   description: 'What a customer ordered, its lines and totals, and how far it has shipped',
 
-  // ADR-0090 D1/D7: OWD is an authored decision. Master-detail child of
-  // crm_account, like the quote and the contract: whoever reaches the account
-  // reaches its orders, and the lines derive one level further.
-  sharingModel: 'controlled_by_parent',
+  // An order has an owner of its own, like the quote and the contract, and does
+  // not follow the account (hotcrm#3069 part C). Its lines follow the order.
+  sharingModel: 'private',
   // Whose order it is, in a group of companies (hotcrm#3067): the company of
   // the document the order is made from, never of the customer the group
   // shares. The quote module puts the Source Quote before both
   // (`src/revenue/extensions/sales-order-quote.extension.ts`).
   owningCompany: { inheritFrom: ['crm_contract', 'crm_opportunity'] },
-  // Change Owner is offered (#2697), against the `controlled_by_parent` default
-  // of off: an order has a real owner, the rep who runs it.
+  // Change Owner is offered (#2697): an order has a real owner, the rep who
+  // runs it.
   userActions: { transfer: true },
   // The record title is the name, as on the quote (#2369 row 10); the number
   // leads the highlight strip and is searchable.
@@ -170,14 +169,15 @@ export const SalesOrder = ObjectSchema.create({
       maxLength: 255,
     }),
 
-    // The master the OWD derives from. The panel on the account page lists
-    // these columns (#944 mechanism).
+    // The panel on the account page lists these columns (#944 mechanism). A new
+    // owner of the account is offered its orders, unticked (hotcrm#3069 part C).
     crm_account: Field.masterDetail('crm_account', {
       label: 'Account',
       group: 'basic',
       required: true,
       storage: { notNull: true },
       deleteBehavior: 'cascade',
+      transferBehavior: 'cascade',
     }),
 
     crm_contact: Field.lookup('crm_contact', {

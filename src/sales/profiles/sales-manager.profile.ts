@@ -36,9 +36,9 @@ export const SalesManagerProfile = {
     crm_expense_standard: EXPENSE_STANDARD_READ, // every standard, read (hotcrm#2616)
     // `allowTransfer` on the sales book a manager reassigns: what this set
     // writes beyond its holder's own records, plus `crm_forecast`, which kept
-    // it when #2277 narrowed Modify All there, and `crm_contract` (#2697) and
-    // `crm_contact`, which a manager edits through their account. Canonical
-    // note in `src/sales/profiles/index.ts`.
+    // it when #2277 narrowed Modify All there, and `crm_contact`, which a
+    // manager edits through its account. Canonical note in
+    // `src/sales/profiles/index.ts`.
     // `CHANGES_COMPANY` / `READS_COMPANY`: `_company-scope.ts`.
     // `allowExport` where an export surface exists — canonical note in
     // `src/sales/profiles/index.ts`. A manager owns the number, so the pipeline and
@@ -47,25 +47,20 @@ export const SalesManagerProfile = {
     crm_account:     { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  ...CHANGES_COMPANY, allowTransfer: true, allowExport: true },
     crm_contact:     { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  viewAllRecords: false, modifyAllRecords: false, manageRecycleBin: true, allowTransfer: true, allowExport: true },
     crm_opportunity: { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  ...CHANGES_COMPANY, allowTransfer: true, allowExport: true },
-    crm_quote:       { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  viewAllRecords: true,  modifyAllRecords: true, allowTransfer: true },
+    // The sales documents have an owner each and do not follow the account
+    // (hotcrm#3069 part C): the scope reaches the company's.
+    crm_quote:       { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  ...CHANGES_COMPANY, allowTransfer: true },
     // Orders (REQ-0010, #2555): the quote's grant, as the card asks.
-    crm_sales_order: { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  viewAllRecords: true,  modifyAllRecords: true, allowTransfer: true },
-    // No writeScope: `crm_contract` is `controlled_by_parent` under
-    // `crm_account` (#549), so a scope here would be inert — the write gate
-    // asks for EDIT on the account instead, which this set holds for its
-    // companies (`CHANGES_COMPANY` above). That retires the #880 gap on BOTH editions:
-    // the contract an accepted quote drafts hangs under the rep, and the
-    // manager edits it because they can edit its account, not because of a
-    // hierarchy depth. The contact is the same. `own_and_reports` was the app's only authored hierarchy
-    // scope; `requires: ['hierarchy-security']` stays declared (#1378 ruling).
-    // `modifyAllRecords: false` keeps this off the super-user bypass.
-    // `test/contract-write-depth.test.ts`. `allowDelete` (hotcrm#3087): a
-    // manager deletes a Draft that was never submitted for approval, and
-    // nothing else — `contract_delete_guard` (`../objects/contract.hook.ts`)
-    // refuses every other contract, so the grant is not a general delete.
-    // `allowTransfer` (#2697): the manager reassigns a contract (Change Owner)
-    // on the same reach as the edit.
-    crm_contract:    { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  viewAllRecords: true,  modifyAllRecords: false, allowTransfer: true },
+    crm_sales_order: { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  ...CHANGES_COMPANY, allowTransfer: true },
+    // The contract an accepted quote drafts is its rep's, and the manager
+    // edits it by the write scope (#880, `test/contract-write-depth.test.ts`).
+    // `allowDelete` (hotcrm#3087): a manager deletes a Draft that was never
+    // submitted for approval, and nothing else — `contract_delete_guard`
+    // (`../objects/contract.hook.ts`) refuses every other contract, so the
+    // grant is not a general delete. No recycle bin, as before: this set never
+    // held Modify All here. `requires: ['hierarchy-security']` stays declared
+    // (#1378 ruling).
+    crm_contract:    { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  ...CHANGES_COMPANY, manageRecycleBin: false, allowTransfer: true },
     crm_contract_change: CONTRACT_CHANGE_REQUESTER,
     crm_product:     { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: false, viewAllRecords: true,  modifyAllRecords: false },
     // Price books (#2313): the same shape as the catalogue above. A manager

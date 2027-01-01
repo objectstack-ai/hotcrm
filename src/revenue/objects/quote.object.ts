@@ -23,10 +23,11 @@ export const Quote = ObjectSchema.create({
   },
   description: 'Price quotes for customers',
 
-  // ADR-0090 D1/D7: OWD is an authored decision. Master-detail child of
-  // crm_account — a quote is reachable by whoever can reach its account, and
-  // its line items derive one level further (#549, ruling 2026-08-31).
-  sharingModel: 'controlled_by_parent',
+  // A document has an owner of its own and does not follow the account
+  // (hotcrm#3069 part C): a customer the whole group shares opens none of its
+  // quotes. Its line items follow the quote. Who reaches whose: the note in
+  // `src/sales/profiles/_company-scope.ts`.
+  sharingModel: 'private',
   // The company a quote belongs to is the deal's (hotcrm#3067): a customer the
   // whole group shares keeps the company that entered it, so the customer
   // cannot say which company quotes. Read once, at create; with no deal, or a
@@ -106,13 +107,15 @@ export const Quote = ObjectSchema.create({
       maxLength: 255,
     }),
 
-    // Relationships — the master the OWD derives from (authored, not positional).
+    // A new owner of the account is offered the quotes the earlier one held,
+    // unticked (hotcrm#3069 part C).
     crm_account: Field.masterDetail('crm_account', {
       label: 'Account',
       group: 'basic',
       required: true,
       storage: { notNull: true },
       deleteBehavior: 'cascade',
+      transferBehavior: 'cascade',
     }),
     
     crm_contact: Field.lookup('crm_contact', {
@@ -611,8 +614,8 @@ export const Quote = ObjectSchema.create({
   // predicate gates New on the quote's line items, in
   // `quote_line_item.object.ts`. Pinned in `test/quote-settled-actions.test.ts`.
   //
-  // Change Owner is offered (#2697), against the `controlled_by_parent`
-  // default of off: a quote has a real owner, the rep who prepares it.
+  // Change Owner is offered (#2697): a quote has a real owner, the rep who
+  // prepares it.
   userActions: {
     edit: {
       visibleWhen: P`!(has(record.status) && (record.status == "accepted" || record.status == "rejected" || record.status == "expired"))`,
