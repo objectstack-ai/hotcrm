@@ -166,10 +166,13 @@ export function createLineItemPriceFill(objectName: string, hookName: string): H
         }
         const bookIds = unique([...bookOf.values()]);
         if (bookIds.length > 0) {
-          // Capped at every book × every product: `price_book_entry_unique`
-          // holds a book to one entry per product, so no price is left out
-          // however many lines a save carries (hotcrm#3175; a 210-line save is
-          // pinned in `test/quote-lines-batch.test.ts`).
+          // Capped at every book × every product. `price_book_entry_unique` is
+          // a hook check, not an index: a write that skips it can leave two
+          // active entries for one product, and the duplicate can push another
+          // product's only entry past the cap. A pair the read leaves out is
+          // read again on its own below before the save is refused (hotcrm#3175;
+          // a 210-line save and the duplicate are pinned in
+          // `test/quote-lines-batch.test.ts`).
           const entries = await api.object('crm_price_book_entry').find({
             where: { crm_price_book: { $in: bookIds }, crm_product: { $in: productIds }, is_active: true },
             fields: ['id', 'crm_price_book', 'crm_product', 'list_price'],
@@ -188,7 +191,17 @@ export function createLineItemPriceFill(objectName: string, hookName: string): H
         let listPrice = typeof product?.list_price === 'number' ? product.list_price : undefined;
         const bookId = bookOf.get(input);
         if (bookId) {
-          const price = priceIn.get(keyOf(bookId, input.crm_product));
+          let price = priceIn.get(keyOf(bookId, input.crm_product));
+          if (typeof price !== 'number') {
+            // Not in the batch read: the single line's own read decides.
+            const [entry] = await api.object('crm_price_book_entry').find({
+              where: { crm_price_book: bookId, crm_product: input.crm_product, is_active: true },
+              fields: ['id', 'list_price'],
+              top: 1,
+            });
+            price = entry?.list_price;
+            priceIn.set(keyOf(bookId, input.crm_product), price);
+          }
           if (typeof price !== 'number') {
             const book = await api.object('crm_price_book').findOne({ where: { id: bookId }, fields: ['id', 'name'] });
             const bookName = typeof book?.name === 'string' && book.name.trim() !== '' ? book.name.trim() : 'The price book';

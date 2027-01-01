@@ -13,7 +13,9 @@ import { hotcrmStack, signUpPerson, systemUpdate, runShippedHook, committedFile,
  *
  * `quote_workflow` froze an accepted or expired quote's own fields, and
  * `quote_total_rollup` rightly leaves a settled quote's totals alone — but
- * nothing refused a write to its LINES. Measured in the browser pass on
+ * nothing refused a write to its LINES (the line freeze is now
+ * `quote_line_item_freeze` and `quote_line_item_freeze_update` in
+ * `quote_line_item.hook.ts`, not `quote_workflow`). Measured in the browser pass on
  * QTE-0007 and again on 17.7.0 in this rig before the fix: a sales rep added a
  * line to an accepted quote (`insert` answered with the new row), the quote kept
  * its accepted subtotal, and its lines no longer summed to it. The quote doc

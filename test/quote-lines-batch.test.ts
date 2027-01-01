@@ -230,6 +230,29 @@ describe('a save of many lines', () => {
     expect(lines.filter((l) => l.list_price !== priceOf.get(l.crm_product)).map((l) => l.line_number)).toEqual([]);
     expect(quote.subtotal).toBe((210 * 211) / 2);
   }, 120_000);
+
+  it('a product with two active prices in the book does not cost another product its price', async () => {
+    // `price_book_entry_unique` is a hook check, not an index: rows written
+    // around it can hold two active entries for one product. The read capped
+    // at books × products then returns both, and B's only entry falls past
+    // the cap; B must still take its price, as it did when lines were priced
+    // one at a time.
+    const [a, b] = [await productAt(1_000), await productAt(1_000)];
+    const book = await verify.hooks.run('crm_price_book', 'insert', { name: `Batch Book ${++k}`, is_active: true }, { as: manager.token }) as Rec;
+    // The read comes back in id order: A's two entries sort ahead of B's one.
+    await verify.seed('crm_price_book_entry', [
+      { id: `000-dup-${++k}-1`, crm_price_book: book.id, crm_product: a.id, list_price: 70, is_active: true },
+      { id: `000-dup-${k}-2`, crm_price_book: book.id, crm_product: a.id, list_price: 70, is_active: true },
+      { id: `zzz-only-${k}`, crm_price_book: book.id, crm_product: b.id, list_price: 30, is_active: true },
+    ]);
+    const entries = await verify.rows('crm_price_book_entry', { crm_price_book: book.id });
+    expect(entries.map((e: Rec) => e.crm_product).sort(), 'control: the duplicate is there').toEqual([a.id, a.id, b.id].sort());
+    const { res, name } = await saveQuote([{ product: a }, { product: b }], { crm_price_book: book.id });
+    expect(res.status, await res.clone().text()).toBe(200);
+    const quote = await savedQuote(name);
+    expect((await linesOf(quote.id)).map((l) => [l.crm_product, l.list_price])).toEqual([[a.id, 70], [b.id, 30]]);
+    expect(quote.subtotal).toBe(100);
+  });
 });
 
 describe('an import of lines with one bad row', () => {

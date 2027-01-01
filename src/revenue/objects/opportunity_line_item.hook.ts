@@ -89,7 +89,8 @@ const opportunityLineItemProductTitle: Hook = createLineItemProductTitle(
 
 /**
  * A closed deal's LINES are frozen with it (#2077, the deal-side twin of the
- * settled-quote line freeze in `quote_workflow`, #2060 item 1).
+ * settled-quote line freeze, `quote_line_item_freeze` and
+ * `quote_line_item_freeze_update` in `quote_line_item.hook.ts`, #2060 item 1).
  *
  * Measured on 18.0.0-next.1 before this hook: a rep added a 3 × 500 line to
  * their own closed-won deal (admitted), `opportunity_amount_rollup` rightly
