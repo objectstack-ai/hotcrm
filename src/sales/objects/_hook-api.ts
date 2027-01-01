@@ -239,6 +239,11 @@ export interface HookApi {
  * the hook (`ctx.session.locale`, the wrong key for a stored value; see
  * `_person-name.ts`). A missing translation answers the declared sentence.
  *
+ * The one exception is a sentence the hook only SHOWS (`ctx.notice`) and
+ * stores nowhere: its entry declares `locale: 'caller'` (objectstack 19.1.0,
+ * objectstack#47157), and it is worded in the saving person's language, else
+ * the organization's (#3225).
+ *
  * Declared here for the same reason as {@link HookApi}: the 18.6.0
  * `HookContext` type does not carry `text`, though the runtime injects it on
  * both a sandboxed body and an in-process handler. A hook that writes text

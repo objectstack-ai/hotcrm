@@ -808,9 +808,13 @@ const salesOrderApprovalStatus: Hook = {
     },
   },
   texts: {
+    // Shown to the person who clicked Confirm Order and stored nowhere, so it
+    // is worded in THEIR language (`locale: 'caller'`, objectstack#47157),
+    // not the organization's (#3225).
     submitted: {
       message: 'Order {{order}} needs approval, so it was submitted for approval instead of being confirmed. Its Approval Reason says why; once approved, it is confirmed.',
       params: ['order'],
+      locale: 'caller',
     },
   },
   handler: async (ctx: HookContext & HookTextContext) => {
