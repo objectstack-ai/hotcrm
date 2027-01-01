@@ -289,10 +289,12 @@ describe('every refusal names a code the platform will echo (#1075)', () => {
     // person's direct change of the signed terms of an Expired contract.
     // 172 until hotcrm#3069 added `contact_delete_unseen`'s one: a contact
     // that work the person deleting cannot open still names.
+    // 173 until hotcrm#3069 split the quote's account-approval gate in two
+    // (`quote_named_account_approval`), with its two refusals.
     // The number is hand-maintained on purpose: a new refusal has to be a
     // deliberate edit here, so a guard that quietly stopped being swept cannot
     // hide behind a count that follows it.
-    expect(sites).toHaveLength(173);
+    expect(sites).toHaveLength(175);
   });
 
   it('uses only members of the platform ErrorCode enum', () => {

@@ -318,13 +318,15 @@ describe.each(['approved', 'empty'] as const)('an %s account: everything works a
 
 // ─── The construct ────────────────────────────────────────────────────────
 
-describe('the gate is a transition gate, read as the system', () => {
-  it.each(Object.keys(HOOKS) as (keyof typeof HOOKS)[])('%s: elevated read, creation (or acceptance) only', (door) => {
+describe('the gate is a transition gate, read as the writer where the writer names the account', () => {
+  it.each(Object.keys(HOOKS) as (keyof typeof HOOKS)[])('%s: creation (or acceptance) only', (door) => {
     const hook = hookOf(door);
-    expect(hook.runAs).toBe('system');
+    // hotcrm#3069: elevated only for the account a quote already has; an
+    // account the write names is read as the writer.
+    expect(hook.runAs).toBe(door === 'quote' ? 'system' : undefined);
     // AGENTS.md metadata semantics rule 7: the event list IS the gate. Only
     // the quote judges an update, and only the one that makes it Accepted.
-    expect(hook.events).toEqual(door === 'quote' ? ['beforeInsert', 'beforeUpdate'] : ['beforeInsert']);
+    expect(hook.events).toEqual(door === 'quote' ? ['beforeUpdate'] : ['beforeInsert']);
   });
 
   it('Draft Contract reads the account\'s approval through its elevated callee, before the form question', () => {

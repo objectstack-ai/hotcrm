@@ -19,7 +19,7 @@ import { createSellerCompanyHook } from '../../sales/objects/_seller-company';
  *   as Draft, In Review or Presented.
  * - Refuses a user's acceptance while the linked opportunity is held by an
  *   approval, because acceptance closes that deal as won (#2014).
- * - `quote_account_approval` (hotcrm#2981): refuses any acceptance, a
+ * - `quote_account_approval` and `quote_named_account_approval` (hotcrm#2981): refuse any acceptance, a
  *   system write's too, while the quote's account is Pending or Rejected in
  *   account approval.
  * - Derives `discount_amount` / `total_price` on a create carrying a
@@ -800,17 +800,30 @@ const quotePriceBook: Hook = {
  * A transition gate: it judges the write that MAKES the quote Accepted (an
  * update from another status, or a create at Accepted, which only a system
  * write may make), and never an already accepted quote. The rest of the
- * reading — Empty and Approved pass, no system-write exemption, the elevated
- * read and a refusal that names no account — is on
- * `sales_order_account_approval` (`src/sales/objects/sales_order.hook.ts`),
- * not restated.
+ * reading — Empty and Approved pass, no system-write exemption and a refusal
+ * that names no account — is on `sales_order_account_approval`
+ * (`src/sales/objects/sales_order.hook.ts`), not restated.
+ *
+ * ⚠️ Two hooks, one for each way the account got there (hotcrm#3069):
+ *
+ *  - `quote_account_approval`, the account the quote ALREADY has: read as the
+ *    system, pinned to the organization, because a quote's owner may not be
+ *    able to open its account, and the platform does not check a reference the
+ *    write leaves as it was.
+ *  - `quote_named_account_approval`, an account THIS write names: read as the
+ *    writer. One they cannot open leaves the hook silent and the platform
+ *    refuses the write, in the words of an id that does not exist. Read as the
+ *    system, the answer would say it is Pending or Rejected.
+ *
+ * Every acceptance meets exactly one of the two: the tests on `named` below
+ * are each other's opposite, and must stay so.
  *
  * Priority 150 runs it ahead of `quote_workflow` (200).
  */
 const quoteAccountApproval: Hook = {
   name: 'quote_account_approval',
   object: 'crm_quote',
-  events: ['beforeInsert', 'beforeUpdate'],
+  events: ['beforeUpdate'],
   priority: 150,
   runAs: 'system',
   description: 'Refuse accepting a quote while its account is Pending or Rejected in account approval.',
@@ -847,8 +860,77 @@ const quoteAccountApproval: Hook = {
     const input = (ctx.input ?? {}) as Record<string, unknown>;
     const previous = (ctx.previous ?? {}) as Record<string, unknown>;
     if (!api || input.status !== 'accepted' || previous.status === 'accepted') return;
-    const accountId = [input.crm_account, previous.crm_account].find((v): v is string => typeof v === 'string' && v !== '');
-    if (!accountId) return;
+    const named = typeof input.crm_account === 'string' && input.crm_account !== '' && input.crm_account !== previous.crm_account;
+    if (named) return;
+    const accountId = previous.crm_account;
+    if (typeof accountId !== 'string' || accountId === '') return;
+    const org = [input.organization_id, previous.organization_id].find((v): v is string => typeof v === 'string' && v !== '');
+    const account = await api.object('crm_account').findOne({
+      where: { id: accountId, ...(org ? { organization_id: org } : {}) },
+      fields: ['approval_status'],
+    });
+    // ⛔ "this account", never a number, a name or an id.
+    if (account?.approval_status === 'pending') {
+      throw refuse(
+        'This account has not passed account approval yet, so this quote cannot be accepted. Ask the approver to decide it in the approval inbox, then try again.',
+        'VALIDATION_FAILED',
+        400,
+      );
+    }
+    if (account?.approval_status === 'rejected') {
+      throw Object.assign(refuse(
+        'This account\'s approval was rejected. Correct the account\'s details and resubmit it for approval.',
+        'VALIDATION_FAILED',
+        400,
+      ), { reason: 'account_rejected' });
+    }
+  },
+};
+
+/** The same gate on an account the accepting write itself names: see above. */
+const quoteNamedAccountApproval: Hook = {
+  name: 'quote_named_account_approval',
+  object: 'crm_quote',
+  events: ['beforeInsert', 'beforeUpdate'],
+  priority: 150,
+  description: 'Refuse accepting a quote in the save that names its account, while that account is Pending or Rejected in account approval.',
+  refusals: {
+    VALIDATION_FAILED: {
+      message: 'This account has not passed account approval yet, so this quote cannot be accepted. Ask the approver to decide it in the approval inbox, then try again.',
+      status: 400,
+      reasons: {
+        account_rejected: { message: 'This account\'s approval was rejected. Correct the account\'s details and resubmit it for approval.' },
+      },
+    },
+  },
+  handler: async (ctx: HookContext) => {
+    // The refusal envelope. ⚠️ Mirrored from `src/sales/objects/_refusal.ts` because a lowered
+    // body has no module scope and `extractHookBody` THROWS on an import;
+    // `test/refusal-envelope.test.ts` pins every copy against it.
+    function refuse(
+      message: string,
+      code: string,
+      status: number,
+      userMessage: string = message,
+    ): Error {
+      const err = new Error(message) as Error & {
+        code: string;
+        status: number;
+        userMessage: string;
+      };
+      err.code = code;
+      err.status = status;
+      err.userMessage = userMessage;
+      return err;
+    }
+    const api = ctx.api as HookApi | undefined;
+    const input = (ctx.input ?? {}) as Record<string, unknown>;
+    const previous = (ctx.previous ?? {}) as Record<string, unknown>;
+    if (!api || input.status !== 'accepted' || previous.status === 'accepted') return;
+    const named = typeof input.crm_account === 'string' && input.crm_account !== '' && input.crm_account !== previous.crm_account;
+    if (!named) return;
+    const accountId = input.crm_account;
+    if (typeof accountId !== 'string' || accountId === '') return;
     const org = [input.organization_id, previous.organization_id].find((v): v is string => typeof v === 'string' && v !== '');
     const account = await api.object('crm_account').findOne({
       where: { id: accountId, ...(org ? { organization_id: org } : {}) },
@@ -875,4 +957,4 @@ const quoteAccountApproval: Hook = {
 /** Fill Seller Company, and copy the seller onto the quote when it is accepted (hotcrm#3066). */
 const quoteSellerCompany = createSellerCompanyHook('crm_quote', 'quote_seller_company');
 
-export default [quoteValidation, quotePriceBook, quoteAccepted, quoteAccountApproval, quoteSellerCompany];
+export default [quoteValidation, quotePriceBook, quoteAccepted, quoteAccountApproval, quoteNamedAccountApproval, quoteSellerCompany];
