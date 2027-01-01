@@ -77,10 +77,10 @@ describe('the order model', () => {
 });
 
 describe('where orders are reached', () => {
-  it('Orders follows Contracts in the Sales group of the Sales app', () => {
+  it('Orders precedes Contracts in the Sales group of the Sales app (#3260)', () => {
     const sales = (CrmApp.navigation as Rec[]).find((n) => n.id === 'group_sales')!;
     const children = (sales.children as Rec[]).map((c) => c.id);
-    expect(children.indexOf('nav_sales_order')).toBe(children.indexOf('nav_contract') + 1);
+    expect(children.indexOf('nav_contract')).toBe(children.indexOf('nav_sales_order') + 1);
   });
 
   it('Orders sits beside Contracts and Accounts in the Order to Cash app, through the app package\'s contribution', () => {

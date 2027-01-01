@@ -34,20 +34,13 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       description: '面向销售团队的线索、客户、商机与报价',
       // Keyed by navigation-node `id` (a flat keyspace regardless of depth).
       navigation: {
-        // The group and its Events item are two words, as in every other pack
-        // (Activity / Events, Actividad / Eventos, 活動 / イベント). The item
-        // keeps 活动: it is `crm_event`'s own label, the heading of the page it
-        // opens. The group takes 互动, the word this pack already uses for the
-        // interactions it gathers (`crm_event`'s description, the 互动历史
-        // view, the Sales Activity tiles). #2060 item 13.
-        group_activity: { label: '互动' },
-        nav_event: { label: '活动' },
         nav_activity_dashboard: { label: '销售活动' },
         nav_my_calendar: { label: '我的日历' },
         nav_home: { label: '首页' },
 
         group_sales: { label: '销售' },
-        group_collection_plan: { label: '回款计划' },
+        group_products: { label: '产品' },
+        group_collection_plan: { label: '开票与回款' },
         nav_lead: { label: '线索' },
         nav_account: { label: '客户' },
         nav_contact: { label: '联系人' },
@@ -59,10 +52,9 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         group_work: { label: '我的工作' },
         nav_my_tasks: { label: '我的任务' },
         nav_my_deals: { label: '我的商机' },
-        nav_my_leads: { label: '我的线索' },
         nav_approval_requests: { label: '待我审批' },
 
-        group_insights: { label: '数据洞察' },
+        group_insights: { label: '数据分析' },
         nav_crm_dashboard: { label: 'CRM 总览' },
         nav_forecast: { label: '销售预测' },
 

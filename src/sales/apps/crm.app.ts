@@ -262,6 +262,18 @@ export const CrmApp = App.create({
       visible: EXECUTIVE_AUDIENCE,
     },
 
+    // ── The menu (#3260, the stage-1 design's item 7) ─────────────────────────
+    //
+    // Two groups open — Sales and My Work — and every other group closed:
+    // Products, Invoicing and Collection, Analytics, Reports and Help. The
+    // sidebar used to open five groups and set several entries per document
+    // type in them; the open part is now the everyday records and the
+    // member's own queue, and the rest is one click away. Each module still
+    // fills its own anchor (Products from revenue, Invoicing and Collection
+    // from o2c, Knowledge under Help from service), so a disabled module
+    // leaves no empty group: the console shows none (measured, #2315).
+    // ⛔ Do not tidy an empty anchor away: the contributed items would land
+    // at the app's top level with a `nav_contribution_group_missing` warning.
     {
       id: 'group_sales',
       type: 'group',
@@ -280,38 +292,19 @@ export const CrmApp = App.create({
         // view-entry exemplar duty this item used to carry now sits with the
         // "My Work" items below, which are all object + `viewName`.
         { id: 'nav_opportunity', type: 'object', objectName: 'crm_opportunity', label: 'Opportunities', icon: 'target', visible: NOT_SERVICE_STAFF },
-        { id: 'nav_sales_dashboard', type: 'dashboard', dashboardName: 'sales_dashboard', label: 'Sales Performance', icon: 'chart-line', visible: OPPORTUNITY_AUDIENCE },
-        // Contracts close the sales cycle: quote → signed agreement → renewal.
-        // The app's own entry since `crm_contract` moved into this package
-        // (`module-split-plan.md` item 11), so it is the last of the group's
-        // own children, beside the revenue entries that follow it.
-        { id: 'nav_contract',    type: 'object', objectName: 'crm_contract',    label: 'Contracts',     icon: 'file-signature' },
         // What the customer bought (REQ-0010, #2555). An object entry is
         // pruned by read access, so it shows only to whoever reads orders.
         { id: 'nav_sales_order', type: 'object', objectName: 'crm_sales_order', label: 'Orders',        icon: 'shopping-cart' },
-        // Quotes and Products follow, contributed by the revenue module
+        // Contracts close the sales cycle: quote → signed agreement → renewal.
+        // The app's own entry since `crm_contract` moved into this package
+        // (`module-split-plan.md` item 11).
+        { id: 'nav_contract',    type: 'object', objectName: 'crm_contract',    label: 'Contracts',     icon: 'file-signature' },
+        // Quotes follows, contributed by the revenue module
         // (`src/revenue/index.ts`): the app's own navigation may not name
         // another package's object (rule R3), and a contributed item lands
-        // after the group's own children (#2270).
+        // after the group's own children (#2270). So the group reads Leads …
+        // Orders, Contracts, Quotes, not the design's Quotes-before-Orders.
       ],
-    },
-
-    {
-      // Collection Plan (REQ-0007, hotcrm#2465) — the anchor for the
-      // `app.objectstack.hotcrm.o2c` module (`src/o2c/index.ts`), which fills
-      // it with the collection plan the reps and managers write, as the
-      // revenue module fills Sales. Invoices and payments live in the
-      // module's own Order to Cash app (`src/o2c/apps/`), where finance works.
-      // While the group has no entry — a tenant that disabled the module —
-      // the console shows no empty group (measured, #2315). ⛔ Do not tidy
-      // the empty group away: the contributed item would land at the app's
-      // top level with a `nav_contribution_group_missing` warning.
-      id: 'group_collection_plan',
-      type: 'group',
-      label: 'Collection Plan',
-      icon: 'flag',
-      expanded: true,
-      children: [],
     },
 
     {
@@ -333,10 +326,17 @@ export const CrmApp = App.create({
       // app's view-entry exemplar since #1259 retired the "Pipeline" row.
       // The one exception is the approvals Inbox at the bottom — a
       // `component` entry, and the app's only one.
+      //
+      // No My Leads entry (#3260): the rep's own leads are the `my_leads`
+      // tab of the Leads list, one click from Sales.
       children: [
         { id: 'nav_my_tasks', type: 'object', objectName: 'crm_task', viewName: 'my_open_tasks', label: 'My Tasks', icon: 'circle-check' },
+        // My Deals stays, for the landing (#3260): a rep lands here (`landing`
+        // above), and a landing `item` must name an entry of this app's own
+        // navigation (`checkAppLandingItems`), so it cannot open the
+        // Opportunities list on the `my_open_deals` tab without this entry.
+        // The design's rule: the landing matters more than the count.
         { id: 'nav_my_deals', type: 'object', objectName: 'crm_opportunity', viewName: 'my_open_deals', label: 'My Deals', icon: 'target', visible: NOT_SERVICE_STAFF },
-        { id: 'nav_my_leads', type: 'object', objectName: 'crm_lead', viewName: 'my_leads', label: 'My Leads', icon: 'user-plus' },
         // #592 — the rep's own calendar: a list of events, so a view, not a
         // dashboard.
         { id: 'nav_my_calendar', type: 'object', objectName: 'crm_event', viewName: 'my_events', label: 'My Calendar', icon: 'calendar-days' },
@@ -354,7 +354,10 @@ export const CrmApp = App.create({
         // is a personal queue — the things waiting on *you* — which is what
         // this group is; a one-item group next to it was structure without a
         // distinction. Dissolving that group is why this entry moved, not any
-        // rule against single-item groups.
+        // rule against single-item groups. Approvers work from it, so it stays
+        // open (#3260): an invoice request waiting for a manager is in the
+        // manager's Inbox (measured on 19.1.0, #3260), which is why Awaiting
+        // My Approval moved to Invoicing and Collection.
         //
         // "Inbox" (zh-CN 待我审批) must land somewhere an approver can actually
         // approve. It used to be `type: 'object'` on `sys_approval_request` —
@@ -399,39 +402,53 @@ export const CrmApp = App.create({
     },
 
     {
-      // #592 — activity was the app's largest blind spot: `crm_event` and its
-      // attendee rows had nowhere to be seen, and no dashboard anywhere counted
-      // an interaction. Kept as its own group rather than buried under Sales,
-      // because "what happened with this customer, and when?" is the question
-      // the whole batch was about.
-      id: 'group_activity',
+      // The catalogue (#3260): the anchor for the revenue module
+      // (`src/revenue/index.ts`), which fills it with Products, Price Books
+      // and the Product Catalog dashboard. Closed: reps price from a quote,
+      // not from here.
+      id: 'group_products',
       type: 'group',
-      label: 'Activity',
-      icon: 'calendar-days',
-      expanded: true,
-      children: [
-        // One row for the object, one for the dashboard. The calendar and the
-        // interaction history are two more tabs on this same list page —
-        // `event_calendar` and `held_events` in `EventViews.listViews`, which
-        // the switcher puts on the strip under each view's own label — #1259
-        // removed the sidebar duplicates, not the surfaces. `crm_event` had
-        // four sidebar rows;
-        // it was the single largest source of the nav's growth.
-        { id: 'nav_event',          type: 'object',    objectName: 'crm_event',   label: 'Events',          icon: 'calendar-days' },
-        { id: 'nav_activity_dashboard', type: 'dashboard', dashboardName: 'sales_activity_dashboard', label: 'Sales Activity', icon: 'activity' },
-      ],
+      label: 'Products',
+      icon: 'package',
+      expanded: false,
+      children: [],
     },
 
     {
+      // Invoicing and Collection (#3260; the Collection Plan group of
+      // REQ-0007, hotcrm#2465, renamed) — the anchor for the
+      // `app.objectstack.hotcrm.o2c` module (`src/o2c/index.ts`), which fills
+      // it with the collection plan and the invoice request and red reversal
+      // entries the reps and managers write. Invoices and payments live in
+      // the module's own Order to Cash app (`src/o2c/apps/`), where finance
+      // works. The id stays `group_collection_plan`: it is the seam the
+      // module names, and no user reads it.
+      id: 'group_collection_plan',
+      type: 'group',
+      label: 'Invoicing and Collection',
+      icon: 'flag',
+      expanded: false,
+      children: [],
+    },
+
+    {
+      // Analytics (#3260): the app's dashboards and forecasts in one closed
+      // group. It gathers the old Insights group, Sales Performance from
+      // Sales, and Sales Activity from the Activity group, which left with
+      // its Events entry (events stay a tab of the calendar's list, My
+      // Calendar). The id stays `group_insights`; no user reads it.
       id: 'group_insights',
       type: 'group',
-      label: 'Insights',
+      label: 'Analytics',
       icon: 'sparkles',
-      expanded: true,
+      expanded: false,
       // The reports this group used to pin moved to Reports below (#2073 item 1).
       children: [
+        { id: 'nav_sales_dashboard', type: 'dashboard', dashboardName: 'sales_dashboard', label: 'Sales Performance', icon: 'chart-line', visible: OPPORTUNITY_AUDIENCE },
         { id: 'nav_crm_dashboard', type: 'dashboard', dashboardName: 'crm_overview_dashboard', label: 'CRM Overview', icon: 'layout-dashboard', visible: OPPORTUNITY_AUDIENCE },
         { id: 'nav_forecast',      type: 'object', objectName: 'crm_forecast',                 label: 'Forecasts',    icon: 'trending-up' },
+        // #592 — no dashboard anywhere counted an interaction before this one.
+        { id: 'nav_activity_dashboard', type: 'dashboard', dashboardName: 'sales_activity_dashboard', label: 'Sales Activity', icon: 'activity' },
       ],
     },
 
@@ -454,10 +471,11 @@ export const CrmApp = App.create({
       // the report page "Pipeline Coverage by Forecast × Quarter", two names
       // for one report. The same test pins the pair.
       //
-      // The only group collapsed on load: opened, it lists one row per report
-      // (ten for an administrator, seven for a rep, measured on 18.1.0), which
-      // would push everything under it down a screen, and the *All reports*
-      // row already reaches every report without a click (#2295).
+      // Collapsed on load, like every group below My Work (#3260): opened, it
+      // lists one row per report (ten for an administrator, seven for a rep,
+      // measured on 18.1.0), which would push everything under it down a
+      // screen, and the *All reports* row already reaches every report
+      // without a click (#2295).
       id: 'group_reports',
       type: 'group',
       label: 'Reports',
@@ -487,8 +505,9 @@ export const CrmApp = App.create({
       // audience. The Admin Manual is gated on `setup.access`, which
       // administrators hold (`src/sales/books/crm-admin-manual.book.ts`), and
       // the server drops the entry from the tree it serves anyone else. The
-      // revenue module contributes its own manual here, after these two
-      // (`src/revenue/index.ts`), so the anchor stays even if the module goes.
+      // revenue and o2c modules contribute their manuals here, after these
+      // two, and the service module a rep's Knowledge (#3260), so the anchor
+      // stays even if a module goes.
       id: 'group_help',
       type: 'group',
       label: 'Help',
