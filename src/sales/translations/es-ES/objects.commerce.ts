@@ -138,6 +138,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       renewal_calendar: { label: 'Calendario de Renovación' },
       contract_gantt: { label: 'Plazos del Contrato' },
       contract_timeline: { label: 'Línea de Tiempo' },
+      ended_to_follow_up: { label: 'Finalizados, por dar seguimiento' },
       seller_not_owning_company: { label: 'La vendedora no es la empresa propietaria' },
     },
     _sections: {

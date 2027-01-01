@@ -6,6 +6,7 @@ import type { VerifyStack } from '@objectstack/verify';
 import { approveAccount, hotcrmStack, signUpPerson, systemUpdate, type Person } from './helpers/verify-stack';
 import { CancelInvoiceRequestAction, CopyOrderLinesAction, SubmitInvoiceRequestAction } from '../src/o2c/actions/invoice_request.actions';
 import { INVOICE_KIND } from './helpers/invoice-kind';
+import type { Rec } from './helpers/sales-documents';
 import { billingDocuments } from './helpers/billing-documents';
 
 /**
@@ -172,9 +173,9 @@ describe('the other steps', () => {
 
 it('the buttons show to the requester and the owner, and to nobody else', () => {
   for (const action of [SubmitInvoiceRequestAction, CancelInvoiceRequestAction, CopyOrderLinesAction]) {
-    const shows = (who: Person) => ExpressionEngine.evaluate<boolean>(action.visible as never, {
+    const shows = (who: Person) => (ExpressionEngine.evaluate<boolean>(action.visible as never, {
       record: { status: 'draft', crm_sales_order: 'so', requested_by: ann.id, owner_id: ben.id }, extra: { current_user: { id: who.id } },
-    }).value;
+    }) as Rec).value;
     expect([shows(ann), shows(ben), shows(colleague)], action.name).toEqual([true, true, false]);
   }
 });

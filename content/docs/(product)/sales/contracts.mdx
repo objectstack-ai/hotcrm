@@ -333,17 +333,18 @@ That middle row is the common case, and it holds on every edition: the contract 
 
 ## Standard list views
 
-Contracts opens on **All Contracts**, every contract you may see, with no filter on it. The menu that opens when you click the view's name at the top of the list holds five views, and nothing else. Three of them change how the same records are *drawn*, not which records are in them; only the last one lists fewer:
+Contracts opens on **All Contracts**, every contract you may see, with no filter on it. The menu that opens when you click the view's name at the top of the list holds six views, and nothing else. Three of them change how the same records are *drawn*, not which records are in them; only the last two list fewer:
 
-| View | How it draws the same contracts |
+| View | What it shows |
 | --- | --- |
 | **All Contracts** *(the landing view)* | The grid: contract name (pinned left, and the link into the record), contract number, account, related opportunity, status, contract value with a column total, term in months, start and end date, auto-renewal and owner. Ordered by **End Date**, soonest first, so whatever expires next is on top. 25 rows a page. |
 | **Renewal Calendar** | The same contracts on a month calendar, each placed on its **End Date**, titled by contract name and coloured by status. |
 | **Contract Terms** | One gantt bar per contract, from start date to end date, so overlapping terms line up against one another. |
 | **Contract Timeline** | The same start-to-end spans on a quarter scale, grouped by account and coloured by status. |
+| **Ended, to follow up** | The contracts that have just ended and may need a renewal or a close-out: *Activated* or *Expired*, with an **End Date** before today and no more than 90 days ago, the most recent first. Columns: contract name, contract number, account, status, contract value, end date, auto-renewal and owner. |
 | **Seller Is Not the Owning Company** | A grid of its own, for a group of companies: only the contracts that name another company as the seller than the one they belong to, newest first. Empty with one company. See [The seller company](#the-seller-company). |
 
-The first four filter nothing, so **every contract you can see appears in all four** and switching between them only redraws them. There is no saved *My Active Contracts*, *Expiring in 60 Days*, *Up for Renewal*, *Expired This Month* or *Pending Activation* — to narrow the list to your own contracts or to one status, sort and filter the grid columns yourself. What watches renewal dates for you, where scheduled work runs, is the daily renewal reminder described above, not a list view.
+The first four filter nothing, so **every contract you can see appears in all four** and switching between them only redraws them. **Ended, to follow up** lists *Expired* contracts as well as *Activated* ones because, where scheduled work runs, the nightly sweep marks a contract *Expired* once its end date has passed (the sweep runs at 00:00 UTC); a *Terminated* contract was closed on purpose and is not listed. It is not a "done" mark: a contract leaves the list 90 days after its end date, or when its end date changes. There is no saved *My Active Contracts*, *Expiring in 60 Days*, *Up for Renewal*, *Expired This Month* or *Pending Activation* — to narrow the list to your own contracts or to one status, sort and filter the grid columns yourself. What watches renewal dates for you, where scheduled work runs, is the daily renewal reminder described above, not a list view.
 
 ## Tips for contract owners
 

@@ -5,7 +5,7 @@ import { F, P, expression } from '@objectstack/spec';
 import { sellerCompanyField, sellerIsCompany } from '../../sales/objects/_seller-company';
 import { INVOICE_MEDIUM_OPTIONS, INVOICE_TYPE_OPTIONS } from './_invoice-kinds';
 import {
-  BILLING_DETAIL_OPTIONS, BILLING_REMINDER_OPTIONS, INVOICE_REQUEST_STATUS_OPTIONS, INVOICEABLE_ORDER_STATUSES, ORDER_CHECK_OPTIONS,
+  BILLING_DETAIL_OPTIONS, BILLING_REMINDER_OPTIONS, INVOICE_REQUEST_STATUS_OPTIONS, INVOICEABLE_CONTRACT_STATUSES, INVOICEABLE_ORDER_STATUSES, ORDER_CHECK_OPTIONS,
   QUOTA_CHECK_OPTIONS,
 } from './_invoice-request-status';
 
@@ -222,11 +222,18 @@ export const InvoiceRequest = ObjectSchema.create({
     }),
 
     // The picker lists the chosen account's contracts (hotcrm#3142), as the
-    // order's does; the contract's account still fills the request's.
+    // order's does; the contract's account still fills the request's. It lists
+    // those a request may be submitted on, Activated, Expired and Terminated
+    // (hotcrm#3249), the same list the submit checks
+    // (`INVOICEABLE_CONTRACT_STATUSES`). It only narrows the choice: the
+    // contract the order fills in is kept whatever its status, a request whose
+    // contract later moves keeps and shows it, and the submit is still what
+    // refuses.
     crm_contract: Field.lookup('crm_contract', {
       label: 'Contract',
       group: 'request',
       dependsOn: ['crm_account'],
+      lookupFilters: [{ field: 'status', operator: 'in', value: [...INVOICEABLE_CONTRACT_STATUSES] }],
       deleteBehavior: 'restrict',
       readonlyWhen: REQUEST_LOCKED,
       lookupAutofill: [{ target: 'crm_account', source: 'crm_account', overwrite: true }],
