@@ -188,7 +188,7 @@ Whoever can open an account can create a quote, an order or a contract on it, wi
 
 The payment plan, the invoice requests, the invoices and the payments of an order or a contract belong to its owner, whoever enters them. A rep who sells on a colleague's account sees the invoices and the payments of their own orders there, and the colleague does not.
 
-If the account of your order is not open to you, for example after a hand-over, its page shows **Restricted record** in place of the account, and **New** under the order's payment plan and invoice requests is refused, because it fills in that account. Ask the account's owner to share it with you to read, or use **Request Invoice** on the payment plan step.
+If the account of your order is not open to you, for example after a hand-over, its page shows **Restricted record** in place of the account, and **New** under the order's payment plan and invoice requests is refused, because it fills in that account. Ask the account's owner to share it with you to read.
 
 To let a colleague work on one document, share that document, or change its owner. A shared order does not bring its invoices and payments: change the owner, or share them too. A sales rep cannot place an order under a framework agreement they cannot open, so share the agreement with the reps who order under it.
 
@@ -261,13 +261,13 @@ A record whose owner is emptied keeps its company: the Sales Managers of that co
 
 To sell to a customer, a person must be able to open it. When South sells to a customer of East, share the account with South's people. **Read** is enough, for those who quote and order as for finance: whoever can open an account can create a quote, an order or a contract on it, and only **Read/Write** lets them change the account itself.
 
-South's quotes, orders and contracts on that account belong to South. South's people do not see East's, and East's do not see South's. The payment plan, the invoice requests, the invoices and the payments of a document belong to the document's company in the same way.
+South's quotes, orders and contracts on that account belong to South. South's people do not see East's, and East's do not see South's. The payment plan, the invoice requests, the invoices and the payments of a document belong to the document's company in the same way. The totals on the account itself, such as **Invoiced** and **Unpaid**, still count the documents of every company, for everyone who can open the account.
 
 A deposit or an invoice that names no order and no contract belongs to the company of the person who enters it, and its owner is the account's. Entered at the top unit, by someone who is in no company, it takes the account's company. It stays there: naming an order later does not move it to another company.
 
 ### Invoices and payments that belong to nobody
 
-A payment plan step, an invoice request, an invoice or a payment has no owner when its order, its contract and its account have none. The people of the company still read it, and finance cannot change it, nor a sales manager its payment plan. Give the order, the contract or the account an owner and the record follows. A payment plan step that HotCRM 7.2 or earlier created when an order was confirmed has no owner either, even if the order has one: use **Change Owner** on the order, to a colleague and back, and the step follows.
+A payment plan step, an invoice request, an invoice or a payment has no owner when its order, its contract and its account have none and no person entered it, for example one an integration wrote. The people of the company still read it, and finance cannot change it, nor a sales manager its payment plan. Give the order, the contract or the account an owner and the record follows. A payment plan step that HotCRM 7.2 or earlier created when an order was confirmed has no owner either, even if the order has one: use **Change Owner** on the order, to a colleague and back, and the step follows.
 
 An account that carries documents of another company cannot be deleted by a manager of one of the two: the deletion would take the other company's documents with it, and it is refused. A system administrator, or a manager at the top unit, can delete it.
 
@@ -308,7 +308,7 @@ exception.
 **Change Owner** on an account hands over the account. Its quotes, orders and contracts stay with the person who had them, and the new owner does not see them. To hand them over together, tick them in the same window, under **Also move related records**: **Quote (Account)**, **Order (Account)** and **Contract (Account)**. They are not ticked when the window opens.
 
 - Only the documents of the account's previous owner move. What a third person owns on the account, or a colleague of another company, stays with them.
-- The payment plans, invoice requests, invoices and payments of an order or a contract follow it to the new owner.
+- The payment plans, invoice requests, invoices and payments of an order or a contract follow it to the new owner. Submit, recall or cancel its open invoice requests before the hand-over: only the person in **Requested By** can, and that person no longer opens them afterwards. For one left open, the new owner creates a new request.
 - A document waiting for approval stays with its owner, even when it is ticked: the approval holds it. Have the approval decided or recall it first, then move the document with **Change Owner**.
 - One change moves up to 500 records of each kind, and the window says how many it left.
 

@@ -98,6 +98,10 @@ records it here afterwards.
   is closed: nobody changes or deletes it, an administrator included. Its
   header shows Cancelled with a Locked mark beside it, and no Rejected badge,
   even after a rejection; the approval history stays on the Approvals tab.
+- **Before an order changes hands.** Submit, recall or cancel its open
+  requests first. They follow the order to its new owner, and these steps stay
+  with the requester, who no longer opens them; the new owner and the managers
+  see such a request and cannot do them. The new owner creates a new one.
 - **The invoice quota.** A request that names an order draws on the order; one
   that names only a contract draws on the contract. **Requested** on the order
   and the contract adds up the requests In Approval, To Invoice and Partly

@@ -65,8 +65,8 @@ red-reversed. A rep's invoice comes through an invoice request.
   restored from the recycle bin has the owner it was deleted with. A rep
   opens the invoices and payments they own, also on a colleague's account, and
   not those of a colleague. When the order, the contract and the account have
-  no owner, finance reads the record and cannot change it: give one of them an
-  owner.
+  no owner and no person entered the record, finance reads it and cannot change
+  it: give one of them an owner.
 - **Due Date.** Left empty, it is filled on save: the **Issue Date** plus the
   **Payment Terms** of the contract, or of the order when there is no contract
   or it has no terms: the number of days the chosen term names (Due on Receipt
