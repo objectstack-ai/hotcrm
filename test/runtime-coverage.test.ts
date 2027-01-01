@@ -52,6 +52,14 @@ const RUNTIME_TEST_FILES = [
   // through the action door and the approvals door. Named here once the
   // retired print flow's suite, which also named it, left (#2943).
   'quote-discount-approval.test.ts',
+  // hotcrm#3206 — the manual Large Deal Approval and the approved deal with a
+  // quote moving to Proposal (`opportunity_approved_advance`), driven through
+  // the action door and the approvals door.
+  'opportunity-manual-approval.test.ts',
+  // hotcrm#3207, #3208 — the quote approval by discount against the list
+  // price and by the excess over the opportunity's approved amount
+  // (`quote_approval_status`), driven through the data door and the approvals door.
+  'quote-approval.test.ts',
   // #2558 — an accepted quote's order (`quote_accepted_order`), the switchable
   // contract draft (`quote_accepted_contract_draft`) and the order's Draft
   // Contract (`sales_order_draft_contract` and its system callee), each driven
@@ -63,14 +71,6 @@ const RUNTIME_TEST_FILES = [
   // `forecast_owner_name` hook and the `forecast_owner_rename` flow on the user
   // record, run against the booted app in one file.
   'forecast-owner-title.test.ts',
-  // hotcrm#2568 — a staffing row's title follows a rename of its person: the
-  // `project_member_person_name` hook and the `project_member_person_rename`
-  // flow on the user record, run against the booted app in one file.
-  'psa-member-title.test.ts',
-  // hotcrm#2939 — a deleted billing step derives the order's generated step
-  // again (`billing_step_derive_remainder`), beside the Prepare Billing
-  // derivation and the total-change flow, run on the booted app in one file.
-  'psa-prepare-billing-order-step.test.ts',
   // #2317 — filing a contract's signed copy dates the signature
   // (`contract_signed_copy_date`), beside the two signed-copy gates it serves.
   'contract-signed-copy.test.ts',
@@ -79,7 +79,7 @@ const RUNTIME_TEST_FILES = [
   'account-approval-reminder.test.ts',
   // hotcrm#2981 — the account-approval gate on the deal steps
   // (`quote_account_approval`, `sales_order_account_approval`,
-  // `contract_account_approval`, `project_account_approval`): every door, for
+  // `contract_account_approval`): every door, for
   // a Pending, a Rejected, an Approved and an empty account, on the booted app.
   'account-approval-deal-gate.test.ts',
   // #2804 — the contract form and Change (`contract_form_and_change`): the
@@ -94,6 +94,10 @@ const RUNTIME_TEST_FILES = [
   // (`billing_milestone_record_payment`): the offer, the prefill, the payment
   // it records and the permission refusal, driven on the booted app.
   'o2c-record-payment.test.ts',
+  // #3056 — Request Invoice on a payment plan step
+  // (`billing_milestone_request_invoice`): the offer, the draft request and
+  // its line, and the refusals, driven on the booted app.
+  'o2c-plan-request-invoice.test.ts',
   // #592 — the activity model's own runtime file: both `crm_event` hooks, the
   // parity check that keeps the duplicated bubble body from drifting, and the
   // readonly-strip regression proof against a real engine.
@@ -141,6 +145,9 @@ const RUNTIME_TEST_FILES = [
   // figures they keep beside the summaries, on the booted app.
   'o2c-collection-plan.test.ts',
   'o2c-receivables.test.ts',
+  // hotcrm#3069 — a plan step, an invoice request, an invoice and a payment
+  // belong to the owner of their order or contract, and follow it.
+  'o2c-owner-follows-source.test.ts',
   // hotcrm#2724 — `sales_order_contract_fill`, the order's contract set
   // later and passed to its rows, on the booted app.
   'o2c-order-contract-later.test.ts',
@@ -151,25 +158,55 @@ const RUNTIME_TEST_FILES = [
   // hotcrm#2830 — `invoice_number_unique`, the duplicate issued invoice number
   // refused, run as finance on the booted app.
   'hooks-runtime-o2c.test.ts',
-  // #2316 phase 1a — Project Delivery's four hooks, run as the people who use
-  // them: staffing, time costing, the timesheet's stamps, the approver gates.
-  'psa-objects.test.ts',
-  'psa-approvals.test.ts',
-  // #2545 (phase 2a) — the project task's rules and the project's computed
-  // Percent Complete, run as the people who plan and staff a project.
-  'psa-project-tasks.test.ts',
-  'psa-weekly-time.test.ts',
-  'psa-budget-versions.test.ts',
+  // hotcrm#3052 — the billing info's Default and Disabled hooks and the
+  // invoice's derived kind, run as the rep and finance on the booted app.
+  'o2c-billing-info-invoice-medium.test.ts',
+  // hotcrm#3054 — the invoice request's billing, status, account-approval
+  // and line hooks, and the billing info's refresh of the request's check,
+  // run as the rep and finance on the booted app.
+  'o2c-invoice-request.test.ts',
+  // hotcrm#3086 — the contract approval (`contract_approval`: who approves at
+  // each level, rejection and recall) and `contract_approval_status`: the
+  // buttons' moves, Set Status, the locked terms and activation on the signed copy.
+  'contract-approval.test.ts',
+  // hotcrm#3090 — the order approval (`sales_order_approval`: who approves at
+  // each level, rejection, recall, changing an approved order) and
+  // `sales_order_approval_status`: no confirm without it, a Draft on create.
+  'sales-order-approval.test.ts',
+  'seller-company.test.ts',
+  'seller-company-locked.test.ts',
+  // hotcrm#3088 — who is told through the contract approval: the platform's
+  // request and outcome notices, `contract_signature_due` and `contract_activated_notice`.
+  'contract-approval-notices.test.ts',
+  // #3055 — the invoice quota: the submit check, the hold and release, and
+  // the Quota Check refreshed by the requests and invoices that move it.
+  'o2c-invoice-quota.test.ts',
+  // #3057 — the three-level approval (`invoice_request_approval`, skipped
+  // levels, rejection and recall) and Register Invoice: the per-rate lines,
+  // the cap, and the request's status following its registered invoices.
+  'o2c-invoice-approval-register.test.ts',
+  // #3060 — who is told (the approval's notices and `invoice_registered_notice`),
+  // the account's quota, and who may enter invoices.
+  'o2c-invoice-visibility-notify.test.ts',
+  // #3059 — whole-invoice red reversal: the request, its three-level
+  // approval, Register Red Reversal and the figures that follow.
+  'o2c-invoice-red-reversal.test.ts',
+  // #3077 — who is told about a red reversal request (the approval's notices
+  // and `invoice_reversal_registered_notice`), and the silent recall.
+  'o2c-reversal-notices.test.ts',
   // hotcrm#2556 — the expense module's guard and its two approvals, run as
   // the spender, the manager and finance, and with each module disabled.
+  // hotcrm#2939, hotcrm#3214 — a deleted billing-run step derives the
+  // order's generated step again (`billing_step_derive_remainder`), on the
+  // steps an install that billed with Project Delivery still holds.
+  'o2c-billing-step-delete.test.ts',
   'expense-module.test.ts',
   // hotcrm#2580 — a report read against its travel request: the amounts on
   // both, and the last paid report closing the request.
   'expense-report-request.test.ts',
-  // hotcrm#2578, hotcrm#2581 — the travel request's guards and its two
-  // approvals, the project path's insert twin included, run as the traveler,
-  // the manager and the Project Manager. Listed at hotcrm#2575: until then the
-  // project path's names were met only by the expense module's flow roster in
+  // hotcrm#2578, hotcrm#2581 — the travel request's guards and its approval,
+  // run as the traveler and the manager. Listed at hotcrm#2575: until then the
+  // approval's names were met only by the expense module's flow roster in
   // `expense-module.test.ts`, a list of names rather than a run.
   'expense-request.test.ts',
   // REQ-0005 — the lead conversion approval gate. Same precedent as the feature
@@ -234,6 +271,22 @@ const RUNTIME_TEST_FILES = [
   // accepted quote's net once, run as the schedule runs it; a deal with two
   // accepted quotes and an open deal are left alone, and a re-run is a no-op.
   'won-net-amount.test.ts',
+  // #2809 — the change order: `contract_change_open`, `contract_change_progress`
+  // and `contract_change_effect`, the `contract_change_approval` flow and
+  // `contract_change_applied_notice`, through the REST door and the approval.
+  'contract-change-approval.test.ts',
+  // #3094 — the change order's quota and `contract_change_below_ordered`, and
+  // `contract_value_plan_step`, the contract's own plan following an applied
+  // change, through the REST door and the approval.
+  'contract-change-quota.test.ts',
+  // #3146 — an invoice request submitted only on a deal that stands, and
+  // `sales_order_status_request_check` marking the Order Check when the order
+  // goes back to Draft or is cancelled, on the booted app.
+  'o2c-invoice-request-deal-status.test.ts',
+  // #3141 — voiding a paper invoice: the `void_invoice` action through
+  // `invoice_void`, and `invoice_void_guard`'s month, reason and stays-voided
+  // rules, as Accounts Receivable, the Finance Controller and a rep.
+  'o2c-invoice-void.test.ts',
 ];
 
 /**

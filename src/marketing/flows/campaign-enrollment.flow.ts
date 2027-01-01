@@ -6,6 +6,30 @@ import { guarded } from '../../sales/flows/_guarded-iteration';
 type Flow = Automation.Flow;
 
 /**
+ * People one run adds at most, and what `confirm` says of it. The eligible
+ * query leaves out the people already on the campaign, so a second run adds
+ * the next ones.
+ */
+const RUN_LIMIT = 1000;
+/** How far the counts and the membership read go, as the campaign's own metric hooks read (`top: 5000`). */
+const READ_LIMIT = 5000;
+/*
+ * A campaign may hold more members than READ_LIMIT, and the eligible query
+ * then lets some of them through. So the people it found are looked up once
+ * more among the members (`query_late_*`, at most RUN_LIMIT ids) and whoever
+ * is there is taken off the list: the number on `confirm` is right whatever
+ * the campaign's size. What is left above READ_LIMIT members: a run may find
+ * fewer people than remain, or say there is nobody when all RUN_LIMIT it
+ * found turn out to be members. It never counts one too many.
+ */
+/**
+ * Who is left out of an email campaign: the exact complement of the eligible
+ * queries' `email` and `email_opt_out` clauses, counted by their own query so
+ * that a segment larger than one run still counts only them.
+ */
+const LEFT_OUT = [{ email: null }, { email_opt_out: true }, { email_opt_out: null }];
+
+/**
  * Campaign Enrollment — screen flow to bulk-enroll leads OR contacts into a
  * campaign.
  *
@@ -38,6 +62,25 @@ type Flow = Automation.Flow;
  * its object-side twin, #2336, #2344), and one membership per person
  * (`campaign_member_unique` in `campaign_member.hook.ts` and the object's
  * unique indexes, #2498).
+ *
+ * ## The confirmation (#3100)
+ *
+ * Between the criteria and the first write the run pauses on `confirm`, which
+ * says how many people will be added, how many are already members and how
+ * many are skipped and why; `nobody` takes its place when there is no one to
+ * add. `confirm` asks its question the way `lead_conversion`'s
+ * `confirm_contact` does, with a field a decision reads after it: a screen has
+ * no button of its own for Back. Back, on either screen, returns to the
+ * criteria over a `type: 'back'` edge.
+ *
+ * The number shown is the length of the list the loop walks: the people read
+ * BEFORE the pause, by the per-person flows' own rules (not opted out, not on
+ * this campaign yet). ⛔ Never re-read them after `confirm`: a person who
+ * enters the segment meanwhile would be added without having been counted. The
+ * per-person flow still checks each one as it adds them, so a person somebody
+ * else added meanwhile is counted as already a member, and one who opted out,
+ * or a campaign that closed, as refused: fewer can be added than shown, never
+ * more.
  *
  * ⛔ This flow does NOT write the campaign metric rollups (`num_sent` etc.) —
  * the campaign metric hooks own them and refresh on every membership change. A
@@ -133,11 +176,16 @@ export const CampaignEnrollmentFlow: Flow = {
     // business seeding a count.
     { name: 'enrolledCount', type: 'number', isInput: false, isOutput: false, defaultValue: 0 },
     { name: 'refusedCount', type: 'number', isInput: false, isOutput: false, defaultValue: 0 },
+    // How many people `confirm` says will be added: the loop's own list.
+    { name: 'enrollCount', type: 'number', isInput: false, isOutput: false, defaultValue: 0 },
+    // The answer on `confirm`. `back` until somebody answers, so a run that
+    // reached the decision without an answer would write nothing.
+    { name: 'confirmChoice', type: 'text', isInput: true, isOutput: false, defaultValue: 'back' },
     // The other two counts the result names (#2371 row 1): people the segment
     // matched who were already on the campaign, and people it matched who
     // were left out before the loop because they opted out of email or have
-    // no email address (the eligibility filters on `query_leads` /
-    // `query_contacts`).
+    // no email address (`LEFT_OUT`). Both are set before `confirm`; the loop
+    // adds to the first whoever joined the campaign after it.
     { name: 'alreadyCount', type: 'number', isInput: false, isOutput: false, defaultValue: 0 },
     { name: 'skippedCount', type: 'number', isInput: false, isOutput: false, defaultValue: 0 },
   ],
@@ -183,7 +231,9 @@ export const CampaignEnrollmentFlow: Flow = {
             // unanswered.
             name: 'leadStatus', label: 'Enroll leads in status', type: 'select', required: true,
             visibleWhen: 'memberSource != "contacts"',
-            defaultValue: 'new',
+            // The answer given, when Back returns here (#3100); New at first.
+            // The variable stays undefaulted, see its declaration.
+            defaultValue: cel`has(vars.leadStatus) && vars.leadStatus != null ? vars.leadStatus : "new"`,
             options: [
               { label: 'New', value: 'new' },
               { label: 'Contacted', value: 'contacted' },
@@ -197,7 +247,8 @@ export const CampaignEnrollmentFlow: Flow = {
             // rather than all of them. Both branches make the caller name a
             // segment, each its own (#2241, the note on `leadStatus`).
             name: 'contactDepartment', label: 'Enroll contacts in department',
-            type: 'select', required: true, defaultValue: 'executive',
+            type: 'select', required: true,
+            defaultValue: cel`has(vars.contactDepartment) && vars.contactDepartment != null ? vars.contactDepartment : "executive"`,
             visibleWhen: 'memberSource == "contacts"',
             options: [
               { label: 'Executive', value: 'executive' },
@@ -239,6 +290,30 @@ export const CampaignEnrollmentFlow: Flow = {
       },
     },
     {
+      // Who is on the campaign, once for the run, read as the caller. Member
+      // rows are `controlled_by_parent`, so whoever sees the campaign sees all
+      // of them (the per-person flows' dedupe rests on the same fact).
+      id: 'query_members', type: 'get_record', label: 'Find Current Members',
+      config: {
+        objectName: 'crm_campaign_member',
+        filter: { crm_campaign: cel`recordId` },
+        fields: ['id', 'crm_lead', 'crm_contact'],
+        limit: READ_LIMIT,
+        outputVariable: 'memberList',
+      },
+    },
+    {
+      // One list per side: a person enrolled as a lead is not a duplicate of
+      // the same person as a contact.
+      id: 'list_member_ids', type: 'assignment', label: 'List Current Members',
+      config: {
+        assignments: {
+          memberLeadIds: cel`memberList.filter(m, has(m.crm_lead) && m.crm_lead != null).map(m, m.crm_lead)`,
+          memberContactIds: cel`memberList.filter(m, has(m.crm_contact) && m.crm_contact != null).map(m, m.crm_contact)`,
+        },
+      },
+    },
+    {
       id: 'query_leads', type: 'get_record', label: 'Find Eligible Leads',
       config: {
         objectName: 'crm_lead',
@@ -252,27 +327,85 @@ export const CampaignEnrollmentFlow: Flow = {
           // `campaign_member_optout_sync` populates it: an unsubscribed member
           // round-trips to the person's `email_opt_out`.
           email_opt_out: false,
+          // Not on this campaign yet: this list is who the run will add.
+          id: { $nin: cel`memberLeadIds` },
         },
-        limit: 1000,
+        // Read again by nobody but the loop, which needs the id alone; the list
+        // is stored with the run while it waits on `confirm`.
+        fields: ['id'],
+        limit: RUN_LIMIT,
         outputVariable: 'leadList',
       },
     },
     {
-      // The same segment without the eligibility filters, read only to count
-      // who those filters left out (#2371 row 1). Same limit as the eligible
-      // query, so the difference is the people this run skipped.
-      id: 'query_lead_segment', type: 'get_record', label: 'Find Leads in Segment',
+      id: 'query_late_leads', type: 'get_record', label: 'Find Members Among Eligible Leads',
       config: {
-        objectName: 'crm_lead',
-        filter: { status: cel`leadStatus`, is_converted: false },
-        limit: 1000,
-        outputVariable: 'leadSegment',
+        objectName: 'crm_campaign_member',
+        filter: { crm_campaign: cel`recordId`, crm_lead: { $in: cel`leadList.map(p, p.id)` } },
+        fields: ['id', 'crm_lead'],
+        limit: READ_LIMIT,
+        outputVariable: 'lateLeads',
       },
     },
     {
-      id: 'count_skipped_leads', type: 'assignment', label: 'Count Skipped',
-      config: { assignments: { skippedCount: cel`size(leadSegment) - size(leadList)` } },
+      id: 'drop_late_leads', type: 'assignment', label: 'Leave Out Those Members',
+      config: { assignments: { leadList: cel`leadList.filter(p, !lateLeads.exists(m, m.crm_lead == p.id))` } },
     },
+    {
+      id: 'query_already_leads', type: 'get_record', label: 'Find Leads Already Members',
+      config: {
+        objectName: 'crm_lead',
+        filter: { status: cel`leadStatus`, is_converted: false, email: { $ne: null }, email_opt_out: false, id: { $in: cel`memberLeadIds` } },
+        fields: ['id'],
+        limit: READ_LIMIT,
+        outputVariable: 'alreadyLeads',
+      },
+    },
+    {
+      id: 'query_skipped_leads', type: 'get_record', label: 'Find Skipped Leads',
+      config: {
+        objectName: 'crm_lead',
+        filter: { status: cel`leadStatus`, is_converted: false, $or: LEFT_OUT },
+        fields: ['id'],
+        limit: READ_LIMIT,
+        outputVariable: 'skippedLeads',
+      },
+    },
+    {
+      id: 'count_leads', type: 'assignment', label: 'Count Leads',
+      config: { assignments: { enrollCount: cel`size(leadList)`, alreadyCount: cel`size(alreadyLeads) + size(lateLeads)`, skippedCount: cel`size(skippedLeads)` } },
+    },
+    // Gateway only: `e18`, and `e19` its default.
+    { id: 'check_anyone', type: 'decision', label: 'Anyone to Add?' },
+    {
+      // Translated as `screens.confirm` in the packs. Every write is behind it.
+      id: 'confirm', type: 'screen', label: 'Confirm Enrollment',
+      config: {
+        // Always pauses: without this a caller who starts the run with
+        // `confirmChoice` already set would skip the screen and its count.
+        waitForInput: true,
+        description: `{{enrollCount}} to be added to {{ campaignRecord.name }}, {{alreadyCount}} already members, {{skippedCount}} skipped because they opted out of email or have no email address. Nobody has been added yet. Anyone added by somebody else in the meantime is not added twice. One run adds up to ${RUN_LIMIT} people; run it again to add more.`,
+        fields: [
+          {
+            name: 'confirmChoice', label: 'What to do', type: 'select', required: true, defaultValue: 'enroll',
+            options: [
+              { label: 'Confirm: add them to the campaign', value: 'enroll' },
+              { label: 'Back: change the criteria', value: 'back' },
+            ],
+          },
+        ],
+      },
+    },
+    {
+      // Nothing to confirm, so no Confirm: the one way on is back to the
+      // criteria. Translated as `screens.nobody`.
+      id: 'nobody', type: 'screen', label: 'Nobody to Enroll',
+      config: {
+        description: 'Nobody to add to {{ campaignRecord.name }}: {{alreadyCount}} already members, {{skippedCount}} skipped because they opted out of email or have no email address. Press Next to go back and change the criteria.',
+        waitForInput: true,
+      },
+    },
+    { id: 'check_confirmed', type: 'decision', label: 'Confirmed?' },
     {
       id: 'loop_leads', type: 'loop', label: 'Process Each Lead',
       config: {
@@ -340,23 +473,53 @@ export const CampaignEnrollmentFlow: Flow = {
           // Same opt-out honour as the lead branch. There is no `is_converted`
           // twin here: a contact IS the converted end state.
           email_opt_out: false,
+          // Not on this campaign yet: this list is who the run will add.
+          id: { $nin: cel`memberContactIds` },
         },
-        limit: 1000,
+        // Read again by nobody but the loop, which needs the id alone; the list
+        // is stored with the run while it waits on `confirm`.
+        fields: ['id'],
+        limit: RUN_LIMIT,
         outputVariable: 'contactList',
       },
     },
     {
-      id: 'query_contact_segment', type: 'get_record', label: 'Find Contacts in Segment',
+      id: 'query_late_contacts', type: 'get_record', label: 'Find Members Among Eligible Contacts',
       config: {
-        objectName: 'crm_contact',
-        filter: { department: cel`contactDepartment` },
-        limit: 1000,
-        outputVariable: 'contactSegment',
+        objectName: 'crm_campaign_member',
+        filter: { crm_campaign: cel`recordId`, crm_contact: { $in: cel`contactList.map(p, p.id)` } },
+        fields: ['id', 'crm_contact'],
+        limit: READ_LIMIT,
+        outputVariable: 'lateContacts',
       },
     },
     {
-      id: 'count_skipped_contacts', type: 'assignment', label: 'Count Skipped',
-      config: { assignments: { skippedCount: cel`size(contactSegment) - size(contactList)` } },
+      id: 'drop_late_contacts', type: 'assignment', label: 'Leave Out Those Members',
+      config: { assignments: { contactList: cel`contactList.filter(p, !lateContacts.exists(m, m.crm_contact == p.id))` } },
+    },
+    {
+      id: 'query_already_contacts', type: 'get_record', label: 'Find Contacts Already Members',
+      config: {
+        objectName: 'crm_contact',
+        filter: { department: cel`contactDepartment`, email: { $ne: null }, email_opt_out: false, id: { $in: cel`memberContactIds` } },
+        fields: ['id'],
+        limit: READ_LIMIT,
+        outputVariable: 'alreadyContacts',
+      },
+    },
+    {
+      id: 'query_skipped_contacts', type: 'get_record', label: 'Find Skipped Contacts',
+      config: {
+        objectName: 'crm_contact',
+        filter: { department: cel`contactDepartment`, $or: LEFT_OUT },
+        fields: ['id'],
+        limit: READ_LIMIT,
+        outputVariable: 'skippedContacts',
+      },
+    },
+    {
+      id: 'count_contacts', type: 'assignment', label: 'Count Contacts',
+      config: { assignments: { enrollCount: cel`size(contactList)`, alreadyCount: cel`size(alreadyContacts) + size(lateContacts)`, skippedCount: cel`size(skippedContacts)` } },
     },
     {
       id: 'loop_contacts', type: 'loop', label: 'Process Each Contact',
@@ -435,7 +598,9 @@ export const CampaignEnrollmentFlow: Flow = {
   edges: [
     { id: 'e1', source: 'start', target: 'screen_1', type: 'default' },
     { id: 'e2', source: 'screen_1', target: 'get_campaign', type: 'default' },
-    { id: 'e3', source: 'get_campaign', target: 'check_campaign_open', type: 'default' },
+    { id: 'e3', source: 'get_campaign', target: 'query_members', type: 'default' },
+    { id: 'e20', source: 'query_members', target: 'list_member_ids', type: 'default' },
+    { id: 'e21', source: 'list_member_ids', target: 'check_campaign_open', type: 'default' },
     // Closed or missing campaign → `e12`, the default edge below, to the
     // refusing end `refuse_not_open`: nobody is enrolled, and the run says why.
     //
@@ -464,9 +629,12 @@ export const CampaignEnrollmentFlow: Flow = {
     { id: 'e4', source: 'check_campaign_open', target: 'query_leads', type: 'conditional', condition: P`has(vars.campaignRecord) && has(vars.campaignRecord.status)
       && (vars.campaignRecord.status == "planning" || vars.campaignRecord.status == "in_progress")
       && vars.memberSource != "contacts"`, label: 'Open · Leads' },
-    { id: 'e5', source: 'query_leads', target: 'query_lead_segment', type: 'default' },
-    { id: 'e13', source: 'query_lead_segment', target: 'count_skipped_leads', type: 'default' },
-    { id: 'e14', source: 'count_skipped_leads', target: 'loop_leads', type: 'default' },
+    { id: 'e5', source: 'query_leads', target: 'query_late_leads', type: 'default' },
+    { id: 'e29', source: 'query_late_leads', target: 'drop_late_leads', type: 'default' },
+    { id: 'e30', source: 'drop_late_leads', target: 'query_already_leads', type: 'default' },
+    { id: 'e13', source: 'query_already_leads', target: 'query_skipped_leads', type: 'default' },
+    { id: 'e14', source: 'query_skipped_leads', target: 'count_leads', type: 'default' },
+    { id: 'e22', source: 'count_leads', target: 'check_anyone', type: 'default' },
     { id: 'e6', source: 'loop_leads', target: 'check_refused', type: 'default' },
     // The contact branch. `memberSource` carries no `has()` guard on either
     // edge, deliberately: its `flow.variables` declaration carries
@@ -490,9 +658,21 @@ export const CampaignEnrollmentFlow: Flow = {
     // them; and Studio's Problems panel flags a decision with no default edge
     // however its guards partition.
     { id: 'e12', source: 'check_campaign_open', target: 'refuse_not_open', type: 'default', isDefault: true, label: 'Not open' },
-    { id: 'e8', source: 'query_contacts', target: 'query_contact_segment', type: 'default' },
-    { id: 'e15', source: 'query_contact_segment', target: 'count_skipped_contacts', type: 'default' },
-    { id: 'e16', source: 'count_skipped_contacts', target: 'loop_contacts', type: 'default' },
+    { id: 'e8', source: 'query_contacts', target: 'query_late_contacts', type: 'default' },
+    { id: 'e31', source: 'query_late_contacts', target: 'drop_late_contacts', type: 'default' },
+    { id: 'e32', source: 'drop_late_contacts', target: 'query_already_contacts', type: 'default' },
+    { id: 'e15', source: 'query_already_contacts', target: 'query_skipped_contacts', type: 'default' },
+    { id: 'e16', source: 'query_skipped_contacts', target: 'count_contacts', type: 'default' },
+    { id: 'e23', source: 'count_contacts', target: 'check_anyone', type: 'default' },
+    // The confirmation (#3100), shared by both sides.
+    { id: 'e18', source: 'check_anyone', target: 'confirm', type: 'conditional', condition: P`vars.enrollCount != 0`, label: 'Someone' },
+    { id: 'e19', source: 'check_anyone', target: 'nobody', type: 'default', isDefault: true, label: 'Nobody' },
+    { id: 'e24', source: 'nobody', target: 'screen_1', type: 'back', label: 'Back' },
+    { id: 'e25', source: 'confirm', target: 'check_confirmed', type: 'default' },
+    { id: 'e26', source: 'check_confirmed', target: 'loop_leads', type: 'conditional', condition: P`vars.confirmChoice == "enroll" && vars.memberSource != "contacts"`, label: 'Confirmed · Leads' },
+    { id: 'e27', source: 'check_confirmed', target: 'loop_contacts', type: 'conditional', condition: P`vars.confirmChoice == "enroll" && vars.memberSource == "contacts"`, label: 'Confirmed · Contacts' },
+    // Back is the default: an answer that is not the confirmation writes nothing.
+    { id: 'e28', source: 'check_confirmed', target: 'screen_1', type: 'back', isDefault: true, label: 'Back' },
     { id: 'e9', source: 'loop_contacts', target: 'check_refused', type: 'default' },
     // One conditional and its default (#2227), the same form as
     // `check_campaign_open`'s `e12`. This decision declares no

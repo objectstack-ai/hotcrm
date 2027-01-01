@@ -71,10 +71,12 @@ e-invoicing provider's system, or finance.
 | Way in | Who writes |
 | --- | --- |
 | Entry | finance, on the record page |
-| Import | finance, through the module's import mappings, keyed on `erp_ref` — from a spreadsheet, an accounting package's export or an ERP's |
+| Import | finance, through the module's import mappings, keyed on `erp_ref` within the row's company — from a spreadsheet, an accounting package's export or an ERP's |
 
-An ERP with an interface writes through the platform's REST batch upsert on the same `erp_ref`, as a
-user holding finance's permission set; a separate integration identity is a *Later* item. Every
+An ERP with an interface sends its rows to the platform's import endpoint with the same mapping, as a
+user holding finance's permission set. The REST batch upsert cannot match on `erp_ref`: it takes a
+field declared unique, and `unique: 'company'` is not enough for it (400), for an organization
+without a company too. A separate integration identity is a *Later* item. Every
 invoice and payment row carries `source` (`import` · `manual` — an ERP's upsert counts as an import)
 and `synced_at`, so a reader knows
 where a figure came from and how old it is.
@@ -146,9 +148,9 @@ same row.
   `due_date` (defaulted from the contract's `payment_terms` on entry), `status` (`issued` ·
   `cancelled` — an invoice cancelled or fully credited at the source is set `cancelled` and leaves
   every figure), the invoice file (optional); read-only `paid_amount`, `open_amount`; `source`,
-  `erp_ref` (unique), `synced_at`.
+  `erp_ref` (unique within a company), `synced_at`.
 - **`crm_payment`** — `payment_date`, `amount`, `method` (`bank_transfer` · `other`); `source`,
-  `erp_ref` (unique), `synced_at`. A bill as a payment method, with its maturity date, is a
+  `erp_ref` (unique within a company), `synced_at`. A bill as a payment method, with its maturity date, is a
   customer's own shape, not the standard module's (decision 7, B as built since 2026-11-14). Sales does not record payments: a figure sales sees is
   always one finance wrote, so a commission plan built on collections never reads a number the rep
   typed.

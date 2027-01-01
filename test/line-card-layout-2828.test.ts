@@ -4,6 +4,7 @@ import { describe, it, expect } from 'vitest';
 
 import { SalesOrderLine } from '../src/sales/objects/sales_order_line.object';
 import { QuoteLineItem } from '../src/revenue/objects/quote_line_item.object';
+import { listColumns } from './helpers/list-columns';
 
 /**
  * What a line's phone card says (hotcrm#2828).
@@ -20,7 +21,8 @@ import { QuoteLineItem } from '../src/revenue/objects/quote_line_item.object';
  * then the quantity, price and discount that make it up. Before this card the
  * amount slot took the sales price, because `unit_price` came first.
  *
- * The wide table is `relatedListColumns` on the parent lookup, which the card
+ * The wide table is the parent's columns for the list (`relatedListColumns` on
+ * the parent lookup before spec 19.1), which the card
  * order does not touch; it is pinned unchanged.
  */
 
@@ -46,7 +48,7 @@ const cases: Array<{ name: string; obj: AnyRec; parent: string; table: string[] 
   },
 ];
 
-describe.each(cases)('$name phone card (hotcrm#2828)', ({ obj, parent, table }) => {
+describe.each(cases)('$name phone card (hotcrm#2828)', ({ name, obj, parent, table }) => {
   const highlight: string[] = obj.highlightFields ?? [];
   const amountIdx = highlight.findIndex((f) => MONEY(obj.fields?.[f]));
 
@@ -61,6 +63,6 @@ describe.each(cases)('$name phone card (hotcrm#2828)', ({ obj, parent, table }) 
   });
 
   it('the wide table keeps its columns', () => {
-    expect(obj.fields?.[parent]?.relatedListColumns).toEqual(table);
+    expect(listColumns(parent, name, parent)).toEqual(table);
   });
 });

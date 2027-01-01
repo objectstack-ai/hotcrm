@@ -102,7 +102,7 @@ describe('the app UI ships exactly the languages its row lists', () => {
   });
 
   it('every package registers a pack for each of them, and for no other', () => {
-    expect((packageStacks as AnyRec[]).length).toBeGreaterThanOrEqual(7);
+    expect((packageStacks as AnyRec[]).length).toBeGreaterThanOrEqual(6);
     for (const stack of packageStacks as AnyRec[]) {
       const bundles = (stack.translations ?? []) as AnyRec[];
       expect(bundles.length, `${stack.manifest?.id} registers no translations`).toBeGreaterThan(0);
@@ -114,7 +114,7 @@ describe('the app UI ships exactly the languages its row lists', () => {
     const dirs = readdirSync(join(REPO_ROOT, 'src'), { withFileTypes: true })
       .filter((e) => e.isDirectory() && existsSync(join(REPO_ROOT, 'src', e.name, 'translations')))
       .map((e) => `src/${e.name}/translations`);
-    expect(dirs.length).toBeGreaterThanOrEqual(7);
+    expect(dirs.length).toBeGreaterThanOrEqual(6);
     for (const dir of dirs) {
       const entries = readdirSync(join(REPO_ROOT, dir), { withFileTypes: true });
       const files = entries.filter((e) => e.isFile() && e.name.endsWith('.ts')).map((e) => e.name.slice(0, -3));

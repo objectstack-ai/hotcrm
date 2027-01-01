@@ -5,6 +5,7 @@ import type { VerifyStack } from '@objectstack/verify';
 import {
   hotcrmStack, signUpPerson, systemInsert, daysFromNow, type Person,
 } from './helpers/verify-stack';
+import { submitAndConfirm } from './helpers/enroll-members';
 
 type Rec = Record<string, any>;
 
@@ -23,12 +24,19 @@ type Rec = Record<string, any>;
  * On this test stack the race does not happen by itself: the in-process engine
  * answers the overlapping reads in order (measured, 0 stale endings in 10
  * Enroll Members runs and 10 batches of 11 concurrent inserts, before the fix).
- * So each case STAGES the losing interleaving instead: it holds the first
- * metric write a batch produces until every other refresh has written, then
- * lets it land. That write carries a reading taken before the batch finished.
- * Before #2816 it stayed the campaign's numbers; now the run that wrote it reads
- * again and corrects them. Each case first checks that the write it held really
- * was stale, so a case that staged nothing fails instead of passing.
+ * So each case STAGES the losing interleaving instead: it holds the write of
+ * one refresh that read before the batch, waits until every refresh the batch
+ * started has written, then lets the held write land LAST. Before #2816 it
+ * stayed the campaign's numbers; now the run that wrote it reads again and
+ * corrects them. Each case first checks that the write it held really was
+ * stale, so a case that staged nothing fails instead of passing.
+ *
+ * "Every refresh has written" is counted, not read off the stored value: the
+ * stored value reaches the right numbers while later refreshes are still in
+ * flight, and one of those landing after the held write repairs it with no
+ * re-read at all. Measured on hotcrm#3214 with the loop cut to one pass: when
+ * the cases waited only for the stored value, 2 and 13 refreshes still wrote
+ * after the release and both cases stayed green (3 of 3 runs each).
  */
 
 let verify: VerifyStack;
@@ -69,7 +77,8 @@ const enroll = (campaign: Rec, lead: Rec): Promise<Rec> =>
  * Hold the first metric write the engine receives for `campaignId` until
  * `release()`. `held` resolves with what that write carried once it is held.
  * Every later write passes straight through, including the engine's own
- * re-entry of the held call once it is let go.
+ * re-entry of the held call once it is let go; `passed` lists each one the
+ * engine has answered while the hold is on.
  */
 function holdFirstMetricWrite(campaignId: string) {
   const ql = verify.kernel.getService<Rec>('objectql');
@@ -80,6 +89,7 @@ function holdFirstMetricWrite(campaignId: string) {
   const held = new Promise<Rec>((r) => { onHeld = r; });
   let landed: Promise<unknown> = Promise.resolve();
   let taken = false;
+  const passed: Rec[] = [];
   const spy = vi.spyOn(ql, 'update').mockImplementation(((...args: unknown[]) => {
     const doc = args[1] as Rec | undefined;
     if (!taken && args[0] === 'crm_campaign' && doc?.id === campaignId && 'num_sent' in doc) {
@@ -88,10 +98,16 @@ function holdFirstMetricWrite(campaignId: string) {
       landed = gate.then(() => real(...args));
       return landed;
     }
-    return real(...args);
+    const answer = real(...args);
+    if (args[0] === 'crm_campaign' && doc?.id === campaignId && 'num_sent' in doc) {
+      const seen = { ...doc };
+      answer.then(() => passed.push(seen), () => passed.push(seen));
+    }
+    return answer;
   }) as never);
   return {
     held,
+    passed,
     /** Let the held write land, and wait until the engine has stored it. */
     release: async () => { open(); await landed.catch(() => undefined); },
     restore: () => spy.mockRestore(),
@@ -109,17 +125,32 @@ const countedFrom = async (campaignId: string) => {
 };
 
 /**
- * Stage the race on `campaignId` around `batch`, and return the counters the
+ * Stage the race on `campaign` around `batch`, and return the counters the
  * campaign ends on next to what its member rows add up to.
+ *
+ * Two members join first, one at a time. The first one's refresh has written
+ * before the hold goes on. The second one's refresh is held at its write, so
+ * it carries a reading of 2 taken before the batch. Then the batch runs, and
+ * the hold stays on until every refresh it started has written at least once,
+ * one write per new member, so nothing still in flight can land after the held
+ * write and repair it. Only the held run reading again can.
  */
-async function raced(campaignId: string, batch: () => Promise<unknown>) {
-  const hold = holdFirstMetricWrite(campaignId);
+async function raced(campaign: Rec, batch: () => Promise<unknown>) {
+  const [one, two] = await leads(2);
+  await enroll(campaign, one!);
+  await settlesAt(campaign.id, { num_sent: 1, num_leads: 1 });
+  const hold = holdFirstMetricWrite(campaign.id);
   try {
-    await batch();
+    await enroll(campaign, two!);
     const stale = await hold.held;
-    const counted = await countedFrom(campaignId);
+    await batch();
+    const counted = await countedFrom(campaign.id);
+    await vi.waitFor(
+      () => expect(hold.passed.length, 'a refresh the batch started has not written yet').toBeGreaterThanOrEqual(counted.num_sent - 2),
+      { timeout: 10_000, interval: 50 },
+    );
     // Every other refresh has written: the newest reading is stored.
-    await settlesAt(campaignId, counted);
+    await settlesAt(campaign.id, counted);
     expect(stale.num_sent, 'the held write already counted every member, so nothing was staged').toBeLessThan(counted.num_sent);
     await hold.release();
     return { stale, counted };
@@ -129,13 +160,16 @@ async function raced(campaignId: string, batch: () => Promise<unknown>) {
 }
 
 describe('the campaign counters converge after a bulk enrolment (#2816)', () => {
-  it('11 members enrolled at once: the counters end equal to the member rows', async () => {
+  it('11 members enrolled at once while an earlier refresh is held at its write: the counters end equal to the member rows', async () => {
     const campaign = await campaignOf();
-    for (const lead of await leads(2)) await enroll(campaign, lead);
-    await settlesAt(campaign.id, { num_sent: 2, num_leads: 2 });
     const batch = await leads(11);
 
-    const { counted } = await raced(campaign.id, () => Promise.all(batch.map((lead) => enroll(campaign, lead))));
+    // The held refresh is the second member's, which read before the batch
+    // began, so it is stale whatever order the eleven inserts land in. Holding
+    // a batch member's own refresh instead left it to timing whether that read
+    // came before the last insert (measured on hotcrm#3214: not stale in 4 of
+    // 9 runs, so the case staged nothing).
+    const { counted } = await raced(campaign, () => Promise.all(batch.map((lead) => enroll(campaign, lead))));
 
     expect(counted).toMatchObject({ num_sent: 13, num_leads: 13 });
     await settlesAt(campaign.id, counted);
@@ -144,16 +178,14 @@ describe('the campaign counters converge after a bulk enrolment (#2816)', () => 
     expect(await stored('crm_campaign', campaign.id)).toMatchObject(counted);
   }, 60_000);
 
-  it('Enroll Members, as the console runs it: the counters end equal to the member rows', async () => {
+  it('Enroll Members, as the console runs it, while an earlier refresh is held at its write: the counters end equal to the member rows', async () => {
     const campaign = await campaignOf();
-    for (const lead of await leads(2)) await enroll(campaign, lead);
-    await settlesAt(campaign.id, { num_sent: 2, num_leads: 2 });
     await leads(11);
 
-    const { counted } = await raced(campaign.id, async () => {
+    const { counted } = await raced(campaign, async () => {
       const run = await verify.flows.run('campaign_enrollment', { recordId: campaign.id }, { as: marketer.token });
       expect(run.status, 'campaign_enrollment did not pause on its screen').toBe('paused');
-      await verify.flows.resume(run, { memberSource: 'leads', leadStatus: 'new', contactDepartment: 'engineering' }, { as: marketer.token });
+      await submitAndConfirm(verify, run, { memberSource: 'leads', leadStatus: 'new', contactDepartment: 'engineering' }, marketer.token);
     });
 
     // Every lead this marketer sees in status New joins, the 11 above among them.

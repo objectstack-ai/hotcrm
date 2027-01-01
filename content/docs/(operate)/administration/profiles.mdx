@@ -30,21 +30,22 @@ Besides the six profiles above, HotCRM ships one more permission set, **CRM User
 
 - Full create/read/edit/delete on **every** object in the CRM
 - **View All** and **Modify All** on every object — bypasses record-level sharing
-- Configures the system: objects, fields, profiles, sharing, automation, AI skills
+- Covers HotCRM's records, not the system: it does not open **Setup** or App Studio. To open **Setup**, make the person an **Admin** of the organization as well
+- Only the platform administrator can assign it; the organization's owner and admins are refused
 - **Exports** the **Leads**, **Accounts**, **Contacts**, **Opportunities** and **Cases** lists. Export is granted by this profile, not implied by administrator standing: the platform's own administrator access carries no export, so an administrator, the account that set the deployment up included, exports nothing until System Administrator is assigned to them (see *Assigning a profile* below)
 
 ⚠️ **Use sparingly** — typically 2–3 people per organisation.
 
 ### 📈 Sales Manager
 
-- Org-wide read **and** write on **leads**, **accounts**, **contacts**, **opportunities**, **quotes** and **tasks** — a manager works any rep's record, not just their own
+- Org-wide read **and** write on **leads**, **accounts**, **contacts**, **opportunities**, **quotes**, **tasks** and **events** — a manager works any rep's record, not just their own. A lead, account, opportunity, task or event nobody owns is edited, taken or given to a rep in the same way, and deleted once it has an owner
 - Create and edit **contracts**, **products** and **campaigns** (deleting them is an admin action)
 - Full control of **opportunity and quote line items**, so pricing on any rep's deal can be fixed
 - Read **cases**, **knowledge articles** and **campaign members** — enrolling people in a campaign, and recording their responses, is marketing's, so a manager is not offered **Enroll Members**, **Add to Campaign** or **Mark Responded**
 - **Forecasts**: reads every rep's snapshot and adjusts the committed number — the forecast is the manager's own deliverable. A manager edits any rep's forecast but deletes none; deleting a forecast is an admin action
 - Cannot see a deal another user flagged **Private** (see [Sharing & security](/docs/administration/sharing-and-security))
 
-The **crm_executive** and **crm_sales_director** positions give their holders **Sales Leadership** (`sales_leadership`), the read-only twin of this profile: every account, contact, deal, quote, contract, forecast and case a sales manager reads, a deal flagged **Private** still hidden, and no create, edit, delete or export beyond the [default set](#default-set) floor, which lets a holder create and edit their own deals, amount included. Adding someone to either position in **Setup → Position Holders** is enough; there is no profile to assign by hand.
+The **crm_executive** and **crm_sales_director** positions give their holders **Sales Leadership** (`sales_leadership`), the read-only twin of this profile: every account, contact, deal, quote, contract, forecast and case a sales manager reads, a deal flagged **Private** still hidden, and no create, edit, delete or export beyond the [default set](#default-set) floor, which lets a holder create and edit their own deals, amount included. Adding someone to either position in **Setup → Access & Sharing → Positions** is enough; there is no profile to assign by hand.
 
 ### 💼 Sales Representative
 
@@ -75,7 +76,7 @@ The **crm_service_director** position gives its holders **Service Director** (`s
 - Read **knowledge articles**
 - Cannot delete records
 
-The **crm_marketing_manager** and **crm_marketing_director** positions give this profile to everyone who holds them, so the people who lead marketing can do everything a marketer does, editing any campaign and enrolling members included. Adding someone to either position in **Setup → Position Holders** is enough; there is no profile to assign by hand.
+The **crm_marketing_manager** and **crm_marketing_director** positions give this profile to everyone who holds them, so the people who lead marketing can do everything a marketer does, editing any campaign and enrolling members included. Adding someone to either position in **Setup → Access & Sharing → Positions** is enough; there is no profile to assign by hand.
 
 ### 🌐 Guest (Public Forms)
 
@@ -84,9 +85,11 @@ The **crm_marketing_manager** and **crm_marketing_director** positions give this
 
 ### Why "org-wide" describes reading, not writing
 
-A profile's object grant says what a user **may** do. Whether a save actually lands is decided a second time, per record, by the platform — and today that second gate is narrow: a user updates a record only when they are both its **owner** and its **creator**. Org-wide read (**View All**) does not widen it; it is a read scope and never grants a write. This is why the bullets above say, per object, whether editing reaches *any* record or only your own.
+A profile's object grant says what a user **may** do. Whether a save actually lands is decided a second time, per record, by the platform — and today that second gate is narrow: a user updates a record only when they are both its **owner** and its **creator**. Org-wide read does not widen it; it is a read scope and never grants a write. The Sales Manager profile carries a scope for changes as well. This is why the bullets above say, per object, whether editing reaches *any* record or only your own.
 
 The exception is authored deliberately, one object at a time: a **row-level rule** on the object can open updates to every holder of a profile. This app ships two, both on the Marketing User set — **campaigns** and **campaign members** — because enrolling and tracking members is teamwork: a marketer records responses on members a colleague enrolled. Anywhere no such rule exists, "edit" means the records you own and created, whatever the read scope says.
+
+**With several companies in the organization, "org-wide" on this page means the company the person holds the position in.** These profiles read, and the Sales Manager changes, with the record scope **Own company**: with one company that is every record, and a position held at the group's top unit covers all of them. See [Several companies in one organization](/docs/administration/sharing-and-security#several-companies).
 
 ## Field-level security
 
@@ -103,14 +106,21 @@ Profiles also mask individual fields. What ships today:
 
 A masked field is blank everywhere — list views, reports, the API and the AI Copilot alike. A sales rep opening a case will not see the service team's internal notes.
 
-*View All* and *Modify All* do not unmask a field. Since ObjectStack 19 they open every record of an object and no field of it, so a field one of a person's profiles masks stays masked unless another of their profiles names it readable. That is why the administrator, finance, project and sales manager profiles name the account's Order to Cash totals and, for administrators and finance, the project's cost: someone who holds one of them beside a profile that masks those fields still reads them.
+*View All* and *Modify All* do not unmask a field. Since ObjectStack 19 they open every record of an object and no field of it, so a field one of a person's profiles masks stays masked unless another of their profiles names it readable. That is why the administrator, finance and sales manager profiles name the account's Order to Cash totals: someone who holds one of them beside a profile that masks those fields still reads them.
 
 ## Assigning a profile
 
-1. Go to **Setup → Users**.
-2. Open the user record.
-3. Select the **Profile** from the dropdown.
-4. Save — the change takes effect immediately.
+The organization's owner and admins can do this. Only the platform administrator can assign **System Administrator**: owners and admins are refused.
+
+1. Go to **Setup → Access & Sharing → Permission Sets**.
+2. Open the profile in the list, such as **Sales Representative**. Its **Usage** tab shows who already has it.
+3. Click **Give it to one person**, select the person, choose when it ends and say why, then click **Add**. A profile given to one person always has an end date and a reason; for a lasting need, give the person the matching position instead.
+
+The person has the profile when they next open or reload the CRM.
+
+A [position](/docs/administration/sharing-and-security) can bring its profile with it: everyone with the **Sales Representative** position has the profile of that name. To give one, open **Setup → Access & Sharing → Positions**, open the position, and on its **Members** tab click **Add members** and select the person.
+
+To see what a person has, open them under **Setup → Users & Organization → Users**. The **Permission Sets** tab lists every set they have and where it comes from.
 
 To grant extra permissions on top of a user's base profile, assign an additional **permission set** ("extra hat") rather than editing the base one — sets are additive and union-merged.
 
@@ -122,7 +132,7 @@ If a built-in profile is *almost* right but needs tweaking:
 2. Open the permission set and click **New similar**.
 3. Rename (e.g. *"Senior Sales Rep"*).
 4. Adjust permissions.
-5. Save, then assign it to users in **Setup → Permission Set Assignment**.
+5. Save, then give it through a position, or to one person on its **Usage** tab under **Setup → Access & Sharing → Permission Sets**.
 
 ⚠️ **Do not modify built-in profiles** — clone them. Updates to HotCRM may reset built-in profile settings.
 
@@ -131,7 +141,7 @@ If a built-in profile is *almost* right but needs tweaking:
 | Permission area | Controls |
 | --- | --- |
 | **Object permissions** | Create, Read, Edit, Delete per object |
-| **Record scope** | How wide "read" reaches: own records only, or org-wide (*View All* / *Modify All*) |
+| **Record scope** | How wide "read" and "edit" reach: own records only, the records of the person's company (*Own company*), or org-wide (*View All* / *Modify All*) |
 | **Field-level security** | Read and edit per field |
 | **System permissions** | Setup access, user management, View All / Modify All Data, sharing administration |
 | **Row-level rules** | Extra record filters, e.g. hiding opportunities flagged *Private* from org-wide readers |
@@ -158,6 +168,5 @@ See [Sharing & security](/docs/administration/sharing-and-security) for the posi
 
 If you can't do something you think you should be able to do:
 
-1. Check your profile (top right → your name → Profile).
-2. Ask your admin whether that profile grants the object at all.
-3. If the profile is right but a specific *record* is missing, it's a [sharing](/docs/administration/sharing-and-security) question, not a profile one.
+1. Ask your admin which profiles you have, and whether one of them grants the object at all.
+2. If the profile is right but a specific *record* is missing, it's a [sharing](/docs/administration/sharing-and-security) question, not a profile one.

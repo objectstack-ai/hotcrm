@@ -11,6 +11,7 @@ sources:
   - sharing_rule:case_escalation_sharing
   - sharing_rule:case_director_sharing
   - sharing_rule:case_escalated_from_sharing
+  - sharing_rule:lead_unowned_manager_sharing
   - sharing_rule:campaign_leadership_manager
   - sharing_rule:campaign_leadership_director
   - position:crm_positions
@@ -23,7 +24,7 @@ visible by clicking around: **who can see whose data**, and why.
 
 ## Positions
 
-Positions are the groups that distribute record access. **Setup → Access & Sharing → Position Holders** lists them, with who holds each: a director, a manager and a front-line rung for each of sales,
+Positions are the groups that distribute record access. **Setup → Access & Sharing → Positions** lists them, with who holds each on a position's **Members** tab: a director, a manager and a front-line rung for each of sales,
 service and marketing, an **Executive** position, and two territory
 groupings (**NA Sales Team** and **EU Sales Team**).
 
@@ -52,21 +53,29 @@ Ownership-based access is widened by these rules:
 | Escalated Cases — Service Director | Case | **Read** | Service Director sees what the manager is paged about. |
 | Escalated Cases — Previous Owner | Case | **Read** | The agent an escalation took the case from keeps sight of it until it is closed. |
 | Live Campaigns — Marketing Manager / Director | Campaign | **Edit** | Marketing leadership works any live campaign. |
+| Leads / Accounts / Opportunities / Tasks / Events Without an Owner — Sales Manager Edit | Lead, Account, Opportunity, Task, Event | **Edit** | Sales Managers edit a record nobody owns, take it or give it to a rep. It ends when the record has an owner; before that they cannot delete it. With several companies: the managers of the record's company and those at the top unit. |
 | Forecasts — Sales Manager Edit | Forecast | **Edit** | Sales Managers adjust any rep's forecast. An edit share never grants delete, so forecasts stay undeletable for them. |
 
 ## Queues — records nobody owns yet
 
-A new case or lead that arrives with no owner goes to a queue, not to a sharing
-rule. HotCRM ships two: **Support Intake** (`case_intake`, members: everyone
+A new case or lead that arrives with no owner goes to a queue.
+HotCRM ships two: **Support Intake** (`case_intake`, members: everyone
 holding *Service Agent*) and **Lead Intake** (`lead_intake`, members: everyone
 holding *Sales Rep*). An assignment rule hands each new ownerless record to the
 member with the least open work. When the queue has no members, the record
-waits there with no owner: every member can open it and click **Claim** to
-become its owner, and nothing else on the record changes.
+waits there with no owner. A member of the queue can open it and click
+**Claim** to become its owner, and nothing else on the record changes. The
+organization's owner and admins are not members of the queue: they see a
+waiting record only with a HotCRM permission set that shows it, such as
+**System Administrator**.
 
 To add one person to a queue without giving them the position, go to
 **Setup → Routing & Approvals → Queue Members** and add a row with the queue's name
-(`case_intake` or `lead_intake`) and the person as member. The two queues ship
+(`case_intake` or `lead_intake`) and the person as member. Only the platform
+administrator has that entry in **Setup**: the organization's owner and admins
+ask them, or give the person the position. The row alone is not enough for a
+case: someone who holds just **CRM User** is refused a waiting case, so assign
+them **Service Agent** as well. The two queues ship
 with the app, so **Setup → Routing & Approvals → Queues** does not list them.
 
 Detail objects — opportunity line items, quote line items, campaign members and
@@ -81,6 +90,51 @@ own, and opportunities only widen for the ≥ $100k leadership rules, so those
 related lists stay own-only for a territory recipient. Whether that should
 change is an open product decision (#549); until it is made, the docs describe
 the own-only behaviour rather than promising a 360° view.
+
+## Several companies in one organization
+
+With one company in the organization this section changes nothing: the sets
+below reach every record they name, whoever owns it.
+
+A group can keep several companies in one organization, each a business unit of
+kind **Company**. **Sales Manager**, **Sales Leadership**, **Finance
+Controller**, **Accounts Receivable**, **Marketing User**, **Service Agent** and
+**Service Director** then read, and the Sales Manager also edits, reassigns and
+deletes, the records of one company: their record scope is **Own company**. Which company is decided by the unit
+chosen when the person is added on the position's **Members** tab:
+
+| Held in | Reaches |
+|---|---|
+| a company, or a department inside it | that company's records |
+| the group's top unit | every company, and records that have none |
+| a head-office department in no company | no company's records |
+| no unit | the companies of the units the person is a member of |
+
+**Staff the head office at the top unit.** The group's finance director, an
+accountant who keeps the books of every company, the group's sales director:
+add each to the same position as in the companies, with the top unit. They need
+no permission set of their own.
+
+The scope does not wall the companies off. Most sharing rules above name a
+position and no company, so an active customer still reaches every Sales
+Manager, and a forecast too. Campaigns are open to everyone. A new lead
+that arrives without an owner has no company, also after a rep takes it: the reps
+work it in the queue, and of the managers only those at the top unit reach it. Until it is
+converted, the managers, directors, marketing and service agents of the rep's
+company do not. A Sales Manager at the top unit or a system administrator gives
+it a company with **Move to Another Company**, or run
+`os migrate owning-companies --apply` again. The **recycle bin** shows whoever
+may restore an object's records the
+deleted records of every company. An approval by a position asks the holders in
+the record's company, and when there are none, the company above, and last the
+top unit and the head-office departments; whoever is asked reads the record
+until the request ends.
+
+A person sells only to a customer they can open: when one company sells to a
+customer of another, share the account with the people who need it. Before you
+add the second company, choose the unit on every position you assigned and have
+the company written on existing records; until then a record without one is
+reached only from the top unit and by its owner.
 
 ## Permission sets
 
@@ -100,9 +154,12 @@ carries no export, so an administrator, the account that set the deployment up
 included, exports a list only once a set granting export is assigned to them:
 **System Administrator** grants it on Leads, Accounts, Contacts, Opportunities
 and Cases. On a local demo box, `pnpm demo:staff` assigns that set to the dev
-admin. The administrator's set is also what opens this **Admin Manual**: it is
-published to holders of **System Administrator** only (**Tenant Administrator**
-on a multi-organization deployment), and nobody else sees it under **Help**.
+admin.
+
+This **Admin Manual** needs no HotCRM set. It opens for everyone who may open
+**Setup**: the organization's owner and admins, and the platform administrator.
+Nobody else sees it under **Help**, and **System Administrator** on its own does
+not open it: that set grants HotCRM's records, not Setup.
 
 **Changing a record's owner is a right of its own**, separate from edit:
 **Change Owner** hands the record, and the access that comes with owning it,
@@ -114,36 +171,42 @@ on objects that offer it. Who holds it:
   quotes, contracts, orders, tasks and meetings.
 - **Service Director** — cases. The open critical cases shared to the director
   are read only, so this reaches the director's own cases.
-- **Marketing User** — the campaigns they may edit. **Project Manager** — the
-  projects they may edit.
+- **Marketing User** — the campaigns they may edit.
 - **Service Agent** — tasks only, so an escalation can hand work to the
   account owner. A **Sales Representative** holds it nowhere.
 
 Change Owner is offered on a meeting only while it is Planned. It is not
 offered on a converted lead, on records
-whose owner is the person they are about (forecasts, timesheets, expenses,
-expense reports, travel requests), on reference data (products, rate cards,
-expense standards), or on lines and other parts of a parent record, which
-follow their parent. Hiding the button does not take the right away: a role
-that holds it can still change **Owner** on the edit form there, as a Sales
-Manager can on a forecast.
+whose owner is the person they are about (forecasts, expenses, expense
+reports, travel requests), on reference data (products, expense standards), or on lines and other parts of a parent record, which
+follow their parent. Payment plans, invoice requests, invoices and payments
+belong to the owner of their order, else of their contract, else of the
+account, and nobody can change that on the record itself.
+Elsewhere, hiding the button does not take the right away: a role that holds it
+can still change **Owner** on the edit form, as a Sales Manager can on a
+forecast.
 
 Two record-level rules sit on top of the object grants:
 
 - `crm_opportunity.is_private` — a deal flagged Private is visible only to its
-  owner, including to the sets that hold org-wide opportunity read (Sales
-  Manager, Sales Leadership, Marketing User, Finance Controller, Project Manager).
+  owner, including to the sets that read other people's opportunities (Sales
+  Manager, Sales Leadership, Marketing User, Finance Controller). The one
+  exception is the approver a pending request on the deal waits on: they read
+  it until the request ends (ObjectStack 19.1), with no added write.
 - Field-level security masks `crm_account.health_score` (read-only below Sales
   Manager), `crm_case.internal_notes` (service-only; hidden from Sales Rep),
   `crm_account.annual_revenue` and the computed case SLA fields.
 
 ## Turning a module off
 
-HotCRM ships as the core app plus six modules — **HotCRM Service**,
-**HotCRM Revenue**, **HotCRM Marketing**, **HotCRM Order to Cash**,
-**HotCRM Expenses** and **HotCRM Project Delivery** — and a module you do not
+HotCRM ships as the core app plus five modules — **HotCRM Service**,
+**HotCRM Revenue**, **HotCRM Marketing**, **HotCRM Order to Cash** and
+**HotCRM Expenses** — and a module you do not
 use can be turned off on the **Installed Apps** page, **Setup → Apps & AI → Installed Apps**.
-HotCRM is one row there, marked with its six modules: expand the row, open the
+Only the platform administrator can do that: the organization's owner and
+admins do not have the page and are refused, so they ask the platform
+administrator.
+HotCRM is one row there, marked with its five modules: expand the row, open the
 module and choose **Disable**. **Enable** turns it back on.
 
 While a module is off, nobody sees it, administrators included:

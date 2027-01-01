@@ -3,6 +3,7 @@
 import type { Action } from '@objectstack/spec/ui';
 import { P } from '@objectstack/spec';
 import { Opportunity } from '../objects/opportunity.object';
+import { LARGE_DEAL_AMOUNT } from '../objects/_thresholds';
 
 /**
  * Clone Opportunity.
@@ -180,5 +181,41 @@ export const GenerateQuoteAction: Action = {
   locations: ['record'],
   visible: P`has(record.stage) && record.stage != "closed_won" && record.stage != "closed_lost"`,
   successMessage: 'Quote created from opportunity!',
+  refreshAfter: true,
+};
+
+/**
+ * Submit for Approval (hotcrm#3206): the rep sends a large deal for Large Deal
+ * Approval when they decide, at any open stage. Reaching the line no longer
+ * sends it by itself. A declarative update AS THE CALLER of the deal's
+ * submission flag: `opportunity_lifecycle` judges the write (and refuses one
+ * that cannot be decided, with a sentence) and stamps who submitted and the
+ * amount submitted; `opportunity_approval` opens the request on it. The deal
+ * is not locked while it is pending.
+ *
+ * `visible`: an open deal at or over the line, with no request pending, not
+ * yet approved, or approved for less than its Amount is now. Recall is the
+ * platform's, from the approval strip on the deal or from the Inbox. Every
+ * predicate is total: a page's first render holds no record, which offers
+ * nothing.
+ */
+export const SubmitOpportunityApprovalAction: Action = {
+  name: 'submit_opportunity_approval',
+  label: 'Submit for Approval',
+  objectName: 'crm_opportunity',
+  icon: 'send',
+  operation: 'update',
+  patch: { approval_requested: true },
+  locations: ['record'],
+  variant: 'primary',
+  visible: P`has(record.stage) && record.stage != "closed_won" && record.stage != "closed_lost"
+    && has(record.amount) && record.amount != null && record.amount >= ${LARGE_DEAL_AMOUNT}
+    && (!has(record.approval_status) || record.approval_status == null || record.approval_status != "pending")
+    && (!has(record.approval_status) || record.approval_status == null || record.approval_status != "approved"
+      || (has(record.approved_amount) && record.approved_amount != null && record.amount > record.approved_amount))
+    && current_user.can("crm_opportunity", "edit")`,
+  description: `An opportunity of ${LARGE_DEAL_AMOUNT.toLocaleString('en-US')} or more needs approval. Submit it for approval before you submit its quote.`,
+  confirmText: 'Submit for approval at the current amount? You can keep editing the opportunity while it is pending; the approval decides the amount at submission.',
+  successMessage: 'Opportunity {{ record.name }} submitted for approval.',
   refreshAfter: true,
 };

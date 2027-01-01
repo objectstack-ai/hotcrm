@@ -33,8 +33,6 @@ description: CRM and platform terms — alphabetised so you can stop bluffing in
 
 **Business hours** — The working days and hours a deadline is counted against, in CRMs that have them. **HotCRM does not have them**: no working-day calendar, no holiday list, no *Setup → Business Hours* screen, nothing in its metadata a deadline could be measured against. Its computed deadlines — every cell of the case SLA matrix, from four hours on a Critical case to seven days on an SMB Low one — are added to the wall clock, so nights, weekends and holidays all count. See [SLA & Escalation](/docs/service/sla-and-escalation).
 
-**Budget version** — One version of a project's budget, with its budget lines. The approved version in force is the *baseline*, and its total is the project's Approved Budget; raising the budget is a new version, a top-up. See [Project Budgets](/docs/projects/budgets).
-
 ## C
 
 **Campaign** — A marketing initiative with audience, budget, and outcomes (members enrolled / converted).
@@ -69,7 +67,7 @@ description: CRM and platform terms — alphabetised so you can stop bluffing in
 
 **Expense** — Money one person spent for the company, recorded with its receipt. It is approved on an expense report, never on its own. See [Expenses](/docs/expenses).
 
-**Expense report** — What **Submit for Reimbursement** makes from the expenses you select, and sends for approval in the same click; nobody creates one by hand. Your manager approves it (the project's Project Manager, for a project's expenses), and the Finance Controllers too from a total of 2,000. Finance marks it **Paid** once you have been paid back.
+**Expense report** — What **Submit for Reimbursement** makes from the expenses you select, and sends for approval in the same click; nobody creates one by hand. Your manager approves it, and the Finance Controllers too from a total of 2,000. Finance marks it **Paid** once you have been paid back.
 
 ## F
 
@@ -113,7 +111,7 @@ description: CRM and platform terms — alphabetised so you can stop bluffing in
 
 **MQL** *(Marketing Qualified Lead)* — A lead marketing has qualified for sales handoff.
 
-**Module** — A part of HotCRM an administrator can switch off and on: Service, products and quotes, Marketing, Order to Cash, Expenses and Project Delivery. Switching one off hides it and deletes nothing. See [Enable and Disable Modules](/docs/administration/modules).
+**Module** — A part of HotCRM an administrator can switch off and on: Service, products and quotes, Marketing, Order to Cash and Expenses. Switching one off hides it and deletes nothing. See [Enable and Disable Modules](/docs/administration/modules).
 
 ## N
 
@@ -149,12 +147,6 @@ description: CRM and platform terms — alphabetised so you can stop bluffing in
 
 **Payment plan** — One step of a contract's [collection plan](/docs/order-to-cash/collection-plan): how much sales expects to collect, and on which day. What has been invoiced, received and is still open on it follows finance's invoices and payments. Part of the Order to Cash module.
 
-**Project** — One engagement for a customer, under an account: presales, delivery or internal work. Its cost and margin fill themselves from approved timesheets and expenses. See [Project Delivery](/docs/projects).
-
-**Project member** — One person staffed on a project, at a rate card. Only the project's members book hours on it.
-
-**Project task** — A step of a project's plan, drawn on the Gantt. The project's Percent Complete follows its tasks. Not the same as a *Task*. See [The Project Plan](/docs/projects/project-plan).
-
 ## Q
 
 **Qualification** — Determining if a lead/opportunity is worth pursuing.
@@ -170,8 +162,6 @@ description: CRM and platform terms — alphabetised so you can stop bluffing in
 **Renewal** — Extending a contract before / at its end date.
 
 **Role** — The v1 name for a **position**, kept here because older screens and imports still use it. The thing itself is a position; see *Position*.
-
-**Rate card** — A grade of work with its cost rate and bill rate, per hour or per day. Project team members do not see the cost rate.
 
 ## S
 
@@ -199,7 +189,7 @@ description: CRM and platform terms — alphabetised so you can stop bluffing in
 
 **`sys_audit_log`** — Platform field-history store. Any field on an object declared with `trackHistory: true` (the default for every CRM object) generates a `sys_audit_log` row on change. Visible in the Activity tab and in admin-facing audit reports.
 
-**`sys_comment`** — Platform-provided threaded discussion / chatter store. Comments posted on any record (case, opportunity, account…) live here. The Activity tab pulls them in along with `sys_activity`, `sys_email` and audit history.
+**`sys_comment`** — Platform-provided threaded discussion / chatter store. Comments posted on any record (case, opportunity, account…) live here. They show in the record's **Comments** panel, not on its **Activity** tab.
 
 **`sys_email`** — Platform-provided outbound email queue. The "Send Email" action enqueues here; the email-service worker handles delivery, retries and status (queued / sent / bounced / failed).
 
@@ -209,13 +199,9 @@ description: CRM and platform terms — alphabetised so you can stop bluffing in
 
 **TCV** *(Total Contract Value)* — The full multi-year value of a contract (vs ACV which normalises to one year).
 
-**Task** — A to-do on a record: a call to make, a document to send. It belongs to the core and is listed under **My Tasks**. A step of a project's plan is a *Project task*.
+**Task** — A to-do on a record: a call to make, a document to send. It belongs to the core and is listed under **My Tasks**.
 
-**Time entry** — One day's hours on a timesheet, priced at the rates of the person's staffing.
-
-**Timesheet** — One person's hours on one project for one period, usually a week. The project's Project Manager approves it, and only approved hours count in the project's cost. See [Time and Expenses](/docs/projects/time-and-expenses).
-
-**Travel request** — A trip asked for before it happens: where, when, why and roughly how much. The traveler's manager approves it, or the project's Project Manager when it is for a project. It is a plan, not a cost. See [Travel Requests](/docs/expenses/travel-requests).
+**Travel request** — A trip asked for before it happens: where, when, why and roughly how much. The traveler's manager approves it. It is a plan, not a cost. See [Travel Requests](/docs/expenses/travel-requests).
 
 ## U
 
@@ -224,6 +210,8 @@ description: CRM and platform terms — alphabetised so you can stop bluffing in
 ## V
 
 **View** — Saved list-view filters/columns/sort.
+
+**Own company** — A record scope of a profile: every record of the company the person holds the position in. With one company in the organization, every record.
 
 **View All** — A profile permission that bypasses sharing rules for an object.
 

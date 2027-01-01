@@ -135,6 +135,7 @@ const DOCS_LEDGER: Record<string, LedgerEntry> = {
   crm_campaign: { page: 'marketing/campaigns' },
   crm_campaign_member: { page: 'marketing/campaign-members' },
   crm_contract: { page: 'sales/contracts' },
+  crm_contract_change: { page: 'sales/contracts', term: 'Change Order' },
   // #2555 — an order and its lines, on one page: a line is only ever edited
   // inside its order.
   crm_sales_order: { page: 'sales/orders' },
@@ -154,19 +155,20 @@ const DOCS_LEDGER: Record<string, LedgerEntry> = {
   crm_article_feedback: { page: 'service/knowledge-base', term: 'Article Feedback' },
   // #2315 — the Order to Cash module: the plan on its own page, finance's two
   // records on one page, since a payment is only ever read beside its invoice.
+  // hotcrm#3052 — the account's billing info, read beside the invoices it is
+  // issued with.
+  crm_billing_info: { page: 'order-to-cash/invoices-and-payments', term: 'Billing Info' },
+  // hotcrm#3054 — the invoice request and its lines.
+  crm_invoice_request: { page: 'order-to-cash/invoice-requests', term: 'Invoice Request' },
+  crm_invoice_request_line: { page: 'order-to-cash/invoice-requests', term: 'Lines' },
+  crm_invoice_line: { page: 'order-to-cash/invoice-requests', term: 'Register Invoice' },
   crm_billing_milestone: { page: 'order-to-cash/collection-plan' },
   crm_invoice: { page: 'order-to-cash/invoices-and-payments' },
+  // hotcrm#3059 — the red reversal request on an invoice.
+  crm_invoice_reversal: { page: 'order-to-cash/invoices-and-payments', term: 'Red Reversal Request' },
   crm_payment: { page: 'order-to-cash/invoices-and-payments' },
-  crm_project: { page: 'projects/projects-and-staffing' },
-  crm_project_member: { page: 'projects/projects-and-staffing' },
-  crm_project_task: { page: 'projects/project-plan' },
-  // #2547 — a budget's versions and their lines, one story on one page.
-  crm_project_budget: { page: 'projects/budgets' },
-  crm_project_budget_line: { page: 'projects/budgets' },
-  crm_rate_card: { page: 'projects/projects-and-staffing' },
-  crm_timesheet: { page: 'projects/time-and-expenses' },
-  crm_time_entry: { page: 'projects/time-and-expenses' },
-  crm_expense: { page: 'projects/time-and-expenses' },
+  // The expense left the Project Delivery pages with that module (hotcrm#3214).
+  crm_expense: { page: 'expenses/index' },
   // #2559 — the report the expenses are sent on, approved and paid back.
   crm_expense_report: { page: 'expenses/index' },
   // #2578 — the travel request, the Expenses section's second page.

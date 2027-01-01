@@ -1,5 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
+import { READS_COMPANY } from './_company-scope';
+
 /**
  * Expense grant rows (REQ-0011, hotcrm#2556). Reimbursement is for every
  * employee, so every member records their own expenses — through `crm_user`,
@@ -13,8 +15,8 @@
  * The travel request (`crm_expense_request`, hotcrm#2578) takes the same
  * shape as the expense in every set, row for row: it is `private` to its
  * traveler and shared to the approver its approval stamps
- * (`expense_request_approver_edit`), and the sets that read every expense read
- * every request and edit none that is not theirs. The card asked for the
+ * (`expense_request_approver_edit`), and the sets that read the company's
+ * expenses read its requests and edit none that is not theirs. The card asked for the
  * mirror; the sales managers' reason below (the project rollups) does not
  * reach requests, so for them it is the mirror alone.
  *
@@ -24,13 +26,15 @@
  *   - {@link EXPENSE_OWN_FLOOR} — `crm_user`, every member's default: the
  *     same without delete, which the `everyone` anchor refuses on any object
  *     (`describeAnchorForbiddenBits`, `test/default-permission-set.test.ts`).
- *   - {@link EXPENSE_OWN_READ_ALL} — the sets that read every expense: finance
- *     (`finance_controller`, `ar_accountant`), and the sales managers and
- *     manager, who reads every project's figures and so every row behind
- *     them (`os lint` `security-rollup-source-unreadable`, as before
- *     hotcrm#2556). View All reads; it edits nothing that is not theirs.
- *   - {@link EXPENSE_READ_ALL} — `sales_leadership`, read-only by ruling
- *     (#2492 A): every expense read, nothing written. Its holders record their
+ *   - {@link EXPENSE_OWN_READ_COMPANY} — the sets that read the company's
+ *     expenses (`_company-scope.ts`): finance (`finance_controller`,
+ *     `ar_accountant`), and the sales manager, granted while it read every
+ *     project's figures and so every row behind them (`os lint`
+ *     `security-rollup-source-unreadable`, as before hotcrm#2556). Project
+ *     Delivery left the package at hotcrm#3214 and the grant stayed as it
+ *     was. The scope reads; it edits nothing that is not theirs.
+ *   - {@link EXPENSE_READ_COMPANY} — `sales_leadership`, read-only by ruling
+ *     (#2492 A): the company's expenses read, nothing written. Its holders record their
  *     own through `crm_user`, as every member does.
  */
 
@@ -44,14 +48,14 @@ export const EXPENSE_OWN_FLOOR = {
   viewAllRecords: false, modifyAllRecords: false, readScope: 'own' as const,
 };
 
-export const EXPENSE_OWN_READ_ALL = {
+export const EXPENSE_OWN_READ_COMPANY = {
   allowCreate: true, allowRead: true, allowEdit: true, allowDelete: true,
-  viewAllRecords: true, modifyAllRecords: false,
+  ...READS_COMPANY,
 };
 
-export const EXPENSE_READ_ALL = {
+export const EXPENSE_READ_COMPANY = {
   allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false,
-  viewAllRecords: true, modifyAllRecords: false,
+  ...READS_COMPANY,
 };
 
 /**
@@ -67,8 +71,8 @@ const noCreate = <T extends { allowCreate: boolean }>(shape: T): T => ({ ...shap
 
 export const EXPENSE_REPORT_OWN = noCreate(EXPENSE_OWN);
 export const EXPENSE_REPORT_OWN_FLOOR = noCreate(EXPENSE_OWN_FLOOR);
-export const EXPENSE_REPORT_OWN_READ_ALL = noCreate(EXPENSE_OWN_READ_ALL);
-export const EXPENSE_REPORT_READ_ALL = EXPENSE_READ_ALL;
+export const EXPENSE_REPORT_OWN_READ_COMPANY = noCreate(EXPENSE_OWN_READ_COMPANY);
+export const EXPENSE_REPORT_READ_COMPANY = EXPENSE_READ_COMPANY;
 
 /**
  * Itinerary line grant rows (hotcrm#2579). A leg is `controlled_by_parent`:

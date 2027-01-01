@@ -7,35 +7,35 @@ description: Tiered approval for large opportunities — what triggers it, who a
 
 HotCRM ships with one built-in approval: the **Opportunity Approval** flow. It enforces a *tiered* "extra pairs of eyes" rule on large deals so no rep can commit a big-ticket opportunity without the right level of sign-off.
 
-> **Since ObjectStack 7.4** this is modeled as a **flow with `approval` nodes** (ADR-0019), not a standalone approval-process object. The flow chains the approval steps, locks the record while a step is pending, and mirrors the live decision onto the opportunity's `approval_status` field. Auto-launch requires the `triggers` capability (see [Administration › Automation](/docs/administration/automation)).
+> **Since ObjectStack 7.4** this is modeled as a **flow with `approval` nodes** (ADR-0019), not a standalone approval-process object. The flow chains the approval steps, leaves the deal open to edits while a step is pending, and mirrors the live decision onto the opportunity's `approval_status` field. Auto-launch requires the `triggers` capability (see [Administration › Automation](/docs/administration/automation)).
 
 ## What triggers an approval
 
-The flow runs automatically when an **opportunity is saved** and its **amount reaches a threshold** — no manual "submit" step:
+An opportunity whose **amount reaches a threshold** needs approval, and the rep sends it with **Submit for Approval** on the deal. Saving never sends it:
 
 - **Amount $100K or more** → **Sales Manager** review.
 - **Amount > $500K** → **Sales Manager** review **and** **Sales Director** sign-off.
 
-Under $100K, no approval is needed — the rep can progress the deal directly. The manager line is **inclusive**: a deal at exactly $100,000 *does* route for approval. The entry guard (`approval_status = not_required`) means the flow's own status writes don't re-trigger it.
+Under $100K, no approval is needed — the rep can progress the deal directly. The manager line is **inclusive**: a deal at exactly $100,000 *does* need approval. The tiers are judged on the amount at submission, which the deal records as **Approval Amount**.
 
 ## The tiered process
 
 | Tier | Approver | Applies when | Why |
 | --- | --- | --- | --- |
-| **1. Sales Manager** | The `crm_sales_manager` role | Amount $100K or more | First line of defense — sanity-check the deal |
+| **1. Sales Manager** | The `crm_sales_manager` role; when a Sales Manager submits, their direct manager | Amount $100K or more | First line of defense — sanity-check the deal |
 | **2. Sales Director** | The `crm_sales_director` role | Amount > $500K | Final sign-off — protect company margin on the largest deals |
 
-A `> $500K` deal goes Manager → (decision gate) → Director. A `$100K–$500K` deal needs only the Manager. Rejection at **either** tier ends the run as rejected and notifies the owner.
+A `> $500K` deal goes Manager → (decision gate) → Director, and skips the Director step when a Sales Director approved the first tier. A `$100K–$500K` deal needs only the Manager. Rejection at **either** tier ends the run as rejected and notifies the owner.
 
 ## What submitters see
 
-When a rep saves an opportunity whose amount reaches the threshold, the flow submits it automatically:
+A deal of $100K or more that is not yet approved shows **Submit for Approval** at the top of its page. The rep presses it when the deal is ready, at any open stage, and confirms the amount first:
 
-1. The opportunity is **locked** — the approval node holds the record until the step resolves.
-2. `approval_status` flips to **pending** (shown as *Pending*).
+1. The opportunity is **not locked**: the rep keeps adding products, changing the amount and working the deal.
+2. `approval_status` flips to **pending** (shown as *Pending*), and **Approval Amount** records the amount submitted.
 3. The first approver gets an in-app notification and email.
 
-There's no separate "Submit for Approval" click — reaching the amount threshold on save is the trigger.
+Until the deal is approved it cannot move to *Proposal* or *Negotiation* or be closed won, and its quotes stay drafts that cannot be submitted for review. A deal that already has a quote moves to *Proposal* when it is approved.
 
 ## What approvers see
 
@@ -45,46 +45,46 @@ Each approver receives:
 - An **in-app task** in their *Approval Inbox*.
 - A one-click **Approve** / **Reject** with a comment box.
 
-Approvers can also delegate during PTO (configured in their profile).
+An approver who will be away can hand a waiting request to a colleague: **Reassign** in the **⋯** menu, then pick the person and click **Confirm**.
 
 ## First-response behavior
 
-The process uses **first-response** behavior — the first approver to respond at each step (in case of delegates or multiple eligible approvers) decides the outcome. No "wait for all" voting.
+The process uses **first-response** behavior — the first approver to respond at each step (when several people hold the position) decides the outcome. No "wait for all" voting.
 
 ## Nobody approves their own request
 
-The person whose save sent a deal for approval is never one of its approvers, at either tier, even when they hold the Sales Manager or Sales Director position themselves. The same holds for every approval HotCRM ships: the deal qualification and status-change reviews, account and lead-conversion approvals, project initiation and budget approvals, quote discounts, expenses and timesheets. Whether you may approve yourself never depends on which approval it is.
+The person who sent a deal for approval is never one of its approvers, at either tier, even when they hold the Sales Manager or Sales Director position themselves. The same holds for every approval HotCRM ships: the deal qualification and status-change reviews, account and lead-conversion approvals, quote discounts and expenses. Whether you may approve yourself never depends on which approval it is.
 
 - **Someone else holds the position:** they decide it.
 - **Nobody else holds it** (the submitter is its only holder, or nobody holds it): the step goes to the organization's administrators instead, the submitter left out. An administrator cannot hand it back to the submitter with a reassign.
-- **The only administrator is the submitter** (a one-person organization): nobody can approve it. The request waits and the deal stays locked; if nobody holds the position, it waits on the position itself, and the first person given it can decide it. The submitter can **Recall** it, which unlocks the deal; once a colleague is added, the request can be reassigned to them, or they can be given the position.
+- **The only administrator is the submitter** (a one-person organization): nobody can approve it. The request waits; if nobody holds the position, it waits on the position itself, and the first person given it can decide it. The submitter can **Recall** it; once a colleague is added, the request can be reassigned to them, or they can be given the position.
 
 ## What happens on each outcome
 
 ### ✅ Approved (all required tiers)
-1. The opportunity is **unlocked**.
-2. `approval_status` is stamped **approved**, `approved_date` is set to today, and **Approved Amount** records the amount the approval was granted for.
+1. `approval_status` is stamped **approved**, `approved_date` is set to today, and **Approved Amount** records the amount the deal was submitted at, whatever it was changed to while pending.
+2. A deal before *Proposal* that already has a quote moves to *Proposal*.
 3. The owner hears it once in the app and once by email. The in-app notice is the platform's *"Request approved"*, which goes to whoever submitted the request, with the approver's comment; the email is HotCRM's *"Deal approved"*. When someone other than the owner sent the deal for approval, the owner gets HotCRM's *"Deal approved"* in the app as well, since the platform's notice went to that person.
 
 ### ❌ Rejected (at any tier)
 - The run ends immediately as rejected — a reject at the Manager tier never reaches the Director.
 - `approval_status` is stamped **rejected** and the owner is told to revise and resubmit, the same way as an approval: the platform's *"Request rejected"* in the app, with the approver's comment, and HotCRM's email.
-- The deal is unlocked so the owner can revise it, and **the next save sends it for approval again** as a new request.
+- The owner revises the deal and presses **Submit for Approval** again, which opens a new request. Saving never sends it.
 - Until a later request is approved, the deal **cannot be closed won** (see [Closing a large deal won](#closing-a-large-deal-won)). Closing it as lost is still allowed.
 
 ### ↩️ Recalled
 - While a request is pending, the person who submitted it can withdraw it with **Recall** on the request.
-- The deal is unlocked and goes back to the approval status it had before that request, and no new request opens.
-- As after a rejection, the next save sends the deal for approval again. A recalled deal cannot be closed won either, whichever status it went back to.
+- The deal goes back to the approval status it had before that request, and no new request opens.
+- As after a rejection, **Submit for Approval** sends the deal again. A recalled deal cannot be closed won either, whichever status it went back to.
 - The rejection is captured in the approval request's history.
 
 ## When the amount changes after approval
 
 An approval covers the amount it was granted for, and no more.
 
-- **The amount rises above the Approved Amount** — for instance the rep adds product lines after the approval: the save sends the deal for approval again, on the new amount. The deal goes back to *Pending* and is locked, and the tiers apply to the new amount: a deal approved at $260K by the Sales Manager alone and raised to $1.25M needs the Sales Manager and the Sales Director.
+- **The amount rises above the Approved Amount** — for instance the rep adds product lines after the approval: nothing is sent again, and the deal is worked as approved. Closing it won, or accepting one of its quotes, is refused until the rep submits it again and it is approved, and the tiers apply to the new amount: a deal approved at $260K by the Sales Manager alone and raised to $1.25M needs the Sales Manager and the Sales Director.
 - **The amount falls**: nothing happens. The deal stays approved, and the Approved Amount stays as the ceiling, so raising it again up to that amount needs no new approval.
-- **Quotes already sent** are left as they are. While the new request is pending, they cannot be accepted (the deal is locked); once it is approved, they can.
+- **Quotes already sent** are left as they are. While a new request is pending they cannot be accepted; once it is approved, they can.
 - **Deals approved before this rule existed** take the amount they stand at as their Approved Amount, the next time they are saved. Until then a bulk update cannot raise their amount: raise it on the deal itself.
 - **Under $100K** the rule does not apply: such a deal is never sent for approval, so it can be won at any amount under the line.
 
@@ -98,15 +98,15 @@ A deal of $100K or more is won only once it is approved. Moving it to *Closed Wo
 
 An **Approved** deal whose amount is above its **Approved Amount** is refused too (see [When the amount changes after approval](#when-the-amount-changes-after-approval)).
 
-The way forward is the same in every case: save the deal without closing it, which sends it for approval, then close it once approved. Accepting a quote closes its deal as won, so a quote on such a deal cannot be accepted either. Closing the deal as lost needs no approval.
+The way forward is the same in every case: press **Submit for Approval** on the deal, then close it once approved. Accepting a quote closes its deal as won, so a quote on such a deal cannot be accepted either. Closing the deal as lost needs no approval.
 
-**Creating a deal already won.** Only an administrator (the organization's owner, an organization admin or a platform administrator) can create a deal of $100K or more directly at *Closed Won*, for instance to import historical won deals. Anyone else's create is refused, from the New form and from an import alike: create the deal at an open stage, which sends it for approval, then close it once approved. Moving an existing deal to *Closed Won* still needs the approval, for an administrator too. As with every record a person links to, the deal's account must be one its creator can open: an organization admin who holds no other permission set opens only the accounts they own, so the person who loads historical won deals across every account holds **System Administrator**.
+**Creating a deal already won.** Only an administrator (the organization's owner, an organization admin or a platform administrator) can create a deal of $100K or more directly at *Closed Won*, for instance to import historical won deals. Anyone else's create is refused, from the New form and from an import alike: create the deal at an open stage before *Proposal*, submit it for approval, then close it once approved. Moving an existing deal to *Closed Won* still needs the approval, for an administrator too. As with every record a person links to, the deal's account must be one its creator can open: an organization admin who holds no other permission set opens only the accounts they own, so the person who loads historical won deals across every account holds **System Administrator**.
 
 > **Known limit.** The rule does not know whether the *Large Deal Approval* flow is switched on: an administrator switches a packaged flow off in a ledger that a sales user's save cannot read. If the flow is switched off, no deal of $100K or more can be closed won by hand, because nothing can approve it.
 
 ## Record locking
 
-Each approval node sets `lockRecord: true`, so while a step is pending the opportunity is **locked by the approval engine** — edits are blocked until the step resolves. The lock is released automatically on the final approve/reject, or when the request is recalled.
+The Large Deal Approval's nodes set `lockRecord: false`: while a step is pending the deal stays open to edits, and what the approver decides is the **Approval Amount** submitted. A request opened before the approval became manual keeps the lock it was opened with, and releases it on its final approve or reject, or when it is recalled.
 
 ## The approval audit trail
 
@@ -114,7 +114,7 @@ Every action is recorded on the **approval request** (`sys_approval_request`) cr
 
 | Date | Tier | Actor | Action | Comment |
 | --- | --- | --- | --- | --- |
-| 2024-03-12 09:14 | — | system | Submitted | Auto-submitted (amount $620K > $500K) |
+| 2024-03-12 09:14 | — | Alex Kim | Submitted | Submitted for approval at $620K (> $500K) |
 | 2024-03-12 11:30 | Manager | Sam Lee | Approved | "OK given strategic logo" |
 | 2024-03-12 14:02 | Director | Pat Wong | Approved | "Approved — book it" |
 
@@ -164,9 +164,9 @@ The three names this page used to list — *Pending My Approval*, *Submitted by 
 
 ## Tips for sales reps
 
-- ✅ **Mind the thresholds** — an amount of $100K or more (and especially over $500K) will auto-launch approval the moment you save. A deal priced at exactly $100,000 is on the approval side of the line. Plan for the review window before promising a close date.
-- ✅ **Get the deal right before saving at or above the threshold** — the record locks while a tier is pending; you can't tweak it mid-review.
-- ✅ **Watch for the rejection notification** — a reject ends the run and unlocks the deal; revise it and save again to re-submit. A large deal cannot be closed won until a request is approved.
+- ✅ **Mind the thresholds** — an amount of $100K or more (and especially over $500K) needs approval before the deal reaches *Proposal*. A deal priced at exactly $100,000 is on the approval side of the line. Submit early and plan for the review window before promising a close date.
+- ✅ **Submit the amount you mean** — the approver decides the amount at submission; you can keep working the deal while it waits.
+- ✅ **Watch for the rejection notification** — a reject ends the run; revise the deal and press **Submit for Approval** again. A large deal cannot be closed won until a request is approved.
 
 ## Tips for managers
 
@@ -176,7 +176,7 @@ The three names this page used to list — *Pending My Approval*, *Submitted by 
 
 ## Tips for admins
 
-- The thresholds ($100K / $500K), the tiers (manager → director), and `lockRecord` are all defined in the **Opportunity Approval flow** — edit the approval nodes and the decision gate to change them.
+- The thresholds ($100K / $500K), the tiers (manager → director), and `lockRecord: false` are all defined in the **Opportunity Approval flow** — edit the approval nodes and the decision gate to change them.
 - Add **more approvals** by dropping `approval` nodes into any flow (contract approval, expense approval, etc.) — see [Administration › Automation](/docs/administration/automation).
 - The flow lives alongside other automation in the codebase (`src/sales/flows/opportunity-approval.flow.ts`).
-- Delegated approvers are set in user profile preferences. See [Administration › Profiles](/docs/administration/profiles).
+- An out-of-office delegation does not move these approvals: they go to whoever holds the position. (Only the platform administrator has **Setup → Routing & Approvals → Delegations (OOO)** in the menu, and a person can create a delegation only for themselves.) To cover an absence, give a second person the position in **Setup → Access & Sharing → Positions**.

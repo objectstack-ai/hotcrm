@@ -3,7 +3,7 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import {
-  approveAccount, hotcrmStack, signUpPerson, switchFlow, systemUpdate, recordEngineWrites, runShippedHook, today, daysFromNow, committedFile, type Person,
+  approveAccount, hotcrmStack, signUpPerson, switchFlow, systemUpdate, recordEngineWrites, runShippedHook, today, daysFromNow, committedFile, submitDealForApproval, type Person, grantQuoteApproval, QUOTE_APPROVED,
 } from './helpers/verify-stack';
 import { hookNamed } from './helpers/composed-stack';
 import { Product } from '../src/revenue/objects/product.object';
@@ -398,7 +398,7 @@ describe('quote_workflow refuses an acceptance the deal’s approval holds (#201
     }]);
     return (await verify.seed('crm_quote', [{
       name: `Held Q-${k}`, status: 'presented', crm_account: deal.crm_account, crm_contact: contact!.id, crm_opportunity: deal.id,
-      quote_date: today(), expiration_date: '2030-12-31', owner_id: rep.id,
+      quote_date: today(), expiration_date: '2030-12-31', owner_id: rep.id, ...QUOTE_APPROVED,
       // Filed, so an acceptance is judged by the deal's hold alone (#2317).
       signed_copy: await committedFile(verify, rep.id),
     }]))[0]!;
@@ -412,13 +412,14 @@ describe('quote_workflow refuses an acceptance the deal’s approval holds (#201
   const refusalOf = (write: Promise<unknown>): Promise<Rec | null> => write.then(() => null, (e: Rec) => e);
 
   it('refuses a sales rep’s acceptance while the deal waits on its Large Deal Approval — and nothing moves', async () => {
-    // The real approval: the rep opens a deal over the threshold, the
-    // `opportunity_approval` flow opens the request, and its approval
-    // node locks the deal.
+    // The real approval: the rep opens a deal over the threshold and submits
+    // it (hotcrm#3206: Submit for Approval, the deal is not locked), and the
+    // `opportunity_approval` flow opens the request.
     const acct = await accountOf();
     const deal = await verify.hooks.run('crm_opportunity', 'insert', {
-      name: `Large Deal ${++k}`, amount: 150_000, stage: 'proposal', close_date: '2030-06-30', crm_account: acct.id,
+      name: `Large Deal ${++k}`, amount: 150_000, stage: 'needs_analysis', close_date: '2030-06-30', crm_account: acct.id,
     }, as(rep));
+    await submitDealForApproval(verify, String(deal.id), rep.token);
     await vi.waitFor(async () => expect((await verify.rows('sys_approval_request', { record_id: deal.id, status: 'pending' })).length)
       .toBeGreaterThan(0), { timeout: 15_000, interval: 100 });
     const quote = await presentedOn(deal);
@@ -446,7 +447,7 @@ describe('quote_workflow refuses an acceptance the deal’s approval holds (#201
     // manager, and no contract was drafted.
     expect((await stored('crm_quote', quote.id)).status).toBe('presented');
     const after = await stored('crm_opportunity', deal.id);
-    expect(after.stage).toBe('proposal');
+    expect(after.stage).toBe('needs_analysis');
     expect(after.approval_status).toBe('pending');
     expect(await verify.rows('crm_contract', { crm_opportunity: deal.id })).toHaveLength(0);
     expect(engine.of('crm_contract', 'insert'), 'a contract was drafted for a refused acceptance').toHaveLength(0);
@@ -524,8 +525,8 @@ describe('quote_workflow refuses an acceptance the deal’s approval holds (#201
     const refusal = await refusalOf(repUpdates('crm_quote', quote.id, { status: 'accepted' }));
     expect(refusal, 'a quote on an unapproved large deal was accepted').toMatchObject({ code: 'RECORD_LOCKED', status: 409 });
     expect(String(refusal!.message)).toContain('Approval Status is Not Required');
-    // Nothing is pending, so the way on is a save of the deal, not a wait.
-    expect(String(refusal!.message)).toContain('Save the opportunity to send it for approval');
+    // Nothing is pending, so the way on is Submit for Approval on the deal, not a wait (hotcrm#3206).
+    expect(String(refusal!.message)).toContain('Submit the opportunity for approval');
     await new Promise((r) => setTimeout(r, 400));
     expect((await stored('crm_quote', quote.id)).status).toBe('presented');
     expect((await stored('crm_opportunity', deal.id)).stage).toBe('negotiation');
@@ -571,6 +572,7 @@ const acceptQuote = async (stage = 'proposal') => {
   const [product] = await verify.seed('crm_product', [{ name: `Accepted Product ${k}`, product_code: `ACC-${k}`, list_price: 120_000, is_active: true }]);
   await verify.hooks.run('crm_quote_line_item', 'insert', { crm_quote: quote, crm_product: product!.id, quantity: 1, unit_price: 120_000 }, as(rep));
   await vi.waitFor(async () => expect((await stored('crm_quote', quote)).total_price).toBe(120_000), { timeout: 10_000, interval: 50 });
+  await grantQuoteApproval(verify, quote); // its quote has no lines (hotcrm#3208 rule 4)
   for (const status of ['in_review', 'presented']) {
     await verify.hooks.run('crm_quote', 'update', { id: quote, status }, as(rep));
   }
@@ -617,12 +619,14 @@ describe('quote_accepted_contract_draft', () => {
     expect(contract.created_by).toBe(rep.id);
   });
 
-  it('elevates the draft, not the rep — the rep still cannot write a contract by hand', async () => {
+  it('elevates the draft, not the rep — the rep still cannot write an order contract by hand', async () => {
+    // A rep creates a framework agreement or another contract by hand since
+    // hotcrm#3087; an order contract stays the drafting automation's alone.
     const { acct, contact } = await acceptQuote();
     await expect(verify.hooks.run('crm_contract', 'insert', {
-      crm_account: acct, crm_contact: contact, status: 'draft', contract_type: 'subscription',
+      crm_account: acct, crm_contact: contact, status: 'draft', contract_type: 'subscription', contract_form: 'order',
       name: 'Fixture Contract', contract_term_months: 12, start_date: today(), end_date: daysFromNow(365), contract_value: 1,
-    }, as(rep))).rejects.toMatchObject({ code: 'PERMISSION_DENIED' });
+    }, as(rep))).rejects.toMatchObject({ code: 'FORBIDDEN', status: 403 });
   });
 
   it('uses real calendar months for end_date, not days × 30', async () => {
@@ -662,6 +666,19 @@ describe('quote_on_accepted', () => {
     const { opp, oppUpdates } = await acceptQuote('closed_lost');
     expect((await stored('crm_opportunity', opp.id)).stage).toBe('closed_lost');
     expect(oppUpdates.filter((w) => 'stage' in (w.args[1] as Rec)), 'the hook wrote a stage on a closed deal').toHaveLength(0);
+  });
+
+  it('runs on the acceptance alone: a later edit of the accepted quote leaves a reopened deal open', async () => {
+    const { opp, quote } = await acceptQuote('negotiation');
+    expect((await stored('crm_opportunity', opp.id)).stage).toBe('closed_won');
+    await systemUpdate(verify, 'crm_opportunity', { id: opp.id, stage: 'negotiation' });
+    await verify.hooks.run('crm_quote', 'update', { id: quote, internal_notes: 'countersigned' }, as(rep));
+    await new Promise((r) => setTimeout(r, 300));
+    expect((await stored('crm_opportunity', opp.id)).stage).toBe('negotiation');
+  });
+
+  it('declares when it runs, so that a save of the quote or its lines starts no sandbox for it', () => {
+    expect(hookNamed('quote_on_accepted').condition).toMatchObject({ source: "previous.status != 'accepted' && record.status == 'accepted'" });
   });
 });
 
@@ -705,9 +722,17 @@ describe('quote_line_item_price_fill', () => {
 const repAccount = (doc: Rec) => verify.hooks.run('crm_account', 'insert', { name: `Account ${++k}`, ...doc }, as(rep));
 
 describe('account_protection', () => {
-  it.each(['example.com', 'ftp://example.com', 'www.example.com'])(
+  it.each(['ftp://example.com'])(
     'rejects the malformed website %s', async (website) => {
       await expect(repAccount({ website })).rejects.toThrow(/must start with http/);
+    },
+  );
+
+  // Since spec 19.1 a `url` field stores a bare domain with `https://` before
+  // any hook reads it (objectql `normalizeUrlFieldValue`), hotcrm#3035.
+  it.each([['example.com', 'https://example.com'], ['www.example.com', 'https://www.example.com']])(
+    'stores the bare domain %s as %s', async (website, stored) => {
+      expect((await repAccount({ website })).website).toBe(stored);
     },
   );
 

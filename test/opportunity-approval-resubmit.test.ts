@@ -5,7 +5,7 @@ import type { VerifyStack } from '@objectstack/verify';
 import { REFUSAL_CODES } from '../src/sales/objects/_refusal';
 import { LARGE_DEAL_AMOUNT } from '../src/sales/objects/_thresholds';
 import { OpportunityApprovalFlow } from '../src/sales/flows/opportunity-approval.flow';
-import { hotcrmStack, signUpPerson, systemUpdate, conditionHolds as holdsOn, type Person } from './helpers/verify-stack';
+import { hotcrmStack, signUpPerson, systemUpdate, submitDealForApproval, conditionHolds as holdsOn, type Person } from './helpers/verify-stack';
 
 /**
  * The Large Deal Approval after a request ENDS without approval (#2334).
@@ -29,6 +29,12 @@ import { hotcrmStack, signUpPerson, systemUpdate, conditionHolds as holdsOn, typ
  * move to `closed_won` at or above `LARGE_DEAL_AMOUNT` unless the verdict is
  * `approved` (#2350, ruling B: `pending`, `rejected`, `not_required` and an
  * unset verdict alike), with the sibling gates' envelope.
+ *
+ * Since hotcrm#3206 no save sends a deal for approval: Submit for Approval does
+ * (`approval_requested` false to true), and the deal is not locked while the
+ * request is open. The two holes stay closed on the new start: the write that
+ * ends a request does not tick the request flag, so it opens nothing; a
+ * resubmission is the button pressed again.
  */
 
 type Rec = Record<string, any>;
@@ -63,7 +69,7 @@ const refusalOf = (p: Promise<unknown>): Promise<Rec | null> => p.then(() => nul
  */
 const settle = (): Promise<void> => new Promise((r) => setTimeout(r, 750));
 
-/** A rep's open deal under the line, raised across it by the rep: the request is theirs, pending. */
+/** A rep's open deal under the line, raised across it by the rep and submitted: the request is theirs, pending. */
 const dealInApproval = async (amount = 120_000): Promise<string> => {
   const [deal] = await verify.seed('crm_opportunity', [{
     name: `Resubmit Deal ${++k}`, stage: 'proposal', amount: 42_000, close_date: '2030-06-30',
@@ -71,6 +77,7 @@ const dealInApproval = async (amount = 120_000): Promise<string> => {
   }]);
   const id = String(deal!.id);
   await verify.hooks.run('crm_opportunity', 'update', { id, amount }, as(rep));
+  await submitDealForApproval(verify, id, rep.token);
   await vi.waitFor(async () => {
     expect(await pending(id)).toHaveLength(1);
     expect((await stored(id)).approval_status).toBe('pending');
@@ -90,7 +97,7 @@ const act = async (id: string, who: Person, verb: 'approve' | 'reject' | 'recall
 const closeWon = (id: string, who: Person = rep): Promise<unknown> =>
   verify.hooks.run('crm_opportunity', 'update', { id, stage: 'closed_won', win_reason: 'best_fit' }, as(who));
 
-describe('reject: the flow\'s own write opens nothing, the next save is the resubmission', () => {
+describe('reject: the flow\'s own write opens nothing, Submit for Approval is the resubmission', () => {
   it('the rejection leaves the deal rejected with no new request', async () => {
     const id = await dealInApproval();
     await act(id, manager, 'reject');
@@ -99,10 +106,13 @@ describe('reject: the flow\'s own write opens nothing, the next save is the resu
     expect(await requests(id)).toHaveLength(1);
   });
 
-  it('a revised save after the rejection opens a NEW request and locks the deal again', async () => {
+  it('a revised save after the rejection opens nothing; Submit for Approval opens a NEW request', async () => {
     const id = await dealInApproval(600_000);
     await act(id, manager, 'reject');
     await verify.hooks.run('crm_opportunity', 'update', { id, amount: 550_000 }, as(rep));
+    await settle();
+    expect(await pending(id), 'a save sent the deal for approval').toHaveLength(0);
+    await submitDealForApproval(verify, id, rep.token);
     await vi.waitFor(async () => {
       expect(await pending(id), 'the revised deal was not sent back for approval').toHaveLength(1);
       expect((await stored(id)).approval_status).toBe('pending');
@@ -124,11 +134,14 @@ describe('recall (#2320 Sales D5): the deal is handed back, unlocked, with no re
     expect((await requests(id)).map((r) => r.status)).toEqual(['recalled']);
   });
 
-  it('the recalled deal is unlocked: the rep\'s edit lands, and that save sends it for approval again', async () => {
+  it('the recalled deal is handed back: the rep\'s edit lands, and Submit for Approval sends it again', async () => {
     const id = await dealInApproval();
     await act(id, rep, 'recall');
     await verify.hooks.run('crm_opportunity', 'update', { id, amount: 110_000, next_step: 'Revised after recall' }, as(rep));
     expect(await stored(id)).toMatchObject({ amount: 110_000, next_step: 'Revised after recall' });
+    await settle();
+    expect(await pending(id)).toHaveLength(0);
+    await submitDealForApproval(verify, id, rep.token);
     await vi.waitFor(async () => expect(await pending(id)).toHaveLength(1), { timeout: 15_000, interval: 100 });
   });
 
@@ -136,6 +149,7 @@ describe('recall (#2320 Sales D5): the deal is handed back, unlocked, with no re
     const id = await dealInApproval();
     await act(id, manager, 'reject');
     await verify.hooks.run('crm_opportunity', 'update', { id, amount: 115_000 }, as(rep));
+    await submitDealForApproval(verify, id, rep.token);
     await vi.waitFor(async () => expect(await pending(id)).toHaveLength(1), { timeout: 15_000, interval: 100 });
     await act(id, rep, 'recall');
     // The platform restores the status the request was submitted from.
@@ -162,8 +176,10 @@ describe('closing won — opportunity_lifecycle refuses a large deal its approva
     const id = await dealInApproval(600_000);
     await act(id, manager, 'reject');
     await verify.hooks.run('crm_opportunity', 'update', { id, amount: 550_000 }, as(rep));
+    await submitDealForApproval(verify, id, rep.token);
     await vi.waitFor(async () => expect(await pending(id)).toHaveLength(1), { timeout: 15_000, interval: 100 });
-    // The resubmission locks the deal, so neither move lands.
+    // The resubmission is pending, so neither move lands (hotcrm#3206: the
+    // stage gate holds Negotiation; the deal itself is not locked).
     expect(await refusalOf(verify.hooks.run('crm_opportunity', 'update', { id, stage: 'negotiation' }, as(rep)))).toBeTruthy();
     const err = await refusalOf(closeWon(id));
     expect(err, 'the resubmitted deal closed won with no approval').toBeTruthy();
@@ -244,7 +260,7 @@ describe('closing won at or over the line needs an APPROVED verdict (#2350)', ()
     expect(await requests(id), 'the refused save opened a request').toHaveLength(0);
   });
 
-  it('a large deal no request ever held (a seed or an import): refused, and a save that leaves it open sends it for approval', async () => {
+  it('a large deal no request ever held (a seed or an import): refused, and Submit for Approval sends it', async () => {
     // A seed write fires no record flow, so the deal stands at the default.
     const [deal] = await verify.seed('crm_opportunity', [{
       name: `Imported Large ${++k}`, stage: 'negotiation', amount: 250_000, close_date: '2030-06-30',
@@ -253,9 +269,12 @@ describe('closing won at or over the line needs an APPROVED verdict (#2350)', ()
     const id = String(deal!.id);
     expect((await stored(id)).approval_status).toBe('not_required');
     expectLocked(await refusalOf(closeWon(id)), 'an imported large deal closed won with no approval');
-    // The way forward the refusal names: save the deal without closing it.
+    // A save sends nothing (hotcrm#3206); the way forward is the button.
     await verify.hooks.run('crm_opportunity', 'update', { id, next_step: 'Send for approval' }, as(rep));
-    await vi.waitFor(async () => expect(await pending(id), 'the save did not send the deal for approval').toHaveLength(1),
+    await settle();
+    expect(await pending(id), 'a save sent the deal for approval').toHaveLength(0);
+    await submitDealForApproval(verify, id, rep.token);
+    await vi.waitFor(async () => expect(await pending(id), 'Submit for Approval did not send the deal').toHaveLength(1),
       { timeout: 15_000, interval: 100 });
   });
 
@@ -285,49 +304,39 @@ describe('closing won at or over the line needs an APPROVED verdict (#2350)', ()
   );
 });
 
-describe('opportunity_approval — start condition, as a truth table', () => {
+describe('opportunity_approval — start condition, as a truth table (hotcrm#3206)', () => {
   const update = (OpportunityApprovalFlow.nodes as Rec[]).find((n) => n.id === 'start')!.config.condition;
-  const holds = (condition: unknown, record: Rec, previous?: Rec): boolean =>
+  const holds = (condition: unknown, record: Rec, previous?: Rec | null): boolean =>
     holdsOn(verify, condition, previous === undefined ? { record } : { record, previous });
   const big = { amount: LARGE_DEAL_AMOUNT, stage: 'proposal' };
+  const asked = { ...big, approval_requested: true };
 
-  it('opens on a save that crosses the line, or any later save of a deal no request holds', () => {
-    expect(holds(update, { ...big, approval_status: 'not_required' }, { amount: 1, approval_status: 'not_required' })).toBe(true);
-    expect(holds(update, { ...big, approval_status: 'not_required' }, { ...big, approval_status: 'not_required' })).toBe(true);
-    expect(holds(update, { ...big, approval_status: 'rejected' }, { ...big, approval_status: 'rejected' })).toBe(true);
+  it('opens on the press of Submit for Approval, from any verdict but pending', () => {
+    for (const approval_status of ['not_required', 'rejected', 'approved']) {
+      expect(holds(update, { ...asked, approval_status }, { ...big, approval_requested: false, approval_status })).toBe(true);
+    }
   });
 
-  it('opens nothing on the write that ENDS a request — recall or reject, both from pending', () => {
-    expect(holds(update, { ...big, approval_status: 'not_required' }, { ...big, approval_status: 'pending' })).toBe(false);
-    expect(holds(update, { ...big, approval_status: 'rejected' }, { ...big, approval_status: 'pending' })).toBe(false);
+  it('opens nothing on a save, however it moves the Amount or the verdict', () => {
+    expect(holds(update, { ...big, approval_requested: false, approval_status: 'not_required' }, { amount: 1, approval_requested: false })).toBe(false);
+    expect(holds(update, { ...big, approval_status: 'rejected' }, { ...big, approval_status: 'rejected' })).toBe(false);
   });
 
-  it('opens nothing while a request is pending, once approved, or on a settled deal', () => {
-    expect(holds(update, { ...big, approval_status: 'pending' }, { ...big, approval_status: 'not_required' })).toBe(false);
-    expect(holds(update, { ...big, approval_status: 'approved' }, { ...big, approval_status: 'pending' })).toBe(false);
-    expect(holds(update, { ...big, stage: 'closed_won', approval_status: 'rejected' }, { ...big, approval_status: 'rejected' })).toBe(false);
+  it('opens nothing on the write that ENDS a request, or that clears the flag', () => {
+    expect(holds(update, { ...big, approval_requested: false, approval_status: 'not_required' }, { ...big, approval_status: 'pending' })).toBe(false);
+    expect(holds(update, { ...big, approval_requested: false, approval_status: 'rejected' }, { ...asked, approval_status: 'pending' })).toBe(false);
+    expect(holds(update, { ...asked, approval_status: 'pending' }, { ...asked, approval_status: 'pending' })).toBe(false);
   });
 
-  it('is TOTAL — no prior status visible reads as a submission, never an abort', () => {
-    expect(holds(update, { ...big, approval_status: 'rejected' }, {})).toBe(true);
-    expect(holds(update, { ...big }, {})).toBe(true);
-    // The `null` prior row of a bulk `updateMany`.
-    expect(holdsOn(verify, update, { record: { ...big, approval_status: 'rejected' }, previous: null })).toBe(true);
+  it('opens nothing while pending, under the line, or on a settled deal', () => {
+    expect(holds(update, { ...asked, approval_status: 'pending' }, { ...big, approval_requested: false })).toBe(false);
+    expect(holds(update, { ...asked, amount: LARGE_DEAL_AMOUNT - 1 }, { ...big, approval_requested: false })).toBe(false);
+    expect(holds(update, { ...asked, stage: 'closed_won' }, { ...big, approval_requested: false })).toBe(false);
   });
 
-  it('the insert run reads a null `previous` — it enters from not_required, never from pending', () => {
-    // One `record-after-write` flow since hotcrm#2842: on the insert run the
-    // engine binds `previous` to null, so the prior-status term reads true.
-    const born = (record: Rec) => holdsOn(verify, update, { record, previous: null });
-    expect(born({ ...big, approval_status: 'not_required' })).toBe(true);
-    expect(born({ ...big })).toBe(true);
-    expect(born({ ...big, approval_status: 'pending' })).toBe(false);
-    expect(born({ ...big, stage: 'closed_won', approval_status: 'not_required' })).toBe(false);
-    // The one shape the retired insert twin refused: a deal INSERTED
-    // `rejected`. A person's insert cannot carry it (`approval_status` is
-    // readonly, stripped from a non-system insert, so the default lands) and a
-    // seed fires no flow; a system insert of one is sent for approval, as the
-    // save after a rejection is (#2334).
-    expect(born({ ...big, approval_status: 'rejected' })).toBe(true);
+  it('is TOTAL — no prior flag visible reads as a press, never an abort', () => {
+    expect(holds(update, { ...asked, approval_status: 'rejected' }, {})).toBe(true);
+    expect(holds(update, { ...asked }, {})).toBe(true);
+    expect(holds(update, { ...asked }, null)).toBe(true);
   });
 });

@@ -125,7 +125,7 @@ const presentedQuote = async (): Promise<{ quote: Rec; product: Rec; account: Re
 };
 
 describe('the rollup rides the line write (#2503)', () => {
-  it('is blocking and aborts: a line is stored only with the subtotal it makes', () => {
+  it('is blocking and aborts: its refusal of a line rolls the line back', () => {
     const hook = hookNamed('quote_total_rollup') as Rec;
     expect(hook.async ?? false).toBe(false);
     expect(hook.onError ?? 'abort').toBe('abort');

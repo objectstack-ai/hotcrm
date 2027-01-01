@@ -4,6 +4,7 @@ import { o2cAccountFiguresOverUnreadRows } from './_o2c-figures';
 import { privateOpportunityPolicy } from './_private-opportunity';
 import { EXPENSE_OWN, EXPENSE_REPORT_OWN, EXPENSE_REQUEST_LINE_EDIT, EXPENSE_STANDARD_READ } from './_expense-grants';
 import { PRE_DISCOUNT_AMOUNT_FIELDS } from './_pre-discount-amount';
+import { READS_COMPANY } from './_company-scope';
 
 export const MarketingUserProfile = {
   name: 'marketing_user',
@@ -15,7 +16,7 @@ export const MarketingUserProfile = {
   // across apps. Sets merge most-visible-wins, and every member also holds
   // `crm_user`, which says nothing here, so silence never re-shows an app.
   // Marketing keeps Sales beside Marketing: the leads and deals it targets.
-  tabPermissions: { crm_service: 'hidden' as const, crm_o2c: 'hidden' as const, crm_psa: 'hidden' as const },
+  tabPermissions: { crm_service: 'hidden' as const, crm_o2c: 'hidden' as const },
   objects: {
     // Their own expenses and travel requests, as every internal set (hotcrm#2556, hotcrm#2578, `_expense-grants.ts`).
     crm_expense: EXPENSE_OWN,
@@ -27,9 +28,9 @@ export const MarketingUserProfile = {
     // `src/sales/profiles/index.ts`. Lead and contact list exports are marketing's
     // core targeting workflow; account/opportunity back the campaign-ROI
     // reports. No `crm_case` grant here, so no export bit for it either.
-    crm_lead:        { allowCreate: true,  allowRead: true,  allowEdit: true,  allowDelete: false, viewAllRecords: true,  modifyAllRecords: false, allowExport: true },
+    crm_lead:        { allowCreate: true,  allowRead: true,  allowEdit: true,  allowDelete: false, ...READS_COMPANY, allowExport: true },
     // Create/edit `false` is overridden by the `crm_user` floor for OWN accounts (#2231).
-    crm_account:     { allowCreate: false, allowRead: true,  allowEdit: false, allowDelete: false, viewAllRecords: true,  modifyAllRecords: false, allowExport: true },
+    crm_account:     { allowCreate: false, allowRead: true,  allowEdit: false, allowDelete: false, ...READS_COMPANY, allowExport: true },
     // Order to Cash: NO read on invoices and payments. Since hotcrm#2557 both
     // are `controlled_by_parent` under the ACCOUNT, so a read grant here would
     // open the rows of every account this set reads. Irene ruled 2026-11-17
@@ -39,16 +40,16 @@ export const MarketingUserProfile = {
     // `security-rollup-source-unreadable`; the meant pair is acknowledged on
     // the three account figures in `fields` below, so lint reports it as a
     // note quoting the reason (`o2cAccountFiguresOverUnreadRows`).
-    crm_contact:     { allowCreate: true,  allowRead: true,  allowEdit: true,  allowDelete: false, viewAllRecords: true,  modifyAllRecords: false, allowExport: true },
+    crm_contact:     { allowCreate: true,  allowRead: true,  allowEdit: true,  allowDelete: false, viewAllRecords: false, modifyAllRecords: false, allowExport: true },
     // `allowTransfer` (#2697): marketing reassigns its campaigns (Change
     // Owner), on the campaigns this set may edit.
-    crm_campaign:    { allowCreate: true,  allowRead: true,  allowEdit: true,  allowDelete: false, viewAllRecords: true,  modifyAllRecords: false, allowTransfer: true },
-    // Org-wide read: marketing attributes campaign → pipeline ROI, which needs
-    // every opportunity, not just self-owned. viewAllRecords was false here
-    // while every other object on this set is true — an oversight that hid all
-    // pipeline from marketing (and tripped security-private-no-readscope).
+    crm_campaign:    { allowCreate: true,  allowRead: true,  allowEdit: true,  allowDelete: false, ...READS_COMPANY, allowTransfer: true },
+    // Marketing attributes campaign → pipeline ROI, which needs every
+    // opportunity of the company, not just self-owned (`_company-scope.ts`).
+    // The row once had no reach beyond the holder's own — an oversight that hid
+    // all pipeline from marketing (and tripped security-private-no-readscope).
     // Create/edit `false` is overridden by the `crm_user` floor for OWN opportunities (#2231).
-    crm_opportunity: { allowCreate: false, allowRead: true,  allowEdit: false, allowDelete: false, viewAllRecords: true,  modifyAllRecords: false, allowExport: true },
+    crm_opportunity: { allowCreate: false, allowRead: true,  allowEdit: false, allowDelete: false, ...READS_COMPANY, allowExport: true },
     // Campaign membership is THIS profile's core write surface: the
     // "Add to Campaign" action (`src/sales/actions/lead.actions.ts`) inserts
     // `crm_campaign_member` rows, and before #488 no permission set granted the
@@ -69,7 +70,7 @@ export const MarketingUserProfile = {
     // Read-only reference: knowledge articles for campaign copy
     // (public_read catalog).
     // Reads the KB and may rate it; cannot author articles (#601).
-    crm_article_feedback: { allowCreate: true, allowRead: true, allowEdit: true, allowDelete: false, viewAllRecords: true, modifyAllRecords: false },
+    crm_article_feedback: { allowCreate: true, allowRead: true, allowEdit: true, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
     crm_knowledge_article: { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: true, modifyAllRecords: false },
     // The record Attachments panel: canonical note on `enable.files` in
     // `src/sales/objects/index.ts` (#2029, #2038). Which attachments it lists,
@@ -97,7 +98,7 @@ export const MarketingUserProfile = {
     ...PRE_DISCOUNT_AMOUNT_FIELDS,
   },
   // The same private-deal row filter the sales_manager set carries: this
-  // profile also holds org-wide opportunity read, so it is one of the readers
+  // profile also reads other people's opportunities, so it is one of the readers
   // `crm_opportunity.is_private` has to hold back. See sales-manager.profile.ts
   // for the full rationale.
   rowLevelSecurity: [

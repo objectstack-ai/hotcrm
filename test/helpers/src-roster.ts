@@ -10,14 +10,12 @@ import * as revenueObjects from '../../src/revenue/objects';
 import * as marketingObjects from '../../src/marketing/objects';
 import * as o2cObjects from '../../src/o2c/objects';
 import * as expenseObjects from '../../src/expense/objects';
-import * as psaObjects from '../../src/psa/objects';
 
 import * as salesFlows from '../../src/sales/flows';
 import * as serviceFlows from '../../src/service/flows';
 import * as revenueFlows from '../../src/revenue/flows';
 import * as marketingFlows from '../../src/marketing/flows';
 import * as expenseFlows from '../../src/expense/flows';
-import * as psaFlows from '../../src/psa/flows';
 import * as o2cFlows from '../../src/o2c/flows';
 
 import * as salesViews from '../../src/sales/views';
@@ -26,17 +24,14 @@ import * as revenueViews from '../../src/revenue/views';
 import * as marketingViews from '../../src/marketing/views';
 import * as o2cViews from '../../src/o2c/views';
 import * as expenseViews from '../../src/expense/views';
-import * as psaViews from '../../src/psa/views';
 
 import * as salesDashboards from '../../src/sales/dashboards';
 import * as serviceDashboards from '../../src/service/dashboards';
 import * as revenueDashboards from '../../src/revenue/dashboards';
-import * as psaDashboards from '../../src/psa/dashboards';
 
 import * as salesDatasets from '../../src/sales/datasets';
 import * as serviceDatasets from '../../src/service/datasets';
 import * as revenueDatasets from '../../src/revenue/datasets';
-import * as psaDatasets from '../../src/psa/datasets';
 
 import * as salesReports from '../../src/sales/reports';
 import * as serviceReports from '../../src/service/reports';
@@ -45,7 +40,6 @@ import * as salesSharing from '../../src/sales/sharing';
 import * as serviceSharing from '../../src/service/sharing';
 import * as marketingSharing from '../../src/marketing/sharing';
 import * as expenseSharing from '../../src/expense/sharing';
-import * as psaSharing from '../../src/psa/sharing';
 
 /**
  * The package directories under `src/`, and the whole-app views of what they
@@ -71,10 +65,10 @@ import * as psaSharing from '../../src/psa/sharing';
  * `metadataDirs()` below filtered THAT — so a fifth package landing on disk was
  * invisible to it and to every app-wide suite built on it, silently, with
  * nothing anywhere going red. A roster and the guards standing on it went blind
- * together. `src/psa/` is that package (the sixth, after `src/o2c/`) (`docs/architecture/psa-module-plan.md`),
- * and its plan promises every guard walking the package directories covers PSA
- * metadata "from the first file … with no new guard written". This function is
- * where that promise is kept.
+ * together. `src/psa/` was that package (the sixth, after `src/o2c/`) (`docs/architecture/psa-module-plan.md`),
+ * until it left the package at hotcrm#3214; this function is where the
+ * promise its plan made, that every guard walking the package directories
+ * covers a new package from its first file, is kept.
  *
  * The `objects/` predicate is the one `docs-src-tree-paths.test.ts` uses, in the
  * same words and for the same reason; `registration-lists.ts` derives its own
@@ -96,10 +90,10 @@ import * as psaSharing from '../../src/psa/sharing';
  * (AGENTS.md, "A package of the artifact has one `index.ts`"), so the predicate
  * still names nothing by hand, and `src/docs/` (`.md` files only) still falls
  * out of it. The case it admits is a module that joins the suite before it
- * owns an object: PSA's phase 0 (`src/psa/`) ships its manifest, its own app
- * and that app's labels, and its objects arrive in phase 1. Without the
- * widening its `apps/` and `translations/` would be metadata no sweep sees,
- * which is the half-seen state the orphan check below refuses.
+ * owns an object, as PSA's phase 0 did (#2316): its manifest, its own app
+ * and that app's labels, with its objects in phase 1. Without the widening
+ * its `apps/` and `translations/` would be metadata no sweep sees, which is
+ * the half-seen state the orphan check below refuses.
  */
 const derivePackages = (): string[] =>
   readdirSync(join(REPO_ROOT, 'src'), { withFileTypes: true })
@@ -198,7 +192,6 @@ const BARRELS: Readonly<
     marketing: marketingObjects,
     o2c: o2cObjects,
     expense: expenseObjects,
-    psa: psaObjects,
   },
   flows: {
     sales: salesFlows,
@@ -207,7 +200,6 @@ const BARRELS: Readonly<
     marketing: marketingFlows,
     o2c: o2cFlows,
     expense: expenseFlows,
-    psa: psaFlows,
   },
   views: {
     sales: salesViews,
@@ -216,12 +208,11 @@ const BARRELS: Readonly<
     marketing: marketingViews,
     o2c: o2cViews,
     expense: expenseViews,
-    psa: psaViews,
   },
-  dashboards: { sales: salesDashboards, service: serviceDashboards, revenue: revenueDashboards, psa: psaDashboards },
-  datasets: { sales: salesDatasets, service: serviceDatasets, revenue: revenueDatasets, psa: psaDatasets },
+  dashboards: { sales: salesDashboards, service: serviceDashboards, revenue: revenueDashboards },
+  datasets: { sales: salesDatasets, service: serviceDatasets, revenue: revenueDatasets },
   reports: { sales: salesReports, service: serviceReports },
-  sharing: { sales: salesSharing, service: serviceSharing, marketing: marketingSharing, expense: expenseSharing, psa: psaSharing },
+  sharing: { sales: salesSharing, service: serviceSharing, marketing: marketingSharing, expense: expenseSharing },
 };
 
 /**

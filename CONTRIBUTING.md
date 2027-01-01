@@ -55,10 +55,10 @@ pnpm test:coverage # vitest with a v8 coverage report
 pnpm lint
 ```
 
-`pnpm lint` runs `objectstack lint`, which checks **metadata conventions** —
-naming, field groups, relationship shapes, i18n coverage. It is not a
-JavaScript/TypeScript style linter, and this repo does not use ESLint (a
-stray `.eslintrc.json` sat here for a long time with no `eslint` package
+`pnpm lint` runs `objectstack lint --strict`, which checks **metadata
+conventions** — naming, field groups, relationship shapes, i18n coverage — and
+fails on every error or warning. It is not a JavaScript/TypeScript style
+linter, and this repo does not use ESLint (a stray `.eslintrc.json` sat here for a long time with no `eslint` package
 installed anywhere to read it).
 
 Code-level hygiene is enforced separately and does gate CI:

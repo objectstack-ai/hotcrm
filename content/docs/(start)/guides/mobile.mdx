@@ -1,88 +1,45 @@
 ---
 title: Mobile
-description: Use HotCRM on your phone or tablet — what works, what doesn't, and field-rep best practices.
+description: Use HotCRM on your phone — find a record, call, log a visit, attach a photo and answer approvals from the browser.
 ---
 
 # Mobile
 
-HotCRM works on phone and tablet through a **responsive web app** — open `your-hotcrm-url` in any modern mobile browser and you'll get a layout optimised for the device.
+Open your HotCRM address in the phone's browser and sign in as usual. There is nothing to download: the same records, with the same access, are laid out for the small screen.
 
 > Native iOS / Android apps are on the [roadmap](/docs/whats-new#roadmap).
 
-## What works well on mobile
+## Find your way [#getting-around]
 
-- 📋 **Reading records** — accounts, contacts, opportunities, cases, tasks.
-- ✅ **Quick edits** — status, stage, owner, picklist fields.
-- 📞 **Tap-to-call / tap-to-email** — phone numbers and email addresses are tappable.
-- 📅 **Today's tasks & events** — your daily plan, optimised for the lock-screen widget.
-- 🤖 **Assistant chat**, where your environment runs the platform's assistant — voice-to-text works great for drafting on the go.
-- 📸 **Attaching photos** — snap and upload from the device camera (site visits, business cards).
-- 🗺️ **Navigation** — addresses on accounts/contacts open in your phone's maps app.
-- 🎤 **Voice notes** — long-press the activity → record → AI auto-transcribes.
+An app opens on its menu. The bar at the bottom of that screen holds **Home**, **Notifications**, **Approvals** and a search button; the arrow at the top left of a list brings you back to the menu.
 
-## What's clunky on mobile
+- **Lists show one card per record.** Tap the view's name above the list to choose another view, and the pin beside a view to open the list on it from then on.
+- **Records open on a page of their own.** The main action is the button at the bottom; the others are in the **⋯** menu at the top right. Related records are behind **More**.
+- **Dashboards and reports** open on the phone. A dashboard can be filtered there; a report cannot. An administrator changes them on a computer.
 
-These work but are easier on desktop:
+## On the road [#field-day]
 
-- Big list views with many columns (use a phone-optimised view instead).
-- Drag-to-edit pipeline kanban.
-- Building reports or dashboards.
-- Multi-step flows / approvals (works, but tedious).
-- Heavy bulk edits.
+1. **Before you leave**, open **My Work › My Calendar**. On a phone it shows one day at a time. **My Tasks** lists what is due.
+2. **Call or write** from a contact or lead: the phone number and the email address on the **Details** tab are links that open your phone's dialler and mail app. An account has the phone number.
+3. **Log it while it is fresh.** **Log a Call** and **Log a Meeting** are on the account, contact, lead and opportunity. See [Meetings & Calls](/docs/sales/meetings-and-calls).
+4. **Attach a photo** of the site or a business card: on the account or contact, open **More › Attachments** and tap **Upload**. Your phone then offers its camera or its photos. Which records take files is in [Files & comments](/docs/guides/files-and-comments).
+5. **Move the deal**: tap the stage under the deal's name, choose the new one and confirm with **Move**. The **Sales Pipeline** board opens on a phone too, one stage at a time.
 
-## Mobile-optimised views
+## Notifications and approvals [#notifications]
 
-Admins can ship views tagged for mobile. They typically:
+A red number on **Notifications** or **Approvals** says that something is waiting. An approver can **Approve** or **Reject** straight from the list. HotCRM sends no alerts to the phone's lock screen, so look here, or in your email.
 
-- Show 3–4 columns max.
-- Big tap targets.
-- Status / owner / next action / due date.
+## Put it on your home screen [#install]
 
-Pin one for each object you use on the road (*"Today's calls"*, *"My open cases"*, *"Drop-ins this week"*).
+- **iPhone, Safari**: Share → **Add to Home Screen**.
+- **Android, Chrome**: **⋮** → **Install app** or **Add to Home screen**.
 
-## Offline support
+The icon is named **ObjectOS**, after the platform HotCRM runs on. HotCRM then opens from it, without the browser's address bar. It is the same site, so you see the same records.
 
-HotCRM caches your most-recent records so you can **view** them offline. Edits made offline are queued and synced when you reconnect. Conflicts are flagged for review.
+## You need a connection [#connection]
 
-What does *not* work offline:
+HotCRM reads and saves over the network. Without a signal, lists do not load, and a change you try to save fails and is not sent later: make it again when you are back online.
 
-- Global search.
-- The assistant chat.
-- Reports & dashboards.
-- New records (you can draft them; they sync as new on reconnect).
+## Asking the assistant [#assistant]
 
-## Push notifications
-
-Allow notifications in your browser or PWA install:
-
-- New high-priority case assigned to you.
-- Approval awaiting your sign-off.
-- Lead assigned to you.
-- Big-deal win in your team (configurable).
-- @mentions in record comments.
-
-## Install as a "PWA"
-
-On iOS Safari → Share → **Add to Home Screen**.
-On Android Chrome → **⋮** menu → **Install app**.
-
-This gives you an icon on your home screen, full-screen mode (no browser chrome), and access to push notifications.
-
-## Field-rep playbook
-
-A typical field day:
-
-1. ☕ **Morning** — open *Today's calls* view; ask your AI agent for a *Customer 360* summary of each.
-2. 🚗 **In transit** — tap the address to navigate.
-3. 🤝 **In the meeting** — open the contact; tap **Voice note** to dictate notes (auto-transcribed onto the activity).
-4. 📸 Snap a photo of the venue / business card → attach to the account.
-5. 📞 After leaving — tap-to-call to confirm next step.
-6. ✅ Mark the visit complete; ask your AI agent to suggest the next-step task.
-
-## Tips
-
-- ✅ Install as PWA — it feels like a native app.
-- ✅ Use **voice notes** — much faster than typing on the go.
-- ✅ Pin 2-3 mobile-optimised views as your home screen.
-- ✅ Don't try to do everything on mobile — leave reporting, dashboards, and admin work for desktop.
-- ✅ Check the lock-screen widget every morning before the first meeting.
+If your environment has the platform's assistant, **Ask AI** is at the top of the app menu. If it has none, there is no such button, and everything else on this page works the same.

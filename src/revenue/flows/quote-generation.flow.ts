@@ -2,7 +2,7 @@
 
 import { P, expression, cel } from '@objectstack/spec';
 import type * as Automation from '@objectstack/spec/automation';
-import { QUOTE_DISCOUNT_CEILING } from '../../sales/objects/_thresholds';
+import { LARGE_DEAL_AMOUNT, QUOTE_DISCOUNT_CEILING } from '../../sales/objects/_thresholds';
 import { guarded } from '../../sales/flows/_guarded-iteration';
 type Flow = Automation.Flow;
 
@@ -20,10 +20,17 @@ const fromLine = (field: string) => expression(`has(oppLine.${field}) ? oppLine.
  * string and cannot splice one: edge `e4b` is its exact negation,
  * spliced as `!(…)`, so the two branches partition by construction rather
  * than by a hand-kept De Morgan copy (the rationale is on the edges).
+ *
+ * A deal at or over the large-deal line advances only once its Large Deal
+ * Approval is `approved` (hotcrm#3206): before that its quote is a draft, and
+ * the deal's stage does not change. `opportunity_approved_advance` moves it to
+ * Proposal when the approval lands.
  */
 const ADVANCE = `has(vars.oppRecord) && has(vars.oppRecord.stage)
   && (vars.oppRecord.stage == "prospecting" || vars.oppRecord.stage == "qualification" || vars.oppRecord.stage == "needs_analysis")
-  && (!has(vars.oppRecord.approval_status) || vars.oppRecord.approval_status != "pending")`;
+  && (!has(vars.oppRecord.approval_status) || vars.oppRecord.approval_status != "pending")
+  && ((has(vars.oppRecord.approval_status) && vars.oppRecord.approval_status == "approved")
+    || !has(vars.oppRecord.amount) || vars.oppRecord.amount == null || vars.oppRecord.amount < ${LARGE_DEAL_AMOUNT})`;
 
 /**
  * Quote Generation — screen flow to create a quote from an opportunity.
@@ -42,8 +49,8 @@ const ADVANCE = `has(vars.oppRecord) && has(vars.oppRecord.stage)
  * Price from the quote's price book (the field is `readonly`, so the flow does
  * not send one), `quote_line_item_product_title` names the line,
  * `quote_line_item_line_number` numbers it in the order the lines are read, and
- * `quote_total_rollup` rolls the quote's Subtotal up from the lines, from which
- * `quote_workflow` derives the header discount entered on the screen. A deal
+ * `quote_workflow` brings the quote's Subtotal to the lines' sum and derives from
+ * it the header discount entered on the screen. A deal
  * with no lines leaves the loop empty, so its quote is the header alone, priced
  * from the deal's amount as before.
  *
@@ -216,7 +223,7 @@ export const QuoteGenerationFlow: Flow = {
           // copies `crm_opportunity.amount` as stored and does no arithmetic,
           // so it adds no floating-point tail of its own. It is the price of a
           // deal with no lines; once `copy_lines` adds the first line,
-          // `quote_total_rollup` replaces it with the sum of the quote's lines.
+          // `quote_workflow` replaces it with the sum of the quote's lines.
           // `discount` is an optional screen answer: a resume may leave it
           // unbound, which the template wrote as nothing and the guard writes
           // as null (the quote field has no default, so the two agree).

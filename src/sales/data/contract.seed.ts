@@ -83,7 +83,7 @@ export const contracts = defineSeed(Contract, {
       crm_account: 'Wayne Enterprises',
       crm_contact: 'rwilson@wayne.example.com',
       crm_opportunity: 'Wayne Enterprise License',
-      status: 'in_approval',
+      status: 'pending_signature',
       contract_term_months: 36,
       start_date: cel`daysFromNow(14)`,
       end_date: cel`daysFromNow(1109)`,

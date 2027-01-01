@@ -67,7 +67,7 @@ where the reason is entered.
 
 ## Stalled-deal nudge (automatic)
 
-Where the deployment has switched scheduled work on (an administrator setting),
+Unless the deployment has turned scheduled work off (an administrator setting),
 a daily sweep finds any open opportunity that has sat in its current stage
 longer than the stalled-deal window. The time of day it runs and the length of
 the window are set on the **Stalled Deal Alert** flow. The owner is notified — the owner alone, not
@@ -85,14 +85,13 @@ on the quote's net amount: one brought under the line by its discount sends no
 alert. Approval, below, is judged before the deal is won, on the amount before
 any quote discount.
 
-## Large-deal approval — when a deal pauses for sign-off
+## Large-deal approval — submitted when you are ready
 
-Large deals **lock and wait** for approval. There is no "submit" step — once
-the deal's **amount** reaches the approval threshold an administrator sets on
-the **Large Deal Approval** flow, it routes for approval automatically, and you
-can't move it forward until each required approver signs off. The save that
-sends it says so: beside the save's own confirmation, you read that the deal
-was sent for approval and stays locked until the approval is decided. A Sales Manager
+A deal whose **amount** reaches the approval threshold an administrator sets
+on the **Large Deal Approval** flow needs approval, but reaching it sends
+nothing: the deal shows **Submit for Approval**, and you press it when the
+deal is ready, at any open stage. Before it is sent you confirm the amount,
+because the approval decides the amount at submission. A Sales Manager
 reviews every such deal; a deal above the flow's second, higher amount also
 needs a Sales Director's sign-off. The flow below is drawn from its live
 definition, so it always shows the steps your deployment runs, and the
@@ -103,60 +102,73 @@ type: flow
 name: opportunity_approval
 ```
 
-While an approval is pending, the opportunity is **locked** and its
-**Approval Status** shows the live state. The approval strip above the title
-says where the request stands: an approver sees **Awaiting your approval**, the
-step (for example **Sales Manager Review**) and who submitted it, with
-**Approve** and **Reject**; the submitter sees **Recall** and **Reply**, and the
-**Approvals** card on the page names who the request is waiting on. On full approval it is stamped
-**Approved** (with date). On rejection it is stamped **Rejected** — the deal
-is unlocked; revise it and save to resubmit. Either way you hear the outcome
-once in the app — **Request approved** or **Request rejected**, with the
-approver's comment — and once by email. If someone else's save sent your deal
-for approval, that notice goes to them, and you get **Deal approved** or
-**Deal rejected** in the app instead. The
-submitter can also **Recall** a pending request to unlock the deal; the next save
-resubmits it. Approvers act from their **Approvals → Inbox**.
+**The deal is not locked while it is pending.** You keep working it: add
+products, change the amount, move it between Prospecting, Qualification and
+Needs Analysis, and prepare quote drafts. The approver reads the amount you
+submitted, as **Approval Amount**, beside the deal's live amount, its product
+lines, its account and its close date. Its **Approval Status** shows the live
+state. At the top of the page the approver has **Approve** and **Reject**, and
+the person who submitted it has **Recall** and **Send reminder**. Both also
+have an **Approvals** tab, which names the step (for example **Sales Manager
+Review**), who submitted it and who it is waiting on. On full approval it is
+stamped **Approved** (with date), and its **Approved Amount** is the amount it
+was submitted at, not the amount at the moment of approval. On rejection it
+is stamped **Rejected**. Either way you hear the outcome once in the app —
+**Request approved** or **Request rejected**, with the approver's comment —
+and once by email. If someone else submitted your deal, that notice goes to
+them, and you get **Deal approved** or **Deal rejected** in the app instead.
+After a rejection or a recall, revise the deal and press **Submit for
+Approval** again: saving never sends it. Approvers act from their **Approvals
+→ Inbox**.
 
-**Nobody approves their own deal.** The person whose save sent the deal for
-approval is never one of its approvers, even when they hold the Sales Manager
-or Sales Director position. When nobody else holds the position (they are its
-only holder, or nobody holds it), the step goes to the organization's
-administrators, the submitter left out, and an administrator cannot reassign
-it back to them. In an organization whose only administrator is the
-submitter, nobody can approve it: the deal stays locked until the submitter
-recalls the request, or a colleague is added and the request is reassigned
-to them; if nobody holds the position, the request waits on it, and the
-first person given it can decide it. The deal qualification, status-change,
-account and lead-conversion approvals follow the same rule.
+**Until it is approved**, a large deal cannot move to **Proposal** or
+**Negotiation** and cannot be **Closed Won**, and its quotes stay drafts:
+Generate Quote leaves the deal's stage as it is, and a quote cannot be
+submitted for review. A deal already at Proposal or Negotiation keeps its
+stage. **Closed Lost** needs no approval. When the approval lands, a deal that
+already has a quote moves to **Proposal** by itself.
 
-**An approval covers the amount it was granted for.** On approval the deal
-records its **Approved Amount**. If the amount later rises above it, for
-instance when product lines are added, the save sends the deal for approval
-again on the new amount, so a deal raised past the Sales Director's amount
-needs the director too; until then it is locked and cannot be won. A lower
-amount needs nothing, and the Approved Amount stays as the ceiling. Quotes
-already sent stay as they are and can be accepted once the new approval is
-granted. A deal approved before the Approved Amount existed takes its amount
-as it stands the next time it is saved; until then a bulk update cannot raise
-its amount. Under the approval threshold the rule does not apply, since such a
-deal is never sent for approval.
+**Who approves.** A Sales Manager approves; when a Sales Manager submits, their
+own manager does. Over the second amount a Sales Director signs off too,
+unless the person who approved the first level is a Sales Director: nobody
+approves twice in a row. The Submit for Approval button is refused, with a
+sentence, on a deal under the threshold, on a closed deal, on one already
+pending, on one already approved for at least its amount, and while a
+Qualification or Status Change approval of the deal is pending (a deal has
+one pending approval at a time).
 
-**A large deal is won only once it is approved.** Moving it to
-**Closed Won** is refused unless its **Approval Status** is **Approved** —
-whether the request is pending, was rejected, was recalled, or was never sent
-(**Not Required**, as on a deal that was imported, or raised to the threshold
-in the same save that closes it). Save the deal without closing it to send it for
-approval, then close it once approved. Accepting a quote closes its deal as
-won, so the same rule holds a quote's acceptance. Losing a deal needs no
-approval.
+**Nobody approves their own deal.** The person who submitted the deal is never
+one of its approvers, even when they hold the Sales Manager or Sales Director
+position. When nobody else holds the position (they are its only holder, or
+nobody holds it), the step goes to the organization's administrators, the
+submitter left out, and an administrator cannot reassign it back to them. In
+an organization whose only administrator is the submitter, nobody can approve
+it: the request waits until the submitter recalls it, or a colleague is added
+and the request is reassigned to them; if nobody holds the position, the
+request waits on it, and the first person given it can decide it. The deal
+qualification, status-change, account and lead-conversion approvals follow the
+same rule.
+
+**An approval covers the amount it was granted for.** If the amount later
+rises above the **Approved Amount**, nothing is sent again and you keep
+working the deal. A quote above it is judged when the quote is approved. A
+deal closed won without a quote is refused above its Approved Amount: submit
+it for approval again first. A lower amount needs nothing, and the Approved
+Amount stays as the ceiling. A deal approved before the Approved Amount
+existed takes its amount as it stands the next time it is saved; until then a
+bulk update cannot raise its amount.
+
+**A large deal is won only once it is approved.** Moving it to **Closed Won**
+is refused unless its **Approval Status** is **Approved** — whether the
+request is pending, was rejected, was recalled, or was never sent. Accepting
+a quote closes its deal as won, so the same rule holds a quote's acceptance.
 
 **Only an administrator can create a large deal already won.** An
 administrator (the organization's owner, an organization admin or a platform
 administrator) can create such a deal directly at **Closed Won**, for instance
 to import historical won deals. Anyone else's create is refused, from the New
-form and from an import alike: create the deal at an open stage, which sends it
-for approval, and close it once approved. Moving an existing deal to **Closed
+form and from an import alike: create the deal at an open stage, submit it for
+approval, and close it once approved. Moving an existing deal to **Closed
 Won** still needs the approval, for an administrator too. As with every record
 a person links to, the deal's account must be one its creator can open: an
 organization admin who holds no other permission set opens only the accounts
@@ -177,6 +189,11 @@ Manager or a Marketing User: the deal drops out of their lists and reports, and
 a link to it opens a page saying the record does not exist or may have been
 deleted. Nothing is wrong with the deal; it is hidden from them. To share it
 again, the owner clears **Private**.
+
+One exception: while the deal's approval waits on someone (a sales manager, or
+the director on a large deal's second step), that person can open the deal to
+decide it. They lose it again as soon as the request is approved, rejected or
+recalled, and they cannot edit it.
 
 **Related:** a deal starts life as a lead — see [Leads](./crm_sales_leads.md);
 once it is won, the relationship continues as a contract — see

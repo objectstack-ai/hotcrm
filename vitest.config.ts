@@ -39,6 +39,11 @@ export default defineConfig({
     // the list lives in `test/helpers/multitenant-pause.ts`, and
     // `test/multitenant-pause.test.ts` names each one in the run's output.
     exclude: ['e2e/**', 'node_modules/**', 'dist/**', ...MULTITENANT_PAUSED_FILES],
+    // Many tests boot a runtime and walk a whole approval, which takes 4 to
+    // 5.3 s on a CI runner: vitest's own 5 s default fails them on a slow one
+    // (#3079). 60 s is the limit tests of this kind most often state for
+    // themselves. A test that states its own limit keeps it.
+    testTimeout: 60_000,
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html', 'lcov'],

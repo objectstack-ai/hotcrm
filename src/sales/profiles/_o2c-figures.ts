@@ -42,6 +42,14 @@ export const O2C_CONTRACT_FIGURE_FIELDS = {
   'crm_contract.received_amount':    READ,
   'crm_contract.unpaid_amount':      READ,
   'crm_contract.uninvoiced_amount':  READ,
+  // Their overage, shown beside each when it is below 0 (hotcrm#3053): the
+  // same audience as the figure it is read from.
+  'crm_contract.over_received_amount': READ,
+  'crm_contract.over_invoiced_amount': READ,
+  // The invoice quota (hotcrm#3055): Requested and Available to Request, the
+  // same audience as Uninvoiced, which Available to Request is read from.
+  'crm_contract.requested_amount':     READ,
+  'crm_contract.available_to_request': READ,
 };
 
 // Each half sums orders or contracts, which a set reading the account's
@@ -58,11 +66,33 @@ export const O2C_ACCOUNT_FIGURE_FIELDS = {
   'crm_account.received_amount':         READ,
   'crm_account.unpaid_amount':           READ,
   'crm_account.uninvoiced_amount':       READ,
+  // Their overage (hotcrm#3053), read from the two figures: the same audience.
+  'crm_account.over_received_amount':    READ,
+  'crm_account.over_invoiced_amount':    READ,
+  // The account's invoice quota (hotcrm#3060), read from Uninvoiced: the same
+  // audience, as on the contract. A set that reads the totals and not the
+  // invoice requests carries `O2C_ACCOUNT_QUOTA_OVER_UNREAD_REQUESTS` below.
+  'crm_account.requested_amount':        READ,
+  'crm_account.available_to_request':    READ,
   'crm_account.unpaid_on_orders':        HALF,
   'crm_account.unpaid_on_contracts':     HALF,
   'crm_account.uninvoiced_on_orders':    HALF,
   'crm_account.uninvoiced_on_contracts': HALF,
 };
+
+/**
+ * The account's invoice quota for a set that reads the account's totals and
+ * not its invoice requests (`service_director`, `project_manager`, and the
+ * two sets of {@link o2cAccountFiguresOverUnreadRows}): Requested sums the
+ * requests in flight, which only sales and finance read. The audience is
+ * Uninvoiced's, which Available to Request is read from (hotcrm#3060), so the
+ * reason is said once here for `os lint`'s `security-rollup-source-unreadable`.
+ */
+const QUOTA_REASON = 'The account\'s Requested sums its invoice requests in flight, which only sales and finance read; it is read wherever the account\'s Uninvoiced is, which Available to Request is read from (hotcrm#3060).';
+export const O2C_ACCOUNT_QUOTA_OVER_UNREAD_REQUESTS = {
+  'crm_account.requested_amount':     { ...READ, rollupSourceUnreadableReason: QUOTA_REASON },
+  'crm_account.available_to_request': { ...READ, rollupSourceUnreadableReason: QUOTA_REASON },
+} as const;
 
 /**
  * The account's figures for a set that reads them over invoice and payment
@@ -76,7 +106,7 @@ export const O2C_ACCOUNT_FIGURE_FIELDS = {
  */
 export const o2cAccountFiguresOverUnreadRows = (reason: string) =>
   Object.fromEntries(
-    Object.entries(O2C_ACCOUNT_FIGURE_FIELDS).map(([field, row]) => [field, 'rollupSourceUnreadableReason' in row ? row : { ...READ, rollupSourceUnreadableReason: reason }]),
+    Object.entries({ ...O2C_ACCOUNT_FIGURE_FIELDS, ...O2C_ACCOUNT_QUOTA_OVER_UNREAD_REQUESTS }).map(([field, row]) => [field, 'rollupSourceUnreadableReason' in row ? row : { ...READ, rollupSourceUnreadableReason: reason }]),
   );
 
 /** Both, for the sets that read the contract and the account (see above for the others). */

@@ -3,7 +3,7 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import {
-  approveAccount, hotcrmStack, signUpPerson, switchFlow, recordEngineWrites, systemUpdate, today, committedFile, type Person,
+  approveAccount, hotcrmStack, signUpPerson, switchFlow, recordEngineWrites, systemUpdate, today, committedFile, type Person, grantQuoteApproval,
 } from './helpers/verify-stack';
 
 /**
@@ -234,6 +234,7 @@ const acceptQuote = async (stored: Rec = {}) => {
     crm_opportunity: opp.id, quote_date: today(), expiration_date: '2030-12-31',
     signed_copy: await committedFile(verify, manager.id), // what Accepted requires (#2317)
   }, manager);
+  await grantQuoteApproval(verify, quote.id); // its quote has no lines (hotcrm#3208 rule 4)
   for (const status of ['in_review', 'presented']) await update('crm_quote', { id: quote.id, status }, manager);
   if (Object.keys(stored).length > 0) await systemUpdate(verify, 'crm_quote', { id: quote.id, ...stored });
   const [before] = await verify.rows('crm_quote', { id: quote.id });
@@ -278,7 +279,7 @@ describe('the drafted contract explains itself with the quote number', () => {
     // The name half cannot reach the hook: `crm_quote.name` is required, so the
     // `QTE-… ` alone and `an accepted quote` branches defend a pre-image no
     // write can produce. Pinned as that refusal, for the reason given above.
-    const [account] = await verify.seed('crm_account', [{ name: `Unnamed Quote Co ${++n}` }]);
+    const [account] = await verify.seed('crm_account', [{ name: `Unnamed Quote Co ${++n}`, owner_id: manager.id }]);
     await expect(create('crm_quote', {
       name: '  ', crm_account: account.id, quote_date: today(), expiration_date: '2030-12-31',
     }, manager)).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });

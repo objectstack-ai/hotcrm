@@ -1,7 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { ObjectSchema, Field } from '@objectstack/spec/data';
-import { P } from '@objectstack/spec';
+import { F, P } from '@objectstack/spec';
 import { LINE_AMOUNT_EXPRESSION } from './_line-amount';
 
 /**
@@ -37,10 +37,18 @@ export const SalesOrderLine = ObjectSchema.create({
 
   // No New on the lines of an order past Draft: `sales_order_workflow` refuses
   // that write, so the button would only lead to the refusal. A related list's
-  // create toolbar evaluates this against the HOST record, the order.
+  // create toolbar evaluates this against the HOST record, the order. A row's
+  // Edit and Delete (#3162) read the line itself, so they judge the same lock
+  // through `order_status`. Pinned in `test/sales-order.test.ts`.
   userActions: {
     create: {
       visibleWhen: P`!has(record.status) || record.status == "draft"`,
+    },
+    edit: {
+      visibleWhen: P`!has(record.order_status) || record.order_status == null || record.order_status == "draft"`,
+    },
+    delete: {
+      visibleWhen: P`!has(record.order_status) || record.order_status == null || record.order_status == "draft"`,
     },
   },
   nameField: 'product_title',
@@ -52,7 +60,7 @@ export const SalesOrderLine = ObjectSchema.create({
   // into the other (hotcrm#2828). It is also the record header's strip (the
   // first four are hoisted out of the body, leaving `list_price` in
   // `pricing` and the product in `basic`). The wide Order Lines table is
-  // `relatedListColumns` below, which this list does not touch.
+  // the order's `relatedLists` entry for it, which this list does not touch.
   highlightFields: ['total_price', 'quantity', 'unit_price', 'discount'],
 
   // The quote line's two-group split (#1453).
@@ -71,7 +79,7 @@ export const SalesOrderLine = ObjectSchema.create({
       deleteBehavior: 'cascade',
       // The lines panel on an order. The title, not the product, leads: a
       // line typed by hand has no product.
-      relatedListColumns: ['line_number', 'product_title', 'quantity', 'unit_price', 'discount', 'total_price'],
+      // Since spec 19.1 these columns are written on the parent, where it places this list (hotcrm#3035).
     }),
 
     // Optional (see the header). `restrict`, as the quote line's required
@@ -160,6 +168,17 @@ export const SalesOrderLine = ObjectSchema.create({
       group: 'basic',
       scale: 0,
       readonly: true,
+    }),
+
+    // Read by `userActions` alone: a row's Edit and Delete judge the line, and
+    // the lock follows its order. Stored nowhere. Null for a reader who cannot
+    // read the order, which leaves both on the menu for the server to judge.
+    order_status: Field.formula({
+      label: 'Order Status',
+      group: 'basic',
+      hidden: true,
+      returnType: 'text',
+      expression: F`record.crm_sales_order.status`,
     }),
   },
 

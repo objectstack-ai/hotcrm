@@ -21,7 +21,7 @@ HotCRM also has product-facing documentation under [`content/docs/`](../content/
 | Local, artifact, and marketplace deployment | [DEPLOYMENT.md](DEPLOYMENT.md) |
 | Versioning and distribution | [RELEASE_STRATEGY.md](RELEASE_STRATEGY.md) |
 | Module boundaries and the ADR-0130 multi-package split plan | [architecture/module-split-plan.md](architecture/module-split-plan.md) |
-| The PSA (project delivery and cost) module — standard-product design and the first ADR-0130 module cut | [architecture/psa-module-plan.md](architecture/psa-module-plan.md) |
+| The PSA (project delivery and cost) module — standard-product design and the first ADR-0130 module cut; the module is parked under `parked/project-delivery/` and not in the package (#3214) | [architecture/psa-module-plan.md](architecture/psa-module-plan.md) |
 | The order-to-cash module — what sales sees after the contract: collection plan, invoice and payment status (REQ-0007) | [architecture/order-to-cash-module-plan.md](architecture/order-to-cash-module-plan.md) |
 | Upgrade, seeding, and version alignment | [MAINTENANCE.md](MAINTENANCE.md) |
 | Customer requirements and product disposition | [requirements/README.md](requirements/README.md) |
@@ -60,7 +60,7 @@ pack, so the console shows Simplified — `AGENTS.md`, Documentation discipline 
 
 ## Current Repository Shape
 
-HotCRM is a single ObjectStack marketplace app, shipped as one release artifact that carries seven packages (ADR-0130 D4): `app.objectstack.hotcrm`, the `type: app` package, and the modules `app.objectstack.hotcrm.service`, `app.objectstack.hotcrm.revenue`, `app.objectstack.hotcrm.marketing`, `app.objectstack.hotcrm.o2c`, `app.objectstack.hotcrm.expense` and `app.objectstack.hotcrm.psa`. The source of truth is [`objectstack.config.ts`](../objectstack.config.ts), which composes the seven package stacks [`objectstack.composition.ts`](../objectstack.composition.ts) builds from `src/`.
+HotCRM is a single ObjectStack marketplace app, shipped as one release artifact that carries six packages (ADR-0130 D4): `app.objectstack.hotcrm`, the `type: app` package, and the modules `app.objectstack.hotcrm.service`, `app.objectstack.hotcrm.revenue`, `app.objectstack.hotcrm.marketing`, `app.objectstack.hotcrm.o2c` and `app.objectstack.hotcrm.expense`. The source of truth is [`objectstack.config.ts`](../objectstack.config.ts), which composes the six package stacks [`objectstack.composition.ts`](../objectstack.composition.ts) builds from `src/`.
 
 ```text
 hotcrm/

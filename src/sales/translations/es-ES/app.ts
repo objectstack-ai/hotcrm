@@ -25,7 +25,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
   packages: {
     'app.objectstack.hotcrm': {
       name: 'HotCRM',
-      description: 'Clientes potenciales, pedidos, proyectos, cobros y gastos en un único sistema de gestión de código abierto. Seis aplicaciones: Ventas, Servicio, Marketing, Del pedido al cobro, Entrega de proyectos y Gastos. Del pedido al cobro sigue pedidos, facturas y cobros, y no es un libro contable. Cámbielo con IA cuando cambie su negocio. Deje que sus propios agentes de IA trabajen en él con los permisos de cada usuario.',
+      description: 'Clientes potenciales, pedidos, cobros y gastos en un único sistema de gestión de código abierto. Cinco aplicaciones: Ventas, Servicio, Marketing, Del pedido al cobro y Gastos. Del pedido al cobro sigue pedidos, facturas y cobros, y no es un libro contable. Cámbielo con IA cuando cambie su negocio. Deje que sus propios agentes de IA trabajen en él con los permisos de cada usuario.',
     },
   },
   apps: {
@@ -101,15 +101,6 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         nav_contract: { label: 'Contratos' },
         nav_sales_order: { label: 'Pedidos' },
         nav_account: { label: 'Cuentas' },
-        nav_my_tasks: { label: 'Mis Tareas' },
-      },
-    },
-    crm_psa: {
-      // The ids this package contributes into the Project Delivery app (#2316).
-      navigation: {
-        nav_account: { label: 'Cuentas' },
-        nav_opportunity: { label: 'Oportunidades' },
-        nav_contract: { label: 'Contratos' },
         nav_my_tasks: { label: 'Mis Tareas' },
       },
     },
@@ -442,7 +433,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         },
         won_amount: {
           label: 'Ingresos ganados',
-          description: 'El Monto de los tratos en Cerrada Ganada: ingreso de tratos ya firmados. Excluye los abiertos y perdidos, y no es el ingreso anual de una cuenta ni el previsto de un proyecto.',
+          description: 'El Monto de los tratos en Cerrada Ganada: ingreso de tratos ya firmados. Excluye los abiertos y perdidos, y no es el ingreso anual de una cuenta.',
         },
         won_count: {
           label: 'Negocios ganados',
@@ -534,6 +525,8 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       refusals: {
         refuse_missing: { message: 'Este pedido ya no existe o no puedes abrirlo. No se redactó ningún contrato.' },
         refuse_cancelled: { message: 'Este pedido está cancelado. No se redactó ningún contrato.' },
+        // An order its approval holds (hotcrm#3090).
+        refuse_in_approval: { message: 'Este pedido está En aprobación, así que queda bloqueado hasta que se decida su aprobación. No se redactó ningún contrato.' },
         refuse_has_contract: { message: 'Este pedido ya tiene su contrato. No se redactó ningún contrato.' },
         refuse_no_contact: { message: 'Un contrato indica su contacto principal: añade primero un contacto al pedido. No se redactó ningún contrato.' },
         // The account-approval gate's own sentences (hotcrm#2981).
@@ -545,19 +538,19 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         // worded as `crm_contract.contract_form`'s own options in this pack.
         choose_form: {
           title: 'Redactar contrato',
-          description: 'Redactar un contrato a partir del pedido {{ orderRecord.order_number }}. Contrato de Pedido: cubre solo este pedido y su valor es el total del pedido. Contrato Multipedido: una vez activado, los pedidos posteriores de la misma cuenta también pueden ir bajo él; su valor parte del total de este pedido y es el tope, que se puede cambiar.',
+          description: 'Redactar un contrato a partir del pedido {{ orderRecord.order_number }}. Contrato de pedido: cubre solo este pedido, y su valor es el total del pedido. Acuerdo marco: una vez activado, los pedidos posteriores de la misma cuenta también pueden ir bajo él, y este pedido se aprueba con él. El total del acuerdo toma por defecto el importe de este pedido; introduzca el total acordado para todo el acuerdo marco.',
           fields: {
-            contractForm: { label: 'Forma del Contrato', options: { order: 'Contrato de Pedido', framework: 'Contrato Multipedido' } },
+            contractForm: { label: 'Forma del Contrato', options: { order: 'Contrato de Pedido', framework: 'Acuerdo Marco' } },
           },
         },
         result: {
           title: 'Contrato creado',
-          description: 'Se creó un borrador de contrato a partir del pedido {{ orderRecord.order_number }} y quedó vinculado al pedido. Ya está guardado: cerrar esta ventana no lo deshace. El plazo, las fechas y el tipo son provisionales: los completa un gerente de ventas o un administrador en el contrato.',
+          description: 'Se creó un borrador de contrato a partir del pedido {{ orderRecord.order_number }} y quedó vinculado al pedido. Ya está guardado: cerrar esta ventana no lo deshace. El plazo, las fechas y el tipo son provisionales: complételos en el contrato y envíelo a aprobación.',
           fields: { contractLink: { label: 'Abrir contrato' } },
         },
         result_framework: {
-          title: 'Contrato multipedido creado',
-          description: 'Se creó un borrador de contrato multipedido a partir del pedido {{ orderRecord.order_number }} y este pedido quedó bajo él. Ya está guardado: cerrar esta ventana no lo deshace. Su valor parte del total de este pedido. Un gerente de ventas o un administrador completa el plazo y las fechas, fija el valor en el tope acordado y lo activa; después, los pedidos posteriores de la misma cuenta pueden vincularse a este contrato.',
+          title: 'Acuerdo marco creado',
+          description: 'Se redactó un acuerdo marco a partir del pedido {{ orderRecord.order_number }}, y este pedido queda bajo él. Está guardado: cerrar esta ventana no lo deshace. El total del acuerdo toma por defecto el importe de este pedido; introduzca el total acordado para todo el acuerdo marco. Complételo y envíelo a aprobación: este pedido se aprueba con él y luego se puede confirmar; una vez activado, los pedidos posteriores de la misma cuenta se pueden vincular a este contrato.',
           fields: { contractLink: { label: 'Abrir contrato' } },
         },
       },
@@ -604,17 +597,39 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         conversion_review: { label: 'Revisión de la Conversión' },
       },
     },
+    // Order approval (hotcrm#3090).
+    sales_order_approval: {
+      label: 'Aprobación de pedidos',
+      approvals: {
+        manager_review: { label: 'Revisión del gerente de ventas' },
+        direct_manager_review: { label: 'Revisión del superior directo' },
+        director_review: { label: 'Revisión del director de ventas' },
+      },
+    },
+    // Contract approval (hotcrm#3086).
+    contract_approval: {
+      label: 'Aprobación de contratos',
+      approvals: {
+        manager_review: { label: 'Revisión del gerente de ventas' },
+        direct_manager_review: { label: 'Revisión del superior directo' },
+        director_review: { label: 'Revisión del director de ventas' },
+      },
+    },
+    // Change order approval (hotcrm#2809).
+    contract_change_approval: {
+      label: "Aprobación de órdenes de cambio",
+      approvals: {
+        manager_review: { label: "Revisión del gerente de ventas" },
+        direct_manager_review: { label: "Revisión del superior directo" },
+        director_review: { label: "Revisión del director de ventas" },
+      },
+    },
     opportunity_approval: {
       label: 'Aprobación de Grandes Oportunidades',
       approvals: {
+        direct_manager_review: { label: 'Revisión del superior directo' },
         manager_review: { label: 'Revisión del Gerente de Ventas' },
         director_signoff: { label: 'Visto Bueno del Director de Ventas' },
-      },
-      // The save notice the submitter reads (#2398).
-      notices: {
-        notice_sent_for_approval: {
-          message: 'Se ha enviado {{ record.name }} a aprobación. La oportunidad queda bloqueada hasta que se resuelva la aprobación.',
-        },
       },
     },
     opportunity_qualification_approval: {
@@ -852,25 +867,9 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       label: 'Cuentas por cobrar',
       description: 'Finanzas: registra e importa las facturas y los cobros que ventas ve en cada contrato.',
     },
-    crm_project_director: {
-      label: 'Director de proyectos',
-      description: 'Dirige la entrega de proyectos: gestiona proyectos y consulta cada proyecto, parte de horas y gasto con su coste y margen.',
-    },
-    crm_pmo: {
-      label: 'PMO',
-      description: 'La oficina de gestión de proyectos: consulta el coste y margen de cada proyecto, mantiene las tarifas y gestiona proyectos.',
-    },
-    crm_project_manager: {
-      label: 'Jefe de proyecto',
-      description: 'Abre y gestiona proyectos, asigna personal según una tarifa y aprueba los partes de horas y gastos del equipo.',
-    },
-    crm_project_member: {
-      label: 'Miembro del equipo de proyecto',
-      description: 'Un consultor asignado a proyectos: registra horas y gastos en los proyectos en los que participa.',
-    },
     crm_finance_controller: {
       label: 'Controller financiero',
-      description: 'Finanzas: vigila el coste y margen de los proyectos, fija sus presupuestos y mantiene las tarifas.',
+      description: 'Finanzas: consulta todas las cuentas, contratos y pedidos, registra y corrige facturas y mantiene las normas de gastos.',
     },
     crm_na_sales_team: {
       label: 'Equipo de Ventas de Norteamérica',
@@ -885,15 +884,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
   permissions: {
     finance_controller: {
       label: 'Controller financiero',
-      description: 'Finanzas: consulta cada proyecto, su personal, horas y gastos, edita los presupuestos de proyecto y mantiene las tarifas.',
-    },
-    project_manager: {
-      label: 'Jefe de proyecto',
-      description: 'Entrega: abre y gestiona proyectos, asigna personal según una tarifa, registra horas y gastos, y consulta cada cuenta, oportunidad y contrato.',
-    },
-    project_member: {
-      label: 'Miembro del proyecto',
-      description: 'Entrega: consulta los proyectos en los que participa y registra sus propios partes de horas y gastos, sin ver las tarifas de coste.',
+      description: 'Finanzas: consulta todas las cuentas, contratos y pedidos, registra y corrige facturas y mantiene las normas de gastos.',
     },
     ar_accountant: {
       label: 'Cuentas por cobrar',
@@ -933,7 +924,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
     },
     system_admin: {
       label: 'Administrador del Sistema',
-      description: 'El operador de una instalación de una sola organización: control total de todos los registros de negocio, más la administración de usuarios, del modelo de seguridad y de la configuración.',
+      description: 'Control total de todos los registros de negocio y exportación de cinco listas, pero no Configuración, que exige además que la persona sea administradora de la organización.',
     },
   },
   // Doc book titles and group headings (translatable since @objectstack/spec 18.3.0).

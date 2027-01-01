@@ -3,6 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import { OpportunityLineItem } from '../src/revenue/objects/opportunity_line_item.object';
 import { CloneOpportunityAction } from '../src/sales/actions/opportunity.actions';
+import { listColumns } from './helpers/list-columns';
 
 type AnyRec = Record<string, any>;
 const field = (o: AnyRec, name: string): AnyRec => (o.fields as AnyRec)[name];
@@ -18,7 +19,7 @@ describe('opportunity walkthrough fixes', () => {
   it("the product page's list of opportunity lines names each line's deal (#2599)", () => {
     // The line's own title is the product's name, which on the product page
     // repeats on every row; the deal, quantity, price and total tell them apart.
-    expect(field(OpportunityLineItem, 'crm_product').relatedListColumns)
+    expect(listColumns('crm_product', 'crm_opportunity_line_item', 'crm_product'))
       .toEqual(['crm_opportunity', 'quantity', 'unit_price', 'total_price']);
   });
 

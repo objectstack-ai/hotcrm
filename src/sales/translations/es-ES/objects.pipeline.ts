@@ -56,7 +56,7 @@ export const pipeline: Record<string, ObjectTranslationData> = {
         message: 'Introduce un nombre o un apellido. Cualquiera de los dos puede contener el nombre completo.',
       },
       lead_status_progression: {
-        message: 'Transición de estado de prospecto no válida',
+        message: 'El nuevo estado se guardó, pero este cambio se sale del recorrido habitual de un prospecto. Compruebe que el estado sea el correcto.',
       },
     },
     label: 'Prospecto',
@@ -105,6 +105,7 @@ export const pipeline: Record<string, ObjectTranslationData> = {
           support: 'Soporte y Mantenimiento', other: 'Otro',
         },
       },
+      need_type_label: { label: 'Tipo de Necesidad (Texto)' },
       estimated_amount: {
         label: 'Importe Estimado',
         help: 'Valor estimado de esta necesidad, antes de la cualificación. Precarga el importe de la oportunidad al convertir.',
@@ -238,7 +239,7 @@ export const pipeline: Record<string, ObjectTranslationData> = {
         message: 'La fecha de cierre no debería estar en el pasado salvo que la oportunidad esté cerrada',
       },
       opportunity_stage_progression: {
-        message: 'Transición de etapa de oportunidad no válida',
+        message: 'La nueva etapa se guardó, pero este cambio se sale del recorrido habitual de una oportunidad. Compruebe que la etapa sea la correcta.',
       },
     },
     label: 'Oportunidad',
@@ -249,7 +250,7 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       crm_account: { label: 'Cuenta' },
       primary_contact: { label: 'Contacto Principal' },
       owner_id: { label: 'Propietario de Oportunidad' },
-      amount: { label: 'Monto' },
+      amount: { label: 'Monto', help: 'Se escribe aquí o, cuando esta oportunidad tiene sus propias líneas de producto, es la suma de esas líneas.' },
       expected_revenue: { label: 'Ingreso Esperado' },
       stage: {
         label: 'Etapa',
@@ -293,6 +294,9 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       },
       approved_date: { label: 'Fecha de Aprobación' },
       approved_amount: { label: 'Monto Aprobado' },
+      approval_requested: { label: 'Aprobación solicitada' },
+      submitted_by: { label: 'Enviado por' },
+      approval_amount: { label: 'Monto de aprobación', help: 'El Monto con el que esta oportunidad se envió a aprobación. La aprobación aprueba esta cifra, aunque el Monto cambie mientras está pendiente.' },
       // #593 — obligatorias al cerrar la oportunidad, y el desglose de
       // motivos de pérdida las muestra en el panel de ventas, así que el
       // valor almacenado nunca debe llegar crudo al selector.
@@ -433,6 +437,12 @@ export const pipeline: Record<string, ObjectTranslationData> = {
             },
           },
         },
+      },
+      submit_opportunity_approval: {
+        label: 'Enviar a aprobación',
+        description: 'Una oportunidad de 100.000 o más necesita aprobación. Envíela a aprobación antes de enviar su cotización.',
+        confirmText: '¿Enviar a aprobación con el monto actual? Puede seguir editando la oportunidad mientras está pendiente; la aprobación se basa en el monto del envío.',
+        successMessage: 'Oportunidad {{ record.name }} enviada a aprobación.',
       },
       generate_quote: {
         label: 'Generar Cotización',

@@ -14,7 +14,7 @@ import { hotcrmStack, signUpPerson, systemUpdate, runShippedHook, runScheduledFl
  * `case_sla_monitor` sweep, and the sweep looks only at LIVE cases (status not
  * in `CLOSED_CASE_STATUSES`). So a case resolved or closed after its
  * `sla_due_date` — before an hourly sweep reached it, or on a deployment that
- * runs no scheduled work at all, which is the platform default — kept the flag
+ * runs no scheduled work at all, the platform default before 19.1.0 — kept the flag
  * `false` for good. The closed-case SLA surfaces read that as "met": the
  * `sla_performance` report showed a 0.0% violation rate and the compliance
  * gauge 100%, against cases that had finished days after their deadline.

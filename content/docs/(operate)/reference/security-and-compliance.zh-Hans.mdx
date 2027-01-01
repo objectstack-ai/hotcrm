@@ -53,7 +53,7 @@ description: SSO、MFA、审计日志、secret 字段通道、GDPR —— HotCRM
 - **备用恢复码** —— 真实，存为 `sys_two_factor.backup_codes`。
 - **WebAuthn / 硬件密钥（YubiKey、Touch ID）** —— *(not shipped，作为管理员设置而言。)* passkey 能力存在于 `@objectstack/plugin-auth` 中，但它默认 `passkeys: false`，而且**唯一**的开关是手工实例化 `AuthPlugin` 时的构造参数。没有环境变量，Setup 里也没有对应字段，而 HotCRM 不实例化自己的插件，所以管理员点不到任何能打开它的东西。
 - **两步验证默认关闭。** 整个 TOTP 插件是被门控的：`twoFactor` 依次取自 `OS_AUTH_TWO_FACTOR`、插件选项，最后落到 `false`。在 **系统设置 → 登录与安全 → 登录方式** 打开 **Require multi-factor authentication**（`mfa_required`，默认关闭）会启用它，并开启一个宽限窗口（`mfa_grace_period_days`，默认 7 天），窗口过后未注册 TOTP 的用户会被 `MFA_REQUIRED` 挡在门外。
-- ⚠️ 旧建议指向 *Setup → Security → MFA Policy*。**系统设置里没有 *Security* 分组，也没有 *MFA Policy* 这个屏幕。** 系统设置的分组（系统概览之下）是用户与组织、权限与共享、应用与 AI、分派与审批、审计与数据、公司设置、货币与单位、消息通知、登录与安全与集成与开发；MFA 设置在 **系统设置 → 登录与安全 → 登录方式** 的 *Multi-factor* 分组里。
+- ⚠️ 旧建议指向 *Setup → Security → MFA Policy*。**系统设置里没有 *Security* 分组，也没有 *MFA Policy* 这个屏幕。** 系统设置的分组（系统概览之下）是用户与组织、访问与共享、应用与 AI、分派与审批、审计与数据、公司设置、货币与单位、消息通知、登录与安全与集成与开发；MFA 设置在 **系统设置 → 登录与安全 → 登录方式** 的 *Multi-factor* 分组里。
 
 ### 单点登录（SSO）
 
@@ -86,7 +86,7 @@ description: SSO、MFA、审计日志、secret 字段通道、GDPR —— HotCRM
 | **组织范围默认值** | 每个对象的基线记录可见性 |
 | **岗位** | 共享规则可以点名的扁平访问群体——岗位之间什么都不会上卷 |
 | **共享规则** | OWD 的例外 |
-| **记录共享** | 按记录共享 —— `sys_record_share`，位于 **系统设置 → 权限与共享 → 共享明细** |
+| **记录共享** | 按记录共享 —— `sys_record_share`，位于 **系统设置 → 访问与共享 → 共享明细** |
 | **字段级安全** | 逐字段读/写 —— 见下方[加密](#field-level-controls)一节 |
 
 第六行原先写的是 *客户团队*。**不存在客户团队对象，也不存在按记录的团队功能** —— 这个 Salesforce 味的名字描述的其实是平台的按记录授权表 `sys_record_share`。HotCRM 确实带了一条**名叫** `account_team_sharing` 的共享规则（`src/sales/sharing/account.sharing.ts`），但那是一条把一组客户授权给某个岗位的规则，不是你能在某条记录上往里加人的团队。

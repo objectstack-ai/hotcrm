@@ -171,7 +171,7 @@ export interface HookUpdateOptions {
  * shape: a write whose `where` names the row's `id` AND the value the hook
  * read, so it lands only while the row still holds that value. A by-id update
  * cannot do that: the engine resolves the row from `doc.id` and does not test
- * the rest of `where` (the reason `src/psa/actions/billing.actions.ts` stamps
+ * the rest of `where` (the reason `parked/project-delivery/src/psa/actions/billing.actions.ts` stamps
  * through the predicate path too).
  *
  * Measured on 19.0.0-next.3 and held on 19.0.0-next.5, through the sandbox facade a lowered
@@ -238,6 +238,11 @@ export interface HookApi {
  * `i18n.defaultLocale` — never the language of the person whose save fired
  * the hook (`ctx.session.locale`, the wrong key for a stored value; see
  * `_person-name.ts`). A missing translation answers the declared sentence.
+ *
+ * The one exception is a sentence the hook only SHOWS (`ctx.notice`) and
+ * stores nowhere: its entry declares `locale: 'caller'` (objectstack 19.1.0,
+ * objectstack#47157), and it is worded in the saving person's language, else
+ * the organization's (#3225).
  *
  * Declared here for the same reason as {@link HookApi}: the 18.6.0
  * `HookContext` type does not carry `text`, though the runtime injects it on
