@@ -121,17 +121,16 @@ const ACCOUNT_CHILD_COVERAGE: Record<string, 'derived' | 'own_only' | 'partial'>
   crm_contact: 'derived',
   crm_opportunity: 'partial',
   crm_case: 'partial',
-  // #549 (ruling 2026-08-31): both derive from the account, the same way
-  // `crm_contact` does — measured two levels deep (quote_line_item → quote →
-  // account) in `test/parent-derived-reach.test.ts`.
-  crm_quote: 'derived',
-  crm_contract: 'derived',
-  // #2555: an order is account data, as a quote is, and its lines follow it.
-  crm_sales_order: 'derived',
+  // hotcrm#3069 part C: private, each its own owner's and its company's. A
+  // shared account opens none of them (#549 had them follow it until then);
+  // one that nobody owns goes to the sales managers of its company.
+  crm_quote: 'partial',
+  crm_contract: 'partial',
+  crm_sales_order: 'partial',
   // #2315: Order to Cash's three derived from the CONTRACT, which derives from
   // the account; since hotcrm#2557 they derive from the account itself (their
-  // master), with the contract an optional source. Either way a shared account
-  // carries them as it carries its contracts.
+  // master), with the contract an optional source, until the second half of
+  // hotcrm#3069 part C.
   crm_billing_milestone: 'derived',
   crm_invoice: 'derived',
   // hotcrm#3052: the account's billing info, its master.
@@ -292,9 +291,11 @@ describe('who can read a case they do not own', () => {
     // sales manager held Modify All, which worked these records; the record
     // scope that replaced it changes none without an owner. On leads the
     // manager cannot join the queue instead: its members are also the pool new
-    // leads are assigned from. The other four have no queue. Each stays within
+    // leads are assigned from. The others have no queue. Each stays within
     // the company of the record. `src/sales/sharing/unowned.sharing.ts`.
-    const EXCEPT = ['lead', 'account', 'opportunity', 'task', 'event']
+    // Quotes, orders and contracts joined with part C, when they stopped
+    // following their account.
+    const EXCEPT = ['lead', 'account', 'opportunity', 'sales_order', 'contract', 'task', 'event', 'quote']
       .map((object) => `${object}_unowned_manager_sharing→crm_sales_manager:edit within its company`);
     const ownerless = sharingRules
       .filter((r) => /record\.owner_id\s*==\s*null/.test(r.condition?.source ?? ''))

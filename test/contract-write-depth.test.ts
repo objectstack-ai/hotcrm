@@ -30,27 +30,34 @@ import stack from './helpers/composed-stack';
  * the open edition (this suite) the manager was still refused, and this file
  * pinned that 403 as an edition boundary.
  *
- * ### What this file pins now (#549)
+ * ### What this file pins now (hotcrm#3069 part C)
  *
- * Since #549 `crm_contract` is `controlled_by_parent` under `crm_account`
- * (ruling 2026-08-31). The second door is no longer "is the owner inside your
- * write depth" but "can you EDIT the account" — and `sales_manager` holds
- * `modifyAllRecords: true` on `crm_account`, so a manager edits every
- * contract, on every edition, and the #880 workflow works without a hierarchy
- * resolver. The `own_and_reports` scope is therefore INERT on this object
- * (`test/authorization-coverage.test.ts` refuses an authored scope on a
- * parent-derived object) and is no longer declared. `requires:
+ * A contract is `private` again: its own owner's, and its owner's company's.
+ * The manager reaches it by the record scope Own Company on both bits
+ * (`readScope` and `writeScope: 'company'`), not through the account and not
+ * by Modify All, so the #880 workflow works on every edition, as it has since
+ * #549. What changed is the REP: the account they own no longer opens a
+ * contract on it that somebody else owns.
+ *
+ * ### What it pinned from #549 until then
+ *
+ * From #549 `crm_contract` was `controlled_by_parent` under `crm_account`
+ * (ruling 2026-08-31). The second door was no longer "is the owner inside your
+ * write depth" but "can you EDIT the account" — and `sales_manager` held
+ * `modifyAllRecords: true` on `crm_account`, so a manager edited every
+ * contract, on every edition, and the #880 workflow worked without a hierarchy
+ * resolver. The `own_and_reports` scope was INERT on a parent-derived object
+ * and is not declared. `requires:
  * ['hierarchy-security']` stays declared — the 2026-08-31 #1378 refusal to
  * remove it stands, pinned by `test/hierarchy-read-depth.test.ts`.
  *
  * ### How to read a failure here
  *
  * - The DECLARATION cases going red means a hierarchy scope crept back onto
- *   the grant (it would be inert) or the object-level bits moved.
- * - The manager's edit going red means the parent-derived write gate stopped
- *   resolving the account through `modifyAllRecords`, or the OWD moved back to
- *   `private` — either way the #880 defect is back; check the OWD first.
- * - The controls going red means the derivation has been confused with the
+ *   the grant or the object-level bits moved.
+ * - The manager's edit going red means the company scope stopped resolving or
+ *   left the grant: the #880 defect is back.
+ * - The controls going red means the scope has been confused with the
  *   Modify All Data bypass on the CONTRACT, which the grant must not become.
  */
 
@@ -98,23 +105,20 @@ const attempt = async (object: string, doc: AnyRec, who: Person) => {
 // declaration is reported as itself rather than as a downstream permission
 // oddity.
 
-describe('the declaration (#880 → #549)', () => {
+describe('the declaration (#880 → #549 → hotcrm#3069)', () => {
   const salesManager = ((stack as AnyRec).permissions as AnyRec[])
     .find((p) => p.name === 'sales_manager');
   const contract = ((stack as AnyRec).objects as AnyRec[]).find((o) => o.name === 'crm_contract');
 
-  it('crm_contract is controlled_by_parent under crm_account, authored as master-detail', () => {
-    expect(contract?.sharingModel).toBe('controlled_by_parent');
-    // Authored, not positional: `crm_contact` is a required lookup too, and a
-    // master decided by declaration order is refused at author time
-    // (`security-controlled-by-parent-ambiguous-relation`, objectstack#14747).
+  it('crm_contract is private, and still deleted with its crm_account, a required master-detail', () => {
+    expect(contract?.sharingModel).toBe('private');
     expect(contract?.fields?.crm_account?.type).toBe('master_detail');
     expect(contract?.fields?.crm_account?.required).toBe(true);
   });
 
-  it('sales_manager authors NO scope on crm_contract — it would be inert', () => {
-    expect(salesManager?.objects?.crm_contract?.writeScope).toBeUndefined();
-    expect(salesManager?.objects?.crm_contract?.readScope).toBeUndefined();
+  it('sales_manager reads and changes the contracts of their company, by the record scope', () => {
+    expect(salesManager?.objects?.crm_contract?.writeScope).toBe('company');
+    expect(salesManager?.objects?.crm_contract?.readScope).toBe('company');
     expect(salesManager?.objects?.crm_contract?.allowEdit).toBe(true);
     // Not the super-user bypass — the bypass would also skip RLS, reach
     // ownerless rows and widen DELETE.
@@ -122,8 +126,6 @@ describe('the declaration (#880 → #549)', () => {
     // Delete since hotcrm#3087, for a Draft never submitted alone: the hook
     // narrows it (`contract_delete_guard`), measured in the last block below.
     expect(salesManager?.objects?.crm_contract?.allowDelete).toBe(true);
-    // The door the write now goes through.
-    expect(salesManager?.objects?.crm_account?.writeScope).toBe('company');
   });
 
   it('the app authors no hierarchy scope anywhere, and still declares the capability', () => {
@@ -276,7 +278,7 @@ describe('the harness enforces (negative controls)', () => {
     // Through 19.0 none was registered on this edition. Since 19.1 record
     // sharing brings it; the manager's edit below still does not depend on it,
     // because the app authors no hierarchy scope (the declaration block) and
-    // the contract's write follows the account.
+    // the contract's write is the company scope's.
     let resolver: unknown = null;
     try {
       resolver = verify.kernel.getService('hierarchy-scope-resolver');
@@ -286,18 +288,17 @@ describe('the harness enforces (negative controls)', () => {
     expect(resolver ?? null).not.toBeNull();
   });
 
-  it('the account is shared to nobody — the manager reaches it by modifyAllRecords alone', async () => {
+  it('the account is shared to nobody — the manager reaches it by the company scope alone', async () => {
     const shares = await verify.rows('sys_record_share', { object_name: 'crm_account', record_id: id.account });
     expect(shares).toEqual([]);
   });
 });
 
-describe('open edition: a Sales Manager edits a REP-owned contract through the account (#880 closed by #549)', () => {
+describe('open edition: a Sales Manager edits a REP-owned contract (#880)', () => {
   it('the manager changes the value of a contract standing in a rep’s name', async () => {
     // Before #549 this was refused (`own_and_reports` with no resolver fails
-    // closed to owner-only). Now the parent-derived write gate asks whether
-    // the manager can edit the ACCOUNT — `modifyAllRecords: true` — and the
-    // owner of the contract row is irrelevant.
+    // closed to owner-only). Now the scope asks whether the rep's company is
+    // the manager's, and with one company it is everybody's.
     const r = await attempt('crm_contract', { id: id.repContract, contract_value: 2500 }, mgr);
     expect(r, `the manager was refused on a rep-owned contract: ${JSON.stringify(r)}`)
       .toEqual({ ok: true });
@@ -315,13 +316,17 @@ describe('open edition: a Sales Manager edits a REP-owned contract through the a
     expect(r).toEqual({ ok: true });
   });
 
-  it('the rep edits a Draft contract under the account they own — the object gate opened by hotcrm#3087', async () => {
-    // `allowEdit: true` on crm_contract for sales_rep since #3087. The rep
-    // can EDIT the account (they own it), so the parent-derived write gate
-    // lets the Draft through; whose name the contract row stands in is
-    // irrelevant, as for the manager.
+  it('the rep does not reach a Draft contract of somebody else on the account they own (hotcrm#3069)', async () => {
+    // Until part C the account they own opened it. `allowEdit: true` on
+    // crm_contract (#3087) is for their own Drafts, which the next case's
+    // hook then holds them to.
     const r = await attempt('crm_contract', { id: id.mgrContract, contract_value: 1800 }, rep);
-    expect(r, `the rep was refused on a Draft of their own account: ${JSON.stringify(r)}`).toEqual({ ok: true });
+    expect(r).toMatchObject({ ok: false, code: 'RECORD_NOT_FOUND', status: 404 });
+    await verify.seed('crm_contract', [{
+      crm_account: id.account, crm_contact: id.contact, owner_id: id.rep, status: 'draft', name: 'Own Draft',
+      contract_term_months: 12, start_date: '2026-01-01', end_date: '2026-12-31', contract_value: 1000,
+    }]).then(([own]) => { id.ownDraft = String(own?.id); });
+    expect(await attempt('crm_contract', { id: id.ownDraft, contract_value: 1800 }, rep), 'their own').toEqual({ ok: true });
   });
 
   it('the rep is refused a contract that is no longer a Draft — the hook, not the object gate', async () => {
@@ -338,8 +343,8 @@ describe('what the grant deliberately does NOT convey', () => {
   it('DELETE stays refused on a contract that is no longer a Draft — the hook, not the Modify All Data bypass', async () => {
     // `allowDelete: true` since hotcrm#3087 is for a Draft never submitted;
     // `contract_delete_guard` refuses the rest to everyone but an
-    // administrator. Deriving from the account widens which ROWS the caller
-    // reaches, never past that rule.
+    // administrator. The scope widens which ROWS the caller reaches, never
+    // past that rule.
     let refused = false;
     try {
       await verify.hooks.run('crm_contract', 'delete', { id: id.repContract }, { as: mgr.token });

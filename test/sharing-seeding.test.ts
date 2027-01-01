@@ -478,6 +478,9 @@ const RULE_WITNESSES: Record<string, { reaches: AnyRec; misses: AnyRec[] }> = {
   },
   account_unowned_manager_sharing: { reaches: { name: 'A' }, misses: [{ name: 'A', owner_id: 'usr_rep' }] },
   opportunity_unowned_manager_sharing: { reaches: { name: 'O' }, misses: [{ name: 'O', owner_id: 'usr_rep' }] },
+  sales_order_unowned_manager_sharing: { reaches: { name: 'S' }, misses: [{ name: 'S', owner_id: 'usr_rep' }] },
+  contract_unowned_manager_sharing: { reaches: { name: 'C' }, misses: [{ name: 'C', owner_id: 'usr_rep' }] },
+  quote_unowned_manager_sharing: { reaches: { name: 'Q' }, misses: [{ name: 'Q', owner_id: 'usr_rep' }] },
   task_unowned_manager_sharing: { reaches: { subject: 'T' }, misses: [{ subject: 'T', owner_id: 'usr_rep' }] },
   event_unowned_manager_sharing: { reaches: { subject: 'E' }, misses: [{ subject: 'E', owner_id: 'usr_rep' }] },
   forecast_manager_sharing: {

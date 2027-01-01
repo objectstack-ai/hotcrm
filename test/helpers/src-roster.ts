@@ -38,6 +38,7 @@ import * as serviceReports from '../../src/service/reports';
 
 import * as salesSharing from '../../src/sales/sharing';
 import * as serviceSharing from '../../src/service/sharing';
+import * as revenueSharing from '../../src/revenue/sharing';
 import * as marketingSharing from '../../src/marketing/sharing';
 import * as expenseSharing from '../../src/expense/sharing';
 
@@ -212,7 +213,7 @@ const BARRELS: Readonly<
   dashboards: { sales: salesDashboards, service: serviceDashboards, revenue: revenueDashboards },
   datasets: { sales: salesDatasets, service: serviceDatasets, revenue: revenueDatasets },
   reports: { sales: salesReports, service: serviceReports },
-  sharing: { sales: salesSharing, service: serviceSharing, marketing: marketingSharing, expense: expenseSharing },
+  sharing: { sales: salesSharing, service: serviceSharing, revenue: revenueSharing, marketing: marketingSharing, expense: expenseSharing },
 };
 
 /**

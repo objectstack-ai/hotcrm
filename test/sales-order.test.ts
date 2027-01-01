@@ -33,8 +33,9 @@ type Rec = Record<string, any>;
 const fields = (o: { fields: Record<string, Rec> }) => o.fields as Record<string, Rec>;
 
 describe('the order model', () => {
-  it('sits under the account, as the quote and the contract do', () => {
-    expect(SalesOrder.sharingModel).toBe('controlled_by_parent');
+  it('sits under the account, and belongs to its own owner, as the quote and the contract do', () => {
+    // Its own owner's since hotcrm#3069 part C; until then it followed the account.
+    expect(SalesOrder.sharingModel).toBe('private');
     const account = fields(SalesOrder).crm_account!;
     expect(account.type).toBe('master_detail');
     expect(account.reference).toBe('crm_account');
@@ -92,7 +93,7 @@ describe('where orders are reached', () => {
 
 describe('who holds orders', () => {
   const sets = Object.values(profiles) as Rec[];
-  // Read every order, write none. (Project Delivery's `project_manager` read
+  // Read every order of their company (hotcrm#3069), write none. (Project Delivery's `project_manager` read
   // them too, hotcrm#2561; it left with that module, hotcrm#3214.)
   const READ_ONLY = ['ar_accountant', 'finance_controller'];
 
@@ -104,9 +105,9 @@ describe('who holds orders', () => {
     },
   );
 
-  it.each(READ_ONLY.map((n) => [n] as const))('%s reads every order and edits none', (n) => {
+  it.each(READ_ONLY.map((n) => [n] as const))('%s reads the orders of their company and edits none', (n) => {
     const p = sets.find((s) => s.name === n)!;
-    expect(p.objects.crm_sales_order).toMatchObject({ allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: true, modifyAllRecords: false });
+    expect(p.objects.crm_sales_order).toMatchObject({ allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false, readScope: 'company' });
     expect(p.objects.crm_sales_order_line).toMatchObject({ allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false });
   });
 });
@@ -380,13 +381,14 @@ describe('an order on the booted stack', () => {
     /**
      * An Activated framework agreement under `account`, with the contact it
      * requires: the only contract a person links an order to (hotcrm#2917).
+     * It is the rep's own: a contract belongs to its owner (hotcrm#3069).
      */
     const contractOf = async (account: string): Promise<Rec> => {
       const [contact] = await verify.seed('crm_contact', [
         { first_name: 'Con', last_name: `Tract ${++k}`, email: `con${k}@order-contract.test`, crm_account: account },
       ]);
       const [contract] = await verify.seed('crm_contract', [{
-        crm_account: account, crm_contact: contact!.id, status: 'activated', contract_form: 'framework',
+        crm_account: account, crm_contact: contact!.id, status: 'activated', contract_form: 'framework', owner_id: rep.id,
         signed_copy: await committedFile(verify, rep.id), start_date: '2030-01-01',
         end_date: '2030-12-31', name: 'Fixture Contract', contract_term_months: 12, contract_value: 1_000, description: `Order contract ${k}`,
       }]);

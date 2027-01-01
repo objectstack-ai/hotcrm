@@ -35,6 +35,7 @@ import * as expenseSkills from '../src/expense/skills';
 
 import * as salesSharing from '../src/sales/sharing';
 import * as serviceSharing from '../src/service/sharing';
+import * as revenueSharing from '../src/revenue/sharing';
 import * as marketingSharing from '../src/marketing/sharing';
 import * as expenseSharing from '../src/expense/sharing';
 
@@ -230,7 +231,7 @@ const SPECS: Spec[] = [
     listName: 'CrmSharingRules',
     kind: 'sharing',
     barrelFile: 'index.ts',
-    barrels: { sales: salesSharing, service: serviceSharing, marketing: marketingSharing, expense: expenseSharing },
+    barrels: { sales: salesSharing, service: serviceSharing, revenue: revenueSharing, marketing: marketingSharing, expense: expenseSharing },
     list: CrmSharingRules,
     isEntry: isSharingRule,
     grouped: true,

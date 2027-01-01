@@ -21,8 +21,14 @@ import artifact from '../objectstack.config';
  * `objectstack.config.ts`, materialises the territory sharing rule, and asks
  * the engine, as a real `sales_rep`, what it returns.
  *
+ * **Since hotcrm#3069 part C** the quote, the order and the contract are
+ * `private` again, each its own owner's: the account a territory rule shares
+ * carries its contacts and none of its documents, and a quote's lines follow
+ * the quote. The table below is the current one; the chain of two levels that
+ * ran through the quote is gone with it.
+ *
  * ### The measurement (17.4.0): the derivation follows the parent's SHARING —
- * ### and composes across a two-level chain
+ * ### and composed across a two-level chain, while there was one
  *
  * A rep who holds ONE account (acct_US, via `north_america_territory`), owns one
  * quote of their own (quote_own) and owns nothing else sees:
@@ -31,9 +37,9 @@ import artifact from '../objectstack.config';
  *   | -------------------------- | -------------------- | --------------------- |
  *   | `crm_account`              | private              | acct_US only          |
  *   | `crm_contact`              | controlled_by_parent | contact_US only — the readable account's |
- *   | `crm_quote`                | controlled_by_parent | quote_US + quote_own — the readable account's, and the owned one |
- *   | `crm_contract`             | controlled_by_parent | contract_US only — the readable account's |
- *   | `crm_quote_line_item`      | controlled_by_parent | line_US + line_own — the readable quotes' (two levels: line → quote → account) |
+ *   | `crm_quote`                | private              | quote_own only — not quote_US, on the shared account |
+ *   | `crm_contract`             | private              | contract_own only, the same |
+ *   | `crm_quote_line_item`      | controlled_by_parent | line_own only — the readable quote's |
  *   | `crm_opportunity_line_item`| controlled_by_parent | oli_own only — its master `crm_opportunity` is still private + own (the live control) |
  *
  * "Can read" includes every path a direct read of the master would take —
@@ -194,6 +200,7 @@ beforeAll(async () => {
   });
   id.contract_US = await insert('crm_contract', contractOn(id.acct_US, id.contact_US));
   id.contract_JP = await insert('crm_contract', contractOn(id.acct_JP, id.contact_JP));
+  id.contract_own = await insert('crm_contract', { ...contractOn(id.acct_US, id.contact_US), owner_id: id.rep });
 
   // The live control: `crm_opportunity` stays private + own, and its line
   // items derive from it. oli_own is the positive half (the rep owns opp_own),
@@ -264,21 +271,14 @@ const repReadsById = async (object: string, rowId: string): Promise<number> =>
   (await verify.rows(object, { id: rowId }, { as: rep.token })).length;
 
 describe('#549: what a territory-shared account carries into its related lists', () => {
-  it('quotes and contracts follow the account — the keyhole this issue reported is closed', async () => {
+  it('its quotes and contracts stay with their owners (hotcrm#3069 part C)', async () => {
     // quote_US and contract_US hang off the account the territory rule shared
-    // to the rep, and both come back; quote_JP / contract_JP hang off the
-    // account they cannot reach, and neither does. `crm_quote` is no longer
-    // own-scoped: quote_own comes back because it hangs off acct_US too, not
-    // because the rep owns it. The negative half is asserted by id so the list
-    // assertion cannot pass by accident.
-    expect(
-      await repSees('crm_quote'),
-      'crm_quote is controlled_by_parent under crm_account',
-    ).toEqual(['quote_US', 'quote_own']);
-    expect(
-      await repSees('crm_contract'),
-      'crm_contract is controlled_by_parent under crm_account',
-    ).toEqual(['contract_US']);
+    // to the rep, and belong to somebody else: neither comes back, where both
+    // did from #549 until part C. The rep's own on the same account do.
+    expect(await repSees('crm_quote'), 'the rep reads their own quotes').toEqual(['quote_own']);
+    expect(await repSees('crm_contract'), 'and their own contracts').toEqual(['contract_own']);
+    expect(await repReadsById('crm_quote', id.quote_US)).toBe(0);
+    expect(await repReadsById('crm_contract', id.contract_US)).toBe(0);
     expect(await repReadsById('crm_quote', id.quote_JP)).toBe(0);
     expect(await repReadsById('crm_contract', id.contract_JP)).toBe(0);
   });
@@ -297,21 +297,17 @@ describe('#549: what a territory-shared account carries into its related lists',
     ).toEqual(['contact_US']);
   });
 
-  it('the second level of the chain narrows the same way (quote_line_item → quote → account)', async () => {
-    // The two-level chain: `crm_quote_line_item` derives from `crm_quote`,
-    // which itself derives from `crm_account`. The rep reads quote_US and
-    // quote_own (both under acct_US) and not quote_JP, so exactly those two
-    // quotes' lines come back. This is the objectstack#11082 pass condition in
-    // the ruling: quote_JP unreadable ⇒ line_JP unreadable (and unwritable,
-    // asserted in the write block below). line_US is the positive control for
-    // the chain — a derivation that denied instead of narrowed would drop it.
+  it('a quote\'s lines follow the quote, not its account', async () => {
+    // `crm_quote_line_item` derives from `crm_quote`, private since hotcrm#3069
+    // part C: the rep reads quote_own and so its line, and neither line_US
+    // (somebody else's quote on the shared account) nor line_JP.
     expect(
       await repSees('crm_quote_line_item'),
-      'line items no longer track the readable quotes — objectstack#5386 / #11082 regressed',
-    ).toEqual(['line_US', 'line_own']);
+      'line items no longer track the readable quotes — objectstack#5386 regressed',
+    ).toEqual(['line_own']);
     expect(
       await repReadsById('crm_quote_line_item', id.line_JP),
-      'a line under a quote under an unreadable account is readable — objectstack#11082 regressed',
+      'a line under an unreadable quote is readable — objectstack#5386 regressed',
     ).toBe(0);
   });
 
@@ -350,11 +346,11 @@ describe('#694: the parent-write gate derives from the master the same way', () 
       'the write gate stopped honouring the edit share on the master — objectstack#5386 regressed',
     ).toBe('allowed');
     expect(await repWrites('crm_quote_line_item', id.line_own, { quantity: 2 })).toBe('allowed');
-    // The territory share carries `edit` on acct_US, so the rep edits its quote
-    // (sales_rep holds allowEdit on crm_quote — the cost the 2026-08-02 ruling
-    // accepted) and, two levels down, its lines.
-    expect(await repWrites('crm_quote', id.quote_US, { name: 'US Quote v2' })).toBe('allowed');
-    expect(await repWrites('crm_quote_line_item', id.line_US, { quantity: 2 })).toBe('allowed');
+    // The territory share carries `edit` on acct_US, and the quote of somebody
+    // else on it is not the rep's to edit, nor are its lines (hotcrm#3069
+    // part C; from #549 until then both were).
+    expect(await repWrites('crm_quote', id.quote_US, { name: 'US Quote v2' })).toBe('denied: RECORD_NOT_FOUND');
+    expect(await repWrites('crm_quote_line_item', id.line_US, { quantity: 2 })).toBe('denied: RECORD_NOT_FOUND');
   });
 
   it('a child of an unreachable master is refused, at both levels', async () => {
@@ -384,12 +380,11 @@ describe('#694: the parent-write gate derives from the master the same way', () 
     );
   });
 
-  it('a Draft contract is writable by a rep under the account they can edit, and no other (hotcrm#3087)', async () => {
-    // sales_rep holds allowEdit on crm_contract since #3087, so the write is
-    // the derivation's to judge: the contract under the account the rep can
-    // EDIT (acct_US, `edit` share) goes through, the one under the account
-    // they cannot reach answers as absent.
-    expect(await repWrites('crm_contract', id.contract_US, { contract_value: 2 })).toBe('allowed');
+  it('a Draft contract is writable by the rep who owns it, and by no other (hotcrm#3087, hotcrm#3069)', async () => {
+    // sales_rep holds allowEdit on crm_contract since #3087, for their own:
+    // the account they can EDIT (acct_US, `edit` share) opens nobody else's.
+    expect(await repWrites('crm_contract', id.contract_own, { contract_value: 2 })).toBe('allowed');
+    expect(await repWrites('crm_contract', id.contract_US, { contract_value: 2 })).toBe('denied: RECORD_NOT_FOUND');
     expect(await repWrites('crm_contract', id.contract_JP, { contract_value: 2 })).toBe(
       'denied: RECORD_NOT_FOUND',
     );
