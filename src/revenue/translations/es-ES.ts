@@ -49,6 +49,17 @@ export const esES: TranslationData = {
         },
       },
     },
+    // The same gate on an account the accepting save names (hotcrm#3069).
+    quote_named_account_approval: {
+      refusals: {
+        VALIDATION_FAILED: {
+          message: 'Esta cuenta aún no ha superado la aprobación de cuentas, por lo que no se puede aceptar la cotización. Pida al aprobador que la resuelva en la bandeja de aprobaciones y vuelva a intentarlo.',
+          reasons: {
+            account_rejected: { message: 'La aprobación de esta cuenta fue rechazada. Corrija los datos de la cuenta y reenvíela a aprobación.' },
+          },
+        },
+      },
+    },
     // Quote approval (hotcrm#3207, #3208).
     quote_approval_status: {
       refusals: {

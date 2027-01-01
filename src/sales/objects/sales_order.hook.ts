@@ -660,16 +660,21 @@ const salesOrderContractLink: Hook = {
  *  - **System writes are NOT exempt.** A control that engages only for a
  *    signed-in writer is not a control: an import or a flow run as the system
  *    would open the order anyway.
- *  - **`runAs: 'system'`, and the refusal names no account.** The account's
- *    approval is the account's fact, not a privilege of whoever names it, so
- *    it is read elevated, pinned to the record's organization (rule 10); a
- *    caller who could not read the account would otherwise have been let
- *    through on a filtered `null`. What elevation reads does not leak back:
- *    the sentence says "this account" and states only the verdict, as
+ *  - **The account is read as the writer, and the refusal names no account.**
+ *    ⚠️ Not elevated (hotcrm#3069): an order is its own record now, so a
+ *    person may name by id an account they cannot open, and an elevated read
+ *    would tell them it is Pending or Rejected. Unread, this stays silent and
+ *    the engine's reference check refuses the write, in the words of an id
+ *    that does not exist; no person's write of an account they cannot read is
+ *    saved. A system write reads as the system and is judged as ever. The
+ *    sentence says "this account" and states only the verdict, as
  *    `opportunity_account_capability` does (#2014 option B).
- *  - An account that cannot be found lets the write through (the engine's
- *    reference check owns that); a read that THROWS is not caught, because a
- *    broken read is not evidence that the account is approved.
+ *  - The verdict is read with the writer's field access too: every set of this
+ *    app that reads an account reads **Approval Status**. An install that hides
+ *    the field from people who create orders turns the gate off for them.
+ *  - An account that cannot be found lets the write through to the reference
+ *    check; a read that THROWS is not caught, because a broken read is not
+ *    evidence that the account is approved.
  *
  * ⚠️ BOUNDARY, recorded rather than hidden: an update that re-points an
  * existing order onto a pending account is not refused, the settlement-only
@@ -683,7 +688,6 @@ const salesOrderAccountApproval: Hook = {
   object: 'crm_sales_order',
   events: ['beforeInsert'],
   priority: 80,
-  runAs: 'system',
   description: 'Refuse a NEW order while its account is Pending or Rejected in account approval.',
   refusals: {
     VALIDATION_FAILED: {

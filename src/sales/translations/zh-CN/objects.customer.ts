@@ -112,7 +112,7 @@ export const customer: Record<string, ObjectTranslationData> = {
       },
       account_gallery: { label: '客户卡片', description: '使用品牌色高亮的客户卡片视图' },
       account_map: { label: '客户地图', description: '客户的地理分布' },
-      enterprise_accounts: { label: '企业客户', description: '年营收最高的大客户' },
+      enterprise_accounts: { label: '企业客户', description: '客户分层为企业客户的客户' },
       my_accounts: { label: '我的客户', description: '由当前用户负责的客户' },
       at_risk_accounts: { label: '⚠️ 风险客户' },
     },

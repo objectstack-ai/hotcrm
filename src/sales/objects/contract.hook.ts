@@ -1028,7 +1028,7 @@ const contractDeleteGuard: Hook = {
  * `refuse_account_rejected`), with this gate's sentences; this stays the
  * backstop for an account sent back to approval while the form is open. The whole reading —
  * `beforeInsert` only, Empty and Approved pass, no system-write exemption,
- * the elevated read and a refusal that names no account — is on
+ * the read as the writer and a refusal that names no account — is on
  * `sales_order_account_approval` (`./sales_order.hook.ts`), not restated.
  *
  * Priority 80 runs it ahead of `contract_form_and_change` (150).
@@ -1038,7 +1038,6 @@ const contractAccountApproval: Hook = {
   object: 'crm_contract',
   events: ['beforeInsert'],
   priority: 80,
-  runAs: 'system',
   description: 'Refuse a NEW contract while its account is Pending or Rejected in account approval.',
   refusals: {
     VALIDATION_FAILED: {

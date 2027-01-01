@@ -38,6 +38,9 @@ const RUNTIME_TEST_FILES = [
   // `invoice_request_named_source_open` and `invoice_request_billing_reminder`:
   // what another company holds still counts, and is named to nobody.
   '3069-billing-two-companies.test.ts',
+  // hotcrm#3069 — `quote_named_account_approval`: an account named in the save
+  // that accepts the quote, one the writer reads and one they cannot open.
+  '3069-unread-account-approval.test.ts',
   'hooks-runtime.test.ts',
   'hooks-runtime-sales.test.ts',
   'hooks-runtime-service.test.ts',
