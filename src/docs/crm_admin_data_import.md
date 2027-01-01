@@ -164,9 +164,10 @@ Each file can carry an owner column holding a user's email address.
 - A blank owner makes **you**, the person running the import, the owner. This
   holds for leads too: imported leads are not spread across the sales reps the
   way a web-form lead is. Reassign them after the import if they should be.
-- **Invoices, payments, invoice requests and payment plans take no owner from
-  the file.** Each belongs to the owner of its order, else of its contract,
-  else of its account, whoever imports it.
+- **Leave the owner out of a file of invoices, payments, invoice requests or
+  payment plans.** Each belongs to the owner of its order, else of its contract,
+  else of its account, whoever imports it. Naming someone else needs the right
+  to change owners: without it the row is refused, with it the name is replaced.
 
 Naming anyone but yourself as the owner, in the file or afterwards, needs a
 HotCRM permission set that can change owners, such as **Sales Manager** or

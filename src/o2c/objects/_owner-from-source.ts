@@ -11,11 +11,18 @@ import type { HookApi } from '../../sales/objects/_hook-api';
  * the rep who sold. One implementation, registered on each of the four objects
  * (the factory shape of `_row-stamp.ts`).
  *
- * - **Derived for everybody.** A person, an import, a flow, an action, a
- *   billing run and a system write get the same owner; one the caller names is
- *   replaced. Nobody edits it either: `owner_id` is `readonly` on the four
- *   objects, so a person's plain edit of it is taken by the platform, and
- *   Change Owner is off (`userActions.transfer`).
+ * - **Derived for everybody.** A person, an import, a flow, an action and a
+ *   system write get the same owner.
+ * - **An owner the caller names is never kept, in one of two ways.** Naming
+ *   somebody else at creation needs the right to change owners on the object.
+ *   Without it the platform refuses the write before this hook runs (`403
+ *   PERMISSION_DENIED`; in an import, that row): finance on an invoice, a sales
+ *   manager on a plan step or a request. With it (finance on a payment, an
+ *   administrator, a system write) the name is replaced here.
+ * - **Nobody edits it.** `owner_id` is `readonly` on the four objects, so the
+ *   platform drops it from a person's edit, and Change Owner is off
+ *   (`userActions.transfer`). A SYSTEM update that writes `owner_id` is stored
+ *   as named: that is the door the follow flows use.
  * - **The order first, then the contract**, the order `owningCompany.inheritFrom`
  *   asks them in (hotcrm#3067), so the owner and the company come from one
  *   document. The invoice's request, and the payment's invoice and plan step,
@@ -27,7 +34,11 @@ import type { HookApi } from '../../sales/objects/_hook-api';
  *   the step's, its owner the owner of the order it names.
  * - **A document without an owner is passed over**, as one without a company is.
  *   With no owner on any of the three, the row keeps the platform's: whoever
- *   created it, or nobody.
+ *   created it, or nobody. So a row of an order nobody owns is the contract's
+ *   owner's while the order has none, and the customer's owner's once the
+ *   order's contract is cleared (the row's own contract is cleared with it). It
+ *   does not follow a new owner of that contract or customer: the follow flows
+ *   read the documents a row names, not whether those have an owner.
  * - **A row with neither an order nor a contract** (a deposit, an invoice on
  *   the account alone) takes the customer's owner right AFTER it is stored. The
  *   platform gives a row without a source document the company of its owner, so
@@ -39,6 +50,12 @@ import type { HookApi } from '../../sales/objects/_hook-api';
  *   other edit leaves the owner, so a row stored before this rule keeps the
  *   owner it has until its document gets a new one (record 8178805914 on the
  *   card: no script for old rows). An update never moves the company.
+ * - ⚠️ **One row per update.** A write by filter (`multi: true`) is one payload
+ *   for all its rows, so one that changes the order, contract or customer of
+ *   rows of two customers would give them all one owner. No door of the app
+ *   does that; code that moves such rows writes them by id.
+ * - **Restored from the recycle bin**, a row has the owner it had when it was
+ *   deleted, until its document gets a new one.
  *
  * When the owner of the document itself changes, the rows follow by
  * `../flows/owner-follows-source.flow.ts`: a module does not hook another
@@ -46,7 +63,8 @@ import type { HookApi } from '../../sales/objects/_hook-api';
  *
  * `runAs: 'system'` (AGENTS.md rule 9): whoever writes the row may not be able
  * to open the order, and the owner is a fact of the row, not something shown to
- * them. Each read is one document by its id, in the row's organization (rule 10).
+ * them. Each read is one document by its id, in the row's organization (rule
+ * 10). Before an insert the row has none yet, so it is the writer's session's.
  *
  * Priority 900: after every hook of the module that writes the order, the
  * contract or the account.
@@ -78,7 +96,7 @@ export function createOwnerFromSource(objectName: string, hookName: string): Hoo
       const stored = (ctx.result ?? {}) as Row;
       const before = (key: string): string => refId(previous[key]);
       const after = (key: string): string => refId(ctx.event === 'afterInsert' ? stored[key] : key in input ? input[key] : previous[key]);
-      const org = ctx.event === 'afterInsert' ? stored.organization_id : input.organization_id ?? previous.organization_id;
+      const org = ctx.event === 'afterInsert' ? stored.organization_id : input.organization_id ?? previous.organization_id ?? ctx.session?.organizationId;
       const inOrg = typeof org === 'string' && org ? { organization_id: org } : {};
       // The document that decides, and its owner.
       const decide = async (held: (key: string) => string): Promise<{ id: string; owner: string } | null> => {
@@ -97,7 +115,13 @@ export function createOwnerFromSource(objectName: string, hookName: string): Hoo
         if (named || typeof stored.id !== 'string') return;
         const now = await decide(after);
         if (!now || now.owner === refId(stored.owner_id)) return;
-        await api.object(ctx.object).update({ id: stored.id, owner_id: now.owner }, { where: { id: stored.id } });
+        const saved = await api.object(ctx.object).update({ id: stored.id, owner_id: now.owner }, { where: { id: stored.id } });
+        // The create answers with this row: without the second write's values it
+        // names the old owner, and a change sent with its `updated_at` is refused
+        // as somebody else's (409 CONCURRENT_UPDATE; `_seller-company.ts`).
+        stored.owner_id = now.owner;
+        const at = (saved as Row | null | undefined)?.updated_at;
+        if (at) stored.updated_at = at;
         return;
       }
       if (ctx.event === 'beforeInsert') {

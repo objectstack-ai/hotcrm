@@ -3,7 +3,7 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import {
-  approveAccount, flowRuns, hotcrmStack, landedFlowRuns, signUpPerson, systemInsert, systemUpdate, type Person,
+  approveAccount, flowRuns, hotcrmStack, landedFlowRuns, recordEngineWrites, runRecordFlow, signUpPerson, systemInsert, systemUpdate, type Person,
 } from './helpers/verify-stack';
 import { INVOICE_KIND, KIND_CELLS, KIND_HEADER } from './helpers/invoice-kind';
 
@@ -32,6 +32,8 @@ let customerOwner: Person;
 let contractOwner: Person;
 let orderOwner: Person;
 let next: Person;
+let nextOfContract: Person;
+let nextOfCustomer: Person;
 const name = new Map<string, string>();
 let k = 0;
 
@@ -104,6 +106,8 @@ beforeAll(async () => {
   contractOwner = await person('carl', "the contract's", 'crm_sales_rep', 'sales_rep');
   orderOwner = await person('ola', "the order's", 'crm_sales_rep', 'sales_rep');
   next = await person('nils', 'the new owner', 'crm_sales_rep', 'sales_rep');
+  nextOfContract = await person('nell', "the contract's new owner", 'crm_sales_rep', 'sales_rep');
+  nextOfCustomer = await person('noa', "the customer's new owner", 'crm_sales_rep', 'sales_rep');
   manager = await person('mia', 'the manager', 'crm_sales_manager', 'sales_manager');
   finance = await person('fay', 'finance', 'crm_ar_accountant', 'ar_accountant');
 }, 240_000);
@@ -149,6 +153,30 @@ describe('created: the owner of the order, else of the contract, else of the cus
     const doc = (): Rec => ({ ...REST_OF.crm_payment!(), crm_account: d.account, crm_sales_order: d.order.id, owner_id: next.id });
     expect(await ownerOf('crm_payment', await create(finance, 'crm_payment', doc()))).toBe("the order's");
     expect(await ownerOf('crm_payment', (await systemInsert(verify, 'crm_payment', doc())).id)).toBe("the order's");
+  });
+
+  it.each(OBJECTS.filter((o) => o !== 'crm_payment'))('naming another owner of %s without the right to change owners is refused', async (object) => {
+    const d = await deal();
+    const doc = { ...REST_OF[object]!(), crm_account: d.account, crm_sales_order: d.order.id, owner_id: next.id };
+    const res = await send(writerOf(object), 'POST', `data/${object}`, doc);
+    expect([res.status, res.body.code ?? res.body.error?.code], JSON.stringify(res.body)).toEqual([403, 'PERMISSION_DENIED']);
+    expect(await verify.rows(object, { crm_account: d.account })).toEqual([]);
+  });
+
+  it('the create answers with the owner and the time of the stored row, also with no document', async () => {
+    const d = await deal();
+    const res = await send(finance, 'POST', 'data/crm_payment', { ...REST_OF.crm_payment!(), crm_account: d.account });
+    const answered = (res.body.record ?? res.body.data ?? res.body) as Rec;
+    const kept = await row('crm_payment', answered.id);
+    expect([name.get(answered.owner_id), answered.updated_at]).toEqual(["the customer's", kept.updated_at]);
+  });
+
+  it('a document of another organization gives no owner (AGENTS.md rule 10)', async () => {
+    const d = await deal();
+    await stored('crm_sales_order', d.underContract.id, { organization_id: 'org_elsewhere' });
+    expect(await ownerOf('crm_payment', await create(finance, 'crm_payment', {
+      ...REST_OF.crm_payment!(), crm_account: d.account, crm_contract: d.contract, crm_sales_order: d.underContract.id,
+    }))).toBe("the contract's");
   });
 
   it('a payment on a plan step alone takes the step\'s order; one naming another order takes the order it names', async () => {
@@ -261,13 +289,15 @@ describe('it follows', () => {
     await changeOwner(manager, 'crm_sales_order', String(d.order.id), next);
     await settle(async () => expect(await owners(l)).toEqual({ ...start, order: 'the new owner' }));
 
-    await changeOwner(manager, 'crm_contract', d.contract, next);
-    await settle(async () => expect(await owners(l)).toEqual({ ...start, order: 'the new owner', contract: 'the new owner' }));
+    // Three different people, so a row that follows the wrong document shows.
+    const afterContract = { ...start, order: 'the new owner', contract: "the contract's new owner" };
+    await changeOwner(manager, 'crm_contract', d.contract, nextOfContract);
+    await settle(async () => expect(await owners(l)).toEqual(afterContract));
 
-    await changeOwner(manager, 'crm_account', d.account, next);
-    await settle(async () => expect(await owners(l)).toEqual({ ...start, order: 'the new owner', contract: 'the new owner', customer: 'the new owner' }));
+    await changeOwner(manager, 'crm_account', d.account, nextOfCustomer);
     const runs = await landedFlowRuns(verify, 'account_owner_follow', d.account);
     expect(runs.map((r) => r.status)).toEqual(['completed']);
+    expect(await owners(l)).toEqual({ ...afterContract, customer: "the customer's new owner" });
   });
 
   it('any other edit of the order starts nothing, and an order that loses its owner keeps its rows\' owner until it has one', async () => {
@@ -316,6 +346,35 @@ describe('it follows', () => {
     await settle(async () => expect(await ownerOf('crm_invoice', invoice)).toBe('the new owner'));
   });
 
+  it('a row that gets a contract beside its order keeps its owner: the order still decides', async () => {
+    const d = await deal();
+    const payment = await create(finance, 'crm_payment', { ...REST_OF.crm_payment!(), crm_account: d.account, crm_sales_order: d.underContract.id });
+    await stored('crm_payment', payment, { crm_contract: null, owner_id: finance.id });
+    const res = await send(finance, 'PATCH', `data/crm_payment/${payment}`, { crm_contract: d.contract });
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect([(await row('crm_payment', payment)).crm_contract, await ownerOf('crm_payment', payment)]).toEqual([d.contract, 'finance']);
+  });
+
+  it('a row of another organization does not follow (AGENTS.md rule 10)', async () => {
+    const d = await deal();
+    const made = () => create(finance, 'crm_payment', { ...REST_OF.crm_payment!(), crm_account: d.account, crm_sales_order: d.order.id });
+    const [here, elsewhere] = [await made(), await made()];
+    await stored('crm_payment', elsewhere, { organization_id: 'org_elsewhere' });
+    await changeOwner(manager, 'crm_sales_order', String(d.order.id), next);
+    await landedFlowRuns(verify, 'sales_order_owner_follow', String(d.order.id));
+    expect([await ownerOf('crm_payment', here), await ownerOf('crm_payment', elsewhere)]).toEqual(['the new owner', "the order's"]);
+  });
+
+  it('an order that has lost its owner again when the run reads it back moves nothing', async () => {
+    const d = await deal();
+    const payment = await create(finance, 'crm_payment', { ...REST_OF.crm_payment!(), crm_account: d.account, crm_sales_order: d.order.id });
+    await systemUpdate(verify, 'crm_sales_order', { id: d.order.id, owner_id: null });
+    // The write the run was started by named an owner; the stored order has none.
+    const run = await runRecordFlow(verify, 'sales_order_owner_follow', 'crm_sales_order', { ...d.order, owner_id: next.id });
+    expect(run.success, JSON.stringify(run)).toBe(true);
+    expect(await ownerOf('crm_payment', payment)).toBe("the order's");
+  });
+
   it('a row that breaks a rule of today holds back itself only', async () => {
     const d = await deal();
     const made = () => create(finance, 'crm_invoice', { ...REST_OF.crm_invoice!(), crm_account: d.account, crm_sales_order: d.order.id });
@@ -337,8 +396,15 @@ describe('it follows', () => {
     const held = async (object: string): Promise<string[]> =>
       [...new Set((await verify.rows(object, { crm_contract: d.contract })).map((r) => name.get(r.owner_id) ?? String(r.owner_id)))];
     expect([await held('crm_invoice'), await held('crm_payment')]).toEqual([["the contract's"], ["the contract's"]]);
-    await changeOwner(manager, 'crm_contract', d.contract, next);
-    await settle(async () => expect([await held('crm_invoice'), await held('crm_payment')]).toEqual([['the new owner'], ['the new owner']]));
+    const recorder = recordEngineWrites(verify);
+    try {
+      await changeOwner(manager, 'crm_contract', d.contract, next);
+      await settle(async () => expect([await held('crm_invoice'), await held('crm_payment')]).toEqual([['the new owner'], ['the new owner']]));
+      // One statement each, not one per row.
+      expect([recorder.of('crm_invoice', 'update').length, recorder.of('crm_payment', 'update').length]).toEqual([1, 1]);
+    } finally {
+      recorder.restore();
+    }
     expect((await verify.rows('crm_invoice', { crm_contract: d.contract, owner_id: next.id })).length).toBe(500);
   }, 180_000);
 });
