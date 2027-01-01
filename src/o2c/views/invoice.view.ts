@@ -1,11 +1,13 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { defineView } from '@objectstack/spec/ui';
+import { sellerNotOwningCompanyView } from '../../sales/views/_seller-not-owning-company';
 
 /**
  * Invoice Views
  *
  *   • grid — every invoice the reader can see, newest first.
+ *   • grid — invoices whose seller is not their owning company.
  *
  * Invoices and payments run in parallel (the 2026-11-26 ruling, hotcrm#2806):
  * an invoice is not set against payments, so it shows no paid or open amount,
@@ -38,5 +40,10 @@ export const InvoiceViews = defineView({
     ],
     sort: [{ field: 'issue_date', order: 'desc' }],
     pagination: { pageSize: 50 },
+  },
+
+  listViews: {
+    /** Documents to check in a group of companies (hotcrm#3068) */
+    seller_not_owning_company: sellerNotOwningCompanyView('crm_invoice', { number: 'invoice_number', amount: 'amount' }),
   },
 });

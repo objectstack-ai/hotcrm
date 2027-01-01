@@ -51,6 +51,11 @@ Each message is one complete package, so billing never has to come back and ask:
   two fields that are there for billing, **Billing Frequency** and
   **Payment Terms**, with whether it renews automatically and when it was
   signed.
+- **Your company.** Both messages name the company the record belongs to: its
+  name, legal name and tax number. A contract's message also names the
+  **Seller Company**; a deal has no seller yet, so its message has none. With
+  one company the message carries that company and an empty seller; with no
+  company set up, both are empty, and the message is sent all the same.
 - **The customer.** The account's name and account number, its billing address
   and country, phone and website: what billing needs to open the customer.
 - **What was sold.** Every line item of the deal: product, description,
@@ -97,7 +102,8 @@ closing a deal reduces no inventory.
 - **To switch it off,** empty the address and save. A message already queued is
   still sent. Deals won and contracts activated while it is off are never sent
   later.
-- **After an upgrade of HotCRM your copy keeps sending the old content.**
+- **After an upgrade of HotCRM your copy keeps sending the old content.** A
+  copy made before the companies were added goes on without them.
   Nothing warns you; the only sign is the version shown when you click
   **Overrides HotCRM**. Click **Restore package original** there and enter the
   values again to get the new version. What is won in between is not sent. On a
