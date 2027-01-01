@@ -4,6 +4,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { committedFile, hotcrmStack, signUpPerson, systemUpdate, type Person } from './helpers/verify-stack';
 import { INVOICEABLE_CONTRACT_STATUSES } from '../src/o2c/objects/_invoice-request-status';
+import invoiceRequestHooks from '../src/o2c/objects/invoice_request.hook';
 
 /**
  * An invoice request's Contract picker lists only the account's contracts the
@@ -106,18 +107,19 @@ const picker = (): Rec => (verify.metadata.object('crm_invoice_request')?.fields
 
 /**
  * The picker's candidate query on a request that names `account`, read as the
- * rep over `crm_contract` and kept to the contracts this file seeded: the
+ * rep over `crm_contract` and kept to the contracts this file seeded (the
+ * shared set, plus `also` for one a case seeds itself): the
  * `dependsOn` equality on the account, and each `lookupFilters` entry. Only the
  * operator the field declares is spelled; anything else fails.
  */
-const candidates = async (account: Rec): Promise<string[]> => {
+const candidates = async (account: Rec, also: string[] = []): Promise<string[]> => {
   const where: Rec = {};
   for (const dep of picker().dependsOn as string[]) where[dep] = ({ crm_account: account.id } as Rec)[dep];
   for (const entry of (picker().lookupFilters ?? []) as Entry[]) {
     if (entry.operator === 'in') where[entry.field] = { $in: entry.value };
     else throw new Error(`unexpected operator ${entry.operator}`);
   }
-  const ours = new Set([...Object.values(contracts), otherActivated]);
+  const ours = new Set([...Object.values(contracts), otherActivated, ...also]);
   const rows = await verify.rows('crm_contract', where, { as: rep.token });
   return rows.map((r) => String(r.id)).filter((id) => ours.has(id)).sort();
 };
@@ -153,6 +155,8 @@ describe("an invoice request's Contract picker (#3249)", () => {
   });
 
   it('admits exactly the statuses a submit with no order accepts (#3146)', async () => {
+    const quota = (invoiceRequestHooks as Rec[]).find((h) => h.name === 'invoice_request_quota');
+    const notActive = String(quota!.refusals.VALIDATION_FAILED.reasons.contract_not_active.message);
     const listed = new Set(await candidates(home));
     const pickerSays: Record<string, boolean> = {};
     const submitSays: Record<string, boolean> = {};
@@ -164,6 +168,9 @@ describe("an invoice request's Contract picker (#3249)", () => {
       else {
         expect(res.status, JSON.stringify(res.body)).toBe(400);
         expect(res.body.code).toBe('VALIDATION_FAILED');
+        // The wire carries no `reason` key; the refusal is told apart by its
+        // sentence, read from the hook's `contract_not_active` entry.
+        expect(res.body.error).toBe(notActive);
         submitSays[status] = false;
       }
     }
@@ -189,7 +196,8 @@ describe("an invoice request's Contract picker (#3249)", () => {
     // cannot move back from Activated, so this is how such a request exists.
     const contract = await contractOn(home, 'pending_signature');
     const id = await request({ crm_contract: contract });
-    expect(await candidates(home)).not.toContain(contract);
+    // `also` puts it in the kept set, so only the status rule can leave it out.
+    expect(await candidates(home, [contract])).not.toContain(contract);
 
     const read = await send('GET', `data/crm_invoice_request/${id}`);
     expect(read.status, JSON.stringify(read.body)).toBe(200);
