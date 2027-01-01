@@ -134,9 +134,9 @@ export const TenantAdminProfile = {
   // The field rows are NOT derived: since protocol 19 Modify All casts no
   // field vote, so a row is what opens a field another held set hides, and
   // the ruling signs `tenant_admin` for the account's Order to Cash totals
-  // only (hotcrm#2820, ruling 1 A part 1, comment 7239879200). The project's
-  // cost and the case's internal notes on `system_admin` are part 2, signed
-  // for `system_admin` alone.
+  // only (hotcrm#2820, ruling 1 A part 1, comment 7239879200). The case's
+  // internal notes on `system_admin` are part 2, signed for `system_admin`
+  // alone.
   fields: { ...O2C_ACCOUNT_FIGURE_FIELDS },
   systemPermissions: [
     'view_setup',

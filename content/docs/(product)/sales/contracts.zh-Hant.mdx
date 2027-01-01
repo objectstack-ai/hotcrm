@@ -251,7 +251,7 @@ description: 與客戶簽署的協議——條款、價值、續約，以及自�
 這兩次寫入都在儲存**之後**執行，失敗只記日誌、不向上拋，所以即使帳戶提升失敗，合約也已經是啟用狀態。它們還只掛在**更新**上——建立時就已經是 *Activated* 的合約（資料匯入、種子資料、一次性寫入整條記錄的整合）兩次都不會觸發，其帳戶仍然停留在潛在客戶。
 
 ### 每日——到期掃描
-這次掃描和下文的續約提醒都是排程類流程，所以只在開啟了排程類工作的部署上執行（見[系統管理 › 自動化](/zh-Hant/docs/administration/automation#scheduled-automation)）。預設安裝沒有開啟排程類工作：在那裡，合約不會自己到期，過了結束日期的 *Activated* 合約會一直保持 *Activated*，直到有人改它的狀態。
+這次掃描和下文的續約提醒都是排程類流程，所以在執行排程類工作的部署上執行，自 ObjectStack 19.1.0 起這是預設行為（見[系統管理 › 自動化](/zh-Hant/docs/administration/automation#scheduled-automation)）。關閉了排程類工作的部署上沒有這些：在那裡，合約不會自己到期，過了結束日期的 *Activated* 合約會一直保持 *Activated*，直到有人改它的狀態。
 
 在執行它的部署上，每晚午夜，系統會查找結束日期已過的 *Activated* 合約，並對每一份做兩件事，也只有這兩件：
 
@@ -302,7 +302,7 @@ description: 與客戶簽署的協議——條款、價值、續約，以及自�
 
 - **合約金額不能為負**——那是欄位自己的最小值 0，不是驗證規則，所以 $0 的保密協議照樣能存。**合約期限（月）**同理，最小值是 1。
 
-還有幾條關於刪除的規則。**已啟用或已過期的合約任何人都不能刪除，管理員也不例外**：刪除會被拒絕，並說明原因和出路——*「Contract … is Activated, so it cannot be deleted. Terminate it first.」*——因為合約是簽署內容的記錄，刪除框架協議還會清空它名下訂單的 **Contract** 欄位；已過期的合約是最終狀態，保留在記錄中。**Sales Rep 和 Sales Manager 只能刪除從未提交審批的「草稿」**（它的 **Submitted By** 為空；代表只限自己能編輯的客戶）。合約一旦提交過審批，即使被駁回或撤回成「草稿」，也只能終止、不能刪除，刪除時會說明：*「Contract … was submitted for approval, so it cannot be deleted: a submitted contract stays on record. Terminate it instead.」* **System Administrator** 仍可照常刪除「草稿」「審批中」「待簽署」或「已終止」的合約，用於修正資料。系統自身的刪除不受這條規則限制，隨客戶一起刪除的合約也不受限制。把合約底下的 **客戶** 刪掉是另一道檢查：合約屬於它的客戶（主從關係，刪除客戶會連帶刪除它的合約），而客戶守衛在仍有 *已啟用* 合約引用某個客戶類帳戶時拒絕刪除——*「Cannot delete customer account: 1 activated contract still references it. Terminate or reassign it first.」* 合約全是草稿、待簽署、已過期或已終止的客戶可以刪除，它的合約隨之刪除。
+還有幾條關於刪除的規則。**已啟用或已過期的合約任何人都不能刪除，管理員也不例外**：記錄的 ⋯ 選單和列表列的選單都不提供 **Delete**；仍然到達伺服器的刪除（匯入、整合或 REST API）會被拒絕，並點名這份合約、說明原因和出路——*「Contract "…" is Activated, so it cannot be deleted. Terminate it first.」*——因為合約是簽署內容的記錄，刪除框架協議還會清空它名下訂單的 **Contract** 欄位；已過期的合約是最終狀態，保留在記錄中。**Sales Rep 和 Sales Manager 只能刪除從未提交審批的「草稿」**（它的 **Submitted By** 為空；代表只限自己能編輯的客戶）。合約一旦提交過審批，即使被駁回或撤回成「草稿」，也只能終止、不能刪除，刪除時會說明：*「Contract "…" was submitted for approval, so it cannot be deleted: a submitted contract stays on record. Terminate it instead.」* **System Administrator** 仍可照常刪除「草稿」「審批中」「待簽署」或「已終止」的合約，用於修正資料。系統自身的刪除不受這條規則限制，隨客戶一起刪除的合約也不受限制。把合約底下的 **客戶** 刪掉是另一道檢查：合約屬於它的客戶（主從關係，刪除客戶會連帶刪除它的合約），而客戶守衛在仍有 *已啟用* 合約引用某個客戶類帳戶時拒絕刪除——*「Cannot delete customer account: 1 activated contract still references it. Terminate or reassign it first.」* 合約全是草稿、待簽署、已過期或已終止的客戶可以刪除，它的合約隨之刪除。
 
 ## 共享
 
@@ -354,7 +354,7 @@ description: 與客戶簽署的協議——條款、價值、續約，以及自�
 
 ## 給管理員的提示
 
-- 合約啟用是一個**物件 hook**（`src/sales/objects/contract.hook.ts`），不是 flow——蓋簽署日期和提升帳戶都寫在那裡，流程列表裡找不到它。到期掃描和續約提醒**才是**排程 flow，所以只有部署方開啟了排程類工作，它們才會執行。參見 [系統管理 › 自動化](/zh-Hant/docs/administration/automation#scheduled-automation)。
+- 合約啟用是一個**物件 hook**（`src/sales/objects/contract.hook.ts`），不是 flow——蓋簽署日期和提升帳戶都寫在那裡，流程列表裡找不到它。到期掃描和續約提醒**才是**排程 flow，所以除非管理員為部署關閉了排程類工作，它們都會執行。參見 [系統管理 › 自動化](/zh-Hant/docs/administration/automation#scheduled-automation)。
 - **Contract Approval** 流程決定由誰審批以及業務總監那一級的金額線（`src/sales/flows/contract-approval.flow.ts`；金額是 `CONTRACT_DIRECTOR_APPROVAL_AMOUNT`）。請給 *Sales Manager* 和 *Sales Director* 職位安排人員：職位空著，每份合約都會交給管理員。
 - 替業務經理審批的上級，如果既不擔任 *Sales Manager* 也不擔任 *Sales Director* 職位，可能打不開他要審批的合約（objectstack#44501）。平台修復之前，請給這個人安排這兩個職位之一。
 - 合約類型和計費週期選項列表是可擴展的。

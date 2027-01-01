@@ -55,8 +55,6 @@ const PRIMARY: Record<string, AnyRec> = {
   crm_expense: { pinned: ['submit_for_reimbursement'] },
   crm_expense_report: { pinned: ['submit_expense_report', 'mark_expense_report_paid'] },
   crm_expense_request: { pinned: ['submit_expense_request'] },
-  crm_timesheet: { pinned: ['submit_timesheet'] },
-  crm_project: { pinned: ['prepare_billing'] },
   crm_billing_milestone: { pinned: ['record_payment'] },
   crm_invoice_request: { pinned: ['submit_invoice_request', 'register_invoice'] },
   crm_invoice: { pinned: ['request_red_reversal', 'register_red_reversal'], more: ['void_invoice'] },

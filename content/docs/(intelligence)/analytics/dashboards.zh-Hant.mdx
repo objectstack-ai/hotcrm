@@ -1,17 +1,17 @@
 ---
 title: 儀表板
-description: 七個開箱即用的儀表板——CRM 概覽、銷售績效、銷售活動、客戶服務、高階主管概覽、產品目錄和項目概覽。
+description: 六個開箱即用的儀表板——CRM 概覽、銷售績效、銷售活動、客戶服務、高階主管概覽和產品目錄。
 ---
 
 # 儀表板
 
 本應用未隨附繁體中文語言包，因此本頁出現的介面名詞依固定順序取用：zh-CN 語言包已收錄者，採其用詞的繁體寫法；未收錄者，保留產品內的英文原名，不另造譯名。
 
-HotCRM 內建七個儀表板。每個都為特定角色而建構，回答該角色每天提出的問題。
+HotCRM 內建六個儀表板。每個都為特定角色而建構，回答該角色每天提出的問題。
 
 本頁列出的每一個磁貼，都是應用真正發布的磁貼。這些清單會在 CI 裡與儀表板中繼資料逐條比對（`test/docs-dashboard-tiles.test.ts`），所以產品中的磁貼一旦被改名、新增或刪除，本頁就會直接讓建構失敗，而不是悄悄開始說假話。
 
-## 七個儀表板
+## 六個儀表板
 
 | 儀表板 | 面向 | 回答 |
 | --- | --- | --- |
@@ -21,9 +21,8 @@ HotCRM 內建七個儀表板。每個都為特定角色而建構，回答該角�
 | 🎧 **Customer Service** | 服務客服、經理 | "我們在工單和 SLA 上表現如何？" |
 | 👔 **Executive Overview** | 高階主管、財務 | "我們達成目標了嗎？" |
 | 📦 **Product Catalog** | 銷售代表、定價負責人 | "產品目錄按類別都列了些什麼？" |
-| 📋 **Projects Overview** | 項目總監、項目管理辦公室、財務、項目經理 | "哪些項目在吃掉預算？誰的工時可以計費？" |
 
-七者都遵守 [共享規則](/zh-Hant/docs/administration/sharing-and-security)——你看到的內容取決於你的角色。建立在商機之上的三塊——CRM Overview、Sales Performance 與 Executive Overview——對不能讀取商機的人不出現在側邊欄裡，也按職位對服務專員與服務經理不出現。
+六者都遵守 [共享規則](/zh-Hant/docs/administration/sharing-and-security)——你看到的內容取決於你的角色。建立在商機之上的三塊——CRM Overview、Sales Performance 與 Executive Overview——對不能讀取商機的人不出現在側邊欄裡，也按職位對服務專員與服務經理不出現。
 
 **隱藏的儀表板不等於上鎖的儀表板。** Executive Overview 還對持有 `crm_sales_rep`、`crm_service_agent` 或 `crm_service_manager` 職位的人不出現在側邊欄裡，這樣他們打開應用時落在自己的工作上——銷售代表落在 **My Deals**——而不是公司層面的總覽。這只是為了聚焦而縮短選單，不是存取限制：銷售代表直接打開這個儀表板的連結，仍然能看到它。任何儀表板顯示什麼，由記錄可見性決定，而記錄可見性由 [共享規則](/zh-Hant/docs/administration/sharing-and-security#how-the-layers-combine) 設定：每個數字只彙總檢視者有權讀取的記錄，所以銷售代表看到的是高管版面下自己那一份資料，看不到任何他自己打不開的交易。
 
@@ -147,28 +146,9 @@ KPI 磁貼只有在宣告了對比時，才顯示「對比上期」或「對比�
 
 **控制項**：沒有。產品沒有可取窗的成交日期，產品目錄又是共用的，負責人篩選只能說明是誰錄入了條目。
 
-## 📋 Projects Overview
-
-整個交付項目組合彙總在一頁上，位於**項目交付**應用的**項目**分組下。它隨項目交付模組一起安裝，也隨模組一起移除。項目經理統計自己管理的項目；財務、項目總監和項目管理辦公室統計全部項目。只以團隊成員身分被安排在項目上的人看不到項目成本，所以側邊欄裡不會出現這個儀表板。
-
-**磁貼**：
-
-- **Projects Delivering** — 進行中、暫停和已完成的項目，也就是正在花錢的項目。
-- **Approved Budget** — 這些項目的核准預算。
-- **Actual Cost** — 它們已核准的人工和費用。草稿或等待審批的工時單還不算成本。
-- **Budget Used** — 實際成本合計除以核准預算合計，所以大項目的權重比小項目大；不是各項目百分比的平均值。
-- **Budget and Cost by Project** — 逐一項目並列核准預算與實際成本（長條圖）。
-- **Projects by Budget Status** — 正常、預警（80% 起）和超支（100% 起）；沒有預算的項目不計入（環圈圖）。
-- **Margin by Project** — 每個項目的計畫收入、實際成本、毛利和預算使用率（表格）。
-- **Projects by Status** — 全部項目，從草稿到已關閉；唯一不限於正在花錢的項目的磁貼（環圈圖）。
-- **Approved Hours by Week** — 已核准工時單上的工時，以及其中可計費的部分，按每筆工時實際發生的那一週統計（折線圖）。
-- **Billable Share by Person** — 每人的已核准工時及其中向客戶計費的比例；不計費人員安排的工時只計入總數（表格）。
-
-**控制項**：無。一個項目要持續好幾個月，按日期截取項目會把正在進行的項目排除在它自己的數字之外；工時磁貼改為按週排列。
-
 ## 你可以改什麼
 
-- **日期範圍** — 七個儀表板裡有四個帶選擇器，且四個都支援自訂區間。CRM Overview、Sales Performance 和 Executive Overview 以商機預計成交日期取窗，預設本季；Customer Service 以工單創建日期取窗，預設最近 90 天。Sales Activity、Product Catalog 和 Projects Overview 沒有選擇器，原因見上面各自的章節。每一個時間窗都由伺服器端解析，按 UTC 日曆日算："最近 7 天"指的是以今天的 UTC 日期結尾的那七個 UTC 日曆日，兩端都含。你自己的時鐘不參與其中——一位在 UTC+8 的讀者在當地時間凌晨 3 點打開儀表板，看到的時間窗是在上一個 UTC 午夜結束的，而不是在他自己的午夜。
+- **日期範圍** — 六個儀表板裡有四個帶選擇器，且四個都支援自訂區間。CRM Overview、Sales Performance 和 Executive Overview 以商機預計成交日期取窗，預設本季；Customer Service 以工單創建日期取窗，預設最近 90 天。Sales Activity 和 Product Catalog 沒有選擇器，原因見上面各自的章節。每一個時間窗都由伺服器端解析，按 UTC 日曆日算："最近 7 天"指的是以今天的 UTC 日期結尾的那七個 UTC 日曆日，兩端都含。你自己的時鐘不參與其中——一位在 UTC+8 的讀者在當地時間凌晨 3 點打開儀表板，看到的時間窗是在上一個 UTC 午夜結束的，而不是在他自己的午夜。
 - **篩選器** — 每個儀表板宣告自己的一套：Owner 各處都有，另外 Sales Performance 有 Deal Type、Customer Service 有 Priority、Executive Overview 有 Lead Source。
 - **重新整理** — Customer Service 每分鐘重新整理一次，Sales Performance 每三分鐘，其餘五個每五分鐘。
 

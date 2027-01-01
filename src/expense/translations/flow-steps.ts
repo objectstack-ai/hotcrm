@@ -19,7 +19,7 @@ export const ExpenseFlowStepTranslations: TranslationBundle = {
     flows: {
       expense_report_approval: {
         nodes: {
-          start: { label: '开始（提交了无项目的报销单）' },
+          start: { label: '开始（提交了报销单）' },
           check_manager: { label: '有上级？' },
           check_amount: { label: '合计 2000 或以上？' },
           end: { label: '结束' },
@@ -29,7 +29,7 @@ export const ExpenseFlowStepTranslations: TranslationBundle = {
       },
       expense_request_approval: {
         nodes: {
-          start: { label: '开始（提交了无项目的出差申请）' },
+          start: { label: '开始（提交了出差申请）' },
           check_manager: { label: '有上级？' },
           end: { label: '结束' },
           stamp_approver: { label: '记录上级为审批人' },
@@ -52,7 +52,7 @@ export const ExpenseFlowStepTranslations: TranslationBundle = {
     flows: {
       expense_report_approval: {
         nodes: {
-          start: { label: '開始（プロジェクトなしの精算書の申請時）' },
+          start: { label: '開始（精算書の申請時）' },
           check_manager: { label: '上長がいる？' },
           check_amount: { label: '合計 2000 以上？' },
           end: { label: '終了' },
@@ -62,7 +62,7 @@ export const ExpenseFlowStepTranslations: TranslationBundle = {
       },
       expense_request_approval: {
         nodes: {
-          start: { label: '開始（プロジェクトなしの出張申請の申請時）' },
+          start: { label: '開始（出張申請の申請時）' },
           check_manager: { label: '上長がいる？' },
           end: { label: '終了' },
           stamp_approver: { label: '上長を承認者として記録' },
@@ -85,7 +85,7 @@ export const ExpenseFlowStepTranslations: TranslationBundle = {
     flows: {
       expense_report_approval: {
         nodes: {
-          start: { label: 'Inicio (informe sin proyecto enviado)' },
+          start: { label: 'Inicio (informe enviado)' },
           check_manager: { label: '¿Tiene responsable?' },
           check_amount: { label: '¿Total de 2000 o más?' },
           end: { label: 'Fin' },
@@ -95,7 +95,7 @@ export const ExpenseFlowStepTranslations: TranslationBundle = {
       },
       expense_request_approval: {
         nodes: {
-          start: { label: 'Inicio (solicitud de viaje sin proyecto enviada)' },
+          start: { label: 'Inicio (solicitud de viaje enviada)' },
           check_manager: { label: '¿Tiene responsable?' },
           end: { label: 'Fin' },
           stamp_approver: { label: 'Registrar al responsable como aprobador' },

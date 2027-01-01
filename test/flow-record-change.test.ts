@@ -6,9 +6,7 @@ import { CaseEscalationFlow } from '../src/service/flows/case-escalation.flow';
 import { ContactWelcomeFlow } from '../src/sales/flows/contact-welcome.flow';
 import { LeadAssignmentFlow } from '../src/sales/flows/lead-assignment.flow';
 import { OpportunityApprovalFlow } from '../src/sales/flows/opportunity-approval.flow';
-import { TimesheetApprovalFlow } from '../src/psa/flows/submission-approval.flow';
 import { ExpenseRequestApprovalFlow } from '../src/expense/flows/expense-request-approval.flow';
-import { ExpenseRequestProjectApprovalFlow } from '../src/psa/flows/expense-request-project-approval.flow';
 import { allFlows } from '../objectstack.composition';
 import {
   hotcrmStack, signUpPerson, guestInsert, systemUpdate, flowRuns, notificationsTo, runRecordFlow, conditionHolds,
@@ -670,8 +668,9 @@ describe('record-after-write: one flow covers the insert and the update', () => 
   // opportunity_approval left the list in hotcrm#3206: it starts on the press
   // of Submit for Approval, an update, and binds record-after-update.
   const MERGED = [
-    CaseEscalationFlow, TimesheetApprovalFlow,
-    ExpenseRequestApprovalFlow, ExpenseRequestProjectApprovalFlow,
+    // The timesheet and the travel request's project paths left with Project
+    // Delivery (hotcrm#3214).
+    CaseEscalationFlow, ExpenseRequestApprovalFlow,
   ] as unknown as Rec[];
   const startOf = (f: Rec) => (f.nodes as Rec[]).find((n) => n.id === 'start')!;
 

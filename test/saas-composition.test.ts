@@ -4,8 +4,8 @@ import { describe, it, expect, beforeAll, vi } from 'vitest';
 import { PLATFORM_CAPABILITIES } from '@objectstack/spec/security';
 import defaultStack from './helpers/composed-stack';
 import {
-  CrmSeedDataAllLocales, SaasTenantSeedData, ServiceSeedData, RevenueSeedData, MarketingSeedData, PsaSeedData, O2cSeedData, ExpenseSeedData,
-  AppSeedData, serviceStack, revenueStack, marketingStack, psaStack, o2cStack, expenseStack, appStack,
+  CrmSeedDataAllLocales, SaasTenantSeedData, ServiceSeedData, RevenueSeedData, MarketingSeedData, O2cSeedData, ExpenseSeedData,
+  AppSeedData, serviceStack, revenueStack, marketingStack, o2cStack, expenseStack, appStack,
 } from '../objectstack.composition';
 import { COMPOSITION_ENV_VAR, resolveComposition } from '../src/sales/data/index';
 import { SystemAdminProfile } from '../src/sales/profiles/system-admin.profile';
@@ -138,11 +138,6 @@ describe('the default composition is the community app, untouched', () => {
       'crm_campaign', 'crm_campaign_member', 'crm_campaign_member',
       'crm_campaign', 'crm_campaign_member', 'crm_campaign_member',
     ]);
-    expect(objectsOf(psaStack.data)).toEqual(objectsOf(PsaSeedData));
-    expect(objectsOf(psaStack.data)).toEqual([
-      'crm_rate_card', 'crm_project', 'crm_project_task', 'crm_project_budget', 'crm_project_budget_line',
-      'crm_rate_card', 'crm_project', 'crm_project_task', 'crm_project_budget', 'crm_project_budget_line',
-    ]);
     expect(objectsOf(o2cStack.data)).toEqual(objectsOf(O2cSeedData));
     // Order to Cash (#2529): the plan, its invoices, their payments.
     expect(objectsOf(o2cStack.data)).toEqual([
@@ -154,7 +149,7 @@ describe('the default composition is the community app, untouched', () => {
     expect(objectsOf(expenseStack.data)).toEqual(['crm_expense_standard', 'crm_expense_standard']);
     expect(objectsOf(appStack.data)).toEqual(objectsOf(AppSeedData));
     expect(
-      [serviceStack, revenueStack, marketingStack, psaStack, o2cStack, expenseStack, appStack].flatMap((stack) => objectsOf(stack.data)).sort(),
+      [serviceStack, revenueStack, marketingStack, o2cStack, expenseStack, appStack].flatMap((stack) => objectsOf(stack.data)).sort(),
     ).toEqual(objectsOf(CrmSeedDataAllLocales).sort());
   });
 

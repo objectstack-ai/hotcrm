@@ -41,14 +41,6 @@ OWD is the *most restrictive* setting for each object. Everything else widens it
 | Invoice Request Line | Controlled by Parent (Invoice Request) | A line is part of the request |
 | Invoice Line | Controlled by Parent (Invoice) | One tax rate's line of the invoice; it follows the invoice |
 | Red Reversal Request | Controlled by Parent (Invoice) | A request to red-reverse the whole invoice; it follows the invoice |
-| Project | Private | The owner, the people staffed on it and its project manager reach it through the two rules below; finance and delivery leadership read every project |
-| Project Member | Controlled by Parent (Project) | A staffing row is part of the project |
-| Project Task | Controlled by Parent (Project) | A task is part of the project's plan |
-| Project Budget | Controlled by Parent (Project) | A budget version is part of the project's finances |
-| Budget Line | Controlled by Parent (Project Budget) | A planned cost is part of its budget version |
-| Rate Card | Public Read-Only | Everyone staffs and bills at the same grades; the cost rate is hidden from team members by field security |
-| Timesheet | Private | A person's hours are their own; the approver reaches the timesheet through a rule |
-| Time Entry | Controlled by Parent (Timesheet) | A day's hours are part of the timesheet |
 | Expense | Private | A person's spending is their own; the approver reaches the expense through a rule |
 | Expense Report | Private | Like the expenses on it; the approver reaches the report through a rule, and finance reads every one |
 | Travel Request | Private | A person's trip is their own; the approver reaches the request through a rule, finance reads every request |
@@ -71,7 +63,7 @@ OWD is the *most restrictive* setting for each object. Everything else widens it
 
 ### Controlled by Parent, in practice
 
-For the twenty-six parent-derived objects above, there is nothing to configure per user: access is *computed*.
+For the twenty-one parent-derived objects above, there is nothing to configure per user: access is *computed*.
 
 - **Read** — you see the rows whose parent you can see, and "can see" means every route that would let you open the parent directly: you own it, a sharing rule granted it, or someone shared it with you by hand. Measured against the shipped stack (platform 17.0.0-rc.4): a rep who can read exactly one account reads **that** account's contacts, quotes and contracts and no others, and reads the line items of exactly those quotes — the chain quote line item → quote → account is resolved level by level (platform 17.4.0, objectstack-ai/objectstack#11082). The account reaching that rep only through a territory rule is the point — a parent held by a share counts as a parent you can see.
 - **Write** — adding, changing or removing a row requires **edit** access to the parent, resolved the same way as reads. A row under a parent you cannot edit is refused, naming the parent that stopped it. Payment Plan, Invoice and Payment are the exception: they ask only **read** access to the contract, so a rep keeps the plan of a contract they read and finance enters invoices and payments on contracts it does not edit, each as far as their own permission set allows (#2462). Billing Info and Invoice Request, with its lines, ask only **read** access to the account in the same way, so finance, who reads every account and edits none, ticks Verified and cancels or completes an invoice request.
@@ -82,16 +74,14 @@ Because access is derived, ownership of the child row is irrelevant — a quote 
 
 ## Layer 2 — Positions
 
-A **position** is a flat group used to distribute access. HotCRM ships eighteen:
+A **position** is a flat group used to distribute access. HotCRM ships fourteen:
 
 ```
 crm_executive
 crm_sales_director      crm_sales_manager       crm_sales_rep
 crm_service_director    crm_service_manager     crm_service_agent
 crm_marketing_director  crm_marketing_manager   crm_marketing_user
-crm_ar_accountant
-crm_project_director    crm_pmo                 crm_project_manager
-crm_project_member      crm_finance_controller
+crm_ar_accountant       crm_finance_controller
 crm_na_sales_team       crm_eu_sales_team       (territory groupings)
 ```
 
@@ -127,13 +117,9 @@ Criteria-based rules are the enforced flavour: matching records materialise real
 | Escalated Cases — Previous Owner | Case | Read | the user in the case's `escalated_from` field — the agent an escalation took it from, until it is Closed |
 | Live Campaigns — Marketing Manager | Campaign | Edit | `crm_marketing_manager` — planning / in-progress campaigns |
 | Live Campaigns — Marketing Director | Campaign | Edit | `crm_marketing_director` — the same campaigns |
-| Projects — Team | Project | Read | the users in the project's `team_members` field — everyone staffed on it, the project manager included, who also has the next rule |
-| Projects — Project Manager | Project | Edit | the user in the project's `project_manager` field |
-| Projects — Finance | Project | Edit | `crm_finance_controller`, `crm_project_director`, `crm_pmo` — every project (one rule per position; it can edit them, never delete one) |
-| Timesheets — Approver | Timesheet | Edit | the user in the timesheet's `approver` field — the project manager when it was created |
 | Expenses — Approver | Expense | Edit | the user in the expense's `approver` field — copied from its expense report when the report is submitted |
-| Expense Reports — Approver | Expense Report | Edit | the user in the report's `approver` field — named when it is submitted: the spender's manager, or the project's manager for a report on a project |
-| Travel Requests — Approver | Travel Request | Edit | the user in the request's `approver` field — named when it is submitted: the traveler's manager, or the project's Project Manager for a request on a project |
+| Expense Reports — Approver | Expense Report | Edit | the user in the report's `approver` field — named when it is submitted: the spender's manager |
+| Travel Requests — Approver | Travel Request | Edit | the user in the request's `approver` field — named when it is submitted: the traveler's manager |
 
 Create your own in **Setup → Sharing Rules**.
 
@@ -182,7 +168,6 @@ Sharing rules are authored **per object**. Widening `Account` widens accounts �
 | Cases | Their own only, plus open critical cases if they hold `crm_service_manager` or `crm_service_director` |
 | Tasks | Their own only |
 | Events | Their own only |
-| Projects | The projects they own, are staffed on or manage, plus every project if they hold `crm_finance_controller`, `crm_project_director` or `crm_pmo` — a project does not follow its account |
 | Expense Reports | The reports they submitted, plus the ones whose `approver` field names them — a report does not follow its account |
 
 So a territory rule hands over the account record with its contacts, quotes and contracts; the deal, case, task and meeting history underneath stays with its owners, and those related lists can look empty or partial on an account the user can otherwise read in full.
@@ -229,7 +214,6 @@ already edit:
 | Sales Manager | the sales book — leads, accounts, contacts, opportunities, quotes, contracts, orders, tasks, meetings |
 | Service Director | cases they may edit — their own; the open critical cases shared to them are read only |
 | Marketing User | the campaigns they may edit |
-| Project Manager | the projects they may edit |
 | Service Agent | tasks only (so an escalation can hand work to the account owner) |
 | Sales Rep | nothing — records are assigned *to* them |
 
@@ -242,18 +226,17 @@ form. A Sales Manager, for one, can still reassign a forecast that way.
 Change Owner is offered where a record's owner is the person who holds the work:
 
 - **Offered:** leads, accounts, contacts, opportunities, quotes, contracts,
-  orders, tasks, meetings, cases, campaigns, projects, price books and
+  orders, tasks, meetings, cases, campaigns, price books and
   knowledge articles.
 - **Not on a converted lead, and on a meeting only while it is Planned.** A
   converted lead is history: the work moved on to the account, contact and
   opportunity it became. A Held, Cancelled or No Show meeting is the record of
   what happened, so only a meeting still Planned can be handed on.
 - **Not where the owner is the person the record is about:** forecasts,
-  timesheets, expenses, expense reports and travel requests.
-- **Not on reference data:** products, rate cards and expense standards.
+  expenses, expense reports and travel requests.
+- **Not on reference data:** products and expense standards.
 - **Not on lines and other parts of a parent record** — opportunity and quote
-  lines, order lines, invoices, payments, budgets, team members, time entries
-  and the like. They follow their parent: reassign the parent instead.
+  lines, order lines, invoices, payments and the like. They follow their parent: reassign the parent instead.
 
 Four everyday actions are **not** transfers and need no such permission:
 
@@ -282,7 +265,9 @@ administrator or your sales manager.
 
 ### Private opportunities
 
-`Private` on an opportunity is enforced on top of everything above: a deal a user flags **Private** stays visible to its owner (and to administrators) only, even for profiles that otherwise hold org-wide opportunity read, such as Sales Manager, Sales Leadership, Marketing User, Finance Controller and Project Manager. Use it for board-level or acquisition-sensitive deals.
+`Private` on an opportunity is enforced on top of everything above: a deal a user flags **Private** stays visible to its owner (and to administrators) only, even for profiles that otherwise hold org-wide opportunity read, such as Sales Manager, Sales Leadership, Marketing User and Finance Controller. Use it for board-level or acquisition-sensitive deals.
+
+One exception, since ObjectStack 19.1: while the deal's approval waits on someone (the sales managers, or the director on the second step of a large deal), that person can open the deal to decide it, even though they are not its owner. The read ends when the request does (approved, rejected or recalled), and it gives no edit rights. A sales manager the request does not wait on still cannot see the deal.
 
 ## Field-Level Security (FLS)
 

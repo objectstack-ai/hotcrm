@@ -120,8 +120,8 @@
  *   holds `modifyAllRecords` on — the sales book it owns the number for — plus
  *   `crm_forecast`, which kept the bit when #2277 replaced Modify All there
  *   with an edit share, and `crm_contract`, #2697); `service_director` on
- *   `crm_case`, `marketing_user` on `crm_campaign` and `project_manager` on
- *   `crm_project` (#2697); and `service_agent` on `crm_task`, for the
+ *   `crm_case` and `marketing_user` on `crm_campaign` (#2697); and
+ *   `service_agent` on `crm_task`, for the
  *   escalation hook.
  *
  * Where `modifyAllRecords` is held it already implies the bit, so authoring it
@@ -140,8 +140,6 @@ export { CrmUserProfile } from './crm-user.profile';
 export { FinanceControllerProfile } from './finance-controller.profile';
 export { GuestPortalProfile } from './guest-portal.profile';
 export { MarketingUserProfile } from './marketing-user.profile';
-export { ProjectManagerProfile } from './project-manager.profile';
-export { ProjectMemberProfile } from './project-member.profile';
 export { SalesLeadershipProfile } from './sales-leadership.profile';
 export { SalesManagerProfile } from './sales-manager.profile';
 export { SalesRepProfile } from './sales-rep.profile';

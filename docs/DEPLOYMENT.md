@@ -90,8 +90,8 @@ truth for how a release authenticates.
 | Setting | Current source |
 | --- | --- |
 | App id | the app package's manifest id (`src/sales/index.ts`) |
-| App version | `package.json` and all seven package manifests (`src/sales/index.ts`, `src/service/index.ts`, `src/revenue/index.ts`, `src/marketing/index.ts`, `src/o2c/index.ts`, `src/expense/index.ts`, `src/psa/index.ts`) |
-| Capabilities | `requires` in each of the seven package stacks (`src/sales/index.ts`, `src/service/index.ts`, `src/revenue/index.ts`, `src/marketing/index.ts`, `src/o2c/index.ts`, `src/expense/index.ts`, `src/psa/index.ts`) |
+| App version | `package.json` and all six package manifests (`src/sales/index.ts`, `src/service/index.ts`, `src/revenue/index.ts`, `src/marketing/index.ts`, `src/o2c/index.ts`, `src/expense/index.ts`) |
+| Capabilities | `requires` in each of the six package stacks (`src/sales/index.ts`, `src/service/index.ts`, `src/revenue/index.ts`, `src/marketing/index.ts`, `src/o2c/index.ts`, `src/expense/index.ts`) |
 | Local dev port | `package.json` scripts |
 | Seed data | `src/*/data/index.ts` |
 

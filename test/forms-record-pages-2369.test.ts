@@ -97,7 +97,6 @@ describe('rows 4 and 5: the record header and pickers lead with what people scan
     expect(listColumns('crm_account', 'crm_account')).toEqual(['account_number', 'name', 'type', 'owner_id']);
     expect(listColumns('crm_account', 'crm_quote')).toEqual(['quote_number', 'name', 'status', 'total_price']);
     expect(listColumns('crm_contact', 'crm_quote')).toEqual(['quote_number', 'name', 'crm_account', 'status', 'total_price']);
-    expect(listColumns('crm_account', 'crm_project')).toEqual(['project_number', 'name', 'kind', 'status', 'planned_end', 'project_manager']);
     expect(listColumns('crm_opportunity', 'crm_quote')).toEqual(['quote_number', 'name', 'crm_account', 'status', 'total_price']);
     expect(listColumns('crm_case', 'crm_knowledge_article')).toEqual(['article_number', 'title', 'category', 'status', 'audience']);
   });

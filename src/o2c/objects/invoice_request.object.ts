@@ -5,7 +5,8 @@ import { F, P, expression } from '@objectstack/spec';
 import { sellerCompanyField, sellerIsCompany } from '../../sales/objects/_seller-company';
 import { INVOICE_MEDIUM_OPTIONS, INVOICE_TYPE_OPTIONS } from './_invoice-kinds';
 import {
-  BILLING_DETAIL_OPTIONS, BILLING_REMINDER_OPTIONS, INVOICE_REQUEST_STATUS_OPTIONS, ORDER_CHECK_OPTIONS, QUOTA_CHECK_OPTIONS,
+  BILLING_DETAIL_OPTIONS, BILLING_REMINDER_OPTIONS, INVOICE_REQUEST_STATUS_OPTIONS, INVOICEABLE_ORDER_STATUSES, ORDER_CHECK_OPTIONS,
+  QUOTA_CHECK_OPTIONS,
 } from './_invoice-request-status';
 
 /**
@@ -181,11 +182,16 @@ export const InvoiceRequest = ObjectSchema.create({
 
     // Picking the order fills the account and the order's contract, as on the
     // invoice; `invoice_request_row_stamp` does the same on every save and
-    // refuses another account's order.
+    // refuses another account's order. The picker lists the account's orders
+    // a request may be submitted on, Confirmed and Completed (hotcrm#3224),
+    // the same list the submit checks (`INVOICEABLE_ORDER_STATUSES`). It only
+    // narrows the choice: a request whose order later moves keeps and shows
+    // it, and the submit is still what refuses.
     crm_sales_order: Field.lookup('crm_sales_order', {
       label: 'Order',
       group: 'request',
       dependsOn: ['crm_account'],
+      lookupFilters: [{ field: 'status', operator: 'in', value: [...INVOICEABLE_ORDER_STATUSES] }],
       deleteBehavior: 'restrict',
       readonlyWhen: REQUEST_LOCKED,
       lookupAutofill: [

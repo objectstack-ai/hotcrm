@@ -130,7 +130,6 @@ the record is created:
 | **Payment Plan** and **Invoice Request** | order, contract |
 | **Invoice** | invoice request, order, contract |
 | **Payment** | invoice, payment plan, order, contract |
-| **Project** | order, contract, opportunity |
 
 With none of them it belongs to the company of its owner. Accounts, leads and
 opportunities always do. A contact, billing info and the lines of a document

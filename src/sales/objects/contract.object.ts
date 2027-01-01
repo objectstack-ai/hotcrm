@@ -54,7 +54,21 @@ export const Contract = ObjectSchema.create({
   owningCompany: { inheritFrom: ['crm_sales_order', 'crm_opportunity'] },
   // Change Owner is offered (#2697), against the `controlled_by_parent` default
   // of off: a contract has a real owner, the rep who manages it.
-  userActions: { transfer: true },
+  //
+  // No Delete on an Activated or Expired contract (hotcrm#3226), in the
+  // record's ⋯ menu or a list row's: `contract_delete_guard`
+  // (`./contract.hook.ts`) refuses that delete for everyone, administrators
+  // included, and the button only led to the refusal after the confirm
+  // dialog. The guard stays the rule; the predicate hides exactly its two
+  // unconditional statuses. Its per-person cases (a submitted Draft, another
+  // status for anyone but an administrator) stay with the guard, since the
+  // delete grant is the profile's. Pinned in `test/contract-delete-guard.test.ts`.
+  userActions: {
+    transfer: true,
+    delete: {
+      visibleWhen: P`!(has(record.status) && (record.status == "activated" || record.status == "expired"))`,
+    },
+  },
   // The record title is the contract's name (hotcrm#2746), as on the quote and
   // the order: approvals, notifications, lookup chips and the account's
   // Contracts tab show it, so two contracts of one customer read apart. Until

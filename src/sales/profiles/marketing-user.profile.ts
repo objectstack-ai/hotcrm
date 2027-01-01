@@ -15,7 +15,7 @@ export const MarketingUserProfile = {
   // across apps. Sets merge most-visible-wins, and every member also holds
   // `crm_user`, which says nothing here, so silence never re-shows an app.
   // Marketing keeps Sales beside Marketing: the leads and deals it targets.
-  tabPermissions: { crm_service: 'hidden' as const, crm_o2c: 'hidden' as const, crm_psa: 'hidden' as const },
+  tabPermissions: { crm_service: 'hidden' as const, crm_o2c: 'hidden' as const },
   objects: {
     // Their own expenses and travel requests, as every internal set (hotcrm#2556, hotcrm#2578, `_expense-grants.ts`).
     crm_expense: EXPENSE_OWN,

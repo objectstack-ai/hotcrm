@@ -249,7 +249,7 @@ description: 与客户签署的协议——条款、价值、续约，以及自�
 这两次写入都在保存**之后**执行，失败只记日志、不向上抛，所以即使账户提升失败，合同也已经是激活状态。它们还只挂在**更新**上——创建时就已经是 *Activated* 的合同（数据导入、种子数据、一次性写入整条记录的集成）两次都不会触发，其账户仍然停留在潜在客户。
 
 ### 每日——到期扫描
-这次扫描和下文的续约提醒都是计划类流程，所以只在开启了计划类工作的部署上运行（见[系统管理 › 自动化](/zh-Hans/docs/administration/automation#scheduled-automation)）。默认安装没有开启计划类工作：在那里，合同不会自己到期，过了结束日期的 *Activated* 合同会一直保持 *Activated*，直到有人改它的状态。
+这次扫描和下文的续约提醒都是计划类流程，所以在运行计划类工作的部署上运行，自 ObjectStack 19.1.0 起这是默认行为（见[系统管理 › 自动化](/zh-Hans/docs/administration/automation#scheduled-automation)）。关闭了计划类工作的部署上没有这些：在那里，合同不会自己到期，过了结束日期的 *Activated* 合同会一直保持 *Activated*，直到有人改它的状态。
 
 在运行它的部署上，每晚午夜，系统会查找结束日期已过的 *Activated* 合同，并对每一份做两件事，也只有这两件：
 
@@ -300,7 +300,7 @@ description: 与客户签署的协议——条款、价值、续约，以及自�
 
 - **合同金额不能为负**——那是字段自己的最小值 0，不是校验规则，所以 $0 的保密协议照样能存。**合同期限（月）**同理，最小值是 1。
 
-还有几条关于删除的规则。**已激活或已过期的合同任何人都不能删除，管理员也不例外**：删除会被拒绝，并说明原因和出路——*“Contract … is Activated, so it cannot be deleted. Terminate it first.”*——因为合同是签署内容的记录，删除框架协议还会清空它名下订单的 **关联合同** 字段；已过期的合同是最终状态，保留在记录中。**Sales Rep 和 Sales Manager 只能删除从未提交审批的「草稿」**（它的**提交人**为空；代表只限自己能编辑的客户）。合同一旦提交过审批，即使被驳回或撤回成「草稿」，也只能终止、不能删除，删除时会说明：*“Contract … was submitted for approval, so it cannot be deleted: a submitted contract stays on record. Terminate it instead.”* **System Administrator** 仍可照常删除「草稿」「审批中」「待签署」或「已终止」的合同，用于修正数据。系统自身的删除不受这条规则限制，随客户一起删除的合同也不受限制。把合同底下的 **客户** 删掉是另一道检查：合同属于它的客户（主从关系，删除客户会级联删除它的合同），而客户守卫在仍有 *已激活* 合同引用某个客户类账户时拒绝删除——*“Cannot delete customer account: 1 activated contract still references it. Terminate or reassign it first.”* 合同全是草稿、待签署、已过期或已终止的客户可以删除，它的合同随之删除。
+还有几条关于删除的规则。**已激活或已过期的合同任何人都不能删除，管理员也不例外**：记录的 ⋯ 菜单和列表行的菜单都不提供**删除**；仍然到达服务器的删除（导入、集成或 REST API）会被拒绝，并点名这份合同、说明原因和出路——*“Contract "…" is Activated, so it cannot be deleted. Terminate it first.”*——因为合同是签署内容的记录，删除框架协议还会清空它名下订单的 **关联合同** 字段；已过期的合同是最终状态，保留在记录中。**Sales Rep 和 Sales Manager 只能删除从未提交审批的「草稿」**（它的**提交人**为空；代表只限自己能编辑的客户）。合同一旦提交过审批，即使被驳回或撤回成「草稿」，也只能终止、不能删除，删除时会说明：*“Contract "…" was submitted for approval, so it cannot be deleted: a submitted contract stays on record. Terminate it instead.”* **System Administrator** 仍可照常删除「草稿」「审批中」「待签署」或「已终止」的合同，用于修正数据。系统自身的删除不受这条规则限制，随客户一起删除的合同也不受限制。把合同底下的 **客户** 删掉是另一道检查：合同属于它的客户（主从关系，删除客户会级联删除它的合同），而客户守卫在仍有 *已激活* 合同引用某个客户类账户时拒绝删除——*“Cannot delete customer account: 1 activated contract still references it. Terminate or reassign it first.”* 合同全是草稿、待签署、已过期或已终止的客户可以删除，它的合同随之删除。
 
 ## 共享
 
@@ -352,7 +352,7 @@ description: 与客户签署的协议——条款、价值、续约，以及自�
 
 ## 给管理员的提示
 
-- 合同激活是一个**对象 hook**（`src/sales/objects/contract.hook.ts`），不是 flow——盖签署日期和提升账户都写在那里，流程列表里找不到它。到期扫描和续约提醒**才是**定时 flow，所以只有部署方开启了计划类工作，它们才会运行。参见 [系统管理 › 自动化](/zh-Hans/docs/administration/automation#scheduled-automation)。
+- 合同激活是一个**对象 hook**（`src/sales/objects/contract.hook.ts`），不是 flow——盖签署日期和提升账户都写在那里，流程列表里找不到它。到期扫描和续约提醒**才是**定时 flow，所以除非管理员为部署关闭了计划类工作，它们都会运行。参见 [系统管理 › 自动化](/zh-Hans/docs/administration/automation#scheduled-automation)。
 - **Contract Approval** 流程决定由谁审批以及销售总监那一级的金额线（`src/sales/flows/contract-approval.flow.ts`；金额是 `CONTRACT_DIRECTOR_APPROVAL_AMOUNT`）。请给 *Sales Manager* 和 *Sales Director* 岗位安排人员：岗位空着，每份合同都会交给管理员。
 - 替销售经理审批的上级，如果既不担任 *Sales Manager* 也不担任 *Sales Director* 岗位，可能打不开他要审批的合同（objectstack#44501）。平台修复之前，请给这个人安排这两个岗位之一。
 - 合同类型和计费周期选项列表是可扩展的。

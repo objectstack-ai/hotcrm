@@ -17,11 +17,11 @@ A **cube** is a pre-modeled, multi-dimensional dataset: a set of named **measure
 
 ## Where the semantic layer lives
 
-The four dataset barrels — `src/sales/datasets/index.ts`, `src/service/datasets/index.ts`, `src/revenue/datasets/index.ts` and `src/psa/datasets/index.ts` — **are** the semantic layer, and together they are the one place that describes itself completely: every dataset declares its own dimensions and measures, with the labels a report or a tile selects them by, right there in source.
+The three dataset barrels — `src/sales/datasets/index.ts`, `src/service/datasets/index.ts` and `src/revenue/datasets/index.ts` — **are** the semantic layer, and together they are the one place that describes itself completely: every dataset declares its own dimensions and measures, with the labels a report or a tile selects them by, right there in source.
 
 **This page does not reproduce that list, on purpose.** A roster copied into prose has no producer. It is right on the day it is written and quietly wrong on the day someone adds a measure — a bill this neighbourhood has already paid four times. So when you need the exact name to put in a report or a tile, read `src/*/datasets/`; that is the source of truth, and nothing here can be fresher than it. What this page is for is the layer's *meaning*: what it is, which business questions it answers today, and where it stops.
 
-Reach is the fact worth carrying away. The semantic layer covers the records the CRM runs on — customers and the people at them, leads, deals and forecasts, support cases, activities and tasks, the product catalogue, and project delivery's projects and timesheets. What it does **not** reach matters more, because most of the limits below come straight from it: **no dataset HotCRM ships reads campaigns, contracts, quotes, or the line items under a deal.** The limits on this page are those of the shipped datasets: an administrator can [add a data source](/docs/analytics/reports#add-a-data-source) in App Studio for any object, and group and total the fields it stores.
+Reach is the fact worth carrying away. The semantic layer covers the records the CRM runs on — customers and the people at them, leads, deals and forecasts, support cases, activities and tasks, and the product catalogue. What it does **not** reach matters more, because most of the limits below come straight from it: **no dataset HotCRM ships reads campaigns, contracts, quotes, or the line items under a deal.** The limits on this page are those of the shipped datasets: an administrator can [add a data source](/docs/analytics/reports#add-a-data-source) in App Studio for any object, and group and total the fields it stores.
 
 This page used to describe four cubes — *Sales*, *Pipeline*, *Service* and *Marketing*. None of those four names exists in the app. Three of them map onto datasets that do exist, under different names and with different contents; the app ships no data source for the fourth. Each section below says which.
 
@@ -78,17 +78,6 @@ One dataset stands behind every case-related dashboard tile and all three case r
 
 It averages the hours from the case being created to its first response, over the cases that have one.
 
-## 📋 Project delivery — projects and approved hours
-
-Project Delivery brings two datasets of its own, and the **Projects Overview** dashboard reads them. **Project Financials** (`project_financials`) is one row per project: approved budget, planned revenue, labor and expense cost, actual cost, gross margin and budget used, split by status, kind, billing type, budget status or project manager. **Time Utilization** (`time_utilization`) is one row per time entry: total and billable hours, and the billable share, by person, project and timesheet status, and by the week or month the hours were worked.
-
-The cost figures are approved cost only, the same roll-ups the project record shows, and a team member is refused them: the analytics service enforces the same field-level security as the record, so a member cannot add up what they cannot read. Hours are counted per entry, with the person, project and approval read from the entry's timesheet, so the dashboard's approved-only tiles filter on the timesheet's status.
-
-**Sample questions these datasets answer**:
-- *"Which delivering projects have spent more than 80 % of their budget?"*
-- *"What is the margin on fixed-fee projects against time-and-materials ones?"*
-- *"Whose approved hours this month were mostly non-billable?"*
-
 ## 📣 Marketing — no shipped dataset
 
 **HotCRM ships no marketing dataset.** `crm_campaign` is not one of the objects `src/*/datasets/` reads, which makes this the one section on the page where the gap is not a missing measure but a missing data source.
@@ -122,9 +111,9 @@ One half of it *is* in the app's hands, and it is the half that fails today: a t
 
 **This app's skills connect no agent to a dataset.** The eight skills under `src/*/skills/` name no dataset, no cube and no measure. The one that answers data questions, **Live Data Access**, is wired to the platform's object tools — `describe_object`, `list_objects`, `query_records`, `get_record`, `aggregate_data` — and its instructions tell the agent to re-read the object's schema first and aggregate over records. So an agent working through that skill computes win rate from the objects, not from the compiled cube, and nothing in the skill makes the two consistent by construction.
 
-**The platform's dataset tools do reach the datasets, and the words they match on are this app's.** On the pinned platform the MCP server also offers `list_datasets` and `query_dataset` (ADR-0149). An agent passes the business words of a question, and a word reaches a measure only when it is *equal* to the measure's name, its label or one of its declared synonyms: not a near spelling, and not a word inside a longer phrase. So every dimension and measure under `src/*/datasets/` declares the words a salesperson, a support lead or a project manager would type, English and Chinese in one list, and one sentence saying what the number includes and what it leaves out. That sentence is what the agent shows you when it has to ask which number you mean.
+**The platform's dataset tools do reach the datasets, and the words they match on are this app's.** On the pinned platform the MCP server also offers `list_datasets` and `query_dataset` (ADR-0149). An agent passes the business words of a question, and a word reaches a measure only when it is *equal* to the measure's name, its label or one of its declared synonyms: not a near spelling, and not a word inside a longer phrase. So every dimension and measure under `src/*/datasets/` declares the words a salesperson, a support lead or finance would type, English and Chinese in one list, and one sentence saying what the number includes and what it leaves out. That sentence is what the agent shows you when it has to ask which number you mean.
 
-A word that honestly fits more than one number is given to none of them, on purpose. *Revenue* (`收入`) could mean won deals, an account's annual revenue or a project's planned revenue; *SLA* could mean any of five SLA figures; *sales* (`销售额`) could mean won or open amounts. Asked with such a word, the agent asks which one you mean and lists each candidate with its description, instead of picking one for you. Some words have no number at all yet: no measure counts open cases, so *open cases* (`未结工单`) finds nothing, and a case count split by status is the nearest answer. `test/dataset-vocabulary.test.ts` holds a fixed list of everyday words to the measures they must reach, through the platform's own matcher.
+A word that honestly fits more than one number is given to none of them, on purpose. *Revenue* (`收入`) could mean won deals or an account's annual revenue; *SLA* could mean any of five SLA figures; *sales* (`销售额`) could mean won or open amounts. Asked with such a word, the agent asks which one you mean and lists each candidate with its description, instead of picking one for you. Some words have no number at all yet: no measure counts open cases, so *open cases* (`未结工单`) finds nothing, and a case count split by status is the nearest answer. `test/dataset-vocabulary.test.ts` holds a fixed list of everyday words to the measures they must reach, through the platform's own matcher.
 
 Whether dataset access is audited for admins is a question about the runtime rather than about this app, so this page makes no claim about it in either direction. If you are relying on an AI agent's answers matching a dashboard to the decimal, check it against your deployment.
 

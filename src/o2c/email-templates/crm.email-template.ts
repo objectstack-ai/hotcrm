@@ -10,7 +10,7 @@ import { esES } from './es-ES';
 /** What each template reads, once for all four locales (`TemplateVariables`, hotcrm#2451). */
 const VARIABLES: TemplateVariables = {
   'crm.invoice_request_to_invoice': [{ name: 'number' }],
-  'crm.invoice_request_rejected': [{ name: 'number' }],
+  'crm.invoice_request_rejected': [{ name: 'number' }, { name: 'comment' }],
   'crm.invoice_registered': [{ name: 'invoice' }, { name: 'number' }],
   'crm.invoice_reversal_approved': [{ name: 'number' }, { name: 'invoice' }, { name: 'amount', type: 'number' }],
   'crm.invoice_reversal_rejected': [{ name: 'number' }, { name: 'invoice' }, { name: 'comment' }],
@@ -28,7 +28,7 @@ const VARIABLES: TemplateVariables = {
  * requester); and the red reversal request's (hotcrm#3077): approved, told
  * to Accounts Receivable, rejected and registered, told to the requester
  * (`invoice_reversal_approval`, `invoice_reversal_registered_notice`). `bundle()` comes along this module's edge into sales, as
- * `src/psa/email-templates/` takes it.
+ * `parked/project-delivery/src/psa/email-templates/` takes it.
  */
 export const O2cEmailTemplates: EmailTemplateDefinition[] = bundle({
   'en-US': en,

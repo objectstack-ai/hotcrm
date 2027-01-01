@@ -203,10 +203,11 @@ it once the approver has decided the account. The message names no account.
 
 ## Quote auto-expiration (automatic)
 
-Where the deployment has switched scheduled work on, a daily job marks any
+Where the deployment runs scheduled work, the default since ObjectStack 19.1.0,
+a daily job marks any
 still-open quote past its expiration date as **Expired**. The time of day it
-runs is set on the **Quote Auto-Expiration** flow. A default install
-boots that job unbound, and a lapsed quote keeps its status until someone
+runs is set on the **Quote Auto-Expiration** flow. A deployment that switches
+scheduled work off boots that job unbound, and a lapsed quote keeps its status until someone
 changes it. Re-issue a fresh quote if the deal is still live.
 
 ---

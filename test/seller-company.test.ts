@@ -8,7 +8,7 @@ import contractHooks from '../src/sales/objects/contract.hook';
 import salesOrderHooks from '../src/sales/objects/sales_order.hook';
 import { joinUnit } from './helpers/group-stack';
 import {
-  EAST, SOUTH, accountOf, bootSellerSuite, create, customer, finance, group, newContract, newOrder, newQuote, newRequest, next, ok, printed, ref,
+  EAST, SOUTH, bootSellerSuite, create, customer, finance, group, newContract, newOrder, newQuote, newRequest, next, ok, printed, ref,
   renamed, rep, row, sellerOf, send, siblingOrder, signedCopy, southRep, storedAs, verify, type Rec,
 } from './helpers/seller-company';
 import {
