@@ -37,7 +37,8 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         nav_home: { label: 'ホーム' },
 
         group_sales: { label: '営業' },
-        group_collection_plan: { label: '回収計画' },
+        group_products: { label: '製品' },
+        group_collection_plan: { label: '請求と回収' },
         nav_lead: { label: 'リード' },
         nav_account: { label: '取引先' },
         nav_contact: { label: '取引先責任者' },
@@ -49,15 +50,11 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         group_work: { label: 'マイワーク' },
         nav_my_tasks: { label: '私のタスク' },
         nav_my_deals: { label: '私の商談' },
-        nav_my_leads: { label: '私のリード' },
         nav_my_calendar: { label: 'マイカレンダー' },
         nav_approval_requests: { label: '受信トレイ' },
 
-        group_activity: { label: '活動' },
-        nav_event: { label: 'イベント' },
+        group_insights: { label: '分析' },
         nav_activity_dashboard: { label: '営業活動' },
-
-        group_insights: { label: 'インサイト' },
         nav_crm_dashboard: { label: 'CRM 概要' },
         nav_forecast: { label: 'フォーキャスト' },
 
