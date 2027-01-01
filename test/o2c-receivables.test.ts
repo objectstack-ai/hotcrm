@@ -152,9 +152,10 @@ describe('the figures follow the module\'s rows', () => {
 
 describe('who reads them', () => {
   it('a rep who reads the contract reads its figures', async () => {
-    await verify.hooks.run('crm_account', 'update', { id: account.id, owner_id: rep.id }, { as: admin });
+    // The contract itself: owning its account opens none (hotcrm#3069 part C).
+    await verify.hooks.run('crm_contract', 'update', { id: contract.id, owner_id: rep.id }, { as: admin });
     const c = await row('crm_contract', contract.id, rep.token);
-    expect(c, 'the rep reads the contract of an account they own').toBeTruthy();
+    expect(c, 'the rep reads the contract they own').toBeTruthy();
     expect(c.unpaid_amount).not.toBeUndefined();
     expect(c.uninvoiced_amount).not.toBeUndefined();
     expect(c.planned_amount).not.toBeUndefined();

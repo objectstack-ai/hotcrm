@@ -197,13 +197,16 @@ describe('the shared customer', () => {
     expect(await owners(ours)).toEqual([southRep.id, southRep.id, southRep.id]);
   }, 60_000);
 
-  it('with South\'s documents on it, East\'s manager cannot delete it, and an administrator can', async () => {
+  it('with South\'s documents on it, East\'s manager cannot delete it, and an administrator or a manager at the top unit can', async () => {
     const both = await account(eastRep);
     const ours = await documents(both, southRep);
     const refused = await send(await holds('crm_sales_manager', EAST), 'DELETE', `/data/crm_account/${both}`);
     expect(refused.status).toBe(403);
     expect(await owners(ours), 'kept').toEqual([southRep.id, southRep.id, southRep.id]);
     expect((await send(admin, 'DELETE', `/data/crm_account/${both}`)).status).toBe(200);
+    const again = await account(eastRep);
+    await documents(again, southRep);
+    expect((await send(await holds('crm_sales_manager', TOP), 'DELETE', `/data/crm_account/${again}`)).status).toBe(200);
   }, 60_000);
 
   const UNSEEN: [what: string, make: (of: string, at: string) => Promise<unknown>][] = [
