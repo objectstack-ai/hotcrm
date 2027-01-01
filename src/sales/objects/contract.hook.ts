@@ -12,7 +12,8 @@ import { createSellerCompanyHook } from './_seller-company';
  *   the signed copy activates it (`contract_approval_status`, hotcrm#3086).
  * - The contract's form, its order contract's value, and the change inputs
  *   only an applied change order writes (`contract_form_and_change`,
- *   hotcrm#2804, #3093).
+ *   hotcrm#2804, #3093). A person's direct change of the signed terms of an
+ *   Activated or Expired contract is refused there too (hotcrm#3220).
  * - Refuses an `end_date` before `start_date` as such, then validates
  *   `end_date` ≈ `start_date + contract_term_months`.
  * - On a write that files the signed copy (`signed_copy`): fills
@@ -99,6 +100,16 @@ const contractFormAndChange: Hook = {
         contract_value: { message: "An activated contract's Contract Value changes only through a change order: choose Change, and the change applies once it is approved and the supplementary agreement is uploaded on it." },
         end_date: { message: "An activated contract's End Date changes only through a change order: choose Change, and the change applies once it is approved and the supplementary agreement is uploaded on it." },
         payment_terms: { message: "An activated contract's Payment Terms change only through a change order: choose Change, and the change applies once it is approved and the supplementary agreement is uploaded on it." },
+        start_date: { message: "An activated contract's Start Date is set by the signed contract and is not edited directly: it changes only through a change order. Choose Change, and the change takes effect once it is approved and the supplementary agreement is uploaded on it." },
+        contract_term_months: { message: "An activated contract's Contract Term (Months) is set by the signed contract and is not edited directly: it changes only through a change order. Choose Change, and the change takes effect once it is approved and the supplementary agreement is uploaded on it." },
+        billing_frequency: { message: "An activated contract's Billing Frequency is set by the signed contract and is not edited directly: it changes only through a change order. Choose Change, and the change takes effect once it is approved and the supplementary agreement is uploaded on it." },
+        contract_type: { message: "An activated contract's Contract Type is set by the signed contract and is not edited directly: it changes only through a change order. Choose Change, and the change takes effect once it is approved and the supplementary agreement is uploaded on it." },
+        special_terms: { message: "An activated contract's Special Terms are set by the signed contract and are not edited directly: they change only through a change order. Choose Change, and the change takes effect once it is approved and the supplementary agreement is uploaded on it." },
+        crm_account: { message: "An activated contract's Account is set by the signed contract and is not edited directly: it changes only through a change order. Choose Change, and the change takes effect once it is approved and the supplementary agreement is uploaded on it." },
+        signed_date: { message: "An activated contract's Signed Date is set by the signed contract and is not edited directly: it changes only through a change order. Choose Change, and the change takes effect once it is approved and the supplementary agreement is uploaded on it." },
+        signed_by: { message: "An activated contract's Signed By is set by the signed contract and is not edited directly: it changes only through a change order. Choose Change, and the change takes effect once it is approved and the supplementary agreement is uploaded on it." },
+        signed_copy: { message: "An activated contract's Signed Copy is the contract as signed and is not replaced: a supplementary agreement goes on a change order. Choose Change, and the change takes effect once it is approved and the supplementary agreement is uploaded on it." },
+        expired: { message: "An expired contract stays on record as it was signed: its terms, its account and the facts of its signing are not edited. A renewal is a new contract." },
       },
     },
     VALIDATION_FAILED: {
@@ -143,6 +154,29 @@ const contractFormAndChange: Hook = {
       if (blank(a) || blank(b)) return false;
       if (typeof a === 'number' || typeof b === 'number') return Number(a) === Number(b);
       if (typeof a === 'string' && typeof b === 'string') return a.slice(0, 10) === b.slice(0, 10) || a === b;
+      return JSON.stringify(a) === JSON.stringify(b);
+    }
+    // A locked field's new value against its stored one (hotcrm#3220), each
+    // by what it is: a date by its day (a stored date may come back as a
+    // timestamp), the signed copy and the account by their id (the read shape
+    // `{ id, name, ... }` sent back unchanged is the same file, the same
+    // account), a number by its number, and any other text exactly, so a
+    // Signed By or Special Terms that keeps its first characters is still a
+    // change.
+    const LOCKED_DATES = new Set(['start_date', 'end_date', 'signed_date']);
+    const idOf = (v: unknown): unknown =>
+      v !== null && typeof v === 'object' && 'id' in (v as Record<string, unknown>) ? (v as Record<string, unknown>).id : v;
+    function sameLocked(field: string, a: unknown, b: unknown): boolean {
+      if (blank(a) && blank(b)) return true;
+      if (blank(a) || blank(b)) return false;
+      if (field === 'signed_copy' || field === 'crm_account') {
+        const [x, y] = [idOf(a), idOf(b)];
+        return typeof x !== 'object' && typeof y !== 'object' ? String(x) === String(y) : JSON.stringify(x) === JSON.stringify(y);
+      }
+      if (typeof a === 'number' || typeof b === 'number') return Number(a) === Number(b);
+      if (typeof a === 'string' && typeof b === 'string') {
+        return LOCKED_DATES.has(field) ? a.slice(0, 10) === b.slice(0, 10) : a === b;
+      }
       return JSON.stringify(a) === JSON.stringify(b);
     }
     // As `contract_validation` counts them: whole months on the UTC calendar.
@@ -227,17 +261,59 @@ const contractFormAndChange: Hook = {
     }
 
     // ── A person's direct write to a locked field. Each by its label (#2338
-    // item 12; `test/refusal-labels.test.ts`).
+    // item 12; `test/refusal-labels.test.ts`). Judged on the STORED status:
+    // the save that uploads the signed copy, and so activates the contract,
+    // is not a write to an activated contract (hotcrm#3220).
     if (person && status === 'activated') {
       const LOCKED: Array<[string, string]> = [
         ['contract_value', "An activated contract's Contract Value changes only through a change order: choose Change, and the change applies once it is approved and the supplementary agreement is uploaded on it."],
         ['end_date', "An activated contract's End Date changes only through a change order: choose Change, and the change applies once it is approved and the supplementary agreement is uploaded on it."],
         ['payment_terms', "An activated contract's Payment Terms change only through a change order: choose Change, and the change applies once it is approved and the supplementary agreement is uploaded on it."],
+        // The terms lock on activation (hotcrm#3220): the other terms, the
+        // account and the facts of the signing are set by the signed
+        // contract. No change order carries them, so the refusal says the
+        // change goes through one, the supplementary agreement included.
+        ['start_date', "An activated contract's Start Date is set by the signed contract and is not edited directly: it changes only through a change order. Choose Change, and the change takes effect once it is approved and the supplementary agreement is uploaded on it."],
+        ['contract_term_months', "An activated contract's Contract Term (Months) is set by the signed contract and is not edited directly: it changes only through a change order. Choose Change, and the change takes effect once it is approved and the supplementary agreement is uploaded on it."],
+        ['billing_frequency', "An activated contract's Billing Frequency is set by the signed contract and is not edited directly: it changes only through a change order. Choose Change, and the change takes effect once it is approved and the supplementary agreement is uploaded on it."],
+        ['contract_type', "An activated contract's Contract Type is set by the signed contract and is not edited directly: it changes only through a change order. Choose Change, and the change takes effect once it is approved and the supplementary agreement is uploaded on it."],
+        ['special_terms', "An activated contract's Special Terms are set by the signed contract and are not edited directly: they change only through a change order. Choose Change, and the change takes effect once it is approved and the supplementary agreement is uploaded on it."],
+        ['crm_account', "An activated contract's Account is set by the signed contract and is not edited directly: it changes only through a change order. Choose Change, and the change takes effect once it is approved and the supplementary agreement is uploaded on it."],
+        ['signed_date', "An activated contract's Signed Date is set by the signed contract and is not edited directly: it changes only through a change order. Choose Change, and the change takes effect once it is approved and the supplementary agreement is uploaded on it."],
+        ['signed_by', "An activated contract's Signed By is set by the signed contract and is not edited directly: it changes only through a change order. Choose Change, and the change takes effect once it is approved and the supplementary agreement is uploaded on it."],
+        ['signed_copy', "An activated contract's Signed Copy is the contract as signed and is not replaced: a supplementary agreement goes on a change order. Choose Change, and the change takes effect once it is approved and the supplementary agreement is uploaded on it."],
       ];
       for (const [field, sentence] of LOCKED) {
-        if (field in input && !same(input[field], prev[field])) {
+        if (!(field in input)) continue;
+        if (!sameLocked(field, input[field], prev[field])) {
           throw Object.assign(refuse(sentence, 'RECORD_LOCKED', 409), { reason: field });
         }
+        // Unchanged, so not written: `sameLocked` reads only the id of a file
+        // or an account, and `{ id: <stored id>, name: <another> }` must not
+        // reach storage. Only the stored value stays (hotcrm#3220 review).
+        delete input[field];
+      }
+    }
+    // An Expired contract keeps the same fields locked (hotcrm#3220, an
+    // interim choice of the coordinator's pending the maintainer's approval).
+    // No change order applies to it, so the refusal says what it is: the
+    // contract as signed, and a renewal is a new contract. Terminated is not
+    // locked here: a Draft can be terminated too.
+    if (person && status === 'expired') {
+      const LOCKED_EXPIRED = [
+        'contract_value', 'end_date', 'payment_terms', 'start_date', 'contract_term_months', 'billing_frequency',
+        'contract_type', 'special_terms', 'crm_account', 'signed_date', 'signed_by', 'signed_copy',
+      ];
+      for (const field of LOCKED_EXPIRED) {
+        if (!(field in input)) continue;
+        if (!sameLocked(field, input[field], prev[field])) {
+          throw Object.assign(refuse(
+            "An expired contract stays on record as it was signed: its terms, its account and the facts of its signing are not edited. A renewal is a new contract.",
+            'RECORD_LOCKED',
+            409,
+          ), { reason: 'expired' });
+        }
+        delete input[field]; // unchanged, so not written: as on an Activated contract above
       }
     }
     if (person && form === 'order' && 'contract_value' in input && !same(input.contract_value, prev.contract_value)) {

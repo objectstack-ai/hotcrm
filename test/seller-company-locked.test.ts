@@ -75,6 +75,24 @@ describe('a contract past Draft', () => {
     expect(await printed(rep, 'crm_contract', id)).toEqual(EAST);
   });
 
+  // The behaviour as it stands (hotcrm#3220): the seller's own `readonlyWhen`
+  // is its lock on an Activated or Expired contract, so a person's change of it
+  // is dropped and the save answers 200, while the twelve terms and signing
+  // facts of `contract_form_and_change` are refused with 409 by name. Whether
+  // the seller joins that list is the maintainer's open question; if it does,
+  // this pin turns into a 409 case. An administrator: a sales rep may not
+  // edit a contract past Draft at all.
+  it.each(['activated', 'expired'])('%s: an administrator\'s change of the seller is dropped, not refused', async (status) => {
+    const id = await newContract();
+    await approveContract(verify, id);
+    await ok(rep, 'PATCH', `crm_contract/${id}`, { signed_copy: await signedCopy() });
+    if (status === 'expired') await storedAs('crm_contract', id, { status: 'expired' });
+    await ok(admin, 'PATCH', `crm_contract/${id}`, { seller_company: group.south.id });
+    expect(await row('crm_contract', id)).toMatchObject({ status });
+    expect(await sellerOf('crm_contract', id)).toBe(group.east.id);
+    expect(await printed(rep, 'crm_contract', id)).toEqual(EAST);
+  });
+
   it('the save that submits a Draft may name its seller, and the approver reads that one', async () => {
     const id = await newContract();
     await ok(rep, 'PATCH', `crm_contract/${id}`, { status: 'in_approval', seller_company: group.south.id });

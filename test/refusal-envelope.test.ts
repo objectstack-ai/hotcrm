@@ -284,11 +284,13 @@ describe('every refusal names a code the platform will echo (#1075)', () => {
     // 155 until hotcrm#3066 added the seller company's three (the group's top
     // unit, a company that is switched off, one update signing several
     // documents), in the body each of its five objects lowers, and the order's
-    // seller lock in `sales_order_workflow`.
+    // seller lock in `sales_order_workflow`: 171.
+    // 171 until hotcrm#3220 added one in `contract_form_and_change`: a
+    // person's direct change of the signed terms of an Expired contract.
     // The number is hand-maintained on purpose: a new refusal has to be a
     // deliberate edit here, so a guard that quietly stopped being swept cannot
     // hide behind a count that follows it.
-    expect(sites).toHaveLength(171);
+    expect(sites).toHaveLength(172);
   });
 
   it('uses only members of the platform ErrorCode enum', () => {
