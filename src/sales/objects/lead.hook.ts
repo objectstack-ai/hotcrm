@@ -100,7 +100,7 @@ const leadHook: Hook = {
     ]);
     const PERSONAL_MAIL_FAMILY = /^(yahoo|hotmail|outlook|live|gmx)(\.[a-z0-9-]+){1,2}$/;
     function isPersonalMailbox(email: string): boolean {
-      const domain = email.slice(email.lastIndexOf('@') + 1).trim().toLowerCase();
+      const domain = email.slice(email.lastIndexOf('@') + 1).trim().toLowerCase().replace(/\.$/, '');
       return PERSONAL_MAIL_DOMAINS.has(domain) || PERSONAL_MAIL_FAMILY.test(domain);
     }
     function computeRating(input: Record<string, unknown>): number {
