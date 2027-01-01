@@ -235,7 +235,7 @@ Inside the CRM, the submitter and Accounts Receivable are told (see *Who is told
 Both writes run *after* the save, with failures logged rather than raised, so the contract stays activated even if promoting the account fails. They also hang off an **update** — a contract that arrives already *Activated* (a data import, seed data, an integration that writes the record in one shot) triggers neither, and its account stays a *Prospect*.
 
 ### Daily — expiration sweep
-This sweep and the renewal reminder below are scheduled flows, so they run only on a deployment that has switched scheduled work on (see [Administration › Automation](/docs/administration/automation#scheduled-automation)). A default install has scheduled work off: there, no contract expires on its own, and an *Activated* contract past its end date stays *Activated* until someone changes its status.
+This sweep and the renewal reminder below are scheduled flows, so they run on every deployment that runs scheduled work, which is the default since ObjectStack 19.1.0 (see [Administration › Automation](/docs/administration/automation#scheduled-automation)). A deployment that switches scheduled work off has none of it: there, no contract expires on its own, and an *Activated* contract past its end date stays *Activated* until someone changes its status.
 
 Where it runs, each night at midnight the system finds *Activated* contracts whose end date has passed, and does two things to each — only these two:
 
@@ -338,7 +338,7 @@ None of the four filters anything, so **every contract you can see appears in al
 
 ## Tips for admins
 
-- Contract activation is an **object hook** (`src/sales/objects/contract.hook.ts`), not a flow — that is where the signed-date stamp and the account promotion live, and it is not in the flow list. The expiration sweep and the renewal reminder *are* scheduled flows, so they run only once the deployment switches scheduled work on. See [Administration › Automation](/docs/administration/automation#scheduled-automation).
+- Contract activation is an **object hook** (`src/sales/objects/contract.hook.ts`), not a flow — that is where the signed-date stamp and the account promotion live, and it is not in the flow list. The expiration sweep and the renewal reminder *are* scheduled flows, so they run unless an administrator has turned scheduled work off for the deployment. See [Administration › Automation](/docs/administration/automation#scheduled-automation).
 - The **Contract Approval** flow holds who approves and the Sales Director's line (`src/sales/flows/contract-approval.flow.ts`; the amount is `CONTRACT_DIRECTOR_APPROVAL_AMOUNT`). Staff the *Sales Manager* and *Sales Director* positions: an empty one sends every contract to an administrator.
 - A manager who approves for a Sales Manager may not be able to open the contract they must approve when they hold neither the *Sales Manager* nor the *Sales Director* position (objectstack#44501). Until the platform fixes it, give that person one of the two positions.
 - Contract types and billing frequency picklists are extensible.

@@ -283,7 +283,8 @@ name: contract_change_approval
 ## Renewals and expiration are watched for you
 
 Two automatic jobs make sure a contract never lapses unnoticed, on a deployment
-that has switched scheduled work on. A default install boots both unbound: no
+that runs scheduled work, the default since ObjectStack 19.1.0. A deployment
+that switches scheduled work off boots both unbound: no
 renewal task, notification or deal is created, and an activated contract past
 its end date stays activated until someone changes it.
 

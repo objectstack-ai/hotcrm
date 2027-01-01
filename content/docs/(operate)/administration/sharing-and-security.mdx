@@ -267,6 +267,8 @@ administrator or your sales manager.
 
 `Private` on an opportunity is enforced on top of everything above: a deal a user flags **Private** stays visible to its owner (and to administrators) only, even for profiles that otherwise hold org-wide opportunity read, such as Sales Manager, Sales Leadership, Marketing User and Finance Controller. Use it for board-level or acquisition-sensitive deals.
 
+One exception, since ObjectStack 19.1: while the deal's approval waits on someone (the sales managers, or the director on the second step of a large deal), that person can open the deal to decide it, even though they are not its owner. The read ends when the request does (approved, rejected or recalled), and it gives no edit rights. A sales manager the request does not wait on still cannot see the deal.
+
 ## Field-Level Security (FLS)
 
 FLS controls **which fields** inside a visible record a profile can see and edit — for example account **health score** is readable to everyone who can see the account but only the sales manager sets it, and **case internal notes** are hidden from sales reps entirely. The shipped masks are listed in [Profiles](/docs/administration/profiles#field-level-security).
