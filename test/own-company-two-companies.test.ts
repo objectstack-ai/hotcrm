@@ -85,7 +85,7 @@ beforeAll(async () => {
 
 it('the records belong to the company of their owner', async () => {
   for (const [records, company] of [[east, EAST], [south, SOUTH]] as const) {
-    for (const object of ['crm_account', 'crm_lead', 'crm_opportunity', 'crm_task', 'crm_project', 'crm_expense'] as const) {
+    for (const object of ['crm_account', 'crm_lead', 'crm_opportunity', 'crm_task', 'crm_expense'] as const) {
       expect((await row(object, records[object])).owning_company_id, `${object} of ${company}`).toBe(company);
     }
   }
@@ -94,15 +94,12 @@ it('the records belong to the company of their owner', async () => {
 /**
  * What is not the scope's to close, so it reads as with one company from
  * anywhere: campaigns, and the ratings of articles, are open for everyone to
- * read; three sharing rules and marketing's row rule on campaigns name a
+ * read; a sharing rule and marketing's row rule on campaigns name a
  * position and no company.
  */
 const OPEN_TO_ALL: ColleagueObject[] = ['crm_campaign', 'crm_article_feedback'];
 const CROSSES: Partial<Record<string, ColleagueObject[]>> = {
   crm_sales_manager: ['crm_forecast'], // forecast_manager_sharing
-  crm_finance_controller: [ // project_finance_edit_finance_controller, with the project's details
-    'crm_project', 'crm_project_member', 'crm_project_task', 'crm_project_budget', 'crm_project_budget_line',
-  ],
 };
 
 describe.each(COLLEAGUE_POSITIONS.map((position, i) => [position, i] as const))('%s', (position, i) => {
@@ -126,6 +123,65 @@ describe.each(COLLEAGUE_POSITIONS.map((position, i) => [position, i] as const))(
     const who = await holds(position, 'co_office');
     expect(await reach(who, east)).toEqual(onlyWhatCrosses);
     expect(await reach(who, south)).toEqual(onlyWhatCrosses);
+  }, 60_000);
+});
+
+describe('what two sales reps enter themselves', () => {
+  const doc = (tag: string): Record<'crm_lead' | 'crm_account' | 'crm_opportunity', Rec> => ({
+    crm_lead: { first_name: 'Typed', last_name: tag, company: `Typed Lead ${tag}`, email: `typed-${tag}@two-companies.test`, status: 'new' },
+    crm_account: { name: `Typed Account ${tag}`, type: 'prospect' },
+    crm_opportunity: { name: `Typed Deal ${tag}`, stage: 'prospecting', amount: 1_000, close_date: '2030-06-30' },
+  });
+  const enter = async (rep: Person, tag: string): Promise<Record<string, string>> => {
+    const ids: Record<string, string> = {};
+    for (const [object, body] of Object.entries(doc(tag))) {
+      const res = await verify.apiAs(rep.token, 'POST', `/data/${object}`, object === 'crm_opportunity' ? { ...body, crm_account: ids.crm_account } : body);
+      const text = await res.text();
+      expect(res.status, `${object}: ${text}`).toBeLessThan(300);
+      const made = JSON.parse(text) as Rec;
+      ids[object] = String(made.id ?? made.record?.id ?? made.data?.id);
+    }
+    return ids;
+  };
+
+  it('a list shows the company of the position, and the head office both', async () => {
+    const typed = { [EAST]: await enter(eastRep, 'East'), [SOUTH]: await enter(southRep, 'South') };
+    const listed = async (who: Person, object: string): Promise<string[]> => {
+      const res = await verify.apiAs(who.token, 'GET', `/data/${object}?top=500`);
+      const body = (await res.json()) as Rec;
+      expect(res.status, JSON.stringify(body)).toBe(200);
+      const ids = new Set(((body.records ?? body.data ?? []) as Rec[]).map((r) => String(r.id)));
+      return [EAST, SOUTH].filter((company) => ids.has(typed[company]![object]!));
+    };
+    for (const [position, objects] of [
+      ['crm_sales_manager', ['crm_lead', 'crm_account', 'crm_opportunity']],
+      ['crm_sales_director', ['crm_lead', 'crm_account', 'crm_opportunity']],
+      ['crm_finance_controller', ['crm_account', 'crm_opportunity']],
+      ['crm_ar_accountant', ['crm_account']],
+    ] as const) {
+      for (const object of objects) {
+        const seen = [];
+        for (const unit of [EAST, SOUTH, 'co_group', 'co_office']) seen.push(await listed(await holds(position, unit), object));
+        expect(seen, `${position} ${object}`).toEqual([[EAST], [SOUTH], [EAST, SOUTH], []]);
+      }
+    }
+    for (const object of ['crm_lead', 'crm_account', 'crm_opportunity']) {
+      expect([await listed(eastRep, object), await listed(southRep, object)], `the reps, ${object}`).toEqual([[EAST], [SOUTH]]);
+    }
+  }, 60_000);
+
+  it('a manager changes and deletes nothing of the other company', async () => {
+    const theirs = await enter(southRep, 'South again');
+    const manager = await holds('crm_sales_manager', EAST);
+    for (const [object, id] of Object.entries(theirs)) {
+      const at = `/data/${object}/${id}`;
+      const got = [
+        (await verify.apiAs(manager.token, 'PATCH', at, { owner_id: manager.id })).status,
+        (await verify.apiAs(manager.token, 'DELETE', at)).status,
+      ];
+      expect(got.every((status) => status === 403 || status === 404), `${object} ${got}`).toBe(true);
+      expect((await row(object, id)).owner_id, object).toBe(southRep.id);
+    }
   }, 60_000);
 });
 

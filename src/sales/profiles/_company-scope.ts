@@ -34,8 +34,8 @@
  *   - A child that follows its parent (`controlled_by_parent`): the parent's
  *     scope decides and one on the child would be inert, so the child's row
  *     says neither. View All on such a child opened nothing its parent did not.
- *   - The catalogues the group shares (products, price books, rate cards,
- *     expense standards, knowledge articles): View All stays, they belong to
+ *   - The catalogues the group shares (products, price books, expense
+ *     standards, knowledge articles): View All stays, they belong to
  *     no company.
  *   - `crm_quote`, `crm_sales_order`, `crm_contract`, `crm_invoice`,
  *     `crm_payment`, `crm_invoice_request`, `crm_billing_milestone`: they

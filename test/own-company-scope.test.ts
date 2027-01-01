@@ -28,7 +28,7 @@ const CHANGED: Partial<Record<string, { answer: string; why: string }>> = {
 };
 
 /** The cells that keep a bypass bit outside the administrators' sets. */
-const CATALOGUES = ['crm_product', 'crm_price_book', 'crm_rate_card', 'crm_expense_standard', 'crm_knowledge_article'];
+const CATALOGUES = ['crm_product', 'crm_price_book', 'crm_expense_standard', 'crm_knowledge_article'];
 /** They follow the account until hotcrm#3069 part C gives them a company of their own; ⛔ nothing is added here. */
 const UNTIL_PART_C = ['crm_quote', 'crm_sales_order', 'crm_contract', 'crm_invoice', 'crm_payment', 'crm_invoice_request', 'crm_billing_milestone'];
 

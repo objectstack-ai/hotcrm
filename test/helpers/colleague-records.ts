@@ -11,9 +11,9 @@ import { INVOICE_KIND } from './invoice-kind';
  *
  * The records match no sharing rule written for a position: the account is a
  * prospect of no territory, the deal is small, the case is not critical, the
- * campaign has ended. So the answer is the permission set's. Two rules match
- * every record of their object, forecasts for sales managers and projects for
- * finance, and the suites say so where it shows.
+ * campaign has ended. So the answer is the permission set's. One rule
+ * matches every record of its object, forecasts for sales managers, and the
+ * suites say so where it shows.
  */
 
 type Rec = Record<string, any>;
@@ -22,8 +22,7 @@ type Rec = Record<string, any>;
 export const COLLEAGUE_OBJECTS = [
   'crm_task', 'crm_event', 'crm_case', 'crm_lead', 'crm_campaign', 'crm_forecast',
   'crm_article_feedback', 'crm_expense', 'crm_expense_report', 'crm_expense_request',
-  'crm_time_entry', 'crm_timesheet', 'crm_project_budget_line', 'crm_project_budget', 'crm_project_task',
-  'crm_project_member', 'crm_project', 'crm_contract_change',
+  'crm_contract_change',
   'crm_invoice_reversal', 'crm_invoice_line', 'crm_invoice_request_line', 'crm_billing_info',
   'crm_opportunity', 'crm_contact', 'crm_account',
 ] as const;
@@ -34,9 +33,7 @@ export const EDIT: Record<ColleagueObject, Rec> = {
   crm_task: { subject: 'Edited' }, crm_event: { subject: 'Edited' }, crm_case: { subject: 'Edited' },
   crm_lead: { title: 'Edited' }, crm_campaign: { name: 'Edited' }, crm_forecast: { notes: 'Edited' },
   crm_article_feedback: { comment: 'Edited' }, crm_expense: { notes: 'Edited' }, crm_expense_report: { notes: 'Edited' },
-  crm_expense_request: { notes: 'Edited' }, crm_time_entry: { notes: 'Edited' }, crm_timesheet: { notes: 'Edited' },
-  crm_project_budget_line: { description: 'Edited' }, crm_project_budget: { reason: 'Edited' }, crm_project_task: { name: 'Edited' },
-  crm_project_member: { responsibility: 'consultant' }, crm_project: { description: 'Edited' }, crm_contract_change: { reason: 'Edited' },
+  crm_expense_request: { notes: 'Edited' }, crm_contract_change: { reason: 'Edited' },
   crm_invoice_reversal: { notes: 'Edited' }, crm_invoice_line: { line_title: 'Edited' }, crm_invoice_request_line: { item_name: 'Edited' },
   crm_billing_info: { bank_name: 'Edited' }, crm_opportunity: { next_step: 'Edited' }, crm_contact: { title: 'Edited' },
   crm_account: { description: 'Edited' },
@@ -58,11 +55,6 @@ export async function recordsOf(verify: VerifyStack, owner: Person, tag: string)
   // Activated on the driver: its approval is another suite's subject.
   const ql = verify.kernel.getService<Rec>('objectql');
   await (ql.getDriverForObject('crm_contract') as Rec).update('crm_contract', contract, { status: 'activated' });
-  const project = await one('crm_project', { name: `Project ${tag}`, crm_account: hub, kind: 'delivery', status: 'active', owner_id });
-  const card = await one('crm_rate_card', { name: `Card ${tag}`, seniority: 'intermediate', cost_rate: 50, bill_rate: 100, effective_from: '2026-01-01' });
-  const member = await one('crm_project_member', { crm_project: project, person: owner_id, responsibility: 'consultant', rate_card: card });
-  const budget = await one('crm_project_budget', { crm_project: project });
-  const sheet = await one('crm_timesheet', { crm_project: project, period_start: '2026-03-02', period_end: '2026-03-08', status: 'draft', owner_id });
   const invoice = await one('crm_invoice', {
     ...INVOICE_KIND, invoice_number: `CR-${tag}`, crm_account: hub, issue_date: '2026-03-09', amount: 1_130, status: 'issued', owner_id,
   });
@@ -70,7 +62,7 @@ export async function recordsOf(verify: VerifyStack, owner: Person, tag: string)
     ...INVOICE_KIND, invoice_number: `CRI-${tag}`, crm_account: hub, issue_date: '2026-03-09', amount: 1_130, status: 'issued', owner_id,
   });
   const request = await one('crm_invoice_request', { crm_account: hub, crm_contract: contract, requested_by: owner_id, owner_id });
-  const article = await one('crm_knowledge_article', { title: `Article ${tag}`, status: 'published', category: 'how_to', body: 'Text', owner_id });
+  const article = await one('crm_knowledge_article', { title: `Article ${tag}`, status: 'published', category: 'how_to', language: 'en', body: 'Text', owner_id });
   return {
     crm_account: bare,
     crm_contact: await one('crm_contact', { ...contact, last_name: `Bare ${tag}`, email: `bare-${tag}@colleague.test` }),
@@ -89,13 +81,6 @@ export async function recordsOf(verify: VerifyStack, owner: Person, tag: string)
     crm_expense_request: await one('crm_expense_request', {
       name: `Trip ${tag}`, destination: 'Oslo', start_date: '2030-03-02', end_date: '2030-03-04', estimated_amount: 500, status: 'draft', owner_id,
     }),
-    crm_project: project,
-    crm_project_member: member,
-    crm_project_task: await one('crm_project_task', { crm_project: project, name: `Project task ${tag}`, status: 'not_started' }),
-    crm_project_budget: budget,
-    crm_project_budget_line: await one('crm_project_budget_line', { crm_project_budget: budget, category: 'other', description: 'Line', quantity: 1, unit_cost: 100 }),
-    crm_timesheet: sheet,
-    crm_time_entry: await one('crm_time_entry', { crm_timesheet: sheet, entry_date: '2026-03-02', hours: 1, is_billable: true }),
     crm_contract_change: await one('crm_contract_change', { crm_contract: contract, reason: 'More', new_value: 13_000 }),
     crm_billing_info: await one('crm_billing_info', { crm_account: hub, invoice_title: `Title ${tag}`, tax_id: 'TX1' }),
     crm_invoice_line: await one('crm_invoice_line', { crm_invoice: invoice, tax_rate: 13, amount: 100 }),
@@ -121,42 +106,35 @@ export async function answer(verify: VerifyStack, who: Person, verb: Verb, objec
 
 /** The positions whose sets reach other people's records, in the table's order. */
 export const COLLEAGUE_POSITIONS = [
-  'crm_sales_manager', 'crm_sales_director', 'crm_finance_controller', 'crm_ar_accountant', 'crm_project_manager',
-  'crm_project_member', 'crm_marketing_user', 'crm_service_agent', 'crm_service_director', 'crm_sales_rep',
+  'crm_sales_manager', 'crm_sales_director', 'crm_finance_controller', 'crm_ar_accountant',
+  'crm_marketing_user', 'crm_service_agent', 'crm_service_director', 'crm_sales_rep',
 ] as const;
 
 /**
  * What a holder of each position, and of nothing else, may do with a
  * colleague's record: (R)ead, (E)dit, (T)ransfer, (D)elete. Measured over REST
- * on HotCRM 842456925, the commit before hotcrm#3069 part B, while the sets
- * held View All and Modify All. With one company it still holds, but for the
+ * on HotCRM e511d75bd, before hotcrm#3069 part B, while the sets held View All
+ * and Modify All. With one company it still holds, but for the
  * two cells `own-company-scope.test.ts` names.
  */
 export const BEFORE: Record<ColleagueObject, readonly string[]> = {
-  //                         manager  director finance  receiv.  proj mgr member   market.  agent    svc dir  rep
-  crm_task:                 ['RETD', 'R---', '----', '----', '----', '----', '----', '----', '----', '----'],
-  crm_event:                ['RETD', 'R---', '----', '----', '----', '----', '----', '----', '----', '----'],
-  crm_case:                 ['R---', 'R---', '----', '----', '----', '----', '----', '----', '----', '----'],
-  crm_lead:                 ['RETD', 'R---', '----', '----', '----', '----', 'R---', 'R---', '----', '----'],
-  crm_campaign:             ['R---', 'R---', 'R---', 'R---', 'R---', 'R---', 'RET-', 'R---', 'R---', 'R---'],
-  crm_forecast:             ['RET-', 'R---', '----', '----', '----', '----', '----', '----', '----', '----'],
-  crm_article_feedback:     ['R---', 'R---', '----', '----', '----', '----', 'R---', 'R---', '----', 'R---'],
-  crm_expense:              ['R---', 'R---', 'R---', 'R---', '----', '----', '----', '----', '----', '----'],
-  crm_expense_report:       ['R---', 'R---', 'R---', 'R---', '----', '----', '----', '----', '----', '----'],
-  crm_expense_request:      ['R---', 'R---', 'R---', 'R---', '----', '----', '----', '----', '----', '----'],
-  crm_time_entry:           ['R---', 'R---', 'R---', '----', '----', '----', '----', '----', '----', '----'],
-  crm_timesheet:            ['R---', 'R---', 'R---', '----', '----', '----', '----', '----', '----', '----'],
-  crm_project_budget_line:  ['R---', 'R---', 'RE--', '----', '----', '----', '----', '----', '----', '----'],
-  crm_project_budget:       ['R---', 'R---', 'RE--', '----', '----', '----', '----', '----', '----', '----'],
-  crm_project_task:         ['----', '----', 'R---', '----', '----', '----', '----', '----', '----', '----'],
-  crm_project_member:       ['----', '----', 'R---', '----', '----', '----', '----', '----', '----', '----'],
-  crm_project:              ['R---', 'R---', 'RE--', '----', '----', '----', '----', '----', '----', '----'],
-  crm_contract_change:      ['R---', 'R---', 'R---', 'R---', '----', '----', '----', '----', '----', '----'],
-  crm_invoice_reversal:     ['R---', 'R---', 'R---', 'R---', '----', '----', '----', '----', '----', '----'],
-  crm_invoice_line:         ['R---', 'R---', 'RE-D', 'RETD', 'R---', '----', '----', '----', 'R---', '----'],
-  crm_invoice_request_line: ['RE-D', 'R---', 'R---', 'R---', '----', '----', '----', '----', '----', '----'],
-  crm_billing_info:         ['RE-D', 'R---', 'RE--', 'RETD', 'R---', '----', '----', '----', 'R---', '----'],
-  crm_opportunity:          ['RETD', 'R---', 'R---', '----', 'R---', '----', 'R---', '----', '----', '----'],
-  crm_contact:              ['RETD', 'R---', 'R---', 'R---', 'R---', 'R---', 'R---', 'R---', 'R---', '----'],
-  crm_account:              ['RETD', 'R---', 'R---', 'R---', 'R---', 'R---', 'R---', 'R---', 'R---', '----'],
+  //                         manager  director finance  receiv.  market.  agent    svc dir  rep
+  crm_task:                 ['RETD', 'R---', '----', '----', '----', '----', '----', '----'],
+  crm_event:                ['RETD', 'R---', '----', '----', '----', '----', '----', '----'],
+  crm_case:                 ['R---', 'R---', '----', '----', '----', '----', '----', '----'],
+  crm_lead:                 ['RETD', 'R---', '----', '----', 'R---', 'R---', '----', '----'],
+  crm_campaign:             ['R---', 'R---', 'R---', 'R---', 'RET-', 'R---', 'R---', 'R---'],
+  crm_forecast:             ['RET-', 'R---', '----', '----', '----', '----', '----', '----'],
+  crm_article_feedback:     ['R---', 'R---', '----', '----', 'R---', 'R---', '----', 'R---'],
+  crm_expense:              ['R---', 'R---', 'R---', 'R---', '----', '----', '----', '----'],
+  crm_expense_report:       ['R---', 'R---', 'R---', 'R---', '----', '----', '----', '----'],
+  crm_expense_request:      ['R---', 'R---', 'R---', 'R---', '----', '----', '----', '----'],
+  crm_contract_change:      ['R---', 'R---', 'R---', 'R---', '----', '----', '----', '----'],
+  crm_invoice_reversal:     ['R---', 'R---', 'R---', 'R---', '----', '----', '----', '----'],
+  crm_invoice_line:         ['R---', 'R---', 'RE-D', 'RETD', '----', '----', 'R---', '----'],
+  crm_invoice_request_line: ['RE-D', 'R---', 'R---', 'R---', '----', '----', '----', '----'],
+  crm_billing_info:         ['RE-D', 'R---', 'RE--', 'RETD', '----', '----', 'R---', '----'],
+  crm_opportunity:          ['RETD', 'R---', 'R---', '----', 'R---', '----', '----', '----'],
+  crm_contact:              ['RETD', 'R---', 'R---', 'R---', 'R---', 'R---', 'R---', '----'],
+  crm_account:              ['RETD', 'R---', 'R---', 'R---', 'R---', 'R---', 'R---', '----'],
 };

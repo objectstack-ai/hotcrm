@@ -7,13 +7,13 @@ Metadata-protocol: none
 
 Group of companies: a sales manager, finance, and every other role that reads its colleagues' records now does so for the company the position is held in, and no longer for the whole organization (#3069). With one company, or none, everybody reaches what they reached before, except for records without an owner (below).
 
-FROM: Sales Manager, Sales Leadership, Finance Controller, Accounts Receivable, Project Manager, Project Member, Marketing User, Service Agent and Service Director held **View All** or **Modify All**, which know no company.
+FROM: Sales Manager, Sales Leadership, Finance Controller, Accounts Receivable, Marketing User, Service Agent and Service Director held **View All** or **Modify All**, which know no company.
 
-TO: the record scope **Own company** on leads, accounts, opportunities, tasks, events, cases, forecasts, campaigns, projects, timesheets, expenses, expense reports and travel requests. Contacts, change orders, budgets and the other records that follow one of these come with it. What Modify All gave a manager besides (delete, Change Owner, sharing, the recycle bin) is granted by name.
+TO: the record scope **Own company** on leads, accounts, opportunities, tasks, events, cases, forecasts, campaigns, expenses, expense reports and travel requests. Contacts, change orders and the other records that follow one of these come with it. What Modify All gave a manager besides (delete, Change Owner, sharing, the recycle bin) is granted by name.
 
 - **Head office.** Hold the position at the group's top unit, and it covers every company. Held in a head-office department that is in no company, it covers none. No extra permission set.
-- **Unchanged:** View All on the shared catalogues (products, price books, rate cards, expense standards, knowledge articles), and on quotes, orders, contracts, invoices, payments, invoice requests and payment plans, which still follow the customer. System Administrator is unchanged.
-- **Still across companies:** the sharing rules that name a position (active customers, forecasts, projects for finance, large deals, critical cases, territories), campaigns, and the recycle bin. The companies are not walled off from each other.
+- **Unchanged:** View All on the shared catalogues (products, price books, expense standards, knowledge articles), and on quotes, orders, contracts, invoices, payments, invoice requests and payment plans, which still follow the customer. System Administrator is unchanged.
+- **Still across companies:** the sharing rules that name a position (active customers, forecasts, large deals, critical cases, territories), campaigns, and the recycle bin. The companies are not walled off from each other.
 
 What changes with one company:
 

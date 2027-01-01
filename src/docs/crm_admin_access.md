@@ -98,10 +98,9 @@ below reach every record they name, whoever owns it.
 
 A group can keep several companies in one organization, each a business unit of
 kind **Company**. **Sales Manager**, **Sales Leadership**, **Finance
-Controller**, **Accounts Receivable**, **Project Manager**, **Project Member**,
-**Marketing User**, **Service Agent** and **Service Director** then read, and
-the Sales Manager also edits, reassigns and deletes, the records of one company:
-their record scope is **Own company**. Which company is decided by the unit
+Controller**, **Accounts Receivable**, **Marketing User**, **Service Agent** and
+**Service Director** then read, and the Sales Manager also edits, reassigns and
+deletes, the records of one company: their record scope is **Own company**. Which company is decided by the unit
 chosen when the person is added on the position's **Members** tab:
 
 | Held in | Reaches |
@@ -118,9 +117,8 @@ no permission set of their own.
 
 The scope does not wall the companies off. The sharing rules above name a
 position and no company, so an active customer still reaches every Sales
-Manager, a forecast too, and a project every Finance Controller, Project
-Director and PMO. Campaigns are open to everyone. A lead without an owner has no
-company. The **recycle bin** shows whoever may restore an object's records the
+Manager, and a forecast too. Campaigns are open to everyone. A lead without an
+owner has no company. The **recycle bin** shows whoever may restore an object's records the
 deleted records of every company.
 
 A person sells only to a customer they can open: when one company sells to a
