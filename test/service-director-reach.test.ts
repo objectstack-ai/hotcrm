@@ -93,8 +93,8 @@ describe('the set reads, and reassigns cases (#2490 ruling A, #2697)', () => {
 
   it('reads cases without View All, so the director share is the reach', () => {
     expect((ServiceDirectorProfile.objects.crm_case as Rec).viewAllRecords).toBe(false);
-    expect(ServiceDirectorProfile.objects.crm_account.viewAllRecords).toBe(true);
-    expect(ServiceDirectorProfile.objects.crm_contact.viewAllRecords).toBe(true);
+    expect(ServiceDirectorProfile.objects.crm_account).toMatchObject({ viewAllRecords: false, readScope: 'company' });
+    // Contacts follow their account, so their row says no reach of its own.
   });
 
   it('edits no field it names', () => {

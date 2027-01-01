@@ -143,15 +143,15 @@ const ACCOUNT_CHILD_COVERAGE: Record<string, 'derived' | 'own_only' | 'partial'>
   // rule; its optional Account says whose spend it was, and a shared account
   // does not carry its reports.
   crm_expense_report: 'partial',
-  crm_task: 'own_only',
-  // #592. `crm_event` is `private` with no sharing rule of its own, exactly
-  // like `crm_task` — the two are the same kind of record (a rep's personal
+  // hotcrm#3069: nobody's tasks and events go to the sales managers.
+  crm_task: 'partial',
+  // #592. `crm_event` is `private` and shared exactly like `crm_task` — the two are the same kind of record (a rep's personal
   // activity) and there is no reason for one to reach further than the
   // other. A rep who receives an account through a territory rule therefore
   // sees the account's meetings only where they own them. Widening that is
   // the same open business decision #549 asks about tasks, and it belongs in
   // the PR that answers it for the whole family, not in this one.
-  crm_event: 'own_only',
+  crm_event: 'partial',
 };
 
 /**
@@ -287,10 +287,19 @@ describe('who can read a case they do not own', () => {
     // Across the WHOLE stack, not just crm_case: a rule keying off
     // `owner_id == null` would be a second answer to "who sees unowned work",
     // beside the platform's queue membership.
+    //
+    // One rostered exception (AGENTS.md rule 11), hotcrm#3069 part B. The
+    // sales manager held Modify All, which worked these records; the record
+    // scope that replaced it changes none without an owner. On leads the
+    // manager cannot join the queue instead: its members are also the pool new
+    // leads are assigned from. The other four have no queue. Each stays within
+    // the company of the record. `src/sales/sharing/unowned.sharing.ts`.
+    const EXCEPT = ['lead', 'account', 'opportunity', 'task', 'event']
+      .map((object) => `${object}_unowned_manager_sharing→crm_sales_manager:edit within its company`);
     const ownerless = sharingRules
       .filter((r) => /record\.owner_id\s*==\s*null/.test(r.condition?.source ?? ''))
-      .map((r) => r.name as string);
-    expect(ownerless, 'a sharing rule grants sight of unowned records again').toEqual([]);
+      .map((r) => `${r.name}→${r.sharedWith?.value}:${r.accessLevel}${r.sharedWith?.withinRecordCompany ? ' within its company' : ''}`);
+    expect(ownerless, 'a sharing rule grants sight of unowned records again').toEqual(EXCEPT);
   });
 
   it('no rule widens crm_case to service_agent — agents reach unowned cases through the queue', () => {

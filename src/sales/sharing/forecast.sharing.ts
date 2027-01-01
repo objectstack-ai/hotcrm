@@ -9,7 +9,7 @@ import { P } from '@objectstack/spec';
  * The forecast is the manager's deliverable: they read every rep's snapshot
  * and adjust the committed number. `crm_forecast` is `private`, so the
  * object grant alone (`allowEdit: true`) reaches only the rows a manager owns,
- * and `viewAllRecords` widens READ only. Until #2277 the write half came from
+ * and the set's record scope widens READ only. Until #2277 the write half came from
  * `modifyAllRecords: true` on the Sales Manager profile — but Modify All is
  * the bypass for edit, delete AND transfer, and the platform grants delete on
  * it without reading `allowDelete`, so the profile's `allowDelete: false` was

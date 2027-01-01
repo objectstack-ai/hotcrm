@@ -114,8 +114,8 @@ describe('the declaration (#2277, ruling B)', () => {
   const rule = ((stack as Rec).sharingRules as Rec[]).find((r) => r.name === RULE);
   const forecast = ((stack as Rec).objects as Rec[]).find((o) => o.name === 'crm_forecast');
 
-  it('the profile reads org-wide, edits, never deletes, and is off Modify All', () => {
-    expect(grant).toMatchObject({ allowRead: true, allowEdit: true, allowDelete: false, viewAllRecords: true });
+  it('the profile reads the forecasts of its companies, edits, never deletes, and is off Modify All', () => {
+    expect(grant).toMatchObject({ allowRead: true, allowEdit: true, allowDelete: false, readScope: 'company' });
     expect(grant?.modifyAllRecords, 'Modify All is back — it grants delete whatever allowDelete says').not.toBe(true);
   });
 
@@ -186,7 +186,7 @@ describe('ablation: without the share, the manager\'s update is refused', () => 
     try {
       const refused = await rest(mgr, 'PATCH', `/data/crm_forecast/${id.rep2Forecast}`, { commit_amount: 66_000 });
       expect(refused.status, JSON.stringify(refused.body)).toBe(403);
-      // Read is untouched: that is `viewAllRecords`, not the share.
+      // Read is untouched: that is the record scope, not the share.
       expect((await rest(mgr, 'GET', `/data/crm_forecast/${id.rep2Forecast}`)).status).toBe(200);
     } finally {
       await rules().evaluateRule(RULE, SYS);

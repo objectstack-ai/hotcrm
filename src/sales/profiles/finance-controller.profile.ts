@@ -3,9 +3,10 @@
 import { INVOICE_REQUEST_FINANCE, INVOICE_REQUEST_READ, INVOICE_REVERSAL_REQUESTER } from './_invoice-request-grants';
 import { O2C_ACCOUNT_FIGURE_FIELDS } from './_o2c-figures';
 import { privateOpportunityPolicy } from './_private-opportunity';
-import { EXPENSE_OWN_READ_ALL, EXPENSE_REPORT_OWN_READ_ALL, EXPENSE_REQUEST_LINE_EDIT, EXPENSE_STANDARD_KEEP } from './_expense-grants';
+import { EXPENSE_OWN_READ_COMPANY, EXPENSE_REPORT_OWN_READ_COMPANY, EXPENSE_REQUEST_LINE_EDIT, EXPENSE_STANDARD_KEEP } from './_expense-grants';
 import { PRE_DISCOUNT_AMOUNT_FIELDS } from './_pre-discount-amount';
 import { CONTRACT_CHANGE_READ } from './_contract-change-grants';
+import { READS_COMPANY } from './_company-scope';
 
 /**
  * Finance Controller — finance's reader of the customer and order record and
@@ -14,7 +15,9 @@ import { CONTRACT_CHANGE_READ } from './_contract-change-grants';
  * rate cards, time) left with that module (hotcrm#3214); they are parked with
  * it under `parked/project-delivery/`.
  *
- *   - `crm_account`, `crm_opportunity`, `crm_contract` — read, every record.
+ *   - `crm_account`, `crm_opportunity` — read, the record scope Own Company
+ *     (`_company-scope.ts`, hotcrm#3069); `crm_contract` and `crm_sales_order`
+ *     follow the account they hang under.
  *   - `crm_invoice` and its lines — create and edit, ⛔ no delete
  *     (hotcrm#3060, the permissions table on #3050): the controller enters,
  *     corrects and voids invoices as Accounts Receivable does. Invoices are
@@ -28,18 +31,18 @@ export const FinanceControllerProfile = {
   name: 'finance_controller',
   label: 'Finance Controller',
   description:
-    'Finance: reads every account, contract and order, enters and corrects invoices, and keeps the expense standards.',
+    'Finance: reads the accounts, contracts and orders of their company, enters and corrects invoices, and keeps the expense standards.',
   // Sales, Order to Cash and Expenses.
   tabPermissions: { crm_service: 'hidden' as const, crm_marketing: 'hidden' as const },
   objects: {
     // Their own expenses and travel requests, as every internal set (hotcrm#2556, hotcrm#2578, `_expense-grants.ts`).
-    crm_expense: EXPENSE_OWN_READ_ALL,
-    crm_expense_report: EXPENSE_REPORT_OWN_READ_ALL,
-    crm_expense_request: EXPENSE_OWN_READ_ALL,
+    crm_expense: EXPENSE_OWN_READ_COMPANY,
+    crm_expense_report: EXPENSE_REPORT_OWN_READ_COMPANY,
+    crm_expense_request: EXPENSE_OWN_READ_COMPANY,
     crm_expense_request_line: EXPENSE_REQUEST_LINE_EDIT,
     crm_expense_standard: EXPENSE_STANDARD_KEEP, // finance keeps the standards (hotcrm#2616)
-    crm_account:        { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: true, modifyAllRecords: false },
-    crm_opportunity:    { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: true, modifyAllRecords: false },
+    crm_account:        { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, ...READS_COMPANY },
+    crm_opportunity:    { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, ...READS_COMPANY },
     crm_contract:       { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: true, modifyAllRecords: false },
     crm_contract_change: CONTRACT_CHANGE_READ,
     // Orders (REQ-0010, #2555): read, every record.
@@ -56,8 +59,8 @@ export const FinanceControllerProfile = {
     // lines. ⛔ No delete on the invoice and not Modify All (which would grant
     // it): an invoice that should not count is voided or reversed, and stays
     // on record. The invoice is `controlled_by_parent` with
-    // `writeRequiresMasterRead`, so this set's read on every account is
-    // enough to write it, as for `ar_accountant`.
+    // `writeRequiresMasterRead`, so this set's read on the company's accounts
+    // is enough to write it, as for `ar_accountant`.
     crm_invoice:        { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
     // The invoice's lines per tax rate (hotcrm#3057) follow the invoice: the
     // controller adds, corrects and removes a line while correcting it.
@@ -84,7 +87,7 @@ export const FinanceControllerProfile = {
     // A deal's line total, which this set reads as Amount already (hotcrm#2952).
     ...PRE_DISCOUNT_AMOUNT_FIELDS,
   },
-  // ADR-0058: this set reads opportunities org-wide, so it carries the
+  // ADR-0058: this set reads other people's opportunities, so it carries the
   // private-deal row filter with it (`_private-opportunity.ts`, hotcrm#2489):
   // a deal its owner flagged Private stays the owner's.
   rowLevelSecurity: [privateOpportunityPolicy('opportunity_private_owner_only_finance')],

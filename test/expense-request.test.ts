@@ -230,7 +230,7 @@ describe('a travel request goes to the traveler\'s manager (expense_request_appr
     const req = await insert(trip(), traveler.token);
     expect((await verify.apiAs(finance.token, 'GET', `/data/crm_expense_request/${req.id}`)).status).toBe(200);
     const edit = await verify.apiAs(finance.token, 'PATCH', `/data/crm_expense_request/${req.id}`, { notes: 'Finance was here.' });
-    expect(edit.status, 'View All reads; it edits nothing').toBeGreaterThanOrEqual(400);
+    expect(edit.status, 'the scope reads; it edits nothing').toBeGreaterThanOrEqual(400);
     expect((await row(req.id)).notes ?? null).toBeNull();
     const other = await signUpPerson(verify, 'other-rep@expense-request.test', {
       name: 'Other Traveler', positions: ['crm_sales_rep'], permissionSets: ['sales_rep'],

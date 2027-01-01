@@ -12,11 +12,11 @@
  *     read and edit (edit is the agreement's upload
  *     and Void). ⛔ No delete: every change order stays on record, and an
  *     applied one is a version of its contract.
- *   - {@link CONTRACT_CHANGE_READ} — every record: the sales directors who
+ *   - {@link CONTRACT_CHANGE_READ} — read, with the contract: the sales directors who
  *     approve the second level, and finance (Accounts Receivable is told
  *     when a change applies, and opens it).
  *   - The administrator's set grants every right, as on every object it
  *     names; the change order's API (`enable.apiMethods`) offers no delete.
  */
 export const CONTRACT_CHANGE_REQUESTER = { allowCreate: true, allowRead: true, allowEdit: true, allowDelete: false, viewAllRecords: false, modifyAllRecords: false } as const;
-export const CONTRACT_CHANGE_READ = { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: true, modifyAllRecords: false } as const;
+export const CONTRACT_CHANGE_READ = { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false } as const;
