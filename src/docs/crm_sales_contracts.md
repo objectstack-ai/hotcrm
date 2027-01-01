@@ -164,6 +164,13 @@ When the contract becomes **Activated**, the seller's legal name and tax number
 are copied onto it (the organization's name, for a contract of no company), so
 a company renamed later still prints its old name there.
 
+To find a seller chosen by mistake, open the list **Seller Is Not the Owning
+Company**, in the view menu of quotes, orders, contracts, invoice requests and
+invoices. It shows the documents whose Seller Company is not the company they
+belong to, and those that name a seller and belong to no company. A document in
+it is not wrong by itself: check it, and change the seller while it can still
+be changed. With one company the list is empty.
+
 The document carries only what the customer signs. What was planned, invoiced
 and received under the contract, its **Status**, its **Description**, and
 **Auto Renewal** and **Renewal Notice (Days)**, which are your own renewal settings, are not printed. If you agreed

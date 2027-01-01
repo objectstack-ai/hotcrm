@@ -137,6 +137,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       contract_gantt: { label: '合同条款' },
       ended_to_follow_up: { label: '已结束待跟进' },
       contract_timeline: { label: '合同时间线' },
+      seller_not_owning_company: { label: '卖方与归属公司不一致' },
     },
     _sections: {
       basic: { label: '合同信息' },
@@ -277,6 +278,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       all_sales_orders: { label: '全部订单' },
       order_board: { label: '订单看板' },
       orders_to_ship: { label: '待发货' },
+      seller_not_owning_company: { label: '卖方与归属公司不一致' },
     },
     _sections: {
       basic: { label: '订单信息' },

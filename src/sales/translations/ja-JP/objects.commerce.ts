@@ -138,6 +138,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       contract_gantt: { label: '契約期間' },
       ended_to_follow_up: { label: '終了済み・フォローアップ対象' },
       contract_timeline: { label: '契約タイムライン' },
+      seller_not_owning_company: { label: '販売会社と所属会社が異なる' },
     },
     _sections: {
       basic: { label: '契約情報' },
@@ -278,6 +279,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       all_sales_orders: { label: 'すべての注文' },
       order_board: { label: '注文ボード' },
       orders_to_ship: { label: '出荷待ち' },
+      seller_not_owning_company: { label: '販売会社と所属会社が異なる' },
     },
     _sections: {
       basic: { label: '注文情報' },

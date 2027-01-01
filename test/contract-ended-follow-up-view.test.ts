@@ -16,7 +16,8 @@ import stack, { type AnyRec } from './helpers/composed-stack';
  * Terminated is not listed, it was closed on purpose.
  *
  * The date bounds are only worth anything if `{today}` and `{90_days_ago}` are
- * RESOLVED on the read path: an unresolved placeholder compares as text, and
+ * RESOLVED on the read path: an unresolved token is either refused (400) or,
+ * on a path that skips the resolver, compared as text and matches nothing —
  * `'2026-…' < '{today}'` is true for every row while `>= '{90_days_ago}'` is
  * false for every row, so the list would go empty and look like a quiet month.
  * Hence the cases below EXECUTE the shipped filter against a real engine on the

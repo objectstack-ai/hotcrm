@@ -139,6 +139,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       contract_gantt: { label: 'Plazos del Contrato' },
       ended_to_follow_up: { label: 'Finalizados, por dar seguimiento' },
       contract_timeline: { label: 'Línea de Tiempo' },
+      seller_not_owning_company: { label: 'La vendedora no es la empresa propietaria' },
     },
     _sections: {
       basic: { label: 'Información del Contrato' },
@@ -279,6 +280,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       all_sales_orders: { label: 'Todos los Pedidos' },
       order_board: { label: 'Tablero de Pedidos' },
       orders_to_ship: { label: 'Por Enviar' },
+      seller_not_owning_company: { label: 'La vendedora no es la empresa propietaria' },
     },
     _sections: {
       basic: { label: 'Información del Pedido' },

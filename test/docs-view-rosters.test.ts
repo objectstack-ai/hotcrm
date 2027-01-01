@@ -590,6 +590,7 @@ describe('a docs list-view roster names the views the app ships (#1194)', () => 
       all_quotes: '全部報價單',
       quote_pipeline: '報價流水線',
       quote_calendar: '報價日曆',
+      seller_not_owning_company: '賣方與歸屬公司不一致',
     },
     crm_case: {
       all_cases: '全部工單',
@@ -613,11 +614,13 @@ describe('a docs list-view roster names the views the app ships (#1194)', () => 
       contract_gantt: '合約條款',
       ended_to_follow_up: '已結束待跟進',
       contract_timeline: '合約時間線',
+      seller_not_owning_company: '賣方與歸屬公司不一致',
     },
     crm_sales_order: {
       all_sales_orders: '全部訂單',
       order_board: '訂單看板',
       orders_to_ship: '待發貨',
+      seller_not_owning_company: '賣方與歸屬公司不一致',
     },
     crm_product: {
       all_products: '全部產品',

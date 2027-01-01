@@ -572,6 +572,7 @@ export const jaJP: TranslationData = {
         all_invoices: {
           label: 'すべての請求書',
         },
+        seller_not_owning_company: { label: '販売会社と所属会社が異なる' },
       },
       _sections: {
         red_reversal: {
@@ -953,6 +954,7 @@ export const jaJP: TranslationData = {
         invoice_requests_to_invoice: {
           label: '発行待ち',
         },
+        seller_not_owning_company: { label: '販売会社と所属会社が異なる' },
       },
       _sections: {
         request: {

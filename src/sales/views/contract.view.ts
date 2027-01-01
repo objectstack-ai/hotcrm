@@ -1,6 +1,7 @@
 // Copyright (c) 2025 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { defineView } from '@objectstack/spec/ui';
+import { sellerNotOwningCompanyView } from './_seller-not-owning-company';
 
 /**
  * Contract Views
@@ -9,6 +10,7 @@ import { defineView } from '@objectstack/spec/ui';
  *   • calendar — start/end dates
  *   • gantt    — contract terms timeline
  *   • timeline — chronological contract stream
+ *   • grid     — contracts whose seller is not their owning company
  *   • Ended, to follow up — ended in the last 90 days (hotcrm#3259)
  */
 export const ContractViews = defineView({
@@ -126,5 +128,8 @@ export const ContractViews = defineView({
         scale: 'quarter',
       },
     },
+
+    /** Documents to check in a group of companies (hotcrm#3068) */
+    seller_not_owning_company: sellerNotOwningCompanyView('crm_contract', { number: 'contract_number', amount: 'contract_value' }),
   },
 });

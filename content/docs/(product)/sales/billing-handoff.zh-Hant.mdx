@@ -35,8 +35,8 @@ HotCRM 記錄錢的**商務**一側：賣了什麼、按什麼條款、客戶預
 
 | 事件 | 觸發時機 | 攜帶內容 |
 | --- | --- | --- |
-| `crm.opportunity.closed_won` | 商機階段從其他值**轉入** *Closed Won* | 商機、其客戶、其行項目 |
-| `crm.contract.activated` | 合約狀態從其他值**轉入** *Activated* | 合約、其客戶、來源商機的行項目 |
+| `crm.opportunity.closed_won` | 商機階段從其他值**轉入** *Closed Won* | 商機、它所屬的公司、其客戶、其行項目 |
+| `crm.contract.activated` | 合約狀態從其他值**轉入** *Activated* | 合約、它所屬的公司和出售的公司、其客戶、來源商機的行項目 |
 
 「轉入」這個措辭就是整個設計。贏單之後記錄還會被繼續編輯——補一個採購單號、換負責人、順一遍描述。每一次都是一次儲存；如果交接按「當前等於贏單」觸發，那計費系統每次都會被告知再收一遍同一筆錢。兩個事件都**每次轉入只發一次**。
 
@@ -49,7 +49,7 @@ HotCRM 記錄錢的**商務**一側：賣了什麼、按什麼條款、客戶預
 ```json
 {
   "event": "crm.opportunity.closed_won",
-  "version": 1,
+  "version": 2,
   "occurred_at": "2026-08-31T16:04:11.482Z",
   "opportunity": {
     "id": "opp_1",
@@ -60,6 +60,12 @@ HotCRM 記錄錢的**商務**一側：賣了什麼、按什麼條款、客戶預
     "type": "new_business",
     "account_id": "acc_1",
     "owner_id": "user_7"
+  },
+  "owning_company": {
+    "id": "bu_east",
+    "name": "East Company",
+    "legal_name": "Acme East Co., Ltd.",
+    "tax_id": "TAX-EAST-001"
   },
   "account": {
     "id": "acc_1",
@@ -91,7 +97,7 @@ HotCRM 記錄錢的**商務**一側：賣了什麼、按什麼條款、客戶預
 ```json
 {
   "event": "crm.contract.activated",
-  "version": 1,
+  "version": 2,
   "occurred_at": "2026-09-01T08:00:03.117Z",
   "contract": {
     "id": "ctr_1",
@@ -110,6 +116,18 @@ HotCRM 記錄錢的**商務**一側：賣了什麼、按什麼條款、客戶預
     "opportunity_id": "opp_1",
     "owner_id": "user_7"
   },
+  "owning_company": {
+    "id": "bu_east",
+    "name": "East Company",
+    "legal_name": "Acme East Co., Ltd.",
+    "tax_id": "TAX-EAST-001"
+  },
+  "seller_company": {
+    "id": "bu_south",
+    "name": "South Company",
+    "legal_name": "Acme South Co., Ltd.",
+    "tax_id": "TAX-SOUTH-002"
+  },
   "account": { "…": "同上" },
   "line_items": []
 }
@@ -118,8 +136,9 @@ HotCRM 記錄錢的**商務**一側：賣了什麼、按什麼條款、客戶預
 關於形狀的幾點說明：
 
 - **`billing_frequency` 與 `payment_terms` 正是合約事件的意義所在。** HotCRM 記錄它們、不消費它們；把「按月」/「net 30」變成一張帳期計畫表的是你的計費系統。合約沒有預設計費週期，而沒有計費週期時啟用它的那次儲存會被拒絕，所以經這次儲存啟用的合約總會帶上它；只有在這條規則之前就未選計費週期而啟用的合約，`billing_frequency` 才為 `null`。
+- **`owning_company` 和 `seller_company` 說明是你的哪一家公司。** `owning_company` 是記錄所屬的公司，兩個事件都帶。`seller_company` 是合約上的**賣方公司**（Seller Company），只有 `crm.contract.activated` 帶：商機還沒有賣方。每一家都有 `id`、`name`、`legal_name` 和 `tax_id`；公司上沒有填 **Legal Name** 或 **Tax Number** 時，`legal_name` 或 `tax_id` 為 `null`。**只有一家公司時**，`owning_company` 就是這家公司，`seller_company` 為 `null`：按 `owning_company` 開票。**沒有設定公司時**，兩者都為 `null`；記錄不屬於任何公司時，`owning_company` 也為 `null`。訊息照常傳送。見[賣方公司](/zh-Hant/docs/sales/contracts#the-seller-company)。
 - **`line_items` 一定存在**，是陣列，可能為空。直接建立、沒有來源商機的合約沒有可列的明細，你拿到的是 `[]` 而不是缺失的鍵。
-- **欄位清單是固定的**，不是記錄的整列傾倒。在 HotCRM 裡給客戶或商機加一個欄位，**不會**悄悄改變你收到的內容；載荷是一份契約，加寬它是一次明確的改動，並伴隨 `version` 的提升。
+- **欄位清單是固定的**，不是記錄的整列傾倒。在 HotCRM 裡給客戶或商機加一個欄位，**不會**悄悄改變你收到的內容；載荷是一份契約，加寬它是一次明確的改動，並伴隨 `version` 的提升。版本 2 增加了 `owning_company` 和 `seller_company`；版本 1 傳送的內容都還在，沒有變化。
 
 ## 投遞：這裡的「可靠」指什麼
 
@@ -159,7 +178,7 @@ HotCRM 記錄錢的**商務**一側：賣了什麼、按什麼條款、客戶預
 - **要再次關閉**，清空 `billingEndpoint` 的預設值並儲存。已經在佇列裡的投遞仍會傳送。
 - **要徹底去掉你的設定**，點流程名稱旁的 **Overrides HotCRM**，再點 **Restore package original**：你填寫的位址和密鑰都會被移除。之後該事件就是關閉的；但如果這份 HotCRM 在建置時設定了位址，它會回到那個位址，並不會關閉。
 - **關閉期間發生的事件，以後也不會補發。** 沒有填寫位址時贏下的商機、啟用的合約，系統不會為你留存。從 **Restore package original** 到重新填好之間的這段時間也一樣。
-- **升級 HotCRM 之後，你自訂的這一份仍按舊內容傳送。** 如果新版本改變了某個事件傳送的內容，你不會得到這項變化，也沒有任何提醒。唯一的跡象是點 **Overrides HotCRM** 時看到的版本號：那是你這一份取自的版本。要換到新版本，請先還原軟體包原版，再重新填寫位址和密鑰，並選在沒有商機贏單的時候做。
+- **升級 HotCRM 之後，你自訂的這一份仍按舊內容傳送。** 如果新版本改變了某個事件傳送的內容，你不會得到這項變化，也沒有任何提醒：載荷版本 2 之前自訂的那一份，會繼續傳送 `"version": 1`，不帶這兩家公司。唯一的跡象是點 **Overrides HotCRM** 時看到的版本號：那是你這一份取自的版本。要換到新版本，請先還原軟體包原版，再重新填寫位址和密鑰，並選在沒有商機贏單的時候做。
 - **密鑰不會再顯示出來。** 它加密儲存，與自動化分開存放；下次打開時，無論是否設定過，**Signing Secret** 都是空的。留空就保留現有密鑰，填入新的就取代它。
 - **每個登入的使用者都能看到位址。** 不要使用本身就是密鑰的位址。
 - **位址必須能從公開網路存取。** 如果計費系統在你自己的內部網路，執行伺服器的人需要先在 `OS_EGRESS_ALLOWED_TARGETS` 裡寫明它。
