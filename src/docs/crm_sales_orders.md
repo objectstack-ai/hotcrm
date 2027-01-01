@@ -125,7 +125,8 @@ offered it, and nothing is drafted for one. The order needs a **Contact**,
 because a contract names its primary contact; without one nothing is drafted.
 A sales rep may run it. An order contract is never created by hand, by anyone;
 a framework agreement or another contract a rep may also create by hand, on an
-account they own.
+account they can open. Each order belongs to its own owner; sharing the account
+with a colleague does not share its orders.
 
 ## The totals follow the lines
 

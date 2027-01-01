@@ -53,7 +53,7 @@ Ownership-based access is widened by these rules:
 | Escalated Cases — Service Director | Case | **Read** | Service Director sees what the manager is paged about. |
 | Escalated Cases — Previous Owner | Case | **Read** | The agent an escalation took the case from keeps sight of it until it is closed. |
 | Live Campaigns — Marketing Manager / Director | Campaign | **Edit** | Marketing leadership works any live campaign. |
-| Leads / Accounts / Opportunities / Tasks / Events Without an Owner — Sales Manager Edit | Lead, Account, Opportunity, Task, Event | **Edit** | Sales Managers edit a record nobody owns, take it or give it to a rep. It ends when the record has an owner; before that they cannot delete it. With several companies: the managers of the record's company and those at the top unit. |
+| Leads / Accounts / Opportunities / Quotes / Orders / Contracts / Tasks / Events Without an Owner — Sales Manager Edit | Lead, Account, Opportunity, Quote, Order, Contract, Task, Event | **Edit** | Sales Managers edit a record nobody owns, take it or give it to a rep. It ends when the record has an owner; before that they cannot delete it. With several companies: the managers of the record's company and those at the top unit. |
 | Forecasts — Sales Manager Edit | Forecast | **Edit** | Sales Managers adjust any rep's forecast. An edit share never grants delete, so forecasts stay undeletable for them. |
 
 ## Queues — records nobody owns yet
@@ -84,12 +84,21 @@ from their parent (`controlled_by_parent`, ADR-0055), so a share on the parent
 is what widens them. Writing one requires edit access to that parent.
 
 **A rule widens one object, not the records under it.** The account rules above
-hand over the account and — through `controlled_by_parent` — its contacts.
-Quotes, contracts and tasks on that account are `private` with no rule of their
-own, and opportunities only widen for the ≥ $100k leadership rules, so those
-related lists stay own-only for a territory recipient. Whether that should
-change is an open product decision (#549); until it is made, the docs describe
-the own-only behaviour rather than promising a 360° view.
+hand over the account and — through `controlled_by_parent` — its contacts and
+its billing records. Quotes, orders, contracts and tasks on that account are
+`private`, each its own owner's, and opportunities only widen for the ≥ $100k
+leadership rules, so those related lists stay own-only for a territory
+recipient, and for the account's owner too: a colleague's quote on their
+account is the colleague's. Whoever can open an account can create a quote, an
+order or a contract on it.
+
+**An account that changes hands.** **Change Owner** on an account moves the
+account alone. To move the previous owner's quotes, orders and contracts with
+it, tick them in the same window under **Also move related records**; they are
+not ticked when it opens. Forgotten: open **Quotes**, **Orders** and
+**Contracts**, filter by the account, select the previous owner's rows and use
+**Change Owner** there. The documents stay with the previous owner until then,
+and the Sales Managers see them.
 
 ## Several companies in one organization
 
@@ -131,7 +140,9 @@ top unit and the head-office departments; whoever is asked reads the record
 until the request ends.
 
 A person sells only to a customer they can open: when one company sells to a
-customer of another, share the account with the people who need it. Before you
+customer of another, share the account with the people who need it. Read is
+enough to quote, to order and to see the billing. Each company's quotes, orders
+and contracts on it stay its own. Before you
 add the second company, choose the unit on every position you assigned and have
 the company written on existing records; until then a record without one is
 reached only from the top unit and by its owner.

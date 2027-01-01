@@ -104,7 +104,7 @@ never reopened, so nothing brings the deleted milestones back; the
 
 Reps, sales managers and administrators add, change and remove the milestones
 of any account they can read; editing the account or the contract is not
-needed. Everyone who can read an account and its contracts reads its
+needed. Everyone who can read an account reads its
 milestones. Finance reads them and never changes them.
 
 **Record Payment** on a milestone is finance's shortcut: it is shown only to

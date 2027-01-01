@@ -257,9 +257,9 @@ export const createHotCrmAppStack = (
     // `writeScope: 'own_and_reports'` on `crm_contract`, an ADR-0057 HIERARCHY
     // scope resolved by the `hierarchy-scope-resolver` service that then shipped
     // only in `@objectstack/security-enterprise`, and `defineStack` refused such a
-    // grant unless the capability was declared. Since #549 `crm_contract` is
-    // `controlled_by_parent` under the account, that scope is inert and is no
-    // longer authored; the app currently authors NO hierarchy scope at all.
+    // grant unless the capability was declared. #549 dropped that scope, and it
+    // did not come back: `crm_contract` is owner-held since hotcrm#3069 part C
+    // and its manager reads and changes the company's (`_company-scope.ts`).
     //
     // The declaration STAYS. Maintainer ruling 2026-08-31 (#1378, pinned by
     // `test/hierarchy-read-depth.test.ts`): nothing is removed from `requires[]`.

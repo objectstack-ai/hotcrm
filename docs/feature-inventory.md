@@ -111,7 +111,7 @@
 
 | 编号 | 功能 | 说明 | 实现锚点 |
 | --- | --- | --- | --- |
-| QUO-001 | 报价对象 | 正式报价单(`crm_quote`):QTE-{0000} 自动编号,定价字段组(subtotal/discount/tax/shipping/total),条款与双地址,启用附件 | `src/revenue/objects/quote.object.ts` |
+| QUO-001 | 报价对象 | 正式报价单(`crm_quote`):QTE-{0000} 自动编号,定价字段组(subtotal/discount/tax/shipping/total),条款与双地址,归各自负责人及其公司(`private`,hotcrm#3069),启用附件 | `src/revenue/objects/quote.object.ts` |
 | QUO-002 | 报价状态机 | `draft → in_review → presented → accepted/rejected/expired`;accepted/expired 终态,rejected 可回 draft 重报 | `src/revenue/objects/quote.object.ts`(validations) |
 | QUO-003 | 报价默认与冻结 | 未给失效日时默认 `quote_date + 30 天`(字段自身的 `defaultValue`,不由 hook 盖戳);accepted/expired 后除内部备注外禁改,明细行随之冻结 | `src/revenue/objects/quote.object.ts`(`expiration_date`)+ `src/revenue/objects/quote.hook.ts`(`quote_workflow`) |
 | QUO-004 | 从商机生成报价 | 屏幕流收集名称/有效期/折扣,把商机产品明细逐行复制为报价明细(小计由明细汇总;无明细时按商机金额),并把早期阶段商机推进到 proposal | `src/revenue/flows/quote-generation.flow.ts` + `src/sales/actions/opportunity.actions.ts`(`generate_quote`) |
@@ -130,7 +130,7 @@
 
 | 编号 | 功能 | 说明 | 实现锚点 |
 | --- | --- | --- | --- |
-| CON-001 | 合同对象 | 法律协议(`crm_contract`):合同名称即标题(#2746),CTR-{0000} 编号并列显示、选择器里写在名称下方,必填名称/客户/联系人/期限/起止日/合同额,起草的合同带来源订单或报价的名称,签署与计费字段,共享随所属客户(`controlled_by_parent`),启用附件 | `src/sales/objects/contract.object.ts` |
+| CON-001 | 合同对象 | 法律协议(`crm_contract`):合同名称即标题(#2746),CTR-{0000} 编号并列显示、选择器里写在名称下方,必填名称/客户/联系人/期限/起止日/合同额,起草的合同带来源订单或报价的名称,签署与计费字段,归各自负责人及其公司(`private`,hotcrm#3069),不随客户共享,启用附件 | `src/sales/objects/contract.object.ts` |
 | CON-002 | 合同状态机 | `draft → in_approval → activated → expired/terminated`;两个终态,续约=新建合同而非复活旧行 | `src/sales/objects/contract.object.ts`(validations) |
 | CON-003 | 期限一致性校验 | 起止日与 `contract_term_months` 偏差 >1 个月即拒绝;激活后禁止缩短 `end_date`(应走终止/变更) | `src/sales/objects/contract.hook.ts`(`contract_validation`) |
 | CON-004 | 激活后置动作 | 激活的同一次写入补 `signed_date`(如未填,计费推送因此带上该日期),随后把客户升级为 customer | `src/sales/objects/contract.hook.ts`(`contract_signed_date_stamp`、`contract_on_activation`) |
@@ -143,7 +143,7 @@
 
 | 编号 | 功能 | 说明 | 实现锚点 |
 | --- | --- | --- | --- |
-| ORD-001 | 订单对象 | 客户本次买了什么(`crm_sales_order`,REQ-0010):SO-{0000} 编号,名称即标题,挂在客户下(`controlled_by_parent`),可选关联合同,客户采购单号,可空且在公司内唯一的外部编号,报价单同款的价格字段与付款条款,发货状态与发货日期(只供阅读),启用附件 | `src/sales/objects/sales_order.object.ts` |
+| ORD-001 | 订单对象 | 客户本次买了什么(`crm_sales_order`,REQ-0010):SO-{0000} 编号,名称即标题,挂在客户下、归各自负责人及其公司(`private`,hotcrm#3069),可选关联合同,客户采购单号,可空且在公司内唯一的外部编号,报价单同款的价格字段与付款条款,发货状态与发货日期(只供阅读),启用附件 | `src/sales/objects/sales_order.object.ts` |
 | ORD-002 | 订单行 | `crm_sales_order_line`,与报价单明细相同的十个字段;产品可选,没有产品时手填产品标题与销售单价;选了产品则带出名称与标价、销售单价默认取标价 | `src/sales/objects/sales_order_line.object.ts`、`src/sales/objects/sales_order.hook.ts`(`sales_order_line_fill`、`sales_order_line_number`) |
 | ORD-003 | 订单状态机 | `draft → confirmed → completed`,已确认可退回草稿,草稿/已确认可取消;已完成与已取消为终态 | `src/sales/objects/sales_order.object.ts`(validations) |
 | ORD-004 | 合计随订单行 | 小计 = 各行之和,在订单行的同一次写入里重算;折扣金额与总金额由小计、折扣、税额、运费推出 | `src/sales/objects/sales_order.hook.ts`(`sales_order_total_rollup`、`sales_order_workflow`) |

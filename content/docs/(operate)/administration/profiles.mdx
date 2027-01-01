@@ -38,7 +38,7 @@ Besides the six profiles above, HotCRM ships one more permission set, **CRM User
 
 ### 📈 Sales Manager
 
-- Org-wide read **and** write on **leads**, **accounts**, **contacts**, **opportunities**, **quotes**, **tasks** and **events** — a manager works any rep's record, not just their own. A lead, account, opportunity, task or event nobody owns is edited, taken or given to a rep in the same way, and deleted once it has an owner
+- Org-wide read **and** write on **leads**, **accounts**, **contacts**, **opportunities**, **quotes**, **orders**, **tasks** and **events** — a manager works any rep's record, not just their own. A lead, account, opportunity, quote, order, contract, task or event nobody owns is edited, taken or given to a rep in the same way, and deleted once it has an owner
 - Create and edit **contracts**, **products** and **campaigns** (deleting them is an admin action)
 - Full control of **opportunity and quote line items**, so pricing on any rep's deal can be fixed
 - Read **cases**, **knowledge articles** and **campaign members** — enrolling people in a campaign, and recording their responses, is marketing's, so a manager is not offered **Enroll Members**, **Add to Campaign** or **Mark Responded**
@@ -50,12 +50,12 @@ The **crm_executive** and **crm_sales_director** positions give their holders **
 ### 💼 Sales Representative
 
 - Create, read and edit their **own** leads, accounts, opportunities and tasks
-- **Quotes**: the quotes on accounts the rep can see, and edit on the quotes of accounts they can edit — Quote is Controlled by Parent under the account since #549, the same derivation as Contact below
+- **Quotes**, **orders** and **contracts**: their **own**. A rep creates them on any account they can see, also one that is only shared with them to read, and does not see a colleague's document on an account they share, or on their own (see [Sharing & security](/docs/administration/sharing-and-security#working-on-a-shared-account)). A contract is theirs to edit while it is a Draft
 - **Contacts**: the contacts on accounts the rep can see — their own, plus every account a territory rule or manual share put in reach. Contact is Controlled by Parent, and that derivation follows the account's sharing (see [Sharing & security](/docs/administration/sharing-and-security), *Controlled by Parent, in practice*)
 - **Opportunity and quote line items** — full control, which is what the "Products" related list and quote building need. Controlled by Parent again, so this reaches the lines of the deals and quotes the rep can see, and no others
 - Read the **product** catalog, **campaigns**, **campaign members** and **knowledge articles** — as for a manager, enrolling and recording responses is marketing's, so **Enroll Members**, **Add to Campaign** and **Mark Responded** are not offered
 - Read their **own forecast snapshots** — a rep never writes one. The nightly forecast job opens and refreshes them, and a manager or an admin may also enter one by hand; a hand-entered current-quarter row stands that nightly job down for the owner and period until the row is deleted (see [Forecasting](/docs/sales/forecasting))
-- Read the **contracts** of every account they can see (Contract is Controlled by Parent under the account) and their own **cases**; deleting is a manager privilege (their own tasks excepted)
+- Read their own **cases**; deleting is a manager privilege (their own tasks excepted)
 
 ### 🎧 Service Agent
 

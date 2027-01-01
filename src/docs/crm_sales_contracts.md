@@ -105,8 +105,13 @@ recalled back to Draft, it is terminated, not deleted, and the delete says
 why. An administrator can still delete a Draft, In Approval, Pending
 Signature or Terminated contract, to fix data.
 
+**Who sees a contract.** Its owner, and the sales managers, sales leadership
+and finance of the owner's company. Being able to open the account does not open
+its contracts: to let a colleague work on one, or place orders under a framework
+agreement, share the contract with them.
+
 **What a sales rep edits.** A rep creates a framework agreement or another
-contract on an account they own and edits it while it is a Draft. In
+contract on an account they can open and edits it while it is a Draft. In
 Approval is held by the approval; on Pending Signature the rep uploads the
 signed copy or sends it back to Draft; an Activated contract the rep
 terminates, or, on a contract the rep owns, changes with **Change**, which
