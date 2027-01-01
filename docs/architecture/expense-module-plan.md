@@ -1,5 +1,8 @@
 # HotCRM expense module — reimbursement for every employee; PSA adds the project
 
+> **Frozen on 2027-01-01**: new expense work happens in [HotHR](https://github.com/objectstack-ai/hothr). The module here
+> stays and gets fixes only (AGENTS.md *Expenses are frozen here*).
+>
 > **Status**: design only. Nothing in `src/` moves on the strength of this document; every card
 > below lands through its own PR, `pnpm verify` and changeset. Once
 > [hotcrm#2556](https://github.com/objectstack-ai/hotcrm/issues/2556) lands, `src/` is the source of

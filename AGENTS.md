@@ -51,6 +51,16 @@ features, the grades, the five-answer first touch and which document is written 
 - **This repository's rules live here.** The fleet's seat file for hotcrm (objectstack `.claude/skills/pm-dispatch`) is only a
   pointer to the seat section of `docs/PRIORITIES.md` and copies nothing (maintainer, 2026-11-18: 「包括 hotcrm 每个仓库的规则都在自己仓库」).
 
+## 🧊 Expenses are frozen here
+
+Maintainer, 2027-01-01: 「你先复制代码。hotcrm 中的报销先不删除但是锁定不继续开发。」 Expenses are developed in
+[HotHR](https://github.com/objectstack-ai/hothr), copied from `src/expense/` at `c45cf93`. The module here stays packaged, installed and working.
+
+- **Allowed**: a bug fix, a security fix, and what a platform upgrade needs to keep the module working, in `src/expense/`, its grants
+  (`src/sales/profiles/_expense-grants.ts`), its `test/expense-*.test.ts` and its docs. A bug HotHR has too is filed there as well.
+- ⛔ **Not allowed**: a new object, field, view, flow, action, skill, report or menu entry for expenses, and any change to what a person can do. File it at hothr.
+- ⛔ **Nothing is removed or renamed**: customers' expenses are in these objects. Taking the module out needs his own word.
+
 ## 🗣️ 沟通语言 / Communication Language
 
 **始终使用中文与用户沟通。** 所有面向用户的回复、解释、总结、提问都用中文；代码、标识符、提交信息、PR 标题/正文、代码注释保持英文不变。
