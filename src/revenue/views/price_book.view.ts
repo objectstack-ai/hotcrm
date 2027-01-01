@@ -17,7 +17,7 @@ import { defineView } from '@objectstack/spec/ui';
  * No form is authored: the form and the record page derive from the object's
  * `fieldGroups` (AGENTS.md, escape hatches). A book's prices are its entries,
  * listed on its record page through the entry's master-detail
- * (`crm_price_book_entry.crm_price_book`, `relatedListColumns`), and added in
+ * (`crm_price_book_entry.crm_price_book`; columns on the book's `relatedLists`), and added in
  * bulk by the Add Products action (`price_book_add_products`).
  */
 export const PriceBookViews = defineView({

@@ -2,16 +2,20 @@
 
 import type { Hook, HookContext } from '@objectstack/spec/data';
 import type { HookApi, HookLogContext } from '../../sales/objects/_hook-api';
+import { createOwnerFromSource } from './_owner-from-source';
 import { createO2cRowStamp } from './_row-stamp';
 
 /** The account stamp, from the step's contract — see `_row-stamp.ts`. */
 const billingMilestoneRowStamp: Hook = createO2cRowStamp('crm_billing_milestone', 'billing_milestone_row_stamp');
 
+/** Whose the step is: the owner of its order or contract — see `_owner-from-source.ts`. */
+const billingMilestoneOwnerFromSource: Hook = createOwnerFromSource('crm_billing_milestone', 'billing_milestone_owner_from_source');
+
 /**
  * A deleted billing step re-derives the order's generated step (hotcrm#2939).
  * The step the order's confirmation generated (`origin = order_confirmation`)
  * is the plan's remainder: the order's Total Price less every other step of
- * the order. A billing run (Prepare Billing, `src/psa/actions/billing.actions.ts`)
+ * the order. A billing run (Prepare Billing, `parked/project-delivery/src/psa/actions/billing.actions.ts`)
  * sets it so in its own transaction; deleting the billing step takes that
  * step out of the sum, so the remainder grows back by it. It replaces the
  * give-back of hotcrm#2934, which added the deleted step's amount back and
@@ -98,4 +102,4 @@ const billingStepDeriveRemainder: Hook = {
   },
 };
 
-export default [billingMilestoneRowStamp, billingStepDeriveRemainder];
+export default [billingMilestoneRowStamp, billingMilestoneOwnerFromSource, billingStepDeriveRemainder];

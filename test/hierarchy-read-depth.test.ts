@@ -14,7 +14,8 @@ import stack from './helpers/composed-stack';
  *
  * ### What this file states
  *
- * On the community edition a hierarchy-valued `readScope` resolves
+ * Through 19.0 (the 19.1 reality is the paragraph below the failure modes):
+ * on the community edition a hierarchy-valued `readScope` resolved
  * **owner-only**: the depth is computed exactly as declared, and then
  * `SharingService.resolveOwnerScopeIds` fails CLOSED to the caller alone
  * because the `hierarchy-scope-resolver` service ships only in
@@ -32,17 +33,12 @@ import stack from './helpers/composed-stack';
  *
  * The 2026-08-31 ruling on #1378 named an action: give `sales_manager` a
  * `crm_opportunity.readScope` of `own_and_reports`. It was measured **inert**
- * and the ruling was amended on 2026-09-08. The mechanism is asserted in
- * `a hierarchy readScope beside viewAllRecords: true is never consulted` below,
- * and it is this: `PermissionEvaluator.getEffectiveScope` short-circuits to
- * `'org'` on `viewAllRecords || modifyAllRecords` (`@objectstack/plugin-security`
- * 17.3.0, `dist/index.mjs:1996`) one line BEFORE it reads `op.readScope`
- * (`dist/index.mjs:1998`) — and that line 1998 is the only runtime read of
- * `op.readScope` in any installed `@objectstack` package. `sales_manager` holds
- * `viewAllRecords: true` on `crm_opportunity`, so a `readScope` written there
- * would be stored, reported by a capability census as coverage, and never once
- * consulted. The platform accepts it with no diagnostic; that trap is filed
- * upstream as objectstack-ai/objectstack#16870 and is not compensated for here.
+ * and the ruling was amended on 2026-09-08: `PermissionEvaluator.getEffectiveScope`
+ * answers `'org'` on `viewAllRecords || modifyAllRecords` before it reads
+ * `readScope`, and `sales_manager` held `viewAllRecords: true` there. Since
+ * hotcrm#3069 it holds the record scope `company` instead, which is not a
+ * hierarchy depth and reads wider than one. The case `a hierarchy readScope
+ * beside viewAllRecords: true …` measures the first half.
  *
  * ### ⭐ What would make this test WRONG — it is built to be falsifiable
  *
@@ -78,6 +74,16 @@ import stack from './helpers/composed-stack';
  * arms keep measuring what a non-bypass grant reads. Installing the enterprise
  * resolver still turns this file red, at the refusal case.
  *
+ * **Since @objectstack 19.1** (objectstack 0dd1b6e, measured on
+ * `19.1.0-next.20261229.1`) failure mode 2 above happened: the hierarchy
+ * resolver belongs to the community edition, brought by record sharing
+ * (`@objectstack/plugin-sharing`), and `defineStack` no longer asks for
+ * `requires: ['hierarchy-security']`. The file is rewritten for that reality,
+ * as it asked to be: the throwaway hierarchy grant publishes, and its holder
+ * reads their own deal AND their report's, never the outsider's. What the
+ * #1378 ruling decided for this app is unchanged and still pinned: no profile
+ * authors a hierarchy `readScope`, and `requires` keeps the token.
+ *
  * The fixtures are wired so that none of those can be confused with missing
  * data: the report's `manager_id` really points at the hierarchy probe's
  * manager (asserted by read-back), so the one row it sees is a statement about
@@ -89,7 +95,7 @@ type AnyRec = Record<string, any>;
 process.env.OS_REGISTRY_LOG ??= 'silent';
 
 
-/** ADR-0057 hierarchy scopes — the values that need the enterprise resolver. */
+/** ADR-0057 hierarchy scopes — the values a hierarchy resolver turns into owners. */
 const HIERARCHY_SCOPES = new Set(['unit', 'unit_and_below', 'own_and_reports']);
 
 /**
@@ -126,8 +132,8 @@ const ctx: Record<string, AnyRec> = {};
 const token: Record<string, string> = {};
 /** The five deals this fixture writes — the population every arm reports on. */
 const deals = new Set<string>();
-/** The metadata door's answer to the hierarchy grant (it is not saved). */
-let hierarchyRefusal: { status: number; body: AnyRec };
+/** The metadata door's answer to the hierarchy grant (saved since 19.1). */
+let hierarchySave: { status: number; text: string };
 let admin: string;
 
 /** A system write — the fixture's setup channel (the handle's `seed` door). */
@@ -152,13 +158,13 @@ const dealsVisibleTo = async (as: string): Promise<string[]> => {
 // vocabulary is reported as itself rather than as a puzzling row count.
 
 describe('the hierarchy READ capability in the platform vocabulary (#1378)', () => {
-  it('hierarchy-security is an ENTERPRISE capability, provided by one package', () => {
-    // Read off the platform's own registry. If ObjectStack ever moves the
-    // resolver into the open edition, this is the case that notices — and the
-    // whole premise of this file changes with it.
+  it('hierarchy-security is a COMMUNITY capability since 19.1, provided by record sharing', () => {
+    // Read off the platform's own registry. Through 19.0 it named the
+    // enterprise package; 19.1 moved the resolver into the open edition
+    // (objectstack 0dd1b6e), which is what this whole file now measures.
     const provider = (PLATFORM_CAPABILITY_PROVIDERS as AnyRec)['hierarchy-security'];
-    expect(provider?.edition).toBe('enterprise');
-    expect(provider?.package).toBe('@objectstack/security-enterprise');
+    expect(provider?.edition).toBe('open');
+    expect(provider?.package).toBe('@objectstack/plugin-sharing');
   });
 
   it('the app requires the capability and authors NO hierarchy read scope', () => {
@@ -169,8 +175,8 @@ describe('the hierarchy READ capability in the platform vocabulary (#1378)', () 
     // card authors a hierarchy read scope for real, this case is where it
     // announces itself, and this file is the argument it has to answer:
     // measure the grant first — beside `viewAllRecords: true` the key is never
-    // read (next case), and without the enterprise resolver it never widens
-    // (the runtime block below).
+    // read (next case), and since 19.1 it widens to the report chain on this
+    // edition too (the runtime block below).
     expect((stack as AnyRec).requires).toContain('hierarchy-security');
 
     const authoredReads: string[] = [];
@@ -196,10 +202,13 @@ describe('the hierarchy READ capability in the platform vocabulary (#1378)', () 
     // :1998), so on the grant the earlier ruling named the key is inert: stored,
     // counted by a capability census as coverage, never once read.
     const evaluator = new PermissionEvaluator() as AnyRec;
-    const salesManager = ((stack as AnyRec).permissions as AnyRec[])
+    const authored = ((stack as AnyRec).permissions as AnyRec[])
       .find((p) => p.name === 'sales_manager') as AnyRec;
-    expect(salesManager?.objects?.crm_opportunity?.viewAllRecords, 'the premise of this case')
-      .toBe(true);
+    // The grant the ruling was measured on. Since hotcrm#3069 the profile holds
+    // the record scope `company` here, so View All is spliced back in.
+    expect(authored?.objects?.crm_opportunity?.readScope).toBe('company');
+    const { readScope: _read, writeScope: _write, ...rest } = authored.objects.crm_opportunity as AnyRec;
+    const salesManager = { ...authored, objects: { ...authored.objects, crm_opportunity: { ...rest, viewAllRecords: true } } };
 
     const today = evaluator.getEffectiveScope(
       'read', 'crm_opportunity', [salesManager], { isPrivate: true },
@@ -230,11 +239,11 @@ describe('the hierarchy READ capability in the platform vocabulary (#1378)', () 
   });
 });
 
-describe('the spec gate accepts a hierarchy readScope only when the capability is declared (#1378)', () => {
-  // `defineStack` THROWS on a hierarchy scope with no capability declared —
-  // pinned for `readScope` as `contract-write-depth.test.ts` pins it for
-  // `writeScope`, so the `requires` line cannot be deleted as "unused" without
-  // a red test naming exactly why it exists.
+describe('the spec gate accepts a hierarchy readScope, the capability declared or not (#1378)', () => {
+  // Through 19.0 `defineStack` THREW on a hierarchy scope with no capability
+  // declared. Since 19.1 (objectstack 0dd1b6e) the depths are community and
+  // need no declaration; `requires` keeps the token by the #1378 ruling, not
+  // because the gate asks for it (the vocabulary block above pins that).
   const minimal = (requires: string[]) => ({
     manifest: {
       id: 'app.objectstack.hierarchy-read-gate-probe',
@@ -259,21 +268,8 @@ describe('the spec gate accepts a hierarchy readScope only when the capability i
     expect(() => defineStack(minimal(['hierarchy-security']) as never)).not.toThrow();
   });
 
-  it('refuses it when it is not — naming the package AND the fail-closed behaviour', () => {
-    let thrown: Error | undefined;
-    try {
-      defineStack(minimal([]) as never);
-    } catch (err) {
-      thrown = err as Error;
-    }
-    expect(thrown, 'the gate must refuse an undeclared hierarchy read scope').toBeDefined();
-    expect(thrown?.message).toContain('hierarchy-scope capability validation failed');
-    expect(thrown?.message).toContain("readScope='own_and_reports'");
-    expect(thrown?.message).toContain('@objectstack/security-enterprise');
-    // ⭐ The platform's own diagnostic states the behaviour this file then
-    // measures for real, two describe blocks down. The pin and the platform
-    // say the same sentence, and the runtime block is what proves it true here.
-    expect(thrown?.message).toContain('fail closed to owner-only');
+  it('accepts it when it is not declared too (19.1)', () => {
+    expect(() => defineStack(minimal([]) as never)).not.toThrow();
   });
 });
 
@@ -287,9 +283,9 @@ beforeAll(async () => {
   // call, and the boot now creates the Default Organization (ADR-0131 D3), so
   // `@objectstack/verify` 34dba5a moves such a leg to the SQL driver.
   //
-  // NB: no `hierarchy-scope-resolver` is registered — that service ships in
-  // `@objectstack/security-enterprise`, which this repo does not depend on.
-  // That absence is the whole subject of this file.
+  // NB: through 19.0 no `hierarchy-scope-resolver` was registered here — it
+  // shipped in `@objectstack/security-enterprise`. Since 19.1 record sharing
+  // registers it, and the harness block below asserts that it is there.
   verify = await bootStack(artifact);
 
   // The throwaway permission sets, saved through the metadata door at boot.
@@ -315,7 +311,8 @@ beforeAll(async () => {
       objects: { crm_opportunity: grant },
     });
     if (name === 'probe_read_hierarchy') {
-      hierarchyRefusal = { status: res.status, body: await res.json() as AnyRec };
+      // Asserted in the community-edition block below, where it is the subject.
+      hierarchySave = { status: res.status, text: await res.text() };
       continue;
     }
     expect(res.status, `saving the throwaway set ${name}: ${await res.clone().text()}`).toBeLessThan(300);
@@ -326,6 +323,7 @@ beforeAll(async () => {
   // sign-ups are plain members — the stack's first user is its own platform
   // admin, so nobody below inherits that bypass.
   const managers = {
+    mgrHier: ['hier@hierarchy-read.test', 'Hierarchy Manager', 'probe_read_hierarchy', 'hier'],
     mgrOwn: ['own@hierarchy-read.test', 'Baseline Manager', 'probe_read_owner_only', 'own'],
     mgrOrg: ['org@hierarchy-read.test', 'Org-wide Manager', 'probe_read_org_wide', 'org'],
   } as const;
@@ -334,10 +332,6 @@ beforeAll(async () => {
     id[key] = person.id;
     token[arm] = person.token;
   }
-  // The hierarchy manager's set cannot be published (above), so they are a
-  // plain row: their deal and their report's deal stay in the population the
-  // other arms are measured against.
-  id.mgrHier = await insert('sys_user', { name: 'Hierarchy Manager', email: 'hier@hierarchy-read.test' });
   // One direct report each. `manager_id` is the chain `own_and_reports` is
   // defined over (`@objectstack/spec`: "me + my sys_user.manager_id report
   // chain"), and it is wired for real so that owner-only below is a reading of
@@ -371,7 +365,7 @@ beforeAll(async () => {
     deals.add(await insert('crm_opportunity', deal(name, owner)));
   }
 
-  for (const arm of ['own', 'org']) ctx[arm] = await verify.contextFor(token[arm]) as AnyRec;
+  for (const arm of ['hier', 'own', 'org']) ctx[arm] = await verify.contextFor(token[arm]) as AnyRec;
 }, 120_000);
 
 afterAll(async () => {
@@ -379,22 +373,22 @@ afterAll(async () => {
 });
 
 describe('the harness enforces (negative controls)', () => {
-  it('no hierarchy-scope resolver is registered — this IS the open edition', () => {
+  it('a hierarchy-scope resolver is registered on the community edition (19.1)', () => {
     // The premise of every assertion below. Stated explicitly so a failure here
     // reads as "the edition changed" rather than surfacing as a puzzling row
-    // count two cases later.
+    // count two cases later. Through 19.0 none was registered here.
     let resolver: unknown = null;
     try {
       resolver = verify.kernel.getService('hierarchy-scope-resolver');
     } catch {
       resolver = null;
     }
-    expect(resolver ?? null).toBeNull();
+    expect(resolver ?? null).not.toBeNull();
   });
 
   it('each probe principal holds exactly its throwaway set and no admin bypass', () => {
     const held: Record<string, string> = {
-      own: 'probe_read_owner_only', org: 'probe_read_org_wide',
+      hier: 'probe_read_hierarchy', own: 'probe_read_owner_only', org: 'probe_read_org_wide',
     };
     for (const [arm, setName] of Object.entries(held)) {
       const c = ctx[arm];
@@ -452,7 +446,7 @@ describe('the harness enforces (negative controls)', () => {
   });
 });
 
-describe('open edition: a hierarchy readScope is refused at publish (#1378)', () => {
+describe('community edition: a hierarchy readScope reads the report chain (19.1, #1378)', () => {
   it('the DEPTH resolves exactly as declared — the loss is further down', () => {
     // Not the depth computation: `getEffectiveScope` hands back
     // `own_and_reports` for this grant, faithfully. What cannot happen on this
@@ -468,36 +462,22 @@ describe('open edition: a hierarchy readScope is refused at publish (#1378)', ()
     expect(scope).toBe('own_and_reports');
   });
 
-  it('the metadata door refuses to publish the hierarchy grant here', () => {
-    // ⚠️ EDITION BOUNDARY. Through 18.1.0 this grant saved, and its holder then
-    // read only their OWN deal: resolving `own_and_reports` into owners needs
-    // the enterprise `hierarchy-scope-resolver`, absent here, so
-    // `resolveOwnerScopeIds` returned the caller alone. Since 18.2.0
-    // (objectstack#26305) the same boundary is stated before anyone can hold
-    // the grant: a runtime with no hierarchy resolver refuses to publish it,
-    // naming the capability it lacks and the key it refuses.
-    //
-    // ⭐ THIS IS THE CASE THAT FLIPS. Install
-    // `@objectstack/security-enterprise` and the set saves; rewrite this file
-    // for the enterprise reality then, ⛔ do not relax it.
-    expect(hierarchyRefusal.status).toBe(422);
-    expect(hierarchyRefusal.body.code).toBe('INVALID_METADATA');
-    expect(hierarchyRefusal.body.issues).toEqual([
-      expect.objectContaining({
-        severity: 'error',
-        rule: 'hierarchy-scope-capability-required',
-        path: 'permissions.probe_read_hierarchy.objects.crm_opportunity.readScope',
-      }),
-    ]);
+  it('the metadata door publishes the hierarchy grant here', () => {
+    // ⚠️ EDITION BOUNDARY, moved. From 18.2.0 (objectstack#26305) through 19.0
+    // a runtime with no hierarchy resolver refused this set at the door, 422
+    // `hierarchy-scope-capability-required`. Since 19.1 record sharing mounts
+    // the resolver on every start but `--preset minimal`, so the set saves and
+    // is served.
+    expect(hierarchySave.status, hierarchySave.text).toBeLessThan(300);
+    expect(verify.metadata.items<{ name?: string }>('permission').map((p) => p.name))
+      .toContain('probe_read_hierarchy');
   });
 
-  it('so no one can hold own_and_reports here: the refused set is not served', async () => {
-    // The refusal is total, not a warning beside a stored set: the stack serves
-    // no permission set of that name, so no member can be assigned it
-    // (`signUpPerson` refuses an unserved set by name) and the baseline arm's
-    // owner-only read is the most a non-bypass grant conveys on this edition.
-    expect(verify.metadata.items<{ name?: string }>('permission').map((p) => p.name))
-      .not.toContain('probe_read_hierarchy');
+  it('its holder reads their own deal and their report\'s, and the baseline still reads its own alone', async () => {
+    // ⭐ THE CASE THAT FLIPPED. Through 18.1.0 this holder read only their own
+    // deal (the resolver was absent, `resolveOwnerScopeIds` answered the caller
+    // alone). Now the depth turns into the manager chain the fixture wired.
+    expect(await dealsVisibleTo(token.hier)).toEqual(['Hierarchy REPORT deal', 'Hierarchy manager deal']);
     expect(await dealsVisibleTo(token.own)).toEqual(['Baseline manager deal']);
   });
 
@@ -506,5 +486,6 @@ describe('open edition: a hierarchy readScope is refused at publish (#1378)', ()
     // broken sharing open would show up as the outsider's deal appearing in a
     // narrowed arm.
     expect(await dealsVisibleTo(token.own)).not.toContain('Outsider deal');
+    expect(await dealsVisibleTo(token.hier)).not.toContain('Outsider deal');
   });
 });

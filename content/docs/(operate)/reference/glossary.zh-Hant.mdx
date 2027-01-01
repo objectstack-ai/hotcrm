@@ -35,8 +35,6 @@ description: CRM 與平台術語 —— 按字母排序，讓你在會議中不�
 
 **Business hours（營業時間）** —— 在提供這項設定的 CRM 裡，指截止時間所對照的工作日與工作時段。**HotCRM 沒有這個概念**：沒有工作日日曆，沒有假日清單，沒有「Setup → Business Hours」這個畫面，中繼資料裡也不存在任何可供截止時間去對照的東西。它算得出來的那些截止時間 —— 工單 SLA 矩陣裡的每一個格子，從 Critical 的 4 小時到 SMB Low 的 7 天 —— 都是加在掛鐘上的，夜間、週末與假日一律照算。參見 [SLA 與升級](/zh-Hant/docs/service/sla-and-escalation)。
 
-**Budget version（預算版本）** —— 項目預算的一個版本，帶有預算明細。生效中的已核准版本是*基線*，其合計就是項目的已核准預算；追加預算就是新建一個版本。參見[項目預算](/zh-Hant/docs/projects/budgets)。
-
 ## C
 
 **Campaign（行銷活動）** —— 包含受眾、預算和成果（註冊 / 轉化的成員）的市場行銷計畫。
@@ -71,7 +69,7 @@ description: CRM 與平台術語 —— 按字母排序，讓你在會議中不�
 
 **Expense（費用）** —— 一個人為公司花的錢，連同票據一起記錄。它在報銷單上審批，從不單獨審批。參見[費用報銷](/zh-Hant/docs/expenses)。
 
-**Expense report（報銷單）** —— 由 **Submit for Reimbursement** 用你選中的費用產生，並在同一次點擊中送審；沒有人手動建立報銷單。由你的經理審批（項目上的費用由該項目的 Project Manager 審批），合計達到 2,000 時還要經 **Finance Controller** 審批。員工拿到報銷款後，財務把它標記為已付款。
+**Expense report（報銷單）** —— 由 **Submit for Reimbursement** 用你選中的費用產生，並在同一次點擊中送審；沒有人手動建立報銷單。由你的經理審批，合計達到 2,000 時還要經 **Finance Controller** 審批。員工拿到報銷款後，財務把它標記為已付款。
 
 ## F
 
@@ -115,7 +113,7 @@ description: CRM 與平台術語 —— 按字母排序，讓你在會議中不�
 
 **MQL** *(Marketing Qualified Lead，市場合格線索)* —— 市場部已審定可移交銷售的線索。
 
-**Module（模組）** —— 管理員可以停用和啟用的 HotCRM 組成部分：服務、產品和報價、行銷、訂單與回款、費用和項目交付。停用一個模組只是把它隱藏，不刪除任何東西。參見[啟用和停用模組](/zh-Hant/docs/administration/modules)。
+**Module（模組）** —— 管理員可以停用和啟用的 HotCRM 組成部分：服務、產品和報價、行銷、訂單與回款和費用。停用一個模組只是把它隱藏，不刪除任何東西。參見[啟用和停用模組](/zh-Hant/docs/administration/modules)。
 
 ## N
 
@@ -151,12 +149,6 @@ description: CRM 與平台術語 —— 按字母排序，讓你在會議中不�
 
 **Payment plan（回款計劃）** —— 一條回款計劃紀錄，即合約[回款計劃](/zh-Hant/docs/order-to-cash/collection-plan)中的一步：銷售預計在哪一天收回多少錢。它已開票、已回款和尚未收回的數字，跟隨財務錄入的發票和回款。屬於訂單與回款模組。
 
-**Project（項目）** —— 為某個客戶做的一項工作，掛在客戶下：售前、交付或內部工作。它的成本和毛利由已核准的工時單和費用自動累計。參見[項目交付](/zh-Hant/docs/projects)。
-
-**Project member（項目成員）** —— 按某張費率卡安排到項目上的一個人。只有項目成員能在該項目上登記工時。
-
-**Project task（項目任務）** —— 項目計劃中的一步，畫在甘特圖上。項目的完成百分比跟隨它的任務。它不同於*任務*（Task）。參見[項目計劃](/zh-Hant/docs/projects/project-plan)。
-
 ## Q
 
 **Qualification（資格審查）** —— 判斷某條線索/商機是否值得追蹤。
@@ -172,8 +164,6 @@ description: CRM 與平台術語 —— 按字母排序，讓你在會議中不�
 **Renewal（續約）** —— 在合約結束日期之前 / 當天延長合約。
 
 **Role（角色）** —— **職位（position）** 的 v1 舊稱，因為舊介面和匯入檔案裡還在用而保留詞條。實際的東西就是職位；參見 *Position*。
-
-**Rate card（費率卡）** —— 一個工作級別及其成本費率和計費費率，按小時或按天。項目團隊成員看不到成本費率。
 
 ## S
 
@@ -201,7 +191,7 @@ description: CRM 與平台術語 —— 按字母排序，讓你在會議中不�
 
 **`sys_audit_log`** —— 平台欄位歷史儲存。物件上任何宣告為 `trackHistory: true` 的欄位（每個 CRM 物件的預設設定）在變更時都會生成一筆 `sys_audit_log` 記錄。可在 Activity 選項卡和面向管理員的稽核報表中查看。
 
-**`sys_comment`** —— 平台提供的執行緒式討論 / 動態儲存。發布在任何記錄（工單、商機、客戶……）上的評論都存放於此。Activity 選項卡會將它們與 `sys_activity`、`sys_email` 和稽核歷史一起拉取。
+**`sys_comment`** —— 平台提供的執行緒式討論 / 動態儲存。發布在任何記錄（工單、商機、客戶……）上的評論都存放於此。它們顯示在記錄的 **Comments** 面板裡，不在 **Activity** 標籤頁上。
 
 **`sys_email`** —— 平台提供的出站郵件佇列。「Send Email」操作在此處排入佇列；郵件服務工作處理程序負責投遞、重試和狀態（queued / sent / bounced / failed）。
 
@@ -211,13 +201,9 @@ description: CRM 與平台術語 —— 按字母排序，讓你在會議中不�
 
 **TCV** *(Total Contract Value，合約總價值)* —— 合約的完整多年價值（相對於將其標準化為一年的 ACV）。
 
-**Task（任務）** —— 記錄上的一項待辦：要打的電話、要寄的文件。它屬於核心，列在 **My Tasks** 下。項目計劃中的一步是*項目任務*（Project task）。
+**Task（任務）** —— 記錄上的一項待辦：要打的電話、要寄的文件。它屬於核心，列在 **My Tasks** 下。
 
-**Time entry（工時明細）** —— 工時單上某一天的工時，按此人人員安排上的費率計價。
-
-**Timesheet（工時單）** —— 一個人在一個項目上一個週期（通常是一週）的工時。由該項目的 Project Manager 審批，只有已核准的工時才計入項目成本。參見[工時與費用](/zh-Hant/docs/projects/time-and-expenses)。
-
-**Travel request（出差申請）** —— 出差之前提出的申請：去哪裡、什麼時候、為什麼、大約花多少錢。由出差人的經理審批；出差是為某個項目時，由該項目的 Project Manager 審批。它是計劃，不是成本。參見[出差申請](/zh-Hant/docs/expenses/travel-requests)。
+**Travel request（出差申請）** —— 出差之前提出的申請：去哪裡、什麼時候、為什麼、大約花多少錢。由出差人的經理審批。它是計劃，不是成本。參見[出差申請](/zh-Hant/docs/expenses/travel-requests)。
 
 ## U
 
@@ -226,6 +212,8 @@ description: CRM 與平台術語 —— 按字母排序，讓你在會議中不�
 ## V
 
 **View（檢視）** —— 已儲存的清單檢視篩選條件/欄/排序。
+
+**Own company** —— 設定檔的一種記錄範圍：此人擔任職位的那家公司的每一條記錄。組織裡只有一家公司時，就是每一條記錄。
 
 **View All** —— 一項設定檔權限，可繞過某個物件的共享規則。
 

@@ -476,11 +476,11 @@ describe('#488 regressions stay fixed', () => {
     expect(canWrite('service_agent', 'crm_knowledge_article')).toBe(true);
   });
 
-  it('Forecasts are readable by reps (own) and by sales managers (org-wide)', () => {
+  it('Forecasts are readable by reps (own) and by sales managers (their companies)', () => {
     expect(canRead('sales_rep', 'crm_forecast')).toBe(true);
     expect((setByName.get('sales_rep')!.objects as AnyRec).crm_forecast.readScope).toBe('own');
     expect(canRead('sales_manager', 'crm_forecast')).toBe(true);
-    expect((setByName.get('sales_manager')!.objects as AnyRec).crm_forecast.viewAllRecords).toBe(true);
+    expect((setByName.get('sales_manager')!.objects as AnyRec).crm_forecast.readScope).toBe('company');
   });
 
   it('reps can build opportunity and quote line items', () => {

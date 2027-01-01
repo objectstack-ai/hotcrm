@@ -5,16 +5,16 @@
 ## Release Unit
 
 HotCRM releases as one ObjectStack release artifact, identified by its app package and
-carrying its six modules beside it — service, revenue, marketing, Order to Cash, Expenses and Project Delivery
-(seven packages, listed in `objectstack.config.ts`; ADR-0130 D4; one artifact, one version — D6):
+carrying its five modules beside it — service, revenue, marketing, Order to Cash and Expenses
+(six packages, listed in `objectstack.config.ts`; ADR-0130 D4; one artifact, one version — D6):
 
 | Field | Value |
 | --- | --- |
 | npm package name | `hotcrm` |
 | ObjectStack manifest id | `app.objectstack.hotcrm` |
-| Packages in the artifact | `app.objectstack.hotcrm` (`type: app`), `app.objectstack.hotcrm.service`, `app.objectstack.hotcrm.revenue`, `app.objectstack.hotcrm.marketing`, `app.objectstack.hotcrm.o2c`, `app.objectstack.hotcrm.expense`, `app.objectstack.hotcrm.psa` (`type: module`) |
+| Packages in the artifact | `app.objectstack.hotcrm` (`type: app`), `app.objectstack.hotcrm.service`, `app.objectstack.hotcrm.revenue`, `app.objectstack.hotcrm.marketing`, `app.objectstack.hotcrm.o2c`, `app.objectstack.hotcrm.expense` (`type: module`) |
 | Namespace | `crm` |
-| Current version | `7.1.0` |
+| Current version | `7.2.0` |
 | Publish artifact | output from `pnpm build` |
 
 The active repository is not released as separate scoped npm packages.
@@ -36,8 +36,7 @@ The rest are matched by hand to the version it just wrote:
 - the package manifests' `version` — the app package's in `src/sales/index.ts`, and
   each module's `version` and its `dependencies` ranges in
   `src/service/index.ts`, `src/revenue/index.ts`, `src/marketing/index.ts`,
-  `src/o2c/index.ts`, `src/expense/index.ts` and `src/psa/index.ts` (Project Delivery's
-  two: the app and the expense module);
+  `src/o2c/index.ts` and `src/expense/index.ts` (one range each: the app package);
   `pnpm verify` fails if any of them drifts from `package.json`
 - marketplace publish note
 
@@ -61,7 +60,7 @@ The rest are matched by hand to the version it just wrote:
    Then set the package manifests' `version` to the version it just wrote — the
    app package's in `src/sales/index.ts`, each module's `version` and
    `dependencies` range in `src/service/index.ts`, `src/revenue/index.ts`,
-   `src/marketing/index.ts`, `src/o2c/index.ts`, `src/expense/index.ts` and `src/psa/index.ts`.
+   `src/marketing/index.ts`, `src/o2c/index.ts` and `src/expense/index.ts`.
    `changeset version` does not
    touch those files, and
    `pnpm verify` is what catches the drift.

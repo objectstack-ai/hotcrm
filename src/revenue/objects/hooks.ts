@@ -11,4 +11,5 @@ export { default as priceBookHook } from './price_book.hook';
 export { default as priceBookEntryHook } from './price_book_entry.hook';
 export { default as productHook } from './product.hook';
 export { default as quoteHook } from './quote.hook';
+export { default as quoteApprovalHook } from './quote.approval.hook';
 export { default as quoteLineItemHook } from './quote_line_item.hook';

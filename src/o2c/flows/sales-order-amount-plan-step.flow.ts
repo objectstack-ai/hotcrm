@@ -19,7 +19,7 @@ type Flow = Automation.Flow;
  *   (`order_confirmation`) and at least one written by a billing run, the
  *   generated step is derived again as the plan's remainder (hotcrm#2939):
  *   the new total less every other step, the same rule Prepare Billing
- *   (`src/psa/actions/billing.actions.ts`) and a deleted billing step
+ *   (`parked/project-delivery/src/psa/actions/billing.actions.ts`) and a deleted billing step
  *   (`../objects/billing_milestone.hook.ts`) apply. Never below what is
  *   received on it, nor below what is invoiced against it (the invoices
  *   naming it, a cancelled one counting for nothing; ruling 3A' on

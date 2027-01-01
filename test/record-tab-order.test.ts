@@ -7,18 +7,21 @@ import { hotcrmStack } from './helpers/verify-stack';
 /**
  * The record-page tab order of the five main objects (hotcrm#2742).
  *
- * Each object declares its tabs in `relatedLists`; the o2c, revenue and psa
+ * Each object declares its tabs in `relatedLists`; the o2c and revenue
  * modules place the lists they bring with their extensions' `place`, and the
  * registry merge splices those into the object's list. Pinned here is the list
  * the booted app serves to the record page, after that merge: the business
  * fact is "which tab comes after which". A list a module brings and does not
- * place (the account's cases, expense reports and projects; the contact's
- * cases, quotes and campaign members; the opportunity's line items, a body
+ * place (the account's cases and expense reports; the contact's cases and
+ * campaign members; the opportunity's line items, a body
  * table) is not in the served list: the page draws it after the lists the
  * object names, by the platform's rule.
  *
  * The order is the automatic one these objects showed before they declared it
  * (read in the console on 19.0.0-next.3, hotcrm#2742's PR), written down.
+ * One moved with spec 19.1 (hotcrm#3035): the contact's quotes are placed to
+ * keep their columns, so they now come before the lists nobody places. (The
+ * account's projects, placed the same way, left with Project Delivery, #3214.)
  */
 
 const TAB_ORDER: Record<string, string[]> = {
@@ -30,6 +33,8 @@ const TAB_ORDER: Record<string, string[]> = {
     'crm_billing_milestone', // o2c: before the child accounts
     'crm_invoice',
     'crm_payment',
+    'crm_billing_info', // o2c: after the payments (hotcrm#3052)
+    'crm_invoice_request', // o2c: after the billing info (hotcrm#3054)
     'crm_account',
     'crm_event',
     'crm_lead',
@@ -49,6 +54,7 @@ const TAB_ORDER: Record<string, string[]> = {
     'crm_sales_order',
     'crm_task',
     'sys_attachment',
+    'crm_quote', // revenue: placed for its columns (hotcrm#3035)
     'sys_approval_request',
     'sys_activity',
   ],
@@ -59,7 +65,6 @@ const TAB_ORDER: Record<string, string[]> = {
     'crm_sales_order',
     'crm_task',
     'crm_quote', // revenue: after the tasks
-    'crm_project', // psa: before the attachments
     'sys_attachment',
     'sys_approval_request',
     'sys_activity',
@@ -76,7 +81,7 @@ const TAB_ORDER: Record<string, string[]> = {
     'crm_billing_milestone', // o2c: after the contracts
     'crm_invoice',
     'crm_payment',
-    'crm_project', // psa: before the attachments
+    'crm_invoice_request', // o2c: after the payments (hotcrm#3054)
     'sys_attachment',
     'sys_approval_request',
     'sys_activity',

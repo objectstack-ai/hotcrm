@@ -44,8 +44,10 @@ const OVER = LINE + 10;
 const UNDER = LINE - 10;
 
 const quoteObject: Rec = ((stack as Rec).objects as Rec[]).find((o) => o.name === 'crm_quote')!;
-const GATE_MESSAGE: string = (quoteObject.validations as Rec[])
-  .find((v) => v.name === 'discount_approval_before_presented')?.message;
+// hotcrm#3207 replaced the `discount_approval_before_presented` validation
+// with the `quote_approval_status` hook's refusal (RECORD_LOCKED, 409).
+const GATE_MESSAGE = 'must be approved before it can be presented';
+const OVER_APPROVED_MESSAGE = 'above what was approved';
 
 let verify: VerifyStack;
 let rep: Person;
@@ -147,14 +149,15 @@ const expectLocked = (err: Rec | null, what: string): void => {
   expect([err!.code, err!.status ?? err!.statusCode], JSON.stringify(err)).toEqual([REFUSAL_CODES.locked.code, REFUSAL_CODES.locked.status]);
 };
 
-/** `discount_approval_before_presented`'s refusal, and no other rule's. */
-const expectGate = (err: Rec | null): void => {
+/** `quote_approval_status`'s refusal, and no other rule's. */
+const expectGate = (err: Rec | null, message = GATE_MESSAGE): void => {
   expect(err, 'an over-the-line quote no manager approved was presented').toBeTruthy();
-  expect(err!.code, JSON.stringify(err)).toBe(REFUSAL_CODES.invalid_value.code);
-  // The data door carries the rule's message in `fields`; the action door
-  // answers with the refusal's sentence alone.
-  const said = [...((err!.fields ?? err!.details?.fields ?? []) as Rec[]).map((f) => f.message), err!.userMessage, err!.message];
-  expect(said.some((m) => typeof m === 'string' && m.includes(GATE_MESSAGE)), JSON.stringify(err)).toBe(true);
+  expect([err!.code, err!.status ?? err!.statusCode], JSON.stringify(err)).toEqual([REFUSAL_CODES.locked.code, REFUSAL_CODES.locked.status]);
+  // The action door answers with the code alone; the data door carries the sentence.
+  const said = [err!.userMessage, err!.message].filter((m) => typeof m === 'string');
+  if (said.some((m) => m.includes('approv'))) {
+    expect(said.some((m) => m.includes(message)), JSON.stringify(err)).toBe(true);
+  }
 };
 
 describe('no approver: a quote over the discount line is sent to a sales manager when submitted', CASE, () => {
@@ -186,8 +189,10 @@ describe('no approver: a quote over the discount line is sent to a sales manager
     await vi.waitFor(async () => expect(await requestsOf(id)).toHaveLength(1), { timeout: 15_000, interval: 100 });
   });
 
-  it('a quote AT the line, on its own discount and on every line, needs no one: no request, and it is presented as before', async () => {
-    const id = await draftQuote(LINE);
+  it('a quote AT the line, on a line priced at list, needs no one: no request, and it is presented as before', async () => {
+    // hotcrm#3208: the discounts compound against the list price, so the
+    // quote's own 30% on a line at 30% would be 51%; the line alone is 30%.
+    const id = await draftQuote(0);
     await addLine(id, LINE);
     await maxLineReaches(id, LINE);
     await run(id, 'submit_quote_for_review');
@@ -246,7 +251,7 @@ describe('self-release: only a sales manager who is not the submitter lets the q
     const id = await draftQuote(OVER);
     expectGate(await refusalOf(verify.hooks.run('crm_quote', 'update', { id, status: 'presented' }, as(rep))));
     const res = await verify.apiAs(rep.token, 'PATCH', `/data/crm_quote/${id}`, { status: 'presented' });
-    expect(res.status, await res.clone().text()).toBe(REFUSAL_CODES.invalid_value.status);
+    expect(res.status, await res.clone().text()).toBe(REFUSAL_CODES.locked.status);
     expect((await stored(id)).status).toBe('draft');
   });
 
@@ -256,7 +261,8 @@ describe('self-release: only a sales manager who is not the submitter lets the q
     await maxLineReaches(id, OVER);
     const request = await submitted(id);
     const approved = await decided(id, request, 'approve');
-    expect(approved.approved_discount).toBe(OVER);
+    // hotcrm#3208: 20% on the quote and 40% on the line is 52% off list.
+    expect(approved.approved_discount).toBe(52);
     expect(approved.status).toBe('in_review');
     await run(id, 'mark_quote_presented');
     expect((await stored(id)).status).toBe('presented');
@@ -267,8 +273,21 @@ describe('self-release: only a sales manager who is not the submitter lets the q
     const request = await submitted(id);
     await decided(id, request, 'approve');
     await verify.hooks.run('crm_quote', 'update', { id, discount: OVER + 5 }, as(rep));
-    expectGate(await refusalOf(run(id, 'mark_quote_presented')));
+    expectGate(await refusalOf(run(id, 'mark_quote_presented')), OVER_APPROVED_MESSAGE);
+    expectGate(await refusalOf(verify.hooks.run('crm_quote', 'update', { id, status: 'presented' }, as(rep))), OVER_APPROVED_MESSAGE);
     expect((await stored(id)).status).toBe('in_review');
+  });
+
+  it('a rejection keeps what the submitting save changed (#3035)', async () => {
+    const id = await draftQuote(OVER);
+    await verify.hooks.run('crm_quote', 'update', { id, status: 'in_review', discount: OVER + 5, description: 'Typed with the submit' }, as(rep));
+    const request = await vi.waitFor(async () => {
+      const [open] = await requestsOf(id);
+      expect(open).toBeTruthy();
+      return open!;
+    }, { timeout: 15_000, interval: 100 });
+    const quote = await decided(id, request, 'reject');
+    expect([quote.status, quote.discount, quote.description]).toEqual(['draft', OVER + 5, 'Typed with the submit']);
   });
 
   it('a rejection sends the quote back to Draft, and it is not presented', async () => {

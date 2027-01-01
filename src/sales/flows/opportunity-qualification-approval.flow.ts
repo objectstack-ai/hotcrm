@@ -139,6 +139,10 @@ export const OpportunityQualificationApprovalFlow: Flow = {
         // for as long as the approver takes. The two acts the gate exists to hold
         // are refused by `opportunity_lifecycle` whether or not a request is
         // open, so the lock would add nothing but the freeze.
+        // hotcrm#3040 ruling A, on every approval of this app: a reject or a recall
+        // does not put back the values from before the submitting save. The flow
+        // writes the outcome itself, and what was submitted stays, as on 19.0.
+        restorePriorValues: false,
         lockRecord: false,
         // The mirror writes the decision itself, `approved` or `rejected`, as
         // the person who made it, so an approval needs no write of this run's.

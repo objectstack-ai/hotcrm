@@ -83,6 +83,11 @@ describe('freeze refusals use the labels the user sees (#2338 item 12)', () => {
     for (const field of ['contract_value', 'end_date', 'payment_terms']) {
       expect(source, field).toContain(`An activated contract's ${fieldLabel(Contract, field)} change`);
     }
+    // The terms lock on activation (hotcrm#3220).
+    for (const field of ['start_date', 'contract_term_months', 'billing_frequency', 'contract_type', 'special_terms',
+      'crm_account', 'signed_date', 'signed_by', 'signed_copy']) {
+      expect(source, field).toContain(`An activated contract's ${fieldLabel(Contract, field)} `);
+    }
   });
 });
 
@@ -116,7 +121,9 @@ describe('the large-deal close-won refusal uses the labels the user sees (#2350)
     // Every verdict but `approved` refuses, so the table names exactly those.
     expect(verdicts.map(([k]) => k).sort()).toEqual(['not_required', 'pending', 'rejected']);
     for (const [value, label] of verdicts) expect(label, value).toBe(optionLabel(Opportunity, 'approval_status', value));
-    expect(source).toContain(`and its ${fieldLabel(Opportunity, 'approval_status')} is \${shown}`);
+    // hotcrm#3206: the sentence is the card's and names no verdict; the verdict
+    // label rides the refusal's params for the packs and the log.
+    expect(source).toMatch(/status:\s*shown/);
     expect(source).toContain(`before it can be ${optionLabel(Opportunity, 'stage', 'closed_won')}`);
   });
 

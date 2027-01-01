@@ -94,10 +94,10 @@ beforeAll(async () => {
   accountId = String(account!.id);
 }, 120_000);
 
-/** A published article — what `published_requires_body` asks of every one. */
+/** A published article — with the body and the language publishing asks for. */
 const publishedArticle = async (): Promise<string> =>
   String((await verify.seed('crm_knowledge_article', [{
-    title: `Reset your password #${++k}`, status: 'published',
+    title: `Reset your password #${++k}`, status: 'published', language: 'en',
     body: 'Open Settings › Security and choose Reset password.',
     summary: 'How to reset a forgotten password.',
   }]))[0]!.id);

@@ -76,8 +76,7 @@ export const activityActions = {
     refusals: { VALIDATION_FAILED: { message: '所要時間は 1〜{{max}} の整数（分）で入力してください。' } },
     params: {
       subject: { label: '会議の件名' },
-      start_date: { label: '開始日 (UTC)' },
-      start_time: { label: '開始時刻 (UTC)' },
+      start: { label: '開始日時' },
       location: { label: '場所' },
       duration: { label: '所要時間（分）' },
       attendee_contacts: {

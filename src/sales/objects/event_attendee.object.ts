@@ -221,12 +221,7 @@ export const EventAttendee = ObjectSchema.create({
       // every fetched row, so a meeting of contacts only shows one name column.
       // ⛔ Not solved in `highlightFields`: that strip is the record header,
       // where four mostly-empty party fields would crowd out the event.
-      relatedListColumns: [
-        ...ATTENDEE_RESOLUTIONS.map((r) => r.column),
-        'attendee_type',
-        'response',
-        'is_organizer',
-      ],
+      // Since spec 19.1 these columns are written on the parent, where it places this list (hotcrm#3035).
     }),
 
     // The discriminator says which of the four columns below is the live one. It

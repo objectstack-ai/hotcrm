@@ -98,6 +98,7 @@ export const pipeline: Record<string, ObjectTranslationData> = {
           support: 'Support & Maintenance', other: 'Other',
         },
       },
+      need_type_label: { label: 'Need Type (Text)' },
       estimated_amount: {
         label: 'Estimated Amount',
         help: 'Estimated value of this demand, before qualification. Prefills the deal amount at conversion.',
@@ -182,7 +183,7 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       crm_account: { label: 'Account' },
       primary_contact: { label: 'Primary Contact' },
       owner_id: { label: 'Opportunity Owner' },
-      amount: { label: 'Amount' },
+      amount: { label: 'Amount', help: 'Typed here, or, once this opportunity has product lines of its own, the sum of those lines.' },
       expected_revenue: { label: 'Expected Revenue' },
       stage: {
         label: 'Stage',
@@ -226,6 +227,9 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       },
       approved_date: { label: 'Approved Date' },
       approved_amount: { label: 'Approved Amount' },
+      approval_requested: { label: 'Approval Requested' },
+      submitted_by: { label: 'Submitted By' },
+      approval_amount: { label: 'Approval Amount', help: 'The Amount this deal was submitted for approval at. An approval approves this figure, even if the Amount changes while it is pending.' },
       win_reason: {
         label: 'Win Reason',
         help: 'Why this deal was won. Required to close an opportunity as Won.',
@@ -339,6 +343,12 @@ export const pipeline: Record<string, ObjectTranslationData> = {
         params: {
           stage: { label: 'New Stage' },
         },
+      },
+      submit_opportunity_approval: {
+        label: 'Submit for Approval',
+        description: 'An opportunity of 100,000 or more needs approval. Submit it for approval before you submit its quote.',
+        confirmText: 'Submit for approval at the current amount? You can keep editing the opportunity while it is pending; the approval decides the amount at submission.',
+        successMessage: 'Opportunity {{ record.name }} submitted for approval.',
       },
       generate_quote: {
         label: 'Generate Quote',

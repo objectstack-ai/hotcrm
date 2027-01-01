@@ -1,9 +1,9 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
 import { bootStack, type VerifyStack } from '@objectstack/verify';
 import {
-  hotcrmStack, buildArtifactAgain, armedLeadGate, bootOptions, signUpPerson, systemUpdate, flowRuns, type Person,
+  hotcrmStack, buildArtifactAgain, armedLeadGate, bootOptions, signUpPerson, systemUpdate, flowRuns, submitDealForApproval, type Person,
 } from './helpers/verify-stack';
 
 type Rec = Record<string, any>;
@@ -105,14 +105,17 @@ describe('account_approval: both decisions are the approver\'s', () => {
 });
 
 describe('opportunity_approval: a rejection is the approver\'s, an approval still stamps its date', () => {
-  // Born over the line, so the insert-time twin opens the request; both share
-  // these nodes and edges.
+  // Born over the line and sent with Submit for Approval (hotcrm#3206).
   const bigDeal = async (): Promise<string> => {
     const deal = await verify.hooks.run('crm_opportunity', 'insert', {
-      name: `Attribution Deal ${++k}`, stage: 'negotiation', amount: 150_000, close_date: '2030-06-30',
+      name: `Attribution Deal ${++k}`, stage: 'needs_analysis', amount: 150_000, close_date: '2030-06-30',
       crm_account: accountId, owner_id: rep.id,
     }, { as: rep.token });
-    return String(deal.id);
+    const id = String(deal.id);
+    await submitDealForApproval(verify, id, rep.token);
+    await vi.waitFor(async () => expect((await verify.rows('sys_approval_request', { record_id: id })).filter((r) => r.status === 'pending')).toHaveLength(1),
+      { timeout: 15_000, interval: 100 });
+    return id;
   };
 
   it('reject lands `rejected` and leaves `updated_by` as the approver', async () => {

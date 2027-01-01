@@ -60,7 +60,7 @@ type Rec = Record<string, any>;
  * persona's launcher offers is measured at `/me/apps` (the last block).
  */
 
-const APPS = ['crm_enterprise', 'crm_service', 'crm_marketing', 'crm_o2c', 'crm_psa'] as const;
+const APPS = ['crm_enterprise', 'crm_service', 'crm_marketing', 'crm_o2c'] as const;
 type AppName = (typeof APPS)[number];
 const walkLeaves = (nodes: Rec[]): Rec[] =>
   nodes.flatMap((n) => (n.type === 'group' ? walkLeaves((n.children ?? []) as Rec[]) : [n]));
@@ -641,15 +641,13 @@ describe("each persona's launcher offers the apps its work needs (#2417, #2465, 
   it.each([
     ['na_rep', ['crm_enterprise']],
     ['eu_rep', ['crm_enterprise']],
-    // A sales manager follows the delivery of the deals their team won (#2316 phase 1a).
-    ['sales_manager', ['crm_enterprise', 'crm_marketing', 'crm_o2c', 'crm_psa', 'crm_service']],
+    ['sales_manager', ['crm_enterprise', 'crm_marketing', 'crm_o2c', 'crm_service']],
     ['service_agent', ['crm_service']],
     ['service_manager', ['crm_service']],
     ['marketing_user', ['crm_enterprise', 'crm_marketing']],
     // Finance works in Order to Cash alone (#2465).
     ['ar_accountant', ['crm_o2c']],
-    // Project Delivery (#2316): rep, service, marketing and AR sets hide it.
-    ['admin', ['crm_enterprise', 'crm_marketing', 'crm_o2c', 'crm_psa', 'crm_service']],
+    ['admin', ['crm_enterprise', 'crm_marketing', 'crm_o2c', 'crm_service']],
   ])('%s is offered %j', async (persona, apps) => {
     expect(await appsOf(persona)).toEqual(apps);
   });

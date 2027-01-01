@@ -47,6 +47,9 @@ describe('Order to Cash ships inside the HotCRM artifact (#2315)', () => {
   it('it fills the Sales group the app keeps for the collection plan, and adds its manual under Help', () => {
     expect((o2c!.navigationContributions ?? []).map((c: AnyRec) => [c.app, c.group])).toEqual([
       ['crm_enterprise', GROUP],
+      // #3054: the rep's invoice requests, under My Work (not beside Payment
+      // Plans, which is the same green object colour).
+      ['crm_enterprise', 'group_work'],
       ['crm_enterprise', 'group_help'],
     ]);
     // #2465: the Sales group lists the collection plan alone; invoices and

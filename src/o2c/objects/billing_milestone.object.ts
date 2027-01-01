@@ -42,7 +42,14 @@ export const BillingMilestone = ObjectSchema.create({
   // #2462): a rep who reads the account keeps its plan, as far as the rep's
   // own grants here allow.
   sharingModel: 'controlled_by_parent',
+  // The company of the order or contract the step bills (hotcrm#3067), not of
+  // the customer.
+  owningCompany: { inheritFrom: ['crm_sales_order', 'crm_contract'] },
   sharing: { controlledByParent: { writeRequiresMasterRead: true } },
+  // Change Owner is off (hotcrm#3069): the owner is that of the order or the contract,
+  // given and kept by `_owner-from-source.ts` and
+  // `../flows/owner-follows-source.flow.ts`. Change the owner there.
+  userActions: { transfer: false },
   nameField: 'name',
   highlightFields: ['planned_amount', 'planned_date', 'open_amount'],
   // Record Payment is the step's one header button (hotcrm#2947), drawn only
@@ -55,7 +62,20 @@ export const BillingMilestone = ObjectSchema.create({
     { key: 'figures', label: 'Collection', icon: 'dollar-sign' },
   ],
 
+  relatedLists: [
+    { list: 'crm_payment', columns: ['payment_number', 'payment_date', 'amount', 'method'] },
+    '*',
+  ],
+
   fields: {
+    // The owner of its order, else of its contract (`_owner-from-source.ts`,
+    // hotcrm#3069). Declared only for `readonly`: nobody writes it by an edit.
+    owner_id: Field.lookup('sys_user', {
+      label: 'Owner',
+      system: true,
+      readonly: true,
+    }),
+
     name: Field.text({
       label: 'Milestone',
       group: 'basic',
@@ -72,7 +92,6 @@ export const BillingMilestone = ObjectSchema.create({
       required: true,
       storage: { notNull: true },
       deleteBehavior: 'cascade',
-      relatedListColumns: ['name', 'crm_sales_order', 'crm_contract', 'planned_date', 'planned_amount', 'received_amount', 'open_amount'],
     }),
 
     // A source (hotcrm#2560): the step plans this order. Picking it fills the
@@ -97,7 +116,6 @@ export const BillingMilestone = ObjectSchema.create({
         { target: 'crm_account', source: 'crm_account', overwrite: true },
         { target: 'crm_contract', source: 'crm_contract' },
       ],
-      relatedListColumns: ['name', 'planned_date', 'planned_amount', 'received_amount', 'open_amount'],
     }),
 
     // A source, the other of the two `billing_milestone_source` accepts.
@@ -116,9 +134,15 @@ export const BillingMilestone = ObjectSchema.create({
       // package says it is nullable (a managed upgrade's
       // `relaxInstallDeclaredNotNull`; hotcrm#2557, ruling A on #2583).
       storage: { notNull: false },
+      // Scoped to the account (hotcrm#3200), as the order lookup is: the
+      // contract page's Add lists only that account's rows with no contract,
+      // where it listed every account's. The contract page's New seeds the
+      // account with the contract (objectstack#37283), so the prefilled
+      // contract is kept. A row whose order is under no contract is still
+      // refused this contract on save (`_row-stamp.ts`, `order_outside`).
+      dependsOn: ['crm_account'],
       deleteBehavior: 'cascade',
       lookupAutofill: [{ target: 'crm_account', source: 'crm_account', overwrite: true }],
-      relatedListColumns: ['name', 'planned_date', 'planned_amount', 'received_amount', 'open_amount'],
     }),
 
     planned_amount: Field.currency({

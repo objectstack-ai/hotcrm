@@ -35,13 +35,13 @@ export const Contact = ObjectSchema.create({
   // `account.object.ts`. A lead points here twice, so each list is named by
   // its field.
   relatedLists: [
-    'crm_contract',
+    { list: 'crm_contract', columns: ['name', 'contract_number', 'crm_account', 'status', 'end_date'] },
     'crm_event',
     'crm_event_attendee',
     'crm_lead.converted_contact',
     'crm_lead.duplicate_of_contact',
     'crm_opportunity',
-    'crm_sales_order',
+    { list: 'crm_sales_order', columns: ['order_number', 'name', 'crm_account', 'status', 'total_price'] },
     'crm_task',
     'sys_attachment',
     'sys_approval_request',
@@ -375,7 +375,9 @@ export const Contact = ObjectSchema.create({
   // `full_name` too (#2431): a search splits its text on whitespace and
   // matches each word inside one field, so 「张伟」 — the name as the header
   // writes it, with no space — matched neither 「张」 nor 「伟」 alone.
-  searchableFields: ['first_name', 'last_name', 'full_name', 'email'],
+  // The two numbers (#3106): when a customer calls, the number is all there is
+  // to look the caller up by. Each is matched as it is stored, dashes included.
+  searchableFields: ['first_name', 'last_name', 'full_name', 'email', 'phone', 'mobile'],
   highlightFields: ['full_name', 'email', 'crm_account', 'phone'],
   
   validations: [

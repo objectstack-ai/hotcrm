@@ -83,6 +83,7 @@ export const TaskDataset = defineDataset({
       description: 'How many tasks there are, in every status, completed and deferred ones included; group by Completed to count open work only.',
       synonyms: ['number of tasks', 'to-dos', '任务数'],
       aggregate: 'count',
+      polarity: 'neutral',
     },
     {
       name: 'avg_progress',

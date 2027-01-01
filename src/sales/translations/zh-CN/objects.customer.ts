@@ -99,15 +99,6 @@ export const customer: Record<string, ObjectTranslationData> = {
             confirmLabel: '删除',
             confirmText: '确定要删除 {{count}} 个客户吗？删除的记录会进入回收站，管理员可以在那里恢复。',
           },
-          transfer_owner: {
-            label: '转移负责人',
-            confirmText: '确定要转移 {{count}} 个客户的负责人吗？',
-            params: {
-              owner_id: {
-                label: '新负责人',
-              },
-            },
-          },
           update_tier: {
             label: '更新客户等级',
             confirmText: '确定要将 {{count}} 个客户的等级更新为 {{tier}} 吗？',

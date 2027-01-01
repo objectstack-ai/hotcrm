@@ -60,8 +60,7 @@ export const activityActions = {
     successMessage: 'Meeting scheduled!',
     params: {
       subject: { label: 'Meeting Subject' },
-      start_date: { label: 'Start Date (UTC)' },
-      start_time: { label: 'Start Time (UTC)' },
+      start: { label: 'Starts At' },
       location: { label: 'Location' },
       duration: { label: 'Duration (minutes)' },
       attendee_contacts: {

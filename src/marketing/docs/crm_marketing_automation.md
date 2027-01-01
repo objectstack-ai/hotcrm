@@ -28,10 +28,23 @@ have nobody to choose it.
 
 **What it does:** its screen asks two things. First whether to enroll **leads**
 or **contacts** (one side per run), then the segment on that side: leads by
-status (*New*, *Contacted* or *Qualified*), contacts by department. It then adds
+status (*New*, *Contacted* or *Qualified*), contacts by department. It then finds
 everyone in that segment who has an email address and has not opted out of
 email; a lead must also not be converted already, because a converted lead is
-now a contact. Each new member starts at **Sent**.
+now a contact.
+
+**What it asks before it adds anyone:** a **Confirm Enrollment** screen says how
+many people will be added, how many are already members and how many are
+skipped. Leave **Confirm** selected and press **Next** to add them, each at
+**Sent**; choose **Back** to change the criteria, or **Cancel** to stop. Nobody
+is added until you confirm. When there is nobody to add, the screen says so and
+**Next** takes you back to the criteria. One run adds up to 1,000 people; run it
+again to add more.
+
+**If something changes while you decide:** only the people counted are added,
+never anyone new. Someone a colleague added in the meantime is not added twice
+and is counted as already a member; someone who opted out in the meantime is
+refused.
 
 **What it skips and refuses:** anyone already on the campaign is skipped, so
 running it again tops the campaign up and never counts a person twice. If the
@@ -71,8 +84,9 @@ because it builds its list from the people an email can reach.
 
 ## Campaign Auto-Completion — every night
 
-**When it runs:** every day at **02:00**, where the deployment has switched
-scheduled work on. A default install boots it unbound: there, a campaign stays
+**When it runs:** every day at **02:00**, where the deployment runs scheduled
+work, the default since ObjectStack 19.1.0. A deployment that switches scheduled
+work off boots it unbound: there, a campaign stays
 **In Progress** past its **End Date** until someone changes it, so complete it
 yourself.
 

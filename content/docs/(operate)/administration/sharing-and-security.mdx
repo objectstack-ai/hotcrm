@@ -30,19 +30,17 @@ OWD is the *most restrictive* setting for each object. Everything else widens it
 | Quote | Controlled by Parent (Account) | A quote is priced for an account and follows the account's sharing — see *Controlled by Parent, in practice* below |
 | Quote Line Item | Controlled by Parent (Quote) | A line is part of the quote |
 | Contract | Controlled by Parent (Account) | A contract *is* account data and follows the account's sharing — see *Controlled by Parent, in practice* below |
+| Change Order | Controlled by Parent (Contract) | A change to an activated contract, approved before it applies; it follows the contract |
 | Order | Controlled by Parent (Account) | An order is what the account bought, and follows the account's sharing |
 | Order Line | Controlled by Parent (Order) | A line is part of the order |
 | Payment Plan | Controlled by Parent (Contract) | A step of the contract's collection plan; it follows the contract, so the account |
 | Invoice | Controlled by Parent (Contract) | Finance's record of an invoice issued against the contract; it follows the contract |
 | Payment | Controlled by Parent (Contract) | Finance's record of money received on the contract; it follows the contract |
-| Project | Private | The owner, the people staffed on it and its project manager reach it through the two rules below; finance and delivery leadership read every project |
-| Project Member | Controlled by Parent (Project) | A staffing row is part of the project |
-| Project Task | Controlled by Parent (Project) | A task is part of the project's plan |
-| Project Budget | Controlled by Parent (Project) | A budget version is part of the project's finances |
-| Budget Line | Controlled by Parent (Project Budget) | A planned cost is part of its budget version |
-| Rate Card | Public Read-Only | Everyone staffs and bills at the same grades; the cost rate is hidden from team members by field security |
-| Timesheet | Private | A person's hours are their own; the approver reaches the timesheet through a rule |
-| Time Entry | Controlled by Parent (Timesheet) | A day's hours are part of the timesheet |
+| Billing Info | Controlled by Parent (Account) | The details the account's invoices are issued with; it follows the account |
+| Invoice Request | Controlled by Parent (Account) | Sales asks finance to issue an invoice; it follows the account. Who submits, withdraws, cancels or completes one is decided by the request's own rules, not by sharing |
+| Invoice Request Line | Controlled by Parent (Invoice Request) | A line is part of the request |
+| Invoice Line | Controlled by Parent (Invoice) | One tax rate's line of the invoice; it follows the invoice |
+| Red Reversal Request | Controlled by Parent (Invoice) | A request to red-reverse the whole invoice; it follows the invoice |
 | Expense | Private | A person's spending is their own; the approver reaches the expense through a rule |
 | Expense Report | Private | Like the expenses on it; the approver reaches the report through a rule, and finance reads every one |
 | Travel Request | Private | A person's trip is their own; the approver reaches the request through a rule, finance reads every request |
@@ -52,7 +50,7 @@ OWD is the *most restrictive* setting for each object. Everything else widens it
 | Task | Private | Personal activity items |
 | Event | Private | Personal activity items, like tasks |
 | Event Attendee | Controlled by Parent (Event) | An attendee belongs to the meeting they were in, and follows that meeting's sharing — see *Controlled by Parent, in practice* below |
-| Forecast | Private | A snapshot belongs to its owner; managers hold *View All*, and edit every snapshot through a sharing rule |
+| Forecast | Private | A snapshot belongs to its owner; managers read every snapshot of their company, and edit any snapshot through a sharing rule |
 | Product | Public Read-Only | Everyone sees the catalog |
 | Price Book | Public Read-Only | Everyone who quotes sees the price lists; the owner edits |
 | Price Book Entry | Controlled by Parent (Price Book) | A price is part of its book |
@@ -65,10 +63,10 @@ OWD is the *most restrictive* setting for each object. Everything else widens it
 
 ### Controlled by Parent, in practice
 
-For the twenty parent-derived objects above, there is nothing to configure per user: access is *computed*.
+For the twenty-one parent-derived objects above, there is nothing to configure per user: access is *computed*.
 
 - **Read** — you see the rows whose parent you can see, and "can see" means every route that would let you open the parent directly: you own it, a sharing rule granted it, or someone shared it with you by hand. Measured against the shipped stack (platform 17.0.0-rc.4): a rep who can read exactly one account reads **that** account's contacts, quotes and contracts and no others, and reads the line items of exactly those quotes — the chain quote line item → quote → account is resolved level by level (platform 17.4.0, objectstack-ai/objectstack#11082). The account reaching that rep only through a territory rule is the point — a parent held by a share counts as a parent you can see.
-- **Write** — adding, changing or removing a row requires **edit** access to the parent, resolved the same way as reads. A row under a parent you cannot edit is refused, naming the parent that stopped it. Payment Plan, Invoice and Payment are the exception: they ask only **read** access to the contract, so a rep keeps the plan of a contract they read and finance enters invoices and payments on contracts it does not edit, each as far as their own permission set allows (#2462).
+- **Write** — adding, changing or removing a row requires **edit** access to the parent, resolved the same way as reads. A row under a parent you cannot edit is refused, naming the parent that stopped it. Payment Plan, Invoice and Payment are the exception: they ask only **read** access to the contract, so a rep keeps the plan of a contract they read and finance enters invoices and payments on contracts it does not edit, each as far as their own permission set allows (#2462). Billing Info and Invoice Request, with its lines, ask only **read** access to the account in the same way, so finance, who reads every account and edits none, ticks Verified and cancels or completes an invoice request.
 
 > **This changed in platform 17.0.0-rc.4.** Through 17.0.0-rc.3 the computed answer was org-wide rather than parent-scoped: the derivation resolved accessible parents from the parent object's *row-level security policies* alone, and HotCRM authors almost none, so a Controlled by Parent object was readable — and writable — by every user whose profile granted the object at all. If you are running an earlier release, that is the behaviour you have, and quote and opportunity line pricing is visible org-wide. The repo test `test/parent-derived-reach.test.ts` pins the current reach in both directions (#549, #694; upstream fix objectstack-ai/objectstack#5386).
 
@@ -76,16 +74,14 @@ Because access is derived, ownership of the child row is irrelevant — a quote 
 
 ## Layer 2 — Positions
 
-A **position** is a flat group used to distribute access. HotCRM ships eighteen:
+A **position** is a flat group used to distribute access. HotCRM ships fourteen:
 
 ```
 crm_executive
 crm_sales_director      crm_sales_manager       crm_sales_rep
 crm_service_director    crm_service_manager     crm_service_agent
 crm_marketing_director  crm_marketing_manager   crm_marketing_user
-crm_ar_accountant
-crm_project_director    crm_pmo                 crm_project_manager
-crm_project_member      crm_finance_controller
+crm_ar_accountant       crm_finance_controller
 crm_na_sales_team       crm_eu_sales_team       (territory groupings)
 ```
 
@@ -113,6 +109,11 @@ Criteria-based rules are the enforced flavour: matching records materialise real
 | Account Team Sharing | Account | Edit | `crm_sales_manager` — active customer accounts |
 | North America Territory | Account | Edit | `crm_na_sales_team` — accounts whose Territory is `na` |
 | Europe Territory | Account | Edit | `crm_eu_sales_team` — accounts whose Territory is `emea` |
+| Leads Without an Owner — Sales Manager Edit | Lead | Edit | `crm_sales_manager` — leads nobody owns, until they have an owner. In a group of companies, the managers of the lead's company and those at the top unit |
+| Accounts Without an Owner — Sales Manager Edit | Account | Edit | `crm_sales_manager` — the same for accounts |
+| Opportunities Without an Owner — Sales Manager Edit | Opportunity | Edit | `crm_sales_manager` — the same for opportunities; a deal flagged Private stays closed |
+| Tasks Without an Owner — Sales Manager Edit | Task | Edit | `crm_sales_manager` — the same for tasks |
+| Events Without an Owner — Sales Manager Edit | Event | Edit | `crm_sales_manager` — the same for events |
 | Forecasts — Sales Manager Edit | Forecast | Edit | `crm_sales_manager` — every forecast (it can edit them, never delete one) |
 | Opportunity Sales Team Sharing | Opportunity | Read | `crm_sales_director` — open deals ≥ $100,000 |
 | Large Open Deals — Executive | Opportunity | Read | `crm_executive` — the same deals, one rung up |
@@ -121,13 +122,9 @@ Criteria-based rules are the enforced flavour: matching records materialise real
 | Escalated Cases — Previous Owner | Case | Read | the user in the case's `escalated_from` field — the agent an escalation took it from, until it is Closed |
 | Live Campaigns — Marketing Manager | Campaign | Edit | `crm_marketing_manager` — planning / in-progress campaigns |
 | Live Campaigns — Marketing Director | Campaign | Edit | `crm_marketing_director` — the same campaigns |
-| Projects — Team | Project | Read | the users in the project's `team_members` field — everyone staffed on it, the project manager included, who also has the next rule |
-| Projects — Project Manager | Project | Edit | the user in the project's `project_manager` field |
-| Projects — Finance | Project | Edit | `crm_finance_controller`, `crm_project_director`, `crm_pmo` — every project (one rule per position; it can edit them, never delete one) |
-| Timesheets — Approver | Timesheet | Edit | the user in the timesheet's `approver` field — the project manager when it was created |
 | Expenses — Approver | Expense | Edit | the user in the expense's `approver` field — copied from its expense report when the report is submitted |
-| Expense Reports — Approver | Expense Report | Edit | the user in the report's `approver` field — named when it is submitted: the spender's manager, or the project's manager for a report on a project |
-| Travel Requests — Approver | Travel Request | Edit | the user in the request's `approver` field — named when it is submitted: the traveler's manager, or the project's Project Manager for a request on a project |
+| Expense Reports — Approver | Expense Report | Edit | the user in the report's `approver` field — named when it is submitted: the spender's manager |
+| Travel Requests — Approver | Travel Request | Edit | the user in the request's `approver` field — named when it is submitted: the traveler's manager |
 
 Create your own in **Setup → Sharing Rules**.
 
@@ -144,37 +141,38 @@ Create your own in **Setup → Sharing Rules**.
 
 ### Cases and leads waiting in a queue
 
-A case or lead that arrives with **no owner** waits in a queue: **Support Intake** for cases, **Lead Intake** for leads (see [Case routing](/docs/administration/setup#12-case-routing--a-queue-and-a-rule)). No sharing rule is involved. The platform lets every **member** of the queue read and edit a record while it waits there. The members of Support Intake are everyone holding `crm_service_agent`, and the members of Lead Intake are everyone holding `crm_sales_rep`, plus anyone an administrator adds under **Setup → Routing & Approvals → Queue Members**.
+A case or lead that arrives with **no owner** waits in a queue: **Support Intake** for cases, **Lead Intake** for leads (see [Case routing](/docs/administration/setup#12-case-routing--a-queue-and-a-rule)). The platform lets every **member** of the queue read and edit a record while it waits there. The members of Support Intake are everyone holding `crm_service_agent`, and the members of Lead Intake are everyone holding `crm_sales_rep`, plus anyone an administrator adds under **Setup → Routing & Approvals → Queue Members**. Sales managers are not in Lead Intake, or they would be handed new leads; the rule **Leads Without an Owner — Sales Manager Edit** lets them edit a waiting lead, take it or give it to a rep. They can delete it once it has an owner. The same rule on accounts, opportunities, tasks and events covers a record whose owner was emptied through the API, or that an integration wrote without one.
 
-1. A case arrives with no owner, for example a web-to-case submission while nobody holds Service Agent. It waits in Support Intake, so every service agent can see it in the **Unassigned — triage** tab.
+1. A case arrives with no owner, for example a web-to-case submission while nobody holds Service Agent. It waits in Support Intake, so every service agent can see it in the **Unassigned — triage** view.
 2. An agent opens it and clicks **Claim**. That agent becomes the **Owner**, and nothing else on the case changes.
 3. The case now has an owner, so it no longer waits in the queue. The other agents stop seeing it, and the claimant holds it the ordinary way, as its owner.
 
 > **A claim needs no transfer permission.** Service Agent may reassign tasks
-> only (see *Ownership and transfers* below). Claim is the one Owner write the
-> platform admits without that permission: it writes the caller's own name, onto
-> a record that has no owner and sits in a queue the caller belongs to. Claiming
-> for somebody else, or claiming a record somebody already owns, is refused. If
-> two members claim the same record at once, one wins and the other is refused.
+> only (see *Ownership and transfers* below). A member of a queue may edit what
+> waits in it. The **Claim** button shows only on a record that waits in a
+> queue. Claiming for somebody else, or claiming a record somebody already
+> owns, is refused. If two members claim the same record at once, one wins and
+> the other is refused.
 
 ### A rule widens one object, not the records underneath it
 
-Sharing rules are authored **per object**. Widening `Account` widens accounts — the records hanging off a shared account keep their own baseline, except the ones derived from it (Contact, Quote, Contract, Order, and through the contract its Payment Plans, Invoices and Payments):
+Sharing rules are authored **per object**. Widening `Account` widens accounts — the records hanging off a shared account keep their own baseline, except the ones derived from it (Contact, Quote, Contract, Order, Billing Info, Invoice Request, and through the contract its Payment Plans, Invoices and Payments):
 
 | Related list on a shared account | What the recipient sees |
 | --- | --- |
 | Contacts | This account's contacts — Contact is Controlled by Parent, and the shared account counts as a parent they can see |
 | Opportunities | Their own deals only, plus open deals ≥ $100,000 if they hold `crm_sales_director` or `crm_executive`, whose Sales Leadership profile also reads every deal not flagged Private |
 | Quotes | This account's quotes — Quote follows the account, and so do the quotes' line items |
-| Contracts | This account's contracts — Contract follows the account; whether they can *edit* one is the object-level right on their profile (a Sales Rep cannot) |
+| Contracts | This account's contracts — Contract follows the account; whether they can *edit* one is the object-level right on their profile (a Sales Rep holds it, for the Drafts of the accounts they can edit) |
 | Orders | This account's orders — Order follows the account, and so do the orders' lines |
 | Payment Plans | This account's plan steps — Payment Plan follows the contract, which follows the account |
 | Invoices | This account's invoices — Invoice follows the contract, which follows the account |
 | Payments | This account's payments — Payment follows the contract, which follows the account |
+| Billing Info | This account's billing info — Billing Info follows the account |
+| Invoice Requests | This account's invoice requests — Invoice Request follows the account, and its lines follow it |
 | Cases | Their own only, plus open critical cases if they hold `crm_service_manager` or `crm_service_director` |
-| Tasks | Their own only |
-| Events | Their own only |
-| Projects | The projects they own, are staffed on or manage, plus every project if they hold `crm_finance_controller`, `crm_project_director` or `crm_pmo` — a project does not follow its account |
+| Tasks | Their own only, plus tasks nobody owns if they hold `crm_sales_manager` |
+| Events | Their own only, plus events nobody owns if they hold `crm_sales_manager` |
 | Expense Reports | The reports they submitted, plus the ones whose `approver` field names them — a report does not follow its account |
 
 So a territory rule hands over the account record with its contacts, quotes and contracts; the deal, case, task and meeting history underneath stays with its owners, and those related lists can look empty or partial on an account the user can otherwise read in full.
@@ -192,7 +190,7 @@ HotCRM ships **no account-team object** — there is no team roster on the accou
 A user sees a record when **all** of the following hold: their profile grants **read on the object**, and **any** of these is true:
 
 1. They **own** the record.
-2. Their profile grants **View All** on the object.
+2. Their profile grants **View All** on the object, or a **record scope** that covers the record: **Own company** covers every record while the organization has one company (see *Several companies in one organization*).
 3. The **OWD** is Public Read-Only or wider.
 4. The object is **Controlled by Parent** and **its parent** is visible to them by any of these same routes (see *Controlled by Parent, in practice*).
 5. A **sharing rule** matches the record and one of their positions.
@@ -201,6 +199,58 @@ A user sees a record when **all** of the following hold: their profile grants **
 If none apply, the record is simply *gone* from lists, search and reports — not an error message.
 
 Dashboards obey the same layers: every tile adds up only the records its viewer may read. Leaving a dashboard out of someone's sidebar is not one of these layers. HotCRM hides **Executive Overview** from sales reps and the service agent and service manager positions to keep their menu focused, but a rep who opens its link still sees it — over the records they may read, and no others. To change what someone sees in a dashboard, change their profile or the sharing above; see [Dashboards](/docs/analytics/dashboards).
+
+## Several companies in one organization [#several-companies]
+
+With one company in the organization you can skip this section: every profile reaches the records described on these pages, whoever they belong to.
+
+A group can keep several companies in one organization, each a business unit of kind **Company** (a second one needs an ObjectStack licence). A record belongs to the company of its owner, or of the document it is made from. These profiles then reach the records of a company, not of the whole group: their record scope is **Own company**.
+
+| Profile | On which records |
+| --- | --- |
+| Sales Manager | Reads, edits, reassigns and deletes leads, accounts, opportunities, tasks and events; reads cases, forecasts, campaigns, expenses, expense reports and travel requests |
+| Sales Leadership | Reads the same records |
+| Finance Controller | Reads accounts, opportunities, expenses, expense reports and travel requests |
+| AR Accountant | Reads accounts, expenses, expense reports and travel requests |
+| Marketing User | Reads leads, accounts, opportunities and campaigns |
+| Service Agent | Reads leads and accounts |
+| Service Director | Reads accounts |
+
+Whatever follows one of these records (contacts, quotes, orders, contracts, invoices, payments) is reached with it. Products, price books, expense standards and knowledge articles are one catalogue for the whole group.
+
+### Which company: where the position is held
+
+One set of profiles serves every company. What differs is the unit you choose when you add somebody to a position (**Setup → Access & Sharing → Positions**, tab **Members**):
+
+| Held in | Reaches |
+| --- | --- |
+| a company, or a department inside it | the records of that company |
+| the group's top unit | every company, and the records that have no company |
+| a head-office department that is in no company | no company's records |
+| no unit | the companies of the units the person is a member of |
+
+**Staffing the head office.** A finance director of the group, an accountant who keeps the books of every company, a sales director or an executive of the group: add each to the same position as in the companies, **with the top unit**. They need no profile of their own. Held in a head-office department, the position gives them no company's customers.
+
+### What still reaches across companies
+
+The scope decides what these profiles give. It does not wall the companies off, and other grants still open a record of another company:
+
+- **Active customers** reach every Sales Manager through *Account Team Sharing*, with the quotes, orders, contracts, invoices and payments that follow them. The two territory rules do the same for their teams.
+- **Every forecast** reaches every Sales Manager through its sharing rule. The rules on large deals and critical cases name a position too, in no company.
+- **Campaigns** are open to everyone, and marketing edits any of them.
+- **A new lead that arrives without an owner**, from the web form or an integration, belongs to no company. Every sales rep can work it while it waits in the queue, and so can a Sales Manager at the top unit. A Sales Manager of one company cannot. It stays without a company after a rep has it, so that rep and the top unit reach it. Until it is converted, the sales managers, sales directors, marketing and service agents of the rep's own company do not. To give it a company, a Sales Manager at the top unit or a system administrator uses **Move to Another Company** on the lead, or the person who runs your server runs `os migrate owning-companies --apply` again.
+- **The recycle bin** asks for no company. Who may restore an object's records there sees the deleted records of every company.
+- **A record waiting for approval** is read by the people asked to approve it. An approval by a position asks the holders in the record's company. When that company has none, it asks the company above, and last the top unit and the head-office departments, so a sales manager there reads a new account of that company until it is approved or rejected.
+
+A record whose owner is emptied keeps its company: the Sales Managers of that company and those at the top unit work it, and no other company's.
+
+### A customer of another company
+
+To sell to a customer, a person must be able to open it. When South sells to a customer of East, share the account with South's people: **Read/Write** for those who quote and order, **Read** for finance.
+
+### Before you add the second company
+
+The scope starts to count when the second company is saved. First give every position you assigned its unit, and have the companies written on the records you already have: until then a record without a company is reached only from the top unit and by its owner. ObjectStack's guide [Set up a group of companies](https://objectstack.ai/docs/permissions/group-of-companies) has the steps in order.
 
 ## Ownership and transfers
 
@@ -221,36 +271,41 @@ already edit:
 | Sales Manager | the sales book — leads, accounts, contacts, opportunities, quotes, contracts, orders, tasks, meetings |
 | Service Director | cases they may edit — their own; the open critical cases shared to them are read only |
 | Marketing User | the campaigns they may edit |
-| Project Manager | the projects they may edit |
 | Service Agent | tasks only (so an escalation can hand work to the account owner) |
 | Sales Rep | nothing — records are assigned *to* them |
 
 Hiding the button does not take the right away: where an object offers no Change
 Owner, a role that holds the right on it can still change **Owner** on the edit
-form. A Sales Manager, for one, can still reassign a forecast that way.
+form. A Sales Manager, for one, can still reassign a forecast that way. The four
+records whose owner follows an order, a contract or an account (below) are the
+exception.
 
 ### Which records offer Change Owner
 
 Change Owner is offered where a record's owner is the person who holds the work:
 
 - **Offered:** leads, accounts, contacts, opportunities, quotes, contracts,
-  orders, tasks, meetings, cases, campaigns, projects, price books and
+  orders, tasks, meetings, cases, campaigns, price books and
   knowledge articles.
 - **Not on a converted lead, and on a meeting only while it is Planned.** A
   converted lead is history: the work moved on to the account, contact and
   opportunity it became. A Held, Cancelled or No Show meeting is the record of
   what happened, so only a meeting still Planned can be handed on.
 - **Not where the owner is the person the record is about:** forecasts,
-  timesheets, expenses, expense reports and travel requests.
-- **Not on reference data:** products, rate cards and expense standards.
+  expenses, expense reports and travel requests.
+- **Not on reference data:** products and expense standards.
 - **Not on lines and other parts of a parent record** — opportunity and quote
-  lines, order lines, invoices, payments, budgets, team members, time entries
-  and the like. They follow their parent: reassign the parent instead.
+  lines, order lines and the like. They follow their parent: reassign the parent instead.
+- **Not on payment plans, invoice requests, invoices and payments.** Each one
+  belongs to the owner of its order, else of its contract, else of its account.
+  Change the owner there and they follow. Nobody writes this owner by hand, in a
+  form or in an import, whatever their permissions.
 
 Four everyday actions are **not** transfers and need no such permission:
 
 - **Creating a record.** New records are stamped to their creator automatically —
-  you never pick yourself.
+  you never pick yourself. The four records named just above take the owner of
+  their order, contract or account instead.
 - **Saving a form** without touching Owner, even though the form submits the
   field.
 - **Automation acting on your behalf** — the assignment rules that route an
@@ -274,7 +329,9 @@ administrator or your sales manager.
 
 ### Private opportunities
 
-`Private` on an opportunity is enforced on top of everything above: a deal a user flags **Private** stays visible to its owner (and to administrators) only, even for profiles that otherwise hold org-wide opportunity read, such as Sales Manager, Sales Leadership, Marketing User, Finance Controller and Project Manager. Use it for board-level or acquisition-sensitive deals.
+`Private` on an opportunity is enforced on top of everything above: a deal a user flags **Private** stays visible to its owner (and to administrators) only, even for profiles that otherwise hold org-wide opportunity read, such as Sales Manager, Sales Leadership, Marketing User and Finance Controller. Use it for board-level or acquisition-sensitive deals.
+
+One exception, since ObjectStack 19.1: while the deal's approval waits on someone (the sales managers, or the director on the second step of a large deal), that person can open the deal to decide it, even though they are not its owner. The read ends when the request does (approved, rejected or recalled), and it gives no edit rights. A sales manager the request does not wait on still cannot see the deal.
 
 ## Field-Level Security (FLS)
 
@@ -297,7 +354,7 @@ There is no "AI bypass".
 - ✅ **Start restrictive** — Private OWD on Lead / Account / Opportunity, then open up with sharing rules.
 - ✅ **Remember positions are flat.** Granting the manager does not grant the director; author both.
 - ✅ **Audit sharing rules quarterly** — they accumulate.
-- ✅ Don't over-use **View All** — it's a sledgehammer that bypasses every sharing rule.
+- ✅ Don't over-use **View All** — it's a sledgehammer that bypasses every sharing rule and knows no company. For people who read across their colleagues' records, choose the record scope **Own company** instead.
 
 ## Tips for users
 

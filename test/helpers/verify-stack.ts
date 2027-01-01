@@ -508,6 +508,23 @@ export const systemUpdate = (stack: VerifyStack, object: string, doc: Row): Prom
   stack.kernel.getService<Row>('objectql').update(object, doc, { where: { id: doc.id }, context: SYSTEM });
 
 /**
+ * An order a person owns, in `doc.status` (hotcrm#3090). A person creates an
+ * order only as a Draft, and one with no contract is confirmed only through
+ * `sales_order_approval`; a fixture whose subject is what an existing order
+ * carries — its plan, invoices, payments, figures, its contract — has it
+ * written as an import writes it: as the system, in its status, owned by the
+ * person `as` names (unless `doc` names an owner). A Draft is the person's own
+ * create, as before. As before, an order written already Confirmed gets no
+ * generated plan step (that follows a move INTO Confirmed). The approval
+ * itself is `test/sales-order-approval.test.ts`'s subject. Answers the row.
+ */
+export const insertOrderAs = async (stack: VerifyStack, doc: Row, as: string): Promise<Row> => {
+  if (doc.status == null || doc.status === 'draft') return stack.hooks.run('crm_sales_order', 'insert', doc, { as }) as Promise<Row>;
+  const owner = String((await stack.contextFor(as)).userId);
+  return systemInsert(stack, 'crm_sales_order', { owner_id: owner, ...doc });
+};
+
+/**
  * Sign off an account a person created, as its approver would (hotcrm#2981).
  *
  * A person's new account is born into account approval (`account_approval`
@@ -707,6 +724,31 @@ export function recordEngineWrites(
   };
 }
 
+/**
+ * Resolve once the engine has received no write to `objects` for `quietMs`:
+ * the `async: true` hooks still running from earlier writes have finished.
+ * For a suite that must open a recorder on a clean window, when no single row
+ * says the earlier async work is done. Rejects after `timeoutMs`.
+ */
+export async function writesQuietOn(stack: VerifyStack, objects: string[], quietMs = 1_000, timeoutMs = 15_000): Promise<void> {
+  const recorder = recordEngineWrites(stack);
+  try {
+    const started = Date.now();
+    let seen = -1;
+    let since = started;
+    for (;;) {
+      const n = recorder.writes.filter((w) => objects.includes(w.object)).length;
+      if (n !== seen) { seen = n; since = Date.now(); }
+      if (Date.now() - since >= quietMs) break;
+      if (Date.now() - started > timeoutMs) throw new Error(`${objects.join(', ')} still written after ${timeoutMs} ms`);
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    await Promise.all(recorder.writes.map((w) => w.settled));
+  } finally {
+    recorder.restore();
+  }
+}
+
 /** Today as `YYYY-MM-DD`, on the UTC calendar — matching what the hooks stamp. */
 export const today = (): string => new Date().toISOString().slice(0, 10);
 
@@ -801,21 +843,31 @@ export async function runShippedHook(
 }
 
 /**
- * Move a Draft contract to Activated the way approval does (Draft → In
- * Approval → Activated), as a system write carrying the signed copy Activated
- * requires (#2317). A person may link an order only to an Activated
- * multi-order contract (hotcrm#2917), so a fixture that links one by hand
+ * Move a Draft contract to Activated as an approved one is (#3086): Pending
+ * Signature, then the signed copy Activated requires (#2317), filed as a
+ * system write. Pending Signature is what `contract_approval` writes once
+ * the approval approves; it is put on the DRIVER here, past the hooks and the
+ * flows, so a fixture whose subject is not the approval opens no request and
+ * leaves no lock (`contract-approval.test.ts` is the suite whose subject is
+ * the approval itself). A person may link an order only to an Activated
+ * framework agreement (hotcrm#2917), so a fixture that links one by hand
  * activates it first.
  */
 export const activateContract = async (stack: VerifyStack, id: string, ownerId: string): Promise<void> => {
-  await systemUpdate(stack, 'crm_contract', { id, status: 'in_approval' });
-  await systemUpdate(stack, 'crm_contract', { id, status: 'activated', signed_copy: await committedFile(stack, ownerId) });
+  await approveContract(stack, id);
+  await systemUpdate(stack, 'crm_contract', { id, signed_copy: await committedFile(stack, ownerId) });
+};
+
+/** A Draft contract as its approval leaves it (#3086): Pending Signature, on the driver. */
+export const approveContract = async (stack: VerifyStack, id: string): Promise<void> => {
+  const ql = stack.kernel.getService<Row>('objectql');
+  await (ql.getDriverForObject('crm_contract') as Row).update('crm_contract', id, { status: 'pending_signature' });
 };
 
 /**
  * Run Draft Contract on an order as `token`, through the flow door the action
  * uses, and answer its first screen with `contractForm` (hotcrm#2961: Order
- * Contract or Multi-Order Contract). Returns the run as it stands after the
+ * Contract or Framework Agreement). Returns the run as it stands after the
  * answer — `paused` on the result screen once drafted, `refused` with nothing
  * written — or as it stood at the start when the run did not pause on the
  * form (a refusal before the question).
@@ -836,12 +888,13 @@ export async function draftContractFromOrder(
  * flow probes used before, is retired with it: a flow is saved through
  * `PUT /meta/flow/NAME?package=…`. A flow triggered on an object another
  * package ships needs a package that depends on that package, so the probe
- * depends on all seven.
+ * depends on every package the build carries.
  */
 export const PROBE_PACKAGE = 'app.objectstack.hotcrm-test-probe';
 
 const PROBE_DEPENDENCIES = Object.fromEntries(
-  ['', '.service', '.revenue', '.marketing', '.o2c', '.expense', '.psa'].map((s) => [`app.objectstack.hotcrm${s}`, '*']),
+  // Every package the build carries: Project Delivery only when it is on (hotcrm#3214).
+  ((artifact as unknown as Row).packages as Row[]).map((p) => [p.manifest.id as string, '*']),
 );
 
 /** Install {@link PROBE_PACKAGE} on this stack once; a second call is a no-op. */
@@ -878,3 +931,36 @@ export async function saveProbeFlow(stack: VerifyStack, admin: string, flow: { n
 /** Remove a flow {@link saveProbeFlow} saved; the door's response. */
 export const deleteProbeFlow = (stack: VerifyStack, admin: string, name: string): Promise<Response> =>
   stack.apiAs(admin, 'DELETE', `/meta/flow/${name}?package=${PROBE_PACKAGE}`);
+
+/**
+ * Submit a deal for Large Deal Approval the way a rep does (hotcrm#3206):
+ * the Submit for Approval button, through the real action door, as `token`.
+ * A save no longer sends a deal for approval.
+ */
+export const submitDealForApproval = (stack: VerifyStack, id: string, token: string): Promise<unknown> =>
+  stack.actions.run('crm_opportunity', 'submit_opportunity_approval', { as: token, recordId: id, params: {} });
+
+/**
+ * A quote whose approval is already granted (hotcrm#3207, #3208), for a suite
+ * whose subject is not the quote approval: its fixture quote has no lines, and
+ * a quote with no lines needs a sales manager's approval
+ * (`quote_approval_status`, `src/revenue/objects/quote.approval.hook.ts`)
+ * before a person submits, presents or accepts it.
+ *
+ * Two system writes, in the order the approval makes them: the verdict first
+ * (the hook stamps what was approved from the quote as it stands, an empty
+ * discount on a quote with no lines), then an Approved Subtotal no fixture
+ * reaches, so a later price change in the suite stays within it.
+ */
+export const grantQuoteApproval = async (stack: VerifyStack, id: string): Promise<void> => {
+  await systemUpdate(stack, 'crm_quote', { id, discount_approval_status: 'approved' });
+  await systemUpdate(stack, 'crm_quote', { id, approved_subtotal: 1_000_000_000 });
+};
+
+/**
+ * The same, as the columns of a quote written already approved by a seed: a
+ * fixture quote created Presented for a suite whose subject is not the quote
+ * approval. The Approved Discount % of 100 and the Approved Subtotal cover any
+ * price the suite writes.
+ */
+export const QUOTE_APPROVED = { discount_approval_status: 'approved', approved_subtotal: 1_000_000_000, approved_discount: 100 } as const;

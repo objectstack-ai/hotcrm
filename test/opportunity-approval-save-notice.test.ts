@@ -1,22 +1,23 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
-import { describe, it, expect, beforeAll, vi } from 'vitest';
+import { describe, it, expect, beforeAll } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { packFor } from './helpers/composed-stack';
 import { OpportunityApprovalFlow } from '../src/sales/flows/opportunity-approval.flow';
 import { hotcrmStack, signUpPerson, systemInsert, type Person } from './helpers/verify-stack';
 
 /**
- * The save that sends a large deal for approval tells the person who saved it
- * (#2398), through the flow's `save_notice` node (objectstack#28251): the
- * create/update answer carries the rendered sentence as `notice`, in the
- * writer's locale, and the console shows it with the save.
+ * A save no longer sends a large deal for approval, so it no longer tells the
+ * saver it did (hotcrm#3206, superseding #2398's save notice).
  *
- * Measured on the booted app (`@objectstack/verify`, REST data door) at the
- * 19.0.0-next.3 pin: a rep's save that raises a deal to the large-deal line
- * answers with the notice, a save under the line answers with none, and a
- * system insert of a large deal (no one waiting on the answer) still opens
- * the approval, so the node never stands between a write and its approval.
+ * Before #3206 the save that raised a deal to the large-deal line opened the
+ * Large Deal Approval and answered with a `save_notice` ("Sent … for approval.
+ * The deal stays locked …"). The approval is now submitted with the Submit for
+ * Approval button, whose own success message says so, and the deal is not
+ * locked. Pinned here on the booted app (REST data door): a rep's save over the
+ * line answers with no notice and opens no request, in either locale; a system
+ * insert of a large deal opens none either; the flow carries no `save_notice`
+ * node, and no pack carries the retired sentence.
  */
 
 type Rec = Record<string, any>;
@@ -64,51 +65,30 @@ const save = async (id: string, body: Rec, locale: string): Promise<Rec> => {
   return JSON.parse(text) as Rec;
 };
 
-const authored = (): string =>
-  String((OpportunityApprovalFlow.nodes.find((n) => n.id === NODE)?.config as Rec | undefined)?.message);
-
-describe('the save that sends a deal for approval tells the saver (#2398)', () => {
-  it('the notice stands ahead of the first approval step', () => {
-    const node = OpportunityApprovalFlow.nodes.find((n) => n.id === NODE);
-    expect(node?.type).toBe('save_notice');
-    const into = OpportunityApprovalFlow.edges.filter((e) => e.target === 'manager_review');
-    expect(into.map((e) => e.source)).toEqual([NODE]);
+describe('a save sends nothing for approval and tells nothing (hotcrm#3206)', () => {
+  it('the flow carries no save notice', () => {
+    expect(OpportunityApprovalFlow.nodes.filter((n) => n.type === 'save_notice')).toEqual([]);
+    expect(OpportunityApprovalFlow.nodes.find((n) => n.id === NODE)).toBeUndefined();
   });
 
-  it('en: the rep\'s save that crosses the line answers with the notice, and the request opens', async () => {
+  it.each(['en', 'zh-CN'])('%s: a rep\'s save that crosses the line answers with no notice, and no request opens', async (locale) => {
     const deal = await smallDeal();
-    const answer = await save(deal.id, { amount: 150_000 }, 'en');
-    expect(answer.notice).toBe(authored().replace('{{ record.name }}', deal.name));
-    await vi.waitFor(async () => expect(await pending(deal.id)).toHaveLength(1), { timeout: 15_000, interval: 100 });
-  });
-
-  it('zh-CN: the same save answers in the writer\'s locale', async () => {
-    const deal = await smallDeal();
-    const answer = await save(deal.id, { amount: 150_000 }, 'zh-CN');
-    expect(answer.notice).toBe(`已将 ${deal.name} 提交审批。审批有结果前，这个商机保持锁定。`);
-    const pack = String((packFor('zh-CN') as Rec).flows.opportunity_approval.notices[NODE].message);
-    expect(answer.notice).toBe(pack.replace('{{ record.name }}', deal.name));
-  });
-
-  it('a save under the line sends nothing for approval and answers with no notice', async () => {
-    const deal = await smallDeal();
-    const answer = await save(deal.id, { amount: 60_000 }, 'en');
+    const answer = await save(deal.id, { amount: 150_000 }, locale);
     expect(answer.notice).toBeUndefined();
+    await new Promise((r) => setTimeout(r, 750));
     expect(await pending(deal.id)).toHaveLength(0);
   });
 
-  it('a system insert of a large deal, which no one waits on, still opens the approval', async () => {
+  it('a system insert of a large deal opens no request either', async () => {
     const row = await systemInsert(verify, 'crm_opportunity', {
-      name: `Notice System Deal ${++k}`, stage: 'proposal', amount: 150_000, close_date: '2030-06-30',
+      name: `Notice System Deal ${++k}`, stage: 'prospecting', amount: 150_000, close_date: '2030-06-30',
       crm_account: accountId, owner_id: rep.id,
     });
-    const id = String(row.id);
-    await vi.waitFor(async () => expect(await pending(id)).toHaveLength(1), { timeout: 15_000, interval: 100 });
+    await new Promise((r) => setTimeout(r, 750));
+    expect(await pending(String(row.id))).toHaveLength(0);
   });
 
-  it.each(['en', 'zh-CN', 'es-ES', 'ja-JP'])('%s: the pack carries the notice, with the deal\'s name hole', (locale) => {
-    const message = String((packFor(locale) as Rec).flows?.opportunity_approval?.notices?.[NODE]?.message ?? '');
-    expect(message).toContain('{{ record.name }}');
-    if (locale === 'en') expect(message).toBe(authored());
+  it.each(['en', 'zh-CN', 'es-ES', 'ja-JP'])('%s: the pack carries no retired notice', (locale) => {
+    expect((packFor(locale) as Rec).flows?.opportunity_approval?.notices).toBeUndefined();
   });
 });

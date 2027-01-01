@@ -21,7 +21,7 @@ export const en: TranslationData = {
     // `objectExtensions` (hotcrm#2952).
     crm_opportunity: {
       fields: {
-        pre_discount_amount: { label: 'Pre-Discount Amount', help: 'The sum of this opportunity\'s product line totals, before the discount its quote takes off the whole.' },
+        pre_discount_amount: { label: 'Pre-Discount Amount', help: 'The sum of this opportunity\'s product line totals, before the discount its quote takes off the whole. A quote\'s line items and Subtotal stay on the quote: they are not copied back to this opportunity. Accepting a quote sets Amount to the quote\'s Subtotal less its Discount Amount. What a quote is above this opportunity\'s approved amount is approved on the quote.' },
       },
     },
     crm_product: {
@@ -105,6 +105,10 @@ export const en: TranslationData = {
     crm_quote: {
       label: 'Quote',
       pluralLabel: 'Quotes',
+      _validations: {
+        seller_is_company: { message: 'Seller Company must be a business unit of kind Company.' },
+        seller_is_company_check: { message: 'Seller Company must be a business unit of kind Company.' },
+      },
       fields: {
         quote_number: { label: 'Quote Number' },
         name: { label: 'Quote Name' },
@@ -140,7 +144,17 @@ export const en: TranslationData = {
           label: 'Discount Approval',
           options: { not_required: 'Not Required', pending: 'Pending', approved: 'Approved', rejected: 'Rejected' },
         },
-        approved_discount: { label: 'Approved Discount %', help: 'The deepest discount a sales manager approved on this quote. A deeper one needs a new approval.' },
+        approved_discount: { label: 'Approved Discount %', help: 'The deepest discount against the list price that the last approval approved. A deeper one needs a new approval.' },
+        approval_reason: {
+          label: 'Approval Reason',
+          help: 'Why the quote needs approval. Written when it is submitted for review; empty when it needs none.',
+          options: { discount_over: 'Discount over 30%', discount_unknown: 'No standard price, the discount cannot be judged', over_approved_amount: "Subtotal above the opportunity's approved amount" },
+        },
+        approval_amount: { label: 'Approval Amount', help: 'The subtotal the quote was submitted for approval at. Empty when it needed no approval.' },
+        approval_discount: { label: 'Effective Discount %', help: "The deepest discount of any line against its list price, taking the line's and the quote's discount, when the quote was submitted. Empty when a line has no list price or the quote has no lines." },
+        opportunity_approved_amount: { label: 'Opportunity Approved Amount', help: "The opportunity's approved amount when the quote was submitted: 0 when the opportunity was not approved." },
+        approved_subtotal: { label: 'Approved Subtotal', help: 'The subtotal the last approval approved. A higher subtotal needs a new approval.' },
+        submitted_by: { label: 'Submitted By', help: 'Who submitted the quote for approval.' },
         tax: { label: 'Tax' },
         shipping_handling: { label: 'Shipping & Handling' },
         total_price: { label: 'Total Price' },
@@ -150,6 +164,11 @@ export const en: TranslationData = {
         shipping_address: { label: 'Shipping Address' },
         description: { label: 'Description' },
         internal_notes: { label: 'Internal Notes' },
+        seller_company: { label: 'Seller Company', help: 'The company that sells and is named as the seller. Filled with the company this record belongs to, or with the seller of the document it is made from. It does not change who can see or edit the record.' },
+        seller_signed_name: { label: 'Seller Name as Signed', help: "The seller's legal name when the document was signed. It does not change afterwards." },
+        seller_signed_tax_id: { label: 'Seller Tax Number as Signed', help: "The seller's tax number when the document was signed. It does not change afterwards." },
+        seller_name: { label: 'Seller', help: 'The seller the printed document names.' },
+        seller_tax_id: { label: 'Seller Tax Number', help: 'The tax number of the seller the printed document names.' },
       },
       _views: {
         all_quotes: { label: 'All Quotes' },
@@ -167,12 +186,12 @@ export const en: TranslationData = {
         quote: { label: 'Quote' },
       },
       _actions: {
-        submit_quote_for_review: { label: 'Submit for Review', successMessage: `Quote {{ record.name }} submitted for review. Only a discount above ${QUOTE_DISCOUNT_APPROVAL_PERCENT}% goes to a sales manager for approval; at or below it nobody else reviews the quote, so click Mark Presented when you send it.` },
+        submit_quote_for_review: { label: 'Submit for Review', successMessage: `Quote {{ record.name }} submitted for review. A discount above ${QUOTE_DISCOUNT_APPROVAL_PERCENT}% against the list price, a discount that cannot be judged, or a subtotal above the opportunity's approved amount goes to a sales manager for approval; otherwise nobody else reviews the quote, so click Mark Presented when you send it.` },
         mark_quote_presented: { label: 'Mark Presented', successMessage: 'Quote {{ record.name }} marked as presented.' },
         accept_quote: {
           label: 'Accept',
           confirmText:
-            'Accept this quote? It cannot be undone: its opportunity is closed as won and an order is created. Upload the customer\'s signed copy to Signed Copy first. On a large deal, the Large Deal Approval must have approved the opportunity for at least this quote\'s subtotal (Approval Status: Approved). Another approval still pending or rejected on the opportunity also blocks Accept.',
+            'Accept this quote? It cannot be undone: its opportunity is closed as won and an order is created. Upload the customer\'s signed copy to Signed Copy first. A quote that needs approval must be approved first (Discount Approval: Approved). On a large deal, the opportunity must have passed its Large Deal Approval (Approval Status: Approved). Another approval still pending or rejected on the opportunity also blocks Accept.',
           successMessage: 'Quote {{ record.name }} accepted. Its order has been created: find it under Orders on this quote.',
         },
         reject_quote: { label: 'Reject', successMessage: 'Quote {{ record.name }} rejected. Revise it to make a new offer.' },
@@ -199,6 +218,10 @@ export const en: TranslationData = {
         discount: { label: 'Discount %' },
         total_price: { label: 'Total', help: 'Quantity × sales price, less the line discount. Computed when the line is saved.' },
         line_number: { label: 'Line #' },
+        opportunity_stage: { label: 'Opportunity Stage' },
+      },
+      _views: {
+        all_opportunity_line_items: { label: 'All Opportunity Line Items' },
       },
       _sections: {
         basic: { label: 'Line Item' },
@@ -220,6 +243,10 @@ export const en: TranslationData = {
         discount: { label: 'Discount %' },
         total_price: { label: 'Total', help: 'Quantity × sales price, less the line discount. Computed when the line is saved.' },
         line_number: { label: 'Line #' },
+        quote_status: { label: 'Quote Status' },
+      },
+      _views: {
+        all_quote_line_items: { label: 'All Quote Line Items' },
       },
       _sections: {
         basic: { label: 'Line Item' },

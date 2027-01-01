@@ -356,6 +356,11 @@ describe('nothing else in the app re-states a large-deal amount', () => {
     // `crm_forecast` is a sales object, so these rows moved with it out of the
     // old `src/data/revenue.seed.ts` under the ADR-0130 layout.
     'src/sales/data/forecast.seed.ts',
+    // `sales_order_approval_status` (hotcrm#3091): a lowered hook body's copy
+    // of CONTRACT_DIRECTOR_APPROVAL_AMOUNT (the order and contract approvals'
+    // director line, not the large-deal line), pinned to that constant by
+    // `test/sales-order-contract-approval.test.ts`.
+    'src/sales/objects/sales_order.hook.ts',
   ]);
 
   /**
@@ -372,6 +377,9 @@ describe('nothing else in the app re-states a large-deal amount', () => {
     // `quote_workflow`: refuses the acceptance that close-won would follow,
     // in the same states.
     'src/revenue/objects/quote.hook.ts': 'the acceptance mirror of that refusal',
+    // `quote_approval_status` (hotcrm#3207): a quote subtotal at or over the
+    // line, above the opportunity's approved amount, is approved on the quote.
+    'src/revenue/objects/quote.approval.hook.ts': 'the quote approval of the excess',
   };
 
   const walk = (dir: string): string[] =>
