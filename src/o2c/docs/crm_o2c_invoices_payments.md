@@ -208,7 +208,9 @@ Two companies may each have an INV-001, and a row updates the one of its own
 company: the company of the invoice request, the order or the contract it
 names (for a payment, of the payment plan, the order or the contract), else
 that of the person who imports. The optional **Owning Company** column names
-another one, and only one that person may write for.
+another one, and only one that person may write for. An accountant of one
+company finds only that company's orders and contracts; the head office loads a
+file for all of them.
 
 **Once the organization has a company, one is enough, an import does not find
 a record of no company.** A payment is then entered a second time; an invoice

@@ -47,11 +47,11 @@ const parties = async (): Promise<{ account: string; contact: string }> => {
   return { account: String(account!.id), contact: String(contact!.id) };
 };
 
-/** An Activated contract of `form` at `value` (1 000 unless named), created by the manager. */
+/** The rep's Activated contract of `form` at `value` (1 000 unless named), created by the manager. */
 const contractOf = async (form: 'framework' | 'other', at: { account: string; contact: string }, value = 1_000): Promise<string> => {
   const c = await verify.hooks.run('crm_contract', 'insert', {
     name: `Quota ${form} ${k}`, crm_account: at.account, crm_contact: at.contact, contract_form: form, contract_value: value,
-    start_date: '2026-01-01', end_date: '2027-01-01', contract_term_months: 12,
+    start_date: '2026-01-01', end_date: '2027-01-01', contract_term_months: 12, owner_id: rep.id,
     // Activated below, which takes a Billing Frequency (hotcrm#2966).
     billing_frequency: 'monthly',
   }, { as: manager.token }) as Rec;

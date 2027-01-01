@@ -30,6 +30,9 @@ import { CrmFlows as flows } from './helpers/src-roster';
 
 /** Test files that execute real handler/flow code (as opposed to reading metadata). */
 const RUNTIME_TEST_FILES = [
+  // hotcrm#3069 — `contact_delete_unseen`: work of another company keeps the
+  // contact it names, asked as the other company's manager.
+  '3069-sales-documents-two-companies.test.ts',
   'hooks-runtime.test.ts',
   'hooks-runtime-sales.test.ts',
   'hooks-runtime-service.test.ts',

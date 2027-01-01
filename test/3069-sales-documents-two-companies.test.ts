@@ -211,7 +211,7 @@ describe('the shared customer', () => {
     ['an activated contract', async (of, at) => force('crm_contract', await document('crm_contract', of, southRep, { crm_contact: at }), { status: 'activated' })],
     ['an open opportunity', (of, at) => one('crm_opportunity', { name: 'Hidden deal', crm_account: of, primary_contact: at, stage: 'proposal', amount: 1, close_date: '2030-01-01', owner_id: southRep.id })],
   ];
-  it.each(UNSEEN)('a contact on %s of South is not deleted by East\'s manager, and the answer names no record', async (_what, make) => {
+  it.each(UNSEEN)('contact_delete_unseen: a contact on %s of South is not deleted by East\'s manager, and the answer names no record', async (_what, make) => {
     const of = await account(eastRep);
     const at = await contact(of);
     await make(of, at);

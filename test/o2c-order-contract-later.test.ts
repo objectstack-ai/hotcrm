@@ -93,7 +93,8 @@ describe('on the booted stack', () => {
     // Each contract its own name: the history names a contract by its title (hotcrm#2746).
     const contract = async (): Promise<Rec> => {
       const c = await insert('crm_contract', {
-        crm_account: account.id, crm_contact: contact.id,
+        // Whoever works the order: a person links only a contract they can open (hotcrm#3069).
+        crm_account: account.id, crm_contact: contact.id, owner_id: account.created_by,
         ...(as === admin
           ? { status: 'activated', signed_copy: await committedFile(verify, String(account.created_by)) }
           : { status: 'draft' }),
