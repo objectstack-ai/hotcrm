@@ -6,9 +6,9 @@ Requires ObjectStack 19.1.0 or later. A host on ObjectStack 19.0 refuses this re
 
 **Must read before upgrading.** Project Delivery has left the package (#3214); on 19.1.0 scheduled work runs by default; ERP numbers are unique within a company (#3067). Steps, in order:
 
-1. Before upgrading: have the approvers decide accounts still Pending in account approval, which can no longer take an order or contract (#2981). Decide scheduled work: HotCRM's scheduled flows now run while `OS_AUTOMATION_SCHEDULED_WORK_ENABLED` is unset, writing records and sending notices; to keep them off set it to `false` and check with `os doctor`. Several servers need a shared cluster driver or `false` on all but one; a hosted environment asks its host.
-2. Move the host to ObjectStack 19.1.0 or later, following its upgrade notes. If you wrote permission sets with a hierarchy depth, run `os migrate record-depth` before the first start: 19.1 enforces the depth on the community edition too (#3035).
-3. With a business unit of kind Company: `os migrate owning-companies` to preview, then with `--apply`, before the next quote is accepted or contract activated. This comes before step 4 (#3066, #3067).
+1. Before upgrading: have the approvers decide accounts still Pending in account approval, which can no longer take an order or contract or have a quote accepted (#2981). Decide scheduled work: HotCRM's scheduled flows now run while `OS_AUTOMATION_SCHEDULED_WORK_ENABLED` is unset, writing records and sending notices; to keep them off set it to `false` and check with `os doctor`. Several servers need a shared cluster driver or `false` on all but one; a hosted environment asks its host.
+2. Move the host to ObjectStack 19.1.0 or later, following its upgrade notes, then upgrade HotCRM. If you wrote permission sets with a hierarchy depth, run `os migrate record-depth` before the first start: 19.1 enforces the depth on the community edition too, so their holders may see and change more records (#3035).
+3. With a business unit of kind Company, one or several: `os migrate owning-companies` to preview, then with `--apply`, before step 4 (on a managed install, straight after the upgrade), before the next ERP import and before the next quote is accepted or contract activated. A record it cannot place stays without a company and the next import enters it twice: put its owner, and everyone who imports (an integration's user too), in the company, then run it again (#3066, #3067).
 4. Self-run servers, server stopped: `os migrate plan`, then `os migrate apply --yes` (name and email columns, #2683; per-company unique indexes, #3067); then `os migrate stored-expressions --object crm_lead --field full_name --apply --yes` (#2703). A managed install does both. `docs/MAINTENANCE.md` §3.2.
 5. Before anyone works in the app, fill line totals: `os migrate stored-expressions --object crm_opportunity_line_item --object crm_quote_line_item --object crm_sales_order_line --apply`, then `os migrate summary-nulls --object crm_quote --object crm_opportunity --apply` (#2952).
 6. Switch on **Won Deals Take Their Accepted Quote's Net Amount**, let it run once on the hour (scheduled work on), then off; past 20,000 won deals see `docs/MAINTENANCE.md` §3.8 (#2945, #2960).
@@ -34,7 +34,7 @@ Requires ObjectStack 19.1.0 or later. A host on ObjectStack 19.0 refuses this re
 - Deleting an order's source quote, deal or contact empties only the link (#3107).
 - Nobody approves their own request (#2944). A deal of 100,000 or more is sent with **Submit for Approval** and stays editable; until approved it cannot reach Proposal or Closed Won (#3206).
 - Quotes are approved by discount against List Price and by the excess over the deal's approved amount (#3207, #3208).
-- Approval notices follow the reader's language (#3225); a pending approver reads a private deal (#3035).
+- The order and quote "submitted for approval" notices follow your own language (#3225); the approver a deal's request waits on can open it while it waits, even if Private, and cannot edit it (#3035).
 - Rejected accounts can be resubmitted, with reminders (#2979, #2980); expense approvals are in the Inbox (#3024, #2972).
 
 ### Invoicing and Order to Cash
@@ -73,7 +73,8 @@ Requires ObjectStack 19.1.0 or later. A host on ObjectStack 19.0 refuses this re
 - Rejected expense reports and travel requests show Rejected again; other approvals keep what they were submitted with (#3040, #3035).
 - Deleting a record empties optional links to it (#3035).
 - Line-item tables follow the parent layout (#3020); AI skills use qualified tool names (#2987).
-- Seven lists open in a readable order (#3103); empty to-approve lists say so (#3098, #3113).
+- The Primary Contacts list opens in name order (#3103); empty to-approve lists say so (#3098, #3113).
+- Expenses, expense reports and travel requests have no Project field; every report and request goes to the spender's manager (#3214).
 - Expenses on a sent report are locked for admins too (#2977); a deleted report returns as Draft (#2797); its Expenses tab offers no Add (#2986).
 - The Admin Manual opens for organization admins (#3105).
 

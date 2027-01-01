@@ -38,7 +38,7 @@ ObjectStack 18.0.0 上。
 - **集團多公司。** 報價單、訂單、合約和發票帶有賣方公司，列印時印出公司的法定名稱和稅號；ERP 編號改為在公司內唯一。
 - **銷售。** 明細行金額儲存下來；接受報價而成交的商機，依報價的折後淨額成交；聯絡人可以不填電子郵件，姓名只填一項也可以；Enroll Members 會先確認；搜尋可以依電話號碼找到人。Print Quote 和 Print Contract 改為下載 PDF，報價要點 Mark Presented 才算已提交。
 
-**升級：** 所有記錄都會保留，但這個版本有十二個升級步驟，其中包括：先把宿主升到 ObjectStack 19.1.0，決定排程工作是否保持關閉，集團多公司時先執行 `os migrate owning-companies` 再執行 `os migrate apply`，填充明細行合計和客戶金額的平台指令，把停在 Internal Review 的合約退回 Draft 的腳本，以及核對 Invoice Request 的稅率。這些步驟依執行順序編號，列在變更日誌 7.2.0 一節的開頭。
+**升級：** 所有記錄都會保留，但這個版本有十二個升級步驟，其中包括：先把宿主升到 ObjectStack 19.1.0，決定排程工作是否保持關閉，組織設有公司類業務單元時（只有一家也算）先執行 `os migrate owning-companies` 再執行 `os migrate apply`，填充明細行合計和客戶金額的平台指令，把停在 Internal Review 的合約退回 Draft 的腳本，以及核對 Invoice Request 的稅率。這些步驟依執行順序編號，列在變更日誌 7.2.0 一節的開頭。
 
 完整清單見 [`CHANGELOG.md`](https://github.com/objectstack-ai/hotcrm/blob/main/CHANGELOG.md) 的 7.2.0 一節。
 

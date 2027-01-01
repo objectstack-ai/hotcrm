@@ -63,7 +63,7 @@ changes", "What 6.3.0 changes" and "What 6.2.1 changes" below, and their checks.
 
 **Upgrading:** every row is kept, but this release has twelve upgrade steps. Among them: move the host
 to ObjectStack 19.1.0 first, decide whether scheduled work stays off, run `os migrate owning-companies`
-before `os migrate apply` in a group of companies, platform commands that fill line totals and account
+before `os migrate apply` where the organization has a company business unit, one or several, platform commands that fill line totals and account
 figures, a script that returns contracts left in Internal Review to Draft, and a check of invoice
 requests' tax rates. They are numbered, in the order they are run, at the
 top of the 7.2.0 section of the changelog.
