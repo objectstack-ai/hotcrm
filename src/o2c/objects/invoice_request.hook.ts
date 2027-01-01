@@ -2,6 +2,7 @@
 
 import type { Hook, HookContext } from '@objectstack/spec/data';
 import type { HookApi } from '../../sales/objects/_hook-api';
+import { createNamedSourceOpen } from './_named-source-open';
 import { createOwnerFromSource } from './_owner-from-source';
 import { createO2cRowStamp } from './_row-stamp';
 import { createSellerCompanyHook } from '../../sales/objects/_seller-company';
@@ -10,6 +11,8 @@ import { createSellerCompanyHook } from '../../sales/objects/_seller-company';
  * The invoice request's hooks (hotcrm#3054, part of #3050), in the order they
  * run on a save:
  *
+ *   30 `invoice_request_named_source_open` — what the write names, the writer
+ *                                          can open (`_named-source-open.ts`)
  *   50 `invoice_request_row_stamp`      — account and contract from the order,
  *                                          account from the contract (`_row-stamp.ts`)
  *   60 `invoice_request_billing`         — the account's Default Billing Info,
@@ -808,4 +811,7 @@ const invoiceRequestAccountApproval: Hook = {
 /** Take the seller of the order or the contract the request is made from (hotcrm#3066). */
 const invoiceRequestSellerCompany = createSellerCompanyHook('crm_invoice_request', 'invoice_request_seller_company');
 
-export default [invoiceRequestRowStamp, invoiceRequestBilling, invoiceRequestBillingReminder, invoiceRequestRegistration, invoiceRequestStatusGuard, invoiceRequestQuota, invoiceRequestAccountApproval, invoiceRequestOwnerFromSource, invoiceRequestQuotaRefresh, invoiceRequestSellerCompany];
+/** What the write names, the writer can open — see `_named-source-open.ts`. */
+const invoiceRequestNamedSourceOpen: Hook = createNamedSourceOpen('crm_invoice_request', 'invoice_request_named_source_open');
+
+export default [invoiceRequestNamedSourceOpen, invoiceRequestRowStamp, invoiceRequestBilling, invoiceRequestBillingReminder, invoiceRequestRegistration, invoiceRequestStatusGuard, invoiceRequestQuota, invoiceRequestAccountApproval, invoiceRequestOwnerFromSource, invoiceRequestQuotaRefresh, invoiceRequestSellerCompany];

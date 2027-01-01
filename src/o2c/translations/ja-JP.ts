@@ -235,6 +235,16 @@ export const jaJP: TranslationData = {
         DUPLICATE_VALUE: { message: '請求書番号 {{ number }} は、この取引先の、あなたが開けない請求書ですでに使われています。番号を確認するか、管理者に問い合わせてください。' },
       },
     },
+    invoice_named_source_open: {
+      refusals: {
+        VALIDATION_FAILED: { message: 'このレコードが指定した請求書発行依頼、受注、契約または取引先は、存在しないか、あなたが開けないものです。開けるレコードを選んでください。' },
+      },
+    },
+    invoice_request_named_source_open: {
+      refusals: {
+        VALIDATION_FAILED: { message: 'このレコードが指定した請求書発行依頼、受注、契約または取引先は、存在しないか、あなたが開けないものです。開けるレコードを選んでください。' },
+      },
+    },
     invoice_source_unseen: {
       refusals: {
         VALIDATION_FAILED: { message: 'このレコードは、現在の取引先の、あなたが開けない請求書または入金計画に計上されているため、別の取引先には変更できません。管理者に問い合わせてください。' },

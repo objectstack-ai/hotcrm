@@ -33,6 +33,11 @@ const RUNTIME_TEST_FILES = [
   // hotcrm#3069 — `contact_delete_unseen`: work of another company keeps the
   // contact it names, asked as the other company's manager.
   '3069-sales-documents-two-companies.test.ts',
+  // hotcrm#3069 — `invoice_number_unique_unseen`, `invoice_source_unseen`,
+  // `payment_source_unseen`, `invoice_named_source_open`,
+  // `invoice_request_named_source_open` and `invoice_request_billing_reminder`:
+  // what another company holds still counts, and is named to nobody.
+  '3069-billing-two-companies.test.ts',
   'hooks-runtime.test.ts',
   'hooks-runtime-sales.test.ts',
   'hooks-runtime-service.test.ts',

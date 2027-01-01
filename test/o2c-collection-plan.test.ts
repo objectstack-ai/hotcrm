@@ -457,7 +457,7 @@ describe('the rows belong to the account; the contract is a source (hotcrm#2557)
   });
 });
 
-describe('who writes what (#2462: read on the master is the master-side question; the account since hotcrm#2557)', () => {
+describe('who writes what (#2462; each row its own owner\'s since hotcrm#3069)', () => {
   let fin: Person;
   let stranger: Person;
   let own: Rec; // the rep's own contract (hotcrm#3069 part C: reading the account opens none)
@@ -518,10 +518,10 @@ describe('who writes what (#2462: read on the master is the master-side question
   it('someone who cannot read the account cannot write its plan', async () => {
     expect(await verify.rows('crm_contract', { id: own.id }, { as: stranger.token })).toHaveLength(0);
     expect(await verify.rows('crm_account', { id: own.crm_account }, { as: stranger.token })).toHaveLength(0);
-    // Naming the account: the master read is refused.
+    // Naming the account: no reference the writer cannot read.
     await expect(insert('crm_billing_milestone', {
       name: 'Stranger step', crm_account: own.crm_account, crm_contract: own.id, planned_amount: 1, planned_date: '2026-12-01',
-    }, stranger.token)).rejects.toMatchObject({ status: 403 });
+    }, stranger.token)).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
     // Naming the contract alone: the stamp cannot read it as the stranger, so
     // no account is filled and the write is refused before it lands.
     await expect(insert('crm_billing_milestone', {
@@ -539,12 +539,12 @@ describe('who writes what (#2462: read on the master is the master-side question
  * one the rep does not, with a record of each kind on each, plus an invoice
  * and a payment entered against the owned account with no contract.
  */
-describe('who reads and writes after the move to the account (hotcrm#2557)', () => {
+describe('who reads and writes the rows of a contract (hotcrm#2557; by its owner since hotcrm#3069)', () => {
   let rep2: Person;
   let manager: Person;
   let finance: Person;
-  let mine: Rec; // contract under an account rep2 owns
-  let theirs: Rec; // contract under an account rep2 does not own
+  let mine: Rec; // rep2's contract, under an account rep2 owns
+  let theirs: Rec; // somebody else's contract, under somebody else's account
   const rows: Record<'mine' | 'theirs', Record<string, string[]>> = { mine: {}, theirs: {} };
 
   beforeAll(async () => {
@@ -569,10 +569,11 @@ describe('who reads and writes after the move to the account (hotcrm#2557)', () 
         crm_account: account.id, crm_contact: contact.id, status: 'activated',
         signed_copy: await committedFile(verify, String(account.created_by)),
         name: 'Fixture Contract', contract_term_months: 12, start_date: '2026-01-01', end_date: '2026-12-31', contract_value: 1000,
+        ...(owner ? { owner_id: owner } : {}),
       });
     };
     mine = await make('Mine', rep2.id);
-    theirs = await make('Theirs');
+    theirs = await make('Theirs', rep.id);
     for (const [key, contract] of [['mine', mine], ['theirs', theirs]] as const) {
       const s = await step(contract, { planned_amount: 1000 });
       const i = await invoice(contract, { amount: 1000, crm_billing_milestone: s.id });
@@ -590,7 +591,7 @@ describe('who reads and writes after the move to the account (hotcrm#2557)', () 
   const seen = async (object: string, ids: string[], token: string): Promise<number> =>
     (await verify.rows(object, { id: { $in: ids } }, { as: token })).length;
 
-  it.each(['crm_billing_milestone', 'crm_invoice', 'crm_payment'])('the rep reads the %s rows of an account they own, and none of another', async (object) => {
+  it.each(['crm_billing_milestone', 'crm_invoice', 'crm_payment'])('the rep reads the %s rows of their own contract and account, and none of another person', async (object) => {
     expect(await seen(object, rows.mine[object]!, rep2.token)).toBe(rows.mine[object]!.length);
     expect(await seen(object, rows.theirs[object]!, rep2.token)).toBe(0);
   });

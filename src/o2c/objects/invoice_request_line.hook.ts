@@ -103,8 +103,9 @@ const invoiceRequestLineNumber: Hook = {
     if (!ctx.user?.id && typeof input.line_number === 'number') return;
     const requestId = input.crm_invoice_request;
     if (typeof requestId !== 'string' || !requestId) return;
+    const org = input.organization_id ?? ctx.session?.organizationId;
     const siblings = await api.object('crm_invoice_request_line').find({
-      where: { crm_invoice_request: requestId }, fields: ['line_number'], top: 5000,
+      where: { crm_invoice_request: requestId, ...(typeof org === 'string' && org ? { organization_id: org } : {}) }, fields: ['line_number'], top: 5000,
     });
     let max = 0;
     for (const s of siblings) {

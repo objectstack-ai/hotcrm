@@ -69,6 +69,8 @@ const billingStepDeriveRemainder: Hook = {
     const gone = (ctx.previous ?? {}) as Record<string, unknown>;
     const orderId = refOf(gone.crm_sales_order);
     if (gone.origin !== 'billing' || !orderId) return;
+    const org = gone.organization_id;
+    const inOrg = typeof org === 'string' && org ? { organization_id: org } : {};
     // A plan is a handful of steps; at the cap the hook cannot know it read
     // them all, and leaves the step as it is rather than derive from part.
     const TOP = 1000;
@@ -76,9 +78,9 @@ const billingStepDeriveRemainder: Hook = {
     let autoId = '';
     let target = 0;
     for (let attempt = 0; attempt < 3; attempt++) {
-      const order = await api.object('crm_sales_order').findOne({ where: { id: orderId }, fields: ['id', 'status', 'total_price'] });
+      const order = await api.object('crm_sales_order').findOne({ where: { id: orderId, ...inOrg }, fields: ['id', 'status', 'total_price'] });
       if (!order || order.status === 'cancelled') return;
-      const plan = await M.find({ where: { crm_sales_order: orderId }, fields: ['id', 'origin', 'planned_amount', 'received_amount'], top: TOP });
+      const plan = await M.find({ where: { crm_sales_order: orderId, ...inOrg }, fields: ['id', 'origin', 'planned_amount', 'received_amount'], top: TOP });
       if (plan.length >= TOP) return;
       const autos = plan.filter((st) => st.origin === 'order_confirmation');
       if (autos.length !== 1) return;
@@ -88,7 +90,7 @@ const billingStepDeriveRemainder: Hook = {
       const received = num(auto.received_amount);
       const others = plan.filter((st) => refOf(st.id) !== autoId).reduce((sum, st) => sum + num(st.planned_amount), 0);
       target = round2(num(order.total_price) - others);
-      const invoices = await api.object('crm_invoice').find({ where: { crm_billing_milestone: autoId }, fields: ['id', 'amount', 'status'], top: TOP });
+      const invoices = await api.object('crm_invoice').find({ where: { crm_billing_milestone: autoId, ...inOrg }, fields: ['id', 'amount', 'status'], top: TOP });
       if (invoices.length >= TOP) return;
       const invoiced = round2(invoices.filter((v) => v.status !== 'cancelled').reduce((sum, v) => sum + num(v.amount), 0));
       if (!(target > 0) && received === 0 && invoiced === 0) return;

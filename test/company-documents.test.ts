@@ -157,11 +157,12 @@ describe('a document belongs to the company of the document it is made from', ()
     });
   });
 
-  it('with no source document it is its owner\'s company, never the customer\'s', async () => {
+  it('with no source document it is its owner\'s company, and one of no company takes the customer\'s', async () => {
     const own = await order(sam);
     expect(company(own)).toBe(SOUTH);
-    // The head office's owner is of no company: the document names none.
-    expect(company(await create(hank, 'crm_invoice', invoiceDoc()))).toBeNull();
+    // Hank is of no company: his invoice would have none (hotcrm#3069, record 8284547557).
+    const invoice = await create(hank, 'crm_invoice', invoiceDoc());
+    expect(company(await row('crm_invoice', invoice.id))).toBe(EAST);
   });
 
   it('an accepted quote of South makes an order, a contract draft and a billing plan of South', async () => {
@@ -563,23 +564,34 @@ describe('an ERP number is one per company', () => {
     expect(outcome(await payments(eva, [deposit('DEP-2')]))).toEqual(['created']);
     expect(outcome(await payments(hank, [deposit('DEP-2', 'East', south.order_number)]))).toEqual(['updated']);
     expect(await held('crm_payment', 'DEP-2')).toEqual([`${EAST}: 500`]);
-    // Hank is of no company, and so is his deposit. Without a move he deletes it, and the number goes with it.
+    // Hank is of no company, so his deposit takes the customer's, East. Without a move he deletes it, and the number goes with it.
     expect(outcome(await payments(hank, [deposit('DEP-3')]))).toEqual(['created']);
     const [first] = await verify.rows('crm_payment', { erp_ref: 'DEP-3' });
-    expect([company(first), (await verify.apiAs(hank.token, 'DELETE', `/data/crm_payment/${first!.id}`)).status]).toEqual([null, 200]);
+    expect([company(first), (await verify.apiAs(hank.token, 'DELETE', `/data/crm_payment/${first!.id}`)).status]).toEqual([EAST, 200]);
     expect(outcome(await payments(hank, [deposit('DEP-3', '', south.order_number)]))).toEqual(['created']);
     expect(outcome(await payments(hank, [deposit('DEP-3', '', south.order_number)]))).toEqual(['updated']);
     expect(await held('crm_payment', 'DEP-3')).toEqual([`${SOUTH}: 500`]);
+  });
+
+  it('a deposit the head office imports is found again only with Owning Company filled in: without it the second file is refused, and nothing is doubled', async () => {
+    const deposit = (ref: string, amount: number, to = '') => `${ref},${to},Shared Customer,,2026-12-05,${amount},Bank Transfer`;
+    expect(outcome(await payments(hank, [deposit('DEP-6', 500)]))).toEqual(['created']);
+    expect(await held('crm_payment', 'DEP-6')).toEqual([`${EAST}: 500`]);
+    const again = await payments(hank, [deposit('DEP-6', 600)]);
+    expect(outcome(again), JSON.stringify(again.body)).toEqual(['UNIQUE_VIOLATION']);
+    expect(await held('crm_payment', 'DEP-6')).toEqual([`${EAST}: 500`]);
+    expect(outcome(await payments(hank, [deposit('DEP-6', 600, 'East')]))).toEqual(['updated']);
+    expect(await held('crm_payment', 'DEP-6')).toEqual([`${EAST}: 600`]);
   });
 
   it('Move to Another Company first, then the import with the order: the same record, now of the order\'s company', async () => {
     const south = await order(sam);
     const move = async (token: string, object: string, id: unknown): Promise<number> =>
       (await verify.apiAs(token, 'POST', `/data/${object}/move-company`, { ids: [String(id)], companyId: SOUTH })).status;
-    // The accountant moves a payment: Hank's of no company, Eva's of East. The
+    // The accountant moves a payment: Hank's has the customer's company, Eva's her own: East. The
     // file with South's order is Hank's: Eva opens no order of South.
     const deposit = (ref: string, order_number = '') => `${ref},,Shared Customer,${order_number},2026-12-05,500,Bank Transfer`;
-    for (const [ref, who, from] of [['DEP-4', hank, null], ['DEP-5', eva, EAST]] as const) {
+    for (const [ref, who, from] of [['DEP-4', hank, EAST], ['DEP-5', eva, EAST]] as const) {
       expect(outcome(await payments(who, [deposit(ref)]))).toEqual(['created']);
       const [first] = await verify.rows('crm_payment', { erp_ref: ref });
       expect([company(first), await move(who.token, 'crm_payment', first!.id)], ref).toEqual([from, 200]);

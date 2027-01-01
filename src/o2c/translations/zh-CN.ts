@@ -235,6 +235,16 @@ export const zhCN: TranslationData = {
         DUPLICATE_VALUE: { message: '发票号码 {{ number }} 已用在这个客户的另一张发票上，而那张发票你无法打开。请核对号码，或联系管理员。' },
       },
     },
+    invoice_named_source_open: {
+      refusals: {
+        VALIDATION_FAILED: { message: '这条记录填写的开票申请、订单、合同或客户不存在，或者你无法打开。请选择你能打开的记录。' },
+      },
+    },
+    invoice_request_named_source_open: {
+      refusals: {
+        VALIDATION_FAILED: { message: '这条记录填写的开票申请、订单、合同或客户不存在，或者你无法打开。请选择你能打开的记录。' },
+      },
+    },
     invoice_source_unseen: {
       refusals: {
         VALIDATION_FAILED: { message: '这条记录计入了当前客户的一张发票或一个回款计划，而它你无法打开，因此不能改到另一个客户。请联系管理员。' },

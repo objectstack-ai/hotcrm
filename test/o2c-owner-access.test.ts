@@ -7,13 +7,11 @@ import { INVOICE_KIND } from './helpers/invoice-kind';
 
 /**
  * Who may open, change and delete a plan step, an invoice request, an invoice
- * and a payment (hotcrm#3069, part A).
+ * and a payment of an order, when the order and its customer have two owners
+ * (hotcrm#3069).
  *
- * The four objects still follow their customer, so the owner of a row decides
- * nothing here: this file pins the answers as they were before the owner became
- * the owner of the order (`o2c-owner-follows-source.test.ts`), and it was run
- * unchanged on the commit before that change. What the owner will decide comes
- * with the part of hotcrm#3069 that ends the following.
+ * Until part C the four followed the customer, and the customer's owner held
+ * the place the owner of the order has below. Nobody else's answer moved.
  *
  * Every answer is a REST call as that person.
  */
@@ -96,8 +94,8 @@ const answers = async (object: string): Promise<Record<'read' | 'list' | 'edit' 
   return out;
 };
 
-describe('the owner of a row changes nobody\'s access while it follows its customer', () => {
-  it('reads, lists, edits and deletes as before', async () => {
+describe('the owner of the order decides, not the customer\'s', () => {
+  it('reads, lists, edits and deletes', async () => {
     const all: Rec = {};
     for (const object of Object.keys(CHANGE)) all[object] = await answers(object);
     expect(all).toMatchInlineSnapshot(`
@@ -107,17 +105,17 @@ describe('the owner of a row changes nobody\'s access while it follows its custo
             "sales manager",
           ],
           "edit": [
-            "customer owner",
+            "order owner",
             "sales manager",
           ],
           "list": [
-            "customer owner",
+            "order owner",
             "finance who enters",
             "other finance",
             "sales manager",
           ],
           "read": [
-            "customer owner",
+            "order owner",
             "finance who enters",
             "other finance",
             "sales manager",
@@ -130,13 +128,13 @@ describe('the owner of a row changes nobody\'s access while it follows its custo
             "other finance",
           ],
           "list": [
-            "customer owner",
+            "order owner",
             "finance who enters",
             "other finance",
             "sales manager",
           ],
           "read": [
-            "customer owner",
+            "order owner",
             "finance who enters",
             "other finance",
             "sales manager",
@@ -145,19 +143,19 @@ describe('the owner of a row changes nobody\'s access while it follows its custo
         "crm_invoice_request": {
           "delete": [],
           "edit": [
-            "customer owner",
+            "order owner",
             "finance who enters",
             "other finance",
             "sales manager",
           ],
           "list": [
-            "customer owner",
+            "order owner",
             "finance who enters",
             "other finance",
             "sales manager",
           ],
           "read": [
-            "customer owner",
+            "order owner",
             "finance who enters",
             "other finance",
             "sales manager",
@@ -172,13 +170,13 @@ describe('the owner of a row changes nobody\'s access while it follows its custo
             "other finance",
           ],
           "list": [
-            "customer owner",
+            "order owner",
             "finance who enters",
             "other finance",
             "sales manager",
           ],
           "read": [
-            "customer owner",
+            "order owner",
             "finance who enters",
             "other finance",
             "sales manager",

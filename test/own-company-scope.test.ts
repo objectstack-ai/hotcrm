@@ -29,8 +29,6 @@ const CHANGED: Partial<Record<string, { answer: string; why: string }>> = {
 
 /** The cells that keep a bypass bit outside the administrators' sets. */
 const CATALOGUES = ['crm_product', 'crm_price_book', 'crm_expense_standard', 'crm_knowledge_article'];
-/** They follow the account until the second half of hotcrm#3069 part C gives them a company of their own; ⛔ nothing is added here. */
-const UNTIL_PART_C = ['crm_invoice', 'crm_payment', 'crm_invoice_request', 'crm_billing_milestone'];
 
 let verify: VerifyStack;
 let admin: string;
@@ -56,14 +54,14 @@ beforeAll(async () => {
 }, 240_000);
 
 describe('the declaration', () => {
-  it('only the administrators, the shared catalogues and the billing records of part C keep View All or Modify All', () => {
+  it('only the administrators, and the shared catalogues keep View All or Modify All', () => {
     const kept = permissionSets
       .filter((set) => set.name !== 'system_admin')
       .flatMap((set) => Object.entries((set.objects ?? {}) as Record<string, Rec>)
         .filter(([, grant]) => grant.viewAllRecords === true || grant.modifyAllRecords === true)
         .map(([object]) => ({ object, cell: `${set.name}.${object}` })));
-    expect(kept.length, 'the sweep reads the composed sets').toBeGreaterThan(15);
-    expect(kept.filter(({ object }) => ![...CATALOGUES, ...UNTIL_PART_C].includes(object)).map(({ cell }) => cell)).toEqual([]);
+    expect(kept.length, 'the sweep reads the composed sets').toBeGreaterThan(10);
+    expect(kept.filter(({ object }) => !CATALOGUES.includes(object)).map(({ cell }) => cell)).toEqual([]);
   });
 
   it('no detail of a parent carries a record scope: its parent decides', () => {

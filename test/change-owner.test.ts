@@ -103,6 +103,10 @@ const TRANSFERS: Record<string, string[] | 'every business object'> = {
   // #2697: the role that owns the reassignment.
   service_director: ['crm_case'],
   marketing_user: ['crm_campaign'],
+  // Implied by Modify All until hotcrm#3069 part C, written out since: it is the
+  // right Move to Another Company asks for (`test/company-documents.test.ts`).
+  // Change Owner itself stays off on a payment.
+  ar_accountant: ['crm_payment'],
 };
 
 const transfersIn = (set: AnyRec): string[] =>

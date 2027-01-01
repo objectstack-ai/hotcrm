@@ -235,6 +235,16 @@ export const esES: TranslationData = {
         DUPLICATE_VALUE: { message: 'El número de factura {{ number }} ya figura en una factura de este cliente que usted no puede abrir. Compruebe el número o consulte a un administrador.' },
       },
     },
+    invoice_named_source_open: {
+      refusals: {
+        VALIDATION_FAILED: { message: 'Este registro indica una solicitud de factura, un pedido, un contrato o una cuenta que no existe o que usted no puede abrir. Elija uno que pueda abrir.' },
+      },
+    },
+    invoice_request_named_source_open: {
+      refusals: {
+        VALIDATION_FAILED: { message: 'Este registro indica una solicitud de factura, un pedido, un contrato o una cuenta que no existe o que usted no puede abrir. Elija uno que pueda abrir.' },
+      },
+    },
     invoice_source_unseen: {
       refusals: {
         VALIDATION_FAILED: { message: 'Este registro cuenta para una factura o un plan de cobro de su cuenta actual que usted no puede abrir, por lo que no se puede pasar a otra cuenta. Consulte a un administrador.' },

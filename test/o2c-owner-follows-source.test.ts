@@ -19,7 +19,7 @@ import { INVOICE_KIND, KIND_CELLS, KIND_HEADER } from './helpers/invoice-kind';
  * so an answer names the document it came from. An organization without a
  * company, on the community edition; two companies are
  * `company-documents.test.ts`, and who may open what is
- * `o2c-owner-access-unchanged.test.ts`.
+ * `o2c-owner-access.test.ts`.
  *
  * Every person's write is a REST call as that person.
  */

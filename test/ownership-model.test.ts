@@ -355,13 +355,19 @@ describe('allowTransfer is granted deliberately', () => {
     // `forecast_manager_sharing` share, and reassigning one is measured in
     // `test/forecast-manager-edit-share.test.ts`.
     const TRANSFER_WITHOUT_WIDE_WRITE = ['crm_contact', 'crm_forecast'];
+    // And two the other way (hotcrm#3069 part C): the manager writes the plan
+    // steps and the invoice requests of the company and reassigns none. Their
+    // owner is that of the order or contract (`_owner-from-source.ts`).
+    const WIDE_WRITE_WITHOUT_TRANSFER = ['crm_billing_milestone', 'crm_invoice_request'];
     const writesWide = Object.entries(objectsOf('sales_manager'))
       .filter(([, p]) => p?.modifyAllRecords === true || p?.writeScope === 'company').map(([o]) => o).sort();
     expect(writesWide.length, 'sales_manager writes wide nowhere — rule vacuous').toBeGreaterThan(4);
     for (const o of TRANSFER_WITHOUT_WIDE_WRITE) {
       expect(writesWide, `${o} writes wide again — drop it from the roster`).not.toContain(o);
     }
-    expect(transfersIn('sales_manager')).toEqual([...writesWide, ...TRANSFER_WITHOUT_WIDE_WRITE].sort());
+    expect(writesWide).toEqual(expect.arrayContaining(WIDE_WRITE_WITHOUT_TRANSFER));
+    expect(transfersIn('sales_manager')).toEqual(
+      [...writesWide.filter((o) => !WIDE_WRITE_WITHOUT_TRANSFER.includes(o)), ...TRANSFER_WITHOUT_WIDE_WRITE].sort());
   });
 
   it('service_agent may assign a TASK and nothing else', () => {

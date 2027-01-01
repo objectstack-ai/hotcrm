@@ -2,6 +2,7 @@
 
 import type { Hook, HookContext } from '@objectstack/spec/data';
 import type { HookApi } from '../../sales/objects/_hook-api';
+import { createNamedSourceOpen } from './_named-source-open';
 import { createOwnerFromSource } from './_owner-from-source';
 import { createO2cRowStamp } from './_row-stamp';
 import { createSourceUnseen } from './_source-unseen';
@@ -777,4 +778,7 @@ const invoiceRequestRegister: Hook = {
 /** Take the seller of the invoice request, the order or the contract the invoice comes from (hotcrm#3066). */
 const invoiceSellerCompany = createSellerCompanyHook('crm_invoice', 'invoice_seller_company');
 
-export default [invoiceRedReversalGuard, invoiceVoidGuard, invoiceRequestRegister, invoiceRowStamp, invoicePlanStepGuard, invoiceSourceUnseen, invoiceNumberUnique, invoiceNumberUniqueUnseen, invoiceFigures, invoiceKind, invoiceOwnerFromSource, invoiceQuotaRefresh, invoiceSellerCompany];
+/** What the write names, the writer can open — see `_named-source-open.ts`. */
+const invoiceNamedSourceOpen: Hook = createNamedSourceOpen('crm_invoice', 'invoice_named_source_open');
+
+export default [invoiceNamedSourceOpen, invoiceRedReversalGuard, invoiceVoidGuard, invoiceRequestRegister, invoiceRowStamp, invoicePlanStepGuard, invoiceSourceUnseen, invoiceNumberUnique, invoiceNumberUniqueUnseen, invoiceFigures, invoiceKind, invoiceOwnerFromSource, invoiceQuotaRefresh, invoiceSellerCompany];

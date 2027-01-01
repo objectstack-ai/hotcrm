@@ -63,14 +63,14 @@ describe('what an account no longer carries', () => {
     expect(await reach(ann, await documents(mine, ann), 'RE')).toEqual(['RE', 'RE', 'RE']);
   }, 60_000);
 
-  it.each(['read', 'edit'] as const)('sharing it to %s opens the contact and the invoices, and none of the documents', async (level) => {
+  it.each(['read', 'edit'] as const)('sharing it to %s opens the contact, and none of the documents nor their payments', async (level) => {
     const customer = await account(ann);
     const set = await documents(customer, ann);
-    const invoice = await one('crm_payment', { crm_account: customer, crm_sales_order: set.crm_sales_order, payment_date: '2026-12-02', amount: 10, method: 'bank_transfer' });
+    const payment = await one('crm_payment', { crm_account: customer, crm_sales_order: set.crm_sales_order, payment_date: '2026-12-02', amount: 10, method: 'bank_transfer' });
     const person = await contact(customer);
     expect((await share('crm_account', customer, ann, bob, level)).status).toBe(201);
     await vi.waitFor(async () => expect(await letters(bob, 'crm_account', customer, 'R')).toBe('R'), { timeout: 10_000, interval: 100 });
-    expect([await letters(bob, 'crm_contact', person, 'R'), await letters(bob, 'crm_payment', invoice, 'R')]).toEqual(['R', 'R']);
+    expect([await letters(bob, 'crm_contact', person, 'R'), await letters(bob, 'crm_payment', payment, 'R')]).toEqual(['R', '-']);
     expect(await reach(bob, set)).toEqual(['----', '----', '----']);
   }, 60_000);
 
