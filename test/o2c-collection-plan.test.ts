@@ -460,7 +460,7 @@ describe('the rows belong to the account; the contract is a source (hotcrm#2557)
 describe('who writes what (#2462: read on the master is the master-side question; the account since hotcrm#2557)', () => {
   let fin: Person;
   let stranger: Person;
-  let own: Rec; // a contract under an account the rep owns, so the rep reads it
+  let own: Rec; // the rep's own contract (hotcrm#3069 part C: reading the account opens none)
 
   beforeAll(async () => {
     fin = await signUpPerson(verify, 'fin@o2c-collection-plan.test', {
@@ -481,7 +481,7 @@ describe('who writes what (#2462: read on the master is the master-side question
     own = await insert('crm_contract', {
       crm_account: account.id, crm_contact: contact.id, status: 'activated',
       signed_copy: await committedFile(verify, String(account.created_by)),
-      name: 'Fixture Contract', contract_term_months: 12, start_date: '2026-01-01', end_date: '2026-12-31', contract_value: 50000,
+      name: 'Fixture Contract', contract_term_months: 12, start_date: '2026-01-01', end_date: '2026-12-31', contract_value: 50000, owner_id: rep.id,
     });
   }, 120_000);
 
