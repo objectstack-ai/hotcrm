@@ -872,7 +872,98 @@ const quoteAccountApproval: Hook = {
   },
 };
 
+/**
+ * One accepted quote per opportunity (hotcrm#3256, the batch-1 design of
+ * objectstack#32573): a person's acceptance is refused while another quote of
+ * the same opportunity is Accepted, naming that quote, and while the
+ * opportunity is Closed Lost. Before it, `quote_on_accepted` left the closed
+ * deal alone and `quote_accepted_order` checked only for an order of the same
+ * quote, so a second acceptance made a second order.
+ *
+ * Beside the approval refusal (`quote_workflow`, #2014), on its boundary:
+ * USER writes only, so system writes and imports pass; a quote with no
+ * opportunity is not judged; Closed Won alone is no refusal, so a deal closed
+ * by hand still takes its first acceptance. Existing double acceptances are
+ * left as they are: only the write that MAKES a quote Accepted is judged.
+ *
+ * `runAs: 'system'` so a quote the caller cannot read still counts; the reads
+ * are pinned to the quote's organization and opportunity (AGENTS.md rules 9, 10).
+ */
+const quoteOneAccepted: Hook = {
+  name: 'quote_one_accepted',
+  object: 'crm_quote',
+  events: ['beforeUpdate'],
+  priority: 160,
+  runAs: 'system',
+  description: 'Refuse a person accepting a quote while another quote of its opportunity is Accepted, or while the opportunity is Closed Lost.',
+  refusals: {
+    VALIDATION_FAILED: {
+      message: '{{subject}} cannot be accepted: quote {{other}} of the same opportunity is already Accepted, and an opportunity has one accepted quote. If the customer is buying more, or the first order was cancelled, create a new opportunity for it.',
+      status: 400,
+      params: ['subject', 'quote', 'other'],
+      reasons: {
+        opportunity_closed_lost: { message: '{{subject}} cannot be accepted: its opportunity is Closed Lost. Reopen the opportunity first.' },
+      },
+    },
+  },
+  handler: async (ctx: HookContext) => {
+    // The refusal envelope. ⚠️ Mirrored from `src/sales/objects/_refusal.ts` because a lowered
+    // body has no module scope and `extractHookBody` THROWS on an import;
+    // `test/refusal-envelope.test.ts` pins every copy against it.
+    function refuse(
+      message: string,
+      code: string,
+      status: number,
+      userMessage: string = message,
+    ): Error {
+      const err = new Error(message) as Error & {
+        code: string;
+        status: number;
+        userMessage: string;
+      };
+      err.code = code;
+      err.status = status;
+      err.userMessage = userMessage;
+      return err;
+    }
+    const api = ctx.api as HookApi | undefined;
+    const input = (ctx.input ?? {}) as Record<string, unknown>;
+    const previous = (ctx.previous ?? {}) as Record<string, unknown>;
+    if (!api || !ctx.user?.id || input.status !== 'accepted' || previous.status === 'accepted') return;
+    const pick = (key: string): unknown => (key in input ? input[key] : previous[key]);
+    const dealId = pick('crm_opportunity');
+    if (typeof dealId !== 'string' || !dealId) return;
+    const org = [input.organization_id, previous.organization_id].find((v): v is string => typeof v === 'string' && v !== '');
+    const inOrg = org ? { organization_id: org } : {};
+    const label = (q: Record<string, unknown>): string => (typeof q.name === 'string' && q.name.trim())
+      || (typeof q.quote_number === 'string' ? q.quote_number : '');
+    const name = label(previous);
+    const subject = name ? `Quote ${name}` : 'Quote';
+    const others = (await api.object('crm_quote').find({
+      where: { crm_opportunity: dealId, status: 'accepted', ...inOrg },
+      fields: ['id', 'name', 'quote_number'],
+      top: 2,
+    })).filter((q) => q.id !== previous.id);
+    if (others.length > 0) {
+      const other = label(others[0]!);
+      throw Object.assign(refuse(
+        `${subject} cannot be accepted: quote ${other} of the same opportunity is already Accepted, and an opportunity has one accepted quote. If the customer is buying more, or the first order was cancelled, create a new opportunity for it.`,
+        'VALIDATION_FAILED',
+        400,
+      ), { params: { subject, quote: name, other } });
+    }
+    const deal = await api.object('crm_opportunity').findOne({ where: { id: dealId, ...inOrg }, fields: ['stage'] });
+    if (deal?.stage === 'closed_lost') {
+      throw Object.assign(refuse(
+        `${subject} cannot be accepted: its opportunity is Closed Lost. Reopen the opportunity first.`,
+        'VALIDATION_FAILED',
+        400,
+      ), { reason: 'opportunity_closed_lost', params: { subject, quote: name } });
+    }
+  },
+};
+
 /** Fill Seller Company, and copy the seller onto the quote when it is accepted (hotcrm#3066). */
 const quoteSellerCompany = createSellerCompanyHook('crm_quote', 'quote_seller_company');
 
-export default [quoteValidation, quotePriceBook, quoteAccepted, quoteAccountApproval, quoteSellerCompany];
+export default [quoteValidation, quotePriceBook, quoteAccepted, quoteAccountApproval, quoteOneAccepted, quoteSellerCompany];
