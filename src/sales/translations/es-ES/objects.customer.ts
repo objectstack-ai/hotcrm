@@ -128,7 +128,7 @@ export const customer: Record<string, ObjectTranslationData> = {
       },
       account_gallery: { label: 'Galería de Cuentas', description: 'Vista de tarjetas con colores de marca' },
       account_map: { label: 'Mapa de Cuentas', description: 'Distribución geográfica de cuentas' },
-      enterprise_accounts: { label: 'Cuentas Empresariales', description: 'Cuentas con mayores ingresos anuales' },
+      enterprise_accounts: { label: 'Cuentas Empresariales', description: 'Cuentas cuyo Nivel de Cliente es Gran Empresa' },
       my_accounts: { label: 'Mis Cuentas', description: 'Cuentas asignadas al usuario actual' },
       at_risk_accounts: { label: '⚠️ Cuentas en Riesgo' },
     },
