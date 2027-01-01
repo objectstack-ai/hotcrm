@@ -80,6 +80,12 @@ describe('an order under a contract its owner cannot open', () => {
       await send(ann, 'POST', '/data/crm_invoice_request', { crm_account: customer, crm_sales_order: theirs }),
     ];
     expect(got.map((answer) => answer.status)).toEqual([400, 400, 400]);
+    // With an agreement she can open beside it, the order is still what is refused.
+    const hers = await document('crm_contract', customer, ann, FRAMEWORK);
+    await force('crm_contract', hers, { status: 'activated' });
+    const beside = await send(ann, 'POST', '/data/crm_billing_milestone', { name: 'Step', crm_account: customer, crm_sales_order: theirs, crm_contract: hers, planned_amount: 1, planned_date: '2027-01-01' });
+    expect([beside.status, beside.body.fields?.[0]?.field, beside.body.fields?.[0]?.code], JSON.stringify(beside.body)).toEqual([400, 'crm_sales_order', 'reference_not_found']);
+    got.push(beside);
     const names = [String((await row('crm_contract', agreement))?.name), String((await row('crm_sales_order', theirs))?.name)];
     for (const answer of got) for (const name of names) expect(JSON.stringify(answer.body)).not.toContain(name);
   }, 60_000);

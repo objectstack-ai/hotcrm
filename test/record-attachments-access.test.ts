@@ -32,8 +32,7 @@ import artifact from '../objectstack.config';
  * `enable.files` in `src/sales/objects/index.ts`). Which attachments it then
  * lists is the platform's: `service-storage` intersects every read with the
  * parent records the caller can read. So the fixture puts one attachment on a
- * quote the rep reaches through the territory rule and one on a quote they
- * cannot reach, and asserts both sides.
+ * quote shared with the rep and one on a quote they cannot reach, and asserts both sides.
  *
  * ### Uploads and deletes (#2038)
  *
@@ -126,8 +125,6 @@ beforeAll(async () => {
   id.acct_US = await account('Attachments US Customer', 'US');
   id.acct_JP = await account('Attachments JP Customer', 'JP');
 
-  // `crm_quote` is controlled_by_parent under the account, so each quote
-  // follows its account's reach.
   const quote = (accountId: string, name: string) => insert('crm_quote', {
     name, crm_account: accountId, owner_id: id.owner, status: 'draft',
     quote_date: '2026-01-01', expiration_date: '2026-02-01',
@@ -158,6 +155,13 @@ beforeAll(async () => {
   // is a kernel service the handle does not front, so it is driven directly.
   const rules: AnyRec = verify.kernel.getService('sharingRules');
   await rules.evaluateRule('north_america_territory', SYS);
+
+  // A quote is its own owner's (hotcrm#3069 part C): the territory rule hands
+  // over the account, and the US quote reaches the rep by a share of its own.
+  const shared = await verify.apiAs(await verify.signIn(), 'POST', `/data/crm_quote/${id.quote_US}/shares`, {
+    recipientType: 'user', recipientId: rep.id, accessLevel: 'edit',
+  });
+  expect(shared.status, await shared.clone().text()).toBe(201);
 }, 120_000);
 
 afterAll(async () => {
