@@ -87,7 +87,8 @@ describe('the Sales app sidebar never puts two objects of one colour side by sid
    * The pairs allowed to meet (AGENTS.md rule 11; the notes are beside the
    * entries in `src/o2c/index.ts`). The o2c module contributes one block in
    * one green, and there is no order of it in which two of its objects do not
-   * meet:
+   * meet — true only because every o2c object is green; a module object in
+   * another colour would give the block an order with no clash:
    *
    *  - Payment Plans beside My Invoice Requests — the Invoicing and
    *    Collection group of the stage-1 design (hotcrm#3260), which gathers

@@ -148,6 +148,13 @@ export const createHotCrmRevenueStack = (
         // The catalogue, in the app's closed Products group (#3260). In
         // Sales, not Marketing (#1259): products are the revenue master data
         // every quote line and opportunity line item points at.
+        //
+        // A deliberate deviation (AGENTS.md rule 11): the sidebar reads
+        // Products › Products, a group sharing its label with one of its
+        // entries, which the Activity fix of #2060 item 13 ruled out. The
+        // repeat is the #3260 design's own wording, kept as the design words
+        // it; it awaits the hotlong seat's confirmation. Renaming either
+        // label is that seat's call, not a tidy-up.
         app: 'crm_enterprise',
         group: 'group_products',
         priority: 40,
@@ -157,6 +164,10 @@ export const createHotCrmRevenueStack = (
           // is My Calendar's events, teal like the products, and the Sales
           // sidebar never sets two objects of one colour side by side
           // (`test/object-colours.test.ts`, #2733). Price Books is amber.
+          // The claim holds only for personas who read price books: an
+          // object entry is pruned by read access, and a persona without
+          // that read sees My Calendar's teal events beside teal Products.
+          // The colour test models `visible` gates, not read pruning.
           // The catalogue's prices (#2313). Its entries are reached through
           // their book, as a line item is through its quote.
           { id: 'nav_price_book', type: 'object', objectName: 'crm_price_book', label: 'Price Books', icon: 'book-open' },
