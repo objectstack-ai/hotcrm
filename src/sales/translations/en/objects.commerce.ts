@@ -123,6 +123,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       all_contracts: { label: 'All Contracts' },
       renewal_calendar: { label: 'Renewal Calendar' },
       contract_gantt: { label: 'Contract Terms' },
+      ended_to_follow_up: { label: 'Ended, to follow up' },
       contract_timeline: { label: 'Contract Timeline' },
     },
     _sections: {

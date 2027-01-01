@@ -137,6 +137,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       all_contracts: { label: 'Todos los Contratos' },
       renewal_calendar: { label: 'Calendario de Renovación' },
       contract_gantt: { label: 'Plazos del Contrato' },
+      ended_to_follow_up: { label: 'Finalizados, por dar seguimiento' },
       contract_timeline: { label: 'Línea de Tiempo' },
     },
     _sections: {

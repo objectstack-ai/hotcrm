@@ -329,7 +329,7 @@ That middle row is the common case, and it holds on every edition: the contract 
 
 ## Standard list views
 
-Contracts saves **one** list — **All Contracts**, every contract you may see, with no filter on it — and the menu that opens when you click the view's name at the top of the list changes how the same records are *drawn*, not which records are in them. Four views, and nothing else:
+Contracts saves **two** lists. **All Contracts** is every contract you may see, with no filter on it, and three of the other views in the menu that opens when you click the view's name at the top of the list change how those same records are *drawn*, not which records are in them. **Ended, to follow up** is the one that narrows them. Five views, and nothing else:
 
 | View | How it draws the same contracts |
 | --- | --- |
@@ -337,8 +337,9 @@ Contracts saves **one** list — **All Contracts**, every contract you may see, 
 | **Renewal Calendar** | The same contracts on a month calendar, each placed on its **End Date**, titled by contract name and coloured by status. |
 | **Contract Terms** | One gantt bar per contract, from start date to end date, so overlapping terms line up against one another. |
 | **Contract Timeline** | The same start-to-end spans on a quarter scale, grouped by account and coloured by status. |
+| **Ended, to follow up** | The contracts that have just ended and may need a renewal or a close-out: *Activated* or *Expired*, with an **End Date** before today and no more than 90 days ago, the most recent first. Columns: contract name, contract number, account, status, contract value, end date, auto-renewal and owner. |
 
-None of the four filters anything, so **every contract you can see appears in all four** and switching views only redraws them. There is no saved *My Active Contracts*, *Expiring in 60 Days*, *Up for Renewal*, *Expired This Month* or *Pending Activation* — to narrow the list to your own contracts or to one status, sort and filter the grid columns yourself. What watches renewal dates for you, where scheduled work runs, is the daily renewal reminder described above, not a list view.
+Apart from **Ended, to follow up**, none of them filters anything, so **every contract you can see appears in those four** and switching between them only redraws them. **Ended, to follow up** lists *Expired* contracts as well as *Activated* ones because, where scheduled work runs, the nightly sweep marks a contract *Expired* the day after its end date; a *Terminated* contract was closed on purpose and is not listed. It is not a "done" mark: a contract leaves the list 90 days after its end date, or when its end date changes. There is no saved *My Active Contracts*, *Expiring in 60 Days*, *Up for Renewal*, *Expired This Month* or *Pending Activation* — to narrow the list to your own contracts or to one status, sort and filter the grid columns yourself. What watches renewal dates for you, where scheduled work runs, is the daily renewal reminder described above, not a list view.
 
 ## Tips for contract owners
 
