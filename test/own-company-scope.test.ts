@@ -152,8 +152,8 @@ describe('a record nobody owns, with one company', () => {
 
   /**
    * The difference with one company: Modify All changed these, a scope does
-   * not. Nothing a person does makes one; `the cells table` in the pull
-   * request says where each could come from.
+   * not. A write without a user makes one, and so does a manager or an
+   * administrator who empties the Owner through the API.
    */
   it.each([
     ['crm_account', { name: 'Unowned account', type: 'prospect' }, { description: 'x' }],
