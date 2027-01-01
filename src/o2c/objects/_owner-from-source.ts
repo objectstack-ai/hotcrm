@@ -66,8 +66,8 @@ import type { HookApi } from '../../sales/objects/_hook-api';
  * them. Each read is one document by its id, in the row's organization (rule
  * 10). Before an insert the row has none yet, so it is the writer's session's.
  *
- * Priority 900: after every hook of the module that writes the order, the
- * contract or the account.
+ * Priority 310: after every hook of the module that writes the order, the
+ * contract or the account, and before the seller company (320), which goes last.
  *
  * ⚠️ The handler runs body-only in the QuickJS sandbox (AGENTS.md, Tech Stack
  * rule 3): it reads the object from `ctx.object`, never from a closure.
@@ -77,7 +77,7 @@ export function createOwnerFromSource(objectName: string, hookName: string): Hoo
     name: hookName,
     object: objectName,
     events: ['beforeInsert', 'beforeUpdate', 'afterInsert'],
-    priority: 900,
+    priority: 310,
     runAs: 'system',
     description: 'Make the owner of the order the row\'s owner, else the owner of the contract, else of the customer, whoever writes the row.',
     handler: async (ctx: HookContext) => {

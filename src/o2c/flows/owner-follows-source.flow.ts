@@ -39,7 +39,7 @@ type FlowNode = Flow['nodes'][number];
  *   keep their owner. The run history names them. A statement of more than the
  *   platform's 10,000 rows is refused too, and then the first 10,000 move.
  *   The person who hands over waits for it, and row by row is slow: with 600
- *   invoices and 600 payments, seconds become over ten.
+ *   invoices and 600 payments, 3 seconds become 12.
  * - The document is read back, so of two changes in a row the later one wins.
  *   A document that LOSES its owner moves nothing: its rows keep their last
  *   owner until it gets a new one. A row that names an order nobody owns took
