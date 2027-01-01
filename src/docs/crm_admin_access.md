@@ -119,7 +119,12 @@ The scope does not wall the companies off. Most sharing rules above name a
 position and no company, so an active customer still reaches every Sales
 Manager, and a forecast too. Campaigns are open to everyone. A new lead
 that arrives without an owner has no company, also after a rep takes it: the reps
-work it in the queue, and of the managers only those at the top unit reach it. The **recycle bin** shows whoever may restore an object's records the
+work it in the queue, and of the managers only those at the top unit reach it. Until it is
+converted, the managers, directors, marketing and service agents of the rep's
+company do not. A Sales Manager at the top unit or a system administrator gives
+it a company with **Move to Another Company**, or run
+`os migrate owning-companies --apply` again. The **recycle bin** shows whoever
+may restore an object's records the
 deleted records of every company. An approval by a position asks the holders in
 the record's company, and when there are none, the company above, and last the
 top unit and the head-office departments; whoever is asked reads the record
