@@ -34,6 +34,10 @@ export const Payment = ObjectSchema.create({
   // the order or the contract it pays (hotcrm#3067), never of the customer.
   owningCompany: { inheritFrom: ['crm_invoice', 'crm_billing_milestone', 'crm_sales_order', 'crm_contract'] },
   sharing: { controlledByParent: { writeRequiresMasterRead: true } },
+  // Change Owner is off (hotcrm#3069): the owner is that of the order, the contract or the customer,
+  // given and kept by `_owner-from-source.ts` and
+  // `../flows/owner-follows-source.flow.ts`. Change the owner there.
+  userActions: { transfer: false },
   nameField: 'payment_number',
   highlightFields: ['payment_date', 'amount', 'method', 'crm_billing_milestone'],
 
@@ -43,6 +47,15 @@ export const Payment = ObjectSchema.create({
   ],
 
   fields: {
+    // The owner of its order, else of its contract, else of the customer
+    // (`_owner-from-source.ts`, hotcrm#3069). Declared only for `readonly`:
+    // nobody writes it by an edit.
+    owner_id: Field.lookup('sys_user', {
+      label: 'Owner',
+      system: true,
+      readonly: true,
+    }),
+
     payment_number: Field.autonumber({
       label: 'Payment Number',
       group: 'basic',

@@ -132,9 +132,12 @@ Change Owner is offered on a meeting only while it is Planned. It is not
 offered on a converted lead, on records
 whose owner is the person they are about (forecasts, expenses, expense
 reports, travel requests), on reference data (products, expense standards), or on lines and other parts of a parent record, which
-follow their parent. Hiding the button does not take the right away: a role
-that holds it can still change **Owner** on the edit form there, as a Sales
-Manager can on a forecast.
+follow their parent. Payment plans, invoice requests, invoices and payments
+belong to the owner of their order, else of their contract, else of the
+account, and nobody can change that on the record itself.
+Elsewhere, hiding the button does not take the right away: a role that holds it
+can still change **Owner** on the edit form, as a Sales Manager can on a
+forecast.
 
 Two record-level rules sit on top of the object grants:
 

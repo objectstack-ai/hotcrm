@@ -56,6 +56,14 @@ red-reversed. A rep's invoice comes through an invoice request.
   saved: from its invoice request, else its order, else its contract, else with
   the company the invoice belongs to. Finance may change it. It is not taken
   again when the invoice moves to another order, contract or request.
+- **Whose they are.** An invoice and a payment belong to the owner of their
+  order; without an order, of their contract; with neither, of the account.
+  So do an invoice request and a payment plan. Whoever enters or imports them
+  makes no difference, and nobody changes the owner on the record itself. When
+  the order, the contract or the account gets a new owner, they follow. One
+  saved before HotCRM worked this way keeps its owner until then, and one
+  restored from the recycle bin has the owner it was deleted with. The owner
+  does not decide who opens the record: the account's sharing does.
 - **Due Date.** Left empty, it is filled on save: the **Issue Date** plus the
   **Payment Terms** of the contract, or of the order when there is no contract
   or it has no terms: the number of days the chosen term names (Due on Receipt

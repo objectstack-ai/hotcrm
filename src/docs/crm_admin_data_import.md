@@ -131,8 +131,9 @@ the record is created:
 | **Invoice** | invoice request, order, contract |
 | **Payment** | invoice, payment plan, order, contract |
 
-With none of them it belongs to the company of its owner. Accounts, leads and
-opportunities always do. A contact, billing info and the lines of a document
+With none of them it belongs to the company of its owner, as accounts, leads
+and opportunities always do. An invoice or a payment with none belongs to the
+company of the person who enters or imports it. A contact, billing info and the lines of a document
 belong to the company of the record they stand under. The company is recorded
 on the document; it does not by itself change who can see it, which permission
 sets and sharing decide as before.
@@ -163,6 +164,10 @@ Each file can carry an owner column holding a user's email address.
 - A blank owner makes **you**, the person running the import, the owner. This
   holds for leads too: imported leads are not spread across the sales reps the
   way a web-form lead is. Reassign them after the import if they should be.
+- **Leave the owner out of a file of invoices, payments, invoice requests or
+  payment plans.** Each belongs to the owner of its order, else of its contract,
+  else of its account, whoever imports it. Naming someone else needs the right
+  to change owners: without it the row is refused, with it the name is replaced.
 
 Naming anyone but yourself as the owner, in the file or afterwards, needs a
 HotCRM permission set that can change owners, such as **Sales Manager** or

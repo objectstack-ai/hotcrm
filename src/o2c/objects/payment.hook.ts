@@ -2,10 +2,14 @@
 
 import type { Hook, HookContext } from '@objectstack/spec/data';
 import type { HookApi } from '../../sales/objects/_hook-api';
+import { createOwnerFromSource } from './_owner-from-source';
 import { createO2cRowStamp } from './_row-stamp';
 
 /** The account stamp and Synced At — see `_row-stamp.ts`. */
 const paymentRowStamp: Hook = createO2cRowStamp('crm_payment', 'payment_row_stamp');
+
+/** Whose the payment is: the owner of its order, contract or customer — see `_owner-from-source.ts`. */
+const paymentOwnerFromSource: Hook = createOwnerFromSource('crm_payment', 'payment_owner_from_source');
 
 /**
  * The plan step a payment counts toward, copied from its invoice (plan *The
@@ -139,4 +143,4 @@ const paymentPlanStepStamp: Hook = {
   },
 };
 
-export default [paymentRowStamp, paymentPlanStepStamp];
+export default [paymentRowStamp, paymentPlanStepStamp, paymentOwnerFromSource];

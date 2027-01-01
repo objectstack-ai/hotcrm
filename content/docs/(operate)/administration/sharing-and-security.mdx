@@ -219,7 +219,9 @@ already edit:
 
 Hiding the button does not take the right away: where an object offers no Change
 Owner, a role that holds the right on it can still change **Owner** on the edit
-form. A Sales Manager, for one, can still reassign a forecast that way.
+form. A Sales Manager, for one, can still reassign a forecast that way. The four
+records whose owner follows an order, a contract or an account (below) are the
+exception.
 
 ### Which records offer Change Owner
 
@@ -236,12 +238,17 @@ Change Owner is offered where a record's owner is the person who holds the work:
   expenses, expense reports and travel requests.
 - **Not on reference data:** products and expense standards.
 - **Not on lines and other parts of a parent record** — opportunity and quote
-  lines, order lines, invoices, payments and the like. They follow their parent: reassign the parent instead.
+  lines, order lines and the like. They follow their parent: reassign the parent instead.
+- **Not on payment plans, invoice requests, invoices and payments.** Each one
+  belongs to the owner of its order, else of its contract, else of its account.
+  Change the owner there and they follow. Nobody writes this owner by hand, in a
+  form or in an import, whatever their permissions.
 
 Four everyday actions are **not** transfers and need no such permission:
 
 - **Creating a record.** New records are stamped to their creator automatically —
-  you never pick yourself.
+  you never pick yourself. The four records named just above take the owner of
+  their order, contract or account instead.
 - **Saving a form** without touching Owner, even though the form submits the
   field.
 - **Automation acting on your behalf** — the assignment rules that route an
