@@ -88,6 +88,8 @@ HotCRM is agent-first. It provides the objects, the actions and the skills; read
 <!-- section:install -->
 ## Try and install
 
+**Needs ObjectStack 19.1.0 or later.** An earlier version refuses the install and changes nothing, and its message does not say that the version is the reason: upgrade ObjectStack first, then install or update HotCRM.
+
 **From the marketplace.** Sign in at [cloud.objectos.ai](https://cloud.objectos.ai), open HotCRM in the marketplace and install it into your environment. New to ObjectStack? Create an environment from the Starter template first.
 
 **On your machine, in three commands** (Node.js 22 or later, and pnpm 10):

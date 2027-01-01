@@ -44,6 +44,24 @@ function refusal(fn: () => unknown): Error {
   throw new Error('expected a refusal, but the call returned');
 }
 
+describe('the ObjectStack version the listing asks for', () => {
+  // An older runtime refuses the package without naming the version
+  // (objectstack-ai/objectstack checks the major only), so these texts are the
+  // one place a customer reads it before installing.
+  it('is the same in the description and the README, in English and Chinese', () => {
+    const en = /ObjectStack (\d+\.\d+\.\d+) or later/;
+    const zh = /ObjectStack (\d+\.\d+\.\d+) 或更高版本/;
+    const stated = [
+      en.exec(manifest().description),
+      en.exec(readFileSync(join(REPO_ROOT, 'README.md'), 'utf8')),
+      zh.exec(manifest().translations['zh-CN'].description),
+      zh.exec(zhReadme),
+    ].map((m) => m?.[1]);
+    expect(stated[0]).toBeDefined();
+    expect(new Set(stated).size, stated.join(', ')).toBe(1);
+  });
+});
+
 describe("the manifest's zh-CN listing entry", () => {
   it('parses under TemplateManifestSchema and keeps every translation key', () => {
     const parsed = TemplateManifestSchema.safeParse(manifest());
