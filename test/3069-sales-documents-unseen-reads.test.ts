@@ -85,6 +85,29 @@ describe('an order under a contract its owner cannot open', () => {
   }, 60_000);
 });
 
+describe('a contract of an order its owner cannot open', () => {
+  it('a framework agreement sent for approval carries the order\'s total and its discount', async () => {
+    const customer = await account(ann);
+    const order = await document('crm_sales_order', customer, bob, { subtotal: 600_000 });
+    await one('crm_sales_order_line', { crm_sales_order: order, product_title: 'X', quantity: 1, list_price: 600_000, unit_price: 600_000 });
+    const contract = await document('crm_contract', customer, ann, { ...FRAMEWORK, crm_sales_order: order, billing_frequency: 'monthly' });
+    const sent = await send(ann, 'PATCH', `/data/crm_contract/${contract}`, { status: 'in_approval' });
+    expect(sent.status, JSON.stringify(sent.body)).toBe(200);
+    const stored = await row('crm_contract', contract);
+    expect([stored?.status, Number(stored?.source_order_amount), stored?.source_order_discount]).toEqual(['in_approval', 600_000, 0]);
+  }, 60_000);
+
+  it('a contract saved before the form existed is still the order contract it was drafted as', async () => {
+    const customer = await account(ann);
+    const contract = await document('crm_contract', customer, ann, { automation_key: 'unseen-1' });
+    const order = await document('crm_sales_order', customer, bob, { crm_contract: contract });
+    await force('crm_contract', contract, { contract_form: null, crm_sales_order: null });
+    expect((await send(ann, 'PATCH', `/data/crm_contract/${contract}`, { description: 'x' })).status).toBe(200);
+    const stored = await row('crm_contract', contract);
+    expect([stored?.contract_form, stored?.crm_sales_order]).toEqual(['order', order]);
+  }, 60_000);
+});
+
 describe('a deal a colleague quoted', () => {
   it('a large deal is won on a colleague\'s accepted quote, without an approval', async () => {
     const customer = await account(ann);
