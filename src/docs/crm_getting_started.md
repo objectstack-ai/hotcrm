@@ -21,8 +21,9 @@ stuck.
 
 HotCRM is three apps, one per line of work: the Sales app, the Service app and
 the Marketing app (while the marketing module is enabled). Your launcher offers
-the ones your job uses. HotCRM opens on the home page, whose *Your apps* row
-lists them; the app switcher moves you between them. Each app opens on the
+the ones your job uses. The first time you sign in, HotCRM opens on the home
+page, which lists them; after that it opens in the app you used last. To change
+apps, click the app's name at the top of the sidebar. Each app opens on the
 first entry your sidebar shows, unless it names a landing for your role:
 
 | You are | Your launcher offers | The app opens on |
@@ -58,9 +59,9 @@ Each app has a **My Work** of its own. The Sales app holds all of these but
 **My Cases**; the Service app holds **My Cases**, **Inbox**, **My Tasks** and
 **My Calendar**; the Marketing app holds **Inbox** and **My Tasks**.
 
-Each of these opens a list page whose tabs across the top offer other views of
-the same records, such as all tasks or the pipeline board. A different view is
-a tab there, not another sidebar entry.
+Each of these opens a list. Click the view's name above the list for other views
+of the same records, such as all tasks or the pipeline board. A different view
+is in that menu, not another sidebar entry.
 
 ## Approvals: the Inbox
 
@@ -89,6 +90,18 @@ them also arrive by email. Each one links to the record it is about.
 The search box at the top (**Ctrl+K**, or **⌘K** on a Mac) finds records,
 lists, dashboards and reports by name, and lists the records you opened
 recently.
+
+It also finds a person or a company by phone number: a contact or a lead by
+**Phone** or **Mobile**, an account by **Phone**. The number is matched as it is
+saved on the record, so how you type it matters:
+
+- **The last four digits** are the quickest: *0101* finds *+1-415-555-0101*.
+- **Groups separated by spaces** also work: *415 555 0101* finds
+  *+1-415-555-0101* and *(415) 555-0101*. You may leave out the country code.
+  Do not add one that the record does not have.
+- **Dashes and brackets** must be the same as on the record.
+- **All digits in one run** finds only a number saved that way: *4155550101* does
+  not find *+1-415-555-0101*.
 
 ## Asking the assistant
 

@@ -121,12 +121,20 @@ export const KnowledgeArticle = ObjectSchema.create({
   highlightFields: ['article_number', 'category', 'status', 'audience', 'helpful_count', 'not_helpful_count'],
 
   // `content` leads (#2369 row 7): the record page draws the groups in this
-  // order, and a reader opens an article for its body, not its metadata.
+  // order, and a reader opens an article for its body, not its metadata. The
+  // New and Edit dialogs draw the same groups (there is no separate form since
+  // #2820), so `title` and `summary` sit in this group, above `body`: an
+  // author names the article before writing it (#3099).
   fieldGroups: [
     { key: 'content',   label: 'Content',             icon: 'file-text' },
     { key: 'basic',     label: 'Article Information', icon: 'info' },
     { key: 'taxonomy',  label: 'Categorization',      icon: 'tag' },
     { key: 'metrics',   label: 'Engagement',          icon: 'activity', collapse: 'collapsed' },
+  ],
+
+  relatedLists: [
+    { list: 'crm_article_feedback', columns: ['verdict', 'owner_id', 'comment'] },
+    '*',
   ],
 
   fields: {
@@ -151,7 +159,7 @@ export const KnowledgeArticle = ObjectSchema.create({
       storage: { notNull: true },
       searchable: true,
       maxLength: 255,
-      group: 'basic',
+      group: 'content',
     }),
 
     summary: Field.text({
@@ -159,7 +167,7 @@ export const KnowledgeArticle = ObjectSchema.create({
       description: 'One-paragraph TL;DR shown in search results and AI citations.',
       maxLength: 500,
       searchable: true,
-      group: 'basic',
+      group: 'content',
     }),
 
     body: Field.markdown({
@@ -228,11 +236,18 @@ export const KnowledgeArticle = ObjectSchema.create({
       ],
     }),
 
+    // No option is the default (#3125): a fixed one cannot follow the author's
+    // language, so it filed a Chinese article as English unasked. A draft may
+    // leave it empty; publishing needs it, because readers see it on the share
+    // link. `requiredWhen` is a gate on the write: an article already published
+    // without a language stays editable.
     language: Field.select({
       label: 'Language',
+      description: 'The language the article is written in. Required to publish it.',
       group: 'basic',
+      requiredWhen: P`has(record.status) && record.status == "published"`,
       options: [
-        { label: 'English',             value: 'en', default: true },
+        { label: 'English',             value: 'en' },
         { label: 'Simplified Chinese',  value: 'zh_cn' },
         { label: 'Spanish',             value: 'es_es' },
         { label: 'Japanese',            value: 'ja_jp' },
@@ -243,7 +258,6 @@ export const KnowledgeArticle = ObjectSchema.create({
       label: 'Originating Case',
       description: 'Case this article was authored from (optional).',
       group: 'content',
-      relatedListColumns: ['article_number', 'title', 'category', 'status', 'audience'],
     }),
 
 

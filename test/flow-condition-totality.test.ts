@@ -673,15 +673,9 @@ describe('conditions answer end-to-end on the real engine', () => {
  *      false and CEL's `&&` absorbs whatever the `previous` term does. Here
  *      the record runs over a grid that includes every admitting shape.
  *
- * The one deliberate difference is `opportunity_approval`: its update leg also
- * admits `approval_status == "rejected"` (#2334: a rejected deal's next save is
- * its resubmission), which the retired twin did not. A user's insert cannot
- * carry it — `approval_status` is `readonly: true`, and objectql strips a
- * static readonly column from a non-system INSERT (17.4.0, see
- * `test/readonly-write-semantics.test.ts`), so the field default lands — and a
- * seed row never fires a flow (`skipTriggers`). A system insert of a deal
- * already `rejected` is therefore sent for approval the way its next save
- * would be; the grid below admits that shape and no other extra one.
+ * `opportunity_approval` was held here until hotcrm#3206 made it a
+ * record-after-update flow started by Submit for Approval; its own totality
+ * case below sweeps its start condition over every sparse shape and prior.
  *
  * `RETIRED_INSERT_TWIN` is each twin's start condition as it stood on main at
  * d72de4179 (the `_on_create` flows), kept here as the reference the create
@@ -698,19 +692,17 @@ describe('record-after-write: the create leg (previous null) admits what the ret
 
   const L = LARGE_DEAL_AMOUNT;
   const SUBMITTED = `has(record.status) && record.status == "submitted"`;
-  const NO_PROJECT = `(!has(record.crm_project) || record.crm_project == null || record.crm_project == "")`;
-  const HAS_PROJECT = `has(record.crm_project) && record.crm_project != null && record.crm_project != ""`;
+  // `timesheet_approval` and `expense_request_project_approval` left with
+  // Project Delivery (hotcrm#3214), and the no-project half of the manager
+  // path's entry with them.
   const RETIRED_INSERT_TWIN: Record<string, string> = {
     case_escalation: `has(record.priority) && record.priority == "critical"
       && (!has(record.escalated_date) || record.escalated_date == null)
       && (!has(record.status)
         || (record.status != "escalated" && record.status != "resolved" && record.status != "closed"))`,
-    timesheet_approval: SUBMITTED,
-    expense_request_approval: `(${SUBMITTED}) && (${NO_PROJECT})`,
-    expense_request_project_approval: `(${SUBMITTED}) && (${HAS_PROJECT})`,
-    opportunity_approval: `has(record.amount) && record.amount != null && record.amount >= ${L}
-      && (!has(record.approval_status) || record.approval_status == "not_required" || record.approval_status == null)
-      && (!has(record.stage) || (record.stage != "closed_won" && record.stage != "closed_lost"))`,
+    expense_request_approval: SUBMITTED,
+    // opportunity_approval left in hotcrm#3206: it binds record-after-update
+    // (Submit for Approval), and its totality is pinned below on its own.
   };
 
   /** A field absent from the record, as a sparse driver hands it. */
@@ -722,14 +714,7 @@ describe('record-after-write: the create leg (previous null) admits what the ret
       escalated_date: [ABSENT, null, '2026-11-01T09:00:00.000Z'],
       status: [ABSENT, null, 'new', 'in_progress', 'escalated', 'resolved', 'closed'],
     },
-    timesheet_approval: { status: STATUS },
-    expense_request_approval: { status: STATUS, crm_project: [ABSENT, null, '', 'prj_1'] },
-    expense_request_project_approval: { status: STATUS, crm_project: [ABSENT, null, '', 'prj_1'] },
-    opportunity_approval: {
-      amount: [ABSENT, null, 0, L - 1, L, L + 1, 750_000],
-      approval_status: [ABSENT, null, 'not_required', 'pending', 'approved', 'rejected'],
-      stage: [ABSENT, null, 'negotiation', 'closed_won', 'closed_lost'],
-    },
+    expense_request_approval: { status: STATUS },
   };
 
   const recordsOf = (grid: Record<string, unknown[]>): AnyRec[] =>
@@ -767,16 +752,44 @@ describe('record-after-write: the create leg (previous null) admits what the ret
         continue;
       }
       const twin = evaluate(RETIRED_INSERT_TWIN[name]!, { record, previous: null });
-      // `opportunity_approval` only: a deal already `rejected` is admitted as
-      // its `not_required` twin would be — the resubmission rule (#2334).
-      const expected = name === 'opportunity_approval' && record.approval_status === 'rejected'
-        ? evaluate(RETIRED_INSERT_TWIN[name]!, { record: { ...record, approval_status: 'not_required' }, previous: null })
-        : twin;
+      const expected = twin;
       if (got) admitted++;
       if (got !== expected) mismatches.push(`${JSON.stringify(record)}: merged ${got}, expected ${expected} (twin ${twin})`);
     }
     expect(mismatches, `${name}'s create leg diverged from its retired insert twin`).toEqual([]);
     // Not vacuous: the grid reaches the shapes the flow exists to act on.
     expect(admitted, `${name}: no record in the grid was admitted`).toBeGreaterThan(0);
+  });
+
+  it('opportunity_approval (hotcrm#3206): over every sparse shape, never aborts, and admits only the press of Submit for Approval', () => {
+    const merged = startConditionOf('opportunity_approval');
+    const records = recordsOf({
+      approval_requested: [ABSENT, null, false, true],
+      amount: [ABSENT, null, 0, L - 1, L, L + 1, 750_000],
+      approval_status: [ABSENT, null, 'not_required', 'pending', 'approved', 'rejected'],
+      stage: [ABSENT, null, 'negotiation', 'closed_won', 'closed_lost'],
+    });
+    const priors: Array<AnyRec | null> = [null, {}, { approval_requested: false }, { approval_requested: true }];
+    const mismatches: string[] = [];
+    let admitted = 0;
+    for (const record of records) {
+      for (const previous of priors) {
+        let got: boolean;
+        try {
+          got = evaluate(merged, { record, previous });
+        } catch (err) {
+          mismatches.push(`${JSON.stringify({ record, previous })}: ABORTED — ${String((err as Error).message).split('\n')[0]}`);
+          continue;
+        }
+        const expected = record.approval_requested === true && previous?.approval_requested !== true
+          && typeof record.amount === 'number' && record.amount >= L
+          && record.approval_status !== 'pending'
+          && record.stage !== 'closed_won' && record.stage !== 'closed_lost';
+        if (got) admitted++;
+        if (got !== expected) mismatches.push(`${JSON.stringify({ record, previous })}: got ${got}, expected ${expected}`);
+      }
+    }
+    expect(mismatches).toEqual([]);
+    expect(admitted).toBeGreaterThan(0);
   });
 });

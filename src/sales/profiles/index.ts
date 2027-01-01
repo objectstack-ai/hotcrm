@@ -116,19 +116,20 @@
  *
  *   `allowTransfer` is granted IFF the set already holds `allowEdit` on that
  *   object, and only to the role that owns the reassignment:
- *   `system_admin` (every business object); `sales_manager` (the objects it
- *   holds `modifyAllRecords` on — the sales book it owns the number for — plus
- *   `crm_forecast`, which kept the bit when #2277 replaced Modify All there
- *   with an edit share, and `crm_contract`, #2697); `service_director` on
- *   `crm_case`, `marketing_user` on `crm_campaign` and `project_manager` on
- *   `crm_project` (#2697); and `service_agent` on `crm_task`, for the
+ *   `system_admin` (every business object); `sales_manager` (the sales book it
+ *   owns the number for: the objects it writes for its companies, those that
+ *   follow the account, and `crm_forecast`, which kept the bit when #2277
+ *   replaced Modify All there with an edit share); `service_director` on
+ *   `crm_case` and `marketing_user` on `crm_campaign` (#2697); and
+ *   `service_agent` on `crm_task`, for the
  *   escalation hook.
  *
  * Where `modifyAllRecords` is held it already implies the bit, so authoring it
  * grants nothing new. It is authored anyway, for the same reason `allowExport`
  * is: the capability a persona is meant to have should be readable in the
- * profile, and it must survive a future narrowing of `modifyAllRecords` rather
- * than disappearing with it. Elsewhere the bit reaches only the records the set
+ * profile, and it must survive a narrowing of `modifyAllRecords` rather than
+ * disappearing with it, as it did when hotcrm#3069 replaced most of those bits
+ * with a record scope (`_company-scope.ts`), which implies nothing. Elsewhere the bit reaches only the records the set
  * may edit. Reps hold no transfer grant — for them ownership is assigned,
  * never taken. Whether an object offers the Change Owner action at all is the
  * object's `userActions.transfer` (#2697), pinned in
@@ -140,8 +141,6 @@ export { CrmUserProfile } from './crm-user.profile';
 export { FinanceControllerProfile } from './finance-controller.profile';
 export { GuestPortalProfile } from './guest-portal.profile';
 export { MarketingUserProfile } from './marketing-user.profile';
-export { ProjectManagerProfile } from './project-manager.profile';
-export { ProjectMemberProfile } from './project-member.profile';
 export { SalesLeadershipProfile } from './sales-leadership.profile';
 export { SalesManagerProfile } from './sales-manager.profile';
 export { SalesRepProfile } from './sales-rep.profile';

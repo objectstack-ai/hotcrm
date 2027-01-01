@@ -44,6 +44,24 @@ function refusal(fn: () => unknown): Error {
   throw new Error('expected a refusal, but the call returned');
 }
 
+describe('the ObjectStack version the listing asks for', () => {
+  // An older runtime refuses the package without naming the version
+  // (objectstack-ai/objectstack checks the major only), so these texts are the
+  // one place a customer reads it before installing.
+  it('is the same in the description and the README, in English and Chinese', () => {
+    const en = /ObjectStack (\d+\.\d+\.\d+) or later/;
+    const zh = /ObjectStack (\d+\.\d+\.\d+) 或更高版本/;
+    const stated = [
+      en.exec(manifest().description),
+      en.exec(readFileSync(join(REPO_ROOT, 'README.md'), 'utf8')),
+      zh.exec(manifest().translations['zh-CN'].description),
+      zh.exec(zhReadme),
+    ].map((m) => m?.[1]);
+    expect(stated[0]).toBeDefined();
+    expect(new Set(stated).size, stated.join(', ')).toBe(1);
+  });
+});
+
 describe("the manifest's zh-CN listing entry", () => {
   it('parses under TemplateManifestSchema and keeps every translation key', () => {
     const parsed = TemplateManifestSchema.safeParse(manifest());
@@ -174,9 +192,10 @@ describe('the marketplace classification', () => {
   it('the manifest declares businessFunctions, primary first, and no category', () => {
     const mp = manifest();
     expect(mp).not.toHaveProperty('category');
-    // Sales, finance, project (#2689): the name "HotCRM" already files it
-    // under sales; the two other slots go to what the name does not say.
-    expect(mp.businessFunctions).toEqual(['sales', 'finance', 'project']);
+    // Sales, finance (#2689): the name "HotCRM" already files it under
+    // sales; the other slot goes to what the name does not say. `project`
+    // left with Project Delivery (hotcrm#3214).
+    expect(mp.businessFunctions).toEqual(['sales', 'finance']);
     const parsed = MarketplaceBusinessFunctionsSchema.safeParse(mp.businessFunctions);
     expect(parsed.success, JSON.stringify(parsed.error?.issues)).toBe(true);
   });

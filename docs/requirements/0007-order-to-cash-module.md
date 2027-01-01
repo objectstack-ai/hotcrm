@@ -17,6 +17,8 @@
   (`.changeset/o2c-phase-1a-collection-plan.md`, #2418), landed on 18.4.0 with the master-edit gate
   documented (the design's *Recorded 2026-11-14*), lifted by the `writeRequiresMasterRead` opt-in on 18.5.0 (objectstack#33250, #2462); phase 1b: the contract and account totals through `objectExtensions`
   (`.changeset/o2c-phase-1b-receivables.md`, #2416).
+  Invoicing (the 2026-12-23 ruling, *Note (2026-12-23)* below) — tracking card
+  [hotcrm#3050](https://github.com/objectstack-ai/hotcrm/issues/3050), this record revised by hotcrm#3051.
 
 ## Requirement
 
@@ -94,8 +96,10 @@ does not do revenue recognition either). This record is that revisit.
 3. **Per rep**: ~~the invoices past their due date~~ the overdue plan steps (the 2026-11-26
    ruling), and this month's planned collections.
 
-**What the module never does** — keep the books; allocate receipts across invoices; request, approve,
-issue or correct invoices; reconcile with the bank or the customer; general ledger, vouchers, tax
+**What the module never does** — keep the books; allocate receipts across invoices; ~~request, approve,
+issue or correct invoices~~ issue invoices or red-letter invoices (the 2026-12-23 ruling: requesting
+and approving invoices, registering issued ones, requesting and registering red-letter reversals and,
+in phase 2, writing off a pre-invoice are the module's; see the note at the end); reconcile with the bank or the customer; general ledger, vouchers, tax
 filing; inventory, costing, production, purchasing and payables; revenue recognition; commission
 calculation; notify the customer; match a payment to an invoice. Each belongs to the ERP, the accounting package, the tax
 authority's or an e-invoicing provider's system, or finance.
@@ -115,8 +119,9 @@ implementation PR; this record ships documentation only (requirement item 4).
 **The principle the module is built on: a window, never a book.** Every figure is kept where it is
 kept — the ERP, or finance's records — and comes into the CRM by finance's import or entry (an ERP
 writes through the same import key). The CRM is never the record a figure is corrected in; a
-correction is made at the source and arrives the same way. The one thing sales keeps in the module
-is its own collection plan.
+correction is made at the source and arrives the same way. ~~The one thing sales keeps in the module
+is its own collection plan.~~ Sales keeps two things in the module: its own collection plan and,
+since the 2026-12-23 ruling, its invoice requests.
 
 ## Product response
 
@@ -221,3 +226,36 @@ field Project Delivery contributes, and Project Delivery's *Prepare Billing* wri
 billing run under the project's order or contract. This module gains nothing of its own and depends
 on nothing new; the plan step stays a forecast, and "a window, never a book" stands. Traceability:
 hotcrm#2621, `.changeset/2621-prepare-billing.md`.
+
+## Note (2026-12-23) — the module requests, approves and registers invoices; it still issues none
+
+The maintainer ruled on 2026-12-23 in the test thread 「测试标准版 HotCRM」, approving the
+invoice-request design (the draft of 03:21Z, reviewed in four rounds) with 「提issues把，并开始派开发」
+(03:44Z; recorded as adopted rather than as typed). The design itself is private; its content is
+copied onto the tracking card [hotcrm#3050](https://github.com/objectstack-ai/hotcrm/issues/3050)
+and its sub-cards. For this record:
+
+- **The boundary.** The CRM still keeps no books and issues no invoice: an invoice, and a red-letter
+  invoice, is issued in the national e-invoice service platform or the ERP. The module now carries
+  the process around it — sales requests an invoice, the request is approved, finance issues it at
+  the source and registers it back, a red-letter reversal is requested and registered the same way,
+  and (phase 2) a pre-invoice is written off.
+- **An invoice request has lines**, each with its own tax rate, so one request may carry several
+  rates. It names its account and an order or a contract, and no payment-plan step.
+- **The quota is strict**: *Available to Request* = *Uninvoiced* − *Requested*, and a request above
+  it is refused on submit. *Uninvoiced* and *Unpaid* may go negative (over-invoiced, over-paid).
+- **Approval follows the reporting line**: the requester's manager, then that manager's manager,
+  then the AR accountant.
+- **An invoice is registered only through a request.** In phase 1 a red-letter reversal reverses a
+  whole invoice. A fully digital e-invoice cannot be voided, only red-reversed.
+- **Phase 2** adds pre-invoicing — a request above the available amount, written off later.
+- **Out of scope**: integration with the e-invoice platform or an ERP.
+
+What it replaces in the text above: "request, approve, … or correct invoices" in *What the module
+never does* (struck through there; "issue invoices" stays), and "the one thing sales keeps in the
+module is its own collection plan" (sales now also keeps its invoice requests). The invoice type
+and medium, which *Product response* left to a customer's own shape as "national e-invoice detail",
+become standard on the invoice and the account's billing details
+([hotcrm#3052](https://github.com/objectstack-ai/hotcrm/issues/3052)); e-invoice integration stays outside. "A window, never a
+book" stands, and so does the 2026-11-26 ruling that invoices and payments run in parallel. The
+order-side consequences are recorded on [REQ-0010](0010-sales-order.md), *Note (2026-12-23)*.

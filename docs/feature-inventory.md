@@ -137,12 +137,13 @@
 | CON-005 | 合同自动过期 | 每日 00:00 把过了 `end_date` 的 activated 合同置 expired 并通知 owner | `src/sales/flows/contract-expiration.flow.ts` |
 | CON-006 | 续约提醒与自动续约 | 每日 08:00 按每份合同的 `renewal_notice_days` 幂等创建续约任务并通知;`auto_renewal` 合同自动开出续约商机(proposal,金额=合同额) | `src/sales/flows/contract-renewal.flow.ts` |
 | CON-007 | 合同视图 | 到期日日历、合同期 gantt、按客户分组的季度 timeline、按最快到期排序的列表 | `src/sales/views/contract.view.ts` |
+| CON-008 | 卖方公司 | 报价、订单、合同、开票申请和发票带「卖方公司」(`seller_company`,指向类型为公司的业务单元),仅在多家公司的集团里显示和填写,默认取记录所属公司,开票申请和发票沿用来源单据;不能选集团顶层单元和已停用的公司;订单离开草稿后与金额一起锁定;打印的报价和合同写卖方全称和税号,不属于任何公司的单据写组织名称;报价接受、合同激活时把两者复制到单据上;不影响谁能看到记录 (#3066) | `src/sales/objects/_seller-company.ts`、`src/sales/pages/_seller-lines.ts` |
 
 ## ORD — 销售订单
 
 | 编号 | 功能 | 说明 | 实现锚点 |
 | --- | --- | --- | --- |
-| ORD-001 | 订单对象 | 客户本次买了什么(`crm_sales_order`,REQ-0010):SO-{0000} 编号,名称即标题,挂在客户下(`controlled_by_parent`),可选关联合同,客户采购单号,可空且唯一的外部编号,报价单同款的价格字段与付款条款,发货状态与发货日期(只供阅读),启用附件 | `src/sales/objects/sales_order.object.ts` |
+| ORD-001 | 订单对象 | 客户本次买了什么(`crm_sales_order`,REQ-0010):SO-{0000} 编号,名称即标题,挂在客户下(`controlled_by_parent`),可选关联合同,客户采购单号,可空且在公司内唯一的外部编号,报价单同款的价格字段与付款条款,发货状态与发货日期(只供阅读),启用附件 | `src/sales/objects/sales_order.object.ts` |
 | ORD-002 | 订单行 | `crm_sales_order_line`,与报价单明细相同的十个字段;产品可选,没有产品时手填产品标题与销售单价;选了产品则带出名称与标价、销售单价默认取标价 | `src/sales/objects/sales_order_line.object.ts`、`src/sales/objects/sales_order.hook.ts`(`sales_order_line_fill`、`sales_order_line_number`) |
 | ORD-003 | 订单状态机 | `draft → confirmed → completed`,已确认可退回草稿,草稿/已确认可取消;已完成与已取消为终态 | `src/sales/objects/sales_order.object.ts`(validations) |
 | ORD-004 | 合计随订单行 | 小计 = 各行之和,在订单行的同一次写入里重算;折扣金额与总金额由小计、折扣、税额、运费推出 | `src/sales/objects/sales_order.hook.ts`(`sales_order_total_rollup`、`sales_order_workflow`) |
@@ -252,7 +253,7 @@
 | PRM-002 | Guest Portal | 匿名访客仅可创建 lead 与 case(服务两个公开表单),零读取、零编辑、无导出位 | `src/sales/profiles/guest-portal.profile.ts` |
 | PRM-003 | 字段级安全 | 如 `annual_revenue`/`health_score` 对销售只读、`crm_case.internal_notes` 对销售完全遮蔽、坐席可读写 | `src/sales/profiles/*.profile.ts`(fieldPermissions) |
 | PRM-004 | 导出权限闸门 | `allowExport` 是真实闸门(未设即拒):仅在有读权限且视图提供导出界面的五个对象上授予,服务端 `canExport` 把关 | `src/sales/profiles/index.ts` |
-| PRM-005 | 所有权转移轴 | `allowTransfer` 控制把记录种到/改到他人名下:管理员全量、经理随 modifyAll、坐席仅在任务上窄授权(工单升级派单所需) | `src/sales/profiles/index.ts` |
+| PRM-005 | 所有权转移轴 | `allowTransfer` 控制把记录种到/改到他人名下:管理员全量、经理对其可写的销售记录、坐席仅在任务上窄授权(工单升级派单所需) | `src/sales/profiles/index.ts` |
 | PRM-006 | 十二条条件共享规则 | 客户团队(customer→经理可编辑)、NA/EU 区域(按 `territory`)、活动领导层(经理/总监)、工单升级(critical→服务经理可编辑、服务总监只读)、无主工单分诊(→坐席可编辑)、升级前负责人(`escalated_from`,只读)、大单(≥$100K→总监/高管只读)、预测(→销售经理可编辑、不可删除) | `src/*/sharing/` |
 | PRM-007 | 扁平岗位结构 | 12 个岗位(销售/服务/营销三线 + NA/EU 区域组),无层级、可见性不向上滚动,每个层级各带自己的授权 | `src/sales/sharing/positions.ts` |
 | PRM-008 | 行级安全(RLS) | 私密商机仅 owner 可见(经理与营销两份 select 规则);营销对活动/成员的 update 放宽 | `src/sales/profiles/sales-manager.profile.ts`、`src/sales/profiles/marketing-user.profile.ts` |

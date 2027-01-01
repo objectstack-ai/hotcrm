@@ -24,10 +24,12 @@ import stack, { type AnyRec } from './helpers/composed-stack';
  *    and no status offers two of them. Each action's own `visible` is
  *    evaluated over every option of the object's status, for a reader holding
  *    every grant, so a predicate that starts to overlap another turns this red;
- *  - the ONE EXCEPTION, written down here and beside its declaration
- *    (`src/service/objects/knowledge_article.object.ts`): Helpful and Not
- *    Helpful answer one question, and both stay buttons so neither answer is
- *    one click further away than the other.
+ *  - the LISTED EXCEPTIONS, written down here and beside their declarations:
+ *    Helpful and Not Helpful (`src/service/objects/knowledge_article.object.ts`)
+ *    answer one question, and both stay buttons so neither answer is one click
+ *    further away than the other; a large deal's Submit for Approval beside
+ *    Generate Quote (`src/sales/objects/opportunity.object.ts`, hotcrm#3206),
+ *    because a draft quote may be made while the deal waits.
  */
 
 const objects = (stack.objects ?? []) as AnyRec[];
@@ -37,10 +39,12 @@ const actions = ((stack as AnyRec).actions ?? []) as AnyRec[];
 const PRIMARY: Record<string, AnyRec> = {
   crm_account: { pinned: ['log_call'] },
   crm_contact: { pinned: ['send_email'] },
-  crm_contract: { pinned: ['print_contract'] },
+  crm_contract: { pinned: ['submit_contract_approval', 'print_contract'] },
+  crm_contract_change: { pinned: [], more: ['void_contract_change'] },
   crm_lead: { pinned: ['convert_lead'], more: ['qualify_lead', 'schedule_followup'] },
-  crm_opportunity: { pinned: ['generate_quote'] },
-  crm_sales_order: { pinned: ['confirm_sales_order', 'complete_sales_order'] },
+  // Submit for Approval first: the deal's next step once it reaches the large-deal line (hotcrm#3206).
+  crm_opportunity: { pinned: ['submit_opportunity_approval', 'generate_quote'] },
+  crm_sales_order: { pinned: ['confirm_sales_order', 'submit_sales_order_approval', 'complete_sales_order'] },
   crm_task: { pinned: ['complete_task'] },
   crm_case: { pinned: ['close_case'] },
   crm_knowledge_article: { pinned: ['mark_article_helpful', 'mark_article_not_helpful'] },
@@ -51,14 +55,18 @@ const PRIMARY: Record<string, AnyRec> = {
   crm_expense: { pinned: ['submit_for_reimbursement'] },
   crm_expense_report: { pinned: ['submit_expense_report', 'mark_expense_report_paid'] },
   crm_expense_request: { pinned: ['submit_expense_request'] },
-  crm_timesheet: { pinned: ['submit_timesheet'] },
-  crm_project: { pinned: ['prepare_billing'] },
   crm_billing_milestone: { pinned: ['record_payment'] },
+  crm_invoice_request: { pinned: ['submit_invoice_request', 'register_invoice'] },
+  crm_invoice: { pinned: ['request_red_reversal', 'register_red_reversal'], more: ['void_invoice'] },
 };
 
 /** The objects allowed more than one button at once, and why (see the header). */
 const TWO_BUTTONS: Record<string, string> = {
   crm_knowledge_article: 'Helpful and Not Helpful answer one question',
+  // hotcrm#3206: Submit for Approval shows only on a large deal not yet
+  // approved for its Amount; Generate Quote stays beside it, because a draft
+  // quote may be made while the deal waits (its review waits for the approval).
+  crm_opportunity: 'Submit for Approval shows only while a large deal waits for it; a draft quote may still be made',
 };
 
 /** An action the record page draws: placed at `record` or `record_page`. */
@@ -77,9 +85,9 @@ const ALL_GRANTS = Object.fromEntries(objects.map((o) => [o.name, {
 }]));
 const READER = { id: 'u1', positions: ['crm_finance_controller'] };
 
-const offered = (action: AnyRec, status: string): boolean => {
+const offered = (action: AnyRec, status: string, extra: AnyRec = {}): boolean => {
   const result = ExpressionEngine.evaluate<boolean>(action.visible, {
-    user: READER, record: { status, owner_id: READER.id }, permissions: ALL_GRANTS as never,
+    user: READER, record: { status, owner_id: READER.id, requested_by: READER.id, ...extra }, permissions: ALL_GRANTS as never,
   });
   expect(result.ok, `${action.name}.visible did not evaluate: ${JSON.stringify(result)}`).toBe(true);
   return (result as AnyRec).value === true;
@@ -107,22 +115,73 @@ describe('each object declares its record header button', () => {
   });
 });
 
+/** The record shapes, beside the status, that pick a header button (hotcrm#3090). */
+const SHAPES: Record<string, AnyRec[]> = {
+  crm_sales_order: [{}, { crm_contract: 'c1' }, { approved_amount: 100, total_price: 90 }, { approved_amount: 100, total_price: 120 }],
+};
+
 describe('where the button follows the status, the header shows one at a time', () => {
   const chains = Object.entries(PRIMARY).filter(([name, arm]) => arm.pinned.length > 1 && !TWO_BUTTONS[name]);
 
-  it('the status-driven buttons are the quote, the order and the expense report', () => {
-    expect(chains.map(([name]) => name).sort()).toEqual(['crm_expense_report', 'crm_quote', 'crm_sales_order']);
+  it('the status-driven buttons are the contract, the quote, the order, the expense report, the invoice request and the invoice', () => {
+    expect(chains.map(([name]) => name).sort()).toEqual(['crm_contract', 'crm_expense_report', 'crm_invoice', 'crm_invoice_request', 'crm_quote', 'crm_sales_order']);
   });
 
   it.each(chains)('%s: no status offers two of its pinned actions, and each is offered on some status', (objectName, arm) => {
     const statuses = ((objects.find((o) => o.name === objectName)!.fields.status.options) as AnyRec[]).map((o) => String(o.value));
     const pinned = (arm.pinned as string[]).map((name) => actionOf(objectName, name));
+    // Beside the status, one more fact picks the button on an order: whether
+    // it names a contract (Confirm Order submits an order with none for
+    // approval, hotcrm#3090). Every shape is judged on every status.
+    const shapes: AnyRec[] = SHAPES[objectName] ?? [{}];
     for (const status of statuses) {
-      const shown = pinned.filter((a) => offered(a, status)).map((a) => a.name);
-      expect(shown.length, `${objectName} status ${status} offers ${shown.join(', ')}`).toBeLessThanOrEqual(1);
+      for (const shape of shapes) {
+        const shown = pinned.filter((a) => offered(a, status, shape)).map((a) => a.name);
+        expect(shown.length, `${objectName} status ${status} ${JSON.stringify(shape)} offers ${shown.join(', ')}`).toBeLessThanOrEqual(1);
+      }
     }
     for (const a of pinned) {
-      expect(statuses.some((status) => offered(a, status)), `${objectName}.${a.name} is offered on no status`).toBe(true);
+      expect(statuses.some((status) => shapes.some((shape) => offered(a, status, shape))), `${objectName}.${a.name} is offered on no status`).toBe(true);
     }
+  });
+});
+
+/**
+ * The contract's header by status (hotcrm#3198): the next step is the button,
+ * and Print Contract is a button only once the contract is approved. On Draft
+ * and In Approval the same print is `print_contract_in_menu`, in ⋯, because
+ * `pinned` names actions, not statuses (`src/sales/actions/contract.actions.ts`).
+ * Every record-page action of the contract is judged on every status, for a
+ * reader holding every grant; the platform's own entries (Edit, Delete, the
+ * approval's Recall) are not authored here and are not listed.
+ */
+describe('the contract header pins its next step by status (hotcrm#3198)', () => {
+  const HEADER: Record<string, { button: string[]; more: string[] }> = {
+    draft: { button: ['submit_contract_approval'], more: ['print_contract_in_menu', 'terminate_contract'] },
+    in_approval: { button: [], more: ['print_contract_in_menu'] },
+    pending_signature: { button: ['print_contract'], more: ['contract_back_to_draft', 'terminate_contract'] },
+    activated: { button: ['print_contract'], more: ['change_contract', 'terminate_contract'] },
+    expired: { button: ['print_contract'], more: [] },
+    terminated: { button: ['print_contract'], more: [] },
+  };
+  const contract = objects.find((o) => o.name === 'crm_contract')!;
+  const pinned = new Set<string>(contract.actionLayout.record.pinned);
+  // The administrator's Set Status reads positions, not the status: it is in
+  // ⋯ on every status for an administrator and on none for anyone else.
+  const authored = actions.filter((a) => a.objectName === 'crm_contract' && onRecordPage(a) && a.name !== 'set_contract_status');
+
+  it('covers every status of the contract', () => {
+    const statuses = (contract.fields.status.options as AnyRec[]).map((o) => String(o.value));
+    expect(Object.keys(HEADER).sort()).toEqual(statuses.sort());
+  });
+
+  it.each(Object.entries(HEADER))('%s: the button and the ⋯ menu', (status, expected) => {
+    // A framework agreement: Change is `change_contract`; an order contract's
+    // is `change_order_contract`, the same slot.
+    const shown = authored.filter((a) => a.visible === undefined || offered(a, status, { contract_form: 'framework' }));
+    expect({
+      button: shown.filter((a) => pinned.has(a.name)).map((a) => a.name),
+      more: shown.filter((a) => !pinned.has(a.name)).map((a) => a.name),
+    }).toEqual(expected);
   });
 });

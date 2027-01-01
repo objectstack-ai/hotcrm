@@ -87,23 +87,6 @@
         }
       }
     },
-    "crm_psa": {
-      "id": "project-plan",
-      "width": 3200,
-      "height": 1800,
-      "locales": {
-        "en": {
-          "src": "/screenshots/hotcrm/project-plan/en.png",
-          "title": "Project plan on a Gantt",
-          "alt": "The Stark Medical pilot's seven tasks on a Gantt, with start and end dates, predecessor links, progress by status and today's marker."
-        },
-        "zh-Hans": {
-          "src": "/screenshots/hotcrm/project-plan/zh-Hans.png",
-          "title": "甘特图上的项目计划",
-          "alt": "斯塔克医疗试点的七个任务排在甘特图上：开始与结束日期、前置任务连线、按状态着色的进度和今天标记。"
-        }
-      }
-    },
     "crm_expenses": {
       "id": "expense-report",
       "width": 2880,

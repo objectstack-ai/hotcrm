@@ -12,8 +12,7 @@ sources:
 
 For everyone who travels for the company, and their managers. A travel
 request says where you are going, when, why, and roughly how much it will
-cost, before any money is spent. Your manager says yes or no, or the
-project's Project Manager when the trip is for a project.
+cost, before any money is spent. Your manager says yes or no.
 
 A travel request is optional: you can record and submit an expense without
 one.
@@ -26,8 +25,7 @@ and **End Date**, and the **Estimated Amount**. **Days** counts both dates.
 
 The **Estimated Amount** is one total for the whole trip, in your
 organization's currency, whoever pays for each part. Pick the **Account** if
-the trip is for a customer, and the **Project** if it is for a project (with
-Project Delivery on; the picker offers no Closed or Cancelled project). Write
+the trip is for a customer. Write
 the plan in **Itinerary** and anything else in **Notes**; attach files in the
 **Files** tab.
 
@@ -53,27 +51,22 @@ can write it at any time, also after approval.
 
 ## Who approves it
 
-Choose **Submit**. Who decides depends on the **Project**:
+Choose **Submit**. Your **manager** decides, the manager on your user record;
+with no manager there, the **Finance Controllers**.
 
-- **On a project**: the project's **Project Manager**, the person who answers
-  for its cost and approves its expenses, so the trip and its expenses go to
-  the same person. A project with no Project Manager, or a trip of the Project
-  Manager's own, goes to an administrator.
-- **No project**: your **manager**, the manager on your user record; with no
-  manager there, the **Finance Controllers**.
-
-Either way, one person decides from their **Inbox**, never both. There is one
+One person decides, from their **Inbox**. There is one
 step only: finance does not approve a travel request, it checks the money on
 the expenses afterwards.
 
 The approver is written into **Approver** when you submit, and the request
-appears under their **Requests to Approve**. Nobody approves their own, and
+appears in their **Inbox**, under **My Work**; one sent to the Finance
+Controllers leaves **Approver** blank and is in the Inbox of each of them. When the step is reassigned to
+someone else, that person becomes the **Approver** and can open the request. Nobody approves their own, and
 nobody sets **Approved** or **Rejected** by hand.
 
 **A one-person organization.** Nobody approves a request they submitted, an
 administrator included, so a request needs a second user who can approve it:
-your manager, a Finance Controller or an administrator, or for a request on a
-project, the project's Project Manager or an administrator. Until that person
+your manager, a Finance Controller or an administrator. Until that person
 has been added, a submitted request waits in **Submitted** and nobody can
 decide it: recall it from your Inbox, and submit it again once they have been
 added.
@@ -92,7 +85,7 @@ name: expense_request_status_progression
 ## After approval
 
 The approval was given for the plan, so once a request is **Approved** its
-**Purpose**, **Destination**, dates, **Estimated Amount** and **Project** no
+**Purpose**, **Destination**, dates and **Estimated Amount** no
 longer change. The same goes for its legs: from the moment you submit, a leg's
 kind, places, dates and details are held, and no leg can be added or removed;
 only the **Booking Reference** still takes a value, and not while the request
@@ -136,6 +129,4 @@ it.
 
 You see your own requests, and the ones you are asked to approve. Finance sees
 every request under **All Travel Requests** and can change none that is not
-theirs; so do sales managers and leadership. Project staff also find **My
-Travel Requests** in the **Project Delivery** app, and a project's page lists
-those of its travel requests the reader may see.
+theirs; so do sales managers and leadership.

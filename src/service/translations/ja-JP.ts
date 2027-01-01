@@ -72,6 +72,7 @@ export const jaJP: TranslationData = {
         },
         language: {
           label: '言語',
+          help: '記事を書いた言語。公開するには必須です。',
           options: { en: '英語', zh_cn: '簡体字中国語', es_es: 'スペイン語', ja_jp: '日本語' },
         },
         owner_id: { label: '所有者' },
@@ -130,7 +131,7 @@ export const jaJP: TranslationData = {
           message: 'ケースをエスカレーションするには理由が必要です',
         },
         case_status_progression: {
-          message: '無効なステータス遷移です',
+          message: '新しいステータスは保存されましたが、この変更はケースの通常の流れから外れています。ステータスが正しいか確認してください。',
         },
       },
       label: 'ケース',

@@ -381,7 +381,7 @@ describe('the source facts the quick-tour table now rests on (#960)', () => {
   it('the Order to Cash app opens on Invoices, with Help the one group collapsed (#2465)', () => {
     const o2c = TOUR_APPS[3]!;
     expect(o2c.pinned).toEqual([]);
-    expect(o2c.groupLabels).toEqual(['Receivables', 'Follow-up', 'Orders, Contracts and Accounts', 'My Work', 'Help']);
+    expect(o2c.groupLabels).toEqual(['Receivables', 'Invoice Requests', 'Follow-up', 'Orders, Contracts and Accounts', 'My Work', 'Help']);
     expect(childLabels(o2c.groups[0]!)[0]).toBe('Invoices');
     expect(o2c.collapsed).toEqual(['Help']);
   });
@@ -702,13 +702,13 @@ describe('the source facts the quick-tour landing section now rests on (#971)', 
     ]);
   });
 
-  it('keeps positions flat and the sales manager org-wide, as the section says', () => {
+  it('keeps positions flat and the sales manager across the company, as the section says', () => {
     expect(CrmPositions.filter((p) => 'parent' in p || 'parentRole' in p)).toEqual([]);
     (['crm_lead', 'crm_account', 'crm_opportunity'] as const).forEach((o) =>
       expect(
-        (SalesManagerProfile.objects as AnyRec)[o]?.viewAllRecords,
-        `sales_manager must read every ${o} for "org-wide totals, not a team slice" to hold`,
-      ).toBe(true),
+        (SalesManagerProfile.objects as AnyRec)[o]?.readScope,
+        `sales_manager must read every ${o} of the company for "org-wide totals, not a team slice" to hold`,
+      ).toBe('company'),
     );
   });
 });

@@ -96,9 +96,39 @@ export const esES: EmailTemplatePack = {
   },
   // Sent by `contract_drafted_notice` when accepting a quote drafts its
   // contract (#2371 row 6).
+  // A change order's notices (hotcrm#2809).
+  'crm.contract_change_approved': {
+    label: 'Orden de cambio aprobada',
+    subject: 'Orden de cambio aprobada: {{number}}',
+    bodyHtml: '<p>La orden de cambio {{number}} del contrato {{contract}} está aprobada. Sube en la orden de cambio el acuerdo complementario firmado por ambas partes: el contrato cambia en cuanto se sube.</p>',
+  },
+  'crm.contract_change_rejected': {
+    label: 'Orden de cambio rechazada',
+    subject: 'Orden de cambio rechazada: {{number}}',
+    bodyHtml: '<p>La orden de cambio {{number}} del contrato {{contract}} fue rechazada: {{comment}}. El contrato no cambia; crea una nueva orden de cambio si el cambio sigue haciendo falta.</p>',
+  },
+  'crm.contract_change_applied': {
+    label: 'Orden de cambio aplicada',
+    subject: 'Contrato cambiado: {{contract}}',
+    bodyHtml: '<p>La orden de cambio {{number}} ha entrado en vigor: el contrato {{contract}} está ahora en la versión {{version}}. Revisa su plan de cobros y sus facturas con las nuevas condiciones.</p>',
+  },
   'crm.contract_drafted': {
     label: 'Contrato redactado',
     subject: 'Contrato redactado: {{contract}}',
     bodyHtml: '<p>Al aceptar la cotización se redactó el contrato {{contract}}. Su plazo y su tipo de contrato son valores iniciales: revíselos antes de activarlo.</p>',
+  },
+  // Sent by `contract_approval` once the last level approves: the contract is
+  // Pending Signature (hotcrm#3088).
+  'crm.contract_signature_due': {
+    label: 'Contrato aprobado, pendiente de firma',
+    subject: 'Contrato aprobado, pendiente de firma: {{contract}}',
+    bodyHtml: '<p>El contrato {{contract}} se aprobó y está Pendiente de firma. Suba en Copia firmada el contrato firmado por ambas partes; al guardarla, el contrato se activa. Hasta entonces sus condiciones están bloqueadas: para cambiar alguna, vuelva a borrador y envíelo de nuevo.</p>',
+  },
+  // Sent by `contract_activated_notice` when a contract enters Activated
+  // (hotcrm#3088).
+  'crm.contract_activated': {
+    label: 'Contrato activado',
+    subject: 'Contrato activado: {{contract}}',
+    bodyHtml: '<p>El contrato {{contract}} está Activado. Sus pedidos y su facturación pueden seguir adelante.</p>',
   },
 };

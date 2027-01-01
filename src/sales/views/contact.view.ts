@@ -84,7 +84,10 @@ export const ContactViews = defineView({
       data: { provider: 'object', object: 'crm_contact' },
       columns: ['full_name', 'crm_account', 'title', 'email', 'phone'],
       filter: [{ field: 'is_primary', operator: 'equals', value: true }],
-      sort: [{ field: 'crm_account', order: 'asc' }],
+      // By the person's name, as inside All Contacts' groups. Not by account: a
+      // sort on the lookup orders by its stored id (#3103), and an account has
+      // one primary contact, so grouping would put a heading over every row.
+      sort: [{ field: 'full_name', order: 'asc' }],
     },
   },
 });

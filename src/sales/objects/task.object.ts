@@ -202,7 +202,6 @@ export const Task = ObjectSchema.create({
       // `highlightFields` today and are written out so a change to that strip
       // does not move these lists.
       relatedListFilter: { status: { $ne: 'completed' } },
-      relatedListColumns: ['subject', 'status', 'priority', 'due_date', 'owner_id'],
     }),
     
     related_to_lead: Field.lookup('crm_lead', {
@@ -210,7 +209,6 @@ export const Task = ObjectSchema.create({
       label: 'Related Lead',
       // Open tasks only, these columns: see `related_to_opportunity`.
       relatedListFilter: { status: { $ne: 'completed' } },
-      relatedListColumns: ['subject', 'status', 'priority', 'due_date', 'owner_id'],
     }),
     
     related_to_case: Field.lookup('crm_case', {
@@ -218,7 +216,6 @@ export const Task = ObjectSchema.create({
       label: 'Related Case',
       // Open tasks only, these columns: see `related_to_opportunity`.
       relatedListFilter: { status: { $ne: 'completed' } },
-      relatedListColumns: ['subject', 'status', 'priority', 'due_date', 'owner_id'],
     }),
     
     // Recurrence (for recurring tasks)

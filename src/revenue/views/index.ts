@@ -8,6 +8,8 @@
  * the same file-by-file registration.
  */
 
+export { OpportunityLineItemViews } from './opportunity_line_item.view';
 export { PriceBookViews } from './price_book.view';
 export { ProductViews } from './product.view';
 export { QuoteViews } from './quote.view';
+export { QuoteLineItemViews } from './quote_line_item.view';

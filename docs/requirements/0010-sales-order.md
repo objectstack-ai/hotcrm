@@ -144,3 +144,21 @@ framework contract's quota roll-up and over-limit warning with
 [hotcrm#2807](https://github.com/objectstack-ai/hotcrm/issues/2807); a formal change order and its
 approval are a proposal in [hotcrm#2809](https://github.com/objectstack-ai/hotcrm/issues/2809). The same ruling's invoice and
 payment decisions are recorded on [REQ-0007](0007-order-to-cash-module.md), *Note (2026-11-26)*.
+
+## Note (2026-12-23) — invoice requests come to the module; the order gains no tax
+
+The maintainer's ruling of 2026-12-23 lets the Order to Cash module request, approve and register
+invoices and register red-letter reversals, while the CRM still issues none; it is recorded on
+[REQ-0007](0007-order-to-cash-module.md), *Note (2026-12-23)*, and tracked on
+[hotcrm#3050](https://github.com/objectstack-ai/hotcrm/issues/3050). For this record:
+
+- **Two rows of *Not added* are met on the invoice request, not on the order.** The request carries
+  lines, each with its own tax rate, so one request may carry several rates; a request's lines may
+  be copied from the order's lines, with the rate entered on the request. The order and its lines
+  gain no tax code or line tax, and the CRM still issues no invoice, so both rows stand for the order.
+- **An order's *Uninvoiced* and *Unpaid* may go negative** (over-invoiced, over-paid), and re-confirming
+  an order refuses a new total below what is invoiced plus what is requested, as well as below what is
+  received ([hotcrm#3053](https://github.com/objectstack-ai/hotcrm/issues/3053); the requested part
+  arrives with [hotcrm#3055](https://github.com/objectstack-ai/hotcrm/issues/3055)).
+
+The order stays the spine; an invoice request names an order or a contract.

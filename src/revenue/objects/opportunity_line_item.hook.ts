@@ -119,14 +119,19 @@ const opportunityLineItemProductTitle: Hook = createLineItemProductTitle(
  * rollup refused the same way. So the line write is refused up front instead,
  * and nothing is stored.
  *
- * "Locked" is read off the lock's own mirrors (`approvalStatusField`), as the
- * quote acceptance gate reads them (#2014), for exactly the two approvals on
- * this deal whose node locks it. `approval_status` `pending` is the Large Deal
- * Approval's open request. `status_change_approval_status` `pending` also means
- * an armed gate that has no request yet, which locks nothing, so that hold
- * needs a request: a `requested_status`. A qualification (立项) approval does not
- * lock (`lockRecord: false`), and a decided approval holds nothing. Each of
- * those states is measured in `test/opportunity-line-approval-lock.test.ts`.
+ * "Locked" is read off the lock's own mirror (`approvalStatusField`), as the
+ * quote acceptance gate reads it (#2014), for the one approval on this deal
+ * whose node locks it: the status change. `status_change_approval_status`
+ * `pending` also means an armed gate that has no request yet, which locks
+ * nothing, so that hold needs a request: a `requested_status`. Neither the
+ * Large Deal Approval (`lockRecord: false` since hotcrm#3206: the rep keeps
+ * adding products while it is pending, and the approval approves the amount
+ * submitted) nor a qualification (立项) approval locks, and a decided approval
+ * holds nothing. A Large Deal Approval opened before #3206 was opened locking;
+ * from 19.0 the platform itself holds a locked master's master-detail lines
+ * (objectstack 1e018d6), so such a deal's lines stay held until it is decided.
+ * Each of those states is measured in
+ * `test/opportunity-line-approval-lock.test.ts`.
  */
 const opportunityLineItemFreeze: Hook = {
   name: 'opportunity_line_item_freeze',
@@ -181,7 +186,7 @@ const opportunityLineItemFreeze: Hook = {
       const deal = typeof id === 'string' && id
         ? await (ctx.api as HookApi | undefined)?.object('crm_opportunity').findOne({
           where: { id },
-          fields: ['name', 'stage', 'approval_status', 'status_change_approval_status', 'requested_status'],
+          fields: ['name', 'stage', 'status_change_approval_status', 'requested_status'],
         })
         : null;
       // `crm_opportunity.nameField` is `name` — never the record id (#1243).
@@ -202,8 +207,7 @@ const opportunityLineItemFreeze: Hook = {
           `${subject} is closed (${STAGE_LABELS[deal.stage]}), so its line items can no longer be added, changed or removed.`,
         ), { reason: deal.stage, params: { subject, name } });
       }
-      const locked = deal?.approval_status === 'pending'
-        || (deal?.status_change_approval_status === 'pending' && typeof deal.requested_status === 'string' && deal.requested_status !== '');
+      const locked = deal?.status_change_approval_status === 'pending' && typeof deal.requested_status === 'string' && deal.requested_status !== '';
       if (locked) {
         throw Object.assign(refuse(`${subject} is locked while an approval is in progress, so its line items cannot be added, changed or removed until that approval is complete.`, 'RECORD_LOCKED', 409), { params: { subject, name } });
       }

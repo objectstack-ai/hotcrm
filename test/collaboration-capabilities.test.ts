@@ -77,8 +77,7 @@ const FILES_ENABLED = [
   'crm_case',
   'crm_contact',
   'crm_contract',
-  // #2316: an expense carries its receipt, and a project its statement of
-  // work, plans and sign-offs.
+  // #2316: an expense carries its receipt.
   'crm_expense',
   // #2559: a report carries what the spender adds for the approver, and
   // finance's proof of payment.
@@ -86,7 +85,6 @@ const FILES_ENABLED = [
   // #2578: a travel request carries the invitation, the agenda, the booking confirmations.
   'crm_expense_request',
   'crm_opportunity',
-  'crm_project',
   'crm_quote',
   // #2555: an order carries the customer's purchase order and delivery papers.
   'crm_sales_order',

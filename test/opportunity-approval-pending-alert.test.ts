@@ -63,9 +63,12 @@ describe('no opportunity page authors an approval banner (#2686)', () => {
 describe('the native approval strip has its data on a large deal (#2686)', () => {
   // One `record-after-write` flow opens the tiers, on insert and on update.
   const FLOWS = ['opportunity_approval'];
-  const STEPS: Array<[string, string, string]> = [
-    ['manager_review', 'Sales Manager Review', 'crm_sales_manager'],
-    ['director_signoff', 'Sales Director Sign-off', 'crm_sales_director'],
+  // [step, label, approvers, the position its label check reads]
+  const STEPS: Array<[string, string, AnyRec[], string]> = [
+    ['manager_review', 'Sales Manager Review', [{ type: 'position', value: 'crm_sales_manager' }], 'crm_sales_manager'],
+    // hotcrm#3206: a rep's submission goes to their direct manager first.
+    ['direct_manager_review', 'Direct Manager Review', [{ type: 'manager', value: 'submitted_by' }], 'crm_sales_manager'],
+    ['director_signoff', 'Sales Director Sign-off', [{ type: 'position', value: 'crm_sales_director' }], 'crm_sales_director'],
   ];
   const flow = (name: string): AnyRec => {
     const found = verify.metadata.items<AnyRec>('flow').find((f) => f.name === name);
@@ -73,13 +76,13 @@ describe('the native approval strip has its data on a large deal (#2686)', () =>
     return found;
   };
 
-  it.each(FLOWS)('%s: each step names its position, locks the deal and mirrors approval_status', (name) => {
+  it.each(FLOWS)('%s: each step names its approvers, leaves the deal unlocked (hotcrm#3206) and mirrors approval_status', (name) => {
     const approvals = (flow(name).nodes as AnyRec[]).filter((n) => n.type === 'approval');
     expect(approvals.map((n) => [n.id, n.label, n.config?.approvers])).toEqual(
-      STEPS.map(([id, label, position]) => [id, label, [{ type: 'position', value: position }]]),
+      STEPS.map(([id, label, approvers]) => [id, label, approvers]),
     );
     for (const node of approvals) {
-      expect(node.config?.lockRecord, node.id).toBe(true);
+      expect(node.config?.lockRecord, node.id).toBe(false);
       expect(node.config?.approvalStatusField, node.id).toBe('approval_status');
     }
     expect((verify.metadata.object('crm_opportunity')?.fields as AnyRec)?.approval_status?.type).toBe('select');
@@ -89,7 +92,7 @@ describe('the native approval strip has its data on a large deal (#2686)', () =>
     const pack = packFor(locale)!;
     const positions = ((stack as AnyRec).positions ?? []) as AnyRec[];
     for (const name of FLOWS) {
-      for (const [id, label, position] of STEPS) {
+      for (const [id, label, , position] of STEPS) {
         const step = pack.flows?.[name]?.approvals?.[id]?.label;
         expect(step, `${locale} ${name}.${id}`).toEqual(expect.any(String));
         expect(String(step).trim(), `${locale} ${name}.${id}`).not.toBe('');

@@ -208,7 +208,8 @@ export const CaseViews = defineView({
      *
      *   - a holder of `crm_service_agent` — a member of `case_intake`, so every
      *     case sitting in it, through `current_user.queues`;
-     *   - `system_admin` and `sales_manager` — `viewAllRecords`;
+     *   - `system_admin` — `viewAllRecords`; `sales_manager` — the record scope
+     *     Own Company, which with one company reads every case;
      *   - a service manager / director — not a queue member (the queue names
      *     the `crm_service_agent` position), so the critical, open slice only,
      *     through `case_escalation_sharing` / `case_director_sharing`

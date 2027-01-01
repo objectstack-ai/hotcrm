@@ -30,11 +30,15 @@ type Rec = Record<string, any>;
  * create-only loader as a marketplace install and its "Reload sample data".
  * The result is not clean. The Chinese story is written BESIDE the English
  * one, because each Chinese record has its own Chinese natural key. The
- * catalogue is refused, because the products share their SKUs with the
- * English ones and there is only one Standard price book. So every Chinese
- * deal and quote is left without line items. A clean Chinese demo needs a
- * database whose first load is already Chinese; a reload over the English
- * story never gives one.
+ * Chinese price book is refused, because there is only one Standard price
+ * book, and its entries with it. Re-measured on the 19.1 snapshot
+ * `0.0.0-next-20261228021641` (#3035): the Chinese products are no longer
+ * refused but take the English rows that share their SKU, which keep their
+ * English names, so the Chinese deals and quotes now get their line items,
+ * naming the English products. (On 19.0.0-next.3 the products were refused
+ * and every Chinese deal and quote was left without line items.) A clean
+ * Chinese demo still needs a database whose first load is already Chinese; a
+ * reload over the English story never gives one.
  */
 
 const CJK = /[一-鿿]/;
@@ -69,7 +73,7 @@ describe('reloading the demo after the organization switches to zh-CN (#2824)', 
 
   it('the reload keeps every English row and writes the Chinese story beside it', async () => {
     expect(replay.inserted).toBeGreaterThan(0);
-    for (const object of ['crm_account', 'crm_opportunity', 'crm_campaign', 'crm_project']) {
+    for (const object of ['crm_account', 'crm_opportunity', 'crm_campaign']) {
       const names = (await stack!.rows(object)).map((r) => String(r.name));
       const english = namesOf(CrmSeedData as Rec[], object);
       const chinese = namesOf(CrmSeedDataZhCN as Rec[], object);
@@ -80,15 +84,20 @@ describe('reloading the demo after the organization switches to zh-CN (#2824)', 
     }
   });
 
-  it('the Chinese catalogue is refused, so the Chinese deals and quotes have no line items', async () => {
+  it('the Chinese price book is refused, and the Chinese deals and quotes take the English products', async () => {
     const refused = new Set(replay.errors.map((e) => String(e.sourceObject ?? e.object)));
-    expect([...refused].sort()).toEqual([
-      'crm_opportunity_line_item', 'crm_price_book', 'crm_price_book_entry', 'crm_product', 'crm_quote_line_item',
-    ]);
-    const products = (await stack!.rows('crm_product')).map((r) => String(r.name));
-    expect(products.sort()).toEqual(namesOf(CrmSeedData as Rec[], 'crm_product').sort());
-    for (const object of ['crm_opportunity_line_item', 'crm_quote_line_item']) {
-      expect((await stack!.rows(object)).length, object).toBe(countOf(CrmSeedData as Rec[], object));
+    expect([...refused].sort()).toEqual(['crm_price_book', 'crm_price_book_entry']);
+    const products = await stack!.rows('crm_product');
+    expect(products.map((r) => String(r.name)).sort()).toEqual(namesOf(CrmSeedData as Rec[], 'crm_product').sort());
+    const productIds = new Set(products.map((r) => r.id));
+    for (const [object, parent] of [['crm_opportunity_line_item', 'crm_opportunity'], ['crm_quote_line_item', 'crm_quote']] as const) {
+      const lines = await stack!.rows(object);
+      expect(lines.length, object).toBe(countOf(CrmSeedData as Rec[], object) + countOf(CrmSeedDataZhCN as Rec[], object));
+      const parents = await stack!.rows(parent);
+      const chinese = new Set(parents.filter((p) => CJK.test(String(p.name))).map((p) => p.id));
+      const chineseLines = lines.filter((l) => chinese.has(l[parent]));
+      expect(chineseLines.length, `${object}: the Chinese ${parent} rows' lines`).toBe(countOf(CrmSeedDataZhCN as Rec[], object));
+      expect(chineseLines.filter((l) => !productIds.has(l.crm_product)), `${object}: a line naming no English product`).toEqual([]);
     }
   });
 });

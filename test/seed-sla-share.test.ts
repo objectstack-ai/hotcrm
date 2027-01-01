@@ -1,6 +1,6 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { hotcrmStack, runScheduledFlow } from './helpers/verify-stack';
 
@@ -57,7 +57,6 @@ let verify: VerifyStack;
 let tileBefore: number;
 let tasksBefore: Rec[];
 let cases: Rec[];
-let tasks: Rec[];
 
 /** An instant no later than the seed's `now()`: read before the boot that seeds. */
 let seededNoEarlierThan: number;
@@ -70,7 +69,6 @@ beforeAll(async () => {
   tasksBefore = escalationTasks((await verify.rows('crm_task', {})) as Rec[]);
   await runScheduledFlow(verify, 'case_sla_monitor');
   cases = (await verify.rows('crm_case', {})) as Rec[];
-  tasks = escalationTasks((await verify.rows('crm_task', {})) as Rec[]);
 }, 120_000);
 
 describe('a fresh demo seed after its first SLA sweep (#2288)', () => {
@@ -129,8 +127,17 @@ describe('a fresh demo seed after its first SLA sweep (#2288)', () => {
     expect(counted).toEqual(DELIBERATE_BREACHES);
   });
 
-  it('opens one escalation task, for the one case the sweep escalates', () => {
+  it('opens one escalation task, for the one case the sweep escalates', async () => {
     expect(tasksBefore, 'fixture: the seed itself carries no escalation task').toEqual([]);
+    // The task is the write of an `async: true` hook on the case
+    // (`case_status_side_effects`), so it lands after the sweep returns: wait
+    // for it. Measured on the 19.1 snapshot: none at the sweep's return, one
+    // a moment later. A sweep that escalates nothing fails here, by timeout.
+    const tasks = await vi.waitFor(async () => {
+      const found = escalationTasks((await verify.rows('crm_task', {})) as Rec[]);
+      expect(found.length, 'an escalation task').toBeGreaterThan(0);
+      return found;
+    }, { timeout: 15_000, interval: 100 });
     expect(tasks.map((t) => String(t.subject))).toEqual([
       expect.stringMatching(/^Escalated: CASE-\d+ · Login issues after platform upgrade$/),
     ]);

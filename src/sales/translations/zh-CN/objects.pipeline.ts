@@ -56,7 +56,7 @@ export const pipeline: Record<string, ObjectTranslationData> = {
         message: '请填写姓氏或名字，至少填一项。完整姓名填在任意一项里都可以。',
       },
       lead_status_progression: {
-        message: '无效的线索状态流转',
+        message: '新状态已保存，但这一步不在线索的常规路径上。请确认状态是否选对。',
       },
     },
     label: '线索',
@@ -139,6 +139,7 @@ export const pipeline: Record<string, ObjectTranslationData> = {
           support: '运维支持', other: '其他',
         },
       },
+      need_type_label: { label: '需求类型（文本）' },
       estimated_amount: {
         label: '预计金额',
         help: '资格判定之前对该需求金额的估算。转化时用于预填商机金额。',
@@ -232,7 +233,7 @@ export const pipeline: Record<string, ObjectTranslationData> = {
         message: '除非商机已结束，否则预计成交日不应早于今天',
       },
       opportunity_stage_progression: {
-        message: '无效的商机阶段流转',
+        message: '新阶段已保存，但这一步不在商机的常规路径上。请确认阶段是否选对。',
       },
     },
     label: '商机',
@@ -243,7 +244,7 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       crm_account: { label: '所属客户' },
       primary_contact: { label: '主要联系人' },
       owner_id: { label: '商机负责人' },
-      amount: { label: '金额' },
+      amount: { label: '金额', help: '在此手工填写；本商机有了自己的产品行之后，为这些产品行之和。' },
       expected_revenue: { label: '预期收入' },
       stage: {
         label: '阶段',
@@ -284,6 +285,9 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       },
       approved_date: { label: '批准时间' },
       approved_amount: { label: '批准金额' },
+      approval_requested: { label: '已申请审批' },
+      submitted_by: { label: '提交人' },
+      approval_amount: { label: '审批金额', help: '本商机提交审批时的金额。审批批准的就是这个金额，审批期间修改金额不影响它。' },
       win_reason: {
         help: '赢单原因。将商机关闭为"成交"时必填。',
         label: '赢单原因',
@@ -382,6 +386,12 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       clone_opportunity: {
         label: '克隆商机',
         successMessage: '已创建「{{ result.name }}」，当前页面就是这份副本。',
+      },
+      submit_opportunity_approval: {
+        label: '提交审批',
+        description: '金额达到 100,000 的商机需审批，请在提交报价单前提交审批。',
+        confirmText: '确认按当前金额提交审批？审批期间可以继续修改商机，审批以提交时的金额为准。',
+        successMessage: '商机 {{ record.name }} 已提交审批。',
       },
       generate_quote: {
         label: '生成报价单',

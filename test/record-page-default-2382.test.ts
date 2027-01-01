@@ -4,6 +4,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { fieldGroupsPlaceRelationship, isBodyTableRelationship } from '@objectstack/spec/data';
 import { hotcrmStack, systemInsert } from './helpers/verify-stack';
+import { listColumns } from './helpers/list-columns';
 
 type Rec = Record<string, any>;
 
@@ -74,7 +75,8 @@ describe('the four record pages are the default page, with nothing authored', ()
 describe('the highlight strip is the object\'s declared list, never the record title', () => {
   it.each([
     ['crm_lead', ['status', 'rating', 'lead_source', 'email', 'phone']],
-    ['crm_opportunity', ['amount', 'close_date', 'probability', 'owner_id', 'crm_account']],
+    // approval_amount: the Amount the Large Deal Approval was submitted at (hotcrm#3206).
+    ['crm_opportunity', ['amount', 'approval_amount', 'close_date', 'probability', 'owner_id', 'crm_account']],
     ['crm_case', ['status', 'priority', 'sla_due_date', 'owner_id', 'crm_account']],
   ])('%s highlights %j', (object, expected) => {
     const served = verify.metadata.object(object) as Rec;
@@ -86,7 +88,7 @@ describe('the highlight strip is the object\'s declared list, never the record t
   });
 
   it('an account keeps its deal list\'s columns, which the deal strip used to supply', () => {
-    expect(field('crm_opportunity', 'crm_account').relatedListColumns).toEqual(['name', 'amount', 'stage', 'owner_id']);
+    expect(listColumns('crm_account', 'crm_opportunity')).toEqual(['name', 'amount', 'stage', 'owner_id']);
   });
 });
 
@@ -99,7 +101,10 @@ describe('the related column lists open tasks only on a lead, a deal and a case'
 
   it.each(LINKS)('crm_task.%s declares the open-task scope and the columns', (link) => {
     expect(field('crm_task', link).relatedListFilter).toEqual({ status: { $ne: 'completed' } });
-    expect(field('crm_task', link).relatedListColumns).toEqual(['subject', 'status', 'priority', 'due_date', 'owner_id']);
+    // The task's highlightFields are these columns, and the list derives them
+    // with no key (spec 19.1, hotcrm#3035).
+    expect(field('crm_task', link)).not.toHaveProperty('relatedListColumns');
+    expect(verify.metadata.object('crm_task')?.highlightFields).toEqual(['subject', 'status', 'priority', 'due_date', 'owner_id']);
   });
 
   it('the scope, composed with the parent link as the list composes it, leaves the completed task out', async () => {
@@ -117,7 +122,7 @@ describe('the related column lists open tasks only on a lead, a deal and a case'
   });
 
   it('the lead\'s events keep the columns the retired page named, start beside the subject', () => {
-    expect(field('crm_event', 'related_to_lead').relatedListColumns).toEqual(['subject', 'start_datetime', 'status', 'type', 'owner_id']);
+    expect(listColumns('crm_lead', 'crm_event', 'related_to_lead')).toEqual(['subject', 'start_datetime', 'status', 'type', 'owner_id']);
   });
 });
 
@@ -136,7 +141,7 @@ describe('a quote\'s and a deal\'s lines are a body table', () => {
     const placedByGroup = fieldGroupsPlaceRelationship(parentGroups as never, object, link);
     expect(placedByGroup).toBe(true);
     expect(isBodyTableRelationship(fk as never, { placedByGroup })).toBe(true);
-    expect(fk.relatedListColumns).toEqual(columns);
+    expect(listColumns(fk.reference as string, object, link)).toEqual(columns);
     const served = Object.keys((verify.metadata.object(object)?.fields ?? {}) as Rec);
     expect(columns.filter((c) => !served.includes(c))).toEqual([]);
   });

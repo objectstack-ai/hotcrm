@@ -13,19 +13,19 @@ import { ProductCatalogDashboard } from './dashboards/index.js';
 import { ProductDataset } from './datasets/index.js';
 import {
   PriceBookAddProductsFlow, QuoteAcceptedContractDraftFlow, QuoteAcceptedOrderFlow, QuoteDiscountApprovalFlow,
-  QuoteExpirationFlow, QuoteGenerationFlow, WonNetAmountBackfillFlow,
+  QuoteExpirationFlow, QuoteGenerationFlow, WonNetAmountBackfillFlow, OpportunityApprovedAdvanceFlow,
 } from './flows/index.js';
 import {
   OpportunityLineItem, PriceBook, PriceBookEntry, Product, Quote, QuoteLineItem,
 } from './objects/index.js';
 import {
-  opportunityLineItemHook, priceBookEntryHook, priceBookHook, productHook, quoteHook, quoteLineItemHook,
+  opportunityLineItemHook, priceBookEntryHook, priceBookHook, productHook, quoteHook, quoteApprovalHook, quoteLineItemHook,
 } from './objects/hooks.js';
 import { QuotePrintPage } from './pages/index.js';
 import { RevenueTranslations } from './translations/index.js';
 import { RevenueFlowStepTranslations } from './translations/flow-steps.js';
 import { withFlowStepEnglish } from '../sales/translations/_flow-step-english.js';
-import { PriceBookViews, ProductViews, QuoteViews } from './views/index.js';
+import { OpportunityLineItemViews, PriceBookViews, ProductViews, QuoteLineItemViews, QuoteViews } from './views/index.js';
 
 /**
  * The collections of this package that the artifact-wide sweeps also read,
@@ -36,7 +36,7 @@ import { PriceBookViews, ProductViews, QuoteViews } from './views/index.js';
  * `*.hook.ts` may default-export an ARRAY of hooks.
  */
 export const revenueHooks = [
-  opportunityLineItemHook, priceBookHook, priceBookEntryHook, productHook, quoteHook, quoteLineItemHook,
+  opportunityLineItemHook, priceBookHook, priceBookEntryHook, productHook, quoteHook, quoteApprovalHook, quoteLineItemHook,
 ].flat();
 
 /**
@@ -53,6 +53,8 @@ export const revenueFlows = [
   // An accepted quote's two automations (hotcrm#2558), each an administrator's
   // switch: the order ships on, the contract draft ships off. See each flow.
   QuoteAcceptedOrderFlow, QuoteAcceptedContractDraftFlow,
+  // An approved large deal with a quote moves to Proposal (hotcrm#3206).
+  OpportunityApprovedAdvanceFlow,
 ];
 
 /**
@@ -111,13 +113,13 @@ export const createHotCrmRevenueStack = (
     namespace: 'crm',
     // The ARTIFACT's version (ADR-0130 D6) — `test/docs-declared-versions.test.ts`
     // holds it, and the range below, to the app package's.
-    version: '7.1.0',
+    version: '7.2.0',
     type: 'module',
     description: 'HotCRM revenue module — products, price books, opportunity line items and quotes.',
     engines: { protocol: '^19.0.0' },
     // The App package this module extends — and nothing else: the graph is a
     // star (plan decision 5), ⛔ no edge to another module.
-    dependencies: { 'app.objectstack.hotcrm': '^7.1.0' },
+    dependencies: { 'app.objectstack.hotcrm': '^7.2.0' },
 
     /**
      * The three entries this module puts into the app's Sales group, and its
@@ -181,7 +183,7 @@ export const createHotCrmRevenueStack = (
   // account's and opportunity's tabs (hotcrm#2742); see each extension's note.
   objectExtensions: [...SalesOrderQuoteExtensions, ...RecordTabPlacements],
   hooks: revenueHooks,
-  views: [PriceBookViews, ProductViews, QuoteViews],
+  views: [OpportunityLineItemViews, PriceBookViews, ProductViews, QuoteViews, QuoteLineItemViews],
   // The quote's lifecycle steps (#2366 row 9), authored against `crm_quote`.
   actions: [
     SubmitQuoteForReviewAction, MarkQuotePresentedAction, AcceptQuoteAction, RejectQuoteAction, ReviseQuoteAction,

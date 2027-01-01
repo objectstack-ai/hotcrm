@@ -221,7 +221,7 @@ describe('every refusal names a code the platform will echo (#1075)', () => {
     // `contract_delete_guard`'s refusal of a person's delete of an Activated
     // or Expired contract, administrators included; 116 until hotcrm#2917
     // added `sales_order_contract_link`'s refusal of a person linking an
-    // order to a contract other than an Activated multi-order contract of
+    // order to a contract other than an Activated framework agreement of
     // its account; 117 until #2944 added `opportunity_lifecycle`'s refusal of
     // a close-won above the deal's Approved Amount; 118 until its review added
     // the refusal of a bulk raise of an approved deal with no Approved Amount;
@@ -229,11 +229,68 @@ describe('every refusal names a code the platform will echo (#1075)', () => {
     // accepting a quote priced over the large-deal line on a deal not approved
     // for it; 120 until hotcrm#2981 added the account-approval gate's two
     // refusals (Pending, Rejected) on each of four doors: accepting a quote,
-    // a new order, a new contract and a new delivery project.
+    // a new order, a new contract and a new delivery project; 128 until
+    // hotcrm#3054 added the invoice request's twelve: its row stamp's four
+    // (the module's shared factory, registered once more), the billing
+    // choice's two, the status guard's two (one `deny` for every step that is
+    // not the caller's, and the submit without a line), the account-approval
+    // gate's two and the line lock's two; 140 until hotcrm#3055 added the
+    // quota's one (`invoice_request_quota`: a submit above Available to
+    // Request, its order and contract reasons on the one call); 141 until
+    // hotcrm#3057 added registration's three (`invoice_request_register`: a
+    // request not To Invoice, and an amount above what it has not registered;
+    // `invoice_line_cap`: a line above it); 144 until hotcrm#3059 added red
+    // reversal's seven (`invoice_red_reversal_guard`: a reversed invoice, one
+    // in progress, a hand-set In Progress, a hand-set Red Reversed;
+    // `invoice_reversal_open`: an invoice the writer cannot read, one already
+    // reversed, one not issued); 151 until hotcrm#3086 added contract
+    // approval's three (`contract_approval_status`: a hand status move, its
+    // reasons on the one FORBIDDEN call; Set Status without a reason; a locked
+    // term on Pending Signature); 154 until hotcrm#2809 added the change
+    // order's eleven (`contract_change_open`: its VALIDATION_FAILED helper and
+    // who may make one; `contract_change_progress`: a changed term, a status
+    // move off Void, Void by someone else, an agreement before approval (twice),
+    // an upload by someone else, an order whose amount moved;
+    // `contract_change_effect`: below invoiced, below received); 165 until
+    // hotcrm#3090 added order approval's four (`sales_order_approval_status`:
+    // a person's new order not a Draft, a move out of In Approval, a submission
+    // of an order under a contract, a confirm that needs approval); 169 until
+    // hotcrm#3093 closed the old Change door (`contract_form_and_change`: a
+    // person's write of the change inputs, which only an applied change order
+    // writes); 170 until
+    // hotcrm#3146 added `invoice_request_quota`'s three on submit (an order not
+    // confirmed, an order cancelled, a contract not active); 173 until
+    // hotcrm#3141 added the paper void's four (`invoice_void_guard`: a voided
+    // invoice set back, a void too late, a late void not by the Finance
+    // Controller, a late void without its reason and tax confirmation). hotcrm#3091
+    // kept it at 177: it folded `sales_order_approval_status`'s four calls into
+    // two (the insert refusal keeps its own; every other reason rides one
+    // `forbid` helper's call) and added the order-contract lock's two to
+    // `sales_order_workflow` (lines and amount while the order's contract is In
+    // Approval). 177 until hotcrm#3200 added the row stamp's `order_outside`
+    // (a plan step or a payment under a contract its order is not under),
+    // one call in the body each of the four objects the stamp serves lowers.
+    // 181 until hotcrm#3206 added three: the Submit for Approval check in
+    // `opportunity_lifecycle` (one `forbid` call for its five reasons), the
+    // large deal's stage gate beside it, and `quote_workflow`'s review of a
+    // quote whose large deal is not approved.
+    // 184 until hotcrm#3207 added two in `quote_approval_status` (a quote
+    // presented, accepted or repriced without the approval it needs, and
+    // beyond what was approved) and retired one, `quote_workflow`'s
+    // `quote_over_line` (the excess is now approved on the quote).
+    // 185 until hotcrm#3214 took Project Delivery out of the package: its
+    // hooks' refusals went with it, and so did `expense_line_lock`'s refusal of
+    // an expense's project changed while it is on a report: 155.
+    // 155 until hotcrm#3066 added the seller company's three (the group's top
+    // unit, a company that is switched off, one update signing several
+    // documents), in the body each of its five objects lowers, and the order's
+    // seller lock in `sales_order_workflow`: 171.
+    // 171 until hotcrm#3220 added one in `contract_form_and_change`: a
+    // person's direct change of the signed terms of an Expired contract.
     // The number is hand-maintained on purpose: a new refusal has to be a
     // deliberate edit here, so a guard that quietly stopped being swept cannot
     // hide behind a count that follows it.
-    expect(sites).toHaveLength(128);
+    expect(sites).toHaveLength(172);
   });
 
   it('uses only members of the platform ErrorCode enum', () => {
@@ -428,7 +485,8 @@ describe('every refusal class survives the QuickJS boundary (#1167)', () => {
     expectEnvelope(
       err, 'locked', 'opportunity_lifecycle',
       /moves to closed_won only once approval_status is approved; amount is 150000, approval_status is not_required\.$/,
-      /^A deal of 100,000 or more needs Large Deal Approval before it can be Closed Won, and its Approval Status is Not Required\. Save the deal without closing it to send it for approval;/,
+      // hotcrm#3206: the card's sentence.
+      /^An opportunity of 100,000 or more must be approved before it can be Closed Won\.$/,
     );
   });
 
@@ -594,7 +652,7 @@ describe('the same envelope on the in-process path (#1075)', () => {
       await inProcess('crm_opportunity', 'update', { id: opp!.id, stage: 'closed_won', win_reason: 'better_price' }),
       'locked',
       /approval_status is not_required\.$/,
-      /and its Approval Status is Not Required\. Save the deal without closing it to send it for approval;/,
+      /^An opportunity of 100,000 or more must be approved before it can be Closed Won\.$/,
     );
   });
 

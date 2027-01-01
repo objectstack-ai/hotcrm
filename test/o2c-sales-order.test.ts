@@ -12,6 +12,8 @@ import { SalesOrder } from '../src/sales/objects/sales_order.object';
 import { ConfirmSalesOrderAction } from '../src/sales/actions/sales_order.actions';
 import { localePacks, packFor } from './helpers/composed-stack';
 import { approveAccount, hotcrmStack, signUpPerson, systemInsert, type Person } from './helpers/verify-stack';
+import { INVOICE_KIND, TODAY, voidOn, KIND_HEADER, KIND_CELLS } from './helpers/invoice-kind';
+import { listColumns } from './helpers/list-columns';
 
 /**
  * Order to Cash step B3 (REQ-0010 rules 4–5, hotcrm#2560): plan steps,
@@ -29,8 +31,8 @@ import { approveAccount, hotcrmStack, signUpPerson, systemInsert, type Person } 
  *   its own figures and the contract the total under it; the invoice's due
  *   date reads the contract's terms, else the order's, else stays typed; a
  *   mismatch of account or contract is refused, envelope asserted; an import
- *   names the order by its number or its external reference; and with the
- *   module disabled the order is served without the figures and still works.
+ *   names the order by its number; and with the module disabled the order is
+ *   served without the figures and still works.
  */
 
 type Rec = Record<string, any>;
@@ -54,7 +56,7 @@ describe('the shape', () => {
     expect(field.lookupAutofill).toContainEqual({ target: 'crm_account', source: 'crm_account', overwrite: true });
     expect(field.deleteBehavior, 'as the contract lookup on the same object').toBe((object.fields.crm_contract as Rec).deleteBehavior);
     expect(field.deleteBehavior).toBe(onDelete);
-    expect(field.relatedListColumns, 'the tab on the order page').toBeDefined();
+    expect(listColumns('crm_sales_order', _name, 'crm_sales_order'), 'the tab on the order page').toBeDefined();
   });
 
   // hotcrm#2753: the order page's Add on the Payment Plans and Invoices tabs
@@ -88,9 +90,14 @@ describe('the shape', () => {
   it('the order\'s figures are the contract\'s definitions over the order, in the order\'s Pricing section', () => {
     const [ext] = SalesOrderExtensions;
     expect(ext!.extend).toBe('crm_sales_order');
-    // Unpaid, Uninvoiced and Payment Plan Differs since hotcrm#2806, pinned in
-    // `test/o2c-parallel-figures.test.ts`.
-    expect(Object.keys(ext!.fields).sort()).toEqual([...FIGURES, 'unpaid_amount', 'uninvoiced_amount', 'plan_differs'].sort());
+    // Unpaid, Uninvoiced and Payment Plan Differs since hotcrm#2806, and
+    // Over-received and Over-invoiced since hotcrm#3053, pinned in
+    // `test/o2c-parallel-figures.test.ts`; Requested and Available to Request
+    // since hotcrm#3055, pinned in `test/o2c-invoice-quota.test.ts`.
+    expect(Object.keys(ext!.fields).sort()).toEqual([
+      ...FIGURES, 'unpaid_amount', 'uninvoiced_amount', 'over_received_amount', 'over_invoiced_amount', 'plan_differs',
+      'requested_amount', 'available_to_request',
+    ].sort());
     const declared = new Set((SalesOrder.fieldGroups ?? []).map((g: Rec) => g.key));
     const contract = ContractAccountExtensions.find((e) => e.extend === 'crm_contract')!.fields as Rec;
     for (const f of FIGURES) {
@@ -204,7 +211,9 @@ describe('on the booted stack', () => {
     beforeAll(async () => {
       account = await insert('crm_account', { name: 'Order Only Corp', type: 'customer', industry: 'technology' });
       await approveAccount(verify, account.id);
-      order = await insert('crm_sales_order', {
+      // Confirmed, as its approval would leave it (hotcrm#3090): a person
+      // creates an order only as a Draft, so the fixture writes it as the system.
+      order = await systemInsert(verify, 'crm_sales_order', {
         name: 'Order Only Hardware', crm_account: account.id, status: 'confirmed', order_date: '2026-10-01', payment_terms: 'net_15',
       });
       accountBefore = await row('crm_account', account.id);
@@ -212,10 +221,11 @@ describe('on the booted stack', () => {
         name: `On delivery ${++k}`, crm_sales_order: order.id, planned_amount: 5000, planned_date: '2026-11-01',
       });
       inv = await insert('crm_invoice', {
-        invoice_number: `INV-SO-${++k}`, crm_sales_order: order.id, crm_billing_milestone: step.id, issue_date: '2026-10-05', amount: 4000,
+        ...INVOICE_KIND, invoice_number: `INV-SO-${++k}`, crm_sales_order: order.id, crm_billing_milestone: step.id, issue_date: '2026-10-05', amount: 4000,
       }, finance.token);
       await insert('crm_invoice', {
-        invoice_number: `INV-SO-${++k}`, crm_sales_order: order.id, issue_date: '2026-10-05', due_date: '2026-10-20', amount: 700, status: 'cancelled',
+        // Registered as voided now (hotcrm#3141: a person registers a void in the issue month).
+        ...INVOICE_KIND, invoice_number: `INV-SO-${++k}`, crm_sales_order: order.id, issue_date: TODAY, due_date: TODAY, amount: 700, status: 'cancelled', ...voidOn(TODAY),
       }, finance.token);
       pay = await insert('crm_payment', { crm_invoice: inv.id, payment_date: '2026-10-10', amount: 2500 }, finance.token);
       // An advance on the order itself, set against no invoice yet.
@@ -262,7 +272,7 @@ describe('on the booted stack', () => {
         name: `Renewal ${++k}`, crm_sales_order: acmeOrder.id, planned_amount: 9000, planned_date: '2026-12-01',
       });
       inv = await insert('crm_invoice', {
-        invoice_number: `INV-FW-${++k}`, crm_sales_order: acmeOrder.id, crm_billing_milestone: step.id, issue_date: '2026-10-01', amount: 6000,
+        ...INVOICE_KIND, invoice_number: `INV-FW-${++k}`, crm_sales_order: acmeOrder.id, crm_billing_milestone: step.id, issue_date: '2026-10-01', amount: 6000,
       });
       await insert('crm_payment', { crm_invoice: inv.id, payment_date: '2026-10-02', amount: 1000 });
     }, 120_000);
@@ -288,7 +298,7 @@ describe('on the booted stack', () => {
       const order = await systemInsert(verify, 'crm_sales_order', {
         name: `Wayne call-off ${++k}`, crm_account: wayne.crm_account, crm_contract: wayne.id, status: 'draft', order_date: '2026-10-01', payment_terms: 'net_15',
       });
-      const i = await insert('crm_invoice', { invoice_number: `INV-FW-${++k}`, crm_sales_order: order.id, issue_date: '2026-10-01', amount: 1 });
+      const i = await insert('crm_invoice', { ...INVOICE_KIND, invoice_number: `INV-FW-${++k}`, crm_sales_order: order.id, issue_date: '2026-10-01', amount: 1 });
       const r = await row('crm_invoice', i.id);
       expect(r.crm_contract).toBe(wayne.id);
       expect(String(r.due_date).slice(0, 10), 'Net 60, the contract\'s, not the order\'s Net 15').toBe('2026-11-30');
@@ -298,7 +308,7 @@ describe('on the booted stack', () => {
   describe('a mismatch is refused', () => {
     it('an order of another account, with the account named', async () => {
       await refusedNaming(insert('crm_invoice', {
-        invoice_number: `INV-MM-${++k}`, crm_account: wayne.crm_account, crm_sales_order: globex.id, issue_date: '2026-10-01', amount: 1,
+        ...INVOICE_KIND, invoice_number: `INV-MM-${++k}`, crm_account: wayne.crm_account, crm_sales_order: globex.id, issue_date: '2026-10-01', amount: 1,
       }), String(globex.order_number), 'another account');
     });
 
@@ -338,25 +348,32 @@ describe('on the booted stack', () => {
   describe('importing', () => {
     const csv = (lines: string[]): string => `${lines.join('\n')}\n`;
 
-    it('the Order column takes the order number or the order\'s external reference', async () => {
+    it('the Order column takes the order number, the order\'s record id, or its External Reference where the company is known', async () => {
       await verify.hooks.run('crm_sales_order', 'update', { id: globex.id, external_ref: 'SHOP-GLX-9' }, { as: admin });
       const res = await verify.apiAs(finance.token, 'POST', '/data/crm_invoice/import', {
         mappingName: 'crm_invoice_import',
         format: 'csv',
         csv: csv([
-          'ERP Reference,Invoice Number,Account,Order,Contract,Billing Milestone,Issue Date,Due Date,Amount,Status',
-          `ERP-SO-1,INV-IMP-SO-1,,${globex.order_number},,,2026-10-01,,100,Issued`,
-          'ERP-SO-2,INV-IMP-SO-2,,SHOP-GLX-9,,,2026-10-01,2026-10-31,200,Issued',
+          `ERP Reference,Invoice Number,Account,Order,Contract,Billing Milestone,Issue Date,Due Date,Amount,Status,${KIND_HEADER}`,
+          `ERP-SO-1,INV-IMP-SO-1,,${globex.order_number},,,2026-10-01,,100,Issued,${KIND_CELLS}`,
+          `ERP-SO-2,INV-IMP-SO-2,,SHOP-GLX-9,,,2026-10-01,2026-10-31,200,Issued,${KIND_CELLS}`,
+          `ERP-SO-3,INV-IMP-SO-3,,${globex.id},,,2026-10-01,2026-10-31,300,Issued,${KIND_CELLS}`,
         ]),
       });
       expect(res.status, await res.clone().text()).toBeLessThan(300);
-      for (const ref of ['ERP-SO-1', 'ERP-SO-2']) {
-        const [i] = await verify.rows('crm_invoice', { erp_ref: ref });
-        expect(i, ref).toBeTruthy();
-        expect(i!.crm_sales_order, ref).toBe(globex.id);
-        expect(i!.crm_account, ref).toBe(globex.crm_account);
-      }
       const [first] = await verify.rows('crm_invoice', { erp_ref: 'ERP-SO-1' });
+      expect([first?.crm_sales_order, first?.crm_account]).toEqual([globex.id, globex.crm_account]);
+      expect((await verify.rows('crm_invoice', { erp_ref: 'ERP-SO-3' }))[0]?.crm_sales_order, 'by record id').toBe(globex.id);
+      // External Reference is one per company (hotcrm#3067). Since ObjectStack
+      // 19.1.0 an import looks such a number up in the company of the row; an
+      // organization of fewer than two companies finds it as an organization-wide
+      // number. Two companies, and a row whose company is unclear, are
+      // company-documents.test.ts.
+      const body = (await res.json()) as Rec;
+      const results = (body.results ?? body.data?.results) as Rec[];
+      expect(results.map((r) => r.ok), JSON.stringify(results)).toEqual([true, true, true]);
+      const [byRef] = await verify.rows('crm_invoice', { erp_ref: 'ERP-SO-2' });
+      expect([byRef?.crm_sales_order, byRef?.crm_account], 'by External Reference').toEqual([globex.id, globex.crm_account]);
       expect(String(first!.due_date).slice(0, 10), 'the order\'s Net 60').toBe('2026-11-30');
     });
   });

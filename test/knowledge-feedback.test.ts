@@ -37,7 +37,7 @@ import { localePacks } from './helpers/composed-stack';
  */
 
 const article = (over: Rec = {}): Rec => ({
-  id: 'ka1', title: 'Reset your password', status: 'published', audience: 'public',
+  id: 'ka1', title: 'Reset your password', status: 'published', audience: 'public', language: 'en',
   helpful_count: 0, not_helpful_count: 0, owner_id: 'author_1', ...over,
 });
 

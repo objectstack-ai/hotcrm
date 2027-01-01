@@ -5,7 +5,7 @@ import type { VerifyStack } from '@objectstack/verify';
 import { QUOTE_ACCEPTANCE_KEY, ContractDraftedNoticeFlow } from '../src/sales/flows/contract-drafted-notice.flow';
 import { QuoteAcceptedContractDraftFlow } from '../src/revenue/flows/quote-accepted-contract-draft.flow';
 import { SalesOrderDraftContractWriteFlow } from '../src/sales/flows/sales-order-draft-contract.flow';
-import { approveAccount, hotcrmStack, signUpPerson, switchFlow, committedFile, type Person } from './helpers/verify-stack';
+import { approveAccount, hotcrmStack, signUpPerson, switchFlow, committedFile, type Person, grantQuoteApproval } from './helpers/verify-stack';
 
 type Rec = Record<string, any>;
 
@@ -64,6 +64,7 @@ describe('the rep who accepts a quote is told its contract was drafted (#2371 ro
       name: 'Drafted Notice quote', crm_account: account, crm_contact: contact, crm_opportunity: opportunity,
       quote_date: today(), expiration_date: '2030-12-31',
     });
+    await grantQuoteApproval(verify, id); // its quote has no lines (hotcrm#3208 rule 4)
     for (const status of ['in_review', 'presented', 'accepted']) {
       // Accepted requires the signed copy (#2317): the rep files it on that save.
       const signed = status === 'accepted' ? { signed_copy: await committedFile(verify, rep.id) } : {};

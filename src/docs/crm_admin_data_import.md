@@ -47,21 +47,108 @@ Each saved mapping matches a row to an existing record by a business key:
 | **Account** | **Account Name** | A row naming an account that already exists updates it. Account names are unique within your organization. |
 | **Contact** | **Email** | A row whose email already belongs to a contact updates that contact, including the account it sits under. One email address belongs to one contact in your organization. Email is optional: a row without one is matched to nothing and always creates a contact. |
 | **Lead** | **Email** | A row whose email already belongs to a lead updates that lead. |
-| **Invoice** | **ERP Reference** | A row carrying an invoice's ERP reference updates that invoice, so a nightly file from the ERP never doubles an invoice. Imported from **Invoices** (Order to Cash). |
+| **Invoice** | **ERP Reference** | A row carrying an invoice's ERP reference updates that invoice, so a nightly file from the ERP never doubles an invoice. Once the organization has a company, the reference is one per company: see below. Imported from **Invoices** (Order to Cash). |
 | **Payment** | **ERP Reference** | The same, for a payment. Imported from **Payments** (Order to Cash). |
 
-So re-running a corrected file updates rather than duplicates. It also means
-a row is matched to a record you did not mean: if the demo company is still
-in place, a real account that shares a demo account's name updates the demo
-record. Clear the demo records first; see the
+So re-running a corrected file updates rather than duplicates. A row updates
+only a record you, the person running the import, can see. When the match is
+one you cannot see, an account or contact row is refused, and a lead row
+creates a second lead marked **Suspected**. The organization's owner and admins
+see only their own accounts, contacts and leads until a HotCRM permission set
+shows them more.
+
+A row can also meet a record you did not mean: while the demo company is still in
+place, a real account that shares a demo account's name updates the demo
+account when you can see it, and is refused with "A record with this Account
+Name already exists" when you cannot. Have the platform administrator clear the
+demo records first; see the
 [Go-Live Checklist](./crm_admin_setup.md).
+
+## Once the organization has a company
+
+This section applies from the first business unit of the kind **Company**.
+Without one, an ERP reference is one in the whole organization, and nothing
+here applies.
+
+A record gets its company when it is created, and **Edit** does not change it.
+The **ERP Reference** of an invoice and of a payment, and the **External
+Reference** of an order, are unique within a company, and an import matches
+inside the company of the row. **It does not find a record of no company**: a
+payment is then entered a second time, and an invoice row fails, because its
+**Invoice Number** is already used. The other way round is the same: the import
+of someone outside the company, such as an integration's nightly file, does not
+find the company's record, unless the row names a document of the company. So:
+
+- **Mark the records you already have.** Those entered before the organization
+  had a company, or before HotCRM recorded one, name none. Before the next
+  import, whoever runs the server first marks them with
+  `os migrate owning-companies --apply`, then replaces the old
+  organization-wide rule with `os migrate apply`. A record whose company cannot
+  be decided, because neither its documents nor its owner has one, stays
+  unmarked, and the next import doubles it. The command counts these: put their
+  owners in the company, then run it again.
+- **Put everyone who imports, and every owner of documents, in the company**,
+  an integration's own user too. What a person outside it creates has no
+  company, unless it names a document that has one.
+- **A deposit that gets its order later** can be entered twice. Imported with
+  the account alone, it has the company of the person who imports it, or none
+  when that person is in no company; imported again with the order of another
+  company, it is a second payment. So move the first payment before the second
+  import: in the **⋯** menu on its page, the accountant chooses **Move to
+  Another Company** and the order's company. The row with the order then updates
+  that payment. For a payment that is to stay with the first company, fill in
+  **Owning Company** in both files with that company instead: the payment then
+  stays there, although the order belongs to another one.
+- **An invoice that gets its order later** is not doubled: the row with the
+  order of another company fails, because its **Invoice Number** is already
+  used. A system administrator moves the invoice to the order's company in the
+  same way, then the row is imported again. The accountant cannot move an
+  invoice.
+- **With only one company, the menu does not show Move to Another Company.**
+  There, delete a payment of no company, then import the row with its order.
+  For an invoice of no company, fill in the order by hand, then run
+  `os migrate owning-companies --apply`, which fills in only a company that is
+  missing.
+
+## In a group with several companies
+
+This section is for an organization with several business units of the kind
+**Company**. With one company only the table matters: what a person outside it
+creates takes the company of the document it names. Without a company, nothing in
+this section applies.
+
+**A document belongs to the company of the document it is made from**, not to
+the company of its customer, because a customer may be shared by the whole
+group. The first of these that is filled and has a company decides, once, when
+the record is created:
+
+| Record | Takes the company of its |
+|---|---|
+| **Quote** | opportunity |
+| **Order** | quote, contract, opportunity |
+| **Contract** | order, opportunity |
+| **Payment Plan** and **Invoice Request** | order, contract |
+| **Invoice** | invoice request, order, contract |
+| **Payment** | invoice, payment plan, order, contract |
+
+With none of them it belongs to the company of its owner, as accounts, leads
+and opportunities always do. An invoice or a payment with none belongs to the
+company of the person who enters or imports it. A contact, billing info and the lines of a document
+belong to the company of the record they stand under. The company is recorded
+on the document; it does not by itself change who can see it, which permission
+sets and sharing decide as before.
+
+**Two companies may use the same ERP number**, each for its own record: see
+the section above. Account names and contact emails stay unique in the whole
+organization, so two companies do not enter the same customer twice.
 
 ## Leads that repeat someone you know
 
 A lead is never refused for repeating an email address. An import row whose
-email matches an existing lead updates that lead, as above. When a new lead's
-email belongs to a contact instead (or, for a lead created by hand or by a web
-form, to an older lead), the lead is still created, and HotCRM sets its
+email matches an existing lead you can see updates that lead, as above. When a
+new lead's email belongs to a contact instead (or to an older lead, for a lead
+created by hand or by a web form, or imported by someone who cannot see the
+older one), the lead is still created, and HotCRM sets its
 **Duplicate Status** to **Suspected** and links it to that record: a contact
 wins over a lead, and the oldest lead over newer ones. Review them in the **Suspected Duplicates** tab on **Leads**. A person
 sets **Confirmed** after checking that the two are the same; nothing is merged
@@ -77,6 +164,17 @@ Each file can carry an owner column holding a user's email address.
 - A blank owner makes **you**, the person running the import, the owner. This
   holds for leads too: imported leads are not spread across the sales reps the
   way a web-form lead is. Reassign them after the import if they should be.
+- **Leave the owner out of a file of invoices, payments, invoice requests or
+  payment plans.** Each belongs to the owner of its order, else of its contract,
+  else of its account, whoever imports it. Naming someone else needs the right
+  to change owners: without it the row is refused, with it the name is replaced.
+
+Naming anyone but yourself as the owner, in the file or afterwards, needs a
+HotCRM permission set that can change owners, such as **Sales Manager** or
+**System Administrator**. Being the organization's owner or admin is not
+enough: such a row is refused. Assign yourself **Sales Manager** first, or
+leave the column out. The set also shows you everyone's records, and you can
+take it off again after the import.
 
 ## Common refusals
 

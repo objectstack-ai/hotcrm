@@ -72,7 +72,9 @@ You choose the audience on that screen:
 1. **Enroll** — *Leads* or *Contacts*. One run enrolls one side, not both.
 2. The segment on that side — leads by **status**, contacts by **department**. Both fields carry a default, so you change the one that matches the side you picked.
 
-The flow then takes everyone eligible in that segment — they have an email address, they are not opted out of email, and a lead must not already be converted — and creates a [campaign member](/docs/marketing/campaign-members) per person with status *Sent*. Anyone already on the campaign is skipped, so running it again tops the campaign up instead of counting a touch twice.
+The flow then finds everyone eligible in that segment — they have an email address, they are not opted out of email, and a lead must not already be converted — and stops on a *Confirm Enrollment* screen before anything is written. It says how many people will be added, how many are already members, and how many are skipped because they opted out of email or have no email address. **Confirm** adds them; **Back** returns to the criteria with nobody added. When there is nobody to add, a *Nobody to Enroll* screen says so instead and leads back to the criteria. One run adds up to 1,000 people; run it again to add more.
+
+On **Confirm** the flow creates a [campaign member](/docs/marketing/campaign-members) per person with status *Sent*. Anyone already on the campaign is skipped, so running it again tops the campaign up instead of counting a touch twice.
 
 There is no schedule behind this, and the criteria are the reason. They are answered on the screen, and a scheduled run would arrive with nobody to answer them — no campaign, no segment — so enrolling is deliberately something a person does.
 
@@ -101,7 +103,7 @@ For deals influenced by multiple campaigns (multi-touch), the convention is to r
 
 ## Standard list views
 
-Campaigns saves **four** views (`src/marketing/views/campaign.view.ts`), and the tab row above the list changes how the same campaigns are *drawn*, not which campaigns are in them. One tab per view, each labelled with the view's own name:
+Campaigns saves **four** views (`src/marketing/views/campaign.view.ts`), and choosing one in the menu under the view's name changes how the same campaigns are *drawn*, not which campaigns are in them:
 
 | View | What it shows |
 | --- | --- |
@@ -110,7 +112,7 @@ Campaigns saves **four** views (`src/marketing/views/campaign.view.ts`), and the
 | **Launch Calendar** | The same campaigns on a month calendar, placed on their **Start Date** and coloured by channel. |
 | **Marketing Timeline** | The same start-to-end spans on a month scale, grouped by channel and coloured by status. |
 
-None of the four filters anything, so **every campaign you can see appears in all four** and switching tabs only redraws them. There is no saved *Active Campaigns*, *Upcoming Campaigns*, *Completed This Quarter*, *Over Budget*, *By Type* or *Best ROI*: to narrow the list to one status, sort and filter the grid columns yourself. **ROI** is not among those columns — it is on the campaign record, under *Budget & ROI*, and in the marketing dashboards.
+None of the four filters anything, so **every campaign you can see appears in all four** and switching views only redraws them. There is no saved *Active Campaigns*, *Upcoming Campaigns*, *Completed This Quarter*, *Over Budget*, *By Type* or *Best ROI*: to narrow the list to one status, sort and filter the grid columns yourself. **ROI** is not among those columns — it is on the campaign record, under *Budget & ROI*, and in the marketing dashboards.
 
 ## Sharing — campaigns are public by default
 

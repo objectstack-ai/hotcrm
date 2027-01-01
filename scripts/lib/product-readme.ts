@@ -63,7 +63,16 @@ export type ReadmeLocale = {
    * accounting"; Order to Cash keeps no ledger, so the card says so.
    */
   financeScope: (app: string) => string;
+  /**
+   * The oldest platform HotCRM runs on, said last in the listing description:
+   * an older one refuses the install without naming the version
+   * (objectstack-ai/objectstack#47767). Each README says it too, by hand.
+   */
+  needs: (platform: string) => string;
 };
+
+/** The oldest ObjectStack this version of HotCRM installs on. */
+export const MIN_PLATFORM = '19.1.0';
 
 /** The app `financeScope` is about. */
 export const FINANCE_SCOPE_APP = 'crm_o2c';
@@ -77,6 +86,7 @@ export const README_LOCALES: ReadmeLocale[] = [
     headers: { app: 'App', what: 'What it does' },
     join: (names) => `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`,
     financeScope: (app) => `${app} tracks orders, invoices and payments, and is not an accounting ledger.`,
+    needs: (v) => `Needs ObjectStack ${v} or later.`,
   },
   {
     file: 'README.zh-CN.md',
@@ -86,6 +96,7 @@ export const README_LOCALES: ReadmeLocale[] = [
     headers: { app: '应用', what: '做什么' },
     join: (names) => names.join('、'),
     financeScope: (app) => `${app}跟踪订单、发票和回款，不是会计记账系统。`,
+    needs: (v) => `需要 ObjectStack ${v} 或更高版本。`,
   },
 ];
 
@@ -160,7 +171,7 @@ export function writeReadmeBlocks(text: string, blocks: Record<BlockName, string
 
 /**
  * The listing copy: the tagline is the headline; the description adds the six
- * apps, what Order to Cash is not (#2689) and the subtitle.
+ * apps, what Order to Cash is not (#2689), the subtitle and the platform it needs.
  */
 export function listingCopy(source: ProductSource, apps: ProductApp[], loc: ReadmeLocale): { description: string; tagline: string } {
   const copy = source.locales[loc.copy];
@@ -173,7 +184,7 @@ export function listingCopy(source: ProductSource, apps: ProductApp[], loc: Read
   const headline = /[.。]$/.test(copy.headline) ? copy.headline : `${copy.headline}${stop}`;
   return {
     tagline: copy.headline,
-    description: [headline, `${copy.apps.title}${sep}${names}${stop}`, loc.financeScope(scoped.label), copy.subtitle].join(
+    description: [headline, `${copy.apps.title}${sep}${names}${stop}`, loc.financeScope(scoped.label), copy.subtitle, loc.needs(MIN_PLATFORM)].join(
       loc.copy === 'en' ? ' ' : '',
     ),
   };

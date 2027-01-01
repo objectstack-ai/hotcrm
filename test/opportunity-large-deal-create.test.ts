@@ -117,13 +117,18 @@ describe('creating a large deal already Closed Won — opportunity_lifecycle (#2
     expect((await byName(doc.name))[0]?.stage).toBe('closed_won');
   });
 
-  it('accepts a rep\'s create under the line, or at an open stage', async () => {
+  it('accepts a rep\'s create under the line, or at an open stage before Proposal', async () => {
     const small = deal({ amount: LARGE_DEAL_AMOUNT - 1 });
     expect((await create(rep.token, small)).status).toBe(201);
     expect((await byName(small.name))[0]?.stage).toBe('closed_won');
-    const open = deal({ stage: 'proposal', win_reason: undefined });
+    // An open stage before Proposal: since hotcrm#3206 a large deal reaches
+    // Proposal only once approved, on create as on update.
+    const open = deal({ stage: 'qualification', win_reason: undefined });
     expect((await create(rep.token, open)).status).toBe(201);
-    expect((await byName(open.name))[0]?.stage).toBe('proposal');
+    expect((await byName(open.name))[0]?.stage).toBe('qualification');
+    const atProposal = deal({ stage: 'proposal', win_reason: undefined });
+    expect((await create(rep.token, atProposal)).status).toBe(REFUSAL_CODES.locked.status);
+    expect(await byName(atProposal.name)).toHaveLength(0);
   });
 
   it('exempts the CREATE only: an administrator still cannot move a large deal to Closed Won unapproved', async () => {
