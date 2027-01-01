@@ -51,6 +51,7 @@ The **crm_executive** and **crm_sales_director** positions give their holders **
 
 - Create, read and edit their **own** leads, accounts, opportunities and tasks
 - **Quotes**, **orders** and **contracts**: their **own**. A rep creates them on any account they can see, also one that is only shared with them to read, and does not see a colleague's document on an account they share, or on their own (see [Sharing & security](/docs/administration/sharing-and-security#working-on-a-shared-account)). A contract is theirs to edit while it is a Draft
+- **Payment plans**, **invoice requests**, **invoices** and **payments**: those of their own orders and contracts, also on a colleague's account. A rep keeps the payment plan and the invoice requests, and reads the invoices and payments
 - **Contacts**: the contacts on accounts the rep can see — their own, plus every account a territory rule or manual share put in reach. Contact is Controlled by Parent, and that derivation follows the account's sharing (see [Sharing & security](/docs/administration/sharing-and-security), *Controlled by Parent, in practice*)
 - **Opportunity and quote line items** — full control, which is what the "Products" related list and quote building need. Controlled by Parent again, so this reaches the lines of the deals and quotes the rep can see, and no others
 - Read the **product** catalog, **campaigns**, **campaign members** and **knowledge articles** — as for a manager, enrolling and recording responses is marketing's, so **Enroll Members**, **Add to Campaign** and **Mark Responded** are not offered
@@ -65,7 +66,7 @@ The **crm_executive** and **crm_sales_director** positions give their holders **
 - Read the **product** catalog
 - No access to opportunities, quotes or forecasts beyond the floor: with the [default set](#default-set) in force, an agent creates, reads and edits only opportunities of their **own**, and still no quote or forecast
 
-The **crm_service_director** position gives its holders **Service Director** (`service_director`): read on the open critical cases the escalation sharing rule shares to the director, and on every account and contact behind them. On cases it adds edit and **Change Owner**, so a director can hand a case on; both reach the cases the director may edit, which are their own, because the shared critical cases are read only. A director creates and deletes no case and exports nothing; the [default set](#default-set) floor is unchanged.
+The **crm_service_director** position gives its holders **Service Director** (`service_director`): read on the open critical cases the escalation sharing rule shares to the director, and on every account with its contacts, invoices and payments. On cases it adds edit and **Change Owner**, so a director can hand a case on; both reach the cases the director may edit, which are their own, because the shared critical cases are read only. A director creates and deletes no case and exports nothing; the [default set](#default-set) floor is unchanged.
 
 ### 📣 Marketing User
 

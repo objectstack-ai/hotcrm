@@ -223,7 +223,9 @@ contract's derived layout. A field it adds may still name a group the core objec
   - **`crm_user`** — read on the contract and account fields only; it stays the anchor-safe default
     (#2231).
   - **`system_admin`** / **`tenant_admin`** — full grants, as on every other object.
-- **Sharing**: all three objects are `controlled_by_parent` on the contract, so whoever reads a
+- **Sharing** (superseded: since hotcrm#3069 part C each row is `private` and belongs to the owner of
+  its order, else of its contract, else of its account; a shared contract or account opens none of
+  them): all three objects are `controlled_by_parent` on the contract, so whoever reads a
   contract reads its plan, invoices and payments. Phase 1 settles the exact reach against the
   existing parent-derived-reach tests rather than this paragraph.
 - Phase 1 also measures that a field permission with `editable: false` holds on **create**, not only

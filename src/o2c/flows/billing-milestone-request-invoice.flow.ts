@@ -11,7 +11,8 @@ type Flow = Automation.Flow;
  * The step's Request Invoice button (`request_invoice`,
  * `../actions/billing_milestone.actions.ts`) runs this flow with the tax rate
  * the person enters in its dialog. It creates a Draft invoice request with the
- * step's account, order and contract, and one line: the item is the order's
+ * step's order, else its contract (the request's stamp gives the account, and the
+ * order's contract), and one line: the item is the order's
  * name and the step's name (the contract's name when the step names no
  * order), quantity 1, unit price the step's Planned Amount, at the rate
  * entered. The button then opens the new request for editing; nothing is
@@ -123,9 +124,14 @@ export const BillingMilestoneRequestInvoiceFlow: Flow = {
       config: {
         objectName: 'crm_invoice_request',
         fields: {
-          crm_account: cel`stepRecord.crm_account`,
+          // The order alone, or the contract of a step that names no order: the
+          // stamp (`invoice_request_row_stamp`) gives the rest. The person who sold may
+          // not be able to open the customer, or a colleague's framework
+          // agreement over the order, and a record that names what its writer
+          // cannot open is refused (hotcrm#3069).
+          crm_account: cel`(has(stepRecord.crm_sales_order) && stepRecord.crm_sales_order != null && stepRecord.crm_sales_order != "") || (has(stepRecord.crm_contract) && stepRecord.crm_contract != null && stepRecord.crm_contract != "") ? null : stepRecord.crm_account`,
           crm_sales_order: cel`has(stepRecord.crm_sales_order) && stepRecord.crm_sales_order != null && stepRecord.crm_sales_order != "" ? stepRecord.crm_sales_order : null`,
-          crm_contract: cel`has(stepRecord.crm_contract) && stepRecord.crm_contract != null && stepRecord.crm_contract != "" ? stepRecord.crm_contract : null`,
+          crm_contract: cel`!(has(stepRecord.crm_sales_order) && stepRecord.crm_sales_order != null && stepRecord.crm_sales_order != "") && has(stepRecord.crm_contract) && stepRecord.crm_contract != null && stepRecord.crm_contract != "" ? stepRecord.crm_contract : null`,
           status: 'draft',
         },
         outputVariable: 'createdRequest',

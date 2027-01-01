@@ -2,8 +2,9 @@
 
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
-import { hotcrmStack, signUpPerson, type Person } from './helpers/verify-stack';
+import { hotcrmStack, signUpPerson, systemUpdate, type Person } from './helpers/verify-stack';
 import { BILLING, billed, billingDocuments } from './helpers/billing-documents';
+import type { Rec } from './helpers/sales-documents';
 
 /**
  * An invoice, a payment, an invoice request and a plan step belong to the
@@ -18,7 +19,7 @@ let ann: Person;
 let bob: Person;
 let manager: Person;
 let receivable: Person;
-const { one, row, send, account, letters, share, billedOrder, billingReach, idOf } = billingDocuments(() => verify);
+const { one, row, send, account, document, force, letters, share, billedOrder, billingReach, idOf } = billingDocuments(() => verify);
 const person = (name: string, ...positions: string[]): Promise<Person> =>
   signUpPerson(verify, `${name}@billing-one.test`, { name, positions });
 const settle = <T>(check: () => Promise<T>): Promise<T> => vi.waitFor(check, { timeout: 10_000, interval: 100 });
@@ -118,6 +119,57 @@ describe('billing nobody owns: neither its order nor its account has an owner', 
     await settle(async () => expect((await row('crm_payment', set.crm_payment))?.owner_id).toBe(ann.id));
     expect(await billingReach(receivable, set, 'RE')).toEqual(['RE', 'RE', 'RE', 'R-']);
     expect(await billingReach(manager, set, 'RE')).toEqual(['R-', 'R-', 'RE', 'RE']);
+  }, 60_000);
+});
+
+describe('the payment plan an order gets when it is confirmed (sales_order_confirmed_plan_step)', () => {
+  /** Confirmed by the system, as the approval does it; the flow then writes the plan's step. */
+  const planned = async (): Promise<{ order: string; step: string }> => {
+    const order = await document('crm_sales_order', await account(ann), bob, { subtotal: 1_000 });
+    await systemUpdate(verify, 'crm_sales_order', { id: order, status: 'confirmed' });
+    const step = await settle(async () => {
+      const [made] = await verify.rows('crm_billing_milestone', { crm_sales_order: order });
+      expect(made?.origin).toBe('order_confirmation');
+      return String(made!.id);
+    });
+    return { order, step };
+  };
+
+  const billingStep = (who: Person, step: string): Promise<string> => letters(who, 'crm_billing_milestone', step, 'RE', { description: 'Edited' });
+
+  it('has the order\'s owner: its rep reads it and requests the invoice, the account\'s owner does not', async () => {
+    const { order, step } = await planned();
+    expect((await row('crm_billing_milestone', step))?.owner_id).toBe(bob.id);
+    expect([await letters(bob, 'crm_billing_milestone', step, 'R'), await letters(ann, 'crm_billing_milestone', step, 'R')]).toEqual(['R', '-']);
+    const run = await send(bob, 'POST', '/actions/crm_billing_milestone/request_invoice', { recordId: step, params: { taxRate: 13 } });
+    expect(run.status, JSON.stringify(run.body)).toBe(200);
+    const [request] = await verify.rows('crm_invoice_request', { crm_sales_order: order });
+    expect(request?.owner_id).toBe(bob.id);
+    expect(await letters(bob, 'crm_invoice_request', String(request!.id), 'R')).toBe('R');
+  }, 60_000);
+
+  it('one under a colleague\'s framework agreement too', async () => {
+    const customer = await account(ann);
+    const contract = await document('crm_contract', customer, ann);
+    const { order, set } = await billedOrder(customer, bob);
+    await force('crm_sales_order', order, { crm_contract: contract });
+    await force('crm_billing_milestone', set.crm_billing_milestone, { crm_contract: contract });
+    expect(await letters(bob, 'crm_contract', contract, 'R'), 'the premise').toBe('-');
+    const run = await send(bob, 'POST', '/actions/crm_billing_milestone/request_invoice', { recordId: set.crm_billing_milestone, params: { taxRate: 13 } });
+    expect(run.status, JSON.stringify(run.body)).toBe(200);
+    const made = (await verify.rows('crm_invoice_request', { crm_sales_order: order })).find((r) => r.id !== set.crm_invoice_request);
+    expect([made?.owner_id, made?.crm_account, made?.crm_contract]).toEqual([bob.id, customer, contract]);
+  }, 60_000);
+
+  it('a step that had no owner before this version is read and not changed, until the order gets an owner again', async () => {
+    const { order, step } = await planned();
+    await force('crm_billing_milestone', step, { owner_id: null });
+    expect([await letters(bob, 'crm_billing_milestone', step, 'R'), await billingStep(manager, step)]).toEqual(['-', 'R-']);
+    for (const ownerId of [ann.id, bob.id]) {
+      expect((await send(manager, 'POST', `/data/crm_sales_order/${order}/change-owner`, { ownerId })).status).toBe(200);
+      await settle(async () => expect((await row('crm_billing_milestone', step))?.owner_id).toBe(ownerId));
+    }
+    expect([await billingStep(bob, step), await billingStep(manager, step)]).toEqual(['RE', 'RE']);
   }, 60_000);
 });
 

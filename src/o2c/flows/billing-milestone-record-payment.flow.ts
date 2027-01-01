@@ -13,7 +13,7 @@ type Flow = Automation.Flow;
  * this flow, a payment against a step was entered from the Payments list and
  * the step picked by hand. The step's Record Payment button
  * (`record_payment`, `../actions/billing_milestone.actions.ts`) opens this
- * form with the step, its order and its contract already filled, and the
+ * form with the step, its order and its contract already shown, and the
  * amount still open on the step.
  *
  * ## As the person, nothing elevated (AGENTS.md rule 9)
@@ -122,7 +122,7 @@ export const BillingMilestoneRecordPaymentFlow: Flow = {
         fields: [
           // The three sources, filled from the step and shown as links: a
           // `record_link` takes no input, so they are not retyped here. The
-          // insert below writes the same three.
+          // insert below writes the step and the order, else the contract.
           { name: 'stepLink', label: 'Payment Plan', type: 'record_link', reference: 'crm_billing_milestone', defaultValue: cel`recordId` },
           {
             name: 'orderLink', label: 'Order', type: 'record_link', reference: 'crm_sales_order',
@@ -156,9 +156,14 @@ export const BillingMilestoneRecordPaymentFlow: Flow = {
         objectName: 'crm_payment',
         fields: {
           crm_billing_milestone: cel`recordId`,
-          crm_account: cel`stepRecord.crm_account`,
+          // The order alone, or the contract of a step that names no order: the
+          // stamp (`payment_row_stamp`) gives the rest. The person who sold may
+          // not be able to open the customer, or a colleague's framework
+          // agreement over the order, and a record that names what its writer
+          // cannot open is refused (hotcrm#3069).
+          crm_account: cel`(has(stepRecord.crm_sales_order) && stepRecord.crm_sales_order != null && stepRecord.crm_sales_order != "") || (has(stepRecord.crm_contract) && stepRecord.crm_contract != null && stepRecord.crm_contract != "") ? null : stepRecord.crm_account`,
           crm_sales_order: cel`has(stepRecord.crm_sales_order) && stepRecord.crm_sales_order != null ? stepRecord.crm_sales_order : null`,
-          crm_contract: cel`has(stepRecord.crm_contract) && stepRecord.crm_contract != null ? stepRecord.crm_contract : null`,
+          crm_contract: cel`!(has(stepRecord.crm_sales_order) && stepRecord.crm_sales_order != null && stepRecord.crm_sales_order != "") && has(stepRecord.crm_contract) && stepRecord.crm_contract != null && stepRecord.crm_contract != "" ? stepRecord.crm_contract : null`,
           payment_date: cel`paymentDate`,
           amount: cel`amount`,
           method: cel`method`,

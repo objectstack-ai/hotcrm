@@ -296,4 +296,18 @@ describe('a rule that counts what the writer cannot open, and names none of it',
       expect(refusal(answer), JSON.stringify(answer.body)).toEqual([404, 'RECORD_NOT_FOUND']);
     }, 60_000);
   });
+
+  it('Record Payment on a step of East\'s order with a customer East\'s finance cannot open', async () => {
+    const theirs = await account(southRep);
+    const contract = await document('crm_contract', theirs, southRep);
+    const { order, set } = await billedOrder(theirs, eastRep);
+    await force('crm_sales_order', order, { crm_contract: contract });
+    await force('crm_billing_milestone', set.crm_billing_milestone, { crm_contract: contract });
+    const by = await holds('crm_ar_accountant', EAST);
+    expect([await letters(by, 'crm_account', theirs, 'R'), await letters(by, 'crm_contract', contract, 'R')], 'the premise').toEqual(['-', '-']);
+    const run = await verify.flows.run('billing_milestone_record_payment', { recordId: set.crm_billing_milestone, objectName: 'crm_billing_milestone' }, { as: by.token });
+    const done = (await verify.flows.resume(run as never, { paymentDate: '2026-12-05', amount: 7, method: 'other' }, { as: by.token })) as Rec;
+    const made = (await verify.rows('crm_payment', { crm_sales_order: order })).find((r) => Number(r.amount) === 7);
+    expect([made?.crm_account, made?.crm_contract, made?.owner_id, made?.owning_company_id], JSON.stringify(done).slice(0, 600)).toEqual([theirs, contract, eastRep.id, EAST]);
+  }, 60_000);
 });
