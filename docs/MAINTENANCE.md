@@ -55,7 +55,9 @@ can silently invalidate existing metadata or **seed data** (see §4). Treat ever
 1. Bump all `@objectstack/*` deps in [`package.json`](../package.json) together —
    they are released in lockstep, so keep them on one version line.
 2. Update `engines.protocol` in [`objectstack.manifest.json`](../objectstack.manifest.json)
-   to match the installed `@objectstack/spec` (e.g. `^19.0.0`; the template manifest
+   to the protocol the installed `@objectstack/spec` speaks — its handshake constant
+   `PROTOCOL_VERSION` (`@objectstack/spec/kernel`), not the package version: spec
+   19.1.0 still speaks `19.0.0`, so the range stays `^19.0.0` (the template manifest
    carries no `specVersion` since 18.4.0, ADR-0049), and the same
    range declared in all six package manifests
    ([`src/sales/index.ts`](../src/sales/index.ts),
