@@ -24,7 +24,9 @@ records it here afterwards.
   the account and its contract; another account's order or contract is
   refused. The Order picker lists only the account's Confirmed and Completed
   orders, the ones a request can be submitted on; a request whose order later
-  goes back to draft or is cancelled keeps it.
+  goes back to draft or is cancelled keeps it. The Contract picker lists only
+  the account's Activated, Expired and Terminated contracts, for the same
+  reason; the contract an order fills in is kept whatever its status.
 - **The seller, in a group of companies.** Seller Company is taken from the
   order, or without an order from the contract, and taken again when the
   request moves to another one. It can be changed until the request is

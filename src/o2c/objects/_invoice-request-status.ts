@@ -48,6 +48,19 @@ export const INVOICE_REQUEST_HOLDING_STATUSES = ['in_approval', 'to_invoice', 'p
 export const INVOICEABLE_ORDER_STATUSES = ['confirmed', 'completed'] as const;
 
 /**
+ * The contract statuses an invoice request may be submitted on, with no order
+ * (hotcrm#3146): Activated, Expired and Terminated; an Expired or Terminated
+ * contract may still have invoicing left. The request's Contract picker lists
+ * only these (hotcrm#3249), so a rep is not offered a Draft, In Approval or
+ * Pending Signature contract the submit then refuses (`contract_not_active`).
+ * `invoice_request_quota` (`invoice_request.hook.ts`) spells the same three
+ * inside its sandboxed body; `test/o2c-invoice-request-contract-picker.test.ts`
+ * pins what the picker admits equal to what the submit accepts, status by
+ * status.
+ */
+export const INVOICEABLE_CONTRACT_STATUSES = ['activated', 'expired', 'terminated'] as const;
+
+/**
  * Whether a request In Approval still fits its deal's Available to Request
  * (hotcrm#3055, the maintainer 2026-12-23: no automatic rejection; finance's
  * page shows the figure and marks it when it is exceeded). Written by
