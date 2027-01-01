@@ -2,6 +2,7 @@
 
 import { ObjectSchema, Field } from '@objectstack/spec/data';
 import { P, cel } from '@objectstack/spec';
+import { sellerCompanyField, sellerIsCompany } from './_seller-company';
 
 /**
  * Sales Order (REQ-0010, hotcrm#2555).
@@ -109,6 +110,11 @@ export const SalesOrder = ObjectSchema.create({
   // crm_account, like the quote and the contract: whoever reaches the account
   // reaches its orders, and the lines derive one level further.
   sharingModel: 'controlled_by_parent',
+  // Whose order it is, in a group of companies (hotcrm#3067): the company of
+  // the document the order is made from, never of the customer the group
+  // shares. The quote module puts the Source Quote before both
+  // (`src/revenue/extensions/sales-order-quote.extension.ts`).
+  owningCompany: { inheritFrom: ['crm_contract', 'crm_opportunity'] },
   // Change Owner is offered (#2697), against the `controlled_by_parent` default
   // of off: an order has a real owner, the rep who runs it.
   userActions: { transfer: true },
@@ -304,6 +310,13 @@ export const SalesOrder = ObjectSchema.create({
       allowCreate: false,
     }),
 
+    // The company that sells (hotcrm#3066), which the order's invoice requests
+    // and invoices take. Shown in a group of companies only
+    // (`_seller-company.ts`). Locked for people past Draft with the order's
+    // amount and lines, in `sales_order_workflow`, not `readonlyWhen`: the note
+    // on Subtotal below.
+    seller_company: sellerCompanyField('basic'),
+
     customer_po_number: Field.text({
       label: 'Customer PO Number',
       group: 'basic',
@@ -401,13 +414,16 @@ export const SalesOrder = ObjectSchema.create({
 
     // The order's key in another system (an ERP, a shop), the match key a
     // later import updates on — the pattern of `crm_invoice.erp_ref`. Nullable
-    // and unique: most orders have none, and no two share one.
+    // and unique inside a company (hotcrm#3067): most orders have none, and no
+    // two of one company share one. Two companies may, so the platform never
+    // finds an order by it alone: an import's reference cell names the order by
+    // its number.
     external_ref: Field.text({
       label: 'External Reference',
       group: 'system',
       maxLength: 120,
-      unique: true,
-      description: "The order's number in another system. An import naming the same reference updates this order.",
+      unique: 'company',
+      description: "The order's number in another system. An import naming the same reference updates this order of the same company.",
     }),
   },
 
@@ -431,6 +447,7 @@ export const SalesOrder = ObjectSchema.create({
   // Predicates below are TOTAL: every `record.x` read is `has()`-guarded
   // (AGENTS.md; test/object-validation-predicates.test.ts).
   validations: [
+    sellerIsCompany,
     {
       name: 'shipped_after_order',
       type: 'script',

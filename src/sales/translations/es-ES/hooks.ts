@@ -1,6 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import type { TranslationData } from '@objectstack/spec/system';
+import { sellerCompanyRefusals } from './seller-company';
 
 /**
  * Español (es-ES) — the Sales hooks' refusal sentences (#2496).
@@ -154,6 +155,16 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           contract_value: { message: 'El Valor del Contrato de un contrato activado solo cambia con una orden de cambio: elija Cambiar, y el cambio se aplica cuando se aprueba y se sube en ella el acuerdo complementario.' },
           end_date: { message: 'La Fecha de Fin de un contrato activado solo cambia con una orden de cambio: elija Cambiar, y el cambio se aplica cuando se aprueba y se sube en ella el acuerdo complementario.' },
           payment_terms: { message: 'Las Condiciones de Pago de un contrato activado solo cambian con una orden de cambio: elija Cambiar, y el cambio se aplica cuando se aprueba y se sube en ella el acuerdo complementario.' },
+          start_date: { message: 'La Fecha de Inicio de un contrato activado está fijada por el contrato firmado y no se edita directamente: solo cambia con una orden de cambio. Elija Cambiar, y el cambio se aplica cuando se aprueba y se sube en ella el acuerdo complementario.' },
+          contract_term_months: { message: 'El Plazo del Contrato (Meses) de un contrato activado está fijado por el contrato firmado y no se edita directamente: solo cambia con una orden de cambio. Elija Cambiar, y el cambio se aplica cuando se aprueba y se sube en ella el acuerdo complementario.' },
+          billing_frequency: { message: 'La Frecuencia de Facturación de un contrato activado está fijada por el contrato firmado y no se edita directamente: solo cambia con una orden de cambio. Elija Cambiar, y el cambio se aplica cuando se aprueba y se sube en ella el acuerdo complementario.' },
+          contract_type: { message: 'El Tipo de Contrato de un contrato activado está fijado por el contrato firmado y no se edita directamente: solo cambia con una orden de cambio. Elija Cambiar, y el cambio se aplica cuando se aprueba y se sube en ella el acuerdo complementario.' },
+          special_terms: { message: 'Los Términos Especiales de un contrato activado están fijados por el contrato firmado y no se editan directamente: solo cambian con una orden de cambio. Elija Cambiar, y el cambio se aplica cuando se aprueba y se sube en ella el acuerdo complementario.' },
+          crm_account: { message: 'La Cuenta de un contrato activado está fijada por el contrato firmado y no se edita directamente: solo cambia con una orden de cambio. Elija Cambiar, y el cambio se aplica cuando se aprueba y se sube en ella el acuerdo complementario.' },
+          signed_date: { message: 'La Fecha de Firma de un contrato activado está fijada por el contrato firmado y no se edita directamente: solo cambia con una orden de cambio. Elija Cambiar, y el cambio se aplica cuando se aprueba y se sube en ella el acuerdo complementario.' },
+          signed_by: { message: 'El campo Firmado Por de un contrato activado está fijado por el contrato firmado y no se edita directamente: solo cambia con una orden de cambio. Elija Cambiar, y el cambio se aplica cuando se aprueba y se sube en ella el acuerdo complementario.' },
+          signed_copy: { message: 'La Copia firmada de un contrato activado es el contrato tal como se firmó y no se reemplaza: un acuerdo complementario va en una orden de cambio. Elija Cambiar, y el cambio se aplica cuando se aprueba y se sube en ella el acuerdo complementario.' },
+          expired: { message: 'Un contrato expirado se conserva en el registro tal como se firmó: sus condiciones, su cuenta y los datos de la firma no se editan. Una renovación es un contrato nuevo.' },
         },
       },
       VALIDATION_FAILED: {
@@ -179,11 +190,11 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
   contract_delete_guard: {
     refusals: {
       RECORD_LOCKED: {
-        message: 'El contrato {{contract}} está Activado, así que no se puede eliminar. Rescíndalo antes.',
+        message: 'El contrato «{{contract}}» está Activado, así que no se puede eliminar. Rescíndalo antes.',
         reasons: {
-          expired: { message: 'El contrato {{contract}} está Expirado, así que no se puede eliminar: un contrato expirado se conserva en el registro.' },
-          submitted: { message: 'El contrato {{contract}} se envió a aprobación, así que no se puede eliminar: un contrato enviado se conserva en el registro. Rescíndalo en su lugar.' },
-          not_draft: { message: 'El contrato {{contract}} no es un Borrador, así que no se puede eliminar: solo se elimina un Borrador que nunca se envió a aprobación.' },
+          expired: { message: 'El contrato «{{contract}}» está Expirado, así que no se puede eliminar: un contrato expirado se conserva en el registro.' },
+          submitted: { message: 'El contrato «{{contract}}» se envió a aprobación, así que no se puede eliminar: un contrato enviado se conserva en el registro. Rescíndalo en su lugar.' },
+          not_draft: { message: 'El contrato «{{contract}}» no es un Borrador, así que no se puede eliminar: solo se elimina un Borrador que nunca se envió a aprobación.' },
         },
       },
     },
@@ -351,6 +362,10 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           amount_in_approval: {
             message: 'El pedido {{order}} está En aprobación, así que su importe ya no se puede cambiar. Retire primero su aprobación.',
           },
+          seller_confirmed: { message: 'El pedido {{order}} está Confirmado, así que su empresa vendedora ya no se puede cambiar. Pulse antes «Volver a Borrador».' },
+          seller_completed: { message: 'El pedido {{order}} está Completado, así que su empresa vendedora ya no se puede cambiar.' },
+          seller_cancelled: { message: 'El pedido {{order}} está Cancelado, así que su empresa vendedora ya no se puede cambiar.' },
+          seller_in_approval: { message: 'El pedido {{order}} está En aprobación, así que su empresa vendedora ya no se puede cambiar. Retire primero su aprobación.' },
           delete_confirmed: {
             message: 'El pedido {{order}} está Confirmado, así que no se puede eliminar. Pulse antes «Volver a Borrador» o «Cancelar pedido».',
           },
@@ -362,6 +377,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           },
           contract_in_approval: { message: 'El contrato del pedido {{order}} está En aprobación, así que las líneas del pedido ya no se pueden añadir, cambiar ni eliminar. Espere la aprobación del contrato o retírela.' },
           amount_contract_in_approval: { message: 'El contrato del pedido {{order}} está En aprobación, así que el importe del pedido ya no se puede cambiar. Espere la aprobación del contrato o retírela.' },
+          seller_contract_in_approval: { message: 'El contrato del pedido {{order}} está En aprobación, así que la empresa vendedora del pedido ya no se puede cambiar. Espere la aprobación del contrato o retírela.' },
         },
       },
       VALIDATION_FAILED: {
@@ -376,6 +392,9 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
       },
     },
   },
+  // Which company may be named as the seller (hotcrm#3066).
+  sales_order_seller_company: sellerCompanyRefusals,
+  contract_seller_company: sellerCompanyRefusals,
   // Which contract a person may link an order to (hotcrm#2917).
   sales_order_contract_link: {
     refusals: {

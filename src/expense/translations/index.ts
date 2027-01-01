@@ -14,7 +14,6 @@ import { esES } from './es-ES';
  *
  * ⚠️ A row for an item this package does not register belongs to the package
  * that does — `test/i18n-package-ownership.test.ts` holds every pack to that.
- * The expense's Project field is Project Delivery's, so its label is there.
  */
 export const ExpenseTranslations: TranslationBundle = {
   en,

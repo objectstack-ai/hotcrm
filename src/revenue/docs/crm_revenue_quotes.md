@@ -153,6 +153,13 @@ the quote's price, its approval and its opportunity's approval. A quote saved
 before this release keeps its button until its next such change. Only the
 button is hidden.
 
+The header names the company that sells, with its tax number. In a group of
+companies that is the quote's **Seller Company**, which you can change in Edit;
+it does not change who can see the quote. A quote of somebody at the head office,
+not made from a company's opportunity, belongs to no company and prints the
+organization's name, without a tax number. When the quote is **Accepted**, the
+seller's legal name and tax number are copied onto it and no longer change.
+
 The document carries only what the customer should read. The discount approval,
 the **Price Book**, the quote's **Status** and its **Internal Notes** are not
 printed.
@@ -212,10 +219,11 @@ it once the approver has decided the account. The message names no account.
 
 ## Quote auto-expiration (automatic)
 
-Where the deployment has switched scheduled work on, a daily job marks any
+Where the deployment runs scheduled work, the default since ObjectStack 19.1.0,
+a daily job marks any
 still-open quote past its expiration date as **Expired**. The time of day it
-runs is set on the **Quote Auto-Expiration** flow. A default install
-boots that job unbound, and a lapsed quote keeps its status until someone
+runs is set on the **Quote Auto-Expiration** flow. A deployment that switches
+scheduled work off boots that job unbound, and a lapsed quote keeps its status until someone
 changes it. Re-issue a fresh quote if the deal is still live.
 
 ---

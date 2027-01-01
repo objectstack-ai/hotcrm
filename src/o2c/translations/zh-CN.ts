@@ -1,6 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import type { TranslationData } from '@objectstack/spec/system';
+import { sellerCompanyRefusals } from '../../sales/translations/zh-CN/seller-company';
 
 /**
  * 简体中文 (zh-CN) — the Order to Cash module's own translations: every row whose
@@ -82,6 +83,9 @@ export const zhCN: TranslationData = {
         },
       },
     },
+    // Which company may be named as the seller (hotcrm#3066).
+    invoice_request_seller_company: sellerCompanyRefusals,
+    invoice_seller_company: sellerCompanyRefusals,
     // The invoice request's refusals (hotcrm#3054); the row stamp's are the invoice's own sentences.
     invoice_request_row_stamp: {
       refusals: {
@@ -277,6 +281,9 @@ export const zhCN: TranslationData = {
         billing_milestone_source: { message: '请选择这个节点所属的订单或合同。' },
       },
       fields: {
+        owner_id: {
+          label: '负责人',
+        },
         name: {
           label: '节点名称',
           help: '合同里这一步的说法，例如「预付款 30%」「上线」「第二年」。',
@@ -347,6 +354,8 @@ export const zhCN: TranslationData = {
       pluralLabel: '发票',
       description: '财务开给客户的发票，挂在订单或合同上',
       _validations: {
+        seller_is_company: { message: '卖方公司必须是类型为“公司”的业务单元。' },
+        seller_is_company_check: { message: '卖方公司必须是类型为“公司”的业务单元。' },
         invoice_due_not_before_issue: { message: '到期日（{{ record.due_date | date:iso }}）早于开票日期（{{ record.issue_date | date:iso }}）。请填写开票日期当天或之后的到期日。' },
         invoice_e_invoice_not_voided: { message: '数电发票不能作废，请申请红冲' },
         invoice_paper_void_in_issue_month: { message: '纸质发票只能在开票当月（{{ record.issue_date | date:iso }}）作废。跨月后请申请红冲。' },
@@ -506,7 +515,7 @@ export const zhCN: TranslationData = {
         },
         erp_ref: {
           label: 'ERP 编号',
-          help: '这张发票在财务系统中的编号。导入同一编号的行会更新这张发票。',
+          help: '这张发票在财务系统中的编号。导入同一公司、同一编号的行会更新这张发票。',
         },
         synced_at: {
           label: '同步时间',
@@ -514,6 +523,7 @@ export const zhCN: TranslationData = {
         owner_id: {
           label: '负责人',
         },
+        seller_company: { label: '卖方公司', help: '签约和开票的卖方是哪家公司。自动填入本记录所属的公司，或取自来源单据的卖方。改动它不影响谁能查看或编辑这条记录。' },
       },
       // Red reversal on the invoice (hotcrm#3059).
       _actions: {
@@ -675,6 +685,9 @@ export const zhCN: TranslationData = {
         payment_amount_above_zero: { message: '回款的金额必须大于 0。' },
       },
       fields: {
+        owner_id: {
+          label: '负责人',
+        },
         payment_number: {
           label: '回款编号',
         },
@@ -715,7 +728,7 @@ export const zhCN: TranslationData = {
         },
         erp_ref: {
           label: 'ERP 编号',
-          help: '这笔回款在财务系统中的编号。导入同一编号的行会更新这笔回款。',
+          help: '这笔回款在财务系统中的编号。导入同一公司、同一编号的行会更新这笔回款。',
         },
         synced_at: {
           label: '同步时间',
@@ -921,6 +934,7 @@ export const zhCN: TranslationData = {
         owner_id: {
           label: '负责人',
         },
+        seller_company: { label: '卖方公司', help: '签约和开票的卖方是哪家公司。自动填入本记录所属的公司，或取自来源单据的卖方。改动它不影响谁能查看或编辑这条记录。' },
       },
       _views: {
         all_invoice_requests: {
@@ -961,6 +975,8 @@ export const zhCN: TranslationData = {
         },
       },
       _validations: {
+        seller_is_company: { message: '卖方公司必须是类型为“公司”的业务单元。' },
+        seller_is_company_check: { message: '卖方公司必须是类型为“公司”的业务单元。' },
         invoice_request_order_or_contract: {
           message: '请选择这张发票所对应的订单或合同。',
         },

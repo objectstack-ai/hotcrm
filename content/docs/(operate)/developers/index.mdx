@@ -41,7 +41,7 @@ That first start always loads the **English** demo data, whatever your language:
 
 ## Repository shape
 
-HotCRM builds **one** ObjectStack artifact that carries **seven packages** (ADR-0130): `app.objectstack.hotcrm`, the `type: app` package in `src/sales/`, and six modules — service in `src/service/`, revenue (products and quotes) in `src/revenue/`, marketing in `src/marketing/`, order to cash in `src/o2c/`, expenses in `src/expense/` and project delivery in `src/psa/`. Each has an `index.ts` with its own `defineStack()`; `objectstack.composition.ts` builds the stacks and `objectstack.config.ts` composes them into the artifact. A directory under `src/` is a package. Every item registers with the package of its directory: an app action that launches a module's flow, or an app dashboard tile that binds a module's dataset, reaches it across the artifact. A file may import from its own directory or from `src/sales/` — never sideways between modules; the one exception is project delivery, which builds on expenses.
+HotCRM builds **one** ObjectStack artifact that carries **six packages** (ADR-0130): `app.objectstack.hotcrm`, the `type: app` package in `src/sales/`, and five modules — service in `src/service/`, revenue (products and quotes) in `src/revenue/`, marketing in `src/marketing/`, order to cash in `src/o2c/` and expenses in `src/expense/`. Each has an `index.ts` with its own `defineStack()`; `objectstack.composition.ts` builds the stacks and `objectstack.config.ts` composes them into the artifact. A directory under `src/` is a package. Every item registers with the package of its directory: an app action that launches a module's flow, or an app dashboard tile that binds a module's dataset, reaches it across the artifact. A file may import from its own directory or from `src/sales/` — never sideways between modules.
 
 ```text
 hotcrm/
@@ -54,7 +54,6 @@ hotcrm/
 │   ├── marketing/      # module — campaigns and campaign members
 │   ├── o2c/            # module — payment plans, invoices, payments
 │   ├── expense/        # module — expenses, expense reports, travel requests
-│   ├── psa/            # module — projects, staffing, budgets, timesheets
 │   └── docs/           # package docs, shipped inside the built artifact
 ├── apps/docs/          # Fumadocs app
 └── content/docs/       # documentation content

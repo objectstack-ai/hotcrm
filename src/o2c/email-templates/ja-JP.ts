@@ -12,7 +12,7 @@ export const jaJP: EmailTemplatePack = {
   'crm.invoice_request_rejected': {
     label: '請求書発行依頼の却下',
     subject: '請求書発行依頼 {{number}} が却下されました',
-    bodyHtml: '<p>請求書発行依頼 {{number}} が却下されました。依頼の承認コメントを確認し、修正して再提出するか、依頼を取り消してください。</p>',
+    bodyHtml: '<p>請求書発行依頼 {{number}} が却下されました。承認者のコメント：{{comment}}</p><p>依頼を修正して再提出するか、依頼を取り消してください。</p>',
   },
   'crm.invoice_registered': {
     label: '請求書の登録',

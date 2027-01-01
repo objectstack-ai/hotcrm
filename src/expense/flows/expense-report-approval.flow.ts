@@ -7,23 +7,20 @@ type Flow = Automation.Flow;
 type FlowEdge = Flow['edges'][number];
 
 /**
- * Expense report approval for a report with NO project (REQ-0011,
+ * Expense report approval (REQ-0011,
  * hotcrm#2559; it replaces the per-expense approval hotcrm#2556 shipped).
  * Submitting a report opens an approval request for the submitter's manager
  * (`sys_user.manager_id` of the report's owner), who decides from the
  * approvals Inbox. A report totalling EXPENSE_FINANCE_REVIEW_AMOUNT or more
- * then goes to a Finance Controller as well, the line the project path uses
- * too. Each expense on the report follows its status
+ * then goes to a Finance Controller as well. Each expense on the report follows its status
  * (`../objects/expense_report.hook.ts`).
  *
- * ## Two paths, never both
+ * ## Every report
  *
- * A report on a project goes to the project's Project Manager
- * (`expense_report_project_approval`, Project Delivery's,
- * `src/psa/flows/expense-report-project-approval.flow.ts`). This flow starts
- * only when the report names no project, and that one only when it does; the two entry conditions are exact complements, pinned by
- * `test/expense-module.test.ts`. With Project Delivery disabled the project
- * field leaves the report, so every report comes here.
+ * Every submitted report comes here. Until hotcrm#3214 a report on a project
+ * went to the project's Project Manager instead, and this flow started only
+ * on a report with no project; Project Delivery left the package with that
+ * card, and so did the project branch.
  *
  * ## No manager
  *
@@ -57,9 +54,6 @@ type FlowEdge = Flow['edges'][number];
  * (it has no expenses yet), so this flow has no insert twin.
  */
 
-/** No project on the record: the field is absent (Project Delivery off), null, or empty. */
-const NO_PROJECT = P`(!has(record.crm_project) || record.crm_project == null || record.crm_project == "")`;
-
 /**
  * Entry: a save that moves the report to Submitted. `previous.status` keeps
  * a write that does not change the status (a recall's restore, a re-save)
@@ -67,15 +61,6 @@ const NO_PROJECT = P`(!has(record.crm_project) || record.crm_project == null || 
  */
 export const EXPENSE_REPORT_SUBMITTED_NOW = P`has(record.status) && record.status == "submitted"
   && (!has(previous.status) || previous.status != "submitted")`;
-
-/** The entry conditions of this flow, exported so the test can hold them against Project Delivery's. */
-export const EXPENSE_REPORT_NO_PROJECT_CONDITION = NO_PROJECT;
-
-/**
- * Both predicates at once. Spelled out rather than interpolated: the `P` tag
- * quotes an interpolated value as a CEL literal, not as an expression.
- */
-const both = (a: { source: string }, b: { source: string }) => ({ dialect: 'cel' as const, source: `(${a.source}) && (${b.source})` });
 
 const RECALLED = {
   approver_review: P`has(vars.approver_review) && has(vars.approver_review.decision) && vars.approver_review.decision == "recall"`,
@@ -100,7 +85,7 @@ const NO_MANAGER = P`!has(vars.ownerRecord) || vars.ownerRecord == null
 export const ExpenseReportApprovalFlow: Flow = {
   name: 'expense_report_approval',
   label: 'Expense Report Approval',
-  description: `When an expense report with no project is submitted: the submitter's manager decides (the Finance Controllers when there is none), and a report totalling ${EXPENSE_FINANCE_REVIEW_AMOUNT} or more then goes to a Finance Controller.`,
+  description: `When an expense report is submitted: the submitter's manager decides (the Finance Controllers when there is none), and a report totalling ${EXPENSE_FINANCE_REVIEW_AMOUNT} or more then goes to a Finance Controller.`,
   type: 'record_change',
   status: 'active',
   // Elevated for the reasons `opportunity_approval` gives: the gate must
@@ -113,8 +98,8 @@ export const ExpenseReportApprovalFlow: Flow = {
     {
       id: 'start',
       type: 'start',
-      label: 'Start (report with no project submitted)',
-      config: { objectName: 'crm_expense_report', triggerType: 'record-after-update', condition: both(EXPENSE_REPORT_SUBMITTED_NOW, NO_PROJECT) },
+      label: 'Start (report submitted)',
+      config: { objectName: 'crm_expense_report', triggerType: 'record-after-update', condition: EXPENSE_REPORT_SUBMITTED_NOW },
     },
     {
       id: 'get_owner',

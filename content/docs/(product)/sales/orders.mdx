@@ -129,13 +129,13 @@ The decision is made again on every **Confirm Order**.
 
 | Section | Fields |
 | --- | --- |
-| **Order Information** | Order number, name, owner, account, contact, opportunity, status, order date, contract, customer PO number, description |
+| **Order Information** | Order number, name, owner, account, contact, opportunity, status, order date, contract, seller company *(in a group of companies; see [The seller company](/docs/sales/contracts#the-seller-company))*, customer PO number, description |
 | **Pricing** | Subtotal, discount %, discount amount, tax, shipping & handling, total price, payment terms |
 | **Delivery** | Fulfillment status, shipped date |
 | **Addresses** | Billing address, shipping address |
 | **System** | External reference |
 
-The **Customer PO Number** is the number on the customer's own purchase order. The **External Reference** is the order's number in another system, such as the order system it came from; no two orders share one.
+The **Customer PO Number** is the number on the customer's own purchase order. The **External Reference** is the order's number in another system, such as the order system it came from; no two orders of one company share one.
 
 ## Order lines
 
@@ -157,7 +157,7 @@ The subtotal is recalculated on every line you add, change or remove, and the di
 
 ## A confirmed order's lines and amount are locked
 
-Once an order leaves **Draft**, its lines cannot be added, changed or removed, and the **Order Lines** list stops offering **New**, and a line's menu no longer has **Edit** or **Delete**. Its **Subtotal**, **Discount %**, **Tax** and **Shipping & Handling** cannot be changed either, so its **Total Price** stays what was confirmed: the order contract, the payment plan and a framework agreement's quota all read it. To change a confirmed order's lines or amount, click **Back to Draft**, change them, and click **Confirm Order** again; the contract and the payment plan then follow the new total as they do for any change while the order is a draft. While it is back in Draft the order does not count towards a framework agreement's Order Amount. A completed or cancelled order's lines and amount stay as they are: a difference goes on a new order. The order's other fields, such as the delivery fields, stay editable. Imports and the system's own updates are not held by this rule.
+Once an order leaves **Draft**, its lines cannot be added, changed or removed, and the **Order Lines** list stops offering **New**, and a line's menu no longer has **Edit** or **Delete**. Its **Subtotal**, **Discount %**, **Tax** and **Shipping & Handling** cannot be changed either, so its **Total Price** stays what was confirmed: the order contract, the payment plan and a framework agreement's quota all read it. To change a confirmed order's lines or amount, click **Back to Draft**, change them, and click **Confirm Order** again; the contract and the payment plan then follow the new total as they do for any change while the order is a draft. While it is back in Draft the order does not count towards a framework agreement's Order Amount. A completed or cancelled order's lines and amount stay as they are: a difference goes on a new order. In a group of companies the order's **Seller Company** locks together with the amount, and for as long: the order's invoice requests and invoices take it, so choose it while the order is a draft. On a completed order, choose another company on the invoice request or the invoice instead. The order's other fields, such as the delivery fields, stay editable. An import is held to this rule as a person is; the system's own updates are not.
 
 ## A confirmed or completed order cannot be deleted
 

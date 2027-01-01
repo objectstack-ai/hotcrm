@@ -20,7 +20,7 @@ export const ServiceAgentProfile = {
   // `crm_user`, which says nothing here, so silence never re-shows an app.
   // Service agents and managers work in the Service app, which carries the
   // customers and their own tasks.
-  tabPermissions: { crm_enterprise: 'hidden' as const, crm_marketing: 'hidden' as const, crm_o2c: 'hidden' as const, crm_psa: 'hidden' as const },
+  tabPermissions: { crm_enterprise: 'hidden' as const, crm_marketing: 'hidden' as const, crm_o2c: 'hidden' as const },
   objects: {
     // Their own expenses and travel requests, as every internal set (hotcrm#2556, hotcrm#2578, `_expense-grants.ts`).
     crm_expense: EXPENSE_OWN,

@@ -124,39 +124,42 @@ on objects that offer it. Who holds it:
   quotes, contracts, orders, tasks and meetings.
 - **Service Director** — cases. The open critical cases shared to the director
   are read only, so this reaches the director's own cases.
-- **Marketing User** — the campaigns they may edit. **Project Manager** — the
-  projects they may edit.
+- **Marketing User** — the campaigns they may edit.
 - **Service Agent** — tasks only, so an escalation can hand work to the
   account owner. A **Sales Representative** holds it nowhere.
 
 Change Owner is offered on a meeting only while it is Planned. It is not
 offered on a converted lead, on records
-whose owner is the person they are about (forecasts, timesheets, expenses,
-expense reports, travel requests), on reference data (products, rate cards,
-expense standards), or on lines and other parts of a parent record, which
-follow their parent. Hiding the button does not take the right away: a role
-that holds it can still change **Owner** on the edit form there, as a Sales
-Manager can on a forecast.
+whose owner is the person they are about (forecasts, expenses, expense
+reports, travel requests), on reference data (products, expense standards), or on lines and other parts of a parent record, which
+follow their parent. Payment plans, invoice requests, invoices and payments
+belong to the owner of their order, else of their contract, else of the
+account, and nobody can change that on the record itself.
+Elsewhere, hiding the button does not take the right away: a role that holds it
+can still change **Owner** on the edit form, as a Sales Manager can on a
+forecast.
 
 Two record-level rules sit on top of the object grants:
 
 - `crm_opportunity.is_private` — a deal flagged Private is visible only to its
   owner, including to the sets that hold org-wide opportunity read (Sales
-  Manager, Sales Leadership, Marketing User, Finance Controller, Project Manager).
+  Manager, Sales Leadership, Marketing User, Finance Controller). The one
+  exception is the approver a pending request on the deal waits on: they read
+  it until the request ends (ObjectStack 19.1), with no added write.
 - Field-level security masks `crm_account.health_score` (read-only below Sales
   Manager), `crm_case.internal_notes` (service-only; hidden from Sales Rep),
   `crm_account.annual_revenue` and the computed case SLA fields.
 
 ## Turning a module off
 
-HotCRM ships as the core app plus six modules — **HotCRM Service**,
-**HotCRM Revenue**, **HotCRM Marketing**, **HotCRM Order to Cash**,
-**HotCRM Expenses** and **HotCRM Project Delivery** — and a module you do not
+HotCRM ships as the core app plus five modules — **HotCRM Service**,
+**HotCRM Revenue**, **HotCRM Marketing**, **HotCRM Order to Cash** and
+**HotCRM Expenses** — and a module you do not
 use can be turned off on the **Installed Apps** page, **Setup → Apps & AI → Installed Apps**.
 Only the platform administrator can do that: the organization's owner and
 admins do not have the page and are refused, so they ask the platform
 administrator.
-HotCRM is one row there, marked with its six modules: expand the row, open the
+HotCRM is one row there, marked with its five modules: expand the row, open the
 module and choose **Disable**. **Enable** turns it back on.
 
 While a module is off, nobody sees it, administrators included:

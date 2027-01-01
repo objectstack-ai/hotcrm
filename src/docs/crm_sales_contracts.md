@@ -47,8 +47,9 @@ the approval move it. **Submit for Approval** is the button at the top of a
   submit it again.
 - **Approved**, it moves to **Pending Signature**, and its terms are locked:
   the value, the dates and term, the payment terms, the billing frequency, the
-  special terms, the contract type, the account and the contact. To change
-  them, use **Back to Draft** and submit it for approval again.
+  special terms, the contract type, the account, the contact and, in a group of
+  companies, the seller company. To change them, use **Back to Draft** and
+  submit it for approval again.
 - **Uploading the signed copy** on a **Pending Signature** contract and saving
   activates it. Nothing else activates a contract, through the form or the API.
 - **Terminate** ends a Draft, Pending Signature or Activated contract.
@@ -96,7 +97,7 @@ with who and when. Expired and Terminated stay final.
 **An activated or expired contract cannot be deleted**, by anyone,
 administrators included: it is the record of what was signed, and a framework
 agreement's orders would lose their contract with it. An expired contract
-stays on record.
+stays on record. Its menu offers no Delete, on the record and in a list row.
 
 **A sales rep or a sales manager deletes only a Draft never submitted for
 approval.** Once a contract has been submitted, even if it was rejected or
@@ -111,6 +112,22 @@ signed copy or sends it back to Draft; an Activated contract the rep
 terminates, or, on a contract the rep owns, changes with **Change**, which
 makes a change order for approval. A contract deleted together with its
 account, and the system's own deletes, are not held by this rule.
+
+## Contract Term and the dates
+
+A contract is saved only when its **Contract Term (Months)** is within one
+month of the months its dates span. The **End Date** is the term's last day
+and counts in it: a 12-month term from 2026-12-24 ends on 2027-12-23, the day
+before the anniversary. When the start falls on a day the end's month does not
+have, that month's last day completes it: one month from 2026-01-31 ends on
+2026-02-27. Only a save that changes the term or a date is checked: Back to
+Draft, Terminate or an edit of another field is not, so a term stored under an
+older count is corrected on the next edit that changes the term or the
+dates. On an Activated contract the term and the dates are locked, so there
+the term is corrected only through a change order. The edit form sends every field again, and a field sent with the value
+it already has is not a change. When a change order moves the End Date and
+the term no longer fits it, the term is counted again from the dates the same
+way.
 
 ## A contract's name
 
@@ -132,6 +149,20 @@ print it. Printing changes nothing else on the contract,
 so print it as often as you need. It is the button at the top of the contract
 once the contract is approved; on a **Draft** or **In Approval** contract it is
 in the **⋯** menu.
+
+The header names the company that sells: its **Legal Name** and **Tax Number**
+from **Setup → Users & Organization → Business Units**, or the unit's name when
+it has no legal name. In a group of companies the contract also shows **Seller
+Company**: the company the contract belongs to, which you can change in Edit
+while the contract is a **Draft**. It does not change who can see the contract.
+A contract of somebody at the head office, not made from a company's order or
+opportunity, belongs to no company: it shows no Seller Company and prints the
+organization's name, without a tax number. **Move to Another Company** on the
+contract gives it one; save it once more and the seller is filled. A
+contract that already has a seller keeps it when it is moved: change it too.
+When the contract becomes **Activated**, the seller's legal name and tax number
+are copied onto it (the organization's name, for a contract of no company), so
+a company renamed later still prints its old name there.
 
 The document carries only what the customer signs. What was planned, invoiced
 and received under the contract, its **Status**, its **Description**, and
@@ -228,6 +259,16 @@ change saved any other way, the API included, is refused. The contract stays
 activated, and its **Activity** tab shows every value before and after, with who
 changed it and when.
 
+The terms lock on activation: from then on the **Account**, **Start Date**,
+**Contract Term (Months)**, **Billing Frequency**, **Contract Type**, **Special
+Terms**, **Signed Date**, **Signed By** and **Signed Copy** are read-only too,
+and a direct change to one is refused by name. A supplementary agreement goes on
+the change order. The fields for running the contract (name, description,
+document, primary contact, opportunity, billing address, owner and renewal
+settings) stay editable. An **Expired** contract keeps the same locks: it stays
+on record as it was signed, and a renewal is a new contract. A **Terminated**
+contract is not locked, because a draft can be terminated too.
+
 ## Change orders
 
 A **Change Order** changes an activated contract's **Contract Value**, **End
@@ -273,7 +314,8 @@ name: contract_change_approval
 ## Renewals and expiration are watched for you
 
 Two automatic jobs make sure a contract never lapses unnoticed, on a deployment
-that has switched scheduled work on. A default install boots both unbound: no
+that runs scheduled work, the default since ObjectStack 19.1.0. A deployment
+that switches scheduled work off boots both unbound: no
 renewal task, notification or deal is created, and an activated contract past
 its end date stays activated until someone changes it.
 

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import type { TranslationData } from '@objectstack/spec/system';
+import { sellerCompanyRefusals } from '../../sales/translations/ja-JP/seller-company';
 
 /**
  * 日本語 (ja-JP) — the Order to Cash module's own translations: every row whose
@@ -82,6 +83,9 @@ export const jaJP: TranslationData = {
         },
       },
     },
+    // Which company may be named as the seller (hotcrm#3066).
+    invoice_request_seller_company: sellerCompanyRefusals,
+    invoice_seller_company: sellerCompanyRefusals,
     // The invoice request's refusals (hotcrm#3054); the row stamp's are the invoice's own sentences.
     invoice_request_row_stamp: {
       refusals: {
@@ -277,6 +281,9 @@ export const jaJP: TranslationData = {
         billing_milestone_source: { message: 'このステップが属する注文または契約を選択してください。' },
       },
       fields: {
+        owner_id: {
+          label: '所有者',
+        },
         name: {
           label: 'マイルストーン',
           help: '契約上のこのステップの呼び名。例：「前払い 30%」「稼働開始」「2 年目」。',
@@ -347,6 +354,8 @@ export const jaJP: TranslationData = {
       pluralLabel: '請求書',
       description: '経理が取引先に発行した請求書（受注または契約にひも付く）',
       _validations: {
+        seller_is_company: { message: '販売会社には、種別が「会社」のビジネスユニットを指定してください。' },
+        seller_is_company_check: { message: '販売会社には、種別が「会社」のビジネスユニットを指定してください。' },
         invoice_due_not_before_issue: { message: '支払期日（{{ record.due_date | date:iso }}）が発行日（{{ record.issue_date | date:iso }}）より前です。発行日以降の支払期日を入力してください。' },
         invoice_e_invoice_not_voided: { message: '全面デジタル化電子インボイス（数電発票）は取消できません。赤字訂正（紅冲）を申請してください。' },
         invoice_paper_void_in_issue_month: { message: '紙の請求書は発行月（{{ record.issue_date | date:iso }}）のうちにのみ取消できます。翌月以降は赤字訂正（紅冲）を申請してください。' },
@@ -506,7 +515,7 @@ export const jaJP: TranslationData = {
         },
         erp_ref: {
           label: 'ERP 参照番号',
-          help: '経理システムでのこの請求書のキー。同じ参照番号の行をインポートすると、この請求書が更新されます。',
+          help: '経理システムでのこの請求書のキー。同じ会社の同じ参照番号の行をインポートすると、この請求書が更新されます。',
         },
         synced_at: {
           label: '同期日時',
@@ -514,6 +523,7 @@ export const jaJP: TranslationData = {
         owner_id: {
           label: '所有者',
         },
+        seller_company: { label: '販売会社', help: '販売し、売主として記載される会社。このレコードが属する会社、または作成元の書類の売主が自動で入ります。変更しても、レコードを閲覧・編集できる人は変わりません。' },
       },
       // Red reversal on the invoice (hotcrm#3059).
       _actions: {
@@ -675,6 +685,9 @@ export const jaJP: TranslationData = {
         payment_amount_above_zero: { message: '入金の金額は 0 より大きくしてください。' },
       },
       fields: {
+        owner_id: {
+          label: '所有者',
+        },
         payment_number: {
           label: '入金番号',
         },
@@ -715,7 +728,7 @@ export const jaJP: TranslationData = {
         },
         erp_ref: {
           label: 'ERP 参照番号',
-          help: '経理システムでのこの入金のキー。同じ参照番号の行をインポートすると、この入金が更新されます。',
+          help: '経理システムでのこの入金のキー。同じ会社の同じ参照番号の行をインポートすると、この入金が更新されます。',
         },
         synced_at: {
           label: '同期日時',
@@ -921,6 +934,7 @@ export const jaJP: TranslationData = {
         owner_id: {
           label: '所有者',
         },
+        seller_company: { label: '販売会社', help: '販売し、売主として記載される会社。このレコードが属する会社、または作成元の書類の売主が自動で入ります。変更しても、レコードを閲覧・編集できる人は変わりません。' },
       },
       _views: {
         all_invoice_requests: {
@@ -961,6 +975,8 @@ export const jaJP: TranslationData = {
         },
       },
       _validations: {
+        seller_is_company: { message: '販売会社には、種別が「会社」のビジネスユニットを指定してください。' },
+        seller_is_company_check: { message: '販売会社には、種別が「会社」のビジネスユニットを指定してください。' },
         invoice_request_order_or_contract: {
           message: 'この請求書の対象となる受注または契約を選択してください。',
         },

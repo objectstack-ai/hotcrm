@@ -74,14 +74,6 @@ const RUNTIME_TEST_FILES = [
   // `forecast_owner_name` hook and the `forecast_owner_rename` flow on the user
   // record, run against the booted app in one file.
   'forecast-owner-title.test.ts',
-  // hotcrm#2568 — a staffing row's title follows a rename of its person: the
-  // `project_member_person_name` hook and the `project_member_person_rename`
-  // flow on the user record, run against the booted app in one file.
-  'psa-member-title.test.ts',
-  // hotcrm#2939 — a deleted billing step derives the order's generated step
-  // again (`billing_step_derive_remainder`), beside the Prepare Billing
-  // derivation and the total-change flow, run on the booted app in one file.
-  'psa-prepare-billing-order-step.test.ts',
   // #2317 — filing a contract's signed copy dates the signature
   // (`contract_signed_copy_date`), beside the two signed-copy gates it serves.
   'contract-signed-copy.test.ts',
@@ -90,7 +82,7 @@ const RUNTIME_TEST_FILES = [
   'account-approval-reminder.test.ts',
   // hotcrm#2981 — the account-approval gate on the deal steps
   // (`quote_account_approval`, `sales_order_account_approval`,
-  // `contract_account_approval`, `project_account_approval`): every door, for
+  // `contract_account_approval`): every door, for
   // a Pending, a Rejected, an Approved and an empty account, on the booted app.
   'account-approval-deal-gate.test.ts',
   // #2804 — the contract form and Change (`contract_form_and_change`): the
@@ -156,6 +148,9 @@ const RUNTIME_TEST_FILES = [
   // figures they keep beside the summaries, on the booted app.
   'o2c-collection-plan.test.ts',
   'o2c-receivables.test.ts',
+  // hotcrm#3069 — a plan step, an invoice request, an invoice and a payment
+  // belong to the owner of their order or contract, and follow it.
+  'o2c-owner-follows-source.test.ts',
   // hotcrm#2724 — `sales_order_contract_fill`, the order's contract set
   // later and passed to its rows, on the booted app.
   'o2c-order-contract-later.test.ts',
@@ -181,6 +176,8 @@ const RUNTIME_TEST_FILES = [
   // each level, rejection, recall, changing an approved order) and
   // `sales_order_approval_status`: no confirm without it, a Draft on create.
   'sales-order-approval.test.ts',
+  'seller-company.test.ts',
+  'seller-company-locked.test.ts',
   // hotcrm#3088 — who is told through the contract approval: the platform's
   // request and outcome notices, `contract_signature_due` and `contract_activated_notice`.
   'contract-approval-notices.test.ts',
@@ -200,25 +197,19 @@ const RUNTIME_TEST_FILES = [
   // #3077 — who is told about a red reversal request (the approval's notices
   // and `invoice_reversal_registered_notice`), and the silent recall.
   'o2c-reversal-notices.test.ts',
-  // #2316 phase 1a — Project Delivery's four hooks, run as the people who use
-  // them: staffing, time costing, the timesheet's stamps, the approver gates.
-  'psa-objects.test.ts',
-  'psa-approvals.test.ts',
-  // #2545 (phase 2a) — the project task's rules and the project's computed
-  // Percent Complete, run as the people who plan and staff a project.
-  'psa-project-tasks.test.ts',
-  'psa-weekly-time.test.ts',
-  'psa-budget-versions.test.ts',
   // hotcrm#2556 — the expense module's guard and its two approvals, run as
   // the spender, the manager and finance, and with each module disabled.
+  // hotcrm#2939, hotcrm#3214 — a deleted billing-run step derives the
+  // order's generated step again (`billing_step_derive_remainder`), on the
+  // steps an install that billed with Project Delivery still holds.
+  'o2c-billing-step-delete.test.ts',
   'expense-module.test.ts',
   // hotcrm#2580 — a report read against its travel request: the amounts on
   // both, and the last paid report closing the request.
   'expense-report-request.test.ts',
-  // hotcrm#2578, hotcrm#2581 — the travel request's guards and its two
-  // approvals, the project path's insert twin included, run as the traveler,
-  // the manager and the Project Manager. Listed at hotcrm#2575: until then the
-  // project path's names were met only by the expense module's flow roster in
+  // hotcrm#2578, hotcrm#2581 — the travel request's guards and its approval,
+  // run as the traveler and the manager. Listed at hotcrm#2575: until then the
+  // approval's names were met only by the expense module's flow roster in
   // `expense-module.test.ts`, a list of names rather than a run.
   'expense-request.test.ts',
   // REQ-0005 — the lead conversion approval gate. Same precedent as the feature

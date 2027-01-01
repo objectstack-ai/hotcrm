@@ -218,7 +218,6 @@ const labelsOf = (cls: Cls): Set<string> =>
  * rule 6 is reported on #2611's PR, not decided here.
  */
 const HANT: Record<string, string> = {
-  'apps.crm_psa.label': '項目交付',
   'objects.crm_account._actions.log_call.label': '記錄通話',
   'objects.crm_account.fields.approval_status.label': '審批狀態',
   'objects.crm_account.fields.approval_status.options.pending': '待審批',
@@ -241,8 +240,6 @@ const HANT: Record<string, string> = {
   'objects.crm_opportunity.fields.qualification_approval_status.label': '立項審批',
   'objects.crm_opportunity.fields.status_change_approval_status.label': '狀態變更審批',
   'objects.crm_product.fields.datasheet.label': '規格書',
-  'objects.crm_project.fields.crm_opportunity.label': '商機',
-  'objects.crm_project.fields.crm_sales_order.label': '訂單',
   'objects.crm_quote._actions.reject_quote.label': '拒絕',
   'objects.crm_task._views.all_tasks.label': '全部任務',
 };
@@ -252,6 +249,9 @@ const HANT: Record<string, string> = {
  * Keyed `face|page|class|text` (page relative to `content/docs/`).
  */
 const ALLOWED: Record<string, string> = {
+  // The release note of the version that shipped Project Delivery, an app the
+  // package no longer carries (hotcrm#3214): history, named as it shipped.
+  'zh-Hans|whats-new.zh-Hans.mdx|app|项目交付': 'an app of an earlier release, not packaged since hotcrm#3214',
   // A modifier on a noun, not a name: "live object metadata".
   'zh-Hans|ai-copilot/skills.zh-Hans.mdx|object|实时': 'adjective (live), not an object name',
   'zh-Hant|ai-copilot/skills.zh-Hant.mdx|object|即時': 'adjective (live), not an object name',
@@ -352,7 +352,7 @@ const unresolved = (face: Face): string[] =>
   HITS[face].filter((h) => !resolves(h) && !(keyOf(h) in ALLOWED)).map((h) => `${h.page}:${h.line} ${h.cls} 「${h.text}」`);
 
 /** The newer modules' doc folders, as a floor on what the rule reads there. */
-const MODULE_DIRS = ['order-to-cash/', 'projects/', 'expenses/'];
+const MODULE_DIRS = ['order-to-cash/', 'expenses/'];
 
 /* ------------------------------------------------------------------ rules */
 
@@ -382,7 +382,7 @@ describe('a bold UI name on a Chinese docs page is the zh-CN pack word (#2611)',
         if (hasActions && !paths.some(([, v]) => v.cls === 'action')) gaps.push(`${pkg}: no action label`);
       }
       expect(gaps, `package words missing from the vocabulary:\n  ${gaps.join('\n  ')}`).toEqual([]);
-      expect(packageStacks.length, 'fewer package stacks than the artifact ships').toBeGreaterThanOrEqual(7);
+      expect(packageStacks.length, 'fewer package stacks than the artifact ships').toBeGreaterThanOrEqual(6);
     });
 
     it.each(FACES)('%s: the rule reads real pages and real cued names', (face) => {

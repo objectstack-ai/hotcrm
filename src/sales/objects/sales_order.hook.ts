@@ -2,6 +2,7 @@
 
 import type { Hook, HookContext } from '@objectstack/spec/data';
 import type { HookApi, HookTextContext } from './_hook-api';
+import { createSellerCompanyHook } from './_seller-company';
 
 /**
  * Sales order hooks (REQ-0010, hotcrm#2555): the order and its lines.
@@ -41,7 +42,7 @@ const salesOrderWorkflow: Hook = {
   // Before the line fill (100, 105, 110), so the caller's own payload is what
   // the lock judges.
   priority: 90,
-  description: "Lock an order's lines and header amount once it leaves Draft, keep a Confirmed or Completed order from being deleted by hand; derive the header totals.",
+  description: "Lock an order's lines, header amount and seller company once it leaves Draft, keep a Confirmed or Completed order from being deleted by hand; derive the header totals.",
   refusals: {
     RECORD_LOCKED: {
       message: 'Order {{order}} is Confirmed, so its lines can no longer be added, changed or removed. Click Back to Draft to change them.',
@@ -57,6 +58,11 @@ const salesOrderWorkflow: Hook = {
         amount_completed: { message: 'Order {{order}} is Completed, so its amount can no longer be changed.' },
         amount_cancelled: { message: 'Order {{order}} is Cancelled, so its amount can no longer be changed.' },
         amount_in_approval: { message: 'Order {{order}} is In Approval, so its amount can no longer be changed. Recall its approval first.' },
+        // The seller company (hotcrm#3066), with the amount.
+        seller_confirmed: { message: 'Order {{order}} is Confirmed, so its seller company can no longer be changed. Click Back to Draft first.' },
+        seller_completed: { message: 'Order {{order}} is Completed, so its seller company can no longer be changed.' },
+        seller_cancelled: { message: 'Order {{order}} is Cancelled, so its seller company can no longer be changed.' },
+        seller_in_approval: { message: 'Order {{order}} is In Approval, so its seller company can no longer be changed. Recall its approval first.' },
         // A person's delete of the order itself (#2862).
         delete_confirmed: { message: 'Order {{order}} is Confirmed, so it cannot be deleted. Click Back to Draft or Cancel Order first.' },
         delete_completed: { message: 'Order {{order}} is Completed, so it cannot be deleted: a completed order stays on record.' },
@@ -64,6 +70,7 @@ const salesOrderWorkflow: Hook = {
         // Its order contract is In Approval (hotcrm#3091): the contract's approval decides this amount.
         contract_in_approval: { message: 'The contract of order {{order}} is In Approval, so the order\'s lines can no longer be added, changed or removed. Wait for the contract\'s approval, or recall it.' },
         amount_contract_in_approval: { message: 'The contract of order {{order}} is In Approval, so the order\'s amount can no longer be changed. Wait for the contract\'s approval, or recall it.' },
+        seller_contract_in_approval: { message: 'The contract of order {{order}} is In Approval, so the order\'s seller company can no longer be changed. Wait for the contract\'s approval, or recall it.' },
       },
     },
     VALIDATION_FAILED: {
@@ -193,14 +200,21 @@ const salesOrderWorkflow: Hook = {
     // every caller's write, `isSystem` included, and strips it in silence,
     // so a system write (a seed, an import) could no longer set a confirmed
     // order's figures.
+    //
+    // **The seller company locks with them** (hotcrm#3066): the order's invoice
+    // requests and invoices take it, so what was agreed at that amount was also
+    // sold by that company. The same writers, the same states, the same way back.
     if (event === 'beforeUpdate' && previous && ctx.user?.id) {
       const same = (a: unknown, b: unknown): boolean => (a == null && b == null) || a === b;
       const edited = ['subtotal', 'discount', 'tax', 'shipping_handling'].filter((k) => k in input && !same(input[k], previous[k]));
       const was = typeof previous.status === 'string' ? previous.status : '';
       const name = String(previous.name ?? input.name ?? '');
-      if (edited.length > 0 && STATUS_LABELS[was]) {
+      // A reference arrives as an id, or expanded as `{ id }`.
+      const refId = (v: unknown): string => String((v && typeof v === 'object' ? (v as Record<string, unknown>).id : v) ?? '');
+      const seller = 'seller_company' in input && refId(input.seller_company) !== refId(previous.seller_company);
+      if ((edited.length > 0 || seller) && STATUS_LABELS[was]) {
         const what = `Order ${name} is`;
-        const rest = 'so its amount can no longer be changed.';
+        const rest = edited.length > 0 ? 'so its amount can no longer be changed.' : 'so its seller company can no longer be changed.';
         const back = was === 'confirmed' ? ' Click Back to Draft first.' : (was === 'in_approval' ? ' Recall its approval first.' : '');
         const REASONS: Record<string, string> = {
           in_approval: 'amount_in_approval', confirmed: 'amount_confirmed', completed: 'amount_completed', cancelled: 'amount_cancelled',
@@ -210,11 +224,15 @@ const salesOrderWorkflow: Hook = {
           'RECORD_LOCKED',
           409,
           `${what} ${STATUS_LABELS[was]}, ${rest}${back}`,
-        ), { reason: REASONS[was], params: { order: name } });
+        ), { reason: edited.length > 0 ? REASONS[was] : `seller_${was}`, params: { order: name } });
       }
       if (edited.length > 0 && was === 'draft' && await contractInApproval(previous.crm_contract)) {
         const msg = `The contract of order ${name} is In Approval, so the order's amount can no longer be changed. Wait for the contract's approval, or recall it.`;
         throw Object.assign(refuse(msg, 'RECORD_LOCKED', 409), { reason: 'amount_contract_in_approval', params: { order: name } });
+      }
+      if (seller && was === 'draft' && await contractInApproval(previous.crm_contract)) {
+        const msg = `The contract of order ${name} is In Approval, so the order's seller company can no longer be changed. Wait for the contract's approval, or recall it.`;
+        throw Object.assign(refuse(msg, 'RECORD_LOCKED', 409), { reason: 'seller_contract_in_approval', params: { order: name } });
       }
 
       // On an order with lines, Subtotal IS the lines' sum: a person's
@@ -607,7 +625,7 @@ const salesOrderContractLink: Hook = {
  * sits on the quote's acceptance (`quote_account_approval`,
  * `src/revenue/objects/quote.hook.ts`), the contract
  * (`contract_account_approval`, `./contract.hook.ts`) and the delivery
- * project (`project_account_approval`, `src/psa/objects/project.hook.ts`);
+ * project (`project_account_approval`, `parked/project-delivery/src/psa/objects/project.hook.ts`);
  * `test/account-approval-deal-gate.test.ts` drives every door on the booted app.
  *
  *  - **`beforeInsert` only: a transition gate, not an invariant** (AGENTS.md
@@ -808,9 +826,13 @@ const salesOrderApprovalStatus: Hook = {
     },
   },
   texts: {
+    // Shown to the person who clicked Confirm Order and stored nowhere, so it
+    // is worded in THEIR language (`locale: 'caller'`, objectstack#47157),
+    // not the organization's (#3225).
     submitted: {
       message: 'Order {{order}} needs approval, so it was submitted for approval instead of being confirmed. Its Approval Reason says why; once approved, it is confirmed.',
       params: ['order'],
+      locale: 'caller',
     },
   },
   handler: async (ctx: HookContext & HookTextContext) => {
@@ -1024,4 +1046,7 @@ const salesOrderApprovalStatus: Hook = {
   },
 };
 
-export default [salesOrderWorkflow, salesOrderLineFill, salesOrderLineNumber, salesOrderTotalRollup, salesOrderContractLink, salesOrderAccountApproval, salesOrderApprovalStatus];
+/** Fill Seller Company (hotcrm#3066). */
+const salesOrderSellerCompany = createSellerCompanyHook('crm_sales_order', 'sales_order_seller_company');
+
+export default [salesOrderWorkflow, salesOrderLineFill, salesOrderLineNumber, salesOrderTotalRollup, salesOrderContractLink, salesOrderAccountApproval, salesOrderApprovalStatus, salesOrderSellerCompany];

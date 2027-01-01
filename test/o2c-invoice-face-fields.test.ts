@@ -278,7 +278,7 @@ describe('the names and groups of the invoice face, in zh-CN (hotcrm#3145)', () 
     const visible = (group: string): string[] => Object.entries(InvoiceRequest.fields)
       .filter(([, f]) => (f as Rec).group === group && !(f as Rec).hidden)
       .map(([name]) => label('crm_invoice_request', name));
-    expect(visible('request')).toEqual(['申请编号', '客户', '订单', '合同', '申请备注']);
+    expect(visible('request')).toEqual(['申请编号', '客户', '订单', '合同', '卖方公司', '申请备注']);
     expect(visible('buyer')).toEqual([
       '开票信息', '购买方名称', '购买方纳税人识别号', '购买方地址', '购买方电话', '购买方开户银行', '购买方银行账号',
       '开票资料提醒', '与上次开票不同的项', '缺少的资料',

@@ -888,12 +888,13 @@ export async function draftContractFromOrder(
  * flow probes used before, is retired with it: a flow is saved through
  * `PUT /meta/flow/NAME?package=…`. A flow triggered on an object another
  * package ships needs a package that depends on that package, so the probe
- * depends on all seven.
+ * depends on every package the build carries.
  */
 export const PROBE_PACKAGE = 'app.objectstack.hotcrm-test-probe';
 
 const PROBE_DEPENDENCIES = Object.fromEntries(
-  ['', '.service', '.revenue', '.marketing', '.o2c', '.expense', '.psa'].map((s) => [`app.objectstack.hotcrm${s}`, '*']),
+  // Every package the build carries: Project Delivery only when it is on (hotcrm#3214).
+  ((artifact as unknown as Row).packages as Row[]).map((p) => [p.manifest.id as string, '*']),
 );
 
 /** Install {@link PROBE_PACKAGE} on this stack once; a second call is a no-op. */

@@ -67,7 +67,7 @@ where the reason is entered.
 
 ## Stalled-deal nudge (automatic)
 
-Where the deployment has switched scheduled work on (an administrator setting),
+Unless the deployment has turned scheduled work off (an administrator setting),
 a daily sweep finds any open opportunity that has sat in its current stage
 longer than the stalled-deal window. The time of day it runs and the length of
 the window are set on the **Stalled Deal Alert** flow. The owner is notified — the owner alone, not
@@ -189,6 +189,11 @@ Manager or a Marketing User: the deal drops out of their lists and reports, and
 a link to it opens a page saying the record does not exist or may have been
 deleted. Nothing is wrong with the deal; it is hidden from them. To share it
 again, the owner clears **Private**.
+
+One exception: while the deal's approval waits on someone (a sales manager, or
+the director on a large deal's second step), that person can open the deal to
+decide it. They lose it again as soon as the request is approved, rejected or
+recalled, and they cannot edit it.
 
 **Related:** a deal starts life as a lead — see [Leads](./crm_sales_leads.md);
 once it is won, the relationship continues as a contract — see

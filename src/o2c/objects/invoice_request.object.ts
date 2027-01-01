@@ -2,9 +2,11 @@
 
 import { ObjectSchema, Field } from '@objectstack/spec/data';
 import { F, P, expression } from '@objectstack/spec';
+import { sellerCompanyField, sellerIsCompany } from '../../sales/objects/_seller-company';
 import { INVOICE_MEDIUM_OPTIONS, INVOICE_TYPE_OPTIONS } from './_invoice-kinds';
 import {
-  BILLING_DETAIL_OPTIONS, BILLING_REMINDER_OPTIONS, INVOICE_REQUEST_STATUS_OPTIONS, ORDER_CHECK_OPTIONS, QUOTA_CHECK_OPTIONS,
+  BILLING_DETAIL_OPTIONS, BILLING_REMINDER_OPTIONS, INVOICE_REQUEST_STATUS_OPTIONS, INVOICEABLE_ORDER_STATUSES, ORDER_CHECK_OPTIONS,
+  QUOTA_CHECK_OPTIONS,
 } from './_invoice-request-status';
 
 /**
@@ -17,6 +19,8 @@ import {
  * lock the same way (`invoice_request_line.object.ts`).
  */
 const REQUEST_LOCKED = P`has(record.status) && record.status != "draft" && record.status != "rejected" && record.status != "withdrawn"`;
+/** The same lock for the seller, by the state the request was in (`sellerCompanyField`). */
+const SELLER_LOCKED = P`has(previous.status) && previous.status != "draft" && previous.status != "rejected" && previous.status != "withdrawn"`;
 
 /**
  * What a submit needs, by the invoice type (hotcrm#3144). Every invoice needs
@@ -103,6 +107,9 @@ export const InvoiceRequest = ObjectSchema.create({
   description: 'Sales asks finance to issue an invoice for an order or a contract, with its lines and the billing details',
 
   sharingModel: 'controlled_by_parent',
+  // The company of the order or contract it invoices (hotcrm#3067), not of
+  // the customer.
+  owningCompany: { inheritFrom: ['crm_sales_order', 'crm_contract'] },
   // Finance reads every account and edits none, and still cancels a request
   // or completes its invoicing (objectstack#33250, as on the invoice).
   sharing: { controlledByParent: { writeRequiresMasterRead: true } },
@@ -116,11 +123,34 @@ export const InvoiceRequest = ObjectSchema.create({
   // only to a form with nothing to change. The button only; the grants and
   // `invoice_request_status_guard` are unchanged. Total: an absent status
   // (the page's first render) offers Edit.
+  // Change Owner is off (hotcrm#3069): the owner is that of the order or the
+  // contract, given and kept by `_owner-from-source.ts` and
+  // `../flows/owner-follows-source.flow.ts`. Change the owner there.
   userActions: {
+    transfer: false,
     edit: {
       visibleWhen: P`!(has(record.status) && record.status == "cancelled")`,
     },
   },
+  // A cancelled request is closed (hotcrm#3227): the state machine has no move
+  // out of Cancelled, its fields are locked and it offers no Edit (#3142).
+  // Declared so, the console draws no Rejected approval badge on it: a
+  // request rejected and then cancelled reads Cancelled with a Locked mark
+  // beside it, no longer Cancelled and Rejected side by side. The approval
+  // history stays on the Approvals tab. A closed record is refused every
+  // person's write, an administrator's included (ADR-0162, 409
+  // RECORD_LOCKED); a system-context write passes (the platform's own, and
+  // this app's `runAs: 'system'` hooks, flows and action scripts). Declared,
+  // it also turns on the approval's passage hold: between a decision and the
+  // approval's judgement of it, an automation write on the request is
+  // refused, which the hooks that refresh requests In Approval skip
+  // (`billing_info_request_check`, `invoice_quota_refresh`,
+  // `invoice_request_quota_refresh`); the approval's hand-off to the next step
+  // decides the Quota Check again (`invoice_request_approval`, `handOff`). A
+  // Billing Info Changed After Submit reminder skipped while held waits for
+  // the next edit of the Billing Info. Not Invoiced: voiding a registered paper
+  // invoice takes an Invoiced request back.
+  closedStates: { status: ['cancelled'] },
   nameField: 'request_number',
   highlightFields: ['crm_account', 'total_amount', 'status', 'billing_reminder', 'quota_check', 'requested_by'],
 
@@ -146,15 +176,14 @@ export const InvoiceRequest = ObjectSchema.create({
   ],
 
   fields: {
-    // The platform's owner (whoever created the request) is kept, and shown
-    // on no page (hotcrm#3145): Requested By says whose request it is, and
-    // with no group the owner stood alone in an Other section. Declared only
-    // for `hidden`; the column, its stamping and the access it drives are
-    // the platform's, unchanged.
+    // The owner of its order, else of its contract (`_owner-from-source.ts`,
+    // hotcrm#3069), not of whoever filed it. `readonly`: nobody writes it by an
+    // edit. Shown on no page (hotcrm#3145): Requested By says who asked, and
+    // with no group the owner stood alone in an Other section.
     owner_id: Field.lookup('sys_user', {
       label: 'Owner',
       system: true,
-      readonly: false,
+      readonly: true,
       hidden: true,
     }),
 
@@ -175,11 +204,16 @@ export const InvoiceRequest = ObjectSchema.create({
 
     // Picking the order fills the account and the order's contract, as on the
     // invoice; `invoice_request_row_stamp` does the same on every save and
-    // refuses another account's order.
+    // refuses another account's order. The picker lists the account's orders
+    // a request may be submitted on, Confirmed and Completed (hotcrm#3224),
+    // the same list the submit checks (`INVOICEABLE_ORDER_STATUSES`). It only
+    // narrows the choice: a request whose order later moves keeps and shows
+    // it, and the submit is still what refuses.
     crm_sales_order: Field.lookup('crm_sales_order', {
       label: 'Order',
       group: 'request',
       dependsOn: ['crm_account'],
+      lookupFilters: [{ field: 'status', operator: 'in', value: [...INVOICEABLE_ORDER_STATUSES] }],
       deleteBehavior: 'restrict',
       readonlyWhen: REQUEST_LOCKED,
       lookupAutofill: [
@@ -198,6 +232,11 @@ export const InvoiceRequest = ObjectSchema.create({
       readonlyWhen: REQUEST_LOCKED,
       lookupAutofill: [{ target: 'crm_account', source: 'crm_account', overwrite: true }],
     }),
+
+    // The company that issues the invoice (hotcrm#3066): the seller of the
+    // order or the contract, which the requester may change until the request is
+    // sent. Shown in a group of companies only (`_seller-company.ts`).
+    seller_company: sellerCompanyField('request', SELLER_LOCKED),
 
     notes: Field.textarea({
       label: 'Request Notes',
@@ -574,6 +613,7 @@ export const InvoiceRequest = ObjectSchema.create({
   },
 
   validations: [
+    sellerIsCompany,
     {
       // An invariant (AGENTS.md rule 7): every request bills an order or a
       // contract (maintainer, 2026-12-23). No request predates the rule.

@@ -550,10 +550,11 @@ describe('billing hand-off — contract activation (#600)', () => {
     const contract = await contractInApproval({ billingFrequency: null });
     const ql = verify.kernel.getService<Rec>('objectql');
     await ql.getDriverForObject('crm_contract').update('crm_contract', contract.id, { status: 'activated', signed_date: '2026-08-31' });
-    await verify.hooks.run('crm_contract', 'update', { id: contract.id, special_terms: 'Amended Schedule A' }, as(manager));
+    // Description, as Special Terms lock on activation (hotcrm#3220).
+    await verify.hooks.run('crm_contract', 'update', { id: contract.id, description: 'Amended Schedule A' }, as(manager));
     const [edited] = await verify.rows('crm_contract', { id: contract.id });
-    expect({ status: edited!.status, terms: edited!.special_terms, frequency: edited!.billing_frequency ?? null })
-      .toEqual({ status: 'activated', terms: 'Amended Schedule A', frequency: null });
+    expect({ status: edited!.status, description: edited!.description, frequency: edited!.billing_frequency ?? null })
+      .toEqual({ status: 'activated', description: 'Amended Schedule A', frequency: null });
     await verify.hooks.run('crm_contract', 'update', { id: contract.id, status: 'terminated' }, as(manager));
     expect((await verify.rows('crm_contract', { id: contract.id }))[0]!.status).toBe('terminated');
     expect(await deliveriesFor(contract.id)).toHaveLength(0);
@@ -562,7 +563,9 @@ describe('billing hand-off — contract activation (#600)', () => {
   it('does NOT fire on a later edit of an already-activated contract', async () => {
     const contract = await contractInApproval();
     await activate(contract.id);
-    await verify.hooks.run('crm_contract', 'update', { id: contract.id, special_terms: 'Amended Schedule A' }, as(manager));
+    // Description, as Special Terms lock on activation (hotcrm#3220).
+    await verify.hooks.run('crm_contract', 'update', { id: contract.id, description: 'Amended Schedule A' }, as(manager));
+    expect((await verify.rows('crm_contract', { id: contract.id }))[0]!.description).toBe('Amended Schedule A');
     expect(await deliveriesFor(contract.id), 'only the activation itself').toHaveLength(1);
   });
 

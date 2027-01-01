@@ -3,6 +3,7 @@
 import { ObjectSchema, Field } from '@objectstack/spec/data';
 import { P, cel } from '@objectstack/spec';
 import { QUOTE_DISCOUNT_CEILING } from '../../sales/objects/_thresholds';
+import { sellerCompanyField, sellerIsCompany, sellerPrintFields } from '../../sales/objects/_seller-company';
 
 /**
  * Quote Object
@@ -26,6 +27,11 @@ export const Quote = ObjectSchema.create({
   // crm_account — a quote is reachable by whoever can reach its account, and
   // its line items derive one level further (#549, ruling 2026-08-31).
   sharingModel: 'controlled_by_parent',
+  // The company a quote belongs to is the deal's (hotcrm#3067): a customer the
+  // whole group shares keeps the company that entered it, so the customer
+  // cannot say which company quotes. Read once, at create; with no deal, or a
+  // deal of no company, it is the quote owner's company.
+  owningCompany: { inheritFrom: ['crm_opportunity'] },
   // The record title is the name alone (#2369 row 10, ruling A): `quote_number`
   // is a list column and leads `highlightFields`, so the lookup picker shows
   // it under the name. Names may repeat, so an import cell that must name one
@@ -207,6 +213,14 @@ export const Quote = ObjectSchema.create({
       // typed first stays.
       lookupAutofill: [{ target: 'crm_contact', source: 'primary_contact' }],
     }),
+
+    // The company that sells (hotcrm#3066), and what the document prints about
+    // it. Shown in a group of companies only; `_seller-company.ts` says when it
+    // is filled and what is kept at the signature, which is Accepted here. An
+    // accepted quote is frozen for people (`quote_workflow`); the lock holds the
+    // seller against every other writer too, beside the name that was signed.
+    seller_company: sellerCompanyField('basic', P`has(previous.status) && previous.status == "accepted"`, true),
+    ...sellerPrintFields('basic'),
 
 
     // Status
@@ -658,6 +672,7 @@ export const Quote = ObjectSchema.create({
   // AGENTS.md "Validation predicates must be TOTAL" and
   // test/object-validation-predicates.test.ts, which fails the build otherwise.
   validations: [
+    sellerIsCompany,
     {
       name: 'expiration_after_quote',
       type: 'script',

@@ -2,7 +2,6 @@
 
 import { INVOICE_REQUEST_LINE_REQUESTER, INVOICE_REQUEST_REQUESTER, INVOICE_REVERSAL_REQUESTER } from './_invoice-request-grants';
 import { O2C_FIGURE_FIELDS } from './_o2c-figures';
-import { PSA_READ_OWN_OBJECTS } from './_psa-grants';
 import { EXPENSE_OWN, EXPENSE_REPORT_OWN, EXPENSE_REQUEST_LINE_EDIT, EXPENSE_STANDARD_READ } from './_expense-grants';
 import { CONTRACT_CHANGE_REQUESTER } from './_contract-change-grants';
 
@@ -17,7 +16,7 @@ export const SalesRepProfile = {
   // `crm_user`, which says nothing here, so silence never re-shows an app.
   // A rep works in the Sales app alone: the collection plan they write sits
   // there, and the Order to Cash app is finance's (#2465).
-  tabPermissions: { crm_service: 'hidden' as const, crm_marketing: 'hidden' as const, crm_o2c: 'hidden' as const, crm_psa: 'hidden' as const },
+  tabPermissions: { crm_service: 'hidden' as const, crm_marketing: 'hidden' as const, crm_o2c: 'hidden' as const },
   // A rep's book of business is private by design (own records + whatever a
   // sharing rule or team grant extends). The objects below carry an explicit
   // `readScope: 'own'` so the intent is authored, not inferred — this both
@@ -159,9 +158,6 @@ export const SalesRepProfile = {
     crm_invoice_request_line:  INVOICE_REQUEST_LINE_REQUESTER,
     // Red reversal requests on their accounts' invoices (hotcrm#3059).
     crm_invoice_reversal:      INVOICE_REVERSAL_REQUESTER,
-    // Project Delivery (#2316 phase 1a): read on the projects shared to the
-    // rep, and the rows their cost figures sum (`_psa-grants.ts`).
-    ...PSA_READ_OWN_OBJECTS,
     // The record Attachments panel: canonical note on `enable.files` in
     // `src/sales/objects/index.ts` (#2029, #2038). Which attachments it lists,
     // and where an upload or a delete is taken, derives from the parent record.

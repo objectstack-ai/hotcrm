@@ -100,8 +100,8 @@ filled in it offers only that account's contacts; with no account yet, every con
 
 ## Reminders (automatic)
 
-Give a task a **Reminder Date/Time** and, where the deployment has switched
-scheduled work on (an administrator setting), an **hourly** sweep notifies the
+Give a task a **Reminder Date/Time** and, unless the deployment has turned
+scheduled work off (an administrator setting), an **hourly** sweep notifies the
 owner once that time has passed, in the app and by email. Each task is reminded
 once. A reminder later than the task's due date is refused: a reminder has to
 fire before the deadline.

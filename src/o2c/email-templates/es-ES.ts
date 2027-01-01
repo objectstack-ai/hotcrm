@@ -12,7 +12,7 @@ export const esES: EmailTemplatePack = {
   'crm.invoice_request_rejected': {
     label: 'Solicitud de factura rechazada',
     subject: 'La solicitud de factura {{number}} se rechazó',
-    bodyHtml: '<p>Tu solicitud de factura {{number}} se rechazó. Lee el comentario del aprobador en la solicitud y corrígela y envíala de nuevo, o cancélala.</p>',
+    bodyHtml: '<p>Tu solicitud de factura {{number}} se rechazó. Comentario del aprobador: {{comment}}</p><p>Corrige la solicitud y envíala de nuevo, o cancélala.</p>',
   },
   'crm.invoice_registered': {
     label: 'Factura registrada',

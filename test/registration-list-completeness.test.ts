@@ -28,7 +28,6 @@ import * as revenueHooks from '../src/revenue/objects/hooks';
 import * as marketingHooks from '../src/marketing/objects/hooks';
 import * as o2cHooks from '../src/o2c/objects/hooks';
 import * as expenseHooks from '../src/expense/objects/hooks';
-import * as psaHooks from '../src/psa/objects/hooks';
 
 import * as salesSkills from '../src/sales/skills';
 import * as serviceSkills from '../src/service/skills';
@@ -38,13 +37,11 @@ import * as salesSharing from '../src/sales/sharing';
 import * as serviceSharing from '../src/service/sharing';
 import * as marketingSharing from '../src/marketing/sharing';
 import * as expenseSharing from '../src/expense/sharing';
-import * as psaSharing from '../src/psa/sharing';
 
 import * as salesData from '../src/sales/data';
 import * as serviceData from '../src/service/data';
 import * as revenueData from '../src/revenue/data';
 import * as marketingData from '../src/marketing/data';
-import * as psaData from '../src/psa/data';
 import * as expenseData from '../src/expense/data';
 import * as o2cData from '../src/o2c/data';
 
@@ -203,7 +200,6 @@ const SPECS: Spec[] = [
       marketing: marketingHooks,
       o2c: o2cHooks,
       expense: expenseHooks,
-      psa: psaHooks,
     },
     list: allHooks,
     isEntry: isHook,
@@ -234,7 +230,7 @@ const SPECS: Spec[] = [
     listName: 'CrmSharingRules',
     kind: 'sharing',
     barrelFile: 'index.ts',
-    barrels: { sales: salesSharing, service: serviceSharing, marketing: marketingSharing, expense: expenseSharing, psa: psaSharing },
+    barrels: { sales: salesSharing, service: serviceSharing, marketing: marketingSharing, expense: expenseSharing },
     list: CrmSharingRules,
     isEntry: isSharingRule,
     grouped: true,
@@ -258,7 +254,6 @@ const SPECS: Spec[] = [
       service: serviceData,
       revenue: revenueData,
       marketing: marketingData,
-      psa: psaData,
       expense: expenseData,
       o2c: o2cData,
     },

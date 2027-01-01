@@ -5,6 +5,7 @@ import type { VerifyStack } from '@objectstack/verify';
 import { LARGE_DEAL_AMOUNT, QUOTE_DISCOUNT_APPROVAL_PERCENT } from '../src/sales/objects/_thresholds';
 import { REFUSAL_CODES } from '../src/sales/objects/_refusal';
 import approvalHooks from '../src/revenue/objects/quote.approval.hook';
+import { RevenueTranslations } from '../src/revenue/translations';
 import { committedFile, hotcrmStack, signUpPerson, systemUpdate, type Person } from './helpers/verify-stack';
 
 /**
@@ -334,5 +335,25 @@ describe('hotcrm#3207: accepting', CASE, () => {
     expect(res.status, said(res.body)).toBe(200);
     await settle(async () => expect(await deal(d)).toMatchObject({ stage: 'closed_won', amount: 400_000 }));
     expect(await verify.rows('sys_approval_request', { object_name: 'crm_opportunity', record_id: d })).toHaveLength(0);
+  });
+});
+
+// Both notices are shown to the person who submits and stored nowhere, so
+// they read in THAT person's language (`locale: 'caller'`,
+// objectstack#47157, hotcrm#3225), not the organization's.
+describe('hotcrm#3225: the submit notices read in the submitting person\'s language', CASE, () => {
+  const pack = (locale: string, key: 'submitted' | 'no_approval'): string =>
+    (RevenueTranslations as Rec)[locale].hooks.quote_approval_status.texts[key].message;
+
+  it.each(['zh-CN', 'ja-JP', 'es-ES'] as const)('%s', async (locale) => {
+    const needs = await draftQuote(await openDeal(300_000, 300_000), 10, [{ quantity: 400 }]);
+    const sent = await submit(needs, rep, locale);
+    expect(sent.status, said(sent.body)).toBe(200);
+    expect(sent.body.notice, said(sent.body)).toBe(pack(locale, 'submitted'));
+
+    const fine = await draftQuote(await openDeal(300_000, 300_000), 10, [{ quantity: 300 }]);
+    const none = await submit(fine, rep, locale);
+    expect(none.status, said(none.body)).toBe(200);
+    expect(none.body.notice, said(none.body)).toBe(pack(locale, 'no_approval'));
   });
 });

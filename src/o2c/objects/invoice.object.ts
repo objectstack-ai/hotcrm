@@ -2,6 +2,7 @@
 
 import { ObjectSchema, Field } from '@objectstack/spec/data';
 import { F, P } from '@objectstack/spec';
+import { sellerCompanyField, sellerIsCompany } from '../../sales/objects/_seller-company';
 import { INVOICE_KIND_OPTIONS, INVOICE_MEDIUM_OPTIONS, INVOICE_TYPE_OPTIONS } from './_invoice-kinds';
 
 /**
@@ -80,7 +81,15 @@ export const Invoice = ObjectSchema.create({
   // #2462), so finance, who reads every account and edits none, enters
   // invoices.
   sharingModel: 'controlled_by_parent',
+  // The company that invoices is the request's, the order's or the contract's
+  // (hotcrm#3067), whoever types the invoice in: a head office enters it for
+  // the company that sold. Never the customer's.
+  owningCompany: { inheritFrom: ['crm_invoice_request', 'crm_sales_order', 'crm_contract'] },
   sharing: { controlledByParent: { writeRequiresMasterRead: true } },
+  // Change Owner is off (hotcrm#3069): the owner is that of the order, the contract or the customer,
+  // given and kept by `_owner-from-source.ts` and
+  // `../flows/owner-follows-source.flow.ts`. Change the owner there.
+  userActions: { transfer: false },
   nameField: 'invoice_number',
   // One header button per status (hotcrm#3059): Request Red Reversal on an
   // Issued invoice, Register Red Reversal (finance) once it is In Progress.
@@ -111,12 +120,13 @@ export const Invoice = ObjectSchema.create({
   ],
 
   fields: {
-    // The platform's owner, kept and shown on no page (hotcrm#3145), as on
-    // the invoice request (`invoice_request.object.ts`).
+    // The owner of its order, else of its contract, else of the customer
+    // (`_owner-from-source.ts`, hotcrm#3069). `readonly`: nobody writes it by
+    // an edit. Shown on no page (hotcrm#3145), as on the invoice request.
     owner_id: Field.lookup('sys_user', {
       label: 'Owner',
       system: true,
-      readonly: false,
+      readonly: true,
       hidden: true,
     }),
 
@@ -200,6 +210,12 @@ export const Invoice = ObjectSchema.create({
       deleteBehavior: 'restrict',
       lookupAutofill: [{ target: 'crm_account', source: 'crm_account', overwrite: true }],
     }),
+
+    // The company whose tax number issued the invoice (hotcrm#3066): the seller
+    // of the invoice request, the order or the contract it comes from, which
+    // finance may correct. Shown in a group of companies only
+    // (`_seller-company.ts`).
+    seller_company: sellerCompanyField('basic'),
 
     // An optional source. When the invoice names no contract, the step's
     // contract is filled in (`_row-stamp.ts`), so the contract's figures and
@@ -291,9 +307,11 @@ export const Invoice = ObjectSchema.create({
       group: 'basic',
       options: [
         { label: 'Issued', value: 'issued', color: '#2563EB', default: true },
-        // Hidden from the picker on an e-invoice, and refused there on save
-        // (`invoice_e_invoice_not_voided` below): an e-invoice is only
-        // red-reversed (hotcrm#3052). An invoice with no medium counts as
+        // Refused on an e-invoice on save (`invoice_e_invoice_not_voided`
+        // below): an e-invoice is only red-reversed (hotcrm#3052). No form
+        // offers a Status picker (`uiReadonly` below, hotcrm#3223); the
+        // `visibleWhen` only keeps the option off an e-invoice wherever the
+        // options are listed. An invoice with no medium counts as
         // paper and keeps it.
         {
           label: 'Cancelled',
@@ -319,6 +337,16 @@ export const Invoice = ObjectSchema.create({
       ],
       required: true,
       trackHistory: true,
+      // Nobody types the status (hotcrm#3223): Void and Request Red Reversal
+      // move it, with their reason, and an import may bring an invoice in as
+      // it stands. A console lock only: REST, import and the actions still
+      // write it, judged by `invoice_void_guard` and
+      // `invoice_red_reversal_guard` (`./invoice.hook.ts`). A console create
+      // leaves Status out of its payload, so the server fills it:
+      // `defaultValue` is the spec's ask for a required `uiReadonly` field,
+      // as on the invoice request (hotcrm#3142).
+      defaultValue: 'issued',
+      uiReadonly: true,
     }),
 
     amount: Field.currency({
@@ -562,8 +590,10 @@ export const Invoice = ObjectSchema.create({
       label: 'ERP Reference',
       group: 'source',
       maxLength: 120,
-      unique: true,
-      description: 'The invoice\'s key in finance\'s own system. Importing a row with the same reference updates this invoice.',
+      // Each company's ERP numbers its own (hotcrm#3067). With no companies it
+      // is one number in the organization, as before.
+      unique: 'company',
+      description: 'The invoice\'s key in finance\'s own system. Importing a row with the same reference updates this invoice of the same company.',
     }),
 
     synced_at: Field.datetime({
@@ -574,6 +604,7 @@ export const Invoice = ObjectSchema.create({
   },
 
   validations: [
+    sellerIsCompany,
     {
       // An invariant (AGENTS.md rule 7, hotcrm#2830): an invoice is never due
       // before it is issued. A row stored with the dates the wrong way round
@@ -693,11 +724,12 @@ export const Invoice = ObjectSchema.create({
     // ObjectStack 19.0.0 the console hides that Add instead. It also turns on
     // the tab's multi-select Delete, and opens the per-object batch routes
     // (`/data/OBJECT/batch`, `createMany`, `updateMany`, `deleteMany`) to API
-    // callers, which write rows by record id: a batch upsert there matches on
-    // `id` only, never on `erp_ref` (19.0.0 `batchData`), so an ERP keyed on
-    // `erp_ref` still goes through the import mapping. It grants nothing: every
-    // row in a batch is still written as the caller, through the same permission
-    // set, sharing rule, validation and hook as a single save.
+    // callers. A batch upsert there matches on `id`, or on a field declared
+    // unique; `erp_ref` is unique within a company only (hotcrm#3067), which it
+    // answers 400, so an ERP keyed on `erp_ref` goes through the import mapping.
+    // It grants nothing: every row in a batch is still written as the caller,
+    // through the same permission set, sharing rule, validation and hook as a
+    // single save.
     apiMethods: ['get', 'list', 'create', 'update', 'delete', 'bulk'],
   },
 });

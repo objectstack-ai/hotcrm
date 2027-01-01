@@ -1,6 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import type { TranslationData } from '@objectstack/spec/system';
+import { sellerCompanyRefusals } from '../../sales/translations/es-ES/seller-company';
 import { CONTRACT_DRAFT_NODE_IDS } from '../../sales/flows/_contract-draft';
 
 // The discount ceiling is interpolated, never retyped: the number lives in
@@ -63,6 +64,8 @@ export const esES: TranslationData = {
         no_approval: { message: 'Esta cotización no necesita aprobación. Cuando la envíe al cliente, márquela como Presentada.' },
       },
     },
+    // Which company may be named as the seller (hotcrm#3066).
+    quote_seller_company: sellerCompanyRefusals,
     quote_workflow: {
       refusals: {
         RECORD_LOCKED: {
@@ -320,6 +323,8 @@ export const esES: TranslationData = {
     },
     crm_quote: {
       _validations: {
+        seller_is_company: { message: 'La empresa vendedora debe ser una unidad de negocio de tipo Empresa.' },
+        seller_is_company_check: { message: 'La empresa vendedora debe ser una unidad de negocio de tipo Empresa.' },
         discount_within_ceiling: {
           message: 'El descuento no puede superar el 60 %',
         },
@@ -395,6 +400,11 @@ export const esES: TranslationData = {
         shipping_address: { label: 'Dirección de Envío' },
         description: { label: 'Descripción' },
         internal_notes: { label: 'Notas Internas' },
+        seller_company: { label: 'Empresa vendedora', help: 'La empresa que vende y figura como vendedora. Se rellena con la empresa a la que pertenece este registro o con la vendedora del documento del que procede. No cambia quién puede ver o editar el registro.' },
+        seller_signed_name: { label: 'Nombre del vendedor al firmar', help: 'La razón social del vendedor cuando se firmó el documento. No cambia después.' },
+        seller_signed_tax_id: { label: 'Número fiscal del vendedor al firmar', help: 'El número fiscal del vendedor cuando se firmó el documento. No cambia después.' },
+        seller_name: { label: 'Vendedor', help: 'El vendedor que figura en el documento impreso.' },
+        seller_tax_id: { label: 'Número fiscal del vendedor', help: 'El número fiscal del vendedor que figura en el documento impreso.' },
       },
       _views: {
         all_quotes: { label: 'Todas las Cotizaciones' },

@@ -7,8 +7,7 @@ import { P } from '@objectstack/spec';
  * spender; this RECORD-RELATIVE rule (`type: 'field'`, #14103) opens it to
  * the approver of the report it is on, copied onto the expense when the
  * report's approval names one (hotcrm#2559, `../objects/expense_report.hook.ts`):
- * the project's Project Manager on a project, otherwise the submitter's
- * manager, or whoever that step is reassigned to
+ * the submitter's manager, or whoever that step is reassigned to
  * (`../flows/expense-approver-reassign.flow.ts`, hotcrm#2972). It re-materialises when that write changes the column; an empty
  * column shares with nobody. An expense approved on its own before
  * hotcrm#2559 keeps the approver its approval stamped.

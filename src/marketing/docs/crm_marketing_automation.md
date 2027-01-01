@@ -84,8 +84,9 @@ because it builds its list from the people an email can reach.
 
 ## Campaign Auto-Completion — every night
 
-**When it runs:** every day at **02:00**, where the deployment has switched
-scheduled work on. A default install boots it unbound: there, a campaign stays
+**When it runs:** every day at **02:00**, where the deployment runs scheduled
+work, the default since ObjectStack 19.1.0. A deployment that switches scheduled
+work off boots it unbound: there, a campaign stays
 **In Progress** past its **End Date** until someone changes it, so complete it
 yourself.
 

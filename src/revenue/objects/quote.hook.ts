@@ -3,6 +3,7 @@
 import { P } from '@objectstack/spec';
 import type { Hook, HookContext } from '@objectstack/spec/data';
 import type { HookApi } from '../../sales/objects/_hook-api';
+import { createSellerCompanyHook } from '../../sales/objects/_seller-company';
 
 /**
  * Quote workflow hook.
@@ -320,7 +321,8 @@ const quoteValidation: Hook = {
           (k) => !allowed.has(k) && !SYSTEM_FIELDS.has(k) && input[k] !== previous[k],
         );
         if (violating.length > 0) {
-          // Every lookup on `crm_quote` a referential clear can attack.
+          // Every lookup on `crm_quote` a referential clear can attack. Not
+          // `seller_company`: its delete is restricted, so no clear comes of it.
           const REFERENCE_FIELDS = new Set(['crm_account', 'crm_contact', 'crm_opportunity', 'crm_price_book', 'submitted_by']);
           // ───────────────────────────────────── the reference-cleanup yield ──
           // #720. The engine implements `deleteBehavior: 'set_null'` by UPDATING
@@ -870,4 +872,7 @@ const quoteAccountApproval: Hook = {
   },
 };
 
-export default [quoteValidation, quotePriceBook, quoteAccepted, quoteAccountApproval];
+/** Fill Seller Company, and copy the seller onto the quote when it is accepted (hotcrm#3066). */
+const quoteSellerCompany = createSellerCompanyHook('crm_quote', 'quote_seller_company');
+
+export default [quoteValidation, quotePriceBook, quoteAccepted, quoteAccountApproval, quoteSellerCompany];

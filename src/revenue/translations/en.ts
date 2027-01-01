@@ -105,6 +105,10 @@ export const en: TranslationData = {
     crm_quote: {
       label: 'Quote',
       pluralLabel: 'Quotes',
+      _validations: {
+        seller_is_company: { message: 'Seller Company must be a business unit of kind Company.' },
+        seller_is_company_check: { message: 'Seller Company must be a business unit of kind Company.' },
+      },
       fields: {
         quote_number: { label: 'Quote Number' },
         name: { label: 'Quote Name' },
@@ -166,6 +170,11 @@ export const en: TranslationData = {
         shipping_address: { label: 'Shipping Address' },
         description: { label: 'Description' },
         internal_notes: { label: 'Internal Notes' },
+        seller_company: { label: 'Seller Company', help: 'The company that sells and is named as the seller. Filled with the company this record belongs to, or with the seller of the document it is made from. It does not change who can see or edit the record.' },
+        seller_signed_name: { label: 'Seller Name as Signed', help: "The seller's legal name when the document was signed. It does not change afterwards." },
+        seller_signed_tax_id: { label: 'Seller Tax Number as Signed', help: "The seller's tax number when the document was signed. It does not change afterwards." },
+        seller_name: { label: 'Seller', help: 'The seller the printed document names.' },
+        seller_tax_id: { label: 'Seller Tax Number', help: 'The tax number of the seller the printed document names.' },
       },
       _views: {
         all_quotes: { label: 'All Quotes' },

@@ -17,6 +17,40 @@ import type { TranslationBundle } from '@objectstack/spec/system';
 export const O2cFlowStepTranslations: TranslationBundle = {
   'zh-CN': {
     flows: {
+      sales_order_owner_follow: {
+        label: '订单负责人同步到相关记录',
+        nodes: {
+          start: { label: '开始（订单换了负责人）' },
+          get_document: { label: '重新读取订单' },
+          guard_steps: { label: '回款计划随之变更' },
+          guard_requests: { label: '开票申请随之变更' },
+          guard_invoices: { label: '发票随之变更' },
+          guard_payments: { label: '回款随之变更' },
+          end: { label: '结束' },
+        },
+      },
+      contract_owner_follow: {
+        label: '合同负责人同步到相关记录',
+        nodes: {
+          start: { label: '开始（合同换了负责人）' },
+          get_document: { label: '重新读取合同' },
+          guard_steps: { label: '回款计划随之变更' },
+          guard_requests: { label: '开票申请随之变更' },
+          guard_invoices: { label: '发票随之变更' },
+          guard_payments: { label: '回款随之变更' },
+          end: { label: '结束' },
+        },
+      },
+      account_owner_follow: {
+        label: '客户负责人同步到发票和回款',
+        nodes: {
+          start: { label: '开始（客户换了负责人）' },
+          get_document: { label: '重新读取客户' },
+          guard_invoices: { label: '发票随之变更' },
+          guard_payments: { label: '回款随之变更' },
+          end: { label: '结束' },
+        },
+      },
       sales_order_contract_fill: {
         label: '订单合同同步到其下属记录',
         nodes: {
@@ -107,6 +141,7 @@ export const O2cFlowStepTranslations: TranslationBundle = {
           mark_rejected: { label: '设为已驳回' },
           get_receivables: { label: '读取应收会计' },
           notify_to_invoice: { label: '通知应收会计——待开票' },
+          get_rejection: { label: '读取驳回记录' },
           notify_rejected: { label: '通知申请人——已驳回' },
           mark_withdrawn: { label: '设为已撤回（申请人撤回）' },
           end: { label: '结束' },
@@ -223,6 +258,40 @@ export const O2cFlowStepTranslations: TranslationBundle = {
   },
   'ja-JP': {
     flows: {
+      sales_order_owner_follow: {
+        label: '注文の所有者を関連レコードに反映',
+        nodes: {
+          start: { label: '開始（注文の所有者が変わった）' },
+          get_document: { label: '注文を読み直す' },
+          guard_steps: { label: '入金計画を追従' },
+          guard_requests: { label: '請求書発行依頼を追従' },
+          guard_invoices: { label: '請求書を追従' },
+          guard_payments: { label: '入金を追従' },
+          end: { label: '終了' },
+        },
+      },
+      contract_owner_follow: {
+        label: '契約の所有者を関連レコードに反映',
+        nodes: {
+          start: { label: '開始（契約の所有者が変わった）' },
+          get_document: { label: '契約を読み直す' },
+          guard_steps: { label: '入金計画を追従' },
+          guard_requests: { label: '請求書発行依頼を追従' },
+          guard_invoices: { label: '請求書を追従' },
+          guard_payments: { label: '入金を追従' },
+          end: { label: '終了' },
+        },
+      },
+      account_owner_follow: {
+        label: '取引先の所有者を請求書と入金に反映',
+        nodes: {
+          start: { label: '開始（取引先の所有者が変わった）' },
+          get_document: { label: '取引先を読み直す' },
+          guard_invoices: { label: '請求書を追従' },
+          guard_payments: { label: '入金を追従' },
+          end: { label: '終了' },
+        },
+      },
       sales_order_contract_fill: {
         label: '注文の契約を関連レコードに反映',
         nodes: {
@@ -313,6 +382,7 @@ export const O2cFlowStepTranslations: TranslationBundle = {
           mark_rejected: { label: '却下にする' },
           get_receivables: { label: '売掛金担当を取得' },
           notify_to_invoice: { label: '売掛金担当に通知 — 発行待ち' },
+          get_rejection: { label: '却下の記録を取得' },
           notify_rejected: { label: '依頼者に通知 — 却下' },
           mark_withdrawn: { label: '取り下げにする（依頼者が取り消し）' },
           end: { label: '終了' },
@@ -429,6 +499,40 @@ export const O2cFlowStepTranslations: TranslationBundle = {
   },
   'es-ES': {
     flows: {
+      sales_order_owner_follow: {
+        label: 'El propietario del pedido pasa a sus registros',
+        nodes: {
+          start: { label: 'Inicio (el pedido tiene un nuevo propietario)' },
+          get_document: { label: 'Volver a leer el pedido' },
+          guard_steps: { label: 'Los planes de cobro cambian de propietario' },
+          guard_requests: { label: 'Las solicitudes de factura cambian de propietario' },
+          guard_invoices: { label: 'Las facturas cambian de propietario' },
+          guard_payments: { label: 'Los cobros cambian de propietario' },
+          end: { label: 'Fin' },
+        },
+      },
+      contract_owner_follow: {
+        label: 'El propietario del contrato pasa a sus registros',
+        nodes: {
+          start: { label: 'Inicio (el contrato tiene un nuevo propietario)' },
+          get_document: { label: 'Volver a leer el contrato' },
+          guard_steps: { label: 'Los planes de cobro cambian de propietario' },
+          guard_requests: { label: 'Las solicitudes de factura cambian de propietario' },
+          guard_invoices: { label: 'Las facturas cambian de propietario' },
+          guard_payments: { label: 'Los cobros cambian de propietario' },
+          end: { label: 'Fin' },
+        },
+      },
+      account_owner_follow: {
+        label: 'El propietario de la cuenta pasa a facturas y cobros',
+        nodes: {
+          start: { label: 'Inicio (la cuenta tiene un nuevo propietario)' },
+          get_document: { label: 'Volver a leer la cuenta' },
+          guard_invoices: { label: 'Las facturas cambian de propietario' },
+          guard_payments: { label: 'Los cobros cambian de propietario' },
+          end: { label: 'Fin' },
+        },
+      },
       sales_order_contract_fill: {
         label: 'El contrato del pedido pasa a sus registros',
         nodes: {
@@ -519,6 +623,7 @@ export const O2cFlowStepTranslations: TranslationBundle = {
           mark_rejected: { label: 'Marcar Rechazada' },
           get_receivables: { label: 'Obtener Cuentas por cobrar' },
           notify_to_invoice: { label: 'Avisar a Cuentas por cobrar — Por facturar' },
+          get_rejection: { label: 'Obtener el rechazo' },
           notify_rejected: { label: 'Avisar al solicitante — Rechazada' },
           mark_withdrawn: { label: 'Marcar Retirada (recuperada)' },
           end: { label: 'Fin' },

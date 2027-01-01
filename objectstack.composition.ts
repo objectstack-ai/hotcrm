@@ -1,7 +1,7 @@
 // Copyright (c) 2025 ObjectStack. Licensed under the Apache-2.0 license.
 
 /**
- * The seven packages, built into the seven package stacks this artifact carries.
+ * The six packages, built into the six package stacks this artifact carries.
  *
  * A directory under `src/` IS a package (ADR-0130, `module-split-plan.md`
  * items 4–9), and each is a package of the ARTIFACT too:
@@ -11,13 +11,13 @@
  *     `src/sales/index.ts`, and this file hands it its collections, assembled
  *     from the sales barrels.
  *   - `src/service/`, `src/revenue/`, `src/marketing/`, `src/o2c/`,
- *     `src/expense/`, `src/psa/` — the six `type: 'module'` packages
+ *     `src/expense/` — the five `type: 'module'` packages
  *     (`app.objectstack.hotcrm.service`, `.revenue`, `.marketing`, `.o2c`,
- *     `.expense`, `.psa`). Each `defineStack` is that directory's `index.ts`, which
+ *     `.expense`). Each `defineStack` is that directory's `index.ts`, which
  *     assembles its own collections from its own barrels; this file hands each
  *     only the seed rows the composition knob selects.
  *
- * `objectstack.config.ts` composes the seven into ONE release artifact. This
+ * `objectstack.config.ts` composes the six into ONE release artifact. This
  * file builds them, because it is the one place that may see every package AND
  * carry named exports.
  *
@@ -37,10 +37,10 @@
  *     upstream of `defineStack()`, which is the only side of that call where
  *     `CrmSeedData` and the stack's `data` are distinguishable at all (see the
  *     note in `test/saas-composition.test.ts`);
- *   - the seven BUILT package stacks — a multi-package artifact carries every
+ *   - the six BUILT package stacks — a multi-package artifact carries every
  *     collection once, inside its package's body in `packages[]`, and no longer
  *     beside them at the top level (ADR-0130 D4, 2026-09-22 addendum), so a
- *     suite that reads "every object of the app" composes these seven itself.
+ *     suite that reads "every object of the app" composes these six itself.
  *
  * ## Order
  *
@@ -66,7 +66,6 @@ import {
 } from './src/marketing/index.js';
 import { createHotCrmO2cStack, o2cFlows, o2cHooks } from './src/o2c/index.js';
 import { createHotCrmExpenseStack, expenseFlows, expenseHooks, expenseSharingRules, expenseSkills } from './src/expense/index.js';
-import { createHotCrmPsaStack, psaFlows, psaHooks, psaSharingRules } from './src/psa/index.js';
 
 import * as salesObjects from './src/sales/objects/index.js';
 
@@ -160,10 +159,6 @@ import {
   campaigns, campaignMembersFromLeads, campaignMembersFromContacts,
   campaignsZhCN, campaignMembersFromLeadsZhCN, campaignMembersFromContactsZhCN,
 } from './src/marketing/data/index.js';
-import {
-  projectBudgetLines, projectBudgets, projects, projectTasks, rateCards,
-  projectBudgetLinesZhCN, projectBudgetsZhCN, projectsZhCN, projectTasksZhCN, rateCardsZhCN,
-} from './src/psa/data/index.js';
 import { expenseStandards, expenseStandardsZhCN } from './src/expense/data/index.js';
 import {
   billingMilestones, invoices, payments, billingMilestonesZhCN, invoicesZhCN, paymentsZhCN,
@@ -406,16 +401,16 @@ export { CrmPositions };
  * assembled here from each package's own. That every hook still lowers is
  * `pnpm lint`'s to say (`hook-body/not-lowerable`), over the built stack.
  */
-export const allHooks = [...appHooks, ...revenueHooks, ...marketingHooks, ...serviceHooks, ...o2cHooks, ...expenseHooks, ...psaHooks];
+export const allHooks = [...appHooks, ...revenueHooks, ...marketingHooks, ...serviceHooks, ...o2cHooks, ...expenseHooks];
 
 /** Every flow in the artifact, every package — same reason as {@link allHooks}. */
-export const allFlows = [...appFlows, ...revenueFlows, ...marketingFlows, ...serviceFlows, ...o2cFlows, ...expenseFlows, ...psaFlows];
+export const allFlows = [...appFlows, ...revenueFlows, ...marketingFlows, ...serviceFlows, ...o2cFlows, ...expenseFlows];
 
 /** Every skill in the artifact — same reason as {@link allHooks}. Revenue and marketing author none. */
 export const allSkills = [...appSkills, ...serviceSkills, ...expenseSkills];
 
 /** Every sharing rule in the artifact, every package — same reason as {@link allHooks}. */
-export const CrmSharingRules = [...appSharingRules, ...marketingSharingRules, ...serviceSharingRules, ...expenseSharingRules, ...psaSharingRules];
+export const CrmSharingRules = [...appSharingRules, ...marketingSharingRules, ...serviceSharingRules, ...expenseSharingRules];
 
 
 /**
@@ -500,14 +495,6 @@ export const CrmSeedData = [
   salesOrderQuoteLinks,
   forecasts,
   knowledgeArticles,
-  // Project Delivery (#2316): rate cards, then projects, which point at the
-  // accounts and opportunities above, then the projects' tasks (#2545), then
-  // their budget versions and lines, which name the rate cards (#2547).
-  rateCards,
-  projects,
-  projectTasks,
-  projectBudgets,
-  projectBudgetLines,
   // Expenses (#3037): the sample standards, which reference nothing.
   expenseStandards,
 ];
@@ -556,11 +543,6 @@ export const CrmSeedDataZhCN = [
   salesOrderQuoteLinksZhCN,
   forecastsZhCN,
   knowledgeArticlesZhCN,
-  rateCardsZhCN,
-  projectsZhCN,
-  projectTasksZhCN,
-  projectBudgetsZhCN,
-  projectBudgetLinesZhCN,
   expenseStandardsZhCN,
 ];
 
@@ -643,13 +625,6 @@ export const MarketingSeedData = CrmSeedDataAllLocales.filter((family) =>
     campaignsZhCN, campaignMembersFromLeadsZhCN, campaignMembersFromContactsZhCN,
   ].includes(family));
 
-/** The PROJECT DELIVERY package's families — the rate cards, projects, their tasks and budgets (#2316, #2545, #2547). */
-export const PsaSeedData = CrmSeedDataAllLocales.filter((family) =>
-  [
-    rateCards, projects, projectTasks, projectBudgets, projectBudgetLines,
-    rateCardsZhCN, projectsZhCN, projectTasksZhCN, projectBudgetsZhCN, projectBudgetLinesZhCN,
-  ].includes(family));
-
 /** The ORDER TO CASH package's families — the collection plan, invoices and payments (#2529). */
 export const O2cSeedData = CrmSeedDataAllLocales.filter((family) =>
   [billingMilestones, invoices, payments, billingMilestonesZhCN, invoicesZhCN, paymentsZhCN].includes(family));
@@ -659,16 +634,16 @@ export const O2cSeedData = CrmSeedDataAllLocales.filter((family) =>
  * nothing else. A standard is reference data that names no person. An expense,
  * an expense report and a travel request each name the person who spent the
  * money, and a seed cannot name a user (see the ownership note above), so
- * those three ship no demo rows, as Project Delivery ships no timesheets.
+ * those three ship no demo rows.
  */
 export const ExpenseSeedData = CrmSeedDataAllLocales.filter((family) =>
   [expenseStandards, expenseStandardsZhCN].includes(family));
 
 /** Everything else — the app package's own families, in {@link CrmSeedDataAllLocales} order. */
 export const AppSeedData = CrmSeedDataAllLocales.filter((family) =>
-  ![...ServiceSeedData, ...RevenueSeedData, ...MarketingSeedData, ...PsaSeedData, ...O2cSeedData, ...ExpenseSeedData].includes(family));
+  ![...ServiceSeedData, ...RevenueSeedData, ...MarketingSeedData, ...O2cSeedData, ...ExpenseSeedData].includes(family));
 
-type PackageSeedData = Record<'app' | 'service' | 'revenue' | 'marketing' | 'psa' | 'o2c' | 'expense', typeof CrmSeedDataAllLocales>;
+type PackageSeedData = Record<'app' | 'service' | 'revenue' | 'marketing' | 'o2c' | 'expense', typeof CrmSeedDataAllLocales>;
 
 /**
  * The seed datasets each package registers under a composition.
@@ -680,10 +655,10 @@ type PackageSeedData = Record<'app' | 'service' | 'revenue' | 'marketing' | 'psa
  */
 export const seedDataFor = (composition: HotCrmComposition): PackageSeedData =>
   composition === 'saas'
-    ? { app: [], service: [], revenue: SaasTenantSeedData, marketing: [], psa: [], o2c: [], expense: [] }
+    ? { app: [], service: [], revenue: SaasTenantSeedData, marketing: [], o2c: [], expense: [] }
     : {
       app: AppSeedData, service: ServiceSeedData, revenue: RevenueSeedData,
-      marketing: MarketingSeedData, psa: PsaSeedData, o2c: O2cSeedData, expense: ExpenseSeedData,
+      marketing: MarketingSeedData, o2c: O2cSeedData, expense: ExpenseSeedData,
     };
 
 // ─── Which SHAPE of HotCRM this build assembles (#1361) ───────────────────
@@ -737,7 +712,7 @@ const compositionPermissions = isSaas
   ? [...Object.values(allProfiles).filter((set) => set !== SystemAdminProfile), TenantAdminProfile]
   : Object.values(allProfiles);
 
-/* ─── The seven package stacks `objectstack.config.ts` composes ─────────── */
+/* ─── The six package stacks `objectstack.config.ts` composes ─────────── */
 
 /** `app.objectstack.hotcrm.service` — see `src/service/index.ts`. */
 export const serviceStack = createHotCrmServiceStack({ data: seedData.service });
@@ -756,24 +731,18 @@ export const marketingStack = createHotCrmMarketingStack({ data: seedData.market
 export const o2cStack = createHotCrmO2cStack({ data: seedData.o2c });
 
 /**
- * `app.objectstack.hotcrm.psa` — see `src/psa/index.ts`. Phase 0 ships no
- * seed row, so it is handed nothing.
- */
-export const psaStack = createHotCrmPsaStack({ data: seedData.psa });
-
-/**
  * `app.objectstack.hotcrm.expense` — see `src/expense/index.ts` (hotcrm#2556).
  * Its seed rows are the sample standards ({@link ExpenseSeedData}).
  */
 export const expenseStack = createHotCrmExpenseStack({ data: seedData.expense });
 
 /**
- * The six module stacks, in the order the artifact lists them. Expense comes
- * before Project Delivery, which depends on it and extends its `crm_expense`
- * (hotcrm#2556): the extension needs its target registered first (measured
- * on 18.5.0 before filing).
+ * The five module stacks, in the order the artifact lists them. Project
+ * Delivery (`app.objectstack.hotcrm.psa`) is not packaged since hotcrm#3214:
+ * its source is parked under `parked/project-delivery/`, whose README lists
+ * what restoring it re-wires here.
  */
-export const moduleStacks = [serviceStack, revenueStack, marketingStack, o2cStack, expenseStack, psaStack];
+export const moduleStacks = [serviceStack, revenueStack, marketingStack, o2cStack, expenseStack];
 
 /**
  * `app.objectstack.hotcrm` — see `src/sales/index.ts`, including why it is
@@ -843,5 +812,5 @@ export const appStack = createHotCrmAppStack(
   },
 );
 
-/** All seven package stacks, the app last — what `objectstack.config.ts` composes. */
+/** All six package stacks, the app last — what `objectstack.config.ts` composes. */
 export const packageStacks = [...moduleStacks, appStack];

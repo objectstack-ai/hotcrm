@@ -42,7 +42,14 @@ export const BillingMilestone = ObjectSchema.create({
   // #2462): a rep who reads the account keeps its plan, as far as the rep's
   // own grants here allow.
   sharingModel: 'controlled_by_parent',
+  // The company of the order or contract the step bills (hotcrm#3067), not of
+  // the customer.
+  owningCompany: { inheritFrom: ['crm_sales_order', 'crm_contract'] },
   sharing: { controlledByParent: { writeRequiresMasterRead: true } },
+  // Change Owner is off (hotcrm#3069): the owner is that of the order or the contract,
+  // given and kept by `_owner-from-source.ts` and
+  // `../flows/owner-follows-source.flow.ts`. Change the owner there.
+  userActions: { transfer: false },
   nameField: 'name',
   highlightFields: ['planned_amount', 'planned_date', 'open_amount'],
   // Record Payment is the step's one header button (hotcrm#2947), drawn only
@@ -61,6 +68,14 @@ export const BillingMilestone = ObjectSchema.create({
   ],
 
   fields: {
+    // The owner of its order, else of its contract (`_owner-from-source.ts`,
+    // hotcrm#3069). Declared only for `readonly`: nobody writes it by an edit.
+    owner_id: Field.lookup('sys_user', {
+      label: 'Owner',
+      system: true,
+      readonly: true,
+    }),
+
     name: Field.text({
       label: 'Milestone',
       group: 'basic',

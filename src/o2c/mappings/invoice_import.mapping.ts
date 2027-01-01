@@ -12,10 +12,15 @@ import { defineMapping } from '@objectstack/spec/data';
  * a named mapping projects ONLY the columns below, and `mode` / `upsertKey`
  * are defaults a request may override.
  *
- * - **Upsert on `erp_ref`.** The invoice's key in finance's system, `unique`
- *   on the object: importing the same reference again updates that invoice
- *   rather than adding a second one. An ERP writing through REST batch upsert
- *   uses the same key.
+ * - **Upsert on `erp_ref`.** The invoice's key in finance's system, unique
+ *   inside a company (hotcrm#3067): importing the same reference again updates
+ *   that company's invoice rather than adding a second one. The platform looks
+ *   for it in the company a new invoice of the row would get
+ *   (`owningCompany` on the object), so two companies' INV-001 are two
+ *   invoices, in one file too. A record of no company is in none of them, also
+ *   where there is one company: a member's file does not find what a person
+ *   outside it entered. An organization without a company has one set of
+ *   references.
  * - **References resolve by their titles.** `Account` takes the account's
  *   name, `Contract` the contract number (`CTR-0001`, unique, which the
  *   pipeline also tries, as for `Order` below) or the contract's name (its
@@ -23,9 +28,11 @@ import { defineMapping } from '@objectstack/spec/data';
  *   safe spelling); the import pipeline
  *   resolves a reference cell against the target's title, and a cell that
  *   matches nothing fails its row. `Order` (hotcrm#2560) takes the order
- *   number (`SO-0001`) or the order's External Reference: the pipeline also
- *   tries the target's unique fields, and both are unique (an autonumber
- *   counts as one), so either spelling of the same order resolves.
+ *   number (`SO-0001`), which the pipeline tries as a unique field of the
+ *   target, or the order's record id. The order's External Reference is
+ *   unique inside a company only (hotcrm#3067); since ObjectStack 19.1.0 the
+ *   pipeline looks it up in the company of the row, never in another, and
+ *   refuses the row with `reference_not_found` where that company is unclear.
  * - **The account is what an invoice belongs to** (hotcrm#2557). A row names
  *   it, or names an order or a contract and the account is filled
  *   from it (`../objects/_row-stamp.ts`); a row naming an account is refused
@@ -66,6 +73,11 @@ export const InvoiceImportMapping = defineMapping({
 
   fieldMapping: [
     { source: 'ERP Reference', target: 'erp_ref' },
+    // Whose invoice it is, in a group of companies (hotcrm#3067): the name of
+    // the company's business unit. Not "Company", the header other systems give
+    // the customer's name. Empty or left out, the row takes the company of its
+    // request, order or contract, else its importer's.
+    { source: 'Owning Company', target: 'owning_company_id', transform: 'lookup' },
     { source: 'Invoice Number', target: 'invoice_number' },
     { source: 'Account', target: 'crm_account', transform: 'lookup' },
     { source: 'Order', target: 'crm_sales_order', transform: 'lookup' },

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import type { TranslationData } from '@objectstack/spec/system';
+import { sellerCompanyRefusals } from './seller-company';
 
 /**
  * 简体中文 (zh-CN) — the Sales hooks' refusal sentences (#2496).
@@ -154,6 +155,16 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           contract_value: { message: '已激活合同的合同金额只能通过变更单修改：请用“变更”生成变更单，审批通过并上传补充协议后生效。' },
           end_date: { message: '已激活合同的结束日期只能通过变更单修改：请用“变更”生成变更单，审批通过并上传补充协议后生效。' },
           payment_terms: { message: '已激活合同的付款条款只能通过变更单修改：请用“变更”生成变更单，审批通过并上传补充协议后生效。' },
+          start_date: { message: '已激活合同的开始日期以签署的合同为准，不能直接修改，只能通过变更单修改：请用“变更”生成变更单，审批通过并上传补充协议后生效。' },
+          contract_term_months: { message: '已激活合同的合同期限（月）以签署的合同为准，不能直接修改，只能通过变更单修改：请用“变更”生成变更单，审批通过并上传补充协议后生效。' },
+          billing_frequency: { message: '已激活合同的计费周期以签署的合同为准，不能直接修改，只能通过变更单修改：请用“变更”生成变更单，审批通过并上传补充协议后生效。' },
+          contract_type: { message: '已激活合同的合同类型以签署的合同为准，不能直接修改，只能通过变更单修改：请用“变更”生成变更单，审批通过并上传补充协议后生效。' },
+          special_terms: { message: '已激活合同的特殊条款以签署的合同为准，不能直接修改，只能通过变更单修改：请用“变更”生成变更单，审批通过并上传补充协议后生效。' },
+          crm_account: { message: '已激活合同的所属客户以签署的合同为准，不能直接修改，只能通过变更单修改：请用“变更”生成变更单，审批通过并上传补充协议后生效。' },
+          signed_date: { message: '已激活合同的签署日期以签署的合同为准，不能直接修改，只能通过变更单修改：请用“变更”生成变更单，审批通过并上传补充协议后生效。' },
+          signed_by: { message: '已激活合同的签署人以签署的合同为准，不能直接修改，只能通过变更单修改：请用“变更”生成变更单，审批通过并上传补充协议后生效。' },
+          signed_copy: { message: '已激活合同的签署副本就是签署的合同，不能替换：补充协议请上传在变更单上。请用“变更”生成变更单，审批通过并上传补充协议后生效。' },
+          expired: { message: '已过期的合同按签署时的内容保留在记录中：条款、客户和签署信息都不能修改。续约请新建合同。' },
         },
       },
       VALIDATION_FAILED: {
@@ -179,11 +190,11 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
   contract_delete_guard: {
     refusals: {
       RECORD_LOCKED: {
-        message: '合同{{contract}}已激活，因此不能删除。请先终止它。',
+        message: '合同“{{contract}}”已激活，因此不能删除。请先终止它。',
         reasons: {
-          expired: { message: '合同{{contract}}已过期，因此不能删除：已过期的合同会保留在记录中。' },
-          submitted: { message: '合同{{contract}}已提交过审批，因此不能删除：提交过的合同会保留在记录中。请改为终止它。' },
-          not_draft: { message: '合同{{contract}}不是草稿，因此不能删除：只有从未提交审批的草稿可以删除。' },
+          expired: { message: '合同“{{contract}}”已过期，因此不能删除：已过期的合同会保留在记录中。' },
+          submitted: { message: '合同“{{contract}}”已提交过审批，因此不能删除：提交过的合同会保留在记录中。请改为终止它。' },
+          not_draft: { message: '合同“{{contract}}”不是草稿，因此不能删除：只有从未提交审批的草稿可以删除。' },
         },
       },
     },
@@ -351,6 +362,10 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           amount_in_approval: {
             message: '订单{{order}}正在审批中，因此不能再修改它的金额。请先撤回审批。',
           },
+          seller_confirmed: { message: '订单{{order}}已确认，因此不能再修改它的卖方公司。请先点击「退回草稿」。' },
+          seller_completed: { message: '订单{{order}}已完成，因此不能再修改它的卖方公司。' },
+          seller_cancelled: { message: '订单{{order}}已取消，因此不能再修改它的卖方公司。' },
+          seller_in_approval: { message: '订单{{order}}正在审批中，因此不能再修改它的卖方公司。请先撤回审批。' },
           delete_confirmed: {
             message: '订单{{order}}已确认，因此不能删除。请先点击「退回草稿」或「取消订单」。',
           },
@@ -362,6 +377,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           },
           contract_in_approval: { message: '订单{{order}}的合同正在审批中，订单行不能再新增、修改或删除。请等待合同审批，或撤回合同审批。' },
           amount_contract_in_approval: { message: '订单{{order}}的合同正在审批中，订单金额不能再修改。请等待合同审批，或撤回合同审批。' },
+          seller_contract_in_approval: { message: '订单{{order}}的合同正在审批中，订单的卖方公司不能再修改。请等待合同审批，或撤回合同审批。' },
         },
       },
       VALIDATION_FAILED: {
@@ -376,6 +392,9 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
       },
     },
   },
+  // Which company may be named as the seller (hotcrm#3066).
+  sales_order_seller_company: sellerCompanyRefusals,
+  contract_seller_company: sellerCompanyRefusals,
   // Which contract a person may link an order to (hotcrm#2917).
   sales_order_contract_link: {
     refusals: {

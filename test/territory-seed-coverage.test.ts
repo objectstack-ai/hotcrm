@@ -26,8 +26,6 @@ import * as forecastSeed from '../src/sales/data/forecast.seed';
 import * as contractSeed from '../src/sales/data/contract.seed';
 // Sales orders and their lines (#2555).
 import * as salesOrderSeed from '../src/sales/data/sales_order.seed';
-// Project Delivery's rate cards and projects (#2316 phase 1a).
-import * as psaSeed from '../src/psa/data/psa.seed';
 // Order to Cash's collection plan, invoices and payments (#2529).
 import * as o2cSeed from '../src/o2c/data/o2c.seed';
 import * as expenseSeed from '../src/expense/data/expense.seed';
@@ -263,7 +261,6 @@ describe('every family module dataset is wired into CrmSeedData (#635 split)', (
     'forecast.seed': forecastSeed,
     'contract.seed': contractSeed,
     'sales_order.seed': salesOrderSeed,
-    'psa.seed': psaSeed,
     'o2c.seed': o2cSeed,
     'expense.seed': expenseSeed,
   };

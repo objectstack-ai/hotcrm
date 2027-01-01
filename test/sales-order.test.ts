@@ -52,7 +52,7 @@ describe('the order model', () => {
       'fulfillment_status', 'shipped_date', 'description',
     ]) expect(names, f).toContain(f);
     expect(names.filter((n) => /currency/.test(n))).toEqual([]);
-    expect(fields(SalesOrder).external_ref!.unique).toBe(true);
+    expect(fields(SalesOrder).external_ref!.unique, 'one per company (hotcrm#3067)').toBe('company');
     expect(fields(SalesOrder).external_ref!.required ?? false).toBe(false);
     expect(fields(SalesOrder).payment_terms!.picklist).toBe('payment_terms');
     expect((fields(SalesOrder).status!.options as Rec[]).map((o) => o.value)).toEqual(['draft', 'in_approval', 'confirmed', 'completed', 'cancelled']);
@@ -92,9 +92,9 @@ describe('where orders are reached', () => {
 
 describe('who holds orders', () => {
   const sets = Object.values(profiles) as Rec[];
-  // Read every order, write none. `project_manager` since hotcrm#2561: a
-  // project may name the order it delivers (test/project-source-order.test.ts).
-  const READ_ONLY = ['ar_accountant', 'finance_controller', 'project_manager'];
+  // Read every order, write none. (Project Delivery's `project_manager` read
+  // them too, hotcrm#2561; it left with that module, hotcrm#3214.)
+  const READ_ONLY = ['ar_accountant', 'finance_controller'];
 
   it.each(sets.filter((p) => !READ_ONLY.includes(p.name)).map((p) => [p.name, p] as const))(
     '%s holds on orders what it holds on quotes, and on order lines what it holds on quote lines',
@@ -158,6 +158,8 @@ describe('an order on the booted stack', () => {
       'sales_order_account_approval',
       // Driven by `sales-order-approval.test.ts` (hotcrm#3090).
       'sales_order_approval_status',
+      // Driven by `seller-company.test.ts` (hotcrm#3066).
+      'sales_order_seller_company',
     ]);
   });
 
