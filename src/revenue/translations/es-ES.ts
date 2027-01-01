@@ -60,6 +60,14 @@ export const esES: TranslationData = {
         },
       },
     },
+    // hotcrm#3069: names no deal and no owner.
+    quote_on_accepted: {
+      refusals: {
+        FORBIDDEN: {
+          message: 'Al aceptar esta cotización, su oportunidad se cierra como ganada, y usted no puede editar esa oportunidad. Pida al propietario de la oportunidad o a un gerente de ventas que acepte la cotización, o que comparta la oportunidad con usted para editarla.',
+        },
+      },
+    },
     // Quote approval (hotcrm#3207, #3208).
     quote_approval_status: {
       refusals: {

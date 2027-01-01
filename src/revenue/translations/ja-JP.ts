@@ -60,6 +60,14 @@ export const jaJP: TranslationData = {
         },
       },
     },
+    // hotcrm#3069: names no deal and no owner.
+    quote_on_accepted: {
+      refusals: {
+        FORBIDDEN: {
+          message: 'この見積で受注を確定すると商談が受注でクローズされますが、あなたにはその商談を編集する権限がありません。商談の所有者または営業マネージャーに受注の確定を依頼するか、商談を編集できるように共有してもらってください。',
+        },
+      },
+    },
     // Quote approval (hotcrm#3207, #3208).
     quote_approval_status: {
       refusals: {
