@@ -152,7 +152,15 @@ const ALLOWED_BOLD = new Set<string>([
  */
 const PHANTOMS = [
   'Activities',
-  'Analytics',
+  // *Analytics* left this list in #3260: it is a real group now. The three
+  // groups it and the design's other closed groups replaced, and the two
+  // entries that left the menu, took its place (#3260): each is re-pointed
+  // in italics, never bolded.
+  'Insights',
+  'Activity',
+  'Collection Plan',
+  'My Leads',
+  'Events',
   'AI',
   'Copilot',
   'Knowledge Bases',
@@ -180,13 +188,12 @@ const PHANTOMS = [
  * be named in italics (as the non-existent group) and may also appear in bold
  * (as the real item), so they are exempt from the never-bold rule.
  *
- * *Products* was never a group; it is the **Products** item, which #1259 moved
- * from Marketing to Sales. *Approvals* WAS a group until #1259 dissolved it —
- * its single child, **Inbox**, is a personal work queue, so it moved to **My
- * Work**. Readers arrive holding both names; the page has to say where each
- * one really lives.
+ * *Approvals* WAS a group until #1259 dissolved it — its single child,
+ * **Inbox**, is a personal work queue, so it moved to **My Work**. Readers
+ * arrive holding the name; the page has to say where it really lives.
+ * (*Products* was the other until #3260 made it a real group.)
  */
-const RETIRED_GROUP_NAMES = ['Products', 'Approvals'] as const;
+const RETIRED_GROUP_NAMES = ['Approvals'] as const;
 
 const LOCALES = [
   {
@@ -351,19 +358,20 @@ describe('getting-started/quick-tour names the navigation the app really ships (
 });
 
 describe('the source facts the quick-tour table now rests on (#960)', () => {
-  it('the Sales app has one pinned top-level entry and seven groups', () => {
+  it('the Sales app has one pinned top-level entry and seven groups (#3260)', () => {
     // The rep's custom home page left with #2740; a rep lands on My Deals by
     // the app's `landing` instead (`app-navigation-shape.test.ts`).
     expect(PINNED.map((p) => p.label)).toEqual(['Home']);
     // Service and Marketing left with #2417, each to an app of its own.
     expect(GROUP_LABELS).toEqual([
       'Sales',
-      // The collection plan the reps write (#2465); invoices and payments
-      // moved to the Order to Cash app.
-      'Collection Plan',
       'My Work',
-      'Activity',
-      'Insights',
+      // The catalogue, filled by the revenue module (#3260).
+      'Products',
+      // What the reps write for finance (#2465, #3260); invoices and payments
+      // are in the Order to Cash app.
+      'Invoicing and Collection',
+      'Analytics',
       'Reports',
       'Help',
     ]);
@@ -391,9 +399,9 @@ describe('the source facts the quick-tour table now rests on (#960)', () => {
     expect(PINNED[0].dashboardName).toBe(ExecutiveDashboard.name);
   });
 
-  it('Reports and Help are the groups that stay collapsed (#2295, #2327)', () => {
-    expect(COLLAPSED).toEqual(['Reports', 'Help']);
-    expect(EXPANDED).toEqual(['Sales', 'Collection Plan', 'My Work', 'Activity', 'Insights']);
+  it('Sales and My Work open themselves; every other group stays collapsed (#2295, #2327, #3260)', () => {
+    expect(COLLAPSED).toEqual(['Products', 'Invoicing and Collection', 'Analytics', 'Reports', 'Help']);
+    expect(EXPANDED).toEqual(['Sales', 'My Work']);
   });
 
   it('carries no navigation label matching any name the page calls a phantom', () => {
@@ -413,10 +421,10 @@ describe('the source facts the quick-tour table now rests on (#960)', () => {
     expect(taskOwners).toEqual(['My Work']);
   });
 
-  it('routes CRM Overview through Insights, which is open on load (#2295)', () => {
-    const insights = GROUPS.find((g) => g.label === 'Insights');
-    expect(insights?.expanded).toBe(true);
-    const item = ((insights?.children ?? []) as AnyRec[]).find(
+  it('routes CRM Overview through Analytics, collapsed on load (#2295, #3260)', () => {
+    const analytics = GROUPS.find((g) => g.label === 'Analytics');
+    expect(analytics?.expanded).toBe(false);
+    const item = ((analytics?.children ?? []) as AnyRec[]).find(
       (c) => c.dashboardName === CrmOverviewDashboard.name,
     );
     expect(item?.label).toBe(CrmOverviewDashboard.label);
@@ -603,7 +611,7 @@ describe("getting-started/quick-tour describes the dashboard Home really opens (
       expect(
         text,
         `${file}: CRM Overview is named but the group it actually sits under is not`,
-      ).toContain('**Insights**');
+      ).toContain('**Analytics**');
     });
 
     it('still names every retired claim, in italics, and never in bold', () => {

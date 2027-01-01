@@ -35,14 +35,13 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       // Indexado por el `id` del nodo de navegación (espacio de nombres plano,
       // sea cual sea la profundidad del nodo).
       navigation: {
-        group_activity: { label: 'Actividad' },
-        nav_event: { label: 'Eventos' },
         nav_activity_dashboard: { label: 'Actividad de Ventas' },
         nav_my_calendar: { label: 'Mi Calendario' },
         nav_home: { label: 'Inicio' },
 
         group_sales: { label: 'Ventas' },
-        group_collection_plan: { label: 'Plan de cobro' },
+        group_products: { label: 'Productos' },
+        group_collection_plan: { label: 'Facturación y cobro' },
         nav_lead: { label: 'Prospectos' },
         nav_account: { label: 'Cuentas' },
         nav_contact: { label: 'Contactos' },
@@ -54,7 +53,6 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         group_work: { label: 'Mi Trabajo' },
         nav_my_tasks: { label: 'Mis Tareas' },
         nav_my_deals: { label: 'Mis Negocios' },
-        nav_my_leads: { label: 'Mis Prospectos' },
         nav_approval_requests: { label: 'Bandeja de Entrada' },
 
         group_insights: { label: 'Análisis' },

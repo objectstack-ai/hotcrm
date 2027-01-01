@@ -18,7 +18,7 @@ import { zhCN } from '../src/o2c/translations/zh-CN';
  *   request: their steps move it.
  * - **No New on a red reversal list**: a request starts from Request Red
  *   Reversal on the invoice. **My Red Reversal Requests** lists the reader's
- *   own, under My Work in the Sales app.
+ *   own, under Invoicing and Collection in the Sales app (#3260; My Work before).
  * - **The cancel dialog** reads Cancel Request and Back; **no Edit** on a
  *   cancelled invoice request.
  * - **The contract pickers** on the invoice request and the invoice list the
@@ -192,8 +192,8 @@ describe('red reversal lists: no New, and My Red Reversal Requests (#3142)', () 
     expect(list?.filter).toEqual([{ field: 'requested_by', operator: 'equals', value: '{current_user_id}' }]);
   });
 
-  it('is under My Work in the Sales app, after the reader\'s invoice requests', () => {
-    const work = (servedApp('crm_enterprise').navigation as Rec[]).find((n) => n.id === 'group_work')!;
+  it('is under Invoicing and Collection in the Sales app, after the reader\'s invoice requests (#3260)', () => {
+    const work = (servedApp('crm_enterprise').navigation as Rec[]).find((n) => n.id === 'group_collection_plan')!;
     const ids = (work.children as Rec[]).map((c) => c.id);
     expect(ids.slice(-3)).toEqual(['nav_my_invoice_requests', 'nav_invoice_requests_to_approve', 'nav_my_invoice_reversals']);
     expect((work.children as Rec[]).at(-1)).toMatchObject({ objectName: 'crm_invoice_reversal', viewName: 'my_invoice_reversals' });

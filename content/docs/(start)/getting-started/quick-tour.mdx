@@ -29,10 +29,10 @@ For a manager or an administrator it is the daily start-of-day landing page.
 
 Four things this page used to promise are on no tile here, and one name it used belongs to a different dashboard:
 
-- **CRM Overview** is a real dashboard, but it is not the one **Home** opens. It sits under **Insights**, further down the sidebar, so it is a click away rather than the first thing you see. **Open Deals (Selected Period)** (a count of open opportunities), **Deals Won (Selected Period)** and **Pipeline by Owner** are its tiles, not this dashboard's.
+- **CRM Overview** is a real dashboard, but it is not the one **Home** opens. It sits under **Analytics**, a closed group further down the sidebar, so it is a click away rather than the first thing you see. **Open Deals (Selected Period)** (a count of open opportunities), **Deals Won (Selected Period)** and **Pipeline by Owner** are its tiles, not this dashboard's.
 - *Cases awaiting your response* are on neither dashboard: no tile on **Executive Overview** or on **CRM Overview** counts a case. **Open Cases**, **Critical Cases** and **Open Cases Past SLA** are on **Service Overview**, under **Service** — see [Service](/docs/service/index).
 - *Top accounts by pipeline value* is not a tile in this app at all. **Accounts by Industry** groups by industry rather than ranking customers, and the nearest ranking anywhere — **Pipeline by Owner** on **CRM Overview** — ranks sales reps rather than customers.
-- *Recent activity (last calls, meetings, emails)* is not here either. **Interactions Logged**, **Meetings Booked** and **Customer Minutes** are on **Sales Activity**, under **Activity**.
+- *Recent activity (last calls, meetings, emails)* is not here either. **Interactions Logged**, **Meetings Booked** and **Customer Minutes** are on **Sales Activity**, under **Analytics**.
 - *Team-level rollups for managers* are not something this dashboard does. Every tile runs the same query for everyone; what differs is which records you are allowed to read, and that comes from your permission set. Positions in this app are flat — there is no reporting line for visibility to roll up — and the **Sales Manager** set reads every record of the company, so a manager reads org-wide totals rather than a team slice.
 
 ➜ Learn more: [Dashboards](/docs/analytics/dashboards)
@@ -56,29 +56,30 @@ Inside Sales, the left nav opens with one pinned item — **Home**, which is the
 
 | Group | Contents |
 | --- | --- |
-| **Sales** | Leads, Accounts, Contacts, Opportunities, Sales Performance, Contracts, Orders, Quotes, Products, Price Books, Product Catalog, Knowledge |
-| **Collection Plan** | Payment Plans |
-| **My Work** | My Tasks, My Deals, My Leads, My Calendar, Inbox, My Invoice Requests, Awaiting My Approval, My Red Reversal Requests |
-| **Activity** | Events, Sales Activity |
-| **Insights** | CRM Overview, Forecasts |
+| **Sales** | Leads, Accounts, Contacts, Opportunities, Orders, Contracts, Quotes |
+| **My Work** | My Tasks, My Deals, My Calendar, Inbox |
+| **Products** | Price Books, Products, Product Catalog |
+| **Invoicing and Collection** | Payment Plans, My Invoice Requests, Awaiting My Approval, My Red Reversal Requests |
+| **Analytics** | Sales Performance, CRM Overview, Forecasts, Sales Activity |
 | **Reports** | Opportunities by Stage, Won Opportunities by Owner, Pipeline Coverage by Quarter, Opportunity Funnel by Owner, Lead Engagement by Month, Accounts by Industry and Type, Customer Churn Signals |
-| **Help** | User Manual, Admin Manual, Revenue Manual, Order to Cash Manual |
+| **Help** | User Manual, Admin Manual, Revenue Manual, Order to Cash Manual, Knowledge |
 
-**Reports** and **Help** are collapsed when the app loads — **Sales**, **Collection Plan**, **My Work**, **Activity** and **Insights** open themselves. Click **Reports** open before deciding a report isn't there. **Help** opens the in-app manuals; **Admin Manual** is shown to administrators only.
+**Products**, **Invoicing and Collection**, **Analytics**, **Reports** and **Help** are collapsed when the app loads — only **Sales** and **My Work** open themselves. Click a group open before deciding an entry isn't there. **Help** opens the in-app manuals; **Admin Manual** is shown to administrators only.
 
-The entries built on opportunities — **Home**, **Sales Performance**, **CRM Overview** and the four opportunity reports under **Reports** — are left out of the sidebar for anyone who cannot read opportunities, and for a service agent or service manager by position, should they open the Sales app from its address: and as they own no deals, **Opportunities** and **My Deals**, which were always empty for them, are not shown to them either. Every other report asks the same of its own records. **Home** is left out for a sales rep as well, which is why a rep's sidebar starts at **Sales** and the app opens a rep on **My Deals**. The **Knowledge** entry at the end of **Sales** is a rep's: it opens the published articles, and only a sales rep is shown it. Everyone else finds **Knowledge** in **Service**.
+The entries built on opportunities — **Home**, **Sales Performance**, **CRM Overview** and the four opportunity reports under **Reports** — are left out of the sidebar for anyone who cannot read opportunities, and for a service agent or service manager by position, should they open the Sales app from its address: and as they own no deals, **Opportunities** and **My Deals**, which were always empty for them, are not shown to them either. Every other report asks the same of its own records. **Home** is left out for a sales rep as well, which is why a rep's sidebar starts at **Sales** and the app opens a rep on **My Deals**. The **Knowledge** entry at the end of **Help** is a rep's: it opens the published articles, and only a sales rep is shown it. Everyone else finds **Knowledge** in **Service**.
 
 One sidebar row per destination is deliberate. Where an object offers several ways of looking at the same records, those are in the menu that opens when you click the view's name at the top of the list, not extra rows in the nav — so the sidebar stays short enough to scan.
 
 Each object's icon sits on a tile of its own colour, and the same tile heads its list and record pages. A module's own objects take the colour of the module's app, so each of the other apps reads in its own hue. In **Sales**, no two neighbouring objects in the sidebar share a colour, so **Leads**, **Accounts**, **Contacts** and **Opportunities** are told apart at a glance.
 
-Five group names this page used to list are not in the app at all, and several item names sit somewhere other than where it put them:
+Several group names this page used to list are not in the app, and several item names sit somewhere other than where it put them:
 
-- *Products* is not a group. The catalog is the **Products** item under **Sales**, where the revenue master data belongs — see [Products](/docs/sales/products).
+- *Insights*, *Activity* and *Collection Plan* are groups no longer. **Analytics** gathers the dashboards and forecasts the first two held, and **Invoicing and Collection** holds the payment plans with the invoice and red reversal requests reps write.
+- *My Leads* and *Events* have left the sidebar. Your own leads are the My Leads view of **Leads**, and every event is a view away on the list **My Calendar** opens.
 - *Approvals* is no longer a group either. Its one item, **Inbox**, is a personal queue, so it now sits under **My Work** with the rest of what is waiting on you — see [Approvals](/docs/sales/approvals).
-- Four item names this page used to list have left the sidebar without leaving the product — each is now a view of the list it belongs to. *Pipeline* is the Sales Pipeline view of **Opportunities**; *Calendar* and *Interaction History* are the Event Calendar and ✅ Interaction History views of **Events**; *All Tasks* is in the view menu of the page **My Tasks** opens.
-- *Activities* is not a group; the real one is **Activity**, and tasks are not in it. `crm_task` reaches the sidebar as **My Tasks**, under **My Work**.
-- *Analytics* is not a group. The cross-functional dashboard, **CRM Overview**, is under **Insights**, and every report the app ships is under **Reports**, each listed above under its own name. Nothing is called *Dashboards*.
+- Four item names this page used to list have left the sidebar without leaving the product — each is now a view of the list it belongs to. *Pipeline* is the Sales Pipeline view of **Opportunities**; *Calendar* and *Interaction History* are the Event Calendar and ✅ Interaction History views of the events list **My Calendar** opens; *All Tasks* is in the view menu of the page **My Tasks** opens.
+- *Activities* is not a group. `crm_task` reaches the sidebar as **My Tasks**, under **My Work**.
+- The cross-functional dashboard, **CRM Overview**, is under **Analytics**, and every report the app ships is under **Reports**, each listed above under its own name. Nothing is called *Dashboards*.
 - *AI* is not a group, and no sidebar item is called *Copilot* or *Knowledge Bases*. HotCRM ships no assistant of its own; your agent connects over MCP rather than through a sidebar entry (section 8 below), and the knowledge articles are **Knowledge** under **Service**, in **Service**.
 - *Knowledge Base* is not a label HotCRM carries. In **Service** the entry is **Knowledge**, and the dashboard the app opens on is **Service Overview** — see [Service](/docs/service/index).
 - *Campaign Members* is not a sidebar item. Campaign membership is reached from the campaign detail page — see [Campaign Members](/docs/marketing/campaign-members).
@@ -118,7 +119,7 @@ Inside Order to Cash, the left nav opens on **Invoices**, the first entry of its
 | **My Work** | Inbox, My Tasks |
 | **Help** | Order to Cash Manual |
 
-**Help** is collapsed when the app loads — **Receivables**, **Invoice Requests**, **Follow-up**, **Orders, Contracts and Accounts** and **My Work** open themselves. The reps and managers who write the collection plan find **Payment Plans** under **Collection Plan** in **Sales**, **My Invoice Requests**, **Awaiting My Approval** and **My Red Reversal Requests** under its **My Work**, and **Order to Cash Manual** under its **Help**; either entry opens the same list or manual.
+**Help** is collapsed when the app loads — **Receivables**, **Invoice Requests**, **Follow-up**, **Orders, Contracts and Accounts** and **My Work** open themselves. The reps and managers who write the collection plan find **Payment Plans**, **My Invoice Requests**, **Awaiting My Approval** and **My Red Reversal Requests** under **Invoicing and Collection** in **Sales**, and **Order to Cash Manual** under its **Help**; either entry opens the same list or manual.
 
 ## 3. Your first lead
 

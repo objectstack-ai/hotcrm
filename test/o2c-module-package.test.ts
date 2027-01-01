@@ -22,7 +22,8 @@ type AnyRec = Record<string, any>;
 
 const O2C_ID = 'app.objectstack.hotcrm.o2c';
 const APP_ID = 'app.objectstack.hotcrm';
-// The Sales app keeps the collection plan only (#2465); finance works in the
+// The Sales app keeps what reps and managers write (#2465, #3260): the
+// collection plan and the invoice and reversal requests; finance works in the
 // module's own app.
 const GROUP = 'group_collection_plan';
 const O2C_APP = 'crm_o2c';
@@ -44,28 +45,27 @@ describe('Order to Cash ships inside the HotCRM artifact (#2315)', () => {
     expect(Object.keys(o2c!.dependencies ?? {})).toEqual([APP_ID]);
   });
 
-  it('it fills the Sales group the app keeps for the collection plan, and adds its manual under Help', () => {
+  it('it fills the Invoicing and Collection group the app keeps for it, and adds its manual under Help', () => {
     expect((o2c!.navigationContributions ?? []).map((c: AnyRec) => [c.app, c.group])).toEqual([
       ['crm_enterprise', GROUP],
-      // #3054: the rep's invoice requests, under My Work (not beside Payment
-      // Plans, which is the same green object colour).
-      ['crm_enterprise', 'group_work'],
       ['crm_enterprise', 'group_help'],
     ]);
-    // #2465: the Sales group lists the collection plan alone; invoices and
-    // payments are finance's, in the module's own app.
+    // #2465: invoices and payments are finance's, in the module's own app;
+    // #3260: the rep's invoice and reversal requests join the collection plan.
     const items = (o2c!.navigationContributions[0].items ?? []) as AnyRec[];
-    expect(items.map((i) => i.objectName)).toEqual(['crm_billing_milestone']);
+    expect(items.map((i) => i.objectName)).toEqual([
+      'crm_billing_milestone', 'crm_invoice_request', 'crm_invoice_request', 'crm_invoice_reversal',
+    ]);
     const group = (servedApp('crm_enterprise').navigation as AnyRec[]).find((n) => n.id === GROUP);
-    expect(group?.type).toBe('group');
+    expect(group).toMatchObject({ type: 'group', label: 'Invoicing and Collection', expanded: false });
   });
 
   it.each(['en', 'zh-CN', 'es-ES', 'ja-JP'])('the %s pack labels the group', (locale) => {
     expect(packFor(locale)?.apps?.crm_enterprise?.navigation?.[GROUP]?.label).toEqual(expect.any(String));
   });
 
-  it('zh-CN uses the name the maintainer chose', () => {
-    expect(packFor('zh-CN')?.apps?.crm_enterprise?.navigation?.[GROUP]?.label).toBe('回款计划');
+  it('zh-CN names the group for both halves of what it holds (#3260)', () => {
+    expect(packFor('zh-CN')?.apps?.crm_enterprise?.navigation?.[GROUP]?.label).toBe('开票与回款');
   });
 });
 
