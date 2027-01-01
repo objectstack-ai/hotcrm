@@ -1,9 +1,10 @@
 // Copyright (c) 2025 ObjectStack. Licensed under the Apache-2.0 license.
 
+import { INVOICE_REQUEST_LINE_REQUESTER, INVOICE_REQUEST_REQUESTER, INVOICE_REVERSAL_REQUESTER } from './_invoice-request-grants';
 import { O2C_FIGURE_FIELDS } from './_o2c-figures';
-import { PSA_READ_ALL_OBJECTS } from './_psa-grants';
 import { privateOpportunityPolicy } from './_private-opportunity';
 import { EXPENSE_OWN_READ_ALL, EXPENSE_REPORT_OWN_READ_ALL, EXPENSE_REQUEST_LINE_EDIT, EXPENSE_STANDARD_READ } from './_expense-grants';
+import { CONTRACT_CHANGE_REQUESTER } from './_contract-change-grants';
 
 /**
  * Sales Manager Profile
@@ -22,9 +23,8 @@ export const SalesManagerProfile = {
   // `crm_user`, which says nothing here, so silence never re-shows an app.
   // A manager sees the four working apps, stated rather than left silent so
   // a manager who also holds a set that hides one keeps it (most-visible-
-  // wins). Project Delivery too since it carries projects (#2316 phase 1a):
-  // a manager reads every project of the deals the team sells.
-  tabPermissions: { crm_enterprise: 'visible' as const, crm_service: 'visible' as const, crm_marketing: 'visible' as const, crm_o2c: 'visible' as const, crm_expenses: 'visible' as const, crm_psa: 'visible' as const },
+  // wins).
+  tabPermissions: { crm_enterprise: 'visible' as const, crm_service: 'visible' as const, crm_marketing: 'visible' as const, crm_o2c: 'visible' as const, crm_expenses: 'visible' as const },
   objects: {
     // Their own expenses and travel requests, as every internal set (hotcrm#2556, hotcrm#2578, `_expense-grants.ts`).
     crm_expense: EXPENSE_OWN_READ_ALL,
@@ -55,11 +55,15 @@ export const SalesManagerProfile = {
     // manager edits it because they can edit its account, not because of a
     // hierarchy depth. `own_and_reports` was the app's only authored hierarchy
     // scope; `requires: ['hierarchy-security']` stays declared (#1378 ruling).
-    // `allowDelete: false` must keep holding; `modifyAllRecords: false` keeps
-    // this off the super-user bypass. `test/contract-write-depth.test.ts`.
+    // `modifyAllRecords: false` keeps this off the super-user bypass.
+    // `test/contract-write-depth.test.ts`. `allowDelete` (hotcrm#3087): a
+    // manager deletes a Draft that was never submitted for approval, and
+    // nothing else — `contract_delete_guard` (`../objects/contract.hook.ts`)
+    // refuses every other contract, so the grant is not a general delete.
     // `allowTransfer` (#2697): the manager reassigns a contract (Change Owner)
     // on the same reach as the edit.
-    crm_contract:    { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: false, viewAllRecords: true,  modifyAllRecords: false, allowTransfer: true },
+    crm_contract:    { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  viewAllRecords: true,  modifyAllRecords: false, allowTransfer: true },
+    crm_contract_change: { ...CONTRACT_CHANGE_REQUESTER, viewAllRecords: true },
     crm_product:     { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: false, viewAllRecords: true,  modifyAllRecords: false },
     // Price books (#2313): the same shape as the catalogue above. A manager
     // creates a book (a partner tier, a promotion) and edits the books they own;
@@ -121,10 +125,16 @@ export const SalesManagerProfile = {
     // any team contract's plan; invoices and payments stay finance's.
     crm_billing_milestone: { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  viewAllRecords: false, modifyAllRecords: false },
     crm_invoice:           { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
+    // The invoice's lines per tax rate (hotcrm#3057) follow the invoice.
+    crm_invoice_line:      { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
     crm_payment:           { allowCreate: false, allowRead: true, allowEdit: false, allowDelete: false, viewAllRecords: false, modifyAllRecords: false },
-    // Project Delivery (#2316 phase 1a): read, every project, with the rows
-    // its cost figures sum (`_psa-grants.ts`). Delivery is delivery's.
-    ...PSA_READ_ALL_OBJECTS,
+    // The account's billing info (hotcrm#3052).
+    crm_billing_info:      { allowCreate: true,  allowRead: true, allowEdit: true,  allowDelete: true,  viewAllRecords: false, modifyAllRecords: false },
+    // The invoice request and its lines (hotcrm#3054, `_invoice-request-grants.ts`).
+    crm_invoice_request:   INVOICE_REQUEST_REQUESTER,
+    crm_invoice_request_line: INVOICE_REQUEST_LINE_REQUESTER,
+    // Red reversal requests on their accounts' invoices (hotcrm#3059).
+    crm_invoice_reversal:  INVOICE_REVERSAL_REQUESTER,
     // Line items: full CRUD so a manager can fix pricing on any rep's deal or
     // quote. Both objects are `controlled_by_parent`, so there is no scope to
     // author — but that derivation does not narrow these rows to the deals and

@@ -8,6 +8,7 @@ import { CampaignEnrollmentFlow } from '../src/marketing/flows/campaign-enrollme
 import {
   hotcrmStack, signUpPerson, daysFromNow, recordEngineWrites, type Person,
 } from './helpers/verify-stack';
+import { submitAndConfirm } from './helpers/enroll-members';
 
 type Rec = Record<string, any>;
 
@@ -115,11 +116,11 @@ const addLead = (as: Person, leadId: string, campaignId: string) =>
 const addContact = (as: Person, contactId: string, campaignId: string) =>
   verify.actions.run('crm_contact', 'add_contact_to_campaign', { as: as.token, recordId: contactId, params: { campaignId } });
 
-/** Enroll Members, as the console runs it: start on the campaign, submit the screen. */
+/** Enroll Members, as the console runs it: start on the campaign, submit the criteria, confirm. */
 async function enrollMembers(as: Person, campaignId: string, memberSource: 'leads' | 'contacts' = 'leads'): Promise<Rec> {
   const run = await verify.flows.run('campaign_enrollment', { recordId: campaignId }, { as: as.token });
   expect(run.status, 'campaign_enrollment did not pause on its screen').toBe('paused');
-  return (await verify.flows.resume(run, { memberSource, leadStatus: 'new', contactDepartment: 'engineering' }, { as: as.token })) as Rec;
+  return submitAndConfirm(verify, run, { memberSource, leadStatus: 'new', contactDepartment: 'engineering' }, as.token);
 }
 
 /**

@@ -46,5 +46,7 @@
     "vitest.config.ts",
     "playwright.config.ts"
   ],
-  "exclude": ["node_modules", "dist", "apps"]
+  // `parked/` holds the Project Delivery module, kept in the repository but
+  // not packaged (hotcrm#3214): nothing in it is built, linted or checked.
+  "exclude": ["node_modules", "dist", "apps", "parked"]
 }

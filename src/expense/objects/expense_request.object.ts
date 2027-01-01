@@ -66,6 +66,12 @@ export const ExpenseRequest = ObjectSchema.create({
     { key: 'review', label: 'Approval', icon: 'clipboard-check' },
   ],
 
+  relatedLists: [
+    { list: 'crm_expense_report', columns: ['report_number', 'name', 'total_amount', 'status', 'submitted_date', 'payment_date'] },
+    { list: 'crm_expense_request_line', columns: ['line_number', 'kind', 'origin', 'destination', 'start_date', 'end_date', 'booking_reference'] },
+    '*',
+  ],
+
   fields: {
     // Platform ownership anchor — canonical note in `src/sales/objects/account.object.ts`.
     // The traveler, as "Spent By" is on the expense.

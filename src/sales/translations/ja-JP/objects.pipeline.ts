@@ -68,7 +68,7 @@ export const pipeline: Record<string, ObjectTranslationData> = {
         message: '姓または名を入力してください。どちらか一方に氏名をまとめて入力しても構いません。',
       },
       lead_status_progression: {
-        message: '無効なリードステータス遷移です',
+        message: '新しいステータスは保存されましたが、この変更はリードの通常の流れから外れています。ステータスが正しいか確認してください。',
       },
     },
     label: 'リード',
@@ -124,6 +124,7 @@ export const pipeline: Record<string, ObjectTranslationData> = {
           support: '保守・サポート', other: 'その他',
         },
       },
+      need_type_label: { label: 'ニーズ種別（テキスト）' },
       estimated_amount: {
         label: '予想金額',
         help: 'クオリフィケーション前の需要金額の見積り。コンバージョン時に商談金額へ初期値として入ります。',
@@ -245,7 +246,7 @@ export const pipeline: Record<string, ObjectTranslationData> = {
         message: '商談がクローズしている場合を除き、完了予定日を過去に設定することはできません',
       },
       opportunity_stage_progression: {
-        message: '無効な商談ステージ遷移です',
+        message: '新しいステージは保存されましたが、この変更は商談の通常の流れから外れています。ステージが正しいか確認してください。',
       },
     },
     label: '商談',
@@ -256,7 +257,7 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       crm_account: { label: '取引先' },
       primary_contact: { label: '主担当者' },
       owner_id: { label: '商談所有者' },
-      amount: { label: '金額' },
+      amount: { label: '金額', help: 'ここに手入力します。この商談に独自の商品明細があるときは、その明細の合計になります。' },
       expected_revenue: { label: '期待収益' },
       stage: {
         label: 'ステージ',
@@ -293,6 +294,9 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       },
       approved_date: { label: '承認日' },
       approved_amount: { label: '承認金額' },
+      approval_requested: { label: '承認申請済み' },
+      submitted_by: { label: '申請者' },
+      approval_amount: { label: '承認申請金額', help: 'この商談を承認に申請したときの金額です。承認されるのはこの金額で、承認待ちの間に金額を変えても変わりません。' },
       // #593 — 商談クローズ時に必須。失注理由は営業ダッシュボードの
       // 内訳ウィジェットにも出るため、保存値がそのまま画面に出てはいけない。
       win_reason: {
@@ -408,6 +412,12 @@ export const pipeline: Record<string, ObjectTranslationData> = {
             options: { ...openStageOptions },
           },
         },
+      },
+      submit_opportunity_approval: {
+        label: '承認申請',
+        description: '金額が 100,000 以上の商談は承認が必要です。見積を提出する前に承認を申請してください。',
+        confirmText: '現在の金額で承認を申請しますか？承認待ちの間も商談は編集できます。承認は申請時の金額で行われます。',
+        successMessage: '商談 {{ record.name }} を承認に申請しました。',
       },
       generate_quote: {
         label: '見積を作成',

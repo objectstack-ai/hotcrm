@@ -12,9 +12,11 @@ import { commerce as zhCN } from '../src/sales/translations/zh-CN/objects.commer
 import { commerce as esES } from '../src/sales/translations/es-ES/objects.commerce';
 import { commerce as jaJP } from '../src/sales/translations/ja-JP/objects.commerce';
 import {
-  approveAccount, hotcrmStack, signUpPerson, switchFlow, committedFile, today, type Person,
+  approveAccount, hotcrmStack, signUpPerson, switchFlow, committedFile, today, type Person, grantQuoteApproval,
 } from './helpers/verify-stack';
 import { dialogOffers } from './helpers/record-dialog';
+import { KIND_HEADER, KIND_CELLS } from './helpers/invoice-kind';
+import { listColumns } from './helpers/list-columns';
 
 type Rec = Record<string, any>;
 
@@ -56,7 +58,7 @@ describe('the contract is titled by its name', () => {
     const columns = (ContractViews.list!.columns as Rec[]).map((c) => c.field);
     expect(columns.slice(0, 2)).toEqual(['name', 'contract_number']);
     expect((ContractViews.list!.columns as Rec[])[0]).toMatchObject({ link: true });
-    const tab = fields.crm_account.relatedListColumns as string[];
+    const tab = listColumns('crm_account', 'crm_contract') as string[];
     expect(tab.slice(0, 2)).toEqual(['name', 'contract_number']);
   });
 
@@ -173,9 +175,9 @@ describe('on the booted stack', () => {
       mappingName: 'crm_invoice_import',
       format: 'csv',
       csv: [
-        'ERP Reference,Invoice Number,Account,Order,Contract,Billing Milestone,Issue Date,Due Date,Amount,Status',
-        `ERP-CN-1-${k},INV-CN-1-${k},,,${number},,2027-01-15,,100,Issued`,
-        `ERP-CN-2-${k},INV-CN-2-${k},,,${name},,2027-01-15,,200,Issued`,
+        `ERP Reference,Invoice Number,Account,Order,Contract,Billing Milestone,Issue Date,Due Date,Amount,Status,${KIND_HEADER}`,
+        `ERP-CN-1-${k},INV-CN-1-${k},,,${number},,2027-01-15,,100,Issued,${KIND_CELLS}`,
+        `ERP-CN-2-${k},INV-CN-2-${k},,,${name},,2027-01-15,,200,Issued,${KIND_CELLS}`,
       ].join('\n') + '\n',
     });
     expect(res.status, await res.clone().text()).toBeLessThan(300);
@@ -209,6 +211,7 @@ describe('on the booted stack', () => {
         name: `Annual Service ${n}`, crm_account: account, crm_contact: contact, crm_opportunity: opportunity,
         quote_date: today(), expiration_date: '2030-12-31', signed_copy: await committedFile(verify, rep.id),
       });
+      await grantQuoteApproval(verify, id); // its quote has no lines (hotcrm#3208 rule 4)
       for (const status of ['in_review', 'presented']) {
         await verify.hooks.run('crm_quote', 'update', { id, status }, { as: rep.token });
       }

@@ -29,12 +29,13 @@ All three belong to an **account**. A plan step names the order or the contract 
 | --- | --- |
 | [The Collection Plan](./collection-plan) | Planning a deal's steps, the step a confirmed order gets, what Received and Open count, overdue plans |
 | [Invoices and Payments](./invoices-and-payments) | Entering and importing invoices and payments, due dates, Unpaid and Uninvoiced |
+| [Invoice Requests](./invoice-requests) | Asking finance for an invoice: lines and tax, the billing details, statuses and who takes each step |
 
 ## Where to find it [#where-to-find-it]
 
 | Who | Where |
 | --- | --- |
-| Finance (Accounts Receivable) | The **Order to Cash** app: **Invoices**, **Payments** and **Payment Plans** under **Receivables**, **Overdue Payment Plans** and **Planned This Month** under **Follow-up**, and the **Contracts** and **Accounts** the records belong to. It is the only app finance's launcher offers. |
+| Finance (Accounts Receivable) | The **Order to Cash** app: **Invoices**, **Payments**, **Payment Plans** and **Billing Info** under **Receivables**, **Overdue Payment Plans** and **Planned This Month** under **Follow-up**, and the **Contracts** and **Accounts** the records belong to. It is the only app finance's launcher offers. |
 | Sales reps and managers | **Payment Plans** under **Collection Plan** in the **Sales** app, and the **Payment Plans**, **Invoices** and **Payments** tabs of every order and contract. The Order to Cash app is not on a rep's launcher. |
 | Sales managers and administrators | Both: their launcher offers all four apps. |
 
@@ -51,9 +52,17 @@ A launcher decides what is offered, not what may be opened: an app left off it s
 
 Reading an account is enough to write its plan, invoices and payments, as far as the table above allows: a rep keeps the plan without editing the account or the contract, and finance enters invoices and payments on accounts it only reads. Someone who cannot read an account writes none of the three.
 
-Everyone else who can read an account reads its plan, invoices and payments with it, as far as their role reads those records at all: the three records follow the account's sharing. Finance gets its access from the **Accounts Receivable** position; an administrator assigns it under **Setup → Position Holders**.
+Everyone else who can read an account reads its plan, invoices and payments with it, as far as their role reads those records at all: the three records follow the account's sharing. Finance gets its access from the **Accounts Receivable** position; an administrator assigns it under **Setup → Access & Sharing → Positions**.
 
 Sales never records a payment. A figure a rep sees is always one finance wrote, so a commission plan built on collections never reads a number the rep typed.
+
+### Whose a record is [#whose-a-record-is]
+
+A payment plan, an invoice request, an invoice and a payment belong to the **owner of their order**. One that names a contract and no order belongs to the contract's owner, and one that names neither to the account's owner. It does not matter who entered it, or whether it was typed, imported or created by a button.
+
+When the order gets a new owner, all of these records get the same one, and the same goes for the contract and the account. Nobody changes the owner on the record itself. A record saved before HotCRM worked this way keeps its owner until its order, contract or account gets a new one.
+
+The owner says who is responsible. It does not decide who can open the record: that is still the account's sharing, as above. In a group of several companies, the record also stays with its company when its owner changes.
 
 ## Not every customer uses it
 
@@ -68,9 +77,13 @@ The order, the contract and the account each carry the module's totals, so a rep
 | **Planned** | Order, contract | The collection plan, summed |
 | **Invoiced** | Order, contract, account | The **Issued** invoices, summed; a cancelled invoice does not count |
 | **Received** | Order, contract, account | The payments, summed |
-| **Unpaid** | Order, contract, account | On the order, its **Total Price** minus **Received**, and zero once the order is **Cancelled**; on the contract, its **Order Amount** (its **Confirmed** and **Completed** orders) minus **Received** when it has one, else its **Contract Value** minus **Received**; never below zero. On the account, the Unpaid of each deal it has signed, summed (below) |
-| **Uninvoiced** | Order, contract, account | The same with **Invoiced** in place of **Received** |
+| **Unpaid** | Order, contract, account | On the order, its **Total Price** minus **Received**, and zero once the order is **Cancelled**; on the contract, its **Order Amount** (its **Confirmed** and **Completed** orders) minus **Received** when it has one, else its **Contract Value** minus **Received**; below zero when more was received, and then **Over-received** shows by how much. On the account, the Unpaid of each deal it has signed, summed, a negative one included (below) |
+| **Uninvoiced** | Order, contract, account | The same with **Invoiced** in place of **Received**, and **Over-invoiced** in place of **Over-received** |
+| **Requested** | Order, contract | The [invoice requests](/docs/order-to-cash/invoice-requests#invoice-quota) **In Approval**, **To Invoice** or **Partly Invoiced**, each by the part not yet registered as invoices; the contract's includes its orders' requests |
+| **Available to Request** | Order, contract | **Uninvoiced** minus **Requested**, never below zero: what a new invoice request may still ask for |
 
-The account's **Invoiced** and **Received** cover every invoice and payment of the account, those with no order or contract included; the order's and the contract's totals cover the records that name them. The account's **Unpaid** and **Uninvoiced** count each signed deal once: every **Confirmed** or **Completed** order, and every **Activated** or **Expired** contract that has no order. A contract with orders counts through its orders, so a multi-order contract's ceiling is never owed; draft and cancelled orders and unsigned contracts count nothing; an advance that names only the account counts in **Received** and lowers no deal's Unpaid until finance names what it pays. None of them is typed in: they move when a plan step, an invoice, a payment, an order or a contract is saved. On the order they appear in the Pricing section, on the contract in the Contract Value section, and on the account in the Financials section. Deal results count the order's own total, never these figures. Everyone who can read the order or the contract reads its totals. The account's totals take a role that works with the customer's money: sales, finance, marketing, service, project managers and administrators read them, while someone who holds only **CRM User**, the set every member gets, and a consultant staffed on projects read the account without them. Nobody edits them.
+The account's **Invoiced** and **Received** cover every invoice and payment of the account, those with no order or contract included; the order's and the contract's totals cover the records that name them. The account's **Unpaid** and **Uninvoiced** count each signed deal once: every **Confirmed** or **Completed** order, and every **Activated** or **Expired** contract that has no order. A contract with orders counts through its orders, so a framework agreement's ceiling is never owed, and a payment or an issued invoice that names such a contract and no order is subtracted through the contract, once; draft and cancelled orders and unsigned contracts count nothing; an advance that names only the account counts in **Received** and lowers no deal's Unpaid until finance names what it pays. None of them is typed in: they move when a plan step, an invoice, a payment, an order or a contract is saved. On the order they appear in the Pricing section, on the contract in the Contract Value section, and on the account in the Financials section. Deal results count the order's own total, never these figures. Everyone who can read the order or the contract reads its totals. The account's totals take a role that works with the customer's money: sales, finance, marketing, service and administrators read them, while someone who holds only **CRM User**, the set every member gets, reads the account without them. Nobody edits them.
 
 **The order's records follow the order's contract.** When an order gets its contract after its plan steps, invoices and payments were saved (with **Draft Contract**, or by choosing the order's **Contract**), those records that name no contract take the order's, so the contract's totals count them at once; nobody has to save each record again. When the order moves to another contract, the records that carried the old one move with it: the old contract's totals fall and the new one's rise. When the order's contract is cleared, those records are cleared too, and the next contract the order gets (by **Draft Contract**, for example) fills them. A record that names any other contract stays where it is. The change is made for whoever edits the order, so a sales rep's order edit changes the contract on finance's invoices and payments, and nothing else on them; each record's history shows the change.
+
+**A contract's plan steps and payments are its orders' own.** On a contract's **Payment Plans** and **Payments** tabs, **Add** lists only the contract's account's records that are under no contract yet. A plan step or a payment whose order is under no contract, or under another one, cannot be put under the contract, from **Add**, from the form or from an import: the save is refused and says to put the order under the contract first. Do that on the order (its **Contract**, or **Draft Contract**), and the order's plan steps and payments follow it as described above. A record with no order can still be added. A record saved this way before this release stays where it is, and editing its other fields still saves.

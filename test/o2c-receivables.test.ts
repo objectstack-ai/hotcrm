@@ -3,6 +3,7 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { bootStack, type VerifyStack } from '@objectstack/verify';
 import { bootOptions, hotcrmStack, signUpPerson, type Person } from './helpers/verify-stack';
+import { INVOICE_KIND, voidOn } from './helpers/invoice-kind';
 import { COMPOSITION_ENV_VAR } from '../src/sales/data/index';
 import { pauseGate } from './helpers/multitenant-pause-gate';
 import { O2C_ACCOUNT_FIGURE_FIELDS } from '../src/sales/profiles/_o2c-figures';
@@ -67,8 +68,6 @@ const TOTALS_READERS: ReadonlyArray<readonly [set: string, reads: boolean, throu
   ['sales_leadership',   true,  'its own readable: true rows'],
   ['ar_accountant',      true,  'its own readable: true rows'],
   ['finance_controller', true,  'its own readable: true rows (View All until protocol 19)'],
-  ['project_manager',    true,  'its own readable: true rows (View All until protocol 19)'],
-  ['project_member',     false, 'its own readable: false rows bind its View All (hotcrm#2481)'],
   ['marketing_user',     true,  'its own readable: true rows'],
   ['service_agent',      true,  'its own readable: true rows'],
   ['service_director',   true,  'its own readable: true rows'],
@@ -83,7 +82,7 @@ const TOTALS_READERS: ReadonlyArray<readonly [set: string, reads: boolean, throu
 const totalsAsServedTo = async (stack: VerifyStack, adminToken: string, person: Person, label: string): Promise<Rec> => {
   const acct = await stack.hooks.run('crm_account', 'insert', { name: `Totals ${label}`, owner_id: person.id }, { as: adminToken });
   await stack.hooks.run('crm_invoice', 'insert', {
-    invoice_number: `INV-TOT-${label}`, crm_account: acct.id, issue_date: '2026-10-01', amount: 1000, status: 'issued',
+    ...INVOICE_KIND, invoice_number: `INV-TOT-${label}`, crm_account: acct.id, issue_date: '2026-10-01', amount: 1000, status: 'issued',
   }, { as: adminToken });
   const full = (await stack.rows('crm_account', { id: acct.id }))[0]!;
   expect(num(full.invoiced_amount), `fixture: ${label}'s account has invoiced totals`).toBe(1000);
@@ -117,10 +116,10 @@ describe('the figures follow the module\'s rows', () => {
       name: `Rx step ${++k}`, crm_contract: contract.id, planned_amount: 400000, planned_date: '2026-12-01',
     });
     await insert('crm_invoice', {
-      invoice_number: `INV-RX-${++k}`, crm_contract: contract.id, issue_date: '2026-10-01', amount: 120000,
+      ...INVOICE_KIND, invoice_number: `INV-RX-${++k}`, crm_contract: contract.id, issue_date: '2026-10-01', amount: 120000,
     });
     await insert('crm_invoice', {
-      invoice_number: `INV-RX-${++k}`, crm_contract: contract.id, issue_date: '2026-10-01', amount: 9000, status: 'cancelled',
+      ...INVOICE_KIND, invoice_number: `INV-RX-${++k}`, crm_contract: contract.id, issue_date: '2026-10-01', amount: 9000, status: 'cancelled', ...voidOn('2026-10-01'),
     });
     // Invoices and payments run in parallel (hotcrm#2806): the payments name
     // the step or only the contract, never an invoice.
@@ -133,13 +132,16 @@ describe('the figures follow the module\'s rows', () => {
     expect(num(c.planned_amount) - num(before.c.planned_amount)).toBe(400000);
     expect(num(c.invoiced_amount) - num(before.c.invoiced_amount)).toBe(120000);
     expect(num(c.received_amount) - num(before.c.received_amount)).toBe(80000);
-    // The contract value less each, never below 0 (the 2026-11-26 ruling).
-    expect(num(c.unpaid_amount)).toBe(Math.max(0, num(c.contract_value) - num(c.received_amount)));
-    expect(num(c.uninvoiced_amount)).toBe(Math.max(0, num(c.contract_value) - num(c.invoiced_amount)));
+    // The contract value less each (the 2026-11-26 ruling), with no floor at
+    // 0 since hotcrm#3053.
+    expect(num(c.unpaid_amount)).toBe(num(c.contract_value) - num(c.received_amount));
+    expect(num(c.uninvoiced_amount)).toBe(num(c.contract_value) - num(c.invoiced_amount));
   });
 
-  it('the account reads the same rows through the stamp; a contract still in approval is not owed yet', async () => {
-    expect(contract.status, 'fixture: Wayne\'s contract is in approval').toBe('in_approval');
+  it('the account reads the same rows through the stamp; a contract not yet signed is not owed yet', async () => {
+    // Pending Signature since hotcrm#3086 (approved, not activated): the
+    // account counts Activated and Expired contracts only.
+    expect(contract.status, 'fixture: Wayne\'s contract is not yet signed').toBe('pending_signature');
     const a = await row('crm_account', account.id);
     expect(num(a.invoiced_amount) - num(before.a.invoiced_amount)).toBe(120000);
     expect(num(a.received_amount) - num(before.a.received_amount)).toBe(80000);
@@ -177,7 +179,7 @@ describe('who reads them', () => {
     expect(TOTALS.map((f) => f in record), `what ${set} reads of the four`).toEqual([reads, reads, reads, reads]);
   });
 
-  // crm_user, marketing_user, service_agent and project_member read accounts
+  // crm_user, marketing_user and service_agent read accounts
   // and not contracts. Before hotcrm#2557 they held an inert read on
   // crm_invoice and crm_payment (inert because the rows hung off the
   // contract). With the account as the master that grant would open every
@@ -185,7 +187,7 @@ describe('who reads them', () => {
   // and is refused the rows. Strict lint reports the totals over an unreadable
   // child; marketing_user and service_agent acknowledge the pair on the three
   // account figures (`rollupSourceUnreadableReason`, @objectstack 18.6.0).
-  it.each(['crm_user', 'marketing_user', 'service_agent', 'project_member'])('a holder of %s alone reads no invoice and no payment', async (set) => {
+  it.each(['crm_user', 'marketing_user', 'service_agent'])('a holder of %s alone reads no invoice and no payment', async (set) => {
     const holder = await signUpPerson(verify, `${set}@o2c-receivables.test`, { name: `Inert ${set}`, permissionSets: [set] });
     expect((await verify.rows('crm_invoice', {})).length, 'fixture: invoices exist').toBeGreaterThan(0);
     expect((await verify.rows('crm_payment', {})).length, 'fixture: payments exist').toBeGreaterThan(0);
@@ -211,9 +213,12 @@ describe("the SaaS composition's administrator's field rows", () => {
   // pause, and the signed scope of the rows is a fact of this file alone.
   // Part 2 of the ruling (the project's cost, the case's internal notes) is
   // `system_admin`'s only, so a spread of its rows would fail here.
-  it('are exactly the account\'s eight Order to Cash rows', () => {
+  // Ten since hotcrm#3053: Over-received and Over-invoiced join the eight.
+  // Twelve since hotcrm#3060: the account's Requested and Available to
+  // Request, the same audience as Uninvoiced they are read from.
+  it('are exactly the account\'s twelve Order to Cash rows', () => {
     expect(TenantAdminProfile.fields).toEqual(O2C_ACCOUNT_FIGURE_FIELDS);
-    expect(Object.keys(TenantAdminProfile.fields)).toHaveLength(8);
+    expect(Object.keys(TenantAdminProfile.fields)).toHaveLength(12);
   });
 });
 

@@ -42,11 +42,11 @@ import artifact from '../objectstack.config';
  * of the parent would be, and a delete only from the file's uploader or a
  * person whose update of the parent would be (objectstack-ai/objectstack#24549,
  * in 18.1.0). Until that release the two bits were held back, because the gate
- * did not yet give that answer. So the fixture adds a contract under the
- * reachable account, which the rep reads and may not edit (`sales_rep` holds no
- * edit on `crm_contract`), and the write cases assert both sides: the editable
- * quote takes the rep's upload and their deletes, the contract and the
- * unreachable quote refuse them.
+ * did not yet give that answer. So the fixture adds a case the rep owns, which
+ * they read and may not edit (`sales_rep` holds no edit on `crm_case`), and the
+ * write cases assert both sides: the editable quote takes the rep's upload and
+ * their deletes, the case and the unreachable quote refuse them. (Until
+ * hotcrm#3087 the read-only parent was a contract; a rep edits contracts now.)
  *
  * The rep's upload goes through the panel's own door (#2440). Since 18.4.0
  * the panel completes its upload with `attachTo` and the server attaches the
@@ -135,25 +135,24 @@ beforeAll(async () => {
   id.quote_US = await quote(id.acct_US, 'Attachments US Quote');
   id.quote_JP = await quote(id.acct_JP, 'Attachments JP Quote');
 
-  // A contract under the reachable account: `crm_contract` is
-  // controlled_by_parent too, so the rep reads it, and `sales_rep` holds no
-  // edit on the object, so they may not update it (#2038).
+  // A case the rep owns: `sales_rep` reads its own cases and holds no edit on
+  // `crm_case`, so they may not update it (#2038).
   id.contact_US = await insert('crm_contact', {
     first_name: 'Ann', last_name: 'Attachments', email: 'ann@attachments.test', crm_account: id.acct_US, owner_id: id.owner,
   });
-  id.contract_US = await insert('crm_contract', {
-    crm_account: id.acct_US, crm_contact: id.contact_US, owner_id: id.owner, status: 'draft',
-    name: 'Fixture Contract', contract_term_months: 12, start_date: '2026-01-01', end_date: '2026-12-31', contract_value: 1000,
+  id.case_own = await insert('crm_case', {
+    subject: 'Attachments read-only parent', description: 'The parent a rep reads and may not edit.',
+    crm_account: id.acct_US, crm_contact: id.contact_US, owner_id: rep.id, status: 'new', priority: 'medium', origin: 'web',
   });
 
-  // One attachment on each quote and on the contract, uploaded by the owner,
+  // One attachment on each quote and on the case, uploaded by its owner,
   // and a second one on the reachable quote for the parent-editor delete.
   const ownerFile = async (parentId: string, name: string, parentObject?: string) =>
     insert('sys_attachment', { ...(await attachmentOn(parentId, name, parentObject)), uploaded_by: id.owner });
   id.att_US = await ownerFile(id.quote_US, 'us-quote.pdf');
   id.att_US_other = await ownerFile(id.quote_US, 'us-quote-redline.pdf');
   id.att_JP = await ownerFile(id.quote_JP, 'jp-quote.pdf');
-  id.att_contract_US = await ownerFile(id.contract_US, 'us-contract.pdf', 'crm_contract');
+  id.att_case_own = await ownerFile(id.case_own, 'own-case.pdf', 'crm_case');
 
   // The boot backfill ran before this population existed. The sharing service
   // is a kernel service the handle does not front, so it is driven directly.
@@ -182,11 +181,11 @@ describe('the fixture discriminates (controls)', () => {
     expect(await verify.rows('crm_quote', { id: id.quote_JP }, { as: rep.token })).toHaveLength(0);
   });
 
-  it('the rep reads the US contract and may not update it', async () => {
+  it('the rep reads their case and may not update it', async () => {
     // The write cases tell "may edit the record" from "may read it" only if
     // one parent is readable and not editable.
-    expect(await verify.rows('crm_contract', { id: id.contract_US }, { as: rep.token })).toHaveLength(1);
-    const res = await verify.apiAs(rep.token, 'PATCH', `/data/crm_contract/${id.contract_US}`, { contract_value: 2 });
+    expect(await verify.rows('crm_case', { id: id.case_own }, { as: rep.token })).toHaveLength(1);
+    const res = await verify.apiAs(rep.token, 'PATCH', `/data/crm_case/${id.case_own}`, { subject: 'Rewritten' });
     expect(res.status, await res.clone().text()).toBe(403);
   });
 });
@@ -197,7 +196,7 @@ describe('a sales rep and the Attachments panel of a quote (#2029)', () => {
     const body = (await res.json()) as AnyRec;
     // Before #2029: 403 PERMISSION_DENIED, the panel's "You don't have access".
     expect(res.status, JSON.stringify(body)).toBe(200);
-    expect(fixtureLabels(body.records ?? [])).toEqual(['att_US', 'att_US_other', 'att_contract_US']);
+    expect(fixtureLabels(body.records ?? [])).toEqual(['att_US', 'att_US_other', 'att_case_own']);
   });
 });
 
@@ -250,33 +249,33 @@ describe('a sales rep uploads and deletes where they can edit the record (#2038)
     expect(await verify.rows('sys_attachment', { id: id.att_US_other })).toHaveLength(0);
   });
 
-  it('is refused an upload to a contract they only read, and to a quote they cannot reach', async () => {
+  it('is refused an upload to a case they only read, and to a quote they cannot reach', async () => {
     // The rep holds create on sys_attachment, so the refusal is the platform's
     // parent gate, not the object gate.
-    const contract = await asRep('POST', '/data/sys_attachment', await attachmentOn(id.contract_US, 'stray-contract.pdf', 'crm_contract', rep.id));
-    expect({ status: contract.status, code: contract.code }, JSON.stringify(contract.body)).toEqual({
+    const parent = await asRep('POST', '/data/sys_attachment', await attachmentOn(id.case_own, 'stray-case.pdf', 'crm_case', rep.id));
+    expect({ status: parent.status, code: parent.code }, JSON.stringify(parent.body)).toEqual({
       status: 403, code: 'ATTACHMENT_PARENT_ACCESS',
     });
     const quote = await asRep('POST', '/data/sys_attachment', await attachmentOn(id.quote_JP, 'stray-quote.pdf', 'crm_quote', rep.id));
     expect({ status: quote.status, code: quote.code }, JSON.stringify(quote.body)).toEqual({
       status: 403, code: 'ATTACHMENT_PARENT_ACCESS',
     });
-    expect(fixtureLabels(await verify.rows('sys_attachment', { parent_id: id.contract_US }))).toEqual(['att_contract_US']);
+    expect(fixtureLabels(await verify.rows('sys_attachment', { parent_id: id.case_own }))).toEqual(['att_case_own']);
     expect(fixtureLabels(await verify.rows('sys_attachment', { parent_id: id.quote_JP }))).toEqual(['att_JP']);
   });
 
   it("is refused a delete of another person's file where they cannot edit the record", async () => {
-    // On the contract they read: refused by name. On the quote they cannot
+    // On the case they read: refused by name. On the quote they cannot
     // reach: the file is not there for them at all.
-    const contract = await asRep('DELETE', `/data/sys_attachment/${id.att_contract_US}`);
-    expect({ status: contract.status, code: contract.code }, JSON.stringify(contract.body)).toEqual({
+    const parent = await asRep('DELETE', `/data/sys_attachment/${id.att_case_own}`);
+    expect({ status: parent.status, code: parent.code }, JSON.stringify(parent.body)).toEqual({
       status: 403, code: 'ATTACHMENT_DELETE_DENIED',
     });
     const quote = await asRep('DELETE', `/data/sys_attachment/${id.att_JP}`);
     expect({ status: quote.status, code: quote.code }, JSON.stringify(quote.body)).toEqual({
       status: 404, code: 'RECORD_NOT_FOUND',
     });
-    expect(fixtureLabels(await verify.rows('sys_attachment', { id: { $in: [id.att_contract_US, id.att_JP] } })))
-      .toEqual(['att_JP', 'att_contract_US']);
+    expect(fixtureLabels(await verify.rows('sys_attachment', { id: { $in: [id.att_case_own, id.att_JP] } })))
+      .toEqual(['att_JP', 'att_case_own']);
   });
 });

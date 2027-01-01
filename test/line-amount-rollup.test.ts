@@ -4,6 +4,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { backfillStoredExpressions, backfillSummaryNulls } from '@objectstack/objectql';
 import { committedFile, hotcrmStack, signUpPerson, systemUpdate, type Person } from './helpers/verify-stack';
+import { listColumns } from './helpers/list-columns';
 
 /**
  * A line's amount is stored, and the quote and the opportunity total it with a
@@ -311,7 +312,7 @@ describe('the line tables total Total, and only Total (hotcrm#2952)', () => {
     const line = verify.metadata.object(child) as Rec;
     expect(line.fields.total_price.type).toBe('currency');
     expect(line.fields.total_price.expression, 'stored and computed, not a formula').toBeTruthy();
-    expect(line.fields[via].relatedListColumns).toContain('total_price');
+    expect(listColumns(parent, child, via)).toContain('total_price');
   });
 
   it('a deal is never rolled up into Amount: its roll-up is Pre-Discount Amount', () => {

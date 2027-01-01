@@ -11,7 +11,7 @@ description: 財務如何輸入和匯入發票與回款、到期日如何確定�
 
 兩者都屬於**客戶**，而且**並行**：回款不填發票。發票填它開給的訂單或合約；回款填它收的回款計劃，或它付的訂單或合約。一張發票對應多個訂單，或暫時對應不上任何東西的預收款，只需填客戶。客戶還欠多少看訂單、合約和客戶上的 **Unpaid**，什麼逾期看回款計劃，不逐張看發票。
 
-**應收會計**職位在所有客戶上輸入和匯入它們。這個職位能查看所有客戶，但不能編輯任何客戶：能查看客戶，就足以寫入它的發票和回款。
+**應收會計**職位在所有客戶上輸入和匯入它們。這個職位能查看所有客戶，但不能編輯任何客戶：能查看客戶，就足以寫入它的發票和回款。**財務主管**也能輸入、修改和作廢發票。財務都不能刪除發票：開錯的發票作廢或紅沖。業務從不直接輸入發票：業務的發票透過[開票申請](/docs/order-to-cash/invoice-requests)登記。
 
 ## 發票 [#invoices]
 
@@ -21,17 +21,75 @@ description: 財務如何輸入和匯入發票與回款、到期日如何確定�
 | **Account** | 這張發票開給的客戶。必填；選擇合約時自動帶出 |
 | **Order** | 這張發票針對的訂單（如有）。只列出該客戶的訂單，所以請先選客戶；歸在合約下的訂單會帶出這份合約。在訂單的 **Invoices** 分頁上，**Add** 只列出該訂單客戶名下、還沒填訂單的發票，**New** 開啟時已填好訂單和它的客戶。另一個客戶的訂單會被拒絕 |
 | **Contract** | 這張發票針對的合約（如有） |
+| **Seller Company** | 多家公司的集團裡，開出這張發票的公司：取自開票申請、訂單或合約，財務可以改（見[賣方公司](/zh-Hant/docs/sales/contracts#the-seller-company)） |
 | **Issue Date** | 開立的日期 |
 | **Due Date** | 應付款的日期（見下文） |
-| **Amount** | 開票金額，含稅 |
-| **Status** | **Issued** 或 **Cancelled** |
+| **Total (Tax Incl.)** | 開票金額，含稅 |
+| **Total Tax**、**Total Amount (Tax Excl.)** | 發票各明細的稅額之和，以及價稅合計減去稅額合計。沒有明細的發票（手動填寫或匯入時只有合計）兩者都不顯示 |
+| **Invoice Type** | **VAT Special Invoice** 或 **VAT Ordinary Invoice**。新登記的發票必填 |
+| **Invoice Medium** | **Fully Digital E-invoice** 或 **Paper**。新登記的發票必填；未填的舊發票按紙本發票處理 |
+| **Invoice Name** | 兩者合起來的正式名稱，儲存時自動填寫：**E-invoice (VAT Special Invoice)**、**E-invoice (Ordinary Invoice)**、**VAT Special Invoice (Paper)** 或 **VAT Ordinary Invoice (Paper)** |
+| **Status** | **Issued**、**Cancelled**、**Red Reversal In Progress** 或 **Red Reversed**（見[紅沖](#red-reversal)）。新建的發票為 **Issued**，除非匯入時按原狀態匯入為 **Cancelled**，或連同紅字發票匯入為 **Red Reversed**。新建表單不顯示狀態，編輯表單唯讀顯示，不能修改；狀態由 **Void**、**Request Red Reversal** 和 **Register Red Reversal** 改變 |
+| **Void Reason**、**Void Date**、**All Copies Recovered** | 作廢的發票上顯示：紙本發票為什麼、在哪天作廢，以及每一聯都已收回 |
+| **Late Registration Reason**、**Voided for Tax in the Issue Month** | 作廢的發票上顯示：僅在財務主管於開票次月補登作廢時填寫 |
 | **Invoice File** | 發票檔案（如已附上） |
+
+發票的明細每個稅率一行，按發票票面列出 **Tax Rate / Levy Rate**、**Amount (Tax Excl.)**、**Tax** 和 **Total (Tax Incl.)**。不含稅金額在每次顯示時算出，所以加入這些欄位之前登記的發票也會顯示。
 
 **到期日。** **Due Date** 留空時，儲存時會自動填寫：**Issue Date** 加上合約的 **Payment Terms**；沒有合約或合約沒填時，取訂單的 **Payment Terms**（Net 15、30、60 或 90 天；Due on Receipt 即開票當天）。填寫了日期則按填寫的儲存。既沒有訂單也沒有合約的發票沒有 **Payment Terms** 可用，請手動填寫到期日。
 
 **已作廢的發票。** 在源頭作廢或全額折讓的發票，在這裡設為 **Cancelled**。它隨即退出所有統計：訂單、合約和客戶的 **Invoiced** 不再計入它，**Uninvoiced** 相應增加。
 
-**儲存時的檢查。** **Due Date** 早於 **Issue Date** 會被拒絕，提示會寫明這兩個日期。同一客戶下，一個 **Invoice Number** 只開一次：再儲存一張相同號碼的 **Issued** 發票會被拒絕，並寫明號碼和客戶。**Cancelled** 發票的號碼可以重新開立，其他客戶也可以用相同的號碼。匯入的行按同樣的規則檢查，失敗時給出同樣的提示。
+**作廢。** 在 **Issued** 的紙本發票上，應收會計和財務主管在發票頁面的 **⋯** 選單裡點 **Void**。對話框填寫 **Void Reason**、**Void Date** 和 **All Copies Recovered**；開票次月補登時，還要填寫 **Late Registration Reason** 並勾選 **Voided for Tax in the Issue Month**。不需要審批：儲存後發票即為 **Cancelled**。數電發票、紅沖中和已紅沖的發票不提供 **Void**。
+
+**哪些發票可以作廢。** 規則依稅務機關的規定，**Void**、API 寫入和匯入的列都適用：
+
+- **數電發票不能作廢**，只能紅沖（國家稅務總局公告 2024 年第 11 號）。數電發票上不提供 **Void**，儲存為作廢會被拒絕：*數電發票不能作廢，請申請紅沖*。
+- **紙本發票只能在開票當月作廢。** 作廢時須填寫 **Void Reason**、**Void Date**，並勾選 **All Copies Recovered**。**Void Date** 須在開票當月，不能早於 **Issue Date**，也不能晚於今天；跨月會被拒絕：跨月後紙本發票只能紅沖。
+- **作廢在開票當月登記。** 應收會計只能在開票當月登記作廢。唯一的例外是開票次月：**財務主管**仍可補登，須填寫 **Late Registration Reason** 並勾選 **Voided for Tax in the Issue Month**，**Void Date** 仍須在開票當月。再往後，誰都不能作廢。
+- **作廢後不能改回。** 只有管理員可以透過 API 把已作廢的發票改回 **Issued**。匯入預設按 **ERP Reference** 比對發票，匯入請求也可以指定其他比對欄位，例如 **Invoice Number**。
+- **類型和介質上線之前儲存的發票**可以不填這兩項，按紙本發票處理。已經作廢的發票，之後的編輯不受影響。
+
+**儲存時的檢查。** **Due Date** 早於 **Issue Date** 會被拒絕，提示會寫明這兩個日期。同一客戶下，一個 **Invoice Number** 只開一次：再儲存一張相同號碼的 **Issued** 發票會被拒絕，並寫明號碼和客戶。**Red Reversal In Progress** 的發票仍佔用它的號碼；**Cancelled**、**Red Reversed** 發票的號碼可以重新開立，其他客戶也可以用相同的號碼。匯入的行按同樣的規則檢查，失敗時給出同樣的提示。
+
+## 紅沖 [#red-reversal]
+
+已開具的發票開錯了、發生銷貨退回、服務中止或需要銷售折讓時，做**紅沖**——一律**整張紅沖**（國家稅務總局公告 2024 年第 11 號）。沒有部分紅沖，也不另建負數發票：部分退貨或折讓，就是整張紅沖後重新提一張金額正確的[開票申請](/docs/order-to-cash/invoice-requests)。
+
+1. 在 **Issued** 的發票上點 **Request Red Reversal**——業務可以對自己客戶的發票申請，財務可以對任何發票申請。選擇 **Reason**（**Wrong Invoice**、**Goods Returned**、**Service Stopped**、**Sales Allowance** 或 **Other**），填寫 **Description**、上傳 **Attachment**。選擇 **Other** 時 **Description** 必填，寫明發生了什麼；不填會被拒絕。隨即產生一張 **Red Reversal Request** 並開始審批；發票變為 **Red Reversal In Progress**，不能重複申請。客戶的審批狀態不影響紅沖申請。紅沖申請只能從這個按鈕發起：紅沖申請的列表和發票上的 **Red Reversal Requests** 頁籤都不提供 **New**。每個人在 **Sales** 應用 **My Work** 群組下的我的紅沖申請裡查看自己提交的申請。
+2. **審批與開票申請相同**：申請人的直屬上級、應收會計依次審批；沒有上級時直接交給應收會計。不等對方確認。**Rejected** 或 **Withdrawn** 時，發票回到 **Issued**，可以重新申請。
+3. **審批通過**後，申請進入 Order to Cash 應用中財務的待登記紅沖清單（在待開票旁邊，也可在紅沖申請的清單切換中開啟），按審批通過時間從早到晚排列，登記後離開清單。財務在稅務平台發起紅沖。過程中，財務可以在發票的 **Red Reversal** 區記錄紅字確認單：編號、發起方和發起時間，以及 **Confirmation Status**——購買方未做用途確認、也未入帳的為 **Not Needed**，否則需對方確認；確認單 72 小時未確認，平台自動作廢（**Expired, Voided**），需重新發起。
+4. 紅字發票開出後，財務點 **Register Red Reversal**，填寫 **Red Invoice Number**、**Red Reversal Date**、確認單編號、發起方和 **Confirmation Status**，確認狀態須為 **Not Needed** 或 **Confirmed**。發票變為 **Red Reversed**，紅沖申請變為 **Registered**。
+
+**怎麼計數。** **Red Reversal In Progress** 的發票仍計入 **Invoiced**。**Red Reversed** 的不再計入：訂單、合約和客戶的 **Invoiced** 減去它的金額，**Uninvoiced** 恢復，可以重新提開票申請。它所登記的那張開票申請保持 **Invoiced**：重新申請是一張新的申請。兩個紅沖狀態都不能手動設定；紅沖中的發票不能作廢；已紅沖的發票不再改變狀態。在進入 CRM 之前已在源頭紅沖的發票，可以連同紅字發票直接輸入或匯入為 **Red Reversed**。
+
+**通知誰。** 每條通知都發到應用的收件匣（鈴鐺），附紅沖申請的連結：
+
+| 何時 | 通知誰 |
+| --- | --- |
+| 紅沖申請審批通過 | 所有應收會計，寫明發票和金額：申請已在他們的**待登記紅沖**列表中；申請人收到審批自帶的 **Request approved** 通知 |
+| 紅沖申請被駁回（任一級） | 申請人，附審批意見 |
+| 紅字發票已登記 | 申請人：原發票已是 **Red Reversed** |
+
+每次審批決定，申請人只收到一則通知：通過時是 **Request approved**，駁回時只有上面這則駁回通知。申請人自己撤回的申請不通知任何人。
+
+## Billing Info [#billing-info]
+
+客戶的 **Billing Info** 分頁保存給它開票所用的資訊。一個客戶可以有多筆，例如集團下每家公司一筆。**Order to Cash** 應用的 **Receivables → Billing Info** 列出所有客戶的開票資訊。
+
+| 欄位 | 內容 |
+| --- | --- |
+| **Buyer Name** | 購買方名稱，與發票上印的完全一致 |
+| **Buyer Taxpayer ID** | 購買方的統一社會信用代碼或納稅人識別號 |
+| **Buyer Address**、**Buyer Phone**、**Buyer Bank**、**Buyer Bank Account** | 增值稅專用發票上印的資訊 |
+| **Default Invoice Type**、**Default Invoice Medium** | 按這筆資訊開票時通常開的類型和介質 |
+| **Recipient**、**Recipient Mobile**、**Recipient Email**、**Mailing Address** | 誰收票：紙本發票寄到哪裡，數電發票發到哪裡 |
+| **Default** | 客戶的預設開票資訊 |
+| **Disabled** | 保留作紀錄，申請開票時不再提供 |
+
+- **每個客戶一筆預設。** 勾選一筆為 **Default**，會取消該客戶其他各筆的預設。**Disabled** 的開票資訊不會是預設：停用預設的那筆會取消它的預設，在另勾選一筆之前客戶沒有預設開票資訊。
+- **誰來維護。** 能看到客戶的人就能看到它的開票資訊。業務維護自己能編輯的客戶的開票資訊；**應收會計**職位維護所有客戶的。
+- **不再勾選核實。** 應收會計在審批每張開票申請時確認資料，申請上的 **Billing Details Reminder** 會指出資料是首次使用、與上次開票不一致，還是在提交後被修改過（見[開票申請](/zh-Hant/docs/order-to-cash/invoice-requests#billing-details)）。
 
 ## Unpaid 與 Uninvoiced [#unpaid-and-uninvoiced]
 
@@ -40,11 +98,15 @@ description: 財務如何輸入和匯入發票與回款、到期日如何確定�
 | **Unpaid** | **Total Price** 減去 **Received** | 有 Confirmed 或 Completed 的訂單時 **Order Amount** 減去 **Received**，否則 **Contract Value** 減去 **Received** |
 | **Uninvoiced** | **Total Price** 減去 **Invoiced** | 有 Confirmed 或 Completed 的訂單時 **Order Amount** 減去 **Invoiced**，否則 **Contract Value** 減去 **Invoiced** |
 
-有訂單的合約按實際下單的金額計算，不按合約金額：一份 1,000,000 的多訂單合約，下單 600,000、已開票 100,000 時，**Uninvoiced** 是 500,000。實際下單的金額只算 **Confirmed** 和 **Completed** 的訂單：Draft 和 Cancelled 的訂單不計入，訂單全是 Draft 或 Cancelled 的合約按 Contract Value 計算。Draft 訂單確認後即計入。在訂單上輸入的發票和回款會帶上訂單的合約，所以合約的 **Invoiced** 和 **Received** 會算進它們，每筆只算一次。
+有訂單的合約按實際下單的金額計算，不按合約金額：一份 1,000,000 的框架協議，下單 600,000、已開票 100,000 時，**Uninvoiced** 是 500,000。實際下單的金額只算 **Confirmed** 和 **Completed** 的訂單：Draft 和 Cancelled 的訂單不計入，訂單全是 Draft 或 Cancelled 的合約按 Contract Value 計算。Draft 訂單確認後即計入。在訂單上輸入的發票和回款會帶上訂單的合約，所以合約的 **Invoiced** 和 **Received** 會算進它們，每筆只算一次。
 
-兩者都不低於零：超過應收的回款照樣接受，無論是手動輸入還是匯入，因為這筆錢確實收到了，**Unpaid** 到零為止。客戶上的 **Unpaid** 和 **Uninvoiced** 把它已簽下的每筆交易各自的數加起來，每筆只算一次：每張 **Confirmed** 或 **Completed** 的訂單，以及每份沒有訂單的 **Activated** 或 **Expired** 合約。哪些計入，見[訂單、合約和客戶上的彙總](/zh-Hant/docs/order-to-cash#totals)。
+兩者都可以低於零。超過應收的回款或發票照樣接受，無論是手動輸入還是匯入，這時數字低於零：一張 1,000 的訂單開票 1,250 時，**Uninvoiced** 為 −250，旁邊的 **Over-invoiced** 顯示 250（**Over-received** 對 **Unpaid** 同樣如此）。這兩項只在確實多了時顯示。**Cancelled** 的訂單兩項都為零，不論它收過多少款、開過多少票。客戶上的 **Unpaid** 和 **Uninvoiced** 把它已簽下的每筆交易各自的數加起來，每筆只算一次，負數也計入，所以多收、多開的單子會抵減其他單子還欠的部分：每張 **Confirmed** 或 **Completed** 的訂單，以及每份沒有訂單的 **Activated** 或 **Expired** 合約。哪些計入，見[訂單、合約和客戶上的彙總](/zh-Hant/docs/order-to-cash#totals)。
 
-**確認時，訂單金額不能低於已開票或已回款。** **Draft** 訂單若 **Total Price** 低於 **Received** 或 **Invoiced**，就不能確認：無論它是為修改金額而退回 Draft 的，還是確認前已輸入了回款或發票、正在首次確認，都是如此，拒絕提示會說明是哪一項高於總金額。請先處理多收的款項或發票（作廢或更正發票，或調高總金額），再確認。**Received** 為 10,000 時，總金額 8,000 會被拒絕，總金額 12,000 可以確認，**Unpaid** 為 2,000。只檢查從 **Draft** 改為 **Confirmed** 這一步，首次確認也包括在內：沒有回款和發票的訂單直接通過。對已確認訂單的修改不受此檢查。
+**確認時，訂單金額不能低於已開票加申請中，也不能低於已回款。** **Draft** 訂單若 **Total Price** 低於 **Received**，或低於 **Invoiced** 加 **Requested**（進行中的[開票申請](/zh-Hant/docs/order-to-cash/invoice-requests#invoice-quota)），就不能確認：無論它是為修改金額而退回 Draft 的，還是確認前已輸入了回款或發票、正在首次確認，都是如此，拒絕提示會寫明總金額和高於它的那一項，並給出兩個金額。請先處理多收的款項、發票或開票申請（作廢或更正發票，撤回或取消開票申請，或調高總金額），再確認。**Received** 為 10,000 時，總金額 8,000 會被拒絕，總金額 12,000 可以確認，**Unpaid** 為 2,000。只檢查從 **Draft** 改為 **Confirmed** 這一步，首次確認也包括在內：沒有回款和發票的訂單直接通過。對已確認訂單的修改不受此檢查。
+
+**框架協議的合約金額同樣不能低於已開票或已回款。** Activated 框架協議的變更單（用 **Change** 產生，新建時和生效時各檢查一次），或修改 Draft 狀態的框架協議，若把 **Contract Value** 改到低於 **Received**，或低於 **Invoiced** 加 **Requested**，會被拒絕，提示寫明這些金額：**Invoiced** 為 9,000 且沒有 **Requested** 時，新金額 8,000 會被拒絕，9,000 可以儲存。不改合約金額的修改總能儲存。訂單合約跟隨訂單，由上面的訂單檢查涵蓋；**Other** 類合約不做此檢查。
+
+訂單金額是含稅金額：訂單的 **Total Price** 是小計減去折扣，再加上 **Tax** 和 **Shipping & Handling**；發票的 **Total (Tax Incl.)** 是開票金額、含稅，所以兩者按同一口徑比較。
 
 **什麼算逾期**看的是回款計劃：過了 **Planned Date** 仍有 **Open** 金額的節點，在 Order to Cash 應用的 **Follow-up → Overdue Payment Plans** 裡。見[回款計劃](./collection-plan)。
 
@@ -80,18 +142,30 @@ description: 財務如何輸入和匯入發票與回款、到期日如何確定�
 | 欄 | 發票 | 回款 |
 | --- | --- | --- |
 | ERP Reference | ✓ 唯一編號 | ✓ 唯一編號 |
+| Owning Company | ✓ 只在集團有多家公司時使用：填公司對應的業務單元名稱；可選 | ✓ 同左 |
 | Account | ✓ 客戶名稱；填了訂單或合約時可留空 | ✓ 填了訂單、合約或節點時可留空 |
-| Order | ✓ 訂單編號，例如 SO-0001，或訂單的 **External Reference**；可選 | ✓ 可選 |
+| Order | ✓ 訂單編號，例如 SO-0001、訂單的紀錄 ID，或能確定該行所屬公司時的訂單 **External Reference**；可選 | ✓ 可選 |
 | Contract | ✓ 合約編號，例如 CTR-0001；可選 | ✓ 可選 |
+| Invoice Request | ✓ 開票申請編號，例如 IR-00001；可選。該列登記到這張申請上，[規則相同](/zh-Hant/docs/order-to-cash/invoice-requests#registering-invoices) | — |
 | Invoice Number | ✓ | — |
 | Billing Milestone | — | ✓ 節點名稱 |
-| Issue Date、Due Date、Amount、Status | ✓ | — |
+| Issue Date、Due Date、Total (Tax Incl.)、Status | ✓ 價稅合計；之前做的檔案這一欄叫 Amount，照樣匯入 | — |
+| Invoice Type、Invoice Medium | ✓ 英文名稱，或簡體中文名稱，例如 增值税专用发票、数电发票；新增發票的列必填 | — |
+| Red Invoice Number、Red Reversal Date、Red Confirmation Form Number、Form Initiated By、Form Initiated At、Confirmation Status | ✓ 進入 CRM 之前已紅沖的發票，**Status** 填 `Red Reversed` 或 `已红冲`；**Form Initiated By** 填 `Seller`/`Buyer`（或 我方/对方），**Confirmation Status** 填 `Not Needed`/`Confirmed`（或 无需确认/已确认） | — |
+| Void Reason、Void Date、All Copies Recovered | ✓ 作廢的紙本發票填寫；**All Copies Recovered** 填 `true` | — |
+| Late Registration Reason、Voided for Tax in the Issue Month | ✓ 財務主管在開票次月匯入作廢的紙本發票時填寫；後者填 `true` | — |
 | Payment Date、Amount、Method | — | ✓ |
 
-- **ERP Reference 是唯一鍵。** 匯入一行時，如果它的 **ERP Reference** 已在某張發票上，就更新這張發票，而不會再新增一張。因此財務修改檔案後可以再次匯入。ERP 透過介面寫入時使用同一個編號。
+- **ERP Reference 是唯一鍵。** 匯入一行時，如果它的 **ERP Reference** 已在某張發票上，就更新這張發票，而不會再新增一張。因此財務修改檔案後可以再次匯入。組織設了公司以後，有兩種情況找不到原紀錄，見下文。ERP 透過介面寫入時，把資料行送到匯入介面 `POST /api/v1/data/crm_invoice/import`，使用同一個對應，做法見[匯入你自己的資料](/zh-Hant/docs/guides/importing-your-data)，唯一鍵也相同。批次寫入介面不能按這個編號比對。
+- **集團有多家公司時，ERP Reference 是每家公司內唯一。** 兩家公司可以各有一張 INV-001，每一行更新的是自己公司的那一張。這家公司就是該行所填的開票申請、訂單或合約所屬的公司（回款則是節點、訂單或合約所屬的公司），與誰來匯入無關，所以總部可以用一個檔案匯入所有公司的資料。都沒填的行，屬於匯入人自己的公司。**Owning Company** 欄用來指定另一家公司，而且只能是匯入人有權寫入的公司。只有一家公司，或沒有設公司時，不要這一欄。
+- **沒有公司的紀錄，以公司成員的身分匯入時比對不到，只有一家公司時也是如此。** 組織設了公司以後，公司以外的人（常見的是系統對接用的帳號）新建的紀錄沒有公司，除非它填了有公司的單據。這時公司成員再匯入同一個 **ERP Reference**：回款會被輸入第二次；發票列會失敗，因為它的 **Invoice Number** 已被使用。反過來也一樣：公司以外的人匯入時（例如系統對接每晚匯入的檔案），比對不到公司的紀錄，除非該行填了這家公司的單據。請把所有執行匯入的人，以及所有單據的負責人，都加入公司。沒有設公司的組織，編號只有一套。
+- **先匯入、後來才有訂單的預付款，可能被輸入兩次。** 公司在新建紀錄時寫入，**Edit** 不會改變它。只填客戶的預付款，屬於匯入人所在的公司；匯入人不屬於任何公司時，它就沒有公司。再次匯入時填上另一家公司的訂單，就成了第二筆回款。所以請在第二次匯入之前先轉移第一筆回款：會計在它頁面的 **⋯** 選單裡點 **Move to Another Company**，選擇訂單所屬的公司。之後匯入填好訂單的行，更新的就是這筆回款，編號也不變。如果這筆回款要留在第一家公司，就改為在兩次的檔案裡都填 **Owning Company**，填第一家公司：回款會留在那裡，儘管訂單屬於另一家公司。
+- **先匯入、後來才有訂單的發票**不會重複：填了另一家公司訂單的行會失敗，因為它的 **Invoice Number** 已被使用。請由系統管理員用同樣的方法把發票轉到訂單所屬的公司（會計不能轉移發票），再重新匯入該行。
+- **只有一家公司時，選單裡不顯示 Move to Another Company。** 這時，沒有公司的回款請先刪除，再匯入填好訂單的行。沒有公司的發票，請先手動填寫訂單，再由管理伺服器的人執行 `os migrate owning-companies --apply` 寫上公司。這個命令只補寫缺少的公司。
+- **作廢規則同樣適用。** 數電發票的作廢列匯入失敗；紙本發票的作廢列缺 Void Reason、Void Date 不在開票當月，或 **All Copies Recovered** 不是 `true`，也匯入失敗。作廢列按匯入的時刻、由匯入的人登記作廢：須在開票當月，或由財務主管在次月補登並填寫兩欄補登資訊。
 - **每一筆匯入的紀錄都有標記。** 它的 **Source** 為 **Import**，**Synced At** 為匯入的時刻，讀者可以看出數字從哪裡來、有多新。手動輸入的紀錄，**Source** 為 **Manual entry**。
-- **參照按名稱比對。** 客戶名稱、訂單編號或外部編號、合約編號或節點名稱比對不到任何紀錄時，該行匯入失敗，匯入報告會寫明原因。客戶、訂單和合約都沒填（回款還可以是節點）的行同樣失敗：客戶是必填的。
+- **參照按名稱比對。** 客戶名稱、訂單編號、合約編號或節點名稱比對不到任何紀錄時，該行匯入失敗，匯入報告會寫明原因。**Order** 欄填訂單的 **External Reference** 時，只在該行所屬的公司裡查找：**Owning Company** 欄填的公司，否則是該行填的開票申請（回款則是回款計劃節點）所屬的公司，否則是匯入人所屬的公司。該行填的合約不決定公司。它從不找到另一家公司的訂單。公司無法確定時該行匯入失敗，不寫入任何紀錄，匯入報告會說明每家公司都可能有這個編號：匯入人不屬於任何公司，或者該行沒有填公司而另一家公司也有這個編號，或者只有另一家公司有這個編號。請在 **Owning Company** 欄填上公司，或改用訂單編號。公司少於兩家時，External Reference 在整個組織內查找訂單。客戶、訂單和合約都沒填（回款還可以是節點）的行同樣失敗：客戶是必填的。
 - **多份合約上有同名節點時，該行匯入失敗。** 節點常常同名（「預付 30%」「第二年」），而匯入會在所有合約裡查找這個名稱，不只在該行的合約裡查找，所以匯入報告會寫「比對到多筆紀錄」。這時在 **Payment Plan** 欄填寫節點的紀錄 ID，它在節點頁面網址的末尾。兩個客戶同名時，**Account** 欄也會這樣失敗。
-- **一筆收款分到兩張訂單時是兩行回款**，各需要自己的 **ERP Reference**，而它是唯一的。請和產生檔案的一方約定編號規則，例如收款編號加訂單編號。
+- **一筆收款分到兩張訂單時是兩行回款**，各需要自己的 **ERP Reference**，而它在公司內是唯一的。請和產生檔案的一方約定編號規則，例如收款編號加訂單編號。
 
 金額使用公司的幣別，與 HotCRM 中所有金額一樣。請在匯入前完成換算。

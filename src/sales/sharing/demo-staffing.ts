@@ -25,9 +25,13 @@ import type { Territory } from '../objects/_territory';
  * 「提演示用户加个财务」) for finance personas, so the Order to Cash surfaces
  * can be demonstrated as finance. `crm_finance_controller` and
  * `crm_ar_accountant` are not leadership rungs and light no pool; each is
- * staffed once, on that ask, to show what its permission set reads. It opens
- * no general "staff a persona per set" door — a further persona needs its own
- * ruling, the way these two did.
+ * staffed once, on that ask, to show what its permission set reads.
+ *
+ * A third crossing, the Project Delivery consultant (hotcrm#3028), left with
+ * that module at hotcrm#3214; her row is parked under
+ * `parked/project-delivery/`. None of the crossings opens a general "staff a
+ * persona per set" door: a further persona needs its own ruling, the way these
+ * did.
  *
  * ### The gap this table closes
  *
@@ -211,6 +215,12 @@ export type DemoStaffMember = {
    * cannot be granted anything.
    */
   readonly positions: readonly string[];
+  /**
+   * The `key` of this person's manager (`sys_user.manager_id`), who then decides
+   * what they submit. Named only where an approval routes to it: this is not an
+   * org chart (maintainer ruling 2026-12-22, hotcrm#3036 D2 a, 「都按推荐」).
+   */
+  readonly manager?: string;
   /** What staffing this person makes observable. Asserted to be non-empty. */
   readonly demonstrates: string;
   /**
@@ -228,6 +238,7 @@ export const DemoOrgStaffing: readonly DemoStaffMember[] = [
     email: 'na.rep@objectos.ai',
     password: 'demo1234',
     positions: ['crm_sales_rep', 'crm_na_sales_team'],
+    manager: 'sales_manager',
     demonstrates:
       'north_america_territory: reads the 6 US/CA/MX accounts she does not own, and neither ' +
       'the 2 EU accounts nor the 1 account in no territory.',
@@ -238,6 +249,7 @@ export const DemoOrgStaffing: readonly DemoStaffMember[] = [
     email: 'eu.rep@objectos.ai',
     password: 'demo1234',
     positions: ['crm_sales_rep', 'crm_eu_sales_team'],
+    manager: 'sales_manager',
     demonstrates:
       'europe_territory: reads the 2 UK/DE accounts he does not own, and neither the 6 NA ' +
       'accounts nor the 1 account in no territory.',
@@ -249,8 +261,9 @@ export const DemoOrgStaffing: readonly DemoStaffMember[] = [
     password: 'demo1234',
     positions: ['crm_sales_manager'],
     demonstrates:
-      "opportunity_approval's manager_review node resolves to a non-empty approver slate, and " +
-      'account_team_sharing hands her the active customer accounts.',
+      "opportunity_approval's manager_review node resolves to a non-empty approver slate, " +
+      'account_team_sharing hands her the active customer accounts, and as the two reps\' manager ' +
+      'she approves their expense reports and travel requests.',
   },
   {
     key: 'service_agent',
@@ -408,6 +421,9 @@ export const DemoAdminPermissionSets: readonly DemoAdminGrant[] = [
  * goes to the manager. The territory VALUES are spelled through
  * {@link TERRITORY}, so a renamed territory cannot be half-applied here.
  *
+ * A lead has no account lookup, so it reaches a territory through the account
+ * its company matches, the match lead conversion makes ({@link LEAD_ACCOUNT_MATCH}).
+ *
  * ### Cases route by DESK, not by territory (#2206)
  *
  * The service positions are not territorial: `service_agent` and
@@ -430,10 +446,61 @@ export type DemoOwnershipRoute =
     }
   | {
       readonly object: string;
+      /**
+       * Routed by the territory of the account the row's COMPANY already
+       * matches ({@link LEAD_ACCOUNT_MATCH}), and to the manager when it
+       * matches none.
+       */
+      readonly by: 'company_account';
+      readonly why: string;
+    }
+  | {
+      readonly object: string;
       /** Routed to the service desk the case belongs on ({@link CASE_DESK}). */
       readonly by: 'case_desk';
       readonly why: string;
     };
+
+/**
+ * How a lead finds the account whose territory routes it (hotcrm#3023).
+ *
+ * ### Why leads were all the manager's, and what that reason still protects
+ *
+ * Until #3023 every seeded lead went to the manager, because "a lead has no
+ * account yet". That reason is half right: most demo leads are prospects no
+ * account matches, and the top of funnel the manager triages is exactly those.
+ * But a sales rep then signed in to a Leads list of 0 rows and an empty state
+ * telling them to create their first lead.
+ *
+ * ### The match the app already makes
+ *
+ * A lead carries no territory and the seed gives it no address, so nothing on
+ * it names a country. What it does carry is its company, and the app already
+ * resolves that to an account: `lead_conversion` attaches a converted lead to
+ * the account whose `name_normalized` equals the lead's `company_normalized`
+ * (both kept by the objects' own hooks). The hand-over reads the same pair, so
+ * a lead goes to the rep whose territory that account sits in. A lead whose
+ * company is no account yet is dealt the way the app's own intake would deal
+ * it (`lead.assignment-rule.ts`, least loaded): in a fixed order, the seeded
+ * email, each goes to the rep holding the fewest leads, the first rep in
+ * {@link TERRITORY_OWNER} order on a tie, and every {@link LEAD_MANAGER_EVERY}th
+ * stays with the manager, who keeps a share of the top of funnel to triage
+ * (maintainer ruling 2026-12-21, hotcrm#3028, 7903867312, 「都按推荐」).
+ *
+ * The deal is made once. The hand-over claims only rows still on the dev admin
+ * or on nobody, so a second run moves no lead; a box staffed before this rule
+ * keeps its old split until `pnpm demo:reset`.
+ *
+ * A lead under a PENDING approval is held where it is, like every routed row
+ * (`handBookToRoster` in `scripts/demo-staff.ts`).
+ */
+export const LEAD_ACCOUNT_MATCH = {
+  leadField: 'company_normalized',
+  accountField: 'name_normalized',
+} as const;
+
+/** Every this-many-th unmatched lead, in seeded-email order, stays with the manager. */
+export const LEAD_MANAGER_EVERY = 3;
 
 /**
  * Case desk → the demo staff `key` that owns the cases on it (#2206).
@@ -505,9 +572,8 @@ export const DemoPipelineOwnership: readonly DemoOwnershipRoute[] = [
   },
   {
     object: 'crm_lead',
-    by: 'territory',
-    accountField: null,
-    why: 'a lead has no account yet, so the whole top of funnel sits with the manager',
+    by: 'company_account',
+    why: 'a lead goes to the territory of the account its company matches; the rest are dealt to the least-loaded rep, every third kept by the manager',
   },
   {
     object: 'crm_task',
@@ -527,3 +593,13 @@ export const DemoPipelineOwnership: readonly DemoOwnershipRoute[] = [
     why: 'the service journey: the agent works the intake desk, the manager the escalated and critical cases',
   },
 ];
+
+// ───────────────────────── who is STAFFED on a demo project (#3023) ──────
+
+/**
+ * The `key` that names the dev admin in the demo expense story
+ * (`scripts/lib/demo-expenses.ts`): the signed-in administrator
+ * `pnpm demo:staff` runs as, who is not a {@link DemoOrgStaffing} row.
+ */
+export const DEV_ADMIN_KEY = 'dev_admin';
+

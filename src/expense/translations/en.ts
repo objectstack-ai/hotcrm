@@ -5,8 +5,7 @@ import type { TranslationData } from '@objectstack/spec/system';
 /**
  * English (en) — the expense module's own translations (hotcrm#2556, hotcrm#2559): every
  * row whose target this package registers. The object's rows moved here from
- * Project Delivery with the object; the Project field's label stays in that
- * module's pack, which contributes the field. Why per package: `./index.ts`.
+ * Project Delivery with the object. Why per package: `./index.ts`.
  */
 export const en: TranslationData = {
   objects: {
@@ -130,7 +129,13 @@ export const en: TranslationData = {
       _views: {
         all_expense_reports: { label: 'All Expense Reports' },
         my_expense_reports: { label: 'My Reports' },
-        expense_reports_to_approve: { label: 'Reports to Approve' },
+        expense_reports_to_approve: {
+          label: 'Reports to Approve',
+          emptyState: {
+            title: 'Nothing waiting for your approval here',
+            message: 'Some approvals appear only in your Inbox, under My Work. Look there too.',
+          },
+        },
         expense_reports_to_pay: { label: 'Reports to Pay' },
       },
       _sections: {
@@ -200,7 +205,13 @@ export const en: TranslationData = {
       _views: {
         all_travel_requests: { label: 'All Travel Requests' },
         my_travel_requests: { label: 'My Travel Requests' },
-        travel_requests_to_approve: { label: 'Requests to Approve' },
+        travel_requests_to_approve: {
+          label: 'Requests to Approve',
+          emptyState: {
+            title: 'Nothing waiting for your approval here',
+            message: 'Some approvals appear only in your Inbox, under My Work. Look there too.',
+          },
+        },
       },
       _sections: {
         trip: { label: 'Trip' },
@@ -317,13 +328,11 @@ export const en: TranslationData = {
         group_expenses: { label: 'Expenses' },
         nav_my_expenses: { label: 'My Expenses' },
         nav_my_expense_reports: { label: 'My Reports' },
-        nav_expense_reports_to_approve: { label: 'Reports to Approve' },
         nav_expense_reports_to_pay: { label: 'Reports to Pay' },
         nav_all_expenses: { label: 'All Expenses' },
         nav_expense_standards: { label: 'Expense Standards' },
         group_travel_requests: { label: 'Travel Requests' },
         nav_my_travel_requests: { label: 'My Travel Requests' },
-        nav_travel_requests_to_approve: { label: 'Requests to Approve' },
         nav_all_travel_requests: { label: 'All Travel Requests' },
         group_work: { label: 'My Work' },
         nav_approval_requests: { label: 'Inbox' },
@@ -331,19 +340,11 @@ export const en: TranslationData = {
         nav_help_expense: { label: 'Expenses Manual' },
       },
     },
-    // My Expenses, Reports to Approve and My Travel Requests, contributed into the Project Delivery app.
-    crm_psa: {
-      navigation: {
-        nav_my_expenses: { label: 'My Expenses' },
-        nav_expense_reports_to_approve: { label: 'Reports to Approve' },
-        nav_my_travel_requests: { label: 'My Travel Requests' },
-      },
-    },
   },
   books: {
     crm_expense_manual: {
       label: 'HotCRM Expenses Manual',
-      description: 'Recording an expense with its receipt, asking before a trip, sending expenses on a report, who approves them, their payment back, what reaches a project, and what an assistant does for you.',
+      description: 'Recording an expense with its receipt, asking before a trip, sending expenses on a report, who approves them, their payment back, and what an assistant does for you.',
       groups: { expense: { label: 'Expenses' } },
     },
   },

@@ -1,7 +1,6 @@
 // Copyright (c) 2025 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { describe, it, expect, beforeAll, vi } from 'vitest';
-import { validateActionParams } from '@objectstack/spec/ui';
 import type { VerifyStack } from '@objectstack/verify';
 import stack, { packFor } from './helpers/composed-stack';
 import { ACTIVITY_TARGETS } from '../src/sales/actions/activity-actions';
@@ -293,7 +292,7 @@ describe('every activity action writes a real crm_event', () => {
     expect(logged.type).toBe('call');
 
     const booked = (await run('crm_opportunity', 'schedule_meeting', {
-      input: { subject: 'Deep dive', start_date: '2026-09-01', start_time: '09:00', location: 'Zoom' },
+      input: { subject: 'Deep dive', start: '2026-09-01T09:00:00.000Z', location: 'Zoom' },
     })).event;
     // The distinction the whole churn signal rests on: a booking must not reset
     // the customer's recency clock (`event.hook.ts` gates its bubble on `held`).
@@ -304,14 +303,12 @@ describe('every activity action writes a real crm_event', () => {
   });
 
   it('never writes a NaN start for an unparseable date — the dispatcher refuses it first', async () => {
-    // The body carries a fall-back-to-now branch for a start it cannot parse.
-    // Through the real door that input never reaches it: `start_date` is a
-    // declared `date` param, and the dispatcher's ADR-0104 param contract
-    // refuses a non-date with the route's own envelope before any body runs —
-    // so no event, NaN or otherwise, is written.
+    // `start` is a declared `datetime` param, and the dispatcher's ADR-0104
+    // param contract refuses a non-instant with the route's own envelope before
+    // any body runs — so no event, NaN or otherwise, is written.
     const before = (await verify.rows('crm_event', { related_to_lead: records.crm_lead!.id })).length;
     await expect(run('crm_lead', 'schedule_meeting', {
-      input: { subject: 'Deep dive', start_date: 'next tuesday-ish', start_time: '09:00' },
+      input: { subject: 'Deep dive', start: 'next tuesday-ish' },
     })).rejects.toMatchObject({ code: 'VALIDATION_ERROR', status: 400 });
     expect((await verify.rows('crm_event', { related_to_lead: records.crm_lead!.id })).length).toBe(before);
   });
@@ -392,7 +389,7 @@ describe('activity actions stamp a real record_label (#514 item 2)', () => {
 
   it('marks a booking as scheduled, not completed', async () => {
     const { activity } = await run('crm_lead', 'schedule_meeting', {
-      input: { subject: 'Deep dive', start_date: '2026-09-01', start_time: '09:00' },
+      input: { subject: 'Deep dive', start: '2026-09-01T09:00:00.000Z' },
     });
     expect(activity.type).toBe('scheduled');
   });
@@ -412,11 +409,11 @@ describe('activity actions stamp a real record_label (#514 item 2)', () => {
 
 /**
  * The params each kind takes. The real dispatcher refuses a param the action
- * does not declare, so the schedule-only start pair goes to `schedule_meeting`
+ * does not declare, so the schedule-only start goes to `schedule_meeting`
  * alone.
  */
 const inputFor = (kind: string): AnyRec =>
-  kind === 'schedule_meeting' ? { subject: 'Quarterly sync', start_date: '2026-09-01', start_time: '09:00' } : {};
+  kind === 'schedule_meeting' ? { subject: 'Quarterly sync', start: '2026-09-01T09:00:00.000Z' } : {};
 
 /**
  * Every action on every target, one case each. The 15 runs used to share one
@@ -493,10 +490,9 @@ describe('the activity actions stay twins (#514 item 15)', () => {
     for (const objectName of TARGETS) {
       const names = (kind: string) => paramsOf(objectName, kind).map((p) => p.name);
       expect(names('schedule_meeting').filter((n) => !names('log_call').includes(n)))
-        .toEqual(['start_date', 'start_time', 'location']);
+        .toEqual(['start', 'location']);
       expect(names('log_meeting')).toEqual(names('log_call'));
-      expect(param(objectName, 'schedule_meeting', 'start_date').required).toBe(true);
-      expect(param(objectName, 'schedule_meeting', 'start_time').required).toBe(true);
+      expect(param(objectName, 'schedule_meeting', 'start')).toMatchObject({ type: 'datetime', required: true });
     }
   });
 
@@ -587,7 +583,7 @@ describe('a duration outside 1..1440 minutes is refused before anything is writt
   it('the booking variant shares the judgement', async () => {
     const before = await counts('crm_lead');
     await expect(run('crm_lead', 'schedule_meeting', {
-      input: { start_date: '2026-09-01', start_time: '09:00', duration: -5 },
+      input: { start: '2026-09-01T09:00:00.000Z', duration: -5 },
     })).rejects.toMatchObject({ code: 'VALIDATION_FAILED', status: 400 });
     expect(await counts('crm_lead')).toEqual(before);
   });
@@ -609,119 +605,69 @@ describe('a duration outside 1..1440 minutes is refused before anything is writt
   });
 });
 
-// ────────────────────── the Console can actually submit it (objectstack#5061) ──
+// ─────────────────────────────── a booking is made in the user's local time ──
 
-describe('schedule_meeting is submittable from the Console (objectstack#5061)', () => {
+describe('schedule_meeting books the local time the user typed', () => {
   /**
-   * The dogfood verification of PR #670 found `schedule_meeting` unusable from
-   * the UI, from BOTH entry points: `start` was declared `type: 'datetime'`,
-   * which the Console renders as a zone-less `<input type="datetime-local">`
-   * and POSTs raw — and the runtime's action-param validator answers 400,
-   * `expected an ISO-8601 instant with explicit zone`. The renderer's output
-   * shape and the validator's accepted shape did not intersect, so no user
-   * input could pass. Filed upstream as objectstack-ai/objectstack#5061; the
-   * app's workaround is a `date` + `time` PAIR, joined in the body.
-   *
-   * These run the EXACT bag the Console produces through the SAME
-   * `validateActionParams` the dispatcher rejects with, and then through the
-   * real action door — dispatcher validation and body together — because a
-   * shape that passes one and not the other is precisely the defect being
-   * worked around.
+   * The console serializes its datetime picker's wall clock, in the browser's
+   * zone, to an instant with an explicit zone. (It used to POST the raw
+   * zone-less string, which no input could get past the dispatcher:
+   * objectstack#5061. This app asked for the start as a UTC date + time pair
+   * until that fix; hotcrm#3041.) The body must store exactly that instant.
    */
 
-  /** The bag the Console POSTs, verbatim: zone-less strings from native pickers. */
-  const CONSOLE_BAG = {
+  /** `YYYY-MM-DDTHH:mm`, as read off a wall clock in `zone`. */
+  const wallClock = (iso: string, zone: string) =>
+    new Date(iso).toLocaleString('sv-SE', { timeZone: zone, dateStyle: 'short', timeStyle: 'short' }).replace(' ', 'T');
+
+  const TYPED = '2026-08-10T15:00';
+
+  /** The bag the Console POSTs for a user in UTC+8 who typed 15:00. */
+  const consoleBag = () => ({
     subject: 'Q3 roadmap review',
-    start_date: '2026-08-10',
-    start_time: '15:00',
+    start: '2026-08-10T07:00:00.000Z',
     duration: 45,
     location: 'Zoom',
-    attendee_contacts: ['con_1', 'con_2'],
-    attendee_users: ['usr_7'],
+    attendee_contacts: pickContacts,
+    attendee_users: [colleague.id],
     notes: 'Walk through the rollout plan',
-  };
-
-  /** What the dispatcher merges in on top of the submitted params. */
-  const dispatchExtras = (objectName: string) => ({
-    recordId: `${objectName}_1`,
-    objectName,
   });
 
-  const declaredParams = (objectName: string) =>
-    (action(objectName, 'schedule_meeting').params ?? []).map((p: AnyRec) => ({
-      name: p.name,
-      type: p.type,
-      multiple: p.multiple,
-      required: p.required,
-      options: p.options,
-    }));
-
-  it.each(TARGETS)('%s accepts the console-produced bag with no validation issue', (objectName) => {
-    const issues = validateActionParams(
-      declaredParams(objectName) as never,
-      { ...CONSOLE_BAG, ...dispatchExtras(objectName) },
-    );
-    expect(
-      issues,
-      `the Console cannot submit ${objectName}:schedule_meeting:\n  ` +
-        issues.map((i) => `${i.param}: ${i.message}`).join('\n  '),
-    ).toEqual([]);
-  });
-
-  it('the shape this replaced is still rejected — the workaround is not decorative', () => {
-    // If this ever passes, objectstack#5061 has been fixed on the platform and
-    // the pair can collapse back to one `type: 'datetime'` param (see the
-    // REVERT note in src/actions/global.actions.ts).
-    const issues = validateActionParams(
-      [{ name: 'start', type: 'datetime', required: true }],
-      { start: '2026-08-10T15:00' },
-    );
-    expect(issues.map((i) => i.code)).toEqual(['invalid_shape']);
-    expect(issues[0]!.message).toMatch(/explicit zone/);
-  });
-
-  it('a bare wall clock would not pass as a datetime either way round', () => {
-    // Both halves are legal on their own declared type, and neither is a legal
-    // instant — which is why the join has to happen inside the body.
-    expect(validateActionParams(
-      [{ name: 'start_date', type: 'date', required: true },
-       { name: 'start_time', type: 'time', required: true }],
-      { start_date: '2026-08-10', start_time: '15:00' },
-    )).toEqual([]);
-    expect(validateActionParams(
-      [{ name: 'start', type: 'datetime', required: true }],
-      { start: '2026-08-10' },
-    )).not.toEqual([]);
-  });
-
-  /** The Console bag, its picker ids pointing at real people. */
-  const consoleBag = () => ({ ...CONSOLE_BAG, attendee_contacts: pickContacts, attendee_users: [colleague.id] });
-
-  it('the console bag writes a planned event at the joined UTC instant, with attendees', async () => {
-    const { result, event, attendees } = await run('crm_opportunity', 'schedule_meeting', { input: consoleBag() });
+  it.each(TARGETS)('%s: 15:00 typed in Shanghai is stored as 07:00 UTC and reads back as 15:00', async (objectName) => {
+    const { result, event, attendees } = await run(objectName, 'schedule_meeting', { input: consoleBag() });
 
     expect(event.status).toBe('planned');
     expect(event.type).toBe('meeting');
-    // 15:00 is read as UTC — the only zone this body can apply deterministically
-    // (the sandbox ctx carries no user/org timezone), and the one both param
-    // labels state.
-    expect(event.start_datetime).toBe('2026-08-10T15:00:00.000Z');
+    expect(event.start_datetime).toBe('2026-08-10T07:00:00.000Z');
+    expect(wallClock(event.start_datetime, 'Asia/Shanghai')).toBe(TYPED);
+    expect(event.end_datetime).toBe('2026-08-10T07:45:00.000Z');
     expect(event.duration_minutes).toBe(45);
     expect(event.location).toBe('Zoom');
-    expect(event.related_to_opportunity).toBe(records.crm_opportunity!.id);
+    expect(event[ACTIVITY_TARGETS[objectName]!]).toBe(records[objectName]!.id);
 
-    // organiser + two contacts + one colleague, as rows (#592 acceptance)
-    expect(attendees).toHaveLength(4);
+    // The picked people, as rows (#592 acceptance).
     expect(attendees.every((a) => a.crm_event === result.eventId)).toBe(true);
-    expect(attendees.filter((a) => a.attendee_type === 'contact').map((a) => a.crm_contact).sort())
-      .toEqual([...pickContacts].sort());
+    expect(attendees.map((a) => a.crm_contact)).toEqual(expect.arrayContaining(pickContacts));
   });
 
-  it('accepts a seconds-bearing wall clock, which the validator also allows', async () => {
-    const { event } = await run('crm_lead', 'schedule_meeting', {
-      input: { subject: 'Deep dive', start_date: '2026-08-10', start_time: '15:00:30' },
-    });
-    expect(event.start_datetime).toBe('2026-08-10T15:00:30.000Z');
+  it.each([
+    ['2026-08-10T15:00:00+08:00', 'Asia/Shanghai', '2026-08-10T07:00:00.000Z'],
+    ['2026-08-10T15:00:00-04:00', 'America/New_York', '2026-08-10T19:00:00.000Z'],
+  ])('a caller may state the offset itself: %s', async (start, zone, stored) => {
+    const { event } = await run('crm_lead', 'schedule_meeting', { input: { subject: 'Deep dive', start } });
+    expect(event.start_datetime).toBe(stored);
+    expect(wallClock(event.start_datetime, zone)).toBe(TYPED);
+  });
+
+  it.each([
+    ['a start with no zone', { start: TYPED }],
+    ['the former UTC date + time pair', { start_date: '2026-08-10', start_time: '15:00' }],
+  ])('%s is refused, and nothing is written', async (_label, start) => {
+    const rows = async () => (await verify.rows('crm_event', { related_to_lead: records.crm_lead!.id })).length;
+    const before = await rows();
+    await expect(run('crm_lead', 'schedule_meeting', { input: { subject: 'Deep dive', ...start } }))
+      .rejects.toMatchObject({ code: 'VALIDATION_ERROR', status: 400 });
+    expect(await rows()).toBe(before);
   });
 
   it('booking through the console still does NOT bump recency', async () => {

@@ -8,7 +8,7 @@ import { HOTCRM_ICON } from '../../sales/apps/crm.app';
  * the Expenses app (「费用报销」, REQ-0011, hotcrm#2556) — where every employee
  * records what they spent and sends it to be paid back on a report, their
  * manager approves the report, and finance marks it paid (hotcrm#2559), declared by the
- * expense module as the Order to Cash and Project Delivery apps are declared
+ * expense module as the Order to Cash app is declared
  * by theirs (an app package may declare one app only, ADR-0019 D3). The
  * maintainer ruled reimbursement its own package on 2026-11-16 (the adopted
  * option 「单独的报销包」). Disabling the module takes the whole app off the
@@ -22,8 +22,11 @@ import { HOTCRM_ICON } from '../../sales/apps/crm.app';
  * Reports to Pay is finance's list, shown to the Finance Controller and AR
  * Accountant positions only.
  *
- * Project staff also find My Expenses and Reports to Approve inside the
- * Project Delivery app, contributed by this module (`../index.ts`).
+ * No menu carries Reports to Approve or Requests to Approve (hotcrm#3024,
+ * the maintainer's option G, 2026-12-28): an approver finds and decides
+ * what waits on them in the Inbox, under My Work, which also lists a step
+ * that waits on the Finance Controller position and leaves Approver blank.
+ * The two views stay and still open from their address.
  * Travel requests (hotcrm#2578) and Expense Standards (hotcrm#2616) are
  * listed here only.
  */
@@ -51,7 +54,6 @@ export const ExpenseApp = App.create({
       children: [
         { id: 'nav_my_expenses', type: 'object', objectName: 'crm_expense', viewName: 'my_expenses', label: 'My Expenses', icon: 'receipt' },
         { id: 'nav_my_expense_reports', type: 'object', objectName: 'crm_expense_report', viewName: 'my_expense_reports', label: 'My Reports', icon: 'wallet' },
-        { id: 'nav_expense_reports_to_approve', type: 'object', objectName: 'crm_expense_report', viewName: 'expense_reports_to_approve', label: 'Reports to Approve', icon: 'clipboard-check' },
         {
           id: 'nav_expense_reports_to_pay',
           type: 'object',
@@ -69,8 +71,7 @@ export const ExpenseApp = App.create({
       ],
     },
 
-    // Asking before a trip (hotcrm#2578). Here, and My Travel Requests in the
-    // Project Delivery app by this module's contribution (hotcrm#2581); no
+    // Asking before a trip (hotcrm#2578). Only here; no
     // other app carries a travel request menu (REQ-0010 usability rule 3).
     {
       id: 'group_travel_requests',
@@ -80,7 +81,6 @@ export const ExpenseApp = App.create({
       expanded: true,
       children: [
         { id: 'nav_my_travel_requests', type: 'object', objectName: 'crm_expense_request', viewName: 'my_travel_requests', label: 'My Travel Requests', icon: 'plane' },
-        { id: 'nav_travel_requests_to_approve', type: 'object', objectName: 'crm_expense_request', viewName: 'travel_requests_to_approve', label: 'Requests to Approve', icon: 'clipboard-check' },
         { id: 'nav_all_travel_requests', type: 'object', objectName: 'crm_expense_request', label: 'All Travel Requests', icon: 'list' },
       ],
     },

@@ -1,5 +1,89 @@
 # Changelog
 
+## 7.2.0
+
+Requires ObjectStack 19.1.0 or later. A host on ObjectStack 19.0 refuses this release with `INVALID_ARTIFACT_PACKAGE_ENTRY` and installs none of its six packages: a 19.0 install upgrades the platform first, then HotCRM. The manifests keep `^19.0.0`, as 19.1 is still protocol 19 (#3035).
+
+**Must read before upgrading.** Project Delivery has left the package (#3214); on 19.1.0 scheduled work runs by default; ERP numbers are unique within a company (#3067). Steps, in order:
+
+1. Before upgrading: have the approvers decide accounts still Pending in account approval, which can no longer take an order or contract or have a quote accepted (#2981). Decide scheduled work: HotCRM's scheduled flows now run while `OS_AUTOMATION_SCHEDULED_WORK_ENABLED` is unset, writing records and sending notices; to keep them off set it to `false` and check with `os doctor`. Several servers need a shared cluster driver or `false` on all but one; a hosted environment asks its host.
+2. Move the host to ObjectStack 19.1.0 or later, following its upgrade notes, then upgrade HotCRM. If you wrote permission sets with a hierarchy depth, run `os migrate record-depth` before the first start: 19.1 enforces the depth on the community edition too, so their holders may see and change more records (#3035).
+3. With a business unit of kind Company, one or several: `os migrate owning-companies` to preview, then with `--apply`, before step 4 (on a managed install, straight after the upgrade), before the next ERP import and before the next quote is accepted or contract activated. A record it cannot place stays without a company and the next import enters it twice: put its owner, and everyone who imports (an integration's user too), in the company, then run it again (#3066, #3067).
+4. Self-run servers, server stopped: `os migrate plan`, then `os migrate apply --yes` (name and email columns, #2683; per-company unique indexes, #3067); then `os migrate stored-expressions --object crm_lead --field full_name --apply --yes` (#2703). A managed install does both. `docs/MAINTENANCE.md` §3.2.
+5. Before anyone works in the app, fill line totals: `os migrate stored-expressions --object crm_opportunity_line_item --object crm_quote_line_item --object crm_sales_order_line --apply`, then `os migrate summary-nulls --object crm_quote --object crm_opportunity --apply` (#2952).
+6. Switch on **Won Deals Take Their Accepted Quote's Net Amount**, let it run once on the hour (scheduled work on), then off; past 20,000 won deals see `docs/MAINTENANCE.md` §3.8 (#2945, #2960).
+7. Account figures: `os migrate summary-nulls --object crm_contract --apply`, then `os migrate stored-expressions --object crm_contract --apply` (#3138).
+8. Contracts still in Internal Review: `pnpm exec tsx scripts/backfill-contract-in-approval.ts …`, then with `--apply`, or **Set Status** on each (#3086).
+9. Enter each company's Legal Name and Tax Number in Setup → Business Units before printing (#3066).
+10. Give another role to anyone whose only role was Project Director, PMO, Project Manager or Project Team Member; project rows stay in the database, unread (#3214).
+11. Check by hand: tax rates on invoice requests made by **Request Invoice** on a plan step, maybe 100 times too small (#3136); six sample expense standards (#3037); the billing hand-off, off until its address is set in App Studio (#3116).
+12. Integrations: `matchFields: ["erp_ref"]` on the invoice and payment batch upsert answers 400; send ERP rows to `POST /api/v1/data/crm_invoice/import`. Imports of published articles need a Language column (#3067, #3125).
+
+### Contracts and change orders
+
+- A contract is approved (Draft → In Approval → Pending Signature) before it is signed, and uploading the signed copy activates it (#3086, #3088); its page leads with **Submit for Approval**, then **Print Contract** (#3198).
+- Reps manage their own drafts (#3087); **Draft Contract** asks for an order contract or a Framework Agreement, the old Multi-Order Contract (#2961, #2947, #3085, #3089).
+- **Change** makes a change order, approved before it takes effect, which moves the quota and payment plan (#2809, #3093, #3094, #3187).
+- Activated and Expired contract terms are read-only and change only through **Change**; a direct API or import change answers 409 `RECORD_LOCKED` (#3220). Neither offers Delete, and a refusal names the contract (#3226).
+- Contract Term counts the End Date as its last day (#3221); activation needs a Billing Frequency (#2966).
+- The Payment Plans and Payments tabs take only the account's records (#3200); the print shows only what is signed (#3115, #3123).
+
+### Orders and approvals
+
+- Order status moves only by its buttons; **Back to Draft** reopens a confirmed order (#2716). Orders are confirmed through approval, or by their contract's rules (#3090, #3091).
+- Deleting an order's source quote, deal or contact empties only the link (#3107).
+- Nobody approves their own request (#2944). A deal of 100,000 or more is sent with **Submit for Approval** and stays editable; until approved it cannot reach Proposal or Closed Won (#3206).
+- Quotes are approved by discount against List Price and by the excess over the deal's approved amount (#3207, #3208).
+- The order and quote "submitted for approval" notices follow your own language (#3225); the approver a deal's request waits on can open it while it waits, even if Private, and cannot edit it (#3035).
+- Rejected accounts can be resubmitted, with reminders (#2979, #2980); expense approvals are in the Inbox (#3024, #2972).
+
+### Invoicing and Order to Cash
+
+- Sales asks for an invoice with an **Invoice Request**, approved by the manager, then Accounts Receivable (#3054, #3056, #3057, #3144).
+- Accounts keep **Billing Info**; an e-invoice is red-reversed, not voided (#3052, #3059).
+- Requests draw on an invoice quota, on a deal that stands (#3055, #3060, #3146); **Reversals to Register** queues reversals (#3075, #3077).
+- The Order picker lists only Confirmed and Completed orders (#3224).
+- A cancelled request shows one badge, Cancelled, and is locked for everyone, administrators included, so the account, order and contract it names can no longer be deleted (#3227).
+- One notice per decision, with the approver's comment (#3228, #3229).
+- Paper invoices get **Void** (#3141); invoice Status is off the New form, read-only on Edit (#3223).
+- Invoice fields follow the invoice face (#3145, #3137, #3142); Unpaid and Uninvoiced may go below zero (#3053, #3138).
+- Batch writes on invoices, payments and plan steps (#3002); settled orders keep totals (#2960).
+- Each document takes its company from its source; ERP numbers are unique within a company (#3067).
+- Prints name the seller's legal name and tax number (#3066).
+
+### Sales, quotes and marketing
+
+- Line amounts are stored (#2952); a deal won by a quote takes its net amount (#2945, #3027).
+- Lines sort by number; locked lines and closed deals offer no edits (#3130, #3162, #3131).
+- Faster quote saves (#3165, #3172); customer fields on the printed quote (#3096, #3022).
+- Contacts save without an email, one name part is enough, and a lead's Full Name is stored and sortable (#2683, #2684, #2703).
+- Lead conversion and Lead Score read your language (#3043, #2946).
+- **Enroll Members** asks first (#3100, #3008); meetings use your time zone (#3041, #3042).
+- Search finds people by phone (#3106); one Change Owner (#3139).
+
+### Service and knowledge
+
+- Lead and case Description is plain text, on the public forms too (#3108).
+- An article needs a Language to be published (#3125); article forms open on the title (#3099).
+- A growing case backlog is not coloured as good news (#3101).
+
+### Across the app
+
+- Runs on ObjectStack 19.1.0: related lists keep their columns, line-grid totals add up the line total, long text is back in its section (#3035).
+- Rejected expense reports and travel requests show Rejected again; other approvals keep what they were submitted with (#3040, #3035).
+- Deleting a record empties optional links to it (#3035).
+- Line-item tables follow the parent layout (#3020); AI skills use qualified tool names (#2987).
+- The Primary Contacts list opens in name order (#3103); empty to-approve lists say so (#3098, #3113).
+- Expenses, expense reports and travel requests have no Project field; every report and request goes to the spender's manager (#3214).
+- Expenses on a sent report are locked for admins too (#2977); a deleted report returns as Draft (#2797); its Expenses tab offers no Add (#2986).
+- The Admin Manual opens for organization admins (#3105).
+
+### Manuals, docs and demo data
+
+- Docs and manuals match the screens (#2999, #3006, #3095, #3120, #3121, #3140, #3179, #3181, #3184); they say scheduled work runs by default and no longer describe Project Delivery (#3214).
+- The expense module is frozen: fixes only; new expense work is in HotHR. The sample expense standards are named as samples (#3024, #3037).
+- `pnpm demo:staff` fills leads, expenses and article votes (#3023, #3038, #3039).
+
 ## 7.1.0
 
 Requires ObjectStack 19.0.0-next.3 or later. This release also loads again on hosts at ObjectStack after 19.0.0-next.3, which refused 7.0.1 (#2935).

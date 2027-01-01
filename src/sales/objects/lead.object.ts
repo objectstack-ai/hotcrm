@@ -2,7 +2,7 @@
 
 import { ObjectSchema, Field } from '@objectstack/spec/data';
 import type { SelectOption } from '@objectstack/spec/data';
-import { P, expression } from '@objectstack/spec';
+import { F, P, expression } from '@objectstack/spec';
 import { personName, personNameSource } from './_person-name';
 
 /**
@@ -103,6 +103,12 @@ export const Lead = ObjectSchema.create({
     { key: 'additional',   label: 'Additional Info',    icon: 'info', collapse: 'collapsed' },
     { key: 'preferences',  label: 'Communication Preferences', icon: 'bell-off', collapse: 'collapsed' },
     { key: 'conversion',   label: 'Conversion',         icon: 'check-circle', collapse: 'collapsed' },
+  ],
+
+  relatedLists: [
+    'crm_account',
+    { list: 'crm_event', columns: ['subject', 'start_datetime', 'status', 'type', 'owner_id'] },
+    '*',
   ],
 
   fields: {
@@ -276,6 +282,15 @@ export const Lead = ObjectSchema.create({
     }),
 
     // Lead Qualification
+    // Plain text (#3108, ruled A 2026-12-28): a web visitor types into it, and
+    // it shows as typed. In the open Qualification group, not the collapsed
+    // Additional Info, and first in it: a section draws its fields in the order
+    // they are declared, so a visitor's message stands above the status rows.
+    description: Field.textarea({
+      label: 'Description',
+      group: 'qualification',
+    }),
+
     status: Field.select({
       label: 'Lead Status',
       required: true,
@@ -356,6 +371,19 @@ export const Lead = ObjectSchema.create({
         { label: 'Support & Maintenance', value: 'support' },
         { label: 'Other',                value: 'other' },
       ],
+    }),
+
+    // The need type in words, in the language of whoever reads the lead: the
+    // request's own, else the organization's Localization setting. A label
+    // reaches a flow only this way (measured on 19.0.0: a flow's CEL carries no
+    // locale and no option labels). `lead_conversion` prefills the opportunity
+    // name from it (#3043). Hidden: on screen, Need Type already shows it.
+    need_type_label: Field.formula({
+      label: 'Need Type (Text)',
+      group: 'qualification',
+      returnType: 'text',
+      hidden: true,
+      expression: F`label(record.need_type)`,
     }),
 
     // ⛔ NEVER conflated with `annual_revenue`, which sits two groups below in
@@ -523,11 +551,6 @@ export const Lead = ObjectSchema.create({
       group: 'additional',
       min: 0,
       scale: 0,
-    }),
-
-    description: Field.markdown({
-      label: 'Description',
-      group: 'additional',
     }),
 
     // Custom notes with rich text formatting
@@ -774,7 +797,8 @@ export const Lead = ObjectSchema.create({
   // matches each word inside one field, so 「张伟」 — the name as the header
   // writes it, with no space — matched neither 「张」 nor 「伟」 alone.
   // `full_name` since it is stored (#2703): the name alone, as on Contact.
-  searchableFields: ['first_name', 'last_name', 'full_name', 'display_title', 'company', 'email'],
+  // `phone` and `mobile` (#3106), as on Contact.
+  searchableFields: ['first_name', 'last_name', 'full_name', 'display_title', 'company', 'email', 'phone', 'mobile'],
   // The record page's highlight strip, and since #2382 its ONLY source: the
   // lead's authored page retired to the synthesized default page, which draws
   // exactly this list (minus the title, at most six). The list is the one the
@@ -977,11 +1001,11 @@ export const Lead = ObjectSchema.create({
       name: 'lead_status_progression',
       type: 'state_machine',
       severity: 'warning',
-      message: 'Invalid lead status transition',
+      message: 'The new status was saved, but this move is outside the usual path for a lead. Check that the status is right.',
       field: 'status',
       // Conversion (→ converted) is allowed from any worked-open status so the
       // Convert action's widened visibility (new/contacted/qualified) never trips
-      // a spurious "invalid transition" warning when the flow stamps
+      // a spurious off-path warning when the flow stamps
       // status:'converted'. WHO may take that step is `converted_only_by_conversion`
       // above: only the write that also sets `is_converted: true`.
       // Protocol 19 asks for an entry contract (`state-machine-no-initial-states`). Every state is listed: a

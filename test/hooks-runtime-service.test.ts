@@ -8,7 +8,7 @@ import leadHooks from '../src/sales/objects/lead.hook';
 import knowledgeArticlePublish from '../src/service/objects/knowledge_article.hook';
 import { knowledgeArticles } from '../src/service/data/service.seed';
 import {
-  hotcrmStack, signUpPerson, guestInsert, systemUpdate, recordEngineWrites, runShippedHook, today, daysFromNow,
+  hotcrmStack, signUpPerson, guestInsert, systemUpdate, recordEngineWrites, writesQuietOn, runShippedHook, today, daysFromNow,
   committedFile, type Person,
 } from './helpers/verify-stack';
 
@@ -331,14 +331,14 @@ describe('contract_validation', () => {
     await expect(managerContract({ start_date: '2026-01-01', end_date: '2026-12-15', contract_term_months: 12 })).resolves.toBeTruthy();
   });
 
-  // An activated contract's End Date moves only through Change (#2804): the
+  // An activated contract's End Date moves only through a change order (#2804, #3093): the
   // earlier shrink-only rule is gone, and a direct edit in either direction is
   // refused by contract_form_and_change, naming the field.
   it('refuses moving End Date earlier after activation, naming the field by its label', async () => {
     const contract = await contractOf({ status: 'activated', start_date: '2026-01-01', end_date: '2027-01-01', contract_term_months: 12 });
     const err = await verify.hooks.run('crm_contract', 'update', { id: contract.id, end_date: '2026-12-15' }, as(manager)).catch((e) => e);
     expect([err?.code, err?.status ?? err?.statusCode]).toEqual(['RECORD_LOCKED', 409]);
-    expect(String(err?.message)).toMatch(/End Date changes only through Change/);
+    expect(String(err?.message)).toMatch(/End Date changes only through a change order/);
     expect((await stored('crm_contract', contract.id)).end_date).toBe('2027-01-01');
   });
 
@@ -364,20 +364,20 @@ describe('contract_signed_date_stamp', () => {
   it('stamps signed_date on the activating write itself, in one contract write (#2325)', async () => {
     // Read straight after the save, with no settling: the date is on the row
     // the activation wrote, which is the row the billing hand-off flow reads.
-    const contract = await contractOf({ status: 'in_approval', ...TERM }, { type: 'prospect' });
+    const contract = await contractOf({ status: 'pending_signature', ...TERM }, { type: 'prospect' });
     const engine = await engineWritesDuring(() => activate(contract.id));
     expect((await stored('crm_contract', contract.id)).signed_date).toBe(today());
     expect(engine.of('crm_contract', 'update'), 'a second write stamped the date after the activation').toHaveLength(1);
   });
 
   it('keeps a signed_date typed in the activating edit', async () => {
-    const contract = await contractOf({ status: 'in_approval', ...TERM }, { type: 'customer' });
+    const contract = await contractOf({ status: 'pending_signature', ...TERM }, { type: 'customer' });
     await activate(contract.id, { signed_date: '2025-06-06' });
     expect((await stored('crm_contract', contract.id)).signed_date).toBe('2025-06-06');
   });
 
   it('does not overwrite an existing signed_date', async () => {
-    const contract = await contractOf({ status: 'in_approval', signed_date: '2025-05-05', ...TERM }, { type: 'customer' });
+    const contract = await contractOf({ status: 'pending_signature', signed_date: '2025-05-05', ...TERM }, { type: 'customer' });
     const engine = await engineWritesDuring(() => activate(contract.id));
     expect(
       engine.of('crm_contract', 'update').filter((w) => 'signed_date' in (w.args[1] as Rec)),
@@ -395,12 +395,12 @@ describe('contract_signed_date_stamp', () => {
 
 describe('contract_on_activation', () => {
   const TERM = { start_date: '2026-01-01', end_date: '2027-01-01', contract_term_months: 12 };
-  // Activation from Internal Review, the one edge into `activated` the status
-  // table holds (#2192): `contract_status_progression` refuses draft → activated.
+  // Activation from Pending Signature, the one edge into `activated` the status
+  // table holds (#2192, #3086): `contract_status_progression` refuses draft → activated.
   const activate = (id: string) => verify.hooks.run('crm_contract', 'update', { id, status: 'activated' }, as(manager));
 
   it('promotes the account to customer', async () => {
-    const contract = await contractOf({ status: 'in_approval', ...TERM }, { type: 'prospect' });
+    const contract = await contractOf({ status: 'pending_signature', ...TERM }, { type: 'prospect' });
     await activate(contract.id);
     await settles('crm_account', String(contract.crm_account), (a) => expect(a.type).toBe('customer'));
   });
@@ -408,7 +408,7 @@ describe('contract_on_activation', () => {
   it('creates NO renewal task — that belongs to the contract_renewal flow', async () => {
     // The activation-time task this hook used to create hardcoded a 60-day
     // notice and duplicated the flow, which honours renewal_notice_days.
-    const contract = await contractOf({ status: 'in_approval', ...TERM }, { type: 'prospect' });
+    const contract = await contractOf({ status: 'pending_signature', ...TERM }, { type: 'prospect' });
     const engine = await engineWritesDuring(async () => {
       await activate(contract.id);
       await settles('crm_account', String(contract.crm_account), (a) => expect(a.type).toBe('customer'));
@@ -770,6 +770,13 @@ describe('campaign_lead_conversion_refresh', () => {
     const s = await store();
     await convert(s.l1.id);
     await settlesOn('crm_campaign_member', s.m1.id, (m) => expect(m.status).toBe('converted'));
+    await settlesOn('crm_campaign', s.cmp1.id, (c) => expect(c.num_converted_leads).toBe(1));
+    await settlesOn('crm_campaign', s.cmp2.id, (c) => expect(c.num_converted_leads).toBe(1));
+    // The member's status is no signal that the async work is done: the
+    // conversion recomputes the campaigns AFTER it promotes, and each seeded
+    // member's insert refresh converges too (2 to 4 such writes measured on the
+    // 19.1 snapshot inside the window, none of them the re-save's).
+    await writesQuietOn(desk.verify, ['crm_campaign', 'crm_campaign_member']);
     const recorder = recordEngineWrites(desk.verify);
     try {
       await desk.verify.hooks.run('crm_lead', 'update', { id: s.l1.id, is_converted: true, description: 'Re-saved.' }, { as: desk.admin });
@@ -809,11 +816,15 @@ describe('campaign_lead_conversion_refresh', () => {
   it('on SQL, a converted lead’s memberships are promoted', async () => {
     const s = await store('sent', verify);
     await verify.hooks.run('crm_lead', 'update', { id: s.l1.id, is_converted: true, ...(await conversionRecords()) }, as(admin));
-    // The handler promotes the members before it refreshes their campaigns, so
-    // once the campaign has counted the conversion the members are settled.
+    // Wait on the members, which only this handler writes. The campaign's
+    // count is no such signal: each seeded member's own insert refresh
+    // (`campaign_member_metrics_refresh`) is still converging when the lead
+    // converts, and it can count the conversion before the promotion lands
+    // (measured on the 19.1 snapshot: the campaign read 1 with the member
+    // still `responded`).
+    await settles('crm_campaign_member', s.m1.id, (m) => expect(m.status, 'a responded member converts').toBe('converted'));
+    await settles('crm_campaign_member', s.m2.id, (m) => expect(m.status, 'a sent member converts too').toBe('converted'));
     await settles('crm_campaign', s.cmp1.id, (c) => expect(c.num_converted_leads).toBe(1));
-    expect((await stored('crm_campaign_member', s.m1.id)).status, 'a responded member converts').toBe('converted');
-    expect((await stored('crm_campaign_member', s.m2.id)).status, 'a sent member converts too').toBe('converted');
     expect((await stored('crm_campaign_member', s.m3.id)).status, "another lead's membership is untouched").toBe('sent');
   });
 });
@@ -917,7 +928,7 @@ describe('knowledge_article_publish_timestamps', () => {
   /** An article in `doc`'s stored state, written as the system. */
   const articleOf = async (doc: Rec): Promise<Rec> =>
     (await verify.seed('crm_knowledge_article', [{
-      title: `How to reset ${++k}`, body: 'Open Settings › Security.', summary: 'Password reset.', audience: 'public',
+      title: `How to reset ${++k}`, body: 'Open Settings › Security.', summary: 'Password reset.', audience: 'public', language: 'en',
       owner_id: agent.id, ...doc,
     }]))[0]!;
   /** The agent's edit of an article, read back. */
@@ -1041,7 +1052,7 @@ describe('knowledge_article_publish_timestamps', () => {
     const before = Date.now();
     const written = await verify.hooks.run('crm_knowledge_article', 'insert', {
       title: `Backdated ${++k}`, body: 'Open Settings › Security.', summary: 'Password reset.',
-      status: 'published', audience: 'public', last_reviewed_at: ORIGINAL_REVIEW,
+      status: 'published', audience: 'public', language: 'en', last_reviewed_at: ORIGINAL_REVIEW,
     }, as(agent));
     expect(new Date((await stored('crm_knowledge_article', written.id)).last_reviewed_at).getTime(), 'insert')
       .toBeGreaterThanOrEqual(before - 1000);

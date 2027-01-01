@@ -23,7 +23,7 @@ visible by clicking around: **who can see whose data**, and why.
 
 ## Positions
 
-Positions are the groups that distribute record access. **Setup → Access & Sharing → Position Holders** lists them, with who holds each: a director, a manager and a front-line rung for each of sales,
+Positions are the groups that distribute record access. **Setup → Access & Sharing → Positions** lists them, with who holds each on a position's **Members** tab: a director, a manager and a front-line rung for each of sales,
 service and marketing, an **Executive** position, and two territory
 groupings (**NA Sales Team** and **EU Sales Team**).
 
@@ -61,12 +61,19 @@ rule. HotCRM ships two: **Support Intake** (`case_intake`, members: everyone
 holding *Service Agent*) and **Lead Intake** (`lead_intake`, members: everyone
 holding *Sales Rep*). An assignment rule hands each new ownerless record to the
 member with the least open work. When the queue has no members, the record
-waits there with no owner: every member can open it and click **Claim** to
-become its owner, and nothing else on the record changes.
+waits there with no owner. A member of the queue can open it and click
+**Claim** to become its owner, and nothing else on the record changes. The
+organization's owner and admins are not members of the queue: they see a
+waiting record only with a HotCRM permission set that shows it, such as
+**System Administrator**.
 
 To add one person to a queue without giving them the position, go to
 **Setup → Routing & Approvals → Queue Members** and add a row with the queue's name
-(`case_intake` or `lead_intake`) and the person as member. The two queues ship
+(`case_intake` or `lead_intake`) and the person as member. Only the platform
+administrator has that entry in **Setup**: the organization's owner and admins
+ask them, or give the person the position. The row alone is not enough for a
+case: someone who holds just **CRM User** is refused a waiting case, so assign
+them **Service Agent** as well. The two queues ship
 with the app, so **Setup → Routing & Approvals → Queues** does not list them.
 
 Detail objects — opportunity line items, quote line items, campaign members and
@@ -100,9 +107,12 @@ carries no export, so an administrator, the account that set the deployment up
 included, exports a list only once a set granting export is assigned to them:
 **System Administrator** grants it on Leads, Accounts, Contacts, Opportunities
 and Cases. On a local demo box, `pnpm demo:staff` assigns that set to the dev
-admin. The administrator's set is also what opens this **Admin Manual**: it is
-published to holders of **System Administrator** only (**Tenant Administrator**
-on a multi-organization deployment), and nobody else sees it under **Help**.
+admin.
+
+This **Admin Manual** needs no HotCRM set. It opens for everyone who may open
+**Setup**: the organization's owner and admins, and the platform administrator.
+Nobody else sees it under **Help**, and **System Administrator** on its own does
+not open it: that set grants HotCRM's records, not Setup.
 
 **Changing a record's owner is a right of its own**, separate from edit:
 **Change Owner** hands the record, and the access that comes with owning it,
@@ -114,36 +124,42 @@ on objects that offer it. Who holds it:
   quotes, contracts, orders, tasks and meetings.
 - **Service Director** — cases. The open critical cases shared to the director
   are read only, so this reaches the director's own cases.
-- **Marketing User** — the campaigns they may edit. **Project Manager** — the
-  projects they may edit.
+- **Marketing User** — the campaigns they may edit.
 - **Service Agent** — tasks only, so an escalation can hand work to the
   account owner. A **Sales Representative** holds it nowhere.
 
 Change Owner is offered on a meeting only while it is Planned. It is not
 offered on a converted lead, on records
-whose owner is the person they are about (forecasts, timesheets, expenses,
-expense reports, travel requests), on reference data (products, rate cards,
-expense standards), or on lines and other parts of a parent record, which
-follow their parent. Hiding the button does not take the right away: a role
-that holds it can still change **Owner** on the edit form there, as a Sales
-Manager can on a forecast.
+whose owner is the person they are about (forecasts, expenses, expense
+reports, travel requests), on reference data (products, expense standards), or on lines and other parts of a parent record, which
+follow their parent. Payment plans, invoice requests, invoices and payments
+belong to the owner of their order, else of their contract, else of the
+account, and nobody can change that on the record itself.
+Elsewhere, hiding the button does not take the right away: a role that holds it
+can still change **Owner** on the edit form, as a Sales Manager can on a
+forecast.
 
 Two record-level rules sit on top of the object grants:
 
 - `crm_opportunity.is_private` — a deal flagged Private is visible only to its
   owner, including to the sets that hold org-wide opportunity read (Sales
-  Manager, Sales Leadership, Marketing User, Finance Controller, Project Manager).
+  Manager, Sales Leadership, Marketing User, Finance Controller). The one
+  exception is the approver a pending request on the deal waits on: they read
+  it until the request ends (ObjectStack 19.1), with no added write.
 - Field-level security masks `crm_account.health_score` (read-only below Sales
   Manager), `crm_case.internal_notes` (service-only; hidden from Sales Rep),
   `crm_account.annual_revenue` and the computed case SLA fields.
 
 ## Turning a module off
 
-HotCRM ships as the core app plus six modules — **HotCRM Service**,
-**HotCRM Revenue**, **HotCRM Marketing**, **HotCRM Order to Cash**,
-**HotCRM Expenses** and **HotCRM Project Delivery** — and a module you do not
+HotCRM ships as the core app plus five modules — **HotCRM Service**,
+**HotCRM Revenue**, **HotCRM Marketing**, **HotCRM Order to Cash** and
+**HotCRM Expenses** — and a module you do not
 use can be turned off on the **Installed Apps** page, **Setup → Apps & AI → Installed Apps**.
-HotCRM is one row there, marked with its six modules: expand the row, open the
+Only the platform administrator can do that: the organization's owner and
+admins do not have the page and are refused, so they ask the platform
+administrator.
+HotCRM is one row there, marked with its five modules: expand the row, open the
 module and choose **Disable**. **Enable** turns it back on.
 
 While a module is off, nobody sees it, administrators included:

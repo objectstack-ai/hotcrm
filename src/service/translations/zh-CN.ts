@@ -68,6 +68,7 @@ export const zhCN: TranslationData = {
         audience: { label: '受众', options: { public: '公开', internal: '仅内部' }, help: '“公开”表示文章适合给客户看，但目前没有客户门户提供文章；内部文章仅供客服使用。' },
         language: {
           label: '语言',
+          help: '文章所用的语言，发布文章时必填。',
           options: { en: '英语', zh_cn: '简体中文', es_es: '西班牙语', ja_jp: '日语' },
         },
         owner_id: { label: '负责人' },
@@ -126,7 +127,7 @@ export const zhCN: TranslationData = {
           message: '升级工单时必须填写升级原因',
         },
         case_status_progression: {
-          message: '无效的状态流转',
+          message: '新状态已保存，但这一步不在工单的常规路径上。请确认状态是否选对。',
         },
       },
       label: '工单',

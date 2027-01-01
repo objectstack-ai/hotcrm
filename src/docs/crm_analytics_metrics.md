@@ -135,7 +135,6 @@ what it includes and what it leaves out, and the assistant shows that sentence
 when it has to ask which figure you mean.
 
 Some words fit more than one figure, and are deliberately given to none.
-*Revenue* could mean **Won Revenue**, an account's **Annual Revenue** or a
-project's **Planned Revenue**, and *SLA* could mean any of the SLA figures, so
+*Revenue* could mean **Won Revenue** or an account's **Annual Revenue**, and *SLA* could mean any of the SLA figures, so
 the assistant asks which one you mean instead of picking one. No figure counts
 open cases on its own; a case count split by status is the nearest answer.

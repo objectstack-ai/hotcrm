@@ -4,6 +4,7 @@
   "pages": [
     "index",
     "collection-plan",
-    "invoices-and-payments"
+    "invoices-and-payments",
+    "invoice-requests"
   ]
 }

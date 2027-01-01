@@ -48,7 +48,7 @@ flowchart LR
 Most of what makes HotCRM useful is **automatic**: a new lead gets a follow-up
 deadline and lands with a rep without anyone configuring it; a deal over a
 threshold halts for sign-off; a case that misses its SLA escalates on its own
-once the deployment switches scheduled work on. The guides below document each
+unless the deployment has turned scheduled work off. The guides below document each
 of those behaviors and the exact thresholds, so nothing the system does is a
 surprise.
 
@@ -59,7 +59,7 @@ surprise.
 | A sales rep or sales manager | [Leads](./crm_sales_leads.md), [Opportunities](./crm_sales_opportunities.md) and [Contracts](./crm_sales_contracts.md) |
 | A service agent or service manager | the **Service Manual** under **Help**: [Cases & SLAs](./crm_service_cases.md) and [Knowledge](./crm_service_knowledge.md) |
 | Building quotes | the **Revenue Manual** under **Help** |
-| An administrator of a self-hosted install | the **Admin Manual** under **Help**: who sees whose records, and where every threshold is tuned |
+| An administrator | the **Admin Manual** under **Help**: who sees whose records, and where every threshold is tuned |
 
 Tuning any of these rules (approval amounts, SLA timing, stale-deal windows)
 is an administrator task, so ask your administrator when a number here does

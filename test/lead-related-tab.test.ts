@@ -3,6 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import stack, { type AnyRec, localePacks } from './helpers/composed-stack';
 import { EventViews } from '../src/sales/views/event.view';
+import { listColumns } from './helpers/list-columns';
 
 const objects: AnyRec[] = (stack as AnyRec).objects ?? [];
 const pages: AnyRec[] = (stack as AnyRec).pages ?? [];
@@ -61,13 +62,15 @@ describe('the lead record lists its tasks, events and campaign memberships', () 
   it('lists the open tasks only, with the columns the retired page named', () => {
     const f = fk('crm_task', 'related_to_lead');
     expect(f.relatedListFilter).toEqual({ status: { $ne: 'completed' } });
-    expect(f.relatedListColumns).toEqual(['subject', 'status', 'priority', 'due_date', 'owner_id']);
+    // The columns equal the task's highlightFields, which the list derives
+    // with no key (spec 19.1 removed the link's `relatedListColumns`).
+    expect(listColumns('crm_lead', 'crm_task', 'related_to_lead')).toBeUndefined();
   });
 });
 
 describe('the Events list puts upcoming events first', () => {
   it('shows the start beside the subject, where a narrow window still draws it', () => {
-    expect(fk('crm_event', 'related_to_lead').relatedListColumns?.slice(0, 2)).toEqual(['subject', 'start_datetime']);
+    expect(listColumns('crm_lead', 'crm_event', 'related_to_lead')?.slice(0, 2)).toEqual(['subject', 'start_datetime']);
   });
 
   it('sorts by start, newest first, through the default list view a derived list inherits', () => {

@@ -137,25 +137,25 @@ const REFRESH_INTERVALS: number[] = [
 const PAGES = [
   {
     file: 'content/docs/(intelligence)/analytics/index.mdx',
-    seven: 'Seven',
+    six: 'Six',
     ten: 'Ten',
-    eleven: 'Eleven',
+    nine: 'Nine',
     noContract: 'There is no contract report',
     navHeading: '## Where to find things',
   },
   {
     file: 'content/docs/(intelligence)/analytics/index.zh-Hans.mdx',
-    seven: '七个',
+    six: '六个',
     ten: '十份',
-    eleven: '十一个',
+    nine: '九个',
     noContract: '这里没有合同报表',
     navHeading: '## 在哪里可以找到',
   },
   {
     file: 'content/docs/(intelligence)/analytics/index.zh-Hant.mdx',
-    seven: '七個',
+    six: '六個',
     ten: '十份',
-    eleven: '十一個',
+    nine: '九個',
     noContract: '這裡沒有合約報表',
     navHeading: '## 在哪裡可以找到',
   },
@@ -213,10 +213,10 @@ const italicNames = (text: string): string[] =>
   [...text.replace(/\*\*[^*\n]+\*\*/g, '').matchAll(/\*([^*\n]+)\*/g)].map((m) => m[1].trim());
 
 describe('analytics/index states the counts and names the app really ships (#976)', () => {
-  describe.each(PAGES)('$file', ({ file, seven, ten, eleven, noContract, navHeading }) => {
-    it('names all seven dashboards, and says seven', () => {
+  describe.each(PAGES)('$file', ({ file, six, ten, nine, noContract, navHeading }) => {
+    it('names all six dashboards, and says six', () => {
       const text = read(file);
-      expect(text, `${file}: the dashboard count is not stated as "${seven}"`).toContain(seven);
+      expect(text, `${file}: the dashboard count is not stated as "${six}"`).toContain(six);
       const missing = DASHBOARD_LABELS.filter((l) => !text.includes(l));
       expect(
         missing,
@@ -235,9 +235,9 @@ describe('analytics/index states the counts and names the app really ships (#976
       ).toContain(noContract);
     });
 
-    it('says eleven datasets and points at the directory they live in', () => {
+    it('says nine datasets and points at the directory they live in', () => {
       const text = read(file);
-      expect(text, `${file}: the dataset count is not stated as "${eleven}"`).toContain(eleven);
+      expect(text, `${file}: the dataset count is not stated as "${nine}"`).toContain(nine);
       expect(
         DATASET_DIRS.length,
         'no package under src/ has a datasets/ directory — this check has gone vacuous. ' +
@@ -443,10 +443,10 @@ describe('the cube vocabulary retired with src/cubes/ is gone from the docs (#97
 });
 
 describe('the source facts these pages now rest on (#976, #977)', () => {
-  // Six since #2436 (revenue's Product Catalog), seven since #2316 phase 1c
-  // (Project Delivery's Projects Overview).
-  it('the app ships seven dashboards, one of them Sales Activity', () => {
-    expect(DASHBOARD_LABELS).toHaveLength(7);
+  // Six since #2436 (revenue's Product Catalog); seven with Project Delivery's
+  // Projects Overview (#2316 phase 1c) until that module left (hotcrm#3214).
+  it('the app ships six dashboards, one of them Sales Activity', () => {
+    expect(DASHBOARD_LABELS).toHaveLength(6);
     expect(DASHBOARD_LABELS).toContain('Sales Activity');
   });
 
@@ -455,9 +455,10 @@ describe('the source facts these pages now rest on (#976, #977)', () => {
     expect(REPORT_LABELS.filter((l) => /contract/i.test(l))).toEqual([]);
   });
 
-  // Eleven since #2316 phase 1c: project_financials and time_utilization.
-  it('eleven datasets, and none of them reads crm_contract', () => {
-    expect(DATASET_LIST).toHaveLength(11);
+  // Eleven with Project Delivery's project_financials and time_utilization
+  // (#2316 phase 1c); nine since that module left (hotcrm#3214).
+  it('nine datasets, and none of them reads crm_contract', () => {
+    expect(DATASET_LIST).toHaveLength(9);
     expect(DATASET_LIST.map((d) => d.object as string)).not.toContain('crm_contract');
   });
 

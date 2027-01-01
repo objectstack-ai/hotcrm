@@ -117,20 +117,20 @@ describe('one ownership column, and it is `owner_id`', () => {
       ['crm_campaign_member',       'controlled_by_parent'],
       ['crm_event_attendee',        'controlled_by_parent'],
       ['crm_price_book_entry',      'controlled_by_parent'],
-      ['crm_billing_milestone',     'controlled_by_parent'],
-      ['crm_invoice',               'controlled_by_parent'],
-      ['crm_payment',               'controlled_by_parent'],
-      ['crm_project_member',        'controlled_by_parent'],
-      ['crm_project_task',          'controlled_by_parent'],
-      ['crm_time_entry',            'controlled_by_parent'],
-      ['crm_project_budget',        'controlled_by_parent'],
-      ['crm_project_budget_line',   'controlled_by_parent'],
+      ['crm_billing_info',          'controlled_by_parent'],
+      ['crm_invoice_request_line',  'controlled_by_parent'],
+      ['crm_invoice_line',          'controlled_by_parent'],
+      ['crm_invoice_reversal',      'controlled_by_parent'],
+      ['crm_contract_change',       'controlled_by_parent'],
       ['crm_expense_request_line',  'controlled_by_parent'],
       // A shared catalog. It never had an app-level owner either — "who added
       // this SKU" is not a permission boundary, and the dashboards that group
       // by owner opt out of it by name.
       ['crm_product',               'shared catalog, public_read'],
     ]);
+    // The owner of these four is the owner of their order, else of their
+    // contract, else of the customer (hotcrm#3069): derived, so `readonly`.
+    const DERIVED_OWNER = new Set(['crm_billing_milestone', 'crm_invoice', 'crm_invoice_request', 'crm_payment']);
     // Guard the guard: an exemption for an object that no longer exists is an
     // exemption that silently covers nothing.
     for (const name of NO_SURFACED_OWNER.keys()) {
@@ -153,7 +153,9 @@ describe('one ownership column, and it is `owner_id`', () => {
       // clone path strips system columns so a copy is stamped to the cloner
       // instead of inheriting (and then being denied as) the source's owner.
       if (field.system !== true) bad.push(`${name}.owner_id: not marked system:true`);
-      if (field.readonly === true) bad.push(`${name}.owner_id: readonly — ownership is transferable`);
+      if (DERIVED_OWNER.has(name)) {
+        if (field.readonly !== true) bad.push(`${name}.owner_id: not readonly — it is derived, never written by a person`);
+      } else if (field.readonly === true) bad.push(`${name}.owner_id: readonly — ownership is transferable`);
       // A `defaultValue` here would be the old model's mistake: it evaluated to
       // nothing on every user-less write (#620) while looking like a guarantee.
       // The middleware stamp is the guarantee.

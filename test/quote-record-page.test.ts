@@ -3,6 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import artifact from '../objectstack.config';
 import { PrintQuoteAction } from '../src/revenue/actions/quote.actions';
+import { Quote } from '../src/revenue/objects/quote.object';
 
 type PageLike = { name?: string; type?: string; object?: string; isDefault?: boolean; apps?: unknown; print?: unknown };
 
@@ -48,7 +49,7 @@ describe('the quote record page (#2312, #2740)', () => {
   });
 });
 
-type BlockLike = { id?: string; type?: string; properties?: { sections?: unknown } };
+type BlockLike = { id?: string; type?: string; properties?: { sections?: unknown; columns?: unknown } };
 
 /**
  * The print page prints pricing and terms one block per group (#2553). The
@@ -67,8 +68,38 @@ describe('the quote print page (#2553)', () => {
     expect(page.print?.avoidBreakInside).toBe(true);
     expect(main.map((c) => c.id)).toEqual(['quote_print_customer', 'quote_print_lines', 'quote_print_pricing', 'quote_print_terms']);
     expect(main.slice(2).map((c) => [c.type, c.properties?.sections])).toEqual([
-      ['record:details', [{ group: 'pricing' }]],
+      [
+        'record:details',
+        [
+          {
+            name: 'pricing',
+            label: 'Pricing',
+            icon: 'dollar-sign',
+            columns: 2,
+            // What the customer reads (#3096). The discount approval, the
+            // price book and the line discount roll-up are the seller's own.
+            fields: ['subtotal', 'discount', 'discount_amount', 'tax', 'shipping_handling', 'total_price'],
+          },
+        ],
+      ],
       ['record:details', [{ group: 'terms' }]],
+    ]);
+  });
+
+  // The other two blocks' fields, and the members the `terms` group reference
+  // prints: a field added to that group goes to the customer, so it is decided here.
+  it('prints these fields to the customer, and no others (#3096)', () => {
+    const [customer, lines] = main;
+    expect((customer!.properties!.sections as { fields: string[] }[]).flatMap((s) => s.fields)).toEqual([
+      'quote_number', 'name', 'crm_account', 'crm_contact', 'owner_id',
+    ]);
+    // A bare name: an authored `label` or `type` keeps the heading in English
+    // in every language.
+    expect(lines!.properties!.columns).toEqual(
+      ['crm_product', 'quantity', 'unit_price', 'discount', 'total_price'].map((name) => ({ name })),
+    );
+    expect(Object.entries(Quote.fields).filter(([, f]) => f.group === 'terms').map(([name]) => name)).toEqual([
+      'quote_date', 'expiration_date', 'payment_terms', 'shipping_terms',
     ]);
   });
 });

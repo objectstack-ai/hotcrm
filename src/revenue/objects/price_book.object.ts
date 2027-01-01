@@ -49,6 +49,12 @@ export const PriceBook = ObjectSchema.create({
     { key: 'validity', label: 'Validity',               icon: 'calendar' },
   ],
 
+  relatedLists: [
+    { list: 'crm_price_book_entry', columns: ['crm_product', 'list_price', 'is_active'] },
+    { list: 'crm_quote', columns: ['quote_number', 'name', 'crm_account', 'status', 'total_price'] },
+    '*',
+  ],
+
   fields: {
     // Platform ownership anchor — canonical note in `account.object.ts` (#548).
     // Unlike the catalogue it is a permission boundary here: under

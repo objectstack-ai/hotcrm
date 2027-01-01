@@ -34,7 +34,9 @@ export const OpportunityLineTotalFields = {
     scale: 2,
     readonly: true,
     currencyConfig: { currencyMode: 'dynamic' },
-    description: "The sum of this opportunity's product line totals, before the discount its quote takes off the whole.",
+    // The help says what moves Amount from the quote side (hotcrm#3027, ruled
+    // A): this module's own field, so the sentences leave with the module.
+    description: "The sum of this opportunity's product line totals, before the discount its quote takes off the whole. A quote's line items and Subtotal stay on the quote: they are not copied back to this opportunity. Accepting a quote sets Amount to the quote's Subtotal less its Discount Amount. What a quote is above this opportunity's approved amount is approved on the quote.",
     summaryOperations: {
       object: 'crm_opportunity_line_item',
       field: 'total_price',

@@ -196,6 +196,7 @@ export const OpportunityDataset = defineDataset({
       synonyms: ['deals lost', 'losses', '丢单数'],
       aggregate: 'count',
       filter: { stage: 'closed_lost' },
+      polarity: 'lower',
     },
     {
       name: 'decided_count',
@@ -204,18 +205,20 @@ export const OpportunityDataset = defineDataset({
       synonyms: ['closed deals', 'decided deals', '已结单数'],
       aggregate: 'count',
       filter: { stage: { $in: ['closed_won', 'closed_lost'] } },
+      polarity: 'neutral',
     },
     // `revenue` (and 收入) is deliberately NOT a synonym here (#2593): the word
-    // fits three governed numbers in this app, won deals here, an account's
-    // Annual Revenue and a project's Planned Revenue, so a question asked with
-    // it is answered by asking which one, from each candidate's description.
+    // fits two governed numbers in this app, won deals here and an account's
+    // Annual Revenue (a project's Planned Revenue was a third until Project
+    // Delivery left the package, hotcrm#3214), so a question asked with it is
+    // answered by asking which one, from each candidate's description.
     // 赢单收入 is what puts this member among the candidates offered for 收入
     // (the platform offers members whose words contain the asked word).
     // `test/dataset-vocabulary.test.ts` pins that it matches no member.
     {
       name: 'won_amount',
       label: 'Won Revenue',
-      description: 'The Amount of the deals at Closed Won: booked deal revenue. It excludes open and lost deals, and it is not an account annual revenue or a project planned revenue.',
+      description: 'The Amount of the deals at Closed Won: booked deal revenue. It excludes open and lost deals, and it is not an account annual revenue.',
       synonyms: ['bookings', '赢单金额', '赢单收入'],
       aggregate: 'sum',
       field: 'amount',
@@ -231,6 +234,7 @@ export const OpportunityDataset = defineDataset({
       field: 'amount',
       filter: { stage: 'closed_lost' },
       format: '0,0',
+      polarity: 'lower',
     },
     // The last synonym below is a retired UI word (every label says 赢率,
     // #2521) that people still type, so it stays as match input only; it is

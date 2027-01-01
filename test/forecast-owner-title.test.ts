@@ -4,6 +4,7 @@ import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { hotcrmStack, signUpPerson, systemInsert, systemUpdate, predicateUpdate, type Person } from './helpers/verify-stack';
 import { pauseGate } from './helpers/multitenant-pause-gate';
+import { forecasts } from '../src/sales/data/forecast.seed';
 
 // The #2700 pause (single-database multi-tenant): test/helpers/multitenant-pause.ts.
 const pause = pauseGate(import.meta.url);
@@ -124,12 +125,44 @@ describe('forecast_owner_name: the forecast title names the period and the owner
     expect((await stored(id)).display_title).toBe('Q4 2026 · Omar Diaz');
   });
 
-  it('one update that hands many rows to one owner (the seed-ownership claim) names that owner on each', async () => {
+  it('one update that hands many rows to one owner names that owner on each', async () => {
     const a = await q4();
     const b = await q4();
     await predicateUpdate(verify, 'crm_forecast', { owner_id: nina.id }, { id: { $in: [a, b] } }, admin);
     expect((await stored(a)).display_title).toBe('Q4 2026 · Nina Reyes');
     expect((await stored(b)).display_title).toBe('Q4 2026 · Nina Reyes');
+  });
+
+  // The claim's own write: `{ owner_id }` by predicate, under the platform's
+  // `CLAIM_WRITE_CTX` (`@objectstack/plugin-security`), which runs no hook. The
+  // seeded rows are what the real claim left on this boot, so the write modelled
+  // here cannot drift from the one the platform makes.
+  it('the seed-ownership claim runs no hook: the rows get an owner, no name in the title, and the next save adds it (#3149)', async () => {
+    const seeded = await verify.rows('crm_forecast', { seed_key: { $in: (forecasts.records as Rec[]).map((r) => r.seed_key) } });
+    expect(seeded).toHaveLength(forecasts.records.length);
+    for (const row of seeded) {
+      expect(row.owner_id, row.seed_key).toBeTruthy();
+      expect(row.owner_name ?? null, row.seed_key).toBeNull();
+      expect(row.display_title, row.seed_key).toBe(row.period_label);
+    }
+
+    const a = await q4();
+    const b = await q4();
+    await verify.kernel.getService<Rec>('objectql').update('crm_forecast', { owner_id: nina.id }, {
+      where: { owner_id: null, id: { $in: [a, b] } },
+      multi: true,
+      context: { isSystem: true, skipAutomations: true },
+    });
+    for (const id of [a, b]) {
+      expect((await stored(id)).owner_id).toBe(nina.id);
+      expect((await stored(id)).owner_name ?? null).toBeNull();
+      expect((await stored(id)).display_title).toBe('Q4 2026');
+    }
+
+    const res = await verify.apiAs(admin, 'PATCH', `/data/crm_forecast/${a}`, { notes: 'Reviewed.' });
+    expect(res.status, await res.text()).toBe(200);
+    expect((await stored(a)).display_title).toBe('Q4 2026 · Nina Reyes');
+    expect((await stored(b)).display_title).toBe('Q4 2026');
   });
 
   it('handing the row to another owner re-titles it', async () => {

@@ -11,19 +11,15 @@ import { defineView } from '@objectstack/spec/ui';
  *     for Reimbursement (hotcrm#2559).
  *
  * Expenses to Approve retired with per-expense approval (hotcrm#2559): an
- * approver decides a report, from Reports to Approve
- * (`./expense_report.view.ts`).
+ * approver decides a report, from the Inbox (hotcrm#3024).
  *
- * The Project column is Project Delivery's field (`src/psa/extensions/`),
- * named here because a view of a foreign object may not live in that package
- * (ADR-0130 R3) and these views are the ones project staff open too. With
- * Project Delivery disabled the field leaves the object, and so does the
- * column (measured on 18.5.0 before filing, hotcrm#2556).
+ * The Project column left with Project Delivery (hotcrm#3214), whose field
+ * it showed.
  */
 
 /**
  * The selection bar of My Expenses: one Submit for Reimbursement for the
- * whole selection (`execution: 'aggregate'`, one report per project), its
+ * whole selection (`execution: 'aggregate'`, one report), its
  * Submit for a Trip twin, and
  * Delete, which any authored bar entry would otherwise hide.
  */
@@ -53,7 +49,6 @@ export const ExpenseViews = defineView({
     columns: [
       { field: 'name', width: 240, link: true, pinned: 'left' },
       { field: 'owner_id', width: 160 },
-      { field: 'crm_project', width: 220 },
       { field: 'expense_date', width: 120, sortable: true },
       { field: 'category', width: 120 },
       { field: 'amount', width: 130, align: 'right' },
@@ -74,7 +69,7 @@ export const ExpenseViews = defineView({
       bulkActionDefs: [...MY_EXPENSES_BAR],
       userActions: { editInline: true },
       data: { provider: 'object', object: 'crm_expense' },
-      columns: ['name', 'crm_project', 'expense_date', 'category', 'amount', 'paid_by', 'status', 'crm_expense_report'],
+      columns: ['name', 'expense_date', 'category', 'amount', 'paid_by', 'status', 'crm_expense_report'],
       filter: [
         { field: 'owner_id', operator: 'equals', value: '{current_user_id}' },
       ],

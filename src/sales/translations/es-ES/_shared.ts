@@ -76,8 +76,7 @@ export const activityActions = {
     refusals: { VALIDATION_FAILED: { message: 'Indica la duración en minutos enteros, de 1 a {{max}}.' } },
     params: {
       subject: { label: 'Asunto de la reunión' },
-      start_date: { label: 'Fecha de inicio (UTC)' },
-      start_time: { label: 'Hora de inicio (UTC)' },
+      start: { label: 'Fecha y hora de inicio' },
       location: { label: 'Ubicación' },
       duration: { label: 'Duración (minutos)' },
       attendee_contacts: {
