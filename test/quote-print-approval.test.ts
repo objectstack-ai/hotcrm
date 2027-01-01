@@ -4,8 +4,8 @@ import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { ExpressionEngine } from '@objectstack/formula';
 import { PrintQuoteAction } from '../src/revenue/actions/quote.actions';
-import { QuotePrintStatusSyncFlow } from '../src/revenue/flows/quote-print-status-sync.flow';
-import { hotcrmStack, predicateUpdate, signUpPerson, systemUpdate, type Person } from './helpers/verify-stack';
+import { QUOTE_PRINT_SYNC_LIMIT, QuotePrintStatusSyncFlow } from '../src/revenue/flows/quote-print-status-sync.flow';
+import { conditionHolds, hotcrmStack, predicateUpdate, signUpPerson, systemUpdate, type Person } from './helpers/verify-stack';
 
 /**
  * A quote is not printed before its approval, or its opportunity's, is
@@ -246,6 +246,16 @@ describe('hotcrm#3209: the rules, on the booted app', CASE, () => {
 });
 
 describe('hotcrm#3209: every way in, and every way an approval ends', CASE, () => {
+  it('the sync ends refused, never silently, when it reads as many open quotes as one run reads', () => {
+    const flow = verify.metadata.items<Rec>('flow').find((f) => f.name === 'quote_print_status_sync')!;
+    const read = flow.nodes.find((n: Rec) => n.id === 'find_quotes');
+    const edge = flow.edges.find((e: Rec) => e.target === 'end_truncated');
+    expect(read.config.limit).toBe(QUOTE_PRINT_SYNC_LIMIT);
+    expect(flow.nodes.find((n: Rec) => n.id === 'end_truncated').config.outcome).toBe('refused');
+    expect(conditionHolds(verify, edge.condition, { openQuotes: new Array(QUOTE_PRINT_SYNC_LIMIT).fill({}) })).toBe(true);
+    expect(conditionHolds(verify, edge.condition, { openQuotes: new Array(QUOTE_PRINT_SYNC_LIMIT - 1).fill({}) })).toBe(false);
+  });
+
   it('a quote created by a person through REST is judged on its create, and again when its line lands', async () => {
     const d = await openDeal(50_000);
     const res = await verify.apiAs(rep.token, 'POST', '/data/crm_quote', {
@@ -263,11 +273,15 @@ describe('hotcrm#3209: every way in, and every way an approval ends', CASE, () =
   it('a batch create (an array POST) writes Print Status on every row', async () => {
     const d = await openDeal(50_000);
     const row = () => ({ name: `Print Quote ${++k}`, crm_account: accountId, crm_contact: contactId, crm_opportunity: d, status: 'draft', discount: 0 });
-    const res = await verify.apiAs(rep.token, 'POST', '/data/crm_quote/createMany', [row(), row()]);
+    const large = await openDeal(300_000);
+    const res = await verify.apiAs(rep.token, 'POST', '/data/crm_quote/createMany', [row(), { ...row(), crm_opportunity: large }]);
     expect(res.status, await res.clone().text()).toBe(201);
     const records = ((await res.json()) as Rec).records as Rec[];
     expect(records).toHaveLength(2);
-    for (const r of records) expect((await asRead(String(r.id))).print_status).toBe('quote_unapproved');
+    // Each row judged on its own input: no lines yet on the first (its
+    // discount cannot be judged), the second's opportunity unapproved.
+    expect((await asRead(String(records[0]!.id))).print_status).toBe('quote_unapproved');
+    expect((await asRead(String(records[1]!.id))).print_status).toBe('opportunity_unapproved');
   });
 
   it('a quote approval rejected: not printable', async () => {
@@ -348,5 +362,29 @@ describe('hotcrm#3209: every way in, and every way an approval ends', CASE, () =
     }
     await systemUpdate(verify, 'crm_quote', { id: q1, discount: 40 });
     expect((await printable(q1)).status).toBe('quote_unapproved');
+  });
+});
+
+
+describe('hotcrm#3209: the demo quotes, as the seed leaves them after install', () => {
+  // Read on the booted, seeded app (`revenue.seed.ts`). Pinned as they are,
+  // not as they should be: the Accepted Acme renewal (subtotal 220,000, at or
+  // over the large-deal line, on a deal that never had its approval) reads
+  // as held by its own approval, so the demo's Accepted quote shows no Print
+  // Quote. The seed is left as it is here.
+  it('each of the six reads the Print Status its own facts give it', async () => {
+    const expected: Record<string, string> = {
+      'Initech Cloud Migration Estimate': 'printable', // Draft, 80,000
+      'Globex Manufacturing Suite Proposal': 'printable', // Presented, 95,000
+      'Stark Medical Pilot Quote': 'printable', // Rejected, 45,000, no opportunity
+      'Acme Annual Renewal 2025 Quote': 'quote_unapproved', // Accepted, 220,000, deal closed won
+      'Acme Platform Upgrade Quote': 'opportunity_unapproved', // Expired, deal 150,000 still open
+      'Wayne Enterprise License Quote': 'opportunity_unapproved', // In Review, deal 1,200,000
+    };
+    for (const [name, status] of Object.entries(expected)) {
+      const [q] = await verify.rows('crm_quote', { name });
+      expect(q, name).toBeDefined();
+      expect(q!.print_status, name).toBe(status);
+    }
   });
 });

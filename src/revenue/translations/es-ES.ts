@@ -386,7 +386,7 @@ export const esES: TranslationData = {
         approved_subtotal: { label: 'Subtotal aprobado', help: 'El subtotal que aprobó la última aprobación. Uno mayor necesita una nueva aprobación.' },
         print_status: {
           label: 'Estado de impresión',
-          help: 'Si se ofrece Imprimir cotización en esta cotización. Una cotización cuya oportunidad necesita su Aprobación de Grandes Oportunidades, o que necesita una aprobación que no tiene, se imprime cuando se concede esa aprobación.',
+          help: 'Si se ofrece Imprimir Cotización en esta cotización. Una cotización cuya oportunidad necesita su Aprobación de Grandes Oportunidades, o que necesita una aprobación que no tiene, se imprime cuando se concede esa aprobación.',
           options: { printable: 'Se puede imprimir', opportunity_unapproved: 'La oportunidad de esta cotización debe aprobarse antes de poder imprimir la cotización.', quote_unapproved: 'Esta cotización debe aprobarse antes de poder imprimirse.' },
         },
         opportunity_needs_approval: { label: 'Oportunidad pendiente de aprobación', help: 'Sí mientras la oportunidad de la cotización necesita su Aprobación de Grandes Oportunidades y aún no la tiene.' },
