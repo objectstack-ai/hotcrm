@@ -179,14 +179,18 @@ const contractFormAndChange: Hook = {
       }
       return JSON.stringify(a) === JSON.stringify(b);
     }
-    // As `contract_validation` counts them: whole months on the UTC calendar.
+    // As `contract_validation` counts them, and spelled the same: whole months
+    // on the UTC calendar, the End Date inclusive (hotcrm#3221).
+    // `test/contract-term-months.test.ts` pins the two copies to one answer.
     function monthsBetween(startISO: string, endISO: string): number {
       const s = new Date(startISO);
       const e = new Date(endISO);
+      e.setUTCDate(e.getUTCDate() + 1);
+      const monthEnd = new Date(Date.UTC(e.getUTCFullYear(), e.getUTCMonth() + 1, 0)).getUTCDate();
       return (
         (e.getUTCFullYear() - s.getUTCFullYear()) * 12 +
         (e.getUTCMonth() - s.getUTCMonth()) +
-        (e.getUTCDate() >= s.getUTCDate() ? 0 : -1)
+        (e.getUTCDate() >= Math.min(s.getUTCDate(), monthEnd) ? 0 : -1)
       );
     }
 
@@ -724,15 +728,23 @@ const contractValidation: Hook = {
     // tolerance does not absorb at the boundary: a legal contract spanning
     // `term + 1` months measured `term + 2` and the save was rejected, quoting a
     // month count its own dates do not have.
+    //
+    // The End Date is the term's last day, inclusive (hotcrm#3221): a 12-month
+    // term from 2026-12-24 ends 2027-12-23, the day before the anniversary. So
+    // the count runs to the day after the End Date, and a month is complete
+    // once that day reaches the start's day-of-month, or its own month's last
+    // day when the month is shorter (2026-01-31 to 2026-02-27 is one month).
+    // `contract_form_and_change` carries the same copy;
+    // `test/contract-term-months.test.ts` pins the two to one answer.
     function monthsBetween(startISO: string, endISO: string): number {
       const s = new Date(startISO);
       const e = new Date(endISO);
+      e.setUTCDate(e.getUTCDate() + 1);
+      const monthEnd = new Date(Date.UTC(e.getUTCFullYear(), e.getUTCMonth() + 1, 0)).getUTCDate();
       return (
         (e.getUTCFullYear() - s.getUTCFullYear()) * 12 +
         (e.getUTCMonth() - s.getUTCMonth()) +
-        // Unchanged intent: has the end day-of-month reached the start's yet?
-        // If not, the last month is not complete and does not count.
-        (e.getUTCDate() >= s.getUTCDate() ? 0 : -1)
+        (e.getUTCDate() >= Math.min(s.getUTCDate(), monthEnd) ? 0 : -1)
       );
     }
 
@@ -756,7 +768,35 @@ const contractValidation: Hook = {
       ), { reason: 'end_before_start', params: { start, end } });
     }
 
-    if (startDate && endDate && term) {
+    // Two stored values are the same value, as `contract_form_and_change`
+    // compares them: blanks are one value, numbers by number, dates by their
+    // day. A Date is read as its ISO string first, so a `YYYY-MM-DD` stored
+    // value and a Date or ISO timestamp sent for the same day agree.
+    function same(a: unknown, b: unknown): boolean {
+      const blank = (v: unknown): boolean =>
+        v === undefined || v === null || (typeof v === 'string' && v.trim() === '');
+      const x = a instanceof Date ? a.toISOString() : a;
+      const y = b instanceof Date ? b.toISOString() : b;
+      if (blank(x) && blank(y)) return true;
+      if (blank(x) || blank(y)) return false;
+      if (typeof x === 'number' || typeof y === 'number') return Number(x) === Number(y);
+      if (typeof x === 'string' && typeof y === 'string') return x.slice(0, 10) === y.slice(0, 10) || x === y;
+      return JSON.stringify(x) === JSON.stringify(y);
+    }
+
+    // An update is judged only when it changes the term or a date
+    // (hotcrm#3221). A save that changes none of them (Back to Draft,
+    // Terminate, the signed copy, Set Status, a note) leaves them as stored,
+    // and re-judging those would hold the contract hostage to a term stored
+    // under an older count: at Pending Signature the term is locked, so nobody
+    // could correct it. The console's edit form re-sends every field, so a key
+    // carried with its stored value is not a change. A wrong stored term is
+    // judged on the next change of the term or the dates.
+    const judged = ctx.event !== 'beforeUpdate'
+      || (['contract_term_months', 'start_date', 'end_date'] as const)
+        .some((field) => field in input && !same(input[field], previous?.[field]));
+
+    if (judged && startDate && endDate && term) {
       const calc = monthsBetween(startDate, endDate);
       if (Math.abs(calc - term) > 1) {
         throw Object.assign(refuse(
