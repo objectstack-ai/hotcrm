@@ -306,6 +306,7 @@ export const zhCN: TranslationData = {
         all_quotes: { label: '全部报价单' },
         quote_pipeline: { label: '报价流水线' },
         quote_calendar: { label: '报价日历' },
+        seller_not_owning_company: { label: '卖方与归属公司不一致' },
       },
       _sections: {
         basic: { label: '报价信息' },

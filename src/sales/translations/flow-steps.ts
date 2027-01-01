@@ -248,6 +248,7 @@ export const CrmFlowStepTranslations: TranslationBundle = {
         nodes: {
           start: { label: '开始（商机已更新）' },
           check_handoff_address: { label: '已填写计费系统地址？' },
+          load_owning_company: { label: '读取归属公司' },
           send_closed_won_handoff: { label: '发送开票交接' },
           end: { label: '结束' },
         },
@@ -273,6 +274,8 @@ export const CrmFlowStepTranslations: TranslationBundle = {
         nodes: {
           start: { label: '开始（合同已更新）' },
           check_handoff_address: { label: '已填写计费系统地址？' },
+          load_owning_company: { label: '读取归属公司' },
+          load_seller_company: { label: '读取卖方公司' },
           send_contract_activated_handoff: { label: '发送开票交接' },
           end: { label: '结束' },
         },
@@ -581,6 +584,7 @@ export const CrmFlowStepTranslations: TranslationBundle = {
         nodes: {
           start: { label: '開始（商談の更新時）' },
           check_handoff_address: { label: '請求システムの送信先は入力済み？' },
+          load_owning_company: { label: '所属会社を取得' },
           send_closed_won_handoff: { label: '請求への引き継ぎを送信' },
           end: { label: '終了' },
         },
@@ -606,6 +610,8 @@ export const CrmFlowStepTranslations: TranslationBundle = {
         nodes: {
           start: { label: '開始（契約の更新時）' },
           check_handoff_address: { label: '請求システムの送信先は入力済み？' },
+          load_owning_company: { label: '所属会社を取得' },
+          load_seller_company: { label: '販売会社を取得' },
           send_contract_activated_handoff: { label: '請求への引き継ぎを送信' },
           end: { label: '終了' },
         },
@@ -914,6 +920,7 @@ export const CrmFlowStepTranslations: TranslationBundle = {
         nodes: {
           start: { label: 'Inicio (oportunidad actualizada)' },
           check_handoff_address: { label: '¿Dirección del sistema de facturación indicada?' },
+          load_owning_company: { label: 'Obtener la empresa propietaria' },
           send_closed_won_handoff: { label: 'Enviar traspaso a facturación' },
           end: { label: 'Fin' },
         },
@@ -939,6 +946,8 @@ export const CrmFlowStepTranslations: TranslationBundle = {
         nodes: {
           start: { label: 'Inicio (contrato actualizado)' },
           check_handoff_address: { label: '¿Dirección del sistema de facturación indicada?' },
+          load_owning_company: { label: 'Obtener la empresa propietaria' },
+          load_seller_company: { label: 'Obtener la empresa vendedora' },
           send_contract_activated_handoff: { label: 'Enviar traspaso a facturación' },
           end: { label: 'Fin' },
         },

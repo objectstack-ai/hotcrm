@@ -182,6 +182,8 @@ The printed contract and quote name the company that sells: its legal name and t
 
 **In a group, people of the head office belong to no company.** They stand at the top unit, which stands for the whole group and is not a company. A document they create belongs to no company either, unless it is made from a document of a company (a quote from an opportunity, say): it shows no **Seller Company** and prints the name of the organization, without a tax number. Give it a company before you send it out: choose **Move to Another Company** on the record, which needs the right to transfer it, then open **Edit** and save. **Seller Company** is filled with that company and can then be changed. A document that already has a seller keeps it when it is moved, and goes on printing it: change **Seller Company** in **Edit** as well. A head office that signs contracts itself is best set up as one more company below the top unit.
 
+**To find a seller that was chosen by mistake,** open the list **Seller Is Not the Owning Company**, in the view menu of quotes, orders, contracts, invoice requests and invoices. It shows the documents whose Seller Company is not the company they belong to, newest first, and also those that name a seller and belong to no company. A document in it is not wrong by itself: a company may sell for another one. Check it, and change the seller in **Edit** while it can still be changed; once the two agree, the document leaves the list. You see the rows you can open anyway, and no others. With one company no seller is filled, so the list is empty.
+
 **The seller does not change who sees the record.** Access follows the account and the owner. A contract of East that names South as its seller stays with the people who could open it before.
 
 **The signature keeps the seller.** The save that moves a contract to *Activated*, or a quote to *Accepted*, copies the seller's legal name and tax number onto it. A company that is renamed later still prints its old name on what it signed, and so does an organization whose documents belong to no company. A contract activated, or a quote accepted, before this release has no copy: it prints the company's present name, and no seller is filled on it.
@@ -329,7 +331,7 @@ That middle row is the common case, and it holds on every edition: the contract 
 
 ## Standard list views
 
-Contracts saves **one** list — **All Contracts**, every contract you may see, with no filter on it — and the menu that opens when you click the view's name at the top of the list changes how the same records are *drawn*, not which records are in them. Four views, and nothing else:
+Contracts opens on **All Contracts**, every contract you may see, with no filter on it. The menu that opens when you click the view's name at the top of the list holds five views, and nothing else. Three of them change how the same records are *drawn*, not which records are in them; only the last one lists fewer:
 
 | View | How it draws the same contracts |
 | --- | --- |
@@ -337,8 +339,9 @@ Contracts saves **one** list — **All Contracts**, every contract you may see, 
 | **Renewal Calendar** | The same contracts on a month calendar, each placed on its **End Date**, titled by contract name and coloured by status. |
 | **Contract Terms** | One gantt bar per contract, from start date to end date, so overlapping terms line up against one another. |
 | **Contract Timeline** | The same start-to-end spans on a quarter scale, grouped by account and coloured by status. |
+| **Seller Is Not the Owning Company** | A grid of its own, for a group of companies: only the contracts that name another company as the seller than the one they belong to, newest first. Empty with one company. See [The seller company](#the-seller-company). |
 
-None of the four filters anything, so **every contract you can see appears in all four** and switching views only redraws them. There is no saved *My Active Contracts*, *Expiring in 60 Days*, *Up for Renewal*, *Expired This Month* or *Pending Activation* — to narrow the list to your own contracts or to one status, sort and filter the grid columns yourself. What watches renewal dates for you, where scheduled work runs, is the daily renewal reminder described above, not a list view.
+The first four filter nothing, so **every contract you can see appears in all four** and switching between them only redraws them. There is no saved *My Active Contracts*, *Expiring in 60 Days*, *Up for Renewal*, *Expired This Month* or *Pending Activation* — to narrow the list to your own contracts or to one status, sort and filter the grid columns yourself. What watches renewal dates for you, where scheduled work runs, is the daily renewal reminder described above, not a list view.
 
 ## Tips for contract owners
 

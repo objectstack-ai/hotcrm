@@ -572,6 +572,7 @@ export const zhCN: TranslationData = {
         all_invoices: {
           label: '全部发票',
         },
+        seller_not_owning_company: { label: '卖方与归属公司不一致' },
       },
       _sections: {
         red_reversal: {
@@ -953,6 +954,7 @@ export const zhCN: TranslationData = {
         invoice_requests_to_invoice: {
           label: '待开票',
         },
+        seller_not_owning_company: { label: '卖方与归属公司不一致' },
       },
       _sections: {
         request: {
