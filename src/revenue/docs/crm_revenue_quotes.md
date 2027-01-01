@@ -150,7 +150,8 @@ administrators included. The quote's **Print Status** says why:
 When neither needs approval, or both are approved, the button is there at
 every status, a **Draft** included. **Print Status** follows every change to
 the quote's price, its approval and its opportunity's approval. A quote saved
-before this release keeps its button until its next such change. Only the
+before this release keeps its button until its next such change, unless its
+quote approval is pending. Only the
 button is hidden.
 
 The header names the company that sells, with its tax number. In a group of

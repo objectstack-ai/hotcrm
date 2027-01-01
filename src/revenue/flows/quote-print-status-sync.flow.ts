@@ -41,11 +41,17 @@ export const QUOTE_PRINT_SYNC_LIMIT = 200;
  *   under (#684). The quotes are read in the deal's own organization (rule 10).
  */
 
-/** The deal changed in a way the quote's hold reads. */
+/**
+ * The deal changed in a way the quote's hold reads. The last arm: a deal
+ * approved before Approved Amount existed has its Amount as its approved
+ * amount, so any change of its Amount moves what its quotes are judged against.
+ */
 export const OPPORTUNITY_HOLD_INPUTS_CHANGED = P`(has(record.approval_status) ? record.approval_status : null) != (has(previous.approval_status) ? previous.approval_status : null)
   || (has(record.approved_amount) ? record.approved_amount : null) != (has(previous.approved_amount) ? previous.approved_amount : null)
   || (has(record.stage) && record.stage != null && string(record.stage).startsWith("closed_")) != (has(previous.stage) && previous.stage != null && string(previous.stage).startsWith("closed_"))
-  || (has(record.amount) && record.amount != null && record.amount >= ${LARGE_DEAL_AMOUNT}) != (has(previous.amount) && previous.amount != null && previous.amount >= ${LARGE_DEAL_AMOUNT})`;
+  || (has(record.amount) && record.amount != null && record.amount >= ${LARGE_DEAL_AMOUNT}) != (has(previous.amount) && previous.amount != null && previous.amount >= ${LARGE_DEAL_AMOUNT})
+  || (has(record.approval_status) && record.approval_status == "approved" && (!has(record.approved_amount) || record.approved_amount == null)
+    && (has(record.amount) ? record.amount : null) != (has(previous.amount) ? previous.amount : null))`;
 
 export const QuotePrintStatusSyncFlow: Flow = {
   name: 'quote_print_status_sync',
@@ -99,11 +105,28 @@ export const QuotePrintStatusSyncFlow: Flow = {
         }),
       },
     },
+    { id: 'check_complete', type: 'decision', label: 'Every Open Quote Read?' },
+    {
+      // Translated as `refusals.end_truncated.message` in the packs. The run
+      // log keeps it, so a deal with more open quotes than one run reads is
+      // not passed over in silence.
+      id: 'end_truncated', type: 'end', label: 'More Open Quotes Than One Run Reads',
+      config: {
+        outcome: 'refused',
+        message: `This run read ${QUOTE_PRINT_SYNC_LIMIT} open quotes of the opportunity, the most one run reads, so some may not show whether they can be printed yet. Each of them is judged again at its next price or approval change.`,
+      },
+    },
     { id: 'end', type: 'end', label: 'End' },
   ],
   edges: [
     { id: 'e1', source: 'start', target: 'find_quotes', type: 'default' },
     { id: 'e2', source: 'find_quotes', target: 'loop_quotes', type: 'default' },
-    { id: 'e3', source: 'loop_quotes', target: 'end', type: 'default' },
+    { id: 'e3', source: 'loop_quotes', target: 'check_complete', type: 'default' },
+    {
+      id: 'e4', source: 'check_complete', target: 'end_truncated', type: 'conditional',
+      condition: P`has(vars.openQuotes) && vars.openQuotes != null && size(vars.openQuotes) >= ${QUOTE_PRINT_SYNC_LIMIT}`,
+      label: 'Read the most one run reads',
+    },
+    { id: 'e5', source: 'check_complete', target: 'end', type: 'default', isDefault: true, label: 'Read them all' },
   ],
 };

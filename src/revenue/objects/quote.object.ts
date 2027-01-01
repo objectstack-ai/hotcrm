@@ -530,7 +530,8 @@ export const Quote = ObjectSchema.create({
     // there. Hiding the button is what was ruled (「页面和列表上看不到打印按钮就够了」,
     // 2026-12-30): the print door itself is not refused. A quote saved before
     // this field existed holds no value and keeps its button until its next
-    // price, approval or opportunity change.
+    // price, approval or opportunity change, unless its quote approval is
+    // pending.
     print_status: Field.select({
       label: 'Print Status',
       group: 'pricing',

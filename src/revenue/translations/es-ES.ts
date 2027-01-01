@@ -8,6 +8,7 @@ import { CONTRACT_DRAFT_NODE_IDS } from '../../sales/flows/_contract-draft';
 // `_thresholds.ts` alone (#1711).
 import { QUOTE_DISCOUNT_APPROVAL_PERCENT, QUOTE_DISCOUNT_CEILING } from '../../sales/objects/_thresholds';
 import { WON_NET_SWEEP_LIMIT } from '../flows/won-net-amount-backfill.flow';
+import { QUOTE_PRINT_SYNC_LIMIT } from '../flows/quote-print-status-sync.flow';
 
 /**
  * Español (es-ES) — the revenue module's own translations: every row whose
@@ -554,6 +555,11 @@ export const esES: TranslationData = {
     },
     quote_accepted_order: {
       label: 'La cotización aceptada crea un pedido',
+    },
+    quote_print_status_sync: {
+      refusals: {
+        end_truncated: { message: `Esta ejecución leyó ${QUOTE_PRINT_SYNC_LIMIT} cotizaciones abiertas de la oportunidad, el máximo que lee una ejecución, así que puede que otras aún no muestren si se pueden imprimir. Cada una se vuelve a decidir en su próximo cambio de precio o de aprobación.` },
+      },
     },
     won_net_amount_backfill: {
       refusals: {

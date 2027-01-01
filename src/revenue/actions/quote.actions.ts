@@ -207,8 +207,10 @@ export const ReviseQuoteAction: Action = {
  * The record says why in Print Status. Hiding the button is the whole of it, as ruled
  * (2026-12-30, 「页面和列表上看不到打印按钮就够了」): the door is not refused,
  * so a direct call still prints. A quote with no Print Status (saved before
- * the field existed) keeps the button, as before. The list asks for the field
- * because the button's predicate names it.
+ * the field existed) keeps the button, as before, unless its quote approval is
+ * pending. The list's query selects the fields the button's predicate names
+ * (measured on 19.1.0: the All Quotes grid's `select` carries `print_status`
+ * and `discount_approval_status`); the list's side panel reads the whole record.
  *
  * The door judges every print — an impersonation session, a record the
  * caller cannot read, a print engine that is not configured
@@ -219,7 +221,8 @@ export const ReviseQuoteAction: Action = {
  *
  * `record` puts it in the quote record page's ⋯ menu (the quote's one header
  * button is its status step, `actionLayout` in `../objects/quote.object.ts`)
- * and in the quote list's row menu.
+ * and, from the quote list, in the ⋯ menu of the side panel a row opens
+ * (measured on 19.1.0: the All Quotes grid draws no row menu of its own).
  */
 export const PrintQuoteAction: Action = {
   name: 'print_quote',
@@ -235,9 +238,12 @@ export const PrintQuoteAction: Action = {
   bodyExtra: { app: 'app.objectstack.hotcrm', object: 'crm_quote', page: 'quote_print_page' },
   // hotcrm#3209: hidden while an approval holds the quote (above). Total: a
   // page's first render holds no record yet, which offers nothing, and a
-  // quote saved before the field holds no Print Status, which offers it.
-  visible: P`has(record.id) && (!has(record.print_status) || record.print_status == null
-    || (record.print_status != "opportunity_unapproved" && record.print_status != "quote_unapproved"))`,
+  // quote saved before the field holds no Print Status, which offers it
+  // unless its quote approval is pending.
+  visible: P`has(record.id) && (((!has(record.print_status) || record.print_status == null)
+      && !(has(record.discount_approval_status) && record.discount_approval_status == "pending"))
+    || (has(record.print_status) && record.print_status != null
+      && record.print_status != "opportunity_unapproved" && record.print_status != "quote_unapproved"))`,
   successMessage: 'Quote PDF downloaded.',
   locations: ['record'],
   refreshAfter: true,

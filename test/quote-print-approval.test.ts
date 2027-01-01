@@ -5,7 +5,7 @@ import type { VerifyStack } from '@objectstack/verify';
 import { ExpressionEngine } from '@objectstack/formula';
 import { PrintQuoteAction } from '../src/revenue/actions/quote.actions';
 import { QuotePrintStatusSyncFlow } from '../src/revenue/flows/quote-print-status-sync.flow';
-import { hotcrmStack, signUpPerson, systemUpdate, type Person } from './helpers/verify-stack';
+import { hotcrmStack, predicateUpdate, signUpPerson, systemUpdate, type Person } from './helpers/verify-stack';
 
 /**
  * A quote is not printed before its approval, or its opportunity's, is
@@ -97,16 +97,19 @@ const draftQuote = async (dealId: string, discount: number, lines: Array<{ quant
 
 const pendingOn = async (object: string, id: string): Promise<Rec[]> =>
   (await verify.rows('sys_approval_request', { object_name: object, record_id: id })).filter((r) => r.status === 'pending');
-const approve = async (object: string, id: string, who: Person): Promise<void> => {
+const decide = async (object: string, id: string, who: Person, verb: 'approve' | 'reject' | 'recall'): Promise<void> => {
   const [open] = await settle(async () => {
     const rows = await pendingOn(object, id);
     expect(rows.length, `a pending request on ${object} ${id}`).toBeGreaterThan(0);
     return rows;
   });
-  const res = await verify.apiAs(who.token, 'POST', `/approvals/requests/${open!.id}/approve`, { comment: 'approve in test.' });
+  const res = await verify.apiAs(who.token, 'POST', `/approvals/requests/${open!.id}/${verb}`, { comment: `${verb} in test.` });
   expect(res.status, await res.clone().text()).toBe(200);
   await settle(async () => expect((await pendingOn(object, id)).map((r) => r.id)).not.toContain(open!.id));
 };
+const approve = (object: string, id: string, who: Person): Promise<void> => decide(object, id, who, 'approve');
+const submitDeal = (d: string): Promise<unknown> =>
+  verify.actions.run('crm_opportunity', 'submit_opportunity_approval', { as: rep.token, recordId: d, params: {} });
 
 describe('Print Quote reads the quote alone, the same for everyone', () => {
   it('its predicate names no user and no permission: an administrator is bound the same way', () => {
@@ -120,6 +123,14 @@ describe('Print Quote reads the quote alone, the same for everyone', () => {
     expect(offered({ id: 'q' })).toBe(true);
     expect(offered({ id: 'q', print_status: null })).toBe(true);
     expect(offered({})).toBe(false);
+  });
+
+  it('a quote saved before Print Status existed whose quote approval is pending offers nothing', () => {
+    expect(offered({ id: 'q', discount_approval_status: 'pending' })).toBe(false);
+    expect(offered({ id: 'q', print_status: null, discount_approval_status: 'pending' })).toBe(false);
+    expect(offered({ id: 'q', discount_approval_status: 'approved' })).toBe(true);
+    // Print Status, once written, is the answer: a pending quote has it written as held.
+    expect(offered({ id: 'q', print_status: 'printable', discount_approval_status: 'pending' })).toBe(true);
   });
 
   it('the reason is the card\'s sentence, in every locale', async () => {
@@ -206,6 +217,12 @@ describe('hotcrm#3209: the rules, on the booted app', CASE, () => {
     expect(await printable(q)).toEqual({ status: 'printable', offered: true });
     expect((await patch(rep, q, { discount: 45 })).status).toBe(200);
     expect(await printable(q)).toEqual({ status: 'quote_unapproved', offered: false });
+    // Submitted again and approved again: printable at the new discount.
+    expect((await patch(rep, q, { status: 'in_review' })).status).toBe(200);
+    await settle(async () => expect((await asRead(q)).discount_approval_status).toBe('pending'));
+    expect((await printable(q)).offered).toBe(false);
+    await approve('crm_quote', q, manager);
+    await settle(async () => expect(await printable(q)).toEqual({ status: 'printable', offered: true }));
   });
 
   it('a person\'s payload cannot approve the quote for printing', async () => {
@@ -225,5 +242,111 @@ describe('hotcrm#3209: the rules, on the booted app', CASE, () => {
     expect(before.offered, JSON.stringify(before)).toBe(true);
     await systemUpdate(verify, 'crm_quote', { id: q, discount: 41 });
     expect(await printable(q)).toEqual({ status: 'quote_unapproved', offered: false });
+  });
+});
+
+describe('hotcrm#3209: every way in, and every way an approval ends', CASE, () => {
+  it('a quote created by a person through REST is judged on its create, and again when its line lands', async () => {
+    const d = await openDeal(50_000);
+    const res = await verify.apiAs(rep.token, 'POST', '/data/crm_quote', {
+      name: `Print Quote ${++k}`, crm_account: accountId, crm_contact: contactId, crm_opportunity: d, status: 'draft', discount: 0,
+    });
+    expect(res.status, await res.clone().text()).toBe(201);
+    const q = String(((await res.json()) as Rec).id);
+    // No lines yet: the discount cannot be judged (hotcrm#3208 rule 4).
+    expect(await printable(q)).toEqual({ status: 'quote_unapproved', offered: false });
+    const line = await verify.apiAs(rep.token, 'POST', '/data/crm_quote_line_item', { crm_quote: q, crm_product: productId, quantity: 10, unit_price: 1_000 });
+    expect(line.status, await line.clone().text()).toBe(201);
+    await settle(async () => expect(await printable(q)).toEqual({ status: 'printable', offered: true }));
+  });
+
+  it('a batch create (an array POST) writes Print Status on every row', async () => {
+    const d = await openDeal(50_000);
+    const row = () => ({ name: `Print Quote ${++k}`, crm_account: accountId, crm_contact: contactId, crm_opportunity: d, status: 'draft', discount: 0 });
+    const res = await verify.apiAs(rep.token, 'POST', '/data/crm_quote/createMany', [row(), row()]);
+    expect(res.status, await res.clone().text()).toBe(201);
+    const records = ((await res.json()) as Rec).records as Rec[];
+    expect(records).toHaveLength(2);
+    for (const r of records) expect((await asRead(String(r.id))).print_status).toBe('quote_unapproved');
+  });
+
+  it('a quote approval rejected: not printable', async () => {
+    const q = await draftQuote(await openDeal(50_000), 35, [{ quantity: 10 }]);
+    expect((await patch(rep, q, { status: 'in_review' })).status).toBe(200);
+    await decide('crm_quote', q, manager, 'reject');
+    await settle(async () => expect((await asRead(q)).discount_approval_status).toBe('rejected'));
+    expect(await printable(q)).toEqual({ status: 'quote_unapproved', offered: false });
+  });
+
+  it('a quote approval recalled by its submitter: not printable', async () => {
+    const q = await draftQuote(await openDeal(50_000), 35, [{ quantity: 10 }]);
+    expect((await patch(rep, q, { status: 'in_review' })).status).toBe(200);
+    await decide('crm_quote', q, rep, 'recall');
+    await settle(async () => expect((await asRead(q)).discount_approval_status).not.toBe('pending'));
+    expect(await printable(q)).toEqual({ status: 'quote_unapproved', offered: false });
+  });
+
+  it('an opportunity approval rejected: its quote is still held by the opportunity', async () => {
+    const d = await openDeal(300_000);
+    const q = await draftQuote(d, 10, [{ quantity: 300 }]);
+    await settle(async () => expect((await printable(q)).status).toBe('opportunity_unapproved'));
+    await submitDeal(d);
+    await decide('crm_opportunity', d, manager, 'reject');
+    await settle(async () => expect((await verify.rows('crm_opportunity', { id: d }))[0]!.approval_status).toBe('rejected'));
+    expect(await printable(q)).toEqual({ status: 'opportunity_unapproved', offered: false });
+  });
+
+  it('a 50,000 deal with a printable quote, raised to 300,000: the button goes', async () => {
+    const d = await openDeal(50_000);
+    const q = await draftQuote(d, 0, [{ quantity: 50 }]);
+    await settle(async () => expect(await printable(q)).toEqual({ status: 'printable', offered: true }));
+    const res = await verify.apiAs(rep.token, 'PATCH', `/data/crm_opportunity/${d}`, { amount: 300_000 });
+    expect(res.status, await res.clone().text()).toBe(200);
+    await settle(async () => expect(await printable(q)).toEqual({ status: 'opportunity_unapproved', offered: false }));
+  });
+
+  it('an opportunity closed, then reopened: released while closed, held again when reopened', async () => {
+    const d = await openDeal(300_000);
+    const q = await draftQuote(d, 10, [{ quantity: 300 }]);
+    await settle(async () => expect((await printable(q)).status).toBe('opportunity_unapproved'));
+    await systemUpdate(verify, 'crm_opportunity', { id: d, stage: 'closed_lost', loss_reason: 'competitor' });
+    await settle(async () => expect((await printable(q)).status).not.toBe('opportunity_unapproved'));
+    await systemUpdate(verify, 'crm_opportunity', { id: d, stage: 'qualification' });
+    await settle(async () => expect(await printable(q)).toEqual({ status: 'opportunity_unapproved', offered: false }));
+  });
+
+  it('a deal approved before Approved Amount existed, lowered by a bulk update: its quotes are judged again', async () => {
+    // Approved with no Approved Amount: the Amount is what was approved. A
+    // by-id write carries the Amount into Approved Amount first
+    // (`opportunity.hook.ts`), which the Approved Amount arm sees; a bulk
+    // (predicate) write does not, so only the Amount arm for such a deal does.
+    const d1 = await openDeal(300_000);
+    const d2 = await openDeal(300_000);
+    for (const d of [d1, d2]) await systemUpdate(verify, 'crm_opportunity', { id: d, approval_status: 'approved', approved_amount: null });
+    const q = await draftQuote(d1, 0, [{ quantity: 200 }]);
+    await settle(async () => expect(await printable(q)).toEqual({ status: 'printable', offered: true }));
+    // 300,000 to 150,000: still over the line and still approved; the
+    // quote's 200,000 is now above what was approved.
+    await predicateUpdate(verify, 'crm_opportunity', { amount: 150_000 }, { id: { $in: [d1, d2] } }, admin.token);
+    const [deal] = await verify.rows('crm_opportunity', { id: d1 });
+    expect(deal).toMatchObject({ amount: 150_000, approval_status: 'approved', approved_amount: null });
+    await settle(async () => expect(await printable(q)).toEqual({ status: 'quote_unapproved', offered: false }));
+  });
+
+  it('a predicate (bulk) update of a price field does not re-judge Print Status', async () => {
+    const d = await openDeal(50_000);
+    const q1 = await draftQuote(d, 0, [{ quantity: 10 }]);
+    const q2 = await draftQuote(d, 0, [{ quantity: 10 }]);
+    for (const q of [q1, q2]) await settle(async () => expect(await printable(q)).toEqual({ status: 'printable', offered: true }));
+    await predicateUpdate(verify, 'crm_quote', { discount: 40 }, { id: { $in: [q1, q2] } }, admin.token);
+    for (const q of [q1, q2]) {
+      const after = await asRead(q);
+      expect(Number(after.discount)).toBe(40);
+      // As documented in the hook: one payload for every row, so nothing is
+      // derived; the quote's next by-id write brings it up to date.
+      expect(after.print_status).toBe('printable');
+    }
+    await systemUpdate(verify, 'crm_quote', { id: q1, discount: 40 });
+    expect((await printable(q1)).status).toBe('quote_unapproved');
   });
 });

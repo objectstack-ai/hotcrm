@@ -248,15 +248,17 @@ const quoteApprovalStatus: Hook = {
     //
     // The opportunity's own changes reach the quote through
     // `quote_print_status_sync` (`../flows/quote-print-status-sync.flow.ts`).
-    // A predicate update hands every row one payload (D3, `forecast.hook.ts`),
-    // so it derives nothing here.
+    // Every insert is judged, a batch insert's rows included: each row of a
+    // batch insert is dispatched `per-row` with its own input. A predicate
+    // (bulk) update hands every row one payload (D3, `forecast.hook.ts`), so
+    // it derives nothing here: a bulk price change leaves Print Status as it
+    // was until the quote's next by-id write.
     const VERDICT_KEYS = [
       'subtotal', 'discount', 'line_items_total', 'max_line_discount', 'crm_opportunity', 'status',
       'discount_approval_status', 'approved_subtotal', 'approved_discount', 'opportunity_needs_approval',
     ];
-    const judgesPrint = (event === 'beforeInsert' || event === 'beforeUpdate')
-      && ctx.dispatch?.mode !== 'per-row'
-      && (event === 'beforeInsert' || VERDICT_KEYS.some((k) => k in input));
+    const judgesPrint = event === 'beforeInsert'
+      || (event === 'beforeUpdate' && ctx.dispatch?.mode !== 'per-row' && VERDICT_KEYS.some((k) => k in input));
     async function stampPrintStatus(known?: { uncovered: string[] }): Promise<void> {
       if (!judgesPrint) return;
       const { uncovered } = known ?? await assess();
