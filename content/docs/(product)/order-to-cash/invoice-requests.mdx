@@ -141,7 +141,7 @@ An invoice can also be entered directly or imported with an **Invoice Request** 
 | **To Invoice** | Approved; the billing details are frozen | Finance issues the invoice and registers it. Finance may **Cancel Request**, with a reason |
 | **Partly Invoiced** | Part of the amount is registered as invoices | Set from the invoices finance registers, never by hand |
 | **Invoiced** | All of it is registered, or finance completed it | — |
-| **Cancelled** | Will not be invoiced | — |
+| **Cancelled** | Will not be invoiced. The request is closed: nobody changes or deletes it, an administrator included. Its header shows Cancelled with a **Locked** mark beside it, and no Rejected badge, even after a rejection; the approval history stays on the **Approvals** tab | — |
 
 **Invoicing Complete** is finance's step on a request that is **To Invoice** or **Partly Invoiced**: the part not invoiced yet is closed and the request becomes **Invoiced**.
 
