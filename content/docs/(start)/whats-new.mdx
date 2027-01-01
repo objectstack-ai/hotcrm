@@ -7,10 +7,10 @@ description: Recent releases, new capabilities, and what's coming next.
 
 ## v7.2.0 — Latest release
 
-**HotCRM 7.2.0** runs on **ObjectStack 19.0.0**, the GA release of the 19 line, and declares the
-`^19.0.0` protocol range, which no 19.0.0-next prerelease satisfies: **move the host to ObjectStack
-19.0.0 or later before installing it**, or the host refuses the release and HotCRM is missing from the
-menu (#2943, #2970, #2986). **HotCRM 7.1.0** ran on **ObjectStack 19.0.0-next.3**, as 7.0.1 did, and
+**HotCRM 7.2.0** runs on **ObjectStack 19.1.0**. Its manifests still declare the `^19.0.0` protocol
+range, but an ObjectStack 19.0 host refuses the release with `INVALID_ARTIFACT_PACKAGE_ENTRY`, because
+its metadata is written in forms only 19.1 reads: **move the host to ObjectStack 19.1.0 or later before
+installing it**, or none of its packages install and HotCRM is missing from the menu (#3035). **HotCRM 7.1.0** ran on **ObjectStack 19.0.0-next.3**, as 7.0.1 did, and
 also loaded on hosts at a later ObjectStack, which refused 7.0.1 and left HotCRM out of the menu. **HotCRM 7.0.1** ran on
 ObjectStack 19.0.0-next.3 across every `@objectstack/*` package, and
 its manifest still declared the `^19.0.0-next.2` protocol range, as 7.0.0's did; 7.0.0 ran on
@@ -24,14 +24,9 @@ ObjectStack 18.4.0; 6.1.2, 6.1.1 and 6.1.0 on
 ObjectStack 18.3.0 and 6.0.0 on ObjectStack
 18.0.0.
 
-**Coming in the next release:** HotCRM moves to ObjectStack 19.1, on the 19.1.0 release. The
-protocol range stays `^19.0.0`, but an ObjectStack 19.0.0 host refuses the release, because its
-metadata is written in forms only 19.1 reads: **move the host to ObjectStack 19.1.0 or later before
-installing it** (#3035).
+**Scheduled work runs by default.** On ObjectStack 19.1.0 a deployment runs HotCRM's scheduled flows whenever `OS_AUTOMATION_SCHEDULED_WORK_ENABLED` is unset; before, unset meant off. A deployment that never set the variable starts its SLA sweeps, quote and contract expiry, renewal tasks, reminders, forecast snapshots and campaign auto-completion after the upgrade, and they write records and send notifications. To keep them off, set `OS_AUTOMATION_SCHEDULED_WORK_ENABLED=false` before you upgrade. A deployment of several servers needs a shared cluster driver or the variable set to `false` on all but one. See [Scheduled automation](/docs/administration/automation#scheduled-automation).
 
-**Also in the next release: scheduled work runs by default.** On ObjectStack 19.1.0 a deployment runs HotCRM's scheduled flows whenever `OS_AUTOMATION_SCHEDULED_WORK_ENABLED` is unset; before, unset meant off. A deployment that never set the variable starts its SLA sweeps, quote and contract expiry, renewal tasks, reminders, forecast snapshots and campaign auto-completion after the upgrade, and they write records and send notifications. To keep them off, set `OS_AUTOMATION_SCHEDULED_WORK_ENABLED=false` before you upgrade. A deployment of several servers needs a shared cluster driver or the variable set to `false` on all but one. See [Scheduled automation](/docs/administration/automation#scheduled-automation).
-
-**Also in the next release: Project Delivery leaves the package.** HotCRM installs the core and five modules. An environment that ran Project Delivery keeps its projects, timesheets and budgets in the database, deleted by nothing and read by nobody, and a person whose only role was Project Director, PMO, Project Manager or Project Team Member signs in with no role until an administrator gives them one. Expenses are sent without a project and go to the spender's manager. See [Enable and Disable Modules](/docs/administration/modules#project-delivery) (#3214).
+**Project Delivery leaves the package.** HotCRM installs the core and five modules. An environment that ran Project Delivery keeps its projects, timesheets and budgets in the database, deleted by nothing and read by nobody, and a person whose only role was Project Director, PMO, Project Manager or Project Team Member signs in with no role until an administrator gives them one. Expenses are sent without a project and go to the spender's manager. See [Enable and Disable Modules](/docs/administration/modules#project-delivery) (#3214).
 
 **An environment on 7.1.0 reads "What 7.2.0 changes" alone.** An environment on 7.0.1 also reads "What 7.1.0 changes". An environment on 7.0.0 also reads "What 7.0.1 changes". An environment on 6.7.0 also reads "What 7.0.0 changes". An environment on 6.6.0 also reads "What 6.7.0 changes". An environment on 6.5.0 also reads
 "What 6.6.0 changes", and one on 6.4.0 reads "What 6.5.0 changes" as well. 6.4.0 was the first
@@ -55,15 +50,22 @@ changes", "What 6.3.0 changes" and "What 6.2.1 changes" below, and their checks.
 - **Invoicing.** Sales asks finance for an invoice with an Invoice Request, approved by the requester's
   manager and then Accounts Receivable; accounts keep their billing info, requests draw on an invoice quota,
   issued invoices are registered and red-reversed, and paper invoices can be voided.
-- **Nobody approves their own request**, in any approval, and an approved large deal raised above its
-  Approved Amount goes back for approval (see [Approvals](/docs/sales/approvals#nobody-approves-their-own-request)).
+- **Nobody approves their own request**, in any approval (see [Approvals](/docs/sales/approvals#nobody-approves-their-own-request)).
+  A large deal is sent with **Submit for Approval** and stays editable while it waits, and a quote is
+  approved by its discount against the list price and by what it is above the deal's approved amount.
+- **Activated contracts keep their terms.** Their terms are read-only and change only through a change
+  order; a cancelled invoice request is locked for everyone.
+- **Groups of companies.** Quotes, orders, contracts and invoices carry the company that sells, printed
+  with its legal name and tax number, and ERP numbers are unique within a company.
 - **Sales.** Line totals are stored, a deal won by accepting a quote is won at the quote's net amount, a
   contact needs no email and one name part is enough, Enroll Members asks first, and search finds people by
   phone. **Print Quote** and **Print Contract** download the PDF, and **Mark Presented** presents a quote.
 
-**Upgrading:** every row is kept, but this release has ten upgrade steps, among them platform commands
-that fill line totals and account figures, a script that returns contracts left in Internal Review to
-Draft, and a check of invoice requests' tax rates. They are numbered, in the order they are run, at the
+**Upgrading:** every row is kept, but this release has twelve upgrade steps. Among them: move the host
+to ObjectStack 19.1.0 first, decide whether scheduled work stays off, run `os migrate owning-companies`
+before `os migrate apply` where the organization has a company business unit, one or several, platform commands that fill line totals and account
+figures, a script that returns contracts left in Internal Review to Draft, and a check of invoice
+requests' tax rates. They are numbered, in the order they are run, at the
 top of the 7.2.0 section of the changelog.
 
 The full list is the 7.2.0 section of [`CHANGELOG.md`](https://github.com/objectstack-ai/hotcrm/blob/main/CHANGELOG.md).
