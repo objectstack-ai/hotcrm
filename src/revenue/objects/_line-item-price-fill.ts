@@ -166,9 +166,14 @@ export function createLineItemPriceFill(objectName: string, hookName: string): H
         }
         const bookIds = unique([...bookOf.values()]);
         if (bookIds.length > 0) {
+          // Capped at every book × every product: `price_book_entry_unique`
+          // holds a book to one entry per product, so no price is left out
+          // however many lines a save carries (hotcrm#3175; a 210-line save is
+          // pinned in `test/quote-lines-batch.test.ts`).
           const entries = await api.object('crm_price_book_entry').find({
             where: { crm_price_book: { $in: bookIds }, crm_product: { $in: productIds }, is_active: true },
             fields: ['id', 'crm_price_book', 'crm_product', 'list_price'],
+            top: bookIds.length * productIds.length,
           });
           for (const entry of entries) {
             const key = keyOf(entry.crm_price_book, entry.crm_product);

@@ -212,3 +212,118 @@ describe('one insert with lines of two quotes', () => {
     expect(await linesOf(settled!.id)).toHaveLength(0);
   });
 });
+
+describe('a save of many lines', () => {
+  it('two hundred and ten lines from one price book: every line takes the book\'s price', async () => {
+    // The book's entries are read once for all lines of the save; none may be left out.
+    const products: Rec[] = await verify.seed('crm_product', Array.from({ length: 210 }, () => ({
+      name: `Batch Product ${++k}`, product_code: `BT-${k}`, is_active: true, list_price: 1_000,
+    })));
+    const book = await verify.hooks.run('crm_price_book', 'insert', { name: `Batch Book ${++k}`, is_active: true }, { as: manager.token }) as Rec;
+    await verify.seed('crm_price_book_entry', products.map((p, i) => ({ crm_price_book: book.id, crm_product: p.id, list_price: i + 1, is_active: true })));
+    const { res, name } = await saveQuote(products.map((product) => ({ product })), { crm_price_book: book.id });
+    expect(res.status, await res.clone().text()).toBe(200);
+    const quote = await savedQuote(name);
+    const priceOf = new Map(products.map((p, i) => [p.id, i + 1]));
+    const lines = await linesOf(quote.id);
+    expect(lines).toHaveLength(210);
+    expect(lines.filter((l) => l.list_price !== priceOf.get(l.crm_product)).map((l) => l.line_number)).toEqual([]);
+    expect(quote.subtotal).toBe((210 * 211) / 2);
+  }, 120_000);
+});
+
+describe('an import of lines with one bad row', () => {
+  it('the other rows are imported and the bad one is reported in the price fill\'s words, as before the batch', async () => {
+    // Measured on main before hotcrm#3175 and on this branch, the same: the
+    // platform's import stores row by row when a batch is refused, so one
+    // unpriced line does not keep the good ones out. A `createMany` stays one
+    // write, all or nothing, as it was.
+    const [priced, missing] = [await productAt(100), await productAt(200)];
+    const book = await verify.hooks.run('crm_price_book', 'insert', { name: `Batch Book ${++k}`, is_active: true }, { as: manager.token }) as Rec;
+    await verify.hooks.run('crm_price_book_entry', 'insert', {
+      crm_price_book: book.id, crm_product: priced.id, list_price: 80, is_active: true,
+    }, { as: manager.token });
+    const quote = await quoteOf({ crm_price_book: book.id });
+    const rows = [priced, missing, priced].map((p, i) => ({ crm_quote: quote.id, crm_product: p.id, quantity: i + 1 }));
+    const res = await verify.apiAs(rep.token, 'POST', '/data/crm_quote_line_item/import', { format: 'json', rows }) as Response;
+    expect(res.status, await res.clone().text()).toBe(200);
+    const body = await res.json() as Rec;
+    expect((body.results as Rec[]).map((r) => [r.row, r.ok])).toEqual([[1, true], [2, false], [3, true]]);
+    expect((body.results as Rec[])[1]!.error).toBe(`${book.name} has no active price for ${missing.name}. Add the product to ${book.name}, or choose another price book on the quote.`);
+    expect((await linesOf(quote.id)).map((l) => [l.line_number, l.quantity, l.list_price])).toEqual([[1, 1, 80], [2, 3, 80]]);
+    expect((await savedQuote(quote.name)).subtotal).toBe(320);
+
+    const all = await insertLines(rows.map((data) => ({ object: 'crm_quote_line_item', action: 'create' as const, data })));
+    expect(all.status, await all.clone().text()).toBe(400);
+    expect(await linesOf(quote.id)).toHaveLength(2);
+  });
+});
+
+describe('the approvals read what a batch save wrote (hotcrm#3206, #3207)', () => {
+  let account = '';
+  let contact = '';
+  beforeAll(async () => {
+    const [a] = await verify.seed('crm_account', [{ name: `Batch Approval Co ${++k}`, owner_id: rep.id, approval_status: 'approved' }]);
+    account = String(a!.id);
+    const [c] = await verify.seed('crm_contact', [{ first_name: 'Bea', last_name: 'Batch', crm_account: account, owner_id: rep.id }]);
+    contact = String(c!.id);
+  });
+  /** A rep's deal at `amount`, approved for `approved` when given. */
+  const dealAt = async (amount: number, approved?: number): Promise<string> => String((await verify.seed('crm_opportunity', [{
+    name: `Batch Deal ${++k}`, stage: approved === undefined ? 'qualification' : 'proposal', amount,
+    close_date: '2030-06-30', crm_account: account, owner_id: rep.id, primary_contact: contact,
+    ...(approved === undefined ? {} : { approval_status: 'approved', approved_amount: approved }),
+  }]))[0]!.id);
+  const patchQuote = async (id: string, doc: Rec): Promise<{ status: number; body: Rec }> => {
+    const res = await verify.apiAs(rep.token, 'PATCH', `/data/crm_quote/${id}`, doc) as Response;
+    const text = await res.text();
+    return { status: res.status, body: (text ? JSON.parse(text) : {}) as Rec };
+  };
+  /** A quote and its lines in one request, then submitted for review. */
+  const submitted = async (lines: Array<{ product: Rec } & Rec>, over: Rec = {}): Promise<{ quote: Rec; submit: { status: number; body: Rec } }> => {
+    const { res, name } = await saveQuote(lines, { crm_account: account, crm_contact: contact, ...over });
+    expect(res.status, await res.clone().text()).toBe(200);
+    const { id } = await savedQuote(name);
+    const submit = await patchQuote(id, { status: 'in_review' });
+    return { quote: await savedQuote(name), submit };
+  };
+
+  it('a line over 30% off its list price asks for approval; one within it does not', async () => {
+    const product = await productAt(1_000);
+    const deep = await submitted([{ product, unit_price: 600 }, { product }]);
+    expect(deep.submit.status, JSON.stringify(deep.submit.body)).toBe(200);
+    expect(deep.quote).toMatchObject({ subtotal: 1_600, approval_reason: ['discount_over'], approval_amount: 1_600, approval_discount: 40 });
+    const shallow = await submitted([{ product, unit_price: 750 }, { product }]);
+    expect(shallow.submit.status, JSON.stringify(shallow.submit.body)).toBe(200);
+    expect(shallow.quote).toMatchObject({ subtotal: 1_750, approval_reason: [], approval_discount: 25 });
+    expect(shallow.quote.approval_amount ?? null).toBeNull();
+  }, 60_000);
+
+  it('the subtotal is held against the opportunity\'s approved amount, and a large deal not approved stops the review', async () => {
+    const product = await productAt(60_000);
+    const lines = [{ product }, { product }];
+    const over = await submitted(lines, { crm_opportunity: await dealAt(100_000, 100_000) });
+    expect(over.quote).toMatchObject({ subtotal: 120_000, approval_reason: ['over_approved_amount'], approval_amount: 120_000, opportunity_approved_amount: 100_000 });
+    const within = await submitted(lines, { crm_opportunity: await dealAt(150_000, 150_000) });
+    expect(within.quote).toMatchObject({ subtotal: 120_000, approval_reason: [], opportunity_approved_amount: 150_000 });
+    const unapproved = await submitted(lines, { crm_opportunity: await dealAt(200_000) });
+    expect(unapproved.submit.status, JSON.stringify(unapproved.submit.body)).toBe(409);
+    expect(JSON.stringify(unapproved.submit.body)).toContain('The opportunity this quote belongs to must be approved before the quote can be submitted for review.');
+    expect(unapproved.quote.status).toBe('draft');
+  }, 60_000);
+
+  it('lines added in one insert to a Presented quote may not take it past what it was cleared for', async () => {
+    const product = await productAt(1_000);
+    const { quote, submit } = await submitted([{ product }]);
+    expect(submit.status, JSON.stringify(submit.body)).toBe(200);
+    const presented = await patchQuote(quote.id, { status: 'presented' });
+    expect(presented.status, JSON.stringify(presented.body)).toBe(200);
+    const big = await productAt(150_000);
+    const res = await insertLines([lineOp(quote.id, big), lineOp(quote.id, product)]);
+    const text = await res.clone().text();
+    expect(res.status, text).toBe(409);
+    expect(JSON.parse(text)).toMatchObject({ code: 'RECORD_LOCKED', error: 'This quote must be approved before it can be presented to the customer.' });
+    expect(await linesOf(quote.id)).toHaveLength(1);
+    expect(await savedQuote(quote.name)).toMatchObject({ status: 'presented', subtotal: 1_000 });
+  }, 60_000);
+});
