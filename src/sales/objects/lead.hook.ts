@@ -97,6 +97,7 @@ const leadHook: Hook = {
       'gmail.com', 'googlemail.com', 'ymail.com', 'msn.com', 'icloud.com', 'me.com', 'mac.com', 'aol.com',
       'proton.me', 'protonmail.com', 'qq.com', 'vip.qq.com', 'foxmail.com', '163.com', 'vip.163.com', '126.com',
       'yeah.net', 'sina.com', 'sina.cn', 'vip.sina.com', 'sohu.com', '139.com', '189.cn', 'aliyun.com', '21cn.com', 'tom.com',
+      'vip.126.com', '188.com', 'vip.21cn.com', 'msn.cn', 'mail.ru', 'yandex.com', 'zoho.com', 'naver.com', 'web.de', 't-online.de',
     ]);
     const PERSONAL_MAIL_FAMILY = /^(yahoo|hotmail|outlook|live|gmx)(\.[a-z0-9-]+){1,2}$/;
     function isPersonalMailbox(email: string): boolean {

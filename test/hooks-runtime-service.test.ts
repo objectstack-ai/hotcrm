@@ -1271,6 +1271,7 @@ describe('lead_automation', () => {
   it.each([
     ['sina.cn', 2], ['126.com', 2], ['yahoo.co.jp', 2], ['GMAIL.COM', 2], ['vip.qq.com', 2],
     ['hotmail.fr', 2], ['live.com.au', 2], ['myyahoo.com', 3],
+    ['188.com', 2], ['vip.126.com', 2],
     ['techqq.com', 3], ['acme.io', 3],
   ] as [string, number][])('scores a CTO with a phone at a@%s as %i stars', async (domain, stars) => {
     const lead = await repLead({ email: `a${++k}@${domain}`, title: 'CTO', phone: '+1 555 0100' });
