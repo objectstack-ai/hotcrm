@@ -41,6 +41,13 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
       },
     },
   },
+  contact_delete_unseen: {
+    refusals: {
+      DELETE_RESTRICTED: {
+        message: '这个联系人仍被你无法打开的未结商机、未结报价单或有效合同引用（共 {{count}} 条），因此不能删除。请先让管理员为它们指定其他联系人。',
+      },
+    },
+  },
   contact_integrity: {
     refusals: {
       DUPLICATE_VALUE: {

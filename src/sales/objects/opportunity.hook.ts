@@ -21,6 +21,9 @@ const opportunityValidationHook: Hook = {
   object: 'crm_opportunity',
   events: ['beforeInsert', 'beforeUpdate'],
   priority: 200,
+  // For its one read, the deal's accepted quote, which may be a colleague's
+  // (hotcrm#3069). `ctx.user` and `ctx.session` stay the writer's.
+  runAs: 'system',
   description:
     'Recompute expected_revenue, freeze closed opportunities except narrative fields.',
   // The large-deal and closed-deal sentences name values the handler prints
@@ -487,11 +490,15 @@ const opportunityValidationHook: Hook = {
       // refusals would fire. ⛔ No marker on the write is read: an accepted
       // quote is the evidence, and a person cannot create one (`quote_workflow`).
       // The read fails soft (the revenue module may be absent): no quote, no
-      // exemption.
+      // exemption. It is read as the system, pinned to the deal's organization:
+      // a quote is its own owner's (hotcrm#3069), and a colleague's accepted
+      // quote covers the deal as much as the writer's own. Nothing of the
+      // quote is named or returned.
       if (!creating && winning && (aboveGranted || (verdict !== 'approved' && dealAmount >= LARGE_DEAL_AMOUNT))
         && verdict !== 'pending' && typeof previous?.id === 'string') {
+        const org = previous.organization_id;
         const accepted = await (ctx.api as HookApi | undefined)?.object('crm_quote').find({
-          where: { crm_opportunity: previous.id, status: 'accepted' }, fields: ['subtotal', 'discount_amount'], top: 50,
+          where: { crm_opportunity: previous.id, status: 'accepted', ...(typeof org === 'string' && org ? { organization_id: org } : {}) }, fields: ['subtotal', 'discount_amount'], top: 50,
         }).catch(() => []) ?? [];
         exempt = accepted.some((q) => typeof q.subtotal === 'number'
           && q.subtotal - (typeof q.discount_amount === 'number' ? q.discount_amount : 0) >= dealAmount - 0.005);

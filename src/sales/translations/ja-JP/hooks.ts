@@ -41,6 +41,13 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
       },
     },
   },
+  contact_delete_unseen: {
+    refusals: {
+      DELETE_RESTRICTED: {
+        message: 'この取引先責任者は、あなたが開けない未完了の商談、未完了の見積、または有効な契約（計{{count}}件）から参照されているため削除できません。先に管理者に依頼し、別の取引先責任者を設定してもらってください。',
+      },
+    },
+  },
   contact_integrity: {
     refusals: {
       DUPLICATE_VALUE: {

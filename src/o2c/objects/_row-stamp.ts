@@ -186,8 +186,10 @@ export function createO2cRowStamp(objectName: string, hookName: string): Hook {
           ), { reason: 'order_contract', params: { order: orderNumber } });
         }
         // Judged after the contract's account below, so a contract of another
-        // account is refused by that sentence first.
-        outside = !orderContract && contractNow !== '' && namesPair
+        // account is refused by that sentence first. An order the writer
+        // cannot read (hotcrm#3069) says nothing about its contract: the
+        // platform's own reference check refuses it.
+        outside = Boolean(order) && !orderContract && contractNow !== '' && namesPair
           && (contractNamed || refId(previous.crm_contract) === contractNow)
           && (ctx.object === 'crm_billing_milestone' || ctx.object === 'crm_payment');
         if (orderContract && !contractNow) input.crm_contract = orderContract;

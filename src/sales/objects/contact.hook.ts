@@ -39,6 +39,8 @@ import type { HookApi } from './_hook-api';
  *   an untenanted (community) install, where the old global lookup is right.
  * - On delete, refuses if the contact is referenced by an active opportunity,
  *   open quote or active contract.
+ * - `contact_delete_unseen` (below) refuses the same for work the person
+ *   deleting cannot open (hotcrm#3069).
  * - `contact_primary_per_account` (below) keeps one primary contact per account.
  *
  * ⛔ No email/phone propagation to opportunities: `crm_opportunity` has no
@@ -291,6 +293,75 @@ const contactHook: Hook = {
 };
 
 /**
+ * The delete guard's other half: work the person deleting cannot open
+ * (hotcrm#3069).
+ *
+ * `contact_integrity` counts as the writer, and names what they can go and
+ * change. A contact's deals, quotes and contracts are each their own owner's,
+ * and on a customer two companies share the other company's are out of the
+ * writer's reach: read as the writer they count nothing, and the delete would
+ * clear the contact off an open quote nobody asked its owner about.
+ *
+ * So the same three are counted again here, as the system, pinned to the
+ * contact's organization (rule 10). `contact_integrity` (200) runs first and
+ * has let the delete through, so whatever is left is what the writer cannot
+ * open: the sentence gives a number, and no record.
+ */
+const contactDeleteUnseen: Hook = {
+  name: 'contact_delete_unseen',
+  object: 'crm_contact',
+  events: ['beforeDelete'],
+  priority: 210,
+  runAs: 'system',
+  description: 'Refuse deleting a contact that open work the person cannot open still names.',
+  refusals: {
+    DELETE_RESTRICTED: {
+      message: 'This contact is still named on open opportunities, open quotes or active contracts that you cannot open ({{count}}), so it cannot be deleted. Ask an administrator to give them another contact first.',
+      status: 409,
+      params: ['count'],
+    },
+  },
+  handler: async (ctx: HookContext) => {
+    // The refusal envelope (#1075). Mirrored from `./_refusal.ts` because a
+    // lowered body has no module scope and `extractHookBody` THROWS on an
+    // import; `test/refusal-envelope.test.ts` pins every copy against it.
+    function refuse(
+      message: string,
+      code: string,
+      status: number,
+      userMessage: string = message,
+    ): Error {
+      const err = new Error(message) as Error & {
+        code: string;
+        status: number;
+        userMessage: string;
+      };
+      err.code = code;
+      err.status = status;
+      err.userMessage = userMessage;
+      return err;
+    }
+    const api = ctx.api as HookApi | undefined;
+    const id = ctx.previous?.id;
+    if (!api || !id) return;
+    const org = ctx.previous?.organization_id;
+    const inOrg = typeof org === 'string' && org ? { organization_id: org } : {};
+    const counts = await Promise.all([
+      api.object('crm_opportunity').count({ where: { primary_contact: id, stage: { $nin: ['closed_won', 'closed_lost'] }, ...inOrg } }),
+      api.object('crm_quote').count({ where: { crm_contact: id, status: { $nin: ['accepted', 'rejected', 'expired'] }, ...inOrg } }),
+      api.object('crm_contract').count({ where: { crm_contact: id, status: 'activated', ...inOrg } }),
+    ]);
+    const count = counts.reduce((a, b) => a + b, 0);
+    if (count === 0) return;
+    throw Object.assign(refuse(
+      `This contact is still named on open opportunities, open quotes or active contracts that you cannot open (${count}), so it cannot be deleted. Ask an administrator to give them another contact first.`,
+      'DELETE_RESTRICTED',
+      409,
+    ), { params: { count } });
+  },
+};
+
+/**
  * One primary contact per account (#2060 item 9, A-15).
  *
  * When a contact BECOMES its account's primary contact — inserted with the
@@ -349,4 +420,4 @@ const contactPrimaryPerAccount: Hook = {
   },
 };
 
-export default [contactHook, contactPrimaryPerAccount];
+export default [contactHook, contactDeleteUnseen, contactPrimaryPerAccount];

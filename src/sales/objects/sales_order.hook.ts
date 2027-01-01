@@ -21,6 +21,14 @@ import { createSellerCompanyHook } from './_seller-company';
  * - `sales_order_total_rollup` — the order's `subtotal` is the sum of its
  *   lines, written inside the line's write, and the lock is read again after
  *   the row is in (the quote's #2503 race).
+ *
+ * `sales_order_workflow` and `sales_order_approval_status` read as the system
+ * (hotcrm#3069): an order, its contract and its quote are each their own
+ * owner's, so an order can be under a contract its owner cannot open, and a
+ * rule read as the writer would find no contract and let the order through.
+ * Both judge only the order being written, which the platform has already let
+ * the writer edit, pin what they read to the order's organization (rule 10),
+ * and name nothing but that order.
  * - `sales_order_account_approval` — no new order while the account is
  *   Pending or Rejected in account approval (hotcrm#2981).
  * - `sales_order_approval_status` — an order with no contract is confirmed
@@ -42,6 +50,8 @@ const salesOrderWorkflow: Hook = {
   // Before the line fill (100, 105, 110), so the caller's own payload is what
   // the lock judges.
   priority: 90,
+  // The order's contract may be a colleague's (hotcrm#3069; see the top).
+  runAs: 'system',
   description: "Lock an order's lines, header amount and seller company once it leaves Draft, keep a Confirmed or Completed order from being deleted by hand; derive the header totals.",
   refusals: {
     RECORD_LOCKED: {
@@ -105,8 +115,9 @@ const salesOrderWorkflow: Hook = {
     // The order's contract is an order contract In Approval (hotcrm#3091).
     async function contractInApproval(contractId: unknown): Promise<boolean> {
       if (typeof contractId !== 'string' || contractId === '') return false;
+      const org = previous?.organization_id ?? input.organization_id;
       const contract = await (ctx.api as HookApi | undefined)?.object('crm_contract').findOne({
-        where: { id: contractId }, fields: ['contract_form', 'status'],
+        where: { id: contractId, ...(typeof org === 'string' && org ? { organization_id: org } : {}) }, fields: ['contract_form', 'status'],
       });
       return contract?.contract_form === 'order' && contract?.status === 'in_approval';
     }
@@ -807,6 +818,8 @@ const salesOrderApprovalStatus: Hook = {
   object: 'crm_sales_order',
   events: ['beforeInsert', 'beforeUpdate'],
   priority: 92,
+  // The contract, its changes and the quote may be a colleague's (hotcrm#3069).
+  runAs: 'system',
   description: 'Decide on Confirm whether an order is confirmed or approved first, by its contract or framework agreement; stamp what its approval reads; make every new order a Draft.',
   refusals: {
     FORBIDDEN: {
@@ -925,8 +938,10 @@ const salesOrderApprovalStatus: Hook = {
 
     const api = ctx.api as HookApi | undefined;
     if (!api) return;
+    const org = prev.organization_id ?? input.organization_id;
+    const inOrg = typeof org === 'string' && org ? { organization_id: org } : {};
     const contract = await api.object('crm_contract').findOne({
-      where: { id: String(contractId) },
+      where: { id: String(contractId), ...inOrg },
       fields: ['id', 'contract_form', 'status', 'contract_value', 'order_amount', 'crm_sales_order', 'source_order_amount', 'source_order_discount'],
     });
     if (!contract) return;
@@ -950,7 +965,7 @@ const salesOrderApprovalStatus: Hook = {
       if (same(contract.contract_value, total)) return;
       if (cstatus === 'activated') {
         const changes = await api.object('crm_contract_change').find({
-          where: { crm_contract: String(contract.id) }, fields: ['status', 'new_value'], top: 500,
+          where: { crm_contract: String(contract.id), ...inOrg }, fields: ['status', 'new_value'], top: 500,
         });
         if ((changes ?? []).some((c) => (c.status === 'approved' || c.status === 'applied') && same(c.new_value, total))) return;
         throw forbid(
@@ -984,7 +999,7 @@ const salesOrderApprovalStatus: Hook = {
     // Discount % and the order's. A line without a standard price, or no
     // line at all, leaves the discount unknown.
     const lines = orderId === '' ? [] : (await api.object('crm_sales_order_line').find({
-      where: { crm_sales_order: orderId }, fields: ['list_price', 'unit_price', 'discount'], top: 5000,
+      where: { crm_sales_order: orderId, ...inOrg }, fields: ['list_price', 'unit_price', 'discount'], top: 5000,
     })) ?? [];
     const orderDiscount = num('discount' in input ? input.discount : prev.discount);
     let unknown = lines.length === 0;
@@ -1012,7 +1027,7 @@ const salesOrderApprovalStatus: Hook = {
     const quoteId = 'crm_quote' in input ? input.crm_quote : prev.crm_quote;
     if (!blank(quoteId)) {
       const quote = await api.object('crm_quote').findOne({
-        where: { id: String(quoteId) }, fields: ['discount_approval_status', 'total_price'],
+        where: { id: String(quoteId), ...inOrg }, fields: ['discount_approval_status', 'total_price'],
       });
       quoteApproved = Boolean(quote) && quote?.discount_approval_status === 'approved' && same(quote?.total_price, total);
     }

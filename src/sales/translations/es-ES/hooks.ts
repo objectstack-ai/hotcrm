@@ -41,6 +41,13 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
       },
     },
   },
+  contact_delete_unseen: {
+    refusals: {
+      DELETE_RESTRICTED: {
+        message: 'Este contacto sigue figurando en oportunidades abiertas, cotizaciones abiertas o contratos activos que usted no puede abrir ({{count}}), por lo que no se puede eliminar. Pida antes a un administrador que les asigne otro contacto.',
+      },
+    },
+  },
   contact_integrity: {
     refusals: {
       DUPLICATE_VALUE: {

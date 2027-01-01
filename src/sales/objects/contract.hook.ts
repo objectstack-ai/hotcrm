@@ -83,6 +83,10 @@ const contractFormAndChange: Hook = {
   object: 'crm_contract',
   events: ['beforeInsert', 'beforeUpdate'],
   priority: 150,
+  // For its one read, the orders naming the contract, which may be a
+  // colleague's (hotcrm#3069): read as the writer, an order contract would be
+  // taken for a framework agreement and say so for good.
+  runAs: 'system',
   description: "Hold the contract's form, keep a draft order contract's value on its order, refuse a person's write of the change inputs, and apply an applied change order to an activated contract.",
   refusals: {
     FORBIDDEN: {
@@ -222,8 +226,9 @@ const contractFormAndChange: Hook = {
       const api = ctx.api as HookApi | undefined;
       const id = typeof input.id === 'string' ? input.id : (typeof prev.id === 'string' ? prev.id : '');
       if (api && id && !blank(prev.automation_key)) {
+        const org = prev.organization_id;
         const orders = await api.object('crm_sales_order').find({
-          where: { crm_contract: id }, fields: ['id', 'created_at'], top: 50,
+          where: { crm_contract: id, ...(typeof org === 'string' && org ? { organization_id: org } : {}) }, fields: ['id', 'created_at'], top: 50,
         });
         // The earliest order naming it: the one whose Draft Contract drafted it.
         const first = orders
@@ -499,6 +504,10 @@ const contractApprovalStatus: Hook = {
   object: 'crm_contract',
   events: ['beforeInsert', 'beforeUpdate'],
   priority: 140,
+  // For its one read, the order the agreement was drafted from, which may be a
+  // colleague's (hotcrm#3069); what the approver reads may not depend on who
+  // submits.
+  runAs: 'system',
   description: "Move a contract's status only by its buttons and its approval, stamp what the approval reads when it is submitted, lock the terms while it waits for signature, and activate it when its signed copy is uploaded.",
   refusals: {
     FORBIDDEN: {
@@ -648,12 +657,14 @@ const contractApprovalStatus: Hook = {
       const sourceId = 'crm_sales_order' in input ? input.crm_sales_order : prev.crm_sales_order;
       const api = ctx.api as HookApi | undefined;
       if (form === 'framework' && !blank(sourceId) && api) {
+        const org = prev.organization_id ?? input.organization_id;
+        const inOrg = typeof org === 'string' && org ? { organization_id: org } : {};
         const order = await api.object('crm_sales_order').findOne({
-          where: { id: String(sourceId) }, fields: ['id', 'total_price', 'discount'],
+          where: { id: String(sourceId), ...inOrg }, fields: ['id', 'total_price', 'discount'],
         });
         if (order) {
           const lines = (await api.object('crm_sales_order_line').find({
-            where: { crm_sales_order: String(order.id) }, fields: ['list_price', 'unit_price', 'discount'], top: 5000,
+            where: { crm_sales_order: String(order.id), ...inOrg }, fields: ['list_price', 'unit_price', 'discount'], top: 5000,
           })) ?? [];
           const num = (v: unknown): number => (blank(v) || Number.isNaN(Number(v)) ? 0 : Number(v));
           let unknown = lines.length === 0;
