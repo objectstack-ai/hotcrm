@@ -118,7 +118,7 @@ export const customer: Record<string, ObjectTranslationData> = {
       },
       account_gallery: { label: '取引先カード', description: 'ブランドカラー付きのカードビュー' },
       account_map: { label: '取引先マップ', description: '取引先の地理的分布' },
-      enterprise_accounts: { label: 'エンタープライズ取引先', description: '年商最上位の主要顧客' },
+      enterprise_accounts: { label: 'エンタープライズ取引先', description: '顧客ランクがエンタープライズの取引先' },
       my_accounts: { label: '私の取引先', description: '自分が所有する取引先' },
       at_risk_accounts: { label: '⚠️ リスクのある取引先' },
     },
