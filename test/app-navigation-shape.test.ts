@@ -416,7 +416,8 @@ describe('the Sales menu: Sales and My Work open, the rest grouped and closed (#
     // app's own navigation (`checkAppLandingItems`), so it cannot open the
     // Opportunities list on that view without one.
     expect(ids(group('group_work'))).toEqual(['nav_my_tasks', 'nav_my_deals', 'nav_my_calendar', 'nav_approval_requests']);
-    expect(ids(group('group_products'))).toEqual(['nav_product', 'nav_price_book', 'nav_product_catalog_dashboard']);
+    // Price Books before Products: the colour rule (`src/revenue/index.ts`).
+    expect(ids(group('group_products'))).toEqual(['nav_price_book', 'nav_product', 'nav_product_catalog_dashboard']);
     expect(ids(group('group_collection_plan'))).toEqual([
       'nav_billing_milestones', 'nav_my_invoice_requests', 'nav_invoice_requests_to_approve', 'nav_my_invoice_reversals',
     ]);

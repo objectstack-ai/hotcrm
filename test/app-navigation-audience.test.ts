@@ -439,12 +439,13 @@ describe("each persona's own work first: service staff lose the empty deal lists
     expect(service.entries.filter((id) => before.includes(id))).toEqual(['nav_knowledge']);
   });
 
-  it.each(REPS)('%s is shown no Service group: Sales opens the sidebar, and ends with Knowledge', (rep) => {
+  it.each(REPS)('%s is shown no Service group: Sales opens the sidebar, and Help ends with Knowledge (#3260)', (rep) => {
     expect(groupsShownTo(rep)).not.toContain('group_service');
     expect(groupsShownTo(rep)[0]).toBe('group_sales');
     expect(shownTo(rep)[0]).toBe('nav_lead');
-    const sales = GROUPS.find((g) => g.id === 'group_sales')!.entries.filter((id) => shownTo(rep).includes(id));
-    expect(sales.at(-1)).toBe('nav_knowledge_published');
+    // Knowledge left the end of Sales for Help in #3260.
+    const help = GROUPS.find((g) => g.id === 'group_help')!.entries.filter((id) => shownTo(rep).includes(id));
+    expect(help.at(-1)).toBe('nav_knowledge_published');
   });
 
   it.each(REPS)('%s is shown its old sidebar with Knowledge moved, nothing else', (rep) => {

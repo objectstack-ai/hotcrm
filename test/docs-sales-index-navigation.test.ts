@@ -207,7 +207,7 @@ describe('the source facts that section now rests on (#997)', () => {
     const products = NAV.find((n) => n.id === 'group_products');
     expect(products).toMatchObject({ type: 'group', label: 'Products', expanded: false });
     expect(((products?.children ?? []) as AnyRec[]).map((c) => c.id)).toEqual([
-      'nav_product', 'nav_price_book', 'nav_product_catalog_dashboard',
+      'nav_price_book', 'nav_product', 'nav_product_catalog_dashboard',
     ]);
   });
 });

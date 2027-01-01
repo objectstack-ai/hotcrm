@@ -152,10 +152,15 @@ export const createHotCrmRevenueStack = (
         group: 'group_products',
         priority: 40,
         items: [
-          { id: 'nav_product',  type: 'object', objectName: 'crm_product',  label: 'Products',  icon: 'package' },
-          // The catalogue's prices, beside it (#2313). Its entries are reached
-          // through their book, as a line item is through its quote.
+          // Price Books first, then Products (#3260; the design lists them the
+          // other way round): the group follows My Work, whose last object
+          // is My Calendar's events, teal like the products, and the Sales
+          // sidebar never sets two objects of one colour side by side
+          // (`test/object-colours.test.ts`, #2733). Price Books is amber.
+          // The catalogue's prices (#2313). Its entries are reached through
+          // their book, as a line item is through its quote.
           { id: 'nav_price_book', type: 'object', objectName: 'crm_price_book', label: 'Price Books', icon: 'book-open' },
+          { id: 'nav_product',  type: 'object', objectName: 'crm_product',  label: 'Products',  icon: 'package' },
           // The catalogue's one chart, beside the catalogue (#2436): the module's
           // own dashboard, since the app's CRM Overview cannot read this
           // module's `product_metrics` from 18.4.0 (objectstack#32929).

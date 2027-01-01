@@ -89,18 +89,18 @@ describe('the Sales app sidebar never puts two objects of one colour side by sid
    * one green, and there is no order of it in which two of its objects do not
    * meet:
    *
-   *  - My Red Reversal Requests beside My Invoice Requests — the
-   *    maintainer's placement (hotcrm#3142);
    *  - Payment Plans beside My Invoice Requests — the Invoicing and
    *    Collection group of the stage-1 design (hotcrm#3260), which gathers
-   *    the module's entries in one closed group.
+   *    the module's entries in one closed group;
+   *  - My Red Reversal Requests beside My Invoice Requests — the
+   *    maintainer's placement (hotcrm#3142).
    *
-   * A pair joining or leaving this list is a sidebar decision; make it here
-   * and in the navigation together.
+   * In sidebar order. A pair joining or leaving this list is a sidebar
+   * decision; make it here and in the navigation together.
    */
   const ALLOWED_NEIGHBOURS = new Set([
-    'crm_invoice_request | crm_invoice_reversal: green',
     'crm_billing_milestone | crm_invoice_request: green',
+    'crm_invoice_request | crm_invoice_reversal: green',
   ]);
 
   it('reads the sidebar with the module contributions folded in', () => {
