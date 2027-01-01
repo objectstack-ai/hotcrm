@@ -1001,8 +1001,8 @@ describe('the two defects, reproduced end-to-end', () => {
     // Wired as the automation plugin wires it: the same ObjectQL, in the
     // supplier's scope; this database holds no `sys_user`, so every account is
     // open, as the plugin answers on such an engine.
-    (engine as unknown as AnyRec).setItemRecordReader({
-      read: async (object: string, ids: readonly string[], scope: AnyRec) => {
+    engine.setItemRecordReader({
+      read: async (object, ids, scope) => {
         const rows = await ql.find(object, { where: { id: { $in: [...ids] } }, limit: ids.length, context: scope });
         return Array.isArray(rows) ? rows : [];
       },
@@ -1012,11 +1012,11 @@ describe('the two defects, reproduced end-to-end', () => {
     // does (`@objectstack/runtime` withSuppliedRecordAdmission): a signal
     // with values is supplied by the signed-in person `asUser` names, an
     // empty one is left as it is.
-    const resume = (engine as unknown as AnyRec).resume.bind(engine);
-    (engine as unknown as AnyRec).resume = (runId: string, signal: AnyRec) =>
+    const resume = engine.resume.bind(engine);
+    engine.resume = (runId, signal) =>
       [signal?.variables, signal?.output].every((bag) => Object.keys(bag ?? {}).length === 0)
         ? resume(runId, signal)
-        : resume(runId, suppliedBy(signal, [{ kind: 'person', userId: 'u1', tenantId: ORG }]));
+        : resume(runId, suppliedBy(signal ?? {}, [{ kind: 'person', userId: 'u1', tenantId: ORG }]));
 
     for (const name of flowNames) {
       const flow = flows.find((f) => f.name === name);
