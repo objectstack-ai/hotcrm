@@ -351,6 +351,15 @@ A contract that passes its **end date** without being renewed is automatically
 marked **Expired**, and the owner is notified. Renew before the end date to
 avoid the lapse.
 
+### Ended, to follow up
+
+The **Ended, to follow up** list of Contracts holds the contracts that ended
+in the **last 90 days** — **Activated** or **Expired**, since the nightly sweep
+above marks an ended contract Expired — so a renewal or a close-out is not
+missed. **Terminated** contracts are not on it. Nothing marks a contract as
+handled: it leaves the list 90 days after its end date, or when its end date
+changes.
+
 ---
 
 **Related:** the deal a contract comes from — see
