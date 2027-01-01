@@ -135,10 +135,19 @@ const billingInfoRequestCheck: Hook = {
       if (typeof request.id !== 'string') continue;
       const reminder = list(request.billing_reminder);
       if (reminder.includes('changed_after_submit')) continue;
-      await api.object('crm_invoice_request').update(
-        { id: request.id, billing_reminder: [...reminder, 'changed_after_submit'] },
-        { where: { id: request.id } },
-      );
+      // Held between an approval decision and its judgement (hotcrm#3227): the
+      // platform refuses this write RECORD_LOCKED. Skip that request and go on,
+      // as `sales_order_status_request_check` does (`guarded`), so one held
+      // request neither fails the Billing Info's save nor leaves the others
+      // unreminded. Anything else still throws.
+      try {
+        await api.object('crm_invoice_request').update(
+          { id: request.id, billing_reminder: [...reminder, 'changed_after_submit'] },
+          { where: { id: request.id } },
+        );
+      } catch (err) {
+        if ((err as { code?: unknown } | null)?.code !== 'RECORD_LOCKED') throw err;
+      }
     }
   },
 };

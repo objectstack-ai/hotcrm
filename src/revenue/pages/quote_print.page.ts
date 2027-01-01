@@ -1,6 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { Page } from '@objectstack/spec/ui';
+import { sellerHeaderLines } from '../../sales/pages/_seller-lines';
 
 /**
  * Quote Print Page — the quote as a document (REQ-0008 phase 1, #2312).
@@ -55,12 +56,10 @@ export const QuotePrintPage: Page = {
 
   regions: [
     {
-      // The seller line. `element:text` content is a plain string — no
-      // translation bundle key reaches it — so it is the product name, which
-      // reads the same in every locale.
+      // The company that sells: its legal name and tax number (hotcrm#3066).
       name: 'header',
       components: [
-        { type: 'element:text', id: 'quote_print_seller', properties: { content: 'HotCRM' } },
+        ...sellerHeaderLines('quote_print'),
         { type: 'element:divider', id: 'quote_print_rule' },
       ],
     },

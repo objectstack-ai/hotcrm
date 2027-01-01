@@ -1,6 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import type { TranslationData } from '@objectstack/spec/system';
+import { sellerCompanyRefusals } from './seller-company';
 
 /**
  * 日本語 (ja-JP) — the Sales hooks' refusal sentences (#2496).
@@ -154,6 +155,16 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           contract_value: { message: '有効化済みの契約の契約金額は、契約変更書でのみ変更できます。「変更」で作成し、承認後に補足合意書をアップロードすると適用されます。' },
           end_date: { message: '有効化済みの契約の終了日は、契約変更書でのみ変更できます。「変更」で作成し、承認後に補足合意書をアップロードすると適用されます。' },
           payment_terms: { message: '有効化済みの契約の支払条件は、契約変更書でのみ変更できます。「変更」で作成し、承認後に補足合意書をアップロードすると適用されます。' },
+          start_date: { message: '有効化済みの契約の開始日は署名済みの契約で確定しており、直接は編集できません。契約変更書でのみ変更できます。「変更」で作成し、承認後に補足合意書をアップロードすると適用されます。' },
+          contract_term_months: { message: '有効化済みの契約の契約期間（月）は署名済みの契約で確定しており、直接は編集できません。契約変更書でのみ変更できます。「変更」で作成し、承認後に補足合意書をアップロードすると適用されます。' },
+          billing_frequency: { message: '有効化済みの契約の請求頻度は署名済みの契約で確定しており、直接は編集できません。契約変更書でのみ変更できます。「変更」で作成し、承認後に補足合意書をアップロードすると適用されます。' },
+          contract_type: { message: '有効化済みの契約の契約種別は署名済みの契約で確定しており、直接は編集できません。契約変更書でのみ変更できます。「変更」で作成し、承認後に補足合意書をアップロードすると適用されます。' },
+          special_terms: { message: '有効化済みの契約の特約事項は署名済みの契約で確定しており、直接は編集できません。契約変更書でのみ変更できます。「変更」で作成し、承認後に補足合意書をアップロードすると適用されます。' },
+          crm_account: { message: '有効化済みの契約の取引先は署名済みの契約で確定しており、直接は編集できません。契約変更書でのみ変更できます。「変更」で作成し、承認後に補足合意書をアップロードすると適用されます。' },
+          signed_date: { message: '有効化済みの契約の署名日は署名済みの契約で確定しており、直接は編集できません。契約変更書でのみ変更できます。「変更」で作成し、承認後に補足合意書をアップロードすると適用されます。' },
+          signed_by: { message: '有効化済みの契約の署名者は署名済みの契約で確定しており、直接は編集できません。契約変更書でのみ変更できます。「変更」で作成し、承認後に補足合意書をアップロードすると適用されます。' },
+          signed_copy: { message: '有効化済みの契約の署名済みコピーは署名された契約そのもので、差し替えできません。補足合意書は契約変更書にアップロードします。「変更」で作成し、承認後に補足合意書をアップロードすると適用されます。' },
+          expired: { message: '期限切れの契約は署名時の内容のまま記録として残ります。条件、取引先、署名情報は編集できません。更新は新しい契約として作成してください。' },
         },
       },
       VALIDATION_FAILED: {
@@ -351,6 +362,10 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           amount_in_approval: {
             message: '注文 {{order}} は承認中のため、金額を変更できません。先に承認申請を取り下げてください。',
           },
+          seller_confirmed: { message: '注文 {{order}} は確定済みのため、販売会社は変更できません。先に「下書きに戻す」をクリックしてください。' },
+          seller_completed: { message: '注文 {{order}} は完了しているため、販売会社は変更できません。' },
+          seller_cancelled: { message: '注文 {{order}} はキャンセルされているため、販売会社は変更できません。' },
+          seller_in_approval: { message: '注文 {{order}} は承認中のため、販売会社を変更できません。先に承認申請を取り下げてください。' },
           delete_confirmed: {
             message: '注文 {{order}} は確定済みのため、削除できません。先に「下書きに戻す」または「注文をキャンセル」をクリックしてください。',
           },
@@ -362,6 +377,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           },
           contract_in_approval: { message: '注文 {{order}} の契約は承認中のため、注文の明細は追加・変更・削除できません。契約の承認を待つか、承認申請を取り下げてください。' },
           amount_contract_in_approval: { message: '注文 {{order}} の契約は承認中のため、注文の金額は変更できません。契約の承認を待つか、承認申請を取り下げてください。' },
+          seller_contract_in_approval: { message: '注文 {{order}} の契約は承認中のため、注文の販売会社は変更できません。契約の承認を待つか、承認申請を取り下げてください。' },
         },
       },
       VALIDATION_FAILED: {
@@ -376,6 +392,9 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
       },
     },
   },
+  // Which company may be named as the seller (hotcrm#3066).
+  sales_order_seller_company: sellerCompanyRefusals,
+  contract_seller_company: sellerCompanyRefusals,
   // Which contract a person may link an order to (hotcrm#2917).
   sales_order_contract_link: {
     refusals: {

@@ -182,6 +182,12 @@ const review = (approvers: Array<{ type: 'manager' | 'field' | 'position'; value
  * closing write and before the end: the invoice request's notices
  * (hotcrm#3060), the red reversal request's (hotcrm#3077). A flow that names
  * none goes from the closing write straight to the end.
+ *
+ * `handOff` is written with the Approver as the approval goes from one step
+ * to the next (`stamp_senior`, `clear_approver`). The invoice request writes
+ * its Quota Check empty there (hotcrm#3227), so `invoice_request_quota`
+ * decides it again: between a decision and the approval's judgement of it the
+ * request is held, and a quota refresh that came then skipped it.
  */
 export interface TwoLevelApproval {
   name: string;
@@ -195,6 +201,7 @@ export interface TwoLevelApproval {
   approved: { id: string; label: string; status: string };
   afterApproved?: FlowNode[];
   afterRejected?: FlowNode[];
+  handOff?: Record<string, unknown>;
 }
 
 /** `head` → each of `tail` in order → `end`; the last edge keeps `endId`. */
@@ -264,7 +271,7 @@ export const twoLevelApprovalFlow = (o: TwoLevelApproval): Flow => {
         id: 'stamp_senior',
         type: 'update_record',
         label: 'Stamp the Senior Manager as Approver',
-        config: setRecord({ approver: cel`vars.requestRecord.senior_approver` }),
+        config: setRecord({ approver: cel`vars.requestRecord.senior_approver`, ...o.handOff }),
       },
       {
         id: 'senior_review',
@@ -284,7 +291,7 @@ export const twoLevelApprovalFlow = (o: TwoLevelApproval): Flow => {
         id: 'clear_approver',
         type: 'update_record',
         label: 'Hand to Accounts Receivable',
-        config: setRecord({ approver: null }),
+        config: setRecord({ approver: null, ...o.handOff }),
       },
       {
         id: 'finance_review',
@@ -357,6 +364,9 @@ export const InvoiceRequestApprovalFlow: Flow = twoLevelApprovalFlow({
   condition: INVOICE_REQUEST_SUBMITTED_NOW,
   getRecordLabel: 'Get Request',
   approved: { id: 'mark_to_invoice', label: 'Mark To Invoice', status: 'to_invoice' },
+  // A quota refresh that came while the request was held skipped it
+  // (hotcrm#3227); the hand-off to the next step decides the check again.
+  handOff: { quota_check: null },
   afterApproved: [
     {
       id: 'get_receivables',

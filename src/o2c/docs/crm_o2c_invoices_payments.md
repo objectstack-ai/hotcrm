@@ -51,6 +51,11 @@ red-reversed. A rep's invoice comes through an invoice request.
   where it is. This happens whoever edits the order: a sales rep's order edit
   changes the **Contract** of finance's invoices and payments, and nothing
   else on them. Each record's history shows the change.
+- **The seller, in a group of companies.** **Seller Company** is the company
+  whose tax number issues the invoice. It is filled when the invoice is first
+  saved: from its invoice request, else its order, else its contract, else with
+  the company the invoice belongs to. Finance may change it. It is not taken
+  again when the invoice moves to another order, contract or request.
 - **Due Date.** Left empty, it is filled on save: the **Issue Date** plus the
   **Payment Terms** of the contract, or of the order when there is no contract
   or it has no terms: the number of days the chosen term names (Due on Receipt
@@ -93,7 +98,7 @@ red-reversed. A rep's invoice comes through an invoice request.
   is filled in on save. An invoice saved before the two existed may stay
   without them, and counts as paper.
 - **Voiding.** A fully digital e-invoice is never voided, only red-reversed:
-  **Cancelled** is not offered on one, and a save or an imported row that
+  **Void** is not offered on one, and a save or an imported row that
   cancels one is refused ("A fully digital e-invoice cannot be voided.
   Request a red-letter reversal instead."). A paper invoice is voided only in
   the month it was issued: the save that cancels it needs a **Void Reason**, a
@@ -106,9 +111,11 @@ red-reversed. A rep's invoice comes through an invoice request.
   month after: the Finance Controller may still register it, with a **Late
   Registration Reason** and **Voided for Tax in the Issue Month** ticked, the
   void date still in the issue month; Accounts Receivable is refused then.
-  Later still, nobody voids it: it is red-reversed. A typed edit and an
+  Later still, nobody voids it: it is red-reversed. An API write and an
   imported row are held to the same rule as the button. A voided invoice
-  stays voided: only an administrator sets it back to **Issued**.
+  stays voided: only an administrator sets it back to **Issued**, through the
+  API. An import matches an invoice on its **ERP Reference**, unless the
+  import request names other match fields, such as the **Invoice Number**.
 - **Billing Info.** An account keeps several on its **Billing Info** tab, one
   of them the **Default**: marking one clears the others, and a **Disabled**
   one is never the default (disabling the default clears it). Disabled billing

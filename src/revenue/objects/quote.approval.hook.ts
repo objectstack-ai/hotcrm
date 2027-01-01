@@ -99,8 +99,11 @@ const quoteApprovalStatus: Hook = {
     },
   },
   texts: {
-    submitted: { message: 'The quote has been submitted for approval and cannot be changed while it is pending.' },
-    no_approval: { message: 'This quote needs no approval. Once you send it to the customer, mark it Presented.' },
+    // Both are notices shown to the person who saved and stored nowhere, so
+    // they are worded in that person's language (`locale: 'caller'`,
+    // objectstack#47157), not the organization's (#3225).
+    submitted: { message: 'The quote has been submitted for approval and cannot be changed while it is pending.', locale: 'caller' },
+    no_approval: { message: 'This quote needs no approval. Once you send it to the customer, mark it Presented.', locale: 'caller' },
   },
   handler: async (ctx: HookContext & HookTextContext) => {
     // The refusal envelope. ⚠️ Mirrored from `src/sales/objects/_refusal.ts` because a lowered

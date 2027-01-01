@@ -3,6 +3,7 @@
 import type { Hook, HookContext } from '@objectstack/spec/data';
 import type { HookApi } from '../../sales/objects/_hook-api';
 import { createO2cRowStamp } from './_row-stamp';
+import { createSellerCompanyHook } from '../../sales/objects/_seller-company';
 
 /**
  * The invoice request's hooks (hotcrm#3054, part of #3050), in the order they
@@ -668,7 +669,16 @@ const invoiceRequestQuotaRefresh: Hook = {
         const rid = refId(r.id);
         if (!rid || done.includes(rid)) continue;
         done.push(rid);
-        await api.object('crm_invoice_request').update({ id: rid, quota_check: null }, { where: { id: rid } });
+        // Held between an approval decision and its judgement (hotcrm#3227):
+        // the platform refuses this write RECORD_LOCKED. Skip that request and
+        // go on, as `sales_order_status_request_check` does (`guarded`), so one
+        // held request neither fails the request's save nor leaves the others
+        // unrefreshed. Anything else still throws.
+        try {
+          await api.object('crm_invoice_request').update({ id: rid, quota_check: null }, { where: { id: rid } });
+        } catch (err) {
+          if ((err as { code?: unknown } | null)?.code !== 'RECORD_LOCKED') throw err;
+        }
       }
     }
   },
@@ -748,4 +758,7 @@ const invoiceRequestAccountApproval: Hook = {
   },
 };
 
-export default [invoiceRequestRowStamp, invoiceRequestBilling, invoiceRequestRegistration, invoiceRequestStatusGuard, invoiceRequestQuota, invoiceRequestAccountApproval, invoiceRequestQuotaRefresh];
+/** Take the seller of the order or the contract the request is made from (hotcrm#3066). */
+const invoiceRequestSellerCompany = createSellerCompanyHook('crm_invoice_request', 'invoice_request_seller_company');
+
+export default [invoiceRequestRowStamp, invoiceRequestBilling, invoiceRequestRegistration, invoiceRequestStatusGuard, invoiceRequestQuota, invoiceRequestAccountApproval, invoiceRequestQuotaRefresh, invoiceRequestSellerCompany];

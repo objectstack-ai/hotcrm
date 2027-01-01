@@ -2,6 +2,7 @@
 
 import { ObjectSchema, Field } from '@objectstack/spec/data';
 import { P, cel } from '@objectstack/spec';
+import { sellerCompanyField, sellerIsCompany } from './_seller-company';
 
 /**
  * Sales Order (REQ-0010, hotcrm#2555).
@@ -309,6 +310,13 @@ export const SalesOrder = ObjectSchema.create({
       allowCreate: false,
     }),
 
+    // The company that sells (hotcrm#3066), which the order's invoice requests
+    // and invoices take. Shown in a group of companies only
+    // (`_seller-company.ts`). Locked for people past Draft with the order's
+    // amount and lines, in `sales_order_workflow`, not `readonlyWhen`: the note
+    // on Subtotal below.
+    seller_company: sellerCompanyField('basic'),
+
     customer_po_number: Field.text({
       label: 'Customer PO Number',
       group: 'basic',
@@ -439,6 +447,7 @@ export const SalesOrder = ObjectSchema.create({
   // Predicates below are TOTAL: every `record.x` read is `has()`-guarded
   // (AGENTS.md; test/object-validation-predicates.test.ts).
   validations: [
+    sellerIsCompany,
     {
       name: 'shipped_after_order',
       type: 'script',

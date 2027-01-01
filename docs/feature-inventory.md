@@ -137,6 +137,7 @@
 | CON-005 | 合同自动过期 | 每日 00:00 把过了 `end_date` 的 activated 合同置 expired 并通知 owner | `src/sales/flows/contract-expiration.flow.ts` |
 | CON-006 | 续约提醒与自动续约 | 每日 08:00 按每份合同的 `renewal_notice_days` 幂等创建续约任务并通知;`auto_renewal` 合同自动开出续约商机(proposal,金额=合同额) | `src/sales/flows/contract-renewal.flow.ts` |
 | CON-007 | 合同视图 | 到期日日历、合同期 gantt、按客户分组的季度 timeline、按最快到期排序的列表 | `src/sales/views/contract.view.ts` |
+| CON-008 | 卖方公司 | 报价、订单、合同、开票申请和发票带「卖方公司」(`seller_company`,指向类型为公司的业务单元),仅在多家公司的集团里显示和填写,默认取记录所属公司,开票申请和发票沿用来源单据;不能选集团顶层单元和已停用的公司;订单离开草稿后与金额一起锁定;打印的报价和合同写卖方全称和税号,不属于任何公司的单据写组织名称;报价接受、合同激活时把两者复制到单据上;不影响谁能看到记录 (#3066) | `src/sales/objects/_seller-company.ts`、`src/sales/pages/_seller-lines.ts` |
 
 ## ORD — 销售订单
 
