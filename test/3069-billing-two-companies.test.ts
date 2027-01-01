@@ -210,12 +210,12 @@ describe('a rule that counts what the writer cannot open, and names none of it',
   }, 60_000);
 
   it('invoice_figures: an order under a contract of East still gives its payment terms', async () => {
-    const contract = await document('crm_contract', customer, eastRep, { payment_terms: 'net_30' });
+    const contract = await document('crm_contract', customer, eastRep, { payment_terms: 'net_60' });
     const { order } = await billedOrder(customer, southRep);
     await force('crm_sales_order', order, { crm_contract: contract });
     expect(await letters(finance, 'crm_contract', contract, 'R'), 'the premise').toBe('-');
     const made = await send(finance, 'POST', '/data/crm_invoice', { ...billed('crm_invoice'), crm_sales_order: order });
-    expect([made.status, (await row('crm_invoice', idOf(made)))?.due_date?.slice(0, 10)], JSON.stringify(made.body)).toEqual([201, '2026-12-31']);
+    expect([made.status, (await row('crm_invoice', idOf(made)))?.due_date?.slice(0, 10)], JSON.stringify(made.body)).toEqual([201, '2027-01-30']);
   }, 60_000);
 
   it('invoice_request_billing_reminder: details East invoiced with are not First Use, and only the fields that differ are listed', async () => {
@@ -256,7 +256,7 @@ describe('a rule that counts what the writer cannot open, and names none of it',
     it('a request on an account in approval', async () => {
       const pending = await account(eastRep);
       await force('crm_account', pending, { approval_status: 'pending' });
-      await same(southRep, 'POST', '/data/crm_invoice_request', (id) => ({ crm_account: id, crm_sales_order: south.order }), pending);
+      await same(southRep, 'POST', '/data/crm_invoice_request', (id) => ({ crm_account: id }), pending);
     }, 60_000);
 
     it('a request moved onto an order and submitted in one write', async () => {
