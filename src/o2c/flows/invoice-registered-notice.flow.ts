@@ -2,12 +2,14 @@
 
 import { P, cel } from '@objectstack/spec';
 import type * as Automation from '@objectstack/spec/automation';
+import { REQUESTER_AND_OWNER } from './invoice-request-approval.flow';
 type Flow = Automation.Flow;
 
 /**
  * Invoice registered (hotcrm#3060, the parent's 「子单 9」: 登记发票完成 →
  * 通知申请人): when finance registers an issued invoice against an invoice
- * request, the requester is told, with the invoice's number and the
+ * request, the requester is told (and the owner, when its order has changed
+ * hands since: hotcrm#3069), with the invoice's number and the
  * request's. Each invoice registered is one notice, so a request split into
  * two invoices tells the requester twice.
  *
@@ -27,13 +29,13 @@ export const INVOICE_REGISTERED_NOW = P`has(record.status) && record.status == "
 export const InvoiceRegisteredNoticeFlow: Flow = {
   name: 'invoice_registered_notice',
   label: 'Invoice Registered Notice',
-  description: 'When finance registers an issued invoice against an invoice request: tell the person who requested it.',
+  description: 'When finance registers an issued invoice against an invoice request: tell the person who requested it, and its owner when that is somebody else.',
   type: 'record_change',
   status: 'active',
   // Elevated: Register Invoice writes the invoice as the system (its script
   // body runs so), so the run carries no user to read the request as. It
   // reads the one request the invoice names, by id, and writes nothing; the
-  // notice goes to that request's requester only.
+  // notice goes to that request's requester and owner only.
   runAs: 'system',
   variables: [],
   nodes: [
@@ -50,7 +52,7 @@ export const InvoiceRegisteredNoticeFlow: Flow = {
       config: {
         objectName: 'crm_invoice_request',
         filter: { id: cel`record.crm_invoice_request` },
-        fields: ['id', 'request_number', 'requested_by'],
+        fields: ['id', 'request_number', 'requested_by', 'owner_id'],
         outputVariable: 'requestRecord',
       },
     },
@@ -59,7 +61,7 @@ export const InvoiceRegisteredNoticeFlow: Flow = {
       type: 'notify',
       label: 'Notify Requester — Invoice Registered',
       config: {
-        recipients: [cel`has(vars.requestRecord) && vars.requestRecord != null && has(vars.requestRecord.requested_by) ? vars.requestRecord.requested_by : null`],
+        recipients: [REQUESTER_AND_OWNER],
         channels: ['inbox'],
         topic: 'invoice_registered',
         template: 'crm.invoice_registered',

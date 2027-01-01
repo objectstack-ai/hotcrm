@@ -518,7 +518,8 @@ export const InvoiceRequest = ObjectSchema.create({
 
     // Stamped on create with the person who creates the request
     // (`invoice_request_status_guard`). Submit, Withdraw and the requester's
-    // Cancel are theirs.
+    // Cancel are theirs and the owner's; the owner who submits is stamped here
+    // again (hotcrm#3069).
     requested_by: Field.lookup('sys_user', {
       label: 'Requested By',
       group: 'review',

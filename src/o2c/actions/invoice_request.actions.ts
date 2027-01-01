@@ -13,6 +13,9 @@ import { P } from '@objectstack/spec';
  * `visible` predicates show each step to the same people; they are display,
  * the guard is the gate (a REST caller has no button).
  *
+ * The requester's steps are also the owner's: a request follows its order to a
+ * new owner (hotcrm#3069).
+ *
  * - **Submit** (requester; Draft, Rejected, Withdrawn) → In Approval, which
  *   starts the two-level approval (hotcrm#3057, #3144).
  * - **Withdraw** is the approval's own Recall (hotcrm#3057): the approval
@@ -41,7 +44,8 @@ export const SubmitInvoiceRequestAction: Action = {
   locations: ['record'],
   variant: 'primary',
   visible: P`has(record.status) && (record.status == "draft" || record.status == "rejected" || record.status == "withdrawn")
-    && has(record.requested_by) && record.requested_by == current_user.id`,
+    && ((has(record.requested_by) && record.requested_by == current_user.id)
+      || (has(record.owner_id) && record.owner_id == current_user.id))`,
   successMessage: 'Invoice request {{ record.request_number }} submitted for approval.',
   refreshAfter: true,
 };
@@ -58,7 +62,8 @@ export const CancelInvoiceRequestAction: Action = {
   patch: { status: 'cancelled' },
   locations: ['record'],
   visible: P`has(record.status) && (record.status == "draft" || record.status == "rejected" || record.status == "withdrawn")
-    && has(record.requested_by) && record.requested_by == current_user.id`,
+    && ((has(record.requested_by) && record.requested_by == current_user.id)
+      || (has(record.owner_id) && record.owner_id == current_user.id))`,
   confirmText: 'Cancel this invoice request? A cancelled request cannot be reopened.',
   cancelText: 'Back',
   successMessage: 'Invoice request {{ record.request_number }} cancelled.',
@@ -99,7 +104,7 @@ export const CompleteInvoicingAction: Action = {
 
 /**
  * The body of Copy from Order Lines. A script writes as the system, so it
- * judges the caller first: the requester (or an administrator), on a request
+ * judges the caller first: the requester, the owner (or an administrator), on a request
  * still open, with an order. Each refusal is a code of the action's
  * `refusals`, a reason under it, so the person reads it in their language.
  */
@@ -111,12 +116,12 @@ const COPY_ORDER_LINES_SOURCE = `
       const round2 = (v) => Math.round(v * 100) / 100;
       const id = ctx.recordId ? String(ctx.recordId) : '';
       const request = id ? await ctx.api.object('crm_invoice_request').findOne({
-        where: { id: id }, fields: ['id', 'status', 'requested_by', 'crm_sales_order'],
+        where: { id: id }, fields: ['id', 'status', 'requested_by', 'owner_id', 'crm_sales_order'],
       }) : null;
       if (!request) throw Object.assign(new Error('copy_order_lines: the request is gone'), { code: 'RECORD_NOT_FOUND' });
       const ADMIN = ['platform_admin', 'org_owner', 'org_admin'];
-      if (refOf(request.requested_by) !== userId && !positions.some((p) => ADMIN.includes(p))) {
-        throw Object.assign(new Error('copy_order_lines: not the requester'), { code: 'FORBIDDEN' });
+      if (refOf(request.requested_by) !== userId && refOf(request.owner_id) !== userId && !positions.some((p) => ADMIN.includes(p))) {
+        throw Object.assign(new Error('copy_order_lines: not the requester or the owner'), { code: 'FORBIDDEN' });
       }
       const status = String(request.status || 'draft');
       if (status !== 'draft' && status !== 'rejected' && status !== 'withdrawn') {
@@ -180,7 +185,7 @@ export const CopyOrderLinesAction: Action = {
   },
   refusals: {
     FORBIDDEN: {
-      message: 'Only the person who requested this invoice copies lines onto it.',
+      message: 'Only the person who requested this invoice, or its owner, copies lines onto it.',
       status: 403,
     },
     RECORD_NOT_FOUND: {
@@ -204,7 +209,8 @@ export const CopyOrderLinesAction: Action = {
   locations: ['record'],
   visible: P`has(record.status) && (record.status == "draft" || record.status == "rejected" || record.status == "withdrawn")
     && has(record.crm_sales_order) && !isBlank(record.crm_sales_order)
-    && has(record.requested_by) && record.requested_by == current_user.id`,
+    && ((has(record.requested_by) && record.requested_by == current_user.id)
+      || (has(record.owner_id) && record.owner_id == current_user.id))`,
   successMessage: 'The order\'s lines were copied onto invoice request {{ record.request_number }}.',
   refreshAfter: true,
 };

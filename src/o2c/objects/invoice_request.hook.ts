@@ -341,8 +341,14 @@ const invoiceRequestRegistration: Hook = {
  *
  *   - **Create** — the person who creates a request is its **Requested By**.
  *   - **Submit** (→ In Approval, from Draft, Rejected or Withdrawn) and
- *     **Withdraw** (→ Withdrawn, from In Approval) — the requester's.
- *   - **Cancel** — the requester's on a Draft, Rejected or Withdrawn request;
+ *     **Withdraw** (→ Withdrawn, from In Approval) — the requester's, and the
+ *     request's owner's (hotcrm#3069, record 8292544103): a request follows its
+ *     order to a new owner, and the person who asked for it opens it no more.
+ *   - **Who submits is the requester.** The owner who submits becomes
+ *     Requested By, here, before the approval starts on it: the first approver
+ *     is then their own manager, and the notices reach somebody who can open
+ *     the request. Nobody else who submits does, an administrator included.
+ *   - **Cancel** — the same two people's on a Draft, Rejected or Withdrawn request;
  *     finance's (the `crm_ar_accountant` and `crm_finance_controller`
  *     positions) on one To Invoice, with a Cancellation Reason (the field's
  *     `requiredWhen`).
@@ -370,10 +376,10 @@ const invoiceRequestStatusGuard: Hook = {
   object: 'crm_invoice_request',
   events: ['beforeInsert', 'beforeUpdate'],
   priority: 70,
-  description: 'Stamp the requester; let the requester submit, withdraw and cancel, and finance cancel and complete; require a line to submit.',
+  description: 'Stamp the requester; let the requester and the owner submit, withdraw and cancel, and finance cancel and complete; require a line to submit.',
   refusals: {
     FORBIDDEN: {
-      message: 'Only the person who requested this invoice can submit, withdraw or cancel it.',
+      message: 'Only the person who requested this invoice, or its owner, can submit, withdraw or cancel it.',
       status: 403,
       reasons: {
         approval_decides: { message: 'An invoice request is approved or rejected by its approvers, from their Inbox, once it is submitted.' },
@@ -437,12 +443,13 @@ const invoiceRequestStatusGuard: Hook = {
       const FINANCE = ['crm_ar_accountant', 'crm_finance_controller'];
       const admin = positions.some((p) => ADMIN_IDENTITIES.includes(p));
       const finance = positions.some((p) => FINANCE.includes(p));
-      const requester = refId(previous.requested_by) === userId;
+      const owner = refId(previous.owner_id) === userId;
+      const theirs = owner || refId(previous.requested_by) === userId;
       const deny = (reason: string, message: string): Error =>
         Object.assign(refuse(message, 'FORBIDDEN', 403), reason ? { reason } : {});
-      const REQUESTER_ONLY = 'Only the person who requested this invoice can submit, withdraw or cancel it.';
+      const THEIRS_ONLY = 'Only the person who requested this invoice, or its owner, can submit, withdraw or cancel it.';
       if (!admin && ctx.event === 'beforeUpdate') {
-        if ((next === 'in_approval' || next === 'withdrawn') && !requester) throw deny('', REQUESTER_ONLY);
+        if ((next === 'in_approval' || next === 'withdrawn') && !theirs) throw deny('', THEIRS_ONLY);
         if (next === 'to_invoice' || next === 'rejected') {
           throw deny('approval_decides', 'An invoice request is approved or rejected by its approvers, from their Inbox, once it is submitted.');
         }
@@ -453,12 +460,13 @@ const invoiceRequestStatusGuard: Hook = {
           if (prior === 'to_invoice' && !finance) {
             throw deny('finance_cancels', 'A request that is To Invoice is cancelled by finance (Accounts Receivable or Finance Controller), with a reason.');
           }
-          if (prior !== 'to_invoice' && !requester) throw deny('', REQUESTER_ONLY);
+          if (prior !== 'to_invoice' && !theirs) throw deny('', THEIRS_ONLY);
         }
         if (next === 'invoiced' && !finance) {
           throw deny('finance_completes', 'Only finance (Accounts Receivable or Finance Controller) completes the invoicing of a request.');
         }
       }
+      if (next === 'in_approval' && owner) input.requested_by = userId;
       if (next === 'invoiced') input.invoicing_completed_at = new Date().toISOString();
     }
 

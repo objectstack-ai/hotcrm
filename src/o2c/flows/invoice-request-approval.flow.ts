@@ -80,7 +80,8 @@ type FlowNode = Flow['nodes'][number];
  * - **Approved** — once Accounts Receivable approves and the request is To
  *   Invoice, everyone holding Accounts Receivable is told it is in their To
  *   Invoice queue (`notify_to_invoice`, template `crm.invoice_request_to_invoice`).
- * - **Rejected** — at any level, the requester is told, with the comment the
+ * - **Rejected** — at any level, the requester is told, and the owner when that
+ *   is somebody else now (the order changed hands, hotcrm#3069), with the comment the
  *   approver gave and the request to correct and send again or cancel
  *   (`notify_rejected`, `crm.invoice_request_rejected`; hotcrm#3229). A
  *   rejected request is sent again, so the request carries one `reject`
@@ -149,8 +150,9 @@ const rejectEdges = (node: Step): FlowEdge[] => [
   { id: `e_${node}_recall`, source: node, target: 'mark_withdrawn', type: 'conditional', label: 'reject', condition: RECALLED[node] },
 ];
 
-const review = (approvers: Array<{ type: 'manager' | 'field' | 'position'; value: string }>) => ({
+const review = (approvers: Array<{ type: 'manager' | 'field' | 'position'; value: string }>, recallBy: TwoLevelApproval['recallBy']) => ({
   approvers,
+  ...(recallBy ? { recallBy } : {}),
   excludeSubmitter: true,
   onEmptyApprovers: 'admin_rescue' as const,
   behavior: 'first_response' as const,
@@ -188,6 +190,12 @@ const review = (approvers: Array<{ type: 'manager' | 'field' | 'position'; value
  * its Quota Check empty there (hotcrm#3227), so `invoice_request_quota`
  * decides it again: between a decision and the approval's judgement of it the
  * request is held, and a quota refresh that came then skipped it.
+ *
+ * `recallBy` says who beside the submitter may recall. The invoice request
+ * opens it to whoever may edit the request (`record_editors`, hotcrm#3069): a
+ * request In Approval follows its order to a new owner, who must be able to
+ * take it back, and the platform knows no narrower answer than that. So its
+ * sales managers and finance, who may edit it too, can recall it as well.
  */
 export interface TwoLevelApproval {
   name: string;
@@ -202,6 +210,7 @@ export interface TwoLevelApproval {
   afterApproved?: FlowNode[];
   afterRejected?: FlowNode[];
   handOff?: Record<string, unknown>;
+  recallBy?: 'record_editors';
 }
 
 /** `head` → each of `tail` in order → `end`; the last edge keeps `endId`. */
@@ -257,7 +266,7 @@ export const twoLevelApprovalFlow = (o: TwoLevelApproval): Flow => {
         id: 'manager_review',
         type: 'approval',
         label: 'Manager Review',
-        config: review([{ type: 'manager', value: 'requested_by' }]),
+        config: review([{ type: 'manager', value: 'requested_by' }], o.recallBy),
       },
       {
         id: 'get_request',
@@ -277,7 +286,7 @@ export const twoLevelApprovalFlow = (o: TwoLevelApproval): Flow => {
         id: 'senior_review',
         type: 'approval',
         label: 'Senior Manager Review (requests from before two levels)',
-        config: review([{ type: 'field', value: 'senior_approver' }]),
+        config: review([{ type: 'field', value: 'senior_approver' }], o.recallBy),
       },
       {
         // No manager: neither level runs, and a resubmitted request drops what
@@ -297,7 +306,7 @@ export const twoLevelApprovalFlow = (o: TwoLevelApproval): Flow => {
         id: 'finance_review',
         type: 'approval',
         label: 'Accounts Receivable Review',
-        config: review([{ type: 'position', value: 'crm_ar_accountant' }]),
+        config: review([{ type: 'position', value: 'crm_ar_accountant' }], o.recallBy),
       },
       {
         id: o.approved.id, type: 'update_record', label: o.approved.label,
@@ -340,6 +349,15 @@ export const twoLevelApprovalFlow = (o: TwoLevelApproval): Flow => {
   };
 };
 
+/**
+ * Who hears of a request: Requested By and its owner (hotcrm#3069), once when
+ * they are the same person. `requestRecord` holds the request as it is now.
+ */
+export const REQUESTER_AND_OWNER = cel`!has(vars.requestRecord) || vars.requestRecord == null ? []
+  : !has(vars.requestRecord.owner_id) || vars.requestRecord.owner_id == null || vars.requestRecord.owner_id == "" || vars.requestRecord.owner_id == vars.requestRecord.requested_by ? [vars.requestRecord.requested_by]
+  : !has(vars.requestRecord.requested_by) || vars.requestRecord.requested_by == null || vars.requestRecord.requested_by == "" ? [vars.requestRecord.owner_id]
+  : [vars.requestRecord.requested_by, vars.requestRecord.owner_id]`;
+
 /** The request, by its number, for the notices. */
 const NOTICE_DATA = { number: cel`has(record.request_number) ? record.request_number : ""` };
 
@@ -367,6 +385,7 @@ export const InvoiceRequestApprovalFlow: Flow = twoLevelApprovalFlow({
   // A quota refresh that came while the request was held skipped it
   // (hotcrm#3227); the hand-off to the next step decides the check again.
   handOff: { quota_check: null },
+  recallBy: 'record_editors',
   afterApproved: [
     {
       id: 'get_receivables',
@@ -407,11 +426,24 @@ export const InvoiceRequestApprovalFlow: Flow = twoLevelApprovalFlow({
       },
     },
     {
+      // Read back: `record` is the request as submitted, and its order may
+      // have changed hands since (hotcrm#3069).
+      id: 'get_people',
+      type: 'get_record',
+      label: 'Get Requester and Owner',
+      config: {
+        objectName: 'crm_invoice_request',
+        filter: { id: cel`record.id`, organization_id: cel`record.organization_id` },
+        fields: ['id', 'requested_by', 'owner_id'],
+        outputVariable: 'requestRecord',
+      },
+    },
+    {
       id: 'notify_rejected',
       type: 'notify',
       label: 'Notify Requester — Rejected',
       config: {
-        recipients: [cel`has(record.requested_by) ? record.requested_by : null`],
+        recipients: [REQUESTER_AND_OWNER],
         channels: ['inbox'],
         severity: 'warning',
         topic: 'invoice_request_rejected',
