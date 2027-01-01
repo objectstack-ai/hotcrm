@@ -16,6 +16,7 @@ import {
   billingEndpointVariable,
   checkHandoffAddressNode,
   loadAccountNode,
+  loadCompanyNode,
 } from './_billing-endpoint';
 
 /**
@@ -97,13 +98,13 @@ export const BillingHandoffContractActivatedFlow: Flow = {
   name: 'billing_handoff_contract_activated',
   label: 'Billing Hand-off: Contract Activated',
   description:
-    'On the transition into activated: POST the contract, its account and the originating deal’s line items to the address in the billingEndpoint variable via the durable HTTP outbox. Does nothing while that variable is blank.',
+    'On the transition into activated: POST the contract, its owning and seller companies, its account and the originating deal’s line items to the address in the billingEndpoint variable via the durable HTTP outbox. Does nothing while that variable is blank.',
   type: 'record_change',
   status: 'active',
   // Contracts are activated by machinery as well as by hand — `contract.hook.ts`
   // stamps the account promotion and signed date on that same transition, and
   // the renewal sweep runs `runAs: 'system'`. A system write carries no trigger
-  // user, so under the default `runAs: 'user'` this flow's two reads would be
+  // user, so under the default `runAs: 'user'` this flow's reads would be
   // refused on exactly those runs and the hand-off would disappear without a
   // failed step. Elevation also guarantees the payload is the whole contract,
   // not an RLS-narrowed view of it.
@@ -130,6 +131,8 @@ export const BillingHandoffContractActivatedFlow: Flow = {
     },
     checkHandoffAddressNode(),
     loadAccountNode(),
+    loadCompanyNode('owning_company'),
+    loadCompanyNode('seller_company'),
     {
       id: 'load_line_items',
       type: 'get_record',
@@ -165,7 +168,7 @@ export const BillingHandoffContractActivatedFlow: Flow = {
           'id', 'contract_number', 'status', 'contract_type', 'start_date', 'end_date', 'contract_term_months',
           'contract_value', 'billing_frequency', 'payment_terms', 'auto_renewal', 'signed_date',
           ['account_id', 'crm_account'], ['opportunity_id', 'crm_opportunity'], 'owner_id',
-        ]),
+        ], ['owning_company', 'seller_company']),
       },
     },
     { id: 'end', type: 'end', label: 'End' },
@@ -173,6 +176,8 @@ export const BillingHandoffContractActivatedFlow: Flow = {
   edges: [
     { id: 'e1', source: 'start', target: 'check_handoff_address', type: 'default' },
     ...handoffAddressEdges(),
+    { id: 'e_company', source: 'load_account', target: 'load_owning_company', type: 'default' },
+    { id: 'e_seller', source: 'load_owning_company', target: 'load_seller_company', type: 'default' },
     // The two edges below are COMPLEMENTARY CONDITIONALS on a plain data node:
     // they partition on one field, `record.crm_opportunity`, so exactly one of
     // them holds on every run and the flow takes exactly one path to the
@@ -189,7 +194,7 @@ export const BillingHandoffContractActivatedFlow: Flow = {
     // the 18.0.0 decision executor's own comment says it no longer does.
     {
       id: 'e2',
-      source: 'load_account',
+      source: 'load_seller_company',
       target: 'load_line_items',
       type: 'conditional',
       label: 'Has originating deal',
@@ -197,7 +202,7 @@ export const BillingHandoffContractActivatedFlow: Flow = {
     },
     {
       id: 'e3',
-      source: 'load_account',
+      source: 'load_seller_company',
       target: 'send_contract_activated_handoff',
       type: 'conditional',
       label: 'No originating deal',

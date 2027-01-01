@@ -1,6 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { defineView } from '@objectstack/spec/ui';
+import { sellerNotOwningCompanyView } from './_seller-not-owning-company';
 
 /**
  * Sales Order Views (hotcrm#2555)
@@ -8,6 +9,7 @@ import { defineView } from '@objectstack/spec/ui';
  *   • grid   — the order register with totals
  *   • kanban — orders grouped by status
  *   • grid   — confirmed orders not yet fully shipped
+ *   • grid   — orders whose seller is not their owning company
  *
  * No `form`: the create dialog and the record page are derived from the
  * object's `fieldGroups` (AGENTS.md, layout is derived by default).
@@ -72,5 +74,8 @@ export const SalesOrderViews = defineView({
       ],
       sort: [{ field: 'order_date', order: 'asc' }],
     },
+
+    /** Documents to check in a group of companies (hotcrm#3068) */
+    seller_not_owning_company: sellerNotOwningCompanyView('crm_sales_order', { number: 'order_number', amount: 'total_price' }),
   },
 });

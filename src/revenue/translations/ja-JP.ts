@@ -403,6 +403,7 @@ export const jaJP: TranslationData = {
         all_quotes: { label: '全見積' },
         quote_pipeline: { label: '見積パイプライン' },
         quote_calendar: { label: '見積カレンダー' },
+        seller_not_owning_company: { label: '販売会社と所属会社が異なる' },
       },
       _sections: {
         basic: { label: '見積情報' },
