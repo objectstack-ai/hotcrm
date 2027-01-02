@@ -387,11 +387,12 @@ governed path, stays his merge. ⛔ This covers landing on `main` only: a releas
 
 A PR that changes metadata under `src/` declares the class in its body on a line starting `Metadata-impact:` (`maintainer — <which
 kind>`, `access — <who gains or loses what>` or `reviewer`); the reviewer verifies it in the review record, and a declaration the reviewer rejects goes to the maintainer. A
-missing line, or a change that fits neither row (a field made required, a picklist value removed, a validation rule tightened, a
-report deleted, a hook changed, seed data changed), is the maintainer class until the reviewer says otherwise. A PR that only writes
+missing line, or a change that fits no row (a field made required, a picklist value removed, a validation rule tightened, a
+report deleted, a hook changed, seed data changed), is the maintainer class until the reviewer says otherwise; when such a
+change alters who can see or change what, only the Fable reviewer of the access class may say so. A PR that only writes
 down a ruling he already gave carries a `Ruling-ref:` line (his words, source and time); the reviewer checks the diff against it line
 by line, and anything beyond the quoted words is split into another PR and reviewed the ordinary way. Review effort for the
-maintainer class and for governed paths follows the fleet's one home for effort, objectstack
+maintainer and access classes and for governed paths follows the fleet's one home for effort, objectstack
 `.claude/skills/pm-dispatch/references/execution-duties.md` § 定档 — ⛔ not restated here.
 
 **CI here is free** (a public repository): no minutes budget. Every job in `.github/workflows/` declares `timeout-minutes`, sized from
