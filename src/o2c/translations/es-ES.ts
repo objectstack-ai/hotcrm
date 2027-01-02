@@ -116,7 +116,7 @@ export const esES: TranslationData = {
     invoice_request_status_guard: {
       refusals: {
         FORBIDDEN: {
-          message: 'Solo quien solicitó esta factura, o el propietario de la solicitud, puede enviarla, retirarla o cancelarla.',
+          message: 'Solo quien solicitó esta factura, o el propietario de la solicitud, puede enviarla o cancelarla.',
           reasons: {
             approval_decides: {
               message: 'Una solicitud de factura la aprueban o rechazan sus aprobadores, desde su bandeja de entrada, una vez enviada.',

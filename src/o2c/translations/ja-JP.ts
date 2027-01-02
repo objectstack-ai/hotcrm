@@ -116,7 +116,7 @@ export const jaJP: TranslationData = {
     invoice_request_status_guard: {
       refusals: {
         FORBIDDEN: {
-          message: 'この請求書発行依頼を提出、取り下げ、取消できるのは依頼者と所有者だけです。',
+          message: 'この請求書発行依頼を提出、取消できるのは依頼者と所有者だけです。',
           reasons: {
             approval_decides: {
               message: '請求書発行依頼は提出後、承認者が受信トレイから承認または却下します。',

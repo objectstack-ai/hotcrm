@@ -9,8 +9,10 @@ import { INVOICE_KIND } from './helpers/invoice-kind';
 
 /**
  * An invoice request whose order changes hands (hotcrm#3288): its owner
- * submits, withdraws and cancels it beside the person who asked for it, and
- * the owner who submits becomes Requested By before the approval starts. A
+ * submits and cancels it beside the person who asked for it, and
+ * the owner who submits becomes Requested By before the approval starts. In
+ * Approval it stays with its approvers; its submitter or an administrator
+ * recalls it (decision 8298728259 on the card). A
  * request is still opened by whoever opens its customer, so the earlier rep
  * and a third rep with the customer stand beside the new owner here. Every
  * step over REST.
@@ -42,7 +44,7 @@ const idOf = (answer: { body: Rec }): string => String(answer.body.id ?? answer.
 const force = async (object: string, id: string, values: Rec): Promise<void> => {
   await (verify.kernel.getService<Rec>('objectql').getDriverForObject(object) as Rec).update(object, id, values);
 };
-const SENTENCE = 'Only the person who requested this invoice, or its owner, can submit, withdraw or cancel it.';
+const SENTENCE = 'Only the person who requested this invoice, or its owner, can submit or cancel it.';
 const NOT_THEIRS = [403, 'FORBIDDEN', SENTENCE];
 const refusal = ({ status, body }: { status: number; body: Rec }): unknown[] =>
   [status, body.code ?? body.error?.code, body.userMessage ?? body.error?.message ?? body.message ?? body.error];
@@ -60,11 +62,6 @@ beforeAll(async () => {
   bensManager = await person('bens manager', 'crm_sales_manager');
   receivables = await person('accounts receivable', 'crm_ar_accountant');
   await person('finance controller', 'crm_finance_controller');
-  await person('sales director', 'crm_sales_director');
-  await person('executive', 'crm_executive');
-  await person('service director', 'crm_service_director');
-  await person('service agent', 'crm_service_agent');
-  await person('marketing user', 'crm_marketing_user');
   await systemUpdate(verify, 'sys_user', { id: ann.id, manager_id: annsManager.id });
   await systemUpdate(verify, 'sys_user', { id: ben.id, manager_id: bensManager.id });
 }, 240_000);
@@ -211,16 +208,21 @@ describe('whose step it is', () => {
 });
 
 describe('handed over while In Approval', () => {
-  it('the approval stays where it is; the new owner recalls it, the earlier rep is told, and it is the new owner\'s to cancel or submit', async () => {
+  /** Submitted by Ann, then handed to Ben; the open step, still Ann's manager's. */
+  const inApproval = async (): Promise<{ id: string; step: string }> => {
     const request = await requested();
-    const { id } = request;
-    expect((await to(ann, id, 'in_approval')).status).toBe(200);
-    const step = await waitsOn(id, annsManager);
+    expect((await to(ann, request.id, 'in_approval')).status).toBe(200);
+    const step = await waitsOn(request.id, annsManager);
     await handOver(request, ben);
-    expect(await stands(id)).toEqual(['in_approval', ann.id]);
-    expect(await waitsOn(id, annsManager)).toBe(step);
-    const recalled = await decide(ben, step, 'recall');
-    expect(recalled.status, JSON.stringify(recalled.body)).toBe(200);
+    expect(await stands(request.id)).toEqual(['in_approval', ann.id]);
+    expect(await waitsOn(request.id, annsManager)).toBe(step);
+    return { id: request.id, step };
+  };
+  const recalledByAdministrator = async (): Promise<string> => {
+    const { id, step } = await inApproval();
+    expect((await decide(ben, step, 'recall')).status, 'the new owner does not recall it').toBeGreaterThanOrEqual(400);
+    expect((await to(ben, id, 'withdrawn')).status, 'nor by writing the status').toBe(409);
+    expect((await decide(admin, step, 'recall')).status).toBe(200);
     await status(id, 'withdrawn');
     expect((await row('sys_approval_request', step)).status).toBe('recalled');
     // The platform tells who submitted it and whoever it waited on.
@@ -230,6 +232,37 @@ describe('handed over while In Approval', () => {
       expect(mine).toEqual([ann.id, annsManager.id].sort());
     });
     expect(await openStep(id)).toBeUndefined();
+    return id;
+  };
+
+  it('approved: the approvers it has carry it to To Invoice', async () => {
+    const { id, step } = await inApproval();
+    expect((await decide(annsManager, step, 'approve')).status).toBe(200);
+    expect((await decide(receivables, await waitsOn(id, receivables), 'approve')).status).toBe(200);
+    await status(id, 'to_invoice');
+    expect(await stands(id)).toEqual(['to_invoice', ann.id]);
+  }, 60_000);
+
+  it('rejected: both are told once, and the new owner corrects it and submits it as their own', async () => {
+    const { id, step } = await inApproval();
+    expect((await decide(annsManager, step, 'reject')).status).toBe(200);
+    await status(id, 'rejected');
+    await settle(async () => expect(await told(REJECTED, `/crm_invoice_request/${id}`)).toEqual([ann.id, ben.id].sort()));
+    expect((await send(ben, 'PATCH', `/data/crm_invoice_request/${id}`, { notes: 'Corrected' })).status).toBe(200);
+    expect((await to(ben, id, 'in_approval')).status).toBe(200);
+    expect(await stands(id)).toEqual(['in_approval', ben.id]);
+    await waitsOn(id, bensManager);
+  }, 60_000);
+
+  it('recalled by an administrator: the new owner submits it as their own', async () => {
+    const id = await recalledByAdministrator();
+    expect((await to(ben, id, 'in_approval')).status).toBe(200);
+    expect(await stands(id)).toEqual(['in_approval', ben.id]);
+    await waitsOn(id, bensManager);
+  }, 60_000);
+
+  it('recalled by an administrator: the new owner cancels it, and a third rep does not', async () => {
+    const id = await recalledByAdministrator();
     expect(refusal(await to(third, id, 'cancelled'))).toEqual(NOT_THEIRS);
     expect((await to(ben, id, 'cancelled')).status).toBe(200);
   }, 60_000);
@@ -243,16 +276,7 @@ describe('handed over while In Approval', () => {
     await waitsOn(request.id, receivables);
   }, 60_000);
 
-  it('rejected, and another invoiced: both are told, once each; one person once', async () => {
-    const request = await requested();
-    const { id } = request;
-    expect((await to(ann, id, 'in_approval')).status).toBe(200);
-    const step = await waitsOn(id, annsManager);
-    await handOver(request, ben);
-    expect((await decide(annsManager, step, 'reject')).status).toBe(200);
-    await status(id, 'rejected');
-    await settle(async () => expect(await told(REJECTED, `/crm_invoice_request/${id}`)).toEqual([ann.id, ben.id].sort()));
-
+  it('an invoice registered: both are told, once each; one person once', async () => {
     const invoice = async (of: string): Promise<string> => {
       await force('crm_invoice_request', of, { status: 'to_invoice' });
       const answer = await send(receivables, 'POST', `/actions/crm_invoice_request/register_invoice/${of}`, {
@@ -270,50 +294,23 @@ describe('handed over while In Approval', () => {
   }, 90_000);
 });
 
-describe('who recalls a request In Approval', () => {
-  /** Everybody asked in turn on a request of Ann's order, now Ben's; a recall that lands is followed by a new submit. */
-  const recallers = async (before: (step: string) => Promise<void> = async () => {}): Promise<string[]> => {
-    const request = await requested();
-    await handOver(request, ben);
-    const asked: Record<string, Person | string> = { ...people, administrator: admin };
-    const opens: string[] = [];
-    for (const [name, who] of Object.entries(asked)) if ((await send(who, 'GET', `/data/crm_invoice_request/${request.id}`)).status === 200) opens.push(name);
-    // Leadership reads it and may not change it, so a position with no answer here is not one the stack does not know.
-    expect(opens).toEqual(expect.arrayContaining(['sales director', 'executive']));
-    const may: string[] = [];
-    let step = '';
-    for (const [name, who] of Object.entries(asked)) {
-      if (!step) {
-        expect((await to(ann, request.id, 'in_approval')).status).toBe(200);
-        step = await waitsOn(request.id, annsManager);
-        await before(step);
-      }
-      if ((await decide(who, step, 'recall')).status === 200) {
-        may.push(name);
-        await status(request.id, 'withdrawn');
-        step = '';
-      }
+it('recall stays with who submitted it and an administrator, whoever else may change the request', async () => {
+  const request = await requested();
+  await handOver(request, ben);
+  const may: string[] = [];
+  let step = '';
+  for (const [name, who] of Object.entries({ ...people, administrator: admin } as Record<string, Person | string>)) {
+    if (!step) {
+      expect((await to(ann, request.id, 'in_approval')).status).toBe(200);
+      step = await waitsOn(request.id, annsManager);
     }
-    return may;
-  };
-
-  it('whoever may change the request: the reps who open its customer, the sales managers, finance, an administrator', async () => {
-    expect(await recallers()).toEqual([
-      'ann', 'ben', 'third rep', 'anns manager', 'bens manager', 'accounts receivable', 'finance controller', 'administrator',
-    ]);
-  }, 120_000);
-
-  it('one submitted before this version: who submitted it, and an administrator', async () => {
-    const asBefore = async (step: string): Promise<void> => {
-      const stored = (await row('sys_approval_request', step)).node_config_json;
-      const config = typeof stored === 'string' ? JSON.parse(stored) : stored;
-      expect(config.recallBy).toBe('record_editors');
-      const { recallBy: _, ...rest } = config;
-      await force('sys_approval_request', step, { node_config_json: JSON.stringify(rest) });
-    };
-    expect(await recallers(asBefore)).toEqual(['ann', 'administrator']);
-  }, 120_000);
-});
+    if ((await decide(who, step, 'recall')).status !== 200) continue;
+    may.push(name);
+    await status(request.id, 'withdrawn');
+    step = '';
+  }
+  expect(may).toEqual(['ann', 'administrator']);
+}, 120_000);
 
 it('an owner who cannot open the customer opens no request of it', async () => {
   const request = await requested();

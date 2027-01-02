@@ -92,10 +92,8 @@ records it here afterwards.
   manager still passes the senior manager it was sent with; then Accounts
   Receivable. Sent again, it takes the two levels.
 - **Whose step.** The requester and the owner of the request submit it, and
-  cancel a draft, rejected or withdrawn one. Whoever may change the request
-  recalls it: those two, every sales rep and sales manager who can open its
-  account, finance and an administrator. A request submitted before HotCRM 7.3
-  is recalled only by the person who submitted it, or an administrator.
+  cancel a draft, rejected or withdrawn one. The person who submitted it, or an
+  administrator, recalls it.
   The approvers decide; nobody sets To Invoice
   or Rejected by hand, and Partly Invoiced comes from the invoices finance
   registers. Only finance cancels a request that is To Invoice, with a reason,
@@ -108,10 +106,12 @@ records it here afterwards.
   their steps beside the person in **Requested By**. The owner who submits
   becomes **Requested By**, so the approval starts with their own manager. The
   new owner needs to be able to open the account. A request In Approval at that
-  moment stays with the approvers it has: they decide it, or the new owner
-  recalls it and submits it again. An order handed to the very person whose
-  decision the request waits for leaves that decision with them: have it
-  decided or recall it first.
+  moment stays with the approvers it has: they decide it. To take it back, the
+  new owner asks the approver to reject it, or an administrator to recall it.
+  Rejected, both people are told, and the new owner corrects it and submits it
+  as their own. Recalled, the new owner submits or cancels it. An order handed
+  to the very person whose decision the request waits for leaves that decision
+  with them.
 - **The invoice quota.** A request that names an order draws on the order; one
   that names only a contract draws on the contract. **Requested** on the order
   and the contract adds up the requests In Approval, To Invoice and Partly
@@ -171,7 +171,7 @@ records it here afterwards.
   requester. The owner is told of both too, if that is somebody else. The requester gets one notice per decision: approved, the
   approval's own **Request approved**; rejected, only the rejection notice.
   A recall tells the approver the request was waiting for, and also the person
-  who submitted it, when somebody else recalls it. **Request approved** and
+  who submitted it, when an administrator recalls it. **Request approved** and
   **Approval request recalled** go to the person who submitted the request, not
   to an owner who got it since. An invoice entered with no request tells nobody.
 - **Invoices come through a request.** Sales cannot enter an invoice

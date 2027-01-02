@@ -294,10 +294,12 @@ const invoiceRequestRegistration: Hook = {
  * Invoiced and Invoiced, a seed) is not judged here.
  *
  *   - **Create** — the person who creates a request is its **Requested By**.
- *   - **Submit** (→ In Approval, from Draft, Rejected or Withdrawn) and
- *     **Withdraw** (→ Withdrawn, from In Approval) — the requester's and the
- *     owner's (hotcrm#3288): a request follows its order to a new owner, who
- *     carries it on. The owner who submits becomes **Requested By**, before the
+ *   - **Withdraw** (→ Withdrawn, from In Approval) — the requester's. While
+ *     its approval is open that is the approval's Recall, the submitter's or an
+ *     administrator's.
+ *   - **Submit** (→ In Approval, from Draft, Rejected or Withdrawn) — the
+ *     requester's and the owner's (hotcrm#3288): a request follows its order to
+ *     a new owner, who carries it on. The owner who submits becomes **Requested By**, before the
  *     approval reads whose manager is asked; an administrator does not.
  *   - **Cancel** — theirs on a Draft, Rejected or Withdrawn request;
  *     finance's (the `crm_ar_accountant` and `crm_finance_controller`
@@ -327,10 +329,10 @@ const invoiceRequestStatusGuard: Hook = {
   object: 'crm_invoice_request',
   events: ['beforeInsert', 'beforeUpdate'],
   priority: 70,
-  description: 'Stamp the requester; let the requester and the owner submit, withdraw and cancel, and finance cancel and complete; require a line to submit.',
+  description: 'Stamp the requester; let the requester and the owner submit and cancel, and finance cancel and complete; require a line to submit.',
   refusals: {
     FORBIDDEN: {
-      message: 'Only the person who requested this invoice, or its owner, can submit, withdraw or cancel it.',
+      message: 'Only the person who requested this invoice, or its owner, can submit or cancel it.',
       status: 403,
       reasons: {
         approval_decides: { message: 'An invoice request is approved or rejected by its approvers, from their Inbox, once it is submitted.' },
@@ -395,12 +397,13 @@ const invoiceRequestStatusGuard: Hook = {
       const admin = positions.some((p) => ADMIN_IDENTITIES.includes(p));
       const finance = positions.some((p) => FINANCE.includes(p));
       const owner = refId(previous.owner_id) === userId;
-      const theirs = owner || refId(previous.requested_by) === userId;
+      const requester = refId(previous.requested_by) === userId;
+      const theirs = owner || requester;
       const deny = (reason: string, message: string): Error =>
         Object.assign(refuse(message, 'FORBIDDEN', 403), reason ? { reason } : {});
-      const THEIRS_ONLY = 'Only the person who requested this invoice, or its owner, can submit, withdraw or cancel it.';
+      const THEIRS_ONLY = 'Only the person who requested this invoice, or its owner, can submit or cancel it.';
       if (!admin && ctx.event === 'beforeUpdate') {
-        if ((next === 'in_approval' || next === 'withdrawn') && !theirs) throw deny('', THEIRS_ONLY);
+        if ((next === 'in_approval' && !theirs) || (next === 'withdrawn' && !requester)) throw deny('', THEIRS_ONLY);
         if (next === 'to_invoice' || next === 'rejected') {
           throw deny('approval_decides', 'An invoice request is approved or rejected by its approvers, from their Inbox, once it is submitted.');
         }

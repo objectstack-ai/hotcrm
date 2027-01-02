@@ -13,7 +13,7 @@ import { P } from '@objectstack/spec';
  * `visible` predicates show each step to the same people; they are display,
  * the guard is the gate (a REST caller has no button).
  *
- * The requester's steps are also the owner's: a request follows its order to a
+ * Submit, Cancel and Copy from Order Lines are also the owner's: a request follows its order to a
  * new owner (hotcrm#3288).
  *
  * - **Submit** (requester; Draft, Rejected, Withdrawn) → In Approval, which

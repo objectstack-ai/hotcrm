@@ -88,7 +88,9 @@ type FlowNode = Flow['nodes'][number];
  *   action per run: the one read (`get_rejection`) is on the approval step
  *   of this run that rejected (`REJECTING_STEP_REQUEST`).
  * - **Recalled** — nobody by this flow. The platform tells the approver it
- *   waited on, and the submitter when somebody else recalled it (hotcrm#3288).
+ *   waited on, and the submitter when an administrator recalled it. The new
+ *   owner of an order does not recall: the recall stays with the submitter and
+ *   an administrator (decision 8298728259 on hotcrm#3288).
  *
  * The requester hears of each outcome once (hotcrm#3228). A rejection is this
  * flow's notice alone: every step says `outcomeNotice: 'flow_on_reject'`, so
@@ -150,9 +152,8 @@ const rejectEdges = (node: Step): FlowEdge[] => [
   { id: `e_${node}_recall`, source: node, target: 'mark_withdrawn', type: 'conditional', label: 'reject', condition: RECALLED[node] },
 ];
 
-const review = (approvers: Array<{ type: 'manager' | 'field' | 'position'; value: string }>, recallBy: TwoLevelApproval['recallBy']) => ({
+const review = (approvers: Array<{ type: 'manager' | 'field' | 'position'; value: string }>) => ({
   approvers,
-  ...(recallBy ? { recallBy } : {}),
   excludeSubmitter: true,
   onEmptyApprovers: 'admin_rescue' as const,
   behavior: 'first_response' as const,
@@ -190,14 +191,6 @@ const review = (approvers: Array<{ type: 'manager' | 'field' | 'position'; value
  * its Quota Check empty there (hotcrm#3227), so `invoice_request_quota`
  * decides it again: between a decision and the approval's judgement of it the
  * request is held, and a quota refresh that came then skipped it.
- *
- * `recallBy` says who beside the submitter may recall. The invoice request
- * opens it to whoever may edit the request (`record_editors`, hotcrm#3288): a
- * request In Approval follows its order to a new owner, who must be able to
- * take it back, and the platform knows no narrower answer than that. So
- * everybody else who may edit it can recall it as well: the sales reps and
- * sales managers who open its account, finance, and an administrator
- * (`test/3288-invoice-request-new-owner.test.ts` lists them).
  */
 export interface TwoLevelApproval {
   name: string;
@@ -212,7 +205,6 @@ export interface TwoLevelApproval {
   afterApproved?: FlowNode[];
   afterRejected?: FlowNode[];
   handOff?: Record<string, unknown>;
-  recallBy?: 'record_editors';
 }
 
 /** `head` → each of `tail` in order → `end`; the last edge keeps `endId`. */
@@ -268,7 +260,7 @@ export const twoLevelApprovalFlow = (o: TwoLevelApproval): Flow => {
         id: 'manager_review',
         type: 'approval',
         label: 'Manager Review',
-        config: review([{ type: 'manager', value: 'requested_by' }], o.recallBy),
+        config: review([{ type: 'manager', value: 'requested_by' }]),
       },
       {
         id: 'get_request',
@@ -288,7 +280,7 @@ export const twoLevelApprovalFlow = (o: TwoLevelApproval): Flow => {
         id: 'senior_review',
         type: 'approval',
         label: 'Senior Manager Review (requests from before two levels)',
-        config: review([{ type: 'field', value: 'senior_approver' }], o.recallBy),
+        config: review([{ type: 'field', value: 'senior_approver' }]),
       },
       {
         // No manager: neither level runs, and a resubmitted request drops what
@@ -308,7 +300,7 @@ export const twoLevelApprovalFlow = (o: TwoLevelApproval): Flow => {
         id: 'finance_review',
         type: 'approval',
         label: 'Accounts Receivable Review',
-        config: review([{ type: 'position', value: 'crm_ar_accountant' }], o.recallBy),
+        config: review([{ type: 'position', value: 'crm_ar_accountant' }]),
       },
       {
         id: o.approved.id, type: 'update_record', label: o.approved.label,
@@ -387,7 +379,6 @@ export const InvoiceRequestApprovalFlow: Flow = twoLevelApprovalFlow({
   // A quota refresh that came while the request was held skipped it
   // (hotcrm#3227); the hand-off to the next step decides the check again.
   handOff: { quota_check: null },
-  recallBy: 'record_editors',
   afterApproved: [
     {
       id: 'get_receivables',
