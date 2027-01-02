@@ -90,6 +90,35 @@ describe('which owner', () => {
     expect(got).toEqual([[['due_date', 'owner_id'], bob.id, '2026-12-31'], [['owner_id'], bob.id, '2026-12-20']]);
   }, 60_000);
 
+  // No flow starts on an update of an invoice, and no other schedule reads one.
+  it('a filled due date that has passed sends nobody a notice, in the fill or in any other schedule that is on', async () => {
+    const customer = await account(ann);
+    const { set, order } = await billedOrder(customer, bob, { payment_terms: 'net_30' });
+    await force('crm_invoice_request', set.crm_invoice_request, { status: 'to_invoice', total_amount: 100 });
+    // Entered by a person: the system's own write in this stack starts no flow.
+    const made = await send(receivable, 'POST', '/data/crm_invoice', {
+      ...billed('crm_invoice'), crm_account: customer, crm_sales_order: order, crm_invoice_request: set.crm_invoice_request, issue_date: '2025-01-01',
+    });
+    expect(made.status, JSON.stringify(made.body)).toBe(201);
+    const invoice = String(made.body.id ?? made.body.record?.id);
+    const about = async (): Promise<unknown[]> => (await verify.rows('sys_inbox_message', {})).filter((m) => String(m.action_url).includes(invoice)).map((m) => [m.topic, m.user_id]);
+    // The same probe sees the notice of its registration.
+    await settle(async () => expect(await about()).toEqual([['invoice_registered', bob.id]]));
+    await force('crm_invoice', invoice, { owner_id: null, due_date: null });
+    const all = async (): Promise<number> => (await verify.rows('sys_inbox_message', {})).length;
+    const before = await all();
+    await fill();
+    await new Promise((r) => setTimeout(r, 2_000));
+    const stored = (await row('crm_invoice', invoice))!;
+    expect([stored.owner_id, stored.due_date]).toEqual([bob.id, '2025-01-31']);
+    expect(await all(), 'no message to anybody, about anything').toBe(before);
+    const schedules = verify.metadata.items<Rec>('flow').filter((f) => f.type === 'schedule' && f.defaultActive !== false && f.name !== FLOW).map((f) => String(f.name));
+    expect(schedules).toContain('task_due_reminder');
+    for (const name of schedules) await runScheduledFlow(verify, name);
+    await new Promise((r) => setTimeout(r, 2_000));
+    expect(await about()).toEqual([['invoice_registered', bob.id]]);
+  }, 120_000);
+
   it('a row that names the contract alone, and one that names the customer alone', async () => {
     const customer = await account(ann);
     const contract = await document('crm_contract', customer, bob);
