@@ -650,6 +650,10 @@ account's own owner does not count: that is the dev admin, on purpose (below).
 The script does not write plan steps, invoice requests, invoices or payments:
 the app gives them the owner of their order, else of their contract, so they
 move with it. A payment on an account alone stays with the account's owner.
+This sets whose the documents are, not who opens them: they follow their
+account, so a rep opens the documents of every account the rep can open. What
+the hand-over changes is the **Owner** the quote, contract and order lists show:
+the seller, not the dev admin.
 Every quote, contract and order in the sample data is on a North American
 account, so the North America rep has them all and the Europe rep has none; the
 sample data has no invoice request. A second run hands over what is still on the
@@ -682,7 +686,8 @@ Three things worth knowing before changing any of it:
   owner: a share to the owner demonstrates nothing, and account ownership
   therefore stays with the dev admin the platform's claim gave it to. The script still exits
   non-zero if a demo user turns out to own a seeded account.
-  Every OTHER routed object is the opposite case ([#1759]). The platform's
+  Every OTHER routed object is the opposite case ([#1759]), except quotes, contracts
+  and orders: they follow their account, and are routed for the Owner they show. The platform's
   seed-ownership claim gives them all to the dev admin, which an API key never notices — it runs as
   the human, so `viewAllRecords` applies — while an agent connecting over OAuth
   sees only what its user owns or holds a share on (the ceiling in
