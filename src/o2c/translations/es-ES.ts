@@ -113,6 +113,11 @@ export const esES: TranslationData = {
         },
       },
     },
+    invoice_request_source_guard: {
+      refusals: {
+        FORBIDDEN: { message: 'Solo quien solicitó esta factura, o el propietario de la solicitud, puede cambiar su pedido, contrato o cuenta.' },
+      },
+    },
     invoice_request_status_guard: {
       refusals: {
         FORBIDDEN: {

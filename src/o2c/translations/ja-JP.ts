@@ -113,6 +113,11 @@ export const jaJP: TranslationData = {
         },
       },
     },
+    invoice_request_source_guard: {
+      refusals: {
+        FORBIDDEN: { message: 'この請求書発行依頼の注文、契約、取引先を変更できるのは依頼者と所有者だけです。' },
+      },
+    },
     invoice_request_status_guard: {
       refusals: {
         FORBIDDEN: {

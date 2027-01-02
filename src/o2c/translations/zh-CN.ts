@@ -113,6 +113,11 @@ export const zhCN: TranslationData = {
         },
       },
     },
+    invoice_request_source_guard: {
+      refusals: {
+        FORBIDDEN: { message: '只有这张开票申请的申请人或负责人可以更改它的订单、合同或客户。' },
+      },
+    },
     invoice_request_status_guard: {
       refusals: {
         FORBIDDEN: {

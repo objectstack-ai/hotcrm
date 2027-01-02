@@ -297,6 +297,9 @@ const RUNTIME_TEST_FILES = [
   // `invoice_void`, and `invoice_void_guard`'s month, reason and stays-voided
   // rules, as Accounts Receivable, the Finance Controller and a rep.
   'o2c-invoice-void.test.ts',
+  // Who changes the order, the contract and the account of a stored invoice
+  // request (hotcrm#3288).
+  '3288-invoice-request-source.test.ts',
 ];
 
 /**

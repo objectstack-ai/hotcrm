@@ -65,7 +65,7 @@ records it here afterwards.
   one missing. An ordinary invoice needs nothing more.
 - **Accounts Receivable confirms the billing details by approving.** Nobody
   ticks the Billing Info as checked. A detail that is wrong is rejected,
-  corrected by the requester and submitted again.
+  corrected by the requester or the owner, and submitted again.
 - **Billing Details Reminder.** Shown only when there is something to check,
   on the request and on Awaiting My Approval and To Invoice; it never blocks.
   **First Use**: this Billing Info has no request Accounts Receivable
@@ -84,17 +84,18 @@ records it here afterwards.
   is the requester, Accounts Receivable decides alone. Nobody approves a
   request they submitted; with nobody in Accounts Receivable, an
   administrator decides. A rejection at any level makes it Rejected; the
-  requester takes it back with the approval's **Recall** (Withdrawn), and a
-  request sent again starts over from the first level.
+  person who submitted it, or an administrator, takes it back with the
+  approval's **Recall** (Withdrawn), and a request sent again starts over from the first level.
 - **Requests from the three-level approval.** A request already in approval
   when the approval became two levels is not stuck: one waiting for a senior
   manager (the manager's manager) stays with them, and one waiting for the
   manager still passes the senior manager it was sent with; then Accounts
   Receivable. Sent again, it takes the two levels.
 - **Whose step.** The requester and the owner of the request submit it, and
-  cancel a draft, rejected or withdrawn one. The person who submitted it, or an
-  administrator, recalls it.
-  The approvers decide; nobody sets To Invoice
+  cancel a draft, rejected or withdrawn one. Only they, or an administrator,
+  change the order, the contract or the account of a saved request; a colleague
+  who can open the account still edits everything else on it. The person who
+  submitted it, or an administrator, recalls it. The approvers decide; nobody sets To Invoice
   or Rejected by hand, and Partly Invoiced comes from the invoices finance
   registers. Only finance cancels a request that is To Invoice, with a reason,
   and marks **Invoicing Complete**, which closes what is not invoiced yet.

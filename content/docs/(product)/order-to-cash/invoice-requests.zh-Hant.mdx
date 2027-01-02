@@ -61,7 +61,7 @@ description: 業務如何請財務開票——明細行與稅額、開票資料�
 | 增值稅專用發票（紙本） | 購買方的納稅人識別號、地址、電話、開戶銀行和銀行帳號。提交被拒時會逐項列出缺少的資料 |
 | 增值稅普通發票 | 無其他要求 |
 
-**應收會計審批通過，就是確認了開票資料。** 應收會計審批時核對申請上的資料：通過即表示確認；有誤就駁回，由申請人改正後重新提交。
+**應收會計審批通過，就是確認了開票資料。** 應收會計審批時核對申請上的資料：通過即表示確認；有誤就駁回，由申請人或負責人改正後重新提交。
 
 **Billing Details Reminder** 告訴應收會計哪些地方要多看一眼。它顯示在申請上，以及待我審批的開票申請和待開票清單中，只在下列情況出現，否則什麼都不顯示：
 
@@ -139,7 +139,7 @@ description: 業務如何請財務開票——明細行與稅額、開票資料�
 | --- | --- | --- |
 | **Draft** | 正在準備 | 申請人或負責人 **Submit** 或 **Cancel** |
 | **In Approval** | 等待審批。申請和明細鎖定 | 審批人批准（**To Invoice**）或駁回（**Rejected**）；提交它的人或管理員可以 **Recall**（**Withdrawn**） |
-| **Rejected** / **Withdrawn** | 退回給申請人 | 修改後重新提交，或取消 |
+| **Rejected** / **Withdrawn** | 退回給申請人和負責人 | 修改後重新提交，或取消 |
 | **To Invoice** | 已批准；開票資料凍結 | 財務開票並登記。財務可以填寫原因後 **Cancel Request** |
 | **Partly Invoiced** | 已登記一部分發票 | 由財務登記的發票自動得出，不能手動設定 |
 | **Invoiced** | 全部登記，或財務標記開票完成 | — |
@@ -151,8 +151,9 @@ description: 業務如何請財務開票——明細行與稅額、開票資料�
 
 | 操作 | 誰 |
 | --- | --- |
-| 新建申請、新增明細、Copy from Order Lines | 業務代表和業務經理，在自己負責的客戶上 |
-| Submit、Cancel Request（Draft、Rejected、Withdrawn） | 申請人（**Requested By**）或負責人 |
+| 新建申請、新增明細 | 業務代表和業務經理，在自己負責的客戶上 |
+| Submit、Cancel Request、Copy from Order Lines（Draft、Rejected、Withdrawn） | 申請人（**Requested By**）或負責人 |
+| 變更訂單、合約或客戶（Draft、Rejected、Withdrawn） | 同上兩人，或管理員。能打開客戶的同事仍可以修改申請上的其他內容 |
 | Recall（In Approval） | 提交它的人，或管理員 |
 | 批准或駁回 | 審批人，在 **Inbox** 中（見[審批](#approval)） |
 | Register Invoice、Cancel Request（To Invoice，需填原因）、Invoicing Complete | 財務：應收會計和財務主管 |

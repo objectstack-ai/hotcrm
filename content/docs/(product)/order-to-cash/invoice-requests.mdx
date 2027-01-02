@@ -59,7 +59,7 @@ Choosing a Billing Info copies its details onto the request: invoice type and me
 | VAT special invoice, paper | The buyer's taxpayer ID, address, phone, bank and bank account. The refusal names each one missing |
 | VAT ordinary invoice | Nothing more |
 
-**Accounts Receivable confirms the details by approving.** The accountant checks the details on the request while deciding it: approving it means they are confirmed. If something is wrong, the accountant rejects it, and the requester corrects the details and submits again.
+**Accounts Receivable confirms the details by approving.** The accountant checks the details on the request while deciding it: approving it means they are confirmed. If something is wrong, the accountant rejects it, and the requester or the owner corrects the details and submits again.
 
 **Billing Details Reminder** tells the accountant when to look closely. It appears on the request, and on the **Awaiting My Approval** and **To Invoice** lists, only in these cases; otherwise nothing shows:
 
@@ -137,7 +137,7 @@ An invoice can also be entered directly or imported with an **Invoice Request** 
 | --- | --- | --- |
 | **Draft** | Being prepared | The requester or the owner **Submit**s it, or **Cancel**s it |
 | **In Approval** | Waiting for the approvers. The request and its lines are locked | The approvers approve (**To Invoice**) or reject (**Rejected**); the person who submitted it, or an administrator, may recall it (**Withdrawn**) |
-| **Rejected** / **Withdrawn** | Back with the requester | Corrected and submitted again, or cancelled |
+| **Rejected** / **Withdrawn** | Back with the requester and the owner | Corrected and submitted again, or cancelled |
 | **To Invoice** | Approved; the billing details are frozen | Finance issues the invoice and registers it. Finance may **Cancel Request**, with a reason |
 | **Partly Invoiced** | Part of the amount is registered as invoices | Set from the invoices finance registers, never by hand |
 | **Invoiced** | All of it is registered, or finance completed it | — |
@@ -149,8 +149,9 @@ An invoice can also be entered directly or imported with an **Invoice Request** 
 
 | Step | Who |
 | --- | --- |
-| Create a request, add lines, Copy from Order Lines | Sales reps and managers, on the accounts they work on |
-| Submit, Cancel Request (Draft, Rejected, Withdrawn) | The person who requested it (**Requested By**), or its owner |
+| Create a request, add lines | Sales reps and managers, on the accounts they work on |
+| Submit, Cancel Request, Copy from Order Lines (Draft, Rejected, Withdrawn) | The person who requested it (**Requested By**), or its owner |
+| Change the order, the contract or the account (Draft, Rejected, Withdrawn) | The same two, or an administrator. Colleagues who can open the account still edit everything else on the request |
 | Recall (In Approval) | The person who submitted it, or an administrator |
 | Approve or reject | The approvers, from their **Inbox** ([Approval](#approval)) |
 | Register Invoice, Cancel Request (To Invoice, with a reason), Invoicing Complete | Finance: Accounts Receivable and the Finance Controller |

@@ -294,10 +294,12 @@ describe('every refusal names a code the platform will echo (#1075)', () => {
     // lines of a save at once: the price fill's refusal (on two objects), the
     // line freeze and `quote_total_rollup`'s second look each stand in the
     // insert hook and in the update one, so four more.
+    // 178 until hotcrm#3288 added one in `invoice_request_source_guard`: who
+    // changes the order, the contract or the account of a stored request.
     // The number is hand-maintained on purpose: a new refusal has to be a
     // deliberate edit here, so a guard that quietly stopped being swept cannot
     // hide behind a count that follows it.
-    expect(sites).toHaveLength(178);
+    expect(sites).toHaveLength(179);
   });
 
   it('uses only members of the platform ErrorCode enum', () => {
