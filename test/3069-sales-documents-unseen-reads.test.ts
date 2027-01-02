@@ -220,3 +220,53 @@ describe('Print Status of a quote whose deal its owner cannot open', () => {
     expect(await status(quote)).toBe('opportunity_unapproved');
   }, 60_000);
 });
+
+/**
+ * The line hooks take all lines of a save at once (hotcrm#3175) and read their
+ * quotes, products and price books as the writer. None of them needs the
+ * quote's account or deal.
+ */
+describe('the lines of a quote whose account and deal its owner cannot open', () => {
+  const lines = (who: Person, records: Rec[]): ReturnType<typeof send> => send(who, 'POST', '/data/crm_quote_line_item/createMany', records as unknown as Rec);
+
+  it('several added in one save are priced, numbered and summed; a change too; frozen once it is settled', async () => {
+    const customer = await account(bob);
+    const product = await one('crm_product', { name: 'Gadget', product_code: `LN-${customer}`, is_active: true, list_price: 1_000, family: 'cloud' });
+    const deal = await one('crm_opportunity', { name: 'Hidden deal', crm_account: customer, stage: 'proposal', amount: 5_000, close_date: '2030-01-01', owner_id: bob.id });
+    const quote = await document('crm_quote', customer, ann, { crm_opportunity: deal });
+    for (const [object, id] of [['crm_account', customer], ['crm_opportunity', deal]] as const) {
+      expect(await letters(ann, object, id, 'R'), `the premise: ${object}`).toBe('-');
+    }
+    const line = { crm_quote: quote, crm_product: product, quantity: 2 };
+    const added = await lines(ann, [line, { ...line, unit_price: 900 }]);
+    expect(added.status, JSON.stringify(added.body)).toBe(201);
+    const stored = (await verify.rows('crm_quote_line_item', { crm_quote: quote }) as Rec[])
+      .sort((a, b) => a.line_number - b.line_number);
+    expect(stored.map((l) => [l.line_number, l.product_title, l.list_price, l.unit_price])).toEqual([[1, 'Gadget', 1_000, 1_000], [2, 'Gadget', 1_000, 900]]);
+    expect((await row('crm_quote', quote))?.subtotal).toBe(3_800);
+
+    expect((await send(ann, 'PATCH', `/data/crm_quote_line_item/${stored[0].id}`, { quantity: 1 })).status).toBe(200);
+    expect((await row('crm_quote', quote))?.subtotal).toBe(2_800);
+
+    await force('crm_quote', quote, { status: 'accepted' });
+    expect((await lines(ann, [line, line])).status).toBe(409);
+  }, 60_000);
+
+  it('a colleague\'s quote among them refuses the save, as an id that does not exist', async () => {
+    const customer = await account(ann);
+    const product = await one('crm_product', { name: 'Gizmo', product_code: `LM-${customer}`, is_active: true, list_price: 1_000, family: 'cloud' });
+    const own = await document('crm_quote', customer, ann);
+    const theirs = await document('crm_quote', customer, bob, { name: 'Secret quote' });
+    const settled = await document('crm_quote', customer, bob, { name: 'Secret quote' });
+    await force('crm_quote', settled, { status: 'accepted' });
+    const answers = [];
+    for (const quote of ['no-such-quote-00', theirs, settled]) {
+      const answer = await lines(ann, [own, quote].map((crm_quote) => ({ crm_quote, crm_product: product, quantity: 1 })));
+      expect(answer.status).toBeGreaterThanOrEqual(400);
+      answers.push(JSON.stringify([answer.status, answer.body]).replaceAll(quote, 'ID'));
+    }
+    expect(answers[0]).not.toContain('Secret');
+    expect(answers.slice(1)).toEqual([answers[0], answers[0]]);
+    expect(await verify.rows('crm_quote_line_item', { crm_quote: own })).toEqual([]);
+  }, 60_000);
+});

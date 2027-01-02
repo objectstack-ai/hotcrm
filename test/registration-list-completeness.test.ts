@@ -123,7 +123,7 @@ const named = (value: unknown): string => String(record(value)?.name ?? '<unname
  * useless without, so a value that has stopped being one is rejected rather
  * than half-recognised. Measured shapes on d9c2ef2:
  *
- *   hook          name, object (one name, or a list — `quote_workflow`, #2060),
+ *   hook          name, object (one name, or a list),
  *                 events[], priority, description, handler()
  *   skill         name, label, description, surface, instructions, tools[], active
  *   sharing rule  name, label, object, type, condition, accessLevel, sharedWith

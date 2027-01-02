@@ -215,9 +215,10 @@ describe('line-item rollups keep parent totals in sync', () => {
   });
 
   it('quote total rollup fires on line-item insert/update/delete', () => {
-    const h = hookNamed('quote_total_rollup');
+    // New lines are taken all at once, by a hook of their own (hotcrm#3175).
+    const events = ['quote_total_rollup', 'quote_total_rollup_update'].flatMap((name) => hookNamed(name).events);
     for (const ev of ['afterInsert', 'afterUpdate', 'afterDelete']) {
-      expect(h.events, `rollup must fire on ${ev}`).toContain(ev);
+      expect(events, `rollup must fire on ${ev}`).toContain(ev);
     }
   });
 
