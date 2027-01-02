@@ -801,7 +801,7 @@ export const en: TranslationData = {
           },
           refusals: {
             FORBIDDEN: {
-              message: 'Only the person who requested this invoice copies lines onto it.',
+              message: 'Only the person who requested this invoice, or its owner, copies lines onto it.',
             },
             RECORD_NOT_FOUND: {
               message: 'This invoice request no longer exists.',
