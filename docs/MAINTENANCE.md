@@ -18,7 +18,7 @@ management surface. Know which file owns which fact:
 | --- | --- |
 | Conventions for humans + AI agents | [`AGENTS.md`](../AGENTS.md) |
 | Customer requirements → product disposition | [`docs/requirements/`](requirements/README.md) |
-| App identity (id, namespace, version) | the seven package manifests — [`src/sales/index.ts`](../src/sales/index.ts) (the app, the artifact's identity) and one `src/<module>/index.ts` per module (`service`, `revenue`, `marketing`, `o2c`, `expense`, `psa`), listed in [`objectstack.config.ts`](../objectstack.config.ts) — + [`objectstack.manifest.json`](../objectstack.manifest.json) |
+| App identity (id, namespace, version) | the six package manifests — [`src/sales/index.ts`](../src/sales/index.ts) (the app, the artifact's identity) and one `src/<module>/index.ts` per module (`service`, `revenue`, `marketing`, `o2c`, `expense`), listed in [`objectstack.config.ts`](../objectstack.config.ts) — + [`objectstack.manifest.json`](../objectstack.manifest.json) |
 | What metadata exists (live counts) | [`docs/STATUS.md`](STATUS.md) — regenerated from `pnpm validate` |
 | How it ships | [`docs/RELEASE_STRATEGY.md`](RELEASE_STRATEGY.md) |
 | What changed, per release | [`CHANGELOG.md`](../CHANGELOG.md) + `.changeset/` |
@@ -55,16 +55,17 @@ can silently invalidate existing metadata or **seed data** (see §4). Treat ever
 1. Bump all `@objectstack/*` deps in [`package.json`](../package.json) together —
    they are released in lockstep, so keep them on one version line.
 2. Update `engines.protocol` in [`objectstack.manifest.json`](../objectstack.manifest.json)
-   to match the installed `@objectstack/spec` (e.g. `^19.0.0`; the template manifest
+   to the protocol the installed `@objectstack/spec` speaks — its handshake constant
+   `PROTOCOL_VERSION` (`@objectstack/spec/kernel`), not the package version: spec
+   19.1.0 still speaks `19.0.0`, so the range stays `^19.0.0` (the template manifest
    carries no `specVersion` since 18.4.0, ADR-0049), and the same
-   range declared in all seven package manifests
+   range declared in all six package manifests
    ([`src/sales/index.ts`](../src/sales/index.ts),
    [`src/service/index.ts`](../src/service/index.ts),
    [`src/revenue/index.ts`](../src/revenue/index.ts),
    [`src/marketing/index.ts`](../src/marketing/index.ts),
    [`src/o2c/index.ts`](../src/o2c/index.ts),
-   [`src/expense/index.ts`](../src/expense/index.ts),
-   [`src/psa/index.ts`](../src/psa/index.ts); the list of packages is
+   [`src/expense/index.ts`](../src/expense/index.ts); the list of packages is
    [`objectstack.config.ts`](../objectstack.config.ts)) and the manifest to the
    new protocol major (ADR-0087; the runtime refuses to load the app under a
    protocol major outside this range).
@@ -122,7 +123,7 @@ both before strict validation is safe to enable.
 roll-up `count` / `sum` columns left `NULL` on rows saved before the column
 existed or before the create-time fix. **It applies to HotCRM**: the app
 declares platform roll-up fields (`Field.summary(`) over child objects in
-the sales, revenue, Order to Cash, Expenses and Project Delivery packages, and
+the sales, revenue, Order to Cash and Expenses packages, and
 `master_detail` relationships beside them — `git grep -n "Field.summary(" -- src`
 lists the roll-ups, `git grep -n "Field.masterDetail(" -- src` the relationships.
 The platform computes a roll-up when a child row is written, so a roll-up
@@ -485,8 +486,9 @@ the line total, so nothing is lost). The writer is the packaged flow **Won Deals
 Take Their Accepted Quote's Net Amount** (`won_net_amount_backfill`), shipped
 switched off:
 
-1. Scheduled work must be on for the deployment
-   (`OS_AUTOMATION_SCHEDULED_WORK_ENABLED=true`, see
+1. Scheduled work must be on for the deployment (the default since
+   ObjectStack 19.1.0: `OS_AUTOMATION_SCHEDULED_WORK_ENABLED` unset or
+   `true`/`1`/`on`/`yes`, not `false`/`0`/`off`/`no`; see
    `content/docs/(operate)/administration/automation.mdx`).
 2. Switch the flow on (Administration › Automation, *Switching a packaged
    flow*). It runs on the hour.
@@ -580,9 +582,10 @@ its seed for a while after that, and the script waits for the seed to finish
 That creates the non-admin demo users the table declares (`na.rep@` /
 `eu.rep@` / `sales.manager@` / `service.agent@` / `service.manager@` /
 `finance.controller@` / `ar.accountant@` / `consultant@objectos.ai`, all `demo1234`), assigns
-their positions, hands them the demo book by
+their positions and the two reps' manager, hands them the demo book by
 re-stamping `owner_id` on the routed objects (each seeded case goes to the
-service manager when it is escalated or critical, to the service agent otherwise), and re-evaluates every sharing
+service manager when it is escalated or critical, to the service agent otherwise;
+each quote, contract and order to the owner of its deal), and re-evaluates every sharing
 rule so the already-seeded accounts materialise grants. It is idempotent,
 self-verifying (non-zero exit if the layers do not connect) and prints both what
 each user can see and what each user owns:
@@ -604,19 +607,60 @@ and the account's Order to Cash figures, and the script checks, signed in as
 each, that invoices and payments answer them with rows. Neither owns any seeded
 record — finance does not own the routed book ([#2821]).
 
-The consultant (Project Team Member) is there so Project Delivery has figures
-([#3023], ruling 7903867312 on [#3028]). The script staffs the Wayne Operations
-Module Rollout project with the dev admin as its project manager, the consultant
-and the finance controller. The consultant books her hours for last week and
-this week, and the script submits last week's timesheet as her and approves it
-as the dev admin through the approvals door, so the project's Actual Cost,
-Approved Hours and Budget Used read above zero. The dev admin books no hours:
-on a box with one administrator nobody could approve them.
+The consultant (Project Team Member) and the project staffing ([#3023], [#3028])
+left with Project Delivery (hotcrm#3214); they are kept in `parked/project-delivery/`.
+
+The two reps have the sales manager as their manager ([#3036], D2 a), so she
+approves what they submit; nobody else has one. The script sets it through
+`POST /api/v1/auth/admin/set-user-manager`, the door Setup's *Set Manager* uses:
+the data API refuses `sys_user.manager_id`. A manager somebody set by hand stays.
+
+The Expenses app cannot be seeded either, so the script files its rows as the
+people themselves ([#3038]): expenses, itinerary lines and travel requests
+written signed in as their owner, sent with the app's submit actions, decided
+by the sales manager, the dev admin (the project's manager) or finance through
+the approvals door, and one report marked paid by the finance controller. It
+never writes a status. The story is a table in
+[`scripts/lib/demo-expenses.ts`](../scripts/lib/demo-expenses.ts). It is filed
+once, dated from the day it is filed, and a later run leaves it alone; it is in
+English, as a local boot's sample data is. The large report is sized from
+`EXPENSE_FINANCE_REVIEW_AMOUNT`, and the rejected dinner is over the sample
+client entertainment standard on purpose. The script then reads each person's
+lists signed in as them and exits non-zero if one is empty. That includes a
+list somebody emptied by using the demo: `pnpm demo:reset` gives a fresh set.
+
+A vote on a knowledge article names its reader, so it cannot be seeded either
+([#3039]). The two reps, the service agent and the service manager vote on five
+published articles with the article's own Helpful and Not Helpful actions, and
+the app recounts each article from its votes. The votes are a table in
+[`scripts/lib/demo-article-votes.ts`](../scripts/lib/demo-article-votes.ts).
+A person who already has a vote on an article keeps it, a changed one included,
+so a second run adds none and a stopped run is finished by running it again; a
+vote somebody withdrew comes back. The script exits non-zero when the app
+refuses a vote or an article's counts are not its votes.
 
 Leads go to the rep whose territory holds the account the lead's company
 matches. The rest are dealt in seeded-email order to the rep with fewer leads,
 and every third stays with the sales manager. The deal is made once: a database
 staffed by an earlier version keeps its old owners until `pnpm demo:reset`.
+
+Quotes, contracts and orders go to the owner of the deal they name; one that
+names no deal goes to the rep whose territory holds its account ([#3069]). The
+account's own owner does not count: that is the dev admin, on purpose (below).
+The script does not write plan steps, invoice requests, invoices or payments:
+the app gives them the owner of their order, else of their contract, so they
+move with it. A payment on an account alone stays with the account's owner.
+Every quote, contract and order in the sample data is on a North American
+account, so the North America rep has them all and the Europe rep has none; the
+sample data has no invoice request. A second run hands over what is still on the
+dev admin, so a database staffed by an earlier version gets these too.
+
+What is locked: a document waiting for approval stays where it is, and the run
+says so; decide or recall the approval and run the script again. An activated
+contract, a completed order or an accepted quote goes over, because their locks
+hold the terms and not the owner. A row the server refuses for any other reason
+keeps its owner, the rest goes over, and the script exits non-zero naming the
+row and the reason.
 
 Who exists and which positions they hold is a table —
 [`src/sales/sharing/demo-staffing.ts`](../src/sales/sharing/demo-staffing.ts). Adding a
@@ -657,16 +701,20 @@ Three things worth knowing before changing any of it:
 [#2821]: https://github.com/objectstack-ai/hotcrm/issues/2821
 [#3023]: https://github.com/objectstack-ai/hotcrm/issues/3023
 [#3028]: https://github.com/objectstack-ai/hotcrm/issues/3028
+[#3036]: https://github.com/objectstack-ai/hotcrm/issues/3036
+[#3038]: https://github.com/objectstack-ai/hotcrm/issues/3038
+[#3039]: https://github.com/objectstack-ai/hotcrm/issues/3039
+[#3069]: https://github.com/objectstack-ai/hotcrm/issues/3069
 [objectstack#16549]: https://github.com/objectstack-ai/objectstack/issues/16549
 
 ## 5. Releasing
 
 HotCRM ships as **one** release artifact (`hotcrm` / `app.objectstack.hotcrm`)
-carrying seven packages: the app package and six modules. `changeset version` writes
-`package.json` and `CHANGELOG.md`; the seven package manifests' `version`
+carrying six packages: the app package and five modules. `changeset version` writes
+`package.json` and `CHANGELOG.md`; the six package manifests' `version`
 (`src/sales/index.ts`, `src/service/index.ts`, `src/revenue/index.ts`,
-`src/marketing/index.ts`, `src/o2c/index.ts`, `src/expense/index.ts`,
-`src/psa/index.ts`) and the marketplace publish note
+`src/marketing/index.ts`, `src/o2c/index.ts`, `src/expense/index.ts`)
+and the marketplace publish note
 are matched to it by hand, and `pnpm verify` fails if a manifest drifts from
 `package.json`.
 

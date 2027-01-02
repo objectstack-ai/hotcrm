@@ -118,24 +118,19 @@ describe('one ownership column, and it is `owner_id`', () => {
       ['crm_event_attendee',        'controlled_by_parent'],
       ['crm_price_book_entry',      'controlled_by_parent'],
       ['crm_billing_info',          'controlled_by_parent'],
-      ['crm_invoice_request',       'controlled_by_parent'],
       ['crm_invoice_request_line',  'controlled_by_parent'],
-      ['crm_billing_milestone',     'controlled_by_parent'],
-      ['crm_invoice',               'controlled_by_parent'],
       ['crm_invoice_line',          'controlled_by_parent'],
       ['crm_invoice_reversal',      'controlled_by_parent'],
-      ['crm_payment',               'controlled_by_parent'],
-      ['crm_project_member',        'controlled_by_parent'],
-      ['crm_project_task',          'controlled_by_parent'],
-      ['crm_time_entry',            'controlled_by_parent'],
-      ['crm_project_budget',        'controlled_by_parent'],
-      ['crm_project_budget_line',   'controlled_by_parent'],
+      ['crm_contract_change',       'controlled_by_parent'],
       ['crm_expense_request_line',  'controlled_by_parent'],
       // A shared catalog. It never had an app-level owner either — "who added
       // this SKU" is not a permission boundary, and the dashboards that group
       // by owner opt out of it by name.
       ['crm_product',               'shared catalog, public_read'],
     ]);
+    // The owner of these four is the owner of their order, else of their
+    // contract, else of the customer (hotcrm#3069): derived, so `readonly`.
+    const DERIVED_OWNER = new Set(['crm_billing_milestone', 'crm_invoice', 'crm_invoice_request', 'crm_payment']);
     // Guard the guard: an exemption for an object that no longer exists is an
     // exemption that silently covers nothing.
     for (const name of NO_SURFACED_OWNER.keys()) {
@@ -158,7 +153,9 @@ describe('one ownership column, and it is `owner_id`', () => {
       // clone path strips system columns so a copy is stamped to the cloner
       // instead of inheriting (and then being denied as) the source's owner.
       if (field.system !== true) bad.push(`${name}.owner_id: not marked system:true`);
-      if (field.readonly === true) bad.push(`${name}.owner_id: readonly — ownership is transferable`);
+      if (DERIVED_OWNER.has(name)) {
+        if (field.readonly !== true) bad.push(`${name}.owner_id: not readonly — it is derived, never written by a person`);
+      } else if (field.readonly === true) bad.push(`${name}.owner_id: readonly — ownership is transferable`);
       // A `defaultValue` here would be the old model's mistake: it evaluated to
       // nothing on every user-less write (#620) while looking like a guarantee.
       // The middleware stamp is the guarantee.
@@ -340,14 +337,16 @@ describe('allowTransfer is granted deliberately', () => {
   });
 
   it('sales_manager can reassign exactly the book it owns the number for', () => {
-    // The rule: transfer follows `modifyAllRecords` on this set — the sales
-    // stack, and nothing beyond it. Campaigns, cases and the product catalog
-    // are edit-only for a manager and stay untransferable.
+    // The rule: transfer follows the write reach over other people's records:
+    // Modify All (the documents that still follow the account) or the record
+    // scope Own Company on writes (hotcrm#3069) — the sales stack, and nothing
+    // beyond it. Campaigns, cases and the product catalog are edit-only for a
+    // manager and stay untransferable.
     //
-    // Two rostered deviations (AGENTS.md rule 11). `crm_contract` (#2697,
-    // ruled 2026-11-19): the manager reassigns a contract on the reach of its
-    // edit, which comes through the account (`controlled_by_parent`), with no
-    // Modify All. `crm_forecast`: #2277
+    // Three rostered deviations (AGENTS.md rule 11). `crm_contract` (#2697,
+    // ruled 2026-11-19) and `crm_contact` (hotcrm#3069): the manager reassigns
+    // them on the reach of their edit, which comes through the account
+    // (`controlled_by_parent`), so they carry no scope. `crm_forecast`: #2277
     // (ruling B) replaced Modify All there with an edit share so that
     // `allowDelete: false` is enforced, and the transfer bit stayed — the
     // profile's capability is authored precisely so it survives a narrowing
@@ -355,14 +354,14 @@ describe('allowTransfer is granted deliberately', () => {
     // real write grant: the manager edits every forecast through the
     // `forecast_manager_sharing` share, and reassigning one is measured in
     // `test/forecast-manager-edit-share.test.ts`.
-    const TRANSFER_WITHOUT_MODIFY_ALL = ['crm_contract', 'crm_forecast'];
-    const modifyAll = Object.entries(objectsOf('sales_manager'))
-      .filter(([, p]) => p?.modifyAllRecords === true).map(([o]) => o).sort();
-    expect(modifyAll.length, 'sales_manager holds modifyAllRecords nowhere — rule vacuous').toBeGreaterThan(4);
-    for (const o of TRANSFER_WITHOUT_MODIFY_ALL) {
-      expect(objectsOf('sales_manager')[o]?.modifyAllRecords, `${o} is back on Modify All — drop it from the roster`).not.toBe(true);
+    const TRANSFER_WITHOUT_WIDE_WRITE = ['crm_contact', 'crm_contract', 'crm_forecast'];
+    const writesWide = Object.entries(objectsOf('sales_manager'))
+      .filter(([, p]) => p?.modifyAllRecords === true || p?.writeScope === 'company').map(([o]) => o).sort();
+    expect(writesWide.length, 'sales_manager writes wide nowhere — rule vacuous').toBeGreaterThan(4);
+    for (const o of TRANSFER_WITHOUT_WIDE_WRITE) {
+      expect(writesWide, `${o} writes wide again — drop it from the roster`).not.toContain(o);
     }
-    expect(transfersIn('sales_manager')).toEqual([...modifyAll, ...TRANSFER_WITHOUT_MODIFY_ALL].sort());
+    expect(transfersIn('sales_manager')).toEqual([...writesWide, ...TRANSFER_WITHOUT_WIDE_WRITE].sort());
   });
 
   it('service_agent may assign a TASK and nothing else', () => {

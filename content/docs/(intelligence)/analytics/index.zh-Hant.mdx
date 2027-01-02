@@ -17,11 +17,11 @@ HotCRM 分析將你的 CRM 活動轉化為**決策**。三個層次協同運作�
 
 | 層次 | 作用 |
 | --- | --- |
-| [**儀表板**](/zh-Hant/docs/analytics/dashboards) | **七個**開箱即用的儀表板 —— CRM Overview、Sales Performance、Sales Activity、Customer Service、Executive Overview、Product Catalog、Projects Overview |
+| [**儀表板**](/zh-Hant/docs/analytics/dashboards) | **六個**開箱即用的儀表板 —— CRM Overview、Sales Performance、Sales Activity、Customer Service、Executive Overview、Product Catalog |
 | [**報表**](/zh-Hant/docs/analytics/reports) | **十份**標準報表 —— 交易 4 份、工單 3 份，線索、客戶、流失各 1 份 |
-| [**多維資料集**](/zh-Hant/docs/analytics/cubes) | `src/sales/datasets/`、`src/service/datasets/`、`src/revenue/datasets/` 和 `src/psa/datasets/` 下的**十一個** dataset，也就是上面兩層按名字繫結的那一層 |
+| [**多維資料集**](/zh-Hant/docs/analytics/cubes) | `src/sales/datasets/`、`src/service/datasets/` 和 `src/revenue/datasets/` 下的**九個** dataset，也就是上面兩層按名字繫結的那一層 |
 
-上表有兩個數字過去寫的是別的樣子，去找東西之前值得先知道。**這裡沒有合約報表** —— 也建不出來：這些 dataset 只讀十一個物件，`crm_contract` 不在其中，所以分析裡沒有任何東西能對合約做計數、求和或分組。另外，**沒有任何 cube 叫這四個名字** —— *Sales*、*Pipeline*、*Service*、*Marketing* 在應用裡零命中。前三個由哪些 dataset 回答、第四個為什麼連資料來源都沒有，見 [多維資料集](/zh-Hant/docs/analytics/cubes)。
+上表有兩個數字過去寫的是別的樣子，去找東西之前值得先知道。**這裡沒有合約報表**：自帶的 dataset 只讀十一個物件，`crm_contract` 不在其中。管理員可以為合約[新增資料來源](/zh-Hant/docs/analytics/reports#add-a-data-source)，再新建報表。另外，**沒有任何 cube 叫這四個名字** —— *Sales*、*Pipeline*、*Service*、*Marketing* 在應用裡零命中。前三個由哪些 dataset 回答、第四個為什麼沒有自帶的資料來源，見 [多維資料集](/zh-Hant/docs/analytics/cubes)。
 
 ## 開箱即用的能力
 
@@ -30,8 +30,7 @@ HotCRM 分析將你的 CRM 活動轉化為**決策**。三個層次協同運作�
 - ✅ **即時儀表板**，近乎即時更新。
 - ✅ **處處可下鑽** — 點擊圖表的某一段，即可檢視其背後的記錄。
 - ✅ **角色感知的合計** — 業務代表看到自己的數字，經理看到團隊彙總，高階主管看到全公司範圍。
-- ✅ **匯出到 Excel / CSV** — 任何報表均可匯出。
-- ✅ **訂閱定時推送** — 每週一早晨在收件匣裡收到儀表板 PDF。
+- ✅ **匯出到 Excel / CSV** — 除 **Customer Churn Signals** 外，每份報表都可匯出。
 
 ## 共享規則如何應用於分析
 
@@ -47,25 +46,25 @@ HotCRM 分析將你的 CRM 活動轉化為**決策**。三個層次協同運作�
 
 ## 在哪裡可以找到
 
-在 Sales 應用裡，分析內容分在兩個群組下。**Insights** 在應用載入時自動展開，**Reports** 是摺疊的。Service 應用與 Marketing 應用也各有自己的 **Reports** 群組：
+在 Sales 應用裡，分析內容分在 **Analytics** 和 **Reports** 兩個群組下，應用載入時兩者都是摺疊的，點一下即可展開。Service 應用與 Marketing 應用也各有自己的 **Reports** 群組：
 
-- **Insights** —— 跨職能的那塊儀表板 **CRM Overview**，以及預測記錄本身 **Forecasts**。
+- **Analytics** —— **Sales Performance**、跨職能的那塊儀表板 **CRM Overview**、預測記錄本身 **Forecasts**，以及 **Sales Activity**。
 - **Reports** —— Sales 應用裡是 **Opportunities by Stage**、**Won Opportunities by Owner**、**Pipeline Coverage by Quarter**、**Opportunity Funnel by Owner**、**Lead Engagement by Month**、**Accounts by Industry and Type**、**Customer Churn Signals**；Service 應用裡是 **Cases by Status and Priority**、**SLA on Closed Cases**、**Cases Opened by Day**，以及再出現一次的 **Customer Churn Signals**；Marketing 應用裡是再出現一次的 **Lead Engagement by Month**。套件自帶的每一張報表都有條目，每個條目都用報表自身的標題；見 [報表](/zh-Hant/docs/analytics/reports)。
 
 能讀取一張報表統計的記錄，才看得到它的條目。服務專員讀不了商機，看到的是線索、客戶與工單報表；讀不了工單的人看不到那三張工單報表。
 
-沒有 *Analytics* 群組，側邊欄上也沒有任何條目叫 *Dashboards* 或 *Cubes*。其餘儀表板各自釘在負責它的群組下 —— **Sales Performance** 和 **Product Catalog** 在 Sales、**Sales Activity** 在 Activity，**Service Overview** 是 Service 應用的第一個條目。整條側邊欄逐組的列法，見 [快速導覽](/zh-Hant/docs/getting-started/quick-tour)。
+原來的 *Insights* 群組現在叫 **Analytics**，側邊欄上也沒有任何條目叫 *Dashboards* 或 *Cubes*。其餘儀表板各自釘在負責它的群組下 —— **Product Catalog** 在 **Products** 下、挨著產品目錄，**Service Overview** 是 Service 應用的第一個條目。整條側邊欄逐組的列法，見 [快速導覽](/zh-Hant/docs/getting-started/quick-tour)。
 
 ## AI 驅動的洞察
 
 **在本應用這一側，沒有任何東西把 Copilot 連到某個 dataset 上。** `src/sales/skills/` 與 `src/service/skills/` 下的六個技能，沒有一個點名任何 dataset、cube 或度量。其中負責回答資料問題的那個 —— **Live Data Access** —— 接的是平台的物件工具，而它的指令要求先重新讀一遍物件的 schema，再在記錄上做彙總。所以 Copilot 的回答是從物件上算出來的，而不是從編譯好的 cube 上讀出來的。
 
-這也決定了能問它什麼。*"是什麼造成了承諾額與預測額之間的差距？"* 背後是有資料的：預測記錄上真實帶著 **Commit**、**Quota**、**Closed Won**、**Pipeline** 四個數字，在 **Forecast Metrics** dataset 上發布為 **Commit**、**Quota**、**Closed**、**Pipeline** 四個度量。*"為什麼上一季東區比西區少成交了 3 筆交易？"* 與 *"告訴我哪些產品與更長的銷售週期相關。"* 則沒有 —— 交易上不存區域，沒有任何 dataset 讀行項目，而商機唯一帶著的那個時長（**Days in Current Stage**）是查詢之後才算的公式，什麼都彙總不了。這些限制是從哪兒來的，見 [多維資料集](/zh-Hant/docs/analytics/cubes)。
+這也決定了能問它什麼。*"是什麼造成了承諾額與預測額之間的差距？"* 背後是有資料的：預測記錄上真實帶著 **Commit**、**Quota**、**Closed Won**、**Pipeline** 四個數字，在 **Forecast Metrics** dataset 上發布為 **Commit**、**Quota**、**Closed**、**Pipeline** 四個度量。*"為什麼上一季東區比西區少成交了 3 筆交易？"* 與 *"告訴我哪些產品與更長的銷售週期相關。"* 則沒有 —— 交易上不存區域，自帶的 dataset 都不讀行項目，而商機唯一帶著的那個時長（**Days in Current Stage**）是查詢之後才算的公式，什麼都彙總不了。這些限制是從哪兒來的，見 [多維資料集](/zh-Hant/docs/analytics/cubes)。
 
 平台自帶的 agent 是否另外也讀編譯後的 cube，是關於執行時而不是關於本應用的問題 —— 所以本頁對它不做任何方向上的斷言，請對著你自己的部署去核。銷售側的技能各自做什麼，見 [銷售技能](/zh-Hant/docs/ai-copilot/sales-copilot)。
 
 ## 從這裡開始
 
-- [儀表板](/zh-Hant/docs/analytics/dashboards) —— 七個內建儀表板。
+- [儀表板](/zh-Hant/docs/analytics/dashboards) —— 六個內建儀表板。
 - [報表](/zh-Hant/docs/analytics/reports) —— 十份標準報表。
 - [多維資料集](/zh-Hant/docs/analytics/cubes) —— 底下的十一個 dataset，這一層能回答什麼、又到哪裡為止。

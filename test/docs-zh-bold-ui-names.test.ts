@@ -218,12 +218,14 @@ const labelsOf = (cls: Cls): Set<string> =>
  * rule 6 is reported on #2611's PR, not decided here.
  */
 const HANT: Record<string, string> = {
-  'apps.crm_psa.label': '項目交付',
   'objects.crm_account._actions.log_call.label': '記錄通話',
   'objects.crm_account.fields.approval_status.label': '審批狀態',
   'objects.crm_account.fields.approval_status.options.pending': '待審批',
   'objects.crm_account.fields.tier.label': '客戶分層',
-  'objects.crm_knowledge_article.fields.related_to_case.label': '來源工單',
+  'objects.crm_case._views.escalated_cases.label': '已升級工單',
+  'objects.crm_case._views.unassigned_triage.label': '未分派 — 待分診',
+  'objects.crm_contract._views.renewal_calendar.label': '續約日曆',
+  'objects.crm_event._views.my_events.label': '我的日曆',
   'objects.crm_knowledge_article.label': '知識文章',
   'objects.crm_lead._actions.convert_lead.label': '轉化線索',
   'objects.crm_lead._views.suspected_duplicates.label': '疑似重複線索',
@@ -232,14 +234,14 @@ const HANT: Record<string, string> = {
   'objects.crm_opportunity._actions.generate_quote.label': '生成報價單',
   'objects.crm_opportunity._views.all_opportunities.label': '全部商機',
   'objects.crm_opportunity._views.pipeline_kanban.label': '銷售流水線',
+  'objects.crm_opportunity._views.stale_opportunities.label': '⚠️ 停滯商機 · 按階段停留時間排序',
   'objects.crm_opportunity._views.tender_this_quarter.label': '本季度預計招標',
   'objects.crm_opportunity.fields.forecast_category.label': '預測類別',
   'objects.crm_opportunity.fields.qualification_approval_status.label': '立項審批',
   'objects.crm_opportunity.fields.status_change_approval_status.label': '狀態變更審批',
   'objects.crm_product.fields.datasheet.label': '規格書',
-  'objects.crm_project.fields.crm_opportunity.label': '商機',
-  'objects.crm_project.fields.crm_sales_order.label': '訂單',
   'objects.crm_quote._actions.reject_quote.label': '拒絕',
+  'objects.crm_task._views.all_tasks.label': '全部任務',
 };
 
 /**
@@ -247,6 +249,9 @@ const HANT: Record<string, string> = {
  * Keyed `face|page|class|text` (page relative to `content/docs/`).
  */
 const ALLOWED: Record<string, string> = {
+  // The release note of the version that shipped Project Delivery, an app the
+  // package no longer carries (hotcrm#3214): history, named as it shipped.
+  'zh-Hans|whats-new.zh-Hans.mdx|app|项目交付': 'an app of an earlier release, not packaged since hotcrm#3214',
   // A modifier on a noun, not a name: "live object metadata".
   'zh-Hans|ai-copilot/skills.zh-Hans.mdx|object|实时': 'adjective (live), not an object name',
   'zh-Hant|ai-copilot/skills.zh-Hant.mdx|object|即時': 'adjective (live), not an object name',
@@ -259,10 +264,6 @@ const ALLOWED: Record<string, string> = {
   'zh-Hant|guides/import-and-export.zh-Hant.mdx|action|匯出': 'platform list-toolbar button',
   'zh-Hans|guides/import-and-export.zh-Hans.mdx|action|灾难恢复': 'an operation named in prose, not a button',
   'zh-Hant|guides/import-and-export.zh-Hant.mdx|action|災難復原': 'an operation named in prose, not a button',
-  'zh-Hans|guides/files-and-comments.zh-Hans.mdx|action|删除': 'platform record button',
-  'zh-Hant|guides/files-and-comments.zh-Hant.mdx|action|刪除': 'platform record button',
-  'zh-Hans|guides/files-and-comments.zh-Hans.mdx|action|下载': 'platform attachment button',
-  'zh-Hant|guides/files-and-comments.zh-Hant.mdx|action|下載': 'platform attachment button',
   'zh-Hans|sales/approvals.zh-Hans.mdx|action|批准': 'approval plugin button (sys_approval_request)',
   'zh-Hant|sales/approvals.zh-Hant.mdx|action|批准': 'approval plugin button (sys_approval_request)',
   'zh-Hans|service/cases.zh-Hans.mdx|action|认领': 'platform queue button, not an app action',
@@ -351,7 +352,7 @@ const unresolved = (face: Face): string[] =>
   HITS[face].filter((h) => !resolves(h) && !(keyOf(h) in ALLOWED)).map((h) => `${h.page}:${h.line} ${h.cls} 「${h.text}」`);
 
 /** The newer modules' doc folders, as a floor on what the rule reads there. */
-const MODULE_DIRS = ['order-to-cash/', 'projects/', 'expenses/'];
+const MODULE_DIRS = ['order-to-cash/', 'expenses/'];
 
 /* ------------------------------------------------------------------ rules */
 
@@ -381,7 +382,7 @@ describe('a bold UI name on a Chinese docs page is the zh-CN pack word (#2611)',
         if (hasActions && !paths.some(([, v]) => v.cls === 'action')) gaps.push(`${pkg}: no action label`);
       }
       expect(gaps, `package words missing from the vocabulary:\n  ${gaps.join('\n  ')}`).toEqual([]);
-      expect(packageStacks.length, 'fewer package stacks than the artifact ships').toBeGreaterThanOrEqual(7);
+      expect(packageStacks.length, 'fewer package stacks than the artifact ships').toBeGreaterThanOrEqual(6);
     });
 
     it.each(FACES)('%s: the rule reads real pages and real cued names', (face) => {

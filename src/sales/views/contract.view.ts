@@ -1,6 +1,7 @@
 // Copyright (c) 2025 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { defineView } from '@objectstack/spec/ui';
+import { sellerNotOwningCompanyView } from './_seller-not-owning-company';
 
 /**
  * Contract Views
@@ -9,6 +10,8 @@ import { defineView } from '@objectstack/spec/ui';
  *   • calendar — start/end dates
  *   • gantt    — contract terms timeline
  *   • timeline — chronological contract stream
+ *   • grid     — ended in the last 90 days, to follow up (hotcrm#3259)
+ *   • grid     — contracts whose seller is not their owning company
  */
 export const ContractViews = defineView({
   list: {
@@ -97,5 +100,36 @@ export const ContractViews = defineView({
         scale: 'quarter',
       },
     },
+
+    /**
+     * Ended, to follow up (hotcrm#3259): contracts that ended in the last 90
+     * days, for a renewal or a close-out. Activated AND Expired, not Activated
+     * alone: `contract_expiration` turns an Activated contract Expired the
+     * night after its End Date wherever scheduled work runs, so "ended and
+     * still Activated" would be empty on most installs. Terminated is left
+     * out: it was closed on purpose. This is not a "handled" mark — a
+     * contract leaves after 90 days or when its End Date changes.
+     *
+     * `{today}` and `{90_days_ago}` resolve on the read path to day strings
+     * (`resolveFilterTokens`), measured against a real engine in
+     * `test/contract-ended-follow-up-view.test.ts`.
+     */
+    ended_to_follow_up: {
+      name: 'ended_to_follow_up',
+      type: 'grid',
+      label: 'Ended, to follow up',
+      userActions: { editInline: true },
+      data: { provider: 'object', object: 'crm_contract' },
+      columns: ['name', 'contract_number', 'crm_account', 'status', 'contract_value', 'end_date', 'auto_renewal', 'owner_id'],
+      filter: [
+        { field: 'status', operator: 'in', value: ['activated', 'expired'] },
+        { field: 'end_date', operator: 'less_than', value: '{today}' },
+        { field: 'end_date', operator: 'greater_than_or_equal', value: '{90_days_ago}' },
+      ],
+      sort: [{ field: 'end_date', order: 'desc' }],
+    },
+
+    /** Documents to check in a group of companies (hotcrm#3068) */
+    seller_not_owning_company: sellerNotOwningCompanyView('crm_contract', { number: 'contract_number', amount: 'contract_value' }),
   },
 });

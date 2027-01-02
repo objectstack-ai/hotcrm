@@ -187,13 +187,15 @@ describe('an edit that leaves the status as stored still saves on an ended contr
     '%s edits a %s contract, with and without the status re-sent',
     async (key, status) => {
       const contract = await contractAt(status);
-      const plain = await patch(people[key], contract.id, { special_terms: 'Archived copy filed with legal.' });
+      // The name, not a term: an Expired contract keeps its terms locked
+      // (hotcrm#3220, `contract-activated-locks.test.ts`).
+      const plain = await patch(people[key], contract.id, { name: 'Archived copy filed with legal' });
       expect(plain.status).toBe(200);
       const resent = await patch(people[key], contract.id, { status, description: 'Closed out.' });
       expect(resent.status).toBe(200);
       const row = await stored(contract.id);
-      expect({ status: row.status, special_terms: row.special_terms, description: row.description })
-        .toEqual({ status, special_terms: 'Archived copy filed with legal.', description: 'Closed out.' });
+      expect({ status: row.status, name: row.name, description: row.description })
+        .toEqual({ status, name: 'Archived copy filed with legal', description: 'Closed out.' });
     },
   );
 });

@@ -3,7 +3,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { REFUSAL_CODES } from '../src/sales/objects/_refusal';
-import { hotcrmStack, signUpPerson, committedFile, type Person } from './helpers/verify-stack';
+import { hotcrmStack, signUpPerson, committedFile, systemInsert, type Person, QUOTE_APPROVED } from './helpers/verify-stack';
 
 /**
  * An accepted quote no longer makes its contact undeletable (#2161).
@@ -89,6 +89,8 @@ const build = async (status: string, quoteElsewhere = false) => {
     quote_date: '2026-01-01', expiration_date: '2030-12-31', tax: 100, internal_notes: `signed ${n}`, owner_id: manager.id,
     // Accepted requires the signed copy (#2317).
     ...(status === 'accepted' ? { signed_copy: await committedFile(verify, manager.id) } : {}),
+    // Approved (hotcrm#3207): its acceptance is judged by the contact gate alone.
+    ...(status === 'presented' ? QUOTE_APPROVED : {}),
   }]);
   return { account: account!, other: other!, contact: contact!, quote: (await stored('crm_quote', String(quote!.id)))! };
 };
@@ -213,15 +215,18 @@ describe('the gate still stands where #1017 put it', () => {
 
   // Born PRESENTED, not accepted: since #2366 a user cannot create a quote as
   // Accepted at all (`quote_workflow` refuses it before this rule is reached,
-  // pinned in `test/quote-settled-actions.test.ts`), so presented is the
-  // insert this gate still judges.
+  // pinned in `test/quote-settled-actions.test.ts`), and since hotcrm#3207 a
+  // user's create at Presented meets the quote approval first (a new quote has
+  // no lines, so it needs one), so a system insert is the create this gate
+  // still judges: `requiredWhen` applies on the write, whoever makes it.
   it('refuses a quote born presented with no contact (an insert has no previous row)', async () => {
     const { account } = await build('draft');
-    const res = await rest('POST', '/data/crm_quote', {
+    const err = await systemInsert(verify, 'crm_quote', {
       name: `EQ-${k}-born`, status: 'presented', crm_account: account.id,
       quote_date: '2026-01-01', expiration_date: '2030-12-31',
-    });
-    expectContactRequired(res);
+    }).then(() => null, (e: Rec) => e);
+    expect(err, 'a contact-less quote was born presented').toBeTruthy();
+    expect(JSON.stringify(err)).toMatch(/crm_contact|Contact/);
     expect(await verify.rows('crm_quote', { name: `EQ-${k}-born` })).toHaveLength(0);
   });
 });

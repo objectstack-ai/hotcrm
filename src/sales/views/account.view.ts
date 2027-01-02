@@ -38,6 +38,8 @@ export const AccountViews = defineView({
     pagination: { pageSize: 50, pageSizeOptions: [25, 50, 100] },
     exportOptions: { formats: ['csv', 'xlsx'] },
     compactToolbar: true,
+    // No owner entry: handing accounts over is the platform's Change Owner,
+    // which the same bar offers to whoever holds the transfer right (#3139).
     bulkActionDefs: [
       {
         name: 'update_tier',
@@ -59,24 +61,6 @@ export const AccountViews = defineView({
           },
         ],
         confirmText: 'Update tier on {{count}} account(s) to {{tier}}?',
-      },
-      {
-        name: 'transfer_owner',
-        label: 'Transfer Owner',
-        icon: 'user-check',
-        operation: 'update',
-        params: [
-          {
-            name: 'owner_id',
-            label: 'New Owner',
-            type: 'lookup',
-            // The platform registers `sys_user` — `user` matches no object and
-            // rendered an empty picker.
-            object: 'sys_user',
-            required: true,
-          },
-        ],
-        confirmText: 'Transfer ownership of {{count}} account(s)?',
       },
       {
         name: 'delete',
@@ -131,15 +115,20 @@ export const AccountViews = defineView({
       sort: [{ field: 'health_score', order: 'desc' }],
     },
 
-    /** Tier accounts: Enterprise (>= $10M ARR) */
+    /**
+     * The accounts whose Customer Tier is Enterprise (#3258). The view is named
+     * after the tier, so it selects by the tier, not by a revenue cut: an
+     * Enterprise account at $5M is in, an SMB account at $20M is out.
+     * Strategic is a tier of its own and stays out. Sorted by revenue.
+     */
     enterprise_accounts: {
       name: 'enterprise_accounts',
       type: 'grid',
       label: 'Enterprise Accounts',
       userActions: { editInline: true, hideFields: true },
       data: { provider: 'object', object: 'crm_account' },
-      columns: ['name', 'industry', 'annual_revenue', 'number_of_employees', 'owner_id'],
-      filter: [{ field: 'annual_revenue', operator: 'greater_than_or_equal', value: 10000000 }],
+      columns: ['name', 'tier', 'industry', 'annual_revenue', 'number_of_employees', 'owner_id'],
+      filter: [{ field: 'tier', operator: 'equals', value: 'enterprise' }],
       sort: [{ field: 'annual_revenue', order: 'desc' }],
 
       // ADR-0047 end-user quick filters (Airtable "User filters", Elements:

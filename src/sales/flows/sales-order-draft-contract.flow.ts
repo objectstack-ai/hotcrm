@@ -25,9 +25,11 @@ type Flow = Automation.Flow;
  *
  * ## Two flows, because only the contract insert is elevated (AGENTS.md rule 9)
  *
- * A sales rep holds `crm_contract.allowCreate: false` (#2014): the draft is
- * the business's paperwork for a sale the rep may record, not the rep
- * authoring a contract. So this screen flow runs AS THE PERSON
+ * An order contract is never a person's insert (`contract_form_and_change`
+ * refuses Order to everyone, hotcrm#2804): it is the order's paperwork, and
+ * its value is the order's. A sales rep may create a framework agreement or
+ * another contract by hand since hotcrm#3087, but not this one. So this
+ * screen flow runs AS THE PERSON
  * (`runAs: 'user'`) and reads the order with their own access — an order they
  * cannot open is refused here, and nothing is written — and the one write they
  * could not make is `sales_order_draft_contract_write`, a dedicated
@@ -53,8 +55,9 @@ type Flow = Automation.Flow;
  * — `crm_contract` requires a primary contact, which an order may leave
  * empty. Translated as `refusals.<node>.message` in the packs.
  *
- * Only Cancelled is refused by status. Draft, Confirmed and Completed orders
- * all draft, as before.
+ * Cancelled and In Approval are refused by status (`refuse_in_approval`,
+ * hotcrm#3090: the order's approval holds it locked, so the draft could not
+ * be named on it). Draft, Confirmed and Completed orders all draft, as before.
  *
  * ## An account Pending or Rejected in approval gets no contract (hotcrm#2981)
  *
@@ -104,7 +107,11 @@ type Flow = Automation.Flow;
 // sparse). `get_order` and `reread_order` both bind `orderRecord` — the row,
 // or `null` — on every path into the decisions that read these.
 const FOUND = 'has(vars.orderRecord) && vars.orderRecord != null';
-const CANCELLED = 'has(vars.orderRecord.status) && vars.orderRecord.status == "cancelled"';
+// Cancelled, or In Approval (hotcrm#3090): an order its approval holds
+// locked cannot be named on the draft. Both refused before anything is written.
+const CANCELLED_ONLY = 'has(vars.orderRecord.status) && vars.orderRecord.status == "cancelled"';
+const IN_APPROVAL = 'has(vars.orderRecord.status) && vars.orderRecord.status == "in_approval"';
+const CANCELLED = `(${CANCELLED_ONLY} || ${IN_APPROVAL})`;
 const HAS_CONTRACT = 'has(vars.orderRecord.crm_contract) && vars.orderRecord.crm_contract != null && vars.orderRecord.crm_contract != ""';
 const HAS_CONTACT = 'has(vars.orderRecord.crm_contact) && vars.orderRecord.crm_contact != null && vars.orderRecord.crm_contact != ""';
 /** The account's approval as `read_account` answers it (hotcrm#2981): `verdict` exactly; anything else passes. */
@@ -118,7 +125,8 @@ const ACCOUNT_IS = (verdict: 'pending' | 'rejected'): string =>
  */
 const REFUSE = (decision: string, prefix: string, next: string): Flow['edges'] => [
   { id: `${prefix}1`, source: decision, target: 'refuse_missing', type: 'conditional', condition: P`vars.orderRecord == null`, label: 'Not found' },
-  { id: `${prefix}2`, source: decision, target: 'refuse_cancelled', type: 'conditional', label: 'Cancelled', condition: expression(`${FOUND} && ${CANCELLED}`, 'cel') },
+  { id: `${prefix}2`, source: decision, target: 'refuse_cancelled', type: 'conditional', label: 'Cancelled', condition: expression(`${FOUND} && ${CANCELLED_ONLY}`, 'cel') },
+  { id: `${prefix}2a`, source: decision, target: 'refuse_in_approval', type: 'conditional', label: 'In Approval', condition: expression(`${FOUND} && ${IN_APPROVAL}`, 'cel') },
   {
     id: `${prefix}3`, source: decision, target: 'refuse_has_contract', type: 'conditional', label: 'Has a contract',
     condition: expression(`${FOUND} && !(${CANCELLED}) && ${HAS_CONTRACT}`, 'cel'),
@@ -145,7 +153,7 @@ const FORM_OPTIONS = Contract.fields.contract_form.options!
 export const SalesOrderDraftContractFlow: Flow = {
   name: 'sales_order_draft_contract',
   label: 'Draft Contract from Order',
-  description: "Draft the order's contract — an order contract at the order's total, or a framework agreement starting at it; a 12-month subscription for a sales manager or an administrator to complete — and name it on the order.",
+  description: "Draft the order's contract — an order contract at the order's total, or a framework agreement starting at it; a 12-month subscription for the rep to complete and submit for approval — and name it on the order.",
   type: 'screen',
   status: 'active',
   runAs: 'user',
@@ -172,6 +180,10 @@ export const SalesOrderDraftContractFlow: Flow = {
     {
       id: 'refuse_cancelled', type: 'end', label: 'Order Is Cancelled',
       config: { outcome: 'refused', message: 'This order is cancelled. No contract was drafted.' },
+    },
+    {
+      id: 'refuse_in_approval', type: 'end', label: 'Order Is In Approval',
+      config: { outcome: 'refused', message: 'This order is In Approval, so it is locked until its approval decides it. No contract was drafted.' },
     },
     {
       id: 'refuse_has_contract', type: 'end', label: 'Order Already Has a Contract',
@@ -207,7 +219,7 @@ export const SalesOrderDraftContractFlow: Flow = {
       id: 'choose_form', type: 'screen', label: 'Choose the Contract Form',
       config: {
         title: 'Draft Contract',
-        description: "Draft a contract from order {{ orderRecord.order_number }}. Order Contract: covers this order only, and its value is the order total. Framework Agreement: later orders of the same account can also go under it once it is activated; its value starts at this order's total and is the cap, which can be changed.",
+        description: "Draft a contract from order {{ orderRecord.order_number }}. Order Contract: covers this order only, and its value is the order total. Framework Agreement: later orders of the same account can also go under it once it is activated, and this order is approved with it. The agreement total defaults to this order's amount; enter the total agreed for the whole framework agreement.",
         fields: [
           { name: 'contractForm', label: 'Contract Form', type: 'select', required: true, defaultValue: 'order', options: FORM_OPTIONS },
         ],
@@ -234,7 +246,7 @@ export const SalesOrderDraftContractFlow: Flow = {
       id: 'result', type: 'screen', label: 'Contract Created',
       config: {
         title: 'Contract Created',
-        description: 'A draft contract was created from order {{ orderRecord.order_number }} and named on the order. It is saved: closing this window does not undo it. The term, the dates and the type are placeholders: a sales manager or an administrator completes them on the contract.',
+        description: 'A draft contract was created from order {{ orderRecord.order_number }} and named on the order. It is saved: closing this window does not undo it. The term, the dates and the type are placeholders: complete them on the contract and submit it for approval.',
         fields: [
           { name: 'contractLink', label: 'Open Contract', type: 'record_link', reference: 'crm_contract', defaultValue: cel`drafted.contractId` },
         ],
@@ -245,7 +257,7 @@ export const SalesOrderDraftContractFlow: Flow = {
       id: 'result_framework', type: 'screen', label: 'Framework Agreement Created',
       config: {
         title: 'Framework Agreement Created',
-        description: "A draft framework agreement was created from order {{ orderRecord.order_number }}, and this order is placed under it. It is saved: closing this window does not undo it. Its value starts at this order's total. A sales manager or an administrator completes the term and the dates, sets the value to the agreed cap, and activates it; later orders of the same account can then be linked to this contract.",
+        description: "A draft framework agreement was created from order {{ orderRecord.order_number }}, and this order is placed under it. It is saved: closing this window does not undo it. The agreement total defaults to this order's amount; enter the total agreed for the whole framework agreement. Complete it and submit it for approval: this order is approved with it and can then be confirmed; once it is activated, later orders of the same account can be linked to this contract.",
         fields: [
           { name: 'contractLink', label: 'Open Contract', type: 'record_link', reference: 'crm_contract', defaultValue: cel`drafted.contractId` },
         ],

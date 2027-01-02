@@ -13,8 +13,9 @@ import { hotcrmStack, signUpPerson, switchFlow, systemUpdate, committedFile, typ
  * Presented quote at 19,000, five line inserts and the accept sent in the same
  * tick answered 201, 409 ×4 and 200 in two runs of four. The quote read
  * Accepted at 19,000 while its lines summed to 20,000, the drafted contract
- * carried 19,000, and nothing was logged. The line passed `quote_workflow`'s
- * line freeze while the quote still read Presented; the accept then landed
+ * carried 19,000, and nothing was logged. The line passed the line freeze
+ * (`quote_workflow`'s then, `quote_line_item_freeze` now) while the quote
+ * still read Presented; the accept then landed
  * before `quote_total_rollup` ran, and the rollup, `async` with
  * `onError: 'log'`, read Accepted and skipped the quote through its own guard.
  *
@@ -125,7 +126,7 @@ const presentedQuote = async (): Promise<{ quote: Rec; product: Rec; account: Re
 };
 
 describe('the rollup rides the line write (#2503)', () => {
-  it('is blocking and aborts: a line is stored only with the subtotal it makes', () => {
+  it('is blocking and aborts: its refusal of a line rolls the line back', () => {
     const hook = hookNamed('quote_total_rollup') as Rec;
     expect(hook.async ?? false).toBe(false);
     expect(hook.onError ?? 'abort').toBe('abort');

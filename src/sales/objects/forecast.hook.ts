@@ -56,8 +56,8 @@ const forecastDerive: Hook = {
     // stands down here and still happens on the per-record path — which is
     // every writer this app has: all 19 `update_record` flow nodes and every
     // action and hook write through `ctx.api`, all of them by id. The platform's
-    // seed-ownership claim is a predicate write, and it writes only `owner_id`,
-    // which derives nothing.
+    // seed-ownership claim is a predicate write too; it writes only `owner_id`,
+    // which derives nothing, and on 19.0.0 it runs no hook (`skipAutomations`).
     //
     // ⚠️ The `ctx.event` half is load-bearing, not ceremony: a BATCH INSERT
     // also reports `dispatch.mode === 'per-row'`, and there each row carries
@@ -152,7 +152,18 @@ const forecastDerive: Hook = {
  * A PREDICATE update hands every row one shared payload (ADR-0058 Addendum II
  * D3, see `forecast_derive_period` above). The heal reads `ctx.previous`, so it
  * stands down there. An owner named in that payload is the same for every row,
- * so its name still lands: the platform's seed-ownership claim is such a write.
+ * so its name still lands.
+ *
+ * ⚠️ A write made with `skipAutomations` never reaches this hook, and the
+ * platform's seed-ownership claim is such a write (`CLAIM_WRITE_CTX`,
+ * `@objectstack/plugin-security`). So on a fresh install the seeded forecasts
+ * get the first administrator as owner and no copy: they are titled by the
+ * period alone, measured on 19.0.0 (#3149). The next save that reaches a row
+ * heals it, a person's edit or the seed replay re-pointing the row at a new
+ * period; `scripts/backfill-record-titles.ts --apply` heals them all at once.
+ * No other object is in this state: `crm_project_member.person_name`, the only
+ * other stored copy of a user's name, has no seeded rows and does not follow
+ * the owner.
  *
  * The name is read as the writer, as the engine read it through the lookup
  * before. A writer who may not read that user stores no name, and the title is

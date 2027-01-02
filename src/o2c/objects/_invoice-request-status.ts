@@ -25,21 +25,6 @@ export const INVOICE_REQUEST_STATUS_OPTIONS = [
 ];
 
 /**
- * How the request's chosen Billing Info stands against what the request
- * carries (hotcrm#3054): written by `invoice_request_billing` on every save
- * that touches the billing details, and refreshed on the open requests when
- * the Billing Info itself changes (`billing_info_request_check`,
- * `billing_info.hook.ts`). Finance's highlight: anything but Matches is
- * coloured on the request and on the To Invoice queue.
- */
-export const BILLING_CHECK_OPTIONS = [
-  { label: 'Matches', value: 'matches', color: '#16A34A' },
-  { label: 'Differs from Billing Info', value: 'differs', color: '#DC2626' },
-  { label: 'Billing Info Not Verified', value: 'not_verified', color: '#D97706' },
-  { label: 'Differs, and Not Verified', value: 'differs_not_verified', color: '#DC2626' },
-];
-
-/**
  * The statuses in which a request holds part of its deal's invoice quota
  * (hotcrm#3055, the maintainer 2026-12-22: 「申请中金额只算审批中、待开票、部分开票」):
  * its not-yet-registered amount counts in the order's and the contract's
@@ -52,6 +37,30 @@ export const BILLING_CHECK_OPTIONS = [
 export const INVOICE_REQUEST_HOLDING_STATUSES = ['in_approval', 'to_invoice', 'partly_invoiced'] as const;
 
 /**
+ * The order statuses an invoice request may be submitted on (hotcrm#3146, the
+ * rule settled on 2026-12-22): Confirmed and Completed. The request's Order
+ * picker lists only these (hotcrm#3224), so a rep is not offered an order the
+ * submit then refuses. `invoice_request_quota` (`invoice_request.hook.ts`)
+ * spells the same two inside its sandboxed body;
+ * `test/o2c-invoice-request-order-picker.test.ts` pins what the picker admits
+ * equal to what the submit accepts, status by status.
+ */
+export const INVOICEABLE_ORDER_STATUSES = ['confirmed', 'completed'] as const;
+
+/**
+ * The contract statuses an invoice request may be submitted on, with no order
+ * (hotcrm#3146): Activated, Expired and Terminated; an Expired or Terminated
+ * contract may still have invoicing left. The request's Contract picker lists
+ * only these (hotcrm#3249), so a rep is not offered a Draft, In Approval or
+ * Pending Signature contract the submit then refuses (`contract_not_active`).
+ * `invoice_request_quota` (`invoice_request.hook.ts`) spells the same three
+ * inside its sandboxed body; `test/o2c-invoice-request-contract-picker.test.ts`
+ * pins what the picker admits equal to what the submit accepts, status by
+ * status.
+ */
+export const INVOICEABLE_CONTRACT_STATUSES = ['activated', 'expired', 'terminated'] as const;
+
+/**
  * Whether a request In Approval still fits its deal's Available to Request
  * (hotcrm#3055, the maintainer 2026-12-23: no automatic rejection; finance's
  * page shows the figure and marks it when it is exceeded). Written by
@@ -62,4 +71,60 @@ export const INVOICE_REQUEST_HOLDING_STATUSES = ['in_approval', 'to_invoice', 'p
 export const QUOTA_CHECK_OPTIONS = [
   { label: 'Within Available', value: 'within', color: '#16A34A' },
   { label: 'Over Available', value: 'over', color: '#DC2626' },
+];
+
+/**
+ * The reminder on a request In Approval whose order moved after the submit
+ * (hotcrm#3146): the submit needs the order Confirmed or Completed, and an
+ * order that then went back to Draft (or into its own approval) reads Order
+ * Not Confirmed, a cancelled one Order Cancelled. Written by
+ * `invoice_request_quota` (`invoice_request.hook.ts`) on the same refresh as
+ * the Quota Check; empty while the order stands. Nothing is rejected
+ * automatically: the approver decides.
+ */
+export const ORDER_CHECK_OPTIONS = [
+  { label: 'Order Not Confirmed', value: 'not_confirmed', color: '#D97706' },
+  { label: 'Order Cancelled', value: 'cancelled', color: '#DC2626' },
+];
+
+/**
+ * The Billing Details Reminder on a request (hotcrm#3144): what the Accounts
+ * Receivable accountant should look at while approving. It only reminds and
+ * never blocks; empty — and not shown — when there is nothing to say.
+ *
+ *   - **First Use** — this Billing Info has not yet been used on a request
+ *     Accounts Receivable approved.
+ *   - **Differs from the Last Invoice** — the buyer's name, taxpayer ID,
+ *     address, phone, bank or account differs from the last approved request
+ *     on this Billing Info; {@link BILLING_DETAIL_OPTIONS} lists which.
+ *   - **Billing Info Changed After Submit** — the account's Billing Info was
+ *     changed after the request was submitted and before it was invoiced; the
+ *     request keeps the details it was submitted with.
+ *   - **Details Incomplete** — a fully digital special invoice submitted
+ *     without the address, phone, bank or account: allowed, since the buyer
+ *     on such an invoice carries only the name and taxpayer ID, and named.
+ *
+ * Written by `invoice_request_billing` (`invoice_request.hook.ts`) while the
+ * request is open and on submit; the third by `billing_info_request_check`
+ * (`billing_info.hook.ts`) when the Billing Info changes.
+ */
+export const BILLING_REMINDER_OPTIONS = [
+  { label: 'First Use', value: 'first_use', color: '#D97706' },
+  { label: 'Differs from the Last Invoice', value: 'differs_from_last', color: '#DC2626' },
+  { label: 'Billing Info Changed After Submit', value: 'changed_after_submit', color: '#DC2626' },
+  { label: 'Details Incomplete', value: 'incomplete', color: '#D97706' },
+];
+
+/**
+ * The six buyer details on an invoice (hotcrm#3144), which the reminder names
+ * when they differ from the last invoice or are missing: one value per field
+ * of the request, its label the field's.
+ */
+export const BILLING_DETAIL_OPTIONS = [
+  { label: 'Buyer Name', value: 'invoice_title' },
+  { label: 'Buyer Taxpayer ID', value: 'tax_id' },
+  { label: 'Buyer Address', value: 'billing_address' },
+  { label: 'Buyer Phone', value: 'billing_phone' },
+  { label: 'Buyer Bank', value: 'bank_name' },
+  { label: 'Buyer Bank Account', value: 'bank_account' },
 ];

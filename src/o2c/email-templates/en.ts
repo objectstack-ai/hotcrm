@@ -12,7 +12,7 @@ export const en: EmailTemplatePack = {
   'crm.invoice_request_rejected': {
     label: 'Invoice Request Rejected',
     subject: 'Invoice request {{number}} was rejected',
-    bodyHtml: '<p>Your invoice request {{number}} was rejected. Read the approver\'s comment on the request, then correct it and submit it again, or cancel it.</p>',
+    bodyHtml: '<p>Your invoice request {{number}} was rejected. The approver\'s comment: {{comment}}</p><p>Correct the request and submit it again, or cancel it.</p>',
   },
   'crm.invoice_registered': {
     label: 'Invoice Registered',
@@ -33,5 +33,10 @@ export const en: EmailTemplatePack = {
     label: 'Red Reversal Registered',
     subject: 'Invoice {{invoice}} red-reversed by {{red_invoice}}',
     bodyHtml: '<p>Finance registered red invoice {{red_invoice}} for your red reversal request {{number}}. Invoice {{invoice}} is Red Reversed and no longer counts as invoiced.</p>',
+  },
+  'crm.contract_plan_adjust': {
+    label: 'Adjust the Contract Payment Plan',
+    subject: 'Adjust the payment plan of {{contract}}',
+    bodyHtml: '<p>The value of contract {{contract}} is now {{value | number:2}}. Its payment plan was not changed, because it has several steps, money received, a billing-run step, or a value of 0. Adjust the plan by hand so it matches the new value.</p>',
   },
 };

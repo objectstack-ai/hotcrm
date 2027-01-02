@@ -132,6 +132,11 @@ export const KnowledgeArticle = ObjectSchema.create({
     { key: 'metrics',   label: 'Engagement',          icon: 'activity', collapse: 'collapsed' },
   ],
 
+  relatedLists: [
+    { list: 'crm_article_feedback', columns: ['verdict', 'owner_id', 'comment'] },
+    '*',
+  ],
+
   fields: {
     // Platform ownership anchor — canonical note in `account.object.ts` (#548).
     owner_id: Field.lookup('sys_user', {
@@ -231,11 +236,18 @@ export const KnowledgeArticle = ObjectSchema.create({
       ],
     }),
 
+    // No option is the default (#3125): a fixed one cannot follow the author's
+    // language, so it filed a Chinese article as English unasked. A draft may
+    // leave it empty; publishing needs it, because readers see it on the share
+    // link. `requiredWhen` is a gate on the write: an article already published
+    // without a language stays editable.
     language: Field.select({
       label: 'Language',
+      description: 'The language the article is written in. Required to publish it.',
       group: 'basic',
+      requiredWhen: P`has(record.status) && record.status == "published"`,
       options: [
-        { label: 'English',             value: 'en', default: true },
+        { label: 'English',             value: 'en' },
         { label: 'Simplified Chinese',  value: 'zh_cn' },
         { label: 'Spanish',             value: 'es_es' },
         { label: 'Japanese',            value: 'ja_jp' },
@@ -246,7 +258,6 @@ export const KnowledgeArticle = ObjectSchema.create({
       label: 'Originating Case',
       description: 'Case this article was authored from (optional).',
       group: 'content',
-      relatedListColumns: ['article_number', 'title', 'category', 'status', 'audience'],
     }),
 
 

@@ -71,22 +71,16 @@ const SUBMIT_FOR_REIMBURSEMENT_SOURCE = `
       if (problems.length) {
         throw Object.assign(new Error('submit_for_reimbursement: the selection was refused'), { code: 'VALIDATION_FAILED', reasons: problems });
       }
-      // One group per project, and one for the expenses with none.
-      const groups = new Map();
-      for (const row of taken) {
-        const key = refOf(row.crm_project);
-        if (!groups.has(key)) groups.set(key, []);
-        groups.get(key).push(row);
-      }
+      // One report for the whole selection (hotcrm#3214: there is no
+      // longer a project to split it by).
       const reports = [];
       const refused = [];
-      for (const [project, rows] of groups) {
+      for (const rows of [taken]) {
         const days = rows.map((r) => String(r.expense_date || '').slice(0, 10)).filter(Boolean).sort();
         const title = days.length
           ? (days[0] === days[days.length - 1] ? days[0] : days[0] + ' – ' + days[days.length - 1])
           : new Date().toISOString().slice(0, 10);
         const doc = { name: title, owner_id: userId, status: 'draft' };
-        if (project) doc.crm_project = project;
         if (request) doc.crm_expense_request = String(request.id);
         const report = await R.insert(doc);
         for (const row of rows) {
@@ -97,11 +91,9 @@ const SUBMIT_FOR_REIMBURSEMENT_SOURCE = `
           if (!row.paid_by) patch.paid_by = 'employee';
           await E.update(patch, { where: { id: String(row.id) } });
         }
-        // A rule on the report may refuse its submission (hotcrm#2764: Project
-        // Delivery refuses one on a closed, cancelled or locked project). That
-        // report stays a Draft with its expenses, the other reports are still
-        // submitted, and the click ends as an error naming each one refused, so
-        // it never reads as a plain success. The reason is the rule's own text,
+        // A rule on the report may refuse its submission (hotcrm#2764). That
+        // report stays a Draft with its expenses, and the click ends as an
+        // error naming it, so it never reads as a plain success. The reason is the rule's own text,
         // which arrives in the caller's language, and fills the line's hole.
         try {
           await R.update({ id: String(report.id), status: 'submitted' }, { where: { id: String(report.id) } });
@@ -177,17 +169,9 @@ const SUBMIT_REFUSALS: NonNullable<Action['refusals']> = {
  * expenses go on an expense report, which is submitted in the same click.
  * Reporting a single expense is the same click from its record page.
  *
- * **One report per project.** The expenses of each project go on a report of
- * their own, which names the project, and the rest on one report with no
- * project, so nobody splits a trip by hand and each project manager decides
- * only their project's spend (`src/psa/flows/expense-report-project-approval.flow.ts`).
- * This package knows nothing of projects: the action groups by the
- * expense's `crm_project` value when the record carries one, which it does
- * only while Project Delivery contributes the field
- * (`src/psa/extensions/expense-project.extension.ts`, which contributes the
- * same field on the report). With Project Delivery disabled no record
- * carries it, and every selection makes one report (measured,
- * `test/expense-module.test.ts`).
+ * **One report.** The whole selection goes on one report. Until hotcrm#3214
+ * the expenses of each project went on a report of their own; Project
+ * Delivery left the package with that card, and the split with it.
  *
  * **What it takes.** Each selected expense must be the caller's own, on no
  * report yet, and not approved. A Draft one is the usual case. A Submitted or
@@ -200,11 +184,10 @@ const SUBMIT_REFUSALS: NonNullable<Action['refusals']> = {
  * refusal comes only once the reports are written.
  *
  * **A report its own rules refuse.** A rule on the report may refuse its
- * submission: Project Delivery contributes three for a Closed, Cancelled or
- * locked project (hotcrm#2764). The script runs in no transaction, so that
- * report is already written: it stays a Draft with its expenses on it, the
- * other reports are still submitted, and the click ends as an error naming
- * each report that was not, with the rule's reason. It never ends as a
+ * submission (hotcrm#2764; the three Project Delivery contributed left with
+ * it at hotcrm#3214). The script runs in no transaction, so that report is
+ * already written: it stays a Draft with its expenses on it, and the click
+ * ends as an error naming it, with the rule's reason. It never ends as a
  * success, which is the false "submitted" this card removed. The rule's
  * reason arrives in the caller's language, and so do the sentences around it
  * (`SUBMIT_REFUSALS`).
@@ -254,7 +237,7 @@ export const SubmitForReimbursementAction: Action = {
   ai: {
     exposed: true,
     requiresConfirmation: true,
-    description: 'Submits the selected expenses (params._selectedIds, or the recordId of one) for reimbursement: puts them on one expense report per project and sends each report for approval. Only the caller\'s own expenses that are on no report and not approved. Ask the person before running it.',
+    description: 'Submits the selected expenses (params._selectedIds, or the recordId of one) for reimbursement: puts them on one expense report and sends it for approval. Only the caller\'s own expenses that are on no report and not approved. Ask the person before running it.',
   },
 };
 

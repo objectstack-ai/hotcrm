@@ -24,9 +24,9 @@ import { hotcrmStack, signUpPerson, systemUpdate, runShippedHook, type Person } 
  *
  * Now the line write is refused up front, with the deal freeze's own envelope
  * (`RECORD_LOCKED` / 409), and nothing is stored, the way a settled quote
- * refuses its lines. The lock is driven for real: the rep adds a line that takes
- * the deal across `LARGE_DEAL_AMOUNT`, the rollup's write opens the approval,
- * and its approval node locks the deal. The controls: a deal no lock holds still
+ * refuses its lines. The lock is driven for real: a status-change request, the
+ * one approval on the deal whose node still locks it (the Large Deal Approval
+ * stopped locking with hotcrm#3206, and a pending one now holds no line). The controls: a deal no lock holds still
  * takes lines and its amount follows them, a system write still lands and rolls
  * up, and deleting the deal still takes its lines with it.
  */
@@ -82,20 +82,22 @@ const amountReaches = (dealId: string, amount: number): Promise<void> =>
   vi.waitFor(async () => expect((await stored('crm_opportunity', dealId))!.amount).toBe(amount), { timeout: 10_000, interval: 50 });
 
 /**
- * A rep's deal held by its real Large Deal Approval. The rep adds a line of two
- * products at half the line each, the rollup takes the deal to exactly
- * `LARGE_DEAL_AMOUNT` (the gate is inclusive), and `opportunity_approval` opens a
- * request whose approval node locks the deal.
+ * A rep's deal held by a real locking approval. Since hotcrm#3206 the Large
+ * Deal Approval does not lock, so the one approval that does is the status
+ * change (REQ-0006), armed on this deal by a system write: the rep adds a line
+ * of two products at half the line each, the rollup takes the deal to exactly
+ * `LARGE_DEAL_AMOUNT`, and the rep's request to close it opens the approval,
+ * whose node locks the deal (`lockRecord: true`).
  */
 const lockedDeal = async (): Promise<{ deal: Rec; line: Rec; product: Rec }> => {
-  const { deal, product } = await repDeal();
+  const { deal, product } = await repDeal({ status_change_approval_status: 'pending' });
   const line = await verify.hooks.run('crm_opportunity_line_item', 'insert', {
     crm_opportunity: deal.id, crm_product: product.id, quantity: 2,
   }, as(rep));
   await amountReaches(deal.id, LARGE_DEAL_AMOUNT);
+  await verify.hooks.run('crm_opportunity', 'update', { id: deal.id, requested_status: 'closed_lost', loss_reason: 'price' }, as(rep));
   await vi.waitFor(async () => {
     expect(await verify.rows('sys_approval_request', { object_name: 'crm_opportunity', record_id: deal.id, status: 'pending' })).toHaveLength(1);
-    expect((await stored('crm_opportunity', deal.id))!.approval_status).toBe('pending');
   }, { timeout: 15_000, interval: 100 });
   return { deal: (await stored('crm_opportunity', deal.id))!, line, product };
 };
@@ -248,6 +250,8 @@ describe('what the approval hold lets through', () => {
   });
 
   it.each([
+    // hotcrm#3206: the rep keeps adding products while the deal is pending.
+    ['a pending Large Deal Approval, which no longer locks', { approval_status: 'pending' }],
     ['an approved Large Deal Approval', { approval_status: 'approved' }],
     ['a rejected Large Deal Approval', { approval_status: 'rejected' }],
     ['an armed status-change gate with no request open', { status_change_approval_status: 'pending' }],

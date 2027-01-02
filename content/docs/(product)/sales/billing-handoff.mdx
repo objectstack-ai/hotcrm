@@ -18,7 +18,6 @@ That is a deliberate boundary, not a gap. A CRM that half-models accounting ends
 | **Collection plan** | [Payment plans](/docs/order-to-cash/collection-plan): what the customer is expected to pay, and when | Billing schedules |
 | **Invoices and payments** | [What finance issued and received](/docs/order-to-cash/invoices-and-payments), entered or imported against each contract, and what is overdue | Issuing invoices, tax, dunning, cash application, bank reconciliation |
 | **Expenses** | [Expenses, expense reports and their reimbursement status](/docs/expenses) — approved, then marked paid with the date and the payment's reference | Paying the employee, posting the cost |
-| **Projects** | [Project cost and margin](/docs/projects) from approved hours and expenses, and the amount approved to bill | Invoicing time and materials, project accounting |
 | **Fulfilment** | An order's fulfilment status and shipped date, typed or imported | Shipping, provisioning, inventory movement |
 | **Accounting** | — | General ledger, revenue recognition, deferred revenue, financial reporting |
 
@@ -34,8 +33,8 @@ Both are outbound HTTP `POST`s, sent when a record **crosses into** a state — 
 
 | Event | Fires when | Carries |
 | --- | --- | --- |
-| `crm.opportunity.closed_won` | An opportunity's stage moves **into** *Closed Won* from anything else | The deal, its account, its line items |
-| `crm.contract.activated` | A contract's status moves **into** *Activated* from anything else | The contract, its account, the originating deal's line items |
+| `crm.opportunity.closed_won` | An opportunity's stage moves **into** *Closed Won* from anything else | The deal, the company it belongs to, its account, its line items |
+| `crm.contract.activated` | A contract's status moves **into** *Activated* from anything else | The contract, the company it belongs to and the company that sells, its account, the originating deal's line items |
 
 The transition wording is the whole design. A won deal keeps being edited afterwards — a PO number is added, ownership changes, the description is tidied. Each of those is a save, and a hand-off that fired on "is currently won" would tell the billing system to bill the same deal again every time. Both events fire **once per crossing**.
 
@@ -48,7 +47,7 @@ One JSON document per event. `crm.opportunity.closed_won` looks like this:
 ```json
 {
   "event": "crm.opportunity.closed_won",
-  "version": 1,
+  "version": 2,
   "occurred_at": "2026-08-31T16:04:11.482Z",
   "opportunity": {
     "id": "opp_1",
@@ -59,6 +58,12 @@ One JSON document per event. `crm.opportunity.closed_won` looks like this:
     "type": "new_business",
     "account_id": "acc_1",
     "owner_id": "user_7"
+  },
+  "owning_company": {
+    "id": "bu_east",
+    "name": "East Company",
+    "legal_name": "Acme East Co., Ltd.",
+    "tax_id": "TAX-EAST-001"
   },
   "account": {
     "id": "acc_1",
@@ -90,7 +95,7 @@ One JSON document per event. `crm.opportunity.closed_won` looks like this:
 ```json
 {
   "event": "crm.contract.activated",
-  "version": 1,
+  "version": 2,
   "occurred_at": "2026-09-01T08:00:03.117Z",
   "contract": {
     "id": "ctr_1",
@@ -109,6 +114,18 @@ One JSON document per event. `crm.opportunity.closed_won` looks like this:
     "opportunity_id": "opp_1",
     "owner_id": "user_7"
   },
+  "owning_company": {
+    "id": "bu_east",
+    "name": "East Company",
+    "legal_name": "Acme East Co., Ltd.",
+    "tax_id": "TAX-EAST-001"
+  },
+  "seller_company": {
+    "id": "bu_south",
+    "name": "South Company",
+    "legal_name": "Acme South Co., Ltd.",
+    "tax_id": "TAX-SOUTH-002"
+  },
   "account": { "…": "as above" },
   "line_items": []
 }
@@ -117,8 +134,9 @@ One JSON document per event. `crm.opportunity.closed_won` looks like this:
 Notes on the shape:
 
 - **`billing_frequency` and `payment_terms` are the point of the contract event.** HotCRM records them and does nothing with them; your billing system is what turns *monthly* / *net 30* into a schedule. A contract has no default billing frequency, and the save that activates it is refused while it has none, so a contract activated by that save always sends one; `billing_frequency` is `null` only for a contract that was activated without one before that rule.
+- **`owning_company` and `seller_company` say which of your companies it is.** `owning_company` is the company the record belongs to, and both events carry it. `seller_company` is the contract's **Seller Company**, and only `crm.contract.activated` carries it: a deal has no seller yet. Each holds the company's `id`, `name`, `legal_name` and `tax_id`; `legal_name` and `tax_id` are `null` while they are not filled in on the company. **With one company**, `owning_company` is that company and `seller_company` is `null`: bill from `owning_company`. **With no company set up**, both are `null`, and so is `owning_company` for a record that belongs to no company. The message is sent all the same. See [The seller company](/docs/sales/contracts#the-seller-company).
 - **`line_items` is always present**, as an array, possibly empty. A contract created directly — without an originating opportunity — has nothing to itemise, and you get `[]` rather than a missing key.
-- **The field lists are fixed**, not a dump of the record. Adding a field to Accounts or Opportunities in HotCRM does **not** silently change what you receive; the payload is a contract, and widening it is a deliberate edit with a `version` bump.
+- **The field lists are fixed**, not a dump of the record. Adding a field to Accounts or Opportunities in HotCRM does **not** silently change what you receive; the payload is a contract, and widening it is a deliberate edit with a `version` bump. Version 2 added `owning_company` and `seller_company`; everything version 1 sent is still there, unchanged.
 
 ## Delivery: what "reliable" means here
 
@@ -134,19 +152,50 @@ Requests also carry `X-Objectstack-Event: flow:send_closed_won_handoff` / `flow:
 
 ## Pointing it at your billing system
 
-**This is a code change, not a Setup edit.** Read that sentence before you go looking for a screen: the endpoint and the signing secret live in the app's own metadata, so changing them means changing the app and redeploying it.
+**The hand-off is off until you enter an address.** HotCRM installs with none. While an event has no address, winning a deal or activating a contract queues nothing and leaves no failed delivery behind.
 
-Both values are read from one module, `src/sales/flows/_billing-endpoint.ts`, and both accept an environment override at **build** time:
+The two events are two automations, and each has its own address and its own signing secret. Set up only the one you act on, or both. It is done in App Studio, with nothing to rebuild or restart.
+
+**Who can do it:** only a platform administrator, who holds the platform's *Manage Metadata* right. HotCRM's own **System Administrator** does not hold it and is refused: that person cannot open Setup or App Studio.
+
+1. Open **Setup → Apps & AI → Installed Apps**, click **HotCRM**, then **Customize in App Studio**.
+2. Click **Flow**, open **Billing Hand-off: Closed Won** or **Billing Hand-off: Contract Activated**, and click **Customize**.
+3. On the **Variables** tab, type the address into the default value of `billingEndpoint`, for example `https://billing.acme.com/hotcrm/events`. Use an `https` address: plain `http` is accepted too, and sends the data unencrypted.
+4. On the **Canvas** tab, click the step **Enqueue Billing Hand-off** and type the shared secret into **Signing Secret**. It shows as plain text while you type it. Without a secret, the event is sent unsigned.
+5. Click **Save**. The next deal won, or contract activated, is delivered there and signed.
+
+### Check that it works
+
+Win a test deal, or activate a test contract, then open the **HTTP Deliveries** list. It has no menu entry: add `/_console/apps/com.objectstack.setup/sys_http_delivery` to your site's address. The event you just caused should be there with the status of its delivery and, if it failed, the error.
+
+Do check. A mistyped address is not refused when you save, and the automation's own run still says *Completed*; only this list shows that nothing arrived.
+
+### What to know once it is set
+
+
+- **To switch it off again**, empty the default value of `billingEndpoint` and save. A delivery that is already queued is still sent.
+- **To drop your settings altogether**, click **Overrides HotCRM** beside the flow's name, then **Restore package original**: the address and the secret you entered are both removed. The event is then off, except on a copy of HotCRM built with an address of its own: there it goes back to that address and is not switched off.
+- **What happens while it is off is never sent later.** A deal won or a contract activated with no address entered is not kept for you. That includes the time between **Restore package original** and entering the values again.
+- **After an upgrade of HotCRM, your customized copy keeps sending the old content.** If the new version changes what an event sends, you do not get the change and nothing warns you: a copy made before version 2 of the payload goes on sending `"version": 1`, without the two companies. The only sign is the version you see when you click **Overrides HotCRM**: it is the one your copy was taken from. To move to the new version, restore the package original and enter the address and the secret again, at a time when no deal is being won.
+- **The secret is never shown again.** It is stored encrypted, apart from the automation, and **Signing Secret** reads empty the next time you open it, whether or not one is set. Leave it empty to keep the secret you have, or type a new one to replace it.
+- **The address is visible to every signed-in user.** Do not use an address that is itself a key.
+- **The address must be reachable from the public internet.** For a billing system inside your own network, whoever runs the server must first name it in `OS_EGRESS_ALLOWED_TARGETS`.
+
+### Setting it when you build HotCRM yourself
+
+Enter the signing secret in App Studio here too: it can be changed there without a rebuild. A deployment that builds its own copy of HotCRM can also set both values at **build** time, for both events at once, and this stays supported:
 
 ```bash
-HOTCRM_BILLING_ENDPOINT=https://billing.acme.internal/hotcrm/events \
-HOTCRM_BILLING_SIGNING_SECRET=…                                    \
+HOTCRM_BILLING_ENDPOINT=https://billing.acme.com/hotcrm/events \
+HOTCRM_BILLING_SIGNING_SECRET=…                                \
 pnpm build
 ```
 
-Set nothing and the endpoint stays at its example default, `https://billing.example.com/hotcrm/events`, which is not a real receiver. Deliveries will still be enqueued, retried and finally dead-lettered — visibly, in the delivery log. That is intentional: an unconfigured hand-off that is loudly failing is easier to notice than one that quietly does nothing.
+They become the values HotCRM ships with, and what an administrator saves in App Studio replaces them; a secret left empty there keeps the built one.
 
-> **Why not an admin-editable webhook?** The platform does have a declarative webhook surface whose rows *are* editable in Setup. It cannot express either of these events: a webhook subscribes to an object plus an action (`create` / `update` / `delete`), with no way to say "only on the transition into Closed Won" and no way to shape the body. Declared that way, `closed_won` would fire on every single opportunity edit and deliver a bare change envelope with no account and no line items — the receiver would have to detect the real event itself and call back for everything it needs. HotCRM chose exact events with a complete payload, and pays for it with an endpoint that moves at deploy time rather than in a form. If your situation reverses that trade, the webhook surface is still there to use.
+**Keep the built file private.** A file built with `HOTCRM_BILLING_SIGNING_SECRET` contains the secret in plain text.
+
+> **Why not the webhooks screen?** The platform has a webhooks screen in Setup on deployments that run it. It cannot express either of these events: a webhook subscribes to an object plus an action (`create` / `update` / `delete`), with no way to say "only on the transition into Closed Won" and no way to shape the body. Declared that way, `closed_won` would fire on every single opportunity edit and deliver a bare change envelope with no account and no line items — the receiver would have to detect the real event itself and call back for everything it needs.
 
 ## Building the other side
 

@@ -26,8 +26,8 @@ that matches nothing yet, names only the account.
 The Accounts Receivable position enters and imports them on every account. It
 reads every account and edits none: reading the account is enough to write its
 invoices and payments. The Finance Controller enters, corrects and voids
-invoices too, and deletes none; a rep's invoice comes through an invoice
-request.
+invoices too. Nobody in finance deletes an invoice: a wrong one is voided or
+red-reversed. A rep's invoice comes through an invoice request.
 
 ## Rules the screens do not show
 
@@ -35,7 +35,10 @@ request.
   its account; on a payment, so does choosing a payment plan. An order or a
   contract of another account is refused, naming it. An order under a
   contract brings its contract: one that names a different contract is
-  refused, and so is an order and a contract of two different accounts. When a payment names a payment plan but no order or
+  refused, and so is an order and a contract of two different accounts. A
+  payment whose order is under no contract cannot be put under a contract
+  (from the contract's **Add**, the form or an import): put the order under
+  the contract first, and its payments follow. When a payment names a payment plan but no order or
   contract, they are filled in from the plan, so the order's and the
   contract's totals count the same payments the plan does.
 - **The order's contract carries to its invoices and payments.** When an order
@@ -48,6 +51,20 @@ request.
   where it is. This happens whoever edits the order: a sales rep's order edit
   changes the **Contract** of finance's invoices and payments, and nothing
   else on them. Each record's history shows the change.
+- **The seller, in a group of companies.** **Seller Company** is the company
+  whose tax number issues the invoice. It is filled when the invoice is first
+  saved: from its invoice request, else its order, else its contract, else with
+  the company the invoice belongs to. Finance may change it. It is not taken
+  again when the invoice moves to another order, contract or request. The list
+  **Seller Is Not the Owning Company** shows the invoices to check.
+- **Whose they are.** An invoice and a payment belong to the owner of their
+  order; without an order, of their contract; with neither, of the account.
+  So do an invoice request and a payment plan. Whoever enters or imports them
+  makes no difference, and nobody changes the owner on the record itself. When
+  the order, the contract or the account gets a new owner, they follow. One
+  saved before HotCRM worked this way keeps its owner until then, and one
+  restored from the recycle bin has the owner it was deleted with. The owner
+  does not decide who opens the record: the account's sharing does.
 - **Due Date.** Left empty, it is filled on save: the **Issue Date** plus the
   **Payment Terms** of the contract, or of the order when there is no contract
   or it has no terms: the number of days the chosen term names (Due on Receipt
@@ -59,8 +76,10 @@ request.
   sales allowance is corrected by red-reversing the whole invoice: there is no
   partial reversal and no negative invoice. **Request Red Reversal** on an
   **Issued** invoice (sales on its own accounts' invoices, or finance) takes a
-  **Reason**, a **Description** and an **Attachment**, and starts the same
-  three-level approval as an invoice request, without the buyer's
+  **Reason**, a **Description** and an **Attachment** (with the reason
+  **Other**, the Description is required), and starts the same
+  two-level approval as an invoice request (the direct manager, then
+  Accounts Receivable), without the buyer's
   confirmation and without the account-approval check. While it runs the
   invoice is **Red Reversal In Progress**: still invoiced, its number still
   taken, not voided and not requested again; rejected or withdrawn, it is
@@ -80,24 +99,38 @@ request.
   Receivable is told in the inbox, with the invoice and its amount; rejected
   at any step, the requester is told, with the approver's comment; the red
   invoice registered, the requester is told the original invoice is **Red
-  Reversed**. A request the requester recalls tells nobody.
+  Reversed**. The requester gets one notice per decision: approved, the
+  approval's own **Request approved**; rejected, only the rejection notice.
+  A request the requester recalls tells nobody.
 - **Type and medium.** A new invoice needs its **Invoice Type** and
-  **Invoice Medium**; **Invoice Kind**, the official name of the two together,
+  **Invoice Medium**; **Invoice Name**, the official name of the two together,
   is filled in on save. An invoice saved before the two existed may stay
   without them, and counts as paper.
 - **Voiding.** A fully digital e-invoice is never voided, only red-reversed:
-  **Cancelled** is not offered on one, and a save or an imported row that
+  **Void** is not offered on one, and a save or an imported row that
   cancels one is refused ("A fully digital e-invoice cannot be voided.
   Request a red-letter reversal instead."). A paper invoice is voided only in
   the month it was issued: the save that cancels it needs a **Void Reason**, a
   **Void Date** in the issue month and **All Copies Recovered** ticked; a void
-  date in a later month is refused.
+  date in a later month, before the issue date or after today is refused.
+  **Void** (in the **⋯** menu of an Issued paper invoice, for Accounts
+  Receivable and the Finance Controller, no approval) asks for them in one
+  dialog.
+- **When a void is registered.** In the issue month. The one exception is the
+  month after: the Finance Controller may still register it, with a **Late
+  Registration Reason** and **Voided for Tax in the Issue Month** ticked, the
+  void date still in the issue month; Accounts Receivable is refused then.
+  Later still, nobody voids it: it is red-reversed. An API write and an
+  imported row are held to the same rule as the button. A voided invoice
+  stays voided: only an administrator sets it back to **Issued**, through the
+  API. An import matches an invoice on its **ERP Reference**, unless the
+  import request names other match fields, such as the **Invoice Number**.
 - **Billing Info.** An account keeps several on its **Billing Info** tab, one
   of them the **Default**: marking one clears the others, and a **Disabled**
   one is never the default (disabling the default clears it). Disabled billing
-  info is not offered when an invoice is requested. Only finance (Accounts
-  Receivable, Finance Controller) ticks **Verified**; sales keeps the billing
-  info of the accounts it edits.
+  info is not offered when an invoice is requested. Sales keeps the billing
+  info of the accounts it edits; nobody ticks it as checked: Accounts
+  Receivable confirms the details on each invoice request by approving it.
 - **Checks on save.** A **Due Date** before the **Issue Date** is refused, and
   the message names both dates. An **Invoice Number** is issued once per
   account: a second **Issued** invoice with the same number on the same
@@ -148,19 +181,59 @@ request.
 Finance imports with **Invoice Import (CSV)** and **Payment Import (CSV)**.
 An invoice row names its **Invoice Type** and **Invoice Medium** (the English
 names or the Chinese ones); a **Cancelled** paper row also names the **Void
-Reason**, the **Void Date** and `true` under **All Copies Recovered**.
+Reason**, the **Void Date** and `true` under **All Copies Recovered**; the
+Finance Controller's row in the month after the issue month also names the
+**Late Registration Reason** and `true` under **Voided for Tax in the Issue
+Month**.
 The **ERP Reference** column is the key: a row whose reference is already on a
 record updates that record instead of adding one. Every imported row reads
 **Source: Import** and carries **Synced At**, the time of the import. Accounts
-are named by their name, orders by their number (SO-0001) or their
-**External Reference**, contracts by their number (CTR-0001) and payment
-plans by their name. A row needs an account, an order or a contract: the
+are named by their name, orders by their number (SO-0001), their record ID
+or their **External Reference**, contracts by their number (CTR-0001) and
+payment plans by their name. An order's **External Reference** is looked up
+only in the company of the row: the one **Owning Company** names, else that
+of the invoice request the row names (for a payment, the payment plan),
+else that of the person who imports; a contract in the row does not decide
+it. It never finds another company's order. Where that company is
+unclear the row fails and nothing is written: name the company in **Owning
+Company**, or use the order number. A row needs an account, an order or a contract: the
 **Account** column may stay empty when the order or the contract (or, for a
 payment, the payment plan) fills it. The payment file has no **Invoice**
 column and the invoice file no **Billing Milestone** column. One receipt
 split across two orders is two payment rows, each with its own **ERP
 Reference**: agree the reference rule with whoever exports the file (for
 example the receipt's key plus the order number).
+
+**In a group with several companies, the ERP Reference is one per company.**
+Two companies may each have an INV-001, and a row updates the one of its own
+company: the company of the invoice request, the order or the contract it
+names (for a payment, of the payment plan, the order or the contract), else
+that of the person who imports. The optional **Owning Company** column names
+another one, and only one that person may write for.
+
+**Once the organization has a company, one is enough, an import does not find
+a record of no company.** A payment is then entered a second time; an invoice
+row fails, because its **Invoice Number** is already used. The other way round
+is the same: the import of someone outside the company, such as an integration's
+nightly file, does not find the company's record, unless the row names a
+document of the company. Everyone who imports, and every owner of documents, belongs to a company, an integration's
+own user too.
+
+**A deposit imported with the account alone, and again with the order of another
+company, is a second payment**, because the company is written when the record is
+created. Before the second import, move the first payment to the order's company:
+**Move to Another Company** in the **⋯** menu on its page, which the accountant
+can use. The row with the order then updates that payment. For a payment that is
+to stay with the first company, fill in **Owning Company** in both files with
+that company instead: the payment then stays there, although the order belongs
+to another one. An invoice row with the order of another company fails, because
+its **Invoice Number** is already used: a system administrator moves the invoice
+in the same way (the accountant cannot), then the row is imported again.
+
+**With only one company, the menu does not show Move to Another Company.** There,
+delete a payment of no company, then import the row with its order. For an
+invoice of no company, fill in the order by hand, then the administrator who runs
+the server writes the company with `os migrate owning-companies --apply`.
 
 **A milestone name used on more than one contract fails the row** ("matches
 more than one record"): the import looks the name up across every contract.

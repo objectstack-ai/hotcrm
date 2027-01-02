@@ -88,7 +88,7 @@ fields, and the option values (category, paid_by, status) come from there.
 10. Before any of these, say exactly what will happen and wait for a yes,
     then call it with \`run_action\` and \`confirm: true\`:
     - \`submit_for_reimbursement\` with the expense ids in \`_selectedIds\`:
-      puts them on one report per project and sends each for approval.
+      puts them on one report and sends it for approval.
     - \`submit_trip_for_reimbursement\`: the same, citing one of the person's
       Approved travel requests in \`crm_expense_request\`.
     - \`submit_expense_report\`: sends a Draft report again.

@@ -31,7 +31,11 @@ When the order sits under a contract (a framework agreement or a subscription co
 a milestone of the order takes that contract too. The order's page then shows
 its own plan, and the contract's page totals the plans of all its orders. A
 milestone that names an order and a different contract is refused, and so is
-one whose order and contract belong to different accounts.
+one whose order and contract belong to different accounts. A milestone whose
+order is under no contract cannot be put under a contract either, from the
+contract's **Add** or the form: put the order under the contract first, and its
+milestones follow (below). A contract's **Add** lists only its account's
+milestones that are under no contract yet.
 
 An order that gets its contract only after its milestones were saved (with
 **Draft Contract**, or by choosing the order's **Contract**) passes it to the
@@ -68,9 +72,20 @@ received on it and the amount invoiced against it (the invoices naming it; a
 cancelled invoice counts for nothing), and one with money received or an invoice naming it is never deleted: when that
 floor holds it up, the order shows **Payment Plan Differs**. An order with more
 than one generated plan is left as it is, and so is a cancelled order's
-generated plan (Prepare Billing refuses a project whose order is **Cancelled**, so it adds
-no billing plan to it: link the project to its current order, and the next run
-bills onto that order).
+generated plan.
+
+## The plan of a contract whose value changes
+
+When a change order takes effect and moves a contract's **Contract Value**,
+the contract's own plan follows it as far as it safely can (Change on the
+contract itself leaves the plan alone). The
+contract's own plan is its steps that name no order; an order's steps follow
+the order's total, above. When the contract has exactly one such step and
+nothing has been received on it, that step takes the new value. Otherwise the
+plan stays as it is, and the contract's owner is told in the inbox to adjust
+it by hand: when there are several steps, money has been received, the step
+was made by a billing run, or the new value is 0 (on a framework agreement, no
+ceiling). A contract with no plan of its own is left alone.
 
 ## The plan of a cancelled order
 
@@ -123,8 +138,8 @@ records it; nothing sets it for you.
 
 ## Planned This Month and Overdue Payment Plans
 
-**Follow-up → Planned This Month** in the **Order to Cash** app, also a tab of
-**Collection Plan → Payment Plans** in **Sales**, lists the
+**Follow-up → Planned This Month** in the **Order to Cash** app, also a view of
+**Invoicing and Collection → Payment Plans** in **Sales**, lists the
 milestones whose **Planned Date** falls in the current calendar month. It
 changes on the first of each month.
 
@@ -169,7 +184,10 @@ has signed, each deal once:
 - every **Activated** or **Expired** contract that has no order.
 
 A contract with orders counts through its orders, not its value, so a
-framework agreement's ceiling is never owed. Draft and cancelled orders, and
+framework agreement's ceiling is never owed. A payment, or an issued invoice,
+that names such a contract and no order sits on none of its orders, so the
+account subtracts it through the contract instead: each is subtracted once,
+and naming its order later moves it there without counting it twice. Draft and cancelled orders, and
 contracts not yet signed, count nothing. A deal paid or invoiced above its
 amount counts below zero and offsets what the others still owe; when the
 account's total is below zero, **Over-received** or **Over-invoiced** shows
@@ -181,6 +199,6 @@ On the contract the totals sit in the **Contract Value** section, and on the
 account in **Financials**. They move whenever a milestone, an invoice, a
 payment, an order or a contract is saved, and nobody edits them. Everyone who
 reads a contract reads its totals; the account's take a role that works with
-the customer's money (sales, finance, marketing, service, project managers,
-administrators). Someone who holds only CRM User, the set every member gets,
-or a consultant reads the account without them.
+the customer's money (sales, finance, marketing, service, administrators).
+Someone who holds only CRM User, the set every member gets, reads the account
+without them.

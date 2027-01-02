@@ -24,6 +24,8 @@ type Rec = Record<string, any>;
  * - Copied only: the request names no step and carries no source field.
  * - The request's own rules still judge it: an account Pending in approval is
  *   refused with nothing written; a bad rate is refused before any write.
+ * - The tax rate is the dialog's own number, as the rep reads it: 13 is 13%,
+ *   0 is accepted, below 0 or above 100 is refused (hotcrm#3136).
  */
 
 let verify: VerifyStack;
@@ -109,6 +111,25 @@ describe('the button', () => {
     expect(registered!.onSuccess?.navigate).toBe('/apps/app.objectstack.hotcrm/crm_invoice_request/record/${result.output.requestId}/edit');
     const outputs = (BillingMilestoneRequestInvoiceFlow.variables ?? []).filter((v: Rec) => v.isOutput).map((v: Rec) => v.name);
     expect(outputs).toContain('requestId');
+  });
+
+  // hotcrm#3136. The rate was a param borrowing the line's Tax Rate, a percent
+  // field, from `crm_invoice_request_line`: the console took the typed 13 as a
+  // fraction and sent 0.13, and the Sales app, which loads no invoice request
+  // line, drew a red 「cannot display this parameter」 box in its place. Both
+  // come from the borrowing, so the param the booted app serves is pinned to
+  // its own number with no field and no object to resolve. The console's own
+  // percent conversion is the platform's (objectstack#45510), not pinned here.
+  it('serves the tax rate as the dialog\'s own number, borrowing no field from another object', async () => {
+    const res = await verify.apiAs(admin, 'GET', '/meta/action/request_invoice');
+    expect(res.status, await res.clone().text()).toBe(200);
+    const body = (await res.json()) as Rec;
+    const served = ((body.data ?? body).item ?? body.data ?? body) as Rec;
+    const rate = ((served.params ?? []) as Rec[]).find((p) => p.name === 'taxRate');
+    expect(rate, `no taxRate param in ${JSON.stringify(served)}`).toBeTruthy();
+    expect({
+      type: rate!.type, required: rate!.required, field: rate!.field ?? null, objectOverride: rate!.objectOverride ?? null,
+    }).toEqual({ type: 'number', required: true, field: null, objectOverride: null });
   });
 
   it('is offered to whoever may create invoice requests: sales and the administrator, not finance', async () => {
@@ -203,6 +224,24 @@ describe('the request\'s own rules still judge it', () => {
       message: (BillingMilestoneRequestInvoiceFlow.nodes as Rec[]).find((n) => n.id === 'refuse_rate')!.config.message,
     });
     expect(await requestsOf(String(f.account.id))).toHaveLength(0);
+  }, 60_000);
+
+  it('a tax rate below 0 is refused before anything is written', async () => {
+    const f = await fixture();
+    const res = await requestInvoice(rep, String(f.step.id), { taxRate: -1 });
+    expect(runOf(res.body).status, JSON.stringify(res.body)).toBe('refused');
+    expect(await requestsOf(String(f.account.id))).toHaveLength(0);
+  }, 60_000);
+
+  it('a tax rate of 0 is accepted: the request is created with a 0% line and no tax', async () => {
+    const f = await fixture();
+    const res = await requestInvoice(rep, String(f.step.id), { taxRate: 0 });
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    const made = await requestsOf(String(f.account.id));
+    expect(made).toHaveLength(1);
+    const [line] = await verify.rows('crm_invoice_request_line', { crm_invoice_request: made[0]!.id });
+    expect({ rate: Number(line!.tax_rate), amount: Number(line!.amount), tax: Number(line!.tax) })
+      .toEqual({ rate: 0, amount: 33_900, tax: 0 });
   }, 60_000);
 
   it('finance, who creates no invoice requests, is refused at the insert, with nothing written', async () => {

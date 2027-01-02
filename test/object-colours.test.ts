@@ -17,11 +17,10 @@ import composedStack, { servedApp, type AnyRec } from './helpers/composed-stack'
  *
  *  1. **A module app's objects take its app's colour family** (#2748): an
  *     object's tile matches the app a user found it in. Service blue,
- *     Marketing pink, Order to Cash green, Project Delivery teal, Expenses
- *     purple — the palette names closest to each app's `branding.primaryColor`.
+ *     Marketing pink, Order to Cash green, Expenses purple — the palette names closest to each app's `branding.primaryColor`.
  *
  *  2. **In the Sales app sidebar, objects next to each other differ** (#2733):
- *     the sidebar lists 15 objects — its own and the ones the revenue, o2c and
+ *     the sidebar lists 16 objects — its own and the ones the revenue, o2c and
  *     service modules contribute — and with eight colours some repeat, so a
  *     repeat is never adjacent; Lead, Account, Contact and Opportunity are four
  *     different colours; and no everyday object (tasks, opportunities) is red,
@@ -58,7 +57,6 @@ describe('every HotCRM object declares a palette colour (#2748)', () => {
     'app.objectstack.hotcrm.service': 'blue',
     'app.objectstack.hotcrm.marketing': 'pink',
     'app.objectstack.hotcrm.o2c': 'green',
-    'app.objectstack.hotcrm.psa': 'teal',
     'app.objectstack.hotcrm.expense': 'purple',
   };
 
@@ -85,10 +83,31 @@ describe('the Sales app sidebar never puts two objects of one colour side by sid
     return walk((servedApp('crm_enterprise').navigation ?? []) as AnyRec[]);
   })();
 
+  /**
+   * The pairs allowed to meet (AGENTS.md rule 11; the notes are beside the
+   * entries in `src/o2c/index.ts`). The o2c module contributes one block in
+   * one green, and there is no order of it in which two of its objects do not
+   * meet — true only because every o2c object is green; a module object in
+   * another colour would give the block an order with no clash:
+   *
+   *  - Payment Plans beside My Invoice Requests — the Invoicing and
+   *    Collection group of the stage-1 design (hotcrm#3260), which gathers
+   *    the module's entries in one closed group;
+   *  - My Red Reversal Requests beside My Invoice Requests — the
+   *    maintainer's placement (hotcrm#3142).
+   *
+   * In sidebar order. A pair joining or leaving this list is a sidebar
+   * decision; make it here and in the navigation together.
+   */
+  const ALLOWED_NEIGHBOURS = new Set([
+    'crm_billing_milestone | crm_invoice_request: green',
+    'crm_invoice_request | crm_invoice_reversal: green',
+  ]);
+
   it('reads the sidebar with the module contributions folded in', () => {
     const distinct = new Set(ENTRIES.map((e) => e.object));
-    expect(distinct.size).toBe(15);
-    for (const contributed of ['crm_quote', 'crm_product', 'crm_price_book', 'crm_knowledge_article', 'crm_billing_milestone', 'crm_invoice_request']) {
+    expect(distinct.size).toBe(16);
+    for (const contributed of ['crm_quote', 'crm_product', 'crm_price_book', 'crm_knowledge_article', 'crm_billing_milestone', 'crm_invoice_request', 'crm_invoice_reversal']) {
       expect(distinct.has(contributed), contributed).toBe(true);
     }
   });
@@ -97,8 +116,8 @@ describe('the Sales app sidebar never puts two objects of one colour side by sid
    * Adjacent object entries of one sidebar, as a persona sees it. An entry
    * behind a `visible` gate is shown to some personas and not others, so its
    * neighbours meet when it is hidden: every combination of hidden gated
-   * entries is checked. Two entries on the same object (Events under My Work
-   * and under Activity) are the same tile and are not a clash. Non-object
+   * entries is checked. Two entries on the same object (My Invoice Requests
+   * and Awaiting My Approval) are the same tile and are not a clash. Non-object
    * entries (dashboards, reports, the Inbox) draw no object tile and are skipped.
    */
   it('gives neighbouring objects different colours, for every persona gate', () => {
@@ -115,7 +134,9 @@ describe('the Sales app sidebar never puts two objects of one colour side by sid
         }
       }
     }
-    expect([...clashes]).toEqual([]);
+    expect([...clashes].filter((c) => !ALLOWED_NEIGHBOURS.has(c))).toEqual([]);
+    // The allowance is used, or it goes.
+    expect([...clashes].filter((c) => ALLOWED_NEIGHBOURS.has(c))).toEqual([...ALLOWED_NEIGHBOURS]);
   });
 
   it('draws Lead, Account, Contact and Opportunity in four different colours', () => {

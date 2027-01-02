@@ -96,7 +96,7 @@ export const customer: Record<string, ObjectTranslationData> = {
       all_accounts: { label: 'All Accounts', description: 'Primary account list with revenue & industry summaries' },
       account_gallery: { label: 'Account Cards', description: 'Branded account cards with brand-color highlights' },
       account_map: { label: 'Accounts by Location', description: 'Geospatial distribution of accounts' },
-      enterprise_accounts: { label: 'Enterprise Accounts', description: 'Accounts with the highest annual revenue' },
+      enterprise_accounts: { label: 'Enterprise Accounts', description: 'Accounts whose Customer Tier is Enterprise' },
       my_accounts: { label: 'My Accounts', description: 'Accounts owned by the current user' },
       at_risk_accounts: { label: '⚠️ At-Risk Accounts' },
     },

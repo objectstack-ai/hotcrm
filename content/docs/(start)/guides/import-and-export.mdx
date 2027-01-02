@@ -33,7 +33,7 @@ A job takes up to **50,000 rows**; split a bigger file. Undo has a tighter ceili
 
 ### Field mapping tips
 
-- **Owners** — give the user's email address; it resolves against the user record. An address matching no user **fails that row** with `reference_not_found`; nothing is guessed. Leave the cell blank and the record is owned by whoever ran the import.
+- **Owners** — give the user's email address; it resolves against the user record. An address matching no user **fails that row** with `reference_not_found`; nothing is guessed. Leave the cell blank and the record is owned by whoever ran the import. Invoices and payments are the exception: they belong to [the owner of their order, contract or account](/docs/order-to-cash#whose-a-record-is). Leave the owner column out of those files: naming someone else needs the right to change owners, and without it that row is refused; with it, the name is replaced.
 - **Lookups** — give the referenced record's id, or the text its object is identified by (its display field, then `name` / `title` / `label` / `full_name` / `email` / `username`). A parent named later in the same file still resolves.
 - **Picklists** — matched against the field's option labels *and* values, case-insensitively, so *Technology* and *technology* both land. The shipped mappings additionally translate the vocabulary other systems export — *SaaS*, *Trade Show*, *Client*. Anything still unrecognised fails its row with `invalid_option` rather than being dropped quietly.
 - **Dates** — `YYYY-MM-DD` is safest.
@@ -131,7 +131,7 @@ Export is its own permission, not a side effect of being able to read. `allowExp
 
 The grant opens the door; it does not widen the rows. Export is read-derived, so record scope and sharing still apply on top — a rep exporting Opportunities gets their own book, not the org's.
 
-Reports are not an export surface here — a report page renders its chart and table, and offers no download. Every object a role may export has a list view with an **Export** button behind it; the button and the data API below are the same door, gated server-side either way.
+A report has its own **Export** button, which downloads its table as CSV or XLSX; **Customer Churn Signals**, which is four tables in one, has none. A list is exported from the list, and the button and the data API below are the same door, gated server-side either way.
 
 ### Over the data API
 
@@ -151,7 +151,7 @@ None of it exists. There is no Privacy group in Setup, no data-subject-request o
 
 What you can do today is delete or edit the records directly:
 
-- **Delete the contact.** The event-attendee rows naming that person go with it; the meetings themselves stay, so the team's history does not develop holes. Settled records stay too, with the person cleared from them: a deal already won or lost, and a quote the customer accepted, rejected or let expire, keep everything but the contact. The delete is refused while an open opportunity or open quote names the person, or while a contract has them as its primary contact, and the message says what to change first.
+- **Delete the contact.** The event-attendee rows naming that person go with it; the meetings themselves stay, so the team's history does not develop holes. Settled records stay too, with the person cleared from them: a deal already won or lost, a quote the customer accepted, rejected or let expire, and an order, under a contract or not, keep everything but the contact. The delete is refused while an open opportunity or open quote names the person, while an order naming them is *In Approval*, or while a contract has them as its primary contact, and the message says what stands in the way.
 - **Delete the account** and its contacts cascade with it, as do the quotes under it, accepted ones included. Check what else hangs off it first — that cascade is worth planning rather than discovering. A record that would hold one of its contacts, as above, refuses the account delete too.
 - **Anonymise by hand** by clearing the identifying fields on the record you keep. There is no one-click equivalent, and no certificate comes out the other end.
 

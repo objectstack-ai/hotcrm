@@ -1,12 +1,14 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import type { TranslationData } from '@objectstack/spec/system';
+import { sellerCompanyRefusals } from '../../sales/translations/ja-JP/seller-company';
 import { CONTRACT_DRAFT_NODE_IDS } from '../../sales/flows/_contract-draft';
 
 // The discount ceiling is interpolated, never retyped: the number lives in
 // `_thresholds.ts` alone (#1711).
 import { QUOTE_DISCOUNT_APPROVAL_PERCENT, QUOTE_DISCOUNT_CEILING } from '../../sales/objects/_thresholds';
 import { WON_NET_SWEEP_LIMIT } from '../flows/won-net-amount-backfill.flow';
+import { QUOTE_PRINT_SYNC_LIMIT } from '../flows/quote-print-status-sync.flow';
 
 /**
  * 日本語 (ja-JP) — the revenue module's own translations: every row whose
@@ -37,6 +39,57 @@ export const jaJP: TranslationData = {
         },
       },
     },
+    quote_total_rollup_update: {
+      refusals: {
+        RECORD_LOCKED: {
+          message: '見積{{quote}}は承認済みのため、明細を追加・変更・削除できません。',
+          reasons: {
+            rejected: {
+              message: '見積{{quote}}は却下されているため、明細を追加・変更・削除できません。変更するには下書きに戻してください。',
+            },
+            expired: {
+              message: '見積{{quote}}は期限切れのため、明細を追加・変更・削除できません。',
+            },
+          },
+        },
+      },
+    },
+    quote_line_item_freeze: {
+      refusals: {
+        RECORD_LOCKED: {
+          message: '見積{{quote}}は承認済みのため、明細を追加・変更・削除できません。',
+          reasons: {
+            line_accepted: {
+              message: '見積{{quote}}は承認済みのため、明細を追加・変更・削除できません。',
+            },
+            line_rejected: {
+              message: '見積{{quote}}は却下されているため、明細を追加・変更・削除できません。変更するには下書きに戻してください。',
+            },
+            line_expired: {
+              message: '見積{{quote}}は期限切れのため、明細を追加・変更・削除できません。',
+            },
+          },
+        },
+      },
+    },
+    quote_line_item_freeze_update: {
+      refusals: {
+        RECORD_LOCKED: {
+          message: '見積{{quote}}は承認済みのため、明細を追加・変更・削除できません。',
+          reasons: {
+            line_accepted: {
+              message: '見積{{quote}}は承認済みのため、明細を追加・変更・削除できません。',
+            },
+            line_rejected: {
+              message: '見積{{quote}}は却下されているため、明細を追加・変更・削除できません。変更するには下書きに戻してください。',
+            },
+            line_expired: {
+              message: '見積{{quote}}は期限切れのため、明細を追加・変更・削除できません。',
+            },
+          },
+        },
+      },
+    },
     // The account-approval gate on accepting a quote (hotcrm#2981): names no account.
     quote_account_approval: {
       refusals: {
@@ -48,25 +101,44 @@ export const jaJP: TranslationData = {
         },
       },
     },
+    // One accepted quote per opportunity (hotcrm#3256).
+    quote_one_accepted: {
+      refusals: {
+        VALIDATION_FAILED: {
+          message: '見積{{quote}}は承認できません。同じ商談の見積{{other}}がすでに承認済みで、1つの商談で承認できる見積は1件です。顧客の追加購入、または最初の受注が取り消された場合は、新しい商談を作成してください。',
+          reasons: {
+            opportunity_closed_lost: { message: '見積{{quote}}は承認できません。商談のフェーズが「不成立」です。先に商談を再オープンしてください。' },
+          },
+        },
+      },
+    },
+    // Quote approval (hotcrm#3207, #3208).
+    quote_approval_status: {
+      refusals: {
+        RECORD_LOCKED: {
+          message: 'この見積は承認されてからでないとお客様に提示できません。',
+          reasons: {
+            over_approved: { message: '見積の金額または割引率が承認された範囲を超えています。レビューに提出し直してください。' },
+          },
+        },
+      },
+      texts: {
+        submitted: { message: '見積を承認申請しました。承認待ちの間は変更できません。' },
+        no_approval: { message: 'この見積は承認不要です。お客様に送ったら「提示済みにする」をクリックしてください。' },
+      },
+    },
+    // Which company may be named as the seller (hotcrm#3066).
+    quote_seller_company: sellerCompanyRefusals,
     quote_workflow: {
       refusals: {
         RECORD_LOCKED: {
           message: '見積{{quote}}を承認済みにできません。商談が承認プロセスで保留中のため、承認済みにすると商談が成立してしまいます。承認が下りてから承認済みにしてください。',
           reasons: {
-            quote_over_line: {
-              message: '見積{{quote}}はまだ承認できません：小計 {{amount}} は大型案件の基準に達していますが、その商談は大型案件として承認されていません。商談の金額を見積の金額まで上げて保存し、承認に回してください。承認後に見積を承認してください。',
-            },
             held_unsent: {
-              message: '見積{{quote}}を承認済みにできません。商談はまず大口商談承認が必要で、承認済みにすると商談が成立してしまいます。商談を保存して承認に回し、承認後に見積を承認済みにしてください。',
+              message: '見積{{quote}}を承認済みにできません。商談はまず大口商談承認が必要で、承認済みにすると商談が成立してしまいます。商談の承認を申請し、承認後に見積を承認済みにしてください。',
             },
-            line_accepted: {
-              message: '見積{{quote}}は承認済みのため、明細を追加・変更・削除できません。',
-            },
-            line_rejected: {
-              message: '見積{{quote}}は却下されているため、明細を追加・変更・削除できません。変更するには下書きに戻してください。',
-            },
-            line_expired: {
-              message: '見積{{quote}}は期限切れのため、明細を追加・変更・削除できません。',
+            deal_unapproved: {
+              message: '見積の商談が承認されるまで、見積をレビューに提出できません。',
             },
             frozen_accepted: {
               message: '見積{{quote}}は承認済みです。編集できるのは内部メモのみです。',
@@ -183,7 +255,21 @@ export const jaJP: TranslationData = {
         },
       },
     },
+    quote_line_item_price_fill_update: {
+      refusals: {
+        VALIDATION_FAILED: {
+          message: '価格表{{book}}には{{product}}の有効な価格がありません。{{book}}に製品を追加するか、見積で別の価格表を選んでください。',
+        },
+      },
+    },
     opportunity_line_item_price_fill: {
+      refusals: {
+        VALIDATION_FAILED: {
+          message: '価格表{{book}}には{{product}}の有効な価格がありません。{{book}}に製品を追加するか、見積で別の価格表を選んでください。',
+        },
+      },
+    },
+    opportunity_line_item_price_fill_update: {
       refusals: {
         VALIDATION_FAILED: {
           message: '価格表{{book}}には{{product}}の有効な価格がありません。{{book}}に製品を追加するか、見積で別の価格表を選んでください。',
@@ -203,7 +289,7 @@ export const jaJP: TranslationData = {
     // `objectExtensions` (hotcrm#2952).
     crm_opportunity: {
       fields: {
-        pre_discount_amount: { label: '値引前金額', help: 'この商談の商品明細の合計の和です。見積全体にかかる割引を差し引く前の金額です。見積の明細と「小計」は見積に残り、この商談には書き戻されません。見積で受注を確定すると、「金額」はその見積の「小計」から「割引額」を差し引いた額になります。「小計」が 100,000 以上の見積で受注を確定するには、先にこの商談の「金額」をその小計まで上げて（低い場合）保存してください。この保存で商談が「大口商談承認」に回されます。' },
+        pre_discount_amount: { label: '値引前金額', help: 'この商談の商品明細の合計の和です。見積全体にかかる割引を差し引く前の金額です。見積の明細と「小計」は見積に残り、この商談には書き戻されません。見積で受注を確定すると、「金額」はその見積の「小計」から「割引額」を差し引いた額になります。この商談で認められた金額を超える見積は、見積の側で審査されます。' },
       },
     },
     crm_product: {
@@ -305,17 +391,16 @@ export const jaJP: TranslationData = {
     },
     crm_quote: {
       _validations: {
+        seller_is_company: { message: '販売会社には、種別が「会社」のビジネスユニットを指定してください。' },
+        seller_is_company_check: { message: '販売会社には、種別が「会社」のビジネスユニットを指定してください。' },
         discount_within_ceiling: {
           message: '割引率は 60% を超えられません',
         },
         expiration_after_quote: {
           message: '有効期限は見積日より後である必要があります',
         },
-        discount_approval_before_presented: {
-          message: `割引率が ${QUOTE_DISCOUNT_APPROVAL_PERCENT}% を超える見積は、セールスマネージャーの承認を得てから提示してください。「レビューに提出」で承認を依頼します。すでにレビュー中の見積は、「改訂」で下書きに戻してから再提出してください。`,
-        },
         quote_status_progression: {
-          message: 'このステータス変更は見積の通常の流れから外れています：下書き → レビュー中 → 提示済み → 承認済み。レビュー中は下書きに戻すことも却下にすることもでき、提示済みは却下にでき、却下された見積は下書きに戻ります。下書き・レビュー中・提示済みは期限切れになることがあります。承認済みと期限切れは最終状態です。',
+          message: 'このステータス変更は見積の通常の流れから外れています：下書き → レビュー中 → 提示済み → 承認済み。レビュー中は下書きに戻すことも却下にすることもでき、提示済みは下書きに戻すことも却下にすることもでき、却下された見積は下書きに戻ります。下書き・レビュー中・提示済みは期限切れになることがあります。承認済みと期限切れは最終状態です。',
         },
       },
       label: '見積',
@@ -356,7 +441,23 @@ export const jaJP: TranslationData = {
           label: '割引承認',
           options: { not_required: '不要', pending: '承認待ち', approved: '承認', rejected: '却下' },
         },
-        approved_discount: { label: '承認された割引率 (%)', help: 'セールスマネージャーがこの見積で承認した最も深い割引率。これより深い割引には改めて承認が必要です。' },
+        approved_discount: { label: '承認された割引率 (%)', help: '前回の承認で承認された、標準価格に対する最も深い割引率。これより深い割引には改めて承認が必要です。' },
+        approval_reason: {
+          label: '承認理由',
+          help: 'この見積に承認が必要な理由です。レビューに提出したときに記録され、承認不要なら空です。',
+          options: { discount_over: '割引率が 30% を超える', discount_unknown: '標準価格がなく、割引率を判断できません', over_approved_amount: '小計が商談の承認金額を超える' },
+        },
+        approval_amount: { label: '承認申請金額', help: '見積を承認申請したときの小計です。承認不要なら空です。' },
+        approval_discount: { label: '実質割引率 (%)', help: 'レビューに提出したときの、各明細の標準価格に対する最も深い割引率（明細の割引と見積全体の割引を含む）。標準価格のない明細があるか明細がない場合は空です。' },
+        opportunity_approved_amount: { label: '商談の承認金額', help: 'レビューに提出したときの商談の承認金額。商談が承認されていなければ 0 です。' },
+        approved_subtotal: { label: '承認された小計', help: '前回の承認で承認された小計。これより高い小計には改めて承認が必要です。' },
+        print_status: {
+          label: '印刷状態',
+          help: 'この見積で「見積書を印刷」を表示するかどうか。商談が大口商談承認を必要としてまだ承認されていない場合、または見積が承認を必要としてまだ承認されていない場合は、承認後に印刷できます。',
+          options: { printable: '印刷できます', opportunity_unapproved: 'この見積の商談が承認されるまで、見積は印刷できません。', quote_unapproved: 'この見積は承認されるまで印刷できません。' },
+        },
+        opportunity_needs_approval: { label: '商談の承認待ち', help: '見積の商談が大口商談承認を必要とし、まだ承認されていない間は「はい」です。' },
+        submitted_by: { label: '申請者', help: 'この見積を承認申請した人。' },
         tax: { label: '税額' },
         shipping_handling: { label: '配送・手数料' },
         total_price: { label: '合計金額' },
@@ -366,11 +467,17 @@ export const jaJP: TranslationData = {
         shipping_address: { label: '配送先住所' },
         description: { label: '説明' },
         internal_notes: { label: '内部メモ' },
+        seller_company: { label: '販売会社', help: '販売し、売主として記載される会社。このレコードが属する会社、または作成元の書類の売主が自動で入ります。変更しても、レコードを閲覧・編集できる人は変わりません。' },
+        seller_signed_name: { label: '署名時の売主名', help: '書類に署名した時点の売主の正式名称。その後は変わりません。' },
+        seller_signed_tax_id: { label: '署名時の売主税務番号', help: '書類に署名した時点の売主の税務番号。その後は変わりません。' },
+        seller_name: { label: '売主', help: '印刷される書類に記載される売主。' },
+        seller_tax_id: { label: '売主税務番号', help: '印刷される書類に記載される売主の税務番号。' },
       },
       _views: {
         all_quotes: { label: '全見積' },
         quote_pipeline: { label: '見積パイプライン' },
         quote_calendar: { label: '見積カレンダー' },
+        seller_not_owning_company: { label: '販売会社と所属会社が異なる' },
       },
       _sections: {
         basic: { label: '見積情報' },
@@ -383,11 +490,11 @@ export const jaJP: TranslationData = {
         quote: { label: '見積書' },
       },
       _actions: {
-        submit_quote_for_review: { label: 'レビューに提出', successMessage: `見積 {{ record.name }} をレビューに提出しました。割引が ${QUOTE_DISCOUNT_APPROVAL_PERCENT}% を超える場合のみ営業マネージャーの承認に回ります。それ以下ならほかに誰もレビューしないため、お客様に送るときに「提示済みにする」をクリックしてください。` },
+        submit_quote_for_review: { label: 'レビューに提出', successMessage: `見積 {{ record.name }} をレビューに提出しました。標準価格に対する割引が ${QUOTE_DISCOUNT_APPROVAL_PERCENT}% を超える場合、割引率を判断できない場合、または小計が商談の承認金額を超える場合は営業マネージャーの承認に回ります。それ以外はほかに誰もレビューしないため、お客様に送るときに「提示済みにする」をクリックしてください。` },
         mark_quote_presented: { label: '提示済みにする', successMessage: '見積 {{ record.name }} を提示済みにしました。' },
         accept_quote: {
           label: '承認',
-          confirmText: 'この見積で受注を確定しますか？取り消すことはできません。商談は受注でクローズされ、注文が作成されます。先にお客様が署名した見積書を「署名済みコピー」にアップロードしてください。大口の取引では、「大口商談承認」で商談がこの見積の小計以上の金額で承認されている必要があります（「承認ステータス」が「承認済み」）。商談にほかの承認が承認待ちまたは却下のまま残っている場合も、受注は確定できません。',
+          confirmText: 'この見積で受注を確定しますか？取り消すことはできません。商談は受注でクローズされ、注文が作成されます。先にお客様が署名した見積書を「署名済みコピー」にアップロードしてください。承認が必要な見積は先に承認されている必要があります（「割引承認」が「承認済み」）。大口の取引では、商談が「大口商談承認」で承認されている必要があります（「承認ステータス」が「承認済み」）。商談にほかの承認が承認待ちまたは却下のまま残っている場合も、受注は確定できません。',
           successMessage: '見積 {{ record.name }} を承認しました。注文が作成されました。この見積の「注文」で確認できます。',
         },
         reject_quote: { label: '却下', successMessage: '見積 {{ record.name }} を却下しました。改訂して新しい提案ができます。' },
@@ -416,6 +523,10 @@ export const jaJP: TranslationData = {
         discount: { label: '割引率（%）' },
         total_price: { label: '合計', help: '数量 × 販売価格から明細の割引を差し引いた金額です。明細を保存したときに計算されます。' },
         line_number: { label: '行番号' },
+        opportunity_stage: { label: '商談ステージ' },
+      },
+      _views: {
+        all_opportunity_line_items: { label: 'すべての商談商品明細' },
       },
       _sections: {
         basic: { label: '明細行' },
@@ -445,6 +556,10 @@ export const jaJP: TranslationData = {
         discount: { label: '割引率（%）' },
         total_price: { label: '合計', help: '数量 × 販売価格から明細の割引を差し引いた金額です。明細を保存したときに計算されます。' },
         line_number: { label: '行番号' },
+        quote_status: { label: '見積ステータス' },
+      },
+      _views: {
+        all_quote_line_items: { label: 'すべての見積明細' },
       },
       _sections: {
         basic: { label: '明細行' },
@@ -488,9 +603,11 @@ export const jaJP: TranslationData = {
   flows: {
     // The discount approval a quote over the line is sent to (#2751).
     quote_discount_approval: {
-      label: '見積の割引承認',
+      label: '見積承認',
       approvals: {
         manager_review: { label: 'セールスマネージャーのレビュー' },
+        direct_manager_review: { label: '直属上司審査' },
+        director_review: { label: '営業ディレクター審査' },
       },
     },
     // An accepted quote's two automations (hotcrm#2558). The drafted
@@ -505,6 +622,11 @@ export const jaJP: TranslationData = {
     },
     quote_accepted_order: {
       label: '承認済みの見積から注文を作成',
+    },
+    quote_print_status_sync: {
+      refusals: {
+        end_truncated: { message: `この実行は商談の未完了の見積を ${QUOTE_PRINT_SYNC_LIMIT} 件読みました。一回の実行で読める上限のため、残りの見積は印刷できるかどうかがまだ更新されていないかもしれません。次に価格か承認が変わったときに判定し直されます。` },
+      },
     },
     won_net_amount_backfill: {
       refusals: {

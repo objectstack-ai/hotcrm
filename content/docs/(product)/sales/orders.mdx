@@ -40,23 +40,23 @@ While the account is *Pending* or *Rejected* in account approval, its quotes can
 
 ## Drafting the contract from an order
 
-A subscription or a project usually needs a contract; a product sale usually does not. **Draft Contract** on the order's page first asks which form the contract takes, then drafts it: a **Draft** contract typed *Subscription*, on a 12-month term starting today, at the order's total, named as the order is (an order created from a quote carries the quote's name), with the order's account, contact, opportunity, owner and payment terms. It is the same starting draft an accepted quote used to create. The type, the 12-month term and the dates are placeholders, not what was sold, and **Billing Frequency** is left empty: a **Sales Manager** or an administrator completes them on the contract before activating it, since a Sales Rep cannot edit a contract. The window that follows the draft says so. The order then names the contract under **Contract**, and you get a **Contract drafted** notice with a link.
+A subscription or a project usually needs a contract; a product sale usually does not. **Draft Contract** on the order's page first asks which form the contract takes, then drafts it: a **Draft** contract typed *Subscription*, on a 12-month term starting today, at the order's total, named as the order is (an order created from a quote carries the quote's name), with the order's account, contact, opportunity, owner and payment terms. It is the same starting draft an accepted quote used to create. The type, the 12-month term and the dates are placeholders, not what was sold, and **Billing Frequency** is left empty: complete them on the contract and submit it for approval; the window that follows the draft says so. The order then names the contract under **Contract**, and you get a **Contract drafted** notice with a link.
 
 The question offers two forms, and is the only window before anything is drafted: **Cancel** there drafts nothing.
 
 - **Order Contract** (the default) covers this order only: its value is the order's total, and follows the order while the contract is a draft.
-- **Framework Agreement** is for a first order when more orders will follow under the same agreement. Its value starts at this order's total and is the cap, which a Sales Manager or an administrator changes to the agreed amount. This order is placed under it straight away; once the contract is **Activated**, later orders of the same account can be linked to it under **Contract** (before that, a link someone chooses is refused). Its quota counts the linked orders as for any [framework agreement](/docs/sales/contracts#framework-contract-quota).
+- **Framework Agreement** is for a first order when more orders will follow under the same agreement. Its total starts at this order's amount: enter the total agreed for the whole framework agreement before you submit it. This order is approved with it ([below](#orders-under-a-contract)). This order is placed under it straight away; once the contract is **Activated**, later orders of the same account can be linked to it under **Contract** (before that, a link someone chooses is refused). Its quota counts the linked orders as for any [framework agreement](/docs/sales/contracts#framework-contract-quota).
 
 Either way the contract names this order as its **Source Order**, so the order's **Contracts** tab lists it too, and the window after the draft says which form was drafted.
 
 - **Draft Contract** is offered only while the order names no contract. An order placed under an existing framework agreement names that contract in **Contract**, and is not offered a second one.
 - A **Cancelled** order is not offered **Draft Contract**, and nothing is drafted for one.
 - The order needs a **Contact**: a contract names its primary contact. Without one, nothing is drafted and you are told to add the contact first.
-- A sales rep may run it, though a rep cannot create a contract by hand: the system writes the draft.
+- A sales rep may run it. An order contract is never created by hand, by anyone: its value is the order's, so the system writes the draft. A framework agreement or another contract a rep may also create by hand, on an account they own (see [Contracts](/docs/sales/contracts#what-a-sales-rep-does-with-a-contract)).
 
 ## Before this release: every accepted quote drafted a contract
 
-Until this release, accepting a quote drafted a contract and created no order. Now it creates the order, and the contract is drafted from the order when the sale needs one. Both automations are flows an administrator can switch, in Studio (**New in Studio** on the console home page → **HotCRM Revenue** → **Customize** → **Automations**; the steps are in [Administration › Automation](/docs/administration/automation#switching-a-packaged-flow)):
+Until this release, accepting a quote drafted a contract and created no order. Now it creates the order, and the contract is drafted from the order when the sale needs one. Both automations are flows an administrator can switch, in App Studio (**Setup → Installed Apps**, expand the 6 modules of **HotCRM**, then **HotCRM Revenue** → **Customize in App Studio** → **Flow**; the steps are in [Administration › Automation](/docs/administration/automation#switching-a-packaged-flow)):
 
 | Flow | Ships | What it does |
 | --- | --- | --- |
@@ -70,27 +70,72 @@ To keep the old behaviour, switch **Accepted Quote Drafts a Contract** on. Every
 | Status | What it means |
 | --- | --- |
 | ⚪ **Draft** | Being put together *(default for new orders)* |
+| 🟠 **In Approval** | An order with no contract, submitted and locked while it waits for its approval (see *Order approval* below) |
 | 🔵 **Confirmed** | Agreed with the customer; its lines and amount are locked |
 | 🟢 **Completed** | Delivered and done |
 | ⚫ **Cancelled** | Will not go ahead |
 
-An order moves **Draft → Confirmed → Completed**. **Confirmed** can go back to **Draft**, and **Draft** or **Confirmed** can be **Cancelled**. **Completed** and **Cancelled** are final; any other status change is refused, with a message that names the allowed moves.
+An order moves **Draft → Confirmed → Completed**, through **In Approval** when it has no contract. **In Approval** goes back to **Draft** when its approval is rejected or recalled, **Confirmed** can go back to **Draft**, and **Draft** or **Confirmed** can be **Cancelled**. **Completed** and **Cancelled** are final; any other status change is refused, with a message that names the allowed moves.
 
 Move an order from its page, or from the row menu of the Orders list: **Confirm Order** on a *Draft* order and **Complete Order** on a *Confirmed* one are the page's button, and **Cancel Order**, on either, and **Back to Draft**, on a *Confirmed* one, are in its **⋯** menu. Only the moves the order can make from its status are offered. Each button asks first and says what the move does: confirming locks the lines and the amount, and completing or cancelling is final. Once an order is confirmed, its message names the next step: finance invoices the order in your billing system, since HotCRM issues no invoices ([Boundary with Finance Software](/docs/sales/billing-handoff)), and the order's **Payment Plans**, **Invoices** and **Payments** tabs show its plan and what finance records against it; when it is delivered, click **Complete Order**. Back to Draft unlocks the lines and the amount and keeps the payment plan as it is; until the order is confirmed again it is not counted in the account's **Unpaid** and **Uninvoiced** or in a framework agreement's Order Amount. Cancelling also trims the order's payment plan: steps with nothing received are deleted, and a partly received step is lowered to what was received ([Order to Cash](/docs/order-to-cash/collection-plan#cancelled-order)). A move that is no longer allowed by the time you click (someone cancelled the order a moment ago) is refused with that message, and nothing changes.
 
 These buttons are the only way to change an order's status in the app. **Status** is read-only on the order's form, on its page, in the Orders list and on the **Order Board**, where a card cannot be dragged to another status column. Imports and integrations through the API can still set it, held to the same arrows.
 
+## Order approval [#order-approval]
+
+**An order with no contract is confirmed through approval.** On an order that names neither an order contract nor a framework agreement, **Confirm Order** asks first and then submits the order: it is *In Approval*, and the **Order Approval** flow confirms it. An order under a contract or a framework agreement is decided by its contract (see [Orders under a contract or a framework agreement](#orders-under-a-contract) below).
+
+**Who approves.** An order goes through one or two levels:
+
+1. **A Sales Manager.** Anyone holding the *Sales Manager* position may approve; the first to decide decides. When a Sales Manager submits, their own manager (the **Manager** on their user) approves instead. A Sales Manager with no manager goes to another Sales Manager, and with no other one to an administrator.
+2. **A Sales Director**, added when the order's **Total Price** is over **500,000** (exactly 500,000 stays at the first level). When the person who approved the first level is a Sales Director, this level is skipped: the same person never approves twice in a row.
+
+Nobody approves their own order: the submitter is left off every level. A position with nobody in it, or only the submitter, goes to an administrator. The Inbox shows the order's Total Price beside each order approval.
+
+- **Approved**, the order is *Confirmed*, as Confirm Order confirmed it before: its payment plan's first step is created and it counts in the account's **Unpaid** and **Uninvoiced**. The amount approved is kept as the order's **Approved Amount**.
+- **Rejected** at either level, or **recalled** by the person who submitted it (with **Recall** at the top of the order, at the bottom on a phone, or from the Inbox), it goes back to *Draft*.
+- **While it is *In Approval*** the order is locked: its lines, its amount and its status cannot be changed by hand and it cannot be deleted. It has no payment plan and is not counted in **Unpaid** or **Uninvoiced**. **Draft Contract** is not offered on it.
+- **Changing an approved order.** Click **Back to Draft**, change it and click **Confirm Order**. While its **Total Price** is not higher than its **Approved Amount**, it is confirmed directly; higher, it is submitted and approved again.
+
+**Who is told.** When the order is submitted, each approver of the step gets a notice; when it is approved or rejected, the person who submitted it does, a rejection with the approver's comment. These are the platform's approval notices, one per event, in each person's language, and each opens the order's approval.
+
+**No way around it.** Nobody confirms an order with no contract without its approval, from the form or the REST API, administrators included (`403 FORBIDDEN`). A person creates an order only as a *Draft*, by hand or through the API. Imports and the system's own writes are not held by these rules.
+
+## Orders under a contract or a framework agreement [#orders-under-a-contract]
+
+**Confirm Order** on an order under a contract decides by the contract: the order is confirmed straight away, refused with the reason, or submitted to the same **Order Approval** as above, and the message after the click says when it was submitted. The order's **Approval Reason** tells the approver why it needs approval.
+
+**Under an order contract**, the contract's approval covers the order:
+
+- The contract approved (**Pending Signature** or **Activated**) and its **Contract Value** equal to the order's **Total Price**: the order is confirmed, without waiting for the signed copy.
+- The contract still a **Draft** or **In Approval** (a rejected contract goes back to Draft): the order cannot be confirmed until the contract is approved. While the contract is In Approval, the order's lines and amount are locked too.
+- The order's amount changed after the contract was activated: change the order first, then submit a change to the contract for the new amount. The order can be confirmed again once that change is approved; the order is not approved separately.
+- An order approved first and given an order contract later: the contract is still approved, by a Sales Manager alone while its amount is not higher than the order's **Approved Amount**.
+
+**Under a framework agreement, within its quota** (what the agreement has ordered, with this order, is not over its total):
+
+- Each line's deal price, after the line's and the order's **Discount %**, is compared with the product's standard price. No line more than 30% below it: confirmed. Any line more than 30% below: a Sales Manager approves.
+- A line without a standard price (no product), or an order with only an amount: a Sales Manager approves, and the order's Approval Reason reads *No standard price, the discount cannot be judged*.
+- Over 500,000 (exactly 500,000 does not count): the manager and then a Sales Director, whatever the discount.
+- A discount already approved on the order's quote, with the order's Total Price equal to the quote's, is not approved again.
+
+**Over the agreement's quota**, the order is always approved, and a Sales Director approves too when what the agreement has ordered, with this order, is over 500,000. This replaces the earlier warning-only behaviour; the warning on save now says the order will be approved. An agreement whose **total is 0** has no ceiling: its orders are always approved, the levels by the order's own amount.
+
+**A framework agreement drafted from the order** (Draft Contract, *Framework Agreement*) is approved together with it. The agreement's total starts at the order's amount: enter the total agreed for the whole agreement, and when you submit it with the two still equal you are reminded to check it (the submission goes through). The agreement's approval shows the order's amount and discount. Until the agreement is approved the order cannot be confirmed; once it is, the order is confirmed without an approval of its own and without waiting for the signed copy. Changed after the agreement was submitted, the order is decided again by the rules above. An order confirmed long before keeps its confirmation; only the agreement is approved.
+
+The decision is made again on every **Confirm Order**.
+
 ## What an order record stores
 
 | Section | Fields |
 | --- | --- |
-| **Order Information** | Order number, name, owner, account, contact, opportunity, status, order date, contract, customer PO number, description |
+| **Order Information** | Order number, name, owner, account, contact, opportunity, status, order date, contract, seller company *(in a group of companies; see [The seller company](/docs/sales/contracts#the-seller-company))*, customer PO number, description |
 | **Pricing** | Subtotal, discount %, discount amount, tax, shipping & handling, total price, payment terms |
 | **Delivery** | Fulfillment status, shipped date |
 | **Addresses** | Billing address, shipping address |
 | **System** | External reference |
 
-The **Customer PO Number** is the number on the customer's own purchase order. The **External Reference** is the order's number in another system, such as the order system it came from; no two orders share one.
+The **Customer PO Number** is the number on the customer's own purchase order. The **External Reference** is the order's number in another system, such as the order system it came from; no two orders of one company share one.
 
 ## Order lines
 
@@ -112,7 +157,7 @@ The subtotal is recalculated on every line you add, change or remove, and the di
 
 ## A confirmed order's lines and amount are locked
 
-Once an order leaves **Draft**, its lines cannot be added, changed or removed, and the **Order Lines** list stops offering **New**. Its **Subtotal**, **Discount %**, **Tax** and **Shipping & Handling** cannot be changed either, so its **Total Price** stays what was confirmed: the order contract, the payment plan and a framework agreement's quota all read it. To change a confirmed order's lines or amount, click **Back to Draft**, change them, and click **Confirm Order** again; the contract and the payment plan then follow the new total as they do for any change while the order is a draft. While it is back in Draft the order does not count towards a framework agreement's Order Amount. A completed or cancelled order's lines and amount stay as they are: a difference goes on a new order. The order's other fields, such as the delivery fields, stay editable. Imports and the system's own updates are not held by this rule.
+Once an order leaves **Draft**, its lines cannot be added, changed or removed, and the **Order Lines** list stops offering **New**, and a line's menu no longer has **Edit** or **Delete**. Its **Subtotal**, **Discount %**, **Tax** and **Shipping & Handling** cannot be changed either, so its **Total Price** stays what was confirmed: the order contract, the payment plan and a framework agreement's quota all read it. To change a confirmed order's lines or amount, click **Back to Draft**, change them, and click **Confirm Order** again; the contract and the payment plan then follow the new total as they do for any change while the order is a draft. While it is back in Draft the order does not count towards a framework agreement's Order Amount. A completed or cancelled order's lines and amount stay as they are: a difference goes on a new order. In a group of companies the order's **Seller Company** locks together with the amount, and for as long: the order's invoice requests and invoices take it, so choose it while the order is a draft. On a completed order, choose another company on the invoice request or the invoice instead. The order's other fields, such as the delivery fields, stay editable. An import is held to this rule as a person is; the system's own updates are not.
 
 ## A confirmed or completed order cannot be deleted
 
@@ -126,6 +171,7 @@ Nobody deletes a **Confirmed** or **Completed** order, administrators included. 
 
 | View | What it shows |
 | --- | --- |
-| **All Orders** *(the landing tab)* | Every order you may see: order number, name, account, status, order date, fulfillment status, total price with a column total, owner. Newest order date first. |
+| **All Orders** *(the landing view)* | Every order you may see: order number, name, account, status, order date, fulfillment status, total price with a column total, owner. Newest order date first. |
 | **Order Board** | The same orders as cards in one column per status. |
 | **To Ship** | Confirmed orders that have not fully shipped, oldest order date first. |
+| **Seller Is Not the Owning Company** | For a group of companies: the orders that name another company as the seller than the one they belong to, newest first. Empty with one company. See [The seller company](/docs/sales/contracts#the-seller-company). |

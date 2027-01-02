@@ -5,7 +5,7 @@ import type { VerifyStack } from '@objectstack/verify';
 import { ExpressionEngine } from '@objectstack/formula';
 import { Contract } from '../src/sales/objects/contract.object';
 import { ContractPrintPage } from '../src/sales/pages/contract_print.page';
-import { hotcrmStack, signUpPerson, activateContract, systemInsert, type Person } from './helpers/verify-stack';
+import { hotcrmStack, signUpPerson, activateContract, systemInsert, systemUpdate, type Person } from './helpers/verify-stack';
 
 type Rec = Record<string, any>;
 
@@ -47,10 +47,10 @@ const parties = async (): Promise<{ account: string; contact: string }> => {
   return { account: String(account!.id), contact: String(contact!.id) };
 };
 
-/** An Activated contract of `form` at 1 000, created by the manager. */
-const contractOf = async (form: 'framework' | 'other', at: { account: string; contact: string }): Promise<string> => {
+/** An Activated contract of `form` at `value` (1 000 unless named), created by the manager. */
+const contractOf = async (form: 'framework' | 'other', at: { account: string; contact: string }, value = 1_000): Promise<string> => {
   const c = await verify.hooks.run('crm_contract', 'insert', {
-    name: `Quota ${form} ${k}`, crm_account: at.account, crm_contact: at.contact, contract_form: form, contract_value: 1_000,
+    name: `Quota ${form} ${k}`, crm_account: at.account, crm_contact: at.contact, contract_form: form, contract_value: value,
     start_date: '2026-01-01', end_date: '2027-01-01', contract_term_months: 12,
     // Activated below, which takes a Billing Frequency (hotcrm#2966).
     billing_frequency: 'monthly',
@@ -69,6 +69,13 @@ const newOrder = (at: { account: string; contact: string }, fields: Rec) =>
   save('POST', '/data/crm_sales_order', { name: `Quota order ${++k}`, crm_account: at.account, crm_contact: at.contact, ...fields });
 const quotaWarnings = (answer: { body: Rec }) =>
   ((answer.body.warnings ?? []) as Rec[]).filter((w) => w.rule === 'framework_quota_exceeded');
+/**
+ * Confirmed as its approval leaves it: a person's Confirm on an order under a
+ * framework agreement is judged by hotcrm#3091 (an order with only an amount
+ * goes to approval, `test/sales-order-contract-approval.test.ts`), and these
+ * cases are about the roll-up, so the confirmation is the system's.
+ */
+const confirmed = (id: unknown): Promise<Rec> => systemUpdate(verify, 'crm_sales_order', { id: String(id), status: 'confirmed' });
 const contractRow = async (id: string): Promise<Rec> => {
   const res = await verify.apiAs(rep.token, 'GET', `/data/crm_contract/${id}`);
   expect(res.status).toBe(200);
@@ -91,7 +98,7 @@ describe('a framework contract shows its Order Amount and Remaining Quota', () =
     await vi.waitFor(async () => expect(Number((await contractRow(id)).linked_order_amount)).toBe(330), { timeout: 5_000 });
     c = await contractRow(id);
     expect([Number(c.order_amount), Number(c.remaining_quota)]).toEqual([0, 1_000]);
-    expect((await save('PATCH', `/data/crm_sales_order/${first.body.id}`, { status: 'confirmed' })).status).toBe(200);
+    await confirmed(first.body.id);
     await vi.waitFor(async () => expect(Number((await contractRow(id)).order_amount)).toBe(330), { timeout: 5_000 });
     c = await contractRow(id);
     expect(Number(c.remaining_quota)).toBe(670);
@@ -134,9 +141,12 @@ describe('going over a framework contract warns, and the save goes through', () 
     at = await parties();
     id = await contractOf('framework', at);
     // Confirmed: only confirmed and completed orders count (hotcrm#2806).
-    const placed = await newOrder(at, { crm_contract: id, subtotal: 600, status: 'confirmed' });
+    // A person creates a Draft (hotcrm#3090); it is confirmed as its
+    // approval would leave it (hotcrm#3091).
+    const placed = await newOrder(at, { crm_contract: id, subtotal: 600 });
     expect(placed.status).toBe(201);
     order = String(placed.body.id);
+    await confirmed(order);
     await vi.waitFor(async () => expect(Number((await contractRow(id)).order_amount)).toBe(600), { timeout: 5_000 });
   });
 
@@ -149,10 +159,13 @@ describe('going over a framework contract warns, and the save goes through', () 
     expect(over.body.record.crm_contract).toBe(id);
     await vi.waitFor(async () => expect(Number((await contractRow(id)).linked_order_amount)).toBe(1_100), { timeout: 5_000 });
     expect(Number((await contractRow(id)).remaining_quota)).toBe(400);
-    // Confirming it counts it, and warns again: that is when the quota is used.
-    const confirmed = await save('PATCH', `/data/crm_sales_order/${over.body.id}`, { status: 'confirmed' });
-    expect(confirmed.status).toBe(200);
-    expect(quotaWarnings(confirmed)).toHaveLength(1);
+    // Confirm Order on it now submits it for approval (hotcrm#3091: over the
+    // quota); once approved it counts.
+    const submitted = await save('PATCH', `/data/crm_sales_order/${over.body.id}`, { status: 'confirmed' });
+    expect(submitted.status).toBe(200);
+    expect(submitted.body.record.status).toBe('in_approval');
+    expect(submitted.body.record.approval_reason).toEqual(['over_quota']);
+    await confirmed(over.body.id);
     await vi.waitFor(async () => expect(Number((await contractRow(id)).remaining_quota)).toBe(-100), { timeout: 5_000 });
   });
 
@@ -200,8 +213,45 @@ describe('going over a framework contract warns, and the save goes through', () 
     // The Draft does not count yet (hotcrm#2806); confirmed, it takes the contract over.
     await vi.waitFor(async () => expect(Number((await contractRow(cid)).linked_order_amount)).toBe(1_200), { timeout: 5_000 });
     expect(Number((await contractRow(cid)).remaining_quota)).toBe(1_000);
-    expect((await save('PATCH', `/data/crm_sales_order/${placed.body.id}`, { status: 'confirmed' })).status).toBe(200);
+    await confirmed(placed.body.id);
     await vi.waitFor(async () => expect(Number((await contractRow(cid)).remaining_quota)).toBe(-200), { timeout: 5_000 });
+  });
+});
+
+describe('a framework agreement with a total of 0 has no ceiling (hotcrm#3089)', () => {
+  it('warns on no order under it, rolls the orders up, and shows no Remaining Quota', async () => {
+    const at = await parties();
+    const id = await contractOf('framework', at, 0);
+    let c = await contractRow(id);
+    expect([Number(c.contract_value), Number(c.order_amount), c.remaining_quota]).toEqual([0, 0, null]);
+
+    // Placed as a Draft, then confirmed: either write would warn at a ceiling of 0.
+    const first = await newOrder(at, { crm_contract: id, subtotal: 300, tax: 30 });
+    expect(first.status).toBe(201);
+    expect(quotaWarnings(first)).toEqual([]);
+    // Confirm Order submits it (hotcrm#3091: no ceiling means approval), with no warning.
+    const submitted = await save('PATCH', `/data/crm_sales_order/${first.body.id}`, { status: 'confirmed' });
+    expect(submitted.status).toBe(200);
+    expect(quotaWarnings(submitted)).toEqual([]);
+    expect(submitted.body.record.approval_reason).toEqual(['no_ceiling']);
+    await confirmed(first.body.id);
+    const second = await newOrder(at, { crm_contract: id, subtotal: 5_000 });
+    expect(second.status).toBe(201);
+    expect(quotaWarnings(second)).toEqual([]);
+    await confirmed(second.body.id);
+
+    // Ordered Amount still rolls up; Remaining Quota stays empty, never the negative total.
+    await vi.waitFor(async () => expect(Number((await contractRow(id)).order_amount)).toBe(5_330), { timeout: 5_000 });
+    c = await contractRow(id);
+    expect(c.remaining_quota).toBeNull();
+    expect(Number(c.order_amount_shown)).toBe(5_330);
+  });
+
+  it('counts down again once a total is set', () => {
+    const left = (record: Rec) =>
+      ExpressionEngine.evaluate((Contract.fields as Rec).remaining_quota.expression, { record } as never);
+    expect(left({ contract_form: 'framework', contract_value: 0, order_amount: 5_330 })).toEqual({ ok: true, value: null });
+    expect(left({ contract_form: 'framework', contract_value: 6_000, order_amount: 5_330 })).toEqual({ ok: true, value: 670 });
   });
 });
 

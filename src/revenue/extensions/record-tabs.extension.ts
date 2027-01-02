@@ -16,9 +16,12 @@ import { OpportunityLineTotalFields } from './opportunity-line-total.extension';
  */
 export const RecordTabPlacements = [
   // Among the account's own records, right after its orders.
-  { extend: 'crm_account', place: [{ list: 'crm_quote', after: 'crm_sales_order' }] },
+  { extend: 'crm_account', place: [{ list: 'crm_quote', after: 'crm_sales_order', columns: ['quote_number', 'name', 'status', 'total_price'] }] },
+  // The contact's quotes keep the columns the quote's Contact link named before
+  // spec 19.1 moved a related list's columns onto the parent.
+  { extend: 'crm_contact', place: [{ list: 'crm_quote', columns: ['quote_number', 'name', 'crm_account', 'status', 'total_price'] }] },
   // After the opportunity's tasks, before its attachments. The module's one
   // entry for the opportunity, so it also carries the Pre-Discount Amount
   // (`opportunity-line-total.extension.ts`, hotcrm#2952).
-  { extend: 'crm_opportunity', place: [{ list: 'crm_quote', after: 'crm_task' }], fields: OpportunityLineTotalFields },
+  { extend: 'crm_opportunity', place: [{ list: 'crm_quote', after: 'crm_task', columns: ['quote_number', 'name', 'crm_account', 'status', 'total_price'] }], fields: OpportunityLineTotalFields },
 ];

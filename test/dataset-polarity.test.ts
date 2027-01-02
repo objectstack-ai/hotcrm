@@ -13,7 +13,6 @@ import stack from './helpers/composed-stack';
 const LOWER_IS_BETTER: Record<string, string[]> = {
   case_metrics: ['case_count', 'avg_resolution', 'avg_sla_violated', 'past_sla_count', 'past_sla_rate'],
   opportunity_metrics: ['lost_count', 'lost_amount'],
-  project_financials: ['labor_cost_sum', 'expense_cost_sum', 'actual_cost_sum', 'budget_used', 'unbilled_sum'],
 };
 
 type AnyRec = Record<string, any>;

@@ -60,7 +60,7 @@ type Rec = Record<string, any>;
  * persona's launcher offers is measured at `/me/apps` (the last block).
  */
 
-const APPS = ['crm_enterprise', 'crm_service', 'crm_marketing', 'crm_o2c', 'crm_psa'] as const;
+const APPS = ['crm_enterprise', 'crm_service', 'crm_marketing', 'crm_o2c'] as const;
 type AppName = (typeof APPS)[number];
 const walkLeaves = (nodes: Rec[]): Rec[] =>
   nodes.flatMap((n) => (n.type === 'group' ? walkLeaves((n.children ?? []) as Rec[]) : [n]));
@@ -439,12 +439,13 @@ describe("each persona's own work first: service staff lose the empty deal lists
     expect(service.entries.filter((id) => before.includes(id))).toEqual(['nav_knowledge']);
   });
 
-  it.each(REPS)('%s is shown no Service group: Sales opens the sidebar, and ends with Knowledge', (rep) => {
+  it.each(REPS)('%s is shown no Service group: Sales opens the sidebar, and Help ends with Knowledge (#3260)', (rep) => {
     expect(groupsShownTo(rep)).not.toContain('group_service');
     expect(groupsShownTo(rep)[0]).toBe('group_sales');
     expect(shownTo(rep)[0]).toBe('nav_lead');
-    const sales = GROUPS.find((g) => g.id === 'group_sales')!.entries.filter((id) => shownTo(rep).includes(id));
-    expect(sales.at(-1)).toBe('nav_knowledge_published');
+    // Knowledge left the end of Sales for Help in #3260.
+    const help = GROUPS.find((g) => g.id === 'group_help')!.entries.filter((id) => shownTo(rep).includes(id));
+    expect(help.at(-1)).toBe('nav_knowledge_published');
   });
 
   it.each(REPS)('%s is shown its old sidebar with Knowledge moved, nothing else', (rep) => {
@@ -641,15 +642,13 @@ describe("each persona's launcher offers the apps its work needs (#2417, #2465, 
   it.each([
     ['na_rep', ['crm_enterprise']],
     ['eu_rep', ['crm_enterprise']],
-    // A sales manager follows the delivery of the deals their team won (#2316 phase 1a).
-    ['sales_manager', ['crm_enterprise', 'crm_marketing', 'crm_o2c', 'crm_psa', 'crm_service']],
+    ['sales_manager', ['crm_enterprise', 'crm_marketing', 'crm_o2c', 'crm_service']],
     ['service_agent', ['crm_service']],
     ['service_manager', ['crm_service']],
     ['marketing_user', ['crm_enterprise', 'crm_marketing']],
     // Finance works in Order to Cash alone (#2465).
     ['ar_accountant', ['crm_o2c']],
-    // Project Delivery (#2316): rep, service, marketing and AR sets hide it.
-    ['admin', ['crm_enterprise', 'crm_marketing', 'crm_o2c', 'crm_psa', 'crm_service']],
+    ['admin', ['crm_enterprise', 'crm_marketing', 'crm_o2c', 'crm_service']],
   ])('%s is offered %j', async (persona, apps) => {
     expect(await appsOf(persona)).toEqual(apps);
   });

@@ -71,7 +71,7 @@ git remote add origin git@github.com:<you>/<my-app>.git
 
 ### 2. 给它自己的标识
 
-HotCRM 构建出一个制品，里面有七个包：`src/sales/` 里的应用包和六个模块。每个包都声明自己的清单。修改 `src/sales/index.ts` 里应用包的清单，它同时也是制品的标识：
+HotCRM 构建出一个制品，里面有六个包：`src/sales/` 里的应用包和五个模块。每个包都声明自己的清单。修改 `src/sales/index.ts` 里应用包的清单，它同时也是制品的标识：
 
 ```diff
  manifest: {
@@ -85,13 +85,13 @@ HotCRM 构建出一个制品，里面有七个包：`src/sales/` 里的应用包
  },
 ```
 
-然后给保留下来的每个模块一个在你名下的 `id`（例如 `app.acme.myapp.service`），并把它的 `dependencies` 指向新的应用 `id`。项目交付还依赖费用，它的 `dependencies` 两个都要写。`objectstack.config.ts` 负责组合这些包，不需要改。
+然后给保留下来的每个模块一个在你名下的 `id`（例如 `app.acme.myapp.service`），并把它的 `dependencies` 指向新的应用 `id`。`objectstack.config.ts` 负责组合这些包，不需要改。
 
 **保留 `crm_` 前缀。** 每个对象、岗位和翻译键都写明了它，涉及数百个文件，HotCRM 自己的升级也以它为前提。改掉前缀的复刻版就无法再从上游合并。你新增的对象也用同一个前缀。
 
 ### 3. 去掉用不到的部分
 
-每个模块是 `src/` 下的一个目录：`service`、`revenue`、`marketing`、`o2c`、`expense`、`psa`。要去掉一个模块，删除它的目录，从 `objectstack.composition.ts` 里删掉它的导入、stack 和种子数据族，再删掉 `content/docs/` 下它的页面。项目交付需要费用：要么两个都去掉，要么保留费用。客户、联系人、线索、商机、合同、订单和任务在 `src/sales/` 里，是每个模块所依赖的核心。剩下的引用 `pnpm typecheck` 会指出来。
+每个模块是 `src/` 下的一个目录：`service`、`revenue`、`marketing`、`o2c`、`expense`。要去掉一个模块，删除它的目录，从 `objectstack.composition.ts` 里删掉它的导入、stack 和种子数据族，再删掉 `content/docs/` 下它的页面。客户、联系人、线索、商机、合同、订单和任务在 `src/sales/` 里，是每个模块所依赖的核心。剩下的引用 `pnpm typecheck` 会指出来。
 
 ### 4. 加上你需要的部分
 

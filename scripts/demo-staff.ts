@@ -12,7 +12,7 @@
 // deployment installs none of these people" structural rather than hopeful
 // (see the header of `src/sales/sharing/demo-staffing.ts`).
 //
-// Six steps, all idempotent — rerun it any time, including against a
+// Its steps are all idempotent — rerun it any time, including against a
 // half-staffed org. They start once the seed has SETTLED (#2206): a fresh
 // `pnpm dev` answers sign-in well before its seed finishes writing, and every
 // step below reads what the seed left. See `awaitSeedSettled`.
@@ -28,7 +28,9 @@
 //      account with a credential and a `sys_member` row — not a raw `sys_user`
 //      insert, which ADR-0092's write guard refuses and which would produce an
 //      un-loginable row anyway);
-//   2. assign the positions they hold (`sys_user_position`);
+//   2. assign the positions they hold (`sys_user_position`), then the manager a
+//      row names, through POST /api/v1/auth/admin/set-user-manager, the door
+//      Setup's Set Manager uses (#3038, D2 a on #3036);
 //   3. HAND THE DEMO BOOK TO THEM (#1759). The platform's seed-ownership claim
 //      hands every ownerless seeded row to the FIRST administrator — nothing
 //      else can; a seed cannot name a user and the artifact must not know these
@@ -39,17 +41,21 @@
 //      agent about the pipeline got 0 opportunities and 0 tasks. This step
 //      re-stamps `owner_id` per the routes in `src/sales/sharing/demo-staffing.ts`;
 //      `crm_account` is deliberately NOT among them (see step 5), every row goes
-//      over through the same write with every control in force — so on a large
-//      open deal it opens `opportunity_approval`, submitted by the dev admin —
-//      and a row a pending approval locks is held where it is (see
-//      `handBookToRoster`);
-//   3b. STAFF THE DEMO PROJECTS (#3023, ruling 7903867312 on #3028): the
-//      members `DemoProjectStaffing` names, as `crm_project_member` rows; the
-//      hours its rows book, as `crm_time_entry` lines written signed in as that
-//      person, which the app files into their weekly timesheet; and last week's
-//      timesheet submitted as the person and approved by the project's manager
-//      through the approvals door. A seed cannot do it: a member names a person,
-//      and the seed loads before any demo person exists;
+//      over through the same write with every control in force, a row a pending
+//      approval holds is left where it is, and a row the server refuses stays
+//      too and fails the run by name (see `handBookToRoster`). Quotes, contracts
+//      and orders follow their deal (#3069); the plan steps, invoice requests,
+//      invoices and payments of an order or contract are NOT written here: the
+//      app hands them to its owner (`owner-follows-source.flow.ts`).
+//      Then the dev admin presses Submit for Approval on each large open deal
+//      (hotcrm#3206: a save no longer sends one), so `opportunity_approval`
+//      opens, submitted by the dev admin (see `submitLargeDeals`);
+//   3c. FILE THE DEMO EXPENSES (#3038, D3 a on #3036): expenses, reports and
+//      travel requests written, sent and decided as the people themselves
+//      (`scripts/lib/demo-expenses.ts`);
+//   3d. VOTE ON KNOWLEDGE ARTICLES (#3039, D5 a on #3036): Helpful and Not
+//      Helpful, pressed as the people themselves
+//      (`scripts/lib/demo-article-votes.ts`);
 //   4. RE-EVALUATE every active sharing rule. This step is not optional and is
 //      the reason staffing alone was never enough: `plugin-sharing` materialises
 //      grants from a record-write hook that returns early on `isSystem` writes,
@@ -66,9 +72,12 @@
 //      would delete the territory demonstration), while every routed row must
 //      sit on a demo persona (held rows aside) and none of them may hold the lot. Each
 //      persona must also read at least one row of every object its row lists
-//      under `mustRead` (the finance personas: invoices and payments). It also
+//      under `mustRead` (the finance personas: invoices and payments; the North
+//      America rep: quotes, contracts, orders and what is billed on them). It also
 //      re-reads the dev admin's resolved sets, which must name every set step 0
-//      granted. Exits non-zero if any of that fails.
+//      granted, each person's expense lists, which must not be empty, and the
+//      voted articles' counts, which must equal the votes behind them.
+//      Exits non-zero if any of that fails.
 //
 // Flags: --url (default http://localhost:4001, the port `pnpm dev` binds),
 //        --admin-email / --admin-password (default the platform's dev-admin
@@ -83,7 +92,6 @@ import {
   DemoAdminPermissionSets,
   DemoOrgStaffing,
   DemoPipelineOwnership,
-  DemoProjectStaffing,
   DEV_ADMIN_KEY,
   LEAD_ACCOUNT_MATCH,
   LEAD_MANAGER_EVERY,
@@ -93,22 +101,23 @@ import {
 } from '../src/sales/sharing/demo-staffing.js';
 import { TERRITORY, type Territory } from '../src/sales/objects/_territory.js';
 import { OpportunityApprovalFlow } from '../src/sales/flows/opportunity-approval.flow.js';
+import { LARGE_DEAL_AMOUNT } from '../src/sales/objects/_thresholds.js';
 import * as salesSeeds from '../src/sales/data/index.js';
 import * as serviceSeeds from '../src/service/data/index.js';
-import { projects, projectsZhCN, rateCards, rateCardsZhCN } from '../src/psa/data/index.js';
+import * as revenueSeeds from '../src/revenue/data/index.js';
+import { castDemoVotes, verifyDemoVotes } from './lib/demo-article-votes.js';
+import { fileDemoExpenses, verifyDemoExpenses, type DemoStoryDeps } from './lib/demo-expenses.js';
 
 type Json = Record<string, any>;
 
 /**
- * The routed object whose SAVE can open an approval (#2129), read off
+ * The routed object whose approval this run opens (#2129), read off
  * `opportunity_approval`'s own start node rather than spelled again here.
  *
- * That flow fires on ANY update of an open deal at or above the large-deal
- * line that is not yet in approval, and the request it opens names the WRITER
- * as its submitter. So for this one object, the first write after the seed
- * decides who asked for the approval, and that write is step 3's hand-over:
- * the requests it opens name the dev admin (see `handBookToRoster`). The
- * closing banner reads them back.
+ * Since hotcrm#3206 that flow fires when Submit for Approval is pressed on an
+ * open deal at or above the large-deal line, and the request it opens names
+ * the presser as its submitter. Step 3 presses it as the dev admin, after the
+ * hand-over (see `submitLargeDeals`). The closing banner reads them back.
  */
 const APPROVAL_GATED_OBJECT = String(
   (OpportunityApprovalFlow.nodes.find((n) => n.type === 'start')?.config as { objectName?: unknown } | undefined)
@@ -258,11 +267,11 @@ class Api {
 /**
  * The natural keys the app SEEDS into each routed object, read off the seed
  * datasets themselves, never counted by hand. They are taken from the seed
- * barrels of the two packages that own every routed object (`src/sales/data`,
- * `src/service/data`) rather than from `CrmSeedData`: that roster sits in
+ * barrels of the three packages that own every routed object (`src/sales/data`,
+ * `src/service/data`, `src/revenue/data`) rather than from `CrmSeedData`: that roster sits in
  * `objectstack.composition.ts`, which loads the whole app, and importing it
  * made this script ~5x slower to start. `test/demo-staffing.test.ts` pins that
- * every routed object is seeded from one of the two. Only datasets keyed by one
+ * every routed object is seeded from one of the three. Only datasets keyed by one
  * field take part; every routed object's is.
  *
  * Grouped by STORY, one per `Seed.locale` list (#2411): the English datasets
@@ -274,7 +283,7 @@ class Api {
 function seededKeysByStory(): Map<string, Map<string, { field: string; keys: Set<string> }>> {
   const routed = new Set(DemoPipelineOwnership.map((r) => r.object));
   const stories = new Map<string, Map<string, { field: string; keys: Set<string> }>>();
-  for (const exported of Object.values({ ...salesSeeds, ...serviceSeeds })) {
+  for (const exported of Object.values({ ...salesSeeds, ...serviceSeeds, ...revenueSeeds })) {
     const dataset = exported as { object?: unknown; externalId?: unknown; records?: ReadonlyArray<Json>; locale?: unknown };
     if (typeof dataset.object !== 'string' || !routed.has(dataset.object)) continue;
     if (typeof dataset.externalId !== 'string') continue;
@@ -416,11 +425,43 @@ async function ensurePositions(api: Api, userId: string, member: DemoStaffMember
 }
 
 /**
+ * Give each person the manager their row names (#3038). `sys_user.manager_id`
+ * is written only by the auth surface: the data API refuses it (403, "None of
+ * the submitted fields (manager_id) are editable", measured on 19.0.0).
+ *
+ * A person who already has a manager keeps them, a different one included:
+ * somebody set it on this box since. Returns one line per manager set, and one
+ * failure per person left with none.
+ */
+async function ensureManagers(api: Api, userIdByKey: ReadonlyMap<string, string>) {
+  const set: string[] = [];
+  const failures: string[] = [];
+  for (const member of DemoOrgStaffing) {
+    if (!member.manager) continue;
+    const userId = userIdByKey.get(member.key)!;
+    const managerId = userIdByKey.get(member.manager);
+    if (!managerId) throw new Error(`${member.email} names manager "${member.manager}", who is not in DemoOrgStaffing`);
+    const readManager = async () => {
+      const row = (await api.query('sys_user', [['id', '=', userId]], ['id', 'manager_id']))[0];
+      return row && String(row.manager_id ?? '');
+    };
+    if ((await readManager()) === '') {
+      await api.postOk('/api/v1/auth/admin/set-user-manager', { userId, managerId });
+      set.push(`${member.email} → ${DemoOrgStaffing.find((m) => m.key === member.manager)!.email}`);
+    }
+    if (!(await readManager())) {
+      failures.push(`${member.email} has no manager, so what they submit goes to finance instead of ${member.manager}`);
+    }
+  }
+  return { set, failures };
+}
+
+/**
  * Step 0 (#2061): grant the dev admin every set `DemoAdminPermissionSets`
  * names, skipping ones it already holds.
  *
- * The row names the set and the user, nothing else: the server stamps the
- * writer's organization on it, as it does on the platform's own admin grants.
+ * The row names the set, the user, an end date and a reason: the server stamps
+ * the writer's organization on it, as it does on the platform's own admin grants.
  */
 async function ensureAdminPermissionSets(api: Api, adminId: string) {
   const held = await api.query('sys_user_permission_set', [['user_id', '=', adminId]], ['id', 'permission_set']);
@@ -429,7 +470,15 @@ async function ensureAdminPermissionSets(api: Api, adminId: string) {
   const added: string[] = [];
   for (const permissionSet of wanted) {
     if (heldNames.has(permissionSet)) continue;
-    await api.postOk('/api/v1/data/sys_user_permission_set', { user_id: adminId, permission_set: permissionSet });
+    // A permission set given to a person directly states its end and its
+    // reason (plugin-security `grant-exception-terms`, spec 19.1): the demo
+    // grant lasts a year, which outlives any demo database.
+    await api.postOk('/api/v1/data/sys_user_permission_set', {
+      user_id: adminId,
+      permission_set: permissionSet,
+      valid_until: new Date(Date.now() + 365 * 24 * 3_600_000).toISOString(),
+      reason: 'Demo staffing (scripts/demo-staff.ts, #2061): the dev admin acts as every demo role.',
+    });
     added.push(permissionSet);
   }
   return { added, already: wanted.filter((p) => heldNames.has(p)) };
@@ -488,6 +537,8 @@ type OwnershipOutcome = {
   settled: Map<string, string>;
   /** rowId → the owner it keeps: rows under a PENDING APPROVAL, which no edit may reach (see below). */
   held: Map<string, string>;
+  /** rowId → the server's reason for refusing the hand-over: the row keeps its owner, and the run fails naming it. */
+  refused: Map<string, string>;
   written: number;
   leftAlone: number;
 };
@@ -531,7 +582,8 @@ function dealUnmatched(
  * correctly. A row goes to whoever owns its account's TERRITORY, and a row
  * whose account cannot be resolved goes to the manager — so each identity ends
  * up with a SUBSET, which is the demonstration. A case goes to its service
- * desk instead (`CASE_DESK`, #2206). `crm_account` is not routed at all; see
+ * desk instead (`CASE_DESK`, #2206), and a quote, contract or order to the
+ * owner of its deal, else by its account like the rest (#3069). `crm_account` is not routed at all; see
  * `DemoPipelineOwnership`.
  *
  * ### What it claims, and what it deliberately does not
@@ -545,17 +597,18 @@ function dealUnmatched(
  * resulting tasks to the service manager, and re-routing those by territory
  * would overwrite the app demonstrating itself.
  *
- * ### Every row goes over with its controls on, so the dev admin submits the large deals
+ * ### Every row goes over with its controls on, then the dev admin submits the large deals
  *
  * The seed prices exactly two open deals over the large-deal line on purpose
  * (`Acme Platform Upgrade`, `Wayne Enterprise License`, see
  * `src/sales/data/sales.seed.ts`). A seeded row opens no approval: the seed
  * loader writes with `skipTriggers`, so a fresh box has 0
- * `sys_approval_request` rows when this runs. `opportunity_approval` then
- * fires on the FIRST later update of such a deal, whatever it changes, and
- * the request it opens names the writer as submitter. This step's PATCH is
- * that write, so each of the two requests names the dev admin as submitter,
- * waits on the sales manager at `manager_review`, and locks the deal.
+ * `sys_approval_request` rows when this runs. Before hotcrm#3206
+ * `opportunity_approval` fired on the first later update of such a deal, and
+ * this step's PATCH was that write. Since hotcrm#3206 no save sends a deal for
+ * approval: `submitLargeDeals` presses Submit for Approval on each, so each of
+ * the two requests names the dev admin as submitter and waits on the sales
+ * manager at `manager_review`. The deal is not locked while it waits.
  *
  * Until 18.0.0-next.3 these deals went over through the import door with
  * `runAutomations: false`, and each new owner then saved their deal, so the
@@ -570,11 +623,19 @@ function dealUnmatched(
  * rule shares it with a rep), and reps hold no `allowTransfer`.
  *
  * A row under a PENDING APPROVAL is left where it is, and reported as held
- * rather than routed (#2029). On a rerun before the request is decided, the
- * approval node's `lockRecord: true` makes the platform refuse every edit to
- * the record, the dev admin's ownership write included (409, "locked while an
- * approval is in progress"). Decide the approval and run the script again to
- * hand the row over.
+ * rather than routed (#2029). On a rerun before the request is decided, an
+ * approval node with `lockRecord: true` makes the platform refuse every edit
+ * to the record, the dev admin's ownership write included (409, "locked while
+ * an approval is in progress"); the Large Deal Approval no longer locks
+ * (hotcrm#3206), and its rows are held all the same, so the request's deal
+ * keeps the owner it was submitted under. Decide the approval and run the
+ * script again to hand the row over. A quote, contract or order waiting for
+ * approval is locked by its approval and held the same way; a signed or settled
+ * one is not: their locks hold the terms, not the owner.
+ *
+ * A row the server refuses for any other reason keeps its owner too, the rest
+ * of the book goes over, and the run ends non-zero naming the row and the
+ * server's reason (`refused`).
  *
  * That also makes the run idempotent and order-independent: correct whether
  * that claim has already run or has not run yet, and a
@@ -618,13 +679,27 @@ async function handBookToRoster(
       'owner_id',
       ...(route.by === 'territory'
         ? (route.accountField ? [route.accountField] : [])
+        : route.by === 'deal' ? [route.dealField, route.accountField]
         : route.by === 'company_account' ? [LEAD_ACCOUNT_MATCH.leadField, 'email'] : CASE_DESK_FIELDS),
     ];
     const rows = await api.query(route.object, [], fields);
+    const dealOwners = outcomes.find((o) => o.route.object === 'crm_opportunity')?.settled;
     const settled = new Map<string, string>();
     const held = new Map<string, string>();
+    const refused = new Map<string, string>();
     let written = 0;
     let leftAlone = 0;
+    /** Hand one row over; a refusal is kept for the census and stops nothing else. */
+    const handOver = async (id: string, wanted: string): Promise<void> => {
+      try {
+        await api.patchOk(route.object, id, { owner_id: wanted });
+      } catch (err) {
+        refused.set(id, err instanceof Error ? err.message : String(err));
+        return;
+      }
+      settled.set(id, wanted);
+      written++;
+    };
     /** Rows no account matches, dealt after the loop (`dealUnmatched`). */
     const unmatched: Json[] = [];
     for (const row of rows) {
@@ -643,6 +718,12 @@ async function handBookToRoster(
       if (route.by === 'territory') {
         const accountId = route.accountField ? row[route.accountField] : undefined;
         wanted = ownerFor(accountId ? territoryOf.get(String(accountId)) : undefined);
+      } else if (route.by === 'deal') {
+        // The deals went over first (their row stands first in the table). A deal
+        // still on the dev admin decides nothing: its account's territory does,
+        // which is where that deal goes too once it can be handed over.
+        const dealOwner = row[route.dealField] ? dealOwners?.get(String(row[route.dealField])) : undefined;
+        wanted = dealOwner ?? ownerFor(territoryOf.get(String(row[route.accountField] ?? '')));
       } else if (route.by === 'company_account') {
         const key = String(row[LEAD_ACCOUNT_MATCH.leadField] ?? '');
         const territory = key ? territoryOfMatchKey.get(key) : undefined;
@@ -654,24 +735,41 @@ async function handBookToRoster(
       } else {
         wanted = staffKeyFor(CASE_DESK[caseDeskOf(row)]);
       }
-      settled.set(id, wanted);
-      await api.patchOk(route.object, id, { owner_id: wanted });
-      written++;
+      await handOver(id, wanted);
     }
     for (const [id, wanted] of dealUnmatched(unmatched, settled, staffKeyFor)) {
-      settled.set(id, wanted);
-      await api.patchOk(route.object, id, { owner_id: wanted });
-      written++;
+      await handOver(id, wanted);
     }
-    outcomes.push({ route, settled, held, written, leftAlone });
+    outcomes.push({ route, settled, held, refused, written, leftAlone });
   }
   return outcomes;
 }
 
 /**
+ * Press Submit for Approval, as the dev admin, on each open deal at or above
+ * the large-deal line that is neither pending nor approved (hotcrm#3206).
+ * Through the action door, as the record page's button does, so the request
+ * names the dev admin as submitter. A deal the button refuses is reported, not
+ * retried; a rerun finds the requests already pending and presses nothing.
+ */
+async function submitLargeDeals(api: Api): Promise<{ submitted: string[]; refused: string[] }> {
+  const deals = await api.query(APPROVAL_GATED_OBJECT, [['amount', '>=', LARGE_DEAL_AMOUNT]], ['id', 'name', 'stage', 'approval_status']);
+  const submitted: string[] = [];
+  const refused: string[] = [];
+  for (const deal of deals) {
+    if (String(deal.stage).startsWith('closed_')) continue;
+    if (deal.approval_status === 'pending' || deal.approval_status === 'approved') continue;
+    const { status, json } = await api.post(`/api/v1/actions/${APPROVAL_GATED_OBJECT}/submit_opportunity_approval`, { recordId: String(deal.id) });
+    if (status >= 200 && status < 300) submitted.push(String(deal.name));
+    else refused.push(`${String(deal.name)}: ${status} ${json?.error?.message ?? json?.message ?? ''}`.trim());
+  }
+  return { submitted, refused };
+}
+
+/**
  * The PENDING approval requests on {@link APPROVAL_GATED_OBJECT}, re-read from
- * the server for the closing banner: this run's (step 3's hand-over opened
- * them) and an earlier run's alike. Nothing here approves or rejects one.
+ * the server for the closing banner: this run's (step 3 submitted them) and
+ * an earlier run's alike. Nothing here approves or rejects one.
  */
 async function readPendingApprovals(api: Api): Promise<Json[]> {
   return api.query(
@@ -720,7 +818,10 @@ async function ownershipCensus(
     `${'dev admin'.padStart(w)}${'nobody'.padStart(8)}${'held'.padStart(6)}${'new'.padStart(6)}`,
   );
 
-  for (const { route, settled, held } of outcomes) {
+  for (const { route, settled, held, refused } of outcomes) {
+    for (const [id, reason] of refused) {
+      failures.push(`${route.object}/${id} was not handed over and keeps its owner: ${reason}`);
+    }
     const rows = await api.query(route.object, [], ['id', 'owner_id']);
     const ownerById = new Map(rows.map((r) => [String(r.id), String(r.owner_id ?? '')]));
     const observed = new Map<string, number>();
@@ -743,7 +844,7 @@ async function ownershipCensus(
       `   ${route.object.padEnd(18)}${String(settled.size).padStart(7)}` +
       `${roster.map((r) => String(observed.get(r.userId) ?? 0).padStart(w)).join('')}` +
       `${String(admin).padStart(w)}${String(ownerless).padStart(8)}${String(held.size).padStart(6)}` +
-      `${String(rows.filter((r) => !settled.has(String(r.id)) && !held.has(String(r.id))).length).padStart(6)}`,
+      `${String(rows.filter((r) => !settled.has(String(r.id)) && !held.has(String(r.id)) && !refused.has(String(r.id))).length).padStart(6)}`,
     );
 
     // Guard the guard: an object with no routed rows balances trivially and
@@ -877,170 +978,21 @@ async function verify(base: URL, outcomes: StaffOutcome[], adminAccounts: Json[]
   return failures;
 }
 
-/**
- * The weekdays hours are booked on: Monday to Friday of last week, and of this
- * week up to today (UTC), as `YYYY-MM-DD`. This week's days are what My Week
- * lists; last week's give the timesheet a full week behind them.
- */
-function bookingDays(now = new Date()): string[] {
-  const DAY_MS = 86_400_000;
-  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-  const monday = today - ((new Date(today).getUTCDay() + 6) % 7) * DAY_MS;
-  const days: string[] = [];
-  for (let at = monday - 7 * DAY_MS; at <= today; at += DAY_MS) {
-    const weekday = new Date(at).getUTCDay();
-    if (weekday >= 1 && weekday <= 5) days.push(new Date(at).toISOString().slice(0, 10));
-  }
-  return days;
+/** The names a seeded row can carry on this box, read from `field`: its English name and its zh-CN twin's (#2411). */
+function seedNames(
+  english: { records: ReadonlyArray<Json> },
+  zh: { records: ReadonlyArray<Json> },
+  name: string,
+  field = 'name',
+): string[] {
+  const index = english.records.findIndex((r) => r[field] === name);
+  if (index === -1) throw new Error(`the demo names "${name}", which no seed row carries`);
+  return [name, String(zh.records[index]?.[field] ?? name)];
 }
-
-/** The names a seeded row can carry on this box: its English name and its zh-CN twin's (#2411). */
-function seedNames(english: { records: ReadonlyArray<Json> }, zh: { records: ReadonlyArray<Json> }, name: string): string[] {
-  const index = english.records.findIndex((r) => r.name === name);
-  if (index === -1) throw new Error(`DemoProjectStaffing names "${name}", which no seed row carries`);
-  return [name, String(zh.records[index]?.name ?? name)];
-}
-
-/**
- * One staffed project after step 3b, re-read from the server. `projectId` is
- * empty when the seeded project is not on this box (deleted or renamed on an
- * old one): reported as a failure at the end, like the census, not thrown.
- * `approvedHours` and `actualCost` are what the Project Delivery dashboard
- * reads: approved timesheets only. `notes` are refusals the run reported and
- * went on from (a day it could not book, an approval it could not decide).
- */
-type ProjectOutcome = {
-  project: string;
-  projectId: string;
-  members: number;
-  entries: number;
-  hours: number;
-  approvedHours: number;
-  actualCost: number;
-  budgetUsed: number;
-  notes: string[];
-};
 
 /** A refusal's one-line reason, from the server's own answer. */
 function refusal(status: number, json: Json): string {
   return `${status} ${String(json?.code ?? json?.error?.code ?? '')} ${json?.error?.message ?? json?.message ?? ''}`.trim();
-}
-
-/**
- * Step 3b (#3023; ruling 7903867312 on #3028): staff the seeded projects
- * `DemoProjectStaffing` names, book each row's hours signed in as that person,
- * and send the person's timesheet for last week to the project's manager, who
- * approves it through the approvals door.
- *
- * Idempotent, and it never aborts on what an earlier run left: a member already
- * on the project is left as it is; a day that already carries the person's
- * hours books nothing; a timesheet already submitted is not submitted again,
- * and one already approved is left alone. A day the app refuses to book (its
- * week already submitted, say) is reported as a note and the run goes on.
- */
-async function staffProjects(api: Api, base: URL, userIdByKey: Map<string, string>): Promise<ProjectOutcome[]> {
-  const byProject = new Map<string, typeof DemoProjectStaffing[number][]>();
-  for (const row of DemoProjectStaffing) byProject.set(row.project, [...(byProject.get(row.project) ?? []), row]);
-  const days = bookingDays();
-  const lastMonday = days[0]!;
-  const outcomes: ProjectOutcome[] = [];
-  for (const [project, rows] of byProject) {
-    const found = await api.query('crm_project', [['name', 'in', seedNames(projects, projectsZhCN, project)]], ['id', 'name']);
-    if (found.length === 0) {
-      outcomes.push({ project, projectId: '', members: 0, entries: 0, hours: 0, approvedHours: 0, actualCost: 0, budgetUsed: 0, notes: [] });
-      continue;
-    }
-    const projectId = String(found[0].id);
-    const notes: string[] = [];
-    // Every member first, in table order: a timesheet names as approver the
-    // manager of the moment it is created, so nobody books before the manager is on.
-    for (const row of rows) {
-      const person = userIdByKey.get(row.person);
-      if (!person) throw new Error(`DemoProjectStaffing names "${row.person}", who is not in DemoOrgStaffing`);
-      const already = await api.query('crm_project_member', [['crm_project', '=', projectId], ['person', '=', person]], ['id']);
-      if (already.length > 0) continue;
-      let rateCard: string | null = null;
-      if (row.rateCard) {
-        const cards = await api.query('crm_rate_card', [['name', 'in', seedNames(rateCards, rateCardsZhCN, row.rateCard)]], ['id']);
-        // A card missing on this box staffs the person at no rate; the cost check at the end reports it.
-        rateCard = cards.length ? String(cards[0].id) : null;
-      }
-      await api.postOk('/api/v1/data/crm_project_member', {
-        crm_project: projectId,
-        person,
-        responsibility: row.responsibility,
-        ...(rateCard ? { rate_card: rateCard } : {}),
-        is_billable: row.billable,
-      });
-    }
-    for (const row of rows.filter((r) => r.hoursPerWeekday > 0)) {
-      const member = DemoOrgStaffing.find((m) => m.key === row.person);
-      if (!member) throw new Error(`DemoProjectStaffing books hours for "${row.person}", who is not in DemoOrgStaffing`);
-      const person = userIdByKey.get(row.person)!;
-      const asPerson = new Api(base);
-      await asPerson.signIn(member.email, member.password);
-      const booked = await api.query('crm_time_entry', [['crm_project', '=', projectId], ['owner_id', '=', person]], ['entry_date']);
-      const bookedDays = new Set(booked.map((e) => String(e.entry_date ?? '').slice(0, 10)));
-      for (const day of days) {
-        if (bookedDays.has(day)) continue;
-        const { status, json } = await asPerson.post('/api/v1/data/crm_time_entry', { crm_project: projectId, entry_date: day, hours: row.hoursPerWeekday });
-        if (status < 200 || status >= 300) notes.push(`${member.email} could not book ${day}: ${refusal(status, json)}`);
-      }
-      if (!row.submitsLastWeek) continue;
-      const sheets = await api.query(
-        'crm_timesheet',
-        [['crm_project', '=', projectId], ['owner_id', '=', person], ['period_start', '=', lastMonday]],
-        ['id', 'status'],
-      );
-      const sheet = sheets[0];
-      if (!sheet) {
-        notes.push(`${member.email} has no timesheet for the week of ${lastMonday}`);
-        continue;
-      }
-      if (sheet.status === 'draft') {
-        // Submitted as the person, as the app's Submit does: the approval opens on that save.
-        const { status, json } = await asPerson.call('PATCH', `/api/v1/data/crm_timesheet/${String(sheet.id)}`, { status: 'submitted' });
-        if (status < 200 || status >= 300) notes.push(`${member.email} could not submit the week of ${lastMonday}: ${refusal(status, json)}`);
-      }
-      if (sheet.status === 'approved') continue;
-      // The approval opens from a flow on the submit; give it a moment.
-      let request: Json | undefined;
-      for (let tries = 0; tries < 20 && !request; tries++) {
-        request = (await api.query('sys_approval_request', [['record_id', '=', String(sheet.id)], ['status', '=', 'pending']], ['id']))[0];
-        if (!request) await new Promise((resolve) => setTimeout(resolve, 500));
-      }
-      if (!request) {
-        notes.push(`no pending approval opened for ${member.email}'s week of ${lastMonday}`);
-        continue;
-      }
-      const { status, json } = await api.post(`/api/v1/approvals/requests/${String(request.id)}/approve`, {
-        comment: 'Approved by the project manager (pnpm demo:staff).',
-      });
-      if (status < 200 || status >= 300) notes.push(`the dev admin could not approve ${member.email}'s week of ${lastMonday}: ${refusal(status, json)}`);
-    }
-    const members = await api.query('crm_project_member', [['crm_project', '=', projectId]], ['id']);
-    const entries = await api.query('crm_time_entry', [['crm_project', '=', projectId]], ['hours']);
-    const approved = await api.query('crm_timesheet', [['crm_project', '=', projectId], ['status', '=', 'approved']], ['total_hours']);
-    // The project's money settles a beat after the approval: wait for its Labor Cost to move.
-    let figures: Json = {};
-    for (let tries = 0; tries < 20; tries++) {
-      figures = (await api.query('crm_project', [['id', '=', projectId]], ['actual_cost', 'budget_consumed_percent']))[0] ?? {};
-      if (approved.length === 0 || Number(figures.actual_cost ?? 0) > 0) break;
-      await new Promise((resolve) => setTimeout(resolve, 500));
-    }
-    outcomes.push({
-      project: String(found[0].name),
-      projectId,
-      members: members.length,
-      entries: entries.length,
-      hours: entries.reduce((n, e) => n + Number(e.hours ?? 0), 0),
-      approvedHours: approved.reduce((n, t) => n + Number(t.total_hours ?? 0), 0),
-      actualCost: Number(figures.actual_cost ?? 0),
-      budgetUsed: Number(figures.budget_consumed_percent ?? 0),
-      notes,
-    });
-  }
-  return outcomes;
 }
 
 async function main(): Promise<number> {
@@ -1085,6 +1037,13 @@ async function main(): Promise<number> {
     );
   }
 
+  const userIdByKey = new Map([
+    ...outcomes.map((o) => [o.member.key, o.userId] as const),
+    [DEV_ADMIN_KEY, String(admin.id)] as const,
+  ]);
+  const managers = await ensureManagers(api, userIdByKey);
+  for (const line of managers.set) console.log(`➕ manager: ${line}`);
+
   // Ownership BEFORE rule evaluation, so the evaluator reconciles against the
   // final owner rather than one this run is about to move.
   console.log('\n── Handing the demo book to the roster (#1759) ──');
@@ -1097,34 +1056,53 @@ async function main(): Promise<number> {
     console.log(
       `   ${o.route.object.padEnd(18)} re-stamped ${String(o.written).padStart(3)}, left ` +
       `${String(o.leftAlone).padStart(3)} with a live owner` +
-      `${o.held.size ? `, held ${o.held.size} under a pending approval` : ''} — ${o.route.why}`,
+      `${o.held.size ? `, held ${o.held.size} under a pending approval` : ''}` +
+      `${o.refused.size ? `, ${o.refused.size} refused` : ''} — ${o.route.why}`,
     );
   }
   const heldTotal = ownership.reduce((n, o) => n + o.held.size, 0);
   if (heldTotal > 0) {
     console.log(
-      `   ↳ ${heldTotal} row(s) stay with their current owner: a pending approval locks each one ` +
-      `against every edit, ownership included. Decide the approval, then run demo:staff again.`,
+      `   ↳ ${heldTotal} row(s) stay with their current owner: each is under a pending approval. ` +
+      `Decide the approval, then run demo:staff again.`,
     );
   }
+  const largeDeals = await submitLargeDeals(api);
+  console.log(`   submitted ${largeDeals.submitted.length} large deal(s) for approval (hotcrm#3206)`);
+  for (const note of largeDeals.refused) console.log(`   ↳ Submit for Approval refused: ${note}`);
 
-  console.log('\n── Staffing the demo projects (#3023) ──');
-  const projectOutcomes = await staffProjects(
-    api,
-    base,
-    new Map([...outcomes.map((o) => [o.member.key, o.userId] as const), [DEV_ADMIN_KEY, String(admin.id)] as const]),
+  console.log('\n── Filing the demo expenses (#3038) ──');
+  const sessions = new Map<string, Api>([[DEV_ADMIN_KEY, api]]);
+  const storyDeps: DemoStoryDeps = {
+    admin: api,
+    as: async (key) => {
+      const open = sessions.get(key);
+      if (open) return open;
+      const member = DemoOrgStaffing.find((m) => m.key === key);
+      if (!member) throw new Error(`the demo story names "${key}", who is not in DemoOrgStaffing`);
+      const session = new Api(base);
+      await session.signIn(member.email, member.password);
+      sessions.set(key, session);
+      return session;
+    },
+    idOf: (key) => {
+      const id = userIdByKey.get(key);
+      if (!id) throw new Error(`the demo story names "${key}", who is not in DemoOrgStaffing`);
+      return id;
+    },
+    seedNames,
+    refusal,
+  };
+  const expenses = await fileDemoExpenses(storyDeps);
+  console.log(
+    `   filed ${expenses.filed} expense(s) and travel request(s), submitted ${expenses.submitted}, decided ${expenses.decided}`,
   );
-  for (const p of projectOutcomes) {
-    if (!p.projectId) {
-      console.log(`   ${p.project}: not on this box, so nobody was staffed on it`);
-      continue;
-    }
-    console.log(
-      `   ${p.project}: ${p.members} member(s), ${p.entries} time entr${p.entries === 1 ? 'y' : 'ies'} (${p.hours} h); ` +
-      `approved ${p.approvedHours} h, Actual Cost ${p.actualCost}, Budget Used ${p.budgetUsed}%`,
-    );
-    for (const note of p.notes) console.log(`   ↳ ${note}`);
-  }
+  for (const note of expenses.notes) console.log(`   ↳ ${note}`);
+
+  console.log('\n── Voting on knowledge articles (#3039) ──');
+  const votes = await castDemoVotes(storyDeps);
+  console.log(`   cast ${votes.cast} vote(s), ${votes.already} already there`);
+  for (const note of [...votes.notes, ...votes.refused]) console.log(`   ↳ ${note}`);
 
   console.log('\n── Re-evaluating sharing rules ──');
   for (const r of await evaluateRules(api)) {
@@ -1134,7 +1112,7 @@ async function main(): Promise<number> {
     );
   }
 
-  // What the hand-over opened (#2129): re-read, never inferred from the writes.
+  // What step 3 submitted (#2129, hotcrm#3206): re-read, never inferred from the writes.
   console.log(`\n── Pending ${APPROVAL_GATED_OBJECT} approval requests ──`);
   const waiting = await readPendingApprovals(api);
   const emailOf = (userId: string) =>
@@ -1152,7 +1130,13 @@ async function main(): Promise<number> {
   const accounts = await api.query('crm_account', [], ['name', 'territory', 'billing_country']);
   console.log(`\n── Verifying (sys_record_share: ${shares.length} rule-materialised grants) ──`);
   const failures = await verify(base, outcomes, accounts);
-  failures.push(...(await verifyAdminSets(api)));
+  failures.push(...(await verifyAdminSets(api)), ...managers.failures);
+
+  console.log('\n── Expense lists, read as each person ──');
+  failures.push(...(await verifyDemoExpenses(storyDeps)));
+
+  console.log('\n── Votes on knowledge articles ──');
+  failures.push(...votes.refused, ...(await verifyDemoVotes(storyDeps)));
 
   // The reading #1759 turns on: what each identity OWNS, which is what an agent
   // session can reach. Printed whether or not it passes — a census nobody can
@@ -1166,28 +1150,6 @@ async function main(): Promise<number> {
       String(admin.id),
     )),
   );
-
-  // The staffed projects (#3023): each has every member the table names, and
-  // one that books hours shows them at a cost, or Project Delivery stays at zero.
-  for (const p of projectOutcomes) {
-    const rows = DemoProjectStaffing.filter((r) => seedNames(projects, projectsZhCN, r.project).includes(p.project));
-    if (!p.projectId) {
-      failures.push(`the seeded project "${p.project}" is not on this box, so Project Delivery has no team to show`);
-      continue;
-    }
-    if (p.members < rows.length) {
-      failures.push(`${p.project} has ${p.members} member(s), fewer than the ${rows.length} DemoProjectStaffing names`);
-    }
-    if (rows.some((r) => r.hoursPerWeekday > 0) && p.entries === 0) {
-      failures.push(`${p.project} carries no time entry: the hours booked did not land`);
-    }
-    if (rows.some((r) => r.submitsLastWeek) && (p.approvedHours <= 0 || p.actualCost <= 0)) {
-      failures.push(
-        `${p.project} has ${p.approvedHours} approved hour(s) and an Actual Cost of ${p.actualCost}: no timesheet ` +
-        'was approved, or no rate card priced it, so the Project Delivery dashboard stays at zero',
-      );
-    }
-  }
 
   if (failures.length > 0) {
     console.log('\n🔴 staffing did not connect:');
@@ -1211,15 +1173,16 @@ async function main(): Promise<number> {
         `${listOf(waiting.map((r) => String(r.submitter_id ?? '')))}, in the Approvals inbox of ` +
         `${listOf(waiting.flatMap(approversOf))}.\n`
       : `   Save an open opportunity of $100K or more as its owner to see manager_review route to ${manager}.\n`) +
-    // #3023: the platform runs no scheduled flow on a development server unless
-    // it is told to, and nothing else on the demo box says so. The script
-    // cannot read the server's environment, so it always says it.
-    `\n   Scheduled work is OFF by default: it runs only when the server was started with\n` +
-    `   OS_AUTOMATION_SCHEDULED_WORK_ENABLED=true. Without it, the clock-driven parts of the\n` +
-    `   demo stand still: no case is flagged as past its SLA, no quote past its expiry date is\n` +
-    `   marked expired, no renewal task opens for a contract nearing its end, and no task\n` +
-    `   reminder goes out. To turn it on, add that line to a .env file in the repository root\n` +
-    `   and restart pnpm dev.\n`,
+    // #3023: whether the platform runs scheduled flows on a development server
+    // depends on one variable, and nothing else on the demo box says so. Since
+    // ObjectStack 19.1.0 unset means on. The script cannot read the server's
+    // environment, so it always says it.
+    `\n   Scheduled work is ON by default: it runs unless the server was started with\n` +
+    `   OS_AUTOMATION_SCHEDULED_WORK_ENABLED=false. With it on, the clock-driven parts of the\n` +
+    `   demo move on their own: a case past its SLA is flagged, a quote past its expiry date is\n` +
+    `   marked expired, a renewal task opens for a contract nearing its end, and task\n` +
+    `   reminders go out. To keep them still, add that line to a .env file in the repository\n` +
+    `   root and restart pnpm dev.\n`,
   );
   return 0;
 }

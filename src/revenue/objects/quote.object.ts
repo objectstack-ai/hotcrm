@@ -2,7 +2,8 @@
 
 import { ObjectSchema, Field } from '@objectstack/spec/data';
 import { P, cel } from '@objectstack/spec';
-import { QUOTE_DISCOUNT_APPROVAL_PERCENT, QUOTE_DISCOUNT_CEILING } from '../../sales/objects/_thresholds';
+import { QUOTE_DISCOUNT_CEILING } from '../../sales/objects/_thresholds';
+import { sellerCompanyField, sellerIsCompany, sellerPrintFields } from '../../sales/objects/_seller-company';
 
 /**
  * Quote Object
@@ -26,6 +27,11 @@ export const Quote = ObjectSchema.create({
   // crm_account — a quote is reachable by whoever can reach its account, and
   // its line items derive one level further (#549, ruling 2026-08-31).
   sharingModel: 'controlled_by_parent',
+  // The company a quote belongs to is the deal's (hotcrm#3067): a customer the
+  // whole group shares keeps the company that entered it, so the customer
+  // cannot say which company quotes. Read once, at create; with no deal, or a
+  // deal of no company, it is the quote owner's company.
+  owningCompany: { inheritFrom: ['crm_opportunity'] },
   // The record title is the name alone (#2369 row 10, ruling A): `quote_number`
   // is a list column and leads `highlightFields`, so the lookup picker shows
   // it under the name. Names may repeat, so an import cell that must name one
@@ -37,8 +43,11 @@ export const Quote = ObjectSchema.create({
   // The record header's strip (#2369 rows 5 and 10): what the title, the name
   // alone, does not say, the number first. The quote panels
   // on an account, a contact and an opportunity keep their old columns through
-  // `relatedListColumns` on the three lookups below.
-  highlightFields: ['quote_number', 'crm_account', 'crm_opportunity', 'status', 'total_price', 'expiration_date'],
+  // the module's list placements on those three parents.
+  // `approval_reason` and `approval_amount` (hotcrm#3207): the Approval Center
+  // draws a request from its record's highlight fields, so the approver reads
+  // why the quote was sent and the subtotal it was sent at first.
+  highlightFields: ['quote_number', 'crm_account', 'crm_opportunity', 'status', 'approval_reason', 'approval_amount', 'total_price', 'expiration_date'],
 
   fieldGroups: [
     { key: 'basic',     label: 'Quote Information', icon: 'info' },
@@ -49,8 +58,10 @@ export const Quote = ObjectSchema.create({
     // only: `crm_quote_line_item.crm_quote` is a master_detail link that
     // declares no `relatedList`, which this group makes its body table.
     // Declared rather than left to the default, which places a body table by
-    // its own rule and changes it between releases.
-    { key: 'line_items', label: 'Quote Line Items', icon: 'list', relatedList: 'crm_quote_line_item' },
+    // its own rule and changes it between releases. `amountField` names the
+    // column the grid's total adds up: the lines' Total Price (hotcrm#3035;
+    // spec 19.1 no longer guesses it, and 19.0's guess summed unit prices).
+    { key: 'line_items', label: 'Quote Line Items', icon: 'list', relatedList: 'crm_quote_line_item', tableColumns: ['crm_product', 'quantity', 'unit_price', 'discount', 'total_price'], amountField: 'total_price' },
     { key: 'pricing',   label: 'Pricing',           icon: 'dollar-sign' },
     { key: 'terms',     label: 'Terms & Validity',  icon: 'calendar' },
     { key: 'address',   label: 'Addresses',         icon: 'map-pin', collapse: 'collapsed' },
@@ -62,7 +73,7 @@ export const Quote = ObjectSchema.create({
   // here through this module's own extension of the order. The quote lines
   // are not a tab: they are the `line_items` group's body table above.
   relatedLists: [
-    'crm_sales_order',
+    { list: 'crm_sales_order', columns: ['order_number', 'name', 'status', 'order_date', 'total_price'] },
     'sys_attachment',
     'sys_approval_request',
     'sys_activity',
@@ -102,13 +113,11 @@ export const Quote = ObjectSchema.create({
       required: true,
       storage: { notNull: true },
       deleteBehavior: 'cascade',
-      relatedListColumns: ['quote_number', 'name', 'status', 'total_price'],
     }),
     
     crm_contact: Field.lookup('crm_contact', {
       label: 'Contact',
       group: 'basic',
-      relatedListColumns: ['quote_number', 'name', 'crm_account', 'status', 'total_price'],
       // A TRANSITION GATE, not an invariant (#1017, narrowed by #2161; AGENTS.md
       // Metadata semantics rule 7). Optional at draft time. Required on the
       // write that takes the quote INTO `presented` or `accepted`, and on every
@@ -203,8 +212,15 @@ export const Quote = ObjectSchema.create({
       // (hotcrm#2598). Only an empty Contact is filled: a contact the rep
       // typed first stays.
       lookupAutofill: [{ target: 'crm_contact', source: 'primary_contact' }],
-      relatedListColumns: ['quote_number', 'name', 'crm_account', 'status', 'total_price'],
     }),
+
+    // The company that sells (hotcrm#3066), and what the document prints about
+    // it. Shown in a group of companies only; `_seller-company.ts` says when it
+    // is filled and what is kept at the signature, which is Accepted here. An
+    // accepted quote is frozen for people (`quote_workflow`); the lock holds the
+    // seller against every other writer too, beside the name that was signed.
+    seller_company: sellerCompanyField('basic', P`has(previous.status) && previous.status == "accepted"`, true),
+    ...sellerPrintFields('basic'),
 
 
     // Status
@@ -302,9 +318,10 @@ export const Quote = ObjectSchema.create({
     // (#2110). Their one writer is `quote_workflow` (`quote.hook.ts`), which
     // derives both inside the write that changes an input: a create carrying a
     // `subtotal`, or an update of an unsettled quote carrying `subtotal`,
-    // `discount`, `tax` or `shipping_handling`. The other writers reach the two
-    // figures only through it: `quote_total_rollup` (`quote_line_item.hook.ts`)
-    // writes `subtotal` alone, and `quote_generation` writes `subtotal` and
+    // `discount`, `tax` or `shipping_handling`, or the roll-up of its lines
+    // (`line_items_total`, from which it brings `subtotal` along). The other
+    // writers reach the two figures only through it: `quote_total_rollup`
+    // (`quote_line_item.hook.ts`) writes `subtotal` alone, and `quote_generation` writes `subtotal` and
     // `discount` at create.
     //
     // Why `readonly` does not freeze them (measured on 18.0.0-next.3,
@@ -339,7 +356,6 @@ export const Quote = ObjectSchema.create({
       // The picker offers the books a quote can price from. A hook refuses an
       // inactive one written past the picker (`quote_price_book`).
       lookupFilters: [{ field: 'is_active', operator: 'eq', value: true }],
-      relatedListColumns: ['quote_number', 'name', 'crm_account', 'status', 'total_price'],
       description: "The price book this quote's line items take their List Price from. Left empty on a new quote, it is the standard price book.",
     }),
 
@@ -353,8 +369,10 @@ export const Quote = ObjectSchema.create({
     // stored `total_price`. Declaring it is what gives the quote's line table
     // its 合计, under the Total column and under no other.
     //
-    // It sits BESIDE `subtotal` and `quote_total_rollup`, which stay; the
-    // roll-up does not replace them, for three reasons:
+    // Its write is also how a line added to a Draft quote reaches `subtotal`
+    // (hotcrm#3172, `quote_workflow`). It sits BESIDE `subtotal` and
+    // `quote_total_rollup`, which stay; the roll-up does not replace them, for
+    // three reasons:
     //   - `subtotal` holds a figure on a quote with no lines: typed, or seeded
     //     from the deal's amount by `quote_generation`. A roll-up over no rows
     //     holds none, and the quote's total would follow it.
@@ -386,15 +404,16 @@ export const Quote = ObjectSchema.create({
     
     // ─── Discount approval (#2751, the maintainer's ruling A of 2026-11-25) ──
     //
-    // A quote whose Discount %, or any line's, is above
-    // `QUOTE_DISCOUNT_APPROVAL_PERCENT` needs a sales manager's approval before
-    // it is presented. The three fields below are what that approval reads and
-    // writes; none of them is typed by a person.
+    // A quote needs approval before it is presented when its discount against
+    // the list price is over `QUOTE_DISCOUNT_APPROVAL_PERCENT`, or cannot be
+    // judged, or its subtotal is above the opportunity's approved amount
+    // (hotcrm#3207, #3208: `quote_approval_status`, `quote.approval.hook.ts`).
+    // The fields below and the approval fields after them are what that
+    // approval reads and writes; none of them is typed by a person.
     //
-    // The deepest line discount, rolled up by the platform from the lines
-    // (`summaryOperations`, `max`), so the gate and the approval flow read one
-    // number off the quote instead of walking its lines. A quote with no lines
-    // holds none, which every reader takes as no line discount.
+    // The deepest line Discount %, rolled up by the platform from the lines
+    // (`summaryOperations`, `max`). Shown on the quote; since hotcrm#3208 the
+    // approval reads each line's effective discount instead.
     max_line_discount: Field.summary({
       label: 'Highest Line Discount %',
       group: 'pricing',
@@ -423,12 +442,13 @@ export const Quote = ObjectSchema.create({
       ],
     }),
 
-    // The deepest discount the sales manager approved, stamped by
-    // `quote_discount_approval` on approval: the larger of the quote's Discount
-    // % and its Highest Line Discount % at that moment. The approval covers
-    // that discount and no deeper one, so a quote whose discount grows after it
-    // is approved is not presented on the old approval
-    // (`discount_approval_before_presented`).
+    // The deepest discount the approval approved, stamped by
+    // `quote_approval_status` when the approval is granted (hotcrm#3208 rule
+    // 5): the deepest effective discount of the quote's lines against their
+    // list price, the quote's own Discount % included; when it could not be
+    // judged, the quote's own Discount %. The approval covers that discount and no deeper one, so a
+    // quote whose discount grows after it is approved is not presented on the
+    // old approval.
     //
     // In percentage points, as the two discounts it is compared with: `max: 100`
     // is the platform's statement of that scale (`percentScaleOf`). Without it
@@ -440,7 +460,108 @@ export const Quote = ObjectSchema.create({
       scale: 2,
       max: 100,
       readonly: true,
-      description: 'The deepest discount a sales manager approved on this quote. A deeper one needs a new approval.',
+      description: 'The deepest discount against the list price that the last approval approved. A deeper one needs a new approval.',
+    }),
+
+    // ─── Quote approval (hotcrm#3207, #3208) ─────────────────────────────
+    //
+    // Stamped by `quote_approval_status` (`quote.approval.hook.ts`) on the
+    // save that submits the quote for review, and read by the approval
+    // (`quote_discount_approval`) and the approver. None is typed by a person.
+    approval_reason: Field.select({
+      label: 'Approval Reason',
+      group: 'pricing',
+      multiple: true,
+      readonly: true,
+      options: [
+        { label: 'Discount over 30%', value: 'discount_over' },
+        // hotcrm#3208 rule 4, the card's 「没有标准价，无法判断折扣」.
+        { label: 'No standard price, the discount cannot be judged', value: 'discount_unknown' },
+        { label: "Subtotal above the opportunity's approved amount", value: 'over_approved_amount' },
+      ],
+      description: 'Why the quote needs approval. Written when it is submitted for review; empty when it needs none.',
+    }),
+
+    // The Subtotal the approval decides on; over 500,000 adds the Sales
+    // Director. Empty when the quote needs no approval: the flow's start
+    // condition reads it.
+    approval_amount: Field.currency({
+      label: 'Approval Amount',
+      group: 'pricing',
+      readonly: true,
+      description: 'The subtotal the quote was submitted for approval at. Empty when it needed no approval.',
+    }),
+
+    // The deepest effective discount of the quote's lines against their list
+    // price, as submitted (hotcrm#3208); empty when it cannot be judged.
+    approval_discount: Field.percent({
+      label: 'Effective Discount %',
+      group: 'pricing',
+      scale: 2,
+      max: 100,
+      readonly: true,
+      description: "The deepest discount of any line against its list price, taking the line's and the quote's discount, when the quote was submitted. Empty when a line has no list price or the quote has no lines.",
+    }),
+
+    // What the subtotal was compared with: the opportunity's Approved Amount,
+    // or 0 when the opportunity was never approved.
+    opportunity_approved_amount: Field.currency({
+      label: 'Opportunity Approved Amount',
+      group: 'pricing',
+      readonly: true,
+      description: "The opportunity's approved amount when the quote was submitted: 0 when the opportunity was not approved.",
+    }),
+
+    // The Subtotal the last approval approved. A quote revised within it and
+    // within the Approved Discount % needs no new approval.
+    approved_subtotal: Field.currency({
+      label: 'Approved Subtotal',
+      group: 'pricing',
+      readonly: true,
+      description: 'The subtotal the last approval approved. A higher subtotal needs a new approval.',
+    }),
+
+    // ─── Printing (hotcrm#3209) ──────────────────────────────────────────
+    //
+    // Whether Print Quote is offered, written by `quote_approval_status`
+    // (`quote.approval.hook.ts`) on every write that can change it and read by
+    // `print_quote`'s `visible` (`../actions/quote.actions.ts`). The two holds
+    // are the card's own sentences, so the record says why the button is not
+    // there. Hiding the button is what was ruled (「页面和列表上看不到打印按钮就够了」,
+    // 2026-12-30): the print door itself is not refused. A quote saved before
+    // this field existed holds no value and keeps its button until its next
+    // price, approval or opportunity change, unless its quote approval is
+    // pending.
+    print_status: Field.select({
+      label: 'Print Status',
+      group: 'pricing',
+      readonly: true,
+      options: [
+        { label: 'Can be printed', value: 'printable', color: '#00AA00' },
+        { label: 'The opportunity this quote belongs to must be approved before the quote can be printed.', value: 'opportunity_unapproved', color: '#FFA500' },
+        { label: 'This quote must be approved before it can be printed.', value: 'quote_unapproved', color: '#FFA500' },
+      ],
+      description: 'Whether Print Quote is offered on this quote. A quote whose opportunity needs its Large Deal Approval, or that needs a quote approval it does not have, is printed once that approval is granted.',
+    }),
+
+    // The quote's mirror of its opportunity's Large Deal Approval (hotcrm#3209):
+    // Yes while the opportunity is open, at or over the large-deal line and not
+    // approved. Written with Print Status, and again when the opportunity
+    // changes (`quote_print_status_sync`, `../flows/`).
+    opportunity_needs_approval: Field.boolean({
+      label: 'Opportunity Awaiting Approval',
+      group: 'pricing',
+      readonly: true,
+      description: "Yes while the quote's opportunity needs its Large Deal Approval and does not have it yet.",
+    }),
+
+    // Who submitted the quote for approval: a sales manager's quote goes to
+    // their direct manager.
+    submitted_by: Field.lookup('sys_user', {
+      label: 'Submitted By',
+      group: 'pricing',
+      readonly: true,
+      description: 'Who submitted the quote for approval.',
     }),
 
     discount_amount: Field.currency({
@@ -552,6 +673,7 @@ export const Quote = ObjectSchema.create({
   // AGENTS.md "Validation predicates must be TOTAL" and
   // test/object-validation-predicates.test.ts, which fails the build otherwise.
   validations: [
+    sellerIsCompany,
     {
       name: 'expiration_after_quote',
       type: 'script',
@@ -600,43 +722,11 @@ export const Quote = ObjectSchema.create({
       message: `Discount cannot exceed ${QUOTE_DISCOUNT_CEILING}%`,
       condition: P`has(record.discount) && record.discount != null && record.discount > ${QUOTE_DISCOUNT_CEILING}`,
     },
-    {
-      // #2751 (ruling A, 2026-11-25): a quote whose discount is above the
-      // approval line is not presented until a sales manager has approved it.
-      //
-      // A TRANSITION GATE, not an invariant (AGENTS.md Metadata semantics rule
-      // 7): it judges the write that takes a quote INTO `presented` (an insert
-      // at Presented included, `previous == null`), so a quote presented
-      // before this rule shipped keeps every later edit. It is the one gate on
-      // every path there — Mark Presented, Edit and the REST door. (The print
-      // flow that also presented a quote is retired, PR #2948.) ⛔ No path
-      // restates it.
-      //
-      // "Approved" means approved for THIS deep a discount: `approved_discount`
-      // is what the manager signed, so a discount raised after the approval
-      // (the quote is unlocked again once it is decided) is refused until it
-      // is approved again. A rejected, recalled or never-sent quote holds no
-      // `approved` verdict and is refused outright.
-      //
-      // Every read is guarded (#630); an absent discount or roll-up is no
-      // discount, and an absent verdict is not an approval.
-      name: 'discount_approval_before_presented',
-      type: 'script',
-      severity: 'error',
-      // The way out is named for both places a refused quote can stand: a
-      // Draft is sent with Submit for Review; an In Review quote whose
-      // discount was raised after it was submitted is revised to Draft and
-      // submitted again, since only the move into In Review opens a request.
-      message: `A discount above ${QUOTE_DISCOUNT_APPROVAL_PERCENT}% needs a sales manager's approval before the quote is presented. Submit the quote for review to send it for approval; a quote already In Review is revised to Draft and submitted again.`,
-      condition: P`has(record.status) && record.status == "presented"
-        && (previous == null || !has(previous.status) || previous.status != "presented")
-        && ((has(record.discount) && record.discount != null && record.discount > ${QUOTE_DISCOUNT_APPROVAL_PERCENT})
-          || (has(record.max_line_discount) && record.max_line_discount != null && record.max_line_discount > ${QUOTE_DISCOUNT_APPROVAL_PERCENT}))
-        && !(has(record.discount_approval_status) && record.discount_approval_status == "approved"
-          && has(record.approved_discount) && record.approved_discount != null
-          && (!has(record.discount) || record.discount == null || record.discount <= record.approved_discount)
-          && (!has(record.max_line_discount) || record.max_line_discount == null || record.max_line_discount <= record.approved_discount))`,
-    },
+    // `discount_approval_before_presented` is retired (hotcrm#3207, #3208): the
+    // gate on presenting a quote now reads the discount against each line's
+    // list price and the subtotal against the opportunity's approved amount,
+    // which a predicate on this record cannot compute. It is
+    // `quote_approval_status` (`quote.approval.hook.ts`), for every door.
     {
       // #575 B4. `crm_quote` had a full lifecycle vocabulary and no transition
       // constraint whatsoever — nor a status guard in `quote.hook.ts` — so a
@@ -663,7 +753,7 @@ export const Quote = ObjectSchema.create({
       // `contract_status_progression` does. Each locale pack restates it with
       // its own option labels, held to them by `test/refusal-labels.test.ts`.
       message:
-        "This status change is off the quote's usual path: Draft → In Review → Presented → Accepted. In Review can also go back to Draft or be Rejected, Presented can be Rejected, and a Rejected quote returns to Draft. Draft, In Review or Presented can become Expired. Accepted and Expired are final.",
+        "This status change is off the quote's usual path: Draft → In Review → Presented → Accepted. In Review can also go back to Draft or be Rejected, Presented can go back to Draft or be Rejected, and a Rejected quote returns to Draft. Draft, In Review or Presented can become Expired. Accepted and Expired are final.",
       field: 'status',
       // Protocol 19 asks for an entry contract (`state-machine-no-initial-states`). Every state is listed: a
       // record (an import or an integration included) may still be created in any of them, as on 18.6.
@@ -675,7 +765,9 @@ export const Quote = ObjectSchema.create({
         // never sent as readily as presented ones.
         draft: ['in_review', 'expired'],
         in_review: ['draft', 'presented', 'rejected', 'expired'],
-        presented: ['accepted', 'rejected', 'expired'],
+        // `→ draft` is Revise (hotcrm#3207 rule 7): the customer counters, and the
+        // quote is changed and submitted again.
+        presented: ['draft', 'accepted', 'rejected', 'expired'],
         // `accepted` and `expired` are terminal, and not only by convention —
         // `quote_workflow` in quote.hook.ts freezes both, allowing edits
         // to `internal_notes` and nothing else.

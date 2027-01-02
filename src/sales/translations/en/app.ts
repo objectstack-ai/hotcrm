@@ -24,9 +24,10 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       label: 'Sales',
       description: 'Leads, accounts, opportunities and quotes for the sales team',
       navigation: {
-        group_activity: { label: 'Activity' },
         group_sales: { label: 'Sales' },
-        group_collection_plan: { label: 'Collection Plan' },
+        group_products: { label: 'Products' },
+        group_collection_plan: { label: 'Invoicing and Collection' },
+        group_insights: { label: 'Analytics' },
         group_help: { label: 'Help' },
       },
     },
@@ -206,6 +207,15 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       label: 'Lead Conversion Approval',
       approvals: { conversion_review: { label: 'Lead Conversion Review' } },
     },
+    // Order approval (hotcrm#3090).
+    sales_order_approval: {
+      label: 'Order Approval',
+      approvals: {
+        manager_review: { label: 'Sales Manager Review' },
+        direct_manager_review: { label: 'Direct Manager Review' },
+        director_review: { label: 'Sales Director Review' },
+      },
+    },
     // Contract approval (hotcrm#3086).
     contract_approval: {
       label: 'Contract Approval',
@@ -215,17 +225,21 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         director_review: { label: 'Sales Director Review' },
       },
     },
+    // Change order approval (hotcrm#2809).
+    contract_change_approval: {
+      label: "Change Order Approval",
+      approvals: {
+        manager_review: { label: "Sales Manager Review" },
+        direct_manager_review: { label: "Direct Manager Review" },
+        director_review: { label: "Sales Director Review" },
+      },
+    },
     opportunity_approval: {
       label: 'Large Deal Approval',
       approvals: {
+        direct_manager_review: { label: 'Direct Manager Review' },
         manager_review: { label: 'Sales Manager Review' },
         director_signoff: { label: 'Sales Director Sign-off' },
-      },
-      // The save notice the submitter reads (#2398), verbatim from the flow.
-      notices: {
-        notice_sent_for_approval: {
-          message: 'Sent {{ record.name }} for approval. The deal stays locked until the approval is decided.',
-        },
       },
     },
     opportunity_qualification_approval: {

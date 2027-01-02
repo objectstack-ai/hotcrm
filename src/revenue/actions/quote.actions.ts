@@ -18,7 +18,7 @@ import { QUOTE_DISCOUNT_APPROVAL_PERCENT } from '../../sales/objects/_thresholds
  * | Mark Presented       | In Review            | Presented   |
  * | Accept               | Presented            | Accepted    |
  * | Reject               | In Review, Presented | Rejected    |
- * | Revise               | In Review, Rejected  | Draft       |
+ * | Revise               | In Review, Presented, Rejected | Draft |
  *
  * Expired has no action: the `quote_expiration` sweep is its writer. Each
  * `visible` is the machine's own row for that move, read the other way round,
@@ -43,18 +43,18 @@ import { QUOTE_DISCOUNT_APPROVAL_PERCENT } from '../../sales/objects/_thresholds
  * the grant. Every predicate is total: a page's first render holds no status,
  * which offers nothing.
  *
- * # While a discount approval is pending (#2751, #2850)
+ * # While a quote approval is pending (#2751, #2850, hotcrm#3207)
  *
- * A quote over the discount line that is submitted for review waits for a
- * sales manager (`quote_discount_approval`), and the approval locks it, so
+ * A quote that needs approval (`quote_approval_status`, `../objects/quote.approval.hook.ts`)
+ * waits for a sales manager when it is submitted for review
+ * (`quote_discount_approval`), and the approval locks it, so
  * every write of its status is refused `RECORD_LOCKED` until the request is
  * decided. Mark Presented, Reject and Revise are therefore not offered while
  * Discount Approval reads Pending (each `visible`'s last term): the
  * submitter takes a quote back with the approval's own Recall, which returns
  * it to Draft. ⛔ Hiding them is the courtesy half, never the control: the
- * lock refuses the same writes at every door, and
- * `discount_approval_before_presented` (`quote.object.ts`) refuses to present
- * an over-the-line quote no manager approved. An absent verdict (a quote
+ * lock refuses the same writes at every door, and `quote_approval_status`
+ * refuses to present a quote that needs an approval it does not have. An absent verdict (a quote
  * saved before the field existed) reads as not pending, so those quotes keep
  * their buttons.
  *
@@ -98,8 +98,12 @@ export const SubmitQuoteForReviewAction: Action = {
   locations: ['record'],
   variant: 'primary',
   visible: P`has(record.status) && record.status == "draft" && current_user.can("crm_quote", "edit")`,
-  // Says who reviews (#2946 item 7): below the approval line nobody else does.
-  successMessage: `Quote {{ record.name }} submitted for review. Only a discount above ${QUOTE_DISCOUNT_APPROVAL_PERCENT}% goes to a sales manager for approval; at or below it nobody else reviews the quote, so click Mark Presented when you send it.`,
+  // Says who reviews (#2946 item 7). Whether THIS quote went for approval is
+  // the server's to say (hotcrm#3207): `quote_approval_status` judges the
+  // lines against their list price and the subtotal against the opportunity,
+  // which no predicate here can read, and its notice under this toast gives
+  // the card's sentence for the outcome.
+  successMessage: `Quote {{ record.name }} submitted for review. A discount above ${QUOTE_DISCOUNT_APPROVAL_PERCENT}% against the list price, a discount that cannot be judged, or a subtotal above the opportunity's approved amount goes to a sales manager for approval; otherwise nobody else reviews the quote, so click Mark Presented when you send it.`,
   refreshAfter: true,
 };
 
@@ -129,7 +133,7 @@ export const AcceptQuoteAction: Action = {
   variant: 'primary',
   visible: P`has(record.status) && record.status == "presented" && current_user.can("crm_quote", "edit")`,
   confirmText:
-    'Accept this quote? It cannot be undone: its opportunity is closed as won and an order is created. Upload the customer\'s signed copy to Signed Copy first. On a large deal, the Large Deal Approval must have approved the opportunity for at least this quote\'s subtotal (Approval Status: Approved). Another approval still pending or rejected on the opportunity also blocks Accept.',
+    'Accept this quote? It cannot be undone: its opportunity is closed as won and an order is created. Upload the customer\'s signed copy to Signed Copy first. A quote that needs approval must be approved first (Discount Approval: Approved). On a large deal, the opportunity must have passed its Large Deal Approval (Approval Status: Approved). Another approval still pending or rejected on the opportunity also blocks Accept.',
   successMessage: 'Quote {{ record.name }} accepted. Its order has been created: find it under Orders on this quote.',
   refreshAfter: true,
 };
@@ -156,7 +160,9 @@ export const ReviseQuoteAction: Action = {
   operation: 'update',
   patch: { status: 'draft' },
   locations: ['record'],
-  visible: P`has(record.status) && (record.status == "in_review" || record.status == "rejected") && current_user.can("crm_quote", "edit")
+  // Presented too (hotcrm#3207 rule 7): the customer counters, the quote goes
+  // back to Draft, is changed and submitted again.
+  visible: P`has(record.status) && (record.status == "in_review" || record.status == "presented" || record.status == "rejected") && current_user.can("crm_quote", "edit")
     && (!has(record.discount_approval_status) || record.discount_approval_status != "pending")`,
   successMessage: 'Quote {{ record.name }} is back at Draft.',
   refreshAfter: true,
@@ -188,10 +194,24 @@ export const ReviseQuoteAction: Action = {
  * prints any record page of the object that declares `print` since 18.3.0
  * (objectstack#26583); on 18.2.0 it refused every page but the default.
  *
- * No `visible` gate: whoever can read the quote may print it (maintainer,
- * PR #2948: 「只有查看权限的人能不能打印 B」). Since 19.0.0-next.4 the door
- * needs read access alone; through 19.0.0-next.3 it also needed edit access
- * and the right to create an attachment, which the button used to mirror.
+ * Whoever can read the quote may print it (maintainer, PR #2948: 「只有查看权限的人能不能打印
+ * B」), so `visible` reads no permission. Since 19.0.0-next.4 the door needs
+ * read access alone; through 19.0.0-next.3 it also needed edit access and the
+ * right to create an attachment, which the button used to mirror.
+ *
+ * What `visible` reads is the approval (hotcrm#3209, Part of #3205): the
+ * button is not offered while Print Status holds the quote, its opportunity
+ * awaiting its Large Deal Approval or the quote awaiting its own approval
+ * (`print_status`, written by `quote_approval_status`,
+ * `../objects/quote.approval.hook.ts`), for everyone, administrators included.
+ * The record says why in Print Status. Hiding the button is the whole of it, as ruled
+ * (2026-12-30, 「页面和列表上看不到打印按钮就够了」): the door is not refused,
+ * so a direct call still prints. A quote with no Print Status (saved before
+ * the field existed) keeps the button, as before, unless its quote approval is
+ * pending. The list's query selects the fields the button's predicate names
+ * (measured on 19.1.0: the All Quotes grid's `select` carries `print_status`
+ * and `discount_approval_status`); the list's side panel reads the whole record.
+ *
  * The door judges every print — an impersonation session, a record the
  * caller cannot read, a print engine that is not configured
  * (`OS_PRINT_CHROMIUM_PATH` or `OS_PRINT_BROWSER_ENDPOINT`, and
@@ -201,7 +221,8 @@ export const ReviseQuoteAction: Action = {
  *
  * `record` puts it in the quote record page's ⋯ menu (the quote's one header
  * button is its status step, `actionLayout` in `../objects/quote.object.ts`)
- * and in the quote list's row menu.
+ * and, from the quote list, in the ⋯ menu of the side panel a row opens
+ * (measured on 19.1.0: the All Quotes grid draws no row menu of its own).
  */
 export const PrintQuoteAction: Action = {
   name: 'print_quote',
@@ -215,6 +236,14 @@ export const PrintQuoteAction: Action = {
   execution: 'perRecord',
   recordIdParam: 'recordId',
   bodyExtra: { app: 'app.objectstack.hotcrm', object: 'crm_quote', page: 'quote_print_page' },
+  // hotcrm#3209: hidden while an approval holds the quote (above). Total: a
+  // page's first render holds no record yet, which offers nothing, and a
+  // quote saved before the field holds no Print Status, which offers it
+  // unless its quote approval is pending.
+  visible: P`has(record.id) && (((!has(record.print_status) || record.print_status == null)
+      && !(has(record.discount_approval_status) && record.discount_approval_status == "pending"))
+    || (has(record.print_status) && record.print_status != null
+      && record.print_status != "opportunity_unapproved" && record.print_status != "quote_unapproved"))`,
   successMessage: 'Quote PDF downloaded.',
   locations: ['record'],
   refreshAfter: true,

@@ -21,8 +21,9 @@ stuck.
 
 HotCRM is three apps, one per line of work: the Sales app, the Service app and
 the Marketing app (while the marketing module is enabled). Your launcher offers
-the ones your job uses. HotCRM opens on the home page, whose *Your apps* row
-lists them; the app switcher moves you between them. Each app opens on the
+the ones your job uses. The first time you sign in, HotCRM opens on the home
+page, which lists them; after that it opens in the app you used last. To change
+apps, click the app's name at the top of the sidebar. Each app opens on the
 first entry your sidebar shows, unless it names a landing for your role:
 
 | You are | Your launcher offers | The app opens on |
@@ -33,7 +34,7 @@ first entry your sidebar shows, unless it names a landing for your role:
 | A sales manager or an administrator | all three | **Home** in Sales, **Service Overview** in Service, **Campaigns** in Marketing |
 
 The sidebar only shows what you are allowed to read and what your job uses: a
-sales rep sees no cases, and finds **Knowledge** at the end of **Sales**; a
+sales rep sees no cases, and finds **Knowledge** under **Help**; a
 service agent sees no pipeline dashboards and no deal lists. The launcher is
 about what your job uses, not what you may open: an app it leaves out still
 opens from its address, and a link to a record opens it in the app you are in.
@@ -48,19 +49,20 @@ for them:
 - **My Tasks** — your open tasks, the next thing to do first. Tasks the system
   creates for you (a follow-up on a stalled deal, an escalation) land here too;
   see [Activities](./crm_sales_activities.md).
-- **My Deals** and **My Leads** — the opportunities and leads you own. Service
-  staff, who own no deals, see **My Leads** only.
+- **My Deals** — the opportunities you own. Your own leads are the **My Leads**
+  view of the **Leads** list, which has no sidebar entry of its own.
 - **My Calendar** — your meetings and calls.
 - **Inbox** — approval requests waiting on you (below).
 - **My Cases** — the cases you own, for service staff.
 
-Each app has a **My Work** of its own. The Sales app holds all of these but
-**My Cases**; the Service app holds **My Cases**, **Inbox**, **My Tasks** and
+Each app has a **My Work** of its own. The Sales app holds **My Tasks**,
+**My Deals**, **My Calendar** and **Inbox**, and opens no other group but
+**Sales**: the rest are closed, one click away. The Service app holds **My Cases**, **Inbox**, **My Tasks** and
 **My Calendar**; the Marketing app holds **Inbox** and **My Tasks**.
 
-Each of these opens a list page whose tabs across the top offer other views of
-the same records, such as all tasks or the pipeline board. A different view is
-a tab there, not another sidebar entry.
+Each of these opens a list. Click the view's name above the list for other views
+of the same records, such as all tasks or the pipeline board. A different view
+is in that menu, not another sidebar entry.
 
 ## Approvals: the Inbox
 

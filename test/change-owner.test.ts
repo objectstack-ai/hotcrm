@@ -46,7 +46,6 @@ const OFFERS: Record<string, 'on' | 'off' | 'narrowed'> = {
   crm_task: 'on',
   crm_case: 'on',
   crm_campaign: 'on',
-  crm_project: 'on',
   crm_price_book: 'on',
   crm_knowledge_article: 'on',
   // On, narrowed by state.
@@ -59,19 +58,21 @@ const OFFERS: Record<string, 'on' | 'off' | 'narrowed'> = {
   crm_sales_order: 'on',
   // The owner is the actor by rule: opted out.
   crm_forecast: 'off',
-  crm_timesheet: 'off',
   crm_expense: 'off',
   crm_expense_report: 'off',
   crm_expense_request: 'off',
   // Reference data: opted out.
   crm_product: 'off',
-  crm_rate_card: 'off',
   crm_expense_standard: 'off',
-  // The details: off by the `controlled_by_parent` default, nothing declared.
+  // The details: off by the `controlled_by_parent` default. Four also say so
+  // themselves, since their owner is that of their order or contract
+  // (hotcrm#3069): the payment plan, the invoice request, the invoice and the
+  // payment.
   crm_article_feedback: 'off',
   crm_billing_info: 'off',
   crm_billing_milestone: 'off',
   crm_campaign_member: 'off',
+  crm_contract_change: 'off',
   crm_event_attendee: 'off',
   crm_expense_request_line: 'off',
   crm_invoice: 'off',
@@ -82,13 +83,8 @@ const OFFERS: Record<string, 'on' | 'off' | 'narrowed'> = {
   crm_opportunity_line_item: 'off',
   crm_payment: 'off',
   crm_price_book_entry: 'off',
-  crm_project_budget: 'off',
-  crm_project_budget_line: 'off',
-  crm_project_member: 'off',
-  crm_project_task: 'off',
   crm_quote_line_item: 'off',
   crm_sales_order_line: 'off',
-  crm_time_entry: 'off',
 };
 
 /**
@@ -107,7 +103,6 @@ const TRANSFERS: Record<string, string[] | 'every business object'> = {
   // #2697: the role that owns the reassignment.
   service_director: ['crm_case'],
   marketing_user: ['crm_campaign'],
-  project_manager: ['crm_project'],
 };
 
 const transfersIn = (set: AnyRec): string[] =>
@@ -126,6 +121,23 @@ describe('which objects offer Change Owner', () => {
     const resolved = resolveUserActionTransfer(objectByName.get(name)) as AnyRec;
     expect(resolved.enabled, `${name}: offered`).toBe(expected !== 'off');
     expect(resolved.predicates != null, `${name}: narrowed per record`).toBe(expected === 'narrowed');
+  });
+});
+
+describe('a list carries no owner change of its own (#3139)', () => {
+  it('leaves the owner of the ticked rows to Change Owner', () => {
+    // A view's own bulk update is offered to every reader of the list, while
+    // Change Owner is offered only to whoever may transfer. The accounts list
+    // carried both, and a sales rep was refused on every row.
+    const defs = ((stack as any).views as AnyRec[]).flatMap((view) =>
+      Object.entries({ list: view.list, ...(view.listViews ?? {}) } as Record<string, AnyRec | undefined>)
+        .flatMap(([key, list]) => ((list?.bulkActionDefs ?? []) as AnyRec[])
+          .map((def) => ({ where: `${list?.data?.object}.${key}.${def.name}`, def }))));
+    expect(defs.map((d) => d.where), 'CONTROL: the accounts list still has a bar').toContain('crm_account.list.update_tier');
+
+    const writesOwner = defs.filter(({ def }) =>
+      'owner_id' in (def.patch ?? {}) || ((def.params ?? []) as AnyRec[]).some((param) => param.name === 'owner_id'));
+    expect(writesOwner.map((d) => d.where)).toEqual([]);
   });
 });
 
@@ -187,9 +199,12 @@ describe('which roles may change the owner', () => {
     });
     // No write scope: the edit reaches the director's own cases, not every case it reads.
     expect(permissionSets.find((p) => p.name === 'service_director')?.objects.crm_case?.writeScope).toBeUndefined();
-    for (const [set, object] of [['marketing_user', 'crm_campaign'], ['project_manager', 'crm_project'], ['sales_manager', 'crm_contract']]) {
+    for (const [set, object] of [['marketing_user', 'crm_campaign'], ['sales_manager', 'crm_contract']]) {
       const grant = permissionSets.find((p) => p.name === set)?.objects[object];
-      expect(grant?.allowDelete, `${set}.${object}`).toBe(false);
+      // `sales_manager.crm_contract` holds delete since hotcrm#3087, for a
+      // Draft never submitted alone (`contract_delete_guard`,
+      // `test/contract-rep-drafts.test.ts`); not part of #2697.
+      expect(grant?.allowDelete, `${set}.${object}`).toBe(set === 'sales_manager');
       expect(grant?.modifyAllRecords, `${set}.${object}`).toBe(false);
       expect(grant?.writeScope, `${set}.${object}`).toBeUndefined();
     }

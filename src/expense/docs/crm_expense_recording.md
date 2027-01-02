@@ -1,6 +1,6 @@
 ---
-title: Expenses — Recording, Reports and Projects
-description: Recording what you spent with its receipt, sending it on an expense report, who approves it, its payment back, what reaches a project's cost, and what an assistant does for you.
+title: Expenses — Recording and Reports
+description: Recording what you spent with its receipt, sending it on an expense report, who approves it, its payment back, and what an assistant does for you.
 order: 1
 # sources: the objects this doc documents. Build ignores unknown frontmatter keys.
 sources:
@@ -11,7 +11,7 @@ sources:
   - skill:expense_check
 ---
 
-# Expenses — Recording, Reports and Projects
+# Expenses — Recording and Reports
 
 For everyone who spends money for the company, their managers, and finance.
 An expense is one cost with its receipt. You record your expenses, send them
@@ -23,8 +23,7 @@ their **Inbox**, and finance marks it paid once you have been paid back.
 Open **My Expenses** in the **Expenses** app and choose **New**: the
 **Description**, the **Date**, the **Category**, the **Amount**, and, if you
 like, the **Merchant**, the **Receipt Number** and who **Paid By** (you, the
-default, or the company). Attach the receipt in the **Files** tab. On a
-project, pick the **Project** too; leave it empty for anything else.
+default, or the company). Attach the receipt in the **Files** tab.
 
 Amounts are in your organization's currency. Convert a receipt in another
 currency before you enter it.
@@ -51,10 +50,6 @@ Reimbursement**. For one expense, the same button is on its record page.
 There is nothing else to fill in: the expenses go on an expense report, and
 the report is submitted in the same click.
 
-- **One report per project.** The expenses of each project go on a report of
-  their own, which names the project, and the expenses with no project on one
-  more report. A trip that touched two projects makes two reports, so each
-  project manager decides only their own project's spend.
 - The report's **Title** is the expenses' date range. **Total** adds every
   expense on it; **To Pay Back** adds only the ones you paid yourself.
 - Only your own expenses, on no report yet and not approved, can be
@@ -77,25 +72,23 @@ Follow your reports in **My Reports**.
 
 ## Who approves it
 
-- **With a project**: the project's **Project Manager** decides.
-- **Without a project**: your **manager** decides, the manager on your user
+- Your **manager** decides, the manager on your user
   record. With no manager there, the **Finance Controllers** decide instead.
 - **A total of 2,000 or more**: the **Finance Controllers** decide too, after
   the first approver, and the report counts only once they approve.
-- **Nobody approves their own.** A Project Manager's own report on their
-  project goes to an administrator.
 
 **A one-person organization.** Nobody approves a report they submitted, an
 administrator included, so a report needs a second user who can approve it:
-your manager, a Finance Controller or an administrator, or for a report on a
-project, the project's Project Manager or an administrator. A total of
+your manager, a Finance Controller or an administrator. A total of
 **2,000** or more also needs a Finance Controller or an administrator. Until
 that person has been added, a submitted report waits in **Submitted** and
 nobody can decide it: recall it from your Inbox, and submit it again once they
 have been added.
 
 The approver is written into the report's **Approver**, and the report
-appears under their **Reports to Approve**; they can open each expense on it.
+appears in their **Inbox**, under **My Work**; they can open each expense on
+it. A report that goes to the Finance Controllers leaves **Approver** blank
+and is in the Inbox of each of them.
 When an administrator reassigns that step from the Inbox, or the approver
 hands it on, the person it goes to becomes the **Approver** of the report and
 of each expense on it, and can open them whether or not they manage you.
@@ -120,8 +113,7 @@ report; its approval does not come back, so **Submit** sends it again. An approv
 either: it stays on record with its expenses.
 
 The expenses on a report that has been sent are locked for everyone, an
-administrator included: nobody changes or deletes one, or moves it to
-another project, while its report waits for approval, was rejected, is
+administrator included: nobody changes or deletes one while its report waits for approval, was rejected, is
 approved or is paid. To change one, recall the report, or move a rejected
 report back to **Draft**. An administrator repairs the whole report, never
 one expense on it.
@@ -173,40 +165,12 @@ agent over MCP, two skills teach it this module (see
 
 **Mark as Paid** stays a person's: no assistant is offered it.
 
-## Projects
-
-When Project Delivery is in use, an approved expense on a project counts in
-the project's **Expense Cost**, and in **Approved to Bill** when it is
-**Billable**. Paid by the company counts too. Marking the report paid changes
-nothing there.
-
-- The **Project** picker offers only projects that are not **Closed** or
-  **Cancelled**.
-- A report on a project that is **Closed**, **Cancelled**, or has **Lock Time
-  and Expenses** ticked cannot be submitted: **Submit** is refused with the
-  reason, and the report stays in **Draft**. On a locked project, submit the
-  report again once the lock is lifted. On a closed or cancelled one, delete
-  the report, move its expenses to an open project, and submit them again.
-- **Submit for Reimbursement** and **Submit for a Trip** send the other
-  projects' reports as usual. The report of such a project is created and
-  stays in **Draft** in **My Reports** with its expenses on it, and the click
-  ends with an error naming that report, not with a success message.
-- An expense's **Project** cannot change while the expense is on a report,
-  even a Draft one: the report goes to the approver of the project it was
-  sent with. To move an expense to another project, delete the draft report,
-  which frees its expenses, then change the project and submit again.
-
-When Project Delivery is switched off, the **Project** field leaves the
-expense and the report, every selection makes one report, and every report
-goes to the spender's manager.
-
 ## Upgrading from per-expense approval
 
 Before expense reports, each expense was submitted and approved on its own.
 After the upgrade:
 
-- An expense that was **approved** stays approved and keeps counting in its
-  project's cost. It is on no report, so it has no payment record.
+- An expense that was **approved** stays approved. It is on no report, so it has no payment record.
 - A **draft** expense is submitted for reimbursement like any other.
 - A **rejected** expense is submitted for reimbursement like any other: an
   expense that is on no report and not approved is set back to **Draft** and

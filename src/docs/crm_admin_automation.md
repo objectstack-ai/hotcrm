@@ -7,6 +7,7 @@ order: 2
 sources:
   - flow:opportunity_approval
   - flow:contract_approval
+  - flow:sales_order_approval
   - flow:account_approval_reminder
   - flow:lead_assignment
   - flow:opportunity_stagnation
@@ -36,6 +37,8 @@ redeploy. These are the values an admin most often revisits:
 | Large-deal approval (manager) | amount **$100,000 or more** | `opportunity-approval.flow.ts` |
 | Large-deal approval (+ director) | amount **> $500,000** | `opportunity-approval.flow.ts` |
 | Contract approval (+ director) | Approval Amount **> 500,000**, or a framework agreement of 0 | `contract-approval.flow.ts` |
+| Order approval (+ director), an order with no contract or under a framework agreement | Approval Amount **> 500,000** | `sales-order-approval.flow.ts` |
+| Quote approval (+ director) | Approval Amount (the quote's subtotal) **> 500,000** | `quote-discount-approval.flow.ts` |
 | Hot-lead follow-up SLA | **1 day** (Lead Score ≥ 4★) | `lead-assignment.flow.ts` |
 | Standard-lead follow-up SLA | **3 days** | `lead-assignment.flow.ts` |
 | Account approval reminder | approvers reminded from **2 working days** pending, the organization's owners and admins told too from **5 working days**, once per working day, swept weekdays **01:00** (scheduled work only) | `account-approval-reminder.flow.ts` |
@@ -48,18 +51,34 @@ redeploy. These are the values an admin most often revisits:
 | Contract renewal reminder | each contract's **Renewal Notice Days** (at most **120 days**), swept daily **08:00** (scheduled work only) | `contract-renewal.flow.ts` |
 | Contract auto-expiration | past **end date**, swept daily **00:00** (scheduled work only) | `contract-expiration.flow.ts` |
 
-## Scheduled work is off until you switch it on
+## Scheduled work runs unless you switch it off
 
-The six rows marked *scheduled work only* are scheduled flows, and a deployment
-runs scheduled flows only once it sets `OS_AUTOMATION_SCHEDULED_WORK_ENABLED=true`
-(`1`, `on` and `yes` also count; `os doctor` prints the effective value). A
-default install leaves it unset and boots those flows unbound: each logs that it
-declares a `schedule` trigger but is NOT bound. So nothing sweeps there. No quote
-or contract expires on its own, no SLA breach is flagged, and no stalled-deal,
-renewal or account-approval reminder goes out. The times above are what runs once the switch is on.
+The six rows marked *scheduled work only* are scheduled flows. Since ObjectStack
+19.1.0 a deployment runs them whenever `OS_AUTOMATION_SCHEDULED_WORK_ENABLED` is
+unset; before 19.1.0, unset meant off. It is set on the server by whoever runs
+it, not in **Setup**. Setting it to `false` (`0`, `off` and `no` also count)
+turns them all off, and any other value, an empty one included, also reads as
+off and is reported as mistyped; `os doctor` prints the effective value. With
+it off, each flow logs at start that it declares a `schedule` trigger but is
+NOT bound, and nothing sweeps: no quote or contract expires on its own, no SLA
+breach is flagged, and no stalled-deal, renewal or account-approval reminder
+goes out. If you are upgrading a deployment that never set the variable, these
+sweeps start after the upgrade and write records and send notifications: set it
+to `false` before upgrading to keep them off. The times above are what runs
+while the switch is on.
 
-> Object names, fields, and relationships are visible directly in **Studio** and
-> on each record's detail page — they are intentionally **not** duplicated here.
+A deployment that runs several servers also needs a cluster driver they share,
+or the variable set to `false` on every server but one; otherwise every sweep
+and notification runs once per server. Where a host
+composes its own kernel, as a hosted environment does, the host's
+scheduled-work policy outranks the variable, and a tenant administrator has no
+server variable to set: ask your host whether scheduled work is on. `os doctor`
+reads the variable alone, so there the startup summary is what says whether
+these flows are bound.
+
+> Object names, fields, and relationships are visible directly in **Studio**,
+> which opens for the platform administrator, and on each record's detail page,
+> which opens for anyone who can see the record — they are intentionally **not** duplicated here.
 > This guide documents only what those screens can't tell you.
 
 ## Text the automation writes is in the organization's language

@@ -46,9 +46,9 @@ export const INVOICE_REVERSAL_STATUS_OPTIONS = [
  * - **Only an Issued invoice** takes a request; while one is In Approval or
  *   Approved the invoice is **Red Reversal In Progress** and takes no other.
  * - **The approval** is the invoice request's (maintainer, 2026-12-18:
- *   「红冲走同样审批」): the requester's manager, that manager's manager,
- *   then Accounts Receivable, with the same skipped levels
- *   (`../flows/invoice-reversal-approval.flow.ts`). The buyer's confirmation
+ *   「红冲走同样审批」): the requester's direct manager, then Accounts
+ *   Receivable (two levels since hotcrm#3144), straight to Accounts
+ *   Receivable with no manager (`../flows/invoice-reversal-approval.flow.ts`). The buyer's confirmation
  *   is not waited for. The account-approval gate does not apply.
  * - **Rejected or withdrawn**, the invoice is Issued again
  *   (`invoice_reversal_invoice_sync`).
@@ -66,6 +66,12 @@ export const InvoiceReversal = ObjectSchema.create({
 
   sharingModel: 'controlled_by_parent',
   sharing: { controlledByParent: { writeRequiresMasterRead: true } },
+  // No New on any list of requests, the invoice's Red Reversal Requests tab
+  // included (hotcrm#3142): a request starts only from Request Red Reversal
+  // on the invoice, which checks the invoice first. The button only; the
+  // grants are unchanged, and the button's flow creates the request as the
+  // person.
+  userActions: { create: false },
   nameField: 'reversal_number',
   highlightFields: ['crm_invoice', 'amount', 'reason', 'status', 'requested_by'],
 
@@ -75,6 +81,15 @@ export const InvoiceReversal = ObjectSchema.create({
   ],
 
   fields: {
+    // The platform's owner, kept and shown on no page (hotcrm#3145), as on
+    // the invoice request (`invoice_request.object.ts`).
+    owner_id: Field.lookup('sys_user', {
+      label: 'Owner',
+      system: true,
+      readonly: false,
+      hidden: true,
+    }),
+
     reversal_number: Field.autonumber({
       label: 'Request Number',
       group: 'request',
@@ -87,7 +102,6 @@ export const InvoiceReversal = ObjectSchema.create({
       required: true,
       storage: { notNull: true },
       deleteBehavior: 'restrict',
-      relatedListColumns: ['reversal_number', 'reason', 'status', 'requested_by', 'submitted_at'],
     }),
 
     // Copied from the invoice when the request is made, for the lists and
@@ -101,7 +115,7 @@ export const InvoiceReversal = ObjectSchema.create({
     }),
 
     amount: Field.currency({
-      label: 'Amount',
+      label: 'Total (Tax Incl.)',
       group: 'request',
       readonly: true,
       description: 'The invoice\'s amount, tax included: a red reversal reverses all of it.',
@@ -116,13 +130,20 @@ export const InvoiceReversal = ObjectSchema.create({
         { label: 'Goods Returned', value: 'goods_returned' },
         { label: 'Service Stopped', value: 'service_stopped' },
         { label: 'Sales Allowance', value: 'sales_allowance' },
+        // Last, for what the four above do not name (hotcrm#3142); the
+        // Description then says what it is.
+        { label: 'Other', value: 'other' },
       ],
     }),
 
+    // Required when the reason is Other (hotcrm#3142), on every door: the
+    // Request Red Reversal dialog, whose params cannot see each other's
+    // values, is answered by this rule on the request it creates.
     description: Field.textarea({
       label: 'Description',
       group: 'request',
-      description: 'What happened, for the approvers and for finance.',
+      description: 'What happened, for the approvers and for finance. Required when the reason is Other.',
+      requiredWhen: P`has(record.reason) && record.reason == "other"`,
     }),
 
     attachment: Field.file({
@@ -130,11 +151,20 @@ export const InvoiceReversal = ObjectSchema.create({
       group: 'request',
     }),
 
+    // Offered on no New or Edit form (hotcrm#3142): a request is born In
+    // Approval, and only its approval and Register Red Reversal move it.
+    // `uiReadonly`, not `showOnCreate: false`, which the platform refuses on a
+    // required field; and not `readonly`, which would strip those writes.
     status: Field.select({
       label: 'Status',
       group: 'review',
       required: true,
       trackHistory: true,
+      // A console create leaves a `uiReadonly` field out of its payload, so
+      // the server fills it: `defaultValue` is the spec's ask for a required
+      // `uiReadonly` field, and it names the In Approval option (as `crm_sales_order`).
+      defaultValue: 'in_approval',
+      uiReadonly: true,
       options: INVOICE_REVERSAL_STATUS_OPTIONS,
     }),
 
@@ -147,20 +177,23 @@ export const InvoiceReversal = ObjectSchema.create({
     }),
 
     // As on the invoice request: the person deciding now, stamped by the
-    // approval before each manager's step, empty while Accounts Receivable
+    // approval before the manager's step, empty while Accounts Receivable
     // decides.
     approver: Field.lookup('sys_user', {
       label: 'Approver',
       group: 'review',
       readonly: true,
-      description: 'Who decides this request now: the requester\'s manager, then the second level. Empty while Accounts Receivable decides.',
+      description: 'Who decides this request now: the requester\'s manager. Empty while Accounts Receivable decides.',
     }),
 
+    // Retired with the three levels (hotcrm#3144), as on the invoice request:
+    // hidden, and kept only for the requests from before the upgrade.
     senior_approver: Field.lookup('sys_user', {
       label: 'Senior Approver',
       group: 'review',
       readonly: true,
-      description: 'The second approval level: the manager of the requester\'s manager. Empty when that level is skipped.',
+      hidden: true,
+      description: 'The manager of the requester\'s manager, on a request submitted before the approval took two levels. Empty on every request since.',
     }),
 
     submitted_at: Field.datetime({

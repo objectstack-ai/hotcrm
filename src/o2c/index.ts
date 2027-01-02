@@ -5,8 +5,8 @@ import { defineStack, type ObjectStackDefinition, type ObjectStackDefinitionInpu
 import { O2cApp } from './apps/index.js';
 import { CrmO2cManual } from './books/index.js';
 import { ContractAccountExtensions, SalesOrderExtensions } from './extensions/index.js';
-import { CancelInvoiceRequestAction, RequestInvoiceAction, CompleteInvoicingAction, CopyOrderLinesAction, FinanceCancelInvoiceRequestAction, RecordPaymentAction, RegisterInvoiceAction, RegisterRedReversalAction, RequestRedReversalAction, SubmitInvoiceRequestAction } from './actions/index.js';
-import { BillingMilestoneRecordPaymentFlow, BillingMilestoneRequestInvoiceFlow, InvoiceRegisteredNoticeFlow, InvoiceRequestApprovalFlow, InvoiceRequestRedReversalFlow, InvoiceReversalApprovalFlow, InvoiceReversalRegisteredNoticeFlow, SalesOrderAmountPlanStepFlow, SalesOrderCancelledPlanTrimFlow, SalesOrderConfirmedPlanStepFlow, SalesOrderContractFillFlow } from './flows/index.js';
+import { CancelInvoiceRequestAction, RequestInvoiceAction, CompleteInvoicingAction, CopyOrderLinesAction, FinanceCancelInvoiceRequestAction, RecordPaymentAction, RegisterInvoiceAction, RegisterRedReversalAction, RequestRedReversalAction, SubmitInvoiceRequestAction, VoidInvoiceAction } from './actions/index.js';
+import { BillingMilestoneRecordPaymentFlow, BillingMilestoneRequestInvoiceFlow, InvoiceRegisteredNoticeFlow, InvoiceRequestApprovalFlow, InvoiceRequestRedReversalFlow, InvoiceReversalApprovalFlow, InvoiceReversalRegisteredNoticeFlow, InvoiceVoidFlow, ContractValuePlanStepFlow, SalesOrderAmountPlanStepFlow, SalesOrderCancelledPlanTrimFlow, SalesOrderConfirmedPlanStepFlow, SalesOrderContractFillFlow, SalesOrderStatusRequestCheckFlow, SalesOrderOwnerFollowFlow, ContractOwnerFollowFlow, AccountOwnerFollowFlow } from './flows/index.js';
 import { InvoiceImportMapping, PaymentImportMapping } from './mappings/index.js';
 import { BillingInfo, BillingMilestone, Invoice, InvoiceLine, InvoiceRequest, InvoiceRequestLine, InvoiceReversal, Payment } from './objects/index.js';
 import { billingInfoHook, billingMilestoneHook, invoiceHook, invoiceLineHook, invoiceRequestHook, invoiceRequestLineHook, invoiceReversalHook, paymentHook } from './objects/hooks.js';
@@ -37,8 +37,11 @@ export const o2cHooks = [billingInfoHook, billingMilestoneHook, invoiceHook, inv
  * requester when an invoice is registered against it (hotcrm#3060). Request
  * Red Reversal and the red reversal request's approval (hotcrm#3059), and the
  * notice to its requester when the red invoice is registered (hotcrm#3077).
+ * The contract's own plan following a changed contract value, on the app
+ * package's `crm_contract` (hotcrm#3094). The Void button's save on an issued
+ * paper invoice (hotcrm#3141).
  */
-export const o2cFlows = [SalesOrderContractFillFlow, SalesOrderConfirmedPlanStepFlow, SalesOrderAmountPlanStepFlow, SalesOrderCancelledPlanTrimFlow, BillingMilestoneRecordPaymentFlow, BillingMilestoneRequestInvoiceFlow, InvoiceRequestApprovalFlow, InvoiceRegisteredNoticeFlow, InvoiceRequestRedReversalFlow, InvoiceReversalApprovalFlow, InvoiceReversalRegisteredNoticeFlow];
+export const o2cFlows = [SalesOrderContractFillFlow, SalesOrderConfirmedPlanStepFlow, SalesOrderAmountPlanStepFlow, SalesOrderCancelledPlanTrimFlow, SalesOrderStatusRequestCheckFlow, BillingMilestoneRecordPaymentFlow, BillingMilestoneRequestInvoiceFlow, InvoiceRequestApprovalFlow, InvoiceRegisteredNoticeFlow, InvoiceRequestRedReversalFlow, InvoiceReversalApprovalFlow, InvoiceReversalRegisteredNoticeFlow, ContractValuePlanStepFlow, InvoiceVoidFlow, SalesOrderOwnerFollowFlow, ContractOwnerFollowFlow, AccountOwnerFollowFlow];
 
 /**
  * `app.objectstack.hotcrm.o2c` — the ORDER TO CASH module (「订单与回款」) of
@@ -83,22 +86,24 @@ export const createHotCrmO2cStack = (
     namespace: 'crm',
     // The ARTIFACT's version (ADR-0130 D6) — `test/docs-declared-versions.test.ts`
     // holds it, and the range below, to the app package's.
-    version: '7.1.0',
+    version: '7.2.0',
     type: 'module',
     description: 'HotCRM order-to-cash module — the collection plan, invoice and payment status on a contract.',
     engines: { protocol: '^19.0.0' },
     // The App package this module extends, and nothing else
     // (`module-split-plan.md` item 10: one dependency level).
-    dependencies: { 'app.objectstack.hotcrm': '^7.1.0' },
+    dependencies: { 'app.objectstack.hotcrm': '^7.2.0' },
 
     /**
      * The module's seam into the Sales app (rule R2). Finance works in this
      * module's own app (`./apps/o2c.app.ts`, hotcrm#2465); the Sales app keeps
-     * only the collection plan, which the reps and managers write: the app
-     * keeps the `group_collection_plan` anchor (`src/sales/apps/crm.app.ts`)
-     * with no children of its own, and this module fills it. The manual
-     * stays under the Sales app's *Help* group too, for those who write the
-     * plan. Both leave with the module, as the app does.
+     * what the reps and managers write — the collection plan, the invoice
+     * requests and the red reversal requests — in its closed Invoicing and
+     * Collection group (hotcrm#3260): the app keeps the
+     * `group_collection_plan` anchor (`src/sales/apps/crm.app.ts`) with no
+     * children of its own, and this module fills it. The manual stays under
+     * the Sales app's *Help* group too, for those who write them. All leave
+     * with the module, as the app does.
      */
     navigationContributions: [
       {
@@ -107,19 +112,23 @@ export const createHotCrmO2cStack = (
         priority: 50,
         items: [
           { id: 'nav_billing_milestones', type: 'object', objectName: 'crm_billing_milestone', label: 'Payment Plans', icon: 'flag' },
-        ],
-      },
-      {
-        // The rep's invoice requests and the manager's approvals (hotcrm#3054)
-        // go under My Work, not beside Payment Plans: both objects are this
-        // module's green, and the Sales sidebar never sets two objects of one
-        // colour side by side (`test/object-colours.test.ts`, #2733).
-        app: 'crm_enterprise',
-        group: 'group_work',
-        priority: 50,
-        items: [
+          // The rep's invoice requests and the manager's approvals
+          // (hotcrm#3054), beside Payment Plans since hotcrm#3260. They were
+          // under My Work so that two objects of this module's green never
+          // met (`test/object-colours.test.ts`, #2733); the design of #3260
+          // gathers the module's entries in one closed group, so Payment
+          // Plans and My Invoice Requests meet, and that test names the pair
+          // as an allowed neighbour (AGENTS.md rule 11). An invoice request
+          // waiting for a manager is in the manager's Inbox, which stays open
+          // in My Work (measured, hotcrm#3260).
           { id: 'nav_my_invoice_requests', type: 'object', objectName: 'crm_invoice_request', viewName: 'my_invoice_requests', label: 'My Invoice Requests', icon: 'file-text' },
           { id: 'nav_invoice_requests_to_approve', type: 'object', objectName: 'crm_invoice_request', viewName: 'invoice_requests_to_approve', label: 'Awaiting My Approval', icon: 'clipboard-check' },
+          // The reader's own red reversal requests (hotcrm#3142), as My
+          // Invoice Requests. A second object of the module's green right
+          // after the invoice requests: the maintainer placed it here, and
+          // `test/object-colours.test.ts` names the pair as an allowed
+          // neighbour (AGENTS.md rule 11).
+          { id: 'nav_my_invoice_reversals', type: 'object', objectName: 'crm_invoice_reversal', viewName: 'my_invoice_reversals', label: 'My Red Reversal Requests', icon: 'undo-2' },
         ],
       },
       {
@@ -169,6 +178,8 @@ export const createHotCrmO2cStack = (
     // Red reversal on an invoice (hotcrm#3059).
     RequestRedReversalAction,
     RegisterRedReversalAction,
+    // Void on an issued paper invoice (hotcrm#3141).
+    VoidInvoiceAction,
   ],
   views: [BillingMilestoneViews, InvoiceViews, PaymentViews, BillingInfoViews, InvoiceRequestViews, InvoiceReversalViews],
   mappings: [InvoiceImportMapping, PaymentImportMapping],

@@ -210,6 +210,8 @@ const ROW_LABEL: Record<string, Record<'zh-Hans' | 'zh-Hant', string>> = {
   account_approval_reminder: { 'zh-Hans': '客户审批提醒', 'zh-Hant': '客戶審批提醒' },
   lead_conversion_approval: { 'zh-Hans': '线索转化审批', 'zh-Hant': '線索轉化審批' },
   quote_generation: { 'zh-Hans': '由商机生成报价', 'zh-Hant': '由商機產生報價' },
+  opportunity_approved_advance: { 'zh-Hans': '已获批且有报价单的商机进入提案', 'zh-Hant': '已獲批且有報價單的商機進入提案' },
+  quote_print_status_sync: { 'zh-Hans': '报价单随商机审批更新可否打印', 'zh-Hant': '報價單隨商機審批更新可否列印' },
   // The zh-CN pack's flow label (#2318); 新增 in zh-Hant, the Traditional
   // pages' word for adding a record.
   price_book_add_products: { 'zh-Hans': '向价格表添加产品', 'zh-Hant': '向價格表新增產品' },
@@ -247,6 +249,11 @@ const ROW_LABEL: Record<string, Record<'zh-Hans' | 'zh-Hant', string>> = {
   case_escalation: { 'zh-Hans': '工单升级流程', 'zh-Hant': '工單升級流程' },
   // hotcrm#3086: the zh-CN flow label; 合約 on the zh-Hant page, as its other contract rows.
   contract_approval: { 'zh-Hans': '合同审批', 'zh-Hant': '合約審批' },
+  sales_order_approval: { 'zh-Hans': '订单审批', 'zh-Hant': '訂單審批' },
+  contract_change_approval: { 'zh-Hans': '合同变更单审批', 'zh-Hant': '合約變更單審批' },
+  contract_change_applied_notice: { 'zh-Hans': '合同变更已生效通知', 'zh-Hant': '合約變更已生效通知' },
+  // hotcrm#3088; 啟用 on the zh-Hant page, as its activation prose.
+  contract_activated_notice: { 'zh-Hans': '合同激活通知', 'zh-Hant': '合約啟用通知' },
   contract_expiration: { 'zh-Hans': '合同自动到期', 'zh-Hant': '合約自動到期' },
   quote_expiration: { 'zh-Hans': '报价自动过期', 'zh-Hant': '報價自動過期' },
   won_net_amount_backfill: { 'zh-Hans': '赢单金额改为已接受报价的净额', 'zh-Hant': '贏單金額改為已接受報價的淨額' },
@@ -264,36 +271,32 @@ const ROW_LABEL: Record<string, Record<'zh-Hans' | 'zh-Hant', string>> = {
   contract_renewal: { 'zh-Hans': '合同续约提醒', 'zh-Hant': '合約續約提醒' },
   case_sla_monitor: { 'zh-Hans': '工单 SLA 监控', 'zh-Hant': '工單 SLA 監控' },
   task_due_reminder: { 'zh-Hans': '任务到期提醒', 'zh-Hant': '任務到期提醒' },
-  // 计费/計費, not 账单/帳單: the pages call the outbound target 「计费端点」 and the
-  // boundary page is 「计费交接」, so the flow labels follow that one word (#600).
-  billing_handoff_closed_won: { 'zh-Hans': '计费交接：赢单', 'zh-Hant': '計費交接：贏單' },
+  // 开票交接, the zh-CN pack's own label for both flows (#3116).
+  billing_handoff_closed_won: { 'zh-Hans': '开票交接：赢单', 'zh-Hant': '開票交接：贏單' },
   billing_handoff_contract_activated: {
-    'zh-Hans': '计费交接：合同激活',
-    'zh-Hant': '計費交接：合約啟用',
+    'zh-Hans': '开票交接：合同已生效',
+    'zh-Hant': '開票交接：合同已生效',
   },
-  quote_discount_approval: { 'zh-Hans': '报价单折扣审批', 'zh-Hant': '報價單折扣審批' },
+  quote_discount_approval: { 'zh-Hans': '报价单审批', 'zh-Hant': '報價單審批' },
   // #2435: 负责人, the zh-CN pack's word for a forecast's `owner_id`.
   forecast_owner_rename: { 'zh-Hans': '预测负责人改名', 'zh-Hant': '預測負責人改名' },
-  // Project Delivery (#2316 phase 1b): 立项, the zh-CN pack's word for initiation.
-  project_initiation_approval: { 'zh-Hans': '立项审批', 'zh-Hant': '立項審批' },
-  project_budget_approval: { 'zh-Hans': '追加预算审批', 'zh-Hant': '追加預算審批' },
-  timesheet_approval: { 'zh-Hans': '工时单审批', 'zh-Hant': '工時單審批' },
-  // hotcrm#2568: 项目成员, the zh-CN pack's label for `crm_project_member`.
-  project_member_person_rename: { 'zh-Hans': '项目成员改名', 'zh-Hant': '項目成員改名' },
   expense_report_approval: { 'zh-Hans': '报销单审批', 'zh-Hant': '報銷單審批' },
-  expense_report_project_approval: { 'zh-Hans': '项目报销单审批', 'zh-Hant': '項目報銷單審批' },
   // #2578: 出差申请, the zh-CN pack's label for the travel request.
   expense_request_approval: { 'zh-Hans': '出差申请审批', 'zh-Hant': '出差申請審批' },
-  expense_request_project_approval: { 'zh-Hans': '项目出差申请审批', 'zh-Hant': '項目出差申請審批' },
   // hotcrm#2972: 转签, the platform's zh-CN word for reassign; 审批人, the expense pack's Approver.
   expense_approver_reassign: { 'zh-Hans': '转签后更新审批人', 'zh-Hant': '轉簽後更新審批人' },
-  project_budget_alert: { 'zh-Hans': '项目预算预警', 'zh-Hant': '項目預算預警' },
   // hotcrm#2724: 回款记录 as the Order to Cash pages say it; 合約 on the zh-Hant page, as its other contract rows.
   sales_order_contract_fill: { 'zh-Hans': '订单合同同步到回款记录', 'zh-Hant': '訂單合約同步到回款紀錄' },
+  // hotcrm#3069: 负责人, the zh-CN pack's Owner.
+  sales_order_owner_follow: { 'zh-Hans': '订单负责人同步到相关记录', 'zh-Hant': '訂單負責人同步到相關紀錄' },
+  contract_owner_follow: { 'zh-Hans': '合同负责人同步到相关记录', 'zh-Hant': '合約負責人同步到相關紀錄' },
+  account_owner_follow: { 'zh-Hans': '客户负责人同步到发票和回款', 'zh-Hant': '客戶負責人同步到發票和回款' },
   sales_order_confirmed_plan_step: { 'zh-Hans': '确认的订单生成回款计划', 'zh-Hant': '確認的訂單產生回款計劃' },
   sales_order_amount_plan_step: { 'zh-Hans': '回款计划跟随订单金额', 'zh-Hant': '回款計劃跟隨訂單金額' },
+  contract_value_plan_step: { 'zh-Hans': '回款计划跟随合同金额', 'zh-Hant': '回款計劃跟隨合約金額' },
   // hotcrm#2829: 已取消, the zh-CN pack's word for a cancelled order.
   sales_order_cancelled_plan_trim: { 'zh-Hans': '取消的订单裁减回款计划', 'zh-Hant': '取消的訂單裁減回款計劃' },
+  sales_order_status_request_check: { 'zh-Hans': '订单状态变化后刷新其开票申请', 'zh-Hant': '訂單狀態變化後刷新其開票申請' },
   // hotcrm#2947: the zh-CN flow-step label; 合約 on the zh-Hant page, as its other contract rows.
   billing_milestone_record_payment: { 'zh-Hans': '从回款计划登记回款', 'zh-Hant': '從回款計劃登記回款' },
   // hotcrm#3056: the zh-CN flow-step label.
@@ -303,6 +306,8 @@ const ROW_LABEL: Record<string, Record<'zh-Hans' | 'zh-Hant', string>> = {
   // hotcrm#3059: the zh-CN flow-step labels.
   invoice_reversal_approval: { 'zh-Hans': '红冲申请审批', 'zh-Hant': '紅沖申請審批' },
   invoice_request_red_reversal: { 'zh-Hans': '申请红冲', 'zh-Hant': '申請紅沖' },
+  // hotcrm#3141: the zh-CN flow-step label.
+  invoice_void: { 'zh-Hans': '作废发票', 'zh-Hant': '作廢發票' },
   // hotcrm#3077: the zh-CN flow-step label.
   invoice_reversal_registered_notice: { 'zh-Hans': '红冲登记通知', 'zh-Hant': '紅沖登記通知' },
 };

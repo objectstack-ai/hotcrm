@@ -60,8 +60,7 @@ describe('freeze refusals use the labels the user sees (#2338 item 12)', () => {
 
   it('quote_workflow: the frozen statuses and the one editable field', () => {
     const source = lowered('quote_workflow');
-    // One table for both freezes, the quote's and its lines' (item 16): a
-    // second copy would be read by neither assertion below.
+    // A second copy would be read by neither assertion below.
     expect(source.match(/STATUS_LABELS\s*=/g)).toHaveLength(1);
     const statuses = table(source, 'STATUS_LABELS');
     expect(statuses.map(([k]) => k).sort()).toEqual(['accepted', 'expired', 'rejected']);
@@ -71,8 +70,11 @@ describe('freeze refusals use the labels the user sees (#2338 item 12)', () => {
     expect(source).toContain(`only its ${fieldLabel(Quote, 'internal_notes')} can be edited`);
   });
 
-  it('quote_total_rollup: the same frozen statuses, read again after the line is in (#2503)', () => {
-    const source = lowered('quote_total_rollup');
+  it.each([
+    'quote_line_item_freeze', 'quote_line_item_freeze_update', // the lines' freeze, two hooks of their own since hotcrm#3175
+    'quote_total_rollup', 'quote_total_rollup_update', // read again after the line is in (#2503)
+  ])('%s: the same frozen statuses', (name) => {
+    const source = lowered(name);
     const statuses = table(source, 'STATUS_LABELS');
     expect(statuses).toEqual(table(lowered('quote_workflow'), 'STATUS_LABELS'));
     for (const [value, label] of statuses) expect(label, value).toBe(optionLabel(Quote, 'status', value));
@@ -82,6 +84,11 @@ describe('freeze refusals use the labels the user sees (#2338 item 12)', () => {
     const source = lowered('contract_form_and_change');
     for (const field of ['contract_value', 'end_date', 'payment_terms']) {
       expect(source, field).toContain(`An activated contract's ${fieldLabel(Contract, field)} change`);
+    }
+    // The terms lock on activation (hotcrm#3220).
+    for (const field of ['start_date', 'contract_term_months', 'billing_frequency', 'contract_type', 'special_terms',
+      'crm_account', 'signed_date', 'signed_by', 'signed_copy']) {
+      expect(source, field).toContain(`An activated contract's ${fieldLabel(Contract, field)} `);
     }
   });
 });
@@ -116,7 +123,9 @@ describe('the large-deal close-won refusal uses the labels the user sees (#2350)
     // Every verdict but `approved` refuses, so the table names exactly those.
     expect(verdicts.map(([k]) => k).sort()).toEqual(['not_required', 'pending', 'rejected']);
     for (const [value, label] of verdicts) expect(label, value).toBe(optionLabel(Opportunity, 'approval_status', value));
-    expect(source).toContain(`and its ${fieldLabel(Opportunity, 'approval_status')} is \${shown}`);
+    // hotcrm#3206: the sentence is the card's and names no verdict; the verdict
+    // label rides the refusal's params for the packs and the log.
+    expect(source).toMatch(/status:\s*shown/);
     expect(source).toContain(`before it can be ${optionLabel(Opportunity, 'stage', 'closed_won')}`);
   });
 

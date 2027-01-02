@@ -59,10 +59,11 @@ describe('the declaration', () => {
     expect(byName('crm_product').nameField).toBe('name');
   });
 
-  it.each(PAIRS)('$hook writes on insert and update, and ships body-only', ({ object, hook }) => {
+  it.each(PAIRS)('$hook writes on update (a new line gets its title from the price fill), and ships body-only', ({ object, hook }) => {
     const h = hookNamed(hook);
     expect(h.object).toBe(object);
-    expect(h.events).toEqual(['beforeInsert', 'beforeUpdate']);
+    // The price fill reads the product of a new line anyway (hotcrm#3175).
+    expect(h.events).toEqual(['beforeUpdate']);
     // After the line freezes (priority 90), so they judge the caller's own payload.
     expect(h.priority).toBeGreaterThan(90);
     expect(() => extractHookBody(h.handler, `hook '${hook}'`)).not.toThrow();
@@ -243,9 +244,13 @@ describe('a product with many lines is finished pass after pass (#2168)', () => 
     // One unchanged-name write. The mirror writes five, re-sends the name, and the
     // next passes finish the rest through the engine's own `afterUpdate` dispatch.
     await verify.hooks.run('crm_product', 'update', { id: product.id, name: product.name }, as(admin));
+    // Read through the driver: an engine read of an untitled line starts a
+    // re-stamp of its own (`line_item_product_title_backfill`), so a poll of
+    // engine reads would start chains beside the touch's, and slow both.
+    const driver = verify.kernel.getService<Rec>('objectql').getDriverForObject(object);
     await vi.waitFor(async () => {
-      const titled = (await Promise.all(ids.map((id) => stored(object, id)))).filter((r) => r.product_title === product.name);
-      expect(titled).toHaveLength(12);
+      const lines: Rec[] = await driver.find(object, { where: { crm_product: product.id } });
+      expect(lines.map((r) => [String(r.id), r.product_title]).sort()).toEqual(ids.map((id) => [id, product.name]).sort());
     }, { timeout: 30_000, interval: 100 });
   }, 45_000);
 

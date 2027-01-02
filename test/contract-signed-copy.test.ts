@@ -2,6 +2,7 @@
 
 import { describe, it, expect, beforeAll } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
+import { ExpressionEngine } from '@objectstack/formula';
 import { PrintServicePlugin } from '@objectstack/service-print';
 import artifact from '../objectstack.config';
 import { ContractAccountExtensions } from '../src/o2c/extensions/contract-account.extension';
@@ -9,7 +10,7 @@ import { PrintContractAction } from '../src/sales/actions/contract.actions';
 import { PrintQuoteAction } from '../src/revenue/actions/quote.actions';
 import { Contract } from '../src/sales/objects/contract.object';
 import { Quote } from '../src/revenue/objects/quote.object';
-import { hotcrmStack, signUpPerson, committedFile, today, type Person } from './helpers/verify-stack';
+import { hotcrmStack, signUpPerson, committedFile, systemUpdate, today, type Person, QUOTE_APPROVED } from './helpers/verify-stack';
 import { dialogOffers } from './helpers/record-dialog';
 
 type Rec = Record<string, any>;
@@ -66,12 +67,12 @@ describe('the contract record page and its print page (#2317, #2740)', () => {
     expect(page.apps).toBeUndefined();
   });
 
-  it('prints the parties, term, value, billing, renewal and a signature block', () => {
+  it('prints the parties, term, value, billing and a signature block', () => {
     const page = contractPages.find((p) => p.name === 'contract_print_page') as Rec;
     expect(page.print).toMatchObject({ pageNumbers: true, repeatHeader: true });
     const main = (page.regions as Rec[]).find((r) => r.name === 'main')!;
     const ids = (main.components as Rec[]).map((c) => c.id);
-    expect(ids).toEqual(['contract_print_parties', 'contract_print_terms', 'contract_print_value', 'contract_print_renewal', 'contract_print_signatures']);
+    expect(ids).toEqual(['contract_print_parties', 'contract_print_terms', 'contract_print_value', 'contract_print_billing', 'contract_print_signatures']);
     const parties = (main.components as Rec[])[0]!.properties.sections[0].fields as string[];
     // Every field it names is a field of the contract, and the internal deal
     // link is not one of them.
@@ -81,7 +82,7 @@ describe('the contract record page and its print page (#2317, #2740)', () => {
 
   // What the customer signs, field by field. The Order to Cash module adds the
   // seller's collection figures to the `value` group, and the renewal group
-  // holds the owner's reminder window: neither goes to the customer.
+  // holds the seller's own renewal settings (#3123): neither goes to the customer.
   it('prints these fields to the customer, and no others (#3115)', () => {
     const page = contractPages.find((p) => p.name === 'contract_print_page') as Rec;
     const main = (page.regions as Rec[]).find((r) => r.name === 'main')!;
@@ -90,7 +91,7 @@ describe('the contract record page and its print page (#2317, #2740)', () => {
       ['name', 'contract_number', 'contract_type', 'crm_account', 'crm_contact', 'owner_id'],
       ['group: terms'],
       ['contract_value', 'billing_frequency', 'payment_terms', 'billing_address'],
-      ['auto_renewal'],
+      ['billing_frequency', 'payment_terms', 'billing_address'],
     ]);
     // The one group printed whole: a field added to it is decided here.
     expect(Object.entries(Contract.fields).filter(([, f]) => (f as Rec).group === 'terms').map(([name]) => name)).toEqual([
@@ -101,6 +102,27 @@ describe('the contract record page and its print page (#2317, #2740)', () => {
       ContractAccountExtensions.filter((e) => e.extend === 'crm_contract')
         .flatMap((e) => Object.values(e.fields as Rec)).filter((f) => f.group === 'terms'),
     ).toEqual([]);
+  });
+
+  // 0 is "no amount" on an Other contract and "no ceiling" on a framework
+  // agreement; neither prints as a value of 0.00.
+  it.each([
+    ['order', 12000, ['contract_print_value']],
+    ['order', 0, ['contract_print_value']],
+    ['framework', 100000, ['contract_print_value']],
+    ['framework', 0, ['contract_print_billing']],
+    ['other', 5000, ['contract_print_value']],
+    ['other', 0, []],
+  ])('a contract of the form %s with value %s prints %j (#3123)', (contract_form, contract_value, printed) => {
+    const page = contractPages.find((p) => p.name === 'contract_print_page') as Rec;
+    const main = (page.regions as Rec[]).find((r) => r.name === 'main')!;
+    const shown = (main.components as Rec[]).filter((c) => {
+      if (!c.visibleWhen) return false;
+      const result = ExpressionEngine.evaluate<boolean>(c.visibleWhen as never, { record: { contract_form, contract_value } } as never) as Rec;
+      expect(result.ok, JSON.stringify(result)).toBe(true);
+      return result.value === true;
+    });
+    expect(shown.map((c) => c.id)).toEqual(printed);
   });
 
   it('keeps the seller\'s figures on the contract\'s own page, in the group the page derives (#3115)', () => {
@@ -270,16 +292,23 @@ describe('Activated requires the signed copy (crm_contract.signed_copy, a transi
     }])));
   });
 
-  it('refuses clearing the signed copy off an activated contract', async () => {
+  // A person never gets this far: the terms lock on activation, and a
+  // person's change of the signed copy is refused by name first (hotcrm#3220,
+  // `contract-activated-locks.test.ts`). The gate is what holds every other
+  // writer, the system included.
+  it('refuses clearing the signed copy off an activated contract, a system write included', async () => {
     const c = await contractOf({ status: 'activated', signed_copy: await committedFile(verify, manager.id) });
-    expectSignedCopyRefusal(await refusal(verify.hooks.run('crm_contract', 'update', { id: c.id, signed_copy: null }, as(manager))));
+    expectSignedCopyRefusal(await refusal(systemUpdate(verify, 'crm_contract', { id: c.id, signed_copy: null })));
+    const byHand = await refusal(verify.hooks.run('crm_contract', 'update', { id: c.id, signed_copy: null }, as(manager)));
+    expect(byHand?.code).toBe('RECORD_LOCKED');
   });
 
   it('leaves a contract activated before the rule alone: other edits save, and it still ends', async () => {
     const c = await contractOf({ status: 'activated', signed_copy: await committedFile(verify, manager.id) });
     await predating('crm_contract', c.id);
-    await verify.hooks.run('crm_contract', 'update', { id: c.id, special_terms: 'Renewal at list.' }, as(manager));
-    expect((await stored('crm_contract', c.id)).special_terms).toBe('Renewal at list.');
+    // Description, as Special Terms lock on activation (hotcrm#3220).
+    await verify.hooks.run('crm_contract', 'update', { id: c.id, description: 'Renewal at list.' }, as(manager));
+    expect((await stored('crm_contract', c.id)).description).toBe('Renewal at list.');
     await verify.hooks.run('crm_contract', 'update', { id: c.id, status: 'terminated' }, as(manager));
     expect((await stored('crm_contract', c.id)).status).toBe('terminated');
   });
@@ -291,7 +320,7 @@ describe('Accepted requires the signed copy (crm_quote.signed_copy, a transition
     const { account, contact } = await parties();
     return (await verify.seed('crm_quote', [{
       name: `Signed Quote ${++k}`, crm_account: account.id, crm_contact: contact.id, owner_id: rep.id, status: 'presented',
-      quote_date: '2030-01-01', expiration_date: '2030-02-01', ...doc,
+      quote_date: '2030-01-01', expiration_date: '2030-02-01', ...QUOTE_APPROVED, ...doc,
     }]))[0]!;
   };
   const accept = (id: string) => verify.actions.run('crm_quote', 'accept_quote', { as: rep.token, recordId: id });

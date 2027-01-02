@@ -137,7 +137,7 @@ export const createHotCrmServiceStack = (
     // own. Bump it with the app package's and `package.json` —
     // `test/docs-declared-versions.test.ts` holds all three, and the range
     // below, to one value.
-    version: '7.1.0',
+    version: '7.2.0',
     type: 'module',
     description: 'HotCRM support module — cases, knowledge articles, and the SLA surface.',
     // The same protocol as the app package (ADR-0087 handshake); bump it with
@@ -145,12 +145,12 @@ export const createHotCrmServiceStack = (
     // exactly as the app's is.
     engines: { protocol: '^19.0.0' },
     // The App package this module extends.
-    dependencies: { 'app.objectstack.hotcrm': '^7.1.0' },
+    dependencies: { 'app.objectstack.hotcrm': '^7.2.0' },
 
     /**
      * The one entry this module puts into the Sales app (ADR-0029 D7): a
-     * rep's Knowledge (#2367 row 1), the Published view, last in Sales after
-     * the revenue module's entries (priority 40). Folded, not hidden: the
+     * rep's Knowledge (#2367 row 1), the Published view, under the app's
+     * closed Help group since #3260, after the manuals. Folded, not hidden: the
      * console's ⌘K looks for records only in the objects of the entries the
      * member is shown (measured on 18.2.0), so without it a rep could not
      * find an article by its title.
@@ -166,7 +166,7 @@ export const createHotCrmServiceStack = (
     navigationContributions: [
       {
         app: 'crm_enterprise',
-        group: 'group_sales',
+        group: 'group_help',
         priority: 60,
         items: [
           { id: 'nav_knowledge_published', type: 'object', objectName: 'crm_knowledge_article', viewName: 'published_articles', label: 'Knowledge', icon: 'book-open', visible: SALES_REP },

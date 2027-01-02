@@ -25,7 +25,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
   packages: {
     'app.objectstack.hotcrm': {
       name: 'HotCRM',
-      description: 'リード、注文、プロジェクト、入金、経費を一つのオープンソース業務システムで。6つのアプリ：セールス、サービス、マーケティング、受注から入金、プロジェクト納品、経費精算。受注から入金は注文・請求書・入金を追跡するもので、会計元帳ではありません。業務が変われば AI で変更できます。自社の AI エージェントが各ユーザーの権限で作業できます。',
+      description: 'リード、注文、入金、経費を一つのオープンソース業務システムで。5つのアプリ：セールス、サービス、マーケティング、受注から入金、経費精算。受注から入金は注文・請求書・入金を追跡するもので、会計元帳ではありません。業務が変われば AI で変更できます。自社の AI エージェントが各ユーザーの権限で作業できます。',
     },
   },
   apps: {
@@ -37,7 +37,8 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         nav_home: { label: 'ホーム' },
 
         group_sales: { label: '営業' },
-        group_collection_plan: { label: '回収計画' },
+        group_products: { label: '製品' },
+        group_collection_plan: { label: '請求と回収' },
         nav_lead: { label: 'リード' },
         nav_account: { label: '取引先' },
         nav_contact: { label: '取引先責任者' },
@@ -49,15 +50,11 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         group_work: { label: 'マイワーク' },
         nav_my_tasks: { label: '私のタスク' },
         nav_my_deals: { label: '私の商談' },
-        nav_my_leads: { label: '私のリード' },
         nav_my_calendar: { label: 'マイカレンダー' },
         nav_approval_requests: { label: '受信トレイ' },
 
-        group_activity: { label: '活動' },
-        nav_event: { label: 'イベント' },
+        group_insights: { label: '分析' },
         nav_activity_dashboard: { label: '営業活動' },
-
-        group_insights: { label: 'インサイト' },
         nav_crm_dashboard: { label: 'CRM 概要' },
         nav_forecast: { label: 'フォーキャスト' },
 
@@ -101,15 +98,6 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         nav_contract: { label: '契約' },
         nav_sales_order: { label: '注文' },
         nav_account: { label: '取引先' },
-        nav_my_tasks: { label: '私のタスク' },
-      },
-    },
-    crm_psa: {
-      // The ids this package contributes into the Project Delivery app (#2316).
-      navigation: {
-        nav_account: { label: '取引先' },
-        nav_opportunity: { label: '商談' },
-        nav_contract: { label: '契約' },
         nav_my_tasks: { label: '私のタスク' },
       },
     },
@@ -444,7 +432,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         },
         won_amount: {
           label: '受注金額',
-          description: '成立ステージにある商談の金額の合計（受注額）。未完了・不成立の商談は含まず、取引先の年間売上やプロジェクトの予定売上でもありません。',
+          description: '成立ステージにある商談の金額の合計（受注額）。未完了・不成立の商談は含まず、取引先の年間売上でもありません。',
         },
         won_count: {
           label: '受注件数',
@@ -536,6 +524,8 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       refusals: {
         refuse_missing: { message: 'この注文は存在しないか、開く権限がありません。契約は作成されませんでした。' },
         refuse_cancelled: { message: 'この注文はキャンセルされています。契約は作成されませんでした。' },
+        // An order its approval holds (hotcrm#3090).
+        refuse_in_approval: { message: 'この注文は承認中のため、承認が決まるまでロックされています。契約は作成されませんでした。' },
         refuse_has_contract: { message: 'この注文にはすでに契約が紐づいています。契約は作成されませんでした。' },
         refuse_no_contact: { message: '契約には主担当者が必要です。先に注文に担当者を入力してください。契約は作成されませんでした。' },
         // The account-approval gate's own sentences (hotcrm#2981).
@@ -547,19 +537,19 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         // worded as `crm_contract.contract_form`'s own options in this pack.
         choose_form: {
           title: '契約を作成',
-          description: '注文 {{ orderRecord.order_number }} から契約を作成します。受注契約：この注文だけを対象とし、契約金額は注文の合計金額です。枠契約：有効化後は、同じ取引先の以降の注文もこの契約に紐づけられます。契約金額はこの注文の合計金額から始まる上限で、変更できます。',
+          description: '注文 {{ orderRecord.order_number }} から契約を起草します。注文契約：この注文だけを対象とし、契約金額は注文合計です。枠契約：有効になると同じ取引先の以降の注文も紐づけられ、この注文は枠契約と一緒に承認されます。契約総額は既定でこの注文の金額になります。枠契約全体で合意した総額を入力してください。',
           fields: {
             contractForm: { label: '契約形態', options: { order: '受注契約', framework: '枠契約' } },
           },
         },
         result: {
           title: '契約を作成しました',
-          description: '注文 {{ orderRecord.order_number }} から契約の下書きを作成し、この注文に紐づけました。保存済みのため、このウィンドウを閉じても取り消されません。期間・日付・種別は仮の値です。営業マネージャーまたは管理者が契約で入力します。',
+          description: '注文 {{ orderRecord.order_number }} から契約の下書きを作成し、この注文に紐づけました。保存済みのため、このウィンドウを閉じても取り消されません。期間・日付・種別は仮の値です。契約で入力して、承認に申請してください。',
           fields: { contractLink: { label: '契約を開く' } },
         },
         result_framework: {
           title: '枠契約を作成しました',
-          description: '注文 {{ orderRecord.order_number }} から枠契約の下書きを作成し、この注文をその契約に紐づけました。保存済みのため、このウィンドウを閉じても取り消されません。契約金額はまずこの注文の合計金額です。営業マネージャーまたは管理者が期間と日付を入力し、金額を合意した上限に変更してから有効化すると、同じ取引先の以降の注文もこの契約に紐づけられます。',
+          description: '注文 {{ orderRecord.order_number }} から枠契約の下書きを作成し、この注文を紐づけました。保存済みです。このウィンドウを閉じても取り消されません。契約総額は既定でこの注文の金額になります。枠契約全体で合意した総額を入力してください。内容を補って承認を申請してください。この注文は枠契約と一緒に承認され、その後確定できます。有効になると、同じ取引先の以降の注文をこの契約に紐づけられます。',
           fields: { contractLink: { label: '契約を開く' } },
         },
       },
@@ -606,6 +596,15 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         conversion_review: { label: 'コンバージョンレビュー' },
       },
     },
+    // Order approval (hotcrm#3090).
+    sales_order_approval: {
+      label: '注文承認',
+      approvals: {
+        manager_review: { label: '営業マネージャー審査' },
+        direct_manager_review: { label: '直属上司審査' },
+        director_review: { label: '営業ディレクター審査' },
+      },
+    },
     // Contract approval (hotcrm#3086).
     contract_approval: {
       label: '契約承認',
@@ -615,15 +614,21 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         director_review: { label: '営業ディレクター審査' },
       },
     },
+    // Change order approval (hotcrm#2809).
+    contract_change_approval: {
+      label: "契約変更書の承認",
+      approvals: {
+        manager_review: { label: "営業マネージャーの審査" },
+        direct_manager_review: { label: "直属上司の審査" },
+        director_review: { label: "営業ディレクターの審査" },
+      },
+    },
     opportunity_approval: {
       label: '大口商談承認',
       approvals: {
+        direct_manager_review: { label: '直属上司審査' },
         manager_review: { label: '営業マネージャーのレビュー' },
         director_signoff: { label: '営業ディレクターの最終承認' },
-      },
-      // The save notice the submitter reads (#2398).
-      notices: {
-        notice_sent_for_approval: { message: '{{ record.name }} を承認に回しました。承認の結果が出るまで、この商談はロックされます。' },
       },
     },
     opportunity_qualification_approval: {
@@ -861,25 +866,9 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       label: '売掛金担当',
       description: '経理：営業が各契約で見る請求書と入金を入力・インポートします。',
     },
-    crm_project_director: {
-      label: 'プロジェクトディレクター',
-      description: 'プロジェクト納品を統括します。プロジェクトを運営し、すべてのプロジェクト、タイムシート、経費とそのコスト・粗利を閲覧します。',
-    },
-    crm_pmo: {
-      label: 'PMO',
-      description: 'プロジェクトマネジメントオフィス。すべてのプロジェクトのコストと粗利を閲覧し、単価表を管理し、プロジェクトを運営します。',
-    },
-    crm_project_manager: {
-      label: 'プロジェクトマネージャー',
-      description: 'プロジェクトを立ち上げて運営し、単価表に沿って要員をアサインし、チームのタイムシートと経費を承認します。',
-    },
-    crm_project_member: {
-      label: 'プロジェクトメンバー',
-      description: 'プロジェクトにアサインされたコンサルタント。担当プロジェクトの工数と経費を登録します。',
-    },
     crm_finance_controller: {
       label: '財務コントローラー',
-      description: '財務。プロジェクトのコストと粗利を監視し、予算を設定し、単価表を管理します。',
+      description: '財務。すべての取引先、契約、注文を閲覧し、請求書を入力・訂正し、経費基準を管理します。',
     },
     crm_na_sales_team: {
       label: '北米営業チーム',
@@ -894,15 +883,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
   permissions: {
     finance_controller: {
       label: '財務コントローラー',
-      description: '財務。すべてのプロジェクトとその要員、工数、経費を閲覧し、プロジェクト予算を編集し、単価表を管理します。',
-    },
-    project_manager: {
-      label: 'プロジェクトマネージャー',
-      description: 'デリバリー。プロジェクトを立ち上げて運営し、単価表に沿ってアサインし、工数と経費を登録し、すべての取引先・商談・契約を閲覧します。',
-    },
-    project_member: {
-      label: 'プロジェクトメンバー',
-      description: 'デリバリー。担当プロジェクトを閲覧し、自分のタイムシートと経費を登録します。コスト単価は表示されません。',
+      description: '財務。すべての取引先、契約、注文を閲覧し、請求書を入力・訂正し、経費基準を管理します。',
     },
     ar_accountant: {
       label: '売掛金担当',
@@ -942,7 +923,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
     },
     system_admin: {
       label: 'システム管理者',
-      description: '単一組織インストールの運用者：すべての業務レコードを完全に管理し、ユーザー・セキュリティモデル・設定を管理します。',
+      description: 'すべての業務レコードを完全に管理し、5 つのリストをエクスポートできますが、セットアップは開けません（組織の管理者であることも必要です）。',
     },
   },
   // Doc book titles and group headings (translatable since @objectstack/spec 18.3.0).

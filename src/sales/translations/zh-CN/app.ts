@@ -25,7 +25,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
   packages: {
     'app.objectstack.hotcrm': {
       name: 'HotCRM',
-      description: '线索、订单、项目、回款和费用，集中在一个开源业务系统里。六个应用：销售、服务、营销、订单与回款、项目交付和费用报销。订单与回款跟踪订单、发票和回款，不是会计总账。业务变了，用 AI 来改它。让你自己的 AI 智能体按每位用户的权限在其中工作。',
+      description: '线索、订单、回款和费用，集中在一个开源业务系统里。五个应用：销售、服务、营销、订单与回款和费用报销。订单与回款跟踪订单、发票和回款，不是会计总账。业务变了，用 AI 来改它。让你自己的 AI 智能体按每位用户的权限在其中工作。',
     },
   },
   apps: {
@@ -34,20 +34,13 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       description: '面向销售团队的线索、客户、商机与报价',
       // Keyed by navigation-node `id` (a flat keyspace regardless of depth).
       navigation: {
-        // The group and its Events item are two words, as in every other pack
-        // (Activity / Events, Actividad / Eventos, 活動 / イベント). The item
-        // keeps 活动: it is `crm_event`'s own label, the heading of the page it
-        // opens. The group takes 互动, the word this pack already uses for the
-        // interactions it gathers (`crm_event`'s description, the 互动历史
-        // view, the Sales Activity tiles). #2060 item 13.
-        group_activity: { label: '互动' },
-        nav_event: { label: '活动' },
         nav_activity_dashboard: { label: '销售活动' },
         nav_my_calendar: { label: '我的日历' },
         nav_home: { label: '首页' },
 
         group_sales: { label: '销售' },
-        group_collection_plan: { label: '回款计划' },
+        group_products: { label: '产品' },
+        group_collection_plan: { label: '开票与回款' },
         nav_lead: { label: '线索' },
         nav_account: { label: '客户' },
         nav_contact: { label: '联系人' },
@@ -59,10 +52,9 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         group_work: { label: '我的工作' },
         nav_my_tasks: { label: '我的任务' },
         nav_my_deals: { label: '我的商机' },
-        nav_my_leads: { label: '我的线索' },
         nav_approval_requests: { label: '待我审批' },
 
-        group_insights: { label: '数据洞察' },
+        group_insights: { label: '数据分析' },
         nav_crm_dashboard: { label: 'CRM 总览' },
         nav_forecast: { label: '销售预测' },
 
@@ -106,15 +98,6 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         nav_contract: { label: '合同' },
         nav_sales_order: { label: '订单' },
         nav_account: { label: '客户' },
-        nav_my_tasks: { label: '我的任务' },
-      },
-    },
-    crm_psa: {
-      // The ids this package contributes into the Project Delivery app (#2316).
-      navigation: {
-        nav_account: { label: '客户' },
-        nav_opportunity: { label: '商机' },
-        nav_contract: { label: '合同' },
         nav_my_tasks: { label: '我的任务' },
       },
     },
@@ -449,7 +432,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         },
         won_amount: {
           label: '赢单金额',
-          description: '处于成交阶段的商机的金额之和，即已签下的商机金额；不含未结和失败的商机，也不是客户的年营收或项目的计划收入。',
+          description: '处于成交阶段的商机的金额之和，即已签下的商机金额；不含未结和失败的商机，也不是客户的年营收。',
         },
         won_count: {
           label: '赢单数',
@@ -541,6 +524,8 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       refusals: {
         refuse_missing: { message: '这张订单已不存在，或你无权打开它。没有起草合同。' },
         refuse_cancelled: { message: '这张订单已取消。没有起草合同。' },
+        // An order its approval holds (hotcrm#3090).
+        refuse_in_approval: { message: '这张订单正在审批中，审批决定之前已被锁定。没有起草合同。' },
         refuse_has_contract: { message: '这张订单已关联合同。没有起草合同。' },
         refuse_no_contact: { message: '合同需要主要联系人：请先为订单填写联系人。没有起草合同。' },
         // The account-approval gate's own sentences (hotcrm#2981).
@@ -552,19 +537,19 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         // worded as `crm_contract.contract_form`'s own options in this pack.
         choose_form: {
           title: '起草合同',
-          description: '根据订单 {{ orderRecord.order_number }} 起草合同。订单合同：只覆盖这张订单，合同金额就是订单总额。框架协议：激活后，同一客户之后的订单也可以挂在它下面；合同金额从这张订单的总额起，是上限，可以修改。',
+          description: '根据订单 {{ orderRecord.order_number }} 起草合同。订单合同：只覆盖这张订单，合同金额就是订单总额。框架协议：激活后，同一客户之后的订单也可以挂在它下面，这张订单随协议一起审批。协议总金额默认取自本订单金额，请按整份框架协议的约定总额填写。',
           fields: {
             contractForm: { label: '合同形式', options: { order: '订单合同', framework: '框架协议' } },
           },
         },
         result: {
           title: '合同已创建',
-          description: '已根据订单 {{ orderRecord.order_number }} 创建一份合同草稿，并关联到这张订单。合同已保存：关闭此窗口不会撤销。期限、日期和类型是占位值，由销售经理或管理员在合同上补全。',
+          description: '已根据订单 {{ orderRecord.order_number }} 创建一份合同草稿，并关联到这张订单。合同已保存：关闭此窗口不会撤销。期限、日期和类型是占位值：请补全并提交审批。',
           fields: { contractLink: { label: '打开合同' } },
         },
         result_framework: {
           title: '框架协议已创建',
-          description: '已根据订单 {{ orderRecord.order_number }} 起草一份框架协议，并把这张订单挂在它下面。合同已保存：关闭此窗口不会撤销。合同金额先取这张订单的总额。由销售经理或管理员补全期限、日期，把金额改为约定的上限，然后激活；之后同一客户的订单可以继续关联到这份合同。',
+          description: '已根据订单 {{ orderRecord.order_number }} 起草一份框架协议，并把这张订单挂在它下面。合同已保存：关闭此窗口不会撤销。协议总金额默认取自本订单金额，请按整份框架协议的约定总额填写。请补全并提交审批：这张订单随协议一起审批，通过后即可确认；合同激活后，同一客户之后的订单可以继续关联到这份合同。',
           fields: { contractLink: { label: '打开合同' } },
         },
       },
@@ -611,6 +596,15 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         conversion_review: { label: '线索转化审核' },
       },
     },
+    // Order approval (hotcrm#3090).
+    sales_order_approval: {
+      label: '订单审批',
+      approvals: {
+        manager_review: { label: '销售经理审核' },
+        direct_manager_review: { label: '直属上级审核' },
+        director_review: { label: '销售总监审核' },
+      },
+    },
     // Contract approval (hotcrm#3086).
     contract_approval: {
       label: '合同审批',
@@ -620,15 +614,21 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         director_review: { label: '销售总监审核' },
       },
     },
+    // Change order approval (hotcrm#2809).
+    contract_change_approval: {
+      label: "合同变更单审批",
+      approvals: {
+        manager_review: { label: "销售经理审核" },
+        direct_manager_review: { label: "直属上级审核" },
+        director_review: { label: "销售总监审核" },
+      },
+    },
     opportunity_approval: {
       label: '大额商机审批',
       approvals: {
+        direct_manager_review: { label: '直属上级审核' },
         manager_review: { label: '销售经理审核' },
         director_signoff: { label: '销售总监签批' },
-      },
-      // The save notice the submitter reads (#2398).
-      notices: {
-        notice_sent_for_approval: { message: '已将 {{ record.name }} 提交审批。审批有结果前，这个商机保持锁定。' },
       },
     },
     opportunity_qualification_approval: {
@@ -866,25 +866,9 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       label: '应收会计',
       description: '财务：录入和导入销售在每份合同上看到的发票与回款。',
     },
-    crm_project_director: {
-      label: '项目总监',
-      description: '领导项目交付：负责项目，并可查看每个项目、工时单和费用及其成本与毛利。',
-    },
-    crm_pmo: {
-      label: '项目管理办公室',
-      description: '项目管理办公室：查看每个项目的成本与毛利，维护费率卡，并负责项目。',
-    },
-    crm_project_manager: {
-      label: '项目经理',
-      description: '立项并负责项目，按费率卡安排人员，审批团队的工时单和费用。',
-    },
-    crm_project_member: {
-      label: '项目成员',
-      description: '投入项目的顾问：在自己参与的项目上填报工时和费用。',
-    },
     crm_finance_controller: {
       label: '财务控制',
-      description: '财务：关注项目成本与毛利，设定项目预算，维护费率卡。',
+      description: '财务：查看所有客户、合同和订单，录入和更正发票，维护费用标准。',
     },
     crm_na_sales_team: {
       label: '北美销售团队',
@@ -899,15 +883,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
   permissions: {
     finance_controller: {
       label: '财务控制',
-      description: '财务：查看每个项目及其人员、工时和费用，编辑项目预算，维护费率卡。',
-    },
-    project_manager: {
-      label: '项目经理',
-      description: '交付：立项并负责项目，按费率卡安排人员，填报工时和费用，可查看每个客户、商机和合同。',
-    },
-    project_member: {
-      label: '项目成员',
-      description: '交付：查看自己参与的项目，填报自己的工时单和费用，看不到成本单价。',
+      description: '财务：查看所有客户、合同和订单，录入和更正发票，维护费用标准。',
     },
     ar_accountant: {
       label: '应收会计',
@@ -947,7 +923,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
     },
     system_admin: {
       label: '系统管理员',
-      description: '单组织部署的运营者：完全控制每一条业务记录，并负责用户、安全模型和系统设置的管理。',
+      description: '完全控制每一条业务记录，并可导出五个列表，但不能打开系统设置：那还需要这个人是组织的管理员。',
     },
   },
   // Doc book titles and group headings (translatable since @objectstack/spec 18.3.0).

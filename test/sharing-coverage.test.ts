@@ -139,23 +139,19 @@ const ACCOUNT_CHILD_COVERAGE: Record<string, 'derived' | 'own_only' | 'partial'>
   // hotcrm#3054: the invoice request, its master the account.
   crm_invoice_request: 'derived',
   crm_payment: 'derived',
-  // #2316: a project is private and reached through its own rules — the team
-  // and the project manager named on the row, and finance by position — never
-  // through the account. A shared account does not carry its projects.
-  crm_project: 'partial',
   // #2559: an expense report is private and reached through its approver
   // rule; its optional Account says whose spend it was, and a shared account
   // does not carry its reports.
   crm_expense_report: 'partial',
-  crm_task: 'own_only',
-  // #592. `crm_event` is `private` with no sharing rule of its own, exactly
-  // like `crm_task` — the two are the same kind of record (a rep's personal
+  // hotcrm#3069: nobody's tasks and events go to the sales managers.
+  crm_task: 'partial',
+  // #592. `crm_event` is `private` and shared exactly like `crm_task` — the two are the same kind of record (a rep's personal
   // activity) and there is no reason for one to reach further than the
   // other. A rep who receives an account through a territory rule therefore
   // sees the account's meetings only where they own them. Widening that is
   // the same open business decision #549 asks about tasks, and it belongs in
   // the PR that answers it for the whole family, not in this one.
-  crm_event: 'own_only',
+  crm_event: 'partial',
 };
 
 /**
@@ -291,10 +287,19 @@ describe('who can read a case they do not own', () => {
     // Across the WHOLE stack, not just crm_case: a rule keying off
     // `owner_id == null` would be a second answer to "who sees unowned work",
     // beside the platform's queue membership.
+    //
+    // One rostered exception (AGENTS.md rule 11), hotcrm#3069 part B. The
+    // sales manager held Modify All, which worked these records; the record
+    // scope that replaced it changes none without an owner. On leads the
+    // manager cannot join the queue instead: its members are also the pool new
+    // leads are assigned from. The other four have no queue. Each stays within
+    // the company of the record. `src/sales/sharing/unowned.sharing.ts`.
+    const EXCEPT = ['lead', 'account', 'opportunity', 'task', 'event']
+      .map((object) => `${object}_unowned_manager_sharing→crm_sales_manager:edit within its company`);
     const ownerless = sharingRules
       .filter((r) => /record\.owner_id\s*==\s*null/.test(r.condition?.source ?? ''))
-      .map((r) => r.name as string);
-    expect(ownerless, 'a sharing rule grants sight of unowned records again').toEqual([]);
+      .map((r) => `${r.name}→${r.sharedWith?.value}:${r.accessLevel}${r.sharedWith?.withinRecordCompany ? ' within its company' : ''}`);
+    expect(ownerless, 'a sharing rule grants sight of unowned records again').toEqual(EXCEPT);
   });
 
   it('no rule widens crm_case to service_agent — agents reach unowned cases through the queue', () => {
@@ -591,6 +596,8 @@ const ROW_LABEL: Record<string, Record<Locale, string>> = {
   crm_quote: { en: 'Quote', 'zh-Hans': '报价', 'zh-Hant': '報價' },
   crm_quote_line_item: { en: 'Quote Line Item', 'zh-Hans': '报价行项', 'zh-Hant': '報價明細' },
   crm_contract: { en: 'Contract', 'zh-Hans': '合同', 'zh-Hant': '合約' },
+  // #2809 — the contract's change orders, under the contract.
+  crm_contract_change: { en: 'Change Order', 'zh-Hans': '合同变更单', 'zh-Hant': '合約變更單' },
   // #2555 — the order and its lines, under the account.
   crm_sales_order: { en: 'Order', 'zh-Hans': '订单', 'zh-Hant': '訂單' },
   crm_sales_order_line: { en: 'Order Line', 'zh-Hans': '订单行', 'zh-Hant': '訂單行' },
@@ -607,15 +614,6 @@ const ROW_LABEL: Record<string, Record<Locale, string>> = {
   crm_invoice_line: { en: 'Invoice Line', 'zh-Hans': '发票明细', 'zh-Hant': '發票明細' },
   // hotcrm#3059 — the red reversal request on an invoice.
   crm_invoice_reversal: { en: 'Red Reversal Request', 'zh-Hans': '红冲申请', 'zh-Hant': '紅沖申請' },
-  // #2316 — Project Delivery.
-  crm_project: { en: 'Project', 'zh-Hans': '项目', 'zh-Hant': '項目' },
-  crm_project_member: { en: 'Project Member', 'zh-Hans': '项目成员', 'zh-Hant': '項目成員' },
-  crm_project_task: { en: 'Project Task', 'zh-Hans': '项目任务', 'zh-Hant': '項目任務' },
-  crm_project_budget: { en: 'Project Budget', 'zh-Hans': '项目预算', 'zh-Hant': '項目預算' },
-  crm_project_budget_line: { en: 'Budget Line', 'zh-Hans': '预算明细', 'zh-Hant': '預算明細' },
-  crm_rate_card: { en: 'Rate Card', 'zh-Hans': '费率卡', 'zh-Hant': '費率卡' },
-  crm_timesheet: { en: 'Timesheet', 'zh-Hans': '工时单', 'zh-Hant': '工時單' },
-  crm_time_entry: { en: 'Time Entry', 'zh-Hans': '工时明细', 'zh-Hant': '工時明細' },
   crm_expense: { en: 'Expense', 'zh-Hans': '费用', 'zh-Hant': '費用' },
   crm_expense_report: { en: 'Expense Report', 'zh-Hans': '报销单', 'zh-Hant': '報銷單' },
   // #2578 — the travel request, labelled 出差申请 in the zh-CN pack.
@@ -681,9 +679,9 @@ describe('the OWD table lists every registered object, in every locale', () => {
    * `docs-drift.test.ts` uses for `CRON_LABEL`.
    */
   const COUNT_WORD: Record<Locale, Record<number, string>> = {
-    en: { 3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven', 8: 'eight', 9: 'nine', 10: 'ten', 11: 'eleven', 12: 'twelve', 13: 'thirteen', 14: 'fourteen', 15: 'fifteen', 16: 'sixteen', 17: 'seventeen', 18: 'eighteen', 19: 'nineteen', 20: 'twenty', 21: 'twenty-one', 22: 'twenty-two', 23: 'twenty-three', 24: 'twenty-four', 25: 'twenty-five' },
-    'zh-Hans': { 3: '三', 4: '四', 5: '五', 6: '六', 7: '七', 8: '八', 9: '九', 10: '十', 11: '十一', 12: '十二', 13: '十三', 14: '十四', 15: '十五', 16: '十六', 17: '十七', 18: '十八', 19: '十九', 20: '二十', 21: '二十一', 22: '二十二', 23: '二十三', 24: '二十四', 25: '二十五' },
-    'zh-Hant': { 3: '三', 4: '四', 5: '五', 6: '六', 7: '七', 8: '八', 9: '九', 10: '十', 11: '十一', 12: '十二', 13: '十三', 14: '十四', 15: '十五', 16: '十六', 17: '十七', 18: '十八', 19: '十九', 20: '二十', 21: '二十一', 22: '二十二', 23: '二十三', 24: '二十四', 25: '二十五' },
+    en: { 3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven', 8: 'eight', 9: 'nine', 10: 'ten', 11: 'eleven', 12: 'twelve', 13: 'thirteen', 14: 'fourteen', 15: 'fifteen', 16: 'sixteen', 17: 'seventeen', 18: 'eighteen', 19: 'nineteen', 20: 'twenty', 21: 'twenty-one', 22: 'twenty-two', 23: 'twenty-three', 24: 'twenty-four', 25: 'twenty-five', 26: 'twenty-six' },
+    'zh-Hans': { 3: '三', 4: '四', 5: '五', 6: '六', 7: '七', 8: '八', 9: '九', 10: '十', 11: '十一', 12: '十二', 13: '十三', 14: '十四', 15: '十五', 16: '十六', 17: '十七', 18: '十八', 19: '十九', 20: '二十', 21: '二十一', 22: '二十二', 23: '二十三', 24: '二十四', 25: '二十五', 26: '二十六' },
+    'zh-Hant': { 3: '三', 4: '四', 5: '五', 6: '六', 7: '七', 8: '八', 9: '九', 10: '十', 11: '十一', 12: '十二', 13: '十三', 14: '十四', 15: '十五', 16: '十六', 17: '十七', 18: '十八', 19: '十九', 20: '二十', 21: '二十一', 22: '二十二', 23: '二十三', 24: '二十四', 25: '二十五', 26: '二十六' },
   };
 
   it('the row ledger answers exactly the objects this app registers', () => {

@@ -2,6 +2,7 @@
 
 import { ObjectSchema, Field } from '@objectstack/spec/data';
 import { P, cel } from '@objectstack/spec';
+import { sellerCompanyField, sellerIsCompany } from './_seller-company';
 
 /**
  * Sales Order (REQ-0010, hotcrm#2555).
@@ -75,6 +76,10 @@ const QUOTA_CEILING =
  * it already counted (only when it was confirmed or completed under the same
  * contract) is taken out first. A Cancelled order adds nothing and is never
  * judged.
+ *
+ * A framework agreement whose Contract Value is 0 has no ceiling (hotcrm#3089):
+ * the total is not agreed yet and is added later through Change, so no order
+ * under it is over and none warns.
  */
 const QUOTA_EXCEEDED = {
   // Composed from the strings above: `P` quotes an interpolated string as a CEL
@@ -84,6 +89,7 @@ const QUOTA_EXCEEDED = {
   source: `has(record.crm_contract.contract_form) && record.crm_contract.contract_form == "framework"
   && !(has(record.status) && record.status == "cancelled")
   && ((${QUOTA_NOW}) > (${QUOTA_BEFORE}) || ((${QUOTA_COUNTED_NOW}) && !(${QUOTA_COUNTED_BEFORE}) && (${QUOTA_LINKED_BEFORE})))
+  && (${QUOTA_CEILING}) > 0.0
   && (${QUOTA_ORDERED}) - (${QUOTA_BEFORE_COUNTED}) + (${QUOTA_NOW}) > (${QUOTA_CEILING})`,
 };
 
@@ -95,14 +101,20 @@ export const SalesOrder = ObjectSchema.create({
   color: 'green',
   // The record header draws one button (#2720 item 3): the step the order's
   // status moves on by. Each is offered on its own status only, so the header
-  // shows one of them at a time; every other action is in ⋯.
-  actionLayout: { record: { pinned: ['confirm_sales_order', 'complete_sales_order'] } },
+  // shows one of them at a time; every other action is in ⋯. Confirm Order
+  // is one of two actions by whether the order needs approval (hotcrm#3090).
+  actionLayout: { record: { pinned: ['confirm_sales_order', 'submit_sales_order_approval', 'complete_sales_order'] } },
   description: 'What a customer ordered, its lines and totals, and how far it has shipped',
 
   // ADR-0090 D1/D7: OWD is an authored decision. Master-detail child of
   // crm_account, like the quote and the contract: whoever reaches the account
   // reaches its orders, and the lines derive one level further.
   sharingModel: 'controlled_by_parent',
+  // Whose order it is, in a group of companies (hotcrm#3067): the company of
+  // the document the order is made from, never of the customer the group
+  // shares. The quote module puts the Source Quote before both
+  // (`src/revenue/extensions/sales-order-quote.extension.ts`).
+  owningCompany: { inheritFrom: ['crm_contract', 'crm_opportunity'] },
   // Change Owner is offered (#2697), against the `controlled_by_parent` default
   // of off: an order has a real owner, the rep who runs it.
   userActions: { transfer: true },
@@ -110,7 +122,9 @@ export const SalesOrder = ObjectSchema.create({
   // leads the highlight strip and is searchable.
   nameField: 'name',
   searchableFields: ['name', 'order_number', 'customer_po_number'],
-  highlightFields: ['order_number', 'crm_account', 'status', 'total_price', 'order_date', 'fulfillment_status'],
+  // Approval Reason (hotcrm#3091) sits after the status, so an approver
+  // reads why the order is waiting; it is empty on an order never submitted.
+  highlightFields: ['order_number', 'crm_account', 'status', 'approval_reason', 'total_price', 'order_date', 'fulfillment_status'],
 
   fieldGroups: [
     { key: 'basic',    label: 'Order Information', icon: 'info' },
@@ -124,7 +138,7 @@ export const SalesOrder = ObjectSchema.create({
   // `account.object.ts`. The order's payment plans, invoices and payments
   // (o2c) and its projects (psa) are placed by those modules.
   relatedLists: [
-    'crm_sales_order_line',
+    { list: 'crm_sales_order_line', columns: ['line_number', 'product_title', 'quantity', 'unit_price', 'discount', 'total_price'] },
     'crm_contract',
     'sys_attachment',
     'sys_approval_request',
@@ -164,21 +178,18 @@ export const SalesOrder = ObjectSchema.create({
       required: true,
       storage: { notNull: true },
       deleteBehavior: 'cascade',
-      relatedListColumns: ['order_number', 'name', 'status', 'order_date', 'total_price'],
     }),
 
     crm_contact: Field.lookup('crm_contact', {
       label: 'Contact',
       group: 'basic',
       dependsOn: ['crm_account'],
-      relatedListColumns: ['order_number', 'name', 'crm_account', 'status', 'total_price'],
     }),
 
     crm_opportunity: Field.lookup('crm_opportunity', {
       label: 'Opportunity',
       group: 'basic',
       dependsOn: ['crm_account'],
-      relatedListColumns: ['order_number', 'name', 'status', 'order_date', 'total_price'],
     }),
 
     status: Field.select({
@@ -188,6 +199,9 @@ export const SalesOrder = ObjectSchema.create({
       // and Cancelled as its unsuccessful one (#2366 row 10).
       options: [
         { label: 'Draft', value: 'draft', color: '#999999', default: true, kind: 'open' },
+        // Waiting for its approval (hotcrm#3090): an order with no contract
+        // is confirmed by `sales_order_approval`, not by a person.
+        { label: 'In Approval', value: 'in_approval', color: '#F59E0B', kind: 'open' },
         { label: 'Confirmed', value: 'confirmed', color: '#4169E1', kind: 'open' },
         { label: 'Completed', value: 'completed', color: '#00AA00', kind: 'won' },
         { label: 'Cancelled', value: 'cancelled', color: '#666666', kind: 'lost' },
@@ -197,7 +211,8 @@ export const SalesOrder = ObjectSchema.create({
       trackHistory: true,
       // A person moves the order only through its actions (hotcrm#2716):
       // Confirm, Complete, Cancel Order and Back to Draft
-      // (`../actions/sales_order.actions.ts`). `uiReadonly` keeps Status off
+      // (`../actions/sales_order.actions.ts`); an order with no contract is
+      // confirmed by its approval (`sales_order_approval_status`, hotcrm#3090). `uiReadonly` keeps Status off
       // every console editing surface — the form, the record path, the
       // highlight chip, grid inline edit and the Order Board drag — while the
       // actions, the API and an import still write it, judged by
@@ -207,6 +222,59 @@ export const SalesOrder = ObjectSchema.create({
       // (without one a console create fails), and it names the Draft option.
       defaultValue: 'draft',
       uiReadonly: true,
+    }),
+
+    // Who submitted the order for approval (hotcrm#3090), stamped on the
+    // save that submits it. Level 1 is their direct manager when they hold
+    // the Sales Manager position themselves, and nobody approves their own
+    // order. Kept after the decision.
+    submitted_by: Field.lookup('sys_user', {
+      label: 'Submitted By',
+      group: 'basic',
+      readonly: true,
+    }),
+
+    // The Total Price the order's last approval approved (hotcrm#3090),
+    // written by `sales_order_approval` when it confirms the order. An order
+    // sent back to Draft and changed confirms directly while its Total Price
+    // is not higher than this; higher, it is approved again.
+    approved_amount: Field.currency({
+      label: 'Approved Amount',
+      group: 'pricing',
+      readonly: true,
+      description: 'The Total Price the order\'s last approval approved. Back in Draft, the order is confirmed again without approval while its Total Price is not higher.',
+    }),
+
+    // Why the order went to approval (hotcrm#3091), stamped on the save that
+    // submits it, so the approver reads it on the order. One or more: an
+    // order under a framework agreement can be both deeply discounted and
+    // over 500,000. `discount_unknown` is the card's 「没有标准价，无法判断折扣」.
+    approval_reason: Field.select({
+      label: 'Approval Reason',
+      group: 'basic',
+      multiple: true,
+      readonly: true,
+      options: [
+        { label: 'No contract', value: 'no_contract' },
+        { label: 'Discount over 30%', value: 'discount_over' },
+        { label: 'No standard price, the discount cannot be judged', value: 'discount_unknown' },
+        { label: 'Over 500,000', value: 'large_amount' },
+        { label: 'Over the framework agreement\'s quota', value: 'over_quota' },
+        { label: 'Framework agreement with no agreed total', value: 'no_ceiling' },
+      ],
+      description: 'Why the order needs approval. Written when it is submitted.',
+    }),
+
+    // The amount the order's approval decides on (hotcrm#3091), stamped on
+    // the save that submits it: the Total Price, or, for an order that takes
+    // its framework agreement over its quota, what the agreement's orders
+    // total with this one. Over 500,000 adds the Sales Director
+    // (`sales_order_approval`).
+    approval_amount: Field.currency({
+      label: 'Approval Amount',
+      group: 'pricing',
+      readonly: true,
+      description: 'The amount the approval decides on: the Total Price, or, over a framework agreement\'s quota, the agreement\'s orders in total with this one. Written when the order is submitted.',
     }),
 
     order_date: Field.date({
@@ -240,8 +308,14 @@ export const SalesOrder = ObjectSchema.create({
       // No "Create new" in the picker: a contract created there is a Draft,
       // which the order may not take.
       allowCreate: false,
-      relatedListColumns: ['order_number', 'name', 'status', 'order_date', 'total_price'],
     }),
+
+    // The company that sells (hotcrm#3066), which the order's invoice requests
+    // and invoices take. Shown in a group of companies only
+    // (`_seller-company.ts`). Locked for people past Draft with the order's
+    // amount and lines, in `sales_order_workflow`, not `readonlyWhen`: the note
+    // on Subtotal below.
+    seller_company: sellerCompanyField('basic'),
 
     customer_po_number: Field.text({
       label: 'Customer PO Number',
@@ -340,13 +414,16 @@ export const SalesOrder = ObjectSchema.create({
 
     // The order's key in another system (an ERP, a shop), the match key a
     // later import updates on — the pattern of `crm_invoice.erp_ref`. Nullable
-    // and unique: most orders have none, and no two share one.
+    // and unique inside a company (hotcrm#3067): most orders have none, and no
+    // two of one company share one. Two companies may, so the platform never
+    // finds an order by it alone: an import's reference cell names the order by
+    // its number.
     external_ref: Field.text({
       label: 'External Reference',
       group: 'system',
       maxLength: 120,
-      unique: true,
-      description: "The order's number in another system. An import naming the same reference updates this order.",
+      unique: 'company',
+      description: "The order's number in another system. An import naming the same reference updates this order of the same company.",
     }),
   },
 
@@ -370,6 +447,7 @@ export const SalesOrder = ObjectSchema.create({
   // Predicates below are TOTAL: every `record.x` read is `has()`-guarded
   // (AGENTS.md; test/object-validation-predicates.test.ts).
   validations: [
+    sellerIsCompany,
     {
       name: 'shipped_after_order',
       type: 'script',
@@ -392,6 +470,13 @@ export const SalesOrder = ObjectSchema.create({
       // rule 7): an order already saved with another account's contract is
       // refused on its next edit until its contract or account is corrected.
       //
+      // The contract's account is read behind its own `has()` (#3107): when
+      // the quote, opportunity or contact an order came from is deleted, the
+      // platform empties the order's link and judges its rules with no
+      // related record, so an unguarded read refused the delete. A write that
+      // sets or keeps a contract resolves it first, so the guard lets no
+      // other account's contract through.
+      //
       // The message is fixed text: 18.6.0 interpolates no record values into
       // a rule's message, so it names the fields, not the two accounts.
       name: 'contract_same_account',
@@ -408,7 +493,7 @@ export const SalesOrder = ObjectSchema.create({
         severity: 'error',
         message:
           "This contract belongs to another account. An order can only carry a contract of its own Account: choose one of this account's contracts, or clear Contract.",
-        condition: P`has(record.crm_account) && record.crm_account != null && record.crm_contract.crm_account != record.crm_account`,
+        condition: P`has(record.crm_account) && record.crm_account != null && has(record.crm_contract.crm_account) && record.crm_contract.crm_account != record.crm_account`,
       },
     },
     {
@@ -423,6 +508,11 @@ export const SalesOrder = ObjectSchema.create({
       // through `sales_order_total_rollup`'s own write to the order, which has
       // no person waiting on its answer, so that warning is not shown; the
       // contract's Remaining Quota below zero is the sign that stays.
+      //
+      // Since hotcrm#3091 the warning is the heads-up and the approval is the
+      // consequence: Confirm Order on such an order submits it for approval
+      // (`sales_order_approval_status`), two levels by the cumulative amount.
+      // #2807's paused block switch is no longer built separately.
       //
       // The ruling's second half, an administrator's switch to BLOCK, is not
       // here: on 18.6.0 an installation cannot switch a packaged validation
@@ -444,7 +534,7 @@ export const SalesOrder = ObjectSchema.create({
         fields: ['crm_contract', 'total_price'],
         severity: 'warning',
         message:
-          "Counting this order, the orders under the framework agreement total more than its Contract Value. The order is saved. Remaining Quota counts confirmed and completed orders only: it goes below zero when this order is confirmed, or already has if it is.",
+          "Counting this order, the orders under the framework agreement total more than its Contract Value. The order is saved; Confirm Order then submits it for approval. Remaining Quota counts confirmed and completed orders only: it goes below zero when this order is confirmed, or already has if it is.",
         condition: QUOTA_EXCEEDED,
       },
     },
@@ -484,14 +574,18 @@ export const SalesOrder = ObjectSchema.create({
       type: 'state_machine',
       severity: 'error',
       message:
-        'This status change is not allowed. An order moves Draft → Confirmed → Completed; Confirmed can go back to Draft, and Draft or Confirmed can be Cancelled. Completed and Cancelled are final.',
+        'This status change is not allowed. An order moves Draft → Confirmed → Completed, through In Approval when it needs approval; In Approval and Confirmed can go back to Draft, and Draft or Confirmed can be Cancelled. Completed and Cancelled are final.',
       field: 'status',
-      // Protocol 19 asks for an entry contract (`state-machine-no-initial-states`). Every state is listed: a
-      // record (an import or an integration included) may still be created in any of them, as on 18.6.
-      // Narrowing this to the first state is a product decision of its own, not part of the upgrade.
+      // Protocol 19 asks for an entry contract (`state-machine-no-initial-states`). In Approval is not
+      // one: an order is never created with an approval behind it (hotcrm#3090). The other states stay,
+      // for a system write (the seed, a system-identity import); a PERSON's create is a Draft
+      // (`sales_order_approval_status`, `sales_order.hook.ts`).
       initialStates: ['draft', 'confirmed', 'completed', 'cancelled'],
       transitions: {
-        draft: ['confirmed', 'cancelled'],
+        // Draft → In Approval is the submission; In Approval → Confirmed and
+        // → Draft are the approval's own writes (`sales_order_approval`).
+        draft: ['in_approval', 'confirmed', 'cancelled'],
+        in_approval: ['confirmed', 'draft'],
         confirmed: ['draft', 'completed', 'cancelled'],
         completed: [],
         cancelled: [],

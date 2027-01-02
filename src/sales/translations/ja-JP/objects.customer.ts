@@ -105,15 +105,6 @@ export const customer: Record<string, ObjectTranslationData> = {
             confirmLabel: '削除',
             confirmText: '{{count}} 件の取引先を削除しますか？削除したレコードはごみ箱に移り、管理者がそこから復元できます。',
           },
-          transfer_owner: {
-            label: '所有者の変更',
-            confirmText: '{{count}} 件の取引先の所有者を変更しますか？',
-            params: {
-              owner_id: {
-                label: '新しい所有者',
-              },
-            },
-          },
           update_tier: {
             label: '顧客ランクの更新',
             confirmText: '{{count}} 件の取引先の顧客ランクを {{tier}} に更新しますか？',
@@ -127,7 +118,7 @@ export const customer: Record<string, ObjectTranslationData> = {
       },
       account_gallery: { label: '取引先カード', description: 'ブランドカラー付きのカードビュー' },
       account_map: { label: '取引先マップ', description: '取引先の地理的分布' },
-      enterprise_accounts: { label: 'エンタープライズ取引先', description: '年商最上位の主要顧客' },
+      enterprise_accounts: { label: 'エンタープライズ取引先', description: '顧客ランクがエンタープライズの取引先' },
       my_accounts: { label: '私の取引先', description: '自分が所有する取引先' },
       at_risk_accounts: { label: '⚠️ リスクのある取引先' },
     },

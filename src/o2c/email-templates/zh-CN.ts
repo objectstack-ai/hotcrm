@@ -12,7 +12,7 @@ export const zhCN: EmailTemplatePack = {
   'crm.invoice_request_rejected': {
     label: '开票申请已驳回',
     subject: '开票申请 {{number}} 已驳回',
-    bodyHtml: '<p>你的开票申请 {{number}} 已被驳回。请在申请上查看审批意见，修改后重新提交，或取消申请。</p>',
+    bodyHtml: '<p>你的开票申请 {{number}} 已被驳回。审批意见：{{comment}}</p><p>请修改申请后重新提交，或取消申请。</p>',
   },
   'crm.invoice_registered': {
     label: '发票已登记',
@@ -33,5 +33,10 @@ export const zhCN: EmailTemplatePack = {
     label: '红冲已登记',
     subject: '发票 {{invoice}} 已红冲，红字发票 {{red_invoice}}',
     bodyHtml: '<p>财务已为你的红冲申请 {{number}} 登记红字发票 {{red_invoice}}。发票 {{invoice}} 已红冲，不再计入已开票。</p>',
+  },
+  'crm.contract_plan_adjust': {
+    label: '调整合同回款计划',
+    subject: '请调整 {{contract}} 的回款计划',
+    bodyHtml: '<p>合同 {{contract}} 的金额现为 {{value | number:2}}。回款计划没有随之调整，因为它有多个步骤、已有回款、含开票运行生成的步骤，或新金额为 0。请手动调整回款计划，使其与新金额一致。</p>',
   },
 };

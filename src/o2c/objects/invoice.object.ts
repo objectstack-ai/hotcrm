@@ -1,7 +1,8 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { ObjectSchema, Field } from '@objectstack/spec/data';
-import { P } from '@objectstack/spec';
+import { F, P } from '@objectstack/spec';
+import { sellerCompanyField, sellerIsCompany } from '../../sales/objects/_seller-company';
 import { INVOICE_KIND_OPTIONS, INVOICE_MEDIUM_OPTIONS, INVOICE_TYPE_OPTIONS } from './_invoice-kinds';
 
 /**
@@ -31,7 +32,7 @@ import { INVOICE_KIND_OPTIONS, INVOICE_MEDIUM_OPTIONS, INVOICE_TYPE_OPTIONS } fr
  * Red reversal (hotcrm#3059, part of #3050; SAT announcement 2024 No. 11):
  * an issued invoice is reversed whole. Request Red Reversal (sales or
  * finance) makes a `crm_invoice_reversal`, decided by the invoice request's
- * three-level approval; while it is in approval or approved the invoice is
+ * two-level approval (hotcrm#3144); while it is in approval or approved the invoice is
  * **Red Reversal In Progress** and still counts as invoiced (maintainer,
  * 2026-12-23). Rejected or withdrawn, it is Issued again. Approved, finance
  * starts the reversal in the tax platform, records the red confirmation form
@@ -49,12 +50,20 @@ import { INVOICE_KIND_OPTIONS, INVOICE_MEDIUM_OPTIONS, INVOICE_TYPE_OPTIONS } fr
  *
  * Its type and medium (hotcrm#3052, part of #3050): a VAT special or ordinary
  * invoice, a fully digital e-invoice or paper, shown together as the official
- * combined name (Invoice Kind, derived by `invoice_kind` in `invoice.hook.ts`).
+ * combined name (Invoice Name, derived by `invoice_kind` in `invoice.hook.ts`).
  * Both are required on a new invoice and optional on one stored before them;
  * an invoice with no medium counts as paper (maintainer, 2026-12-23). An
  * e-invoice is never voided, only red-reversed (announcement 2024 No. 11); a
  * paper invoice is voided only in its issue month, with a reason, a void date
  * and all copies recovered (国税发〔2006〕156号). See the validations below.
+ *
+ * Voiding it (hotcrm#3141, maintainer 2026-12-25): finance's Void button
+ * (`void_invoice`), no approval; the void date never before the issue date
+ * nor after today; the void registered in the issue month, or by the Finance
+ * Controller in the month after with a late registration reason and the tax
+ * confirmation; a voided invoice set back only by an administrator
+ * (`invoice_void_guard`, `invoice.hook.ts`). Nobody in finance deletes an
+ * invoice (the `ar_accountant` permission set).
  */
 export const Invoice = ObjectSchema.create({
   name: 'crm_invoice',
@@ -72,20 +81,31 @@ export const Invoice = ObjectSchema.create({
   // #2462), so finance, who reads every account and edits none, enters
   // invoices.
   sharingModel: 'controlled_by_parent',
+  // The company that invoices is the request's, the order's or the contract's
+  // (hotcrm#3067), whoever types the invoice in: a head office enters it for
+  // the company that sold. Never the customer's.
+  owningCompany: { inheritFrom: ['crm_invoice_request', 'crm_sales_order', 'crm_contract'] },
   sharing: { controlledByParent: { writeRequiresMasterRead: true } },
+  // Change Owner is off (hotcrm#3069): the owner is that of the order, the contract or the customer,
+  // given and kept by `_owner-from-source.ts` and
+  // `../flows/owner-follows-source.flow.ts`. Change the owner there.
+  userActions: { transfer: false },
   nameField: 'invoice_number',
   // One header button per status (hotcrm#3059): Request Red Reversal on an
   // Issued invoice, Register Red Reversal (finance) once it is In Progress.
-  actionLayout: { record: { pinned: ['request_red_reversal', 'register_red_reversal'] } },
+  // Void (finance, hotcrm#3141) is offered on an Issued paper invoice too, so
+  // it sits under More rather than as a second button on the same status
+  // (`test/record-primary-action.test.ts`: one button at a time).
+  actionLayout: { record: { pinned: ['request_red_reversal', 'register_red_reversal'], more: ['void_invoice'] } },
   // The amount sits in the strip: with Paid, Open and Overpaid hidden
   // (hotcrm#2806) an Amounts section would hold nothing else.
-  highlightFields: ['amount', 'tax_amount', 'invoice_kind', 'issue_date', 'due_date', 'status'],
+  highlightFields: ['amount', 'amount_excl_tax', 'tax_amount', 'invoice_kind', 'issue_date', 'due_date', 'status'],
 
   fieldGroups: [
     { key: 'basic',   label: 'Invoice',        icon: 'receipt' },
     // The amount and tax at each rate (hotcrm#3057), entered inline on the
     // invoice's form and drawn on its record page, as a request's lines are.
-    { key: 'lines',   label: 'Lines',          icon: 'list', relatedList: 'crm_invoice_line' },
+    { key: 'lines',   label: 'Lines',          icon: 'list', relatedList: 'crm_invoice_line', amountField: 'amount' },
     // Shown only on a cancelled invoice (the three fields' `visibleWhen`).
     { key: 'void',    label: 'Void',           icon: 'ban' },
     // Shown only once a red reversal is under way (hotcrm#3059).
@@ -93,7 +113,23 @@ export const Invoice = ObjectSchema.create({
     { key: 'source',  label: 'Source',         icon: 'refresh-ccw', collapse: 'collapsed' },
   ],
 
+  relatedLists: [
+    { list: 'crm_invoice_line', columns: ['tax_rate', 'amount_excl_tax', 'tax', 'amount'] },
+    { list: 'crm_invoice_reversal', columns: ['reversal_number', 'reason', 'status', 'requested_by', 'submitted_at'] },
+    '*',
+  ],
+
   fields: {
+    // The owner of its order, else of its contract, else of the customer
+    // (`_owner-from-source.ts`, hotcrm#3069). `readonly`: nobody writes it by
+    // an edit. Shown on no page (hotcrm#3145), as on the invoice request.
+    owner_id: Field.lookup('sys_user', {
+      label: 'Owner',
+      system: true,
+      readonly: true,
+      hidden: true,
+    }),
+
     // Issued once per account (`invoice_number_unique`, hotcrm#2830).
     invoice_number: Field.text({
       label: 'Invoice Number',
@@ -111,7 +147,6 @@ export const Invoice = ObjectSchema.create({
       required: true,
       storage: { notNull: true },
       deleteBehavior: 'restrict',
-      relatedListColumns: ['invoice_number', 'crm_sales_order', 'crm_contract', 'due_date', 'amount', 'status'],
     }),
 
     // An optional source (hotcrm#2560): the order this invoice bills. Picking
@@ -138,7 +173,6 @@ export const Invoice = ObjectSchema.create({
         { target: 'crm_account', source: 'crm_account', overwrite: true },
         { target: 'crm_contract', source: 'crm_contract' },
       ],
-      relatedListColumns: ['invoice_number', 'issue_date', 'due_date', 'amount', 'status'],
     }),
 
     // The invoice request this invoice was registered against (hotcrm#3057).
@@ -152,7 +186,6 @@ export const Invoice = ObjectSchema.create({
       label: 'Invoice Request',
       group: 'basic',
       deleteBehavior: 'restrict',
-      relatedListColumns: ['invoice_number', 'invoice_kind', 'issue_date', 'amount', 'tax_amount', 'status'],
     }),
 
     // An optional source. Picking it fills the account on the form; on every
@@ -163,6 +196,9 @@ export const Invoice = ObjectSchema.create({
     crm_contract: Field.lookup('crm_contract', {
       label: 'Contract',
       group: 'basic',
+      // The picker lists the invoice's account's contracts (hotcrm#3142), as
+      // the order's does.
+      dependsOn: ['crm_account'],
       // The order's contract moves it (`sales_order_contract_fill`, hotcrm#2724
       // ruling B): the history says from which contract to which.
       trackHistory: true,
@@ -173,8 +209,13 @@ export const Invoice = ObjectSchema.create({
       storage: { notNull: false },
       deleteBehavior: 'restrict',
       lookupAutofill: [{ target: 'crm_account', source: 'crm_account', overwrite: true }],
-      relatedListColumns: ['invoice_number', 'issue_date', 'due_date', 'amount', 'status'],
     }),
+
+    // The company whose tax number issued the invoice (hotcrm#3066): the seller
+    // of the invoice request, the order or the contract it comes from, which
+    // finance may correct. Shown in a group of companies only
+    // (`_seller-company.ts`).
+    seller_company: sellerCompanyField('basic'),
 
     // An optional source. When the invoice names no contract, the step's
     // contract is filled in (`_row-stamp.ts`), so the contract's figures and
@@ -239,7 +280,7 @@ export const Invoice = ObjectSchema.create({
     // that sets either; empty while the type is. A select, so each locale
     // reads it in its own language.
     invoice_kind: Field.select({
-      label: 'Invoice Kind',
+      label: 'Invoice Name',
       group: 'basic',
       options: INVOICE_KIND_OPTIONS,
       readonly: true,
@@ -266,9 +307,11 @@ export const Invoice = ObjectSchema.create({
       group: 'basic',
       options: [
         { label: 'Issued', value: 'issued', color: '#2563EB', default: true },
-        // Hidden from the picker on an e-invoice, and refused there on save
-        // (`invoice_e_invoice_not_voided` below): an e-invoice is only
-        // red-reversed (hotcrm#3052). An invoice with no medium counts as
+        // Refused on an e-invoice on save (`invoice_e_invoice_not_voided`
+        // below): an e-invoice is only red-reversed (hotcrm#3052). No form
+        // offers a Status picker (`uiReadonly` below, hotcrm#3223); the
+        // `visibleWhen` only keeps the option off an e-invoice wherever the
+        // options are listed. An invoice with no medium counts as
         // paper and keeps it.
         {
           label: 'Cancelled',
@@ -294,10 +337,20 @@ export const Invoice = ObjectSchema.create({
       ],
       required: true,
       trackHistory: true,
+      // Nobody types the status (hotcrm#3223): Void and Request Red Reversal
+      // move it, with their reason, and an import may bring an invoice in as
+      // it stands. A console lock only: REST, import and the actions still
+      // write it, judged by `invoice_void_guard` and
+      // `invoice_red_reversal_guard` (`./invoice.hook.ts`). A console create
+      // leaves Status out of its payload, so the server fills it:
+      // `defaultValue` is the spec's ask for a required `uiReadonly` field,
+      // as on the invoice request (hotcrm#3142).
+      defaultValue: 'issued',
+      uiReadonly: true,
     }),
 
     amount: Field.currency({
-      label: 'Amount',
+      label: 'Total (Tax Incl.)',
       group: 'basic',
       required: true,
       min: 0,
@@ -308,7 +361,7 @@ export const Invoice = ObjectSchema.create({
     // as its Amount (`invoice_request_register`, `invoice.hook.ts`); one with
     // none keeps the Amount typed or imported, and no Tax.
     tax_amount: Field.summary({
-      label: 'Tax',
+      label: 'Total Tax',
       group: 'basic',
       scale: 2,
       readonly: true,
@@ -320,6 +373,19 @@ export const Invoice = ObjectSchema.create({
         function: 'sum',
         relationshipField: 'crm_invoice',
       },
+    }),
+
+    // Total (Tax Incl.) less Total Tax (hotcrm#3145), the 金额合计 the
+    // invoice face prints. A formula, never stored, so an invoice registered
+    // before it shows it too. Empty on an invoice with no lines (typed or
+    // imported with its total alone): its tax is not known here.
+    amount_excl_tax: Field.formula({
+      label: 'Total Amount (Tax Excl.)',
+      group: 'basic',
+      returnType: 'currency',
+      scale: 2,
+      description: 'Total (Tax Incl.) less Total Tax. Empty on an invoice with no lines.',
+      expression: F`has(record.lines_amount) && record.lines_amount != null && double(record.lines_amount) != 0.0 ? double(round(((has(record.amount) && record.amount != null ? double(record.amount) : 0.0) - (has(record.tax_amount) && record.tax_amount != null ? double(record.tax_amount) : 0.0)) * 100.0)) / 100.0 : null`,
     }),
 
     lines_amount: Field.summary({
@@ -407,6 +473,26 @@ export const Invoice = ObjectSchema.create({
       defaultValue: false,
       visibleWhen: P`has(record.status) && record.status == "cancelled"`,
       description: 'Every copy of the paper invoice is back from the customer.',
+    }),
+
+    // Registering a void in the month after the issue month (hotcrm#3141,
+    // maintainer 2026-12-25): only the Finance Controller, with the reason it
+    // is registered late and the confirmation that the invoice was already
+    // voided for tax in its issue month (`invoice_void_guard`,
+    // `invoice.hook.ts`). Empty on a void registered in the issue month.
+    void_late_reason: Field.textarea({
+      label: 'Late Registration Reason',
+      group: 'void',
+      visibleWhen: P`has(record.status) && record.status == "cancelled"`,
+      description: 'Only for a void registered in the month after the issue month, by the Finance Controller: why it is registered late.',
+    }),
+
+    void_tax_confirmed: Field.boolean({
+      label: 'Voided for Tax in the Issue Month',
+      group: 'void',
+      defaultValue: false,
+      visibleWhen: P`has(record.status) && record.status == "cancelled"`,
+      description: 'Only for a void registered in the month after the issue month: the invoice was already voided in the tax system in its issue month.',
     }),
 
     invoice_file: Field.file({
@@ -504,8 +590,10 @@ export const Invoice = ObjectSchema.create({
       label: 'ERP Reference',
       group: 'source',
       maxLength: 120,
-      unique: true,
-      description: 'The invoice\'s key in finance\'s own system. Importing a row with the same reference updates this invoice.',
+      // Each company's ERP numbers its own (hotcrm#3067). With no companies it
+      // is one number in the organization, as before.
+      unique: 'company',
+      description: 'The invoice\'s key in finance\'s own system. Importing a row with the same reference updates this invoice of the same company.',
     }),
 
     synced_at: Field.datetime({
@@ -516,6 +604,7 @@ export const Invoice = ObjectSchema.create({
   },
 
   validations: [
+    sellerIsCompany,
     {
       // An invariant (AGENTS.md rule 7, hotcrm#2830): an invoice is never due
       // before it is issued. A row stored with the dates the wrong way round
@@ -570,6 +659,23 @@ export const Invoice = ObjectSchema.create({
         && isoDate(date(record.void_date)).substring(0, 7) != isoDate(date(record.issue_date)).substring(0, 7)`,
     },
     {
+      // The Void Date is a real day of the void (hotcrm#3141, maintainer
+      // 2026-12-25): never before the invoice was issued and never after
+      // today. The same transition gate as the month rule. Without it a
+      // back-dated void date reads as "voided in the issue month"; when the
+      // void is REGISTERED is `invoice_void_guard`'s (`invoice.hook.ts`).
+      name: 'invoice_paper_void_date_window',
+      type: 'cross_field',
+      severity: 'error',
+      fields: ['void_date', 'issue_date'],
+      message: 'The Void Date ({{ record.void_date | date:iso }}) must be on or after the Issue Date ({{ record.issue_date | date:iso }}) and no later than today.',
+      condition: P`has(record.status) && record.status == "cancelled"
+        && (!has(record.invoice_medium) || isBlank(record.invoice_medium) || record.invoice_medium == "paper")
+        && (previous == null || !has(previous.status) || previous.status != "cancelled")
+        && has(record.void_date) && record.void_date != null && !isBlank(record.void_date) && has(record.issue_date) && record.issue_date != null && !isBlank(record.issue_date)
+        && (record.void_date < record.issue_date || record.void_date > today())`,
+    },
+    {
       // Voiding a paper invoice needs every copy back (hotcrm#3052). The same
       // transition gate as the month rule. A checkbox is never "missing", so
       // this is a rule, not a `requiredWhen`.
@@ -618,11 +724,12 @@ export const Invoice = ObjectSchema.create({
     // ObjectStack 19.0.0 the console hides that Add instead. It also turns on
     // the tab's multi-select Delete, and opens the per-object batch routes
     // (`/data/OBJECT/batch`, `createMany`, `updateMany`, `deleteMany`) to API
-    // callers, which write rows by record id: a batch upsert there matches on
-    // `id` only, never on `erp_ref` (19.0.0 `batchData`), so an ERP keyed on
-    // `erp_ref` still goes through the import mapping. It grants nothing: every
-    // row in a batch is still written as the caller, through the same permission
-    // set, sharing rule, validation and hook as a single save.
+    // callers. A batch upsert there matches on `id`, or on a field declared
+    // unique; `erp_ref` is unique within a company only (hotcrm#3067), which it
+    // answers 400, so an ERP keyed on `erp_ref` goes through the import mapping.
+    // It grants nothing: every row in a batch is still written as the caller,
+    // through the same permission set, sharing rule, validation and hook as a
+    // single save.
     apiMethods: ['get', 'list', 'create', 'update', 'delete', 'bulk'],
   },
 });

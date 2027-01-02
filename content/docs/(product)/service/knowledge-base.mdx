@@ -25,9 +25,11 @@ Each article is filed under one **Category**, and the seven categories are the w
 
 Alongside the category, each article carries **Tags** (Auth, SSO, Mobile, Email, Reports, Performance, Data Import, Webhooks), a **Status** (Draft → In Review → Published → Archived), an **Audience** (Public or Internal), and a **Language**. Articles get an **Article Number** — `KA-0001` — automatically, and that number is what the AI agent cites.
 
+A new article starts with no language: choose the one it is written in. A draft can leave **Language** empty, but an article cannot be published without it, in the form or by import: a row imported as **Published** with no language is refused. Articles already published without a language stay as they are and can still be edited.
+
 ## Finding articles
 
-The **Knowledge** list ships with three tabs:
+The **Knowledge** list ships with three views, in the menu under the view's name:
 
 - **All Articles** — everything, grouped by category, newest publication first.
 - **Published** — published articles only, the most **Helpful Votes** first.
@@ -52,7 +54,7 @@ The knowledge base is **only as good as what you put in it**. A typical content-
 
 ### 1. Capture what's working
 
-When an agent resolves a tricky case with a great answer, copy that answer into a new article. The **Originating Case** field links it back to the case it came from, so the next reader can see the real conversation behind it.
+When an agent resolves a tricky case with a great answer, copy that answer into a new article. The **Source Case** field links it back to the case it came from, so the next reader can see the real conversation behind it.
 
 ### 2. Triage incoming questions
 

@@ -246,11 +246,58 @@ describe('every refusal names a code the platform will echo (#1075)', () => {
     // reversed, one not issued); 151 until hotcrm#3086 added contract
     // approval's three (`contract_approval_status`: a hand status move, its
     // reasons on the one FORBIDDEN call; Set Status without a reason; a locked
-    // term on Pending Signature).
+    // term on Pending Signature); 154 until hotcrm#2809 added the change
+    // order's eleven (`contract_change_open`: its VALIDATION_FAILED helper and
+    // who may make one; `contract_change_progress`: a changed term, a status
+    // move off Void, Void by someone else, an agreement before approval (twice),
+    // an upload by someone else, an order whose amount moved;
+    // `contract_change_effect`: below invoiced, below received); 165 until
+    // hotcrm#3090 added order approval's four (`sales_order_approval_status`:
+    // a person's new order not a Draft, a move out of In Approval, a submission
+    // of an order under a contract, a confirm that needs approval); 169 until
+    // hotcrm#3093 closed the old Change door (`contract_form_and_change`: a
+    // person's write of the change inputs, which only an applied change order
+    // writes); 170 until
+    // hotcrm#3146 added `invoice_request_quota`'s three on submit (an order not
+    // confirmed, an order cancelled, a contract not active); 173 until
+    // hotcrm#3141 added the paper void's four (`invoice_void_guard`: a voided
+    // invoice set back, a void too late, a late void not by the Finance
+    // Controller, a late void without its reason and tax confirmation). hotcrm#3091
+    // kept it at 177: it folded `sales_order_approval_status`'s four calls into
+    // two (the insert refusal keeps its own; every other reason rides one
+    // `forbid` helper's call) and added the order-contract lock's two to
+    // `sales_order_workflow` (lines and amount while the order's contract is In
+    // Approval). 177 until hotcrm#3200 added the row stamp's `order_outside`
+    // (a plan step or a payment under a contract its order is not under),
+    // one call in the body each of the four objects the stamp serves lowers.
+    // 181 until hotcrm#3206 added three: the Submit for Approval check in
+    // `opportunity_lifecycle` (one `forbid` call for its five reasons), the
+    // large deal's stage gate beside it, and `quote_workflow`'s review of a
+    // quote whose large deal is not approved.
+    // 184 until hotcrm#3207 added two in `quote_approval_status` (a quote
+    // presented, accepted or repriced without the approval it needs, and
+    // beyond what was approved) and retired one, `quote_workflow`'s
+    // `quote_over_line` (the excess is now approved on the quote).
+    // 185 until hotcrm#3214 took Project Delivery out of the package: its
+    // hooks' refusals went with it, and so did `expense_line_lock`'s refusal of
+    // an expense's project changed while it is on a report: 155.
+    // 155 until hotcrm#3066 added the seller company's three (the group's top
+    // unit, a company that is switched off, one update signing several
+    // documents), in the body each of its five objects lowers, and the order's
+    // seller lock in `sales_order_workflow`: 171.
+    // 171 until hotcrm#3220 added one in `contract_form_and_change`: a
+    // person's direct change of the signed terms of an Expired contract: 172.
+    // 172 until hotcrm#3256 added two in `quote_one_accepted`: an acceptance
+    // while another quote of the opportunity is Accepted, and one on a Closed
+    // Lost opportunity: 174.
+    // 174 until hotcrm#3175 gave new lines hooks of their own, which take all
+    // lines of a save at once: the price fill's refusal (on two objects), the
+    // line freeze and `quote_total_rollup`'s second look each stand in the
+    // insert hook and in the update one, so four more.
     // The number is hand-maintained on purpose: a new refusal has to be a
     // deliberate edit here, so a guard that quietly stopped being swept cannot
     // hide behind a count that follows it.
-    expect(sites).toHaveLength(154);
+    expect(sites).toHaveLength(178);
   });
 
   it('uses only members of the platform ErrorCode enum', () => {
@@ -297,6 +344,7 @@ const taskGuard = hookNamed('task_do_not_call_guard');
 const leadGuard = hookNamed('lead_automation');
 const lineGuard = hookNamed('opportunity_line_item_freeze');
 const quoteGuard = hookNamed('quote_workflow');
+const quoteLineGuard = hookNamed('quote_line_item_freeze');
 
 /**
  * The real app — booted through `@objectstack/verify`'s handle — and the rows
@@ -445,7 +493,8 @@ describe('every refusal class survives the QuickJS boundary (#1167)', () => {
     expectEnvelope(
       err, 'locked', 'opportunity_lifecycle',
       /moves to closed_won only once approval_status is approved; amount is 150000, approval_status is not_required\.$/,
-      /^A deal of 100,000 or more needs Large Deal Approval before it can be Closed Won, and its Approval Status is Not Required\. Save the deal without closing it to send it for approval;/,
+      // hotcrm#3206: the card's sentence.
+      /^An opportunity of 100,000 or more must be approved before it can be Closed Won\.$/,
     );
   });
 
@@ -468,14 +517,13 @@ describe('every refusal class survives the QuickJS boundary (#1167)', () => {
     expectEnvelope(err, 'locked', 'opportunity_line_item_freeze', /is closed \(closed_won\)/, /is closed \(Closed Won\), so its line items/);
   });
 
-  it('locked — quote_workflow freezes the lines of a settled quote', async () => {
-    const err = await refusalFrom(quoteGuard, {
+  it('locked — quote_line_item_freeze freezes the lines of a settled quote', async () => {
+    const err = await refusalFrom(quoteLineGuard, {
       event: 'beforeInsert',
-      object: 'crm_quote_line_item',
       input: { crm_quote: row.expiredQuote, crm_product: row.product, quantity: 1, unit_price: 10 },
       as: rep.token,
     });
-    expectEnvelope(err, 'locked', 'quote_workflow', /Quote Envelope Quote is expired, so its line items/, /Quote Envelope Quote is Expired, so its line items/);
+    expectEnvelope(err, 'locked', 'quote_line_item_freeze', /Quote Envelope Quote is expired, so its line items/, /Quote Envelope Quote is Expired, so its line items/);
   });
 
   it('delete_restricted — product_catalog holds a referenced product', async () => {
@@ -611,7 +659,7 @@ describe('the same envelope on the in-process path (#1075)', () => {
       await inProcess('crm_opportunity', 'update', { id: opp!.id, stage: 'closed_won', win_reason: 'better_price' }),
       'locked',
       /approval_status is not_required\.$/,
-      /and its Approval Status is Not Required\. Save the deal without closing it to send it for approval;/,
+      /^An opportunity of 100,000 or more must be approved before it can be Closed Won\.$/,
     );
   });
 
@@ -635,7 +683,7 @@ describe('the same envelope on the in-process path (#1075)', () => {
     );
   });
 
-  it('locked — the settled-quote line freeze in quote_workflow', async () => {
+  it('locked — the settled-quote line freeze (quote_line_item_freeze)', async () => {
     expectInProcess(
       await inProcess('crm_quote_line_item', 'insert', {
         crm_quote: row.expiredQuote, crm_product: row.product, quantity: 1, unit_price: 10,

@@ -5,8 +5,7 @@ import type { TranslationData } from '@objectstack/spec/system';
 /**
  * Español (es-ES) — the expense module's own translations (hotcrm#2556, hotcrm#2559): every
  * row whose target this package registers. The object's rows moved here from
- * Project Delivery with the object; the Project field's label stays in that
- * module's pack, which contributes the field. Why per package: `./index.ts`.
+ * Project Delivery with the object. Why per package: `./index.ts`.
  */
 /**
  * The refusals of Submit for Reimbursement and Submit for a Trip (hotcrm#2759):
@@ -55,7 +54,6 @@ export const esES: TranslationData = {
             in_review: { message: 'El gasto {{name}} está en el informe {{report}}, que espera aprobación. Recupera el informe para cambiarlo.' },
             rejected: { message: 'El gasto {{name}} está en el informe {{report}}, que fue rechazado. Devuelve el informe a Borrador para corregirlo.' },
             decided: { message: 'El gasto {{name}} está en el informe {{report}}, que ya fue aprobado, así que no se puede cambiar.' },
-            project: { message: 'El gasto {{name}} está en el informe {{report}}, que va al aprobador de su proyecto. Para cambiar el proyecto, elimina el informe en borrador, que libera sus gastos, y vuelve a enviarlos.' },
           },
         },
       },
@@ -446,13 +444,11 @@ export const esES: TranslationData = {
         group_expenses: { label: 'Gastos' },
         nav_my_expenses: { label: 'Mis gastos' },
         nav_my_expense_reports: { label: 'Mis informes' },
-        nav_expense_reports_to_approve: { label: 'Informes por aprobar' },
         nav_expense_reports_to_pay: { label: 'Informes por pagar' },
         nav_all_expenses: { label: 'Todos los gastos' },
         nav_expense_standards: { label: 'Normas de gastos' },
         group_travel_requests: { label: 'Solicitudes de viaje' },
         nav_my_travel_requests: { label: 'Mis solicitudes de viaje' },
-        nav_travel_requests_to_approve: { label: 'Solicitudes por aprobar' },
         nav_all_travel_requests: { label: 'Todas las solicitudes de viaje' },
         group_work: { label: 'Mi trabajo' },
         nav_approval_requests: { label: 'Bandeja de entrada' },
@@ -460,19 +456,11 @@ export const esES: TranslationData = {
         nav_help_expense: { label: 'Manual de gastos' },
       },
     },
-    // My Expenses, Reports to Approve and My Travel Requests, contributed into the Project Delivery app.
-    crm_psa: {
-      navigation: {
-        nav_my_expenses: { label: 'Mis gastos' },
-        nav_expense_reports_to_approve: { label: 'Informes por aprobar' },
-        nav_my_travel_requests: { label: 'Mis solicitudes de viaje' },
-      },
-    },
   },
   books: {
     crm_expense_manual: {
       label: 'Manual de gastos de HotCRM',
-      description: 'Registrar un gasto con su recibo, pedir antes de un viaje, enviar los gastos en un informe, quién los aprueba, su reembolso, qué llega a un proyecto y qué hace por ti un asistente.',
+      description: 'Registrar un gasto con su recibo, pedir antes de un viaje, enviar los gastos en un informe, quién los aprueba, su reembolso y qué hace por ti un asistente.',
       groups: { expense: { label: 'Gastos' } },
     },
   },

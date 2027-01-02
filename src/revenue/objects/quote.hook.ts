@@ -1,16 +1,19 @@
 // Copyright (c) 2025 ObjectStack. Licensed under the Apache-2.0 license.
 
+import { P } from '@objectstack/spec';
 import type { Hook, HookContext } from '@objectstack/spec/data';
 import type { HookApi } from '../../sales/objects/_hook-api';
+import { createSellerCompanyHook } from '../../sales/objects/_seller-company';
 
 /**
  * Quote workflow hook.
  *
  * - Freezes quotes once `accepted`, `rejected` or `expired` — against USER
  *   edits only: a write that is purely the engine clearing a link is let
- *   through. The freeze covers the quote's LINE ITEMS too (#2060, #2088): a
- *   user may not add a line to a settled quote, change one of its lines or
- *   remove one, while deleting the quote itself still takes its lines with it.
+ *   through. The quote's LINE ITEMS are frozen with it (#2060, #2088) by hooks
+ *   of their own (`quote_line_item_freeze`, `quote_line_item.hook.ts`,
+ *   hotcrm#3175). A quote's own delete is not frozen, settled or not: #720
+ *   keeps the records a settled quote references deletable.
  *   A rejected quote still takes its status (#2366 row 2): the rep moves it
  *   back to Draft (`revise_quote`) and revises it there.
  * - Refuses a user's create at a settled status (#2366 row 3): a quote starts
@@ -41,16 +44,10 @@ import type { HookApi } from '../../sales/objects/_hook-api';
 
 const quoteValidation: Hook = {
   name: 'quote_workflow',
-  // ⚠️ Two objects, deliberately (#2060): the freeze below is ONE freeze — the
-  // quote's and its lines' — so it lives in one place, judged by one user/system
-  // boundary and carried by one envelope, rather than a second copy of both on
-  // the line. `test/package-ownership.test.ts` reads every name in the list.
-  object: ['crm_quote', 'crm_quote_line_item'],
-  // `beforeDelete` is the line freeze's delete leg (#2088); a quote's own
-  // delete fires it too and is let through below, unjudged.
-  events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
+  object: 'crm_quote',
+  events: ['beforeInsert', 'beforeUpdate'],
   priority: 200,
-  description: 'Freeze settled quotes and their lines; refuse a settled create; derive the header totals.',
+  description: 'Freeze settled quotes; refuse a settled create; derive the header totals.',
   // `subject` and `holds` are the English the handler composes (the quote's
   // label, the deal's held fields by label and value); the other languages
   // name the quote from `quote` and leave the held fields to the English.
@@ -58,14 +55,11 @@ const quoteValidation: Hook = {
     RECORD_LOCKED: {
       message: '{{subject}} cannot be accepted while its opportunity is held by an approval ({{holds}}): accepting it would close that deal as won. Accept it once the approval is granted.',
       status: 409,
-      params: ['subject', 'quote', 'holds', 'amount'],
+      params: ['subject', 'quote', 'holds'],
       reasons: {
-        // Ruling D on hotcrm#2958: the deal is under the line, its quote is not.
-        quote_over_line: { message: '{{subject}} cannot be accepted yet: its subtotal of {{amount}} is a large deal, and its opportunity has not been approved as one. Bring the opportunity\'s amount up to the quote\'s and save it to send it for approval, then accept the quote once it is approved.' },
-        held_unsent: { message: '{{subject}} cannot be accepted while its opportunity is held by an approval ({{holds}}): accepting it would close that deal as won. Save the opportunity to send it for approval, then accept the quote once it is approved.' },
-        line_accepted: { message: 'Quote {{quote}} is Accepted, so its line items can no longer be added, changed or removed.' },
-        line_rejected: { message: 'Quote {{quote}} is Rejected, so its line items can no longer be added, changed or removed. Revise it back to Draft to change them.' },
-        line_expired: { message: 'Quote {{quote}} is Expired, so its line items can no longer be added, changed or removed.' },
+        held_unsent: { message: '{{subject}} cannot be accepted while its opportunity is held by an approval ({{holds}}): accepting it would close that deal as won. Submit the opportunity for approval, then accept the quote once it is approved.' },
+        // hotcrm#3206: In Review and Presented wait for a large deal's approval.
+        deal_unapproved: { message: 'The opportunity this quote belongs to must be approved before the quote can be submitted for review.' },
         frozen_accepted: { message: '{{subject}} is Accepted; only its Internal Notes can still be edited.' },
         frozen_rejected: { message: '{{subject}} is Rejected; revise it back to Draft to change it. Until then only its Internal Notes can be edited.' },
         frozen_expired: { message: '{{subject}} is Expired; only its Internal Notes can still be edited.' },
@@ -110,67 +104,45 @@ const quoteValidation: Hook = {
     const STATUS_LABELS: Record<string, string> = { accepted: 'Accepted', rejected: 'Rejected', expired: 'Expired' };
     const { event, input, previous } = ctx;
 
-    // ─── A settled quote's LINES are frozen with it (#2060 item 1, B-09) ──
+    // ─── The lines' sum moved: `subtotal` follows (hotcrm#3172) ─────────
     //
-    // Measured on 17.7.0 before this branch: a rep added a line to an accepted
-    // quote (200), `quote_total_rollup` rightly left the settled totals alone,
-    // and the quote's lines stopped summing to them. The doc promises the
-    // opposite (`content/docs/(product)/sales/quotes.mdx`, "the quote is frozen").
+    // `line_items_total` is the platform's roll-up of the lines. The write that
+    // carries it brings a line ADDED to a Draft quote to the header.
+    // `quote_total_rollup` did it before, in an update of its own: each line of
+    // a new quote had every line read again and the quote updated twice, while
+    // everyone else who saved waited. Every other line write still goes through
+    // that rollup, and this leg then finds the figure in place.
     //
-    // The freeze's own boundary, not a second one: USER writes only (a seed or
-    // import carries no user and is let through, as below), and an update is
-    // judged by what it CHANGES, like `violating` below — `id` addresses the
-    // row, `updated_at` / `updated_by` are the engine's stamps (measured on every
-    // user update), and `line_number` is the read-only platform ordinal, which
-    // the 4.0.0 one-time back-fill touches with `{ line_number: null }` on every
-    // unnumbered line, settled quotes included. Both parents are judged, so a
-    // line moves neither onto a settled quote nor off one.
+    // While `subtotal` and the roll-up said the same before this write, they
+    // say the same after it. Otherwise the lines are summed from their own
+    // factors: on a quote whose subtotal was typed or came from the
+    // opportunity, and on one with a line written before #2952, which may still
+    // hold no `total_price` and which the roll-up then leaves out. The two
+    // derived figures follow below, in this same write.
     //
-    // A user's DELETE of one line is refused too (#2088, ruling C of #2078),
-    // and only a hand delete. Deleting the quote, or the account it cascades
-    // from, deletes its lines AS THE DELETING USER (measured: each line's
-    // `beforeDelete` sees that user), so refusing every line delete would make
-    // every settled quote with lines undeletable, against #720. The engine's
-    // cascade child delete carries the platform's declared marker
-    // `referentialCascadeDelete` (objectstack#23221, 18.0.0-next.2), at any
-    // depth, and a hand delete never does: that delete is let through. ⛔ Read
-    // nothing else to tell them apart (#1165). Measured on 18.0.0-next.3 before
-    // this leg: a rep's REST `DELETE` of an accepted quote's line answered 200.
-    if (ctx.object === 'crm_quote_line_item') {
-      // `product_title` (#2086) is a name, not a figure, and hooks are its only
-      // writers: the engine holds a caller's readonly value back from this hook.
-      // A delete removes the line, so it is a change unless the cascade issued
-      // it; its quote is the pre-image's `crm_quote`.
-      const changed = event === 'beforeDelete'
-        ? ctx.referentialCascadeDelete !== true
-        : Object.keys(input).some((k) => !['id', 'updated_at', 'updated_by', 'line_number', 'product_title'].includes(k) && input[k] !== previous?.[k]);
-      for (const id of new Set([input.crm_quote, previous?.crm_quote])) {
-        const q = changed && ctx.user?.id && typeof id === 'string' && id
-          ? await (ctx.api as HookApi | undefined)?.object('crm_quote').findOne({ where: { id }, fields: ['name', 'status'] })
-          : null;
-        if (q?.status === 'accepted' || q?.status === 'rejected' || q?.status === 'expired') {
-          // Two sentences, one per reader (#2338 item 16), as the quote's own
-          // freeze below and the closed deal's line freeze (item 15) do. A
-          // rejected quote's lines are revised once it is back at Draft. The
-          // quote is named as its title names it, by its name (#2369 row 10).
-          const what = `Quote ${String(q.name)} is`;
-          const rest = 'so its line items can no longer be added, changed or removed.';
-          const revise = q.status === 'rejected' ? ' Revise it back to Draft to change them.' : '';
-          throw Object.assign(refuse(
-            `${what} ${q.status}, ${rest}${revise}`,
-            'RECORD_LOCKED',
-            409,
-            `${what} ${STATUS_LABELS[q.status]}, ${rest}${revise}`,
-          ), { reason: q.status === 'rejected' ? 'line_rejected' : q.status === 'expired' ? 'line_expired' : 'line_accepted', params: { quote: String(q.name) } });
+    // Left alone: a settled quote, a quote with no lines left, a write that
+    // brings a `subtotal` of its own, and a roll-up that was empty before,
+    // which is `os migrate summary-nulls` filling it in and no line moving.
+    if (event === 'beforeUpdate' && typeof input.line_items_total === 'number' && !('subtotal' in input)
+      && typeof previous?.line_items_total === 'number'
+      && previous.status !== 'accepted' && previous.status !== 'rejected' && previous.status !== 'expired') {
+      const num = (v: unknown): number => (typeof v === 'number' ? v : 0);
+      const total = Math.round(input.line_items_total * 100) / 100;
+      if (total !== 0 && num(previous.subtotal) === previous.line_items_total) {
+        input.subtotal = total;
+      } else if (previous.subtotal !== total) { // an empty one too: a free first line makes it 0
+        const lines = await (ctx.api as HookApi | undefined)?.object('crm_quote_line_item').find({
+          where: { crm_quote: previous.id },
+          fields: ['quantity', 'unit_price', 'discount'],
+          top: 5000,
+        });
+        if (lines && lines.length > 0) {
+          let sum = 0;
+          for (const l of lines) sum += Math.round(num(l.quantity) * num(l.unit_price) * (1 - num(l.discount) / 100) * 100) / 100; // as `quote_total_rollup` rounds it
+          input.subtotal = Math.round(sum * 100) / 100;
         }
       }
-      return;
     }
-
-    // A quote's own delete is not frozen, settled or not: #720 keeps the
-    // records a settled quote references deletable, and #2078 excluded
-    // forbidding it. Its lines go with it, through the leg above.
-    if (event === 'beforeDelete') return;
 
     // ─── A quote starts unsettled (#2366 row 3) ─────────────────────────
     //
@@ -202,6 +174,42 @@ const quoteValidation: Hook = {
     function subject(): string {
       const label = typeof previous?.name === 'string' ? previous.name.trim() : '';
       return label ? `Quote ${label}` : 'Quote';
+    }
+
+    // ─── A large deal's quote waits for the deal's approval (hotcrm#3206) ─
+    //
+    // While the quote's opportunity is at or over the large-deal line and its
+    // Large Deal Approval is not `approved`, the quote can be drafted and
+    // edited, but a USER write that takes it INTO In Review or Presented (a
+    // create at either included) is refused: the approval decides whether the
+    // deal is pursued before a price goes out. `approved` releases it whatever
+    // the deal's Amount has done since (the excess is the quote approval's to
+    // judge, hotcrm#3207). A closed deal holds nothing here. Read as the
+    // CALLER, as the acceptance gate below reads it: a deal the caller cannot
+    // read, or a read that fails, stands down. The line is a COPY of
+    // `LARGE_DEAL_AMOUNT`, held to it by `test/deal-threshold-parity.test.ts`.
+    const nextStatus = input.status as string | undefined;
+    const entering = (nextStatus === 'in_review' || nextStatus === 'presented')
+      && (event === 'beforeInsert' || (event === 'beforeUpdate' && !!previous && previous.status !== nextStatus));
+    if (entering && ctx.user?.id) {
+      const LARGE_DEAL_LINE = 100000;
+      const dealRef = [input.crm_opportunity, previous?.crm_opportunity].find((v) => typeof v === 'string' && v);
+      const parent = dealRef
+        ? await (ctx.api as HookApi | undefined)?.object('crm_opportunity').findOne({
+          where: { id: dealRef },
+          fields: ['stage', 'amount', 'approval_status'],
+        }).catch(() => null)
+        : null;
+      const open = !!parent && !String(parent.stage).startsWith('closed_');
+      if (open && Number(parent!.amount ?? 0) >= LARGE_DEAL_LINE && parent!.approval_status !== 'approved') {
+        const named = typeof (previous?.name ?? input.name) === 'string' ? String(previous?.name ?? input.name).trim() : '';
+        throw Object.assign(refuse(
+          `Quote ${named || '(new)'} cannot move to ${nextStatus}: its opportunity (amount ${String(parent!.amount)}, approval_status ${String(parent!.approval_status ?? 'unset')}) is at or over LARGE_DEAL_AMOUNT (${LARGE_DEAL_LINE}) and not approved.`,
+          'RECORD_LOCKED',
+          409,
+          'The opportunity this quote belongs to must be approved before the quote can be submitted for review.',
+        ), { reason: 'deal_unapproved', params: { subject: named ? `Quote ${named}` : 'Quote', quote: named } });
+      }
     }
 
     // `expiration_date`'s 30-day default is the field's own `defaultValue`
@@ -243,8 +251,9 @@ const quoteValidation: Hook = {
           (k) => !allowed.has(k) && !SYSTEM_FIELDS.has(k) && input[k] !== previous[k],
         );
         if (violating.length > 0) {
-          // Every lookup on `crm_quote` a referential clear can attack.
-          const REFERENCE_FIELDS = new Set(['crm_account', 'crm_contact', 'crm_opportunity', 'crm_price_book']);
+          // Every lookup on `crm_quote` a referential clear can attack. Not
+          // `seller_company`: its delete is restricted, so no clear comes of it.
+          const REFERENCE_FIELDS = new Set(['crm_account', 'crm_contact', 'crm_opportunity', 'crm_price_book', 'submitted_by']);
           // ───────────────────────────────────── the reference-cleanup yield ──
           // #720. The engine implements `deleteBehavior: 'set_null'` by UPDATING
           // the row that HOLDS the lookup, so deleting the opportunity (or the
@@ -312,7 +321,7 @@ const quoteValidation: Hook = {
           // shows uses labels — users were shown "…is accepted; only
           // internal_notes may be edited. Attempted: discount.". The full
           // reasoning is on the opportunity freeze; `STATUS_LABELS` is at the
-          // top of the handler, shared with the line freeze.
+          // top of the handler.
           const what = `${subject()} is ${previous.status as string}`;
           const rejected = previous.status === 'rejected';
           throw Object.assign(refuse(
@@ -378,7 +387,7 @@ const quoteValidation: Hook = {
         const deal = dealId
           ? await (ctx.api as HookApi | undefined)?.object('crm_opportunity').findOne({
             where: { id: dealId },
-            fields: ['stage', 'amount', 'approved_amount', 'approval_status', 'status_change_approval_status', 'qualification_approval_status'],
+            fields: ['stage', 'amount', 'approval_status', 'status_change_approval_status', 'qualification_approval_status'],
           }).catch(() => null)
           : null;
         // Each hold is named by the field label and value the rep sees on the
@@ -386,76 +395,36 @@ const quoteValidation: Hook = {
         // line, the Large Deal Approval holds every verdict but `approved`
         // (#2334, #2350); under it, only a `pending` one (the lock).
         const LARGE_DEAL_AMOUNT = 100000;
-        // The line is judged on the larger of the deal's amount and the
-        // quote's subtotal (the maintainer's ruling D on hotcrm#2958,
-        // 2026-12-06: 「2958 选 D」). Accepting wins the deal at the quote's net
-        // (`quote_on_accepted`), so a deal judged under the line whose quote is
-        // priced over it would be won large without the approval a large deal
-        // needs. Both figures are before the quote's discount: the threshold
-        // stays on the pre-discount amount, as ruled on hotcrm#2945 (Q2).
-        const quoteSubtotal = Number(input.subtotal ?? previous.subtotal);
+        // hotcrm#3207 adjusts ruling D on hotcrm#2958: a quote priced above
+        // what the deal was approved for (or over the line on a deal under
+        // it) is now approved on the QUOTE (`quote_approval_status`,
+        // `quote.approval.hook.ts`, which refuses its acceptance until then),
+        // and the deal is not approved again. So the line is judged on the
+        // deal's amount alone here, and a deal approved for less than it now
+        // stands is not a hold: the excess is the quote's approval
+        // (hotcrm#3206, "the amount rises after approval, with a quote").
         // An absent Amount reads 0, as a null one does: `Number(undefined)` is
         // NaN, every comparison with which is false, so the gates below would
         // pass it (hotcrm#2960). A field the caller cannot read comes back absent.
         const dealAmount = Number(deal?.amount ?? 0);
-        const dealLarge = deal ? dealAmount >= LARGE_DEAL_AMOUNT : false;
-        const quoteLarge = !!deal && Number.isFinite(quoteSubtotal) && quoteSubtotal >= LARGE_DEAL_AMOUNT;
-        const large = dealLarge || quoteLarge;
+        const large = deal ? dealAmount >= LARGE_DEAL_AMOUNT : false;
         const VALUE_LABELS: Record<string, string> = { not_required: 'Not Required', pending: 'Pending', rejected: 'Rejected' };
-        // #2944 (ruling Q1 = A): `approved` holds too once the amount is above
-        // the Approved Amount, as `opportunity_lifecycle` refuses that close-won.
-        // An unset Approved Amount is a deal approved before the field existed,
-        // whose approval covers the amount as it stands (the ruling's backfill).
-        // Only at or over the line (`large`), as the close-won gate: under it
-        // no approval can be sent, so nothing would release the hold.
-        const aboveGranted = !!deal && large && deal.approval_status === 'approved'
-          && typeof deal.approved_amount === 'number' && dealAmount > deal.approved_amount;
         const holds = (d: Record<string, unknown>, f: string): boolean => f === 'approval_status'
-          ? d[f] === 'pending' || (large && d[f] !== 'approved') || aboveGranted
+          ? d[f] === 'pending' || (large && d[f] !== 'approved')
           : d[f] === 'pending' || d[f] === 'rejected';
         const held = deal && !String(deal.stage).startsWith('closed_')
           ? [['approval_status', 'Approval Status'], ['status_change_approval_status', 'Status Change Approval'], ['qualification_approval_status', 'Qualification Approval']]
             .filter(([f]) => holds(deal, f))
-            .map(([f, label]) => (f === 'approval_status' && aboveGranted
-              ? 'Amount is above the Approved Amount'
-              : `${label} is ${VALUE_LABELS[deal[f] as string] ?? VALUE_LABELS.not_required}`))
+            .map(([f, label]) => `${label} is ${VALUE_LABELS[deal[f] as string] ?? VALUE_LABELS.not_required}`)
           : [];
         // A large deal no request holds (`not_required`, unset) is waiting on
-        // nothing: what moves it on is a save of the deal, which sends it for
-        // approval — so the sentence says that instead of "once granted".
-        // A deal raised above its Approved Amount is waiting on the same save.
-        const unsent = !!deal && ((large && (deal.approval_status == null || deal.approval_status === 'not_required')) || aboveGranted);
-        // Ruling D, with #2944's Approved Amount: a quote priced over the line
-        // is accepted only when the deal's approval covers the quote's
-        // subtotal. An approval covers its Approved Amount, or, when that is
-        // unset (approved before the field existed), the deal's amount as it
-        // stands, as the hold above reads it. A deal not approved and itself
-        // over the line is the hold's to refuse; one under the line, or one
-        // approved for less than the quote, is refused here, and saving the
-        // deal as it stands would send nothing for approval, so the sentence
-        // says to bring the deal's amount up to the quote's first.
-        const covered = deal?.approval_status === 'approved'
-          ? (typeof deal.approved_amount === 'number' ? deal.approved_amount : dealAmount)
-          : null;
-        const byQuote = quoteLarge && quoteSubtotal > dealAmount
-          && (covered === null ? !dealLarge : quoteSubtotal > covered);
-        // The quote has exactly one opportunity, so "its opportunity" names the
-        // deal unambiguously — and ⛔ never by its record id.
-        if (byQuote && !String(deal?.stage).startsWith('closed_')) {
-          const amount = String(Math.round(quoteSubtotal * 100) / 100).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-          throw Object.assign(refuse(
-            `${subject()} cannot be accepted yet: its subtotal of ${amount} is a large deal, and its opportunity has not been approved as one. Bring the opportunity's amount up to the quote's and save it to send it for approval, then accept the quote once it is approved.`,
-            'RECORD_LOCKED',
-            409,
-          ), {
-            reason: 'quote_over_line',
-            params: { subject: subject(), quote: typeof previous.name === 'string' ? previous.name.trim() : '', amount },
-          });
-        }
+        // nothing: what moves it on is Submit for Approval on the deal
+        // (hotcrm#3206) — so the sentence says that instead of "once granted".
+        const unsent = !!deal && large && (deal.approval_status == null || deal.approval_status === 'not_required');
         if (held.length > 0) {
           const what = `${subject()} cannot be accepted while its opportunity is held by an approval`;
           const next = unsent
-            ? 'Save the opportunity to send it for approval, then accept the quote once it is approved.'
+            ? 'Submit the opportunity for approval, then accept the quote once it is approved.'
             : 'Accept it once the approval is granted.';
           throw Object.assign(refuse(`${what} (${held.join('; ')}): accepting it would close that deal as won. ${next}`, 'RECORD_LOCKED', 409), {
             reason: unsent ? 'held_unsent' : undefined,
@@ -474,8 +443,9 @@ const quoteValidation: Hook = {
     // `discount`, `tax` or `shipping_handling` — measured on 18.0.0-next.1,
     // that left both figures stale until some line was written, and a quote
     // accepted then drafted its contract at the stale total —
-    // `quote_total_rollup`, which writes only `subtotal`, and a create
-    // carrying a `subtotal`, `quote_generation`'s draft above all.
+    // the lines, whose sum the leg above and `quote_total_rollup` write to
+    // `subtotal` alone, and a create carrying a `subtotal`,
+    // `quote_generation`'s draft above all.
     //
     // Both figures are `readonly` (#2110), and this is why they still land:
     // the engine drops a read-only key only when the CALLER sent it, never one
@@ -484,8 +454,8 @@ const quoteValidation: Hook = {
     // create-path strip its own copy of the two figures would be dropped
     // (measured on 18.0.0-next.3: both stored null).
     //
-    // Any writer, a user or not: the rollup's write is how lines reach the
-    // header, and seeds replay. ⛔ Never on a quote settled before this write —
+    // Any writer, a user or not: the lines' sum reaches the header in the
+    // platform's own write, and seeds replay. ⛔ Never on a quote settled before this write —
     // the freeze above is not reopened, and the rollup skips one too — nor
     // with no `subtotal` to derive from, nor on the predicate path, because
     // it reads `previous` (D3, see `forecast.hook.ts`).
@@ -555,13 +525,18 @@ const quoteAccepted: Hook = {
   name: 'quote_on_accepted',
   object: 'crm_quote',
   events: ['afterUpdate'],
+  // Declared here and not a return in the body: each saved line updates its
+  // quote (the stored totals), and a body starts a sandbox to learn that it has
+  // nothing to do. A ten-line quote ran it twenty times (hotcrm#3165).
+  // It reads declared fields only: a condition that cannot be judged fails the
+  // save, whatever `onError` says.
+  condition: P`previous.status != 'accepted' && record.status == 'accepted'`,
   priority: 800,
   async: true,
   onError: 'log',
   description: 'Close-win the accepted quote’s opportunity at the quote’s net amount (subtotal less discount).',
   handler: async (ctx: HookContext) => {
     const { input, previous } = ctx;
-    if (input.status !== 'accepted' || previous?.status === 'accepted') return;
     const api = ctx.api as HookApi | undefined;
     // A record id or nothing — never boolean `false` (#714: `(a && x) || (b && y)`
     // is `false` when neither holds, and `false` in a lookup is a junk value).
@@ -827,4 +802,112 @@ const quoteAccountApproval: Hook = {
   },
 };
 
-export default [quoteValidation, quotePriceBook, quoteAccepted, quoteAccountApproval];
+/**
+ * One accepted quote per opportunity (hotcrm#3256, the batch-1 design of
+ * objectstack#32573): a person's acceptance is refused while another quote of
+ * the same opportunity is Accepted, naming that quote, and while the
+ * opportunity is Closed Lost. Before it, `quote_on_accepted` left the closed
+ * deal alone and `quote_accepted_order` checked only for an order of the same
+ * quote, so a second acceptance made a second order.
+ *
+ * Beside the approval refusal (`quote_workflow`, #2014), on its boundary:
+ * USER writes only, so system writes and imports pass; a quote with no
+ * opportunity is not judged; Closed Won alone is no refusal, so a deal closed
+ * by hand still takes its first acceptance. Existing double acceptances are
+ * left as they are: only the write that MAKES a quote Accepted is judged.
+ *
+ * `runAs: 'system'` so a quote the caller cannot read still counts: a quote is
+ * `controlled_by_parent` its ACCOUNT, not its opportunity, so an Accepted quote
+ * of the caller's deal can sit on an account the caller cannot reach, and the
+ * refusal then names a quote the caller may not be able to read. The reads are
+ * pinned to the organization (the caller's, else the quote's) and to the
+ * opportunity (AGENTS.md rules 9, 10).
+ *
+ * ⚠️ BOUNDARIES, recorded rather than hidden. The judgement is a read before
+ * the write, so two acceptances of two quotes of one opportunity that run at
+ * the same moment can both pass it. No index closes that: one Accepted quote
+ * per opportunity is a partial unique index, and partial indexes were retired
+ * at protocol 17, so the metadata cannot express it. The gap is upstream's,
+ * not this hook's.
+ */
+const quoteOneAccepted: Hook = {
+  name: 'quote_one_accepted',
+  object: 'crm_quote',
+  events: ['beforeUpdate'],
+  priority: 160,
+  runAs: 'system',
+  description: 'Refuse a person accepting a quote while another quote of its opportunity is Accepted, or while the opportunity is Closed Lost.',
+  refusals: {
+    VALIDATION_FAILED: {
+      message: '{{subject}} cannot be accepted: quote {{other}} of the same opportunity is already Accepted, and an opportunity has one accepted quote. If the customer is buying more, or the first order was cancelled, create a new opportunity for it.',
+      status: 400,
+      params: ['subject', 'quote', 'other'],
+      reasons: {
+        opportunity_closed_lost: { message: '{{subject}} cannot be accepted: its opportunity is Closed Lost. Reopen the opportunity first.' },
+      },
+    },
+  },
+  handler: async (ctx: HookContext) => {
+    // The refusal envelope. ⚠️ Mirrored from `src/sales/objects/_refusal.ts` because a lowered
+    // body has no module scope and `extractHookBody` THROWS on an import;
+    // `test/refusal-envelope.test.ts` pins every copy against it.
+    function refuse(
+      message: string,
+      code: string,
+      status: number,
+      userMessage: string = message,
+    ): Error {
+      const err = new Error(message) as Error & {
+        code: string;
+        status: number;
+        userMessage: string;
+      };
+      err.code = code;
+      err.status = status;
+      err.userMessage = userMessage;
+      return err;
+    }
+    const api = ctx.api as HookApi | undefined;
+    const input = (ctx.input ?? {}) as Record<string, unknown>;
+    const previous = (ctx.previous ?? {}) as Record<string, unknown>;
+    if (!api || !ctx.user?.id || input.status !== 'accepted' || previous.status === 'accepted') return;
+    const pick = (key: string): unknown => (key in input ? input[key] : previous[key]);
+    const dealId = pick('crm_opportunity');
+    if (typeof dealId !== 'string' || !dealId) return;
+    const org = [ctx.user?.organizationId, input.organization_id, previous.organization_id]
+      .find((v): v is string => typeof v === 'string' && v !== '');
+    const inOrg = org ? { organization_id: org } : {};
+    const label = (q: Record<string, unknown>): string => (typeof q.name === 'string' && q.name.trim())
+      || (typeof q.quote_number === 'string' ? q.quote_number.trim() : '');
+    const name = label(previous);
+    const subject = name ? `Quote ${name}` : 'Quote';
+    const others = (await api.object('crm_quote').find({
+      where: { crm_opportunity: dealId, status: 'accepted', ...inOrg },
+      fields: ['id', 'name', 'quote_number'],
+      // One is enough: the quote being accepted is not Accepted in storage (the
+      // guard above), so it is never among the rows.
+      top: 1,
+    })).filter((q) => q.id !== previous.id);
+    if (others.length > 0) {
+      const other = label(others[0]!) || 'untitled';
+      throw Object.assign(refuse(
+        `${subject} cannot be accepted: quote ${other} of the same opportunity is already Accepted, and an opportunity has one accepted quote. If the customer is buying more, or the first order was cancelled, create a new opportunity for it.`,
+        'VALIDATION_FAILED',
+        400,
+      ), { params: { subject, quote: name, other } });
+    }
+    const deal = await api.object('crm_opportunity').findOne({ where: { id: dealId, ...inOrg }, fields: ['stage'] });
+    if (deal?.stage === 'closed_lost') {
+      throw Object.assign(refuse(
+        `${subject} cannot be accepted: its opportunity is Closed Lost. Reopen the opportunity first.`,
+        'VALIDATION_FAILED',
+        400,
+      ), { reason: 'opportunity_closed_lost', params: { subject, quote: name } });
+    }
+  },
+};
+
+/** Fill Seller Company, and copy the seller onto the quote when it is accepted (hotcrm#3066). */
+const quoteSellerCompany = createSellerCompanyHook('crm_quote', 'quote_seller_company');
+
+export default [quoteValidation, quotePriceBook, quoteAccepted, quoteAccountApproval, quoteOneAccepted, quoteSellerCompany];

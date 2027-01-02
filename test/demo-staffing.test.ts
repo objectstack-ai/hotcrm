@@ -7,8 +7,10 @@ import type { VerifyStack } from '@objectstack/verify';
 import stack from './helpers/composed-stack';
 import { CrmSeedData, CrmSeedDataAllLocales } from '../objectstack.composition';
 import { CASE_DESK, caseDeskOf, DemoAdminPermissionSets, DemoOrgStaffing, DemoPipelineOwnership, TERRITORY_OWNER } from '../src/sales/sharing/demo-staffing';
+import { EXPENSE_FINANCE_REVIEW_AMOUNT } from '../src/sales/objects/_thresholds';
 import * as salesSeeds from '../src/sales/data';
 import * as serviceSeeds from '../src/service/data';
+import * as revenueSeeds from '../src/revenue/data';
 import { CrmSharing as sharingBarrel } from './helpers/src-roster';
 import { hotcrmStack, systemUpdate, type Person } from './helpers/verify-stack';
 import { regionsOf } from './helpers/flow-regions';
@@ -80,8 +82,11 @@ type ScriptRun = { exit: unknown; output: string[] };
  * harness's own sign-up door with the same email, password and name, and the
  * script receives the id the way `create-user` returns it. Every later
  * request, the persona sign-ins included, is the app's.
+ *
+ * `refusePatchOf` names one record whose PATCH is answered with a refusal, for
+ * what the script does when the server refuses a hand-over (#3069).
  */
-async function runDemoStaff(on: VerifyStack): Promise<ScriptRun> {
+async function runDemoStaff(on: VerifyStack, nth = 1, refusePatchOf?: string): Promise<ScriptRun> {
   const origin = 'http://localhost:3000';
   const realFetch = globalThis.fetch;
   vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) => {
@@ -96,6 +101,12 @@ async function runDemoStaff(on: VerifyStack): Promise<ScriptRun> {
         headers: { 'Content-Type': 'application/json' },
       });
     }
+    if (refusePatchOf && init?.method === 'PATCH' && url.pathname.endsWith(`/${refusePatchOf}`)) {
+      return new Response(JSON.stringify({ error: 'refused for the test', code: 'VALIDATION_FAILED' }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
     return on.raw(`${url.pathname}${url.search}`, init);
   });
   const output: string[] = [];
@@ -106,7 +117,8 @@ async function runDemoStaff(on: VerifyStack): Promise<ScriptRun> {
   const argv = process.argv;
   process.argv = [argv[0]!, 'demo-staffing.test', '--url', origin];
   try {
-    await import(pathToFileURL(join(REPO_ROOT, 'scripts', 'demo-staff.ts')).href);
+    // A later run needs its own copy of the module: `main()` runs on import.
+    await import(`${pathToFileURL(join(REPO_ROOT, 'scripts', 'demo-staff.ts')).href}${nth > 1 ? `?run=${nth}` : ''}`);
     await vi.waitFor(() => {
       if (exit.mock.calls.length === 0) throw new Error('scripts/demo-staff.ts has not exited yet');
     }, { timeout: 150_000, interval: 50 });
@@ -455,12 +467,11 @@ describe('staffing lines up with the rules that grant, and the nodes that route'
  * `sales_rep`, `sales_manager`, `service_agent` and `service_manager`, and Setup
  * showed no set on those positions and nobody on each set's Assigned Users panel.
  * The warning is read only for the positions a staffed person holds, the ones
- * this boot resolves (`crm_project_member` among them since the consultant,
- * #3028); `marketing_user`, `crm_ar_accountant` and the four other Project
- * Delivery positions, staffed by nobody, are held by the roster pin alone.
+ * this boot resolves; `marketing_user` and `crm_ar_accountant`, staffed by
+ * nobody, are held by the roster pin alone.
  */
 describe('each position names the sets it distributes, and none is reached by the name fold (#2200)', () => {
-  it('declares the sixteen bindings, each to a set the app ships', () => {
+  it('declares the twelve bindings, each to a set the app ships', () => {
     const declared = Object.fromEntries(
       [...positionNames].filter((p) => declaredSets(p).length > 0).map((p) => [p, declaredSets(p)]),
     );
@@ -483,13 +494,6 @@ describe('each position names the sets it distributes, and none is reached by th
       crm_marketing_user: ['marketing_user'],
       // Finance's Order to Cash set (#2315); staffed by nobody in the demo.
       crm_ar_accountant: ['ar_accountant'],
-      // Project Delivery (#2316 phase 1a). Only crm_project_member is staffed in
-      // the demo, by the consultant (#3028 ruling 7903867312); the two
-      // leadership rungs run projects and read every project's money.
-      crm_project_director: ['project_manager', 'finance_controller'],
-      crm_pmo: ['project_manager', 'finance_controller'],
-      crm_project_manager: ['project_manager'],
-      crm_project_member: ['project_member'],
       crm_finance_controller: ['finance_controller'],
     });
     expect(Object.values(declared).flat().filter((s) => !shippedSetNames.has(s)), 'a binding names a set the app does not ship').toEqual([]);
@@ -711,15 +715,14 @@ describe('the case-routing pools actually route (what this staffing lights)', ()
  * Who asks for the large-deal approvals (#2129) — read off the run in
  * `beforeAll`, not re-enacted.
  *
- * `opportunity_approval` fires on ANY update of an open deal at or above the
- * large-deal line that is not yet in approval, and the request names the
- * writer as submitter. A seeded deal opens none (the seed loader writes with
- * `skipTriggers`), so whoever makes the first write after the seed is the one
- * who asked, and that write is the script's hand-over, a PATCH of `owner_id`
- * as the dev admin with every control in force. So the request on each of the
- * two seeded open deals over the line names the DEV ADMIN as submitter, waits
- * on the sales manager, and the deal belongs to the rep its territory routes
- * it to.
+ * Since hotcrm#3206 `opportunity_approval` fires when Submit for Approval is
+ * pressed on an open deal at or above the large-deal line, and the request
+ * names the presser as submitter. A seeded deal opens none, and neither does
+ * the script's hand-over (a PATCH of `owner_id`): a save sends nothing. The
+ * script then presses the button as the dev admin (`submitLargeDeals`). So
+ * the request on each of the two seeded open deals over the line names the
+ * DEV ADMIN as submitter, waits on the sales manager, and the deal belongs to
+ * the rep its territory routes it to.
  *
  * Through 18.0.0-next.3 the script handed these deals over through the import
  * door with `runAutomations: false` and had each owner save their deal, so the
@@ -791,7 +794,7 @@ describe('the finance personas read the Order to Cash surfaces (hotcrm#2821)', (
   });
 });
 
-describe('pnpm demo:staff on the shipped app: the hand-over opens each large-deal approval, as the dev admin (#2129)', () => {
+describe('pnpm demo:staff on the shipped app: each large deal is submitted for approval, as the dev admin (#2129, hotcrm#3206)', () => {
   /** The two open deals the seed prices over the line, by name (`test/seed-consistency.test.ts` pins them). */
   const LARGE_OPEN_DEALS = ['Acme Platform Upgrade', 'Wayne Enterprise License'];
 
@@ -799,7 +802,7 @@ describe('pnpm demo:staff on the shipped app: the hand-over opens each large-dea
     expect(run.exit, `scripts/demo-staff.ts did not connect:\n${run.output.join('\n')}`).toBe(0);
   });
 
-  it("opens each large deal's request on the hand-over, waiting on the sales manager", async () => {
+  it("opens each large deal's request after the hand-over, waiting on the sales manager", async () => {
     const adminId = String((await verify.contextFor(admin)).userId);
     const personaIds = new Set(Object.values(staffed).map((p) => p.id));
     const manager = staffed[holdersOf('crm_sales_manager')[0]!.key]!.id;
@@ -869,13 +872,13 @@ describe('pnpm demo:staff hands every seeded case to its service desk (#2206)', 
   const ownerOfDesk = (desk: keyof typeof CASE_DESK) => staffed[CASE_DESK[desk]]!.id;
 
   it("waits on every routed object's whole seed: the barrels it reads carry all of CrmSeedData's rows for them", () => {
-    // `scripts/demo-staff.ts` reads the two seed barrels rather than `CrmSeedData`
+    // `scripts/demo-staff.ts` reads the three seed barrels rather than `CrmSeedData`
     // (see `seededKeysByStory`). A routed object seeded from anywhere else would
     // be routed without being waited for, which is the #2206 race again. Both
     // language stories count (#2411): the script waits on whichever one a boot writes.
     const rowsOf = (datasets: ReadonlyArray<unknown>, object: string) =>
       (datasets as AnyRec[]).filter((d) => d?.object === object).reduce((n, d) => n + (d.records?.length ?? 0), 0);
-    const barrels = Object.values({ ...salesSeeds, ...serviceSeeds });
+    const barrels = Object.values({ ...salesSeeds, ...serviceSeeds, ...revenueSeeds });
     for (const { object } of DemoPipelineOwnership) {
       expect(rowsOf(CrmSeedData, object), `${object} is routed but CrmSeedData seeds no row of it`).toBeGreaterThan(0);
       const seeded = rowsOf(CrmSeedDataAllLocales, object);
@@ -957,13 +960,12 @@ describe('pnpm demo:staff gives the dev admin export, and only where system_admi
 });
 
 /**
- * The reps have leads of their own, and a demo project has a team whose hours
- * are approved (#3023; ruling 7903867312 on #3028, 「都按推荐」). Before it every
- * seeded lead went to the sales manager, so a rep signed in to an empty Leads
- * list, and no project had a member, so nobody could book time and Project
- * Delivery read zero cost everywhere.
+ * The reps have leads of their own (#3023; ruling 7903867312 on #3028,
+ * 「都按推荐」). Before it every seeded lead went to the sales manager, so a rep
+ * signed in to an empty Leads list. The demo project's team, the other half of
+ * that card, left with Project Delivery (hotcrm#3214).
  */
-describe('pnpm demo:staff gives the reps leads and a demo project its team (#3023)', () => {
+describe('pnpm demo:staff gives the reps leads (#3023)', () => {
   const seededLeadEmails = (CrmSeedData as ReadonlyArray<AnyRec>)
     .filter((d) => d.object === 'crm_lead')
     .flatMap((d) => (d.records ?? []) as AnyRec[])
@@ -993,20 +995,170 @@ describe('pnpm demo:staff gives the reps leads and a demo project its team (#302
       expect(records.length, `${m.email} owns leads but their Leads list is empty`).toBeGreaterThan(0);
     }
   });
+});
 
-  it("staffs a demo project, and the consultant's approved week reaches its Actual Cost", async () => {
-    const members = await verify.rows('crm_project_member', {});
-    const staffedProjects = [...new Set(members.map((m) => String(m.crm_project)))];
-    expect(staffedProjects, `no demo project has a member\n${run.output.join('\n')}`).not.toEqual([]);
-    const approved = await verify.rows('crm_timesheet', { crm_project: { $in: staffedProjects }, status: 'approved' });
-    expect(approved.length, `no timesheet on a staffed project is approved\n${run.output.join('\n')}`).toBeGreaterThan(0);
-    expect(approved.every((t) => String(t.owner_id) === staffed.project_consultant!.id), 'an approved timesheet is not the consultant\'s').toBe(true);
-    const projects = await verify.rows('crm_project', { id: { $in: staffedProjects } });
-    expect(
-      projects.reduce((n, p) => n + Number(p.actual_cost ?? 0), 0),
-      'the approved hours cost nothing, so the Project Delivery dashboard still reads zero',
-    ).toBeGreaterThan(0);
+/**
+ * The expense story (#3038; D2 a and D3 a on #3036, 「都按推荐」). The script
+ * signs in as each person and fails when one of their expense lists is empty,
+ * which 'finishes with its own verdict green' above reads. Pinned here is what
+ * its counts do not say: who manages whom, and that no status was written by
+ * hand, since every report and request sent has its approval behind it.
+ */
+describe('pnpm demo:staff files expenses through the real approvals (#3038)', () => {
+  it('gives the two reps the sales manager, and nobody else a manager', async () => {
+    const users = await verify.rows('sys_user', { id: { $in: Object.values(staffed).map((p) => p.id) } });
+    const managerOf = Object.fromEntries(
+      Object.entries(staffed).map(([key, p]) => [key, users.find((u) => String(u.id) === p.id)?.manager_id ?? null]),
+    );
+    const manager = staffed.sales_manager!.id;
+    expect(managerOf).toEqual({
+      ...Object.fromEntries(Object.keys(staffed).map((key) => [key, null])),
+      na_rep: manager,
+      eu_rep: manager,
+    });
   });
+
+  it('reaches every status through an approval, and leaves the large report with finance', async () => {
+    const requests = await verify.rows('sys_approval_request', { object_name: { $in: ['crm_expense_report', 'crm_expense_request'] } });
+    const sent = [
+      ...(await verify.rows('crm_expense_report', {})),
+      ...(await verify.rows('crm_expense_request', { status: { $ne: 'draft' } })),
+    ];
+    expect(sent.length, `nothing was sent\n${run.output.join('\n')}`).toBeGreaterThan(0);
+    const DECIDED: Record<string, string> = { submitted: 'pending', approved: 'approved', paid: 'approved', rejected: 'rejected' };
+    for (const record of sent) {
+      const own = requests.filter((r) => String(r.record_id) === String(record.id)).map((r) => String(r.status));
+      expect(own, `${record.name} reads ${record.status}`).toContain(DECIDED[String(record.status)]);
+    }
+
+    const [large, ...others] = (await verify.rows('crm_expense_report', {}))
+      .filter((r) => Number(r.total_amount) >= EXPENSE_FINANCE_REVIEW_AMOUNT);
+    expect(others).toEqual([]);
+    const [finance] = requests.filter((r) => String(r.record_id) === String(large!.id) && r.status === 'pending');
+    expect(finance).toMatchObject({ current_step: 'finance_review', pending_approvers: staffed.finance_controller!.id });
+  });
+});
+
+/**
+ * The article votes (#3039; D5 a on #3036, 「都按推荐」). The script fails when an
+ * article's counts are not its votes, which its verdict above reads. Pinned here:
+ * the counts a demo opens on, who votes, and that running again only fills gaps.
+ */
+describe('pnpm demo:staff has the demo people vote on knowledge articles (#3039)', () => {
+  const votes = async () => (await verify.rows('crm_article_feedback', {}))
+    .map((v) => ({ id: String(v.id), article: String(v.crm_knowledge_article), voter: String(v.owner_id), verdict: String(v.verdict) }));
+  const key = (v: { article: string; voter: string; verdict: string }) => `${v.article} ${v.voter} ${v.verdict}`;
+
+  it('shows Helpful on at least four published articles and Not Helpful on at least one, a vote per reader', async () => {
+    const articles = await verify.rows('crm_knowledge_article', {});
+    const helpful = articles.filter((a) => Number(a.helpful_count) > 0);
+    const notHelpful = articles.filter((a) => Number(a.not_helpful_count) > 0);
+    expect(helpful.length, run.output.join('\n')).toBeGreaterThanOrEqual(4);
+    expect(notHelpful.length).toBeGreaterThanOrEqual(1);
+    expect([...helpful, ...notHelpful].filter((a) => a.status !== 'published')).toEqual([]);
+
+    const cast = await votes();
+    expect(new Set(cast.map((v) => `${v.article} ${v.voter}`)).size).toBe(cast.length);
+    // The service desk and the reps: the finance people hold no grant on the votes.
+    const voters = Object.keys(staffed).filter((k) => cast.some((v) => v.voter === staffed[k]!.id));
+    expect(voters.sort()).toEqual(['eu_rep', 'na_rep', 'service_agent', 'service_manager']);
+  });
+
+  it('casts only the missing vote when run again, and leaves a changed one alone', async () => {
+    const before = await votes();
+    const missing = before.find((v) => v.voter === staffed.service_agent!.id && v.verdict === 'helpful')!;
+    const changed = before.find((v) => v.voter === staffed.na_rep!.id && v.verdict === 'helpful')!;
+    await verify.hooks.run('crm_article_feedback', 'delete', { id: missing.id }, { as: admin });
+    await verify.actions.run('crm_knowledge_article', 'mark_article_not_helpful', { as: staffed.na_rep!.token, recordId: changed.article });
+
+    const again = await runDemoStaff(verify, 2);
+    expect(again.exit, again.output.join('\n')).toBe(0);
+    const expected = before.map((v) => (v.id === changed.id ? { ...v, verdict: 'not_helpful' } : v));
+    const after = await votes();
+    expect(after.map(key).sort()).toEqual(expected.map(key).sort());
+    const kept = new Set(after.map((v) => v.id));
+    expect(before.filter((v) => !kept.has(v.id))).toEqual([missing]);
+  }, 180_000);
+});
+
+/**
+ * Quotes, contracts and orders belong to their own owner (#3069), so the demo
+ * rep opens the ones she holds. The sample data puts every one of them on a
+ * North American account; the other rep has none, and nothing here hands him
+ * one. The billing rows are never written by the script: the app derives their
+ * owner from their order, else their contract (`owner-follows-source.flow.ts`).
+ */
+describe('pnpm demo:staff hands quotes, contracts and orders to the seller (#3069)', () => {
+  const DOCUMENTS = ['crm_quote', 'crm_contract', 'crm_sales_order'] as const;
+  const BILLING = ['crm_billing_milestone', 'crm_invoice', 'crm_payment'] as const;
+  const adminId = async () => String((await verify.contextFor(admin)).userId);
+  const one = async (object: string, where: AnyRec) => {
+    const rows = await verify.rows(object, where);
+    expect(rows, `${object} ${JSON.stringify(where)}`).toHaveLength(1);
+    return rows[0]!;
+  };
+
+  it.each(DOCUMENTS)('leaves no seeded %s with the dev admin: each is with the owner of its deal, else with the rep of its account', async (object) => {
+    const deals = new Map((await verify.rows('crm_opportunity', {})).map((d) => [String(d.id), String(d.owner_id)]));
+    const territories = new Map((await verify.rows('crm_account', {})).map((a) => [String(a.id), String(a.territory)]));
+    const rows = await verify.rows(object, {});
+    expect(rows.length, `no seeded ${object}`).toBeGreaterThan(0);
+    for (const row of rows) {
+      const byAccount = staffed[TERRITORY_OWNER[territories.get(String(row.crm_account)) as keyof typeof TERRITORY_OWNER]]!.id;
+      const wanted = row.crm_opportunity ? deals.get(String(row.crm_opportunity)) : byAccount;
+      expect(String(row.owner_id), `${object} ${String(row.name)}\n${run.output.join('\n')}`).toBe(wanted);
+    }
+  });
+
+  it.each(BILLING)('the app moves each %s of those orders and contracts along', async (object) => {
+    const owners = new Map<string, string>();
+    for (const source of ['crm_sales_order', 'crm_contract']) {
+      for (const row of await verify.rows(source, {})) owners.set(String(row.id), String(row.owner_id));
+    }
+    const rows = (await verify.rows(object, {})).filter((r) => r.crm_sales_order || r.crm_contract);
+    expect(rows.length, `no seeded ${object} on an order or a contract`).toBeGreaterThan(0);
+    for (const row of rows) {
+      expect(String(row.owner_id), `${object} ${String(row.id)}`).toBe(owners.get(String(row.crm_sales_order ?? row.crm_contract)));
+    }
+  });
+
+  it('gives the North America rep some of each to open, signed in as her', async () => {
+    const rep = staffed.na_rep!;
+    for (const object of [...DOCUMENTS, ...BILLING]) {
+      const res = await verify.apiAs(rep.token, 'POST', `/data/${object}/query`, { fields: ['id', 'owner_id'], top: 500 });
+      expect(res.status, await res.clone().text()).toBe(200);
+      const own = (((await res.json()).records ?? []) as AnyRec[]).filter((r) => String(r.owner_id) === rep.id);
+      expect(own.length, `she opens no ${object} of her own`).toBeGreaterThan(0);
+    }
+  });
+
+  it('run again: the deal beats the territory, a document in approval stays, a refused one stays and fails the run by name', async () => {
+    const owner = await adminId();
+    const quoteOnDeal = await one('crm_quote', { name: 'Globex Manufacturing Suite Proposal' });
+    const quoteWithoutDeal = await one('crm_quote', { name: 'Stark Medical Pilot Quote' });
+    const draft = await one('crm_contract', { status: 'draft' });
+    const order = await one('crm_sales_order', { name: 'Initech Scanner Kit Order' });
+    // A deal on a North American account that the other rep holds.
+    await systemUpdate(verify, 'crm_opportunity', { id: quoteOnDeal.crm_opportunity, owner_id: staffed.eu_rep!.id });
+    for (const [object, row] of [['crm_quote', quoteOnDeal], ['crm_quote', quoteWithoutDeal], ['crm_contract', draft], ['crm_sales_order', order]] as const) {
+      await systemUpdate(verify, object, { id: row.id, owner_id: owner });
+    }
+    await verify.actions.run('crm_contract', 'submit_contract_approval', { as: admin, recordId: String(draft.id) });
+    expect(await verify.rows('sys_approval_request', { record_id: draft.id, status: 'pending' })).toHaveLength(1);
+
+    const again = await runDemoStaff(verify, 3, String(order.id));
+    const said = again.output.join('\n');
+    const ownerOf = async (object: string, row: AnyRec) => String((await one(object, { id: row.id })).owner_id);
+    expect(await ownerOf('crm_quote', quoteOnDeal), said).toBe(staffed.eu_rep!.id);
+    expect(await ownerOf('crm_quote', quoteWithoutDeal), said).toBe(staffed.na_rep!.id);
+    expect(await ownerOf('crm_contract', draft), said).toBe(owner);
+    expect(await ownerOf('crm_sales_order', order), said).toBe(owner);
+    expect(again.exit, said).toBe(1);
+    const failures = said.slice(said.indexOf('🔴')).split('\n').slice(1).filter((l) => l.trim() !== '');
+    expect(failures, said).toHaveLength(1);
+    expect(failures[0]).toContain(`crm_sales_order/${String(order.id)}`);
+    expect(failures[0]).toContain('refused for the test');
+  }, 180_000);
 });
 
 describe('the published artifact cannot create these people (#640 hard constraint)', () => {

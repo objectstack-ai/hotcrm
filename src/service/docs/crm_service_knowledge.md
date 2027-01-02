@@ -15,11 +15,21 @@ searchable library of solutions — for agents to reference while resolving a
 case and for customers to self-serve. Keeping articles current and well-titled
 is the main lever for deflection and faster resolution times.
 
+## The language is chosen before publishing
+
+A new article has no language until its author chooses one. A draft may leave
+**Language** empty; publishing needs it, because readers see it when they open
+a published article from its share link. The rule is the same in the form, on an
+import and through an integration: a row imported as **Published** with no
+language is refused, and the other rows are not affected. An article that was
+already published without a language keeps working and can still be edited; if
+it is archived, publishing it again needs a language.
+
 ## Which article resolved a case
 
 A case records the article that resolved it. **Resolved by Article**, in the
 case's Resolution group, is offered on the **Close Case** screen and can be set
-on the record at any time. It is separate from **Originating Case** on the
+on the record at any time. It is separate from **Source Case** on the
 article, which points the other way — the case an article was *written from*.
 The two answer different questions, and a good article usually has one origin
 and many resolutions.
@@ -49,8 +59,10 @@ instead of adding another.
 
 After each press a message says whether your vote was recorded, changed, or was
 already that verdict, with the article's current **Helpful** and **Not
-Helpful** counts. The same two counts sit in the article's header, next to its
-category, status and audience; the article page opens on its body.
+Helpful** counts. The same two counts are in the **Engagement** section of the
+article's page: click the section to open it. On a phone it is in the
+**Details** tab. The article's text is in the
+**Content** section, the first on the page.
 
 > *Public* audience is still a statement of intent rather than a publication
 > channel: no customer-facing surface serves articles today, and the guest

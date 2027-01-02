@@ -1,6 +1,8 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import type { Page } from '@objectstack/spec/ui';
+import { P } from '@objectstack/spec';
+import { sellerHeaderLines } from './_seller-lines';
 
 /**
  * Contract Print Page — the contract as a document (REQ-0008 phase 2, #2317).
@@ -57,11 +59,11 @@ export const ContractPrintPage: Page = {
 
   regions: [
     {
-      // The seller line, as on the quote's document: the product name, which
-      // reads the same in every locale.
+      // The company that sells: its legal name and tax number, as on the
+      // quote's document (hotcrm#3066).
       name: 'header',
       components: [
-        { type: 'element:text', id: 'contract_print_seller', properties: { content: 'HotCRM' } },
+        ...sellerHeaderLines('contract_print'),
         { type: 'element:divider', id: 'contract_print_rule' },
       ],
     },
@@ -74,7 +76,7 @@ export const ContractPrintPage: Page = {
           // CUSTOMER reads, and `{ group: 'parties' }` would print
           // `crm_opportunity`, the internal deal the contract came from, with
           // it; `{ group: 'basic' }` would print the `description` and the
-          // external DMS link. The seller is the header's line and the
+          // external DMS link. The seller is the header's lines and the
           // contract's owner, the person who answers for it. The section key is
           // `parties` so its label is the one the packs carry for the group.
           type: 'record:details',
@@ -94,9 +96,8 @@ export const ContractPrintPage: Page = {
           // The term prints whole: every member of `terms` is something the
           // customer signs, so the group reference is enough (rung 2).
           //
-          // Term, value and renewal are one block each, not one block of three:
-          // `avoidBreakInside`
-          // keeps a block on one page, so a single tall block left most of
+          // Term and value are one block each, not one block of two:
+          // `avoidBreakInside` keeps a block on one page, so a single tall block left most of
           // page 1 blank and pushed the signatures onto a page of their own
           // (measured: three pages, now two).
           type: 'record:details',
@@ -111,8 +112,16 @@ export const ContractPrintPage: Page = {
           // roll-ups to that group (`src/o2c/extensions/`), planned, invoiced,
           // received and what is left. A field added to the group is not
           // printed until it is named here.
+          //
+          // Not printed when the contract carries no value to agree on
+          // (#3123): 0 on an Other contract is "no amount" (an NDA), and the
+          // block would print 0.00 and the list's default payment term, which
+          // nobody chose. A framework agreement with 0 has no ceiling, and
+          // prints the next block instead.
           type: 'record:details',
           id: 'contract_print_value',
+          visibleWhen: P`!has(record.contract_form) || !(record.contract_form in ["other", "framework"])
+            || (has(record.contract_value) && record.contract_value != null && double(record.contract_value) > 0.0)`,
           properties: {
             sections: [
               {
@@ -126,19 +135,35 @@ export const ContractPrintPage: Page = {
           },
         },
         {
-          // Enumerated for the same reason. The group's other member,
-          // `renewal_notice_days`, is not a term of the contract: it is how
-          // many days ahead the `contract_renewal` sweep reminds the owner,
-          // 30 unless someone changes it, and on a signed document it would
-          // read as a notice period the two sides agreed (#3115).
+          // A framework agreement without a ceiling (value 0, #3089): the same
+          // block without the value, since 0.00 would read as an agreed amount
+          // (#3123). How it bills and when it is paid are agreed all the same.
+          // It is a block of its own because a condition belongs to a block,
+          // not to one field of a section.
+          //
+          // Its heading cannot be the `value` section's, which names the line
+          // that is left out, so the section has no `name` and its label is an
+          // inline locale map, as in the signature block below.
           type: 'record:details',
-          id: 'contract_print_renewal',
+          id: 'contract_print_billing',
+          visibleWhen: P`has(record.contract_form) && record.contract_form == "framework"
+            && !(has(record.contract_value) && record.contract_value != null && double(record.contract_value) > 0.0)`,
           properties: {
             sections: [
-              { name: 'renewal', label: 'Renewal', icon: 'refresh-ccw', columns: 2, fields: ['auto_renewal'] },
+              {
+                label: { en: 'Billing', 'zh-CN': '计费', 'ja-JP': '請求', 'es-ES': 'Facturación' },
+                icon: 'dollar-sign',
+                columns: 2,
+                fields: ['billing_frequency', 'payment_terms', 'billing_address'],
+              },
             ],
           },
         },
+        // The `renewal` group is not printed at all. Renewal Notice (Days) is
+        // the owner's reminder (#3115), and Auto Renewal opens a renewal deal
+        // for the seller while the contract still becomes Expired at its end
+        // date: a ticked box would promise the customer a renewal that does
+        // not happen (#3123). Agreed renewal terms go in Special Terms.
         {
           // The signature block: a line each for the customer and for the
           // seller, left blank for ink. What comes back signed is filed as the
@@ -173,8 +198,15 @@ export const ContractPrintPage: Page = {
                 id: 'contract_print_sign_seller',
                 properties: {
                   variant: 'h4',
-                  content: { en: 'For HotCRM', 'zh-CN': 'HotCRM 方', 'ja-JP': 'HotCRM', 'es-ES': 'Por HotCRM' },
+                  content: { en: 'For the seller', 'zh-CN': '卖方', 'ja-JP': '売主', 'es-ES': 'Por la empresa vendedora' },
                 },
+              },
+              {
+                // The company that signs (hotcrm#3066), as in the header.
+                type: 'element:text',
+                id: 'contract_print_sign_seller_name',
+                visibleWhen: P`has(record.seller_name) && !isBlank(record.seller_name)`,
+                properties: { content: '${record.seller_name}' },
               },
               {
                 type: 'element:text',

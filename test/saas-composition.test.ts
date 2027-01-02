@@ -4,8 +4,8 @@ import { describe, it, expect, beforeAll, vi } from 'vitest';
 import { PLATFORM_CAPABILITIES } from '@objectstack/spec/security';
 import defaultStack from './helpers/composed-stack';
 import {
-  CrmSeedDataAllLocales, SaasTenantSeedData, ServiceSeedData, RevenueSeedData, MarketingSeedData, PsaSeedData, O2cSeedData, ExpenseSeedData,
-  AppSeedData, serviceStack, revenueStack, marketingStack, psaStack, o2cStack, expenseStack, appStack,
+  CrmSeedDataAllLocales, SaasTenantSeedData, ServiceSeedData, RevenueSeedData, MarketingSeedData, O2cSeedData, ExpenseSeedData,
+  AppSeedData, serviceStack, revenueStack, marketingStack, o2cStack, expenseStack, appStack,
 } from '../objectstack.composition';
 import { COMPOSITION_ENV_VAR, resolveComposition } from '../src/sales/data/index';
 import { SystemAdminProfile } from '../src/sales/profiles/system-admin.profile';
@@ -20,10 +20,9 @@ const pause = pauseGate(import.meta.url);
  * The SaaS / multi-org composition (#1361).
  *
  * `HOTCRM_COMPOSITION=saas` assembles the shape a multi-org operator deploys on
- * the enterprise runtime under a walled tenancy posture. Three registrations
- * differ from the community app — the seed families, the admin permission set,
- * and the Admin Manual's audience, which follows that set (#2327) — and
- * nothing else does; these tests pin BOTH
+ * the enterprise runtime under a walled tenancy posture. Two registrations
+ * differ from the community app — the seed families and the admin permission
+ * set — and nothing else does; these tests pin BOTH
  * directions, because the two failure modes are opposite and equally bad:
  *
  *  - the SaaS shape quietly keeping something (a tenant receives another
@@ -139,11 +138,6 @@ describe('the default composition is the community app, untouched', () => {
       'crm_campaign', 'crm_campaign_member', 'crm_campaign_member',
       'crm_campaign', 'crm_campaign_member', 'crm_campaign_member',
     ]);
-    expect(objectsOf(psaStack.data)).toEqual(objectsOf(PsaSeedData));
-    expect(objectsOf(psaStack.data)).toEqual([
-      'crm_rate_card', 'crm_project', 'crm_project_task', 'crm_project_budget', 'crm_project_budget_line',
-      'crm_rate_card', 'crm_project', 'crm_project_task', 'crm_project_budget', 'crm_project_budget_line',
-    ]);
     expect(objectsOf(o2cStack.data)).toEqual(objectsOf(O2cSeedData));
     // Order to Cash (#2529): the plan, its invoices, their payments.
     expect(objectsOf(o2cStack.data)).toEqual([
@@ -155,7 +149,7 @@ describe('the default composition is the community app, untouched', () => {
     expect(objectsOf(expenseStack.data)).toEqual(['crm_expense_standard', 'crm_expense_standard']);
     expect(objectsOf(appStack.data)).toEqual(objectsOf(AppSeedData));
     expect(
-      [serviceStack, revenueStack, marketingStack, psaStack, o2cStack, expenseStack, appStack].flatMap((stack) => objectsOf(stack.data)).sort(),
+      [serviceStack, revenueStack, marketingStack, o2cStack, expenseStack, appStack].flatMap((stack) => objectsOf(stack.data)).sort(),
     ).toEqual(objectsOf(CrmSeedDataAllLocales).sort());
   });
 
@@ -264,16 +258,11 @@ pause.describe('HOTCRM_COMPOSITION=saas', () => {
     );
   });
 
-  it('gates the Admin Manual on tenant_admin, the admin set this shape registers (#2327)', () => {
-    // A book gated on a set the install does not register is readable by
-    // nobody, the administrator included (measured on 18.2.0), so the audience
-    // must move with the set — in both directions.
-    const audienceOf = (books: AnyRec[] = []) => books.find((b) => b.name === 'crm_admin_manual')?.audience;
-    expect(audienceOf(saas.books as AnyRec[])).toEqual({ permissionSet: 'tenant_admin' });
-    expect(audienceOf((defaultStack as AnyRec).books as AnyRec[])).toEqual({ permissionSet: 'system_admin' });
-    // The other books are the community app's, unchanged.
-    const others = (books: AnyRec[] = []) => books.filter((b) => b.name !== 'crm_admin_manual');
-    expect(others(saas.books as AnyRec[])).toEqual(others((defaultStack as AnyRec).books as AnyRec[]));
+  it('registers the community books, the Admin Manual gated on `setup.access` included (#3105)', () => {
+    // A platform capability, not a set: it needs no swap beside the admin set.
+    const books = saas.books as AnyRec[];
+    expect(books.find((b) => b.name === 'crm_admin_manual')?.audience).toEqual({ systemPermission: 'setup.access' });
+    expect(books).toEqual((defaultStack as AnyRec).books);
   });
 
   it('keeps the demo staffing table out of the stack here too (#640)', () => {

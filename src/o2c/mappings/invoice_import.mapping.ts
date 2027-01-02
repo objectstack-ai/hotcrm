@@ -12,10 +12,15 @@ import { defineMapping } from '@objectstack/spec/data';
  * a named mapping projects ONLY the columns below, and `mode` / `upsertKey`
  * are defaults a request may override.
  *
- * - **Upsert on `erp_ref`.** The invoice's key in finance's system, `unique`
- *   on the object: importing the same reference again updates that invoice
- *   rather than adding a second one. An ERP writing through REST batch upsert
- *   uses the same key.
+ * - **Upsert on `erp_ref`.** The invoice's key in finance's system, unique
+ *   inside a company (hotcrm#3067): importing the same reference again updates
+ *   that company's invoice rather than adding a second one. The platform looks
+ *   for it in the company a new invoice of the row would get
+ *   (`owningCompany` on the object), so two companies' INV-001 are two
+ *   invoices, in one file too. A record of no company is in none of them, also
+ *   where there is one company: a member's file does not find what a person
+ *   outside it entered. An organization without a company has one set of
+ *   references.
  * - **References resolve by their titles.** `Account` takes the account's
  *   name, `Contract` the contract number (`CTR-0001`, unique, which the
  *   pipeline also tries, as for `Order` below) or the contract's name (its
@@ -23,9 +28,11 @@ import { defineMapping } from '@objectstack/spec/data';
  *   safe spelling); the import pipeline
  *   resolves a reference cell against the target's title, and a cell that
  *   matches nothing fails its row. `Order` (hotcrm#2560) takes the order
- *   number (`SO-0001`) or the order's External Reference: the pipeline also
- *   tries the target's unique fields, and both are unique (an autonumber
- *   counts as one), so either spelling of the same order resolves.
+ *   number (`SO-0001`), which the pipeline tries as a unique field of the
+ *   target, or the order's record id. The order's External Reference is
+ *   unique inside a company only (hotcrm#3067); since ObjectStack 19.1.0 the
+ *   pipeline looks it up in the company of the row, never in another, and
+ *   refuses the row with `reference_not_found` where that company is unclear.
  * - **The account is what an invoice belongs to** (hotcrm#2557). A row names
  *   it, or names an order or a contract and the account is filled
  *   from it (`../objects/_row-stamp.ts`); a row naming an account is refused
@@ -46,7 +53,13 @@ import { defineMapping } from '@objectstack/spec/data';
  *   that creates an invoice. A Cancelled row follows the invoice's void rules
  *   (`../objects/invoice.object.ts`): an e-invoice cannot be Cancelled, and a
  *   paper one needs `Void Reason`, `Void Date` in its issue month and
- *   `All Copies Recovered` = `true`.
+ *   `All Copies Recovered` = `true`. The row is a void registered now
+ *   (hotcrm#3141): in the issue month, or by the Finance Controller in the
+ *   month after with `Late Registration Reason` and `Voided for Tax in the
+ *   Issue Month` = `true` (`invoice_void_guard`, `../objects/invoice.hook.ts`).
+ * - **Total (Tax Incl.)** (hotcrm#3145) is the invoice's total, tax included,
+ *   the 价税合计 on its face. The column was named `Amount` before; a file
+ *   that still names it so imports unchanged.
  * - **`source` is `import`** on every row, a constant — which also stamps
  *   Synced At (`../objects/_row-stamp.ts`).
  */
@@ -60,6 +73,11 @@ export const InvoiceImportMapping = defineMapping({
 
   fieldMapping: [
     { source: 'ERP Reference', target: 'erp_ref' },
+    // Whose invoice it is, in a group of companies (hotcrm#3067): the name of
+    // the company's business unit. Not "Company", the header other systems give
+    // the customer's name. Empty or left out, the row takes the company of its
+    // request, order or contract, else its importer's.
+    { source: 'Owning Company', target: 'owning_company_id', transform: 'lookup' },
     { source: 'Invoice Number', target: 'invoice_number' },
     { source: 'Account', target: 'crm_account', transform: 'lookup' },
     { source: 'Order', target: 'crm_sales_order', transform: 'lookup' },
@@ -71,7 +89,13 @@ export const InvoiceImportMapping = defineMapping({
     { source: 'Invoice Request', target: 'crm_invoice_request', transform: 'lookup' },
     { source: 'Issue Date', target: 'issue_date' },
     { source: 'Due Date', target: 'due_date' },
-    { source: 'Amount', target: 'amount' },
+    // The total as the invoice face names it, 价税合计 (hotcrm#3145). A file
+    // made before still names the column `Amount` and imports as it did:
+    // `join` reads whichever of the two the file carries (a file carries one;
+    // with both, they would run together, so the template carries only the
+    // new name; `test/import-mappings.test.ts` lists `Amount` as a former
+    // header for that reason).
+    { source: ['Total (Tax Incl.)', 'Amount'], target: 'amount', transform: 'join', params: { separator: '' } },
     // Type and medium (hotcrm#3052): required on a new invoice, so a row that
     // creates one names both; a row updating an older invoice may leave them
     // empty. The English option labels and the Chinese official names are
@@ -124,6 +148,9 @@ export const InvoiceImportMapping = defineMapping({
     { source: 'Void Reason', target: 'void_reason' },
     { source: 'Void Date', target: 'void_date' },
     { source: 'All Copies Recovered', target: 'copies_recovered' },
+    // A void registered in the month after the issue month (hotcrm#3141).
+    { source: 'Late Registration Reason', target: 'void_late_reason' },
+    { source: 'Voided for Tax in the Issue Month', target: 'void_tax_confirmed' },
     { source: 'Source', target: 'source', transform: 'constant', params: { value: 'import' } },
   ],
 });

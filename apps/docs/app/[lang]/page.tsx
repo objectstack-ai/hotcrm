@@ -9,7 +9,7 @@ import { homeCopy } from '@/components/product/home-copy';
 /**
  * The product homepage at the site root (#2608). Until this card the root only
  * redirected to `/docs`, so a first-time visitor landed in a manual. Sections,
- * in the card's order: headline, business chain, six apps, three scenarios, AI,
+ * in the card's order: headline, business chain, the apps, the sample scenarios, AI,
  * boundaries, open source and deployment, partners and developers. The hero
  * shot and the one-per-app shots are the README's screenshots (#2694).
  */
@@ -90,7 +90,7 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
         <Section>
           <H2>{home.scenarios.title}</H2>
           <p className="mb-4 text-fd-muted-foreground">{home.scenarios.intro}</p>
-          <div className="grid gap-3 md:grid-cols-3">
+          <div className="grid gap-3 md:grid-cols-2">
             {home.scenarios.items.map((s) => (
               <Link
                 key={s.href}

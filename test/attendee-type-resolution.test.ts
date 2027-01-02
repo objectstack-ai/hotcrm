@@ -8,6 +8,7 @@ import stack from './helpers/composed-stack';
 import { ATTENDEE_RESOLUTIONS } from '../src/sales/objects/event_attendee.object';
 import { eventAttendeesFromContacts, eventAttendeesFromLeads } from '../src/sales/data/activity.seed';
 import { registerStackPicklists } from './helpers/stack-picklists';
+import { listColumns } from './helpers/list-columns';
 
 /**
  * The organization every write here carries: since 18.1.0 the driver creates
@@ -113,9 +114,10 @@ describe('the four resolutions are one declared correspondence', () => {
   });
 
   it('shows every resolution column in the attendee panel on a meeting (#2338 item 8)', () => {
-    // The panel reads `relatedListColumns` on this lookup. Without it, it fell
-    // back to `highlightFields` and showed no name at all.
-    const columns = (EVENT_ATTENDEE.fields.crm_event.relatedListColumns ?? []) as string[];
+    // The panel reads the event's `relatedLists` entry for it (the lookup's
+    // `relatedListColumns` before spec 19.1). Without it, it fell back to
+    // `highlightFields` and showed no name at all.
+    const columns = (listColumns('crm_event', 'crm_event_attendee') ?? []) as string[];
     expect(columns.slice(0, ATTENDEE_RESOLUTIONS.length)).toEqual(ATTENDEE_RESOLUTIONS.map((r) => r.column));
   });
 

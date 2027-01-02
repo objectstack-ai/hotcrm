@@ -12,7 +12,7 @@ export const esES: EmailTemplatePack = {
   'crm.invoice_request_rejected': {
     label: 'Solicitud de factura rechazada',
     subject: 'La solicitud de factura {{number}} se rechazó',
-    bodyHtml: '<p>Tu solicitud de factura {{number}} se rechazó. Lee el comentario del aprobador en la solicitud y corrígela y envíala de nuevo, o cancélala.</p>',
+    bodyHtml: '<p>Tu solicitud de factura {{number}} se rechazó. Comentario del aprobador: {{comment}}</p><p>Corrige la solicitud y envíala de nuevo, o cancélala.</p>',
   },
   'crm.invoice_registered': {
     label: 'Factura registrada',
@@ -33,5 +33,10 @@ export const esES: EmailTemplatePack = {
     label: 'Rectificación en rojo registrada',
     subject: 'Factura {{invoice}} rectificada en rojo con {{red_invoice}}',
     bodyHtml: '<p>Finanzas registró la factura rectificativa {{red_invoice}} de tu solicitud de rectificación en rojo {{number}}. La factura {{invoice}} está Rectificada en rojo y ya no cuenta como facturada.</p>',
+  },
+  'crm.contract_plan_adjust': {
+    label: 'Ajustar el plan de cobro del contrato',
+    subject: 'Ajuste el plan de cobro de {{contract}}',
+    bodyHtml: '<p>El valor del contrato {{contract}} es ahora {{value | number:2}}. Su plan de cobro no se ha cambiado, porque tiene varios pasos, cobros recibidos, un paso de una facturación o un valor de 0. Ajuste el plan a mano para que coincida con el nuevo valor.</p>',
   },
 };

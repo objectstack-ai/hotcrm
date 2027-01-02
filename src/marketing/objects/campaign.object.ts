@@ -52,6 +52,11 @@ export const Campaign = ObjectSchema.create({
     { key: 'assets',     label: 'Campaign Assets',      icon: 'link', collapse: 'collapsed' },
   ],
 
+  relatedLists: [
+    { list: 'crm_campaign_member', columns: ['crm_lead', 'crm_contact', 'added_date', 'status', 'response_date'] },
+    '*',
+  ],
+
   fields: {
     // Platform ownership anchor — canonical note in `account.object.ts` (#548).
     owner_id: Field.lookup('sys_user', {

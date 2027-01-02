@@ -33,12 +33,10 @@ import { ExpenseReportViews, ExpenseRequestLineViews, ExpenseRequestViews, Expen
 export const expenseHooks = [expenseHook, expenseReportHook, expenseRequestHook, expenseRequestLineHook].flat();
 
 /**
- * This package's flows: the approval of an expense report with no project
- * and of a travel request with no project (hotcrm#2578). A report or a request on a project goes to its
- * Project Manager through Project Delivery's flows (`src/psa/flows/`,
- * hotcrm#2575); each approval here starts only when the record names no project.
- * A reassign of the first step of either path writes the new approver back to
- * the record (hotcrm#2972).
+ * This package's flows: the approval of an expense report and of a travel
+ * request (hotcrm#2578), each by the submitter's manager. A reassign of the
+ * first step of either writes the new approver back to the record
+ * (hotcrm#2972).
  */
 export const expenseFlows = [
   ExpenseReportApprovalFlow,
@@ -78,7 +76,7 @@ export type HotCrmExpenseCollections = Pick<ObjectStackDefinitionInput, 'data'>;
  * 应该是一个单独的软件包吧，很多系统还是单独的产品呢」, and the adopted card
  * option 「单独的报销包」): every employee records expenses, not only project
  * staff. A `type: 'module'` package shipped inside the one HotCRM artifact,
- * as `src/o2c/` and `src/psa/` are, with its own app, and switched on or off
+ * as `src/o2c/` is, with its own app, and switched on or off
  * per tenant through the platform's package disable (`module-split-plan.md`
  * item 15).
  *
@@ -89,12 +87,10 @@ export type HotCrmExpenseCollections = Pick<ObjectStackDefinitionInput, 'data'>;
  * `crm_expense_standard`, the company's spending standards, which finance keeps
  * and people and assistants read; nothing in the product compares an expense
  * with one (hotcrm#2616).
- * Project Delivery depends on this package — the one add-on → add-on edge
- * item 18 allows — and contributes the Project field on all three (the
- * travel request's at hotcrm#2581), the project cost summaries, and the
- * approval of an expense report or a travel request on a project
- * (`src/psa/flows/`, moved there by hotcrm#2575). This package depends on
- * the app package only, and sends no notice of its own.
+ * Until hotcrm#3214 Project Delivery depended on this package and added a
+ * Project field, project cost summaries and a project approval path; it left
+ * the package with that card. This package depends on the app package only,
+ * and sends no notice of its own.
  *
  * Packaged exactly as `src/service/index.ts` is; that file carries the
  * reasoning for `namespace`, `dependencies`, the absent `i18n` and the
@@ -110,33 +106,12 @@ export const createHotCrmExpenseStack = (
     namespace: 'crm',
     // The ARTIFACT's version (ADR-0130 D6) — `test/docs-declared-versions.test.ts`
     // holds it, and the range below, to the app package's.
-    version: '7.1.0',
+    version: '7.2.0',
     type: 'module',
     description: "HotCRM expense module — expenses with their receipts, travel requests, the reports that send expenses to be approved, their payment back, and the company's expense standards.",
     engines: { protocol: '^19.0.0' },
     // The App package this module extends, and nothing else.
-    dependencies: { 'app.objectstack.hotcrm': '^7.1.0' },
-
-    /**
-     * Project staff keep My Expenses and Reports to Approve, and their own
-     * travel requests (hotcrm#2581), inside the Project Delivery app (rule
-     * R2): the app's own navigation may not name this package's objects (R3),
-     * so this module contributes them into its *Time and Expenses* group.
-     * With Project Delivery disabled the target app is gone and the entries
-     * with it.
-     */
-    navigationContributions: [
-      {
-        app: 'crm_psa',
-        group: 'group_time_expenses',
-        priority: 50,
-        items: [
-          { id: 'nav_my_expenses', type: 'object', objectName: 'crm_expense', viewName: 'my_expenses', label: 'My Expenses', icon: 'receipt' },
-          { id: 'nav_expense_reports_to_approve', type: 'object', objectName: 'crm_expense_report', viewName: 'expense_reports_to_approve', label: 'Reports to Approve', icon: 'clipboard-check' },
-          { id: 'nav_my_travel_requests', type: 'object', objectName: 'crm_expense_request', viewName: 'my_travel_requests', label: 'My Travel Requests', icon: 'plane' },
-        ],
-      },
-    ],
+    dependencies: { 'app.objectstack.hotcrm': '^7.2.0' },
   },
 
   // What THIS package's metadata needs (see `requires` in

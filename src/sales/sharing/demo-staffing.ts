@@ -27,14 +27,11 @@ import type { Territory } from '../objects/_territory';
  * `crm_ar_accountant` are not leadership rungs and light no pool; each is
  * staffed once, on that ask, to show what its permission set reads.
  *
- * A third crossing: the maintainer ruled on 2026-12-21 (hotcrm#3028, ruling
- * 7903867312, 「都按推荐」) for one Project Delivery consultant, holding
- * `crm_project_member` only, so a demo project has someone who books hours that
- * the project's manager can approve. Without a second person the dev admin's own
- * timesheet has no approver, and the Project Delivery dashboard, which counts
- * approved hours only, read zero. Three crossings, three rulings, and none of
- * them opens a general "staff a persona per set" door: a further persona needs
- * its own ruling, the way these did.
+ * A third crossing, the Project Delivery consultant (hotcrm#3028), left with
+ * that module at hotcrm#3214; her row is parked under
+ * `parked/project-delivery/`. None of the crossings opens a general "staff a
+ * persona per set" door: a further persona needs its own ruling, the way these
+ * did.
  *
  * ### The gap this table closes
  *
@@ -188,12 +185,12 @@ import type { Territory } from '../objects/_territory';
  * object at all.
  *
  * The falsifiable part, and the reason `test/demo-staffing.test.ts` pins it: a
- * set bound to a position a territory rep holds MUST NOT grant `viewAllRecords`
- * on `crm_account`. That would widen the depth to all-rows and the rep would
+ * set bound to a position a territory rep holds MUST NOT grant `viewAllRecords`,
+ * or a record scope wider than `own`, on `crm_account`. That would widen the depth to all-rows and the rep would
  * read all nine accounts, so the territory grant would stop proving anything
  * while still looking staffed. This is not hypothetical — it is exactly what
- * the sales manager does: `SalesManagerProfile` declares `viewAllRecords: true`
- * and she reads all 9 (measured), which is correct for a manager and would be
+ * the sales manager does: `SalesManagerProfile` reads accounts with the record
+ * scope `company`, and she reads all 9 (measured), which is correct for a manager and would be
  * silent death for a territory demo.
  */
 
@@ -218,6 +215,12 @@ export type DemoStaffMember = {
    * cannot be granted anything.
    */
   readonly positions: readonly string[];
+  /**
+   * The `key` of this person's manager (`sys_user.manager_id`), who then decides
+   * what they submit. Named only where an approval routes to it: this is not an
+   * org chart (maintainer ruling 2026-12-22, hotcrm#3036 D2 a, 「都按推荐」).
+   */
+  readonly manager?: string;
   /** What staffing this person makes observable. Asserted to be non-empty. */
   readonly demonstrates: string;
   /**
@@ -235,9 +238,12 @@ export const DemoOrgStaffing: readonly DemoStaffMember[] = [
     email: 'na.rep@objectos.ai',
     password: 'demo1234',
     positions: ['crm_sales_rep', 'crm_na_sales_team'],
+    manager: 'sales_manager',
     demonstrates:
       'north_america_territory: reads the 6 US/CA/MX accounts she does not own, and neither ' +
-      'the 2 EU accounts nor the 1 account in no territory.',
+      'the 2 EU accounts nor the 1 account in no territory. Every seeded quote, contract and order ' +
+      'is on those accounts, so she is the rep who shows them and what is billed on them (#3069).',
+    mustRead: ['crm_quote', 'crm_contract', 'crm_sales_order', 'crm_billing_milestone', 'crm_invoice', 'crm_payment'],
   },
   {
     key: 'eu_rep',
@@ -245,6 +251,7 @@ export const DemoOrgStaffing: readonly DemoStaffMember[] = [
     email: 'eu.rep@objectos.ai',
     password: 'demo1234',
     positions: ['crm_sales_rep', 'crm_eu_sales_team'],
+    manager: 'sales_manager',
     demonstrates:
       'europe_territory: reads the 2 UK/DE accounts he does not own, and neither the 6 NA ' +
       'accounts nor the 1 account in no territory.',
@@ -256,8 +263,9 @@ export const DemoOrgStaffing: readonly DemoStaffMember[] = [
     password: 'demo1234',
     positions: ['crm_sales_manager'],
     demonstrates:
-      "opportunity_approval's manager_review node resolves to a non-empty approver slate, and " +
-      'account_team_sharing hands her the active customer accounts.',
+      "opportunity_approval's manager_review node resolves to a non-empty approver slate, " +
+      'account_team_sharing hands her the active customer accounts, and as the two reps\' manager ' +
+      'she approves their expense reports and travel requests.',
   },
   {
     key: 'service_agent',
@@ -308,23 +316,6 @@ export const DemoOrgStaffing: readonly DemoStaffMember[] = [
       'the ar_accountant set: reads and writes every invoice and payment, and reads the ' +
       "account's Order to Cash figures.",
     mustRead: ['crm_invoice', 'crm_payment'],
-  },
-  // The Project Delivery consultant (maintainer ruling 2026-12-21, hotcrm#3028,
-  // 7903867312, 「都按推荐」). Holds the Project Team Member position only. Staffed
-  // on a demo project by `DemoProjectStaffing`, she books its hours and sends
-  // last week's timesheet to the project's manager, the dev admin, who approves
-  // it, so approved hours and cost reach the project and its dashboard. She owns
-  // none of the routed book.
-  {
-    key: 'project_consultant',
-    name: 'Clara Novak',
-    email: 'consultant@objectos.ai',
-    password: 'demo1234',
-    positions: ['crm_project_member'],
-    demonstrates:
-      'the project_member set: books hours on the project she is staffed on, in her weekly ' +
-      "timesheet, and sends it to the project's manager for approval.",
-    mustRead: ['crm_project', 'crm_time_entry'],
   },
 ];
 
@@ -435,6 +426,20 @@ export const DemoAdminPermissionSets: readonly DemoAdminGrant[] = [
  * A lead has no account lookup, so it reaches a territory through the account
  * its company matches, the match lead conversion makes ({@link LEAD_ACCOUNT_MATCH}).
  *
+ * ### Quotes, contracts and orders follow their DEAL (#3069)
+ *
+ * Each goes to the owner of the deal it names, and one that names none to the
+ * rep its account's territory names, like everything above. Until #3069 they
+ * were left out, because whoever could open the account could open them; once a
+ * document belongs to its own owner, a rep opens only what they hold, and the
+ * demo rep's lists were empty. An account's own owner is no help here: it is
+ * the dev admin, on purpose (above).
+ *
+ * ⛔ Plan steps, invoice requests, invoices and payments are NOT in the table.
+ * The app derives their owner from their order, else their contract
+ * (`src/o2c/flows/owner-follows-source.flow.ts`, #3246), so they move with
+ * them. A payment on the account alone follows the account, and stays.
+ *
  * ### Cases route by DESK, not by territory (#2206)
  *
  * The service positions are not territorial: `service_agent` and
@@ -453,6 +458,17 @@ export type DemoOwnershipRoute =
        */
       readonly accountField: string | null;
       /** Why this object is routed. Asserted non-empty, like `demonstrates`. */
+      readonly why: string;
+    }
+  | {
+      readonly object: string;
+      /**
+       * Routed to the owner of the row's deal, which the `crm_opportunity` row
+       * ABOVE it in the table has settled, else by the territory of its account.
+       */
+      readonly by: 'deal';
+      readonly dealField: string;
+      readonly accountField: string;
       readonly why: string;
     }
   | {
@@ -599,6 +615,27 @@ export const DemoPipelineOwnership: readonly DemoOwnershipRoute[] = [
     why: 'the other half of last-follow-up, and the owner axis of the Activity by Rep bar',
   },
   {
+    object: 'crm_quote',
+    by: 'deal',
+    dealField: 'crm_opportunity',
+    accountField: 'crm_account',
+    why: 'a quote is the work of whoever works its deal',
+  },
+  {
+    object: 'crm_contract',
+    by: 'deal',
+    dealField: 'crm_opportunity',
+    accountField: 'crm_account',
+    why: 'the same; the billing records that name the contract and no order follow its owner',
+  },
+  {
+    object: 'crm_sales_order',
+    by: 'deal',
+    dealField: 'crm_opportunity',
+    accountField: 'crm_account',
+    why: "the same; the order's plan steps, invoice requests, invoices and payments follow its owner",
+  },
+  {
     object: 'crm_case',
     by: 'case_desk',
     why: 'the service journey: the agent works the intake desk, the manager the escalated and critical cases',
@@ -608,99 +645,9 @@ export const DemoPipelineOwnership: readonly DemoOwnershipRoute[] = [
 // ───────────────────────── who is STAFFED on a demo project (#3023) ──────
 
 /**
- * The `key` that names the dev admin in {@link DemoProjectStaffing}: the
- * signed-in administrator `pnpm demo:staff` runs as, who is not a
- * {@link DemoOrgStaffing} row.
+ * The `key` that names the dev admin in the demo expense story
+ * (`scripts/lib/demo-expenses.ts`): the signed-in administrator
+ * `pnpm demo:staff` runs as, who is not a {@link DemoOrgStaffing} row.
  */
 export const DEV_ADMIN_KEY = 'dev_admin';
 
-/**
- * One person on one seeded project, and the hours they book on it.
- *
- * ### Why the script writes this and the seed does not
- *
- * A project member names a person (`crm_project_member.person` is a `sys_user`
- * lookup), and a seed cannot name a user: the demo people are created by
- * `pnpm demo:staff` after the seed has loaded (see "Why this file is NOT
- * metadata" above, and the note at the top of `src/psa/data/psa.seed.ts`). So
- * the staffing and the hours are written by the script, through the data API,
- * as an administrator staffs a project in the app.
- *
- * ### Who books, and who approves
- *
- * The consultant books the hours (her row in {@link DemoOrgStaffing}, ruling
- * 7903867312 on hotcrm#3028); the dev admin is the project's manager, so a
- * timesheet she creates names the dev admin as its approver. Last week's
- * timesheet is submitted as her and approved as the dev admin through the
- * approvals door, never by a status write: the project's Labor Cost counts
- * approved timesheets only, so that approval is what puts a real Actual Cost,
- * Approved Hours and Budget Used on the Project Delivery dashboard. This
- * week's hours stay in a draft timesheet, which is what her My Week shows.
- *
- * The dev admin books nothing. Their own timesheet could not be approved on a
- * box with one administrator: the approval leaves out its submitter, and
- * nobody else could take it.
- *
- * Project and rate card are named by their ENGLISH seed name; the script finds
- * the zh-CN twin's name when the box seeded the Chinese story.
- */
-export type DemoProjectMember = {
-  /** The seeded project, by its English `name` (`src/psa/data/psa.seed.ts`). */
-  readonly project: string;
-  /** A {@link DemoOrgStaffing} `key`, or {@link DEV_ADMIN_KEY}. */
-  readonly person: string;
-  /** A `crm_project_member.responsibility` value. */
-  readonly responsibility: string;
-  /** The seeded rate card, by its English `name`, or `null` for none (hours cost nothing). */
-  readonly rateCard: string | null;
-  readonly billable: boolean;
-  /**
-   * Hours booked on each weekday of the current and the previous week, or `0`
-   * for none. Booked by the person, signed in as themselves.
-   */
-  readonly hoursPerWeekday: number;
-  /**
-   * Whether last week's timesheet is submitted as the person and approved by
-   * the project's manager through the approvals door.
-   */
-  readonly submitsLastWeek: boolean;
-  /** What this row makes visible. Asserted to be non-empty. */
-  readonly why: string;
-};
-
-export const DemoProjectStaffing: readonly DemoProjectMember[] = [
-  // The manager first: a timesheet names as its approver the project manager of
-  // the moment it is created, so the manager is staffed before anyone books.
-  {
-    project: 'Wayne Operations Module Rollout',
-    person: DEV_ADMIN_KEY,
-    responsibility: 'project_manager',
-    rateCard: null,
-    billable: false,
-    hoursPerWeekday: 0,
-    submitsLastWeek: false,
-    why: "the project's manager, and so the approver of the consultant's timesheets",
-  },
-  {
-    project: 'Wayne Operations Module Rollout',
-    person: 'project_consultant',
-    responsibility: 'consultant',
-    rateCard: 'Consultant',
-    billable: true,
-    hoursPerWeekday: 7,
-    submitsLastWeek: true,
-    why:
-      "the project's booked hours: last week's are approved, so the dashboard's Actual Cost, Approved " +
-      'Hours and Budget Used read above zero, and this week\'s fill her My Week',
-  },
-  {
-    project: 'Wayne Operations Module Rollout',
-    person: 'finance_controller',
-    responsibility: 'finance_partner',
-    rateCard: null,
-    billable: false,
-    hoursPerWeekday: 0,
-    submitsLastWeek: false,
-    why: 'finance watches the cost and margin of the project it partners on; she books no hours',
-  },
-];

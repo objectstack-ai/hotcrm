@@ -1,6 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import type { TranslationData } from '@objectstack/spec/system';
+import { sellerCompanyRefusals } from '../../sales/translations/es-ES/seller-company';
 
 /**
  * Español (es-ES) — the Order to Cash module's own translations: every row whose
@@ -16,6 +17,23 @@ export const esES: TranslationData = {
     },
   },
   hooks: {
+    // Voiding a paper invoice (hotcrm#3141): when it is registered, and a voided invoice stays voided.
+    invoice_void_guard: {
+      refusals: {
+        FORBIDDEN: {
+          message: 'Esta factura está anulada. Solo un administrador puede cambiar su estado.',
+          reasons: {
+            controller_only: { message: 'En el mes siguiente al de emisión, solo Control financiero registra una anulación.' },
+          },
+        },
+        VALIDATION_FAILED: {
+          message: 'La anulación de una factura en papel se registra en su mes de emisión, o por Control financiero en el mes siguiente. Esta ya no se puede anular: solicite una rectificación en rojo.',
+          reasons: {
+            late_details: { message: 'Para registrar una anulación en el mes siguiente al de emisión, introduzca el Motivo del registro tardío y marque Anulada ante Hacienda en el mes de emisión.' },
+          },
+        },
+      },
+    },
     // Red reversal (hotcrm#3059): the invoice's status guard and the request's insert rule.
     invoice_red_reversal_guard: {
       refusals: {
@@ -47,7 +65,7 @@ export const esES: TranslationData = {
           message: 'Una factura solo se registra contra una solicitud de factura Por facturar o Facturada en parte.',
           reasons: {
             over_request: {
-              message: 'El Importe de esta factura ({{amount}}) supera lo que su solicitud de factura aún no ha registrado ({{unregistered}}). Redúzcalo como máximo a eso.',
+              message: 'El Total (IVA incl.) de esta factura ({{amount}}) supera lo que su solicitud de factura aún no ha registrado ({{unregistered}}). Redúzcalo como máximo a eso.',
             },
           },
         },
@@ -65,6 +83,9 @@ export const esES: TranslationData = {
         },
       },
     },
+    // Which company may be named as the seller (hotcrm#3066).
+    invoice_request_seller_company: sellerCompanyRefusals,
+    invoice_seller_company: sellerCompanyRefusals,
     // The invoice request's refusals (hotcrm#3054); the row stamp's are the invoice's own sentences.
     invoice_request_row_stamp: {
       refusals: {
@@ -75,6 +96,7 @@ export const esES: TranslationData = {
           order_named: { message: '{{order}} pertenece a otra cuenta. Elija un pedido de esta cuenta, o deje la cuenta vacía para que la rellene el pedido.' },
           order_contract: { message: '{{order}} está bajo otro contrato. Deje el contrato vacío para que lo rellene el pedido, o elija el contrato del propio pedido.' },
           apart: { message: '{{order}} y {{contract}} pertenecen a cuentas distintas. Elija un pedido y un contrato de la misma cuenta.' },
+          order_outside: { message: '{{order}} no está bajo {{contract}}. Ponga primero el pedido bajo este contrato y su plan de pagos y sus pagos lo seguirán; o deje el contrato vacío.' },
           },
         },
       },
@@ -118,13 +140,22 @@ export const esES: TranslationData = {
     invoice_request_quota: {
       refusals: {
         VALIDATION_FAILED: {
-          message: 'El Importe de esta solicitud supera lo disponible para solicitar. Reduzca sus líneas a lo disponible como máximo.',
+          message: 'El Total (IVA incl.) de esta solicitud supera lo disponible para solicitar. Reduzca sus líneas a lo disponible como máximo.',
           reasons: {
             over_order: {
-              message: 'El Importe de esta solicitud ({{amount}}) supera lo disponible para solicitar en su pedido ({{available}}: el Pendiente de facturar del pedido menos lo que retienen sus otras solicitudes de factura). Reduzca sus líneas a esa cantidad como máximo.',
+              message: 'El Total (IVA incl.) de esta solicitud ({{amount}}) supera lo disponible para solicitar en su pedido ({{available}}: el Pendiente de facturar del pedido menos lo que retienen sus otras solicitudes de factura). Reduzca sus líneas a esa cantidad como máximo.',
             },
             over_contract: {
-              message: 'El Importe de esta solicitud ({{amount}}) supera lo disponible para solicitar en su contrato ({{available}}: el Pendiente de facturar del contrato menos lo que retienen sus otras solicitudes de factura). Reduzca sus líneas a esa cantidad como máximo.',
+              message: 'El Total (IVA incl.) de esta solicitud ({{amount}}) supera lo disponible para solicitar en su contrato ({{available}}: el Pendiente de facturar del contrato menos lo que retienen sus otras solicitudes de factura). Reduzca sus líneas a esa cantidad como máximo.',
+            },
+            order_not_confirmed: {
+              message: 'El pedido aún no está confirmado, así que la solicitud de factura no se puede enviar. Confirme primero el pedido.',
+            },
+            order_cancelled: {
+              message: 'El pedido está cancelado, así que la solicitud de factura no se puede enviar.',
+            },
+            contract_not_active: {
+              message: 'El contrato aún no está activo, así que la solicitud de factura no se puede enviar.',
             },
           },
         },
@@ -175,6 +206,7 @@ export const esES: TranslationData = {
           order_named: { message: '{{order}} pertenece a otra cuenta. Elija un pedido de esta cuenta, o deje la cuenta vacía para que la rellene el pedido.' },
           order_contract: { message: '{{order}} está bajo otro contrato. Deje el contrato vacío para que lo rellene el pedido, o elija el contrato del propio pedido.' },
           apart: { message: '{{order}} y {{contract}} pertenecen a cuentas distintas. Elija un pedido y un contrato de la misma cuenta.' },
+          order_outside: { message: '{{order}} no está bajo {{contract}}. Ponga primero el pedido bajo este contrato y su plan de pagos y sus pagos lo seguirán; o deje el contrato vacío.' },
           },
         },
       },
@@ -188,6 +220,7 @@ export const esES: TranslationData = {
           order_named: { message: '{{order}} pertenece a otra cuenta. Elija un pedido de esta cuenta, o deje la cuenta vacía para que la rellene el pedido.' },
           order_contract: { message: '{{order}} está bajo otro contrato. Deje el contrato vacío para que lo rellene el pedido, o elija el contrato del propio pedido.' },
           apart: { message: '{{order}} y {{contract}} pertenecen a cuentas distintas. Elija un pedido y un contrato de la misma cuenta.' },
+          order_outside: { message: '{{order}} no está bajo {{contract}}. Ponga primero el pedido bajo este contrato y su plan de pagos y sus pagos lo seguirán; o deje el contrato vacío.' },
           },
         },
       },
@@ -216,6 +249,7 @@ export const esES: TranslationData = {
           order_named: { message: '{{order}} pertenece a otra cuenta. Elija un pedido de esta cuenta, o deje la cuenta vacía para que la rellene el pedido.' },
           order_contract: { message: '{{order}} está bajo otro contrato. Deje el contrato vacío para que lo rellene el pedido, o elija el contrato del propio pedido.' },
           apart: { message: '{{order}} y {{contract}} pertenecen a cuentas distintas. Elija un pedido y un contrato de la misma cuenta.' },
+          order_outside: { message: '{{order}} no está bajo {{contract}}. Ponga primero el pedido bajo este contrato y su plan de pagos y sus pagos lo seguirán; o deje el contrato vacío.' },
           },
         },
       },
@@ -234,7 +268,7 @@ export const esES: TranslationData = {
           successMessage: 'Solicitud de factura {{ result.output.requestNumber }} creada como borrador. Revísala y envíala.',
           params: {
             taxRate: {
-              label: 'Tipo de IVA %',
+              label: 'Tipo impositivo / tasa de recaudación',
               helpText: 'El tipo de IVA de la línea de factura, por ejemplo 13, 9, 6 o 3. Puedes cambiarlo en la solicitud.',
             },
           },
@@ -247,6 +281,9 @@ export const esES: TranslationData = {
         billing_milestone_source: { message: 'Elija el pedido o el contrato al que pertenece este hito.' },
       },
       fields: {
+        owner_id: {
+          label: 'Propietario',
+        },
         name: {
           label: 'Hito',
           help: 'El paso tal como lo nombra el contrato: «Anticipo 30 %», «Puesta en marcha», «Año 2».',
@@ -317,10 +354,13 @@ export const esES: TranslationData = {
       pluralLabel: 'Facturas',
       description: 'Una factura que finanzas emitió a una cuenta, sobre su pedido o contrato',
       _validations: {
+        seller_is_company: { message: 'La empresa vendedora debe ser una unidad de negocio de tipo Empresa.' },
+        seller_is_company_check: { message: 'La empresa vendedora debe ser una unidad de negocio de tipo Empresa.' },
         invoice_due_not_before_issue: { message: 'La fecha de vencimiento ({{ record.due_date | date:iso }}) es anterior a la fecha de emisión ({{ record.issue_date | date:iso }}). Introduzca una fecha de vencimiento igual o posterior a la de emisión.' },
         invoice_e_invoice_not_voided: { message: 'Una factura electrónica totalmente digital no se puede anular. Solicite una rectificación en rojo.' },
         invoice_paper_void_in_issue_month: { message: 'Una factura en papel solo se puede anular en el mes en que se emitió ({{ record.issue_date | date:iso }}). Pasado ese mes, solicite una rectificación en rojo.' },
         invoice_paper_void_copies_recovered: { message: 'Marque Todas las copias recuperadas para anular una factura en papel: todas las copias deben haberse recuperado del cliente.' },
+        invoice_paper_void_date_window: { message: 'La fecha de anulación ({{ record.void_date | date:iso }}) debe ser igual o posterior a la fecha de emisión ({{ record.issue_date | date:iso }}) y no posterior a hoy.' },
         invoice_red_reversal_confirmed: { message: 'La factura en rojo se emite solo cuando el formulario de confirmación no necesita confirmación o está confirmado. Espere a que la otra parte lo confirme, o inicie uno nuevo si caducó.' },
       },
       fields: {
@@ -328,8 +368,12 @@ export const esES: TranslationData = {
           label: 'Solicitud de factura',
         },
         tax_amount: {
-          label: 'Impuesto',
+          label: 'Cuota total de IVA',
           help: 'El impuesto de las líneas de la factura, sumado.',
+        },
+        amount_excl_tax: {
+          label: 'Base imponible total',
+          help: 'Total (IVA incl.) menos la cuota total de IVA. Vacío en una factura sin líneas.',
         },
         lines_amount: {
           label: 'Importe de las líneas',
@@ -366,7 +410,7 @@ export const esES: TranslationData = {
           },
         },
         invoice_kind: {
-          label: 'Clase de factura',
+          label: 'Nombre de la factura',
           help: 'El nombre oficial del tipo y el soporte juntos; se rellena al guardar.',
           options: {
             e_vat_special: 'Factura electrónica (factura especial de IVA)',
@@ -392,7 +436,7 @@ export const esES: TranslationData = {
           },
         },
         amount: {
-          label: 'Importe',
+          label: 'Total (IVA incl.)',
           help: 'Tal como se emitió, impuestos incluidos.',
         },
         paid_amount: {
@@ -416,6 +460,14 @@ export const esES: TranslationData = {
         copies_recovered: {
           label: 'Todas las copias recuperadas',
           help: 'Todas las copias de la factura en papel se han recuperado del cliente. Obligatorio para anular una factura en papel.',
+        },
+        void_late_reason: {
+          label: 'Motivo del registro tardío',
+          help: 'Solo para una anulación registrada en el mes siguiente al de emisión, por Control financiero: por qué se registra tarde.',
+        },
+        void_tax_confirmed: {
+          label: 'Anulada ante Hacienda en el mes de emisión',
+          help: 'Solo para una anulación registrada en el mes siguiente al de emisión: la factura ya se anuló en el sistema tributario en su mes de emisión.',
         },
         red_invoice_number: {
           label: 'Número de la factura en rojo',
@@ -463,14 +515,24 @@ export const esES: TranslationData = {
         },
         erp_ref: {
           label: 'Referencia ERP',
-          help: 'La clave de la factura en el sistema de finanzas. Importar una fila con la misma referencia actualiza esta factura.',
+          help: 'La clave de la factura en el sistema de finanzas. Importar una fila de la misma empresa con la misma referencia actualiza esta factura.',
         },
         synced_at: {
           label: 'Sincronizado el',
         },
+        owner_id: {
+          label: 'Propietario',
+        },
+        seller_company: { label: 'Empresa vendedora', help: 'La empresa que vende y figura como vendedora. Se rellena con la empresa a la que pertenece este registro o con la vendedora del documento del que procede. No cambia quién puede ver o editar el registro.' },
       },
       // Red reversal on the invoice (hotcrm#3059).
       _actions: {
+        void_invoice: {
+          label: 'Anular',
+          description: 'Anule esta factura en papel cuando todas las copias se hayan recuperado del cliente. En el mes siguiente al de emisión, solo Control financiero registra una anulación, con el motivo del retraso.',
+          submitText: 'Anular',
+          successMessage: 'Factura {{ record.invoice_number }} anulada. Deja de contar como facturada.',
+        },
         request_red_reversal: {
           label: 'Solicitar rectificación en rojo',
           description: 'Pida rectificar en rojo esta factura completa. La solicitud pasa por la misma aprobación que una solicitud de factura.',
@@ -510,6 +572,7 @@ export const esES: TranslationData = {
         all_invoices: {
           label: 'Todas las facturas',
         },
+        seller_not_owning_company: { label: 'La vendedora no es la empresa propietaria' },
       },
       _sections: {
         red_reversal: {
@@ -536,27 +599,27 @@ export const esES: TranslationData = {
       description: 'Los datos con los que se emite una factura a una cuenta: razón social, identificación fiscal, banco y adónde se envía',
       fields: {
         invoice_title: {
-          label: 'Razón social',
+          label: 'Nombre del comprador',
           help: 'El nombre del comprador tal como figura en la factura.',
         },
         crm_account: {
           label: 'Cuenta',
         },
         tax_id: {
-          label: 'Identificación fiscal',
+          label: 'NIF del comprador',
           help: 'El código unificado de crédito social o número de identificación fiscal del comprador.',
         },
         billing_address: {
-          label: 'Dirección de facturación',
+          label: 'Dirección del comprador',
         },
         billing_phone: {
-          label: 'Teléfono de facturación',
+          label: 'Teléfono del comprador',
         },
         bank_name: {
-          label: 'Banco',
+          label: 'Banco del comprador',
         },
         bank_account: {
-          label: 'Cuenta bancaria',
+          label: 'Cuenta bancaria del comprador',
         },
         default_invoice_type: {
           label: 'Tipo de factura predeterminado',
@@ -575,12 +638,15 @@ export const esES: TranslationData = {
         recipient_name: {
           label: 'Destinatario',
         },
+        recipient_mobile: {
+          label: 'Móvil del destinatario',
+        },
         mailing_address: {
           label: 'Dirección postal',
           help: 'Adónde se envía una factura en papel.',
         },
         receiving_email: {
-          label: 'Correo de recepción',
+          label: 'Correo del destinatario',
           help: 'Adónde se envía una factura electrónica.',
         },
         is_default: {
@@ -591,25 +657,21 @@ export const esES: TranslationData = {
           label: 'Desactivado',
           help: 'Se conserva como registro y no se ofrece al solicitar una factura.',
         },
-        verified: {
-          label: 'Verificado',
-          help: 'Finanzas ha comprobado estos datos. Solo finanzas puede marcarlo.',
+        owner_id: {
+          label: 'Propietario',
         },
       },
       _views: {
         all_billing_info: {
           label: 'Todos los datos de facturación',
         },
-        billing_info_to_verify: {
-          label: 'Datos de facturación por verificar',
-        },
       },
       _sections: {
-        title: {
-          label: 'Razón social',
+        buyer: {
+          label: 'Comprador',
         },
-        delivery: {
-          label: 'Envío',
+        recipient: {
+          label: 'Destinatario',
         },
         status: {
           label: 'Estado',
@@ -624,6 +686,9 @@ export const esES: TranslationData = {
         payment_amount_above_zero: { message: 'El importe de un pago debe ser mayor que 0.' },
       },
       fields: {
+        owner_id: {
+          label: 'Propietario',
+        },
         payment_number: {
           label: 'Número de cobro',
         },
@@ -664,7 +729,7 @@ export const esES: TranslationData = {
         },
         erp_ref: {
           label: 'Referencia ERP',
-          help: 'La clave del cobro en el sistema de finanzas. Importar una fila con la misma referencia actualiza este cobro.',
+          help: 'La clave del cobro en el sistema de finanzas. Importar una fila de la misma empresa con la misma referencia actualiza este cobro.',
         },
         synced_at: {
           label: 'Sincronizado el',
@@ -705,27 +770,35 @@ export const esES: TranslationData = {
           label: 'Contrato',
         },
         total_amount: {
-          label: 'Importe',
-          help: 'Los importes de las líneas, impuestos incluidos, sumados.',
+          label: 'Total (IVA incl.)',
+          help: 'La suma del total (IVA incl.) de las líneas.',
+        },
+        total_amount_excl_tax: {
+          label: 'Base imponible total',
+          help: 'Total (IVA incl.) menos la cuota total de IVA: la base imponible de las líneas, sumada.',
         },
         total_tax: {
-          label: 'Impuesto',
+          label: 'Cuota total de IVA',
           help: 'El impuesto de las líneas, cada uno redondeado al céntimo, sumado.',
         },
         unregistered_amount: {
           label: 'Sin registrar',
           help: 'La parte del Importe aún no registrada como facturas. Mientras la solicitud está En aprobación, Por facturar o Facturada en parte, cuenta en lo Solicitado del pedido y del contrato.',
         },
+        invoice_remarks: {
+          label: 'Observaciones de la factura',
+          help: 'Lo que se imprime en la casilla de observaciones de la factura.',
+        },
         registered_amount: {
-          label: 'Registrado',
+          label: 'Importe de facturas registradas',
           help: 'Las facturas registradas contra esta solicitud, sumadas: las emitidas y las rectificadas en rojo, que se solicitan de nuevo con una nueva solicitud. Una factura anulada no cuenta.',
         },
         senior_approver: {
           label: 'Aprobador superior',
-          help: 'El segundo nivel de aprobación: el responsable del responsable del solicitante. Vacío cuando ese nivel se omite.',
+          help: 'El responsable del responsable del solicitante, en una solicitud enviada antes de que la aprobación pasara a dos niveles. Vacío en todas las posteriores.',
         },
         notes: {
-          label: 'Notas',
+          label: 'Notas de la solicitud',
           help: 'Lo que finanzas debe saber al emitir la factura.',
         },
         status: {
@@ -745,8 +818,8 @@ export const esES: TranslationData = {
           label: 'Solicitado por',
         },
         approver: {
-          label: 'Aprobador',
-          help: 'Quién decide ahora esta solicitud: el responsable del solicitante y después el segundo nivel. Vacío mientras decide Cuentas por cobrar.',
+          label: 'Aprobador actual',
+          help: 'Quién decide ahora esta solicitud: el responsable del solicitante. Vacío mientras decide Cuentas por cobrar.',
         },
         available_to_request: {
           label: 'Disponible para solicitar',
@@ -758,6 +831,14 @@ export const esES: TranslationData = {
           options: {
             within: 'Dentro de lo disponible',
             over: 'Supera lo disponible',
+          },
+        },
+        order_check: {
+          label: 'Control del pedido',
+          help: 'Pedido no confirmado o Pedido cancelado cuando el pedido de la solicitud volvió a Borrador o se canceló después de enviarla. El aprobador decide si rechazarla.',
+          options: {
+            not_confirmed: 'Pedido no confirmado',
+            cancelled: 'Pedido cancelado',
           },
         },
         submitted_at: {
@@ -773,19 +854,39 @@ export const esES: TranslationData = {
         crm_billing_info: {
           label: 'Datos de facturación',
         },
-        billing_check: {
-          label: 'Comprobación de facturación',
-          help: 'Si estos datos coinciden con los Datos de facturación elegidos y si finanzas los verificó.',
+        billing_reminder: {
+          label: 'Aviso sobre los datos de facturación',
+          help: 'Qué revisar en estos datos antes de aprobar: primer uso de estos datos de facturación, datos distintos de la última solicitud aprobada, datos de facturación modificados tras el envío, o una factura especial totalmente digital sin dirección, teléfono, banco o cuenta. Solo avisa; nunca bloquea.',
           options: {
-            matches: 'Coincide',
-            differs: 'Difiere de los Datos de facturación',
-            not_verified: 'Datos de facturación sin verificar',
-            differs_not_verified: 'Difiere y sin verificar',
+            first_use: 'Primer uso',
+            differs_from_last: 'Distinto de la última factura',
+            changed_after_submit: 'Datos de facturación modificados tras el envío',
+            incomplete: 'Datos incompletos',
           },
         },
-        billing_snapshot_at: {
-          label: 'Instantánea tomada',
-          help: 'Cuándo se envió la solicitud con estos datos de facturación.',
+        billing_differences: {
+          label: 'Cambios desde la última factura',
+          help: 'Qué datos del comprador difieren de la última solicitud aprobada con estos datos de facturación.',
+          options: {
+            invoice_title: 'Nombre del comprador',
+            tax_id: 'NIF del comprador',
+            billing_address: 'Dirección del comprador',
+            billing_phone: 'Teléfono del comprador',
+            bank_name: 'Banco del comprador',
+            bank_account: 'Cuenta bancaria del comprador',
+          },
+        },
+        billing_missing: {
+          label: 'Datos que faltan',
+          help: 'Los datos del comprador que faltaban al enviar una factura especial totalmente digital. Puede emitirse sin ellos.',
+          options: {
+            invoice_title: 'Nombre del comprador',
+            tax_id: 'NIF del comprador',
+            billing_address: 'Dirección del comprador',
+            billing_phone: 'Teléfono del comprador',
+            bank_name: 'Banco del comprador',
+            bank_account: 'Cuenta bancaria del comprador',
+          },
         },
         invoice_type: {
           label: 'Tipo de factura',
@@ -802,32 +903,39 @@ export const esES: TranslationData = {
           },
         },
         invoice_title: {
-          label: 'Razón social',
+          label: 'Nombre del comprador',
         },
         tax_id: {
-          label: 'Identificación fiscal',
+          label: 'NIF del comprador',
         },
         billing_address: {
-          label: 'Dirección de facturación',
+          label: 'Dirección del comprador',
         },
         billing_phone: {
-          label: 'Teléfono de facturación',
+          label: 'Teléfono del comprador',
         },
         bank_name: {
-          label: 'Banco',
+          label: 'Banco del comprador',
         },
         bank_account: {
-          label: 'Cuenta bancaria',
+          label: 'Cuenta bancaria del comprador',
         },
         recipient_name: {
           label: 'Destinatario',
+        },
+        recipient_mobile: {
+          label: 'Móvil del destinatario',
         },
         mailing_address: {
           label: 'Dirección postal',
         },
         receiving_email: {
-          label: 'Correo de recepción',
+          label: 'Correo del destinatario',
         },
+        owner_id: {
+          label: 'Propietario',
+        },
+        seller_company: { label: 'Empresa vendedora', help: 'La empresa que vende y figura como vendedora. Se rellena con la empresa a la que pertenece este registro o con la vendedora del documento del que procede. No cambia quién puede ver o editar el registro.' },
       },
       _views: {
         all_invoice_requests: {
@@ -846,22 +954,31 @@ export const esES: TranslationData = {
         invoice_requests_to_invoice: {
           label: 'Por facturar',
         },
+        seller_not_owning_company: { label: 'La vendedora no es la empresa propietaria' },
       },
       _sections: {
         request: {
-          label: 'Solicitud',
+          label: 'General',
+        },
+        buyer: {
+          label: 'Comprador',
+        },
+        invoice: {
+          label: 'Factura',
         },
         lines: {
           label: 'Líneas',
         },
-        billing: {
-          label: 'Datos de facturación',
+        recipient: {
+          label: 'Destinatario',
         },
         review: {
           label: 'Aprobación',
         },
       },
       _validations: {
+        seller_is_company: { message: 'La empresa vendedora debe ser una unidad de negocio de tipo Empresa.' },
+        seller_is_company_check: { message: 'La empresa vendedora debe ser una unidad de negocio de tipo Empresa.' },
         invoice_request_order_or_contract: {
           message: 'Elija el pedido o el contrato para el que se solicita esta factura.',
         },
@@ -875,8 +992,9 @@ export const esES: TranslationData = {
           successMessage: 'Solicitud de factura {{ record.request_number }} enviada a aprobación.',
         },
         cancel_invoice_request: {
-          label: 'Cancelar',
+          label: 'Cancelar solicitud',
           confirmText: '¿Cancelar esta solicitud de factura? Una solicitud cancelada no se puede reabrir.',
+          cancelText: 'Volver',
           successMessage: 'Solicitud de factura {{ record.request_number }} cancelada.',
         },
         finance_cancel_invoice_request: {
@@ -924,7 +1042,7 @@ export const esES: TranslationData = {
           successMessage: 'Las líneas del pedido se copiaron en la solicitud de factura {{ record.request_number }}.',
           params: {
             tax_rate: {
-              label: 'Tipo impositivo %',
+              label: 'Tipo impositivo / tasa de recaudación',
               helpText: 'Se aplica a cada línea copiada; cambie después el tipo de una línea si es distinto.',
             },
           },
@@ -970,7 +1088,7 @@ export const esES: TranslationData = {
         reversal_number: { label: 'Número de solicitud' },
         crm_invoice: { label: 'Factura' },
         crm_account: { label: 'Cuenta' },
-        amount: { label: 'Importe', help: 'El importe de la factura, impuestos incluidos: la rectificación en rojo la revierte entera.' },
+        amount: { label: 'Total (IVA incl.)', help: 'El importe de la factura, impuestos incluidos: la rectificación en rojo la revierte entera.' },
         reason: {
           label: 'Motivo',
           options: {
@@ -978,9 +1096,10 @@ export const esES: TranslationData = {
             goods_returned: 'Devolución de mercancía',
             service_stopped: 'Servicio interrumpido',
             sales_allowance: 'Descuento sobre ventas',
+            other: 'Otro',
           },
         },
-        description: { label: 'Descripción', help: 'Qué ocurrió, para los aprobadores y para finanzas.' },
+        description: { label: 'Descripción', help: 'Qué ocurrió, para los aprobadores y para finanzas. Obligatoria cuando el motivo es Otro.' },
         attachment: { label: 'Adjunto' },
         status: {
           label: 'Estado',
@@ -993,13 +1112,17 @@ export const esES: TranslationData = {
           },
         },
         requested_by: { label: 'Solicitado por' },
-        approver: { label: 'Aprobador', help: 'Quién decide ahora esta solicitud: el responsable del solicitante y después el segundo nivel. Vacío mientras decide Cuentas por cobrar.' },
-        senior_approver: { label: 'Aprobador superior', help: 'El segundo nivel de aprobación: el responsable del responsable del solicitante. Vacío cuando se omite ese nivel.' },
+        approver: { label: 'Aprobador', help: 'Quién decide ahora esta solicitud: el responsable del solicitante. Vacío mientras decide Cuentas por cobrar.' },
+        senior_approver: { label: 'Aprobador superior', help: 'El responsable del responsable del solicitante, en una solicitud enviada antes de que la aprobación pasara a dos niveles. Vacío en todas las posteriores.' },
         submitted_at: { label: 'Enviada el' },
         registered_at: { label: 'Registrada el' },
+        owner_id: {
+          label: 'Propietario',
+        },
       },
       _views: {
         all_invoice_reversals: { label: 'Todas las solicitudes de rectificación en rojo' },
+        my_invoice_reversals: { label: 'Mis solicitudes de rectificación en rojo' },
         reversals_to_register: { label: 'Rectificaciones en rojo por registrar' },
       },
       _sections: {
@@ -1012,21 +1135,34 @@ export const esES: TranslationData = {
       label: 'Línea de factura',
       pluralLabel: 'Líneas de factura',
       description: 'El importe y el impuesto que una factura lleva a un tipo impositivo',
+      _validations: {
+        tax_differs_from_computed: { message: 'Se guardó. El importe o el tipo de impuesto cambió y el Impuesto se mantuvo, porque se escribió a mano. Compruebe que el Impuesto sigue siendo el de la factura.' },
+      },
       fields: {
         crm_invoice: {
           label: 'Factura',
         },
         tax_rate: {
-          label: 'Tipo impositivo %',
+          label: 'Tipo impositivo / tasa de recaudación',
           help: 'El tipo de IVA de esta línea, por ejemplo 13, 9, 6 o 3.',
         },
+        line_title: {
+          label: 'Línea',
+        },
         amount: {
-          label: 'Importe (IVA incl.)',
+          label: 'Total (IVA incl.)',
           help: 'Lo que la factura lleva a este tipo, impuestos incluidos.',
+        },
+        amount_excl_tax: {
+          label: 'Base imponible',
+          help: 'Total (IVA incl.) menos el impuesto.',
         },
         tax: {
           label: 'Impuesto',
-          help: 'El impuesto impreso en la factura a este tipo. Si se deja vacío, es Importe ÷ (1 + tipo) × tipo, redondeado al céntimo.',
+          help: 'El impuesto impreso en la factura a este tipo. Si se deja vacío, es Importe ÷ (1 + tipo) × tipo, redondeado al céntimo, y se recalcula cuando cambian el importe o el tipo, salvo que se haya escrito a mano.',
+        },
+        owner_id: {
+          label: 'Propietario',
         },
       },
       _sections: {
@@ -1047,11 +1183,15 @@ export const esES: TranslationData = {
           label: 'Línea n.º',
         },
         item_name: {
-          label: 'Artículo',
+          label: 'Concepto',
           help: 'El nombre impreso en la línea de la factura.',
         },
         specification: {
-          label: 'Especificación',
+          label: 'Especificación / modelo',
+        },
+        unit: {
+          label: 'Unidad',
+          help: 'La unidad que se imprime en la línea de la factura, por ejemplo juego, unidad o mes.',
         },
         quantity: {
           label: 'Cantidad',
@@ -1059,17 +1199,24 @@ export const esES: TranslationData = {
         unit_price: {
           label: 'Precio unitario (IVA incl.)',
         },
+        amount_excl_tax: {
+          label: 'Base imponible',
+          help: 'Total (IVA incl.) menos el impuesto.',
+        },
         tax_rate: {
-          label: 'Tipo impositivo %',
+          label: 'Tipo impositivo / tasa de recaudación',
           help: 'El tipo de IVA de esta línea, por ejemplo 13, 9, 6 o 3.',
         },
         amount: {
-          label: 'Importe (IVA incl.)',
+          label: 'Total (IVA incl.)',
           help: 'Cantidad × precio unitario, redondeado al céntimo. Se calcula al guardar la línea.',
         },
         tax: {
           label: 'Impuesto',
-          help: 'Importe ÷ (1 + tipo) × tipo, redondeado al céntimo. Se calcula al guardar la línea.',
+          help: 'Total (IVA incl.) ÷ (1 + tipo) × tipo, redondeado al céntimo. Se calcula al guardar la línea.',
+        },
+        owner_id: {
+          label: 'Propietario',
         },
       },
       _sections: {
@@ -1175,6 +1322,21 @@ export const esES: TranslationData = {
         order_count: {
           label: 'Pedidos',
         },
+        // What the contract adds to its account's figures (hotcrm#3138).
+        received_off_order: {
+          label: 'Cobrado sin pedido',
+        },
+        invoiced_off_order: {
+          label: 'Facturado sin pedido',
+        },
+        account_unpaid: {
+          label: 'Pendiente de cobro para la cuenta',
+          help: 'Lo que el contrato suma al Pendiente de cobro de su cuenta: sin pedido, su propio Pendiente de cobro; con pedidos, 0 menos lo cobrado sin nombrar pedido.',
+        },
+        account_uninvoiced: {
+          label: 'Pendiente de facturar para la cuenta',
+          help: 'Lo que el contrato suma al Pendiente de facturar de su cuenta: sin pedido, su propio Pendiente de facturar; con pedidos, 0 menos sus facturas emitidas que no nombran pedido.',
+        },
       },
     },
     crm_account: {
@@ -1189,11 +1351,11 @@ export const esES: TranslationData = {
         },
         unpaid_amount: {
           label: 'Pendiente de cobro',
-          help: 'Lo que los pedidos confirmados y completados de la cuenta, y sus contratos firmados sin pedido, aún tienen por cobrar: el importe de cada uno menos lo cobrado, sumado. Un negocio cobrado por encima de su importe cuenta por debajo de 0 y compensa a los demás; si el total queda por debajo de 0, Cobrado en exceso muestra cuánto.',
+          help: 'Lo que los pedidos confirmados y completados de la cuenta, y sus contratos firmados sin pedido, aún tienen por cobrar: el importe de cada uno menos lo cobrado, sumado, menos lo cobrado sin nombrar pedido en un contrato con pedidos. Un negocio cobrado por encima de su importe cuenta por debajo de 0 y compensa a los demás; si el total queda por debajo de 0, Cobrado en exceso muestra cuánto.',
         },
         uninvoiced_amount: {
           label: 'Pendiente de facturar',
-          help: 'Lo que los pedidos confirmados y completados de la cuenta, y sus contratos firmados sin pedido, aún tienen por facturar: el importe de cada uno menos sus facturas emitidas, sumado. Un negocio facturado por encima de su importe cuenta por debajo de 0 y compensa a los demás; si el total queda por debajo de 0, Facturado en exceso muestra cuánto.',
+          help: 'Lo que los pedidos confirmados y completados de la cuenta, y sus contratos firmados sin pedido, aún tienen por facturar: el importe de cada uno menos sus facturas emitidas, sumado, menos las facturas emitidas sin pedido de un contrato con pedidos. Un negocio facturado por encima de su importe cuenta por debajo de 0 y compensa a los demás; si el total queda por debajo de 0, Facturado en exceso muestra cuánto.',
         },
         over_received_amount: {
           label: 'Cobrado en exceso',
@@ -1234,8 +1396,16 @@ export const esES: TranslationData = {
     invoice_reversal_approval: {
       approvals: {
         manager_review: { label: 'Revisión del responsable' },
-        senior_review: { label: 'Revisión del aprobador superior' },
+        senior_review: { label: 'Revisión del aprobador superior (solicitudes anteriores a los dos niveles)' },
         finance_review: { label: 'Revisión de Cuentas por cobrar' },
+      },
+    },
+    // Void's refusals (hotcrm#3141).
+    invoice_void: {
+      refusals: {
+        refuse_missing: { message: 'Esta factura ya no existe, o no puede abrirla. No se anuló nada.' },
+        refuse_not_issued: { message: 'Solo una factura emitida se puede anular. No se anuló nada.' },
+        refuse_e_invoice: { message: 'Una factura electrónica totalmente digital no se puede anular. Solicite una rectificación en rojo.' },
       },
     },
     invoice_request_red_reversal: {
@@ -1249,7 +1419,7 @@ export const esES: TranslationData = {
     invoice_request_approval: {
       approvals: {
         manager_review: { label: 'Revisión del responsable' },
-        senior_review: { label: 'Revisión del aprobador superior' },
+        senior_review: { label: 'Revisión del aprobador superior (solicitudes anteriores a los dos niveles)' },
         finance_review: { label: 'Revisión de Cuentas por cobrar' },
       },
     },
@@ -1305,6 +1475,9 @@ export const esES: TranslationData = {
         nav_invoice_requests_to_approve: {
           label: 'Pendientes de mi aprobación',
         },
+        nav_my_invoice_reversals: {
+          label: 'Mis solicitudes de rectificación en rojo',
+        },
         nav_help_o2c: {
           label: 'Manual Del pedido al cobro',
         },
@@ -1325,7 +1498,6 @@ export const esES: TranslationData = {
         nav_billing_info: { label: 'Datos de facturación' },
         group_invoice_requests: { label: 'Solicitudes de factura' },
         nav_invoice_requests_to_invoice: { label: 'Por facturar' },
-        nav_billing_info_to_verify: { label: 'Datos de facturación por verificar' },
         nav_reversals_to_register: { label: 'Rectificaciones en rojo por registrar' },
         nav_invoice_requests: { label: 'Todas las solicitudes de factura' },
         nav_my_invoice_requests: { label: 'Mis solicitudes de factura' },

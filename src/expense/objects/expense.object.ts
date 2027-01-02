@@ -18,11 +18,10 @@ import {
  * the selected expenses on a report and submits it, and each expense's status
  * follows its report's. An expense is no longer approved on its own.
  *
- * This package knows nothing of projects. Project Delivery adds the optional
- * `crm_project` lookup through `objectExtensions` and sums the approved
- * expenses into the project's cost (`src/psa/extensions/`). With Project
- * Delivery disabled the field leaves the object and an expense is still
- * recorded, reported and approved.
+ * An expense names no project: Project Delivery, which added a Project
+ * lookup and summed approved expenses into a project's cost, left the
+ * package at hotcrm#3214. A database upgraded from 7.1.0 keeps the old
+ * column and its values; nothing reads them.
  *
  * The amount is in the organization's currency, as every amount here is
  * (REQ-0012: multi-currency is not started).
@@ -143,7 +142,6 @@ export const Expense = ObjectSchema.create({
       label: 'Expense Report',
       group: 'basic',
       readonly: true,
-      relatedListColumns: ['name', 'expense_date', 'category', 'amount', 'paid_by', 'merchant', 'status', 'review_notes'],
     }),
 
     // Follows the report (`expense_report.hook.ts`): Submitted, Approved or
