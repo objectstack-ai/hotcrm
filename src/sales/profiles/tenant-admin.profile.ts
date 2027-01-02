@@ -137,7 +137,11 @@ export const TenantAdminProfile = {
   // only (hotcrm#2820, ruling 1 A part 1, comment 7239879200). The case's
   // internal notes on `system_admin` are part 2, signed for `system_admin`
   // alone.
-  fields: { ...O2C_ACCOUNT_FIGURE_FIELDS },
+  fields: {
+    ...O2C_ACCOUNT_FIGURE_FIELDS,
+    // Corrects Customer Since (hotcrm#3281) also when they are a rep, whose set reads it only.
+    'crm_account.customer_since': { readable: true, editable: true },
+  },
   systemPermissions: [
     'view_setup',
     // The one substitution this profile exists for: org-scoped member

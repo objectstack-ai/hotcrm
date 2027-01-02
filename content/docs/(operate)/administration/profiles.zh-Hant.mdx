@@ -102,6 +102,7 @@ description: 六種內建權限集，以及每一種能檢視、編輯和執行�
 | `crm_opportunity.amount` / `probability` | 銷售代表、銷售經理、行銷使用者 | 銷售代表、銷售經理 |
 | `crm_account.annual_revenue` | 銷售代表 | 銷售經理（對代表唯讀） |
 | `crm_account.health_score` | 銷售代表、服務專員、行銷使用者、銷售經理 | 銷售經理 |
+| `crm_account.customer_since` | 能讀取該客戶的所有人 | 銷售經理、管理員。只有 *CRM User*、沒有職位的使用者，限自己名下的客戶 |
 | `crm_case.internal_notes` | 服務專員、銷售經理 | 服務專員 |
 | `crm_case.is_sla_violated` / `resolution_time_hours` | 服務專員 | 無人 —— 它們是計算得出的 |
 | `crm_quote.internal_notes` | 銷售代表、銷售經理 | 銷售代表、銷售經理 |

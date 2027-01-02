@@ -309,7 +309,7 @@ describe('Activated requires the signed copy (crm_contract.signed_copy, a transi
     // Description, as Special Terms lock on activation (hotcrm#3220).
     await verify.hooks.run('crm_contract', 'update', { id: c.id, description: 'Renewal at list.' }, as(manager));
     expect((await stored('crm_contract', c.id)).description).toBe('Renewal at list.');
-    await verify.hooks.run('crm_contract', 'update', { id: c.id, status: 'terminated' }, as(manager));
+    await verify.hooks.run('crm_contract', 'update', { id: c.id, status: 'terminated', status_change_reason: 'Ended.' }, { as: await verify.signIn() });
     expect((await stored('crm_contract', c.id)).status).toBe('terminated');
   });
 });

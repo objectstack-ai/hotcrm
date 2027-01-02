@@ -180,6 +180,15 @@ leave the column out. The set also shows you everyone's records (in a group of
 companies, those of your company), and you can take it off again after the
 import.
 
+## Customer Since
+
+An account created by the file as a **Customer** takes the day of the import as
+its **Customer Since** when the cell is blank, so fill the column for the
+customers you already have. A blank cell changes nothing on an account that
+already exists. Have a sales manager or an administrator import it: a
+row that carries a date is refused for a sales rep, and for anyone with a
+marketing, service or finance role.
+
 ## Common refusals
 
 A refused row names its row number and the field, so you can fix the file

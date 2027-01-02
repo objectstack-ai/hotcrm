@@ -160,7 +160,7 @@ describe('the contract header pins its next step by status (hotcrm#3198)', () =>
     draft: { button: ['submit_contract_approval'], more: ['print_contract_in_menu', 'terminate_contract'] },
     in_approval: { button: [], more: ['print_contract_in_menu'] },
     pending_signature: { button: ['print_contract'], more: ['contract_back_to_draft', 'terminate_contract'] },
-    activated: { button: ['print_contract'], more: ['change_contract', 'terminate_contract'] },
+    activated: { button: ['print_contract'], more: ['change_contract', 'terminate_active_contract'] },
     expired: { button: ['print_contract'], more: [] },
     terminated: { button: ['print_contract'], more: [] },
   };

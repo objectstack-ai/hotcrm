@@ -76,6 +76,8 @@ const INTENDED_BUCKET: Record<string, Granularity> = {
   'lead_metrics.last_contacted_date': 'month',
   'case_metrics.created_at': 'day',
   'account_metrics.created_at': 'month',
+  // hotcrm#3281: new customers per month.
+  'account_metrics.customer_since': 'month',
   'opportunity_metrics.close_date': 'month',
   'opportunity_metrics.close_quarter': 'quarter',
   // #592. Every widget over this dimension asks "how much activity per

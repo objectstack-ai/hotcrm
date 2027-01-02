@@ -206,6 +206,10 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
           label: '创建时间',
           description: '客户记录在系统中创建的月份，不是该公司成为正式客户的日期。',
         },
+        customer_since: {
+          label: '成为客户日期',
+          description: '客户第一次成为正式客户的月份。从未成为客户的，以及 HotCRM 开始记录该日期之前就是客户的，单独成组，没有月份。',
+        },
       },
       measures: {
         account_count: {

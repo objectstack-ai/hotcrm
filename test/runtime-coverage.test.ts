@@ -36,6 +36,8 @@ const RUNTIME_TEST_FILES = [
   // hotcrm#3192 — the three `*_restored_link` hooks: each restore of a record a
   // settled one named, and each hand edit they refuse, through REST.
   '3192-restore-onto-settled.test.ts',
+  // hotcrm#3281 — Customer Since, by a deal, a contract, a person, an import and in bulk.
+  'account-customer-since.test.ts',
   'flow-conversion.test.ts',
   'flow-quote.test.ts',
   'flow-followup.test.ts',

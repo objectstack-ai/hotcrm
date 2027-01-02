@@ -76,6 +76,8 @@ export const customer: Record<string, ObjectTranslationData> = {
       parent_account: { label: '親取引先', help: '階層構造における親会社' },
       description: { label: '説明' },
       is_active: { label: '有効' },
+      customer_since: { label: '顧客になった日', help: '取引先が初めて「顧客」になった日。自動で入力され、その後は変わりません。HotCRM がこの日付を記録する前から顧客だった場合は空欄で、営業マネージャーまたは管理者が入力できます。' },
+      customer_since_unknown: { label: '顧客になった日が不明', help: 'HotCRM が日付を把握していない時期から顧客だった取引先です。そのため「顧客になった日」は自動入力されません。account_customer_since フックが管理します。直接編集しないでください。' },
       last_activity_date: { label: '最終活動日' },
       brand_color: { label: 'ブランドカラー' },
       logo: { label: '会社ロゴ' },

@@ -79,5 +79,8 @@ export const ServiceDirectorProfile = {
     'crm_case.resolution_time_hours': { readable: true, editable: false },
     'crm_case.internal_notes':        { readable: true, editable: false },
     'crm_account.health_score':       { readable: true, editable: false },
+    // Customer Since is a sales manager's or an administrator's to correct
+    // (hotcrm#3281): without this row `crm_user` opens it on the holder's own accounts.
+    'crm_account.customer_since': { readable: true, editable: false },
   },
 };

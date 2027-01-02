@@ -36,7 +36,7 @@ export { CompleteTaskAction } from './task.actions';
 // Change (#2804): declarative updates the contract hook applies.
 export {
   PrintContractAction, PrintContractInMenuAction, ChangeContractAction, ChangeOrderContractAction,
-  SubmitContractApprovalAction, ContractBackToDraftAction, TerminateContractAction, SetContractStatusAction,
+  SubmitContractApprovalAction, ContractBackToDraftAction, TerminateContractAction, TerminateActiveContractAction, SetContractStatusAction,
 } from './contract.actions';
 // Void on an approved change order (hotcrm#3187).
 export { VoidContractChangeAction } from './contract.actions';

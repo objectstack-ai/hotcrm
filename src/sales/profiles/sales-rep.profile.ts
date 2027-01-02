@@ -182,6 +182,9 @@ export const SalesRepProfile = {
     // filters and sorts on it, and a masked field cannot be filtered) but never
     // rep-editable — it was previously unauthored on every set (#488).
     'crm_account.health_score':       { readable: true, editable: false },
+    // The day the account became a customer (hotcrm#3281): the system fills
+    // it, a sales manager or an administrator corrects it, a rep reads it.
+    'crm_account.customer_since':     { readable: true, editable: false },
     // Quote internal notes stay rep-editable: `quote.hook` deliberately keeps
     // them writable after a quote is sent, when nothing else is.
     'crm_quote.internal_notes':       { readable: true, editable: true },

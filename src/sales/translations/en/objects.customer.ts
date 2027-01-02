@@ -71,6 +71,8 @@ export const customer: Record<string, ObjectTranslationData> = {
       parent_account: { label: 'Parent Account', help: 'Parent company in hierarchy' },
       description: { label: 'Description' },
       is_active: { label: 'Active' },
+      customer_since: { label: 'Customer Since', help: 'The day the account first became a Customer. Filled automatically and kept after that. Empty when the account was already a customer before HotCRM kept this date; a sales manager or an administrator can fill it in.' },
+      customer_since_unknown: { label: 'Customer Since Unknown', help: 'The account was a customer on a day HotCRM does not know, so Customer Since is not filled automatically. Maintained by the account_customer_since hook — never edit directly.' },
       last_activity_date: { label: 'Last Activity Date' },
       brand_color: { label: 'Brand Color' },
       logo: { label: 'Company Logo' },

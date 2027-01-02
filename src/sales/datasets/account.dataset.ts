@@ -34,6 +34,15 @@ export const AccountDataset = defineDataset({
       type: 'date',
       dateGranularity: 'month',
     },
+    {
+      name: 'customer_since',
+      label: 'Customer Since',
+      description: 'The month the account first became a customer. Accounts that never did, and customers from before HotCRM kept the date, form their own group with no month.',
+      synonyms: ['customer start date', 'became a customer', 'won date of the customer', '成为客户日期'],
+      field: 'customer_since',
+      type: 'date',
+      dateGranularity: 'month',
+    },
   ],
   measures: [
     {

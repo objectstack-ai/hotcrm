@@ -206,6 +206,10 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
           label: '作成日',
           description: '取引先レコードが CRM で作成された月。その会社が顧客になった日ではありません。',
         },
+        customer_since: {
+          label: '顧客になった日',
+          description: '取引先が初めて顧客になった月。顧客になったことのない取引先と、HotCRM がこの日付を記録する前からの顧客は、月のない別のグループになります。',
+        },
       },
       measures: {
         account_count: {

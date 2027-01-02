@@ -216,9 +216,13 @@ describe("the SaaS composition's administrator's field rows", () => {
   // Ten since hotcrm#3053: Over-received and Over-invoiced join the eight.
   // Twelve since hotcrm#3060: the account's Requested and Available to
   // Request, the same audience as Uninvoiced they are read from.
-  it('are exactly the account\'s twelve Order to Cash rows', () => {
-    expect(TenantAdminProfile.fields).toEqual(O2C_ACCOUNT_FIGURE_FIELDS);
-    expect(Object.keys(TenantAdminProfile.fields)).toHaveLength(12);
+  // Thirteen since hotcrm#3281, whose design has an administrator edit Customer Since.
+  it('are exactly the account\'s twelve Order to Cash rows, and Customer Since to edit (hotcrm#3281)', () => {
+    expect(TenantAdminProfile.fields).toEqual({
+      ...O2C_ACCOUNT_FIGURE_FIELDS,
+      'crm_account.customer_since': { readable: true, editable: true },
+    });
+    expect(Object.keys(TenantAdminProfile.fields)).toHaveLength(13);
   });
 });
 

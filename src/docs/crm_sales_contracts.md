@@ -52,7 +52,10 @@ the approval move it. **Submit for Approval** is the button at the top of a
   submit it for approval again.
 - **Uploading the signed copy** on a **Pending Signature** contract and saving
   activates it. Nothing else activates a contract, through the form or the API.
-- **Terminate** ends a Draft, Pending Signature or Activated contract.
+- **Terminate** ends a Draft or Pending Signature contract at once. It asks for
+  a reason, which stays on the contract. On an **Activated** contract it makes a
+  change order, and the contract ends once that is approved: see *Terminating
+  an activated contract* below.
 
 Who approves is drawn below from the flow's live definition, with the
 condition on each branch. A Sales Manager approves every contract, and a Sales
@@ -87,7 +90,8 @@ Accounts Receivable are told. A recall tells nobody.
 **An administrator's one entry.** **Set Status**, for administrators only, sets
 the status by hand with a reason, for importing historical contracts and fixing
 data. The status and the reason keep their history, so every use is recorded,
-with who and when. Expired and Terminated stay final.
+with who and when. Expired and Terminated stay final. It is also the one way to
+end an Activated contract without an approval.
 
 > **For administrators.** A manager who approves for a Sales Manager may not be
 > able to open the contract they must approve when they hold neither the Sales
@@ -108,9 +112,9 @@ Signature or Terminated contract, to fix data.
 **What a sales rep edits.** A rep creates a framework agreement or another
 contract on an account they own and edits it while it is a Draft. In
 Approval is held by the approval; on Pending Signature the rep uploads the
-signed copy or sends it back to Draft; an Activated contract the rep
-terminates, or, on a contract the rep owns, changes with **Change**, which
-makes a change order for approval. A contract deleted together with its
+signed copy or sends it back to Draft; an Activated contract that the
+rep owns is changed with **Change** or ended with **Terminate**, and each makes
+a change order for approval. A contract deleted together with its
 account, and the system's own deletes, are not held by this rule.
 
 ## Contract Term and the dates
@@ -317,6 +321,31 @@ name: contract_change_approval
   nothing received: that step takes the new value. Otherwise the contract's
   owner is told to adjust the plan by hand. An order's plan follows the
   order's amount, not the contract's value.
+
+## Terminating an activated contract
+
+**Terminate** on an Activated contract makes a change order of the kind
+**Termination** with your reason, and submits it. The same people make it, the
+same two levels approve it, on the contract's value, and it counts as the
+contract's one open change order.
+
+- **While it is decided** the contract stays Activated and everything on it goes
+  on. The change order shows the approvers what is still open: **Unpaid on the
+  Contract**, **Uninvoiced on the Contract**, and, on a framework agreement, the
+  **Confirmed Orders** not yet completed. They inform and block nothing.
+- **Approved**, the contract is Terminated at once, with the **Termination
+  Reason** and the day in the organization's time zone (**Terminated On**). The
+  reason is not edited afterwards. It waits for no supplementary agreement; you can attach a signed one to the change order afterwards, once.
+  Accounts Receivable gets no notice of it.
+- **Rejected or recalled**, the contract stays Activated.
+- **If the contract expires first**, it stays Expired. Approving the termination
+  then changes nothing: the change order is Voided, and **Why Nothing Changed**
+  says so.
+- **Any other way is refused**, through the API or an import too. If you do not
+  see **Terminate**, ask the contract's owner or a sales manager. An
+  administrator's **Set Status**, with its reason, is the exception.
+- A Terminated contract gets no renewal task and no renewal deal. What they had
+  already created stays. A contract terminated before this rule needs no reason.
 
 ## Renewals and expiration are watched for you
 

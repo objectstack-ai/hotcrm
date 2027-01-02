@@ -43,6 +43,14 @@ type FlowEdge = Flow['edges'][number];
  * resume lands as, as on the invoice request): the change order is final and
  * stays on record, and the contract is unchanged.
  *
+ * ## A termination (hotcrm#3279)
+ *
+ * A change order of the kind Termination takes the same levels, on the
+ * contract's value. Once approved it does not wait for an agreement: the flow
+ * moves it on to Applied itself, and that save makes the contract Terminated
+ * (`contract_change_effect`), or Voided when the contract is no longer
+ * Activated.
+ *
  * ## Who is told
  *
  * The platform tells each approver a request is waiting, and the submitter
@@ -75,6 +83,8 @@ const LEVEL1_IS_DIRECTOR = 'has(vars.level1DirectorSeat) && vars.level1DirectorS
 
 /** Level 2 runs: due, and level 1 was not approved by a director. */
 export const CONTRACT_CHANGE_NEEDS_DIRECTOR = `(${DIRECTOR_DUE}) && !(${LEVEL1_IS_DIRECTOR})`;
+
+const IS_TERMINATION = 'has(record.kind) && record.kind == "termination"';
 
 const LEVEL1_REQUEST = cel`has(vars.manager_review) && has(vars.manager_review.requestId) ? vars.manager_review.requestId
   : (has(vars.direct_manager_review) && has(vars.direct_manager_review.requestId) ? vars.direct_manager_review.requestId : "")`;
@@ -125,7 +135,7 @@ const NOTICE_DATA = {
 export const ContractChangeApprovalFlow: Flow = {
   name: 'contract_change_approval',
   label: 'Change Order Approval',
-  description: "When a change order is made on an activated contract: a sales manager approves it (a sales manager's own manager, when a sales manager submits), and a sales director also approves when the value after the change is over the line or a framework agreement is set to 0. Approved, the submitter is told to upload the supplementary agreement; rejected, the submitter is told why. The contract changes only once the agreement is uploaded.",
+  description: "When a change order is made on an activated contract: a sales manager approves it (a sales manager's own manager, when a sales manager submits), and a sales director also approves when the value after the change is over the line or a framework agreement is set to 0. Approved, the submitter is told to upload the supplementary agreement; rejected, the submitter is told why. The contract changes only once the agreement is uploaded. A termination ends the contract as soon as it is approved.",
   type: 'record_change',
   status: 'active',
   // Elevated for the reasons `contract_approval` gives: the gate must engage
@@ -243,6 +253,12 @@ export const ContractChangeApprovalFlow: Flow = {
         director_approver: LEVEL2_ACTOR,
       }),
     },
+    { id: 'check_termination', type: 'decision', label: 'Is It a Termination?' },
+    {
+      // Becomes Voided instead when the contract is no longer Activated.
+      id: 'apply_termination', type: 'update_record', label: 'Terminate the Contract',
+      config: setChange({ status: 'applied' }),
+    },
     {
       id: 'notify_approved',
       type: 'notify',
@@ -316,7 +332,12 @@ export const ContractChangeApprovalFlow: Flow = {
     { id: 'e_director_approve', source: 'director_review', target: 'get_level2_decision', type: 'default', label: 'approve' },
     ...rejectEdges('director_review'),
     { id: 'e_level2_decision', source: 'get_level2_decision', target: 'mark_approved', type: 'default' },
-    { id: 'e_approved_notify', source: 'mark_approved', target: 'notify_approved', type: 'default' },
+    { id: 'e_approved_kind', source: 'mark_approved', target: 'check_termination', type: 'default' },
+    { id: 'e_termination', source: 'check_termination', target: 'apply_termination', type: 'conditional',
+      label: 'A termination', condition: expression(IS_TERMINATION, 'cel') },
+    { id: 'e_approved_notify', source: 'check_termination', target: 'notify_approved', type: 'conditional',
+      label: 'A change of terms', condition: expression(`!(${IS_TERMINATION})`, 'cel') },
+    { id: 'e_termination_end', source: 'apply_termination', target: 'end', type: 'default' },
     { id: 'e_approved_end', source: 'notify_approved', target: 'end', type: 'default' },
     { id: 'e_rejected_get', source: 'mark_rejected', target: 'get_rejection', type: 'default' },
     { id: 'e_rejected_notify', source: 'get_rejection', target: 'notify_rejected', type: 'default' },

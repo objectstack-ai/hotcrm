@@ -87,6 +87,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
         message: "Una orden de cambio cambia un contrato activado. Este contrato no está activado.",
         reasons: {
           open: { message: "Este contrato ya tiene una orden de cambio abierta. Espera a que se decida o se aplique, o retírala o anúlala, antes de crear otra." },
+          termination_terms: { message: 'Una rescisión no cambia ninguna condición. Deja vacíos el nuevo valor, Tomar importe del pedido, la nueva fecha de fin y las nuevas condiciones de pago.' },
           nothing: { message: "Una orden de cambio cambia el valor, la fecha de fin o las condiciones de pago. Indica al menos una condición nueva distinta de la del contrato." },
           order_value: { message: "El valor de un contrato de pedido es el importe de su pedido: elige Tomar importe del pedido en lugar de escribir un valor." },
           not_order: { message: "Tomar importe del pedido solo vale para un contrato de pedido. Escribe el nuevo valor." },
@@ -101,6 +102,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
         message: "Una orden de cambio conserva las condiciones con que se creó. Retírala, recházala o anúlala, y crea una nueva.",
         reasons: {
           not_approved: { message: "Sube el acuerdo complementario cuando la orden de cambio esté aprobada, no antes." },
+          attached: { message: 'Esta orden de cambio ya tiene su acuerdo complementario y no se reemplaza.' },
           order_moved: { message: "El importe del pedido ha cambiado desde que se aprobó esta orden de cambio. Anúlala y crea una nueva con Tomar importe del pedido." },
         },
       },
@@ -133,10 +135,15 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           approval: { message: 'Un contrato pasa a Pendiente de firma solo cuando su aprobación se aprueba. Envíelo a aprobación.' },
           activate: { message: 'Un contrato se activa subiendo su copia firmada, una vez aprobado y en Pendiente de firma.' },
           reason_field: { message: 'Solo un administrador fija el estado a mano, con Fijar estado y un motivo.' },
-          locked: { message: 'Un representante de ventas edita un contrato mientras es un Borrador. Una vez enviado, su aprobación lo decide; una vez activado, se cambia con Cambiar, que crea una orden de cambio para aprobar, y usted puede rescindirlo.' },
+          terminate: { message: 'Un contrato activado solo se rescinde mediante una aprobación: elija Rescindir e indique el motivo. El contrato termina cuando se aprueba la orden de cambio que se crea. Si no ve ese botón, pídaselo al propietario del contrato o a un gerente de ventas.' },
+          termination_reason: { message: 'El motivo de la rescisión lo escribe Rescindir y no se edita después.' },
+          locked: { message: 'Un representante de ventas edita un contrato mientras es un Borrador. Una vez enviado, su aprobación lo decide; una vez activado, solo cambia o termina con Cambiar o Rescindir, que crean una orden de cambio para aprobar.' },
         },
       },
-      VALIDATION_FAILED: { message: 'Indique el motivo para fijar el estado a mano.' },
+      VALIDATION_FAILED: {
+        message: 'Indique el motivo para fijar el estado a mano.',
+        reasons: { termination_reason: { message: 'Indique el motivo para rescindir el contrato.' } },
+      },
       RECORD_LOCKED: { message: 'Este contrato está aprobado y espera la firma, así que sus condiciones están bloqueadas. Devuélvalo a Borrador para cambiarlas y vuelva a enviarlo a aprobación.' },
     },
   },

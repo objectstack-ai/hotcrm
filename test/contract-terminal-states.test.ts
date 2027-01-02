@@ -163,9 +163,10 @@ describe('a move outside the table is refused, and the contract keeps its status
 describe('every move inside the table saves (#2192, #3086)', () => {
   it('a sales manager makes the buttons\' moves', async () => {
     for (const [from, to] of [['draft', 'terminated'], ['pending_signature', 'draft'], ['pending_signature', 'terminated'],
-      ['pending_signature', 'activated'], ['activated', 'terminated']] as const) {
+      ['pending_signature', 'activated']] as const) {
       const contract = await contractAt(from);
-      const res = await patch(people.manager, contract.id, { status: to });
+      // Terminate carries its reason (hotcrm#3279).
+      const res = await patch(people.manager, contract.id, { status: to, ...(to === 'terminated' ? { termination_reason: 'Called off.' } : {}) });
       expect({ from, to, status: res.status }).toEqual({ from, to, status: 200 });
       expect((await stored(contract.id)).status).toBe(to);
     }
@@ -173,7 +174,7 @@ describe('every move inside the table saves (#2192, #3086)', () => {
 
   it('the admin makes the others with Set Status', async () => {
     for (const [from, to] of [['in_approval', 'draft'], ['in_approval', 'pending_signature'], ['in_approval', 'terminated'],
-      ['activated', 'expired']] as const) {
+      ['activated', 'expired'], ['activated', 'terminated']] as const) {
       const contract = await contractAt(from);
       const res = await setStatus(contract.id, to);
       expect({ from, to, status: res.status }).toEqual({ from, to, status: 200 });

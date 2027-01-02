@@ -23,7 +23,19 @@ Every account has a **type** that drives how the rest of the system treats it:
 | 🔵 **Partner** | Reseller, integrator or channel partner. |
 | ⚪ **Former Customer** | Churned — kept around for win-back campaigns. |
 
-When a contract is activated for a prospect, the system automatically promotes the account to **Customer**. You don't have to remember to update it.
+When a deal is moved to *Closed Won*, or a contract is activated, the system automatically promotes the account to **Customer**. You don't have to remember to update it.
+
+## Customer Since
+
+**Customer Since** is the day the account first became a *Customer*. HotCRM fills it in when the type becomes *Customer*, whether a won deal, an activated contract or a person changed it, and uses the date in your organization's time zone.
+
+- **It is filled once.** A second sale does not move it, and neither does *Former Customer* and back to *Customer*.
+- **Customers from before HotCRM kept this date stay empty**, also when they buy again: the day of their next sale would be the wrong day. A sales manager or an administrator can fill it in.
+- **Who can change it.** Sales managers and administrators. Everyone else with a sales, marketing, service or finance role reads it. A user who has only the default *CRM User* profile, and no role, can change it on accounts they own.
+- **It is the day the type changed.** If a sale is entered late, a sales manager can correct the date.
+- **Set to *Customer* by mistake?** Set the type back first, then have a sales manager or an administrator clear **Customer Since**: the first real sale then fills it in.
+
+Add it to a list from the column chooser. To see the customers won this year, filter the list on **Customer Since** from 1 January: accounts with no date are left out. To count new customers, group accounts by **Customer Since** in a report: it groups by month.
 
 ## Commercial capability — who you may open deals with
 
@@ -67,7 +79,7 @@ The account detail screen has 8 sections:
 
 | Section | Fields |
 | --- | --- |
-| **Basic Information** | Account number, registration number, type, commercial capability, industry |
+| **Basic Information** | Account number, registration number, type, customer since, commercial capability, industry |
 | **Contact Information** | Phone, website, billing address, billing country, territory, office location |
 | **Ownership & Status** | Owner, parent account, active flag, approval status, customer tier, segment, health score |
 | **Financials** | Annual revenue, child account revenue, number of employees, and what is invoiced, received, unpaid, uninvoiced, requested and available to request |
@@ -112,7 +124,7 @@ Two things the hierarchy deliberately does **not** do. It does **not** cascade s
 ## Automatic updates
 
 - **Last Activity Date** is auto-stamped whenever the account changes owner or type, so you can always tell when there was last meaningful movement.
-- The **Type** flips to *Customer* on the first contract activation — but **no date comes with it**. There is no *Customer Since* field, and no field of any name records when the account became a customer, so a cohort question ("which accounts did we win last quarter?") has to be answered from the contract's **Signed Date** or **Start Date**.
+- The **Type** becomes *Customer* when a deal is moved to *Closed Won* or a contract is activated, and [**Customer Since**](#customer-since) takes that day if the account was never a customer before.
 - The **Total Opportunity Amount** and **Won Opportunity Amount** roll up automatically from related opportunities.
 - The **Open Case Count** is always live, so you can see at a glance if a customer is having a rough time.
 
