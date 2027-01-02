@@ -3,8 +3,8 @@
 import { defineBook } from '@objectstack/spec';
 
 /**
- * The User Manual (#2327) — what every member reads, opened from *Help* in the
- * app's navigation (`src/sales/apps/crm.app.ts`, `group_help`).
+ * The User Manual (#2327) — what every member reads, opened from *More* in the
+ * app's navigation (`src/sales/apps/crm.app.ts`, `group_more`).
  *
  * A SPINE, not a list (ADR-0046 §6.2.1): each group names a rule, and a doc
  * whose name matches it files itself. A new `crm_sales_*` page lands under

@@ -596,8 +596,6 @@ export const esES: TranslationData = {
         nav_quote: { label: 'Cotizaciones' },
         nav_product: { label: 'Productos' },
         nav_price_book: { label: 'Listas de Precios' },
-        nav_product_catalog_dashboard: { label: 'Catálogo de Productos' },
-        nav_help_revenue: { label: 'Manual de Ingresos' },
       },
     },
   },

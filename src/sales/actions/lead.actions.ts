@@ -252,8 +252,10 @@ export const CreateCampaignAction: Action = {
   // succeed.
   locations: ['record_row', 'selection'],
   // The server refusal is the gate; this only stops offering a button that
-  // cannot succeed (see the header).
-  visible: P`current_user.can("crm_campaign_member", "create")`,
+  // cannot succeed (see the header). And only to the marketing positions, by
+  // name, while the Marketing app is hidden (#3303): an administrator may
+  // create a member too, and is no longer offered a campaign to pick.
+  visible: P`current_user.can("crm_campaign_member", "create") && ("crm_marketing_user" in current_user.positions || "crm_marketing_manager" in current_user.positions || "crm_marketing_director" in current_user.positions)`,
   params: [
     // Field-backed param: `field` + `objectOverride` make the console resolve
     // the widget from crm_campaign_member.crm_campaign (a lookup → crm_campaign),

@@ -35,9 +35,8 @@ HotCRM 作为一个产品发布：核心的**销售**应用，加上五个模块
 
   | 关闭的模块 | 从其它应用消失的条目 |
   | --- | --- |
-  | 服务 | **销售**的**帮助**下销售代表专用的**知识库** |
-  | 产品与报价 | **销售**里的**报价**、**产品**、**价格表**、**产品目录**和**收入手册** |
-  | 订单与回款 | **销售**里的**开票与回款**分组（**回款计划**、开票申请和红冲申请）和**订单与回款手册** |
+  | 产品与报价 | **销售**里的**报价**，以及**更多**下的**价格表**和**产品** |
+  | 订单与回款 | **销售**里的**开票与回款**分组（**回款计划**和**开票申请**） |
 
 - **它的按钮**会消失，包括它放在核心记录上的按钮：产品与报价关闭时，商机上的**生成报价单**；营销关闭时，线索和联系人上的**加入营销活动**。
 - **它加到其它记录上的字段**会从那些记录上消失：
@@ -56,6 +55,47 @@ HotCRM 作为一个产品发布：核心的**销售**应用，加上五个模块
 HotCRM 软件包里已不再包含项目交付：安装后就是上面这五个模块，费用报销照常记录和提交费用，只是不带项目，所有报销单都交给报销人的上级审批。
 
 以前运行过项目交付的安装，数据库里的项目、人员安排、项目任务、预算、费率卡和工时单记录全部保留：升级不会删除其中任何一条，费用也保留它写明的项目。HotCRM 不再读取这些记录。只担任**项目总监**、**PMO**、**项目经理**或**项目成员**岗位的人仍能登录，只是没有任何角色：请在[权限档案](/zh-Hans/docs/administration/profiles)里给他们分配一个角色。
+
+## 服务和营销应用默认隐藏 [#hidden-apps]
+
+从 HotCRM 7.3.0 起，**服务**应用和**营销**应用不在任何人的启动器上。一起隐藏的还有：客户和联系人页上的**工单**页签、线索和联系人页上的**营销活动成员**页签，以及商机上的**营销活动**。**加入营销活动**只提供给市场人员。所有工单、文章、营销活动和成员全部保留，没有人的权限发生变化，记录链接照样能打开。
+
+工单升级、每小时的 SLA 检查，以及到期营销活动的自动完成仍在运行；没有未关闭的工单或营销活动时，它们什么也不做。不需要的流程，可以按[自动化](/zh-Hans/docs/administration/automation#switching-a-packaged-flow)里的说明关掉。
+
+**决定是否保留工单表单。**公开表单 **Contact Support** 仍会接收工单，而应用隐藏以后，没有人有它们的列表。升级之前，在每个安装里数一数：**服务 → 工单**里**工单来源**为**网站**的工单，以及最近 90 天的工单；**营销 → 营销活动**里最近 90 天的营销活动。
+
+- **都没有**：在**系统设置 → 集成与开发 → 对外表单**里关掉 **Contact Support**。同一个开关可以再打开它。
+- **有**：说明团队还在用这个应用。升级之前先联系为你们维护 HotCRM 的人，升级后马上恢复该应用。
+
+**恢复一个应用。**App Studio 能看到隐藏的应用，但不能把它打开，所以需要由平台管理员运行一次下面的脚本：
+
+1. 以平台管理员身份登录 HotCRM，打开任意页面。
+2. 打开浏览器的开发者工具（**F12**），切到**控制台**（Console）。
+3. 粘贴下面的内容并按回车。恢复营销应用时，把最后一行改成 `crm_marketing` 和 `app.objectstack.hotcrm.marketing`。
+
+```js
+await (async (app, module) => {
+  const api = '/api/v1';
+  await fetch(`${api}/packages/${module}/ensure-customization`, { method: 'POST' });
+  const { code } = await (await fetch(`${api}/meta/app/${app}/layers`)).json();
+  const body = Object.fromEntries(Object.entries(code).filter(([key]) => !key.startsWith('_')));
+  const answer = await fetch(`${api}/meta/app/${app}?package=app.objectstack.hotcrm.custom`, {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ ...body, active: true, overrides: { package: module, basedOn: code._packageVersion } }),
+  });
+  return [answer.status, await answer.json()];
+})('crm_service', 'app.objectstack.hotcrm.service');
+```
+
+它会返回 `200` 和 **saved** 字样。刷新页面：工作用得到这个应用的人，启动器上又有了它，菜单完整，重启之后也还在。
+
+- 页签和商机上的**营销活动**字段仍然隐藏。
+- 恢复出来的是这个应用今天的副本，以后 HotCRM 版本里的菜单改动不会进入它。要换成新的菜单，或者重新隐藏这个应用，运行下面这一行（营销应用写 `crm_marketing`）；如果还需要这个应用，再运行一次上面的脚本：
+
+```js
+await fetch('/api/v1/meta/app/crm_service?package=app.objectstack.hotcrm.custom', { method: 'DELETE' });
+```
 
 ## 相关
 

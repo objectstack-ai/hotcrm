@@ -1,13 +1,11 @@
 ---
 title: Getting Started — Your First Day
-description: Where HotCRM opens for you, the My Work queue, the approvals Inbox, and where help and the assistant live.
+description: Where HotCRM opens for you, your tasks and calendar, where approvals wait, and where help and the assistant live.
 order: 2
 # sources: the navigation this doc describes. Build ignores unknown
 # frontmatter keys.
 sources:
   - app:crm_enterprise
-  - app:crm_service
-  - app:crm_marketing
 ---
 
 # Getting Started — Your First Day
@@ -19,56 +17,58 @@ stuck.
 
 ## Where HotCRM opens
 
-HotCRM is three apps, one per line of work: the Sales app, the Service app and
-the Marketing app (while the marketing module is enabled). Your launcher offers
-the ones your job uses. The first time you sign in, HotCRM opens on the home
+HotCRM has an app for each line of work, and your launcher offers the ones your
+job uses. The first time you sign in, HotCRM opens on the home
 page, which lists them; after that it opens in the app you used last. To change
 apps, click the app's name at the top of the sidebar. Each app opens on the
 first entry your sidebar shows, unless it names a landing for your role:
 
 | You are | Your launcher offers | The app opens on |
 |---|---|---|
-| A sales rep | the Sales app | **My Deals** — the open deals you own, under **My Work** |
-| A service agent or service manager | the Service app | **Service Overview** — the case dashboard, the app's first entry |
-| A marketer | the Sales app and the Marketing app | **Home** (the **Executive Overview** dashboard) in Sales, **Campaigns** in Marketing |
-| A sales manager or an administrator | all three | **Home** in Sales, **Service Overview** in Service, **Campaigns** in Marketing |
+| A sales rep | the Sales app | **Opportunities** — the open deals you own, under **Sales** |
+| A sales manager, a marketer or an administrator | the Sales app | **Home** (the **Executive Overview** dashboard) |
+| A service agent or service manager | the Expenses app | its first entry |
+
+The Service and Marketing apps are on nobody's launcher since HotCRM 7.3.0. Their
+records are all still there, and an administrator can
+[bring either app back](./crm_admin_setup.md).
 
 The sidebar only shows what you are allowed to read and what your job uses: a
-sales rep sees no cases, and finds **Knowledge** under **Help**; a
+sales rep sees no cases; a
 service agent sees no pipeline dashboards and no deal lists. The launcher is
 about what your job uses, not what you may open: an app it leaves out still
 opens from its address, and a link to a record opens it in the app you are in.
 If you expected an entry and it is not there, your access is the reason, not a
 fault — ask your administrator.
 
-## Your own work: My Work
+## Your own work
 
-**My Work** collects the records that are yours, so you rarely need to search
-for them:
+In the Sales app, the **Sales** group holds the records you work on and, at its
+end, what is yours to do:
 
+- **Opportunities** — for a sales rep it opens on the open deals the rep owns;
+  for everyone else on all open deals. Your own leads are the **My Leads** view
+  of the **Leads** list, which has no sidebar entry of its own.
 - **My Tasks** — your open tasks, the next thing to do first. Tasks the system
   creates for you (a follow-up on a stalled deal, an escalation) land here too;
   see [Activities](./crm_sales_activities.md).
-- **My Deals** — the opportunities you own. Your own leads are the **My Leads**
-  view of the **Leads** list, which has no sidebar entry of its own.
 - **My Calendar** — your meetings and calls.
-- **Inbox** — approval requests waiting on you (below).
-- **My Cases** — the cases you own, for service staff.
 
-Each app has a **My Work** of its own. The Sales app holds **My Tasks**,
-**My Deals**, **My Calendar** and **Inbox**, and opens no other group but
-**Sales**: the rest are closed, one click away. The Service app holds **My Cases**, **Inbox**, **My Tasks** and
-**My Calendar**; the Marketing app holds **Inbox** and **My Tasks**.
+**Sales** is the one group that opens by itself. The others are closed, one
+click away: **Invoicing and Collection** (payment plans and invoice requests),
+**Analytics** (dashboards, forecasts and **All Reports**) and **More** (this
+manual and the products).
 
 Each of these opens a list. Click the view's name above the list for other views
 of the same records, such as all tasks or the pipeline board. A different view
 is in that menu, not another sidebar entry.
 
-## Approvals: the Inbox
+## Approvals
 
 Some records stop and wait for a person: a large deal, a new account, a lead
-conversion that needs sign-off. When one waits on **you**, it appears in
-**My Work → Inbox**; open it there to approve or reject. The record's owner
+conversion that needs sign-off. When one waits on **you**, it appears on the
+home page, under **Approvals**; open it there to approve or reject. To get to
+the home page, click the app's name at the top of the sidebar. The record's owner
 is notified of the outcome. While a request is pending, the record it is about
 is locked against edits, except an account, which stays editable under review.
 What triggers each approval is on the page
@@ -117,8 +117,8 @@ not there.
 
 ## Help
 
-**Help**, the last group in each app's sidebar, holds that app's manuals: in
-the Sales app this one, the Admin Manual and the Revenue Manual; in the
-Service app the Service Manual; in the Marketing app the Marketing Manual. Which
-guide to read for your job is in the [Overview](./crm_overview.md). The group
-starts collapsed: click **Help** to open it.
+The help button at the top right opens every manual: **This app's docs** opens
+this one, **All documentation** lists the others, such as the Revenue Manual and
+the Order to Cash Manual. In the Sales app, this manual is also under **More**,
+and administrators find the **Admin Manual** there. Which guide to read for your
+job is in the [Overview](./crm_overview.md).

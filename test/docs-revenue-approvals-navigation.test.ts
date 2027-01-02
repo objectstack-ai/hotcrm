@@ -6,8 +6,7 @@ import { join } from 'node:path';
 import { createRequire } from 'node:module';
 import { SysApprovalAction, SysApprovalRequest } from '@objectstack/plugin-approvals';
 import { REPO_ROOT } from './helpers/repo-root';
-import { CrmApp } from '../src/sales/apps/crm.app';
-import { type AnyRec, packFor } from './helpers/composed-stack';
+import { type AnyRec, packFor, servedApp } from './helpers/composed-stack';
 
 /**
  * `revenue/approvals` › *Where to find pending approvals*, pinned to source
@@ -78,10 +77,24 @@ import { type AnyRec, packFor } from './helpers/composed-stack';
  * Me* only in capitalisation.
  */
 
+/**
+ * The app whose shortcut the pins below read. The Sales app lost its *Inbox* in
+ * #3304: what waits for a decision is on the platform's home page, under
+ * *Approvals*. Order to Cash, like every app with a *My Work* group, keeps one.
+ */
+const SHORTCUT_APP = 'crm_o2c';
+
 const NAV_NODES: AnyRec[] = (() => {
   const walk = (nodes: AnyRec[]): AnyRec[] =>
     nodes.flatMap((n) => [n, ...walk((n.children ?? []) as AnyRec[])]);
-  return walk(((CrmApp as AnyRec).navigation ?? []) as AnyRec[]);
+  return walk([SHORTCUT_APP].flatMap((a) => (servedApp(a).navigation ?? []) as AnyRec[]));
+})();
+
+/** Every node of the Sales app's served sidebar: no approvals entry since #3304. */
+const SALES_NODES: AnyRec[] = (() => {
+  const walk = (nodes: AnyRec[]): AnyRec[] =>
+    nodes.flatMap((n) => [n, ...walk((n.children ?? []) as AnyRec[])]);
+  return walk((servedApp('crm_enterprise').navigation ?? []) as AnyRec[]);
 })();
 
 /**
@@ -103,7 +116,7 @@ const INBOX: AnyRec = (() => {
 
 /** The group that carries the Inbox entry — **My Work** since #1259. */
 const INBOX_GROUP: AnyRec = (() => {
-  const group = (((CrmApp as AnyRec).navigation ?? []) as AnyRec[]).find(
+  const group = ((servedApp(SHORTCUT_APP).navigation ?? []) as AnyRec[]).find(
     (n) =>
       n.type === 'group' &&
       ((n.children ?? []) as AnyRec[]).some((c) => c.id === 'nav_approval_requests'),
@@ -166,7 +179,7 @@ const ZH_HANT_ACTION_VIEWS = ZH_HANS_ACTION_VIEWS.map(toHant);
 
 /** The Inbox entry's label as this app's own zh-CN pack renders it (#1976). */
 const ZH_HANS_INBOX: string =
-  (packFor('zh-CN') as AnyRec)?.apps?.[CrmApp.name]?.navigation?.nav_approval_requests?.label;
+  (packFor('zh-CN') as AnyRec)?.apps?.[SHORTCUT_APP]?.navigation?.nav_approval_requests?.label;
 
 /**
  * Which destination the Inbox entry actually carries, reduced to the
@@ -411,7 +424,12 @@ describe('the source facts the approvals navigation section rests on (#963)', ()
     expect(SRC_TEXT.length, 'src/ scan read nothing').toBeGreaterThan(100_000);
   });
 
-  it('the app carries exactly one approvals entry, labelled Inbox', () => {
+  it('the Sales app carries no approvals entry (#3304)', () => {
+    expect(SALES_NODES.length).toBeGreaterThan(15);
+    expect(SALES_NODES.filter((n) => n.componentRef === 'approvals:inbox' || n.objectName === SysApprovalRequest.name)).toEqual([]);
+  });
+
+  it('Order to Cash carries exactly one approvals entry, labelled Inbox', () => {
     const approvals = NAV_NODES.filter((n) => n.componentRef === 'approvals:inbox');
     expect(approvals.map((c) => c.label)).toEqual(['Inbox']);
   });
@@ -500,7 +518,7 @@ describe('the source facts the approvals navigation section rests on (#963)', ()
   });
 
   it('zh-CN shows that item as 待我审批', () => {
-    const label = (packFor('zh-CN') as AnyRec)?.apps?.[CrmApp.name]?.navigation?.nav_approval_requests?.label;
+    const label = (packFor('zh-CN') as AnyRec)?.apps?.[SHORTCUT_APP]?.navigation?.nav_approval_requests?.label;
     expect(label).toBe('待我审批');
   });
 
@@ -534,7 +552,7 @@ describe('the source facts the approvals navigation section rests on (#963)', ()
   it('the audit trail is real data with no way in: an object, its views, and a link home', () => {
     expect(SysApprovalAction.name).toBe('sys_approval_action');
     expect((SysApprovalAction as AnyRec).fields?.request_id?.reference).toBe(SysApprovalRequest.name);
-    const opensIt = NAV_NODES.filter((n) => n.objectName === SysApprovalAction.name);
+    const opensIt = [...NAV_NODES, ...SALES_NODES].filter((n) => n.objectName === SysApprovalAction.name);
     expect(opensIt, 'a nav entry now opens the audit trail — the docs say none does').toEqual([]);
   });
 });
@@ -684,9 +702,9 @@ describe('sales/index sends the reader to the same destination (#1162)', () => {
       }
     });
 
-    it('names the sidebar item and keeps the Approval Requests denial', () => {
+    it('names the home page entry and keeps the Approval Requests denial', () => {
       const text = sectionOf(file, heading);
-      expect(text).toContain('Inbox');
+      expect(text).toMatch(/\*\*(Approvals|审批|審批)\*\*/);
       expect(text).toContain('Approval Requests');
     });
   });

@@ -45,8 +45,11 @@ type Rec = Record<string, any>;
  *
  * #2262 pins the service personas' landing the same way, against the gate
  * Home carried before it (`BEFORE_2262`), and #2268 pins the
- * six opportunity entries they are no longer shown against the plain read
- * gate those six carried before it (`BEFORE_2268`).
+ * opportunity entry they are no longer shown against the plain read gate it
+ * carried before it (`BEFORE_2268`).
+ *
+ * #3304 settled the Sales menu: its block pins what each persona is shown of
+ * it. The blocks of the older cards keep the facts that still hold.
  *
  * #2250 adds the member who holds no HotCRM grant at all (see its block at the
  * end of this file): the console sends them to the platform's access page
@@ -94,14 +97,10 @@ const BEFORE_2262: Record<string, unknown> = {
   nav_home: P`current_user.can("crm_opportunity", "read") && !("crm_sales_rep" in current_user.positions)`,
 };
 
-/** Sales Performance, CRM Overview and the four opportunity reports (#2268). */
-const OPPORTUNITY_ONLY = [
-  'nav_sales_dashboard', 'nav_crm_dashboard',
-  'nav_report_opportunities_by_stage', 'nav_report_won_by_owner',
-  'nav_report_pipeline_coverage', 'nav_report_funnel_by_owner',
-];
+/** Sales Performance (#2268; five more entries carried its gate until #3304 took them out of the menu). */
+const OPPORTUNITY_ONLY = ['nav_sales_dashboard'];
 
-/** The gate the six carried before #2268: the read question alone, which `crm_user` answers yes for everyone (#2231). */
+/** The gate it carried before #2268: the read question alone, which `crm_user` answers yes for everyone (#2231). */
 const READS_OPPORTUNITIES = P`current_user.can("crm_opportunity", "read")`;
 const BEFORE_2268: Record<string, unknown> = Object.fromEntries(OPPORTUNITY_ONLY.map((id) => [id, READS_OPPORTUNITIES]));
 
@@ -142,6 +141,12 @@ beforeAll(async () => {
     name: 'Nav ar_accountant', positions: ['crm_ar_accountant'],
     permissionSets: CrmPositions.find((c) => c.name === 'crm_ar_accountant')?.permissionSets ?? [],
   });
+  // The finance controller (#3304): reads every deal, holds no sales position.
+  const controller = await signUpPerson(verify, 'finance_controller@nav-audience.test', {
+    name: 'Nav finance_controller', positions: ['crm_finance_controller'],
+    permissionSets: CrmPositions.find((c) => c.name === 'crm_finance_controller')?.permissionSets ?? [],
+  });
+  who.finance_controller = { ...controller, positions: ['crm_finance_controller'], objects: await permissionsOf(controller.token) };
   who.ar_accountant = { ...accountant, positions: ['crm_ar_accountant'], objects: await permissionsOf(accountant.token) };
   const token = await verify.signIn();
   const context = (await verify.contextFor(token)) as Rec;
@@ -224,13 +229,8 @@ describe('a sales rep is not shown the service entries (#2244)', () => {
     },
   );
 
-  it('the two reps are shown the same sidebar: the sales manager\'s, less Home and the six (and, since #2367, Knowledge moved into Sales)', () => {
-    const manager = shownTo('sales_manager');
-    for (const rep of REPS) {
-      expect(shownTo(rep).filter((id) => id !== 'nav_knowledge_published'), rep).toEqual(
-        manager.filter((id) => id !== 'nav_home' && id !== 'nav_knowledge' && !SERVICE_ONLY.includes(id)),
-      );
-    }
+  it('the two reps are shown the same sidebar', () => {
+    expect(shownTo('eu_rep')).toEqual(shownTo('na_rep'));
   });
 });
 
@@ -261,8 +261,8 @@ describe("no other persona's sidebar or landing moves (#2060 item 5, #2244)", ()
 
   // The ruled homes, one per persona: the app's order, and its `landing` for a rep (#2740).
   it.each([
-    ['na_rep', 'nav_my_deals'],
-    ['eu_rep', 'nav_my_deals'],
+    ['na_rep', 'nav_deals_rep'],
+    ['eu_rep', 'nav_deals_rep'],
     ['sales_manager', 'nav_home'],
     ['service_agent', 'nav_service_dashboard'],
     ['service_manager', 'nav_service_dashboard'],
@@ -274,7 +274,7 @@ describe("no other persona's sidebar or landing moves (#2060 item 5, #2244)", ()
 });
 
 /**
- * A rep lands on My Deals, by the app's `landing` (#2740, maintainer ruling
+ * A rep lands on their own open deals, by the app's `landing` (#2740, maintainer ruling
  * 「1b、同意 landing、两点确认、W1」, hotcrm#2740 comment 7181610829).
  *
  * A rep used to land, by order, on the custom home page that came second
@@ -283,24 +283,24 @@ describe("no other persona's sidebar or landing moves (#2060 item 5, #2244)", ()
  * The app declares the rep's landing instead, on the deals they own; every
  * other persona has no entry and keeps the landing the order gives it.
  */
-describe("a rep lands on My Deals by the app's landing; no other persona's landing moves (#2740)", () => {
+describe("a rep lands on their own open deals by the app's landing; no other persona's landing moves (#2740)", () => {
   const OTHERS = ['sales_manager', 'admin', 'marketing_user'];
 
-  it('the Sales app declares one landing entry, for the rep position, on the My Deals view entry', () => {
+  it('the Sales app declares one landing entry, for the rep position, on the entry for their own open deals', () => {
     const landing = (servedApp('crm_enterprise').landing ?? []) as Rec[];
     expect(landing.map((e) => [e.item, e.visible?.source ?? e.visible])).toEqual([
-      ['nav_my_deals', '"crm_sales_rep" in current_user.positions'],
+      ['nav_deals_rep', '"crm_sales_rep" in current_user.positions'],
     ]);
-    expect(TREES.crm_enterprise.leaves.find((n) => n.id === 'nav_my_deals')).toMatchObject({
+    expect(TREES.crm_enterprise.leaves.find((n) => n.id === 'nav_deals_rep')).toMatchObject({
       type: 'object', objectName: 'crm_opportunity', viewName: 'my_open_deals',
     });
   });
 
-  it.each(REPS)('%s is not shown Home, so order alone would open on Leads; the landing opens My Deals', (rep) => {
+  it.each(REPS)('%s is not shown Home, so order alone would open on Leads; the landing opens their own open deals', (rep) => {
     expect(shownTo(rep)).not.toContain('nav_home');
     expect(shownTo(rep)[0]).toBe('nav_lead');
-    expect(shownTo(rep)).toContain('nav_my_deals');
-    expect(landsOn(rep)).toBe('nav_my_deals');
+    expect(shownTo(rep)).toContain('nav_deals_rep');
+    expect(landsOn(rep)).toBe('nav_deals_rep');
   });
 
   it.each(OTHERS)('%s holds no rep position, so the entry passes it over and it lands on Home, its first entry shown', (persona) => {
@@ -340,31 +340,30 @@ describe('a service persona lands on Service Overview again (#2262)', () => {
   });
 });
 
-describe('a service persona is not shown the opportunity dashboards and reports (#2268)', () => {
+describe('a service persona is not shown Sales Performance (#2268)', () => {
   const SERVICE = ['service_agent', 'service_manager'];
   const OTHERS = [...REPS, 'sales_manager', 'admin'];
 
-  it('reads a real served tree that carries all six entries', () => {
+  it('reads a real served tree that carries the entry', () => {
     expect(OPPORTUNITY_ONLY.filter((id) => !LEAVES.some((n) => n.id === id))).toEqual([]);
   });
 
-  // The six live in the Sales app, so they are asked there (#2417).
+  // It lives in the Sales app, so it is asked there (#2417).
   const SALES = 'crm_enterprise';
 
-  it.each(SERVICE)('the gate before #2268 showed %s all six: it reads opportunities through crm_user', (persona) => {
+  it.each(SERVICE)('the gate before #2268 showed it to %s, who reads opportunities through crm_user', (persona) => {
     expect(who[persona]!.objects.crm_opportunity?.allowRead).toBe(true);
     expect(OPPORTUNITY_ONLY.filter((id) => !shownTo(persona, BEFORE_2268, SALES).includes(id))).toEqual([]);
   });
 
-  it.each(SERVICE)('%s is shown none of the six', (persona) => {
+  it.each(SERVICE)('%s is not shown it', (persona) => {
     expect(shownTo(persona, undefined, SALES).filter((id) => OPPORTUNITY_ONLY.includes(id))).toEqual([]);
   });
 
-  it.each(SERVICE)('%s is shown its old sidebar less the six, nothing else, and the other object entries stay', (persona) => {
+  it.each(SERVICE)('%s is shown its old sidebar less that entry, nothing else, and the other object entries stay', (persona) => {
     const shown = shownTo(persona, undefined, SALES);
     expect(shown).toEqual(shownTo(persona, BEFORE_2268, SALES).filter((id) => !OPPORTUNITY_ONLY.includes(id)));
-    // The object entries stayed with #2268. Two of them, Opportunities and My
-    // Deals, left with #2367 (its block below); the rest stay.
+    // Opportunities left with #2367 (the #3304 block below); the rest stay.
     expect(shown).toEqual(expect.arrayContaining(['nav_lead', 'nav_account', 'nav_contact']));
   });
 
@@ -372,7 +371,7 @@ describe('a service persona is not shown the opportunity dashboards and reports 
     expect(landsOn(persona)).toBe('nav_service_dashboard');
   });
 
-  it.each(OTHERS)('%s is shown all six and exactly the sidebar it was shown before', (persona) => {
+  it.each(OTHERS)('%s is shown it and exactly the sidebar it was shown before', (persona) => {
     const shown = shownTo(persona);
     expect(OPPORTUNITY_ONLY.filter((id) => !shown.includes(id))).toEqual([]);
     expect(shown).toEqual(shownTo(persona, BEFORE_2268));
@@ -380,112 +379,61 @@ describe('a service persona is not shown the opportunity dashboards and reports 
 });
 
 /**
- * Each persona's own work first (#2367, UX card 3, rows 1 and 6).
+ * What each persona is shown of the Sales menu (#3304), in order.
  *
- * Row 6: Opportunities and My Deals are not offered to the two service
- * personas. They read opportunities through `crm_user` (#2231) and own none,
- * so both lists were always empty for them; the entries now ask the position,
- * as #2268 did for the opportunity dashboards and reports.
- *
- * Row 1: a rep's Service group held Knowledge alone, above Sales. Knowledge
- * now asks the rep position too, so a rep is shown no entry of the group, and
- * a group with no entry shown is not drawn (measured in the 18.2.0 console on
- * the PR): the rep's sidebar runs straight into Sales.
- * The rep's Knowledge is folded into Sales instead of dropped, as a Published
- * entry only a rep is shown: the console's search box looks for records only
- * in the objects of the entries shown, so without it a rep could no longer
- * find an article.
- *
- * `BEFORE_2367` is the gates the three entries carried before (none), and
- * the folded entry, which did not exist, as an entry nobody is shown.
+ * Opportunities is two entries with one label: a rep's opens their own open
+ * deals, everyone else's all deals. Their gates are exact complements, so
+ * nobody is shown both, and the two service positions are shown neither, as
+ * since #2367: they read opportunities through `crm_user` (#2231) and own none.
  */
-describe("each persona's own work first: service staff lose the empty deal lists, a rep the one-entry Service group (#2367)", () => {
-  const BEFORE_2367: Record<string, unknown> = {
-    nav_opportunity: undefined, nav_my_deals: undefined, nav_knowledge: undefined, nav_knowledge_published: P`false`,
-  };
-  const DEALS = ['nav_opportunity', 'nav_my_deals'];
-  const SERVICE = ['service_agent', 'service_manager'];
-  const OTHERS = ['sales_manager', 'admin', 'marketing_user'];
-  const ALL = [...PERSONAS, 'admin', 'marketing_user'];
+describe('the Sales menu, persona by persona (#3304)', () => {
+  const SALES = 'crm_enterprise';
+  const DEALS = ['nav_deals_rep', 'nav_opportunity'];
 
-  /** An app's served groups, each with the ids of its entries. */
-  const groupsOf = (app: AppName) => TREES[app].nav.filter((n) => n.type === 'group').map((g) => ({
-    id: g.id as string,
-    entries: ((g.children ?? []) as Rec[]).map((c) => c.id as string),
-  }));
-  const GROUPS = groupsOf('crm_enterprise');
-  /** The groups of the Sales app `persona` is shown at least one entry of. */
-  const groupsShownTo = (persona: string, before?: Record<string, unknown>): string[] => {
-    const shown = shownTo(persona, before, 'crm_enterprise');
-    return GROUPS.filter((g) => g.entries.some((id) => shown.includes(id))).map((g) => g.id);
-  };
+  it.each(REPS)('%s is shown 4 groups and 17 entries, in the settled order', (rep) => {
+    // The server drops the Admin Manual from the tree it serves whoever lacks
+    // `setup.access`; the composed tree read here still carries it.
+    const shown = shownTo(rep, undefined, SALES).filter((id) => id !== 'nav_help_admin');
+    const groups = TREES[SALES].nav.map((n) => [
+      n.label, (n.type === 'group' ? (n.children as Rec[]) : [n]).filter((c) => shown.includes(c.id)).map((c) => c.label),
+    ]).filter(([, labels]) => labels!.length > 0);
+    expect(groups).toEqual([
+      ['Sales', ['Leads', 'Accounts', 'Contacts', 'Opportunities', 'Orders', 'Contracts', 'Quotes', 'My Tasks', 'My Calendar']],
+      ['Invoicing and Collection', ['Payment Plans', 'Invoice Requests']],
+      ['Analytics', ['Sales Performance', 'Forecasts', 'Sales Activity', 'All Reports']],
+      ['More', ['User Manual', 'Products']],
+    ]);
+    expect(shown).toHaveLength(17);
+  });
 
-  // The deal lists live in the Sales app and the Service group in HotCRM
-  // Service since #2417: each is asked where it lives.
-  it.each(SERVICE)('%s reads opportunities, and the gates before #2367 showed it both deal lists', (persona) => {
+  it.each([
+    ['na_rep', ['nav_deals_rep']],
+    ['eu_rep', ['nav_deals_rep']],
+    ['sales_manager', ['nav_opportunity']],
+    ['admin', ['nav_opportunity']],
+    ['finance_controller', ['nav_opportunity']],
+    ['marketing_user', ['nav_opportunity']],
+    ['service_agent', []],
+    ['service_manager', []],
+  ])('%s is shown %j for Opportunities', (persona, entries) => {
     expect(who[persona]!.objects.crm_opportunity?.allowRead).toBe(true);
-    expect(DEALS.filter((id) => !shownTo(persona, BEFORE_2367, 'crm_enterprise').includes(id))).toEqual([]);
+    expect(shownTo(persona, undefined, SALES).filter((id) => DEALS.includes(id))).toEqual(entries);
   });
 
-  it.each(SERVICE)('%s is shown its old sidebar less the two deal lists, nothing else', (persona) => {
-    expect(shownTo(persona, undefined, 'crm_enterprise')).toEqual(
-      shownTo(persona, BEFORE_2367, 'crm_enterprise').filter((id) => !DEALS.includes(id)),
-    );
+  it('whoever holds the rep position beside another one is shown the rep\'s entry alone, and lands on it', () => {
+    for (const other of ['crm_sales_manager', 'crm_finance_controller', 'crm_service_agent']) {
+      who.two_hats = { ...who.na_rep!, positions: [...who.na_rep!.positions, other] };
+      expect(shownTo('two_hats').filter((id) => DEALS.includes(id)), other).toEqual(['nav_deals_rep']);
+      expect(landsOn('two_hats'), other).toBe('nav_deals_rep');
+    }
   });
 
-  it.each(REPS)('the gates before #2367 showed %s a Service group of Knowledge alone', (rep) => {
-    const before = shownTo(rep, BEFORE_2367, 'crm_service');
-    const service = groupsOf('crm_service').find((g) => g.id === 'group_service')!;
-    expect(service.entries.filter((id) => before.includes(id))).toEqual(['nav_knowledge']);
-  });
-
-  it.each(REPS)('%s is shown no Service group: Sales opens the sidebar, and Help ends with Knowledge (#3260)', (rep) => {
-    expect(groupsShownTo(rep)).not.toContain('group_service');
-    expect(groupsShownTo(rep)[0]).toBe('group_sales');
-    expect(shownTo(rep)[0]).toBe('nav_lead');
-    // Knowledge left the end of Sales for Help in #3260.
-    const help = GROUPS.find((g) => g.id === 'group_help')!.entries.filter((id) => shownTo(rep).includes(id));
-    expect(help.at(-1)).toBe('nav_knowledge_published');
-  });
-
-  it.each(REPS)('%s is shown its old sidebar with Knowledge moved, nothing else', (rep) => {
-    expect(shownTo(rep).filter((id) => id !== 'nav_knowledge_published')).toEqual(
-      shownTo(rep, BEFORE_2367).filter((id) => id !== 'nav_knowledge'),
-    );
-    expect(shownTo(rep).filter((id) => id.startsWith('nav_knowledge'))).toEqual(['nav_knowledge_published']);
-  });
-
-  it('the folded entry opens the published articles, on the object the Service group\'s entry opens', () => {
-    const folded = LEAVES.find((n) => n.id === 'nav_knowledge_published')!;
-    const plain = LEAVES.find((n) => n.id === 'nav_knowledge')!;
-    expect(folded).toMatchObject({ type: 'object', objectName: plain.objectName, viewName: 'published_articles' });
-  });
-
-  // Across the apps the persona's launcher offers (#2417, measured at
-  // `/me/apps` in the last block): a rep's Published entry in Sales, the
-  // Service group's entry for everyone the Service app is offered to. The
-  // marketing user is offered Sales and Marketing, neither of which carries
-  // Knowledge: they read the articles, and find them by the Service app's
-  // address, not their launcher.
-  const OFFERED: Record<string, AppName[]> = {
-    na_rep: ['crm_enterprise'], eu_rep: ['crm_enterprise'],
-    sales_manager: [...APPS], admin: [...APPS],
-    service_agent: ['crm_service'], service_manager: ['crm_service'],
-    marketing_user: ['crm_enterprise', 'crm_marketing'],
-  };
-  it.each(ALL)('%s is shown exactly one Knowledge entry across its apps (none for the marketing user)', (persona) => {
-    const shown = OFFERED[persona]!.flatMap((app) => shownTo(persona, undefined, app));
-    expect(shown.filter((id) => id.startsWith('nav_knowledge')), persona).toHaveLength(
-      persona !== 'marketing_user' && who[persona]!.objects.crm_knowledge_article?.allowRead === true ? 1 : 0,
-    );
-  });
-
-  it.each(OTHERS)('%s is shown exactly the sidebar it was shown before', (persona) => {
-    expect(shownTo(persona)).toEqual(shownTo(persona, BEFORE_2367));
-  });
-
-  it.each(ALL)('%s lands where it landed before', (persona) => {
-    expect(landsOn(persona)).toBe(landsOn(persona, BEFORE_2367));
+  it.each([
+    ['na_rep', false], ['sales_manager', true], ['finance_controller', false],
+    ['service_agent', false], ['marketing_user', false], ['admin', true],
+  ])('%s may edit price books and is offered them: %s', (persona, edits) => {
+    expect(who[persona]!.objects.crm_price_book?.allowEdit === true).toBe(edits);
+    expect(shownTo(persona, undefined, SALES).includes('nav_price_book')).toBe(edits);
   });
 });
 
@@ -596,11 +544,11 @@ describe('a member with no HotCRM grant lands on the platform access page (#2250
   });
 
   // Service Overview was the reported first screen. Since #2338 it asks for
-  // case read, so the gates alone now open the app further down, on the
-  // Approvals Inbox, which is still a HotCRM entry the platform page preempts.
-  it('the gates alone would open the app on a HotCRM entry: the Approvals Inbox since #2338', () => {
+  // case read, so the gates alone now open the app further down, on Sales
+  // Activity, which carries no gate and which the platform page preempts.
+  it('the gates alone would open the app on a HotCRM entry: Sales Activity since #3304', () => {
     expect(shownTo('no_grant')).not.toContain('nav_service_dashboard');
-    expect(shownTo('no_grant')[0]).toBe('nav_approval_requests');
+    expect(shownTo('no_grant')[0]).toBe('nav_activity_dashboard');
   });
 
   it('so the member lands on the platform access page, not on any HotCRM entry, in every app', () => {
@@ -608,8 +556,8 @@ describe('a member with no HotCRM grant lands on the platform access page (#2250
   });
 
   it.each([
-    ['na_rep', 'nav_my_deals'],
-    ['eu_rep', 'nav_my_deals'],
+    ['na_rep', 'nav_deals_rep'],
+    ['eu_rep', 'nav_deals_rep'],
     ['sales_manager', 'nav_home'],
     ['service_agent', 'nav_service_dashboard'],
     ['service_manager', 'nav_service_dashboard'],
@@ -636,19 +584,23 @@ describe("each persona's launcher offers the apps its work needs (#2417, #2465, 
     expect(res.status, await res.clone().text()).toBe(200);
     const body: Rec = await res.json();
     const list = ((body.data ?? body).apps ?? body.data ?? body) as Rec[];
-    return list.map((a) => String(a.name)).filter((name) => (APPS as readonly string[]).includes(name)).sort();
+    // An app at `active: false` is still in this answer, marked; the console draws
+    // it on no launcher (walked in a browser, #3303).
+    return list.filter((a) => a.active !== false).map((a) => String(a.name)).filter((name) => (APPS as readonly string[]).includes(name)).sort();
   };
 
   it.each([
     ['na_rep', ['crm_enterprise']],
     ['eu_rep', ['crm_enterprise']],
-    ['sales_manager', ['crm_enterprise', 'crm_marketing', 'crm_o2c', 'crm_service']],
-    ['service_agent', ['crm_service']],
-    ['service_manager', ['crm_service']],
-    ['marketing_user', ['crm_enterprise', 'crm_marketing']],
+    // Nobody is offered the Service or the Marketing app since #3303: both are
+    // `active: false`. Expenses is on everybody's launcher and is not in APPS.
+    ['sales_manager', ['crm_enterprise', 'crm_o2c']],
+    ['service_agent', []],
+    ['service_manager', []],
+    ['marketing_user', ['crm_enterprise']],
     // Finance works in Order to Cash alone (#2465).
     ['ar_accountant', ['crm_o2c']],
-    ['admin', ['crm_enterprise', 'crm_marketing', 'crm_o2c', 'crm_service']],
+    ['admin', ['crm_enterprise', 'crm_o2c']],
   ])('%s is offered %j', async (persona, apps) => {
     expect(await appsOf(persona)).toEqual(apps);
   });

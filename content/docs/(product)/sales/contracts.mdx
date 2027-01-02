@@ -25,7 +25,7 @@ Activation is the key transition — it triggers the account to be promoted to *
 **Nobody sets a contract's status by hand.** **Status** is read-only on the form, and the API refuses a status change a person writes unless it is one of these moves:
 
 - **Submit for Approval**, on a *Draft*, moves it to *In Approval* and starts the **Contract Approval** flow. The **Billing Frequency** must be chosen first: the submission is refused without one, because an approved contract could not be activated without it.
-- While it is *In Approval* the contract is locked. The person who submitted it can **Recall** the request, with the button at the top of the contract (at the bottom on a phone) or from the Inbox.
+- While it is *In Approval* the contract is locked. The person who submitted it can **Recall** the request, with the button at the top of the contract (at the bottom on a phone) or from **Approvals** on the home page.
 - **Rejected** at any level, or **recalled**, it goes back to *Draft*: change it and submit it again, which opens a new approval.
 - **Approved**, it moves to *Pending Signature*, and its terms are locked: **Contract Value**, **Start Date**, **End Date**, **Contract Term (Months)**, **Payment Terms**, **Billing Frequency**, **Special Terms**, **Contract Type**, **Account**, **Primary Contact** and, in a group of companies, **Seller Company**. To change them, **Back to Draft** returns it to *Draft*, and it is approved again.
 - **Uploading the signed copy** on a *Pending Signature* contract and saving moves it to *Activated* in that same save, so the signed date, the account's promotion, the billing hand-off and the renewal and expiry sweeps run exactly as on any activation. Nothing else activates a contract, from the form or the REST API.
@@ -40,7 +40,7 @@ Each button is offered on the status it moves from, to whoever may edit the cont
 
 Nobody approves their own contract: the submitter is left off every level. A position with nobody in it, or only the submitter, goes to an administrator.
 
-The **Approval Amount** is written when the contract is submitted: an order contract's order amount, any other contract's value. It is the figure the Inbox shows beside each contract approval, and the approval page shows the contract as submitted, with its **Contract Document**, amount, term, payment terms, account and order. Its attachments are on the contract: click **Open record**.
+The **Approval Amount** is written when the contract is submitted: an order contract's order amount, any other contract's value. It is the figure **Approvals** on the home page shows beside each contract approval, and the approval page shows the contract as submitted, with its **Contract Document**, amount, term, payment terms, account and order. Its attachments are on the contract: click **Open record**.
 
 **Who is told.** Each notice lands in the Inbox, in the reader's language:
 

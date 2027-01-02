@@ -147,51 +147,20 @@ export const createHotCrmRevenueStack = (
         ],
       },
       {
-        // The catalogue, in the app's closed Products group (#3260). In
+        // The catalogue, last in the app's closed More group (#3304). In
         // Sales, not Marketing (#1259): products are the revenue master data
-        // every quote line and opportunity line item points at.
-        //
-        // A deliberate deviation (AGENTS.md rule 11): the sidebar reads
-        // Products › Products, a group sharing its label with one of its
-        // entries, which the Activity fix of #2060 item 13 ruled out. The
-        // repeat is the #3260 design's own wording, kept as the design words
-        // it; it awaits the hotlong seat's confirmation. Renaming either
-        // label is that seat's call, not a tidy-up.
+        // every quote line and opportunity line item points at. Its chart, the
+        // Product Catalog dashboard, and this module's manual have no entry:
+        // the dashboard opens by its address, the manual from the
+        // help portal.
         app: 'crm_enterprise',
-        group: 'group_products',
+        group: 'group_more',
         priority: 40,
         items: [
-          // Price Books first, then Products (#3260; the design lists them the
-          // other way round): the group follows My Work, whose last object
-          // is My Calendar's events, teal like the products, and the Sales
-          // sidebar never sets two objects of one colour side by side
-          // (`test/object-colours.test.ts`, #2733). Price Books is amber.
-          // The claim holds only for personas who read price books: an
-          // object entry is pruned by read access, and a persona without
-          // that read sees My Calendar's teal events beside teal Products.
-          // The colour test models `visible` gates, not read pruning.
-          // The catalogue's prices (#2313). Its entries are reached through
-          // their book, as a line item is through its quote.
-          { id: 'nav_price_book', type: 'object', objectName: 'crm_price_book', label: 'Price Books', icon: 'book-open' },
+          // Only whoever maintains the prices (#2313, #3304). Everyone else
+          // prices from a quote, and still reads the book it was priced in.
+          { id: 'nav_price_book', type: 'object', objectName: 'crm_price_book', label: 'Price Books', icon: 'book-open', visible: P`current_user.can("crm_price_book", "edit")` },
           { id: 'nav_product',  type: 'object', objectName: 'crm_product',  label: 'Products',  icon: 'package' },
-          // The catalogue's one chart, beside the catalogue (#2436): the module's
-          // own dashboard, since the app's CRM Overview cannot read this
-          // module's `product_metrics` from 18.4.0 (objectstack#32929).
-          // A dashboard entry is not pruned by read access as an object entry
-          // is (`src/sales/apps/crm.app.ts`, the `OPPORTUNITY_AUDIENCE` note),
-          // so it asks the read its one tile needs.
-          { id: 'nav_product_catalog_dashboard', type: 'dashboard', dashboardName: 'product_catalog_dashboard', label: 'Product Catalog', icon: 'chart-bar', visible: P`current_user.can("crm_product", "read")` },
-        ],
-      },
-      // This module's manual, under the app's *Help* group (#2327): the app
-      // declares `group_help` last and collapsed, and this entry lands after
-      // its two manuals. It leaves with the module, as the book does.
-      {
-        app: 'crm_enterprise',
-        group: 'group_help',
-        priority: 40,
-        items: [
-          { id: 'nav_help_revenue', type: 'doc', book: 'crm_revenue_manual', label: 'Revenue Manual', icon: 'receipt' },
         ],
       },
     ],

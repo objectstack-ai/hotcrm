@@ -9,6 +9,7 @@ import { MarketingUserProfile } from '../src/sales/profiles/marketing-user.profi
 import { CrmUserProfile } from '../src/sales/profiles/crm-user.profile';
 import { CrmPositions } from '../src/sales/sharing/positions';
 import { DemoOrgStaffing } from '../src/sales/sharing/demo-staffing';
+import { packageStacks } from '../objectstack.composition';
 import composedStack, { servedApp, localePacks } from './helpers/composed-stack';
 
 /** The sets a persona's position declares (`permissionSets`, #2200): what a holder of it is granted. */
@@ -19,39 +20,19 @@ const setsOf = (position: string): AnyRec[] =>
   (CrmPositions.find((p) => p.name === position)?.permissionSets ?? []).map((name) => SETS[name]!);
 
 /**
- * The two standing constraints on `src/apps/crm.app.ts`'s shape (#1259).
+ * The Sales menu, and the rules under it.
  *
- * #1259 cut the sidebar from 7 groups / 31 items back to 6 / 27, and the cut
- * was almost entirely one pattern: the same object surfaced again and again
- * through its own saved views. `crm_event` had four rows — Events, Calendar,
- * Interaction History, My Calendar — while the event list page already carried
- * a tab for every one of them. Nothing noticed it happening. The nav grew a row
- * at a time, each addition defensible on its own, and the only guard on the
- * file compared it against a docs table that was updated in the same commit.
+ *  1. **The menu itself** (#3304): 4 groups and their entries, in the order the
+ *     maintainer settled, read as served. What each persona is shown of it is
+ *     `app-navigation-audience.test.ts`.
+ *  2. **Each destination once** (#1259). The same object had surfaced again and
+ *     again through its own saved views, a row at a time, each addition
+ *     defensible on its own. No two entries open the same destination, and an
+ *     object has one entry. Opportunities is the one pair, named below.
  *
- * So this file guards the two properties that cut rests on, in the two
- * directions they can break:
- *
- *  1. **A FLOOR on variety.** HotCRM is the exemplar app: an author reading it
- *     is reading it to learn what each kind of nav item looks like. The app
- *     shows six kinds and every one of them must keep at least one entry (the
- *     `page` kind left with its last entry, #2740) —
- *     `component` is down to a single exemplar, so the next slimming pass is
- *     one deletion away from removing a demonstration silently. That is the failure this half exists to make loud.
- *
- *  2. **A CEILING on duplication.** No two entries may open the same
- *     destination, and no object may hold more than one plain list entry.
- *     Deliberately NOT "one entry per object": an object legitimately appears
- *     as its own list AND as a personal view under **My Work** (`crm_task` is
- *     Events-shaped in miniature — My Tasks is `my_open_tasks`, the whole book
- *     is the `all` tab on the page that opens). What #1259 removed was the
- *     third and fourth row for the same object, all landing on the same list
- *     page with a different tab preselected. That is what this half forbids.
- *
- * The count itself is not pinned here — `docs-quick-tour-navigation.test.ts`
- * already holds the group-by-group roster against the tour table, and pinning
- * a number twice would mean two files to edit for every legitimate addition.
- * What is pinned here are the properties a number cannot express.
+ * #1259 also kept a floor here, one exemplar of every kind of nav item, and
+ * #2073 one entry per report. #3304 retired both for this menu: it has no
+ * `component` entry, and its reports are behind All Reports.
  */
 
 type AnyRec = Record<string, any>;
@@ -62,13 +43,11 @@ const NAV = ((CrmApp as AnyRec).navigation ?? []) as AnyRec[];
 const sourceOf = (v: unknown): unknown => (v && typeof v === 'object' ? (v as AnyRec).source : v);
 
 /** Every non-group node, depth-first. Groups are containers, not destinations. */
-const LEAVES: AnyRec[] = (() => {
-  const walk = (nodes: AnyRec[]): AnyRec[] =>
-    nodes.flatMap((n) =>
-      n.type === 'group' ? walk((n.children ?? []) as AnyRec[]) : [n],
-    );
-  return walk(NAV);
-})();
+const leavesOf = (nodes: AnyRec[]): AnyRec[] =>
+  nodes.flatMap((n) => (n.type === 'group' ? leavesOf((n.children ?? []) as AnyRec[]) : [n]));
+const LEAVES = leavesOf(NAV);
+/** The same, with what the packages contribute folded in. */
+const SERVED_LEAVES = leavesOf((servedApp((CrmApp as AnyRec).name).navigation ?? []) as AnyRec[]);
 
 /**
  * The kind of surface an entry opens.
@@ -81,61 +60,17 @@ const LEAVES: AnyRec[] = (() => {
 const kindOf = (n: AnyRec): string =>
   n.type === 'object' && n.viewName ? 'view' : String(n.type);
 
-/**
- * The six kinds the app is meant to demonstrate — `doc` since the Help manuals (#2327).
- *
- * `page` left the roster with its last entry (#2740): the maintainer's cleanup
- * of HotCRM's custom pages deleted the rep's custom home page, and he
- * confirmed that it supersedes this floor for the `page` kind (「两点确认」,
- * hotcrm#2740 comment 7181610829). A `page` entry added later is unknown to
- * the roster below and goes red: bringing the kind back is a decision, not a
- * side effect.
- */
-const REQUIRED_KINDS = ['object', 'view', 'dashboard', 'report', 'component', 'doc'] as const;
-
-describe('the app navigation keeps one exemplar of every nav-item kind (#1259)', () => {
-  it('the walk finds a real navigation tree', () => {
-    // Guard the guard. Every assertion below reads `LEAVES`, and a walk that
-    // stopped yielding nodes — a renamed `children`, a `navigation` key that
-    // moved — would make the duplication check pass by checking nothing and
-    // the exemplar check fail loudly. Only one of those two is safe to leave
-    // implicit, so the roster size is asserted first.
-    expect(NAV.length, 'the app declares no navigation').toBeGreaterThan(0);
-    expect(LEAVES.length, 'the navigation walk found no leaf entries').toBeGreaterThan(20);
-    expect(
-      NAV.filter((n) => n.type === 'group').length,
-      'the navigation walk found no groups',
-    ).toBeGreaterThan(3);
-  });
-
-  it.each(REQUIRED_KINDS)('still ships at least one `%s` entry', (kind) => {
-    const found = LEAVES.filter((n) => kindOf(n) === kind);
-    expect(
-      found.map((n) => n.id),
-      `no nav item of kind '${kind}' is left. HotCRM is the app authors read to learn what ` +
-        `each kind of navigation entry looks like, so the last exemplar of a kind is not an ` +
-        `ordinary item: removing it deletes a demonstration. Keep one, or change this rule ` +
-        `deliberately rather than as a side effect of slimming the nav.`,
-    ).not.toEqual([]);
-  });
-
-  it('accounts for every entry — no kind escapes the roster unnoticed', () => {
-    // If the spec grows another nav-item type and someone uses it here, that
-    // is a new thing to demonstrate and this list has to be a deliberate
-    // decision about it, not silence.
-    const unknown = LEAVES.filter((n) => !(REQUIRED_KINDS as readonly string[]).includes(kindOf(n)));
-    expect(
-      unknown.map((n) => `${n.id} (${kindOf(n)})`),
-      'navigation entries of a kind this rule does not know about',
-    ).toEqual([]);
-  });
-});
-
 describe('the app navigation opens each destination once (#1259)', () => {
+  it('the walk finds a real navigation tree', () => {
+    // Guard the guard: a walk that yields nothing would pass the rest.
+    expect(NAV.length, 'the app declares no navigation').toBeGreaterThan(3);
+    expect(SERVED_LEAVES.length, 'the served tree adds the contributed entries').toBeGreaterThan(LEAVES.length);
+  });
+
   it('no two entries open the same destination', () => {
     const seen = new Map<string, string>();
     const bad: string[] = [];
-    for (const n of LEAVES) {
+    for (const n of SERVED_LEAVES) {
       const target = [
         kindOf(n),
         n.objectName ?? '',
@@ -154,21 +89,18 @@ describe('the app navigation opens each destination once (#1259)', () => {
     expect(bad, `duplicate navigation destinations:\n  ${bad.join('\n  ')}`).toEqual([]);
   });
 
-  it('no object holds more than one plain list entry', () => {
-    // A saved-view entry alongside the object's own list is fine and
-    // deliberate — that is what **My Work** is. Two entries both landing on
-    // the same unfiltered list are not: they differ only in the label, and the
-    // second one is the row #1259 was filed about.
+  it('every object has one entry; Opportunities has two, and no member is shown both', () => {
     const byObject = new Map<string, string[]>();
-    for (const n of LEAVES) {
-      if (kindOf(n) !== 'object') continue;
+    for (const n of SERVED_LEAVES) {
+      if (n.type !== 'object') continue;
       const key = String(n.objectName);
       byObject.set(key, [...(byObject.get(key) ?? []), n.id as string]);
     }
-    const bad = [...byObject.entries()]
-      .filter(([, ids]) => ids.length > 1)
-      .map(([object, ids]) => `${object}: ${ids.join(', ')}`);
-    expect(bad, `objects with more than one plain list entry:\n  ${bad.join('\n  ')}`).toEqual([]);
+    expect([...byObject].filter(([, ids]) => ids.length > 1)).toEqual([['crm_opportunity', ['nav_deals_rep', 'nav_opportunity']]]);
+    const [rep, all] = ['nav_deals_rep', 'nav_opportunity'].map((id) => LEAVES.find((n) => n.id === id)!);
+    expect(rep!.label).toBe(all!.label);
+    // The second asks the first's own question, negated.
+    expect(String(sourceOf(all!.visible)).startsWith(`!(${String(sourceOf(rep!.visible))}) && `)).toBe(true);
   });
 
   it('every saved-view entry names a view, and every plain entry names none', () => {
@@ -184,40 +116,22 @@ describe('the app navigation opens each destination once (#1259)', () => {
 });
 
 describe('entries built on opportunities are gated on reading them (#2060 item 5)', () => {
-  // Measured on 18.0.0-next.1 (PR body has the per-persona tables): without the
-  // gate a service agent was offered all five and each answered "You don't have
-  // access", one 403 per opportunity query. `requiredPermissions` cannot say
-  // this — the server reads it as capability names, and `crm_opportunity:read`
-  // hid the entry from every user, the admin included (see `crm.app.ts`).
-  // Since #2268 the read question carries the two service positions (#2231
-  // let them through it): one gate, `OPPORTUNITY_AUDIENCE`, shared by the six
-  // entries below.
-  const GATE =
-    'current_user.can("crm_opportunity", "read") && !("crm_service_agent" in current_user.positions) && !("crm_service_manager" in current_user.positions)';
-  const GATED = [
-    'nav_sales_dashboard', 'nav_crm_dashboard',
-    'nav_report_opportunities_by_stage', 'nav_report_won_by_owner',
-    'nav_report_pipeline_coverage', 'nav_report_funnel_by_owner',
-  ];
+  // Measured on 18.0.0-next.1: without the gate a service agent was offered
+  // them and each answered "You don't have access". `requiredPermissions`
+  // cannot say this: the server reads it as capability names (see
+  // `crm.app.ts`). Since #2268 the question carries the two service positions.
+  const SERVICE = ' && !("crm_service_agent" in current_user.positions) && !("crm_service_manager" in current_user.positions)';
 
-  it('exactly these entries carry the opportunity gate', () => {
-    const gated = LEAVES.filter((n) => sourceOf(n.visible) === GATE).map((n) => n.id);
-    expect(gated).toEqual(GATED);
-    // Home carries the same question, narrowed further by the rep position
-    // (below). Report entries each ask for their own object (the describe
-    // after this).
-    const other = LEAVES.filter(
-      (n) => n.type !== 'report' && n.visible !== undefined && sourceOf(n.visible) !== GATE,
-    ).map((n) => n.id);
-    expect(other, 'entries gated on something else').toEqual(['nav_home', 'nav_opportunity', 'nav_my_deals']);
-    expect(String(sourceOf(NAV[0].visible)), 'nav_home').toMatch(/^current_user\.can\("crm_opportunity", "read"\) && /);
-    // The two opportunity OBJECT entries ask the position half alone (#2367
-    // row 6): the console prunes an object entry by read access already.
-    for (const id of ['nav_opportunity', 'nav_my_deals']) {
-      expect(String(sourceOf(LEAVES.find((n) => n.id === id)?.visible)), id).toBe(
-        '!("crm_service_agent" in current_user.positions) && !("crm_service_manager" in current_user.positions)',
-      );
-    }
+  it('these entries of the Sales app carry a gate, and no other does', () => {
+    const gates = SERVED_LEAVES.filter((n) => n.visible !== undefined).map((n) => [n.id, sourceOf(n.visible)]);
+    expect(gates).toEqual([
+      ['nav_home', `current_user.can("crm_opportunity", "read") && !("crm_sales_rep" in current_user.positions)${SERVICE}`],
+      ['nav_deals_rep', '"crm_sales_rep" in current_user.positions'],
+      ['nav_opportunity', `!("crm_sales_rep" in current_user.positions)${SERVICE}`],
+      ['nav_sales_dashboard', `current_user.can("crm_opportunity", "read")${SERVICE}`],
+      // Whoever maintains the prices (#3304).
+      ['nav_price_book', 'current_user.can("crm_price_book", "edit")'],
+    ]);
   });
 
   it('the read question no longer parts the service personas: every member holds crm_user (#2231)', () => {
@@ -238,20 +152,12 @@ describe('entries built on opportunities are gated on reading them (#2060 item 5
   });
 });
 
-describe('every shipped report has one entry, under Reports, gated on reading what it reads (#2073 item 1)', () => {
-  // A report with no nav entry had no way in but its URL (7 of 10 on
-  // 0a8f73d), and ⌘K still finds a report only through a nav entry; the
-  // console's own report index (18.1.0) does not change that. The roster is what the two packages REGISTER, so a report added
-  // to either without an entry goes red here. The served tree carries the
-  // service module's contributed entries (`servedApp`).
+describe('the Sales app lists its reports behind All Reports; the module apps keep an entry per report (#2073 item 1, #3304)', () => {
   const REPORTS = ((composedStack as AnyRec).reports ?? []) as AnyRec[];
   const DATASETS = new Map(
     (((composedStack as AnyRec).datasets ?? []) as AnyRec[]).map((d) => [d.name as string, d]),
   );
-  // Three apps since #2417, four since #2465: a report may have an entry in
-  // more than one of them (Customer Churn Signals in Sales and Service, Lead
-  // Engagement in Sales and Marketing), never two in the same app.
-  const APPS = ['crm_enterprise', 'crm_service', 'crm_marketing', 'crm_o2c'];
+  const APPS = ['crm_service', 'crm_marketing', 'crm_o2c'];
   const walk = (nodes: AnyRec[], group?: string): Array<{ n: AnyRec; group?: string }> =>
     nodes.flatMap((n) =>
       n.type === 'group' ? walk((n.children ?? []) as AnyRec[], n.id as string) : [{ n, group }],
@@ -280,20 +186,25 @@ describe('every shipped report has one entry, under Reports, gated on reading wh
     for (const r of REPORTS) expect(objectsOf(r).filter(Boolean), r.name).not.toEqual([]);
   });
 
-  it('each registered report has an entry, and never two in one app', () => {
-    const bad = REPORTS.flatMap((r) => {
-      const counts = ENTRIES_BY_APP.map(({ app, entries }) => [app, entries.filter(({ n }) => n.reportName === r.name).length] as const);
-      const total = counts.reduce((sum, [, c]) => sum + c, 0);
-      return [
-        ...(total === 0 ? [`${r.name}: no entry in any app`] : []),
-        ...counts.filter(([, c]) => c > 1).map(([app, c]) => `${r.name}: ${c} entries in ${app}`),
-      ];
-    });
-    expect(bad, `reports without an entry, or with two in one app:\n  ${bad.join('\n  ')}`).toEqual([]);
-    // The two shared reports, and where (#2417).
-    const appsOf = (report: string) => ALL_ENTRIES.filter(({ n }) => n.reportName === report).map(({ app }) => app);
-    expect(appsOf('customer_churn_signals')).toEqual(['crm_enterprise', 'crm_service']);
-    expect(appsOf('lead_inflow_by_month_source')).toEqual(['crm_enterprise', 'crm_marketing']);
+  it('the Sales app has one report entry, which names no report and so opens the app\'s list', () => {
+    expect(SERVED_LEAVES.filter((n) => n.type === 'report')).toEqual([
+      expect.objectContaining({ id: 'nav_all_reports', label: 'All Reports' }),
+    ]);
+    expect(SERVED_LEAVES.find((n) => n.id === 'nav_all_reports')).not.toHaveProperty('reportName');
+    // What that list holds: the reports the app's own package ships.
+    const app = (packageStacks as AnyRec[]).find((s) => s.manifest?.id === 'app.objectstack.hotcrm');
+    expect(((app?.reports ?? []) as AnyRec[]).map((r) => r.name).sort()).toEqual([
+      'accounts_by_industry_type', 'customer_churn_signals', 'lead_inflow_by_month_source', 'opportunities_by_stage',
+      'opportunity_funnel_owner_stage', 'pipeline_coverage_by_quarter', 'won_opportunities_by_owner',
+    ]);
+  });
+
+  it('the module apps offer these reports, each once', () => {
+    expect(ENTRIES_BY_APP.map(({ app, entries }) => [app, entries.map(({ n }) => n.reportName)])).toEqual([
+      ['crm_service', ['cases_by_status_priority', 'sla_performance', 'cases_opened_by_day_priority', 'customer_churn_signals']],
+      ['crm_marketing', ['lead_inflow_by_month_source']],
+      ['crm_o2c', []],
+    ]);
   });
 
   // One name per report (#2370 row 6): the sidebar said "Pipeline Coverage"
@@ -335,10 +246,9 @@ describe('every shipped report has one entry, under Reports, gated on reading wh
     const bad: string[] = [];
     for (const { n } of ALL_ENTRIES) {
       const report = REPORTS.find((r) => r.name === n.reportName);
-      // A case report also asks that the member is not a sales rep (#2244),
-      // an opportunity report that the member holds neither service position
-      // (#2268); `app-navigation-audience.test.ts` pins who that hides.
-      const asked = /^current_user\.can\("(\w+)", "read"\)(?: && !\("crm_sales_rep" in current_user\.positions\)| && !\("crm_service_agent" in current_user\.positions\) && !\("crm_service_manager" in current_user\.positions\))?$/.exec(String(sourceOf(n.visible)))?.[1];
+      // A case report also asks that the member is not a sales rep (#2244);
+      // `app-navigation-audience.test.ts` pins who that hides.
+      const asked = /^current_user\.can\("(\w+)", "read"\)(?: && !\("crm_sales_rep" in current_user\.positions\))?$/.exec(String(sourceOf(n.visible)))?.[1];
       if (!report || !asked || !objectsOf(report).includes(asked)) {
         bad.push(`${n.id}: gate ${JSON.stringify(sourceOf(n.visible))}, report reads ${report ? objectsOf(report).join(' + ') : '?'}`);
       }
@@ -351,13 +261,6 @@ describe('every shipped report has one entry, under Reports, gated on reading wh
       REPORT_ENTRIES.filter(({ n }) => String(sourceOf(n.visible)).includes('"crm_sales_rep" in current_user.positions')).map(({ n }) => n.id),
       'report entries that also ask the rep position',
     ).toEqual(['nav_report_cases_by_status', 'nav_report_sla', 'nav_report_cases_opened_by_day']);
-    expect(
-      REPORT_ENTRIES.filter(({ n }) => String(sourceOf(n.visible)).includes('"crm_service_agent" in current_user.positions')).map(({ n }) => n.id),
-      'report entries that also ask the service positions',
-    ).toEqual([
-      'nav_report_opportunities_by_stage', 'nav_report_won_by_owner',
-      'nav_report_pipeline_coverage', 'nav_report_funnel_by_owner',
-    ]);
     const churn = REPORT_ENTRIES.find(({ n }) => n.reportName === 'customer_churn_signals')?.n;
     expect(sourceOf(churn?.visible)).toBe('current_user.can("crm_account", "read")');
   });
@@ -377,73 +280,73 @@ describe('every shipped report has one entry, under Reports, gated on reading wh
     for (const position of ['crm_service_agent', 'crm_service_manager']) {
       expect(setsOf(position).map((set) => set.name), position).toEqual(['service_agent']);
       expect(shown(setsOf(position)[0]!), position).toEqual([
-        'lead_inflow_by_month_source', 'accounts_by_industry_type', 'customer_churn_signals', ...CASES,
+        ...CASES, 'customer_churn_signals', 'lead_inflow_by_month_source',
       ]);
     }
     expect(shown(MarketingUserProfile)).toEqual(ALL.filter((name) => !CASES.includes(name)));
   });
 });
 
-describe('the Sales menu: Sales and My Work open, the rest grouped and closed (#3260)', () => {
-  // The stage-1 design's item 7, read AS SERVED, each module's entries folded
-  // into the group it fills. A disabled module leaves its anchor empty, and
-  // the console shows no empty group (#2315).
+describe('the Sales menu: 4 groups, Sales open and the rest closed (#3304)', () => {
+  // The maintainer's table, read AS SERVED, each package's entries folded into
+  // the group it fills. A disabled module leaves its anchor empty, and the
+  // console shows no empty group (#2315).
   const SERVED = (servedApp((CrmApp as AnyRec).name).navigation ?? []) as AnyRec[];
-  const ids = (n: AnyRec): string[] => ((n.children ?? []) as AnyRec[]).map((c) => String(c.id));
 
-  it('Home, then two open groups, then five closed ones', () => {
-    expect(SERVED.map((n) => [n.id, n.type === 'group' ? n.expanded : 'entry'])).toEqual([
-      ['nav_home', 'entry'],
-      ['group_sales', true],
-      ['group_work', true],
-      ['group_products', false],
-      ['group_collection_plan', false],
-      ['group_insights', false],
-      ['group_reports', false],
-      ['group_help', false],
+  it('holds exactly these entries, in this order', () => {
+    expect(SERVED.map((n) => [
+      n.label,
+      n.type === 'group' ? n.expanded : 'entry',
+      ((n.children ?? []) as AnyRec[]).map((c) => `${c.id}: ${c.label}`),
+    ])).toEqual([
+      ['Home', 'entry', []],
+      ['Sales', true, [
+        'nav_lead: Leads', 'nav_account: Accounts', 'nav_contact: Contacts',
+        'nav_deals_rep: Opportunities', 'nav_opportunity: Opportunities',
+        'nav_sales_order: Orders', 'nav_contract: Contracts', 'nav_quote: Quotes',
+        'nav_my_tasks: My Tasks', 'nav_my_calendar: My Calendar',
+      ]],
+      ['Invoicing and Collection', false, ['nav_billing_milestones: Payment Plans', 'nav_my_invoice_requests: Invoice Requests']],
+      ['Analytics', false, [
+        'nav_sales_dashboard: Sales Performance', 'nav_forecast: Forecasts',
+        'nav_activity_dashboard: Sales Activity', 'nav_all_reports: All Reports',
+      ]],
+      ['More', false, [
+        'nav_help_manual: User Manual', 'nav_help_admin: Admin Manual',
+        'nav_price_book: Price Books', 'nav_product: Products',
+      ]],
     ]);
-    expect(SERVED.filter((n) => n.type === 'group').map((n) => n.label)).toEqual([
-      'Sales', 'My Work', 'Products', 'Invoicing and Collection', 'Analytics', 'Reports', 'Help',
-    ]);
+    expect(SERVED_LEAVES.find((n) => n.id === 'nav_my_invoice_requests')).toMatchObject({ viewName: 'my_invoice_requests' });
   });
 
-  it('each group holds the entries the design names', () => {
-    const group = (id: string): AnyRec => SERVED.find((n) => n.id === id)!;
-    expect(ids(group('group_sales'))).toEqual([
-      'nav_lead', 'nav_account', 'nav_contact', 'nav_opportunity', 'nav_sales_order', 'nav_contract', 'nav_quote',
-    ]);
-    // My Deals stays for the rep's landing: a landing names an entry of the
-    // app's own navigation (`checkAppLandingItems`), so it cannot open the
-    // Opportunities list on that view without one.
-    expect(ids(group('group_work'))).toEqual(['nav_my_tasks', 'nav_my_deals', 'nav_my_calendar', 'nav_approval_requests']);
-    // Price Books before Products: the colour rule (`src/revenue/index.ts`).
-    expect(ids(group('group_products'))).toEqual(['nav_price_book', 'nav_product', 'nav_product_catalog_dashboard']);
-    expect(ids(group('group_collection_plan'))).toEqual([
-      'nav_billing_milestones', 'nav_my_invoice_requests', 'nav_invoice_requests_to_approve', 'nav_my_invoice_reversals',
-    ]);
-    expect(ids(group('group_insights'))).toEqual(['nav_sales_dashboard', 'nav_crm_dashboard', 'nav_forecast', 'nav_activity_dashboard']);
-    expect(ids(group('group_help')).at(-1)).toBe('nav_knowledge_published');
+  it.each(['zh-CN', 'es-ES', 'ja-JP'])('every group and entry has a label in %s, and the two Opportunities share theirs', (locale) => {
+    const nav = (localePacks.find(([l]) => l === locale)?.[1]?.apps?.[(CrmApp as AnyRec).name]?.navigation ?? {}) as AnyRec;
+    const ids = [...SERVED, ...SERVED_LEAVES].map((n) => String(n.id));
+    expect([...new Set(ids)].filter((id) => !nav[id]?.label)).toEqual([]);
+    expect(nav.nav_deals_rep).toEqual(nav.nav_opportunity);
+    // No label outlives its entry: the boot refuses one.
+    expect(Object.keys(nav).filter((id) => !ids.includes(id))).toEqual([]);
   });
 
-  it('My Leads and Events leave the menu, and stay views of their lists', () => {
-    const all = (nodes: AnyRec[]): string[] => nodes.flatMap((n) => [String(n.id), ...all((n.children ?? []) as AnyRec[])]);
-    expect(all(SERVED)).not.toContain('nav_my_leads');
-    expect(all(SERVED)).not.toContain('nav_event');
-    expect(all(SERVED)).not.toContain('group_activity');
-    // The list views on each object, read off the registered view descriptors.
+  it('what left the menu is still there: the dashboards, the views and the manuals', () => {
+    const names = (key: string): string[] => (((composedStack as AnyRec)[key] ?? []) as AnyRec[]).map((d) => String(d.name));
+    expect(names('dashboards')).toEqual(expect.arrayContaining(['crm_overview_dashboard', 'product_catalog_dashboard']));
+    expect(names('books')).toEqual(expect.arrayContaining(['crm_revenue_manual', 'crm_o2c_manual']));
     const views = (object: string): string[] => ((composedStack as AnyRec).views as AnyRec[])
       .flatMap((v) => Object.values((v.listViews ?? {}) as AnyRec) as AnyRec[])
       .filter((lv) => lv.data?.object === object)
       .map((lv) => String(lv.name));
     expect(views('crm_lead')).toContain('my_leads');
-    expect(views('crm_event')).toContain('my_events');
+    expect(views('crm_invoice_request')).toContain('invoice_requests_to_approve');
+    expect(views('crm_invoice_reversal')).toContain('my_invoice_reversals');
+    expect(views('crm_knowledge_article')).toContain('published_articles');
   });
 });
 
 describe("each persona's landing is its home (#2060 item 5, #2740)", () => {
   // The console opens an app on the first entry of its `landing` that holds
   // for the member, and otherwise on the first entry the member is SHOWN
-  // (objectui#12426). The ruled homes: rep → My Deals (the app's `landing`,
+  // (objectui#12426). The ruled homes: rep → their own open deals (the app's `landing`,
   // #2740), manager / admin / marketing user → Executive Overview (first),
   // service agent / manager → the service module's dashboard. Measured per
   // persona in a browser by the PRs that made them (their bodies have the
@@ -451,16 +354,16 @@ describe("each persona's landing is its home (#2060 item 5, #2740)", () => {
   // `app-navigation-audience.test.ts` asks them of booted personas.
   const SERVED = (servedApp((CrmApp as AnyRec).name).navigation ?? []) as AnyRec[];
 
-  it('a rep\'s landing is declared: the app\'s one landing entry opens My Deals for the rep position (#2740)', () => {
+  it('a rep\'s landing is declared: the app\'s one landing entry opens My Open Deals for the rep position (#2740)', () => {
     const landing = ((CrmApp as AnyRec).landing ?? []) as AnyRec[];
     expect(landing.map((e) => [e.item, sourceOf(e.visible)])).toEqual([
-      ['nav_my_deals', '"crm_sales_rep" in current_user.positions'],
+      ['nav_deals_rep', '"crm_sales_rep" in current_user.positions'],
     ]);
-    expect(LEAVES.find((n) => n.id === 'nav_my_deals')).toMatchObject({
+    expect(LEAVES.find((n) => n.id === 'nav_deals_rep')).toMatchObject({
       type: 'object', objectName: 'crm_opportunity', viewName: 'my_open_deals',
     });
     // The served app carries it: the console reads the served tree.
-    expect(((servedApp((CrmApp as AnyRec).name).landing ?? []) as AnyRec[]).map((e) => e.item)).toEqual(['nav_my_deals']);
+    expect(((servedApp((CrmApp as AnyRec).name).landing ?? []) as AnyRec[]).map((e) => e.item)).toEqual(['nav_deals_rep']);
   });
 
   it('the Sales app opens with Home, then Sales; the Service app opens on its dashboard (#2417)', () => {
