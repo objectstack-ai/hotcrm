@@ -49,8 +49,8 @@ const LOCALES = ['zh-CN', 'ja-JP', 'es-ES'] as const;
 
 /** `refuse(…, "CODE", NNN)` — the shape the printer emits (as `test/refusal-envelope.test.ts` reads it). */
 const CALL = /,\s*"([A-Z][A-Z0-9_]+)",\s*(\d{3})\s*[,)]/g;
-/** A literal reason in the lowered body: `reason: "snake_case"`. */
-const REASON = /reason:\s*"([a-z][a-z0-9_]*)"/g;
+/** A literal reason in the lowered body: `reason: "snake_case"`, and not a field such as `win_reason`. */
+const REASON = /\breason:\s*"([a-z][a-z0-9_]*)"/g;
 /** A literal code on an error the hook builds itself: `code: "CODE"`. */
 const CODE = /\bcode:\s*"([A-Z][A-Z0-9_]+)"/g;
 const HOLE = /\{\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*\}\}/g;

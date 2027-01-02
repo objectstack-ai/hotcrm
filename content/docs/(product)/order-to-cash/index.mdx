@@ -60,7 +60,7 @@ Sales never records a payment. A figure a rep sees is always one finance wrote, 
 
 A payment plan, an invoice request, an invoice and a payment belong to the **owner of their order**. One that names a contract and no order belongs to the contract's owner, and one that names neither to the account's owner. It does not matter who entered it, or whether it was typed, imported or created by a button.
 
-When the order gets a new owner, all of these records get the same one, and the same goes for the contract and the account. Nobody changes the owner on the record itself. A record saved before HotCRM worked this way keeps its owner until its order, contract or account gets a new one.
+When the order gets a new owner, all of these records get the same one, and the same goes for the contract and, for invoices and payments, the account. The new owner then takes the [steps of its open invoice requests](/docs/order-to-cash/invoice-requests#who-does-what). Nobody changes the owner on the record itself. A record saved before HotCRM worked this way keeps its owner until its order or its contract gets a new one; an invoice or a payment that names neither, until its account does.
 
 The owner says who is responsible. It does not decide who can open the record: that is still the account's sharing, as above. In a group of several companies, the record also stays with its company when its owner changes.
 
