@@ -1,10 +1,22 @@
 // Copyright (c) 2025 ObjectStack. Licensed under the Apache-2.0 license.
 
-import type { Hook, HookContext } from '@objectstack/spec/data';
+import type { BatchHookContext, Hook, HookContext } from '@objectstack/spec/data';
 import type { HookApi } from '../../sales/objects/_hook-api';
 
 /**
- * Shared line-item price fill.
+ * Shared line-item hooks.
+ *
+ * ## New lines are taken as a batch (hotcrm#3175)
+ *
+ * Each rule below has two hooks. The one for new lines has `batch: true`: it
+ * runs once for all lines of one save, reads what they need with one request
+ * per object, and only then goes through them. The one for an update runs line
+ * by line. A line hook on insert WITHOUT `batch` makes the platform store the
+ * lines of a save one by one again, for every hook of the object, so a new one
+ * belongs in this form. One save can bring lines of several parents (an
+ * import), so nothing here may assume a single quote or deal.
+ *
+ * ## Price fill
  *
  * On write, when a product is part of THIS change, it stamps the line's
  * `list_price`; on INSERT it also defaults the negotiated `unit_price` to the
@@ -36,7 +48,8 @@ import type { HookApi } from '../../sales/objects/_hook-api';
  * separate.
  *
  * Sandbox note: L2 hook bodies run BODY-ONLY in the QuickJS sandbox, so a
- * handler cannot reach module scope at runtime. This factory is still safe
+ * handler cannot reach module scope at runtime, which is also why the insert
+ * and the update hook each spell out what they share. This factory is still safe
  * because the sharing happens at authoring time — `objectName`/`hookName` are
  * plain metadata on the returned Hook, and the handler body below closes over
  * NOTHING but its own `ctx`. Never move a value the body reads into this
@@ -51,13 +64,178 @@ import type { HookApi } from '../../sales/objects/_hook-api';
  * it silently keeps the handler in its bundled form and the hook stops being
  * deployable as pure metadata.
  */
+
+/**
+ * New lines: the price of each, and its `product_title` (the shared title
+ * writer below) from the same read of the products.
+ */
 export function createLineItemPriceFill(objectName: string, hookName: string): Hook {
   return {
     name: hookName,
     object: objectName,
-    events: ['beforeInsert', 'beforeUpdate'],
+    events: ['beforeInsert'],
+    batch: true,
     priority: 100,
-    description: "Default list_price / unit_price: a quote line from its quote's price book, an opportunity line from the product.",
+    description: "Default list_price / unit_price of new lines: a quote line from its quote's price book, an opportunity line from the product. Copy the product's title onto them.",
+    // Both hooks this builds carry the body, so both declare the refusal;
+    // only the quote line reaches it.
+    refusals: {
+      VALIDATION_FAILED: {
+        message: '{{book}} has no active price for {{product}}. Add the product to {{book}}, or choose another price book on the quote.',
+        status: 400,
+        params: ['book', 'product'],
+      },
+    },
+    handler: async (ctx: BatchHookContext<string, 'beforeInsert'>) => {
+      // The refusal envelope (#1075). Mirrored from `src/sales/objects/_refusal.ts` because a
+      // lowered body has no module scope and `extractHookBody` THROWS on an
+      // import; `test/refusal-envelope.test.ts` pins every copy against it.
+      function refuse(
+        message: string,
+        code: string,
+        status: number,
+        userMessage: string = message,
+      ): Error {
+        const err = new Error(message) as Error & {
+          code: string;
+          status: number;
+          userMessage: string;
+        };
+        err.code = code;
+        err.status = status;
+        err.userMessage = userMessage;
+        return err;
+      }
+      // A reference arrives as an id, or expanded as `{ id }`.
+      function refId(value: unknown): string {
+        if (typeof value === 'string') return value;
+        if (value && typeof value === 'object' && typeof (value as Record<string, unknown>).id === 'string') {
+          return String((value as Record<string, unknown>).id);
+        }
+        return '';
+      }
+      const api = ctx.api as HookApi | undefined;
+      if (!api) return;
+      // Only the lines that name a product.
+      const lines = ctx.records.map((record) => record.input as Record<string, unknown>)
+        .filter((input) => typeof input.crm_product === 'string' && input.crm_product);
+      if (lines.length === 0) return;
+      const unique = (ids: string[]): string[] => [...new Set(ids)].filter((id) => id !== '');
+      const byId = (rows: Array<Record<string, unknown>>) => new Map(rows.map((row) => [String(row.id), row]));
+
+      const productIds = unique(lines.map((input) => String(input.crm_product)));
+      const products = byId(await api.object('crm_product').find({
+        where: { id: { $in: productIds } }, fields: ['id', 'name', 'list_price'], top: productIds.length,
+      }));
+
+      // Quote lines: the price book decides (REQ-0009 phase 2; header note).
+      const isQuoteLine = ctx.object === 'crm_quote_line_item';
+      const bookOf = new Map<Record<string, unknown>, string>();
+      const priceIn = new Map<string, unknown>();
+      const keyOf = (book: unknown, product: unknown): string => [refId(book), refId(product)].join('/');
+      if (isQuoteLine) {
+        const quoteIds = unique(lines.map((input) => refId(input.crm_quote)));
+        const quotes = quoteIds.length === 0 ? new Map<string, Record<string, unknown>>() : byId(await api.object('crm_quote').find({
+          where: { id: { $in: quoteIds } }, fields: ['id', 'crm_price_book', 'organization_id'], top: quoteIds.length,
+        }));
+        // The standard book, read once per organization.
+        const standardOf = new Map<string, string>();
+        for (const input of lines) {
+          const quote = quotes.get(refId(input.crm_quote));
+          let bookId = refId(quote?.crm_price_book);
+          if (!bookId) {
+            // The organization's standard book, scoped as `price_book_standard`
+            // scopes its read (`price_book.hook.ts`): a system write whose
+            // organization cannot be resolved reads none, and falls back.
+            const organizationId = [
+              ctx.user?.organizationId,
+              ctx.session?.organizationId,
+              quote?.organization_id,
+              input.organization_id,
+            ].find((candidate): candidate is string => typeof candidate === 'string' && candidate !== '') ?? '';
+            if ((organizationId || ctx.user?.id) && !standardOf.has(organizationId)) {
+              const where: Record<string, unknown> = organizationId
+                ? { organization_id: organizationId, is_standard: true, is_active: true }
+                : { is_standard: true, is_active: true };
+              const [standard] = await api.object('crm_price_book').find({ where, fields: ['id'], top: 1 });
+              standardOf.set(organizationId, refId(standard?.id));
+            }
+            bookId = standardOf.get(organizationId) ?? '';
+          }
+          if (bookId) bookOf.set(input, bookId);
+        }
+        const bookIds = unique([...bookOf.values()]);
+        if (bookIds.length > 0) {
+          // Capped at every book × every product. `price_book_entry_unique` is
+          // a hook check, not an index: a write that skips it can leave two
+          // active entries for one product, and the duplicate can push another
+          // product's only entry past the cap. A pair the read leaves out is
+          // read again on its own below before the save is refused (hotcrm#3175;
+          // a 210-line save and the duplicate are pinned in
+          // `test/quote-lines-batch.test.ts`).
+          const entries = await api.object('crm_price_book_entry').find({
+            where: { crm_price_book: { $in: bookIds }, crm_product: { $in: productIds }, is_active: true },
+            fields: ['id', 'crm_price_book', 'crm_product', 'list_price'],
+            top: bookIds.length * productIds.length,
+          });
+          for (const entry of entries) {
+            const key = keyOf(entry.crm_price_book, entry.crm_product);
+            if (!priceIn.has(key)) priceIn.set(key, entry.list_price);
+          }
+        }
+      }
+
+      for (const input of lines) {
+        const product = products.get(String(input.crm_product));
+        const name = typeof product?.name === 'string' ? product.name.trim() : '';
+        let listPrice = typeof product?.list_price === 'number' ? product.list_price : undefined;
+        const bookId = bookOf.get(input);
+        if (bookId) {
+          let price = priceIn.get(keyOf(bookId, input.crm_product));
+          if (typeof price !== 'number') {
+            // Not in the batch read: the single line's own read decides.
+            const [entry] = await api.object('crm_price_book_entry').find({
+              where: { crm_price_book: bookId, crm_product: input.crm_product, is_active: true },
+              fields: ['id', 'list_price'],
+              top: 1,
+            });
+            price = entry?.list_price;
+            priceIn.set(keyOf(bookId, input.crm_product), price);
+          }
+          if (typeof price !== 'number') {
+            const book = await api.object('crm_price_book').findOne({ where: { id: bookId }, fields: ['id', 'name'] });
+            const bookName = typeof book?.name === 'string' && book.name.trim() !== '' ? book.name.trim() : 'The price book';
+            // The product as its record title names it: the name alone (#2369 row 10).
+            const productName = name || 'this product';
+            throw Object.assign(refuse(
+              `${bookName} has no active price for ${productName}. Add the product to ${bookName}, or choose another price book on the quote.`,
+              'VALIDATION_FAILED',
+              400,
+            ), { params: { book: bookName, product: productName } });
+          }
+          listPrice = price;
+        }
+        if (listPrice !== undefined) {
+          input.list_price = listPrice;
+          // The negotiated price defaults to list when left blank.
+          if (input.unit_price == null) input.unit_price = listPrice;
+        }
+        // The title; a no-user write that carries its own keeps it (the title writer's note).
+        const ownTitle = !ctx.user?.id && typeof input.product_title === 'string' && input.product_title.trim() !== '';
+        if (name && !ownTitle) input.product_title = name;
+      }
+    },
+  };
+}
+
+/** An updated line: its list price again, when this write names a product. */
+export function createLineItemPriceFillOnUpdate(objectName: string, hookName: string): Hook {
+  return {
+    name: hookName,
+    object: objectName,
+    events: ['beforeUpdate'],
+    priority: 100,
+    description: "Re-sync list_price when the product changes: a quote line from its quote's price book, an opportunity line from the product.",
     // Both hooks this builds carry the body, so both declare the refusal;
     // only the quote line reaches it.
     refusals: {
@@ -95,7 +273,7 @@ export function createLineItemPriceFill(objectName: string, hookName: string): H
         }
         return '';
       }
-      const { event, input } = ctx;
+      const { input } = ctx;
       const api = ctx.api as HookApi | undefined;
       if (!api) return;
       // Only act when a product reference is part of THIS write.
@@ -150,13 +328,9 @@ export function createLineItemPriceFill(objectName: string, hookName: string): H
         }
       }
       if (listPrice === undefined) return;
-      // The list price always tracks the product picked in this write.
+      // The list price always tracks the product picked in this write; the
+      // negotiated `unit_price` is never touched here.
       input.list_price = listPrice;
-      // Negotiated price defaults to list on create when left blank; never
-      // overwritten on update (respect a rep's negotiated figure).
-      if (event === 'beforeInsert' && input.unit_price == null) {
-        input.unit_price = listPrice;
-      }
     },
   };
 }
@@ -176,18 +350,55 @@ export function createLineItemNumbering(objectName: string, hookName: string): H
   return {
     name: hookName,
     object: objectName,
-    events: ['beforeInsert', 'beforeUpdate'],
+    events: ['beforeInsert'],
+    batch: true,
     priority: 110,
     runAs: 'system',
-    description: 'Assign line_number = (max under the parent) + 1.',
+    description: 'Assign line_number of new lines: count on from the highest under the parent, in the order of the save.',
+    handler: async (ctx: BatchHookContext<string, 'beforeInsert'>) => {
+      const api = ctx.api as HookApi | undefined;
+      if (!api) return;
+      const parentKey = ctx.object === 'crm_quote_line_item' ? 'crm_quote' : 'crm_opportunity';
+      const lines = ctx.records.map((record) => record.input as Record<string, unknown>)
+        .filter((input) => typeof input[parentKey] === 'string' && input[parentKey]);
+      const keepsOwn = (input: Record<string, unknown>): boolean => !ctx.user?.id && typeof input.line_number === 'number';
+      const parentIds = [...new Set(lines.filter((input) => !keepsOwn(input)).map((input) => String(input[parentKey])))];
+      if (parentIds.length === 0) return;
+      const siblings = await api.object(ctx.object).find({
+        where: { [parentKey]: { $in: parentIds } }, fields: [parentKey, 'line_number'], top: 5000 * parentIds.length,
+      });
+      // No line of the save is stored yet, so the ones that keep a number count too.
+      const last = new Map<unknown, number>();
+      for (const line of [...siblings, ...lines.filter(keepsOwn)]) {
+        if (typeof line.line_number === 'number' && line.line_number > (last.get(line[parentKey]) ?? 0)) last.set(line[parentKey], line.line_number);
+      }
+      for (const input of lines) {
+        if (keepsOwn(input)) continue;
+        const next = (last.get(input[parentKey]) ?? 0) + 1;
+        input.line_number = next;
+        last.set(input[parentKey], next);
+      }
+    },
+  };
+}
+
+/** The number of a line that still has none, on its next update. */
+export function createLineItemNumberingOnUpdate(objectName: string, hookName: string): Hook {
+  return {
+    name: hookName,
+    object: objectName,
+    events: ['beforeUpdate'],
+    priority: 110,
+    runAs: 'system',
+    description: 'Assign line_number = (max under the parent) + 1 to a line that has none.',
     handler: async (ctx: HookContext) => {
-      const { event, input } = ctx;
+      const { input } = ctx;
       const prev = ctx.previous;
       const api = ctx.api as HookApi | undefined;
       if (!api) return;
       if (!ctx.user?.id && typeof input.line_number === 'number') return;
       // D3: a predicate update has ONE payload for every row (forecast.hook.ts).
-      if (event === 'beforeUpdate' && (ctx.dispatch?.mode === 'per-row' || typeof prev?.line_number === 'number')) return;
+      if (ctx.dispatch?.mode === 'per-row' || typeof prev?.line_number === 'number') return;
       const parentKey = ctx.object === 'crm_quote_line_item' ? 'crm_quote' : 'crm_opportunity';
       const parentId = input[parentKey] ?? prev?.[parentKey];
       if (typeof parentId !== 'string' || !parentId) return;
@@ -198,16 +409,16 @@ export function createLineItemNumbering(objectName: string, hookName: string): H
       for (const s of siblings) {
         if (typeof s.line_number === 'number' && s.line_number > max) max = s.line_number;
       }
-      // A batch insert runs every row's beforeInsert before storing any row.
-      const offset = event === 'beforeInsert' && ctx.dispatch?.mode === 'per-row' ? ctx.dispatch.index : 0;
-      input.line_number = max + 1 + offset;
+      input.line_number = max + 1;
     },
   };
 }
 
 /**
  * Shared product-title writer (#2086). `product_title` is each line object's
- * `nameField`, and this hook writes it from the line side.
+ * `nameField`, and it is written here from the line side: on a new
+ * line by the price fill above, which has read the product already
+ * (hotcrm#3175), and on an update by this hook.
  *
  * It writes the product's `name`, the product's record title (#2369 row 10),
  * in three cases. A product is part of THIS write: an insert, or a re-point to another
@@ -238,11 +449,11 @@ export function createLineItemProductTitle(objectName: string, hookName: string)
   return {
     name: hookName,
     object: objectName,
-    events: ['beforeInsert', 'beforeUpdate'],
+    events: ['beforeUpdate'],
     priority: 105,
-    description: "Copy the product's title onto the line; it is the line's nameField.",
+    description: "Copy the product's title onto an updated line; it is the line's nameField.",
     handler: async (ctx: HookContext) => {
-      const { event, input } = ctx;
+      const { input } = ctx;
       const prev = ctx.previous;
       const api = ctx.api as HookApi | undefined;
       if (!api) return;
@@ -251,7 +462,7 @@ export function createLineItemProductTitle(objectName: string, hookName: string)
       let productId: string | undefined;
       if (typeof input.crm_product === 'string' && input.crm_product) {
         productId = input.crm_product;
-      } else if (event === 'beforeUpdate' && ctx.dispatch?.mode !== 'per-row' && untitled
+      } else if (ctx.dispatch?.mode !== 'per-row' && untitled
         && typeof prev?.crm_product === 'string' && prev.crm_product) {
         productId = prev.crm_product;
       }

@@ -156,6 +156,10 @@ const RUNTIME_TEST_FILES = [
   // fill reading the book, `product_standard_price` keeping the standard
   // book whole, and the Add Products screen flow, run as the console runs it.
   'quote-price-book.test.ts',
+  // hotcrm#3175 — the lines of one save handed to every hook of a new quote
+  // line at once, through the REST door with the hooks' shipped bodies, and
+  // the hooks that keep each rule for a line changed later.
+  'quote-lines-batch.test.ts',
   // REQ-0010 stage 1 (#2555) — the sales order's four hooks (line lock,
   // derived header figures, line fill, line number, subtotal roll-up), run
   // against the booted app beside the model and grants they serve.

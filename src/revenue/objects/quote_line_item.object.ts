@@ -57,9 +57,10 @@ export const QuoteLineItem = ObjectSchema.create({
   // `scripts/backfill-line-product-title.ts`.
   // No New on a settled quote's line items (#2366 row 2). A related list's
   // create toolbar evaluates this against the HOST record, the quote, so the
-  // predicate is `crm_quote.userActions.edit`'s, verbatim: `quote_workflow`
-  // refuses a user's line added to an Accepted, Rejected or Expired quote, and
-  // the button only led to that refusal. A page with no quote in scope, such as
+  // predicate is `crm_quote.userActions.edit`'s, verbatim:
+  // `quote_line_item_freeze` (`quote_line_item.hook.ts`) refuses a user's
+  // line added to an Accepted, Rejected or Expired quote, and the button only
+  // led to that refusal. A page with no quote in scope, such as
   // *View All*, finds no status and keeps New. A row's Edit and Delete (#3162)
   // read the line itself, so they judge the same three through `quote_status`.
   // Pinned in `test/quote-settled-actions.test.ts`.
