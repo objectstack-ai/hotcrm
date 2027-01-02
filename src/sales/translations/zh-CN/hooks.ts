@@ -135,7 +135,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           approval: { message: '只有审批通过后，合同才会进入待签署。请提交审批。' },
           activate: { message: '审批通过、合同处于待签署后，上传签署副本即可激活合同。' },
           reason_field: { message: '只有管理员可以手工设置状态，需使用“设置状态”并填写原因。' },
-          terminate: { message: '已激活的合同只能经审批终止：请点击“终止”并填写原因。生成的变更单审批通过后，合同即终止。' },
+          terminate: { message: '已激活的合同只能经审批终止：请点击“终止”并填写原因。生成的变更单审批通过后，合同即终止。如果您看不到这个按钮，请联系合同负责人或销售经理。' },
           termination_reason: { message: '终止原因由“终止”写入，之后不能修改。' },
           locked: { message: '销售代表只能在合同是草稿时编辑它。提交后由审批决定；激活后只能用“变更”或“终止”，两者都会生成变更单提交审批。' },
         },

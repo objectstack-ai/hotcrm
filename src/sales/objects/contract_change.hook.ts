@@ -241,7 +241,11 @@ const contractChangeProgress: Hook = {
       if (blank(a) && blank(b)) return true;
       if (blank(a) || blank(b)) return false;
       if (typeof a === 'number' || typeof b === 'number') return Number(a) === Number(b);
-      if (typeof a === 'string' && typeof b === 'string') return a.slice(0, 10) === b.slice(0, 10) || a === b;
+      if (typeof a === 'string' && typeof b === 'string') {
+        // Two dates compare by their day, every other text whole.
+        const date = /^\d{4}-\d{2}-\d{2}(?:[T ][\d:.]+(?:Z|[+-][\d:]+)?)?$/;
+        return a.trim() === b.trim() || (date.test(a) && date.test(b) && a.slice(0, 10) === b.slice(0, 10));
+      }
       return JSON.stringify(a) === JSON.stringify(b);
     }
     function refId(value: unknown): string {

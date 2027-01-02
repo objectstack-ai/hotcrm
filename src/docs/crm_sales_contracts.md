@@ -334,14 +334,15 @@ contract's one open change order.
   Contract**, **Uninvoiced on the Contract**, and, on a framework agreement, the
   **Confirmed Orders** not yet completed. They inform and block nothing.
 - **Approved**, the contract is Terminated at once, with the **Termination
-  Reason** and the day (**Terminated On**). It waits for no supplementary
-  agreement; you can attach a signed one to the change order afterwards, once.
+  Reason** and the day in the organization's time zone (**Terminated On**). The
+  reason is not edited afterwards. It waits for no supplementary agreement; you can attach a signed one to the change order afterwards, once.
   Accounts Receivable gets no notice of it.
 - **Rejected or recalled**, the contract stays Activated.
 - **If the contract expires first**, it stays Expired. Approving the termination
   then changes nothing: the change order is Voided, and **Why Nothing Changed**
   says so.
-- **Any other way is refused**, through the API or an import too. An
+- **Any other way is refused**, through the API or an import too. If you do not
+  see **Terminate**, ask the contract's owner or a sales manager. An
   administrator's **Set Status**, with its reason, is the exception.
 - A Terminated contract gets no renewal task and no renewal deal. What they had
   already created stays. A contract terminated before this rule needs no reason.

@@ -116,7 +116,7 @@
 | QUO-003 | 报价默认与冻结 | 未给失效日时默认 `quote_date + 30 天`(字段自身的 `defaultValue`,不由 hook 盖戳);accepted/expired 后除内部备注外禁改,明细行随之冻结 | `src/revenue/objects/quote.object.ts`(`expiration_date`)+ `src/revenue/objects/quote.hook.ts`(`quote_workflow`)、`src/revenue/objects/quote_line_item.hook.ts`(`quote_line_item_freeze`、`quote_line_item_freeze_update`) |
 | QUO-004 | 从商机生成报价 | 屏幕流收集名称/有效期/折扣,把商机产品明细逐行复制为报价明细(小计由明细汇总;无明细时按商机金额),并把早期阶段商机推进到 proposal | `src/revenue/flows/quote-generation.flow.ts` + `src/sales/actions/opportunity.actions.ts`(`generate_quote`) |
 | QUO-005 | 接受报价→订单;合同按需起草 | status 变 accepted 时创建 draft 订单(复制表头与全部明细,每份报价一张,`crm_sales_order.crm_quote` 指向来源报价);不再自动起草合同:订单上的 Draft Contract 起草同一份合同(12 个日历月,合同额=订单总价)并挂到订单;两条随包流程管理员可开关:建订单默认开,自动起草合同默认关(开启即恢复旧行为);以系统身份写入,销售代表也能拿到 (#2558) | `src/revenue/flows/quote-accepted-order.flow.ts`、`src/revenue/flows/quote-accepted-contract-draft.flow.ts`、`src/sales/flows/sales-order-draft-contract.flow.ts`、`src/sales/flows/_contract-draft.ts` |
-| QUO-006 | 接受报价→商机赢单 | 与起草合同相互独立的另一个 hook,以接受者本人身份:关联商机置 closed_won、补关闭日与 `win_reason='quote_accepted'`;商机被审批锁住时接受本身即被拒绝(`quote_workflow`);同一商机已有已接受报价或商机为 Closed Lost 时,人的接受被拒绝并写明那份报价(`quote_one_accepted`,#3256) | `src/revenue/objects/quote.hook.ts`(`quote_on_accepted`、`quote_one_accepted`) |
+| QUO-006 | 接受报价→商机赢单 | 与起草合同相互独立的另一个 hook,以接受者本人身份:关联商机置 closed_won、补关闭日与 `win_reason='quote_accepted'`;商机被审批锁住时接受本身即被拒绝(`quote_workflow`);接受者不能编辑或打不开该商机时接受被拒绝(#3286),同一次保存更改或清空商机也被拒绝(#3287);同一商机已有已接受报价或商机为 Closed Lost 时,人的接受被拒绝并写明那份报价(`quote_one_accepted`,#3256) | `src/revenue/objects/quote.hook.ts`(`quote_on_accepted`、`quote_accept_opportunity`、`quote_one_accepted`) |
 | QUO-007 | 报价行项目与总额汇总 | 明细对象(`crm_quote_line_item`,受父控、删报价级联,行合计 = 扣除本行折扣后的金额,行项目不单独计税):重算 subtotal/discount_amount/total_price 回写报价,已结报价跳过 | `src/revenue/objects/quote_line_item.object.ts` + `.hook.ts` |
 | QUO-008 | 报价自动过期 | 每日 01:00 把过了 `expiration_date` 的未结报价置 expired | `src/revenue/flows/quote-expiration.flow.ts` |
 | QUO-009 | 报价视图 | 状态看板(按 total_price 汇总)、报价日→失效日日历、总额汇总列表、卖方与归属公司不一致的清单(#3068,订单、开票申请、发票同有) | `src/revenue/views/quote.view.ts` |
@@ -138,6 +138,7 @@
 | CON-006 | 续约提醒与自动续约 | 每日 08:00 按每份合同的 `renewal_notice_days` 幂等创建续约任务并通知;`auto_renewal` 合同自动开出续约商机(proposal,金额=合同额) | `src/sales/flows/contract-renewal.flow.ts` |
 | CON-007 | 合同视图 | 到期日日历、合同期 gantt、按客户分组的季度 timeline、按最快到期排序的列表、卖方与归属公司不一致的清单(#3068,订单、开票申请、发票同有) | `src/sales/views/contract.view.ts` |
 | CON-008 | 卖方公司 | 报价、订单、合同、开票申请和发票带「卖方公司」(`seller_company`,指向类型为公司的业务单元),仅在多家公司的集团里显示和填写,默认取记录所属公司,开票申请和发票沿用来源单据;不能选集团顶层单元和已停用的公司;订单离开草稿后与金额一起锁定;打印的报价和合同写卖方全称和税号,不属于任何公司的单据写组织名称;报价接受、合同激活时把两者复制到单据上;不影响谁能看到记录 (#3066) | `src/sales/objects/_seller-company.ts`、`src/sales/pages/_seller-lines.ts` |
+| CON-009 | 终止合同 | 终止必须填写原因,合同记录「终止原因」和「终止日期」(组织时区),原因之后不再修改;草稿、待签署立即终止;已激活合同只能经「终止」类型的合同变更单,走变更单自己的两级审批,通过即终止,驳回或撤回则照常生效;审批期间合同先到期的,批准不改变合同,变更单作废并写明原因;例外只有管理员的「设置状态」(#3279) | `src/sales/objects/contract.hook.ts`(`contract_approval_status`)、`src/sales/objects/contract_change.hook.ts`、`src/sales/flows/contract-change-approval.flow.ts` |
 
 ## ORD — 销售订单
 

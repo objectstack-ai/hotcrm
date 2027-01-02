@@ -153,7 +153,11 @@ const contractFormAndChange: Hook = {
       if (blank(a) && blank(b)) return true;
       if (blank(a) || blank(b)) return false;
       if (typeof a === 'number' || typeof b === 'number') return Number(a) === Number(b);
-      if (typeof a === 'string' && typeof b === 'string') return a.slice(0, 10) === b.slice(0, 10) || a === b;
+      if (typeof a === 'string' && typeof b === 'string') {
+        // Two dates compare by their day, every other text whole.
+        const date = /^\d{4}-\d{2}-\d{2}(?:[T ][\d:.]+(?:Z|[+-][\d:]+)?)?$/;
+        return a.trim() === b.trim() || (date.test(a) && date.test(b) && a.slice(0, 10) === b.slice(0, 10));
+      }
       return JSON.stringify(a) === JSON.stringify(b);
     }
     // A locked field's new value against its stored one (hotcrm#3220), each
@@ -520,7 +524,7 @@ const contractApprovalStatus: Hook = {
         approval: { message: 'A contract moves to Pending Signature only when its approval is approved. Submit it for approval.' },
         activate: { message: 'A contract is activated by uploading its signed copy, once its approval is approved and it is Pending Signature.' },
         reason_field: { message: 'Only an administrator sets the status by hand, with Set Status and a reason.' },
-        terminate: { message: 'An activated contract is terminated only through an approval: choose Terminate and give the reason. The contract ends once the change order it makes is approved.' },
+        terminate: { message: "An activated contract is terminated only through an approval: choose Terminate and give the reason. The contract ends once the change order it makes is approved. If you do not see that button, ask the contract's owner or a sales manager." },
         termination_reason: { message: 'The termination reason is written by Terminate, and is not edited afterwards.' },
         locked: { message: 'A sales rep edits a contract while it is a Draft. Once it is submitted, its approval decides it; once it is activated, it changes or ends only with Change or Terminate, which make a change order for approval.' },
       },
@@ -537,7 +541,7 @@ const contractApprovalStatus: Hook = {
       status: 409,
     },
   },
-  handler: async (ctx: HookContext) => {
+  handler: async (ctx: HookContext & { timezone?: string }) => {
     // The refusal envelope (#1075). Mirrored from `src/sales/objects/_refusal.ts` because a
     // lowered body has no module scope and `extractHookBody` THROWS on an
     // import; `test/refusal-envelope.test.ts` pins every copy against it.
@@ -565,7 +569,11 @@ const contractApprovalStatus: Hook = {
       if (blank(a) && blank(b)) return true;
       if (blank(a) || blank(b)) return false;
       if (typeof a === 'number' || typeof b === 'number') return Number(a) === Number(b);
-      if (typeof a === 'string' && typeof b === 'string') return a.slice(0, 10) === b.slice(0, 10) || a === b;
+      if (typeof a === 'string' && typeof b === 'string') {
+        // Two dates compare by their day, every other text whole.
+        const date = /^\d{4}-\d{2}-\d{2}(?:[T ][\d:.]+(?:Z|[+-][\d:]+)?)?$/;
+        return a.trim() === b.trim() || (date.test(a) && date.test(b) && a.slice(0, 10) === b.slice(0, 10));
+      }
       return JSON.stringify(a) === JSON.stringify(b);
     }
     const forbid = (message: string, reason?: string): Error =>
@@ -585,11 +593,12 @@ const contractApprovalStatus: Hook = {
       throw forbid('Only an administrator sets the status by hand, with Set Status and a reason.', 'reason_field');
     }
 
-    // The termination reason travels with the move into Terminated. Compared
-    // whole, not by `same`, which reads only the first characters of a text.
+    // The termination reason travels with the move into Terminated, and with
+    // no other save.
     const text = (v: unknown): string => (blank(v) ? '' : String(v).trim());
-    if (person && !admin && asked !== 'terminated' && 'termination_reason' in input
-      && text(input.termination_reason) !== text(prev.termination_reason)) {
+    const terminating = asked === 'terminated' && prev.status !== 'terminated';
+    if (person && !admin && !terminating && 'termination_reason' in input
+      && !same(input.termination_reason, prev.termination_reason)) {
       throw forbid('The termination reason is written by Terminate, and is not edited afterwards.', 'termination_reason');
     }
 
@@ -630,7 +639,7 @@ const contractApprovalStatus: Hook = {
         if (admin) {
           if (!reasonGiven) throw refuse('Give the reason for setting the status by hand.', 'VALIDATION_FAILED', 400);
         } else if (was === 'activated' && asked === 'terminated') {
-          throw forbid('An activated contract is terminated only through an approval: choose Terminate and give the reason. The contract ends once the change order it makes is approved.', 'terminate');
+          throw forbid("An activated contract is terminated only through an approval: choose Terminate and give the reason. The contract ends once the change order it makes is approved. If you do not see that button, ask the contract's owner or a sales manager.", 'terminate');
         } else if (asked === 'pending_signature') {
           throw forbid('A contract moves to Pending Signature only when its approval is approved. Submit it for approval.', 'approval');
         } else if (asked === 'activated') {
@@ -655,10 +664,13 @@ const contractApprovalStatus: Hook = {
           where: { crm_contract: id, kind: 'termination', status: 'approved' },
         }) : 0;
         if (approved === 0) {
-          throw forbid('An activated contract is terminated only through an approval: choose Terminate and give the reason. The contract ends once the change order it makes is approved.', 'terminate');
+          throw forbid("An activated contract is terminated only through an approval: choose Terminate and give the reason. The contract ends once the change order it makes is approved. If you do not see that button, ask the contract's owner or a sales manager.", 'terminate');
         }
       }
-      input.terminated_on = new Date().toISOString().slice(0, 10);
+      // The day is the organization's (`ctx.timezone`), not the UTC day.
+      input.terminated_on = new Intl.DateTimeFormat('en-CA', {
+        timeZone: ctx.timezone, year: 'numeric', month: '2-digit', day: '2-digit',
+      }).format(new Date());
     }
 
     // ── Pending Signature: the terms the approval decided are locked.

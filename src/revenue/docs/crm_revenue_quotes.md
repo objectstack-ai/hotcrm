@@ -223,6 +223,18 @@ this release, switches the **Accepted Quote Drafts a Contract** flow on, and the
 quote's order then names that contract. **Accepted Quote Creates an Order** can
 be switched off where orders are not used. The way there: **Setup → Installed Apps**, expand the 6 modules of **HotCRM**, then **HotCRM Revenue** → **Customize in App Studio** → **Flow** → the flow, then the switch beside *Switched off for this deployment* (or *on*). Both choices are kept across restarts and upgrades.
 
+**Accepting takes the right to edit the opportunity.** The opportunity is closed
+as the person who accepts. If you can only read it, or cannot open it, the
+acceptance is refused, the quote stays **Presented** and no order is created. Ask
+the opportunity's owner or a sales manager to accept the quote, or to share the
+opportunity with you for editing. An opportunity you can open that is already
+**Closed Won** still takes its first accepted quote, and a quote without an
+opportunity is not affected.
+
+**Change the opportunity first, then accept.** One save cannot both accept a
+quote and change or empty its **Opportunity**: it is refused and nothing changes.
+Save the opportunity, then accept the quote.
+
 A quote cannot be accepted while its account is still **Pending** or
 **Rejected** in account approval, and so the order it would create is not
 created either. Creating, revising and presenting the quote stay open; accept

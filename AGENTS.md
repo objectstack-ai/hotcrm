@@ -357,7 +357,8 @@ change, the review of *Who decides a change* below has passed. Arming **enqueues
 wait from `min_entries_to_merge_wait_minutes`. A check that concluded `skipped` under a label, or never ran because a path filter
 excluded it, is not a failure. **Governed paths — `AGENTS.md`, `CLAUDE.md`, `.claude/**`, `.github/workflows/**` — govern the whole
 diff**, however small that part of it is: the PR stays a **draft** and is the maintainer's own merge; ⛔ a seat never flips it ready and never arms auto-merge on it. (#1742)
-A metadata change in the **maintainer** class of *Who decides a change* stays a draft for his merge the same way.
+A metadata change in the **maintainer** class of *Who decides a change* stays a draft for his merge the same way; one in the **access**
+class does not wait for him.
 The workflows hold the production publish secret and the release job, so they are governed like the instruction files (#2690). A
 third-party action in the publish and release workflows is pinned to a commit SHA, with its version in a trailing comment;
 Dependabot's monthly action bumps then move the SHA and the comment together, and as governed-path PRs they wait for his merge too.
@@ -373,16 +374,25 @@ whether they can hurt people already using the app, not by directory:
 
 | Class | Examples | Who decides |
 |---|---|---|
-| **maintainer** | any change to a permission set or a sharing rule; an existing object or field is deleted or renamed (its data is still there); a platform major-version bump; any other change to who can see or change what | the reviewer's conclusion says, for permissions, **which roles gain or lose what**, and for a delete or rename, **what happens to existing data**; the PR stays a **draft** for his merge, like a governed path |
+| **maintainer** | an existing object or field is deleted or renamed (its data is still there); a platform major-version bump | the reviewer's conclusion says, for a delete or rename, **what happens to existing data**; the PR stays a **draft** for his merge, like a governed path |
+| **access** | any change to a permission set or a sharing rule; any other change to who can see or change what | an independent **Fable** review of the final head; once it passes, the seat lands it the ordinary way (below) |
 | **reviewer** | new objects, fields, pages, reports; text and translations; a flow change that does not change who sees what | lands the ordinary way once the review passes |
 
+**The access class** (maintainer, 2027-01-02: 「为什么需要我合并？你没有把握可以用Fables审核。」, and 「可以」 to the question whether permission
+changes land directly once Fable has reviewed them). The reviewer is a fresh subagent on the Fable model, independent as above. Its record
+on the PR names the head it read, says **which roles gain or lose what**, and ends in merge or hold; a new commit, other than taking `main`
+in without touching the change, needs a new review. On hold the PR does not land; what the seat cannot settle goes to the maintainer. After
+the merge the seat tells him in one sentence who gained or lost which right. ⛔ A PR that is also in the maintainer class, or touches a
+governed path, stays his merge. ⛔ This covers landing on `main` only: a release stays his approval.
+
 A PR that changes metadata under `src/` declares the class in its body on a line starting `Metadata-impact:` (`maintainer — <which
-kind>` or `reviewer`); the reviewer verifies it in the review record, and a declaration the reviewer rejects goes to the maintainer. A
-missing line, or a change that fits neither row (a field made required, a picklist value removed, a validation rule tightened, a
-report deleted, a hook changed, seed data changed), is the maintainer class until the reviewer says otherwise. A PR that only writes
+kind>`, `access — <who gains or loses what>` or `reviewer`); the reviewer verifies it in the review record, and a declaration the reviewer rejects goes to the maintainer. A
+missing line, or a change that fits no row (a field made required, a picklist value removed, a validation rule tightened, a
+report deleted, a hook changed, seed data changed), is the maintainer class until the reviewer says otherwise; when such a
+change alters who can see or change what, only the Fable reviewer of the access class may say so. A PR that only writes
 down a ruling he already gave carries a `Ruling-ref:` line (his words, source and time); the reviewer checks the diff against it line
 by line, and anything beyond the quoted words is split into another PR and reviewed the ordinary way. Review effort for the
-maintainer class and for governed paths follows the fleet's one home for effort, objectstack
+maintainer and access classes and for governed paths follows the fleet's one home for effort, objectstack
 `.claude/skills/pm-dispatch/references/execution-duties.md` § 定档 — ⛔ not restated here.
 
 **CI here is free** (a public repository): no minutes budget. Every job in `.github/workflows/` declares `timeout-minutes`, sized from

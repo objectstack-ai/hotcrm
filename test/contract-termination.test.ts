@@ -1,11 +1,11 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
-import { describe, it, expect, beforeAll, vi } from 'vitest';
+import { describe, it, expect, afterEach, beforeAll, vi } from 'vitest';
 import { ExpressionEngine } from '@objectstack/formula';
 import type { VerifyStack } from '@objectstack/verify';
 import stack from './helpers/composed-stack';
 import {
-  hotcrmStack, signUpPerson, committedFile, daysFromNow, notificationsTo, predicateUpdate, runScheduledFlow, systemUpdate, today, type Person,
+  hotcrmStack, lowerHooks, signUpPerson, committedFile, daysFromNow, notificationsTo, predicateUpdate, runScheduledFlow, systemUpdate, today, type Person,
 } from './helpers/verify-stack';
 
 /**
@@ -19,7 +19,8 @@ import {
  * is refused, but an administrator's Set Status with its reason. A contract
  * that expired meanwhile stays Expired, and the change order is Voided.
  *
- * Every person's write is a REST call as that person.
+ * Every person's write is a REST call as that person, and every hook runs in
+ * the form production runs (`lowerHooks`, the sandbox).
  */
 
 type Rec = Record<string, any>;
@@ -37,6 +38,7 @@ const person = (name: string, positions: string[], permissionSets: string[]): Pr
   signUpPerson(verify, `${name.toLowerCase().replace(/\W+/g, '.')}.${++k}@contract-end.test`, { name, positions, permissionSets });
 
 beforeAll(async () => {
+  lowerHooks();
   verify = await hotcrmStack();
   admin = await verify.signIn();
   director = await person('Sales Director', ['crm_sales_director'], ['sales_leadership', 'sales_manager']);
@@ -48,8 +50,8 @@ beforeAll(async () => {
 }, 180_000);
 
 const settle = <T>(check: () => Promise<T>): Promise<T> => vi.waitFor(check, { timeout: 15_000, interval: 100 });
-const send = async (who: Person | string, method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path: string, doc?: Rec): Promise<{ status: number; body: Rec }> => {
-  const res = await verify.raw(`/api/v1/${path}`, {
+const send = async (who: Person | string, method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE', path: string, doc?: Rec): Promise<{ status: number; body: Rec }> => {
+  const res = await verify.raw(path.startsWith('/') ? path : `/api/v1/${path}`, {
     method,
     headers: { 'content-type': 'application/json', authorization: `Bearer ${typeof who === 'string' ? who : who.token}` },
     ...(doc ? { body: JSON.stringify(doc) } : {}),
@@ -140,6 +142,29 @@ describe('a contract not active yet: Terminate asks for the reason (contract_app
     expect(code(await send(managerA, 'PATCH', `data/crm_contract/${draft.id}`, { termination_reason: 'The deal fell through, by us.' }))).toEqual([403, 'FORBIDDEN']);
   });
 
+  it('the recorded reason stays as Terminate wrote it, whatever else a save or an import row says', async () => {
+    const c = await contractOf({ status: 'draft', signed_copy: null });
+    const reason = 'The customer closed the site in Lyon.';
+    expect((await action(rep, 'crm_contract', 'terminate_contract', c.id, { termination_reason: reason })).status).toBe(200);
+    for (const who of [managerA, director]) {
+      for (const termination_reason of ['The customer closed the site in Nice.', 'Another story.', '', null]) {
+        const res = await send(who, 'PATCH', `data/crm_contract/${c.id}`, { status: 'terminated', termination_reason });
+        expect(code(res), said(res)).toEqual([403, 'FORBIDDEN']);
+        for (const writeMode of ['update', 'upsert']) {
+          const row = await send(who, 'POST', 'data/crm_contract/import', {
+            format: 'json', writeMode, matchFields: ['contract_number'],
+            rows: [{ contract_number: c.contract_number, status: 'terminated', termination_reason: termination_reason || 'Imported.' }],
+          });
+          expect(said(row)).toContain('not edited afterwards');
+        }
+        expect((await contractRow(c.id)).termination_reason).toBe(reason);
+      }
+      // The form sends back what it read: no change.
+      const same = await send(who, 'PATCH', `data/crm_contract/${c.id}`, { status: 'terminated', termination_reason: reason, description: 'Filed.' });
+      expect(same.status, said(same)).toBe(200);
+    }
+  });
+
   it('a contract terminated before the upgrade needs no reason to be edited', async () => {
     const old = await contractOf({ status: 'terminated' });
     const res = await send(managerA, 'PATCH', `data/crm_contract/${old.id}`, { status: 'terminated', description: 'Filed in the archive.' });
@@ -178,6 +203,30 @@ describe('an Activated contract ends once its termination is approved', () => {
     expect(String((await changeRow(ch.id)).amendment?.id ?? (await changeRow(ch.id)).amendment)).toBe(file);
     expect(code(await send(rep, 'PATCH', `data/crm_contract_change/${ch.id}`, { amendment: await committedFile(verify, rep.id) }))).toEqual([409, 'RECORD_LOCKED']);
     expect(await changeRow(ch.id)).toMatchObject({ status: 'applied', applied_at: applied.applied_at });
+  });
+
+  it('the change order keeps the reason it was submitted with, to the last word', async () => {
+    const reason = 'The customer closed the site in Lyon.';
+    for (const terms of [null, { new_value: 120_000, new_end_date: '2028-06-01' }]) {
+      const c = await contractOf();
+      let ch: Rec;
+      if (terms) {
+        expect((await send(rep, 'POST', 'data/crm_contract_change', { crm_contract: c.id, reason, ...terms })).status).toBe(201);
+        ch = (await verify.rows('crm_contract_change', { crm_contract: c.id }))[0]!;
+      } else ch = await asked(rep, c.id, { reason });
+      await decide(managerA, ch.id, 'approve');
+      await becomes(ch.id, terms ? 'approved' : 'applied');
+      for (const who of [rep, managerA]) {
+        for (const other of ['The customer closed the site in Nice.', `${reason} And more.`]) {
+          const res = await send(who, 'PATCH', `data/crm_contract_change/${ch.id}`, { reason: other });
+          expect(code(res), said(res)).toEqual([409, 'RECORD_LOCKED']);
+        }
+      }
+      // Sent back as read, a date with its time included, it is no change.
+      const same = await send(managerA, 'PATCH', `data/crm_contract_change/${ch.id}`, { reason, ...(terms ? { new_end_date: '2028-06-01T00:00:00.000Z' } : {}) });
+      expect(same.status, said(same)).toBe(200);
+      expect((await changeRow(ch.id)).reason).toBe(reason);
+    }
   });
 
   it.each(['reject', 'recall'] as const)('%s: the contract is Activated as before, and another may be made', async (verb) => {
@@ -259,6 +308,8 @@ describe('no side door to Terminated on an Activated contract', () => {
         const res = await send(who, 'PATCH', `data/crm_contract/${c.id}`, doc);
         expect(code(res), said(res)).toEqual([403, 'FORBIDDEN']);
         expect(said(res)).toContain(BUTTON);
+        // Not everyone is offered that button: who to ask.
+        expect(said(res)).toContain("ask the contract's owner or a sales manager");
       }
       expect((await action(who, 'crm_contract', 'terminate_contract', c.id, { termination_reason: 'Done.' })).status).not.toBe(200);
       const err = await predicateUpdate(verify, 'crm_contract', { status: 'terminated', termination_reason: 'Done.' }, { id: c.id }, who.token)
@@ -302,6 +353,51 @@ describe('no side door to Terminated on an Activated contract', () => {
     const res = await action(admin, 'crm_contract', 'set_contract_status', c.id, { status: 'terminated', status_change_reason: 'Ended on paper in 2025.' });
     expect(res.status, said(res)).toBe(200);
     expect(await contractRow(c.id)).toMatchObject({ status: 'terminated', termination_reason: 'Ended on paper in 2025.' });
+  });
+});
+
+describe('the locked texts are compared whole (contract_approval_status)', () => {
+  it('Special Terms of a contract Pending Signature: any change is refused, the same text is not', async () => {
+    const special_terms = 'Delivery within 30 days of the order.';
+    const c = await contractOf({ status: 'pending_signature', signed_copy: null, special_terms });
+    for (const other of ['Delivery within 90 days of the order.', 'None.']) {
+      const res = await send(rep, 'PATCH', `data/crm_contract/${c.id}`, { special_terms: other });
+      expect(code(res), said(res)).toEqual([409, 'RECORD_LOCKED']);
+    }
+    expect((await send(rep, 'PATCH', `data/crm_contract/${c.id}`, { special_terms, start_date: '2027-01-01T00:00:00.000Z' })).status).toBe(200);
+    expect((await contractRow(c.id)).special_terms).toBe(special_terms);
+  });
+
+  it("a rep's edit of an Activated contract's Description is refused, the same text is not", async () => {
+    const description = 'Delivery within 30 days of the order.';
+    const c = await contractOf({ description });
+    const res = await send(rep, 'PATCH', `data/crm_contract/${c.id}`, { description: 'Delivery within 90 days of the order.' });
+    expect(code(res), said(res)).toEqual([403, 'FORBIDDEN']);
+    expect((await send(rep, 'PATCH', `data/crm_contract/${c.id}`, { description })).status).toBe(200);
+  });
+});
+
+describe("Terminated On is the organization's day", () => {
+  const setZone = async (timezone: string): Promise<void> => {
+    const put = await send(admin, 'PUT', '/api/settings/localization', { timezone });
+    expect(put.status, said(put)).toBe(200);
+  };
+  afterEach(() => setZone('UTC'));
+
+  // One of these two is never on the UTC day, and they never share a day.
+  it.each(['Pacific/Kiritimati', 'Etc/GMT+12'])('%s: terminated on the spot, by the approval, and by Set Status', async (timeZone) => {
+    await setZone(timeZone);
+    const day = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    const draft = await contractOf({ status: 'draft', signed_copy: null });
+    expect((await action(rep, 'crm_contract', 'terminate_contract', draft.id, { termination_reason: 'Fell through.' })).status).toBe(200);
+    const active = await contractOf();
+    const ch = await asked(rep, active.id);
+    await decide(managerA, ch.id, 'approve');
+    await becomes(ch.id, 'applied');
+    const set = await contractOf();
+    expect((await action(admin, 'crm_contract', 'set_contract_status', set.id, { status: 'terminated', status_change_reason: 'On paper.' })).status).toBe(200);
+    const days = await Promise.all([draft, active, set].map(async (c) => String((await contractRow(c.id)).terminated_on).slice(0, 10)));
+    expect(days).toEqual([day, day, day]);
   });
 });
 
