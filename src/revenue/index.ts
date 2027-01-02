@@ -115,13 +115,13 @@ export const createHotCrmRevenueStack = (
     namespace: 'crm',
     // The ARTIFACT's version (ADR-0130 D6) — `test/docs-declared-versions.test.ts`
     // holds it, and the range below, to the app package's.
-    version: '7.2.0',
+    version: '7.3.0',
     type: 'module',
     description: 'HotCRM revenue module — products, price books, opportunity line items and quotes.',
     engines: { protocol: '^19.0.0' },
     // The App package this module extends — and nothing else: the graph is a
     // star (plan decision 5), ⛔ no edge to another module.
-    dependencies: { 'app.objectstack.hotcrm': '^7.2.0' },
+    dependencies: { 'app.objectstack.hotcrm': '^7.3.0' },
 
     /**
      * This module's entries in the Sales app: Quotes in its Sales group, the
