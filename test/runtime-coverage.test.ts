@@ -96,10 +96,12 @@ const RUNTIME_TEST_FILES = [
   // `contract_account_approval`): every door, for
   // a Pending, a Rejected, an Approved and an empty account, on the booted app.
   'account-approval-deal-gate.test.ts',
-  // hotcrm#3256 — one accepted quote per opportunity (`quote_one_accepted`,
-  // and `quote_one_accepted_unseen`, hotcrm#3069):
+  // hotcrm#3256 — one accepted quote per opportunity (`quote_one_accepted`):
   // the second acceptance, a Closed Lost deal, and what the rule leaves alone.
   'quote-one-accepted.test.ts',
+  // hotcrm#3069 — accepting a quote on a colleague's deal (`quote_on_accepted`),
+  // or after a colleague's quote one cannot open (`quote_one_accepted_unseen`).
+  '3069-accept-on-unowned-deal.test.ts',
   // #2804 — the contract form and Change (`contract_form_and_change`): the
   // order contract's draft follow, the person locks, both Change actions and
   // the backfill rule, driven on the booted app.
