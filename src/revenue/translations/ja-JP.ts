@@ -215,6 +215,13 @@ export const jaJP: TranslationData = {
         },
       },
     },
+    price_book_entry_unique_update: {
+      refusals: {
+        DUPLICATE_VALUE: {
+          message: '{{book}}にはすでに{{product}}の価格があります。価格表には製品ごとに1つのエントリしか持てません。既存のエントリを編集してください。',
+        },
+      },
+    },
     product_catalog: {
       refusals: {
         VALIDATION_FAILED: {

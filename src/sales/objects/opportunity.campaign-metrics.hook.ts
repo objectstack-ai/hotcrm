@@ -16,7 +16,7 @@ import type { HookApi } from './_hook-api';
  * `lead.campaign-metrics.hook.ts`. The membership side of the same recompute
  * is `src/marketing/objects/campaign_member.hook.ts`.
  *
- * ⚠️ WHY THE RECOMPUTE IS WRITTEN OUT FOUR TIMES.
+ * ⚠️ WHY THE RECOMPUTE IS WRITTEN OUT FIVE TIMES.
  *
  * L2 hook bodies are lowered to metadata and evaluated BODY-ONLY in the QuickJS
  * sandbox: a handler cannot reach module scope at runtime, so a shared
@@ -27,10 +27,10 @@ import type { HookApi } from './_hook-api';
  * as `hook-body/not-lowerable`.
  *
  * So the arithmetic is inlined per handler. The duplication is NOT trusted:
- * `test/campaign-member-lifecycle.test.ts` lowers all four bodies and asserts
+ * `test/campaign-member-lifecycle.test.ts` lowers all five bodies and asserts
  * the recompute block is character-identical across them, so a fix landing on
- * one copy and skipping three fails a test instead of shipping four definitions
- * of `num_sent`. Splitting the four across three files by owning object changed
+ * one copy and skipping the others fails a test instead of shipping five definitions
+ * of `num_sent`. Splitting them across three files by owning object changed
  * none of that — the suite reads them by hook name, not by file.
  */
 
@@ -77,7 +77,7 @@ const campaignAttributionRefresh: Hook = {
       typeof previous?.crm_campaign === 'string' ? (previous.crm_campaign as string) : '',
     ].filter(Boolean)));
     for (const id of campaignIds) {
-      // ── recompute ── identical in all four refresh hooks; see the header.
+      // ── recompute ── identical in all five refresh hooks; see the header.
       // It converges rather than writing once (#2816): these runs are async
       // and overlap, so a run that read before a later change can write last.
       // Each run writes, then reads again, and writes again while the reading

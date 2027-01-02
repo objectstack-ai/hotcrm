@@ -25,7 +25,7 @@ import type { HookApi } from '../../sales/objects/_hook-api';
  * the metric when it changes, so a LIVE campaign reports live numbers instead
  * of zeros until the day it ends.
  *
- * ⚠️ WHY THE RECOMPUTE IS WRITTEN OUT FOUR TIMES.
+ * ⚠️ WHY THE RECOMPUTE IS WRITTEN OUT FIVE TIMES.
  *
  * L2 hook bodies are lowered to metadata and evaluated BODY-ONLY in the QuickJS
  * sandbox: a handler cannot reach module scope at runtime, so a shared
@@ -38,15 +38,16 @@ import type { HookApi } from '../../sales/objects/_hook-api';
  * So the arithmetic is inlined per handler, the same way `account_protection`
  * inlines the territory table rather than importing `_territory.ts`. The
  * duplication is NOT trusted: `test/campaign-member-lifecycle.test.ts` lowers
- * all four bodies and asserts the recompute block is character-identical across
- * them, so a fix landing on one copy and skipping three fails a test instead of
- * shipping four definitions of `num_sent`. Splitting the four across three
+ * all five bodies and asserts the recompute block is character-identical across
+ * them, so a fix landing on one copy and skipping four fails a test instead of
+ * shipping five definitions of `num_sent`. Splitting them across three
  * files by owning object changed none of that — the suite reads them by hook
  * name, not by file.
  *
- * ⚠️ WHY THE RECOMPUTE LOOPS (#2816). All four hooks are `async: true`, so
- * the write that fires one returns before it runs, and a bulk change (Enroll
- * Members adding 11 leads, say) starts one run per row, overlapping. A run
+ * ⚠️ WHY THE RECOMPUTE LOOPS (#2816). The hooks are `async: true`, all
+ * but the one for new members (once an insert, inside it, since #3109), so
+ * the write that fires one returns before it runs, and a bulk change starts
+ * one run per row, overlapping (Enroll Members adding 11 leads did then). A run
  * that read before the last row landed could write last: measured on a dev
  * server, 13 member rows under a campaign showing Number Sent 12, until the
  * next membership change. The platform offers nothing to serialize them on
@@ -183,7 +184,7 @@ const campaignMetricsRefresh: Hook = {
       (typeof previous?.id === 'string' ? (previous.id as string) : '');
     if (!campaignId) return;
     for (const id of [campaignId]) {
-      // ── recompute ── identical in all four refresh hooks; see the header.
+      // ── recompute ── identical in all five refresh hooks; see the header.
       // It converges rather than writing once (#2816): these runs are async
       // and overlap, so a run that read before a later change can write last.
       // Each run writes, then reads again, and writes again while the reading

@@ -131,7 +131,7 @@ describe('a second membership for the same person is refused (#2498)', () => {
     expect(await membersOf({ crm_campaign: campaign.id, crm_lead: lead.id })).toHaveLength(1);
   });
 
-  it('one batch that names the same lead twice: the hook sees neither row stored, and the index refuses the batch', async () => {
+  it('one batch that names the same lead twice: the hook reads the batch as a whole and refuses it, naming the lead (#3109)', async () => {
     const campaign = await campaignOf();
     const lead = await leadOf();
     const refused = await verify.seed('crm_campaign_member', [
@@ -139,7 +139,8 @@ describe('a second membership for the same person is refused (#2498)', () => {
       { crm_campaign: campaign.id, crm_lead: lead.id },
     ]).then(() => null, (e: Rec) => e);
     expect(refused, 'a batch holding the same lead twice went through').toBeTruthy();
-    expect(String(refused!.message)).toContain("a unique constraint on 'Campaign', 'Lead'");
+    expect(refused).toMatchObject({ code: 'DUPLICATE_VALUE' });
+    expect(String(refused!.message)).toContain(`Una ${lead.last_name} is already a member of ${campaign.name}.`);
     expect(await membersOf({ crm_campaign: campaign.id, crm_lead: lead.id })).toHaveLength(0);
   });
 

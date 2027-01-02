@@ -11,8 +11,8 @@ import { dialogOffers } from './helpers/record-dialog';
 import campaignHooks, { CAMPAIGN_METRIC_FIELDS } from '../src/marketing/objects/campaign.hook';
 // The two hooks of this family that fire on a SALES object live beside that
 // object since the ADR-0130 layout (co-location is what enforces R4) — the
-// four bodies are still one definition copied, and this suite still reads all
-// four, now from three files.
+// bodies are still one definition copied, and this suite still reads all
+// five, now from three files.
 import opportunityCampaignMetricsHooks from '../src/sales/objects/opportunity.campaign-metrics.hook';
 import leadCampaignMetricsHooks from '../src/sales/objects/lead.campaign-metrics.hook';
 import { extractHookBody } from '@objectstack/cli/hook-body';
@@ -45,7 +45,7 @@ type Rec = Record<string, any>;
  * marketing user working a campaign's members through the engine's write door
  * (`hooks.run`), the campaign and the people written as the system, an admin
  * removing a member (marketing holds no delete right); what is asserted is the
- * row the engine stored. Two of the hooks are `async: true`, so their result is
+ * row the engine stored. Some of the hooks are `async: true`, so their result is
  * waited for, and a claim that one wrote NOTHING is read off the writes the
  * engine received.
  */
@@ -450,7 +450,7 @@ describe('campaign_member_metrics_refresh — LIVE, not at completion', () => {
    * would also have passed if it were written any other way.
    *
    * The RETIRED `campaign_snapshot_metrics` — gone since #597, replaced by the
-   * four refresh hooks this file exercises — fired on the `→ completed`
+   * refresh hooks this file exercises — fired on the `→ completed`
    * transition ONLY, so "the numbers are right once the campaign is completed"
    * was true before this change and proves nothing about it. What has to be
    * shown is that the numbers move while the campaign is still `in_progress` —
@@ -637,11 +637,12 @@ describe('every surviving member field and campaign metric has a writer', () => 
   });
 });
 
-// ────────────────────────────────── the four inlined recompute copies ──
+// ────────────────────────────────── the five inlined recompute copies ──
 
 /**
- * The metric recompute is written out FOUR times — once per trigger — and this
- * is the guard that keeps the four copies one definition.
+ * The metric recompute is written out FIVE times — once per trigger, and twice
+ * for a member: new, and changed or removed (#3109) — and this
+ * is the guard that keeps the five copies one definition.
  *
  * It is duplicated for a hard platform reason, not for convenience: L2 hook
  * bodies lower to metadata and run BODY-ONLY in the QuickJS sandbox, so a
@@ -654,7 +655,7 @@ describe('every surviving member field and campaign metric has a writer', () => 
  * reason, and `test/territory-single-source.test.ts` guards it the same way.
  *
  * What this asserts is the thing duplication actually costs: a fix landing on
- * one copy and skipping three. The comparison is on the LOWERED bodies (what
+ * one copy and skipping the others. The comparison is on the LOWERED bodies (what
  * ships), not the TypeScript source, and comments are stripped first so the
  * per-hook prose around each block does not count as divergence.
  */
@@ -697,6 +698,7 @@ describe('the inlined metric recompute is one definition, copied (#597)', () => 
       'campaign_attribution_refresh',
       'campaign_lead_conversion_refresh',
       'campaign_member_metrics_refresh',
+      'campaign_member_metrics_refresh_update',
       'campaign_metrics_refresh',
     ]);
   });

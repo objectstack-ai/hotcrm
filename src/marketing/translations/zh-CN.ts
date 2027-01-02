@@ -175,7 +175,29 @@ export const zhCN: TranslationData = {
         },
       },
     },
+    campaign_member_enrollment_gate_update: {
+      refusals: {
+        VALIDATION_FAILED: {
+          message: '所选营销活动未开放报名，或已不存在：只有“规划中”或“进行中”的营销活动可以加入成员。没有人被加入。',
+          reasons: {
+            named: { message: '{{campaign}}未开放报名，或已不存在：只有“规划中”或“进行中”的营销活动可以加入成员。没有人被加入。' },
+          },
+        },
+        FORBIDDEN: {
+          message: '{{lead}}已拒收邮件，因此这个线索没有加入营销活动。',
+          reasons: {
+            contact: { message: '这个联系人已拒收邮件，因此这个联系人没有加入营销活动。' },
+            contact_named: { message: '{{contact}}已拒收邮件，因此这个联系人没有加入营销活动。' },
+          },
+        },
+      },
+    },
     campaign_member_unique: {
+      refusals: {
+        DUPLICATE_VALUE: { message: '{{ person }} 已是 {{ campaign }} 的成员。请打开已有的那条成员记录，不要再添加一条。' },
+      },
+    },
+    campaign_member_unique_update: {
       refusals: {
         DUPLICATE_VALUE: { message: '{{ person }} 已是 {{ campaign }} 的成员。请打开已有的那条成员记录，不要再添加一条。' },
       },

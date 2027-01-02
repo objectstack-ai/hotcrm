@@ -1,6 +1,6 @@
 // Copyright (c) 2025 ObjectStack. Licensed under the Apache-2.0 license.
 
-import type { Hook, HookContext } from '@objectstack/spec/data';
+import type { BatchHookContext, Hook, HookContext } from '@objectstack/spec/data';
 import type { HookApi } from '../../sales/objects/_hook-api';
 
 /**
@@ -27,12 +27,50 @@ import type { HookApi } from '../../sales/objects/_hook-api';
  *   person who opted out of email: the enroll flows' two gates, held on the
  *   object for the doors that skip those flows (#2344).
  *
- * ⚠️ The recompute block below is written out here and three more times in
- * `campaign.hook.ts`, deliberately: a sandboxed hook body cannot reach module
- * scope, so a shared import would stop the handler lowering to metadata (see
- * that file's header for the full reasoning). All four copies are asserted
- * character-identical by `test/campaign-member-lifecycle.test.ts`.
+ * ## New members are taken a whole insert at a time (#3109)
+ *
+ * Enroll Members stores its people fifty to an insert. A rule that runs once a
+ * record asked the database the same questions once a person, and recounted
+ * the campaign once a person: about 70 statements each. So the gate, the
+ * duplicate check and the recount each have two hooks: the one for new members
+ * has `batch: true` and runs once an insert, whatever its size (one member is
+ * a batch of one), and the one named `…_update` takes a member changed or
+ * removed, as before. `batch: true` is for inserts only, and a lowered body
+ * cannot share code with another, so each rule is written out in both.
+ *
+ * A refusal in a batch hook refuses the whole insert. A flow's list write
+ * then stores that group of fifty one member at a time, so only the refused
+ * person is left out; an import does the same.
+ *
+ * ⚠️ The recompute block below is written out here twice and three more times
+ * beside `campaign.hook.ts`, deliberately: a sandboxed hook body cannot reach
+ * module scope, so a shared import would stop the handler lowering to metadata
+ * (see that file's header for the full reasoning). All five copies are
+ * asserted character-identical by `test/campaign-member-lifecycle.test.ts`.
  */
+
+/** What the gate refuses, one catalogue for its two hooks. */
+const GATE_REFUSALS: Hook['refusals'] = {
+  VALIDATION_FAILED: {
+    message: 'The chosen campaign is not open for enrollment, or no longer exists: only a Planning or In Progress campaign takes members. Nobody was enrolled.',
+    status: 400,
+    params: ['campaign'],
+    reasons: {
+      named: {
+        message: '{{campaign}} is not open for enrollment, or no longer exists: only a Planning or In Progress campaign takes members. Nobody was enrolled.',
+      },
+    },
+  },
+  FORBIDDEN: {
+    message: '{{lead}} has opted out of email, so the lead was not added to the campaign.',
+    status: 403,
+    params: ['lead', 'contact'],
+    reasons: {
+      contact: { message: 'This contact has opted out of email, so the contact was not added to the campaign.' },
+      contact_named: { message: '{{contact}} has opted out of email, so the contact was not added to the campaign.' },
+    },
+  },
+};
 
 /**
  * The enroll flows' two gates, on the object itself (#2344).
@@ -98,30 +136,125 @@ import type { HookApi } from '../../sales/objects/_hook-api';
 const campaignMemberEnrollmentGate: Hook = {
   name: 'campaign_member_enrollment_gate',
   object: 'crm_campaign_member',
-  events: ['beforeInsert', 'beforeUpdate'],
+  events: ['beforeInsert'],
+  batch: true,
   priority: 100,
   description: 'Refuse a user enrolling a person in a campaign that is not open, or a person who opted out of email.',
-  refusals: {
-    VALIDATION_FAILED: {
-      message: 'The chosen campaign is not open for enrollment, or no longer exists: only a Planning or In Progress campaign takes members. Nobody was enrolled.',
-      status: 400,
-      params: ['campaign'],
-      reasons: {
-        named: {
-          message: '{{campaign}} is not open for enrollment, or no longer exists: only a Planning or In Progress campaign takes members. Nobody was enrolled.',
-        },
-      },
-    },
-    FORBIDDEN: {
-      message: '{{lead}} has opted out of email, so the lead was not added to the campaign.',
-      status: 403,
-      params: ['lead', 'contact'],
-      reasons: {
-        contact: { message: 'This contact has opted out of email, so the contact was not added to the campaign.' },
-        contact_named: { message: '{{contact}} has opted out of email, so the contact was not added to the campaign.' },
-      },
-    },
+  refusals: GATE_REFUSALS,
+  handler: async (ctx: BatchHookContext<'crm_campaign_member', 'beforeInsert'>) => {
+    // The refusal envelope (#1075). Mirrored from `src/sales/objects/_refusal.ts` because a
+    // lowered body has no module scope and `extractHookBody` THROWS on an
+    // import; `test/refusal-envelope.test.ts` pins every copy against it.
+    function refuse(
+      message: string,
+      code: string,
+      status: number,
+      userMessage: string = message,
+    ): Error {
+      const err = new Error(message) as Error & {
+        code: string;
+        status: number;
+        userMessage: string;
+      };
+      err.code = code;
+      err.status = status;
+      err.userMessage = userMessage;
+      return err;
+    }
+    if (!ctx.user?.id) return;
+    const api = ctx.api as HookApi | undefined;
+    if (!api) return;
+    const members = ctx.records.map((record) => record.input as Record<string, unknown>);
+    const idOf = (value: unknown): string => (typeof value === 'string' ? value : '');
+    const idsOf = (key: string): string[] => [...new Set(members.map((member) => idOf(member[key])).filter(Boolean))];
+
+    // Each record the new members name, read once for all of them.
+    const campaignIds = idsOf('crm_campaign');
+    const leadIds = idsOf('crm_lead');
+    const contactIds = idsOf('crm_contact');
+    const campaigns = campaignIds.length > 0
+      ? await api.object('crm_campaign').find({
+        where: { id: { $in: campaignIds } }, fields: ['id', 'status', 'name'], top: campaignIds.length,
+      })
+      : [];
+    const leads = leadIds.length > 0
+      ? await api.object('crm_lead').find({
+        where: { id: { $in: leadIds } }, fields: ['id', 'first_name', 'last_name', 'email_opt_out'], top: leadIds.length,
+      })
+      : [];
+    const contacts = contactIds.length > 0
+      ? await api.object('crm_contact').find({
+        where: { id: { $in: contactIds } }, fields: ['id', 'full_name', 'email_opt_out'], top: contactIds.length,
+      })
+      : [];
+
+    for (const member of members) {
+      const [campaignId, leadId, contactId] = [idOf(member.crm_campaign), idOf(member.crm_lead), idOf(member.crm_contact)];
+      // The campaign first, as the flows check it first. A blank campaign is
+      // the required field's to refuse; an id that names no campaign is
+      // refused here, as the flows refuse it.
+      if (campaignId) {
+        const campaign = campaigns.find((row) => row.id === campaignId);
+        const status = campaign && typeof campaign.status === 'string' ? campaign.status : '';
+        if (status !== 'planning' && status !== 'in_progress') {
+          // The campaign as its title names it: the name alone (#2369 row 10).
+          const title = campaign && typeof campaign.name === 'string' && campaign.name !== ''
+            ? campaign.name
+            : 'The chosen campaign';
+          throw Object.assign(refuse(
+            `${title} is not open for enrollment, or no longer exists: only a Planning or In Progress campaign takes members. Nobody was enrolled.`,
+            'VALIDATION_FAILED',
+            400,
+          ), campaign && typeof campaign.name === 'string' && campaign.name !== '' ? { reason: 'named', params: { campaign: campaign.name } } : {});
+        }
+      }
+
+      // Then the person. Refused only on a stored `true`, as the flows read it.
+      if (leadId) {
+        const lead = leads.find((row) => row.id === leadId);
+        if (lead?.email_opt_out === true) {
+          // The lead as `full_name` names it. That field was a formula until
+          // #2703, which a lowered body could not read, so the rule of `personNameSource`
+          // (`src/sales/objects/_person-name.ts`) is written out: a CJK family
+          // name comes first, with no space (#2431, 「张伟」 not 「伟 张」);
+          // `test/person-name-order.test.ts` holds this literal equal to it.
+          const [given, family] = [lead.first_name, lead.last_name]
+            .map((part) => (typeof part === 'string' ? part.trim() : ''));
+          const person = /^[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uac00-\ud7af]/.test(family)
+            ? `${family}${given}`
+            : [given, family].filter(Boolean).join(' ');
+          throw Object.assign(refuse(
+            `${person} has opted out of email, so the lead was not added to the campaign.`,
+            'FORBIDDEN',
+            403,
+          ), { params: { lead: person } });
+        }
+      }
+      if (contactId) {
+        const contact = contacts.find((row) => row.id === contactId);
+        if (contact?.email_opt_out === true) {
+          const name = typeof contact.full_name === 'string' && contact.full_name !== ''
+            ? contact.full_name
+            : 'This contact';
+          throw Object.assign(refuse(
+            `${name} has opted out of email, so the contact was not added to the campaign.`,
+            'FORBIDDEN',
+            403,
+          ), typeof contact.full_name === 'string' && contact.full_name !== '' ? { reason: 'contact_named', params: { contact: contact.full_name } } : { reason: 'contact' });
+        }
+      }
+    }
   },
+};
+
+/** The gate on a member moved to another campaign, Lead or Contact: the note is above. */
+const campaignMemberEnrollmentGateUpdate: Hook = {
+  name: 'campaign_member_enrollment_gate_update',
+  object: 'crm_campaign_member',
+  events: ['beforeUpdate'],
+  priority: 100,
+  description: 'Refuse a user moving a member to a campaign that is not open, or to a person who opted out of email.',
+  refusals: GATE_REFUSALS,
   handler: async (ctx: HookContext) => {
     // The refusal envelope (#1075). Mirrored from `src/sales/objects/_refusal.ts` because a
     // lowered body has no module scope and `extractHookBody` THROWS on an
@@ -152,12 +285,10 @@ const campaignMemberEnrollmentGate: Hook = {
     // An update enrolls only when it moves the member. A key the write does
     // not carry, or carries unchanged (an edit form re-sends every field),
     // moves nothing.
-    if (ctx.event === 'beforeUpdate') {
-      const moves = ['crm_campaign', 'crm_lead', 'crm_contact'].some(
-        (key) => key in input && idOf(input[key]) !== idOf(previous[key]),
-      );
-      if (!moves) return;
-    }
+    const moves = ['crm_campaign', 'crm_lead', 'crm_contact'].some(
+      (key) => key in input && idOf(input[key]) !== idOf(previous[key]),
+    );
+    if (!moves) return;
     const pick = (key: string): string => idOf(key in input ? input[key] : previous[key]);
     const campaignId = pick('crm_campaign');
     const leadId = pick('crm_lead');
@@ -391,11 +522,15 @@ const campaignMemberOptOutSync: Hook = {
  * Both sides on update: moving a member between campaigns has to decrement the
  * old campaign as well as increment the new one.
  *
- * A bulk enrolment starts one run per member and the runs overlap, so the
- * recompute writes, reads again, and writes again until its reading holds
- * still (#2816): otherwise a run that read before the last insert landed
- * could leave the campaign one member short. `campaign.hook.ts`'s header has
- * the measurement and why no platform mechanism replaces it.
+ * New members are counted once an insert, inside it, by the hook with
+ * `batch: true` (#3109): whoever adds them finds the campaign's numbers
+ * already right. A change or a removal is counted in the background, as it was.
+ *
+ * Runs still overlap (two people adding to one campaign, or an edit meanwhile),
+ * so the recompute writes, reads again, and writes again until its reading
+ * holds still (#2816): otherwise a run that read before the other's members
+ * landed could leave the campaign short. `campaign.hook.ts`'s header has the
+ * measurement and why no platform mechanism replaces it.
  *
  * No loop: this writes `crm_campaign`, and the campaign-side refresh only fires
  * on a `status` transition, which a metric-only write does not carry.
@@ -413,7 +548,71 @@ const campaignMemberOptOutSync: Hook = {
 const campaignMemberMetricsRefresh: Hook = {
   name: 'campaign_member_metrics_refresh',
   object: 'crm_campaign_member',
-  events: ['afterInsert', 'afterUpdate', 'afterDelete'],
+  events: ['afterInsert'],
+  batch: true,
+  priority: 800,
+  runAs: 'system',
+  description: 'Recompute the campaign metric block once for all members an insert adds.',
+  handler: async (ctx: BatchHookContext<'crm_campaign_member', 'afterInsert'>) => {
+    const api = ctx.api as HookApi | undefined;
+    if (!api) return;
+    const campaignIds = [...new Set(ctx.records.map((record) => (record.input as Record<string, unknown>).crm_campaign))]
+      .filter((id): id is string => typeof id === 'string' && id !== '');
+    // A batch hook takes no `onError: 'log'`, and a recount that fails must not
+    // take the new members with it: it is logged, and the next change recounts.
+    try {
+      for (const id of campaignIds) {
+        // ── recompute ── identical in all five refresh hooks; see the header.
+        // It converges rather than writing once (#2816): these runs are async
+        // and overlap, so a run that read before a later change can write last.
+        // Each run writes, then reads again, and writes again while the reading
+        // still moves, so the last write is always one checked after it landed.
+        let metricsWritten = '';
+        for (let pass = 0; pass < 10; pass += 1) {
+          const memberRows = await api.object('crm_campaign_member').find({
+            where: { crm_campaign: id }, fields: ['crm_lead', 'has_responded'], top: 5000,
+          });
+          const leadIds = Array.from(new Set(
+            memberRows.map((r) => (typeof r.crm_lead === 'string' ? r.crm_lead : '')).filter(Boolean),
+          ));
+          const convertedLeads = leadIds.length > 0
+            ? await api.object('crm_lead').count({ where: { id: { $in: leadIds }, is_converted: true } })
+            : 0;
+          const numOpportunities = await api.object('crm_opportunity').count({ where: { crm_campaign: id } });
+          const numWon = await api.object('crm_opportunity').count({ where: { crm_campaign: id, stage: 'closed_won' } });
+          const wonRows = await api.object('crm_opportunity').find({
+            where: { crm_campaign: id, stage: 'closed_won' }, fields: ['amount'], top: 5000,
+          });
+          const actualRevenue = wonRows.reduce(
+            (sum, row) => sum + (typeof row.amount === 'number' ? row.amount : Number(row.amount) || 0), 0,
+          );
+          const metrics = {
+            num_sent: memberRows.length,
+            num_responses: memberRows.filter((r) => r.has_responded === true).length,
+            num_leads: leadIds.length,
+            num_converted_leads: convertedLeads,
+            num_opportunities: numOpportunities,
+            num_won_opportunities: numWon,
+            actual_revenue: actualRevenue,
+          };
+          const reading = JSON.stringify(metrics);
+          if (reading === metricsWritten) break;
+          await api.object('crm_campaign').update({ id, ...metrics }, { where: { id } });
+          metricsWritten = reading;
+        }
+        // ── /recompute ──
+      }
+    } catch (err) {
+      ctx.log?.error('campaign_member_metrics_refresh: the campaign was not recounted', { campaigns: campaignIds, error: String(err) });
+    }
+  },
+};
+
+/** The recount after a member is changed, moved or removed, in the background: the note is above. */
+const campaignMemberMetricsRefreshUpdate: Hook = {
+  name: 'campaign_member_metrics_refresh_update',
+  object: 'crm_campaign_member',
+  events: ['afterUpdate', 'afterDelete'],
   priority: 800,
   async: true,
   onError: 'log',
@@ -429,7 +628,7 @@ const campaignMemberMetricsRefresh: Hook = {
       typeof previous?.crm_campaign === 'string' ? (previous.crm_campaign as string) : '',
     ].filter(Boolean)));
     for (const id of campaignIds) {
-      // ── recompute ── identical in all four refresh hooks; see the header.
+      // ── recompute ── identical in all five refresh hooks; see the header.
       // It converges rather than writing once (#2816): these runs are async
       // and overlap, so a run that read before a later change can write last.
       // Each run writes, then reads again, and writes again while the reading
@@ -472,6 +671,15 @@ const campaignMemberMetricsRefresh: Hook = {
   },
 };
 
+/** What the duplicate check refuses, one catalogue for its two hooks. */
+const UNIQUE_REFUSALS: Hook['refusals'] = {
+  DUPLICATE_VALUE: {
+    message: '{{ person }} is already a member of {{ campaign }}. Open that membership instead of adding another.',
+    status: 409,
+    params: ['person', 'campaign'],
+  },
+};
+
 /**
  * One membership per person per campaign, whichever door writes it (#2498).
  *
@@ -510,16 +718,100 @@ const campaignMemberMetricsRefresh: Hook = {
 const campaignMemberUnique: Hook = {
   name: 'campaign_member_unique',
   object: 'crm_campaign_member',
-  events: ['beforeInsert', 'beforeUpdate'],
+  events: ['beforeInsert'],
+  batch: true,
   priority: 150,
   description: 'Refuse a second membership for the same lead or contact in the same campaign, naming both.',
-  refusals: {
-    DUPLICATE_VALUE: {
-      message: '{{ person }} is already a member of {{ campaign }}. Open that membership instead of adding another.',
-      status: 409,
-      params: ['person', 'campaign'],
-    },
+  refusals: UNIQUE_REFUSALS,
+  handler: async (ctx: BatchHookContext<'crm_campaign_member', 'beforeInsert'>) => {
+    const api = ctx.api as HookApi | undefined;
+    if (!api) return;
+    const idOf = (value: unknown): string => {
+      if (typeof value === 'string') return value;
+      if (value && typeof value === 'object' && typeof (value as Record<string, unknown>).id === 'string') {
+        return String((value as Record<string, unknown>).id);
+      }
+      return '';
+    };
+    const added = ctx.records.map((record) => record.input as Record<string, unknown>)
+      .map((input) => ({ campaignId: idOf(input.crm_campaign), leadId: idOf(input.crm_lead), contactId: idOf(input.crm_contact) }))
+      .filter((member) => member.campaignId && (member.leadId || member.contactId));
+    if (added.length === 0) return;
+    // A member is its lead's when it names one, as the two unique indexes read
+    // it. Who is there already is read once a side for all the new members.
+    const keyOf = (campaign: unknown, side: string, person: unknown): string => [idOf(campaign), side, idOf(person)].join('|');
+    const campaignIds = [...new Set(added.map((member) => member.campaignId))];
+    const leadIds = [...new Set(added.map((member) => member.leadId).filter(Boolean))];
+    const contactIds = [...new Set(added.filter((member) => !member.leadId).map((member) => member.contactId))];
+    const taken = new Set<string>();
+    if (leadIds.length > 0) {
+      const rows = await api.object('crm_campaign_member').find({
+        where: { crm_campaign: { $in: campaignIds }, crm_lead: { $in: leadIds } }, fields: ['id', 'crm_campaign', 'crm_lead'], top: 5000,
+      });
+      for (const row of rows) taken.add(keyOf(row.crm_campaign, 'lead', row.crm_lead));
+    }
+    if (contactIds.length > 0) {
+      const rows = await api.object('crm_campaign_member').find({
+        where: { crm_campaign: { $in: campaignIds }, crm_contact: { $in: contactIds } }, fields: ['id', 'crm_campaign', 'crm_contact'], top: 5000,
+      });
+      for (const row of rows) taken.add(keyOf(row.crm_campaign, 'contact', row.crm_contact));
+    }
+    // The first one already there, or named twice in this very insert.
+    const again = added.find((member) => {
+      const key = member.leadId ? keyOf(member.campaignId, 'lead', member.leadId) : keyOf(member.campaignId, 'contact', member.contactId);
+      if (taken.has(key)) return true;
+      taken.add(key);
+      return false;
+    });
+    if (!again) return;
+    const { campaignId, leadId, contactId } = again;
+
+    let person = '';
+    if (leadId) {
+      // The lead as its stored `full_name` names it, as the contact below
+      // (#3008: composing `first last` here wrote 「伟 张」 for 张伟). A row
+      // saved before #2703 and not yet filled holds it NULL; that row falls
+      // back to the parts in the order of `personNameSource`
+      // (`src/sales/objects/_person-name.ts`), written out because a lowered
+      // body cannot import it — a CJK family name first, with no space;
+      // `test/person-name-order.test.ts` holds this literal equal to it.
+      const lead = await api.object('crm_lead').findOne({
+        where: { id: leadId }, fields: ['id', 'full_name', 'first_name', 'last_name'],
+      });
+      if (typeof lead?.full_name === 'string' && lead.full_name !== '') {
+        person = lead.full_name;
+      } else {
+        const [given, family] = [lead?.first_name, lead?.last_name]
+          .map((part) => (typeof part === 'string' ? part.trim() : ''));
+        person = (/^[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uac00-\ud7af]/.test(family)
+          ? `${family}${given}`
+          : [given, family].filter(Boolean).join(' ')) || 'This lead';
+      }
+    } else {
+      const contact = await api.object('crm_contact').findOne({ where: { id: contactId }, fields: ['id', 'full_name'] });
+      person = typeof contact?.full_name === 'string' && contact.full_name !== '' ? contact.full_name : 'This contact';
+    }
+    const campaign = await api.object('crm_campaign').findOne({ where: { id: campaignId }, fields: ['id', 'name'] });
+    // The campaign as its title names it: the name alone (#2369 row 10).
+    const title = typeof campaign?.name === 'string' && campaign.name !== '' ? campaign.name : 'this campaign';
+    const err = new Error(`${person} is already a member of ${title}. Open that membership instead of adding another.`) as Error & {
+      code: string;
+      params: Record<string, string>;
+    };
+    err.code = 'DUPLICATE_VALUE';
+    err.params = { person, campaign: title };
+    throw err;
   },
+};
+
+/** The same rule on an edit that moves a member: the note is above. */
+const campaignMemberUniqueUpdate: Hook = {
+  name: 'campaign_member_unique_update',
+  object: 'crm_campaign_member',
+  events: ['beforeUpdate'],
+  priority: 150,
+  description: 'Refuse moving a member onto a lead or contact the campaign already has, naming both.',
+  refusals: UNIQUE_REFUSALS,
   handler: async (ctx: HookContext) => {
     const api = ctx.api as HookApi | undefined;
     if (!api) return;
@@ -535,12 +827,10 @@ const campaignMemberUnique: Hook = {
     // An edit is judged only when it moves the member: a key the write does
     // not carry, or carries unchanged (an edit form re-sends every field),
     // moves nothing, so an existing duplicate stays editable.
-    if (ctx.event === 'beforeUpdate') {
-      const moves = ['crm_campaign', 'crm_lead', 'crm_contact'].some(
-        (key) => key in input && idOf(input[key]) !== idOf(previous[key]),
-      );
-      if (!moves) return;
-    }
+    const moves = ['crm_campaign', 'crm_lead', 'crm_contact'].some(
+      (key) => key in input && idOf(input[key]) !== idOf(previous[key]),
+    );
+    if (!moves) return;
     const pick = (key: string): string => idOf(key in input ? input[key] : previous[key]);
     const campaignId = pick('crm_campaign');
     const leadId = pick('crm_lead');
@@ -592,8 +882,11 @@ const campaignMemberUnique: Hook = {
 
 export default [
   campaignMemberEnrollmentGate,
+  campaignMemberEnrollmentGateUpdate,
   campaignMemberUnique,
+  campaignMemberUniqueUpdate,
   campaignMemberLifecycle,
   campaignMemberOptOutSync,
   campaignMemberMetricsRefresh,
+  campaignMemberMetricsRefreshUpdate,
 ];

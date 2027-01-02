@@ -293,11 +293,13 @@ describe('every refusal names a code the platform will echo (#1075)', () => {
     // 174 until hotcrm#3175 gave new lines hooks of their own, which take all
     // lines of a save at once: the price fill's refusal (on two objects), the
     // line freeze and `quote_total_rollup`'s second look each stand in the
-    // insert hook and in the update one, so four more.
+    // insert hook and in the update one, so four more: 178.
+    // 178 until hotcrm#3109 did the same for new campaign members and new price
+    // book entries: the enrollment gate's three and the entry's one: 182.
     // The number is hand-maintained on purpose: a new refusal has to be a
     // deliberate edit here, so a guard that quietly stopped being swept cannot
     // hide behind a count that follows it.
-    expect(sites).toHaveLength(178);
+    expect(sites).toHaveLength(182);
   });
 
   it('uses only members of the platform ErrorCode enum', () => {

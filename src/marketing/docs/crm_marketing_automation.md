@@ -53,7 +53,8 @@ campaign is no longer open, nobody is added and the run says so.
 **What it tells you:** the run ends on an **Enrollment Result** screen with
 three counts: how many were added, how many were already members, and how many
 were skipped because they opted out of email or have no email address. The
-campaign's name on that screen links back to it. If anyone in the segment is
+campaign's name on that screen links back to it, and its numbers already count
+the people just added. If anyone in the segment is
 refused (for example, by permission), the run ends with those three counts and
 how many were refused instead, and the refused people are not on the campaign.
 

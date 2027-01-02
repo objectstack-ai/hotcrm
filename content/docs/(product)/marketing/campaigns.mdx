@@ -74,7 +74,7 @@ You choose the audience on that screen:
 
 The flow then finds everyone eligible in that segment — they have an email address, they are not opted out of email, and a lead must not already be converted — and stops on a *Confirm Enrollment* screen before anything is written. It says how many people will be added, how many are already members, and how many are skipped because they opted out of email or have no email address. **Confirm** adds them; **Back** returns to the criteria with nobody added. When there is nobody to add, a *Nobody to Enroll* screen says so instead and leads back to the criteria. One run adds up to 1,000 people; run it again to add more.
 
-On **Confirm** the flow creates a [campaign member](/docs/marketing/campaign-members) per person with status *Sent*. Anyone already on the campaign is skipped, so running it again tops the campaign up instead of counting a touch twice.
+On **Confirm** the flow creates a [campaign member](/docs/marketing/campaign-members) per person with status *Sent*. Anyone already on the campaign is skipped, so running it again tops the campaign up instead of counting a touch twice. The whole list is added in one step, and the campaign's numbers already count it when the *Enrollment Result* screen opens.
 
 There is no schedule behind this, and the criteria are the reason. They are answered on the screen, and a scheduled run would arrive with nobody to answer them — no campaign, no segment — so enrolling is deliberately something a person does.
 
