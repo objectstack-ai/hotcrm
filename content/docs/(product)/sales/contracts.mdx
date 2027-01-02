@@ -280,7 +280,7 @@ On a deployment without scheduled work none of this happens: no renewal task, no
 Two bounds worth knowing: the sweep looks 120 days ahead at most, so **Renewal Notice (Days)** accepts at most 120 and a save asking for more is refused (a contract that already held a longer window keeps it, and is reminded at 120 days out); and it takes at most 500 contracts per run.
 
 ### Manual termination [#manual-termination]
-Terminating a contract is **Terminate**, in the **⋯** menu. It always asks for a reason, kept on the contract as **Termination Reason** beside the day, **Terminated On**, in the organization's time zone. The reason is not edited afterwards.
+Terminating a contract is **Terminate**, in the **⋯** menu. It always asks for a reason, kept on the contract as **Termination Reason** beside the day, **Terminated On**, in the organization's time zone. Afterwards only an administrator can correct the reason.
 
 **Before it is active** (*Draft*, *Pending Signature*) the contract is *Terminated* at once. A contract *In Approval* is recalled first. Without a reason the change is refused, `400 VALIDATION_FAILED`.
 
@@ -291,7 +291,7 @@ Terminating a contract is **Terminate**, in the **⋯** menu. It always asks for
 - Rejected or recalled, the contract stays *Activated*.
 - If the contract expires while it waits, it stays *Expired*. An approval then changes nothing: the change order is *Voided*, and **Why Nothing Changed** says so.
 
-**There is no other way.** Setting an *Activated* contract to *Terminated* through the API or an import is refused for everyone, `403 FORBIDDEN`: *"An activated contract is terminated only through an approval: choose Terminate and give the reason. The contract ends once the change order it makes is approved. If you do not see that button, ask the contract's owner or a sales manager."* The exception is an administrator's **Set Status**, with its reason.
+**Only an administrator has another way.** Setting an *Activated* contract to *Terminated* through the API or an import is refused for everyone else, `403 FORBIDDEN`: *"An activated contract is terminated only through an approval: choose Terminate and give the reason. The contract ends once the change order it makes is approved. If you do not see that button, ask the contract's owner or a sales manager."* An administrator ends it with **Set Status** and its reason.
 
 **After it**, the contract gets no renewal task and no renewal opportunity. Any already created stay, for you to close. A contract terminated before this rule needs no reason and is edited as before.
 
