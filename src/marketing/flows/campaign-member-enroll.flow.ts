@@ -96,9 +96,9 @@ type Flow = Automation.Flow;
  * to Campaign the person picked the row.
  *
  * They do not check the person's email address, by the maintainer's ruling
- * on #3006 (letter C). A contact with no email is added by Add to Campaign,
+ * on #3006 (letter C). A lead or contact with no email is added by Add to Campaign,
  * and by New, an import or the API on the object side; only Enroll Members
- * leaves such a contact out, because "has an email" is a criterion of its
+ * leaves such a person out, because "has an email" is a criterion of its
  * segment query, like `is_converted`, not a rule of every door. ⛔ Do not add
  * an address gate here or in `campaign_member_enrollment_gate` to make the
  * doors "agree": `test/campaign-member-no-email.test.ts` pins the difference.

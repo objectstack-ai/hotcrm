@@ -233,7 +233,7 @@ describe('the sentences the hooks write name the person the same way', () => {
     const escaped = CJK_FAMILY_NAME_CLASS.replace(/[^\x20-\x7e]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
     expect(escaped).toBe('[\\u3040-\\u30ff\\u3400-\\u4dbf\\u4e00-\\u9fff\\uf900-\\ufaff\\uac00-\\ud7af]');
     const copies: Record<string, number> = {
-      'src/sales/objects/lead.hook.ts': 3,
+      'src/sales/objects/lead.hook.ts': 4, // the fourth compares two names for a shared number (#3276)
       'src/sales/objects/contact.hook.ts': 2,
       'src/marketing/objects/campaign_member.hook.ts': 2,
     };

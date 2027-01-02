@@ -24,6 +24,10 @@ export const EmailDraftingSkill = defineSkill({
    contact (and the related account or opportunity when the request
    references one) so names, titles and recent activity are accurate.
    Use \`query_records\` when you need the recent history.
+   Check that the person has an email address: a lead or a contact may be
+   saved with a phone number only. If there is none, say so first and
+   offer to help prepare a call instead. Never guess or make up an
+   address.
 2. Write the copy yourself — subject and body. You do not have, and do
    not need, a copy-generation tool. Aim for: a subject under 60
    characters naming the concrete value, a first line referencing

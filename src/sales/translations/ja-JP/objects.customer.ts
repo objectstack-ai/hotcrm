@@ -161,6 +161,8 @@ export const customer: Record<string, ObjectTranslationData> = {
       email: { label: 'メール' },
       phone: { label: '電話' },
       mobile: { label: '携帯電話' },
+      phone_normalized: { label: '電話（正規化）', help: '重複チェックの照合キー。電話を数字だけにし、内線番号と中国本土の国番号を除いたもの。フックが自動で維持します。直接編集しないでください。' },
+      mobile_normalized: { label: '携帯電話（正規化）', help: '重複チェックの照合キー。携帯電話を数字だけにし、内線番号と中国本土の国番号を除いたもの。フックが自動で維持します。直接編集しないでください。' },
       title: { label: '役職' },
       department: {
         label: '部門',

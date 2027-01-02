@@ -47,9 +47,9 @@ A lead record declares its fields in **10 groups**. The lead's own record page c
 | Group | What's in it |
 | --- | --- |
 | **Identity** | Salutation, first/last name, full name, display title |
-| **Duplicate Management** | Duplicate Of (which object the surviving record lives on), Duplicate Of Lead, Duplicate Of Contact, Duplicate Status — the fields behind *Duplicate leads* below |
-| **Company Information** | Company, job title, industry — plus a hidden normalised copy of the company name, which is what conversion and duplicate checks match on |
-| **Contact Information** | Email, phone, mobile, website |
+| **Duplicate Management** | Duplicate Of (which object the surviving record lives on), Duplicate Of Lead, Duplicate Of Contact, Duplicate Status, Matched By — the fields behind *Duplicate leads* below |
+| **Company Information** | Company, job title, industry — plus a hidden normalised copy of the company name, which is what conversion matches on |
+| **Contact Information** | Email, phone, mobile, website. Fill in at least one of email, phone and mobile; a phone or a mobile given without an email needs at least 7 digits. Otherwise the lead is not saved, whether it is typed in, imported or sent from the web form. Two hidden copies of the phone and the mobile, digits only, are what the duplicate check compares |
 | **Qualification** | Description, status, Lead Score (a 1-5 star rating), lead source, next follow-up date, last contacted, disqualification reason |
 | **Assignment** | Owner |
 | **Address** | A single structured address field |
@@ -113,17 +113,30 @@ A hot lead alerts its owner either way, because the rating is the system's verdi
 
 The same person enquiring twice is normal, not an error. A returning prospect who fills in the web form again — or a trade-show list that overlaps one you already imported — creates a **second lead**, and HotCRM records the relationship instead of refusing the record.
 
-When a lead arrives with an email address already in the system, it is saved with:
+When a lead arrives with an email address or a phone number already in the system, it is saved with:
 
 - **Duplicate Status = Suspected** — a machine's guess, nothing has been decided.
-- **Duplicate Of** — the record it appears to repeat: an existing **Contact** if the person already became one, otherwise the **oldest open Lead** with that address. Every re-submission points at the same original, so a cluster is one list, not a chain.
+- **Duplicate Of** — the record it appears to repeat: an existing **Contact** if the person already became one, otherwise the **oldest open Lead** with that address or number. Every re-submission points at the same original, so a cluster is one list, not a chain.
+- **Matched By** — what is the same on the two records: *The same email address* or *The same phone number*.
+
+**The email decides first.** Only when it matches nothing are the phone numbers compared, **Phone** and **Mobile** of the lead with **Phone** and **Mobile** of the other record:
+
+- **A mobile number of mainland China matches by itself.** `+86 138 0000 1234`, `138-0000-1234` and `13800001234` are one number.
+- **Any other number matches only when the person's name is the same too**, because many people share a switchboard. `010-12345678` and `+86 10 1234 5678` are one number. An extension does not count.
+- **A number with another country's code** is never taken for a mainland one: `+1 310 555 1234` is not `13105551234`. Write the code with its `+`; without it, HotCRM cannot know the country.
+- **A number of fewer than 7 digits** is not compared.
+- **Write one number per field, with its area code**: `010-12345678`, not `12345678` and not two numbers in one field. Put a second number in the other field.
+
+The match never stops you from saving, and it is made once, when the lead is created. It can name a contact or a lead you cannot open: then you see that there is one and what matched, not whose it is. Ask your manager.
+
+A contact or lead saved before HotCRM compared phone numbers is made ready by an [hourly flow](/docs/administration/automation), **Prepare Older Phone Numbers for the Duplicate Check**. Until it has run, a new lead is not compared with that record by phone. It never runs under the `isolated` tenancy posture or where scheduled work is off: there, a record is compared once its number is saved again. Leads that already exist are not marked afterwards.
 
 Work them from the **Suspected Duplicates** view in the Leads list's view switcher. Open the pair, compare them, and then either:
 
 - **It's a new enquiry from a known person** — clear Duplicate Status and work the lead normally. A returning prospect with a fresh budget is a real opportunity.
 - **It's the same enquiry twice** — set the lead to *Unqualified* with the reason **Duplicate**. The form then requires you to name the surviving record and set Duplicate Status to **Confirmed**; the lead cannot be closed as a duplicate without saying what survives it, so the disqualification report always links to something you can open.
 
-> Anonymous Web-to-Lead submissions are always accepted, and they are checked like any other lead: a web enquiry from an address already in your CRM is flagged. The check runs on your side — the visitor is only told the enquiry was received, so the public form never reveals whether an address is already known.
+> Anonymous Web-to-Lead submissions are never refused as duplicates, and they are checked like any other lead: a web enquiry from an address or a phone number already in your CRM is flagged. The check runs on your side — the visitor is only told the enquiry was received, so the public form never reveals whether an address or a number is already known.
 
 ### When the surviving record is later deleted
 
@@ -158,6 +171,7 @@ The system then, in a single step:
 
 1. Creates an **Account** from the lead's company information — or reuses the existing one the form named. The match ignores capitalisation and extra spaces, so a lead for `ACME  Corp` lands on your existing `Acme Corp` instead of creating a second account. It is not a fuzzy match: `Acme Corp` and `Acme Corporation` are still two different companies. A new account created here does not go to [account approval](/docs/sales/accounts#account-approval): qualifying the lead was the check, so the account is ready to use at once, and its **Converted From Lead** links back to this lead.
 2. Creates a **Contact** from the lead's person information, attached to that account. It becomes the account's primary contact only when the account has none yet: converting into an account that already has a primary contact leaves that contact as primary.
+   A lead without an email address always becomes a new contact, without an email address too, and the form says so: an existing contact without an email address is never picked up.
    A contact's email address is unique, so when a contact you can see already has the lead's email address, the lead joins that contact instead, and the form names it before you submit. Conversion then fills only that contact's empty **Phone**, **Mobile** and **Title** and changes nothing else. When the contact has another name than the lead, a second screen asks you to tick **Convert this lead into this contact**; left unticked, nothing is converted. The two full names are compared, not first name against first name: a contact named 欧阳娜娜 (last name 欧阳, first name 娜娜) and a lead entered as last name 欧, first name 阳娜娜 have the same name, and no second screen appears. If they are different people, change the lead's email address first.
 3. *(Optional)* Creates an **Opportunity** in the *Prospecting* stage with a 90-day close date. If the lead responded to a campaign, the opportunity's **Campaign** is set to the campaign it responded to most recently, so the campaign's opportunity, won and revenue figures count the deal; a campaign the lead was only sent, never responded to, is not credited. Campaigns you cannot see are not considered.
 4. Marks the lead as **Converted** and locks it.
@@ -173,7 +187,7 @@ On a computer:
 
 - **At the top**: the lead's name and company, its status, **Convert Lead**, **Edit** and the **⋯** menu. **⋯** holds **Qualify Lead**, **Schedule Follow-up**, **Log a Call**, **Log a Meeting** and **Schedule a Meeting**. A qualified lead has no **Qualify Lead**. A converted one has no **Convert Lead** and no **Edit**.
 - **The status** beside the title is a button. Click it, choose the new status and confirm with **Move**. The same rules apply as in **Edit**: *Qualified* needs a Need Type and an Estimated Amount.
-- **On the left**: the lead's fields, section by section. **Description** is the first field of **Qualification**; for an enquiry from the public web form it holds the visitor's message. The section is open from the start, but the name, company and contact details come before it, so you may have to scroll down to it. It is plain text: it shows what was typed, line breaks included, and has no formatting. On a suspected or confirmed duplicate, **Duplicate Management** comes second and shows the **Duplicate Status** and a link to the record the lead repeats (see *Duplicate leads* above). **Conversion** starts collapsed; on a converted lead it links the account, the contact and the opportunity, and shows the conversion date.
+- **On the left**: the lead's fields, section by section. **Description** is the first field of **Qualification**; for an enquiry from the public web form it holds the visitor's message. The section is open from the start, but the name, company and contact details come before it, so you may have to scroll down to it. It is plain text: it shows what was typed, line breaks included, and has no formatting. On a suspected or confirmed duplicate, **Duplicate Management** comes second and shows the **Duplicate Status**, what matched and a link to the record the lead repeats (see *Duplicate leads* above). **Conversion** starts collapsed; on a converted lead it links the account, the contact and the opportunity, and shows the conversion date.
 - **Notes** is in **Additional Info**, which starts collapsed. Empty fields are hidden: **Show N empty fields**, below the sections, shows them.
 - **On the right**: tabs. **Accounts** comes first, then **Events**, **Leads**, **Event Attendees**, **Tasks** and **Activity**. A number beside a tab's name counts its records. **Tasks** lists the open ones only, the one due soonest first; **Events** lists the latest first.
 
@@ -201,7 +215,7 @@ Click the view's name above the Leads list: the menu offers every saved view the
 | **My Leads** | The leads you own, highest star rating first and newest within a rating. A view of this list; it has no sidebar entry of its own. |
 | **🔥 Hot Leads** | Leads still **New** or **Contacted** rated **4 stars or better** — exactly the leads new-lead routing calls hot, gives a next-day follow-up date and alerts their owner about ("follow up within 24h"). Ordered by **Next Follow-up Date**, soonest first, with phone, email and owner on the row so it can be worked top to bottom. |
 | **High Priority** | The same population — **4 stars and up**, still New or Contacted — laid out to scan rather than to work through: no follow-up date, but the lead source on the row. |
-| **Suspected Duplicates** | The review queue described above: leads whose **Duplicate Status** is *Suspected*, oldest suspicion first, with the duplicate-link fields on the row. Working it drains it — a lead set to *Confirmed* or cleared drops out. When there is nothing to review it says *No Suspected Duplicates · Nothing to review — every re-captured email has been checked.* |
+| **Suspected Duplicates** | The review queue described above: leads whose **Duplicate Status** is *Suspected*, oldest suspicion first, with the duplicate-link fields on the row. Working it drains it — a lead set to *Confirmed* or cleared drops out. When there is nothing to review it says *No Suspected Duplicates · Nothing to review — every re-captured email and phone number has been checked.* |
 | **Lead Pipeline** | The kanban board, one column per status, each column summing **Annual Revenue**. A card is titled by the person's name, with the company, email and star rating below it. Opening a card slides the lead in from the side rather than taking you off the board. |
 | **Lead Calendar** | Leads placed on a month calendar by their **Next Follow-up Date**, titled by company and coloured by status — the follow-ups you have committed to, day by day. A lead with no follow-up date is not placed on a day; the calendar lists it separately, below the month. |
 | **Lead Cards** | Gallery cards, one per lead, titled by the person's name with company, job title, email, phone, status and rating on the face. |

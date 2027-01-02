@@ -24,7 +24,7 @@ HotCRM 内置三个 **导入映射（import mapping）**。映射就是保存好
 | `crm_lead_import` | 线索 | 邮箱（Email） |
 
 由于每个映射都按业务主键匹配，**重复导入同一个文件是更新而不是重复创建** —— 在表格里
-改好一列，再传一次即可。*Email* 列不区分大小写：*Ada@Example.com* 会更新保存为
+改好一列，再传一次即可。例外是没有 *Email* 的联系人行和线索行：每次都会新建一条记录。*Email* 列不区分大小写：*Ada@Example.com* 会更新保存为
 *ada@example.com* 的联系人或线索。
 
 ## 从列表视图进 —— 导入向导
@@ -196,7 +196,9 @@ curl -X POST "$HOTCRM/api/v1/data/import/jobs/$JOB_ID/undo" -H "Authorization: B
 `Disqualification Reason` · `Need Type` · `Estimated Amount` · `Lead Source` ·
 `Annual Revenue` · `Employees` · `Lead Owner Email` · `Description`
 
-*Company* 和 *Email* 为必填，*First Name* 和 *Last Name* 至少填一项。*Lead Status* 留空则落为
+*Company* 为必填，*First Name* 和 *Last Name* 至少填一项，*Email*、*Phone* 和 *Mobile* 至少填一项；没填邮箱时，号码至少要有 7 位数字。
+线索按 *Email* 匹配：没有 *Email* 的行每次都会新建一条线索，所以重新运行同一个文件会再建一次。
+即使整列都空着，也请保留 *Email* 这一列：没有这一列的文件会被拒绝。*Lead Status* 留空则落为
 **New**。有两种状态要求同一行再填一格，因为线索本身就这样要求：
 
 - **Unqualified**（也可写作 *Disqualified* 或 *Closed - Not Converted*）的线索

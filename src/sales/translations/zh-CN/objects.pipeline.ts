@@ -48,8 +48,8 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       duplicate_disqualification_requires_survivor: {
         message: '以重复为由取消线索资格时，必须指明保留的记录并将重复状态设为已确认',
       },
-      email_required: {
-        message: '电子邮件为必填项',
+      email_or_phone_required: {
+        message: '请填写邮箱、电话或手机，三项中至少填一项；电话或手机至少要有 7 位数字。',
       },
       // At least one name part (#2684).
       person_name_required: {
@@ -86,6 +86,8 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       is_converted: { label: '已转化' },
       description: { label: '描述' },
       mobile: { label: '手机' },
+      phone_normalized: { label: '电话（规范化）', help: '查重的匹配键：电话只保留数字，去掉分机号和中国大陆的国家代码。由钩子维护，请勿直接编辑。' },
+      mobile_normalized: { label: '手机（规范化）', help: '查重的匹配键：手机只保留数字，去掉分机号和中国大陆的国家代码。由钩子维护，请勿直接编辑。' },
       website: { label: '网站' },
       rating: { label: '线索评分', help: '留空时，新线索会根据邮箱域名、电话或手机、职位、行业和公司规模自动评分（1-5 星）。每一项加多少星，见使用手册「线索——分配与转化」一页。' },
       converted_account: { label: '转化客户' },
@@ -125,6 +127,11 @@ export const pipeline: Record<string, ObjectTranslationData> = {
         // 判断的两个阶段,所以共用一个字段而不是各占一套链接字段。
         label: '重复状态',
         options: { suspected: '疑似重复', confirmed: '已确认重复' },
+      },
+      duplicate_matched_by: {
+        label: '匹配依据',
+        help: '这条线索与它可能重复的记录，相同的是什么。',
+        options: { email: '邮箱相同', phone: '电话号码相同' },
       },
       display_title: { label: '显示名称' },
       company_normalized: { label: '公司名称（规范化）', help: '线索转化的匹配键：公司名称转小写、去除首尾空格、内部连续空白合并为一个空格。由 lead_duplicate_check 钩子维护——请勿直接编辑。' },
@@ -166,7 +173,7 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       hot_leads: { label: '🔥 高热度线索' },
       suspected_duplicates: {
         label: '疑似重复线索',
-        emptyState: { title: '没有疑似重复', message: '无需复核——每个重复录入的邮箱都已检查过。' },
+        emptyState: { title: '没有疑似重复', message: '无需复核——每个重复录入的邮箱和电话号码都已检查过。' },
       },
     },
     _sections: {

@@ -231,7 +231,7 @@ export const LeadViews = defineView({
     /**
      * Suspected Duplicates — the review queue behind the intake flag (#598).
      *
-     * `lead_duplicate_check` marks a re-captured email `suspected` and links it
+     * `lead_duplicate_check` marks a re-captured email or phone number `suspected` and links it
      * to the record it repeats. Without a place to SEE that set, the flag would
      * be a column nobody reads: the reviewer opens this queue, compares the two
      * records, and either clears the flag or disqualifies the lead as a
@@ -244,7 +244,7 @@ export const LeadViews = defineView({
       userActions: { editInline: true, hideFields: true },
       data: { provider: 'object', object: 'crm_lead' },
       columns: [
-        'full_name', 'company', 'email',
+        'full_name', 'company', 'email', 'duplicate_matched_by',
         'duplicate_of_type', 'duplicate_of_lead', 'duplicate_of_contact',
         'status', 'owner_id',
       ],
@@ -256,7 +256,7 @@ export const LeadViews = defineView({
       sort: [{ field: 'created_at', order: 'asc' }],
       emptyState: {
         title: 'No Suspected Duplicates',
-        message: 'Nothing to review — every re-captured email has been checked.',
+        message: 'Nothing to review — every re-captured email and phone number has been checked.',
         icon: 'copy',
       },
     },

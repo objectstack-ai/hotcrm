@@ -84,7 +84,8 @@ record behind it. It reads only.
 
 Writes an email from the contact's real details and recent history: a short
 subject naming the concrete value, a personal first line, one clear ask, and
-two subject lines to choose from. It **cannot send**. Paste the draft into
+two subject lines to choose from. When the person has no email address it says so
+first and offers to help prepare a call. It **cannot send**. Paste the draft into
 **Send Email** on the contact, review it, and send it yourself.
 
 ## Case Triage

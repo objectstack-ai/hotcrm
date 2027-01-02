@@ -94,7 +94,7 @@ describe('the account notice reads right for both branches in every locale (#207
     // The no-duplicate branch assigns one space (`no_duplicate_warning`), and
     // the contact sentence names a new contact unless a test says otherwise.
     const r = templateEngine.evaluate({ dialect: 'template', source }, {
-      extra: { duplicateWarning: ' ', existingContactName: null, newContactName: 'Pat Contact', ...vars },
+      extra: { duplicateWarning: ' ', contactMatchNote: ' ', existingContactName: null, newContactName: 'Pat Contact', ...vars },
     } as Rec);
     if (!r.ok) throw new Error(`does not render: ${r.error.message}`);
     return String(r.value);

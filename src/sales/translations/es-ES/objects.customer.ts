@@ -172,6 +172,8 @@ export const customer: Record<string, ObjectTranslationData> = {
       email: { label: 'Correo Electrónico' },
       phone: { label: 'Teléfono' },
       mobile: { label: 'Móvil' },
+      phone_normalized: { label: 'Teléfono (Normalizado)', help: 'Clave de coincidencia para el control de duplicados: el Teléfono solo con cifras, sin extensión y sin el código de país de China continental. Lo mantiene un hook, nunca lo edite directamente.' },
+      mobile_normalized: { label: 'Móvil (Normalizado)', help: 'Clave de coincidencia para el control de duplicados: el Móvil solo con cifras, sin extensión y sin el código de país de China continental. Lo mantiene un hook, nunca lo edite directamente.' },
       title: { label: 'Cargo' },
       department: {
         label: 'Departamento',
