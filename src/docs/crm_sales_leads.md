@@ -61,6 +61,15 @@ a file. A file import never goes to the queue — a row with a blank owner
 is owned by whoever ran the import, and the leads can be reassigned afterwards
 (see the administrator's [Importing Data](./crm_admin_data_import.md) page).
 
+## When the follow-up date passes
+
+An open lead whose **Next Follow-up Date** has passed is in the **Overdue
+Follow-up** view of **Leads**, from the day after that date, the longest overdue
+first. Open means not converted and not Unqualified. The view shows every such
+lead you can open, not only your own. A lead leaves it once it has a new date,
+is converted or is marked Unqualified. HotCRM never takes an overdue lead away
+from its owner.
+
 ## Lead status
 
 A lead usually moves forward through these statuses. The arrows are the moves

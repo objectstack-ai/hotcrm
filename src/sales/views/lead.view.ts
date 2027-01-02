@@ -210,6 +210,34 @@ export const LeadViews = defineView({
     },
 
     /**
+     * Overdue Follow-up (#3280): open leads whose follow-up date has passed, the
+     * longest overdue first, with both numbers on the row to call from. "Open"
+     * is not converted and not Unqualified; `status` is asked as well as the
+     * flag, for a lead stored at Converted without it (#2189). `{today}`
+     * resolves on the read path, as in `contract.view.ts`. Everyone sees the
+     * leads they can open, so there is no owner condition.
+     */
+    overdue_follow_up: {
+      name: 'overdue_follow_up',
+      type: 'grid',
+      label: 'Overdue Follow-up',
+      userActions: { editInline: true, hideFields: true },
+      data: { provider: 'object', object: 'crm_lead' },
+      columns: ['full_name', 'company', 'phone', 'mobile', 'rating', 'next_followup_date', 'owner_id'],
+      filter: [
+        { field: 'next_followup_date', operator: 'less_than', value: '{today}' },
+        { field: 'is_converted', operator: 'equals', value: false },
+        { field: 'status', operator: 'in', value: ['new', 'contacted', 'qualified'] },
+      ],
+      sort: [{ field: 'next_followup_date', order: 'asc' }],
+      emptyState: {
+        title: 'No Overdue Follow-ups',
+        message: 'No open lead you can see is past its follow-up date.',
+        icon: 'calendar-check',
+      },
+    },
+
+    /**
      * High Priority Leads
      */
     high_priority: {

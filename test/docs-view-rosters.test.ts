@@ -558,6 +558,7 @@ describe('a docs list-view roster names the views the app ships (#1194)', () => 
       all_leads: '全部線索',
       my_leads: '我的線索',
       hot_leads: '🔥 高熱度線索',
+      overdue_follow_up: '逾期未跟進',
       high_priority: '高優先級',
       suspected_duplicates: '疑似重複線索',
       kanban_by_status: '線索流水線',

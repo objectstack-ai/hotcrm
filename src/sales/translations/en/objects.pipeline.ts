@@ -130,6 +130,13 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       my_leads: { label: 'My Leads' },
       high_priority: { label: 'High Priority' },
       hot_leads: { label: '🔥 Hot Leads' },
+      overdue_follow_up: {
+        label: 'Overdue Follow-up',
+        emptyState: {
+          title: 'No Overdue Follow-ups',
+          message: 'No open lead you can see is past its follow-up date.',
+        },
+      },
       suspected_duplicates: {
         label: 'Suspected Duplicates',
         emptyState: {

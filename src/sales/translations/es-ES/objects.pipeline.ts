@@ -172,6 +172,13 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       my_leads: { label: 'Mis Prospectos' },
       high_priority: { label: 'Alta Prioridad' },
       hot_leads: { label: '🔥 Prospectos Calientes' },
+      overdue_follow_up: {
+        label: 'Seguimiento Vencido',
+        emptyState: {
+          title: 'Sin seguimientos vencidos',
+          message: 'Ningún prospecto abierto que puedas ver ha superado su fecha de seguimiento.',
+        },
+      },
       suspected_duplicates: {
         label: 'Duplicados Sospechosos',
         emptyState: {

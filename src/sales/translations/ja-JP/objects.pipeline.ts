@@ -180,6 +180,13 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       my_leads: { label: '私のリード' },
       high_priority: { label: '優先度高' },
       hot_leads: { label: '🔥 ホットリード' },
+      overdue_follow_up: {
+        label: 'フォローアップ期限切れ',
+        emptyState: {
+          title: '期限切れのフォローアップはありません',
+          message: '閲覧できる未完了のリードに、次回フォローアップ日を過ぎたものはありません。',
+        },
+      },
       suspected_duplicates: {
         label: '重複の疑いがあるリード',
         emptyState: {

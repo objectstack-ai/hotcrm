@@ -171,6 +171,13 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       my_leads: { label: '我的线索' },
       high_priority: { label: '高优先级' },
       hot_leads: { label: '🔥 高热度线索' },
+      overdue_follow_up: {
+        label: '逾期未跟进',
+        emptyState: {
+          title: '没有逾期未跟进的线索',
+          message: '你能看到的未结线索都没有过跟进日期。',
+        },
+      },
       suspected_duplicates: {
         label: '疑似重复线索',
         emptyState: { title: '没有疑似重复', message: '无需复核——每个重复录入的邮箱和电话号码都已检查过。' },
