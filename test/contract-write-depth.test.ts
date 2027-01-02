@@ -306,7 +306,7 @@ describe('open edition: a Sales Manager edits a REP-owned contract through the a
   });
 
   it('and terminates it — the act contracts.mdx describes', async () => {
-    const r = await attempt('crm_contract', { id: id.repContract, status: 'terminated' }, mgr);
+    const r = await attempt('crm_contract', { id: id.repContract, status: 'terminated', termination_reason: 'Called off.' }, mgr);
     expect(r).toEqual({ ok: true });
   });
 

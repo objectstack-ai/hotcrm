@@ -361,7 +361,8 @@ describe('Change on a framework contract (item 5, hotcrm#3093)', () => {
 
   it('refuses the apply on a contract that is not activated', async () => {
     const c = await activeFramework();
-    await systemUpdate(verify, 'crm_contract', { id: c.id, status: 'terminated' });
+    // At the driver: only an approved termination ends an Activated contract (hotcrm#3279).
+    await verify.kernel.getService<Rec>('objectql').getDriverForObject('crm_contract').update('crm_contract', c.id, { status: 'terminated' });
     const err = await refusal(applied({
       id: c.id, change_reason: 'Late', change_amendment: await committedFile(verify, manager.id), change_new_value: 1,
     }));

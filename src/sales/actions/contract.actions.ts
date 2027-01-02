@@ -245,7 +245,15 @@ export const ContractBackToDraftAction: Action = {
   refreshAfter: true,
 };
 
-/** Draft, Pending Signature or Activated → Terminated. Terminated is final. */
+/**
+ * Terminate (hotcrm#3279): two actions with one label, by status, and a
+ * contract shows one of them at a time.
+ *
+ * Not active yet (Draft, Pending Signature): the contract is Terminated on the
+ * spot, with the reason the dialog asks for (`contract_approval_status` refuses
+ * the move without one). Terminated is final. A contract In Approval is
+ * recalled first.
+ */
 export const TerminateContractAction: Action = {
   name: 'terminate_contract',
   label: 'Terminate',
@@ -253,11 +261,44 @@ export const TerminateContractAction: Action = {
   icon: 'circle-x',
   operation: 'update',
   patch: { status: 'terminated' },
+  params: [
+    { field: 'termination_reason', required: true },
+  ],
   locations: ['record'],
-  visible: P`has(record.status) && (record.status == "draft" || record.status == "pending_signature" || record.status == "activated")
+  visible: P`has(record.status) && (record.status == "draft" || record.status == "pending_signature")
     && current_user.can("crm_contract", "edit")`,
-  confirmText: 'Terminate this contract? Terminated is final: a renewal is a new contract.',
+  description: 'Ends the contract now. Terminated is final: a renewal is a new contract.',
+  submitText: 'Terminate',
   successMessage: 'Contract {{ record.name }} terminated.',
+  refreshAfter: true,
+};
+
+/**
+ * Terminate on an Activated contract (hotcrm#3279): makes a change order of the
+ * kind Termination, through the same door, as the caller and for the same
+ * people as Change above. The contract stays Activated until it is approved.
+ */
+export const TerminateActiveContractAction: Action = {
+  name: 'terminate_active_contract',
+  label: 'Terminate',
+  objectName: 'crm_contract',
+  icon: 'circle-x',
+  type: 'api',
+  target: '/api/v1/data/crm_contract_change',
+  method: 'POST',
+  execution: 'perRecord',
+  recordIdParam: 'crm_contract',
+  bodyExtra: { kind: 'termination' },
+  locations: ['record_page'],
+  visible: P`has(record.status) && record.status == "activated" && current_user.can("crm_contract_change", "create")
+    && ((has(record.owner_id) && record.owner_id == current_user.id) || "crm_sales_manager" in current_user.positions
+      || "platform_admin" in current_user.positions || "org_owner" in current_user.positions || "org_admin" in current_user.positions)`,
+  description: 'Makes a change order that ends the contract, and submits it for approval. The contract stays Activated until it is approved, and is then Terminated at once. Terminated is final: a renewal is a new contract.',
+  params: [
+    { field: 'reason', objectOverride: 'crm_contract_change', required: true },
+  ],
+  submitText: 'Submit for Approval',
+  successMessage: 'Termination submitted for approval. Contract {{ record.name }} stays Activated until it is approved.',
   refreshAfter: true,
 };
 

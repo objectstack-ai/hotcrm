@@ -313,10 +313,13 @@ describe('every refusal names a code the platform will echo (#1075)', () => {
     // that accepts (`quote_accept_opportunity`).
     // 181 until hotcrm#3288 added one in `invoice_request_source_guard`: who
     // changes the order, the contract or the account of a stored request.
+    // 182 until hotcrm#3279 added three: a contract terminated without a reason
+    // (`contract_approval_status`), and on a change order its kind changed and
+    // its attached agreement replaced (`contract_change_progress`): 185.
     // The number is hand-maintained on purpose: a new refusal has to be a
     // deliberate edit here, so a guard that quietly stopped being swept cannot
     // hide behind a count that follows it.
-    expect(sites).toHaveLength(182);
+    expect(sites).toHaveLength(185);
   });
 
   it('uses only members of the platform ErrorCode enum', () => {

@@ -580,7 +580,7 @@ describe('billing hand-off — contract activation (#600)', () => {
     const [edited] = await verify.rows('crm_contract', { id: contract.id });
     expect({ status: edited!.status, description: edited!.description, frequency: edited!.billing_frequency ?? null })
       .toEqual({ status: 'activated', description: 'Amended Schedule A', frequency: null });
-    await verify.hooks.run('crm_contract', 'update', { id: contract.id, status: 'terminated' }, as(manager));
+    await verify.hooks.run('crm_contract', 'update', { id: contract.id, status: 'terminated', status_change_reason: 'Ended.' }, { as: await verify.signIn() });
     expect((await verify.rows('crm_contract', { id: contract.id }))[0]!.status).toBe('terminated');
     expect(await deliveriesFor(contract.id)).toHaveLength(0);
   });

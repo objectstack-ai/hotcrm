@@ -68,6 +68,16 @@ export const CONTRACT_CHANGE_OPEN_STATUSES = ['in_approval', 'approved'] as cons
  *   and its owner is told to adjust it otherwise: the Order to Cash module's
  *   `contract_value_plan_step`, a tenant without the module has no plan.
  *
+ * - **Termination** (hotcrm#3279): a change order of the second kind ends the
+ *   contract instead of changing its terms. Terminate on an Activated contract
+ *   makes one, with the reason; its new terms stay empty, and it is the same
+ *   change order in everything else: who makes it, one open at a time, recall,
+ *   and the two approval levels, on the contract's value. Once approved the
+ *   contract is Terminated at once (`contract_change_effect`): it does not wait
+ *   for a supplementary agreement, and a signed one may be attached afterwards.
+ *   A contract that is no longer Activated by then stays as it is, and the
+ *   change order is Voided, saying so (`void_reason`).
+ *
  * The terms of a change order never change once it is made: a wrong one is
  * recalled, rejected or voided, and a new one made.
  */
@@ -77,7 +87,7 @@ export const ContractChange = ObjectSchema.create({
   pluralLabel: 'Change Orders',
   icon: 'file-diff',
   color: 'blue',
-  description: "A change to an activated contract's value, end date or payment terms, approved before it takes effect, and applied once the supplementary agreement signed by both sides is uploaded",
+  description: "A change to an activated contract's value, end date or payment terms, or its termination, approved before it takes effect. A change of terms applies once the supplementary agreement signed by both sides is uploaded; a termination applies once it is approved",
 
   // A change order IS contract data: whoever reads the contract reads its
   // change orders, and whoever reads it may make one, subject to the hook's
@@ -88,7 +98,7 @@ export const ContractChange = ObjectSchema.create({
   // `approval_amount` is the strip's first number, so it is the figure the
   // Approval Center shows beside each change order (objectstack#36698,
   // hotcrm#3044): the amount the approval routes on.
-  highlightFields: ['crm_contract', 'status', 'approval_amount', 'submitted_by'],
+  highlightFields: ['crm_contract', 'kind', 'status', 'approval_amount', 'submitted_by'],
   // Void sits in the header's ⋯, as Void on an invoice and Terminate on a
   // contract do (hotcrm#3187): the next step of an approved change order is
   // uploading its agreement.
@@ -130,6 +140,20 @@ export const ContractChange = ObjectSchema.create({
       ],
     }),
 
+    // What the change order does (hotcrm#3279). Change makes a change of
+    // terms, Terminate a termination. A change order saved before this field
+    // holds none, and every reader takes that as a change of terms, so nothing
+    // is backfilled.
+    kind: Field.select({
+      label: 'Kind',
+      group: 'change',
+      options: [
+        { label: 'Change of Terms', value: 'terms', default: true },
+        { label: 'Termination', value: 'termination' },
+      ],
+      description: 'Change of Terms: a new value, end date or payment terms. Termination: ends the contract once it is approved; the new terms stay empty.',
+    }),
+
     reason: Field.textarea({
       label: 'Reason',
       group: 'change',
@@ -144,8 +168,9 @@ export const ContractChange = ObjectSchema.create({
       label: 'Supplementary Agreement',
       group: 'change',
       trackHistory: true,
-      description: 'The supplementary agreement signed by both sides. Upload it once the change order is approved: that applies the change to the contract.',
-      readonlyWhen: P`!has(record.status) || record.status != "approved"`,
+      description: 'The supplementary agreement signed by both sides. Upload it once the change order is approved: that applies the change to the contract. A termination does not wait for it; one may be attached afterwards.',
+      readonlyWhen: P`!has(record.status) || !(record.status == "approved"
+        || (record.status == "applied" && has(record.kind) && record.kind == "termination"))`,
     }),
 
     // ─── Before and after ────────────────────────────────────────────────
@@ -179,7 +204,7 @@ export const ContractChange = ObjectSchema.create({
       label: 'Value After Change',
       group: 'compare',
       readonly: true,
-      description: 'The contract value once the change applies: the new value, or the value before when the change leaves it alone. The approval decides on it.',
+      description: 'The contract value once the change applies: the new value, or the value before when the change leaves it alone, as a termination does. The approval decides on it.',
     }),
 
     // A framework agreement's quota beside the change (hotcrm#3094, Contracts
@@ -217,10 +242,52 @@ export const ContractChange = ObjectSchema.create({
       visibleWhen: P`has(record.contract_form) && record.contract_form == "framework"`,
       expression: F`has(record.contract_form) && record.contract_form == "framework"
         && has(record.approval_amount) && record.approval_amount != null && double(record.approval_amount) > 0.0
+        && !(has(record.kind) && record.kind == "termination")
         && has(record.crm_contract.order_amount) && record.crm_contract.order_amount != null
         ? dyn(double(record.approval_amount) - double(record.crm_contract.order_amount))
         : dyn(null)`,
       description: 'A framework agreement: the Value After Change less the Ordered Amount. Below zero when the new value is under what is already ordered. Empty when the value after the change is 0, which means no ceiling.',
+    }),
+
+    // What is still open on a contract about to end (hotcrm#3279), for the
+    // approvers: they inform, they block nothing. Unpaid and Uninvoiced read
+    // the contract as it stands now, as the Ordered Amount does; they are the
+    // Order to Cash module's figures, so a tenant without the module has none.
+    // The orders are counted when the termination is submitted
+    // (`contract_change_effect`).
+    open_order_count: Field.number({
+      label: 'Confirmed Orders',
+      group: 'compare',
+      scale: 0,
+      readonly: true,
+      visibleWhen: P`has(record.kind) && record.kind == "termination" && has(record.contract_form) && record.contract_form == "framework"`,
+      description: 'A termination of a framework agreement: how many of its orders were confirmed and not yet completed when it was submitted.',
+    }),
+
+    open_unpaid: Field.formula({
+      label: 'Unpaid on the Contract',
+      group: 'compare',
+      returnType: 'currency',
+      scale: 2,
+      visibleWhen: P`has(record.kind) && record.kind == "termination"`,
+      expression: F`has(record.kind) && record.kind == "termination"
+        && has(record.crm_contract.unpaid_amount) && record.crm_contract.unpaid_amount != null
+        ? dyn(double(record.crm_contract.unpaid_amount))
+        : dyn(null)`,
+      description: "A termination: the contract's Unpaid now.",
+    }),
+
+    open_uninvoiced: Field.formula({
+      label: 'Uninvoiced on the Contract',
+      group: 'compare',
+      returnType: 'currency',
+      scale: 2,
+      visibleWhen: P`has(record.kind) && record.kind == "termination"`,
+      expression: F`has(record.kind) && record.kind == "termination"
+        && has(record.crm_contract.uninvoiced_amount) && record.crm_contract.uninvoiced_amount != null
+        ? dyn(double(record.crm_contract.uninvoiced_amount))
+        : dyn(null)`,
+      description: "A termination: the contract's Uninvoiced now.",
     }),
 
     old_end_date: Field.date({
@@ -266,6 +333,18 @@ export const ContractChange = ObjectSchema.create({
       defaultValue: 'in_approval',
       // Nobody types it: the approval, the agreement's upload and Void move it.
       uiReadonly: true,
+    }),
+
+    // Why an approved termination changed nothing (hotcrm#3279): the contract
+    // expired, or an administrator ended it, while it was being decided. A
+    // select, so the sentence reads in the reader's language.
+    void_reason: Field.select({
+      label: 'Why Nothing Changed',
+      group: 'review',
+      readonly: true,
+      options: [
+        { label: 'The contract was no longer activated when the termination was approved, so it stays as it was', value: 'contract_not_activated' },
+      ],
     }),
 
     submitted_by: Field.lookup('sys_user', {

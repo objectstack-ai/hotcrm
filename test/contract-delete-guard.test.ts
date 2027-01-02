@@ -109,7 +109,7 @@ describe('an Activated or Expired contract is not deleted by hand (#2875)', () =
 
   it('the way out: an Activated contract set to Terminated is then deleted', async () => {
     const contract = await contractAt('activated');
-    const moved = await verify.apiAs(admin.token, 'PATCH', `/data/crm_contract/${contract.id}`, { status: 'terminated' });
+    const moved = await verify.apiAs(admin.token, 'PATCH', `/data/crm_contract/${contract.id}`, { status: 'terminated', status_change_reason: 'Ended.' });
     expect(moved.status, await moved.clone().text()).toBe(200);
     const res = await remove(contract.id, admin.token);
     expect(res.status, res.text).toBe(200);

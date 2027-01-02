@@ -168,7 +168,10 @@ describe('what a rep may do once it is submitted (#3087)', () => {
     // A sales manager still edits it (Change stays theirs until the change order, #2809).
     expect((await send(manager, 'PATCH', `data/crm_contract/${id}`, { description: 'Kept by the manager.' })).status).toBe(200);
 
-    expect((await send(rep, 'PATCH', `data/crm_contract/${id}`, { status: 'terminated' })).status).toBe(200);
+    // Ending it takes an approval (hotcrm#3279, `contract-termination.test.ts`): the rep's own write is refused.
+    await refused(await send(rep, 'PATCH', `data/crm_contract/${id}`, { status: 'terminated', termination_reason: 'Over.' }), 403, 'FORBIDDEN');
+    expect(await statusOf(id)).toBe('activated');
+    expect((await send(admin, 'PATCH', `data/crm_contract/${id}`, { status: 'terminated', status_change_reason: 'Over.' })).status).toBe(200);
     expect(await statusOf(id)).toBe('terminated');
     await refused(await send(rep, 'PATCH', `data/crm_contract/${id}`, { description: 'After the end.' }), 403, 'FORBIDDEN');
   });
@@ -200,7 +203,7 @@ describe('deleting a contract (#3087, #2875)', () => {
       expect(JSON.stringify(res.body)).toContain('was submitted for approval, so it cannot be deleted');
     }
     expect(await row(id)).toBeTruthy();
-    expect((await send(rep, 'PATCH', `data/crm_contract/${id}`, { status: 'terminated' })).status).toBe(200);
+    expect((await send(rep, 'PATCH', `data/crm_contract/${id}`, { status: 'terminated', termination_reason: 'Not pursued.' })).status).toBe(200);
     // Terminated after a submission: still on record for everyone but an administrator.
     await refused(await send(rep, 'DELETE', `data/crm_contract/${id}`), 409, 'RECORD_LOCKED');
     // An administrator deletes what #2875 let them delete, to fix data.
