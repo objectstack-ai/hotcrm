@@ -48,7 +48,7 @@ redeploy. These are the values an admin most often revisits:
 | Quote default validity | **30 days** | `quote-generation.flow.ts` |
 | Quote auto-expiration sweep | daily **01:00** (scheduled work only) | `quote-expiration.flow.ts` |
 | Case SLA breach sweep | **hourly** (scheduled work only) | `case-sla-monitor.flow.ts` |
-| Missing owners on payment plans, invoice requests, invoices and payments | **hourly**, the owner of the order, else of the contract, else of the account (scheduled work only) | `billing-owner-fill.flow.ts` |
+| Missing owners on payment plans, invoice requests, invoices and payments | **hourly**, the owner of the order, else of the contract, else of the account; an invoice without a due date also gets the one its payment terms give (scheduled work only) | `billing-owner-fill.flow.ts` |
 | Critical-case auto-escalation | priority = **Critical** | `case-escalation.flow.ts` |
 | Contract renewal reminder | each contract's **Renewal Notice Days** (at most **120 days**), swept daily **08:00** (scheduled work only) | `contract-renewal.flow.ts` |
 | Contract auto-expiration | past **end date**, swept daily **00:00** (scheduled work only) | `contract-expiration.flow.ts` |

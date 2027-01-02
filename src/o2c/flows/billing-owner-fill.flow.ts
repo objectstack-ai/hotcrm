@@ -30,8 +30,11 @@ export const OWNER_FILL_LIMIT = 5_000;
  *   write: a hand-over between the two is not undone. A row that has an owner
  *   is never written, also when that is the finance person who entered it
  *   (record 8178805914).
- * - ⛔ **One column**, `owner_id`: not the company, not Requested By. Anything
- *   else written here would be written with the elevated context.
+ * - ⛔ **This flow writes one column**, `owner_id`: not the company, not
+ *   Requested By. Anything else written here would be written with the elevated
+ *   context. An invoice without a due date also gets the one its payment terms
+ *   give: that is `invoice_figures` (`../objects/invoice.hook.ts`), which fills
+ *   it on any save. Reverting the flow leaves both.
  * - **Selected by its source.** The read takes only rows of which one of the
  *   three documents has an owner, so those that cannot get one yet are left
  *   out of the limit and are read once they can.

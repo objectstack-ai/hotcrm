@@ -74,6 +74,22 @@ describe('which owner', () => {
     expect(BILLING.map((_, i) => changed(before[i]!, after[i]!))).toEqual(BILLING.map(() => ['owner_id']));
   }, 60_000);
 
+  // The fill saves the invoice, and `invoice_figures` fills an empty due date on any save.
+  it('an invoice without a due date gets the one its order\'s payment terms give too; one that is there stays', async () => {
+    const customer = await account(ann);
+    const got = [];
+    for (const due_date of [null, '2026-12-20']) {
+      const { set } = await billedOrder(customer, bob, { payment_terms: 'net_30' });
+      await force('crm_invoice', set.crm_invoice, { owner_id: null, due_date });
+      const before = (await row('crm_invoice', set.crm_invoice))!;
+      expect([before.issue_date, before.due_date ?? null], 'the premise').toEqual(['2026-12-01', due_date]);
+      await fill();
+      const after = (await row('crm_invoice', set.crm_invoice))!;
+      got.push([changed(before, after), after.owner_id, after.due_date]);
+    }
+    expect(got).toEqual([[['due_date', 'owner_id'], bob.id, '2026-12-31'], [['owner_id'], bob.id, '2026-12-20']]);
+  }, 60_000);
+
   it('a row that names the contract alone, and one that names the customer alone', async () => {
     const customer = await account(ann);
     const contract = await document('crm_contract', customer, bob);

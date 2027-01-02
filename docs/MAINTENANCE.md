@@ -553,9 +553,15 @@ order, gets that owner from the packaged flow **Fill In Missing Owners on
 Billing Records** (`billing_owner_fill`), every hour and switched on. Nothing
 is to be done by hand where scheduled work runs (§3.8, step 1).
 
-It writes `owner_id` and nothing else, on rows whose owner is empty. A row none
-of whose documents has an owner is not read until one has. A row that breaks a
+It writes `owner_id`, on rows whose owner is empty. An invoice without a due
+date also gets the one its payment terms give: `invoice_figures` fills it on any
+save. Nothing else changes, and reverting leaves both. A row none of whose
+documents has an owner is not read until one has. A row that breaks a
 rule of today keeps no owner, and the run history names it and the rule.
+
+**A group of companies.** When neither the order nor the contract of a record
+has an owner, the record goes to the account's owner, who may be of another
+company and then sees it: give such orders an owner **before** the update.
 
 **No silent cut-off.** One run reads at most 5,000 rows of each object
 (`OWNER_FILL_LIMIT`) and ends *refused* when it read that many of one. Filled
@@ -563,10 +569,12 @@ rows are not read again, so the next run goes on with the rest. Only 5,000 or
 more rows of one object that are refused every time could hold the others back:
 correct those the run names first.
 
-**Isolated tenancy.** As in §3.8, a scheduled flow that names no organization
-is not armed there. Copy the flow once per organization and set its start
-node's `organization`, and leave the copies on; or use **Change Owner** on the
-order, to a colleague and back, which its records follow.
+**Where it does not run.** On a Free hosted environment scheduled flows are not
+armed: use **Change Owner** on the order, to a colleague and back, which its
+records follow. Under the `isolated` tenancy, as in §3.8, a scheduled flow that
+names no organization is not armed either: do the same, or copy the flow once
+per organization, set its start node's `organization`, and leave the copies
+on.
 
 ## 4. Seed-data staleness — the #1 HotCRM pitfall
 
