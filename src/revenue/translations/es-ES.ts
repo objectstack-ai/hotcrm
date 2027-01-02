@@ -39,6 +39,57 @@ export const esES: TranslationData = {
         },
       },
     },
+    quote_total_rollup_update: {
+      refusals: {
+        RECORD_LOCKED: {
+          message: 'La cotización {{quote}} está Aceptada, por lo que ya no se pueden añadir, cambiar ni eliminar sus líneas.',
+          reasons: {
+            rejected: {
+              message: 'La cotización {{quote}} está Rechazada, por lo que ya no se pueden añadir, cambiar ni eliminar sus líneas. Vuelva a ponerla en Borrador para cambiarlas.',
+            },
+            expired: {
+              message: 'La cotización {{quote}} está Expirada, por lo que ya no se pueden añadir, cambiar ni eliminar sus líneas.',
+            },
+          },
+        },
+      },
+    },
+    quote_line_item_freeze: {
+      refusals: {
+        RECORD_LOCKED: {
+          message: 'La cotización {{quote}} está Aceptada, por lo que ya no se pueden añadir, cambiar ni eliminar sus líneas.',
+          reasons: {
+            line_accepted: {
+              message: 'La cotización {{quote}} está Aceptada, por lo que ya no se pueden añadir, cambiar ni eliminar sus líneas.',
+            },
+            line_rejected: {
+              message: 'La cotización {{quote}} está Rechazada, por lo que ya no se pueden añadir, cambiar ni eliminar sus líneas. Vuelva a ponerla en Borrador para cambiarlas.',
+            },
+            line_expired: {
+              message: 'La cotización {{quote}} está Expirada, por lo que ya no se pueden añadir, cambiar ni eliminar sus líneas.',
+            },
+          },
+        },
+      },
+    },
+    quote_line_item_freeze_update: {
+      refusals: {
+        RECORD_LOCKED: {
+          message: 'La cotización {{quote}} está Aceptada, por lo que ya no se pueden añadir, cambiar ni eliminar sus líneas.',
+          reasons: {
+            line_accepted: {
+              message: 'La cotización {{quote}} está Aceptada, por lo que ya no se pueden añadir, cambiar ni eliminar sus líneas.',
+            },
+            line_rejected: {
+              message: 'La cotización {{quote}} está Rechazada, por lo que ya no se pueden añadir, cambiar ni eliminar sus líneas. Vuelva a ponerla en Borrador para cambiarlas.',
+            },
+            line_expired: {
+              message: 'La cotización {{quote}} está Expirada, por lo que ya no se pueden añadir, cambiar ni eliminar sus líneas.',
+            },
+          },
+        },
+      },
+    },
     // The account-approval gate on accepting a quote (hotcrm#2981): names no account.
     quote_account_approval: {
       refusals: {
@@ -88,15 +139,6 @@ export const esES: TranslationData = {
             },
             deal_unapproved: {
               message: 'La oportunidad de esta cotización debe aprobarse antes de enviar la cotización a revisión.',
-            },
-            line_accepted: {
-              message: 'La cotización {{quote}} está Aceptada, por lo que ya no se pueden añadir, cambiar ni eliminar sus líneas.',
-            },
-            line_rejected: {
-              message: 'La cotización {{quote}} está Rechazada, por lo que ya no se pueden añadir, cambiar ni eliminar sus líneas. Vuelva a ponerla en Borrador para cambiarlas.',
-            },
-            line_expired: {
-              message: 'La cotización {{quote}} está Expirada, por lo que ya no se pueden añadir, cambiar ni eliminar sus líneas.',
             },
             frozen_accepted: {
               message: 'La cotización {{quote}} está Aceptada; solo se pueden editar sus Notas Internas.',
@@ -213,7 +255,21 @@ export const esES: TranslationData = {
         },
       },
     },
+    quote_line_item_price_fill_update: {
+      refusals: {
+        VALIDATION_FAILED: {
+          message: 'La lista de precios {{book}} no tiene un precio activo para {{product}}. Añada el producto a {{book}} o elija otra lista de precios en la cotización.',
+        },
+      },
+    },
     opportunity_line_item_price_fill: {
+      refusals: {
+        VALIDATION_FAILED: {
+          message: 'La lista de precios {{book}} no tiene un precio activo para {{product}}. Añada el producto a {{book}} o elija otra lista de precios en la cotización.',
+        },
+      },
+    },
+    opportunity_line_item_price_fill_update: {
       refusals: {
         VALIDATION_FAILED: {
           message: 'La lista de precios {{book}} no tiene un precio activo para {{product}}. Añada el producto a {{book}} o elija otra lista de precios en la cotización.',

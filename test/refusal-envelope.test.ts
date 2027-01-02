@@ -286,14 +286,18 @@ describe('every refusal names a code the platform will echo (#1075)', () => {
     // documents), in the body each of its five objects lowers, and the order's
     // seller lock in `sales_order_workflow`: 171.
     // 171 until hotcrm#3220 added one in `contract_form_and_change`: a
-    // person's direct change of the signed terms of an Expired contract.
+    // person's direct change of the signed terms of an Expired contract: 172.
     // 172 until hotcrm#3256 added two in `quote_one_accepted`: an acceptance
     // while another quote of the opportunity is Accepted, and one on a Closed
-    // Lost opportunity.
+    // Lost opportunity: 174.
+    // 174 until hotcrm#3175 gave new lines hooks of their own, which take all
+    // lines of a save at once: the price fill's refusal (on two objects), the
+    // line freeze and `quote_total_rollup`'s second look each stand in the
+    // insert hook and in the update one, so four more.
     // The number is hand-maintained on purpose: a new refusal has to be a
     // deliberate edit here, so a guard that quietly stopped being swept cannot
     // hide behind a count that follows it.
-    expect(sites).toHaveLength(174);
+    expect(sites).toHaveLength(178);
   });
 
   it('uses only members of the platform ErrorCode enum', () => {
@@ -340,6 +344,7 @@ const taskGuard = hookNamed('task_do_not_call_guard');
 const leadGuard = hookNamed('lead_automation');
 const lineGuard = hookNamed('opportunity_line_item_freeze');
 const quoteGuard = hookNamed('quote_workflow');
+const quoteLineGuard = hookNamed('quote_line_item_freeze');
 
 /**
  * The real app — booted through `@objectstack/verify`'s handle — and the rows
@@ -512,14 +517,13 @@ describe('every refusal class survives the QuickJS boundary (#1167)', () => {
     expectEnvelope(err, 'locked', 'opportunity_line_item_freeze', /is closed \(closed_won\)/, /is closed \(Closed Won\), so its line items/);
   });
 
-  it('locked — quote_workflow freezes the lines of a settled quote', async () => {
-    const err = await refusalFrom(quoteGuard, {
+  it('locked — quote_line_item_freeze freezes the lines of a settled quote', async () => {
+    const err = await refusalFrom(quoteLineGuard, {
       event: 'beforeInsert',
-      object: 'crm_quote_line_item',
       input: { crm_quote: row.expiredQuote, crm_product: row.product, quantity: 1, unit_price: 10 },
       as: rep.token,
     });
-    expectEnvelope(err, 'locked', 'quote_workflow', /Quote Envelope Quote is expired, so its line items/, /Quote Envelope Quote is Expired, so its line items/);
+    expectEnvelope(err, 'locked', 'quote_line_item_freeze', /Quote Envelope Quote is expired, so its line items/, /Quote Envelope Quote is Expired, so its line items/);
   });
 
   it('delete_restricted — product_catalog holds a referenced product', async () => {
@@ -679,7 +683,7 @@ describe('the same envelope on the in-process path (#1075)', () => {
     );
   });
 
-  it('locked — the settled-quote line freeze in quote_workflow', async () => {
+  it('locked — the settled-quote line freeze (quote_line_item_freeze)', async () => {
     expectInProcess(
       await inProcess('crm_quote_line_item', 'insert', {
         crm_quote: row.expiredQuote, crm_product: row.product, quantity: 1, unit_price: 10,

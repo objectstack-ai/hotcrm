@@ -166,6 +166,8 @@ describe('line-item validation predicates are null-guarded', () => {
 describe('the two line-item price-fill hooks share one implementation', () => {
   const oppFill = hookNamed(oppLineItemHooks, 'opportunity_line_item_price_fill');
   const quoteFill = hookNamed(quoteLineItemHooks, 'quote_line_item_price_fill');
+  const oppUpdate = hookNamed(oppLineItemHooks, 'opportunity_line_item_price_fill_update');
+  const quoteUpdate = hookNamed(quoteLineItemHooks, 'quote_line_item_price_fill_update');
 
   /**
    * The two handlers were independent near-verbatim copies, which is how they
@@ -175,15 +177,18 @@ describe('the two line-item price-fill hooks share one implementation', () => {
    */
   it('is literally the same handler body on both objects', () => {
     expect(String(quoteFill.handler)).toBe(String(oppFill.handler));
+    expect(String(quoteUpdate.handler)).toBe(String(oppUpdate.handler));
   });
 
   it('is wired to the right object with the same events and priority', () => {
     expect(oppFill.object).toBe('crm_opportunity_line_item');
     expect(quoteFill.object).toBe('crm_quote_line_item');
-    for (const h of [oppFill, quoteFill]) {
-      expect(h.events).toEqual(['beforeInsert', 'beforeUpdate']);
-      expect(h.priority).toBe(100);
-    }
+    expect(oppUpdate.object).toBe('crm_opportunity_line_item');
+    expect(quoteUpdate.object).toBe('crm_quote_line_item');
+    // New lines all at once, an updated line by itself (hotcrm#3175).
+    for (const h of [oppFill, quoteFill]) expect([h.events, h.batch]).toEqual([['beforeInsert'], true]);
+    for (const h of [oppUpdate, quoteUpdate]) expect([h.events, h.batch]).toEqual([['beforeUpdate'], undefined]);
+    for (const h of [oppFill, quoteFill, oppUpdate, quoteUpdate]) expect(h.priority).toBe(100);
   });
 
   /**

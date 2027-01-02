@@ -92,7 +92,7 @@ async function boot(withNumbering: boolean) {
   if (withNumbering) {
     bindHooksToEngine(
       ql as never,
-      hooks.filter((h) => PAIRS.some((p) => p.hook === h.name)) as never,
+      hooks.filter((h) => PAIRS.some((p) => h.name === p.hook || h.name === `${p.hook}_update`)) as never,
     );
   }
 }
@@ -113,11 +113,15 @@ const ordinals = async (object: string, parentKey: string, parentId: string): Pr
 describe.each(PAIRS)('$object — the assigner', ({ object, parentKey, hook }) => {
   beforeEach(() => boot(true));
 
-  it('is shipped: registered, elevated, and bound to insert and update', () => {
-    const h = hooks.find((x) => x.name === hook) as AnyRec;
-    expect(h?.object).toBe(object);
-    expect(h?.events).toEqual(['beforeInsert', 'beforeUpdate']);
-    expect(h?.runAs).toBe('system');
+  it('is shipped: registered, elevated, and bound to insert (all lines of a save at once) and update', () => {
+    // Two hooks since hotcrm#3175: `batch` is for inserts.
+    for (const [name, events, batch] of [[hook, ['beforeInsert'], true], [`${hook}_update`, ['beforeUpdate'], undefined]] as const) {
+      const h = hooks.find((x) => x.name === name) as AnyRec;
+      expect(h?.object, name).toBe(object);
+      expect(h?.events, name).toEqual(events);
+      expect(h?.batch, name).toBe(batch);
+      expect(h?.runAs, name).toBe('system');
+    }
     // The ruling keeps the column platform-assigned.
     expect(byName(object).fields.line_number.readonly).toBe(true);
   });
@@ -181,7 +185,7 @@ describe.each(PAIRS)('$object — rows that predate the assigner (the back-fill 
     // Same store, the hook now bound — what `scripts/backfill-line-number.ts`
     // does over REST: one single-row update per null row, parent by parent, in
     // creation order, as a non-system caller.
-    bindHooksToEngine(ql as never, hooks.filter((h) => h.object === object && /_line_number$/.test(h.name)) as never);
+    bindHooksToEngine(ql as never, hooks.filter((h) => h.object === object && /_line_number(_update)?$/.test(h.name)) as never);
     for (const r of [...legacy, other]) {
       await ql.update(object, { id: r.id, line_number: null }, { where: { id: r.id }, context: rep });
     }
@@ -209,10 +213,9 @@ describe.each(PAIRS)('$object — CONTROL: the readonly strip is live on this sc
 });
 
 describe.each(PAIRS)('$object — the assigner ships body-only', ({ object, parentKey, hook }) => {
-  const shipped = () => hooks.find((x) => x.name === hook) as AnyRec;
-
-  it('lowers with no free identifiers — the parent key is read from ctx.object', () => {
-    expect(() => extractHookBody(shipped().handler, `hook '${hook}'`)).not.toThrow();
+  it.each([hook, `${hook}_update`])('%s lowers with no free identifiers — the parent key is read from ctx.object', (name) => {
+    const shipped = hooks.find((x) => x.name === name) as AnyRec;
+    expect(() => extractHookBody(shipped.handler, `hook '${name}'`)).not.toThrow();
   });
 
   /**

@@ -201,7 +201,8 @@ describe('an order line stores its amount (hotcrm#2952)', () => {
  * It recomputes on every line write, whatever the parent's stage or status:
  * the platform has no notion of a settled parent. Only a system write can
  * still change such a line (a person's is refused by
- * `opportunity_line_item_freeze` and `quote_workflow`'s line freeze), so these
+ * `opportunity_line_item_freeze` and `quote_line_item_freeze` /
+ * `quote_line_item_freeze_update`), so these
  * cases write as the system, as a seed or an import does.
  *
  * - A won deal: Pre-Discount Amount follows the lines; Amount does not move.

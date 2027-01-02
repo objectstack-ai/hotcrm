@@ -2,7 +2,9 @@
 
 import type { Hook, HookContext } from '@objectstack/spec/data';
 import type { HookApi } from '../../sales/objects/_hook-api';
-import { createLineItemNumbering, createLineItemPriceFill, createLineItemProductTitle } from './_line-item-price-fill';
+import {
+  createLineItemNumbering, createLineItemNumberingOnUpdate, createLineItemPriceFill, createLineItemPriceFillOnUpdate, createLineItemProductTitle,
+} from './_line-item-price-fill';
 
 /**
  * Opportunity amount rollup.
@@ -64,14 +66,22 @@ const opportunityLineItemPriceFill: Hook = createLineItemPriceFill(
   'crm_opportunity_line_item',
   'opportunity_line_item_price_fill',
 );
+const opportunityLineItemPriceFillUpdate: Hook = createLineItemPriceFillOnUpdate(
+  'crm_opportunity_line_item',
+  'opportunity_line_item_price_fill_update',
+);
 
 /** `line_number` assigner — see `_line-item-price-fill.ts` (#1828). */
 const opportunityLineItemNumbering: Hook = createLineItemNumbering(
   'crm_opportunity_line_item',
   'opportunity_line_item_line_number',
 );
+const opportunityLineItemNumberingUpdate: Hook = createLineItemNumberingOnUpdate(
+  'crm_opportunity_line_item',
+  'opportunity_line_item_line_number_update',
+);
 
-/** `product_title` writer, the line's `nameField`; see `_line-item-price-fill.ts` (#2086). */
+/** `product_title` on an update (the price fill writes a new line's), the line's `nameField`; see `_line-item-price-fill.ts` (#2086). */
 const opportunityLineItemProductTitle: Hook = createLineItemProductTitle(
   'crm_opportunity_line_item',
   'opportunity_line_item_product_title',
@@ -79,7 +89,8 @@ const opportunityLineItemProductTitle: Hook = createLineItemProductTitle(
 
 /**
  * A closed deal's LINES are frozen with it (#2077, the deal-side twin of the
- * settled-quote line freeze in `quote_workflow`, #2060 item 1).
+ * settled-quote line freeze, `quote_line_item_freeze` and
+ * `quote_line_item_freeze_update` in `quote_line_item.hook.ts`, #2060 item 1).
  *
  * Measured on 18.0.0-next.1 before this hook: a rep added a 3 × 500 line to
  * their own closed-won deal (admitted), `opportunity_amount_rollup` rightly
@@ -270,4 +281,4 @@ const opportunityAmountRollup: Hook = {
   },
 };
 
-export default [opportunityLineItemPriceFill, opportunityLineItemNumbering, opportunityLineItemProductTitle, opportunityAmountRollup, opportunityLineItemFreeze];
+export default [opportunityLineItemPriceFill, opportunityLineItemPriceFillUpdate, opportunityLineItemNumbering, opportunityLineItemNumberingUpdate, opportunityLineItemProductTitle, opportunityAmountRollup, opportunityLineItemFreeze];

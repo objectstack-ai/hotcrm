@@ -3,6 +3,7 @@
 import { vi } from 'vitest';
 import { QuickJSScriptRunner, hookBodyRunnerFactory } from '@objectstack/runtime';
 import { extractHookBody } from '@objectstack/cli/hook-body';
+import { wrapDeclarativeHook } from '@objectstack/objectql';
 import { bootStackOnce, type BootOptions, type ObservedWrite, type VerifyStack, type WriteObservation } from '@objectstack/verify';
 import { RecordChangeTriggerPlugin } from '@objectstack/trigger-record-change';
 import { MessagingServicePlugin } from '@objectstack/service-messaging';
@@ -205,6 +206,27 @@ export const hotcrmStack = async (): Promise<VerifyStack> => {
   const stack = await bootStackOnce(artifact, HOTCRM_BOOT);
   await seedClaimSettled(stack);
   return stack;
+};
+
+/**
+ * Make this file's boot run every hook in the form production runs it: the
+ * body `objectstack build` lowers its handler to, in the sandbox. Call it
+ * before {@link hotcrmStack}.
+ *
+ * For a suite about what only that form does: the platform stores the lines of
+ * one save with one insert where no hook could tell, and it cannot see what a
+ * handler running in-process does, so with handlers it stores them one by one
+ * (hotcrm#3175).
+ */
+export const lowerHooks = (): void => {
+  for (const pkg of (artifact as unknown as { packages: Row[] }).packages) {
+    for (const hook of (pkg.manifest.hooks ?? []) as Row[]) {
+      if (typeof hook.handler !== 'function') continue;
+      const { source, capabilities } = extractHookBody(hook.handler, `hook '${String(hook.name)}'`);
+      hook.body = { language: 'js', source, capabilities, timeoutMs: 5000 };
+      delete hook.handler;
+    }
+  }
 };
 
 /**
@@ -806,6 +828,9 @@ export async function runShippedHook(
     body: { language: 'js', source, capabilities, timeoutMs: 5000 },
   } as never);
   if (!handler) throw new Error(`hook ${String(hook.name)}: the platform refused its lowered body`);
+  // A hook with `batch: true` (hotcrm#3175) is handed the records of an insert.
+  // The platform's own wrapper makes that context, here a batch of one.
+  const run = hook.batch === true ? wrapDeclarativeHook(hook as never, handler as never) : handler;
   // The caller, as the platform resolves them — the execution context the
   // engine hands every hook, which is what the sandbox's `ctx.api` reads under.
   const executionContext = ctx.as ? await stack.contextFor(ctx.as) : undefined;
@@ -826,19 +851,23 @@ export async function runShippedHook(
       }
     : undefined;
   const input: Row = { ...(ctx.input ?? {}) };
-  // The engine dispatches ONE object per write, so a hook naming several
-  // (`quote_workflow`, #2060) is told which one with `ctx.object`.
+  // The engine dispatches ONE object per write, so a hook naming several is
+  // told which one with `ctx.object`.
   // An `after*` hook reads the stored row from `result` (#2060 item 9).
   // `referentialCascadeDelete` is the engine's declared cascade-delete marker,
   // handed over as the engine hands it; the runtime decides what crosses into
   // the sandbox (#2088). `provenance` is the engine's server-stamped origin
   // mark (`flowRunId` on a flow data node's write), handed over the same way;
   // since 18.2.0 the runtime carries it into the body (#2285).
-  await handler({
+  await run({
     event: ctx.event, input, previous: ctx.previous, result: ctx.result, user, session, executionContext,
     object: ctx.object ?? hook.object, referentialCascadeDelete: ctx.referentialCascadeDelete,
     provenance: ctx.provenance,
-  });
+    // A batch context carries the caller by its `api`, as the engine hands it.
+    ...(hook.batch === true && executionContext
+      ? { api: stack.kernel.getService<Row>('objectql').createContext(executionContext) }
+      : {}),
+  } as never);
   return input;
 }
 
