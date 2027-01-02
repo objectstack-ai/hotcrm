@@ -276,7 +276,7 @@ export const SalesOrder = ObjectSchema.create({
       trackHistory: true,
       uiReadonly: true,
       visibleWhen: P`has(record.status) && record.status == "cancelled"`,
-      description: 'Why the order was cancelled. Cancel Order asks for it.',
+      description: 'Why the order is cancelled. It stays on the order.',
     }),
 
     // The amount the order's approval decides on (hotcrm#3091), stamped on

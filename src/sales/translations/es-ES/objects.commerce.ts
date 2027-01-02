@@ -275,7 +275,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       submitted_by: { label: 'Enviado por' },
       approved_amount: { label: 'Importe Aprobado', help: 'El precio total que aprobó la última aprobación del pedido. De vuelta en Borrador, el pedido se confirma de nuevo sin aprobación mientras su precio total no sea mayor.' },
       approval_reason: { label: 'Motivo de aprobación', help: 'Por qué el pedido necesita aprobación. Se escribe al enviarlo.', options: { no_contract: 'Sin contrato', discount_over: 'Descuento superior al 30%', discount_unknown: 'Sin precio estándar, no se puede valorar el descuento', large_amount: 'Más de 500.000', over_quota: 'Supera el cupo del acuerdo marco', no_ceiling: 'Acuerdo marco sin total acordado' } },
-      cancel_reason: { label: 'Motivo de la cancelación', help: 'Por qué se canceló el pedido. «Cancelar pedido» lo pide.' },
+      cancel_reason: { label: 'Motivo de la cancelación', help: 'Por qué se cancela el pedido. Queda en el pedido.' },
       approval_amount: { label: 'Importe de aprobación', help: 'El importe sobre el que decide la aprobación: el precio total o, por encima del cupo de un acuerdo marco, el total de los pedidos del acuerdo con este. Se escribe al enviar el pedido.' },
       fulfillment_status: { label: 'Estado de Envío', options: { not_shipped: 'No Enviado', partially_shipped: 'Enviado Parcialmente', shipped: 'Enviado' } },
       seller_company: { label: 'Empresa vendedora', help: 'La empresa que vende y figura como vendedora. Se rellena con la empresa a la que pertenece este registro o con la vendedora del documento del que procede. No cambia quién puede ver o editar el registro.' },

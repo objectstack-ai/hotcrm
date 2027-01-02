@@ -30,7 +30,7 @@ let k = 0;
 
 const NO_REASON = 'Enter a Cancellation Reason to cancel this order.';
 const INVOICED = (amount: string): string =>
-  `This order cannot be cancelled: it has invoices for ${amount} that still count. Request their red reversal, or have finance void them, then cancel the order. A red reversal counts once finance registers it.`;
+  `This order cannot be cancelled while it has invoices for ${amount} that still count: request their red reversal, or have finance void them. A red reversal counts once finance registers it.`;
 const REASON = 'The customer withdrew the purchase.';
 
 const settle = <T>(check: () => Promise<T>): Promise<T> => vi.waitFor(check, { timeout: 15_000, interval: 100 });

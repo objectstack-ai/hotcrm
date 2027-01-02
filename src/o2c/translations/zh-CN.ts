@@ -1230,7 +1230,7 @@ export const zhCN: TranslationData = {
       _validations: {
         reconfirm_total_below_received: { message: '本订单的总金额（{{ record.total_price | number:2 }}）低于已回款金额（{{ record.received_amount | number:2 }}）。请先处理多收的款项，或把总金额设为不低于该金额，再确认订单。' },
         reconfirm_total_below_invoiced: { message: '本订单的总金额（{{ record.total_price | number:2 }}）低于已开票金额（{{ record.invoiced_amount | number:2 }}）与开票申请占用金额（{{ record.requested_amount | number:2 }}）之和。请先作废或更正发票、撤回或取消开票申请，或把总金额设为不低于两者之和，再确认订单。' },
-        cancel_with_invoices: { message: '本订单不能取消：还有 {{ record.invoiced_amount | number:2 }} 的有效发票。请先申请红冲，或由财务作废，再取消订单。红冲要等财务登记后才算完成。' },
+        cancel_with_invoices: { message: '本订单还有 {{ record.invoiced_amount | number:2 }} 的有效发票，不能取消：请先申请红冲，或由财务作废。红冲要等财务登记后才算完成。' },
       },
       fields: {
         planned_amount: {

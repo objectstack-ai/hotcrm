@@ -274,7 +274,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       submitted_by: { label: '申請者' },
       approved_amount: { label: '承認済み金額', help: 'この注文の直近の承認で承認された合計金額です。下書きに戻した後、合計金額がこれを超えなければ承認なしで再び確定できます。' },
       approval_reason: { label: '承認理由', help: 'この注文に承認が必要な理由です。承認申請時に記録されます。', options: { no_contract: '契約なし', discount_over: '割引率が 30% を超える', discount_unknown: '標準価格がなく、割引率を判断できません', large_amount: '50 万を超える', over_quota: '枠契約の枠を超える', no_ceiling: '総額未合意の枠契約' } },
-      cancel_reason: { label: 'キャンセル理由', help: '注文をキャンセルした理由。「注文をキャンセル」で入力します。' },
+      cancel_reason: { label: 'キャンセル理由', help: '注文をキャンセルする理由。注文に残ります。' },
       approval_amount: { label: '承認金額', help: '承認の判断に使う金額：合計金額。枠契約の枠を超える場合は、この注文を含む枠契約の注文の累計金額。承認申請時に記録されます。' },
       fulfillment_status: { label: '出荷状況', options: { not_shipped: '未出荷', partially_shipped: '一部出荷', shipped: '出荷済み' } },
       seller_company: { label: '販売会社', help: '販売し、売主として記載される会社。このレコードが属する会社、または作成元の書類の売主が自動で入ります。変更しても、レコードを閲覧・編集できる人は変わりません。' },

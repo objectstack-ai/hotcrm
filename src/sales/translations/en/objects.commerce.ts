@@ -253,7 +253,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       submitted_by: { label: 'Submitted By' },
       approved_amount: { label: 'Approved Amount', help: "The Total Price the order's last approval approved. Back in Draft, the order is confirmed again without approval while its Total Price is not higher." },
       approval_reason: { label: 'Approval Reason', help: 'Why the order needs approval. Written when it is submitted.', options: { no_contract: 'No contract', discount_over: 'Discount over 30%', discount_unknown: 'No standard price, the discount cannot be judged', large_amount: 'Over 500,000', over_quota: 'Over the framework agreement\'s quota', no_ceiling: 'Framework agreement with no agreed total' } },
-      cancel_reason: { label: 'Cancellation Reason', help: 'Why the order was cancelled. Cancel Order asks for it.' },
+      cancel_reason: { label: 'Cancellation Reason', help: 'Why the order is cancelled. It stays on the order.' },
       approval_amount: { label: 'Approval Amount', help: 'The amount the approval decides on: the Total Price, or, over a framework agreement\'s quota, the agreement\'s orders in total with this one. Written when the order is submitted.' },
       fulfillment_status: { label: 'Fulfillment Status', options: { not_shipped: 'Not Shipped', partially_shipped: 'Partially Shipped', shipped: 'Shipped' } },
       seller_company: { label: 'Seller Company', help: 'The company that sells and is named as the seller. Filled with the company this record belongs to, or with the seller of the document it is made from. It does not change who can see or edit the record.' },

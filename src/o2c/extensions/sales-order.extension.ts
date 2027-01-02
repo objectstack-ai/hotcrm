@@ -154,7 +154,7 @@ export const SalesOrderExtensions = [
         events: ['update'],
         fields: ['status', 'invoiced_amount'],
         message:
-          'This order cannot be cancelled: it has invoices for {{ record.invoiced_amount | number:2 }} that still count. Request their red reversal, or have finance void them, then cancel the order. A red reversal counts once finance registers it.',
+          'This order cannot be cancelled while it has invoices for {{ record.invoiced_amount | number:2 }} that still count: request their red reversal, or have finance void them. A red reversal counts once finance registers it.',
         condition: CANCEL_WITH_INVOICES,
       },
     ] satisfies ObjectExtension['validations'],
