@@ -115,6 +115,19 @@ export const O2cFlowStepTranslations: TranslationBundle = {
           end: { label: '结束' },
         },
       },
+      sales_order_cancelled_notice: {
+        label: '订单取消通知',
+        nodes: {
+          start: { label: '开始（已确认的订单被取消）' },
+          get_account: { label: '读取客户' },
+          get_canceller: { label: '读取取消订单的人' },
+          find_requests: { label: '查找订单未办结的开票申请' },
+          get_receivables: { label: '读取应收会计' },
+          check_receivables: { label: '有应收会计吗？' },
+          notify_cancelled: { label: '通知应收会计——订单已取消' },
+          end: { label: '结束' },
+        },
+      },
       sales_order_status_request_check: {
         label: '订单状态变化后刷新其开票申请',
         nodes: {
@@ -356,6 +369,19 @@ export const O2cFlowStepTranslations: TranslationBundle = {
           end: { label: '終了' },
         },
       },
+      sales_order_cancelled_notice: {
+        label: '注文キャンセル通知',
+        nodes: {
+          start: { label: '開始（確定済みの注文がキャンセルされた）' },
+          get_account: { label: '取引先を取得' },
+          get_canceller: { label: 'キャンセルした人を取得' },
+          find_requests: { label: '注文の未完了の請求書発行依頼を検索' },
+          get_receivables: { label: '売掛金担当を取得' },
+          check_receivables: { label: '売掛金担当はいますか？' },
+          notify_cancelled: { label: '売掛金担当に通知：注文のキャンセル' },
+          end: { label: '終了' },
+        },
+      },
       sales_order_status_request_check: {
         label: '注文のステータス変更で請求書発行依頼を更新',
         nodes: {
@@ -594,6 +620,19 @@ export const O2cFlowStepTranslations: TranslationBundle = {
           delete_step: { label: 'Eliminar el paso' },
           trim_step: { label: 'Bajar el paso a lo cobrado' },
           step_done: { label: 'Siguiente paso' },
+          end: { label: 'Fin' },
+        },
+      },
+      sales_order_cancelled_notice: {
+        label: 'Aviso de pedido cancelado',
+        nodes: {
+          start: { label: 'Inicio (se canceló un pedido confirmado)' },
+          get_account: { label: 'Obtener la cuenta' },
+          get_canceller: { label: 'Obtener quién lo canceló' },
+          find_requests: { label: 'Buscar las solicitudes de factura abiertas del pedido' },
+          get_receivables: { label: 'Obtener Cuentas por cobrar' },
+          check_receivables: { label: '¿Hay alguien en Cuentas por cobrar?' },
+          notify_cancelled: { label: 'Avisar a Cuentas por cobrar: pedido cancelado' },
           end: { label: 'Fin' },
         },
       },

@@ -139,7 +139,7 @@ describe('Unpaid and Uninvoiced', () => {
   });
 
   it('cancelling an order takes it out of the account', async () => {
-    await update('crm_sales_order', { id: second.id, status: 'cancelled' });
+    await update('crm_sales_order', { id: second.id, status: 'cancelled', cancel_reason: 'Cancelled in test.' });
     expect(num((await row('crm_account', account.id)).uninvoiced_amount)).toBe(1100);
     // A cancelled order reads 0 in both whatever it received (hotcrm#2829,
     // kept by hotcrm#3053): 800 received on it is not shown as owed back,
@@ -414,7 +414,7 @@ describe('Draft and Cancelled orders count nowhere on a framework contract', () 
     await order(account, 300_000, { crm_contract: contract.id });
     draft = await order(account, 200_000, { crm_contract: contract.id, status: 'draft' });
     const cancelled = await order(account, 150_000, { crm_contract: contract.id, status: 'draft' });
-    await update('crm_sales_order', { id: cancelled.id, status: 'cancelled' });
+    await update('crm_sales_order', { id: cancelled.id, status: 'cancelled', cancel_reason: 'Cancelled in test.' });
   });
 
   it('counts the confirmed order alone in Order Amount, Remaining Quota, Unpaid and Uninvoiced', async () => {
@@ -522,7 +522,7 @@ describe('a cancelled order trims its payment plan', () => {
   let contract: Rec;
   const stepsOf = (orderId: string) => verify.rows('crm_billing_milestone', { crm_sales_order: orderId });
   const cancel = async (o: Rec): Promise<void> => {
-    await update('crm_sales_order', { id: o.id, status: 'cancelled' });
+    await update('crm_sales_order', { id: o.id, status: 'cancelled', cancel_reason: 'Cancelled in test.' });
     await settle(async () => expect(await flowRuns(verify, 'sales_order_cancelled_plan_trim', o.id)).toHaveLength(1));
   };
 
@@ -577,9 +577,8 @@ describe('a cancelled order trims its payment plan', () => {
     await update('crm_sales_order', { id: o.id, status: 'confirmed' });
     await insert('crm_payment', { crm_sales_order: o.id, crm_billing_milestone: part.id, payment_date: day(0), amount: 200 });
     await insert('crm_payment', { crm_sales_order: o.id, crm_billing_milestone: full.id, payment_date: day(0), amount: 100 });
-    await insert('crm_invoice', { ...INVOICE_KIND, invoice_number: `INV-CXL-${++k}`, crm_sales_order: o.id, issue_date: day(0), amount: 400 });
     const before = await row('crm_sales_order', o.id);
-    expect([num(before.unpaid_amount), num(before.uninvoiced_amount)], 'fixture: owed before the cancel').toEqual([700, 600]);
+    expect([num(before.unpaid_amount), num(before.uninvoiced_amount)], 'fixture: owed before the cancel').toEqual([700, 1000]);
     const accountReceived = num((await row('crm_account', account.id)).received_amount);
 
     await cancel(o);
@@ -591,6 +590,8 @@ describe('a cancelled order trims its payment plan', () => {
     expect([num(steps.get(part.id)!.planned_amount), num(steps.get(part.id)!.open_amount)], 'lowered to what was received').toEqual([200, 0]);
     expect([num(steps.get(full.id)!.planned_amount), num(steps.get(full.id)!.open_amount)], 'received in full: as it was').toEqual([100, 0]);
 
+    // Entered after the cancel: an invoice before it would hold it (hotcrm#3278).
+    await insert('crm_invoice', { ...INVOICE_KIND, invoice_number: `INV-CXL-${++k}`, crm_sales_order: o.id, issue_date: day(0), amount: 400 });
     const after = await row('crm_sales_order', o.id);
     expect([num(after.planned_amount), num(after.received_amount), num(after.invoiced_amount)]).toEqual([300, 300, 400]);
     expect([num(after.unpaid_amount), num(after.uninvoiced_amount)], 'a cancelled order owes nothing').toEqual([0, 0]);

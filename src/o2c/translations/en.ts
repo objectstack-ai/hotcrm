@@ -983,6 +983,7 @@ export const en: TranslationData = {
       _validations: {
         reconfirm_total_below_received: { message: "This order's Total Price ({{ record.total_price | number:2 }}) is below what was already received ({{ record.received_amount | number:2 }}). Deal with the overpayment first, or set a total of at least that, then confirm." },
         reconfirm_total_below_invoiced: { message: "This order's Total Price ({{ record.total_price | number:2 }}) is below what was already invoiced ({{ record.invoiced_amount | number:2 }}) plus what its invoice requests in flight hold ({{ record.requested_amount | number:2 }}). Cancel or correct the invoices or the requests first, or set a total of at least the two together, then confirm." },
+        cancel_with_invoices: { message: 'This order cannot be cancelled: it has invoices for {{ record.invoiced_amount | number:2 }} that still count. Request their red reversal, or have finance void them, then cancel the order. A red reversal counts once finance registers it.' },
       },
       fields: {
         planned_amount: {

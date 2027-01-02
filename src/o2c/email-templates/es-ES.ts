@@ -34,6 +34,11 @@ export const esES: EmailTemplatePack = {
     subject: 'Factura {{invoice}} rectificada en rojo con {{red_invoice}}',
     bodyHtml: '<p>Finanzas registró la factura rectificativa {{red_invoice}} de tu solicitud de rectificación en rojo {{number}}. La factura {{invoice}} está Rectificada en rojo y ya no cuenta como facturada.</p>',
   },
+  'crm.sales_order_cancelled': {
+    label: 'Pedido cancelado',
+    subject: 'Se canceló el pedido {{order}} de {{customer}}',
+    bodyHtml: '<p>{{canceller}} canceló el pedido {{order}} de {{customer}}.</p><p>Motivo: {{reason}}</p><p>Cobrado en él: {{received | number:2}}. Solicitudes de factura aún abiertas: {{requests}}.</p>',
+  },
   'crm.contract_plan_adjust': {
     label: 'Ajustar el plan de cobro del contrato',
     subject: 'Ajuste el plan de cobro de {{contract}}',

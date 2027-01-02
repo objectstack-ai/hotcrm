@@ -297,6 +297,9 @@ const RUNTIME_TEST_FILES = [
   // `invoice_void`, and `invoice_void_guard`'s month, reason and stays-voided
   // rules, as Accounts Receivable, the Finance Controller and a rep.
   'o2c-invoice-void.test.ts',
+  // #3278 — cancelling an order: the reason, the invoices that hold it, and
+  // `sales_order_cancelled_notice` telling Accounts Receivable once.
+  '3278-cancel-order-reason.test.ts',
 ];
 
 /**

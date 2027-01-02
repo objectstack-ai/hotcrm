@@ -123,7 +123,10 @@ describe('each action is a declared step of the order machine', () => {
 
   it.each(ACTIONS)('%s asks first and names the order when it succeeds', (name) => {
     const action = actionNamed(name);
-    expect(String(action.confirmText ?? '').length, `${name} asks nothing first`).toBeGreaterThan(0);
+    // Cancel Order asks for its reason (hotcrm#3278), and the dialog of an
+    // action with params carries its text in `description`.
+    if (name === 'cancel_sales_order') expect(action.params).toEqual([expect.objectContaining({ field: 'cancel_reason', required: true })]);
+    expect(String((action.params ? action.description : action.confirmText) ?? '').length, `${name} asks nothing first`).toBeGreaterThan(0);
     const message = action.successMessage;
     expect(String(message?.source ?? message)).toContain('{{ record.name }}');
   });
@@ -177,7 +180,9 @@ describe('the offer follows the grant to edit an order', () => {
 
 const stored = async (id: string): Promise<Rec> => (await verify.rows('crm_sales_order', { id }))[0]!;
 const run = (name: string, id: string, who: Person = rep): Promise<unknown> =>
-  verify.actions.run('crm_sales_order', name, { as: who.token, recordId: id });
+  verify.actions.run('crm_sales_order', name, {
+    as: who.token, recordId: id, params: name === 'cancel_sales_order' ? { cancel_reason: 'Cancelled in test.' } : {},
+  });
 const refusal = (p: Promise<unknown>): Promise<Rec | null> => p.then(() => null, (e: Rec) => e);
 
 /**

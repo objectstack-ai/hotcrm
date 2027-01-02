@@ -214,8 +214,10 @@ export const commerce: Record<string, ObjectTranslationData> = {
       },
       cancel_sales_order: {
         label: '取消订单',
-        confirmText: '取消此订单？已取消的订单是最终状态：无法重新打开，其订单行也不能再更改。它的回款计划随之裁减：没有收到回款的节点会被删除，已收到部分回款的节点降为已回款金额。',
+        description: '取消此订单？已取消的订单是最终状态：无法重新打开，其订单行也不能再更改。它的回款计划随之裁减：没有收到回款的节点会被删除，已收到部分回款的节点降为已回款金额。',
         successMessage: '订单 {{ record.name }} 已取消。',
+        submitText: '取消订单',
+        cancelText: '保留订单',
       },
       // Confirm Order on an order with no contract: submits it for approval (hotcrm#3090).
       submit_sales_order_approval: {
@@ -232,6 +234,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
     _validations: {
       seller_is_company: { message: '卖方公司必须是类型为“公司”的业务单元。' },
       seller_is_company_check: { message: '卖方公司必须是类型为“公司”的业务单元。' },
+      cancel_reason_required: { message: '请填写「取消原因」，再取消订单。' },
       shipped_after_order: { message: '发货日期不能早于下单日期' },
       sales_order_status_progression: { message: '不允许这样更改状态。订单按 草稿 → 已确认 → 已完成 推进，需要审批的订单先经过审批中；审批中和已确认可以退回草稿，草稿或已确认的订单可以取消。已完成和已取消是最终状态。' },
       contract_same_account: { message: '关联合同必须属于本订单的所属客户。' },
@@ -270,6 +273,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       submitted_by: { label: '提交人' },
       approved_amount: { label: '已批准金额', help: '这张订单最近一次审批批准的总金额。退回草稿后，只要总金额不高于它，订单无需审批即可再次确认。' },
       approval_reason: { label: '审批原因', help: '这张订单需要审批的原因。提交审批时写入。', options: { no_contract: '没有合同', discount_over: '折扣超过 30%', discount_unknown: '没有标准价，无法判断折扣', large_amount: '超过 50 万', over_quota: '超出框架协议额度', no_ceiling: '框架协议未约定总额' } },
+      cancel_reason: { label: '取消原因', help: '取消订单的原因，点「取消订单」时填写。' },
       approval_amount: { label: '审批金额', help: '审批据以决定的金额：订单总金额；超出框架协议额度时，为协议下的订单连同这张订单的累计金额。提交审批时写入。' },
       fulfillment_status: { label: '发货状态', options: { not_shipped: '未发货', partially_shipped: '部分发货', shipped: '已发货' } },
       seller_company: { label: '卖方公司', help: '签约和开票的卖方是哪家公司。自动填入本记录所属的公司，或取自来源单据的卖方。改动它不影响谁能查看或编辑这条记录。' },

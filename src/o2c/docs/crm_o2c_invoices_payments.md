@@ -160,6 +160,13 @@ red-reversed. A rep's invoice comes through an invoice request.
   **Confirmed** is checked, a first confirm included: an order with nothing
   invoiced or received passes. Edits of an order already confirmed are not
   checked.
+- **An order is not cancelled over an invoice that still counts.** While the
+  order's **Invoiced** is above zero, **Cancel Order** is refused with that
+  amount. An invoice whose red reversal is in progress counts until finance
+  registers the red invoice. Red-reverse or void the invoice first. When a
+  **Confirmed** order is cancelled, everyone in Accounts Receivable is told the
+  reason, who cancelled it, what was received and which invoice requests are
+  still open, so they can deal with the money and the requests.
 - **A framework agreement's value never goes below its figures either.**
   **Change** on an activated framework agreement, or an edit of a draft one,
   that would set its **Contract Value** below its **Invoiced** or its

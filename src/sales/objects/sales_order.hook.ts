@@ -264,6 +264,10 @@ const salesOrderWorkflow: Hook = {
       }
     }
 
+    // A copy of a cancelled order, made as a Draft, does not take its
+    // Cancellation Reason: the copy's own cancel asks for one (hotcrm#3278).
+    if (event === 'beforeInsert' && input.status !== 'cancelled' && input.cancel_reason != null) input.cancel_reason = null;
+
     // ─── The header totals follow their inputs ──────────────────────────
     //
     //   discount_amount = subtotal × discount%

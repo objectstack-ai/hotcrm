@@ -231,7 +231,7 @@ describe('an order on the booted stack', () => {
       const order = await draftOrder();
       const added = await addLine(order.id, { product_title: 'Line A', quantity: 1, unit_price: 200 });
       const path = status === 'completed' ? ['confirmed', 'completed'] : status === 'draft' ? [] : [status];
-      for (const step of path) await systemUpdate(verify, 'crm_sales_order', { id: order.id, status: step });
+      for (const step of path) await systemUpdate(verify, 'crm_sales_order', { id: order.id, status: step, ...(step === 'cancelled' ? { cancel_reason: 'Cancelled in test.' } : {}) });
       const { menu, server } = await rowMenuAndServer(verify, rep.token, 'crm_sales_order_line', added.body.id ?? added.body.record?.id, { quantity: 3 });
       expect(menu).toEqual(server);
       expect(server).toEqual({ edit: status === 'draft', delete: status === 'draft' });
@@ -243,7 +243,7 @@ describe('an order on the booted stack', () => {
     const order = await draftOrder();
     const jump = await call('PATCH', `/data/crm_sales_order/${order.id}`, { status: 'completed' });
     expect(jump.status).toBe(400);
-    expect((await call('PATCH', `/data/crm_sales_order/${order.id}`, { status: 'cancelled' })).status).toBe(200);
+    expect((await call('PATCH', `/data/crm_sales_order/${order.id}`, { status: 'cancelled', cancel_reason: 'Cancelled in test.' })).status).toBe(200);
     expect((await call('PATCH', `/data/crm_sales_order/${order.id}`, { status: 'draft' })).status).toBe(400);
   }, 60_000);
 
@@ -258,7 +258,7 @@ describe('an order on the booted stack', () => {
     const typedOrder = async (...path: string[]): Promise<Rec> => {
       const order = await draftOrder();
       expect((await patch(order.id, { subtotal: 1_000, discount: 10, tax: 50, shipping_handling: 20 })).status).toBe(200);
-      for (const status of path) expect((await patch(order.id, { status })).status, status).toBe(200);
+      for (const status of path) expect((await patch(order.id, { status, ...(status === 'cancelled' ? { cancel_reason: 'Cancelled in test.' } : {}) })).status, status).toBe(200);
       return stored('crm_sales_order', order.id);
     };
 
@@ -327,7 +327,7 @@ describe('an order on the booted stack', () => {
       const lines = await verify.rows('crm_sales_order_line', { crm_sales_order: order.id });
       // The pre-#2952 figure, as an upgraded database holds it.
       await verify.hooks.run('crm_sales_order', 'update', { id: order.id, subtotal: 33.33 }, { system: true });
-      for (const status of path) expect((await patch(order.id, { status })).status, status).toBe(200);
+      for (const status of path) expect((await patch(order.id, { status, ...(status === 'cancelled' ? { cancel_reason: 'Cancelled in test.' } : {}) })).status, status).toBe(200);
       await verify.hooks.run('crm_sales_order_line', 'update', { id: lines[0]!.id, description: 'Re-saved by the upgrade' }, { system: true });
       expect((await stored('crm_sales_order', order.id)).subtotal).toBe(expected);
     }, 60_000);
@@ -468,7 +468,7 @@ describe('an order on the booted stack', () => {
       return String(refusals.RECORD_LOCKED.reasons[key].message).replace('{{order}}', name);
     };
     const moved = async (id: string, ...path: string[]): Promise<void> => {
-      for (const status of path) expect((await call('PATCH', `/data/crm_sales_order/${id}`, { status })).status, status).toBe(200);
+      for (const status of path) expect((await call('PATCH', `/data/crm_sales_order/${id}`, { status, ...(status === 'cancelled' ? { cancel_reason: 'Cancelled in test.' } : {}) })).status, status).toBe(200);
     };
     /** A Draft order with one line, moved along `path`. */
     const orderAt = async (...path: string[]): Promise<Rec> => {

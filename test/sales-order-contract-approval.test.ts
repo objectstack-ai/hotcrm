@@ -421,7 +421,7 @@ describe('deleting the quote, opportunity or contact an order under a contract c
     ['Cancelled', ['cancelled']],
   ] as const)('%s: a sales manager deletes each, and the order stays with the link empty', async (_status, moves) => {
     const o = await sourced();
-    for (const status of moves) await systemUpdate(verify, 'crm_sales_order', { id: o.id, status });
+    for (const status of moves) await systemUpdate(verify, 'crm_sales_order', { id: o.id, status, ...(status === 'cancelled' ? { cancel_reason: 'Cancelled in test.' } : {}) });
     for (const source of SOURCES) {
       const res = await remove(manager, source, o[source]);
       expect(res.status, `${source}: ${await res.text()}`).toBe(200);

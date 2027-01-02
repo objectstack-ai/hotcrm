@@ -105,7 +105,9 @@ const draftContract = (orderId: string, form: 'order' | 'framework' = 'order') =
 // Confirm Order confirms them directly: the approval is not this suite's subject.
 const move = async (action: 'confirm_sales_order' | 'cancel_sales_order', orderId: string) => {
   if (action === 'confirm_sales_order') await systemUpdate(verify, 'crm_sales_order', { id: orderId, approved_amount: 1_000_000_000 });
-  return verify.actions.run('crm_sales_order', action, { as: rep.token, recordId: orderId });
+  return verify.actions.run('crm_sales_order', action, {
+    as: rep.token, recordId: orderId, params: action === 'cancel_sales_order' ? { cancel_reason: 'Cancelled in test.' } : {},
+  });
 };
 
 /** The sentence a refusal node answers with, as the flow declares it. */

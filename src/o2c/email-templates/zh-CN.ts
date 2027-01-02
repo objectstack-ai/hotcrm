@@ -34,6 +34,11 @@ export const zhCN: EmailTemplatePack = {
     subject: '发票 {{invoice}} 已红冲，红字发票 {{red_invoice}}',
     bodyHtml: '<p>财务已为你的红冲申请 {{number}} 登记红字发票 {{red_invoice}}。发票 {{invoice}} 已红冲，不再计入已开票。</p>',
   },
+  'crm.sales_order_cancelled': {
+    label: '订单已取消',
+    subject: '{{customer}} 的订单 {{order}} 已取消',
+    bodyHtml: '<p>{{canceller}} 取消了 {{customer}} 的订单 {{order}}。</p><p>取消原因：{{reason}}</p><p>已回款：{{received | number:2}}。未办结的开票申请：{{requests}}。</p>',
+  },
   'crm.contract_plan_adjust': {
     label: '调整合同回款计划',
     subject: '请调整 {{contract}} 的回款计划',

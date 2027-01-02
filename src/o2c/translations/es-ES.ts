@@ -1230,6 +1230,7 @@ export const esES: TranslationData = {
       _validations: {
         reconfirm_total_below_received: { message: 'El Precio Total de este pedido ({{ record.total_price | number:2 }}) es inferior a lo ya cobrado ({{ record.received_amount | number:2 }}). Resuelva primero el cobro en exceso, o fije un total de al menos esa cantidad, y luego confirme.' },
         reconfirm_total_below_invoiced: { message: 'El Precio Total de este pedido ({{ record.total_price | number:2 }}) es inferior a lo ya facturado ({{ record.invoiced_amount | number:2 }}) más lo que retienen sus solicitudes de factura en curso ({{ record.requested_amount | number:2 }}). Anule o corrija primero las facturas o las solicitudes, o fije un total de al menos la suma de ambos, y luego confirme.' },
+        cancel_with_invoices: { message: 'Este pedido no se puede cancelar: tiene facturas vigentes por {{ record.invoiced_amount | number:2 }}. Solicite su rectificación en rojo, o pida a finanzas que las anule, y después cancele el pedido. La rectificación en rojo cuenta cuando finanzas la registra.' },
       },
       fields: {
         planned_amount: {

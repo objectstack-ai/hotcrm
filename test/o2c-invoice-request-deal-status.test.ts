@@ -135,7 +135,7 @@ describe('the order\'s status on submit — invoice_request_quota (#3146)', () =
   it('a Cancelled order is refused', async () => {
     const order = await orderOf('confirmed');
     const id = await request({ crm_sales_order: order.id });
-    await systemUpdate(verify, 'crm_sales_order', { id: order.id, status: 'cancelled' });
+    await systemUpdate(verify, 'crm_sales_order', { id: order.id, status: 'cancelled', cancel_reason: 'Cancelled in test.' });
     await refused(await submit(id), id, CANCELLED);
     const zh = await submit(id, rep.token, 'zh-CN');
     expect(JSON.stringify(zh.body)).toContain('订单已取消，不能提交开票申请。');
@@ -210,7 +210,7 @@ describe('after the submit: the Order Check, no automatic rejection — sales_or
     await systemUpdate(verify, 'crm_sales_order', { id: order.id, status: 'confirmed' });
     await settle(async () => expect((await row('crm_invoice_request', id)).order_check ?? null).toBeNull());
 
-    await systemUpdate(verify, 'crm_sales_order', { id: order.id, status: 'cancelled' });
+    await systemUpdate(verify, 'crm_sales_order', { id: order.id, status: 'cancelled', cancel_reason: 'Cancelled in test.' });
     await settle(async () => expect(await row('crm_invoice_request', id)).toMatchObject({ status: 'in_approval', order_check: 'cancelled' }));
   });
 });

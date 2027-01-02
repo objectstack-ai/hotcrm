@@ -265,6 +265,20 @@ export const SalesOrder = ObjectSchema.create({
       description: 'Why the order needs approval. Written when it is submitted.',
     }),
 
+    // Why the order was cancelled (hotcrm#3278), asked by Cancel Order and
+    // required on the move to Cancelled (`cancel_reason_required` below). An
+    // order cancelled before it has none and needs none. `uiReadonly`: the
+    // button, the API and an import write it, nobody types it on the form.
+    cancel_reason: Field.textarea({
+      label: 'Cancellation Reason',
+      group: 'basic',
+      maxLength: 2000,
+      trackHistory: true,
+      uiReadonly: true,
+      visibleWhen: P`has(record.status) && record.status == "cancelled"`,
+      description: 'Why the order was cancelled. Cancel Order asks for it.',
+    }),
+
     // The amount the order's approval decides on (hotcrm#3091), stamped on
     // the save that submits it: the Total Price, or, for an order that takes
     // its framework agreement over its quota, what the agreement's orders
@@ -590,6 +604,24 @@ export const SalesOrder = ObjectSchema.create({
         completed: [],
         cancelled: [],
       },
+    },
+    {
+      // Cancelling needs a reason (hotcrm#3278), whoever writes it: the
+      // button, the API, an import, a flow. A transition gate (AGENTS.md
+      // rule 7): only the move to Cancelled is judged, so an order cancelled
+      // before the rule keeps every later edit. A create makes no move; a
+      // person's new order is a Draft (`sales_order_approval_status`), and a
+      // system load of history may hold an order cancelled long ago.
+      // `trim`, because `isBlank` takes blank spaces for a value.
+      name: 'cancel_reason_required',
+      type: 'cross_field',
+      severity: 'error',
+      events: ['update'],
+      fields: ['cancel_reason'],
+      message: 'Enter a Cancellation Reason to cancel this order.',
+      condition: P`has(record.status) && record.status == "cancelled"
+        && previous != null && (!has(previous.status) || previous.status != "cancelled")
+        && (!has(record.cancel_reason) || isBlank(trim(record.cancel_reason)))`,
     },
   ],
 });
