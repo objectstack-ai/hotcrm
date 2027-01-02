@@ -169,6 +169,12 @@ async function deal(stage = 'negotiation'): Promise<{ account: Rec; opp: Rec; it
   return { account: account!, opp: opp!, items };
 }
 
+/** Three more lines on the deal, whose ids sort against their numbers (#3129). Free, so the approved amount still covers the deal. */
+const moreLines = (oppId: string) => verify.seed('crm_opportunity_line_item', [3, 4, 5].map((line_number) => ({
+  id: `${9 - line_number}LINEORDER${String(k).padStart(6, '0')}`, crm_opportunity: oppId, crm_product: products[0]!.id,
+  quantity: 1, unit_price: 0, line_number,
+})));
+
 /** The rep closes the deal won — the transition the hand-off is bound to. */
 const closeWon = (oppId: string) =>
   verify.hooks.run('crm_opportunity', 'update', { id: oppId, stage: 'closed_won', win_reason: 'better_price' }, as(rep));
@@ -319,12 +325,19 @@ describe('billing hand-off — closed-won (#600)', () => {
 
     // An ARRAY, not a stringified one — `get_record`'s `limit > 1` is what makes
     // the node `find` instead of `findOne`.
-    // The SET is the claim — the read declares no order, and the engine
-    // returns rows in its own.
+    // The SET is the claim here; the order is a case of its own, below.
     expect(Array.isArray(body.line_items)).toBe(true);
     expect(body.line_items.map((r: Rec) => r.id).sort()).toEqual(items.map((r) => r.id).sort());
     expect(body.line_items.find((r: Rec) => r.id === items[0]!.id))
       .toMatchObject({ quantity: 10, unit_price: 18000, total_price: 162000 });
+  });
+
+  it('the line items go out in the deal\'s line order (#3129)', async () => {
+    const { opp } = await deal();
+    await moreLines(opp.id);
+    await closeWon(opp.id);
+    const [d] = await deliveriesFor(opp.id);
+    expect(d!.payload.line_items.map((r: Rec) => r.line_number)).toEqual([1, 2, 3, 4, 5]);
   });
 
   it('does NOT fire on a later edit of an already-won deal', async () => {
@@ -469,6 +482,14 @@ describe('billing hand-off — contract activation (#600)', () => {
     const items = await verify.rows('crm_opportunity_line_item', { crm_opportunity: contract.opp.id });
     expect(body.line_items.map((r: Rec) => r.id).sort()).toEqual(items.map((r) => r.id).sort());
     expect(body.line_items).toHaveLength(2);
+  });
+
+  it('the originating deal\'s line items go out in its line order (#3129)', async () => {
+    const contract = await contractInApproval();
+    await moreLines(contract.opp.id);
+    await activate(contract.id);
+    const [d] = await deliveriesFor(contract.id);
+    expect(d!.payload.line_items.map((r: Rec) => r.line_number)).toEqual([1, 2, 3, 4, 5]);
   });
 
   it('`activated`, not `active` — the value the card named does not exist', async () => {

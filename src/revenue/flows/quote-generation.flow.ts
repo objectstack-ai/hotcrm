@@ -48,7 +48,8 @@ const ADVANCE = `has(vars.oppRecord) && has(vars.oppRecord.stage)
  * exactly as it judges a typed one: `quote_line_item_price_fill` stamps the List
  * Price from the quote's price book (the field is `readonly`, so the flow does
  * not send one), `quote_line_item_product_title` names the line,
- * `quote_line_item_line_number` numbers it in the order the lines are read, and
+ * `quote_line_item_line_number` numbers it in the order the lines are read, which
+ * is the deal's line order (#3129), and
  * `quote_workflow` brings the quote's Subtotal to the lines' sum and derives from
  * it the header discount entered on the screen. A deal
  * with no lines leaves the loop empty, so its quote is the header alone, priced
@@ -249,11 +250,12 @@ export const QuoteGenerationFlow: Flow = {
     // Read after the quote exists, as the rep: a line is readable by whoever
     // can read its deal (`controlled_by_parent`). `limit` above 1 makes the
     // read a list, so a deal with no lines binds `[]` and the loop runs zero
-    // times: the header-only quote of before. `get_record` takes no sort, so
-    // the quote numbers its lines in the order they are read.
+    // times: the header-only quote of before. The quote numbers its lines in the
+    // order they are read, so the `sort` is what keeps the deal's order (#3129).
+    // `id` decides between equal numbers, as it does in the deal's own list.
     {
       id: 'get_opp_lines', type: 'get_record', label: 'Get Opportunity Lines',
-      config: { objectName: 'crm_opportunity_line_item', filter: { crm_opportunity: cel`recordId` }, limit: 1000, outputVariable: 'oppLines' },
+      config: { objectName: 'crm_opportunity_line_item', filter: { crm_opportunity: cel`recordId` }, sort: [{ field: 'line_number', order: 'asc' }, { field: 'id', order: 'asc' }], limit: 1000, outputVariable: 'oppLines' },
     },
     {
       id: 'copy_lines', type: 'loop', label: 'Copy Each Line',

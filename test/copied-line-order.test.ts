@@ -38,6 +38,16 @@ const seedLines = async (object: string, parentKey: string, parentId: string, li
   return items.map((p) => String(p.id));
 };
 
+/** The source's lines as its own list reads them, which is by number alone (`opportunity_line_item.view.ts`). */
+const listed = async (object: string, parentKey: string, parentId: string) => {
+  const res = await verify.apiAs(rep.token, 'POST', `/data/${object}/query`, {
+    where: { [parentKey]: parentId }, orderBy: [{ field: 'line_number', order: 'asc' }], limit: 50,
+  });
+  expect(res.status, await res.clone().text()).toBe(200);
+  const body = await res.json() as Rec;
+  return ((body.records ?? body.data?.records) as Rec[]).map((l) => l.crm_product);
+};
+
 const numbered = async (object: string, parentKey: string, parentId: string) =>
   (await verify.rows(object, { [parentKey]: parentId }))
     .sort((a, b) => a.line_number - b.line_number)
@@ -112,5 +122,30 @@ describe('a copied line keeps its place (#3129)', () => {
     const [late] = await products(['Late']);
     await verify.hooks.run('crm_quote_line_item', 'insert', { crm_quote: quoteId, crm_product: late!.id, quantity: 1 }, { as: rep.token });
     expect((await numbered('crm_quote_line_item', 'crm_quote', quoteId)).at(-1)).toEqual([4, late!.id]);
+  });
+
+  it('lines with the same number, or with none, are copied as the deal\'s own list shows them', async () => {
+    const { opp } = await newDeal();
+    const items = await seedLines('crm_opportunity_line_item', 'crm_opportunity', opp, [[1], [2], [2], [3], [4]]);
+    // Only a row older than the numbering has no number: a save would give it one, the driver does not.
+    const [last] = await verify.rows('crm_opportunity_line_item', { crm_opportunity: opp, crm_product: items[4] });
+    await verify.kernel.getService<Rec>('objectql').getDriverForObject('crm_opportunity_line_item')
+      .update('crm_opportunity_line_item', last!.id, { line_number: null });
+    const shown = await listed('crm_opportunity_line_item', 'crm_opportunity', opp);
+    expect(shown.filter((p) => p !== items[4])).toEqual([items[0], items[2], items[1], items[3]]);
+    const { quoteId } = await generate(opp);
+    expect(await numbered('crm_quote_line_item', 'crm_quote', quoteId)).toEqual(shown.map((p, i) => [i + 1, p]));
+  });
+
+  it('lines a rep saves together are numbered as entered, and the quote follows', async () => {
+    const { opp } = await newDeal();
+    const entered = (await products(['F', 'E', 'D', 'C', 'B', 'A'])).map((p) => String(p.id));
+    const res = await verify.apiAs(rep.token, 'POST', '/data/crm_opportunity_line_item/createMany',
+      entered.map((crm_product) => ({ crm_opportunity: opp, crm_product, quantity: 1, unit_price: 100 })));
+    expect(res.ok, await res.clone().text()).toBe(true);
+    const inOrder = entered.map((p, i) => [i + 1, p]);
+    expect(await numbered('crm_opportunity_line_item', 'crm_opportunity', opp)).toEqual(inOrder);
+    const { quoteId } = await generate(opp);
+    expect(await numbered('crm_quote_line_item', 'crm_quote', quoteId)).toEqual(inOrder);
   });
 });
