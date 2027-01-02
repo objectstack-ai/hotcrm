@@ -3,6 +3,7 @@
 import { ObjectSchema, Field } from '@objectstack/spec/data';
 import { P } from '@objectstack/spec';
 import { personName } from './_person-name';
+import { phoneKeyField } from './_phone-key';
 
 export const Contact = ObjectSchema.create({
   name: 'crm_contact',
@@ -271,6 +272,14 @@ export const Contact = ObjectSchema.create({
       group: 'contact_info',
     }),
 
+    // The numbers as the duplicate check compares them (#3276,
+    // `./_phone-key.ts`), written by `contact_integrity` on every save that
+    // carries the number. Hidden and read-only, as `company_normalized` is on
+    // the lead. Rows saved before the columns existed are filled by
+    // `phone_match_fill`.
+    phone_normalized: Field.text(phoneKeyField('Phone')),
+    mobile_normalized: Field.text(phoneKeyField('Mobile')),
+
     // Mailing Address — one structured `address` value, the same shape as
     // `crm_account.billing_address` and `crm_lead.address`, because a postal
     // address is one fact and AGENTS.md's field-type guidance names
@@ -363,6 +372,9 @@ export const Contact = ObjectSchema.create({
     { fields: ['crm_account'] },
     { fields: ['owner_id'] },
     { fields: ['last_name', 'first_name'] },
+    // `lead_duplicate_check` and the fill of older rows read by number (#3276).
+    { fields: ['phone_normalized'] },
+    { fields: ['mobile_normalized'] },
   ],
   
   // Display configuration. ADR-0079 `nameField` names the real field holding

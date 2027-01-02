@@ -270,6 +270,8 @@ const ROW_LABEL: Record<string, Record<'zh-Hans' | 'zh-Hant', string>> = {
   opportunity_stagnation: { 'zh-Hans': '停滞商机提醒', 'zh-Hant': '停滯商機提醒' },
   contract_renewal: { 'zh-Hans': '合同续约提醒', 'zh-Hant': '合約續約提醒' },
   case_sla_monitor: { 'zh-Hans': '工单 SLA 监控', 'zh-Hant': '工單 SLA 監控' },
+  // hotcrm#3276.
+  phone_match_fill: { 'zh-Hans': '为查重准备较早记录的电话号码', 'zh-Hant': '為查重準備較早紀錄的電話號碼' },
   task_due_reminder: { 'zh-Hans': '任务到期提醒', 'zh-Hant': '任務到期提醒' },
   // 开票交接, the zh-CN pack's own label for both flows (#3116).
   billing_handoff_closed_won: { 'zh-Hans': '开票交接：赢单', 'zh-Hant': '開票交接：贏單' },

@@ -154,7 +154,8 @@ new lead's email belongs to a contact instead (or to an older lead, for a lead
 created by hand or by a web form, or imported by someone who cannot see the
 older one), the lead is still created, and HotCRM sets its
 **Duplicate Status** to **Suspected** and links it to that record: a contact
-wins over a lead, and the oldest lead over newer ones. Review them in the **Suspected Duplicates** tab on **Leads**. A person
+wins over a lead, and the oldest lead over newer ones. Review them in the **Suspected Duplicates** tab on **Leads**. When no email matches, the phone
+numbers are compared (see [Leads](./crm_sales_leads.md)). A person
 sets **Confirmed** after checking that the two are the same; nothing is merged
 or deleted on its own.
 

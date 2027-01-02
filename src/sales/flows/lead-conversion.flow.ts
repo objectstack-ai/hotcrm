@@ -155,7 +155,7 @@ export const LeadConversionFlow: Flow = {
         // ""). A space is the one value that prints nothing a reader sees and
         // still counts as present. It says only what is true on every branch:
         // the two notices after it say what is reused and what is created.
-        description: '{{ duplicateWarning | default:"Suspected duplicate: intake flagged this lead as repeating an existing record with the same email address. Compare the linked record on the lead page before you continue." }} {{ existingAccountName | default:"No account you can see matches the company on this lead, so converting creates a new account named " }}{{ newAccountName | default:" is the existing account this lead will join" }}. {{ existingContactName | default:"No contact you can see has this lead\'s email address, so converting creates a new contact named" }}{{ contactMatchNote | default:"This lead has no email address, so converting creates a new contact named " }}{{ newContactName | default:"is the existing contact with this lead\'s email address: converting joins this lead to that contact and fills only its empty Phone, Mobile and Title" }}.',
+        description: '{{ duplicateWarning | default:"Suspected duplicate: intake flagged this lead as repeating an existing record with the same email address. Compare the linked record on the lead page before you continue." }}{{ phoneDuplicateWarning | default:"Suspected duplicate: intake flagged this lead as repeating an existing record with the same phone number. Compare the linked record on the lead page before you continue." }} {{ existingAccountName | default:"No account you can see matches the company on this lead, so converting creates a new account named " }}{{ newAccountName | default:" is the existing account this lead will join" }}. {{ existingContactName | default:"No contact you can see has this lead\'s email address, so converting creates a new contact named" }}{{ contactMatchNote | default:"This lead has no email address, so converting creates a new contact named " }}{{ newContactName | default:"is the existing contact with this lead\'s email address: converting joins this lead to that contact and fills only its empty Phone, Mobile and Title" }}.',
         // `visibleWhen` on a screen field is BARE CEL over the screen's own
         // field names — not the CEL value envelopes the rest of this flow uses
         // for filters and `update_record` fields, evaluated on the server. The
@@ -263,13 +263,13 @@ export const LeadConversionFlow: Flow = {
       // Branching is on edges `e21` / `e22` / `e25` — see `decision_account`.
       // Three ways out, because `duplicate_status` carries two different KINDS
       // of fact and they get different answers: the machine's `suspected` guess
-      // warns and lets the rep decide (`e21`), a person's `confirmed` verdict
+      // warns and lets the rep decide (`e21`, or `e21_phone` when the phone matched), a person's `confirmed` verdict
       // refuses outright (`e25`), and everything else converts silently (`e22`).
       id: 'decision_duplicate', type: 'decision', label: 'Duplicate Verdict?',
     },
     {
       // The warning names the record the way the UI names a person — by the
-      // email address the two records share — and NOT by
+      // email address or phone number the two records share — and NOT by
       // `duplicate_of_lead` / `duplicate_of_contact`, which hold ids. That is
       // the house rule `test/record-id-not-in-prose.test.ts` states for every
       // sentence a user reads: "the id goes in the relationship field that
@@ -294,8 +294,16 @@ export const LeadConversionFlow: Flow = {
         assignments: {
           // `null` lets the template print the translated note (`screen_1`).
           duplicateWarning: null,
+          phoneDuplicateWarning: ' ',
         },
       },
+    },
+    {
+      // The same note when the check matched the phone number (#3276): the
+      // template's other sentence. A lead flagged before `duplicate_matched_by`
+      // existed matched by email, so an empty one takes the node above.
+      id: 'warn_phone_duplicate', type: 'assignment', label: 'Compose Phone Duplicate Warning',
+      config: { assignments: { duplicateWarning: ' ', phoneDuplicateWarning: null } },
     },
     {
       // The other branch assigns `null`, which is what makes the warning
@@ -304,7 +312,7 @@ export const LeadConversionFlow: Flow = {
       // write the variable so no downstream read ever meets an unset one.
       id: 'no_duplicate_warning', type: 'assignment', label: 'No Duplicate Warning',
       // One space, the "present" value that prints nothing (see `screen_1`).
-      config: { assignments: { duplicateWarning: ' ' } },
+      config: { assignments: { duplicateWarning: ' ', phoneDuplicateWarning: ' ' } },
     },
     {
       // The REFUSAL. A `confirmed` duplicate is a person's verdict, and the app
@@ -1094,11 +1102,13 @@ export const LeadConversionFlow: Flow = {
     // refusal and converting the lead in the same run. Measured on
     // `AutomationEngine.evaluateCondition` across all seven record shapes; the
     // pin is in `test/lead-duplicate-visibility.test.ts`.
-    { id: 'e21', source: 'decision_duplicate', target: 'warn_duplicate', type: 'default', condition: P`has(vars.leadRecord) && has(vars.leadRecord.duplicate_status) && vars.leadRecord.duplicate_status == "suspected"`, label: 'Suspected' },
+    { id: 'e21', source: 'decision_duplicate', target: 'warn_duplicate', type: 'default', condition: P`has(vars.leadRecord) && has(vars.leadRecord.duplicate_status) && vars.leadRecord.duplicate_status == "suspected" && (!has(vars.leadRecord.duplicate_matched_by) || vars.leadRecord.duplicate_matched_by != "phone")`, label: 'Suspected, same email' },
+    { id: 'e21_phone', source: 'decision_duplicate', target: 'warn_phone_duplicate', type: 'default', condition: P`has(vars.leadRecord) && has(vars.leadRecord.duplicate_status) && vars.leadRecord.duplicate_status == "suspected" && has(vars.leadRecord.duplicate_matched_by) && vars.leadRecord.duplicate_matched_by == "phone"`, label: 'Suspected, same phone' },
     { id: 'e25', source: 'decision_duplicate', target: 'refuse_confirmed_duplicate', type: 'default', condition: P`has(vars.leadRecord) && has(vars.leadRecord.duplicate_status) && vars.leadRecord.duplicate_status == "confirmed"`, label: 'Confirmed' },
     { id: 'e22', source: 'decision_duplicate', target: 'no_duplicate_warning', type: 'default', condition: P`!has(vars.leadRecord) || !has(vars.leadRecord.duplicate_status) || (vars.leadRecord.duplicate_status != "suspected" && vars.leadRecord.duplicate_status != "confirmed")`, label: 'Clean' },
-    // Both clear duplicate branches pass the match-key guard before the form.
+    // Every clear duplicate branch passes the match-key guard before the form.
     { id: 'e23', source: 'warn_duplicate', target: 'decision_match_key', type: 'default' },
+    { id: 'e23_phone', source: 'warn_phone_duplicate', target: 'decision_match_key', type: 'default' },
     { id: 'e24', source: 'no_duplicate_warning', target: 'decision_match_key', type: 'default' },
     // ── The match-key guard (#2017) ────────────────────────────────────
     //

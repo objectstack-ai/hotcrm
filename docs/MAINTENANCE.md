@@ -276,6 +276,19 @@ lead-conversion flow reads (#626):
 | `crm_account.name_normalized` | `crm_account.name` | `account_protection` |
 | `crm_lead.company_normalized` | `crm_lead.company` | `lead_duplicate_check` |
 
+The phone match keys, `phone_normalized` and `mobile_normalized` on `crm_lead`
+and `crm_contact` (#3276), are derived the same way but **need no backfill by
+hand**: the packaged flow **Prepare Older Phone Numbers for the Duplicate
+Check** (`phone_match_fill`) fills them every hour. Each run reads at most 5,000
+rows for each of the four (`PHONE_FILL_LIMIT`) and ends *refused* when it read
+that many; the next run goes on with the rest. It saves each number as it is
+stored, so the row's Updated At moves and nothing else. Converted leads are
+left out. It does not run while scheduled work is off, on a Free hosted
+environment included, nor under the `isolated` tenancy, where a scheduled flow
+that names no organization is not armed. There, save the number of each row
+again as in the steps below (`{"phone": "…"}`, `{"mobile": "…"}`), or, under
+`isolated`, make one copy of the flow per organization as in §3.8 and leave it on.
+
 A **fresh install needs nothing here.** Seed writes run lifecycle hooks
 (`skipTriggers` suppresses record-change automation, not hooks — measured in
 #617), so every seeded and every subsequently created row gets its key stamped

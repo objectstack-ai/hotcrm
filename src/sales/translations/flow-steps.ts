@@ -17,6 +17,28 @@ import type { TranslationBundle } from '@objectstack/spec/system';
 export const CrmFlowStepTranslations: TranslationBundle = {
   'zh-CN': {
     flows: {
+      phone_match_fill: {
+        label: '为查重准备较早记录的电话号码',
+        nodes: {
+          start: { label: '开始（每小时）' },
+          find_contact_phones: { label: '查找还没有匹配键的联系人（电话）' },
+          loop_contact_phones: { label: '遍历这些联系人（电话）' },
+          save_contact_phones: { label: '原样再保存一次号码' },
+          find_contact_mobiles: { label: '查找还没有匹配键的联系人（手机）' },
+          loop_contact_mobiles: { label: '遍历这些联系人（手机）' },
+          save_contact_mobiles: { label: '原样再保存一次号码' },
+          find_lead_phones: { label: '查找还没有匹配键的未转化线索（电话）' },
+          loop_lead_phones: { label: '遍历这些未转化线索（电话）' },
+          save_lead_phones: { label: '原样再保存一次号码' },
+          find_lead_mobiles: { label: '查找还没有匹配键的未转化线索（手机）' },
+          loop_lead_mobiles: { label: '遍历这些未转化线索（手机）' },
+          save_lead_mobiles: { label: '原样再保存一次号码' },
+          check_complete: { label: '达到一次运行的上限了？' },
+          end_truncated: { label: '记录多于一次运行可读的数量' },
+          all_read: { label: '所有记录都已读取' },
+          end: { label: '结束' },
+        },
+      },
       account_approval: {
         nodes: {
           start: { label: '开始' },
@@ -68,6 +90,7 @@ export const CrmFlowStepTranslations: TranslationBundle = {
           send_notification: { label: '发送确认' },
           end: { label: '结束' },
           warn_duplicate: { label: '生成重复提醒' },
+          warn_phone_duplicate: { label: '生成电话重复提醒' },
           no_duplicate_warning: { label: '无重复提醒' },
           find_account: { label: '查找已有客户' },
           decision_lead_email: { label: '线索有邮箱？' },
@@ -355,6 +378,28 @@ export const CrmFlowStepTranslations: TranslationBundle = {
   },
   'ja-JP': {
     flows: {
+      phone_match_fill: {
+        label: '以前の電話番号を重複チェックに対応させる',
+        nodes: {
+          start: { label: '開始（毎時）' },
+          find_contact_phones: { label: '照合キーのない取引先責任者（電話）を検索' },
+          loop_contact_phones: { label: '取引先責任者（電話）を順に処理' },
+          save_contact_phones: { label: '同じ番号を保存し直す' },
+          find_contact_mobiles: { label: '照合キーのない取引先責任者（携帯電話）を検索' },
+          loop_contact_mobiles: { label: '取引先責任者（携帯電話）を順に処理' },
+          save_contact_mobiles: { label: '同じ番号を保存し直す' },
+          find_lead_phones: { label: '照合キーのない未変換リード（電話）を検索' },
+          loop_lead_phones: { label: '未変換リード（電話）を順に処理' },
+          save_lead_phones: { label: '同じ番号を保存し直す' },
+          find_lead_mobiles: { label: '照合キーのない未変換リード（携帯電話）を検索' },
+          loop_lead_mobiles: { label: '未変換リード（携帯電話）を順に処理' },
+          save_lead_mobiles: { label: '同じ番号を保存し直す' },
+          check_complete: { label: '上限に達した？' },
+          end_truncated: { label: '一回の上限を超える記録' },
+          all_read: { label: 'すべての記録を読み取り済み' },
+          end: { label: '終了' },
+        },
+      },
       account_approval: {
         nodes: {
           start: { label: '開始' },
@@ -406,6 +451,7 @@ export const CrmFlowStepTranslations: TranslationBundle = {
           send_notification: { label: '確認を送信' },
           end: { label: '終了' },
           warn_duplicate: { label: '重複の警告を作成' },
+          warn_phone_duplicate: { label: '電話番号の重複の警告を作成' },
           no_duplicate_warning: { label: '重複の警告なし' },
           find_account: { label: '既存の取引先を検索' },
           decision_lead_email: { label: 'リードにメールアドレスがありますか？' },
@@ -693,6 +739,28 @@ export const CrmFlowStepTranslations: TranslationBundle = {
   },
   'es-ES': {
     flows: {
+      phone_match_fill: {
+        label: 'Preparar los teléfonos antiguos para el control de duplicados',
+        nodes: {
+          start: { label: 'Inicio (cada hora)' },
+          find_contact_phones: { label: 'Buscar contactos por teléfono sin clave' },
+          loop_contact_phones: { label: 'Para cada uno: contactos por teléfono' },
+          save_contact_phones: { label: 'Guardar de nuevo el mismo número' },
+          find_contact_mobiles: { label: 'Buscar contactos por móvil sin clave' },
+          loop_contact_mobiles: { label: 'Para cada uno: contactos por móvil' },
+          save_contact_mobiles: { label: 'Guardar de nuevo el mismo número' },
+          find_lead_phones: { label: 'Buscar prospectos abiertos por teléfono sin clave' },
+          loop_lead_phones: { label: 'Para cada uno: prospectos abiertos por teléfono' },
+          save_lead_phones: { label: 'Guardar de nuevo el mismo número' },
+          find_lead_mobiles: { label: 'Buscar prospectos abiertos por móvil sin clave' },
+          loop_lead_mobiles: { label: 'Para cada uno: prospectos abiertos por móvil' },
+          save_lead_mobiles: { label: 'Guardar de nuevo el mismo número' },
+          check_complete: { label: '¿Se alcanzó el límite?' },
+          end_truncated: { label: 'Más registros de los que lee una ejecución' },
+          all_read: { label: 'Todos los registros leídos' },
+          end: { label: 'Fin' },
+        },
+      },
       account_approval: {
         nodes: {
           start: { label: 'Inicio' },
@@ -744,6 +812,7 @@ export const CrmFlowStepTranslations: TranslationBundle = {
           send_notification: { label: 'Enviar confirmación' },
           end: { label: 'Fin' },
           warn_duplicate: { label: 'Redactar el aviso de duplicado' },
+          warn_phone_duplicate: { label: 'Redactar el aviso de teléfono duplicado' },
           no_duplicate_warning: { label: 'Sin aviso de duplicado' },
           find_account: { label: 'Buscar la cuenta existente' },
           decision_lead_email: { label: '¿El prospecto tiene correo?' },

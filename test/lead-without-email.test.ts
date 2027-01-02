@@ -177,8 +177,9 @@ describe('what reads the email', () => {
   it('the duplicate check matches no record that has no email either', async () => {
     const [account] = await verify.seed('crm_account', [{ name: `No Email Dup ${++k}`, owner_id: rep.id }]);
     await verify.seed('crm_contact', [{ last_name: 'Blank', crm_account: account!.id, owner_id: rep.id }]);
-    await createLead({ mobile: MOBILE });
-    const made = await createLead({ mobile: MOBILE, email: '' });
+    // Two numbers: the same one would match by phone (#3276).
+    await createLead({ mobile: '13900000001' });
+    const made = await createLead({ mobile: '13900000002', email: '' });
     expect(await row('crm_lead', idOf(made.body))).toMatchObject({
       duplicate_status: null, duplicate_of_type: null, duplicate_of_contact: null, duplicate_of_lead: null,
     });

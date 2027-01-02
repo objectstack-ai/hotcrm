@@ -48,7 +48,7 @@
 | LEA-004 | 自动线索评分 | 未显式给分时按企业邮箱/电话/职位/行业/规模/营收加权计算 rating(1–5 整星) | `src/sales/objects/lead.hook.ts`(`lead_automation`) |
 | LEA-005 | 线索受理队列与派单 | 平台所有权队列(ADR-0142,#2395):`lead_intake` 队列成员为 `sales_rep`;分配规则 `lead_intake_assignment` 把无主线索按"未结线索最少"(least_loaded,未转化且非 Unqualified)派给成员,无成员时线索无主留在队列里,成员点「认领」接手 | `src/sales/queues/lead.queue.ts`、`src/sales/assignment-rules/lead.assignment-rule.ts` |
 | LEA-006 | Web-to-Lead 公开表单 | 匿名表单 `/forms/contact-us`(`allowAnonymous`),hook 补访客默认值并剥离伪造的转化/归属/查重字段 | `src/sales/forms/lead.form.ts`(`form` 项 `crm_lead.web_to_lead`,#2843)+ `src/sales/objects/lead.hook.ts` |
-| LEA-007 | 规范化与软性查重 | 邮箱小写化、公司名归一化(`company_normalized`);插入时按邮箱先查联系人后查线索,命中标 `suspected` | `src/sales/objects/lead.hook.ts`(`lead_duplicate_check`) |
+| LEA-007 | 规范化与软性查重 | 邮箱小写化、公司名归一化(`company_normalized`);电话与手机各有匹配键(`phone_normalized`、`mobile_normalized`,#3276);插入时先按邮箱、再按号码(大陆手机号单独匹配,其他号码还要姓名相同)先查联系人后查线索,命中标 `suspected` 并写明匹配依据;旧记录由 `phone_match_fill` 每小时补键 | `src/sales/objects/lead.hook.ts`(`lead_duplicate_check`) |
 | LEA-008 | 已转换线索锁定 | 转化后除叙述字段外冻结,引用字段置空按"链接不可清除"报错(级联删除误报修复) | `src/sales/objects/lead.hook.ts`(`lead_automation`) |
 | LEA-009 | 鉴定合格自动建任务 | status 变为 qualified 时自动创建 +2 天到期的 high 跟进任务给线索 owner | `src/sales/objects/lead.hook.ts`(`lead_automation`) |
 | LEA-010 | 线索转化向导 | 屏幕流:账户按归一化名去重复用、联系人按邮箱去重、可选建商机、回写转化字段并通知操作者 | `src/sales/flows/lead-conversion.flow.ts` + `src/sales/actions/lead.actions.ts`(`convert_lead`) |

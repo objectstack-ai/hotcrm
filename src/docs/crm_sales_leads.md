@@ -123,9 +123,33 @@ edit cannot empty the last one either.
 A lead without an email works like any other, with these differences:
 
 - The score gives no star for a company email address.
-- It is never marked as a suspected duplicate: that check compares email addresses.
+- The check for duplicates compares its phone numbers only.
 - **Enroll Members** on a campaign leaves it out and counts it as skipped.
   **Add to Campaign** still adds it.
+
+## When somebody is already in the system
+
+A new lead is compared with the contacts and then with the open leads, yours and
+your colleagues'. When one matches, the lead is saved with **Duplicate Status**
+Suspected, a link to the oldest match, and **Matched By**, which says whether the
+email address or the phone number is the same. Nothing is refused, and a status
+a person set is never changed.
+
+- **The email decides first.** The phone numbers are compared when it matches nothing.
+- **A mobile number of mainland China matches by itself.** +86 138 0000 1234 and
+  13800001234 are one number. **Phone** and **Mobile** are both compared with both.
+- **Any other number needs the same name too**, because a switchboard is shared.
+  010-12345678 and +86 10 1234 5678 are one number; an extension is left out.
+- **A number of another country** is compared with its country code. Write the code
+  with its +: without it, a US number can look like a mainland mobile.
+- **Fewer than 7 digits** are not compared.
+
+The link can name a record you cannot open. You then see that there is one and what
+matched, not whose it is.
+
+Contacts and leads saved before HotCRM compared phone numbers are made ready by an
+hourly flow. Until it has run, a new lead is not compared with them by phone. A lead
+that exists already is not marked afterwards.
 
 ## Converting a qualified lead
 

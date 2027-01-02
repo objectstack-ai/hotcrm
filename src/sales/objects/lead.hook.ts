@@ -440,7 +440,8 @@ const leadHook: Hook = {
             salutation: 'Salutation', first_name: 'First Name', last_name: 'Last Name',
             company: 'Company', company_normalized: 'Company (Normalized)',
             title: 'Job Title', industry: 'Industry', email: 'Email', phone: 'Phone',
-            mobile: 'Mobile', website: 'Website', status: 'Lead Status', rating: 'Lead Score',
+            mobile: 'Mobile', phone_normalized: 'Phone (Normalized)', mobile_normalized: 'Mobile (Normalized)',
+            website: 'Website', status: 'Lead Status', rating: 'Lead Score',
             lead_source: 'Lead Source', need_type: 'Need Type',
             need_type_label: 'Need Type (Text)', estimated_amount: 'Estimated Amount',
             conversion_approval_status: 'Conversion Approval', is_converted: 'Converted',
@@ -452,6 +453,7 @@ const leadHook: Hook = {
             last_contacted_date: 'Last Contacted', disqualification_reason: 'Disqualification Reason',
             duplicate_of_type: 'Duplicate Of', duplicate_of_lead: 'Duplicate Of Lead',
             duplicate_of_contact: 'Duplicate Of Contact', duplicate_status: 'Duplicate Status',
+            duplicate_matched_by: 'Matched By',
           };
           // A key that is no field of `crm_lead` has no label, and keeps its spelling.
           const attempted = [...new Set(violating.map((k) => FIELD_LABELS[k] ?? k))];
@@ -570,7 +572,7 @@ const leadHook: Hook = {
  * recorded as a fact instead of refused, so the public Web-to-Lead form never
  * answers a returning visitor with a save error.
  *
- * Four jobs, all `before`-phase so the values land in the same write:
+ * Five jobs, all `before`-phase so the values land in the same write:
  *
  * 1. **Normalize `email`** (trim + lowercase, a blank one to NULL), exactly as
  *    `contact_integrity` does on `crm_contact`. ⚠️ This is what makes the dedupe lookup below a
@@ -588,7 +590,13 @@ const leadHook: Hook = {
  *    as the email fold: the reader (a flow template) can compare two stored
  *    columns but cannot compute either one.
  *
- * 2. **Link a repeated address to the record it repeats** — on insert only.
+ * 1d. **Write the phone match keys** (#3276), `phone_normalized` and
+ *    `mobile_normalized`, so `+86 138 0000 1234` and `13800001234` compare
+ *    equal. The rules are in `./_phone-key.ts`.
+ *
+ * 2. **Link a repeated address or number to the record it repeats** — on insert only.
+ *    The email decides first; the numbers are compared when it found nothing.
+ *    `duplicate_matched_by` says which of the two it was.
  *    An existing `crm_contact` wins over an open lead: the prospect who already
  *    became a contact is the further-along record, and the one the conversion
  *    flow would reuse anyway. Within a kind the OLDEST record wins, so a cluster
@@ -618,22 +626,22 @@ const leadHook: Hook = {
  * writer's privilege. As the caller, job 2 saw only what the writer may read:
  * the anonymous form reads nothing, so a web duplicate always landed
  * unflagged, and a rep's scan missed a colleague's contact or lead. So the
- * hook elevates. Elevation reaches the two insert-time reads, the only
- * `ctx.api` calls here; what it writes is the verdict and the link on the NEW
- * lead, nothing else.
+ * hook elevates. Elevation reaches the insert-time reads, the only
+ * `ctx.api` calls here; what it writes is the verdict, the link and which
+ * detail matched on the NEW lead, nothing else. Of a record the writer may not
+ * open, it copies no name and no number (#3276).
  *
  * The verdict never reaches an anonymous submitter: ruling #2014 item 4 (B)
  * waited for objectstack#22437, and since 18.0.0-next.0 the form answers the
  * new record's id and nothing else, so no public form is an email-existence
  * oracle. `test/hooks-runtime.test.ts` pins that answer through the real door.
  *
- * AGENTS.md rule 10: both reads are pinned to the new lead's
- * `organization_id` when the writer named one, so a match is never found in
- * another organization. A person's write is confined by their own tenant,
- * which the elevated `ctx.api` keeps; the anonymous form names none here, and
- * lands only on an install with exactly one organization (with two, the
- * platform refuses an organization-less insert), so an unpinned read has no
- * other organization to reach.
+ * AGENTS.md rule 10: every read is pinned to one organization, the new lead's
+ * `organization_id` when the write names one, else the writer's own, so a
+ * match is never found in another organization (#3276). The anonymous form
+ * names neither and lands only on an install with exactly one organization
+ * (with two, the platform refuses an organization-less insert), so its
+ * unpinned read has no other organization to reach.
  */
 const leadDuplicateCheckHook: Hook = {
   name: 'lead_duplicate_check',
@@ -642,13 +650,56 @@ const leadDuplicateCheckHook: Hook = {
   priority: 300,
   runAs: 'system',
   description:
-    'Normalize lead email and company match key; flag a re-captured address as a suspected duplicate of the record it repeats.',
+    'Normalize lead email and the company and phone match keys; flag a re-captured address or phone number as a suspected duplicate of the record it repeats.',
   handler: async (ctx: HookContext) => {
+    // #3276. Mirrored from `./_phone-key.ts` because a lowered body has no
+    // module scope; `test/phone-key.test.ts` holds every copy to it.
+    function phoneKey(raw: unknown): string | null {
+      if (typeof raw !== 'string' || raw.trim() === '') return null;
+      // Full-width digits and signs, as a Chinese keyboard types them.
+      let text = raw.replace(/[\uff01-\uff5e]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).toLowerCase();
+      const digits = (part: string): string => part.replace(/\D/g, '');
+      // What follows a whole number is an extension or a second number.
+      for (const mark of text.matchAll(/ext|x|分机|分機|内线|內線|转|轉|#|,|;|、|\//g)) {
+        if (digits(text.slice(0, mark.index)).length < 7) continue;
+        text = text.slice(0, mark.index);
+        break;
+      }
+      const abroad = /^\D*\+|^\D*00/.test(text);
+      // `+44 (0)20 …`: the 0 is for callers inside the country.
+      if (abroad) text = text.replace(/\(0\)/, '');
+      // A complete mainland number, mobile or area code and number, or nothing.
+      const mainland = (number: string): string | undefined => {
+        const national = number.replace(/^0/, '');
+        return /^(1[3-9]\d{9}|(10|2\d)\d{8}|[3-9]\d{2}\d{7,8})$/.test(national) ? national : undefined;
+      };
+      const complete = (part: string): string | undefined => {
+        const all = digits(part).replace(/^00+/, '');
+        if (abroad) return all.startsWith('86') ? mainland(all.slice(2)) : undefined;
+        return mainland(all) ?? (all.startsWith('86') ? mainland(all.slice(2)) : undefined);
+      };
+      let key = complete(text);
+      if (key === undefined) {
+        // `010-12345678-801`: an extension with no word before it.
+        const tail = /^(.*\d)[\s)]*[-–—\s(*][\s(]*\d{1,6}[\s)]*$/.exec(text);
+        if (tail) key = complete(tail[1]!);
+      }
+      if (key === undefined) {
+        const all = digits(text);
+        const number = abroad ? all.replace(/^0+/, '') : all;
+        if (!abroad) key = number;
+        else key = number.startsWith('86') ? number.slice(2).replace(/^0/, '') : `+${number}`;
+      }
+      const length = digits(key).length;
+      return length < 7 || length > 15 ? '-' : key;
+    }
     const { event, input } = ctx;
 
     // A duplicate cluster larger than this is pathological; every member points
     // at the same origin either way, so the scan is bounded rather than paged.
     const SCAN_LIMIT = 50;
+    // The people behind one switchboard, among whom the same name is looked for.
+    const SWITCHBOARD_LIMIT = 500;
 
     /** Absent, null or whitespace — the shape `isBlank` tests in CEL. */
     const isBlank = (value: unknown): boolean =>
@@ -685,6 +736,14 @@ const leadDuplicateCheckHook: Hook = {
           : '';
       input.company_normalized = normalizedCompany === '' ? null : normalizedCompany;
     }
+
+    // 1d. The phone match keys (#3276), one for each of the two fields. An
+    //     insert writes both, so a caller's own value never stands; an update
+    //     only the one whose number it carries.
+    if (event === 'beforeInsert' || 'phone' in input) input.phone_normalized = phoneKey(input.phone);
+    if (event === 'beforeInsert' || 'mobile' in input) input.mobile_normalized = phoneKey(input.mobile);
+    // What matched is this hook's to say, like the keys.
+    if (event === 'beforeInsert') input.duplicate_matched_by = null;
 
     // 1c. Retire a duplicate claim once the record it named is gone.
     //
@@ -806,14 +865,19 @@ const leadDuplicateCheckHook: Hook = {
           // `trackHistory: true`, so who decided what, and when, stays on the
           // record's field history.
           input.duplicate_status = null;
+          input.duplicate_matched_by = null;
         }
+      } else if (!isBlank(previous?.duplicate_matched_by)) {
+        // A person who clears the claim or names another record: what matched
+        // was said about the record the check found (#3276).
+        const cleared = 'duplicate_status' in input && isBlank(input.duplicate_status);
+        const renamed = ['duplicate_of_type', 'duplicate_of_lead', 'duplicate_of_contact']
+          .some((key) => key in input && !isBlank(input[key]) && input[key] !== previous?.[key]);
+        if (cleared || renamed) input.duplicate_matched_by = null;
       }
     }
 
     if (event !== 'beforeInsert') return;
-    // No email, nothing to compare (#3275). ⛔ Never run the reads below with an
-    // empty one: a null filter matches every record that has no email either.
-    if (!email) return;
 
     // 2. Never overwrite an opinion the record already carries. The
     //    `duplicate_status` half is the load-bearing one: it is what keeps a
@@ -844,45 +908,76 @@ const leadDuplicateCheckHook: Hook = {
       return best;
     };
 
-    // The rule-10 pin on both reads below (see the note above the hook).
-    const organizationId =
-      typeof input.organization_id === 'string' && input.organization_id !== ''
-        ? input.organization_id
-        : undefined;
+    // The rule-10 pin on the reads below (see the note above the hook).
+    // The row's own first, then the writer's: a person's insert names none here.
+    const organizationId = [input.organization_id, ctx.user?.organizationId, ctx.session?.organizationId]
+      .find((candidate): candidate is string => typeof candidate === 'string' && candidate !== '');
     const inOrganization: Record<string, string> = organizationId ? { organization_id: organizationId } : {};
+
+    /** The record the new lead repeats: a contact before an open lead, the oldest of its kind. */
+    const link = async (
+      by: 'email' | 'phone',
+      read: (object: string, where: Record<string, unknown>) => Promise<Array<Record<string, unknown>>>,
+    ): Promise<boolean> => {
+      const contactId = original(await read('crm_contact', inOrganization));
+      // Open leads only. A predecessor that already converted is represented by
+      // the contact it created, which the line above matches on the same
+      // address or number — pointing at the locked lead instead would name a
+      // record nobody can work.
+      const leadId = contactId ? undefined : original(await read('crm_lead', { is_converted: false, ...inOrganization }));
+      if (!contactId && !leadId) return false;
+      input.duplicate_of_type = contactId ? 'crm_contact' : 'crm_lead';
+      if (contactId) input.duplicate_of_contact = contactId;
+      else input.duplicate_of_lead = leadId;
+      input.duplicate_status = 'suspected';
+      input.duplicate_matched_by = by;
+      return true;
+    };
 
     // Best-effort ENHANCEMENT, never a gate on the write. A failed read must not reject the very
     // submission this feature exists to accept, so the duplicate lands
     // unflagged rather than not landing at all.
     try {
-      const contacts = await api.object('crm_contact').find({
-        where: { email, ...inOrganization },
+      // The email decides first (#3276). ⛔ Never read with an empty one
+      // (#3275): a null filter matches every record that has no email either.
+      if (email && await link('email', async (object, where) => (await api.object(object).find({
+        where: { email, ...where },
         fields: ['id', 'created_at'],
         top: SCAN_LIMIT,
-      });
-      const contactId = original(contacts ?? []);
-      if (contactId) {
-        input.duplicate_of_type = 'crm_contact';
-        input.duplicate_of_contact = contactId;
-        input.duplicate_status = 'suspected';
-        return;
-      }
+      })) ?? [])) return;
 
-      // Open leads only. A predecessor that already converted is represented by
-      // the contact it created, which the branch above matches on the same
-      // address — pointing at the locked lead instead would name a record
-      // nobody can work.
-      const leads = await api.object('crm_lead').find({
-        where: { email, is_converted: false, ...inOrganization },
-        fields: ['id', 'created_at'],
-        top: SCAN_LIMIT,
+      // Then the numbers (#3276), each in either field of the other record. A
+      // mainland mobile belongs to one person and matches by itself. Any other
+      // number may be a switchboard, so it takes the same name too.
+      const keys = [...new Set([input.phone_normalized, input.mobile_normalized])]
+        .filter((key): key is string => typeof key === 'string' && key !== '-');
+      const mobiles = keys.filter((key) => /^1[3-9]\d{9}$/.test(key));
+      const shared = keys.filter((key) => !mobiles.includes(key));
+      // One name however it is split over the two fields, and in any letter
+      // case. A family name in Chinese, Japanese or Korean script comes first,
+      // the rule of `./_person-name.ts`, whose character class
+      // `test/person-name-order.test.ts` holds this literal equal to.
+      const nameOf = (row: Record<string, unknown>): string => {
+        const [given, family] = [row.first_name, row.last_name]
+          .map((part) => (typeof part === 'string' ? part.trim() : ''));
+        const name = /^[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uac00-\ud7af]/.test(family)
+          ? `${family}${given}`
+          : `${given}${family}`;
+        return name.replace(/\s+/g, '').toLowerCase();
+      };
+      const name = nameOf(input);
+      await link('phone', async (object, where) => {
+        const holding = async (numbers: string[], top: number): Promise<Array<Record<string, unknown>>> =>
+          numbers.length === 0 ? [] : (await api.object(object).find({
+            where: { ...where, $or: [{ phone_normalized: { $in: numbers } }, { mobile_normalized: { $in: numbers } }] },
+            fields: ['id', 'created_at', 'first_name', 'last_name'],
+            top,
+          })) ?? [];
+        return [
+          ...await holding(mobiles, SCAN_LIMIT),
+          ...(name ? await holding(shared, SWITCHBOARD_LIMIT) : []).filter((row) => nameOf(row) === name),
+        ];
       });
-      const leadId = original(leads ?? []);
-      if (leadId) {
-        input.duplicate_of_type = 'crm_lead';
-        input.duplicate_of_lead = leadId;
-        input.duplicate_status = 'suspected';
-      }
     } catch {
       // Swallow: see above. (No `console` in the L2 hook sandbox.)
     }

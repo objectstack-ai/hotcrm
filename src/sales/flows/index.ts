@@ -30,6 +30,7 @@ export { OpportunityStagnationFlow } from './opportunity-stagnation.flow';
 export { ForecastSnapshotFlow } from './forecast-snapshot.flow';
 export { ForecastOwnerRenameFlow } from './forecast-owner-rename.flow';
 export { LeadAssignmentFlow } from './lead-assignment.flow';
+export { PhoneMatchFillFlow } from './phone-match-fill.flow';
 export { ContactWelcomeFlow } from './contact-welcome.flow';
 export { OpportunityWonAlertFlow } from './opportunity-won-alert.flow';
 export { TaskUrgentAlertFlow } from './task-urgent-alert.flow';

@@ -56,7 +56,7 @@ const contactHook: Hook = {
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   priority: 200,
   description:
-    'Dedupe contacts by email and protect referenced contacts from deletion.',
+    'Dedupe contacts by email, keep the phone match keys, and protect referenced contacts from deletion.',
   // The delete refusal's English sentence is composed in the handler (counts
   // with their own plurals, a joined list); the other languages write one
   // sentence per combination of what holds the contact, from the counts.
@@ -104,8 +104,55 @@ const contactHook: Hook = {
       err.userMessage = userMessage;
       return err;
     }
+    // #3276. Mirrored from `./_phone-key.ts` because a lowered body has no
+    // module scope; `test/phone-key.test.ts` holds every copy to it.
+    function phoneKey(raw: unknown): string | null {
+      if (typeof raw !== 'string' || raw.trim() === '') return null;
+      // Full-width digits and signs, as a Chinese keyboard types them.
+      let text = raw.replace(/[\uff01-\uff5e]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).toLowerCase();
+      const digits = (part: string): string => part.replace(/\D/g, '');
+      // What follows a whole number is an extension or a second number.
+      for (const mark of text.matchAll(/ext|x|分机|分機|内线|內線|转|轉|#|,|;|、|\//g)) {
+        if (digits(text.slice(0, mark.index)).length < 7) continue;
+        text = text.slice(0, mark.index);
+        break;
+      }
+      const abroad = /^\D*\+|^\D*00/.test(text);
+      // `+44 (0)20 …`: the 0 is for callers inside the country.
+      if (abroad) text = text.replace(/\(0\)/, '');
+      // A complete mainland number, mobile or area code and number, or nothing.
+      const mainland = (number: string): string | undefined => {
+        const national = number.replace(/^0/, '');
+        return /^(1[3-9]\d{9}|(10|2\d)\d{8}|[3-9]\d{2}\d{7,8})$/.test(national) ? national : undefined;
+      };
+      const complete = (part: string): string | undefined => {
+        const all = digits(part).replace(/^00+/, '');
+        if (abroad) return all.startsWith('86') ? mainland(all.slice(2)) : undefined;
+        return mainland(all) ?? (all.startsWith('86') ? mainland(all.slice(2)) : undefined);
+      };
+      let key = complete(text);
+      if (key === undefined) {
+        // `010-12345678-801`: an extension with no word before it.
+        const tail = /^(.*\d)[\s)]*[-–—\s(*][\s(]*\d{1,6}[\s)]*$/.exec(text);
+        if (tail) key = complete(tail[1]!);
+      }
+      if (key === undefined) {
+        const all = digits(text);
+        const number = abroad ? all.replace(/^0+/, '') : all;
+        if (!abroad) key = number;
+        else key = number.startsWith('86') ? number.slice(2).replace(/^0/, '') : `+${number}`;
+      }
+      const length = digits(key).length;
+      return length < 7 || length > 15 ? '-' : key;
+    }
     const { event, input } = ctx;
     const api = ctx.api as HookApi | undefined;
+
+    // The keys `lead_duplicate_check` finds this contact by (#3276). An insert
+    // writes both, so a caller's own value never stands; an update only the one
+    // whose number it carries.
+    if (event === 'beforeInsert' || (event === 'beforeUpdate' && 'phone' in input)) input.phone_normalized = phoneKey(input.phone);
+    if (event === 'beforeInsert' || (event === 'beforeUpdate' && 'mobile' in input)) input.mobile_normalized = phoneKey(input.mobile);
 
     // Canonical email, on every insert and update that carries one: trimmed and
     // lower-cased, the lead hook's form. Email is optional since #2683, and a

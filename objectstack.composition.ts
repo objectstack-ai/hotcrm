@@ -110,7 +110,7 @@ import {
 
 // Flows — the registration order the single `allFlows` array used to hold.
 import {
-  ContactWelcomeFlow, ForecastSnapshotFlow, ForecastOwnerRenameFlow, LeadAssignmentFlow,
+  ContactWelcomeFlow, ForecastSnapshotFlow, ForecastOwnerRenameFlow, LeadAssignmentFlow, PhoneMatchFillFlow,
   AccountApprovalFlow, AccountResubmitApprovalFlow,
   AccountApprovalReminderFlow,
   LeadConversionFlow, LeadConversionAccountRevenueFlow, LeadConversionApprovalFlow,
@@ -244,6 +244,8 @@ export const appFlows = [
   // Re-titles a renamed user's forecasts (#2435).
   ForecastOwnerRenameFlow,
   LeadAssignmentFlow,
+  // Phone match keys for rows saved before them (#3276).
+  PhoneMatchFillFlow,
   ContactWelcomeFlow,
   OpportunityWonAlertFlow,
   TaskUrgentAlertFlow,

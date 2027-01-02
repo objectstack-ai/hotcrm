@@ -155,6 +155,8 @@ export const customer: Record<string, ObjectTranslationData> = {
       email: { label: '邮箱' },
       phone: { label: '电话' },
       mobile: { label: '手机' },
+      phone_normalized: { label: '电话（规范化）', help: '查重的匹配键：电话只保留数字，去掉分机号和中国大陆的国家代码。由钩子维护，请勿直接编辑。' },
+      mobile_normalized: { label: '手机（规范化）', help: '查重的匹配键：手机只保留数字，去掉分机号和中国大陆的国家代码。由钩子维护，请勿直接编辑。' },
       title: { label: '职位' },
       department: {
         label: '部门',

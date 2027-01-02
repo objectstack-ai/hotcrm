@@ -4,6 +4,7 @@ import { ObjectSchema, Field } from '@objectstack/spec/data';
 import type { SelectOption } from '@objectstack/spec/data';
 import { F, P, expression } from '@objectstack/spec';
 import { personName, personNameSource } from './_person-name';
+import { phoneKeyField } from './_phone-key';
 
 /**
  * Duplicate Of — `crm_lead.duplicate_of_type`, the discriminator half of the
@@ -279,6 +280,14 @@ export const Lead = ObjectSchema.create({
       format: 'phone',
       group: 'contact_info',
     }),
+
+    // The numbers as the duplicate check compares them (#3276,
+    // `./_phone-key.ts`), written by `lead_duplicate_check` on every save that
+    // carries the number. Hidden and read-only, as `company_normalized` is on
+    // the lead. Rows saved before the columns existed are filled by
+    // `phone_match_fill`.
+    phone_normalized: Field.text(phoneKeyField('Phone')),
+    mobile_normalized: Field.text(phoneKeyField('Mobile')),
 
     website: Field.url({
       label: 'Website',
@@ -739,6 +748,23 @@ export const Lead = ObjectSchema.create({
         { label: 'Confirmed', value: 'confirmed', color: '#FF0000' },
       ],
     }),
+
+    // What the intake check matched (#3276), so nobody compares two email
+    // addresses when it was the phone. It says which detail is the same and
+    // nothing else of the other record, which the reader may not be able to
+    // open. Written by `lead_duplicate_check` alone; empty on a lead flagged
+    // before the field existed, all of which matched by email.
+    duplicate_matched_by: Field.select({
+      label: 'Matched By',
+      group: 'duplicates',
+      readonly: true,
+      description: 'What is the same on this lead and on the record it may repeat.',
+      visibleWhen: P`has(record.duplicate_matched_by) && !isBlank(record.duplicate_matched_by)`,
+      options: [
+        { label: 'The same email address', value: 'email' },
+        { label: 'The same phone number', value: 'phone' },
+      ],
+    }),
   },
 
   // Lifecycle transitions are enforced via a `state_machine` validation rule
@@ -763,6 +789,9 @@ export const Lead = ObjectSchema.create({
     { fields: ['status'] },
     { fields: ['company'] },
     { fields: ['email'] },
+    // The intake lookup by number, and the fill of older rows (#3276).
+    { fields: ['phone_normalized'] },
+    { fields: ['mobile_normalized'] },
   ],
   
   // API surface. History → Field.trackHistory (ADR-0052).

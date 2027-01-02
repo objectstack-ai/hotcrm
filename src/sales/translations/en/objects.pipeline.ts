@@ -44,6 +44,8 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       full_name: { label: 'Full Name' },
       industry: { label: 'Industry' },
       mobile: { label: 'Mobile' },
+      phone_normalized: { label: 'Phone (Normalized)', help: 'Match key for the duplicate check: Phone as digits, without an extension and without the country code of mainland China. Maintained by a hook, never edit directly.' },
+      mobile_normalized: { label: 'Mobile (Normalized)', help: 'Match key for the duplicate check: Mobile as digits, without an extension and without the country code of mainland China. Maintained by a hook, never edit directly.' },
       website: { label: 'Website' },
       rating: { label: 'Lead Score', help: 'Leave blank and a new lead is scored for you (1-5 stars) from its email domain, phone or mobile, job title, industry and company size. The manual page Leads — Routing & Conversion lists what each one adds.' },
       converted_account: { label: 'Converted Account' },
@@ -81,6 +83,11 @@ export const pipeline: Record<string, ObjectTranslationData> = {
         label: 'Duplicate Status',
         help: 'Suspected = flagged automatically at intake. Confirmed = a human verified the match.',
         options: { suspected: 'Suspected', confirmed: 'Confirmed' },
+      },
+      duplicate_matched_by: {
+        label: 'Matched By',
+        help: 'What is the same on this lead and on the record it may repeat.',
+        options: { email: 'The same email address', phone: 'The same phone number' },
       },
       display_title: { label: 'Display Title' },
       company_normalized: {
@@ -127,7 +134,7 @@ export const pipeline: Record<string, ObjectTranslationData> = {
         label: 'Suspected Duplicates',
         emptyState: {
           title: 'No Suspected Duplicates',
-          message: 'Nothing to review — every re-captured email has been checked.',
+          message: 'Nothing to review — every re-captured email and phone number has been checked.',
         },
       },
     },
