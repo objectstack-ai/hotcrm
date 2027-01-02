@@ -78,8 +78,8 @@ not move, and the message names the campaign or the person. The same two
 refusals apply however else a member is created: **New** on a campaign's
 member list, an import, or the API.
 
-A contact with no email address is added, not refused: you picked that person.
-Only **Enroll Members** leaves such a contact out, and counts it as skipped,
+A lead or a contact with no email address is added, not refused: you picked that
+person. Only **Enroll Members** leaves such a person out, and counts it as skipped,
 because it builds its list from the people an email can reach.
 
 ## Campaign Auto-Completion — every night

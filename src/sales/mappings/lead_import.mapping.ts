@@ -9,8 +9,9 @@ import { DISQUALIFICATION_REASON_SYNONYMS, INDUSTRY_SYNONYMS, LEAD_SOURCE_SYNONY
  *
  * Lead-specific things to know:
  *
- * - **Email is the business key** (`required` on the object), so a re-run of
- *   the same file updates the existing lead instead of creating a twin. The
+ * - **Email is the business key**, so a re-run of the same file updates the
+ *   existing lead instead of creating a twin. It is optional (#3275): a row
+ *   without one is matched to nothing, so it creates a lead on every run. The
  *   entry lower-cases the address first, the form the lead hook stores:
  *   without that, a capital letter in the cell did create a twin (#3005).
  * - **`status` has a default of `new`** — leave the column blank and the lead

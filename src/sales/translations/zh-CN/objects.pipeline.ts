@@ -48,8 +48,8 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       duplicate_disqualification_requires_survivor: {
         message: '以重复为由取消线索资格时，必须指明保留的记录并将重复状态设为已确认',
       },
-      email_required: {
-        message: '电子邮件为必填项',
+      email_or_phone_required: {
+        message: '请填写邮箱、电话或手机，三项中至少填一项。',
       },
       // At least one name part (#2684).
       person_name_required: {

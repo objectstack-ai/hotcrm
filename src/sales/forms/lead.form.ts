@@ -38,8 +38,11 @@ export const WebToLeadForm = defineForm({
         // submission with both empty — a form entry cannot say "one of two".
         'first_name',
         'last_name',
-        { field: 'email',      required: true, span: 'full' },
+        // One of the three is enough (#3275), judged like the name parts: by
+        // the lead's own `email_or_phone_required` rule.
+        { field: 'email', span: 'full' },
         'phone',
+        'mobile',
         'title',
       ],
     },

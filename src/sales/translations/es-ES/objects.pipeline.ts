@@ -48,8 +48,8 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       duplicate_disqualification_requires_survivor: {
         message: 'Descalificar un prospecto como duplicado exige nombrar el registro superviviente y marcar el estado de duplicado como Confirmado',
       },
-      email_required: {
-        message: 'El correo electrónico es obligatorio',
+      email_or_phone_required: {
+        message: 'Introduzca un correo electrónico, un teléfono o un móvil. Con uno de los tres basta.',
       },
       // At least one name part (#2684).
       person_name_required: {

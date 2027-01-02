@@ -52,7 +52,7 @@ The idempotency it promised is real. It comes from a business key instead:
 | `crm_contact_import` | Email |
 | `crm_lead_import` | Email |
 
-Re-run the same file and matching rows are updated rather than duplicated. In the wizard, **Match on** is the same idea chosen by hand. Cross-object references work the same way: a contact names its account by *Account Name*, not by a legacy id.
+Re-run the same file and matching rows are updated rather than duplicated. A contact or lead row without an email matches nothing, so it creates a record on every run. In the wizard, **Match on** is the same idea chosen by hand. Cross-object references work the same way: a contact names its account by *Account Name*, not by a legacy id.
 
 Account names are matched **verbatim**, though — *Acme Corp* and *ACME Corp* are two different accounts. Letter case in the Email column does not matter to the contact and lead mappings: *Ada@Example.com* finds the record that holds *ada@example.com*.
 

@@ -26,7 +26,7 @@ HotCRM 內建三組 **匯入對應（import mapping）**。對應就是儲存好
 | `crm_lead_import` | 線索 | 電子郵件（Email） |
 
 由於每組對應都以業務主鍵比對，**重複匯入同一個檔案是更新而非重複建立** —— 在表格中
-改好一欄，再上傳一次即可。*Email* 欄不區分大小寫：*Ada@Example.com* 會更新儲存為
+改好一欄，再上傳一次即可。例外是沒有 *Email* 的聯絡人列和線索列：每次都會新建一筆記錄。*Email* 欄不區分大小寫：*Ada@Example.com* 會更新儲存為
 *ada@example.com* 的聯絡人或線索。
 
 ## 從清單檢視進 —— 匯入精靈
@@ -201,7 +201,9 @@ curl -X POST "$HOTCRM/api/v1/data/import/jobs/$JOB_ID/undo" -H "Authorization: B
 `Disqualification Reason` · `Need Type` · `Estimated Amount` · `Lead Source` ·
 `Annual Revenue` · `Employees` · `Lead Owner Email` · `Description`
 
-*Company* 與 *Email* 為必填，*First Name* 與 *Last Name* 至少填一項。*Lead Status* 留空時，線索
+*Company* 為必填，*First Name* 與 *Last Name* 至少填一項，*Email*、*Phone* 與 *Mobile* 至少填一項。
+線索按 *Email* 比對：沒有 *Email* 的列每次都會新建一筆線索，所以重新執行同一個檔案會再建一次。
+即使整欄都空著，也請保留 *Email* 這一欄：沒有這一欄的檔案會被拒絕。*Lead Status* 留空時，線索
 會落為 **New**。有兩種狀態要求同一列再填一格，因為線索本身就這樣要求：
 
 - **Unqualified**（也可寫作 *Disqualified* 或 *Closed - Not Converted*）的線索

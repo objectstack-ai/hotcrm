@@ -114,6 +114,19 @@ pinyin: names in Chinese, Japanese or Korean script come after Latin names. A
 search for the whole name as it reads, such as **张伟** or *Mira Costa*, finds
 the lead.
 
+## How to reach the person
+
+A lead needs at least one of **Email**, **Phone** and **Mobile**. With none of the
+three it is not saved: not from the form, the web form, an import or the API. An
+edit cannot empty the last one either.
+
+A lead without an email works like any other, with these differences:
+
+- The score gives no star for a company email address.
+- It is never marked as a suspected duplicate: that check compares email addresses.
+- **Enroll Members** on a campaign leaves it out and counts it as skipped.
+  **Add to Campaign** still adds it.
+
 ## Converting a qualified lead
 
 Use **Convert** on a qualified lead. A short screen asks whether to create an
@@ -126,6 +139,9 @@ opportunity (and for its name and amount). On confirm, the system creates:
   to most recently, so the campaign's results count the deal.
 
 You don't re-key anything — company and contact details carry over from the lead.
+
+A lead without an email address always becomes a new contact, and the screen
+says so. An existing contact without an email address is never picked up.
 
 A contact's email address is unique, so when a contact you can see already has
 the lead's email address, the lead joins that contact instead of creating a new

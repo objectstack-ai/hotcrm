@@ -60,8 +60,8 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       duplicate_disqualification_requires_survivor: {
         message: '重複を理由にリードを失格とする場合は、残すレコードを指定し、重複ステータスを「確認済み」にする必要があります',
       },
-      email_required: {
-        message: 'メールアドレスは必須です',
+      email_or_phone_required: {
+        message: 'メールアドレス、電話、携帯電話のうち、少なくとも一つを入力してください。',
       },
       // At least one name part (#2684).
       person_name_required: {

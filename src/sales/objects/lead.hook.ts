@@ -106,7 +106,7 @@ const leadHook: Hook = {
     }
     function computeRating(input: Record<string, unknown>): number {
       let score = 0;
-      const email = typeof input.email === 'string' ? input.email : '';
+      const email = typeof input.email === 'string' ? input.email.trim() : '';
       // Phone OR mobile (#2946 item 8): a lead reached on a mobile alone was
       // scored as having no number at all.
       const phone = [input.phone, input.mobile].filter((v) => typeof v === 'string').join('').trim();
@@ -564,8 +564,8 @@ const leadHook: Hook = {
  *
  * Four jobs, all `before`-phase so the values land in the same write:
  *
- * 1. **Normalize `email`** (trim + lowercase), exactly as `contact_integrity`
- *    does on `crm_contact`. ⚠️ This is what makes the dedupe lookup below a
+ * 1. **Normalize `email`** (trim + lowercase, a blank one to NULL), exactly as
+ *    `contact_integrity` does on `crm_contact`. ⚠️ This is what makes the dedupe lookup below a
  *    plain equality match: there is no case-insensitive predicate to lean on —
  *    ObjectQL's `$regex` compiles to a LIKE *substring* on SQL, which would
  *    match `a@b.com` inside `xa@b.com` — so the canonical form has to be
@@ -648,8 +648,11 @@ const leadDuplicateCheckHook: Hook = {
 
     // 1. Canonical email. `input.email` is absent on a partial update; leave it
     //    alone then rather than writing an empty string over a real address.
+    //    A blank one is stored as NULL (#3275), so "has no email" is one value
+    //    for every reader that filters on the column.
     if (typeof input.email === 'string') {
-      input.email = input.email.trim().toLowerCase();
+      const canonical = input.email.trim().toLowerCase();
+      input.email = canonical === '' ? null : canonical;
     }
     const email = typeof input.email === 'string' ? input.email : '';
 
@@ -799,7 +802,10 @@ const leadDuplicateCheckHook: Hook = {
       }
     }
 
-    if (event !== 'beforeInsert' || !email) return;
+    if (event !== 'beforeInsert') return;
+    // No email, nothing to compare (#3275). ⛔ Never run the reads below with an
+    // empty one: a null filter matches every record that has no email either.
+    if (!email) return;
 
     // 2. Never overwrite an opinion the record already carries. The
     //    `duplicate_status` half is the load-bearing one: it is what keeps a

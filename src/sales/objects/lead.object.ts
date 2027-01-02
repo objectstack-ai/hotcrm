@@ -257,10 +257,14 @@ export const Lead = ObjectSchema.create({
     // column indexed in the constraint's absence — the intake dedupe lookup, the
     // `crm_lead_import` upsert key and the conversion flow all read leads by
     // email on every write.
+    //
+    // Optional (#3275): `email_or_phone_required` below asks for an email, a
+    // phone or a mobile. `notNull: false` is declared, not left out, for the
+    // reason given on `first_name`: an upgrade relaxes the column on it. A
+    // blank address is stored as NULL, never `''` (`lead_duplicate_check`).
     email: Field.email({
       label: 'Email',
-      required: true,
-      storage: { notNull: true },
+      storage: { notNull: false },
       group: 'contact_info',
     }),
 
@@ -825,11 +829,15 @@ export const Lead = ObjectSchema.create({
   // test/object-validation-predicates.test.ts, which fails the build otherwise.
   validations: [
     {
-      name: 'email_required',
+      // One way to reach the person (#3275): an email, a phone or a mobile.
+      // The same total, trimming shape as `person_name_required` below, and
+      // like it this holds at every door: the forms, the public web form, the
+      // API, an import, and an edit that empties the last of the three.
+      name: 'email_or_phone_required',
       type: 'script',
       severity: 'error',
-      message: 'Email is required',
-      condition: P`!has(record.email) || isBlank(record.email)`,
+      message: 'Enter an email, a phone or a mobile. One of the three is enough.',
+      condition: P`!((has(record.email) && record.email != null && !isBlank(trim(record.email))) || (has(record.phone) && record.phone != null && !isBlank(trim(record.phone))) || (has(record.mobile) && record.mobile != null && !isBlank(trim(record.mobile))))`,
     },
     {
       // At least one name part (#2684) — the same rule as `crm_contact`'s, and
