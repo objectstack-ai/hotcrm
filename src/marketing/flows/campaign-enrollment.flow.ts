@@ -55,7 +55,7 @@ const LEFT_OUT = [{ email: null }, { email_opt_out: true }, { email_opt_out: nul
  *
  * "Has an email" is a criterion of this segment screen, not a rule of every
  * way onto a campaign (ruled on #3006, letter C): Add to Campaign, New, an
- * import and the API add a contact with no email address. "Not converted" is
+ * import and the API add a lead or contact with no email address. "Not converted" is
  * likewise held by this screen only: Add to Campaign and a direct create add
  * a converted lead today. Three rules hold at every door: the campaign is
  * open and the person has not opted out (`campaign-member-enroll.flow.ts` and
@@ -321,7 +321,7 @@ export const CampaignEnrollmentFlow: Flow = {
           status: cel`leadStatus`,
           is_converted: false,
           // A segment criterion, like `is_converted`, not a rule of every door
-          // (#3006, letter C). A lead's Email is required, so it selects nobody.
+          // (#3006, letter C). Since #3275 a lead may have no email.
           email: { $ne: null },
           // This is email-campaign enrollment — honour the opt-out flag.
           // `campaign_member_optout_sync` populates it: an unsubscribed member

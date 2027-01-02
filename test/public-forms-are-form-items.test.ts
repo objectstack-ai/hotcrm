@@ -56,7 +56,7 @@ const PUBLIC_FORMS: PublicForm[] = [
     slug: 'contact-us',
     title: { en: 'Contact Us', 'zh-CN': '联系我们' },
     fields: [
-      'first_name', 'last_name', 'email', 'phone', 'title',
+      'first_name', 'last_name', 'email', 'phone', 'mobile', 'title',
       'company', 'website', 'industry', 'number_of_employees', 'annual_revenue',
       'description',
     ],

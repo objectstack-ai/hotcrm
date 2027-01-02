@@ -50,7 +50,7 @@ A flow fires one of three ways, set by its start node:
 
 > **Auto-launch needs the `triggers` capability.** Record-change and scheduled flows only fire when the stack's `requires` list includes `triggers` — it installs the record-change + schedule trigger providers (schedule triggers also use the job service). Screen flows are always launched manually.
 
-**Built-in flows in HotCRM** (69). Each row carries the flow's own label — the name listed under a package's **Flow** in App Studio ([how to get there](#switching-a-packaged-flow)), and the name you pick from in **App Studio → Developer → Flow Runs**, so a run you are chasing can be looked up here verbatim:
+**Built-in flows in HotCRM** (70). Each row carries the flow's own label — the name listed under a package's **Flow** in App Studio ([how to get there](#switching-a-packaged-flow)), and the name you pick from in **App Studio → Developer → Flow Runs**, so a run you are chasing can be looked up here verbatim:
 
 | Flow | Trigger | What it does |
 | --- | --- | --- |
@@ -121,6 +121,7 @@ A flow fires one of three ways, set by its start node:
 | **Forecast Snapshot** | Schedule (daily 3 AM) | Upsert a current-quarter forecast row per active opportunity owner — pipeline, best case, commit and closed-won totals |
 | **Stalled Deal Alert** | Schedule (daily 7:30 AM) | Nudge owners about open opportunities stuck in a stage too long |
 | **Contract Renewal Reminder** | Schedule (daily 8 AM) | Open renewal tasks/opportunities for contracts nearing their `end_date` |
+| **Prepare Older Phone Numbers for the Duplicate Check** | Schedule (hourly) | Make contacts and open leads saved before the duplicate check compared phone numbers ready for it, with system privilege, so new leads are compared with them too. Their phone numbers stay as they are, and no older lead is marked. It adds up to two entries to a record's history, one each for Phone and Mobile. Never runs under `isolated` tenancy (see *Scheduled automation* below). Ships switched **ON** |
 | **Case SLA Monitor** | Schedule (hourly) | Flag and escalate open cases past their SLA due date |
 | **Task Due Reminder** | Schedule (hourly) | Notify owners of tasks whose reminder time has arrived |
 
@@ -134,9 +135,9 @@ See [Developers › Extending Objects](/docs/developers/extending-objects) if yo
 
 ## Scheduled automation
 
-Time-based automation is implemented as **scheduled flows** — flows whose start node carries a cron schedule. The ten `Schedule` rows above are the complete set; there is no separate scheduled-job metadata to look for. They run via the job service, so the `triggers` capability is paired with `job` (both ship in the default slate).
+Time-based automation is implemented as **scheduled flows** — flows whose start node carries a cron schedule. The eleven `Schedule` rows above are the complete set; there is no separate scheduled-job metadata to look for. They run via the job service, so the `triggers` capability is paired with `job` (both ship in the default slate).
 
-> **From ObjectStack 19.1.0, scheduled flows run by default; a deployment turns them off.** The platform runs package-authored scheduled work whenever `OS_AUTOMATION_SCHEDULED_WORK_ENABLED` is unset; from 17.5.0 until 19.1.0 unset meant off. Setting it to `false` (`0`, `off` and `no` also count) turns all of it off: none of the ten flows above runs — no contract or quote expiry, no SLA monitor, no reminders (account approvals included), no forecast snapshots. Any other value, an empty one included, also reads as off and is reported as mistyped. `os doctor` prints the effective value. A deployment upgrading from an earlier release that never set the variable starts running these flows after the upgrade, and they write records and send notifications: set it to `false` before upgrading to keep them off. Under the `isolated` tenancy posture a scheduled flow must also name the organization it acts as; these ten do not, so they are not armed there.
+> **From ObjectStack 19.1.0, scheduled flows run by default; a deployment turns them off.** The platform runs package-authored scheduled work whenever `OS_AUTOMATION_SCHEDULED_WORK_ENABLED` is unset; from 17.5.0 until 19.1.0 unset meant off. Setting it to `false` (`0`, `off` and `no` also count) turns all of it off: none of the eleven flows above runs — no contract or quote expiry, no SLA monitor, no reminders (account approvals included), no forecast snapshots. Any other value, an empty one included, also reads as off and is reported as mistyped. `os doctor` prints the effective value. A deployment upgrading from an earlier release that never set the variable starts running these flows after the upgrade, and they write records and send notifications: set it to `false` before upgrading to keep them off. Under the `isolated` tenancy posture a scheduled flow must also name the organization it acts as; these eleven do not, so they are not armed there.
 >
 > **Several servers, or a hosted environment.** A deployment that runs several servers also needs a cluster driver they share, or the variable set to `false` on every server but one; otherwise every sweep and notification runs once per server. Where a host composes its own kernel, as a hosted environment does, the host's scheduled-work policy outranks the variable, and a tenant administrator has no server variable to set: ask your host whether scheduled work is on. `os doctor` reads the variable alone, so there the startup summary is what says whether these flows are bound.
 

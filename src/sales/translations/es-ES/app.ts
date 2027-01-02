@@ -1,5 +1,6 @@
 // Copyright (c) 2025 ObjectStack. Licensed under the Apache-2.0 license.
 
+import { PHONE_FILL_LIMIT } from '../../flows/phone-match-fill.flow';
 import type { TranslationData } from '@objectstack/spec/system';
 import { CONTRACT_DRAFT_NODE_IDS } from '../../flows/_contract-draft';
 
@@ -630,6 +631,12 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         status_review: { label: 'Revisión del Cambio de Estado' },
       },
     },
+    // The fill of the phone match keys (#3276); its step names are in `../flow-steps.ts`.
+    phone_match_fill: {
+      refusals: {
+        end_truncated: { message: `Esta ejecución leyó ${PHONE_FILL_LIMIT} registros de un mismo tipo, el máximo que lee una ejecución, así que pueden quedar otros. La siguiente, dentro de una hora, sigue con ellos. Si todas terminan así, los pasos de la ejecución muestran los registros rechazados: corríjalos primero.` },
+      },
+    },
     lead_conversion: {
       label: 'Proceso de conversión de prospecto',
       screens: {
@@ -642,7 +649,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
           // one hole holds a name and each `default:` is the OTHER branch's
           // words. Keep every hole, in this order, with a `default:` each
           // (see `screen_1` in `lead-conversion.flow.ts`).
-          description: '{{ duplicateWarning | default:"Posible duplicado: al registrarlo, el sistema detectó que este prospecto repite un registro existente con la misma dirección de correo. Compare el registro vinculado en la página del prospecto antes de continuar." }} {{ existingAccountName | default:"Ninguna cuenta que usted pueda ver coincide con la empresa de este prospecto, así que la conversión crea una cuenta nueva llamada " }}{{ newAccountName | default:" es la cuenta existente a la que se unirá este prospecto" }}. {{ existingContactName | default:"Ningún contacto que usted pueda ver tiene la dirección de correo de este prospecto, así que la conversión crea un contacto nuevo llamado " }}{{ newContactName | default:" es el contacto existente con la dirección de correo de este prospecto: la conversión une este prospecto a ese contacto y solo rellena su Teléfono, Móvil y Cargo vacíos" }}.',
+          description: '{{ duplicateWarning | default:"Posible duplicado: al registrarlo, el sistema detectó que este prospecto repite un registro existente con la misma dirección de correo. Compare el registro vinculado en la página del prospecto antes de continuar." }}{{ phoneDuplicateWarning | default:"Posible duplicado: al registrarlo, el sistema detectó que este prospecto repite un registro existente con el mismo número de teléfono. Compare el registro vinculado en la página del prospecto antes de continuar." }} {{ existingAccountName | default:"Ninguna cuenta que usted pueda ver coincide con la empresa de este prospecto, así que la conversión crea una cuenta nueva llamada " }}{{ newAccountName | default:" es la cuenta existente a la que se unirá este prospecto" }}. {{ existingContactName | default:"Ningún contacto que usted pueda ver tiene la dirección de correo de este prospecto, así que la conversión crea un contacto nuevo llamado" }}{{ contactMatchNote | default:"Este prospecto no tiene dirección de correo, así que la conversión crea un contacto nuevo llamado " }}{{ newContactName | default:"es el contacto existente con la dirección de correo de este prospecto: la conversión une este prospecto a ese contacto y solo rellena su Teléfono, Móvil y Cargo vacíos" }}.',
           fields: {
             createOpportunity: { label: '¿Crear oportunidad?' },
             opportunityName: { label: 'Nombre de Oportunidad' },

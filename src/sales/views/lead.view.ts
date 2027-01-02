@@ -210,6 +210,34 @@ export const LeadViews = defineView({
     },
 
     /**
+     * Overdue Follow-up (#3280): open leads whose follow-up date has passed, the
+     * longest overdue first, with both numbers on the row to call from. "Open"
+     * is not converted and not Unqualified; `status` is asked as well as the
+     * flag, for a lead stored at Converted without it (#2189). `{today}`
+     * resolves on the read path, as in `contract.view.ts`. Everyone sees the
+     * leads they can open, so there is no owner condition.
+     */
+    overdue_follow_up: {
+      name: 'overdue_follow_up',
+      type: 'grid',
+      label: 'Overdue Follow-up',
+      userActions: { editInline: true, hideFields: true },
+      data: { provider: 'object', object: 'crm_lead' },
+      columns: ['full_name', 'company', 'phone', 'mobile', 'rating', 'next_followup_date', 'owner_id'],
+      filter: [
+        { field: 'next_followup_date', operator: 'less_than', value: '{today}' },
+        { field: 'is_converted', operator: 'equals', value: false },
+        { field: 'status', operator: 'in', value: ['new', 'contacted', 'qualified'] },
+      ],
+      sort: [{ field: 'next_followup_date', order: 'asc' }],
+      emptyState: {
+        title: 'No Overdue Follow-ups',
+        message: 'No open lead you can see is past its follow-up date.',
+        icon: 'calendar-check',
+      },
+    },
+
+    /**
      * High Priority Leads
      */
     high_priority: {
@@ -231,7 +259,7 @@ export const LeadViews = defineView({
     /**
      * Suspected Duplicates — the review queue behind the intake flag (#598).
      *
-     * `lead_duplicate_check` marks a re-captured email `suspected` and links it
+     * `lead_duplicate_check` marks a re-captured email or phone number `suspected` and links it
      * to the record it repeats. Without a place to SEE that set, the flag would
      * be a column nobody reads: the reviewer opens this queue, compares the two
      * records, and either clears the flag or disqualifies the lead as a
@@ -244,7 +272,7 @@ export const LeadViews = defineView({
       userActions: { editInline: true, hideFields: true },
       data: { provider: 'object', object: 'crm_lead' },
       columns: [
-        'full_name', 'company', 'email',
+        'full_name', 'company', 'email', 'duplicate_matched_by',
         'duplicate_of_type', 'duplicate_of_lead', 'duplicate_of_contact',
         'status', 'owner_id',
       ],
@@ -256,7 +284,7 @@ export const LeadViews = defineView({
       sort: [{ field: 'created_at', order: 'asc' }],
       emptyState: {
         title: 'No Suspected Duplicates',
-        message: 'Nothing to review — every re-captured email has been checked.',
+        message: 'Nothing to review — every re-captured email and phone number has been checked.',
         icon: 'copy',
       },
     },

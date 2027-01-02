@@ -1,5 +1,6 @@
 // Copyright (c) 2025 ObjectStack. Licensed under the Apache-2.0 license.
 
+import { PHONE_FILL_LIMIT } from '../../flows/phone-match-fill.flow';
 import type { TranslationData } from '@objectstack/spec/system';
 import { CONTRACT_DRAFT_NODE_IDS } from '../../flows/_contract-draft';
 
@@ -631,6 +632,12 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
         status_review: { label: '状态变更审核' },
       },
     },
+    // The fill of the phone match keys (#3276); its step names are in `../flow-steps.ts`.
+    phone_match_fill: {
+      refusals: {
+        end_truncated: { message: `本次运行读取了 ${PHONE_FILL_LIMIT} 条同一类记录，这是一次运行可读的上限，可能还有剩余。一小时后的下一次运行会继续处理。如果每次都这样结束，说明有记录被拒绝：在本次运行的步骤里查看是哪些，先改正它们。` },
+      },
+    },
     lead_conversion: {
       label: '线索转化流程',
       screens: {
@@ -643,7 +650,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
           // one hole holds a name and each `default:` is the OTHER branch's
           // words. Keep every hole, in this order, with a `default:` each
           // (see `screen_1` in `lead-conversion.flow.ts`).
-          description: '{{ duplicateWarning | default:"疑似重复：录入时系统发现这条线索与一条已有记录的邮箱相同。继续之前，请到线索页面比对关联的那条记录。" }} {{ existingAccountName | default:"没有你能查看的客户与该线索的公司匹配，因此转化会新建一个客户，名称为 " }}{{ newAccountName | default:" 是该线索将加入的现有客户" }}。{{ existingContactName | default:"没有你能查看的联系人使用这条线索的邮箱，因此转化会新建一个联系人，名称为 " }}{{ newContactName | default:" 是使用这条线索邮箱的现有联系人：转化会把这条线索并入该联系人，只补填它空着的「电话」「手机」和「职位」" }}。',
+          description: '{{ duplicateWarning | default:"疑似重复：录入时系统发现这条线索与一条已有记录的邮箱相同。继续之前，请到线索页面比对关联的那条记录。" }}{{ phoneDuplicateWarning | default:"疑似重复：录入时系统发现这条线索与一条已有记录的电话号码相同。继续之前，请到线索页面比对关联的那条记录。" }} {{ existingAccountName | default:"没有你能查看的客户与该线索的公司匹配，因此转化会新建一个客户，名称为 " }}{{ newAccountName | default:" 是该线索将加入的现有客户" }}。{{ existingContactName | default:"没有你能查看的联系人使用这条线索的邮箱，因此转化会新建一个联系人，名称为" }}{{ contactMatchNote | default:"这条线索没有邮箱，因此转化会新建一个联系人，名称为 " }}{{ newContactName | default:"是使用这条线索邮箱的现有联系人：转化会把这条线索并入该联系人，只补填它空着的「电话」「手机」和「职位」" }}。',
           fields: {
             createOpportunity: { label: '是否创建商机？' },
             opportunityName: { label: '商机名称' },

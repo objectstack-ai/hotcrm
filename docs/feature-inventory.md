@@ -48,14 +48,14 @@
 | LEA-004 | 自动线索评分 | 未显式给分时按企业邮箱/电话/职位/行业/规模/营收加权计算 rating(1–5 整星) | `src/sales/objects/lead.hook.ts`(`lead_automation`) |
 | LEA-005 | 线索受理队列与派单 | 平台所有权队列(ADR-0142,#2395):`lead_intake` 队列成员为 `sales_rep`;分配规则 `lead_intake_assignment` 把无主线索按"未结线索最少"(least_loaded,未转化且非 Unqualified)派给成员,无成员时线索无主留在队列里,成员点「认领」接手 | `src/sales/queues/lead.queue.ts`、`src/sales/assignment-rules/lead.assignment-rule.ts` |
 | LEA-006 | Web-to-Lead 公开表单 | 匿名表单 `/forms/contact-us`(`allowAnonymous`),hook 补访客默认值并剥离伪造的转化/归属/查重字段 | `src/sales/forms/lead.form.ts`(`form` 项 `crm_lead.web_to_lead`,#2843)+ `src/sales/objects/lead.hook.ts` |
-| LEA-007 | 规范化与软性查重 | 邮箱小写化、公司名归一化(`company_normalized`);插入时按邮箱先查联系人后查线索,命中标 `suspected` | `src/sales/objects/lead.hook.ts`(`lead_duplicate_check`) |
+| LEA-007 | 规范化与软性查重 | 邮箱小写化、公司名归一化(`company_normalized`);电话与手机各有匹配键(`phone_normalized`、`mobile_normalized`,#3276);插入时先按邮箱、再按号码(大陆手机号单独匹配,其他号码还要姓名相同)先查联系人后查线索,命中标 `suspected` 并写明匹配依据;旧记录由 `phone_match_fill` 每小时补键 | `src/sales/objects/lead.hook.ts`(`lead_duplicate_check`) |
 | LEA-008 | 已转换线索锁定 | 转化后除叙述字段外冻结,引用字段置空按"链接不可清除"报错(级联删除误报修复) | `src/sales/objects/lead.hook.ts`(`lead_automation`) |
 | LEA-009 | 鉴定合格自动建任务 | status 变为 qualified 时自动创建 +2 天到期的 high 跟进任务给线索 owner | `src/sales/objects/lead.hook.ts`(`lead_automation`) |
 | LEA-010 | 线索转化向导 | 屏幕流:账户按归一化名去重复用、联系人按邮箱去重、可选建商机、回写转化字段并通知操作者 | `src/sales/flows/lead-conversion.flow.ts` + `src/sales/actions/lead.actions.ts`(`convert_lead`) |
 | LEA-011 | 新线索路由 SLA | 新建即路由:热线索(rating≥4)1 天跟进期限并发热线索告警,普通线索 3 天 | `src/sales/flows/lead-assignment.flow.ts` |
 | LEA-012 | 排定跟进 | 屏幕流收集下一步动作/到期日/类型/优先级,创建任务并同步线索 `next_followup_date` | `src/sales/flows/schedule-followup.flow.ts` + `src/sales/actions/lead.actions.ts`(`schedule_followup`) |
 | LEA-013 | 批量加入活动 | 列表多选批量动作(逐行分派):每行以调用者身份启动 `campaign_lead_member_enroll` 流程,去重后插入活动成员(记录选择器选活动);无活动成员创建权的 profile 不显示该动作,服务端也拒绝(400 `FLOW_FAILED`) | `src/sales/actions/lead.actions.ts`(`create_campaign`)+ `src/marketing/flows/campaign-member-enroll.flow.ts` |
-| LEA-014 | 线索列表视图族 | 默认列表 + 7 个具名视图:我的/热线索/高优/疑似重复/状态看板/日历/卡片 | `src/sales/views/lead.view.ts` |
+| LEA-014 | 线索列表视图族 | 默认列表 + 8 个具名视图:我的/热线索/逾期未跟进(#3280)/高优/疑似重复/状态看板/日历/卡片 | `src/sales/views/lead.view.ts` |
 | LEA-015 | 线索表单族 | 已移除 (#2725):6 个布局展示表单(分 tab 详情/转化向导/分栏/抽屉/弹窗/条件示范)控制台没有任何入口能打开,已删除;新建与编辑对话框用默认 `form`,公开表单见 LEA-006 | `src/sales/views/lead.view.ts` |
 | LEA-016 | 线索详情页 | 平台默认记录页,不再有自写页(#2382;两条重复提示按 #2740 随页删除,「重复线索管理」分组排第二(紧接身份信息)并默认展开,显示重复状态与重复的那条记录,转化时疑似重复照样提醒、已确认重复照样拒绝);要点条、状态 path、明细、相关列(未完成任务)、时间线均由对象元数据派生,页头动作按 `order` 排序 | `src/sales/objects/lead.object.ts` |
 | LEA-017 | AI 线索鉴定技能 | 按 BANT 四维打 0–100 分并给下一步建议;≥70 且经人工确认才调用转化动作 | `src/sales/skills/lead-qualification.skill.ts` |

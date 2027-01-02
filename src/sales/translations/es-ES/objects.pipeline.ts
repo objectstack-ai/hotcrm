@@ -48,8 +48,8 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       duplicate_disqualification_requires_survivor: {
         message: 'Descalificar un prospecto como duplicado exige nombrar el registro superviviente y marcar el estado de duplicado como Confirmado',
       },
-      email_required: {
-        message: 'El correo electrónico es obligatorio',
+      email_or_phone_required: {
+        message: 'Introduzca un correo electrónico, un teléfono o un móvil. Con uno de los tres basta; un teléfono o un móvil necesita al menos 7 dígitos.',
       },
       // At least one name part (#2684).
       person_name_required: {
@@ -92,6 +92,8 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       // coincidir literalmente entre ambas pantallas.
       industry: { label: 'Industria' },
       mobile: { label: 'Móvil' },
+      phone_normalized: { label: 'Teléfono (Normalizado)', help: 'Clave de coincidencia para el control de duplicados: el Teléfono solo con cifras, sin extensión y sin el código de país de China continental. Lo mantiene un hook, nunca lo edite directamente.' },
+      mobile_normalized: { label: 'Móvil (Normalizado)', help: 'Clave de coincidencia para el control de duplicados: el Móvil solo con cifras, sin extensión y sin el código de país de China continental. Lo mantiene un hook, nunca lo edite directamente.' },
       website: { label: 'Sitio Web' },
       rating: { label: 'Puntuación de Prospecto', help: 'Si se deja en blanco, el prospecto nuevo se puntúa automáticamente (1-5 estrellas) según el dominio del correo, el teléfono o el móvil, el cargo, el sector y el tamaño de la empresa. La página Prospectos del manual indica cuánto suma cada uno.' },
       next_followup_date: { label: 'Próxima Fecha de Seguimiento' },
@@ -153,6 +155,11 @@ export const pipeline: Record<string, ObjectTranslationData> = {
         help: 'Sospechoso = marcado automáticamente en la captura. Confirmado = una persona verificó la coincidencia.',
         options: { suspected: 'Sospechoso', confirmed: 'Confirmado' },
       },
+      duplicate_matched_by: {
+        label: 'Coincide por',
+        help: 'Lo que es igual en este prospecto y en el registro que puede repetir.',
+        options: { email: 'La misma dirección de correo', phone: 'El mismo número de teléfono' },
+      },
     },
     _views: {
       all_leads: {
@@ -165,11 +172,18 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       my_leads: { label: 'Mis Prospectos' },
       high_priority: { label: 'Alta Prioridad' },
       hot_leads: { label: '🔥 Prospectos Calientes' },
+      overdue_follow_up: {
+        label: 'Seguimiento Vencido',
+        emptyState: {
+          title: 'Sin seguimientos vencidos',
+          message: 'Ningún prospecto abierto que puedas ver ha superado su fecha de seguimiento.',
+        },
+      },
       suspected_duplicates: {
         label: 'Duplicados Sospechosos',
         emptyState: {
           title: 'Sin duplicados sospechosos',
-          message: 'Nada que revisar: se han comprobado todos los correos recapturados.',
+          message: 'Nada que revisar: se han comprobado todos los correos y teléfonos recapturados.',
         },
       },
     },

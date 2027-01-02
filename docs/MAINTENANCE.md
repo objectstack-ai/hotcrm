@@ -145,7 +145,8 @@ The quote's Line Items Total and the deal's Pre-Discount Amount are roll-ups
 **A field that becomes optional needs `os migrate apply` on a self-run
 database.** When HotCRM relaxes a field that used to be NOT NULL, it declares
 `storage: { notNull: false }` on it (`crm_contact.email`, hotcrm#2683; the
-`first_name` and `last_name` of `crm_contact` and `crm_lead`, #2684). A managed install or upgrade of the package relaxes the column by
+`first_name` and `last_name` of `crm_contact` and `crm_lead`, #2684;
+`crm_lead.email`, #3275). A managed install or upgrade of the package relaxes the column by
 itself; a self-run server does not at boot — it logs one
 `[schema-drift] … declares \`storage: { notNull: false }\`` line per column,
 and a save that leaves the field empty is refused as *required* until the
@@ -274,6 +275,21 @@ lead-conversion flow reads (#626):
 | --- | --- | --- |
 | `crm_account.name_normalized` | `crm_account.name` | `account_protection` |
 | `crm_lead.company_normalized` | `crm_lead.company` | `lead_duplicate_check` |
+
+The phone match keys, `phone_normalized` and `mobile_normalized` on `crm_lead`
+and `crm_contact` (#3276), are derived the same way but **need no backfill by
+hand**: the packaged flow **Prepare Older Phone Numbers for the Duplicate
+Check** (`phone_match_fill`) fills them every hour. Each run reads at most 5,000
+rows for each of the four (`PHONE_FILL_LIMIT`) and ends *refused* when it read
+that many; the next run goes on with the rest. It saves each number as it is
+stored: no value a person entered changes, but each save moves the row's Updated
+At and adds an entry to its history. Phone and Mobile are saved separately, so a
+row with both gets two. Converted leads are left out. It does not run while
+scheduled work is off, on a Free hosted environment included, and never under the
+`isolated` tenancy, where a scheduled flow that names no organization is not
+armed. There, save the number of each row
+again as in the steps below (`{"phone": "…"}`, `{"mobile": "…"}`), or, under
+`isolated`, make one copy of the flow per organization as in §3.8 and leave it on.
 
 A **fresh install needs nothing here.** Seed writes run lifecycle hooks
 (`skipTriggers` suppresses record-change automation, not hooks — measured in

@@ -60,8 +60,8 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       duplicate_disqualification_requires_survivor: {
         message: '重複を理由にリードを失格とする場合は、残すレコードを指定し、重複ステータスを「確認済み」にする必要があります',
       },
-      email_required: {
-        message: 'メールアドレスは必須です',
+      email_or_phone_required: {
+        message: 'メールアドレス、電話、携帯電話のうち、少なくとも一つを入力してください。電話と携帯電話は7桁以上の数字が必要です。',
       },
       // At least one name part (#2684).
       person_name_required: {
@@ -101,6 +101,8 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       is_converted: { label: '変換済み' },
       description: { label: '説明' },
       mobile: { label: '携帯電話' },
+      phone_normalized: { label: '電話（正規化）', help: '重複チェックの照合キー。電話を数字だけにし、内線番号と中国本土の国番号を除いたもの。フックが自動で維持します。直接編集しないでください。' },
+      mobile_normalized: { label: '携帯電話（正規化）', help: '重複チェックの照合キー。携帯電話を数字だけにし、内線番号と中国本土の国番号を除いたもの。フックが自動で維持します。直接編集しないでください。' },
       website: { label: 'Webサイト' },
       rating: { label: 'リードスコア', help: '空欄のままにすると、新しいリードはメールのドメイン、電話番号または携帯電話、役職、業種、会社規模から自動で採点されます（1〜5 段階）。各項目の加点はマニュアルの「リード」ページに記載しています。' },
       converted_account: { label: '変換後の取引先' },
@@ -161,6 +163,11 @@ export const pipeline: Record<string, ObjectTranslationData> = {
         help: '「重複の疑い」= 登録時に自動で付与。「重複確定」= 担当者が一致を確認済み。',
         options: { suspected: '重複の疑い', confirmed: '重複確定' },
       },
+      duplicate_matched_by: {
+        label: '一致した項目',
+        help: 'このリードと、重複の可能性があるレコードで同じもの。',
+        options: { email: '同じメールアドレス', phone: '同じ電話番号' },
+      },
     },
     _views: {
       all_leads: {
@@ -173,11 +180,18 @@ export const pipeline: Record<string, ObjectTranslationData> = {
       my_leads: { label: '私のリード' },
       high_priority: { label: '優先度高' },
       hot_leads: { label: '🔥 ホットリード' },
+      overdue_follow_up: {
+        label: 'フォローアップ期限切れ',
+        emptyState: {
+          title: '期限切れのフォローアップはありません',
+          message: '閲覧できる未完了のリードに、次回フォローアップ日を過ぎたものはありません。',
+        },
+      },
       suspected_duplicates: {
         label: '重複の疑いがあるリード',
         emptyState: {
           title: '重複の疑いはありません',
-          message: '確認は不要です — 再登録されたメールアドレスはすべてチェック済みです。',
+          message: '確認は不要です — 再登録されたメールアドレスと電話番号はすべてチェック済みです。',
         },
       },
     },

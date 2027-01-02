@@ -61,6 +61,15 @@ a file. A file import never goes to the queue — a row with a blank owner
 is owned by whoever ran the import, and the leads can be reassigned afterwards
 (see the administrator's [Importing Data](./crm_admin_data_import.md) page).
 
+## When the follow-up date passes
+
+An open lead whose **Next Follow-up Date** has passed is in the **Overdue
+Follow-up** view of **Leads**, from the day after that date, the longest overdue
+first. Open means not converted and not Unqualified. The view shows every such
+lead you can open, not only your own. A lead leaves it once it has a new date,
+is converted or is marked Unqualified. HotCRM never takes an overdue lead away
+from its owner.
+
 ## Lead status
 
 A lead usually moves forward through these statuses. The arrows are the moves
@@ -114,6 +123,46 @@ pinyin: names in Chinese, Japanese or Korean script come after Latin names. A
 search for the whole name as it reads, such as **张伟** or *Mira Costa*, finds
 the lead.
 
+## How to reach the person
+
+A lead needs at least one of **Email**, **Phone** and **Mobile**. Without an email,
+the phone or the mobile needs at least 7 digits. Otherwise the lead is not saved: not from the form, the web form, an import or the API. An
+edit cannot empty the last one either.
+
+A lead without an email works like any other, with these differences:
+
+- The score gives no star for a company email address.
+- The check for duplicates compares its phone numbers only.
+- **Enroll Members** on a campaign leaves it out and counts it as skipped.
+  **Add to Campaign** still adds it.
+
+## When somebody is already in the system
+
+A new lead is compared with the contacts and then with the open leads, yours and
+your colleagues'. When one matches, the lead is saved with **Duplicate Status**
+Suspected, a link to the oldest match, and **Matched By**, which says whether the
+email address or the phone number is the same. Nothing is refused, and a status
+a person set is never changed.
+
+- **The email decides first.** The phone numbers are compared when it matches nothing.
+- **A mobile number of mainland China matches by itself.** +86 138 0000 1234 and
+  13800001234 are one number. **Phone** and **Mobile** are both compared with both.
+- **Any other number needs the same name too**, because a switchboard is shared.
+  010-12345678 and +86 10 1234 5678 are one number; an extension is left out.
+- **A number of another country** is compared with its country code. Write the code
+  with its +: without it, a US number can look like a mainland mobile.
+- **Fewer than 7 digits** are not compared.
+- **Write one number per field, with its area code**: 010-12345678, not 12345678, and
+  not two numbers in one field.
+
+The link can name a record you cannot open. You then see that there is one and what
+matched, not whose it is.
+
+Contacts and leads saved before HotCRM compared phone numbers are made ready by an
+hourly flow. Until it has run, a new lead is not compared with them by phone. The flow
+never runs under the `isolated` tenancy posture or where scheduled work is off; there,
+a record is compared once its number is saved again. A lead that exists already is not marked afterwards.
+
 ## Converting a qualified lead
 
 Use **Convert** on a qualified lead. A short screen asks whether to create an
@@ -126,6 +175,9 @@ opportunity (and for its name and amount). On confirm, the system creates:
   to most recently, so the campaign's results count the deal.
 
 You don't re-key anything — company and contact details carry over from the lead.
+
+A lead without an email address always becomes a new contact, and the screen
+says so. An existing contact without an email address is never picked up.
 
 A contact's email address is unique, so when a contact you can see already has
 the lead's email address, the lead joins that contact instead of creating a new

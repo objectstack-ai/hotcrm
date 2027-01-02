@@ -33,7 +33,7 @@ const pages: AnyRec[] = (stack as AnyRec).pages ?? [];
  * | surface | carries |
  * | ------- | ------- |
  * | the lead's record page: the Duplicate Management section, open on arrival | Duplicate Status and the record it repeats |
- * | `lead_conversion` edges `e21`/`e22`/`e25` | the warning on Suspected, the refusal on Confirmed |
+ * | `lead_conversion` edges `e21`/`e21_phone`/`e22`/`e25` | the warning on Suspected, the refusal on Confirmed |
  *
  * Until 2026-11-25 the record page also carried two banners, one per verdict
  * (#1628), in the `alerts` slot of an authored lead page. The maintainer
@@ -153,7 +153,7 @@ const seedLead = async (over: Rec = {}): Promise<Rec> => {
     first_name: 'Wei', last_name: 'Zhang',
     company: `Skyline Media ${n}`,
     email: `theo.park.${n}@skylinemedia.example.com`,
-    phone: '555-0100', title: 'Buyer', lead_source: 'web',
+    phone: `555-01${String(n).padStart(2, '0')}`, title: 'Buyer', lead_source: 'web',
     status: 'qualified', need_type: 'new_implementation', estimated_amount: 40_000, is_converted: false, owner_id: converter.id,
     ...over,
   }]);
@@ -501,14 +501,17 @@ describe('the duplicate decision answers with exactly one branch', () => {
     ['column absent (driver-memory / driver-mongodb)', { leadRecord: { id: 'lead_1' } }],
     ['column null (driver-sql)', { leadRecord: { duplicate_status: null } }],
     ['suspected', { leadRecord: { duplicate_status: 'suspected' } }],
+    ['suspected, what matched null (flagged before #3276)', { leadRecord: { duplicate_status: 'suspected', duplicate_matched_by: null } }],
+    ['suspected by email', { leadRecord: { duplicate_status: 'suspected', duplicate_matched_by: 'email' } }],
+    ['suspected by phone', { leadRecord: { duplicate_status: 'suspected', duplicate_matched_by: 'phone' } }],
     ['confirmed', { leadRecord: { duplicate_status: 'confirmed' } }],
     ['a value neither option declares', { leadRecord: { duplicate_status: 'merged' } }],
   ];
 
-  it('routes the three verdicts to three different nodes', () => {
-    expect(outOfDecision.map((e) => e.id).sort()).toEqual(['e21', 'e22', 'e25']);
+  it('routes the verdicts to a node each, Suspected to one per thing that matched (#3276)', () => {
+    expect(outOfDecision.map((e) => e.id).sort()).toEqual(['e21', 'e21_phone', 'e22', 'e25']);
     expect(outOfDecision.map((e) => e.target).sort()).toEqual(
-      ['no_duplicate_warning', 'refuse_confirmed_duplicate', 'warn_duplicate'],
+      ['no_duplicate_warning', 'refuse_confirmed_duplicate', 'warn_duplicate', 'warn_phone_duplicate'],
     );
     // No `config.conditions` on the node ⇒ the edges are the whole branching
     // model, which is what makes the exclusivity below load-bearing (#4414).

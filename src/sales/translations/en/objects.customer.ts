@@ -132,6 +132,8 @@ export const customer: Record<string, ObjectTranslationData> = {
       email: { label: 'Email' },
       phone: { label: 'Phone' },
       mobile: { label: 'Mobile' },
+      phone_normalized: { label: 'Phone (Normalized)', help: 'Match key for the duplicate check: Phone as digits, without an extension and without the country code of mainland China. Maintained by a hook, never edit directly.' },
+      mobile_normalized: { label: 'Mobile (Normalized)', help: 'Match key for the duplicate check: Mobile as digits, without an extension and without the country code of mainland China. Maintained by a hook, never edit directly.' },
       title: { label: 'Title' },
       department: {
         label: 'Department',

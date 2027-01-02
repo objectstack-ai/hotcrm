@@ -4,6 +4,7 @@ import { ObjectSchema, Field } from '@objectstack/spec/data';
 import type { SelectOption } from '@objectstack/spec/data';
 import { F, P, expression } from '@objectstack/spec';
 import { personName, personNameSource } from './_person-name';
+import { phoneKeyField } from './_phone-key';
 
 /**
  * Duplicate Of — `crm_lead.duplicate_of_type`, the discriminator half of the
@@ -257,10 +258,14 @@ export const Lead = ObjectSchema.create({
     // column indexed in the constraint's absence — the intake dedupe lookup, the
     // `crm_lead_import` upsert key and the conversion flow all read leads by
     // email on every write.
+    //
+    // Optional (#3275): `email_or_phone_required` below asks for an email, a
+    // phone or a mobile. `notNull: false` is declared, not left out, for the
+    // reason given on `first_name`: an upgrade relaxes the column on it. A
+    // blank address is stored as NULL, never `''` (`lead_duplicate_check`).
     email: Field.email({
       label: 'Email',
-      required: true,
-      storage: { notNull: true },
+      storage: { notNull: false },
       group: 'contact_info',
     }),
 
@@ -275,6 +280,14 @@ export const Lead = ObjectSchema.create({
       format: 'phone',
       group: 'contact_info',
     }),
+
+    // The numbers as the duplicate check compares them (#3276,
+    // `./_phone-key.ts`), written by `lead_duplicate_check` on every save that
+    // carries the number. Hidden and read-only, as `company_normalized` is on
+    // the lead. Rows saved before the columns existed are filled by
+    // `phone_match_fill`.
+    phone_normalized: Field.text(phoneKeyField('Phone')),
+    mobile_normalized: Field.text(phoneKeyField('Mobile')),
 
     website: Field.url({
       label: 'Website',
@@ -735,6 +748,23 @@ export const Lead = ObjectSchema.create({
         { label: 'Confirmed', value: 'confirmed', color: '#FF0000' },
       ],
     }),
+
+    // What the intake check matched (#3276), so nobody compares two email
+    // addresses when it was the phone. It says which detail is the same and
+    // nothing else of the other record, which the reader may not be able to
+    // open. Written by `lead_duplicate_check` alone; empty on a lead flagged
+    // before the field existed, all of which matched by email.
+    duplicate_matched_by: Field.select({
+      label: 'Matched By',
+      group: 'duplicates',
+      readonly: true,
+      description: 'What is the same on this lead and on the record it may repeat.',
+      visibleWhen: P`has(record.duplicate_matched_by) && !isBlank(record.duplicate_matched_by)`,
+      options: [
+        { label: 'The same email address', value: 'email' },
+        { label: 'The same phone number', value: 'phone' },
+      ],
+    }),
   },
 
   // Lifecycle transitions are enforced via a `state_machine` validation rule
@@ -759,6 +789,9 @@ export const Lead = ObjectSchema.create({
     { fields: ['status'] },
     { fields: ['company'] },
     { fields: ['email'] },
+    // The intake lookup by number, and the fill of older rows (#3276).
+    { fields: ['phone_normalized'] },
+    { fields: ['mobile_normalized'] },
   ],
   
   // API surface. History → Field.trackHistory (ADR-0052).
@@ -825,11 +858,18 @@ export const Lead = ObjectSchema.create({
   // test/object-validation-predicates.test.ts, which fails the build otherwise.
   validations: [
     {
-      name: 'email_required',
+      // One way to reach the person (#3275): an email, a phone or a mobile.
+      // The same total, trimming shape as `person_name_required` below, and
+      // like it this holds at every door: the forms, the public web form, the
+      // API, an import, and an edit that empties the last of the three.
+      // A number counts from 7 digits up, so "abc", "-" or "n/a" is no way to
+      // reach anybody; full-width digits count too. Beside an email any text in
+      // Phone or Mobile still saves, as before.
+      name: 'email_or_phone_required',
       type: 'script',
       severity: 'error',
-      message: 'Email is required',
-      condition: P`!has(record.email) || isBlank(record.email)`,
+      message: 'Enter an email, a phone or a mobile. One of the three is enough; a phone or a mobile needs at least 7 digits.',
+      condition: P`!((has(record.email) && record.email != null && !isBlank(trim(record.email))) || (has(record.phone) && record.phone != null && record.phone.matches('([0-9０-９][^0-9０-９]*){7}')) || (has(record.mobile) && record.mobile != null && record.mobile.matches('([0-9０-９][^0-9０-９]*){7}')))`,
     },
     {
       // At least one name part (#2684) — the same rule as `crm_contact`'s, and
