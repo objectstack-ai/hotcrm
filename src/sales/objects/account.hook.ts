@@ -314,4 +314,69 @@ const accountHook: Hook = {
   },
 };
 
-export default accountHook;
+/**
+ * Customer Since (hotcrm#3281): the day the account first became a Customer.
+ *
+ * It follows the TYPE, not the sale, so the three ways an account becomes a
+ * customer (`opportunity_on_won`, `contract_on_activation`, a person's edit,
+ * import or API write) share this one place, and a write that leaves the type
+ * alone never reaches it: a second sale of a customer changes nothing.
+ *
+ * Filled only when all of these hold:
+ *   - the write moves the type to Customer (or creates the account as one);
+ *   - the date the write leaves behind is empty;
+ *   - the account was not a customer before. `former` says so itself; a type
+ *     that no longer says so (Customer, then Prospect) is remembered in
+ *     `customer_since_unknown`, set when an account leaves Customer or Former
+ *     Customer with no date. Accounts from before the field existed have no
+ *     date, so this is what keeps them empty.
+ *
+ * The day is the organization's (`ctx.timezone`), not the UTC day.
+ *
+ * A predicate write (`multi: true`) has ONE payload for every matched row
+ * (ADR-0058 Addendum II D3, `forecast.hook.ts`), so there the before pass
+ * stands down and each row is written by its id after the update, as the
+ * system: the row's own earlier type decides.
+ */
+const accountCustomerSinceHook: Hook = {
+  name: 'account_customer_since',
+  object: 'crm_account',
+  events: ['beforeInsert', 'beforeUpdate', 'afterUpdate'],
+  priority: 300,
+  runAs: 'system',
+  description: 'Fill Customer Since with the day the account first becomes a Customer; never change a filled date, and leave it empty when the account was a customer before the date was kept.',
+  handler: async (ctx: HookContext & { timezone?: string }) => {
+    const { event, input } = ctx;
+    const perRow = ctx.dispatch?.mode === 'per-row';
+    if (event === 'beforeUpdate' ? perRow : event === 'afterUpdate' && !perRow) return;
+
+    const prev = (ctx.previous ?? {}) as Record<string, unknown>;
+    const type = 'type' in input ? input.type : prev.type;
+    if (event !== 'beforeInsert' && type === prev.type) return;
+    const since = 'customer_since' in input ? input.customer_since : prev.customer_since;
+    if (since !== undefined && since !== null && since !== '') return;
+
+    const wasCustomer = prev.type === 'customer' || prev.type === 'former' || prev.customer_since_unknown === true;
+    const fill: Record<string, unknown> = {};
+    if (wasCustomer) {
+      if (prev.customer_since_unknown === true) return;
+      fill.customer_since_unknown = true;
+    } else if (type === 'customer') {
+      fill.customer_since = new Intl.DateTimeFormat('en-CA', {
+        timeZone: ctx.timezone, year: 'numeric', month: '2-digit', day: '2-digit',
+      }).format(new Date());
+    } else {
+      return;
+    }
+
+    if (event !== 'afterUpdate') {
+      Object.assign(input, fill);
+      return;
+    }
+    const api = ctx.api as HookApi | undefined;
+    const id = typeof prev.id === 'string' ? prev.id : '';
+    if (api && id) await api.object('crm_account').update({ id, ...fill }, { where: { id } });
+  },
+};
+
+export default [accountHook, accountCustomerSinceHook];

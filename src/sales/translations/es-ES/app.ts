@@ -217,6 +217,10 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
           label: 'Creado',
           description: 'El mes en que se creó el registro de la cuenta en el CRM, no la fecha en que la empresa se hizo cliente.',
         },
+        customer_since: {
+          label: 'Cliente desde',
+          description: 'El mes en que la cuenta pasó a ser cliente por primera vez. Las cuentas que nunca lo fueron y los clientes anteriores a que HotCRM guardara la fecha forman su propio grupo, sin mes.',
+        },
       },
       measures: {
         account_count: {

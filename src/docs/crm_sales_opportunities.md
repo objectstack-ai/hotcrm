@@ -85,6 +85,21 @@ on the quote's net amount: one brought under the line by its discount sends no
 alert. Approval, below, is judged before the deal is won, on the amount before
 any quote discount.
 
+## Customer Since (automatic)
+
+When a deal is won, its account becomes a **Customer**, and the account's
+**Customer Since** takes that day, in the organization's time zone. An activated
+contract, or a person who sets the type by hand, does the same. It is filled
+once: a second sale does not move it, and neither does **Former Customer** and
+back.
+
+An account that was already a customer before HotCRM kept this date stays empty,
+also when it buys again. A sales manager or an administrator can fill it in or
+correct it; a sales rep reads it.
+
+A deal that is created already **Closed Won**, by an import for instance, leaves
+the account's type and **Customer Since** as they are.
+
 ## Large-deal approval — submitted when you are ready
 
 A deal whose **amount** reaches the approval threshold an administrator sets

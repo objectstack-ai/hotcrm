@@ -80,6 +80,8 @@ export const customer: Record<string, ObjectTranslationData> = {
       parent_account: { label: 'Cuenta Matriz', help: 'Empresa matriz en la jerarquía' },
       description: { label: 'Descripción' },
       is_active: { label: 'Activo' },
+      customer_since: { label: 'Cliente Desde', help: 'El día en que la cuenta pasó a ser Cliente por primera vez. Se rellena automáticamente y después no cambia. Vacío si la cuenta ya era cliente antes de que HotCRM guardara esta fecha; un gerente de ventas o un administrador puede completarlo.' },
+      customer_since_unknown: { label: 'Fecha de Cliente Desconocida', help: 'La cuenta fue cliente desde un día que HotCRM no conoce, así que Cliente Desde no se rellena automáticamente. Lo mantiene el hook account_customer_since: no lo edite directamente.' },
       last_activity_date: { label: 'Fecha de Última Actividad' },
       brand_color: { label: 'Color de Marca' },
       logo: { label: 'Logo de la Empresa' },

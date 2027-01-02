@@ -335,6 +335,40 @@ export const Account = ObjectSchema.create({
       ]
     }),
 
+    /**
+     * The day the account first became a Customer (hotcrm#3281), in the
+     * organization's time zone. `account_customer_since` fills it once, on the
+     * write that makes the account a Customer, whoever writes it: a won deal,
+     * an activated contract or a person. A filled date is never changed by the
+     * system.
+     *
+     * Who may type it is the field rows of the permission sets, not
+     * `readonly`: a sales manager or an administrator corrects it, a rep reads
+     * it. Empty on an account that was a customer before the field existed
+     * (`customer_since_unknown`).
+     */
+    customer_since: Field.date({
+      label: 'Customer Since',
+      description: 'The day the account first became a Customer. Filled automatically and kept after that. Empty when the account was already a customer before HotCRM kept this date; a sales manager or an administrator can fill it in.',
+      group: 'basic',
+      trackHistory: true,
+    }),
+
+    /**
+     * True when the account was a customer and the day is not known: it left
+     * Customer or Former Customer with no Customer Since. It keeps the fact
+     * that the type no longer shows, so the next sale does not stamp its own
+     * day. Written by `account_customer_since` only.
+     */
+    customer_since_unknown: Field.boolean({
+      label: 'Customer Since Unknown',
+      description: 'The account was a customer on a day HotCRM does not know, so Customer Since is not filled automatically. Maintained by the account_customer_since hook — never edit directly.',
+      defaultValue: false,
+      readonly: true,
+      hidden: true,
+      group: 'system',
+    }),
+
     industry: Field.select({
       label: 'Industry',
       group: 'basic',

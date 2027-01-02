@@ -93,6 +93,8 @@ export const SystemAdminProfile = {
   },
   fields: {
     ...O2C_ACCOUNT_FIGURE_FIELDS,
+    // Corrects Customer Since (hotcrm#3281) also when they are a rep, whose set reads it only.
+    'crm_account.customer_since': { readable: true, editable: true },
     'crm_case.internal_notes': { readable: true, editable: true },
   },
   systemPermissions: [

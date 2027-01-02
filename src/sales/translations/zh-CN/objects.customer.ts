@@ -72,6 +72,8 @@ export const customer: Record<string, ObjectTranslationData> = {
       parent_account: { label: '母公司', help: '层级结构中的母公司' },
       description: { label: '描述' },
       is_active: { label: '是否活跃' },
+      customer_since: { label: '成为客户日期', help: '客户第一次成为“正式客户”的日期。系统自动填写，之后不再改动。如果 HotCRM 开始记录这个日期之前它就已经是客户，这里为空，销售经理或管理员可以补填。' },
+      customer_since_unknown: { label: '成为客户日期未知', help: '这个客户曾经是正式客户，但 HotCRM 不知道是从哪天开始的，所以不自动填写成为客户日期。由 account_customer_since 钩子维护——请勿直接编辑。' },
       last_activity_date: { label: '最近活动日期' },
       brand_color: { label: '品牌色' },
       logo: { label: '公司标识' },

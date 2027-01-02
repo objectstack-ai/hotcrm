@@ -53,6 +53,12 @@ export const AccountImportMapping = defineMapping({
       },
     },
 
+    // The day the company became a customer (hotcrm#3281). Without it, an
+    // account the file creates as a Customer takes the day of the import. Only
+    // a sales manager or an administrator may set it: a rep's row that carries
+    // a date is refused, a blank cell sends nothing.
+    { source: 'Customer Since', target: 'customer_since' },
+
     {
       source: 'Industry',
       target: 'industry',

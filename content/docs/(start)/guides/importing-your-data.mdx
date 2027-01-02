@@ -194,9 +194,14 @@ Only the columns below are read; everything else in your file is ignored.
 
 ### Accounts (`crm_account_import`)
 
-`Account Name` · `Account Type` · `Industry` · `Website` · `Phone` ·
+`Account Name` · `Account Type` · `Customer Since` · `Industry` · `Website` · `Phone` ·
 `Annual Revenue` · `Employees` · `Account Owner Email` · `Parent Account` ·
 `Description`
+
+Fill *Customer Since* for the customers you already have: a new account imported as
+a *Customer* with a blank cell takes the day of the import. Only a sales manager or
+an administrator can set it; a sales rep's row that carries a date is refused. A
+blank cell never changes an account that already exists.
 
 *Parent Account* names another account, and it may be one created later in the same
 file. *Website* must be a full URL (`https://…`) or the row is rejected.

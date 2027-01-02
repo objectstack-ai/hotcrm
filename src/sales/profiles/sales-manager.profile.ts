@@ -180,6 +180,8 @@ export const SalesManagerProfile = {
     // also holds `sales_rep`; the row carries it now (ruling 1 A part 2,
     // hotcrm#2820 comment 7239879200).
     'crm_account.annual_revenue': { readable: true, editable: true },
+    // Corrected, or filled for a customer from before the date was kept (hotcrm#3281).
+    'crm_account.customer_since': { readable: true, editable: true },
     'crm_quote.internal_notes': { readable: true, editable: true },
     // Case internal notes are the service team's working memory: a sales
     // manager reads them for account context but never edits them.

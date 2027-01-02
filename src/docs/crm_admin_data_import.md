@@ -179,6 +179,14 @@ enough: such a row is refused. Assign yourself **Sales Manager** first, or
 leave the column out. The set also shows you everyone's records, and you can
 take it off again after the import.
 
+## Customer Since
+
+An account created by the file as a **Customer** takes the day of the import as
+its **Customer Since** when the cell is blank, so fill the column for the
+customers you already have. A blank cell changes nothing on an account that
+already exists. Only a sales manager or an administrator can set it: a sales
+rep's row that carries a date is refused.
+
 ## Common refusals
 
 A refused row names its row number and the field, so you can fix the file
