@@ -90,7 +90,8 @@ export const RevenueFlowStepTranslations: TranslationBundle = {
         nodes: {
           start: { label: '开始' },
           refuse_held: { label: '报价单被拒绝' },
-          set_aside: { label: '先放下超过折扣上限的明细' },
+          get_line_products: { label: '读取明细的产品' },
+          set_aside: { label: '先放下报价单会拒绝的明细' },
           guard_copy: { label: '复制明细' },
           copy_lines: { label: '复制全部明细' },
           count_copied: { label: '统计已复制的明细' },
@@ -193,7 +194,8 @@ export const RevenueFlowStepTranslations: TranslationBundle = {
         nodes: {
           start: { label: '開始' },
           refuse_held: { label: '見積を拒否' },
-          set_aside: { label: '割引上限を超える明細を分ける' },
+          get_line_products: { label: '明細の製品を取得' },
+          set_aside: { label: '見積が拒否する明細を分ける' },
           guard_copy: { label: '明細をコピー' },
           copy_lines: { label: 'すべての明細をコピー' },
           count_copied: { label: 'コピーした明細を集計' },
@@ -296,7 +298,8 @@ export const RevenueFlowStepTranslations: TranslationBundle = {
         nodes: {
           start: { label: 'Inicio' },
           refuse_held: { label: 'Cotización rechazada' },
-          set_aside: { label: 'Apartar las líneas sobre el tope de descuento' },
+          get_line_products: { label: 'Obtener los productos de las líneas' },
+          set_aside: { label: 'Apartar las líneas que la cotización rechaza' },
           guard_copy: { label: 'Copiar las líneas' },
           copy_lines: { label: 'Copiar todas las líneas' },
           count_copied: { label: 'Contar las líneas copiadas' },

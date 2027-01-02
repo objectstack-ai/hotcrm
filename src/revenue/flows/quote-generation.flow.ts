@@ -30,8 +30,13 @@ const QUOTE_LINE = {
   description: fromLine('description'),
 };
 
-/** `crm_quote_line_item.discount_within_ceiling`, asked of a deal line `l`: see `set_aside`. */
-const OVER_CEILING = `has(l.discount) && l.discount != null && l.discount > ${QUOTE_DISCOUNT_CEILING}`;
+/**
+ * A deal line `l` the quote would refuse only after numbering it: over
+ * `crm_quote_line_item.discount_within_ceiling`, or for a product that is gone
+ * or that the person may not read. See `set_aside`.
+ */
+const REFUSED_LATE = `(has(l.discount) && l.discount != null && l.discount > ${QUOTE_DISCOUNT_CEILING})
+  || !has(l.crm_product) || !lineProducts.exists(p, p.id == l.crm_product)`;
 
 /**
  * Edge `e4a`'s predicate — advance the deal to `proposal`. A source FRAGMENT,
@@ -93,10 +98,14 @@ const ADVANCE = `has(vars.oppRecord) && has(vars.oppRecord.stage)
  * that group of fifty again one by one, in the same order, so the numbers stay
  * the deal's order.
  *
- * A line over the per-line ceiling is not in that step (`set_aside`). Its
- * refusal comes from the object's rule, after the lines are numbered, and does
- * not undo the group: the others would keep the numbers 1, 3, 4. A missing
- * price is refused by a hook, which does undo it.
+ * Two kinds of line are not in that step (`set_aside`): one over the per-line
+ * ceiling, and one whose product is gone or unreadable to the person. Their
+ * refusal comes from the platform's check of the record, after the lines are
+ * numbered, and does not undo the group: the others would keep the numbers 1,
+ * 3, 4. A missing price is refused by a hook, which does undo it. ⛔ These are
+ * the refusals a deal line can meet today, not every one there could be: a rule
+ * added to `crm_quote_line_item` alone that a deal line can break leaves such a
+ * gap until `REFUSED_LATE` names it too.
  *
  * `send_alone` then sends the lines set aside and the ones refused, each alone.
  * The quote line's own rules judge them, never this flow, and the run log holds
@@ -301,12 +310,23 @@ export const QuoteGenerationFlow: Flow = {
       config: { objectName: 'crm_opportunity_line_item', filter: { crm_opportunity: cel`recordId` }, sort: [{ field: 'line_number', order: 'asc' }, { field: 'id', order: 'asc' }], limit: 1000, outputVariable: 'oppLines' },
     },
     {
+      // As the person, like every read here: the products they may put on a quote.
+      id: 'get_line_products', type: 'get_record', label: 'Get the Lines\' Products',
+      config: {
+        objectName: 'crm_product',
+        filter: { id: { $in: cel`oppLines.filter(l, has(l.crm_product) && l.crm_product != null).map(l, l.crm_product)` } },
+        fields: ['id'],
+        limit: 1000,
+        outputVariable: 'lineProducts',
+      },
+    },
+    {
       // Two steps in order: the second takes the first's lines off the list.
-      id: 'set_aside', type: 'assignment', label: 'Set Aside Lines Over the Ceiling',
+      id: 'set_aside', type: 'assignment', label: 'Set Aside Lines the Quote Refuses',
       config: {
         assignments: {
-          aloneLines: expression(`oppLines.filter(l, ${OVER_CEILING})`, 'cel'),
-          oppLines: expression(`oppLines.filter(l, !(${OVER_CEILING}))`, 'cel'),
+          aloneLines: expression(`oppLines.filter(l, ${REFUSED_LATE})`, 'cel'),
+          oppLines: expression(`oppLines.filter(l, !(${REFUSED_LATE}))`, 'cel'),
         },
       },
     },
@@ -477,7 +497,8 @@ export const QuoteGenerationFlow: Flow = {
     { id: 'e13', source: 'create_quote', target: 'get_opp_lines', type: 'default' },
     // `e14` and `e15` (into and out of the loop that copied the lines) are
     // retired and stay vacant (#3240).
-    { id: 'e19', source: 'get_opp_lines', target: 'set_aside', type: 'default' },
+    { id: 'e19', source: 'get_opp_lines', target: 'get_line_products', type: 'default' },
+    { id: 'e26', source: 'get_line_products', target: 'set_aside', type: 'default' },
     { id: 'e25', source: 'set_aside', target: 'guard_copy', type: 'default' },
     { id: 'e20', source: 'guard_copy', target: 'count_copied', type: 'default' },
     { id: 'e21', source: 'count_copied', target: 'check_missing', type: 'default' },

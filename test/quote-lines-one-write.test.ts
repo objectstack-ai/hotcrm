@@ -129,6 +129,22 @@ describe('Generate Quote saves its lines in one step (#3240)', () => {
     for (const reason of reasons) expect(log).toContain(reason);
   }, BUDGET_MS);
 
+  it.each([['as a sales rep', () => rep.token], ['as an administrator', () => admin]])(
+    'a product that no longer exists, %s: its line alone is missing, and the others are numbered with no gap', async (_who, as) => {
+      const { opp, products } = await dealOf(5);
+      // Below the hooks: the app refuses to delete a product that is on a deal.
+      // Its price stays in the book, so only the check of the product refuses the line.
+      await verify.kernel.getService<Rec>('objectql').getDriverForObject('crm_product').delete('crm_product', products[1]!.id);
+      const done = await generate(opp.id, as());
+      const want = expected(products, [1]);
+      expect(done.lines.map((l) => l.line_number)).toEqual([1, 2, 3, 4]);
+      expect(done.lines).toMatchObject(want);
+      expect(done.quote.subtotal).toBe(subtotalOf(want));
+      expect(done.lists, 'the other lines still go together').toEqual([4]);
+      expect(String(done.screen.description)).toContain('but 1 of the opportunity');
+      expect(String(done.screen.description)).toContain('(4 copied)');
+    }, BUDGET_MS);
+
   it('every line refused: the quote is there without lines, and the screen says so', async () => {
     const { opp } = await dealOf(2, { 0: { discount: 70 }, 1: { discount: 80 } });
     const { lines, screen, lists } = await generate(opp.id);
@@ -136,6 +152,39 @@ describe('Generate Quote saves its lines in one step (#3240)', () => {
     expect(lists).toEqual([]);
     expect(String(screen.description)).toContain('but 2 of the opportunity');
     expect(String(screen.description)).toContain('(0 copied)');
+  }, BUDGET_MS);
+
+  it('a save that breaks off half way: the quote keeps the lines saved up to then, and the rest count as missing', async () => {
+    const { opp, products } = await dealOf(60);
+    const engine = verify.kernel.getService<Rec>('objectql');
+    const [insertMany, insert] = [engine.insertMany.bind(engine), engine.insert.bind(engine)];
+    let groups = 0;
+    // The first fifty are stored; the connection is gone from then on.
+    const many = vi.spyOn(engine, 'insertMany').mockImplementation((async (...args: any[]) => {
+      if (args[0] === 'crm_quote_line_item' && ++groups > 1) throw new Error('connection lost');
+      return insertMany(...args);
+    }) as never);
+    const one = vi.spyOn(engine, 'insert').mockImplementation((async (...args: any[]) => {
+      if (args[0] === 'crm_quote_line_item' && groups > 1) throw new Error('connection lost');
+      return insert(...args);
+    }) as never);
+    const run = await verify.flows.run('quote_generation', { recordId: opp.id }, { as: rep.token });
+    let paused: Rec;
+    try {
+      paused = await verify.flows.resume(run, { quoteName: `OW-${++k}`, expirationDays: 30, discount: 0 }, { as: rep.token }) as Rec;
+    } finally {
+      many.mockRestore();
+      one.mockRestore();
+    }
+    const [quote] = await verify.rows('crm_quote', { crm_opportunity: opp.id });
+    const lines = (await verify.rows('crm_quote_line_item', { crm_quote: quote!.id })).sort((a, b) => a.line_number - b.line_number);
+    const want = expected(products).slice(0, 50);
+    expect(lines).toHaveLength(50);
+    expect(lines).toMatchObject(want);
+    expect(quote).toMatchObject({ status: 'draft', subtotal: subtotalOf(want) });
+    const screen = (paused.screen ?? paused.output?.screen) as Rec;
+    expect(String(screen.description)).toContain('but 10 of the opportunity');
+    expect(String(screen.description)).toContain('(50 copied)');
   }, BUDGET_MS);
 
   it('a save that breaks off is never sent again: the lines are counted as missing, not doubled', async () => {
