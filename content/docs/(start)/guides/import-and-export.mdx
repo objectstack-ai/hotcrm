@@ -54,7 +54,7 @@ The idempotency it promised is real. It comes from a business key instead:
 
 Re-run the same file and matching rows are updated rather than duplicated. In the wizard, **Match on** is the same idea chosen by hand. Cross-object references work the same way: a contact names its account by *Account Name*, not by a legacy id.
 
-Account names are matched **verbatim**, though — *Acme Corp* and *ACME Corp* are two different accounts.
+Account names are matched **verbatim**, though — *Acme Corp* and *ACME Corp* are two different accounts. Letter case in the Email column does not matter to the contact and lead mappings: *Ada@Example.com* finds the record that holds *ada@example.com*.
 
 ## Migrating from Salesforce (not shipped yet)
 

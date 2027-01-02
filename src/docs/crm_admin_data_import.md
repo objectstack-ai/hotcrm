@@ -45,8 +45,8 @@ Each saved mapping matches a row to an existing record by a business key:
 | Object | Matched on | What that means |
 |---|---|---|
 | **Account** | **Account Name** | A row naming an account that already exists updates it. Account names are unique within your organization. |
-| **Contact** | **Email** | A row whose email already belongs to a contact updates that contact, including the account it sits under. One email address belongs to one contact in your organization. Email is optional: a row without one is matched to nothing and always creates a contact. |
-| **Lead** | **Email** | A row whose email already belongs to a lead updates that lead. |
+| **Contact** | **Email** | A row whose email already belongs to a contact updates that contact, including the account it sits under. One email address belongs to one contact in your organization. Email is optional: a row without one is matched to nothing and always creates a contact. Letter case does not matter: `Ada@Example.com` in the file matches `ada@example.com`. |
+| **Lead** | **Email** | A row whose email already belongs to a lead updates that lead. Letter case does not matter here either. |
 | **Invoice** | **ERP Reference** | A row carrying an invoice's ERP reference updates that invoice, so a nightly file from the ERP never doubles an invoice. Once the organization has a company, the reference is one per company: see below. Imported from **Invoices** (Order to Cash). |
 | **Payment** | **ERP Reference** | The same, for a payment. Imported from **Payments** (Order to Cash). |
 
