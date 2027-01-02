@@ -41,8 +41,12 @@
 //      agent about the pipeline got 0 opportunities and 0 tasks. This step
 //      re-stamps `owner_id` per the routes in `src/sales/sharing/demo-staffing.ts`;
 //      `crm_account` is deliberately NOT among them (see step 5), every row goes
-//      over through the same write with every control in force, and a row a
-//      pending approval holds is left where it is (see `handBookToRoster`).
+//      over through the same write with every control in force, a row a pending
+//      approval holds is left where it is, and a row the server refuses stays
+//      too and fails the run by name (see `handBookToRoster`). Quotes, contracts
+//      and orders follow their deal (#3069); the plan steps, invoice requests,
+//      invoices and payments of an order or contract are NOT written here: the
+//      app hands them to its owner (`owner-follows-source.flow.ts`).
 //      Then the dev admin presses Submit for Approval on each large open deal
 //      (hotcrm#3206: a save no longer sends one), so `opportunity_approval`
 //      opens, submitted by the dev admin (see `submitLargeDeals`);
@@ -68,7 +72,8 @@
 //      would delete the territory demonstration), while every routed row must
 //      sit on a demo persona (held rows aside) and none of them may hold the lot. Each
 //      persona must also read at least one row of every object its row lists
-//      under `mustRead` (the finance personas: invoices and payments). It also
+//      under `mustRead` (the finance personas: invoices and payments; the North
+//      America rep: quotes, contracts, orders and what is billed on them). It also
 //      re-reads the dev admin's resolved sets, which must name every set step 0
 //      granted, each person's expense lists, which must not be empty, and the
 //      voted articles' counts, which must equal the votes behind them.
@@ -99,6 +104,7 @@ import { OpportunityApprovalFlow } from '../src/sales/flows/opportunity-approval
 import { LARGE_DEAL_AMOUNT } from '../src/sales/objects/_thresholds.js';
 import * as salesSeeds from '../src/sales/data/index.js';
 import * as serviceSeeds from '../src/service/data/index.js';
+import * as revenueSeeds from '../src/revenue/data/index.js';
 import { castDemoVotes, verifyDemoVotes } from './lib/demo-article-votes.js';
 import { fileDemoExpenses, verifyDemoExpenses, type DemoStoryDeps } from './lib/demo-expenses.js';
 
@@ -261,11 +267,11 @@ class Api {
 /**
  * The natural keys the app SEEDS into each routed object, read off the seed
  * datasets themselves, never counted by hand. They are taken from the seed
- * barrels of the two packages that own every routed object (`src/sales/data`,
- * `src/service/data`) rather than from `CrmSeedData`: that roster sits in
+ * barrels of the three packages that own every routed object (`src/sales/data`,
+ * `src/service/data`, `src/revenue/data`) rather than from `CrmSeedData`: that roster sits in
  * `objectstack.composition.ts`, which loads the whole app, and importing it
  * made this script ~5x slower to start. `test/demo-staffing.test.ts` pins that
- * every routed object is seeded from one of the two. Only datasets keyed by one
+ * every routed object is seeded from one of the three. Only datasets keyed by one
  * field take part; every routed object's is.
  *
  * Grouped by STORY, one per `Seed.locale` list (#2411): the English datasets
@@ -277,7 +283,7 @@ class Api {
 function seededKeysByStory(): Map<string, Map<string, { field: string; keys: Set<string> }>> {
   const routed = new Set(DemoPipelineOwnership.map((r) => r.object));
   const stories = new Map<string, Map<string, { field: string; keys: Set<string> }>>();
-  for (const exported of Object.values({ ...salesSeeds, ...serviceSeeds })) {
+  for (const exported of Object.values({ ...salesSeeds, ...serviceSeeds, ...revenueSeeds })) {
     const dataset = exported as { object?: unknown; externalId?: unknown; records?: ReadonlyArray<Json>; locale?: unknown };
     if (typeof dataset.object !== 'string' || !routed.has(dataset.object)) continue;
     if (typeof dataset.externalId !== 'string') continue;
@@ -531,6 +537,8 @@ type OwnershipOutcome = {
   settled: Map<string, string>;
   /** rowId → the owner it keeps: rows under a PENDING APPROVAL, which no edit may reach (see below). */
   held: Map<string, string>;
+  /** rowId → the server's reason for refusing the hand-over: the row keeps its owner, and the run fails naming it. */
+  refused: Map<string, string>;
   written: number;
   leftAlone: number;
 };
@@ -574,7 +582,8 @@ function dealUnmatched(
  * correctly. A row goes to whoever owns its account's TERRITORY, and a row
  * whose account cannot be resolved goes to the manager — so each identity ends
  * up with a SUBSET, which is the demonstration. A case goes to its service
- * desk instead (`CASE_DESK`, #2206). `crm_account` is not routed at all; see
+ * desk instead (`CASE_DESK`, #2206), and a quote, contract or order to the
+ * owner of its deal, else by its account like the rest (#3069). `crm_account` is not routed at all; see
  * `DemoPipelineOwnership`.
  *
  * ### What it claims, and what it deliberately does not
@@ -620,7 +629,13 @@ function dealUnmatched(
  * an approval is in progress"); the Large Deal Approval no longer locks
  * (hotcrm#3206), and its rows are held all the same, so the request's deal
  * keeps the owner it was submitted under. Decide the approval and run the
- * script again to hand the row over.
+ * script again to hand the row over. A quote, contract or order waiting for
+ * approval is locked by its approval and held the same way; a signed or settled
+ * one is not: their locks hold the terms, not the owner.
+ *
+ * A row the server refuses for any other reason keeps its owner too, the rest
+ * of the book goes over, and the run ends non-zero naming the row and the
+ * server's reason (`refused`).
  *
  * That also makes the run idempotent and order-independent: correct whether
  * that claim has already run or has not run yet, and a
@@ -664,13 +679,27 @@ async function handBookToRoster(
       'owner_id',
       ...(route.by === 'territory'
         ? (route.accountField ? [route.accountField] : [])
+        : route.by === 'deal' ? [route.dealField, route.accountField]
         : route.by === 'company_account' ? [LEAD_ACCOUNT_MATCH.leadField, 'email'] : CASE_DESK_FIELDS),
     ];
     const rows = await api.query(route.object, [], fields);
+    const dealOwners = outcomes.find((o) => o.route.object === 'crm_opportunity')?.settled;
     const settled = new Map<string, string>();
     const held = new Map<string, string>();
+    const refused = new Map<string, string>();
     let written = 0;
     let leftAlone = 0;
+    /** Hand one row over; a refusal is kept for the census and stops nothing else. */
+    const handOver = async (id: string, wanted: string): Promise<void> => {
+      try {
+        await api.patchOk(route.object, id, { owner_id: wanted });
+      } catch (err) {
+        refused.set(id, err instanceof Error ? err.message : String(err));
+        return;
+      }
+      settled.set(id, wanted);
+      written++;
+    };
     /** Rows no account matches, dealt after the loop (`dealUnmatched`). */
     const unmatched: Json[] = [];
     for (const row of rows) {
@@ -689,6 +718,12 @@ async function handBookToRoster(
       if (route.by === 'territory') {
         const accountId = route.accountField ? row[route.accountField] : undefined;
         wanted = ownerFor(accountId ? territoryOf.get(String(accountId)) : undefined);
+      } else if (route.by === 'deal') {
+        // The deals went over first (their row stands first in the table). A deal
+        // still on the dev admin decides nothing: its account's territory does,
+        // which is where that deal goes too once it can be handed over.
+        const dealOwner = row[route.dealField] ? dealOwners?.get(String(row[route.dealField])) : undefined;
+        wanted = dealOwner ?? ownerFor(territoryOf.get(String(row[route.accountField] ?? '')));
       } else if (route.by === 'company_account') {
         const key = String(row[LEAD_ACCOUNT_MATCH.leadField] ?? '');
         const territory = key ? territoryOfMatchKey.get(key) : undefined;
@@ -700,16 +735,12 @@ async function handBookToRoster(
       } else {
         wanted = staffKeyFor(CASE_DESK[caseDeskOf(row)]);
       }
-      settled.set(id, wanted);
-      await api.patchOk(route.object, id, { owner_id: wanted });
-      written++;
+      await handOver(id, wanted);
     }
     for (const [id, wanted] of dealUnmatched(unmatched, settled, staffKeyFor)) {
-      settled.set(id, wanted);
-      await api.patchOk(route.object, id, { owner_id: wanted });
-      written++;
+      await handOver(id, wanted);
     }
-    outcomes.push({ route, settled, held, written, leftAlone });
+    outcomes.push({ route, settled, held, refused, written, leftAlone });
   }
   return outcomes;
 }
@@ -787,7 +818,10 @@ async function ownershipCensus(
     `${'dev admin'.padStart(w)}${'nobody'.padStart(8)}${'held'.padStart(6)}${'new'.padStart(6)}`,
   );
 
-  for (const { route, settled, held } of outcomes) {
+  for (const { route, settled, held, refused } of outcomes) {
+    for (const [id, reason] of refused) {
+      failures.push(`${route.object}/${id} was not handed over and keeps its owner: ${reason}`);
+    }
     const rows = await api.query(route.object, [], ['id', 'owner_id']);
     const ownerById = new Map(rows.map((r) => [String(r.id), String(r.owner_id ?? '')]));
     const observed = new Map<string, number>();
@@ -810,7 +844,7 @@ async function ownershipCensus(
       `   ${route.object.padEnd(18)}${String(settled.size).padStart(7)}` +
       `${roster.map((r) => String(observed.get(r.userId) ?? 0).padStart(w)).join('')}` +
       `${String(admin).padStart(w)}${String(ownerless).padStart(8)}${String(held.size).padStart(6)}` +
-      `${String(rows.filter((r) => !settled.has(String(r.id)) && !held.has(String(r.id))).length).padStart(6)}`,
+      `${String(rows.filter((r) => !settled.has(String(r.id)) && !held.has(String(r.id)) && !refused.has(String(r.id))).length).padStart(6)}`,
     );
 
     // Guard the guard: an object with no routed rows balances trivially and
@@ -1022,7 +1056,8 @@ async function main(): Promise<number> {
     console.log(
       `   ${o.route.object.padEnd(18)} re-stamped ${String(o.written).padStart(3)}, left ` +
       `${String(o.leftAlone).padStart(3)} with a live owner` +
-      `${o.held.size ? `, held ${o.held.size} under a pending approval` : ''} — ${o.route.why}`,
+      `${o.held.size ? `, held ${o.held.size} under a pending approval` : ''}` +
+      `${o.refused.size ? `, ${o.refused.size} refused` : ''} — ${o.route.why}`,
     );
   }
   const heldTotal = ownership.reduce((n, o) => n + o.held.size, 0);
