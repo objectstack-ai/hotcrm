@@ -4,4 +4,4 @@
  * App Barrel — the service package's one app, the Service app (#2417).
  */
 
-export { ServiceApp, SALES_REP } from './service.app';
+export { ServiceApp } from './service.app';

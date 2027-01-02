@@ -265,11 +265,6 @@ export const zhCN: TranslationData = {
     },
   },
   apps: {
-    crm_enterprise: {
-      navigation: {
-        nav_knowledge_published: { label: '知识库' },
-      },
-    },
     crm_service: {
       label: '服务',
       description: '工单、知识库及其所属的客户',

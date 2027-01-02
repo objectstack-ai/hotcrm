@@ -80,7 +80,7 @@ follow-up tasks (e.g. from the stalled-deal nudge) are created as **High**
 priority.
 
 **Complete** on a task marks it done and stamps the completion date. Your open
-tasks are in **My Work → My Tasks**.
+tasks are in **Sales → My Tasks**.
 
 A task's **Progress (%)** follows its status on every save: a **Completed** task
 reads 100 and a **Not Started** task 0, also when only the progress is edited

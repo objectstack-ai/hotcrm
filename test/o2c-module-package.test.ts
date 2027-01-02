@@ -45,16 +45,15 @@ describe('Order to Cash ships inside the HotCRM artifact (#2315)', () => {
     expect(Object.keys(o2c!.dependencies ?? {})).toEqual([APP_ID]);
   });
 
-  it('it fills the Invoicing and Collection group the app keeps for it, and adds its manual under Help', () => {
+  it('it fills the Invoicing and Collection group the app keeps for it, and nothing else in the Sales app (#3304)', () => {
     expect((o2c!.navigationContributions ?? []).map((c: AnyRec) => [c.app, c.group])).toEqual([
       ['crm_enterprise', GROUP],
-      ['crm_enterprise', 'group_help'],
     ]);
     // #2465: invoices and payments are finance's, in the module's own app;
-    // #3260: the rep's invoice and reversal requests join the collection plan.
+    // #3260: the rep's invoice requests join the collection plan, as one entry (#3304).
     const items = (o2c!.navigationContributions[0].items ?? []) as AnyRec[];
     expect(items.map((i) => i.objectName)).toEqual([
-      'crm_billing_milestone', 'crm_invoice_request', 'crm_invoice_request', 'crm_invoice_reversal',
+      'crm_billing_milestone', 'crm_invoice_request',
     ]);
     const group = (servedApp('crm_enterprise').navigation as AnyRec[]).find((n) => n.id === GROUP);
     expect(group).toMatchObject({ type: 'group', label: 'Invoicing and Collection', expanded: false });

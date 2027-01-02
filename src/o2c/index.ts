@@ -97,13 +97,11 @@ export const createHotCrmO2cStack = (
     /**
      * The module's seam into the Sales app (rule R2). Finance works in this
      * module's own app (`./apps/o2c.app.ts`, hotcrm#2465); the Sales app keeps
-     * what the reps and managers write — the collection plan, the invoice
-     * requests and the red reversal requests — in its closed Invoicing and
-     * Collection group (hotcrm#3260): the app keeps the
-     * `group_collection_plan` anchor (`src/sales/apps/crm.app.ts`) with no
-     * children of its own, and this module fills it. The manual stays under
-     * the Sales app's *Help* group too, for those who write them. All leave
-     * with the module, as the app does.
+     * what the reps and managers write, the collection plan and the invoice
+     * requests, in its closed Invoicing and Collection group (hotcrm#3260,
+     * hotcrm#3304): the app keeps the `group_collection_plan` anchor
+     * (`src/sales/apps/crm.app.ts`) with no children of its own, and this
+     * module fills it. Both entries leave with the module, as the app does.
      */
     navigationContributions: [
       {
@@ -112,31 +110,13 @@ export const createHotCrmO2cStack = (
         priority: 50,
         items: [
           { id: 'nav_billing_milestones', type: 'object', objectName: 'crm_billing_milestone', label: 'Payment Plans', icon: 'flag' },
-          // The rep's invoice requests and the manager's approvals
-          // (hotcrm#3054), beside Payment Plans since hotcrm#3260. They were
-          // under My Work so that two objects of this module's green never
-          // met (`test/object-colours.test.ts`, #2733); the design of #3260
-          // gathers the module's entries in one closed group, so Payment
-          // Plans and My Invoice Requests meet, and that test names the pair
-          // as an allowed neighbour (AGENTS.md rule 11). An invoice request
-          // waiting for a manager is in the manager's Inbox, which stays open
-          // in My Work (measured, hotcrm#3260).
-          { id: 'nav_my_invoice_requests', type: 'object', objectName: 'crm_invoice_request', viewName: 'my_invoice_requests', label: 'My Invoice Requests', icon: 'file-text' },
-          { id: 'nav_invoice_requests_to_approve', type: 'object', objectName: 'crm_invoice_request', viewName: 'invoice_requests_to_approve', label: 'Awaiting My Approval', icon: 'clipboard-check' },
-          // The reader's own red reversal requests (hotcrm#3142), as My
-          // Invoice Requests. A second object of the module's green right
-          // after the invoice requests: the maintainer placed it here, and
-          // `test/object-colours.test.ts` names the pair as an allowed
-          // neighbour (AGENTS.md rule 11).
-          { id: 'nav_my_invoice_reversals', type: 'object', objectName: 'crm_invoice_reversal', viewName: 'my_invoice_reversals', label: 'My Red Reversal Requests', icon: 'undo-2' },
-        ],
-      },
-      {
-        app: 'crm_enterprise',
-        group: 'group_help',
-        priority: 50,
-        items: [
-          { id: 'nav_help_o2c', type: 'doc', book: 'crm_o2c_manual', label: 'Order to Cash Manual', icon: 'receipt' },
+          // The reader's own requests (hotcrm#3054). Beside Payment Plans, a
+          // second object of this module's green: `test/object-colours.test.ts`
+          // names the pair as an allowed neighbour (AGENTS.md rule 11). One
+          // entry for the object since hotcrm#3304: what waits for a manager is
+          // in the desktop's Approvals, and a rep's red reversals are on their
+          // invoice and in the Order to Cash app.
+          { id: 'nav_my_invoice_requests', type: 'object', objectName: 'crm_invoice_request', viewName: 'my_invoice_requests', label: 'Invoice Requests', icon: 'file-text' },
         ],
       },
     ],

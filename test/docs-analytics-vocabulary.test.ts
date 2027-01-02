@@ -108,9 +108,9 @@ const ANALYTICS_CHILDREN: string[] = ((ANALYTICS?.children ?? []) as AnyRec[]).m
   (c) => c.label as string,
 );
 /**
- * The groups holding every shipped report (#2073 item 1), contributed entries
- * included: one Reports group per app since #2417, a report shared by two apps
- * counted once.
+ * The Reports groups of the Service and Marketing apps, contributed entries
+ * included, a report shared by two apps counted once. The Sales app's group
+ * became one entry, All Reports, in #3304.
  */
 const REPORTS_GROUP = GROUPS.find((g) => g.id === 'group_reports') as AnyRec | undefined;
 const REPORTS_CHILDREN: string[] = [...new Set(
@@ -265,23 +265,24 @@ describe('analytics/index states the counts and names the app really ships (#976
       ).toEqual([]);
     });
 
-    it('names the Reports group and every report entry in it', () => {
+    it('names the Reports group and every report the app ships', () => {
       const block = blockOf(read(file), navHeading);
       expect(block, `${file}: the Reports group is not named`).toContain('**Reports**');
-      const missing = REPORTS_CHILDREN.filter((l) => !block.includes(`**${l}**`));
+      const missing = REPORT_LABELS.filter((l) => !block.includes(`**${l}**`));
       expect(
         missing,
-        `${file}: Reports entry/entries not named in bold: ${missing.join(', ')}`,
+        `${file}: report(s) not named in bold: ${missing.join(', ')}`,
       ).toEqual([]);
     });
 
-    it('bolds only real navigation labels in the nav section', () => {
+    it('bolds only names the app carries in the nav section', () => {
       const unknown = boldNames(blockOf(read(file), navHeading)).filter(
-        (n) => !ALL_NAV_LABELS.includes(n),
+        // A dashboard or report may have no entry of its own (#3304): the name is real all the same.
+        (n) => ![...ALL_NAV_LABELS, ...DASHBOARD_LABELS, ...REPORT_LABELS].includes(n),
       );
       expect(
         unknown,
-        `${file}: bolded name(s) in the navigation section that no nav item carries: ` +
+        `${file}: bolded name(s) in the navigation section that no entry, dashboard or report carries: ` +
           `${unknown.join(', ')}. Bold is reserved for real names here — a name the sidebar does ` +
           'not carry goes in *italics*.',
       ).toEqual([]);
@@ -470,11 +471,12 @@ describe('the source facts these pages now rest on (#976, #977)', () => {
     const labels = GROUPS.map((g) => g.label as string);
     expect(labels).toContain('Analytics');
     expect(labels).not.toContain('Insights');
-    expect(ANALYTICS_CHILDREN).toEqual(['Sales Performance', 'CRM Overview', 'Forecasts', 'Sales Activity']);
-    // One entry per report; `app-navigation-shape.test.ts` holds that against
-    // the registered roster, so only the vacuity half is asserted here.
+    expect(ANALYTICS_CHILDREN).toEqual(['Sales Performance', 'Forecasts', 'Sales Activity', 'All Reports']);
+    // The Sales app's reports are behind All Reports (#3304); Service and
+    // Marketing keep a Reports group with an entry each.
     expect(REPORTS_GROUP?.label).toBe('Reports');
-    expect(REPORTS_CHILDREN).toHaveLength(REPORT_LABELS.length);
+    expect(REPORTS_CHILDREN.length).toBeGreaterThan(0);
+    expect(REPORTS_CHILDREN.filter((l) => !REPORT_LABELS.includes(l))).toEqual([]);
   });
 
   it('carries no navigation label matching any name the page calls a phantom', () => {

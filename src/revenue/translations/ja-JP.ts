@@ -595,8 +595,6 @@ export const jaJP: TranslationData = {
         nav_quote: { label: '見積' },
         nav_product: { label: '製品' },
         nav_price_book: { label: '価格表' },
-        nav_product_catalog_dashboard: { label: '製品カタログ' },
-        nav_help_revenue: { label: '収益マニュアル' },
       },
     },
   },

@@ -76,10 +76,10 @@ export const InvoiceRequestViews = defineView({
       ],
       rowColor: { field: 'quota_check', colors: { over: 'red' } },
       sort: [{ field: 'submitted_at', order: 'asc' }],
-      // The Inbox can hold a decision this list does not, so the text never says all is decided.
+      // The approval centre can hold a decision this list does not, so the text never says all is decided.
       emptyState: {
         title: 'Nothing waiting for your approval here',
-        message: 'Some approvals appear only in your Inbox, under My Work. Look there too.',
+        message: 'Some approvals appear only under Approvals on the home page. Look there too.',
       },
     },
 

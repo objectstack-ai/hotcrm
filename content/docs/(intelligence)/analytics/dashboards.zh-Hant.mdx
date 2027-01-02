@@ -22,9 +22,9 @@ HotCRM 內建六個儀表板。每個都為特定角色而建構，回答該角�
 | 👔 **Executive Overview** | 高階主管、財務 | "我們達成目標了嗎？" |
 | 📦 **Product Catalog** | 銷售代表、定價負責人 | "產品目錄按類別都列了些什麼？" |
 
-六者都遵守 [共享規則](/zh-Hant/docs/administration/sharing-and-security)——你看到的內容取決於你的角色。建立在商機之上的三塊——CRM Overview、Sales Performance 與 Executive Overview——對不能讀取商機的人不出現在側邊欄裡，也按職位對服務專員與服務經理不出現。
+CRM Overview 和 Product Catalog 在側邊欄裡沒有條目，用各自的位址打開。六者都遵守 [共享規則](/zh-Hant/docs/administration/sharing-and-security)——你看到的內容取決於你的角色。建立在商機之上的兩個側邊欄條目——Sales Performance 與 Executive Overview——對不能讀取商機的人不出現在側邊欄裡，也按職位對服務專員與服務經理不出現。
 
-**隱藏的儀表板不等於上鎖的儀表板。** Executive Overview 還對持有 `crm_sales_rep`、`crm_service_agent` 或 `crm_service_manager` 職位的人不出現在側邊欄裡，這樣他們打開應用時落在自己的工作上——銷售代表落在 **My Deals**——而不是公司層面的總覽。這只是為了聚焦而縮短選單，不是存取限制：銷售代表直接打開這個儀表板的連結，仍然能看到它。任何儀表板顯示什麼，由記錄可見性決定，而記錄可見性由 [共享規則](/zh-Hant/docs/administration/sharing-and-security#how-the-layers-combine) 設定：每個數字只彙總檢視者有權讀取的記錄，所以銷售代表看到的是高管版面下自己那一份資料，看不到任何他自己打不開的交易。
+**隱藏的儀表板不等於上鎖的儀表板。** Executive Overview 還對持有 `crm_sales_rep`、`crm_service_agent` 或 `crm_service_manager` 職位的人不出現在側邊欄裡，這樣他們打開應用時落在自己的工作上——銷售代表落在 **Opportunities** 下自己的未結商機——而不是公司層面的總覽。這只是為了聚焦而縮短選單，不是存取限制：銷售代表直接打開這個儀表板的連結，仍然能看到它。任何儀表板顯示什麼，由記錄可見性決定，而記錄可見性由 [共享規則](/zh-Hant/docs/administration/sharing-and-security#how-the-layers-combine) 設定：每個數字只彙總檢視者有權讀取的記錄，所以銷售代表看到的是高管版面下自己那一份資料，看不到任何他自己打不開的交易。
 
 ### 趨勢箭頭來自真實的對比查詢
 
@@ -138,7 +138,7 @@ KPI 磁貼只有在宣告了對比時，才顯示「對比上期」或「對比�
 
 ## 📦 Product Catalog
 
-產品目錄的那張圖，放在 Sales 分組裡，緊挨 Products 和 Price Books。它隨營收模組一起發布，所以該模組關閉時它也會從側邊欄消失。它原本是 CRM Overview 上的一塊磁貼；從 ObjectStack 18.4.0 起，儀表板只能讀取自己所在套件及其依賴套件的資料集，而產品資料集屬於營收模組。
+產品目錄的那張圖。它在側邊欄裡沒有條目，用它的位址打開。它隨營收模組一起發布，所以該模組關閉時它也會消失。它原本是 CRM Overview 上的一塊磁貼；從 ObjectStack 18.4.0 起，儀表板只能讀取自己所在套件及其依賴套件的資料集，而產品資料集屬於營收模組。
 
 **磁貼**：
 
