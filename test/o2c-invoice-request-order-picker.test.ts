@@ -155,7 +155,7 @@ describe("an invoice request's Order picker (#3224)", () => {
   it('narrows the choice only: a request whose order is cancelled later keeps it and still saves', async () => {
     const order = await orderOn(home, 'confirmed');
     const id = await request(order);
-    await systemUpdate(verify, 'crm_sales_order', { id: order, status: 'cancelled' });
+    await systemUpdate(verify, 'crm_sales_order', { id: order, status: 'cancelled', cancel_reason: 'Cancelled in test.' });
     expect((await row('crm_sales_order', order)).status).toBe('cancelled');
 
     const read = await send('GET', `data/crm_invoice_request/${id}`);

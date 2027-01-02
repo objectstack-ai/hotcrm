@@ -151,6 +151,22 @@ the status in the app: **Status** is read-only on the form, the page, the list
 and the **Order Board**, whose cards cannot be dragged between status columns.
 Imports and the API can still set it, along the same arrows.
 
+**Cancelling needs a reason.** **Cancel Order**, the API and an import all ask
+for the **Cancellation Reason**; blank spaces are not one, and neither is a
+reason written on the order earlier. It shows on the cancelled order and stays
+in its history. After the cancel only an administrator can correct it, through
+an import or the API, and nobody can empty it. An order cancelled before this
+rule needs none and can still be edited, or given one the same way. With the Order to Cash module on, an order
+with an invoice that still counts cannot be cancelled: one that is issued, or
+whose red reversal finance has not registered yet, even when you cannot open
+it. An invoice of 0.00 does not hold the order, and finance can still enter an
+invoice on a cancelled one. The message names the amount. Request the red reversal, or have finance
+void the invoice, then cancel. When a **Confirmed** order is cancelled,
+everyone in Accounts Receivable is told the reason, who cancelled it, the
+amount received and the invoice requests still open; neither stops the cancel.
+Cancelling a Draft tells nobody, a Confirmed order sent **Back to Draft** first
+included.
+
 ```metadata
 type: state_machine
 object: crm_sales_order

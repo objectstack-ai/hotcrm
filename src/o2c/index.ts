@@ -6,7 +6,7 @@ import { O2cApp } from './apps/index.js';
 import { CrmO2cManual } from './books/index.js';
 import { ContractAccountExtensions, SalesOrderExtensions } from './extensions/index.js';
 import { CancelInvoiceRequestAction, RequestInvoiceAction, CompleteInvoicingAction, CopyOrderLinesAction, FinanceCancelInvoiceRequestAction, RecordPaymentAction, RegisterInvoiceAction, RegisterRedReversalAction, RequestRedReversalAction, SubmitInvoiceRequestAction, VoidInvoiceAction } from './actions/index.js';
-import { BillingMilestoneRecordPaymentFlow, BillingMilestoneRequestInvoiceFlow, InvoiceRegisteredNoticeFlow, InvoiceRequestApprovalFlow, InvoiceRequestRedReversalFlow, InvoiceReversalApprovalFlow, InvoiceReversalRegisteredNoticeFlow, InvoiceVoidFlow, ContractValuePlanStepFlow, SalesOrderAmountPlanStepFlow, SalesOrderCancelledPlanTrimFlow, SalesOrderConfirmedPlanStepFlow, SalesOrderContractFillFlow, SalesOrderStatusRequestCheckFlow, SalesOrderOwnerFollowFlow, ContractOwnerFollowFlow, AccountOwnerFollowFlow } from './flows/index.js';
+import { BillingMilestoneRecordPaymentFlow, BillingMilestoneRequestInvoiceFlow, InvoiceRegisteredNoticeFlow, InvoiceRequestApprovalFlow, InvoiceRequestRedReversalFlow, InvoiceReversalApprovalFlow, InvoiceReversalRegisteredNoticeFlow, InvoiceVoidFlow, ContractValuePlanStepFlow, SalesOrderAmountPlanStepFlow, SalesOrderCancelledPlanTrimFlow, SalesOrderCancelledNoticeFlow, SalesOrderConfirmedPlanStepFlow, SalesOrderContractFillFlow, SalesOrderStatusRequestCheckFlow, SalesOrderOwnerFollowFlow, ContractOwnerFollowFlow, AccountOwnerFollowFlow } from './flows/index.js';
 import { InvoiceImportMapping, PaymentImportMapping } from './mappings/index.js';
 import { BillingInfo, BillingMilestone, Invoice, InvoiceLine, InvoiceRequest, InvoiceRequestLine, InvoiceReversal, Payment } from './objects/index.js';
 import { billingInfoHook, billingMilestoneHook, invoiceHook, invoiceLineHook, invoiceRequestHook, invoiceRequestLineHook, invoiceReversalHook, paymentHook } from './objects/hooks.js';
@@ -41,7 +41,7 @@ export const o2cHooks = [billingInfoHook, billingMilestoneHook, invoiceHook, inv
  * package's `crm_contract` (hotcrm#3094). The Void button's save on an issued
  * paper invoice (hotcrm#3141).
  */
-export const o2cFlows = [SalesOrderContractFillFlow, SalesOrderConfirmedPlanStepFlow, SalesOrderAmountPlanStepFlow, SalesOrderCancelledPlanTrimFlow, SalesOrderStatusRequestCheckFlow, BillingMilestoneRecordPaymentFlow, BillingMilestoneRequestInvoiceFlow, InvoiceRequestApprovalFlow, InvoiceRegisteredNoticeFlow, InvoiceRequestRedReversalFlow, InvoiceReversalApprovalFlow, InvoiceReversalRegisteredNoticeFlow, ContractValuePlanStepFlow, InvoiceVoidFlow, SalesOrderOwnerFollowFlow, ContractOwnerFollowFlow, AccountOwnerFollowFlow];
+export const o2cFlows = [SalesOrderContractFillFlow, SalesOrderConfirmedPlanStepFlow, SalesOrderAmountPlanStepFlow, SalesOrderCancelledPlanTrimFlow, SalesOrderCancelledNoticeFlow, SalesOrderStatusRequestCheckFlow, BillingMilestoneRecordPaymentFlow, BillingMilestoneRequestInvoiceFlow, InvoiceRequestApprovalFlow, InvoiceRegisteredNoticeFlow, InvoiceRequestRedReversalFlow, InvoiceReversalApprovalFlow, InvoiceReversalRegisteredNoticeFlow, ContractValuePlanStepFlow, InvoiceVoidFlow, SalesOrderOwnerFollowFlow, ContractOwnerFollowFlow, AccountOwnerFollowFlow];
 
 /**
  * `app.objectstack.hotcrm.o2c` — the ORDER TO CASH module (「订单与回款」) of

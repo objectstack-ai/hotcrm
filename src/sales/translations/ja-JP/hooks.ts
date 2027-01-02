@@ -367,6 +367,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           seller_completed: { message: '注文 {{order}} は完了しているため、販売会社は変更できません。' },
           seller_cancelled: { message: '注文 {{order}} はキャンセルされているため、販売会社は変更できません。' },
           seller_in_approval: { message: '注文 {{order}} は承認中のため、販売会社を変更できません。先に承認申請を取り下げてください。' },
+          cancel_reason: { message: '注文 {{order}} はキャンセルされているため、キャンセル理由は変更できません。管理者は修正できますが、空にはできません。' },
           delete_confirmed: {
             message: '注文 {{order}} は確定済みのため、削除できません。先に「下書きに戻す」または「注文をキャンセル」をクリックしてください。',
           },

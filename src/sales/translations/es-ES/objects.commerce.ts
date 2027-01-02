@@ -216,8 +216,10 @@ export const commerce: Record<string, ObjectTranslationData> = {
       },
       cancel_sales_order: {
         label: 'Cancelar pedido',
-        confirmText: '¿Cancelar este pedido? Un pedido cancelado es definitivo: no se puede reabrir y sus líneas ya no pueden cambiar. Su plan de cobro se recorta: los pasos sin nada cobrado se eliminan, y un paso cobrado en parte baja a lo cobrado.',
+        description: '¿Cancelar este pedido? Un pedido cancelado es definitivo: no se puede reabrir y sus líneas ya no pueden cambiar. Su plan de cobro se recorta: los pasos sin nada cobrado se eliminan, y un paso cobrado en parte baja a lo cobrado.',
         successMessage: 'Pedido {{ record.name }} cancelado.',
+        submitText: 'Cancelar pedido',
+        cancelText: 'Conservar pedido',
       },
       // Confirm Order on an order with no contract: submits it for approval (hotcrm#3090).
       submit_sales_order_approval: {
@@ -234,6 +236,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
     _validations: {
       seller_is_company: { message: 'La empresa vendedora debe ser una unidad de negocio de tipo Empresa.' },
       seller_is_company_check: { message: 'La empresa vendedora debe ser una unidad de negocio de tipo Empresa.' },
+      cancel_reason_required: { message: 'Introduzca un «Motivo de la cancelación» para cancelar este pedido.' },
       shipped_after_order: { message: 'La Fecha de Envío no puede ser anterior a la Fecha del Pedido' },
       sales_order_status_progression: { message: 'Este cambio de estado no está permitido. Un pedido avanza Borrador → Confirmado → Completado, pasando por En aprobación cuando necesita aprobación; En aprobación y Confirmado pueden volver a Borrador, y Borrador o Confirmado pueden pasar a Cancelado. Completado y Cancelado son definitivos.' },
       contract_same_account: { message: 'El contrato debe pertenecer a la Cuenta de este pedido.' },
@@ -272,6 +275,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       submitted_by: { label: 'Enviado por' },
       approved_amount: { label: 'Importe Aprobado', help: 'El precio total que aprobó la última aprobación del pedido. De vuelta en Borrador, el pedido se confirma de nuevo sin aprobación mientras su precio total no sea mayor.' },
       approval_reason: { label: 'Motivo de aprobación', help: 'Por qué el pedido necesita aprobación. Se escribe al enviarlo.', options: { no_contract: 'Sin contrato', discount_over: 'Descuento superior al 30%', discount_unknown: 'Sin precio estándar, no se puede valorar el descuento', large_amount: 'Más de 500.000', over_quota: 'Supera el cupo del acuerdo marco', no_ceiling: 'Acuerdo marco sin total acordado' } },
+      cancel_reason: { label: 'Motivo de la cancelación', help: 'Por qué se cancela el pedido. Queda en el pedido.' },
       approval_amount: { label: 'Importe de aprobación', help: 'El importe sobre el que decide la aprobación: el precio total o, por encima del cupo de un acuerdo marco, el total de los pedidos del acuerdo con este. Se escribe al enviar el pedido.' },
       fulfillment_status: { label: 'Estado de Envío', options: { not_shipped: 'No Enviado', partially_shipped: 'Enviado Parcialmente', shipped: 'Enviado' } },
       seller_company: { label: 'Empresa vendedora', help: 'La empresa que vende y figura como vendedora. Se rellena con la empresa a la que pertenece este registro o con la vendedora del documento del que procede. No cambia quién puede ver o editar el registro.' },

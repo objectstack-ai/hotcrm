@@ -203,8 +203,10 @@ export const commerce: Record<string, ObjectTranslationData> = {
       },
       cancel_sales_order: {
         label: 'Cancel Order',
-        confirmText: 'Cancel this order? A cancelled order is final: it cannot be reopened, and its lines can no longer change. Its payment plan is trimmed: steps with nothing received are deleted, and a partly received step is lowered to what was received.',
+        description: 'Cancel this order? A cancelled order is final: it cannot be reopened, and its lines can no longer change. Its payment plan is trimmed: steps with nothing received are deleted, and a partly received step is lowered to what was received.',
         successMessage: 'Order {{ record.name }} cancelled.',
+        submitText: 'Cancel Order',
+        cancelText: 'Keep Order',
       },
       // Confirm Order on an order with no contract: submits it for approval (hotcrm#3090).
       submit_sales_order_approval: {
@@ -223,6 +225,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
     _validations: {
       seller_is_company: { message: 'Seller Company must be a business unit of kind Company.' },
       seller_is_company_check: { message: 'Seller Company must be a business unit of kind Company.' },
+      cancel_reason_required: { message: 'Enter a Cancellation Reason to cancel this order.' },
     },
     fields: {
       owner_id: { label: 'Order Owner' },
@@ -250,6 +253,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       submitted_by: { label: 'Submitted By' },
       approved_amount: { label: 'Approved Amount', help: "The Total Price the order's last approval approved. Back in Draft, the order is confirmed again without approval while its Total Price is not higher." },
       approval_reason: { label: 'Approval Reason', help: 'Why the order needs approval. Written when it is submitted.', options: { no_contract: 'No contract', discount_over: 'Discount over 30%', discount_unknown: 'No standard price, the discount cannot be judged', large_amount: 'Over 500,000', over_quota: 'Over the framework agreement\'s quota', no_ceiling: 'Framework agreement with no agreed total' } },
+      cancel_reason: { label: 'Cancellation Reason', help: 'Why the order is cancelled. It stays on the order.' },
       approval_amount: { label: 'Approval Amount', help: 'The amount the approval decides on: the Total Price, or, over a framework agreement\'s quota, the agreement\'s orders in total with this one. Written when the order is submitted.' },
       fulfillment_status: { label: 'Fulfillment Status', options: { not_shipped: 'Not Shipped', partially_shipped: 'Partially Shipped', shipped: 'Shipped' } },
       seller_company: { label: 'Seller Company', help: 'The company that sells and is named as the seller. Filled with the company this record belongs to, or with the seller of the document it is made from. It does not change who can see or edit the record.' },

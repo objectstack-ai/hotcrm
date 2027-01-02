@@ -259,7 +259,7 @@ describe('an order In Approval (#3090)', () => {
     });
     expect(line.status, JSON.stringify(line.body)).toBeGreaterThanOrEqual(400);
     for (const status of ['confirmed', 'draft', 'cancelled']) {
-      const moved = await send(rep, 'PATCH', `data/crm_sales_order/${o.id}`, { status });
+      const moved = await send(rep, 'PATCH', `data/crm_sales_order/${o.id}`, { status, cancel_reason: 'Cancelled in test.' });
       expect(moved.status, `${status}: ${JSON.stringify(moved.body)}`).toBeGreaterThanOrEqual(400);
     }
     const gone = await send(rep, 'DELETE', `data/crm_sales_order/${o.id}`);

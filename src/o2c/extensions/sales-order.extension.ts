@@ -95,6 +95,22 @@ const confirmedBelow = (floor: string) => ({
 const RECEIVED = '(has(record.received_amount) && record.received_amount != null ? double(record.received_amount) : 0.0)';
 /** Read as 0 on a cancelled order (hotcrm#2829). */
 const CANCELLED = 'has(record.status) && record.status == "cancelled"';
+/**
+ * An order is not cancelled while an invoice of it still counts (hotcrm#3278):
+ * Issued, or its red reversal not registered yet. Both are in Invoiced
+ * (`receivables`), stored on the order and summed by the system, so an invoice
+ * the person cannot open holds the order too, and the sentence says the amount
+ * alone. Only the move to Cancelled is judged (AGENTS.md rule 7): an order
+ * cancelled before the rule keeps every later edit. Requests in approval and
+ * money received do not hold it; the notice names them
+ * (`../flows/sales-order-cancelled-notice.flow.ts`).
+ */
+const CANCEL_WITH_INVOICES = {
+  dialect: 'cel' as const,
+  source: `has(record.status) && record.status == "cancelled"
+    && previous != null && (!has(previous.status) || previous.status != "cancelled")
+    && has(record.invoiced_amount) && record.invoiced_amount != null && double(record.invoiced_amount) > 0.0`,
+};
 const TOTAL = '(has(record.total_price) && record.total_price != null ? double(record.total_price) : 0.0)';
 
 export const SalesOrderExtensions = [
@@ -130,6 +146,16 @@ export const SalesOrderExtensions = [
         message:
           "This order's Total Price ({{ record.total_price | number:2 }}) is below what was already invoiced ({{ record.invoiced_amount | number:2 }}) plus what its invoice requests in flight hold ({{ record.requested_amount | number:2 }}). Cancel or correct the invoices or the requests first, or set a total of at least the two together, then confirm.",
         condition: confirmedBelow(invoicedFloor()),
+      },
+      {
+        name: 'cancel_with_invoices',
+        type: 'cross_field',
+        severity: 'error',
+        events: ['update'],
+        fields: ['status', 'invoiced_amount'],
+        message:
+          'This order cannot be cancelled while it has invoices for {{ record.invoiced_amount | number:2 }} that still count: request their red reversal, or have finance void them. A red reversal counts once finance registers it.',
+        condition: CANCEL_WITH_INVOICES,
       },
     ] satisfies ObjectExtension['validations'],
     fields: (() => {

@@ -1235,6 +1235,7 @@ export const jaJP: TranslationData = {
       _validations: {
         reconfirm_total_below_received: { message: 'この受注の合計金額（{{ record.total_price | number:2 }}）が、すでに入金された額（{{ record.received_amount | number:2 }}）を下回っています。過入金を先に処理するか、合計金額をその額以上にしてから確定してください。' },
         reconfirm_total_below_invoiced: { message: 'この受注の合計金額（{{ record.total_price | number:2 }}）が、すでに請求された額（{{ record.invoiced_amount | number:2 }}）と進行中の請求書発行依頼が確保している額（{{ record.requested_amount | number:2 }}）の合計を下回っています。請求書または依頼を先に取消・修正するか、合計金額を両者の合計以上にしてから確定してください。' },
+        cancel_with_invoices: { message: 'この注文には有効な請求書が {{ record.invoiced_amount | number:2 }} あるためキャンセルできません。先に赤字訂正を申請するか、経理に取消を依頼してください。赤字訂正は、経理が登録した時点で完了します。' },
       },
       fields: {
         planned_amount: {
