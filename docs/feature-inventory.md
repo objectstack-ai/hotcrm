@@ -46,7 +46,7 @@
 | LEA-002 | 线索状态机 | `new → contacted → qualified → unqualified → converted` 转换表(warning 级),converted 为终态、unqualified 可回 new | `src/sales/objects/lead.object.ts`(validations) |
 | LEA-003 | 失格原因强制 | status=unqualified 必填 `disqualification_reason`;以 duplicate 失格必须指定幸存记录且人工确认 | `src/sales/objects/lead.object.ts`(validations) |
 | LEA-004 | 自动线索评分 | 未显式给分时按企业邮箱/电话/职位/行业/规模/营收加权计算 rating(1–5 整星) | `src/sales/objects/lead.hook.ts`(`lead_automation`) |
-| LEA-005 | 线索受理队列与派单 | 平台所有权队列(ADR-0142,#2395):`lead_intake` 队列成员为 `sales_rep`;分配规则 `lead_intake_assignment` 把无主线索按"未转化线索最少"(least_loaded)派给成员,无成员时线索无主留在队列里,成员点「认领」接手 | `src/sales/queues/lead.queue.ts`、`src/sales/assignment-rules/lead.assignment-rule.ts` |
+| LEA-005 | 线索受理队列与派单 | 平台所有权队列(ADR-0142,#2395):`lead_intake` 队列成员为 `sales_rep`;分配规则 `lead_intake_assignment` 把无主线索按"未结线索最少"(least_loaded,未转化且非 Unqualified)派给成员,无成员时线索无主留在队列里,成员点「认领」接手 | `src/sales/queues/lead.queue.ts`、`src/sales/assignment-rules/lead.assignment-rule.ts` |
 | LEA-006 | Web-to-Lead 公开表单 | 匿名表单 `/forms/contact-us`(`allowAnonymous`),hook 补访客默认值并剥离伪造的转化/归属/查重字段 | `src/sales/forms/lead.form.ts`(`form` 项 `crm_lead.web_to_lead`,#2843)+ `src/sales/objects/lead.hook.ts` |
 | LEA-007 | 规范化与软性查重 | 邮箱小写化、公司名归一化(`company_normalized`);插入时按邮箱先查联系人后查线索,命中标 `suspected` | `src/sales/objects/lead.hook.ts`(`lead_duplicate_check`) |
 | LEA-008 | 已转换线索锁定 | 转化后除叙述字段外冻结,引用字段置空按"链接不可清除"报错(级联删除误报修复) | `src/sales/objects/lead.hook.ts`(`lead_automation`) |
@@ -116,10 +116,10 @@
 | QUO-003 | 报价默认与冻结 | 未给失效日时默认 `quote_date + 30 天`(字段自身的 `defaultValue`,不由 hook 盖戳);accepted/expired 后除内部备注外禁改,明细行随之冻结 | `src/revenue/objects/quote.object.ts`(`expiration_date`)+ `src/revenue/objects/quote.hook.ts`(`quote_workflow`)、`src/revenue/objects/quote_line_item.hook.ts`(`quote_line_item_freeze`、`quote_line_item_freeze_update`) |
 | QUO-004 | 从商机生成报价 | 屏幕流收集名称/有效期/折扣,把商机产品明细逐行复制为报价明细(小计由明细汇总;无明细时按商机金额),并把早期阶段商机推进到 proposal | `src/revenue/flows/quote-generation.flow.ts` + `src/sales/actions/opportunity.actions.ts`(`generate_quote`) |
 | QUO-005 | 接受报价→订单;合同按需起草 | status 变 accepted 时创建 draft 订单(复制表头与全部明细,每份报价一张,`crm_sales_order.crm_quote` 指向来源报价);不再自动起草合同:订单上的 Draft Contract 起草同一份合同(12 个日历月,合同额=订单总价)并挂到订单;两条随包流程管理员可开关:建订单默认开,自动起草合同默认关(开启即恢复旧行为);以系统身份写入,销售代表也能拿到 (#2558) | `src/revenue/flows/quote-accepted-order.flow.ts`、`src/revenue/flows/quote-accepted-contract-draft.flow.ts`、`src/sales/flows/sales-order-draft-contract.flow.ts`、`src/sales/flows/_contract-draft.ts` |
-| QUO-006 | 接受报价→商机赢单 | 与起草合同相互独立的另一个 hook,以接受者本人身份:关联商机置 closed_won、补关闭日与 `win_reason='quote_accepted'`;商机被审批锁住时接受本身即被拒绝(`quote_workflow`) | `src/revenue/objects/quote.hook.ts`(`quote_on_accepted`) |
+| QUO-006 | 接受报价→商机赢单 | 与起草合同相互独立的另一个 hook,以接受者本人身份:关联商机置 closed_won、补关闭日与 `win_reason='quote_accepted'`;商机被审批锁住时接受本身即被拒绝(`quote_workflow`);同一商机已有已接受报价或商机为 Closed Lost 时,人的接受被拒绝并写明那份报价(`quote_one_accepted`,#3256) | `src/revenue/objects/quote.hook.ts`(`quote_on_accepted`、`quote_one_accepted`) |
 | QUO-007 | 报价行项目与总额汇总 | 明细对象(`crm_quote_line_item`,受父控、删报价级联,行合计 = 扣除本行折扣后的金额,行项目不单独计税):重算 subtotal/discount_amount/total_price 回写报价,已结报价跳过 | `src/revenue/objects/quote_line_item.object.ts` + `.hook.ts` |
 | QUO-008 | 报价自动过期 | 每日 01:00 把过了 `expiration_date` 的未结报价置 expired | `src/revenue/flows/quote-expiration.flow.ts` |
-| QUO-009 | 报价视图 | 状态看板(按 total_price 汇总)、报价日→失效日日历、总额汇总列表 | `src/revenue/views/quote.view.ts` |
+| QUO-009 | 报价视图 | 状态看板(按 total_price 汇总)、报价日→失效日日历、总额汇总列表、卖方与归属公司不一致的清单(#3068,订单、开票申请、发票同有) | `src/revenue/views/quote.view.ts` |
 | QUO-010 | 产品目录对象 | `crm_product`:PRD-{0000} 编号、SKU 租户唯一、类别/产品族、定价(目录价/成本)、图片与 PDF datasheet,全组织可读 | `src/revenue/objects/product.object.ts` |
 | QUO-011 | 产品目录保护 | `list_price ≥ cost` 硬校验、SKU 自动大写;被任何行项目引用的产品禁删(用 `is_active=false` 退役) | `src/revenue/objects/product.hook.ts` |
 | QUO-012 | 产品视图 | 按类别分组列表、产品图封面 gallery 目录 | `src/revenue/views/product.view.ts` |
@@ -136,7 +136,7 @@
 | CON-004 | 激活后置动作 | 激活的同一次写入补 `signed_date`(如未填,计费推送因此带上该日期),随后把客户升级为 customer | `src/sales/objects/contract.hook.ts`(`contract_signed_date_stamp`、`contract_on_activation`) |
 | CON-005 | 合同自动过期 | 每日 00:00 把过了 `end_date` 的 activated 合同置 expired 并通知 owner | `src/sales/flows/contract-expiration.flow.ts` |
 | CON-006 | 续约提醒与自动续约 | 每日 08:00 按每份合同的 `renewal_notice_days` 幂等创建续约任务并通知;`auto_renewal` 合同自动开出续约商机(proposal,金额=合同额) | `src/sales/flows/contract-renewal.flow.ts` |
-| CON-007 | 合同视图 | 到期日日历、合同期 gantt、按客户分组的季度 timeline、按最快到期排序的列表 | `src/sales/views/contract.view.ts` |
+| CON-007 | 合同视图 | 到期日日历、合同期 gantt、按客户分组的季度 timeline、按最快到期排序的列表、卖方与归属公司不一致的清单(#3068,订单、开票申请、发票同有) | `src/sales/views/contract.view.ts` |
 | CON-008 | 卖方公司 | 报价、订单、合同、开票申请和发票带「卖方公司」(`seller_company`,指向类型为公司的业务单元),仅在多家公司的集团里显示和填写,默认取记录所属公司,开票申请和发票沿用来源单据;不能选集团顶层单元和已停用的公司;订单离开草稿后与金额一起锁定;打印的报价和合同写卖方全称和税号,不属于任何公司的单据写组织名称;报价接受、合同激活时把两者复制到单据上;不影响谁能看到记录 (#3066) | `src/sales/objects/_seller-company.ts`、`src/sales/pages/_seller-lines.ts` |
 
 ## ORD — 销售订单

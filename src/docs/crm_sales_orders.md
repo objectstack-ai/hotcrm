@@ -55,7 +55,8 @@ the way they will quote it. In a group of companies the order also shows
 **Seller Company**, the company that sells: it is filled with the company the
 order belongs to, you can change it in Edit while the order is a **Draft**, and
 the order's invoice requests and invoices take it. It locks with the order's
-lines and amount. It does not change who can see the order.
+lines and amount. It does not change who can see the order. The list **Seller
+Is Not the Owning Company** shows the orders to check.
 
 Add the lines in the order's **Order Lines** list. Choose a product and the line
 takes its name and list price, and the sales price starts at the list price

@@ -164,6 +164,13 @@ When the contract becomes **Activated**, the seller's legal name and tax number
 are copied onto it (the organization's name, for a contract of no company), so
 a company renamed later still prints its old name there.
 
+To find a seller chosen by mistake, open the list **Seller Is Not the Owning
+Company**, in the view menu of quotes, orders, contracts, invoice requests and
+invoices. It shows the documents whose Seller Company is not the company they
+belong to, and those that name a seller and belong to no company. A document in
+it is not wrong by itself: check it, and change the seller while it can still
+be changed. With one company the list is empty.
+
 The document carries only what the customer signs. What was planned, invoiced
 and received under the contract, its **Status**, its **Description**, and
 **Auto Renewal** and **Renewal Notice (Days)**, which are your own renewal settings, are not printed. If you agreed
@@ -343,6 +350,15 @@ not something you have to remember to create.
 A contract that passes its **end date** without being renewed is automatically
 marked **Expired**, and the owner is notified. Renew before the end date to
 avoid the lapse.
+
+### Ended, to follow up
+
+The **Ended, to follow up** list of Contracts holds the contracts that ended
+in the **last 90 days** — **Activated** or **Expired**, since the nightly sweep
+above marks an ended contract Expired — so a renewal or a close-out is not
+missed. **Terminated** contracts are not on it. Nothing marks a contract as
+handled: it leaves the list 90 days after its end date, or when its end date
+changes.
 
 ---
 

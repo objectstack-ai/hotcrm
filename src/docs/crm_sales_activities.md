@@ -34,7 +34,7 @@ Leads, contacts, accounts, opportunities and cases each carry three actions:
   happened by setting it to **held** (or **cancelled**).
 
 The event is linked to the record you started from, so it shows in that
-record's related lists and on the calendar views under **Events**.
+record's related lists and on the calendar views of the events list, which **My Calendar** opens.
 
 Each button also adds a one-line summary to that record's activity timeline: the
 subject, with the duration when you gave one. The summary is written in the

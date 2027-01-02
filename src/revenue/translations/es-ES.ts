@@ -8,6 +8,7 @@ import { CONTRACT_DRAFT_NODE_IDS } from '../../sales/flows/_contract-draft';
 // `_thresholds.ts` alone (#1711).
 import { QUOTE_DISCOUNT_APPROVAL_PERCENT, QUOTE_DISCOUNT_CEILING } from '../../sales/objects/_thresholds';
 import { WON_NET_SWEEP_LIMIT } from '../flows/won-net-amount-backfill.flow';
+import { QUOTE_PRINT_SYNC_LIMIT } from '../flows/quote-print-status-sync.flow';
 
 /**
  * Español (es-ES) — the revenue module's own translations: every row whose
@@ -96,6 +97,17 @@ export const esES: TranslationData = {
           message: 'Esta cuenta aún no ha superado la aprobación de cuentas, por lo que no se puede aceptar la cotización. Pida al aprobador que la resuelva en la bandeja de aprobaciones y vuelva a intentarlo.',
           reasons: {
             account_rejected: { message: 'La aprobación de esta cuenta fue rechazada. Corrija los datos de la cuenta y reenvíela a aprobación.' },
+          },
+        },
+      },
+    },
+    // One accepted quote per opportunity (hotcrm#3256).
+    quote_one_accepted: {
+      refusals: {
+        VALIDATION_FAILED: {
+          message: 'La cotización {{quote}} no se puede aceptar: la cotización {{other}} de la misma oportunidad ya está aceptada, y una oportunidad tiene una sola cotización aceptada. Si el cliente compra más, o el primer pedido se canceló, cree una nueva oportunidad.',
+          reasons: {
+            opportunity_closed_lost: { message: 'La cotización {{quote}} no se puede aceptar: su oportunidad está en Cerrada Perdida. Reabra primero la oportunidad.' },
           },
         },
       },
@@ -439,6 +451,12 @@ export const esES: TranslationData = {
         approval_discount: { label: 'Descuento efectivo %', help: 'El descuento más profundo de una línea frente a su precio de lista, con el descuento de la línea y el de la cotización, al enviarla a revisión. Vacío si una línea no tiene precio de lista o la cotización no tiene líneas.' },
         opportunity_approved_amount: { label: 'Importe aprobado de la oportunidad', help: 'El importe aprobado de la oportunidad al enviar la cotización a revisión: 0 si la oportunidad no estaba aprobada.' },
         approved_subtotal: { label: 'Subtotal aprobado', help: 'El subtotal que aprobó la última aprobación. Uno mayor necesita una nueva aprobación.' },
+        print_status: {
+          label: 'Estado de impresión',
+          help: 'Si se ofrece Imprimir Cotización en esta cotización. Una cotización cuya oportunidad necesita su Aprobación de Grandes Oportunidades, o que necesita una aprobación que no tiene, se imprime cuando se concede esa aprobación.',
+          options: { printable: 'Se puede imprimir', opportunity_unapproved: 'La oportunidad de esta cotización debe aprobarse antes de poder imprimir la cotización.', quote_unapproved: 'Esta cotización debe aprobarse antes de poder imprimirse.' },
+        },
+        opportunity_needs_approval: { label: 'Oportunidad pendiente de aprobación', help: 'Sí mientras la oportunidad de la cotización necesita su Aprobación de Grandes Oportunidades y aún no la tiene.' },
         submitted_by: { label: 'Enviado por', help: 'Quién envió la cotización a aprobación.' },
         tax: { label: 'Impuesto' },
         shipping_handling: { label: 'Envío y Manipulación' },
@@ -460,6 +478,7 @@ export const esES: TranslationData = {
         all_quotes: { label: 'Todas las Cotizaciones' },
         quote_pipeline: { label: 'Pipeline de Cotizaciones' },
         quote_calendar: { label: 'Calendario de Cotizaciones' },
+        seller_not_owning_company: { label: 'La vendedora no es la empresa propietaria' },
       },
       _sections: {
         basic: { label: 'Información de la Cotización' },
@@ -604,6 +623,11 @@ export const esES: TranslationData = {
     },
     quote_accepted_order: {
       label: 'La cotización aceptada crea un pedido',
+    },
+    quote_print_status_sync: {
+      refusals: {
+        end_truncated: { message: `Esta ejecución leyó ${QUOTE_PRINT_SYNC_LIMIT} cotizaciones abiertas de la oportunidad, el máximo que lee una ejecución, así que puede que otras aún no muestren si se pueden imprimir. Cada una se vuelve a decidir en su próximo cambio de precio o de aprobación.` },
+      },
     },
     won_net_amount_backfill: {
       refusals: {

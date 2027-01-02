@@ -60,6 +60,9 @@ const RUNTIME_TEST_FILES = [
   // price and by the excess over the opportunity's approved amount
   // (`quote_approval_status`), driven through the data door and the approvals door.
   'quote-approval.test.ts',
+  // hotcrm#3209 — Print Status and the opportunity's approval reaching it
+  // (`quote_print_status_sync`), driven through the data door and the approvals door.
+  'quote-print-approval.test.ts',
   // #2558 — an accepted quote's order (`quote_accepted_order`), the switchable
   // contract draft (`quote_accepted_contract_draft`) and the order's Draft
   // Contract (`sales_order_draft_contract` and its system callee), each driven
@@ -82,6 +85,9 @@ const RUNTIME_TEST_FILES = [
   // `contract_account_approval`): every door, for
   // a Pending, a Rejected, an Approved and an empty account, on the booted app.
   'account-approval-deal-gate.test.ts',
+  // hotcrm#3256 — one accepted quote per opportunity (`quote_one_accepted`):
+  // the second acceptance, a Closed Lost deal, and what the rule leaves alone.
+  'quote-one-accepted.test.ts',
   // #2804 — the contract form and Change (`contract_form_and_change`): the
   // order contract's draft follow, the person locks, both Change actions and
   // the backfill rule, driven on the booted app.

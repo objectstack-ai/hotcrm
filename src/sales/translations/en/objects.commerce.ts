@@ -124,6 +124,8 @@ export const commerce: Record<string, ObjectTranslationData> = {
       renewal_calendar: { label: 'Renewal Calendar' },
       contract_gantt: { label: 'Contract Terms' },
       contract_timeline: { label: 'Contract Timeline' },
+      ended_to_follow_up: { label: 'Ended, to follow up' },
+      seller_not_owning_company: { label: 'Seller Is Not the Owning Company' },
     },
     _sections: {
       basic: { label: 'Contract Information' },
@@ -256,6 +258,7 @@ export const commerce: Record<string, ObjectTranslationData> = {
       all_sales_orders: { label: 'All Orders' },
       order_board: { label: 'Order Board' },
       orders_to_ship: { label: 'To Ship' },
+      seller_not_owning_company: { label: 'Seller Is Not the Owning Company' },
     },
     _sections: {
       basic: { label: 'Order Information' },

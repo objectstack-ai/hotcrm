@@ -287,14 +287,17 @@ describe('every refusal names a code the platform will echo (#1075)', () => {
     // seller lock in `sales_order_workflow`: 171.
     // 171 until hotcrm#3220 added one in `contract_form_and_change`: a
     // person's direct change of the signed terms of an Expired contract: 172.
-    // 172 until hotcrm#3175 gave new lines hooks of their own, which take all
+    // 172 until hotcrm#3256 added two in `quote_one_accepted`: an acceptance
+    // while another quote of the opportunity is Accepted, and one on a Closed
+    // Lost opportunity: 174.
+    // 174 until hotcrm#3175 gave new lines hooks of their own, which take all
     // lines of a save at once: the price fill's refusal (on two objects), the
     // line freeze and `quote_total_rollup`'s second look each stand in the
     // insert hook and in the update one, so four more.
     // The number is hand-maintained on purpose: a new refusal has to be a
     // deliberate edit here, so a guard that quietly stopped being swept cannot
     // hide behind a count that follows it.
-    expect(sites).toHaveLength(176);
+    expect(sites).toHaveLength(178);
   });
 
   it('uses only members of the platform ErrorCode enum', () => {

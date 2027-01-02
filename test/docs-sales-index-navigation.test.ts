@@ -33,7 +33,7 @@ import { CrmApp } from '../src/sales/apps/crm.app';
  * The rules are shaped around the section's own layout, which differs by
  * locale in exactly one respect worth knowing:
  *
- *  - the six OBJECT entries share one `·`-separated bullet. The zh pages
+ *  - the OBJECT entries share one `·`-separated bullet. The zh pages
  *    translate those six names, so they cannot be matched against the English
  *    labels — what is pinned instead is the COUNT, which catches a seventh
  *    object entry landing in the group in every locale. The en page is checked
@@ -94,7 +94,7 @@ const PAGES = [
     lang: 'en',
     heading: '## Where to find things',
     /** The group size, stated in prose. */
-    count: /twelve entries/,
+    count: /seven entries/,
     /** The en page names the object entries in English, so they are checked verbatim. */
     checkObjectLabels: true,
   },
@@ -102,14 +102,14 @@ const PAGES = [
     file: 'content/docs/(product)/sales/index.zh-Hans.mdx',
     lang: 'zh-Hans',
     heading: '## 在哪里找到这些功能',
-    count: /十二个条目/,
+    count: /七个条目/,
     checkObjectLabels: false,
   },
   {
     file: 'content/docs/(product)/sales/index.zh-Hant.mdx',
     lang: 'zh-Hant',
     heading: '## 在哪裡找到這些功能',
-    count: /十二個條目/,
+    count: /七個條目/,
     checkObjectLabels: false,
   },
 ] as const;
@@ -163,67 +163,51 @@ describe('sales/index lists the whole Sales navigation group (#997)', () => {
 });
 
 describe('the source facts that section now rests on (#997)', () => {
-  // Ten since #2367 row 1: a rep's Knowledge, folded in from the Service
-  // group the rep is no longer shown. The group holds it for every member;
-  // only a rep is shown it (`app-navigation-audience.test.ts`).
-  // Eleven since #2436: revenue's Product Catalog dashboard, after Price Books.
-  // Twelve since #2555: Orders, the app's own entry after Contracts.
-  it('the Sales group holds twelve entries, in this order', () => {
+  // Twelve until #3260, when the design's Sales group kept the seven
+  // everyday records: Sales Performance moved to Analytics, the catalogue to
+  // Products, and a rep's Knowledge to Help.
+  it('the Sales group holds seven entries, in this order (#3260)', () => {
     expect(SALES_CHILDREN.map((c) => c.label)).toEqual([
       'Leads',
       'Accounts',
       'Contacts',
       'Opportunities',
-      'Sales Performance',
-      'Contracts',
       'Orders',
+      'Contracts',
       'Quotes',
-      'Products',
-      'Price Books',
-      'Product Catalog',
-      'Knowledge',
     ]);
   });
 
-  it('Quotes, Products, Price Books and Product Catalog are contributed by the revenue module, after the app\'s own entries (#2270)', () => {
+  it('Quotes is contributed by the revenue module, after the app\'s own entries (#2270)', () => {
     // A contributed item lands after the group's own children (the rule that
-    // put My Cases last in My Work, #1907), which is why Sales Performance now
-    // precedes them. Contracts is the app's own entry since `crm_contract`
-    // moved to the app package (`module-split-plan.md` item 11), and Orders
-    // (#2555) follows it as the last of those children.
+    // put My Cases last in My Work, #1907). Contracts is the app's own entry
+    // since `crm_contract` moved to the app package (`module-split-plan.md`
+    // item 11), and Orders (#2555) precedes it since #3260.
     const authored = ((CrmApp as AnyRec).navigation as AnyRec[]).find((n) => n.id === 'group_sales');
     expect(((authored?.children ?? []) as AnyRec[]).map((c) => c.id)).toEqual([
-      'nav_lead', 'nav_account', 'nav_contact', 'nav_opportunity', 'nav_sales_dashboard', 'nav_contract', 'nav_sales_order',
+      'nav_lead', 'nav_account', 'nav_contact', 'nav_opportunity', 'nav_sales_order', 'nav_contract',
     ]);
-    expect(SALES_CHILDREN.slice(-5).map((c) => c.id)).toEqual(['nav_quote', 'nav_product', 'nav_price_book', 'nav_product_catalog_dashboard', 'nav_knowledge_published']);
+    expect(SALES_CHILDREN.at(-1)?.id).toBe('nav_quote');
   });
 
-  it('nine of them open an object list; three open something else', () => {
-    expect(OBJECT_ENTRIES.map((c) => c.label)).toEqual([
-      'Leads',
-      'Accounts',
-      'Contacts',
-      'Opportunities',
-      'Contracts',
-      'Orders',
-      'Quotes',
-      'Products',
-      'Price Books',
-    ]);
-    expect(OTHER_ENTRIES.map((c) => c.label)).toEqual(['Sales Performance', 'Product Catalog', 'Knowledge']);
+  it('all seven open an object list; none opens something else (#3260)', () => {
+    expect(OBJECT_ENTRIES.map((c) => c.label)).toEqual(SALES_CHILDREN.map((c) => c.label));
+    expect(OTHER_ENTRIES).toEqual([]);
   });
 
-  it('Products is a Sales entry, not a Marketing one (#1259)', () => {
+  it('Products is a group of the Sales app, not a Marketing entry (#1259, #3260)', () => {
     // The catalogue is the master data quote lines and opportunity line items
     // point at — revenue, not campaigns. It sat under Marketing because that
     // is where it was first filed, and the sales index said nothing about it.
     // Since #2417 Marketing is an app of its own, the Marketing app, and
-    // Campaigns its first entry; the Sales app has no Marketing group.
+    // Campaigns its first entry; the Sales app has no Marketing group. Since
+    // #3260 the catalogue has a closed group of its own, filled by revenue.
     expect(NAV.find((n) => n.type === 'group' && n.label === 'Marketing')).toBeUndefined();
     expect(((servedApp('crm_marketing').navigation ?? []) as AnyRec[])[0]?.id).toBe('nav_campaign');
-    const product = SALES_CHILDREN.find((c) => c.id === 'nav_product');
-    expect(product?.objectName).toBe('crm_product');
-    expect(product?.viewName, 'Products opens the object list, so it belongs in the shared bullet')
-      .toBeUndefined();
+    const products = NAV.find((n) => n.id === 'group_products');
+    expect(products).toMatchObject({ type: 'group', label: 'Products', expanded: false });
+    expect(((products?.children ?? []) as AnyRec[]).map((c) => c.id)).toEqual([
+      'nav_price_book', 'nav_product', 'nav_product_catalog_dashboard',
+    ]);
   });
 });

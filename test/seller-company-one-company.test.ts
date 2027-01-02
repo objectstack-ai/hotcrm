@@ -4,6 +4,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { ExpressionEngine } from '@objectstack/formula';
 import type { VerifyStack } from '@objectstack/verify';
 import artifact from '../objectstack.config';
+import stack from './helpers/composed-stack';
 import { QuotePrintPage } from '../src/revenue/pages/quote_print.page';
 import { ContractPrintPage } from '../src/sales/pages/contract_print.page';
 import { approveContract, committedFile, hotcrmStack, signUpPerson, systemInsert, systemUpdate, type Person } from './helpers/verify-stack';
@@ -113,6 +114,41 @@ describe('one company, or none', () => {
     await call('PATCH', `crm_contract/${own}`, { signed_copy: await committedFile(verify, rep.id) });
     await systemUpdate(verify, 'sys_business_unit', { id: company!.id, legal_name: 'Renamed Limited', tax_id: 'TAX-ONLY-2' });
     expect(await seller(own)).toEqual({ company: null, name: 'Only Company Limited', tax: 'TAX-ONLY-1' });
+  });
+});
+
+describe('Seller Is Not the Owning Company (hotcrm#3068)', () => {
+  it('is empty on the five documents, for documents of no company and of the one company', async () => {
+    const company = (await verify.rows('sys_business_unit', { name: 'Only Co' }))[0]!;
+    for (const owning_company_id of [null, company.id]) {
+      const contract = (await verify.rows('crm_contract', { id: await newContract() }))[0]!;
+      const of = { crm_account: contract.crm_account, crm_contact: contract.crm_contact, owner_id: rep.id };
+      const made: Rec = {
+        crm_contract: contract,
+        crm_quote: (await verify.seed('crm_quote', [{ name: 'One Quote', ...of, quote_date: '2026-12-01', expiration_date: '2027-06-01' }]))[0],
+        crm_sales_order: (await verify.seed('crm_sales_order', [{ name: 'One Order', crm_account: of.crm_account, owner_id: rep.id }]))[0],
+        crm_invoice_request: (await verify.seed('crm_invoice_request', [{ crm_account: of.crm_account, crm_contract: contract.id, owner_id: rep.id, requested_by: rep.id }]))[0],
+        crm_invoice: (await verify.seed('crm_invoice', [{
+          invoice_number: `ONE-${++k}`, invoice_type: 'vat_ordinary', invoice_medium: 'e_invoice', crm_account: of.crm_account, issue_date: '2026-12-21', amount: 1,
+        }]))[0],
+      };
+      for (const object of OBJECTS) {
+        await (verify.kernel.getService<Rec>('objectql').getDriverForObject(object) as Rec).update(object, made[object].id, { owning_company_id });
+      }
+    }
+    const admin = await verify.signIn();
+    for (const object of OBJECTS) {
+      const rules = ((((stack as Rec).views as Rec[]).find((v) => v.list?.data?.object === object)!.listViews as Rec).seller_not_owning_company.filter as Rec[])
+        .map((r) => [r.field, r.operator, r.value ?? null]);
+      const ids = async (query: string): Promise<unknown[]> => {
+        const res = await verify.apiAs(admin, 'GET', `/data/${object}?top=500${query}`);
+        const body = (await res.json()) as Rec;
+        expect(res.status, JSON.stringify(body)).toBe(200);
+        return (body.records ?? body.data) as Rec[];
+      };
+      expect((await ids('')).length, `${object}: there are documents`).toBeGreaterThanOrEqual(2);
+      expect(await ids(`&filter=${encodeURIComponent(JSON.stringify(rules))}`), object).toEqual([]);
+    }
   });
 });
 

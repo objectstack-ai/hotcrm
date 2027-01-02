@@ -13,7 +13,7 @@ import { ProductCatalogDashboard } from './dashboards/index.js';
 import { ProductDataset } from './datasets/index.js';
 import {
   PriceBookAddProductsFlow, QuoteAcceptedContractDraftFlow, QuoteAcceptedOrderFlow, QuoteDiscountApprovalFlow,
-  QuoteExpirationFlow, QuoteGenerationFlow, WonNetAmountBackfillFlow, OpportunityApprovedAdvanceFlow,
+  QuoteExpirationFlow, QuoteGenerationFlow, WonNetAmountBackfillFlow, OpportunityApprovedAdvanceFlow, QuotePrintStatusSyncFlow,
 } from './flows/index.js';
 import {
   OpportunityLineItem, PriceBook, PriceBookEntry, Product, Quote, QuoteLineItem,
@@ -55,6 +55,8 @@ export const revenueFlows = [
   QuoteAcceptedOrderFlow, QuoteAcceptedContractDraftFlow,
   // An approved large deal with a quote moves to Proposal (hotcrm#3206).
   OpportunityApprovedAdvanceFlow,
+  // An opportunity's approval reaches its quotes' Print Status (hotcrm#3209).
+  QuotePrintStatusSyncFlow,
 ];
 
 /**
@@ -122,16 +124,17 @@ export const createHotCrmRevenueStack = (
     dependencies: { 'app.objectstack.hotcrm': '^7.2.0' },
 
     /**
-     * The three entries this module puts into the app's Sales group, and its
-     * manual under Help (below).
+     * This module's entries in the Sales app: Quotes in its Sales group, the
+     * catalogue in its Products group (#3260), and its manual under Help
+     * (below).
      *
      * Rule R3: the app's own `navigation` may not name this package's objects,
-     * so the group stays the app's and this module fills it. A contributed item
-     * lands after the group's own children, so Quotes, Products and Price
-     * Books follow Sales Performance and Contracts (#2270) — the same rule that
-     * put My Cases last in *My Work* (#1907). Contracts is the app's own entry since
-     * `crm_contract` moved there (`module-split-plan.md` item 11). ⛔ No
-     * per-item `order` to restore the old position: see the navigation note in
+     * so the groups stay the app's and this module fills them. A contributed
+     * item lands after the group's own children, so Quotes follows Orders and
+     * Contracts (#2270) — the same rule that put My Cases last in *My Work*
+     * (#1907). Contracts is the app's own entry since `crm_contract` moved
+     * there (`module-split-plan.md` item 11). ⛔ No per-item `order` to
+     * restore the old position: see the navigation note in
      * `src/service/index.ts`.
      */
     navigationContributions: [
@@ -141,12 +144,36 @@ export const createHotCrmRevenueStack = (
         priority: 40,
         items: [
           { id: 'nav_quote',    type: 'object', objectName: 'crm_quote',    label: 'Quotes',    icon: 'receipt' },
-          // In Sales, not Marketing (#1259): products are the revenue master
-          // data every quote line and opportunity line item points at.
-          { id: 'nav_product',  type: 'object', objectName: 'crm_product',  label: 'Products',  icon: 'package' },
-          // The catalogue's prices, beside it (#2313). Its entries are reached
-          // through their book, as a line item is through its quote.
+        ],
+      },
+      {
+        // The catalogue, in the app's closed Products group (#3260). In
+        // Sales, not Marketing (#1259): products are the revenue master data
+        // every quote line and opportunity line item points at.
+        //
+        // A deliberate deviation (AGENTS.md rule 11): the sidebar reads
+        // Products › Products, a group sharing its label with one of its
+        // entries, which the Activity fix of #2060 item 13 ruled out. The
+        // repeat is the #3260 design's own wording, kept as the design words
+        // it; it awaits the hotlong seat's confirmation. Renaming either
+        // label is that seat's call, not a tidy-up.
+        app: 'crm_enterprise',
+        group: 'group_products',
+        priority: 40,
+        items: [
+          // Price Books first, then Products (#3260; the design lists them the
+          // other way round): the group follows My Work, whose last object
+          // is My Calendar's events, teal like the products, and the Sales
+          // sidebar never sets two objects of one colour side by side
+          // (`test/object-colours.test.ts`, #2733). Price Books is amber.
+          // The claim holds only for personas who read price books: an
+          // object entry is pruned by read access, and a persona without
+          // that read sees My Calendar's teal events beside teal Products.
+          // The colour test models `visible` gates, not read pruning.
+          // The catalogue's prices (#2313). Its entries are reached through
+          // their book, as a line item is through its quote.
           { id: 'nav_price_book', type: 'object', objectName: 'crm_price_book', label: 'Price Books', icon: 'book-open' },
+          { id: 'nav_product',  type: 'object', objectName: 'crm_product',  label: 'Products',  icon: 'package' },
           // The catalogue's one chart, beside the catalogue (#2436): the module's
           // own dashboard, since the app's CRM Overview cannot read this
           // module's `product_metrics` from 18.4.0 (objectstack#32929).

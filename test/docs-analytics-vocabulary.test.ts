@@ -101,8 +101,10 @@ const APP_NAVS = [(CrmApp as AnyRec).name as string, 'crm_service', 'crm_marketi
   .map((name) => (servedApp(name).navigation ?? []) as AnyRec[]);
 const NAV = APP_NAVS.flat();
 const GROUPS = NAV.filter((n) => n.type === 'group');
-const INSIGHTS = GROUPS.find((g) => g.label === 'Insights') as AnyRec | undefined;
-const INSIGHTS_CHILDREN: string[] = ((INSIGHTS?.children ?? []) as AnyRec[]).map(
+// The Analytics group since #3260 (it was *Insights*, and Sales Activity had
+// an Activity group of its own).
+const ANALYTICS = GROUPS.find((g) => g.label === 'Analytics') as AnyRec | undefined;
+const ANALYTICS_CHILDREN: string[] = ((ANALYTICS?.children ?? []) as AnyRec[]).map(
   (c) => c.label as string,
 );
 /**
@@ -163,9 +165,11 @@ const PAGES = [
 
 /**
  * Names the old nav section carried that resolve to no navigation label.
- * *Reports* left the list in #2073 item 1, when it became a real group.
+ * *Reports* left the list in #2073 item 1, when it became a real group;
+ * *Analytics* left it in #3260, when it became one, and *Insights*, the
+ * group it replaced, took its place.
  */
-const PHANTOMS = ['Analytics', 'Dashboards', 'Cubes'] as const;
+const PHANTOMS = ['Insights', 'Dashboards', 'Cubes'] as const;
 
 /** The four cube names the page advertised. None exists anywhere in the app. */
 const RETIRED_CUBES = ['Sales', 'Pipeline', 'Service', 'Marketing'] as const;
@@ -251,13 +255,13 @@ describe('analytics/index states the counts and names the app really ships (#976
       ).toEqual([]);
     });
 
-    it('names the Insights group and every child the app pins to it', () => {
+    it('names the Analytics group and every child the app pins to it', () => {
       const block = blockOf(read(file), navHeading);
-      expect(block, `${file}: the real navigation group is not named`).toContain('**Insights**');
-      const missing = INSIGHTS_CHILDREN.filter((l) => !block.includes(`**${l}**`));
+      expect(block, `${file}: the real navigation group is not named`).toContain('**Analytics**');
+      const missing = ANALYTICS_CHILDREN.filter((l) => !block.includes(`**${l}**`));
       expect(
         missing,
-        `${file}: Insights child/children not named in bold: ${missing.join(', ')}`,
+        `${file}: Analytics child/children not named in bold: ${missing.join(', ')}`,
       ).toEqual([]);
     });
 
@@ -462,11 +466,11 @@ describe('the source facts these pages now rest on (#976, #977)', () => {
     expect(DATASET_LIST.map((d) => d.object as string)).not.toContain('crm_contract');
   });
 
-  it('the navigation groups are Insights and Reports, and no group is called Analytics', () => {
+  it('the navigation groups are Analytics and Reports, and no group is called Insights (#3260)', () => {
     const labels = GROUPS.map((g) => g.label as string);
-    expect(labels).toContain('Insights');
-    expect(labels).not.toContain('Analytics');
-    expect(INSIGHTS_CHILDREN).toEqual(['CRM Overview', 'Forecasts']);
+    expect(labels).toContain('Analytics');
+    expect(labels).not.toContain('Insights');
+    expect(ANALYTICS_CHILDREN).toEqual(['Sales Performance', 'CRM Overview', 'Forecasts', 'Sales Activity']);
     // One entry per report; `app-navigation-shape.test.ts` holds that against
     // the registered roster, so only the vacuity half is asserted here.
     expect(REPORTS_GROUP?.label).toBe('Reports');

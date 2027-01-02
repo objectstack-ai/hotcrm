@@ -1,6 +1,7 @@
 // Copyright (c) 2025 ObjectStack. Licensed under the Apache-2.0 license.
 
 import { defineView } from '@objectstack/spec/ui';
+import { sellerNotOwningCompanyView } from '../../sales/views/_seller-not-owning-company';
 
 /**
  * Quote Views
@@ -8,6 +9,7 @@ import { defineView } from '@objectstack/spec/ui';
  *   • grid     — quote register with totals
  *   • kanban   — quote workflow grouped by status
  *   • calendar — quote-date calendar
+ *   • grid     — quotes whose seller is not their owning company
  */
 export const QuoteViews = defineView({
   list: {
@@ -76,5 +78,8 @@ export const QuoteViews = defineView({
         colorField: 'status',
       },
     },
+
+    /** Documents to check in a group of companies (hotcrm#3068) */
+    seller_not_owning_company: sellerNotOwningCompanyView('crm_quote', { number: 'quote_number', amount: 'total_price' }),
   },
 });

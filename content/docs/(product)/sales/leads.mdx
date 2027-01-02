@@ -75,7 +75,7 @@ When a lead is created **without** a rating, the system works one out from the l
 
 | What it looks at | Stars added |
 | --- | --- |
-| A business email address — anything that isn't gmail, yahoo, hotmail, outlook, qq or 163 | +1 |
+| A company email address — not a personal mailbox such as Gmail, Yahoo, Outlook, QQ, 163 or 126. The whole domain after the `@` is compared, so `techqq.com` counts as a company | +1 |
 | Any phone or mobile number at all | +0.5 |
 | A senior job title — CEO, CTO, CFO, CIO, COO, Founder, VP, Vice President, Director, Head of, and the same titles in Chinese, Japanese and Spanish (总监, 总经理, 首席…, 部長, 取締役, Directora, Fundador, Jefe de, …) | +1.5 |
 | Industry is Technology, Finance or Healthcare | +1 |
@@ -198,7 +198,7 @@ Click the view's name above the Leads list: the menu offers every saved view the
 | View | What it shows |
 | --- | --- |
 | **All Leads** *(the landing view)* | Every lead, newest first, with the name as the link into the record plus company, email, status, score, source and owner. 25 rows a page, export to CSV or XLSX, and, for users who may enroll campaign members, **Add to Campaign** on the selection toolbar, beside the built-in bulk **Delete** for users who may delete leads (since 7.0.1). On an empty org it says so — *No Leads Yet · Get started by creating your first lead*. |
-| **My Leads** | The leads you own, highest star rating first and newest within a rating. Also reachable from **My Work › My Leads** in the sidebar. |
+| **My Leads** | The leads you own, highest star rating first and newest within a rating. A view of this list; it has no sidebar entry of its own. |
 | **🔥 Hot Leads** | Leads still **New** or **Contacted** rated **4 stars or better** — exactly the leads new-lead routing calls hot, gives a next-day follow-up date and alerts their owner about ("follow up within 24h"). Ordered by **Next Follow-up Date**, soonest first, with phone, email and owner on the row so it can be worked top to bottom. |
 | **High Priority** | The same population — **4 stars and up**, still New or Contacted — laid out to scan rather than to work through: no follow-up date, but the lead source on the row. |
 | **Suspected Duplicates** | The review queue described above: leads whose **Duplicate Status** is *Suspected*, oldest suspicion first, with the duplicate-link fields on the row. Working it drains it — a lead set to *Confirmed* or cleared drops out. When there is nothing to review it says *No Suspected Duplicates · Nothing to review — every re-captured email has been checked.* |
