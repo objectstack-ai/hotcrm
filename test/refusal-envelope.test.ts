@@ -128,9 +128,21 @@ describe('the refusal vocabulary is declared once (#1075)', () => {
 });
 
 describe('every refusal names a code the platform will echo (#1075)', () => {
-  const sites = LOWERED.flatMap((h) =>
+  const swept = LOWERED.flatMap((h) =>
     [...h.source.matchAll(CALL)].map((m) => ({ hook: h.name, code: m[1]!, status: Number(m[2]) })),
   );
+  const ofRestoredLink = (s: { hook: string }): boolean => s.hook.endsWith('_restored_link');
+  const sites = swept.filter((s) => !ofRestoredLink(s));
+
+  // hotcrm#3192: one body, one refusal, lowered for each of its three objects.
+  // Counted here rather than in the total below.
+  it('found the refusal of each restored-link hook', () => {
+    expect(swept.filter(ofRestoredLink).map((s) => [s.hook, s.code, s.status]).sort()).toEqual([
+      ['lead_restored_link', 'RECORD_LOCKED', 409],
+      ['opportunity_restored_link', 'RECORD_LOCKED', 409],
+      ['quote_restored_link', 'RECORD_LOCKED', 409],
+    ]);
+  });
 
   it('found every swept call site', () => {
     // 18 until REQ-0003 added the account capability gate in
@@ -294,10 +306,15 @@ describe('every refusal names a code the platform will echo (#1075)', () => {
     // lines of a save at once: the price fill's refusal (on two objects), the
     // line freeze and `quote_total_rollup`'s second look each stand in the
     // insert hook and in the update one, so four more.
+    // 178 until hotcrm#3286 refused the acceptance of a quote whose deal the
+    // person cannot edit (`quote_on_accepted`) or open
+    // (`quote_accept_opportunity`), one each.
+    // 180 until hotcrm#3287 refused a change of the opportunity in the save
+    // that accepts (`quote_accept_opportunity`).
     // The number is hand-maintained on purpose: a new refusal has to be a
     // deliberate edit here, so a guard that quietly stopped being swept cannot
     // hide behind a count that follows it.
-    expect(sites).toHaveLength(178);
+    expect(sites).toHaveLength(181);
   });
 
   it('uses only members of the platform ErrorCode enum', () => {
@@ -318,19 +335,15 @@ describe('every refusal names a code the platform will echo (#1075)', () => {
     }
   });
 
-  it('leaves exactly the two cascade faults bare — each IS a 500', () => {
+  it('leaves exactly the one cascade fault bare — it IS a 500', () => {
     const bare = LOWERED.filter((h) => /throw new Error\(/.test(h.source)).map((h) => h.name);
-    // The accepted-quote close-won hook fires from an afterUpdate cascade when
-    // the close-won failed for reasons the user neither caused nor can act on.
-    // (Its sibling, the contract draft, was the third bare throw here until
-    // hotcrm#2558 moved it into a packaged flow, whose failure is recorded on
-    // its run and never reaches the accepting person either.) `resolveThrownHttpError` maps a bare Error to 500 /
-    // INTERNAL_ERROR, which is the correct answer — an envelope would file a
-    // broken cascade as user error. `product_title_mirror` (#2086) is the same
-    // class: an async afterUpdate cascade whose throw, naming the lines that
-    // kept a stale title, reaches only the `onError: 'log'` record, never the
-    // person who renamed the product.
-    expect(bare).toEqual(['product_title_mirror', 'quote_on_accepted']);
+    // `product_title_mirror` (#2086) is an async afterUpdate cascade whose
+    // throw, naming the lines that kept a stale title, reaches only the
+    // `onError: 'log'` record, never the person who renamed the product.
+    // `quote_on_accepted` was the other one until hotcrm#3286 made it
+    // blocking: it refuses by envelope, and logs a close that failed for a
+    // reason the person neither caused nor can act on.
+    expect(bare).toEqual(['product_title_mirror']);
   });
 });
 

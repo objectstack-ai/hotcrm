@@ -137,7 +137,7 @@ HotCRM 記錄錢的**商務**一側：賣了什麼、按什麼條款、客戶預
 
 - **`billing_frequency` 與 `payment_terms` 正是合約事件的意義所在。** HotCRM 記錄它們、不消費它們；把「按月」/「net 30」變成一張帳期計畫表的是你的計費系統。合約沒有預設計費週期，而沒有計費週期時啟用它的那次儲存會被拒絕，所以經這次儲存啟用的合約總會帶上它；只有在這條規則之前就未選計費週期而啟用的合約，`billing_frequency` 才為 `null`。
 - **`owning_company` 和 `seller_company` 說明是你的哪一家公司。** `owning_company` 是記錄所屬的公司，兩個事件都帶。`seller_company` 是合約上的**賣方公司**（Seller Company），只有 `crm.contract.activated` 帶：商機還沒有賣方。每一家都有 `id`、`name`、`legal_name` 和 `tax_id`；公司上沒有填 **Legal Name** 或 **Tax Number** 時，`legal_name` 或 `tax_id` 為 `null`。**只有一家公司時**，`owning_company` 就是這家公司，`seller_company` 為 `null`：按 `owning_company` 開票。**沒有設定公司時**，兩者都為 `null`；記錄不屬於任何公司時，`owning_company` 也為 `null`。訊息照常傳送。見[賣方公司](/zh-Hant/docs/sales/contracts#the-seller-company)。
-- **`line_items` 一定存在**，是陣列，可能為空。直接建立、沒有來源商機的合約沒有可列的明細，你拿到的是 `[]` 而不是缺失的鍵。
+- **`line_items` 一定存在**，是陣列，可能為空，按商機的行順序（`line_number`）排列。直接建立、沒有來源商機的合約沒有可列的明細，你拿到的是 `[]` 而不是缺失的鍵。
 - **欄位清單是固定的**，不是記錄的整列傾倒。在 HotCRM 裡給客戶或商機加一個欄位，**不會**悄悄改變你收到的內容；載荷是一份契約，加寬它是一次明確的改動，並伴隨 `version` 的提升。版本 2 增加了 `owning_company` 和 `seller_company`；版本 1 傳送的內容都還在，沒有變化。
 
 ## 投遞：這裡的「可靠」指什麼

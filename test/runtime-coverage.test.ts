@@ -33,6 +33,9 @@ const RUNTIME_TEST_FILES = [
   'hooks-runtime.test.ts',
   'hooks-runtime-sales.test.ts',
   'hooks-runtime-service.test.ts',
+  // hotcrm#3192 — the three `*_restored_link` hooks: each restore of a record a
+  // settled one named, and each hand edit they refuse, through REST.
+  '3192-restore-onto-settled.test.ts',
   'flow-conversion.test.ts',
   'flow-quote.test.ts',
   'flow-followup.test.ts',
@@ -88,6 +91,9 @@ const RUNTIME_TEST_FILES = [
   // hotcrm#3256 — one accepted quote per opportunity (`quote_one_accepted`):
   // the second acceptance, a Closed Lost deal, and what the rule leaves alone.
   'quote-one-accepted.test.ts',
+  // hotcrm#3286 — accepting a quote on a colleague's deal: one the person only
+  // reads (`quote_on_accepted`) and one they cannot open (`quote_accept_opportunity`).
+  '3286-accept-quote-needs-deal.test.ts',
   // #2804 — the contract form and Change (`contract_form_and_change`): the
   // order contract's draft follow, the person locks, both Change actions and
   // the backfill rule, driven on the booted app.

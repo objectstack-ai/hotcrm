@@ -146,6 +146,8 @@ export const BillingHandoffContractActivatedFlow: Flow = {
         // step (an absent condition widens a query rather than narrowing it).
         filter: { crm_opportunity: cel`record.crm_opportunity` },
         fields: LINE_ITEM_FIELDS,
+        // The deal's line order; `id` decides between equal numbers (#3129).
+        sort: [{ field: 'line_number', order: 'asc' }, { field: 'id', order: 'asc' }],
         limit: BILLING_HANDOFF_LINE_ITEM_LIMIT,
         outputVariable: 'billingLineItems',
       },

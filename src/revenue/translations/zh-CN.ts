@@ -1,6 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import type { TranslationData } from '@objectstack/spec/system';
+import { restoredLinkRefusals } from '../../sales/translations/zh-CN/restored-link';
 import { sellerCompanyRefusals } from '../../sales/translations/zh-CN/seller-company';
 import { CONTRACT_DRAFT_NODE_IDS } from '../../sales/flows/_contract-draft';
 
@@ -101,6 +102,25 @@ export const zhCN: TranslationData = {
         },
       },
     },
+    // A quote whose opportunity the person cannot edit, or cannot open (hotcrm#3286): one sentence, naming no opportunity and no owner.
+    quote_on_accepted: {
+      refusals: {
+        FORBIDDEN: {
+          message: '接受这张报价单会把它的商机关闭为赢单，而你不能编辑这个商机。请让商机的负责人或销售经理来接受这张报价单，或请他们把商机共享给你编辑。',
+        },
+      },
+    },
+    quote_accept_opportunity: {
+      refusals: {
+        VALIDATION_FAILED: {
+          // The save that accepts also changes the opportunity (hotcrm#3287).
+          message: '不能在接受报价单的同一次保存中更改或清空它的商机。请先保存商机，再接受报价单。',
+        },
+        FORBIDDEN: {
+          message: '接受这张报价单会把它的商机关闭为赢单，而你不能编辑这个商机。请让商机的负责人或销售经理来接受这张报价单，或请他们把商机共享给你编辑。',
+        },
+      },
+    },
     // One accepted quote per opportunity (hotcrm#3256).
     quote_one_accepted: {
       refusals: {
@@ -129,6 +149,8 @@ export const zhCN: TranslationData = {
     },
     // Which company may be named as the seller (hotcrm#3066).
     quote_seller_company: sellerCompanyRefusals,
+    // A settled quote takes back only the link a delete took from it (hotcrm#3192).
+    quote_restored_link: restoredLinkRefusals,
     quote_workflow: {
       refusals: {
         RECORD_LOCKED: {

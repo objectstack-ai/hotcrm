@@ -131,6 +131,12 @@ An **Accepted**, **Rejected** or **Expired** quote is settled. It shows no
 still be changed. A **Rejected** quote is reworked by clicking **Revise**: it goes
 back to **Draft**, where its fields and lines can be edited again.
 
+Deleting a contact or an opportunity empties its link on a settled quote.
+Restoring it from the recycle bin puts the link back. Nobody can fill the empty
+link by hand while the quote is settled; a **Rejected** quote can be changed again
+once **Revise** has made it a Draft. A closed opportunity and a converted lead
+take a link back the same way.
+
 ## Printing a quote
 
 **Print Quote**, on the quote and, from the quote list, in the ⋯ menu of the
@@ -216,6 +222,18 @@ An administrator who wants every accepted quote to draft its contract, as before
 this release, switches the **Accepted Quote Drafts a Contract** flow on, and the
 quote's order then names that contract. **Accepted Quote Creates an Order** can
 be switched off where orders are not used. The way there: **Setup → Installed Apps**, expand the 6 modules of **HotCRM**, then **HotCRM Revenue** → **Customize in App Studio** → **Flow** → the flow, then the switch beside *Switched off for this deployment* (or *on*). Both choices are kept across restarts and upgrades.
+
+**Accepting takes the right to edit the opportunity.** The opportunity is closed
+as the person who accepts. If you can only read it, or cannot open it, the
+acceptance is refused, the quote stays **Presented** and no order is created. Ask
+the opportunity's owner or a sales manager to accept the quote, or to share the
+opportunity with you for editing. An opportunity you can open that is already
+**Closed Won** still takes its first accepted quote, and a quote without an
+opportunity is not affected.
+
+**Change the opportunity first, then accept.** One save cannot both accept a
+quote and change or empty its **Opportunity**: it is refused and nothing changes.
+Save the opportunity, then accept the quote.
 
 A quote cannot be accepted while its account is still **Pending** or
 **Rejected** in account approval, and so the order it would create is not
