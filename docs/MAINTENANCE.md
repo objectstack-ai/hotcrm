@@ -616,7 +616,8 @@ That creates the non-admin demo users the table declares (`na.rep@` /
 `finance.controller@` / `ar.accountant@` / `consultant@objectos.ai`, all `demo1234`), assigns
 their positions and the two reps' manager, hands them the demo book by
 re-stamping `owner_id` on the routed objects (each seeded case goes to the
-service manager when it is escalated or critical, to the service agent otherwise), and re-evaluates every sharing
+service manager when it is escalated or critical, to the service agent otherwise;
+each quote, contract and order to the owner of its deal), and re-evaluates every sharing
 rule so the already-seeded accounts materialise grants. It is idempotent,
 self-verifying (non-zero exit if the layers do not connect) and prints both what
 each user can see and what each user owns:
@@ -675,6 +676,24 @@ matches. The rest are dealt in seeded-email order to the rep with fewer leads,
 and every third stays with the sales manager. The deal is made once: a database
 staffed by an earlier version keeps its old owners until `pnpm demo:reset`.
 
+Quotes, contracts and orders go to the owner of the deal they name; one that
+names no deal goes to the rep whose territory holds its account ([#3069]). The
+account's own owner does not count: that is the dev admin, on purpose (below).
+The script does not write plan steps, invoice requests, invoices or payments:
+the app gives them the owner of their order, else of their contract, so they
+move with it. A payment on an account alone stays with the account's owner.
+Every quote, contract and order in the sample data is on a North American
+account, so the North America rep has them all and the Europe rep has none; the
+sample data has no invoice request. A second run hands over what is still on the
+dev admin, so a database staffed by an earlier version gets these too.
+
+What is locked: a document waiting for approval stays where it is, and the run
+says so; decide or recall the approval and run the script again. An activated
+contract, a completed order or an accepted quote goes over, because their locks
+hold the terms and not the owner. A row the server refuses for any other reason
+keeps its owner, the rest goes over, and the script exits non-zero naming the
+row and the reason.
+
 Who exists and which positions they hold is a table —
 [`src/sales/sharing/demo-staffing.ts`](../src/sales/sharing/demo-staffing.ts). Adding a
 person is adding a row.
@@ -717,6 +736,7 @@ Three things worth knowing before changing any of it:
 [#3036]: https://github.com/objectstack-ai/hotcrm/issues/3036
 [#3038]: https://github.com/objectstack-ai/hotcrm/issues/3038
 [#3039]: https://github.com/objectstack-ai/hotcrm/issues/3039
+[#3069]: https://github.com/objectstack-ai/hotcrm/issues/3069
 [objectstack#16549]: https://github.com/objectstack-ai/objectstack/issues/16549
 
 ## 5. Releasing
