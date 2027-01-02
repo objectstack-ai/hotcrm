@@ -367,17 +367,18 @@ describe('hotcrm#3209: every way in, and every way an approval ends', CASE, () =
 
 
 describe('hotcrm#3209: the demo quotes, as the seed leaves them after install', () => {
-  // Read on the booted, seeded app (`revenue.seed.ts`). Pinned as they are,
-  // not as they should be: the Accepted Acme renewal (subtotal 220,000, at or
-  // over the large-deal line, on a deal that never had its approval) reads
-  // as held by its own approval, so the demo's Accepted quote shows no Print
-  // Quote. The seed is left as it is here.
+  // Read on the booted, seeded app (`revenue.seed.ts`). The Accepted Acme
+  // renewal (subtotal 220,000, at or over the large-deal line) is printable
+  // because its deal is seeded approved at 220,000 (`sales.seed.ts`, #3271):
+  // an Accepted quote is frozen, so no later approval could reach it. The two
+  // quotes on open, unapproved large deals stay held on purpose, the demo's
+  // pending and expired cases.
   it('each of the six reads the Print Status its own facts give it', async () => {
     const expected: Record<string, string> = {
       'Initech Cloud Migration Estimate': 'printable', // Draft, 80,000
       'Globex Manufacturing Suite Proposal': 'printable', // Presented, 95,000
       'Stark Medical Pilot Quote': 'printable', // Rejected, 45,000, no opportunity
-      'Acme Annual Renewal 2025 Quote': 'quote_unapproved', // Accepted, 220,000, deal closed won
+      'Acme Annual Renewal 2025 Quote': 'printable', // Accepted, 220,000, deal closed won and approved at 220,000
       'Acme Platform Upgrade Quote': 'opportunity_unapproved', // Expired, deal 150,000 still open
       'Wayne Enterprise License Quote': 'opportunity_unapproved', // In Review, deal 1,200,000
     };
@@ -385,6 +386,16 @@ describe('hotcrm#3209: the demo quotes, as the seed leaves them after install', 
       const [q] = await verify.rows('crm_quote', { name });
       expect(q, name).toBeDefined();
       expect(q!.print_status, name).toBe(status);
+    }
+  });
+
+  it('the won Acme renewal carries its Large Deal Approval at the amount it was won at (#3271)', async () => {
+    const [deal] = await verify.rows('crm_opportunity', { name: 'Acme Annual Renewal 2025' });
+    expect(deal).toMatchObject({ stage: 'closed_won', amount: 220_000, approval_status: 'approved', approved_amount: 220_000 });
+    // The realistic pending and expired cases keep no approval.
+    for (const name of ['Wayne Enterprise License', 'Acme Platform Upgrade']) {
+      const [open] = await verify.rows('crm_opportunity', { name });
+      expect(open?.approval_status, name).not.toBe('approved');
     }
   });
 });
