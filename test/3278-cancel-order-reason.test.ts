@@ -158,8 +158,11 @@ describe('the move to Cancelled needs a reason', () => {
       }
       await expect(systemUpdate(verify, 'crm_sales_order', { id: o.id, ...doc })).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
       await expect(predicateUpdate(verify, 'crm_sales_order', doc, { id: o.id }, admin)).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
-      await send(admin, 'POST', 'data/crm_sales_order/updateMany', { records: [{ id: o.id, data: doc }] });
-      await send(admin, 'POST', 'batch', { operations: [{ object: 'crm_sales_order', action: 'update', id: o.id, data: doc }] });
+      // The order takes no bulk call today; the predicate update above is what one would run.
+      for (const [path, body] of [
+        ['data/crm_sales_order/updateMany', { records: [{ id: o.id, data: doc }] }],
+        ['batch', { operations: [{ object: 'crm_sales_order', action: 'update', id: o.id, data: doc }] }],
+      ] as const) expect((await send(admin, 'POST', path, body)).body.code, path).toBe('OBJECT_API_METHOD_NOT_ALLOWED');
       expect(await statusOf(o.id)).toBe('confirmed');
     }
   }, 60_000);
