@@ -1082,10 +1082,11 @@ describe('pnpm demo:staff has the demo people vote on knowledge articles (#3039)
 });
 
 /**
- * Quotes, contracts and orders belong to their own owner (#3069), so the demo
- * rep opens the ones she holds. The sample data puts every one of them on a
- * North American account; the other rep has none, and nothing here hands him
- * one. The billing rows are never written by the script: the app derives their
+ * Quotes, contracts and orders carry their seller as owner (#3069), not the dev
+ * admin. Who opens them is another matter: they follow their account, and the
+ * demo rep opens hers because she opens the account. The sample data puts every
+ * one of them on a North American account; the other rep has none, and nothing
+ * here hands him one. The billing rows are never written by the script: the app derives their
  * owner from their order, else their contract (`owner-follows-source.flow.ts`).
  */
 describe('pnpm demo:staff hands quotes, contracts and orders to the seller (#3069)', () => {
