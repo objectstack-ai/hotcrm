@@ -603,8 +603,13 @@ describe('an ordinary user edit to a settled record is still refused', () => {
       name: `Other Deal ${n}`, crm_account: account.id,
       stage: 'negotiation', amount: 1, close_date: '2026-12-01',
     });
+    const named = await insert('crm_opportunity', {
+      name: `Named Deal ${n}`, crm_account: account.id,
+      stage: 'negotiation', amount: 1, close_date: '2026-12-01',
+    });
+    // An EMPTY link is `quote_restored_link`'s to judge (hotcrm#3192).
     const quote = await insert('crm_quote', {
-      name: `QR-${n}`, crm_account: account.id, crm_contact: contact.id,
+      name: `QR-${n}`, crm_account: account.id, crm_contact: contact.id, crm_opportunity: named.id,
       status: 'draft', quote_date: '2026-01-01', expiration_date: '2026-02-01',
     });
     await ql.update('crm_quote', { id: quote.id, status: 'accepted', signed_copy: SIGNED_COPY }, { context: SYS });

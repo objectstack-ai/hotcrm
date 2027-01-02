@@ -1,6 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import type { TranslationData } from '@objectstack/spec/system';
+import { restoredLinkRefusals } from './restored-link';
 import { sellerCompanyRefusals } from './seller-company';
 
 /**
@@ -395,6 +396,9 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
   // Which company may be named as the seller (hotcrm#3066).
   sales_order_seller_company: sellerCompanyRefusals,
   contract_seller_company: sellerCompanyRefusals,
+  // A settled record takes back only the link a delete took from it (hotcrm#3192).
+  opportunity_restored_link: restoredLinkRefusals,
+  lead_restored_link: restoredLinkRefusals,
   // Which contract a person may link an order to (hotcrm#2917).
   sales_order_contract_link: {
     refusals: {
