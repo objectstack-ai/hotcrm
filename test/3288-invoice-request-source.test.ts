@@ -89,7 +89,6 @@ const DOORS: Array<[string, 'order' | 'contract', (f: Fixture) => Promise<unknow
   ['a save that adds an order to a contract\'s request', 'contract', (f) => patch(colleague, f.request, { crm_sales_order: f.others.order })],
   ['a save that names another account', 'contract', (f) => patch(colleague, f.request, { crm_account: f.others.account, crm_contract: null, crm_sales_order: null })],
   ['a form that sends the three back unchanged, after the order got a contract', 'order', async (f) => {
-    // An order nobody owns, and a request that has no contract yet.
     await force('crm_sales_order', f.order, { owner_id: null });
     await force('crm_invoice_request', f.request, { crm_contract: null });
     return patch(colleague, f.request, { crm_sales_order: f.order, crm_contract: null, crm_account: f.account, notes: 'Edited' });
@@ -117,7 +116,7 @@ const DOORS: Array<[string, 'order' | 'contract', (f: Fixture) => Promise<unknow
   ['a second create under the same id', 'order', (f) => send(colleague, 'POST', '/data/crm_invoice_request', { id: f.request, crm_sales_order: f.others.order })],
 ];
 
-describe('a colleague leaves whose the request is as it was', () => {
+describe('a stored request stays as it was when a colleague writes it', () => {
   it.each(DOORS)('%s', async (_door, on, write) => {
     const f = await fixture(on);
     const answer = await write(f);

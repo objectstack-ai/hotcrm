@@ -38,9 +38,7 @@ import { createSellerCompanyHook } from '../../sales/objects/_seller-company';
 /**
  * Who changes what a stored request is for (hotcrm#3288): its order, its
  * contract and its account are chosen by the person who requested it, its
- * owner, or an administrator. They decide whose the request is
- * (`_owner-from-source.ts`), and so whose steps the submit and the cancel are
- * (`invoice_request_status_guard`).
+ * owner, or an administrator.
  *
  * Judged on what the write itself names, so it runs before the row stamp
  * (50), which fills the contract and the account in: a colleague's save of
