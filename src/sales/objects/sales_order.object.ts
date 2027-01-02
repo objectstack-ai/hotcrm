@@ -621,7 +621,7 @@ export const SalesOrder = ObjectSchema.create({
       message: 'Enter a Cancellation Reason to cancel this order.',
       condition: P`has(record.status) && record.status == "cancelled"
         && previous != null && (!has(previous.status) || previous.status != "cancelled")
-        && (!has(record.cancel_reason) || isBlank(trim(record.cancel_reason)))`,
+        && !(has(record.cancel_reason) && record.cancel_reason != null && !isBlank(trim(record.cancel_reason)))`,
     },
   ],
 });
