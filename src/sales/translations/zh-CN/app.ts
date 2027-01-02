@@ -25,7 +25,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
   packages: {
     'app.objectstack.hotcrm': {
       name: 'HotCRM',
-      description: '线索、订单、回款和费用，集中在一个开源业务系统里。五个应用：销售、服务、营销、订单与回款和费用报销。订单与回款跟踪订单、发票和回款，不是会计总账。业务变了，用 AI 来改它。让你自己的 AI 智能体按每位用户的权限在其中工作。',
+      description: '线索、订单、回款和费用，集中在一个开源业务系统里。三个应用：销售、订单与回款、费用报销。订单与回款跟踪订单、发票和回款，不是会计总账。业务变了，用 AI 来改它。让你自己的 AI 智能体按每位用户的权限在其中工作。',
     },
   },
   apps: {

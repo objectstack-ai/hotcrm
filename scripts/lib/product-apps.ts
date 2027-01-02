@@ -1,12 +1,13 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 /**
- * The six apps as the product names them, READ from the metadata (#2608).
+ * The apps the launcher offers, as the product names them, READ from the metadata (#2608).
  *
  * The homepage, the docs front page and (with #2606) the two READMEs and the
  * manifest all show the same app list. It drifted while each was typed by
  * hand, so the names now come from where the console reads them: every
- * `src/*\/apps/*.app.ts` the composed stack registers, its `label` for
+ * `src/*\/apps/*.app.ts` the composed stack registers and does not hide
+ * (`active: false`, Service and Marketing since #3303), its `label` for
  * English, and the zh-CN pack's `apps.<name>.label` for Simplified Chinese.
  *
  * The result is written to `apps/docs/lib/product/apps.generated.json` by
@@ -24,16 +25,16 @@ export type ProductApp = {
   label: { en: string; 'zh-CN': string };
 };
 
-type AppLike = { name: string; label?: string };
+type AppLike = { name: string; label?: string; active?: boolean };
 type Bundle = Record<string, { apps?: Record<string, { label?: string } | undefined> } | undefined>;
 
 /**
- * Every app the stack registers, in registration order, with its English label
+ * Every app the stack registers and leaves active, in registration order, with its English label
  * and the label the zh-CN pack gives it. A missing zh-CN label is returned as
  * an empty string so the caller can name it rather than crash.
  */
 export function readProductApps(stack: { apps?: unknown[]; translations?: unknown[] }): ProductApp[] {
-  const apps = (stack.apps ?? []) as AppLike[];
+  const apps = ((stack.apps ?? []) as AppLike[]).filter((app) => app.active !== false);
   const bundles = (stack.translations ?? []) as Bundle[];
   const zhLabel = (name: string): string => {
     for (const bundle of bundles) {

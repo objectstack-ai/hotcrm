@@ -26,10 +26,11 @@ import {
  * groups" while the console shipped six apps. Two mechanisms hold them now:
  *
  *  1. **Generated shared blocks.** The headline and subtitle, the business
- *     chain and the six-app table are written by `pnpm docs:product` from the
+ *     chain and the app table are written by `pnpm docs:product` from the
  *     docs site's `product.json` and the app names in the metadata (#2608);
  *     a file that differs from what the script would write is red here, and
- *     so is an app the stack registers that a README or the listing omits.
+ *     so is an app the launcher offers that a README or the listing omits, or a
+ *     hidden one that either names (#3313).
  *  2. **README pair parity.** The two READMEs have the same sections in the
  *     same order (a `section:ID` comment before every `## ` heading), the same
  *     number of tables and code blocks, and the same bold figures — so the
@@ -52,7 +53,7 @@ describe('the shared product blocks in the READMEs and the manifest (#2606)', ()
       ).toBe(writeReadmeBlocks(text, readmeBlocks(source, apps, loc), loc.file));
     });
 
-    it(`${loc.file}'s six-app table names every registered app, as the UI names it`, () => {
+    it(`${loc.file}'s app table names every app the launcher offers, as the UI names it`, () => {
       const table = blockText(read(loc.file), 'apps') ?? '';
       const missing = apps.map((a) => a.label[loc.label]).filter((label) => !table.includes(`[${label}](`));
       expect(missing, `apps the stack registers that ${loc.file} does not show`).toEqual([]);
@@ -74,6 +75,17 @@ describe('the shared product blocks in the READMEs and the manifest (#2606)', ()
       const missing = apps.map((a) => a.label[label]).filter((name) => !description.includes(name));
       expect(missing, `apps the ${label} listing description does not name`).toEqual([]);
     }
+  });
+
+  it('the package description says three apps in each interface language, as the listing does (#3313)', () => {
+    const sentences = {
+      'src/sales/index.ts': 'Three apps: Sales, Order to Cash and Expenses.',
+      'src/sales/translations/zh-CN/app.ts': '三个应用：销售、订单与回款、费用报销。',
+      'src/sales/translations/es-ES/app.ts': 'Tres aplicaciones: Ventas, Del pedido al cobro y Gastos.',
+      'src/sales/translations/ja-JP/app.ts': '3つのアプリ：セールス、受注から入金、経費精算。',
+    };
+    for (const [file, sentence] of Object.entries(sentences)) expect(read(file), file).toContain(sentence);
+    expect(apps.length, 'an app was added, hidden or brought back: change the sentences above too').toBe(3);
   });
 
   it('the listing copy fits the schema bounds (description 512, tagline 120)', () => {

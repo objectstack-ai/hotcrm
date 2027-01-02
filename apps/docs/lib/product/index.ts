@@ -5,7 +5,7 @@ import { i18n } from '@/lib/i18n';
 
 /**
  * The shared product block (#2608): the ruled headline and subtitle, the
- * business chain and the five apps, per docs locale. The homepage and the docs
+ * business chain and the three apps, per docs locale. The homepage and the docs
  * front page both render it, so the positioning is written once.
  *
  * App names come from `apps.generated.json`, which `pnpm docs:product` writes
@@ -46,7 +46,7 @@ function appLabel(name: string, locale: Locale): string {
   return app?.label.en ?? name;
 }
 
-/** The five apps in the order the product presents them, named as the UI names them. */
+/** The three apps in the order the product presents them, named as the UI names them. */
 export function productApps(lang: string): ProductApp[] {
   const locale = productLocale(lang);
   const items = product.locales[locale].apps.items as Record<string, { who: string; what: string; href: string }>;

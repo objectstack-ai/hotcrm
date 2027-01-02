@@ -25,7 +25,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
   packages: {
     'app.objectstack.hotcrm': {
       name: 'HotCRM',
-      description: 'Clientes potenciales, pedidos, cobros y gastos en un único sistema de gestión de código abierto. Cinco aplicaciones: Ventas, Servicio, Marketing, Del pedido al cobro y Gastos. Del pedido al cobro sigue pedidos, facturas y cobros, y no es un libro contable. Cámbielo con IA cuando cambie su negocio. Deje que sus propios agentes de IA trabajen en él con los permisos de cada usuario.',
+      description: 'Clientes potenciales, pedidos, cobros y gastos en un único sistema de gestión de código abierto. Tres aplicaciones: Ventas, Del pedido al cobro y Gastos. Del pedido al cobro sigue pedidos, facturas y cobros, y no es un libro contable. Cámbielo con IA cuando cambie su negocio. Deje que sus propios agentes de IA trabajen en él con los permisos de cada usuario.',
     },
   },
   apps: {

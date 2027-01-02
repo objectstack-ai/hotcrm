@@ -3,7 +3,7 @@
 /**
  * The shared product block, written into the two READMEs and the manifest (#2606).
  *
- * The docs site renders the headline, the business chain and the six apps from
+ * The docs site renders the headline, the business chain and the apps from
  * `apps/docs/lib/product/` (#2608). `README.md` (the marketplace's English
  * detail page), `README.zh-CN.md` (its zh-CN one) and the listing copy in
  * `objectstack.manifest.json` say the same things, and they drifted while each
@@ -107,7 +107,7 @@ export type BlockName = (typeof BLOCKS)[number];
 const docsUrl = (loc: ReadmeLocale, href: string): string =>
   href.startsWith('/') ? `${DOCS_SITE}${loc.prefix}${href}` : href;
 
-/** The six apps in the product's order, each with its name and its copy in this README's language. */
+/** The apps in the product's order, each with its name and its copy in this README's language. */
 function appsOf(source: ProductSource, apps: ProductApp[], loc: ReadmeLocale) {
   const copy = source.locales[loc.copy];
   return source.order.map((name) => {
@@ -170,7 +170,7 @@ export function writeReadmeBlocks(text: string, blocks: Record<BlockName, string
 }
 
 /**
- * The listing copy: the tagline is the headline; the description adds the six
+ * The listing copy: the tagline is the headline; the description adds the
  * apps, what Order to Cash is not (#2689), the subtitle and the platform it needs.
  */
 export function listingCopy(source: ProductSource, apps: ProductApp[], loc: ReadmeLocale): { description: string; tagline: string } {
