@@ -35,9 +35,8 @@ Measured on ObjectStack 18.6.0, one module at a time, with the demo data:
 
   | Off | Entries that leave other apps |
   | --- | --- |
-  | Service | **Knowledge**, the rep's entry under **Help** in **Sales** |
-  | Products and quotes | **Quotes**, the **Products** group (**Products**, **Price Books**, **Product Catalog**) and **Revenue Manual** in **Sales** |
-  | Order to Cash | The **Invoicing and Collection** group (**Payment Plans** and the invoice and red reversal requests) and **Order to Cash Manual** in **Sales** |
+  | Products and quotes | **Quotes**, and **Price Books** and **Products** under **More**, in **Sales** |
+  | Order to Cash | The **Invoicing and Collection** group (**Payment Plans** and **Invoice Requests**) in **Sales** |
 
 - **Its buttons** leave, including the ones it places on core records: **Generate Quote** on an opportunity while products and quotes are off; **Add to Campaign** on leads and contacts while Marketing is off.
 - **Fields it adds to other records** leave those records:
@@ -56,6 +55,66 @@ Measured on ObjectStack 18.6.0, one module at a time, with the demo data:
 Project Delivery is no longer in the HotCRM package: an install has the five modules above, and Expenses records and sends expenses without a project, every report going to the spender's manager.
 
 An install that ran Project Delivery before keeps every project, staffing, task, budget, rate card and timesheet row in its database: the upgrade deletes none of them, and an expense keeps the project it named. Nothing in HotCRM reads them any more. A person whose only role was **Project Director**, **PMO**, **Project Manager** or **Project Team Member** still signs in, with no role: give them one of the roles in [Profiles](/docs/administration/profiles).
+
+## Service and Marketing are hidden [#hidden-apps]
+
+Since HotCRM 7.3.0 the **Service** app and the **Marketing** app are on nobody's
+launcher. Hidden with them: the **Cases** tab on accounts and contacts, the
+**Campaign Members** tab on leads and contacts, and an opportunity's
+**Campaign**. **Add to Campaign** is offered to marketing users only. Every
+case, article, campaign and member is kept, nobody's rights change, and a link
+to a record still opens it.
+
+Case escalation, the hourly SLA check and the completion of ended campaigns
+keep running, and do nothing while there is no open case or campaign. Switch a
+flow off in [App Studio](/docs/administration/automation#switching-a-packaged-flow) if you do not want it.
+
+**Decide on the support form.** The public form **Contact Support** keeps taking
+cases, and with the app hidden nobody has a list of them. On each installation,
+before you upgrade, count in **Service → Cases** the cases whose **Origin** is
+**Web**, and the cases of the last 90 days; in **Marketing → Campaigns**, the
+campaigns of the last 90 days.
+
+- **None of them**: switch **Contact Support** off in **Setup → Integrations &
+  Developer → Public Forms**. The same switch turns it on again.
+- **Some**: the team still uses the app. Talk to whoever looks after HotCRM for
+  you before upgrading, and bring the app back right after it.
+
+**Bring an app back.** App Studio shows a hidden app but cannot switch it on, so
+it takes a short script, run once by the platform administrator:
+
+1. Sign in to HotCRM as the platform administrator and open any page.
+2. Open the browser's developer tools (**F12**) and its **Console** tab.
+3. Paste this and press **Enter**. For Marketing, write `crm_marketing` and
+   `app.objectstack.hotcrm.marketing` in the last line.
+
+```js
+await (async (app, module) => {
+  const api = '/api/v1';
+  await fetch(`${api}/packages/${module}/ensure-customization`, { method: 'POST' });
+  const { code } = await (await fetch(`${api}/meta/app/${app}/layers`)).json();
+  const body = Object.fromEntries(Object.entries(code).filter(([key]) => !key.startsWith('_')));
+  const answer = await fetch(`${api}/meta/app/${app}?package=app.objectstack.hotcrm.custom`, {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ ...body, active: true, overrides: { package: module, basedOn: code._packageVersion } }),
+  });
+  return [answer.status, await answer.json()];
+})('crm_service', 'app.objectstack.hotcrm.service');
+```
+
+It answers `200` and **saved**. Reload the page: everybody whose job uses the app
+has it on the launcher again, with its whole menu, and keeps it after a restart.
+
+- The tabs and the opportunity's **Campaign** field stay hidden.
+- What you brought back is a copy of the app as it is today. A menu change in a
+  later HotCRM release does not reach it. To take the new menu, or to hide the
+  app again, run this (for Marketing, `crm_marketing`), and the script above
+  again if you want the app:
+
+```js
+await fetch('/api/v1/meta/app/crm_service?package=app.objectstack.hotcrm.custom', { method: 'DELETE' });
+```
 
 ## Related
 

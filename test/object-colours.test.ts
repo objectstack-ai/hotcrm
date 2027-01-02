@@ -20,8 +20,8 @@ import composedStack, { servedApp, type AnyRec } from './helpers/composed-stack'
  *     Marketing pink, Order to Cash green, Expenses purple — the palette names closest to each app's `branding.primaryColor`.
  *
  *  2. **In the Sales app sidebar, objects next to each other differ** (#2733):
- *     the sidebar lists 16 objects — its own and the ones the revenue, o2c and
- *     service modules contribute — and with eight colours some repeat, so a
+ *     the sidebar lists 14 objects — its own and the ones the revenue and o2c
+ *     modules contribute — and with eight colours some repeat, so a
  *     repeat is never adjacent; Lead, Account, Contact and Opportunity are four
  *     different colours; and no everyday object (tasks, opportunities) is red,
  *     where red reads as an alarm. This rule is why the Sales package's own
@@ -84,30 +84,21 @@ describe('the Sales app sidebar never puts two objects of one colour side by sid
   })();
 
   /**
-   * The pairs allowed to meet (AGENTS.md rule 11; the notes are beside the
-   * entries in `src/o2c/index.ts`). The o2c module contributes one block in
-   * one green, and there is no order of it in which two of its objects do not
-   * meet — true only because every o2c object is green; a module object in
-   * another colour would give the block an order with no clash:
-   *
-   *  - Payment Plans beside My Invoice Requests — the Invoicing and
-   *    Collection group of the stage-1 design (hotcrm#3260), which gathers
-   *    the module's entries in one closed group;
-   *  - My Red Reversal Requests beside My Invoice Requests — the
-   *    maintainer's placement (hotcrm#3142).
-   *
-   * In sidebar order. A pair joining or leaving this list is a sidebar
-   * decision; make it here and in the navigation together.
+   * The pair allowed to meet (AGENTS.md rule 11; the note is beside the entry
+   * in `src/o2c/index.ts`): Payment Plans beside Invoice Requests, the two
+   * entries of the Invoicing and Collection group (hotcrm#3260, hotcrm#3304).
+   * Every o2c object is green, so no order of the two avoids it. A pair
+   * joining or leaving this list is a sidebar decision; make it here and in
+   * the navigation together.
    */
   const ALLOWED_NEIGHBOURS = new Set([
     'crm_billing_milestone | crm_invoice_request: green',
-    'crm_invoice_request | crm_invoice_reversal: green',
   ]);
 
   it('reads the sidebar with the module contributions folded in', () => {
     const distinct = new Set(ENTRIES.map((e) => e.object));
-    expect(distinct.size).toBe(16);
-    for (const contributed of ['crm_quote', 'crm_product', 'crm_price_book', 'crm_knowledge_article', 'crm_billing_milestone', 'crm_invoice_request', 'crm_invoice_reversal']) {
+    expect(distinct.size).toBe(14);
+    for (const contributed of ['crm_quote', 'crm_product', 'crm_price_book', 'crm_billing_milestone', 'crm_invoice_request']) {
       expect(distinct.has(contributed), contributed).toBe(true);
     }
   });
@@ -116,9 +107,9 @@ describe('the Sales app sidebar never puts two objects of one colour side by sid
    * Adjacent object entries of one sidebar, as a persona sees it. An entry
    * behind a `visible` gate is shown to some personas and not others, so its
    * neighbours meet when it is hidden: every combination of hidden gated
-   * entries is checked. Two entries on the same object (My Invoice Requests
-   * and Awaiting My Approval) are the same tile and are not a clash. Non-object
-   * entries (dashboards, reports, the Inbox) draw no object tile and are skipped.
+   * entries is checked. Two entries on the same object (the two
+   * Opportunities) are the same tile and are not a clash. Non-object
+   * entries (dashboards, reports, manuals) draw no object tile and are skipped.
    */
   it('gives neighbouring objects different colours, for every persona gate', () => {
     const gated = ENTRIES.filter((e) => e.gated);

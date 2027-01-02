@@ -78,7 +78,7 @@ A period is always pinned. Adding a quarter's quota to a month's quota gives a
 number that means nothing, so every quota figure either shows one period or
 lists the periods side by side.
 
-Under **Reports**, **Pipeline Coverage by Quarter** asks the same question for the whole
+In **All Reports**, **Pipeline Coverage by Quarter** asks the same question for the whole
 team:
 
 | Report | What it counts |
@@ -108,7 +108,7 @@ Why only held events count as contact is in [Activities](./crm_sales_activities.
 | **Quiet 60+ Days** | **Accounts** marked **Active** whose **Last Activity Date** is more than 60 days ago. |
 | **Quiet 90+ Days** | **Accounts** marked **Active** whose **Last Activity Date** is more than 90 days ago. |
 
-**Customer Churn Signals**, under **Reports**, stacks four early warnings:
+**Customer Churn Signals**, in **All Reports**, stacks four early warnings:
 
 | Block | What it counts |
 |---|---|

@@ -264,11 +264,6 @@ export const esES: TranslationData = {
     },
   },
   apps: {
-    crm_enterprise: {
-      navigation: {
-        nav_knowledge_published: { label: 'Conocimiento' },
-      },
-    },
     crm_service: {
       label: 'Servicio',
       description: 'Casos, la base de conocimiento y los clientes a los que pertenecen',

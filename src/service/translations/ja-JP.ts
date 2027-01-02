@@ -261,11 +261,6 @@ export const jaJP: TranslationData = {
     },
   },
   apps: {
-    crm_enterprise: {
-      navigation: {
-        nav_knowledge_published: { label: 'ナレッジベース' },
-      },
-    },
     crm_service: {
       label: 'サービス',
       description: 'ケース、ナレッジベース、そしてそれらが属する顧客',

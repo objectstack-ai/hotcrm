@@ -178,6 +178,10 @@ export const CampaignMember = ObjectSchema.create({
       group: 'basic',
       deleteBehavior: 'cascade',
       description: 'Set when the member was a Lead at enrollment time',
+      // No Campaign Members tab on the lead or (below) the contact while the
+      // Marketing app is hidden (#3303). The campaign's own members tab stays:
+      // it comes from `crm_campaign`.
+      relatedList: false,
     }),
 
     crm_contact: Field.lookup('crm_contact', {
@@ -185,6 +189,7 @@ export const CampaignMember = ObjectSchema.create({
       group: 'basic',
       deleteBehavior: 'cascade',
       description: 'Set when the member is an existing Contact',
+      relatedList: false,
     }),
 
     // ⭐ ONE writer: this field's own `defaultValue`, a write-moment stamp

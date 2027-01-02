@@ -113,10 +113,15 @@ export const zhCN: TranslationData = {
         },
       },
     },
+    invoice_request_source_guard: {
+      refusals: {
+        FORBIDDEN: { message: '只有这张开票申请的申请人或负责人可以更改它的订单、合同或客户。' },
+      },
+    },
     invoice_request_status_guard: {
       refusals: {
         FORBIDDEN: {
-          message: '只有这张开票申请的申请人可以提交、撤回或取消它。',
+          message: '只有这张开票申请的申请人或负责人可以提交或取消它。',
           reasons: {
             approval_decides: {
               message: '开票申请提交后，由审批人在审批中心批准或驳回。',
@@ -948,7 +953,7 @@ export const zhCN: TranslationData = {
           label: '待我审批的开票申请',
           emptyState: {
             title: '这里没有待你审批的内容',
-            message: '有些审批只出现在「我的工作」下的「待我审批」里，也请到那里查看。',
+            message: '有些审批只出现在首页的「审批」里，也请到那里查看。',
           },
         },
         invoice_requests_to_invoice: {
@@ -1048,7 +1053,7 @@ export const zhCN: TranslationData = {
           },
           refusals: {
             FORBIDDEN: {
-              message: '只有这张开票申请的申请人可以带入明细。',
+              message: '只有这张开票申请的申请人或负责人可以带入明细。',
             },
             RECORD_NOT_FOUND: {
               message: '这张开票申请已不存在。',
@@ -1463,23 +1468,14 @@ export const zhCN: TranslationData = {
   },
   apps: {
     // The ids this package contributes into the Sales app: the collection
-    // plan the reps write, and the manual (#2465).
+    // plan and the invoice requests the reps write (#2465, #3304).
     crm_enterprise: {
       navigation: {
         nav_billing_milestones: {
           label: '回款计划',
         },
         nav_my_invoice_requests: {
-          label: '我的开票申请',
-        },
-        nav_invoice_requests_to_approve: {
-          label: '待我审批的开票申请',
-        },
-        nav_my_invoice_reversals: {
-          label: '我的红冲申请',
-        },
-        nav_help_o2c: {
-          label: '订单与回款手册',
+          label: '开票申请',
         },
       },
     },

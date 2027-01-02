@@ -113,10 +113,15 @@ export const jaJP: TranslationData = {
         },
       },
     },
+    invoice_request_source_guard: {
+      refusals: {
+        FORBIDDEN: { message: 'この請求書発行依頼の注文、契約、取引先を変更できるのは依頼者と所有者だけです。' },
+      },
+    },
     invoice_request_status_guard: {
       refusals: {
         FORBIDDEN: {
-          message: 'この請求書発行依頼を提出、取り下げ、取消できるのは依頼者だけです。',
+          message: 'この請求書発行依頼を提出、取消できるのは依頼者と所有者だけです。',
           reasons: {
             approval_decides: {
               message: '請求書発行依頼は提出後、承認者が受信トレイから承認または却下します。',
@@ -948,7 +953,7 @@ export const jaJP: TranslationData = {
           label: '自分の承認待ち',
           emptyState: {
             title: 'ここにあなたの承認を待つものはありません',
-            message: '「マイワーク」の「受信トレイ」にだけ表示される承認もあります。そちらもご確認ください。',
+            message: 'ホームの「承認」にだけ表示される承認もあります。そちらもご確認ください。',
           },
         },
         invoice_requests_to_invoice: {
@@ -1048,7 +1053,7 @@ export const jaJP: TranslationData = {
           },
           refusals: {
             FORBIDDEN: {
-              message: 'この依頼の依頼者だけが明細をコピーできます。',
+              message: 'この依頼の依頼者と所有者だけが明細をコピーできます。',
             },
             RECORD_NOT_FOUND: {
               message: 'この請求書発行依頼はもう存在しません。',
@@ -1463,23 +1468,14 @@ export const jaJP: TranslationData = {
   },
   apps: {
     // The ids this package contributes into the Sales app: the collection
-    // plan the reps write, and the manual (#2465).
+    // plan and the invoice requests the reps write (#2465, #3304).
     crm_enterprise: {
       navigation: {
         nav_billing_milestones: {
           label: '入金計画',
         },
         nav_my_invoice_requests: {
-          label: '自分の請求書発行依頼',
-        },
-        nav_invoice_requests_to_approve: {
-          label: '自分の承認待ち',
-        },
-        nav_my_invoice_reversals: {
-          label: '自分の赤字訂正依頼',
-        },
-        nav_help_o2c: {
-          label: '受注から入金マニュアル',
+          label: '請求書発行依頼',
         },
       },
     },

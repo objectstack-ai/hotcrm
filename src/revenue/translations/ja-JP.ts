@@ -102,6 +102,25 @@ export const jaJP: TranslationData = {
         },
       },
     },
+    // A quote whose opportunity the person cannot edit, or cannot open (hotcrm#3286): one sentence, naming no opportunity and no owner.
+    quote_on_accepted: {
+      refusals: {
+        FORBIDDEN: {
+          message: 'この見積で受注を確定すると商談が受注でクローズされますが、あなたにはその商談を編集する権限がありません。商談の所有者または営業マネージャーに受注の確定を依頼するか、商談を編集できるように共有してもらってください。',
+        },
+      },
+    },
+    quote_accept_opportunity: {
+      refusals: {
+        VALIDATION_FAILED: {
+          // The save that accepts also changes the opportunity (hotcrm#3287).
+          message: '見積の受注を確定する保存と同時に、その商談を変更または空にすることはできません。先に商談を保存してから、見積の受注を確定してください。',
+        },
+        FORBIDDEN: {
+          message: 'この見積で受注を確定すると商談が受注でクローズされますが、あなたにはその商談を編集する権限がありません。商談の所有者または営業マネージャーに受注の確定を依頼するか、商談を編集できるように共有してもらってください。',
+        },
+      },
+    },
     // One accepted quote per opportunity (hotcrm#3256).
     quote_one_accepted: {
       refusals: {
@@ -576,8 +595,6 @@ export const jaJP: TranslationData = {
         nav_quote: { label: '見積' },
         nav_product: { label: '製品' },
         nav_price_book: { label: '価格表' },
-        nav_product_catalog_dashboard: { label: '製品カタログ' },
-        nav_help_revenue: { label: '収益マニュアル' },
       },
     },
   },

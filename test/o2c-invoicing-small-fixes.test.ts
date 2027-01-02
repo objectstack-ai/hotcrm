@@ -192,12 +192,13 @@ describe('red reversal lists: no New, and My Red Reversal Requests (#3142)', () 
     expect(list?.filter).toEqual([{ field: 'requested_by', operator: 'equals', value: '{current_user_id}' }]);
   });
 
-  it('is under Invoicing and Collection in the Sales app, after the reader\'s invoice requests (#3260)', () => {
-    const work = (servedApp('crm_enterprise').navigation as Rec[]).find((n) => n.id === 'group_collection_plan')!;
-    const ids = (work.children as Rec[]).map((c) => c.id);
-    expect(ids.slice(-3)).toEqual(['nav_my_invoice_requests', 'nav_invoice_requests_to_approve', 'nav_my_invoice_reversals']);
-    expect((work.children as Rec[]).at(-1)).toMatchObject({ objectName: 'crm_invoice_reversal', viewName: 'my_invoice_reversals' });
-    expect(zhCN.apps!.crm_enterprise!.navigation!.nav_my_invoice_reversals).toEqual({ label: '我的红冲申请' });
+  it('has no Sales entry: a rep finds it on the invoice, finance in Order to Cash (#3304)', () => {
+    const views = (app: string) => ((servedApp(app).navigation ?? []) as Rec[])
+      .flatMap((n) => (n.children ?? []) as Rec[])
+      .filter((c) => c.objectName === 'crm_invoice_reversal')
+      .map((c) => c.viewName);
+    expect(views('crm_enterprise')).toEqual([]);
+    expect(views('crm_o2c')).toContain('reversals_to_register');
   });
 });
 

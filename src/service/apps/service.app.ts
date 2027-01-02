@@ -19,12 +19,6 @@ import { HOTCRM_ICON } from '../../sales/apps/crm.app';
 export const NOT_A_SALES_REP = P`!("crm_sales_rep" in current_user.positions)`;
 
 /**
- * The rep's own Knowledge entry in the Sales app (#2367 row 1): exactly the
- * members `NOT_A_SALES_REP` refuses. Contributed from `src/service/index.ts`.
- */
-export const SALES_REP = P`"crm_sales_rep" in current_user.positions`;
-
-/**
  * The read gate on this package's dashboard and report entries (#2073 item 1,
  * #2338 item 1): the console prunes an object entry by read access, but not a
  * dashboard or a report entry, so a member who reads no cases would be offered
@@ -54,6 +48,13 @@ export const ServiceApp = App.create({
   name: 'crm_service',
   label: 'Service',
   description: 'Cases, the knowledge base and the customers they belong to',
+  // Off everybody's launcher (#3303; hotlong, 2027-01-02: 「市场，服务都隐藏」).
+  // Hidden, not removed: the cases, the flows, the support form and this menu
+  // stay, and an administrator brings the app back with the script in
+  // `src/docs/crm_admin_setup.md`. ⛔ Not `hidden: true`: the console lists
+  // such an app in the user menu. ⛔ Not a disabled module: its objects would
+  // answer 404. `test/hidden-apps.test.ts` holds it.
+  active: false,
   icon: 'headset',
   defaultAgent: 'ask',
   // The app's mark is its `icon` on a `primaryColor` tile: no `branding.logo`, so the

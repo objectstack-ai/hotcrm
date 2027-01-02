@@ -167,7 +167,13 @@ const ACCOUNT_CHILD_COVERAGE: Record<string, 'derived' | 'own_only' | 'partial'>
  * request (#2578) is the one today — private, the account an optional note of
  * whom the trip is for, and kept off the sales team's account page on purpose
  * (REQ-0010 usability rule 3); its reach is pinned in `test/expense-request.test.ts`.
+ *
+ * The case is NOT excluded, though its tab is off while the Service app is
+ * hidden (#3303): who reaches a customer's cases is unchanged, its rules are
+ * live, and an administrator can bring the app back. So its reach stays answered
+ * here and in the admin docs.
  */
+const TAB_HIDDEN_WITH_ITS_APP = ['crm_case'];
 const accountChildren = objects
   .filter((o) => typeof o.name === 'string' && !o.name.startsWith('sys_') && o.name !== 'crm_account')
   .filter((o) =>
@@ -176,7 +182,7 @@ const accountChildren = objects
         (f?.type === 'lookup' || f?.type === 'master_detail') &&
         (f.reference ?? f.reference_to ?? f.referenceTo) === 'crm_account' &&
         !fieldName.startsWith('converted_') &&
-        f.relatedList !== false,
+        (f.relatedList !== false || TAB_HIDDEN_WITH_ITS_APP.includes(o.name)),
     ),
   )
   .map((o) => o.name as string);

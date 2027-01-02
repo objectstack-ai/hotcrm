@@ -113,10 +113,15 @@ export const esES: TranslationData = {
         },
       },
     },
+    invoice_request_source_guard: {
+      refusals: {
+        FORBIDDEN: { message: 'Solo quien solicitó esta factura, o el propietario de la solicitud, puede cambiar su pedido, contrato o cuenta.' },
+      },
+    },
     invoice_request_status_guard: {
       refusals: {
         FORBIDDEN: {
-          message: 'Solo quien solicitó esta factura puede enviarla, retirarla o cancelarla.',
+          message: 'Solo quien solicitó esta factura, o el propietario de la solicitud, puede enviarla o cancelarla.',
           reasons: {
             approval_decides: {
               message: 'Una solicitud de factura la aprueban o rechazan sus aprobadores, desde su bandeja de entrada, una vez enviada.',
@@ -948,7 +953,7 @@ export const esES: TranslationData = {
           label: 'Pendientes de mi aprobación',
           emptyState: {
             title: 'Nada pendiente de su aprobación aquí',
-            message: 'Algunas aprobaciones solo aparecen en su Bandeja de Entrada, en Mi Trabajo. Consúltela también.',
+            message: 'Algunas aprobaciones solo aparecen en Aprobaciones, en la página de inicio. Consúltelas también.',
           },
         },
         invoice_requests_to_invoice: {
@@ -1048,7 +1053,7 @@ export const esES: TranslationData = {
           },
           refusals: {
             FORBIDDEN: {
-              message: 'Solo quien solicitó esta factura copia líneas en ella.',
+              message: 'Solo quien solicitó esta factura, o el propietario de la solicitud, copia líneas en ella.',
             },
             RECORD_NOT_FOUND: {
               message: 'Esta solicitud de factura ya no existe.',
@@ -1463,23 +1468,14 @@ export const esES: TranslationData = {
   },
   apps: {
     // The ids this package contributes into the Sales app: the collection
-    // plan the reps write, and the manual (#2465).
+    // plan and the invoice requests the reps write (#2465, #3304).
     crm_enterprise: {
       navigation: {
         nav_billing_milestones: {
           label: 'Planes de cobro',
         },
         nav_my_invoice_requests: {
-          label: 'Mis solicitudes de factura',
-        },
-        nav_invoice_requests_to_approve: {
-          label: 'Pendientes de mi aprobación',
-        },
-        nav_my_invoice_reversals: {
-          label: 'Mis solicitudes de rectificación en rojo',
-        },
-        nav_help_o2c: {
-          label: 'Manual Del pedido al cobro',
+          label: 'Solicitudes de factura',
         },
       },
     },

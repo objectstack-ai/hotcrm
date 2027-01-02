@@ -25,10 +25,9 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
       description: 'Leads, accounts, opportunities and quotes for the sales team',
       navigation: {
         group_sales: { label: 'Sales' },
-        group_products: { label: 'Products' },
         group_collection_plan: { label: 'Invoicing and Collection' },
         group_insights: { label: 'Analytics' },
-        group_help: { label: 'Help' },
+        group_more: { label: 'More' },
       },
     },
   },

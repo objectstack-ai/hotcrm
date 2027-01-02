@@ -116,7 +116,7 @@
 | QUO-003 | 报价默认与冻结 | 未给失效日时默认 `quote_date + 30 天`(字段自身的 `defaultValue`,不由 hook 盖戳);accepted/expired 后除内部备注外禁改,明细行随之冻结 | `src/revenue/objects/quote.object.ts`(`expiration_date`)+ `src/revenue/objects/quote.hook.ts`(`quote_workflow`)、`src/revenue/objects/quote_line_item.hook.ts`(`quote_line_item_freeze`、`quote_line_item_freeze_update`) |
 | QUO-004 | 从商机生成报价 | 屏幕流收集名称/有效期/折扣,把商机产品明细逐行复制为报价明细(小计由明细汇总;无明细时按商机金额),并把早期阶段商机推进到 proposal | `src/revenue/flows/quote-generation.flow.ts` + `src/sales/actions/opportunity.actions.ts`(`generate_quote`) |
 | QUO-005 | 接受报价→订单;合同按需起草 | status 变 accepted 时创建 draft 订单(复制表头与全部明细,每份报价一张,`crm_sales_order.crm_quote` 指向来源报价);不再自动起草合同:订单上的 Draft Contract 起草同一份合同(12 个日历月,合同额=订单总价)并挂到订单;两条随包流程管理员可开关:建订单默认开,自动起草合同默认关(开启即恢复旧行为);以系统身份写入,销售代表也能拿到 (#2558) | `src/revenue/flows/quote-accepted-order.flow.ts`、`src/revenue/flows/quote-accepted-contract-draft.flow.ts`、`src/sales/flows/sales-order-draft-contract.flow.ts`、`src/sales/flows/_contract-draft.ts` |
-| QUO-006 | 接受报价→商机赢单 | 与起草合同相互独立的另一个 hook,以接受者本人身份:关联商机置 closed_won、补关闭日与 `win_reason='quote_accepted'`;商机被审批锁住时接受本身即被拒绝(`quote_workflow`);同一商机已有已接受报价或商机为 Closed Lost 时,人的接受被拒绝并写明那份报价(`quote_one_accepted`,#3256) | `src/revenue/objects/quote.hook.ts`(`quote_on_accepted`、`quote_one_accepted`) |
+| QUO-006 | 接受报价→商机赢单 | 与起草合同相互独立的另一个 hook,以接受者本人身份:关联商机置 closed_won、补关闭日与 `win_reason='quote_accepted'`;商机被审批锁住时接受本身即被拒绝(`quote_workflow`);接受者不能编辑或打不开该商机时接受被拒绝(#3286),同一次保存更改或清空商机也被拒绝(#3287);同一商机已有已接受报价或商机为 Closed Lost 时,人的接受被拒绝并写明那份报价(`quote_one_accepted`,#3256) | `src/revenue/objects/quote.hook.ts`(`quote_on_accepted`、`quote_accept_opportunity`、`quote_one_accepted`) |
 | QUO-007 | 报价行项目与总额汇总 | 明细对象(`crm_quote_line_item`,受父控、删报价级联,行合计 = 扣除本行折扣后的金额,行项目不单独计税):重算 subtotal/discount_amount/total_price 回写报价,已结报价跳过 | `src/revenue/objects/quote_line_item.object.ts` + `.hook.ts` |
 | QUO-008 | 报价自动过期 | 每日 01:00 把过了 `expiration_date` 的未结报价置 expired | `src/revenue/flows/quote-expiration.flow.ts` |
 | QUO-009 | 报价视图 | 状态看板(按 total_price 汇总)、报价日→失效日日历、总额汇总列表、卖方与归属公司不一致的清单(#3068,订单、开票申请、发票同有) | `src/revenue/views/quote.view.ts` |
@@ -215,7 +215,7 @@
 | FCT-007 | 销售业绩仪表板 | 17 个 widget:管道/QTD 赢单/赢率三件套、按预测类别管道、按人配额达成与赢率、输单原因、阶段×来源透视表 | `src/sales/dashboards/sales.dashboard.ts` |
 | FCT-008 | 高管与 CRM 总览仪表板 | 高管版(YTD 营收、行业分布、获客节奏,9 widget)与全员总览版(营收/管道/来源,9 widget) | `src/sales/dashboards/executive.dashboard.ts`、`src/sales/dashboards/crm.dashboard.ts` |
 | FCT-009 | 预测数据集 | `forecast_metrics`(attainment 派生比率);度量跨期间不可加,消费方必须钉期间(构建期测试强制) | `src/sales/datasets/forecast.dataset.ts` |
-| FCT-010 | 报表入口 | 出货的每份报表各一个导航条目,集中在默认折叠的 Reports 分组;条目按其报表所读对象的读取权限显示;服务模块的工单报表经 `navigationContributions` 填入同一分组 | `src/sales/apps/crm.app.ts`(`group_reports`)、`src/service/index.ts` |
+| FCT-010 | 报表入口 | 销售应用的 Analytics 分组只有一个 All Reports 条目,打开列出 7 份销售报表的报表列表(#3304);命令面板按名字能找到每份报表;工单报表在服务应用的 Reports 分组各有条目 | `src/sales/apps/crm.app.ts`(`nav_all_reports`)、`src/service/apps/service.app.ts` |
 
 ## ACT — 任务与活动
 
@@ -232,7 +232,7 @@
 | ACT-009 | 活动记录动作家族 | 15 个动作(记录通话/记录会议/安排会议 × 线索/联系人/客户/商机/工单):建真实事件+参与者行+`sys_activity` 时间线条目 | `src/sales/actions/activity-actions.ts`(工厂 + 线索/联系人/客户/商机)+ `src/service/actions/case-activity.actions.ts`(工单) |
 | ACT-010 | 互动 recency 冒泡 | held 事件与完成任务向上冒泡(含经联系人/商机/工单走到父客户):写客户 `last_activity_date` 与联系人/线索 `last_contacted_date` | `src/sales/objects/event.hook.ts` + `src/sales/objects/task.hook.ts`(activity bubble) |
 | ACT-011 | 事件日历 | 全局日历 + 我的日历(全仓唯一双日历对象)、按人泳道的团队 timeline、即将进行/互动历史队列 | `src/sales/views/event.view.ts` |
-| ACT-012 | 活动导航与仪表板 | 独立 Activity 导航组(事件 + Sales Activity 仪表板;日历与互动历史是事件列表的视图 tab,My Calendar 在 My Work 组);活动仪表板 13 widget 含 30/60/90 天静默客户计数 | `src/sales/apps/crm.app.ts`(`group_activity`)+ `src/sales/dashboards/activity.dashboard.ts` |
+| ACT-012 | 活动导航与仪表板 | Sales Activity 仪表板在 Analytics 分组,My Tasks 与 My Calendar 在 Sales 分组末尾(#3304);日历与互动历史是事件列表的视图 tab;活动仪表板 13 widget 含 30/60/90 天静默客户计数 | `src/sales/apps/crm.app.ts`、`src/sales/index.ts`+ `src/sales/dashboards/activity.dashboard.ts` |
 | ACT-013 | 活动数据集 | `event_metrics`(周分桶、面客分钟数)与 `task_metrics`(逾期/进度) | `src/sales/datasets/event.dataset.ts`、`src/sales/datasets/task.dataset.ts` |
 
 ## APR — 审批
@@ -243,7 +243,7 @@
 | APR-002 | 审批行为语义 | first_response(先响应者决定)、审批期间锁记录、`approval_status` 字段实时镜像审批状态 | `src/sales/flows/opportunity-approval.flow.ts` |
 | APR-003 | 审批结果处置 | 通过写 `approved_date` 并通知 owner;拒绝置 rejected 并通知修改后重提(warning 级) | `src/sales/flows/opportunity-approval.flow.ts` |
 | APR-004 | 空审批人兜底 | 审批岗位无人在职时 `onEmptyApprovers: 'admin_rescue'` 挂起等管理员接管,不搁死记录 | `src/sales/flows/opportunity-approval.flow.ts` |
-| APR-005 | 审批收件箱 | `My Work` 导航组的 Inbox 入口(`component`/`approvals:inbox`,带 `sys_approval_request` 存在性守卫);#1259 起原 Approvals 单条目分组已取消 | `src/sales/apps/crm.app.ts`(`nav_approval_requests`) |
+| APR-005 | 审批收件箱 | 平台首页的 Approvals 打开审批中心;销售应用没有审批条目(#3304);订单与回款、费用报销等应用的 `My Work` 分组保留 Inbox 快捷入口(`component`/`approvals:inbox`,带 `sys_approval_request` 存在性守卫) | `src/o2c/apps/o2c.app.ts`(`nav_approval_requests`) |
 
 ## PRM — 权限与共享
 
@@ -264,8 +264,8 @@
 
 | 编号 | 功能 | 说明 | 实现锚点 |
 | --- | --- | --- | --- |
-| ADM-001 | 应用定义与导航 | `crm_enterprise` 应用:7 个导航组(Service/Sales/My Work/Activity/Marketing/Insights/Reports),橙色品牌;落地页按岗位:销售经理/管理员/营销用户落在 Home(高管仪表板),销售代表经应用的 `landing` 落在 My Work › My Deals(#2740),服务岗位落在 Service Overview | `src/sales/apps/crm.app.ts` |
-| ADM-002 | 销售代表首页 | 已移除 (#2740):销售代表的自写首页随维护者的自定义页清理删除;销售代表改为经应用的 `landing` 落在 My Work › My Deals(见 ADM-001),其余岗位落地不变 | `src/sales/apps/crm.app.ts` |
+| ADM-001 | 应用定义与导航 | `crm_enterprise` 应用:4 个导航组(Sales/Invoicing and Collection/Analytics/More),销售代表看到 17 个条目(#3304),橙色品牌;落地页按岗位:销售经理/管理员/营销用户落在 Home(高管仪表板),销售代表经应用的 `landing` 落在 Sales › Opportunities 的 My Open Deals 视图(#2740),服务岗位落在 Service Overview | `src/sales/apps/crm.app.ts` |
+| ADM-002 | 销售代表首页 | 已移除 (#2740):销售代表的自写首页随维护者的自定义页清理删除;销售代表改为经应用的 `landing` 落在 Sales › Opportunities 的 My Open Deals 视图(见 ADM-001),其余岗位落地不变 | `src/sales/apps/crm.app.ts` |
 | ADM-003 | 启动器与工具条 | **已移除 (#2118)**:曾有 App Launcher 与 Utility Bar 两个页面,但只能经手输 URL 打开,没有任何导航入口;前者重复控制台自带的应用切换,后者并不悬浮,只在主栏内平铺(控制台没有工具条槽位,上游 objectstack#23610)。两页连同其四语言文案一并下线,应用内不再有对应功能 | 已删除 |
 | ADM-004 | 数据导入 | 3 个可复用导入映射(客户/联系人/线索,CSV/XLSX upsert)+ 行业与线索来源同义词表 + 现成模板 | `src/sales/mappings/` + `assets/import-templates/` |
 | ADM-005 | 数据导出 | 五对象(客户/联系人/线索/商机/工单)列表 CSV/XLSX 导出,经单一服务端路由与 `allowExport` 权限把关 | `src/*/views/*.view.ts`(exportOptions)+ `src/sales/profiles/index.ts` |

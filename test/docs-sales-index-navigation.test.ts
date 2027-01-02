@@ -60,7 +60,12 @@ const SALES = (() => {
   return g;
 })();
 
-const SALES_CHILDREN = ((SALES.children ?? []) as AnyRec[]);
+/**
+ * *Opportunities* is two entries for two audiences that never meet, the rep's
+ * (opening on the rep's own open deals) and everyone else's (#3304). A reader
+ * sees one of them, so the rep's is left out of the count here.
+ */
+const SALES_CHILDREN = ((SALES.children ?? []) as AnyRec[]).filter((c) => c.id !== 'nav_deals_rep');
 
 /**
  * The entries that open an object's own list, and the ones that open something
@@ -94,7 +99,7 @@ const PAGES = [
     lang: 'en',
     heading: '## Where to find things',
     /** The group size, stated in prose. */
-    count: /seven entries/,
+    count: /nine entries/,
     /** The en page names the object entries in English, so they are checked verbatim. */
     checkObjectLabels: true,
   },
@@ -102,14 +107,14 @@ const PAGES = [
     file: 'content/docs/(product)/sales/index.zh-Hans.mdx',
     lang: 'zh-Hans',
     heading: '## 在哪里找到这些功能',
-    count: /七个条目/,
+    count: /九个条目/,
     checkObjectLabels: false,
   },
   {
     file: 'content/docs/(product)/sales/index.zh-Hant.mdx',
     lang: 'zh-Hant',
     heading: '## 在哪裡找到這些功能',
-    count: /七個條目/,
+    count: /九個條目/,
     checkObjectLabels: false,
   },
 ] as const;
@@ -163,10 +168,7 @@ describe('sales/index lists the whole Sales navigation group (#997)', () => {
 });
 
 describe('the source facts that section now rests on (#997)', () => {
-  // Twelve until #3260, when the design's Sales group kept the seven
-  // everyday records: Sales Performance moved to Analytics, the catalogue to
-  // Products, and a rep's Knowledge to Help.
-  it('the Sales group holds seven entries, in this order (#3260)', () => {
+  it('the Sales group holds nine entries, in this order (#3304)', () => {
     expect(SALES_CHILDREN.map((c) => c.label)).toEqual([
       'Leads',
       'Accounts',
@@ -175,39 +177,25 @@ describe('the source facts that section now rests on (#997)', () => {
       'Orders',
       'Contracts',
       'Quotes',
+      'My Tasks',
+      'My Calendar',
     ]);
   });
 
-  it('Quotes is contributed by the revenue module, after the app\'s own entries (#2270)', () => {
-    // A contributed item lands after the group's own children (the rule that
-    // put My Cases last in My Work, #1907). Contracts is the app's own entry
-    // since `crm_contract` moved to the app package (`module-split-plan.md`
-    // item 11), and Orders (#2555) precedes it since #3260.
-    const authored = ((CrmApp as AnyRec).navigation as AnyRec[]).find((n) => n.id === 'group_sales');
-    expect(((authored?.children ?? []) as AnyRec[]).map((c) => c.id)).toEqual([
-      'nav_lead', 'nav_account', 'nav_contact', 'nav_opportunity', 'nav_sales_order', 'nav_contract',
+  it('seven open an object list; My Tasks and My Calendar open the reader\'s own view (#3304)', () => {
+    expect(OBJECT_ENTRIES.map((c) => c.id)).toEqual([
+      'nav_lead', 'nav_account', 'nav_contact', 'nav_opportunity', 'nav_sales_order', 'nav_contract', 'nav_quote',
     ]);
-    expect(SALES_CHILDREN.at(-1)?.id).toBe('nav_quote');
+    expect(OTHER_ENTRIES.map((c) => c.label)).toEqual(['My Tasks', 'My Calendar']);
   });
 
-  it('all seven open an object list; none opens something else (#3260)', () => {
-    expect(OBJECT_ENTRIES.map((c) => c.label)).toEqual(SALES_CHILDREN.map((c) => c.label));
-    expect(OTHER_ENTRIES).toEqual([]);
-  });
-
-  it('Products is a group of the Sales app, not a Marketing entry (#1259, #3260)', () => {
+  it('the price books and products are under More (#1259, #3304)', () => {
     // The catalogue is the master data quote lines and opportunity line items
-    // point at — revenue, not campaigns. It sat under Marketing because that
-    // is where it was first filed, and the sales index said nothing about it.
-    // Since #2417 Marketing is an app of its own, the Marketing app, and
-    // Campaigns its first entry; the Sales app has no Marketing group. Since
-    // #3260 the catalogue has a closed group of its own, filled by revenue.
+    // point at — revenue, not campaigns, so it stays in the Sales app.
     expect(NAV.find((n) => n.type === 'group' && n.label === 'Marketing')).toBeUndefined();
     expect(((servedApp('crm_marketing').navigation ?? []) as AnyRec[])[0]?.id).toBe('nav_campaign');
-    const products = NAV.find((n) => n.id === 'group_products');
-    expect(products).toMatchObject({ type: 'group', label: 'Products', expanded: false });
-    expect(((products?.children ?? []) as AnyRec[]).map((c) => c.id)).toEqual([
-      'nav_price_book', 'nav_product', 'nav_product_catalog_dashboard',
-    ]);
+    const more = NAV.find((n) => n.id === 'group_more');
+    expect(more).toMatchObject({ type: 'group', label: 'More', expanded: false });
+    expect(((more?.children ?? []) as AnyRec[]).map((c) => c.id).slice(-2)).toEqual(['nav_price_book', 'nav_product']);
   });
 });

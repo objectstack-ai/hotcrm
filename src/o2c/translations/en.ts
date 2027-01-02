@@ -701,7 +701,7 @@ export const en: TranslationData = {
           label: 'Awaiting My Approval',
           emptyState: {
             title: 'Nothing waiting for your approval here',
-            message: 'Some approvals appear only in your Inbox, under My Work. Look there too.',
+            message: 'Some approvals appear only under Approvals on the home page. Look there too.',
           },
         },
         invoice_requests_to_invoice: {
@@ -801,7 +801,7 @@ export const en: TranslationData = {
           },
           refusals: {
             FORBIDDEN: {
-              message: 'Only the person who requested this invoice copies lines onto it.',
+              message: 'Only the person who requested this invoice, or its owner, copies lines onto it.',
             },
             RECORD_NOT_FOUND: {
               message: 'This invoice request no longer exists.',
@@ -1162,23 +1162,14 @@ export const en: TranslationData = {
   },
   apps: {
     // The ids this package contributes into the Sales app: the collection
-    // plan the reps write, and the manual (#2465).
+    // plan and the invoice requests the reps write (#2465, #3304).
     crm_enterprise: {
       navigation: {
         nav_billing_milestones: {
           label: 'Payment Plans',
         },
         nav_my_invoice_requests: {
-          label: 'My Invoice Requests',
-        },
-        nav_invoice_requests_to_approve: {
-          label: 'Awaiting My Approval',
-        },
-        nav_my_invoice_reversals: {
-          label: 'My Red Reversal Requests',
-        },
-        nav_help_o2c: {
-          label: 'Order to Cash Manual',
+          label: 'Invoice Requests',
         },
       },
     },
