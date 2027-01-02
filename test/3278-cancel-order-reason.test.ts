@@ -10,7 +10,9 @@ import { ensureProbePackage, flowRuns, hotcrmStack, predicateUpdate, PROBE_PACKA
  *
  * - **Reason** (`cancel_reason_required`, the order's own rule): the move to
  *   Cancelled carries a Cancellation Reason, whoever writes it; blank spaces
- *   are none. An order cancelled before the rule keeps every later edit.
+ *   are none, and one written on the order earlier does not count. After the
+ *   cancel only an administrator corrects it, and nobody empties it. An order
+ *   cancelled before the rule keeps every later edit, and may get a reason.
  * - **Invoices** (`cancel_with_invoices`, the Order to Cash module's rule):
  *   refused while an invoice is Issued or its red reversal is not registered,
  *   naming the amount, for a person who cannot open the invoice too.
@@ -167,6 +169,53 @@ describe('the move to Cancelled needs a reason', () => {
     }
   }, 60_000);
 
+  it('a reason written on the order earlier does not cancel it: the save that cancels carries one', async () => {
+    const early = 'Written weeks ago.';
+    const o = await order(1_000);
+    expect((await send(rep.token, 'PATCH', `data/crm_sales_order/${o.id}`, { cancel_reason: early })).status).toBe(200);
+    await refused(await send(rep.token, 'PATCH', `data/crm_sales_order/${o.id}`, { status: 'cancelled' }), o, NO_REASON);
+    const clicked = await button(o, {});
+    expect(clicked.status, JSON.stringify(clicked.body)).toBe(400);
+    expect((await importRow(o, { status: 'cancelled' })).ok).toBe(false);
+    await expect(systemUpdate(verify, 'crm_sales_order', { id: o.id, status: 'cancelled' })).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+    await expect(predicateUpdate(verify, 'crm_sales_order', { status: 'cancelled' }, { id: o.id }, admin)).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+    // Nothing of the refused saves is stored, and the same words, sent again, are a reason.
+    expect(await row('crm_sales_order', o.id)).toMatchObject({ status: 'confirmed', cancel_reason: early });
+    const res = await cancel(o, early);
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(await row('crm_sales_order', o.id)).toMatchObject({ status: 'cancelled', cancel_reason: early });
+  }, 60_000);
+
+  it('after the cancel nobody rewrites or empties the reason; an administrator may correct it, never empty it', async () => {
+    const o = await order(1_000);
+    expect((await cancel(o)).status).toBe(200);
+    const write = (token: string, doc: Rec, headers: Rec = {}): Promise<Answer> => send(token, 'PATCH', `data/crm_sales_order/${o.id}`, doc, headers);
+    const kept = async (res: Answer, message: string, reason = REASON): Promise<void> => {
+      expect(res.status, JSON.stringify(res.body)).toBe(409);
+      expect(JSON.stringify(res.body)).toContain('RECORD_LOCKED');
+      expect(JSON.stringify(res.body)).toContain(message);
+      expect((await row('crm_sales_order', o.id)).cancel_reason).toBe(reason);
+    };
+    const LOCKED = 'so its Cancellation Reason can no longer be changed. An administrator can correct it, but not empty it.';
+    for (const value of ['Rewritten.', '', '   ', '\u3000', null]) {
+      await kept(await write(rep.token, { cancel_reason: value }), LOCKED);
+      await kept(await write(rep.token, { cancel_reason: value, status: 'cancelled' }), LOCKED);
+    }
+    expect((await importRow(o, { cancel_reason: 'From a file.' })).ok).toBe(false);
+    for (const [locale, words] of [['zh-CN', '取消原因'], ['es-ES', 'motivo de la cancelación'], ['ja-JP', 'キャンセル理由']] as const) {
+      await kept(await write(rep.token, { cancel_reason: 'Rewritten.' }, { 'accept-language': locale }), words);
+    }
+    // A form that sends the same reason back saves its other fields.
+    expect((await write(rep.token, { cancel_reason: REASON, description: 'Filed.' })).status).toBe(200);
+
+    const corrected = await write(admin, { cancel_reason: 'Corrected.' });
+    expect(corrected.status, JSON.stringify(corrected.body)).toBe(200);
+    for (const value of ['', '  ', null]) await kept(await write(admin, { cancel_reason: value }), LOCKED, 'Corrected.');
+    await expect(systemUpdate(verify, 'crm_sales_order', { id: o.id, cancel_reason: null })).rejects.toMatchObject({ code: 'RECORD_LOCKED' });
+    await expect(predicateUpdate(verify, 'crm_sales_order', { cancel_reason: null }, { id: o.id }, admin)).rejects.toMatchObject({ code: 'RECORD_LOCKED' });
+    expect((await row('crm_sales_order', o.id)).cancel_reason).toBe('Corrected.');
+  }, 60_000);
+
   it('a copy of a cancelled order does not start with its reason', async () => {
     const o = await order(1_000);
     expect((await cancel(o)).status).toBe(200);
@@ -191,6 +240,11 @@ describe('the move to Cancelled needs a reason', () => {
     }
     expect((await importRow(o, { description: 'From a file.', status: 'cancelled' })).ok).toBe(true);
     expect(await row('crm_sales_order', o.id)).toMatchObject({ description: 'From a file.', status: 'cancelled' });
+    // It may still get a reason, once.
+    const given = await send(rep.token, 'PATCH', `data/crm_sales_order/${o.id}`, { cancel_reason: REASON });
+    expect(given.status, JSON.stringify(given.body)).toBe(200);
+    expect((await send(rep.token, 'PATCH', `data/crm_sales_order/${o.id}`, { cancel_reason: 'Another.' })).status).toBe(409);
+    expect((await row('crm_sales_order', o.id)).cancel_reason).toBe(REASON);
   }, 60_000);
 });
 

@@ -367,6 +367,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           seller_completed: { message: 'El pedido {{order}} está Completado, así que su empresa vendedora ya no se puede cambiar.' },
           seller_cancelled: { message: 'El pedido {{order}} está Cancelado, así que su empresa vendedora ya no se puede cambiar.' },
           seller_in_approval: { message: 'El pedido {{order}} está En aprobación, así que su empresa vendedora ya no se puede cambiar. Retire primero su aprobación.' },
+          cancel_reason: { message: 'El pedido {{order}} está Cancelado, así que su motivo de la cancelación ya no se puede cambiar. Un administrador puede corregirlo, pero no vaciarlo.' },
           delete_confirmed: {
             message: 'El pedido {{order}} está Confirmado, así que no se puede eliminar. Pulse antes «Volver a Borrador» o «Cancelar pedido».',
           },

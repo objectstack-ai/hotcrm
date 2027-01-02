@@ -269,6 +269,8 @@ export const SalesOrder = ObjectSchema.create({
     // required on the move to Cancelled (`cancel_reason_required` below). An
     // order cancelled before it has none and needs none. `uiReadonly`: the
     // button, the API and an import write it, nobody types it on the form.
+    // `sales_order_workflow` takes it from the save that cancels alone, and
+    // keeps it afterwards.
     cancel_reason: Field.textarea({
       label: 'Cancellation Reason',
       group: 'basic',

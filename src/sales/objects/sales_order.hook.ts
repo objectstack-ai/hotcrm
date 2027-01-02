@@ -14,6 +14,7 @@ import { createSellerCompanyHook } from './_seller-company';
  *   header's `discount_amount` / `total_price` follow their inputs, the quote
  *   header's one formula (`quote_workflow`, #2083). A person never deletes a
  *   Confirmed or Completed order, administrators included (#2862).
+ *   A cancel brings its own Cancellation Reason, which then stands (#3278).
  * - `sales_order_line_fill` — a line that names a product takes its name and
  *   list price, and a blank Sales Price defaults to it on create. A line with
  *   no product must say what it sells and what it costs.
@@ -63,6 +64,8 @@ const salesOrderWorkflow: Hook = {
         seller_completed: { message: 'Order {{order}} is Completed, so its seller company can no longer be changed.' },
         seller_cancelled: { message: 'Order {{order}} is Cancelled, so its seller company can no longer be changed.' },
         seller_in_approval: { message: 'Order {{order}} is In Approval, so its seller company can no longer be changed. Recall its approval first.' },
+        // The reason it was cancelled for (hotcrm#3278).
+        cancel_reason: { message: 'Order {{order}} is Cancelled, so its Cancellation Reason can no longer be changed. An administrator can correct it, but not empty it.' },
         // A person's delete of the order itself (#2862).
         delete_confirmed: { message: 'Order {{order}} is Confirmed, so it cannot be deleted. Click Back to Draft or Cancel Order first.' },
         delete_completed: { message: 'Order {{order}} is Completed, so it cannot be deleted: a completed order stays on record.' },
@@ -267,6 +270,32 @@ const salesOrderWorkflow: Hook = {
     // A copy of a cancelled order, made as a Draft, does not take its
     // Cancellation Reason: the copy's own cancel asks for one (hotcrm#3278).
     if (event === 'beforeInsert' && input.status !== 'cancelled' && input.cancel_reason != null) input.cancel_reason = null;
+
+    // ─── The Cancellation Reason belongs to the save that cancels (#3278) ──
+    //
+    // A cancel that brings none is judged as having none, whatever was written
+    // on the order before: `cancel_reason_required` then refuses it. Once the
+    // order is Cancelled the reason stands: an administrator or the system may
+    // correct it, and nobody empties it. An order cancelled before the rule
+    // has none, and may still get one.
+    if (event === 'beforeUpdate' && previous) {
+      const text = (v: unknown): string => String(v ?? '').replace(/\r\n/g, '\n').trim();
+      const stored = text(previous.cancel_reason);
+      if (previous.status !== 'cancelled') {
+        if (input.status === 'cancelled' && !('cancel_reason' in input)) input.cancel_reason = null;
+      } else if ('cancel_reason' in input && stored !== '' && text(input.cancel_reason) !== stored) {
+        const person = Boolean(ctx.user?.id) && !ctx.session?.isSystem;
+        const admin = ((ctx.session?.positions ?? []) as string[]).some((p) => ['platform_admin', 'org_owner', 'org_admin'].includes(p));
+        if ((person && !admin) || text(input.cancel_reason) === '') {
+          const order = String(previous.name ?? '');
+          throw Object.assign(refuse(
+            `Order ${order} is Cancelled, so its Cancellation Reason can no longer be changed. An administrator can correct it, but not empty it.`,
+            'RECORD_LOCKED',
+            409,
+          ), { reason: 'cancel_reason', params: { order } });
+        }
+      }
+    }
 
     // ─── The header totals follow their inputs ──────────────────────────
     //

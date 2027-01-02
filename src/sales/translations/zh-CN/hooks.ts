@@ -367,6 +367,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           seller_completed: { message: '订单{{order}}已完成，因此不能再修改它的卖方公司。' },
           seller_cancelled: { message: '订单{{order}}已取消，因此不能再修改它的卖方公司。' },
           seller_in_approval: { message: '订单{{order}}正在审批中，因此不能再修改它的卖方公司。请先撤回审批。' },
+          cancel_reason: { message: '订单{{order}}已取消，因此不能再修改它的取消原因。管理员可以更正，但不能清空。' },
           delete_confirmed: {
             message: '订单{{order}}已确认，因此不能删除。请先点击「退回草稿」或「取消订单」。',
           },
