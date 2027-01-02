@@ -38,7 +38,7 @@ job title, industry and company size; a score you type stands. The stars it adds
 
 | What the lead carries | Stars added |
 |---|---|
-| A business email address (not gmail, yahoo, hotmail, outlook, qq or 163) | +1 |
+| A company email address, not a personal mailbox such as Gmail, Yahoo, Outlook, QQ, 163 or 126 (the whole domain is compared, so techqq.com is a company) | +1 |
 | A phone or a mobile number | +0.5 |
 | A senior job title: chief officer (CEO, CTO, …), founder, VP, director or head of, in English, Chinese, Japanese or Spanish (总监, 总经理, 部長, directora, …) | +1.5 |
 | Industry Technology, Finance or Healthcare | +1 |
@@ -49,7 +49,8 @@ The total is kept between 1 and 5 and rounded to a whole star, and it is worked
 out once, when the lead is created.
 
 A lead submitted through a web-to-lead form arrives with nobody behind it, so
-it is **auto-assigned to the sales rep with the fewest unconverted leads**
+it is **auto-assigned to the sales rep with the fewest open leads** (not
+converted and not Unqualified, so disqualified leads do not count)
 among the members of the **Lead Intake** queue (everyone holding the *Sales
 Rep* position). Only when that queue has no members does such a lead wait in it
 with no owner; any rep can then open it and click **Claim** to take it.
