@@ -335,6 +335,29 @@ describe('the approvals read what a batch save wrote (hotcrm#3206, #3207)', () =
     expect(unapproved.quote.status).toBe('draft');
   }, 60_000);
 
+  it('Print Status is judged on the save that brings the lines, once, whatever their number (hotcrm#3209)', async () => {
+    // Every judged quote write reads the quote's lines and its opportunity
+    // (`quote_approval_status`); the lines of a save reach the quote in one
+    // write, so that happens once a save, not once a line.
+    const product = await productAt(1_000);
+    const engine = verify.kernel.getService<Rec>('objectql');
+    const saved = async (count: number, deep: boolean): Promise<{ print: unknown; quoteWrites: number }> => {
+      const update = vi.spyOn(engine, 'update');
+      try {
+        const lines = Array.from({ length: count }, (_, i) => ({ product, ...(deep && i === 0 ? { unit_price: 500 } : {}) }));
+        const { res, name } = await saveQuote(lines, { crm_account: account, crm_contact: contact, crm_opportunity: await dealAt(50_000) });
+        expect(res.status, await res.clone().text()).toBe(200);
+        return { print: (await savedQuote(name)).print_status, quoteWrites: update.mock.calls.filter(([o]) => o === 'crm_quote').length };
+      } finally {
+        update.mockRestore();
+      }
+    };
+    expect(await saved(5, false)).toEqual({ print: 'printable', quoteWrites: 1 });
+    expect(await saved(10, false)).toEqual({ print: 'printable', quoteWrites: 1 });
+    // A line at half its list price: the quote needs its approval before it is printed.
+    expect(await saved(10, true)).toEqual({ print: 'quote_unapproved', quoteWrites: 1 });
+  }, 60_000);
+
   it('lines added in one insert to a Presented quote may not take it past what it was cleared for', async () => {
     const product = await productAt(1_000);
     const { quote, submit } = await submitted([{ product }]);
