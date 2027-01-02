@@ -52,7 +52,8 @@ const fromLine = (field: string) => expression(`has(currentLine.${field}) ? curr
  *   order's totals are the quote's. A line that names a product takes the
  *   product's current list price (`sales_order_line_fill`, #2555); the sales
  *   price, which the totals read, is the quote's. The lines are numbered in
- *   the order they are read.
+ *   the order they are read: the quote's line order, `id` deciding between
+ *   equal numbers as it does in the quote's own list (#3129).
  * - ⛔ Not copied: the quote's dates, status, shipping terms, price book and
  *   internal notes. The order has its own date (today) and status (Draft).
  *
@@ -132,7 +133,7 @@ export const QuoteAcceptedOrderFlow: Flow = {
     },
     {
       id: 'get_lines', type: 'get_record', label: 'Get Quote Lines',
-      config: { objectName: 'crm_quote_line_item', filter: { crm_quote: cel`record.id` }, limit: 1000, outputVariable: 'quoteLines' },
+      config: { objectName: 'crm_quote_line_item', filter: { crm_quote: cel`record.id` }, sort: [{ field: 'line_number', order: 'asc' }, { field: 'id', order: 'asc' }], limit: 1000, outputVariable: 'quoteLines' },
     },
     {
       id: 'copy_lines', type: 'loop', label: 'Copy Each Line',

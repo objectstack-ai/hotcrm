@@ -140,6 +140,8 @@ export const BillingHandoffClosedWonFlow: Flow = {
         objectName: 'crm_opportunity_line_item',
         filter: { crm_opportunity: cel`record.id` },
         fields: LINE_ITEM_FIELDS,
+        // The deal's line order; `id` decides between equal numbers (#3129).
+        sort: [{ field: 'line_number', order: 'asc' }, { field: 'id', order: 'asc' }],
         // > 1 is what makes `get_record` issue a `find` and bind an ARRAY;
         // omit it and the node calls `findOne` and binds a single row.
         limit: BILLING_HANDOFF_LINE_ITEM_LIMIT,
