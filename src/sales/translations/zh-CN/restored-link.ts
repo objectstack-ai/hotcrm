@@ -8,7 +8,7 @@
 export const restoredLinkRefusals = {
   refusals: {
     RECORD_LOCKED: {
-      message: '这条记录已结束，不能补填空着的关联。因所关联的记录被删除而清空的关联，从回收站恢复该记录后会自动填回。',
+      message: '不能手工填写「{{name}}」上空着的关联。从回收站恢复一条记录时，只会填回删除它时清空的关联。',
     },
   },
 };

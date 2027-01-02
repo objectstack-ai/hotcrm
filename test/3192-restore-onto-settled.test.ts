@@ -116,11 +116,15 @@ describe.each(CASES)('a %s (%s.%s)', (_label, holder, link, kind, settle) => {
     expect((await row(holder, id))![link] ?? null).toBeNull();
 
     const other = kind === 'contact' ? w.otherContact : w.otherDeal;
+    const said: string[] = [];
     for (const value of [other, w[kind]]) {
       const byHand = await send(manager.token, 'PATCH', `/data/${holder}/${id}`, { [link]: value });
       expect([byHand.status, byHand.body.code], JSON.stringify(byHand.body)).toEqual([409, 'RECORD_LOCKED']);
       expect((await row(holder, id))![link] ?? null, 'not by hand').toBeNull();
+      said.push(String(byHand.body.userMessage));
     }
+    expect(said[0], 'names the record it refused on').toContain(String(before!.display_title ?? before!.name));
+    expect(said[1], 'does not tell a deleted record from a live one').toBe(said[0]);
 
     const back = await restore(target, entry);
     expect(back.status, JSON.stringify(back.body)).toBe(200);

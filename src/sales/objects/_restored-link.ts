@@ -59,8 +59,9 @@ export function createRestoredLinkHook(objectName: string, hookName: string): Ho
     description: 'On a settled record, fill an empty link only when a restore from the recycle bin puts back the record a delete took from it; refuse any other.',
     refusals: {
       RECORD_LOCKED: {
-        message: 'This record is settled, so an empty link on it cannot be filled in. A link that was emptied by deleting the record it named comes back when that record is restored from the recycle bin.',
+        message: 'An empty link on {{subject}} cannot be filled in by hand. Restoring a record from the recycle bin puts back only the links that its delete emptied.',
         status: 409,
+        params: ['subject', 'name'],
       },
     },
     handler: async (ctx: HookContext) => {
@@ -137,11 +138,18 @@ export function createRestoredLinkHook(objectName: string, hookName: string): Ho
       };
       for (const field of filled) {
         if (!(await putBack(field))) {
-          throw refuse(
-            'This record is settled, so an empty link on it cannot be filled in. A link that was emptied by deleting the record it named comes back when that record is restored from the recycle bin.',
+          // One sentence whatever was missing: it never tells whether the record
+          // named exists, or was deleted. The title is the stored one; a lead
+          // saved before titles were stored is named by its company.
+          const name = [object === 'crm_lead' ? previous.display_title : previous.name, previous.company]
+            .map((v) => (typeof v === 'string' ? v.trim() : '')).find(Boolean) ?? '';
+          const kind = object === 'crm_lead' ? 'converted lead' : object === 'crm_quote' ? 'quote' : 'opportunity';
+          const subject = name ? `${kind} ${name}` : `this ${kind}`;
+          throw Object.assign(refuse(
+            `An empty link on ${subject} cannot be filled in by hand. Restoring a record from the recycle bin puts back only the links that its delete emptied.`,
             'RECORD_LOCKED',
             409,
-          );
+          ), { params: { subject, name } });
         }
       }
     },

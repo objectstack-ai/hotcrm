@@ -8,7 +8,7 @@
 export const restoredLinkRefusals = {
   refusals: {
     RECORD_LOCKED: {
-      message: 'Este registro está cerrado, así que no se puede rellenar un vínculo vacío en él. Un vínculo que se vació al eliminar el registro que indicaba vuelve cuando ese registro se restaura desde la papelera.',
+      message: 'No se puede rellenar a mano un vínculo vacío en {{name}}. Al restaurar un registro desde la papelera solo vuelven los vínculos que su eliminación vació.',
     },
   },
 };
