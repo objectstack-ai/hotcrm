@@ -113,7 +113,7 @@ describe('a landline matches with the same name only', () => {
 
   it('two numbers too short to compare are not one number', async () => {
     await contact({ last_name: 'Short', phone: '8001' });
-    expect(claim(await newLead({ last_name: 'Short', phone: '8001' }))).toEqual(NONE);
+    expect(claim(await newLead({ last_name: 'Short', phone: '8001', email: `short${local()}@lead-phone.test` }))).toEqual(NONE);
   });
 });
 

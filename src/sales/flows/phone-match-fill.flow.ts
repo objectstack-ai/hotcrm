@@ -21,7 +21,8 @@ export const PHONE_FILL_LIMIT = 5_000;
  * - **The hook writes the key, not this flow.** An expression cannot fold a
  *   phone number, so each step writes the number back as it is stored, and
  *   `lead_duplicate_check` or `contact_integrity` writes the key beside it, as
- *   on any save. Nothing else changes but the stamp of the write.
+ *   on any save. Nothing else changes but the stamp of the write,
+ *   and each write is one history entry: two for a row with Phone and Mobile.
  * - **An ordinary save wins.** The write asks for the number that was read and
  *   for a key that is still empty: a number somebody changed in between is not
  *   put back, and its own save has written the key.

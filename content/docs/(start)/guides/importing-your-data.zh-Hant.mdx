@@ -201,7 +201,7 @@ curl -X POST "$HOTCRM/api/v1/data/import/jobs/$JOB_ID/undo" -H "Authorization: B
 `Disqualification Reason` · `Need Type` · `Estimated Amount` · `Lead Source` ·
 `Annual Revenue` · `Employees` · `Lead Owner Email` · `Description`
 
-*Company* 為必填，*First Name* 與 *Last Name* 至少填一項，*Email*、*Phone* 與 *Mobile* 至少填一項。
+*Company* 為必填，*First Name* 與 *Last Name* 至少填一項，*Email*、*Phone* 與 *Mobile* 至少填一項；沒填郵箱時，號碼至少要有 7 位數字。
 線索按 *Email* 比對：沒有 *Email* 的列每次都會新建一筆線索，所以重新執行同一個檔案會再建一次。
 即使整欄都空著，也請保留 *Email* 這一欄：沒有這一欄的檔案會被拒絕。*Lead Status* 留空時，線索
 會落為 **New**。有兩種狀態要求同一列再填一格，因為線索本身就這樣要求：

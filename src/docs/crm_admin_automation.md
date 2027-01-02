@@ -47,7 +47,7 @@ redeploy. These are the values an admin most often revisits:
 | Won-deal alert | **Closed Won** at **$100,000** or more | `opportunity-won-alert.flow.ts` |
 | Quote default validity | **30 days** | `quote-generation.flow.ts` |
 | Quote auto-expiration sweep | daily **01:00** (scheduled work only) | `quote-expiration.flow.ts` |
-| Phone numbers saved before the duplicate check compared them, on contacts and open leads | made ready **hourly**, at most 5,000 of a kind per run (scheduled work only) | `phone-match-fill.flow.ts` |
+| Phone numbers saved before the duplicate check compared them, on contacts and open leads | made ready **hourly**, at most 5,000 of a kind per run (scheduled work only; never under `isolated` tenancy) | `phone-match-fill.flow.ts` |
 | Case SLA breach sweep | **hourly** (scheduled work only) | `case-sla-monitor.flow.ts` |
 | Critical-case auto-escalation | priority = **Critical** | `case-escalation.flow.ts` |
 | Contract renewal reminder | each contract's **Renewal Notice Days** (at most **120 days**), swept daily **08:00** (scheduled work only) | `contract-renewal.flow.ts` |

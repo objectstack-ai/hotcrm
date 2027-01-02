@@ -91,6 +91,9 @@ const RUNTIME_TEST_FILES = [
   // hotcrm#3256 — one accepted quote per opportunity (`quote_one_accepted`):
   // the second acceptance, a Closed Lost deal, and what the rule leaves alone.
   'quote-one-accepted.test.ts',
+  // hotcrm#3286 — accepting a quote on a colleague's deal: one the person only
+  // reads (`quote_on_accepted`) and one they cannot open (`quote_accept_opportunity`).
+  '3286-accept-quote-needs-deal.test.ts',
   // #2804 — the contract form and Change (`contract_form_and_change`): the
   // order contract's draft follow, the person locks, both Change actions and
   // the backfill rule, driven on the booted app.
@@ -304,6 +307,9 @@ const RUNTIME_TEST_FILES = [
   // `invoice_void`, and `invoice_void_guard`'s month, reason and stays-voided
   // rules, as Accounts Receivable, the Finance Controller and a rep.
   'o2c-invoice-void.test.ts',
+  // Who changes the order, the contract and the account of a stored invoice
+  // request (hotcrm#3288).
+  '3288-invoice-request-source.test.ts',
 ];
 
 /**

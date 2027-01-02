@@ -116,8 +116,8 @@ the lead.
 
 ## How to reach the person
 
-A lead needs at least one of **Email**, **Phone** and **Mobile**. With none of the
-three it is not saved: not from the form, the web form, an import or the API. An
+A lead needs at least one of **Email**, **Phone** and **Mobile**. Without an email,
+the phone or the mobile needs at least 7 digits. Otherwise the lead is not saved: not from the form, the web form, an import or the API. An
 edit cannot empty the last one either.
 
 A lead without an email works like any other, with these differences:
@@ -143,13 +143,16 @@ a person set is never changed.
 - **A number of another country** is compared with its country code. Write the code
   with its +: without it, a US number can look like a mainland mobile.
 - **Fewer than 7 digits** are not compared.
+- **Write one number per field, with its area code**: 010-12345678, not 12345678, and
+  not two numbers in one field.
 
 The link can name a record you cannot open. You then see that there is one and what
 matched, not whose it is.
 
 Contacts and leads saved before HotCRM compared phone numbers are made ready by an
-hourly flow. Until it has run, a new lead is not compared with them by phone. A lead
-that exists already is not marked afterwards.
+hourly flow. Until it has run, a new lead is not compared with them by phone. The flow
+never runs under the `isolated` tenancy posture or where scheduled work is off; there,
+a record is compared once its number is saved again. A lead that exists already is not marked afterwards.
 
 ## Converting a qualified lead
 

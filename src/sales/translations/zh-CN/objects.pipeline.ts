@@ -49,7 +49,7 @@ export const pipeline: Record<string, ObjectTranslationData> = {
         message: '以重复为由取消线索资格时，必须指明保留的记录并将重复状态设为已确认',
       },
       email_or_phone_required: {
-        message: '请填写邮箱、电话或手机，三项中至少填一项。',
+        message: '请填写邮箱、电话或手机，三项中至少填一项；电话或手机至少要有 7 位数字。',
       },
       // At least one name part (#2684).
       person_name_required: {

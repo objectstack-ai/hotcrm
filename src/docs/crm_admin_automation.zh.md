@@ -25,7 +25,7 @@ description: 每个自动化门槛和计划时间、定义它的流程、计划�
 | 大单成交提醒 | 金额 **$100,000** 或以上的商机**成交**时 | `opportunity-won-alert.flow.ts` |
 | 报价单默认有效期 | **30 天** | `quote-generation.flow.ts` |
 | 报价单自动过期扫描 | 每天 **01:00**（仅计划任务） | `quote-expiration.flow.ts` |
-| 查重开始比较号码之前保存的联系人和未转化线索的电话号码 | **每小时**处理，每次运行每类最多 5,000 条（仅计划任务） | `phone-match-fill.flow.ts` |
+| 查重开始比较号码之前保存的联系人和未转化线索的电话号码 | **每小时**处理，每次运行每类最多 5,000 条（仅计划任务；`isolated` 租户隔离模式下从不运行） | `phone-match-fill.flow.ts` |
 | 工单 SLA 违约扫描 | **每小时**（仅计划任务） | `case-sla-monitor.flow.ts` |
 | 严重工单自动升级 | 优先级 = **严重** | `case-escalation.flow.ts` |
 | 合同续约提醒 | 每份合同各自的**续约通知（天）**（最多 **120 天**），每天 **08:00** 扫描（仅计划任务） | `contract-renewal.flow.ts` |

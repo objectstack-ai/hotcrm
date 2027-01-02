@@ -637,11 +637,9 @@ const leadHook: Hook = {
  * oracle. `test/hooks-runtime.test.ts` pins that answer through the real door.
  *
  * AGENTS.md rule 10: every read is pinned to one organization, the new lead's
- * `organization_id` when the write names one, else the writer's own, so a
- * match is never found in another organization (#3276). The anonymous form
- * names neither and lands only on an install with exactly one organization
- * (with two, the platform refuses an organization-less insert), so its
- * unpinned read has no other organization to reach.
+ * `organization_id` when the write names one, else the writer's own. The
+ * anonymous form names neither and lands only on an install with exactly one
+ * organization (with two, the platform refuses an organization-less insert).
  */
 const leadDuplicateCheckHook: Hook = {
   name: 'lead_duplicate_check',

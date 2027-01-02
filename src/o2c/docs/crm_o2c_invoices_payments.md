@@ -61,8 +61,9 @@ red-reversed. A rep's invoice comes through an invoice request.
   order; without an order, of their contract; with neither, of the account.
   So do an invoice request and a payment plan. Whoever enters or imports them
   makes no difference, and nobody changes the owner on the record itself. When
-  the order, the contract or the account gets a new owner, they follow. One
-  saved before HotCRM worked this way keeps its owner until then, and one
+  the order or the contract gets a new owner, they follow; an invoice or a
+  payment with neither follows a new owner of the account, which a request and
+  a plan never do. One saved before HotCRM worked this way keeps its owner until then, and one
   restored from the recycle bin has the owner it was deleted with. The owner
   does not decide who opens the record: the account's sharing does.
 - **Due Date.** Left empty, it is filled on save: the **Issue Date** plus the
