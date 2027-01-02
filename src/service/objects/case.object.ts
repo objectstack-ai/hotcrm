@@ -111,6 +111,9 @@ export const Case = ObjectSchema.create({
     crm_account: Field.lookup('crm_account', {
       label: 'Account',
       group: 'basic',
+      // No Cases tab on the account or (below) the contact while the Service
+      // app is hidden (#3303). The link and its value stay.
+      relatedList: false,
     }),
     
     crm_contact: Field.lookup('crm_contact', {
@@ -124,6 +127,7 @@ export const Case = ObjectSchema.create({
       // picker). `dependsOn` is the live cascading-lookup form — it scopes the
       // contact candidates to those sharing the case's `crm_account` (ADR-0049).
       dependsOn: ['crm_account'],
+      relatedList: false,
     }),
 
     // Who wrote in, as they wrote it (#2190). A Web-to-Case submission lands

@@ -48,6 +48,13 @@ export const ServiceApp = App.create({
   name: 'crm_service',
   label: 'Service',
   description: 'Cases, the knowledge base and the customers they belong to',
+  // Off everybody's launcher (#3303; hotlong, 2027-01-02: 「市场，服务都隐藏」).
+  // Hidden, not removed: the cases, the flows, the support form and this menu
+  // stay, and an administrator brings the app back in App Studio
+  // (`src/docs/crm_admin_setup.md`). ⛔ Not `hidden: true`: the console lists
+  // such an app in the user menu. ⛔ Not a disabled module: its objects would
+  // answer 404. `test/hidden-apps.test.ts` holds it.
+  active: false,
   icon: 'headset',
   defaultAgent: 'ask',
   // The app's mark is its `icon` on a `primaryColor` tile: no `branding.logo`, so the

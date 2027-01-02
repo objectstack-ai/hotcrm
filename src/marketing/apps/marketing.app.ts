@@ -19,6 +19,9 @@ export const MarketingApp = App.create({
   name: 'crm_marketing',
   label: 'Marketing',
   description: 'Campaigns and the leads, contacts and accounts they reach',
+  // Off everybody's launcher (#3303): hidden, not removed, for the reasons
+  // written beside the same line of `src/service/apps/service.app.ts`.
+  active: false,
   icon: 'megaphone',
   defaultAgent: 'ask',
   // The app's mark is its `icon` on a `primaryColor` tile: no `branding.logo`, so the

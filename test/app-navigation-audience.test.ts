@@ -584,19 +584,23 @@ describe("each persona's launcher offers the apps its work needs (#2417, #2465, 
     expect(res.status, await res.clone().text()).toBe(200);
     const body: Rec = await res.json();
     const list = ((body.data ?? body).apps ?? body.data ?? body) as Rec[];
-    return list.map((a) => String(a.name)).filter((name) => (APPS as readonly string[]).includes(name)).sort();
+    // An app at `active: false` is still in this answer, marked; the console draws
+    // it on no launcher (walked in a browser, #3303).
+    return list.filter((a) => a.active !== false).map((a) => String(a.name)).filter((name) => (APPS as readonly string[]).includes(name)).sort();
   };
 
   it.each([
     ['na_rep', ['crm_enterprise']],
     ['eu_rep', ['crm_enterprise']],
-    ['sales_manager', ['crm_enterprise', 'crm_marketing', 'crm_o2c', 'crm_service']],
-    ['service_agent', ['crm_service']],
-    ['service_manager', ['crm_service']],
-    ['marketing_user', ['crm_enterprise', 'crm_marketing']],
+    // Nobody is offered the Service or the Marketing app since #3303: both are
+    // `active: false`. Expenses is on everybody's launcher and is not in APPS.
+    ['sales_manager', ['crm_enterprise', 'crm_o2c']],
+    ['service_agent', []],
+    ['service_manager', []],
+    ['marketing_user', ['crm_enterprise']],
     // Finance works in Order to Cash alone (#2465).
     ['ar_accountant', ['crm_o2c']],
-    ['admin', ['crm_enterprise', 'crm_marketing', 'crm_o2c', 'crm_service']],
+    ['admin', ['crm_enterprise', 'crm_o2c']],
   ])('%s is offered %j', async (persona, apps) => {
     expect(await appsOf(persona)).toEqual(apps);
   });

@@ -107,8 +107,9 @@ export const AddContactToCampaignAction: Action = {
   // enrollment flow already filters them out, and a manual add-to-campaign is
   // the obvious way around a filter nobody remembers is there. Same predicate
   // the `send_email` action uses. And only for a caller who may create the
-  // member (see the header).
-  visible: P`has(record.email_opt_out) && record.email_opt_out == false && current_user.can("crm_campaign_member", "create")`,
+  // member (see the header) and holds a marketing position, as on the lead
+  // side (#3303).
+  visible: P`has(record.email_opt_out) && record.email_opt_out == false && current_user.can("crm_campaign_member", "create") && ("crm_marketing_user" in current_user.positions || "crm_marketing_manager" in current_user.positions || "crm_marketing_director" in current_user.positions)`,
   // Says what the run did (#2371 row 1): the campaign, how many were added
   // and how many were already on it. It read "Contacts added to campaign!" on a run
   // that found the person already a member. The counts are the enrollment
