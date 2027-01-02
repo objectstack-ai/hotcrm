@@ -195,3 +195,63 @@ person, by impersonating them from the row menu under
 **Setup → Users & Organization → Users**. The organization's owner and admins
 cannot impersonate anyone: ask the person to sign in and check with them. An entry missing for someone is almost
 always a position or permission set missing from step 3 or 4.
+
+## 8. Decide on Service and Marketing
+
+Since HotCRM 7.3.0 the **Service** app and the **Marketing** app are on nobody's
+launcher. Hidden with them: the **Cases** tab on accounts and contacts, the
+**Campaign Members** tab on leads and contacts, and an opportunity's
+**Campaign**. **Add to Campaign** is offered to marketing users only. Every
+case, article, campaign and member is kept, nobody's rights change, and a link
+to a record still opens it.
+
+Case escalation, the hourly SLA check and the completion of ended campaigns
+keep running, and do nothing while there is no open case or campaign. Switch a
+flow off in [App Studio](./crm_admin_automation.md) if you do not want it.
+
+**Decide on the support form.** The public form **Contact Support** keeps taking
+cases, and with the app hidden nobody has a list of them. On each installation,
+before you upgrade, count in **Service → Cases** the cases whose **Origin** is
+**Web**, and the cases of the last 90 days; in **Marketing → Campaigns**, the
+campaigns of the last 90 days.
+
+- **None of them**: switch **Contact Support** off in **Setup → Integrations &
+  Developer → Public Forms**. The same switch turns it on again.
+- **Some**: the team still uses the app. Talk to whoever looks after HotCRM for
+  you before upgrading, and bring the app back right after it.
+
+**Bring an app back.** App Studio shows a hidden app but cannot switch it on, so
+it takes a short script, run once by the platform administrator:
+
+1. Sign in to HotCRM as the platform administrator and open any page.
+2. Open the browser's developer tools (**F12**) and its **Console** tab.
+3. Paste this and press **Enter**. For Marketing, write `crm_marketing` and
+   `app.objectstack.hotcrm.marketing` in the last line.
+
+```js
+await (async (app, module) => {
+  const api = '/api/v1';
+  await fetch(`${api}/packages/${module}/ensure-customization`, { method: 'POST' });
+  const { code } = await (await fetch(`${api}/meta/app/${app}/layers`)).json();
+  const body = Object.fromEntries(Object.entries(code).filter(([key]) => !key.startsWith('_')));
+  const answer = await fetch(`${api}/meta/app/${app}?package=app.objectstack.hotcrm.custom`, {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ ...body, active: true, overrides: { package: module, basedOn: code._packageVersion } }),
+  });
+  return [answer.status, await answer.json()];
+})('crm_service', 'app.objectstack.hotcrm.service');
+```
+
+It answers `200` and **saved**. Reload the page: everybody whose job uses the app
+has it on the launcher again, with its whole menu, and keeps it after a restart.
+
+- The tabs and the opportunity's **Campaign** field stay hidden.
+- What you brought back is a copy of the app as it is today. A menu change in a
+  later HotCRM release does not reach it. To take the new menu, or to hide the
+  app again, run this (for Marketing, `crm_marketing`), and the script above
+  again if you want the app:
+
+```js
+await fetch('/api/v1/meta/app/crm_service?package=app.objectstack.hotcrm.custom', { method: 'DELETE' });
+```

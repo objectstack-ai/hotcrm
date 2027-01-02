@@ -113,10 +113,15 @@ export const jaJP: TranslationData = {
         },
       },
     },
+    invoice_request_source_guard: {
+      refusals: {
+        FORBIDDEN: { message: 'この請求書発行依頼の注文、契約、取引先を変更できるのは依頼者と所有者だけです。' },
+      },
+    },
     invoice_request_status_guard: {
       refusals: {
         FORBIDDEN: {
-          message: 'この請求書発行依頼を提出、取り下げ、取消できるのは依頼者だけです。',
+          message: 'この請求書発行依頼を提出、取消できるのは依頼者と所有者だけです。',
           reasons: {
             approval_decides: {
               message: '請求書発行依頼は提出後、承認者が受信トレイから承認または却下します。',
@@ -1048,7 +1053,7 @@ export const jaJP: TranslationData = {
           },
           refusals: {
             FORBIDDEN: {
-              message: 'この依頼の依頼者だけが明細をコピーできます。',
+              message: 'この依頼の依頼者と所有者だけが明細をコピーできます。',
             },
             RECORD_NOT_FOUND: {
               message: 'この請求書発行依頼はもう存在しません。',
