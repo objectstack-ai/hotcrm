@@ -90,10 +90,10 @@ These buttons are the only way to change an order's status in the app. **Status*
 1. **A Sales Manager.** Anyone holding the *Sales Manager* position may approve; the first to decide decides. When a Sales Manager submits, their own manager (the **Manager** on their user) approves instead. A Sales Manager with no manager goes to another Sales Manager, and with no other one to an administrator.
 2. **A Sales Director**, added when the order's **Total Price** is over **500,000** (exactly 500,000 stays at the first level). When the person who approved the first level is a Sales Director, this level is skipped: the same person never approves twice in a row.
 
-Nobody approves their own order: the submitter is left off every level. A position with nobody in it, or only the submitter, goes to an administrator. The Inbox shows the order's Total Price beside each order approval.
+Nobody approves their own order: the submitter is left off every level. A position with nobody in it, or only the submitter, goes to an administrator. **Approvals** on the home page shows the order's Total Price beside each order approval.
 
 - **Approved**, the order is *Confirmed*, as Confirm Order confirmed it before: its payment plan's first step is created and it counts in the account's **Unpaid** and **Uninvoiced**. The amount approved is kept as the order's **Approved Amount**.
-- **Rejected** at either level, or **recalled** by the person who submitted it (with **Recall** at the top of the order, at the bottom on a phone, or from the Inbox), it goes back to *Draft*.
+- **Rejected** at either level, or **recalled** by the person who submitted it (with **Recall** at the top of the order, at the bottom on a phone, or from **Approvals** on the home page), it goes back to *Draft*.
 - **While it is *In Approval*** the order is locked: its lines, its amount and its status cannot be changed by hand and it cannot be deleted. It has no payment plan and is not counted in **Unpaid** or **Uninvoiced**. **Draft Contract** is not offered on it.
 - **Changing an approved order.** Click **Back to Draft**, change it and click **Confirm Order**. While its **Total Price** is not higher than its **Approved Amount**, it is confirmed directly; higher, it is submitted and approved again.
 

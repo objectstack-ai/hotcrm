@@ -953,7 +953,7 @@ export const jaJP: TranslationData = {
           label: '自分の承認待ち',
           emptyState: {
             title: 'ここにあなたの承認を待つものはありません',
-            message: '「マイワーク」の「受信トレイ」にだけ表示される承認もあります。そちらもご確認ください。',
+            message: 'ホームの「承認」にだけ表示される承認もあります。そちらもご確認ください。',
           },
         },
         invoice_requests_to_invoice: {
@@ -1468,23 +1468,14 @@ export const jaJP: TranslationData = {
   },
   apps: {
     // The ids this package contributes into the Sales app: the collection
-    // plan the reps write, and the manual (#2465).
+    // plan and the invoice requests the reps write (#2465, #3304).
     crm_enterprise: {
       navigation: {
         nav_billing_milestones: {
           label: '入金計画',
         },
         nav_my_invoice_requests: {
-          label: '自分の請求書発行依頼',
-        },
-        nav_invoice_requests_to_approve: {
-          label: '自分の承認待ち',
-        },
-        nav_my_invoice_reversals: {
-          label: '自分の赤字訂正依頼',
-        },
-        nav_help_o2c: {
-          label: '受注から入金マニュアル',
+          label: '請求書発行依頼',
         },
       },
     },

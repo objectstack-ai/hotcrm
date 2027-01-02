@@ -127,10 +127,14 @@ describe('navigation reaches everything the app ships', () => {
     expect(stranded, `objects with no navigation entry:\n  ${stranded.join('\n  ')}`).toEqual([]);
   });
 
-  it('every dashboard is reachable', () => {
+  // Two dashboards open from their address only since the settled Sales menu
+  // (#3304). A third one without an entry is still a mistake.
+  it('every dashboard has an entry, but the two that open from their address (#3304)', () => {
     const reachable = new Set(allNodes.map((n) => n.dashboardName).filter(Boolean));
     const stranded = dashboards.map((d) => d.name).filter((n: string) => !reachable.has(n));
-    expect(stranded, `dashboards nobody can open:\n  ${stranded.join('\n  ')}`).toEqual([]);
+    expect(stranded.sort(), `dashboards without an entry:\n  ${stranded.join('\n  ')}`).toEqual([
+      'crm_overview_dashboard', 'product_catalog_dashboard',
+    ]);
   });
 
   it('widgets that window the dateRange field opt out of the injected date range', () => {

@@ -128,7 +128,7 @@ export const createHotCrmAppStack = (
        * with the customers, the member's own work and the reports that cross
        * functions: the mirror of how the modules filled this app's Service
        * and Marketing groups before the split (accepted and served on 18.3.0,
-       * measured). Same ids and gates as the Sales app's own entries: one
+       * measured). The first block is this package's entries in its own app. Same ids and gates as the Sales app's own entries: one
        * destination per app, the same object in two apps.
        *
        * A contributed item lands after the group's own children, so My Tasks
@@ -136,6 +136,20 @@ export const createHotCrmAppStack = (
        * case reports.
        */
       navigationContributions: [
+        {
+          // This package's own app, so the two could stand in its
+          // `navigation`. They are contributed because the menu of #3304 puts
+          // them last in Sales, after Quotes: a contributed item lands after
+          // the group's own children, in the order of `priority`, and the
+          // revenue module contributes Quotes at 40. ⛔ Keep this one higher.
+          app: 'crm_enterprise',
+          group: 'group_sales',
+          priority: 60,
+          items: [
+            { id: 'nav_my_tasks', type: 'object', objectName: 'crm_task', viewName: 'my_open_tasks', label: 'My Tasks', icon: 'circle-check' },
+            { id: 'nav_my_calendar', type: 'object', objectName: 'crm_event', viewName: 'my_events', label: 'My Calendar', icon: 'calendar-days' },
+          ],
+        },
         {
           app: 'crm_service',
           group: 'group_customers',

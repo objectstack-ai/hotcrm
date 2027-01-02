@@ -111,7 +111,7 @@ export const EventViews = defineView({
       data: { provider: 'object', object: 'crm_event' },
       columns: ['subject', 'type', 'location'],
       // `{current_user_id}` is the one token the list-view data path really
-      // interpolates (see crm.app.ts's "My Work" note).
+      // interpolates (see crm.app.ts).
       filter: [{ field: 'owner_id', operator: 'equals', value: '{current_user_id}' }],
       calendar: {
         startDateField: 'start_datetime',

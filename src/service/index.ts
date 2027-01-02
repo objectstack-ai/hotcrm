@@ -8,7 +8,7 @@ import {
   MarkArticleHelpfulAction, MarkArticleNotHelpfulAction,
 } from './actions/index.js';
 import { ServiceDashboard } from './dashboards/index.js';
-import { ServiceApp, SALES_REP } from './apps/index.js';
+import { ServiceApp } from './apps/index.js';
 import { CrmServiceManual } from './books/index.js';
 import { CaseDataset } from './datasets/index.js';
 import { WebToCaseForm } from './forms/index.js';
@@ -94,7 +94,8 @@ export type HotCrmServiceCollections = Pick<ObjectStackDefinitionInput, 'data'>;
  *    is not.** The load path sorts `packages[]` through the platform's one
  *    topological sorter (ADR-0130 D5, ADR-0116), so the app package registers
  *    first whatever slot it occupies in the `composeStacks([…])` call.
- *  - **Navigation crosses only through contributions** — the block below.
+ *  - **Navigation crosses only through contributions**, and this package makes
+ *    none (the note in the manifest).
  *
  * ⛔ No `i18n` here: it is a `'single'`-disposition stack key, so two stacks
  * declaring DIFFERENT values make `composeStacks` throw and declaring identical
@@ -147,32 +148,11 @@ export const createHotCrmServiceStack = (
     // The App package this module extends.
     dependencies: { 'app.objectstack.hotcrm': '^7.2.0' },
 
-    /**
-     * The one entry this module puts into the Sales app (ADR-0029 D7): a
-     * rep's Knowledge (#2367 row 1), the Published view, under the app's
-     * closed Help group since #3260, after the manuals. Folded, not hidden: the
-     * console's ⌘K looks for records only in the objects of the entries the
-     * member is shown (measured on 18.2.0), so without it a rep could not
-     * find an article by its title.
-     *
-     * Everything else this package shows lives in its own app, the Service app
-     * (`./apps/service.app.ts`, #2417), which names this package's items
-     * directly; the customers and the member's own tasks reach that app the
-     * other way, contributed by `src/sales/index.ts`.
-     *
-     * `app` is the app's bare `name` (`crm_enterprise`), not the manifest id:
-     * a dotted id is refused as a non-snake_case identifier.
-     */
-    navigationContributions: [
-      {
-        app: 'crm_enterprise',
-        group: 'group_help',
-        priority: 60,
-        items: [
-          { id: 'nav_knowledge_published', type: 'object', objectName: 'crm_knowledge_article', viewName: 'published_articles', label: 'Knowledge', icon: 'book-open', visible: SALES_REP },
-        ],
-      },
-    ],
+    // No `navigationContributions` since hotcrm#3304: this package's entries
+    // live in its own app, the Service app (`./apps/service.app.ts`, #2417),
+    // and the rep's Knowledge entry left the Sales menu. The customers and the
+    // member's own tasks reach the Service app the other way, contributed by
+    // `src/sales/index.ts`.
   },
 
   // What THIS package's metadata needs — see the `requires` paragraph above.

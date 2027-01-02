@@ -19,7 +19,8 @@ import { packageStacks } from '../objectstack.composition';
  * layout rests on, over the pages on disk and the books the packages register:
  *
  *  - every page is claimed by a group of some book, and has a Chinese sibling;
- *  - every book is opened by exactly one `type: 'doc'` entry under *Help*;
+ *  - every book is opened by exactly one `type: 'doc'` entry, except the
+ *    Revenue Manual, which opens from the help portal alone (#3304);
  *  - the administrator pages are published to whoever may open Setup and to
  *    nobody else, and every other page to every member — a doc's audience is the UNION over
  *    the books that claim it (§6.7), so one stray group rule would widen the
@@ -90,16 +91,16 @@ describe('the in-app manuals claim every page (#2327)', () => {
     expect(missing).toEqual([]);
   });
 
-  it('every book is opened by exactly one `doc` entry in each app that offers it, and every `doc` entry opens a registered book', () => {
+  it('every book is opened by exactly one `doc` entry in the whole artifact, and every `doc` entry opens a registered book', () => {
     const entries = docEntries();
-    // Books whose readers work in two apps (#2465); every other book opens
-    // from exactly one entry in the whole artifact.
-    const TWO_APPS: Record<string, string[]> = { crm_o2c_manual: ['crm_enterprise', 'crm_o2c'] };
+    // The revenue module has no app of its own, and the Sales menu carries no
+    // entry for its manual: the help portal's All documentation lists it (#3304).
+    const PORTAL_ONLY = ['crm_revenue_manual'];
     for (const book of BOOKS) {
       const opening = entries.filter((e) => e.book === book.name);
-      expect(opening.map((e) => e.app).sort(), `apps opening ${book.name}`).toEqual(TWO_APPS[book.name] ?? [opening[0]?.app]);
-      expect(opening.length, `entries opening ${book.name}`).toBe(TWO_APPS[book.name]?.length ?? 1);
+      expect(opening.length, `entries opening ${book.name}`).toBe(PORTAL_ONLY.includes(book.name) ? 0 : 1);
     }
+    expect(entries.filter((e) => e.book === 'crm_o2c_manual').map((e) => e.app)).toEqual(['crm_o2c']);
     expect(entries.filter((e) => !BOOKS.some((b) => b.name === e.book)).map((e) => e.id)).toEqual([]);
   });
 });

@@ -20,9 +20,9 @@ HotCRM 内置六个仪表盘。每个都为特定角色而构建，回答该角�
 | 👔 **Executive Overview** | 高管、财务 | "我们达成目标了吗？" |
 | 📦 **Product Catalog** | 销售代表、定价负责人 | "产品目录按类别都列了些什么？" |
 
-六者都遵守 [共享规则](/zh-Hans/docs/administration/sharing-and-security)——你看到的内容取决于你的角色。建立在商机之上的三块——CRM Overview、Sales Performance 与 Executive Overview——对不能读取商机的人不出现在侧边栏里，也按岗位对服务坐席与服务经理不出现。
+CRM Overview 和 Product Catalog 在侧边栏里没有条目，用各自的地址打开。六者都遵守 [共享规则](/zh-Hans/docs/administration/sharing-and-security)——你看到的内容取决于你的角色。建立在商机之上的两个侧边栏条目——Sales Performance 与 Executive Overview——对不能读取商机的人不出现在侧边栏里，也按岗位对服务坐席与服务经理不出现。
 
-**隐藏的仪表盘不等于上锁的仪表盘。** Executive Overview 还对持有 `crm_sales_rep`、`crm_service_agent` 或 `crm_service_manager` 岗位的人不出现在侧边栏里，这样他们打开应用时落在自己的工作上——销售代表落在 **My Deals**——而不是公司层面的总览。这只是为了聚焦而缩短菜单，不是访问限制：销售代表直接打开这个仪表盘的链接，仍然能看到它。任何仪表盘显示什么，由记录可见性决定，而记录可见性由 [共享规则](/zh-Hans/docs/administration/sharing-and-security#how-the-layers-combine) 设定：每个数字只汇总查看者有权读取的记录，所以销售代表看到的是高管版式下自己那一份数据，看不到任何他自己打不开的交易。
+**隐藏的仪表盘不等于上锁的仪表盘。** Executive Overview 还对持有 `crm_sales_rep`、`crm_service_agent` 或 `crm_service_manager` 岗位的人不出现在侧边栏里，这样他们打开应用时落在自己的工作上——销售代表落在 **Opportunities** 下自己的未结商机——而不是公司层面的总览。这只是为了聚焦而缩短菜单，不是访问限制：销售代表直接打开这个仪表盘的链接，仍然能看到它。任何仪表盘显示什么，由记录可见性决定，而记录可见性由 [共享规则](/zh-Hans/docs/administration/sharing-and-security#how-the-layers-combine) 设定：每个数字只汇总查看者有权读取的记录，所以销售代表看到的是高管版式下自己那一份数据，看不到任何他自己打不开的交易。
 
 ### 趋势箭头来自真实的对比查询
 
@@ -136,7 +136,7 @@ KPI 磁贴只有在声明了对比时，才显示「对比上期」或「对比�
 
 ## 📦 Product Catalog
 
-产品目录的那张图，放在 Sales 分组里，紧挨 Products 和 Price Books。它随营收模块一起发布，所以该模块关闭时它也会从侧边栏消失。它原本是 CRM Overview 上的一块磁贴；从 ObjectStack 18.4.0 起，仪表盘只能读取自己所在包及其依赖包的数据集，而产品数据集属于营收模块。
+产品目录的那张图。它在侧边栏里没有条目，用它的地址打开。它随营收模块一起发布，所以该模块关闭时它也会消失。它原本是 CRM Overview 上的一块磁贴；从 ObjectStack 18.4.0 起，仪表盘只能读取自己所在包及其依赖包的数据集，而产品数据集属于营收模块。
 
 **磁贴**：
 
