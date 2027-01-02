@@ -1,6 +1,6 @@
 /**
  * The homepage's own sections (#2608, parts 4–8). The headline, the chain and
- * the five apps are the shared block in `lib/product/`; this file holds only
+ * the three apps are the shared block in `lib/product/`; this file holds only
  * what the homepage says beyond it. Every sentence states what ships today.
  * ⛔ No customer logos, user counts, testimonials or prices: none exist.
  */

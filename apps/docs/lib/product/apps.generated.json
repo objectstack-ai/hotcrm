@@ -9,20 +9,6 @@
       }
     },
     {
-      "name": "crm_service",
-      "label": {
-        "en": "Service",
-        "zh-CN": "服务"
-      }
-    },
-    {
-      "name": "crm_marketing",
-      "label": {
-        "en": "Marketing",
-        "zh-CN": "营销"
-      }
-    },
-    {
       "name": "crm_o2c",
       "label": {
         "en": "Order to Cash",

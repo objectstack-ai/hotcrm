@@ -43,17 +43,15 @@ Companies that sell products or subscriptions, and want sales, service and finan
 It is one data set from the first lead to the last payment: nothing is exported from one system and imported into the next.
 
 <!-- section:apps -->
-## Five apps
+## Three apps
 
 <!-- shared:apps -->
 
-Everyone opens the app for their job. Sales is always there; an administrator can switch the other four off.
+Everyone opens the app for their job. Sales is always there; an administrator can switch the other two off.
 
 | App | For | What it does |
 | --- | --- | --- |
 | [Sales](https://hotcrm.com/docs/sales) | Sales reps and managers | Leads, accounts, opportunities, quotes and products, orders and contracts. |
-| [Service](https://hotcrm.com/docs/service) | Service agents and managers | Cases with SLAs and escalation, and the knowledge base. |
-| [Marketing](https://hotcrm.com/docs/marketing) | Marketers | Campaigns, and the leads and contacts they reach. |
 | [Order to Cash](https://hotcrm.com/docs/order-to-cash) | Finance | Each account's collection plan, and its invoices and payments with or without a contract. |
 | [Expenses](https://hotcrm.com/docs/expenses) | Every employee | Expenses with their receipts, expense reports, travel requests and their approval. |
 
@@ -64,13 +62,9 @@ Everyone opens the app for their job. Sales is always there; an administrator ca
 
 One screen from each app, captured on ObjectStack 18.5.0 (Order to Cash on 19.0.0-next.3) from a fresh database with the shipped sample data and the demo team (`pnpm demo:staff`).
 
-| Sales: sales order with its lines | Service: support case |
+| Sales: sales order with its lines | Order to Cash: invoice on its contract |
 | --- | --- |
-| ![A confirmed sales order with its account, total, order date and fulfilment status, and the Order Lines tab listing products, quantities, prices, discounts and line totals.](https://raw.githubusercontent.com/objectstack-ai/hotcrm/main/assets/screenshots/hotcrm/sales-order/en.png) | ![A high-priority support case in progress with its SLA due time, owner, account, the customer impact and triage notes, and Escalate and Close actions.](https://raw.githubusercontent.com/objectstack-ai/hotcrm/main/assets/screenshots/hotcrm/case-detail/en.png) |
-
-| Marketing: campaign lifecycle and ROI | Order to Cash: invoice on its contract |
-| --- | --- |
-| ![A campaign record with lifecycle stage, schedule, budget, revenue, and ROI.](https://raw.githubusercontent.com/objectstack-ai/hotcrm/main/assets/screenshots/hotcrm/campaign-detail/en.png) | ![An issued invoice with its account, the contract it bills, issue date, due date, status and amount, beside its activity history.](https://raw.githubusercontent.com/objectstack-ai/hotcrm/main/assets/screenshots/hotcrm/invoice-payments/en.png) |
+| ![A confirmed sales order with its account, total, order date and fulfilment status, and the Order Lines tab listing products, quantities, prices, discounts and line totals.](https://raw.githubusercontent.com/objectstack-ai/hotcrm/main/assets/screenshots/hotcrm/sales-order/en.png) | ![An issued invoice with its account, the contract it bills, issue date, due date, status and amount, beside its activity history.](https://raw.githubusercontent.com/objectstack-ai/hotcrm/main/assets/screenshots/hotcrm/invoice-payments/en.png) |
 
 | Expenses: expense report with its expenses |
 | --- |

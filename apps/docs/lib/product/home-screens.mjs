@@ -13,7 +13,7 @@
  * alt text are therefore the screen's own words, never typed into the page.
  * `test/docs-home-screens.test.ts` fails while the generated file is stale.
  *
- * The images are the README's: hero `sales-pipeline`, then one per app, the five
+ * The images are the README's: hero `sales-pipeline`, then one per app, the three
  * README.md `section:screenshots` shows. They are served by the docs build's
  * existing copy, `scripts/sync-docs-screenshots.mjs`.
  */
@@ -29,8 +29,6 @@ export const HERO_APP = 'crm_enterprise';
 /** One shot per app, keyed by the app name `product.json` orders. */
 export const APP_SCREENS = {
   crm_enterprise: 'sales-order',
-  crm_service: 'case-detail',
-  crm_marketing: 'campaign-detail',
   crm_o2c: 'invoice-payments',
   crm_expenses: 'expense-report',
 };

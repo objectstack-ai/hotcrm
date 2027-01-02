@@ -9,7 +9,8 @@ import { readProductApps, renderProductApps } from '../scripts/lib/product-apps'
 import { docsSourceForSlug } from './helpers/docs-route';
 
 /**
- * The shared product block is the app list the metadata declares (#2608).
+ * The shared product block is the app list the launcher offers (#2608): every
+ * registered app that is not hidden (`active: false`, #3303).
  *
  * The homepage and the docs front page render one block, `apps/docs/lib/product/`:
  * `apps.generated.json` (the app names, read from `src/*\/apps/*.app.ts` and the
@@ -21,12 +22,12 @@ import { docsSourceForSlug } from './helpers/docs-route';
  *  - the generated names are what the stack registers today, so a renamed or
  *    translated app reds here until the file is regenerated;
  *  - every registered app has its copy in every docs locale, and the block
- *    shows no app the stack does not register;
+ *    shows no app the stack does not register, and none it hides;
  *  - zh-Hant, which has no pack, carries a name for every app, the zh-CN
  *    wording in Traditional characters, so the same length as the zh-CN name;
  *  - every link the block makes lands on a page that exists in every locale.
  */
-describe('the shared product block matches the registered apps (#2608)', () => {
+describe('the shared product block matches the apps the launcher offers (#2608)', () => {
   const DIR = join(REPO_ROOT, 'apps', 'docs', 'lib', 'product');
   const GENERATED = join(DIR, 'apps.generated.json');
   const product = JSON.parse(readFileSync(join(DIR, 'product.json'), 'utf8')) as {
@@ -60,8 +61,8 @@ describe('the shared product block matches the registered apps (#2608)', () => {
     ).toBe(renderProductApps(apps));
   });
 
-  it('the block shows exactly the registered apps', () => {
-    expect([...product.order].sort(), 'product.json `order` must list every registered app once').toEqual(
+  it('the block shows exactly the apps the launcher offers, so no hidden one (#3313)', () => {
+    expect([...product.order].sort(), 'product.json `order` must list every app that is not hidden once').toEqual(
       [...names].sort(),
     );
   });
