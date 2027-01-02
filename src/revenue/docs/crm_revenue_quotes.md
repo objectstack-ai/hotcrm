@@ -202,6 +202,16 @@ A quote cannot be accepted while its account is still **Pending** or
 created either. Creating, revising and presenting the quote stay open; accept
 it once the approver has decided the account. The message names no account.
 
+**An opportunity has one accepted quote.** Accepting a quote is refused while
+another quote of the same opportunity is already **Accepted**, and the message
+names that quote, so the opportunity keeps one order. When the customer buys
+more after the win, or the first order was cancelled, that is a new
+opportunity: quote it there. Accepting is refused too while the opportunity is
+**Closed Lost**: reopen the opportunity first. An opportunity closed as won by
+hand, with no accepted quote yet, still takes its first acceptance, and a quote
+with no opportunity is not affected. Opportunities that already carry two
+accepted quotes keep them as they are.
+
 ## Quote auto-expiration (automatic)
 
 Where the deployment runs scheduled work, the default since ObjectStack 19.1.0,

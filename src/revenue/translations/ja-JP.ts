@@ -49,6 +49,17 @@ export const jaJP: TranslationData = {
         },
       },
     },
+    // One accepted quote per opportunity (hotcrm#3256).
+    quote_one_accepted: {
+      refusals: {
+        VALIDATION_FAILED: {
+          message: '見積{{quote}}は承認できません。同じ商談の見積{{other}}がすでに承認済みで、1つの商談で承認できる見積は1件です。顧客の追加購入、または最初の受注が取り消された場合は、新しい商談を作成してください。',
+          reasons: {
+            opportunity_closed_lost: { message: '見積{{quote}}は承認できません。商談のフェーズが「不成立」です。先に商談を再オープンしてください。' },
+          },
+        },
+      },
+    },
     // Quote approval (hotcrm#3207, #3208).
     quote_approval_status: {
       refusals: {

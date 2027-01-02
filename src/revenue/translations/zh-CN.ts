@@ -49,6 +49,17 @@ export const zhCN: TranslationData = {
         },
       },
     },
+    // One accepted quote per opportunity (hotcrm#3256).
+    quote_one_accepted: {
+      refusals: {
+        VALIDATION_FAILED: {
+          message: '报价单{{quote}}不能接受：同一商机的报价单{{other}}已接受，一个商机只能有一份已接受的报价单。客户追加购买，或第一张订单已取消，请为此新建商机。',
+          reasons: {
+            opportunity_closed_lost: { message: '报价单{{quote}}不能接受：它的商机阶段为「失败」。请先重新打开该商机。' },
+          },
+        },
+      },
+    },
     // Quote approval (hotcrm#3207, #3208): the card's four sentences.
     quote_approval_status: {
       refusals: {

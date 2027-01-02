@@ -49,6 +49,17 @@ export const esES: TranslationData = {
         },
       },
     },
+    // One accepted quote per opportunity (hotcrm#3256).
+    quote_one_accepted: {
+      refusals: {
+        VALIDATION_FAILED: {
+          message: 'La cotización {{quote}} no se puede aceptar: la cotización {{other}} de la misma oportunidad ya está aceptada, y una oportunidad tiene una sola cotización aceptada. Si el cliente compra más, o el primer pedido se canceló, cree una nueva oportunidad.',
+          reasons: {
+            opportunity_closed_lost: { message: 'La cotización {{quote}} no se puede aceptar: su oportunidad está en Cerrada Perdida. Reabra primero la oportunidad.' },
+          },
+        },
+      },
+    },
     // Quote approval (hotcrm#3207, #3208).
     quote_approval_status: {
       refusals: {
