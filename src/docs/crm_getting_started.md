@@ -6,8 +6,6 @@ order: 2
 # frontmatter keys.
 sources:
   - app:crm_enterprise
-  - app:crm_service
-  - app:crm_marketing
 ---
 
 # Getting Started — Your First Day
@@ -19,9 +17,8 @@ stuck.
 
 ## Where HotCRM opens
 
-HotCRM is three apps, one per line of work: the Sales app, the Service app and
-the Marketing app (while the marketing module is enabled). Your launcher offers
-the ones your job uses. The first time you sign in, HotCRM opens on the home
+HotCRM has an app for each line of work, and your launcher offers the ones your
+job uses. The first time you sign in, HotCRM opens on the home
 page, which lists them; after that it opens in the app you used last. To change
 apps, click the app's name at the top of the sidebar. Each app opens on the
 first entry your sidebar shows, unless it names a landing for your role:
@@ -29,9 +26,12 @@ first entry your sidebar shows, unless it names a landing for your role:
 | You are | Your launcher offers | The app opens on |
 |---|---|---|
 | A sales rep | the Sales app | **Opportunities** — the open deals you own, under **Sales** |
-| A service agent or service manager | the Service app | **Service Overview** — the case dashboard, the app's first entry |
-| A marketer | the Sales app and the Marketing app | **Home** (the **Executive Overview** dashboard) in Sales, **Campaigns** in Marketing |
-| A sales manager or an administrator | all three | **Home** in Sales, **Service Overview** in Service, **Campaigns** in Marketing |
+| A sales manager, a marketer or an administrator | the Sales app | **Home** (the **Executive Overview** dashboard) |
+| A service agent or service manager | the Expenses app | its first entry |
+
+The Service and Marketing apps are on nobody's launcher since HotCRM 7.3.0. Their
+records are all still there, and an administrator can
+[bring either app back](./crm_admin_setup.md).
 
 The sidebar only shows what you are allowed to read and what your job uses: a
 sales rep sees no cases; a
@@ -58,10 +58,6 @@ end, what is yours to do:
 click away: **Invoicing and Collection** (payment plans and invoice requests),
 **Analytics** (dashboards, forecasts and **All Reports**) and **More** (this
 manual and the products).
-
-The Service app holds **My Cases**, **Inbox**, **My Tasks** and
-**My Calendar** under **My Work**; the Marketing app holds **Inbox** and
-**My Tasks** there.
 
 Each of these opens a list. Click the view's name above the list for other views
 of the same records, such as all tasks or the pipeline board. A different view

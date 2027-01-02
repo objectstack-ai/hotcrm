@@ -58,6 +58,47 @@ HotCRM 套件裡已不再包含項目交付：安裝後就是上面這五個模�
 
 以前執行過項目交付的安裝，資料庫裡的項目、人員安排、項目任務、預算、費率卡和工時單記錄全部保留：升級不會刪除其中任何一筆，費用也保留它寫明的項目。HotCRM 不再讀取這些記錄。只擔任 **Project Director**、**PMO**、**Project Manager** 或 **Project Team Member** 職位的人仍能登入，只是沒有任何角色：請在[權限檔案](/zh-Hant/docs/administration/profiles)裡給他們分配一個角色。
 
+## Service 和 Marketing 應用預設隱藏 [#hidden-apps]
+
+從 HotCRM 7.3.0 起，**Service** 應用和 **Marketing** 應用不在任何人的啟動器上。一起隱藏的還有：客戶和聯絡人頁上的 **Cases** 頁籤、線索和聯絡人頁上的 **Campaign Members** 頁籤，以及商機上的 **Campaign**。**Add to Campaign** 只提供給行銷人員。所有工單、文章、行銷活動和成員全部保留，沒有人的權限發生變化，紀錄連結照樣能打開。
+
+工單升級、每小時的 SLA 檢查，以及到期行銷活動的自動完成仍在執行；沒有未關閉的工單或行銷活動時，它們什麼也不做。不需要的流程，可以按[自動化](/zh-Hant/docs/administration/automation#switching-a-packaged-flow)裡的說明關掉。
+
+**決定是否保留工單表單。**公開表單 **Contact Support** 仍會接收工單，而應用隱藏以後，沒有人有它們的清單。升級之前，在每個安裝裡數一數：**Service → Cases** 裡 **Origin** 為 **Web** 的工單，以及最近 90 天的工單；**Marketing → Campaigns** 裡最近 90 天的行銷活動。
+
+- **都沒有**：在 **Setup → Integrations & Developer → Public Forms** 裡關掉 **Contact Support**。同一個開關可以再打開它。
+- **有**：說明團隊還在用這個應用。升級之前先聯絡為你們維護 HotCRM 的人，升級後馬上恢復該應用。
+
+**恢復一個應用。**App Studio 能看到隱藏的應用，但不能把它打開，所以需要由平台管理員執行一次下面的腳本：
+
+1. 以平台管理員身分登入 HotCRM，打開任意頁面。
+2. 打開瀏覽器的開發者工具（**F12**），切到 **Console**。
+3. 貼上下面的內容並按 Enter。恢復 Marketing 應用時，把最後一行改成 `crm_marketing` 和 `app.objectstack.hotcrm.marketing`。
+
+```js
+await (async (app, module) => {
+  const api = '/api/v1';
+  await fetch(`${api}/packages/${module}/ensure-customization`, { method: 'POST' });
+  const { code } = await (await fetch(`${api}/meta/app/${app}/layers`)).json();
+  const body = Object.fromEntries(Object.entries(code).filter(([key]) => !key.startsWith('_')));
+  const answer = await fetch(`${api}/meta/app/${app}?package=app.objectstack.hotcrm.custom`, {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ ...body, active: true, overrides: { package: module, basedOn: code._packageVersion } }),
+  });
+  return [answer.status, await answer.json()];
+})('crm_service', 'app.objectstack.hotcrm.service');
+```
+
+它會回傳 `200` 和 **Saved** 字樣。重新整理頁面：工作用得到這個應用的人，啟動器上又有了它，選單完整，重新啟動之後也還在。
+
+- 頁籤和商機上的 **Campaign** 欄位仍然隱藏。
+- 恢復出來的是這個應用今天的副本，以後 HotCRM 版本裡的選單改動不會進入它。要換成新的選單，或者重新隱藏這個應用，執行下面這一行（Marketing 應用寫 `crm_marketing`）；如果還需要這個應用，再執行一次上面的腳本：
+
+```js
+await fetch('/api/v1/meta/app/crm_service?package=app.objectstack.hotcrm.custom', { method: 'DELETE' });
+```
+
 ## 相關
 
 - [設定清單](/zh-Hant/docs/administration/setup) —— 新安裝後的首次設定。

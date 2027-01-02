@@ -65,3 +65,44 @@ description: 让 HotCRM 上线的顺序——演示数据、人员、岗位、�
 ## 7. 以用户身份检查
 
 每种岗位各挑一个人，检查 HotCRM 是否打开在[快速上手](./crm_getting_started.md)所说的位置，以及侧边栏是否显示了他需要的内容。平台管理员可以在**设置 → 用户与组织 → 用户**的行菜单里模拟这个人登录来查看。组织的所有者和管理员不能模拟任何人：请让本人登录，和他一起检查。某人缺了某个入口，几乎总是第 3 步或第 4 步漏了一个岗位或权限集。
+
+## 8. 决定是否使用服务和营销应用
+
+从 HotCRM 7.3.0 起，**服务**应用和**营销**应用不在任何人的启动器上。一起隐藏的还有：客户和联系人页上的**工单**页签、线索和联系人页上的**营销活动成员**页签，以及商机上的**营销活动**。**加入营销活动**只提供给市场人员。所有工单、文章、营销活动和成员全部保留，没有人的权限发生变化，记录链接照样能打开。
+
+工单升级、每小时的 SLA 检查，以及到期营销活动的自动完成仍在运行；没有未关闭的工单或营销活动时，它们什么也不做。不需要的流程，可以按[自动化](./crm_admin_automation.md)里的说明关掉。
+
+**决定是否保留工单表单。**公开表单 **Contact Support** 仍会接收工单，而应用隐藏以后，没有人有它们的列表。升级之前，在每个安装里数一数：**服务 → 工单**里**工单来源**为**网站**的工单，以及最近 90 天的工单；**营销 → 营销活动**里最近 90 天的营销活动。
+
+- **都没有**：在**系统设置 → 集成与开发 → 对外表单**里关掉 **Contact Support**。同一个开关可以再打开它。
+- **有**：说明团队还在用这个应用。升级之前先联系为你们维护 HotCRM 的人，升级后马上恢复该应用。
+
+**恢复一个应用。**App Studio 能看到隐藏的应用，但不能把它打开，所以需要由平台管理员运行一次下面的脚本：
+
+1. 以平台管理员身份登录 HotCRM，打开任意页面。
+2. 打开浏览器的开发者工具（**F12**），切到**控制台**（Console）。
+3. 粘贴下面的内容并按回车。恢复营销应用时，把最后一行改成 `crm_marketing` 和 `app.objectstack.hotcrm.marketing`。
+
+```js
+await (async (app, module) => {
+  const api = '/api/v1';
+  await fetch(`${api}/packages/${module}/ensure-customization`, { method: 'POST' });
+  const { code } = await (await fetch(`${api}/meta/app/${app}/layers`)).json();
+  const body = Object.fromEntries(Object.entries(code).filter(([key]) => !key.startsWith('_')));
+  const answer = await fetch(`${api}/meta/app/${app}?package=app.objectstack.hotcrm.custom`, {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ ...body, active: true, overrides: { package: module, basedOn: code._packageVersion } }),
+  });
+  return [answer.status, await answer.json()];
+})('crm_service', 'app.objectstack.hotcrm.service');
+```
+
+它会返回 `200` 和 **saved** 字样。刷新页面：工作用得到这个应用的人，启动器上又有了它，菜单完整，重启之后也还在。
+
+- 页签和商机上的**营销活动**字段仍然隐藏。
+- 恢复出来的是这个应用今天的副本，以后 HotCRM 版本里的菜单改动不会进入它。要换成新的菜单，或者重新隐藏这个应用，运行下面这一行（营销应用写 `crm_marketing`）；如果还需要这个应用，再运行一次上面的脚本：
+
+```js
+await fetch('/api/v1/meta/app/crm_service?package=app.objectstack.hotcrm.custom', { method: 'DELETE' });
+```
