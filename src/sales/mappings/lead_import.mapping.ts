@@ -10,7 +10,9 @@ import { DISQUALIFICATION_REASON_SYNONYMS, INDUSTRY_SYNONYMS, LEAD_SOURCE_SYNONY
  * Lead-specific things to know:
  *
  * - **Email is the business key** (`required` on the object), so a re-run of
- *   the same file updates the existing lead instead of creating a twin.
+ *   the same file updates the existing lead instead of creating a twin. The
+ *   entry lower-cases the address first, the form the lead hook stores:
+ *   without that, a capital letter in the cell did create a twin (#3005).
  * - **`status` has a default of `new`** — leave the column blank and the lead
  *   lands as New. `crm_lead`'s state machine only accepts an initial status,
  *   so importing a mid-lifecycle status is a normal write here, not a
@@ -66,7 +68,8 @@ export const LeadImportMapping = defineMapping({
       params: { valueMap: INDUSTRY_SYNONYMS },
     },
 
-    { source: 'Email', target: 'email' },
+    // Lower-cased as the object's hook stores it, before the row is matched (#3005).
+    { source: 'Email', target: 'email', transform: 'lowercase' },
     { source: 'Phone', target: 'phone' },
     { source: 'Mobile', target: 'mobile' },
     { source: 'Website', target: 'website' },

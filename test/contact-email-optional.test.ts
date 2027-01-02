@@ -3,9 +3,10 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { Contact } from '../src/sales/objects/contact.object';
+import contactHooks from '../src/sales/objects/contact.hook';
 import { SendEmailAction } from '../src/sales/actions/contact.actions';
 import { zhCN } from '../src/sales/translations/zh-CN';
-import { hotcrmStack, signUpPerson, type Person } from './helpers/verify-stack';
+import { hotcrmStack, runShippedHook, signUpPerson, type Person } from './helpers/verify-stack';
 
 type Rec = Record<string, any>;
 
@@ -48,6 +49,7 @@ const send = async (method: string, path: string, doc: Rec, locale = 'en') => {
 };
 const post = (path: string, doc: Rec, locale = 'en') => send('POST', path, doc, locale);
 const patch = (id: string, doc: Rec) => send('PATCH', `/api/v1/data/crm_contact/${id}`, doc);
+const integrity = ([contactHooks].flat() as Rec[]).find((h) => h.name === 'contact_integrity')!;
 const idOf = (body: Rec): string => String(body.record?.id ?? body.id);
 const stored = async (id: string): Promise<Rec> => (await verify.rows('crm_contact', { id }))[0]!;
 
@@ -116,6 +118,19 @@ describe('a contact saves with a name and an account only (#2683)', () => {
     const res = await patch(id, { email: `  Bo${k}@Example.com ` });
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     expect((await stored(id)).email).toBe(`bo${k}@example.com`);
+  });
+
+  it.each([
+    [' Ada@Example.com ', 'ada@example.com'],
+    ['', null],
+    ['   ', null],
+  ])('the hook as shipped stores %j as %j, on insert and on update (#3005)', async (typed, canonical) => {
+    for (const event of ['beforeInsert', 'beforeUpdate']) {
+      const written = await runShippedHook(verify, integrity, {
+        event, as: rep.token, input: { email: typed }, previous: event === 'beforeUpdate' ? { id: 'none', email: null } : undefined,
+      });
+      expect(written.email, event).toBe(canonical);
+    }
   });
 
   it('a duplicate address in the organization is still refused: 409 DUPLICATE_VALUE', async () => {

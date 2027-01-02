@@ -45,8 +45,8 @@ Each saved mapping matches a row to an existing record by a business key:
 | Object | Matched on | What that means |
 |---|---|---|
 | **Account** | **Account Name** | A row naming an account that already exists updates it. Account names are unique within your organization. |
-| **Contact** | **Email** | A row whose email already belongs to a contact updates that contact, including the account it sits under. One email address belongs to one contact in your organization. Email is optional: a row without one is matched to nothing and always creates a contact. |
-| **Lead** | **Email** | A row whose email already belongs to a lead updates that lead. |
+| **Contact** | **Email** | A row whose email already belongs to a contact updates that contact, including the account it sits under. One email address belongs to one contact in your organization. Email is optional: a row without one is matched to nothing and always creates a contact. Letter case does not matter: `Ada@Example.com` in the file matches `ada@example.com`. |
+| **Lead** | **Email** | A row whose email already belongs to a lead updates that lead. Letter case does not matter here either. |
 | **Invoice** | **ERP Reference** | A row carrying an invoice's ERP reference updates that invoice, so a nightly file from the ERP never doubles an invoice. Once the organization has a company, the reference is one per company: see below. Imported from **Invoices** (Order to Cash). |
 | **Payment** | **ERP Reference** | The same, for a payment. Imported from **Payments** (Order to Cash). |
 
@@ -144,8 +144,11 @@ organization, so two companies do not enter the same customer twice.
 
 ## Leads that repeat someone you know
 
-A lead is never refused for repeating an email address. An import row whose
-email matches an existing lead you can see updates that lead, as above. When a
+A lead entered by hand or by a web form is never refused for repeating an email
+address. An import row whose email matches an existing lead you can see updates
+that lead, as above. It is refused when two leads you can see hold that address,
+until one is removed or given another address; and rows of one file that share
+an address, whatever its letter case, are all refused: keep one. When a
 new lead's email belongs to a contact instead (or to an older lead, for a lead
 created by hand or by a web form, or imported by someone who cannot see the
 older one), the lead is still created, and HotCRM sets its

@@ -2,8 +2,9 @@
 
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
+import leadHooks from '../src/sales/objects/lead.hook';
 import {
-  approveAccount, hotcrmStack, signUpPerson, switchFlow, recordEngineWrites, systemUpdate, today, committedFile, type Person, grantQuoteApproval,
+  approveAccount, hotcrmStack, runShippedHook, signUpPerson, switchFlow, recordEngineWrites, systemUpdate, today, committedFile, type Person, grantQuoteApproval,
 } from './helpers/verify-stack';
 
 /**
@@ -166,6 +167,18 @@ describe('task subjects name the record, not its primary key', () => {
     const [stored] = await verify.rows('crm_lead', { id: lead.id });
     // Stored blank: `''` stays `''` on this column over REST (only the unique email is nulled), null stays null.
     expect(stored!.first_name ?? '', 'the cleared part is stored blank').toBe('');
+    expect((await followUpFor(lead.id)).subject).toBe('Follow up with qualified lead: Costa - Atlas Construction');
+  });
+
+  it.each([
+    ['blank', ''],
+    ['null', null],
+  ])('the hook as shipped leaves a part this write clears out of the title (%s) (#3005)', async (_case, cleared) => {
+    const lead = await workingLead();
+    const automation = ([leadHooks].flat() as Rec[]).find((h) => h.name === 'lead_automation')!;
+    await runShippedHook(verify, automation, {
+      event: 'afterUpdate', as: rep.token, previous: lead, input: { id: lead.id, status: 'qualified', first_name: cleared },
+    });
     expect((await followUpFor(lead.id)).subject).toBe('Follow up with qualified lead: Costa - Atlas Construction');
   });
 
