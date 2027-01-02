@@ -29,7 +29,8 @@ import { createSellerCompanyHook } from '../../sales/objects/_seller-company';
  *   those two `readonly` fields (#2110).
  * - On `accepted`, pushes the linked opportunity to `closed_won`, or refuses the
  *   acceptance of a person who cannot edit it (`quote_on_accepted`), or cannot
- *   open it (`quote_accept_opportunity`, hotcrm#3286). What else an acceptance sets in motion is two
+ *   open it (`quote_accept_opportunity`, hotcrm#3286, which also refuses a
+ *   change of the opportunity in the accepting save, hotcrm#3287). What else an acceptance sets in motion is two
  *   packaged flows an administrator switches (hotcrm#2558): the order
  *   (`quote_accepted_order`, on) and the contract draft
  *   (`quote_accepted_contract_draft`, off), both in `../flows/`. The draft
@@ -586,8 +587,10 @@ const quoteAccepted: Hook = {
     const api = ctx.api as HookApi | undefined;
     // A record id or nothing — never boolean `false` (#714: `(a && x) || (b && y)`
     // is `false` when neither holds, and `false` in a lookup is a junk value).
-    const id = [input.crm_opportunity, previous?.crm_opportunity].find((v): v is string => typeof v === 'string' && v !== '');
-    if (!api || !id) return;
+    // The value as SAVED: a write that empties the link closes no deal, never the
+    // one the quote had before (hotcrm#3287).
+    const id = 'crm_opportunity' in input ? input.crm_opportunity : previous?.crm_opportunity;
+    if (!api || typeof id !== 'string' || id === '') return;
     const person = !!ctx.user?.id && !ctx.session?.isSystem;
     let denied = false;
 
@@ -648,14 +651,29 @@ const quoteAccepted: Hook = {
  * which has nothing to close: taking the acceptance would tell them so.
  *
  * The read is the WRITER's own, not elevated. Persons only: system writes pass.
+ *
+ * ## The accepting save keeps the opportunity (hotcrm#3287)
+ *
+ * A person's save that makes a quote Accepted may not change, name or empty its
+ * opportunity. One that emptied it closed the OLD deal as won, at the quote's
+ * amount, and left that deal free for a second accepted quote, because
+ * `quote_one_accepted` reads the emptied value. Accepting moves a deal, so the
+ * deal is settled in a save of its own first. Sending the same opportunity
+ * again is no change. Judged first, so the answer says nothing of either deal.
+ * A person's import runs as that person (measured: the hook has their
+ * `ctx.user`), so each of its rows is judged like any other save.
  */
 const quoteAcceptOpportunity: Hook = {
   name: 'quote_accept_opportunity',
   object: 'crm_quote',
   events: ['beforeUpdate'],
   priority: 155,
-  description: 'Refuse a person accepting a quote whose opportunity they cannot open.',
+  description: 'Refuse a person accepting a quote whose opportunity they cannot open, or changing the opportunity in the save that accepts.',
   refusals: {
+    VALIDATION_FAILED: {
+      message: 'A quote cannot be accepted in the same save that changes or empties its opportunity. Save the opportunity first, then accept the quote.',
+      status: 400,
+    },
     FORBIDDEN: {
       message: 'Accepting this quote closes its opportunity as won, and you cannot edit that opportunity. Ask the opportunity\'s owner or a sales manager to accept the quote, or to share the opportunity with you for editing.',
       status: 403,
@@ -685,7 +703,14 @@ const quoteAcceptOpportunity: Hook = {
     const input = (ctx.input ?? {}) as Record<string, unknown>;
     const previous = (ctx.previous ?? {}) as Record<string, unknown>;
     if (!api || !ctx.user?.id || ctx.session?.isSystem || input.status !== 'accepted' || previous.status === 'accepted') return;
-    const dealId = 'crm_opportunity' in input ? input.crm_opportunity : previous.crm_opportunity;
+    if ('crm_opportunity' in input && (input.crm_opportunity || null) !== (previous.crm_opportunity || null)) {
+      throw refuse(
+        'A quote cannot be accepted in the same save that changes or empties its opportunity. Save the opportunity first, then accept the quote.',
+        'VALIDATION_FAILED',
+        400,
+      );
+    }
+    const dealId = previous.crm_opportunity;
     if (typeof dealId !== 'string' || !dealId) return;
     const deal = await api.object('crm_opportunity').findOne({ where: { id: dealId }, fields: ['id'] });
     if (!deal) {

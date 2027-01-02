@@ -297,10 +297,12 @@ describe('every refusal names a code the platform will echo (#1075)', () => {
     // 178 until hotcrm#3286 refused the acceptance of a quote whose deal the
     // person cannot edit (`quote_on_accepted`) or open
     // (`quote_accept_opportunity`), one each.
+    // 180 until hotcrm#3287 refused a change of the opportunity in the save
+    // that accepts (`quote_accept_opportunity`).
     // The number is hand-maintained on purpose: a new refusal has to be a
     // deliberate edit here, so a guard that quietly stopped being swept cannot
     // hide behind a count that follows it.
-    expect(sites).toHaveLength(180);
+    expect(sites).toHaveLength(181);
   });
 
   it('uses only members of the platform ErrorCode enum', () => {

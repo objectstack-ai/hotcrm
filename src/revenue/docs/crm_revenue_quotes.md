@@ -225,6 +225,10 @@ opportunity with you for editing. An opportunity you can open that is already
 **Closed Won** still takes its first accepted quote, and a quote without an
 opportunity is not affected.
 
+**Change the opportunity first, then accept.** One save cannot both accept a
+quote and change or empty its **Opportunity**: it is refused and nothing changes.
+Save the opportunity, then accept the quote.
+
 A quote cannot be accepted while its account is still **Pending** or
 **Rejected** in account approval, and so the order it would create is not
 created either. Creating, revising and presenting the quote stay open; accept

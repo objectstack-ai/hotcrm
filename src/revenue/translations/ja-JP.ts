@@ -111,6 +111,10 @@ export const jaJP: TranslationData = {
     },
     quote_accept_opportunity: {
       refusals: {
+        VALIDATION_FAILED: {
+          // The save that accepts also changes the opportunity (hotcrm#3287).
+          message: '見積の受注を確定する保存と同時に、その商談を変更または空にすることはできません。先に商談を保存してから、見積の受注を確定してください。',
+        },
         FORBIDDEN: {
           message: 'この見積で受注を確定すると商談が受注でクローズされますが、あなたにはその商談を編集する権限がありません。商談の所有者または営業マネージャーに受注の確定を依頼するか、商談を編集できるように共有してもらってください。',
         },

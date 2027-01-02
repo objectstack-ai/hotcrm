@@ -111,6 +111,10 @@ export const esES: TranslationData = {
     },
     quote_accept_opportunity: {
       refusals: {
+        VALIDATION_FAILED: {
+          // The save that accepts also changes the opportunity (hotcrm#3287).
+          message: 'No se puede aceptar una cotización en el mismo guardado que cambia o vacía su oportunidad. Guarde primero la oportunidad y después acepte la cotización.',
+        },
         FORBIDDEN: {
           message: 'Al aceptar esta cotización, su oportunidad se cierra como ganada, y usted no puede editar esa oportunidad. Pida al propietario de la oportunidad o a un gerente de ventas que acepte la cotización, o que comparta la oportunidad con usted para editarla.',
         },

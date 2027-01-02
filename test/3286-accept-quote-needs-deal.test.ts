@@ -197,3 +197,89 @@ describe('a colleague\'s quote, whose opportunity the person cannot edit (#3286)
     expect((await row('crm_opportunity', made.deal))?.stage).toBe('closed_won');
   }, 60_000);
 });
+
+describe('the save that accepts also changes the opportunity (#3287)', () => {
+  const BOTH = 'A quote cannot be accepted in the same save that changes or empties its opportunity. Save the opportunity first, then accept the quote.';
+  const VERDICT = [400, 'VALIDATION_FAILED', BOTH];
+
+  it('emptied: refused, the quote and its deal as they were, no order; then accepted alone', async () => {
+    const made = await offer();
+    for (const nothing of [null, '']) expect(said(await accept(ann, made.quote, { crm_opportunity: nothing }))).toEqual(VERDICT);
+    await untouched(made);
+    expect((await accept(ann, made.quote)).status).toBe(200);
+    await taken(made.quote, made.deal);
+  }, 60_000);
+
+  it('another deal named: refused the same, and neither deal moves; one the person cannot open answers no differently', async () => {
+    const made = await offer();
+    const own = await newDeal(made.account, { name: 'Own' });
+    const unopened = await newDeal(made.account, { name: 'Other', owner_id: manager.id, stage: 'closed_lost', loss_reason: 'price' });
+    for (const named of [own, unopened, 'nowhere']) expect(said(await accept(ann, made.quote, { crm_opportunity: named }))).toEqual(VERDICT);
+    await untouched(made);
+    expect((await row('crm_opportunity', own))?.stage).toBe('proposal');
+  }, 60_000);
+
+  it('a deal named on a quote that had none: refused the same', async () => {
+    const { account, quote } = await offer(null);
+    expect(said(await accept(ann, quote, { crm_opportunity: await newDeal(account) }))).toEqual(VERDICT);
+    expect([(await row('crm_quote', quote))?.status, await orders(quote)]).toEqual(['presented', []]);
+  }, 60_000);
+
+  it('the same deal sent again is no change', async () => {
+    const { deal, quote } = await offer();
+    expect((await accept(ann, quote, { crm_opportunity: deal })).status).toBe(200);
+    await taken(quote, deal);
+  }, 60_000);
+
+  it('emptied on the draft, accepted later: accepted, and no deal is touched', async () => {
+    const made = await offer();
+    const quote = await newQuote(made.account, made.deal, { status: 'draft' });
+    expect((await send(ann, 'PATCH', `/data/crm_quote/${quote}`, { crm_opportunity: null })).status).toBe(200);
+    await systemUpdate(verify, 'crm_quote', { id: quote, status: 'in_review' });
+    await systemUpdate(verify, 'crm_quote', { id: quote, status: 'presented', ...QUOTE_APPROVED });
+    expect((await accept(ann, quote)).status).toBe(200);
+    await taken(quote);
+    await untouched(made);
+  }, 60_000);
+
+  it('a person\'s import is judged as that person: the row is refused', async () => {
+    const made = await offer();
+    const quote_number = (await row('crm_quote', made.quote))?.quote_number;
+    const load = async (over: Rec): Promise<Rec> => (await send(ann, 'POST', '/data/crm_quote/import', {
+      format: 'json', writeMode: 'update', matchFields: ['quote_number'], rows: [{ quote_number, status: 'accepted', ...over }],
+    })).body.results[0] as Rec;
+    const other = await newDeal(made.account, { name: 'Import target' });
+    expect(await load({ crm_opportunity: other })).toMatchObject({ ok: false, code: 'VALIDATION_FAILED', error: BOTH });
+    await untouched(made);
+    expect(await load({})).toMatchObject({ ok: true });
+    await taken(made.quote, made.deal);
+  }, 60_000);
+
+  it('a system write passes, and the deal as saved is the one closed', async () => {
+    const emptied = await offer();
+    await systemUpdate(verify, 'crm_quote', { id: emptied.quote, status: 'accepted', crm_opportunity: null });
+    await taken(emptied.quote);
+    expect((await row('crm_opportunity', emptied.deal))?.stage).toBe('proposal');
+    const moved = await offer();
+    const other = await newDeal(moved.account, { name: 'Other' });
+    await systemUpdate(verify, 'crm_quote', { id: moved.quote, status: 'accepted', crm_opportunity: other });
+    await taken(moved.quote, other);
+    expect((await row('crm_opportunity', moved.deal))?.stage).toBe('proposal');
+  }, 60_000);
+
+  it('each language has the sentence', async () => {
+    const { quote } = await offer();
+    for (const [locale, words] of [['zh-CN', '请先保存商机，再接受报价单'], ['ja-JP', '先に商談を保存してから'], ['es-ES', 'Guarde primero la oportunidad']] as const) {
+      expect(String((await accept(ann, quote, { crm_opportunity: null }, locale)).body.error), locale).toContain(words);
+    }
+  }, 60_000);
+
+  it('the built hook, in the platform\'s sandbox, refuses it', async () => {
+    const { deal, quote } = await offer();
+    const run = (crm_opportunity: string | null): Promise<string> => runShippedHook(verify, (quoteHooks as Rec[]).find((h) => h.name === 'quote_accept_opportunity')!, {
+      event: 'beforeUpdate', as: ann.token, input: { id: quote, status: 'accepted', crm_opportunity }, previous: { id: quote, crm_opportunity: deal, status: 'presented' },
+    }).then(() => 'passed', (e: Error) => e.message);
+    expect(await run(null)).toContain(BOTH);
+    expect(await run(deal)).toBe('passed');
+  }, 60_000);
+});
