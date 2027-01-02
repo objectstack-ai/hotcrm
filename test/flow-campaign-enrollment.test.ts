@@ -148,18 +148,14 @@ const enrolledKeys = (w: World, members: Rec[], side: 'crm_lead' | 'crm_contact'
 /**
  * The email-less shape of `object`, written as the system.
  *
- * `crm_lead.email` is still `required`, so an email-less lead cannot be written
- * and the lead filter's `email: { $ne: null }` clause guards a row the engine
- * refuses to hold. That refusal is pinned below.
- *
- * `crm_contact.email` is optional since #2683: an email-less contact is stored
- * (with `''` stored as NULL), sits in the department segment, and the contact
+ * A contact's Email is optional since #2683 and a lead's since #3275: such a
+ * person is stored (with `''` stored as NULL), sits in the segment, and the
  * filter's `email: { $ne: null }` clause is what keeps it out of the campaign.
  * It is counted under `skippedCount`.
  */
 const emailLess = (object: 'crm_lead' | 'crm_contact', w: World, email: null | '' = null) =>
   verify.seed(object, [object === 'crm_lead'
-    ? { first_name: 'No', last_name: `Email ${k}`, company: `No Email ${k}`, status: 'new', email, owner_id: marketer.id }
+    ? { first_name: 'No', last_name: `Email ${k}`, company: `No Email ${k}`, status: 'new', email, mobile: '+86 138 0000 1234', owner_id: marketer.id }
     : { first_name: 'No', last_name: `Email ${k} ${email === '' ? 'blank' : 'null'}`, crm_account: w.account.id, department: 'engineering', email, owner_id: marketer.id }]);
 
 /** The `skippedCount` the screen the last `enrol` run stopped on reports: the result, or nobody to add. */
@@ -201,10 +197,12 @@ describe('campaign_enrollment — screen action', () => {
     }
   }, WORLD_BUDGET_MS);
 
-  it('never enrols an opted-out, converted or off-status lead, and an email-less one cannot be stored', async () => {
+  it('never enrols an opted-out, converted or off-status lead, nor one with no email (#3275)', async () => {
     const w = await world();
-    await expect(emailLess('crm_lead', w), 'an email-less lead cannot exist').rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
-    const enrolled = enrolledKeys(w, await enrol(w), 'crm_lead');
+    const [none] = await emailLess('crm_lead', w);
+    const members = await enrol(w);
+    expect(members.map((m) => m.crm_lead), 'the lead with no email must not be enrolled').not.toContain(none!.id);
+    const enrolled = enrolledKeys(w, members, 'crm_lead');
     for (const key of ['l_optout', 'l_converted', 'l_other']) {
       expect(enrolled, `${key} must not be enrolled`).not.toContain(key);
     }

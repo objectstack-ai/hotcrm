@@ -655,7 +655,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
           // one hole holds a name and each `default:` is the OTHER branch's
           // words. Keep every hole, in this order, with a `default:` each
           // (see `screen_1` in `lead-conversion.flow.ts`).
-          description: '{{ duplicateWarning | default:"重複の可能性：登録時に、このリードが同じメールアドレスの既存レコードと重複していると判定されました。続ける前に、リードのページでリンク先のレコードと比べてください。" }} {{ existingAccountName | default:"このリードの会社名に一致する、あなたが閲覧できる取引先はありません。変換すると、次の名前で新しい取引先が作成されます：" }}{{ newAccountName | default:" は、このリードが加わる既存の取引先です" }}。{{ existingContactName | default:"このリードのメールアドレスを持つ、あなたが閲覧できる取引先責任者はいません。変換すると、次の名前で新しい取引先責任者が作成されます：" }}{{ newContactName | default:" は、このリードのメールアドレスを持つ既存の取引先責任者です。変換するとこのリードはその取引先責任者に統合され、空欄の「電話」「携帯電話」「役職」だけが補完されます" }}。',
+          description: '{{ duplicateWarning | default:"重複の可能性：登録時に、このリードが同じメールアドレスの既存レコードと重複していると判定されました。続ける前に、リードのページでリンク先のレコードと比べてください。" }} {{ existingAccountName | default:"このリードの会社名に一致する、あなたが閲覧できる取引先はありません。変換すると、次の名前で新しい取引先が作成されます：" }}{{ newAccountName | default:" は、このリードが加わる既存の取引先です" }}。{{ existingContactName | default:"このリードのメールアドレスを持つ、あなたが閲覧できる取引先責任者はいません。変換すると、次の名前で新しい取引先責任者が作成されます：" }}{{ contactMatchNote | default:"このリードにはメールアドレスがありません。変換すると、次の名前で新しい取引先責任者が作成されます：" }}{{ newContactName | default:"は、このリードのメールアドレスを持つ既存の取引先責任者です。変換するとこのリードはその取引先責任者に統合され、空欄の「電話」「携帯電話」「役職」だけが補完されます" }}。',
           fields: {
             createOpportunity: { label: '商談を作成しますか？' },
             opportunityName: { label: '商談名' },

@@ -8,7 +8,7 @@ import { submitAndConfirm } from './helpers/enroll-members';
 type Rec = Record<string, any>;
 
 /**
- * A contact with no email address: the hand-picking doors add it, the segment
+ * A lead or a contact with no email address: the hand-picking doors add it, the segment
  * screen leaves it out. RULED on #3006 (letter C, the maintainer, 2026-12-16:
  * 「3006 选 C」), so the difference is the product, not a defect.
  *
@@ -35,8 +35,8 @@ type Rec = Record<string, any>;
  * other two doors take, so the contrast reads in one place.
  *
  * Every door is driven as a marketing user, who may enroll, through
- * `@objectstack/verify` over the shipped app. Leads are out of scope: a lead's
- * Email is still required.
+ * `@objectstack/verify` over the shipped app. A lead takes the same answers
+ * since its Email became optional (#3275).
  */
 
 let verify: VerifyStack;
@@ -66,13 +66,23 @@ const noEmailContact = async (): Promise<Rec> => {
   return contact!;
 };
 
+/** A New lead with a mobile and no email address, stored as NULL. */
+const noEmailLead = async (): Promise<Rec> => {
+  const [lead] = await verify.seed('crm_lead', [{
+    first_name: 'Nora', last_name: `No Email Lead ${++k}`, company: `No Email Lead Co ${k}`, mobile: '+86 138 0000 1234',
+    status: 'new', email_opt_out: false, owner_id: marketer.id,
+  }]);
+  expect((await verify.rows('crm_lead', { id: lead!.id }))[0]?.email, 'fixture: the lead is stored with no email address').toBeNull();
+  return lead!;
+};
+
 const membersOf = (campaignId: string) => verify.rows('crm_campaign_member', { crm_campaign: campaignId });
 
-/** Run Enroll Members over the engineering contacts; answer the skipped count of the screen it stops on. */
-const enrollEngineering = async (campaignId: string): Promise<number> => {
+/** Run Enroll Members over the engineering contacts, or the New leads; answer the skipped count of the screen it stops on. */
+const enroll = async (campaignId: string, memberSource: 'contacts' | 'leads'): Promise<number> => {
   const run = await verify.flows.run('campaign_enrollment', { recordId: campaignId }, { as: marketer.token });
   const result = await submitAndConfirm(
-    verify, run, { memberSource: 'contacts', leadStatus: 'new', contactDepartment: 'engineering' }, marketer.token,
+    verify, run, { memberSource, leadStatus: 'new', contactDepartment: 'engineering' }, marketer.token,
   );
   const screen = (result.screen ?? result.output?.screen) as Rec | undefined;
   const m = /, (\d+) skipped because they opted out of email or have no email address\./.exec(String(screen?.description));
@@ -112,12 +122,30 @@ describe('a contact with no email address on a campaign (ruled on #3006, letter 
     const campaign = await campaignOf();
     // The baseline run: every engineering contact the marketer can see is
     // already in this count, so the contact below is read as a delta on it.
-    const before = await enrollEngineering(campaign.id);
+    const before = await enroll(campaign.id, 'contacts');
     const contact = await noEmailContact();
 
-    const after = await enrollEngineering(campaign.id);
+    const after = await enroll(campaign.id, 'contacts');
 
     expect((await membersOf(campaign.id)).map((m) => m.crm_contact), 'the segment screen enrolled it').not.toContain(contact.id);
     expect(after - before, 'it is counted as skipped').toBe(1);
+  });
+});
+
+describe('a lead with no email address on a campaign (#3275)', () => {
+  it('Add to Campaign adds it, and Enroll Members leaves it out and counts it as skipped', async () => {
+    const campaign = await campaignOf();
+    const before = await enroll(campaign.id, 'leads');
+    const lead = await noEmailLead();
+
+    const after = await enroll(campaign.id, 'leads');
+    expect((await membersOf(campaign.id)).map((m) => m.crm_lead), 'the segment screen enrolled it').not.toContain(lead.id);
+    expect(after - before, 'it is counted as skipped').toBe(1);
+
+    const answer = await verify.actions.run('crm_lead', 'create_campaign', {
+      as: marketer.token, recordId: lead.id, params: { campaignId: campaign.id },
+    }) as Rec;
+    expect(answer).toMatchObject({ success: true, output: { enrolled: true, addedCount: 1, alreadyCount: 0 } });
+    expect((await membersOf(campaign.id)).filter((m) => m.crm_lead === lead.id).map((m) => m.status)).toEqual(['sent']);
   });
 });

@@ -49,7 +49,7 @@ A lead record declares its fields in **10 groups**. The lead's own record page c
 | **Identity** | Salutation, first/last name, full name, display title |
 | **Duplicate Management** | Duplicate Of (which object the surviving record lives on), Duplicate Of Lead, Duplicate Of Contact, Duplicate Status — the fields behind *Duplicate leads* below |
 | **Company Information** | Company, job title, industry — plus a hidden normalised copy of the company name, which is what conversion and duplicate checks match on |
-| **Contact Information** | Email, phone, mobile, website |
+| **Contact Information** | Email, phone, mobile, website. Fill in at least one of email, phone and mobile; a phone or a mobile given without an email needs at least 7 digits. Otherwise the lead is not saved, whether it is typed in, imported or sent from the web form |
 | **Qualification** | Description, status, Lead Score (a 1-5 star rating), lead source, next follow-up date, last contacted, disqualification reason |
 | **Assignment** | Owner |
 | **Address** | A single structured address field |
@@ -118,12 +118,14 @@ When a lead arrives with an email address already in the system, it is saved wit
 - **Duplicate Status = Suspected** — a machine's guess, nothing has been decided.
 - **Duplicate Of** — the record it appears to repeat: an existing **Contact** if the person already became one, otherwise the **oldest open Lead** with that address. Every re-submission points at the same original, so a cluster is one list, not a chain.
 
+The check compares email addresses only, so a lead saved without one is never marked as a duplicate.
+
 Work them from the **Suspected Duplicates** view in the Leads list's view switcher. Open the pair, compare them, and then either:
 
 - **It's a new enquiry from a known person** — clear Duplicate Status and work the lead normally. A returning prospect with a fresh budget is a real opportunity.
 - **It's the same enquiry twice** — set the lead to *Unqualified* with the reason **Duplicate**. The form then requires you to name the surviving record and set Duplicate Status to **Confirmed**; the lead cannot be closed as a duplicate without saying what survives it, so the disqualification report always links to something you can open.
 
-> Anonymous Web-to-Lead submissions are always accepted, and they are checked like any other lead: a web enquiry from an address already in your CRM is flagged. The check runs on your side — the visitor is only told the enquiry was received, so the public form never reveals whether an address is already known.
+> Anonymous Web-to-Lead submissions are never refused as duplicates, and they are checked like any other lead: a web enquiry from an address already in your CRM is flagged. The check runs on your side — the visitor is only told the enquiry was received, so the public form never reveals whether an address is already known.
 
 ### When the surviving record is later deleted
 
@@ -158,6 +160,7 @@ The system then, in a single step:
 
 1. Creates an **Account** from the lead's company information — or reuses the existing one the form named. The match ignores capitalisation and extra spaces, so a lead for `ACME  Corp` lands on your existing `Acme Corp` instead of creating a second account. It is not a fuzzy match: `Acme Corp` and `Acme Corporation` are still two different companies. A new account created here does not go to [account approval](/docs/sales/accounts#account-approval): qualifying the lead was the check, so the account is ready to use at once, and its **Converted From Lead** links back to this lead.
 2. Creates a **Contact** from the lead's person information, attached to that account. It becomes the account's primary contact only when the account has none yet: converting into an account that already has a primary contact leaves that contact as primary.
+   A lead without an email address always becomes a new contact, without an email address too, and the form says so: an existing contact without an email address is never picked up.
    A contact's email address is unique, so when a contact you can see already has the lead's email address, the lead joins that contact instead, and the form names it before you submit. Conversion then fills only that contact's empty **Phone**, **Mobile** and **Title** and changes nothing else. When the contact has another name than the lead, a second screen asks you to tick **Convert this lead into this contact**; left unticked, nothing is converted. The two full names are compared, not first name against first name: a contact named 欧阳娜娜 (last name 欧阳, first name 娜娜) and a lead entered as last name 欧, first name 阳娜娜 have the same name, and no second screen appears. If they are different people, change the lead's email address first.
 3. *(Optional)* Creates an **Opportunity** in the *Prospecting* stage with a 90-day close date. If the lead responded to a campaign, the opportunity's **Campaign** is set to the campaign it responded to most recently, so the campaign's opportunity, won and revenue figures count the deal; a campaign the lead was only sent, never responded to, is not credited. Campaigns you cannot see are not considered.
 4. Marks the lead as **Converted** and locks it.

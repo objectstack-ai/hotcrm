@@ -655,7 +655,7 @@ export const appSurface: Omit<TranslationData, 'objects'> = {
           // one hole holds a name and each `default:` is the OTHER branch's
           // words. Keep every hole, in this order, with a `default:` each
           // (see `screen_1` in `lead-conversion.flow.ts`).
-          description: '{{ duplicateWarning | default:"疑似重复：录入时系统发现这条线索与一条已有记录的邮箱相同。继续之前，请到线索页面比对关联的那条记录。" }} {{ existingAccountName | default:"没有你能查看的客户与该线索的公司匹配，因此转化会新建一个客户，名称为 " }}{{ newAccountName | default:" 是该线索将加入的现有客户" }}。{{ existingContactName | default:"没有你能查看的联系人使用这条线索的邮箱，因此转化会新建一个联系人，名称为 " }}{{ newContactName | default:" 是使用这条线索邮箱的现有联系人：转化会把这条线索并入该联系人，只补填它空着的「电话」「手机」和「职位」" }}。',
+          description: '{{ duplicateWarning | default:"疑似重复：录入时系统发现这条线索与一条已有记录的邮箱相同。继续之前，请到线索页面比对关联的那条记录。" }} {{ existingAccountName | default:"没有你能查看的客户与该线索的公司匹配，因此转化会新建一个客户，名称为 " }}{{ newAccountName | default:" 是该线索将加入的现有客户" }}。{{ existingContactName | default:"没有你能查看的联系人使用这条线索的邮箱，因此转化会新建一个联系人，名称为" }}{{ contactMatchNote | default:"这条线索没有邮箱，因此转化会新建一个联系人，名称为 " }}{{ newContactName | default:"是使用这条线索邮箱的现有联系人：转化会把这条线索并入该联系人，只补填它空着的「电话」「手机」和「职位」" }}。',
           fields: {
             createOpportunity: { label: '是否创建商机？' },
             opportunityName: { label: '商机名称' },

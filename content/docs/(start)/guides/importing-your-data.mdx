@@ -28,7 +28,8 @@ headed *Account Owner Email* is the account owner and that *SaaS* means the
 | `crm_lead_import` | Leads | Email |
 
 Because each mapping matches on a business key, **re-running the same file updates
-rather than duplicates** — fix a column in your spreadsheet, upload again, done. Letter case in the *Email*
+rather than duplicates** — fix a column in your spreadsheet, upload again, done. The
+exception is a contact or lead row without an *Email*: it creates a record every time. Letter case in the *Email*
 column does not matter: *Ada@Example.com* updates the contact or lead that holds
 *ada@example.com*.
 
@@ -220,7 +221,11 @@ re-running the file creates that row again.
 `Disqualification Reason` · `Need Type` · `Estimated Amount` · `Lead Source` ·
 `Annual Revenue` · `Employees` · `Lead Owner Email` · `Description`
 
-*Company*, *Email* and at least one of *First Name* and *Last Name* are required. Leave *Lead Status*
+*Company*, at least one of *First Name* and *Last Name*, and at least one of *Email*,
+*Phone* and *Mobile* are required; without an email, the number needs at least 7 digits. A lead is matched on its *Email*: a row without one
+always creates a new lead, so re-running the file creates that row again. Keep the
+*Email* column in the file even when every cell is empty: a file without the column is
+refused. Leave *Lead Status*
 blank and the lead lands as **New**. Two statuses need a second cell on the same
 row, because the lead itself asks for it:
 

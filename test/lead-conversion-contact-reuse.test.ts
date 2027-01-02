@@ -213,12 +213,18 @@ describe('the dialog text is translated and matches the branch (#2571)', () => {
   it.each(packs)('%s: the note, the confirm screen and the refusal are translated', (locale, pack: Rec) => {
     const conv = pack.flows?.lead_conversion;
     const body = String(conv?.screens?.screen_1?.description ?? '');
-    const warned = render(body, { duplicateWarning: null, existingAccountName: 'Acme', existingContactName: 'Dee Dupe' });
-    const clean = render(body, { duplicateWarning: ' ', existingAccountName: 'Acme', existingContactName: 'Dee Dupe' });
+    const warned = render(body, { duplicateWarning: null, contactMatchNote: ' ', existingAccountName: 'Acme', existingContactName: 'Dee Dupe' });
+    const clean = render(body, { duplicateWarning: ' ', contactMatchNote: ' ', existingAccountName: 'Acme', existingContactName: 'Dee Dupe' });
     expect(warned.length, `${locale}: no duplicate note`).toBeGreaterThan(clean.length + 10);
     expect(warned, `${locale}: English duplicate note`).not.toContain('Suspected duplicate');
     expect(clean).toContain('Dee Dupe');
-    expect(render(body, { duplicateWarning: ' ', existingAccountName: 'Acme', newContactName: 'Ivy New' })).toContain('Ivy New');
+    expect(render(body, { duplicateWarning: ' ', contactMatchNote: ' ', existingAccountName: 'Acme', newContactName: 'Ivy New' })).toContain('Ivy New');
+    // A lead with no email address (#3275): the pack's own sentence, and not
+    // the one about a contact holding "this lead's email address".
+    const noEmail = render(body, { duplicateWarning: ' ', contactMatchNote: null, existingAccountName: 'Acme', existingContactName: ' ', newContactName: 'Ivy New' });
+    expect(noEmail).toContain('Ivy New');
+    expect(noEmail, `${locale}: English no-email sentence`).not.toContain('This lead has no email');
+    expect(noEmail).not.toBe(render(body, { duplicateWarning: ' ', contactMatchNote: ' ', existingAccountName: 'Acme', newContactName: 'Ivy New' }));
 
     expect(conv?.screens?.confirm_contact?.title, `${locale}: confirm screen title`).toBeTruthy();
     const confirm = render(String(conv?.screens?.confirm_contact?.description ?? ''), { leadPersonName: 'Pat Lin', existingContactName: 'Dee Dupe' });

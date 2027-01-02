@@ -142,7 +142,11 @@ export const LeadConversionFlow: Flow = {
         // The CONTACT NOTICE follows the account's (#2572, ruled A by the
         // maintainer): the contact `find_contact` matched by this lead's email
         // address, by its own name, or a new contact named after the lead. The
-        // same two-hole shape, so every pack translates it.
+        // same two-hole shape, so every pack translates it. A lead with no email
+        // address (#3275) was compared with nobody, so the sentence says that
+        // instead: `contactMatchNote` is null there and prints its text, and
+        // `existingContactName` is one space, which prints none of its own. On
+        // every other lead `contactMatchNote` is the space between the two.
         //
         // The DUPLICATE NOTE (#2571) is in the template too, so every pack
         // translates it: `duplicateWarning` holds one space on a clean lead
@@ -151,7 +155,7 @@ export const LeadConversionFlow: Flow = {
         // ""). A space is the one value that prints nothing a reader sees and
         // still counts as present. It says only what is true on every branch:
         // the two notices after it say what is reused and what is created.
-        description: '{{ duplicateWarning | default:"Suspected duplicate: intake flagged this lead as repeating an existing record with the same email address. Compare the linked record on the lead page before you continue." }} {{ existingAccountName | default:"No account you can see matches the company on this lead, so converting creates a new account named " }}{{ newAccountName | default:" is the existing account this lead will join" }}. {{ existingContactName | default:"No contact you can see has this lead\'s email address, so converting creates a new contact named " }}{{ newContactName | default:" is the existing contact with this lead\'s email address: converting joins this lead to that contact and fills only its empty Phone, Mobile and Title" }}.',
+        description: '{{ duplicateWarning | default:"Suspected duplicate: intake flagged this lead as repeating an existing record with the same email address. Compare the linked record on the lead page before you continue." }} {{ existingAccountName | default:"No account you can see matches the company on this lead, so converting creates a new account named " }}{{ newAccountName | default:" is the existing account this lead will join" }}. {{ existingContactName | default:"No contact you can see has this lead\'s email address, so converting creates a new contact named" }}{{ contactMatchNote | default:"This lead has no email address, so converting creates a new contact named " }}{{ newContactName | default:"is the existing contact with this lead\'s email address: converting joins this lead to that contact and fills only its empty Phone, Mobile and Title" }}.',
         // `visibleWhen` on a screen field is BARE CEL over the screen's own
         // field names — not the CEL value envelopes the rest of this flow uses
         // for filters and `update_record` fields, evaluated on the server. The
@@ -605,7 +609,10 @@ export const LeadConversionFlow: Flow = {
           // before the screen. A contact's `full_name` is the name the rep
           // finds it by; a lead's name is its first and last name, the two
           // values `create_contact` writes.
-          existingContactName: cel`matchedContact != null ? (has(matchedContact.full_name) && !isBlank(matchedContact.full_name) ? matchedContact.full_name : matchedContact.last_name) : null`,
+          existingContactName: cel`matchedContact != null ? (has(matchedContact.full_name) && !isBlank(matchedContact.full_name) ? matchedContact.full_name : matchedContact.last_name) : (has(leadRecord.email) && !isBlank(leadRecord.email) ? null : ' ')`,
+          // No email, so nobody was looked for (#3275): `null` prints the
+          // screen's sentence for that, and one space above prints nothing.
+          contactMatchNote: cel`has(leadRecord.email) && !isBlank(leadRecord.email) ? ' ' : null`,
           newContactName: cel`matchedContact == null ? (has(leadRecord.full_name) && !isBlank(leadRecord.full_name) ? leadRecord.full_name : leadRecord.last_name) : null`,
           leadPersonName: cel`has(leadRecord.full_name) && !isBlank(leadRecord.full_name) ? leadRecord.full_name : leadRecord.last_name`,
           // A different name on the contact the email matches: the rep
@@ -702,14 +709,28 @@ export const LeadConversionFlow: Flow = {
       // lookup to the account: `crm_contact` carries a global unique index on
       // `email`, so an account-scoped lookup misses a same-email contact under
       // another account and `create_contact` then explodes on the DB index
-      // AFTER the account has been created, orphaning it. Leads require an
-      // email, so the match key is reliable.
+      // AFTER the account has been created, orphaning it.
+      //
+      // ⛔ Never reached by a lead with no email (#3275, `decision_lead_email`):
+      // a null filter is the has-no-value predicate, which would match a
+      // contact that has no email either and convert the lead into a stranger.
       id: 'find_contact', type: 'get_record', label: 'Find Existing Contact',
       config: {
         objectName: 'crm_contact',
         filter: { email: cel`leadRecord.email` },
         outputVariable: 'matchedContact',
       },
+    },
+    {
+      // Branching is on edges `e68` / `e69` — see `decision_account`.
+      id: 'decision_lead_email', type: 'decision', label: 'Lead Has an Email?',
+    },
+    {
+      // No email, no lookup (#3275): the conversion creates a new contact. Bound
+      // to `null`, the answer `find_contact` gives when it finds nobody, so
+      // every later read of `matchedContact` has one.
+      id: 'no_contact_match', type: 'assignment', label: 'No Contact to Match',
+      config: { assignments: { matchedContact: null } },
     },
     {
       // Branching is on edges `e11` / `e46` — see `decision_account`.
@@ -743,14 +764,13 @@ export const LeadConversionFlow: Flow = {
           // REUSED contact does not come through here: see
           // `decision_contact_do_not_call`.
           //
-          // Email is required on a lead and read bare. The two name parts
-          // are optional since #2684 (at least one is required) and are read
-          // bare too: `leadRecord` is the stored row, which carries an
+          // The two name parts are optional since #2684 (at least one is
+          // required) and are read bare: `leadRecord` is the stored row, which carries an
           // unfilled part as null rather than leaving the key out (measured
           // on 19.0.0: a lead with only 姓氏 「张伟」 converts into a contact
           // whose `first_name` is null and whose title is 「张伟」,
           // `test/person-name-at-least-one.test.ts`). The rest are optional
-          // and guarded to null, which an insert reads as the omitted key
+          // (the email since #3275) and guarded to null, which an insert reads as the omitted key
           // the template wrote (each opt-out then takes its `false` default,
           // as before).
           salutation: cel`has(leadRecord.salutation) ? leadRecord.salutation : null`,
@@ -759,7 +779,7 @@ export const LeadConversionFlow: Flow = {
           do_not_call: cel`has(leadRecord.do_not_call) ? leadRecord.do_not_call : null`,
           email_opt_out: cel`has(leadRecord.email_opt_out) ? leadRecord.email_opt_out : null`,
           first_name: cel`leadRecord.first_name`, last_name: cel`leadRecord.last_name`,
-          email: cel`leadRecord.email`, phone: cel`has(leadRecord.phone) ? leadRecord.phone : null`,
+          email: cel`has(leadRecord.email) ? leadRecord.email : null`, phone: cel`has(leadRecord.phone) ? leadRecord.phone : null`,
           title: cel`has(leadRecord.title) ? leadRecord.title : null`, crm_account: cel`accountId`,
           // Primary only when the account has none: a `true` here on an
           // account that has one would take the flag from that contact
@@ -1015,7 +1035,7 @@ export const LeadConversionFlow: Flow = {
   edges: [
     // ⛔ A retired edge's id stays VACANT and every surviving edge keeps the id
     // it has always had — `e1`, `e2`, `e3`, `e4`, `e7`, `e12`, `e15`, `e20`,
-    // `e26`, `e30`, `e31`, `e33` and `e44` are gaps on purpose.
+    // `e26`, `e30`, `e31`, `e33`, `e44` and `e49` are gaps on purpose.
     // Renumbering to close a gap rewrites ids that other notes, tests and run
     // logs refer to.
     { id: 'e0', source: 'start', target: 'get_lead', type: 'default' },
@@ -1024,7 +1044,7 @@ export const LeadConversionFlow: Flow = {
     // A duplicate id is INERT (traversal filters out-edges by `source`, never
     // by `id`), so nothing fails and the collision survives to trap the next
     // editor picking out of the sequence. `e1`, `e2`, `e3`, `e4`, `e7`, `e12`,
-    // `e15`, `e20`, `e26`, `e30`, `e31`, `e33` and `e44` are vacant retired ids
+    // `e15`, `e20`, `e26`, `e30`, `e31`, `e33`, `e44` and `e49` are vacant retired ids
     // and stay that way; `e27` is above the highest live id, not a gap-fill.
     { id: 'e27', source: 'get_lead', target: 'decision_approval', type: 'default' },
     // ── The approval gate (REQ-0005 step 7) ────────────────────────────
@@ -1093,14 +1113,20 @@ export const LeadConversionFlow: Flow = {
     // `e31` (decision_match_key → screen_1) is RETIRED and stays vacant
     // (#2073 item 8): the account match sits between them now, so the screen
     // can say which account the lead will join. `e48` carries `e31`'s
-    // condition unchanged, onto `find_account`; `e49` and `e50` lead on
+    // condition unchanged, onto `find_account`; `e67` and `e50` lead on
     // through the notice to the screen.
     { id: 'e48', source: 'decision_match_key', target: 'find_account', type: 'default', condition: P`has(vars.leadRecord) && has(vars.leadRecord.company_normalized) && !isBlank(vars.leadRecord.company_normalized)`, label: 'Has match key' },
     { id: 'e32', source: 'decision_match_key', target: 'refuse_no_match_key', type: 'default', condition: P`!has(vars.leadRecord) || !has(vars.leadRecord.company_normalized) || isBlank(vars.leadRecord.company_normalized)`, label: 'No match key' },
     // `find_contact` runs before the screen since #2572, so the screen can
-    // name the contact: `e49` now leads to it, `e58` on to the notices, and
+    // name the contact: `e68` leads to it, `e58` on to the notices, and
     // `e10` (`find_contact` → `decision_contact`) is retired for `e8` / `e9`.
-    { id: 'e49', source: 'find_account', target: 'find_contact', type: 'default' },
+    // `e49` (`find_account` → `find_contact`) is RETIRED and stays vacant
+    // (#3275): only a lead with an email looks for its contact. `e68` / `e69`
+    // are TOTAL and PARTITIONING, for the reason recorded at `e28` / `e29`.
+    { id: 'e67', source: 'find_account', target: 'decision_lead_email', type: 'default' },
+    { id: 'e68', source: 'decision_lead_email', target: 'find_contact', type: 'default', condition: P`has(vars.leadRecord) && has(vars.leadRecord.email) && !isBlank(vars.leadRecord.email)`, label: 'Has an email' },
+    { id: 'e69', source: 'decision_lead_email', target: 'no_contact_match', type: 'default', condition: P`!has(vars.leadRecord) || !has(vars.leadRecord.email) || isBlank(vars.leadRecord.email)`, label: 'No email' },
+    { id: 'e70', source: 'no_contact_match', target: 'compose_account_notice', type: 'default' },
     { id: 'e58', source: 'find_contact', target: 'compose_account_notice', type: 'default' },
     { id: 'e50', source: 'compose_account_notice', target: 'screen_1', type: 'default' },
     // `e26`, `e30` and `e33` (each refusal → `end`) are RETIRED and stay
