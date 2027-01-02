@@ -15,6 +15,25 @@ type Flow = Automation.Flow;
 const fromLine = (field: string) => expression(`has(oppLine.${field}) ? oppLine.${field} : null`, 'cel');
 
 /**
+ * One deal line as a quote line: every field #2750 names that the quote line
+ * lets a caller write. ⛔ No `list_price`: it is `readonly` on the quote line,
+ * so the engine drops a caller's value, and `quote_line_item_price_fill` writes
+ * it from the quote's price book on every insert that names a product, the rule
+ * a typed line meets. `unit_price` is sent, so that hook keeps it.
+ */
+const QUOTE_LINE = {
+  crm_quote: cel`quoteId.id`,
+  crm_product: fromLine('crm_product'),
+  quantity: fromLine('quantity'),
+  unit_price: fromLine('unit_price'),
+  discount: fromLine('discount'),
+  description: fromLine('description'),
+};
+
+/** `crm_quote_line_item.discount_within_ceiling`, asked of a deal line `l`: see `set_aside`. */
+const OVER_CEILING = `has(l.discount) && l.discount != null && l.discount > ${QUOTE_DISCOUNT_CEILING}`;
+
+/**
  * Edge `e4a`'s predicate — advance the deal to `proposal`. A source FRAGMENT,
  * spliced with `expression()` because the `P` tag JSON-quotes an interpolated
  * string and cannot splice one: edge `e4b` is its exact negation,
@@ -43,7 +62,7 @@ const ADVANCE = `has(vars.oppRecord) && has(vars.oppRecord.stage)
  * 在报价上改明细不回写商机。商机没有明细时，保持现状（只建报价单头）。」
  *
  * After `create_quote`, `get_opp_lines` reads the deal's lines and `copy_lines`
- * creates one quote line per row through the ordinary insert, AS THE REP (the
+ * creates one quote line per row, all in one step (#3240), AS THE REP (the
  * flow's default `runAs: 'user'`), so every quote-line hook judges a copied line
  * exactly as it judges a typed one: `quote_line_item_price_fill` stamps the List
  * Price from the quote's price book (the field is `readonly`, so the flow does
@@ -52,7 +71,7 @@ const ADVANCE = `has(vars.oppRecord) && has(vars.oppRecord.stage)
  * is the deal's line order (#3129), and
  * `quote_workflow` brings the quote's Subtotal to the lines' sum and derives from
  * it the header discount entered on the screen. A deal
- * with no lines leaves the loop empty, so its quote is the header alone, priced
+ * with no lines has nothing to copy, so its quote is the header alone, priced
  * from the deal's amount as before.
  *
  * The copy is one way. Nothing on a quote line points back at the deal's line,
@@ -61,9 +80,33 @@ const ADVANCE = `has(vars.oppRecord) && has(vars.oppRecord.stage)
  *
  * A line the quote refuses is counted, never lost in silence: the quote's price
  * book has no active price for its product, or its discount is above the
- * per-line ceiling that the deal's lines do not carry. Each line is its own
- * guarded iteration, so the others are still copied, and the result screen
- * says how many could not be (`result_partial`); the run log records why.
+ * per-line ceiling that the deal's lines do not carry. The others are still
+ * copied, and the result screen says how many could not be (`result_partial`);
+ * the run log records why.
+ *
+ * ## One step for all lines (#3240)
+ *
+ * Saved one at a time, each line had the quote, its price book and its totals
+ * read again. `create_record` over a `collection` stores up to fifty lines with
+ * one insert, and the line hooks (`batch: true`, #3175) then read once an
+ * insert. A line refused there does not refuse the others: the platform stores
+ * that group of fifty again one by one, in the same order, so the numbers stay
+ * the deal's order.
+ *
+ * A line over the per-line ceiling is not in that step (`set_aside`). Its
+ * refusal comes from the object's rule, after the lines are numbered, and does
+ * not undo the group: the others would keep the numbers 1, 3, 4. A missing
+ * price is refused by a hook, which does undo it.
+ *
+ * `send_alone` then sends the lines set aside and the ones refused, each alone.
+ * The quote line's own rules judge them, never this flow, and the run log holds
+ * each one's own reason: the list step's log keeps only the first. With no such
+ * line it is skipped.
+ *
+ * ⛔ No other line goes there. A fault (the database, or a caller who may
+ * not create quote lines at all) ends the list step where it is, and it can
+ * leave unknown whether a line is stored. Sending the rest again could put a
+ * line on the quote twice, so those lines are counted as not copied instead.
  */
 export const QuoteGenerationFlow: Flow = {
   name: 'quote_generation',
@@ -249,8 +292,8 @@ export const QuoteGenerationFlow: Flow = {
     //
     // Read after the quote exists, as the rep: a line is readable by whoever
     // can read its deal (`controlled_by_parent`). `limit` above 1 makes the
-    // read a list, so a deal with no lines binds `[]` and the loop runs zero
-    // times: the header-only quote of before. The quote numbers its lines in the
+    // read a list, so a deal with no lines binds `[]` and nothing is copied:
+    // the header-only quote of before. The quote numbers its lines in the
     // order they are read, so the `sort` is what keeps the deal's order (#3129).
     // `id` decides between equal numbers, as it does in the deal's own list.
     {
@@ -258,41 +301,53 @@ export const QuoteGenerationFlow: Flow = {
       config: { objectName: 'crm_opportunity_line_item', filter: { crm_opportunity: cel`recordId` }, sort: [{ field: 'line_number', order: 'asc' }, { field: 'id', order: 'asc' }], limit: 1000, outputVariable: 'oppLines' },
     },
     {
-      id: 'copy_lines', type: 'loop', label: 'Copy Each Line',
+      // Two steps in order: the second takes the first's lines off the list.
+      id: 'set_aside', type: 'assignment', label: 'Set Aside Lines Over the Ceiling',
       config: {
-        collection: cel`oppLines`,
+        assignments: {
+          aloneLines: expression(`oppLines.filter(l, ${OVER_CEILING})`, 'cel'),
+          oppLines: expression(`oppLines.filter(l, !(${OVER_CEILING}))`, 'cel'),
+        },
+      },
+    },
+    ...guarded('copy', {
+      nodes: [{
+        id: 'copy_lines', type: 'create_record', label: 'Copy the Lines',
+        config: {
+          objectName: 'crm_quote_line_item',
+          collection: cel`oppLines`,
+          iteratorVariable: 'oppLine',
+          fields: QUOTE_LINE,
+          outputVariable: 'copied',
+        },
+      }],
+    }).nodes as Flow['nodes'],
+    {
+      // Every line that is not on the quote is missing, whatever kept it off.
+      id: 'count_copied', type: 'assignment', label: 'Count Copied',
+      config: { assignments: { copiedCount: cel`copied.created`, skippedCount: cel`size(aloneLines) + copied.total - copied.created` } },
+    },
+    { id: 'check_missing', type: 'decision', label: 'Any Line Missing?' },
+    {
+      id: 'send_alone', type: 'loop', label: 'Send Each Missing Line Alone',
+      config: {
+        collection: cel`aloneLines + copied.refusals.map(r, oppLines[int(r.index)])`,
         iteratorVariable: 'oppLine',
         body: guarded('line', {
           nodes: [
             {
-              // Every field the card names that the quote line lets a caller
-              // write. ⛔ No `list_price`: it is `readonly` on the quote line,
-              // so the engine drops a caller's value, and
-              // `quote_line_item_price_fill` writes it from the quote's price
-              // book on every insert that names a product, the rule a typed
-              // line meets. `unit_price` is sent, so that hook keeps it.
               id: 'create_line', type: 'create_record', label: 'Copy Line',
-              config: {
-                objectName: 'crm_quote_line_item',
-                fields: {
-                  crm_quote: cel`quoteId.id`,
-                  crm_product: fromLine('crm_product'),
-                  quantity: fromLine('quantity'),
-                  unit_price: fromLine('unit_price'),
-                  discount: fromLine('discount'),
-                  description: fromLine('description'),
-                },
-              },
+              config: { objectName: 'crm_quote_line_item', fields: QUOTE_LINE },
             },
             {
-              id: 'count_copied', type: 'assignment', label: 'Count Copied',
-              config: { assignments: { copiedCount: cel`copiedCount + 1` } },
+              id: 'recount', type: 'assignment', label: 'Count It After All',
+              config: { assignments: { copiedCount: cel`copiedCount + 1`, skippedCount: cel`skippedCount - 1` } },
             },
           ],
           edges: [
-            { id: 'b1', source: 'create_line', target: 'count_copied', type: 'default' },
+            { id: 'b1', source: 'create_line', target: 'recount', type: 'default' },
           ],
-        }, { skippedCount: cel`skippedCount + 1` }),
+        }),
       },
     },
     {
@@ -420,8 +475,15 @@ export const QuoteGenerationFlow: Flow = {
     // `e4` (create_quote → check_stage) is retired and stays vacant: the line
     // copy now sits between them (#2750).
     { id: 'e13', source: 'create_quote', target: 'get_opp_lines', type: 'default' },
-    { id: 'e14', source: 'get_opp_lines', target: 'copy_lines', type: 'default' },
-    { id: 'e15', source: 'copy_lines', target: 'check_stage', type: 'default' },
+    // `e14` and `e15` (into and out of the loop that copied the lines) are
+    // retired and stay vacant (#3240).
+    { id: 'e19', source: 'get_opp_lines', target: 'set_aside', type: 'default' },
+    { id: 'e25', source: 'set_aside', target: 'guard_copy', type: 'default' },
+    { id: 'e20', source: 'guard_copy', target: 'count_copied', type: 'default' },
+    { id: 'e21', source: 'count_copied', target: 'check_missing', type: 'default' },
+    { id: 'e22', source: 'check_missing', target: 'check_stage', type: 'default', isDefault: true, label: 'None missing' },
+    { id: 'e23', source: 'check_missing', target: 'send_alone', type: 'conditional', condition: P`vars.skippedCount != 0`, label: 'Some missing' },
+    { id: 'e24', source: 'send_alone', target: 'check_stage', type: 'default' },
     // The two branches must PARTITION, so the keep side is the advance side
     // negated whole (`ADVANCE` above): `has(…) && …` advances and everything
     // else keeps. An unknown stage therefore lands on "keep stage" — the quote

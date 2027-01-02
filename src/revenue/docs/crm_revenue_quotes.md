@@ -25,7 +25,7 @@ Generate a quote from an opportunity. The quote screen asks for:
 - **Valid for (days)** — default **30**
 - **Discount %** — default **0**
 
-The opportunity's product lines are copied onto the quote, one line item each
+The opportunity's product lines are copied onto the quote in one step, one line item each
 (product, quantity, sales price, line discount, description). A copied line is
 priced like one you add yourself: its list price comes from the quote's price
 book. Afterwards the two sides are separate: editing a quote line does not
