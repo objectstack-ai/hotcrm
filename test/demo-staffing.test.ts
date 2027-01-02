@@ -10,6 +10,7 @@ import { CASE_DESK, caseDeskOf, DemoAdminPermissionSets, DemoOrgStaffing, DemoPi
 import { EXPENSE_FINANCE_REVIEW_AMOUNT } from '../src/sales/objects/_thresholds';
 import * as salesSeeds from '../src/sales/data';
 import * as serviceSeeds from '../src/service/data';
+import * as revenueSeeds from '../src/revenue/data';
 import { CrmSharing as sharingBarrel } from './helpers/src-roster';
 import { hotcrmStack, systemUpdate, type Person } from './helpers/verify-stack';
 import { regionsOf } from './helpers/flow-regions';
@@ -81,8 +82,11 @@ type ScriptRun = { exit: unknown; output: string[] };
  * harness's own sign-up door with the same email, password and name, and the
  * script receives the id the way `create-user` returns it. Every later
  * request, the persona sign-ins included, is the app's.
+ *
+ * `refusePatchOf` names one record whose PATCH is answered with a refusal, for
+ * what the script does when the server refuses a hand-over (#3069).
  */
-async function runDemoStaff(on: VerifyStack, nth = 1): Promise<ScriptRun> {
+async function runDemoStaff(on: VerifyStack, nth = 1, refusePatchOf?: string): Promise<ScriptRun> {
   const origin = 'http://localhost:3000';
   const realFetch = globalThis.fetch;
   vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) => {
@@ -94,6 +98,12 @@ async function runDemoStaff(on: VerifyStack, nth = 1): Promise<ScriptRun> {
       const id = String((await on.contextFor(token)).userId);
       return new Response(JSON.stringify({ data: { user: { id, email } } }), {
         status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    if (refusePatchOf && init?.method === 'PATCH' && url.pathname.endsWith(`/${refusePatchOf}`)) {
+      return new Response(JSON.stringify({ error: 'refused for the test', code: 'VALIDATION_FAILED' }), {
+        status: 400,
         headers: { 'Content-Type': 'application/json' },
       });
     }
@@ -862,13 +872,13 @@ describe('pnpm demo:staff hands every seeded case to its service desk (#2206)', 
   const ownerOfDesk = (desk: keyof typeof CASE_DESK) => staffed[CASE_DESK[desk]]!.id;
 
   it("waits on every routed object's whole seed: the barrels it reads carry all of CrmSeedData's rows for them", () => {
-    // `scripts/demo-staff.ts` reads the two seed barrels rather than `CrmSeedData`
+    // `scripts/demo-staff.ts` reads the three seed barrels rather than `CrmSeedData`
     // (see `seededKeysByStory`). A routed object seeded from anywhere else would
     // be routed without being waited for, which is the #2206 race again. Both
     // language stories count (#2411): the script waits on whichever one a boot writes.
     const rowsOf = (datasets: ReadonlyArray<unknown>, object: string) =>
       (datasets as AnyRec[]).filter((d) => d?.object === object).reduce((n, d) => n + (d.records?.length ?? 0), 0);
-    const barrels = Object.values({ ...salesSeeds, ...serviceSeeds });
+    const barrels = Object.values({ ...salesSeeds, ...serviceSeeds, ...revenueSeeds });
     for (const { object } of DemoPipelineOwnership) {
       expect(rowsOf(CrmSeedData, object), `${object} is routed but CrmSeedData seeds no row of it`).toBeGreaterThan(0);
       const seeded = rowsOf(CrmSeedDataAllLocales, object);
@@ -1068,6 +1078,86 @@ describe('pnpm demo:staff has the demo people vote on knowledge articles (#3039)
     expect(after.map(key).sort()).toEqual(expected.map(key).sort());
     const kept = new Set(after.map((v) => v.id));
     expect(before.filter((v) => !kept.has(v.id))).toEqual([missing]);
+  }, 180_000);
+});
+
+/**
+ * Quotes, contracts and orders belong to their own owner (#3069), so the demo
+ * rep opens the ones she holds. The sample data puts every one of them on a
+ * North American account; the other rep has none, and nothing here hands him
+ * one. The billing rows are never written by the script: the app derives their
+ * owner from their order, else their contract (`owner-follows-source.flow.ts`).
+ */
+describe('pnpm demo:staff hands quotes, contracts and orders to the seller (#3069)', () => {
+  const DOCUMENTS = ['crm_quote', 'crm_contract', 'crm_sales_order'] as const;
+  const BILLING = ['crm_billing_milestone', 'crm_invoice', 'crm_payment'] as const;
+  const adminId = async () => String((await verify.contextFor(admin)).userId);
+  const one = async (object: string, where: AnyRec) => {
+    const rows = await verify.rows(object, where);
+    expect(rows, `${object} ${JSON.stringify(where)}`).toHaveLength(1);
+    return rows[0]!;
+  };
+
+  it.each(DOCUMENTS)('leaves no seeded %s with the dev admin: each is with the owner of its deal, else with the rep of its account', async (object) => {
+    const deals = new Map((await verify.rows('crm_opportunity', {})).map((d) => [String(d.id), String(d.owner_id)]));
+    const territories = new Map((await verify.rows('crm_account', {})).map((a) => [String(a.id), String(a.territory)]));
+    const rows = await verify.rows(object, {});
+    expect(rows.length, `no seeded ${object}`).toBeGreaterThan(0);
+    for (const row of rows) {
+      const byAccount = staffed[TERRITORY_OWNER[territories.get(String(row.crm_account)) as keyof typeof TERRITORY_OWNER]]!.id;
+      const wanted = row.crm_opportunity ? deals.get(String(row.crm_opportunity)) : byAccount;
+      expect(String(row.owner_id), `${object} ${String(row.name)}\n${run.output.join('\n')}`).toBe(wanted);
+    }
+  });
+
+  it.each(BILLING)('the app moves each %s of those orders and contracts along', async (object) => {
+    const owners = new Map<string, string>();
+    for (const source of ['crm_sales_order', 'crm_contract']) {
+      for (const row of await verify.rows(source, {})) owners.set(String(row.id), String(row.owner_id));
+    }
+    const rows = (await verify.rows(object, {})).filter((r) => r.crm_sales_order || r.crm_contract);
+    expect(rows.length, `no seeded ${object} on an order or a contract`).toBeGreaterThan(0);
+    for (const row of rows) {
+      expect(String(row.owner_id), `${object} ${String(row.id)}`).toBe(owners.get(String(row.crm_sales_order ?? row.crm_contract)));
+    }
+  });
+
+  it('gives the North America rep some of each to open, signed in as her', async () => {
+    const rep = staffed.na_rep!;
+    for (const object of [...DOCUMENTS, ...BILLING]) {
+      const res = await verify.apiAs(rep.token, 'POST', `/data/${object}/query`, { fields: ['id', 'owner_id'], top: 500 });
+      expect(res.status, await res.clone().text()).toBe(200);
+      const own = (((await res.json()).records ?? []) as AnyRec[]).filter((r) => String(r.owner_id) === rep.id);
+      expect(own.length, `she opens no ${object} of her own`).toBeGreaterThan(0);
+    }
+  });
+
+  it('run again: the deal beats the territory, a document in approval stays, a refused one stays and fails the run by name', async () => {
+    const owner = await adminId();
+    const quoteOnDeal = await one('crm_quote', { name: 'Globex Manufacturing Suite Proposal' });
+    const quoteWithoutDeal = await one('crm_quote', { name: 'Stark Medical Pilot Quote' });
+    const draft = await one('crm_contract', { status: 'draft' });
+    const order = await one('crm_sales_order', { name: 'Initech Scanner Kit Order' });
+    // A deal on a North American account that the other rep holds.
+    await systemUpdate(verify, 'crm_opportunity', { id: quoteOnDeal.crm_opportunity, owner_id: staffed.eu_rep!.id });
+    for (const [object, row] of [['crm_quote', quoteOnDeal], ['crm_quote', quoteWithoutDeal], ['crm_contract', draft], ['crm_sales_order', order]] as const) {
+      await systemUpdate(verify, object, { id: row.id, owner_id: owner });
+    }
+    await verify.actions.run('crm_contract', 'submit_contract_approval', { as: admin, recordId: String(draft.id) });
+    expect(await verify.rows('sys_approval_request', { record_id: draft.id, status: 'pending' })).toHaveLength(1);
+
+    const again = await runDemoStaff(verify, 3, String(order.id));
+    const said = again.output.join('\n');
+    const ownerOf = async (object: string, row: AnyRec) => String((await one(object, { id: row.id })).owner_id);
+    expect(await ownerOf('crm_quote', quoteOnDeal), said).toBe(staffed.eu_rep!.id);
+    expect(await ownerOf('crm_quote', quoteWithoutDeal), said).toBe(staffed.na_rep!.id);
+    expect(await ownerOf('crm_contract', draft), said).toBe(owner);
+    expect(await ownerOf('crm_sales_order', order), said).toBe(owner);
+    expect(again.exit, said).toBe(1);
+    const failures = said.slice(said.indexOf('🔴')).split('\n').slice(1).filter((l) => l.trim() !== '');
+    expect(failures, said).toHaveLength(1);
+    expect(failures[0]).toContain(`crm_sales_order/${String(order.id)}`);
+    expect(failures[0]).toContain('refused for the test');
   }, 180_000);
 });
 

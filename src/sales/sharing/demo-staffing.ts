@@ -241,7 +241,9 @@ export const DemoOrgStaffing: readonly DemoStaffMember[] = [
     manager: 'sales_manager',
     demonstrates:
       'north_america_territory: reads the 6 US/CA/MX accounts she does not own, and neither ' +
-      'the 2 EU accounts nor the 1 account in no territory.',
+      'the 2 EU accounts nor the 1 account in no territory. Every seeded quote, contract and order ' +
+      'is on those accounts, so she is the rep who shows them and what is billed on them (#3069).',
+    mustRead: ['crm_quote', 'crm_contract', 'crm_sales_order', 'crm_billing_milestone', 'crm_invoice', 'crm_payment'],
   },
   {
     key: 'eu_rep',
@@ -424,6 +426,20 @@ export const DemoAdminPermissionSets: readonly DemoAdminGrant[] = [
  * A lead has no account lookup, so it reaches a territory through the account
  * its company matches, the match lead conversion makes ({@link LEAD_ACCOUNT_MATCH}).
  *
+ * ### Quotes, contracts and orders follow their DEAL (#3069)
+ *
+ * Each goes to the owner of the deal it names, and one that names none to the
+ * rep its account's territory names, like everything above. Until #3069 they
+ * were left out, because whoever could open the account could open them; once a
+ * document belongs to its own owner, a rep opens only what they hold, and the
+ * demo rep's lists were empty. An account's own owner is no help here: it is
+ * the dev admin, on purpose (above).
+ *
+ * ⛔ Plan steps, invoice requests, invoices and payments are NOT in the table.
+ * The app derives their owner from their order, else their contract
+ * (`src/o2c/flows/owner-follows-source.flow.ts`, #3246), so they move with
+ * them. A payment on the account alone follows the account, and stays.
+ *
  * ### Cases route by DESK, not by territory (#2206)
  *
  * The service positions are not territorial: `service_agent` and
@@ -442,6 +458,17 @@ export type DemoOwnershipRoute =
        */
       readonly accountField: string | null;
       /** Why this object is routed. Asserted non-empty, like `demonstrates`. */
+      readonly why: string;
+    }
+  | {
+      readonly object: string;
+      /**
+       * Routed to the owner of the row's deal, which the `crm_opportunity` row
+       * ABOVE it in the table has settled, else by the territory of its account.
+       */
+      readonly by: 'deal';
+      readonly dealField: string;
+      readonly accountField: string;
       readonly why: string;
     }
   | {
@@ -586,6 +613,27 @@ export const DemoPipelineOwnership: readonly DemoOwnershipRoute[] = [
     by: 'territory',
     accountField: 'related_to_account',
     why: 'the other half of last-follow-up, and the owner axis of the Activity by Rep bar',
+  },
+  {
+    object: 'crm_quote',
+    by: 'deal',
+    dealField: 'crm_opportunity',
+    accountField: 'crm_account',
+    why: 'a quote is the work of whoever works its deal',
+  },
+  {
+    object: 'crm_contract',
+    by: 'deal',
+    dealField: 'crm_opportunity',
+    accountField: 'crm_account',
+    why: 'the same; the billing records that name the contract and no order follow its owner',
+  },
+  {
+    object: 'crm_sales_order',
+    by: 'deal',
+    dealField: 'crm_opportunity',
+    accountField: 'crm_account',
+    why: "the same; the order's plan steps, invoice requests, invoices and payments follow its owner",
   },
   {
     object: 'crm_case',
