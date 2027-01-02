@@ -25,7 +25,7 @@ Generate a quote from an opportunity. The quote screen asks for:
 - **Valid for (days)** — default **30**
 - **Discount %** — default **0**
 
-The opportunity's product lines are copied onto the quote, one line item each
+The opportunity's product lines are copied onto the quote in one step, one line item each
 (product, quantity, sales price, line discount, description). A copied line is
 priced like one you add yourself: its list price comes from the quote's price
 book. Afterwards the two sides are separate: editing a quote line does not
@@ -40,9 +40,15 @@ subtotal × discount %, and **total = subtotal × (1 − discount%)**.
 When you submit, the dialog shows **Quote Created**: the quote is saved as a
 **Draft**, and its name is a link that opens it. **Done** on that screen just
 closes the dialog; the quote is already there either way. If a line could not
-be copied (its product has no active price in the quote's price book, or its
-discount is above the line ceiling), the dialog says how many are missing; the
-other lines are copied, and you add the missing ones on the quote.
+be copied (its product has no active price in the quote's price book, its
+discount is above the line ceiling, or its product no longer exists or is not
+visible to you), the dialog says how many are missing; the other lines are
+copied, and you add the missing ones on the quote. With a line that has no
+price, the other lines are saved one by one, so a long quote takes longer.
+
+If saving breaks off half way, for example because the database fails, the
+quote stays as a draft with the lines saved up to then, and the rest count as
+missing. Add them on the quote.
 
 ## Quote status
 
