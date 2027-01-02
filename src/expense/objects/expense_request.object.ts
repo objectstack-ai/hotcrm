@@ -262,6 +262,6 @@ export const ExpenseRequest = ObjectSchema.create({
     trackHistory: true,
     files: true,
     apiEnabled: true,
-    apiMethods: ['get', 'list', 'create', 'update', 'delete'],
+    apiMethods: ['get', 'list', 'create', 'update', 'delete', 'bulk'],
   },
 });

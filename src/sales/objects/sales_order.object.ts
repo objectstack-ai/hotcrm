@@ -438,7 +438,7 @@ export const SalesOrder = ObjectSchema.create({
 
   enable: {
     apiEnabled: true,
-    apiMethods: ['get', 'list', 'create', 'update', 'delete'],
+    apiMethods: ['get', 'list', 'create', 'update', 'delete', 'bulk'],
     // The customer's PO and delivery paperwork attach here; see the canonical
     // capability note in `src/sales/objects/index.ts`.
     files: true,

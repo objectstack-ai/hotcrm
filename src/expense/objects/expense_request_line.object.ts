@@ -155,6 +155,6 @@ export const ExpenseRequestLine = ObjectSchema.create({
   enable: {
     trackHistory: true,
     apiEnabled: true,
-    apiMethods: ['get', 'list', 'create', 'update', 'delete'],
+    apiMethods: ['get', 'list', 'create', 'update', 'delete', 'bulk'],
   },
 });
