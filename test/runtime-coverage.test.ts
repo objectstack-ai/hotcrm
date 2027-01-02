@@ -33,6 +33,9 @@ const RUNTIME_TEST_FILES = [
   'hooks-runtime.test.ts',
   'hooks-runtime-sales.test.ts',
   'hooks-runtime-service.test.ts',
+  // hotcrm#3192 — the three `*_restored_link` hooks: each restore of a record a
+  // settled one named, and each hand edit they refuse, through REST.
+  '3192-restore-onto-settled.test.ts',
   'flow-conversion.test.ts',
   'flow-quote.test.ts',
   'flow-followup.test.ts',

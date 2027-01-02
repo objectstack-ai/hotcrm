@@ -618,6 +618,14 @@ const opportunityValidationHook: Hook = {
             (k) => REFERENCE_FIELDS.has(k) && input[k] === null && previous?.[k] != null,
           );
           if (isReferenceCleanup) return;
+          // hotcrm#3192: an EMPTY link being filled is what a restore from the
+          // recycle bin writes. ⛔ Not allowed here, only handed on: the
+          // `*_restored_link` hook right after this one (`_restored-link.ts`)
+          // refuses it unless the delete's own entry names this very link.
+          const isLinkFill = violating.every(
+            (k) => REFERENCE_FIELDS.has(k) && input[k] != null && previous?.[k] == null,
+          );
+          if (isLinkFill) return;
 
           // `crm_opportunity.nameField` IS `name`, so the name on its own is
           // exactly how every other surface titles this record. ⛔ Never append
