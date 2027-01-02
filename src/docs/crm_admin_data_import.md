@@ -144,8 +144,11 @@ organization, so two companies do not enter the same customer twice.
 
 ## Leads that repeat someone you know
 
-A lead is never refused for repeating an email address. An import row whose
-email matches an existing lead you can see updates that lead, as above. When a
+A lead entered by hand or by a web form is never refused for repeating an email
+address. An import row whose email matches an existing lead you can see updates
+that lead, as above. It is refused when two leads you can see hold that address,
+until one is removed or given another address; and rows of one file that share
+an address, whatever its letter case, are all refused: keep one. When a
 new lead's email belongs to a contact instead (or to an older lead, for a lead
 created by hand or by a web form, or imported by someone who cannot see the
 older one), the lead is still created, and HotCRM sets its
